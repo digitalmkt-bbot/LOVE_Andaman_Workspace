@@ -1459,7 +1459,10 @@
   window.laPermSeal=laPermSeal;
   // Expand a stored perms array → Set of allowed view keys. Group keys (the 6 areas) expand to every menu in that group (back-compat with old data). View keys pass through.
   function laExpandPerms(perms){ if(!Array.isArray(perms)) return null; var set={}, areaKeys=LA_AREAS.map(function(a){return a.k;});
-    perms.forEach(function(p){ if(areaKeys.indexOf(p)>=0){ LA_NAV.forEach(function(n){ if(n.a===p) set[n.v]=1; }); } else set[p]=1; });
+    /* §permAcctKey (2026-11-28) · 'accounting' เป็นทั้งชื่อพื้นที่และชื่อหน้า Accounting · รายการที่ปิดหมุด *explicit มาจากการติ๊กทีละหน้า
+       จึงอ่านตรงตัว (= หน้า Accounting หน้าเดียว) · เดิมคลี่เป็นทั้ง 7 หน้า เอาหน้าอื่นในบัญชีออกเท่าไรก็กลับมาครบ (AR.PA / AR.Puy) */
+    var exp=laPermIsExplicit(perms);
+    perms.forEach(function(p){ if(areaKeys.indexOf(p)>=0 && !(exp && LA_NAV.some(function(n){ return n.v===p; }))){ LA_NAV.forEach(function(n){ if(n.a===p) set[n.v]=1; }); } else set[p]=1; });
     /* §permLeak (2026-11-28) · owner เลือก "เลิกเติมสิทธิ์เอง" · เดิมบัญชีที่ไม่มีหมุด *explicit ถูกยกหน้าให้เอง
        (Travel Summary → Daily Report + PR/PO ของบัญชี · operations/เช็คอินหน้าท่า → Office ท่าเรือทั้ง 3 ท่า รวมเงินสดย่อยและยอดขายร้าน
        · accounting → ต้นทุน · rate-types/agents → Contract Templates · sales-board/marketdata → B2B Dashboard)
