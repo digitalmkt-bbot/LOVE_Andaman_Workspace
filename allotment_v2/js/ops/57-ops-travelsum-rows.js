@@ -102,7 +102,8 @@
       var by = {}; ((res && res.rows) || []).forEach(function(x){ if(x && x.booking_id && x.trip_amount != null) by[x.booking_id] = n(x.trip_amount); });
       dayAmt[date] = { loaded: true, by: by };
       var v = O.activeView ? O.activeView() : '';
-      if(v !== 'travelsum' && !(O.busy && O.busy()) && typeof window._laRerender === 'function') window._laRerender();
+      if(v === 'booking' && typeof window.bookingV2RedrawForData === 'function') window.bookingV2RedrawForData();   // §btOneDraw: with the day's other answers, once
+      else if(v !== 'travelsum' && !(O.busy && O.busy()) && typeof window._laRerender === 'function') window._laRerender();
     }, function(){ if(dayAmt[date] === mine) dayAmt[date] = { failed: true }; });
   }
   var origTripAmount = window.tsTripAmount;

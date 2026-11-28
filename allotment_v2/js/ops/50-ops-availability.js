@@ -44,7 +44,8 @@
       if(O.busy()) return;
       var v = O.activeView();
       try{
-        if(v === 'booking' && typeof bookingV2RenderKeep === 'function') bookingV2RenderKeep();
+        if(v === 'booking' && typeof window.bookingV2RedrawForData === 'function') window.bookingV2RedrawForData();   // §btOneDraw: with the day's other answers, once
+        else if(v === 'booking' && typeof bookingV2RenderKeep === 'function') bookingV2RenderKeep();
         else if(v === 'calendar' && typeof renderCal === 'function') renderCal();
         else if(v === 'operation' && typeof renderOp === 'function') renderOp();
         else if(v === 'dashboard' && typeof renderDash === 'function') renderDash();

@@ -27,11 +27,16 @@ function bookingV2RedrawAfterLoad(still){
   q.stills.push(typeof still === 'function' ? still : function(){ return true; });
   if(q.timer) return;
   if(!q.since) q.since = Date.now();
-  var IDLE = 350, MAX_WAIT = 3000;
+  var IDLE = 350, MAX_WAIT = 3000, SETTLE = 900;
   var run = function(){
     q.timer = null;
     var quietFor = Date.now() - _bkV2LastScrollAt;
     if(quietFor < IDLE && Date.now() - q.since < MAX_WAIT){ q.timer = setTimeout(run, IDLE - quietFor + 20); return; }
+    /* §btOneDraw (2026-11-28) · a day's answers land 0.3-0.6 s apart (manifests and van board, then the boat panel and
+       availability, then the amounts): each drew the whole table again (a 0.5 s freeze each, 4-5 per day change in the
+       2026-11-28 trace). While other reads are still on their way, wait for them, at most SETTLE ms after the first answer. */
+    var out = 0; try{ out = (window.laOps && typeof window.laOps.readsOut === 'function') ? window.laOps.readsOut() : 0; }catch(_){ out = 0; }
+    if(out > 0 && Date.now() - q.since < SETTLE){ q.timer = setTimeout(run, 60); return; }
     var stills = q.stills; q.stills = []; q.since = 0;
     var go = false;
     stills.forEach(function(fn){ try{ if(fn()) go = true; }catch(_){} });
@@ -39,4 +44,10 @@ function bookingV2RedrawAfterLoad(still){
     try{ bookingV2RenderKeep(); }catch(e){ console.warn('[bookingV2RedrawAfterLoad] redraw failed', e); }
   };
   q.timer = setTimeout(run, 30);
+}
+/* §btOneDraw · a redraw of the booking page because some data arrived: through bookingV2RedrawAfterLoad (one draw per burst,
+   not while scrolling, scroll kept), only while the booking page is the one on screen */
+function bookingV2RedrawForData(){
+  var onBooking = function(){ try{ return !window.laOps || !window.laOps.activeView || window.laOps.activeView() === 'booking'; }catch(_){ return true; } };
+  bookingV2RedrawAfterLoad(onBooking);
 }

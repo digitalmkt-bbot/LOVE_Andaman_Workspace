@@ -37,6 +37,7 @@
     var v = O.activeView();
     try{
       if(v === 'operation' && typeof window.renderOp === 'function') window.renderOp();
+      else if(v === 'booking' && typeof window.bookingV2RedrawForData === 'function') window.bookingV2RedrawForData();   // §btOneDraw: with the day's other answers, once
       else if(v === 'booking' && typeof window.bookingV2RenderKeep === 'function') window.bookingV2RenderKeep();
       else if(v === 'boatassign' && typeof window.renderBoatAssign === 'function') window.renderBoatAssign();
     }catch(_){}
