@@ -1,0 +1,87 @@
+// §bkMroSales · By trip บนมือถือ แบบ Sales (2026-11-28)
+//
+// owner: "ขอ Idea By trip date ที่ขึ้นในหน้าของ โทรศัพท์ · sales อยากเห็นว่าวันนี้มี ลค ใครส่งบ้าง เป็น Agent อะไร กี่คน"
+//        → "น่าจะต้องเห็นทั้งหมด แต่ชื่อ Agent จะขึ้นเฉพาะของ Sales" · "ไม่เห็นปุ่ม ตม" · "เห็นสถานะค้างจ่าย" · "ทำเลย"
+//
+// ไม่ต้องใช้ LAD · เทสยัดใบจองเองในวันนี้ (12 ใบ · 6 เอเจนต์ · ครึ่งหนึ่งเป็นของเซลล์ s_me)
+// กันหกอย่าง
+//   1 บัญชีผูกเซลล์ + ดูอย่างเดียว + จอแคบ = ช่องที่ 3 เป็น Agent · มีการ์ด Agents · ไม่มี Boats running
+//   2 การ์ดของ Agent ตัวเองมีชื่อลูกค้า + ป้ายสี Agent · ของคนอื่นเป็น "ลูกค้าของ Agent อื่น" ไม่มี voucher / ชื่อจริงหลุด
+//   3 แตะ Agent ในการ์ด Agents = กรองเหลือใบของ Agent นั้น · "Agent ของฉัน" = เหลือแต่ของตัวเอง
+//   4 เรียงตาม Agent = การ์ดหัวเป็นชื่อ Agent · "Agent อื่น" อยู่ท้ายสุด
+//   5 แผ่นรายละเอียดของคนอื่นไม่มีรายชื่อ · ของตัวเองมีสถานะชำระเงิน
+//   6 บัญชีดูอย่างเดียวที่ไม่ผูกเซลล์ ยังเหมือนเดิม (ช่องที่ 3 = ลำ · ไม่มีการ์ด Agents)
+import { open, goView } from './_harness.mjs';
+let bad = 0;
+const ok = m => console.log('  ✓ ' + m), fail = m => { bad++; console.log('  ✗ ' + m); };
+
+async function setup(sales){
+  const s = await open({ width: 390, height: 844 });
+  s.page.on('dialog', d => d.accept());
+  await s.page.evaluate((sales) => {
+    const pad = n => String(n).padStart(2, '0'), d = new Date(), day = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const ags = SB_AGENTS.filter(a => a && a.id).slice(0, 6);
+    ags.forEach((a, i) => { a.sales = (i % 2 === 0) ? 's_me' : 's_other'; });
+    const rts = (ROUTES || []).filter(r => r && r.id).slice(0, 3);
+    for(let i = 0; i < 12; i++){
+      const a = ags[i % ags.length], r = rts[i % rts.length], ad = 1 + (i * 7) % 4;
+      SB_BOOKINGS.push({ id: 'ZZS' + i, schemaVer: 2, voucherRef: 'ZZV' + (100 + i), agentId: a.id, leadPax: 'Zz Lead ' + i, leadNationality: 'CN', hotelName: 'Zz Hotel ' + i,
+        roomNumber: '1' + i, status: 'confirmed', bookingDate: day, total: 2400, priceBreakdown: { total: 2400 }, ops: {},
+        trips: [{ routeId: r.id, date: day, zone: 'PK', bookingMode: 'seat', pax: { ad_fr: ad, chd_fr: 0, inf_fr: 0, foc: 0, ad: ad }, pickupTime: '07:30', seatSource: { locked: 0, general: ad }, ops: {} }],
+        passengers: [{ name: 'Zz Lead ' + i, nationality: 'CN' }], addOns: [], adjustments: [], history: [] });
+    }
+    window.__bkMroForce = true;
+    window.LA_ME = Object.assign({}, window.LA_ME || {}, sales ? { salesId: 's_me', role: 'staff' } : { salesId: '', role: 'staff' });
+    window.__zzMine = ags.filter(a => a.sales === 's_me').map(a => a.name);
+    window.__zzDay = day;
+  }, sales);
+  await goView(s.page, 'booking', 800);
+  await s.page.evaluate(() => { _bkV2.tab = 'bytrip'; _bkV2.filterDate = window.__zzDay; _bkV2.filterRoute = null; bookingV2Render(); });
+  await s.page.waitForTimeout(1500);
+  return s;
+}
+const read = page => page.evaluate(() => {
+  const L = document.querySelector('.bk-mro-l');
+  const cards = L ? [...L.querySelectorAll('.bk-mro-c')].map(c => ({ nm: c.querySelector('.nm b').textContent, ag: (c.querySelector('.ag') || {}).textContent || '', ms: c.classList.contains('ms'), due: !!c.querySelector('.due'), agb: !!c.querySelector('.agb') })) : [];
+  return { tile3: (document.querySelectorAll('.bk-mro-tiles span')[2] || {}).textContent, agCard: !!document.querySelector('.bk-mro-ag'), boats: !!document.querySelector('.bk-mro-bc'),
+    agRows: [...document.querySelectorAll('.bk-mro-ag .bk-mro-pr')].map(b => b.getAttribute('data-ag')), cards, txt: L ? L.textContent : '', groups: [...document.querySelectorAll('.bk-mro-rt.agv .bk-mro-rh .n')].map(x => x.textContent), mine: window.__zzMine };
+});
+
+let { page, errors, close } = await setup(true);
+let a = await read(page);
+if (a.tile3 === 'Agent' && a.agCard && !a.boats && a.agRows.length >= 2) ok('1 ช่องที่ 3 = Agent · มีการ์ด Agents ' + a.agRows.length + ' แถว · ไม่มี Boats running');
+else fail('1 ' + JSON.stringify({ tile3: a.tile3, agCard: a.agCard, boats: a.boats, agRows: a.agRows }));
+const mineCards = a.cards.filter(c => !c.ms), otherCards = a.cards.filter(c => c.ms);
+const leak = otherCards.some(c => /Zz Lead|ZZV/.test(c.nm + c.ag));
+if (mineCards.length === 6 && otherCards.length === 6 && mineCards.every(c => /^Zz Lead/.test(c.nm) && c.agb && a.mine.some(n => c.ag.includes(n)) && c.due) && otherCards.every(c => c.nm === 'ลูกค้าของ Agent อื่น' && /Agent อื่น/.test(c.ag)) && !leak)
+  ok('2 ของตัวเอง 6 ใบ มีชื่อ + ป้ายสี Agent + ค้างจ่าย · ของคนอื่น 6 ใบ ซ่อนชื่อ/voucher');
+else fail('2 ' + JSON.stringify(a.cards));
+const pick = a.agRows.find(x => x !== '__o');
+await page.evaluate(id => bkMroSalesAg(id), pick); await page.waitForTimeout(400);
+let f = await read(page);
+await page.evaluate(() => { bkMroSalesAg(''); bkMroSalesMine(true); }); await page.waitForTimeout(400);
+let m = await read(page);
+if (f.cards.length === 2 && f.cards.every(c => !c.ms) && m.cards.length === 6 && m.cards.every(c => !c.ms)) ok('3 แตะ Agent = เหลือ 2 ใบของ Agent นั้น · Agent ของฉัน = 6 ใบของตัวเอง');
+else fail('3 ' + JSON.stringify({ f: f.cards.length, m: m.cards.length }));
+await page.evaluate(() => { bkMroSalesMine(false); bkMroSalesBy('agent'); }); await page.waitForTimeout(400);
+let g = await read(page);
+if (g.groups.length === 4 && g.groups[3] === 'Agent อื่น' && g.groups.slice(0, 3).every(n => a.mine.includes(n))) ok('4 เรียงตาม Agent · ' + g.groups.join(' / '));
+else fail('4 ' + JSON.stringify(g.groups));
+await page.evaluate(() => bkMroSalesBy('trip')); await page.waitForTimeout(300);
+const sh = await page.evaluate(() => {
+  const o = document.querySelector('.bk-mro-l .bk-mro-c.ms'); o.click(); const t1 = document.getElementById('bk-mro-sh').innerText; bkMroClose();
+  const mi = document.querySelector('.bk-mro-l .bk-mro-c:not(.ms)'); mi.click(); const t2 = document.getElementById('bk-mro-sh').innerText; bkMroClose();
+  return { t1, t2 };
+});
+if (!/Zz|รายชื่อ|ZZV|Hotel/.test(sh.t1) && /Agent อื่น/.test(sh.t1) && /ชำระเงิน/.test(sh.t2) && /ค้างจ่าย/.test(sh.t2) && /รายชื่อ/.test(sh.t2) && !/ห้อง/.test(sh.t2)) ok('5 แผ่นของคนอื่นไม่มีชื่อ/voucher/โรงแรม · ของตัวเองมีรายชื่อ + ชำระเงิน ค้างจ่าย · ไม่มีห้อง');
+else fail('5 ' + JSON.stringify(sh));
+const e1 = errors.filter(e => !/favicon|fonts\.|cdnjs|net::ERR|Failed to load resource/.test(e));
+if (e1.length) fail('errors ' + e1.slice(0, 3).join(' | '));
+await close();
+
+({ page, errors, close } = await setup(false));
+a = await read(page);
+if (a.tile3 === 'ลำ' && !a.agCard && a.boats && a.cards.length === 12 && a.cards.every(c => !c.ms && !c.agb)) ok('6 ดูอย่างเดียวไม่ผูกเซลล์ เหมือนเดิม (ลำ · Boats running · ไม่มีการ์ด Agents · ไม่มีชื่อ Agent)');
+else fail('6 ' + JSON.stringify({ tile3: a.tile3, agCard: a.agCard, boats: a.boats, n: a.cards.length }));
+await close();
+console.log(bad ? `\n  ${bad} FAILED` : '\n  all passed'); process.exit(bad ? 1 : 0);

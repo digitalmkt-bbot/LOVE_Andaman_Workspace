@@ -74254,6 +74254,21 @@ function pc2CSS3(S){
      · แท็บ All bookings · ปุ่ม ＋ ใบจอง · บัญชีดูอย่างเดียวยังเหมือนเดิมทุกอย่าง (ไม่มีเอเจนต์ ไม่มีเงิน ไม่มีปุ่มแก้) */
   function isOn(){ return narrow(); }
   function ED(){ return !viewOnly(); }
+  /* §bkMroSales (2026-11-28) · owner ดู mockup "By trip มือถือแบบ Sales" แล้วสั่ง "ทำเลย"
+     บัญชีที่ผูกกับเซลล์ (laSalesScoped = มี salesId และไม่ใช่ admin) ที่แก้ operations ไม่ได้ (ผิวดูอย่างเดียว)
+     owner: "น่าจะต้องเห็นทั้งหมด แต่ชื่อ Agent จะขึ้นเฉพาะของ Sales" · "ไม่เห็นปุ่ม ตม" · "เห็นสถานะค้างจ่าย"
+     · เห็นทุกทริปและจำนวนคนทั้งหมด · ชื่อ Agent / ชื่อลูกค้า / voucher / จุดรับ ขึ้นเฉพาะ Agent ของตัวเอง
+       Agent ของเซลล์อื่นรวมเป็น "Agent อื่น" สีเทา · ไม่มีรายชื่อในแผ่นรายละเอียด
+     · ไม่มีห้อง รถ เรือ Boats running · การ์ด Agents (แตะกรอง) · ช่องตัวเลขที่ 3 = Agent
+     · สลับ เรียงตามทริป / เรียงตาม Agent · ป้ายเช็คอินแล้ว (ท่าเรือ) · ป้ายค้างจ่าย (ไม่มียอดเงิน) · คัดลอกสรุปส่ง LINE
+     ⚠ เหมือน §bkMro: นี่คือหน้าจอ ไม่ใช่สิทธิ์ · การกันข้อมูลจริงต้องทำที่ operation-backend */
+  function SALES(){ try{ return !ED() && typeof window.laSalesScoped === 'function' && !!window.laSalesScoped(); }catch(e){ return false; } }
+  var SAL = { ag: '', mine: false, by: 'trip' };
+  try{ if(localStorage.getItem('la_bkmro_sales_by') === 'agent') SAL.by = 'agent'; }catch(e){}
+  var AGG = [], AGN = 0;   /* การ์ด Agents · คำนวณใน build() ก่อน buildSum() */
+  window.bkMroSalesAg = function(id){ SAL.ag = (SAL.ag === id) ? '' : String(id || ''); pass(); };
+  window.bkMroSalesMine = function(v){ SAL.mine = !!v; SAL.ag = ''; pass(); };
+  window.bkMroSalesBy = function(v){ SAL.by = (v === 'agent') ? 'agent' : 'trip'; try{ localStorage.setItem('la_bkmro_sales_by', SAL.by); }catch(e){} pass(); };
   window.bkMroIsOn = isOn;
 
   var V = 'body.bk-mro #view-booking ';
@@ -74410,6 +74425,25 @@ function pc2CSS3(S){
     '.bk-mro-c .zt{border-radius:5px;padding:0 6px;background:#E6F1FB;color:#0C447C}',
     '.bk-mro-c .zt.kl{background:#E9F8F0;color:#0B6B47} .bk-mro-c .zt.own{background:#F1EDFC;color:#5B289A}',
     '.bk-mro-c .bt{color:#5B289A}',
+    /* §bkMroSales */
+    '.bk-mro-c .ag .agb{display:inline-block;max-width:100%;vertical-align:middle;border-radius:5px;padding:0 7px;font-size:11.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.bk-mro-c .ag .agb.lt{color:#3A2A00}',
+    '.bk-mro-c .ag .agb.ot{background:#94A3B8}',
+    '.bk-mro-c .ag .vcs{font-family:"DM Mono",monospace;font-size:11.5px;color:#6B7390;margin-left:6px}',
+    '.bk-mro-c .ck{border-radius:5px;padding:0 6px;background:#E9F8F0;color:#0B6B47}',
+    '.bk-mro-c .ck.no{background:#EEF0F4;color:#6B7390}',
+    '.bk-mro-c .due{border-radius:5px;padding:0 6px;background:#FFF4DB;color:#7A4A00}',
+    '.bk-mro-c.ms .nm b{color:#6B7390;font-weight:600;font-style:italic}',
+    '.bk-mro-pr.ag .nm{color:#0F1B3D}',
+    '.bk-mro-pr.ag i{width:10px;height:10px;border-radius:3px}',
+    '.bk-mro-cd .hd .clr{margin-left:auto;border:0;background:transparent;font:inherit;font-size:11.5px;font-weight:700;color:#0C5E8E;padding:0;cursor:pointer}',
+    '.bk-mro-by{display:flex;background:#E9ECF3;border-radius:12px;padding:3px;margin-top:10px}',
+    '.bk-mro-by button{flex:1;min-width:0;height:36px;border:0;border-radius:9px;background:transparent;font:inherit;font-size:13px;font-weight:700;color:#4A5672;cursor:pointer}',
+    '.bk-mro-by button.on{background:#fff;color:#0F1B3D;box-shadow:0 1px 3px rgba(15,27,61,.12)}',
+    '.bk-mro-rt.agv .bk-mro-rh .n{color:#0F1B3D;display:flex;align-items:center;gap:8px}',
+    '.bk-mro-rt.agv .bk-mro-rh .n i{width:12px;height:12px;border-radius:3px;background:var(--rc);flex:none}',
+    '.bk-mro-rf .cpy{border:1px solid #E3E6EE;background:#fff;border-radius:9px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:700;color:#16265C;cursor:pointer;white-space:nowrap}',
+    '#bk-mro-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10060;background:#0F1B3D;color:#fff;border-radius:999px;padding:8px 16px;font-size:12.5px;white-space:nowrap}',
     '.bk-mro-c .tg{display:flex;gap:4px;flex-wrap:wrap;align-items:center;font-size:11px;min-width:0}',
     '.bk-mro-c .tg *{max-width:100%;white-space:normal!important;overflow-wrap:anywhere}',
     '.bk-mro-c .tg .t2-note{font-size:11.5px;color:#3A3F5C}',
@@ -74543,7 +74577,10 @@ function pc2CSS3(S){
     var bc = root.querySelector('.bt-boat');
     var bCnt = bc ? [].slice.call(bc.querySelectorAll('.bt-ct .bt-cnt')) : [];
     var nBoat = bCnt.length ? (nums(txt(bCnt[0]))[0] || 0) : 0;
-    h.push('<div class="bk-mro-tiles"><div><b>' + (dt[0] || 0) + '</b><span>booking</span></div><div><b>' + (dt[1] || 0) + '</b><span>pax</span></div><div><b>' + nBoat + '</b><span>ลำ</span></div></div>');
+    var sales = SALES();
+    h.push('<div class="bk-mro-tiles"><div><b>' + (dt[0] || 0) + '</b><span>booking</span></div><div><b>' + (dt[1] || 0) + '</b><span>pax</span></div>'
+      + (sales ? ('<div><b>' + AGN + '</b><span>Agent</span></div>') : ('<div><b>' + nBoat + '</b><span>ลำ</span></div>')) + '</div>');
+    if(sales) h.push(salesAgents());
 
     var pg = root.querySelector('.bt-prog');
     if(pg){
@@ -74600,7 +74637,7 @@ function pc2CSS3(S){
       h.push(ph + '</div>');
     }
 
-    if(bc){
+    if(bc && !sales){
       var bh = '<div class="bk-mro-cd bk-mro-bc"><div class="hd"><b>Boats running</b>' + bCnt.map(function(x){
         var t = txt(x), ov = /\bover\b/.test(x.className);
         t = t.replace(/boats?/gi, 'ลำ').replace(/trips?/gi, 'ทริป').replace(/over/i, 'เกิน').replace(/^⚠\s*/, '⚠ ');
@@ -74702,14 +74739,22 @@ function pc2CSS3(S){
 
   /* ── ใบต่อเส้นทาง · อ่านจากแถวในตาราง ── */
   var ROWS = [];   /* ข้อมูลของการ์ดล่าสุด · แผ่นรายละเอียดอ่านจากนี่ */
+  /* §bkMroSales · สีของ Agent = สีเดียวกับช่อง Agency ในหน้าคอม (bookingV2AgentColor) */
+  function agColor(id){ try{ return (typeof bookingV2AgentColor === 'function' && id) ? (bookingV2AgentColor(id) || '#94A3B8') : '#94A3B8'; }catch(e){ return '#94A3B8'; } }
+  function isLight(c){ var m = /^#?([0-9a-f]{6})$/i.exec(String(c || '').trim()); if(!m) return false; var n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 170; }
+  function salesAgLine(row){
+    return '<span class="ag"><span class="agb' + (row.ms ? ' ot' : (isLight(row.agc) ? ' lt' : '')) + '"' + (row.ms ? '' : (' style="background:' + esc(row.agc) + '"')) + '>' + esc(row.ag || 'ไม่มี Agent') + '</span>'
+      + (row.vc ? ('<span class="vcs">VC ' + esc(row.vc) + '</span>') : '') + '</span>';
+  }
   function card(row, pxTxt){
-    return '<button type="button" class="bk-mro-c' + (row.cx ? ' cx' : '') + '" onclick="bkMroOpen(' + row.i + ')">'
+    return '<button type="button" class="bk-mro-c' + (row.cx ? ' cx' : '') + (row.ms ? ' ms' : '') + '" onclick="bkMroOpen(' + row.i + ')">'
       + '<span class="tm">' + esc(row.t1 || '—') + (row.t2 ? ('<small>' + esc(row.t2) + '</small>') : '') + '</span>'
       + '<span class="bd"><span class="nm"><b>' + esc(row.name || '—') + '</b>' + (row.cx ? '<span style="font-size:10.5px;font-weight:800;color:#A32D2D;flex:none">ยกเลิก</span>' : '') + '<span class="px">' + esc(pxTxt) + '</span></span>'
-      + ((ED() && (row.ag || row.vc)) ? ('<span class="ag">' + esc([row.ag, row.vc ? ('VC ' + row.vc) : ''].filter(Boolean).join(' · ')) + '</span>') : '')
-      + '<span class="ht">' + esc(row.pk || (row.zk === 'OWN' ? 'มาเอง · ไม่มีรถรับ' : 'ยังไม่มีจุดรับ')) + (row.rm ? (' · <b>ห้อง ' + esc(row.rm) + '</b>') : '') + '</span>'
+      + (row.sa ? salesAgLine(row) : ((ED() && (row.ag || row.vc)) ? ('<span class="ag">' + esc([row.ag, row.vc ? ('VC ' + row.vc) : ''].filter(Boolean).join(' · ')) + '</span>') : ''))
+      + (row.ms ? '' : ('<span class="ht">' + esc(row.pk || (row.zk === 'OWN' ? 'มาเอง · ไม่มีรถรับ' : 'ยังไม่มีจุดรับ')) + (row.rm ? (' · <b>ห้อง ' + esc(row.rm) + '</b>') : '') + '</span>'))
       + '<span class="mt">' + (row.zk ? ('<span class="zt' + (row.zk === 'KL' ? ' kl' : (row.zk === 'OWN' ? ' own' : '')) + '">' + (row.zk === 'OWN' ? 'Own' : esc(row.zk)) + '</span>') : '') + (row.zn ? ('<span>' + esc(row.zn) + '</span>') : '')
-        + ((row.van || row.bt) ? '<span style="color:#9AA3B8">·</span>' : '') + (row.van ? ('<span>' + esc(row.van) + '</span>') : '') + (row.bt ? ('<span class="bt">→ ' + esc(row.bt) + '</span>') : '') + '</span>'
+        + ((row.van || row.bt) ? '<span style="color:#9AA3B8">·</span>' : '') + (row.van ? ('<span>' + esc(row.van) + '</span>') : '') + (row.bt ? ('<span class="bt">→ ' + esc(row.bt) + '</span>') : '')
+        + (row.sa ? ((row.ck ? '<span class="ck">&#10003; เช็คอินแล้ว</span>' : (row.date && row.date <= ymd(new Date()) ? '<span class="ck no">ยังไม่เช็คอิน</span>' : '')) + (row.due ? '<span class="due">ค้างจ่าย</span>' : '')) : '') + '</span>'
       + ((row.ao || row.sq) ? ('<span class="tg">' + row.ao + row.sq + '</span>') : '')
       + '</span></button>';
   }
@@ -74719,13 +74764,19 @@ function pc2CSS3(S){
     ROWS = [];
     var html = [], cxHtml = [], open = false, rc = '#94A3B8', rtName = '', rtIds = {}, rtPax = 0, nRt = 0;
     var D = { ids: {}, ad: 0, chd: 0, inf: 0, foc: 0, PK: 0, KL: 0, OWN: 0 }, cxIds = {}, cxPax = 0;
+    /* §bkMroSales · รวมต่อ Agent (ก่อนกรอง) · การ์ดเส้นทาง/โซนที่ว่างหลังกรอง Agent ไม่วาด */
+    var sales = SALES(), AGM = {}, AGS = {}, SHOWN = [], rtStart = 0, zStart = -1, zN = 0;
+    var flt = sales && !!(SAL.ag || SAL.mine);
+    var dropZ = function(){ if(sales && zStart >= 0 && zN === 0) html.splice(zStart, 1); zStart = -1; };
     var closeRt = function(){
       if(!open) return;
+      dropZ();
       var nb = Object.keys(rtIds).length;
+      if(sales && !nb){ html.length = rtStart; open = false; rtIds = {}; rtPax = 0; return; }
       if(nb) html.push('<div class="bk-mro-rf"><span>รวม ' + esc(rtName) + '</span><span><b>' + nb + '</b> ใบ · <b>' + rtPax + '</b> คน</span></div>');
       html.push('</div>'); open = false; rtIds = {}; rtPax = 0;
     };
-    var openRt = function(){ if(!open){ open = true; rtName = ''; html.push('<div class="bk-mro-rt">'); } };
+    var openRt = function(){ if(!open){ open = true; rtName = ''; rtStart = html.length; html.push('<div class="bk-mro-rt">'); } };
     /* ตารางแยกต่อกลุ่ม (เส้นทางเรือ · เหมาลำ ฯลฯ) · อ่านทุกตารางตามลำดับบนจอ */
     tbls.forEach(function(tbl){
     var heads = [].slice.call(tbl.querySelectorAll('thead th')).map(function(th){ return txt(th).toLowerCase(); });
@@ -74740,14 +74791,16 @@ function pc2CSS3(S){
         var pn = txt(tr.querySelector('.pn')), pt = txt(tr.querySelector('.pt')), ps = tr.querySelector('.ps'), pb = txt(tr.querySelector('.pb'));
         var psem = ps ? txt(ps.querySelector('em')) : '';
         var psall = ps ? txt(ps).replace(psem, '').replace(/\s+/g, '') : '';
-        rtName = pn;
+        rtName = pn; rtStart = html.length;
         html.push('<div class="bk-mro-rt" style="--rc:' + esc(rc) + '"><div class="bk-mro-rh"><span class="n">' + esc(pn) + '</span>'
           + '<span class="s">' + esc(pt) + (psall ? (' · <b>' + esc(psall) + '</b>') : '') + (psem ? ('<em>' + esc(freeTh(psem)) + '</em>') : '') + (pb ? (' · ' + esc(pb)) : '') + '</span></div>');
         return;
       }
       if(/\bt2-zband\b/.test(cls)){
         openRt();
-        html.push('<div class="bk-mro-zh">' + esc(txt(tr)) + '</div>');
+        dropZ(); zStart = html.length; zN = 0;
+        var zt = txt(tr); if(flt) zt = zt.replace(/\s+\d+\s*booking.*$/i, '');   /* ยอดในหัวโซนเป็นของทั้งโซน · ตอนกรอง Agent ไม่ตรง */
+        html.push('<div class="bk-mro-zh">' + esc(zt) + '</div>');
         return;
       }
       var id = tr.getAttribute('data-al');
@@ -74778,18 +74831,49 @@ function pc2CSS3(S){
                   pk: pk, rm: rm, zn: zn, zk: zk, bt: bt, van: van, vid: vid, ao: ao, sq: sq, cx: /\bt2-cxl\b/.test(cls), rc: rc, route: '', date: date, rid: (t && t.routeId) || '' };
       try{ var rr = (t && typeof getRoute === 'function') ? getRoute(t.routeId) : null; row.route = (rr && rr.name) || ''; }catch(e){}
       try{ var ag = (b.agentId && typeof sbGetAgent === 'function') ? sbGetAgent(b.agentId) : null; row.ag = (ag && ag.name) || b.agentName || (b.source === 'b2c' ? 'B2C' : ''); }catch(e){ row.ag = ''; }   /* §bkMobEd */
+      if(sales){
+        var sa = null; try{ sa = (b.agentId && typeof sbGetAgent === 'function') ? sbGetAgent(b.agentId) : null; }catch(e){}
+        var my = (typeof window.laMySalesId === 'function') ? window.laMySalesId() : null;
+        row.sa = 1; row.mine = !!(sa && my && sa.sales === my);
+        row.rm = ''; row.van = ''; row.vid = ''; row.bt = '';
+        try{ var ckp = (typeof ckRead === 'function') ? ckRead(b, date, 'pier') : null; row.ck = !!(ckp && ckp.at); }catch(e){ row.ck = false; }
+        if(row.mine){
+          row.agId = String(b.agentId); row.agc = agColor(b.agentId);
+          try{ var pf = (typeof bookingV2PayOf === 'function') ? bookingV2PayOf(b) : null; row.due = !!(pf && pf.bal > 0); }catch(e){ row.due = false; }
+        } else {
+          row.ms = 1; row.agId = '__o'; row.ag = 'Agent อื่น'; row.agc = '#94A3B8';
+          row.name = 'ลูกค้าของ Agent อื่น'; row.vc = ''; row.pk = ''; row.zn = ''; row.ao = ''; row.sq = '';
+        }
+      }
       ROWS.push(row);
       var pxTxt = px.chd || px.inf ? (px.ad + '+' + (px.chd + px.inf)) : String(tot);
+      row.pxTxt = pxTxt;
+      if(sales){
+        if(!row.cx){
+          if(b.agentId) AGS[b.agentId] = 1;
+          var g = AGM[row.agId] || (AGM[row.agId] = { id: row.agId, n: row.ag, c: row.agc, mine: row.mine, nb: 0, px: 0 });
+          g.nb++; g.px += tot;
+        }
+        if((SAL.ag && row.agId !== SAL.ag) || (SAL.mine && !row.mine)) return;
+        if(!row.cx) SHOWN.push(row);
+      }
       /* ใบยกเลิก · พับไว้ท้ายหน้า ไม่ปนกับใบที่ไปจริง */
       if(row.cx){ cxIds[id] = 1; cxPax += tot; cxHtml.push(card(row, pxTxt)); return; }
       openRt();
-      rtIds[id] = 1; rtPax += tot;
+      rtIds[id] = 1; rtPax += tot; zN++;
       D.ids[id] = 1; D.ad += px.ad; D.chd += px.chd; D.inf += px.inf; D.foc += px.foc;
       if(zk && D[zk] != null) D[zk] += tot;
       html.push(card(row, pxTxt));
     });
     });
     closeRt();
+    if(sales){
+      AGG = Object.keys(AGM).map(function(k){ return AGM[k]; }).sort(function(a, b){ return (a.id === '__o') - (b.id === '__o') || b.px - a.px; });
+      AGN = Object.keys(AGS).length;
+      if(SAL.ag && !AGM[SAL.ag]) SAL.ag = '';
+      LAST = SHOWN;
+      html = [salesBy()].concat(SAL.by === 'agent' ? [salesByAgent(SHOWN)] : html);
+    }
     var nB = Object.keys(D.ids).length, nP = D.ad + D.chd + D.inf + D.foc;
     /* หน้าคอมวาดใบยกเลิก / ใบที่ย้ายวันเป็นกล่องแยกท้ายแต่ละทริป (.t2-cxl-row / .t2-ghost-row) ไม่ใช่แถวในตาราง
        เอามาแค่ voucher · ชื่อ · จำนวนคน · เหตุผล/วันใหม่ · ไม่เอาเอเจนต์ ไม่เอาค่าปรับ (เงิน) ไม่เอาปุ่มกู้คืน */
@@ -74797,12 +74881,20 @@ function pc2CSS3(S){
       var g = /\bt2-ghost-row\b/.test(r.className), k = g ? 't2-ghost-' : 't2-cxl-';
       var vc = txt(r.querySelector('.' + k + 'vc')), cu = txt(r.querySelector('.' + k + 'cu')), pxs = txt(r.querySelector('.' + k + 'px'));
       var why = g ? txt(r.querySelector('.t2-ghost-mv')).replace(/^\S*\s*Moved\s*/i, 'ย้ายไป ') : txt(r.querySelector('.t2-cxl-rs'));
+      if(sales){
+        var cb = null; try{ cb = (typeof SB_BOOKINGS !== 'undefined' ? SB_BOOKINGS : []).find(function(x){ return x && vc && (x.voucherRef === vc || x.id === vc); }) || null; }catch(e){}
+        var ca = null; try{ ca = (cb && cb.agentId && typeof sbGetAgent === 'function') ? sbGetAgent(cb.agentId) : null; }catch(e){}
+        var cmine = !!(ca && ca.sales === ((typeof window.laMySalesId === 'function') ? window.laMySalesId() : null));
+        var cid = cmine ? String(cb.agentId) : '__o';
+        if((SAL.ag && cid !== SAL.ag) || (SAL.mine && !cmine)) return;
+        if(!cmine){ vc = ''; cu = 'ลูกค้าของ Agent อื่น'; }
+      }
       var key = vc + '|' + cu; if(cxIds[key]) return; cxIds[key] = 1;
       cxPax += nums(pxs)[0] || 0;
       cxHtml.push('<div class="bk-mro-cr"><span class="vc">' + esc(vc) + '</span><b>' + esc(cu) + '</b><span class="px">' + esc(pxs.replace(/\s*pax$/i, '')) + ' คน</span>' + (why ? ('<span class="rs">' + esc(why) + '</span>') : '') + '</div>');
     });
     var nCx = Object.keys(cxIds).length;
-    if(!nB && !nCx) return '<div class="bk-mro-none">ไม่มี booking ในวันนี้</div>';
+    if(!nB && !nCx) return (sales ? salesBy() : '') + '<div class="bk-mro-none">' + (flt ? 'ไม่มี booking ของ Agent ที่เลือกในวันนี้' : 'ไม่มี booking ในวันนี้') + '</div>';
     if(nCx) html.push('<details class="bk-mro-cx"' + (cxOpen ? ' open' : '') + '><summary>ยกเลิก / เลื่อนวัน <span>' + nCx + ' ใบ · ' + cxPax + ' คน</span><em>ดู</em></summary>' + cxHtml.join('') + '</details>');
     html.push('<div class="bk-mro-dt"><b>รวมทั้งวัน</b><div class="g">'
       + '<div><b>' + D.ad + '</b><span>ผู้ใหญ่</span></div><div><b>' + D.chd + '</b><span>เด็ก</span></div><div><b>' + D.inf + '</b><span>เด็กเล็ก</span></div><div><b>' + D.foc + '</b><span>FOC</span></div></div>'
@@ -74810,8 +74902,95 @@ function pc2CSS3(S){
     return html.join('');
   }
 
+  /* §bkMroSales · การ์ด Agents (หน้าตาเดียวกับ Programmes) · สลับเรียง · จัดกลุ่มตาม Agent · คัดลอกส่ง LINE */
+  var LAST = [];
+  function salesAgents(){
+    var h = '<div class="bk-mro-cd bk-mro-pg bk-mro-ag"><div class="hd"><b>Agents</b><span class="ct">' + AGN + ' AGENT</span>'
+      + (SAL.ag ? '<button type="button" class="clr" onclick="bkMroSalesAg(\'\')">ล้าง &times;</button>' : '') + '</div>'
+      + '<div class="bk-mro-chips"><button type="button" class="' + (SAL.mine ? '' : 'on') + '" onclick="bkMroSalesMine(false)">ทั้งหมด</button>'
+      + '<button type="button" class="' + (SAL.mine ? 'on' : '') + '" onclick="bkMroSalesMine(true)">&#9733; Agent ของฉัน</button></div>';
+    var list = SAL.mine ? AGG.filter(function(a){ return a.mine; }) : AGG;
+    if(!list.length) return h + '<div class="bk-mro-none2">ไม่มี Agent ในวันนี้</div></div>';
+    return h + list.map(function(a){
+      return '<button type="button" class="bk-mro-pr ag' + (SAL.ag === a.id ? ' on' : '') + '" style="--c:' + esc(a.c) + '" data-ag="' + esc(a.id) + '" onclick="bkMroSalesAg(this.getAttribute(\'data-ag\'))">'
+        + '<i></i><span class="nm">' + esc(a.n || 'ไม่มี Agent') + (a.mine ? ' &#9733;' : '') + '<small>' + a.nb + ' ใบ</small></span><span class="ld">' + a.px + '</span></button>';
+    }).join('') + '</div>';
+  }
+  function salesBy(){
+    return '<div class="bk-mro-by" role="tablist"><button type="button" class="' + (SAL.by === 'trip' ? 'on' : '') + '" onclick="bkMroSalesBy(\'trip\')">เรียงตามทริป</button>'
+      + '<button type="button" class="' + (SAL.by === 'agent' ? 'on' : '') + '" onclick="bkMroSalesBy(\'agent\')">เรียงตาม Agent</button></div>';
+  }
+  function salesByAgent(rows){
+    var by = {}, order = [];
+    rows.forEach(function(r){ if(!by[r.agId]){ by[r.agId] = []; order.push(r.agId); } by[r.agId].push(r); });
+    var sum = function(l){ return l.reduce(function(s, r){ return s + r.tot; }, 0); };
+    order.sort(function(a, b){ return (a === '__o') - (b === '__o') || sum(by[b]) - sum(by[a]); });
+    return order.map(function(k){
+      var l = by[k], r0 = l[0], ad = 0, ch = 0;
+      l.forEach(function(r){ ad += r.px.ad; ch += r.px.chd + r.px.inf; });
+      var h = '<div class="bk-mro-rt agv" style="--rc:' + esc(r0.agc) + '"><div class="bk-mro-rh"><span class="n"><i></i>' + esc(r0.ag || 'ไม่มี Agent') + '</span>'
+        + '<span class="s">' + l.length + ' ใบ · รวม <b>' + sum(l) + '</b> pax · AD ' + ad + (ch ? (' · CHD ' + ch) : '') + '</span></div>';
+      var rts = {}, ro = [];
+      l.forEach(function(r){ var key = r.rid || r.route; if(!rts[key]){ rts[key] = []; ro.push(key); } rts[key].push(r); });
+      ro.forEach(function(key){
+        var rl = rts[key], x = rl[0];
+        h += '<div class="bk-mro-zh" style="color:' + esc(x.rc) + '">' + esc(x.route || 'ไม่ระบุเส้นทาง') + ' · ' + rl.length + ' booking · ' + sum(rl) + ' pax</div>';
+        rl.forEach(function(r){ h += card(r, r.pxTxt); });
+      });
+      return h + '<div class="bk-mro-rf"><span>รวม ' + esc(r0.ag || '') + ' · ' + sum(l) + ' คน</span>'
+        + (k === '__o' ? '<span style="font-weight:600;color:#6B7390">ไม่แสดงชื่อ</span>' : ('<button type="button" class="cpy" data-ag="' + esc(k) + '" onclick="bkMroSalesCopy(this.getAttribute(\'data-ag\'))">คัดลอกส่ง LINE</button>'))
+        + '</div></div>';
+    }).join('');
+  }
+  function toast(t){
+    var el = document.getElementById('bk-mro-toast');
+    if(!el){ el = document.createElement('div'); el.id = 'bk-mro-toast'; document.body.appendChild(el); }
+    el.textContent = t; clearTimeout(toast.k); toast.k = setTimeout(function(){ el.remove(); }, 2000);
+  }
+  window.bkMroSalesCopy = function(k){
+    var l = LAST.filter(function(r){ return r.agId === k && !r.ms; }); if(!l.length) return;
+    var d = activeDate(), dt = d ? new Date(d + 'T00:00') : new Date();
+    var t = l[0].ag + ' · ' + dt.getDate() + ' ' + MO[dt.getMonth()] + ' ' + dt.getFullYear() + '\n'
+      + l.map(function(r){ return '• ' + r.name + (r.vc ? (' (' + r.vc + ')') : '') + ' · ' + (r.route || '') + ' · ' + r.tot + ' คน' + (r.ck ? ' · เช็คอินแล้ว' : ''); }).join('\n')
+      + '\nรวม ' + l.reduce(function(s, r){ return s + r.tot; }, 0) + ' คน';
+    var ok = function(){ toast('คัดลอกแล้ว วางใน LINE ได้เลย'); };
+    var fb = function(){
+      try{ var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); var r = document.execCommand('copy'); ta.remove(); r ? ok() : toast('คัดลอกไม่ได้ในเครื่องนี้'); }catch(e){ toast('คัดลอกไม่ได้ในเครื่องนี้'); }
+    };
+    try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, fb); else fb(); }catch(e){ fb(); }
+  };
+  function salesSheet(r){
+    var b = r.ms ? {} : (bookingOf(r.id) || {});
+    var cell = function(n, k){ return '<div><b' + (n ? '' : ' style="color:#C3C9D8"') + '>' + n + '</b><span>' + k + '</span></div>'; };
+    var pax = r.ms ? [] : (b.passengers || []).filter(function(p){ return p && (p.name || '').trim(); });
+    var lead = r.ms ? '' : String(b.leadPax || '').trim();
+    if(lead && !pax.some(function(p){ return String(p.name).trim().toLowerCase() === lead.toLowerCase(); })) pax.unshift({ name: lead, nationality: b.leadNationality || '' });
+    var pf = null; if(!r.ms){ try{ pf = (typeof bookingV2PayOf === 'function') ? bookingV2PayOf(b) : null; }catch(e){} }
+    return '<div class="p" role="dialog" aria-modal="true" aria-label="รายละเอียด booking">'
+      + '<div class="hd"><div style="flex:1;min-width:0">' + (r.vc ? ('<div class="vc">' + esc(r.vc) + '</div>') : '') + '<b>' + esc(r.name) + '</b>'
+        + (r.route ? ('<span class="rt" style="color:' + esc(r.rc) + '">' + esc(r.route) + '</span>') : '') + (r.cx ? '<span class="rt" style="color:#A32D2D;margin-left:6px">ยกเลิก</span>' : '') + '</div>'
+        + '<button type="button" class="x" aria-label="ปิด" onclick="bkMroClose()">&#10005;</button></div>'
+      + '<div class="bd">'
+        + '<div class="px4">' + cell(r.px.ad, 'ผู้ใหญ่') + cell(r.px.chd, 'เด็ก') + cell(r.px.inf, 'เด็กเล็ก') + cell(r.px.foc, 'FOC') + '</div>'
+        + '<div><div class="k">รับ</div><div class="v"><b style="font-family:\'DM Mono\',monospace">' + esc(r.tm || '—') + '</b>' + (r.zk ? (' · ' + (r.zk === 'OWN' ? 'Own' : esc(r.zk))) : '') + (r.zn ? (' · ' + esc(r.zn)) : '') + '</div>'
+          + (r.ms ? '' : ('<div class="v">' + esc(r.pk || (r.zk === 'OWN' ? 'มาเองที่ท่า' : '—')) + '</div>')) + '</div>'
+        + '<div><div class="k">เช็คอิน</div><div class="v">' + (r.ck ? 'เช็คอินแล้ว' : 'ยังไม่เช็คอิน') + '</div></div>'
+        + (r.ms ? '<div class="ro">booking ของ Agent อื่น · ดูได้แค่ทริปและจำนวนคน</div>'
+          : ('<div><div class="k">เอเจนต์</div><div class="v">' + esc(r.ag || '—') + '</div></div>'
+             + (pf ? ('<div><div class="k">ชำระเงิน</div><div class="v" style="color:' + (pf.bal > 0 ? '#7A4A00' : '#0B6B47') + ';font-weight:700">' + (pf.bal > 0 ? 'ค้างจ่าย' : 'จ่ายแล้ว') + '</div></div>') : '')
+             + (String(r.ao + r.sq).replace(/<[^>]*>/g, '').replace(/[\s\u2014-]/g, '') ? ('<div><div class="k">Add-on · คำขอพิเศษ</div><div class="tg">' + r.ao + r.sq + '</div></div>') : '')
+             + (pax.length ? ('<div><div class="k">รายชื่อ · ' + pax.length + '</div><div class="v">' + pax.map(function(p){ return esc(p.name) + (p.nationality ? (' · ' + esc(p.nationality)) : ''); }).join('<br>') + '</div></div>') : '')
+             + '<div class="ro">&#128065; บัญชีนี้ดูได้อย่างเดียว</div>'))
+      + '</div></div>';
+  }
   window.bkMroOpen = function(i){
     var r = ROWS[i]; if(!r) return;
+    if(r.sa){
+      var sh0 = document.getElementById('bk-mro-sh');
+      if(!sh0){ sh0 = document.createElement('div'); sh0.id = 'bk-mro-sh'; sh0.addEventListener('click', function(e){ if(e.target === sh0) window.bkMroClose(); }); document.body.appendChild(sh0); }
+      sh0.innerHTML = salesSheet(r);
+      return;
+    }
     var b = bookingOf(r.id) || {};
     var drv = '';
     try{ if(r.vid && typeof vanJobsDriverInfo === 'function'){ var d = vanJobsDriverInfo(r.vid, r.date) || {}; drv = [d.driver, d.plate && d.plate !== '-' ? d.plate : ''].filter(Boolean).join(' · '); } }catch(e){}
