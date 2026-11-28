@@ -3,8 +3,7 @@
 //   OPS_BACKEND_DIR=<operation-backend checkout with /v1/backup> node test/ui/t_backup.mjs
 //
 //   [1] Backup   the button shows; a click downloads GET /v1/backup as backup_YYYY-MM-DD_HHmm.json; alert "Backup OK"
-//   [2] Import   a server change, then the file back: dry run → confirm lists the change → OK → the server holds the file's value
-//   [3] refused  a file that is not a backup → "Import failed: <server's message>", nothing written
+//   [2] Import   grayed out (§importOff): disabled, a click opens no file picker and sends nothing
 import { serve } from './_harness.mjs';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
@@ -68,13 +67,6 @@ const boot = async () => {
   await page.waitForFunction(() => window.laOps && window.laOps.state.loaded, null, { timeout: 30000 }); await page.waitForTimeout(800);
   if (!(await page.locator('[onclick="flBackupData()"]').isVisible())) await page.locator('.topbar-toggle').click();
 };
-// 📥 Import → the file picker. A toast in the top-right corner sits over the topbar buttons: wait for it to go first.
-const pickFile = async () => {
-  await page.mouse.move(600, 600);   // a toast under the pointer stays (laSaveToast pauses on mouseenter)
-  await waitFor(() => page.evaluate(() => ![...document.querySelectorAll('.la-st')].some((t) => t.getBoundingClientRect().height > 0 && getComputedStyle(t).opacity !== '0')), 20000);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 15000 }), page.locator('[onclick="flImportData()"]').click()]);
-  return chooser;
-};
 
 await page.goto(`http://127.0.0.1:${port}/allotment_v2.html#/booking`);
 await boot();
@@ -93,38 +85,17 @@ ok('asked GET /v1/backup', calls.includes('GET /v1/backup'), calls.filter((c) =>
 await waitFor(() => dialogs.some((d) => d.startsWith('alert: Backup OK: ' + dl.suggestedFilename())));
 ok('alert "Backup OK: <file>"', dialogs.some((d) => d.startsWith('alert: Backup OK: ' + dl.suggestedFilename())), dialogs);
 
-console.log('\n[2] Import');
-await putThai('BK Sea View', 'เปลี่ยนแล้ว');
+console.log('\n[2] Import is grayed out (§importOff)');
 dialogs.length = 0; calls.length = 0;
-answerConfirm = false;   // first: Cancel at the confirm → nothing written
-let fc = await pickFile();
-await fc.setFiles(file);
-await waitFor(() => dialogs.some((d) => d.startsWith('confirm:')));
-const conf = dialogs.find((d) => d.startsWith('confirm:')) || '';
-ok('confirm names the file and the rows it changes', conf.includes(dl.suggestedFilename()) && /แก้ [1-9]/.test(conf), conf);
-ok('only a dry run went out', calls.join() === 'POST /v1/backup/restore?dry_run=1', calls);
-await page.waitForTimeout(500);
-ok('Cancel writes nothing', (await thai('BK Sea View')) === 'เปลี่ยนแล้ว', await thai('BK Sea View'));
-
-answerConfirm = true; dialogs.length = 0; calls.length = 0;
-fc = await pickFile();
-const reloaded = page.waitForEvent('load', { timeout: 30000 });
-await fc.setFiles(file);
-await reloaded;
-ok('dry run, then the restore', calls.slice(0, 2).join() === 'POST /v1/backup/restore?dry_run=1,POST /v1/backup/restore', calls);
-ok('alert "Import OK ✓" then reload', dialogs.some((d) => d.startsWith('alert: Import OK ✓')), dialogs);
-ok('the server holds the file\'s value again', (await thai('BK Sea View')) === 'ซีวิว', await thai('BK Sea View'));
-await boot();
-
-console.log('\n[3] refused');
-const bad = path.join(tmp, 'not_a_backup.json');
-fs.writeFileSync(bad, JSON.stringify({ sb_bookings: [] }));
-dialogs.length = 0; calls.length = 0;
-fc = await pickFile();
-await fc.setFiles(bad);
-await waitFor(() => dialogs.some((d) => d.startsWith('alert: Import failed:')));
-ok('alert "Import failed: <server message>"', dialogs.some((d) => d.startsWith('alert: Import failed:') && !/HTTP 4\d\d/.test(d)), dialogs);
-ok('no restore without dry_run went out', !calls.includes('POST /v1/backup/restore'), calls);
+const imp = page.locator('[onclick="flImportData()"]');
+const st = await imp.evaluate((b) => ({ visible: b.offsetParent !== null, disabled: b.disabled, opacity: getComputedStyle(b).opacity, cursor: getComputedStyle(b).cursor, title: b.title }));
+ok('Import shows, grayed and disabled, with a reason on hover', st.visible && st.disabled && +st.opacity < 0.5 && st.cursor === 'not-allowed' && /ปิดการนำเข้า/.test(st.title), st);
+let chooser = null;
+page.once('filechooser', (c) => { chooser = c; });
+await imp.click({ force: true });
+await page.evaluate(() => window.flImportData());   // called directly too (an old onclick, a console)
+await page.waitForTimeout(1000);
+ok('a click opens no file picker, asks nothing, sends nothing', !chooser && dialogs.length === 0 && !calls.some((c) => c.includes('/v1/backup/restore')), { chooser: !!chooser, dialogs, calls });
 
 ok('no page errors', errors.length === 0, errors);
 console.log(fails.length ? `\n✖ ${fails.length} failed` : '\n✓ all passed');
