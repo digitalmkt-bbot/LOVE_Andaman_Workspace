@@ -99,6 +99,9 @@ test('updates, my own bookings and non-B2C bookings draw no B2C card', async () 
   assert.equal(own.shown.length, 0);
   const staff = await b2cFeed([bk('created', 'booking_c', 'RSVN05', 2)], books);
   assert.equal(staff.shown.length, 0);
+  // §b2cStrict · the sync account brings B2B bookings too: who wrote it does not make a booking B2C
+  const synced = await b2cFeed([bk('created', 'booking_c', 'lk_service', 2)], books);
+  assert.equal(synced.shown.length, 0);
   const agent = await b2cFeed([bk('created', 'booking_d', 'RSVN05', 2)], { booking_d: { id: 'booking_d', external_id: 'LOV-77', agent_id: 'a_b2c' } });
   assert.equal(agent.shown.length, 1);
 });
