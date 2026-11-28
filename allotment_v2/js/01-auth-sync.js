@@ -1578,7 +1578,7 @@
     +'#la-login .lgn-side{position:relative;overflow:hidden;isolation:isolate;background:#000F4C;color:#fff;padding:32px 36px;display:flex;flex-direction:column;justify-content:space-between;gap:24px}'
     +'#la-login .lgn-side>*{position:relative;z-index:1}'
     +'#la-login .lgn-map{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none;'
-      +'-webkit-mask-image:linear-gradient(180deg,transparent 0,transparent 4%,#000 16%,#000 64%,transparent 82%);mask-image:linear-gradient(180deg,transparent 0,transparent 4%,#000 16%,#000 64%,transparent 82%)}'
+      +'-webkit-mask-image:linear-gradient(180deg,transparent 0,transparent 3%,#000 12%,#000 70%,transparent 88%);mask-image:linear-gradient(180deg,transparent 0,transparent 3%,#000 12%,#000 70%,transparent 88%)}'
     +'#la-login .lgn-mark{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;letter-spacing:.01em}'
     +'#la-login .lgn-mark i{display:block;width:26px;height:20px;background:#fff;-webkit-mask:url(assets/logo-mark-v1.png) no-repeat center/contain;mask:url(assets/logo-mark-v1.png) no-repeat center/contain}'
     +'#la-login .lgn-side h2{margin:0;font-size:26px;line-height:1.35;font-weight:600;color:#fff}'
@@ -1622,7 +1622,7 @@
     document.documentElement.style.overflow='hidden';
     var ov=document.createElement('div'); ov.className='la-modal'; ov.id='la-login';
     ov.innerHTML='<div class="lgn">'
-      +'<div class="lgn-side"><img class="lgn-map" src="assets/login-map-v1.svg" alt="" aria-hidden="true">'
+      +'<div class="lgn-side"><img class="lgn-map" src="assets/login-map-v2.svg" alt="" aria-hidden="true">'
         +'<div class="lgn-mark"><i aria-hidden="true"></i><span>LOVE Andaman</span></div>'
         +'<div><h2>ระบบงานหลังบ้าน<br><span>Operation Workspace</span></h2><div class="lgn-meta" id="la-lg-now"></div></div></div>'
       +'<div class="lgn-main"><form class="lgn-form" id="la-lg-form" novalidate>'
