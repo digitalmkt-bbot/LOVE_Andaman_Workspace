@@ -2001,7 +2001,7 @@
     if(r.status!==200||!r.json){ LAU.rows=null; LAU.err=(r.json&&r.json.error)||('โหลดรายชื่อไม่ได้ (HTTP '+r.status+')'); }
     else { LAU.err=''; LAU.rows=(r.json.users||[]).map(function(u){
       return {id:u.id,username:u.username,name:u.name||'',role:u.role||'staff',
-              dept:laDeptOf(u),salesId:u.salesId||'',
+              dept:laDeptOf(u),deptRaw:(u.dept||''),salesId:u.salesId||'',   /* §permAcctKey · deptRaw = ที่เก็บไว้จริง · dept = ที่เดา ใช้แสดงผลเท่านั้น */
               /* §permExplicit · raw = ค่าที่เก็บไว้จริง ๆ · perms = ที่คลี่เป็นรายเมนูแล้ว
                  หมุด '*explicit' ไม่ใช่ชื่อเมนู จึงหายไปตอนคลี่ ต้องเก็บต้นฉบับไว้ดูเอง */
               raw:(Array.isArray(u.perms)?u.perms.slice():null),
@@ -2472,7 +2472,7 @@
     ids.forEach(function(id){
       var u=(LAU.rows||[]).filter(function(x){return String(x.id)===String(id);})[0]; if(!u) return;
       var D=LAU.dirty[id];
-      var r=sx('POST','/api/users/perms',JSON.stringify({id:u.id,role:u.role,dept:u.dept,
+      var r=sx('POST','/api/users/perms',JSON.stringify({id:u.id,role:u.role,dept:u.deptRaw,
         perms:laPermSeal(D.perms.concat(u.acts||[])),editAreas:D.edit,salesId:u.salesId}),'application/json');   /* §actPerm · ตารางสิทธิ์ไม่ได้แก้สิทธิ์พิเศษ ต้องส่งของเดิมกลับไปด้วย */
       if(r.status===200){ ok++; delete LAU.dirty[id]; }
       else bad.push(u.username+' ('+((r.json&&r.json.error)||('HTTP '+r.status))+')');
