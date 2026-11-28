@@ -88,3 +88,19 @@ test('an admin keeps every menu', () => {
   assert.equal(ctx.laAllowed('booking'), true);
   assert.deepEqual(navItems.filter(i => i.style.display === 'none').map(i => i.dataset.view), []);
 });
+
+// §salesBkView (2026-11-28) · owner approved: the Sales preset also gives the Booking page, view only,
+// so a sales login reaches the phone By trip view (§bkMroSales) without being able to edit operations.
+test('the Sales preset adds the Booking page as view only', () => {
+  const { ctx } = boot({ ...STAFF, role: 'admin', view_perms: null, edit_areas: null });
+  const P = ctx.laPresetPerms('Sales');
+  assert.ok(P.perms.includes('booking'), 'booking page in the Sales preset');
+  assert.ok(P.perms.includes('agents') && P.perms.includes('calendar'), 'sales and overview menus kept');
+  assert.equal(P.perms.filter(v => v === 'booking').length, 1);
+  assert.deepEqual([...P.edit], ['sales'], 'operations is not editable');
+  assert.ok(!ctx.laPresetPerms('Operations').perms.includes('agents'), 'other presets unchanged');
+  const s = boot({ ...STAFF, edit_areas: [...P.edit], view_perms: [...P.perms, '*explicit'] }).ctx;
+  assert.equal(s.laAllowed('booking'), true);
+  assert.equal(s.laCanEditArea('operations'), false);
+  assert.equal(s.laCanEditArea('sales'), true);
+});
