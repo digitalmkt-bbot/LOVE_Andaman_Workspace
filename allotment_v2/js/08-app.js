@@ -74277,12 +74277,7 @@ function pc2CSS3(S){
     /* ── กันจอโยก ── */
     'html.bk-mro-x,body.bk-mro{overflow-x:hidden!important;max-width:100%}',
     'body.bk-mro .main{overflow-x:hidden!important}',   /* มือถือ .main คือตัวเลื่อนของแอป (02-skins §mobile) ไม่ใช่ body */
-    /* §bkMroBrand (2026-11-28) · owner (มือถือจริง): "แถบ Love andaman บนสุด จะลอย และบัง"
-       แถบแบรนด์ของ 02-skins (body::before, position:fixed) ค้างอยู่บนจอตอนเลื่อน แล้วการ์ดไหลไปอยู่ใต้มัน
-       หน้า Booking มือถือ: ซ่อนแถบลอย แล้ววางชื่อแบรนด์ไว้บนสุดของ .main แทน (เลื่อนขึ้นไปพร้อมเนื้อหา) */
-    'body.bk-mro::before{display:none!important}',
-    'body.bk-mro .main{padding-top:calc(6px + env(safe-area-inset-top))!important}',
-    'body.bk-mro .main::before{content:"LOVE ANDAMAN";display:block;padding:2px 0 8px;font:800 11px "DM Sans",sans-serif;letter-spacing:.22em;text-align:center;color:#0f1f2e}',
+    /* §bkMroBrand → ย้ายไปแก้ทุกหน้าใน css/02-skins.css §mobBrandScroll (แถบแบรนด์อยู่ใน .main · เลื่อนไปกับเนื้อหา) */
     V.trim() + '{overflow-x:hidden;max-width:100%;min-width:0}',
     V + '#bkv2-host,' + V + '.bkv2-bodycard,' + V + '.t2-shell,' + V + '.t2-main{min-width:0!important;max-width:100%!important}',
     V + '.bkv2-topcard,' + V + '.bt-pkh{position:static!important;top:auto!important}',
