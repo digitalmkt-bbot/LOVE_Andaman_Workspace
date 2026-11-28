@@ -30,6 +30,11 @@ await page.evaluate(() => {
   window.bookingV2OpsEnsureDay = function(date){
     _T.asked.push(date);
     if(seen.has(date)) return null; seen.add(date); pending.add(date);
+    /* §btOneDraw · like /operations/by-trip: asked at the same time, answers 900 ms after the bookings */
+    if (typeof bookingV2LoadPending === 'function') {
+      const slow = new Promise(r => setTimeout(r, 1500));
+      bookingV2LoadPending(slow); slow.then(() => { _T.slowAt = Date.now(); bookingV2RedrawAfterLoad(() => bookingV2Tab2ActiveDate() === date); });
+    }
     return new Promise(res => setTimeout(() => {
       pending.delete(date); res({ bookings: [] });
       /* เหมือน /operations/by-trip กับ van board มาถึงตามกันมา */
@@ -49,12 +54,12 @@ await page.mouse.move(700, 500);
 const chipDuring = await page.evaluate(() => !!document.querySelector('.bt-dayload'));
 for (let i = 0; i < 12; i++) { await page.evaluate(() => { _T.lastWheel = Date.now(); }); await page.mouse.wheel(0, 120); await page.waitForTimeout(70); }
 const mid = await scroller();
-await page.waitForTimeout(1600);
+await page.waitForTimeout(2400);
 const end = await scroller();
-const T = await page.evaluate(() => ({ draws: _T.draws.length, dws: _T.drawsWhileScrolling }));
+const T = await page.evaluate(() => ({ draws: _T.draws.length, dws: _T.drawsWhileScrolling, afterSlow: !_T.slowAt || (_T.draws[0] >= _T.slowAt) }));
 if (pos(mid) > 300 && Math.abs(pos(end) - pos(mid)) <= 4) ok(`1 เลื่อนลงไป ${pos(mid)}px ระหว่างโหลด · คำตอบมาครบแล้วยังอยู่ที่ ${pos(end)}px`);
 else fail('1 ' + JSON.stringify({ mid, end }));
-if (T.dws === 0 && T.draws === 1) ok(`2 วาดใหม่ ${T.draws} รอบ หลังหยุดเลื่อน · ระหว่างเลื่อน ${T.dws} รอบ`);
+if (T.dws === 0 && T.draws === 1 && T.afterSlow) ok(`2 วาดใหม่ ${T.draws} รอบ หลังหยุดเลื่อนและข้อมูลของวันมาครบ · ระหว่างเลื่อน ${T.dws} รอบ`);
 else fail('2 ' + JSON.stringify(T));
 const P = await page.evaluate(() => { const d = bookingV2Tab2ActiveDate(), f = n => { const x = new Date(d + 'T00:00'); x.setDate(x.getDate() + n); return bookingV2LocalYMD(x); };
   return { chipAfter: !!document.querySelector('.bt-dayload'), next: _T.asked.includes(f(1)), prev: _T.asked.includes(f(-1)) }; });

@@ -16,6 +16,7 @@ function bookingV2RenderTab2(){
   // By-trip owns exactly one operational date; it must not trigger a broad
   // booking-window preload merely to populate this manifest.
   const dayLoad=typeof bookingV2OpsEnsureDay==='function' ? bookingV2OpsEnsureDay(date) : null;
+  if(dayLoad && typeof bookingV2LoadPending==='function') bookingV2LoadPending(dayLoad);   /* §btOneDraw */
   /* §btLoadJump · one redraw per burst of answers, after the person stops scrolling, scroll kept (bookingV2RenderKeep.js) */
   /* §btLoadJump · the day's bookings are still on their way: say so, instead of an empty day the person starts scrolling */
   const _dayLoading = !!dayLoad && typeof bookingV2OpsDayStatus==='function' && bookingV2OpsDayStatus(date)==='loading';

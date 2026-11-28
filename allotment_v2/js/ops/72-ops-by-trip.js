@@ -49,7 +49,9 @@
     var e = cache[k] = cache[k] || {};
     if(e.busy) return;
     e.busy = true;
-    O.get('/operations/by-trip', { date: date, land: land ? 'true' : '' }).then(function(res){
+    var req = O.get('/operations/by-trip', { date: date, land: land ? 'true' : '' });
+    if(showing(date) && typeof window.bookingV2LoadPending === 'function') window.bookingV2LoadPending(req);   /* §btOneDraw · the open day only, not a prefetch */
+    req.then(function(res){
       var json = JSON.stringify(res), changed = !e.ok || e.json !== json;
       cache[k] = { ok: true, at: Date.now(), stale: false, res: res, json: json, busy: false };
       if(changed){ redraw(date); onLoad.forEach(function(fn){ try{ fn(date); }catch(_){} }); }

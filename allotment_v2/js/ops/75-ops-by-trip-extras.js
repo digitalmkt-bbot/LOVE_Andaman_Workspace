@@ -46,7 +46,9 @@
     var e = vb[date] = vb[date] || {};
     if(e.busy) return;
     e.busy = true;
-    O.get('/operations/van-board', { date: date }).then(function(res){
+    var req = O.get('/operations/van-board', { date: date });
+    if(showing(date) && typeof window.bookingV2LoadPending === 'function') window.bookingV2LoadPending(req);   /* §btOneDraw */
+    req.then(function(res){
       var json = JSON.stringify(res), changed = !e.ok || e.json !== json;
       vb[date] = { ok: true, res: res, json: json, stale: false, busy: false };
       if(changed) redraw(date);

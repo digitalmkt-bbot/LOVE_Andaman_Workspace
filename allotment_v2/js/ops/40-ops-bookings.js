@@ -1074,6 +1074,7 @@
 
   /* ── By-trip day → /v1/manifest per route that runs that day ── */
   /* §btLoadJump · drawn with the other answers of the day, once, after the person stops scrolling (bookingV2RenderKeep.js) */
+  function pending(p){ try{ if(typeof bookingV2LoadPending === 'function') bookingV2LoadPending(p); }catch(_){} return p; }   /* §btOneDraw */
   function laterDraw(still){
     try{
       if(typeof bookingV2RedrawAfterLoad === 'function') bookingV2RedrawAfterLoad(still);
@@ -1086,7 +1087,7 @@
     var routes = {}, T = (typeof TRIPS !== 'undefined') ? TRIPS : {};
     Object.keys(T[date] || {}).forEach(function(b){ var c = T[date][b]; if(c && c.route) routes[c.route] = 1; });
     var ids = Object.keys(routes);
-    Promise.all(ids.map(function(r){ return O.get('/v1/manifest', { date: date, route_id: r }); })).then(function(res){
+    pending(Promise.all(ids.map(function(r){ return O.get('/v1/manifest', { date: date, route_id: r }); }))).then(function(res){
       var changed = false;
       res.forEach(function(m){
         if(!m) return;
@@ -1111,7 +1112,7 @@
     Object.keys(T[date] || {}).forEach(function(b){ var c = T[date][b]; if(c && c.route) routes[c.route] = 1; });
     if(!Object.keys(routes).length) return;   // the day's boats are not loaded yet: the next draw asks
     ghostsAt[date] = 1;
-    Promise.all(Object.keys(routes).map(function(r){ return O.get('/v1/manifest', { date: date, route_id: r }); })).then(function(res){
+    pending(Promise.all(Object.keys(routes).map(function(r){ return O.get('/v1/manifest', { date: date, route_id: r }); }))).then(function(res){
       var changed = false;
       res.forEach(function(m){ ((m && m.rescheduled_away) || []).forEach(function(ob){ if(upsert(ob)) changed = true; }); });
       var st = (typeof _bkV2 !== 'undefined') ? _bkV2 : {};
