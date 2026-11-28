@@ -1,4 +1,9 @@
 function bookingV2RowPayAction(bkId){
+  /* §bkPayLim · admin ticked "Booking · no payment details" for this login */
+  if(typeof window.laLimited==='function' && window.laLimited('lim-bkpay')){
+    try{ if(window.laOps && typeof window.laOps.toast==='function'){ window.laOps.toast({ kind:'neutral', title:'การชำระเงิน', status:'INFO', sub:'บัญชีนี้ไม่ได้รับสิทธิ์ดูรายละเอียดการจ่ายเงิน (ติดต่อ admin)', dur:3500 }); return; } }catch(_){}
+    alert('No permission to view payment details. Contact an admin.'); return;
+  }
   const bk=(SB_BOOKINGS||[]).find(x=>x.id===bkId); if(!bk) return;
   const a=(typeof sbGetAgent==='function')?sbGetAgent(bk.agentId):null;
   const inv=acctBookingInvoice(bk.id);
