@@ -41,6 +41,10 @@ function bookingV2RenderTab2(){
   if(typeof bookingV2HealAltSplits==='function') bookingV2HealAltSplits(date);   // §altPickups · ALWAYS ensure auto van-splits exist for รับหลายจุด bookings (so they render as separate rows here too, not only in Van Assign)
   if(typeof bookingV2HealSelfArrivePickup==='function') bookingV2HealSelfArrivePickup(date);   // §self-arrive · ล้างเวลารับรถที่ค้างเมื่อสลับเป็น No-Transfer (เหลือ default "…at pier")
   if(vanMode && typeof bookingV2OpsVansDay==='function') bookingV2OpsVansDay(date);   // §opsHandoff · server van groups for the day (ops mode only; no-op otherwise)
+  /* §roVanNames (2026-11-28) · โหมดอ่านอย่างเดียวไม่เคยโหลดรายชื่อรถ (โหลดเฉพาะตอนเปิดโหมดจัดรถ หรือหน้ารถอื่น ๆ)
+     หัวกรุ๊ปที่มีรถแล้วจึงหาชื่อรถไม่เจอ และขึ้น "ยังไม่เลือกรถ" ทั้งที่การ์ด Van บอก all assigned (เจอใน login sales)
+     ดึง GET /operations/vans (~30 ms) ครั้งเดียว แล้ววาดใหม่ตอนรายชื่อมาถึง */
+  if(!vanMode){ try{ const _VJ=window.laOps&&window.laOps.vanJobs; if(_VJ&&typeof _VJ.ensureCatalogue==='function') _VJ.ensureCatalogue().then(function(ch){ if(ch){ const f=window.bookingV2RenderKeep||window.bookingV2Render; if(typeof f==='function') f(); } }); }catch(_){} }
   if(vanMode && typeof bookingV2VanGroupHeal==='function') bookingV2VanGroupHeal(date);   // keep grouped bookings' vanId in sync (safety net · prevents ตกบุคกิ้ง)
   const dObj = new Date(date + 'T00:00');
   const dateBig = dObj.toLocaleDateString('en-GB',{weekday:'long', day:'numeric', month:'long'});
@@ -1208,7 +1212,7 @@ function bookingV2RenderTab2(){
         if(!vanMode){
           // read-only · Option 2 · solid van pill (group# + name) + ทะเบียน / คนขับ / เบอร์โทร
           const v=vid?vehGet(vid):null;
-          const vn=v?(v.name||''):'';
+          const vn=v?(v.name||vid):(vid||'');   /* §roVanNames · มีรถแล้วแต่ยังไม่รู้ชื่อ → โชว์รหัสรถ ไม่ใช่ "ยังไม่เลือกรถ" */
           const pillBg=c[1]||'#3A6FF7';
           const vanPill = vn
             ? `<span style="display:inline-flex;align-items:center;gap:7px;background:${pillBg};color:#fff;border-radius:999px;padding:4px 13px 4px 5px;font-size:12px;font-weight:700;white-space:nowrap"><span style="width:19px;height:19px;border-radius:50%;background:rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;font-size:10px;font-family:'DM Mono',monospace">${g}</span>${esc(vn)}</span>`
