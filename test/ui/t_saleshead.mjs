@@ -9,6 +9,9 @@
 //   4 Programmes มีป้าย "ฉัน N"
 //   5 แตะ Agent = ตารางเหลือแต่ของ Agent นั้น · แตะ ลูกค้าของฉัน = ไม่มีแถว Agent อื่น
 //   6 แอดมิน / บัญชีที่แก้ operations ได้ ยังเห็นหัวเดิม (Boats running · Van · + Lock seats)
+//   7 §salesHead2 · ปุ่ม ตาราง: ทั้งหมด / เฉพาะของฉัน บนแถววันที่ · กดแล้วตารางเหลือของตัวเอง · ป้าย "กรอง: …" เมื่อกรองตาม Agent
+//   8 §salesRO · owner "เซลล์ยังกดได้" · ปุ่มในแถว (Extra / add-on / จ่าย / รถ ...) กดไม่ได้ · เปิดใบจอง (bookingV2OpenDetail) ยังได้
+//   9 §salesRO · หน้าใบจองที่เปิดจาก By trip · Edit / Reschedule / Partial / Cancel กดไม่ได้ · ปุ่ม voucher ยังกดได้
 import { open, goView } from './_harness.mjs';
 let bad = 0;
 const ok = m => console.log('  ✓ ' + m), fail = m => { bad++; console.log('  ✗ ' + m); };
@@ -69,7 +72,50 @@ await page.evaluate(() => { bookingV2SalesSetF(''); bookingV2SalesSetF('__mine')
 const f2 = await read(page);
 if (f1.agCells.length && f1.agCells.every(t => t.includes(a.mine[0])) && f2.agCells.length && f2.agCells.every(t => !/Agent อื่น/.test(t))) ok('5 แตะ Agent = เหลือ ' + f1.agCells.length + ' แถวของ ' + a.mine[0] + ' · ลูกค้าของฉัน = ' + f2.agCells.length + ' แถว ไม่มี Agent อื่น');
 else fail('5 ' + JSON.stringify({ f1: f1.agCells, f2: f2.agCells }));
-await page.evaluate(() => bookingV2SalesSetF(''));
+await page.evaluate(() => bookingV2SalesSetF('', true));
+await page.waitForTimeout(400);
+const sg = await page.evaluate(async () => {
+  const V = document.getElementById('view-booking'), seg = V.querySelector('.bt-hdtop .bt-sseg');
+  if (!seg) return { seg: false };
+  const all = [...V.querySelectorAll('.t2-wrap td.t2-ag')].length;
+  seg.querySelectorAll('button')[1].click(); await new Promise(r => setTimeout(r, 500));
+  const V2 = document.getElementById('view-booking');
+  const on = (V2.querySelector('.bt-sseg button.on') || {}).textContent;
+  const mineCells = [...V2.querySelectorAll('.t2-wrap td.t2-ag')].map(td => td.textContent.trim());
+  bookingV2SalesSetF(window.__zzMineIds[0], true); await new Promise(r => setTimeout(r, 500));
+  const chip = (document.querySelector('#view-booking .bt-sfchip') || {}).textContent || '';
+  document.querySelector('#view-booking .bt-sseg button').click(); await new Promise(r => setTimeout(r, 500));
+  return { seg: true, all, on, mineCells, chip, back: [...document.querySelectorAll('#view-booking .t2-wrap td.t2-ag')].length, kept: localStorage.getItem('la_sales_f') };
+});
+if (sg.seg && sg.on === 'เฉพาะของฉัน' && sg.mineCells.length && sg.mineCells.length < sg.all && sg.mineCells.every(t => !/Agent อื่น/.test(t)) && /กรอง/.test(sg.chip) && sg.back === sg.all && !sg.kept)
+  ok('7 ปุ่ม ทั้งหมด / เฉพาะของฉัน · ' + sg.all + ' → ' + sg.mineCells.length + ' แถว · ป้าย ' + sg.chip.trim());
+else fail('7 ' + JSON.stringify(sg));
+const ro = await page.evaluate(async () => {
+  window.__zzOpened = []; const o1 = window.bookingV2ExtraAdd, o2 = window.bookingV2OpenDetail;
+  window.bookingV2ExtraAdd = id => { window.__zzOpened.push('extra'); };
+  window.bookingV2OpenDetail = id => { window.__zzOpened.push('detail'); };
+  const wrap = document.querySelector('#view-booking .t2-wrap');
+  const fake = document.createElement('button'); fake.setAttribute('onclick', "event.stopPropagation();bookingV2ExtraAdd('ZZH0')"); fake.textContent = '+';
+  const fake2 = document.createElement('div'); fake2.setAttribute('onclick', "bookingV2OpenDetail('ZZH0')"); fake2.textContent = 'open';
+  wrap.appendChild(fake); wrap.appendChild(fake2);
+  fake.click(); fake2.click();
+  const rowBtns = [...wrap.querySelectorAll('[onclick]')].filter(b => /bookingV2(ExtraAdd|UpgradeOpen|Reconfirm\(|ZonePickOpen|BoatSelToggle)|vsOpen|vsEditOpen/.test(b.getAttribute('onclick')));
+  let leaked = 0; const before = window.__zzOpened.length;
+  window.bookingV2ExtraAdd = o1; window.bookingV2OpenDetail = o2; fake.remove(); fake2.remove();
+  return { opened: window.__zzOpened, nRowBtns: rowBtns.length };
+});
+if (ro.opened.join() === 'detail') ok('8 ปุ่ม Extra ในตารางถูกกันไว้ · เปิดใบจองยังได้ (ปุ่มแก้ไขในแถวที่เจอ ' + ro.nRowBtns + ')');
+else fail('8 ' + JSON.stringify(ro));
+const dt = await page.evaluate(async () => {
+  bookingV2OpenDetail('ZZH0'); await new Promise(r => setTimeout(r, 900));
+  const hit = []; const o = {}; ['bookingV2EditBooking','bookingV2DetailCancel','bkVcCopy'].forEach(n => { o[n] = window[n]; window[n] = () => hit.push(n); });
+  const V = document.getElementById('view-booking');
+  ['bookingV2EditBooking','bookingV2DetailCancel','bkVcCopy'].forEach(n => { const b = [...V.querySelectorAll('[onclick]')].find(x => x.getAttribute('onclick').indexOf(n + '(') >= 0); if (b) b.click(); else hit.push('missing:' + n); });
+  Object.keys(o).forEach(n => window[n] = o[n]);
+  if (typeof bookingV2CloseDetail === 'function') bookingV2CloseDetail();
+  return hit;
+});
+if (dt.join() === 'bkVcCopy') ok('9 หน้าใบจอง: Edit / Cancel กดไม่ได้ · voucher copy ยังได้'); else fail('9 ' + JSON.stringify(dt));
 const e1 = errors.filter(e => !/favicon|fonts\.|cdnjs|net::ERR|Failed to load resource/.test(e));
 if (e1.length) fail('errors ' + e1.slice(0, 3).join(' | '));
 await close();
@@ -78,5 +124,9 @@ await close();
 a = await read(page);
 if (!a.sag && a.boats && a.van && a.lockBtn && !a.chips && !a.tiles.length) ok('6 แอดมินเห็นหัวเดิม (Boats running · Van · + Lock seats)');
 else fail('6 ' + JSON.stringify({ sag: a.sag, boats: a.boats, van: a.van, lockBtn: a.lockBtn, chips: a.chips }));
+const ad = await page.evaluate(() => { window.__zzX = 0; const o = window.bookingV2ExtraAdd; window.bookingV2ExtraAdd = () => { window.__zzX++; };
+  const w = document.querySelector('#view-booking .t2-wrap'), b = document.createElement('button'); b.setAttribute('onclick', "bookingV2ExtraAdd('ZZH0')"); w.appendChild(b); b.click(); b.remove(); window.bookingV2ExtraAdd = o;
+  return { x: window.__zzX, seg: !!document.querySelector('.bt-sseg') }; });
+if (ad.x === 1 && !ad.seg) ok('6b แอดมินยังกดปุ่มในแถวได้ · ไม่มีปุ่ม เฉพาะของฉัน'); else fail('6b ' + JSON.stringify(ad));
 await close();
 console.log(bad ? `\n  ${bad} FAILED` : '\n  all passed'); process.exit(bad ? 1 : 0);
