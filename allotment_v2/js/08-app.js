@@ -38308,7 +38308,11 @@ function ctBtPinFitLater(){ clearTimeout(_ctPinT);
     var k0 = _lastK, w0 = _wrap(), t0 = w0 ? w0.scrollTop : 0, l0 = w0 ? w0.scrollLeft : 0, y0 = window.scrollY || 0;
     var out = _orig.apply(this, arguments);
     var k1 = _key(); _lastK = k1;
-    try{ if(typeof window.btcIsOn === 'function' && window.btcIsOn() && typeof window.btcPass === 'function') window.btcPass(); }catch(_){ }
+    /* §btPin16 (2026-11-28) · Classic too: btcPass also adds the Classic/Compact switch to the date row and turns the Notice
+       chips into their table (§ntClassic), which made the pickup bar 16 px taller one frame after the redraw (503 → 519 px).
+       Measured before that, the table box was 16 px too tall for 300 ms after every redraw (423 → 407 px). In Classic the
+       pass only does those two (and sets body classes it already has); it is safe to run twice. */
+    try{ if(typeof window.btcPass === 'function') window.btcPass(); }catch(_){ }
     try{ ctBtPinFit(); ctBtPinFitLater(); }catch(_){ }
     if((t0 || l0 || y0) && k0 !== null && k1 === k0){
       /* คืนเฉพาะค่าที่ "โดนล้าง" (กล่องใหม่อยู่ที่ 0 / หน้าถูกตัดจนเกือบบนสุด)

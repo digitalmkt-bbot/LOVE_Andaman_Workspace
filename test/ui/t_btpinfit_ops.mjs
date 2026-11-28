@@ -1,4 +1,4 @@
-// §btPinSkip (2026-11-28) · By trip: ctBtPinFit re-measures only when something it reads has changed.
+// §btPinSkip / §btPin16 (2026-11-28) · By trip: ctBtPinFit re-measures only when something it reads has changed.
 // A live trace showed every redraw unpin, measure, re-pin and measure the whole day table (1 layout + 3 style
 // recalculations, ~190 ms on a busy day), and again 300 ms later. Against a REAL operation-backend (in-process), a busy
 // day seeded through the API: the pin decision at three sizes (printed for a side-by-side run), no unpin/re-pin on a
@@ -112,7 +112,9 @@ const seq = await ev(async () => { const v = document.getElementById('view-booki
   while (performance.now() - t < 700) { await new Promise((z) => requestAnimationFrame(z)); out.push((v.classList.contains('bt-pinok') ? 'pin ' : 'free ') + v.style.getPropertyValue('--t2-wrap-max')); }
   return out.filter((x, i) => i === 0 || x !== out[i - 1]); });
 console.log('SEQ ' + JSON.stringify(seq));
-ok('2b Classic · after a redraw the box settles where it started', seq[seq.length - 1] === 'pin ' + s2.max, seq);
+ok('2b Classic · §btPin16: the box keeps its height from the first frame after a redraw (no 16 px step)', seq.length === 1 && seq[0] === 'pin ' + s2.max, seq);
+const parts = await ev(() => ({ tg: !!document.querySelector('#view-booking .bt-hdtop .btc-tg'), nt: !document.querySelector('#view-booking .bt-ncb .t2-hd-warn') || !!document.querySelector('#view-booking .bt-ncb .t2-hd-warn.btc-done') }));
+ok('2b Classic · the view switch is in the date row and the Notice is its table', parts.tg && parts.nt, parts);
 
 // 3 · a resize re-measures
 await page.setViewportSize({ width: 1600, height: 820 }); await settle(700);
