@@ -26,9 +26,11 @@ function bookingV2SalesDue(bk){
   try{ return (typeof bookingV2PayOf==='function') && bookingV2PayOf(bk).bal>0; }catch(_){ return false; }
 }
 /* table filter · '' = all · '__mine' · '__due' · '__pend' · or an agent id (always one of mine) */
-var _bkV2SalesF = '';
-function bookingV2SalesSetF(v){
-  v=String(v||''); _bkV2SalesF = (_bkV2SalesF===v) ? '' : v;
+/* §salesHead2 · owner "หาปุ่มกรองไม่เจอ" → a plain ทั้งหมด / เฉพาะของฉัน switch on the date row · the choice is kept in this browser */
+var _bkV2SalesF = (function(){ try{ return localStorage.getItem('la_sales_f')==='__mine' ? '__mine' : ''; }catch(_){ return ''; } })();
+function bookingV2SalesSetF(v, force){
+  v=String(v||''); _bkV2SalesF = (force || _bkV2SalesF!==v) ? v : '';
+  try{ if(_bkV2SalesF==='__mine') localStorage.setItem('la_sales_f','__mine'); else if(!_bkV2SalesF) localStorage.removeItem('la_sales_f'); }catch(_){}
   if(typeof bookingV2RenderKeep==='function') bookingV2RenderKeep(); else bookingV2Render();
 }
 function bookingV2SalesRowOk(r){
@@ -112,7 +114,13 @@ function bookingV2SalesHead(c){
   if(!it.length) it.push(`<div class="bt-nc ok"><span class="i">&#10003;</span><span><b>${laT('ไม่มีอะไรค้าง')}</b><i>${laT('ลูกค้าของฉันวันนี้จ่ายครบ ไม่มีใบรออนุมัติ')}</i></span></div>`);
   const notice=`<div class="bt-c bt-notice bt-snotice"><div class="bt-ct">${laT('Notice · ของฉัน')}<span class="sp"></span><span class="bt-cnt">today</span></div><div class="bt-ncb">${it.join('')}</div></div>`;
 
-  return {famChip, ag, modes, lock, notice, style:bookingV2SalesHeadCss()};
+  /* ทั้งหมด / เฉพาะของฉัน + what is filtering now */
+  const fLbl = F==='__due'?laT('ค้างจ่ายของฉัน'):F==='__pend'?laT('รออนุมัติของฉัน'):(byAg[F]?byAg[F].nm:'');
+  const seg=`<span class="bt-sseg" data-sseg="1"><span class="l">${laT('ตาราง')}</span>`
+    +`<button class="${!F?'on':''}" onclick="bookingV2SalesSetF('',true)">${laT('ทั้งหมด')}</button>`
+    +`<button class="${F&&F!==''?'on':''}" onclick="bookingV2SalesSetF('__mine',true)">${laT('เฉพาะของฉัน')}</button></span>`
+    +(fLbl?`<span class="bt-sfchip" title="${esc(laT('แตะเพื่อดูทั้งหมด'))}" onclick="bookingV2SalesSetF('',true)">${laT('กรอง')}: <b>${esc(fLbl)}</b> &times;</span>`:'');
+  return {famChip, ag, modes, lock, notice, seg, style:bookingV2SalesHeadCss()};
 }
 function bookingV2SalesHeadCss(){
   const V='#view-booking ';
@@ -146,5 +154,71 @@ function bookingV2SalesHeadCss(){
     +V+'.bt-sag .bt-tgfoot a{color:#1683C7;font-weight:700;cursor:pointer}'
     +V+'.bt-slock .bt-lkr{cursor:default}'
     +V+'.bt-slock .bt-lkr .nm s{text-decoration:none;color:#8A8F9C;font-weight:500}'
+    +V+'.bt-sseg{display:inline-flex;align-items:center;gap:2px;margin-left:14px;background:#fff;border:1px solid #D5DCE8;border-radius:999px;padding:3px}'
+    +V+'.bt-sseg .l{font-size:11px;font-weight:700;color:#8A8F9C;padding:0 6px 0 8px}'
+    +V+'.bt-sseg button{font:inherit;font-size:12.5px;font-weight:700;color:#4A5263;background:transparent;border:0;border-radius:999px;padding:5px 14px;cursor:pointer}'
+    +V+'.bt-sseg button.on{background:#1683C7;color:#fff}'
+    +V+'.bt-sfchip{margin-left:8px;font-size:12px;color:#1683C7;background:#E6F1FB;border-radius:999px;padding:5px 12px;cursor:pointer;white-space:nowrap}'
+    +V+'.bt-sfchip b{font-weight:800}'
     +'</style>';
 }
+
+/* §salesRO (2026-11-28) · owner (sales login, screenshot of "Extra วันเดินทาง"): "เซลล์ยังกดได้"
+   A view-only sales login could still open edit dialogs from By trip rows (add-on / extra, pay, van, boat, re-confirm, stops ...):
+   only some of those handlers check laGuardEdit, and with different areas. On this page, for bookingV2SalesView(), every click
+   inside the By trip body is allowed only when its onclick calls a function on the read list below; anything else is stopped
+   with the usual view-only toast. Inputs in the table cannot take focus, and rows cannot be dragged.
+   Screen-side only: the server still decides what a login may write. */
+var BT_SALES_READ = {bookingV2OpenDetail:1, bookingV2SalesSetF:1, bookingV2Tab2SetQ:1, bookingV2Tab2SetSort:1, bookingV2Tab2SetRoute:1,
+  bookingV2Tab2SetPier:1, bookingV2Tab2SetFamily:1, bookingV2Tab2ClearFilters:1, bookingV2Tab2PickDay:1, bookingV2Tab2DateShift:1,
+  bookingV2Tab2MonthShift:1, bookingV2Tab2Today:1, bookingV2Tab2TogglePax:1, bookingV2CxlToggle:1, bookingV2TogShow:1,
+  bookingV2ScrollToVan:1, bookingV2SwitchTab:1, bookingV2OtherToggleAll:1, nav:1, btcSet:1};
+function bookingV2SalesFnOf(code){
+  code=String(code||'').replace(/event\.stopPropagation\(\);?/g,'').replace(/^\s*(?:if\s*\([^)]*\)\s*)?/,'').replace(/^\s*(?:try\s*\{\s*)?/,'');
+  const m=code.match(/^(?:window\.)?([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/); return m?m[1]:'';
+}
+/* the booking page a sales login opens from By trip: reading, voucher copy / print stay · edit, reschedule, partial cancel, cancel do not */
+var BT_SALES_DETAIL_EDIT = /^bookingV2(EditBooking|DetailReschedule|DetailPartial|DetailCancel|ApproveBooking|RejectBooking|RestoreBooking|ExtraAdd|UpgradeOpen|RowPayAction)$/;
+function bookingV2SalesBlockDetail(e){
+  if(e.type!=='click' && e.type!=='dblclick') return;
+  const t=e.target; if(!t || !t.closest || !t.closest('#view-booking')) return;
+  if(document.body && document.body.classList.contains('bk-mro')) return;
+  if(!bookingV2SalesView()) return;
+  const el=t.closest('[onclick]'); if(!el) return;
+  if(!BT_SALES_DETAIL_EDIT.test(bookingV2SalesFnOf(el.getAttribute('onclick')))) return;
+  e.preventDefault(); e.stopPropagation(); if(e.stopImmediatePropagation) e.stopImmediatePropagation();
+  if(e.type==='click' && typeof window.laGuardEdit==='function') window.laGuardEdit('operations');
+}
+function bookingV2SalesBlock(e){
+  try{
+    if(typeof _bkV2==='undefined') return;
+    if(_bkV2.detailId){ bookingV2SalesBlockDetail(e); return; }
+    if(_bkV2.tab!=='bytrip') return;
+    if(document.body && document.body.classList.contains('bk-mro')) return;   /* phone skin (§bkMroSales) is read-only by design and has its own sheet */
+    const t=e.target; if(!t || !t.closest) return;
+    const main=t.closest('#view-booking .t2-main'); if(!main) return;
+    if(!bookingV2SalesView()) return;
+    if(e.type==='dragstart'){ e.preventDefault(); return; }
+    if(e.type==='focusin'){
+      if(t.id==='bt-q' || t.closest('.bt-pkh')) return;
+      if(/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable){ t.blur(); }
+      return;
+    }
+    if(t.closest('.bt-pkh') && (t.id==='bt-q' || t.closest('.bt-sbox') || t.closest('.bt-dmo'))) return;   /* search box · date picker */
+    let el=t, fn=null;
+    while(el && el!==main.parentNode){
+      if(el.getAttribute && (el.hasAttribute('onclick') || el.hasAttribute('onchange') || el.hasAttribute('ondblclick'))){
+        fn=bookingV2SalesFnOf(el.getAttribute('on'+(e.type==='dblclick'?'dblclick':'click')) || el.getAttribute('onchange'));
+        if(BT_SALES_READ[fn]) return;
+        break;
+      }
+      if(/^(A|BUTTON|INPUT|SELECT|TEXTAREA|LABEL)$/.test(el.tagName||'')) break;
+      el=el.parentNode;
+    }
+    if(!el || el===main.parentNode) return;   /* plain text / empty cell */
+    e.preventDefault(); e.stopPropagation(); if(e.stopImmediatePropagation) e.stopImmediatePropagation();
+    if(e.type==='click' && typeof window.laGuardEdit==='function') window.laGuardEdit('operations');
+  }catch(_){}
+}
+(function(){ try{ ['click','dblclick','change','dragstart','focusin','mousedown'].forEach(function(ev){
+  document.addEventListener(ev, function(e){ if(ev==='mousedown'){ const t=e.target; if(!(t&&t.closest&&t.closest('#view-booking .t2-wrap [draggable="true"]'))) return; if(!document.body.classList.contains('bk-mro')&&typeof bookingV2SalesView==='function'&&bookingV2SalesView()&&typeof _bkV2!=='undefined'&&_bkV2.tab==='bytrip'){ e.preventDefault(); } return; } bookingV2SalesBlock(e); }, true); }); }catch(_){} })();
