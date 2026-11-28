@@ -38226,12 +38226,48 @@ function _ctBtPinFitMeasure(){
      เบราว์เซอร์ตัดตำแหน่งเลื่อนของหน้าทิ้งในจังหวะนั้น · หน้าเด้งขึ้นบน (วัดได้ 1200 → 3)
      เดิมคืนให้แค่ .t2-wrap · ตอนนี้คืนตำแหน่งเลื่อนของหน้าด้วย
    2 / 3 ดูที่ตัวห่อ bookingV2Render ข้างล่าง */
+/* §btPinSkip (2026-11-28) · a live trace: every By-trip redraw ran the whole measure above, which unpins, measures, re-pins
+   and measures again = 1 layout + 3 style recalculations of the whole day table (≈190 ms on a busy day), and again 300 ms
+   later from ctBtPinFitLater · a burst of redraws paid it each time (1.7 s frozen).
+   The answer (pinned or not, the box height, the pickup bar's top) only depends on what _ctBtPinSig reads: the window
+   height, the tab bar, the header card and the pickup bar heights, where the table box starts, the page's height apart
+   from the table box, and the values set now. Read them once in the state as it is (one layout, the one the next paint
+   needs anyway) and remember the answer the full measure gave for them: the same inputs again = that answer, set
+   without unpinning. A redraw passes two states (right after it, the pickup bar is not finished yet: measured 503 then
+   519 px), so a few are remembered. Anything new (a resize, Compact/Classic, a taller card, another day) measures in
+   full as before and is remembered in turn. */
+var _ctPinMemo = Object.create(null), _ctPinKeys = [];
+function _ctBtPinRemember(key, ans){
+  if(!key) return;
+  if(!_ctPinMemo[key]){ _ctPinKeys.push(key); if(_ctPinKeys.length > 16) delete _ctPinMemo[_ctPinKeys.shift()]; }
+  _ctPinMemo[key] = ans;
+}
+function _ctBtPinAnswer(v){ return { pin: v.classList.contains('bt-pinok'), max: v.style.getPropertyValue('--t2-wrap-max'), pkh: v.style.getPropertyValue('--t2-pkh-top') }; }
+function _ctBtPinApply(v, a){
+  if(v.style.getPropertyValue('--t2-pkh-top') !== a.pkh){ if(a.pkh) v.style.setProperty('--t2-pkh-top', a.pkh); else v.style.removeProperty('--t2-pkh-top'); }
+  if(v.style.getPropertyValue('--t2-wrap-max') !== a.max){ if(a.max) v.style.setProperty('--t2-wrap-max', a.max); else v.style.removeProperty('--t2-wrap-max'); }
+  if(v.classList.contains('bt-pinok') !== a.pin) v.classList.toggle('bt-pinok', a.pin);
+}
+function _ctBtPinSig(v){
+  var tc = v.querySelector('.bkv2-topcard'), pk = v.querySelector('.bt-pkh');
+  if(!tc || !pk) return null;
+  var tb = v.querySelector('.bkv2-topbar2'), w = v.querySelector('.t2-wrap'), de = document.documentElement;
+  return [window.innerHeight, de.clientHeight, v.classList.contains('bt-pinok') ? 1 : 0, tb ? tb.offsetHeight : -1,
+    tc.offsetHeight, pk.offsetHeight,
+    w ? Math.round((w.getBoundingClientRect().top + (window.pageYOffset || 0)) * 10) : -1,
+    w ? de.scrollHeight - w.offsetHeight : de.scrollHeight,
+    v.style.getPropertyValue('--t2-wrap-max'), v.style.getPropertyValue('--t2-pkh-top')].join('|');
+}
 function ctBtPinFit(){
   var v = document.getElementById('view-booking');
+  var key = null; try{ key = v ? _ctBtPinSig(v) : null; }catch(_){ key = null; }
+  var hit = key ? _ctPinMemo[key] : null;
   var w = v ? v.querySelector('.t2-wrap') : null;
   var st = w ? w.scrollTop : 0, sl = w ? w.scrollLeft : 0, wy = window.scrollY || 0;
-  try{ _ctBtPinFitMeasure(); }
+  try{ if(hit) _ctBtPinApply(v, hit); else _ctBtPinFitMeasure(); }
   finally{
+    /* remember the full measure's answer for the state it started from, and for the state it left (measuring that one again gives the same) */
+    if(!hit && key && v){ try{ var ans = _ctBtPinAnswer(v); _ctBtPinRemember(key, ans); _ctBtPinRemember(_ctBtPinSig(v), ans); }catch(_){} }
     if(st || sl){ try{
       var w2 = v ? v.querySelector('.t2-wrap') : null;
       if(w2){ if(st && w2.scrollTop !== st) w2.scrollTop = st;
