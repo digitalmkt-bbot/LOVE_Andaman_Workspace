@@ -3152,8 +3152,8 @@ function bookingV2RenderTab2(){
     .t2-row.t2-full .t2-vch{max-width:none;overflow:visible;text-overflow:clip;white-space:nowrap;font-size:.88em;letter-spacing:-.02em}   /* ย่อเล็กน้อยให้เลขเต็ม (เช่น LOV-0473026-1) อยู่ในช่องบรรทัดเดียว */
     .t2-row.t2-full .t2-lead{white-space:normal;max-width:none;overflow:visible;text-overflow:clip;display:inline;line-height:1.35}
     /* §btFull3 · บรรทัดสองของช่องลูกค้าอยู่แถวเดียว: [ปุ่ม ตม.] [เครื่องหมาย 6 ช่อง] [→ วัน] · ไม่ขึ้นบรรทัดใหม่ */
-    .t2-row.t2-full .t2-cul2{display:flex!important;flex-wrap:nowrap;align-items:center;gap:7px;margin:4px 0 1px!important;max-width:none!important;overflow:visible!important}
-    body.btc #view-booking tr.t2-row.t2-full>td.t2-cu .t2-cul2{display:flex!important;flex-wrap:nowrap;align-items:center;gap:7px;margin:4px 0 1px!important;max-width:none;overflow:visible}   /* มุมมอง Compact · ชนะกฎ inline-flex เดิม */
+    .t2-row.t2-full .t2-cul2{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 7px;margin:4px 0 1px!important;max-width:none!important;overflow:visible!important}   /* wrap, not clip: the QR tag drops to its own line when the customer column is too narrow (new frontend 2026-11-28) */
+    body.btc #view-booking tr.t2-row.t2-full>td.t2-cu .t2-cul2{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 7px;margin:4px 0 1px!important;max-width:none;overflow:visible}   /* มุมมอง Compact · ชนะกฎ inline-flex เดิม */
     .t2-row.t2-full .t2-nxt{max-width:none;margin-left:0;flex:none;overflow:visible}
     body.btc #view-booking tr.t2-row.t2-full>td.t2-cu .t2-cul2 .t2-nxt{flex:none;max-width:none;overflow:visible}
     .t2-tmmiss{display:inline-flex;align-items:center;gap:3px;flex:none}
