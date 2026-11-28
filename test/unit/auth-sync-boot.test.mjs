@@ -131,3 +131,14 @@ test('a page left open re-asks /v1/me and is exposed for a manual recheck', () =
   const { ctx } = boot(STAFF);
   assert.equal(typeof ctx.laPermRecheck, 'function');
 });
+
+// §bkPayLim (2026-11-28) · a limit the admin ticks per login: no payment details from the Booking page's pay chip.
+test('lim-bkpay hides the Booking payment details only for the login that holds it', () => {
+  const on = boot({ ...STAFF, view_perms: ['booking', 'lim-bkpay', '*explicit'] }).ctx;
+  assert.equal(on.laAllowed('booking'), true, 'the Booking page itself stays');
+  assert.equal(on.laLimited('lim-bkpay'), true);
+  const off = boot({ ...STAFF, view_perms: ['booking', '*explicit'] }).ctx;
+  assert.equal(off.laLimited('lim-bkpay'), false, 'nobody loses it until an admin ticks it');
+  const adm = boot({ ...STAFF, role: 'admin', view_perms: ['lim-bkpay'] }).ctx;
+  assert.equal(adm.laLimited('lim-bkpay'), false, 'an admin always sees it');
+});
