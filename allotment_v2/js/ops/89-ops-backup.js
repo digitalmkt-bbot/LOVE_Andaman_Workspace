@@ -4,7 +4,7 @@
    Legacy's flBackupData downloaded this browser's localStorage copy and flImportData wrote a file back into it. Here the data
    lives in operation-backend's database, so both buttons ask the server (operation-backend src/routes/backup.ts):
 
-     💾 Backup  GET /v1/backup            the whole database as backup_YYYY-MM-DD_HHmm.json (any staff login)
+     💾 Backup  GET /v1/backup            the whole database as backup_YYYY-MM-DD_HHmm.json (admin only, §backupAdmin)
      📥 Import  POST /v1/backup/restore   the file goes back; only the rows that differ change (admin only)
                 ?dry_run=1 first, so the confirm shows what the file would change. Nothing is written until OK.
 
@@ -34,6 +34,9 @@
   var backingUp = false;
   window.flBackupData = function(){
     if(backingUp) return;
+    /* §backupAdmin (2026-11-28) · owner: "แก้ปุ่ม Backup ก่อน" · the file is the whole company's data: admin only, as Import.
+       The button carries data-adminonly; the server refuses a non-admin too (operation-backend routes/backup.ts). */
+    if(typeof window.laIsAdmin === 'function' && !window.laIsAdmin()){ alert('Backup is for admins only.'); return; }
     backingUp = true;
     O.toast({ kind: 'neutral', title: 'Backup', status: 'INFO', sub: 'กำลังดาวน์โหลดข้อมูลทั้งหมดจากเซิร์ฟเวอร์…', dur: 4000 });
     window.laOpsFetch('/v1/backup').then(function(r){
