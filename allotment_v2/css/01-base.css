@@ -3749,3 +3749,8 @@ select:focus,input:focus{border-color:var(--ocean-mid);box-shadow:0 0 0 3px rgba
 #staff-host .sw-namewrap .sw-deptwrap{opacity:0;width:130px;flex:none}
 #staff-host tr.sw-row:hover .sw-namewrap .sw-deptwrap,#staff-host .sw-namewrap .sw-deptwrap:focus-within{opacity:1}
 #staff-host .sw-ghost.dept{width:130px;font-size:11px;color:#6B7280}
+
+/* §salesDim (2026-11-28) · a sales login's By trip table: another salesperson's bookings are faded so their own stand out */
+.t2-row.t2-othsales > td{opacity:.4;transition:opacity .12s}
+.t2-row.t2-othsales:hover > td{opacity:.85}
+.t2-agother{margin:2px 3px;padding:11px 11px;border-radius:8px;background:#E2E8F0;color:#64748B;font-weight:600;white-space:nowrap}
