@@ -74257,8 +74257,9 @@ function pc2CSS3(S){
   /* §bkMroSales (2026-11-28) · owner ดู mockup "By trip มือถือแบบ Sales" แล้วสั่ง "ทำเลย"
      บัญชีที่ผูกกับเซลล์ (laSalesScoped = มี salesId และไม่ใช่ admin) ที่แก้ operations ไม่ได้ (ผิวดูอย่างเดียว)
      owner: "น่าจะต้องเห็นทั้งหมด แต่ชื่อ Agent จะขึ้นเฉพาะของ Sales" · "ไม่เห็นปุ่ม ตม" · "เห็นสถานะค้างจ่าย"
-     · เห็นทุกทริปและจำนวนคนทั้งหมด · ชื่อ Agent / ชื่อลูกค้า / voucher / จุดรับ ขึ้นเฉพาะ Agent ของตัวเอง
-       Agent ของเซลล์อื่นรวมเป็น "Agent อื่น" สีเทา · ไม่มีรายชื่อในแผ่นรายละเอียด
+            + "ดีเทลทุกอย่างเห็นเหมือนกัน แค่ไม่เห็นชื่อ Agent ของ Sale ท่านอื่น"
+     · เห็นทุกใบ ทุกรายละเอียด (ชื่อลูกค้า voucher จุดรับ รายชื่อ ค้างจ่าย) เหมือนกันหมด
+       ที่ซ่อนมีอย่างเดียว: ชื่อ Agent ของเซลล์อื่น → "Agent อื่น" สีเทา (รวมเป็นกลุ่มเดียวในการ์ด Agents)
      · ไม่มีห้อง รถ เรือ Boats running · การ์ด Agents (แตะกรอง) · ช่องตัวเลขที่ 3 = Agent
      · สลับ เรียงตามทริป / เรียงตาม Agent · ป้ายเช็คอินแล้ว (ท่าเรือ) · ป้ายค้างจ่าย (ไม่มียอดเงิน) · คัดลอกสรุปส่ง LINE
      ⚠ เหมือน §bkMro: นี่คือหน้าจอ ไม่ใช่สิทธิ์ · การกันข้อมูลจริงต้องทำที่ operation-backend */
@@ -74433,7 +74434,6 @@ function pc2CSS3(S){
     '.bk-mro-c .ck{border-radius:5px;padding:0 6px;background:#E9F8F0;color:#0B6B47}',
     '.bk-mro-c .ck.no{background:#EEF0F4;color:#6B7390}',
     '.bk-mro-c .due{border-radius:5px;padding:0 6px;background:#FFF4DB;color:#7A4A00}',
-    '.bk-mro-c.ms .nm b{color:#6B7390;font-weight:600;font-style:italic}',
     '.bk-mro-pr.ag .nm{color:#0F1B3D}',
     '.bk-mro-pr.ag i{width:10px;height:10px;border-radius:3px}',
     '.bk-mro-cd .hd .clr{margin-left:auto;border:0;background:transparent;font:inherit;font-size:11.5px;font-weight:700;color:#0C5E8E;padding:0;cursor:pointer}',
@@ -74751,7 +74751,7 @@ function pc2CSS3(S){
       + '<span class="tm">' + esc(row.t1 || '—') + (row.t2 ? ('<small>' + esc(row.t2) + '</small>') : '') + '</span>'
       + '<span class="bd"><span class="nm"><b>' + esc(row.name || '—') + '</b>' + (row.cx ? '<span style="font-size:10.5px;font-weight:800;color:#A32D2D;flex:none">ยกเลิก</span>' : '') + '<span class="px">' + esc(pxTxt) + '</span></span>'
       + (row.sa ? salesAgLine(row) : ((ED() && (row.ag || row.vc)) ? ('<span class="ag">' + esc([row.ag, row.vc ? ('VC ' + row.vc) : ''].filter(Boolean).join(' · ')) + '</span>') : ''))
-      + (row.ms ? '' : ('<span class="ht">' + esc(row.pk || (row.zk === 'OWN' ? 'มาเอง · ไม่มีรถรับ' : 'ยังไม่มีจุดรับ')) + (row.rm ? (' · <b>ห้อง ' + esc(row.rm) + '</b>') : '') + '</span>'))
+      + '<span class="ht">' + esc(row.pk || (row.zk === 'OWN' ? 'มาเอง · ไม่มีรถรับ' : 'ยังไม่มีจุดรับ')) + (row.rm ? (' · <b>ห้อง ' + esc(row.rm) + '</b>') : '') + '</span>'
       + '<span class="mt">' + (row.zk ? ('<span class="zt' + (row.zk === 'KL' ? ' kl' : (row.zk === 'OWN' ? ' own' : '')) + '">' + (row.zk === 'OWN' ? 'Own' : esc(row.zk)) + '</span>') : '') + (row.zn ? ('<span>' + esc(row.zn) + '</span>') : '')
         + ((row.van || row.bt) ? '<span style="color:#9AA3B8">·</span>' : '') + (row.van ? ('<span>' + esc(row.van) + '</span>') : '') + (row.bt ? ('<span class="bt">→ ' + esc(row.bt) + '</span>') : '')
         + (row.sa ? ((row.ck ? '<span class="ck">&#10003; เช็คอินแล้ว</span>' : (row.date && row.date <= ymd(new Date()) ? '<span class="ck no">ยังไม่เช็คอิน</span>' : '')) + (row.due ? '<span class="due">ค้างจ่าย</span>' : '')) : '') + '</span>'
@@ -74837,13 +74837,9 @@ function pc2CSS3(S){
         row.sa = 1; row.mine = !!(sa && my && sa.sales === my);
         row.rm = ''; row.van = ''; row.vid = ''; row.bt = '';
         try{ var ckp = (typeof ckRead === 'function') ? ckRead(b, date, 'pier') : null; row.ck = !!(ckp && ckp.at); }catch(e){ row.ck = false; }
-        if(row.mine){
-          row.agId = String(b.agentId); row.agc = agColor(b.agentId);
-          try{ var pf = (typeof bookingV2PayOf === 'function') ? bookingV2PayOf(b) : null; row.due = !!(pf && pf.bal > 0); }catch(e){ row.due = false; }
-        } else {
-          row.ms = 1; row.agId = '__o'; row.ag = 'Agent อื่น'; row.agc = '#94A3B8';
-          row.name = 'ลูกค้าของ Agent อื่น'; row.vc = ''; row.pk = ''; row.zn = ''; row.ao = ''; row.sq = '';
-        }
+        try{ var pf = (typeof bookingV2PayOf === 'function') ? bookingV2PayOf(b) : null; row.due = !!(pf && pf.bal > 0); }catch(e){ row.due = false; }
+        if(row.mine){ row.agId = String(b.agentId); row.agc = agColor(b.agentId); }
+        else { row.ms = 1; row.agId = '__o'; row.ag = 'Agent อื่น'; row.agc = '#94A3B8'; }   /* ซ่อนแค่ชื่อ Agent */
       }
       ROWS.push(row);
       var pxTxt = px.chd || px.inf ? (px.ad + '+' + (px.chd + px.inf)) : String(tot);
@@ -74887,7 +74883,6 @@ function pc2CSS3(S){
         var cmine = !!(ca && ca.sales === ((typeof window.laMySalesId === 'function') ? window.laMySalesId() : null));
         var cid = cmine ? String(cb.agentId) : '__o';
         if((SAL.ag && cid !== SAL.ag) || (SAL.mine && !cmine)) return;
-        if(!cmine){ vc = ''; cu = 'ลูกค้าของ Agent อื่น'; }
       }
       var key = vc + '|' + cu; if(cxIds[key]) return; cxIds[key] = 1;
       cxPax += nums(pxs)[0] || 0;
@@ -74948,7 +74943,7 @@ function pc2CSS3(S){
     el.textContent = t; clearTimeout(toast.k); toast.k = setTimeout(function(){ el.remove(); }, 2000);
   }
   window.bkMroSalesCopy = function(k){
-    var l = LAST.filter(function(r){ return r.agId === k && !r.ms; }); if(!l.length) return;
+    var l = LAST.filter(function(r){ return r.agId === k; }); if(!l.length) return;
     var d = activeDate(), dt = d ? new Date(d + 'T00:00') : new Date();
     var t = l[0].ag + ' · ' + dt.getDate() + ' ' + MO[dt.getMonth()] + ' ' + dt.getFullYear() + '\n'
       + l.map(function(r){ return '• ' + r.name + (r.vc ? (' (' + r.vc + ')') : '') + ' · ' + (r.route || '') + ' · ' + r.tot + ' คน' + (r.ck ? ' · เช็คอินแล้ว' : ''); }).join('\n')
@@ -74960,12 +74955,12 @@ function pc2CSS3(S){
     try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, fb); else fb(); }catch(e){ fb(); }
   };
   function salesSheet(r){
-    var b = r.ms ? {} : (bookingOf(r.id) || {});
+    var b = bookingOf(r.id) || {};
     var cell = function(n, k){ return '<div><b' + (n ? '' : ' style="color:#C3C9D8"') + '>' + n + '</b><span>' + k + '</span></div>'; };
-    var pax = r.ms ? [] : (b.passengers || []).filter(function(p){ return p && (p.name || '').trim(); });
-    var lead = r.ms ? '' : String(b.leadPax || '').trim();
+    var pax = (b.passengers || []).filter(function(p){ return p && (p.name || '').trim(); });
+    var lead = String(b.leadPax || '').trim();
     if(lead && !pax.some(function(p){ return String(p.name).trim().toLowerCase() === lead.toLowerCase(); })) pax.unshift({ name: lead, nationality: b.leadNationality || '' });
-    var pf = null; if(!r.ms){ try{ pf = (typeof bookingV2PayOf === 'function') ? bookingV2PayOf(b) : null; }catch(e){} }
+    var pf = null; try{ pf = (typeof bookingV2PayOf === 'function') ? bookingV2PayOf(b) : null; }catch(e){}
     return '<div class="p" role="dialog" aria-modal="true" aria-label="รายละเอียด booking">'
       + '<div class="hd"><div style="flex:1;min-width:0">' + (r.vc ? ('<div class="vc">' + esc(r.vc) + '</div>') : '') + '<b>' + esc(r.name) + '</b>'
         + (r.route ? ('<span class="rt" style="color:' + esc(r.rc) + '">' + esc(r.route) + '</span>') : '') + (r.cx ? '<span class="rt" style="color:#A32D2D;margin-left:6px">ยกเลิก</span>' : '') + '</div>'
@@ -74973,10 +74968,9 @@ function pc2CSS3(S){
       + '<div class="bd">'
         + '<div class="px4">' + cell(r.px.ad, 'ผู้ใหญ่') + cell(r.px.chd, 'เด็ก') + cell(r.px.inf, 'เด็กเล็ก') + cell(r.px.foc, 'FOC') + '</div>'
         + '<div><div class="k">รับ</div><div class="v"><b style="font-family:\'DM Mono\',monospace">' + esc(r.tm || '—') + '</b>' + (r.zk ? (' · ' + (r.zk === 'OWN' ? 'Own' : esc(r.zk))) : '') + (r.zn ? (' · ' + esc(r.zn)) : '') + '</div>'
-          + (r.ms ? '' : ('<div class="v">' + esc(r.pk || (r.zk === 'OWN' ? 'มาเองที่ท่า' : '—')) + '</div>')) + '</div>'
+          + '<div class="v">' + esc(r.pk || (r.zk === 'OWN' ? 'มาเองที่ท่า' : '—')) + '</div></div>'
         + '<div><div class="k">เช็คอิน</div><div class="v">' + (r.ck ? 'เช็คอินแล้ว' : 'ยังไม่เช็คอิน') + '</div></div>'
-        + (r.ms ? '<div class="ro">booking ของ Agent อื่น · ดูได้แค่ทริปและจำนวนคน</div>'
-          : ('<div><div class="k">เอเจนต์</div><div class="v">' + esc(r.ag || '—') + '</div></div>'
+        + (('<div><div class="k">เอเจนต์</div><div class="v"' + (r.ms ? ' style="color:#6B7390"' : '') + '>' + esc(r.ag || '—') + '</div></div>'
              + (pf ? ('<div><div class="k">ชำระเงิน</div><div class="v" style="color:' + (pf.bal > 0 ? '#7A4A00' : '#0B6B47') + ';font-weight:700">' + (pf.bal > 0 ? 'ค้างจ่าย' : 'จ่ายแล้ว') + '</div></div>') : '')
              + (String(r.ao + r.sq).replace(/<[^>]*>/g, '').replace(/[\s\u2014-]/g, '') ? ('<div><div class="k">Add-on · คำขอพิเศษ</div><div class="tg">' + r.ao + r.sq + '</div></div>') : '')
              + (pax.length ? ('<div><div class="k">รายชื่อ · ' + pax.length + '</div><div class="v">' + pax.map(function(p){ return esc(p.name) + (p.nationality ? (' · ' + esc(p.nationality)) : ''); }).join('<br>') + '</div></div>') : '')

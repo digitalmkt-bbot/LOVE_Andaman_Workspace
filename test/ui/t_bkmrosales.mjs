@@ -2,14 +2,15 @@
 //
 // owner: "ขอ Idea By trip date ที่ขึ้นในหน้าของ โทรศัพท์ · sales อยากเห็นว่าวันนี้มี ลค ใครส่งบ้าง เป็น Agent อะไร กี่คน"
 //        → "น่าจะต้องเห็นทั้งหมด แต่ชื่อ Agent จะขึ้นเฉพาะของ Sales" · "ไม่เห็นปุ่ม ตม" · "เห็นสถานะค้างจ่าย" · "ทำเลย"
+//        → "ดีเทลทุกอย่างเห็นเหมือนกัน แค่ไม่เห็นชื่อ Agent ของ Sale ท่านอื่น"
 //
 // ไม่ต้องใช้ LAD · เทสยัดใบจองเองในวันนี้ (12 ใบ · 6 เอเจนต์ · ครึ่งหนึ่งเป็นของเซลล์ s_me)
 // กันหกอย่าง
 //   1 บัญชีผูกเซลล์ + ดูอย่างเดียว + จอแคบ = ช่องที่ 3 เป็น Agent · มีการ์ด Agents · ไม่มี Boats running
-//   2 การ์ดของ Agent ตัวเองมีชื่อลูกค้า + ป้ายสี Agent · ของคนอื่นเป็น "ลูกค้าของ Agent อื่น" ไม่มี voucher / ชื่อจริงหลุด
+//   2 ทุกใบมีชื่อลูกค้า voucher ค้างจ่าย · ของตัวเองมีป้ายสีชื่อ Agent · ของเซลล์อื่นป้ายเป็น "Agent อื่น" ชื่อ Agent จริงไม่หลุด
 //   3 แตะ Agent ในการ์ด Agents = กรองเหลือใบของ Agent นั้น · "Agent ของฉัน" = เหลือแต่ของตัวเอง
 //   4 เรียงตาม Agent = การ์ดหัวเป็นชื่อ Agent · "Agent อื่น" อยู่ท้ายสุด
-//   5 แผ่นรายละเอียดของคนอื่นไม่มีรายชื่อ · ของตัวเองมีสถานะชำระเงิน
+//   5 แผ่นรายละเอียดของเซลล์อื่นมีรายชื่อ + ชำระเงิน แต่เอเจนต์ = "Agent อื่น" · ไม่มีห้อง
 //   6 บัญชีดูอย่างเดียวที่ไม่ผูกเซลล์ ยังเหมือนเดิม (ช่องที่ 3 = ลำ · ไม่มีการ์ด Agents)
 import { open, goView } from './_harness.mjs';
 let bad = 0;
@@ -52,9 +53,10 @@ let a = await read(page);
 if (a.tile3 === 'Agent' && a.agCard && !a.boats && a.agRows.length >= 2) ok('1 ช่องที่ 3 = Agent · มีการ์ด Agents ' + a.agRows.length + ' แถว · ไม่มี Boats running');
 else fail('1 ' + JSON.stringify({ tile3: a.tile3, agCard: a.agCard, boats: a.boats, agRows: a.agRows }));
 const mineCards = a.cards.filter(c => !c.ms), otherCards = a.cards.filter(c => c.ms);
-const leak = otherCards.some(c => /Zz Lead|ZZV/.test(c.nm + c.ag));
-if (mineCards.length === 6 && otherCards.length === 6 && mineCards.every(c => /^Zz Lead/.test(c.nm) && c.agb && a.mine.some(n => c.ag.includes(n)) && c.due) && otherCards.every(c => c.nm === 'ลูกค้าของ Agent อื่น' && /Agent อื่น/.test(c.ag)) && !leak)
-  ok('2 ของตัวเอง 6 ใบ มีชื่อ + ป้ายสี Agent + ค้างจ่าย · ของคนอื่น 6 ใบ ซ่อนชื่อ/voucher');
+const others = await page.evaluate(() => SB_AGENTS.filter(x => x.sales === 's_other').map(x => x.name));
+const leak = otherCards.some(c => others.some(n => (c.nm + c.ag).includes(n)));
+if (mineCards.length === 6 && otherCards.length === 6 && a.cards.every(c => /^Zz Lead/.test(c.nm) && /ZZV/.test(c.ag) && c.due && c.agb) && mineCards.every(c => a.mine.some(n => c.ag.includes(n))) && otherCards.every(c => /^Agent อื่น/.test(c.ag)) && !leak)
+  ok('2 ทุกใบมีชื่อลูกค้า + voucher + ค้างจ่าย · ของตัวเอง 6 ใบมีชื่อ Agent · ของเซลล์อื่น 6 ใบเป็น "Agent อื่น" ไม่หลุดชื่อจริง');
 else fail('2 ' + JSON.stringify(a.cards));
 const pick = a.agRows.find(x => x !== '__o');
 await page.evaluate(id => bkMroSalesAg(id), pick); await page.waitForTimeout(400);
@@ -73,7 +75,8 @@ const sh = await page.evaluate(() => {
   const mi = document.querySelector('.bk-mro-l .bk-mro-c:not(.ms)'); mi.click(); const t2 = document.getElementById('bk-mro-sh').innerText; bkMroClose();
   return { t1, t2 };
 });
-if (!/Zz|รายชื่อ|ZZV|Hotel/.test(sh.t1) && /Agent อื่น/.test(sh.t1) && /ชำระเงิน/.test(sh.t2) && /ค้างจ่าย/.test(sh.t2) && /รายชื่อ/.test(sh.t2) && !/ห้อง/.test(sh.t2)) ok('5 แผ่นของคนอื่นไม่มีชื่อ/voucher/โรงแรม · ของตัวเองมีรายชื่อ + ชำระเงิน ค้างจ่าย · ไม่มีห้อง');
+const othN = await page.evaluate(() => SB_AGENTS.filter(x => x.sales === 's_other').map(x => x.name));
+if (/Zz Lead/.test(sh.t1) && /รายชื่อ/.test(sh.t1) && /ค้างจ่าย/.test(sh.t1) && /Agent อื่น/.test(sh.t1) && !othN.some(n => sh.t1.includes(n)) && /ชำระเงิน/.test(sh.t2) && /รายชื่อ/.test(sh.t2) && !/ห้อง/.test(sh.t1 + sh.t2)) ok('5 แผ่นของเซลล์อื่นเห็นรายละเอียดครบ แต่เอเจนต์ = Agent อื่น · ของตัวเองมีชื่อ Agent · ไม่มีห้อง');
 else fail('5 ' + JSON.stringify(sh));
 const e1 = errors.filter(e => !/favicon|fonts\.|cdnjs|net::ERR|Failed to load resource/.test(e));
 if (e1.length) fail('errors ' + e1.slice(0, 3).join(' | '));
