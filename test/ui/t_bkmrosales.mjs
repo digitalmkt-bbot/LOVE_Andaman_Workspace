@@ -12,6 +12,8 @@
 //   4 เรียงตาม Agent = การ์ดหัวเป็นชื่อ Agent · "Agent อื่น" อยู่ท้ายสุด
 //   5 แผ่นรายละเอียดของเซลล์อื่นมีรายชื่อ + ชำระเงิน แต่เอเจนต์ = "Agent อื่น" · ไม่มีห้อง
 //   6 บัญชีดูอย่างเดียวที่ไม่ผูกเซลล์ ยังเหมือนเดิม (ช่องที่ 3 = ลำ · ไม่มีการ์ด Agents)
+//   7 §bkMroBrand · แถบ LOVE ANDAMAN ไม่ลอยค้าง: ไม่มีแถบ fixed · ชื่อแบรนด์อยู่บนสุดของ .main แล้วเลื่อนหายไปพร้อมเนื้อหา
+//   (owner มือถือจริง: "แถบ Love andaman บนสุด จะลอย และบัง")
 import { open, goView } from './_harness.mjs';
 let bad = 0;
 const ok = m => console.log('  ✓ ' + m), fail = m => { bad++; console.log('  ✗ ' + m); };
@@ -86,5 +88,21 @@ await close();
 a = await read(page);
 if (a.tile3 === 'ลำ' && !a.agCard && a.boats && a.cards.length === 12 && a.cards.every(c => !c.ms && !c.agb)) ok('6 ดูอย่างเดียวไม่ผูกเซลล์ เหมือนเดิม (ลำ · Boats running · ไม่มีการ์ด Agents · ไม่มีชื่อ Agent)');
 else fail('6 ' + JSON.stringify({ tile3: a.tile3, agCard: a.agCard, boats: a.boats, n: a.cards.length }));
+await close();
+({ page, errors, close } = await setup(true));
+const br = await page.evaluate(async () => {
+  const m = document.querySelector('.main'), fx = getComputedStyle(document.body, '::before'), mb = getComputedStyle(m, '::before');
+  const top0 = m.scrollTop; m.scrollTop = 600; await new Promise(r => setTimeout(r, 120));
+  const date = document.querySelector('#view-booking .bk-mro-date, #view-booking .bk-mro-top') || null;
+  return { fixedShown: fx.display !== 'none' && fx.content !== 'none' && fx.position === 'fixed', inMain: mb.content, scrolled: m.scrollTop > top0 };
+});
+if (!br.fixedShown && /LOVE ANDAMAN/.test(br.inMain) && br.scrolled) ok('7 แถบ LOVE ANDAMAN ไม่ลอยค้าง · อยู่บนสุดของหน้าแล้วเลื่อนไปกับเนื้อหา');
+else fail('7 ' + JSON.stringify(br));
+if (process.env.ZZSHOT) {   /* ภาพไว้ดูเอง · ไม่ใช่ส่วนของการตรวจ */
+  await page.evaluate(() => { document.querySelectorAll('body > *').forEach(e => { const z = +getComputedStyle(e).zIndex || 0; if (z > 9000 && /เข้าสู่ระบบ/.test(e.textContent || '')) e.remove(); }); document.querySelector('.main').scrollTop = 0; });
+  await page.screenshot({ path: process.env.ZZSHOT + '.top.png' });
+  await page.evaluate(() => { document.querySelector('.main').scrollTop = 500; });
+  await page.screenshot({ path: process.env.ZZSHOT });
+}
 await close();
 console.log(bad ? `\n  ${bad} FAILED` : '\n  all passed'); process.exit(bad ? 1 : 0);
