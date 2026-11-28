@@ -676,7 +676,15 @@
      insPersist does nothing here. The server keeps them per booking and traveller key (lead, or the position, past the named
      passengers too): GET /v1/tm-pax?date= fills a cache per trip date, PUT /v1/bookings/{id}/tm-pax/{key} saves one field and
      answers the row cleaned as legacy's tmSet cleans it. Nationality (nat) stays the insurer's form field below. */
-  var TM = { thName: 'th_name', enName: 'en_name', idNo: 'id_no', idLaser: 'id_laser', dob: 'dob', remark: 'remark' };
+  /* §tmQr (lk-inbox 896fa609) · the QR-issued tick (legacy insurance_overrides qr = '1' / '0') is the row's qr: true / false, null never
+     ticked; legacy tmQrOn reads it through insEff and falls back to the remark itself (the server answers the same as qr_issued). */
+  var TM = { thName: 'th_name', enName: 'en_name', idNo: 'id_no', idLaser: 'id_laser', dob: 'dob', remark: 'remark', qr: 'qr' };
+  function tmValue(field, val){
+    if(field === 'qr') return val === '1' || val === 1 || val === true ? true : (val === '0' || val === 0 || val === false ? false : null);
+    return (val == null || val === '') ? null : String(val);
+  }
+  /* §insPierSave (lk-inbox d0e1190a) · legacy insPersist saves when the grid is editable: operations OR pier */
+  function tmMayEdit(){ return typeof window.laCanEditArea !== 'function' || window.laCanEditArea('operations') || window.laCanEditArea('pier'); }
   var tmRows = {}, tmDays = {};             // server booking id -> key -> row · date -> 'loading' | 'done'
   function tmRedraw(){
     var a = document.activeElement; if(a && a.closest && a.closest('.tm-grid')) return;   // typing in the grid: the next draw picks it up
@@ -701,11 +709,11 @@
     return all;
   }
   function tmSave(bk, bkId, pk, field, val){
-    if(typeof window.laCanEditArea === 'function' && !window.laCanEditArea('operations')) return null;   // legacy insPersist: operations
+    if(!tmMayEdit()) return null;   // legacy insPersist: operations or pier (§insPierSave)
     var sid = toServerBookingId(bkId), key = String(pk);
     var rows = tmRows[sid] = tmRows[sid] || {}, was = rows[key];
-    rows[key] = Object.assign({}, was || {}); rows[key][TM[field]] = (val == null || val === '') ? null : String(val);   // shows at once
-    var body = {}; body[TM[field]] = (val == null || val === '') ? null : String(val);
+    rows[key] = Object.assign({}, was || {}); rows[key][TM[field]] = tmValue(field, val);   // shows at once
+    var body = {}; body[TM[field]] = tmValue(field, val);
     return O.queue(function(){ return O.call('PUT', '/v1/bookings/' + enc(sid) + '/tm-pax/' + enc(key), body); }).then(function(r){
       if(r && r.row) rows[key] = r.row; else delete rows[key];
       O.wrote('booking-tm-pax');
@@ -789,7 +797,7 @@
   // insReviewBoat (lk-inbox §insBoat): "Review all" on one boat ticks or unticks its people. Legacy writes the local overrides and insPersist does nothing
   // here, so each person goes as insToggleReviewed goes: one PUT per passenger, server first.
   wrap('insReviewBoat', function(orig, rid, bid){
-    if(typeof window.laCanEditArea === 'function' && !window.laCanEditArea('operations')) return null;
+    if(!tmMayEdit()) return null;   // §insPierSave: operations or pier
     if(typeof _insDate === 'undefined' || typeof insTripsForDate !== 'function') return null;
     var g = insTripsForDate(_insDate).find(function(x){ return String(x.routeId) === String(rid); }); if(!g) return null;
     var bo = insBoatsOf(g, _insDate).find(function(x){ return (x.bid || '') === (bid || ''); }); if(!bo) return null;

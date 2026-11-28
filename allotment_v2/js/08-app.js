@@ -4010,7 +4010,11 @@ function mdToggleAgZone(){ _mdAgZone=!_mdAgZone; if(typeof renderMarketData==='f
 let _insDate=(typeof bookingV2LocalYMD==='function')?bookingV2LocalYMD(new Date()):new Date().toISOString().slice(0,10);
 let INSURANCE_OVERRIDES=null;
 function insEnsure(){ if(INSURANCE_OVERRIDES) return INSURANCE_OVERRIDES; try{ const d=JSON.parse(localStorage.getItem(LS_KEY)||'{}'); INSURANCE_OVERRIDES=(d.insurance_overrides&&typeof d.insurance_overrides==='object')?d.insurance_overrides:{}; }catch(e){ INSURANCE_OVERRIDES={}; } return INSURANCE_OVERRIDES; }
-function insPersist(){ if(typeof window.laCanEditArea==='function' && !window.laCanEditArea('operations')) return;   /* §edit-guard · ดูอย่างเดียว → ไม่ persist */  try{ const raw=localStorage.getItem(LS_KEY); const d=raw?JSON.parse(raw):{}; d.insurance_overrides=insEnsure(); localStorage.setItem(LS_KEY, JSON.stringify(d)); }catch(e){} }
+/* §insPierSave (2026-11-26) · owner: "User แจ้งว่า ระบบไม่ถูกบันทึก" (รายชื่อ ตม. ทริป Se La Va 27 พ.ย. · 57 คน · ในระบบไม่มีสักช่อง)
+   ตารางกรอกรายชื่อ (tmGridHtml) เปิดให้แก้เมื่อมีสิทธิ์ operations "หรือ" pier · แต่ตัวบันทึกนี้ยอมเฉพาะ operations
+   → คนที่มีสิทธิ์ pier อย่างเดียว พิมพ์ได้ครบทุกช่อง ช่องเปลี่ยนเป็นสีปกติ แต่ไม่มีอะไรถูกเก็บ รีเฟรชแล้วหายหมด ไม่มีข้อความเตือน
+   ให้ตัวบันทึกใช้เงื่อนไขเดียวกับตาราง · ไม่มีสิทธิ์ทั้งสองอย่าง = ตารางถูกปิดอยู่แล้ว (disabled) */
+function insPersist(){ if(typeof window.laCanEditArea==='function' && !window.laCanEditArea('operations') && !window.laCanEditArea('pier')) return;   /* §edit-guard · ดูอย่างเดียว → ไม่ persist */  try{ const raw=localStorage.getItem(LS_KEY); const d=raw?JSON.parse(raw):{}; d.insurance_overrides=insEnsure(); localStorage.setItem(LS_KEY, JSON.stringify(d)); }catch(e){} }
 function insKey(bkId,pk){ return bkId+'::'+pk; }
 function insOv(bkId,pk){ const s=insEnsure(); return s[insKey(bkId,pk)]||null; }
 function insHas(bkId,pk,field){ const o=insOv(bkId,pk); return !!(o && o[field]!==undefined); }
@@ -4026,10 +4030,30 @@ function tmIdDigits(v){ return String(v||'').replace(/[^0-9]/g,'').slice(0,13); 
 function tmIdOk(v){ var d=tmIdDigits(v); if(d.length!==13) return false; var sum=0; for(var i=0;i<12;i++) sum+=(+d[i])*(13-i); return ((11-(sum%11))%10)===(+d[12]); }
 function tmIdFmt(v){ var d=tmIdDigits(v); return d.length===13 ? (d[0]+'-'+d.slice(1,5)+'-'+d.slice(5,10)+'-'+d.slice(10,12)+'-'+d[12]) : d; }
 function tmIdSpaced(v){ var d=tmIdDigits(v); return d.length===13 ? (d[0]+' '+d.slice(1,5)+' '+d.slice(5,10)+' '+d.slice(10,12)+' '+d[12]) : d; }
-function tmGet(bkId,pk,f){ return String(insEff(bkId,pk,f,'')||'').trim(); }
+/* §tmSib (2026-11-26) · owner ดู By trip 6 ธ.ค. (ใบที่มีป้าย "← 5." ยังขึ้น ตม. 0/2): "รายชื่อ รายละเอียด มันควรขึ้นให้ครบนะ"
+   ออเดอร์ B2C ที่จองหลายวัน = หลายใบ (b2c_LOV-xxx_1, _2 …) คนชุดเดียวกัน · ข้อมูล ตม. เก็บแยกต่อใบ → กรอกวันแรกแล้ว วันถัดไปว่าง ต้องกรอกซ้ำ
+   ช่องที่ใบนี้ยังไม่มีค่า → ใช้ค่าของใบพี่น้องในออเดอร์เดียวกัน (voucher เดียวกัน · เส้นทางระนอง · คนละวันเดินทาง · จำนวนคนเท่ากัน) ลำดับคนเดียวกัน
+   ใบพี่น้องที่เดินทางวันเดียวกัน (กรุ๊ปเดียวแยกสองลำ เช่น 27 + 30 คน) เป็นคนละคน ไม่ดึงข้ามกัน · พิมพ์ทับในใบนี้เมื่อไหร่ ค่าของใบนี้ชนะ */
+function tmSibs(bkId){
+  try{
+    var C=window._tmSibC, stamp=((typeof SB_BOOKINGS!=='undefined'&&SB_BOOKINGS)?SB_BOOKINGS.length:0)+':'+Math.floor(Date.now()/4000);
+    if(!C || C.stamp!==stamp){ C=window._tmSibC={ stamp:stamp, byRef:null, out:{} }; }
+    if(C.out[bkId]) return C.out[bkId];
+    if(!C.byRef){ C.byRef={}; (SB_BOOKINGS||[]).forEach(function(x){ var r=String(x.voucherRef||'').trim(); if(!r || ['cancelled','rejected','cancelled_weather'].includes(x.status)) return;
+      var t=(x.trips||[]).filter(function(t){ return t && tmIsRanongRoute(t.routeId); })[0]; if(!t) return;
+      (C.byRef[r]=C.byRef[r]||[]).push({ id:x.id, d:t.date||'', n:(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0 }); }); }
+    var b=(SB_BOOKINGS||[]).find(function(x){ return x.id===bkId; }), ref=b?String(b.voucherRef||'').trim():'', L=ref?(C.byRef[ref]||[]):[];
+    var me=L.filter(function(x){ return x.id===bkId; })[0];
+    return (C.out[bkId]=me?L.filter(function(x){ return x.id!==bkId && x.d!==me.d && x.n===me.n; }).sort(function(a,z){ return a.d<z.d?-1:1; }).map(function(x){ return x.id; }):[]);
+  }catch(_){ return []; }
+}
+function tmGet(bkId,pk,f){ var v=String(insEff(bkId,pk,f,'')||'').trim(); if(v) return v;
+  var S=tmSibs(bkId); for(var i=0;i<S.length;i++){ var w=String(insEff(S[i],pk,f,'')||'').trim(); if(w) return w; }
+  return ''; }
 function tmSet(bkId,pk,f,val){ var v=String(val||'').trim(); if(f==='idNo') v=tmIdDigits(v); if(f==='idLaser') v=v.toUpperCase().replace(/[^A-Z0-9]/g,''); if(f==='dob') v=tmDobNorm(v); if(f==='nat') v=tmNatNorm(v); insSetField(bkId,pk,f,v); }
-/* ครบ = มี ชื่ออังกฤษ + เลขบัตรถูกต้อง + วันเกิด (ชื่อไทย/เลขหลังบัตร/Remark ไม่บังคับ) */
-function tmPaxOk(bkId,p){ return !!(tmEnDef(bkId,p) && tmIdOk(tmGet(bkId,p.key,'idNo')) && tmDobOk(tmGet(bkId,p.key,'dob'))); }   /* §tmPax2 · รับ p (ใช้ค่าตั้งต้นจากชื่อในใบจอง) */
+/* §tmAll6 (2026-11-26) · owner: "สำคัญทุกคอลัมน์" · ครบ = มีครบทั้ง 6 ช่อง: ชื่อไทย + ชื่ออังกฤษ + สัญชาติ (มีค่าตั้งต้นเสมอ) + เลขบัตรถูกต้อง + เลขหลังบัตร + วันเกิด · Remark ไม่บังคับ
+   (เดิม: ชื่ออังกฤษ + เลขบัตร + วันเกิด) */
+function tmPaxOk(bkId,p){ return !!(tmThDef(bkId,p) && tmEnDef(bkId,p) && tmIdOk(tmGet(bkId,p.key,'idNo')) && tmGet(bkId,p.key,'idLaser') && tmDobOk(tmGet(bkId,p.key,'dob'))); }   /* §tmPax2 · รับ p (ใช้ค่าตั้งต้นจากชื่อในใบจอง) */
 /* §tmPax3 (2026-11-04) · owner "อันนี้มี 10 คน ต้องขึ้นให้ใส่ 10 คน" · ใบจองมี N คนแต่ใส่ชื่อมาแค่หัวหน้า → เติมแถวว่างให้ครบ N (key = ลำดับผู้โดยสาร เก็บที่เดิม insurance_overrides) */
 function tmPaxList(b){
   var L=(typeof insBkPax==='function')?insBkPax(b):[]; var N=0;
@@ -4116,6 +4140,59 @@ function tmNatList(){
   return '<datalist id="tm-natlist">'+L.map(function(x){ return '<option value="'+x.code+'">'+String(x.name||'').replace(/[<>&"]/g,'')+'</option>'; }).join('')+'</datalist>';
 }
 function tmBkStatus(b){ var L=tmPaxList(b), n=0, ok=0; L.forEach(function(p){ if(!(p.name||'').trim() && !p.lead && !p.pad) return; n++; if(tmPaxOk(b.id,p)) ok++; }); return {n:n, ok:ok, miss:n-ok}; }
+/* §btFull · ขาดอะไรบ้าง กี่คน · ใช้กติกาเดียวกับ tmPaxOk (ชื่ออังกฤษ · เลขบัตรถูกต้อง · วันเกิด) */
+function tmBkMiss(b){ var o={en:0,id:0,dob:0};
+  tmPaxList(b).forEach(function(p){ if(!(p.name||'').trim() && !p.lead && !p.pad) return;
+    if(!tmEnDef(b.id,p)) o.en++; if(!tmIdOk(tmGet(b.id,p.key,'idNo'))) o.id++; if(!tmDobOk(tmGet(b.id,p.key,'dob'))) o.dob++; });
+  return o; }
+function tmMissText(b){ var m=tmBkMiss(b), a=[]; if(m.en) a.push('ชื่ออังกฤษ '+m.en); if(m.id) a.push('เลขบัตร '+m.id); if(m.dob) a.push('วันเกิด '+m.dob); return a.join(' · '); }
+/* §btFull3 (2026-11-26) · owner ดู §btFull2 แล้ว: "ตอนนี้มันรกมาก… ต้องกระชับกว่านี้ คือถ้ามันมี 6 คอลัมน์ ก็ เครื่องหมาย 6 อันเรียงกันเลย User จดจำได้เองว่าตำแหน่งไหนเป็นอะไร"
+   เครื่องหมาย 6 ช่อง เรียงตามคอลัมน์ในตารางกรอก: ชื่อไทย · ชื่ออังกฤษ · สัญชาติ | เลขบัตร · เลขหลังบัตร · วันเกิด (ค่าที่นับ = ค่าเดียวกับที่ตารางแสดง รวมค่าตั้งต้นจากใบจอง)
+   เขียว = ครบทุกคน · เหลืองครึ่งช่อง = มีบางคน · แดง = ยังไม่มีเลย · ชี้แล้วบอกว่าขาดกี่คน · §tmAll6 บังคับทั้ง 6 ช่อง (ไม่มีกรอบเทา "ไม่บังคับ" แล้ว) */
+function tmMissHtml(b){ if(!b) return ''; var n=0, c=[0,0,0,0,0,0];
+  try{ tmPaxList(b).forEach(function(p){ if(!(p.name||'').trim() && !p.lead && !p.pad) return; n++;
+    if(tmThDef(b.id,p)) c[0]++; if(tmEnDef(b.id,p)) c[1]++; if(tmNatDef(b.id,p,b)) c[2]++;
+    if(tmIdOk(tmGet(b.id,p.key,'idNo'))) c[3]++; if(tmGet(b.id,p.key,'idLaser')) c[4]++; if(tmDobOk(tmGet(b.id,p.key,'dob'))) c[5]++; }); }catch(_){ return ''; }
+  if(!n) return '';
+  var F=[['ชื่อไทย',1],['ชื่ออังกฤษ',1],['สัญชาติ',1],['เลขบัตร',1],['เลขหลังบัตร',1],['วันเกิด',1]];
+  return F.map(function(f,i){ var h=c[i], cls=(h>=n)?'ok':(h>0?'pt':(f[1]?'no':'op'));
+    var tip=f[0]+' · '+((h>=n)?('ครบ '+n+' คน'):(h>0?('มี '+h+' จาก '+n+' คน'):(f[1]?('ขาด '+n+' คน'):'ยังไม่ได้กรอก (ไม่บังคับ)')));
+    return '<i class="'+cls+'" title="'+tip+'"></i>'; }).join(''); }
+/* §tmQr (2026-11-26) · owner: "ต้องมีระบุว่า ออก QR code ด้วย และมีสัญลักษณ์ให้หน่อย ว่าออกครบแล้ว ยังไม่ได้ออก หรือขาดเท่าไหร่" + "user อยากได้ ไฮไลต์สี ตรงเลข VC"
+   เก็บต่อคน ที่เดียวกับข้อมูล ตม. (insurance_overrides · ช่อง qr = '1' ออกแล้ว / '0' ยังไม่ออก) · ยังไม่เคยติ๊ก แต่ Remark มีคำว่า "ออกแล้ว" (วิธีเดิมของทีม) → นับว่าออกแล้ว
+   ไม่ดึงข้ามใบของออเดอร์หลายวัน (QR นับแยกต่อวันเดินทาง) · ไม่นับรวมในตัวนับ ตม. x/y
+   แสดง 3 ที่: ป้าย QR บนแถวใบจอง (✓ ครบ / 1/2 บางคน / – ยังไม่ออก) · เลข VC พื้นเขียว/เหลือง · ยอดรวมที่แถบโซน */
+var TM_QR_SVG='<svg viewBox="0 0 12 12" width="11" height="11" style="display:block;flex:none"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M1 1h3.6v3.6H1zM7.4 1H11v3.6H7.4zM1 7.4h3.6V11H1z"/><path fill="currentColor" d="M7 7h2v2H7zM9.4 9.4H11V11H9.4zM9.4 7H11v1.4H9.4zM7 9.6h1.4V11H7z"/></svg>';
+function tmQrOn(bkId,p){ var v=insEff(bkId,p.key,'qr',''); if(v==='1'||v===1||v===true) return true; if(v==='0'||v===0||v===false) return false;
+  return /ออกแล้ว/.test(String(insEff(bkId,p.key,'remark','')||'')); }
+function tmQrStatus(b){ var n=0,on=0; try{ tmPaxList(b).forEach(function(p){ if(!(p.name||'').trim() && !p.lead && !p.pad) return; n++; if(tmQrOn(b.id,p)) on++; }); }catch(_){} return {n:n,on:on}; }
+function tmQrCls(st){ return !st.n?'':(st.on>=st.n?'ok':(st.on?'pt':'no')); }
+function tmQrHtml(b){ if(!b) return ''; var st=tmQrStatus(b); if(!st.n) return ''; var c=tmQrCls(st);
+  try{ tmQrZoneQ(); }catch(_){}
+  return '<span class="t2-qr '+c+'" data-tmqr="'+String(b.id).replace(/"/g,'&quot;')+'" data-on="'+st.on+'" data-n="'+st.n+'" title="'+(c==='ok'?('QR ออกครบ '+st.n+' คน'):(c==='pt'?('QR ออกแล้ว '+st.on+' จาก '+st.n+' คน · ขาด '+(st.n-st.on)):('QR ยังไม่ได้ออก · '+st.n+' คน')))+'">'+TM_QR_SVG+(c==='ok'?'&#10003;':(c==='pt'?(st.on+'/'+st.n):'&ndash;'))+'</span>'; }
+function tmQrBtnHtml(on){ return TM_QR_SVG+'<span>'+(on?'ออกแล้ว':'ยังไม่ออก')+'</span>'; }
+function tmQrSync(bkId){ try{
+  var b=(SB_BOOKINGS||[]).find(function(x){ return x.id===bkId; }); if(!b) return; var st=tmQrStatus(b), c=tmQrCls(st);
+  document.querySelectorAll('[data-tmqr="'+bkId+'"]').forEach(function(h){ h.outerHTML=tmQrHtml(b); });
+  document.querySelectorAll('[data-tmqrv="'+bkId+'"]').forEach(function(h){ h.classList.toggle('t2-vqr-ok',c==='ok'); h.classList.toggle('t2-vqr-pt',c==='pt'); });
+  var L=tmPaxList(b); document.querySelectorAll('[data-tmgrid="'+bkId+'"] .tm-qrb').forEach(function(bt){ var p=L.filter(function(x){ return String(x.key)===bt.getAttribute('data-pk'); })[0]; if(!p) return; var on=tmQrOn(bkId,p); bt.classList.toggle('on',on); bt.innerHTML=tmQrBtnHtml(on); });
+  tmQrZoneQ(); }catch(_){} }
+function tmQrToggle(bkId,pk){ var b=(SB_BOOKINGS||[]).find(function(x){ return x.id===bkId; }); if(!b) return;
+  var p=tmPaxList(b).filter(function(x){ return String(x.key)===String(pk); })[0]; if(!p) return;
+  insSetField(bkId,p.key,'qr',tmQrOn(bkId,p)?'0':'1'); tmQrSync(bkId); }
+function tmQrAll(bkId){ var b=(SB_BOOKINGS||[]).find(function(x){ return x.id===bkId; }); if(!b) return;
+  var L=tmPaxList(b).filter(function(p){ return p.lead || p.pad || (p.name||'').trim(); }); if(!L.length) return;
+  var all=L.every(function(p){ return tmQrOn(bkId,p); }); L.forEach(function(p){ insSetField(bkId,p.key,'qr',all?'0':'1'); }); tmQrSync(bkId); }
+/* ยอด QR ต่อโซน · นับจากป้ายบนแถวที่อยู่ใต้แถบโซนนั้น (หลังวาดตารางเสร็จ) */
+function tmQrZoneQ(){ if(window._tmQrZQ) return; window._tmQrZQ=1; requestAnimationFrame(function(){ window._tmQrZQ=0; try{
+  document.querySelectorAll('tr.t2-zband').forEach(function(zb){ var on=0,n=0, r=zb.nextElementSibling;
+    while(r && !(r.classList && r.classList.contains('t2-zband'))){ var q=r.querySelector && r.querySelector('td.t2-cu [data-tmqr]'); if(q){ on+=(+q.getAttribute('data-on')||0); n+=(+q.getAttribute('data-n')||0); } r=r.nextElementSibling; }
+    var zw=zb.querySelector('.zw'), old=zb.querySelector('.t2-qrsum'); if(!zw) return;
+    if(!n){ if(old) old.remove(); return; }
+    var c=on>=n?'ok':(on?'pt':'no'), h=TM_QR_SVG+'QR '+on+'/'+n;
+    if(!old){ old=document.createElement('span'); var sub=zw.querySelector('.zsub'); if(sub && sub.nextSibling) zw.insertBefore(old, sub.nextSibling); else zw.appendChild(old); }
+    old.className='t2-qr t2-qrsum '+c; old.title='QR ออกแล้ว '+on+' จาก '+n+' คน ในโซนนี้'; old.innerHTML=h; });
+  }catch(_){} }); }
 function tmBtnState(b){ var st=tmBkStatus(b); return !st.n?'':(st.miss===0?'ok':(st.ok===0?'zero':'miss')); }   /* §tmBtn2 */
 function tmChip(b, bare){ var st=tmBkStatus(b); if(!st.n) return '';
   var ok=(st.miss===0);
@@ -4126,7 +4203,7 @@ function tmChip(b, bare){ var st=tmBkStatus(b); if(!st.n) return '';
 function tmInputLive(el){
   var f=el.getAttribute('data-f'), v=el.value;
   if(f==='idNo'){ var d=tmIdDigits(v); var ok=d.length===13 && tmIdOk(d); el.style.borderColor=(d.length===13 && !ok)?'#D92D20':(ok?'#0F766E':'#EBA6A6'); el.style.background=ok?'#F0FDF9':'#FFF5F5'; el.title=(d.length===13 && !ok)?'เลขท้ายไม่ถูกต้อง · ตรวจอีกครั้ง':''; }
-  else if(f==='enName'){ el.style.borderColor=v.trim()?'#D9DDE4':'#EBA6A6'; el.style.background=v.trim()?'#fff':'#FFF5F5'; }
+  else if(f==='enName'||f==='thName'||f==='idLaser'){ el.style.borderColor=v.trim()?'#D9DDE4':'#EBA6A6'; el.style.background=v.trim()?'#fff':'#FFF5F5'; }   /* §tmAll6 */
   else if(f==='dob'){ var dk=tmDobOk(v); el.style.borderColor=dk?'#D9DDE4':(v.trim()?'#D92D20':'#EBA6A6'); el.style.background=dk?'#fff':'#FFF5F5'; el.title=(v.trim()&&!dk)?'รูปแบบ วว/ดด/ปปปป เช่น 12/05/1990':''; }   /* §tmPax2 */
 }
 function tmInputChange(el, bkId, pk){
@@ -4135,6 +4212,7 @@ function tmInputChange(el, bkId, pk){
   if(f==='dob') el.value=tmDobNorm(el.value);   /* §tmPax2 */
   if(f==='nat' && el.tagName!=='SELECT'){ el.value=tmNatNorm(el.value)||tmGet(bkId,pk,'nat'); }   /* §tmPax4 */
   tmInputLive(el);
+  try{ var _mb=(SB_BOOKINGS||[]).find(function(x){ return x.id===bkId; }); document.querySelectorAll('[data-tmmiss="'+bkId+'"]').forEach(function(h){ h.innerHTML=tmMissHtml(_mb); }); }catch(_){}   /* §btFull2 */
   /* ป้ายบนแถวใบจอง · อัปเดตที่เดียวโดยไม่วาดหน้าใหม่ (คนกำลังพิมพ์อยู่) */
   try{ var b=(SB_BOOKINGS||[]).find(function(x){ return x.id===bkId; }); document.querySelectorAll('[data-tmchip="'+bkId+'"]').forEach(function(h){ var bare=(h.getAttribute('data-tmbare')==='1'); h.innerHTML=tmChip(b,bare); if(bare && h.parentNode && h.parentNode.setAttribute){ h.parentNode.setAttribute('data-tm', tmBtnState(b)||'zero'); h.parentNode.title=tmBkStatus(b).miss?('ข้อมูล ตม. ยังไม่ครบ '+tmBkStatus(b).miss+' คน · กดเพื่อกรอก'):'ข้อมูล ตม. ครบทุกคน · กดเพื่อดู/แก้'; } });   /* §tmBtn */ }catch(_){}
 }
@@ -4151,10 +4229,10 @@ function tmGridHtml(b){
   var e=function(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
   var ro=!(typeof window.laCanEditArea!=='function' || window.laCanEditArea('operations') || window.laCanEditArea('pier'));
   var L=tmPaxList(b).filter(function(p){ return p.lead || p.pad || (p.name||'').trim(); });   /* §tmPax3 */
-  var cols='22px 190px 190px 120px 150px 130px 128px minmax(120px,1fr)';   /* §tmPax4 · +สัญชาติ */   /* §tmPax2 · ช่องวันเกิดกว้างขึ้นใส่ปุ่มปฏิทิน */
+  var cols='22px 190px 190px 120px 150px 130px 128px 92px minmax(120px,1fr)';   /* §tmQr · +ออก QR */   /* §tmPax4 · +สัญชาติ */   /* §tmPax2 · ช่องวันเกิดกว้างขึ้นใส่ปุ่มปฏิทิน */
   var h='<div class="tm-grid" data-tmgrid="'+e(b.id)+'" style="font-family:inherit;padding:8px 0 12px;margin:6px 0 14px">'   /* §tmPax7 · owner "ตัดหัวข้อออก · อยากให้มีระยะห่างของขอบล่าง" */
     +'<div style="display:grid;grid-template-columns:'+cols+';gap:6px 8px;font-size:10.5px;font-weight:700;color:#5B6472;padding:2px 0 6px"><span></span>'
-    +TM_FIELDS.map(function(f){ return '<span>'+e(f[1])+'</span>'; }).join('')+'</div>';
+    +TM_FIELDS.map(function(f){ return (f[0]==='remark'?('<span style="display:flex;align-items:center;gap:5px;color:#14233F">ออก QR'+(ro?'':' <a href="javascript:void 0" title="ติ๊ก/ยกเลิก ทุกคนในใบนี้" onclick="event.stopPropagation();tmQrAll(\''+e(b.id)+'\')" style="font-size:9.5px;font-weight:700;color:#185FA5">ทั้งใบ</a>')+'</span>'):'')+'<span>'+e(f[1])+'</span>'; }).join('')+'</div>';
   L.forEach(function(p){
     var ok=tmPaxOk(b.id,p);
     var _pn=L.indexOf(p)+1;   /* §tmPax3 · ลำดับคน */
@@ -4165,7 +4243,7 @@ function tmGridHtml(b){
       if(k==='thName') v=tmThDef(b.id,p); else if(k==='enName') v=tmEnDef(b.id,p); else if(k==='dob') v=tmDobNorm(v); else if(k==='nat') v=tmNatDef(b.id,p,b);   /* §tmPax2 · ชื่อไทยในใบจอง → ช่องไทย */
       var ph=(k==='dob')?'วว/ดด/ปปปป':f[1];
       var mono=(k==='idNo'||k==='idLaser'||k==='dob');
-      var need=(k==='enName'&&!v)||(k==='dob'&&!tmDobOk(v))||(k==='idNo'&&!tmIdOk(v));
+      var need=((k==='enName'||k==='thName'||k==='idLaser')&&!v)||(k==='dob'&&!tmDobOk(v))||(k==='idNo'&&!tmIdOk(v));   /* §tmAll6 */
       var bad=(k==='idNo'&&tmIdDigits(v).length===13&&!tmIdOk(v))||(k==='dob'&&!!v&&!tmDobOk(v));
       var iid='tmi-'+String(b.id+'-'+p.key+'-'+k).replace(/[^A-Za-z0-9_-]/g,'_');   /* §tmPax2 · มี id ให้ _laRerender คืนโฟกัส/เคอร์เซอร์ได้ */
       var inp='<input id="'+iid+'" data-f="'+k+'" value="'+e(v)+'" placeholder="'+e(ph)+'"'+(ro?' disabled':'')+(k==='idNo'?' inputmode="numeric" maxlength="17"':'')+(k==='dob'?' maxlength="10" autocomplete="off"':'')+(k==='nat'?' list="tm-natlist" autocomplete="off" title="'+e((typeof bookingV2NatDDLabel==='function')?bookingV2NatDDLabel(v):'')+'"':'')
@@ -4183,6 +4261,7 @@ function tmGridHtml(b){
           +'<button type="button" title="เลือกจากปฏิทิน" onclick="event.stopPropagation();tmDobPick(this)" style="flex:none;width:24px;height:24px;border:1px solid #D9DDE4;border-radius:6px;background:#fff;cursor:pointer;font-size:12px;line-height:1;padding:0">&#128197;</button>'
           +'<input type="date" tabindex="-1" aria-hidden="true" onchange="tmDobPicked(this)" onclick="event.stopPropagation()" style="position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;margin:0"></span>';
       }
+      if(k==='remark'){ var _qo=tmQrOn(b.id,p); h+='<button type="button" class="tm-qrb'+(_qo?' on':'')+'" data-pk="'+e(p.key)+'"'+(ro?' disabled':'')+' onclick="event.stopPropagation();tmQrToggle(\''+e(b.id)+'\',\''+e(p.key)+'\')">'+tmQrBtnHtml(_qo)+'</button>'; }   /* §tmQr */
       h+=inp;
     });
     h+='</div>';
@@ -51100,20 +51179,54 @@ function bkOtherTrips(bk, date, rid){
   add(bk); _bkOrderLines(bk).forEach(function(x){ if(x.id!==bk.id) add(x); });
   return out.sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:0; });
 }
-function bkOtherTripsChip(bk, date, rid){
+function bkOtherTripsChip(bk, date, rid, shortPop){
   if(!bk) return '';
   var L=bkOtherTrips(bk, date, rid); if(!L.length) return '';
   var esc=function(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
-  var rn=function(id){ return (typeof bookingV2RouteShort==='function')?bookingV2RouteShort(id):id; };
+  var rn=function(id){ return String((typeof bookingV2RouteShort==='function')?bookingV2RouteShort(id):id).replace(/^Day Trip\s*-\s*/i,''); };   /* §btFull2 · ตัดคำนำ "Day Trip - " ให้ป้ายสั้นพออยู่บรรทัดเดียว */
   var dt=function(d){ var x=new Date(d+'T00:00'); return isNaN(x)?d:x.toLocaleDateString('en-GB',{day:'numeric',month:'short'}).replace('Sept','Sep'); };
   var code=function(b){ return (typeof bookingV2DisplayCode==='function'&&/^b2c_/.test(b.id))?bookingV2DisplayCode(b):(b.voucherRef||b.id); };
   var pick=L.filter(function(x){ return x.date>=date; })[0]||L[L.length-1];
   var arr=pick.date>date?'→':pick.date<date?'←':'+';
   var tip='ทริปอื่นของลูกค้าคนนี้: '
     +L.map(function(x){ return dt(x.date)+' '+rn(x.rid)+(x.bk.id!==bk.id?' ('+code(x.bk)+')':''); }).join(' · ')+' · คลิกไปที่วันนั้น';
+  /* §btFull3 · แถวระนอง: ป้ายสั้นบอกแค่วัน · รายละเอียดลอยเป็น popup (ชี้หรือกด) */
+  if(shortPop) return '<span class="t2-nxt t2-nxp" data-nxt="'+esc(pick.date)+'" data-bk="'+esc(bk.id)+'" data-d="'+esc(date)+'" data-r="'+esc(rid)+'" onmouseenter="bkNxtPop(this)" onmouseleave="bkNxtPopOut()" onclick="event.stopPropagation();bkNxtPop(this,1)">'
+    +'<i>'+arr+'</i><span>'+esc(dt(pick.date))+'</span>'+(L.length>1?'<b>+'+(L.length-1)+'</b>':'')+'</span>';
   return '<span class="t2-nxt" data-nxt="'+esc(pick.date)+'" title="'+esc(tip)+'" onclick="event.stopPropagation();bkOtherTripGo(\''+esc(pick.date)+'\',\''+esc(code(pick.bk))+'\')">'
     +'<i>'+arr+'</i><span>'+esc(pick.date===date?'':dt(pick.date)+' ')+esc(rn(pick.rid))+'</span>'+(L.length>1?'<b>+'+(L.length-1)+'</b>':'')+'</span>';
 }
+/* §btFull3 · popup ลอยของป้ายทริปต่อเนื่อง · กล่องเดียวติดที่ body (ไม่โดนตารางตัด) · ชี้ = เปิดชั่วคราว · กด = ค้างไว้ · กดที่อื่น/เลื่อนหน้า = ปิด */
+function bkNxtPop(el, pin){
+  try{
+    var P=document.getElementById('bk-nxpop');
+    if(pin && P && P._el===el && P._pin){ bkNxtPopHide(); return; }
+    var A=(typeof SB_BOOKINGS!=='undefined'&&SB_BOOKINGS)||[], bk=A.find(function(x){ return x.id===el.getAttribute('data-bk'); }); if(!bk) return;
+    var date=el.getAttribute('data-d'), rid=el.getAttribute('data-r');
+    var esc=function(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+    var rn=function(id){ return String((typeof bookingV2RouteShort==='function')?bookingV2RouteShort(id):id).replace(/^Day Trip\s*-\s*/i,''); };
+    var dt=function(d){ var x=new Date(d+'T00:00'); return isNaN(x)?d:x.toLocaleDateString('en-GB',{day:'numeric',month:'short'}).replace('Sept','Sep'); };
+    var code=function(b){ return (typeof bookingV2DisplayCode==='function'&&/^b2c_/.test(b.id))?bookingV2DisplayCode(b):(b.voucherRef||b.id); };
+    var L=bkOtherTrips(bk,date,rid).concat([{bk:bk,date:date,rid:rid,me:1}]).sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:(a.me?-1:1); });
+    var h='<h4>ทริปของออเดอร์ '+esc(String(code(bk)).replace(/-\d+$/,''))+'</h4>'+L.map(function(x){
+      var tm=''; try{ if(typeof tmIsRanongRoute==='function' && tmIsRanongRoute(x.rid)){ var st=tmBkStatus(x.bk); if(st.n) tm=' · ตม. '+st.ok+'/'+st.n; } }catch(_){}
+      return '<div class="r"><b>'+esc(dt(x.date))+'</b><span class="t">'+esc(rn(x.rid))+'<small>'+esc(code(x.bk))+tm+'</small></span>'
+        +(x.me?'<span class="now">วันนี้</span>':('<span class="go" onclick="event.stopPropagation();bkNxtPopHide();bkOtherTripGo(\''+esc(x.date)+'\',\''+esc(code(x.bk))+'\')">ไปวันนั้น →</span>'))+'</div>'; }).join('');
+    if(!P){ P=document.createElement('div'); P.id='bk-nxpop'; document.body.appendChild(P);
+      P.addEventListener('mouseenter', function(){ clearTimeout(window._nxPopT); });
+      P.addEventListener('mouseleave', function(){ bkNxtPopOut(); });
+      document.addEventListener('click', function(ev){ var q=document.getElementById('bk-nxpop'); if(q && q.style.display!=='none' && !q.contains(ev.target) && !(ev.target.closest && ev.target.closest('.t2-nxp'))) bkNxtPopHide(); });
+      window.addEventListener('scroll', function(ev){ var q=document.getElementById('bk-nxpop'); if(q && !(ev.target && q.contains && ev.target.nodeType===1 && q.contains(ev.target))) bkNxtPopHide(); }, true);
+    }
+    clearTimeout(window._nxPopT);
+    P.innerHTML=h; P._el=el; P._pin=!!pin || (P._pin && P._el===el); P.style.display='block';
+    var r=el.getBoundingClientRect(), w=P.offsetWidth, hh=P.offsetHeight, x=Math.min(Math.max(8,r.left), window.innerWidth-w-8), y=r.bottom+6;
+    if(y+hh>window.innerHeight-8) y=Math.max(8, r.top-hh-6);
+    P.style.left=x+'px'; P.style.top=y+'px';
+  }catch(_){}
+}
+function bkNxtPopOut(){ clearTimeout(window._nxPopT); window._nxPopT=setTimeout(function(){ var P=document.getElementById('bk-nxpop'); if(P && !P._pin) bkNxtPopHide(); }, 180); }
+function bkNxtPopHide(){ var P=document.getElementById('bk-nxpop'); if(P){ P.style.display='none'; P._pin=false; P._el=null; } }
 /* ══ §together (2026-10-13) · ป้าย Together · บุคกิ้งเดียวที่ถูกแยกเป็นหลายแถว ══════════
    ที่มา · owner ดูแถวแยกของไกด์ (มาเองที่ท่า) กับกลุ่มที่ขึ้นรถจาก Khao Lak
    "ป้ายกลุ่มเดียวกันกับ Khaolak 8 คืออะไร · ทำให้เข้าใจง่ายกว่านี้ และทำเป็น Popup ลอย
@@ -70681,7 +70794,8 @@ function bkVcDoc(bk, mode){
       +bk.altPickups.map(function(a){ var ar=(a.areaId&&typeof bookingV2GetArea==='function')?bookingV2GetArea(a.areaId):null;
           var loc=String(a.place||'').trim()||(ar?ar.name:'')||'—'; var q=Math.max(1,parseInt(a.qty)||1);
           return '<div style="display:flex;gap:10px;align-items:baseline;margin-top:4px;font-size:14px"><span style="'+MONO+'font-weight:500;white-space:nowrap">'+q+' pax</span><span style="font-weight:600">'+esc(loc)+'</span>'
-            +(a.room?('<span style="color:'+SUB+'">Room '+esc(a.room)+'</span>'):'')+(a.time?('<span style="margin-left:auto;padding:1px 8px;border-radius:6px;background:'+YEL+';'+MONO+'">'+esc(a.time)+'</span>'):'')+'</div>'; }).join('')
+            +(a.room?('<span style="color:'+SUB+'">Room '+esc(a.room)+'</span>'):'')+((typeof bkAltHasDrop==='function' && bkAltHasDrop(a))?(function(){ var dr=(a.dropAreaId&&typeof bookingV2GetArea==='function')?bookingV2GetArea(a.dropAreaId):null; var dl=String(a.dropPlace||'').trim()||(dr?dr.name:''); return dl?('<span style="color:#B4541A;font-weight:600">&rarr; Drop-off: '+esc(dl)+'</span>'):''; })():'')   /* §sbOwnDrop · จุดส่งของกลุ่มที่แยก */
+            +(a.time?('<span style="margin-left:auto;padding:1px 8px;border-radius:6px;background:'+YEL+';'+MONO+'">'+esc(a.time)+'</span>'):'')+'</div>'; }).join('')
       +'</div>';
   }
   /* services · same source as the boat job sheet (bundle and rate type count too) · no prices */
@@ -73510,6 +73624,8 @@ function pc2CSS3(S){
     'body.btc #view-booking tr.t2-row>td.t2-cu .t2-cul2.t2-tmline{display:flex!important;margin-left:0;margin-top:3px}',   /* §tmBtnLine · ระนอง: ปุ่ม ตม. ใต้ชื่อแม้ในโหมดกระชับ */
     'body.btc #view-booking tr.t2-row>td:first-child>*{display:inline-block;vertical-align:middle;margin-right:4px}',
     'body.btc #view-booking tr.t2-row>td:first-child{overflow:hidden;text-overflow:ellipsis}',
+    /* §btNxVc · มุมมอง Compact/Layer จับลูกในช่อง VC เรียงแถวเดียวแล้วตัดส่วนเกิน → ป้ายทริปต่อเนื่องหลุดขอบหาย · บังคับให้ลงบรรทัดใหม่ใต้เลข VC */
+    'body.btc #view-booking tr.t2-row.t2-full>td:first-child>.t2-vnx{display:block;margin:3px 0 0}',
     'body.btc #view-booking tr.t2-row>td.t2-ag img{max-height:18px;width:auto}',
     'body.btc #view-booking tr.t2-row>td.t2-ag>div{max-height:30px;overflow:hidden}',
     'body.btc #view-booking tr.t2-row>td.t2-r .btc-paid{display:none}',
