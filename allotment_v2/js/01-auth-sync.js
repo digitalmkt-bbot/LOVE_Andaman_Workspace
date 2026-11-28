@@ -1444,7 +1444,9 @@
   window.laPermPierOf=function(perms){ if(!Array.isArray(perms)) return ''; for(var i=0;i<LA_PIERS.length;i++){ if(perms.indexOf('lim-pier-'+LA_PIERS[i][0])>=0) return LA_PIERS[i][0]; } return ''; };
   window.LA_ACTS=LA_ACTS;
   window.laLimited=function(key){ if(!ME || ME.role==='admin') return false; return Array.isArray(ME.perms) && ME.perms.indexOf(key)>=0; };   /* §bkLim */
-  function laActKeys(perms){ return Array.isArray(perms) ? LA_ACTS.map(function(a){return a.v;}).filter(function(k){ return perms.indexOf(k)>=0; }) : []; }
+  /* §permSaveErr · act-* ที่เซิร์ฟเวอร์มีแต่หน้านี้ไม่รู้จัก (เช่น act-tmpl) ต้องติดกลับไปด้วย ไม่งั้นบันทึกครั้งไหนก็หายเงียบ */
+  function laActKeys(perms){ if(!Array.isArray(perms)) return []; var K=LA_ACTS.map(function(a){return a.v;});
+    return K.filter(function(k){ return perms.indexOf(k)>=0; }).concat(perms.filter(function(k){ return typeof k==='string' && k.indexOf('act-')===0 && K.indexOf(k)<0; })); }
   // §opsMe · operation-backend keeps act- keys in their own list (/v1/me `actions`), not inside perms
   window.laCanAct=function(key){ if(!ME || ME.role==='admin') return true; return Array.isArray(ME.actions) && ME.actions.indexOf(key)>=0; };
   var LA_PERM_EXPLICIT='*explicit';
@@ -1457,7 +1459,10 @@
   window.laPermSeal=laPermSeal;
   // Expand a stored perms array → Set of allowed view keys. Group keys (the 6 areas) expand to every menu in that group (back-compat with old data). View keys pass through.
   function laExpandPerms(perms){ if(!Array.isArray(perms)) return null; var set={}, areaKeys=LA_AREAS.map(function(a){return a.k;});
-    perms.forEach(function(p){ if(areaKeys.indexOf(p)>=0){ LA_NAV.forEach(function(n){ if(n.a===p) set[n.v]=1; }); } else set[p]=1; });
+    /* §permAcctKey (2026-11-28) · 'accounting' เป็นทั้งชื่อพื้นที่และชื่อหน้า Accounting · รายการที่ปิดหมุด *explicit มาจากการติ๊กทีละหน้า
+       จึงอ่านตรงตัว (= หน้า Accounting หน้าเดียว) · เดิมคลี่เป็นทั้ง 7 หน้า เอาหน้าอื่นในบัญชีออกเท่าไรก็กลับมาครบ (AR.PA / AR.Puy) */
+    var exp=laPermIsExplicit(perms);
+    perms.forEach(function(p){ if(areaKeys.indexOf(p)>=0 && !(exp && LA_NAV.some(function(n){ return n.v===p; }))){ LA_NAV.forEach(function(n){ if(n.a===p) set[n.v]=1; }); } else set[p]=1; });
     /* §permLeak (2026-11-28) · owner เลือก "เลิกเติมสิทธิ์เอง" · เดิมบัญชีที่ไม่มีหมุด *explicit ถูกยกหน้าให้เอง
        (Travel Summary → Daily Report + PR/PO ของบัญชี · operations/เช็คอินหน้าท่า → Office ท่าเรือทั้ง 3 ท่า รวมเงินสดย่อยและยอดขายร้าน
        · accounting → ต้นทุน · rate-types/agents → Contract Templates · sales-board/marketdata → B2B Dashboard)
@@ -1996,7 +2001,7 @@
     if(r.status!==200||!r.json){ LAU.rows=null; LAU.err=(r.json&&r.json.error)||('โหลดรายชื่อไม่ได้ (HTTP '+r.status+')'); }
     else { LAU.err=''; LAU.rows=(r.json.users||[]).map(function(u){
       return {id:u.id,username:u.username,name:u.name||'',role:u.role||'staff',
-              dept:laDeptOf(u),salesId:u.salesId||'',
+              dept:laDeptOf(u),deptRaw:(u.dept||''),salesId:u.salesId||'',   /* §permAcctKey · deptRaw = ที่เก็บไว้จริง · dept = ที่เดา ใช้แสดงผลเท่านั้น */
               /* §permExplicit · raw = ค่าที่เก็บไว้จริง ๆ · perms = ที่คลี่เป็นรายเมนูแล้ว
                  หมุด '*explicit' ไม่ใช่ชื่อเมนู จึงหายไปตอนคลี่ ต้องเก็บต้นฉบับไว้ดูเอง */
               raw:(Array.isArray(u.perms)?u.perms.slice():null),
@@ -2010,7 +2015,8 @@
     var t=w.querySelector('.tst'); if(t) t.remove();
     var d=document.createElement('div'); d.className='tst'+(err?' err':'');
     d.innerHTML='<i></i><span></span>'; d.querySelector('span').textContent=msg;
-    w.appendChild(d); setTimeout(function(){ try{ d.remove(); }catch(_){} },2800);
+    if(err){ d.style.cursor='pointer'; d.title='คลิกเพื่อปิด'; d.onclick=function(){ try{ d.remove(); }catch(_){} }; }
+    w.appendChild(d); if(!err) setTimeout(function(){ try{ d.remove(); }catch(_){} },2800);
   }
 
   function lauFiltered(){
@@ -2466,13 +2472,17 @@
     ids.forEach(function(id){
       var u=(LAU.rows||[]).filter(function(x){return String(x.id)===String(id);})[0]; if(!u) return;
       var D=LAU.dirty[id];
-      var r=sx('POST','/api/users/perms',JSON.stringify({id:u.id,role:u.role,dept:u.dept,
+      var r=sx('POST','/api/users/perms',JSON.stringify({id:u.id,role:u.role,dept:u.deptRaw,
         perms:laPermSeal(D.perms.concat(u.acts||[])),editAreas:D.edit,salesId:u.salesId}),'application/json');   /* §actPerm · ตารางสิทธิ์ไม่ได้แก้สิทธิ์พิเศษ ต้องส่งของเดิมกลับไปด้วย */
-      if(r.status===200) ok++; else bad.push(u.username);
+      if(r.status===200){ ok++; delete LAU.dirty[id]; }
+      else bad.push(u.username+' ('+((r.json&&r.json.error)||('HTTP '+r.status))+')');
     });
-    LAU.dirty={};
-    lauToast(bad.length?('บันทึกไม่สำเร็จ: '+bad.join(', ')):('บันทึกสิทธิ์แล้ว '+ok+' คน'), bad.length);
+    /* §permSaveErr (2026-11-28) · เดิมล้างร่างทุกคนแล้วโหลดใหม่ทันที · คนที่เซิร์ฟเวอร์ปฏิเสธจึงดูเหมือน "บันทึกแล้วแต่ไม่เปลี่ยน"
+       ตอนนี้เก็บร่างของคนที่ไม่ผ่านไว้ให้แก้ต่อ · บอกเหตุผลจากเซิร์ฟเวอร์ · ข้อความค้างจนกดปิด */
+    var keep=LAU.dirty;
     __laLoadUsers();
+    LAU.dirty=keep; if(bad.length) __laRender();
+    lauToast(bad.length?('บันทึกไม่สำเร็จ '+bad.length+' คน: '+bad.join(' · ')):('บันทึกสิทธิ์แล้ว '+ok+' คน'), bad.length);
   };
 
   /* ── ภาพรวม ── */

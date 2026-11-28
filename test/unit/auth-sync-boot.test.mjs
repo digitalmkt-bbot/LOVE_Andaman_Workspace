@@ -127,6 +127,16 @@ test('an unsealed list gets only what it holds: no back-filled pages', () => {
   assert.equal(g.laAllowed('prpo'), false);
 });
 
+test("a sealed list holding 'accounting' means the Accounting page only, not the whole area", () => {
+  const s = boot({ ...STAFF, view_perms: ['accounting', 'dailypfm', 'commissions', '*explicit'] }).ctx;
+  for (const v of ['accounting', 'dailypfm', 'commissions']) assert.equal(s.laAllowed(v), true, v);
+  for (const v of ['costing', 'trippl', 'vanbill', 'prpo']) assert.equal(s.laAllowed(v), false, v);
+  assert.deepEqual([...s.laPermViewList(['accounting', 'dailypfm', '*explicit'])], ['accounting', 'dailypfm']);
+  // unsealed (old data): the group key still opens the whole area
+  const g = boot({ ...STAFF, view_perms: ['accounting'] }).ctx;
+  assert.equal(g.laAllowed('prpo'), true);
+});
+
 test('a page left open re-asks /v1/me and is exposed for a manual recheck', () => {
   const { ctx } = boot(STAFF);
   assert.equal(typeof ctx.laPermRecheck, 'function');
