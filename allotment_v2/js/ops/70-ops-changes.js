@@ -43,10 +43,13 @@
      the bottom-left card skips, so this path does not go through it. The feed row carries no booking, so each one is read
      once (GET /v1/bookings/{id}); one page of changes makes one card. Only "created": an update or a resync stays silent. */
   var B2C_MAX = 10, b2cQueue = [], b2cQueued = false;
-  function isB2C(bk, by){
+  /* §b2cStrict (2026-11-28) · owner: the top-right card also came up for B2B bookings. Who wrote the booking says nothing:
+     the sync account (lk_service) brings B2B bookings across too. Only the booking itself decides: a b2c_ key, the B2C
+     agent (a_b2c), or the server's B2C flag. */
+  function isB2C(bk){
     if(!bk) return false;
     var f = bk.srvFlags || {};
-    return /^b2c_/i.test(String(bk.id || '')) || bk.agentId === 'a_b2c' || !!f.isB2C || !!f.b2cChannel || /^lk_/i.test(String(by || ''));
+    return /^b2c_/i.test(String(bk.id || '')) || bk.agentId === 'a_b2c' || f.isB2C === true;
   }
   function b2cCreated(change){
     if(!change || change.kind !== 'booking' || change.action !== 'created' || mine(change) || !change.entity_id) return;
@@ -62,7 +65,7 @@
       return O.get('/v1/bookings/' + encodeURIComponent(String(c.entity_id))).then(function(ob){
         if(!ob || !O.bookings || typeof O.bookings.fromServer !== 'function') return null;
         var bk = O.bookings.fromServer(ob);
-        return isB2C(bk, c.changed_by) ? bk : null;
+        return isB2C(bk) ? bk : null;
       }, function(){ return null; });
     })).then(function(bks){
       bks = bks.filter(Boolean);
