@@ -70798,7 +70798,8 @@ function bkVcDoc(bk, mode){
       +bk.altPickups.map(function(a){ var ar=(a.areaId&&typeof bookingV2GetArea==='function')?bookingV2GetArea(a.areaId):null;
           var loc=String(a.place||'').trim()||(ar?ar.name:'')||'—'; var q=Math.max(1,parseInt(a.qty)||1);
           return '<div style="display:flex;gap:10px;align-items:baseline;margin-top:4px;font-size:14px"><span style="'+MONO+'font-weight:500;white-space:nowrap">'+q+' pax</span><span style="font-weight:600">'+esc(loc)+'</span>'
-            +(a.room?('<span style="color:'+SUB+'">Room '+esc(a.room)+'</span>'):'')+(a.time?('<span style="margin-left:auto;padding:1px 8px;border-radius:6px;background:'+YEL+';'+MONO+'">'+esc(a.time)+'</span>'):'')+'</div>'; }).join('')
+            +(a.room?('<span style="color:'+SUB+'">Room '+esc(a.room)+'</span>'):'')+((typeof bkAltHasDrop==='function' && bkAltHasDrop(a))?(function(){ var dr=(a.dropAreaId&&typeof bookingV2GetArea==='function')?bookingV2GetArea(a.dropAreaId):null; var dl=String(a.dropPlace||'').trim()||(dr?dr.name:''); return dl?('<span style="color:#B4541A;font-weight:600">&rarr; Drop-off: '+esc(dl)+'</span>'):''; })():'')   /* §sbOwnDrop · จุดส่งของกลุ่มที่แยก */
+            +(a.time?('<span style="margin-left:auto;padding:1px 8px;border-radius:6px;background:'+YEL+';'+MONO+'">'+esc(a.time)+'</span>'):'')+'</div>'; }).join('')
       +'</div>';
   }
   /* services · same source as the boat job sheet (bundle and rate type count too) · no prices */

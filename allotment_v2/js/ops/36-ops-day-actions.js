@@ -790,7 +790,7 @@
   // insReviewBoat (lk-inbox §insBoat): "Review all" on one boat ticks or unticks its people. Legacy writes the local overrides and insPersist does nothing
   // here, so each person goes as insToggleReviewed goes: one PUT per passenger, server first.
   wrap('insReviewBoat', function(orig, rid, bid){
-    if(typeof window.laCanEditArea === 'function' && !window.laCanEditArea('operations')) return null;
+    if(typeof window.laCanEditArea === 'function' && !window.laCanEditArea('operations') && !window.laCanEditArea('pier')) return null;   // §insPierSave: operations or pier, as legacy insPersist
     if(typeof _insDate === 'undefined' || typeof insTripsForDate !== 'function') return null;
     var g = insTripsForDate(_insDate).find(function(x){ return String(x.routeId) === String(rid); }); if(!g) return null;
     var bo = insBoatsOf(g, _insDate).find(function(x){ return (x.bid || '') === (bid || ''); }); if(!bo) return null;

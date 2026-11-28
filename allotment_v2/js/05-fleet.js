@@ -21088,8 +21088,8 @@ function _flStashPartRecord(rec,isGb,locKey,locLabel,srcNo,note){
   const origin=isGb?(rec.note||rec.pos||'') : (rec.note||'');
   rec.status='spare';
   rec.spareLocation=locKey;
-  if(isGb) rec.engineId=null;   // gearbox detaches from its engine
-  else     rec.gearboxId=null;  // propeller detaches from its gearbox
+  if(isGb){ rec.engineId=null; rec.boatId=null; rec.onBoatId=null; rec.onBoatPos=null; }   // gearbox detaches from its engine · §gbNoEng ออกจากเรือด้วย
+  else   { rec.gearboxId=null; rec.boatId=null; }  // propeller detaches from its gearbox · §propNoGb ออกจากเรือด้วย
   if(!rec.log) rec.log=[];
   rec.log.push({date:TODAY_STR,type:'remove',desc:`ถอดเก็บจาก Job ${srcNo}${origin?' · '+origin:''} → ${locLabel}${note?' · '+note:''}`});
 }
@@ -21729,6 +21729,9 @@ function flMaintClose(id,outcome,note,awaitInvoice){
         if(outcome==='success'||outcome==='limited') gb.installHours=installH;
         if(out.gbStatus) gb.status=out.gbStatus;
         else if(gb.status==='fixing') gb.status='ready';
+        /* §gbNoEng (2026-11-26) · เกียร์ที่ถูก "ถอดเก็บ" ไปคลัง/อู่ระหว่างงาน ปิดงานแล้วเคยค้างเป็น Ready ติดเรือ ไม่ผูกเครื่อง
+           (เคสจริง OCE-250D-XXD-C · ตัวอยู่อู่ Honda) · ยังไม่ได้ใส่กลับ = สำรอง ณ ที่เก็บ ไม่อยู่บนเรือ */
+        if(!gb.engineId && !gb.onBoatId && gb.spareLocation && gb.status==='ready'){ gb.status='spare'; gb.boatId=null; }
       }
     }
     if(a.type==='propeller'&&a.propId){
@@ -21739,6 +21742,10 @@ function flMaintClose(id,outcome,note,awaitInvoice){
           desc:`${out.icon} ${out.label} · Job ${m.no}${noteTxt}`,outcome});
         if(out.prStatus) p.status=out.prStatus;
         else if(p.status==='fixing') p.status='active';
+        /* §propNoGb (2026-11-26) · ใบที่ถูก "ถอดเก็บ" ระหว่างงาน (ไม่มีเกียร์แล้ว) ปิดงานสำเร็จเคยเด้งกลับเป็น Active ติดเรือ
+           ทั้งที่ตัวอยู่คลัง/ร้าน → ขึ้น "ติดเรืออยู่ · ไม่ผูกเกียร์" (เคสจริง AC-P-RH-17-01 · AL1 4 ใบ)
+           ไม่มีเกียร์ = ยังไม่ได้ใส่กลับ → เป็นสำรอง ณ ที่เก็บเดิม · ใส่กลับเมื่อไรค่อยผูกเกียร์ที่ ถอด/สลับ */
+        if(!p.gearboxId && p.status==='active'){ p.status='spare'; p.boatId=null; }
       }
     }
     if(a.type==='gearbox'&&!a.gbId){
@@ -21748,6 +21755,9 @@ function flMaintClose(id,outcome,note,awaitInvoice){
         gb.log.push({date:TODAY_STR,type:'repair',desc:`${out.icon} ${out.label} · ${m.no} · ${m.title}${noteTxt}`,cost:totalCost,outcome});
         if(out.gbStatus) gb.status=out.gbStatus;
         else if(gb.status==='fixing') gb.status='ready';
+        /* §gbNoEng (2026-11-26) · เกียร์ที่ถูก "ถอดเก็บ" ไปคลัง/อู่ระหว่างงาน ปิดงานแล้วเคยค้างเป็น Ready ติดเรือ ไม่ผูกเครื่อง
+           (เคสจริง OCE-250D-XXD-C · ตัวอยู่อู่ Honda) · ยังไม่ได้ใส่กลับ = สำรอง ณ ที่เก็บ ไม่อยู่บนเรือ */
+        if(!gb.engineId && !gb.onBoatId && gb.spareLocation && gb.status==='ready'){ gb.status='spare'; gb.boatId=null; }
       }
     }
   });
@@ -23487,6 +23497,7 @@ function flSaveAddSpare(){
     const sizeMatch=size.match(/^([\d.]+)[×x]([\d.]+)$/);
     const diameter=sizeMatch?parseFloat(sizeMatch[1]):15.5;
     const pitch=sizeMatch?parseFloat(sizeMatch[2]):17;
+    if(flPropDupBlock(serial, null)) return;   /* §propDup */
     const ids=FL_PROPELLERS.map(p=>parseInt((p.id||'p0').replace('p',''))||0);
     const newId='p'+(Math.max(...ids,0)+1);
     FL_PROPELLERS.push({id:newId,boatId:null,gearboxId:null,brand,serial,diameter,pitch,size,blades:'3',material:'Stainless',rotation,hubSize:'4.75',cupping:'no',cost:8500,status:loc.startsWith('shop:')?'fixing':'spare',buyDate:TODAY_STR,note,spareLocation:loc,log:initLog});
@@ -25817,6 +25828,10 @@ function flSaveGearbox(){
   const data={brand,model,serial,buyDate,baseHours,note,status,engineId,spareLocation,modelSuffix,shaftLength,rotation,gearRatio,oilCapacity,serviceInterval,lastServiceDate};
   if(flEditGbId){const g=flGetGb(flEditGbId);if(g)Object.assign(g,data);}
   else FL_GEARBOXES.push({id:LA_UID('g'),...data});
+  /* §gbSaveBoat (2026-11-26) · ผูกเกียร์กับเครื่องจากหน้าต่างนี้ บันทึกแต่ engineId ไม่ได้ตั้งลำ
+     เกียร์จึงขึ้น "ไม่ได้ติดเรือ · ไม่ได้ระบุที่เก็บ" ทั้งที่เครื่องอยู่บนเรือ จนกว่าจะโหลดหน้าใหม่ (ตัวซ่อมตอนโหลด §gbBoat)
+     เคสจริง: เกียร์ Yamaha 4 ลูกของ Aluminous1 · ให้ลำตามเครื่องทันทีตอนบันทึก */
+  if(engineId && typeof flGbBoatHeal==='function') try{ flGbBoatHeal([engineId]); }catch(_){ }
   flSave();closeModal('fl-modal-gearbox');
   // ใช้ flRenderAsset() เพื่อ refresh tab ปัจจุบัน (รวม Overview · Gearboxes · etc.)
   if(typeof flRenderAsset==='function') flRenderAsset();
@@ -25862,6 +25877,29 @@ function flOpenAddPropModal(id){
   flPickSt('prop',p?flPropStValues.indexOf(p.status):0);
   openModal('fl-modal-propeller');
 }
+/* §propDup (2026-11-26) · กันเลขใบจักรซ้ำ
+   เคสจริง: AL1-P-RH-17-01 มี 3 รายการ · มีคนกด Add propeller สร้างใบใหม่เพื่อผูกเกียร์ Yamaha แทนที่จะเอาใบเดิมไปผูก
+   เทียบแบบไม่สนตัวพิมพ์/ช่องว่าง · คืนใบที่ชน (ไม่นับใบที่กำลังแก้) */
+function flPropSerialKey(v){ return String(v||'').replace(/\s+/g,'').toUpperCase(); }
+function flPropSerialDup(serial, exceptId){
+  var k=flPropSerialKey(serial); if(!k) return null;
+  return (FL_PROPELLERS||[]).find(function(x){ return x && x.id!==exceptId && flPropSerialKey(x.serial)===k; })||null;
+}
+function flPropWhere(p){
+  if(!p) return '';
+  var st={active:'ติดเรืออยู่',spare:'สำรอง',fixing:'ส่งซ่อม',damaged:'ชำรุด',broken:'เสีย'}[p.status||'active']||(p.status||'');
+  var g=p.gearboxId?(FL_GEARBOXES||[]).find(function(x){ return x.id===p.gearboxId; }):null;
+  var e=(g&&g.engineId&&typeof flGetEng==='function')?flGetEng(g.engineId):null;
+  var bid=(e&&e.boatId)||p.boatId||null, b=(bid&&typeof getBoat==='function')?getBoat(bid):null;
+  var L=(!b&&p.spareLocation&&typeof flParseSpareLoc==='function')?flParseSpareLoc(p.spareLocation):null;
+  return st+(b?(' · '+(b.name||bid)):'')+(g?(' · เกียร์ '+(g.serial||g.id)):'')+(L&&L.label?(' · '+L.label):'');
+}
+function flPropDupBlock(serial, exceptId){
+  var d=flPropSerialDup(serial, exceptId); if(!d) return false;
+  alert('เลขใบจักร "'+serial+'" มีอยู่ในระบบแล้ว\n\nใบเดิม: '+flPropWhere(d)
+    +'\n\nถ้าเป็นใบเดียวกัน ให้เปิดใบเดิมแล้วกด "ถอด/สลับ" หรือ Edit แทนการเพิ่มใหม่\nถ้าเป็นใบใหม่จริง ให้ใช้เลขที่ไม่ซ้ำ');
+  return true;
+}
 function flSavePropeller(){
   const brand=document.getElementById('fl-prop-brand').value;
   const serial=document.getElementById('fl-prop-serial').value.trim();
@@ -25876,6 +25914,9 @@ function flSavePropeller(){
   const cost=parseFloat(document.getElementById('fl-prop-cost').value)||0;
   const buyDate=document.getElementById('fl-prop-buydate').value||null;
   const note=document.getElementById('fl-prop-note').value.trim();
+  /* §propDup · เพิ่มใหม่ หรือแก้เลขไปชนใบอื่น = ไม่ให้บันทึก · ใบที่ซ้ำอยู่ก่อนแล้วยังแก้อย่างอื่นได้ (ไม่งั้นเคลียร์ของเก่าไม่ได้) */
+  { const _cur=flEditPropId?FL_PROPELLERS.find(x=>x.id===flEditPropId):null;
+    if((!_cur || flPropSerialKey(_cur.serial)!==flPropSerialKey(serial)) && flPropDupBlock(serial, flEditPropId||null)) return; }
   const status=flPropStValues[flSelSts.prop];
   let gearboxId=document.getElementById('fl-prop-gb-sel').value||null;
   // Invariant: a SPARE propeller is on the shelf → cannot stay linked to a gearbox.
@@ -30765,17 +30806,38 @@ function faRenderParts(kind){
   var groups=[]; boats.forEach(function(b){ if(boatSel && boatSel!==b.id) return; var L=cntB(b.id); if(L.length) groups.push({b:b,rows:L}); });
   if(!boatSel||boatSel==='-'){ var L0=cntB('-'); if(L0.length) groups.push({b:null,rows:L0}); }
   groups.forEach(function(g){ g.rows.sort(function(a,z){ return (flPosRank(a.pos)-flPosRank(z.pos))||String(a.serial).localeCompare(String(z.serial)); }); });
+  /* §engSpareGrp (2026-11-26) · owner ดูรายการ "ไม่ได้ติดเรือ" ของหน้า Engines: "จัดแยกประเภทเครื่องยนต์ และ สถานะให้หน่อย"
+     เครื่องที่ไม่ได้ติดเรือ เดิมเรียงตามตำแหน่งเก่า (Port → Std) ซึ่งไม่มีความหมายแล้ว · ของพร้อมใช้ปนกับของเสีย คนละรุ่นปนกัน
+     → แบ่งกลุ่มย่อยตาม สถานะ (พร้อมใช้ → สำรอง → ซ่อมอยู่ → เสีย/ปลดระวาง) แล้วตามรุ่น (ยี่ห้อ + รุ่น) · มีหัวกลุ่มย่อยบอกจำนวน */
+  var _SPST=[['ready','พร้อมใช้','#0F6E56','#E4F3EC'],['spare','สำรอง','#185FA5','#E6F0FA'],['fixing','ซ่อมอยู่','#854F0B','#FAEEDA'],['broken','เสีย / ปลดระวาง','#A32D2D','#FCEBEB']];
+  var _spRank=function(r){ var st=(r.o&&r.o.retired===true)?'broken':(r.st==='damaged'?'broken':r.st); for(var i=0;i<_SPST.length;i++) if(_SPST[i][0]===st) return i; return 0; };
+  var _spModel=function(r){ return ((r.brand||'')+' '+((r.o&&r.o.model)||'')).trim()||'ไม่ระบุรุ่น'; };
+  if(kind==='eng') groups.forEach(function(g){ if(g.b) return;
+    /* §engSpareGrp2 · owner: "แยกประเภทเครื่องยนต์ก่อน แล้วในแต่ละประเภทเรียงตามสถานะ" → รุ่นก่อน แล้วสถานะ */
+    g.rows.sort(function(a,z){ return _spModel(a).localeCompare(_spModel(z)) || (_spRank(a)-_spRank(z)) || String(a.serial).localeCompare(String(z.serial)); }); });
   var selId=K.sel();
   if(!selId || !P.some(function(r){ return r.id===selId; })){ var first=groups.length?groups[0].rows[0]:null; selId=first?first.id:null;
     if(kind==='eng') flSelEngId=selId; else if(kind==='gb') flSelGbId=selId; else flSelPropId=selId; }
-  var mid='<div class="fa-card"><div style="padding:12px 14px 10px"><div style="display:flex;align-items:baseline;gap:6px"><b style="font-size:14px;font-weight:800">'+K.title+'</b><span style="font-size:11.5px;color:#8A8F9C">'+shown.length+' '+K.unit+' · ตามเรือ · Port → Std</span></div>'
+  var mid='<div class="fa-card"><div style="padding:12px 14px 10px"><div style="display:flex;align-items:baseline;gap:6px"><b style="font-size:14px;font-weight:800">'+K.title+'</b><span style="font-size:11.5px;color:#8A8F9C">'+shown.length+' '+K.unit+' · ตามเรือ · Port → Std'+(kind==='eng'?' · ไม่ได้ติดเรือ: ตามรุ่น แล้วสถานะ':'')+'</span></div>'
     +'<input class="fa-q" style="width:100%;margin-top:8px" placeholder="ค้นหา serial…" value="'+faE(FA.q[kind]||'')+'" oninput="faPartFilter(\''+kind+'\',this.value)"></div>'
     +'<div class="fa-sc" id="fl-'+kind+'-listpanel">'
     +(groups.length?groups.map(function(g){
         var fx=g.rows.filter(function(r){ return r.st==='fixing'; }).length, bad=g.rows.filter(function(r){ return r.flags.length; }).length;
         var w=fx?(fx+' fixing'):(bad?(bad+' ต้องเช็ก'):'');
         return '<div class="fa-grp">'+(g.b?faAv(g.b,22):'<span style="width:22px;height:22px;border-radius:11px;border:1.5px dashed #B9BDC7;box-sizing:border-box"></span>')+'<span>'+faE(g.b?g.b.name:'ไม่ได้ติดเรือ')+'</span><em style="color:'+(fx?'#854F0B':'#A32D2D')+'">'+w+'</em></div>'
-          +g.rows.map(function(r){ return '<div data-q="'+faE(String(r.serial).toLowerCase()+' '+String(r.sub||'').toLowerCase())+'">'+faRow(r,selId,K.pick)+'</div>'; }).join(''); }).join('')
+          +g.rows.map(function(r,i){ var sh='';
+              if(kind==='eng' && !g.b){ var k=_spRank(r)+'|'+_spModel(r), pv=i?(_spRank(g.rows[i-1])+'|'+_spModel(g.rows[i-1])):'';   /* §engSpareGrp · หัวกลุ่มย่อย สถานะ · รุ่น */
+                if(k!==pv){ var S=_SPST[_spRank(r)], n=g.rows.filter(function(x){ return (_spRank(x)+'|'+_spModel(x))===k; }).length;
+                  var newM=!i || _spModel(g.rows[i-1])!==_spModel(r), nM=g.rows.filter(function(x){ return _spModel(x)===_spModel(r); }).length;
+                  /* §engSpareGrp2 · หัวรุ่น (แถบเข้ม) ขึ้นครั้งเดียวต่อรุ่น · ใต้รุ่นเป็นหัวสถานะ */
+                  if(newM) sh+='<div style="display:flex;align-items:center;gap:7px;padding:7px 14px 6px;background:#EEF1F6;border-top:1px solid #DFE3EB;border-bottom:1px solid #DFE3EB;font-size:12px">'
+                    +'<i style="width:8px;height:8px;border-radius:4px;background:'+faBrandC(r.brand)+';flex:none"></i>'
+                    +'<b style="font-weight:800;color:#0F1B3D;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+faE(_spModel(r))+'</b>'
+                    +'<span class="mono" style="color:#5E6577;font-weight:600">'+nM+' ลูก</span></div>';
+                  sh+='<div style="display:flex;align-items:center;gap:7px;padding:5px 14px 4px 22px;background:#fff;border-bottom:1px solid #F1F0EB;font-size:11px">'
+                    +'<span style="font-weight:700;color:'+S[2]+';background:'+S[3]+';border-radius:999px;padding:1px 8px;white-space:nowrap">'+S[1]+'</span>'
+                    +'<span style="flex:1"></span><span class="mono" style="color:#8A8F9C">'+n+'</span></div>'; } }
+              return sh+'<div data-q="'+faE(String(r.serial).toLowerCase()+' '+String(r.sub||'').toLowerCase())+'">'+faRow(r,selId,K.pick)+'</div>'; }).join(''); }).join('')
       :'<div style="padding:28px;text-align:center;color:#8A8F9C;font-size:12.5px">ไม่มีรายการในกลุ่มนี้</div>')
     +'</div></div>';
   var sel=P.filter(function(r){ return r.id===selId; })[0]||null;
@@ -30836,11 +30898,18 @@ function faPartDetail(r){
     A.push({k:'red',h:'<b>ต้องจัดการ:</b> สถานะเป็น Spare แต่ตัวอยู่ที่ '+faE(r.loc?r.loc.label:'ร้าน')+(dd!=null?(' มา '+dd+' วัน (ตั้งแต่ '+faFmtD(lg.date,1)+')'):''),b:''}); }
   if(r.flags.indexOf('spareongb')>=0) A.push({k:'red',h:'<b>ต้องเช็ก:</b> สถานะเป็น Spare แต่ยังติดอยู่บนเกียร์ '+faE(r.gb?r.gb.serial:'')+(r.eng?(' (เครื่อง '+faE(r.eng.serial)+(b?(' · '+faE(b.name)):'')+')'):'')+' — ตัวจริงอยู่ไหน?',
     b:'<button type="button" class="fa-btn pri" onclick="faPropFix(\''+o.id+'\',\'on\')">ติดอยู่จริง → Active</button><button type="button" class="fa-btn" onclick="faPropFix(\''+o.id+'\',\'off\')">ถอดแล้ว → แยกจากเกียร์</button>'});
+  if(r.flags.indexOf('nogb')>=0){   /* §propNoGb · ใบ Active ที่ไม่มีเกียร์ · เดิมมีแต่ป้ายเตือน ไม่มีปุ่มให้เอาออกจากเรือ */
+    var _lr=(o.log||[]).slice().reverse().find(function(l){ return l && l.type==='remove'; });
+    A.push({k:'red',h:'<b>ต้องเช็ก:</b> สถานะ Active'+(b?(' ติดเรือ '+faE(b.name)):'')+' แต่ไม่ได้ผูกกับเกียร์'
+        +(_lr?(' · ประวัติล่าสุด: '+faE(String(_lr.desc||'').slice(0,70))+' ('+faFmtD(_lr.date,1)+')'):'')+' — ตัวจริงอยู่ไหน?',
+      b:'<button type="button" class="fa-btn pri" onclick="faPropFix(\''+o.id+'\',\'stash\')">ถอดออกแล้ว → ตั้งเป็นสำรอง</button>'
+        +(o.boatId?('<button type="button" class="fa-btn" onclick="flEquipOpen(\''+o.boatId+'\')">ยังติดอยู่ → ไปผูกเกียร์…</button>'):'')}); }
   if(r.flags.indexOf('double')>=0) A.push({k:'red',h:'<b>ต้องเช็ก:</b> เกียร์ '+faE(r.gb?r.gb.serial:'')+' มีใบจักร Active มากกว่า 1 ใบ (ติดซ้อน)',b:''});
   if(r.flags.indexOf('noeng')>=0){   // §eqLink · offer the free engines on the same boat
     var fe=(FL_ENGINES||[]).filter(function(x){ return x.boatId===o.boatId && !(FL_GEARBOXES||[]).some(function(g){ return g.engineId===x.id; }); }).sort(function(a,z){ return flPosRank(a.pos)-flPosRank(z.pos); });
     A.push({k:'red',h:'<b>ต้องเช็ก:</b> ติดอยู่บนเรือแต่ยังไม่ได้ผูกกับเครื่อง — ชั่วโมงเกียร์จะไม่เดิน'+(fe.length?(' · เครื่องที่ว่างบนเรือนี้: '+fe.map(function(x){ return faE(x.serial)+' ('+faE(faPosOf(x.pos)||x.pos||'')+')'; }).join(', ')):' · บนเรือนี้ไม่มีเครื่องว่าง'),
-      b:fe.slice(0,2).map(function(x){ return '<button type="button" class="fa-btn pri" onclick="flEqQuickLink(\''+o.id+'\',\''+x.id+'\')">ผูกกับ '+faE(x.serial)+'</button>'; }).join('')+'<button type="button" class="fa-btn" onclick="flEquipOpen(\''+o.boatId+'\')">เลือกเอง…</button>'}); }
+      b:fe.slice(0,2).map(function(x){ return '<button type="button" class="fa-btn pri" onclick="flEqQuickLink(\''+o.id+'\',\''+x.id+'\')">ผูกกับ '+faE(x.serial)+'</button>'; }).join('')+'<button type="button" class="fa-btn" onclick="flEquipOpen(\''+o.boatId+'\')">เลือกเอง…</button>'
+        +'<button type="button" class="fa-btn" onclick="faGbFix(\''+o.id+'\')">ถอดออกแล้ว → ออกจากเรือ</button>'}); }   /* §gbNoEng */
   if(r.wait) A.push({k:'amb',h:'<b>รอเครื่อง</b> — '+(r.st==='fixing'?'เกียร์ซ่อมอยู่':('คาเรือ'+(o.onBoatPos?(' ที่ '+faE(faPosOf(o.onBoatPos)||o.onBoatPos)):'')+' ระหว่างเครื่องถอดออก'))+' · เมื่อเครื่องลงตำแหน่งนี้จะผูกให้เอง',b:'<button type="button" class="fa-btn" onclick="flEquipOpen(\''+r.boatId+'\')">เปิดหน้าเรือ</button>'});
   if(r.kind==='eng' && o.boatId && !r.gb) A.push({k:'amb',h:'<b>ยังไม่มีเกียร์</b> — เครื่องนี้ติดเรืออยู่แต่ยังไม่ได้ผูกเกียร์',b:'<button type="button" class="fa-btn pri" onclick="flEquipOpenPick(\''+o.boatId+'\',\'gb\',\''+o.id+'\')">ใส่เกียร์</button>'});
   if(r.flags.indexOf('spareonboat')>=0) A.push({k:'amb',h:'สถานะเป็น Spare แต่ยังผูกกับเรือ '+faE(b?b.name:''),b:''});
@@ -31133,9 +31202,21 @@ function faBoatSide(o){
 FA.ov=null;
 function faOvPick(id){ FA.ov=id; flRenderOverview(); }
 function faAllParts(){ return [].concat((FL_ENGINES||[]).map(function(o){ return faPart('eng',o); }),(FL_GEARBOXES||[]).map(function(o){ return faPart('gb',o); }),(FL_PROPELLERS||[]).map(function(o){ return faPart('prop',o); })); }
+function faGbFix(id){   /* §gbNoEng · เกียร์ที่ขึ้นว่าติดเรือแต่ไม่ผูกเครื่อง และตัวจริงถูกถอดออกแล้ว → ออกจากเรือ · ที่เก็บเดิมคงไว้ */
+  var g=(FL_GEARBOXES||[]).find(function(x){ return x.id===id; }); if(!g || g.engineId) return;
+  var wb=g.boatId?((getBoat(g.boatId)||{}).name||g.boatId):'';
+  if(!confirm('เกียร์ '+(g.serial||'')+' ถูกถอดออกจาก '+(wb||'เรือ')+' แล้วใช่ไหม?\n\nระบบจะเอาออกจากเรือ'+(g.spareLocation?(' · ที่เก็บ '+_flEqLocLabel(g.spareLocation)):' · ต้องระบุที่เก็บต่อ'))) return;
+  g.boatId=null; g.onBoatId=null; g.onBoatPos=null; if(g.status==='ready') g.status='spare';
+  _flEquipLog(g,'remove','ออกจาก '+(wb||'เรือ')+' (ถอดออกแล้ว · ไม่ได้ผูกเครื่อง)'+(g.spareLocation?(' · ที่เก็บ '+_flEqLocLabel(g.spareLocation)):' · ระบุที่เก็บต่อ'));
+  (FL_PROPELLERS||[]).forEach(function(pp){ if(pp.gearboxId===g.id) _flEquipPropSync(pp); });
+  if(typeof flSave==='function') flSave(); if(typeof flRenderAsset==='function') flRenderAsset();
+}
 function faPropFix(id,how){   /* §propBoat · user-triggered fix for a Spare propeller still linked to a gearbox */
   var p=(FL_PROPELLERS||[]).find(function(x){ return x.id===id; }); if(!p) return;
   if(how==='on'){ p.status='active'; p.spareLocation=null; _flEquipPropSync(p); _flEquipLog(p,'status','ตั้งเป็น Active (ติดอยู่บนเกียร์)'); }
+  else if(how==='stash'){   /* §propNoGb · Active แต่ไม่มีเกียร์ → สำรอง · ที่เก็บเดิมคงไว้ (ไม่มีก็ให้ระบุต่อ) */
+    if(p.gearboxId) return; var _wb=p.boatId?((getBoat(p.boatId)||{}).name||p.boatId):'';
+    p.boatId=null; p.status='spare'; _flEquipLog(p,'remove','ตั้งเป็นสำรอง'+(_wb?(' · ออกจาก '+_wb):'')+' (ถอดออกแล้ว · ไม่ได้ผูกเกียร์)'+(p.spareLocation?(' · ที่เก็บ '+_flEqLocLabel(p.spareLocation)):' · ระบุที่เก็บต่อ')); }
   else { var g=p.gearboxId?flGetGb(p.gearboxId):null; p.gearboxId=null; p.boatId=null; p.status='spare'; _flEquipLog(p,'remove','แยกจากเกียร์ '+(g?g.serial:'')+' (ถอดออกแล้ว) · ระบุที่เก็บต่อ'); }
   if(typeof flSave==='function') flSave(); if(typeof flRenderAsset==='function') flRenderAsset();
 }

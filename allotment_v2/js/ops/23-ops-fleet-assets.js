@@ -645,6 +645,10 @@
       gearboxId: gearboxId,
       spareLocation: spareLoc
     };
+    /* §propDup (lk-inbox d5beb138) · legacy's alert first (the server refuses it too: 409 serial_taken): a new one, or an edit that
+       changes the serial onto another propeller's */
+    if(typeof window.flPropDupBlock === 'function' && typeof window.flPropSerialKey === 'function'
+      && (!editId || window.flPropSerialKey(cur.serial) !== window.flPropSerialKey(input.serial)) && window.flPropDupBlock(input.serial, editId || null)) return null;
     if(!editId){
       return O.queue(function(){
         return O.post('/v1/fleet/propellers', toPropellerFactsBody(input, true));
@@ -697,6 +701,7 @@
         serial: serial, buyDate: today, baseHours: 0, note: note, status: status, spareLocation: loc
       }, true);
     } else {
+      if(typeof window.flPropDupBlock === 'function' && window.flPropDupBlock(serial, null)) return null;   /* §propDup */
       path = '/v1/fleet/propellers'; title = 'Could not add spare propeller';
       var size = (d('fl-add-spare-size') ? d('fl-add-spare-size').value.trim() : '') || '15.5×17';
       var m = size.match(/^([\d.]+)[×x]([\d.]+)$/);
@@ -793,7 +798,24 @@
      off the gearbox as a Spare. Both are the server's commands here (activate / remove), so nothing is changed in the browser first. */
   wrap('faPropFix', function(orig, id, how){
     if(how === 'on') return typeof window.flEquipPropActive === 'function' ? window.flEquipPropActive(id) : null;
+    /* §propNoGb (lk-inbox 0968413b) · an active propeller with no gearbox, taken off already: POST …/taken-off (off the boat, spare,
+       its store kept). Legacy asks nothing here; neither does this. */
+    if(how === 'stash') return runAssetCommand('propellers', id, 'taken-off', {}, 'Could not set the propeller as a spare').then(function(){
+      if(typeof window.flRenderAsset === 'function') window.flRenderAsset();
+    }).catch(function(){ return null; });
     return typeof window.flEquipRemove === 'function' ? window.flEquipRemove('prop', id) : null;
+  });
+
+  /* §gbNoEng (lk-inbox 595fa8fb) · a gearbox shown on a boat with no engine, taken off already: legacy's question, then
+     POST /v1/fleet/gearboxes/:id/taken-off (off the boat, a ready one becomes spare, its store kept; its propellers follow). */
+  wrap('faGbFix', function(orig, id){
+    var g = listGearboxes().find(function(x){ return x && x.id === id; }); if(!g || g.engineId) return null;
+    var wb = g.boatId ? (((typeof getBoat === 'function' ? getBoat(g.boatId) : null) || {}).name || g.boatId) : '';
+    var loc = g.spareLocation ? (' · ที่เก็บ ' + (typeof _flEqLocLabel === 'function' ? _flEqLocLabel(g.spareLocation) : g.spareLocation)) : ' · ต้องระบุที่เก็บต่อ';
+    if(!confirm('เกียร์ ' + (g.serial || '') + ' ถูกถอดออกจาก ' + (wb || 'เรือ') + ' แล้วใช่ไหม?\n\nระบบจะเอาออกจากเรือ' + loc)) return null;
+    return runAssetCommand('gearboxes', id, 'taken-off', {}, 'Could not take the gearbox off the boat').then(function(){
+      if(typeof window.flRenderAsset === 'function') window.flRenderAsset();
+    }).catch(function(){ return null; });
   });
 
   wrap('flEquipRemove', function(orig, type, id){
