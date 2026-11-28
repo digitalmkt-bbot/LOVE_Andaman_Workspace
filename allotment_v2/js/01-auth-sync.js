@@ -179,6 +179,24 @@
   else opsRememberUser(_meU);
   ME = opsMeFrom(_meU);
   window.LA_ME=ME;
+  /* §permLeak (2026-11-28) · สิทธิ์ถูกอ่านตอนเปิดหน้าครั้งเดียว · admin แก้สิทธิ์แล้วแท็บที่เปิดค้างยังเห็นเมนูเดิมจนรีเฟรช
+     ถาม /v1/me ซ้ำทุก 5 นาที และทุกครั้งที่กลับมาที่แท็บ · ถ้าสิทธิ์เปลี่ยน (หรือ boot ใช้สิทธิ์ที่จำไว้) โหลดหน้าใหม่ */
+  (function(){
+    function sig(u){ u=u||{}; return JSON.stringify([u.role||'', u.can_edit, u.can_edit_any, u.edit_areas||null, u.view_perms||null, u.actions||[], u.sales_id||'', u.agent_id||'']); }
+    var mine=sig(_meU), busy=false, last=0;
+    function check(){
+      if(busy || Date.now()-last<60000 || typeof window.laOpsFetch!=='function') return;
+      busy=true; last=Date.now();
+      window.laOpsFetch('/v1/me',{cache:'no-store'}).then(function(r){ return r.status===200 ? r.json() : null; }).then(function(u){
+        if(u && sig(u)!==mine){ try{ console.warn('[perms] rights changed on the server · reloading'); }catch(_){}
+          try{ opsRememberUser(u); }catch(_){} location.reload(); }
+      }).catch(function(){}).then(function(){ busy=false; });
+    }
+    window.laPermRecheck=function(){ last=0; check(); };
+    try{ setInterval(check, 5*60*1000); }catch(_){}
+    try{ document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') check(); }); }catch(_){}
+    if(_meR.status!==200){ try{ setTimeout(window.laPermRecheck, 3000); }catch(_){} }
+  })();
   if(!LA_LEGACY_SYNC) window.laOpsBootScreen.show('Preparing your workspace…');                                                // expose current user (edit-lock / audit)
   /* §per-user sidebar (พับ/กางกลุ่มเมนู) · ลองซ้ำจนกว่าเมนูซ้ายจะวาดเสร็จจริง
      (laSbInit ทำงานรอบแรกได้ แต่ตอนนั้นเมนูยังไม่นิ่ง ตัวพับกลุ่มเลยไม่ติด)
@@ -1353,6 +1371,10 @@
      (หน้ามือถือ By trip ของเซลล์ §bkMroSales ต้องมีสิทธิ์ดูหน้า Booking) · เพิ่มแค่ "เมนูที่ดูได้"
      ไม่เพิ่มพื้นที่ operations เข้า edit · ชุดลัดเป็นปุ่มช่วยติ๊กตอนแก้ผู้ใช้เท่านั้น ผู้ใช้ที่บันทึกไว้แล้วไม่เปลี่ยนเอง */
   var LA_PRESET_VIEW={Sales:['booking']};
+  /* §permLeak (2026-11-28) · owner เลือก "แก้หน้าจอ": ชุดลัด Sales/Operations/Accounting มีกลุ่ม overview
+     ซึ่งรวม Executive Board (รายได้ กำไรขั้นต้น ต้นทุน) ไปด้วย · ชุดลัดไม่ให้หน้านี้แล้ว ต้องติ๊กเอง
+     "ทุกพื้นที่" ยังได้ครบเหมือนเดิม · ผู้ใช้ที่บันทึกไว้แล้วไม่เปลี่ยนเอง */
+  var LA_PRESET_HIDE=['execboard'];
   var LA_VIEW_AREA={'sales-board':'sales','b2b-dash':'sales','contract-tmpl':'sales',dashboard:'overview',execboard:'overview',actionboard:'overview',calendar:'overview',daily:'overview',booking:'operations',operation:'operations',vehicles:'operations',vanjobs:'operations',vancheckin:'operations',piercheckin:'operations',landcheckin:'operations',travelsum:'operations',dailyreport:'operations','pickup-setup':'operations',boatassign:'operations',agents:'sales','rate-types':'sales','rate-admin':'sales',b2c:'sales',staff:'sales',marketdata:'sales',pickupmap:'sales',accounting:'accounting',costing:'accounting',trippl:'accounting',dailypfm:'accounting',prpo:'accounting','fl-work':'fleet','fl-dashboard':'fleet','fl-boatstatus':'fleet','fl-dailyreport':'fleet','fl-incident':'fleet','fl-projects':'fleet','fl-maintenance':'fleet','fl-inventory':'fleet','fl-consumables':'fleet','fl-cost':'fleet','fl-insights':'fleet','fl-fuel':'fleet','fl-asset':'fleet','po-panwa':'pier','po-tublamu':'pier','po-ranong':'pier','poj-panwa':'pier','poj-tublamu':'pier','poj-ranong':'pier','pol-panwa':'pier','pol-tublamu':'pier','pol-ranong':'pier','poa-panwa':'pier','poa-tublamu':'pier','poa-ranong':'pier','pop-panwa':'pier','pop-tublamu':'pier','pop-ranong':'pier','pok-panwa':'pier','pok-tublamu':'pier','pok-ranong':'pier','pos-panwa':'pier','pos-tublamu':'pier',
     'fl-deployment':'fleet','rep-ops':'operations','rep-fleet':'fleet',
     settings:'config',teammkt:'config',addonsvc:'config'};
@@ -1433,39 +1455,12 @@
   // Expand a stored perms array → Set of allowed view keys. Group keys (the 6 areas) expand to every menu in that group (back-compat with old data). View keys pass through.
   function laExpandPerms(perms){ if(!Array.isArray(perms)) return null; var set={}, areaKeys=LA_AREAS.map(function(a){return a.k;});
     perms.forEach(function(p){ if(areaKeys.indexOf(p)>=0){ LA_NAV.forEach(function(n){ if(n.a===p) set[n.v]=1; }); } else set[p]=1; });
-    /* ระบุมาครบแล้ว = ใช้ตามนั้นตรง ๆ ไม่ต้องยกสิทธิ์เพิ่มให้อีก */
-    if(set[LA_PERM_EXPLICIT]) return set;
-    laBackfillPier(set);
-    if(!set['contract-tmpl'] && (set['rate-types']||set['agents'])) set['contract-tmpl']=1;   // §contract-tmpl เพิ่มใหม่ 2026-07-14 · back-fill สิทธิ์ให้คนที่ถือ rate-types/agents อยู่แล้ว (perms แบบ view-list เก่าไม่มี key นี้ → เข้าหน้าไม่ได้)
-    if(!set['b2b-dash'] && (set['sales-board']||set['marketdata'])) set['b2b-dash']=1;   // §b2b-dash
-    if(!set['costing'] && set['accounting']) set['costing']=1;   // §fill · costing ลงทะเบียน 2026-08-11 · คนที่ถือหน้า Accounting อยู่แล้วยกให้ต่อ (perms แบบ view-list เก่าไม่มี key นี้)
-    /* §prpo · ย้ายจากกลุ่มปฏิบัติการมาอยู่บัญชี-การเงิน 2026-09-04
-       ยกให้ฝั่งบัญชีเป็นหลัก · แต่ไม่ดึงคืนจากคนฝั่งปฏิบัติการที่เคยเห็นอยู่แล้ว
-       (คนที่เก็บสิทธิ์เป็น group key 'operations' จะหลุดทันทีที่ย้ายกลุ่ม ถ้าไม่เผื่อไว้) */
-    if(!set['prpo'] && (set['accounting']||set['costing']||set['dailypfm']
-        ||set['dailyreport']||set['travelsum']||set['piercheckin'])) set['prpo']=1;
-    if(!set['dailyreport'] && set['travelsum']) set['dailyreport']=1;   // §dailyreport เพิ่มใหม่ 2026-08-02 · back-fill ให้คนที่ถือ Travel Summary (เอกสารปิดวันชุดเดียวกัน)   // §b2b-dash เพิ่มใหม่ 2026-07-20 · back-fill ให้คนที่ถือ sales-board/marketdata (perms แบบ view-list เก่าไม่มี key นี้)
+    /* §permLeak (2026-11-28) · owner เลือก "เลิกเติมสิทธิ์เอง" · เดิมบัญชีที่ไม่มีหมุด *explicit ถูกยกหน้าให้เอง
+       (Travel Summary → Daily Report + PR/PO ของบัญชี · operations/เช็คอินหน้าท่า → Office ท่าเรือทั้ง 3 ท่า รวมเงินสดย่อยและยอดขายร้าน
+       · accounting → ต้นทุน · rate-types/agents → Contract Templates · sales-board/marketdata → B2B Dashboard)
+       ตอนนี้ได้แค่ที่เก็บไว้จริง · ชื่อกลุ่มเก่า (operations, sales …) ยังคลี่เป็นทุกเมนูในกลุ่มนั้นเหมือนเดิม
+       admin ที่ต้องการให้คนเดิมเห็นหน้าไหนต่อ ติ๊กให้ในหน้าผู้ใช้ */
     return set; }
-  /* §pierSplit · Office ท่าเรือ เคยอยู่ในกลุ่ม operations · ย้ายออกมาเป็นกลุ่มของตัวเอง
-     ใครที่ติ๊ก operations ไว้แต่เดิมยังต้องเห็นเหมือนเดิม จนกว่า admin จะเข้าไปปรับ */
-  function laBackfillPier(set){
-    if(!set) return set;
-    if(set['operations'] || set['piercheckin']){
-      if(!set['po-panwa'] && !set['po-tublamu'] && !set['po-ranong']){ set['po-panwa']=1; set['po-tublamu']=1; set['po-ranong']=1; }
-      if(!set['poj-panwa'] && !set['poj-tublamu'] && !set['poj-ranong']){ set['poj-panwa']=1; set['poj-tublamu']=1; set['poj-ranong']=1; }
-      if(!set['pol-panwa'] && !set['pol-tublamu'] && !set['pol-ranong']){ set['pol-panwa']=1; set['pol-tublamu']=1; set['pol-ranong']=1; }
-      if(!set['poa-panwa'] && !set['poa-tublamu'] && !set['poa-ranong']){ set['poa-panwa']=1; set['poa-tublamu']=1; set['poa-ranong']=1; }
-    }
-    /* §poCash · เงินสดย่อยเพิ่มใหม่ 2026-09-02 · ยกให้คนที่ถือหน้าเบิก-คืนของท่านั้นอยู่แล้ว */
-    ['panwa','tublamu','ranong'].forEach(function(k){ if(!set['pop-'+k] && set['po-'+k]) set['pop-'+k]=1; });
-    /* §pkTk2 · ตั๋วอุทยานเพิ่มใหม่ · ยกให้คนที่ถือหน้าเบิก-คืนของท่านั้นอยู่แล้วเหมือนกัน */
-    ['panwa','tublamu','ranong'].forEach(function(k){ if(!set['pok-'+k] && set['po-'+k]) set['pok-'+k]=1; });
-    /* §posSales · ยอดขายร้านค้า (POS) เพิ่มใหม่ 2026-11-11 · ยกให้คนที่ถือหน้าเบิก-คืนของท่านั้นอยู่แล้ว */
-    ['panwa','tublamu'].forEach(function(k){ if(!set['pos-'+k] && set['po-'+k]) set['pos-'+k]=1; });
-    /* §tmDoc · เอกสาร ตม. ระนอง · ยกให้คนที่ถือหน้าเบิก-คืนของท่าระนองเหมือนกัน */
-    if(!set['pot-ranong'] && set['po-ranong']) set['pot-ranong']=1;
-    return set;
-  }
   function laPermViewList(perms){ var set=laExpandPerms(perms); if(!set) return LA_NAV.map(function(n){return n.v;}); return LA_NAV.filter(function(n){return set[n.v];}).map(function(n){return n.v;}); }
   /* §permExplicit · อ่านอย่างเดียว · ไว้ตอบคำถาม "ทำไมคนนี้เห็นหน้านี้"
      laPermViewList(perms) = รายชื่อหน้าที่เปิดได้จริงจากค่าที่เก็บไว้ */
@@ -1600,7 +1595,7 @@
   function laEditBoxesHTML(prefix, sel){ sel=sel||[]; var on={}; sel.forEach(function(v){on[v]=1;}); return '<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px">'+LA_AREAS.map(function(a){ return '<label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#444;cursor:pointer"><input type="checkbox" id="la-'+prefix+'-'+a.k+'" '+(on[a.k]?'checked':'')+' style="width:14px;height:14px;cursor:pointer">'+esc(a.t.split(' · ')[0])+'</label>'; }).join('')+'</div>'; }
   function laReadEditBoxes(prefix){ var out=[]; LA_AREAS.forEach(function(a){ var el=document.getElementById('la-'+prefix+'-'+a.k); if(el&&el.checked) out.push(a.k); }); return out; }
   function laPresetBtnsHTML(prefix){ return '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;align-items:center"><span style="font-size:11px;color:#999">ลัด:</span>'+Object.keys(LA_PRESETS).map(function(nm){ return '<button type="button" class="la-ub-btn" style="background:#eef3ff;color:#3358d6" onclick="__laSetPreset(\''+prefix+'\',\''+nm+'\')">'+esc(nm)+'</button>'; }).join('')+'<button type="button" class="la-ub-btn" style="background:#e9f7ef;color:#0F6E56" onclick="__laSetPreset(\''+prefix+'\',\'ALL\')">ทุกพื้นที่</button><button type="button" class="la-ub-btn" style="background:#f3f3f3;color:#777" onclick="__laSetPreset(\''+prefix+'\',\'NONE\')">ล้าง</button></div>'; }
-  window.__laSetPreset=function(prefix,name){ var areas = name==='ALL'?LA_AREAS.map(function(a){return a.k;}) : name==='NONE'?[] : (LA_PRESETS[name]||[]); var allow={}; areas.forEach(function(ak){ LA_NAV.forEach(function(n){ if(n.a===ak) allow[n.v]=1; }); }); LA_NAV.forEach(function(n){ var el=document.getElementById('la-'+prefix+'-'+n.v); if(el) el.checked=!!allow[n.v]; var gh=document.querySelector('[onclick="__laToggleGroup(\''+prefix+'\',\''+n.a+'\',this.checked)"]'); }); LA_AREAS.forEach(function(a){ var items=LA_NAV.filter(function(n){return n.a===a.k;}); var allOn=items.every(function(n){var el=document.getElementById('la-'+prefix+'-'+n.v);return el&&el.checked;}); var gh=document.querySelector('input[onclick="__laToggleGroup(\''+prefix+'\',\''+a.k+'\',this.checked)"]'); if(gh) gh.checked=allOn; }); };
+  window.__laSetPreset=function(prefix,name){ var areas = name==='ALL'?LA_AREAS.map(function(a){return a.k;}) : name==='NONE'?[] : (LA_PRESETS[name]||[]); var allow={}; areas.forEach(function(ak){ LA_NAV.forEach(function(n){ if(n.a===ak) allow[n.v]=1; }); }); if(name!=='ALL') LA_PRESET_HIDE.forEach(function(v){ delete allow[v]; }); LA_NAV.forEach(function(n){ var el=document.getElementById('la-'+prefix+'-'+n.v); if(el) el.checked=!!allow[n.v]; var gh=document.querySelector('[onclick="__laToggleGroup(\''+prefix+'\',\''+n.a+'\',this.checked)"]'); }); LA_AREAS.forEach(function(a){ var items=LA_NAV.filter(function(n){return n.a===a.k;}); var allOn=items.every(function(n){var el=document.getElementById('la-'+prefix+'-'+n.v);return el&&el.checked;}); var gh=document.querySelector('input[onclick="__laToggleGroup(\''+prefix+'\',\''+a.k+'\',this.checked)"]'); if(gh) gh.checked=allOn; }); };
   function laReadBoxes(prefix){ var out=[]; LA_NAV.forEach(function(n){ var el=document.getElementById('la-'+prefix+'-'+n.v); if(el&&el.checked) out.push(n.v); }); return out; }
   function laPermSummary(u){ var vo='';
     if(u.role!=='admin'){ if(Array.isArray(u.editAreas)){ if(!u.editAreas.length) vo=' · 👁 ดูอย่างเดียวทั้งหมด'; else if(u.editAreas.length>=LA_AREAS.length) vo=' · ✎ แก้ได้ทุก section'; else vo=' · ✎ แก้: '+u.editAreas.map(function(k){ for(var i=0;i<LA_AREAS.length;i++){ if(LA_AREAS[i].k===k) return LA_AREAS[i].t.split(' · ')[0]; } return k; }).join(','); } else if(u.canEdit===false) vo=' · 👁 ดูอย่างเดียว'; } if(u.role==='admin') return 'ทุกพื้นที่ (admin)'; if(!Array.isArray(u.perms)) return 'ทุกเมนู'+vo; var set=laExpandPerms(u.perms)||{}; var n=0; LA_NAV.forEach(function(x){if(set[x.v])n++;}); if(n===0) return 'ไม่มีสิทธิ์'+vo; if(n>=LA_NAV.length) return 'ทุกเมนู'+vo; var grps=LA_AREAS.filter(function(a){return LA_NAV.filter(function(x){return x.a===a.k;}).every(function(x){return set[x.v];});}).map(function(a){return a.t.split(' · ')[0];}); return n+' เมนู'+(grps.length?(' ('+grps.join(', ')+(grps.length<LA_AREAS.length?' +':'')+')'):'')+vo; }
@@ -2517,6 +2512,7 @@
   function lauPresetPerms(name){
     var ks=lauPresetKeys(name), perms=[];
     ks.forEach(function(k){ perms=perms.concat(lauMenus(k).map(function(m){return m.v;})); });
+    if(name!=='ALL') perms=perms.filter(function(v){ return LA_PRESET_HIDE.indexOf(v)<0; });   /* §permLeak */
     (LA_PRESET_VIEW[name]||[]).forEach(function(v){ if(perms.indexOf(v)<0) perms.push(v); });   /* ดูอย่างเดียว · ไม่เข้า edit */
     return {perms:perms, edit:ks.filter(function(k){ return k!=='overview'; })};
   }

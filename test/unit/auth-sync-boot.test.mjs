@@ -104,3 +104,30 @@ test('the Sales preset adds the Booking page as view only', () => {
   assert.equal(s.laCanEditArea('operations'), false);
   assert.equal(s.laCanEditArea('sales'), true);
 });
+
+// §permLeak (2026-11-28) · owner chose the screen-side fixes from the permission audit.
+test('presets no longer give the Executive Board; ALL still does', () => {
+  const { ctx } = boot({ ...STAFF, role: 'admin', view_perms: null, edit_areas: null });
+  for (const n of ['Sales', 'Operations', 'Accounting']) {
+    const P = ctx.laPresetPerms(n);
+    assert.ok(!P.perms.includes('execboard'), n + ' has no execboard');
+    assert.ok(P.perms.includes('dashboard') && P.perms.includes('calendar'), n + ' keeps the other overview menus');
+  }
+  assert.ok(ctx.laPresetPerms('ALL').perms.includes('execboard'));
+});
+
+test('an unsealed list gets only what it holds: no back-filled pages', () => {
+  const s = boot({ ...STAFF, view_perms: ['travelsum', 'piercheckin', 'dailypfm', 'rate-types'] }).ctx;
+  for (const v of ['travelsum', 'piercheckin', 'dailypfm', 'rate-types']) assert.equal(s.laAllowed(v), true, v);
+  for (const v of ['prpo', 'dailyreport', 'po-panwa', 'pop-ranong', 'pos-tublamu', 'contract-tmpl']) assert.equal(s.laAllowed(v), false, v);
+  // an old group key still opens every menu of its group, and nothing outside it
+  const g = boot({ ...STAFF, view_perms: ['operations'] }).ctx;
+  assert.equal(g.laAllowed('travelsum'), true);
+  assert.equal(g.laAllowed('po-panwa'), false);
+  assert.equal(g.laAllowed('prpo'), false);
+});
+
+test('a page left open re-asks /v1/me and is exposed for a manual recheck', () => {
+  const { ctx } = boot(STAFF);
+  assert.equal(typeof ctx.laPermRecheck, 'function');
+});
