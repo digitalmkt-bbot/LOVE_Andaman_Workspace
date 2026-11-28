@@ -254,7 +254,8 @@ function bookingV2RenderTab2(){
   /* §btOther · ตารางข้างบนคือกระดานจัดเรือ · โปรแกรมที่ไม่ใช้เรือไม่มีช่องให้กรอก
      จึงดึงออกมาไว้ส่วนล่าง (_btOtherSection) แทนการดันเข้าการ์ดเรือที่เติมไม่ได้ */
   const _isLandRid = rid => (typeof laIsLandRoute==='function') && laIsLandRoute(rid);
-  const _allRidsAll = [...new Set([...Object.keys(groups), ...Object.keys(pendGroups), ...lockRouteIds, ...reschedFromRouteIds, ...(_btQ?[]:deployRouteIds)])];   /* §btDeploy · ตอนค้นหา ไม่ดันทริปว่างขึ้นมา */
+  const _allRidsAll = (_sv && typeof bookingV2SalesFilterOn==='function' && bookingV2SalesFilterOn()) ? [...new Set([...Object.keys(groups), ...Object.keys(pendGroups)])]   /* §salesHead3 · filtered: only trips with a selected booking */
+    : [...new Set([...Object.keys(groups), ...Object.keys(pendGroups), ...lockRouteIds, ...reschedFromRouteIds, ...(_btQ?[]:deployRouteIds)])];   /* §btDeploy · ตอนค้นหา ไม่ดันทริปว่างขึ้นมา */
   const _otherRids = _allRidsAll.filter(_isLandRid);
   const _allRids = _allRidsAll.filter(rid => !_isLandRid(rid));
   const _famMinTime = {};
@@ -832,7 +833,7 @@ function bookingV2RenderTab2(){
           <label class="bt-dmo">${esc(new Date(date+'T00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}))}
             <input type="date" value="${date}" onclick="event.stopPropagation();try{this.showPicker()}catch(e){}" onchange="if(this.value)bookingV2Tab2PickDay(this.value)"></label></span>
         ${_isToday?'<span class="bt-today">TODAY</span>':`<button class="bt-today gh" onclick="bookingV2Tab2Today()">Go to today</button>`}
-        <button class="bt-arw" onclick="bookingV2Tab2DateShift(1)" title="Next day">&rsaquo;</button>${_sh?_sh.seg:''}
+        <button class="bt-arw" onclick="bookingV2Tab2DateShift(1)" title="Next day">&rsaquo;</button>
         ${_dayLoading?'<span class="bt-dayload" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#1683C7;background:#E6F1FB;border-radius:10px;padding:3px 10px">กำลังโหลดข้อมูลวันนี้…</span>':''}
         ${(typeof bookingV2B2CHeadChip==='function')?bookingV2B2CHeadChip():''}
         <span class="bt-brand">${_btSelFam?esc(_btSelFam.name):'LOVE ANDAMAN'}</span>
@@ -1752,7 +1753,7 @@ function bookingV2RenderTab2(){
        ที่นั่งมาจากโควตาใคร ยังตามได้จากป้าย "จากล็อก" บนใบจองที่ดึงไปแล้ว
        กรองด้วยที่นั่งคงเหลือ ไม่ใช่สถานะ · ล็อกแบบช่วงที่หมดเฉพาะรอบนี้
        สถานะยังเป็น active อยู่ แต่วันนี้ไม่เหลือที่ ก็ต้องหายเหมือนกัน            */
-    const lkShow = trParents;
+    const lkShow = (_sv && typeof bookingV2SalesLockOk==='function') ? trParents.filter(bookingV2SalesLockOk) : trParents;   /* §salesHead3 */
     /* §bkLock · ล็อกเรือทั้งลำของทริปนี้ · คนละหน่วยกับ trLockedTotal จึงไม่บวกเข้าไป
        ของมันไม่ได้กันที่นั่งจากพูล มันเอาเรือออกจากพูล · ถ้าเอาความจุไปบวกใน
        trLockedTotal ป้าย "ล็อกเกิน X ที่" (§btLkOne) จะเด้งทั้งที่ไม่มีอะไรเกิน */
@@ -2051,7 +2052,7 @@ function bookingV2RenderTab2(){
     // ── Rescheduled-away bookings · faint ghost rows kept on the original date (weather + manual reschedule) ──
     const _wxGhosts = wxClosed ? (SB_BOOKINGS||[]).filter(b=> b.weatherResolve && b.weatherResolve.event===(rid+'|'+date) && b.weatherResolve.outcome==='reschedule' && b.weatherResolve.newDate).map(b=>({bk:b, nd:b.weatherResolve.newDate, wx:true})) : [];
     const _mvGhosts = (SB_BOOKINGS||[]).filter(b=> b.reschedule && b.reschedule.fromDate===date && b.reschedule.toDate && (b.trips||[]).some(t=>t.routeId===rid)).map(b=>({bk:b, nd:b.reschedule.toDate, wx:false}));
-    const _ghosts = _wxGhosts.concat(_mvGhosts);
+    const _ghosts = _wxGhosts.concat(_mvGhosts).filter(g => !(_sv && typeof bookingV2SalesFilterOn==='function' && bookingV2SalesFilterOn()) || bookingV2SalesRowOk({bk:g.bk}));   /* §salesHead3 */
     const ghostBlock = _ghosts.length ? `
       <div class="t2-ghost-sec">
         <div class="t2-ghost-hd">&#10515; Rescheduled away · ${_ghosts.length} booking(s) <span style="font-weight:500;text-transform:none;color:#9a6">(original details kept for reference)</span></div>
