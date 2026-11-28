@@ -676,7 +676,8 @@
      insPersist does nothing here. The server keeps them per booking and traveller key (lead, or the position, past the named
      passengers too): GET /v1/tm-pax?date= fills a cache per trip date, PUT /v1/bookings/{id}/tm-pax/{key} saves one field and
      answers the row cleaned as legacy's tmSet cleans it. Nationality (nat) stays the insurer's form field below. */
-  var TM = { thName: 'th_name', enName: 'en_name', idNo: 'id_no', idLaser: 'id_laser', dob: 'dob', remark: 'remark' };
+  /* §tmQr (lk-inbox 2026-11-26) · qr: '1' QR issued / '0' not issued / none = never ticked (then Remark 'ออกแล้ว' counts) */
+  var TM = { thName: 'th_name', enName: 'en_name', idNo: 'id_no', idLaser: 'id_laser', dob: 'dob', remark: 'remark', qr: 'qr' };
   var tmRows = {}, tmDays = {};             // server booking id -> key -> row · date -> 'loading' | 'done'
   function tmRedraw(){
     var a = document.activeElement; if(a && a.closest && a.closest('.tm-grid')) return;   // typing in the grid: the next draw picks it up
@@ -701,7 +702,7 @@
     return all;
   }
   function tmSave(bk, bkId, pk, field, val){
-    if(typeof window.laCanEditArea === 'function' && !window.laCanEditArea('operations')) return null;   // legacy insPersist: operations
+    if(typeof window.laCanEditArea === 'function' && !window.laCanEditArea('operations') && !window.laCanEditArea('pier')) return null;   // §insPierSave (lk-inbox 2026-11-26): the grid opens for operations or pier, so the save does too
     var sid = toServerBookingId(bkId), key = String(pk);
     var rows = tmRows[sid] = tmRows[sid] || {}, was = rows[key];
     rows[key] = Object.assign({}, was || {}); rows[key][TM[field]] = (val == null || val === '') ? null : String(val);   // shows at once

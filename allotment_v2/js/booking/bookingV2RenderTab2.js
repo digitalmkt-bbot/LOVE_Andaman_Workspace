@@ -1525,8 +1525,8 @@ function bookingV2RenderTab2(){
           : (a.split && !_tog) ? `<div class="t2-altpick" title="แยกรับหลายจุด · บุคกิ้งเดียวกัน ${esc(bk.voucherRef||bk.id)}${a.pick&&!a.pick.main&&a.pick.who?(' · '+esc(a.pick.who)):''}">&#128652; ${a.pick&&a.pick.main?'จุดหลัก':'แยกรับ'} · เดียวกัน ${esc(bk.voucherRef||bk.id)}${a.pick&&!a.pick.main&&a.pick.who?(' · '+esc(a.pick.who)):''}</div>` : '';
         const _2nd = a.split && !a.first;   // a non-first split allocation row → hide booking-level cells (Pay/Total/Voucher/Add-on) to avoid duplicating them across the split rows
         return {g:a.g, boat:_rowBid||'', bkid:bk.id, ovnBack:!!(a.ovnBack&&!a.g), html:`
-          <tr class="t2-row${r.cxl?' t2-cxl':''}${_ckNsCls}${_unassignedCls}${_novanCls}${_btLkCls(bk.id)}${(typeof bkUpgPromise==='function' && bkUpgPromise(bk,date))?' t2-upgpr':''}${(typeof bookingV2B2CRowFlag==='function')?bookingV2B2CRowFlag(bk):''}"${_rowStyle} data-al="${esc(a.key)}">
-            <td>${(bk.voucherRef && bk.voucherRef.trim().toLowerCase()!==String(lead||'').trim().toLowerCase())?(a.split?`<span class="t2-mono t2-vch" title="${esc(bk.voucherRef)} · แยกรับหลายจุด (บุคกิ้งเดียวกัน)" style="color:${_tog||_bkV2SplitColor(bk.id)};font-weight:800;border:1px solid ${_tog||_bkV2SplitColor(bk.id)}55;background:${_tog||_bkV2SplitColor(bk.id)}12;border-radius:5px;padding:1px 5px">&#128279; ${esc(bk.id.startsWith('b2c_')?bookingV2DisplayCode(bk):bk.voucherRef)}</span>`:`<span class="t2-mono t2-vch" title="${esc(bk.voucherRef)}">${esc(bk.id.startsWith('b2c_')?bookingV2DisplayCode(bk):bk.voucherRef)}</span>`):'<span class="t2-dim">—</span>'}${bk.id.startsWith('b2c_')?'<div style="margin-top:3px"><span style="background:#E6F7F9;color:#0E7D8A;font-size:9px;font-weight:700;padding:1px 6px;border-radius:4px;letter-spacing:.03em">'+bookingV2B2CMark(11)+'Love Andaman</span></div>':''}</td>
+          <tr class="t2-row${r.cxl?' t2-cxl':''}${_tmR?' t2-full':''}${_ckNsCls}${_unassignedCls}${_novanCls}${_btLkCls(bk.id)}${(typeof bkUpgPromise==='function' && bkUpgPromise(bk,date))?' t2-upgpr':''}${(typeof bookingV2B2CRowFlag==='function')?bookingV2B2CRowFlag(bk):''}"${_rowStyle} data-al="${esc(a.key)}">
+            <td>${(bk.voucherRef && bk.voucherRef.trim().toLowerCase()!==String(lead||'').trim().toLowerCase())?(a.split?`<span class="t2-mono t2-vch" title="${esc(bk.voucherRef)} · แยกรับหลายจุด (บุคกิ้งเดียวกัน)" style="color:${_tog||_bkV2SplitColor(bk.id)};font-weight:800;border:1px solid ${_tog||_bkV2SplitColor(bk.id)}55;background:${_tog||_bkV2SplitColor(bk.id)}12;border-radius:5px;padding:1px 5px">&#128279; ${esc(bk.id.startsWith('b2c_')?bookingV2DisplayCode(bk):bk.voucherRef)}</span>`:`<span class="t2-mono t2-vch${(_tmR && typeof tmQrStatus==='function')?({ok:' t2-vqr-ok',pt:' t2-vqr-pt'}[tmQrCls(tmQrStatus(bk))]||''):''}"${_tmR?(' data-tmqrv="'+esc(bk.id)+'"'):''} title="${esc(bk.voucherRef)}">${esc(bk.id.startsWith('b2c_')?bookingV2DisplayCode(bk):bk.voucherRef)}</span>`):'<span class="t2-dim">—</span>'}${bk.id.startsWith('b2c_')?'<div style="margin-top:3px"><span style="background:#E6F7F9;color:#0E7D8A;font-size:9px;font-weight:700;padding:1px 6px;border-radius:4px;letter-spacing:.03em">'+bookingV2B2CMark(11)+'Love Andaman</span></div>':''}${(_tmR && !r.cxl && typeof bkOtherTripsChip==='function')?(function(){ var x=bkOtherTripsChip(bk,date,rid,true); return x?('<div class="t2-vnx">'+x+'</div>'):''; })():''}</td>
             <td class="t2-ag" style="${bk.agentId?'padding:0':''}">${(bk.agentId && /^b2c_/.test(String(bk.id||'')))?`<div onclick="event.stopPropagation();bookingV2AgentColorEdit('${bk.agentId}',event)" title="Love Andaman &middot; ${laT('ขายเอง (B2C)')}${(function(){ if(typeof bookingV2B2CChannel!=='function') return ''; const _c=bookingV2B2CChannel(bk); return _c?(' &middot; '+laT('ลูกค้าทักมาทาง')+' '+_c.label):''; })()} &middot; ${laT('คลิกเปลี่ยนสีประจำเอเยนต์ (ใช้ที่หน้าอื่น)')}" style="${laAgencyTabStyle()}cursor:pointer" class="la-agtab">${laAgencyTabInner(22,{tile:40})}</div>`   /* §agTab */:bk.agentId?(()=>{const _ac=bookingV2AgentColor(bk.agentId);return `<div onclick="event.stopPropagation();bookingV2AgentColorEdit('${bk.agentId}',event)" title="${esc(norm.agentName)}${(function(){ if(typeof bookingV2B2CChannel!=='function') return ''; const _c=bookingV2B2CChannel(bk); return _c?(' · '+laT('ลูกค้าทักมาทาง')+' '+_c.label):(/^b2c_/.test(String(bk.id||''))?' · '+laT('ขายเอง (B2C)'):''); })()} · ${laT('คลิกเปลี่ยนสี · Alt+คลิก = สีอัตโนมัติ')}" style="background:${_ac};color:${bookingV2ContrastInk(_ac)};margin:2px 3px;padding:11px 11px;border-radius:8px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px;box-shadow:0 1px 2px rgba(0,0,0,.10)">${esc(norm.agentName)}</div>`;})():`<span class="t2-agency">${esc(norm.agentName)}</span>`}</td>
             <td class="t2-cu${_tog?' t2-tgcell':''}">${_tog?`<span class="t2-tog fl" style="--tgc:${_tog}" data-tog="${esc(bk.id)}" data-al="${esc(a.key)}" data-d="${esc(date)}" onmouseenter="bookingV2TogShow(this)" onmouseleave="bookingV2TogHide()" onclick="event.stopPropagation();bookingV2TogShow(this,true)">&#128101; Together</span>`:''}
               ${(function(){ var _ut=bkUpgTripOn(bk, date, rid); if(!bkUpgActive(_ut)) return ''; var _u=_ut.upg;
@@ -1539,12 +1539,12 @@ function bookingV2RenderTab2(){
                       return `<button class="t2-more t2-tmgo" data-tm="${_tms}" title="${_ok?'ข้อมูล ตม. ครบทุกคน · กดเพื่อดู/แก้':('ข้อมูล ตม. ยังไม่ครบ '+_st.miss+' คน · กดเพื่อกรอก')}" onclick="event.stopPropagation();bookingV2Tab2TogglePax('${rowId}')"><span id="${rowId}-ic" style="display:inline-block${_pxOpen?';transform:rotate(180deg)':''}">▾</span> <span data-tmchip="${esc(bk.id)}" data-tmbare="1">${tmChip(bk,true)||('ตม. · '+(others.length+1)+' คน')}</span></button>`; })()
                   : (others.length?`<button class="t2-more" onclick="event.stopPropagation();bookingV2Tab2TogglePax('${rowId}')"><span id="${rowId}-ic" style="display:inline-block${_pxOpen?';transform:rotate(180deg)':''}">▾</span> +${others.length}</button>`:'<span class="t2-dim t2-leadonly">lead only</span>');
                 /* §tripNext · มีทริปอื่น → บรรทัดที่สองเป็นแถวเดียว [lead only / +N][→ วัน ทริป] ชื่อทริปยาวตัดด้วย … ไม่ดันแถวให้สูงขึ้น */
-                const _nx=(!r.cxl && typeof bkOtherTripsChip==='function')?bkOtherTripsChip(bk,date,rid):'';
+                const _nx=(!r.cxl && !_tmR && typeof bkOtherTripsChip==='function')?bkOtherTripsChip(bk,date,rid):'';   /* §btNxVc · แถวระนอง: ป้ายทริปต่อเนื่องย้ายไปใต้เลข VC */
                 /* §together · ป้าย Together ลอยที่มุมบนของช่องลูกค้า (เหมือนป้าย ⚠ รถกลับ) · อยู่ต้น <td> ข้างบน · บรรทัดนี้ไม่มีแล้ว */
                 const _spc='';
                 const _lo2=_whoSplit?'':_lo;
                 /* §tmBtnLine (2026-11-06) · owner "เอาไว้ใต้ชื่อ เผื่อกรณีลูกค้ามีเบอร์โทรจะเห็น" · ปุ่ม ตม. ของแถวระนองลงบรรทัดใหม่เสมอ ไม่เบียดชื่อ/เบอร์ */
-                return (_nx||_spc||_tmR)?('<div class="t2-cul2'+(_tmR?' t2-tmline':'')+'">'+_lo2+_spc+_nx+'</div>'):_lo2; })()}
+                return (_nx||_spc||_tmR)?('<div class="t2-cul2'+(_tmR?' t2-tmline':'')+'">'+_lo2+_spc+((_tmR && typeof tmMissHtml==='function')?('<span class="t2-tmmiss" data-tmmiss="'+esc(bk.id)+'">'+tmMissHtml(bk)+'</span>'+((typeof tmQrHtml==='function')?tmQrHtml(bk):'')):'')+_nx+'</div>'):_lo2; })()}
             </td>
             ${a.split
               ? (function(){ const _b=a.bd||{ad:a.head,chd:0,inf:0,foc:0};   /* §pax breakdown · เดิมยัดทั้งก้อนลง AD แล้ว CHD/INF/FOC ฮาร์ดโค้ด 0 → เด็กกลายเป็นผู้ใหญ่ */
@@ -3142,6 +3142,47 @@ function bookingV2RenderTab2(){
     .t2-more.t2-tmgo[data-tm=zero]{color:#9B2C2C}.t2-more.t2-tmgo[data-tm=zero] .tmi{background:#C2410C}
     .t2-more.t2-tmgo[data-tm=miss]{color:#7A4A00}.t2-more.t2-tmgo[data-tm=miss] .tmi{background:#D97706}
     .t2-more.t2-tmgo[data-tm=ok]{color:#0F6E56}.t2-more.t2-tmgo[data-tm=ok] .tmi{background:#0F9B6E}
+    /* §btFull2 (2026-11-26) · owner ดูผลรอบแรกแล้ว: "ต้องปรับดีไซน์ใหม่" (ป้ายยาวถูกตัด · ป้ายทริปต่อเนื่องกลายเป็นกล่องสูง · voucher ขึ้นสองบรรทัด)
+       แถวเส้นทางระนอง (tr.t2-full) · ช่องลูกค้าเรียงเป็นชั้นคงที่: ชื่อเต็ม → [ปุ่ม ตม. x/y] [→ ทริปต่อเนื่อง บรรทัดเดียว] → แถบสถานะ 3 ช่อง ชื่อ EN · เลขบัตร · วันเกิด
+       แถบสถานะ: เขียว ✓ = ครบทุกคน · แดง ✗N = ยังขาด N คน · ครบทั้งใบแล้วแถบนี้หายไป (ปุ่มขึ้น ✓ ครบ) · voucher บรรทัดเดียวไม่ตัด */
+    .t2-row.t2-full .t2-vch{max-width:none;overflow:visible;text-overflow:clip;white-space:nowrap;font-size:.88em;letter-spacing:-.02em}   /* ย่อเล็กน้อยให้เลขเต็ม (เช่น LOV-0473026-1) อยู่ในช่องบรรทัดเดียว */
+    .t2-row.t2-full .t2-lead{white-space:normal;max-width:none;overflow:visible;text-overflow:clip;display:inline;line-height:1.35}
+    /* §btFull3 · บรรทัดสองของช่องลูกค้าอยู่แถวเดียว: [ปุ่ม ตม.] [เครื่องหมาย 6 ช่อง] [→ วัน] · ไม่ขึ้นบรรทัดใหม่ */
+    .t2-row.t2-full .t2-cul2{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 7px;margin:4px 0 1px!important;max-width:none!important;overflow:visible!important}   /* wrap, not clip: the QR tag drops to its own line when the customer column is too narrow (new frontend 2026-11-28) */
+    body.btc #view-booking tr.t2-row.t2-full>td.t2-cu .t2-cul2{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 7px;margin:4px 0 1px!important;max-width:none;overflow:visible}   /* มุมมอง Compact · ชนะกฎ inline-flex เดิม */
+    .t2-row.t2-full .t2-nxt{max-width:none;margin-left:0;flex:none;overflow:visible}
+    body.btc #view-booking tr.t2-row.t2-full>td.t2-cu .t2-cul2 .t2-nxt{flex:none;max-width:none;overflow:visible}
+    .t2-tmmiss{display:inline-flex;align-items:center;gap:3px;flex:none}
+    .t2-tmmiss:empty{display:none}
+    .t2-tmmiss i{width:11px;height:11px;border-radius:3px;display:inline-block;box-sizing:border-box;cursor:help}
+    .t2-tmmiss i:nth-child(3){margin-right:3px}
+    .t2-tmmiss i.ok{background:#17A673}
+    .t2-tmmiss i.no{background:#D8473C}
+    .t2-tmmiss i.pt{background:linear-gradient(90deg,#E8A317 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px #E8A317}
+    .t2-tmmiss i.op{box-shadow:inset 0 0 0 1.5px #C3C9D4}
+    /* §btNxVc (2026-11-26) · owner: ป้ายทริปต่อเนื่องโดนขอบช่องลูกค้าตัด (บรรทัดนั้นมี ตม. + 6 ช่อง + QR แล้ว) → "ไปตรง VC" · อยู่ใต้เลข VC ชี้/กดแล้วกล่องลอยเหมือนเดิม */
+    .t2-vnx{margin-top:3px;line-height:1}
+    .t2-vnx .t2-nxt{margin-left:0;max-width:none;overflow:visible;vertical-align:0}
+    /* §tmQr · ป้าย QR (แถว + แถบโซน) · เลข VC ไฮไลต์ · ปุ่มในตารางกรอก */
+    .t2-qr{display:inline-flex;align-items:center;gap:3px;height:19px;padding:0 5px;border-radius:5px;font:500 10px 'DM Mono',monospace;box-sizing:border-box;border:1px solid transparent;flex:none;white-space:nowrap;cursor:default}
+    .t2-qr.ok{background:#E6F5EE;color:#0F6E56}
+    .t2-qr.pt{background:#FDF3DC;color:#8A5A00}
+    .t2-qr.no{border:1px dashed #B5BCC9;color:#5E6577}
+    .t2-qrsum{margin-left:8px}
+    .t2-row.t2-full .t2-vch.t2-vqr-ok{background:#E6F5EE;color:#0F6E56;font-weight:600;border-radius:5px;padding:2px 5px;margin-left:-5px}
+    .t2-row.t2-full .t2-vch.t2-vqr-pt{background:#FDF3DC;color:#8A5A00;font-weight:600;border-radius:5px;padding:2px 5px;margin-left:-5px}
+    .tm-qrb{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:26px;width:100%;min-width:0;box-sizing:border-box;border-radius:6px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;border:1px dashed #B5BCC9;background:#fff;color:#5E6577;padding:0 4px;white-space:nowrap}
+    .tm-qrb.on{border:1px solid #17A673;background:#E6F5EE;color:#0F6E56}
+    .tm-qrb:disabled{cursor:default;opacity:.7}
+    #bk-nxpop{display:none;position:fixed;z-index:9990;width:290px;max-width:calc(100vw - 16px);background:#fff;border:1px solid #E6E9EF;border-radius:12px;box-shadow:0 12px 34px rgba(20,35,63,.22);padding:10px 12px;font-size:12px;color:#14233F}
+    #bk-nxpop h4{margin:0 0 6px;font-size:11px;letter-spacing:.04em;color:#5E6577;font-weight:700}
+    #bk-nxpop .r{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #E6E9EF}
+    #bk-nxpop .r b{font:500 11.5px 'DM Mono',monospace;min-width:44px}
+    #bk-nxpop .r .t{flex:1;min-width:0;line-height:1.35}
+    #bk-nxpop .r .t small{display:block;color:#5E6577;font:400 10.5px 'DM Mono',monospace}
+    #bk-nxpop .go{font-size:10.5px;font-weight:700;color:#185FA5;white-space:nowrap;cursor:pointer}
+    #bk-nxpop .go:hover{text-decoration:underline}
+    #bk-nxpop .now{font-size:10px;font-weight:700;color:#5E6577;background:#F1F3F7;border-radius:4px;padding:1px 6px}
     .t2-more:hover{border-color:var(--coral);color:var(--coral)}
     .t2-zonetag{font-size:11px;font-weight:700;background:transparent;color:#2F4E77;border-radius:0;padding:0;white-space:nowrap}
     /* §zoneSlim · คอลัมน์ Zone แคบลงเหลือ 96 · ชื่อท่ายาว ("Grand Andaman Pier", "Visit Panwa Pier") ขึ้นสองบรรทัดแทนการตัด … */
