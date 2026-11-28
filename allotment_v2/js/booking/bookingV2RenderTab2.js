@@ -129,8 +129,10 @@ function bookingV2RenderTab2(){
       .filter(Boolean).join(' ').toLowerCase();
     return hay.indexOf(_btQ)>=0;
   };
+  const _sv = (typeof bookingV2SalesView==='function') && bookingV2SalesView();   /* §salesHead */
   const rowsF = rowsPier.filter(r=>{
     if(famF && (bookingV2RouteFamily(r.routeId)?.id)!==famF) return false;
+    if(_sv && !bookingV2SalesRowOk(r)) return false;   /* §salesHead · tiles / Agent ของฉัน filter */
     if(routeF && r.routeId!==routeF) return false;
     if(!_btHit(r)) return false;
     return true;
@@ -590,6 +592,10 @@ function bookingV2RenderTab2(){
 
   /* ══ กรอบซ้าย · โปรแกรมวันนี้ ════════════════════════════════════════════ */
   const _btPierBtn = (v,l)=>((typeof laPierScoped==='function')&&laPierScoped()) ? '' : `<button class="bt-seg-b${pierF===v?' on':''}" onclick="bookingV2Tab2SetPier('${v}')">${l}</button>`;   /* §pierScope */
+  /* §salesHead · sales login (view-only on operations) gets its own header cards · bookingV2SalesHead.js */
+  const _sh = _sv && typeof bookingV2SalesHead==='function'
+    ? bookingV2SalesHead({date, rows:rowsPier, routeIds:[...new Set((typeof ROUTES!=='undefined'?ROUTES:[]).map(x=>x.id))], esc, P, skip:_btSkip})
+    : null;
   const _btProgBody = _famList.map(a=>{
     const on=(famF===a.fam.id), col=a.fam.color||'#8b909c';
     const rids=[...a.rids].filter(x=>{ if(pierF==='all') return true;
@@ -633,7 +639,7 @@ function bookingV2RenderTab2(){
     }).join('');
     return `<div class="bt-pgf${on?' on':''}" style="--e:${col};--ink:${col};background:${(typeof pckTint==='function')?pckTint(col,0.90):'#F5F3F0'}" onclick="bookingV2Tab2SetFamily('${on?'':a.fam.id}')" title="Filter ${esc(a.fam.name)}">
       <span class="ar">&#9662;</span><span class="dot"></span>
-      <span class="nm">${esc(a.fam.name)}</span><span class="n">${a.pax}</span>${nRun>1?/* §opsByTripBd MARKED EDIT */_btBdHtml((_srv&&typeof window.laOpsByTripBd==='function')?window.laOpsByTripBd(_srv,rids):a.bd,'f'):''}
+      <span class="nm">${esc(a.fam.name)}</span><span class="n">${a.pax}</span>${_sh?_sh.famChip(a.fam.id):''}${nRun>1?/* §opsByTripBd MARKED EDIT */_btBdHtml((_srv&&typeof window.laOpsByTripBd==='function')?window.laOpsByTripBd(_srv,rids):a.bd,'f'):''}
       ${(function(){ /* §famSum */
         if(!_fLk && !_fCapN) return '';
         const _tot=_fBk+_fLk, _r=_fCap>0?_fAv/_fCap:0, _c=_fAv<=0?'full':(_r<0.20?'low':'ok');
@@ -813,7 +819,7 @@ function bookingV2RenderTab2(){
       ${/* §btCxlTrip2 · ล่างสุด · ไม่ใช่เรื่องที่ต้องจัด แค่ให้รู้ว่ามีใบรอเคลียร์ */''}      ${_wxN>0?`<div class="bt-nc warn" style="cursor:pointer" onclick="bookingV2SwitchTab('cancel')" title="${laT('เปิดแท็บ Cancellations')}"><span class="i">&#10006;</span><span><b>${laT('ทริปยกเลิก')}</b> &middot; ${_wxN} booking &middot; ${_wxPax} pax<i>${_brkHtml(_wxR)}${_wxPend?' &middot; '+laTp('รอจัดการ {0} ใบ',_wxPend):''} &middot; ${laT('ไม่นับเข้ายอดวัน · ไม่ต้องจัดเรือ/รถ')}</i></span></div>`:''}
     </div></div>`;
 
-  const header = `
+  const header = `${_sh?_sh.style:''}
     <div class="bt-pkh">
       <div class="bt-hdtop">
         <button class="bt-arw" onclick="bookingV2Tab2DateShift(-1)" title="Previous day">&lsaquo;</button>
@@ -829,13 +835,13 @@ function bookingV2RenderTab2(){
       </div>
       <div class="bt-hgrid${_bkV2CityTourOnly?' bt-hgrid-noboat':''}">
         <div>${_btProg}</div>
-        <div>${_btBoatCard}</div>
+        <div>${_sh?_sh.ag:_btBoatCard}</div>
         <div class="bt-col3">
-          <div class="bt-pair">${_btModes}${_btSearch}</div>
+          <div class="bt-pair">${_sh?_sh.modes:_btModes}${_btSearch}</div>
           ${/* §btVanCard · โหมดจัดรถ · Seat Lock ไม่เกี่ยวกับการจัดรถเลย และบรรทัด
                 "ยังไม่จัดรถ" ของ Notice การ์ด VANS ก็มีอยู่แล้ว · สลับที่กันไปเลย
                 การ์ด VANS ต้องสร้างหลังวนทริปเสร็จ จึงเว้นที่ไว้แล้วค่อยแทนตอนท้าย */''}
-          ${vanMode ? '<!--BTVANCARD-->' : `<div class="bt-pair2">${_btLock}${_btNotice}</div>`}
+          ${vanMode ? '<!--BTVANCARD-->' : `<div class="bt-pair2">${_sh?(_sh.lock+_sh.notice):(_btLock+_btNotice)}</div>`}
         </div>
       </div>
     </div>`;

@@ -1,0 +1,82 @@
+// §salesHead · ส่วนหัว By trip (หน้าคอม) แบบเซลล์ (2026-11-28)
+//
+// owner: "ต้องออกแบบ อันนี้ใหม่ ในฐานะ sale ต้องโชว์ว่า เซลล์นั้นๆต้องเห็นอะไร" → mockup → "สร้างตาม mockup"
+// ไม่ต้องใช้ LAD · เทสยัดใบจองเองในวันนี้ · ครึ่งหนึ่งของ Agent เป็นของเซลล์ s_me
+// กันอย่าง
+//   1 เซลล์ดูอย่างเดียว: การ์ด Agent ของฉัน แทน Boats running · มีแต่ชื่อ Agent ของตัวเอง · แถว "Agent อื่น" ไม่มีชื่อจริง
+//   2 ช่อง ลูกค้าของฉัน / ค้างจ่าย / รออนุมัติ แทน Van / Boat / Re-confirm · ไม่มีปุ่ม Import Excel / New booking / + Lock seats
+//   3 Seat Lock ขึ้นเฉพาะล็อกของ Agent ตัวเอง · ชื่อ Agent ของเซลล์อื่นไม่หลุดทั้งหัว
+//   4 Programmes มีป้าย "ฉัน N"
+//   5 แตะ Agent = ตารางเหลือแต่ของ Agent นั้น · แตะ ลูกค้าของฉัน = ไม่มีแถว Agent อื่น
+//   6 แอดมิน / บัญชีที่แก้ operations ได้ ยังเห็นหัวเดิม (Boats running · Van · + Lock seats)
+import { open, goView } from './_harness.mjs';
+let bad = 0;
+const ok = m => console.log('  ✓ ' + m), fail = m => { bad++; console.log('  ✗ ' + m); };
+
+async function setup(sales){
+  const s = await open({ width: 1990, height: 1000 });
+  s.page.on('dialog', d => d.accept());
+  await s.page.evaluate((sales) => {
+    const pad = n => String(n).padStart(2, '0'), d = new Date(), day = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const ags = SB_AGENTS.filter(a => a && a.id).slice(0, 6);
+    ags.forEach((a, i) => { a.sales = (i % 2 === 0) ? 's_me' : 's_other'; });
+    const rts = (ROUTES || []).filter(r => r && r.id).slice(0, 3);
+    for(let i = 0; i < 12; i++){
+      const a = ags[i % ags.length], r = rts[i % rts.length], ad = 1 + (i * 7) % 4;
+      SB_BOOKINGS.push({ id: 'ZZH' + i, schemaVer: 2, voucherRef: 'ZZV' + (100 + i), agentId: a.id, leadPax: 'Zz Lead ' + i, hotelName: 'Zz Hotel ' + i,
+        status: i === 2 ? 'pending_approval' : 'confirmed', bookingDate: day, total: i === 4 ? 2400 : 0, priceBreakdown: { total: i === 4 ? 2400 : 0 }, ops: {},
+        trips: [{ routeId: r.id, date: day, zone: 'PK', bookingMode: 'seat', pax: { ad_fr: ad, chd_fr: 0, inf_fr: 0, foc: 0 }, pickupTime: '07:30', seatSource: { locked: 0, general: ad }, ops: {} }],
+        passengers: [{ name: 'Zz Lead ' + i }], addOns: [], adjustments: [], history: [] });
+    }
+    bookingV2CreateLock({ routeId: rts[0].id, date: day, holderType: 'agent', holderId: ags[0].id, qty: 5 });
+    bookingV2CreateLock({ routeId: rts[1].id, date: day, holderType: 'agent', holderId: ags[1].id, qty: 4 });
+    window.LA_ME = Object.assign({}, window.LA_ME || {}, sales ? { salesId: 's_me', role: 'staff' } : { salesId: '', role: 'admin' });
+    if(sales){ const o = window.laCanEditArea; window.laCanEditArea = a => a === 'operations' ? false : (o ? o(a) : true); }
+    window.__zzMine = ags.filter(a => a.sales === 's_me').map(a => a.name);
+    window.__zzOther = ags.filter(a => a.sales === 's_other').map(a => a.name);
+    window.__zzMineIds = ags.filter(a => a.sales === 's_me').map(a => a.id);
+    window.__zzDay = day;
+  }, sales);
+  await goView(s.page, 'booking', 800);
+  await s.page.evaluate(() => { _bkV2.tab = 'bytrip'; _bkV2.filterDate = window.__zzDay; _bkV2.filterRoute = null; bookingV2Render(); });
+  await s.page.waitForTimeout(1200);
+  return s;
+}
+const read = page => page.evaluate(() => {
+  const V = document.getElementById('view-booking'), H = V.querySelector('.bt-pkh'), T = s => (V.querySelector(s) || {}).textContent || '';
+  return { sag: !!V.querySelector('.bt-sag'), boats: !!V.querySelector('.bt-boat:not(.bt-sag)'),
+    agNames: [...V.querySelectorAll('.bt-sagl .t:not(.oth) .nm b')].map(b => b.textContent), oth: T('.bt-sagl .t.oth'),
+    tiles: [...V.querySelectorAll('[data-stile]')].map(b => b.dataset.stile), van: /Van/.test(T('.bt-mrow')),
+    newBtn: !!V.querySelector('.bkv2-newbtn2'), lockBtn: !!V.querySelector('[data-btlock]'),
+    lockRows: [...V.querySelectorAll('.bt-slock .bt-lkr .nm')].map(x => x.textContent), chips: V.querySelectorAll('.bt-smine').length,
+    head: H ? H.textContent : '', mine: window.__zzMine, other: window.__zzOther,
+    agCells: [...V.querySelectorAll('.t2-wrap td.t2-ag')].map(td => td.textContent.trim()).filter(Boolean) };
+});
+
+let { page, errors, close } = await setup(true);
+let a = await read(page);
+if (a.sag && !a.boats && a.agNames.length === 3 && a.agNames.every(n => a.mine.includes(n)) && /Agent อื่น/.test(a.oth)) ok('1 การ์ด Agent ของฉัน · ' + a.agNames.join(' / ') + ' · มีแถว Agent อื่น');
+else fail('1 ' + JSON.stringify({ sag: a.sag, boats: a.boats, agNames: a.agNames, oth: a.oth }));
+if (a.tiles.join() === '__mine,__due,__pend' && !a.van && !a.newBtn && !a.lockBtn) ok('2 ช่อง ลูกค้าของฉัน / ค้างจ่าย / รออนุมัติ · ไม่มีปุ่ม Import / New booking / Lock seats');
+else fail('2 ' + JSON.stringify({ tiles: a.tiles, van: a.van, newBtn: a.newBtn, lockBtn: a.lockBtn }));
+if (a.lockRows.length === 1 && a.lockRows[0].includes(a.mine[0]) && !a.other.some(n => a.head.includes(n))) ok('3 Seat Lock เฉพาะของตัวเอง · ชื่อ Agent เซลล์อื่นไม่อยู่ในหัว');
+else fail('3 ' + JSON.stringify({ lockRows: a.lockRows, leak: a.other.filter(n => a.head.includes(n)) }));
+if (a.chips >= 1) ok('4 Programmes มีป้าย ฉัน N (' + a.chips + ')'); else fail('4 no chip');
+const pick = await page.evaluate(() => window.__zzMineIds[0]);
+await page.evaluate(id => bookingV2SalesSetF(id), pick); await page.waitForTimeout(500);
+const f1 = await read(page);
+await page.evaluate(() => { bookingV2SalesSetF(''); bookingV2SalesSetF('__mine'); }); await page.waitForTimeout(500);
+const f2 = await read(page);
+if (f1.agCells.length && f1.agCells.every(t => t.includes(a.mine[0])) && f2.agCells.length && f2.agCells.every(t => !/Agent อื่น/.test(t))) ok('5 แตะ Agent = เหลือ ' + f1.agCells.length + ' แถวของ ' + a.mine[0] + ' · ลูกค้าของฉัน = ' + f2.agCells.length + ' แถว ไม่มี Agent อื่น');
+else fail('5 ' + JSON.stringify({ f1: f1.agCells, f2: f2.agCells }));
+await page.evaluate(() => bookingV2SalesSetF(''));
+const e1 = errors.filter(e => !/favicon|fonts\.|cdnjs|net::ERR|Failed to load resource/.test(e));
+if (e1.length) fail('errors ' + e1.slice(0, 3).join(' | '));
+await close();
+
+({ page, errors, close } = await setup(false));
+a = await read(page);
+if (!a.sag && a.boats && a.van && a.lockBtn && !a.chips && !a.tiles.length) ok('6 แอดมินเห็นหัวเดิม (Boats running · Van · + Lock seats)');
+else fail('6 ' + JSON.stringify({ sag: a.sag, boats: a.boats, van: a.van, lockBtn: a.lockBtn, chips: a.chips }));
+await close();
+console.log(bad ? `\n  ${bad} FAILED` : '\n  all passed'); process.exit(bad ? 1 : 0);
