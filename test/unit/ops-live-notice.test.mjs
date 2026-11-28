@@ -20,7 +20,7 @@ function fakeEl(tag) {
 async function feed(changes, win = {}) {
   const body = fakeEl('body');
   const document = {
-    hidden: false, body, addEventListener() {}, querySelector: () => null,
+    hidden: false, body, addEventListener() {}, querySelector: (q) => (q === '.nav-item.active' && win.__view ? { dataset: { view: win.__view } } : null),
     createElement: fakeEl,
     getElementById: (id) => body.children.find((c) => c.id === id) || null,
   };
@@ -35,6 +35,7 @@ async function feed(changes, win = {}) {
   vm.runInNewContext(fs.readFileSync('allotment_v2/js/ops/70-ops-changes.js', 'utf8'), ctx);
   await laOps.changes.pull(); await new Promise((r) => setImmediate(r));
   await laOps.changes.pull(); await new Promise((r) => setImmediate(r));
+  if (win.__view) return body.children.some((c) => c.id === 'la-refresh');
   const wrap = body.children.find((c) => c.id === 'la-live-wrap');
   return wrap ? wrap.children.map((c) => c.innerHTML) : [];
 }
@@ -107,4 +108,11 @@ test('01-auth-sync.js exposes the legacy card for ops mode', () => {
   const src = fs.readFileSync('allotment_v2/js/01-auth-sync.js', 'utf8');
   assert.match(src, /window\._laB2CAlertBookings=function/);
   assert.match(src, /out\.push\(_laB2CItem\(b, rm\)\)/);
+});
+
+// §b2cOnlyCard (2026-11-28) · on the Booking screen the "มีข้อมูลใหม่จากคนอื่น" card is for B2C changes only.
+test('Booking screen: a staff (B2B) change shows no load card, a B2C sync does', async () => {
+  assert.equal(await feed([bk('updated', 'lg_BK-1', 'RSVN05', 2), bk('created', 'booking_x', 'RSVN05', 3)], { __view: 'booking' }), false);
+  assert.equal(await feed([bk('updated', 'booking_y', 'lk_service', 2)], { __view: 'booking' }), true);
+  assert.equal(await feed([bk('updated', 'booking_z', 'RSVN05', 2)], { __view: 'booking', SB_BOOKINGS: [{ id: 'b2c_LOV-9_1', opsId: 'booking_z' }] }), true);
 });

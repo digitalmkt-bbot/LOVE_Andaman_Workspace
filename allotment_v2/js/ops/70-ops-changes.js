@@ -46,7 +46,18 @@
   function isB2C(bk, by){
     if(!bk) return false;
     var f = bk.srvFlags || {};
-    return /^b2c_/i.test(String(bk.id || '')) || bk.agentId === 'a_b2c' || !!f.isB2C || !!f.b2cChannel || /^lk_/i.test(String(by || ''));
+    return /^b2c_/i.test(String(bk.id || '')) || bk.agentId === 'a_b2c' || !!f.isB2C || /^lk_/i.test(String(by || ''));
+  }
+  /* §b2cOnlyCard (2026-11-28) · owner: B2B changes must not pop up either. The Booking screen's "มีข้อمูลใหม่จากคนอื่น" card
+     now shows only for a B2C booking change (Love Kingdom's sync account, or a booking this browser holds as B2C). A staff
+     (B2B) change stays held quietly and is handed over when the screen changes (release on nav), or with the next B2C card. */
+  function b2cChange(change){
+    if(!change || change.kind !== 'booking') return false;
+    if(/^lk_/i.test(String(change.changed_by || ''))) return true;
+    var s = String(change.entity_id || ''), list = (typeof SB_BOOKINGS !== 'undefined' && Array.isArray(SB_BOOKINGS)) ? SB_BOOKINGS : [];
+    if(/^b2c_/i.test(s)) return true;
+    for(var i = 0; i < list.length; i++){ var b = list[i]; if(b && (b.opsId === s || b.id === s)) return isB2C(b, ''); }
+    return false;
   }
   function b2cCreated(change){
     if(!change || change.kind !== 'booking' || change.action !== 'created' || mine(change) || !change.entity_id) return;
@@ -257,7 +268,7 @@
     bookingToast(change);
     if(!holding()){ release(); deliver(change); return; }
     held.push(change);
-    if(CARD_KINDS[change.kind] && !mine(change)) refreshCard(change.changed_by ? String(change.changed_by) : '');
+    if(CARD_KINDS[change.kind] && !mine(change) && b2cChange(change)) refreshCard(change.changed_by ? String(change.changed_by) : '');
   }
   // off the booking screen: what was held goes to the modules (their caches go stale; the next screen reads fresh)
   try{ document.addEventListener('click', function(ev){
