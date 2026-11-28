@@ -1563,19 +1563,90 @@
   };
 
   // ── Login screen ──
+  /* §loginB2 (2026-11-28) · หน้าเข้าสู่ระบบแบบใหม่ · แผ่นกรมท่าซ้ายมีแผนที่เส้นทางอันดามัน ฟอร์มขาวด้านขวา
+     บนมือถือแผ่นกรมท่าย่อเป็นแถบด้านบน · เปลี่ยนแค่หน้าตา วิธีล็อกอินเหมือนเดิมทุกอย่าง
+     (id la-u / la-p / la-go / la-err เดิม · POST /v1/login ผ่าน sx เหมือนเดิม)
+     ช่องกรอกตัวหนังสือ 16px · ต่ำกว่านี้ iPhone จะซูมหน้าจอเองตอนแตะช่อง
+     .la-modal / .la-card ข้างล่างใช้ร่วมกับกล่องอื่นทั้งระบบ ห้ามแก้ค่า · ของหน้านี้อยู่ใต้ #la-login เท่านั้น */
+  //   ต้องเป็น function declaration · showLogin ถูกเรียกจาก early return บรรทัดบน ๆ ก่อนที่ var ตรงนี้จะได้ค่า
+  function laLoginCss(){ return '.la-modal{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-family:"DM Sans",sans-serif}.la-card{background:#fff;border-radius:14px;width:560px;max-width:94vw;max-height:86vh;overflow:auto;box-shadow:0 24px 70px rgba(0,0,0,.3)}'
+    +'#la-login{display:block;background:#fff;overflow:auto;-webkit-overflow-scrolling:touch;font-family:"DM Sans","IBM Plex Sans Thai",system-ui,sans-serif;color:#0F1B3D}'
+    +'#la-login .lgn{display:grid;grid-template-columns:minmax(340px,42%) 1fr;min-height:100%}'
+    +'#la-login .lgn-side{position:relative;overflow:hidden;isolation:isolate;background:#000F4C;color:#fff;padding:32px 36px;display:flex;flex-direction:column;justify-content:space-between;gap:24px}'
+    +'#la-login .lgn-side>*{position:relative;z-index:1}'
+    +'#la-login .lgn-map{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none;'
+      +'-webkit-mask-image:linear-gradient(180deg,transparent 0,transparent 4%,#000 16%,#000 64%,transparent 82%);mask-image:linear-gradient(180deg,transparent 0,transparent 4%,#000 16%,#000 64%,transparent 82%)}'
+    +'#la-login .lgn-mark{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;letter-spacing:.01em}'
+    +'#la-login .lgn-mark i{display:block;width:26px;height:20px;background:#fff;-webkit-mask:url(assets/logo-mark-v1.png) no-repeat center/contain;mask:url(assets/logo-mark-v1.png) no-repeat center/contain}'
+    +'#la-login .lgn-side h2{margin:0;font-size:26px;line-height:1.35;font-weight:600;color:#fff}'
+    +'#la-login .lgn-side h2 span{color:#00BCDF}'
+    +'#la-login .lgn-meta{margin-top:10px;font:500 12px "DM Mono",ui-monospace,monospace;color:#9AA8CF;letter-spacing:.02em}'
+    +'#la-login .lgn-main{display:flex;align-items:center;justify-content:center;padding:40px 32px}'
+    +'#la-login .lgn-form{display:flex;flex-direction:column;gap:14px;width:360px;max-width:100%}'
+    +'#la-login .lgn-form h1{margin:0;font-size:28px;font-weight:700;color:#000F4C;letter-spacing:-.01em}'
+    +'#la-login .lgn-sub{margin:-8px 0 8px;font-size:14px;color:#6B7590}'
+    +'#la-login .lgn-f{display:flex;flex-direction:column;gap:4px}'
+    +'#la-login .lgn-f label{font-size:13px;font-weight:600;color:#3E4658}'
+    +'#la-login .lgn-in{position:relative}'
+    +'#la-login .lgn-in input{width:100%;box-sizing:border-box;height:48px;border:0;border-bottom:1.5px solid #D5DAE5;border-radius:0;background:transparent;padding:0 44px 0 0;font:500 16px "DM Sans","IBM Plex Sans Thai",sans-serif;color:#0F1B3D;transition:border-color .15s,box-shadow .15s;-webkit-appearance:none;appearance:none}'
+    +'#la-login .lgn-in input::placeholder{color:#A2AABD}'
+    +'#la-login .lgn-in input:focus{outline:none;border-bottom-color:#000F4C;box-shadow:0 1.5px 0 0 #000F4C}'
+    +'#la-login .lgn-eye{position:absolute;right:-6px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:transparent;border-radius:8px;cursor:pointer;display:grid;place-items:center;color:#6B7590}'
+    +'#la-login .lgn-eye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}'
+    +'#la-login .lgn-eye[aria-pressed="true"]{color:#000F4C;background:#EEF1F6}'
+    +'#la-login .lgn-eye:focus-visible{outline:2px solid #00BCDF}'
+    +'#la-login #la-err{min-height:18px;font-size:13px;color:#C0392B;margin:-2px 0}'
+    +'#la-login #la-go{height:50px;margin-top:4px;border:0;border-radius:10px;background:#000F4C;color:#fff;font:700 15px "DM Sans","IBM Plex Sans Thai",sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;transition:background .15s}'
+    +'#la-login #la-go:hover{background:#16265C}'
+    +'#la-login #la-go:focus-visible{outline:3px solid #00BCDF;outline-offset:2px}'
+    +'#la-login #la-go[disabled]{opacity:.8;cursor:default}'
+    +'#la-login .lgn-spin{display:none;width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;animation:lgnspin .8s linear infinite}'
+    +'#la-login #la-go.busy .lgn-spin{display:block}'
+    +'@keyframes lgnspin{to{transform:rotate(360deg)}}'
+    +'#la-login .lgn-help{font-size:13px;color:#6B7590}'
+    +'#la-login .lgn-help b{color:#000F4C}'
+    +'@media (max-width:900px){'
+      +'#la-login .lgn{display:flex;flex-direction:column}'
+      +'#la-login .lgn-side{flex:none;min-height:220px;padding:calc(22px + env(safe-area-inset-top,0px)) 22px 24px;gap:26px}'
+      +'#la-login .lgn-map{left:auto;width:58%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 55%);mask-image:linear-gradient(90deg,transparent 0,#000 55%)}'
+      +'#la-login .lgn-side h2{font-size:21px;max-width:62%}'
+      +'#la-login .lgn-main{align-items:flex-start;padding:30px 22px calc(30px + env(safe-area-inset-bottom,0px))}'
+      +'#la-login .lgn-form h1{font-size:26px}'
+    +'}'
+    +'@media (prefers-reduced-motion:reduce){#la-login .lgn-spin{animation:none}}'; }
   function showLogin(){
-    if(!document.getElementById('la-login-css')){ var lc=document.createElement('style'); lc.id='la-login-css'; lc.textContent='.la-modal{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-family:"DM Sans",sans-serif}.la-card{background:#fff;border-radius:14px;width:560px;max-width:94vw;max-height:86vh;overflow:auto;box-shadow:0 24px 70px rgba(0,0,0,.3)}#la-login{background:linear-gradient(135deg,#0e2235 0%,#14506e 55%,#1f7ea3 100%)}'; (document.head||document.documentElement).appendChild(lc); }
+    if(!document.getElementById('la-login-css')){ var lc=document.createElement('style'); lc.id='la-login-css'; lc.textContent=laLoginCss(); (document.head||document.documentElement).appendChild(lc); }
     document.documentElement.style.overflow='hidden';
     var ov=document.createElement('div'); ov.className='la-modal'; ov.id='la-login';
-    ov.innerHTML='<div class="la-card" style="width:380px;padding:26px 26px 22px;text-align:center"><div style="font-size:34px">🌊</div><div style="font-size:18px;font-weight:800;color:#15396B;margin:6px 0 2px">LOVE Andaman</div><div style="font-size:12px;color:#888;margin-bottom:18px">เข้าสู่ระบบเพื่อใช้งาน</div><input id="la-u" placeholder="Username" style="width:100%;box-sizing:border-box;border:1px solid #d7d3ca;border-radius:9px;padding:10px 12px;font-size:14px;margin-bottom:9px;font-family:inherit"><input id="la-p" type="password" placeholder="Password" style="width:100%;box-sizing:border-box;border:1px solid #d7d3ca;border-radius:9px;padding:10px 12px;font-size:14px;font-family:inherit"><div id="la-err" style="color:#C0392B;font-size:12px;min-height:16px;margin:8px 0"></div><button id="la-go" style="width:100%;background:#1C4A30;color:#fff;border:none;border-radius:9px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">เข้าสู่ระบบ</button></div>';
+    ov.innerHTML='<div class="lgn">'
+      +'<div class="lgn-side"><img class="lgn-map" src="assets/login-map-v1.svg" alt="" aria-hidden="true">'
+        +'<div class="lgn-mark"><i aria-hidden="true"></i><span>LOVE Andaman</span></div>'
+        +'<div><h2>ระบบงานหลังบ้าน<br><span>Operation Workspace</span></h2><div class="lgn-meta" id="la-lg-now"></div></div></div>'
+      +'<div class="lgn-main"><form class="lgn-form" id="la-lg-form" novalidate>'
+        +'<h1>เข้าสู่ระบบ</h1><p class="lgn-sub">ใช้บัญชีที่ได้รับจาก admin</p>'
+        +'<div class="lgn-f"><label for="la-u">ชื่อผู้ใช้</label><div class="lgn-in"><input id="la-u" name="username" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></div></div>'
+        +'<div class="lgn-f"><label for="la-p">รหัสผ่าน</label><div class="lgn-in"><input id="la-p" name="password" type="password" placeholder="Password" autocomplete="current-password">'
+          +'<button type="button" class="lgn-eye" id="la-eye" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>'
+        +'<div id="la-err" role="alert"></div>'
+        +'<button id="la-go" type="submit"><span class="lgn-spin"></span><span id="la-go-t">เข้าสู่ระบบ</span></button>'
+        +'<div class="lgn-help">ลืมรหัสผ่าน? <b>ติดต่อ admin</b></div>'
+      +'</form></div></div>';
     document.body.appendChild(ov);
-    function go(){ var u=document.getElementById('la-u').value.trim(), p=document.getElementById('la-p').value; var e=document.getElementById('la-err'); e.textContent='กำลังเข้าสู่ระบบ...';
+    var TH_MON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+    function tick(){ var n=document.getElementById('la-lg-now'); if(!n) return clearInterval(tmr); var d=new Date();
+      n.textContent=d.getDate()+' '+TH_MON[d.getMonth()]+' '+(d.getFullYear()+543)+' · '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+    var tmr=setInterval(tick,30000); tick();
+    var eye=document.getElementById('la-eye'), pIn=document.getElementById('la-p');
+    eye.onclick=function(){ var show=pIn.type==='password'; pIn.type=show?'text':'password'; eye.setAttribute('aria-pressed',show?'true':'false'); eye.setAttribute('aria-label',show?'ซ่อนรหัสผ่าน':'แสดงรหัสผ่าน'); pIn.focus(); };
+    var btn=document.getElementById('la-go'), btnT=document.getElementById('la-go-t');
+    function busy(on){ btn.disabled=on; btn.classList.toggle('busy',on); btnT.textContent=on?'กำลังเข้าสู่ระบบ…':'เข้าสู่ระบบ'; }
+    function go(){ var u=document.getElementById('la-u').value.trim(), p=document.getElementById('la-p').value; var e=document.getElementById('la-err'); e.textContent='';
       // §opsAuth: login is against operation-backend now, not server.js's /api/login.
       var r=sx('POST', OPS_BACKEND+'/v1/login', JSON.stringify({username:u,password:p}), 'application/json');
       if(r.status===200 && r.json && r.json.access_token){ opsSetToken(r.json.access_token); if(r.json.user) opsRememberUser(r.json.user); location.reload(); }
-      else { e.textContent=(r.json&&r.json.message)||'เข้าสู่ระบบไม่สำเร็จ'; } }
-    document.getElementById('la-go').onclick=go;
-    document.getElementById('la-p').addEventListener('keydown',function(ev){ if(ev.key==='Enter') go(); });
+      else { busy(false); e.textContent=(r.json&&r.json.message)||'เข้าสู่ระบบไม่สำเร็จ'; } }
+    // sx is a synchronous XHR · it freezes the page, so let the spinner paint first, then call it
+    document.getElementById('la-lg-form').addEventListener('submit',function(ev){ ev.preventDefault(); if(btn.disabled) return; busy(true); setTimeout(go,30); });
     document.getElementById('la-u').focus();
   }
 
