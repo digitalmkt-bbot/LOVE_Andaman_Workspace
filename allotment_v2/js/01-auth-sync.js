@@ -1444,7 +1444,9 @@
   window.laPermPierOf=function(perms){ if(!Array.isArray(perms)) return ''; for(var i=0;i<LA_PIERS.length;i++){ if(perms.indexOf('lim-pier-'+LA_PIERS[i][0])>=0) return LA_PIERS[i][0]; } return ''; };
   window.LA_ACTS=LA_ACTS;
   window.laLimited=function(key){ if(!ME || ME.role==='admin') return false; return Array.isArray(ME.perms) && ME.perms.indexOf(key)>=0; };   /* §bkLim */
-  function laActKeys(perms){ return Array.isArray(perms) ? LA_ACTS.map(function(a){return a.v;}).filter(function(k){ return perms.indexOf(k)>=0; }) : []; }
+  /* §permSaveErr · act-* ที่เซิร์ฟเวอร์มีแต่หน้านี้ไม่รู้จัก (เช่น act-tmpl) ต้องติดกลับไปด้วย ไม่งั้นบันทึกครั้งไหนก็หายเงียบ */
+  function laActKeys(perms){ if(!Array.isArray(perms)) return []; var K=LA_ACTS.map(function(a){return a.v;});
+    return K.filter(function(k){ return perms.indexOf(k)>=0; }).concat(perms.filter(function(k){ return typeof k==='string' && k.indexOf('act-')===0 && K.indexOf(k)<0; })); }
   // §opsMe · operation-backend keeps act- keys in their own list (/v1/me `actions`), not inside perms
   window.laCanAct=function(key){ if(!ME || ME.role==='admin') return true; return Array.isArray(ME.actions) && ME.actions.indexOf(key)>=0; };
   var LA_PERM_EXPLICIT='*explicit';
@@ -2010,7 +2012,8 @@
     var t=w.querySelector('.tst'); if(t) t.remove();
     var d=document.createElement('div'); d.className='tst'+(err?' err':'');
     d.innerHTML='<i></i><span></span>'; d.querySelector('span').textContent=msg;
-    w.appendChild(d); setTimeout(function(){ try{ d.remove(); }catch(_){} },2800);
+    if(err){ d.style.cursor='pointer'; d.title='คลิกเพื่อปิด'; d.onclick=function(){ try{ d.remove(); }catch(_){} }; }
+    w.appendChild(d); if(!err) setTimeout(function(){ try{ d.remove(); }catch(_){} },2800);
   }
 
   function lauFiltered(){
@@ -2468,11 +2471,15 @@
       var D=LAU.dirty[id];
       var r=sx('POST','/api/users/perms',JSON.stringify({id:u.id,role:u.role,dept:u.dept,
         perms:laPermSeal(D.perms.concat(u.acts||[])),editAreas:D.edit,salesId:u.salesId}),'application/json');   /* §actPerm · ตารางสิทธิ์ไม่ได้แก้สิทธิ์พิเศษ ต้องส่งของเดิมกลับไปด้วย */
-      if(r.status===200) ok++; else bad.push(u.username);
+      if(r.status===200){ ok++; delete LAU.dirty[id]; }
+      else bad.push(u.username+' ('+((r.json&&r.json.error)||('HTTP '+r.status))+')');
     });
-    LAU.dirty={};
-    lauToast(bad.length?('บันทึกไม่สำเร็จ: '+bad.join(', ')):('บันทึกสิทธิ์แล้ว '+ok+' คน'), bad.length);
+    /* §permSaveErr (2026-11-28) · เดิมล้างร่างทุกคนแล้วโหลดใหม่ทันที · คนที่เซิร์ฟเวอร์ปฏิเสธจึงดูเหมือน "บันทึกแล้วแต่ไม่เปลี่ยน"
+       ตอนนี้เก็บร่างของคนที่ไม่ผ่านไว้ให้แก้ต่อ · บอกเหตุผลจากเซิร์ฟเวอร์ · ข้อความค้างจนกดปิด */
+    var keep=LAU.dirty;
     __laLoadUsers();
+    LAU.dirty=keep; if(bad.length) __laRender();
+    lauToast(bad.length?('บันทึกไม่สำเร็จ '+bad.length+' คน: '+bad.join(' · ')):('บันทึกสิทธิ์แล้ว '+ok+' คน'), bad.length);
   };
 
   /* ── ภาพรวม ── */
