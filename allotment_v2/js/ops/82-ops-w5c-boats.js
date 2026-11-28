@@ -58,7 +58,7 @@
     var day = B.day(date);
     if(!day || !Array.isArray(day.assigned)){
       B.ensure([date], function(){ try{ if(typeof window.baChMemoClear === 'function') window.baChMemoClear(); }catch(_){}
-        try{ if(O.activeView() === 'booking' && typeof window.bookingV2RenderKeep === 'function') window.bookingV2RenderKeep(); }catch(_){} });
+        try{ if(O.activeView() === 'booking') (typeof window.bookingV2RedrawForData === 'function' ? window.bookingV2RedrawForData : window.bookingV2RenderKeep)(); }catch(_){} });   // §btOneDraw
       return undefined;                                 // legacy's walk until the day's panel is here
     }
     var m = new Map();

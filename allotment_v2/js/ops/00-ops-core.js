@@ -40,7 +40,14 @@
     return e;
   }
 
+  /* §btOneDraw (2026-11-28) · how many reads are on their way: bookingV2RedrawAfterLoad waits for them (a little) so a day's answers draw once */
+  var readsOut = 0;
   function send(method, path, body, headers){
+    if(method === 'GET'){ readsOut++; var left = false, leave = function(){ if(!left){ left = true; readsOut--; } };
+      return send2(method, path, body, headers).then(function(r){ leave(); return r; }, function(e){ leave(); throw e; }); }
+    return send2(method, path, body, headers);
+  }
+  function send2(method, path, body, headers){
     var opts = { method: method, headers: Object.assign({}, headers || {}) };
     if(body !== undefined){ opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
     return window.laOpsFetch(path, opts).then(function(r){
@@ -406,6 +413,7 @@
   window.laOps = {
     enabled: enabled, call: call, qs: qs, bookingWrite: bookingWrite,
     get: function(p, q){ return sharedGet(p + qs(q)); },
+    readsOut: function(){ return readsOut; },
     later: later,
     post: function(p, b){ return call('POST', p, b === undefined ? {} : b); },
     patch: function(p, b){ return call('PATCH', p, b); },
