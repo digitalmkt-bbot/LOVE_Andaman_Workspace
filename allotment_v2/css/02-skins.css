@@ -624,13 +624,14 @@ body.la-nav-open .la-burger{background:#1683C7;color:#fff;box-shadow:inset 2px 2
   /* §mobBrand · topbar-float-skin ซ่อน .topbar-brand ทิ้งไปทั้งก้อน (ชื่อแบรนด์เดิมยาว
      ไม่พอที่ข้างปุ่มลอย) → เอากลับมาเป็นแถบบางลอยกลางบนจอ ไม่ชนปุ่มลอยมุมขวา (z-index ต่ำกว่า .topbar)
      revert = ลบบล็อกนี้ทิ้ง แล้วลด padding-top ของ .main/.sidebar กลับ */
-  body::before{content:'LOVE ANDAMAN';position:fixed;top:0;left:0;right:0;
-    padding:calc(7px + env(safe-area-inset-top)) 90px 6px 14px;
-    font:800 11px 'DM Sans',sans-serif;letter-spacing:.22em;text-align:center;
-    color:#0f1f2e;background:rgba(250,249,245,.92);
-    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
-    border-bottom:1px solid rgba(0,0,0,.06);
-    z-index:120;pointer-events:none}
+  /* §mobBrandScroll (2026-11-28) · owner (มือถือจริง): "แถบ Love andaman บนสุด จะลอย และบัง · ไม่ได้เป็นแค่ของหน้า Booking แต่เป็นทุกหน้าเลย"
+     เดิมเป็น body::before position:fixed → ค้างบนจอ เนื้อหาใน .main (ตัวเลื่อน) ไหลไปอยู่ใต้มัน
+     ตอนนี้วางเป็นบรรทัดแรกใน .main แทน · อยู่บนสุดของทุกหน้า แล้วเลื่อนหายไปพร้อมเนื้อหา
+     margin-bottom 22px · บางหน้าดึงหัวขึ้นด้วย margin ติดลบ (ปฏิทิน · เช็คอินหน้าท่า -22px · Dashboard -12px)
+     ถ้าไม่เว้นไว้ หัวของหน้าเหล่านั้นจะขึ้นมาทับชื่อแบรนด์ */
+  .main::before{content:'LOVE ANDAMAN';display:block;padding:2px 0 0;margin-bottom:22px;line-height:15px;
+    font:800 11px/15px 'DM Sans',sans-serif;letter-spacing:.22em;text-align:center;
+    color:#0f1f2e;pointer-events:none}
   /* §mobHead · ปุ่มลอยมุมขวาบน (เมนู + เครื่องมือ) กว้างราว 98px สูง 54px
      หัวหน้าที่ขึ้นไปชิดขอบบนจะถูกมันทับ · เว้นที่ให้เท่าที่วัดมาจริง
      ทำเฉพาะหัวที่วัดแล้วโดนทับ · ไม่ไปดันหน้าที่ปกติดีอยู่แล้ว */
@@ -675,7 +676,7 @@ body.la-nav-open .la-burger{background:#1683C7;color:#fff;box-shadow:inset 2px 2
      ในตัว overflow:auto อยู่แล้วโดยไม่ต้องพึ่ง property นี้ · ตัดทิ้งได้ ไม่เสียความลื่นของการเลื่อน */
   .main,body.sb-collapsed .main{margin-left:0 !important;padding:12px 10px !important;width:100% !important;max-width:100% !important;
     height:100vh;overflow:auto;overscroll-behavior:contain;
-    padding-top:calc(30px + env(safe-area-inset-top)) !important}
+    padding-top:calc(6px + env(safe-area-inset-top)) !important}   /* §mobBrandScroll · แถบแบรนด์ย้ายเข้ามาอยู่ใน .main แล้ว (เดิม 30px เผื่อแถบลอย) */
   .app{min-height:0 !important}
   .view{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 
@@ -1013,7 +1014,7 @@ html[data-sb-theme="dark"] .sb-lang:hover{ background:rgba(255,255,255,.24); }
      ทาเฉพาะแถบกว้างเท่าคอลัมน์ sidebar (274px = 14 + 250 + 10) ด้วย body::after แทน
    ⚠ z-index ต้องเป็น -1 · ::after เป็นลูกตัวท้ายของ body ถ้าเป็น 0 จะทับ .sidebar
      (ลำดับใน DOM ตัดสินเมื่อ z-index เท่ากัน) · -1 ลงไปอยู่หลังเนื้อหาแต่ยังอยู่หน้าพื้น body
-   ⚠ body::before ถูก la-mobile skin ใช้ไปแล้ว (แถบ LOVE ANDAMAN บนจอแคบ) · ตัวนี้จึงใช้ ::after */
+   ⚠ body::before เคยเป็นแถบ LOVE ANDAMAN ของ la-mobile skin (ย้ายไป .main::before แล้ว 2026-11-28) · ตัวนี้ใช้ ::after */
 html[data-sb-theme="dark"] body::after{
   content:'';position:fixed;left:0;top:0;bottom:0;width:274px;z-index:-1;pointer-events:none;
   background:linear-gradient(180deg, #000B38 0%, #000829 100%);   /* ci-navy L11 → L8 */
@@ -1204,3 +1205,6 @@ html[data-sb-theme="dark"] .sb-menu-search button{ background:rgba(255,255,255,.
   #view-sales-board .sb-lbs{display:contents}                        /* จอใหญ่: กริดคอลัมน์เท่าเดิมเป๊ะ */
   #view-rate-types .rt-side-tgl{display:none !important}
 }
+
+/* §mobBrandScroll · ไม่พิมพ์ชื่อแบรนด์ลงกระดาษ (กระดาษ A4 แคบกว่า 820px จึงเข้า media ของมือถือด้วย) */
+@media print{ .main::before{display:none !important} }
