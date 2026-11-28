@@ -1349,6 +1349,10 @@
   // ── Per-user area access (role-based nav gating) ──
   var LA_AREAS=[{k:'overview',t:'ภาพรวม · Dashboard/Calendar'},{k:'operations',t:'ปฏิบัติการ · Booking/Boat Op/รถ'},{k:'sales',t:'ขาย · Agents/Rate/Demand'},{k:'accounting',t:'บัญชี · Accounting/PFM'},{k:'fleet',t:'เรือ/ช่าง · Fleet/Maintenance'},{k:'pier',t:'ท่าเรือ · Office ท่าเรือ'},{k:'config',t:'ตั้งค่า · Programs/Team'}];
   var LA_PRESETS={Sales:['overview','sales'],Operations:['overview','operations'],Fleet:['fleet'],Accounting:['overview','accounting'],Pier:['pier']};
+  /* §salesBkView (2026-11-28) · owner approved: ชุดลัด Sales ให้เห็นหน้า Booking แบบดูอย่างเดียวด้วย
+     (หน้ามือถือ By trip ของเซลล์ §bkMroSales ต้องมีสิทธิ์ดูหน้า Booking) · เพิ่มแค่ "เมนูที่ดูได้"
+     ไม่เพิ่มพื้นที่ operations เข้า edit · ชุดลัดเป็นปุ่มช่วยติ๊กตอนแก้ผู้ใช้เท่านั้น ผู้ใช้ที่บันทึกไว้แล้วไม่เปลี่ยนเอง */
+  var LA_PRESET_VIEW={Sales:['booking']};
   var LA_VIEW_AREA={'sales-board':'sales','b2b-dash':'sales','contract-tmpl':'sales',dashboard:'overview',execboard:'overview',actionboard:'overview',calendar:'overview',daily:'overview',booking:'operations',operation:'operations',vehicles:'operations',vanjobs:'operations',vancheckin:'operations',piercheckin:'operations',landcheckin:'operations',travelsum:'operations',dailyreport:'operations','pickup-setup':'operations',boatassign:'operations',agents:'sales','rate-types':'sales','rate-admin':'sales',b2c:'sales',staff:'sales',marketdata:'sales',pickupmap:'sales',accounting:'accounting',costing:'accounting',trippl:'accounting',dailypfm:'accounting',prpo:'accounting','fl-work':'fleet','fl-dashboard':'fleet','fl-boatstatus':'fleet','fl-dailyreport':'fleet','fl-incident':'fleet','fl-projects':'fleet','fl-maintenance':'fleet','fl-inventory':'fleet','fl-consumables':'fleet','fl-cost':'fleet','fl-insights':'fleet','fl-fuel':'fleet','fl-asset':'fleet','po-panwa':'pier','po-tublamu':'pier','po-ranong':'pier','poj-panwa':'pier','poj-tublamu':'pier','poj-ranong':'pier','pol-panwa':'pier','pol-tublamu':'pier','pol-ranong':'pier','poa-panwa':'pier','poa-tublamu':'pier','poa-ranong':'pier','pop-panwa':'pier','pop-tublamu':'pier','pop-ranong':'pier','pok-panwa':'pier','pok-tublamu':'pier','pok-ranong':'pier','pos-panwa':'pier','pos-tublamu':'pier',
     'fl-deployment':'fleet','rep-ops':'operations','rep-fleet':'fleet',
     settings:'config',teammkt:'config',addonsvc:'config'};
@@ -2509,10 +2513,17 @@
   function lauPresetKeys(name){
     return name==='ALL'?LA_AREAS.map(function(a){return a.k;}) : name==='NONE'?[] : (LA_PRESETS[name]||[]);
   }
+  /* §salesBkView · ชุดลัด → {perms: เมนูที่ดูได้, edit: พื้นที่ที่แก้ได้} · แยกออกมาให้เทสต์ได้ */
+  function lauPresetPerms(name){
+    var ks=lauPresetKeys(name), perms=[];
+    ks.forEach(function(k){ perms=perms.concat(lauMenus(k).map(function(m){return m.v;})); });
+    (LA_PRESET_VIEW[name]||[]).forEach(function(v){ if(perms.indexOf(v)<0) perms.push(v); });   /* ดูอย่างเดียว · ไม่เข้า edit */
+    return {perms:perms, edit:ks.filter(function(k){ return k!=='overview'; })};
+  }
+  window.laPresetPerms=lauPresetPerms;
   window.__laPreset=function(pfx,name){
-    var D=lauTarget(pfx), ks=lauPresetKeys(name);
-    D.perms=[]; ks.forEach(function(k){ D.perms=D.perms.concat(lauMenus(k).map(function(m){return m.v;})); });
-    D.edit=ks.filter(function(k){ return k!=='overview'; });
+    var D=lauTarget(pfx), P=lauPresetPerms(name);
+    D.perms=P.perms; D.edit=P.edit;
     if(name==='NONE') D.acts=[];   /* §actPerm · "ล้าง" ต้องล้างสิทธิ์พิเศษด้วย · ชุดลัดอื่นไม่แตะ */
     lauRepaint(pfx); lauToast('ใช้ชุดลัด '+name);
   };
