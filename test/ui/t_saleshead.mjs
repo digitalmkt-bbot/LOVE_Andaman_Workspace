@@ -9,8 +9,10 @@
 //   4 Programmes มีป้าย "ฉัน N"
 //   5 แตะ Agent = ตารางเหลือแต่ของ Agent นั้น · แตะ ลูกค้าของฉัน = ไม่มีแถว Agent อื่น
 //   6 แอดมิน / บัญชีที่แก้ operations ได้ ยังเห็นหัวเดิม (Boats running · Van · + Lock seats)
-//   7 §salesHead2 · ปุ่ม ตาราง: ทั้งหมด / เฉพาะของฉัน บนแถววันที่ · กดแล้วตารางเหลือของตัวเอง · ป้าย "กรอง: …" เมื่อกรองตาม Agent
+//   7 §salesHead3 · owner "เอาออกดีกว่า ไม่สวย" · "พอกรอง มันควรขึ้นแค่ เอเจ้นนั้นๆ ... อันที่ไม่เลือกไม่ต้องขึ้น"
+//     ไม่มีปุ่มสลับบนแถววันที่ · กรองตาม Agent = เหลือแต่ทริปที่มีใบของ Agent นั้น · แถวล็อกของ Agent อื่นไม่ขึ้น · ไม่มีแถว Agent อื่น
 //   8 §salesRO · owner "เซลล์ยังกดได้" · ปุ่มในแถว (Extra / add-on / จ่าย / รถ ...) กดไม่ได้ · เปิดใบจอง (bookingV2OpenDetail) ยังได้
+//   10 §salesRO2 · owner "Compact layer ต้องกดได้" · ปุ่มมุมมอง Classic / Compact / Layer บนหัวยังกดได้
 //   9 §salesRO · หน้าใบจองที่เปิดจาก By trip · Edit / Reschedule / Partial / Cancel กดไม่ได้ · ปุ่ม voucher ยังกดได้
 import { open, goView } from './_harness.mjs';
 let bad = 0;
@@ -75,20 +77,20 @@ else fail('5 ' + JSON.stringify({ f1: f1.agCells, f2: f2.agCells }));
 await page.evaluate(() => bookingV2SalesSetF('', true));
 await page.waitForTimeout(400);
 const sg = await page.evaluate(async () => {
-  const V = document.getElementById('view-booking'), seg = V.querySelector('.bt-hdtop .bt-sseg');
-  if (!seg) return { seg: false };
-  const all = [...V.querySelectorAll('.t2-wrap td.t2-ag')].length;
-  seg.querySelectorAll('button')[1].click(); await new Promise(r => setTimeout(r, 500));
-  const V2 = document.getElementById('view-booking');
-  const on = (V2.querySelector('.bt-sseg button.on') || {}).textContent;
-  const mineCells = [...V2.querySelectorAll('.t2-wrap td.t2-ag')].map(td => td.textContent.trim());
-  bookingV2SalesSetF(window.__zzMineIds[0], true); await new Promise(r => setTimeout(r, 500));
-  const chip = (document.querySelector('#view-booking .bt-sfchip') || {}).textContent || '';
-  document.querySelector('#view-booking .bt-sseg button').click(); await new Promise(r => setTimeout(r, 500));
-  return { seg: true, all, on, mineCells, chip, back: [...document.querySelectorAll('#view-booking .t2-wrap td.t2-ag')].length, kept: localStorage.getItem('la_sales_f') };
+  const V = () => document.getElementById('view-booking');
+  const trips = () => [...V().querySelectorAll('.t2-wrap .t2-trip')].length;
+  const lkRows = () => [...V().querySelectorAll('.t2-wrap .lkq')].length;
+  const allT = trips(), allLk = lkRows();
+  const id = window.__zzMineIds[1];   /* an agent of mine with no seat lock */
+  const want = new Set(SB_BOOKINGS.filter(b => b.agentId === id && /^ZZH/.test(b.id)).map(b => b.trips[0].routeId)).size;
+  bookingV2SalesSetF(id, true); await new Promise(r => setTimeout(r, 600));
+  const r = { seg: !!V().querySelector('.bt-sseg, .bt-sfchip'), allT, allLk, fT: trips(), fLk: lkRows(), want,
+    oth: [...V().querySelectorAll('.t2-wrap td.t2-ag')].some(td => /Agent อื่น/.test(td.textContent)) };
+  bookingV2SalesSetF('', true); await new Promise(r => setTimeout(r, 500));
+  r.backT = trips(); return r;
 });
-if (sg.seg && sg.on === 'เฉพาะของฉัน' && sg.mineCells.length && sg.mineCells.length < sg.all && sg.mineCells.every(t => !/Agent อื่น/.test(t)) && /กรอง/.test(sg.chip) && sg.back === sg.all && !sg.kept)
-  ok('7 ปุ่ม ทั้งหมด / เฉพาะของฉัน · ' + sg.all + ' → ' + sg.mineCells.length + ' แถว · ป้าย ' + sg.chip.trim());
+if (!sg.seg && sg.fT === sg.want && sg.fT < sg.allT && sg.allLk > 0 && sg.fLk === 0 && !sg.oth && sg.backT === sg.allT)
+  ok('7 ไม่มีปุ่มสลับ · กรอง Agent: ทริป ' + sg.allT + ' → ' + sg.fT + ' · แถวล็อก ' + sg.allLk + ' → 0 · ไม่มี Agent อื่น');
 else fail('7 ' + JSON.stringify(sg));
 const ro = await page.evaluate(async () => {
   window.__zzOpened = []; const o1 = window.bookingV2ExtraAdd, o2 = window.bookingV2OpenDetail;
@@ -106,6 +108,14 @@ const ro = await page.evaluate(async () => {
 });
 if (ro.opened.join() === 'detail') ok('8 ปุ่ม Extra ในตารางถูกกันไว้ · เปิดใบจองยังได้ (ปุ่มแก้ไขในแถวที่เจอ ' + ro.nRowBtns + ')');
 else fail('8 ' + JSON.stringify(ro));
+const vw = await page.evaluate(async () => {
+  const b = document.querySelector('#view-booking .btc-tg button[data-v="compact"]'); if (!b) return 'no switch';
+  b.click(); await new Promise(r => setTimeout(r, 500));
+  const on = (document.querySelector('#view-booking .btc-tg button.on') || {}).textContent;
+  const c = document.querySelector('#view-booking .btc-tg button[data-v="classic"]'); if (c) c.click(); await new Promise(r => setTimeout(r, 300));
+  return on;
+});
+if (vw === 'Compact') ok('10 ปุ่มมุมมอง Classic / Compact / Layer กดได้'); else fail('10 ' + vw);
 const dt = await page.evaluate(async () => {
   bookingV2OpenDetail('ZZH0'); await new Promise(r => setTimeout(r, 900));
   const hit = []; const o = {}; ['bookingV2EditBooking','bookingV2DetailCancel','bkVcCopy'].forEach(n => { o[n] = window[n]; window[n] = () => hit.push(n); });
@@ -127,6 +137,6 @@ else fail('6 ' + JSON.stringify({ sag: a.sag, boats: a.boats, van: a.van, lockBt
 const ad = await page.evaluate(() => { window.__zzX = 0; const o = window.bookingV2ExtraAdd; window.bookingV2ExtraAdd = () => { window.__zzX++; };
   const w = document.querySelector('#view-booking .t2-wrap'), b = document.createElement('button'); b.setAttribute('onclick', "bookingV2ExtraAdd('ZZH0')"); w.appendChild(b); b.click(); b.remove(); window.bookingV2ExtraAdd = o;
   return { x: window.__zzX, seg: !!document.querySelector('.bt-sseg') }; });
-if (ad.x === 1 && !ad.seg) ok('6b แอดมินยังกดปุ่มในแถวได้ · ไม่มีปุ่ม เฉพาะของฉัน'); else fail('6b ' + JSON.stringify(ad));
+if (ad.x === 1 && !ad.seg) ok('6b แอดมินยังกดปุ่มในแถวได้'); else fail('6b ' + JSON.stringify(ad));
 await close();
 console.log(bad ? `\n  ${bad} FAILED` : '\n  all passed'); process.exit(bad ? 1 : 0);
