@@ -11,6 +11,7 @@
    Same buttons, same alerts as legacy. What differs: Backup no longer counts memos/inventory in its alert (that meant parsing
    the whole file in the browser) and says the size instead; Import's confirm lists the rows the file changes, not the rows
    it holds; an old browser-copy backup is refused by the server (not_a_backup) and its message is shown.
+   Import is grayed out for now (§importOff below).
    ══════════════════════════════════════════════════════════════════════════ */
 (function(){
   'use strict';
@@ -68,8 +69,25 @@
     return { lines: lines, tables: rows.length };
   }
 
+  /* §importOff (2026-11-28) · 📥 Import is grayed out: a restore rewrites the live database for everyone, so the button stays
+     visible (admins still see it) but cannot be clicked. The code below is kept as it was: set IMPORT_ON = true to turn it
+     back on. The server's POST /v1/backup/restore is unchanged (admin only). */
+  var IMPORT_ON = false;
+  var IMPORT_OFF_WHY = 'ปิดการนำเข้าไว้ชั่วคราว: การนำเข้าจะเขียนทับข้อมูลจริงบนเซิร์ฟเวอร์ของทุกคน';
+  function grayImport(){
+    if(IMPORT_ON) return;
+    try{
+      document.querySelectorAll('[onclick="flImportData()"]').forEach(function(b){
+        b.disabled = true; b.setAttribute('aria-disabled', 'true'); b.title = IMPORT_OFF_WHY;
+        b.style.opacity = '.4'; b.style.cursor = 'not-allowed'; b.style.filter = 'grayscale(1)';
+      });
+    }catch(_){}
+  }
+  grayImport();
+
   var importing = false;
   window.flImportData = function(){
+    if(!IMPORT_ON) return;   // §importOff
     if(typeof laIsAdmin === 'function' && !laIsAdmin()){ alert('นำเข้าข้อมูลได้เฉพาะ admin'); return; }   // §guard (the server checks too)
     if(importing) return;
     var inp = document.createElement('input');
