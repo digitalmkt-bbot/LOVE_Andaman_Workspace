@@ -110,8 +110,21 @@
   /* ── the travel register ── */
   wrap('pckTravelCrew', function(orig, a){
     var R = regOf(a[1], a[0]); if(!R || !Array.isArray(R.crew)) return undefined;
-    var out = R.crew.filter(function(c){ return String(c.name || '').trim(); }).map(function(c){ return { name: c.name, pos: c.position, grp: c.group }; });
+    /* §regFullName3 (2026-11-29) · the server's crew[].name is the nickname; the register is a legal paper and needs the full name.
+       Turn each name back into the full name of the person on that boat's job sheet (pckRegFullName, 08-app.js); guides already
+       come with their full names. MISSING-SERVER-FIELD crew[].full_name: once the server sends it, use it and drop this. */
+    var fix = typeof g('pckRegFullName') === 'function' ? window.pckRegFullName : null, noFull = [];
+    var out = R.crew.filter(function(c){ return String(c.name || '').trim(); }).map(function(c){
+      var nm = c.name;
+      if(fix && c.group !== 'guide'){
+        var r = fix(a[1], a[0], c.name);
+        if(r && r.hit){ nm = r.name; if(!r.full) noFull.push(r.nick || r.name); }
+        else if(/^(cap|eng|crew)$/.test(String(c.group || ''))) noFull.push(c.name);
+      }
+      return { name: nm, pos: c.position, grp: c.group };
+    });
     out.blank = num(R.totals && R.totals.unnamed_crew);
+    out.noFull = noFull;
     return out;
   });
   wrap('pckTravelRows', function(orig, a){

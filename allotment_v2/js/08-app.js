@@ -22089,10 +22089,73 @@ function pckThaiDateCE(ymd){
 }
 /* ── ลูกเรือ + ไกด์ · อ่านจากใบงานเรือและใบสั่งงานมัคคุเทศก์ที่จัดไว้แล้ว ──
    ตำแหน่งใช้คำเดียวกับใบเดิมที่เจ้าท่าคุ้นตา · ผู้ช่วยกัปตันในระบบคือคนถือใบช่างเครื่อง */
+/* §regFullName (2026-11-29) · owner: "ต้องดึงชื่อ นามสกุล มานะ ไม่ใช่ชื่อเล่น"
+   ใบนี้ส่งเจ้าท่า · ลูกเรือต้องเป็นชื่อ-นามสกุลจริงจากทะเบียนพนักงานท่าเรือ (ช่อง ชื่อ–นามสกุล)
+   เดิมใช้ pjStaffName ซึ่งต่อ "(ชื่อเล่น)" ท้ายชื่อ และถ้ายังไม่ได้กรอกชื่อจริงก็เหลือแต่ชื่อเล่น
+   ตอนนี้: มีชื่อจริง = พิมพ์ชื่อจริงอย่างเดียว · ไม่มี = ถอยไปชื่อเล่นเหมือนเดิม แต่จดไว้ใน noFull
+   แล้วขึ้นแถบเตือน (บนจอเท่านั้น ไม่ติดกระดาษ) ว่าใครยังไม่มีชื่อ-นามสกุล ไปกรอกที่ไหน */
+/* §regFullName2 · owner ส่งรูป Crew Duty Roster มา: ลิฟ = นายอนันต์ กันติชล มีชื่อเต็มในทะเบียนอยู่แล้ว
+   ที่ใบพิมพ์ "ลีฟ" เพราะใบงานเรือช่องนั้นเป็น "ข้อความที่พิมพ์เอง" ไม่ใช่รหัสพนักงาน
+   (pjFreePick จับคู่ให้เฉพาะเมื่อพิมพ์ตรงกับ "ชื่อ (ชื่อเล่น)" ทั้งก้อน · พิมพ์แค่ชื่อเล่นจึงค้างเป็นข้อความ)
+   และสะกดต่างกันได้ (ลีฟ / ลิฟ) · ตรงนี้จับข้อความกลับเข้าทะเบียนด้วยชื่อเล่นหรือชื่อ
+   ตัดวรรณยุกต์ การันต์ และสระเสียงสั้น-ยาวออกก่อนเทียบ · ต้องเจอคนเดียวเท่านั้นถึงจะใช้ ไม่เดาข้ามคน */
+function pckNameKey(t){
+  return String(t||'').toLowerCase()
+    .replace(/\(.*?\)/g,'')
+    .replace(/^(นาย|นางสาว|น\.ส\.|นาง|mr\.?|mrs\.?|ms\.?|miss)\s*/,'')
+    .replace(/[\s.\-'’]/g,'')
+    .replace(/[\u0E01-\u0E2E][\u0E34-\u0E38]?\u0E4C/g,'')   /* ตัวการันต์ไม่ออกเสียง · เกมส์ = เกม */
+    .replace(/[\u0E47-\u0E4E]/g,'')          /* ็ ่ ้ ๊ ๋ ์ ํ ๎ */
+    .replace(/\u0E35/g,'\u0E34').replace(/\u0E37/g,'\u0E36').replace(/\u0E39/g,'\u0E38');   /* ี→ิ ื→ึ ู→ุ */
+}
+function pckStaffByText(t){
+  var all=(typeof PIER_STAFF!=='undefined'?PIER_STAFF:[]).filter(Boolean);
+  var raw=String(t||'').trim(); if(!raw) return null;
+  var m=raw.match(/^(.*?)\s*\(([^)]+)\)\s*$/);              /* "ชื่อ (ชื่อเล่น)" แบบที่ datalist แสดง */
+  var keys=[pckNameKey(raw)]; if(m){ keys.push(pckNameKey(m[1]), pckNameKey(m[2])); }
+  keys=keys.filter(Boolean); if(!keys.length) return null;
+  var pick=function(list){
+    var h=list.filter(function(s){ var a=pckNameKey(s.nick), b=pckNameKey(s.name);
+      return keys.some(function(k){ return k===a || k===b; }); });
+    return h.length===1 ? h[0] : (h.length>1 ? false : null);
+  };
+  var r=pick(all.filter(function(s){ return s.active!==false; }));
+  if(r===null) r=pick(all);
+  return r||null;
+}
+/* §regFullName3 · ตัวจริงของปัญหา (owner ส่งรูปใบงานเรือ 30 พ.ย. · เลือกคนจากทะเบียนครบทุกช่อง)
+   ตอนเปิดระบบใหม่ ops/83-ops-guide-papers.js ครอบ pckTravelCrew ไว้ · รายชื่อลูกเรือมาจากเซิร์ฟเวอร์
+   GET /v1/travel-register/{date}/{boat} · ช่อง crew[].name ที่เซิร์ฟเวอร์ส่งมาเป็นชื่อเล่น
+   ฟังก์ชันนี้แปลงชื่อที่เซิร์ฟเวอร์ส่งมากลับเป็นชื่อ-นามสกุลของคนที่อยู่ในใบงานเรือลำนั้นวันนั้น
+   เทียบเฉพาะคนในใบงานเรือลำนี้ (5-7 คน) ไม่ใช่ทั้งทะเบียน · ชื่อเล่นซ้ำกับคนลำอื่นจึงไม่สับคน
+   เจอคนเดียวพอดีถึงจะแปลง · ไม่เจอ = คืนชื่อเดิม */
+function pckRegFullName(date, bid, txt){
+  var out={ name:String(txt||''), full:false, hit:false };
+  try{
+    var J=(typeof pjOf==='function')?pjOf(date,bid):null; if(!J) return out;
+    var ids=[J.cap,J.asst].concat(J.crew||[],J.island||[]).filter(Boolean);
+    var pool=(typeof PIER_STAFF!=='undefined'?PIER_STAFF:[]).filter(function(x){ return x && ids.indexOf(x.id)>=0; });
+    ids.forEach(function(v){ if(!pool.some(function(x){ return x.id===v; })){ var t=pckStaffByText(v); if(t && pool.indexOf(t)<0) pool.push(t); } });
+    var k=pckNameKey(txt); if(!k) return out;
+    var hit=pool.filter(function(x){ return k===pckNameKey(x.nick) || k===pckNameKey(x.name); });
+    if(hit.length!==1) return out;
+    var r=pckCrewFullName(hit[0].id);
+    return { name:r.name||out.name, full:r.full, hit:true, nick:r.nick };
+  }catch(_){ return out; }
+}
+function pckCrewFullName(id){
+  var s=(typeof PIER_STAFF!=='undefined'?PIER_STAFF:[]).filter(function(x){ return x && x.id===id; })[0];
+  if(!s) s=pckStaffByText(id);
+  if(!s){ var t=String(id||'').trim(); return { name:t, full:/\s/.test(t), nick:t }; }   /* พิมพ์ชื่อเองและไม่เจอในทะเบียน */
+  var nm=String(s.name||'').trim(), nk=String(s.nick||'').trim();
+  /* ชื่อเดียวกับชื่อเล่น หรือไม่มีนามสกุล (ไม่มีช่องว่าง) = ตอนเพิ่มคนกรอกแค่ชื่อเล่น · ระบบคัดลอกไปใส่ช่องชื่อให้เอง */
+  var full=!!nm && nm!==nk && /\s/.test(nm);
+  return { name:nm||nk||String(id||''), full:full, nick:nk||nm };
+}
 function pckTravelCrew(bid, date){
-  var out=[];
+  var out=[], noFull=[];
   var J=(typeof pjOf==='function')?pjOf(date,bid):null;
-  var nm=(typeof pjStaffName==='function')?pjStaffName:function(x){ return x||''; };
+  var nm=function(id){ var r=pckCrewFullName(id); if(!r.full && r.name) noFull.push(r.nick||r.name); return r.name; };
   if(J){
     if(J.cap)  out.push({ name:nm(J.cap),  pos:'กัปตัน',     grp:'cap' });
     if(J.asst) out.push({ name:nm(J.asst), pos:'ช่างเครื่อง', grp:'eng' });
@@ -22108,6 +22171,7 @@ function pckTravelCrew(bid, date){
      แล้วขึ้นบรรทัดบอกท้ายใบว่ามีกี่คนที่ยังไม่ได้ระบุชื่อ ไม่ใช่ทำหายเงียบ ๆ */
   var res=out.filter(function(x){ return String(x.name||'').trim(); });
   res.blank=(GF&&GF.other)?(+GF.other||0):0;
+  res.noFull=noFull;
   return res;
 }
 /* ── ลูกค้า · หนึ่งคน = หนึ่งบรรทัด ──────────────────────────────────────
@@ -22178,7 +22242,7 @@ function pckTravelCss(){
   +'.tb .hint{font-size:11px;color:#94A3B8}'
   +'.sheet{background:#fff;margin:0 auto 18px;padding:8px 10px 12px;border:1px solid #CBD5E1;border-radius:6px;'
     +'max-width:820px;box-shadow:0 2px 12px rgba(15,23,42,.07)}'
-  +'@media print{body{background:#fff;padding:0}.tb{display:none}'
+  +'@media print{body{background:#fff;padding:0}.tb{display:none}.np{display:none}'
     +'.sheet{max-width:none;border:0;border-radius:0;box-shadow:none;padding:0;margin:0}'
     +'.sheet+.sheet{page-break-before:always}}'
   +'.ttl{text-align:center;font-size:12px;font-weight:800;padding:3px 0 2px}'
@@ -22289,6 +22353,10 @@ function pckTravelSheet(bid, date){
     /* §regNoBlank · ตารางเอาเฉพาะบรรทัดที่มีชื่อ · ถ้ายอดกับจำนวนบรรทัดไม่เท่ากันต้องบอกว่าเพราะอะไร */
     +(PP.noname?('<div class="warn">ใบจองยังไม่ได้พิมพ์ชื่อ '+PP.noname+' ท่าน &middot; '
         +'นับรวมในยอดท้ายใบแล้ว แต่ไม่มีบรรทัดในตาราง &middot; เติมชื่อได้ที่ใบจอง</div>'):'')
+    +((CR.noFull&&CR.noFull.length)?('<div class="warn np">ยังไม่มีชื่อ-นามสกุลจริงในทะเบียน '+CR.noFull.length+' คน ('
+        +e(CR.noFull.join(', '))+') &middot; ใบนี้จึงพิมพ์ชื่อเล่นแทน &middot; '
+        +'ชื่อที่พิมพ์เองในใบงานเรือแต่หาในทะเบียนพนักงานไม่เจอ ให้เลือกคนจากรายชื่อในใบงานเรือใหม่ หรือกรอกช่อง ชื่อ–นามสกุล ที่ Pier Office &rarr; ตารางการทำงาน '
+        +'(แถบนี้ไม่ติดไปบนกระดาษ)</div>'):'')
     +(blankCrew?('<div class="warn">ทีมงานที่ยังไม่ได้ระบุชื่อ '+blankCrew+' ท่าน &middot; '
         +'นับรวมในยอดท้ายใบแล้ว &middot; ระบุชื่อได้ที่ใบสั่งงานมัคคุเทศก์</div>'):'');
 
