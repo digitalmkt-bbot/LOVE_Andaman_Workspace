@@ -410,6 +410,99 @@
   /* a write this tab made (not the feed's 'remote:…' echo of someone else's, which onChange already saw) */
   function ownWrite(kind){ return String(kind || '').indexOf('remote:') !== 0; }
 
+  /* §keepTyping (2026-11-29) · owner: "ต้องรอให้ระบบ Saving ก่อนแปปนึง ถึงจะสามารถทำอย่างอื่น หรือคีย์ข้อมูลอื่นต่อได้".
+     A save's answer redraws the whole screen (Daily Fleet Log flRenderDR, pier / van check-in, …) by replacing its innerHTML.
+     The cell the person had already moved on to was thrown away with it: focus gone, the figure half-typed in it lost (it
+     was never sent: a removed field fires no change). So people waited for "Saving..." to end before typing the next cell.
+     Every screen, one place: while a field has focus we remember it; when a redraw takes it out of the page we put the
+     focus (and what was typed, with the caret) into the same field of the new screen, and the typed figure is still
+     sent when the person leaves it. "The same field" = the one new field with the same id / name / on* handlers / data-*
+     (Daily Fleet Log cells carry date, boat and column in their onchange); no single match → nothing is done. A person who
+     really left the field (clicked or tabbed elsewhere) is never pulled back: that blur happens while it is still on the page. */
+  var KEEP_SKIP = /^(checkbox|radio|button|submit|reset|file|hidden|image|range|color)$/i;
+  var keptEl = null, keptKey = '';
+  function fieldKey(el){
+    if(!el || !el.attributes) return '';
+    var parts = [];
+    for(var i = 0; i < el.attributes.length; i++){
+      var a = el.attributes[i], n = a.name;
+      if(n === 'id' || n === 'name' || n === 'type' || /^on/.test(n) || /^data-/.test(n)) parts.push(n + '=' + a.value);
+    }
+    var hasOwn = parts.some(function(x){ return !/^type=/.test(x); });
+    return hasOwn ? el.tagName + '|' + parts.sort().join('|') : '';
+  }
+  function keepable(el){
+    return !!(el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !KEEP_SKIP.test(el.type || '') && !frameField(el));
+  }
+  function sameFields(key, tag){
+    var out = [];
+    try{ document.querySelectorAll(tag).forEach(function(x){ if(fieldKey(x) === key) out.push(x); }); }catch(_){}
+    return out;
+  }
+  /* the new field holds a figure the person typed but did not send yet: send it when they leave, as the old field would have */
+  function sendOnLeave(el){
+    if(el.__laKeepSend) return;
+    el.__laKeepSend = true;
+    var sent = false;
+    el.addEventListener('change', function(){ sent = true; });
+    el.addEventListener('blur', function(){
+      if(sent || !el.isConnected || el.value === el.defaultValue) return;
+      sent = true;
+      try{ el.dispatchEvent(new Event('change', { bubbles: true })); }catch(_){}
+    });
+  }
+  function keepRestore(){
+    var old = keptEl, key = keptKey;
+    if(!old || old.isConnected) return;
+    keptEl = null; keptKey = '';
+    var a = document.activeElement;
+    if(a && a !== document.body && a !== document.documentElement) return;   // the redraw (or the person) put focus somewhere on purpose
+    var found = sameFields(key, old.tagName);
+    if(found.length !== 1 || !shown(found[0])) return;
+    var el = found[0];
+    var typed = old.tagName !== 'SELECT' && old.value !== old.defaultValue;
+    var sel = null;
+    try{ sel = [old.selectionStart, old.selectionEnd]; }catch(_){ sel = null; }
+    try{ el.focus({ preventScroll: true }); }catch(_){ try{ el.focus(); }catch(__){} }
+    if(typed && el.value !== old.value){
+      el.value = old.value;
+      sendOnLeave(el);
+    }
+    if(sel && sel[0] != null && el.setSelectionRange){ try{ el.setSelectionRange(sel[0], sel[1]); }catch(_){} }
+    keptEl = el; keptKey = key;
+  }
+  try{
+    document.addEventListener('focusin', function(ev){
+      var t = ev && ev.target;
+      if(keepable(t)){ var k = fieldKey(t); if(k){ keptEl = t; keptKey = k; return; } }
+      keptEl = null; keptKey = '';
+    }, true);
+    /* Chrome blurs a field as a redraw takes it out (focusout while it is still on the page), so "left" is told by the cause:
+       a click / touch somewhere else, or Tab / Enter / Escape, made while that field had focus; or focus going straight to
+       another element. Any other blur is kept for this moment only: the redraw's removal is seen right after it (observer below). */
+    var leaveFrom = null;
+    var markLeave = function(ev){
+      var a = document.activeElement;
+      if(!a || a !== keptEl) return;
+      if(ev && ev.type !== 'keydown' && ev.target === a) return;   // a click inside the field itself moves the caret, it does not leave
+      leaveFrom = a;
+    };
+    document.addEventListener('pointerdown', markLeave, true);
+    document.addEventListener('mousedown', markLeave, true);
+    document.addEventListener('touchstart', markLeave, true);
+    document.addEventListener('keydown', function(ev){ if(/^(Tab|Enter|Escape)$/.test(ev.key || '')) markLeave(ev); }, true);
+    document.addEventListener('focusout', function(ev){
+      if(!ev || !keptEl || ev.target !== keptEl) return;
+      if(leaveFrom === ev.target || ev.relatedTarget){ keptEl = null; keptKey = ''; leaveFrom = null; return; }
+      var el = keptEl;
+      setTimeout(function(){ if(keptEl === el && el.isConnected && document.activeElement !== el){ keptEl = null; keptKey = ''; } }, 0);
+    }, true);
+    if(typeof MutationObserver === 'function'){
+      new MutationObserver(function(){ if(keptEl && !keptEl.isConnected) keepRestore(); })
+        .observe(document.documentElement, { childList: true, subtree: true });
+    }
+  }catch(_){}
+
   window.laOps = {
     enabled: enabled, call: call, qs: qs, bookingWrite: bookingWrite,
     get: function(p, q){ return sharedGet(p + qs(q)); },
@@ -420,7 +513,7 @@
     del: function(p){ return call('DELETE', p); },
     queue: queue, pending: pending, runBatch: runBatch, anyway: anyway,
     toast: toast, fail: fail, clone: clone, restoreInPlace: restoreInPlace,
-    busy: busy, whenFree: whenFree, redrawLater: redrawLater, activeView: activeView, loadingHtml: loadingHtml, loadingOver: loadingOver, skeletonHtml: skeletonHtml,
+    busy: busy, whenFree: whenFree, keepRestore: keepRestore, redrawLater: redrawLater, activeView: activeView, loadingHtml: loadingHtml, loadingOver: loadingOver, skeletonHtml: skeletonHtml,
     ymd: ymd, shift: shift, today: today, clock: clock, pickupWindow: pickupWindow, pickupText: pickupText,
     onWrite: onWrite, wrote: wrote, onChange: onChange, changed: changed, touches: touches, ownWrite: ownWrite, VAN_DAY_KINDS: VAN_DAY_KINDS,
     state: { loaded: false }
