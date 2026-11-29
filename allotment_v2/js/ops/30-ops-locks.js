@@ -230,14 +230,7 @@
      locks and redraws once (scroll kept). Any other screen reloads the lock numbers on another desk's change, as before. */
   var REFRESH_KINDS = { booking:1, seat_lock:1, deployment:1, route:1, boat:1, weather_closure:1 };
   function mineChange(change){ var me = window.LA_ME && window.LA_ME.username; return !!(me && change.changed_by && String(change.changed_by) === String(me)); }
-  /* §bookingLive (2026-11-29) · the booking screen now takes another desk's change by itself (70-ops-changes.js). That update keeps
-     §locksLazy: when no lock was written and the locks were read less than LAZY_MS ago it redraws with what it has and the
-     re-read follows in its turn (reloadLater), so 40 windows do not ask for the 6.9 MB list on every booking save again. */
-  (O.refreshHooks = O.refreshHooks || []).push(function(info){
-    if(!(O.enabled() && ready)){ render(); return; }
-    if(info && info.auto && !(info.kinds && info.kinds.seat_lock) && Date.now() - lastLoadAt < LAZY_MS){ render(); reloadLater(); return; }
-    reload(true);
-  });
+  (O.refreshHooks = O.refreshHooks || []).push(function(){ if(O.enabled() && ready) reload(true); else render(); });
   if(O.onChange) O.onChange(function(change){
     if(!change || !REFRESH_KINDS[change.kind] || mineChange(change)) return;
     if(O.activeView() === 'booking') return;
