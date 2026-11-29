@@ -583,4 +583,74 @@
   })();
   O.dnd = { moves: function(){ return dndMoves.slice(); }, seen: dndSeen, target: dndTarget };
 
+  /* §bopLive (2026-11-29) · owner, on Boat Operation's drag board: "User update เรือใส่ไปแล้ว หน้าของเรายังไม่อัพเดท เราไปอัพเดทเรือ
+     กลายเป็นอัพเดทซ้ำ … เราอยากเห็นการอัพเดทเฉยๆ". Nothing read the deployments again when ANOTHER desk placed, moved or removed
+     a boat: TRIPS kept the board of the moment the page loaded, until a reload. Now a `deployment` change from someone else reads
+     the days it names (its entity_id is `date:boat`) and takes the server's rows for them (adoptRows, as the drag board's own save
+     does), then draws Boat Operation / Boat Assign again if one of them is open.
+       · a drag-board draft that is not saved yet is never touched: the read waits until it is saved or discarded (the server
+         still refuses a stale plan with 409 plan_stale), and a note says someone changed the board
+       · a local cell not sent yet (the 250 ms sync) waits too
+     The booking screen holds changes for its "โหลดเลย" card (70-ops-changes.js §holdOnBooking), so this runs there on the click. */
+  var liveDays = {}, liveT = null, liveNoted = false, liveWait = 0;
+  function draftOpen(){ try{ return typeof window.bopDPending === 'function' && window.bopDPending(); }catch(_){ return false; } }
+  function unsent(){
+    var want = desired(), dirty = false;
+    Object.keys(want).forEach(function(k){ var w = want[k], had = synced[k]; if(!had || had.route !== w.route || had.capacity !== w.capacity) dirty = true; });
+    Object.keys(synced).forEach(function(k){ if(!want[k]) dirty = true; });
+    return dirty;
+  }
+  function liveDraw(){
+    try{ window._bopDPaxMemo = {}; }catch(_){}
+    var v = O.activeView();
+    if(v === 'operation') O.redrawLater('renderOp', 'operation');
+    else if(v === 'boatassign') O.redrawLater('renderBoatAssign', 'boatassign');
+  }
+  function liveRead(){
+    liveT = null;
+    if(!ready || !O.enabled()) return null;
+    var days = Object.keys(liveDays).sort();
+    if(!days.length) return null;
+    // a chip is in the air: drawing now would drop it
+    try{ if(window._bopDDrag){ liveT = setTimeout(liveRead, 1000); return null; } }catch(_){}
+    if(draftOpen()){
+      if(!liveNoted){ liveNoted = true; O.toast({ kind: 'neutral', title: 'มีคนแก้การจัดเรือ', status: 'INFO', sub: 'บันทึกหรือยกเลิกการลากที่ค้างไว้ แล้วหน้าจอจะอัปเดตตาม', dur: 8000 }); }
+      liveT = setTimeout(liveRead, 3000);
+      return null;
+    }
+    // a local cell on its way to the server: wait for the sync (a few tries; a cell the sync never sends must not block the read for good)
+    if(unsent() && liveWait < 5){ liveWait++; liveT = setTimeout(liveRead, 1000); return null; }
+    liveDays = {}; liveNoted = false; liveWait = 0;
+    return O.get('/operations/deployments', { from: days[0], to: days[days.length - 1] }).then(function(r){
+      if(draftOpen()){ days.forEach(function(d){ liveDays[d] = 1; }); if(!liveT) liveT = setTimeout(liveRead, 1500); return; }
+      var rows = (r && r.deployments) || [];
+      days.forEach(function(d){
+        var mine = rows.filter(function(x){ return x.service_date === d; });
+        var gone = Object.keys(synced).filter(function(k){ return k.slice(0, 10) === d; }).map(function(k){ return k.slice(12); })
+          .filter(function(b){ return !mine.some(function(x){ return x.boat_id === b; }); });
+        adoptRows(d, mine, gone);
+      });
+      try{ markCharters(typeof SB_BOOKINGS !== 'undefined' ? SB_BOOKINGS : []); }catch(_){}
+      try{ if(O.locks && typeof O.locks.markHolds === 'function') O.locks.markHolds(); }catch(_){}
+      liveDraw();
+    }, function(e){ try{ console.warn('[ops] deployments live read · ' + (e && e.message)); }catch(_){} });
+  }
+  function liveDayOf(change){
+    var out = [];
+    (Array.isArray(change.route_days) ? change.route_days : []).forEach(function(x){ if(x && /^\d{4}-\d{2}-\d{2}$/.test(x.service_date || '')) out.push(x.service_date); });
+    var m = /^(\d{4}-\d{2}-\d{2}):/.exec(String(change.entity_id || ''));
+    if(m) out.push(m[1]);
+    return out;
+  }
+  if(O.onChange) O.onChange(function(change){
+    if(!change || change.kind !== 'deployment') return;
+    var me = window.LA_ME && window.LA_ME.username;
+    if(me && change.changed_by && String(change.changed_by) === String(me)) return;
+    var days = liveDayOf(change);
+    if(!days.length) return;
+    days.forEach(function(d){ liveDays[d] = 1; });
+    if(!liveT) liveT = setTimeout(liveRead, 300);
+  });
+  O.deployments.live = { read: liveRead, pending: function(){ return Object.keys(liveDays); } };
+
 })();
