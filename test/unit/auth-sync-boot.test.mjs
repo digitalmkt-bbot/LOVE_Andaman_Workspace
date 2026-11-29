@@ -19,7 +19,7 @@ function el(extra = {}) {
   return new Proxy(base, { get: (t, k) => (k in t ? t[k] : typeof k === 'symbol' ? undefined : (t[k] = () => el())) });
 }
 
-function boot(me) {
+function boot(me, opts = {}) {
   const dcl = [], alerts = [], navCalls = [];
   const navItems = ['calendar', 'agents', 'booking', 'accounting'].map(v => el({ dataset: { view: v } }));
   // the file patches Storage.prototype (localStorage write guard), so the stores are real Storage instances
@@ -29,7 +29,7 @@ function boot(me) {
     key(i) { return [...this._m.keys()][i] ?? null; } get length() { return this._m.size; } clear() { this._m.clear(); }
   }
   const store = () => new Storage();
-  const session = store(); session.setItem('la_ops_token', 'tok');
+  const session = store(); session.setItem('la_ops_token', opts.token || 'tok');
   const document = {
     readyState: 'interactive', body: el(), head: el(), documentElement: el(),
     addEventListener: (t, fn) => { if (t === 'DOMContentLoaded') dcl.push(fn); },
@@ -45,7 +45,7 @@ function boot(me) {
   const ctx = {
     console: { log() {}, warn() {}, error() {}, info() {} }, Date, Math, JSON, Promise, Object, Array, String, Number, RegExp, Error, Map, Set,
     document, Storage, sessionStorage: session, localStorage: store(), XMLHttpRequest: XHR,
-    fetch: () => new Promise(() => {}), setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
+    fetch: opts.fetch || (() => new Promise(() => {})), atob: s => Buffer.from(s, 'base64').toString('binary'), setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     location: { hostname: 'localhost', href: 'http://localhost/allotment_v2/allotment_v2.html', search: '', hash: '', pathname: '/allotment_v2/allotment_v2.html', reload() {} },
     navigator: { userAgent: 'node' }, alert: m => alerts.push(String(m)), confirm: () => true, prompt: () => null,
     addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
@@ -57,7 +57,7 @@ function boot(me) {
   // 04-data-core.js defines nav() later, still before DOMContentLoaded
   ctx.nav = el2 => { navCalls.push(el2.dataset.view); };
   for (const fn of dcl) fn();
-  return { ctx, alerts, navCalls, navItems };
+  return { ctx, alerts, navCalls, navItems, session };
 }
 
 const STAFF = { id: 7, username: 'zzsales', name: 'Sales', role: 'staff', can_edit: true, can_edit_any: true,
@@ -151,4 +151,40 @@ test('lim-bkpay hides the Booking payment details only for the login that holds 
   assert.equal(off.laLimited('lim-bkpay'), false, 'nobody loses it until an admin ticks it');
   const adm = boot({ ...STAFF, role: 'admin', view_perms: ['lim-bkpay'] }).ctx;
   assert.equal(adm.laLimited('lim-bkpay'), false, 'an admin always sees it');
+});
+
+// §tokenRenew (2026-11-29): a login lasted a fixed 12 h from the login, so a person at work was sent to the login screen
+// (owner: logged in 00:08, out at 12:08). A tab in use now swaps its token for a fresh one once it is 30+ minutes old.
+const jwt = (expInMs) => 'h.' + Buffer.from(JSON.stringify({ sub: '7', exp: Math.floor((Date.now() + expInMs) / 1000) })).toString('base64url') + '.s';
+const H = 60 * 60 * 1000;
+function renewBoot(token, answer) {
+  const calls = [];
+  const fetch = (url, o) => { calls.push({ url, method: o && o.method, auth: o && o.headers && o.headers.Authorization });
+    return Promise.resolve({ status: answer.status, json: () => Promise.resolve(answer.body) }); };
+  return { ...boot(STAFF, { token, fetch }), calls };
+}
+const settle = () => new Promise(r => setImmediate(r));
+
+test('a token an hour old is renewed while the tab is in use, and the new one is kept (§tokenRenew)', async () => {
+  const old = jwt(11 * H);
+  const { ctx, session, calls } = renewBoot(old, { status: 200, body: { access_token: 'fresh-token' } });
+  ctx.laTokenRenewCheck(); await settle(); await settle();
+  assert.deepEqual(calls.map(c => [c.url, c.method, c.auth]), [['http://api.test/v1/token/renew', 'POST', 'Bearer ' + old]]);
+  assert.equal(session.getItem('la_ops_token'), 'fresh-token');
+});
+
+test('a token just issued is not renewed yet (§tokenRenew)', async () => {
+  const { ctx, session, calls } = renewBoot(jwt(12 * H - 60000), { status: 200, body: { access_token: 'fresh-token' } });
+  ctx.laTokenRenewCheck(); await settle();
+  assert.equal(calls.length, 0);
+  assert.notEqual(session.getItem('la_ops_token'), 'fresh-token');
+});
+
+test('a backend without the renew endpoint (404) is asked once, then left alone (§tokenRenew)', async () => {
+  const old = jwt(11 * H);
+  const { ctx, session, calls } = renewBoot(old, { status: 404, body: null });
+  ctx.laTokenRenewCheck(); await settle(); await settle();
+  ctx.laTokenRenewCheck(); await settle();
+  assert.equal(calls.length, 1);
+  assert.equal(session.getItem('la_ops_token'), old);
 });
