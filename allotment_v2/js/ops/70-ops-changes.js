@@ -266,28 +266,93 @@
     if(!laterTimer) laterTimer = setTimeout(handLater, LATER_MIN_MS + Math.floor(Math.random() * LATER_SPAN_MS));
   }
   var CARD_KINDS = { booking:1, seat_lock:1, deployment:1, route:1, boat:1, weather_closure:1 };
-  function refreshCard(by){
+  function refreshCard(by, wait){
     if(!document.body) return;
     var d = document.getElementById('la-refresh');
     if(!d){
       d = document.createElement('div'); d.id = 'la-refresh';
       d.innerHTML = '<span class="la-rf-dot"></span><span class="la-rf-tx"><b>มีข้อมูลใหม่จากคนอื่น</b><i></i></span><button type="button">โหลดเลย</button>';
-      d.querySelector('button').addEventListener('click', function(){
-        if(d.parentNode) d.parentNode.removeChild(d);
-        release();
-        // the changed bookings are merged first (bookingV2LoadFromOpsBackend.js), so the one redraw shows them
-        var merged; try{ merged = typeof window._opsRemoteBookingsFlush === 'function' ? window._opsRemoteBookingsFlush() : null; }catch(_){ merged = null; }
-        Promise.resolve(merged).catch(function(){}).then(function(){
-          var hooks = O.refreshHooks || [];
-          if(hooks.length) hooks.forEach(function(fn){ try{ fn(); }catch(_){} });
-          else if(typeof window.bookingV2RenderKeep === 'function') window.bookingV2RenderKeep();
-        });
-      });
+      d.querySelector('button').addEventListener('click', function(){ applyHeld(false); });
       document.body.appendChild(d);
     }
     var i = d.querySelector('.la-rf-tx i');
-    if(i) i.innerHTML = (by ? 'โดย ' + noteEsc(by) + ' · ' : '') + 'กดโหลดเพื่อดูข้อมูลล่าสุด';
+    if(i) i.innerHTML = (by ? 'โดย ' + noteEsc(by) + ' · ' : '') + (wait ? 'จะอัปเดตเองเมื่อคุณบันทึกหรือปิดหน้าที่แก้อยู่' : 'กดโหลดเพื่อดูข้อมูลล่าสุด');
   }
+  /* §bookingLive (2026-11-29) · owner, on the card above: "มันต้องอัพเดทแบบเรียลไทม์ไหม". Yes: the booking screen (By trip too) now takes
+     another desk's change by itself, as the Boat Operation board does (§bopLive), and the card is only what the person sees
+     while the screen cannot be redrawn under them.
+     · AUTO_MIN_MS to AUTO_MIN_MS + AUTO_SPREAD_MS after the change (a different moment in each window, as §ckLiveFirst) the held
+       changes are handed over and the screen draws ONCE, scroll kept: what the "โหลดเลย" click did.
+     · at most once every AUTO_GAP_MS in the window in front, every AUTO_BG_GAP_MS in a window behind others; a hidden tab waits
+       until it is shown. So a busy afternoon is one redraw per 10 s, not one per change: the jumps and the pile of reads that
+       §holdOnBooking stopped do not come back.
+     · never under an edit: while a field is being typed in, the booking form is open, a dialog covers the screen or a cancel
+       box is open, the card shows ("จะอัปเดตเอง…") and the update follows when that is closed. While the mouse is held down, a
+       drag is on, or the person clicked / typed / scrolled in the last TOUCH_QUIET_MS, it waits quietly.
+     The click on the card still loads at once. */
+  var AUTO_MIN_MS = 2000, AUTO_SPREAD_MS = 2000, AUTO_GAP_MS = 10000, AUTO_BG_GAP_MS = 30000, AUTO_RETRY_MS = 1500, TOUCH_QUIET_MS = 2500;
+  var autoTimer = null, autoWanted = false, autoBy = '', lastAuto = 0, lastTouch = 0, pressed = false, dragging = false;
+  function dialogOpen(){
+    try{
+      if(typeof document.elementFromPoint !== 'function' || typeof getComputedStyle !== 'function') return false;
+      var w = window.innerWidth || 0, h = window.innerHeight || 0, el = document.elementFromPoint(w / 2, h / 2);
+      for(; el && el !== document.body && el.nodeType === 1; el = el.parentElement){
+        if(el.id === 'la-refresh') return false;
+        if(getComputedStyle(el).position !== 'fixed') continue;
+        var r = el.getBoundingClientRect();
+        if(r.width >= w * 0.6 && r.height >= h * 0.6) return true;
+      }
+    }catch(_){}
+    return false;
+  }
+  function midEdit(){
+    if(O.busy && O.busy()) return true;
+    try{ if(window._bkV2CxlOpen && Object.keys(window._bkV2CxlOpen).length) return true; }catch(_){}
+    return dialogOpen();
+  }
+  function midMove(){ return pressed || dragging || Date.now() - lastTouch < TOUCH_QUIET_MS; }
+  function applyHeld(auto){
+    var d = document.getElementById('la-refresh'); if(d && d.parentNode) d.parentNode.removeChild(d);
+    clearTimeout(autoTimer); autoTimer = null; autoWanted = false; lastAuto = Date.now();
+    var kinds = {}; held.forEach(function(c){ if(c && c.kind && !mine(c)) kinds[c.kind] = 1; });
+    release();
+    // the changed bookings are merged first (bookingV2LoadFromOpsBackend.js), so the one redraw shows them
+    var merged; try{ merged = typeof window._opsRemoteBookingsFlush === 'function' ? window._opsRemoteBookingsFlush() : null; }catch(_){ merged = null; }
+    Promise.resolve(merged).catch(function(){}).then(function(){
+      var hooks = O.refreshHooks || [], info = { auto: !!auto, kinds: kinds };
+      if(hooks.length) hooks.forEach(function(fn){ try{ fn(info); }catch(_){} });
+      else if(typeof window.bookingV2RenderKeep === 'function') window.bookingV2RenderKeep();
+    });
+  }
+  function autoRun(){
+    autoTimer = null;
+    if(!autoWanted) return;
+    if(!holding() || !held.length){ autoWanted = false; return; }   // left the screen: the held changes went to the modules
+    if(document.hidden) return;                                      // shown again → autoWake
+    if(midEdit()){ refreshCard(autoBy, true); autoTimer = setTimeout(autoRun, AUTO_RETRY_MS); return; }
+    if(midMove()){ autoTimer = setTimeout(autoRun, 500); return; }
+    var wait = lastAuto + (focused() ? AUTO_GAP_MS : AUTO_BG_GAP_MS) - Date.now();
+    if(wait > 0){ autoTimer = setTimeout(autoRun, wait); return; }
+    applyHeld(true);
+  }
+  function autoPlan(by){
+    autoWanted = true; autoBy = by || '';
+    if(!autoTimer) autoTimer = setTimeout(autoRun, AUTO_MIN_MS + Math.floor(Math.random() * AUTO_SPREAD_MS));
+  }
+  function autoWake(){ if(!autoWanted) return; clearTimeout(autoTimer); autoTimer = setTimeout(autoRun, 300); }
+  try{
+    var touch = function(){ lastTouch = Date.now(); };
+    document.addEventListener('pointerdown', function(){ pressed = true; touch(); }, true);
+    ['pointerup', 'pointercancel'].forEach(function(n){ document.addEventListener(n, function(){ pressed = false; touch(); }, true); });
+    document.addEventListener('dragstart', function(){ dragging = true; }, true);
+    ['dragend', 'drop'].forEach(function(n){ document.addEventListener(n, function(){ dragging = false; pressed = false; touch(); }, true); });
+    ['keydown', 'wheel', 'touchmove'].forEach(function(n){ document.addEventListener(n, touch, { capture: true, passive: true }); });
+    document.addEventListener('visibilitychange', function(){ if(!document.hidden) autoWake(); });
+    if(typeof window.addEventListener === 'function'){
+      window.addEventListener('focus', autoWake);
+      window.addEventListener('blur', function(){ pressed = false; dragging = false; });
+    }
+  }catch(_){}
   function apply(change){
     if(!change || !Number.isInteger(+change.version)) return;
     if(cursor !== null && +change.version <= cursor) return;   // §ckSse · the stream and a poll can both bring the same row
@@ -295,7 +360,7 @@
     bookingToast(change);
     if(!holding()){ release(); route(change); return; }
     held.push(change);
-    if(CARD_KINDS[change.kind] && !mine(change)) refreshCard(change.changed_by ? String(change.changed_by) : '');
+    if(CARD_KINDS[change.kind] && !mine(change)) autoPlan(change.changed_by ? String(change.changed_by) : '');   // §bookingLive
   }
   // off the booking screen: what was held goes to the modules (their caches go stale; the next screen reads fresh)
   try{ document.addEventListener('click', function(ev){
