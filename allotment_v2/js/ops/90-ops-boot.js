@@ -25,9 +25,9 @@
   };
 
   var failed = [];
-  function step(name, fn){
+  function step(name, fn, quiet){
     return function(){
-      try{ if(window.laOpsBootScreen) window.laOpsBootScreen.show('Loading '+name+'…'); }catch(_){}
+      try{ if(!quiet && window.laOpsBootScreen) window.laOpsBootScreen.show('Loading '+name+'…'); }catch(_){}
       return Promise.resolve().then(fn).catch(function(e){
         failed.push(name);
         try{ console.error('[ops] ' + name + ' failed to load · ' + (e && e.message)); }catch(_){}
@@ -65,21 +65,32 @@
   })();
 
   var t0 = Date.now();
-  Promise.resolve()
-    .then(step('catalogue', function(){ return O.catalogue && O.catalogue.load(); }))
+  /* §bootParallel (2026-11-29) · the steps used to run one after another (~5-6 s on every device, owner timed 7 s on refresh);
+     most do not read each other. What really waits:
+       · deployments name boats and routes       → after catalogue
+       · seat locks mark holds on TRIPS          → after deployments (deployments.load empties TRIPS)
+       · meal venues set each route's venue      → after catalogue (it writes onto ROUTES)
+     Everything else (staff, nationalities, cancel reasons, park tickets, add-on types, weather closures) starts at once with the
+     catalogue. Only the chain catalogue → deployments → seat locks names the boot screen, so it does not flicker. */
+  var bg = [
     // w5-a · CS's embed token (POST /v1/embed/token) reads the calendar and By-trip pages only: the loads those pages do not need would all be 403
-    .then(step('staff & welfare', function(){ return !window.__laEmbedToken && O.staff && O.staff.load(); }))
-    .then(step('nationalities', function(){ return !window.__laEmbedToken && O.nationalities && O.nationalities.load(); }))
-    .then(step('cancel reasons', function(){ return !window.__laEmbedToken && O.cancelCategories && O.cancelCategories.load(); }))
-    .then(step('park tickets', function(){ return !window.__laEmbedToken && O.park && O.park.load(); }))
-    .then(step('add-on types', function(){ return !window.__laEmbedToken && O.addonTypes && O.addonTypes.load(); }))
+    step('staff & welfare', function(){ return !window.__laEmbedToken && O.staff && O.staff.load(); }, true),
+    step('nationalities', function(){ return !window.__laEmbedToken && O.nationalities && O.nationalities.load(); }, true),
+    step('cancel reasons', function(){ return !window.__laEmbedToken && O.cancelCategories && O.cancelCategories.load(); }, true),
+    step('park tickets', function(){ return !window.__laEmbedToken && O.park && O.park.load(); }, true),
+    step('add-on types', function(){ return !window.__laEmbedToken && O.addonTypes && O.addonTypes.load(); }, true),
+    step('weather closures', function(){ return O.weather && O.weather.load(); }, true)
+  ].map(function(run){ return run(); });
+  var catalogue = step('catalogue', function(){ return O.catalogue && O.catalogue.load(); })();
+  var chain = catalogue
     .then(step('deployments', function(){ return O.deployments && O.deployments.load(); }))
-    .then(step('seat locks', function(){ return O.locks && O.locks.load(); }))
-    .then(step('weather closures', function(){ return O.weather && O.weather.load(); }))
+    .then(step('seat locks', function(){ return O.locks && O.locks.load(); }));
+  var meals = catalogue
+    .then(step('meal venues and trip actuals', function(){ return !window.__laEmbedToken && O.meals && O.meals.load(); }, true));
+  Promise.all([chain, meals].concat(bg))
     // §loadOnOpen · market stats (SB_MARKET_STATS / _MONTHLY, ~370 KB) are read by Market Data, the Pickup Map arrivals and
     // Accounting's market chip only: they load when one of those opens, not at every login
     .then(function(){ if(!window.__laEmbedToken && O.marketData && O.later) O.later('market data', function(){ return O.marketData.load(); }, 6, ['marketdata', 'pickupmap', 'accounting']); })
-    .then(step('meal venues and trip actuals', function(){ return !window.__laEmbedToken && O.meals && O.meals.load(); }))
     .then(function(){
       // Booking records are page-owned: Calendar loads its visible month and
       // By-trip its selected day. Never download a 120-day booking blob at boot.
