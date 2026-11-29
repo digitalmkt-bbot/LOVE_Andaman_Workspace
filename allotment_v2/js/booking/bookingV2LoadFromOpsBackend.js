@@ -352,8 +352,19 @@ function bookingV2OpsAttachWriteInvalidation(){
     }
     if(OPS_WRITE_BOOKING.test(kind)) _opsDropBookingAggregates();
   });
+  /* §ckLiveFirst · the check-in screen asks for a changed booking ahead of the hand-over (ops/70-ops-changes.js): the booking
+     is noted for the next read with no timer (the screen's redraw reads it at once, _opsRemoteBookingsFlush), and the
+     hand-over that follows does not read it a second time */
+  window._opsRemoteBookingMark=function(change){
+    if(!change || change.kind!=='booking' || !change.entity_id || change.action==='deleted') return;
+    _opsRemoteBookingIds[String(change.entity_id)]=true;
+    var at=change.changed_at||new Date(Date.now()-60000).toISOString();
+    if(!_opsRemoteBookingSince || at<_opsRemoteBookingSince) _opsRemoteBookingSince=at;
+    change.__bookingRead=true;
+  };
   if(window.laOps.onChange) window.laOps.onChange(function(change){
     if(!change || change.kind!=='booking' || !change.entity_id) return;
+    if(change.__bookingRead) return;
     var id=String(change.entity_id);
     if(change.action==='deleted'){ _opsRemoveBooking(id); _opsRemoteBookingIds[id]='deleted'; }
     else _opsRemoteBookingIds[id]=true;

@@ -238,6 +238,33 @@
     repaintCheckin(change);
   }
   function release(){ var h = held; held = []; h.forEach(deliver); }
+  /* §ckLiveFirst (2026-11-29) · owner, after §ckLiveMerge measured 2-4 s from one device to the other: "มันไม่ควรจะช้า".
+     Railway's HTTP log of that minute: on every change each open window (about 40) handed the row to every module at the
+     same instant, and each asked again for what it shows (seat-locks, seat-lock-groups, availability, pier-money, b2c issues,
+     calendar, ...). The backend is one process: requests that take 20 ms alone took 1.5-1.9 s in that pile, and the check-in
+     screen's read of the changed booking stood in the same queue. So, for another person's change:
+     · a check-in screen showing that day reads the changed booking and draws AT ONCE, before anything else is asked;
+     · the hand-over to the modules (their caches, their own reloads) follows LATER_MIN_MS to LATER_MIN_MS + LATER_SPAN_MS
+       later, a different moment in each window, so the windows no longer ask together. Changes that come while one
+       hand-over waits go with it, in order. The check-in screen draws once more after it (the figures the modules reload).
+     This window's own writes are handed over at once, as before. */
+  var LATER_MIN_MS = 1500, LATER_SPAN_MS = 2500, later = [], laterTimer = null;
+  function handLater(){ laterTimer = null; var q = later; later = []; q.forEach(deliver); flushDraw(); }
+  function bookingFirst(change){
+    if(change.kind !== 'booking' || change.action === 'deleted' || !change.entity_id) return;
+    if(!CHECKIN_DAY[activeView()] || typeof window._opsRemoteBookingMark !== 'function') return;
+    var dv = window[CHECKIN_DAY[activeView()]], day = (typeof dv === 'string') ? dv : '';
+    if(day && Array.isArray(change.route_days) && change.route_days.length &&
+       !change.route_days.some(function(d){ return d && d.service_date === day; })) return;
+    try{ window._opsRemoteBookingMark(change); }catch(_){ return; }
+    queueDraw();
+  }
+  function route(change){
+    if(mine(change) || later.indexOf(change) >= 0){ deliver(change); return; }
+    bookingFirst(change);
+    later.push(change);
+    if(!laterTimer) laterTimer = setTimeout(handLater, LATER_MIN_MS + Math.floor(Math.random() * LATER_SPAN_MS));
+  }
   var CARD_KINDS = { booking:1, seat_lock:1, deployment:1, route:1, boat:1, weather_closure:1 };
   function refreshCard(by){
     if(!document.body) return;
@@ -266,7 +293,7 @@
     if(cursor !== null && +change.version <= cursor) return;   // §ckSse · the stream and a poll can both bring the same row
     cursor = +change.version;
     bookingToast(change);
-    if(!holding()){ release(); deliver(change); return; }
+    if(!holding()){ release(); route(change); return; }
     held.push(change);
     if(CARD_KINDS[change.kind] && !mine(change)) refreshCard(change.changed_by ? String(change.changed_by) : '');
   }
