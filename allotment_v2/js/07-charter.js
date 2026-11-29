@@ -58,13 +58,14 @@ function openCharterModal(){
   document.getElementById('ch-from').value=TODAY_STR;
   document.getElementById('ch-to').value=TODAY_STR;
   chSetPierPill('tublamu');
+  chOwnLoad(true);   /* §chOwn · เรือเช่าใหม่ เริ่มที่ "ยังไม่จอง" */
   if(typeof chCapSummary==='function') chCapSummary(null);   /* §capHist2 · เพิ่มเรือเช่าใหม่ ไม่มีช่วงที่นั่ง */
   openModal('charter-modal');
   chSyncDates();
 }
 
 /* แก้ไขเรือที่มีอยู่ · ใช้ได้ทั้งเรือเช่าและเรือบริษัท */
-function openBoatEdit(id){
+function openBoatEdit(id, logId){   /* logId · §chOwn เปิดช่วงที่ระบุ (ปุ่ม จองกับเจ้าของแล้ว) */
   const b=(typeof getBoat==='function')?getBoat(id):null;
   if(!b){ alert('Boat not found'); return; }
   const isCharter = b.ownership==='charter';
@@ -87,17 +88,19 @@ function openBoatEdit(id){
     hint.style.display='none';
   } else {
     period.style.display='';
-    const p=chPickPeriod(b);
+    const p=(logId&&(b.log||[]).find(e=>e&&e.id===logId))||chPickPeriod(b);
     _chEditLogId=p?(p.id||''):'';
     document.getElementById('ch-from').value=p?(p.from||''):TODAY_STR;
     document.getElementById('ch-to').value=p?(p.to||''):TODAY_STR;
     document.getElementById('ch-note').value=p?(p.note||''):'';
+    chOwnLoad(!p);   /* §chOwn */
     /* บอกให้ชัดว่ากำลังแก้ช่วงไหน · เรือเช่าหลายลำมีหลายช่วง
        ถ้าไม่บอก คนแก้จะนึกว่าแก้ทั้งลำ แล้วงงว่าทำไมช่วงอื่นไม่เปลี่ยน */
     const n=(b.log||[]).filter(e=>e&&e.from).length;
     const now=(typeof TODAY_STR!=='undefined')?TODAY_STR:'';
     let which='';
     if(!p) which='ลำนี้ยังไม่มีช่วงเช่าเลย · บันทึกแล้วจะสร้างช่วงแรกให้';
+    else if(logId&&p.id===logId) which='กำลังแก้ช่วง '+chOwnRange(p);
     else if(p.from<=now&&(!p.to||p.to>=now)) which='กำลังแก้ช่วงที่คลุมวันนี้';
     else if(p.from>now) which='วันนี้ไม่อยู่ในช่วงเช่าไหนเลย · กำลังแก้ช่วงถัดไปที่ใกล้ที่สุด';
     else which='วันนี้ไม่อยู่ในช่วงเช่าไหนเลย · กำลังแก้ช่วงล่าสุดที่ผ่านมาแล้ว';
@@ -367,4 +370,65 @@ function bmCapSummary(b){
       +' · ทั้งหมด '+H.length+' ช่วง</div>'
     +'<button type="button" onclick="closeModal(\'boat-modal\');window._editBoatId=null;capMgrOpen(\''+chCapE(b.id)+'\')" title="สิ่งที่แก้ในหน้าต่างนี้แต่ยังไม่บันทึกจะไม่ถูกเก็บ">จัดการช่วงที่นั่ง ›</button>';
   bmSeatCheck();
+}
+
+/* ══ §chOwn (2026-11-29) · เรือเช่าที่เปิดขายแล้ว แต่ยังไม่ได้จองกับเจ้าของเรือ ══════════════════
+   owner: "บางครั้งเราเปิดไป แต่ยังไม่ได้จอง ... ทำเป็นแค่สัญลักษณ์สีเฉยๆ ก็ได้ ไม่ต้องถึงขั้นไปแก้ข้อมูล"
+   ไม่เพิ่มช่องใหม่ใน backend · ใช้ช่องหมายเหตุของช่วงเช่า (status-log note) ที่มีอยู่แล้ว
+   ช่วงเช่าไหนหมายเหตุขึ้นต้นด้วย CH_OWN_TAG = ยังไม่จอง → ขึ้นสีเหลืองเส้นประทุกที่ในหน้า Boat Status
+   (แถวรายการ · หัวกลุ่มเรือเช่า · ป้ายบนสุด · แผงขวา · ช่องปฏิทิน) · กด "จองแล้ว" = ลบคำนี้ออกจากหมายเหตุ
+   คนพิมพ์ "ยังไม่จองเจ้าของ" ลงหมายเหตุเองก็ได้ผลเหมือนกัน · ไม่กระทบการขายที่นั่ง เป็นแค่ป้ายเตือน */
+var CH_OWN_TAG = '⏳ยังไม่จองเจ้าของ';
+var CH_OWN_RE = /\s*⏳?\s*ยังไม่จองเจ้าของ\s*(·\s*)?/g;
+var CH_OWN_AMB = { bg:'#FFF4E0', bd:'#E9A23B', tx:'#8A4B00', stripe:'#FFE2A8' };
+function chOwnPending(e){ return !!(e && /ยังไม่จองเจ้าของ/.test(String(e.note||''))); }
+function chOwnStrip(note){ return String(note||'').replace(CH_OWN_RE,' ').replace(/\s+/g,' ').trim(); }
+function chOwnNote(note, pending){ var rest=chOwnStrip(note); return pending ? (CH_OWN_TAG + (rest?(' · '+rest):'')) : rest; }
+/* ช่วงเช่าที่ยังไม่จองและยังไม่จบ ที่ใกล้วันนี้ที่สุด · null = ไม่มีอะไรต้องเตือน */
+function chOwnPeriod(b){
+  if(!b || b.ownership!=='charter' || !Array.isArray(b.log)) return null;
+  var now=chCapToday();
+  return b.log.filter(function(e){ return e && e.from && (!e.to || e.to>=now) && chOwnPending(e); })
+    .sort(function(a,z){ return String(a.from).localeCompare(String(z.from)); })[0] || null;
+}
+function chOwnCount(){
+  return (typeof BOATS!=='undefined'&&Array.isArray(BOATS)?BOATS:[]).filter(function(b){ return !b.retired && chOwnPeriod(b); }).length;
+}
+function chOwnRange(e){ return chCapD(e.from) + (e.to&&e.to!==e.from?(' – '+chCapD(e.to)):(e.to?'':' →')); }
+var CH_OWN_ICON='<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+/* ป้ายเล็กต่อท้ายชื่อเรือในรายการ */
+function chOwnChip(b){
+  var p=chOwnPeriod(b); if(!p) return '';
+  var later=p.from>chCapToday();
+  return '<span title="ยังไม่ได้จองกับเจ้าของเรือ · ช่วงเช่า '+chCapE(chOwnRange(p))+'" style="display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:8px;font-size:9.5px;font-weight:700;background:'+CH_OWN_AMB.bg+';color:'+CH_OWN_AMB.tx+';border:1px dashed '+CH_OWN_AMB.bd+'">'
+    + CH_OWN_ICON + 'ยังไม่จองเจ้าของ' + (later?(' · เริ่ม '+chCapE(chCapD(p.from))):'') + '</span>';
+}
+/* แถบในแผงขวา · ปุ่มเปิดหน้าต่างแก้ไขช่วงนั้น โดยเลือก "จองแล้ว" ไว้ให้ · กดบันทึกอีกครั้งจึงบันทึกจริง */
+function chOwnBanner(b){
+  var p=chOwnPeriod(b); if(!p) return '';
+  return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;background:'+CH_OWN_AMB.bg+';border:1px dashed '+CH_OWN_AMB.bd+';color:'+CH_OWN_AMB.tx+';border-radius:10px;padding:5px 6px 5px 10px;font-size:11.5px">'
+    + CH_OWN_ICON.replace(/10/g,'13') + '<span><b>ยังไม่ได้จองกับเจ้าของเรือ</b> · ช่วงเช่า ' + chCapE(chOwnRange(p)) + '</span>'
+    + '<button type="button" onclick="openBoatEdit(\''+chCapE(b.id)+'\',\''+chCapE(p.id||'')+'\');chOwnSet(0)" style="margin-left:auto;height:26px;padding:0 12px;border-radius:13px;border:none;background:#0F6E56;color:#fff;font:700 11.5px inherit;font-family:inherit;cursor:pointer">✓ จองกับเจ้าของแล้ว</button></div>';
+}
+/* ปุ่มสองปุ่มในหน้าต่างเพิ่ม/แก้ไขเรือเช่า */
+function chOwnSet(pending){
+  var inp=document.getElementById('ch-own'); if(inp) inp.value=pending?'1':'0';
+  document.querySelectorAll('#ch-own-pills .loc-pill').forEach(function(p){ p.classList.toggle('on', p.getAttribute('data-own')===(pending?'1':'0')); });
+}
+/* เรียกตอนเปิดหน้าต่าง · แยกคำเตือนออกจากช่องหมายเหตุ ไปไว้ที่ปุ่มแทน */
+function chOwnLoad(isNew){
+  var n=document.getElementById('ch-note'); if(!n) return;
+  var pending = isNew ? true : /ยังไม่จองเจ้าของ/.test(n.value);
+  n.value=chOwnStrip(n.value);
+  chOwnSet(pending);
+}
+/* ปุ่มบันทึกของหน้าต่าง · ใส่คำเตือนกลับเข้าหมายเหตุชั่วขณะ ให้ตัวบันทึกเดิม (และตัวส่ง server) อ่านไป แล้วคืนช่องให้เหมือนเดิม
+   ตัวบันทึกทั้งสองแบบอ่านช่อง ch-note ทันทีตอนเรียก จึงคืนค่าได้เลยหลังเรียก แม้ตัวส่ง server จะทำงานต่อแบบ async */
+function chSaveCharter(){
+  var n=document.getElementById('ch-note'), own=document.getElementById('ch-own');
+  var period=document.getElementById('ch-period');
+  if(!n || !own || (period && period.style.display==='none')) return saveCharterBoat();
+  var shown=n.value;
+  n.value=chOwnNote(shown, own.value==='1');
+  try{ return saveCharterBoat(); } finally { n.value=shown; }
 }

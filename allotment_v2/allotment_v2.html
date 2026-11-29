@@ -1583,7 +1583,7 @@
 <!-- Dropdown portal — fixed to body, floats above everything -->
 <div id="dd-portal"></div>
 
-<script src="js/04-data-core.js?v=39ae5132"></script>
+<script src="js/04-data-core.js?v=570cd3c8"></script>
 
 <!-- ══ FLEET MODALS ══ -->
 <div class="modal-overlay" id="fl-modal-equip">
@@ -3087,11 +3087,20 @@
           <div class="form-row"><label class="form-label">วันที่สิ้นสุด <span style="color:var(--red)">*</span></label><input type="date" id="ch-to"></div>
         </div>
         <div class="form-row"><label class="form-label">หมายเหตุ</label><input type="text" id="ch-note" placeholder="เช่น เช่าจาก XXX สำหรับช่วง Songkran"></div>
+        <!-- §chOwn · เก็บในหมายเหตุของช่วงเช่า (07-charter.js) · ไม่มีช่องใหม่ใน backend -->
+        <div class="form-row"><label class="form-label">จองกับเจ้าของเรือแล้วหรือยัง</label>
+          <div style="display:flex;gap:6px;flex-wrap:wrap" id="ch-own-pills">
+            <div class="loc-pill" data-own="1" onclick="chOwnSet(1)">⏳ ยังไม่จอง</div>
+            <div class="loc-pill" data-own="0" onclick="chOwnSet(0)">✓ จองแล้ว</div>
+          </div>
+          <input type="hidden" id="ch-own" value="0">
+          <div style="font-size:11px;color:#6B7385;margin-top:5px">ขายที่นั่งได้ตามปกติทั้งสองแบบ · ยังไม่จอง = ติดป้ายสีเหลืองในหน้า Boat Status จนกว่าจะเปลี่ยนเป็นจองแล้ว</div>
+        </div>
       </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('charter-modal')">ยกเลิก</button>
-      <button class="btn btn-primary" onclick="saveCharterBoat()">บันทึก</button>
+      <button class="btn btn-primary" onclick="chSaveCharter()">บันทึก</button>
     </div>
   </div>
 </div>
@@ -3174,7 +3183,7 @@
   </div>
 </div>
 
-<script src="js/07-charter.js?v=4f2af328"></script>
+<script src="js/07-charter.js?v=89153ef1"></script>
 <!-- Doc Inline Edit Popup -->
 <div class="doc-edit-popup" id="doc-edit-popup">
   <div class="dep-title" id="dep-title">แก้ไขเอกสาร</div>
