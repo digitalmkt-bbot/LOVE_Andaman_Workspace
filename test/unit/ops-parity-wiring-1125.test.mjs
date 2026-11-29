@@ -21,7 +21,8 @@ const VANS = fs.readFileSync('allotment_v2/js/ops/34-ops-vans.js', 'utf8');
 const VANJOBS = fs.readFileSync('allotment_v2/js/ops/35-ops-van-jobs.js', 'utf8');
 const PLATE = fs.readFileSync('allotment_v2/js/ops/39-ops-rc-day-plate.js', 'utf8');
 const EXEC = fs.readFileSync('allotment_v2/js/ops/99-ops-exec-board.js', 'utf8');
-const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setTimeout(r, 0)); };
+// §redrawLater (00-ops-core.js) draws 40 ms after the reads land, so the wait ends well after it.
+const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 120)); };
 
 /* a document with one focused element and focusout listeners */
 function fakeDoc({ active = null, hosts = {} } = {}) {

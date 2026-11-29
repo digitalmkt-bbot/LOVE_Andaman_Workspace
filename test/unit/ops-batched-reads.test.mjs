@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const flush = async () => { for (let i = 0; i < 10; i++) { await new Promise((r) => setTimeout(r, 5)); await new Promise((r) => setImmediate(r)); } };
+// The answer's redraw is a timer (93-ops-w6c-boats.js redraw: 60 ms; 00-ops-core.js §redrawLater: 40 ms), so the wait ends well after it.
+const flush = async () => { for (let i = 0; i < 10; i++) { await new Promise((r) => setTimeout(r, 5)); await new Promise((r) => setImmediate(r)); } await new Promise((r) => setTimeout(r, 120)); };
 const qs = (q) => (q ? '?' + Object.keys(q).map((k) => k + '=' + q[k]).join('&') : '');
 
 function capRuntime({ batch = true } = {}) {
