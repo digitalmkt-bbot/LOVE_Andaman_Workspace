@@ -6979,8 +6979,16 @@ function bsCalToday(){
   window.bsCalDate=new Date(TODAY_STR);
   if(typeof renderBoatDetailPink==='function')renderBoatDetailPink();
 }
-function bsCellClick(ds,logId){
+function bsCellClick(ds,logId,direct){
   if(!selBoatId)return;
+  /* §chOwnCell · เรือเช่า กดวันในช่วงเช่า = กล่องเลือก ยังไม่จอง / จองแล้ว (07-charter.js) · direct=1 ข้ามไปฟอร์มสถานะเดิม */
+  if(!direct&&logId&&typeof chOwnPop==='function'){
+    const _b=getBoat(selBoatId);
+    if(_b&&_b.ownership==='charter'){
+      const _ev=window.event, _cell=_ev&&_ev.currentTarget&&_ev.currentTarget.getBoundingClientRect?_ev.currentTarget:null;
+      if(chOwnPop(selBoatId,logId,ds,_cell)) return;
+    }
+  }
   // Always open ADD modal pre-filled with the clicked date.
   // This avoids the confusing UX where editing a long-running entry
   // changes the color across many days at once.

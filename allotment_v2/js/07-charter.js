@@ -432,3 +432,56 @@ function chSaveCharter(){
   n.value=chOwnNote(shown, own.value==='1');
   try{ return saveCharterBoat(); } finally { n.value=shown; }
 }
+
+/* ══ §chOwnCell (2026-11-29) · owner: "ทำไมไม่ทำให้กดตรงวันที่เลย"
+   เรือเช่า · กดวันที่ในปฏิทินที่อยู่ในช่วงเช่า → กล่องเล็กข้างช่องนั้น สลับ ยังไม่จอง / จองแล้ว ได้ทันที (ทั้งช่วงเช่า)
+   ยังมีลิงก์ "เพิ่ม / แก้สถานะวันนี้" = พฤติกรรมเดิมของการกดช่อง · ช่องนอกช่วงเช่า กดแล้วเหมือนเดิม
+   บันทึก = PATCH …/status-log/{id} ส่งวันเดิม + หมายเหตุใหม่ (ทางเดียวกับหน้าต่างแก้ไขเรือเช่า) */
+function chOwnPopClose(){ var o=document.getElementById('chown-pop'); if(o) o.remove(); document.removeEventListener('mousedown', chOwnPopOut, true); }
+function chOwnPopOut(e){ var o=document.getElementById('chown-pop'); if(o && !o.contains(e.target)) chOwnPopClose(); }
+function chOwnPop(boatId, logId, ds, anchor){
+  var b=(typeof getBoat==='function')?getBoat(boatId):null; if(!b) return false;
+  var e=(b.log||[]).find(function(x){ return x && x.id===logId; }); if(!e) return false;
+  chOwnPopClose();
+  var pend=chOwnPending(e);
+  var btn=function(on, val, txt, onBg, onFg, onBd){
+    return '<button type="button" onclick="chOwnMark(\''+chCapE(boatId)+'\',\''+chCapE(logId)+'\','+val+')" style="flex:1;height:34px;border-radius:17px;font:700 12px inherit;font-family:inherit;cursor:pointer;'
+      +(on?('background:'+onBg+';color:'+onFg+';border:1.5px '+(val?'dashed ':'solid ')+onBd):'background:#fff;color:#3E4658;border:1px solid #CFCFC8')+'">'+txt+'</button>';
+  };
+  var o=document.createElement('div'); o.id='chown-pop';
+  o.style.cssText='position:fixed;z-index:9500;width:270px;background:#fff;border:1px solid #E4E1D9;border-radius:12px;box-shadow:0 14px 40px rgba(2,10,30,.28);padding:12px 12px 10px;font-family:\'DM Sans\',\'IBM Plex Sans Thai\',sans-serif;color:#0F1B3D';
+  o.innerHTML='<div style="font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#8A8F9C">เรือเช่า · '+chCapE(b.name||'')+'</div>'
+    +'<div style="font-size:13px;font-weight:700;margin:2px 0 8px">ช่วงเช่า '+chCapE(chOwnRange(e))+'</div>'
+    +'<div style="font-size:11px;color:#6B7385;margin-bottom:6px">จองกับเจ้าของเรือแล้วหรือยัง</div>'
+    +'<div style="display:flex;gap:6px">'
+      +btn(pend,1,'⏳ ยังไม่จอง',CH_OWN_AMB.bg,CH_OWN_AMB.tx,CH_OWN_AMB.bd)
+      +btn(!pend,0,'✓ จองแล้ว','#EAF6F1','#0F6E56','#0F6E56')
+    +'</div>'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:11.5px">'
+      +'<a href="javascript:void(0)" onclick="chOwnPopClose();bsCellClick(\''+chCapE(ds)+'\',\''+chCapE(logId)+'\',1)" style="color:#185FA5;font-weight:600;text-decoration:none">+ เพิ่ม / แก้สถานะวันที่ '+chCapE(chCapD(ds))+'</a>'
+      +'<button type="button" onclick="chOwnPopClose()" style="border:none;background:none;color:#8A8F9C;cursor:pointer;font-size:16px;line-height:1">×</button></div>';
+  document.body.appendChild(o);
+  var r=anchor&&anchor.getBoundingClientRect?anchor.getBoundingClientRect():{left:innerWidth/2-135,right:innerWidth/2+135,top:innerHeight/2,bottom:innerHeight/2};
+  var w=o.offsetWidth, h=o.offsetHeight;
+  var left=Math.min(Math.max(8, r.left+(r.right-r.left)/2-w/2), innerWidth-w-8);
+  var top=(r.bottom+6+h<innerHeight)?(r.bottom+6):Math.max(8, r.top-h-6);
+  o.style.left=left+'px'; o.style.top=top+'px';
+  setTimeout(function(){ document.addEventListener('mousedown', chOwnPopOut, true); },0);
+  return true;
+}
+function chOwnMark(boatId, logId, pending){
+  var b=(typeof getBoat==='function')?getBoat(boatId):null; if(!b) return;
+  var e=(b.log||[]).find(function(x){ return x && x.id===logId; }); if(!e) return;
+  chOwnPopClose();
+  if(chOwnPending(e)===!!pending) return;
+  var note=chOwnNote(e.note, !!pending);
+  var done=function(){ e.note=note||null; if(typeof flAudMark==='function') flAudMark([e.id],'u'); if(typeof renderBoats==='function') renderBoats(); };
+  var O=window.laOps;
+  if(!(O && O.enabled && O.enabled())){ done(); if(typeof save==='function') save('config'); return; }
+  var path='/v1/boats/'+encodeURIComponent(boatId)+'/status-log/'+encodeURIComponent(logId);
+  O.anyway(function(extra){
+    return O.queue(function(){ return O.patch(path, Object.assign({ from_date:e.from, to_date:e.to, note:note||null }, extra||{})); });
+  }, { charter_overlap:{ flag:'overlap_anyway' }, open_work:{ flag:'plan_ahead' } }, {}).then(function(){
+    done(); if(O.wrote) O.wrote('boat');
+  }).catch(function(err){ if(err && err.declined) return; O.fail('Could not save the charter period', err); });
+}
