@@ -216,7 +216,7 @@
     toServer: function(r){
       return { class_id: r.classId, licence_no: text(r.no), issued_on: nul(r.issuedAt), expires_on: nul(r.exp), issuer: nul(r.issuer), note: nul(r.note) };
     },
-    onCommit: function(){ licCache = {}; }
+    onCommit: function(){ licForget(); }   // §pjDrawOnce: every save of the pier screens committed here, so each crew pick threw away all 7 boats' checks
   });
   P.onRemap(function(kind, oldId, newId){
     if(kind === 'staff') arr('PIER_LICENSES').forEach(function(l){ if(l.staffId === oldId) l.staffId = newId; });
@@ -230,12 +230,21 @@
         return { id: l.id, staffId: l.staff_id, classId: l.class_id, no: l.licence_no || '', exp: l.expires_on || '', issuedAt: l.issued_on || '',
                  issuer: l.issuer || '', note: l.note || '', srv: { exp: l.expires_on || '', state: l.state || '', days: l.days_left, at: O.today() } };
       }));
+      licSig = null; licForget();
     });
   });
 
   /* the licence check of a boat's crew (plCheckBoat) is the server's; the screen draws the old answer
      until the new one arrives, then draws again */
   var licCache = {};
+  /* §pjDrawOnce · a check's answer depends on the boat, its crew (both in the key) and the licences with their classes and types.
+     Forget the answers only when one of those lists changed, not on every save (a crew pick makes a new key by itself). */
+  var licSig = null;
+  function licForget(){
+    var s = '';
+    try{ s = JSON.stringify(['PIER_LICENSES', 'PIER_LIC_CLASSES', 'PIER_LIC_TYPES'].map(function(n){ return window[n] || null; })); }catch(_){ s = String(Math.random()); }
+    if(s !== licSig){ licSig = s; licCache = {}; }
+  }
   /* plState(l): ok | soon | bad | noexp. The server works it out for today in Asia/Bangkok (licence `state`, `days_left`,
      GET …/licences) with the pier's warning days; the browser used its own clock. Used only while the row's expiry is still the
      one the server judged (a date being edited uses the legacy test). */
@@ -268,7 +277,7 @@
       O.call('POST', '/v1/pier-office/boats/' + enc(boatId) + '/licence-check', { crew: ids }).then(function(notes){
         licCache[key] = { notes: (notes || []).map(function(n){ return { lv: n.level, t: n.text }; }) };
       }, function(){ licCache[key] = { notes: null, failed: true }; }).then(function(){
-        var fn = window.renderPierJob; if(typeof fn === 'function' && !P.busy()) guarded(fn);
+        if(P.drawSoon) P.drawSoon('renderPierJob'); else { var fn = window.renderPierJob; if(typeof fn === 'function' && !P.busy()) guarded(fn); }   // §pjDrawOnce
       });
     }
     return L.plCheckBoat ? L.plCheckBoat.apply(this, arguments) : [];

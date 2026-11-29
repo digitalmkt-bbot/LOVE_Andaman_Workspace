@@ -30,7 +30,7 @@
     w.__w5f = true; w.__orig = orig; window[name] = w;
   }
   function jview(date, bid){ return O.pierJob.state.views[date + '::' + bid] || null; }
-  function again(){ if(!P.busy || !P.busy()){ try{ if(typeof window.renderPierJob === 'function') window.renderPierJob(); }catch(_){} } }
+  function again(){ if(P.drawSoon){ P.drawSoon('renderPierJob'); return; } if(!P.busy || !P.busy()){ try{ if(typeof window.renderPierJob === 'function') window.renderPierJob(); }catch(_){} } }   // §pjDrawOnce
 
   /* ── pjChtrOf: the charter on a boat ────────────────────────────────── */
   wrap('pjChtrOf', function(orig, B){

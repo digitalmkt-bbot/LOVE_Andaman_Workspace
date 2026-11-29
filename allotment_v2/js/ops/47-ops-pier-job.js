@@ -464,6 +464,7 @@
      w5-f: the long-tail head count of pjPrep (lt) is booked.join_heads. Not the server's yet: the guide languages of
      pjPax are the server's spelling (EN, RU, CN, the typed one) without pckLangNorm's tidying. */
   var day = { by: {}, cbs: {} };
+  function drawJob(){ if(P.drawSoon) P.drawSoon('renderPierJob'); else if(typeof window.renderPierJob === 'function') window.renderPierJob(); }
   function dkey(pier, date){ return pier + '|' + date; }
   O.onWrite(function(){ Object.keys(day.by).forEach(function(k){ day.by[k].old = true; }); });
   function wantBoats(pier, date, redraw){
@@ -471,7 +472,7 @@
     var k = dkey(pier, date), e = day.by[k];
     if(e && !e.loading && !e.old) return;             // current: nothing to ask, nothing to draw again
     // who draws again when the answer comes (once): the caller's screen, else the job page
-    var cb = redraw || function(){ if(typeof window.renderPierJob === 'function') window.renderPierJob(); };
+    var cb = redraw || drawJob;   // §pjDrawOnce: one shared fn (the queue keeps one) and one draw with the other answers
     var q = day.cbs[k] || (day.cbs[k] = []); if(q.indexOf(cb) < 0 && (redraw || !q.length)) q.push(cb);
     if(e && e.loading) return;
     if(!e) e = day.by[k] = { boats: {}, fleet: {}, old: true };

@@ -153,6 +153,7 @@ test('licence check: the server answers, and the job screen is drawn again', asy
   assert.equal(rt.w.plCheckBoat('b1', ['ps_1'])[0].t, 'legacy', 'until the answer arrives');
   await rt.flush();
   assert.deepEqual(J(rt.w.plCheckBoat('b1', ['ps_1'])), [{ lv: 'warn', t: 'soon' }]);
+  await new Promise((r) => setTimeout(r, 160)); await rt.flush();   // §pjDrawOnce: one draw ~120 ms after the answers land
   assert.ok(rt.legacy.includes('renderPierJob'));
   assert.deepEqual(rt.calls.filter((c) => c.path.includes('licence-check')).map((c) => c.body), [{ crew: ['ps_1'] }]);
 });
@@ -747,4 +748,30 @@ test('§poRpFleetItem: poRpInvOf answers the stock read\'s fleet_item (legacy FL
   assert.deepEqual(J(rt.w.poRpInvOf({ id: 'pi_a', pier: PIER })), { id: 'inv_1', name: 'mask strap retainer', partNo: 'DBZ01', cost: 8.46 });
   assert.equal(rt.w.poRpInvOf({ id: 'pi_t', pier: PIER }), null);
   assert.deepEqual(J(rt.w.poRpInvOf({ id: 'pi_new', pier: PIER })), { legacy: 1 });
+});
+
+/* §pjDrawOnce (2026-11-29, "ใส่ใบงานเรือช้า") · after one crew pick the 7 boats' licence checks each redrew the whole job sheet.
+   Answers that land together draw it once, and a save that does not touch the licences keeps the answers already had. */
+test('§pjDrawOnce: seven licence answers draw the job sheet once; a save keeps the checks', async () => {
+  const answers = {};
+  for (let i = 1; i <= 7; i++) answers['POST /v1/pier-office/boats/b' + i + '/licence-check'] = [];
+  const rt = runtime({ answers });
+  let draws = 0;
+  rt.w.renderPierJob = () => { draws++; };
+  await boot(rt);
+  for (let i = 1; i <= 7; i++) rt.w.plCheckBoat('b' + i, ['ps_1']);
+  await rt.flush();
+  await new Promise((r) => setTimeout(r, 160)); await rt.flush();
+  assert.equal(draws, 1, 'one draw for the seven answers');
+  const asked = () => rt.calls.filter((c) => c.path.includes('licence-check')).length;
+  assert.equal(asked(), 7);
+  rt.w.laOps.pier.specs.forEach((s) => { if (s.commit) s.commit(); });   // what every save does at its end
+  for (let i = 1; i <= 7; i++) rt.w.plCheckBoat('b' + i, ['ps_1']);
+  await rt.flush();
+  assert.equal(asked(), 7, 'no new checks: the licences did not change');
+  rt.w.PIER_LICENSES.push({ id: 'l9', staffId: 'ps_1', classId: 'c1', no: 'X', exp: '2027-01-01' });
+  rt.w.laOps.pier.specs.forEach((s) => { if (s.commit) s.commit(); });
+  rt.w.plCheckBoat('b1', ['ps_1']);
+  await rt.flush();
+  assert.equal(asked(), 8, 'a licence changed: asked again');
 });
