@@ -88,6 +88,9 @@
       if(!(e && e.status === 403)) O.fail('Pier office not read', e);
     }).then(function(){
       delete inflight[key];
+      /* §paDrawFast (2026-11-29) · the roster's reads (pier office, roster, notes, pay) land one by one and each drew the whole
+         table again (4 draws per open). Its answers now share one draw (P.drawSoon, 120 ms, not while typing). Other views as before. */
+      if(view === 'renderPierAtt' && P.drawSoon){ P.drawSoon(view); return; }
       var fn = window[view]; if(typeof fn === 'function' && !P.busy()) guarded(fn);
     });
   }

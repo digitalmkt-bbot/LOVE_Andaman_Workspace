@@ -63390,7 +63390,14 @@ function paRoutesByCode(code){
 function paRouteByCode(code){ return paRoutesByCode(code)[0]||null; }
 /* ข้อมูลของรหัสหนึ่งตัว · ทะเบียนรหัสมาก่อน แล้วค่อยถามเส้นทาง
    คืนรูปเดียวกับสมาชิกของ PIER_CODES เพื่อให้ที่เรียกใช้ไม่ต้องแยกสองทาง */
+/* §paDrawFast · ระหว่างวาดตารางหนึ่งรอบ รหัสเดียวกันถูกถามซ้ำหลายพันครั้ง (ทุกช่อง × 2) และแต่ละครั้งไล่ทุกเส้นทาง
+   จำคำตอบไว้เฉพาะระหว่างรอบวาด (renderPierAtt เปิด/ปิดเอง) · นอกรอบวาดถามสดเหมือนเดิม */
+var _paMetaMemo=null;
 function paCodeMeta(code){
+  if(_paMetaMemo){ var _k='c:'+code; if(_k in _paMetaMemo) return _paMetaMemo[_k]; return (_paMetaMemo[_k]=paCodeMeta0(code)); }
+  return paCodeMeta0(code);
+}
+function paCodeMeta0(code){
   // เส้นทางมาก่อน · PP ในทะเบียนเดิมแปลว่า "ลงเรือ" ซึ่งเป็นความหมายที่เรากำลังเลิกใช้
   // ถ้ามีเส้นทางถือรหัสนี้อยู่ ให้ความหมายของเส้นทางชนะเสมอ
   var rs=paRoutesByCode(code);
@@ -63507,9 +63514,9 @@ function paEnsureNightCode(){
 }
 /* §pierRotate · ดัชนีของหนึ่งวัน · อ่านตรงจาก PIER_JOB ไม่ต้องวน poBoats() ต่อช่อง
    {byStaff:{sid:{boat,pier}}, piers:{pier:1}}  ครอบทั้ง 3 ท่าในรอบเดียว */
-function paDayIdx(date){
+function paDayIdx(date, keys){
   var E={byStaff:{}, piers:{}}, pre=String(date)+'::';
-  Object.keys(PIER_JOB||{}).forEach(function(k){
+  (keys||Object.keys(PIER_JOB||{})).forEach(function(k){
     if(k.indexOf(pre)!==0) return;
     var o=PIER_JOB[k]; if(!o || typeof o!=='object') return;
     var bid=k.slice(pre.length);
@@ -63532,7 +63539,13 @@ function paDayIdx(date){
   });
   return E;
 }
-function paIndex(days){ var m={}; (days||[]).forEach(function(d){ m[d.s]=paDayIdx(d.s); }); return m; }
+/* §paDrawFast (2026-11-29) · paIndex เดิมไล่ key ของ PIER_JOB ทั้งก้อน (ทุกวันที่เคยมีใบงาน) ใหม่ทุกวันของรอบ = 30 รอบต่อการวาด
+   ตอนนี้แบ่ง key ตามวันครั้งเดียว แล้วให้แต่ละวันดูเฉพาะ key ของวันนั้น · ผลเหมือนเดิมทุกตัว */
+function paIndex(days){
+  var by={};
+  Object.keys(PIER_JOB||{}).forEach(function(k){ var i=k.indexOf('::'); if(i<0) return; var d=k.slice(0,i); (by[d]||(by[d]=[])).push(k); });
+  var m={}; (days||[]).forEach(function(d){ m[d.s]=paDayIdx(d.s, by[d.s]||[]); }); return m;
+}
 /* วันนี้ท่านี้มีใบงานบันทึกไว้แล้วหรือยัง */
 function paHasJob(date, pier, E){ E=E||paDayIdx(date); return !!E.piers[pier]; }
 /* ค่าของช่องหนึ่ง · {c, src, boat, atPier}
@@ -64301,6 +64314,14 @@ function paRowTotal(w, cnt){ cnt=cnt||{}; return w + (cnt.OFF||0) + (cnt.PH||0);
 
 var _paTab='roster';
 function renderPierAtt(pier){
+  var _memoOwner=!_paMetaMemo; if(_memoOwner) _paMetaMemo={};   // §paDrawFast
+  try{
+    // §paDrawFast · laOps.tokenHold = the sign-in token is read once for the whole draw (00-ops-core.js §opsTokHold)
+    var O=window.laOps;
+    return (O && typeof O.tokenHold==='function') ? O.tokenHold(function(){ return renderPierAtt0(pier); }) : renderPierAtt0(pier);
+  } finally { if(_memoOwner) _paMetaMemo=null; }
+}
+function renderPierAtt0(pier){
   paEnsureMtCode(); paEnsureNightCode(); paEnsureWsLt(); paEnsureSrPay(); paEnsureLtSplit(); paEnsureNoteMig(); paSkinApply();
   if(pier) _poPier=pier;
   var P=PO_PIERS.filter(function(p){ return p.k===_poPier; })[0]||PO_PIERS[0];
