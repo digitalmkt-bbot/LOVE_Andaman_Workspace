@@ -12,7 +12,7 @@ function bookingV2B2COpen(){
       + `<div class="b2ci-h"><b>${esc(code)}</b> &middot; ${esc(bk.leadPax||'—')}${pax?(' &middot; '+pax+' pax'):''}<span>${esc(bookingV2B2CWhen(p.at))}</span></div>`
       + `<div class="b2ci-s">${esc(rName(t.routeId))} &middot; ${esc(dLbl(x.date))}</div>`
       + `<div class="b2cl">${bookingV2B2CBodyHtml(bk,p,x.date)}</div>`
-      + `<div class="b2ci-a"><button onclick="bookingV2B2CGo('${esc(bk.id)}')">${p.moved?('ไปที่ '+esc(dLbl(x.date))+' &rarr;'):'เปิดในหน้าวันนั้น &rarr;'}</button>`
+      + `<div class="b2ci-a"><button onclick="bookingV2B2CGo('${esc(bk.id)}','${esc(x.date)}')">${p.moved?('ไปที่ '+esc(dLbl(x.date))+' &rarr;'):'เปิดในหน้าวันนั้น &rarr;'}</button>`
       + (can?`<button class="ok" onclick="bookingV2B2CSeen('${esc(bk.id)}')">&#10003; รับทราบ</button>`:'')+`</div></div>`;
   };
   const moved=L.filter(x=>x.p.moved).sort((a,b)=>a.date.localeCompare(b.date));

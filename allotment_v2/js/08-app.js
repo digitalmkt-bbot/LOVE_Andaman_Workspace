@@ -51340,7 +51340,8 @@ function _btOtherSection(date, rows, rids){
       ? `<span style="background:#FFF6E5;color:#A05A1A;font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px">รออนุมัติ</span>` : '';
     const pay = (typeof bookingV2PayLabel==='function' && b.paymentStatus) ? bookingV2PayLabel(b.paymentStatus) : (b.paymentStatus||'');
     const tot = Number(r.subtotal || b.total || 0);
-    return `<tr class="t2-row" onclick="bookingV2OpenDetail('${esc(b.id)}')">
+    /* §b2cGo (2026-11-29) · data-al = the booking id, so "go to booking" (bookingV2GoBooking, B2C changes) finds transfer / city-tour rows too */
+    return `<tr class="t2-row" data-al="${esc(b.id)}" onclick="bookingV2OpenDetail('${esc(b.id)}')">
       <td><span class="t2-mono t2-vch">${esc(b.voucherRef||b.id)}</span></td>
       <td class="t2-ag" style="padding:0">${agCell}</td>
       <td class="t2-cu">${esc(b.leadPax||b.customerName||'—')} ${pend}</td>
