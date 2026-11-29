@@ -6721,6 +6721,7 @@ function renderBoats(){
   const _chip='height:28px;padding:0 12px;border-radius:14px;display:inline-flex;align-items:center;font:700 11.5px inherit;font-family:inherit;border:1px solid transparent;cursor:pointer';
   const _ring=(v)=>boatSt===v?'box-shadow:0 0 0 2px #fff;':'';
   const _partners=new Set(allCharter.map(c=>c.charter_co||c.owner||'')).size||0;
+  const _chOwnN=(typeof chOwnPeriod==='function')?allCharter.filter(c=>!c.retired&&chOwnPeriod(c)).length:0;   /* §chOwn · เรือเช่าที่ยังไม่จองกับเจ้าของ */
   const _retired=BOATS.filter(b=>b.retired).length;
   const headerBar=`<style>
     #view-boats{padding:18px 18px 0;background:#16265C;min-height:100%;font-family:'DM Sans','IBM Plex Sans Thai',sans-serif}
@@ -6751,6 +6752,7 @@ function renderBoats(){
       <button onclick="bsChipSt('fixing')" title="Show only boats being fixed${inShop?' · '+inShop+' in shop':''}" style="${_chip};background:#FBEBD3;color:#7A4300;${_ring('fixing')}">Fixing<b style="font-weight:800;margin-left:6px">${fixCount}</b></button>
       <button onclick="bsChipSt('unavailable')" title="Show only unavailable boats" style="${_chip};background:#FBE0DD;color:#8E2A20;${_ring('unavailable')}">Unavailable<b style="font-weight:800;margin-left:6px">${unavCount}</b></button>
       <span title="${_partners} partner${_partners===1?'':'s'}${_retired?' · '+_retired+' retired':''}" style="${_chip};cursor:default;background:rgba(255,255,255,.10);color:#E8EBF7;border-color:rgba(255,255,255,.14)">Charter<b style="font-weight:800;margin-left:6px">${allCharter.length}</b></span>
+      ${_chOwnN?`<button onclick="var h=document.querySelector('#bs-list-panel [data-chhd]');if(h)h.scrollIntoView({block:'start',behavior:'smooth'})" title="เรือเช่าที่เปิดขายแล้วแต่ยังไม่ได้จองกับเจ้าของเรือ · กดเพื่อไปที่รายการเรือเช่า" style="${_chip};background:#FFF4E0;color:#8A4B00;border:1px dashed #E9A23B">ยังไม่จองเจ้าของ<b style="font-weight:800;margin-left:6px">${_chOwnN}</b></button>`:''}
       <button onclick="openCharterModal()" style="height:36px;padding:0 16px;border:none;border-radius:18px;background:#fff;color:#16265C;font:700 12px inherit;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px">
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>เรือเช่า
       </button>
@@ -6837,7 +6839,7 @@ function renderBoats(){
     return`<div data-bid="${b.id}" data-q="${escB(((b.name||'')+' '+(b.type||'')).toLowerCase())}" onclick="selectBoat('${b.id}')" style="display:flex;align-items:center;gap:10px;min-height:54px;box-sizing:border-box;padding:7px 12px;cursor:pointer;border-bottom:1px solid #ECEBE6;background:${isSel?'#E8F3FB':'#fff'};${isSel?'box-shadow:inset 3px 0 0 #1272B3;':''}${isCharterInactive?'opacity:.65;':''}">
       <div style="width:32px;height:32px;border-radius:50%;background:${c};color:white;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;${avatarFilter}">${init}</div>
       <div style="flex:1;min-width:0">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font-size:13px;font-weight:600;color:#0F1B3D">${b.name}</span>${asnBadge}${projChip}</div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font-size:13px;font-weight:600;color:#0F1B3D">${b.name}</span>${asnBadge}${projChip}${isCharter&&typeof chOwnChip==='function'?chOwnChip(b):''}</div>
         <div style="display:flex;align-items:center;gap:5px;margin-top:2px;flex-wrap:wrap;overflow:hidden">
           <span style="font-size:11px;color:#5B6170">${metaLeft}</span>
           ${locPill?'<span style="color:#9A9A92;font-size:10px">·</span>'+locPill:''}
@@ -6896,6 +6898,7 @@ function renderBoats(){
     charterHtml=`<div data-chhd="1" style="display:flex;align-items:center;gap:8px;padding:8px 14px;background:#F1EEF9;border-bottom:1px solid #ECEBE6">
       <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#3E2A78">เรือเช่า</span>
       <span style="font-size:11px;color:#5B6170">${charterBoats.length} boat${charterBoats.length===1?'':'s'}</span>
+      ${_chOwnN?`<span title="เปิดขายแล้วแต่ยังไม่ได้จองกับเจ้าของเรือ" style="display:inline-flex;align-items:center;gap:3px;padding:1px 8px;border-radius:9px;font-size:10.5px;font-weight:700;background:#FFF4E0;color:#8A4B00;border:1px dashed #E9A23B">⏳ ${_chOwnN} ลำยังไม่จองเจ้าของ</span>`:''}
       <button onclick="openCharterModal()" style="margin-left:auto;height:28px;background:#fff;color:#0F1B3D;border:1px solid #CFCFC8;border-radius:14px;padding:0 11px;font:600 11.5px inherit;font-family:inherit;cursor:pointer">+ เพิ่ม</button>
     </div>`+chGroupedRows(charterBoats,buildBoatRow,dim);
   }
@@ -7203,6 +7206,7 @@ function renderBoatDetailPink(){
   const _bsFill={available:['#DDF1EA','#0B3D2E','#EEF8F4','#0B3D2E'],fixing:['#E0A040','#3D2A05','#F5DDB2','#5C4310'],unavailable:['#A1271F','#FFFFFF','#EDB5AF','#5A120D']};
   const _bsStLbl={available:'Available',fixing:'Fixing',unavailable:'Unavailable'};
   const _bsNoTag='<span style="height:11px"></span>';
+  let _chOwnCal=false;   /* §chOwn · มีช่องลายเหลืองในปีนี้ → โชว์คำอธิบายใต้ปฏิทิน */
   const bsMonth=(mo)=>{
     const first=new Date(yr,mo,1).getDay(), n=new Date(yr,mo+1,0).getDate();
     let cells='', nFix=0, nUn=0;
@@ -7234,6 +7238,10 @@ function renderBoatDetailPink(){
           stTxt+=' · จากใบงาน '+_jb.jobBlockNos+((_jb.jobBlock||[]).some(j=>j.plan)?' (วางไว้ล่วงหน้า ยังไม่กด Start)':'');
         }
         if(stv==='fixing') nFix++; else if(stv==='unavailable') nUn++;
+        /* §chOwn · ช่วงเช่าที่ยังไม่จองกับเจ้าของ = ลายเหลือง + ขอบประ */
+        if(isCharter&&logEntry&&typeof chOwnPending==='function'&&chOwnPending(logEntry)){
+          bg=`repeating-linear-gradient(135deg,${bg} 0 5px,#FFE2A8 5px 8px)`; ring='inset 0 0 0 1.5px #E9A23B'; stTxt+=' · ยังไม่ได้จองกับเจ้าของเรือ'; _chOwnCal=true;
+        }
       }
       if(isToday) ring='inset 0 0 0 2px #0F1B3D'+(dark?', inset 0 0 0 3px #fff':'');
       cells+=`<div onclick="bsCellClick('${ds}',${logId?`'${logId}'`:'null'})" title="${ds} · ${stTxt}${pr?' · '+_bsPierFull(pr):''}" style="height:34px;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;background:${bg};color:${fg};box-shadow:${ring}"><span style="font:${isToday?700:400} 11px/1 'DM Mono',monospace">${d}</span>${tag}</div>`;
@@ -7349,6 +7357,7 @@ function renderBoatDetailPink(){
       <div style="flex:1;min-width:0">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:18px;font-weight:700">${b.name}</span><button onclick="openBoatEdit('${b.id}')" title="${isCharter?'แก้ไขเรือเช่า':'แก้ไขชื่อ ประเภท ที่นั่ง ท่า'}" style="background:none;border:none;color:${dim.ink3};font-size:11px;cursor:pointer;padding:0">✎</button><label title="สีประจำเรือ — คลิกเพื่อเปลี่ยน" style="position:relative;display:inline-flex;align-items:center;cursor:pointer;line-height:0"><span style="width:15px;height:15px;border-radius:5px;background:${(_idc&&_idc.raw)||ac};border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)"></span><input type="color" value="${(_idc&&_idc.raw)||(_idc&&/^#[0-9a-fA-F]{6}$/.test(_idc.text||'')?_idc.text:'#185FA5')}" onchange="flSetBoatColor('${b.id}',this.value)" style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer"></label><span style="background:${ss.bg};color:${ss.color};padding:3px 9px;border-radius:6px;font-size:11px;font-weight:600">${ss.label}</span></div>
         <div style="font-size:11px;color:${dim.ink2};margin-top:2px">${b.type} · ${b.cap||'?'} PAX${engs.length?' · '+engs.length+' engines':''} · ${pierDisplay} · ID ${b.id}${flAudBoatTxt(b.id)}</div>
+        ${isCharter&&typeof chOwnBanner==='function'?chOwnBanner(b):''}
         ${(function(){
           if(typeof getActiveAssignment!=='function') return '';
           const active = getActiveAssignment(b);
@@ -7392,6 +7401,7 @@ function renderBoatDetailPink(){
         ${_bsLg('background:#F5DDB2','Lighter = after today')}
         ${_bsLg('background:repeating-linear-gradient(135deg,#E0A040 0 4px,#fff 4px 6px)','Striped = from a job (MJ / PRJ)')}
         ${_bsLg('border:2px solid #0F1B3D','Today')}
+        ${_chOwnCal?_bsLg('background:repeating-linear-gradient(135deg,#DDF1EA 0 4px,#FFE2A8 4px 6px);box-shadow:inset 0 0 0 1.5px #E9A23B','<span style="color:#8A4B00">ลายเหลือง = ยังไม่จองกับเจ้าของเรือ</span>'):''}
       </div>
     </div>
     ${(function(){ try{   /* §mjDue · บอกว่าปฏิทินกันเรือถึงวันไหน เพราะใบไหน */
