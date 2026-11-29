@@ -23301,6 +23301,14 @@ function pckViewBar(){
 function pckScrollHost(){
   var ws=document.querySelectorAll('.pck-host .pcs-tw');
   for(var i=0;i<ws.length;i++){ if(ws[i].offsetParent!==null) return ws[i].closest('.pck-host'); }
+  /* §pckCardScroll (2026-11-29) · owner: Pier.Asst / GSA.PK "scroll down ลงไม่ได้ โดยเลือกรูปแบบการ์ด"
+     มุมมองการ์ดไม่มี .pcs-tw · เดิมคืน null → pckFitPane ไม่ตั้งความสูงให้ host
+     host ยังเป็น overflow:auto + overscroll-behavior:contain แต่สูงเท่าเนื้อ (เลื่อนเองไม่ได้)
+     และ contain กันไม่ให้การปัดนิ้ว/ล้อเมาส์ส่งต่อไปที่ตัวเลื่อนของหน้า → ทั้งหน้าเลื่อนไม่ได้เลย
+     (เปิดหน้ามาในโหมดการ์ดเลย · ถ้าเริ่มจากตารางแล้วค่อยสลับ ความสูงเก่าค้างอยู่ จึงยังเลื่อนได้)
+     → การ์ดใช้ host เป็นตัวเลื่อนตัวเดียวเหมือนตาราง */
+  var hs=document.querySelectorAll('.pck-host');
+  for(var j=0;j<hs.length;j++){ if(hs[j].offsetParent!==null) return hs[j]; }
   return null;
 }
 var _pckFitRaf=0;
