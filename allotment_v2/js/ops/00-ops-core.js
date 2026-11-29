@@ -29,7 +29,22 @@
 (function(){
   'use strict';
 
-  function token(){ try{ return sessionStorage.getItem('la_ops_token') || ''; }catch(_){ return ''; } }
+  /* §opsTokHold (2026-11-29) · "หน้าตารางงานหน่วง" · enabled() is asked inside per-cell helpers (the ops wrappers of paCell,
+     paRouteCode, paHasJob …): one roster draw asked sessionStorage ~10,000 times through the Storage.prototype shim of
+     01-auth-sync.js, ~25% of the draw on a phone. A synchronous draw can wrap itself in laOps.tokenHold(fn): inside it the
+     token is read once. Everywhere else, and after the draw, it is read fresh every time, as before. */
+  var tokHold = 0, tokMemo = null;
+  function readToken(){ try{ return sessionStorage.getItem('la_ops_token') || ''; }catch(_){ return ''; } }
+  function token(){
+    if(!tokHold) return readToken();
+    if(tokMemo === null) tokMemo = readToken();
+    return tokMemo;
+  }
+  function tokenHold(fn){
+    if(!tokHold) tokMemo = null;
+    tokHold++;
+    try{ return fn(); } finally { tokHold--; if(!tokHold) tokMemo = null; }
+  }
   function enabled(){ return !!window.LA_LEGACY_UNAVAILABLE && typeof window.laOpsFetch === 'function' && !!token(); }
 
   function LaOpsError(status, body, path){
@@ -512,7 +527,7 @@
   }catch(_){}
 
   window.laOps = {
-    enabled: enabled, call: call, qs: qs, bookingWrite: bookingWrite,
+    enabled: enabled, tokenHold: tokenHold, call: call, qs: qs, bookingWrite: bookingWrite,
     get: function(p, q){ return sharedGet(p + qs(q)); },
     readsOut: function(){ return readsOut; },
     later: later,

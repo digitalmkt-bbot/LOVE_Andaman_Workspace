@@ -56,7 +56,7 @@
       var was = notes[k] ? JSON.stringify(notes[k].map) : null;
       notes[k] = { map: (j && j.notes) || {}, old: false };
       delete noteLoading[k];
-      if(was !== JSON.stringify(notes[k].map) && !P.busy() && typeof window.renderPierAtt === 'function' && window._poPier === pier) window.renderPierAtt();
+      if(was !== JSON.stringify(notes[k].map) && !P.busy() && typeof window.renderPierAtt === 'function' && window._poPier === pier){ if(P.drawSoon) P.drawSoon('renderPierAtt'); else window.renderPierAtt(); }   // §paDrawFast
     }, function(e){
       delete noteLoading[k]; notes[k] = notes[k] || { map: null, old: false };
       if(!(e && e.status === 403)) O.fail('Roster notes did not load', e);
