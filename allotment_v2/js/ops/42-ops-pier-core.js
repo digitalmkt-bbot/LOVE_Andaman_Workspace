@@ -118,6 +118,28 @@
       if(P.lastModal && document.getElementById('po-modal')) P.lastModal();
     }catch(_){}
   };
+  /* §pjDrawOnce (2026-11-29) · "ใส่ใบงานเรือช้า" · after one crew/guide pick the server's answers land one by one (7 licence checks,
+     the licence covers per person, crew flags, the day's boats …) and each one redrew the whole job sheet: ~18 full draws per pick
+     (Railway http log 2026-11-29 14:36, Tub Lamu b10), ~115 ms each on a desktop with 150 staff and 9 boats (6,800 <option>s),
+     several times that on a phone, and every draw closed the menu the person had open. P.drawSoon(name) draws window[name] ONCE
+     for all the asks of the same moment (120 ms), never while a save is on its way (as before), and waits while the person is in
+     a field (laOps.whenFree). name '*' = P.redraw (the page last drawn and its dialog). */
+  var soonT = {}, soonFn = {};
+  P.drawSoon = function(name){
+    name = name || '*';
+    if(soonT[name]) return;
+    var fire = soonFn[name] || (soonFn[name] = function(){
+      if(P.busy()) return;
+      try{
+        if(name === '*') P.redraw();
+        else if(typeof window[name] === 'function') window[name]();
+      }catch(_){}
+    });
+    soonT[name] = setTimeout(function(){
+      delete soonT[name];
+      if(O.whenFree) O.whenFree(fire); else fire();
+    }, 120);
+  };
   // The openers of the pier office dialogs: remember the open one so a refusal can show it again.
   ['poItemsOpen', 'poStaffOpen', 'paSectOpen', 'paCodesOpen', 'plTypesOpen'].forEach(function(name){
     var orig = window[name]; if(typeof orig !== 'function') return;

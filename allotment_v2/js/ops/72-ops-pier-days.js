@@ -33,7 +33,7 @@
   var epoch = 0;
   O.onWrite(function(){ epoch++; });
   O.onChange(function(){ epoch++; });
-  function redraw(){ if(!P.busy()) { try{ P.redraw(); }catch(_){} } }
+  function redraw(){ if(P.drawSoon){ P.drawSoon('*'); return; } if(!P.busy()) { try{ P.redraw(); }catch(_){} } }   // §pjDrawOnce
 
   /* ══ Q50 · crew flags ══ */
   var flags = {}, asked = {};          // 'pier|date' → { epoch, data } · the key asked at an epoch
