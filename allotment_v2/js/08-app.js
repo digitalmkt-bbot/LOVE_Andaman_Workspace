@@ -22089,10 +22089,23 @@ function pckThaiDateCE(ymd){
 }
 /* ── ลูกเรือ + ไกด์ · อ่านจากใบงานเรือและใบสั่งงานมัคคุเทศก์ที่จัดไว้แล้ว ──
    ตำแหน่งใช้คำเดียวกับใบเดิมที่เจ้าท่าคุ้นตา · ผู้ช่วยกัปตันในระบบคือคนถือใบช่างเครื่อง */
+/* §regFullName (2026-11-29) · owner: "ต้องดึงชื่อ นามสกุล มานะ ไม่ใช่ชื่อเล่น"
+   ใบนี้ส่งเจ้าท่า · ลูกเรือต้องเป็นชื่อ-นามสกุลจริงจากทะเบียนพนักงานท่าเรือ (ช่อง ชื่อ–นามสกุล)
+   เดิมใช้ pjStaffName ซึ่งต่อ "(ชื่อเล่น)" ท้ายชื่อ และถ้ายังไม่ได้กรอกชื่อจริงก็เหลือแต่ชื่อเล่น
+   ตอนนี้: มีชื่อจริง = พิมพ์ชื่อจริงอย่างเดียว · ไม่มี = ถอยไปชื่อเล่นเหมือนเดิม แต่จดไว้ใน noFull
+   แล้วขึ้นแถบเตือน (บนจอเท่านั้น ไม่ติดกระดาษ) ว่าใครยังไม่มีชื่อ-นามสกุล ไปกรอกที่ไหน */
+function pckCrewFullName(id){
+  var s=(typeof PIER_STAFF!=='undefined'?PIER_STAFF:[]).filter(function(x){ return x && x.id===id; })[0];
+  if(!s){ var t=String(id||'').trim(); return { name:t, full:/\s/.test(t), nick:t }; }   /* พิมพ์ชื่อเองในใบงานเรือ ไม่ได้เลือกจากทะเบียน */
+  var nm=String(s.name||'').trim(), nk=String(s.nick||'').trim();
+  /* ชื่อเดียวกับชื่อเล่น หรือไม่มีนามสกุล (ไม่มีช่องว่าง) = ตอนเพิ่มคนกรอกแค่ชื่อเล่น · ระบบคัดลอกไปใส่ช่องชื่อให้เอง */
+  var full=!!nm && nm!==nk && /\s/.test(nm);
+  return { name:nm||nk||String(id||''), full:full, nick:nk||nm };
+}
 function pckTravelCrew(bid, date){
-  var out=[];
+  var out=[], noFull=[];
   var J=(typeof pjOf==='function')?pjOf(date,bid):null;
-  var nm=(typeof pjStaffName==='function')?pjStaffName:function(x){ return x||''; };
+  var nm=function(id){ var r=pckCrewFullName(id); if(!r.full && r.name) noFull.push(r.nick||r.name); return r.name; };
   if(J){
     if(J.cap)  out.push({ name:nm(J.cap),  pos:'กัปตัน',     grp:'cap' });
     if(J.asst) out.push({ name:nm(J.asst), pos:'ช่างเครื่อง', grp:'eng' });
@@ -22108,6 +22121,7 @@ function pckTravelCrew(bid, date){
      แล้วขึ้นบรรทัดบอกท้ายใบว่ามีกี่คนที่ยังไม่ได้ระบุชื่อ ไม่ใช่ทำหายเงียบ ๆ */
   var res=out.filter(function(x){ return String(x.name||'').trim(); });
   res.blank=(GF&&GF.other)?(+GF.other||0):0;
+  res.noFull=noFull;
   return res;
 }
 /* ── ลูกค้า · หนึ่งคน = หนึ่งบรรทัด ──────────────────────────────────────
@@ -22178,7 +22192,7 @@ function pckTravelCss(){
   +'.tb .hint{font-size:11px;color:#94A3B8}'
   +'.sheet{background:#fff;margin:0 auto 18px;padding:8px 10px 12px;border:1px solid #CBD5E1;border-radius:6px;'
     +'max-width:820px;box-shadow:0 2px 12px rgba(15,23,42,.07)}'
-  +'@media print{body{background:#fff;padding:0}.tb{display:none}'
+  +'@media print{body{background:#fff;padding:0}.tb{display:none}.np{display:none}'
     +'.sheet{max-width:none;border:0;border-radius:0;box-shadow:none;padding:0;margin:0}'
     +'.sheet+.sheet{page-break-before:always}}'
   +'.ttl{text-align:center;font-size:12px;font-weight:800;padding:3px 0 2px}'
@@ -22289,6 +22303,10 @@ function pckTravelSheet(bid, date){
     /* §regNoBlank · ตารางเอาเฉพาะบรรทัดที่มีชื่อ · ถ้ายอดกับจำนวนบรรทัดไม่เท่ากันต้องบอกว่าเพราะอะไร */
     +(PP.noname?('<div class="warn">ใบจองยังไม่ได้พิมพ์ชื่อ '+PP.noname+' ท่าน &middot; '
         +'นับรวมในยอดท้ายใบแล้ว แต่ไม่มีบรรทัดในตาราง &middot; เติมชื่อได้ที่ใบจอง</div>'):'')
+    +((CR.noFull&&CR.noFull.length)?('<div class="warn np">ยังไม่มีชื่อ-นามสกุลจริงในทะเบียน '+CR.noFull.length+' คน ('
+        +e(CR.noFull.join(', '))+') &middot; ใบนี้จึงพิมพ์ชื่อเล่นแทน &middot; '
+        +'กรอกได้ที่ Pier Office &rarr; ตารางการทำงาน &rarr; แก้ไข &rarr; ช่อง ชื่อ–นามสกุล แล้วเปิดใบนี้ใหม่ '
+        +'(แถบนี้ไม่ติดไปบนกระดาษ)</div>'):'')
     +(blankCrew?('<div class="warn">ทีมงานที่ยังไม่ได้ระบุชื่อ '+blankCrew+' ท่าน &middot; '
         +'นับรวมในยอดท้ายใบแล้ว &middot; ระบุชื่อได้ที่ใบสั่งงานมัคคุเทศก์</div>'):'');
 
