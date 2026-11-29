@@ -155,6 +155,7 @@
   var sweepData = null;
   function load(){
     if(loading){ again = true; return loading; }
+    lastLoadAt = Date.now();
     // w5-a: CS's embed token may read /v1/seat-locks but not the groups; the page then shows single locks only
     var embed = !!window.__laEmbedToken;
     loading = Promise.all([O.get('/v1/seat-locks', { include: 'log' }), embed ? Promise.resolve(null) : O.get('/v1/seat-lock-groups'),
@@ -194,9 +195,33 @@
   /* §saveFreeze (2026-11-28) · quiet = a re-read after someone else's save (a booking save, the "โหลดเลย" click), not a lock write:
      it does not say O.wrote('locks'). Saying it told every cache on the page that something was saved, so the redraw after each
      booking save read the whole day again a second time (owner: "it still jump/freeze when i save"). A lock write still says it. */
-  function reload(quiet){ return load().then(refreshBoard).then(function(){ if(!quiet) O.wrote('locks'); render(); }, function(e){ try{ console.warn('[ops] seat locks reload · ' + (e && e.message)); }catch(_){} }); }
+  function reload(quiet){ clearTimeout(soon); soon = null; return load().then(refreshBoard).then(function(){ if(!quiet) O.wrote('locks'); render(); }, function(e){ try{ console.warn('[ops] seat locks reload · ' + (e && e.message)); }catch(_){} }); }
   var soon = null;
-  function reloadSoon(){ clearTimeout(soon); soon = setTimeout(function(){ if(O.enabled() && ready) reload(true); }, 400); }
+  function reloadSoon(){ clearTimeout(soon); clearTimeout(later); later = null; soon = setTimeout(function(){ soon = null; if(O.enabled() && ready) reload(true); }, 400); }
+  /* §locksLazy (2026-11-29) · another desk's booking save re-read every lock (4,400 locks + their history, 6.9 MB) in every open
+     window 400 ms later, about 40 windows at once at 08:00, each time anyone saved anything. Measured on production: the list
+     took 0.8-1.6 s and the whole system slowed with it. Another desk's change that is not a lock write now re-reads the locks
+     at most once every LAZY_MS in a window (plus a random spread, so the windows do not all ask in the same instant); a window
+     that is hidden waits until it is shown. A lock write (kind seat_lock), this tab's own save, the booking screen's "โหลดเลย"
+     click and opening the booking screen re-read at once, as before. */
+  var LAZY_MS = 30000, LAZY_SPREAD_MS = 5000, later = null, lastLoadAt = 0, lazyHidden = false;
+  function lazyWait(now){ var w = lastLoadAt + LAZY_MS - now; return w <= 400 ? 400 : w + Math.floor(Math.random() * LAZY_SPREAD_MS); }
+  function reloadLater(){
+    if(later || soon) return;
+    later = setTimeout(function(){
+      later = null;
+      if(typeof document !== 'undefined' && document.hidden){ lazyHidden = true; return; }
+      if(O.enabled() && ready) reload(true);
+    }, lazyWait(Date.now()));
+  }
+  function reloadPending(){ if(!later && !lazyHidden) return; lazyHidden = false; reloadSoon(); }
+  try{
+    document.addEventListener('visibilitychange', function(){ if(!document.hidden && lazyHidden){ lazyHidden = false; reloadLater(); } });
+    document.addEventListener('click', function(e){
+      var t = e && e.target && e.target.closest ? e.target.closest('.nav-item[data-view="booking"]') : null;
+      if(t) reloadPending();
+    }, true);
+  }catch(_){}
   // a booking saved or cancelled in this tab (a draw or a return) → the numbers moved: reload and redraw at once
   O.onWrite(function(kind){ if(kind === 'booking') reloadSoon(); });
   /* §clickRefresh (2026-11-28) · another desk's change does not reload and redraw the booking screen on its own. Owner: "the redraw
@@ -208,7 +233,8 @@
   (O.refreshHooks = O.refreshHooks || []).push(function(){ if(O.enabled() && ready) reload(true); else render(); });
   if(O.onChange) O.onChange(function(change){
     if(!change || !REFRESH_KINDS[change.kind] || mineChange(change)) return;
-    if(O.activeView() !== 'booking') reloadSoon();
+    if(O.activeView() === 'booking') return;
+    if(change.kind === 'seat_lock') reloadSoon(); else reloadLater();
   });
 
   /* ── helpers for a write ──────────────────────────────────────────────── */
