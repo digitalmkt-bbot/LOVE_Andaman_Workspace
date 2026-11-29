@@ -601,6 +601,7 @@
   O.vanJobs = {
     loadDay: loadDay, legacyKeysOf: legacyKeysOf,
     loadJobs: loadJobs, redraw: redraw,
+    loadStops: loadStops,   // §vsPay · Travel Summary reads the day's stops (and their charges) without the van screens' whole day load
     jobKey: function(date, legacyKey){ return jobKeys[date + '::' + legacyKey] || null; },
     dayRead: function(date){ return dayRead[date] || null; },
     loadVans: loadVans, vehicleOf: vehicleOf, vansLoaded: function(){ return vansEver; }, ensureCatalogue: ensureCatalogue,

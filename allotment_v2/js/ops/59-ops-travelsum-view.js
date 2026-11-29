@@ -567,7 +567,63 @@
     if(mode) h += cotSlipRow(r, dec);
     return h;
   }
-  function s03Html(R, F, S){
+  /* ── §vsPay (2026-11-29) · เงินจากจุดแวะ (+ จุดแวะ ที่ตั้งเก็บเงินไว้) ──
+     Legacy renderTravelSum listed the day's stop charges under section 03 with a "✓ เก็บแล้ว" button, and counted only the
+     ones the pier collects: collected → cash / transfer, not yet → ค้าง. A driver's or an office transfer is listed but never
+     counted in the pier drawer. This screen had dropped both, so a charge typed on the stop form was saved and seen nowhere.
+     The rows are legacy tsStopPays over VAN_STOPS (same scope filter as legacy); this screen loads the day's stops itself,
+     since only the van screens did before. The van groups are read first so each stop knows its van's name. */
+  var stopRead = {}, stopSig = {};                // date -> { at, ok, busy } · date -> rows signature last painted
+  function stopSigOf(P){ return (P || []).map(function(x){ return x.k + ':' + x.amt + ':' + x.who + ':' + x.method + ':' + (x.got ? 1 : 0); }).join('|'); }
+  function stopPays(date){ var r = stopRead[date]; if(!r || !r.ok) return null; var P = call('tsStopPays', [date], []); return Array.isArray(P) ? P : []; }
+  function loadStopsFor(date){
+    var VJ = O.vanJobs; if(!VJ || !VJ.loadStops || !date) return;
+    var r = stopRead[date]; if(r && (r.busy || Date.now() - r.at < 30000)) return;
+    var had = !!(r && r.ok);
+    stopRead[date] = { at: Date.now(), ok: had, busy: true };
+    var groups = (O.vans && O.vans.loadDay) ? Promise.resolve(O.vans.loadDay(date)).then(null, function(){}) : Promise.resolve();
+    groups.then(function(){ return VJ.loadStops(date); }).then(function(){
+      stopRead[date] = { at: Date.now(), ok: true, busy: false };
+      if(stopSigOf(stopPays(date)) === stopSig[date]) return;
+      if(dateOf() === date && last[date] && O.activeView() === 'travelsum'){ var h = document.getElementById('travelsum-host'); if(h) paint(h, last[date]); }
+    }, function(e){
+      stopRead[date] = { at: Date.now(), ok: had, busy: false };
+      try{ console.warn('[ops] Travel Summary · van stops did not load · ' + (e && e.message)); }catch(_){}
+    });
+  }
+  /* The server's day totals are booking money; if it ever reports stop charges itself, they are not added a second time. */
+  function serverCountsStops(S){ var m = (S && S.money) || {}; return Object.keys(m).some(function(k){ return /stop/i.test(k); }) || !!(S && S.stop_pays); }
+  function addStops(F, P, S){
+    if(!P || !P.length || serverCountsStops(S)) return;
+    P.forEach(function(x){
+      if(x.who !== 'pier') return;
+      if(x.got){ if(x.method === 'transfer') F.tf += x.amt; else F.cash += x.amt; } else F.due += x.amt;
+    });
+    F.tin = F.cash + F.tf + F.card; F.net = Math.max(0, F.tin - F.out);
+  }
+  function stopTableHtml(P){
+    if(!P || !P.length) return '';
+    var e = esc, tot = 0, got = 0, due = 0, other = 0;
+    P.forEach(function(x){ tot += x.amt; if(x.who !== 'pier') other += x.amt; else if(x.got) got += x.amt; else due += x.amt; });
+    var rows = P.map(function(x){
+      var s0 = x.s || {}, pay = s0.pay || {}, vn = s0.vanId ? vanName(s0.vanId) : '—';
+      var who = { pier: 'หน้าท่า', driver: 'คนขับ', office: 'โอนเข้าบริษัท' }[x.who] || x.who, mth = { cash: 'เงินสด', transfer: 'โอนเงิน' }[x.method] || x.method;
+      var k = e(text(x.k).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+      var st = x.got
+        ? '<span class="ts-chip g">เก็บแล้ว' + (pay.gotBy ? ' &middot; ' + e(pay.gotBy) : '') + '</span> <button type="button" class="ts-noprint" onclick="tsStopGot(\'' + k + '\',false)" style="border:0;background:transparent;color:#6B7280;cursor:pointer;font-size:11px">ยกเลิก</button>'
+        : '<button type="button" onclick="tsStopGot(\'' + k + '\',true)" style="border:1px solid #0F766E;background:#fff;color:#0F766E;border-radius:7px;padding:3px 10px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer">&#10003; เก็บแล้ว</button>';
+      return '<tr data-ops-ts-stop="' + e(x.k) + '"><td><b>' + e(s0.label || '') + '</b><div class="ts-tel">' + (s0.kind === 'cargo' ? 'ของ' : 'คนติดรถ ' + (+s0.pax || 0) + ' คน')
+          + (s0.place ? ' &middot; ' + e(s0.place) : '') + (s0.time ? ' &middot; ' + e(s0.time) : '') + '</div></td>'
+        + '<td>' + e(routeName(x.routeId)) + '<div class="ts-tel">' + e(vn) + '</div></td><td>' + e(who) + '</td><td>' + e(mth) + '</td>'
+        + '<td class="r ts-mono"><b>' + money(x.amt) + '</b></td><td class="c">' + st + '</td></tr>';
+    }).join('');
+    return '<div class="ts-card" data-ts-vspay="1" style="margin-top:12px"><div style="padding:10px 14px 4px;font-weight:800;font-size:13px">&#128205; เงินจากจุดแวะ (ไม่ใช่ลูกค้า)'
+      + ' <span style="font-weight:600;color:var(--ink3,#6B7280);font-size:12px">&middot; ' + P.length + ' รายการ &middot; ' + money(tot)
+      + (got ? ' &middot; หน้าท่าเก็บแล้ว ' + money(got) : '') + (due ? ' &middot; หน้าท่ายังไม่เก็บ ' + money(due) : '') + (other ? ' &middot; คนขับ/โอน ' + money(other) + ' ไม่นับในลิ้นชัก' : '') + '</span></div>'
+      + '<div class="ts-scroll"><table class="ts-tbl"><thead><tr><th>จุดแวะ</th><th>เส้นทาง &middot; รถ</th><th>คนเก็บ</th><th>วิธีรับเงิน</th><th class="r">ยอด</th><th class="c">สถานะ</th></tr></thead><tbody>'
+      + rows + '</tbody></table></div></div>';
+  }
+  function s03Html(R, F, S, SP){
     var e = esc, rows = R.all.filter(function(r){ return !!r.c; }), mbody = '', cotNoList = [];
     rows.forEach(function(r){
       var b = r.b, c = r.c, t = r.t, van = vanOf(t), boat = boatOf(t), dec = r.dec;
@@ -613,7 +669,9 @@
       + '<th>Voucher</th><th>Agency</th><th>ลูกค้า (lead)</th><th>จุดรับ · รถ/เรือ</th><th>ขายเพิ่มหน้างาน</th><th>คนเก็บ</th>'
       + '<th>วิธีรับเงิน</th><th class="r">ต้องเก็บ</th><th>โน้ต COT</th><th>จัดการเงิน COT<span class="ts-thsub">หักบิล / โอนออก</span></th><th class="c">สถานะ</th></tr></thead><tbody>'
       + (mbody || '<tr><td colspan="11" class="ts-empty">วันนี้ไม่มียอดที่ต้องเก็บหน้างานและไม่มีของขายเพิ่ม</td></tr>')
-      + '</tbody></table></div></div></div>';
+      + '</tbody></table></div></div>'
+      + stopTableHtml(SP)   // §vsPay
+      + '</div>';
   }
 
   /* ── 04 Manifest ประจำวัน ── */
@@ -860,6 +918,7 @@
     var allRows = d._roster ? d._roster.rows : V.inScope;
     var R = rowsOf(d, { after: V.after, inScope: V.kept, cancelled: V.cancelled, moved: V.moved, movedListed: V.movedListed });
     var F = figures(d, R.all, V.scoped, R.clean, V.serverScope);
+    var SP = stopPays(date); addStops(F, SP, d); stopSig[date] = stopSigOf(SP);   // §vsPay
     var onlyIssue = !!window._tsOnlyIssue;
     var empty = (!n(d.bookings) && !(d.collect_rows || []).length)
       ? '<div data-ops-ts-empty="1" class="ts-scr ts-noprint" style="margin:12px 0;padding:12px 15px;background:#fdf8ee;border:0.5px solid #e8dcc0;border-radius:12px;font-size:12px;color:#8a6d1a">operation-backend reports no bookings for ' + esc(date) + '. The sheet below is genuinely empty, not still loading.</div>' : '';
@@ -867,7 +926,7 @@
     V.allRows = allRows;
     return '<style id="ts-style">' + call('tsCSS', [], '') + call('tsCSSv6', [], '') + '</style>'
       + '<div class="ts-wrap" data-ops-ts-view="1" data-ops-ts-docno="' + esc(V.docNo) + '">' + headHtml(d, V, R, F, date) + empty + noRoster
-      + s01Html(F, d) + s02Html(R, F, d, V, date, onlyIssue) + s03Html(R, F, d) + s04Html(R, F, date, onlyIssue) + '</div>';
+      + s01Html(F, d) + s02Html(R, F, d, V, date, onlyIssue) + s03Html(R, F, d, SP) + s04Html(R, F, date, onlyIssue) + '</div>';
   }
   var pmSeen = {};                                // date -> pier-money signature the last paint was drawn from
   function paint(host, d){
@@ -881,6 +940,7 @@
     }
     call('tsV6Bleed', [], null);
     call('tsManApply', [], null);
+    loadStopsFor(date);   // §vsPay
   }
 
   /* ── wiring ── */
