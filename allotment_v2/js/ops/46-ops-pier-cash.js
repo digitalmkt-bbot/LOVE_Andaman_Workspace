@@ -262,7 +262,9 @@
         window.pcDay=function(){ return { out:(j.rows||[]).map(function(r){ return {id:r.id,at:r.time||'',txt:r.description||'',amt:+r.amount||0,src:{longtail:'lt',park:'pk',dock:'dock'}[r.source]||''}; }) }; };
         window.pcCoName=function(){ return j.company_name||''; };
         window.pcThDate=function(){ return j.date_th; };
-        window.pcBahtText=function(){ return j.total_text_th; };
+        /* §pcPrintOpen · the group print (พิมพ์กลุ่ม) keeps only one group's lines: its words must say that group's sum,
+           not the whole day's total the server spelled out */
+        window.pcBahtText=function(n){ return (j.total==null||+n===+j.total)?j.total_text_th:keep.pcBahtText(n); };
         window.pcSelHas=function(){ return true; };
         return L.pcPrintCert.call(null,opt);
       } finally { Object.keys(keep).forEach(function(k){ window[k]=keep[k]; }); }

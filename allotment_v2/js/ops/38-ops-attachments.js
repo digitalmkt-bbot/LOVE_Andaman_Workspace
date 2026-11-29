@@ -98,7 +98,9 @@
       var buf='', done;
       return { __laReal:real, __laReady:new Promise(function(r){ done=r; }), closed:false,
         focus:function(){ try{real.focus();}catch(_){} }, print:function(){ try{real.print();}catch(_){} },
-        document:{ write:function(h){ buf+=h; }, close:function(){
+        /* §pcPrintOpen (2026-11-29) · pcPrintWin calls w.document.open() before write(): without open() here it threw and
+           every petty-cash print (สมุดเดินบัญชี, ใบรับรองแทนใบเสร็จ, สรุปตั้งเบิก, ใบตั้งเบิก, ใบเสร็จ) opened a blank window */
+        document:{ open:function(){ buf=''; }, write:function(h){ buf+=h; }, close:function(){
           blobUrls(idsIn(buf)).then(function(urls){ real.document.write(rewriteHtml(buf,urls)); real.document.close(); done(real); });
         } } };
     };
