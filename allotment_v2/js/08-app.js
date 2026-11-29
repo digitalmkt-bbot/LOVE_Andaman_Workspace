@@ -31333,7 +31333,16 @@ function renderVehicles(){
   const _mxHead=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
       <span style="font-size:16px;font-weight:800;letter-spacing:-.3px;color:#1A1A1A;white-space:nowrap">Transfer Fleet</span>${tabGroup}${matrixCtrls}${_mxKpi}</div>`;
   /* §vehMxHead2 · เจ้าของ: "ปรับ header ให้เหมือนกับของตารางเดือนเลย" · ทุกแท็บใช้หัวแถวเดียว · vehHeader เดิมไม่วาดแล้ว */
+  /* §vehMxKeep (2026-11-29) · ผู้ใช้: "Transfer fleet ตารางเดือน กดเลือกแล้วเด้งขึ้นบน"
+     ตารางเดือนเลื่อนในกล่องของตัวเอง (#veh-matrix-scroll) · วาดใหม่ทั้งหน้าทุกครั้งที่กดเลือกวัน/ยุบกลุ่ม/ข้อมูลรถโหลดเสร็จ
+     กล่องใหม่เริ่มที่ 0,0 = เด้งกลับบนสุด-ซ้ายสุด · จำตำแหน่งก่อนวาดแล้วคืนให้หลังวาด (เปลี่ยนเดือน = คืนแค่แนวตั้ง) */
+  const _kOld=document.getElementById('veh-matrix-scroll');
+  const _keep=_kOld?{t:_kOld.scrollTop,l:_kOld.scrollLeft,m:_kOld.getAttribute('data-m')}:null;
+  const _kOther=(_vehTab!=='matrix'&&typeof _laScrollSnap==='function')?_laScrollSnap():null;
   host.innerHTML=`${vehMatrixCSS()}<div style="padding:2px 26px 14px;font-family:'DM Sans',sans-serif">${_mxHead}${body}</div>`;
+  const _kNew=document.getElementById('veh-matrix-scroll');
+  if(_kNew){ _kNew.setAttribute('data-m',_vehMonth); if(_keep){ _kNew.scrollTop=_keep.t; if(_keep.m===_vehMonth) _kNew.scrollLeft=_keep.l; } }
+  else if(_kOther && typeof _laScrollBack==='function') _laScrollBack(_kOther);
   // sticky day-header offset = height of the pinned summary/legend block (so วันที่ pins right below it)
   requestAnimationFrame(()=>{ const st=document.getElementById('veh-matrix-stickytop'), sc=document.getElementById('veh-matrix-scroll'); if(st&&sc) sc.style.setProperty('--vehhdr-top', st.offsetHeight+'px'); });
 }
