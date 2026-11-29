@@ -93,10 +93,12 @@
   function drop(){ cache = {}; }
 
   /* ── load ── */
+  /* §vbTypeKeep (2026-11-29): a read asked before a write lands after it with the figures from before; it is not put in the cache
+     when a newer read of the same key was started (answered() drops the old one), so a cell just typed is not drawn empty again */
   function load(key){
     if(inflight[key]) return inflight[key];
-    var p = O.call('GET', key).then(function(v){ put(key, v); delete inflight[key]; return v; },
-      function(e){ delete inflight[key]; throw e; });
+    var p = O.call('GET', key).then(function(v){ if(inflight[key] === p){ put(key, v); delete inflight[key]; } return v; },
+      function(e){ if(inflight[key] === p) delete inflight[key]; throw e; });
     inflight[key] = p;
     return p;
   }
@@ -463,17 +465,19 @@
   function paint(html){
     var h = host(); if(!h) return;
     if(window._vbPD){ window._vbWait = true; return; }
-    var ae = document.activeElement, k = '', val = null, sel = null;
+    var ae = document.activeElement, k = '', val = null, sel = null, wrote = wroteKey;
     if(ae && ae !== document.body && h.contains && h.contains(ae) && ae.getAttribute){
       k = ae.getAttribute('data-vbk') || '';
       if(k){ val = ae.value; try{ sel = [ae.selectionStart, ae.selectionEnd]; }catch(_){ sel = null; } }
+      /* §vbTypeKeep: blur() sends the cell's change (a half-typed figure is saved, and mark() sets wroteKey to it); what was
+         typed is still put back below, judged on wroteKey from BEFORE the blur, so the rest of the figure goes on after it */
       try{ ae.blur(); }catch(_){}
     }
     var se = document.scrollingElement, main = h.closest ? h.closest('.main') : null;
     var y1 = se ? se.scrollTop : 0, y2 = main ? main.scrollTop : 0;
     h.innerHTML = html;
     if(se) se.scrollTop = y1; if(main) main.scrollTop = y2;
-    var keep = k && k !== wroteKey;
+    var keep = k && k !== wrote;
     wroteKey = '';
     if(!k || !h.querySelector) return;
     try{
@@ -487,14 +491,15 @@
     }catch(_){}
   }
   function draw(v){
-    if(_vb.mode === 'ov') paint(shellV2(overviewV2(v)));
-    else paint(shellV2(sheetV2(v, _vb.van ? ((cache[address() + '?pier=' + enc(_vb.pier)] || {}).view || null) : v)));
+    if(_vb.mode === 'ov'){ paint(shellV2(overviewV2(v))); shownAt = ''; }
+    else { paint(shellV2(sheetV2(v, _vb.van ? ((cache[address() + '?pier=' + enc(_vb.pier)] || {}).view || null) : v))); shownAt = address(); }
     try{ if(_vb.mode !== 'ov' && typeof vbxBind === 'function') vbxBind(host()); }catch(_){}
   }
   function drawError(e){
+    shownAt = '';
     paint(shell(title('') + plainBar() + '<div style="padding:32px;text-align:center;color:#A32D2D">' + esc(e && e.message || 'Van bills could not load') + '</div>'));
   }
-  function drawLoading(){ paint(shell(title('') + plainBar() + O.loadingHtml('Loading van bills…'))); }
+  function drawLoading(){ shownAt = ''; paint(shell(title('') + plainBar() + O.loadingHtml('Loading van bills…'))); }
   function render(){
     var h = host(); if(!h) return;
     if(!_vb.ym){
@@ -525,6 +530,7 @@
     if(_vb.mode !== 'ov' && _vb.van){ var sib = address() + '?pier=' + enc(_vb.pier); if(!cache[sib]) load(sib).then(function(){ if(viewKey() === key) render(); }, function(){}); }
     load(key).then(function(v){
       if(viewKey() !== key) return;
+      if(!cache[key] || cache[key].view !== v) return;   // §vbTypeKeep: an older read, overtaken by the read after a write
       // the overview by pier: a pier with no work this round is not a tab any more: back to all of them
       if(_vb.mode === 'ov' && _vb.pier && !(v.tabs || []).some(function(t){ return t.pier === _vb.pier; })){ _vb.pier = ''; render(); return; }
       if(!hit || JSON.stringify(hit.view) !== JSON.stringify(v)) draw(v);
@@ -534,6 +540,11 @@
 
   /* ── writes · server first: the screen shows the server's answer, or goes back ── */
   function current(){ var h = cache[viewKey()]; return h ? h.view : null; }
+  /* §vbTypeKeep (2026-11-29) · owner: "พอกรอกแล้วเด้ง พอเลื่อนไปใส่ช่องถัดไป ช่องที่กรอกแล้วข้อมูลก็หาย". After each write the screen's
+     read is dropped and asked again (answered); a cell changed in that gap found current() empty and its figure was thrown away
+     without a word. A sheet is on screen as long as one was drawn: the write builds its body from the server's whole bill anyway. */
+  var shownAt = '';
+  function onScreen(){ return !!current() || (!!shownAt && shownAt === address()); }
   function drop2(){ Object.keys(cache).forEach(function(k){ if(k.indexOf('/v1/van-bills?') === 0) cache[k].at = 0; }); }   // the overviews are old now: kept on screen until the new ones land
   /* The answer of a write is the WHOLE bill of that address. What is on screen may be one pier's (or one van's) part of it, so the screen's
      own read is asked again (kept on screen until it lands, so a field being typed in does not lose its place) and only then drawn. */
@@ -542,6 +553,7 @@
       if(v && v.partner) bills[addr] = v;
       drop2();
       Object.keys(cache).forEach(function(k){ if(k === addr || k.indexOf(addr + '?') === 0) delete cache[k]; });
+      Object.keys(inflight).forEach(function(k){ if(k === addr || k.indexOf(addr + '?') === 0) delete inflight[k]; });   // §vbTypeKeep: asked before this write
       var key = viewKey();
       var go = (key === addr) ? (put(addr, v), Promise.resolve()) : load(key).catch(function(){});
       var sib = (_vb.mode !== 'ov' && _vb.van) ? load(address() + '?pier=' + enc(_vb.pier)).catch(function(){}) : null;
@@ -562,7 +574,7 @@
   function clone(x){ return O.clone(x) || {}; }
   function mark(k){ opened()[k] = 1; wroteKey = k; }
   function setRow(key, field, val){
-    if(!current()) return;
+    if(!onScreen()) return;
     mark(key + '|' + field);
     return patch(function(v){
       var map = clone(v.row_overrides), o = map[key] || { rate: null, ex: null, cut: null, per: null };
@@ -571,7 +583,7 @@
     });
   }
   function setCodeRate(code, val){
-    if(!current()) return;
+    if(!onScreen()) return;
     mark('@rate:' + code);
     return patch(function(v){
       var map = clone(v.route_rates), x = amountIn(val);
