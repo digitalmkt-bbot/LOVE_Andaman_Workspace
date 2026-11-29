@@ -197,6 +197,37 @@
     try{ document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') check(); }); }catch(_){}
     if(_meR.status!==200){ try{ setTimeout(window.laPermRecheck, 3000); }catch(_){} }
   })();
+  /* §tokenRenew (2026-11-29) · ล็อกอินมีอายุตายตัว 12 ชม. นับจากตอนกดเข้าสู่ระบบ · กำลังใช้งานอยู่ก็โดนเด้งออกกลางงาน
+     (owner ล็อกอิน 00:08 → เด้งออก 12:08 พอดี) · ตอนนี้ ถ้ามีการใช้งานในแท็บนี้ภายใน 30 นาทีล่าสุด และ token อายุเกิน 30 นาทีแล้ว
+     ขอ token ใหม่ 12 ชม. จาก POST /v1/token/renew · จะหลุดก็ต่อเมื่อไม่ได้แตะแท็บนี้ติดกัน 12 ชม. หรือมีคนกดออกจากระบบ/เปลี่ยนรหัส
+     backend ยังไม่มี endpoint (404) หรือเป็น token ฝัง (403) = เลิกถามในแท็บนี้ ไม่กระทบอย่างอื่น */
+  (function(){
+    if(window.__laEmbed) return;
+    var IDLE=30*60*1000, MIN_AGE=30*60*1000, lastAct=Date.now(), busy=false, off=false;
+    var actAt=0;
+    function act(){ lastAct=Date.now(); if(busy || off || lastAct-actAt<15000) return; actAt=lastAct; setTimeout(check, 0); }
+    function expAt(tok){ try{ var b=String(tok).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'); while(b.length%4) b+='=';
+      var p=JSON.parse(atob(b)); return (p && p.exp) ? p.exp*1000 : 0; }catch(e){ return 0; } }
+    var lastTry=0;
+    function check(){
+      if(busy || off || typeof window.laOpsFetch!=='function') return;
+      if(Date.now()-lastAct > IDLE) return;                       /* ไม่ได้ใช้งาน = ไม่ต่อ ปล่อยให้หมดอายุเอง */
+      var tok=opsToken(); if(!tok) return;
+      var exp=expAt(tok); if(!exp) return;
+      if(exp-Date.now() > 12*60*60*1000-MIN_AGE) return;         /* เพิ่งได้ token ใหม่ ยังไม่ต้องต่อ */
+      if(Date.now()-lastTry < 60000) return;                     /* ล้มแล้วรอสักนาทีค่อยลองใหม่ */
+      busy=true; lastTry=Date.now();
+      window.laOpsFetch('/v1/token/renew',{method:'POST',cache:'no-store'}).then(function(r){
+        if(r.status===404 || r.status===403){ off=true; return null; }
+        return r.status===200 ? r.json() : null;
+      }).then(function(j){
+        if(j && j.access_token && opsToken()===tok) opsSetToken(j.access_token);   /* ระหว่างรอมีการล็อกอินใหม่ = ใช้ของใหม่นั้น */
+      }).catch(function(){}).then(function(){ busy=false; });
+    }
+    try{ ['pointerdown','keydown','wheel','touchstart'].forEach(function(ev){ document.addEventListener(ev, act, {capture:true, passive:true}); }); }catch(_){}
+    try{ setInterval(check, 5*60*1000); }catch(_){}
+    window.laTokenRenewCheck=function(){ lastTry=0; check(); };
+  })();
   if(!LA_LEGACY_SYNC) window.laOpsBootScreen.show('Preparing your workspace…');                                                // expose current user (edit-lock / audit)
   /* §per-user sidebar (พับ/กางกลุ่มเมนู) · ลองซ้ำจนกว่าเมนูซ้ายจะวาดเสร็จจริง
      (laSbInit ทำงานรอบแรกได้ แต่ตอนนั้นเมนูยังไม่นิ่ง ตัวพับกลุ่มเลยไม่ติด)
