@@ -22123,6 +22123,26 @@ function pckStaffByText(t){
   if(r===null) r=pick(all);
   return r||null;
 }
+/* §regFullName3 · ตัวจริงของปัญหา (owner ส่งรูปใบงานเรือ 30 พ.ย. · เลือกคนจากทะเบียนครบทุกช่อง)
+   ตอนเปิดระบบใหม่ ops/83-ops-guide-papers.js ครอบ pckTravelCrew ไว้ · รายชื่อลูกเรือมาจากเซิร์ฟเวอร์
+   GET /v1/travel-register/{date}/{boat} · ช่อง crew[].name ที่เซิร์ฟเวอร์ส่งมาเป็นชื่อเล่น
+   ฟังก์ชันนี้แปลงชื่อที่เซิร์ฟเวอร์ส่งมากลับเป็นชื่อ-นามสกุลของคนที่อยู่ในใบงานเรือลำนั้นวันนั้น
+   เทียบเฉพาะคนในใบงานเรือลำนี้ (5-7 คน) ไม่ใช่ทั้งทะเบียน · ชื่อเล่นซ้ำกับคนลำอื่นจึงไม่สับคน
+   เจอคนเดียวพอดีถึงจะแปลง · ไม่เจอ = คืนชื่อเดิม */
+function pckRegFullName(date, bid, txt){
+  var out={ name:String(txt||''), full:false, hit:false };
+  try{
+    var J=(typeof pjOf==='function')?pjOf(date,bid):null; if(!J) return out;
+    var ids=[J.cap,J.asst].concat(J.crew||[],J.island||[]).filter(Boolean);
+    var pool=(typeof PIER_STAFF!=='undefined'?PIER_STAFF:[]).filter(function(x){ return x && ids.indexOf(x.id)>=0; });
+    ids.forEach(function(v){ if(!pool.some(function(x){ return x.id===v; })){ var t=pckStaffByText(v); if(t && pool.indexOf(t)<0) pool.push(t); } });
+    var k=pckNameKey(txt); if(!k) return out;
+    var hit=pool.filter(function(x){ return k===pckNameKey(x.nick) || k===pckNameKey(x.name); });
+    if(hit.length!==1) return out;
+    var r=pckCrewFullName(hit[0].id);
+    return { name:r.name||out.name, full:r.full, hit:true, nick:r.nick };
+  }catch(_){ return out; }
+}
 function pckCrewFullName(id){
   var s=(typeof PIER_STAFF!=='undefined'?PIER_STAFF:[]).filter(function(x){ return x && x.id===id; })[0];
   if(!s) s=pckStaffByText(id);
