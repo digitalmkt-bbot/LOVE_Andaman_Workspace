@@ -7,7 +7,7 @@ import vm from 'node:vm';
 const SRC = fs.readFileSync('allotment_v2/js/ops/70-ops-changes.js', 'utf8');
 const tick = async (n = 10) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
 
-function harness({ view = 'piercheckin', status = 200 } = {}) {
+function harness({ view = 'piercheckin', status = 200, flush = null } = {}) {
   const enc = new TextEncoder();
   let push = null, end = null; const opened = []; const drawn = []; const polls = []; const intervals = [];
   const doc = { hidden: false, hasFocus: () => true, _vis: null,
@@ -18,7 +18,7 @@ function harness({ view = 'piercheckin', status = 200 } = {}) {
   const O = { enabled: () => true, state: { loaded: true }, busy: () => false, changed() {}, wrote() {}, onChange() {}, vanJobs: { dropDay() {} },
     get: async (path, q) => { polls.push(q ? q.since : 'base'); return { version: 5, changes: [] }; } };
   const window = { LA_LEGACY_UNAVAILABLE: true, LA_ME: { username: 'me' }, laOps: O, _pckDate: '2026-11-28', _vanCkDate: '2026-11-28',
-    _laRerender: () => drawn.push(Date.now()), addEventListener() {},
+    _laRerender: () => drawn.push(Date.now()), addEventListener() {}, ...(flush ? { _opsRemoteBookingsFlush: flush } : {}),
     laOpsFetch: (path, opts) => {
       opened.push({ path, opts });
       if (status !== 200) return Promise.resolve({ ok: false, status });
@@ -94,4 +94,21 @@ test('a refused stream falls back to polling', async () => {
   const h = harness({ status: 404 }); await tick();
   assert.equal(h.O.changes.stream().live, false);
   assert.ok(h.polls.length >= 2);
+});
+
+// §ckLiveMerge (2026-11-29) · the check-in screens draw from SB_BOOKINGS: the changed booking is read BEFORE the redraw
+test('a pushed check-in redraws only after the changed booking has been read', async () => {
+  let done = null, asked = 0;
+  const h = harness({ flush: () => { asked++; return new Promise((r) => { done = r; }); } }); await tick();
+  h.push(row(6)); await tick();
+  assert.equal(asked, 1, 'the changed booking is asked for at once');
+  assert.equal(h.drawn.length, 0, 'no draw from the old booking');
+  done(); await tick();
+  assert.equal(h.drawn.length, 1);
+});
+
+test('a failed booking read still redraws', async () => {
+  const h = harness({ flush: () => Promise.reject(new Error('offline')) }); await tick();
+  h.push(row(6)); await tick();
+  assert.equal(h.drawn.length, 1);
 });
