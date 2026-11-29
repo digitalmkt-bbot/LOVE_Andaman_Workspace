@@ -378,9 +378,10 @@ function bmCapSummary(b){
    ช่วงเช่าไหนหมายเหตุขึ้นต้นด้วย CH_OWN_TAG = ยังไม่จอง → ขึ้นสีเหลืองเส้นประทุกที่ในหน้า Boat Status
    (แถวรายการ · หัวกลุ่มเรือเช่า · ป้ายบนสุด · แผงขวา · ช่องปฏิทิน) · กด "จองแล้ว" = ลบคำนี้ออกจากหมายเหตุ
    คนพิมพ์ "ยังไม่จองเจ้าของ" ลงหมายเหตุเองก็ได้ผลเหมือนกัน · ไม่กระทบการขายที่นั่ง เป็นแค่ป้ายเตือน */
-var CH_OWN_TAG = '⏳ยังไม่จองเจ้าของ';
+var CH_OWN_TAG = 'ยังไม่จองเจ้าของ';   /* หมายเหตุเก่าที่มี ⏳ นำหน้ายังอ่านได้ (CH_OWN_RE) */
 var CH_OWN_RE = /\s*⏳?\s*ยังไม่จองเจ้าของ\s*(·\s*)?/g;
-var CH_OWN_AMB = { bg:'#FFF4E0', bd:'#E9A23B', tx:'#8A4B00', stripe:'#FFE2A8' };
+/* สีบานเย็น · owner ขอเปลี่ยนจากเหลือง (ซ้ำกับ Fixing) และไม่เอาอิโมจินาฬิกา */
+var CH_OWN_AMB = { bg:'#FBE8FA', bd:'#C026D3', tx:'#86198F', stripe:'#F5C6F2' };
 function chOwnPending(e){ return !!(e && /ยังไม่จองเจ้าของ/.test(String(e.note||''))); }
 function chOwnStrip(note){ return String(note||'').replace(CH_OWN_RE,' ').replace(/\s+/g,' ').trim(); }
 function chOwnNote(note, pending){ var rest=chOwnStrip(note); return pending ? (CH_OWN_TAG + (rest?(' · '+rest):'')) : rest; }
@@ -395,7 +396,7 @@ function chOwnCount(){
   return (typeof BOATS!=='undefined'&&Array.isArray(BOATS)?BOATS:[]).filter(function(b){ return !b.retired && chOwnPeriod(b); }).length;
 }
 function chOwnRange(e){ return chCapD(e.from) + (e.to&&e.to!==e.from?(' – '+chCapD(e.to)):(e.to?'':' →')); }
-var CH_OWN_ICON='<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+var CH_OWN_ICON='';
 /* ป้ายเล็กต่อท้ายชื่อเรือในรายการ */
 function chOwnChip(b){
   var p=chOwnPeriod(b); if(!p) return '';
@@ -407,7 +408,7 @@ function chOwnChip(b){
 function chOwnBanner(b){
   var p=chOwnPeriod(b); if(!p) return '';
   return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;background:'+CH_OWN_AMB.bg+';border:1px dashed '+CH_OWN_AMB.bd+';color:'+CH_OWN_AMB.tx+';border-radius:10px;padding:5px 6px 5px 10px;font-size:11.5px">'
-    + CH_OWN_ICON.replace(/10/g,'13') + '<span><b>ยังไม่ได้จองกับเจ้าของเรือ</b> · ช่วงเช่า ' + chCapE(chOwnRange(p)) + '</span>'
+    + '<span><b>ยังไม่ได้จองกับเจ้าของเรือ</b> · ช่วงเช่า ' + chCapE(chOwnRange(p)) + '</span>'
     + '<button type="button" onclick="openBoatEdit(\''+chCapE(b.id)+'\',\''+chCapE(p.id||'')+'\');chOwnSet(0)" style="margin-left:auto;height:26px;padding:0 12px;border-radius:13px;border:none;background:#0F6E56;color:#fff;font:700 11.5px inherit;font-family:inherit;cursor:pointer">✓ จองกับเจ้าของแล้ว</button></div>';
 }
 /* ปุ่มสองปุ่มในหน้าต่างเพิ่ม/แก้ไขเรือเช่า */
@@ -454,7 +455,7 @@ function chOwnPop(boatId, logId, ds, anchor){
     +'<div style="font-size:13px;font-weight:700;margin:2px 0 8px">ช่วงเช่า '+chCapE(chOwnRange(e))+'</div>'
     +'<div style="font-size:11px;color:#6B7385;margin-bottom:6px">จองกับเจ้าของเรือแล้วหรือยัง</div>'
     +'<div style="display:flex;gap:6px">'
-      +btn(pend,1,'⏳ ยังไม่จอง',CH_OWN_AMB.bg,CH_OWN_AMB.tx,CH_OWN_AMB.bd)
+      +btn(pend,1,'ยังไม่จอง',CH_OWN_AMB.bg,CH_OWN_AMB.tx,CH_OWN_AMB.bd)
       +btn(!pend,0,'✓ จองแล้ว','#EAF6F1','#0F6E56','#0F6E56')
     +'</div>'
     +'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:11.5px">'
@@ -488,7 +489,7 @@ function chOwnMark(boatId, logId, pending){
 
 /* ══ §chOwnOp (2026-11-29) · owner: "ในหน้า boat operation ขึ้นกรอบของวันนั้นๆเพื่อช่วยเตือนด้วยได้ไหม ว่าเรือยังไม่ได้จอง"
    หน้า Boat Operation · วันที่มีเรือเช่าที่ยังไม่จองกับเจ้าของ (ช่วงเช่าที่ติด CH_OWN_TAG คลุมวันนั้น) ได้กรอบเหลืองเส้นประ
-     · หัววันที่ในตาราง + ป้าย ⏳ · ปฏิทินเล็กทางขวา
+     · หัววันที่ในตาราง + จุดสี · ปฏิทินเล็กทางขวา
      · ช่องเส้นทางที่วางเรือลำนั้นไว้ · ช่อง "เรือว่าง · ยังไม่จัด" ที่มีเรือลำนั้น
      · ชิปเรือในรายการ Available ของวันที่เลือก · คำอธิบายสีในแถบ legend
    ทำหลังวาดเสร็จ (renderOp เรียก chOwnOpMark) · ไม่แตะตัวคำนวณของตารางเลย · ชี้ค้างดูชื่อเรือได้ทุกจุด */
@@ -506,7 +507,7 @@ function chOwnOpCss(){
   if(document.getElementById('chown-op-css')) return;
   var s=document.createElement('style'); s.id='chown-op-css';
   s.textContent='.chown-op{position:relative;outline:2px dashed '+CH_OWN_AMB.bd+' !important;outline-offset:-2px}'
-    +'.chown-op-b{position:absolute;bottom:-6px;left:-4px;font-size:8.5px;font-weight:800;background:'+CH_OWN_AMB.bg+';color:'+CH_OWN_AMB.tx+';border:1px dashed '+CH_OWN_AMB.bd+';border-radius:7px;padding:0 3px;line-height:13px;white-space:nowrap;pointer-events:none;z-index:2}'
+    +'.chown-op-b{position:absolute;bottom:-5px;left:-4px;min-width:10px;height:10px;box-sizing:border-box;font-size:8px;font-weight:800;background:'+CH_OWN_AMB.bd+';color:#fff;border:1.5px solid #fff;border-radius:6px;padding:0 2px;line-height:7px;text-align:center;white-space:nowrap;pointer-events:none;z-index:2}'
     +'.bo-day-h.chown-op{border-radius:10px;background:'+CH_OWN_AMB.bg+'}'
     +'.chown-op-cal{outline:1.5px dashed '+CH_OWN_AMB.bd+';outline-offset:-1px;border-radius:50%}';
   document.head.appendChild(s);
@@ -519,7 +520,7 @@ function chOwnOpMark(host){
   var mark=function(el, list, badge){
     el.classList.add('chown-op');
     el.title=(el.title?el.title+' · ':'')+tip(list);
-    if(badge && !el.querySelector('.chown-op-b')) el.insertAdjacentHTML('beforeend','<span class="chown-op-b">⏳'+(list.length>1?list.length:'')+'</span>');
+    if(badge && !el.querySelector('.chown-op-b')) el.insertAdjacentHTML('beforeend','<span class="chown-op-b">'+(list.length>1?list.length:'')+'</span>');
   };
   var any=false;
   chOwnOpCss();
@@ -551,11 +552,10 @@ function chOwnOpMark(host){
     var nm=(sp.textContent||'').replace(/ · \d+$/,'');
     var b=Ls.find(function(x){ return (x.name||x.id)===nm; }); if(!b) return;
     sp.style.background=CH_OWN_AMB.bg; sp.style.border='1px dashed '+CH_OWN_AMB.bd; sp.title=tip([b]);
-    sp.insertAdjacentHTML('afterbegin','⏳');
   });
   /* คำอธิบายสี */
   if(any){
     var lg=host.querySelector('.bo-legend-chip'); 
-    if(lg && !host.querySelector('.chown-op-lg')) lg.parentElement.insertAdjacentHTML('beforeend','<span class="bo-legend-chip chown-op-lg" style="color:'+CH_OWN_AMB.tx+'"><span class="box" style="background:'+CH_OWN_AMB.bg+';border:1.5px dashed '+CH_OWN_AMB.bd+'"></span>⏳ เรือเช่ายังไม่จองเจ้าของ</span>');
+    if(lg && !host.querySelector('.chown-op-lg')) lg.parentElement.insertAdjacentHTML('beforeend','<span class="bo-legend-chip chown-op-lg" style="color:'+CH_OWN_AMB.tx+'"><span class="box" style="background:'+CH_OWN_AMB.bg+';border:1.5px dashed '+CH_OWN_AMB.bd+'"></span>เรือเช่ายังไม่จองเจ้าของ</span>');
   }
 }
