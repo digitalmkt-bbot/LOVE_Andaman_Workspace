@@ -46,7 +46,7 @@ async function runFeed({ active, changes, win = {}, timers = [], gets = [], focu
   };
   const ctx = {
     window, document, console, Promise, Number, Array, String, Object, JSON, Math, Date,
-    setInterval: (fn, ms) => { timers.push({ fn, ms }); return 0; }, setTimeout: () => 0,
+    setInterval: (fn, ms) => { timers.push({ fn, ms }); return 0; }, setTimeout: (fn) => { if (fn && fn.name === 'handLater') { setImmediate(fn); return 1; } return 0; },   // §ckLiveFirst: the later hand-over runs on the next turn
   };
   vm.runInNewContext(fs.readFileSync('allotment_v2/js/ops/70-ops-changes.js', 'utf8'), ctx);
   const pull = laOps.changes.pull; // exposed by the module when it loads
@@ -54,6 +54,7 @@ async function runFeed({ active, changes, win = {}, timers = [], gets = [], focu
   await new Promise((r) => setImmediate(r));
   await pull();                  // applies changes
   await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));   // §ckLiveFirst: another person's change is handed over a moment later
   return repaints;
 }
 
