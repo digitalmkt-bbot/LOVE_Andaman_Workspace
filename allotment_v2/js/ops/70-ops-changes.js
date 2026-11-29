@@ -194,7 +194,15 @@
     var preps = drawPreps; drawPreps = {};
     Object.keys(preps).forEach(function(k){ try{ preps[k](); }catch(_){} });
     lastDraw = Date.now();
-    if(typeof window._laRerender === 'function') window._laRerender();
+    /* §ckLiveMerge (2026-11-29) · owner: "เช็คอินพร้อมกันสองเครื่อง อีกเครื่องยังดีเลย์อยู่". A check-in on another device comes as a
+       `booking` row; the check-in screens draw from SB_BOOKINGS, and the changed booking is only re-read 400 ms later
+       (bookingV2LoadFromOpsBackend.js §remoteBooking), with no redraw after it lands. A row that came alone drew at once, so it
+       drew the OLD booking, and the tick showed up only with the next change or the screen's 60 s clock. Now the changed
+       bookings are read first (the 400 ms wait is skipped, a read already on its way is awaited) and the screen draws when
+       they are in. A failed read still draws. */
+    var go = function(){ if(typeof window._laRerender === 'function') window._laRerender(); };
+    var merged = null; try{ merged = typeof window._opsRemoteBookingsFlush === 'function' ? window._opsRemoteBookingsFlush() : null; }catch(_){ merged = null; }
+    if(merged && typeof merged.then === 'function') merged.then(go, go); else go();
   }
   function queueDraw(key, prep){ drawWanted = true; if(key && prep) drawPreps[key] = prep; }
   function flushDraw(){
