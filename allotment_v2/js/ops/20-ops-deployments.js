@@ -60,6 +60,9 @@
   function capFor(boatId, date){
     var had = synced[key(date, boatId)];
     if(had && had.capacity > 0) return Math.round(had.capacity);
+    /* §capRange (2026-11-29) · a new row copies the seat range that covers the day (boats[].capHist, js/ops/23), not the boat's
+       own cap: Aluminous2 moved onto another route on 2026-12-06 was created at its normal 44 while its range said 50 */
+    try{ if(typeof boatCapBase === 'function'){ var base = Math.round(+boatCapBase(boatId, date) || 0); if(base > 0) return base; } }catch(_){}
     var b = (typeof getBoat === 'function') ? getBoat(boatId) : null;
     return b ? Math.round(+b.cap || 0) : 0;
   }

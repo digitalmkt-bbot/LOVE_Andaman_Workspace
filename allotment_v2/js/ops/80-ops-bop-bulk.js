@@ -150,6 +150,7 @@
       return O.queue(function(){ return O.post('/operations/boat-replacements', body); }).then(function(done){
         var moved = done.moved || [], dropped = done.dropped || [], nb = 0, dates = {}, changes = [];
         var Bboat = B ? boatOf(B) : null, cap = Bboat ? Math.round(+Bboat.cap || 0) : 0;
+        try{ if(B && typeof boatCapBase === 'function') cap = 0; }catch(_){}   /* §capRange · 0 = adopt() takes the day's seat range (capFor) */
         var T = (typeof TRIPS !== 'undefined') ? TRIPS : {};
         moved.forEach(function(m){
           nb += +m.bookings_moved || 0; dates[m.service_date] = 1;
