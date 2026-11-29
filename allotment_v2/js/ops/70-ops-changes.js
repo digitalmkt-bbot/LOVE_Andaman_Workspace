@@ -290,8 +290,26 @@
        box is open, the card shows ("จะอัปเดตเอง…") and the update follows when that is closed. While the mouse is held down, a
        drag is on, or the person clicked / typed / scrolled in the last TOUCH_QUIET_MS, it waits quietly.
      The click on the card still loads at once. */
-  var AUTO_MIN_MS = 2000, AUTO_SPREAD_MS = 2000, AUTO_GAP_MS = 10000, AUTO_BG_GAP_MS = 30000, AUTO_RETRY_MS = 1500, TOUCH_QUIET_MS = 2500;
-  var autoTimer = null, autoWanted = false, autoBy = '', lastAuto = 0, lastTouch = 0, pressed = false, dragging = false;
+  /* §bookingLiveCalm (2026-11-29) · users: assigning boats on By trip · date "ช้า และมีอาการค้าง" after §bookingLive went live. The
+     server answers each assign in ~0.2 s (Railway, 348 assigns that afternoon), so the wait was the page: each automatic update
+     redraws the whole screen and hands the held changes to the modules, which read ~15-25 lists again, and with several desks
+     assigning at once that came every 10 s, often right between two of the person's own clicks. Now:
+     · while the person is working (their own save in the last OWN_QUIET_MS, or a click / key / scroll in the last
+       TOUCH_QUIET_MS) the update waits, so a run of assigns is never cut by a redraw; it follows when they pause;
+     · a change for a day the By trip tab is not showing plans no update (it goes with the next one, or on leaving the screen);
+     · the gap between two automatic updates grows with how long the last redraw took (GAP_PER_DRAW_MS × its time, at least
+       AUTO_GAP_MS, at most AUTO_MAX_GAP_MS), so a slow PC is not kept busy redrawing. */
+  var AUTO_MIN_MS = 2000, AUTO_SPREAD_MS = 2000, AUTO_GAP_MS = 10000, AUTO_BG_GAP_MS = 30000, AUTO_RETRY_MS = 1500, TOUCH_QUIET_MS = 4000;
+  var OWN_QUIET_MS = 8000, GAP_PER_DRAW_MS = 20, AUTO_MAX_GAP_MS = 30000;
+  var autoTimer = null, autoWanted = false, autoBy = '', lastAuto = 0, lastTouch = 0, lastOwn = 0, lastDrawMs = 0, pressed = false, dragging = false;
+  function autoGap(){ return Math.min(AUTO_MAX_GAP_MS, Math.max(focused() ? AUTO_GAP_MS : AUTO_BG_GAP_MS, lastDrawMs * GAP_PER_DRAW_MS)); }
+  function shownDay(){ try{ return typeof window.bookingV2Tab2ActiveDate === 'function' ? String(window.bookingV2Tab2ActiveDate() || '') : ''; }catch(_){ return ''; } }
+  function forShown(change){
+    var day = shownDay();
+    if(!day || !change || !Array.isArray(change.route_days) || !change.route_days.length) return true;
+    return change.route_days.some(function(d){ return d && d.service_date === day; });
+  }
+  if(typeof O.onWrite === 'function') O.onWrite(function(kind){ if(!/^remote:/.test(String(kind || ''))) lastOwn = Date.now(); });
   function dialogOpen(){
     try{
       if(typeof document.elementFromPoint !== 'function' || typeof getComputedStyle !== 'function') return false;
@@ -310,7 +328,7 @@
     try{ if(window._bkV2CxlOpen && Object.keys(window._bkV2CxlOpen).length) return true; }catch(_){}
     return dialogOpen();
   }
-  function midMove(){ return pressed || dragging || Date.now() - lastTouch < TOUCH_QUIET_MS; }
+  function midMove(){ var now = Date.now(); return pressed || dragging || now - lastTouch < TOUCH_QUIET_MS || now - lastOwn < OWN_QUIET_MS; }
   function applyHeld(auto){
     var d = document.getElementById('la-refresh'); if(d && d.parentNode) d.parentNode.removeChild(d);
     clearTimeout(autoTimer); autoTimer = null; autoWanted = false; lastAuto = Date.now();
@@ -319,9 +337,10 @@
     // the changed bookings are merged first (bookingV2LoadFromOpsBackend.js), so the one redraw shows them
     var merged; try{ merged = typeof window._opsRemoteBookingsFlush === 'function' ? window._opsRemoteBookingsFlush() : null; }catch(_){ merged = null; }
     Promise.resolve(merged).catch(function(){}).then(function(){
-      var hooks = O.refreshHooks || [], info = { auto: !!auto, kinds: kinds };
+      var hooks = O.refreshHooks || [], info = { auto: !!auto, kinds: kinds }, t0 = Date.now();
       if(hooks.length) hooks.forEach(function(fn){ try{ fn(info); }catch(_){} });
       else if(typeof window.bookingV2RenderKeep === 'function') window.bookingV2RenderKeep();
+      lastDrawMs = Date.now() - t0;   // §bookingLiveCalm · the gap to the next automatic update grows with it
     });
   }
   function autoRun(){
@@ -331,7 +350,7 @@
     if(document.hidden) return;                                      // shown again → autoWake
     if(midEdit()){ refreshCard(autoBy, true); autoTimer = setTimeout(autoRun, AUTO_RETRY_MS); return; }
     if(midMove()){ autoTimer = setTimeout(autoRun, 500); return; }
-    var wait = lastAuto + (focused() ? AUTO_GAP_MS : AUTO_BG_GAP_MS) - Date.now();
+    var wait = lastAuto + autoGap() - Date.now();
     if(wait > 0){ autoTimer = setTimeout(autoRun, wait); return; }
     applyHeld(true);
   }
@@ -360,7 +379,7 @@
     bookingToast(change);
     if(!holding()){ release(); route(change); return; }
     held.push(change);
-    if(CARD_KINDS[change.kind] && !mine(change)) autoPlan(change.changed_by ? String(change.changed_by) : '');   // §bookingLive
+    if(CARD_KINDS[change.kind] && !mine(change) && forShown(change)) autoPlan(change.changed_by ? String(change.changed_by) : '');   // §bookingLive · §bookingLiveCalm
   }
   // off the booking screen: what was held goes to the modules (their caches go stale; the next screen reads fresh)
   try{ document.addEventListener('click', function(ev){

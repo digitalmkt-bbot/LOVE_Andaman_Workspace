@@ -16,7 +16,7 @@ function fakeEl(tag) {
 }
 function boot() {
   const body = fakeEl('body');
-  const s = { now: 1000000, timers: [], view: 'booking', busy: false, focused: true, delivered: [], hooks: [], docEv: {}, winEv: {}, queue: [] };
+  const s = { now: 1000000, timers: [], view: 'booking', busy: false, focused: true, delivered: [], hooks: [], docEv: {}, winEv: {}, queue: [], writeFns: [], day: '', drawCost: 0 };
   const document = {
     hidden: false, body, createElement: fakeEl, hasFocus: () => s.focused,
     addEventListener(n, fn) { (s.docEv[n] = s.docEv[n] || []).push(fn); },
@@ -26,11 +26,12 @@ function boot() {
   let calls = 0;
   const laOps = {
     enabled: () => true, state: { loaded: true }, busy: () => s.busy, wrote() {},
+    onWrite(fn) { s.writeFns.push(fn); },
     changed(c) { s.delivered.push(c.version); },
-    refreshHooks: [(info) => s.hooks.push(info)],
+    refreshHooks: [(info) => { s.hooks.push(info); s.now += s.drawCost; }],
     get: async () => (++calls === 1 ? { version: 1, changes: [] } : { version: 0, changes: s.queue.splice(0) }),
   };
-  const window = { LA_LEGACY_UNAVAILABLE: true, LA_ME: { username: 'me' }, laOps, addEventListener(n, fn) { (s.winEv[n] = s.winEv[n] || []).push(fn); } };
+  const window = { LA_LEGACY_UNAVAILABLE: true, LA_ME: { username: 'me' }, laOps, bookingV2Tab2ActiveDate: () => s.day, addEventListener(n, fn) { (s.winEv[n] = s.winEv[n] || []).push(fn); } };
   class FakeDate extends Date { static now() { return s.now; } }
   const ctx = { window, document, console, Promise, Number, Array, String, Object, JSON, Math, Date: FakeDate,
     setInterval: () => 0, clearTimeout(t) { s.timers = s.timers.filter((x) => x !== t); },
@@ -106,9 +107,9 @@ test('it waits while the mouse is held down, and right after a click or key', as
   assert.deepEqual(s.delivered, [], 'mouse held');
   assert.equal(s.card(), null, 'no card for a held mouse');
   s.docEv.pointerup.forEach((f) => f());
-  await s.tick(2000);
+  await s.tick(3000);
   assert.deepEqual(s.delivered, [], 'just let go');
-  await s.tick(1200);
+  await s.tick(1600);
   assert.deepEqual(s.delivered, [2]);
 });
 
@@ -130,4 +131,38 @@ test('my own change plans no update; a hidden tab waits until it is shown; the c
   await new Promise((r) => setImmediate(r));
   assert.equal(s.hooks.length, 2);
   assert.equal(s.hooks[1].auto, false);
+});
+
+// §bookingLiveCalm (2026-11-29) · users: assigning boats on By trip "ช้า และมีอาการค้าง"
+test('while the person keeps saving (a run of boat assigns) the update waits, and follows when they pause', async () => {
+  const s = boot(); await s.start();
+  await s.send(bk(2));
+  for (let i = 0; i < 6; i++) { s.writeFns.forEach((f) => f('trip-boat')); await s.tick(5000); }
+  assert.deepEqual(s.delivered, [], 'no redraw between two assigns');
+  assert.equal(s.card(), null, 'and no card for it');
+  s.writeFns.forEach((f) => f('remote:booking'));   // another desk's change is not the person's work
+  await s.tick(8600);
+  assert.deepEqual(s.delivered, [2]);
+});
+
+test('a change for another day than the By trip tab shows plans no update; it goes with the next one for this day', async () => {
+  const s = boot(); await s.start();
+  s.day = '2026-11-30';
+  const on = (v, d) => ({ ...bk(v), route_days: [{ service_date: d }] });
+  await s.send(on(2, '2026-12-05')); await s.tick(30000);
+  assert.equal(s.hooks.length, 0);
+  await s.send(on(3, '2026-11-30')); await s.tick(4100);
+  assert.equal(s.hooks.length, 1);
+  assert.deepEqual(s.delivered, [2, 3]);
+});
+
+test('a slow redraw widens the gap to the next automatic update (at most 30 s)', async () => {
+  const s = boot(); await s.start();
+  s.drawCost = 1000;   // the redraw took 1 s
+  await s.send(bk(2)); await s.tick(4100);
+  assert.equal(s.hooks.length, 1);
+  await s.send(bk(3)); await s.tick(15000);
+  assert.equal(s.hooks.length, 1, 'not after 10 s');
+  await s.tick(12000);
+  assert.equal(s.hooks.length, 2, 'after 20 s');
 });
