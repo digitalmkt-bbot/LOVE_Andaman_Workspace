@@ -74,12 +74,12 @@ test('a refused row PATCH changes nothing locally, reloads the server day and ke
 test('certificate is read from the server and fed to the legacy print layout, then legacy helpers are restored',async()=>{
  const base='/v1/pier-cash/'+P+'/days/'+D+'/certificate', cert={pier:P,date:D,date_th:'12/10/2569',company_name:'Love Co',selected:false,rows:[{id:'pc_1',description:'ice',source:null,time:'09:00',amount:50},{id:'pc_2',description:null,source:'park',time:null,amount:20}],total:70,total_text_th:'THAI70'};
  const seen=[];
- const rt=runtime({answers:{['GET '+base]:cert,['GET '+base+'?ids=pc_1']:{...cert,selected:true,rows:[cert.rows[0]]}},legacyCert:(o,w)=>seen.push({only:!!(o&&o.only),co:w.pcCoName(),th:w.pcThDate(D),txt:w.pcBahtText(1),out:w.pcDay(P,D).out,sel:w.pcSelHas('out','zzz')})});
+ const rt=runtime({answers:{['GET '+base]:cert,['GET '+base+'?ids=pc_1']:{...cert,selected:true,rows:[cert.rows[0]]}},legacyCert:(o,w)=>seen.push({only:!!(o&&o.only),co:w.pcCoName(),th:w.pcThDate(D),txt:w.pcBahtText(70),part:w.pcBahtText(50),out:w.pcDay(P,D).out,sel:w.pcSelHas('out','zzz')})});
  rt.rows.push({id:'pc_1',pier:P,date:D,kind:'out',txt:'ice',amt:50},{id:'pc_2',pier:P,date:D,kind:'out',txt:'x',amt:20});
  await rt.w.pcPrintCert(); await rt.w.pcPrintCert({only:1});
  assert.deepEqual(rt.calls.map(x=>x.path),[base,base+'?ids=pc_1']);
  assert.equal(seen.length,2);
- assert.deepEqual(JSON.parse(JSON.stringify(seen[0])),{only:false,co:'Love Co',th:'12/10/2569',txt:'THAI70',sel:true,out:[{id:'pc_1',at:'09:00',txt:'ice',amt:50,src:''},{id:'pc_2',at:'',txt:'',amt:20,src:'pk'}]});
+ assert.deepEqual(JSON.parse(JSON.stringify(seen[0])),{only:false,co:'Love Co',th:'12/10/2569',txt:'THAI70',part:'legacy-text',sel:true,out:[{id:'pc_1',at:'09:00',txt:'ice',amt:50,src:''},{id:'pc_2',at:'',txt:'',amt:20,src:'pk'}]});
  assert.equal(seen[1].only,true);
  assert.equal(rt.w.pcThDate(D),'legacy-date'); assert.equal(rt.w.pcBahtText(1),'legacy-text'); assert.equal(rt.w.pcSelHas('out','zzz'),false);
 });

@@ -104,6 +104,21 @@ test('print wrapper hands the legacy function a stand-in window and writes rewri
   assert.equal(t.window.open('', '_blank'), real);
 });
 
+test('print stand-in accepts document.open() as pcPrintWin calls it (petty-cash prints were blank)', async () => {
+  const written = [];
+  const real = { document: { write: (h) => written.push(h), close: () => written.push('closed') }, focus() {}, print() {} };
+  const t = boot({
+    setup(w) {
+      w.open = () => real;
+      w.pcPrintWin = function () { const x = w.open('', '_blank'); x.document.open(); x.document.write('<p>row</p>'); x.document.close(); return x; };
+    },
+  });
+  const stand = t.window.pcPrintWin();
+  await stand.__laReady;
+  assert.equal(written[0], '<p>row</p>');
+  assert.equal(written[1], 'closed');
+});
+
 test('fleet project document wrappers post attachment_id after the upload', async () => {
   const posted = [];
   const fleet = { projectDoc: (...a) => { posted.push(a); return Promise.resolve({}); } };
