@@ -22094,9 +22094,39 @@ function pckThaiDateCE(ymd){
    เดิมใช้ pjStaffName ซึ่งต่อ "(ชื่อเล่น)" ท้ายชื่อ และถ้ายังไม่ได้กรอกชื่อจริงก็เหลือแต่ชื่อเล่น
    ตอนนี้: มีชื่อจริง = พิมพ์ชื่อจริงอย่างเดียว · ไม่มี = ถอยไปชื่อเล่นเหมือนเดิม แต่จดไว้ใน noFull
    แล้วขึ้นแถบเตือน (บนจอเท่านั้น ไม่ติดกระดาษ) ว่าใครยังไม่มีชื่อ-นามสกุล ไปกรอกที่ไหน */
+/* §regFullName2 · owner ส่งรูป Crew Duty Roster มา: ลิฟ = นายอนันต์ กันติชล มีชื่อเต็มในทะเบียนอยู่แล้ว
+   ที่ใบพิมพ์ "ลีฟ" เพราะใบงานเรือช่องนั้นเป็น "ข้อความที่พิมพ์เอง" ไม่ใช่รหัสพนักงาน
+   (pjFreePick จับคู่ให้เฉพาะเมื่อพิมพ์ตรงกับ "ชื่อ (ชื่อเล่น)" ทั้งก้อน · พิมพ์แค่ชื่อเล่นจึงค้างเป็นข้อความ)
+   และสะกดต่างกันได้ (ลีฟ / ลิฟ) · ตรงนี้จับข้อความกลับเข้าทะเบียนด้วยชื่อเล่นหรือชื่อ
+   ตัดวรรณยุกต์ การันต์ และสระเสียงสั้น-ยาวออกก่อนเทียบ · ต้องเจอคนเดียวเท่านั้นถึงจะใช้ ไม่เดาข้ามคน */
+function pckNameKey(t){
+  return String(t||'').toLowerCase()
+    .replace(/\(.*?\)/g,'')
+    .replace(/^(นาย|นางสาว|น\.ส\.|นาง|mr\.?|mrs\.?|ms\.?|miss)\s*/,'')
+    .replace(/[\s.\-'’]/g,'')
+    .replace(/[\u0E01-\u0E2E][\u0E34-\u0E38]?\u0E4C/g,'')   /* ตัวการันต์ไม่ออกเสียง · เกมส์ = เกม */
+    .replace(/[\u0E47-\u0E4E]/g,'')          /* ็ ่ ้ ๊ ๋ ์ ํ ๎ */
+    .replace(/\u0E35/g,'\u0E34').replace(/\u0E37/g,'\u0E36').replace(/\u0E39/g,'\u0E38');   /* ี→ิ ื→ึ ู→ุ */
+}
+function pckStaffByText(t){
+  var all=(typeof PIER_STAFF!=='undefined'?PIER_STAFF:[]).filter(Boolean);
+  var raw=String(t||'').trim(); if(!raw) return null;
+  var m=raw.match(/^(.*?)\s*\(([^)]+)\)\s*$/);              /* "ชื่อ (ชื่อเล่น)" แบบที่ datalist แสดง */
+  var keys=[pckNameKey(raw)]; if(m){ keys.push(pckNameKey(m[1]), pckNameKey(m[2])); }
+  keys=keys.filter(Boolean); if(!keys.length) return null;
+  var pick=function(list){
+    var h=list.filter(function(s){ var a=pckNameKey(s.nick), b=pckNameKey(s.name);
+      return keys.some(function(k){ return k===a || k===b; }); });
+    return h.length===1 ? h[0] : (h.length>1 ? false : null);
+  };
+  var r=pick(all.filter(function(s){ return s.active!==false; }));
+  if(r===null) r=pick(all);
+  return r||null;
+}
 function pckCrewFullName(id){
   var s=(typeof PIER_STAFF!=='undefined'?PIER_STAFF:[]).filter(function(x){ return x && x.id===id; })[0];
-  if(!s){ var t=String(id||'').trim(); return { name:t, full:/\s/.test(t), nick:t }; }   /* พิมพ์ชื่อเองในใบงานเรือ ไม่ได้เลือกจากทะเบียน */
+  if(!s) s=pckStaffByText(id);
+  if(!s){ var t=String(id||'').trim(); return { name:t, full:/\s/.test(t), nick:t }; }   /* พิมพ์ชื่อเองและไม่เจอในทะเบียน */
   var nm=String(s.name||'').trim(), nk=String(s.nick||'').trim();
   /* ชื่อเดียวกับชื่อเล่น หรือไม่มีนามสกุล (ไม่มีช่องว่าง) = ตอนเพิ่มคนกรอกแค่ชื่อเล่น · ระบบคัดลอกไปใส่ช่องชื่อให้เอง */
   var full=!!nm && nm!==nk && /\s/.test(nm);
@@ -22305,7 +22335,7 @@ function pckTravelSheet(bid, date){
         +'นับรวมในยอดท้ายใบแล้ว แต่ไม่มีบรรทัดในตาราง &middot; เติมชื่อได้ที่ใบจอง</div>'):'')
     +((CR.noFull&&CR.noFull.length)?('<div class="warn np">ยังไม่มีชื่อ-นามสกุลจริงในทะเบียน '+CR.noFull.length+' คน ('
         +e(CR.noFull.join(', '))+') &middot; ใบนี้จึงพิมพ์ชื่อเล่นแทน &middot; '
-        +'กรอกได้ที่ Pier Office &rarr; ตารางการทำงาน &rarr; แก้ไข &rarr; ช่อง ชื่อ–นามสกุล แล้วเปิดใบนี้ใหม่ '
+        +'ชื่อที่พิมพ์เองในใบงานเรือแต่หาในทะเบียนพนักงานไม่เจอ ให้เลือกคนจากรายชื่อในใบงานเรือใหม่ หรือกรอกช่อง ชื่อ–นามสกุล ที่ Pier Office &rarr; ตารางการทำงาน '
         +'(แถบนี้ไม่ติดไปบนกระดาษ)</div>'):'')
     +(blankCrew?('<div class="warn">ทีมงานที่ยังไม่ได้ระบุชื่อ '+blankCrew+' ท่าน &middot; '
         +'นับรวมในยอดท้ายใบแล้ว &middot; ระบุชื่อได้ที่ใบสั่งงานมัคคุเทศก์</div>'):'');
