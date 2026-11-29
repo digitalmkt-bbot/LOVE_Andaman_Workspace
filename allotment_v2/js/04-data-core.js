@@ -10904,6 +10904,7 @@ function renderOp(){
   host.innerHTML = bop2RenderShell();
   if(_bop2.dnd && typeof bopDMount==='function') try{ bopDMount(host); }catch(e){ console.error('[bopDnd] render', e); }   /* §bopDnd */
   try{ if(typeof wxAfterRender==='function') wxAfterRender(bop2GetDates()); }catch(e){ console.warn('[wx] after render', e.message); }   /* §wx */
+  try{ if(typeof chOwnOpMark==='function') chOwnOpMark(host); }catch(e){ console.warn('[chOwnOp]', e.message); }   /* §chOwnOp · 07-charter.js */
 }
 
 function bop2RenderShell(){

@@ -485,3 +485,77 @@ function chOwnMark(boatId, logId, pending){
     done(); if(O.wrote) O.wrote('boat');
   }).catch(function(err){ if(err && err.declined) return; O.fail('Could not save the charter period', err); });
 }
+
+/* ══ §chOwnOp (2026-11-29) · owner: "ในหน้า boat operation ขึ้นกรอบของวันนั้นๆเพื่อช่วยเตือนด้วยได้ไหม ว่าเรือยังไม่ได้จอง"
+   หน้า Boat Operation · วันที่มีเรือเช่าที่ยังไม่จองกับเจ้าของ (ช่วงเช่าที่ติด CH_OWN_TAG คลุมวันนั้น) ได้กรอบเหลืองเส้นประ
+     · หัววันที่ในตาราง + ป้าย ⏳ · ปฏิทินเล็กทางขวา
+     · ช่องเส้นทางที่วางเรือลำนั้นไว้ · ช่อง "เรือว่าง · ยังไม่จัด" ที่มีเรือลำนั้น
+     · ชิปเรือในรายการ Available ของวันที่เลือก · คำอธิบายสีในแถบ legend
+   ทำหลังวาดเสร็จ (renderOp เรียก chOwnOpMark) · ไม่แตะตัวคำนวณของตารางเลย · ชี้ค้างดูชื่อเรือได้ทุกจุด */
+function chOwnBoatsOn(ds){
+  var pier=(typeof _bop2!=='undefined'&&_bop2&&_bop2.pier)||'all';
+  return (typeof BOATS!=='undefined'&&Array.isArray(BOATS)?BOATS:[]).filter(function(b){
+    if(!b || b.retired || b.ownership!=='charter' || !Array.isArray(b.log)) return false;
+    if(!b.log.some(function(e){ return e && e.from && e.from<=ds && (!e.to || e.to>=ds) && chOwnPending(e); })) return false;
+    if(pier==='all') return true;
+    var p=''; try{ p=(typeof getBoatCurrentPier==='function')?getBoatCurrentPier(b,ds):b.pier; }catch(_){ p=b.pier; }
+    return p===pier;
+  });
+}
+function chOwnOpCss(){
+  if(document.getElementById('chown-op-css')) return;
+  var s=document.createElement('style'); s.id='chown-op-css';
+  s.textContent='.chown-op{position:relative;outline:2px dashed '+CH_OWN_AMB.bd+' !important;outline-offset:-2px}'
+    +'.chown-op-b{position:absolute;bottom:-6px;left:-4px;font-size:8.5px;font-weight:800;background:'+CH_OWN_AMB.bg+';color:'+CH_OWN_AMB.tx+';border:1px dashed '+CH_OWN_AMB.bd+';border-radius:7px;padding:0 3px;line-height:13px;white-space:nowrap;pointer-events:none;z-index:2}'
+    +'.bo-day-h.chown-op{border-radius:10px;background:'+CH_OWN_AMB.bg+'}'
+    +'.chown-op-cal{outline:1.5px dashed '+CH_OWN_AMB.bd+';outline-offset:-1px;border-radius:50%}';
+  document.head.appendChild(s);
+}
+function chOwnOpMark(host){
+  host=host||document.getElementById('bop2-host'); if(!host) return;
+  var memo={}, on=function(ds){ return memo[ds]||(memo[ds]=chOwnBoatsOn(ds)); };
+  var dateOf=function(el,attr){ var m=/'(\d{4}-\d{2}-\d{2})'/.exec(el.getAttribute(attr)||''); return m?m[1]:''; };
+  var tip=function(list){ return 'เรือเช่ายังไม่จองกับเจ้าของ: '+list.map(function(b){ return b.name||b.id; }).join(', '); };
+  var mark=function(el, list, badge){
+    el.classList.add('chown-op');
+    el.title=(el.title?el.title+' · ':'')+tip(list);
+    if(badge && !el.querySelector('.chown-op-b')) el.insertAdjacentHTML('beforeend','<span class="chown-op-b">⏳'+(list.length>1?list.length:'')+'</span>');
+  };
+  var any=false;
+  chOwnOpCss();
+  /* หัววันที่ */
+  host.querySelectorAll('.bo-day-h[onclick*="bop2SelectDate"]').forEach(function(h){
+    var ds=dateOf(h,'onclick'); var L=ds?on(ds):[]; if(L.length){ any=true; mark(h,L,true); }
+  });
+  /* ช่องเส้นทาง · เฉพาะลำที่วางบนเส้นทางนั้นจริง */
+  host.querySelectorAll('.bop2-cell-day[data-route][data-date]').forEach(function(c){
+    var ds=c.getAttribute('data-date'), L=on(ds); if(!L.length) return;
+    var bs=[]; try{ bs=(bop2BoatsOnRouteDate(c.getAttribute('data-route'), ds)||[]).map(function(x){ return x&&x.boat&&x.boat.id; }); }catch(_){}
+    var hit=L.filter(function(b){ return bs.indexOf(b.id)>=0; }); if(hit.length) mark(c,hit,true);
+  });
+  /* แถวเรือว่าง · ยังไม่จัด */
+  host.querySelectorAll('[data-bopfree][data-date]').forEach(function(c){
+    var ds=c.getAttribute('data-date'), L=on(ds); if(!L.length) return;
+    var names=String(c.getAttribute('data-names')||'').split('|');
+    var hit=L.filter(function(b){ return names.indexOf(b.name||b.id)>=0; }); if(hit.length) mark(c,hit,true);
+  });
+  /* ปฏิทินเล็กทางขวา */
+  host.querySelectorAll('[onclick^="_bop2.selDate="]').forEach(function(c){
+    var ds=dateOf(c,'onclick'); var L=ds?on(ds):[]; if(L.length){ c.classList.add('chown-op-cal'); c.title=tip(L); }
+  });
+  /* ชิปเรือใน Available ของวันที่เลือก */
+  var sel=(typeof _bop2!=='undefined'&&_bop2&&_bop2.selDate)||'';
+  var Ls=sel?on(sel):[];
+  if(Ls.length) host.querySelectorAll('span').forEach(function(sp){
+    if(sp.children.length!==1 || !/ · \d+$/.test(sp.textContent||'')) return;
+    var nm=(sp.textContent||'').replace(/ · \d+$/,'');
+    var b=Ls.find(function(x){ return (x.name||x.id)===nm; }); if(!b) return;
+    sp.style.background=CH_OWN_AMB.bg; sp.style.border='1px dashed '+CH_OWN_AMB.bd; sp.title=tip([b]);
+    sp.insertAdjacentHTML('afterbegin','⏳');
+  });
+  /* คำอธิบายสี */
+  if(any){
+    var lg=host.querySelector('.bo-legend-chip'); 
+    if(lg && !host.querySelector('.chown-op-lg')) lg.parentElement.insertAdjacentHTML('beforeend','<span class="bo-legend-chip chown-op-lg" style="color:'+CH_OWN_AMB.tx+'"><span class="box" style="background:'+CH_OWN_AMB.bg+';border:1.5px dashed '+CH_OWN_AMB.bd+'"></span>⏳ เรือเช่ายังไม่จองเจ้าของ</span>');
+  }
+}
