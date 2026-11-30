@@ -33,7 +33,7 @@ export const useBookingDetail = defineStore('bookingDetail', {
       if (this.names) return;
       const [ro, ag, ar, rt, mk] = await Promise.all([
         api.get<{ routes?: DetailRoute[] }>('/v1/routes').catch(() => null),
-        api.get<{ agents?: { id: string; name?: string; code?: string }[] }>('/v1/agents', { active: 'all', names: 'all' }).catch(() => null),
+        api.get<{ agents?: { id: string; name?: string; code?: string; house?: boolean }[] }>('/v1/agents', { active: 'all', names: 'all' }).catch(() => null),
         api.get<{ areas?: { id: string; name?: string; zone?: string | null }[] }>('/v1/pickup-areas').catch(() => null),
         api.get<{ rate_types?: { id: string; code?: string; name?: string }[] }>('/v1/rate-types', { active: 'all' }).catch(() => null),
         api.get<{ markets?: { id: string; name?: string }[] }>('/v1/markets').catch(() => null),
@@ -42,7 +42,7 @@ export const useBookingDetail = defineStore('bookingDetail', {
         route: new Map((ro?.routes ?? []).map((r) => [r.id, r])),
         agent: new Map((ag?.agents ?? []).map((a) => [a.id, a.name || a.code || a.id])),
         area: new Map((ar?.areas ?? []).map((a) => [a.id, { name: a.name, zone: a.zone }])),
-        agentInfo: new Map((ag?.agents ?? []).map((a) => [a.id, { name: a.name || a.code || a.id, code: a.code || '' }])),
+        agentInfo: new Map((ag?.agents ?? []).map((a) => [a.id, { name: a.name || a.code || a.id, code: a.code || '', house: !!a.house }])),
         rate: new Map((rt?.rate_types ?? []).map((x) => [x.id, { code: x.code, name: x.name }])),
         market: new Map((mk?.markets ?? []).map((x) => [x.id, x.name || x.id])),
       };

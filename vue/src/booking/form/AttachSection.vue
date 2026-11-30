@@ -1,6 +1,6 @@
 <!-- §vue6b · Documents (legacy bookingV2RenderAttachSection + bookingV2Attach*): upload a file (PDF / image) or paste a screenshot while the
      form is open; each goes to the server first (POST /v1/attachments, legacy's JSON body) and the draft then names it. Screen capture and
-     the thumbnails (the file needs the login's token) are 6c: a tile shows the name and size. -->
+     the thumbnails (the file needs the login's token) are not in Vue yet a tile shows the name and size. -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { useBookingForm } from '../stores/useBookingForm';

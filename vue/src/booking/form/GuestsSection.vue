@@ -62,6 +62,6 @@ const TH = 'padding:8px 6px;text-align:left;font-size:9px;color:var(--ink-soft);
         </tr>
       </tbody>
     </table>
-    <div style="padding:9px 14px 11px;font-size:12px;color:#5B6170;border-top:1px solid #ECEBE6">Only the lead needs a phone and email. Pasting a whole group list · coming in 6c.</div>
+    <div style="padding:9px 14px 11px;font-size:12px;color:#5B6170;border-top:1px solid #ECEBE6">Only the lead needs a phone and email. Pasting a whole group list · not in Vue yet.</div>
   </div>
 </template>

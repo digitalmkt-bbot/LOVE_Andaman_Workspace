@@ -33,7 +33,7 @@ const fmt = (n: number) => n.toLocaleString();
         <span style="font-family:'DM Mono',monospace;color:var(--bk-navy)">{{ a.contract_version || 'no contract' }}</span>
       </div>
       <div style="font-size:10px;color:var(--ink-soft);font-family:'DM Mono',monospace">
-        <template v-if="limit">Credit limit ฿{{ fmt(limit) }} · used ฿{{ fmt(balance) }} · available ฿{{ fmt(Math.max(0, limit - balance)) }}<template v-if="a.pay_type === 'invoice' && total > 0"> · after this booking <b :style="{ color: after < 0 ? '#8E2019' : '#0B5A43' }">{{ after < 0 ? '−' : '' }}฿{{ fmt(Math.abs(after)) }}</b><template v-if="after < 0"> (over the limit)</template></template></template>
+        <template v-if="limit">Credit limit ฿{{ fmt(limit) }} · used ฿{{ fmt(balance) }} · available ฿{{ fmt(Math.max(0, limit - balance)) }}<template v-if="a.pay_type === 'invoice' && total > 0 && !f.editing"> · after this booking <b :style="{ color: after < 0 ? '#8E2019' : '#0B5A43' }">{{ after < 0 ? '−' : '' }}฿{{ fmt(Math.abs(after)) }}</b><template v-if="after < 0"> (over the limit)</template></template></template>
         <template v-else>No credit limit set</template>
       </div>
     </div>

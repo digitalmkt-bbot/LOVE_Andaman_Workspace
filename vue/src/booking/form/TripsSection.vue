@@ -1,5 +1,5 @@
 <!-- §vue6a · Trips & Pax (legacy bookingV2RenderTripsSection), seat trips: route, date, pickup zone, the FR / TH pax grid, the trip's
-     seats (GET /v1/availability), its subtotal and NO RATE (POST /v1/quote), add / remove a trip. Charter and OVN are 6c.
+     seats (GET /v1/availability), its subtotal and NO RATE (POST /v1/quote), add / remove a trip. Charter and OVN are not in Vue yet
      §vue6b: the zone moves the pickup area (store setTripZone), the really-Thai row (park tickets) and the server's nat_mix line. -->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
@@ -80,11 +80,11 @@ const COLS: [string, string][] = [['ad', 'ADULT'], ['chd', 'CHILD'], ['inf', 'IN
         <span :style="{ flex: 'none', width: '4px', height: '22px', borderRadius: '2px', background: routeColor(t.routeId) }"></span><span style="font-size:12px;font-weight:700;color:#3E4658;letter-spacing:.06em">TRIP {{ idx + 1 }}</span>
         <div style="display:inline-flex;gap:3px;background:#E4E3DD;border-radius:10px;padding:3px;margin-left:6px">
           <button type="button" style="padding:5px 11px;font-size:12px;font-weight:600;border:none;background:#16265C;color:#fff;border-radius:7px;cursor:pointer;font-family:inherit">Seat</button>
-          <button type="button" disabled title="Charter · coming in 6c" style="padding:5px 11px;font-size:12px;font-weight:600;border:none;background:transparent;color:#3E4658;border-radius:7px;cursor:not-allowed;font-family:inherit;opacity:.5">Charter</button>
+          <button type="button" disabled title="Charter · not in Vue yet" style="padding:5px 11px;font-size:12px;font-weight:600;border:none;background:transparent;color:#3E4658;border-radius:7px;cursor:not-allowed;font-family:inherit;opacity:.5">Charter</button>
         </div>
         <div style="margin-left:auto;display:inline-flex;background:#E4E3DD;border-radius:10px;padding:3px;gap:3px">
           <button type="button" title="ทริปไป-กลับวันเดียว" style="padding:5px 11px;font-size:12px;font-weight:600;border:none;background:#16265C;color:#fff;border-radius:7px;cursor:pointer;font-family:inherit;white-space:nowrap">Day Trip</button>
-          <button v-for="o in ['OVN', 'OVN o/w']" :key="o" type="button" disabled title="Overnight · coming in 6c" style="padding:5px 11px;font-size:12px;font-weight:600;border:none;background:transparent;color:#3E4658;border-radius:7px;cursor:not-allowed;font-family:inherit;white-space:nowrap;opacity:.5">{{ o }}</button>
+          <button v-for="o in ['OVN', 'OVN o/w']" :key="o" type="button" disabled title="Overnight · not in Vue yet" style="padding:5px 11px;font-size:12px;font-weight:600;border:none;background:transparent;color:#3E4658;border-radius:7px;cursor:not-allowed;font-family:inherit;white-space:nowrap;opacity:.5">{{ o }}</button>
         </div>
         <button v-if="d.trips.length > 1" type="button" class="bkvue-trip-remove" style="height:28px;padding:0 10px;background:#fff;border:1px solid #F0BDB7;border-radius:8px;color:#8E2019;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;margin-left:8px;white-space:nowrap" @click="f.removeTrip(idx)">&times; Remove</button>
       </div>

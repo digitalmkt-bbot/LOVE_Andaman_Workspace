@@ -1,8 +1,8 @@
 <!-- §vue3a/3b · Booking detail in Vue (legacy bookingV2RenderBookingDetail): the top bar, the FOC and cancellation cards, the
      booking sheet (agent / guest copy), "Use this voucher" (copy switch, Copy as image, Save PNG / PDF, Print), "For staff only"
      and Activity. §vue5a: Cancel, Restore, Reduce pax and Reschedule run here through the server's commands (actions.ts, one dialog
-     each, as legacy's); Edit and the FOC decision open the same booking in legacy Booking (laOpenBooking) until those run in Vue
-     (Phase 6). Reads the booking
+     each, as legacy's); the FOC decision opens the same booking in legacy Booking (laOpenBooking). §vue6c: Edit opens the Vue form
+     filled from this server copy (form/edit.ts); a booking the form cannot carry yet (editLegacyReasons) keeps Edit ↗ (legacy). Reads the booking
      again after any save that can touch it, this window's or another desk's. -->
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -24,6 +24,9 @@ import RescheduleDialog from './RescheduleDialog.vue';
 import CxwDialog from '../cancellations/CxwDialog.vue';
 import { cxwIsB2cKey, cxwNeed, cxwRowOfDetail, swapNotices } from '../cancellations/cancellations';
 import { useCancellations } from '../stores/useCancellations';
+import { useBookingForm } from '../stores/useBookingForm';
+import { useBookingUi } from '../stores/useBookingUi';
+import { editLegacyReasons, type EditBooking } from '../form/edit';
 
 const props = defineProps<{ id: string }>();
 const emit = defineEmits<{ (e: 'close'): void }>();
@@ -75,9 +78,21 @@ const dialog = ref<'' | 'cancel' | 'partial' | 'reschedule'>('');
 const restoring = ref(false);
 const agentName = computed(() => (bk.value?.agent_id && d.names?.agent.get(bk.value.agent_id)) || '');
 const routeName = (id: string) => d.names?.route.get(id)?.name || id;
+/* §vue6c · Edit: in Vue unless the booking has something the form does not carry yet (then legacy's, as before) */
+const form = useBookingForm();
+const ui = useBookingUi();
+const editWhy = computed(() => {
+  const b = bk.value; if (!b) return [];
+  return editLegacyReasons(b as unknown as EditBooking, !!(b.agent_id && d.names?.agentInfo?.get(b.agent_id)?.house));
+});
+function edit() {
+  const b = bk.value; if (!b) return;
+  if (editWhy.value.length) { legacy(); return; }
+  if (form.openEdit(b as unknown as EditBooking)) ui.formOpen = true;
+}
 function act(k: ActionKey) {
   const b = bk.value; if (!b) return;
-  if (k === 'edit') { legacy(); return; }
+  if (k === 'edit') { edit(); return; }
   const why = blockedReason(k, b);
   if (why) { alert(why); return; }
   if (k === 'restore') void restore();
@@ -153,7 +168,7 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); ro?.di
         <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
           <span v-if="d.loading" style="font-size:11px;color:var(--ink-soft,#888)">refreshing…</span>
           <template v-for="k in actions" :key="k">
-            <button v-if="k === 'edit'" class="bkv2-nb-btn" type="button" title="Edit opens this booking in legacy Booking" style="display:inline-flex;align-items:center;gap:6px" @click="act(k)"><DetailIcon name="edit" :size="13" /> Edit ↗</button>
+            <button v-if="k === 'edit'" class="bkv2-nb-btn bkvue-edit" type="button" :title="editWhy.length ? 'Edit opens this booking in legacy Booking · ' + editWhy.join(' · ') : 'Edit this booking'" style="display:inline-flex;align-items:center;gap:6px" @click="act(k)"><DetailIcon name="edit" :size="13" /> Edit{{ editWhy.length ? ' ↗' : '' }}</button>
             <button v-else-if="k === 'reschedule'" class="bkv2-nb-btn" type="button" style="display:inline-flex;align-items:center;gap:6px;color:#185FA5;border-color:rgba(24,95,165,0.3)" @click="act(k)"><DetailIcon name="clock" :size="13" /> Reschedule</button>
             <button v-else-if="k === 'partial'" class="bkv2-nb-btn" type="button" style="display:inline-flex;align-items:center;gap:6px;color:#A05A1A;border-color:rgba(160,90,26,0.3)" @click="act(k)">− Reduce pax</button>
             <button v-else-if="k === 'cancel'" class="bkv2-nb-btn" type="button" style="display:inline-flex;align-items:center;gap:6px;color:#c43a2e;border-color:rgba(196,58,46,0.3)" @click="act(k)"><DetailIcon name="cancel" :size="13" /> Cancel</button>

@@ -64,14 +64,22 @@ export function zoneOffered(rt: RateType | null, routeId: string, zone: string):
 
 /* ── POST /v1/quote · legacy laOpsQuote.buildRequest(draft) ── */
 export interface QuoteReq { body: Record<string, unknown>; map: number[] }
-export function quoteBody(d: FormDraft): QuoteReq | null {
+/** §vue6c · an edit's quote (legacy buildRequest with ctx.editing): the booking's server id, the rate kept from the sale (§rtKeep 'keep',
+    the form's only mode), and the booking's own staff purpose */
+export interface QuoteEdit { bookingId: string; staffPurpose: string | null }
+export function quoteBody(d: FormDraft, edit?: QuoteEdit): QuoteReq | null {
   const trips: Record<string, unknown>[] = [], map: number[] = [];
   d.trips.forEach((t, i) => {
     if (!t || !t.routeId || !t.date || paxAll(t.pax) === 0) return;
     const o: Record<string, unknown> = { routeId: t.routeId, date: t.date, pax: paxClean(t.pax) };
+    if (t.opsTripId) o.id = t.opsTripId;
     if (t.zone) o.zone = t.zone;
-    // a new trip's defaults (bookingV2NewTrip: no overnight charge, charter priced by rate) go as legacy sends them
-    o.ovnCharge = 0; o.charterPriceMode = 'rate'; o.charterPriceManual = 0;
+    // a new trip's defaults (bookingV2NewTrip: no overnight charge, charter priced by rate) go as legacy sends them; an edited trip's as the server holds them
+    o.ovnCharge = 0;
+    const mode = t.charterPriceMode ?? 'rate';
+    if (mode) o.charterPriceMode = mode;
+    o.charterPriceManual = Math.max(0, Number(t.charterPriceManual) || 0);
+    if (t.charterPriceNote != null && String(t.charterPriceNote).trim()) o.charterPriceNote = String(t.charterPriceNote);
     trips.push(o); map.push(i);
   });
   if (!trips.length) return null;
@@ -80,13 +88,15 @@ export function quoteBody(d: FormDraft): QuoteReq | null {
   if (d.rateTypeRef) body.rateTypeRef = d.rateTypeRef;
   if (d.bookingDate) body.bookingDate = String(d.bookingDate).slice(0, 10);
   body.priceMode = 'rate';
-  body.staffPurpose = 'welfare';          // legacy's draft default (bookingV2NewBooking), sent with every quote
+  if (!edit) body.staffPurpose = 'welfare';          // legacy's draft default (bookingV2NewBooking), sent with every quote
+  else if (edit.staffPurpose) body.staffPurpose = edit.staffPurpose;
   if (d.leadNationality) body.leadNationality = d.leadNationality;
   // §w7a · the named guests' nationalities (client facts) so the server can judge nat_mix; the adjustments it prices
   const nats = namedPassengers(d.passengers);
   if (nats.length) body.passengers = nats;
   const adj = d.adjustments.filter((a) => (Number(a.value) || 0) > 0).map((a) => ({ kind: a.kind, mode: a.mode, value: Number(a.value) || 0 }));
   if (adj.length) body.adjustments = adj;
+  if (edit) { body.bookingId = edit.bookingId; body.rate = 'kept'; }
   return { body, map };
 }
 

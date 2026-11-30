@@ -164,11 +164,11 @@ export const anywayQuestion = (e: unknown) =>
   String((e as Refusal)?.message || 'The server asks to confirm').replace(/\.?\s*(Send|send|Saving needs)\s+[a-z_]+_anyway.*$/s, '').trim() + '\n\nConfirm anyway?';
 /** send, and on a 409 naming a flag: ask, then send once more with it (Cancel: the refusal goes on, marked declined) */
 export async function withAnyway<T>(send: (flags: Record<string, boolean>) => Promise<T>, ask: (q: string) => boolean = (q) => window.confirm(q),
-  questionOf: (e: unknown) => string = anywayQuestion): Promise<T> {
+  questionOf: (e: unknown) => string = anywayQuestion, flagOf: (e: unknown) => string | null = anywayFlagOf): Promise<T> {
   const flags: Record<string, boolean> = {};
   for (;;) {
     try { return await send({ ...flags }); } catch (e) {
-      const flag = anywayFlagOf(e);
+      const flag = flagOf(e);
       if (!flag || flags[flag]) throw e;
       if (!ask(questionOf(e))) { try { (e as Refusal).declined = true; } catch { /* frozen */ } throw e; }
       flags[flag] = true;

@@ -131,7 +131,7 @@ for (const id of ['BK-T5001', 'BK-T5002', 'BK-T5003']) {
   await goView(page, 'booking', 200);
 }
 await vueOpen('BK-T5001');
-ok(await page.evaluate(() => [...document.querySelectorAll('#bkvue-host .bkv2-nb-topbar button.bkv2-nb-btn')].map((b) => b.innerText.trim())[0]) === 'Edit ↗', 'Edit stays a jump to legacy (Edit ↗)');
+ok(await page.evaluate(() => [...document.querySelectorAll('#bkvue-host .bkv2-nb-topbar button.bkv2-nb-btn')].map((b) => b.innerText.trim())[0]) === 'Edit', 'Edit opens the Vue form for a plain seat booking (§vue6c; legacy only for what the form cannot carry: t_vue6c)');
 
 console.log('[b, c · Cancel]');
 ok(await click('Cancel'), 'Cancel opens its dialog');

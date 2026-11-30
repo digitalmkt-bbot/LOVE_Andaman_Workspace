@@ -15,18 +15,40 @@
      GET  /v1/bookings?voucher_ref=                         the voucher duplicate line (ops/40 bookingV2VoucherLiveCheck)
      POST /v1/attachments                                   Documents: a file as JSON {filename, mime, data_b64} (ops/38 upload)
      POST /v1/bookings/check                                the duplicate question before the save (ops/91)
+   §vue6c · Edit (legacy bookingV2EditBooking → the same form → bookingV2CommitBooking → ops/40 saveNow):
+     openEdit(the server's booking, as GET /v1/bookings/{id} answered the detail) fills the draft (form/edit.ts draftOf)
+     POST /v1/quote with bookingId + rate 'kept' · GET /v1/availability?exclude_booking_id= (its own seats left out)
+     PATCH /v1/bookings/{id} (or the one item's endpoint) with If-Match, only what changed (form/edit.ts planEdit)
+     POST /v1/bookings/{id}/confirm | /unconfirm after it when the button asks for another status (the server decides it)
    Server first: the form stays as typed until the server answers yes. */
 import { defineStore } from 'pinia';
 import { api } from '../../core/api';
-import { anywayQuestion, withAnyway } from '../detail/actions';
+import { anywayFlagOf, anywayQuestion, withAnyway } from '../detail/actions';
 import { createBody, focNeedNote, focTotal, incompleteAlert, missing, missingAlert, moneyOf, newDraft, newTrip, pickupCellText, PickupTextError, quoteBody, saveQuestion, savedToast, syncPassengers, type Intent } from '../form/body';
 import type { Attachment, Created, FormAgent, FormAvail, FormDraft, FormMarket, FormRoute, Nationality, PickupArea, Quote, Ranking, RateType } from '../form/types';
+import { draftOf, editBody, editPlanOf, planEmpty, SAVE_FLAGS, statusCommand, type EditBooking, type EditPlan } from '../form/edit';
 
 const QUOTE_MS = 300;
 let quoteTimer: ReturnType<typeof setTimeout> | null = null;
 let quoteSeq = 0;
 
 export type SaveResult = { ok: true; answer: Created } | { ok: false; error?: unknown; reason?: string };
+export interface EditState {
+  id: string;
+  ext: string;
+  version: number | null;
+  status: string;
+  total: number;
+  staffPurpose: string | null;
+  orig: FormDraft;
+  agreed: Record<string, boolean>;
+  /** §rtKeep · the saved total against the quote at the kept rate of the untouched form (legacy _rtKeep.drift); null = they agree */
+  drift: { was: number; now: number } | null;
+  measured: boolean;
+}
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+/** a booking write's answer (the booking, or 202 held_for_review) */
+type Saved = Created & { code?: string; message?: string };
 /** GET /v1/bookings?voucher_ref= row (the parts the duplicate line reads) */
 export interface VoucherHit { id: string; code?: string | null; voucher_ref?: string | null; lead_pax?: string | null; status?: string; trips?: { route_id?: string; service_date?: string }[] }
 /** POST /v1/bookings/check warnings[] possible_duplicate */
@@ -87,6 +109,11 @@ export const useBookingForm = defineStore('bookingForm', {
     /** the allergy name typed but not added yet (saved with the booking as legacy's §bkAlFlush does) */
     allergyTyped: '',
     uploading: 0,
+    /** §vue6c · the booking being edited (null = a new booking): its server id and version (If-Match), the status and total it was read
+        with, the draft as opened (the base of the PATCH and of the "what changed" lines), the "do it anyway" flags agreed when opening */
+    editing: null as EditState | null,
+    /** the login's name (GET /v1/me), legacy bookingV2LoginUser */
+    login: '',
   }),
   getters: {
     agent: (s): FormAgent | null => (s.draft?.agentId ? s.agents.find((a) => a.id === s.draft!.agentId) ?? null : null),
@@ -102,7 +129,7 @@ export const useBookingForm = defineStore('bookingForm', {
   actions: {
     /** "+ New booking": a fresh draft (legacy bookingV2NewBooking), the pickers' lists, a reserved code, "Confirmed by" = the login */
     open() {
-      this.draft = newDraft();
+      this.draft = newDraft(); this.editing = null; this.forgetAvail();
       this.quote = null; this.quoteError = ''; this.saving = false; this.allergyTyped = '';
       void this.loadCatalogue();
       const d = this.draft;
@@ -110,7 +137,153 @@ export const useBookingForm = defineStore('bookingForm', {
         (e) => console.warn('[laVue] booking code not reserved, the server will number the booking · ' + ((e as Error)?.message || e)));
       api.get<{ name?: string; username?: string }>('/v1/me').then((u) => { if (this.draft === d && !d.confirmedBy) d.confirmedBy = String(u?.name || u?.username || ''); }, () => {});
     },
-    close() { this.draft = null; this.quote = null; if (quoteTimer) clearTimeout(quoteTimer); quoteTimer = null; },
+    /** §vue6c · Edit: the form filled from the server's booking (the answer the detail holds), never from a browser copy.
+        A completed booking asks legacy's "Edit anyway?" first; an OK goes with the save as edit_anyway (laOpsEditAgreed). */
+    openEdit(ob: EditBooking): boolean {
+      const agreed: Record<string, boolean> = {};
+      const st = String(ob.status || '');
+      if (['cancelled', 'completed', 'rejected'].includes(st)) {
+        if (!window.confirm('This booking is ' + st + '. Edit anyway?')) return false;
+        agreed.edit_anyway = true;
+      }
+      const d = draftOf(ob);
+      this.draft = d;
+      this.editing = { id: ob.id, ext: ob.external_id || ob.id, version: ob.version ?? null, status: st, total: +(ob.total || 0) || 0,
+        staffPurpose: (ob as { staff_purpose?: string | null }).staff_purpose || null, orig: clone(d), agreed, drift: null, measured: false };
+      this.quote = null; this.quoteError = ''; this.saving = false; this.allergyTyped = '';
+      this.forgetAvail();
+      // the booking's own areas are known before the lists answer (their names and zones as the booking keeps them)
+      for (const [id, name, zone] of [[ob.pickup_area_id, ob.pickup_area, ob.pickup_zone], [ob.dropoff_area_id, ob.dropoff_area, null]] as const) {
+        if (id && !this.areaIndex[id]) this.areaIndex[id] = { id, name: name || id, zone: zone || ob.pickup_zone || '' };
+      }
+      void this.loadCatalogue();
+      void this.loadRateType(d.rateTypeRef);
+      void this.loadAreas('');
+      if (d.pickupAreaId) void this.loadHotelNames(d.pickupAreaId);
+      api.get<{ name?: string; username?: string }>('/v1/me').then((u) => { this.login = String(u?.name || u?.username || ''); }, () => {});
+      // a trip saved with no pickup time takes the area's (legacy's commit fills it the same way); a saved time stays as it is
+      this.refreshPickupTimes(true);
+      this.askQuote();
+      return true;
+    },
+    /** legacy bookingV2SubmitBooking before the commit, editing: the FOC type, then §rtKeep "Save with the new total?" (true = go on) */
+    editPreCheck(): boolean {
+      const d = this.draft, ed = this.editing; if (!d || !ed) return false;
+      if (focTotal(d) > 0) {
+        if (!d.focType) { window.alert('เลือกประเภท FOC ก่อนบันทึก'); return false; }
+        if (focNeedNote(d.focType) && !d.focReason.trim()) { window.alert('ประเภท FOC นี้ต้องระบุเหตุผลในหมายเหตุ'); return false; }
+      }
+      const now = this.quote?.q?.total;
+      if (ed.drift && typeof now === 'number') {
+        const was = Math.round(ed.total), n = Math.round(now);
+        if (was !== n && !window.confirm('Saved total: THB ' + was.toLocaleString() + '\nTotal at current rates: THB ' + n.toLocaleString()
+          + '\n\nPrices in this rate type changed after the booking was saved.\nSave with the new total?')) return false;
+      }
+      return true;
+    },
+    /** Update (intent confirm) / Save Draft (intent quote) of an edit · legacy bookingV2CommitBooking's checks, then ops/40 saveNow:
+        the changed fields (or the one item) with If-Match, then /confirm or /unconfirm when the button asks for another status */
+    async saveEdit(intent: Intent): Promise<SaveResult> {
+      const d = this.draft, ed = this.editing;
+      if (!d || !ed || this.saving) return { ok: false, reason: 'busy' };
+      if (!d.agentId) { window.alert('Please pick an agent first'); return { ok: false, reason: 'agent' }; }
+      if (intent === 'quote' && ed.status && ed.status !== 'quote' && ed.status !== 'draft') {
+        if (!window.confirm('booking นี้สถานะ "' + ed.status + '" อยู่\n\nกด Save Draft จะเปลี่ยนกลับเป็นใบเสนอราคา (quote)\n'
+          + 'ใบจะหลุดจากใบงานรถ ใบงานเรือ และยอดของทริป\n\n'
+          + 'ถ้าแค่ต้องการบันทึกการแก้ไข ให้กด Cancel แล้วใช้ปุ่มบันทึกด้านบนแทน\n\nยืนยันลดสถานะเป็น quote?')) return { ok: false, reason: 'declined' };
+      }
+      this.saving = true;
+      const bk = { opsId: ed.id, opsVersion: ed.version ?? undefined };
+      const path = '/v1/bookings/' + encodeURIComponent(ed.id);
+      let wrote = false;
+      try {
+        this.flushAllergy(d);
+        syncPassengers(d);
+        await this.hotelNearAsk(d);
+        const miss = missing(d);
+        if (miss.length) { window.alert(missingAlert(miss)); return { ok: false, reason: 'missing' }; }
+        const ctx = { areaOf: (id: string | null | undefined) => this.areaOf(id), intent, origCreatedBy: ed.orig.createdBy, origConfirmedBy: ed.orig.confirmedBy, login: this.login,
+          agentOf: (id: string | null) => (id ? this.agents.find((a) => a.id === id) ?? null : null) };
+        let plan: EditPlan, full: Record<string, unknown>;
+        try { plan = editPlanOf(ed.orig, d, ctx); full = editBody(d, { ...ctx, agent: this.agent }); }
+        catch (e) { if (e instanceof PickupTextError) { window.alert(e.message); return { ok: false, reason: 'pickup' }; } throw e; }
+        const empty = planEmpty(plan);
+        if (!empty) {
+          // the duplicate question (ops/91): the save's body as an amendment of this booking
+          if (!(await this.dupAsk({ ...full, booking_id: ed.id }))) return { ok: false, reason: 'declined' };
+        }
+        if (d.pickupSelf && d.hotelName.trim() && !window.confirm('⚠ ติ๊ก "ลูกค้ามาเอง (self-arrive)" แต่กรอกโรงแรม "' + d.hotelName.trim() + '" ไว้\n\nขาไป: ลูกค้ามาเองที่ท่า ไม่มีรถไปรับ (ไม่ขึ้นในใบงานรถขาไป)\nขากลับ: รถยังส่งที่โรงแรมนี้\nถ้าต้องให้รถไปรับที่โรงแรม กด Cancel แล้วเอาติ๊กออก\n\nยืนยันเป็น self-arrive ต่อไปหรือไม่?')) return { ok: false, reason: 'declined' };
+        if (!d.pickupAreaId && !d.hotelName.trim() && !window.confirm('ยังไม่ได้ระบุจุดรับ (pickup)\nบันทึกต่อโดยติดธง ⚠ ให้ตามเก็บภายหลังไหม?')) return { ok: false, reason: 'declined' };
+        const disc = Math.round(moneyOf(this.quote?.q ?? null, [], 0).discount);
+        if (intent === 'confirm' && focTotal(d) === 0 && disc > 0) window.alert('⚠ บุคกิ้งนี้มีส่วนลด ฿' + disc.toLocaleString() + '\n\nจะ "ยังไม่คอนเฟิร์ม" — ต้องให้ เซลล์ที่ดูแล (เซลล์ที่ดูแล) ยืนยันส่วนลดก่อน\nระบบจะบันทึกเป็น "รออนุมัติ (ส่วนลด)"');
+        let j: Saved | null = null;
+        const cmd0 = statusCommand(intent, ed.status);
+        if (empty && !cmd0) {
+          api.toast({ kind: 'neutral', title: 'Nothing changed · nothing sent', id: ed.ext, status: 'NO CHANGE', dur: 2500 });
+          this.close();
+          return { ok: true, answer: { id: ed.id, external_id: ed.ext, status: ed.status } };
+        }
+        if (!empty) {
+          const preset = { ...ed.agreed };
+          const p = plan;
+          j = await withAnyway((flags) => api.queue(() => ('item' in p
+            ? api.bookingWrite<Saved>(p.item.method, path + p.item.path, bk, { ...p.item.body, ...preset, ...flags })
+            : api.bookingWrite<Saved>('PATCH', path, bk, { ...p.patch, ...preset, ...flags }))), undefined,
+          (e) => ((e as LaOpsError)?.code === 'booking_closed' ? String((e as Error).message || '') : saveQuestion(e, anywayQuestion)),
+          (e) => { const r = e as LaOpsError; return r?.status === 409 ? SAVE_FLAGS[r.code] || anywayFlagOf(e) : null; });
+          if (j && j.code === 'held_for_review') {
+            api.toast({ kind: 'pending', title: 'Edit held for review · nothing saved', id: ed.ext, status: 'HELD', sub: j.message || '', dur: 9000 });
+            return { ok: false, reason: 'held' };
+          }
+          wrote = true;
+          // saved: the form's state is now the server's base (a refused /confirm next leaves nothing to send again)
+          ed.version = bk.opsVersion ?? ed.version; ed.status = String(j?.status || ed.status); ed.orig = clone(d);
+        }
+        const cmd = statusCommand(intent, ed.status);
+        if (cmd) {
+          const c = await api.queue(() => api.bookingWrite<Saved>('POST', path + '/' + cmd, bk, {}));
+          if (c) { j = c; ed.status = String(c.status || ed.status); ed.version = bk.opsVersion ?? ed.version; }
+          wrote = true;
+        }
+        const st = String(j?.status || ed.status || '');
+        const up = st.toUpperCase();
+        api.toast({ kind: up.indexOf('PENDING') >= 0 ? 'pending' : up.indexOf('REJECT') >= 0 ? 'error' : 'success', title: 'อัปเดต booking แล้ว', id: ed.ext, status: up, sub: '' });
+        if (j && Array.isArray(j.price_warnings) && j.price_warnings.length) {
+          api.toast({ kind: 'pending', title: 'Server adjusted the booking price', id: ed.ext, status: 'PRICE', sub: j.price_warnings.map((w) => w.message || w.code || '').filter(Boolean).join(' · '), dur: 9000 });
+        }
+        this.forgetAvail();
+        api.wrote('booking');
+        const answer = { ...(j || {}), id: ed.id, external_id: ed.ext, status: st } as Created;
+        this.close();
+        return { ok: true, answer };
+      } catch (e) {
+        const r = e as LaOpsError;
+        if (wrote) api.wrote('booking');
+        const inc = incompleteAlert(e);
+        if (inc) window.alert(inc);
+        else if (r?.code === 'stale_version') {
+          api.fail('Booking not saved · someone else changed it meanwhile · it is reloaded, make your change again', e);
+          if (window.confirm('Someone else saved this booking after you opened it.\n\nOK = reload the form with the server\'s copy (your changes here are lost)\nCancel = keep the form as it is')) void this.reloadEdit();
+        } else if (!r?.declined) api.fail('Booking not saved · the form is back as you left it', e);
+        return { ok: false, error: e };
+      } finally {
+        this.saving = false;
+      }
+    },
+    /** after 409 stale_version: the form again from the server's copy */
+    async reloadEdit() {
+      const ed = this.editing; if (!ed) return;
+      try {
+        const ob = await api.get<EditBooking>('/v1/bookings/' + encodeURIComponent(ed.id));
+        if (this.editing === ed && ob && ob.id) { const agreed = ed.agreed; this.openEditFresh(ob, agreed); }
+      } catch (e) { api.fail('Booking not read again', e); }
+    },
+    openEditFresh(ob: EditBooking, agreed: Record<string, boolean>) {
+      const st = ob.status; ob.status = '';   // "Edit anyway?" was answered when the form first opened
+      this.openEdit(ob);
+      if (this.editing) { this.editing.status = String(st || ''); this.editing.agreed = agreed; }
+    },
+    close() { this.draft = null; this.editing = null; this.quote = null; if (quoteTimer) clearTimeout(quoteTimer); quoteTimer = null; },
     async loadCatalogue() {
       if (this.catalogue) return;
       const [a, m, r, n, k] = await Promise.all([
@@ -152,7 +325,12 @@ export const useBookingForm = defineStore('bookingForm', {
     async loadAvail(date: string) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || this.avail[date] || this.availBusy[date]) return;
       this.availBusy[date] = true;
-      try { const j = await api.get<{ days?: FormAvail[] }>('/v1/availability', { from: date, to: date }); this.avail[date] = j?.days ?? []; }
+      try {
+        // §vue6c · editing: the booking's own seats are left out (legacy getAllotment(route, date, editingId))
+        const q: Record<string, unknown> = { from: date, to: date };
+        if (this.editing) q.exclude_booking_id = this.editing.id;
+        const j = await api.get<{ days?: FormAvail[] }>('/v1/availability', q); this.avail[date] = j?.days ?? [];
+      }
       catch (e) { console.warn('[laVue] availability ' + date + ' · ' + ((e as Error)?.message || e)); }
       finally { delete this.availBusy[date]; }
     },
@@ -164,7 +342,8 @@ export const useBookingForm = defineStore('bookingForm', {
     },
     async runQuote() {
       const d = this.draft; if (!d) return;
-      const req = quoteBody(d);
+      const ed = this.editing;
+      const req = quoteBody(d, ed ? { bookingId: ed.id, staffPurpose: ed.staffPurpose } : undefined);
       if (!req) { this.quote = null; this.quoteError = ''; return; }
       const key = JSON.stringify(req.body);
       if (this.quote?.key === key) return;
@@ -173,6 +352,11 @@ export const useBookingForm = defineStore('bookingForm', {
         const q = await api.post<Quote>('/v1/quote', req.body);
         if (mine !== quoteSeq || this.draft !== d) return;
         this.quote = { key, q, map: req.map }; this.quoteError = '';
+        // §rtKeep · the first answer for the form as opened: the saved total against today's prices at the kept rate (legacy _rtKeep.drift)
+        if (ed && this.editing === ed && !ed.measured && typeof q.total === 'number') {
+          ed.measured = true;
+          if (Math.round(q.total) !== Math.round(ed.total)) ed.drift = { was: ed.total, now: q.total };
+        }
       } catch (e) {
         if (mine !== quoteSeq) return;
         this.quote = null; this.quoteError = (e as Error)?.message || String(e);
@@ -237,11 +421,11 @@ export const useBookingForm = defineStore('bookingForm', {
     setDropoffArea(id: string | null) { const d = this.draft; if (d) d.dropoffAreaId = id || null; },
     toggleDropoffSame() { const d = this.draft; if (!d) return; d.dropoffSame = !d.dropoffSame; if (d.dropoffSame) d.dropoffAreaId = null; },
     /** each trip not typed over takes the server's time for the area on its day (GET /v1/pickup-time; 404 = no time that day) */
-    refreshPickupTimes() {
+    refreshPickupTimes(onlyEmpty = false) {
       const d = this.draft; if (!d) return;
       const area = d.pickupAreaId; if (!area) return;
       for (const t of d.trips) {
-        if (!t.routeId || !t.date || t.pickupTimeEdited) continue;
+        if (!t.routeId || !t.date || t.pickupTimeEdited || (onlyEmpty && t.pickupTime)) continue;
         const k = t.routeId + '|' + area + '|' + t.date;
         if (k in this.pickupTimes) { t.pickupTime = this.pickupTimes[k] || ''; continue; }
         const { routeId, date } = t;
@@ -251,7 +435,7 @@ export const useBookingForm = defineStore('bookingForm', {
             if (text === null) return;
             this.pickupTimes[k] = text;
             if (this.draft !== d || d.pickupAreaId !== area) return;
-            for (const x of d.trips) if (!x.pickupTimeEdited && x.routeId === routeId && x.date === date) x.pickupTime = text;
+            for (const x of d.trips) if (!x.pickupTimeEdited && x.routeId === routeId && x.date === date && !(onlyEmpty && x.pickupTime)) x.pickupTime = text;
           });
       }
     },
@@ -362,6 +546,7 @@ export const useBookingForm = defineStore('bookingForm', {
     },
     /** Confirm (intent confirm) or Save Draft (intent quote): plain checks, then POST /v1/bookings through the write queue */
     async save(intent: Intent): Promise<SaveResult> {
+      if (this.editing) return this.saveEdit(intent);
       const d = this.draft;
       if (!d || this.saving) return { ok: false, reason: 'busy' };
       if (intent === 'quote' && !d.agentId) { window.alert('Please pick an agent first'); return { ok: false, reason: 'agent' }; }

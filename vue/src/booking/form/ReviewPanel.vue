@@ -1,6 +1,6 @@
 <!-- §vue6a · Booking Review (legacy bookingV2RenderReviewPanel): the agent, each trip with the server's subtotal (POST /v1/quote) and its
      seats chip (GET /v1/availability), the guests, the quote total. §vue6b: the pickup, special meals, cash on tour and the discount /
-     extra-charge lines (the money is the server's quote; a % line shows its share of the server's base). Add-ons are 6c. -->
+     extra-charge lines (the money is the server's quote; a % line shows its share of the server's base). Add-ons are not in Vue yet -->
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useBookingForm } from '../stores/useBookingForm';

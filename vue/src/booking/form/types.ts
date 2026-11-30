@@ -19,6 +19,12 @@ export interface FormTrip {
   pickupTimeEdited: boolean;
   /** §thaiPax · the really-Thai heads (park tickets only, no price); absent = nobody checked */
   nat?: ThaiHeads;
+  /* §vue6c · an edited booking's trip: the server's trip id (a PATCH names it, so the server keeps its operations) and the price fields
+     the server holds for it, sent back as legacy's commit sends them */
+  opsTripId?: string;
+  charterPriceMode?: string;
+  charterPriceManual?: number;
+  charterPriceNote?: string;
 }
 export interface ThaiHeads { ad: number; chd: number; inf: number; foc: number }
 /** a named guest after the lead (legacy d.passengers[]); type and foc follow the trips' pax (syncPassengers) */
@@ -28,7 +34,7 @@ export interface Allergy { name: string; qty: number }
 export interface SpecialMeals { veg: number; vegan: number; halal: number; allergies: string; allergyList: Allergy[] }
 export interface CashOnTour { amount: number; currency: string; handling: 'deduct' | 'separate'; note: string }
 /** a file the server holds (POST /v1/attachments answer) named by the draft */
-export interface Attachment { id: string; name: string; mime: string; size: number; kind: 'upload' | 'paste' | 'capture' }
+export interface Attachment { id: string; name: string; mime: string; size: number; kind: 'upload' | 'paste' | 'capture' | '' }
 
 export interface Guides { english: boolean; russian: boolean; chinese: boolean; otherLang: string }
 

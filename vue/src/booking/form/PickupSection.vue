@@ -1,7 +1,7 @@
 <!-- §vue6b · Pickup & Drop-off (legacy bookingV2RenderPickupSection): the trips' zone, the pickup area (the server's list for that zone,
      most used first), hotel / location and room, each trip's pickup time (the server's for the area, GET /v1/pickup-time; typed over =
      EDITED, "Reset to auto" asks again), self-arrive, drop-off same or another area and location. A No-Transfer trip takes the server's
-     pier area (GET /v1/pickup-areas/no-transfer). Split pickups (รับหลายจุด) are 6c. -->
+     pier area (GET /v1/pickup-areas/no-transfer). Split pickups (รับหลายจุด) are not in Vue yet -->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useBookingForm } from '../stores/useBookingForm';
@@ -99,5 +99,5 @@ function setTime(i: number, e: Event) { f.setTripPickupTime(i, (e.target as HTML
       <input class="bkv2-nb-input bkvue-droploc" type="text" placeholder="e.g. Airport · Hotel name · Patong main road" :value="d.dropoffHotelName" @input="d.dropoffHotelName = ($event.target as HTMLInputElement).value">
     </div>
   </div>
-  <div style="margin-top:12px;padding:10px 12px;background:#fff;border:1px solid #D5D7DE;border-radius:12px;font-size:12px;color:var(--ink-soft);font-style:italic">&#128652; แยกคน · รับหรือส่งคนละที่ (split pickups) · coming in 6c · use legacy Booking for these for now</div>
+  <div style="margin-top:12px;padding:10px 12px;background:#fff;border:1px solid #D5D7DE;border-radius:12px;font-size:12px;color:var(--ink-soft);font-style:italic">&#128652; แยกคน · รับหรือส่งคนละที่ (split pickups) · not in Vue yet · use legacy Booking for these for now</div>
 </template>

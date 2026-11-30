@@ -114,7 +114,7 @@ export interface DetailNames {
   agent: Map<string, string>;
   area: Map<string, { name?: string; zone?: string | null }>;
   /** agent id → name and code (staff card) */
-  agentInfo?: Map<string, { name: string; code: string }>;
+  agentInfo?: Map<string, { name: string; code: string; house?: boolean }>;
   rate?: Map<string, { code?: string; name?: string }>;
   market?: Map<string, string>;
 }

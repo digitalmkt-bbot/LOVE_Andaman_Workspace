@@ -1,13 +1,16 @@
 <!-- §vue6a · New booking on the Vue page (legacy bookingV2RenderNewBooking), Phase 6a: agent / voucher, booking date, submitted and
      confirmed by, the seat trips and their pax, the lead guest, guide languages and notes, the review panel with the server's price,
      Confirm Booking / Save Draft (POST /v1/bookings). §vue6b adds the guests, pickup, dietary, payment / cash on tour, FOC,
-     adjustments and documents. The sections still in legacy only are shown as notes ("coming in 6c").
-     Nothing is saved on screen before the server says yes; then the new booking's detail opens. -->
+     adjustments and documents. The sections still in legacy only are shown as notes ("not in Vue yet").
+     Nothing is saved on screen before the server says yes; then the new booking's detail opens.
+     §vue6c · the same form edits a booking (store openEdit, legacy bookingV2EditBooking): Edit Booking / Editing / Back to detail, Update
+     Booking (or Update · FOC review), the Changes box and legacy's Review changes question before Update, the §rtKeep drift line;
+     the save sends only what changed (form/edit.ts). -->
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useBookingForm } from '../stores/useBookingForm';
 import { useBookingUi } from '../stores/useBookingUi';
-import { bookableRouteIds, focNeedNote, focTotal, noRateTrips, syncPassengers } from './body';
+import { bookableRouteIds, dmy, focNeedNote, focTotal, moneyOf, noRateTrips, paxAll, syncPassengers } from './body';
 import type { Intent } from './body';
 import type { FormDraft } from './types';
 import AgentPicker from './AgentPicker.vue';
@@ -19,6 +22,9 @@ import DietSection from './DietSection.vue';
 import PaymentSection from './PaymentSection.vue';
 import FocSection from './FocSection.vue';
 import AttachSection from './AttachSection.vue';
+import EditChanges from './EditChanges.vue';
+import { editDiff } from './edit';
+import { t } from '../../core/i18n';
 
 const f = useBookingForm();
 const ui = useBookingUi();
@@ -49,26 +55,52 @@ const focOk = computed(() => !focPax.value || (!!d.value.focType && (!focNeedNot
 const ready = computed(() => !!(d.value.agentId && d.value.leadPax && d.value.rateTypeRef && hasTrips.value && focOk.value));
 
 function set<K extends keyof FormDraft>(k: K, v: FormDraft[K]) { d.value[k] = v; }
+/* §vue6c · editing a booking */
+const ed = computed(() => f.editing);
+const diff = computed(() => {
+  const e = ed.value; if (!e) return [];
+  const nm = { agent: (id: string) => f.agents.find((a) => a.id === id)?.name || id, rate: (id: string) => f.rateTypes[id]?.name || id,
+    area: (id: string) => f.areaOf(id)?.name || id, route: (id: string) => f.route(id)?.name || id };
+  const q = f.quote?.q;
+  return editDiff(e.orig, d.value, nm, { was: e.total, now: q && typeof q.total === 'number' ? moneyOf(q, [], 0).total : null, drift: !!e.drift });
+});
+const ask = ref(false);
+const askTrips = computed(() => d.value.trips.filter((x) => x.routeId).map((x) => ({ name: f.route(x.routeId)?.name || x.routeId, date: x.date ? dmy(x.date) : '—', pax: paxAll(x.pax), zone: x.zone || d.value.pickupZoneFilter || '' })));
+const askPax = computed(() => askTrips.value.reduce((s, x) => s + x.pax, 0));
+const B = (n: number) => '฿' + Math.round(Number(n) || 0).toLocaleString();
 function close() {
   const x = d.value;
+  if (ed.value) {
+    if ((x.agentId || x.leadPax) && !window.confirm('Discard your edits?\n\nYour unsaved changes will be lost and you\'ll return to the booking detail.')) return;
+    f.close(); ui.formOpen = false; return;
+  }
   if ((x.agentId || x.leadPax) && !window.confirm('Discard this draft?\n\nThis booking draft will be discarded.')) return;
   f.close(); ui.formOpen = false;
 }
 async function save(intent: Intent) {
+  const back = ed.value ? ui.detailId : null;
   const r = await f.save(intent);
-  if (r.ok) { ui.formOpen = false; ui.detailId = r.answer.external_id || r.answer.id; }
+  if (r.ok) { ui.formOpen = false; ui.detailId = back || r.answer.external_id || r.answer.id; }
 }
+/** legacy bookingV2SubmitBooking while editing: the FOC and §rtKeep checks, then Review changes (when something changed), then the save */
+function update() {
+  if (!ed.value) { void save('confirm'); return; }
+  if (!f.editPreCheck()) return;
+  if (diff.value.length) { ask.value = true; return; }
+  void save('confirm');
+}
+function askYes() { ask.value = false; void save('confirm'); }
 </script>
 
 <template>
   <div class="bkv2-nb bkv2-nbf bkvue-form">
     <div class="bkv2-nb-topbar">
       <div class="nbf-l">
-        <button type="button" class="bkv2-nb-back" @click="close">&larr; Back to list</button>
-        <div class="bkvue-form-code" style="font-family:'DM Mono',monospace;font-size:11px;color:var(--ink-soft);margin-left:6px">{{ d.code || '—' }}</div>
-        <div class="bkv2-nb-draft"><span class="dot"></span>Draft</div>
+        <button type="button" class="bkv2-nb-back" @click="close">&larr; {{ ed ? 'Back to detail' : 'Back to list' }}</button>
+        <div class="bkvue-form-code" style="font-family:'DM Mono',monospace;font-size:11px;color:var(--ink-soft);margin-left:6px">{{ (ed ? ed.ext : d.code) || '—' }}</div>
+        <div class="bkv2-nb-draft" :style="ed ? 'background:#dbeafe;color:#1e40af' : ''"><span class="dot" :style="ed ? 'background:#1e40af' : ''"></span>{{ ed ? 'Editing' : 'Draft' }}</div>
       </div>
-      <div class="bkv2-nb-h1"><i>LOVE ANDAMAN</i>New Booking</div>
+      <div class="bkv2-nb-h1 bkvue-form-title"><i>LOVE ANDAMAN</i>{{ ed ? 'Edit Booking' : 'New Booking' }}</div>
       <div></div>
     </div>
 
@@ -106,8 +138,9 @@ async function save(intent: Intent) {
             <div class="meta">{{ bookable.ids.length }} route{{ bookable.ids.length === 1 ? '' : 's' }} bookable<template v-if="bookable.rtIds.length && bookable.rtIds.length !== bookable.ids.length"> &middot; {{ bookable.rtIds.length }} in rate type</template> &middot; valid {{ rt.valid_from || '—' }} &rarr; {{ rt.valid_to || '—' }}</div>
             <div v-if="bookable.src === 'contract' && bookable.rtIds.length > bookable.ids.length" class="meta" style="color:#8A5A0B;margin-top:3px">&#9888; เส้นทางที่จองได้ยึดตามโปรแกรมในสัญญาของเอเยนต์ &middot; เพิ่มใน Rate Type อย่างเดียวยังจองไม่ได้ ต้องเพิ่มที่หน้า Agent ด้วย</div>
           </div>
-          <div v-else-if="d.agentId && !d.rateTypeRef" class="bkv2-nb-rt-preview" style="background:#FFF6E5;border-color:#EAD9B0;color:#633806"><strong>&#9888; No Rate Type bound</strong><div class="meta">This agent has no Rate Type assigned · go to Agent List to bind one before proceeding</div></div>
-          <div v-if="f.agent?.house" style="margin-top:8px;font-size:11.5px;color:#7A4300">House account (walk-in / staff / company): sold by, staff member, purpose and manual price · coming in 6c · use legacy Booking for these for now</div>
+          <div v-if="ed?.drift" class="meta bkv2-rtdrift bkvue-rtdrift" data-rtdrift="1" style="color:#A32D2D;background:#FDECEA;border-radius:7px;padding:6px 9px;margin-top:6px;line-height:1.55">&#9888; {{ t('ยอดที่บันทึกไว้') }} <b>{{ B(ed.drift.was) }}</b> {{ t('ไม่ตรงกับยอดที่คิดจากเรทตอนนี้') }} <b>{{ B(ed.drift.now) }}</b><br>{{ t('ราคาในชุดนี้ถูกแก้หลังจากใบนี้บันทึก · ถ้ากดบันทึก ใบนี้จะเปลี่ยนเป็นยอดใหม่') }}</div>
+          <div v-if="!rt && d.agentId && !d.rateTypeRef" class="bkv2-nb-rt-preview" style="background:#FFF6E5;border-color:#EAD9B0;color:#633806"><strong>&#9888; No Rate Type bound</strong><div class="meta">This agent has no Rate Type assigned · go to Agent List to bind one before proceeding</div></div>
+          <div v-if="f.agent?.house" style="margin-top:8px;font-size:11.5px;color:#7A4300">House account (walk-in / staff / company): sold by, staff member, purpose and manual price · not in Vue yet · use legacy Booking for these for now</div>
         </div>
 
         <div class="bkv2-nb-sec">
@@ -156,15 +189,40 @@ async function save(intent: Intent) {
             <div class="bkvue-review"><ReviewPanel /></div>
             <div style="height:1px;background:var(--border);margin:14px 0 12px"></div>
             <AttachSection />
+            <template v-if="ed">
+              <div v-if="!diff.length" class="bkvue-nochange" style="display:flex;align-items:center;gap:8px;background:#F7F7F5;border:1px solid #ECEBE6;border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:12px;color:#7C8091"><span style="width:7px;height:7px;border-radius:50%;background:#B8BDC7;flex:none"></span>ยังไม่มีการแก้ไข</div>
+              <div v-else style="background:#fff;border:1.5px solid #16265C;border-radius:12px;padding:12px 14px 8px;margin-bottom:10px"><EditChanges :lines="diff" :self-arrive="d.pickupSelf" :hotel="d.hotelName.trim()" /></div>
+            </template>
             <div style="display:flex;flex-direction:column;gap:6px">
               <button v-if="noRate.size" type="button" class="bkv2-nb-btn" disabled title="Some trips have no rate · fix Rate Type or change route/zone" style="cursor:not-allowed;color:#A32D2D;border-color:#F5B5B5;background:#FDECEA">⚠ No rate · {{ noRate.size }} trip{{ noRate.size === 1 ? '' : 's' }} · cannot save</button>
-              <button v-else-if="focPax" type="button" :class="'bkv2-nb-btn bkvue-confirm' + (ready ? ' pri' : '')" :disabled="!ready || f.saving" :style="ready ? 'background:#BA7517;border-color:#BA7517' : ''" @click="save('confirm')">Submit · FOC review</button>
-              <button v-else type="button" class="bkv2-nb-btn pri bkvue-confirm" :disabled="!ready || f.saving" @click="save('confirm')">Confirm Booking &check;</button>
+              <button v-else-if="focPax" type="button" :class="'bkv2-nb-btn bkvue-confirm' + (ready ? ' pri' : '')" :disabled="!ready || f.saving" :style="ready ? 'background:#BA7517;border-color:#BA7517' : ''" @click="update">{{ ed ? 'Update · FOC review' : 'Submit · FOC review' }}</button>
+              <button v-else type="button" class="bkv2-nb-btn pri bkvue-confirm" :disabled="!ready || f.saving" @click="update">{{ ed ? 'Update Booking' : 'Confirm Booking' }} &check;</button>
               <button type="button" class="bkv2-nb-btn bkvue-draft" :disabled="!d.agentId || f.saving" style="width:100%" @click="save('quote')">Save Draft</button>
               <button type="button" class="bkv2-nb-btn ghost" style="width:100%" @click="close">Cancel</button>
             </div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- §nbDiffAsk · legacy bookingV2EditDiffAsk: what Update will save, asked before it is sent -->
+    <div v-if="ask && ed" class="la-modal bkvue-editask" style="z-index:100050" @click.self="ask = false">
+      <div class="la-card" style="width:470px;max-width:94vw;padding:18px 20px;display:flex;flex-direction:column;max-height:92vh;border-radius:16px;color:#0F1B3D;text-align:left">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="font-size:11px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:#3E4658">Review changes</div>
+          <span style="background:#dbeafe;color:#1e40af;font-size:11.5px;font-weight:700;border-radius:12px;padding:2px 10px;display:inline-flex;align-items:center;gap:6px"><span style="width:6px;height:6px;border-radius:50%;background:#1e40af"></span>Editing</span>
+          <span style="margin-left:auto;font-family:'DM Mono',monospace;font-size:11px;color:#5B6170">{{ ed.ext }}</span></div>
+        <div style="font-size:19px;font-weight:700;color:#0F1B3D;margin-top:8px;letter-spacing:-.01em">ยืนยันการแก้ไข booking</div>
+        <div style="overflow:auto;min-height:0;flex:1 1 auto;margin:12px -6px 0;padding:0 6px">
+          <div style="padding:10px 12px;background:#F7F7F5;border:1px solid #ECEBE6;border-radius:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px 14px">
+            <div style="min-width:0"><div style="font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#5B6170">Agent</div><div style="font-size:13px;font-weight:700;margin-top:2px;overflow-wrap:anywhere">{{ f.agent?.name || '—' }}</div><div v-if="d.voucherRef" style="font-size:11px;color:#5B6170;overflow-wrap:anywhere">Voucher: {{ d.voucherRef }}</div></div>
+            <div style="min-width:0"><div style="font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#5B6170">Guest</div><div style="font-size:13px;font-weight:700;margin-top:2px;overflow-wrap:anywhere">{{ d.leadPax || '—' }}</div><div style="font-size:11px;color:#5B6170">{{ askPax }} pax</div></div>
+            <div v-for="(x, i) in askTrips" :key="i" style="grid-column:1/-1;border-left:3px solid #2F7D32;padding-left:10px"><div style="font-size:12.5px;font-weight:700;color:#0F1B3D">{{ i + 1 }}. {{ x.name }}</div>
+              <div style="font-family:'DM Mono',monospace;font-size:11.5px;color:#5B6170">{{ x.date }} · {{ x.pax }} pax <span v-if="x.zone" style="background:#ECEBE6;border-radius:3px;padding:0 5px;font-size:10px">{{ x.zone }}</span></div></div>
+          </div>
+          <div style="margin-top:16px"><EditChanges :lines="diff" :self-arrive="d.pickupSelf" :hotel="d.hotelName.trim()" /></div>
+        </div>
+        <button type="button" class="bkvue-editask-yes" style="margin-top:12px;background:#16265C;color:#fff;border:none;border-radius:12px;min-height:48px;font:700 15px inherit;cursor:pointer;width:100%" @click="askYes">Confirm Update · {{ diff.length }} รายการ &check;</button>
+        <button type="button" class="bkvue-editask-no" style="margin-top:6px;background:#fff;border:1px solid #CFCFC8;border-radius:10px;min-height:40px;font:600 13px inherit;color:#0F1B3D;cursor:pointer;width:100%" @click="ask = false">&larr; กลับไปแก้</button>
       </div>
     </div>
   </div>

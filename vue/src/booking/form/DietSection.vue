@@ -1,6 +1,6 @@
 <!-- §vue6b · Dietary & luggage (legacy bookingV2RenderDietaryLuggageSection): vegetarian / vegan / halal heads (never more than the group,
      legacy _bkV2MealRoom), large luggage (3+ warns), allergy chips with their heads (+ presets), the kitchen note. An allergy typed and not
-     added goes with the save (store flushAllergy, legacy §bkAlFlush). The "By trip date" preview column and the diet-word check are 6c. -->
+     added goes with the save (store flushAllergy, legacy §bkAlFlush). The "By trip date" preview column and the diet-word check are not in Vue yet -->
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useBookingForm } from '../stores/useBookingForm';
