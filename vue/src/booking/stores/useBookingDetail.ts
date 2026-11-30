@@ -3,6 +3,7 @@
 import { defineStore } from 'pinia';
 import { api } from '../../core/api';
 import type { DetailBooking, DetailNames, DetailRoute } from '../detail/types';
+import type { HistoryLine } from '../detail/side';
 
 export const useBookingDetail = defineStore('bookingDetail', {
   state: () => ({
@@ -12,6 +13,8 @@ export const useBookingDetail = defineStore('bookingDetail', {
     /** 'not_found' for a 404, else the error text */
     error: '',
     names: null as DetailNames | null,
+    /** GET /v1/bookings/{id}/history · null until it answers (the Activity card shows the booking's Created line meanwhile) */
+    history: null as HistoryLine[] | null,
     /** be-at-pier times read from the pickup-area table: 'route|area|date' → text ('' = none set) */
     pierTimes: {} as Record<string, string>,
     /** agent copy / guest copy (legacy _bkV2.vcMode) */
@@ -22,26 +25,32 @@ export const useBookingDetail = defineStore('bookingDetail', {
   actions: {
     async loadNames(): Promise<void> {
       if (this.names) return;
-      const [ro, ag, ar] = await Promise.all([
+      const [ro, ag, ar, rt, mk] = await Promise.all([
         api.get<{ routes?: DetailRoute[] }>('/v1/routes').catch(() => null),
         api.get<{ agents?: { id: string; name?: string; code?: string }[] }>('/v1/agents', { active: 'all', names: 'all' }).catch(() => null),
         api.get<{ areas?: { id: string; name?: string; zone?: string | null }[] }>('/v1/pickup-areas').catch(() => null),
+        api.get<{ rate_types?: { id: string; code?: string; name?: string }[] }>('/v1/rate-types', { active: 'all' }).catch(() => null),
+        api.get<{ markets?: { id: string; name?: string }[] }>('/v1/markets').catch(() => null),
       ]);
       this.names = {
         route: new Map((ro?.routes ?? []).map((r) => [r.id, r])),
         agent: new Map((ag?.agents ?? []).map((a) => [a.id, a.name || a.code || a.id])),
         area: new Map((ar?.areas ?? []).map((a) => [a.id, { name: a.name, zone: a.zone }])),
+        agentInfo: new Map((ag?.agents ?? []).map((a) => [a.id, { name: a.name || a.code || a.id, code: a.code || '' }])),
+        rate: new Map((rt?.rate_types ?? []).map((x) => [x.id, { code: x.code, name: x.name }])),
+        market: new Map((mk?.markets ?? []).map((x) => [x.id, x.name || x.id])),
       };
     },
     /** read the booking (again) · an answer for a booking no longer open is dropped */
     async load(id: string): Promise<void> {
-      if (this.id !== id) { this.id = id; this.booking = null; this.error = ''; }
+      if (this.id !== id) { this.id = id; this.booking = null; this.history = null; this.error = ''; }
       this.loading = true;
       try {
         const [b] = await Promise.all([api.get<DetailBooking>('/v1/bookings/' + encodeURIComponent(id)), this.loadNames()]);
         if (this.id !== id) return;
         this.booking = b && b.id ? b : null;
         this.error = this.booking ? '' : 'not_found';
+        if (this.booking) void this.loadHistory(id, this.booking.id);
       } catch (e) {
         if (this.id !== id) return;
         const st = (e as { status?: number })?.status;
@@ -49,6 +58,13 @@ export const useBookingDetail = defineStore('bookingDetail', {
       } finally {
         if (this.id === id) this.loading = false;
       }
+    },
+    /** the booking's history lines (by its server id) · a failed read keeps the last answer */
+    async loadHistory(openId: string, serverId: string): Promise<void> {
+      try {
+        const r = await api.get<{ history?: HistoryLine[] }>('/v1/bookings/' + encodeURIComponent(serverId) + '/history');
+        if (this.id === openId) this.history = (r && r.history) || [];
+      } catch { /* the Activity card keeps what it had */ }
     },
     /** GET /v1/pickup-time for a self-arrive trip with no time on the booking (legacy bookingV2GetPickupTime) · asked once */
     async loadPierTime(q: { route_id: string; area_id: string; date: string }): Promise<void> {

@@ -1,6 +1,7 @@
-<!-- §vue3a · Booking detail in Vue (Phase 3a, legacy bookingV2RenderBookingDetail): the top bar, the FOC and cancellation cards, the
-     booking sheet (agent / guest copy) and the copy switch. Read-only: Edit, Reschedule, Reduce pax, Cancel, Restore and the FOC
-     decision open the same booking in legacy Booking (laOpenBooking) until those flows run in Vue (Phases 5–6). Reads the booking
+<!-- §vue3a/3b · Booking detail in Vue (legacy bookingV2RenderBookingDetail): the top bar, the FOC and cancellation cards, the
+     booking sheet (agent / guest copy), "Use this voucher" (copy switch, Copy as image, Save PNG / PDF, Print), "For staff only"
+     and Activity. Read-only: Edit, Reschedule, Reduce pax, Cancel, Restore and the FOC decision open the same booking in legacy
+     Booking (laOpenBooking) until those flows run in Vue (Phases 5–6). Reads the booking
      again after any save that can touch it, this window's or another desk's. -->
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -10,6 +11,10 @@ import { fmtDateTime, focCount, focOf, money, voucherOf } from './voucher';
 import { statusLabel } from '../list/format';
 import VoucherDoc from './VoucherDoc.vue';
 import DetailIcon from './DetailIcon.vue';
+import StaffCard from './StaffCard.vue';
+import ActivityCard from './ActivityCard.vue';
+import { activityOf, staffOf } from './side';
+import { copySheet, printSheet, savePdf, savePng, sheetFileName } from './exportSheet';
 
 const props = defineProps<{ id: string }>();
 const emit = defineEmits<{ (e: 'close'): void }>();
@@ -27,6 +32,32 @@ const cx = computed(() => bk.value?.cancellation || null);
 const cxReason = computed(() => String(bk.value?.cancellation_reason || cx.value?.note || '').trim());
 const nameCount = computed(() => v.value?.guests.length ?? 0);
 const allNames = computed(() => !!bk.value && d.allNamesFor === props.id);
+const staff = computed(() => (bk.value && d.names ? staffOf(bk.value, d.names) : null));
+const events = computed(() => (bk.value ? activityOf(bk.value, d.history) : []));
+
+/* Copy / Save / Print · the button says what happened for a moment (legacy bkVcFlash) */
+const busy = ref('');
+const flash = ref<Record<string, string>>({});
+function say(k: string, txt: string) { flash.value = { ...flash.value, [k]: txt }; setTimeout(() => { const f = { ...flash.value }; delete f[k]; flash.value = f; }, 1600); }
+const docEl = () => hold.value?.querySelector('.bkvc2-doc') as HTMLElement | null;
+const fileName = (ext: string) => sheetFileName(bk.value?.voucher_ref || v.value?.code || 'booking', d.mode, ext);
+async function run(k: string, fn: (el: HTMLElement) => Promise<string | void>) {
+  const el = docEl(); if (!el || busy.value) return;
+  busy.value = k;
+  try { const r = await fn(el); say(k, r || 'Saved'); }
+  catch (e) { say(k, 'Failed'); alert('Could not make the voucher image: ' + ((e as Error)?.message || e)); }
+  finally { busy.value = ''; }
+}
+const doCopy = () => run('copy', async (el) => {
+  const r = await copySheet(el, fileName('png'));
+  if (r === 'saved') { alert('This browser did not allow copying an image. The voucher was saved as a PNG file instead.'); return 'Saved as file'; }
+  return 'Copied';
+});
+const doPng = () => run('png', (el) => savePng(el, fileName('png')));
+const doPdf = () => run('pdf', (el) => savePdf(el, fileName('pdf')));
+function doPrint() { const el = docEl(); if (el && !printSheet(el, fileName('').replace(/.$/, ''))) alert('The browser blocked the print window. Allow pop-ups for this site and try again.'); }
+const label = (k: string, base: string) => (busy.value === k ? 'Working...' : flash.value[k] || base);
+const B2 = 'height:40px;border-radius:10px;border:1px solid #D5DBE6;background:#fff;color:#0B1E5B;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer';
 
 function legacy() {
   try { window.laOpenBooking?.({ tab: 'all', detail: props.id }); } catch (e) { console.warn('[laVue] open booking in legacy failed', e); }
@@ -130,15 +161,23 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); ro?.di
               :style="`height:54px;border-radius:9px;border:none;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;${d.mode === m[0] ? 'background:#fff;box-shadow:0 1px 2px rgba(11,30,91,.14);color:#0B1E5B' : 'background:transparent;color:#3E4A6B'}`">
               <span :style="`font-size:13.5px;font-weight:${d.mode === m[0] ? 700 : 600}`">{{ m[1] }}</span><span style="font-size:11.5px;color:#6B7693">{{ m[2] }}</span></button>
           </div>
+          <button type="button" :disabled="!!busy" style="display:flex;align-items:center;justify-content:center;width:100%;height:44px;margin-top:12px;border-radius:12px;border:none;background:#0B1E5B;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer" @click="doCopy">{{ label('copy', 'Copy as image') }}</button>
+          <div style="margin-top:4px;font-size:12px;color:#6B7693;text-align:center">then paste into LINE, WhatsApp or email</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px">
+            <button type="button" :disabled="!!busy" :style="B2" @click="doPng">{{ label('png', 'Save PNG') }}</button>
+            <button type="button" :disabled="!!busy" :style="B2" @click="doPdf">{{ label('pdf', 'Save PDF') }}</button>
+            <button type="button" :style="B2" @click="doPrint">Print</button>
+          </div>
           <div v-if="nameCount > 10" style="display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 12px;border-radius:10px;background:#EEF2F8">
-            <span style="flex:1;min-width:0;font-size:12.5px;color:#3E4A6B;line-height:1.35"><b style="color:#0B1E5B">{{ nameCount }} guest names</b><br>{{ allNames ? 'all names are on the sheet' : 'sheet shows the first 10' }}</span>
+            <span style="flex:1;min-width:0;font-size:12.5px;color:#3E4A6B;line-height:1.35"><b style="color:#0B1E5B">{{ nameCount }} guest names</b><br>{{ allNames ? 'all names are on the sheet' : 'sheet shows the first 10 + ' + (nameCount - 10) + ' more' }}</span>
             <button type="button" :style="`flex:none;height:34px;padding:0 14px;border-radius:9px;border:1px solid #0B1E5B;background:${allNames ? '#0B1E5B' : '#fff'};color:${allNames ? '#fff' : '#0B1E5B'};font-family:inherit;font-size:13px;font-weight:700;cursor:pointer`" @click="toggleNames">{{ allNames ? 'Show 10' : 'More' }}</button>
           </div>
           <div style="margin-top:12px;padding-top:10px;border-top:1px solid #ECEFF4;font-size:12px;color:#6B7693;line-height:1.5">
             {{ d.mode === 'guest' ? 'Guest copy has no Billing box. Agent name, trip date, pickup time and cash on tour stay.' : 'Agent copy shows the Billing total only. No price per trip or per add-on.' }} Agent code and rate type are on neither copy.
           </div>
-          <div style="margin-top:10px;font-size:12px;color:#6B7693">Copy as image, Save PNG / PDF and Print: <a href="#" @click.prevent="legacy">open in legacy ↗</a> (coming to this page next).</div>
         </div>
+        <StaffCard v-if="staff" :c="staff" />
+        <ActivityCard :events="events" />
       </div>
     </div>
   </div>
