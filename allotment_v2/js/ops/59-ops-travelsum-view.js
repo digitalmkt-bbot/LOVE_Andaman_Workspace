@@ -966,10 +966,29 @@
     var w = function(){ if(!O.enabled()) return orig.apply(this, arguments); return fn.apply(this, [orig].concat([].slice.call(arguments))); };
     w.__opsTsView = true; window[name] = w;
   }
+  /* §tsScopeNow (2026-11-30) · with a pier / route / VAT chip on, the scoped answer (74-ops-travel-server) used to be asked
+     only while the sheet was drawn, i.e. after the whole-day read, and its arrival drew the whole sheet a second time:
+     every COT / no-show click waited for two travel-summary reads one after the other (server log 30 Nov: ~0.45 s + ~0.45 s).
+     It is now asked together with the whole-day read; when it lands before that, the pending read draws once. */
+  var pending = {};                               // date -> the whole-day read still out
   function load(date){
     var MR = O.moneyReports;
     if(!MR || !MR.loadTravel) return Promise.reject(new Error('travel summary loader missing'));
-    return MR.loadTravel(date).then(function(d){ last[date] = d; if(O.travelServer) O.travelServer.seed(date, d); return d; });
+    var TSV = O.travelServer;
+    if(TSV && TSV.state && TSV.get && TSV.load){
+      var st = TSV.state();
+      if((st.pier || st.route || st.vat) && !TSV.get(date, st)) Promise.resolve(TSV.load(date, st)).catch(function(){});
+    }
+    var p = MR.loadTravel(date).then(function(d){ if(pending[date] === p) delete pending[date]; last[date] = d; if(O.travelServer) O.travelServer.seed(date, d); return d; },
+      function(e){ if(pending[date] === p) delete pending[date]; throw e; });
+    pending[date] = p;
+    return p;
+  }
+  /* the scoped answer landed: draw from what is held, or leave it to the whole-day read still out */
+  function refresh(){
+    var date = dateOf();
+    if(!last[date] && pending[date]) return;
+    if(typeof window.renderTravelSum === 'function') window.renderTravelSum();
   }
   wrap('renderTravelSum', function(){
     var host = document.getElementById('travelsum-host'), date = dateOf();
@@ -1092,5 +1111,5 @@
   wrap('tsCotSlipDrop', function(orig, bkId, date){ return cotSlipDrop(bkId, date); });
   O.onWrite(function(){ last = {}; });
   window.laOps.travelSlips = { pick: slipPick, cotPick: cotSlipPick, cotDrop: cotSlipDrop };
-  window.laOps.travelView = { html: html, figures: figures, clear: function(){ last = {}; } };
+  window.laOps.travelView = { html: html, figures: figures, refresh: refresh, clear: function(){ last = {}; } };
 })();
