@@ -19772,43 +19772,28 @@ function pckCardCSS(scope){ return ''
   +scope+' .pck-boat{position:relative}'
   +scope+' .pck-boat .pck-bband{padding-right:62px}'
   +scope+' .pck-foldic{position:absolute;top:12px;right:14px;margin:0!important}'
-  /* §pckFold1L · owner "อยากได้บรรทัดเดียว แต่อยากมีข้อมูลครบด้วย" · ลำที่พับ = หัวเรือ + แถบเดินทางจริง เรียงต่อกันบรรทัดเดียว ย่อขนาดลง · ข้อมูลเท่าเดิม */
-  +scope+' .pck-boat.pck-folded{display:flex;align-items:center;gap:6px;padding:7px 10px 7px 8px;border-radius:16px;margin-bottom:8px}'
-  +scope+' .pck-folded .pck-bband{flex:0 1 auto;padding:0!important;gap:8px;flex-wrap:nowrap;min-width:0}'
-  +scope+' .pck-folded .pck-bband > div:nth-child(2){display:flex;align-items:center;gap:8px;min-width:0}'
-  +scope+' .pck-folded .pck-bmark{width:30px;height:30px;border-radius:9px;font-size:11px}'
-  +scope+' .pck-folded .pck-bname{font-size:15px;white-space:nowrap}'
-  +scope+' .pck-folded .pck-brt{margin-top:0;gap:5px;flex-wrap:nowrap}'
-  +scope+' .pck-folded .pck-rchip{font-size:11.5px;padding:3px 9px 3px 8px;gap:5px}'
-  +scope+' .pck-folded .pck-rdep{font-size:11px;padding:2px 8px}'
-  +scope+' .pck-folded .pck-bstat{flex-wrap:nowrap;gap:4px;margin-left:6px}'
-  +scope+' .pck-folded .pck-bchip{padding:2px 7px;min-width:0;border-radius:8px}'
-  +scope+' .pck-folded .pck-bchip .k{font-size:8.5px}'
-  +scope+' .pck-folded .pck-bchip .v{font-size:12.5px}'
-  +scope+' .pck-folded .pck-jobbtn{padding:5px 6px;font-size:10px;border-radius:9px}'
-  +scope+' .pck-folded .pck-jobbtn + .pck-jobbtn{margin-left:2px}'
-  +scope+' .pck-folded .pck-bmeta{flex:1 1 auto;margin:0 4px;padding:5px 10px;border-radius:10px;flex-wrap:nowrap;overflow:hidden;min-width:0}'
-  +scope+' .pck-folded .pck-mg{gap:5px;padding-right:10px;margin-right:10px;white-space:nowrap}'
-  +scope+' .pck-folded .pck-mbig{font-size:16px}'
-  +scope+' .pck-folded .pck-mlab{font-size:9px;letter-spacing:.03em}'
-  +scope+' .pck-folded .pck-foldic{position:static;width:30px!important;height:30px!important;flex:none}'
-  +scope+' .pck-folded .pck-bband,'+scope+' .pck-folded .pck-bstat{display:contents}'
-  +scope+' .pck-folded .pck-bchip{order:2;flex:none}'
-  +scope+' .pck-folded .pck-bmeta{order:3}'
-  +scope+' .pck-folded .pck-jobbtn{order:4;flex:none;white-space:nowrap}'
-  +scope+' .pck-folded .pck-foldic{order:5}'
-  +scope+' .pck-folded .pck-bmark,'+scope+' .pck-folded .pck-bband > div:nth-child(2){flex:none}'
-  +scope+' .pck-folded .pck-rchip{max-width:190px;overflow:hidden;text-overflow:ellipsis}'
-  /* owner "ถึงท่า เคลียร์ ขึ้นเรือ ไม่ต้องมี · อยากได้รายละเอียดนี้" · ลำที่พับครบแล้ว ซ่อนสามช่องนั้น แถบเดินทางจริงแสดงเต็มทุกกลุ่ม */
-  +scope+' .pck-folded .pck-bflow{display:none}'
-  +scope+' .pck-folded .pck-bmeta{text-overflow:ellipsis;flex:0 1 auto}'
-  /* owner "Layout มันควรตรงกันไหม" · ทุกลำที่พับ ช่องกว้างเท่ากัน คอลัมน์จึงตรงกันเป็นแนว */
-  +scope+' .pck-folded .pck-bband > div:nth-child(2){width:336px}'
-  +scope+' .pck-folded .pck-bname{width:100px;overflow:hidden;text-overflow:ellipsis}'
-  +scope+' .pck-folded .pck-brt{width:240px;overflow:hidden}'
-  +scope+' .pck-folded .pck-rchip{width:158px;box-sizing:border-box;display:inline-block;white-space:nowrap}'
-  +scope+' .pck-folded .pck-bchip{width:56px;box-sizing:border-box}'
-  +scope+' .pck-boat.pck-folded{flex-wrap:wrap;row-gap:6px}'   /* จอแคบ: ปุ่มตกบรรทัดสอง ดีกว่าตัวเลขโดนตัด */
+  /* §pckFold1L (rev 2026-11-30 11:00) · owner "ปรับยังไงดี ให้ตรงกัน" · ลำที่พับ = แถวเดียวแบบตาราง คอลัมน์ตายตัว ทุกลำตรงแนวกัน
+     ชื่อเรือ | โปรแกรม + เวลาออก | ป้าย (รับกลับ/ค้างเก็บ/ค้างจัดการ/กลับเข้าท่า) + ที่นั่ง | แถบเดินทางจริงเต็ม (ยาวเกินขึ้นบรรทัดสองในช่องตัวเอง) | ปุ่ม | ลูกศรเปิด */
+  +scope+' .pck-boat.pck-f2{display:grid;grid-template-columns:150px 256px 190px minmax(0,1fr) auto 30px;align-items:center;column-gap:10px;padding:7px 10px 7px 8px;border-radius:16px;margin-bottom:8px}'
++scope+' .pck-f2 .pf-id{display:flex;align-items:center;gap:8px;min-width:0}'
++scope+' .pck-f2 .pck-bmark{width:30px;height:30px;border-radius:9px;font-size:11px}'
++scope+' .pck-f2 .pck-bname{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}'
++scope+' .pck-f2 .pf-rt{display:flex;align-items:center;gap:5px;min-width:0}'
++scope+' .pck-f2 .pck-rchip{font-size:11.5px;padding:3px 9px;display:block;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
++scope+' .pck-f2 .pck-rdep{font-size:11px;padding:2px 8px;flex:none}'
++scope+' .pck-f2 .pf-ch{display:flex;justify-content:flex-end;gap:4px}'
++scope+' .pck-f2 .pck-bchip{padding:2px 7px;min-width:0;border-radius:8px;flex:none}'
++scope+' .pck-f2 .pck-bchip .k{font-size:8.5px}'
++scope+' .pck-f2 .pck-bchip .v{font-size:12.5px}'
++scope+' .pck-f2 .pck-bmeta{margin:0;padding:5px 10px;border-radius:10px;row-gap:3px}'
++scope+' .pck-f2 .pck-mg{gap:5px;padding-right:10px;margin-right:10px;white-space:nowrap}'
++scope+' .pck-f2 .pck-mbig{font-size:16px}'
++scope+' .pck-f2 .pck-mlab{font-size:9px;letter-spacing:.03em}'
++scope+' .pck-f2 .pf-btn{display:flex;justify-content:flex-end;gap:4px;white-space:nowrap}'
++scope+' .pck-f2 .pf-btn .pck-jobbtn{padding:5px 8px;font-size:10.5px;border-radius:9px;margin:0!important}'
++scope+' .pck-f2 .pck-foldic{position:static;width:30px!important;height:30px!important;margin:0!important}'
+  /* จอแคบ (< 1500): ปุ่มลงไปอยู่บรรทัดสองเต็มแถว · คอลัมน์ข้างบนยังตรงกันทุกลำ */
+  +'@media (max-width:1500px){'+scope+' .pck-boat.pck-f2{grid-template-columns:150px 200px 170px minmax(0,1fr) 30px;row-gap:6px}'+scope+' .pck-f2 .pf-btn{grid-column:1 / -1;grid-row:2;justify-content:flex-start}}'
 
   +scope+' .pck-bmark{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;font-family:\'DM Mono\',monospace;flex:none}'
   +scope+' .pck-bname{font-size:19px;font-weight:800;line-height:1.1;letter-spacing:-.2px}'
@@ -24348,7 +24333,39 @@ function _renderPierCheckinBody(host, date, _pf0){
     var rt0=(typeof getRoute==='function'?getRoute(B.torder[0]):null)||{}, dep0=pckDepOf(B.torder[0]);
     var _fold=pckFolded(date, B);   /* §pckFold */
     var bchip=function(k,v){ return '<div class="pck-bchip'+((k==='ถึงท่า'||k==='เคลียร์'||k==='ขึ้นเรือ')?' pck-bflow':'')+'" style="background:rgba('+tr+',.14);border:1px solid rgba('+tr+',.32)"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>'; };
-    cardsHtml+='<div class="pck-boat'+(_fold?' pck-folded':'')+'" id="pckg-'+bid.replace(/[^A-Za-z0-9_-]/g,'_')+'" style="background:'+col+'">'
+    /* §pckFold1L · ลำที่พับวาดเป็นแถวเดียวคอลัมน์ตายตัว · ข้อมูลเท่าการ์ดเต็ม (ยกเว้น ถึงท่า/เคลียร์/ขึ้นเรือ ที่ owner บอกไม่ต้อง) */
+    if(_fold){
+      var fchip=function(bg,fg,k,v,tt,click){ return '<div class="pck-bchip"'+(click?(' onclick="event.stopPropagation();'+click+'" style="cursor:pointer;'):' style="')+'background:'+bg+';border:1px solid #fff;color:'+fg+';font-weight:800"'+(tt?(' title="'+e(tt)+'"'):'')+'><span class="k" style="opacity:.85">'+k+'</span><span class="v">'+v+'</span></div>'; };
+      var tbN=0, tbPx=0, tbPend=0;
+      (B.rows||[]).forEach(function(r){ var tb=(typeof tbOf==='function')?tbOf(r.b,_pckDate):null; if(!tb) return; tbN++; tbPx+=(+tb.pax||r.booked||0); if(!(tb.money&&tb.money.kind&&tb.money.kind!=='pending')) tbPend++; });
+      var rTxt=multi?(B.torder.length+' ทริปในวันนี้'):(B.torder.length?(rt0.name||B.torder[0]||'—'):'↩ วันนี้ออกไปรับกลับจากเกาะ');
+      var rCol=multi?'#2f2f2b':(B.torder.length?(rt0.color||'#2f2f2b'):'#5B289A');
+      var fb=function(fn,lbl,tt,extra){ return '<button class="pck-jobbtn'+(extra||'')+'" onclick="event.stopPropagation();'+fn+'(\''+bid+'\')" title="'+e(tt)+'">'+lbl+'</button>'; };
+      var live=(B.rows||[]).some(function(r){ return r && !r.strand && !r._vd; });
+      cardsHtml+='<div class="pck-boat pck-folded pck-f2" id="pckg-'+bid.replace(/[^A-Za-z0-9_-]/g,'_')+'" style="background:'+col+';color:'+ink+'">'
+        +'<div class="pf-id"><div class="pck-bmark" style="background:rgba('+tr+',.16);border:1px solid rgba('+tr+',.32)">'+e(pckBoatMark(boat.name||bid))+'</div>'
+          +'<div class="pck-bname" title="'+e(boat.name||bid)+'">'+e(boat.name||bid)+'</div></div>'
+        +'<div class="pf-rt"><span class="pck-rchip" style="color:'+rCol+'" title="'+e(multi?B.torder.map(function(k){ var R=(typeof getRoute==='function'?getRoute(k):null)||{}; return R.name||k; }).join(' · '):rTxt)+'">'+e(rTxt)+'</span>'
+          +((!multi&&dep0)?'<span class="pck-rdep" style="background:'+(rt0.color||'#5F5E5A')+'">ออก '+e(dep0)+'</span>':'')+'</div>'
+        +'<div class="pf-ch">'
+          +(ovnByBoat[bid]?fchip('#EDE7FB','#5B289A','&#8617; รับกลับ',ovnByBoat[bid].pax,'ค้างคืนบนเกาะ · วันนี้เรือลำนี้ต้องไปรับกลับ'):'')
+          +(a.due>0?fchip('#FBF0DD','#7A4A00','ค้างเก็บ','&#3647;'+Math.round(a.due).toLocaleString(),'ยอดค้างเก็บของลำนี้'):'')
+          +(a.sx?fchip('#FCE4E4','#A32D2D','&#10007; ค้างจัดการ',a.sx,'จัดเรือ/จัดรถไว้แล้วแต่ใบจองถูกยกเลิก · ยังไม่มีใครล้างการจัดการออก'):'')
+          +(tbN?fchip('#FFF1DE','#7A4300','&#9973; กลับท่า',tbN+' ใบ'+(tbPend?' !':''),'ออกเรือแล้วกลับเข้าท่า · '+tbN+' ใบ · '+tbPx+' คน'+(tbPend?(' · รอตกลงเรื่องเงิน '+tbPend+' ใบ'):''),'tbBoatOpen(\''+bid+'\')'):'')
+          +'<div class="pck-bchip" style="background:#fff;border:1px solid #fff;color:'+pckInkOnWhite(col)+'"><span class="k" style="opacity:.8">ที่นั่ง</span><span class="v">'+a.pax+(cap?('/'+cap):'')+'</span></div>'
+        +'</div>'
+        +pckBoatMeta(B.rows.concat(B.ovn||[]), date)
+        +'<div class="pf-btn">'
+          +fb('goSetupOpen','&#128220; ใบสั่งงาน + ทะเบียน'+((goAsn(_pckDate,bid).g.length)?'':' <b style="color:#B4560A">&#9679;</b>'),'จ่ายไกด์แล้วพิมพ์ ใบสั่งงานมัคคุเทศก์ + ทะเบียนรายชื่อ ต่อกันเป็นชุดเดียว',' go')
+          +(live?fb('paAddOpen','&#65291; เพิ่มคน','มีคนมาเพิ่มหน้างาน · เพิ่มเข้าใบเดิม หรือเปิดใบใหม่ (walk-in)')+fb('tbBoatOpen','&#9973; กลับเข้าท่า','ออกเรือแล้วกลับเข้าท่า · บันทึกทั้งลำครั้งเดียว'):'')
+          +fb('pckGuideJobOrder','&#128196; ใบงานไกด์','พิมพ์ใบงานไกด์ของลำนี้ · A4 แนวนอน')
+          +fb('pckTravelReg','&#128203; ทะเบียน','ทะเบียนรายชื่ออย่างเดียว · ท่าเทียบเรือวิสิษฐ์พันวา · A4 แนวตั้ง')
+        +'</div>'
+        +pckFoldIcon(bid, 'pck-jobbtn pck-foldic', 30, true)
+      +'</div>';
+      return;
+    }
+    cardsHtml+='<div class="pck-boat" id="pckg-'+bid.replace(/[^A-Za-z0-9_-]/g,'_')+'" style="background:'+col+'">'
       +'<div class="pck-bband" style="color:'+ink+'">'
       +'<div class="pck-bmark" style="background:rgba('+tr+',.16);border:1px solid rgba('+tr+',.32)">'+e(pckBoatMark(boat.name||bid))+'</div>'
       +'<div><div class="pck-bname">'+e(boat.name||bid)+'</div><div class="pck-brt">'
@@ -24379,7 +24396,6 @@ function _renderPierCheckinBody(host, date, _pf0){
         +pckFoldIcon(bid, 'pck-jobbtn pck-foldic', 34, _fold)   /* §pckFold · owner "ปุ่มพับกลับ ควรทำเป็นสัญลักษณ์ไว้ มุมขวาบน" · ปุ่มสุดท้ายของแถว = มุมขวาบนของการ์ด */
       +'</div></div>'+pckBoatMeta(B.rows.concat(B.ovn||[]), date);
     /* §pckFold · owner "เฉพาะแบบการ์ด ให้มีความเป็นแบบโครงเดิมไว้หน่อย" · พับ = หัวเรือ + แถบยอดเหมือนเดิม ไม่วาดรายชื่อ · เปิดด้วยลูกศรมุมขวาบน */
-    if(_fold){ cardsHtml+='</div>'; return; }
     cardsHtml+='<div class="pck-bbody">';
     B.torder.forEach(function(rk){
       var T=B.trips[rk];
