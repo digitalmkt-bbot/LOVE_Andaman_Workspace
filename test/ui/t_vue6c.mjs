@@ -6,7 +6,7 @@
 // body and the request Update sends (method, path, If-Match, body: only what changed, §targetedWrites). Then Vue only: a refusal keeps the
 // edits; a 409 booking_closed asks legacy's question and resends with edit_anyway; the yes returns to the Vue detail, which reads the
 // booking again; 409 stale_version offers the server's copy; an untouched Update sends nothing; Save Draft on a confirmed booking asks,
-// then PATCH + POST /unconfirm; GET /v1/availability leaves the booking's own seats out; a charter booking's Edit opens legacy.
+// then PATCH + POST /unconfirm; GET /v1/availability leaves the booking's own seats out; an upgraded booking's Edit opens legacy (§vue6e: a charter edits in Vue now).
 import fs from 'node:fs';
 import path from 'node:path';
 import { open, goView, ROOT } from './_harness.mjs';
@@ -66,7 +66,7 @@ const setup = await page.evaluate(() => {
   };
   const CH = JSON.parse(JSON.stringify(SRV));
   Object.assign(CH, { id: 'srv-6c-ch', external_id: 'BK-T6C02', code: 'BK-T6C02', voucher_ref: 'VC-6C-02' });
-  CH.trips[0] = { ...CH.trips[0], id: 't6c2', booking_mode: 'charter', charter_boat_id: (BOATS[0] || {}).id || 'b1' };
+  CH.trips[0] = { ...CH.trips[0], id: 't6c2', operations: { upgrade: { from_route_id: CH.trips[0].route_id, to_route_id: 'r-up', to_date: CH.trips[0].service_date } } };
   window.__db = { 'srv-6c': SRV, 'srv-6c-ch': CH };
   const byId = (id) => Object.values(window.__db).find((c) => c.id === id || c.external_id === id);
   const mkt = (id) => (mkts.find((m) => m.id === id) || {}).name || id || '';
@@ -283,7 +283,7 @@ ok(dialogs.some((x) => /ยืนยันลดสถานะเป็น quot
 
 console.log('[f · a booking the form cannot carry yet edits in legacy]');
 await vueOpen('BK-T6C02');
-ok((await page.textContent(H + ' .bkvue-edit')).trim() === 'Edit ↗' && /charter trip/.test(await page.getAttribute(H + ' .bkvue-edit', 'title')), 'a charter booking: Edit ↗, the title says why');
+ok((await page.textContent(H + ' .bkvue-edit')).trim() === 'Edit ↗' && /route upgrade/.test(await page.getAttribute(H + ' .bkvue-edit', 'title')), 'an upgraded booking: Edit ↗, the title says why');
 await page.evaluate(() => { window.__opened = []; });
 await page.click(H + ' .bkvue-edit');
 await page.waitForTimeout(400);

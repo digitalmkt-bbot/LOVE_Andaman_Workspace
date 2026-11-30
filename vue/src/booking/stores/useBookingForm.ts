@@ -25,12 +25,20 @@
                                               longtail routes / heads (longtail): the Add-ons card and the review lines read them
      POST /v1/quote/lock-draws                the seat locks each seat trip may draw from, the proposal ("ใช้ lock ก่อน") and the
                                               "locks free, none drawn" warning (ops/71 Q43); what staff pick goes with the save as lockDraws
+   §vue6e · charter trips, the manual price and the house accounts:
+     GET  /v1/boats                                      the boats' names, types and seats (the charter picker)
+     GET  /operations/deployments?from=D&to=D&route_id=R the boats Boat Operation put on a charter trip's route that day, and the charter
+                                                         booking that already takes each (ALREADY CHARTERED)
+     POST /v1/quote                                      prices the charter (rate or the agreed price) and answers charter_displaces_seats
+                                                         (legacy's charter confirmation figures) and no_charter_price (the red box)
+     GET  /v1/sales · GET /v1/staff?year=                the walk-in's "Sold by" and the staff account's member with the year's free seats left
+     The save sends displace_anyway when the displacement was confirmed on screen; the other "anyway" 409s ask as before.
    Server first: the form stays as typed until the server answers yes. */
 import { defineStore } from 'pinia';
 import { api } from '../../core/api';
 import { anywayFlagOf, anywayQuestion, withAnyway } from '../detail/actions';
-import { ALT_K, altPax, altSum, createBody, focNeedNote, lockDrawsReq, paxAll, ltJoinMax, ltKind, ltRoutesApply, newAltPickup, setLockDraw, focTotal, incompleteAlert, missing, missingAlert, moneyOf, newDraft, newTrip, pickupCellText, PickupTextError, quoteBody, saveQuestion, savedToast, syncPassengers, type Intent } from '../form/body';
-import type { Attachment, Created, FormAgent, FormAvail, FormDraft, FormMarket, FormRoute, LockDrawsAnswer, Nationality, PickupArea, Quote, Ranking, RateType, TripLockDraws } from '../form/types';
+import { applyAgentRules, houseMissing, isCharter, setPriceMode, setStaffPurpose, ALT_K, altPax, altSum, createBody, focNeedNote, lockDrawsReq, paxAll, ltJoinMax, ltKind, ltRoutesApply, newAltPickup, setLockDraw, focTotal, incompleteAlert, missing, missingAlert, moneyOf, newDraft, newTrip, pickupCellText, PickupTextError, quoteBody, saveQuestion, savedToast, syncPassengers, type Intent } from '../form/body';
+import type { Attachment, Created, FormAgent, FormAvail, FormBoat, FormDeployment, SalesPerson, StaffRow, FormDraft, FormMarket, FormRoute, LockDrawsAnswer, Nationality, PickupArea, Quote, Ranking, RateType, TripLockDraws } from '../form/types';
 import { draftOf, editBody, editPlanOf, planEmpty, SAVE_FLAGS, statusCommand, type EditBooking, type EditPlan } from '../form/edit';
 
 const QUOTE_MS = 300;
@@ -47,7 +55,6 @@ export interface EditState {
   version: number | null;
   status: string;
   total: number;
-  staffPurpose: string | null;
   orig: FormDraft;
   agreed: Record<string, boolean>;
   /** §rtKeep · the saved total against the quote at the kept rate of the untouched form (legacy _rtKeep.drift); null = they agree */
@@ -124,6 +131,13 @@ export const useBookingForm = defineStore('bookingForm', {
     login: '',
     /** §vue6d · POST /v1/quote/lock-draws for the draft as it is (key = the request), each seat trip's answer by 'route|date' */
     lockDraws: null as { key: string; by: Record<string, TripLockDraws> } | null,
+    /** §vue6e · GET /v1/boats (null = not read yet) */
+    boats: null as FormBoat[] | null,
+    /** §vue6e · GET /operations/deployments per 'route|date' (the charter picker) */
+    deployments: {} as Record<string, FormDeployment[]>,
+    /** §vue6e · GET /v1/sales (walk-in Sold by) and GET /v1/staff?year= (the staff account), by year */
+    sales: null as SalesPerson[] | null,
+    staff: {} as Record<string, StaffRow[]>,
   }),
   getters: {
     agent: (s): FormAgent | null => (s.draft?.agentId ? s.agents.find((a) => a.id === s.draft!.agentId) ?? null : null),
@@ -137,6 +151,9 @@ export const useBookingForm = defineStore('bookingForm', {
     voucherDups: (s) => (v: string) => (s.voucherHits[vkey(v)] ?? []).filter((b) => !RELEASED.includes(String(b.status || ''))),
     /** §vue6d · the server's seat-lock answer for a seat trip (null before it answered / none) */
     lockOf: (s) => (routeId: string, date: string): TripLockDraws | null => s.lockDraws?.by[routeId + '|' + date] ?? null,
+    /** §vue6e · a boat as GET /v1/boats answered it */
+    boatOf: (s) => (id: string | null | undefined): FormBoat | null => (id ? s.boats?.find((b) => b.id === id) ?? null : null),
+    depsOf: (s) => (routeId: string, date: string): FormDeployment[] | null => s.deployments[routeId + '|' + date] ?? null,
   },
   actions: {
     /** "+ New booking": a fresh draft (legacy bookingV2NewBooking), the pickers' lists, a reserved code, "Confirmed by" = the login */
@@ -161,7 +178,7 @@ export const useBookingForm = defineStore('bookingForm', {
       const d = draftOf(ob);
       this.draft = d;
       this.editing = { id: ob.id, ext: ob.external_id || ob.id, version: ob.version ?? null, status: st, total: +(ob.total || 0) || 0,
-        staffPurpose: (ob as { staff_purpose?: string | null }).staff_purpose || null, orig: clone(d), agreed, drift: null, measured: false };
+        orig: clone(d), agreed, drift: null, measured: false };
       this.quote = null; this.quoteError = ''; this.saving = false; this.allergyTyped = '';
       this.forgetAvail();
       // the booking's own areas are known before the lists answer (their names and zones as the booking keeps them)
@@ -218,6 +235,8 @@ export const useBookingForm = defineStore('bookingForm', {
         await this.freshAnswers();
         syncPassengers(d);
         await this.hotelNearAsk(d);
+        const hm = houseMissing(d, this.agent);
+        if (hm) { window.alert(hm); return { ok: false, reason: 'house' }; }
         const miss = missing(d);
         if (miss.length) { window.alert(missingAlert(miss)); return { ok: false, reason: 'missing' }; }
         const ctx = { areaOf: (id: string | null | undefined) => this.areaOf(id), intent, origCreatedBy: ed.orig.createdBy, origConfirmedBy: ed.orig.confirmedBy, login: this.login, quote: this.quoteFor(d),
@@ -243,7 +262,7 @@ export const useBookingForm = defineStore('bookingForm', {
           return { ok: true, answer: { id: ed.id, external_id: ed.ext, status: ed.status } };
         }
         if (!empty) {
-          const preset = { ...ed.agreed };
+          const preset = { ...ed.agreed, ...this.presetFlags(d) };
           const p = plan;
           j = await withAnyway((flags) => api.queue(() => ('item' in p
             ? api.bookingWrite<Saved>(p.item.method, path + p.item.path, bk, { ...p.item.body, ...preset, ...flags })
@@ -328,9 +347,10 @@ export const useBookingForm = defineStore('bookingForm', {
       const a = id ? this.agents.find((x) => x.id === id) ?? null : null;
       const changed = d.agentId !== (a?.id ?? null);
       d.agentId = a?.id ?? null;
-      d.rateTypeRef = a?.rate_type_id || null;
+      // §vue6e · legacy bookingV2ApplyAgentRules: the rate type, the price mode and the house accounts' fields
+      applyAgentRules(d, a);
       // legacy bookingV2ResetAgentScopedData: another agent's routes, add-ons and split pickups are not this one's
-      if (changed && d.agentId !== null) { for (const t of d.trips) { t.routeId = ''; t.zone = 'PK'; t.lockDrawSel = {}; } d.addOns = []; d.altPickups = []; }
+      if (changed && d.agentId !== null) { for (const t of d.trips) { t.routeId = ''; t.zone = 'PK'; t.lockDrawSel = {}; t.charterBoatId = null; t.charterDisplacementAck = false; } d.addOns = []; d.altPickups = []; }
       void this.loadRateType(d.rateTypeRef);
       this.askQuote();
     },
@@ -363,7 +383,7 @@ export const useBookingForm = defineStore('bookingForm', {
     async runQuote() {
       const d = this.draft; if (!d) return;
       const ed = this.editing;
-      const req = quoteBody(d, ed ? { bookingId: ed.id, staffPurpose: ed.staffPurpose } : undefined);
+      const req = quoteBody(d, ed ? { bookingId: ed.id } : undefined);
       if (!req) { this.quote = null; this.quoteError = ''; return; }
       const key = JSON.stringify(req.body);
       if (this.quote?.key === key) return;
@@ -394,7 +414,7 @@ export const useBookingForm = defineStore('bookingForm', {
     /** the quote answered for this draft as it is now (null when the last answer was for another request) */
     quoteFor(d: FormDraft): Quote | null {
       const ed = this.editing;
-      const req = quoteBody(d, ed ? { bookingId: ed.id, staffPurpose: ed.staffPurpose } : undefined);
+      const req = quoteBody(d, ed ? { bookingId: ed.id } : undefined);
       return req && this.quote && this.quote.key === JSON.stringify(req.body) ? this.quote.q : null;
     },
     /** legacy bookingV2CommitBooking's seat-lock questions: the seats about to be drawn; a trip with free lock seats and none drawn
@@ -444,6 +464,72 @@ export const useBookingForm = defineStore('bookingForm', {
       const sel: Record<string, number> = {};
       for (const p of ans.proposed || []) if (p && p.qty > 0) sel[p.lock_id] = (sel[p.lock_id] || 0) + p.qty;
       t.lockDrawSel = sel;
+    },
+    /* ── §vue6e · charter trips (legacy bookingV2SetTripBookingMode, bookingV2SetTripCharterBoat, bookingV2ConfirmCharter, …) ── */
+    setTripMode(i: number, mode: 'seat' | 'charter') {
+      const t = this.draft?.trips[i]; if (!t) return;
+      t.bookingMode = mode;
+      if (mode === 'seat') t.charterBoatId = null;
+      else t.lockDrawSel = {};
+      t.charterDisplacementAck = false;
+      if (mode === 'charter' && t.routeId && t.date) { void this.loadBoats(); void this.loadDeployments(t.routeId, t.date); }
+      this.askQuote();
+    },
+    /** the boat picked: the quote answers whether it takes seats already sold (the confirmation is asked on the trip) */
+    pickCharterBoat(i: number, id: string | null) {
+      const t = this.draft?.trips[i]; if (!t) return;
+      t.charterBoatId = id || null; t.charterDisplacementAck = false;
+      this.askQuote();
+    },
+    /** legacy bookingV2ConfirmCharter: "Confirm anyway · Notify dispatcher" (the save sends displace_anyway) */
+    confirmCharter(i: number) { const t = this.draft?.trips[i]; if (t) t.charterDisplacementAck = true; },
+    /** legacy bookingV2CancelCharterConfirm: the boat is not taken */
+    cancelCharter(i: number) { const t = this.draft?.trips[i]; if (!t) return; t.charterBoatId = null; t.charterDisplacementAck = false; this.askQuote(); },
+    /** legacy bookingV2SetTripCharterPriceMode: FLEXIBLE starts from the rate's total (the server's subtotal answered for the trip) */
+    setCharterPriceMode(i: number, mode: 'rate' | 'manual', rateTotal: number | null) {
+      const t = this.draft?.trips[i]; if (!t) return;
+      t.charterPriceMode = mode;
+      if (mode === 'manual' && !(+(t.charterPriceManual || 0))) t.charterPriceManual = Math.max(0, Number(rateTotal) || 0);
+      this.askQuote();
+    },
+    setCharterManual(i: number, v: number) { const t = this.draft?.trips[i]; if (!t) return; t.charterPriceManual = Number(v) || 0; this.askQuote(); },
+    /** legacy bookingV2SetTripCharterManualForce (§chManualNoRate): a price typed in the red box is the agreed price, FLEXIBLE */
+    setCharterManualForce(i: number, v: number) { const t = this.draft?.trips[i]; if (!t) return; t.charterPriceMode = 'manual'; t.charterPriceManual = Math.max(0, Number(v) || 0); this.askQuote(); },
+    setCharterNote(i: number, v: string) { const t = this.draft?.trips[i]; if (!t) return; t.charterPriceNote = v; this.askQuote(); },
+    async loadBoats() {
+      if (this.boats) return;
+      this.boats = [];
+      try { this.boats = ((await api.get<{ boats?: FormBoat[] }>('/v1/boats'))?.boats ?? []).filter((b) => b && b.id); }
+      catch (e) { this.boats = null; console.warn('[laVue] boats not read · ' + errMsg(e)); }
+    },
+    async loadDeployments(routeId: string, date: string) {
+      const k = routeId + '|' + date;
+      if (!routeId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || k in this.deployments) return;
+      this.deployments[k] = [];
+      try {
+        const j = await api.get<{ deployments?: FormDeployment[] }>('/operations/deployments', { from: date, to: date, route_id: routeId });
+        this.deployments[k] = (j?.deployments ?? []).filter((x) => x && x.boat_id && x.route_id === routeId && x.service_date === date);
+      } catch (e) { delete this.deployments[k]; console.warn('[laVue] deployments not read · ' + errMsg(e)); }
+    },
+    /* ── §vue6e · the price mode and the house accounts (legacy bookingV2SetBookingField) ── */
+    setPriceMode(mode: 'rate' | 'manual') { const d = this.draft; if (!d) return; setPriceMode(d, this.agent, mode); this.askQuote(); },
+    setManualTotal(v: number) { const d = this.draft; if (!d) return; d.manualTotal = Math.max(0, Number(v) || 0); this.askQuote(); },
+    setStaffPurpose(v: string) { const d = this.draft; if (!d) return; setStaffPurpose(d, v); this.askQuote(); },
+    async loadSales() {
+      if (this.sales) return;
+      this.sales = [];
+      try { this.sales = ((await api.get<{ sales?: SalesPerson[] }>('/v1/sales'))?.sales ?? []).filter((x) => x && x.id); }
+      catch (e) { this.sales = null; console.warn('[laVue] sales not read · ' + errMsg(e)); }
+    },
+    async loadStaff(year: string) {
+      if (!/^\d{4}$/.test(year) || year in this.staff) return;
+      this.staff[year] = [];
+      try { this.staff[year] = ((await api.get<{ staff?: StaffRow[] }>('/v1/staff', { year }))?.staff ?? []).filter((x) => x && x.id); }
+      catch (e) { delete this.staff[year]; console.warn('[laVue] staff not read · ' + errMsg(e)); }
+    },
+    /** §vue6e · "do it anyway" flags the person already gave on screen: the charter confirmation (legacy ops/40 saveNow agreed) */
+    presetFlags(d: FormDraft): Record<string, boolean> {
+      return d.trips.some((t) => isCharter(t) && t.charterDisplacementAck) ? { displace_anyway: true } : {};
     },
     /* ── §vue6d · add-ons (legacy bookingV2ToggleAddOn / SetAddOnQty / SetAddOnJoin / SetAddOnNote) ── */
     toggleAddOn(type: string) {
@@ -529,6 +615,7 @@ export const useBookingForm = defineStore('bookingForm', {
       t.routeId = id;
       pruneLt = true;
       t.lockDrawSel = {};
+      if (isCharter(t)) { t.charterBoatId = null; t.charterDisplacementAck = false; if (id && t.date) void this.loadDeployments(id, t.date); }
       if (!t.pickupTimeEdited) t.pickupTime = '';
       this.refreshPickupTimes(); this.askQuote();
     },
@@ -536,6 +623,7 @@ export const useBookingForm = defineStore('bookingForm', {
       const t = this.draft?.trips[i]; if (!t) return;
       t.date = v;
       t.lockDrawSel = {};
+      if (isCharter(t)) { t.charterBoatId = null; t.charterDisplacementAck = false; if (t.routeId && v) void this.loadDeployments(t.routeId, v); }
       if (!t.pickupTimeEdited) t.pickupTime = '';
       this.refreshPickupTimes(); this.askQuote();
     },
@@ -684,6 +772,28 @@ export const useBookingForm = defineStore('bookingForm', {
     },
     /** taken off the draft (the server's file is left: a file on no booking is not shown anywhere) */
     detach(id: string) { const d = this.draft; if (d) d.attachments = d.attachments.filter((a) => a.id !== id); },
+    /** §vue6e · legacy bookingV2AttachRemove: "ลบเอกสารนี้?", then the server first. A document the saved booking names comes off the
+        booking (DELETE /v1/bookings/{id}/attachments/{doc}, If-Match) and the form's base forgets it too; then the file goes
+        (DELETE /v1/attachments/{doc}); a file only uploaded in this form goes straight away. The draft drops it once the server said yes. */
+    async removeAttachment(id: string) {
+      const d = this.draft, ed = this.editing; if (!d) return;
+      if (!window.confirm('ลบเอกสารนี้?')) return;
+      const onBooking = !!ed && ed.orig.attachments.some((a) => a.id === id);
+      if (onBooking && ed) {
+        const bk = { opsId: ed.id, opsVersion: ed.version ?? undefined };
+        try { await api.queue(() => api.bookingWrite('DELETE', '/v1/bookings/' + encodeURIComponent(ed.id) + '/attachments/' + encodeURIComponent(id), bk)); }
+        catch (e) { api.fail('Could not remove document', e); return; }
+        ed.version = bk.opsVersion ?? ed.version;
+        ed.orig.attachments = ed.orig.attachments.filter((a) => a.id !== id);
+        this.detach(id);
+        api.wrote('booking');
+        try { await api.del('/v1/attachments/' + encodeURIComponent(id)); } catch (e) { console.warn('[laVue] detached attachment could not be deleted: ' + errMsg(e)); }
+        return;
+      }
+      try { await api.del('/v1/attachments/' + encodeURIComponent(id)); }
+      catch (e) { window.alert('ลบไฟล์บนเซิร์ฟเวอร์ไม่สำเร็จ: ' + errMsg(e)); return; }
+      this.detach(id);
+    },
     /** legacy §bkAlFlush: an allergy typed and not added goes with the save (short = a chip, a sentence = the kitchen note) */
     flushAllergy(d: FormDraft) {
       const was = this.allergyTyped.trim(); if (!was) return;
@@ -724,6 +834,8 @@ export const useBookingForm = defineStore('bookingForm', {
         await this.freshAnswers();
         syncPassengers(d);
         await this.hotelNearAsk(d);
+        const hm = houseMissing(d, this.agent);
+        if (hm) { window.alert(hm); return { ok: false, reason: 'house' }; }
         const miss = missing(d);
         if (miss.length) { window.alert(missingAlert(miss)); return { ok: false, reason: 'missing' }; }
         let body: Record<string, unknown>;
@@ -738,8 +850,9 @@ export const useBookingForm = defineStore('bookingForm', {
         const disc = Math.round(moneyOf(this.quote?.q ?? null, [], 0).discount);
         if (intent === 'confirm' && disc > 0) window.alert('⚠ บุคกิ้งนี้มีส่วนลด ฿' + disc.toLocaleString() + '\n\nจะ "ยังไม่คอนเฟิร์ม" — ต้องให้ เซลล์ที่ดูแล (เซลล์ที่ดูแล) ยืนยันส่วนลดก่อน\nระบบจะบันทึกเป็น "รออนุมัติ (ส่วนลด)"');
         // as legacy saveNow: bookingWrite with no booking yet (no If-Match; it notes the new version), one write at a time
-        const j = await withAnyway((flags) => api.queue(() => api.bookingWrite<Created>('POST', '/v1/bookings', null, { ...body, ...flags })), undefined,
-          (e) => saveQuestion(e, anywayQuestion));
+        const preset = this.presetFlags(d);
+        const j = await withAnyway((flags) => api.queue(() => api.bookingWrite<Created>('POST', '/v1/bookings', null, { ...body, ...preset, ...flags })), undefined,
+          (e) => saveQuestion(e, anywayQuestion), (e) => { const r = e as LaOpsError; return r?.status === 409 ? SAVE_FLAGS[r.code] || anywayFlagOf(e) : null; });
         if (j && (j as { code?: string }).code === 'held_for_review') {
           api.toast({ kind: 'pending', title: 'Booking held for review · nothing saved', id: d.code || '', status: 'HELD', sub: (j as { message?: string }).message || '', dur: 9000 });
           return { ok: false, reason: 'held' };

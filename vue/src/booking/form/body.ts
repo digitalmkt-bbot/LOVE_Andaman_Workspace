@@ -6,7 +6,7 @@
    · quoteBody   = legacy laOpsQuote.buildRequest(draft) (js/ops/51-ops-quote.js): POST /v1/quote.
    · allotOf     = legacy getAllotment's seat answer as js/ops/50-ops-availability.js lays the server's GET /v1/availability over it.
    Prices, seats, zones, statuses: the server's. The form only shows them. */
-import type { AddOn, Adjustment, AltPickup, FormAgent, FormAvail, FormDraft, FormTrip, Guides, Passenger, Pax, PaxKey, PickupArea, Quote, RateType, ThaiHeads } from './types';
+import type { AddOn, Adjustment, AltPickup, FormAgent, FormAvail, FormBoat, FormDeployment, FormDraft, FormTrip, Guides, Passenger, Pax, PaxKey, PickupArea, Quote, QuoteWarning, RateType, ThaiHeads } from './types';
 import { PAX_GRID } from './types';
 
 /** legacy bookingV2LocalYMD: YYYY-MM-DD in the browser's own day */
@@ -28,7 +28,105 @@ export function newDraft(now: Date = new Date()): FormDraft {
     pickupAreaId: null, pickupZoneFilter: 'PK', pickupSelf: false, hotelName: '', roomNumber: '', dropoffSame: true, dropoffAreaId: null, dropoffHotelName: '', hotelConfirmedNew: '',
     specialMeals: { veg: 0, vegan: 0, halal: 0, allergies: '', allergyList: [] }, largeLuggage: 0, cashOnTour: null,
     focType: '', focReason: '', adjustments: [], attachments: [], addOns: [], altPickups: [],
+    priceMode: 'rate', manualTotal: 0, soldBy: '', staffId: '', staffPurpose: 'welfare', companyPurpose: '',
   };
+}
+
+/* ── §vue6e · house accounts (legacy bookingV2RenderNewBooking isWalkin / isStaff / isCompany, the server's agentKind: by id or code) ── */
+export type HouseKind = '' | 'walk_in' | 'staff' | 'company';
+export function houseKind(a: Pick<FormAgent, 'id' | 'code'> | null | undefined): HouseKind {
+  if (!a) return '';
+  if (a.code === 'WALKIN' || a.id === 'a_walkin') return 'walk_in';
+  if (a.code === 'STAFF' || a.id === 'a_staff') return 'staff';
+  if (a.code === 'COMPANY' || a.id === 'a_company') return 'company';
+  return '';
+}
+/** legacy bookingV2ApplyAgentRules: what the form's own fields become when an agent is picked (the server holds the same rule,
+    pricing.ts enforcedPriceMode / agentScopedClears, and refuses a body that breaks it: these are the form's starting values) */
+export function applyAgentRules(d: FormDraft, a: FormAgent | null): void {
+  d.rateTypeRef = a?.rate_type_id || null;
+  const k = houseKind(a);
+  if (k === 'staff') { d.soldBy = ''; const insp = d.staffPurpose === 'inspection'; d.priceMode = insp ? 'manual' : 'rate'; if (insp) d.manualTotal = 0; }
+  else if (k === 'walk_in') d.staffId = '';
+  else if (k === 'company') { d.staffId = ''; d.priceMode = 'manual'; if (d.manualTotal == null) d.manualTotal = 0; }
+  else { d.priceMode = 'rate'; d.soldBy = ''; d.staffId = ''; d.companyPurpose = ''; }
+}
+/** legacy bookingV2SetBookingField's priceMode / staffPurpose hooks: a company booking stays manual; a staff inspection is manual at 0 */
+export function setPriceMode(d: FormDraft, a: FormAgent | null, mode: 'rate' | 'manual'): void {
+  d.priceMode = mode;
+  if (mode !== 'manual' && houseKind(a) === 'company') d.priceMode = 'manual';
+}
+export function setStaffPurpose(d: FormDraft, v: string): void {
+  d.staffPurpose = v;
+  if (v === 'inspection') { d.priceMode = 'manual'; d.manualTotal = 0; } else d.priceMode = 'rate';
+}
+/** legacy laIsCompanyBk: the company account's add-on lines are kept at 0 (its total is typed: §coAddon) */
+export const isCompany = (a: Pick<FormAgent, 'id' | 'code'> | null | undefined) => houseKind(a) === 'company';
+/** §vue6e · legacy bookingV2CommitBooking's house-account guards (presence checks; the welfare quota is the server's 409 over_quota) */
+export function houseMissing(d: FormDraft, a: FormAgent | null): string | null {
+  const k = houseKind(a);
+  if (k === 'staff' && !d.staffId) return 'Please choose a Staff member for this booking';
+  if (k === 'company' && !d.companyPurpose) return 'Please choose a reason for this company booking (guest / PR / special price)';
+  return null;
+}
+/** legacy company purposes (the server's COMPANY_PURPOSES) with legacy's labels */
+export const COMPANY_PURPOSES: [string, string][] = [['company_guest', 'แขกบริษัท · Company guest'], ['pr_foc', 'PR / Influencer'], ['company_special', 'ราคาพิเศษ · Special price']];
+
+/* ── §vue6e · charter trips (legacy bookingV2SetTripBookingMode / bookingV2SetTripCharterBoat / bookingV2CharterCap) ── */
+export const isCharter = (t: Pick<FormTrip, 'bookingMode'>) => t.bookingMode === 'charter';
+/** §vue6e · an overnight trip (outbound or its return leg): kept as the server holds it, its route, day and mode are not changed in Vue */
+export const isOvn = (t: Pick<FormTrip, 'ovn' | 'ovnLeg'>) => !!t.ovn || !!t.ovnLeg;
+/** §vue6e · legacy bookingV2CommitBooking's OVN lines → toServer: the outbound's kind and return day, the leg's link, the boat-back tick, the charge */
+export function ovnOut(t: FormTrip): Record<string, unknown> {
+  const o: Record<string, unknown> = {};
+  const ovn = t.ovn || null;
+  if (ovn) { o.ovn = ovn; if (ovn === 'return' && t.ovnReturnDate) o.ovnReturnDate = t.ovnReturnDate; }
+  if (t.ovnLeg) { o.ovnLeg = true; const of = t.ovnOf != null && t.ovnOf !== 'boatback' ? t.ovnOf : null; if (of != null) o.ovnOf = +of; }
+  if (!t.ovnLeg && ovn === 'return' && isCharter(t) && t.ovnOf === 'boatback') o.ovnBoatBack = true;
+  return o;
+}
+export const ovnChargeOut = (t: FormTrip) => (t.ovn ? Math.max(0, Number(t.ovnCharge) || 0) : 0);
+/** the trip's charter cap as legacy bookingV2CharterCap shows it, from the server's day (GET /v1/availability deployments: the boat's
+    seats that day and its licence) and the boat's name (GET /v1/boats); null = not a charter / no boat / the day not read */
+export interface CharterCap { name: string; cap: number; lic: number; pax: number; overLic: boolean; overCap: boolean }
+export function charterCap(t: FormTrip, day: FormAvail | undefined, boat: FormBoat | null): CharterCap | null {
+  if (!isCharter(t) || !t.charterBoatId) return null;
+  const dep = day?.deployments?.find((x) => x.boat_id === t.charterBoatId);
+  if (!dep && !boat) return null;
+  const cap = +(dep?.capacity ?? boat?.capacity ?? 0) || 0;
+  const lic = +(dep?.license_pax ?? boat?.license_pax ?? boat?.capacity ?? 0) || 0;
+  const pax = paxAll(t.pax);
+  return { name: boat?.name || t.charterBoatId, cap, lic, pax, overLic: lic > 0 && pax > lic, overCap: cap > 0 && pax > cap };
+}
+/** one option of the charter boat picker (legacy charterPickerHtml): the boats Boat Operation put on the route that day, one another
+    booking already charters is off; the rate card's charter price per boat type is only shown (the server prices it) */
+export interface CharterOpt { id: string; label: string; disabled: boolean }
+export function charterOpts(t: FormTrip, deps: FormDeployment[], boatOf: (id: string) => FormBoat | null, rt: RateType | null, ownBooking: string | null, seatsSold: boolean): { opts: CharterOpt[]; none: boolean; allTaken: boolean } {
+  const rates = rt?.routes?.find((r) => r.route_id === t.routeId)?.charter ?? {};
+  const own = ownBooking ? t.charterBoatId || null : null;
+  const taken = (x: FormDeployment) => { const by = x.charter_booking_id || x.charter_taken_by || null; return !!by && by !== ownBooking && x.boat_id !== own; };
+  const opts = deps.map((x) => {
+    const b = boatOf(x.boat_id);
+    const bt = String(b?.type || '').toLowerCase();
+    let note = '', disabled = false;
+    if (taken(x)) { note = ' · ALREADY CHARTERED'; disabled = true; }
+    else if (x.boat_id === own) note = ' · current';
+    else if (!rates[bt]) note = ' · no charter rate · enter agreed price';
+    else if (seatsSold) note = ' · has existing seat bookings (will need confirm)';
+    return { id: x.boat_id, label: (b?.name || x.boat_id) + ' · ' + (b?.capacity ?? 0) + ' cap · ' + (b?.type || '') + note, disabled };
+  });
+  return { opts, none: deps.length === 0, allTaken: deps.length > 0 && !deps.some((x) => !taken(x)) };
+}
+/** the server's charter_displaces_seats warning for a draft trip (POST /v1/quote warnings[], ops/94 §2): legacy's confirmation figures */
+export function displacementOf(q: Quote | null, map: number[], idx: number): QuoteWarning | null {
+  const ri = map.indexOf(idx);
+  if (ri < 0) return null;
+  return (q?.warnings ?? []).find((w) => w.code === 'charter_displaces_seats' && w.trip === ri) ?? null;
+}
+/** the server's no_charter_price warning for a draft trip (legacy subtotal.error "no charter rate") */
+export function noCharterPrice(q: Quote | null, map: number[], idx: number): boolean {
+  const ri = map.indexOf(idx);
+  return ri >= 0 && (q?.warnings ?? []).some((w) => w.code === 'no_charter_price' && w.trip === ri);
 }
 
 /* ── pax (legacy bookingV2PaxTot / bookingV2PaxAllTot: counts, not prices) ── */
@@ -56,7 +154,10 @@ export const zoneLabel = (z: string) => ({ PK: 'PK · Phuket', KL: 'KL · Khao L
 export const netOf = (rt: RateType | null, routeId: string, zone: string) => rt?.routes?.find((r) => r.route_id === routeId)?.zones?.[zone]?.net ?? null;
 /** legacy zoneAvailable (bookingV2RenderTripsSection): a zone the rate type has an adult price for, FR or TH. Draws the strike-through
     button only; the server prices the trip (a zone without a rate comes back as the quote's no_rate warning) */
-export function zoneOffered(rt: RateType | null, routeId: string, zone: string): boolean {
+export function zoneOffered(rt: RateType | null, routeId: string, zone: string, o: { manual?: boolean; charterPier?: string | null } = {}): boolean {
+  // §vue6e · a manual price: the rate card does not apply, every zone; a charter: the zones of the route's pier (legacy rtZonesForRoute)
+  if (o.manual) return true;
+  if (o.charterPier !== undefined) return (o.charterPier === 'ranong' ? ['RN', 'NoTransfer'] : ['PK', 'KL', 'NoTransfer']).includes(zone);
   if (!routeId || !rt) return true;
   const n = netOf(rt, routeId, zone);
   return !!n && ((n.ad_fr || 0) > 0 || (n.ad_th || 0) > 0);
@@ -66,31 +167,39 @@ export function zoneOffered(rt: RateType | null, routeId: string, zone: string):
 export interface QuoteReq { body: Record<string, unknown>; map: number[] }
 /** §vue6c · an edit's quote (legacy buildRequest with ctx.editing): the booking's server id, the rate kept from the sale (§rtKeep 'keep',
     the form's only mode), and the booking's own staff purpose */
-export interface QuoteEdit { bookingId: string; staffPurpose: string | null }
+export interface QuoteEdit { bookingId: string }
 export function quoteBody(d: FormDraft, edit?: QuoteEdit): QuoteReq | null {
   const trips: Record<string, unknown>[] = [], map: number[] = [];
+  let noBoat = false;
   d.trips.forEach((t, i) => {
     if (!t || !t.routeId || !t.date || paxAll(t.pax) === 0) return;
+    // §vue6e · a charter with no boat yet cannot be priced (the server: 400): no quote at all, as legacy buildRequest
+    if (isCharter(t) && !t.charterBoatId) { noBoat = true; return; }
     const o: Record<string, unknown> = { routeId: t.routeId, date: t.date, pax: paxClean(t.pax) };
     if (t.opsTripId) o.id = t.opsTripId;
+    if (isCharter(t)) { o.bookingMode = 'charter'; o.charterBoatId = t.charterBoatId; }
     const zone = sentZone(d, t);
     if (zone) o.zone = zone;
+    // §vue6e · an overnight trip's fields as legacy buildRequest sends them (a leg's link as a number)
+    if (t.ovn) { o.ovn = t.ovn; if (t.ovn === 'return' && t.ovnReturnDate) o.ovnReturnDate = t.ovnReturnDate; }
+    if (t.ovnLeg) { o.ovnLeg = true; if (t.ovnOf != null) o.ovnOf = +t.ovnOf; }
     // a new trip's defaults (bookingV2NewTrip: no overnight charge, charter priced by rate) go as legacy sends them; an edited trip's as the server holds them
-    o.ovnCharge = 0;
+    o.ovnCharge = Math.max(0, Number(t.ovnCharge) || 0);
     const mode = t.charterPriceMode ?? 'rate';
     if (mode) o.charterPriceMode = mode;
     o.charterPriceManual = Math.max(0, Number(t.charterPriceManual) || 0);
     if (t.charterPriceNote != null && String(t.charterPriceNote).trim()) o.charterPriceNote = String(t.charterPriceNote);
     trips.push(o); map.push(i);
   });
-  if (!trips.length) return null;
+  if (noBoat || !trips.length) return null;
   const body: Record<string, unknown> = { trips };
   if (d.agentId) body.agentId = d.agentId;
   if (d.rateTypeRef) body.rateTypeRef = d.rateTypeRef;
   if (d.bookingDate) body.bookingDate = String(d.bookingDate).slice(0, 10);
-  body.priceMode = 'rate';
-  if (!edit) body.staffPurpose = 'welfare';          // legacy's draft default (bookingV2NewBooking), sent with every quote
-  else if (edit.staffPurpose) body.staffPurpose = edit.staffPurpose;
+  // §vue6e · the price mode, and the total typed when it is manual; the staff purpose (legacy's draft starts at welfare)
+  body.priceMode = d.priceMode === 'manual' ? 'manual' : 'rate';
+  if (body.priceMode === 'manual') body.manualTotal = Math.max(0, Number(d.manualTotal) || 0);
+  if (d.staffPurpose) body.staffPurpose = d.staffPurpose;
   if (d.leadNationality) body.leadNationality = d.leadNationality;
   // §w7a · the named guests' nationalities (client facts) so the server can judge nat_mix; the adjustments it prices
   const nats = namedPassengers(d.passengers);
@@ -166,7 +275,7 @@ export function tripVan(d: Pick<FormDraft, 'addOns'>, t: Pick<FormTrip, 'routeId
   return (d.addOns || []).find((a) => a && typeof a.type === 'string' && a.type.indexOf(pre) === 0) ?? null;
 }
 /** ops/71 O.vanZone (Q44): a seat trip a private van carries sends no zone (the server's NoTransfer); else its own */
-export const sentZone = (d: Pick<FormDraft, 'addOns'>, t: FormTrip): string | undefined => (tripVan(d, t) ? undefined : t.zone);
+export const sentZone = (d: Pick<FormDraft, 'addOns'>, t: FormTrip): string | undefined => (!isCharter(t) && !t.ovnLeg && tripVan(d, t) ? undefined : t.zone);
 /** the longtail join's heads ceiling (legacy bookingV2LtJoinMax: adults + FOC, children, on the trips whose route has longtail — the
     server's longtail.routes) */
 export function ltJoinMax(d: Pick<FormDraft, 'trips'>, q: Quote | null): { A: number; C: number } {
@@ -204,11 +313,12 @@ export function addOnInfo(d: Pick<FormDraft, 'addOns'>, a: AddOn, q: Quote | nul
 export const ltRoutesApply = (q: Quote | null) => (q ? (q.longtail?.routes ?? []).length > 0 : true);
 /** the add-ons as legacy's commit stores them (bookingV2CommitBooking addOns): label, the money (the quote's), qty, note, the join's heads;
     a longtail line no route of the booking supports, or a join for nobody, is left out (§ltStale) */
-export function commitAddOns(d: Pick<FormDraft, 'addOns'>, q: Quote | null): AddOn[] {
+export function commitAddOns(d: Pick<FormDraft, 'addOns'>, q: Quote | null, company = false): AddOn[] {
   return d.addOns.map((a) => {
     const info = addOnInfo(d, a, q);
     const n = a.qty || 1;
-    const o: AddOn = { type: a.type, label: info.label + (a.type === 'longtail-charter' && n > 1 ? ' × ' + n + ' ลำ' : ''), amount: info.total * n, qty: n, note: (a.note || '').trim() };
+    // §coAddon · a company booking's add-on lines are kept at 0: its typed total holds them
+    const o: AddOn = { type: a.type, label: info.label + (a.type === 'longtail-charter' && n > 1 ? ' × ' + n + ' ลำ' : ''), amount: company ? 0 : info.total * n, qty: n, note: (a.note || '').trim() };
     if (a.type === 'longtail-join') { o.jAd = info.joinAd != null ? info.joinAd : null; o.jChd = info.joinChd != null ? info.joinChd : null; }
     return o;
   }).filter((o) => {
@@ -271,7 +381,7 @@ export function altPickupsOut(list: AltPickup[]): Record<string, unknown>[] {
 /** the request ops/71 ldRequest sends: seat trips with heads (a charter or an empty trip has nothing to draw), the agent, the booking edited */
 export function lockDrawsReq(d: FormDraft, bookingId?: string): { key: string; body: Record<string, unknown> } | null {
   if (!d.agentId) return null;
-  const trips = d.trips.filter((t) => t && t.routeId && t.date && paxAll(t.pax) > 0).map((t) => {
+  const trips = d.trips.filter((t) => t && t.routeId && t.date && !isCharter(t) && !t.ovnLeg && paxAll(t.pax) > 0).map((t) => {
     const o: Record<string, unknown> = { routeId: t.routeId, date: t.date, pax: paxClean(t.pax) };
     if (t.opsTripId) o.id = t.opsTripId;
     return o;
@@ -283,6 +393,7 @@ export function lockDrawsReq(d: FormDraft, bookingId?: string): { key: string; b
 }
 /** the seats a trip draws, per source, as the write takes them (lockDraws {lock id: qty}); null = none */
 export function lockDrawsOut(t: FormTrip): Record<string, number> | null {
+  if (isCharter(t)) return null;                // a charter draws no seat lock (legacy commit lockDrawSel {})
   const out: Record<string, number> = {};
   for (const [id, n] of Object.entries(t.lockDrawSel || {})) { const q = Math.round(+n || 0); if (q > 0) out[id] = (out[id] || 0) + q; }
   return Object.keys(out).length ? out : null;
@@ -396,17 +507,18 @@ export function createBody(d: FormDraft, agent: FormAgent | null, intent: Intent
   const sm = d.specialMeals;
   // the HEADER fields legacy's commit fills (bookingV2CommitBooking newBk → toServer coerce): '' and null go as they are
   Object.assign(b, {
-    schemaVer: 2, soldBy: null, staffId: null, staffPurpose: 'welfare',
+    schemaVer: 2, soldBy: d.soldBy || null, staffId: d.staffId || null, staffPurpose: d.staffPurpose || null,
     leadPax: d.leadPax, leadNationality: d.leadNationality || '', leadType: d.leadType || 'AD', leadFoc: !!d.leadFoc, leadPhone: d.leadPhone, leadEmail: d.leadEmail,
     pickupAreaId: d.pickupAreaId, pickupSelf: !!d.pickupSelf, pickupArea: pa?.name || '', pickupZone: pa?.zone || 'PK',
     hotelName: d.hotelName || '', roomNumber: d.roomNumber || '',
     dropoffSame: d.dropoffSame, dropoffAreaId: d.dropoffSame ? d.pickupAreaId : d.dropoffAreaId,
     dropoffArea: d.dropoffSame ? (pa?.name || '') : (da?.name || ''), dropoffHotelName: d.dropoffSame ? (d.hotelName || '') : (d.dropoffHotelName || ''),
-    largeLuggage: Math.round(Number(d.largeLuggage) || 0), priceMode: 'rate', manualTotal: null,
+    largeLuggage: Math.round(Number(d.largeLuggage) || 0), priceMode: d.priceMode || 'rate', manualTotal: d.priceMode === 'manual' ? Math.max(0, Number(d.manualTotal) || 0) : null,
     bookingDate: String(d.bookingDate || '').slice(0, 10), createdBy: d.createdBy.trim(), confirmedBy: d.confirmedBy.trim(),
     notes: d.notes || '', note: '', agentId: d.agentId, voucherRef: d.voucherRef || '', rateTypeRef: d.rateTypeRef,
   });
   for (const k of Object.keys(b)) if (b[k] === undefined) delete b[k];
+  if (d.companyPurpose) b.companyPurpose = d.companyPurpose;
   // FOC: the type and the readable reason go only while the draft has FOC heads (legacy focApproval)
   if (foc > 0) {
     const reason = focReasonText(d.focType, d.focReason);
@@ -429,15 +541,25 @@ export function createBody(d: FormDraft, agent: FormAgent | null, intent: Intent
     const pk = pickupWindow(t.pickupTime);
     if (!pk) throw new PickupTextError('Pickup time "' + t.pickupTime + '" on ' + t.date + ' is not a time (07:30), a window (07:30-07:45) or "Before 08:30 at pier"');
     return {
-      routeId: t.routeId, date: t.date, pax: paxClean(t.pax), ...(lockDrawsOut(t) ? { lockDraws: lockDrawsOut(t) } : {}), thai_passengers: thaiOut(t), ...(sentZone(d, t) ? { zone: sentZone(d, t) } : {}),
+      routeId: t.routeId, date: t.date, pax: paxClean(t.pax), ...charterOut(t), ...(lockDrawsOut(t) ? { lockDraws: lockDrawsOut(t) } : {}), thai_passengers: thaiOut(t), ...(sentZone(d, t) ? { zone: sentZone(d, t) } : {}),
       ...pk, pickup_text: String(t.pickupTime ?? '').trim() || null,
-      ovnCharge: 0, charterPriceMode: 'rate', charterPriceManual: 0, charterPriceNote: '',
+      ...ovnOut(t), ovnCharge: ovnChargeOut(t), ...charterPriceOut(t),
     };
   });
   // legacy commit: every row as {name, nationality, type, foc} before toServer keeps the named ones
   b.passengers = namedPassengers(d.passengers.map((p) => ({ name: p.name, nationality: p.nationality || '', type: p.type || 'AD', foc: !!p.foc })));
-  b.addOns = addOnsOut(commitAddOns(d, q));
+  b.addOns = addOnsOut(commitAddOns(d, q, isCompany(agent)));
   return b;
+}
+/** §vue6e · legacy toServer: a charter names its mode and boat */
+export function charterOut(t: FormTrip): Record<string, unknown> {
+  if (!isCharter(t)) return {};
+  return t.charterBoatId ? { bookingMode: 'charter', charterBoatId: t.charterBoatId } : { bookingMode: 'charter' };
+}
+/** §vue6e · legacy bookingV2CommitBooking: the charter price fields of a trip (the agreed price and its note only while it is FLEXIBLE) */
+export function charterPriceOut(t: FormTrip): { charterPriceMode: string; charterPriceManual: number; charterPriceNote: string } {
+  const mode = t.charterPriceMode || 'rate';
+  return { charterPriceMode: mode, charterPriceManual: mode === 'manual' ? Number(t.charterPriceManual) || 0 : 0, charterPriceNote: mode === 'manual' ? t.charterPriceNote || '' : '' };
 }
 
 /** legacy bookingV2CommitBooking's hard checks that are plain presence checks (its "Cannot save — please complete" list).
@@ -448,7 +570,7 @@ export function missing(d: FormDraft): string[] {
   if (!d.trips.some((t) => t.routeId && t.date)) out.push('Trip (route + date)');
   if (d.trips.reduce((s, t) => s + paxAll(t.pax), 0) <= 0) out.push('Pax (at least 1)');
   if (!d.leadPax.trim()) out.push('Lead passenger name');
-  if (!d.rateTypeRef) out.push('Rate Type');
+  if (!d.rateTypeRef && d.priceMode !== 'manual') out.push('Rate Type');
   if (!d.leadNationality) out.push('Lead nationality (cannot auto-detect — please pick)');
   // §vue6b · a named guest needs a nationality too (legacy's insurance rule; Vue guesses none: no server answer for it)
   const noNat = d.passengers.map((p, i) => ({ p, i })).filter((x) => String(x.p.name || '').trim() && !x.p.nationality).map((x) => '#' + (x.i + 2) + ' ' + x.p.name.trim());

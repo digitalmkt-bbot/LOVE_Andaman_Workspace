@@ -12,12 +12,17 @@
    · editDiff(o, d, names)  legacy bookingV2EditDiff: the "what changed" lines the review panel and the Update question show (display only)
    §vue6d · add-ons, split pickups and seat-lock draws edit in Vue: the base keeps them as the booking holds them (raw), the body as
    legacy's commit rebuilds them (commitAddOns with the quote's money, commitAltPickups), the trips carry lockDraws and leave a private
-   van's seat without a zone (ops/71 vanZone). Charter, OVN, upgrades, B2C, manual price and house accounts still edit in legacy.
+   van's seat without a zone (ops/71 vanZone).
+   §vue6e · charter trips (mode, boat, the agreed price and its note), the manual price and the house accounts' fields (sold by, staff
+   member and purpose, company purpose) edit in Vue too: the draft carries them and the body sends them as legacy's commit → toServer.
+   An overnight trip (outbound or return leg) is kept as the server holds it: its OVN fields go back as legacy's commit → toServer sends
+   them, and its route, day and mode are not changed in Vue (legacy's commit moves a return leg when the return day changes: §ovnSync).
+   Route upgrades, B2C and an unknown pax kind still edit in legacy.
    Statuses are the server's: an edit sends no status; Update on a quote asks POST /confirm, Save Draft on a live booking POST /unconfirm
    (ops/40 saveNow), and the server decides what the booking becomes. */
 import type { AddOn, AltPickup, Attachment, FormAgent, FormDraft, FormTrip, Pax, PaxKey, Quote } from './types';
 import { PAX_GRID } from './types';
-import { addOnsOut, altPickupsOut, commitAddOns, commitAltPickups, lockDrawsOut, sentZone, dmy, FOC_TYPES, focReasonText, focTotal, namedPassengers, newTrip, paxClean, paxOf, paymentSnapshotOf, pickupCellText, pickupWindow, PickupTextError, type AreaOf, type Intent } from './body';
+import { addOnsOut, altPickupsOut, charterOut, charterPriceOut, ovnChargeOut, ovnOut, commitAddOns, commitAltPickups, isCompany, lockDrawsOut, sentZone, dmy, FOC_TYPES, focReasonText, focTotal, namedPassengers, newTrip, paxClean, paxOf, paymentSnapshotOf, pickupCellText, pickupWindow, PickupTextError, type AreaOf, type Intent } from './body';
 
 /* ── the server's booking (GET /v1/bookings/{id}, the fields the edit reads) ── */
 export interface EditTrip {
@@ -34,6 +39,8 @@ export interface EditTrip {
   thai_passengers?: { adults?: number; children?: number; infants?: number; free_of_charge?: number } | null;
   lock_draws?: Record<string, number> | null;
   ovn?: string | null;
+  ovn_return_date?: string | null;
+  ovn_of?: number | null;
   ovn_leg?: boolean | null;
   ovn_boat_back?: boolean | null;
   ovn_charge?: number | null;
@@ -52,6 +59,8 @@ export interface EditBooking {
   agent_id?: string | null;
   rate_type_ref?: string | null;
   price_mode?: string | null;
+  manual_total?: number | null;
+  staff_purpose?: string | null;
   is_b2c_legacy?: boolean | null;
   is_company?: boolean | null;
   is_internal?: boolean | null;
@@ -110,18 +119,14 @@ export interface EditBooking {
 /* ── which bookings still edit in legacy ── */
 const PAX_KEYS = new Set<string>(PAX_GRID);
 /** why the Vue form cannot edit this booking yet (empty = it can). One line per reason, in English, for the button's title.
-    `house`: the booking's agent is a house account (walk-in / staff / company), as GET /v1/agents marks it. */
-export function editLegacyReasons(ob: EditBooking, house = false): string[] {
+    §vue6e · a charter trip, a manual price and a house account (walk-in / staff / company) edit in Vue now. */
+export function editLegacyReasons(ob: EditBooking): string[] {
   const out: string[] = [];
   const trips = ob.trips ?? [];
   const add = (c: boolean, why: string) => { if (c && !out.includes(why)) out.push(why); };
-  add(trips.some((t) => t.booking_mode === 'charter' || !!t.charter_boat_id || t.charter_price_mode === 'manual'), 'charter trip');
-  add(trips.some((t) => !!t.ovn || !!t.ovn_leg || !!t.ovn_boat_back || +(t.ovn_charge || 0) > 0), 'overnight (OVN) trip');
   add(trips.some((t) => !!t.operations?.upgrade), 'route upgrade');
   add(trips.some((t) => Object.entries(t.pax || {}).some(([k, n]) => !PAX_KEYS.has(k) && +n > 0)), 'a pax kind the form has no box for');
   add(/^b2c_/.test(String(ob.external_id || '')) || ob.agent_id === 'a_b2c' || !!ob.is_b2c_legacy || (ob.order_lines ?? []).length > 0 || !!ob.addon_of, 'Love Kingdom (B2C) booking');
-  add(ob.price_mode === 'manual', 'manual price');
-  add(house || !!ob.is_company || !!ob.is_internal || !!ob.staff_id || !!ob.sold_by || !!ob.company_purpose, 'house account (walk-in / staff / company)');
   return out;
 }
 
@@ -163,6 +168,10 @@ export function tripOf(t: EditTrip): FormTrip {
     routeId: t.route_id || '', date: String(t.service_date || '').slice(0, 10), zone: t.zone || '', pax: paxOfServer(t.pax),
     // §pickupTyped2 · as typed while it fits the window, else the window joined (ops/40 tripFrom)
     pickupTime: t.pickup_text || pickupCellText(t), pickupTimeEdited: false,
+    ...(t.booking_mode === 'charter' ? { bookingMode: 'charter' as const, charterBoatId: t.charter_boat_id || null } : {}),
+    // §vue6e · ops/40 tripFrom's OVN fields
+    ...(t.ovn || t.ovn_leg || t.ovn_return_date || +(t.ovn_charge || 0) > 0 || t.ovn_boat_back ? { ovn: t.ovn || null, ovnReturnDate: t.ovn_return_date || '', ovnLeg: !!t.ovn_leg,
+      ovnOf: t.ovn_boat_back === true ? 'boatback' : t.ovn_of != null ? t.ovn_of : null, ovnCharge: +(t.ovn_charge || 0) || 0 } : {}),
     opsTripId: t.id, lockDrawSel: Object.fromEntries(Object.entries(t.lock_draws || {}).map(([k, n]) => [k, +n || 0])), charterPriceMode: t.charter_price_mode || '', charterPriceManual: +(t.charter_price_manual || 0) || 0, charterPriceNote: t.charter_price_note || '',
   };
   if (th && typeof th === 'object') out.nat = { ad: Math.max(0, Math.round(+(th.adults || 0))), chd: Math.max(0, Math.round(+(th.children || 0))), inf: Math.max(0, Math.round(+(th.infants || 0))), foc: Math.max(0, Math.round(+(th.free_of_charge || 0))) };
@@ -209,6 +218,9 @@ export function draftOf(ob: EditBooking): FormDraft {
       return { who: a.who || '', ad, chd, inf, foc, qty: ad + chd + inf + foc, area: a.area || '', zone: a.zone || '', place: a.place || '', areaId: a.area_id || '',
         dropSame: !!a.drop_same, dropAreaId: a.drop_area_id || '', dropArea: a.drop_area || '', dropZone: a.drop_zone || '', dropPlace: a.drop_place || '' };
     }),
+    // §vue6e · the price mode and the house accounts' fields (ops/40 fromServer's header)
+    priceMode: ob.price_mode === 'manual' ? 'manual' : 'rate', manualTotal: +(ob.manual_total || 0) || 0,
+    soldBy: ob.sold_by || '', staffId: ob.staff_id || '', staffPurpose: ob.staff_purpose || '', companyPurpose: ob.company_purpose || '',
   };
 }
 
@@ -235,6 +247,7 @@ function tripBody(t: FormTrip, d: FormDraft): Body {
   if (!pk) throw new PickupTextError('Pickup time "' + t.pickupTime + '" on ' + t.date + ' is not a time (07:30), a window (07:30-07:45) or "Before 08:30 at pier"');
   const o: Body = { routeId: t.routeId, date: t.date, pax: paxClean(t.pax) };
   if (t.opsTripId) o.id = t.opsTripId;
+  Object.assign(o, charterOut(t));
   const draws = lockDrawsOut(t);
   if (draws) o.lockDraws = draws;
   o.thai_passengers = thaiOut(t);
@@ -242,11 +255,9 @@ function tripBody(t: FormTrip, d: FormDraft): Body {
   if (zone) o.zone = zone;
   Object.assign(o, pk);
   o.pickup_text = String(t.pickupTime ?? '').trim() || null;
-  const mode = t.charterPriceMode || 'rate';
-  o.ovnCharge = 0;
-  o.charterPriceMode = mode;
-  o.charterPriceManual = mode === 'manual' ? Number(t.charterPriceManual) || 0 : 0;
-  o.charterPriceNote = mode === 'manual' ? t.charterPriceNote || '' : '';
+  Object.assign(o, ovnOut(t));
+  o.ovnCharge = ovnChargeOut(t);
+  Object.assign(o, charterPriceOut(t));
   return o;
 }
 function thaiOut(t: FormTrip): Record<string, number> | null {
@@ -270,7 +281,11 @@ export function editBody(d: FormDraft, c: EditCtx): Body {
     largeLuggage: Math.round(Number(d.largeLuggage) || 0),
     bookingDate: String(d.bookingDate || '').slice(0, 10), createdBy: d.createdBy.trim() || c.origCreatedBy || '', confirmedBy,
     notes: d.notes || '', agentId: text(d.agentId), voucherRef: d.voucherRef || '', rateTypeRef: text(d.rateTypeRef),
+    // §vue6e · the commit's price mode and house-account fields (bookingV2CommitBooking: '' goes as null, the total only while manual)
+    soldBy: d.soldBy || null, staffId: d.staffId || null, staffPurpose: d.staffPurpose || null,
+    priceMode: d.priceMode || 'rate', manualTotal: d.priceMode === 'manual' ? Math.max(0, Number(d.manualTotal) || 0) : null,
   };
+  if (d.companyPurpose) b.companyPurpose = d.companyPurpose;
   // FOC: the readable reason while the trips have FOC heads; the type is cleared (null) when they have none (§focType)
   if (foc > 0) { const r = focReasonText(d.focType, d.focReason); if (r) b.focReason = r; }
   b.focType = foc > 0 && d.focType ? d.focType : null;
@@ -288,7 +303,7 @@ export function editBody(d: FormDraft, c: EditCtx): Body {
   b.paymentSnapshot = paymentSnapshotOf(c.agent);
   b.trips = d.trips.filter((t) => t.routeId && t.date).map((t) => tripBody(t, d));
   b.passengers = namedPassengers(d.passengers.map((p) => ({ name: p.name, nationality: p.nationality || '', type: p.type || 'AD', foc: !!p.foc })));
-  b.addOns = addOnsOut(c.raw ? d.addOns : commitAddOns(d, c.quote ?? null));
+  b.addOns = addOnsOut(c.raw ? d.addOns : commitAddOns(d, c.quote ?? null, isCompany(c.agent)));
   return b;
 }
 

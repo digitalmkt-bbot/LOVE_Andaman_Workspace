@@ -28,6 +28,23 @@ export interface FormTrip {
   /** §vue6d · the seats staff picked from each seat lock (legacy t.lockDrawSel), keyed by the server's lock id (POST /v1/quote/lock-draws
       sources[].lock_id); sent as the trip's lockDraws. Absent / {} = none drawn */
   lockDrawSel?: Record<string, number>;
+  /** §vue6e · legacy t.bookingMode: a seat trip (absent = seat) or a charter of a whole boat */
+  bookingMode?: 'seat' | 'charter';
+  /** §vue6e · the boat a charter takes (legacy t.charterBoatId): one of the boats Boat Operation put on the route that day */
+  charterBoatId?: string | null;
+  /** §vue6e · legacy t.charterDisplacementAck: the person said "Confirm anyway · Notify dispatcher" to the server's charter_displaces_seats
+      warning (the save then sends displace_anyway). Never sent as a field */
+  charterDisplacementAck?: boolean;
+  /* §vue6e · an overnight trip as the server holds it (kept as it is: the Vue form shows it and sends it back, it does not make one) */
+  /** 'return' (we bring them back on ovnReturnDate) | 'self' (one way) | null = a day trip */
+  ovn?: string | null;
+  ovnReturnDate?: string;
+  /** the return leg the outbound made (legacy t.ovnLeg) */
+  ovnLeg?: boolean;
+  /** a return leg: the outbound's index; an outbound charter: 'boatback' (the boat goes back between the days) */
+  ovnOf?: number | string | null;
+  /** the overnight charge (legacy t.ovnCharge) */
+  ovnCharge?: number;
 }
 /** §vue6d · an add-on ticked on the draft (legacy d.addOns[]): what the person picked. A new one is {type, qty, jAd?, jChd?} (legacy
     bookingV2ToggleAddOn); one read from the server also carries the label and amount it was saved with */
@@ -114,6 +131,19 @@ export interface FormDraft {
   /* §vue6d */
   addOns: AddOn[];
   altPickups: AltPickup[];
+  /* §vue6e · the price mode and the house accounts' fields (legacy bookingV2NewBooking) */
+  /** 'rate' (the server prices from the rate type) | 'manual' (the total typed: a walk-in, a company booking, a staff inspection) */
+  priceMode: 'rate' | 'manual';
+  /** the total typed while priceMode is manual (legacy manualTotal) */
+  manualTotal: number;
+  /** walk-in: the salesperson credited (GET /v1/sales id), '' = none */
+  soldBy: string;
+  /** staff account: the staff member (GET /v1/staff id), '' = none */
+  staffId: string;
+  /** staff account: welfare (uses the year's quota) | inspection (free, no quota) */
+  staffPurpose: string;
+  /** company account: company_guest | pr_foc | company_special, '' = not chosen */
+  companyPurpose: string;
 }
 
 /** GET /v1/agents list row (the parts the form reads) */
@@ -143,7 +173,9 @@ export interface Ranking { recent?: { agent_id: string; at: string }[]; top?: { 
 
 /** GET /v1/rate-types/{id} (the parts the form reads) */
 export interface RateZonePrices { net?: Partial<Record<string, number>> }
-export interface RateRoute { route_id: string; zones: Record<string, RateZonePrices>; longtail_bundle?: { mode: string; adult: number | null; child: number | null; applies_to?: string | null } | null }
+/** §vue6e · a boat type's charter price (the rate card, shown only: the server prices the charter) */
+export interface CharterRate { starter_price?: number | null; starter_includes?: number | null; extra_per_pax?: number | null }
+export interface RateRoute { route_id: string; zones: Record<string, RateZonePrices>; charter?: Record<string, CharterRate>; longtail_bundle?: { mode: string; adult: number | null; child: number | null; applies_to?: string | null } | null }
 export interface RateType { id: string; code?: string; name?: string; valid_from?: string | null; valid_to?: string | null; routes?: RateRoute[] }
 
 /** GET /v1/availability · one route-day (adds the fields the form reads to the calendar's AvailDay) */
@@ -161,8 +193,18 @@ export interface FormAvail {
   deployments?: { boat_id: string; capacity: number; license_pax?: number | null; chartered: boolean }[];
 }
 
+/** §vue6e · GET /v1/boats row (the parts the charter picker reads) */
+export interface FormBoat { id: string; name: string; type?: string | null; capacity?: number | null; license_pax?: number | null }
+/** §vue6e · GET /operations/deployments row: a boat Boat Operation put on a route that day, and the charter that takes it */
+export interface FormDeployment { boat_id: string; route_id: string; service_date: string; charter_booking_id?: string | null; charter_taken_by?: string | null; chartered?: boolean }
+/** §vue6e · GET /v1/sales row · GET /v1/staff?year= row (the house accounts' pickers) */
+export interface SalesPerson { id: string; name?: string; full_name?: string | null; code?: string | null; active?: boolean }
+export interface StaffRow { id: string; code?: string | null; name?: string | null; active?: boolean; quota?: number; used?: number; remaining?: number }
+
 /** POST /v1/quote answer (the parts the form reads) */
-export interface QuoteWarning { code: string; trip?: number; message?: string; foreigners?: number; heads?: number; thai_priced?: number }
+export interface QuoteWarning { code: string; trip?: number; message?: string; foreigners?: number; heads?: number; thai_priced?: number;
+  /** §vue6e · charter_displaces_seats: the figures of legacy's charter confirmation */
+  boat_ids?: string[]; seats_sold?: number; available_after?: number; oversold_by?: number }
 export interface Quote {
   seat: number;
   add_on: number;

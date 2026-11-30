@@ -83,7 +83,7 @@ const form = useBookingForm();
 const ui = useBookingUi();
 const editWhy = computed(() => {
   const b = bk.value; if (!b) return [];
-  return editLegacyReasons(b as unknown as EditBooking, !!(b.agent_id && d.names?.agentInfo?.get(b.agent_id)?.house));
+  return editLegacyReasons(b as unknown as EditBooking);
 });
 function edit() {
   const b = bk.value; if (!b) return;

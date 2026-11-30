@@ -153,7 +153,7 @@ describe('statuses, quote and the rest', () => {
     bk._rtKeep = { mode: 'keep' };
     const want = L.buildRequest(bk, { editing: { opsId: 'srv-1' } });
     const d = draftOf(ob);
-    const got = quoteBody(d, { bookingId: 'srv-1', staffPurpose: 'welfare' });
+    const got = quoteBody(d, { bookingId: 'srv-1' });
     expect(JSON.stringify(got!.body)).toBe(JSON.stringify(want!.body));
     expect(got!.body).toMatchObject({ bookingId: 'srv-1', rate: 'kept' });
   });
@@ -177,15 +177,11 @@ describe('which bookings still edit in legacy', () => {
   const t0 = () => server().trips![0]!;
   it('a plain seat booking edits in Vue', () => expect(editLegacyReasons(server())).toEqual([]));
   const cases: [string, Partial<EditBooking> | ((b: EditBooking) => void), string][] = [
-    ['charter', (b) => { b.trips![0] = { ...t0(), booking_mode: 'charter', charter_boat_id: 'b1' }; }, 'charter trip'],
-    ['OVN', (b) => { b.trips![0] = { ...t0(), ovn: 'return' }; }, 'overnight (OVN) trip'],
     ['route upgrade', (b) => { b.trips![0] = { ...t0(), operations: { upgrade: { from_route_id: 'r1', to_route_id: 'r9' } } }; }, 'route upgrade'],
     ['plain pax kind', (b) => { b.trips![0] = { ...t0(), pax: { ad: 2 } }; }, 'a pax kind the form has no box for'],
     ['B2C', { external_id: 'b2c_LOV-1_1' }, 'Love Kingdom (B2C) booking'],
     ['B2C order line', { order_lines: [{}] }, 'Love Kingdom (B2C) booking'],
-    ['manual price', { price_mode: 'manual' }, 'manual price'],
-    ['company', { is_company: true }, 'house account (walk-in / staff / company)'],
-    ['staff', { staff_id: 's1' }, 'house account (walk-in / staff / company)'],
+    ['an upgraded overnight trip', (b) => { b.trips![0] = { ...t0(), ovn: 'return', operations: { upgrade: { from_route_id: 'r1', to_route_id: 'r9' } } }; }, 'route upgrade'],
   ];
   for (const [name, ch, why] of cases) {
     it(name, () => {
@@ -194,7 +190,13 @@ describe('which bookings still edit in legacy', () => {
       expect(editLegacyReasons(b)).toEqual([why]);
     });
   }
-  it('a house agent (GET /v1/agents house)', () => expect(editLegacyReasons(server(), true)).toEqual(['house account (walk-in / staff / company)']));
+  it('§vue6e · a charter, a manual price, a house account and an overnight trip edit in Vue', () => {
+    for (const ch of [(b: EditBooking) => { b.trips![0] = { ...t0(), booking_mode: 'charter', charter_boat_id: 'b1', charter_price_mode: 'manual' }; },
+      (b: EditBooking) => { b.price_mode = 'manual'; b.manual_total = 3000; }, (b: EditBooking) => { b.is_company = true; b.company_purpose = 'pr_foc'; },
+      (b: EditBooking) => { b.staff_id = 's1'; b.is_internal = true; }, (b: EditBooking) => { b.sold_by = 's9'; }, (b: EditBooking) => { b.trips![0] = { ...t0(), ovn: 'return', ovn_charge: 500 }; }]) {
+      const b = server(); ch(b); expect(editLegacyReasons(b)).toEqual([]);
+    }
+  });
   it('a zero OVN charge is not one; add-ons, split pickups and lock draws (§vue6d) edit in Vue', () => {
     const b = server(); b.trips![0] = { ...t0(), lock_draws: { L1: 2 }, ovn_charge: 0 }; b.add_ons = [{ type: 'longtail-join' }]; b.alt_pickups = [{ who: 'x' }];
     expect(editLegacyReasons(b)).toEqual([]);

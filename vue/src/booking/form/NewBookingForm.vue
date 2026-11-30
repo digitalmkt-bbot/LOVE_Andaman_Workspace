@@ -6,13 +6,16 @@
      §vue6c · the same form edits a booking (store openEdit, legacy bookingV2EditBooking): Edit Booking / Editing / Back to detail, Update
      Booking (or Update · FOC review), the Changes box and legacy's Review changes question before Update, the §rtKeep drift line;
      the save sends only what changed (form/edit.ts).
-     §vue6d · the Add-ons card beside the trips (the server's offers), split pickups, the seat-lock banner and draw picker. -->
+     §vue6d · the Add-ons card beside the trips (the server's offers), split pickups, the seat-lock banner and draw picker.
+     §vue6e · the house accounts (legacy isWalkin / isStaff / isCompany): Sold by (GET /v1/sales), the staff trip's purpose and member with
+     the year's free seats left (GET /v1/staff?year=), the company booking's reason; the Pricing switch (Rate type / Manual · walk-in) and
+     the typed Total. The server prices the manual total and refuses a mode the agent may not use. -->
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useBookingForm } from '../stores/useBookingForm';
 import { useBookingUi } from '../stores/useBookingUi';
-import { bookableRouteIds, dmy, focNeedNote, focTotal, moneyOf, noRateTrips, paxAll, syncPassengers } from './body';
+import { bookableRouteIds, COMPANY_PURPOSES, dmy, focNeedNote, focTotal, houseKind, moneyOf, noRateTrips, paxAll, syncPassengers } from './body';
 import type { Intent } from './body';
 import type { FormDraft } from './types';
 import AgentPicker from './AgentPicker.vue';
@@ -53,10 +56,20 @@ const vDup = computed(() => {
 const hasAddOns = computed(() => !!f.rateType && d.value.trips.some((x) => x.routeId) && ((f.quote?.q.add_on_offers ?? []).length > 0 || d.value.addOns.length > 0));
 const hasTrips = computed(() => d.value.trips.some((t) => t.routeId && t.date));
 const focPax = computed(() => focTotal(d.value));
-const noRate = computed(() => noRateTrips(f.quote?.q ?? null, f.quote?.map ?? []));
+/* §vue6e · a manual price is not read from the rate card: no NO RATE (legacy bookingV2NoRateTrips skips it) */
+const noRate = computed(() => (d.value.priceMode === 'manual' ? new Map<number, string>() : noRateTrips(f.quote?.q ?? null, f.quote?.map ?? [])));
+/* §vue6e · the house account picked (legacy isWalkin / isStaff / isCompany) and its pickers' lists */
+const house = computed(() => houseKind(f.agent));
+const year = computed(() => (d.value.bookingDate || '').slice(0, 4) || String(new Date().getFullYear()));
+watch(() => [house.value, year.value], () => { if (house.value === 'walk_in') void f.loadSales(); if (house.value === 'staff') void f.loadStaff(year.value); }, { immediate: true });
+/** legacy sbSalesOpts: the active salespeople, and the one already picked when it is inactive */
+const salesOpts = computed(() => (f.sales ?? []).filter((x) => x.active !== false || x.id === d.value.soldBy));
+const staffRows = computed(() => f.staff[year.value] ?? []);
+/** legacy staffRemaining: the server's year roster (GET /v1/staff remaining) */
+const staffLeft = computed(() => { const r = staffRows.value.find((x) => x.id === d.value.staffId); return r ? Number(r.remaining) || 0 : null; });
 /** legacy bookingV2RenderSubmitButton's "ready": with FOC heads the FOC type (and a note for comp / other) is needed too */
 const focOk = computed(() => !focPax.value || (!!d.value.focType && (!focNeedNote(d.value.focType) || d.value.focReason.trim().length > 0)));
-const ready = computed(() => !!(d.value.agentId && d.value.leadPax && d.value.rateTypeRef && hasTrips.value && focOk.value));
+const ready = computed(() => !!(d.value.agentId && d.value.leadPax && (d.value.rateTypeRef || d.value.priceMode === 'manual') && hasTrips.value && focOk.value));
 
 function set<K extends keyof FormDraft>(k: K, v: FormDraft[K]) { d.value[k] = v; }
 /* §vue6c · editing a booking */
@@ -123,10 +136,32 @@ function askYes() { ask.value = false; void save('confirm'); }
               <div id="bkv2-voucher-dup-warn" class="bkvue-voucher-dup" style="margin-top:4px"><div v-if="vDup" style="display:flex;align-items:flex-start;gap:6px;background:#FCEBEB;border:1px solid #F0C9C9;border-radius:7px;padding:5px 9px;font-size:11px;color:#A32D2D;font-weight:600">&#9888;<span>เลข Voucher นี้มีอยู่แล้ว: {{ vDup.lead }}<template v-if="vDup.date"> · {{ vDup.date }}</template><template v-if="vDup.route"> · {{ vDup.route }}</template>{{ vDup.more }} — ตรวจว่าไม่ใช่การลงซ้ำ</span></div></div>
             </div>
           </div>
-          <div class="bkv2-nb-row" style="grid-template-columns:1fr 1fr 1fr">
+          <div class="bkv2-nb-row" :style="{ gridTemplateColumns: house ? '1fr 1fr 1fr 1fr' : '1fr 1fr 1fr' }">
             <div class="bkv2-nb-field">
               <label class="bkv2-nb-label">Booking date <em style="font-weight:500;color:#b4b2a9;font-style:normal">· default today</em></label>
               <input class="bkv2-nb-input" type="date" :value="d.bookingDate" @change="set('bookingDate', ($event.target as HTMLInputElement).value)">
+            </div>
+            <div v-if="house === 'walk_in'" class="bkv2-nb-field">
+              <label class="bkv2-nb-label">Sold by <em style="font-weight:500;color:#b4b2a9;font-style:normal">· sales credit</em></label>
+              <select class="bkv2-nb-input bkvue-soldby" :value="d.soldBy" @change="set('soldBy', ($event.target as HTMLSelectElement).value)"><option value="">— select sales —</option><option v-for="x in salesOpts" :key="x.id" :value="x.id">{{ x.name }}{{ x.active === false ? ' (inactive)' : '' }}</option></select>
+            </div>
+            <template v-if="house === 'staff'">
+              <div class="bkv2-nb-field">
+                <label class="bkv2-nb-label">Purpose <em style="font-weight:500;color:#b4b2a9;font-style:normal">· staff trip</em></label>
+                <select class="bkv2-nb-input bkvue-staffpurpose" :value="d.staffPurpose || 'welfare'" @change="f.setStaffPurpose(($event.target as HTMLSelectElement).value)"><option value="welfare">สวัสดิการ · Welfare (ใช้โควต้า)</option><option value="inspection">ตรวจงาน · Inspection (ไม่ใช้โควต้า)</option></select>
+              </div>
+              <div class="bkv2-nb-field">
+                <label class="bkv2-nb-label">Staff member <em style="font-weight:500;color:#b4b2a9;font-style:normal">· {{ d.staffPurpose === 'inspection' ? 'inspection' : 'welfare' }}</em></label>
+                <select class="bkv2-nb-input bkvue-staff" :value="d.staffId" @change="set('staffId', ($event.target as HTMLSelectElement).value)"><option value="">— select staff —</option><option v-for="x in staffRows.filter((r) => r.active !== false)" :key="x.id" :value="x.id">{{ x.name || x.code }}</option></select>
+                <div v-if="d.staffId && (d.staffPurpose || 'welfare') === 'welfare' && staffLeft !== null" class="bkvue-staffleft" :style="{ fontSize: '10.5px', marginTop: '3px', color: staffLeft <= 0 ? '#A32D2D' : '#0F6E56' }">โควต้าฟรีเหลือ {{ staffLeft }} ที่นั่ง (ปี {{ year }})</div>
+                <div v-if="(d.staffPurpose || 'welfare') === 'welfare'" style="font-size:10px;margin-top:3px;color:#8a8a82;line-height:1.4">ใช้สิทธิ์ฟรี → ใส่เป็น <b>FOC</b> (หักโควต้า) · เกินโควต้า/จ่ายเงิน → ใส่เป็น <b>ผู้ใหญ่/เด็ก</b> คิดตามเรท <b>Staff Welfare</b></div>
+                <div v-else style="font-size:10.5px;margin-top:3px;color:#6c5ce7">ตรวจงาน · นับที่นั่งใน manifest · ไม่หักโควต้า</div>
+              </div>
+            </template>
+            <div v-if="house === 'company'" class="bkv2-nb-field">
+              <label class="bkv2-nb-label">เหตุผล <em style="font-weight:500;color:#A32D2D;font-style:normal">· ต้องเลือก</em></label>
+              <select class="bkv2-nb-input bkvue-cpurpose" :value="d.companyPurpose" @change="set('companyPurpose', ($event.target as HTMLSelectElement).value)"><option value="">— เลือกเหตุผล —</option><option v-for="c in COMPANY_PURPOSES" :key="c[0]" :value="c[0]">{{ c[1] }}</option></select>
+              <div style="font-size:10px;margin-top:3px;color:#8a8a82;line-height:1.4">ฟรี = ใส่ Total 0 · เก็บเงิน = ใส่ยอดจริง<br>ยอด 0 จะไม่ถูกนับเป็นยอดขาย แต่ที่นั่งกับต้นทุนยังนับ</div>
             </div>
             <div class="bkv2-nb-field">
               <label class="bkv2-nb-label">Submitted by</label>
@@ -143,8 +178,18 @@ function askYes() { ask.value = false; void save('confirm'); }
             <div v-if="bookable.src === 'contract' && bookable.rtIds.length > bookable.ids.length" class="meta" style="color:#8A5A0B;margin-top:3px">&#9888; เส้นทางที่จองได้ยึดตามโปรแกรมในสัญญาของเอเยนต์ &middot; เพิ่มใน Rate Type อย่างเดียวยังจองไม่ได้ ต้องเพิ่มที่หน้า Agent ด้วย</div>
           </div>
           <div v-if="ed?.drift" class="meta bkv2-rtdrift bkvue-rtdrift" data-rtdrift="1" style="color:#A32D2D;background:#FDECEA;border-radius:7px;padding:6px 9px;margin-top:6px;line-height:1.55">&#9888; {{ t('ยอดที่บันทึกไว้') }} <b>{{ B(ed.drift.was) }}</b> {{ t('ไม่ตรงกับยอดที่คิดจากเรทตอนนี้') }} <b>{{ B(ed.drift.now) }}</b><br>{{ t('ราคาในชุดนี้ถูกแก้หลังจากใบนี้บันทึก · ถ้ากดบันทึก ใบนี้จะเปลี่ยนเป็นยอดใหม่') }}</div>
-          <div v-if="!rt && d.agentId && !d.rateTypeRef" class="bkv2-nb-rt-preview" style="background:#FFF6E5;border-color:#EAD9B0;color:#633806"><strong>&#9888; No Rate Type bound</strong><div class="meta">This agent has no Rate Type assigned · go to Agent List to bind one before proceeding</div></div>
-          <div v-if="f.agent?.house" style="margin-top:8px;font-size:11.5px;color:#7A4300">House account (walk-in / staff / company): sold by, staff member, purpose and manual price · not in Vue yet · use legacy Booking for these for now</div>
+          <div v-if="!rt && house === 'company'" class="bkv2-nb-rt-preview" style="background:#FDF6E6;border-color:#E3D2A8;color:#7A5A12"><strong>ใบของบริษัท · ตั้งราคาเอง</strong><div class="meta">ไม่ต้องผูก Rate Type · คีย์ได้ทุกเส้นทางและทุกโซนรับ · ยอดมาจากช่อง Total ของใบ · ถ้ามีเรทผูกไว้ในหน้า Agent List ก็ไม่มีผล</div></div>
+          <div v-else-if="!rt && d.agentId && !d.rateTypeRef" class="bkv2-nb-rt-preview" style="background:#FFF6E5;border-color:#EAD9B0;color:#633806"><strong>&#9888; No Rate Type bound</strong><div class="meta">This agent has no Rate Type assigned · go to Agent List to bind one before proceeding</div></div>
+          <!-- §vue6e · legacy's Pricing row for a house account: the company is always Manual; walk-in and staff switch -->
+          <div v-if="house" class="bkvue-pricing" style="margin-top:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <span class="bkv2-nb-label" style="margin:0">Pricing</span>
+            <span v-if="house === 'company'" style="display:inline-flex;align-items:center;gap:7px;background:#FDF6E6;border:1px solid #E8D8A8;border-radius:9px;padding:5px 12px;font-size:11px;font-weight:600;color:#8A5B00" title="ใบของบริษัทเองตั้งราคาเองทุกใบ · ฟรีใส่ 0 · เก็บเงินใส่ยอดจริง">Manual · ตั้งราคาเอง</span>
+            <div v-else style="display:inline-flex;gap:3px;background:var(--sand-mid);border-radius:9px;padding:3px">
+              <button type="button" class="bkvue-pm-rate" :style="'border:none;border-radius:7px;padding:5px 12px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;' + (d.priceMode !== 'manual' ? 'background:var(--bk-navy);color:#fff' : 'background:transparent;color:var(--ink-soft)')" @click="f.setPriceMode('rate')">Rate type</button>
+              <button type="button" class="bkvue-pm-manual" :style="'border:none;border-radius:7px;padding:5px 12px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;' + (d.priceMode === 'manual' ? 'background:var(--bk-navy);color:#fff' : 'background:transparent;color:var(--ink-soft)')" @click="f.setPriceMode('manual')">Manual · walk-in</button>
+            </div>
+            <div v-if="d.priceMode === 'manual'" style="display:flex;align-items:center;gap:6px"><span class="bkv2-nb-label" style="margin:0">Total &#3647;</span><input class="bkv2-nb-input bkvue-manualtotal" type="number" min="0" style="width:130px" :value="String(d.manualTotal || 0)" @change="f.setManualTotal(Number(($event.target as HTMLInputElement).value))"></div>
+          </div>
         </div>
 
         <!-- §vue6d · legacy bookingV2HasAvailableAddOns: the Add-ons card beside the trips while the server offers some or some are ticked -->

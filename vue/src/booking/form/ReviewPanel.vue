@@ -1,11 +1,13 @@
 <!-- §vue6a · Booking Review (legacy bookingV2RenderReviewPanel): the agent, each trip with the server's subtotal (POST /v1/quote) and its
      seats chip (GET /v1/availability), the guests, the quote total. §vue6b: the pickup, special meals, cash on tour and the discount /
      extra-charge lines (the money is the server's quote; a % line shows its share of the server's base). §vue6d: the split pickups and the
-     add-on lines (legacy's label, the quote's add_ons[] money) -->
+     add-on lines (legacy's label, the quote's add_ons[] money). §vue6e: a charter's CHARTER · boat chip and its cap chip (the boat's seats
+     and licence that day); a manual price strikes the trips' rate figures (the server's total is the typed one) -->
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useBookingForm } from '../stores/useBookingForm';
-import { addOnInfo, adjustmentAmount, allotOf, dmy, moneyOf, paxAll, paxOf, reviewChip } from './body';
+import { addOnInfo, adjustmentAmount, allotOf, charterCap, dmy, isCharter, moneyOf, paxAll, paxOf, reviewChip } from './body';
+import type { FormTrip } from './types';
 import type { Adjustment } from './types';
 
 const f = useBookingForm();
@@ -17,6 +19,17 @@ const totAd = computed(() => d.value.trips.reduce((s, t) => s + paxOf(t.pax, 'ad
 /** legacy q.totalFoc: the FOC heads on the draft (a count; what they are worth is the server's foc_discount) */
 const totFoc = computed(() => d.value.trips.reduce((s, t) => s + paxOf(t.pax, 'foc'), 0));
 const chip = (routeId: string, date: string, pax: number) => (date ? reviewChip(allotOf(f.availOf(routeId, date), f.route(routeId)?.kind === 'land'), pax) : null);
+/** §vue6e · a charter trip's chips (legacy modeChip and §bkChCap allotChip) */
+function chChips(t: FormTrip) {
+  const cc = t.date ? charterCap(t, f.availOf(t.routeId, t.date), f.boatOf(t.charterBoatId)) : null;
+  const boat = t.charterBoatId ? f.boatOf(t.charterBoatId)?.name || '' : '';
+  const tp = paxAll(t.pax);
+  const cap = !cc ? null : (cc.overLic || cc.overCap)
+    ? { text: 'OVER ' + tp + '/' + (cc.overLic ? cc.lic : cc.cap), title: cc.name + ' · ' + cc.cap + ' seats · licence ' + cc.lic, style: 'background:#FDE7E7;color:#a32d2d;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700' }
+    : { text: tp + '/' + cc.cap + ' seats', title: cc.name + ' · licence ' + cc.lic, style: 'background:#E1F5EE;color:#0F6E56;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:600' };
+  return { mode: 'CHARTER' + (boat ? ' · ' + boat : ''), cap };
+}
+const manual = computed(() => d.value.priceMode === 'manual');
 const fmt = (n: number | null | undefined) => '฿' + (n || 0).toLocaleString();
 const area = computed(() => f.areaOf(d.value.pickupAreaId));
 const dropArea = computed(() => (d.value.dropoffSame ? null : f.areaOf(d.value.dropoffAreaId)));
@@ -59,14 +72,18 @@ const NUM = 'font-family:Manrope,sans-serif;font-weight:600;font-variant-numeric
       <div v-for="(x, n) in trips" :key="x.i" class="bkvue-rv-trip" :style="{ padding: '6px 0 6px 10px', borderLeft: '4px solid ' + (f.route(x.t.routeId)?.color || '#C9CCD6'), borderBottom: '1px solid #f5f3ef', fontSize: '11px', lineHeight: 1.4, marginTop: '4px' }">
         <div style="display:flex;align-items:baseline;justify-content:space-between;gap:6px">
           <div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ink)" :title="f.route(x.t.routeId)?.name || x.t.routeId">{{ n + 1 }}. {{ f.route(x.t.routeId)?.name || x.t.routeId }}</div>
-          <div><span style="font-family:Manrope,sans-serif;font-weight:700;font-variant-numeric:tabular-nums">{{ fmt(money.perTrip[x.i]) }}</span></div>
+          <div :style="manual ? 'text-decoration:line-through;opacity:.5' : ''" :title="manual ? 'Rate-type reference — Manual total used' : undefined"><span style="font-family:Manrope,sans-serif;font-weight:700;font-variant-numeric:tabular-nums">{{ fmt(money.perTrip[x.i]) }}</span></div>
         </div>
         <div style="font-family:Manrope,sans-serif;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px">
           <span style="font-size:11.5px;font-weight:700;color:var(--ink)"><template v-if="x.t.date">{{ dmy(x.t.date) }}</template><span v-else style="color:#a32d2d">no date</span></span>
           <span style="color:var(--ink-soft)">&middot;</span>
           <span style="font-size:11.5px;font-weight:700;color:var(--ink)">{{ paxAll(x.t.pax) }} pax</span>
           <span style="font-size:9px;font-weight:600;color:var(--ink-soft);background:#efece6;padding:1px 6px;border-radius:4px;letter-spacing:.02em">{{ x.t.zone }}</span>
-          <span v-if="chip(x.t.routeId, x.t.date, paxAll(x.t.pax))" class="bkvue-rv-chip" :style="chip(x.t.routeId, x.t.date, paxAll(x.t.pax))!.style">{{ chip(x.t.routeId, x.t.date, paxAll(x.t.pax))!.text }}</span>
+          <template v-if="isCharter(x.t)">
+            <span class="bkvue-rv-mode" style="background:#F4E8FB;color:#6B289A;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700;letter-spacing:.04em">{{ chChips(x.t).mode }}</span>
+            <span v-if="chChips(x.t).cap" class="bkvue-rv-chip" :style="chChips(x.t).cap!.style" :title="chChips(x.t).cap!.title">{{ chChips(x.t).cap!.text }}</span>
+          </template>
+          <span v-else-if="chip(x.t.routeId, x.t.date, paxAll(x.t.pax))" class="bkvue-rv-chip" :style="chip(x.t.routeId, x.t.date, paxAll(x.t.pax))!.style">{{ chip(x.t.routeId, x.t.date, paxAll(x.t.pax))!.text }}</span>
         </div>
       </div>
     </div>

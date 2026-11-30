@@ -259,8 +259,8 @@ describe('§vue6d · Edit: the request legacy planEdit asks for the same change'
   }
   it('add-ons, split pickups and lock draws no longer send the edit to legacy', () => {
     expect(editLegacyReasons(server())).toEqual([]);
-    const b = server(); b.trips![0]!.booking_mode = 'charter';
-    expect(editLegacyReasons(b)).toEqual(['charter trip']);
+    const b = server(); b.external_id = 'b2c_LOV-1_1';
+    expect(editLegacyReasons(b)).toEqual(['Love Kingdom (B2C) booking']);
   });
   it('the review line of a saved add-on before the quote answers: its saved label and amount', () => {
     const d = draftOf(server());
