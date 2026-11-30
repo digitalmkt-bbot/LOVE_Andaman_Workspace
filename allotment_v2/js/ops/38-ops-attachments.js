@@ -77,7 +77,10 @@
      Print sheets write HTML into a new window with /api/attach/<id> URLs, and Tesseract
      fetches such a URL itself; neither can send the Bearer header.  Fetch the bytes
      first and hand over blob URLs. */
-  var ATTACH_RE=/(?:\/api\/attach\/|#la-attachment-)([A-Za-z0-9_.~%\-]+)/g;
+  /* §printBlank (2026-11-30) · viewUrl() writes about:blank#la-attachment-<id>: replace the whole URL, prefix included.
+     Matching only "#la-attachment-<id>" left src="about:blankblob:…", so every image of the reference and slip packs
+     (Travel Summary, Doc Check) printed as an empty grey box although the files downloaded. */
+  var ATTACH_RE=/(?:\/api\/attach\/|(?:about:blank)?#la-attachment-)([A-Za-z0-9_.~%\-]+)/g;
   function idsIn(html){ var out=[],m; ATTACH_RE.lastIndex=0; while((m=ATTACH_RE.exec(String(html)))){ var id=decodeURIComponent(m[1]); if(out.indexOf(id)<0) out.push(id); } return out; }
   function rewriteHtml(html,urls){ return String(html).replace(ATTACH_RE,function(all,enc){ var id=decodeURIComponent(enc); return urls[id]||blank; }); }
   function blobUrls(ids){
