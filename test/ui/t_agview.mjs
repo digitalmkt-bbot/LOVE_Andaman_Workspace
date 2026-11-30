@@ -9,10 +9,10 @@ import { open, goView } from './_harness.mjs';
 let bad = 0;
 const ok = m => console.log('  ✓ ' + m), fail = m => { bad++; console.log('  ✗ ' + m); };
 
-async function setup(width, perm){
+async function setup(width, perm, drop){
   const s = await open({ width, height: width > 800 ? 1000 : 844 });
   s.page.on('dialog', d => d.accept());
-  await s.page.evaluate(({ perm, mob }) => {
+  await s.page.evaluate(({ perm, mob, drop }) => {
     const pad = n => String(n).padStart(2, '0'), d = new Date(), day = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
     const ags = SB_AGENTS.filter(a => a && a.id).slice(0, 6);
     ags.forEach((a, i) => { a.sales = (i % 2 === 0) ? 's_me' : 's_other'; });
@@ -30,7 +30,12 @@ async function setup(width, perm){
     window.__zzMine = ags.filter(a => a.sales === 's_me').map(a => a.name);
     window.__zzOther = ags.filter(a => a.sales === 's_other').map(a => a.name);
     window.__zzDay = day;
-  }, { perm, mob: width < 800 });
+    if(drop){   // §agNames · the server gives a sales login only its own agents; other names come from LA_AGENT_NAMES
+      window.LA_AGENT_NAMES = {};
+      ags.filter(a => a.sales === 's_other').forEach(a => { window.LA_AGENT_NAMES[a.id] = { name: a.name, color: '#123456' }; });
+      const keep = SB_AGENTS.filter(a => a.sales !== 's_other'); SB_AGENTS.length = 0; keep.forEach(a => SB_AGENTS.push(a));
+    }
+  }, { perm, mob: width < 800, drop });
   await goView(s.page, 'booking', 800);
   await s.page.evaluate(() => { _bkV2.tab = 'bytrip'; _bkV2.filterDate = window.__zzDay; _bkV2.filterRoute = null; bookingV2Render(); });
   await s.page.waitForTimeout(1500);
@@ -71,5 +76,16 @@ if (m.cards.length === 12 && mo.length === 6 && mo.every(c => !/Agent อื่�
     && !m.agNames.some(n => /Agent อื่น/.test(n)) && m.mine.some(n => (m.agNames[0] || '').includes(n))) ok('3 มือถือ · ป้ายชื่อจริง · การ์ด Agents ไม่มี "Agent อื่น" · ของฉันขึ้นก่อน');
 else fail('3 ' + JSON.stringify(m));
 if (s.errors.length) fail('3 errors ' + s.errors.join(' | '));
+await s.close();
+// 5 §agNames · other sales' agents missing from SB_AGENTS (server scope) still show by name from LA_AGENT_NAMES
+s = await setup(1990, true, true); a = await readPc(s.page);
+oth = a.rows.filter(r => r.oth);
+if (oth.length === 6 && oth.every(r => !r.masked && a.other.some(n => r.ag.includes(n)))) ok('5 ไม่มีใน SB_AGENTS · ชื่อมาจาก LA_AGENT_NAMES ครบ 6 แถว');
+else fail('5 ' + JSON.stringify(a.rows));
+await s.close();
+s = await setup(390, true, true);
+const m5 = await s.page.evaluate(() => [...document.querySelectorAll('.bk-mro-l .bk-mro-c.ms .ag')].map(x => x.textContent));
+const oth5 = await s.page.evaluate(() => window.__zzOther);
+if (m5.length === 6 && m5.every(t => oth5.some(n => t.includes(n)))) ok('5b มือถือ · ชื่อจาก LA_AGENT_NAMES'); else fail('5b ' + JSON.stringify(m5));
 await s.close();
 console.log(bad ? `\n  ${bad} FAILED` : '\n  all passed'); process.exit(bad ? 1 : 0);

@@ -9,7 +9,7 @@ function bookingV2Norm(bk){
       id: bk.id,
       schemaVer: 2,
       createdAt: bk.createdAt,
-      agentName: bk.agentId ? (sbGetAgent(bk.agentId)?.name || (_isB2C?'B2C':bk.agentId)) : (_isB2C ? 'B2C' : (bk.b2cChannel ? (sbGetB2C(bk.b2cChannel)?.name || 'Direct') : '—')),
+      agentName: bk.agentId ? (sbGetAgent(bk.agentId)?.name || ((typeof laAgentNameOf==='function') && laAgentNameOf(bk.agentId)?.name) /* §agNames */ || (_isB2C?'B2C':bk.agentId)) : (_isB2C ? 'B2C' : (bk.b2cChannel ? (sbGetB2C(bk.b2cChannel)?.name || 'Direct') : '—')),
       agentSub: bk.rateTypeRef ? (SB_RATE_TYPES.find(r=>r.id===bk.rateTypeRef)?.code || bk.rateTypeRef) : ((_isB2C || bk.b2cChannel) ? 'B2C · Direct' : '—'),
       tripSummary: (bk.trips||[]).length === 1
         ? (ROUTES.find(r=>r.id===bk.trips[0].routeId)?.name || bk.trips[0].routeId)
