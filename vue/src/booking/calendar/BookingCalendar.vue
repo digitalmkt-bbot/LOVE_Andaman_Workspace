@@ -1,0 +1,112 @@
+<!-- §vue2a · Booking › Calendar in Vue (Phase 2a), beside legacy Booking › Calendar. Read-only: every figure comes from
+     GET /v1/bookings/calendar (the same answer legacy's Calendar draws), drawn with legacy's CSS classes. Reads again after
+     every save, own or another desk's (core/changes.ts). Double-click a day, or "Open day's bookings", opens legacy By Trip
+     on that day through laOpenBooking (js/shared/laOpenBooking.js) until By Trip runs in Vue. -->
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { api, todayTh } from '../../core/api';
+import { onDataChange, touchesMonth } from '../../core/changes';
+import { useBookingUi } from '../stores/useBookingUi';
+import { useBookings } from '../stores/useBookings';
+import MonthStats from './MonthStats.vue';
+import RouteAvgs from './RouteAvgs.vue';
+import MonthGrid from './MonthGrid.vue';
+import SelectedDay from './SelectedDay.vue';
+import type { CalendarDay } from './types';
+
+const ui = useBookingUi();
+const data = useBookings();
+const today = todayTh();
+
+const ready = ref(api.enabled());
+const answer = computed(() => data.month(ui.kind, ui.month));
+const loading = computed(() => data.isLoading(ui.kind, ui.month));
+const error = computed(() => data.errorOf(ui.kind, ui.month));
+const monthLabel = computed(() => {
+  const [y, m] = ui.month.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+});
+
+/* the picked day's week, Sun..Sat; a day of a month not loaded is null (and that month is asked for) */
+const weekDates = computed(() => {
+  if (!ui.selectedDate) return [] as string[];
+  const d = new Date(ui.selectedDate + 'T00:00:00Z'), out: string[] = [];
+  for (let i = 0; i < 7; i++) { const x = new Date(d); x.setUTCDate(d.getUTCDate() - d.getUTCDay() + i); out.push(x.toISOString().slice(0, 10)); }
+  return out;
+});
+const week = computed<(CalendarDay | null)[]>(() => weekDates.value.map((date) => data.month(ui.kind, date.slice(0, 7)) ? (data.day(ui.kind, date) ?? zeroDay(date)) : null));
+const selDay = computed(() => ui.selectedDate ? data.day(ui.kind, ui.selectedDate) : null);
+function zeroDay(date: string): CalendarDay {
+  return { date, total: 0, ad: 0, chd: 0, inf: 0, foc: 0, pk: 0, kl: 0, nt: 0, foc_pending: false, revenue: 0, bookings: 0, trips: 0, locked_exact: 0, badge_total: 0, has_orphan: false, families: [] };
+}
+/* months on screen: the month, plus the other month of a picked week that crosses a month end */
+const monthsShown = computed(() => [...new Set([ui.month, ...weekDates.value.map((d) => d.slice(0, 7))])]);
+
+function load(all = false) {
+  ready.value = api.enabled();
+  if (!ready.value) return;
+  for (const ym of monthsShown.value) if (all || !data.month(ui.kind, ym)) void data.loadMonth(ui.kind, ym);
+}
+function openDay(date: string) {
+  try { window.laOpenBooking?.({ tab: 'bytrip', date, route: null }); } catch (e) { console.warn('[laVue] open By Trip failed', e); }
+}
+
+let timer: ReturnType<typeof setTimeout> | null = null;
+let stop: (() => void) | null = null;
+onMounted(() => {
+  load(true);
+  // a burst of saves (a bulk edit, the feed catching up) becomes one read of each month on screen
+  stop = onDataChange((c) => {
+    if (!monthsShown.value.some((ym) => touchesMonth(c, ym))) return;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => load(true), 400);
+  });
+});
+onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); });
+watch(() => [ui.kind, ui.month], () => load(true));
+watch(monthsShown, () => load(false));
+</script>
+
+<template>
+  <div class="bkv2 bkv2-topcard">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 2px">
+      <button class="bkv2-dcbtn" type="button" aria-label="Previous month" @click="ui.stepMonth(-1)">‹</button>
+      <div style="font-weight:600;min-width:150px;text-align:center">{{ monthLabel }}</div>
+      <button class="bkv2-dcbtn" type="button" aria-label="Next month" @click="ui.stepMonth(1)">›</button>
+      <button class="bkv2-todaylink" type="button" @click="ui.goToday()">Today</button>
+      <span style="font-size:11px;color:var(--ink-soft,#888)">
+        Calendar · Vue preview · same server data as Booking › Calendar<span v-if="loading"> · loading…</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="bkv2 bkv2-bodycard">
+    <div v-if="!ready" style="padding:16px;font-size:12px;color:var(--ink-soft,#888)">Log in to operation-backend to see this page.</div>
+    <div v-else-if="error && !answer" style="padding:16px;font-size:12px;color:#A32D2D">
+      Could not read {{ monthLabel }}: {{ error }} <button type="button" class="bkv2-todaylink" @click="load(true)">Retry</button>
+    </div>
+    <div v-else-if="!answer" style="padding:16px;font-size:12px;color:var(--ink-soft,#888)">Loading {{ monthLabel }}…</div>
+    <template v-else>
+      <MonthStats :stats="answer.stats" :month-label="monthLabel.toUpperCase()" />
+      <RouteAvgs :list="answer.route_avgs" :mode="ui.avgMode" @mode="(m) => (ui.avgMode = m)" />
+      <div class="bkv2-split">
+        <div class="bkv2-cal">
+          <div v-if="error" style="margin:0 0 8px;padding:8px 12px;border:1px solid #F1C9C9;background:#FDF3F3;border-radius:8px;color:#A32D2D;font-size:12px">
+            Could not refresh: {{ error }} · showing the last answer
+          </div>
+          <div class="bkv2-cal-filter">
+            <span class="bkv2-cal-filter-lab">Programs</span>
+            <button type="button" class="bkv2-cal-fpill" :class="{ on: !ui.calFams.length }" @click="ui.allFamilies()">All</button>
+            <button v-for="f in answer.route_avgs" :key="f.family_id" type="button" class="bkv2-cal-fpill"
+              :class="{ on: ui.calFams.includes(f.family_id) }" :style="{ '--fc': f.color }" @click="ui.toggleFamily(f.family_id)">
+              <span class="dot" :style="{ background: f.color }"></span>{{ f.name }}
+            </button>
+          </div>
+          <MonthGrid :month="ui.month" :days="answer.days" :families="answer.route_avgs" :filter="ui.calFams"
+            :selected="ui.selectedDate" :today="today" :loading="loading" @pick="ui.selectDay" @open="openDay" />
+        </div>
+        <SelectedDay :date="ui.selectedDate" :day="selDay" :week="week" :families="answer.route_avgs" :today="today" @open="openDay" />
+      </div>
+    </template>
+  </div>
+</template>

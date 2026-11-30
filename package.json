@@ -94,7 +94,8 @@
     "test:pjskin": "LAD=allotment_v2/data_exports/subset_daydetail.json node test/ui/t_pjskin.mjs",
     "prepare": "node -e \"try{require('child_process').execSync('git config core.hooksPath .githooks',{stdio:'ignore'})}catch(e){}\"",
     "test:uiparity": "node test/uiparity/run.mjs",
-    "test:vue0": "npm run build:vue && node test/ui/t_vue0.mjs"
+    "test:vue0": "npm run build:vue && node test/ui/t_vue0.mjs",
+    "test:vue2a": "npm run build:vue && node test/ui/t_vue2a.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-vue": "^5.2.4",

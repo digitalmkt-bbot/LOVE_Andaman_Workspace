@@ -5,11 +5,11 @@
    draw into a legacy host and never call legacy render functions. */
 import { createApp, type App } from 'vue';
 import { createPinia } from 'pinia';
-import BookingPreview from './booking/preview/BookingPreview.vue';
+import BookingCalendar from './booking/calendar/BookingCalendar.vue';
 
 /** data-view of the sidebar item → its host element and root component */
 const PAGES = {
-  'booking-vue': { host: 'bkvue-host', root: BookingPreview },
+  'booking-vue': { host: 'bkvue-host', root: BookingCalendar },
 } as const;
 type PageId = keyof typeof PAGES;
 
@@ -40,4 +40,4 @@ export function route(view: string): void {
 /** which Vue page is open, if any (tests, debugging) */
 export function current(): string | null { return mounted ? mounted.view : null; }
 
-export const version = '0';
+export const version = '2a';
