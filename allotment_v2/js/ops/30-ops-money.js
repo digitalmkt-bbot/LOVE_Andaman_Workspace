@@ -301,6 +301,7 @@
   }
 
   function loadAll(force){
+    if(window.__laEmbedToken) return Promise.resolve(false);   // CS's embed token reads the calendar and By-trip pages only: this load is 403 and only paints an error toast
     if(!enabled()) return Promise.resolve(false);
     if(state.loaded && !force) return Promise.resolve(true);
     if(state.loading) return state.loading;
