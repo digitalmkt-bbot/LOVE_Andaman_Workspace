@@ -1,0 +1,41 @@
+/* §vue1open (2026-11-30) · the one way other screens open Booking at a given tab / day / programme.
+   Before this, each jump-in (router URL, embed landing, B2C "go to", Executive Board) wrote legacy's _bkV2 by hand,
+   each a little differently. When a Booking sub-area moves to Vue, only this file changes to open the Vue page.
+
+   laBookingState(o) · sets legacy Booking state only, no page switch, no redraw (the router and embed own their own nav)
+   laOpenBooking(o)  · laBookingState + switch to the Booking page (or redraw it if it is already open)
+
+   o.tab       'cal' | 'bytrip' | 'all' | 'locks' | 'approvals' | 'cancel' · absent = keep
+   o.date      'YYYY-MM-DD' · By Trip day; also moves the By Trip month strip there · absent = keep
+   o.route     route id, or null to clear the programme filter · absent = keep
+   o.citytour  true = the "Transfer / City Tour" Booking page (laOpenBooking only)
+   Any open booking detail / new-booking form / edit is closed, as every jump-in did.
+
+   _bkV2 is a top-level var in 08-app.js (also window._bkV2) and _bkV2T2Cursor a top-level let (NOT on window: setting
+   window._bkV2T2Cursor did nothing), so both are named bare here. They exist by call time: this file only declares
+   functions and loads before 08-app.js (js/shared/). */
+function laBookingState(o){
+  o = o || {};
+  if(typeof _bkV2 === 'undefined' || !_bkV2) return false;
+  if(o.tab) _bkV2.tab = o.tab;
+  if(o.date){
+    _bkV2.filterDate = o.date;
+    try{ _bkV2T2Cursor = String(o.date).slice(0, 7); }catch(_){}
+  }
+  if(o.route !== undefined) _bkV2.filterRoute = o.route || null;
+  _bkV2.detailId = null; _bkV2.newBooking = null; _bkV2.editingId = null;
+  return true;
+}
+function laOpenBooking(o){
+  o = o || {};
+  if(!laBookingState(o)) return false;
+  var want = !!o.citytour, el = null;
+  try{
+    var all = document.querySelectorAll('.nav-item[data-view="booking"]');
+    for(var i = 0; i < all.length; i++){ if((all[i].dataset.citytour === '1') === want){ el = all[i]; break; } }
+  }catch(_){}
+  // a different page (or the other Booking page) → nav() switches and draws; already there → draw in place
+  if(el && !el.classList.contains('active') && typeof nav === 'function') nav(el);
+  else if(typeof bookingV2Render === 'function') bookingV2Render();
+  return true;
+}
