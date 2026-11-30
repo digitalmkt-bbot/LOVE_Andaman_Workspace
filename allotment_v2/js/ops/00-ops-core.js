@@ -437,7 +437,9 @@
      form in its own onblur, which Chrome runs before focusout, so the click to the next field was undone ("John" + "Thai" →
      "JohnThai"). So now: ONLY the sheets in KEEP_HOSTS (never forms, dialogs, popups), and a field the person is leaving
      (click / touch elsewhere, Tab / Enter / Escape, focus moved) is never restored, whoever redraws in between. */
-  var KEEP_HOSTS = '#fl-dr-body, #piercheckin-host, #vancheckin-host, #landcheckin-host';
+  /* §pcKeepType (2026-11-30) · + petty cash (เงินสดย่อย, #pc-host-<pier>): staff "พิมพ์ๆ แล้วมันก็ขึ้นเซฟวิ่งแล้วก็เด้งๆ" ·
+     every save there redraws the whole page 3-5 times (day, month, claims, refund-match answers) */
+  var KEEP_HOSTS = '#fl-dr-body, #piercheckin-host, #vancheckin-host, #landcheckin-host, [id^="pc-host-"]';
   var KEEP_NOT = 'form, dialog, [role="dialog"], .modal, .modal-overlay, .overlay, .popup, .drawer, #bkv2-host';
   function inSheet(el){
     try{ return !!(el.closest && el.closest(KEEP_HOSTS) && !el.closest(KEEP_NOT)); }catch(_){ return false; }

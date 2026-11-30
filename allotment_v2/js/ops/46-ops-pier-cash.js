@@ -11,7 +11,8 @@
   function lts(){ return typeof window.pcLtArr==='function'?window.pcLtArr():[]; }
   function pks(){ return typeof window.pcPkArr==='function'?window.pcPkArr():[]; }
   function refresh(){ try{ window._PC_ARR=null; if(typeof window.pcSync==='function') window.pcSync(); }catch(_){} }
-  function redraw(){ try{ L.renderPierCash(window._pcPier); }catch(_){} }
+  /* §pcKeepType · a server answer redraws in place: pcKeep keeps the page's scroll (legacy's own redraw jumped) */
+  function redraw(){ try{ if(typeof window.pcKeep==='function') window.pcKeep(); else L.renderPierCash(window._pcPier); }catch(_){} }
   function put(a, match, add){ for(var i=a.length-1;i>=0;i--) if(match(a[i])) a.splice(i,1); (add||[]).forEach(function(x){ a.push(x); }); }
   function legacyRow(r){ return {id:r.id,vb:r.van_bill||null,pier:r.pier,date:r.date,kind:r.kind,txt:r.description||'',amt:+r.amount||0,at:r.time||'',by:r.created_by||'',ts:r.created_at||'',src:({longtail:'lt',park:'pk',dock:'dock'})[r.source]||'',bid:r.boat_id||'',claim:(r.claim&&r.claim.id)||'',srvRefund:r.refund===undefined?undefined:!!r.refund,srvBal:(typeof r.balance==='number')?r.balance:undefined}; }   /* srvBal: the balance after the row (w5c, pcRunBal) */   /* claim: the claim the line is in (pcClmOn) · srvRefund: the server matched it as a refund (money back from the office) */
   /* pcIsRefund: the server says which in-rows are refunds (isRefund in pier-cash-claims.ts); the browser regex is only the answer for a row the server has not sent yet */
@@ -237,6 +238,18 @@
     if(E.id) return O.queue(function(){ return call('PATCH','/v1/pier-cash/rows/'+enc(E.id),{kind:body.kind,description:body.description,amount:body.amount,time:body.time||null}); }).then(function(j){ accepted(j); editorDone(next,E); },function(e){
       fail('Petty cash row not saved',e); return loadCurrent(c.p,c.d,true).then(redraw);
     });
+    /* §pcKeepType · Enter on a new line opens the next blank line at once, so what is typed while "Saving..." goes into
+       the next line (it used to land in the line being saved and was thrown away when the answer came, then the redraws took
+       the focus). The line being sent shows in the ledger when the server accepts it; if refused, it comes back into the
+       editor when that is still empty, else its text is in the error. */
+    if(next){
+      editorDone(next,E);
+      return O.queue(function(){ return call('POST',dayPath(c.p,c.d)+'/rows',body); }).then(function(j){ accepted(j); },function(e){
+        var N=window._pc2Ed, back=N&&!N.id&&!String(N.txt||'').trim()&&!String(N.amt||'').trim();
+        fail('Petty cash row not saved'+(back?'':(': '+(body.description||'')+' '+amt)),e);
+        if(back){ window._pc2Ed=E; if(typeof window.pc2EdRefresh==='function') window.pc2EdRefresh('amt'); } else redraw();
+      });
+    }
     return O.queue(function(){ return call('POST',dayPath(c.p,c.d)+'/rows',body); }).then(function(j){ accepted(j); editorDone(next,E); },function(e){
       fail('Petty cash row not saved',e); redraw();
     });
