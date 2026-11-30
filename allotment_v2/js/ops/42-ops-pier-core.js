@@ -205,6 +205,19 @@
     return run();
   };
 
+  /* §poSaveOk (2026-11-30) · staff photo 07:23 Thai: red "ยังไม่ขึ้นระบบ · รอคำตอบ 359 วิ (เน็ตช้าหรือหลุด)" bottom-right
+     while every write that morning answered 200. Legacy poPersist starts a badge (08-app.js poSaveStart) that turns
+     green only when window.__savedAt moves, and only the legacy /api/save path ever set it. On operation-backend
+     the badge therefore always went red after 20 s and kept counting. Here the server answers each write itself
+     and a refusal shows its own red toast (O.fail 'Pier office not saved'), so the legacy badge stays off. */
+  if(typeof window.poSaveStart === 'function'){
+    var legacyPoSaveStart = window.poSaveStart;
+    window.poSaveStart = function(){
+      if(enabled()) return;
+      return legacyPoSaveStart.apply(this, arguments);
+    };
+  }
+
   window.poPersist = function(){
     var r = L.poPersist ? L.poPersist.apply(this, arguments) : undefined;   // legacy's local copy (view prefs that have no server home)
     if(enabled() && P.loaded) schedule();
