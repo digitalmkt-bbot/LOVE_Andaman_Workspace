@@ -69,11 +69,14 @@ export interface RouteAvg {
   per_day: number;
 }
 
-/** matrix: one route (variant) of a programme across the month · cells[i].total = that route's live pax that day */
+/** matrix (legacy bkV2RenderMatrix): a programme and each of its routes across the month · cells[i] is day i+1 */
 export interface MatrixCell { date: string; total: number; open: boolean; state: 'pax' | 'closed_with_pax' | 'empty' | 'closed'; foc_pending: boolean }
-export interface MatrixVariant { route_id: string; name: string; cells: MatrixCell[]; sum: number }
-export interface MatrixFamily { family_id: string; name: string; color: string; cells: MatrixCell[]; variants: MatrixVariant[] }
-export interface CalendarMatrix { day_totals: { date: string; total: number }[]; families: MatrixFamily[] }
+/** a row's month figures: sum of pax, days with pax, the lowest and highest day (the heat range) and the A·C·I·F split */
+export interface MatrixRowFigures { cells: MatrixCell[]; sum: number; live_days?: number; min?: number; max?: number; ad?: number; chd?: number; inf?: number; foc?: number }
+export interface MatrixVariant extends MatrixRowFigures { route_id: string; name: string }
+export interface MatrixFamily extends MatrixRowFigures { family_id: string; name: string; color: string; variants: MatrixVariant[] }
+export interface MatrixDayTotal { date: string; total: number; ad?: number; chd?: number; inf?: number; foc?: number }
+export interface CalendarMatrix { day_totals: MatrixDayTotal[]; families: MatrixFamily[] }
 
 export interface CalendarAnswer {
   days: CalendarDay[];
