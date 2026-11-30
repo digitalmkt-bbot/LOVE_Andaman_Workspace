@@ -66,6 +66,12 @@ await page.waitForTimeout(600);
 s = await st();
 ok(s.tab === 'cal' && s.route === null, 'bad tab → Calendar, no route');
 
+console.log('[6] laBookingDay');
+await page.evaluate((d) => laOpenBooking({ tab: 'bytrip', date: d }), far);
+await page.waitForTimeout(300);
+ok(await page.evaluate(() => laBookingDay() === bookingV2Tab2ActiveDate()), 'same day as By Trip: ' + await page.evaluate(() => laBookingDay()));
+ok(await page.evaluate((d) => laBookingDay() === d, far), 'the day just opened');
+
 const real = errors.filter((e) => e.startsWith('pageerror'));
 ok(real.length === 0, 'no page errors' + (real.length ? ': ' + real[0] : ''));
 await close();

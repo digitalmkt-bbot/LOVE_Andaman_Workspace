@@ -31,7 +31,7 @@ function boot() {
     refreshHooks: [(info) => { s.hooks.push(info); s.now += s.drawCost; }],
     get: async () => (++calls === 1 ? { version: 1, changes: [] } : { version: 0, changes: s.queue.splice(0) }),
   };
-  const window = { LA_LEGACY_UNAVAILABLE: true, LA_ME: { username: 'me' }, laOps, bookingV2Tab2ActiveDate: () => s.day, addEventListener(n, fn) { (s.winEv[n] = s.winEv[n] || []).push(fn); } };
+  const window = { LA_LEGACY_UNAVAILABLE: true, LA_ME: { username: 'me' }, laOps, bookingV2Tab2ActiveDate: () => s.day, laBookingDay: () => s.day, addEventListener(n, fn) { (s.winEv[n] = s.winEv[n] || []).push(fn); } };
   class FakeDate extends Date { static now() { return s.now; } }
   const ctx = { window, document, console, Promise, Number, Array, String, Object, JSON, Math, Date: FakeDate,
     setInterval: () => 0, clearTimeout(t) { s.timers = s.timers.filter((x) => x !== t); },

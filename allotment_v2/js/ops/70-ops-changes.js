@@ -303,7 +303,7 @@
   var OWN_QUIET_MS = 8000, GAP_PER_DRAW_MS = 20, AUTO_MAX_GAP_MS = 30000;
   var autoTimer = null, autoWanted = false, autoBy = '', lastAuto = 0, lastTouch = 0, lastOwn = 0, lastDrawMs = 0, pressed = false, dragging = false;
   function autoGap(){ return Math.min(AUTO_MAX_GAP_MS, Math.max(focused() ? AUTO_GAP_MS : AUTO_BG_GAP_MS, lastDrawMs * GAP_PER_DRAW_MS)); }
-  function shownDay(){ try{ return typeof window.bookingV2Tab2ActiveDate === 'function' ? String(window.bookingV2Tab2ActiveDate() || '') : ''; }catch(_){ return ''; } }
+  function shownDay(){ try{ return typeof window.laBookingDay === 'function' ? window.laBookingDay() : ''; }catch(_){ return ''; } }   /* §vue1day · js/shared/laOpenBooking.js */
   function forShown(change){
     var day = shownDay();
     if(!day || !change || !Array.isArray(change.route_days) || !change.route_days.length) return true;
