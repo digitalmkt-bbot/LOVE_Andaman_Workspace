@@ -489,7 +489,15 @@
     };
   }
 
-  O.onWrite(function(){ cache = {}; slipCache = {}; tripAmt = {}; dayAmt = {}; });
+  O.onWrite(function(kind){
+    var days = O.writeDays ? O.writeDays(kind) : null;   // §remoteDays · another person's save for named days drops only those days
+    if(!days){ cache = {}; slipCache = {}; tripAmt = {}; dayAmt = {}; return; }
+    days.forEach(function(d){
+      delete cache[d]; delete dayAmt[d];
+      Object.keys(slipCache).forEach(function(k){ if(k.indexOf(d + '|') === 0) delete slipCache[k]; });
+      Object.keys(tripAmt).forEach(function(k){ if(k.indexOf(d + '::') === 0) delete tripAmt[k]; });
+    });
+  });
   window.laOps.travelRows = {
     load: load, model: model, rosterOf: rosterOf, cancelledOf: cancelledOf, docNo: docNo, hasVat: hasVat, pierOf: pierOf, scopeKeep: scopeKeep,
     whySuggestion: whySuggestion, slipsLoad: slipsLoad, openFile: openFile, printPack: printPack, penPackList: penPackList, refPackList: refPackList, slipPackList: slipPackList,

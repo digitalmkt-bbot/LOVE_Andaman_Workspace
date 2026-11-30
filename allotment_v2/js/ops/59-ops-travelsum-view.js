@@ -1122,7 +1122,7 @@
   wrap('tsPenPackList', function(orig, date){ return T() && T().penPackList ? T().penPackList(date) : []; });
   wrap('tsCotSlipPick', function(orig, bkId, date, inp){ return cotSlipPick(bkId, date, inp); });
   wrap('tsCotSlipDrop', function(orig, bkId, date){ return cotSlipDrop(bkId, date); });
-  O.onWrite(function(){ last = {}; });
+  O.onWrite(function(kind){ var days = O.writeDays ? O.writeDays(kind) : null; if(!days){ last = {}; return; } days.forEach(function(d){ delete last[d]; }); });   // §remoteDays
   window.laOps.travelSlips = { pick: slipPick, cotPick: cotSlipPick, cotDrop: cotSlipDrop };
   window.laOps.travelView = { html: html, figures: figures, refresh: refresh, clear: function(){ last = {}; } };
 })();

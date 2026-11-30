@@ -410,7 +410,21 @@
   function onWrite(fn){ listeners.push(fn); }
   function wrote(kind){ forgetShared(); listeners.forEach(function(fn){ try{ fn(kind); }catch(_){} }); }
   function onChange(fn){ changeListeners.push(fn); }
-  function changed(change){ forgetShared(); changeListeners.forEach(function(fn){ try{ fn(change); }catch(_){} }); }
+  function changed(change){ lastChange = change || null; forgetShared(); changeListeners.forEach(function(fn){ try{ fn(change); }catch(_){} }); }
+  /* §remoteDays (2026-11-30) · owner: "ทำไมมันไปวาดด้วยกันทั้งหมด ทั้งๆที่มันแยกแท็บและหน้าต่างแล้ว". Every other person's save reaches
+     every open window (~40) through /v1/changes, and wrote('remote:…') made each one drop ALL it held, whatever day the save was
+     about (Railway 30 Nov 14:49-15:21 Thai: GET /v1/after-trip 371 times in 32 min). For a remote change that names its days
+     (route_days, as touches() reads them) this answers those service dates, so a cache kept per day can drop only them; for
+     this window's own writes, or a change that names no days, it answers null = drop everything, as before. */
+  var lastChange = null;
+  function writeDays(kind){
+    if(!/^remote:/.test(String(kind || '')) || !lastChange) return null;
+    var days = lastChange.route_days;
+    if(!Array.isArray(days) || !days.length) return null;
+    var out = [];
+    for(var i = 0; i < days.length; i++){ var d = days[i] && days[i].service_date; if(!d || !/^\d{4}-\d{2}-\d{2}$/.test(String(d))) return null; if(out.indexOf(String(d)) < 0) out.push(String(d)); }
+    return out;
+  }
   /* §vanRefetchCalm (2026-11-28) · whether a /v1/changes event can change what a screen holds for `date`: its kind is in
      `kinds` and, when it names its days (route_days), one of them is `date`. A change that names no days (a van, a route)
      touches every day; no `date` asks about any day. Before this every save anywhere made each open tab read the van
@@ -540,7 +554,7 @@
     toast: toast, fail: fail, clone: clone, restoreInPlace: restoreInPlace,
     busy: busy, whenFree: whenFree, keepRestore: keepRestore, redrawLater: redrawLater, activeView: activeView, loadingHtml: loadingHtml, loadingOver: loadingOver, skeletonHtml: skeletonHtml,
     ymd: ymd, shift: shift, today: today, clock: clock, pickupWindow: pickupWindow, pickupText: pickupText,
-    onWrite: onWrite, wrote: wrote, onChange: onChange, changed: changed, touches: touches, ownWrite: ownWrite, VAN_DAY_KINDS: VAN_DAY_KINDS,
+    onWrite: onWrite, wrote: wrote, writeDays: writeDays, onChange: onChange, changed: changed, touches: touches, ownWrite: ownWrite, VAN_DAY_KINDS: VAN_DAY_KINDS,
     state: { loaded: false }
   };
 })();
