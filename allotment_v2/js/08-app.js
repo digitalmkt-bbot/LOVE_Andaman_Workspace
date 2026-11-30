@@ -17830,6 +17830,51 @@ var _pckShowBy=(function(){ try{ return localStorage.getItem('pck_showby')==='1'
 function pckToggleBy(){ _pckShowBy=!_pckShowBy; try{ localStorage.setItem('pck_showby', _pckShowBy?'1':'0'); }catch(_){} renderPierCheckin(); }
 function pckSetBoat(v){ v=v||''; _pckBoat=(v && v===_pckBoat)?'':v; renderPierCheckin(); }   /* §pckBoatToggle · กดชิปเรือที่เลือกอยู่ซ้ำ = กลับไปเรือทั้งหมด */
 function pckSetVan(v){ _pckVan=v||''; renderPierCheckin(); }
+/* ══ §pckFold (2026-11-30) · owner "เรือที่ออกไปแล้ว ระบบไม่ต้องเอามาวาดใหม่ มันจะไวขึ้นไหม" · "หรือเป็นปุ่มให้รู้ว่า ลำนี้ครบแล้วก็ได้"
+   เช้า 30 พ.ย. ทุกติ๊ก/ทุกการเช็คอินจากอีกเครื่อง วาดหน้าใหม่ทั้งหน้า รวมแถวของลำที่ขึ้นครบแล้ว · เวลาวาดแปรตามจำนวนแถว (200→50 แถว = เร็วขึ้น ~3 เท่า)
+   ลำที่ขึ้นเรือครบทุกคน = พับเองเหลือบรรทัดเดียว (ปุ่มของลำยังอยู่: ใบงานไกด์ · ทะเบียน · กลับเข้าท่า) · แถวของลำนั้นไม่ถูกวาด
+   ปุ่ม "พับ" = พับเองได้ทุกเมื่อ · "เปิดดู" = เปิดค้าง (ไม่พับเองอีกในวันนั้น) · จำต่อเครื่อง (localStorage pck_fold) ไม่ใช่ของระบบ
+   ค้นหา / กรองสถานะ / กดชิปเลือกลำนั้น = แสดงแถวเสมอ (คนกำลังหาของในลำนั้น) */
+var _pckFold=(function(){ try{ return JSON.parse(localStorage.getItem('pck_fold')||'{}')||{}; }catch(_){ return {}; } })();
+function pckBoatDone(B){ var a=pckAgg((B&&B.rows)||[]); return a.pax>0 && a.onP>=a.pax; }
+function pckFolded(date, B){
+  if(!B || _pckQ || _pckStat || _pckBoat===B.bid) return false;
+  var s=_pckFold[date+'|'+B.bid];
+  if(s==='open') return false;
+  if(s==='fold') return true;
+  return pckBoatDone(B);
+}
+function pckFoldSet(bid, fold){
+  _pckFold[_pckDate+'|'+bid]=fold?'fold':'open';
+  try{
+    var cut=(typeof bookingV2LocalYMD==='function')?bookingV2LocalYMD(new Date(Date.now()-3*864e5)):'';
+    Object.keys(_pckFold).forEach(function(k){ if(cut && k.slice(0,10)<cut) delete _pckFold[k]; });   // เก็บแค่ไม่กี่วันล่าสุด
+    localStorage.setItem('pck_fold', JSON.stringify(_pckFold));
+  }catch(_){}
+  renderPierCheckin();
+}
+function pckFoldBtn(bid, folded){
+  return folded
+    ? '<button class="pck-jobbtn" onclick="event.stopPropagation();pckFoldSet(\''+bid+'\',false)" title="เปิดรายชื่อของลำนี้">&#9662; เปิดดู</button>'
+    : '<button class="pck-jobbtn" onclick="event.stopPropagation();pckFoldSet(\''+bid+'\',true)" title="ลำนี้ครบแล้ว · พับรายชื่อ หน้าจะวาดเร็วขึ้น">&#10003; ครบแล้ว · พับ</button>';
+}
+/* บรรทัดเดียวแทนรายชื่อของลำที่พับ · มุมมองตารางใช้บรรทัดนี้ทั้งบรรทัด มุมมองการ์ดใช้ใต้หัวเรือ */
+function pckFoldLine(B, date, withHead){
+  var e=ckEsc, a=pckAgg(B.rows), bid=B.bid, col=pckBoatColor(bid), dep=pckDepOf(B.torder[0]);
+  var done=a.pax>0 && a.onP>=a.pax;
+  var lb=function(fn, lbl, extra, id, main){
+    return '<button onclick="event.stopPropagation();'+fn+'(\''+id+'\''+extra+')" style="cursor:pointer;border-radius:16px;padding:5px 12px;font:700 12px system-ui,sans-serif;'
+      +(main?('background:'+col+';color:#fff;border:1px solid '+col):'background:#fff;color:#2f2f2b;border:1px solid #D9D6CC')+'">'+lbl+'</button>'; };
+  return '<div class="pck-foldline" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:#fff;border:1px solid #E7E4DC;border-left:6px solid '+col+';border-radius:12px;margin:'+(withHead?'0 0 8px':'8px 0 0')+';font-size:13px">'
+    +(withHead?('<b style="font-size:14px">'+e(pckBoatName(bid))+'</b>'+(dep?('<span style="color:#6b6a63">ออก '+e(dep)+'</span>'):'')):'')
+    +'<span style="font-weight:800;color:'+(done?'#0F6E56':'#7A4A00')+'">'+(done?'&#10003; ขึ้นเรือครบ':'พับไว้ · ขึ้นเรือ')+' '+a.onP+'/'+a.pax+' pax</span>'
+    +'<span style="color:#8a8a82">'+a.n+' booking · ไม่แสดงรายชื่อ</span>'
+    +(a.due>0?('<span style="color:#7A4A00;font-weight:700">ค้างเก็บ &#3647;'+Math.round(a.due).toLocaleString()+'</span>'):'')
+    +'<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">'
+      +(withHead?(lb('pckGuideJobOrder','&#128196; ใบงานไกด์','',bid)+lb('pckTravelReg','&#128203; ทะเบียน','',bid)+lb('tbBoatOpen','&#9973; กลับเข้าท่า','',bid)):'')
+      +lb('pckFoldSet','&#9662; เปิดดูรายชื่อ',',false',bid,true)
+    +'</span></div>';
+}
 function pckSetArr(v){ _pckArr=(_pckArr===v)?'':v; renderPierCheckin(); }
 function pckSetStat(v){ _pckStat=(_pckStat===v)?'':v; renderPierCheckin(); }
 function pckClearFilters(){ _pckBoat=_pckVan=_pckArr=_pckStat=_pckQ=''; renderPierCheckin(); }
@@ -24049,11 +24094,12 @@ function pckScrollRestore(host){
 var _pckBoatH={};
 function pckBoatHSave(host){
   try{ host.querySelectorAll('.pck-boat[id]').forEach(function(el){
-    var h=Math.round(el.getBoundingClientRect().height); if(h>0) _pckBoatH[el.id]=h; }); }catch(_){}
+    var h=Math.round(el.getBoundingClientRect().height); if(h>0) _pckBoatH[el.id+(el.classList.contains('pck-folded')?'~f':'')]=h; }); }catch(_){}   /* §pckFold · พับ/ไม่พับ สูงคนละแบบ */
 }
 function pckBoatHApply(host){
   try{ host.querySelectorAll('.pck-boat[id]').forEach(function(el){
-    var h=_pckBoatH[el.id]||Math.max(200, 90+68*el.querySelectorAll('.ck-row').length);
+    var f=el.classList.contains('pck-folded');
+    var h=_pckBoatH[el.id+(f?'~f':'')]||(f?200:Math.max(200, 90+68*el.querySelectorAll('.ck-row').length));
     el.style.containIntrinsicSize='auto '+h+'px'; }); }catch(_){}
 }
 function renderPierCheckin(){
@@ -24247,8 +24293,9 @@ function _renderPierCheckinBody(host, date, _pf0){
     var multi=B.torder.length>1;
     B.torder.sort(function(x,y){ return String(pckDepOf(x)||'99').localeCompare(String(pckDepOf(y)||'99')); });
     var rt0=(typeof getRoute==='function'?getRoute(B.torder[0]):null)||{}, dep0=pckDepOf(B.torder[0]);
+    var _fold=pckFolded(date, B);   /* §pckFold */
     var bchip=function(k,v){ return '<div class="pck-bchip" style="background:rgba('+tr+',.14);border:1px solid rgba('+tr+',.32)"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>'; };
-    cardsHtml+='<div class="pck-boat" id="pckg-'+bid.replace(/[^A-Za-z0-9_-]/g,'_')+'" style="background:'+col+'">'
+    cardsHtml+='<div class="pck-boat'+(_fold?' pck-folded':'')+'" id="pckg-'+bid.replace(/[^A-Za-z0-9_-]/g,'_')+'" style="background:'+col+'">'
       +'<div class="pck-bband" style="color:'+ink+'">'
       +'<div class="pck-bmark" style="background:rgba('+tr+',.16);border:1px solid rgba('+tr+',.32)">'+e(pckBoatMark(boat.name||bid))+'</div>'
       +'<div><div class="pck-bname">'+e(boat.name||bid)+'</div><div class="pck-brt">'
@@ -24273,10 +24320,12 @@ function _renderPierCheckinBody(host, date, _pf0){
         +((B.rows||[]).some(function(r){ return r && !r.strand && !r._vd; })
           ? '<button class="pck-jobbtn" onclick="event.stopPropagation();paAddOpen(\''+bid+'\')" title="มีคนมาเพิ่มหน้างาน · เพิ่มเข้าใบเดิม หรือเปิดใบใหม่ (walk-in)">&#65291; เพิ่มคนหน้างาน</button>'   /* §paAdd */
             +'<button class="pck-jobbtn" onclick="event.stopPropagation();tbBoatOpen(\''+bid+'\')" title="ออกเรือแล้วกลับเข้าท่า · บันทึกทั้งลำครั้งเดียว · เลือกใบที่เกี่ยวข้องได้">&#9973; กลับเข้าท่า</button>' : '')
+        +(_fold?'':pckFoldBtn(bid, false))   /* §pckFold · พับอยู่ = ปุ่มเปิดดูอยู่ในบรรทัดสรุปแล้ว */
         +'<button class="pck-jobbtn" onclick="event.stopPropagation();pckGuideJobOrder(\''+bid+'\')" title="พิมพ์ใบงานไกด์ของลำนี้ · A4 แนวนอน">&#128196; ใบงานไกด์</button>'
         /* §travelReg · ใบยื่นเจ้าท่า · ออกต่อจากใบงานไกด์ ชุดคนเดียวกัน */
         +'<button class="pck-jobbtn" onclick="event.stopPropagation();pckTravelReg(\''+bid+'\')" title="ทะเบียนรายชื่ออย่างเดียว · ท่าเทียบเรือวิสิษฐ์พันวา · A4 แนวตั้ง">&#128203; ทะเบียนอย่างเดียว</button>'
       +'</div></div>'+pckBoatMeta(B.rows.concat(B.ovn||[]), date)+'<div class="pck-bbody">';
+    if(_fold){ cardsHtml+=pckFoldLine(B, date, false)+'</div></div>'; return; }   /* §pckFold · ไม่วาดรายชื่อของลำนี้ */
     B.torder.forEach(function(rk){
       var T=B.trips[rk];
       var rt=(typeof getRoute==='function'?getRoute(rk):null)||{}, dep=pckDepOf(rk), at=pckAgg(T.rows);
@@ -24422,7 +24471,13 @@ function _renderPierCheckinBody(host, date, _pf0){
         +(tNoShow>0?'<span style="background:#FCEBEB;color:#A32D2D">No-show '+tNoShow+'</span>':'');
   /* §pckSheet · มุมมองตาราง · ถ้าสร้างไม่ได้ (ไม่มีแถว) ตกกลับไปใช้การ์ดเสมอ */
   var sheetHtml='';
-  if(_pckView==='sheet'){ try{ sheetHtml=pckSheetHtml(boats, border, date); }catch(err){
+  if(_pckView==='sheet'){ try{
+    /* §pckFold · ลำที่พับเหลือบรรทัดเดียวด้านบน · ตารางวาดเฉพาะลำที่ยังทำงานอยู่ */
+    var _fb=border.filter(function(bid){ return pckFolded(date, boats[bid]); });
+    var _sb=border.filter(function(bid){ return _fb.indexOf(bid)<0; });
+    sheetHtml=(_fb.length?('<div class="pck-foldwrap" style="margin:0 0 10px">'+_fb.map(function(bid){ return pckFoldLine(boats[bid], date, true); }).join('')+'</div>'):'')
+      +(_sb.length?pckSheetHtml(boats, _sb, date):'');
+  }catch(err){
     try{ console.warn('[pckSheet] fallback to cards', err && err.message); }catch(_){} sheetHtml=''; } }
   pckScrollSave(host);
   pckBoatHSave(host);   /* §pckFast1 */
