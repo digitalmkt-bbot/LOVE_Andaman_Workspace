@@ -10041,12 +10041,22 @@ function bop2OvfSheet(o){
   ov.querySelector('[data-k="go"]').onclick=()=>{ close(); try{ o.onGo(); }catch(e){ console.warn('bopOvf go', e); } };
 }
 /* ปุ่ม Unassign ในป๊อปอัปช่อง / แผงขวา · ไม่กระทบที่นั่ง = ถามแบบเดิม · กระทบ = แผ่นเตือน */
+/* §bopUnassignCf · กล่องยืนยันถอดเรือแบบของระบบ (แทน confirm() ของเบราว์เซอร์) */
+function bop2UnassignConfirm(date, boatName, routeId, onGo){
+  const _bt=(typeof BOATS!=='undefined'?BOATS:[]).find(x=>x && x.id===boatName); if(_bt && _bt.name) boatName=_bt.name;
+  const R=(routeId && typeof ROUTES!=='undefined') ? ROUTES.find(r=>r && r.id===routeId) : null;
+  const dt=new Date(date+'T00:00:00');
+  const dLbl=isNaN(dt) ? date : ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dt.getDay()]+' '+dt.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][dt.getMonth()];
+  const msg='เอาเรือออกจาก '+(R && R.name ? R.name+' · ' : 'ทริปวันที่ ')+dLbl;
+  if(typeof bookingV2ConfirmModal!=='function'){ if(confirm('Unassign '+boatName+'?')) onGo(); return; }
+  bookingV2ConfirmModal({ title:'Unassign '+boatName+'?', message:msg, okText:'Unassign', cancelText:'ยกเลิก', danger:true, onConfirm:onGo });
+}
 function bop2UnassignAsk(date, boatId, closePop){
   const B=(typeof BOATS!=='undefined'?BOATS:[]).find(x=>x && x.id===boatId) || {};
   const op=TRIPS[date] && TRIPS[date][boatId];
   const imp=op ? bop2OvfImpact([{ d:date, route:op.route }], boatId, null) : [];
   const go=()=>{ bop2UnassignBoat(date, boatId); if(closePop && typeof bop2CloseCellPopover==='function') bop2CloseCellPopover(); };
-  if(!imp.length){ if(confirm('Unassign '+(B.name||boatId)+'?')) go(); return; }
+  if(!imp.length){ bop2UnassignConfirm(date, B.name||boatId, op&&op.route, go); return; }
   bop2OvfSheet({ boat:B.name||boatId, rows:imp, onGo:go, onFind:()=>{
     if(closePop && typeof bop2CloseCellPopover==='function') bop2CloseCellPopover();
     _bop2.selDate=date; _bop2.selRoute=op.route;
@@ -11666,7 +11676,7 @@ function bop2RenderDrill(){
             <span style="font-family:Manrope,sans-serif;font-size:11px;color:#6B289A;font-variant-numeric:tabular-nums">${boat.cap}/${boat.cap} · charter</span>
           </div>
           <div style="font-size:10px;color:#6B289A;margin-top:4px">Booking: ${escapeHTML(a.charterBookingId || '—')}</div>
-          <button class="bop2-add-btn" style="margin-top:6px;color:#a32d2d" onclick="if(confirm('Unassign chartered boat?')){bop2UnassignBoat('${_bop2.selDate}','${boat.id}')}">Unassign</button>
+          <button class="bop2-add-btn" style="margin-top:6px;color:#a32d2d" onclick="bop2UnassignConfirm('${_bop2.selDate}','${boat.id}','${route.id}',function(){bop2UnassignBoat('${_bop2.selDate}','${boat.id}')})">Unassign</button>
         </div>
       `;
       const seatCard = `
