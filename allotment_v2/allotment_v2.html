@@ -3214,9 +3214,17 @@
 <!-- §loadOrder · js/booking/ ที่ 08-app.js เรียกตอนโหลดไฟล์ (ระดับบนสุด เช่น let _pfmDate=…) ต้องโหลดก่อน 08-app.js
      ไม่งั้น ReferenceError แล้ว 08-app.js หยุดกลางไฟล์ · let/const ข้างล่างจุดนั้นไม่ถูกประกาศเลย (TDZ) ทั้งแอปพังเป็นแถว
      ใส่ได้เฉพาะฟังก์ชันใบ (ไม่เรียกอะไรของ 08-app.js) · ห้ามย้ายทั้งโฟลเดอร์มา -->
-<script src="js/booking/bookingV2LocalYMD.js"></script>
+<!-- §vue1shared (2026-11-30) · helpers that screens outside Booking call too (dates, pax counts, pickup areas, agent colours,
+     history lines from accounting / re-confirm / PFM). Out of js/booking/ so deleting that folder after the Vue migration
+     cannot break them. Same global names on purpose: js/ops adapters replace some by name (bookingV2AddHistory).
+     Function declarations only, nothing runs at load, so loading them here (before 08-app.js) is safe. -->
+<script src="js/shared/bookingV2LocalYMD.js"></script>
+<script src="js/shared/bookingV2PaxTot.js"></script>
+<script src="js/shared/bookingV2PaxAllTot.js"></script>
+<script src="js/shared/bookingV2GetArea.js"></script>
+<script src="js/shared/bookingV2AgentColor.js"></script>
+<script src="js/shared/bookingV2AddHistory.js"></script>
 <script src="js/08-app.js?v=b2cactor1"></script>
-<script src="js/booking/bookingV2GetArea.js"></script>
 <script src="js/booking/bookingV2SplitArea.js"></script>
 <script src="js/booking/bookingV2GetPickupTime.js"></script>
 <script src="js/booking/bookingV2LockSpansDays.js"></script>
@@ -3479,7 +3487,6 @@
 <script src="js/booking/bookingV2WeatherMarkConfirm.js"></script>
 <script src="js/booking/bookingV2WeatherUncancel.js"></script>
 <script src="js/booking/bookingV2WeatherCancel.js"></script>
-<script src="js/booking/bookingV2AddHistory.js"></script>
 <script src="js/booking/bookingV2HistTagColor.js"></script>
 <script src="js/booking/bookingV2WeatherKey.js"></script>
 <script src="js/booking/bookingV2WeatherTagBookings.js"></script>
@@ -3587,7 +3594,6 @@
 <script src="js/booking/bookingV2AddOnFlags.js?v=be2887cc"></script>
 <script src="js/booking/bookingV2LongtailExtraPax.js"></script>
 <script src="js/booking/bookingV2LongtailCharterExtraBoats.js"></script>
-<script src="js/booking/bookingV2AgentColor.js?v=agnames1"></script>
 <script src="js/booking/bookingV2ContrastInk.js"></script>
 <script src="js/booking/bookingV2AgentColorEdit.js"></script>
 <script src="js/booking/bookingV2AgentColorSet.js"></script>
@@ -3617,8 +3623,6 @@
 <script src="js/booking/bookingV2SetMonth.js"></script>
 <script src="js/booking/bookingV2NewBooking.js"></script>
 <script src="js/booking/bookingV2NewTrip.js"></script>
-<script src="js/booking/bookingV2PaxTot.js"></script>
-<script src="js/booking/bookingV2PaxAllTot.js"></script>
 <script src="js/booking/bookingV2AllNats.js"></script>
 <script src="js/booking/bookingV2AddCustomNat.js"></script>
 <script src="js/booking/bookingV2CleanupNats.js"></script>
