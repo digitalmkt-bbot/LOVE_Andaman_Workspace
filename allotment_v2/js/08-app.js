@@ -22931,7 +22931,8 @@ function mvOrderSlip(date, bid, V, rid){
   var bcol=(typeof pckBoatColor==='function')?pckBoatColor(bid):(boat.color||'#1E5FA8');
   var bink=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(bcol):'#fff';
   var DW=(typeof pjDateWords==='function')?pjDateWords(date):{big:date};
-  var J=(typeof pjOf==='function')?pjOf(date,bid):{};
+  /* §lunchCrew · pjSlipJob = the boat's job read from the server for this slip (ops) · null → pjOf as before */
+  var J=((typeof pjSlipJob==='function')&&pjSlipJob(date,bid))||((typeof pjOf==='function')?pjOf(date,bid):{});
   var guides=(typeof pjGuides==='function')?pjGuides(date,bid):[];
   var island=(J.island||[]).filter(Boolean);
   var stNames=island.map(function(id){ return (typeof pjStaffName==='function')?pjStaffName(id):id; }).filter(Boolean);

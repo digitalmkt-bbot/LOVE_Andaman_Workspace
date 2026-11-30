@@ -336,3 +336,39 @@ test('§wbCarryRead: the day\'s own colour wins over the carried one; a boat on 
   rt.w.pjWbOf(DATE, 'b9'); await rt.flush();
   assert.equal(rt.calls.filter((c) => c.path.includes('/b9/')).length, 0);
 });
+
+/* §lunchCrew (2026-11-30) · "จำนวนคนไม่ขึ้น ของอันบน": the Lunch slip sent from Pier check-in counted the captain's team from
+   PIER_JOB, which holds only boats whose job sheet this window opened, so it drew "—" / "Staff —". */
+test('lunch slip (§lunchCrew): pierJobFor reads a boat the job sheet never opened, pjSlipJob answers it, PIER_JOB is untouched and nothing is sent', async () => {
+  const rt = runtime({ batch: true });
+  rt.state.b1 = view({ island: ['ps_g', null], island_names: [null, 'Tom'], crew_names: [null, null, null] });
+  assert.equal(rt.w.pjSlipJob(DATE, 'b1'), null, 'nothing read yet: the slip falls back to pjOf');
+  await rt.w.laOps.pierJobFor(DATE, 'b1');
+  const J1 = J(rt.w.pjSlipJob(DATE, 'b1'));
+  assert.equal(J1.cap, 'ps_cap');
+  assert.deepEqual(J1.crew, ['ps_c1', '', 'ps_c3']);
+  assert.deepEqual(J1.island, ['ps_g', 'Tom']);
+  assert.deepEqual(J(rt.w.PIER_JOB), {}, 'kept apart from the job sheet');
+  assert.ok(rt.calls.some((c) => c.path === '/v1/pier-office'), 'staff list read for the names');
+  assert.deepEqual(writes(rt), []);
+});
+
+test('lunch slip (§lunchCrew): a boat with no saved card gives the usual team; a boat open on the job sheet answers from PIER_JOB (null)', async () => {
+  const rt = runtime({ batch: true });
+  await rt.w.laOps.pierJobFor(DATE, 'b2');
+  assert.equal(rt.w.pjSlipJob(DATE, 'b2').cap, 'ps_t');
+  assert.deepEqual(J(rt.w.pjSlipJob(DATE, 'b2').crew), ['ps_t1']);
+  await open(rt);
+  assert.equal(rt.w.pjSlipJob(DATE, 'b1'), null);
+  assert.equal(rt.w.pjSlipJob(DATE, 'b2'), null);
+});
+
+test('lunch slip (§lunchCrew): legacy mode reads nothing; a failed read resolves null', async () => {
+  const off = runtime({ enabled: false });
+  assert.equal(await off.w.laOps.pierJobFor(DATE, 'b1'), null);
+  assert.equal(off.w.pjSlipJob(DATE, 'b1'), null);
+  assert.deepEqual(off.calls, []);
+  const rt = runtime({ answers: { ['GET ' + JOB('b1')]: new Error('down') } });
+  assert.equal(await rt.w.laOps.pierJobFor(DATE, 'b1'), null);
+  assert.equal(rt.w.pjSlipJob(DATE, 'b1'), null);
+});

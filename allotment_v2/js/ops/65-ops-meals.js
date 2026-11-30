@@ -224,8 +224,13 @@
   wrap('pckMealSend', function(orig, bid){
     if(typeof window.laGuardEdit === 'function' && !window.laGuardEdit('operations')) return undefined;
     var date = (typeof _pckDate !== 'undefined') ? _pckDate : null;
+    /* §lunchCrew · the boat's job (captain's team, Island Staff) is read beside the order, so the slip's top block has its
+       counts; a failed read still opens the slip, as before */
+    var team = (typeof O.pierJobFor === 'function') ? O.pierJobFor(date, bid).catch(function(){ return null; }) : null;
     return O.queue(function(){
       return O.post('/v1/trip-actuals/' + enc(date) + '/' + enc(bid) + '/meal-order', {});
+    }).then(function(j){
+      return Promise.resolve(team).then(function(){ return j; });
     }).then(function(j){
       applyActual(date, bid, j);
       O.wrote('trip-actual');
