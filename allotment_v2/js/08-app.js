@@ -16832,9 +16832,7 @@ function vckLegendToggle(){
 var _vckQ='';
 function vckSetQ(v){
   _vckQ=String(v||'');
-  if(typeof renderVanCheckin==='function') renderVanCheckin();
-  var el=document.getElementById('vck-q');
-  if(el){ el.focus(); try{ el.setSelectionRange(el.value.length, el.value.length); }catch(_){} }
+  ckQDraw('vck', 'vck-q', function(){ if(typeof renderVanCheckin==='function') renderVanCheckin(); }, !_vckQ);   /* §ckSearchCalm */
 }
 /* เทียบแบบตัดอักขระที่ไม่ใช่ตัวเลขออกด้วย · เบอร์ในระบบเขียนกันคนละแบบ
    +66 81-691-6571 / 081 691 6571 · พิมพ์ 6916571 ต้องเจอ */
@@ -17837,8 +17835,23 @@ function pckSetStat(v){ _pckStat=(_pckStat===v)?'':v; renderPierCheckin(); }
 function pckClearFilters(){ _pckBoat=_pckVan=_pckArr=_pckStat=_pckQ=''; renderPierCheckin(); }
 // ค้นหาแบบพิมพ์แล้วกรองทันที · หน้าท่าลูกค้าเดินมาบอกแค่ชื่อหรือเบอร์ 4 ตัวท้าย
 // re-render ทั้งหน้าแล้วคืนโฟกัส+ตำแหน่ง cursor ให้ ไม่งั้นต้องคลิกช่องใหม่ทุกตัวอักษร
-function pckSetQ(v){ _pckQ=String(v||''); renderPierCheckin();
-  var el=document.getElementById('pck-q'); if(el){ el.focus(); try{ el.setSelectionRange(el.value.length, el.value.length); }catch(_){} } }
+/* §ckSearchCalm (2026-11-30) · owner, check-in morning: "กดติ๊กเช็คอิน มันกระตุกๆ · ใส่คนที่ 2 เริ่มค้าง". Every key redrew the
+   whole sheet (0.25-0.6 s on an office PC with ~200 bookings, ~1 s on a phone), so the next keys and clicks waited behind it.
+   Typing now redraws once, ~200 ms after the last key; clearing (✕ / empty) still redraws at once. The cursor only goes
+   back into the box when it is still there (✕ always puts it back), never when the person clicked somewhere else. */
+var _ckQTimer={};
+function ckQDraw(key, boxId, draw, now){
+  if(_ckQTimer[key]){ clearTimeout(_ckQTimer[key]); _ckQTimer[key]=0; }
+  var run=function(){
+    _ckQTimer[key]=0;
+    var a=document.activeElement, had=now || !!(a && a.id===boxId);   // ✕ puts the cursor back; typing keeps it only if still there
+    draw();
+    var el=document.getElementById(boxId);
+    if(el && had){ el.focus(); try{ el.setSelectionRange(el.value.length, el.value.length); }catch(_){} }
+  };
+  if(now) run(); else _ckQTimer[key]=setTimeout(run, 200);
+}
+function pckSetQ(v){ _pckQ=String(v||''); ckQDraw('pck', 'pck-q', renderPierCheckin, !_pckQ); }
 
 /* §vckSplit · รถของบุคกิ้ง · พอแยกจุดรับ bookingV2SyncAltPickupSplits จะย้ายรถไปไว้ใน
    vanSplits[i].vanId แล้ว "ลบ ops.vanId ทิ้ง" (main now lives in split[0])
