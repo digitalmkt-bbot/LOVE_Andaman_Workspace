@@ -23336,6 +23336,7 @@ function pckSheetBand(kind, key, rows, date, lvl){
        มุมมองการ์ดมีปุ่มนี้อยู่แล้ว · มุมมองตารางไม่มี ต้องเลื่อนไปกดที่แถบบนซึ่งพิมพ์ทุกลำ
        วางชิดขวาสุดของแถบหัวลำ ตรงคอลัมน์ "การจัดการ" ซึ่งเป็นเลนของปุ่มสั่งการอยู่แล้ว */
     +'</div>'
+    +(isBoat?('<button class="pcs-job" onclick="event.stopPropagation();pckFoldSet(\''+e(key)+'\',true)" title="พับรายชื่อของลำนี้ · หน้าจะวาดเร็วขึ้น">&#9652; พับ</button>'):'')   /* §pckFold · มุมมองตารางต้องพับกลับได้ด้วย (owner 30 พ.ย. "กดเปิดแล้ว กลับไปปิดไม่ได้") */
     +(isBoat?('<button class="pcs-job" onclick="event.stopPropagation();paAddOpen(\''+e(key)+'\')" title="มีคนมาเพิ่มหน้างาน">&#65291; เพิ่มคน</button>'):'')   /* §paAdd */
     +(isBoat?('<button class="pcs-job" onclick="event.stopPropagation();tbBoatOpen(\''+e(key)+'\')" title="ออกเรือแล้วกลับเข้าท่า · บันทึกทั้งลำ">&#9973; กลับเข้าท่า</button>'):'')   /* §tbBoat · มุมมองตาราง */
     +(isBoat?('<button class="pcs-job" onclick="event.stopPropagation();pckGuideJobOrder(\''+e(key)+'\')"'
