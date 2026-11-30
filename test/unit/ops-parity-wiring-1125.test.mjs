@@ -22,6 +22,9 @@ const VANJOBS = fs.readFileSync('allotment_v2/js/ops/35-ops-van-jobs.js', 'utf8'
 const PLATE = fs.readFileSync('allotment_v2/js/ops/39-ops-rc-day-plate.js', 'utf8');
 const EXEC = fs.readFileSync('allotment_v2/js/ops/99-ops-exec-board.js', 'utf8');
 const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setTimeout(r, 0)); };
+// O.redrawLater (00-ops-core.js) draws 40 ms after the ask. settle() is 30 zero-delay timers: ~30 ms on Linux, so a check on that
+// redraw failed in CI and passed on Windows (coarser timers). Wait past the timer itself.
+const pastRedrawLater = () => new Promise((r) => setTimeout(r, 80));
 
 /* a document with one focused element and focusout listeners */
 function fakeDoc({ active = null, hosts = {} } = {}) {
@@ -165,6 +168,7 @@ test('re-confirm: the demo vans go before the first draw and the catalogue fills
   assert.equal(rt.legacy[0], 'renderReconfirm:', 'first draw: no demo plate');
   await settle();
   assert.deepEqual(rt.ctx.SB_VEHICLES.map((v) => [v.id, v.plate]), [['veh03', '31-6675']]);
+  await pastRedrawLater();
   assert.equal(rt.legacy[rt.legacy.length - 1], 'renderReconfirm:31-6675', 'drawn again with the real plates');
 });
 

@@ -7,6 +7,9 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const flush = async () => { for (let i = 0; i < 10; i++) { await new Promise((r) => setTimeout(r, 5)); await new Promise((r) => setImmediate(r)); } };
+// The screen's redraw is debounced 60 ms (93-ops-w6c-boats.js redraw()). flush() alone is ~50 ms on Linux and ~150 ms on Windows
+// (coarser timers), so a check on the redraw waited by turn count passed on Windows and failed in CI. Wait past the timer itself.
+const pastRedraw = () => new Promise((r) => setTimeout(r, 100));
 const qs = (q) => (q ? '?' + Object.keys(q).map((k) => k + '=' + q[k]).join('&') : '');
 
 function capRuntime({ batch = true } = {}) {
@@ -38,6 +41,7 @@ test('§capAllOne: the boats one draw asks about are read in ONE request for the
   assert.equal(rt.calls.length, 1);
   assert.match(rt.calls[0], /^\/v1\/capacity-overrides\?from=\d{4}-\d\d-\d\d&to=\d{4}-\d\d-\d\d&all=true&boat_ids=b1,b2,b3$/);
   assert.deepEqual(['b1', 'b2', 'b3'].map((b) => rt.w.boatCapInfo(b, '2026-11-20').cap), [10, 11, 12], 'each boat gets its own days (boat_id of each row)');
+  await pastRedraw();
   assert.deepEqual(rt.draws, ['renderOp']);
   rt.w.boatCapInfo('b1', '2026-11-21'); await flush();
   assert.equal(rt.calls.length, 1, 'the window is read once');
