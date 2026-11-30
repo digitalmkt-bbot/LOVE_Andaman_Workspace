@@ -589,7 +589,10 @@
     L.pjBoatSt = window.pjBoatSt;
     window.pjBoatSt = function(date, boat, op){
       var out = L.pjBoatSt.apply(this, arguments), h = enabled() && boat ? fleetOf(date, boat.id) : null;
-      if(!h) return out;                                 // w4-f5: the server's state wins for every state, 'ovn' (charter kept overnight, Q39) included
+      // the server counts an open repair job only from its start date (jobOpenOn, 2026-11-30): paJobKind's no-trip fallback reads
+      // out.mj, so a job opened on 23 Nov must not make an earlier idle day MT before the server's answer has loaded
+      if(enabled() && out && Array.isArray(out.mj)) out.mj = out.mj.filter(function(m){ var s = String((m && m.startDate) || '').slice(0, 10); return !s || s <= date; });
+      if(!h) return out;                                // w4-f5: the server's state wins for every state, 'ovn' (charter kept overnight, Q39) included
       out.k = h.f.state; out.stale = !!h.f.stale; out.srvOpenJobs = +h.f.open_jobs || 0;
       if(!!h.f.no_charter !== !!out.noCharter){ out.noCharter = !!h.f.no_charter; out.note = h.f.note || ''; }
       return out;

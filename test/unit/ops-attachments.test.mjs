@@ -83,6 +83,15 @@ test('idsIn / rewriteHtml replace every attachment URL, including pdf canvas dat
   assert.ok(!/api\/attach/.test(A.rewriteHtml(html, {})));
 });
 
+test('rewriteHtml replaces the whole viewUrl (about:blank#la-attachment-<id>), so print packs show their images', () => {
+  const { window } = boot();
+  const A = window.laOpsAttachments;
+  const html = '<img src="about:blank#la-attachment-att_a"><canvas data-pdf="about:blank#la-attachment-att_b%2F1"></canvas>';
+  assert.equal(JSON.stringify(A.idsIn(html)), JSON.stringify(['att_a', 'att_b/1']));
+  assert.equal(A.rewriteHtml(html, { att_a: 'blob:A', 'att_b/1': 'blob:B' }), '<img src="blob:A"><canvas data-pdf="blob:B"></canvas>');
+  assert.ok(!/about:blank/.test(A.rewriteHtml(html, {})));
+});
+
 test('print wrapper hands the legacy function a stand-in window and writes rewritten HTML to the real one', async () => {
   const written = [];
   const real = { document: { write: (h) => written.push(h), close: () => written.push('closed') }, focus() {}, print() {} };
