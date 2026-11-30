@@ -39,4 +39,6 @@ interface Window {
   laOps?: LaOps;
   /** js/shared/laOpenBooking.js · open legacy Booking at a tab / day / programme (until that sub-area runs in Vue) */
   laOpenBooking?: (o: { tab?: string; date?: string; route?: string | null; citytour?: boolean; detail?: string }) => boolean;
+  /** 04-data-core.js · the UI's Thai → current-language text (a word the voucher prints in the staff's language) */
+  laT?: (th: string) => string;
 }

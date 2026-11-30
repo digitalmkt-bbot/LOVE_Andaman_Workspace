@@ -1,0 +1,145 @@
+<!-- §vue3a · Booking detail in Vue (Phase 3a, legacy bookingV2RenderBookingDetail): the top bar, the FOC and cancellation cards, the
+     booking sheet (agent / guest copy) and the copy switch. Read-only: Edit, Reschedule, Reduce pax, Cancel, Restore and the FOC
+     decision open the same booking in legacy Booking (laOpenBooking) until those flows run in Vue (Phases 5–6). Reads the booking
+     again after any save that can touch it, this window's or another desk's. -->
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onDataChange } from '../../core/changes';
+import { useBookingDetail } from '../stores/useBookingDetail';
+import { fmtDateTime, focCount, focOf, money, voucherOf } from './voucher';
+import { statusLabel } from '../list/format';
+import VoucherDoc from './VoucherDoc.vue';
+import DetailIcon from './DetailIcon.vue';
+
+const props = defineProps<{ id: string }>();
+const emit = defineEmits<{ (e: 'close'): void }>();
+const d = useBookingDetail();
+
+const tr = (th: string) => { try { return window.laT ? window.laT(th) : th; } catch { return th; } };
+const bk = computed(() => (d.id === props.id ? d.booking : null));
+const v = computed(() => (bk.value && d.names ? voucherOf(bk.value, d.names, d.mode, d.pierTimes, tr) : null));
+const foc = computed(() => (bk.value ? focOf(bk.value) : null));
+const nFoc = computed(() => (bk.value ? focCount(bk.value) : 0));
+const status = computed(() => String(bk.value?.status || ''));
+const canCancel = computed(() => !['cancelled', 'completed', 'rejected'].includes(status.value));
+const cancelled = computed(() => ['cancelled', 'cancelled_weather', 'rejected'].includes(status.value));
+const cx = computed(() => bk.value?.cancellation || null);
+const cxReason = computed(() => String(bk.value?.cancellation_reason || cx.value?.note || '').trim());
+const nameCount = computed(() => v.value?.guests.length ?? 0);
+const allNames = computed(() => !!bk.value && d.allNamesFor === props.id);
+
+function legacy() {
+  try { window.laOpenBooking?.({ tab: 'all', detail: props.id }); } catch (e) { console.warn('[laVue] open booking in legacy failed', e); }
+}
+function toggleNames() { d.allNamesFor = d.allNamesFor === props.id ? null : props.id; }
+
+/* the sheet is laid out at 900px and scaled down whole on a narrow screen (legacy bkVcFit) */
+const hold = ref<HTMLElement | null>(null);
+const zoom = ref('');
+function fit() { const w = hold.value?.clientWidth || 0; zoom.value = w > 0 && w < 900 ? String(w / 900) : ''; }
+let ro: ResizeObserver | null = null;
+
+/* be-at-pier times the booking does not carry: asked once each */
+watch(v, (x) => { for (const t of x?.trips ?? []) if (t.askTime) void d.loadPierTime(t.askTime); });
+
+let timer: ReturnType<typeof setTimeout> | null = null;
+let stop: (() => void) | null = null;
+onMounted(() => {
+  void d.load(props.id);
+  stop = onDataChange((c) => {
+    if (!/booking|approval|foc|cancel|resched|pickup|route|agent/i.test(c.kind) && !c.kind.startsWith('remote:')) return;
+    const dates = (bk.value?.trips ?? []).map((t) => t.service_date || '');
+    if (c.days && !c.days.some((x) => dates.includes(x)) && !c.own) return;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => void d.load(props.id), 400);
+  });
+  if (typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(fit); }
+});
+watch(hold, (el, old) => { if (old && ro) ro.unobserve(old); if (el) { ro?.observe(el); void nextTick(fit); } });
+watch(() => props.id, (id) => void d.load(id));
+onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); ro?.disconnect(); });
+</script>
+
+<template>
+  <div class="bkv2-nb bkv2-vc" style="padding:24px;background:var(--sand-mid)">
+    <div class="bkv2-nb-topbar" style="margin-right:0">
+      <button class="bkv2-nb-back" type="button" @click="emit('close')"><DetailIcon name="back" :size="13" /> Back to list</button>
+      <template v-if="bk">
+        <div class="bkv2-nb-title">{{ v?.code || id }}</div>
+        <span class="bkv2-chip" :class="status" style="font-size:11px"><span class="dot"></span>{{ statusLabel(status) }}</span>
+        <span v-if="nFoc > 0" class="bkv2-foc-flag">FOC {{ nFoc }}{{ foc?.status ? ' · ' + foc.status : '' }}</span>
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+          <span v-if="d.loading" style="font-size:11px;color:var(--ink-soft,#888)">refreshing…</span>
+          <button class="bkv2-nb-btn" type="button" title="Edit, Reschedule, Reduce pax, Cancel and Restore open this booking in legacy Booking"
+            @click="legacy">{{ cancelled ? 'Restore' : canCancel ? 'Edit · Reschedule · Cancel' : 'Edit' }} ↗</button>
+        </div>
+      </template>
+      <div v-else class="bkv2-nb-title">{{ d.error === 'not_found' ? 'Booking not found' : 'Loading…' }}</div>
+    </div>
+
+    <div v-if="d.error === 'not_found' && !bk" style="padding:40px;text-align:center;color:var(--ink-soft)">The booking <code>{{ id }}</code> was not found.</div>
+    <div v-else-if="d.error && !bk" style="padding:24px;text-align:center;color:#A32D2D;font-size:12px">
+      Could not read booking {{ id }}: {{ d.error }} <button type="button" class="bkv2-todaylink" @click="d.load(id)">Retry</button>
+    </div>
+
+    <div v-else-if="bk && v" class="bkvc2-grid">
+      <div class="bkvc2-main">
+        <div v-if="d.error" style="padding:8px 12px;border:1px solid #F1C9C9;background:#FDF3F3;border-radius:8px;color:#A32D2D;font-size:12px">Could not refresh: {{ d.error }} · showing the last answer</div>
+
+        <div v-if="foc && foc.status === 'pending'" class="bkv2-nb-card" style="border-color:#F59E0B;background:#FFF7E6">
+          <div style="display:flex;align-items:flex-start;gap:12px">
+            <div style="width:36px;height:36px;border-radius:50%;background:#F59E0B;color:white;display:flex;align-items:center;justify-content:center;flex-shrink:0"><DetailIcon name="foc" :size="18" /></div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:13px;font-weight:800;color:#92400E;margin-bottom:4px">FOC Approval Pending · {{ foc.count }} pax</div>
+              <div style="font-size:12px;color:#7C5C0A;line-height:1.5">{{ foc.reason || '(no reason given)' }}</div>
+              <div style="font-size:11px;color:#8B6914;margin-top:6px">Requested by {{ foc.requestedBy || '—' }} · {{ fmtDateTime(foc.requestedAt) }}</div>
+            </div>
+            <button type="button" class="bkv2-nb-btn" style="flex-shrink:0" title="Approve or reject in legacy Booking" @click="legacy">Approve / Reject ↗</button>
+          </div>
+        </div>
+        <div v-else-if="foc && foc.status !== 'replaced'" class="bkv2-nb-card" :style="`border-color:${foc.status === 'approved' ? '#10B981' : '#c43a2e'};background:${foc.status === 'approved' ? '#ECFDF5' : '#FEF2F2'}`">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div :style="`width:28px;height:28px;border-radius:50%;background:${foc.status === 'approved' ? '#10B981' : '#c43a2e'};color:white;display:flex;align-items:center;justify-content:center;flex-shrink:0`"><DetailIcon :name="foc.status === 'approved' ? 'check' : 'x'" /></div>
+            <div style="flex:1;min-width:0">
+              <div :style="`font-size:12px;font-weight:800;color:${foc.status === 'approved' ? '#065F46' : '#7F1D1D'}`">FOC {{ foc.status }} · {{ foc.count }} pax</div>
+              <div :style="`font-size:11px;color:${foc.status === 'approved' ? '#047857' : '#991B1B'}`">{{ foc.status === 'rejected' && foc.rejectReason ? foc.rejectReason + ' · ' : '' }}by {{ foc.decidedBy || '—' }} · {{ fmtDateTime(foc.decidedAt) }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="cx" class="bkv2-nb-card" style="border-color:#E89A92;background:#FDEEEC">
+          <div style="display:flex;align-items:center;gap:11px">
+            <div style="width:30px;height:30px;border-radius:50%;background:#A32D2D;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0"><DetailIcon name="cancel" :size="15" /></div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:12.5px;font-weight:800;color:#A32D2D">Cancelled · {{ cx.charge_type === 'full' ? 'Full charge ' + money(cx.charge_amount) : cx.charge_type === 'partial' ? 'Charge ' + money(cx.charge_amount) : 'No charge' }}</div>
+              <div style="font-size:11.5px;color:#8a3a30;line-height:1.5;margin-top:1px">{{ cxReason || '(no reason)' }}</div>
+              <div style="font-size:10px;color:#9a6a62;margin-top:3px">{{ fmtDateTime(cx.at) }}{{ cx.by ? ' · by ' + cx.by : '' }}{{ (cx.charge_amount ?? 0) > 0 ? ' · billed as a cancellation-fee invoice' : '' }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div ref="hold" class="bkvc2-hold"><VoucherDoc :v="v" :all-names="allNames" :style="zoom ? { zoom } : undefined" /></div>
+      </div>
+
+      <div class="bkvc2-side">
+        <div class="bkv2-nb-card bkvc2-use">
+          <div style="font-size:17px;font-weight:700;color:#0B1E5B">Use this voucher</div>
+          <div style="font-size:12.5px;color:#6B7693">Confirm back to the agent, or save a copy</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:12px;padding:4px;border-radius:12px;background:#EEF2F8">
+            <button v-for="m in ([['agent', 'Agent copy', 'with Billing total'], ['guest', 'Guest copy', 'no Billing box']] as const)" :key="m[0]" type="button" @click="d.mode = m[0]"
+              :style="`height:54px;border-radius:9px;border:none;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;${d.mode === m[0] ? 'background:#fff;box-shadow:0 1px 2px rgba(11,30,91,.14);color:#0B1E5B' : 'background:transparent;color:#3E4A6B'}`">
+              <span :style="`font-size:13.5px;font-weight:${d.mode === m[0] ? 700 : 600}`">{{ m[1] }}</span><span style="font-size:11.5px;color:#6B7693">{{ m[2] }}</span></button>
+          </div>
+          <div v-if="nameCount > 10" style="display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 12px;border-radius:10px;background:#EEF2F8">
+            <span style="flex:1;min-width:0;font-size:12.5px;color:#3E4A6B;line-height:1.35"><b style="color:#0B1E5B">{{ nameCount }} guest names</b><br>{{ allNames ? 'all names are on the sheet' : 'sheet shows the first 10' }}</span>
+            <button type="button" :style="`flex:none;height:34px;padding:0 14px;border-radius:9px;border:1px solid #0B1E5B;background:${allNames ? '#0B1E5B' : '#fff'};color:${allNames ? '#fff' : '#0B1E5B'};font-family:inherit;font-size:13px;font-weight:700;cursor:pointer`" @click="toggleNames">{{ allNames ? 'Show 10' : 'More' }}</button>
+          </div>
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid #ECEFF4;font-size:12px;color:#6B7693;line-height:1.5">
+            {{ d.mode === 'guest' ? 'Guest copy has no Billing box. Agent name, trip date, pickup time and cash on tour stay.' : 'Agent copy shows the Billing total only. No price per trip or per add-on.' }} Agent code and rate type are on neither copy.
+          </div>
+          <div style="margin-top:10px;font-size:12px;color:#6B7693">Copy as image, Save PNG / PDF and Print: <a href="#" @click.prevent="legacy">open in legacy ↗</a> (coming to this page next).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

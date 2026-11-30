@@ -71242,19 +71242,9 @@ function bkVcFit(){ try{ var h=document.querySelector('#view-booking .bkvc2-hold
   var w=h.clientWidth; d.style.zoom=(w>0 && w<900)?(w/900):''; }catch(_){} }
 function bkVcCSS(){
   setTimeout(bkVcFit,0);
-  if(document.getElementById('bkvc2-css')) return;
+  /* the layout rules live in css/01-base.css (§vc2) for both Booking pages (legacy and Vue); only the resize listener is set here */
+  if(window.__bkVcFitOn) return; window.__bkVcFitOn=true;
   window.addEventListener('resize', bkVcFit);
-  var s=document.createElement('style'); s.id='bkvc2-css';
-  s.textContent=[
-    '#view-booking .bkv2-vc .bkvc2-grid{display:grid;grid-template-columns:minmax(0,900px) 340px;justify-content:center;gap:18px;align-items:start}',
-    '#view-booking .bkv2-vc .bkvc2-main,#view-booking .bkv2-vc .bkvc2-side{display:flex;flex-direction:column;gap:14px;min-width:0}',
-    '#view-booking .bkv2-vc .bkvc2-hold{overflow:hidden;border-radius:14px;box-shadow:0 1px 2px rgba(11,30,91,.08),0 14px 36px rgba(11,30,91,.08);background:#fff}',
-    '#view-booking .bkv2-vc .bkvc2-side .bkv2-nb-card{padding:16px 18px;border-radius:16px !important}',
-    '#view-booking .bkv2-vc .bkvc2-side .bkv2-nb-sec-hd,#view-booking .bkv2-vc .bkvc2-side .bkv2-nb-sec-ttl{font-size:14px}',
-    '#view-booking .bkv2-vc .bkvc2-cap{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6B7693;padding:4px 4px 0}',
-    '@media(max-width:1300px){#view-booking .bkv2-vc .bkvc2-grid{grid-template-columns:minmax(0,900px)}}'
-  ].join('\n');
-  document.head.appendChild(s);
 }
 
 /* §vc2b (2026-10-09) · right column: one "For staff only" card + one Activity timeline
