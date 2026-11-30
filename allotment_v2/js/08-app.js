@@ -19771,6 +19771,8 @@ function pckCardCSS(scope){ return ''
   +scope+' .pck-boat{position:relative}'
   +scope+' .pck-boat:not(.pck-folded) .pck-bband{padding-right:62px}'
   +scope+' .pck-foldic{position:absolute;top:12px;right:14px;margin:0!important}'
+  +scope+' .pck-boat.pck-folded{background:transparent;box-shadow:none;padding-bottom:0;margin-bottom:8px;border-radius:12px}'
+  +scope+' .pck-boat.pck-folded .pck-foldline{margin:0!important}'
   +scope+' .pck-bmark{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;font-family:\'DM Mono\',monospace;flex:none}'
   +scope+' .pck-bname{font-size:19px;font-weight:800;line-height:1.1;letter-spacing:-.2px}'
   +scope+' .pck-brt{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap}'
@@ -24307,6 +24309,8 @@ function _renderPierCheckinBody(host, date, _pf0){
     B.torder.sort(function(x,y){ return String(pckDepOf(x)||'99').localeCompare(String(pckDepOf(y)||'99')); });
     var rt0=(typeof getRoute==='function'?getRoute(B.torder[0]):null)||{}, dep0=pckDepOf(B.torder[0]);
     var _fold=pckFolded(date, B);   /* §pckFold */
+    /* §pckFold · owner "แบบการ์ด ตอนที่พับแล้ว น่าจะกระชับกว่านี้" · ลำที่พับ = บรรทัดเดียวแบบเดียวกับมุมมองตาราง ไม่มีหัวเรือ/แถบยอด */
+    if(_fold){ cardsHtml+='<div class="pck-boat pck-folded" id="pckg-'+bid.replace(/[^A-Za-z0-9_-]/g,'_')+'">'+pckFoldLine(B, date, true)+'</div>'; return; }
     var bchip=function(k,v){ return '<div class="pck-bchip" style="background:rgba('+tr+',.14);border:1px solid rgba('+tr+',.32)"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>'; };
     cardsHtml+='<div class="pck-boat'+(_fold?' pck-folded':'')+'" id="pckg-'+bid.replace(/[^A-Za-z0-9_-]/g,'_')+'" style="background:'+col+'">'
       +'<div class="pck-bband" style="color:'+ink+'">'
@@ -24338,7 +24342,6 @@ function _renderPierCheckinBody(host, date, _pf0){
         +'<button class="pck-jobbtn" onclick="event.stopPropagation();pckTravelReg(\''+bid+'\')" title="ทะเบียนรายชื่ออย่างเดียว · ท่าเทียบเรือวิสิษฐ์พันวา · A4 แนวตั้ง">&#128203; ทะเบียนอย่างเดียว</button>'
         +(_fold?'':pckFoldIcon(bid, 'pck-jobbtn pck-foldic', 34))   /* §pckFold · owner "ปุ่มพับกลับ ควรทำเป็นสัญลักษณ์ไว้ มุมขวาบน" · ปุ่มสุดท้ายของแถว = มุมขวาบนของการ์ด */
       +'</div></div>'+pckBoatMeta(B.rows.concat(B.ovn||[]), date)+'<div class="pck-bbody">';
-    if(_fold){ cardsHtml+=pckFoldLine(B, date, false)+'</div></div>'; return; }   /* §pckFold · ไม่วาดรายชื่อของลำนี้ */
     B.torder.forEach(function(rk){
       var T=B.trips[rk];
       var rt=(typeof getRoute==='function'?getRoute(rk):null)||{}, dep=pckDepOf(rk), at=pckAgg(T.rows);
