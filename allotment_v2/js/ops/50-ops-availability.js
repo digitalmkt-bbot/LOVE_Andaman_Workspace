@@ -261,7 +261,7 @@
         var moved = false;
         ((j && j.days) || []).forEach(function(d){
           var k = d.route_id + '|' + d.service_date, old = AV[k];
-          if(!old || old.d.available_seats !== d.available_seats || old.d.booked_pax !== d.booked_pax || old.d.locked_pax !== d.locked_pax) moved = true;
+          if(!old || old.d.available_seats !== d.available_seats || old.d.booked_pax !== d.booked_pax || old.d.locked_pax !== d.locked_pax || old.d.open !== d.open) moved = true;   // §vue1open2: a day opened/closed is a move too
           put(d.route_id, d.service_date, d);
         });
         windows[w] = Date.now();
@@ -283,6 +283,26 @@
     clearTimeout(changeT);
     changeT = setTimeout(function(){ var list = Object.keys(pendingStarts); pendingStarts = {}; refreshWindows(list); }, 1500);
   });
+
+  /* §vue1open2 (2026-11-30) · does a route run that day? The server's answer when this browser holds it.
+     GET /v1/availability already says `open` for every route-day it returns (operation-backend src/domain/calendar.ts
+     routeCalendar.isOpen: override, else the season holding the day, else closed when the route has any open season,
+     else open), the same rule as legacy getDayStatus + bookingV2IsRouteOpenOn, but on the server's current calendar,
+     so a day another desk opened or closed after this page loaded counts. A day not in hand keeps the browser's
+     answer and asks for nothing: ~20 callers run this in loops over many days (next open date, lock rounds,
+     calendars), so it must never fetch. */
+  (function(){
+    var orig = window.bookingV2IsRouteOpenOn;
+    if(typeof orig !== 'function' || orig.__ops) return;
+    var w = function(routeId, dateStr){
+      if(O.enabled && O.enabled()){
+        var s = cached(routeId, dateStr);
+        if(s && typeof s.open === 'boolean') return s.open;
+      }
+      return orig.apply(this, arguments);
+    };
+    w.__ops = true; w.__orig = orig; window.bookingV2IsRouteOpenOn = w;
+  })();
 
   O.availability = { ensure: ensure, get: cached, calRows: calRowsFor, put: put, clear: clear, preload: function(){ var t = O.today(); ensure(t); ensure(O.shift(windowStart(t), SPAN)); } };
 })();

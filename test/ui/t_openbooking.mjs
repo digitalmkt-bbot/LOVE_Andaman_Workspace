@@ -55,6 +55,8 @@ ok(await page.evaluate(() => window.__navN()) === navCalls, 'no nav() call');
 ok(s.tab === 'cal' && s.view === 'booking', 'tab switched to Calendar');
 
 console.log('[5] router URL → state');
+// the router reads URL changes only once booted; the seed page has no login restore to boot it, only a 4 s fallback timer
+await page.evaluate(() => laRouter.boot());
 await page.evaluate((d) => { location.hash = '#/booking?tab=bytrip&date=' + d + '&route=r9'; }, far);
 await page.waitForTimeout(600);
 s = await st();
