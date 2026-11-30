@@ -29,6 +29,7 @@
   var cache = {};        // key -> { data, idx }
   var loading = {};      // key -> promise
   var gen = 0;
+  var dayGen = {};       // date -> bumped when another person's save drops only that day (§remoteDays)
 
   function enabled(){ return !!(O.enabled && O.enabled()); }
   function text(v){ return v == null ? '' : String(v); }
@@ -67,10 +68,10 @@
     var key = keyOf(date, st);
     if(cache[key]) return Promise.resolve(cache[key].data);
     if(loading[key]) return loading[key];
-    var mine = gen;
+    var mine = gen, mineDay = dayGen[date] || 0;
     var p = O.get('/v1/reports/travel-summary', query(date, st)).then(function(d){
       delete loading[key];
-      if(mine !== gen) return null;                  // a write dropped the answers while this was out: the next draw asks again
+      if(mine !== gen || mineDay !== (dayGen[date] || 0)) return null;                  // a write dropped the answers while this was out: the next draw asks again
       if(!d || d.date !== date) throw new Error('invalid travel summary response');
       store(key, d);
       var v = O.activeView ? O.activeView() : '';
@@ -241,7 +242,15 @@
     return out;
   }
 
-  O.onWrite(function(){ gen++; cache = {}; loading = {}; });
+  O.onWrite(function(kind){
+    var days = O.writeDays ? O.writeDays(kind) : null;   // §remoteDays
+    if(!days){ gen++; cache = {}; loading = {}; return; }
+    days.forEach(function(d){
+      dayGen[d] = (dayGen[d] || 0) + 1;
+      Object.keys(cache).forEach(function(k){ if(k.indexOf(d + '|') === 0) delete cache[k]; });
+      Object.keys(loading).forEach(function(k){ if(k.indexOf(d + '|') === 0) delete loading[k]; });
+    });
+  });
   O.travelServer = {
     get: get, load: load, seed: seed, current: current, rowFor: rowFor, cxlFor: cxlFor, scopeFor: scopeFor,
     key: keyOf, state: curState, date: curDate, clear: function(){ gen++; cache = {}; loading = {}; }

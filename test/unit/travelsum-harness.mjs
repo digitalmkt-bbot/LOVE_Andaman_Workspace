@@ -62,7 +62,7 @@ export function load(extra = {}, data = {}) {
       return Promise.reject(new Error('unexpected GET ' + path));
     },
     call: () => Promise.reject(new Error('no')), queue: (fn) => fn(),
-    onWrite() {}, wrote() {}, fail() {}, loadingHtml: () => 'loading', today: () => DATE,
+    onWrite(fn) { (ctx.writeFns = ctx.writeFns || []).push(fn); }, wrote() {}, writeDays: () => (ctx.writeDaysAns === undefined ? null : ctx.writeDaysAns), fail() {}, loadingHtml: () => 'loading', today: () => DATE,
   };
   vm.createContext(ctx);
   vm.runInContext(REPORTS, ctx);
