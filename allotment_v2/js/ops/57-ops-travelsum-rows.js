@@ -327,7 +327,7 @@
       var row = afterRow(date, bookingId);
       var bk = { id: bookingId, opsId: bookingId, opsVersion: row && row.version != null ? row.version : null };
       return O.queue(function(){ return O.bookingWrite(method, path, bk, body); });
-    }).then(function(){ O.wrote(kind); rerender(); }, function(e){
+    }).then(function(){ O.wrote(kind); rerender(); return true; }, function(e){
         O.fail(title, e);
         // A stale version stays cached otherwise and every later save resends it: drop the roster and the
         // summary so the next render reads /v1/after-trip again and gets the booking's fresh version.
@@ -362,7 +362,32 @@
       if(!why){ O.fail('Cash on tour not saved', new Error('Write why it was not collected')); return Promise.resolve(); }
       body.ref = why;
     }
-    return afterWrite('Cash on tour not saved', 'cot-decision', bookingId, 'PUT', cotPath(bookingId), body);
+    var undo = cotShowNow(bookingId, mode);
+    return afterWrite('Cash on tour not saved', 'cot-decision', bookingId, 'PUT', cotPath(bookingId), body).then(function(ok){ if(!ok) undo(); return ok; });
+  }
+  /* §cotNow (2026-11-30) · ผู้ใช้: "ตอนบันทึกยังช้า" — the save itself is ~0.1 s, but nothing on screen moved until the day had
+     been read again and redrawn (~1-1.5 s). The clicked button now shows as picked at once, with "กำลังบันทึก…" under it; the redraw
+     from the server's answer replaces it. A failed save puts the row back as it was (undo). */
+  function cotShowNow(bookingId, mode){
+    var noop = function(){};
+    if(typeof document === 'undefined' || !document.querySelector) return noop;
+    var tr = null;
+    try{ tr = document.querySelector('[data-ops-ts-collect="' + String(bookingId).replace(/["\\]/g, '') + '"]'); }catch(_){ tr = null; }
+    if(!tr || !tr.querySelectorAll) return noop;
+    var btns = tr.querySelectorAll('[data-ops-ts-cotmode]'), sum = tr.querySelector('.ts-cotsum'), oldSum = sum ? sum.innerHTML : null, oldPick = [];
+    for(var i = 0; i < btns.length; i++){
+      var b = btns[i], on = b.getAttribute('data-ops-ts-cotmode') === mode;
+      oldPick.push(b.classList.contains('pick'));
+      b.classList.toggle('pick', on);
+    }
+    if(sum) sum.innerHTML = '<span style="color:var(--zn500)">กำลังบันทึก…</span>';
+    var done = false;
+    return function(){
+      if(done) return; done = true;
+      if(tr.isConnected === false) return;   // already redrawn
+      for(var j = 0; j < btns.length; j++) btns[j].classList.toggle('pick', oldPick[j]);
+      if(sum && oldSum != null) sum.innerHTML = oldSum;
+    };
   }
   /* The split of a 'part' decision (legacy tsCotAmt): whole baht read from the two inputs. */
   function cotAmt(bookingId){
