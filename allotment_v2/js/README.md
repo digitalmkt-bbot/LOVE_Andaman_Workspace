@@ -54,6 +54,12 @@ first tag in `<head>`, ahead of `01-auth-sync.js`. It has to be: it sets `window
 one the embed URL asked for), and it paints the chrome-hiding CSS before the first frame. Without
 `?embed=1` in the URL the file returns on its first line and changes nothing.
 
+**`js/shared/` (2026-11-30, Vue migration Phase 1):** six `bookingV2*` helpers that screens outside
+Booking also call (`LocalYMD`, `PaxTot`, `PaxAllTot`, `GetArea`, `AgentColor`, `AddHistory`) moved
+here from `js/booking/`, names unchanged (ops adapters replace some by name), loaded just before
+`08-app.js`. `js/booking/` will be deleted once Booking runs in Vue; nothing outside Booking may
+depend on a file in it — put such helpers here instead.
+
 **On `integration/operation-backend` only (2026-09-16):** `08-app.js`'s ~531 `bkV2*` functions plus
 one in `04-data-core.js` were renamed to `bookingV2*` and extracted verbatim (AST-based split, not
 regex — verified byte-identical non-whitespace content before/after) into individual files under
