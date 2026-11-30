@@ -814,6 +814,12 @@ body.sb-collapsed #la-b2c-issues:not(.open) .la-b2ci-sh{display:flex;flex-direct
 body.sb-collapsed #la-b2c-issues .la-b2ci-sh b{font-size:13px;line-height:1.2}
 body.sb-collapsed #la-b2c-issues .la-b2ci-sh i{font-style:normal;font-size:10px;font-weight:700;opacity:.8}
 body.sb-collapsed:has(#la-b2c-issues) #la-refresh{bottom:136px}
+/* §b2cMini (2026-11-30) · X shrinks the box to the same short tag (owner: X made it vanish with no way back) */
+#la-b2c-issues.mini:not(.open){width:84px}
+#la-b2c-issues.mini:not(.open) .la-b2ci-full{display:none!important}
+#la-b2c-issues.mini:not(.open) .la-b2ci-sh{display:flex;flex-direction:column;align-items:center;padding:7px 4px;cursor:pointer}
+#la-b2c-issues.mini .la-b2ci-sh b{font-size:13px;line-height:1.2}
+#la-b2c-issues.mini .la-b2ci-sh i{font-style:normal;font-size:10px;font-weight:700;opacity:.8}
 .page-hd{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:12px}
 .page-hd h1{font-size:20px;font-weight:600;color:var(--ink)}
 .page-hd p{font-size:12px;color:var(--ink-soft);margin-top:2px}

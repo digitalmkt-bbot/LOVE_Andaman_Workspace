@@ -25,7 +25,9 @@
       out.push({id:h.booking_id||'', ref:h.external_id||h.id, msg:'Held order: '+(h.problem||''), code:'held_order'});
     });
     ((j&&j.issues)||[]).forEach(function(i){
-      out.push({id:i.booking_id, ref:i.external_id||i.booking_id, msg:i.message, code:i.code});
+      /* §b2cOpenId (2026-11-30) · open by the legacy id (external_id, what this browser keys bookings on), as laOpenBooking does:
+         the server id (lg_b2c_… / booking_…) opened an empty detail since cutover */
+      out.push({id:i.external_id||i.booking_id, ref:i.external_id||i.booking_id, msg:i.message, code:i.code});
     });
     return out;
   }

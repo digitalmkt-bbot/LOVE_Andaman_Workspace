@@ -1360,9 +1360,18 @@
      (GET /v1/bookings/{id} takes the client's id, the legacy BK-… external_id), puts it in SB_BOOKINGS at legacy's place (upsert), and
      then runs legacy's own function, unchanged. A booking already loaded runs at once, as before (same return value). */
   var opening = {}, missing = {};   // missing: a 404 once, so a redraw does not ask again
+  /* §openServerId (2026-11-30) · a caller may hold the server id (lg_b2c_…, booking_…: the B2C check panel, a held order) while
+     this browser keys bookings on the legacy id (external_id). Fetching then calling legacy with the server id found nothing and
+     the detail stayed empty. A server id is turned into the loaded booking's legacy id (opsId) before legacy's function runs. */
+  function legacyIdOf(id){
+    var hit = find(id); if(hit) return hit.id;
+    var list = (typeof SB_BOOKINGS !== 'undefined') ? SB_BOOKINGS : [];
+    var byOps = list.find(function(b){ return b && b.opsId === id; });
+    return byOps ? byOps.id : null;
+  }
   function fetchInto(id){
     if(opening[id]) return opening[id];
-    opening[id] = O.get('/v1/bookings/' + encodeURIComponent(id)).then(function(ob){ upsert(ob); return find(id) || null; },
+    opening[id] = O.get('/v1/bookings/' + encodeURIComponent(id)).then(function(ob){ upsert(ob); var lid = legacyIdOf(id); return (lid && find(lid)) || null; },
       function(e){ if(e && e.status === 404){ missing[id] = true; return null; } throw e; })
       .finally(function(){ delete opening[id]; });
     return opening[id];
@@ -1374,10 +1383,12 @@
     var orig = window[name];
     if(typeof orig !== 'function' || orig.__opsOpen) return;
     var w = function(id){
-      var self = this, args = arguments;
+      var self = this, args = Array.prototype.slice.call(arguments);
       if(!O.enabled() || typeof id !== 'string' || !id || find(id)) return orig.apply(self, args);
+      var lid = legacyIdOf(id);   // §openServerId · loaded, asked for by its server id
+      if(lid){ args[0] = lid; return orig.apply(self, args); }
       // not on the server either: legacy's own function says so, as it does for an unknown id
-      return fetchInto(id).then(function(){ return orig.apply(self, args); }, function(e){ O.fail('Could not open booking ' + id, e); });
+      return fetchInto(id).then(function(bk){ if(bk) args[0] = bk.id; return orig.apply(self, args); }, function(e){ O.fail('Could not open booking ' + id, e); });
     };
     Object.keys(orig).forEach(function(k){ w[k] = orig[k]; });
     w.__opsOpen = true; window[name] = w;
@@ -1394,9 +1405,13 @@
       try{ if(typeof window.btcPass === 'function') setTimeout(function(){ try{ window.btcPass(); }catch(_){ } }, 0); }catch(_){ }
       try{
         var st = (typeof _bkV2 !== 'undefined' && _bkV2) ? _bkV2 : null;
-        [st && st.detailId, st && st.editingId].forEach(function(id){
-          if(!O.enabled() || typeof id !== 'string' || !id || find(id) || opening[id] || missing[id]) return;
-          fetchInto(id).then(function(bk){ if(bk) render(); }, function(e){ O.fail('Could not open booking ' + id, e); });
+        ['detailId', 'editingId'].forEach(function(key){
+          var id = st && st[key];
+          if(!O.enabled() || typeof id !== 'string' || !id || find(id)) return;
+          var lid = legacyIdOf(id);   // §openServerId · a server id set by hand: point at the loaded booking and draw again
+          if(lid){ st[key] = lid; render(); return; }
+          if(opening[id] || missing[id]) return;
+          fetchInto(id).then(function(bk){ if(bk){ if(st[key] === id) st[key] = bk.id; render(); } }, function(e){ O.fail('Could not open booking ' + id, e); });
         });
       }catch(_){}
       return ret;

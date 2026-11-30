@@ -1062,25 +1062,31 @@
        คนที่แก้งาน operations ไม่ได้ ก็แก้ใบที่มีปัญหาไม่ได้ · กล่องนี้มีแต่บังจอ (มือถือบังการ์ด booking)
        เช็คทุกรอบที่ /api/version ส่งมา (ราว 10 วิ) · ME โหลดเสร็จทีหลังก็ซ่อนเองในรอบถัดไป */
     var ro=false; try{ ro=(typeof window.laCanEditArea==='function') && !window.laCanEditArea('operations'); }catch(e){}
-    if(!n || hidden===sig || ro){ if(el) el.remove(); return; }
+    /* §b2cMini (2026-11-30) · owner: X made the box vanish with no way back. X now shrinks it to the short "⚠ n B2C เช็ค" tag
+       (the collapsed-sidebar form, §noticeMini) for this set of issues; a click opens the list again. A new set shows it in full. */
+    var mini=(hidden===sig);
+    if(!n || ro){ if(el) el.remove(); return; }
     if(!el){
       el=document.createElement('div'); el.id='la-b2c-issues';   /* หน้าตา/ตำแหน่งอยู่ css/01-base.css §b2cCheck */
       document.body.appendChild(el);
     }
+    el.classList.toggle('mini', mini);
     if(el.getAttribute('data-sig')===sig && el.getAttribute('data-n')===String(n)) return;   /* ไม่ต้องวาดใหม่ทุก 10 วิ */
     el.setAttribute('data-sig',sig); el.setAttribute('data-n',String(n));
     /* §noticeMini · sidebar ยุบ (body.sb-collapsed) เลนซ้ายแคบเหลือ 84px · ใช้แถว .la-b2ci-sh สั้น ๆ แทน (CSS สลับให้) */
     el.innerHTML='<div class="la-b2ci-sh" onclick="_laB2CIssuesOpen()" title="ใบ B2C ที่ต้องเช็ค '+n+' รายการ"><b>&#9888; '+n+'</b><i>B2C เช็ค</i></div>'
       +'<div class="la-b2ci-full" style="display:flex;align-items:center;gap:8px;padding:8px 10px 8px 12px">'
       +'<span>&#9888;</span><b style="cursor:pointer;flex:1" onclick="_laB2CIssuesOpen()">ใบ B2C ที่ต้องเช็ค '+n+' รายการ</b>'
-      +'<span title="ซ่อนจนกว่าจะมีใบใหม่ที่มีปัญหา" style="cursor:pointer;opacity:.6;padding:0 4px" '
+      +'<span title="ย่อเหลือป้ายเล็ก จนกว่าจะมีใบใหม่ที่มีปัญหา" style="cursor:pointer;opacity:.6;padding:0 4px" '
       +'onclick="_laB2CIssuesHide(\''+esc(sig)+'\')">&times;</span></div>'
       +'<div id="la-b2c-issues-list" style="display:none;max-height:46vh;overflow:auto;border-top:1px solid #EAD9B0"></div>';
   }
   window._laB2CIssues=_laB2CIssues;
   window._laB2CIssuesHide=function(sig){
     try{ localStorage.setItem(_LA_B2CI_KEY, sig); }catch(e){}
-    var el=document.getElementById('la-b2c-issues'); if(el) el.remove();
+    var el=document.getElementById('la-b2c-issues'); if(!el) return;
+    var box=document.getElementById('la-b2c-issues-list'); if(box) box.style.display='none';
+    el.classList.remove('open'); el.classList.add('mini');   /* §b2cMini */
   };
   window._laB2CIssuesOpen=function(){
     var box=document.getElementById('la-b2c-issues-list'), wrap=document.getElementById('la-b2c-issues'); if(!box) return;

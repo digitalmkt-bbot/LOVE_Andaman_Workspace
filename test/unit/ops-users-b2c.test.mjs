@@ -96,7 +96,7 @@ test('b2c panel rows come from issues and held orders; badge from counts and sig
   const rt = runtime({ answers: { 'GET /v1/b2c/issues': [200, j] } });
   const got = await new Promise((ok, no) => rt.window.laOpsB2CIssues(ok, no));
   assert.equal(got.issues.length, 1);   // held orders have their own section (ops-b2c-held.test.mjs)
-  assert.equal(got.issues[0].id, 'b9');
+  assert.equal(got.issues[0].id, 'LK-9');   // §b2cOpenId · the legacy id this browser keys bookings on, not the server id
   assert.equal(got.issues[0].msg, 'bad nat');
   rt.window.laOps.b2cHealth.poll();
   await new Promise((r) => setImmediate(r));
