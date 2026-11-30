@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cxwBanner, cxwIsB2cKey, cxwNeed, cxwRowOf, cxwRowOfDetail, reasonBody, reasonProblem, reportView, swapNotices, type CancelReport, type CxwBooking } from './cancellations';
+import { cxwBanner, cxwIsB2cKey, cxwNeed, cxwRowOf, cxwRowOfDetail, reasonBody, reasonProblem, reportView, swapNotices, type CancelReport, type CxwBooking, type CxwDetail } from './cancellations';
 
 const report = (o: Partial<CancelReport> = {}): CancelReport => ({
   from: null, to: null, all_time: true, empty: false, bookings_in_period: 40, cancellations: 5, partial_cancels: 2, cancel_rate_pct: 12.5,
@@ -58,7 +58,7 @@ describe('§cxWhy', () => {
   });
   it('dialog rows from the list and from the open booking', () => {
     expect(cxwRowOf(row())).toEqual({ serverId: 'srv-1', version: 3, key: 'b2c_LOV-1_1', ref: 'b2c_LOV-1_1', lead: 'Ann', b2c: true, lastDate: '2026-11-20', route: 'Similan', pax: 4, when: '2026-11-10' });
-    const b = { id: 'srv-9', external_id: 'BK-9', version: 7, code: 'BK-9', voucher_ref: 'VC-9', lead_pax: 'Bo', status: 'cancelled',
+    const b: CxwDetail = { id: 'srv-9', external_id: 'BK-9', version: 7, code: 'BK-9', voucher_ref: 'VC-9', lead_pax: 'Bo', status: 'cancelled',
       trips: [{ route_id: 'r1', service_date: '2026-11-02', pax: { ad_fr: 2, chd_fr: 1 } }, { route_id: 'r2', service_date: '2026-11-03', pax: { ad_fr: 2 } }], cancellation: { at: '2026-10-30T01:00:00Z' } };
     expect(cxwRowOfDetail(b, undefined, (id) => (id === 'r1' ? 'Similan' : id))).toEqual({ serverId: 'srv-9', version: 7, key: 'BK-9', ref: 'VC-9', lead: 'Bo', b2c: false, lastDate: '2026-11-03', route: 'Similan', pax: 5, when: '2026-10-30' });
     expect(cxwRowOfDetail(b, row(), () => '')).toEqual(cxwRowOf(row()));
