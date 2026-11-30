@@ -12,6 +12,7 @@ export interface DetailTrip {
   pickup_time?: string | null;
   pickup_time_end?: string | null;
   pickup_at_pier?: boolean | null;
+  subtotal?: number | null;
   operations?: {
     pickup_final_text?: string | null;
     pickup_time_final?: string | null;
@@ -40,6 +41,10 @@ export interface DetailBooking {
   version?: number;
   status: string;
   agent_id?: string | null;
+  rate_type_ref?: string | null;
+  market?: string | null;
+  market_sub?: string | null;
+  is_b2c_legacy?: boolean;
   voucher_ref?: string | null;
   lead_pax?: string | null;
   lead_nationality?: string | null;
@@ -57,6 +62,9 @@ export interface DetailBooking {
   notes?: string | null;
   booking_date?: string | null;
   created_at?: string | null;
+  booked_at?: string | null;
+  /** the history's Created line (legacy reads it before /history answers) */
+  made_at?: string | null;
   created_by?: string | null;
   confirmed_at?: string | null;
   confirmed_by?: string | null;
@@ -71,18 +79,26 @@ export interface DetailBooking {
   allergy_list?: { name?: string; qty?: number }[] | null;
   cash_on_tour_amount?: number | null;
   cash_on_tour_currency?: string | null;
+  cash_on_tour_handling?: string | null;
+  cash_on_tour_note?: string | null;
   price_seat?: number | null;
   price_addon?: number | null;
+  price_foc_discount?: number | null;
   payment_method?: string | null;
   payment_net_days?: number | null;
   payment_paid_status?: string | null;
+  payment_source?: string | null;
+  payment_contract_version?: string | null;
+  payment_paid?: number | null;
+  payment_balance?: number | null;
+  payment_deposit?: number | null;
   total?: number | null;
   owed?: number | null;
   foc_reason?: string | null;
   trips?: DetailTrip[];
   passengers?: { name?: string; type?: string | null; nationality?: string | null }[];
-  add_ons?: { type?: string; label?: string | null; qty?: number | null; fee?: boolean }[];
-  adjustments?: { kind?: string; mode?: string; value?: number; label?: string | null }[];
+  add_ons?: { type?: string; label?: string | null; qty?: number | null; amount?: number | null; fee?: boolean }[];
+  adjustments?: { kind?: string; mode?: string; value?: number; label?: string | null; note?: string | null }[];
   fee_items?: { type?: string; label?: string | null; amount?: number }[];
   alt_pickups?: { ad?: number; chd?: number; inf?: number; foc?: number; place?: string | null; area_id?: string | null; drop_same?: boolean | null; drop_area_id?: string | null; drop_place?: string | null }[];
   addon_summary?: string[];
@@ -97,4 +113,8 @@ export interface DetailNames {
   route: Map<string, DetailRoute>;
   agent: Map<string, string>;
   area: Map<string, { name?: string; zone?: string | null }>;
+  /** agent id → name and code (staff card) */
+  agentInfo?: Map<string, { name: string; code: string }>;
+  rate?: Map<string, { code?: string; name?: string }>;
+  market?: Map<string, string>;
 }
