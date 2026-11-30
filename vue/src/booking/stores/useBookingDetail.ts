@@ -1,0 +1,67 @@
+/* The booking open in the detail view (Phase 3, legacy bookingV2RenderBookingDetail): the server's own copy, GET /v1/bookings/{id}
+   (the id may be the server's or the client's BK-… / b2c_…), and the names and route facts its sheet prints. Never SB_BOOKINGS. */
+import { defineStore } from 'pinia';
+import { api } from '../../core/api';
+import type { DetailBooking, DetailNames, DetailRoute } from '../detail/types';
+
+export const useBookingDetail = defineStore('bookingDetail', {
+  state: () => ({
+    id: null as string | null,
+    booking: null as DetailBooking | null,
+    loading: false,
+    /** 'not_found' for a 404, else the error text */
+    error: '',
+    names: null as DetailNames | null,
+    /** be-at-pier times read from the pickup-area table: 'route|area|date' → text ('' = none set) */
+    pierTimes: {} as Record<string, string>,
+    /** agent copy / guest copy (legacy _bkV2.vcMode) */
+    mode: 'agent' as 'agent' | 'guest',
+    /** the booking whose sheet lists every guest name (legacy _bkV2.vcAllFor) */
+    allNamesFor: null as string | null,
+  }),
+  actions: {
+    async loadNames(): Promise<void> {
+      if (this.names) return;
+      const [ro, ag, ar] = await Promise.all([
+        api.get<{ routes?: DetailRoute[] }>('/v1/routes').catch(() => null),
+        api.get<{ agents?: { id: string; name?: string; code?: string }[] }>('/v1/agents', { active: 'all', names: 'all' }).catch(() => null),
+        api.get<{ areas?: { id: string; name?: string; zone?: string | null }[] }>('/v1/pickup-areas').catch(() => null),
+      ]);
+      this.names = {
+        route: new Map((ro?.routes ?? []).map((r) => [r.id, r])),
+        agent: new Map((ag?.agents ?? []).map((a) => [a.id, a.name || a.code || a.id])),
+        area: new Map((ar?.areas ?? []).map((a) => [a.id, { name: a.name, zone: a.zone }])),
+      };
+    },
+    /** read the booking (again) · an answer for a booking no longer open is dropped */
+    async load(id: string): Promise<void> {
+      if (this.id !== id) { this.id = id; this.booking = null; this.error = ''; }
+      this.loading = true;
+      try {
+        const [b] = await Promise.all([api.get<DetailBooking>('/v1/bookings/' + encodeURIComponent(id)), this.loadNames()]);
+        if (this.id !== id) return;
+        this.booking = b && b.id ? b : null;
+        this.error = this.booking ? '' : 'not_found';
+      } catch (e) {
+        if (this.id !== id) return;
+        const st = (e as { status?: number })?.status;
+        this.error = st === 404 ? 'not_found' : ((e as Error)?.message || String(e));
+      } finally {
+        if (this.id === id) this.loading = false;
+      }
+    },
+    /** GET /v1/pickup-time for a self-arrive trip with no time on the booking (legacy bookingV2GetPickupTime) · asked once */
+    async loadPierTime(q: { route_id: string; area_id: string; date: string }): Promise<void> {
+      const k = q.route_id + '|' + q.area_id + '|' + q.date;
+      if (k in this.pierTimes) return;
+      this.pierTimes[k] = '';
+      try {
+        const r = await api.get<{ pickup_time?: string | null; pickup_time_end?: string | null; pickup_at_pier?: boolean | null }>('/v1/pickup-time', q);
+        const text = r && r.pickup_at_pier && r.pickup_time_end ? 'Before ' + r.pickup_time_end + ' at pier'
+          : r && r.pickup_time && r.pickup_time_end ? r.pickup_time + '-' + r.pickup_time_end : (r?.pickup_time || '');
+        this.pierTimes[k] = text;
+      } catch { /* 404: no time set for that area on that date */ }
+    },
+    close() { this.id = null; this.booking = null; this.error = ''; },
+  },
+});

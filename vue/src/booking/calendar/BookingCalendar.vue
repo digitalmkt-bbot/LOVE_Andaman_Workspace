@@ -14,6 +14,7 @@ import MonthGrid from './MonthGrid.vue';
 import SelectedDay from './SelectedDay.vue';
 import MatrixView from './MatrixView.vue';
 import AllBookings from '../list/AllBookings.vue';
+import BookingDetail from '../detail/BookingDetail.vue';
 
 /* tabs not in Vue yet open legacy Booking at that tab */
 const LEGACY_TABS = [{ k: 'bytrip', label: 'By trip · date' }, { k: 'locks', label: 'Seat Locks' }, { k: 'approvals', label: 'รออนุมัติ' }, { k: 'cancel', label: 'Cancellations' }];
@@ -85,8 +86,8 @@ watch(() => ui.selectedDate, () => load(false));
   <div class="bkv2 bkv2-topcard">
     <div class="bkv2-topbar2" style="flex-wrap:wrap">
       <div class="bkv2-utabs">
-        <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'cal' }" @click="ui.tab = 'cal'">Calendar</button>
-        <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'all' }" @click="ui.tab = 'all'">All bookings</button>
+        <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'cal' }" @click="ui.tab = 'cal'; ui.detailId = null">Calendar</button>
+        <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'all' }" @click="ui.tab = 'all'; ui.detailId = null">All bookings</button>
         <button v-for="t in LEGACY_TABS" :key="t.k" type="button" class="bkv2-utab" :title="t.label + ' · opens legacy Booking'" @click="openLegacyTab(t.k)">{{ t.label }} ↗</button>
       </div>
       <template v-if="ui.tab === 'cal'">
@@ -106,7 +107,9 @@ watch(() => ui.selectedDate, () => load(false));
     </div>
   </div>
 
-  <div class="bkv2 bkv2-bodycard">
+  <!-- the booking detail covers the tab below it; the list stays mounted (hidden) so Back finds it where it was -->
+  <div v-if="ui.detailId && ready" class="bkv2 bkv2-bodycard"><BookingDetail :id="ui.detailId" @close="ui.detailId = null" /></div>
+  <div v-show="!(ui.detailId && ready)" class="bkv2 bkv2-bodycard">
     <AllBookings v-if="ui.tab === 'all' && ready" />
     <div v-else-if="!ready" style="padding:16px;font-size:12px;color:var(--ink-soft,#888)">Log in to operation-backend to see this page.</div>
     <div v-else-if="error && !answer" style="padding:16px;font-size:12px;color:#A32D2D">

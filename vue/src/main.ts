@@ -4,8 +4,10 @@
    Vue pages live in their own .view next to the legacy ones (#view-booking-vue beside #view-booking); they never
    draw into a legacy host and never call legacy render functions. */
 import { createApp, type App } from 'vue';
-import { createPinia } from 'pinia';
+import { createPinia, type Pinia } from 'pinia';
 import BookingCalendar from './booking/calendar/BookingCalendar.vue';
+import { useBookingUi } from './booking/stores/useBookingUi';
+import { useBookingDetail } from './booking/stores/useBookingDetail';
 
 /** data-view of the sidebar item → its host element and root component */
 const PAGES = {
@@ -13,7 +15,7 @@ const PAGES = {
 } as const;
 type PageId = keyof typeof PAGES;
 
-let mounted: { view: PageId; app: App } | null = null;
+let mounted: { view: PageId; app: App; pinia: Pinia } | null = null;
 
 function unmount(): void {
   if (!mounted) return;
@@ -31,13 +33,25 @@ export function route(view: string): void {
   if (!el) { console.warn('[laVue] no #' + page.host); return; }
   el.innerHTML = '';
   const app = createApp(page.root);
-  app.use(createPinia());
+  const pinia = createPinia();
+  app.use(pinia);
   app.config.errorHandler = (err) => { console.error('[laVue] ' + view + ' failed', err); };
   app.mount(el);
-  mounted = { view: view as PageId, app };
+  mounted = { view: view as PageId, app, pinia };
 }
 
 /** which Vue page is open, if any (tests, debugging) */
 export function current(): string | null { return mounted ? mounted.view : null; }
 
-export const version = '2a';
+export const version = '3a';
+
+/** test hooks (test/ui): open a booking's detail on the Booking (Vue) page, as a row click does · null closes it */
+export const _test = {
+  openDetail(id: string | null, mode: 'agent' | 'guest' = 'agent'): boolean {
+    if (!mounted || mounted.view !== 'booking-vue') return false;
+    const ui = useBookingUi(mounted.pinia), d = useBookingDetail(mounted.pinia);
+    d.mode = mode; d.allNamesFor = null;
+    ui.detailId = id;
+    return true;
+  },
+};

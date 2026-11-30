@@ -128,8 +128,9 @@ ok(a.offset === 200, 'page 2 asks offset 200: ' + a.offset);
 console.log('[4] open a booking');
 await page.evaluate(() => document.querySelector('#bkvue-host tr.bkr').click());
 await page.waitForTimeout(700);
-const st = await page.evaluate(() => [document.querySelector('.nav-item.active')?.dataset.view, _bkV2.detailId].join(' '));
-ok(/^booking BK-T|^booking b2c_/.test(st), 'a row opens the booking in legacy Booking: ' + st);
+/* Phase 3a: the row opens the booking's detail on the Vue page (t_vue3a compares that detail with legacy's) */
+const st = await page.evaluate(() => [document.querySelector('.nav-item.active')?.dataset.view, !!document.querySelector('#bkvue-host .bkv2-nb-back')].join(' '));
+ok(st === 'booking-vue true', 'a row opens the booking detail on the Vue page: ' + st);
 
 const real = errors.filter((e) => /^pageerror:|\[laVue\]/.test(e));
 ok(real.length === 0, 'no page or Vue errors' + (real.length ? ': ' + real[0] : ''));

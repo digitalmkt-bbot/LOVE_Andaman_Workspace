@@ -1,10 +1,11 @@
 <!-- §vue2d · Booking › All bookings in Vue (legacy bookingV2RenderTab3, as it runs on operation-backend): the KPI cards, status pills,
      search, sort, travel-month strip, the server's page of rows grouped by day, and the pager. Rows, counts and flags are the server's
-     (useBookingList); this file only draws them, with legacy's classes. A row opens legacy's booking detail (laOpenBooking) until
-     Phase 3 brings the detail to Vue. -->
+     (useBookingList); this file only draws them, with legacy's classes. A row opens the booking's detail in Vue (Phase 3,
+     detail/BookingDetail.vue) by its id, never by its place in the list. -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useBookingList } from '../stores/useBookingList';
+import { useBookingUi } from '../stores/useBookingUi';
 import { onDataChange } from '../../core/changes';
 import type { ListFilter, ListRow, ListSort, PageSize } from './types';
 import { CXL, actIcon, actKindLabel, dayLabel, dow, fmtClock, fmtDate, fmtTHB, localDayKey, localYMD, monthLabel, monthShift, relTime, rowView, statusLabel } from './format';
@@ -104,7 +105,8 @@ watch(() => L.search, (v) => { if (v !== typed.value) typed.value = v; });
 /* the server answered a page past the end (the list shrank under it): go to the last page */
 watch(() => [L.total, L.page], () => { if (L.rows && L.page > pageCount.value) L.setPage(pageCount.value); });
 
-function open(l: Line) { try { window.laOpenBooking?.({ tab: 'all', detail: l.v.key }); } catch (e) { console.warn('[laVue] open booking failed', e); } }
+const ui = useBookingUi();
+function open(l: Line) { ui.detailId = l.v.key; }
 function pick(m: string) { typed.value = ''; L.setMonth(m); }
 function onSize(e: Event) { const v = (e.target as HTMLSelectElement).value; L.setPageSize((v === 'all' ? 'all' : (parseInt(v, 10) || 50)) as PageSize); }
 </script>

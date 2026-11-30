@@ -3754,3 +3754,13 @@ select:focus,input:focus{border-color:var(--ocean-mid);box-shadow:0 0 0 3px rgba
 .t2-row.t2-othsales > td{opacity:.4;transition:opacity .12s}
 .t2-row.t2-othsales:hover > td{opacity:.85}
 .t2-agother{margin:2px 3px;padding:11px 11px;border-radius:8px;background:#E2E8F0;color:#64748B;font-weight:600;white-space:nowrap}
+
+/* §vc2 · the booking detail layout (sheet left at 900px, cards right) · was injected by bkVcCSS for #view-booking only;
+   here for both Booking pages (legacy and Vue, Phase 3) */
+:is(#view-booking,#view-booking-vue) .bkv2-vc .bkvc2-grid{display:grid;grid-template-columns:minmax(0,900px) 340px;justify-content:center;gap:18px;align-items:start}
+:is(#view-booking,#view-booking-vue) .bkv2-vc .bkvc2-main,:is(#view-booking,#view-booking-vue) .bkv2-vc .bkvc2-side{display:flex;flex-direction:column;gap:14px;min-width:0}
+:is(#view-booking,#view-booking-vue) .bkv2-vc .bkvc2-hold{overflow:hidden;border-radius:14px;box-shadow:0 1px 2px rgba(11,30,91,.08),0 14px 36px rgba(11,30,91,.08);background:#fff}
+:is(#view-booking,#view-booking-vue) .bkv2-vc .bkvc2-side .bkv2-nb-card{padding:16px 18px;border-radius:16px !important}
+:is(#view-booking,#view-booking-vue) .bkv2-vc .bkvc2-side .bkv2-nb-sec-hd,:is(#view-booking,#view-booking-vue) .bkv2-vc .bkvc2-side .bkv2-nb-sec-ttl{font-size:14px}
+:is(#view-booking,#view-booking-vue) .bkv2-vc .bkvc2-cap{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6B7693;padding:4px 4px 0}
+@media(max-width:1300px){:is(#view-booking,#view-booking-vue) .bkv2-vc .bkvc2-grid{grid-template-columns:minmax(0,900px)}}
