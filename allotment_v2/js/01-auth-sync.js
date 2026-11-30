@@ -1669,7 +1669,7 @@
         +'<div class="lgn-f"><label for="la-p">รหัสผ่าน</label><div class="lgn-in"><input id="la-p" name="password" type="password" placeholder="Password" autocomplete="current-password">'
           +'<button type="button" class="lgn-eye" id="la-eye" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>'
         +'<div id="la-err" role="alert"></div>'
-        +'<button id="la-go" type="submit"><span class="lgn-spin"></span><span id="la-go-t">เข้าสู่ระบบ</span></button>'
+        +'<button id="la-go" type="submit"><span class="lgn-spin"></span><span id="la-go-t">เข้าสู่ระบบ (ต้องการดูข้อมูลเก่า)</span></button>'
         +'<div class="lgn-help">ลืมรหัสผ่าน? <b>ติดต่อ admin</b></div>'
       +'</form></div></div>';
     document.body.appendChild(ov);
@@ -1680,7 +1680,7 @@
     var eye=document.getElementById('la-eye'), pIn=document.getElementById('la-p');
     eye.onclick=function(){ var show=pIn.type==='password'; pIn.type=show?'text':'password'; eye.setAttribute('aria-pressed',show?'true':'false'); eye.setAttribute('aria-label',show?'ซ่อนรหัสผ่าน':'แสดงรหัสผ่าน'); pIn.focus(); };
     var btn=document.getElementById('la-go'), btnT=document.getElementById('la-go-t');
-    function busy(on){ btn.disabled=on; btn.classList.toggle('busy',on); btnT.textContent=on?'กำลังเข้าสู่ระบบ…':'เข้าสู่ระบบ'; }
+    function busy(on){ btn.disabled=on; btn.classList.toggle('busy',on); btnT.textContent=on?'กำลังเข้าสู่ระบบ…':'เข้าสู่ระบบ (ต้องการดูข้อมูลเก่า)'; }
     function go(){ var u=document.getElementById('la-u').value.trim(), p=document.getElementById('la-p').value; var e=document.getElementById('la-err'); e.textContent='';
       // §opsAuth: login is against operation-backend now, not server.js's /api/login.
       var r=sx('POST', OPS_BACKEND+'/v1/login', JSON.stringify({username:u,password:p}), 'application/json');
