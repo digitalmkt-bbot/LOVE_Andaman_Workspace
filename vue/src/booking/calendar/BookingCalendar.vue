@@ -12,6 +12,7 @@ import MonthStats from './MonthStats.vue';
 import RouteAvgs from './RouteAvgs.vue';
 import MonthGrid from './MonthGrid.vue';
 import SelectedDay from './SelectedDay.vue';
+import MatrixView from './MatrixView.vue';
 import type { CalendarDay } from './types';
 
 const ui = useBookingUi();
@@ -80,6 +81,10 @@ watch(() => ui.selectedDate, () => load(false));
       <div style="font-weight:600;min-width:150px;text-align:center">{{ monthLabel }}</div>
       <button class="bkv2-dcbtn" type="button" aria-label="Next month" @click="ui.stepMonth(1)">›</button>
       <button class="bkv2-todaylink" type="button" @click="ui.goToday()">Today</button>
+      <div class="bkv2-vseg">
+        <button type="button" class="bkv2-vsegbtn" :class="{ on: ui.view === 'cal' }" title="Calendar view" @click="ui.view = 'cal'">▦</button>
+        <button type="button" class="bkv2-vsegbtn" :class="{ on: ui.view === 'mx' }" title="Matrix view" @click="ui.view = 'mx'">▤</button>
+      </div>
       <span style="font-size:11px;color:var(--ink-soft,#888)">
         Calendar · Vue preview · same server data as Booking › Calendar<span v-if="loading"> · loading…</span>
       </span>
@@ -95,8 +100,9 @@ watch(() => ui.selectedDate, () => load(false));
     <template v-else>
       <MonthStats :stats="answer.stats" :month-label="monthLabel.toUpperCase()" />
       <RouteAvgs :list="answer.route_avgs" :mode="ui.avgMode" @mode="(m) => (ui.avgMode = m)" />
-      <div class="bkv2-split">
-        <div class="bkv2-cal">
+      <div class="bkv2-split" :class="{ nopanel: ui.panelHid }">
+        <MatrixView v-if="ui.view === 'mx' && answer.matrix" :month="ui.month" :matrix="answer.matrix" :today="today" />
+        <div v-else class="bkv2-cal">
           <div v-if="error" style="margin:0 0 8px;padding:8px 12px;border:1px solid #F1C9C9;background:#FDF3F3;border-radius:8px;color:#A32D2D;font-size:12px">
             Could not refresh: {{ error }} · showing the last answer
           </div>
@@ -111,9 +117,10 @@ watch(() => ui.selectedDate, () => load(false));
           <MonthGrid :month="ui.month" :days="answer.days" :families="answer.route_avgs" :filter="ui.calFams"
             :selected="ui.selectedDate" :today="today" :loading="loading" @pick="ui.selectDay" @open="openDay" />
         </div>
-        <SelectedDay :date="ui.selectedDate" :day="selDay" :week="week" :families="answer.route_avgs" :today="today"
+        <div v-if="ui.panelHid" class="bkv2-selrail" title="กางแผงรายละเอียดวัน" @click="ui.panelHid = false"><span class="ar">‹</span><span class="tx">รายละเอียดวัน</span></div>
+        <SelectedDay v-else :date="ui.selectedDate" :day="selDay" :week="week" :families="answer.route_avgs" :today="today"
           :matrix="answer.matrix?.families ?? []" :avail="ui.selectedDate ? (data.avail[ui.selectedDate] ?? null) : null"
-          :closures="ui.selectedDate ? (data.closures[ui.selectedDate] ?? null) : null" @open="openDay" @locks="openLocks" />
+          :closures="ui.selectedDate ? (data.closures[ui.selectedDate] ?? null) : null" @open="openDay" @locks="openLocks" @hide="ui.panelHid = true" />
       </div>
     </template>
   </div>

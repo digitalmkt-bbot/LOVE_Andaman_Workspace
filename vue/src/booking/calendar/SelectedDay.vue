@@ -20,7 +20,7 @@ const props = defineProps<{
   avail: AvailDay[] | null;
   closures: ClosureSummary[] | null;
 }>();
-const emit = defineEmits<{ (e: 'open', date: string): void; (e: 'locks'): void }>();
+const emit = defineEmits<{ (e: 'open', date: string): void; (e: 'locks'): void; (e: 'hide'): void }>();
 
 const variantsOf = computed(() => new Map(props.matrix.map((m) => [m.family_id, m.variants])));
 const availBy = computed(() => new Map((props.avail ?? []).map((a) => [a.route_id, a])));
@@ -73,7 +73,7 @@ const gross = (f: DayFamily) => f.total + (f.cut?.total ?? 0);
 
 <template>
   <div class="bkv2-selday">
-    <div class="bkv2-selday-lab">Selected Day</div>
+    <div class="bkv2-selday-lab">Selected Day<button type="button" class="bkv2-selhide" title="พับแผงนี้" @click="emit('hide')">››</button></div>
     <template v-if="!date">
       <div class="bkv2-selday-ttl">No day selected</div>
       <div class="bkv2-selday-empty">Click a day in the calendar to see breakdown<br>AD · CHD · INF · FOC + PK · KL · NT</div>
