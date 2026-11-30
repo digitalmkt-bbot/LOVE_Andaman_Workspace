@@ -332,6 +332,19 @@
                noSlip: done && !cov && m !== 'cash' && m !== 'cot' && !((s.slips || []).length) };
     });
   }
+  /* §tsUpItems (2026-11-30) · owner: "หางยาวอัปเกรด มันไม่มีชื่อคนขาย" · an upgrade sold at the pier (Longtail Join → Charter, …)
+     is in b.upgrades, not in the pier-money row's tour_sales, so section 03 showed only the server's "ขายเพิ่ม 1 รายการ" summary
+     and "—" for the seller. Legacy tsSaleList listed upgrades with their seller (u.seller). One chip per upgrade, the same shape
+     as a tour sale, for the sale cell and the seller column only: the money chips already count upgrades (upChips). */
+  function upItems(row, b){
+    var cov = (row && row.covered_upgrade_ids) || [];
+    return ((b && b.upgrades) || []).filter(function(u){ return u && n(u.sell_price) > 0; }).map(function(u){
+      var c = cov.indexOf(u.id) >= 0 && !!u.collected, m = c ? 'pier' : (u.method || 'cash');
+      return { id: u.id, kind: 'up', t: text(u.label || 'Upgrade'), qty: 1, amt: n(u.sell_price), fee: c ? 0 : n(u.fee), comm: n(u.commission != null ? u.commission : Math.max(0, n(u.sell_price) - n(u.to_company))), toCompany: n(u.to_company),
+               method: m, who: text(u.seller), done: !!u.collected, covered: c, dup: false,
+               noSlip: !!u.collected && !c && m !== 'cash' && m !== 'cot' && !((u.slips || []).length) };
+    });
+  }
   function saleCellHtml(L){
     if(!L.length) return '<span style="color:var(--zn400)">&mdash;</span>';
     var PMS = { cash: 'สด', transfer: 'โอน', card: 'บัตร', cot: 'เก็บวันเดินทาง', pier: 'เก็บแล้วที่หน้าท่า (รวมอยู่ในเงินเก็บหน้าท่า)' };
@@ -340,7 +353,7 @@
         + (x.comm > 0 ? ' · บริษัท ' + money(x.toCompany) + ' · คอม ' + money(x.comm) : '')
         + (x.fee > 0 ? ' · ค่าธรรมเนียมบัตร ' + money(x.fee) + ' · รูดจริง ' + money(x.amt + x.fee) : '')
         + (x.who ? ' · ' + x.who : '') + (x.done ? '' : ' · ยังไม่เก็บ') + (x.noSlip ? ' · ยังไม่มีสลิป' : '');
-      return '<span class="ts-ao ao-ex" title="' + esc(tip) + '">' + esc(x.t) + (x.qty > 1 ? ' ×' + x.qty : '')
+      return '<span class="ts-ao ' + (x.kind === 'up' ? 'ao-up' : 'ao-ex') + '" title="' + esc(tip) + '">' + esc(x.t) + (x.qty > 1 ? ' ×' + x.qty : '')
         + ' <b>' + money(x.amt) + '</b>'
         + (x.comm > 0 ? ' <i style="font-style:normal;opacity:.78">· คอม ' + money(x.comm) + '</i>' : '')
         + (x.fee > 0 ? ' <i style="font-style:normal;opacity:.72">+fee ' + money(x.fee) + '</i>' : '')
@@ -630,11 +643,11 @@
       var noCol = dec && dec.mode === 'nocol';
       var noColAmt = noCol ? Math.max(0, n(c.cot) - Math.min(n(c.cot), n(dec.deduct))) : 0;   /* §cotPart */
       if(noCol && noColAmt > 0) cotNoList.push({ code: r.voucher, amt: noColAmt, why: dec.ref || '' });
-      var mrow = moneyRowOf(r, S.date), items = saleItems(mrow);   // §tsSaleItems
+      var mrow = moneyRowOf(r, S.date), items = saleItems(mrow), shown = items.concat(upItems(mrow, b));   // §tsSaleItems · §tsUpItems
       var chips = (mrow ? rowChips(mrow, items, S.date, b) : payChips(c)) || (n(c.billed) > 0 ? '<span class="ts-chip g">&#10003; จ่ายผ่านบิล</span>' : '<span class="ts-chip n">ยังไม่เก็บ</span>');
       if(n(c.no_slip) > 0) chips += '<span class="ts-chip a" title="โอน/บัตรที่ยังไม่แนบสลิป · รวมของที่ขายเพิ่ม">ขาดสลิป ' + n(c.no_slip) + '</span>';
       var parts = []; if(n(c.cot) > 0) parts.push('COT ' + money(c.cot)); if(n(c.b2c_balance) > 0) parts.push('ค้าง ' + money(c.b2c_balance)); if(n(c.upgrades_due) > 0) parts.push('upgrade ' + money(c.upgrades_due));
-      var sl = c.sales || {}, sale = items.length ? saleCellHtml(items) : n(sl.total) > 0 ? '<span class="ts-ao ao-ex">ขายเพิ่ม ' + n(sl.count) + ' รายการ <b>+' + money(sl.total) + '</b></span>' + (n(sl.due) > 0 ? '<div class="ts-tel">รอเก็บ ' + money(sl.due) + '</div>' : '') : '<span style="color:var(--zn400)">&mdash;</span>';
+      var sl = c.sales || {}, sale = shown.length ? saleCellHtml(shown) + (!mrow && n(sl.count) > shown.length ? '<span class="ts-ao ao-ex">ขายเพิ่ม ' + (n(sl.count) - shown.length) + ' รายการ</span>' : '') : n(sl.total) > 0 ? '<span class="ts-ao ao-ex">ขายเพิ่ม ' + n(sl.count) + ' รายการ <b>+' + money(sl.total) + '</b></span>' + (n(sl.due) > 0 ? '<div class="ts-tel">รอเก็บ ' + money(sl.due) + '</div>' : '') : '<span style="color:var(--zn400)">&mdash;</span>';
       var cx = !!c.not_counted;
       mbody += '<tr class="' + (cx ? 'ts-cxl' : (n(c.due) > 0 ? 'need' : '')) + '" data-ops-ts-collect="' + e(r.id) + '">'
         + '<td><span class="ts-vch">' + e(r.voucher) + '</span></td>'
@@ -642,7 +655,7 @@
         + '<td><div class="ts-lead">' + e(b.lead_pax || '—') + '</div><div class="ts-tel">' + e(b.lead_phone || '') + '</div></td>'
         + '<td><div style="font-size:11px">' + e(b.hotel_name || '—') + '</div><div class="ts-tel">' + (van ? e(vanName(van)) : 'มาเอง') + (boat ? ' · ' + e(boatName(boat)) : '') + '</div></td>'
         + '<td class="ts-aocol">' + sale + '</td>'
-        + '<td class="ts-mono" style="font-size:10.5px">' + whoCellHtml(mrow, items) + '</td>'
+        + '<td class="ts-mono" style="font-size:10.5px">' + whoCellHtml(mrow, shown) + '</td>'
         + '<td>' + chips + slipCell(r, S.date) + '</td>'
         + '<td class="r ts-mono" style="font-weight:800">' + (cx ? '<span style="text-decoration:line-through;opacity:.45">' + money(c.target) + '</span>' : money(c.target))
           + '<div class="ts-tel">' + (cx ? 'ไม่นับ · เก็บไม่ได้' : e(parts.join(' · '))) + '</div></td>'
