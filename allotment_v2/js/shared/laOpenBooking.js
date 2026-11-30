@@ -9,6 +9,7 @@
    o.date      'YYYY-MM-DD' · By Trip day; also moves the By Trip month strip there · absent = keep
    o.route     route id, or null to clear the programme filter · absent = keep
    o.citytour  true = the "Transfer / City Tour" Booking page (laOpenBooking only)
+   o.detail    a booking's legacy id: open its detail page (laOpenBooking only)
    Any open booking detail / new-booking form / edit is closed, as every jump-in did.
 
    _bkV2 is a top-level var in 08-app.js (also window._bkV2) and _bkV2T2Cursor a top-level let (NOT on window: setting
@@ -44,5 +45,8 @@ function laOpenBooking(o){
   // a different page (or the other Booking page) → nav() switches and draws; already there → draw in place
   if(el && !el.classList.contains('active') && typeof nav === 'function') nav(el);
   else if(typeof bookingV2Render === 'function') bookingV2Render();
+  /* §vue2d · o.detail = a booking's legacy id (the server row's external_id, else its id): open its detail. The ops adapter
+     (40-ops-bookings.js) reads it from the server first when this browser does not hold it. */
+  if(o.detail && typeof bookingV2OpenDetail === 'function'){ try{ bookingV2OpenDetail(String(o.detail)); }catch(e){ console.warn('[laOpenBooking] detail failed', e); } }
   return true;
 }
