@@ -2987,6 +2987,11 @@ function laMySalesId(){ return (window.LA_ME && window.LA_ME.salesId) || null; }
 function laSalesScoped(){ const me = window.LA_ME||{}; return !!(me.salesId && me.role !== 'admin'); }
 /* §agView (2026-11-30) · สิทธิ์ act-agview = เซลล์เห็นชื่อ Agent จริงของเซลล์ท่านอื่น (แทน "Agent อื่น") · ไม่มีสิทธิ์ = เหมือนเดิม */
 function laSeeOtherAgents(){ const me = window.LA_ME||{}; return Array.isArray(me.actions) && me.actions.indexOf('act-agview')>=0; }
+/* §agNames (2026-11-30) · server gives a sales login only its own agents (GET /v1/agents), so other sales' agents showed as a raw id.
+   ops/10-ops-catalogue.js fills LA_AGENT_NAMES from GET /v1/agents?names=all (id/name/color only) for act-agview logins.
+   Kept apart from SB_AGENTS on purpose: the sales Agent List, rates and scope checks must not see these. Display only. */
+window.LA_AGENT_NAMES = window.LA_AGENT_NAMES || {};
+function laAgentNameOf(id){ if(!id || !laSeeOtherAgents()) return null; return window.LA_AGENT_NAMES[id] || null; }
 /* กรอง list ของเอเยนต์ให้เหลือเฉพาะของตัว (ถ้าถูก scope) · ตัวเดียวใช้ทุกที่ที่โชว์รายชื่อเอเยนต์ */
 function laScopeAgents(list){
   if(!Array.isArray(list)) return list;
@@ -75079,7 +75084,7 @@ function pc2CSS3(S){
       var row = { id: id, i: ROWS.length, vc: txt(cell(C.vc)) || b.voucherRef || '', name: b.leadPax || txt(cell(C.cu)), px: px, tot: tot, tm: tmT, t1: t1, t2: t2,
                   pk: pk, rm: rm, zn: zn, zk: zk, bt: bt, van: van, vid: vid, ao: ao, sq: sq, cx: /\bt2-cxl\b/.test(cls), rc: rc, route: '', date: date, rid: (t && t.routeId) || '' };
       try{ var rr = (t && typeof getRoute === 'function') ? getRoute(t.routeId) : null; row.route = (rr && rr.name) || ''; }catch(e){}
-      try{ var ag = (b.agentId && typeof sbGetAgent === 'function') ? sbGetAgent(b.agentId) : null; row.ag = (ag && ag.name) || b.agentName || (b.source === 'b2c' ? 'B2C' : ''); }catch(e){ row.ag = ''; }   /* §bkMobEd */
+      try{ var ag = (b.agentId && typeof sbGetAgent === 'function') ? sbGetAgent(b.agentId) : null; var agN = (!ag && typeof laAgentNameOf === 'function') ? laAgentNameOf(b.agentId) : null; row.ag = (ag && ag.name) || (agN && agN.name) || b.agentName || (b.source === 'b2c' ? 'B2C' : ''); }catch(e){ row.ag = ''; }   /* §bkMobEd */
       if(sales){
         var sa = null; try{ sa = (b.agentId && typeof sbGetAgent === 'function') ? sbGetAgent(b.agentId) : null; }catch(e){}
         var my = (typeof window.laMySalesId === 'function') ? window.laMySalesId() : null;

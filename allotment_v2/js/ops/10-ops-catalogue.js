@@ -203,6 +203,23 @@
     w.__ops = true; window.agRenderDetail = w;
   }
 
+  /* §agNames (2026-11-30) · act-agview sales login: names of every agent for By trip (server: GET /v1/agents?names=all,
+     id/code/name/color/market_id only). Not awaited, never blocks boot. An older server ignores names=all and answers the
+     scoped list, which only refills names already known. Redraws By trip once when it lands. */
+  function loadAgentNames(){
+    try{
+      if(window.__laEmbedToken || typeof laSeeOtherAgents !== 'function' || !laSeeOtherAgents()) return;
+      if(typeof laSalesScoped === 'function' && !laSalesScoped()) return;
+      O.get('/v1/agents', { active: 'all', names: 'all' }).then(function(r){
+        var map = {}; ((r && r.agents) || []).forEach(function(a){ if(a && a.id) map[a.id] = { name: a.name || a.code || a.id, color: a.color || null }; });
+        window.LA_AGENT_NAMES = map;
+        try{ console.log('[ops] agent names · ' + Object.keys(map).length); }catch(_){}
+        var v = document.getElementById('view-booking');
+        if(v && v.offsetParent !== null && typeof bookingV2Render === 'function') bookingV2Render();
+      }, function(e){ try{ console.warn('[ops] agent names failed', e && e.message); }catch(_){} });
+    }catch(_){}
+  }
+
   function load(){
     var from = O.shift(O.today(), -CAL_BACK), to = O.shift(O.today(), CAL_AHEAD);
     return Promise.all([
@@ -227,6 +244,7 @@
       if(typeof SB_AGENTS !== 'undefined') replaceWith(SB_AGENTS, (r[4] && r[4].agents) || [], mapAgentSummary, agentDefaults);
       if(O.contractClock && r[4]) O.contractClock.put(r[4].expiring_count);   // F4: the nav badge number
       O.agentGapCounts = (r[4] && r[4].gap_counts) ? Object.assign({}, r[4].gap_counts) : null;   // w6-d: the server's chip counts (94-ops-agents-w6.js); dropped by a write to an agent
+      loadAgentNames();
       try{ console.log('[ops] catalogue · ' + routes.length + ' routes · ' + boats.length + ' boats · ' + ((r[4] && r[4].agents) || []).length + ' agents'); }catch(_){}
     });
   }
