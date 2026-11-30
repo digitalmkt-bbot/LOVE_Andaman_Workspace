@@ -33,7 +33,10 @@ copy. `tools/sync-upstream.mjs` merges per function instead, driven by `tools/re
    - *Moved functions changed upstream* — `ported` = auto three-way merged into our file; `(merged with our
      edits)` = we had changed that function too, check the result; `CONFLICT` = hand resolve.
      `OUR FILE MISSING` / `OUR FN NOT FOUND` = manifest is stale (file renamed/rewritten) — fix the manifest
-     entry or port by hand from `git diff <from>..origin/lk-inbox`.
+     entry or port by hand from `git diff <from>..origin/lk-inbox`. **Or we deleted it on purpose** (dead code
+     removed by the Vue migration, §vue1: `git log --diff-filter=D -- <file>`): its manifest entry is kept so the
+     function stays cut out of upstream's 08-app.js. Then ignore the upstream change unless something on our
+     side calls the function again.
    - *New upstream functions -> new files* — each gets a file + `<script>` tag before `js/09-action-board.js`.
      **`LOAD ORDER` warning** = upstream calls it from top-level code in 08-app.js; its tag must move above
      `08-app.js` next to `bookingV2LocalYMD.js` (see the §loadOrder comment in the HTML), else 08-app.js dies
