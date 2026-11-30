@@ -71259,6 +71259,16 @@ function bkVcCSS(){
 
 /* §vc2b (2026-10-09) · right column: one "For staff only" card + one Activity timeline
    (was 5 separate cards + Activity + History). Same facts, same sources, one place to read. */
+/* §b2cActor (2026-11-30) · owner: show the real B2C person instead of lk_service.
+   Love Kingdom orders are written by the sync login (lk_service / "Love Kingdom Service"); B2C's booked_by_name is in
+   createdBy ("Submitted by"). On a B2C booking, a sync-account name reads as that person, marked "(B2C)". */
+function bkB2CActor(bk, by){
+  var s=String(by||'').trim();
+  var b2c=bk && (/^b2c_/i.test(String(bk.id||'')) || bk.agentId==='a_b2c' || (bk.srvFlags&&bk.srvFlags.isB2C===true));
+  var sys=/(^|[._\s-])(service|sync|system|bot)$/i.test(s);
+  var who=String((bk&&bk.createdBy)||'').trim();
+  return (b2c && sys && who && !/(^|[._\s-])(service|sync|system|bot)$/i.test(who)) ? who+' (B2C)' : s;
+}
 function bkVcStaffCard(bk){
   var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
   var MUT='#6B7693', NAVY='#0B1E5B', MONO="font-family:'DM Mono',monospace;";
@@ -71321,7 +71331,7 @@ function bkVcStaffCard(bk){
     +row('Voucher ref', esc(bk.voucherRef||''))
     +row('Booked', esc(bkVcDate(bkDate)), esc([lead,mk].filter(Boolean).join(' · ')))
     +row('Submitted by', esc(bk.createdBy||''))
-    +row('Confirmed by', esc(bk.confirmedBy||''), '', '#0F6E56')
+    +row('Confirmed by', esc(bkB2CActor(bk, bk.confirmedBy)), '', '#0F6E56')
     +row('Payment', payV, paySub)
     +row('Cash on tour', cotV, cotSub, '#7A4300')
     +sec('Price')+'<div style="margin-top:4px">'+price+'</div>'
@@ -71336,7 +71346,7 @@ function bkVcActivityCard(bk){
   if(!hist.length && bk.rebook) hist.push({at:bk.rebook.at,tag:'Reschedule',text:'Rescheduled · '+bk.rebook.from+' → '+bk.rebook.to+(bk.rebook.reason==='weather'?' (weather)':''),by:''});
   var has=function(tag){ return hist.some(function(h){ return h&&h.tag===tag; }); };
   hist.forEach(function(h){ if(!h) return; var tc=(typeof bookingV2HistTagColor==='function')?bookingV2HistTagColor(h.tag):null;
-    ev.push({at:h.at, t:h.tag||'Update', d:h.text||'', by:(h.by&&h.by!=='—')?h.by:'', c:(tc&&tc[1])||'#8E96B5'}); });
+    ev.push({at:h.at, t:h.tag||'Update', d:h.text||'', by:(h.by&&h.by!=='—')?bkB2CActor(bk, h.by):'', c:(tc&&tc[1])||'#8E96B5'}); });
   /* the three fixed events of the old Activity card · only when the history log does not already carry them */
   if(!has('Created') && bk.createdAt) ev.push({at:bk.createdAt, t:'Created', d:'', by:bk.createdBy||'', c:'#2E9C78'});
   if(foc && foc.requestedAt && !has('FOC')) ev.push({at:foc.requestedAt, t:'FOC requested', d:(foc.count||0)+' pax', by:foc.requestedBy||'', c:'#D9952B'});
