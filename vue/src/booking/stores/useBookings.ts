@@ -4,7 +4,7 @@
 import { defineStore } from 'pinia';
 import { api } from '../../core/api';
 import type { BookingKind } from './useBookingUi';
-import type { CalendarAnswer, CalendarDay, MonthStats, RouteAvg } from '../calendar/types';
+import type { AvailDay, CalendarAnswer, CalendarDay, ClosureSummary, MonthStats, RouteAvg } from '../calendar/types';
 
 export type { MonthStats } from '../calendar/types';
 
@@ -16,6 +16,11 @@ export const useBookings = defineStore('bookings', {
     months: {} as Record<Key, CalendarAnswer>,
     loading: {} as Record<Key, boolean>,
     error: {} as Record<Key, string>,
+    /** the Selected Day's seats per route (GET /v1/availability) and closed trips (GET /v1/weather-closures), by date */
+    avail: {} as Record<string, AvailDay[]>,
+    closures: {} as Record<string, ClosureSummary[]>,
+    dayLoading: {} as Record<string, boolean>,
+    dayError: {} as Record<string, string>,
   }),
   getters: {
     month: (s) => (kind: BookingKind, ym: string): CalendarAnswer | null => s.months[key(kind, ym)] ?? null,
@@ -43,7 +48,25 @@ export const useBookings = defineStore('bookings', {
         this.loading[k] = false;
       }
     },
+    /** the Selected Day's seats and closed trips · two small reads for that one date */
+    async loadDay(date: string): Promise<void> {
+      if (this.dayLoading[date]) return;
+      this.dayLoading[date] = true;
+      try {
+        const [a, c] = await Promise.all([
+          api.get<{ days?: AvailDay[] }>('/v1/availability', { from: date, to: date }),
+          api.get<{ weather_closures?: ClosureSummary[] }>('/v1/weather-closures', { from: date, to: date }),
+        ]);
+        this.avail[date] = (a && a.days) || [];
+        this.closures[date] = ((c && c.weather_closures) || []).filter((x) => !x.reopened_at);
+        delete this.dayError[date];
+      } catch (e) {
+        this.dayError[date] = (e as Error)?.message || String(e);
+      } finally {
+        this.dayLoading[date] = false;
+      }
+    },
     /** drop what is held so the next read is fresh */
-    forget(): void { this.months = {}; this.error = {}; },
+    forget(): void { this.months = {}; this.error = {}; this.avail = {}; this.closures = {}; },
   },
 });

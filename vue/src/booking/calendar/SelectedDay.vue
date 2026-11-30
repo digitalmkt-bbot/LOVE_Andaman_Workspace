@@ -1,9 +1,11 @@
-<!-- Selected Day panel (legacy bkV2RenderSelDay), first part: title, the week's total and each programme's card head, from the
-     server's calendar days. The per-trip rows, seat locks and the day's booking list come with Phase 2b. -->
+<!-- Selected Day panel (legacy bkV2RenderSelDay): title, the week's total, each programme's card (head from the server's calendar
+     day; trip rows from TripRows), the day's seat locks (SeatLocks) and "Open day's bookings" (legacy By Trip). -->
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { CalendarDay, DayFamily, PaxSplit, RouteAvg } from './types';
+import type { AvailDay, CalendarDay, ClosureSummary, DayFamily, MatrixFamily, PaxSplit, RouteAvg } from './types';
 import { reasonLook } from './reasons';
+import TripRows from './TripRows.vue';
+import SeatLocks from './SeatLocks.vue';
 
 const props = defineProps<{
   date: string | null;
@@ -12,8 +14,31 @@ const props = defineProps<{
   week: (CalendarDay | null)[];
   families: RouteAvg[];
   today: string;
+  /** the month answer's matrix: each programme's routes with their pax per day */
+  matrix: MatrixFamily[];
+  /** the day's seats per route and closed trips (null while they load) */
+  avail: AvailDay[] | null;
+  closures: ClosureSummary[] | null;
 }>();
-const emit = defineEmits<{ (e: 'open', date: string): void }>();
+const emit = defineEmits<{ (e: 'open', date: string): void; (e: 'locks'): void }>();
+
+const variantsOf = computed(() => new Map(props.matrix.map((m) => [m.family_id, m.variants])));
+const availBy = computed(() => new Map((props.avail ?? []).map((a) => [a.route_id, a])));
+const closureBy = computed(() => new Map((props.closures ?? []).map((c) => [c.route_id, c])));
+const routeNames = computed(() => {
+  const m = new Map<string, { name: string; color: string }>();
+  for (const f of props.matrix) for (const v of f.variants) m.set(v.route_id, { name: v.name, color: f.color });
+  return m;
+});
+/* a struck programme's chips: what became of the pax of its closed trips (GET /v1/weather-closures) */
+function closedSplit(f: DayFamily) {
+  const out = { rescheduled: 0, cancelled: 0, pending: 0, total: 0, any: false };
+  for (const rid of f.closed_routes ?? []) {
+    const c = closureBy.value.get(rid); if (!c) continue;
+    out.any = true; out.rescheduled += c.pax.rescheduled; out.cancelled += c.pax.cancelled; out.pending += c.pax.pending; out.total += c.pax.total;
+  }
+  return out;
+}
 
 const utc = (d: string) => new Date(d + 'T00:00:00Z');
 const label = computed(() => props.date ? utc(props.date).toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) : '');
@@ -89,14 +114,21 @@ const gross = (f: DayFamily) => f.total + (f.cut?.total ?? 0);
               <div v-if="f.orphan" style="font-size:9.5px;font-weight:700;color:#B4560A;margin-top:2px">Closed this day · move or cancel these bookings</div>
             </div>
             <div style="text-align:right;flex-shrink:0">
-              <div :style="{ fontFamily: `'DM Mono',monospace`, fontWeight: 700, fontSize: '18px', color: f.all_closed ? '#A32D2D' : 'var(--ink)', letterSpacing: '-.02em' }">{{ f.all_closed ? gross(f) : f.total }}</div>
+              <div :style="{ fontFamily: `'DM Mono',monospace`, fontWeight: 700, fontSize: '18px', color: f.all_closed ? '#A32D2D' : 'var(--ink)', letterSpacing: '-.02em' }">{{ f.all_closed ? (closedSplit(f).any ? closedSplit(f).total : gross(f)) : f.total }}</div>
               <div v-if="f.all_closed" style="font-size:8px;color:#9a3b30;text-transform:uppercase;letter-spacing:.04em">original</div>
             </div>
           </div>
+          <div v-if="f.all_closed && closedSplit(f).any" style="display:flex;gap:5px;flex-wrap:wrap;padding:7px 12px;background:#fff">
+            <span style="font-size:10px;font-weight:600;background:#E6F1FB;color:#185FA5;padding:2px 8px;border-radius:6px">↻ Rescheduled {{ closedSplit(f).rescheduled }}</span>
+            <span style="font-size:10px;font-weight:600;background:#FCEBEB;color:#A32D2D;padding:2px 8px;border-radius:6px">✕ Cancelled {{ closedSplit(f).cancelled }}</span>
+            <span v-if="closedSplit(f).pending > 0" style="font-size:10px;font-weight:600;background:#FBF0DD;color:#7A4A00;padding:2px 8px;border-radius:6px">… Pending {{ closedSplit(f).pending }}</span>
+          </div>
+          <TripRows :variants="variantsOf.get(f.family_id) ?? []" :date="date" :avail="availBy" :closures="closureBy" :loading="avail === null" />
         </div>
         <div v-if="!cards.length" class="bkv2-rd-empty-msg">No routes ran on this day</div>
       </template>
-      <div class="bkv2-rd-actions">
+      <SeatLocks :avail="avail ?? []" :names="routeNames" :loading="avail === null" @manage="emit('locks')" />
+      <div v-if="day && (day.total > 0 || cards.length)" class="bkv2-rd-actions">
         <button type="button" class="pri" @click="emit('open', date)">Open day's bookings →</button>
       </div>
     </template>

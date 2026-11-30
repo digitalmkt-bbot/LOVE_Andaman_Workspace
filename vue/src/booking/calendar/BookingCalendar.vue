@@ -46,6 +46,11 @@ function load(all = false) {
   ready.value = api.enabled();
   if (!ready.value) return;
   for (const ym of monthsShown.value) if (all || !data.month(ui.kind, ym)) void data.loadMonth(ui.kind, ym);
+  const d = ui.selectedDate;
+  if (d && (all || !data.avail[d])) void data.loadDay(d);
+}
+function openLocks() {
+  try { window.laOpenBooking?.({ tab: 'locks' }); } catch (e) { console.warn('[laVue] open Seat Locks failed', e); }
 }
 function openDay(date: string) {
   try { window.laOpenBooking?.({ tab: 'bytrip', date, route: null }); } catch (e) { console.warn('[laVue] open By Trip failed', e); }
@@ -57,7 +62,7 @@ onMounted(() => {
   load(true);
   // a burst of saves (a bulk edit, the feed catching up) becomes one read of each month on screen
   stop = onDataChange((c) => {
-    if (!monthsShown.value.some((ym) => touchesMonth(c, ym))) return;
+    if (!monthsShown.value.some((ym) => touchesMonth(c, ym)) && !(ui.selectedDate && (!c.days || c.days.includes(ui.selectedDate)))) return;
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => load(true), 400);
   });
@@ -65,6 +70,7 @@ onMounted(() => {
 onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); });
 watch(() => [ui.kind, ui.month], () => load(true));
 watch(monthsShown, () => load(false));
+watch(() => ui.selectedDate, () => load(false));
 </script>
 
 <template>
@@ -105,7 +111,9 @@ watch(monthsShown, () => load(false));
           <MonthGrid :month="ui.month" :days="answer.days" :families="answer.route_avgs" :filter="ui.calFams"
             :selected="ui.selectedDate" :today="today" :loading="loading" @pick="ui.selectDay" @open="openDay" />
         </div>
-        <SelectedDay :date="ui.selectedDate" :day="selDay" :week="week" :families="answer.route_avgs" :today="today" @open="openDay" />
+        <SelectedDay :date="ui.selectedDate" :day="selDay" :week="week" :families="answer.route_avgs" :today="today"
+          :matrix="answer.matrix?.families ?? []" :avail="ui.selectedDate ? (data.avail[ui.selectedDate] ?? null) : null"
+          :closures="ui.selectedDate ? (data.closures[ui.selectedDate] ?? null) : null" @open="openDay" @locks="openLocks" />
       </div>
     </template>
   </div>

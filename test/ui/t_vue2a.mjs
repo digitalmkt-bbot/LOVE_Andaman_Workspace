@@ -46,13 +46,25 @@ const setup = await page.evaluate(() => {
   const route_avgs = fams.map((f) => ({ family_id: f.id, name: f.name, color: f.color, pax: 10, bookings: 3, days_ran: 2, variants: 1, per_week: 2, per_day: 5 }));
   const stats = { pax: 1234, bookings: 56, confirmed: 50, confirmed_pax: 1200, unconfirmed: 6, unconfirmed_pax: 34, foc_waiting_bookings: 0, avg_per_day: 40,
     avg_per_week: 280, weeks_in_month: 5, busiest: { date: ym + '-14', pax: 99 }, quietest: { date: ym + '-02', pax: 1 }, revenue: 0, today: null };
-  window.__cal = { days, stats, route_avgs, matrix: null };
+  // matrix: each programme's routes and their pax per day (the Selected Day's trip rows); a programme's pax all on its first route
+  const matrix = { day_totals: [], families: fams.map((f) => ({ family_id: f.id, name: f.name, color: f.color, cells: [],
+    variants: (bookingV2FamilyRoutes(f.id) || []).map((r, ri) => ({ route_id: r.id, name: r.name || r.id, sum: 0,
+      cells: days.map((d) => { const x = d.families.find((y) => y.family_id === f.id); return { date: d.date, total: ri === 0 && x ? x.total + x.cut.total : 0, open: true, state: 'pax', foc_pending: false }; }) })) })) };
+  window.__cal = { days, stats, route_avgs, matrix };
+  window.__firstRoute = (bookingV2FamilyRoutes(fams[0].id) || [])[0]?.id;
   window.__calls = 0;
   O.enabled = () => true; O.state.loaded = true;
   const g = O.get;
   O.get = (p, q) => {
     if (p === '/v1/bookings/calendar') { window.__calls++; return Promise.resolve(window.__cal); }
     if (/^\/v1\/bookings\b/.test(p)) return Promise.resolve({ bookings: [], items: [], total: 0, next: null });
+    // the Selected Day's seats: one route with a boat, booked seats and a lock; the Vue panel asks for one day
+    if (p === '/v1/availability' && q && q.from && q.from === q.to) {
+      return Promise.resolve({ days: [{ route_id: window.__firstRoute, service_date: q.from, open: true, booked_pax: 12, locked_pax: 6, available_seats: 18, charter_pax: 0,
+        deployments: [{ boat_id: 'b1', capacity: 36, chartered: false }] }] });
+    }
+    if (p === '/v1/availability') return Promise.resolve({ days: [] });
+    if (p === '/v1/weather-closures') return Promise.resolve({ weather_closures: [] });
     return g(p, q);
   };
   return { ym, fams: fams.length, orphan: orphanDone, all: allDone, cut: cutDone };
@@ -113,6 +125,15 @@ await dayEl.click({ force: true }).catch(() => page.evaluate((d) => document.que
 await page.waitForTimeout(250);
 ok(await page.$eval('#bkvue-host .bkv2-cal-cell[data-date="' + setup.ym + '-12"]', (c) => c.classList.contains('sel')), 'clicked day is selected');
 ok(/Week total/.test(await page.$eval('#bkvue-host .bkv2-selday', (n) => n.innerText)), 'Selected Day shows the week total');
+const sd = await page.waitForFunction(() => /12\/36/.test(document.querySelector('#bkvue-host .bkv2-selday')?.innerText || ''), null, { timeout: 5000 }).then(() => true, () => false);
+ok(sd, 'a trip row with its seats bar (12/36 from the server)');
+ok(/🔒 6/.test(await page.$eval('#bkvue-host .bkv2-selday', (n) => n.innerText)), "the day's seat lock is listed");
+await page.evaluate(() => [...document.querySelectorAll('#bkvue-host .bkv2-selday button')].find((b) => /Lock seats/.test(b.textContent)).click());
+await page.waitForTimeout(500);
+ok(await page.evaluate(() => document.querySelector('.nav-item.active')?.dataset.view === 'booking' && _bkV2.tab === 'locks'), '"Lock seats" opens legacy Booking › Seat Locks');
+await goView(page, 'booking-vue', 600);
+await page.evaluate((d) => document.querySelector('#bkvue-host .bkv2-cal-cell[data-date="' + d + '"]').click(), setup.ym + '-12');
+await page.waitForTimeout(300);
 await page.evaluate((d) => document.querySelector('#bkvue-host .bkv2-cal-cell[data-date="' + d + '"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), setup.ym + '-12');
 await page.waitForTimeout(600);
 const st = await page.evaluate(() => [document.querySelector('.nav-item.active')?.dataset.view, _bkV2.tab, _bkV2.filterDate].join(' '));
