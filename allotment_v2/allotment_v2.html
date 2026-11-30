@@ -15,8 +15,8 @@
 <link rel="icon" href="/allotment_v2/assets/favicon.ico">
 <link rel="apple-touch-icon" sizes="180x180" href="/allotment_v2/assets/favicon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Quicksand:wght@500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/01-base.css?v=a0c2ffdb">
-<link rel="stylesheet" href="css/02-skins.css?v=906b94d2">
+<link rel="stylesheet" href="css/01-base.css?v=3fc02ce7">
+<link rel="stylesheet" href="css/02-skins.css?v=d91b3461">
 <!-- §dashV3 · สกิน liquid-glass ของ Dashboard เดิมถูกลบทั้งบล็อก
      มันทาทับดีไซน์เก่าที่ไม่มีอยู่แล้ว (พื้นครีมไล่สี · การ์ดขาวฝ้า ·
      แผ่นเขียว Bookings overview · แผ่นน้ำตาล Bookings/day)
@@ -98,6 +98,11 @@
     <div class="nav-item" data-view="booking" onclick="nav(this)" style="border-left:2px solid rgba(130,210,170,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2z"/><path d="M9 11l2 2 4-4"/></svg>
       Booking
+    </div>
+    <!-- §vue0 (2026-11-30) · Booking v2 → Vue preview · admins only until Phase 2 · mounted by js/vue/booking-vue.js -->
+    <div class="nav-item" data-view="booking-vue" data-adminonly="1" onclick="nav(this)" style="border-left:2px solid rgba(130,210,170,.25);padding-left:9px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4h4l6 10 6-10h4L12 21z"/></svg>
+      Booking (Vue)
     </div>
     <div class="nav-item" data-view="booking" data-citytour="1" onclick="nav(this)" style="border-left:2px solid rgba(130,210,170,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 21h20"/><rect x="3" y="10" width="5" height="11"/><rect x="9" y="4" width="6" height="17"/><rect x="16" y="13" width="5" height="8"/><path d="M11 8h2M11 12h2M11 16h2"/></svg>
@@ -856,6 +861,10 @@
       <!-- ════════ Booking · Linear list page (rendered by bookingV2RenderList) ════════ -->
       <div id="bkv2-host"></div>
     </div>
+    <!-- §vue0 · Booking v2 → Vue · its own page beside #view-booking, never drawn into #bkv2-host -->
+    <div id="view-booking-vue" class="view">
+      <div id="bkvue-host"><div style="padding:24px;font-size:12px;color:var(--ink-soft,#888)">Booking (Vue) is not built here · run <code>npm run build:vue</code></div></div>
+    </div>
 
     <!-- ════════ Pickup Setup · admin UI for areas + time matrix ════════ -->
     <div id="view-pickup-setup" class="view">
@@ -1583,7 +1592,7 @@
 <!-- Dropdown portal — fixed to body, floats above everything -->
 <div id="dd-portal"></div>
 
-<script src="js/04-data-core.js?v=ddd158f3"></script>
+<script src="js/04-data-core.js?v=7ad9cf8e"></script>
 
 <!-- ══ FLEET MODALS ══ -->
 <div class="modal-overlay" id="fl-modal-equip">
@@ -4144,6 +4153,7 @@
 <script src="js/ops/96-ops-not-yet.js?v=2fa0b099"></script>
 <script src="js/ops/89-ops-backup.js?v=2824901d"></script>
 <script src="js/ops/90-ops-boot.js?v=bootpar1"></script>
+<script src="js/vue/booking-vue.js"></script>
 <script src="js/11-router.js?v=34bea09a"></script>
 </body>
 </html>
