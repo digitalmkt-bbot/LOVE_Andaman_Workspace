@@ -121,3 +121,16 @@ Booking v2 (`#view-booking` → `bookingV2Render`, tabs cal/bytrip/all/locks/app
 Fleet: Boat Operation (`renderOp`), Transfer Fleet (`renderVehicles`), Van Job Orders / ใบงานรถ (`renderVanJobs`), Pickup Setup (`renderPickupSetup`), Maintenance / Incidents / Engines / Gearboxes / Propellers / Projects.
 
 Per-domain legacy behaviour: `allotment_v2/docs/workflows/`. These describe how the legacy browser behaves, not how operation-backend works.
+
+## 7. Vue (Booking v2 migration)
+
+Booking v2 is moving to Vue 3 + TypeScript + Pinia one sub-area at a time (plan: the "Booking v2 → Vue Migration Plan" doc). Each Vue page runs **beside** its legacy page, both live, on the same server data; the legacy page is deleted once staff trust the Vue one. No feature flag.
+
+- **Source:** `vue/src/` · `core/` (shared: `api.ts`, `changes.ts`) · `booking/<area>/` (components) · `booking/stores/` (one Pinia store per concern) · tests next to the code as `*.test.ts`.
+- **Build:** `npm run build:vue` → one classic IIFE script `allotment_v2/js/vue/booking-vue.js` (global `laVue`), loaded after `js/ops/` and before `11-router.js`. Not committed (`.gitignore`); Railway's `build:deploy` builds it, then `tools/build-assets.mjs` stamps its `?v=`. No manual `?v=` for Vue. `npm run dev:vue` rebuilds on save.
+- **Checks:** `npm run typecheck:vue` · `npm run test:vue` (Vitest) · `npm run test:vue0` (Playwright: mount, refresh, unmount).
+- **Pages:** a Vue page is its own sidebar item + `.view` (`#view-booking-vue` → `#bkvue-host`), registered in `PAGES` in `vue/src/main.ts`. `nav()` calls `laVue.route(view)` on every switch: mount on enter, unmount on leave. Never draw into a legacy host or call a legacy render function.
+- **Server:** only through `core/api.ts` (wraps `window.laOps`: token, 401, shared GET cache, `If-Match`, `queue`, `fail`). Never `fetch()`. No business rule in Vue: if a screen needs one, add or use a server view.
+- **Refresh:** `onDataChange()` in `core/changes.ts` wraps `laOps.onWrite`, which fires on this window's saves and on everyone else's via `/v1/changes`. Debounce and read again; use `touchesMonth`/`days` to skip unrelated saves. There is no separate event bus.
+- **Legacy globals:** only what `vue/src/env.d.ts` declares. Never read `SB_BOOKINGS` or `_bkV2`.
+- **Look:** no `<style>` in components; reuse the legacy classes from `css/01-base.css` and the skins so both tabs look the same.

@@ -68,3 +68,6 @@ _to_delete/
 
 # UI parity run output (test/uiparity/run.mjs) · the report worth keeping is copied to docs/ui-parity/
 test/uiparity/out/
+
+# ── Vue build output (npm run build:vue · built on Railway by build:deploy, never committed) ──
+allotment_v2/js/vue/

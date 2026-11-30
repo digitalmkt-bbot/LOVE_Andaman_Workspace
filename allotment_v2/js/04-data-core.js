@@ -1191,6 +1191,7 @@ function nav(el){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   el.classList.add('active');
   try{ flNavMergeSync(view); setTimeout(function(){ try{ flNavMergeSync(view); }catch(_){} },0); }catch(e){}   /* §flNavMerge */
+  try{ if(typeof laVue!=='undefined' && laVue && typeof laVue.route==='function') laVue.route(view); }catch(e){ console.warn('[laVue] route failed', e); }   /* §vue0 · mounts a Vue page, unmounts it on leave */
   const viewEl=document.getElementById('view-'+actualView);
   if(viewEl) viewEl.classList.add('active');
   // fleet views
