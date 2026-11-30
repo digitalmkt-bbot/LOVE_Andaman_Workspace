@@ -4,7 +4,7 @@ function bookingV2NewBooking(){
   if(typeof window.laGuardEdit==='function' && !window.laGuardEdit('operations')) return;
   _bkV2.newBooking = {
     code: bookingV2GenerateBookingCode(),
-    bookingDate: new Date().toISOString().slice(0,10),   // วันที่จอง · default = วันนี้ · editable
+    bookingDate: bookingV2LocalYMD(new Date()),   // วันที่จอง · default = วันนี้ · editable
     createdBy: '',              // Submitted by · keyed manually (NOT auto)
     confirmedBy: bookingV2LoginUser(), // Confirmed by · auto = logged-in user from the start (editable)
     voucherRef: '',             // agent's voucher reference (optional · e.g. 'AT-VC-25060042')

@@ -62,12 +62,30 @@
       return send2(method, path, body, headers).then(function(r){ leave(); return r; }, function(e){ leave(); throw e; }); }
     return send2(method, path, body, headers);
   }
+  /* §writeTimeout (2026-11-30) · a write had no time limit, and writes go one at a time (queue): on a weak signal one request
+     that never answers held every later save behind "Saving..." (a check-in tick, the next cell) with nothing said. Now a
+     write that has no answer after WRITE_TIMEOUT_MS is given up: its caller gets an error like any refusal (code 'timeout',
+     the red toast says the change may not be saved) and the queue goes on. Reads keep no limit: they hold nobody, and a
+     long report may take its time. Production writes answer in 0.1-1 s (Railway http log), so 60 s is only ever a dead line. */
+  var WRITE_TIMEOUT_MS = 60000;
   function send2(method, path, body, headers){
     var opts = { method: method, headers: Object.assign({}, headers || {}) };
     if(body !== undefined){ opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+    var ctl = null, timer = null, timedOut = false;
+    if(method !== 'GET' && typeof AbortController === 'function'){
+      ctl = new AbortController(); opts.signal = ctl.signal;
+      timer = setTimeout(function(){ timedOut = true; try{ ctl.abort(); }catch(_){} }, WRITE_TIMEOUT_MS);
+    }
+    var done = function(){ if(timer){ clearTimeout(timer); timer = null; } };
     return window.laOpsFetch(path, opts).then(function(r){
-      if(r.status === 204) return { status: 204, ok: true, text: '' };
-      return r.text().then(function(t){ return { status: r.status, ok: r.ok, text: t }; });
+      if(r.status === 204){ done(); return { status: 204, ok: true, text: '' }; }
+      return r.text().then(function(t){ done(); return { status: r.status, ok: r.ok, text: t }; });
+    }).catch(function(e){
+      done();
+      if(!timedOut) throw e;
+      var te = new Error('\u0e40\u0e0b\u0e34\u0e23\u0e4c\u0e1f\u0e40\u0e27\u0e2d\u0e23\u0e4c\u0e44\u0e21\u0e48\u0e15\u0e2d\u0e1a\u0e43\u0e19 ' + Math.round(WRITE_TIMEOUT_MS / 1000) + ' \u0e27\u0e34 (\u0e40\u0e19\u0e47\u0e15\u0e0a\u0e49\u0e32\u0e2b\u0e23\u0e37\u0e2d\u0e2b\u0e25\u0e38\u0e14) \u00b7 \u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e19\u0e35\u0e49\u0e2d\u0e32\u0e08\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e16\u0e39\u0e01\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01 \u0e15\u0e23\u0e27\u0e08\u0e41\u0e25\u0e49\u0e27\u0e25\u0e2d\u0e07\u0e43\u0e2b\u0e21\u0e48');
+      te.name = 'LaOpsError'; te.status = 0; te.code = 'timeout'; te.path = method + ' ' + path; te.body = null;
+      throw te;
     });
   }
   function answer(res, method, path){
@@ -235,12 +253,19 @@
   /* one write at a time · a failed job doesn't block the next one */
   var chain = Promise.resolve();
   var inQueue = 0;
+  /* §writeTimeout · a save still waiting after SLOW_SAVE_MS says so on the badge, so "Saving..." that stays is explained */
+  var SLOW_SAVE_MS = 8000, slowTimer = null, slowSave = false;
   function queue(fn){
     inQueue++; savingBadge();
     var p = chain.then(function(){ return fn(); });
     chain = p.catch(function(){});
-    chain.then(function(){ inQueue--; savingBadge(); });
+    chain.then(function(){ inQueue--; slowReset(); savingBadge(); });
     return p;
+  }
+  /* one save answered: the wait is counted afresh for the next one */
+  function slowReset(){
+    if(slowTimer){ clearTimeout(slowTimer); slowTimer = null; }
+    if(slowSave){ slowSave = false; try{ var b = document.getElementById('laops-saving'); if(b){ b.textContent = 'Saving...'; b.style.background = '#1f2937'; } }catch(_){} }
   }
   /* writes still waiting: a reload now would lose them silently, so the browser is asked to confirm and a badge says so */
   function pending(){ return inQueue; }
@@ -252,6 +277,14 @@
         el.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:99999;background:#1f2937;color:#fff;font:600 12px sans-serif;padding:6px 12px;border-radius:14px;opacity:.92;pointer-events:none';
         document.body.appendChild(el);
       } else if(inQueue <= 0 && el){ el.parentNode.removeChild(el); }
+      if(inQueue > 0){
+        if(!slowTimer && !slowSave) slowTimer = setTimeout(function(){
+          slowTimer = null; if(inQueue <= 0) return;
+          slowSave = true;
+          var b = document.getElementById('laops-saving');
+          if(b){ b.textContent = 'Saving... \u0e40\u0e19\u0e47\u0e15\u0e0a\u0e49\u0e32 \u0e23\u0e2d\u0e2a\u0e31\u0e01\u0e04\u0e23\u0e39\u0e48'; b.style.background = '#B45309'; }
+        }, SLOW_SAVE_MS);
+      } else { if(slowTimer){ clearTimeout(slowTimer); slowTimer = null; } slowSave = false; }
     }catch(_){}
   }
   if(typeof window.addEventListener === 'function') window.addEventListener('beforeunload', function(ev){

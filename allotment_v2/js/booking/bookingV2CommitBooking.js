@@ -280,7 +280,7 @@ function bookingV2CommitBooking(status){
   // P3d · Edit mode · preserve original id + createdAt
   const editing = _bkV2.editingId ? SB_BOOKINGS.find(b => b.id === _bkV2.editingId) : null;
   const bookingId = editing ? editing.id : d.code;
-  const createdAt = editing?.createdAt || new Date().toISOString().slice(0,10);
+  const createdAt = editing?.createdAt || bookingV2LocalYMD(new Date());
   const createdBy = (d.createdBy||'').trim() || editing?.createdBy || '';
 
   // Release existing charter locks for this booking before re-applying (edit case)
@@ -508,8 +508,8 @@ function bookingV2CommitBooking(status){
   }
   // ── Booking-date record + market snapshot · for future demand/market forecasting (stable even if agent changes market later) ──
   newBk.bookedAt    = (editing && editing.bookedAt) || new Date().toISOString();                              // exact create timestamp
-  newBk.bookingDate = d.bookingDate || (editing && (editing.bookingDate || editing.createdAt)) || new Date().toISOString().slice(0,10); // booking date · from form (default today) · editable
-  newBk.marketSnapshot = (editing && editing.marketSnapshot) || { market:(agent&&agent.market)||null, sub:(agent&&agent.sub)||null, agentId:d.agentId||null, at:new Date().toISOString().slice(0,10) };
+  newBk.bookingDate = d.bookingDate || (editing && (editing.bookingDate || editing.createdAt)) || bookingV2LocalYMD(new Date()); // booking date · from form (default today) · editable
+  newBk.marketSnapshot = (editing && editing.marketSnapshot) || { market:(agent&&agent.market)||null, sub:(agent&&agent.sub)||null, agentId:d.agentId||null, at:bookingV2LocalYMD(new Date()) };
   // Submitted by (ผู้ส่ง = createdBy above) + Confirmed by (ผู้คอนเฟิร์ม · stamped when confirmed)
   if(status==='confirmed'){
     newBk.confirmedBy = (d.confirmedBy||'').trim() || (editing && editing.confirmedBy) || bookingV2LoginUser() || '';
