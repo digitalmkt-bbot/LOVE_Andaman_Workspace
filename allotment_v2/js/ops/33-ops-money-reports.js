@@ -233,6 +233,11 @@
       if(typeof window.renderDailyReport==='function') window.renderDailyReport();
     },function(e){ fail('Daily report setting not saved',e); });
   });
-  O.onWrite(function(){ reports.accounting=null; reports.statements={}; reports.travel={}; reports.daily={}; reports.errors={}; });
+  O.onWrite(function(kind){
+    reports.accounting=null; reports.statements={}; reports.daily={}; reports.errors={};
+    var days=O.writeDays?O.writeDays(kind):null;   // §remoteDays · the travel summary is kept per day
+    if(!days){ reports.travel={}; return; }
+    days.forEach(function(d){ delete reports.travel[d]; });
+  });
   window.laOps.moneyReports={ loadAccounting:loadAccounting, loadStatement:loadStatement, loadTravel:loadTravel, loadDaily:loadDaily, clear:function(){ reports={accounting:null,statements:{},travel:{},daily:{},loading:{},errors:{}}; } };
 })();
