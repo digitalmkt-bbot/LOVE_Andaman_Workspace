@@ -26,6 +26,13 @@ function laBookingState(o){
   _bkV2.detailId = null; _bkV2.newBooking = null; _bkV2.editingId = null;
   return true;
 }
+/* §vue1day (2026-11-30) · the By Trip day on screen, 'YYYY-MM-DD' or '' · for code outside Booking that asks "which day
+   is shown?" (the change feed: does another desk's save touch it). Legacy's answer today (bookingV2Tab2ActiveDate: the
+   picked day, else the nearest upcoming trip); the Vue page's day once By Trip runs in Vue. By Trip's own code keeps
+   calling bookingV2Tab2ActiveDate and goes with it. */
+function laBookingDay(){
+  try{ return typeof bookingV2Tab2ActiveDate === 'function' ? String(bookingV2Tab2ActiveDate() || '') : ''; }catch(_){ return ''; }
+}
 function laOpenBooking(o){
   o = o || {};
   if(!laBookingState(o)) return false;
