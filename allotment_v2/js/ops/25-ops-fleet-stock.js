@@ -1082,6 +1082,7 @@
      movements (~1 MB), consumables, warehouses and suppliers are the fleet screens' (fl-*) and load when one opens.
      A memo write refetches through refetchStockAndMemos (fleet screens only), so the two never race on a screen. */
   function loadMemos(){
+    if(window.__laEmbedToken) return Promise.resolve(false);   // CS's embed token reads the calendar and By-trip pages only: this load is 403 and only paints an error toast
     if(!enabled() || state.loaded) return Promise.resolve(true);
     return O.get('/v1/fleet/memos').then(function(r){ if(!state.loaded) replaceMemos((r && r.memos) || []); return true; })
       .catch(function(e){ O.fail('Could not load fleet memos from operation-backend', e); throw e; });
