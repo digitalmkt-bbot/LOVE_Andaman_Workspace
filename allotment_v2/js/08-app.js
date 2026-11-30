@@ -17853,10 +17853,12 @@ function pckFoldSet(bid, fold){
   }catch(_){}
   renderPierCheckin();
 }
-function pckFoldBtn(bid, folded){
-  return folded
-    ? '<button class="pck-jobbtn" onclick="event.stopPropagation();pckFoldSet(\''+bid+'\',false)" title="เปิดรายชื่อของลำนี้">&#9662; เปิดดู</button>'
-    : '<button class="pck-jobbtn" onclick="event.stopPropagation();pckFoldSet(\''+bid+'\',true)" title="ลำนี้ครบแล้ว · พับรายชื่อ หน้าจะวาดเร็วขึ้น">&#10003; ครบแล้ว · พับ</button>';
+/* §pckFold · ปุ่มพับเป็นสัญลักษณ์ (ลูกศรขึ้น) วางท้ายแถวปุ่ม = มุมขวาบน · ชื่อปุ่มอยู่ใน title */
+function pckFoldIcon(bid, cls, px){
+  px=px||38;
+  return '<button class="'+cls+'" onclick="event.stopPropagation();pckFoldSet(\''+bid+'\',true)" title="พับรายชื่อของลำนี้ (ลำนี้ครบแล้ว) · หน้าจะวาดเร็วขึ้น" aria-label="พับรายชื่อของลำนี้"'
+    +' style="display:inline-flex;align-items:center;justify-content:center;width:'+px+'px;height:'+px+'px;padding:0;border-radius:50%;flex:0 0 auto">'
+    +'<svg width="'+Math.round(px*.47)+'" height="'+Math.round(px*.47)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>';
 }
 /* บรรทัดเดียวแทนรายชื่อของลำที่พับ · มุมมองตารางใช้บรรทัดนี้ทั้งบรรทัด มุมมองการ์ดใช้ใต้หัวเรือ */
 function pckFoldLine(B, date, withHead){
@@ -19765,6 +19767,10 @@ var PCK_THEAD='<thead><tr>'
 function pckCardCSS(scope){ return ''
   +scope+' .pck-boat{content-visibility:auto;contain-intrinsic-size:auto 600px;border-radius:22px;margin-bottom:18px;overflow:hidden;padding-bottom:12px;box-shadow:0 10px 30px -6px rgba(15,23,42,.10),0 3px 10px -3px rgba(15,23,42,.06)}'
   +scope+' .pck-bband{padding:14px 18px 13px;display:flex;align-items:center;gap:13px;flex-wrap:wrap}'
+  /* §pckFold · ปุ่มพับ = สัญลักษณ์มุมขวาบนของการ์ดเรือ (owner 30 พ.ย.) · แถบเว้นขวาไว้ไม่ให้ปุ่มอื่นทับ */
+  +scope+' .pck-boat{position:relative}'
+  +scope+' .pck-boat:not(.pck-folded) .pck-bband{padding-right:62px}'
+  +scope+' .pck-foldic{position:absolute;top:12px;right:14px;margin:0!important}'
   +scope+' .pck-bmark{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;font-family:\'DM Mono\',monospace;flex:none}'
   +scope+' .pck-bname{font-size:19px;font-weight:800;line-height:1.1;letter-spacing:-.2px}'
   +scope+' .pck-brt{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap}'
@@ -23336,11 +23342,13 @@ function pckSheetBand(kind, key, rows, date, lvl){
        มุมมองการ์ดมีปุ่มนี้อยู่แล้ว · มุมมองตารางไม่มี ต้องเลื่อนไปกดที่แถบบนซึ่งพิมพ์ทุกลำ
        วางชิดขวาสุดของแถบหัวลำ ตรงคอลัมน์ "การจัดการ" ซึ่งเป็นเลนของปุ่มสั่งการอยู่แล้ว */
     +'</div>'
-    +(isBoat?('<button class="pcs-job" onclick="event.stopPropagation();pckFoldSet(\''+e(key)+'\',true)" title="พับรายชื่อของลำนี้ · หน้าจะวาดเร็วขึ้น">&#9652; พับ</button>'):'')   /* §pckFold · มุมมองตารางต้องพับกลับได้ด้วย (owner 30 พ.ย. "กดเปิดแล้ว กลับไปปิดไม่ได้") */
+    +(isBoat?'<span class="pcs-jobs">':'')   /* §pckFold · ปุ่มท้ายแถบหัวลำเกาะขวาเป็นกลุ่มเดียว · เดิมแต่ละปุ่ม sticky right:6px ซ้อนทับกันเมื่อตารางกว้างกว่าจอ (กลับเข้าท่า ถูกใบงานไกด์ทับ) */
     +(isBoat?('<button class="pcs-job" onclick="event.stopPropagation();paAddOpen(\''+e(key)+'\')" title="มีคนมาเพิ่มหน้างาน">&#65291; เพิ่มคน</button>'):'')   /* §paAdd */
     +(isBoat?('<button class="pcs-job" onclick="event.stopPropagation();tbBoatOpen(\''+e(key)+'\')" title="ออกเรือแล้วกลับเข้าท่า · บันทึกทั้งลำ">&#9973; กลับเข้าท่า</button>'):'')   /* §tbBoat · มุมมองตาราง */
     +(isBoat?('<button class="pcs-job" onclick="event.stopPropagation();pckGuideJobOrder(\''+e(key)+'\')"'
         +' title="พิมพ์ใบงานไกด์ของลำนี้ · A4 แนวนอน">&#128196; ใบงานไกด์</button>'):'')
+    +(isBoat?pckFoldIcon(e(key), 'pcs-job pcs-foldic', 30):'')   /* §pckFold · มุมมองตารางพับกลับได้ด้วย · สัญลักษณ์ท้ายแถบ (owner 30 พ.ย.) */
+    +(isBoat?'</span>':'')
     +'</div></td></tr>';
 }
 
@@ -24064,6 +24072,8 @@ function pckSheetCSS(){
     +'border:1.5px solid #C9C6BE;background:#fff;color:#4a4a44;border-radius:8px;'
     +'padding:3px 10px;font:700 10.5px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}'
   +'.pck-host .pcs-job:hover{border-color:#1A1A1A;background:#1A1A1A;color:#fff}'
+  +'.pck-host .pcs-jobs{margin-left:auto;flex:none;position:sticky;right:6px;display:inline-flex;align-items:center;gap:6px}'
+  +'.pck-host .pcs-jobs .pcs-job{position:static;margin-left:0}'
   +'@media print{.pck-host .pcs-job{display:none}}';
 }
 /* ══ §pckNoStage · บั๊ก "กดแล้วเด้ง" ═════════════════════════════════════════
@@ -24323,10 +24333,10 @@ function _renderPierCheckinBody(host, date, _pf0){
         +((B.rows||[]).some(function(r){ return r && !r.strand && !r._vd; })
           ? '<button class="pck-jobbtn" onclick="event.stopPropagation();paAddOpen(\''+bid+'\')" title="มีคนมาเพิ่มหน้างาน · เพิ่มเข้าใบเดิม หรือเปิดใบใหม่ (walk-in)">&#65291; เพิ่มคนหน้างาน</button>'   /* §paAdd */
             +'<button class="pck-jobbtn" onclick="event.stopPropagation();tbBoatOpen(\''+bid+'\')" title="ออกเรือแล้วกลับเข้าท่า · บันทึกทั้งลำครั้งเดียว · เลือกใบที่เกี่ยวข้องได้">&#9973; กลับเข้าท่า</button>' : '')
-        +(_fold?'':pckFoldBtn(bid, false))   /* §pckFold · พับอยู่ = ปุ่มเปิดดูอยู่ในบรรทัดสรุปแล้ว */
         +'<button class="pck-jobbtn" onclick="event.stopPropagation();pckGuideJobOrder(\''+bid+'\')" title="พิมพ์ใบงานไกด์ของลำนี้ · A4 แนวนอน">&#128196; ใบงานไกด์</button>'
         /* §travelReg · ใบยื่นเจ้าท่า · ออกต่อจากใบงานไกด์ ชุดคนเดียวกัน */
         +'<button class="pck-jobbtn" onclick="event.stopPropagation();pckTravelReg(\''+bid+'\')" title="ทะเบียนรายชื่ออย่างเดียว · ท่าเทียบเรือวิสิษฐ์พันวา · A4 แนวตั้ง">&#128203; ทะเบียนอย่างเดียว</button>'
+        +(_fold?'':pckFoldIcon(bid, 'pck-jobbtn pck-foldic', 34))   /* §pckFold · owner "ปุ่มพับกลับ ควรทำเป็นสัญลักษณ์ไว้ มุมขวาบน" · ปุ่มสุดท้ายของแถว = มุมขวาบนของการ์ด */
       +'</div></div>'+pckBoatMeta(B.rows.concat(B.ovn||[]), date)+'<div class="pck-bbody">';
     if(_fold){ cardsHtml+=pckFoldLine(B, date, false)+'</div></div>'; return; }   /* §pckFold · ไม่วาดรายชื่อของลำนี้ */
     B.torder.forEach(function(rk){
