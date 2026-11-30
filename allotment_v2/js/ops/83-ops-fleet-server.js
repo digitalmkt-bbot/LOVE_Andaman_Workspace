@@ -69,10 +69,16 @@
   });
 
   /* ── jobs of the day ── */
+  var FAIL_WAIT_MS = 15000;
   function dayJobs(date){
     var c = jobsAt[date];
     if(c && c.data && c.epoch === epoch) return c.data;
     if(c && c.loading && c.epoch === epoch) return null;
+    /* §readCalm (2026-11-30) · a day whose read failed was asked again by every redraw, and Transfer Fleet redraws on every live
+       change: while the server answered 500 (2026-11-30 15:35-15:51 Thai) one office sent 815 failing van-jobs reads, about one
+       a second. A failed day now waits FAIL_WAIT_MS before it is asked again (the van job rounds already wait, vjRoundAll in
+       82-ops-w5c-vans.js); the legacy counts show meanwhile, as they did between two tries. */
+    if(c && c.failedAt && Date.now() - c.failedAt < FAIL_WAIT_MS) return null;
     var ep = epoch;
     c = jobsAt[date] = { data: c ? c.data : null, epoch: ep, loading: true };
     O.get('/operations/van-jobs', { date: date }).then(function(j){
@@ -81,7 +87,7 @@
       cur.data = j || { jobs: [] }; cur.loading = false; cur.epoch = ep;
       if(ep !== epoch) { dayJobs(date); return; }
       if(changed) redraw();
-    }, function(){ var cur = jobsAt[date]; if(cur) cur.loading = false; });
+    }, function(){ var cur = jobsAt[date]; if(cur){ cur.loading = false; cur.failedAt = Date.now(); } });
     return null;
   }
   wrap('vehJobsFor', function(orig, a){
