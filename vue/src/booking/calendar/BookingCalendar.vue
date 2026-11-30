@@ -19,6 +19,8 @@ import Approvals from '../approvals/Approvals.vue';
 import SeatLocksTab from '../locks/SeatLocksTab.vue';
 import CancelReport from '../cancellations/CancelReport.vue';
 import CxwDialog from '../cancellations/CxwDialog.vue';
+import NewBookingForm from '../form/NewBookingForm.vue';
+import { useBookingForm } from '../stores/useBookingForm';
 import { cxwBanner, cxwRowOf } from '../cancellations/cancellations';
 import { useCancellations } from '../stores/useCancellations';
 import { t as tr } from '../../core/i18n';
@@ -37,6 +39,9 @@ const cxBar = computed(() => cxwBanner(cx.cxw));
 const cxRows = computed(() => (cx.cxw?.bookings ?? []).map(cxwRowOf));
 const cxOpen = ref(false);
 const data = useBookings();
+/* §vue6a · + New booking (legacy bookingV2NewBooking): the form replaces the page, topbar included, as legacy's does */
+const form = useBookingForm();
+function newBooking() { form.open(); ui.formOpen = true; }
 const today = todayTh();
 
 const ready = ref(api.enabled());
@@ -100,6 +105,8 @@ watch(() => ui.selectedDate, () => load(false));
 </script>
 
 <template>
+  <div v-if="ui.formOpen && ready && form.draft" class="bkv2"><NewBookingForm /></div>
+  <template v-else>
   <div class="bkv2 bkv2-topcard">
     <div class="bkv2-topbar2" style="flex-wrap:wrap">
       <div class="bkv2-utabs">
@@ -124,6 +131,8 @@ watch(() => ui.selectedDate, () => load(false));
         <button class="bkv2-todaylink" type="button" @click="ui.goToday()">Today</button>
       </template>
       <span style="font-size:11px;color:var(--ink-soft,#888)">Vue preview<span v-if="loading && ui.tab === 'cal'"> · loading…</span></span>
+      <div class="bkv2-topspacer"></div>
+      <button v-if="ready" type="button" class="bkv2-newbtn2 bkvue-newbtn" @click="newBooking">+ New booking</button>
     </div>
   </div>
 
@@ -174,4 +183,5 @@ watch(() => ui.selectedDate, () => load(false));
       </div>
     </template>
   </div>
+  </template>
 </template>

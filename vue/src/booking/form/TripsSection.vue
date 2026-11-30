@@ -1,0 +1,144 @@
+<!-- §vue6a · Trips & Pax (legacy bookingV2RenderTripsSection), seat trips: route, date, pickup zone, the FR / TH pax grid, the trip's
+     seats (GET /v1/availability), its subtotal and NO RATE (POST /v1/quote), add / remove a trip. Charter and OVN are 6b. -->
+<script setup lang="ts">
+import { computed, watch } from 'vue';
+import { useBookingForm } from '../stores/useBookingForm';
+import { allotOf, bookableRouteIds, moneyOf, netOf, noRateTrips, paxAll, paxOf, tripBadge, ZONES, zoneLabel, zoneOffered } from './body';
+import type { FormRoute, FormTrip, PaxKey } from './types';
+import RoutePicker from './RoutePicker.vue';
+
+const props = defineProps<{ land: boolean }>();
+const f = useBookingForm();
+const d = computed(() => f.draft!);
+const rt = computed(() => f.rateType);
+
+/* the agent's bookable routes, this page's kind only (legacy §cityTourView), grouped by pier in the server's route order */
+const routes = computed<FormRoute[]>(() => {
+  const ids = new Set(bookableRouteIds(f.agent, rt.value).ids);
+  const list = f.routes.filter((r) => ids.has(r.id) && (r.kind === 'land') === props.land);
+  const piers: string[] = [];
+  for (const r of list) { const p = r.kind === 'land' ? 'other' : r.pier || 'other'; if (!piers.includes(p)) piers.push(p); }
+  return piers.flatMap((p) => list.filter((r) => (r.kind === 'land' ? 'other' : r.pier || 'other') === p));
+});
+const routeColor = (id: string) => (id && f.route(id)?.color) || '#C9CCD6';
+const money = computed(() => moneyOf(f.quote?.q ?? null, f.quote?.map ?? [], d.value.trips.length));
+const noRate = computed(() => noRateTrips(f.quote?.q ?? null, f.quote?.map ?? []));
+
+/* the seats of each trip's day are read once per date */
+watch(() => d.value.trips.map((t) => t.date).join('|'), () => { for (const t of d.value.trips) if (t.date) void f.loadAvail(t.date); }, { immediate: true });
+function badge(t: FormTrip) {
+  if (!t.routeId || !t.date) return null;
+  return tripBadge(allotOf(f.availOf(t.routeId, t.date), f.route(t.routeId)?.kind === 'land'), paxAll(t.pax));
+}
+const closed = (t: FormTrip) => !!(t.routeId && t.date && f.availOf(t.routeId, t.date)?.open === false);
+function bundle(t: FormTrip) {
+  const b = t.routeId ? rt.value?.routes?.find((r) => r.route_id === t.routeId)?.longtail_bundle : null;
+  if (!b || b.applies_to === 'charter') return null;
+  return { free: b.mode === 'free', adult: b.adult || 0, child: b.child || 0 };
+}
+/** legacy §nbf6: the net price per head under FR / TH (display only) */
+function perHead(t: FormTrip, res: 'fr' | 'th'): string {
+  const n = t.routeId ? netOf(rt.value, t.routeId, t.zone || 'PK') : null;
+  if (!n) return '';
+  const a = Number(n['ad_' + res]) || 0, c = Number(n['chd_' + res]) || 0;
+  return a || c ? a.toLocaleString() + '/' + c.toLocaleString() : '';
+}
+/** the park-ticket line: Thai = the TH row until a real-Thai count is typed (that count is 6b) */
+const thaiOf = (t: FormTrip) => (['ad', 'chd', 'inf', 'foc'] as const).reduce((s, k) => s + (+t.pax[(k + '_th') as PaxKey] || 0), 0);
+
+function setRoute(i: number, id: string) { const t = d.value.trips[i]; if (!t) return; t.routeId = id; f.askQuote(); }
+function setDate(i: number, v: string) { const t = d.value.trips[i]; if (!t) return; t.date = v; f.askQuote(); }
+function setZone(i: number, z: string) { const t = d.value.trips[i]; if (!t) return; t.zone = z; f.askQuote(); }
+const COLS: [string, string][] = [['ad', 'ADULT'], ['chd', 'CHILD'], ['inf', 'INFANT'], ['foc', 'FOC']];
+</script>
+
+<template>
+  <div v-if="!rt && !d.rateTypeRef" style="font-size:12px;color:var(--ink-soft);font-style:italic;padding:12px 0">Pick an agent first to enable trip selection.</div>
+  <div v-else-if="!rt" style="font-size:12px;color:var(--ink-soft);font-style:italic;padding:12px 0">Reading the rate type…</div>
+  <template v-else>
+    <div v-for="(t, idx) in d.trips" :key="idx" class="bkv2-nb-trip bkvue-trip">
+      <div class="bkv2-nb-trip-h" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span :style="{ flex: 'none', width: '4px', height: '22px', borderRadius: '2px', background: routeColor(t.routeId) }"></span><span style="font-size:12px;font-weight:700;color:#3E4658;letter-spacing:.06em">TRIP {{ idx + 1 }}</span>
+        <div style="display:inline-flex;gap:3px;background:#E4E3DD;border-radius:10px;padding:3px;margin-left:6px">
+          <button type="button" style="padding:5px 11px;font-size:12px;font-weight:600;border:none;background:#16265C;color:#fff;border-radius:7px;cursor:pointer;font-family:inherit">Seat</button>
+          <button type="button" disabled title="Charter · coming in 6b" style="padding:5px 11px;font-size:12px;font-weight:600;border:none;background:transparent;color:#3E4658;border-radius:7px;cursor:not-allowed;font-family:inherit;opacity:.5">Charter</button>
+        </div>
+        <div style="margin-left:auto;display:inline-flex;background:#E4E3DD;border-radius:10px;padding:3px;gap:3px">
+          <button type="button" title="ทริปไป-กลับวันเดียว" style="padding:5px 11px;font-size:12px;font-weight:600;border:none;background:#16265C;color:#fff;border-radius:7px;cursor:pointer;font-family:inherit;white-space:nowrap">Day Trip</button>
+          <button v-for="o in ['OVN', 'OVN o/w']" :key="o" type="button" disabled title="Overnight · coming in 6b" style="padding:5px 11px;font-size:12px;font-weight:600;border:none;background:transparent;color:#3E4658;border-radius:7px;cursor:not-allowed;font-family:inherit;white-space:nowrap;opacity:.5">{{ o }}</button>
+        </div>
+        <button v-if="d.trips.length > 1" type="button" class="bkvue-trip-remove" style="height:28px;padding:0 10px;background:#fff;border:1px solid #F0BDB7;border-radius:8px;color:#8E2019;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;margin-left:8px;white-space:nowrap" @click="f.removeTrip(idx)">&times; Remove</button>
+      </div>
+      <div class="bkv2-nb-row" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px">
+        <div class="bkv2-nb-field">
+          <label class="bkv2-nb-label">Route <em style="font-weight:500;color:#b4b2a9;font-style:normal">· type to search</em></label>
+          <RoutePicker :idx="idx" :routes="routes" :value="t.routeId" @pick="(id) => setRoute(idx, id)" />
+        </div>
+        <div class="bkv2-nb-field">
+          <label class="bkv2-nb-label">Date</label>
+          <input class="bkv2-nb-input bkvue-trip-date" type="date" :value="t.date" style="font-family:'DM Mono',monospace" @change="setDate(idx, ($event.target as HTMLInputElement).value)">
+          <div v-if="closed(t)" style="margin-top:6px;padding:7px 10px;background:#FBE3E0;color:#8E2019;border-radius:8px;font-size:12px;font-weight:600">⚠ Selected date is in a closed period · pick another date</div>
+        </div>
+      </div>
+      <template v-if="badge(t)">
+        <div class="bkvue-allot" :style="{ marginTop: '8px', padding: '8px 12px', background: badge(t)!.bg, border: (badge(t)!.dashed ? '1px dashed ' : '1px solid ') + badge(t)!.border, borderRadius: '10px', fontSize: '12.5px', color: badge(t)!.color, fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }">
+          <span :style="{ background: badge(t)!.color, color: '#fff', padding: '1px 7px', borderRadius: '5px', fontSize: '10.5px', letterSpacing: '.06em', fontWeight: 700, flexShrink: 0 }">{{ badge(t)!.tag }}</span>
+          <span style="flex:1;min-width:0" v-html="badge(t)!.html"></span>
+        </div>
+        <div v-if="badge(t)!.over" style="margin-top:6px;padding:8px 12px;background:#FBE3E0;color:#8E2019;border-radius:10px;font-size:12.5px;font-weight:600">{{ badge(t)!.over }}</div>
+      </template>
+      <div v-if="noRate.has(idx) && t.routeId && t.zone" class="bkvue-norate" style="margin-top:8px;padding:8px 12px;background:#FBE3E0;border:1.5px dashed #C4483C;border-radius:10px;font-size:12.5px;color:#8E2019;font-weight:600;display:flex;align-items:center;gap:8px">
+        <span style="background:#8E2019;color:#fff;padding:1px 7px;border-radius:5px;font-size:10.5px;letter-spacing:.06em;font-weight:700">NO RATE</span>
+        <span style="flex:1">Rate Type doesn't cover {{ t.zone === 'NoTransfer' ? 'No-Transfer' : t.zone }} on this route · cannot save until fixed or zone changed</span>
+      </div>
+      <div v-if="bundle(t)" :style="{ marginTop: '8px', padding: '8px 12px', background: bundle(t)!.free ? '#DDF1EA' : '#FBEBD3', borderRadius: '10px', fontSize: '12.5px', color: bundle(t)!.free ? '#0B5A43' : '#7A4300', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }">
+        <span :style="{ background: bundle(t)!.free ? '#0B5A43' : '#7A4300', color: '#fff', padding: '1px 7px', borderRadius: '5px', fontSize: '10.5px', letterSpacing: '.06em' }">BUNDLED</span>
+        <template v-if="bundle(t)!.free">Longtail Join included (free) · auto-applied</template><template v-else>Longtail Join · auto +฿{{ bundle(t)!.adult }}/A · +฿{{ bundle(t)!.child }}/C</template>
+      </div>
+      <div class="bkv2-nb-row" style="grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px">
+        <div class="bkv2-nb-field">
+          <label class="bkv2-nb-label">Pickup zone *</label>
+          <div style="display:inline-flex;background:#ECEBE6;border-radius:12px;padding:4px;height:42px;align-items:stretch;width:100%;box-sizing:border-box;gap:3px">
+            <template v-for="z in ZONES" :key="z">
+              <button v-if="!zoneOffered(rt, t.routeId, z)" type="button" disabled :title="'No rate for ' + zoneLabel(z) + ' in this agent\'s Rate Type'" style="flex:1;padding:0 8px;font-size:12.5px;font-weight:600;border:none;background:transparent;color:#B4B6BD;border-radius:9px;cursor:not-allowed;font-family:inherit;text-decoration:line-through;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ zoneLabel(z) }}</button>
+              <button v-else type="button" :class="'bkvue-zone bkvue-zone-' + z" :style="{ flex: 1, padding: '0 8px', fontSize: '12.5px', fontWeight: 600, border: 'none', background: (t.zone || 'PK') === z ? '#16265C' : 'transparent', color: (t.zone || 'PK') === z ? '#fff' : '#3E4658', borderRadius: '9px', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }" @click="setZone(idx, z)">{{ zoneLabel(z) }}</button>
+            </template>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <div style="font-size:11.5px;color:#3E4658;font-weight:600;margin-bottom:4px">Pax <span style="font-weight:400;color:#5B6170">&middot; FR + TH mixed</span></div>
+        <table style="width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12.5px;border:1px solid #ECEBE6;border-radius:12px;overflow:hidden">
+          <thead><tr>
+            <th style="background:#F7F7F5;padding:8px 12px;text-align:left;font-size:10px;color:#5B6170;font-weight:700;letter-spacing:.08em;width:96px">RATE</th>
+            <th v-for="c in COLS" :key="c[0]" :style="{ background: '#F7F7F5', padding: '8px 0', textAlign: 'center', fontSize: '10px', color: c[0] === 'foc' ? '#7A4300' : '#5B6170', fontWeight: 700, letterSpacing: '.08em' }">{{ c[1] }}</th>
+          </tr></thead>
+          <tbody>
+            <tr v-for="res in (['fr', 'th'] as const)" :key="res">
+              <td style="background:#fff;padding:7px 8px 7px 12px;font-weight:600;font-size:13px;border-top:1px solid #ECEBE6;white-space:nowrap;line-height:1.2" :title="res === 'fr' ? 'Foreign rate' : 'Thai rate'">{{ res === 'fr' ? '🌐 FR' : '🇹🇭 TH' }}<span v-if="perHead(t, res)" style="display:block;font-family:'DM Mono',monospace;font-weight:400;font-size:11px;color:#5B6170;margin-top:1px" title="Adult / Child per head">{{ perHead(t, res) }}</span></td>
+              <td v-for="c in COLS" :key="c[0]" style="background:#fff;padding:7px 0;text-align:center;border-top:1px solid #ECEBE6">
+                <div style="display:flex;align-items:center;width:calc(100% - 6px);max-width:96px;margin:0 auto;box-sizing:border-box;background:#fff;border:1.5px solid #C9CCD6;border-radius:9px;overflow:hidden">
+                  <button type="button" :class="'bkvue-pax-dn bkvue-pax-' + c[0] + '_' + res" style="flex:0 1 22px;min-width:15px;height:30px;border:none;background:#F7F7F5;color:#3E4658;font-weight:700;cursor:pointer;font-family:inherit;font-size:15px;line-height:1;padding:0" @click="f.bumpPax(idx, (c[0] + '_' + res) as PaxKey, -1)">&minus;</button>
+                  <span :class="'bkvue-paxv-' + c[0] + '_' + res" :style="{ flex: 1, minWidth: '16px', textAlign: 'center', fontFamily: `'DM Mono',monospace`, fontWeight: 500, fontSize: '14.5px', fontVariantNumeric: 'tabular-nums', color: t.pax[(c[0] + '_' + res) as PaxKey] > 0 ? '#0F1B3D' : '#A9ADB8' }">{{ t.pax[(c[0] + '_' + res) as PaxKey] }}</span>
+                  <button type="button" :class="'bkvue-pax-up bkvue-pax-' + c[0] + '_' + res" style="flex:0 1 22px;min-width:15px;height:30px;border:none;background:#F7F7F5;color:#3E4658;font-weight:700;cursor:pointer;font-family:inherit;font-size:15px;line-height:1;padding:0" @click="f.bumpPax(idx, (c[0] + '_' + res) as PaxKey, 1)">+</button>
+                </div>
+              </td>
+            </tr>
+            <tr style="background:#EEF1F8">
+              <td style="padding:8px 12px;font-size:10px;color:#23335F;font-weight:700;letter-spacing:.08em;border-top:1px solid #ECEBE6;white-space:nowrap">TOTAL</td>
+              <td v-for="c in COLS" :key="c[0]" :style="{ textAlign: 'center', fontFamily: `'DM Mono',monospace`, fontWeight: 500, fontVariantNumeric: 'tabular-nums', fontSize: '14.5px', borderTop: '1px solid #ECEBE6', color: paxOf(t.pax, c[0] as 'ad') > 0 ? (c[0] === 'foc' ? '#7A4300' : '#0F1B3D') : '#A9ADB8' }">{{ paxOf(t.pax, c[0] as 'ad') }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:10px">
+          <div style="flex:1;min-width:170px;font-size:12px;color:#5B6170;line-height:1.45"><template v-if="paxAll(t.pax) > 0">Park tickets by nationality: <b style="color:#0F1B3D">{{ Math.max(0, paxAll(t.pax) - thaiOf(t)) }}</b> foreign &middot; <b style="color:#0B5A43">{{ thaiOf(t) }}</b> Thai <span style="color:#8A8F9C">(ตามแถว TH)</span></template></div>
+          <div style="margin-left:auto;text-align:right">
+            <div style="font-size:11.5px;color:#5B6170">Subtotal</div>
+            <div class="bkvue-trip-sub" style="font-family:'DM Mono',monospace;font-size:22px;font-weight:500;line-height:1.2;font-variant-numeric:tabular-nums;color:#0F1B3D">&#3647;{{ (money.perTrip[idx] ?? 0).toLocaleString() }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="bkvue-add-trip" style="margin-top:10px;width:100%;height:40px;background:#fff;border:1.5px dashed #C9CCD6;color:#0F6CA6;padding:0 12px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600" @click="f.addTrip()">+ Add another trip</button>
+  </template>
+</template>

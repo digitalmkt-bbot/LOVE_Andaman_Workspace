@@ -46,6 +46,8 @@ export const useBookingUi = defineStore('bookingUi', {
     search: '',
     /** the booking open in the detail view (server id) */
     detailId: null as string | null,
+    /** the New booking form covers the tab (legacy _bkV2.newBooking set) */
+    formOpen: false,
   }),
   actions: {
     setMonth(ym: string) { if (RX_MONTH.test(ym)) this.month = ym; },

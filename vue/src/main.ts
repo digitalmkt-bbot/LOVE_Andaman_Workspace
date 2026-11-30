@@ -8,6 +8,7 @@ import { createPinia, type Pinia } from 'pinia';
 import BookingCalendar from './booking/calendar/BookingCalendar.vue';
 import { useBookingUi } from './booking/stores/useBookingUi';
 import { useBookingDetail } from './booking/stores/useBookingDetail';
+import { useBookingForm } from './booking/stores/useBookingForm';
 
 /** data-view of the sidebar item → its host element and root component */
 const PAGES = {
@@ -43,7 +44,7 @@ export function route(view: string): void {
 /** which Vue page is open, if any (tests, debugging) */
 export function current(): string | null { return mounted ? mounted.view : null; }
 
-export const version = '3a';
+export const version = '6a';
 
 /** test hooks (test/ui): open a booking's detail on the Booking (Vue) page, as a row click does · null closes it */
 export const _test = {
@@ -53,5 +54,10 @@ export const _test = {
     d.mode = mode; d.allNamesFor = null;
     ui.detailId = id;
     return true;
+  },
+  /** the New booking form's draft (null when closed), read-only use in tests */
+  formDraft(): unknown {
+    if (!mounted || mounted.view !== 'booking-vue') return null;
+    return JSON.parse(JSON.stringify(useBookingForm(mounted.pinia).draft));
   },
 };

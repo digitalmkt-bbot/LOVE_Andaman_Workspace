@@ -70664,7 +70664,8 @@ try{ window.laRebuildDerived('boot'); }catch(_){}
    Revert = remove this block, the "bkv2-nbf" / "nbf-main" classes and the two nbf-* wrappers in bookingV2RenderNewBooking. */
 function bkNbfCSS(){
   if(document.getElementById('bknbf-css')) return;
-  var S='#view-booking .bkv2-nbf';
+  /* §vue6a · both Booking pages (legacy and Vue) draw this form: the rules cover #view-booking-vue too, and are injected at load (below) */
+  var S=':is(#view-booking,#view-booking-vue) .bkv2-nbf';
   var css=''
   +S+'{--bk-navy:#16265C;--bk-navy-50:#EEF1F8;--ink:#0F1B3D;--ink-soft:#5B6170;--border:#D5D7DE;--r-sm:10px;'
   +'background:#16265C !important;border-radius:16px;max-width:none;padding:14px 18px 22px;font-family:\'DM Sans\',\'IBM Plex Sans Thai\',sans-serif;color:#0F1B3D}'
@@ -70709,7 +70710,8 @@ function bkNbfCSS(){
   +S+' .bkv2-review-inner .bkv2-nb-btn.ghost:disabled,'+S+' .bkv2-review-inner .bkv2-nb-btn:not(.pri):not([title]):disabled{background:#fff;border-color:#E3E2DC;color:#A9ADB8}'
   /* §nbf3 · readable type for the parts still styled inline (everything except the trip cards, which set their own sizes) */
   +[['8px','10px'],['8.5px','10px'],['9px','10.5px'],['9.5px','11px'],['10px','11.5px'],['10.5px','12px'],['11px','12.5px'],['11.5px','12.5px']].map(function(m){
-      return S+' [style*="font-size:'+m[0]+'"]:not(.bkv2-nb-trip *){font-size:'+m[1]+' !important}';
+      /* §vue6a · Vue writes a bound style as 'font-size: 9px' (with a space): both spellings */
+      return S+' [style*="font-size:'+m[0]+'"]:not(.bkv2-nb-trip *),'+S+' [style*="font-size: '+m[0]+'"]:not(.bkv2-nb-trip *){font-size:'+m[1]+' !important}';
     }).join('')
   +S+' .nbf-main table th{border-bottom:1px solid #ECEBE6}'
   +S+' .bkv2-nb-row > .bkv2-nb-field{min-width:0}'
@@ -70820,8 +70822,18 @@ function bkNbfGo(label){
 }
 function bkNbfCSS2(){
   if(document.getElementById('bknbf-css2')) return;
-  var S='#view-booking .bkv2-nbf';
+  var S=':is(#view-booking,#view-booking-vue) .bkv2-nbf';   /* §vue6a · both Booking pages */
   var css=''
+  /* §vue6a · the review panel's base look, which legacy's bookingV2RenderReviewPanel writes in its own <style> for #view-booking only */
+  +'#view-booking-vue .rv-card{background:#fafafa;border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 14px;font-family:"DM Sans",sans-serif}'
+  +'#view-booking-vue .rv-section{padding:8px 0;border-bottom:1px solid #f5f3ef}'
+  +'#view-booking-vue .rv-section:last-child{border-bottom:none}'
+  +'#view-booking-vue .rv-lab{font-size:9px;color:var(--ink-soft);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}'
+  +'#view-booking-vue .rv-val{font-size:12px;color:var(--ink);font-weight:600}'
+  +'#view-booking-vue .rv-sub{font-size:10px;color:var(--ink-soft);margin-top:1px;font-family:Manrope,sans-serif;font-variant-numeric:tabular-nums}'
+  +'#view-booking-vue .rv-total{padding:10px 12px;background:var(--bk-navy-50);border:1px solid var(--bk-navy-light);border-radius:var(--r-sm);margin-top:10px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}'
+  +'#view-booking-vue .rv-total-lab{font-size:10px;color:var(--bk-navy);font-weight:700;letter-spacing:.08em}'
+  +'#view-booking-vue .rv-total-amt{font-family:Manrope,sans-serif;font-size:18px;font-weight:700;color:#0F6E56;font-variant-numeric:tabular-nums;letter-spacing:-.01em}'
   /* wordmark centred on the whole page, not on the left column (the top bar stops short of the review panel) */
   +S+'{position:relative}'
   +S+' .bkv2-nb-h1{position:absolute;left:50%;top:16px;transform:translateX(-50%);padding-left:0;text-indent:.30em}'
@@ -70908,6 +70920,8 @@ function bkNbfCSS2(){
   +'';
   var st=document.createElement('style'); st.id='bknbf-css2'; st.textContent=css; document.head.appendChild(st);
 }
+/* §vue6a · injected once at load, so the Vue page's form (which calls no legacy function) has them before legacy's form ever opens */
+try{ if(document.head){ bkNbfCSS(); bkNbfCSS2(); } }catch(_){ }
 /* §agentClear · the x in the agent field: empties the text and opens the full list (Recent / Top / A to Z).
    It only clears what is typed. The agent already chosen for the booking stays until another one is picked,
    exactly as when the text is deleted by hand. */
