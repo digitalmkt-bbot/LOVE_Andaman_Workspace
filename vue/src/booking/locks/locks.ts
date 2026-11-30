@@ -1,4 +1,4 @@
-/* Booking › Seat Locks (legacy bookingV2RenderLocks on operation-backend), as data. Read only.
+/* Booking › Seat Locks (legacy bookingV2RenderLocks on operation-backend), as data (its writes: lockActions.ts).
 
    GET /v1/seat-locks lists every lock row the server keeps (day locks, each departure of a bulk lock, sub-groups, whole-boat
    holds) with its numbers worked out (remaining_pax, pending_pax, held_pax, holding, allocated_pax, drawn_pax, used_pax,
@@ -48,6 +48,9 @@ export interface Lock {
   /** the dates the server has a row for (a bulk lock: its departures) */
   days: string[];
   srv: Srv;
+  /** §vue4c · the write's target (ops/30 opsIds / opsVers / opsVersion): the server lock id of each day, its version, and the
+      version of the lock itself (a bulk lock: the group's) */
+  ids: ByDate<string>; vers: ByDate<number | undefined>; version: number | undefined;
 }
 
 function emptySrv(): Srv { return { rem: {}, pend: {}, room: {}, relAt: {}, overdue: {}, held: {}, holding: {}, alloc: {}, drawn: {}, cap: {} }; }
@@ -57,7 +60,7 @@ function common(r: SrvLock | SrvGroup, id: string): Lock {
     holderType: r.holder_type || (r.agent_id ? 'agent' : 'office'), holderId: r.agent_id || null, holderName: r.holder_name || '',
     reason: r.reason || '', expiry: ('expiry' in r && r.expiry) || '', qty: 0, used: 0, usedBy: {}, pendQty: 0, pendBy: {},
     releasedDates: [], status: 'active', parentId: null, subName: '', boatId: null, isGroup: false, departures: null, departuresPast: 0,
-    days: [], srv: emptySrv(),
+    days: [], srv: emptySrv(), ids: {}, vers: {}, version: r.version,
   };
 }
 /* the server's numbers for one row, kept by date (ops/30 srvOf) */
@@ -71,6 +74,7 @@ function srvOf(o: Lock, d: string, r: SrvLock): void {
   if (r.release_at) s.relAt[d] = r.release_at;
   s.overdue[d] = !!r.overdue;
   if (!o.days.includes(d)) o.days.push(d);
+  o.ids[d] = r.id; o.vers[d] = r.version;
 }
 const legacyStatus = (state: string) => state;
 /* legacy's `used` counter is the server's used_pax (drawn + the drift legacy's counter left, §lkSweep) */

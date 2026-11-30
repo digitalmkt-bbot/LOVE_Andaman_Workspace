@@ -223,7 +223,9 @@
     }, true);
   }catch(_){}
   // a booking saved or cancelled in this tab (a draw or a return) → the numbers moved: reload and redraw at once
-  O.onWrite(function(kind){ if(kind === 'booking') reloadSoon(); });
+  // §vue4c · 'seat_lock' = a lock write made by the Vue Seat Locks tab (vue/src/booking/locks/lockActions.ts): legacy's list reads
+  // again too. (This file's own writes say 'locks' after their reload, so this never answers itself.)
+  O.onWrite(function(kind){ if(kind === 'booking' || kind === 'seat_lock') reloadSoon(); });
   /* §clickRefresh (2026-11-28) · another desk's change does not reload and redraw the booking screen on its own. Owner: "the redraw
      should only refresh if the user click the notification". While the booking screen is open the change feed holds the changes and
      shows the "โหลดเลย" card (70-ops-changes.js §holdOnBooking); its click hands them over and calls the hook below, which re-reads the

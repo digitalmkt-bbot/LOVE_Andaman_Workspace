@@ -1,7 +1,7 @@
 /* The Seat Locks tab (legacy bookingV2RenderLocks): every lock with the server's numbers (GET /v1/seat-locks), the bulk locks
    (GET /v1/seat-lock-groups), the sweep bar (GET /v1/seat-locks/sweep), the names (routes with colour and kind, agents with
-   colour, boats) and, for a lock with pending seats, that day's free seats (GET /v1/availability). Read only: every write
-   button opens legacy's Seat Locks tab until Phase 4c. */
+   colour, boats) and, for a lock with pending seats, that day's free seats (GET /v1/availability). The writes
+   (§vue4c, locks/lockActions.ts) go to the server, then this store reads again (onDataChange). */
 import { defineStore } from 'pinia';
 import { api } from '../../core/api';
 import { buildLocks, type AvailRow, type Lock, type Names, type SrvGroup, type SrvLock, type SrvSweep } from '../locks/locks';

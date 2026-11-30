@@ -1,14 +1,22 @@
-<!-- §vue4b · Booking › Seat Locks in Vue (legacy bookingV2RenderLocks), read only: the cards, the day box (with its day
+<!-- §vue4b · Booking › Seat Locks in Vue (legacy bookingV2RenderLocks): the cards, the day box (with its day
      navigation), the whole-boat holds, the filter bar and the list of locks. Same markup, inline styles and words as legacy.
-     Every figure is the server's (GET /v1/seat-locks, locks.ts). Every write button opens legacy's Seat Locks tab (↗)
-     until the writes come to Vue (Phase 4c). -->
+     Every figure is the server's (GET /v1/seat-locks, locks.ts).
+     §vue4c · these writes are made here, each the server command legacy's ops adapter sends (lockActions.ts): release a round,
+     release the overdue locks of a day, confirm pending seats, + seats (with the "ที่นั่งว่างไม่พอ" question), release seats (คืน),
+     release a whole-boat hold. The rest (new lock, new whole-boat hold, edit, + sub-group, convert, swap boat, history, the sweep
+     list) still opens legacy's Seat Locks tab (↗). -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { onDataChange } from '../../core/changes';
 import { t, tp } from '../../core/i18n';
 import { useBookingUi } from '../stores/useBookingUi';
 import { useLocks } from '../stores/useLocks';
-import { boatBox, dayBox, kpis, listView, ymd, type Ctx, type ListFilter } from './locks';
+import { boatBox, dayBox, heldRemaining, holderName, kpis, listView, rounds, routeName, ymd, type Ctx, type ListFilter, type Lock } from './locks';
+import { addProblem, addReqs, autoAdjustedMsg, boatReleaseAsk, boatReleaseReq, confirmPendingReq, lockToday, NO_FREE_SEATS, overdueOn,
+  releaseMax, releaseOverdueAsk, releaseOverdueReq, releaseReqs, releaseRoundAsk, releaseRoundReq, releaseScope, runLock, type PendMode, type ShortDay } from './lockActions';
+import AddSeatsDialog from './AddSeatsDialog.vue';
+import ReleaseSeatsDialog from './ReleaseSeatsDialog.vue';
+import PendAskDialog from './PendAskDialog.vue';
 
 const S = useLocks();
 const ui = useBookingUi();
@@ -43,6 +51,56 @@ function legacy() {
   try { window.laOpenBooking?.({ tab: 'locks', ...(land.value ? { citytour: true } : {}) }); } catch (e) { console.warn('[laVue] open legacy Seat Locks failed', e); }
 }
 function load() { now.value = Date.now(); void S.load(); }
+
+/* ── §vue4c · the writes made here (lockActions.ts): legacy's question, the server's command, every screen reads again ── */
+const busy = ref(false);
+async function releaseRound(l: Lock, day: string, holder: string, seats: number) {
+  if (!window.confirm(releaseRoundAsk(holder, day, seats, l.scope === 'bulk'))) return;
+  const r = releaseRoundReq(l, day); if (!r) return;
+  await runLock('Round not released', [r]);
+}
+async function releaseOverdue(day: string) {
+  const o = overdueOn(S.locks, day, Date.now()); if (!o.locks) return;
+  if (!window.confirm(releaseOverdueAsk(day, o.locks, o.seats))) return;
+  await runLock('Overdue locks not released', [releaseOverdueReq(day)]);
+}
+async function confirmPend(l: Lock, date: string) {
+  const r = confirmPendingReq(l, date); if (!r) return;
+  const out = await runLock('Pending seats not confirmed', [r], { quiet: ['no_free_seats'] });
+  if (!out.ok && (out.error as { code?: string })?.code === 'no_free_seats') window.alert(NO_FREE_SEATS);
+}
+async function releaseBoat(l: Lock, boat: string, cap: number) {
+  if (!window.confirm(boatReleaseAsk(boat, cap, l.date))) return;
+  await runLock('Hold not released', [boatReleaseReq(l)]);
+}
+/* + ที่นั่ง: the dialog stays until the server says yes; 409 seats_short asks legacy's pending question and resends */
+const addDlg = ref<{ lock: Lock; add: string; note: string } | null>(null);
+function openAdd(l: Lock) { addDlg.value = { lock: l, add: '5', note: '' }; }
+async function submitAdd(mode: PendMode | null) {
+  const m = addDlg.value; if (!m || busy.value) return;
+  const p = addProblem(m.add); if (p) { window.alert(p); return; }
+  busy.value = true;
+  const out = await runLock('Seats not added', addReqs(m.lock, m.add, m.note, mode, lockToday()), { onShort: true });
+  busy.value = false;
+  if (out.ok) {
+    addDlg.value = null;
+    const msg = autoAdjustedMsg(out.answer); if (msg) setTimeout(() => window.alert(msg), 0);
+  } else if (out.short) pendAsk.value = { kind: 'add', routeId: m.lock.routeId, short: out.short, run: (md) => submitAdd(md) };
+}
+const pendAsk = ref<{ kind: 'add'; routeId: string; short: ShortDay[]; run: (m: PendMode) => void } | null>(null);
+function pendGo(mode: PendMode | 'cancel') { const a = pendAsk.value; pendAsk.value = null; if (a && mode !== 'cancel') a.run(mode); }
+/* คืน: legacy's Release seats dialog, its ceiling the server's figure */
+const relDlg = ref<{ lock: Lock; max: number; value: number; scope: { text: string; wide: boolean } } | null>(null);
+function openRelease(l: Lock) { const max = releaseMax(l, lockToday()); relDlg.value = { lock: l, max, value: max, scope: releaseScope(l) }; }
+async function submitRelease() {
+  const m = relDlg.value; if (!m || busy.value) return;
+  const n = Math.min(Math.max(0, m.value | 0), m.max);
+  if (n <= 0) { relDlg.value = null; return; }
+  busy.value = true;
+  const out = await runLock('Seats not released', releaseReqs(m.lock, n, lockToday()));
+  busy.value = false;
+  if (out.ok) relDlg.value = null;
+}
 
 const navBtn = 'width:22px;height:22px;border-radius:6px;border:1px solid var(--border);background:#fff;cursor:pointer;color:var(--ink-soft);font-size:12px;line-height:1;font-family:inherit';
 const th2 = 'position:sticky;top:0;background:#fff;border-bottom:1px solid var(--border-2);font-size:9.5px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;text-align:left;padding:6px 12px;white-space:nowrap;z-index:2';
@@ -153,7 +211,7 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); });
           <button type="button" data-lk-nav="today" :style="`border:1px solid var(--border);background:${dayOff === 0 ? '#F1EFE8' : '#fff'};border-radius:7px;padding:4px 11px;font-family:inherit;font-size:11.5px;font-weight:600;color:var(--ink-soft);cursor:pointer`" @click="dayOff = 0">วันนี้</button>
           <button type="button" data-lk-nav="tomorrow" :style="`border:1px solid var(--border);background:${dayOff === 1 ? '#F1EFE8' : '#fff'};border-radius:7px;padding:4px 11px;font-family:inherit;font-size:11.5px;font-weight:600;color:var(--ink-soft);cursor:pointer`" @click="dayOff = 1">พรุ่งนี้</button>
           <span style="margin-left:auto;font-size:12px;color:var(--ink-soft)"><template v-if="D.locks">{{ D.locks }} ล็อก · กันไว้ {{ D.qty }} ที่ · ใช้ไป {{ D.used }} · เหลือ <b style="color:var(--ink)">{{ D.held }}</b><template v-if="D.pend"> · <b style="color:#64748B">Pending {{ D.pend }}</b></template></template><template v-if="D.boats.length">{{ D.locks ? ' · ' : '' }}<b style="color:#6B289A">เรือ {{ D.boats.length }} ลำ</b></template></span>
-          <button v-if="D.overdueLocks" type="button" data-lk-legacy title="คืนที่นั่งของทุกล็อกที่เลยกำหนดในวันนี้เข้า pool · opens legacy Booking" style="font-family:inherit;font-size:11.5px;font-weight:700;color:#fff;background:#A32D2D;border:1px solid #A32D2D;border-radius:8px;padding:5px 12px;cursor:pointer" @click="legacy">ปล่อยที่เลยกำหนด · {{ D.overdueLocks }} ล็อก {{ D.overdueSeats }} ที่ ↗</button>
+          <button v-if="D.overdueLocks" type="button" data-lk-act="overdue" title="คืนที่นั่งของทุกล็อกที่เลยกำหนดในวันนี้เข้า pool" style="font-family:inherit;font-size:11.5px;font-weight:700;color:#fff;background:#A32D2D;border:1px solid #A32D2D;border-radius:8px;padding:5px 12px;cursor:pointer" @click="releaseOverdue(D.day)">ปล่อยที่เลยกำหนด · {{ D.overdueLocks }} ล็อก {{ D.overdueSeats }} ที่</button>
         </div>
         <div style="max-height:212px;overflow:auto">
           <table style="width:100%;border-collapse:separate;border-spacing:0">
@@ -176,7 +234,7 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); });
                   <span v-else-if="r.rel.kind === 'soon'" style="font-size:10.5px;font-weight:700;color:#A05A1A;background:#FBEFD9;border-radius:6px;padding:2px 8px">อีก {{ r.rel.hours }} ชม.</span>
                   <span v-else style="font-size:10.5px;color:var(--ink-soft)">{{ r.rel.text }}</span>
                 </td>
-                <td :style="td2 + ';text-align:right;padding-right:14px;white-space:nowrap'"><button v-if="!r.released && r.held > 0" type="button" data-lk-legacy :title="`คืน ${r.held} ที่ของรอบนี้เข้า pool · รอบอื่นของล็อกนี้ไม่กระทบ`" style="font-family:inherit;font-size:11px;font-weight:600;color:#A32D2D;background:#FDECEA;border:1px solid #F5C9C4;border-radius:7px;padding:4px 9px;cursor:pointer;margin-right:5px" @click="legacy">ปล่อย {{ r.held }} ที่ ↗</button><template v-if="r.pend"><button v-if="r.pendCan > 0" type="button" data-lk-legacy :title="`มีที่ว่างแล้ว ${r.pendCan} ที่ · กดเพื่อดันเข้าเป็นล็อกจริง`" style="font-family:inherit;font-size:11px;font-weight:700;color:#fff;background:#0F6E56;border:1px solid #0F6E56;border-radius:7px;padding:4px 9px;cursor:pointer;margin-right:5px" @click="legacy">ยืนยัน {{ r.pendCan }} ที่ ↗</button><span v-else :title="`ยังไม่มีที่ว่าง · รออยู่ ${r.pend} ที่`" style="font-size:10.5px;font-weight:700;color:#9A8B73;background:#F6F1E7;border-radius:7px;padding:4px 9px;margin-right:5px;white-space:nowrap">ยังไม่ว่าง</span></template><button type="button" data-lk-legacy style="font-family:inherit;font-size:11px;font-weight:600;color:#0F6E56;background:#E1F5EE;border:1px solid #B7E2D2;border-radius:7px;padding:4px 9px;cursor:pointer" @click="legacy">+ ที่นั่ง ↗</button></td>
+                <td :style="td2 + ';text-align:right;padding-right:14px;white-space:nowrap'"><button v-if="!r.released && r.held > 0" type="button" data-lk-act="round" :title="`คืน ${r.held} ที่ของรอบนี้เข้า pool · รอบอื่นของล็อกนี้ไม่กระทบ`" style="font-family:inherit;font-size:11px;font-weight:600;color:#A32D2D;background:#FDECEA;border:1px solid #F5C9C4;border-radius:7px;padding:4px 9px;cursor:pointer;margin-right:5px" @click="releaseRound(r.lock, D.day, r.holder, r.held)">ปล่อย {{ r.held }} ที่</button><template v-if="r.pend"><button v-if="r.pendCan > 0" type="button" data-lk-act="pend" :title="`มีที่ว่างแล้ว ${r.pendCan} ที่ · กดเพื่อดันเข้าเป็นล็อกจริง`" style="font-family:inherit;font-size:11px;font-weight:700;color:#fff;background:#0F6E56;border:1px solid #0F6E56;border-radius:7px;padding:4px 9px;cursor:pointer;margin-right:5px" @click="confirmPend(r.lock, D.day)">ยืนยัน {{ r.pendCan }} ที่</button><span v-else :title="`ยังไม่มีที่ว่าง · รออยู่ ${r.pend} ที่`" style="font-size:10.5px;font-weight:700;color:#9A8B73;background:#F6F1E7;border-radius:7px;padding:4px 9px;margin-right:5px;white-space:nowrap">ยังไม่ว่าง</span></template><button type="button" data-lk-act="add" style="font-family:inherit;font-size:11px;font-weight:600;color:#0F6E56;background:#E1F5EE;border:1px solid #B7E2D2;border-radius:7px;padding:4px 9px;cursor:pointer" @click="openAdd(r.lock)">+ ที่นั่ง</button></td>
               </tr>
               <tr v-for="b in D.boats" :key="b.lock.id" :data-lk-row="b.lock.id" style="background:#FAF6FD">
                 <td :style="td2 + ';font-weight:700'"><span :style="DOT(b.holderColor)"></span>{{ b.holder }}<div v-if="b.reason" class="bklk-note" style="font-weight:500;font-size:11px;color:#6B5A80;margin:2px 0 0 15px;white-space:normal;line-height:1.45">{{ b.reason }}</div></td>
@@ -189,7 +247,7 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); });
                 <td :style="td2 + ';text-align:right;padding-right:14px;white-space:nowrap'">
                   <button type="button" data-lk-legacy title="เปิดฟอร์มจองเหมาลำ กรอกให้ล่วงหน้าจากใบล็อกนี้" style="font-family:inherit;font-size:11px;font-weight:700;color:#fff;background:#6B289A;border:1px solid #6B289A;border-radius:7px;padding:4px 9px;cursor:pointer;margin-right:5px" @click="legacy">เหมาลำ ↗</button>
                   <button type="button" data-lk-legacy title="แก้ผู้ถือ วันหมดอายุ หมายเหตุ หรือย้ายวัน/ลำ" style="font-family:inherit;font-size:11px;font-weight:600;color:#2A5EA8;background:#EAF1FB;border:1px solid #C3D8F2;border-radius:7px;padding:4px 9px;cursor:pointer;margin-right:5px" @click="legacy">แก้ไข ↗</button>
-                  <button type="button" data-lk-legacy title="คืนเรือลำนี้เข้าพูลขายที่นั่งทันที" style="font-family:inherit;font-size:11px;font-weight:600;color:#A32D2D;background:#FDECEA;border:1px solid #F5C9C4;border-radius:7px;padding:4px 9px;cursor:pointer" @click="legacy">ปล่อยลำ ↗</button></td>
+                  <button type="button" data-lk-act="boat" title="คืนเรือลำนี้เข้าพูลขายที่นั่งทันที" style="font-family:inherit;font-size:11px;font-weight:600;color:#A32D2D;background:#FDECEA;border:1px solid #F5C9C4;border-radius:7px;padding:4px 9px;cursor:pointer" @click="releaseBoat(b.lock, b.boat, b.cap)">ปล่อยลำ</button></td>
               </tr>
               <tr v-if="!D.rows.length && !D.boats.length"><td colspan="8" style="padding:22px;text-align:center;color:var(--ink-faint)">วันนี้ไม่มีล็อก</td></tr>
             </tbody>
@@ -225,7 +283,7 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); });
                 <button type="button" data-lk-legacy style="font-family:inherit;font-size:11px;font-weight:700;color:#fff;background:#6B289A;border:1px solid #6B289A;border-radius:7px;padding:4px 9px;cursor:pointer;margin-right:4px" @click="legacy">เหมาลำ ↗</button>
                 <button type="button" data-lk-legacy title="แก้ผู้ถือ วันหมดอายุ หมายเหตุ หรือย้ายวัน/ลำ" style="font-family:inherit;font-size:11px;font-weight:600;color:#2A5EA8;background:#EAF1FB;border:1px solid #C3D8F2;border-radius:7px;padding:4px 9px;cursor:pointer;margin-right:4px" @click="legacy">แก้ไข ↗</button>
                 <button type="button" data-lk-legacy style="font-family:inherit;font-size:11px;font-weight:600;color:#5B3A8C;background:#F8F5FD;border:1px solid #D9CCEC;border-radius:7px;padding:4px 9px;cursor:pointer;margin-right:4px" @click="legacy">เปลี่ยนลำ ↗</button>
-                <button type="button" data-lk-legacy style="font-family:inherit;font-size:11px;font-weight:600;color:#A32D2D;background:#FDECEA;border:1px solid #F5C9C4;border-radius:7px;padding:4px 9px;cursor:pointer" @click="legacy">ปล่อยลำ ↗</button></td>
+                <button type="button" data-lk-act="boat" style="font-family:inherit;font-size:11px;font-weight:600;color:#A32D2D;background:#FDECEA;border:1px solid #F5C9C4;border-radius:7px;padding:4px 9px;cursor:pointer" @click="releaseBoat(r.lock, r.boat, r.cap)">ปล่อยลำ</button></td>
             </tr>
           </tbody></table></div>
       </div>
@@ -285,10 +343,10 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); });
                   <td :style="td + ';width:76px'"><template v-if="r.bulk"><div style="font-family:'DM Mono',monospace;font-size:15px;font-weight:700;text-align:center;line-height:1.1">{{ r.left }}</div><div style="font-size:9px;color:var(--ink-faint);text-align:center">/รอบ</div></template><div v-else :style="`font-family:'DM Mono',monospace;font-size:15px;font-weight:700;text-align:center;color:${r.left ? 'var(--ink)' : 'var(--ink-faint)'}`">{{ r.left }}</div></td>
                   <td :style="td + ';font-size:11px;color:var(--ink-soft);white-space:nowrap'">{{ r.rel }}</td>
                   <td :style="td + ';width:258px'"><div style="display:flex;gap:5px;justify-content:flex-end;white-space:nowrap">
-                    <button v-if="r.confirm" type="button" data-lk-legacy :style="btn('#fff', '#0F6E56', '#0F6E56')" @click="legacy">ยืนยัน {{ r.confirm.n }} ที่ ↗</button>
-                    <button v-if="r.active" type="button" data-lk-legacy :style="btn('#0F6E56', '#E1F5EE', '#B7E2D2')" @click="legacy">+ ที่นั่ง ↗</button>
+                    <button v-if="r.confirm" type="button" data-lk-act="pend" :style="btn('#fff', '#0F6E56', '#0F6E56')" @click="confirmPend(r.lock, r.confirm.date)">ยืนยัน {{ r.confirm.n }} ที่</button>
+                    <button v-if="r.active" type="button" data-lk-act="add" :style="btn('#0F6E56', '#E1F5EE', '#B7E2D2')" @click="openAdd(r.lock)">+ ที่นั่ง</button>
                     <button v-if="r.canSub" type="button" data-lk-legacy :style="btn('#534AB7', '#EEEDFE', '#CECBF6')" @click="legacy">+ ย่อย ↗</button>
-                    <button v-if="r.active" type="button" data-lk-legacy :style="btn('#A32D2D', '#FDECEA', '#F5C9C4')" @click="legacy">คืน ↗</button>
+                    <button v-if="r.active" type="button" data-lk-act="release" :style="btn('#A32D2D', '#FDECEA', '#F5C9C4')" @click="openRelease(r.lock)">คืน</button>
                     <button v-if="r.active" type="button" data-lk-legacy :style="btn('#2A5EA8', '#EAF1FB', '#C3D8F2')" @click="legacy">แก้ไข ↗</button>
                     <button type="button" data-lk-legacy :style="btn('var(--ink-soft)', '#fff', 'var(--border)')" @click="legacy">ประวัติ ↗</button>
                   </div></td>
@@ -304,8 +362,8 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); });
                     <td :style="td"><div style="font-family:'DM Mono',monospace;font-size:15px;font-weight:700;text-align:center">{{ k.left }}</div></td>
                     <td :style="td"></td>
                     <td :style="td"><div style="display:flex;gap:5px;justify-content:flex-end">
-                      <button v-if="k.live" type="button" data-lk-legacy :style="btn('#0F6E56', '#E1F5EE', '#B7E2D2')" @click="legacy">+ ที่นั่ง ↗</button>
-                      <button v-if="k.live" type="button" data-lk-legacy :style="btn('#A32D2D', '#FDECEA', '#F5C9C4')" @click="legacy">คืน ↗</button>
+                      <button v-if="k.live" type="button" data-lk-act="add" :style="btn('#0F6E56', '#E1F5EE', '#B7E2D2')" @click="openAdd(k.lock)">+ ที่นั่ง</button>
+                      <button v-if="k.live" type="button" data-lk-act="release" :style="btn('#A32D2D', '#FDECEA', '#F5C9C4')" @click="openRelease(k.lock)">คืน</button>
                     </div></td>
                   </tr>
                 </template>
@@ -316,5 +374,12 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); });
         </div>
       </div>
     </template>
+
+    <AddSeatsDialog v-if="addDlg && S.names" v-model:add="addDlg.add" v-model:note="addDlg.note" :lock="addDlg.lock" :busy="busy"
+      :route="routeName(S.names, addDlg.lock.routeId)" :holder="holderName(S.names, addDlg.lock)" :held="heldRemaining(addDlg.lock, S.locks)" :rounds="rounds(addDlg.lock, S.locks)"
+      @close="addDlg = null" @submit="submitAdd(null)" />
+    <ReleaseSeatsDialog v-if="relDlg" v-model="relDlg.value" :max="relDlg.max" :scope-txt="relDlg.scope.text" :wide="relDlg.scope.wide" :busy="busy"
+      @close="relDlg = null" @submit="submitRelease" />
+    <PendAskDialog v-if="pendAsk && S.names" :kind="pendAsk.kind" :route="routeName(S.names, pendAsk.routeId)" :short="pendAsk.short" @go="pendGo" />
   </div>
 </template>

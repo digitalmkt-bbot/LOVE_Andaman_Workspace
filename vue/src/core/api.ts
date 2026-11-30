@@ -18,6 +18,10 @@ export const api = {
   /** a booking write: sends If-Match with the version read; a 409 stale_version reloads that booking */
   bookingWrite: <T>(method: string, path: string, bk: { opsId?: string; opsVersion?: number } | null, body?: unknown) =>
     ops().bookingWrite(method, path, bk, body) as Promise<T>,
+  /** a seat-lock write (ops/30-ops-locks.js W): If-Match = the lock's version read, body {} when none · not a booking, so a
+      409 stale_version reloads nothing here: the screen reads the locks again */
+  lockWrite: <T>(method: string, path: string, version: number | null | undefined, body?: unknown) =>
+    ops().call(method, path, body === undefined ? {} : body, version != null ? { 'If-Match': '"' + version + '"' } : {}) as Promise<T>,
   /** one write at a time, in order · never call queue() from inside a queued fn (deadlock) */
   queue: <T>(fn: () => Promise<T>) => ops().queue(fn),
   /** the server's refusal as a red toast */

@@ -25,6 +25,8 @@ interface LaOps {
   patch(path: string, body?: unknown): Promise<unknown>;
   del(path: string): Promise<unknown>;
   bookingWrite(method: string, path: string, bk: { opsId?: string; opsVersion?: number } | null, body?: unknown): Promise<unknown>;
+  /** one request with extra headers (a seat-lock write's If-Match, as ops/30-ops-locks.js W() sends it) */
+  call(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<unknown>;
   queue<T>(fn: () => Promise<T>): Promise<T>;
   fail(title: string, err: unknown): void;
   /** the app's save toast (laSaveToast) */
