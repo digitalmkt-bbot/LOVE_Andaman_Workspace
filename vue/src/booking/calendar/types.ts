@@ -69,9 +69,40 @@ export interface RouteAvg {
   per_day: number;
 }
 
+/** matrix: one route (variant) of a programme across the month · cells[i].total = that route's live pax that day */
+export interface MatrixCell { date: string; total: number; open: boolean; state: 'pax' | 'closed_with_pax' | 'empty' | 'closed'; foc_pending: boolean }
+export interface MatrixVariant { route_id: string; name: string; cells: MatrixCell[]; sum: number }
+export interface MatrixFamily { family_id: string; name: string; color: string; cells: MatrixCell[]; variants: MatrixVariant[] }
+export interface CalendarMatrix { day_totals: { date: string; total: number }[]; families: MatrixFamily[] }
+
 export interface CalendarAnswer {
   days: CalendarDay[];
   stats: MonthStats;
   route_avgs: RouteAvg[];
-  matrix?: unknown;
+  matrix?: CalendarMatrix | null;
+}
+
+/** GET /v1/availability?from=D&to=D · one route-day's seats (the server's, legacy getAllotment's source in ops mode) */
+export interface AvailDeployment { boat_id: string; capacity: number; license_pax?: number | null; chartered: boolean }
+export interface AvailDay {
+  route_id: string;
+  service_date: string;
+  open?: boolean;
+  deployed_capacity?: number;
+  booked_pax: number;
+  charter_pax?: number;
+  locked_pax: number;
+  available_seats: number | null;
+  unlimited?: boolean;
+  deployments?: AvailDeployment[];
+}
+
+/** GET /v1/weather-closures?from=D&to=D · a closed trip and what became of its pax */
+export interface ClosureSummary {
+  id: string;
+  route_id: string;
+  service_date: string;
+  reason?: CancelReason | null;
+  reopened_at?: string | null;
+  pax: { pending: number; cancelled: number; rescheduled: number; total: number };
 }
