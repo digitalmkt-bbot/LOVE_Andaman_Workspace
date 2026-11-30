@@ -436,7 +436,7 @@ test('return van: reads the trip part, PATCHes only its return_van_id, local fol
   assert.deepEqual(plain(rt.requests), [
     { method: 'GET', path: '/v1/bookings/lg_1' },
     { method: 'PATCH', path: '/operations/trip-ops/trip_1', body: { van_parts: [
-      { idx: 0, ad: 2, chd: 0, inf: 0, foc: 0, group_id: 'vgrp_3', sequence: 1, return_van_id: 'veh09' }] } },
+      { idx: 0, ad: 2, chd: 0, inf: 0, foc: 0, group_id: 'vgrp_3', sequence: 1, return_van_id: 'veh09' }], return_same_van: false } },
   ]);
   assert.equal(byId(rt.bks, 'b1').ops.vanReturnId, 'veh09');
   assert.equal(byId(rt.bks, 'b1').ops.returnSameVan, false);
@@ -456,10 +456,28 @@ test('return van on a split trip PATCHes every server part and changes only the 
     { method: 'PATCH', path: '/operations/trip-ops/trip_1', body: { van_parts: [
       { idx: 0, ad: 1, chd: 0, inf: 0, foc: 0, group_id: 'vgrp_3', sequence: 1, return_van_id: 'veh08' },
       { idx: 1, ad: 1, chd: 0, inf: 0, foc: 0, group_id: 'vgrp_3', sequence: 2, return_van_id: 'veh09' },
-    ] } },
+    ], return_same_van: false } },
   ]);
   assert.equal(byId(rt.bks, 'b1').ops.vanSplits[0].vanReturnId, 'veh08');
   assert.equal(byId(rt.bks, 'b1').ops.vanSplits[1].vanReturnId, 'veh09');
+});
+
+// §retSepVan (2026-11-30): a trip marked "กลับคันเดิม" was refused 400 "Send return_same_van or a return_van_id, not both"
+test('return van on a trip marked same-van turns the flag off in the same write; clearing the van leaves the flag alone', async () => {
+  const rt = runtime({ bks: bookings().map((b) => (b.id === 'b1' ? { ...b, ops: { returnSameVan: true } } : b)), handlers: {
+    'GET /v1/bookings/lg_1': { body: bookingRead([partOf()]) },
+    'PATCH /operations/trip-ops/trip_1': (body) => ({ body: { trip: { operations: { return_same_van: false, van_parts: [partOf({ return_van_id: body.van_parts[0].return_van_id })] } }, warnings: [] } }),
+  } });
+  rt.ctx.bookingV2AssignVanReturn('b1', 'veh09', D);
+  await rt.flush(); await rt.flush();
+  const first = rt.requests.find((r) => r.method === 'PATCH');
+  assert.equal(first.body.return_same_van, false);
+  assert.equal(byId(rt.bks, 'b1').ops.vanReturnId, 'veh09');
+  assert.equal(byId(rt.bks, 'b1').ops.returnSameVan, false);
+  rt.ctx.bookingV2AssignVanReturn('b1', '', D);
+  await rt.flush(); await rt.flush();
+  const second = rt.requests.filter((r) => r.method === 'PATCH').at(-1);
+  assert.equal(Object.prototype.hasOwnProperty.call(second.body, 'return_same_van'), false);
 });
 
 test('return van refused by the server (409): nothing changes locally, the code is shown', async () => {
