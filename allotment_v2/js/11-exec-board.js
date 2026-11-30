@@ -1281,8 +1281,7 @@
   function famColorOf(f){ var x=(typeof _BKV2_FAMILIES!=='undefined')?_BKV2_FAMILIES.filter(function(y){ return y.id===f; })[0]:null; return (x&&x.color)||famColor(f); }
   var DOW_S=['อา','จ','อ','พ','พฤ','ศ','ส'];
   function dShort(d){ return laT(DOW_S[dt(d).getDay()])+' '+dt(d).getDate(); }   /* §ebEN */
-  window.ebGoTrip=function(ds, rid){ try{ var el=document.querySelector('.nav-item[data-view="booking"]'); if(el && typeof nav==='function') nav(el);
-      if(typeof _bkV2!=='undefined' && _bkV2){ _bkV2.tab='bytrip'; _bkV2.filterDate=ds; if(rid) _bkV2.filterRoute=rid; } if(typeof bookingV2Render==='function') bookingV2Render(); }catch(_){} };
+  window.ebGoTrip=function(ds, rid){ try{ laOpenBooking({ tab:'bytrip', date:ds, route:rid||undefined }); }catch(_){} };   /* §vue1open · also moves the By Trip month to that day */
   /* ข้อมูลร่วมของ Gap / เป้าเซลส์ · R = {from,to,mFrom,mTo} · ช่วงที่ดู (from..to) กับเดือนของเป้า (mFrom..mTo) */
   function gapData(R){
     var t0=today(), SH=shareUsed(R), ymG=R.mFrom.slice(0,7), CV=curves();

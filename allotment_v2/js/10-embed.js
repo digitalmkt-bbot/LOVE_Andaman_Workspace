@@ -241,15 +241,11 @@
       return;
     }
 
-    /* _bkV2 / _bkV2T2Cursor ประกาศด้วย const/let ที่ระดับบนสุดของ 08-app.js
-       ของพวกนี้อยู่ใน global lexical scope ไม่ได้ไปเกาะ window
-       (window._bkV2 = undefined เสมอ) จึงต้องอ้างชื่อตรง ๆ แบบนี้เท่านั้น */
+    /* §vue1open · Booking state through js/shared/laOpenBooking.js (it names _bkV2 / _bkV2T2Cursor bare: _bkV2T2Cursor
+       is a top-level let in 08-app.js, not on window). The page switch stays el.click() below (repeated on purpose). */
     if(VIEW === 'booking'){
       try{
-        _bkV2.detailId = null; _bkV2.newBooking = null; _bkV2.editingId = null;
-        if(TAB) _bkV2.tab = TAB;
-        if(DATE){ _bkV2.filterDate = DATE; _bkV2T2Cursor = DATE.slice(0, 7); }
-        _bkV2.filterRoute = ROUTE || null;
+        if(!laBookingState({ tab: TAB || undefined, date: DATE || undefined, route: ROUTE || null })) throw new Error('_bkV2 missing');
       }catch(e){ try{ console.warn('[embed] booking state not ready:', e.message); }catch(_){} }
     }
 

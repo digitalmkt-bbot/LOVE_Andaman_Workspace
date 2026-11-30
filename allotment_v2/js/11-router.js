@@ -113,13 +113,12 @@
   function applyBookingParams(p){
     var b = bk(); if(!b) return;
     var tab = String(p.tab || 'cal').toLowerCase();
-    b.tab = TAB_OK.indexOf(tab) >= 0 ? tab : 'cal';
-    if(p.date && RX_DATE.test(p.date)){
-      b.filterDate = p.date;
-      try{ _bkV2T2Cursor = p.date.slice(0, 7); }catch(_){}
-    }
-    b.filterRoute = (p.route && RX_ROUTE.test(p.route)) ? p.route : null;
-    b.detailId = null; b.newBooking = null; b.editingId = null;
+    // §vue1open · state goes through js/shared/laOpenBooking.js like every other jump-in
+    laBookingState({
+      tab: TAB_OK.indexOf(tab) >= 0 ? tab : 'cal',
+      date: (p.date && RX_DATE.test(p.date)) ? p.date : undefined,
+      route: (p.route && RX_ROUTE.test(p.route)) ? p.route : null
+    });
   }
 
   /* open the page a route names · false if it can't (unknown / not allowed) */
