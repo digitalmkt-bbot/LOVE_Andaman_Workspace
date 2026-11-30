@@ -1053,7 +1053,7 @@
      คนละเรื่องกับแถบแดง "ดึง B2C ไม่ได้" ข้างบน · อันนั้น sync ล่ม อันนี้ sync ปกติแต่ใบมีปัญหา
      สีส้ม มุมซ้ายล่าง ปิดได้ · ปิดแล้วจะขึ้นใหม่เฉพาะเมื่อชุดใบที่มีปัญหาเปลี่ยน (issueSig)
      /api/version ส่งมาแค่จำนวน · รายการดึงจาก /api/b2c/health ตอนกดเปิดเท่านั้น */
-  var _LA_B2CI_KEY='la_b2c_issue_hide';
+  var _LA_B2CI_KEY='la_b2c_issue_hide2';   /* §b2cXFold · new key: a bar hidden by the old X (which looked like 'close') comes back once */
   function _laB2CIssues(h){
     var el=document.getElementById('la-b2c-issues');
     var n=(h&&h.issueCount)||0, sig=(h&&h.issueSig)||'';
@@ -1073,12 +1073,16 @@
     el.innerHTML='<div class="la-b2ci-sh" onclick="_laB2CIssuesOpen()" title="ใบ B2C ที่ต้องเช็ค '+n+' รายการ"><b>&#9888; '+n+'</b><i>B2C เช็ค</i></div>'
       +'<div class="la-b2ci-full" style="display:flex;align-items:center;gap:8px;padding:8px 10px 8px 12px">'
       +'<span>&#9888;</span><b style="cursor:pointer;flex:1" onclick="_laB2CIssuesOpen()">ใบ B2C ที่ต้องเช็ค '+n+' รายการ</b>'
-      +'<span title="ซ่อนจนกว่าจะมีใบใหม่ที่มีปัญหา" style="cursor:pointer;opacity:.6;padding:0 4px" '
+      +'<span title="ปิดรายการ · กดอีกครั้งตอนปิดอยู่ = ซ่อนจนกว่าจะมีใบใหม่ที่มีปัญหา" style="cursor:pointer;opacity:.6;padding:0 4px" '
       +'onclick="_laB2CIssuesHide(\''+esc(sig)+'\')">&times;</span></div>'
       +'<div id="la-b2c-issues-list" style="display:none;max-height:46vh;overflow:auto;border-top:1px solid #EAD9B0"></div>';
   }
   window._laB2CIssues=_laB2CIssues;
   window._laB2CIssuesHide=function(sig){
+    /* §b2cXFold (2026-11-30) · owner: "พอกด X มันก็หายไปเลย" · with the list open, X only closes the list (the bar stays);
+       X on the closed bar hides it until the set of problem orders changes, as before */
+    var bx=document.getElementById('la-b2c-issues-list'), wr=document.getElementById('la-b2c-issues');
+    if(bx && wr && bx.style.display!=='none'){ bx.style.display='none'; wr.classList.remove('open'); return; }
     try{ localStorage.setItem(_LA_B2CI_KEY, sig); }catch(e){}
     var el=document.getElementById('la-b2c-issues'); if(el) el.remove();
   };
