@@ -13,6 +13,13 @@ import RouteAvgs from './RouteAvgs.vue';
 import MonthGrid from './MonthGrid.vue';
 import SelectedDay from './SelectedDay.vue';
 import MatrixView from './MatrixView.vue';
+import AllBookings from '../list/AllBookings.vue';
+
+/* tabs not in Vue yet open legacy Booking at that tab */
+const LEGACY_TABS = [{ k: 'bytrip', label: 'By trip · date' }, { k: 'locks', label: 'Seat Locks' }, { k: 'approvals', label: 'รออนุมัติ' }, { k: 'cancel', label: 'Cancellations' }];
+function openLegacyTab(tab: string) {
+  try { window.laOpenBooking?.({ tab }); } catch (e) { console.warn('[laVue] open legacy tab failed', e); }
+}
 import type { CalendarDay } from './types';
 
 const ui = useBookingUi();
@@ -76,23 +83,32 @@ watch(() => ui.selectedDate, () => load(false));
 
 <template>
   <div class="bkv2 bkv2-topcard">
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 2px">
-      <button class="bkv2-dcbtn" type="button" aria-label="Previous month" @click="ui.stepMonth(-1)">‹</button>
-      <div style="font-weight:600;min-width:150px;text-align:center">{{ monthLabel }}</div>
-      <button class="bkv2-dcbtn" type="button" aria-label="Next month" @click="ui.stepMonth(1)">›</button>
-      <button class="bkv2-todaylink" type="button" @click="ui.goToday()">Today</button>
-      <div class="bkv2-vseg">
-        <button type="button" class="bkv2-vsegbtn" :class="{ on: ui.view === 'cal' }" title="Calendar view" @click="ui.view = 'cal'">▦</button>
-        <button type="button" class="bkv2-vsegbtn" :class="{ on: ui.view === 'mx' }" title="Matrix view" @click="ui.view = 'mx'">▤</button>
+    <div class="bkv2-topbar2" style="flex-wrap:wrap">
+      <div class="bkv2-utabs">
+        <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'cal' }" @click="ui.tab = 'cal'">Calendar</button>
+        <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'all' }" @click="ui.tab = 'all'">All bookings</button>
+        <button v-for="t in LEGACY_TABS" :key="t.k" type="button" class="bkv2-utab" :title="t.label + ' · opens legacy Booking'" @click="openLegacyTab(t.k)">{{ t.label }} ↗</button>
       </div>
-      <span style="font-size:11px;color:var(--ink-soft,#888)">
-        Calendar · Vue preview · same server data as Booking › Calendar<span v-if="loading"> · loading…</span>
-      </span>
+      <template v-if="ui.tab === 'cal'">
+        <span class="bkv2-topdiv"></span>
+        <div class="bkv2-vseg">
+          <button type="button" class="bkv2-vsegbtn" :class="{ on: ui.view === 'cal' }" title="Calendar view" @click="ui.view = 'cal'">▦</button>
+          <button type="button" class="bkv2-vsegbtn" :class="{ on: ui.view === 'mx' }" title="Matrix view" @click="ui.view = 'mx'">▤</button>
+        </div>
+        <div class="bkv2-datechip">
+          <button class="bkv2-dcbtn" type="button" aria-label="Previous month" @click="ui.stepMonth(-1)">‹</button>
+          <span class="bkv2-dclbl">{{ monthLabel }}</span>
+          <button class="bkv2-dcbtn" type="button" aria-label="Next month" @click="ui.stepMonth(1)">›</button>
+        </div>
+        <button class="bkv2-todaylink" type="button" @click="ui.goToday()">Today</button>
+      </template>
+      <span style="font-size:11px;color:var(--ink-soft,#888)">Vue preview<span v-if="loading && ui.tab === 'cal'"> · loading…</span></span>
     </div>
   </div>
 
   <div class="bkv2 bkv2-bodycard">
-    <div v-if="!ready" style="padding:16px;font-size:12px;color:var(--ink-soft,#888)">Log in to operation-backend to see this page.</div>
+    <AllBookings v-if="ui.tab === 'all' && ready" />
+    <div v-else-if="!ready" style="padding:16px;font-size:12px;color:var(--ink-soft,#888)">Log in to operation-backend to see this page.</div>
     <div v-else-if="error && !answer" style="padding:16px;font-size:12px;color:#A32D2D">
       Could not read {{ monthLabel }}: {{ error }} <button type="button" class="bkv2-todaylink" @click="load(true)">Retry</button>
     </div>

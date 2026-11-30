@@ -38,5 +38,5 @@ interface LaOps {
 interface Window {
   laOps?: LaOps;
   /** js/shared/laOpenBooking.js · open legacy Booking at a tab / day / programme (until that sub-area runs in Vue) */
-  laOpenBooking?: (o: { tab?: string; date?: string; route?: string | null; citytour?: boolean }) => boolean;
+  laOpenBooking?: (o: { tab?: string; date?: string; route?: string | null; citytour?: boolean; detail?: string }) => boolean;
 }

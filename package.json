@@ -96,7 +96,8 @@
     "test:uiparity": "node test/uiparity/run.mjs",
     "test:vue0": "npm run build:vue && node test/ui/t_vue0.mjs",
     "test:vue2a": "npm run build:vue && node test/ui/t_vue2a.mjs",
-    "test:vue2c": "npm run build:vue && node test/ui/t_vue2c.mjs"
+    "test:vue2c": "npm run build:vue && node test/ui/t_vue2c.mjs",
+    "test:vue2d": "npm run build:vue && node test/ui/t_vue2d.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-vue": "^5.2.4",
