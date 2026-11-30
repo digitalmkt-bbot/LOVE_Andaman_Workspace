@@ -51,7 +51,7 @@ test('staff booking changes (created, updated, deleted) draw no bottom-left card
 test('the card code is kept behind NOTES_ON = false', () => {
   const src = fs.readFileSync('allotment_v2/js/ops/70-ops-changes.js', 'utf8');
   assert.match(src, /var NOTES_ON = false;/);
-  assert.match(src, /b2cCreated\(change\);\n    if\(!NOTES_ON\) return;/);
+  assert.match(src, /b2cCreated\(change\);\r?\n    if\(!NOTES_ON\) return;/);   // \r?: a Windows checkout has CRLF line ends
 });
 
 test('legacy "new data" banner stays away for sync accounts, and hides the live card while it shows', () => {
