@@ -167,7 +167,14 @@
     if(bk.priceBreakdown && bk.priceBreakdown.total != null && bk.total == null) b.total = coerce(bk.priceBreakdown.total, 'num');
     Object.keys(STRUCTS).forEach(function(s){
       if(s === 'marketSnapshot') return;   /* the server freezes the agent's market at create and refuses it from a client (booking-actions.ts MARKET_SNAPSHOT_FIELDS, fe2df48) · read back only */
-      var src = bk[s]; if(!src || typeof src !== 'object') return;
+      var src = bk[s];
+      /* §cotClear (2026-11-30) · Cash on Tour switched off = bk.cashOnTour null. Sending nothing left the old
+         amount on the server (PATCH merges), so the edit "saved" but the amount stayed. Naming every
+         column with null clears it (operation-backend booking-header.ts bookingHeaderPatch). */
+      if(src === null && s === 'cashOnTour' && !create){
+        var z = {}; Object.keys(STRUCTS[s]).forEach(function(k){ z[k] = null; }); b[s] = z; return;
+      }
+      if(!src || typeof src !== 'object') return;
       var o = {}; Object.keys(STRUCTS[s]).forEach(function(k){ var v = coerce(src[k], STRUCTS[s][k][1]); if(v !== undefined) o[k] = v; });
       b[s] = o;
     });
@@ -583,7 +590,8 @@
     }
     if(bk.priceBreakdown) bk.priceBreakdown.total = (ob.total != null) ? +ob.total : (bk.priceBreakdown.total || 0);
     if(bk.total == null) bk.total = bk.priceBreakdown ? bk.priceBreakdown.total : 0;
-    if(!bk.cashOnTour) bk.cashOnTour = null;
+    /* a cleared Cash on Tour reads back as all-null columns · that is "none", not an empty plan (§cotClear) */
+    if(!bk.cashOnTour || (bk.cashOnTour.amount == null && !bk.cashOnTour.handling && !bk.cashOnTour.note)) bk.cashOnTour = null;
     bk.trips = (ob.trips || []).map(tripFrom);
     /* Legacy stores the first service day's operations on bk.ops and later days on
        their trip.  The API deliberately stores operations on every trip. */

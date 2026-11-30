@@ -85,3 +85,17 @@ test('a booking this tab never read from the server is sent whole', () => {
   const body = B.toServer(bk, false);
   assert.deepEqual(plain(B.planEdit(bk, body)), { patch: plain(body) });
 });
+
+// §cotClear (2026-11-30) · VC 0160: Cash on Tour switched off saved, but the amount stayed on the server
+test('Cash on Tour switched off: the PATCH names every cash_on_tour column with null; read back, it is none', () => {
+  const B = load(); const ob = server();
+  Object.assign(ob, { cash_on_tour_amount: 1500, cash_on_tour_currency: 'THB', cash_on_tour_handling: 'deduct', cash_on_tour_note: 'pier' });
+  const bk = B.fromServer(ob); assert.equal(bk.cashOnTour.amount, 1500);
+  bk.cashOnTour = null;   // bookingV2ToggleCashOnTour(false) → bookingV2CommitBooking
+  assert.deepEqual(plain(B.planEdit(bk, B.toServer(bk, false))),
+    { patch: { cashOnTour: { amount: null, currency: null, handling: null, note: null } } });
+  const cleared = B.fromServer(Object.assign(server(), { cash_on_tour_amount: null, cash_on_tour_currency: null, cash_on_tour_handling: null, cash_on_tour_note: null }));
+  assert.equal(cleared.cashOnTour, null);
+  assert.deepEqual(plain(B.planEdit(cleared, B.toServer(cleared, false))), { patch: {} }, 'after the clear, no change sends nothing');
+  assert.equal(B.toServer(cleared, true).cashOnTour, undefined, 'a create sends nothing for none');
+});
