@@ -10,11 +10,14 @@
                             with the changed header fields and, whole, the lists that changed. The base is editBody of the draft as it
                             was opened, worked out with the same agent and areas, so an untouched form sends nothing.
    · editDiff(o, d, names)  legacy bookingV2EditDiff: the "what changed" lines the review panel and the Update question show (display only)
+   §vue6d · add-ons, split pickups and seat-lock draws edit in Vue: the base keeps them as the booking holds them (raw), the body as
+   legacy's commit rebuilds them (commitAddOns with the quote's money, commitAltPickups), the trips carry lockDraws and leave a private
+   van's seat without a zone (ops/71 vanZone). Charter, OVN, upgrades, B2C, manual price and house accounts still edit in legacy.
    Statuses are the server's: an edit sends no status; Update on a quote asks POST /confirm, Save Draft on a live booking POST /unconfirm
    (ops/40 saveNow), and the server decides what the booking becomes. */
-import type { Attachment, FormAgent, FormDraft, FormTrip, Pax, PaxKey } from './types';
+import type { AddOn, AltPickup, Attachment, FormAgent, FormDraft, FormTrip, Pax, PaxKey, Quote } from './types';
 import { PAX_GRID } from './types';
-import { dmy, FOC_TYPES, focReasonText, focTotal, namedPassengers, newTrip, paxClean, paxOf, paymentSnapshotOf, pickupCellText, pickupWindow, PickupTextError, type AreaOf, type Intent } from './body';
+import { addOnsOut, altPickupsOut, commitAddOns, commitAltPickups, lockDrawsOut, sentZone, dmy, FOC_TYPES, focReasonText, focTotal, namedPassengers, newTrip, paxClean, paxOf, paymentSnapshotOf, pickupCellText, pickupWindow, PickupTextError, type AreaOf, type Intent } from './body';
 
 /* ── the server's booking (GET /v1/bookings/{id}, the fields the edit reads) ── */
 export interface EditTrip {
@@ -97,8 +100,9 @@ export interface EditBooking {
   passengers?: { name?: string; nationality?: string | null; type?: string | null; foc?: boolean | null }[];
   adjustments?: { kind?: string; mode?: string; value?: number; label?: string | null; note?: string | null }[];
   attachments?: { id: string; name?: string | null; mime?: string | null; size?: number | null; kind?: string | null }[];
-  add_ons?: unknown[] | null;
-  alt_pickups?: unknown[] | null;
+  add_ons?: { type: string; label?: string | null; amount?: number | null; qty?: number | null; note?: string | null; join_adults?: number | null; join_children?: number | null }[] | null;
+  alt_pickups?: { who?: string | null; ad?: number | null; chd?: number | null; inf?: number | null; foc?: number | null; area_id?: string | null; area?: string | null; zone?: string | null;
+    place?: string | null; drop_same?: boolean | null; drop_area_id?: string | null; drop_area?: string | null; drop_zone?: string | null; drop_place?: string | null }[] | null;
   order_lines?: unknown[] | null;
   addon_of?: string | null;
 }
@@ -112,12 +116,9 @@ export function editLegacyReasons(ob: EditBooking, house = false): string[] {
   const trips = ob.trips ?? [];
   const add = (c: boolean, why: string) => { if (c && !out.includes(why)) out.push(why); };
   add(trips.some((t) => t.booking_mode === 'charter' || !!t.charter_boat_id || t.charter_price_mode === 'manual'), 'charter trip');
-  add(trips.some((t) => !!t.lock_draws && Object.values(t.lock_draws).some((n) => +n > 0)), 'seats drawn from a seat lock');
   add(trips.some((t) => !!t.ovn || !!t.ovn_leg || !!t.ovn_boat_back || +(t.ovn_charge || 0) > 0), 'overnight (OVN) trip');
   add(trips.some((t) => !!t.operations?.upgrade), 'route upgrade');
   add(trips.some((t) => Object.entries(t.pax || {}).some(([k, n]) => !PAX_KEYS.has(k) && +n > 0)), 'a pax kind the form has no box for');
-  add((ob.add_ons ?? []).length > 0, 'add-ons');
-  add((ob.alt_pickups ?? []).length > 0, 'split pickups');
   add(/^b2c_/.test(String(ob.external_id || '')) || ob.agent_id === 'a_b2c' || !!ob.is_b2c_legacy || (ob.order_lines ?? []).length > 0 || !!ob.addon_of, 'Love Kingdom (B2C) booking');
   add(ob.price_mode === 'manual', 'manual price');
   add(house || !!ob.is_company || !!ob.is_internal || !!ob.staff_id || !!ob.sold_by || !!ob.company_purpose, 'house account (walk-in / staff / company)');
@@ -162,7 +163,7 @@ export function tripOf(t: EditTrip): FormTrip {
     routeId: t.route_id || '', date: String(t.service_date || '').slice(0, 10), zone: t.zone || '', pax: paxOfServer(t.pax),
     // §pickupTyped2 · as typed while it fits the window, else the window joined (ops/40 tripFrom)
     pickupTime: t.pickup_text || pickupCellText(t), pickupTimeEdited: false,
-    opsTripId: t.id, charterPriceMode: t.charter_price_mode || '', charterPriceManual: +(t.charter_price_manual || 0) || 0, charterPriceNote: t.charter_price_note || '',
+    opsTripId: t.id, lockDrawSel: Object.fromEntries(Object.entries(t.lock_draws || {}).map(([k, n]) => [k, +n || 0])), charterPriceMode: t.charter_price_mode || '', charterPriceManual: +(t.charter_price_manual || 0) || 0, charterPriceNote: t.charter_price_note || '',
   };
   if (th && typeof th === 'object') out.nat = { ad: Math.max(0, Math.round(+(th.adults || 0))), chd: Math.max(0, Math.round(+(th.children || 0))), inf: Math.max(0, Math.round(+(th.infants || 0))), foc: Math.max(0, Math.round(+(th.free_of_charge || 0))) };
   return out;
@@ -197,6 +198,17 @@ export function draftOf(ob: EditBooking): FormDraft {
     focType: foc.type, focReason: foc.note,
     adjustments: (ob.adjustments ?? []).map((a) => ({ kind: a.kind === 'extra' ? 'extra' : 'discount', mode: a.mode === 'percent' ? 'percent' : 'amount', value: +(a.value || 0) || 0, label: a.label || '', note: a.note || '' })),
     attachments: (ob.attachments ?? []).filter((a) => a && a.id).map((a) => ({ id: a.id, name: a.name || '', mime: a.mime || '', size: +(a.size || 0) || 0, kind: (ATT_KINDS.includes(String(a.kind)) ? a.kind : '') as Attachment['kind'] })),
+    // §vue6d · ops/40 fromServer's add-ons and split pickups
+    addOns: (ob.add_ons ?? []).map((a) => {
+      const o: AddOn = { type: a.type, label: a.label || '', amount: +(a.amount || 0) || 0, qty: a.qty != null ? a.qty : 1, note: a.note || '' };
+      if (a.join_adults !== undefined) o.jAd = a.join_adults; if (a.join_children !== undefined) o.jChd = a.join_children;
+      return o;
+    }),
+    altPickups: (ob.alt_pickups ?? []).map((a): AltPickup => {
+      const ad = +(a.ad || 0) || 0, chd = +(a.chd || 0) || 0, inf = +(a.inf || 0) || 0, foc = +(a.foc || 0) || 0;
+      return { who: a.who || '', ad, chd, inf, foc, qty: ad + chd + inf + foc, area: a.area || '', zone: a.zone || '', place: a.place || '', areaId: a.area_id || '',
+        dropSame: !!a.drop_same, dropAreaId: a.drop_area_id || '', dropArea: a.drop_area || '', dropZone: a.drop_zone || '', dropPlace: a.drop_place || '' };
+    }),
   };
 }
 
@@ -210,17 +222,24 @@ export interface EditCtx {
   origConfirmedBy: string;
   /** the login's name (legacy bookingV2LoginUser) */
   login: string;
+  /** §vue6d · the quote the server answered for this draft (the add-on lines' money and labels, as legacy's commit reads them) */
+  quote?: Quote | null;
+  /** §vue6d · the lists as the booking holds them (the edit's base: legacy toServer(fromServer(the server's copy))), not as the commit rebuilds them */
+  raw?: boolean;
 }
 type Body = Record<string, unknown>;
 const text = (v: unknown) => (v === null || v === '' ? v : String(v));
 /** the trip as legacy's commit rebuilds it and toServer sends it (a seat trip: no charter, OVN or lock fields; the id names it) */
-function tripBody(t: FormTrip): Body {
+function tripBody(t: FormTrip, d: FormDraft): Body {
   const pk = pickupWindow(t.pickupTime);
   if (!pk) throw new PickupTextError('Pickup time "' + t.pickupTime + '" on ' + t.date + ' is not a time (07:30), a window (07:30-07:45) or "Before 08:30 at pier"');
   const o: Body = { routeId: t.routeId, date: t.date, pax: paxClean(t.pax) };
   if (t.opsTripId) o.id = t.opsTripId;
+  const draws = lockDrawsOut(t);
+  if (draws) o.lockDraws = draws;
   o.thai_passengers = thaiOut(t);
-  if (t.zone) o.zone = t.zone;
+  const zone = sentZone(d, t);
+  if (zone) o.zone = zone;
   Object.assign(o, pk);
   o.pickup_text = String(t.pickupTime ?? '').trim() || null;
   const mode = t.charterPriceMode || 'rate';
@@ -257,6 +276,7 @@ export function editBody(d: FormDraft, c: EditCtx): Body {
   b.focType = foc > 0 && d.focType ? d.focType : null;
   b.adjustments = d.adjustments.filter((a) => a && (Number(a.value) || 0) > 0)
     .map((a) => ({ kind: a.kind, mode: a.mode || 'amount', value: Number(a.value) || 0, label: a.label || undefined, note: a.note || undefined }));
+  b.altPickups = altPickupsOut(c.raw ? d.altPickups : commitAltPickups(d.altPickups, c.areaOf));
   b.allergy_list = sm.allergyList.filter((a) => a && a.name).map((a) => ({ name: String(a.name), qty: Math.max(1, Math.floor(+a.qty || 1)) }));
   b.attachments = d.attachments.filter((a) => a && a.id).map((a) => (ATT_KINDS.includes(a.kind) ? { id: a.id, kind: a.kind } : { id: a.id }));
   b.guides = { english: !!d.guides.english, russian: !!d.guides.russian, chinese: !!d.guides.chinese, otherLang: d.guides.otherLang || '' };
@@ -266,8 +286,9 @@ export function editBody(d: FormDraft, c: EditCtx): Body {
     ? { amount: Number(d.cashOnTour.amount) || 0, currency: d.cashOnTour.currency || 'THB', handling: d.cashOnTour.handling || 'deduct', note: (d.cashOnTour.note || '').trim() }
     : { amount: null, currency: null, handling: null, note: null };
   b.paymentSnapshot = paymentSnapshotOf(c.agent);
-  b.trips = d.trips.filter((t) => t.routeId && t.date).map(tripBody);
+  b.trips = d.trips.filter((t) => t.routeId && t.date).map((t) => tripBody(t, d));
   b.passengers = namedPassengers(d.passengers.map((p) => ({ name: p.name, nationality: p.nationality || '', type: p.type || 'AD', foc: !!p.foc })));
+  b.addOns = addOnsOut(c.raw ? d.addOns : commitAddOns(d, c.quote ?? null));
   return b;
 }
 
@@ -275,6 +296,7 @@ export function editBody(d: FormDraft, c: EditCtx): Body {
 const LISTS: Record<string, { path: string; by: 'id' | 'pos'; noPatch?: boolean }> = {
   trips: { path: 'trips', by: 'id' },
   adjustments: { path: 'adjustments', by: 'pos' },
+  altPickups: { path: 'alt-pickups', by: 'pos' },
   allergy_list: { path: 'allergies', by: 'pos' },
   attachments: { path: 'attachments', by: 'id', noPatch: true },
 };
@@ -345,7 +367,7 @@ export const planEmpty = (p: EditPlan) => 'patch' in p && !Object.keys(p.patch).
 export function editPlanOf(orig: FormDraft, now: FormDraft, c: Omit<EditCtx, 'agent'> & { agentOf: (id: string | null) => FormAgent | null }): EditPlan {
   const body = editBody(now, { ...c, agent: c.agentOf(now.agentId) });
   let base: Body | null = null;
-  try { base = editBody(orig, { ...c, agent: c.agentOf(orig.agentId) }); } catch { base = null; }
+  try { base = editBody(orig, { ...c, agent: c.agentOf(orig.agentId), raw: true }); } catch { base = null; }
   return planEdit(base, body);
 }
 
@@ -394,6 +416,8 @@ export function editDiff(o: FormDraft, d: FormDraft, nm: DiffNames, money: { was
   add('จุดส่งกลับ', dr(o), dr(d));
   add('กระเป๋าใหญ่', o.largeLuggage || '', d.largeLuggage || '');
   add('หมายเหตุ', o.notes, d.notes);
+  const nAlt = (x: FormDraft['altPickups']) => (x || []).filter((a) => a && (S(a.who) || S(a.place) || a.areaId)).length;
+  if (JSON.stringify(o.altPickups || []) !== JSON.stringify(d.altPickups || []) && (nAlt(o.altPickups) || nAlt(d.altPickups))) out.push({ lab: 'รับหลายจุด', from: nAlt(o.altPickups) + ' จุด', to: nAlt(d.altPickups) + ' จุด' + (nAlt(o.altPickups) === nAlt(d.altPickups) ? ' (แก้รายละเอียด)' : ''), tone: '' });
   const nAdj = (x: FormDraft['adjustments']) => x.filter((a) => a && (+a.value || 0)).length;
   const adjJ = (x: FormDraft['adjustments']) => JSON.stringify(x.map((a) => ({ kind: a.kind, mode: a.mode, value: +a.value || 0, label: a.label || '', note: a.note || '' })));
   if (adjJ(o.adjustments) !== adjJ(d.adjustments) && (nAdj(o.adjustments) || nAdj(d.adjustments))) out.push({ lab: 'ส่วนลด / ค่าใช้จ่ายเพิ่ม', from: nAdj(o.adjustments) + ' รายการ', to: nAdj(d.adjustments) + ' รายการ' + (nAdj(o.adjustments) === nAdj(d.adjustments) ? ' (แก้ยอด)' : ''), tone: '' });

@@ -1,10 +1,11 @@
 <!-- §vue6a · Booking Review (legacy bookingV2RenderReviewPanel): the agent, each trip with the server's subtotal (POST /v1/quote) and its
      seats chip (GET /v1/availability), the guests, the quote total. §vue6b: the pickup, special meals, cash on tour and the discount /
-     extra-charge lines (the money is the server's quote; a % line shows its share of the server's base). Add-ons are not in Vue yet -->
+     extra-charge lines (the money is the server's quote; a % line shows its share of the server's base). §vue6d: the split pickups and the
+     add-on lines (legacy's label, the quote's add_ons[] money) -->
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useBookingForm } from '../stores/useBookingForm';
-import { adjustmentAmount, allotOf, dmy, moneyOf, paxAll, paxOf, reviewChip } from './body';
+import { addOnInfo, adjustmentAmount, allotOf, dmy, moneyOf, paxAll, paxOf, reviewChip } from './body';
 import type { Adjustment } from './types';
 
 const f = useBookingForm();
@@ -26,6 +27,22 @@ const special = computed(() => (m.value.veg || 0) + (m.value.vegan || 0) + (m.va
 function addAdj(kind: 'discount' | 'extra') { d.value.adjustments.push({ kind, mode: 'amount', value: 0, label: kind === 'discount' ? 'Discount' : 'Extra charge', note: '' }); }
 function setAdj<K extends keyof Adjustment>(a: Adjustment, k: K, v: Adjustment[K]) { a[k] = v; if (k === 'value' || k === 'mode') f.askQuote(); }
 function rmAdj(i: number) { d.value.adjustments.splice(i, 1); f.askQuote(); }
+/* §vue6d · the split pickups with a name or a place (legacy's 🚌 รับหลายจุด lines) */
+const alts = computed(() => {
+  const list = d.value.altPickups;
+  if (!list.some((a) => (a.who || '').trim() || (a.place || '').trim())) return [];
+  return list.filter((a) => (a.who || '').trim() || (a.place || '').trim() || a.areaId).map((a) => {
+    const ar = a.areaId ? f.areaOf(a.areaId) : null;
+    const z = a.zone || (ar ? ar.zone : '');
+    return { q: Math.max(1, parseInt(String(a.qty)) || 1), who: (a.who || '').trim() || '—', zl: z === 'PK' ? 'PK' : z === 'KL' ? 'KL' : z === 'NoTransfer' ? 'NT' : '', loc: (a.place || '').trim() || (ar ? ar.name : '') || '—' };
+  });
+});
+/* §vue6d · each add-on: legacy's label, the server's money (POST /v1/quote add_ons[]) */
+const addOnLines = computed(() => d.value.addOns.map((a) => {
+  const info = addOnInfo(d.value, a, f.quote?.q ?? null);
+  const n = a.qty || 1;
+  return { label: info.label || a.type, ql: a.type === 'longtail-charter' && n > 1 ? n : 0, note: (a.note || '').trim(), amt: info.total * n };
+}));
 const NUM = 'font-family:Manrope,sans-serif;font-weight:600;font-variant-numeric:tabular-nums';
 </script>
 
@@ -75,6 +92,17 @@ const NUM = 'font-family:Manrope,sans-serif;font-weight:600;font-variant-numeric
         <div v-if="d.roomNumber" class="rv-sub">Room {{ d.roomNumber }}</div>
       </template>
       <div v-if="dropArea" class="rv-sub">↪ Drop: {{ dropArea.name }}</div>
+    </div>
+    <div v-if="alts.length" class="rv-section bkvue-rv-alt">
+      <div class="rv-lab">🚌 รับหลายจุด</div>
+      <div v-for="(a, i) in alts" :key="i" class="rv-sub" style="text-transform:none;color:#5B289A"><b>{{ a.q }} คน</b> · {{ a.who }}<template v-if="a.zl">{{ ' ' }}<span style="font-size:8px;font-weight:700;background:#EDE7FB;padding:0 4px;border-radius:3px">{{ a.zl }}</span></template> · {{ a.loc }}</div>
+    </div>
+    <div v-if="d.addOns.length" class="rv-section bkvue-rv-addons">
+      <div class="rv-lab">Add-ons (<span :style="NUM">{{ d.addOns.length }}</span>)</div>
+      <div v-for="(a, i) in addOnLines" :key="i" style="display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--ink-soft);margin-top:2px">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">{{ a.label }}<template v-if="a.ql">{{ ' ' }}<span style="color:var(--bk-navy);font-weight:700">× {{ a.ql }} ลำ</span></template><template v-if="a.note">{{ ' ' }}<span style="color:#9A5B00" :title="a.note">&#128221; {{ a.note }}</span></template></span>
+        <span><span style="font-family:Manrope,sans-serif;font-weight:700;font-variant-numeric:tabular-nums">{{ fmt(a.amt) }}</span></span>
+      </div>
     </div>
     <div v-if="special" class="rv-section">
       <div class="rv-lab">Special</div>

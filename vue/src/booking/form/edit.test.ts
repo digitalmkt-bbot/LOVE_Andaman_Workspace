@@ -178,12 +178,9 @@ describe('which bookings still edit in legacy', () => {
   it('a plain seat booking edits in Vue', () => expect(editLegacyReasons(server())).toEqual([]));
   const cases: [string, Partial<EditBooking> | ((b: EditBooking) => void), string][] = [
     ['charter', (b) => { b.trips![0] = { ...t0(), booking_mode: 'charter', charter_boat_id: 'b1' }; }, 'charter trip'],
-    ['seat-lock draw', (b) => { b.trips![0] = { ...t0(), lock_draws: { L1: 2 } }; }, 'seats drawn from a seat lock'],
     ['OVN', (b) => { b.trips![0] = { ...t0(), ovn: 'return' }; }, 'overnight (OVN) trip'],
     ['route upgrade', (b) => { b.trips![0] = { ...t0(), operations: { upgrade: { from_route_id: 'r1', to_route_id: 'r9' } } }; }, 'route upgrade'],
     ['plain pax kind', (b) => { b.trips![0] = { ...t0(), pax: { ad: 2 } }; }, 'a pax kind the form has no box for'],
-    ['add-ons', { add_ons: [{ type: 'longtail-join' }] }, 'add-ons'],
-    ['split pickups', { alt_pickups: [{ who: 'x' }] }, 'split pickups'],
     ['B2C', { external_id: 'b2c_LOV-1_1' }, 'Love Kingdom (B2C) booking'],
     ['B2C order line', { order_lines: [{}] }, 'Love Kingdom (B2C) booking'],
     ['manual price', { price_mode: 'manual' }, 'manual price'],
@@ -198,8 +195,8 @@ describe('which bookings still edit in legacy', () => {
     });
   }
   it('a house agent (GET /v1/agents house)', () => expect(editLegacyReasons(server(), true)).toEqual(['house account (walk-in / staff / company)']));
-  it('a zero lock draw or a zero OVN charge is not one', () => {
-    const b = server(); b.trips![0] = { ...t0(), lock_draws: { L1: 0 }, ovn_charge: 0 };
+  it('a zero OVN charge is not one; add-ons, split pickups and lock draws (§vue6d) edit in Vue', () => {
+    const b = server(); b.trips![0] = { ...t0(), lock_draws: { L1: 2 }, ovn_charge: 0 }; b.add_ons = [{ type: 'longtail-join' }]; b.alt_pickups = [{ who: 'x' }];
     expect(editLegacyReasons(b)).toEqual([]);
   });
 });

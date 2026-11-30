@@ -5,7 +5,9 @@
      Nothing is saved on screen before the server says yes; then the new booking's detail opens.
      §vue6c · the same form edits a booking (store openEdit, legacy bookingV2EditBooking): Edit Booking / Editing / Back to detail, Update
      Booking (or Update · FOC review), the Changes box and legacy's Review changes question before Update, the §rtKeep drift line;
-     the save sends only what changed (form/edit.ts). -->
+     the save sends only what changed (form/edit.ts).
+     §vue6d · the Add-ons card beside the trips (the server's offers), split pickups, the seat-lock banner and draw picker. -->
+
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useBookingForm } from '../stores/useBookingForm';
@@ -15,6 +17,7 @@ import type { Intent } from './body';
 import type { FormDraft } from './types';
 import AgentPicker from './AgentPicker.vue';
 import TripsSection from './TripsSection.vue';
+import AddOnsSection from './AddOnsSection.vue';
 import ReviewPanel from './ReviewPanel.vue';
 import GuestsSection from './GuestsSection.vue';
 import PickupSection from './PickupSection.vue';
@@ -47,6 +50,7 @@ const vDup = computed(() => {
   return { lead: b.lead_pax || '-', date: t0?.service_date || '', route: t0?.route_id ? f.route(t0.route_id)?.name || '' : '', more: hits.length > 1 ? ' · และอีก ' + (hits.length - 1) : '' };
 });
 
+const hasAddOns = computed(() => !!f.rateType && d.value.trips.some((x) => x.routeId) && ((f.quote?.q.add_on_offers ?? []).length > 0 || d.value.addOns.length > 0));
 const hasTrips = computed(() => d.value.trips.some((t) => t.routeId && t.date));
 const focPax = computed(() => focTotal(d.value));
 const noRate = computed(() => noRateTrips(f.quote?.q ?? null, f.quote?.map ?? []));
@@ -143,7 +147,20 @@ function askYes() { ask.value = false; void save('confirm'); }
           <div v-if="f.agent?.house" style="margin-top:8px;font-size:11.5px;color:#7A4300">House account (walk-in / staff / company): sold by, staff member, purpose and manual price · not in Vue yet · use legacy Booking for these for now</div>
         </div>
 
-        <div class="bkv2-nb-sec">
+        <!-- §vue6d · legacy bookingV2HasAvailableAddOns: the Add-ons card beside the trips while the server offers some or some are ticked -->
+        <div v-if="hasAddOns" class="bkv2-nb-sec">
+          <div style="display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px">
+            <div>
+              <div class="bkv2-nb-sec-h">Trips &amp; Pax</div>
+              <TripsSection :land="ui.kind === 'land'" />
+            </div>
+            <div>
+              <div class="bkv2-nb-sec-h">Add-ons</div>
+              <AddOnsSection />
+            </div>
+          </div>
+        </div>
+        <div v-else class="bkv2-nb-sec">
           <div class="bkv2-nb-sec-h">Trips &amp; Pax</div>
           <TripsSection :land="ui.kind === 'land'" />
         </div>

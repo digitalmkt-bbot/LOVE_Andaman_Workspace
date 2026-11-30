@@ -6,7 +6,7 @@
    · quoteBody   = legacy laOpsQuote.buildRequest(draft) (js/ops/51-ops-quote.js): POST /v1/quote.
    · allotOf     = legacy getAllotment's seat answer as js/ops/50-ops-availability.js lays the server's GET /v1/availability over it.
    Prices, seats, zones, statuses: the server's. The form only shows them. */
-import type { Adjustment, FormAgent, FormAvail, FormDraft, FormTrip, Guides, Passenger, Pax, PaxKey, PickupArea, Quote, RateType, ThaiHeads } from './types';
+import type { AddOn, Adjustment, AltPickup, FormAgent, FormAvail, FormDraft, FormTrip, Guides, Passenger, Pax, PaxKey, PickupArea, Quote, RateType, ThaiHeads } from './types';
 import { PAX_GRID } from './types';
 
 /** legacy bookingV2LocalYMD: YYYY-MM-DD in the browser's own day */
@@ -27,7 +27,7 @@ export function newDraft(now: Date = new Date()): FormDraft {
     leadFoc: false, leadType: 'AD', passengers: [],
     pickupAreaId: null, pickupZoneFilter: 'PK', pickupSelf: false, hotelName: '', roomNumber: '', dropoffSame: true, dropoffAreaId: null, dropoffHotelName: '', hotelConfirmedNew: '',
     specialMeals: { veg: 0, vegan: 0, halal: 0, allergies: '', allergyList: [] }, largeLuggage: 0, cashOnTour: null,
-    focType: '', focReason: '', adjustments: [], attachments: [],
+    focType: '', focReason: '', adjustments: [], attachments: [], addOns: [], altPickups: [],
   };
 }
 
@@ -73,7 +73,8 @@ export function quoteBody(d: FormDraft, edit?: QuoteEdit): QuoteReq | null {
     if (!t || !t.routeId || !t.date || paxAll(t.pax) === 0) return;
     const o: Record<string, unknown> = { routeId: t.routeId, date: t.date, pax: paxClean(t.pax) };
     if (t.opsTripId) o.id = t.opsTripId;
-    if (t.zone) o.zone = t.zone;
+    const zone = sentZone(d, t);
+    if (zone) o.zone = zone;
     // a new trip's defaults (bookingV2NewTrip: no overnight charge, charter priced by rate) go as legacy sends them; an edited trip's as the server holds them
     o.ovnCharge = 0;
     const mode = t.charterPriceMode ?? 'rate';
@@ -94,7 +95,17 @@ export function quoteBody(d: FormDraft, edit?: QuoteEdit): QuoteReq | null {
   // §w7a · the named guests' nationalities (client facts) so the server can judge nat_mix; the adjustments it prices
   const nats = namedPassengers(d.passengers);
   if (nats.length) body.passengers = nats;
-  const adj = d.adjustments.filter((a) => (Number(a.value) || 0) > 0).map((a) => ({ kind: a.kind, mode: a.mode, value: Number(a.value) || 0 }));
+  // §vue6d · the add-ons ticked (what the person picked: type, quantity, the join's heads; an amount only where the booking holds one)
+  const addOns = d.addOns.filter((a) => a && a.type).map((a) => {
+    const x: Record<string, unknown> = { type: String(a.type) };
+    if (Number.isInteger(+a.qty) && +a.qty >= 1) x.qty = +a.qty;
+    if (a.jAd != null && Number.isInteger(+a.jAd) && +a.jAd >= 0) x.jAd = +a.jAd;
+    if (a.jChd != null && Number.isInteger(+a.jChd) && +a.jChd >= 0) x.jChd = +a.jChd;
+    if (a.amount != null && Number.isFinite(+a.amount) && +a.amount >= 0) x.amount = +a.amount;
+    return x;
+  });
+  if (addOns.length) body.addOns = addOns;
+  const adj =d.adjustments.filter((a) => (Number(a.value) || 0) > 0).map((a) => ({ kind: a.kind, mode: a.mode, value: Number(a.value) || 0 }));
   if (adj.length) body.adjustments = adj;
   if (edit) { body.bookingId = edit.bookingId; body.rate = 'kept'; }
   return { body, map };
@@ -137,6 +148,153 @@ export function syncPassengers(d: FormDraft): void {
     let qi = 0;
     for (const p of P) { if (p.foc) p.type = 'FOC'; else p.type = queue[qi++] || 'AD'; }
   } else P.forEach((p, i) => { p.foc = false; p.type = expected[i]!; });
+}
+
+/* ── §vue6d · add-ons (legacy bookingV2ToggleAddOn / bookingV2AddOnInfo / bookingV2CommitBooking addOns / toServer addOns) ──
+   What is offered and what it costs are the server's (POST /v1/quote add_on_offers, add_ons[], longtail). The draft keeps what was ticked. */
+/** legacy bookingV2LtAddOnKind (§ltCode): the longtail family of a code */
+export function ltKind(type: string): '' | 'join' | 'charter' | 'charter-pax' {
+  const t = String(type || '').toLowerCase();
+  if (!/^longtail-(charter|join)(-|$)/.test(t)) return '';
+  if (t.indexOf('longtail-join') === 0) return 'join';
+  return /-\d+-\d+$/.test(t) ? 'charter-pax' : 'charter';
+}
+/** legacy bookingV2TripPrivateVan: the private van add-on (transfer-<route>-<zone>-<vehicle>) a trip's route carries */
+export function tripVan(d: Pick<FormDraft, 'addOns'>, t: Pick<FormTrip, 'routeId'>): AddOn | null {
+  if (!t || !t.routeId) return null;
+  const pre = 'transfer-' + t.routeId + '-';
+  return (d.addOns || []).find((a) => a && typeof a.type === 'string' && a.type.indexOf(pre) === 0) ?? null;
+}
+/** ops/71 O.vanZone (Q44): a seat trip a private van carries sends no zone (the server's NoTransfer); else its own */
+export const sentZone = (d: Pick<FormDraft, 'addOns'>, t: FormTrip): string | undefined => (tripVan(d, t) ? undefined : t.zone);
+/** the longtail join's heads ceiling (legacy bookingV2LtJoinMax: adults + FOC, children, on the trips whose route has longtail — the
+    server's longtail.routes) */
+export function ltJoinMax(d: Pick<FormDraft, 'trips'>, q: Quote | null): { A: number; C: number } {
+  const routes = q?.longtail?.routes ?? [];
+  let A = 0, C = 0;
+  for (const t of d.trips) if (t.routeId && routes.includes(t.routeId)) { A += paxOf(t.pax, 'ad') + paxOf(t.pax, 'foc'); C += paxOf(t.pax, 'chd'); }
+  return { A, C };
+}
+/** legacy bookingV2AddOnInfo as ops/84 lays the quote over it: the line's label (legacy's words) and one unit's money (the server's) */
+export function addOnInfo(d: Pick<FormDraft, 'addOns'>, a: AddOn, q: Quote | null): { label: string; total: number; joinAd?: number; joinChd?: number } {
+  const type = String(a.type || '');
+  const list = d.addOns.filter((x) => x && x.type);
+  const idx = list.findIndex((x) => x.type === type);
+  const line = idx >= 0 ? q?.add_ons?.[idx] : undefined;
+  const src = idx >= 0 ? list[idx]! : a;
+  const qtyQ = Number.isInteger(+src.qty) && +src.qty >= 1 ? +src.qty : 1;
+  const total = line && typeof line.amount === 'number' ? line.amount / qtyQ : (Number(a.amount) || 0) / qtyQ;
+  if (type === 'longtail-join') {
+    const lt = q?.longtail;
+    // no answer for this draft (the quote refused): the line as it was saved, the heads as typed
+    if (!lt) return { label: a.label || type, total, ...(a.jAd != null ? { joinAd: +a.jAd } : {}), ...(a.jChd != null ? { joinChd: +a.jChd } : {}) };
+    // legacy fills the join trip by trip up to the heads typed: what it counts is the typed heads, at most the trips' adults / children
+    const A = a.jAd != null ? Math.min(Math.max(0, +a.jAd || 0), lt.max_adults) : lt.max_adults;
+    const C = a.jChd != null ? Math.min(Math.max(0, +a.jChd || 0), lt.max_children) : lt.max_children;
+    return { label: `Longtail Join (${A}A + ${C}C)`, total, joinAd: A, joinChd: C };
+  }
+  if (type === 'longtail-charter') return { label: 'Longtail Charter', total };
+  if (type.startsWith('transfer-')) {
+    const [, , zone = '', vehicle = ''] = type.split('-');
+    return { label: `Transfer · ${vehicle.charAt(0).toUpperCase() + vehicle.slice(1)} ${zone}`, total };
+  }
+  return { label: type, total };
+}
+/** legacy bookingV2LtRoutesApply: some trip's route has longtail (the server's longtail.routes); no answer yet = kept */
+export const ltRoutesApply = (q: Quote | null) => (q ? (q.longtail?.routes ?? []).length > 0 : true);
+/** the add-ons as legacy's commit stores them (bookingV2CommitBooking addOns): label, the money (the quote's), qty, note, the join's heads;
+    a longtail line no route of the booking supports, or a join for nobody, is left out (§ltStale) */
+export function commitAddOns(d: Pick<FormDraft, 'addOns'>, q: Quote | null): AddOn[] {
+  return d.addOns.map((a) => {
+    const info = addOnInfo(d, a, q);
+    const n = a.qty || 1;
+    const o: AddOn = { type: a.type, label: info.label + (a.type === 'longtail-charter' && n > 1 ? ' × ' + n + ' ลำ' : ''), amount: info.total * n, qty: n, note: (a.note || '').trim() };
+    if (a.type === 'longtail-join') { o.jAd = info.joinAd != null ? info.joinAd : null; o.jChd = info.joinChd != null ? info.joinChd : null; }
+    return o;
+  }).filter((o) => {
+    const k = ltKind(o.type); if (!k) return true;
+    if (!ltRoutesApply(q)) return false;
+    if (k === 'join' && o.jAd != null && o.jChd != null && (+o.jAd || 0) + (+o.jChd || 0) === 0) return false;
+    return true;
+  });
+}
+/** legacy toServer addOns */
+export function addOnsOut(list: AddOn[]): Record<string, unknown>[] {
+  return (list || []).filter((a) => a && a.type).map((a) => {
+    const o: Record<string, unknown> = { type: String(a.type) };
+    if (a.label) o.label = String(a.label);
+    if (a.amount != null && Number.isFinite(+a.amount) && +a.amount >= 0) o.amount = +a.amount;
+    if (Number.isInteger(+a.qty) && +a.qty >= 1) o.qty = +a.qty;
+    if (a.note) o.note = String(a.note);
+    if (a.jAd != null && Number.isInteger(+a.jAd) && +a.jAd >= 0) o.jAd = +a.jAd;
+    if (a.jChd != null && Number.isInteger(+a.jChd) && +a.jChd >= 0) o.jChd = +a.jChd;
+    return o;
+  });
+}
+
+/* ── §vue6d · split pickups (legacy §altPickups / §altDrop: bookingV2AddAltPickup … bookingV2CommitBooking altPickups, toServer) ── */
+export const ALT_K = ['ad', 'chd', 'inf', 'foc'] as const;
+/** legacy bkAltPax: a row's heads (an old row with only qty counts as adults) */
+export function altPax(a: Partial<AltPickup>): Record<(typeof ALT_K)[number], number> {
+  const has = ALT_K.some((k) => a[k] != null);
+  if (has) return Object.fromEntries(ALT_K.map((k) => [k, Math.max(0, parseInt(String(a[k])) || 0)])) as Record<(typeof ALT_K)[number], number>;
+  return { ad: Math.max(0, parseInt(String(a.qty)) || 0), chd: 0, inf: 0, foc: 0 };
+}
+export const altSum = (o: Partial<Record<(typeof ALT_K)[number], number>>) => ALT_K.reduce((s, k) => s + Math.max(0, +(o[k] || 0)), 0);
+/** legacy bookingV2AddAltPickup's new row */
+export const newAltPickup = (): AltPickup => ({ who: '', qty: 1, ad: 1, chd: 0, inf: 0, foc: 0, areaId: '', zone: '', place: '', dropSame: true, dropAreaId: '', dropZone: '', dropPlace: '' });
+/** the rows as legacy's commit stores them (bookingV2CommitBooking altPickups): names and zones from the areas, trimmed; a row with
+    nobody or nothing named is left out */
+export function commitAltPickups(list: AltPickup[], areaOf: AreaOf): AltPickup[] {
+  return (list || []).map((a) => {
+    const ar = a.areaId ? areaOf(a.areaId) : null;
+    const p = altPax(a);
+    const same = a.dropSame !== false;
+    const dar = !same && a.dropAreaId ? areaOf(a.dropAreaId) : null;
+    return { who: (a.who || '').trim(), qty: Math.max(1, altSum(p)), areaId: a.areaId || '', area: ar ? ar.name : '', zone: ar ? ar.zone : (a.zone || '').trim(), place: (a.place || '').trim(),
+      dropSame: same, dropAreaId: same ? '' : a.dropAreaId || '', dropArea: dar ? dar.name : '', dropZone: same ? '' : dar ? dar.zone : (a.dropZone || '').trim(), dropPlace: same ? '' : (a.dropPlace || '').trim(), ...p };
+  }).filter((a) => (a.who || a.place || a.areaId) && altSum(altPax(a)) > 0);
+}
+/** legacy toServer altPickups: every field the server stores, every time (it replaces the list whole) */
+export function altPickupsOut(list: AltPickup[]): Record<string, unknown>[] {
+  return (list || []).map((a) => {
+    const head = (k: (typeof ALT_K)[number]) => { const n = Number(a[k]); return Number.isInteger(n) && n >= 0 ? n : 0; };
+    const counted = ALT_K.some((k) => a[k] != null && (a[k] as unknown) !== '');
+    const qty = Number(a.qty);
+    return { who: a.who || null, ad: counted ? head('ad') : (Number.isInteger(qty) && qty > 0 ? qty : 0), chd: counted ? head('chd') : 0, inf: counted ? head('inf') : 0, foc: counted ? head('foc') : 0,
+      areaId: a.areaId || null, area: a.area || null, zone: a.zone || null, place: a.place || null, dropSame: !!a.dropSame,
+      dropAreaId: a.dropAreaId || null, dropArea: a.dropArea || '', dropZone: a.dropZone || '', dropPlace: a.dropPlace || '' };
+  });
+}
+
+/* ── §vue6d · seat-lock draws (legacy bookingV2DrawSources / bookingV2SetTripLockDraw, ops/71 Q43: POST /v1/quote/lock-draws) ── */
+/** the request ops/71 ldRequest sends: seat trips with heads (a charter or an empty trip has nothing to draw), the agent, the booking edited */
+export function lockDrawsReq(d: FormDraft, bookingId?: string): { key: string; body: Record<string, unknown> } | null {
+  if (!d.agentId) return null;
+  const trips = d.trips.filter((t) => t && t.routeId && t.date && paxAll(t.pax) > 0).map((t) => {
+    const o: Record<string, unknown> = { routeId: t.routeId, date: t.date, pax: paxClean(t.pax) };
+    if (t.opsTripId) o.id = t.opsTripId;
+    return o;
+  });
+  if (!trips.length) return null;
+  const body: Record<string, unknown> = { agentId: d.agentId, trips };
+  if (bookingId) body.bookingId = bookingId;
+  return { key: JSON.stringify(body), body };
+}
+/** the seats a trip draws, per source, as the write takes them (lockDraws {lock id: qty}); null = none */
+export function lockDrawsOut(t: FormTrip): Record<string, number> | null {
+  const out: Record<string, number> = {};
+  for (const [id, n] of Object.entries(t.lockDrawSel || {})) { const q = Math.round(+n || 0); if (q > 0) out[id] = (out[id] || 0) + q; }
+  return Object.keys(out).length ? out : null;
+}
+/** legacy bookingV2SetTripLockDraw: a source's draw within what it may give and the trip's heads (the other sources' draws counted) */
+export function setLockDraw(t: FormTrip, lockId: string, qty: number, remaining: number): void {
+  const sel = { ...(t.lockDrawSel || {}) };
+  let v = Math.max(0, Math.min(Number(qty) || 0, remaining));
+  const others = Object.keys(sel).reduce((s, k) => s + (k === lockId ? 0 : Number(sel[k]) || 0), 0);
+  v = Math.min(v, Math.max(0, paxAll(t.pax) - others));
+  if (v <= 0) delete sel[lockId]; else sel[lockId] = v;
+  t.lockDrawSel = sel;
 }
 
 /* ── §vue6b · FOC (legacy FOC_TYPES, the server's foc_type enum with its labels: booking-header.ts FOC_TYPES) ── */
@@ -227,7 +385,7 @@ const guidesOf = (g: Guides) => ({ english: !!g.english, russian: !!g.russian, c
 export class PickupTextError extends Error {}
 /** the area of an id, as the server listed it (GET /v1/pickup-areas) */
 export type AreaOf = (id: string | null | undefined) => PickupArea | null;
-export function createBody(d: FormDraft, agent: FormAgent | null, intent: Intent, areaOf: AreaOf = () => null): Record<string, unknown> {
+export function createBody(d: FormDraft, agent: FormAgent | null, intent: Intent, areaOf: AreaOf = () => null, q: Quote | null = null): Record<string, unknown> {
   const b: Record<string, unknown> = {};
   /* §opsCode (Q45) · only a code the server reserved for this form is sent; without one the server numbers the booking
      (legacy sent a locally minted id as external_id then; Vue mints nothing) */
@@ -257,7 +415,7 @@ export function createBody(d: FormDraft, agent: FormAgent | null, intent: Intent
   }
   b.adjustments = d.adjustments.filter((a) => a && Number(a.value) > 0)
     .map((a) => ({ kind: a.kind, mode: a.mode || 'amount', value: Number(a.value) || 0, label: a.label || undefined, note: a.note || undefined }));
-  b.altPickups = [];
+  b.altPickups = altPickupsOut(commitAltPickups(d.altPickups, areaOf));
   b.allergy_list = sm.allergyList.filter((a) => a && a.name).map((a) => ({ name: String(a.name), qty: Math.max(1, Math.floor(+a.qty || 1)) }));
   b.attachments = d.attachments.filter((a) => a && a.id).map((a) => ({ id: a.id, kind: a.kind }));
   b.guides = guidesOf(d.guides);
@@ -271,14 +429,14 @@ export function createBody(d: FormDraft, agent: FormAgent | null, intent: Intent
     const pk = pickupWindow(t.pickupTime);
     if (!pk) throw new PickupTextError('Pickup time "' + t.pickupTime + '" on ' + t.date + ' is not a time (07:30), a window (07:30-07:45) or "Before 08:30 at pier"');
     return {
-      routeId: t.routeId, date: t.date, pax: paxClean(t.pax), thai_passengers: thaiOut(t), ...(t.zone ? { zone: t.zone } : {}),
+      routeId: t.routeId, date: t.date, pax: paxClean(t.pax), ...(lockDrawsOut(t) ? { lockDraws: lockDrawsOut(t) } : {}), thai_passengers: thaiOut(t), ...(sentZone(d, t) ? { zone: sentZone(d, t) } : {}),
       ...pk, pickup_text: String(t.pickupTime ?? '').trim() || null,
       ovnCharge: 0, charterPriceMode: 'rate', charterPriceManual: 0, charterPriceNote: '',
     };
   });
   // legacy commit: every row as {name, nationality, type, foc} before toServer keeps the named ones
   b.passengers = namedPassengers(d.passengers.map((p) => ({ name: p.name, nationality: p.nationality || '', type: p.type || 'AD', foc: !!p.foc })));
-  b.addOns = [];
+  b.addOns = addOnsOut(commitAddOns(d, q));
   return b;
 }
 

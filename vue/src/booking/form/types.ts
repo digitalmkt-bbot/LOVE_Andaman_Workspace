@@ -25,6 +25,40 @@ export interface FormTrip {
   charterPriceMode?: string;
   charterPriceManual?: number;
   charterPriceNote?: string;
+  /** §vue6d · the seats staff picked from each seat lock (legacy t.lockDrawSel), keyed by the server's lock id (POST /v1/quote/lock-draws
+      sources[].lock_id); sent as the trip's lockDraws. Absent / {} = none drawn */
+  lockDrawSel?: Record<string, number>;
+}
+/** §vue6d · an add-on ticked on the draft (legacy d.addOns[]): what the person picked. A new one is {type, qty, jAd?, jChd?} (legacy
+    bookingV2ToggleAddOn); one read from the server also carries the label and amount it was saved with */
+export interface AddOn {
+  type: string;
+  qty: number;
+  /** the longtail join's heads (legacy §ltJoinQty); null / absent = every head */
+  jAd?: number | null;
+  jChd?: number | null;
+  note?: string;
+  label?: string;
+  amount?: number | null;
+}
+/** §vue6d · a split pickup row (legacy d.altPickups[], §altPickups / §altDrop): some of the group picked up (and dropped) elsewhere */
+export interface AltPickup {
+  who: string;
+  qty: number;
+  ad: number;
+  chd: number;
+  inf: number;
+  foc: number;
+  areaId: string;
+  /** the area's name as the booking keeps it (a row read from the server) */
+  area?: string;
+  zone: string;
+  place: string;
+  dropSame: boolean;
+  dropAreaId: string;
+  dropArea?: string;
+  dropZone: string;
+  dropPlace: string;
 }
 export interface ThaiHeads { ad: number; chd: number; inf: number; foc: number }
 /** a named guest after the lead (legacy d.passengers[]); type and foc follow the trips' pax (syncPassengers) */
@@ -77,6 +111,9 @@ export interface FormDraft {
   focReason: string;
   adjustments: Adjustment[];
   attachments: Attachment[];
+  /* §vue6d */
+  addOns: AddOn[];
+  altPickups: AltPickup[];
 }
 
 /** GET /v1/agents list row (the parts the form reads) */
@@ -134,9 +171,41 @@ export interface Quote {
   extra: number;
   total: number;
   price_mode?: string;
-  trips?: { subtotal?: number }[];
+  /** each priced trip's subtotal and §vue6d the zone it was priced in (NoTransfer for a seat a private van carries, Q44) */
+  trips?: { subtotal?: number; zone?: string | null }[];
   warnings?: QuoteWarning[];
+  /** §vue6d · each requested add-on's money (same order as the request's addOns[]) */
+  add_ons?: { amount: number; counted?: boolean }[];
+  /** §vue6d · the add-ons this draft is offered (legacy bookingV2RenderAddOnsSection, server add-on-offers.ts) */
+  add_on_offers?: AddOnOffer[];
+  /** §vue6d · the longtail routes among the trips and their adults / children (a join's ceiling); null = no add-on rate */
+  longtail?: { routes: string[]; max_adults: number; max_children: number } | null;
 }
+export interface AddOnOffer {
+  type: string;
+  kind: 'join' | 'charter' | 'private-van';
+  label: string;
+  amount: number;
+  locked?: boolean;
+  locked_by?: string[];
+  routes?: { route_id: string; adult?: number; child?: number; price?: number; capacity?: number }[];
+  route_id?: string;
+  zone?: string;
+  vehicle?: string;
+  price?: number;
+}
+
+/** §vue6d · POST /v1/quote/lock-draws, one seat trip (server lock-draw-proposal.ts TripLockDraws) */
+export interface LockSource { lock_id: string; label: string; remaining: number; holder_type?: string; kind?: string; kept?: boolean }
+export interface LockWarning { code: string; free: number; would_draw: number; message: string; save_line: string }
+export interface TripLockDraws {
+  pax: number;
+  sources: LockSource[];
+  free_total: number;
+  proposed: { lock_id: string; qty: number }[];
+  warning: LockWarning | null;
+}
+export interface LockDrawsAnswer { trips?: { route_id: string; service_date: string; lock_draws: TripLockDraws | null }[] }
 
 /** POST /v1/bookings answer (the parts the form reads) */
 export interface Created {

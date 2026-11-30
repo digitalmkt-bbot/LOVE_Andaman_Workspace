@@ -20,17 +20,25 @@
      POST /v1/quote with bookingId + rate 'kept' · GET /v1/availability?exclude_booking_id= (its own seats left out)
      PATCH /v1/bookings/{id} (or the one item's endpoint) with If-Match, only what changed (form/edit.ts planEdit)
      POST /v1/bookings/{id}/confirm | /unconfirm after it when the button asks for another status (the server decides it)
+   §vue6d · trips' add-ons, split pickups and seat-lock draws:
+     POST /v1/quote                           also answers the add-ons offered (add_on_offers), each ticked add-on's money (add_ons[]) and the
+                                              longtail routes / heads (longtail): the Add-ons card and the review lines read them
+     POST /v1/quote/lock-draws                the seat locks each seat trip may draw from, the proposal ("ใช้ lock ก่อน") and the
+                                              "locks free, none drawn" warning (ops/71 Q43); what staff pick goes with the save as lockDraws
    Server first: the form stays as typed until the server answers yes. */
 import { defineStore } from 'pinia';
 import { api } from '../../core/api';
 import { anywayFlagOf, anywayQuestion, withAnyway } from '../detail/actions';
-import { createBody, focNeedNote, focTotal, incompleteAlert, missing, missingAlert, moneyOf, newDraft, newTrip, pickupCellText, PickupTextError, quoteBody, saveQuestion, savedToast, syncPassengers, type Intent } from '../form/body';
-import type { Attachment, Created, FormAgent, FormAvail, FormDraft, FormMarket, FormRoute, Nationality, PickupArea, Quote, Ranking, RateType } from '../form/types';
+import { ALT_K, altPax, altSum, createBody, focNeedNote, lockDrawsReq, paxAll, ltJoinMax, ltKind, ltRoutesApply, newAltPickup, setLockDraw, focTotal, incompleteAlert, missing, missingAlert, moneyOf, newDraft, newTrip, pickupCellText, PickupTextError, quoteBody, saveQuestion, savedToast, syncPassengers, type Intent } from '../form/body';
+import type { Attachment, Created, FormAgent, FormAvail, FormDraft, FormMarket, FormRoute, LockDrawsAnswer, Nationality, PickupArea, Quote, Ranking, RateType, TripLockDraws } from '../form/types';
 import { draftOf, editBody, editPlanOf, planEmpty, SAVE_FLAGS, statusCommand, type EditBooking, type EditPlan } from '../form/edit';
 
 const QUOTE_MS = 300;
 let quoteTimer: ReturnType<typeof setTimeout> | null = null;
 let quoteSeq = 0;
+let lockSeq = 0;
+/** a route change asks the next quote answer to drop the longtail add-ons no route supports any more (legacy bookingV2PruneLtAddOns) */
+let pruneLt = false;
 
 export type SaveResult = { ok: true; answer: Created } | { ok: false; error?: unknown; reason?: string };
 export interface EditState {
@@ -114,6 +122,8 @@ export const useBookingForm = defineStore('bookingForm', {
     editing: null as EditState | null,
     /** the login's name (GET /v1/me), legacy bookingV2LoginUser */
     login: '',
+    /** §vue6d · POST /v1/quote/lock-draws for the draft as it is (key = the request), each seat trip's answer by 'route|date' */
+    lockDraws: null as { key: string; by: Record<string, TripLockDraws> } | null,
   }),
   getters: {
     agent: (s): FormAgent | null => (s.draft?.agentId ? s.agents.find((a) => a.id === s.draft!.agentId) ?? null : null),
@@ -125,12 +135,14 @@ export const useBookingForm = defineStore('bookingForm', {
     areaOf: (s) => (id: string | null | undefined): PickupArea | null => (id ? s.areaIndex[id] ?? null : null),
     /** the live bookings already carrying this voucher (cancelled ones left out, as legacy bookingV2VoucherDupHtml) */
     voucherDups: (s) => (v: string) => (s.voucherHits[vkey(v)] ?? []).filter((b) => !RELEASED.includes(String(b.status || ''))),
+    /** §vue6d · the server's seat-lock answer for a seat trip (null before it answered / none) */
+    lockOf: (s) => (routeId: string, date: string): TripLockDraws | null => s.lockDraws?.by[routeId + '|' + date] ?? null,
   },
   actions: {
     /** "+ New booking": a fresh draft (legacy bookingV2NewBooking), the pickers' lists, a reserved code, "Confirmed by" = the login */
     open() {
       this.draft = newDraft(); this.editing = null; this.forgetAvail();
-      this.quote = null; this.quoteError = ''; this.saving = false; this.allergyTyped = '';
+      this.quote = null; this.lockDraws = null; this.quoteError = ''; this.saving = false; this.allergyTyped = '';
       void this.loadCatalogue();
       const d = this.draft;
       api.post<{ code?: string }>('/v1/bookings/reserve-code').then((r) => { if (r?.code && this.draft === d) d.code = r.code; },
@@ -156,6 +168,11 @@ export const useBookingForm = defineStore('bookingForm', {
       for (const [id, name, zone] of [[ob.pickup_area_id, ob.pickup_area, ob.pickup_zone], [ob.dropoff_area_id, ob.dropoff_area, null]] as const) {
         if (id && !this.areaIndex[id]) this.areaIndex[id] = { id, name: name || id, zone: zone || ob.pickup_zone || '' };
       }
+      // §vue6d · and the split pickups' areas (pickup and drop)
+      for (const a of ob.alt_pickups ?? []) for (const [id, name, zone] of [[a.area_id, a.area, a.zone], [a.drop_area_id, a.drop_area, a.drop_zone]] as const) {
+        if (id && !this.areaIndex[id]) this.areaIndex[id] = { id, name: name || id, zone: zone || '' };
+      }
+      this.lockDraws = null;
       void this.loadCatalogue();
       void this.loadRateType(d.rateTypeRef);
       void this.loadAreas('');
@@ -198,11 +215,12 @@ export const useBookingForm = defineStore('bookingForm', {
       let wrote = false;
       try {
         this.flushAllergy(d);
+        await this.freshAnswers();
         syncPassengers(d);
         await this.hotelNearAsk(d);
         const miss = missing(d);
         if (miss.length) { window.alert(missingAlert(miss)); return { ok: false, reason: 'missing' }; }
-        const ctx = { areaOf: (id: string | null | undefined) => this.areaOf(id), intent, origCreatedBy: ed.orig.createdBy, origConfirmedBy: ed.orig.confirmedBy, login: this.login,
+        const ctx = { areaOf: (id: string | null | undefined) => this.areaOf(id), intent, origCreatedBy: ed.orig.createdBy, origConfirmedBy: ed.orig.confirmedBy, login: this.login, quote: this.quoteFor(d),
           agentOf: (id: string | null) => (id ? this.agents.find((a) => a.id === id) ?? null : null) };
         let plan: EditPlan, full: Record<string, unknown>;
         try { plan = editPlanOf(ed.orig, d, ctx); full = editBody(d, { ...ctx, agent: this.agent }); }
@@ -214,6 +232,7 @@ export const useBookingForm = defineStore('bookingForm', {
         }
         if (d.pickupSelf && d.hotelName.trim() && !window.confirm('⚠ ติ๊ก "ลูกค้ามาเอง (self-arrive)" แต่กรอกโรงแรม "' + d.hotelName.trim() + '" ไว้\n\nขาไป: ลูกค้ามาเองที่ท่า ไม่มีรถไปรับ (ไม่ขึ้นในใบงานรถขาไป)\nขากลับ: รถยังส่งที่โรงแรมนี้\nถ้าต้องให้รถไปรับที่โรงแรม กด Cancel แล้วเอาติ๊กออก\n\nยืนยันเป็น self-arrive ต่อไปหรือไม่?')) return { ok: false, reason: 'declined' };
         if (!d.pickupAreaId && !d.hotelName.trim() && !window.confirm('ยังไม่ได้ระบุจุดรับ (pickup)\nบันทึกต่อโดยติดธง ⚠ ให้ตามเก็บภายหลังไหม?')) return { ok: false, reason: 'declined' };
+        if (!this.lockAsk(d)) return { ok: false, reason: 'declined' };
         const disc = Math.round(moneyOf(this.quote?.q ?? null, [], 0).discount);
         if (intent === 'confirm' && focTotal(d) === 0 && disc > 0) window.alert('⚠ บุคกิ้งนี้มีส่วนลด ฿' + disc.toLocaleString() + '\n\nจะ "ยังไม่คอนเฟิร์ม" — ต้องให้ เซลล์ที่ดูแล (เซลล์ที่ดูแล) ยืนยันส่วนลดก่อน\nระบบจะบันทึกเป็น "รออนุมัติ (ส่วนลด)"');
         let j: Saved | null = null;
@@ -283,7 +302,7 @@ export const useBookingForm = defineStore('bookingForm', {
       this.openEdit(ob);
       if (this.editing) { this.editing.status = String(st || ''); this.editing.agreed = agreed; }
     },
-    close() { this.draft = null; this.editing = null; this.quote = null; if (quoteTimer) clearTimeout(quoteTimer); quoteTimer = null; },
+    close() { this.draft = null; this.editing = null; this.quote = null; this.lockDraws = null; if (quoteTimer) clearTimeout(quoteTimer); quoteTimer = null; },
     async loadCatalogue() {
       if (this.catalogue) return;
       const [a, m, r, n, k] = await Promise.all([
@@ -310,7 +329,8 @@ export const useBookingForm = defineStore('bookingForm', {
       const changed = d.agentId !== (a?.id ?? null);
       d.agentId = a?.id ?? null;
       d.rateTypeRef = a?.rate_type_id || null;
-      if (changed && d.agentId !== null) for (const t of d.trips) { t.routeId = ''; t.zone = 'PK'; }
+      // legacy bookingV2ResetAgentScopedData: another agent's routes, add-ons and split pickups are not this one's
+      if (changed && d.agentId !== null) { for (const t of d.trips) { t.routeId = ''; t.zone = 'PK'; t.lockDrawSel = {}; } d.addOns = []; d.altPickups = []; }
       void this.loadRateType(d.rateTypeRef);
       this.askQuote();
     },
@@ -338,7 +358,7 @@ export const useBookingForm = defineStore('bookingForm', {
     /** ask POST /v1/quote for the draft as it is now, 300 ms after the last change; an older answer never replaces a newer one */
     askQuote() {
       if (quoteTimer) clearTimeout(quoteTimer);
-      quoteTimer = setTimeout(() => { quoteTimer = null; void this.runQuote(); }, QUOTE_MS);
+      quoteTimer = setTimeout(() => { quoteTimer = null; void this.runQuote(); void this.runLockDraws(); }, QUOTE_MS);
     },
     async runQuote() {
       const d = this.draft; if (!d) return;
@@ -352,6 +372,9 @@ export const useBookingForm = defineStore('bookingForm', {
         const q = await api.post<Quote>('/v1/quote', req.body);
         if (mine !== quoteSeq || this.draft !== d) return;
         this.quote = { key, q, map: req.map }; this.quoteError = '';
+        if (pruneLt) { pruneLt = false; this.pruneLongtail(q); }
+        // §vue6d · the zone each trip was priced in is the server's (ops/94 applyQuotedZones: a private van's seat is NoTransfer)
+        req.map.forEach((di, ri) => { const t = d.trips[di], z = q.trips?.[ri]?.zone; if (t && z && t.zone !== z) t.zone = z; });
         // §rtKeep · the first answer for the form as opened: the saved total against today's prices at the kept rate (legacy _rtKeep.drift)
         if (ed && this.editing === ed && !ed.measured && typeof q.total === 'number') {
           ed.measured = true;
@@ -363,16 +386,156 @@ export const useBookingForm = defineStore('bookingForm', {
         console.warn('[laVue] quote refused · ' + this.quoteError);
       }
     },
+    /** §vue6d · before a save: the quote and the lock answer for the draft exactly as it is (the add-on lines and the lock questions read them) */
+    async freshAnswers() {
+      if (quoteTimer) { clearTimeout(quoteTimer); quoteTimer = null; }
+      await Promise.all([this.runQuote(), this.runLockDraws()]);
+    },
+    /** the quote answered for this draft as it is now (null when the last answer was for another request) */
+    quoteFor(d: FormDraft): Quote | null {
+      const ed = this.editing;
+      const req = quoteBody(d, ed ? { bookingId: ed.id, staffPurpose: ed.staffPurpose } : undefined);
+      return req && this.quote && this.quote.key === JSON.stringify(req.body) ? this.quote.q : null;
+    },
+    /** legacy bookingV2CommitBooking's seat-lock questions: the seats about to be drawn; a trip with free lock seats and none drawn
+        (the server's warning.save_line) — true = go on */
+    lockAsk(d: FormDraft): boolean {
+      const drew = (t: FormDraft['trips'][number]) => Object.values(t.lockDrawSel || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+      const total = d.trips.reduce((s, t) => s + Math.min(drew(t), paxAll(t.pax)), 0);
+      if (total > 0 && !window.confirm('Draw ' + total + ' locked seat(s) for this booking?\n\nThey will be taken from the held locks (own agent first, then office/global).')) return false;
+      const missed: string[] = [];
+      for (const t of d.trips) {
+        if (paxAll(t.pax) <= 0 || drew(t) > 0 || !t.routeId) continue;
+        const w = this.lockOf(t.routeId, t.date)?.warning;
+        if (w) missed.push(w.save_line || '• ' + (this.route(t.routeId)?.name || t.routeId) + ' · ' + t.date + ' — มี lock ว่าง ' + w.free + ' ที่');
+      }
+      return !missed.length || window.confirm('⚠ เอเจนต์นี้มี seat lock ที่ยังไม่ได้ใช้:\n\n' + missed.join('\n') + '\n\nจะจองจาก pool ทั่วไปโดยไม่ใช้ lock ใช่ไหม?\n(กด Cancel เพื่อกลับไปกด "ใช้ lock ก่อน")');
+    },
+    /* ── §vue6d · seat-lock draws (ops/71 Q43) ── */
+    /** POST /v1/quote/lock-draws for the draft as it is now (with the quote's debounce); an older answer never replaces a newer one */
+    async runLockDraws() {
+      const d = this.draft; if (!d) return;
+      const req = lockDrawsReq(d, this.editing?.id);
+      if (!req) { this.lockDraws = null; return; }
+      if (this.lockDraws?.key === req.key) return;
+      const mine = ++lockSeq;
+      try {
+        const r = await api.post<LockDrawsAnswer>('/v1/quote/lock-draws', req.body);
+        if (mine !== lockSeq || this.draft !== d) return;
+        const by: Record<string, TripLockDraws> = {};
+        for (const t of r?.trips ?? []) if (t && t.lock_draws) by[t.route_id + '|' + t.service_date] = t.lock_draws;
+        this.lockDraws = { key: req.key, by };
+      } catch (e) {
+        if (mine !== lockSeq) return;
+        this.lockDraws = null;
+        console.warn('[laVue] lock draws not answered · ' + errMsg(e));
+      }
+    },
+    /** legacy bookingV2SetTripLockDraw: one source's draw, within what it may give (the server's remaining) and the trip's heads */
+    setTripLockDraw(i: number, lockId: string, qty: number) {
+      const t = this.draft?.trips[i]; if (!t) return;
+      const src = this.lockOf(t.routeId, t.date)?.sources.find((x) => x.lock_id === lockId);
+      setLockDraw(t, lockId, qty, src ? src.remaining : 0);
+    },
+    /** "⚡ ใช้ lock ก่อน": the trip's draw is the server's proposal (ops/71 bookingV2AutoDrawLocks) */
+    autoDrawLocks(i: number) {
+      const t = this.draft?.trips[i]; if (!t) return;
+      const ans = this.lockOf(t.routeId, t.date); if (!ans) return;
+      const sel: Record<string, number> = {};
+      for (const p of ans.proposed || []) if (p && p.qty > 0) sel[p.lock_id] = (sel[p.lock_id] || 0) + p.qty;
+      t.lockDrawSel = sel;
+    },
+    /* ── §vue6d · add-ons (legacy bookingV2ToggleAddOn / SetAddOnQty / SetAddOnJoin / SetAddOnNote) ── */
+    toggleAddOn(type: string) {
+      const d = this.draft; if (!d) return;
+      const idx = d.addOns.findIndex((a) => a.type === type);
+      if (idx >= 0) d.addOns.splice(idx, 1);
+      else {
+        const ent: FormDraft['addOns'][number] = { type, qty: 1 };
+        // §ltJoinQty · the join starts with every head the trips have on longtail routes
+        if (type === 'longtail-join') { const m = ltJoinMax(d, this.quote?.q ?? null); ent.jAd = m.A; ent.jChd = m.C; }
+        d.addOns.push(ent);
+        /* a private van replaces the shared transfer: the seat's zone is the server's (Q44: the trip goes without one, the quote answers
+           NoTransfer and runQuote shows it, as ops/94 w6 does), and a self-arrive pier area is dropped (the van collects at a hotel) */
+        if (type.indexOf('transfer-') === 0) {
+          const ca = this.areaOf(d.pickupAreaId);
+          if (ca && (ca.zone === 'NoTransfer' || ca.zone === 'NT')) { d.pickupAreaId = null; d.pickupZoneFilter = ''; }
+        }
+      }
+      this.askQuote();
+    },
+    setAddOnQty(type: string, n: number) {
+      const a = this.draft?.addOns.find((x) => x.type === type); if (!a) return;
+      a.qty = Math.max(1, Math.floor(Number(n) || 1)); this.askQuote();
+    },
+    setAddOnJoin(which: 'ad' | 'chd', n: number) {
+      const d = this.draft; const a = d?.addOns.find((x) => x.type === 'longtail-join'); if (!d || !a) return;
+      const mx = ltJoinMax(d, this.quote?.q ?? null), cap = which === 'ad' ? mx.A : mx.C;
+      const v = Math.max(0, Math.min(cap, Math.round(+n || 0)));
+      if (which === 'ad') a.jAd = v; else a.jChd = v;
+      this.askQuote();
+    },
+    setAddOnNote(type: string, v: string) { const a = this.draft?.addOns.find((x) => x.type === type); if (a) a.note = v; },
+    /** legacy bookingV2PruneLtAddOns, on the answer after a route change: no route has longtail any more → the longtail lines go;
+        a join's heads stay within the longtail routes' heads */
+    pruneLongtail(q: Quote) {
+      const d = this.draft; if (!d || !q) return;
+      const ok = ltRoutesApply(q);
+      const before = d.addOns.length;
+      d.addOns = d.addOns.filter((a) => !ltKind(a.type) || ok);
+      const m = ltJoinMax(d, q);
+      for (const a of d.addOns) if (a.type === 'longtail-join') { if (a.jAd != null) a.jAd = Math.min(+a.jAd || 0, m.A); if (a.jChd != null) a.jChd = Math.min(+a.jChd || 0, m.C); }
+      if (d.addOns.length !== before) { console.log('[laVue] dropped ' + (before - d.addOns.length) + ' longtail add-on(s): no trip route supports longtail'); this.askQuote(); }
+    },
+    /* ── §vue6d · split pickups (legacy bookingV2AddAltPickup … bookingV2ToggleAltDropSame) ── */
+    addAltPickup() { this.draft?.altPickups.push(newAltPickup()); },
+    removeAltPickup(i: number) { this.draft?.altPickups.splice(i, 1); },
+    setAltPickupArea(i: number, id: string) {
+      const a = this.draft?.altPickups[i]; if (!a) return;
+      a.areaId = id || ''; const ar = this.areaOf(id); a.zone = ar ? ar.zone : '';
+    },
+    setAltDropArea(i: number, id: string) {
+      const a = this.draft?.altPickups[i]; if (!a) return;
+      a.dropAreaId = id || ''; const ar = this.areaOf(id); a.dropZone = ar ? ar.zone : '';
+    },
+    toggleAltDropSame(i: number) {
+      const a = this.draft?.altPickups[i]; if (!a) return;
+      a.dropSame = a.dropSame === false;
+      if (a.dropSame) { a.dropAreaId = ''; a.dropZone = ''; a.dropPlace = ''; }
+    },
+    /** legacy bookingV2SetAltPickupPax: one kind's heads; qty is their sum */
+    setAltPax(i: number, k: (typeof ALT_K)[number], v: number) {
+      const a = this.draft?.altPickups[i]; if (!a) return;
+      const p = altPax(a); Object.assign(a, p);
+      a[k] = Math.max(0, parseInt(String(v)) || 0);
+      a.qty = altSum(altPax(a));
+    },
+    /** legacy bookingV2AltWhoPicked (§altWhoType): a guest's name picked on a one-head row sets the row's kind to that guest's */
+    altWhoPicked(i: number, v: string) {
+      const d = this.draft; const a = d?.altPickups[i]; if (!d || !a) return;
+      a.who = v;
+      const n = String(v || '').trim().toLowerCase(); if (!n) return;
+      let ty = '';
+      if (String(d.leadPax || '').trim().toLowerCase() === n) ty = String(d.leadType || 'AD');
+      else { const p = d.passengers.find((x) => x && String(x.name || '').trim().toLowerCase() === n); if (p) ty = String(p.type || (p.foc ? 'FOC' : 'AD')); }
+      const k = ty.toLowerCase() as (typeof ALT_K)[number];
+      if (!ALT_K.includes(k) || altSum(altPax(a)) > 1) return;
+      for (const x of ALT_K) a[x] = x === k ? 1 : 0;
+      a.qty = 1;
+    },
     /* ── §vue6b · trips: the route, date and zone also move the pickup (legacy bookingV2SetTripField) ── */
     setTripRoute(i: number, id: string) {
       const t = this.draft?.trips[i]; if (!t) return;
       t.routeId = id;
+      pruneLt = true;
+      t.lockDrawSel = {};
       if (!t.pickupTimeEdited) t.pickupTime = '';
       this.refreshPickupTimes(); this.askQuote();
     },
     setTripDate(i: number, v: string) {
       const t = this.draft?.trips[i]; if (!t) return;
       t.date = v;
+      t.lockDrawSel = {};
       if (!t.pickupTimeEdited) t.pickupTime = '';
       this.refreshPickupTimes(); this.askQuote();
     },
@@ -558,17 +721,19 @@ export const useBookingForm = defineStore('bookingForm', {
       this.saving = true;
       try {
         this.flushAllergy(d);
+        await this.freshAnswers();
         syncPassengers(d);
         await this.hotelNearAsk(d);
         const miss = missing(d);
         if (miss.length) { window.alert(missingAlert(miss)); return { ok: false, reason: 'missing' }; }
         let body: Record<string, unknown>;
-        try { body = createBody(d, this.agent, intent, (id) => this.areaOf(id)); }
+        try { body = createBody(d, this.agent, intent, (id) => this.areaOf(id), this.quoteFor(d)); }
         catch (e) { if (e instanceof PickupTextError) { window.alert(e.message); return { ok: false, reason: 'pickup' }; } throw e; }
         if (!(await this.dupAsk(body))) return { ok: false, reason: 'declined' };
         // legacy's soft questions (bookingV2CommitBooking): a self-arrive with a hotel, a booking with no pickup yet
         if (d.pickupSelf && d.hotelName.trim() && !window.confirm('⚠ ติ๊ก "ลูกค้ามาเอง (self-arrive)" แต่กรอกโรงแรม "' + d.hotelName.trim() + '" ไว้\n\nขาไป: ลูกค้ามาเองที่ท่า ไม่มีรถไปรับ (ไม่ขึ้นในใบงานรถขาไป)\nขากลับ: รถยังส่งที่โรงแรมนี้\nถ้าต้องให้รถไปรับที่โรงแรม กด Cancel แล้วเอาติ๊กออก\n\nยืนยันเป็น self-arrive ต่อไปหรือไม่?')) return { ok: false, reason: 'declined' };
         if (!d.pickupAreaId && !d.hotelName.trim() && !window.confirm('ยังไม่ได้ระบุจุดรับ (pickup)\nบันทึกต่อโดยติดธง ⚠ ให้ตามเก็บภายหลังไหม?')) return { ok: false, reason: 'declined' };
+        if (!this.lockAsk(d)) return { ok: false, reason: 'declined' };
         // legacy's notice: a confirmed booking with a discount waits for the salesperson (the server decides the status)
         const disc = Math.round(moneyOf(this.quote?.q ?? null, [], 0).discount);
         if (intent === 'confirm' && disc > 0) window.alert('⚠ บุคกิ้งนี้มีส่วนลด ฿' + disc.toLocaleString() + '\n\nจะ "ยังไม่คอนเฟิร์ม" — ต้องให้ เซลล์ที่ดูแล (เซลล์ที่ดูแล) ยืนยันส่วนลดก่อน\nระบบจะบันทึกเป็น "รออนุมัติ (ส่วนลด)"');

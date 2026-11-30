@@ -1,5 +1,6 @@
 <!-- §vue6a · Trips & Pax (legacy bookingV2RenderTripsSection), seat trips: route, date, pickup zone, the FR / TH pax grid, the trip's
-     seats (GET /v1/availability), its subtotal and NO RATE (POST /v1/quote), add / remove a trip. Charter and OVN are not in Vue yet
+     seats (GET /v1/availability), its subtotal and NO RATE (POST /v1/quote), add / remove a trip. Charter and OVN are not in Vue yet.
+     §vue6d: the seat-lock banner and draw picker (POST /v1/quote/lock-draws: sources, proposal, warning).
      §vue6b: the zone moves the pickup area (store setTripZone), the really-Thai row (park tickets) and the server's nat_mix line. -->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
@@ -68,6 +69,27 @@ function natWarn(i: number, t: FormTrip): { bad: boolean; message: string } | nu
   if (!natHas(t) || natSameAsPrice(t)) return null;
   return { bad: false, message: '' };
 }
+/** §vue6d · the trip's seat-lock picture from the server's sources (legacy bookingV2RenderTripsSection lockBannerHtml); null = no lock seats */
+function lk(t: FormTrip) {
+  if (!t.routeId || !t.date || !d.value.agentId) return null;
+  const ans = f.lockOf(t.routeId, t.date); if (!ans) return null;
+  const srcs = ans.sources || [];
+  const rem = srcs.reduce((s, x) => s + (+x.remaining || 0), 0);
+  if (rem <= 0) return null;
+  const pax = paxAll(t.pax), sel = t.lockDrawSel || {};
+  const drawn = srcs.reduce((s, x) => s + Math.min(Number(sel[x.lock_id]) || 0, x.remaining), 0);
+  const undrawn = pax > 0 && drawn === 0;
+  const rows = srcs.map((x) => {
+    const v = Math.min(Number(sel[x.lock_id]) || 0, x.remaining);
+    const canInc = drawn < pax && v < x.remaining;
+    const why = canInc ? '' : pax <= 0 ? 'ใส่จำนวนคนในตาราง Pax ด้านล่างก่อน แล้วค่อยเลือกดึงจากล็อก' : v >= x.remaining ? 'ล็อกนี้เหลือ ' + x.remaining + ' ที่' : 'ดึงครบจำนวนคนแล้ว (' + pax + ')';
+    return { id: x.lock_id, label: x.label, remaining: x.remaining, v, canInc, why };
+  });
+  return { rem, drawn, general: Math.max(0, pax - drawn), undrawn, warning: undrawn ? ans.warning : null, rows };
+}
+function lockBtn(undrawn: boolean, can: boolean) {
+  return 'width:30px;height:30px;border:1.5px solid ' + (undrawn ? '#E3C48E' : '#C9D6EE') + ';background:#fff;border-radius:8px;cursor:pointer;color:' + (undrawn ? '#7A4300' : '#16265C') + ';font-weight:700;font-size:15px;font-family:inherit;padding:0' + (can ? '' : ';opacity:.45;cursor:not-allowed');
+}
 const COLS: [string, string][] = [['ad', 'ADULT'], ['chd', 'CHILD'], ['inf', 'INFANT'], ['foc', 'FOC']];
 </script>
 
@@ -98,6 +120,36 @@ const COLS: [string, string][] = [['ad', 'ADULT'], ['chd', 'CHILD'], ['inf', 'IN
           <input class="bkv2-nb-input bkvue-trip-date" type="date" :value="t.date" style="font-family:'DM Mono',monospace" @change="setDate(idx, ($event.target as HTMLInputElement).value)">
           <div v-if="closed(t)" style="margin-top:6px;padding:7px 10px;background:#FBE3E0;color:#8E2019;border-radius:8px;font-size:12px;font-weight:600">⚠ Selected date is in a closed period · pick another date</div>
         </div>
+      </div>
+      <!-- §vue6d · the seat-lock banner (legacy Step 3c / ops/71 Q43): the server's sources for this agent's trip, the draw picked per source -->
+      <div v-if="lk(t)?.undrawn" class="bkvue-lock bkvue-lock-undrawn" style="margin-top:10px;padding:10px 12px;background:#FBF1DF;border:1.5px solid #E0A93B;border-radius:12px;box-shadow:0 0 0 3px rgba(224,169,59,.15)">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span style="font-size:14px">⚠</span>
+          <span style="font-size:13px;font-weight:700;color:#7A4300;flex:1;min-width:150px"><template v-if="lk(t)!.warning">{{ lk(t)!.warning!.message }}</template><template v-else>อย่าลืมใช้ seat lock · มี <b>{{ lk(t)!.rem }}</b> ที่ว่างของเอเจนต์นี้</template></span>
+          <button type="button" class="bkvue-lock-auto" style="font-size:12.5px;font-weight:700;color:#fff;background:#7A4300;border:none;border-radius:8px;height:32px;padding:0 12px;cursor:pointer;font-family:inherit;white-space:nowrap" @click="f.autoDrawLocks(idx)">⚡ ใช้ lock ก่อน (ดึง {{ lk(t)!.warning && lk(t)!.warning!.would_draw != null ? lk(t)!.warning!.would_draw : Math.min(lk(t)!.rem, paxAll(t.pax)) }})</button>
+        </div>
+        <div style="margin-top:3px;font-size:12px;color:#7A4300">กด "ใช้ lock ก่อน" เพื่อดึงอัตโนมัติ หรือเลือกกรุ๊ปเองด้านล่าง</div>
+        <div v-for="x in lk(t)!.rows" :key="x.id" class="bkvue-lock-src" :data-lock="x.id" style="display:flex;align-items:center;gap:8px;margin-top:6px;padding:5px 8px 5px 10px;background:#fff;border-radius:9px">
+          <span style="font-size:12.5px;font-weight:600;color:#7A4300;flex:1;min-width:120px">{{ x.label }} <span style="opacity:.7;font-weight:400">· เหลือ {{ x.remaining }}</span></span>
+          <button type="button" class="bkvue-lock-dn" :disabled="x.v <= 0" :style="lockBtn(true, true)" @click="f.setTripLockDraw(idx, x.id, Math.max(0, x.v - 1))">&minus;</button>
+          <span class="bkvue-lock-v" style="font-family:'DM Mono',monospace;font-size:14.5px;font-weight:500;color:#7A4300;min-width:24px;text-align:center;font-variant-numeric:tabular-nums">{{ x.v }}</span>
+          <button type="button" class="bkvue-lock-up" :disabled="!x.canInc" :title="x.why" :style="lockBtn(true, x.canInc)" @click="f.setTripLockDraw(idx, x.id, x.v + 1)">+</button>
+        </div>
+      </div>
+      <div v-else-if="lk(t)" class="bkvue-lock" style="margin-top:10px;padding:10px 12px;background:#EEF3FC;border:1px solid #C9D6EE;border-radius:12px">
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+          <span style="font-size:13px">🔒</span>
+          <span style="font-size:13px;font-weight:700;color:#16265C">{{ lk(t)!.rem }} locked seat{{ lk(t)!.rem === 1 ? '' : 's' }} · เลือกดึงจากกรุ๊ป</span>
+        </div>
+        <div v-for="x in lk(t)!.rows" :key="x.id" class="bkvue-lock-src" :data-lock="x.id" style="display:flex;align-items:center;gap:8px;margin-top:6px;padding:5px 8px 5px 10px;background:#fff;border-radius:9px">
+          <span style="font-size:12.5px;font-weight:600;color:#16265C;flex:1;min-width:120px">{{ x.label }} <span style="opacity:.7;font-weight:400">· เหลือ {{ x.remaining }}</span></span>
+          <button type="button" class="bkvue-lock-dn" :disabled="x.v <= 0" :style="lockBtn(false, true)" @click="f.setTripLockDraw(idx, x.id, Math.max(0, x.v - 1))">&minus;</button>
+          <span class="bkvue-lock-v" style="font-family:'DM Mono',monospace;font-size:14.5px;font-weight:500;color:#16265C;min-width:24px;text-align:center;font-variant-numeric:tabular-nums">{{ x.v }}</span>
+          <button type="button" class="bkvue-lock-up" :disabled="!x.canInc" :title="x.why" :style="lockBtn(false, x.canInc)" @click="f.setTripLockDraw(idx, x.id, x.v + 1)">+</button>
+        </div>
+        <div v-if="paxAll(t.pax) <= 0" style="margin-top:8px;font-size:12px;color:#7A4300;background:#FBF1DF;border:1px solid #E0A93B;border-radius:8px;padding:6px 10px">ใส่จำนวนคน (ผู้ใหญ่/เด็ก) ในตาราง Pax ด้านล่างก่อน · ดึงจากล็อกได้ไม่เกินจำนวนคนในใบ</div>
+        <div v-else-if="lk(t)!.drawn >= paxAll(t.pax) && lk(t)!.drawn > 0" style="margin-top:8px;font-size:12px;color:#0F6E56">ดึงครบตามจำนวนคนแล้ว · เพิ่มคนในตาราง Pax ก่อนถ้าจะดึงเพิ่ม</div>
+        <div class="bkvue-lock-sum" style="margin-top:8px;font-size:12px;color:#23335F">ดึงจากล็อค <b>{{ lk(t)!.drawn }}</b> ที่ (ไม่กระทบ pool) + <b>{{ lk(t)!.general }}</b> ที่นั่งใหม่ · ยืนยันตอนบันทึก</div>
       </div>
       <template v-if="badge(t)">
         <div class="bkvue-allot" :style="{ marginTop: '8px', padding: '8px 12px', background: badge(t)!.bg, border: (badge(t)!.dashed ? '1px dashed ' : '1px solid ') + badge(t)!.border, borderRadius: '10px', fontSize: '12.5px', color: badge(t)!.color, fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }">
