@@ -775,3 +775,17 @@ test('§pjDrawOnce: seven licence answers draw the job sheet once; a save keeps 
   await rt.flush();
   assert.equal(asked(), 8, 'a licence changed: asked again');
 });
+
+/* §pjLicKeep (2026-11-30) · the once-a-minute reload of the pier data kept every boat's licence check when the licences read back
+   are the same (it used to ask all 7 boats again each minute) */
+test('§pjLicKeep: a reload with the same licences keeps the checks', async () => {
+  const rt = runtime({ answers: { 'POST /v1/pier-office/boats/b1/licence-check': [] } });
+  rt.w.renderPierJob = () => {};
+  await boot(rt);
+  rt.w.plCheckBoat('b1', ['ps_1']); await rt.flush();
+  const asked = () => rt.calls.filter((c) => c.path.includes('licence-check')).length;
+  assert.equal(asked(), 1);
+  await rt.w.laOps.pier.load(); await rt.flush();
+  rt.w.plCheckBoat('b1', ['ps_1']); await rt.flush();
+  assert.equal(asked(), 1, 'same licences after the reload: no new check');
+});

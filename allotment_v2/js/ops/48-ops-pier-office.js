@@ -225,7 +225,9 @@
     if(kind === 'staff') arr('PIER_LICENSES').forEach(function(l){ if(l.staffId === oldId) l.staffId = newId; });
   });
   P.afterLoad(function(){
-    licCache = {};
+    /* §pjLicKeep (2026-11-30) · the pier data is read again once a minute while a pier page is open (P.ensure); this used to throw
+       away every boat's licence check, so each minute all 7 boats were checked again and the sheet redrawn (Railway http log
+       2026-11-29 22:13-22:20Z: a 7-check burst every ~61 s). The checks are forgotten only when the licences read back differ. */
     return Promise.all(arr('PIER_STAFF').map(function(s){
       return O.get('/v1/pier-office/staff/' + enc(s.id) + '/licences').then(function(a){ return (a && a.licences) || []; });
     })).then(function(parts){
@@ -233,7 +235,7 @@
         return { id: l.id, staffId: l.staff_id, classId: l.class_id, no: l.licence_no || '', exp: l.expires_on || '', issuedAt: l.issued_on || '',
                  issuer: l.issuer || '', note: l.note || '', srv: { exp: l.expires_on || '', state: l.state || '', days: l.days_left, at: O.today() } };
       }));
-      licSig = null; licForget();
+      licForget();   // §pjLicKeep
     });
   });
 
