@@ -1663,6 +1663,7 @@
         +'<div class="lgn-mark"><i aria-hidden="true"></i><span>LOVE Andaman</span></div>'
         +'<div><h2>ระบบงานหลังบ้าน<br><span>Operation Workspace</span></h2><div class="lgn-meta" id="la-lg-now"></div></div></div>'
       +'<div class="lgn-main"><form class="lgn-form" id="la-lg-form" novalidate>'
+        +'<a href="https://ops.loveandaman.com" style="display:block;margin:0 0 22px;padding:14px 16px;border-radius:12px;background:#1683C7;color:#fff;font-weight:700;font-size:15px;line-height:1.4;text-align:center;text-decoration:none;box-shadow:0 4px 14px rgba(22,131,199,.35)">ย้ายไปใช้ระบบใหม่จ้า ops.loveandaman.com รหัสเดิมได้เลย🩵🐢</a>'
         +'<h1>เข้าสู่ระบบ</h1><p class="lgn-sub">ใช้บัญชีที่ได้รับจาก admin</p>'
         +'<div class="lgn-f"><label for="la-u">ชื่อผู้ใช้</label><div class="lgn-in"><input id="la-u" name="username" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></div></div>'
         +'<div class="lgn-f"><label for="la-p">รหัสผ่าน</label><div class="lgn-in"><input id="la-p" name="password" type="password" placeholder="Password" autocomplete="current-password">'
