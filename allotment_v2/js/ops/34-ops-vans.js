@@ -653,6 +653,10 @@
         /* §targetedWrites · the list replaces the trip's parts whole: it goes with the version of the parts it was built from */
         var body2 = { van_parts: full };
         if(trip && trip.operations && trip.operations.van_parts_version != null) body2.van_parts_version = trip.operations.van_parts_version;
+        /* §retSepVan (2026-11-30) · owner: "ไม่สามารถจัดรถขากลับแยกได้" · a trip marked "กลับคันเดิม ✓" (return_same_van) refused every
+           return van with 400 "Send return_same_van or a return_van_id, not both": the server checks the van against the trip's saved flag.
+           Picking a return van replaces "กลับคันเดิม" (legacy bookingV2AssignVanReturn did the same locally), so the flag goes off in the same write. */
+        if(Object.keys(changes).some(function(idx){ return !!changes[idx]; })) body2.return_same_van = false;
         return O.call('PATCH', '/operations/trip-ops/' + enc(tid), body2);
       });
     }).then(function(j){ onDone(j); redraw(); return j; }, function(e){
