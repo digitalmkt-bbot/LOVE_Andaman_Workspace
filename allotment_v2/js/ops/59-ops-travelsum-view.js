@@ -929,9 +929,26 @@
       + s01Html(F, d) + s02Html(R, F, d, V, date, onlyIssue) + s03Html(R, F, d, SP) + s04Html(R, F, date, onlyIssue) + '</div>';
   }
   var pmSeen = {};                                // date -> pier-money signature the last paint was drawn from
+  /* §tsKeep (2026-11-30) · ผู้ใช้ส่งวิดีโอ: กดปุ่ม "หักทั้งก้อน" (จัดการเงิน COT) แล้วทั้งหน้าขาวเป็น "Loading Travel Summary…" ~2-3 วิ
+     แล้วเด้งกลับไปบนสุด ต้องเลื่อนลงไปหาแถวเดิมทุกครั้ง. ทุกการบันทึกล้าง last{} แล้ว renderTravelSum เอา spinner ทับทั้งหน้า
+     (หน้าเตี้ยลง scroll หลุดไปบนสุด). ตอนนี้: ถ้าหน้าวันเดียวกันวาดอยู่แล้ว เก็บของเดิมไว้ (จางลงนิดหนึ่ง) ระหว่างโหลดใหม่ แล้ววาดทับ
+     โดยคืนตำแหน่ง scroll เดิม. spinner เต็มหน้ายังใช้ตอนเปิดครั้งแรก / เปลี่ยนวัน. */
+  function scrollBoxes(host){
+    var se = document.scrollingElement, main = host.closest ? host.closest('.main') : null, out = [];
+    if(se) out.push([se, se.scrollTop]);
+    if(main && main !== se) out.push([main, main.scrollTop]);
+    return out;
+  }
+  var shownOn = { host: null, date: '' };          // §tsKeep · the host and day the sheet on screen was painted for
+  function isShown(host, date){ return shownOn.host === host && shownOn.date === date && !!host.firstChild; }
+  function busy(host, on){ var st = host.style; if(!st) return; st.opacity = on ? '0.6' : ''; st.transition = on ? 'opacity .15s' : ''; }
   function paint(host, d){
     var P = pierMoney(), date = d && d.date;
+    var keep = shownOn.host === host && shownOn.date === date ? scrollBoxes(host) : [];
     host.innerHTML = html(d);
+    shownOn = { host: host, date: date || '' };
+    busy(host, false);
+    keep.forEach(function(k){ k[0].scrollTop = k[1]; });
     if(P && P.loadDay && P.sigOf && date){
       pmSeen[date] = P.sigOf(date);
       Promise.resolve(P.loadDay(date, false)).then(function(){
@@ -958,12 +975,16 @@
     var host = document.getElementById('travelsum-host'), date = dateOf();
     if(!host) return;
     if(last[date]){ paint(host, last[date]); return Promise.resolve(); }
-    host.innerHTML = O.loadingHtml('Loading Travel Summary…');
+    var shown = isShown(host, date);   // §tsKeep
+    if(shown) busy(host, true);
+    else { shownOn = { host: null, date: '' }; host.innerHTML = O.loadingHtml('Loading Travel Summary…'); }
     // §tsWait (2026-11-28) · a failed or timed-out read, or a paint that throws, ends on a message with "Try again",
     // never on the spinner (a throw inside the success handler used to skip the error handler and leave "Loading…").
     return load(date).then(function(d){ if(dateOf() === date) paint(host, d); }).then(null, function(e){
       O.fail('Travel Summary did not load', e);
       if(dateOf() !== date) return;
+      if(shown && shownOn.host === host && shownOn.date === date){ busy(host, false); return; }   // §tsKeep · keep the sheet on screen, the toast says it failed
+      shownOn = { host: null, date: '' };
       var why = e && e.timeout ? 'operation-backend did not answer in time (the server is busy).' : 'Travel Summary did not load from operation-backend.';
       host.innerHTML = '<div data-ops-ts-error="1" style="padding:32px;text-align:center;color:#A32D2D">' + esc(why)
         + '<div style="margin-top:12px"><button type="button" onclick="renderTravelSum()" style="padding:6px 14px;border-radius:8px;border:0.5px solid #e6c9c3;background:#fff;color:#A32D2D;cursor:pointer">Try again</button></div></div>';
