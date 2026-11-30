@@ -317,6 +317,32 @@
   }
   O.onWrite(function(kind){ if(String(kind || '').indexOf('pier') >= 0) carry = {}; });
   O.pierJobCarry = { of: carryOf, reset: function(){ carry = {}; } };   // for tests
+
+  /* §lunchCrew (2026-11-30) · "จำนวนคนไม่ขึ้น ของอันบน" · the Lunch slip (mvOrderSlip) counts the captain's team and
+     names the Island Staff from pjOf(date, bid), i.e. PIER_JOB / PIER_TEAM. Here those hold only the boats whose job
+     sheet this window opened (see "Not wired" above), so a slip sent from Pier check-in drew "—" / "Staff —" and
+     "ไม่ได้จัด Island Staff" for a boat whose crew was set. Before the slip is drawn, pckMealSend (65-ops-meals.js)
+     asks for that boat's job here (same read as the job sheet, kept apart from it: nothing goes into PIER_JOB, so
+     nothing can be sent back) and the pier office lists (PIER_STAFF, for the names of staff ids). pjSlipJob answers
+     the slip; a boat the job sheet has open answers from PIER_JOB as before (it may hold an edit not saved yet). */
+  var slip = {};   // date::bid -> server job view
+  O.pierJobFor = function(date, bid){
+    if(!enabled() || !date || !bid) return Promise.resolve(null);
+    var key = jkey(date, bid);
+    var staff = (!P.loaded && typeof P.load === 'function') ? P.load().catch(function(){ return null; }) : Promise.resolve(null);
+    var job = st.views[key] ? Promise.resolve(st.views[key]) : readJobs(pierOfBoat(date, bid), date, [bid]).then(function(jobs){
+      var v = jobs && jobs[bid]; if(v) slip[key] = v; return v || null;
+    }, function(){ return null; });
+    return Promise.all([job, staff]).then(function(r){ return r[0]; });
+  };
+  window.pjSlipJob = function(date, bid){
+    if(!enabled()) return null;
+    var key = jkey(date, bid);
+    if(st.views[key]) return null;          // the job sheet has it: pjOf is current
+    var v = slip[key];
+    return v ? fromView(v) : null;
+  };
+  O.onWrite(function(kind){ if(String(kind || '').indexOf('pier') >= 0) slip = {}; });
   window.pjSubList = function(date, bid){
     if(!enabled()) return L.pjSubList.apply(this, arguments);
     var v = st.views[jkey(date, bid)]; if(!v) return L.pjSubList.apply(this, arguments);
