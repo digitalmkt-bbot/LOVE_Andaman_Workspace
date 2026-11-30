@@ -2985,6 +2985,8 @@ function laBy(){ return (window.LA_ME && (window.LA_ME.username||window.LA_ME.na
    เอเยนต์ที่ a.sales === salesId ของตัว · localhost/ไม่ผูก = เห็นหมด (เหมือนเดิม ไม่กระทบใครที่ยังไม่ตั้งค่า) */
 function laMySalesId(){ return (window.LA_ME && window.LA_ME.salesId) || null; }
 function laSalesScoped(){ const me = window.LA_ME||{}; return !!(me.salesId && me.role !== 'admin'); }
+/* §agView (2026-11-30) · สิทธิ์ act-agview = เซลล์เห็นชื่อ Agent จริงของเซลล์ท่านอื่น (แทน "Agent อื่น") · ไม่มีสิทธิ์ = เหมือนเดิม */
+function laSeeOtherAgents(){ const me = window.LA_ME||{}; return Array.isArray(me.actions) && me.actions.indexOf('act-agview')>=0; }
 /* กรอง list ของเอเยนต์ให้เหลือเฉพาะของตัว (ถ้าถูก scope) · ตัวเดียวใช้ทุกที่ที่โชว์รายชื่อเอเยนต์ */
 function laScopeAgents(list){
   if(!Array.isArray(list)) return list;
@@ -75086,6 +75088,7 @@ function pc2CSS3(S){
         try{ var ckp = (typeof ckRead === 'function') ? ckRead(b, date, 'pier') : null; row.ck = !!(ckp && ckp.at); }catch(e){ row.ck = false; }
         try{ var pf = (typeof bookingV2PayOf === 'function') ? bookingV2PayOf(b) : null; row.due = !!(pf && pf.bal > 0); }catch(e){ row.due = false; }
         if(row.mine){ row.agId = String(b.agentId); row.agc = agColor(b.agentId); }
+        else if(typeof window.laSeeOtherAgents === 'function' && window.laSeeOtherAgents() && b.agentId){ row.ms = 1; row.agId = String(b.agentId); row.agc = agColor(b.agentId); }   /* §agView · มีสิทธิ์ = เห็นชื่อจริง ยังซีด */
         else { row.ms = 1; row.agId = '__o'; row.ag = 'Agent อื่น'; row.agc = '#94A3B8'; }   /* ซ่อนแค่ชื่อ Agent */
       }
       ROWS.push(row);
@@ -75111,7 +75114,7 @@ function pc2CSS3(S){
     });
     closeRt();
     if(sales){
-      AGG = Object.keys(AGM).map(function(k){ return AGM[k]; }).sort(function(a, b){ return (a.id === '__o') - (b.id === '__o') || b.px - a.px; });
+      AGG = Object.keys(AGM).map(function(k){ return AGM[k]; }).sort(function(a, b){ return (a.id === '__o') - (b.id === '__o') || (!!b.mine - !!a.mine) || b.px - a.px; });   /* §agView · ของฉันก่อน */
       AGN = Object.keys(AGS).length;
       if(SAL.ag && !AGM[SAL.ag]) SAL.ag = '';
       LAST = SHOWN;
@@ -75128,7 +75131,7 @@ function pc2CSS3(S){
         var cb = null; try{ cb = (typeof SB_BOOKINGS !== 'undefined' ? SB_BOOKINGS : []).find(function(x){ return x && vc && (x.voucherRef === vc || x.id === vc); }) || null; }catch(e){}
         var ca = null; try{ ca = (cb && cb.agentId && typeof sbGetAgent === 'function') ? sbGetAgent(cb.agentId) : null; }catch(e){}
         var cmine = !!(ca && ca.sales === ((typeof window.laMySalesId === 'function') ? window.laMySalesId() : null));
-        var cid = cmine ? String(cb.agentId) : '__o';
+        var cid = (cmine || (cb && cb.agentId && typeof window.laSeeOtherAgents === 'function' && window.laSeeOtherAgents())) ? String(cb.agentId) : '__o';   /* §agView */
         if((SAL.ag && cid !== SAL.ag) || (SAL.mine && !cmine)) return;
       }
       var key = vc + '|' + cu; if(cxIds[key]) return; cxIds[key] = 1;
@@ -75166,7 +75169,7 @@ function pc2CSS3(S){
     var by = {}, order = [];
     rows.forEach(function(r){ if(!by[r.agId]){ by[r.agId] = []; order.push(r.agId); } by[r.agId].push(r); });
     var sum = function(l){ return l.reduce(function(s, r){ return s + r.tot; }, 0); };
-    order.sort(function(a, b){ return (a === '__o') - (b === '__o') || sum(by[b]) - sum(by[a]); });
+    order.sort(function(a, b){ return (a === '__o') - (b === '__o') || (!!by[b][0].mine - !!by[a][0].mine) || sum(by[b]) - sum(by[a]); });   /* §agView · ของฉันก่อน */
     return order.map(function(k){
       var l = by[k], r0 = l[0], ad = 0, ch = 0;
       l.forEach(function(r){ ad += r.px.ad; ch += r.px.chd + r.px.inf; });
