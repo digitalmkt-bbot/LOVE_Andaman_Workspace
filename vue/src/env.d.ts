@@ -45,6 +45,8 @@ interface Window {
   laOpenBooking?: (o: { tab?: string; date?: string; route?: string | null; citytour?: boolean; detail?: string }) => boolean;
   /** 04-data-core.js · the UI's Thai → current-language text (a word the voucher prints in the staff's language) */
   laT?: (th: string) => string;
+  /** 01-auth-sync.js · the pier a pier login is tied to ('' = none) · §pierScope, sent as ?pier= where legacy filters by it */
+  laMyPier?: () => string;
   /** 04-data-core.js · laT with {0} {1} … filled in */
   laTp?: (th: string, ...args: unknown[]) => string;
 }

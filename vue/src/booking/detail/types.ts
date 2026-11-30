@@ -103,7 +103,7 @@ export interface DetailBooking {
   alt_pickups?: { ad?: number; chd?: number; inf?: number; foc?: number; place?: string | null; area_id?: string | null; drop_same?: boolean | null; drop_area_id?: string | null; drop_place?: string | null }[];
   addon_summary?: string[];
   approvals?: DetailApproval[];
-  cancellation?: { charge_type?: string; charge_amount?: number; note?: string | null; at?: string | null; by?: string | null } | null;
+  cancellation?: { category?: string | null; charge_type?: string; charge_amount?: number; note?: string | null; at?: string | null; by?: string | null } | null;
   cancellation_reason?: string | null;
 }
 

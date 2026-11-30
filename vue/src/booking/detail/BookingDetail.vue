@@ -21,6 +21,9 @@ import { api } from '../../core/api';
 import CancelDialog from './CancelDialog.vue';
 import PartialDialog from './PartialDialog.vue';
 import RescheduleDialog from './RescheduleDialog.vue';
+import CxwDialog from '../cancellations/CxwDialog.vue';
+import { cxwIsB2cKey, cxwNeed, cxwRowOfDetail, swapNotices } from '../cancellations/cancellations';
+import { useCancellations } from '../stores/useCancellations';
 
 const props = defineProps<{ id: string }>();
 const emit = defineEmits<{ (e: 'close'): void }>();
@@ -89,6 +92,26 @@ async function restore() {
   if (r.ok && !isHeld(r.answer)) for (const x of restoreToasts(b.external_id || b.id, r.answer?.warnings)) api.toast(x);
 }
 function closed() { dialog.value = ''; }
+
+/* §vue5c · §cxWhy: a booking cancelled without a reason gets the red card and its dialog (legacy cxwDetailCard / cxwOpen(id)).
+   The edit controls are always shown, as legacy's (cxwCanEdit only stops the save): the server refuses one who may not (403). */
+const cxs = useCancellations();
+const needWhy = computed(() => cxwNeed(bk.value));
+const whyB2c = computed(() => (bk.value ? cxwIsB2cKey(bk.value) : false));
+const whyOpen = ref(false);
+const whyRows = computed(() => {
+  const b = bk.value; if (!b || !needWhy.value) return [];
+  return [cxwRowOfDetail(b, cxs.cxw?.bookings.find((x) => x.id === b.id), routeName)];
+});
+function openWhy() { whyOpen.value = true; if (!cxs.cxw) void cxs.loadCxw(); }
+/* legacy bkSwBanner: a mid-trip boat swap record on one of the trip days that names this booking */
+const tripDays = computed(() => [...new Set((bk.value?.trips ?? []).map((t) => t.service_date || '').filter(Boolean))].sort());
+const swaps = computed(() => {
+  const b = bk.value; if (!b) return [];
+  const nm = (id: string) => d.boats?.get(id) || id || '-';
+  return swapNotices(tripDays.value, d.swapRows, [b.external_id || b.id, b.id], nm);
+});
+watch(() => [bk.value?.id, tripDays.value.join(',')] as const, ([id]) => { if (id) void d.loadSwaps(props.id, tripDays.value); }, { immediate: true });
 function moved(editPickup: boolean) { closed(); if (editPickup) legacy(); }
 function toggleNames() { d.allNamesFor = d.allNamesFor === props.id ? null : props.id; }
 
@@ -150,6 +173,10 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); ro?.di
       <div class="bkvc2-main">
         <div v-if="d.error" style="padding:8px 12px;border:1px solid #F1C9C9;background:#FDF3F3;border-radius:8px;color:#A32D2D;font-size:12px">Could not refresh: {{ d.error }} · showing the last answer</div>
 
+        <div v-for="s in swaps" :key="s.date + s.from" class="bkvue-swap" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px;background:#EFF0FC;border:1px solid #BEC2EE;border-radius:10px;padding:9px 13px;color:#3730A3;margin-bottom:12px">
+          <b>&#128257; มีเหตุเปลี่ยนเรือ {{ s.date }}</b><span>{{ s.text }}</span>
+        </div>
+
         <div v-if="foc && foc.status === 'pending'" class="bkv2-nb-card" style="border-color:#F59E0B;background:#FFF7E6">
           <div style="display:flex;align-items:flex-start;gap:12px">
             <div style="width:36px;height:36px;border-radius:50%;background:#F59E0B;color:white;display:flex;align-items:center;justify-content:center;flex-shrink:0"><DetailIcon name="foc" :size="18" /></div>
@@ -171,6 +198,13 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); ro?.di
           </div>
         </div>
 
+        <div v-if="needWhy" class="bkv2-nb-card cxw-card" style="border-color:#E89A92;background:#FDEEEC">
+          <div style="display:flex;align-items:center;gap:11px">
+            <div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:800;color:#A32D2D">ยกเลิกแล้ว · ยังไม่ระบุเหตุผล</div>
+              <div style="font-size:11.5px;color:#8a3a30;line-height:1.5;margin-top:1px">{{ whyB2c ? 'ยกเลิกจาก B2C (ลูกค้ายกเลิก หรือลบรายการที่ B2C)' : 'ยกเลิกโดยไม่มีเหตุผลในระบบ' }} · ต้องระบุเหตุผล</div></div>
+            <button type="button" style="background:#A32D2D;color:#fff;border:none;font-family:inherit;font-size:12px;font-weight:700;padding:7px 14px;border-radius:8px;cursor:pointer;flex-shrink:0" @click="openWhy">ระบุเหตุผล</button>
+          </div>
+        </div>
         <div v-if="cx" class="bkv2-nb-card" style="border-color:#E89A92;background:#FDEEEC">
           <div style="display:flex;align-items:center;gap:11px">
             <div style="width:30px;height:30px;border-radius:50%;background:#A32D2D;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0"><DetailIcon name="cancel" :size="15" /></div>
@@ -217,6 +251,7 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); ro?.di
       <CancelDialog v-if="dialog === 'cancel'" :bk="bk" :agent-name="agentName" @close="closed()" @done="closed()" />
       <PartialDialog v-else-if="dialog === 'partial'" :bk="bk" :route-name="routeName" @close="closed()" @done="closed()" />
       <RescheduleDialog v-else-if="dialog === 'reschedule'" :bk="bk" :agent-name="agentName" @close="closed()" @done="moved" />
+      <CxwDialog v-if="whyOpen" :rows="whyRows" @close="whyOpen = false" />
     </template>
   </div>
 </template>

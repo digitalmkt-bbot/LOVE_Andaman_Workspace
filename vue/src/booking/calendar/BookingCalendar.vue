@@ -17,16 +17,25 @@ import AllBookings from '../list/AllBookings.vue';
 import BookingDetail from '../detail/BookingDetail.vue';
 import Approvals from '../approvals/Approvals.vue';
 import SeatLocksTab from '../locks/SeatLocksTab.vue';
+import CancelReport from '../cancellations/CancelReport.vue';
+import CxwDialog from '../cancellations/CxwDialog.vue';
+import { cxwBanner, cxwRowOf } from '../cancellations/cancellations';
+import { useCancellations } from '../stores/useCancellations';
 import { t as tr } from '../../core/i18n';
 
 /* tabs not in Vue yet open legacy Booking at that tab */
-const LEGACY_TABS = [{ k: 'bytrip', label: 'By trip · date' }, { k: 'cancel', label: 'Cancellations' }];
+const LEGACY_TABS = [{ k: 'bytrip', label: 'By trip · date' }];
 function openLegacyTab(tab: string) {
   try { window.laOpenBooking?.({ tab }); } catch (e) { console.warn('[laVue] open legacy tab failed', e); }
 }
 import type { CalendarDay } from './types';
 
 const ui = useBookingUi();
+/* §cxWhy · the count on the Cancellations tab (legacy cxwTabBadge, every tab) and the red bar on that tab (cxwBanner) */
+const cx = useCancellations();
+const cxBar = computed(() => cxwBanner(cx.cxw));
+const cxRows = computed(() => (cx.cxw?.bookings ?? []).map(cxwRowOf));
+const cxOpen = ref(false);
 const data = useBookings();
 const today = todayTh();
 
@@ -70,8 +79,13 @@ function openDay(date: string) {
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 let stop: (() => void) | null = null;
+let cxTimer: ReturnType<typeof setTimeout> | null = null;
+let cxStop: (() => void) | null = null;
 onMounted(() => {
   load(true);
+  if (api.enabled()) void cx.loadCxw();
+  // a cancel, restore or reason anywhere: the list is asked again (legacy: laOps.onWrite → the next draw reads it)
+  cxStop = onDataChange(() => { if (cxTimer) clearTimeout(cxTimer); cxTimer = setTimeout(() => { if (api.enabled()) void cx.loadCxw(); }, 400); });
   // a burst of saves (a bulk edit, the feed catching up) becomes one read of each month on screen
   stop = onDataChange((c) => {
     if (!monthsShown.value.some((ym) => touchesMonth(c, ym)) && !(ui.selectedDate && (!c.days || c.days.includes(ui.selectedDate)))) return;
@@ -79,7 +93,7 @@ onMounted(() => {
     timer = setTimeout(() => load(true), 400);
   });
 });
-onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); });
+onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); if (cxTimer) clearTimeout(cxTimer); if (cxStop) cxStop(); });
 watch(() => [ui.kind, ui.month], () => load(true));
 watch(monthsShown, () => load(false));
 watch(() => ui.selectedDate, () => load(false));
@@ -93,6 +107,7 @@ watch(() => ui.selectedDate, () => load(false));
         <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'all' }" @click="ui.tab = 'all'; ui.detailId = null">All bookings</button>
         <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'approvals' }" @click="ui.tab = 'approvals'; ui.detailId = null">{{ tr('รออนุมัติ') }}</button>
         <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'locks' }" @click="ui.tab = 'locks'; ui.detailId = null">Seat Locks</button>
+        <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'cancel' }" @click="ui.tab = 'cancel'; ui.detailId = null">Cancellations{{ cxRows.length ? ' ' : '' }}<span v-if="cxRows.length" :title="cxRows.length + ' ใบถูกยกเลิกแต่ยังไม่ระบุเหตุผล'" style="display:inline-block;background:#A32D2D;color:#fff;border-radius:99px;padding:0 6px;font-size:10.5px;font-weight:800;line-height:16px;margin-left:4px;vertical-align:1px">{{ cxRows.length }}</span></button>
         <button v-for="t in LEGACY_TABS" :key="t.k" type="button" class="bkv2-utab" :title="t.label + ' · opens legacy Booking'" @click="openLegacyTab(t.k)">{{ t.label }} ↗</button>
       </div>
       <template v-if="ui.tab === 'cal'">
@@ -112,12 +127,21 @@ watch(() => ui.selectedDate, () => load(false));
     </div>
   </div>
 
+  <div v-if="ui.tab === 'cancel' && cxBar" class="bkv2 cxw-bar" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#FDEEEC;border:1px solid #E89A92;border-radius:12px;padding:10px 14px;margin:8px 0">
+    <span style="font-size:13px;font-weight:800;color:#A32D2D">{{ cxBar.title }}</span>
+    <span style="font-size:12px;color:#8a3a30">{{ cxBar.sub }}</span>
+    <span style="flex:1"></span>
+    <button type="button" style="background:#A32D2D;color:#fff;border:none;font-family:inherit;font-size:12px;font-weight:700;padding:7px 14px;border-radius:8px;cursor:pointer" @click="cxOpen = true">ระบุเหตุผล</button>
+  </div>
+  <CxwDialog v-if="cxOpen" :rows="cxRows" @close="cxOpen = false" />
+
   <!-- the booking detail covers the tab below it; the list stays mounted (hidden) so Back finds it where it was -->
   <div v-if="ui.detailId && ready" class="bkv2 bkv2-bodycard"><BookingDetail :id="ui.detailId" @close="ui.detailId = null" /></div>
   <div v-show="!(ui.detailId && ready)" class="bkv2 bkv2-bodycard">
     <AllBookings v-if="ui.tab === 'all' && ready" />
     <Approvals v-else-if="ui.tab === 'approvals' && ready" />
     <SeatLocksTab v-else-if="ui.tab === 'locks' && ready" />
+    <CancelReport v-else-if="ui.tab === 'cancel' && ready" />
     <div v-else-if="!ready" style="padding:16px;font-size:12px;color:var(--ink-soft,#888)">Log in to operation-backend to see this page.</div>
     <div v-else-if="error && !answer" style="padding:16px;font-size:12px;color:#A32D2D">
       Could not read {{ monthLabel }}: {{ error }} <button type="button" class="bkv2-todaylink" @click="load(true)">Retry</button>

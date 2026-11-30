@@ -4,6 +4,7 @@ import { defineStore } from 'pinia';
 import { api } from '../../core/api';
 import type { DetailBooking, DetailNames, DetailRoute } from '../detail/types';
 import type { HistoryLine } from '../detail/side';
+import type { DeploymentRow } from '../cancellations/cancellations';
 
 export const useBookingDetail = defineStore('bookingDetail', {
   state: () => ({
@@ -21,6 +22,11 @@ export const useBookingDetail = defineStore('bookingDetail', {
     mode: 'agent' as 'agent' | 'guest',
     /** the booking whose sheet lists every guest name (legacy _bkV2.vcAllFor) */
     allNamesFor: null as string | null,
+    /** legacy bkSwBanner: the deployments of the booking's trip days (GET /operations/deployments), 'from|to' they were read for */
+    swapRows: [] as DeploymentRow[],
+    swapKey: '',
+    /** boat id → name (GET /v1/boats), for the swap notice */
+    boats: null as Map<string, string> | null,
   }),
   actions: {
     async loadNames(): Promise<void> {
@@ -43,7 +49,7 @@ export const useBookingDetail = defineStore('bookingDetail', {
     },
     /** read the booking (again) · an answer for a booking no longer open is dropped */
     async load(id: string): Promise<void> {
-      if (this.id !== id) { this.id = id; this.booking = null; this.history = null; this.error = ''; }
+      if (this.id !== id) { this.id = id; this.booking = null; this.history = null; this.error = ''; this.swapRows = []; this.swapKey = ''; }
       this.loading = true;
       try {
         const [b] = await Promise.all([api.get<DetailBooking>('/v1/bookings/' + encodeURIComponent(id)), this.loadNames()]);
@@ -77,6 +83,21 @@ export const useBookingDetail = defineStore('bookingDetail', {
           : r && r.pickup_time && r.pickup_time_end ? r.pickup_time + '-' + r.pickup_time_end : (r?.pickup_time || '');
         this.pierTimes[k] = text;
       } catch { /* 404: no time set for that area on that date */ }
+    },
+    /** the deployments of the trip days (one read from the first to the last day) and the boat names · a failed read shows no notice */
+    async loadSwaps(openId: string, dates: string[]): Promise<void> {
+      const ds = dates.filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort();
+      if (!ds.length) { this.swapRows = []; this.swapKey = ''; return; }
+      const key = ds[0] + '|' + ds[ds.length - 1];
+      try {
+        const [j, b] = await Promise.all([
+          api.get<{ deployments?: DeploymentRow[] }>('/operations/deployments', { from: ds[0], to: ds[ds.length - 1] }),
+          this.boats ? Promise.resolve(null) : api.get<{ boats?: { id: string; name?: string }[] }>('/v1/boats').catch(() => null),
+        ]);
+        if (b) this.boats = new Map((b.boats ?? []).map((x) => [x.id, x.name || x.id]));
+        if (this.id !== openId) return;
+        this.swapRows = (j && j.deployments) || []; this.swapKey = key;
+      } catch { if (this.id === openId) { this.swapRows = []; this.swapKey = key; } }
     },
     close() { this.id = null; this.booking = null; this.error = ''; },
   },
