@@ -1,7 +1,8 @@
 <!-- §vue3a/3b · Booking detail in Vue (legacy bookingV2RenderBookingDetail): the top bar, the FOC and cancellation cards, the
      booking sheet (agent / guest copy), "Use this voucher" (copy switch, Copy as image, Save PNG / PDF, Print), "For staff only"
-     and Activity. Read-only: Edit, Reschedule, Reduce pax, Cancel, Restore and the FOC decision open the same booking in legacy
-     Booking (laOpenBooking) until those flows run in Vue (Phases 5–6). Reads the booking
+     and Activity. §vue5a: Cancel, Restore, Reduce pax and Reschedule run here through the server's commands (actions.ts, one dialog
+     each, as legacy's); Edit and the FOC decision open the same booking in legacy Booking (laOpenBooking) until those run in Vue
+     (Phase 6). Reads the booking
      again after any save that can touch it, this window's or another desk's. -->
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -15,6 +16,11 @@ import StaffCard from './StaffCard.vue';
 import ActivityCard from './ActivityCard.vue';
 import { activityOf, staffOf } from './side';
 import { copySheet, printSheet, savePdf, savePng, sheetFileName } from './exportSheet';
+import { blockedReason, command, isHeld, restoreToasts, topActions, type ActionKey, type RestoreWarning } from './actions';
+import { api } from '../../core/api';
+import CancelDialog from './CancelDialog.vue';
+import PartialDialog from './PartialDialog.vue';
+import RescheduleDialog from './RescheduleDialog.vue';
 
 const props = defineProps<{ id: string }>();
 const emit = defineEmits<{ (e: 'close'): void }>();
@@ -26,8 +32,6 @@ const v = computed(() => (bk.value && d.names ? voucherOf(bk.value, d.names, d.m
 const foc = computed(() => (bk.value ? focOf(bk.value) : null));
 const nFoc = computed(() => (bk.value ? focCount(bk.value) : 0));
 const status = computed(() => String(bk.value?.status || ''));
-const canCancel = computed(() => !['cancelled', 'completed', 'rejected'].includes(status.value));
-const cancelled = computed(() => ['cancelled', 'cancelled_weather', 'rejected'].includes(status.value));
 const cx = computed(() => bk.value?.cancellation || null);
 const cxReason = computed(() => String(bk.value?.cancellation_reason || cx.value?.note || '').trim());
 const nameCount = computed(() => v.value?.guests.length ?? 0);
@@ -62,6 +66,30 @@ const B2 = 'height:40px;border-radius:10px;border:1px solid #D5DBE6;background:#
 function legacy() {
   try { window.laOpenBooking?.({ tab: 'all', detail: props.id }); } catch (e) { console.warn('[laVue] open booking in legacy failed', e); }
 }
+/* §vue5a · the top bar's commands (legacy's buttons, same order and colours) */
+const actions = computed(() => topActions(status.value));
+const dialog = ref<'' | 'cancel' | 'partial' | 'reschedule'>('');
+const restoring = ref(false);
+const agentName = computed(() => (bk.value?.agent_id && d.names?.agent.get(bk.value.agent_id)) || '');
+const routeName = (id: string) => d.names?.route.get(id)?.name || id;
+function act(k: ActionKey) {
+  const b = bk.value; if (!b) return;
+  if (k === 'edit') { legacy(); return; }
+  const why = blockedReason(k, b);
+  if (why) { alert(why); return; }
+  if (k === 'restore') void restore();
+  else dialog.value = k;
+}
+async function restore() {
+  const b = bk.value; if (!b || restoring.value) return;
+  if (!confirm('Restore (un-cancel) booking ' + (b.voucher_ref || b.code || b.external_id || b.id) + ' back to Confirmed?')) return;
+  restoring.value = true;
+  const r = await command<{ warnings?: RestoreWarning[] }>(b, 'restore', {}, 'Restore');
+  restoring.value = false;
+  if (r.ok && !isHeld(r.answer)) for (const x of restoreToasts(b.external_id || b.id, r.answer?.warnings)) api.toast(x);
+}
+function closed() { dialog.value = ''; }
+function moved(editPickup: boolean) { closed(); if (editPickup) legacy(); }
 function toggleNames() { d.allNamesFor = d.allNamesFor === props.id ? null : props.id; }
 
 /* the sheet is laid out at 900px and scaled down whole on a narrow screen (legacy bkVcFit) */
@@ -101,8 +129,13 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); ro?.di
         <span v-if="nFoc > 0" class="bkv2-foc-flag">FOC {{ nFoc }}{{ foc?.status ? ' · ' + foc.status : '' }}</span>
         <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
           <span v-if="d.loading" style="font-size:11px;color:var(--ink-soft,#888)">refreshing…</span>
-          <button class="bkv2-nb-btn" type="button" title="Edit, Reschedule, Reduce pax, Cancel and Restore open this booking in legacy Booking"
-            @click="legacy">{{ cancelled ? 'Restore' : canCancel ? 'Edit · Reschedule · Cancel' : 'Edit' }} ↗</button>
+          <template v-for="k in actions" :key="k">
+            <button v-if="k === 'edit'" class="bkv2-nb-btn" type="button" title="Edit opens this booking in legacy Booking" style="display:inline-flex;align-items:center;gap:6px" @click="act(k)"><DetailIcon name="edit" :size="13" /> Edit ↗</button>
+            <button v-else-if="k === 'reschedule'" class="bkv2-nb-btn" type="button" style="display:inline-flex;align-items:center;gap:6px;color:#185FA5;border-color:rgba(24,95,165,0.3)" @click="act(k)"><DetailIcon name="clock" :size="13" /> Reschedule</button>
+            <button v-else-if="k === 'partial'" class="bkv2-nb-btn" type="button" style="display:inline-flex;align-items:center;gap:6px;color:#A05A1A;border-color:rgba(160,90,26,0.3)" @click="act(k)">− Reduce pax</button>
+            <button v-else-if="k === 'cancel'" class="bkv2-nb-btn" type="button" style="display:inline-flex;align-items:center;gap:6px;color:#c43a2e;border-color:rgba(196,58,46,0.3)" @click="act(k)"><DetailIcon name="cancel" :size="13" /> Cancel</button>
+            <button v-else class="bkv2-nb-btn" type="button" :disabled="restoring" style="display:inline-flex;align-items:center;gap:6px;color:#0F6E56;border-color:rgba(15,110,86,0.35)" @click="act(k)">&#8634; กู้คืน (Restore)</button>
+          </template>
         </div>
       </template>
       <div v-else class="bkv2-nb-title">{{ d.error === 'not_found' ? 'Booking not found' : 'Loading…' }}</div>
@@ -180,5 +213,10 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); ro?.di
         <ActivityCard :events="events" />
       </div>
     </div>
+    <template v-if="bk">
+      <CancelDialog v-if="dialog === 'cancel'" :bk="bk" :agent-name="agentName" @close="closed()" @done="closed()" />
+      <PartialDialog v-else-if="dialog === 'partial'" :bk="bk" :route-name="routeName" @close="closed()" @done="closed()" />
+      <RescheduleDialog v-else-if="dialog === 'reschedule'" :bk="bk" :agent-name="agentName" @close="closed()" @done="moved" />
+    </template>
   </div>
 </template>

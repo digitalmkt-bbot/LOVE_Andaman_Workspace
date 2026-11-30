@@ -3,7 +3,7 @@
 // Legacy's detail (bookingV2OpenDetail on operation-backend) reads GET /v1/bookings/{id}, converts it (40-ops-bookings.js fromServer)
 // and draws the sheet (bkVcDoc). The Vue detail reads the same answer and draws its own sheet. Both get one fake booking for each case
 // below and the seed app's routes, agents and pickup areas as the server's lists. Compared: the whole sheet's text, agent copy and
-// guest copy, the FOC and cancellation cards, and the top bar. Then: a row in the Vue All bookings opens the Vue detail, Back returns.
+// guest copy, the FOC and cancellation cards, and the top bar with its buttons (Vue's "Edit ↗" is legacy's Edit). Then: a row in the Vue All bookings opens the Vue detail, Back returns.
 import fs from 'node:fs';
 import path from 'node:path';
 import { open, goView, ROOT } from './_harness.mjs';
@@ -106,7 +106,7 @@ const txt = (sel) => page.evaluate((s) => { const n = document.querySelector(s);
 const cards = (host) => page.evaluate((h) => [...document.querySelectorAll(h + ' .bkvc2-main > .bkv2-nb-card')].map((c) => c.innerText.replace(/\s+/g, ' ').replace(/Approve.*$/, '').trim()), host);
 /* the right column: Use this voucher, For staff only, Activity (3b) */
 const side = (host) => page.evaluate((h) => [...document.querySelectorAll(h + ' .bkvc2-side > .bkv2-nb-card')].map((c) => c.innerText.replace(/\s+/g, ' ').trim()), host);
-const top = (host) => page.evaluate((h) => { const t = document.querySelector(h + ' .bkv2-nb-topbar'); if (!t) return ''; return [...t.querySelectorAll('.bkv2-nb-title,.bkv2-chip,.bkv2-foc-flag')].map((n) => n.innerText.replace(/\s+/g, ' ').trim()).join(' | '); }, host);
+const top = (host) => page.evaluate((h) => { const t = document.querySelector(h + ' .bkv2-nb-topbar'); if (!t) return ''; return [...t.querySelectorAll('.bkv2-nb-title,.bkv2-chip,.bkv2-foc-flag,button.bkv2-nb-btn')].map((n) => n.innerText.replace(/\s+/g, ' ').replace(/\s*↗$/, '').trim()).join(' | '); }, host);
 
 async function legacyOpen(id, mode) {
   await page.evaluate(async ({ id, mode }) => {
