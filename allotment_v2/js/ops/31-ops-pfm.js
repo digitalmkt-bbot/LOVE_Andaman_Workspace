@@ -18,6 +18,7 @@
 
   var state = {
     cache: {},
+    stale: {},     // §pfmKeep · keys whose rows are kept on screen but must be read again
     loading: {},
     byClientId: {},
     byServerId: {},
@@ -118,6 +119,7 @@
       totals: data.totals || { count: rows.length, total: 0, paid: 0, unpaid: 0, collected_pct: 0, alert: 0, by_status: {} }
     };
     state.cache[key] = entry;
+    delete state.stale[key];
     state.lastKey = key;
     return entry;
   }
@@ -352,7 +354,17 @@
         if(host) host.innerHTML = '<div style="padding:32px;text-align:center;color:#A32D2D">Daily PFM did not load from operation-backend.</div>';
       });
     }
-    return orig.apply(self, args);
+    /* §pfmKeep (2026-11-30) · owner: "Issue PFM … ต้องรีโหลดทุกครั้งที่กด". A write (Issue PFM, Record, …) or anyone's booking /
+       invoice change used to empty the cache, so the redraw that followed blanked the page to "Loading Daily PFM…" and threw it to
+       the top. Now the rows stay on screen, are read again in the background, and the page draws once more when they land. */
+    var ret = orig.apply(self, args);
+    if(state.stale[key] && !state.loading[key]){
+      loadRange(r.from, r.to, true).then(function(){
+        var now = currentRange();
+        if(String(now.from) + '..' + String(now.to) === key && document.getElementById('dailypfm-host') && (!O.activeView || O.activeView() === 'dailypfm')) orig.apply(self, args);
+      }, function(e){ try{ console.warn('[ops] Daily PFM refresh failed · ' + (e && e.message)); }catch(_){} });
+    }
+    return ret;
   });
 
   wrap('pfmApproveTravel', function(orig, bkId){
@@ -504,16 +516,14 @@
     }).catch(function(){ return null; });
   });
 
+  /* §pfmKeep · mark the loaded periods stale (kept on screen, read again on the next draw) instead of dropping them */
+  function markStale(){ Object.keys(state.cache).forEach(function(k){ state.stale[k] = 1; }); }
   O.onWrite(function(kind){
-    if(kind && /^invoice|^deposit|^refund/.test(kind)){
-      state.cache = {};
-    }
+    if(kind && /^invoice|^deposit|^refund/.test(kind)) markStale();
   });
   O.onChange(function(change){
     if(!change) return;
-    if(['booking', 'invoice', 'payment', 'pfm'].indexOf(change.entity_type) >= 0){
-      state.cache = {};
-    }
+    if(['booking', 'invoice', 'payment', 'pfm'].indexOf(change.entity_type) >= 0) markStale();
   });
 
   var api = {
@@ -522,7 +532,7 @@
     approveTravel: approveTravelServer,
     hold: holdServer,
     remind: remindServer,
-    clear: function(){ state.cache = {}; state.byClientId = {}; state.byServerId = {}; }
+    clear: function(){ state.cache = {}; state.stale = {}; state.byClientId = {}; state.byServerId = {}; }
   };
 
   O.pfm = api;

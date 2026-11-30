@@ -36,6 +36,7 @@
     return originalFetch('/api/attach',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bookingId:file&&file.bookingId,filename:body.filename,mime:body.mime,dataB64:body.data_b64})}).then(json);
   }
   function remove(id){
+    dropCached(id);
     if(on()) return window.laOpsFetch(path(id),{method:'DELETE'}).then(function(r){ if(!r.ok) return json(r); return null; });
     return originalFetch(legacyPath(id),{method:'DELETE'}).then(function(r){ if(!r.ok) return json(r); return null; });
   }
@@ -48,10 +49,27 @@
   function viewAttr(id){ return on() ? 'data-la-attachment-id="'+String(id).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"' : ''; }
   var blank='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
   function viewUrl(id){ return on() ? 'about:blank#la-attachment-'+encodeURIComponent(id) : legacyPath(id); }
+  /* §attachKeep (2026-11-30) · owner: "ตรวจเช็คเอกสาร ต้องรีโหลดทุกครั้งที่กด". Every tick / verdict redraws the Doc Check drawer, and
+     each new <img>/<iframe> downloaded its file again (blank, then the scan reloading). An attachment id never changes its bytes, so
+     one blob URL per id is kept (newest 80; an older one is revoked) and a redrawn element gets it at once, before paint. */
+  var urlCache=new Map(), URL_CACHE_MAX=80;
+  function cachedUrl(id){
+    var c=urlCache.get(id);
+    if(c){ urlCache.delete(id); urlCache.set(id,c); return c; }
+    c={url:null,p:null};
+    c.p=blob(id).then(function(b){ c.url=URL.createObjectURL(b); return c.url; },function(e){ if(urlCache.get(id)===c) urlCache.delete(id); throw e; });
+    urlCache.set(id,c);
+    while(urlCache.size>URL_CACHE_MAX){ var k=urlCache.keys().next().value, old=urlCache.get(k); urlCache.delete(k); if(old&&old.url){ try{ URL.revokeObjectURL(old.url); }catch(_){} } }
+    return c;
+  }
+  function dropCached(id){ var c=urlCache.get(String(id)); if(!c) return; urlCache.delete(String(id)); if(c.url){ try{ URL.revokeObjectURL(c.url); }catch(_){} } }
   function hydrate(el){
     var id=el&&el.getAttribute&&el.getAttribute('data-la-attachment-id'); if(!id||el.dataset.laAttachmentLoading) return;
     el.dataset.laAttachmentLoading='1';
-    blob(id).then(function(b){ var u=URL.createObjectURL(b); if(el.tagName==='IMG'||el.tagName==='IFRAME'||el.tagName==='VIDEO') el.src=u; else el.href=u; el.dataset.laAttachmentUrl=u; },function(e){ try{ console.warn('[ops] attachment '+id+' could not be shown: '+e.message); }catch(_){} });
+    var put=function(u){ if(el.tagName==='IMG'||el.tagName==='IFRAME'||el.tagName==='VIDEO') el.src=u; else el.href=u; el.dataset.laAttachmentUrl=u; };
+    var c=cachedUrl(id);
+    if(c.url){ put(c.url); return; }
+    c.p.then(put,function(e){ try{ console.warn('[ops] attachment '+id+' could not be shown: '+e.message); }catch(_){} });
   }
   function legacyView(el){
     if(!on() || !el || !el.getAttribute) return;

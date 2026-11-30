@@ -46,6 +46,7 @@ test('PFM row mapping and request builders preserve server fields and exact payl
 
 function createRuntime(){
   const calls = [];
+  const writeFns = [];
   let nextResolver = null;
   let pfmResponse = {
     from: '2026-10-15',
@@ -104,7 +105,7 @@ function createRuntime(){
     fail: (title, err) => calls.push({ fail: title, message: err && err.message }),
     loadingHtml: label => '<div class="la-ops-loading">' + label + '</div>',
     wrote: kind => calls.push({ wrote: kind }),
-    onWrite: () => {},
+    onWrite: fn => writeFns.push(fn),
     onChange: () => {},
     money: {
       ensureLoaded: async () => true,
@@ -161,6 +162,7 @@ function createRuntime(){
     calls,
     SB_BOOKINGS,
     setPfmResponse: val => { pfmResponse = val; },
+    fireWrite: kind => writeFns.forEach(fn => fn(kind)),
     resolveNext: val => nextResolver.resolve(val),
     rejectNext: err => nextResolver.reject(err),
     tick: () => new Promise(r => setImmediate(r))
@@ -274,6 +276,28 @@ test('the Unpaid card is the server\'s totals.unpaid_due / unpaid_bookings (lega
   assert.deepEqual([old.unpaid, old.nUnpaid], [null, null], 'an older answer without the fields: renderDailyPFM keeps its own sums');
   const app = fs.readFileSync('allotment_v2/js/08-app.js', 'utf8');
   assert.match(app, /if\(_srvT\.unpaid!=null\)\{ unpaidAmt=_srvT\.unpaid; nUnpaid=_srvT\.nUnpaid; \}/, 'renderDailyPFM takes them for the card');
+});
+
+test('§pfmKeep: after an invoice write the page redraws from the rows it has, never the loading screen, then once more with the fresh read', async () => {
+  const rt = createRuntime();
+  const host = { innerHTML: '' };
+  rt.context.document.getElementById = () => host;
+  await rt.window.renderDailyPFM();
+  const gets = () => rt.calls.filter(x => x.method === 'GET' && x.path === '/v1/pfm').length;
+  const renders = () => rt.calls.filter(x => x.render).length;
+  assert.equal(gets(), 1);
+  rt.fireWrite('invoice-create');
+  host.innerHTML = 'rows';
+  const before = renders();
+  rt.window.renderDailyPFM();
+  assert.equal(host.innerHTML, 'rows', 'no "Loading Daily PFM" placeholder');
+  assert.equal(renders(), before + 1, 'drawn at once from the kept rows');
+  await rt.tick(); await rt.tick();
+  assert.equal(gets(), 2, 'read again in the background');
+  assert.equal(renders(), before + 2, 'drawn once more when the read lands');
+  rt.window.renderDailyPFM();
+  await rt.tick();
+  assert.equal(gets(), 2, 'a fresh period is not read again');
 });
 
 test('legacy mode delegates to original PFM functions without API requests', () => {
