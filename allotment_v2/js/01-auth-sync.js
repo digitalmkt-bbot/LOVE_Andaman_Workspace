@@ -930,19 +930,24 @@
     function sig(txt){ var m, o=[]; RX.lastIndex=0; while((m=RX.exec(txt))) o.push(m[1]+'='+m[2]); o.sort(); return o.join('|'); }
     var mine=''; try{ mine=sig([].map.call(document.querySelectorAll('script[src]'),function(x){ return '"'+x.getAttribute('src')+'"'; }).join(' ')); }catch(e){}
     if(!mine || mine.indexOf('08-app.js=')<0) return;      /* อ่านของตัวเองไม่ได้ = ไม่เดา */
-    var lastAt=0, busy=false, newSig='';
+    var lastAt=0, busy=false;
     function bar(){
       if(document.getElementById('la-codever')) return;
       var d=document.createElement('div'); d.id='la-codever';
       d.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99990;background:#1B2B5E;color:#fff;border-radius:12px;padding:9px 12px 9px 16px;font-weight:600;font-size:13px;line-height:1.35;box-shadow:0 6px 24px rgba(0,0,0,.28);display:flex;gap:12px;align-items:center;max-width:92vw';
-      d.innerHTML='<span>ระบบมีเวอร์ชันใหม่ · หน้านี้จะโหลดใหม่เองเมื่อว่าง</span><button type="button" style="background:#fff;color:#1B2B5E;border:0;border-radius:8px;padding:6px 12px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap">โหลดเลย</button>';
-      d.querySelector('button').onclick=function(){ go(true); };
+      d.innerHTML='<span>ระบบมีเวอร์ชันใหม่ · ทำงานที่ค้างให้เสร็จก่อน แล้วกดโหลด</span><button type="button" style="background:#fff;color:#1B2B5E;border:0;border-radius:8px;padding:6px 12px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap">โหลดเลย</button>';
+      d.querySelector('button').onclick=function(){ go(); };
       (document.body||document.documentElement).appendChild(d);
     }
-    function go(force){
+    /* §codeVerCalm (2026-11-30) · RSVN.Asst (PLA): "while typing the page keeps refreshing and pops me back to the booking page".
+       Her API log: about 20 reloads in a day, each a few minutes after a frontend deploy (13 that day). The automatic reload
+       retried every 5 s; it skipped the busy check in a hidden tab (switch to the voucher e-mail to copy a name → the tab
+       reloads with the booking form open → back on it, the form is gone), and "free" was 300 ms after the last key.
+       Owner (2026-11-30): "make auto reload non-mandate, so the user can finish their job". So there is no automatic reload
+       any more: the banner stays until the person clicks "โหลดเลย". A stale page is still safe: _laStale stays true, and the
+       auto-repair (bookingV2HealAltSplits) writes nothing while it is set. */
+    function go(){
       if(_dirty){ try{ _laFlush(); }catch(e){} if(_dirty) return; }   /* งานค้างเซฟต้องขึ้นก่อน */
-      if(!force && !document.hidden && _laBusy()) return;
-      try{ sessionStorage.setItem('la_codever_try', newSig); }catch(e){}
       try{ _laSaveView(); }catch(e){}
       try{ if(!location.search){ location.replace(location.pathname+'?t='+Date.now()); return; } }catch(e){}
       location.reload();
@@ -958,11 +963,7 @@
         var s=sig(x.responseText||'');
         if(!s || s.indexOf('08-app.js=')<0) return;        /* ได้หน้า login/หน้าอื่นมา = ไม่ใช่คำตอบ */
         if(s===mine) return;
-        newSig=s; window._laStale=true; bar();
-        /* โหลดใหม่แล้วยังได้ของเก่า (CDN ค้าง) → ไม่วนโหลดเอง · เหลือแถบกับปุ่มให้กด */
-        var tried=''; try{ tried=sessionStorage.getItem('la_codever_try')||''; }catch(e){}
-        if(tried===s) return;
-        setInterval(function(){ go(false); }, 5000);
+        window._laStale=true; bar();   /* §codeVerCalm · the banner only: the person reloads when their work is done */
       };
       try{ x.send(); }catch(e){ done(); }
     }
