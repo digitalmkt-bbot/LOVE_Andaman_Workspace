@@ -17862,9 +17862,11 @@ function pckFoldBtn(bid, folded){
 function pckFoldLine(B, date, withHead){
   var e=ckEsc, a=pckAgg(B.rows), bid=B.bid, col=pckBoatColor(bid), dep=pckDepOf(B.torder[0]);
   var done=a.pax>0 && a.onP>=a.pax;
+  /* สีเรือบางลำเป็นสีขาว/สีอ่อน (Tadeo ขาว · Irena/Romeo เขียวอ่อน) · ตัวอักษรขาวบนพื้นขาวมองไม่เห็น → เลือกสีตัวอักษรตามความสว่างของพื้น */
+  var ink=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(col):'#fff';
   var lb=function(fn, lbl, extra, id, main){
     return '<button onclick="event.stopPropagation();'+fn+'(\''+id+'\''+extra+')" style="cursor:pointer;border-radius:16px;padding:5px 12px;font:700 12px system-ui,sans-serif;'
-      +(main?('background:'+col+';color:#fff;border:1px solid '+col):'background:#fff;color:#2f2f2b;border:1px solid #D9D6CC')+'">'+lbl+'</button>'; };
+      +(main?('background:'+col+';color:'+ink+';border:1px solid '+(ink==='#fff'?col:'#B9B6AC')):'background:#fff;color:#2f2f2b;border:1px solid #D9D6CC')+'">'+lbl+'</button>'; };
   return '<div class="pck-foldline" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:#fff;border:1px solid #E7E4DC;border-left:6px solid '+col+';border-radius:12px;margin:'+(withHead?'0 0 8px':'8px 0 0')+';font-size:13px">'
     +(withHead?('<b style="font-size:14px">'+e(pckBoatName(bid))+'</b>'+(dep?('<span style="color:#6b6a63">ออก '+e(dep)+'</span>'):'')):'')
     +'<span style="font-weight:800;color:'+(done?'#0F6E56':'#7A4A00')+'">'+(done?'&#10003; ขึ้นเรือครบ':'พับไว้ · ขึ้นเรือ')+' '+a.onP+'/'+a.pax+' pax</span>'
