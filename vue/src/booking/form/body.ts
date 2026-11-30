@@ -6,7 +6,7 @@
    · quoteBody   = legacy laOpsQuote.buildRequest(draft) (js/ops/51-ops-quote.js): POST /v1/quote.
    · allotOf     = legacy getAllotment's seat answer as js/ops/50-ops-availability.js lays the server's GET /v1/availability over it.
    Prices, seats, zones, statuses: the server's. The form only shows them. */
-import type { FormAgent, FormAvail, FormDraft, FormTrip, Guides, Pax, PaxKey, Quote, RateType } from './types';
+import type { Adjustment, FormAgent, FormAvail, FormDraft, FormTrip, Guides, Passenger, Pax, PaxKey, PickupArea, Quote, RateType, ThaiHeads } from './types';
 import { PAX_GRID } from './types';
 
 /** legacy bookingV2LocalYMD: YYYY-MM-DD in the browser's own day */
@@ -16,7 +16,7 @@ export function localYMD(d: Date): string {
 export const emptyPax = (): Pax => ({ ad_fr: 0, chd_fr: 0, inf_fr: 0, foc_fr: 0, ad_th: 0, chd_th: 0, inf_th: 0, foc_th: 0 });
 /** legacy bookingV2NewTrip: no route, tomorrow, zone PK, no pax */
 export function newTrip(now: Date = new Date()): FormTrip {
-  return { routeId: '', date: localYMD(new Date(now.getTime() + 864e5)), zone: 'PK', pax: emptyPax() };
+  return { routeId: '', date: localYMD(new Date(now.getTime() + 864e5)), zone: 'PK', pax: emptyPax(), pickupTime: '', pickupTimeEdited: false };
 }
 /** legacy bookingV2NewBooking, the fields the 6a form keeps */
 export function newDraft(now: Date = new Date()): FormDraft {
@@ -24,6 +24,10 @@ export function newDraft(now: Date = new Date()): FormDraft {
     code: '', bookingDate: localYMD(now), createdBy: '', confirmedBy: '', voucherRef: '', agentId: null, rateTypeRef: null,
     leadPax: '', leadPhone: '', leadEmail: '', leadNationality: '',
     guides: { english: false, russian: false, chinese: false, otherLang: '' }, notes: '', trips: [newTrip(now)],
+    leadFoc: false, leadType: 'AD', passengers: [],
+    pickupAreaId: null, pickupZoneFilter: 'PK', pickupSelf: false, hotelName: '', roomNumber: '', dropoffSame: true, dropoffAreaId: null, dropoffHotelName: '', hotelConfirmedNew: '',
+    specialMeals: { veg: 0, vegan: 0, halal: 0, allergies: '', allergyList: [] }, largeLuggage: 0, cashOnTour: null,
+    focType: '', focReason: '', adjustments: [], attachments: [],
   };
 }
 
@@ -78,7 +82,128 @@ export function quoteBody(d: FormDraft): QuoteReq | null {
   body.priceMode = 'rate';
   body.staffPurpose = 'welfare';          // legacy's draft default (bookingV2NewBooking), sent with every quote
   if (d.leadNationality) body.leadNationality = d.leadNationality;
+  // §w7a · the named guests' nationalities (client facts) so the server can judge nat_mix; the adjustments it prices
+  const nats = namedPassengers(d.passengers);
+  if (nats.length) body.passengers = nats;
+  const adj = d.adjustments.filter((a) => (Number(a.value) || 0) > 0).map((a) => ({ kind: a.kind, mode: a.mode, value: Number(a.value) || 0 }));
+  if (adj.length) body.adjustments = adj;
   return { body, map };
+}
+
+/* ── §vue6b · guests ── */
+/** legacy toServer / buildRequest passengers: named rows only, trimmed */
+export function namedPassengers(list: Passenger[]): Record<string, unknown>[] {
+  return (list || []).filter((p) => p && String(p.name || '').trim()).map((p) => {
+    const o: Record<string, unknown> = { name: String(p.name).trim() };
+    if (p.nationality) o.nationality = String(p.nationality);
+    if (p.type) o.type = String(p.type);
+    if (p.foc != null) o.foc = !!p.foc;
+    return o;
+  });
+}
+/** the FOC heads on the draft (legacy q.totalFoc: a count; what they are worth is the server's foc_discount) */
+export const focTotal = (d: Pick<FormDraft, 'trips'>) => d.trips.reduce((s, t) => s + paxOf(t.pax, 'foc'), 0);
+/** legacy bookingV2SyncPassengers: the guest rows after the lead, one per head of the largest trip (the group travels on each trip),
+    typed AD → CHD → INF → FOC; a row starred FOC keeps its seat while there are FOC heads. Sizes the form; decides no price. */
+export function syncPassengers(d: FormDraft): void {
+  let ad = 0, chd = 0, inf = 0, foc = 0, best = -1;
+  for (const t of d.trips) {
+    const n = paxAll(t.pax);
+    if (n > best) { best = n; ad = paxOf(t.pax, 'ad'); chd = paxOf(t.pax, 'chd'); inf = paxOf(t.pax, 'inf'); foc = paxOf(t.pax, 'foc'); }
+  }
+  if (d.leadFoc && foc <= 0) d.leadFoc = false;
+  const lead = d.leadFoc ? 'FOC' : ad > 0 ? 'AD' : foc > 0 ? 'FOC' : chd > 0 ? 'CHD' : inf > 0 ? 'INF' : 'AD';
+  d.leadType = lead;
+  const exAd = lead === 'AD' ? Math.max(0, ad - 1) : ad, exChd = lead === 'CHD' ? Math.max(0, chd - 1) : chd;
+  const exInf = lead === 'INF' ? Math.max(0, inf - 1) : inf, exFoc = lead === 'FOC' ? Math.max(0, foc - 1) : foc;
+  const expected: string[] = [...Array(exAd).fill('AD'), ...Array(exChd).fill('CHD'), ...Array(exInf).fill('INF'), ...Array(exFoc).fill('FOC')];
+  const P = d.passengers;
+  while (P.length < expected.length) P.push({ name: '', nationality: '', type: expected[P.length]! });
+  while (P.length > expected.length) P.pop();
+  if (exFoc > 0) {
+    let kept = 0;
+    for (const p of P) if (p.foc) { if (kept < exFoc) kept++; else p.foc = false; }
+    const queue: string[] = [...Array(exAd).fill('AD'), ...Array(exChd).fill('CHD'), ...Array(exInf).fill('INF'), ...Array(exFoc - kept).fill('FOC')];
+    let qi = 0;
+    for (const p of P) { if (p.foc) p.type = 'FOC'; else p.type = queue[qi++] || 'AD'; }
+  } else P.forEach((p, i) => { p.foc = false; p.type = expected[i]!; });
+}
+
+/* ── §vue6b · FOC (legacy FOC_TYPES, the server's foc_type enum with its labels: booking-header.ts FOC_TYPES) ── */
+export const FOC_TYPES: { id: string; l: string; h: string }[] = [
+  { id: 'guide', l: 'ไกด์ / Tour Leader', h: 'ไกด์หรือ TL ที่มากับกรุ๊ปลูกค้าจ่ายเงิน' },
+  { id: 'insp', l: 'Inspection', h: 'ทีมงาน agent / ไกด์ใหม่ ลงดูโปรแกรม' },
+  { id: 'fam', l: 'Fam trip', h: 'กรุ๊ปดูงานของ agent' },
+  { id: 'promo', l: 'สิทธิ์แถม (10+1 · 1+1)', h: 'หัวฟรีตามสัญญา / แพ็กเกจ' },
+  { id: 'voucher', l: 'Gift voucher / E-voucher', h: 'ลูกค้าใช้บัตรกำนัลที่จ่ายแล้ว' },
+  { id: 'pr', l: 'Influencer / Blogger / PR', h: 'งานประชาสัมพันธ์' },
+  { id: 'staff', l: 'Staff / Welfare', h: 'พนักงานและครอบครัว · ลงดูงาน' },
+  { id: 'comp', l: 'ชดเชย / VIP', h: 'ชดเชยปัญหาทริปก่อน · ลูกค้า VIP · ต้องระบุ' },
+  { id: 'other', l: 'อื่นๆ (ระบุ)', h: 'ต้องระบุในหมายเหตุ' },
+];
+/** legacy bookingV2FocNeedNote: the two types whose note the form asks for before Submit */
+export const focNeedNote = (type: string) => type === 'other' || type === 'comp';
+/** legacy focReasonText: the readable reason "<type label> · <note>" (the server keeps it as foc_reason) */
+export function focReasonText(type: string, note: string): string {
+  const l = FOC_TYPES.find((x) => x.id === type)?.l || '';
+  const n = String(note || '').trim();
+  return l ? (n ? l + ' · ' + n : l) : n;
+}
+
+/* ── §vue6b · pickup times (js/ops/00-ops-pickup.js, the adapter's reader of a typed pickup text) ── */
+const CLOCK_RE = /^(\d{1,2})[:.](\d{2})(?::\d{2})?\s*([as]\.?m\.{0,2}|p\.?m\.{0,2})?$/i;
+function clock(text: string): string | null {
+  const t = String(text ?? '').trim();
+  if (!t) return '';
+  const m = CLOCK_RE.exec(t); if (!m) return null;
+  let h = Number(m[1]); const min = Number(m[2]);
+  if (m[3]) { if (h < 1 || h > 12) return null; h = /^p/i.test(m[3]) ? (h % 12) + 12 : h % 12; }
+  if (h > 23 || min > 59) return null;
+  return String(h).padStart(2, '0') + ':' + m[2];
+}
+export type PickupFields = { pickupTime?: string; pickupTimeEnd?: string; pickupAtPier?: boolean };
+/** a typed pickup as the server's three fields; {} for none; null when it is not a time, a window or "Before 08:30 at pier" */
+export function pickupWindow(text: string): PickupFields | null {
+  const t = String(text ?? '').trim();
+  let m: RegExpExecArray | null, s: string | null, e: string | null;
+  if (!t) return {};
+  if ((s = clock(t))) return { pickupTime: s };
+  if ((m = /^before\s+(.+?)\s+at\s+(?:the\s+)?pier$/i.exec(t))) { e = clock(m[1]!); return e ? { pickupTimeEnd: e, pickupAtPier: true } : null; }
+  if ((m = /^(.+?)\s*[-–+]\s*(.*)$/.exec(t))) {
+    s = clock(m[1]!); if (!s) return null;
+    if (!m[2]) return { pickupTime: s };
+    e = clock(m[2]); return e && e > s ? { pickupTime: s, pickupTimeEnd: e } : null;
+  }
+  return null;
+}
+/** GET /v1/pickup-time's answer as legacy's text (ops/84 cellText) */
+export function pickupCellText(c: { pickup_time?: string | null; pickup_time_end?: string | null; pickup_at_pier?: boolean | null } | null): string {
+  if (c && c.pickup_at_pier && c.pickup_time_end) return 'Before ' + c.pickup_time_end + ' at pier';
+  if (c && c.pickup_time && c.pickup_time_end) return c.pickup_time + '-' + c.pickup_time_end;
+  return (c && c.pickup_time) || '';
+}
+/** the area field's text (legacy labelFromId): "[PK · Phuket] Patong" */
+export const areaLabel = (a: Pick<PickupArea, 'zone' | 'name'> | null | undefined) => (a ? '[' + zoneLabel(a.zone) + '] ' + a.name : '');
+
+/* ── §vue6b · the Thai heads of a trip (legacy bkNatHas / bkNatTH / toServer thaiOut) ── */
+const NAT_K = ['ad', 'chd', 'inf', 'foc'] as const;
+export const natHas = (t: FormTrip) => !!(t.nat && NAT_K.some((k) => t.nat![k] != null));
+/** the Thai heads of a kind: the typed count (never above the kind's heads), else the TH row */
+export function natTH(t: FormTrip, k: (typeof NAT_K)[number]): number {
+  const all = paxOf(t.pax, k);
+  if (!natHas(t)) return Math.min(+t.pax[(k + '_th') as PaxKey] || 0, all);
+  return Math.max(0, Math.min(+t.nat![k] || 0, all));
+}
+export const natSameAsPrice = (t: FormTrip) => NAT_K.every((k) => natTH(t, k) === (+t.pax[(k + '_th') as PaxKey] || 0));
+function thaiOut(t: FormTrip): Record<string, number> | null {
+  if (!natHas(t)) return null;
+  const F: [keyof ThaiHeads, string][] = [['ad', 'adults'], ['chd', 'children'], ['inf', 'infants'], ['foc', 'free_of_charge']];
+  return Object.fromEntries(F.map(([k, f]) => [f, Math.max(0, Math.min(Math.round(paxOf(t.pax, k)), Math.round(+t.nat![k] || 0)))]));
+}
+/** the adjustment's money as the review line shows it (legacy: a % discount of the server's base, else the typed amount) */
+export function adjustmentAmount(a: Adjustment, base: number): number {
+  const v = Number(a.value) || 0;
+  return a.kind === 'discount' && a.mode === 'percent' ? Math.round(base * v / 100) : Math.round(v);
 }
 
 /* ── POST /v1/bookings · legacy toServer(newBk, true) ── */
@@ -88,31 +213,61 @@ export const paymentSnapshotOf = (a: FormAgent | null) => ({
   method: a?.pay_type === 'invoice' ? 'credit' : 'prepaid', netDays: Math.round(+(a?.credit_days || 0)) || 0, source: 'contract', contractVersion: String(a?.contract_version || ''),
 });
 const guidesOf = (g: Guides) => ({ english: !!g.english, russian: !!g.russian, chinese: !!g.chinese, otherLang: g.otherLang || '' });
-export function createBody(d: FormDraft, agent: FormAgent | null, intent: Intent): Record<string, unknown> {
+/** a pickup text the server cannot read (legacy toServer's refusal, before anything is sent) */
+export class PickupTextError extends Error {}
+/** the area of an id, as the server listed it (GET /v1/pickup-areas) */
+export type AreaOf = (id: string | null | undefined) => PickupArea | null;
+export function createBody(d: FormDraft, agent: FormAgent | null, intent: Intent, areaOf: AreaOf = () => null): Record<string, unknown> {
   const b: Record<string, unknown> = {};
   /* §opsCode (Q45) · only a code the server reserved for this form is sent; without one the server numbers the booking
      (legacy sent a locally minted id as external_id then; Vue mints nothing) */
   if (d.code) { b.external_id = d.code; b.code = d.code; }
   b.intent = intent;
+  const pa = areaOf(d.pickupAreaId), da = areaOf(d.dropoffAreaId);
+  const foc = focTotal(d);
+  const sm = d.specialMeals;
+  // the HEADER fields legacy's commit fills (bookingV2CommitBooking newBk → toServer coerce): '' and null go as they are
   Object.assign(b, {
     schemaVer: 2, soldBy: null, staffId: null, staffPurpose: 'welfare',
-    leadPax: d.leadPax, leadNationality: d.leadNationality || '', leadType: 'AD', leadFoc: false, leadPhone: d.leadPhone, leadEmail: d.leadEmail,
-    // pickup (6b): legacy's commit for a form with no pickup area chosen
-    pickupAreaId: null, pickupSelf: false, pickupArea: '', pickupZone: 'PK', hotelName: '', roomNumber: '',
-    dropoffSame: true, dropoffAreaId: null, dropoffArea: '', dropoffHotelName: '',
-    largeLuggage: 0, priceMode: 'rate', manualTotal: null,
+    leadPax: d.leadPax, leadNationality: d.leadNationality || '', leadType: d.leadType || 'AD', leadFoc: !!d.leadFoc, leadPhone: d.leadPhone, leadEmail: d.leadEmail,
+    pickupAreaId: d.pickupAreaId, pickupSelf: !!d.pickupSelf, pickupArea: pa?.name || '', pickupZone: pa?.zone || 'PK',
+    hotelName: d.hotelName || '', roomNumber: d.roomNumber || '',
+    dropoffSame: d.dropoffSame, dropoffAreaId: d.dropoffSame ? d.pickupAreaId : d.dropoffAreaId,
+    dropoffArea: d.dropoffSame ? (pa?.name || '') : (da?.name || ''), dropoffHotelName: d.dropoffSame ? (d.hotelName || '') : (d.dropoffHotelName || ''),
+    largeLuggage: Math.round(Number(d.largeLuggage) || 0), priceMode: 'rate', manualTotal: null,
     bookingDate: String(d.bookingDate || '').slice(0, 10), createdBy: d.createdBy.trim(), confirmedBy: d.confirmedBy.trim(),
     notes: d.notes || '', note: '', agentId: d.agentId, voucherRef: d.voucherRef || '', rateTypeRef: d.rateTypeRef,
-    adjustments: [], altPickups: [], allergy_list: [], attachments: [],
-    guides: guidesOf(d.guides),
-    specialMeals: { veg: 0, vegan: 0, halal: 0, allergies: '' },
-    paymentSnapshot: paymentSnapshotOf(agent),
   });
-  b.trips = d.trips.filter((t) => t.routeId && t.date).map((t) => ({
-    routeId: t.routeId, date: t.date, pax: paxClean(t.pax), thai_passengers: null, ...(t.zone ? { zone: t.zone } : {}),
-    pickup_text: null, ovnCharge: 0, charterPriceMode: 'rate', charterPriceManual: 0, charterPriceNote: '',
-  }));
-  b.passengers = [];
+  for (const k of Object.keys(b)) if (b[k] === undefined) delete b[k];
+  // FOC: the type and the readable reason go only while the draft has FOC heads (legacy focApproval)
+  if (foc > 0) {
+    const reason = focReasonText(d.focType, d.focReason);
+    if (reason) b.focReason = reason;
+    if (d.focType) b.focType = d.focType;
+  }
+  b.adjustments = d.adjustments.filter((a) => a && Number(a.value) > 0)
+    .map((a) => ({ kind: a.kind, mode: a.mode || 'amount', value: Number(a.value) || 0, label: a.label || undefined, note: a.note || undefined }));
+  b.altPickups = [];
+  b.allergy_list = sm.allergyList.filter((a) => a && a.name).map((a) => ({ name: String(a.name), qty: Math.max(1, Math.floor(+a.qty || 1)) }));
+  b.attachments = d.attachments.filter((a) => a && a.id).map((a) => ({ id: a.id, kind: a.kind }));
+  b.guides = guidesOf(d.guides);
+  b.specialMeals = { veg: Math.round(+sm.veg || 0), vegan: Math.round(+sm.vegan || 0), halal: Math.round(+sm.halal || 0), allergies: sm.allergies || '' };
+  if (d.cashOnTour) {
+    const c = d.cashOnTour;
+    b.cashOnTour = { amount: Number(c.amount) || 0, currency: c.currency || 'THB', handling: c.handling || 'deduct', note: (c.note || '').trim() };
+  }
+  b.paymentSnapshot = paymentSnapshotOf(agent);
+  b.trips = d.trips.filter((t) => t.routeId && t.date).map((t) => {
+    const pk = pickupWindow(t.pickupTime);
+    if (!pk) throw new PickupTextError('Pickup time "' + t.pickupTime + '" on ' + t.date + ' is not a time (07:30), a window (07:30-07:45) or "Before 08:30 at pier"');
+    return {
+      routeId: t.routeId, date: t.date, pax: paxClean(t.pax), thai_passengers: thaiOut(t), ...(t.zone ? { zone: t.zone } : {}),
+      ...pk, pickup_text: String(t.pickupTime ?? '').trim() || null,
+      ovnCharge: 0, charterPriceMode: 'rate', charterPriceManual: 0, charterPriceNote: '',
+    };
+  });
+  // legacy commit: every row as {name, nationality, type, foc} before toServer keeps the named ones
+  b.passengers = namedPassengers(d.passengers.map((p) => ({ name: p.name, nationality: p.nationality || '', type: p.type || 'AD', foc: !!p.foc })));
   b.addOns = [];
   return b;
 }
@@ -127,6 +282,9 @@ export function missing(d: FormDraft): string[] {
   if (!d.leadPax.trim()) out.push('Lead passenger name');
   if (!d.rateTypeRef) out.push('Rate Type');
   if (!d.leadNationality) out.push('Lead nationality (cannot auto-detect — please pick)');
+  // §vue6b · a named guest needs a nationality too (legacy's insurance rule; Vue guesses none: no server answer for it)
+  const noNat = d.passengers.map((p, i) => ({ p, i })).filter((x) => String(x.p.name || '').trim() && !x.p.nationality).map((x) => '#' + (x.i + 2) + ' ' + x.p.name.trim());
+  if (noNat.length) out.push('Passenger nationality — ' + noNat.join(', ') + ' (cannot auto-detect · please pick)');
   const g = d.guides;
   if (!(g.english || g.russian || g.chinese || g.otherLang.trim())) out.push('Guide language');
   return out;

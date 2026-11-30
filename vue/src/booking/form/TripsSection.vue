@@ -1,9 +1,10 @@
 <!-- §vue6a · Trips & Pax (legacy bookingV2RenderTripsSection), seat trips: route, date, pickup zone, the FR / TH pax grid, the trip's
-     seats (GET /v1/availability), its subtotal and NO RATE (POST /v1/quote), add / remove a trip. Charter and OVN are 6b. -->
+     seats (GET /v1/availability), its subtotal and NO RATE (POST /v1/quote), add / remove a trip. Charter and OVN are 6c.
+     §vue6b: the zone moves the pickup area (store setTripZone), the really-Thai row (park tickets) and the server's nat_mix line. -->
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useBookingForm } from '../stores/useBookingForm';
-import { allotOf, bookableRouteIds, moneyOf, netOf, noRateTrips, paxAll, paxOf, tripBadge, ZONES, zoneLabel, zoneOffered } from './body';
+import { allotOf, bookableRouteIds, moneyOf, natHas, natSameAsPrice, natTH, netOf, noRateTrips, paxAll, paxOf, tripBadge, ZONES, zoneLabel, zoneOffered } from './body';
 import type { FormRoute, FormTrip, PaxKey } from './types';
 import RoutePicker from './RoutePicker.vue';
 
@@ -44,11 +45,29 @@ function perHead(t: FormTrip, res: 'fr' | 'th'): string {
   return a || c ? a.toLocaleString() + '/' + c.toLocaleString() : '';
 }
 /** the park-ticket line: Thai = the TH row until a real-Thai count is typed (that count is 6b) */
-const thaiOf = (t: FormTrip) => (['ad', 'chd', 'inf', 'foc'] as const).reduce((s, k) => s + (+t.pax[(k + '_th') as PaxKey] || 0), 0);
+const thaiOf = (t: FormTrip) => (['ad', 'chd', 'inf', 'foc'] as const).reduce((s, k) => s + natTH(t, k), 0);
 
-function setRoute(i: number, id: string) { const t = d.value.trips[i]; if (!t) return; t.routeId = id; f.askQuote(); }
-function setDate(i: number, v: string) { const t = d.value.trips[i]; if (!t) return; t.date = v; f.askQuote(); }
-function setZone(i: number, z: string) { const t = d.value.trips[i]; if (!t) return; t.zone = z; f.askQuote(); }
+const setRoute = (i: number, id: string) => f.setTripRoute(i, id);
+const setDate = (i: number, v: string) => f.setTripDate(i, v);
+const setZone = (i: number, z: string) => f.setTripZone(i, z);
+/* §vue6b · the really-Thai heads (park tickets only): the row opens on the button or when it differs from the TH row (legacy bookingV2NatOpen) */
+const natOpen = ref<Record<number, boolean>>({});
+const natShown = (i: number, t: FormTrip) => !!natOpen.value[i] || (natHas(t) && !natSameAsPrice(t));
+function bumpNat(i: number, k: 'ad' | 'chd' | 'inf' | 'foc', by: number) {
+  const t = d.value.trips[i]; if (!t) return;
+  natOpen.value[i] = true;
+  if (!natHas(t)) t.nat = { ad: +t.pax.ad_th || 0, chd: +t.pax.chd_th || 0, inf: +t.pax.inf_th || 0, foc: +t.pax.foc_th || 0 };
+  t.nat![k] = Math.max(0, Math.min(paxOf(t.pax, k), (+t.nat![k] || 0) + by));
+  if (natSameAsPrice(t)) delete t.nat;
+}
+/** the park-fee line: the server's nat_mix for this trip (POST /v1/quote warnings[], ops/95) in red; a typed count that differs, legacy's green note */
+function natWarn(i: number, t: FormTrip): { bad: boolean; message: string } | null {
+  const ri = (f.quote?.map ?? []).indexOf(i);
+  const w = ri >= 0 ? (f.quote?.q.warnings ?? []).find((x) => x.code === 'nat_mix' && x.trip === ri) : undefined;
+  if (w) return { bad: true, message: String(w.message || '') };
+  if (!natHas(t) || natSameAsPrice(t)) return null;
+  return { bad: false, message: '' };
+}
 const COLS: [string, string][] = [['ad', 'ADULT'], ['chd', 'CHILD'], ['inf', 'INFANT'], ['foc', 'FOC']];
 </script>
 
@@ -61,11 +80,11 @@ const COLS: [string, string][] = [['ad', 'ADULT'], ['chd', 'CHILD'], ['inf', 'IN
         <span :style="{ flex: 'none', width: '4px', height: '22px', borderRadius: '2px', background: routeColor(t.routeId) }"></span><span style="font-size:12px;font-weight:700;color:#3E4658;letter-spacing:.06em">TRIP {{ idx + 1 }}</span>
         <div style="display:inline-flex;gap:3px;background:#E4E3DD;border-radius:10px;padding:3px;margin-left:6px">
           <button type="button" style="padding:5px 11px;font-size:12px;font-weight:600;border:none;background:#16265C;color:#fff;border-radius:7px;cursor:pointer;font-family:inherit">Seat</button>
-          <button type="button" disabled title="Charter · coming in 6b" style="padding:5px 11px;font-size:12px;font-weight:600;border:none;background:transparent;color:#3E4658;border-radius:7px;cursor:not-allowed;font-family:inherit;opacity:.5">Charter</button>
+          <button type="button" disabled title="Charter · coming in 6c" style="padding:5px 11px;font-size:12px;font-weight:600;border:none;background:transparent;color:#3E4658;border-radius:7px;cursor:not-allowed;font-family:inherit;opacity:.5">Charter</button>
         </div>
         <div style="margin-left:auto;display:inline-flex;background:#E4E3DD;border-radius:10px;padding:3px;gap:3px">
           <button type="button" title="ทริปไป-กลับวันเดียว" style="padding:5px 11px;font-size:12px;font-weight:600;border:none;background:#16265C;color:#fff;border-radius:7px;cursor:pointer;font-family:inherit;white-space:nowrap">Day Trip</button>
-          <button v-for="o in ['OVN', 'OVN o/w']" :key="o" type="button" disabled title="Overnight · coming in 6b" style="padding:5px 11px;font-size:12px;font-weight:600;border:none;background:transparent;color:#3E4658;border-radius:7px;cursor:not-allowed;font-family:inherit;white-space:nowrap;opacity:.5">{{ o }}</button>
+          <button v-for="o in ['OVN', 'OVN o/w']" :key="o" type="button" disabled title="Overnight · coming in 6c" style="padding:5px 11px;font-size:12px;font-weight:600;border:none;background:transparent;color:#3E4658;border-radius:7px;cursor:not-allowed;font-family:inherit;white-space:nowrap;opacity:.5">{{ o }}</button>
         </div>
         <button v-if="d.trips.length > 1" type="button" class="bkvue-trip-remove" style="height:28px;padding:0 10px;background:#fff;border:1px solid #F0BDB7;border-radius:8px;color:#8E2019;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;margin-left:8px;white-space:nowrap" @click="f.removeTrip(idx)">&times; Remove</button>
       </div>
@@ -128,10 +147,22 @@ const COLS: [string, string][] = [['ad', 'ADULT'], ['chd', 'CHILD'], ['inf', 'IN
               <td style="padding:8px 12px;font-size:10px;color:#23335F;font-weight:700;letter-spacing:.08em;border-top:1px solid #ECEBE6;white-space:nowrap">TOTAL</td>
               <td v-for="c in COLS" :key="c[0]" :style="{ textAlign: 'center', fontFamily: `'DM Mono',monospace`, fontWeight: 500, fontVariantNumeric: 'tabular-nums', fontSize: '14.5px', borderTop: '1px solid #ECEBE6', color: paxOf(t.pax, c[0] as 'ad') > 0 ? (c[0] === 'foc' ? '#7A4300' : '#0F1B3D') : '#A9ADB8' }">{{ paxOf(t.pax, c[0] as 'ad') }}</td>
             </tr>
+            <tr v-if="natShown(idx, t)" class="bkvue-natrow" style="background:#EAF5F0">
+              <td style="padding:7px 4px 7px 12px;font-weight:600;font-size:12.5px;color:#0B5A43;border-top:1px solid #ECEBE6;line-height:1.25;white-space:nowrap" title="จำนวนคนไทยจริงบนทริปนี้ · ใช้คิดค่าอุทยานอย่างเดียว ไม่กระทบราคาที่นั่ง">ไทยจริง<span style="display:block;font-weight:400;font-size:10.5px">ค่าอุทยาน</span></td>
+              <td v-for="c in COLS" :key="c[0]" style="padding:7px 0;text-align:center;border-top:1px solid #ECEBE6">
+                <div style="display:flex;align-items:center;width:calc(100% - 6px);max-width:96px;margin:0 auto;box-sizing:border-box;background:#fff;border:1.5px solid #9CCDB9;border-radius:9px;overflow:hidden">
+                  <button type="button" :class="'bkvue-nat-dn bkvue-nat-' + c[0]" style="flex:0 1 22px;min-width:15px;height:30px;border:none;background:#F7F7F5;color:#3E4658;font-weight:700;cursor:pointer;font-family:inherit;font-size:15px;line-height:1;padding:0" @click="bumpNat(idx, c[0] as 'ad', -1)">&minus;</button>
+                  <span :style="{ flex: 1, minWidth: '16px', textAlign: 'center', fontFamily: `'DM Mono',monospace`, fontWeight: 500, fontSize: '14.5px', fontVariantNumeric: 'tabular-nums', color: '#0B5A43' }">{{ natTH(t, c[0] as 'ad') }}</span>
+                  <button type="button" :class="'bkvue-nat-up bkvue-nat-' + c[0]" style="flex:0 1 22px;min-width:15px;height:30px;border:none;background:#F7F7F5;color:#3E4658;font-weight:700;cursor:pointer;font-family:inherit;font-size:15px;line-height:1;padding:0" @click="bumpNat(idx, c[0] as 'ad', 1)">+</button>
+                </div>
+              </td>
+            </tr>
+            <tr v-if="natWarn(idx, t)?.bad" class="bkvue-natmix"><td colspan="5" style="padding:7px 12px 8px;font-size:12.5px;font-weight:600;color:#A32D2D;background:#FBE7E5;line-height:1.4">&#9888; {{ natWarn(idx, t)!.message }}</td></tr>
+            <tr v-else-if="natWarn(idx, t)"><td colspan="5" style="padding:6px 12px 8px;font-size:12px;color:#0B5A43;background:#EAF5F0;line-height:1.4">&#8226; ค่าอุทยานจะคิดตามแถวนี้ ไม่ใช่แถว TH &middot; ราคาที่นั่งยังคิดตามสัญญาเหมือนเดิม</td></tr>
           </tbody>
         </table>
         <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:10px">
-          <div style="flex:1;min-width:170px;font-size:12px;color:#5B6170;line-height:1.45"><template v-if="paxAll(t.pax) > 0">Park tickets by nationality: <b style="color:#0F1B3D">{{ Math.max(0, paxAll(t.pax) - thaiOf(t)) }}</b> foreign &middot; <b style="color:#0B5A43">{{ thaiOf(t) }}</b> Thai <span style="color:#8A8F9C">(ตามแถว TH)</span></template></div>
+          <div style="flex:1;min-width:170px;font-size:12px;color:#5B6170;line-height:1.45"><template v-if="paxAll(t.pax) > 0">Park tickets by nationality: <b style="color:#0F1B3D">{{ Math.max(0, paxAll(t.pax) - thaiOf(t)) }}</b> foreign &middot; <b style="color:#0B5A43">{{ thaiOf(t) }}</b> Thai<span v-if="!natHas(t)" style="color:#8A8F9C"> (ตามแถว TH)</span> <button v-if="!natShown(idx, t)" type="button" class="bkvue-nat-open" style="margin-left:6px;background:#fff;border:1px solid #9CCDB9;border-radius:7px;padding:2px 9px;font-size:11px;font-weight:700;color:#0B5A43;cursor:pointer;font-family:inherit" title="เฉพาะเคสที่สัญชาติจริงไม่ตรงกับแถวราคา เช่น จ่ายเรท TH แต่ถือพาสปอร์ตต่างชาติ" @click="natOpen[idx] = true">แก้สัญชาติอุทยาน</button></template></div>
           <div style="margin-left:auto;text-align:right">
             <div style="font-size:11.5px;color:#5B6170">Subtotal</div>
             <div class="bkvue-trip-sub" style="font-family:'DM Mono',monospace;font-size:22px;font-weight:500;line-height:1.2;font-variant-numeric:tabular-nums;color:#0F1B3D">&#3647;{{ (money.perTrip[idx] ?? 0).toLocaleString() }}</div>

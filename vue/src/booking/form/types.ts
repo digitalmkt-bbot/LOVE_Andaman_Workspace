@@ -6,14 +6,29 @@ export const PAX_GRID = ['ad_fr', 'chd_fr', 'inf_fr', 'foc_fr', 'ad_th', 'chd_th
 export type PaxKey = (typeof PAX_GRID)[number];
 export type Pax = Record<PaxKey, number>;
 
-/** one trip of the draft (seat trips only in 6a) */
+/** one trip of the draft (seat trips only) */
 export interface FormTrip {
   routeId: string;
   date: string;
   /** pricing zone, legacy's trip.zone: PK | KL | RN | NoTransfer */
   zone: string;
   pax: Pax;
+  /** §vue6b · the pickup time as shown: the server's answer for the area (GET /v1/pickup-time) or what was typed over it */
+  pickupTime: string;
+  /** typed over the server's time (legacy pickupTimeEdited): a new area or route leaves it alone */
+  pickupTimeEdited: boolean;
+  /** §thaiPax · the really-Thai heads (park tickets only, no price); absent = nobody checked */
+  nat?: ThaiHeads;
 }
+export interface ThaiHeads { ad: number; chd: number; inf: number; foc: number }
+/** a named guest after the lead (legacy d.passengers[]); type and foc follow the trips' pax (syncPassengers) */
+export interface Passenger { name: string; nationality: string; type: string; foc?: boolean }
+export interface Adjustment { kind: 'discount' | 'extra'; mode: 'amount' | 'percent'; value: number; label: string; note: string }
+export interface Allergy { name: string; qty: number }
+export interface SpecialMeals { veg: number; vegan: number; halal: number; allergies: string; allergyList: Allergy[] }
+export interface CashOnTour { amount: number; currency: string; handling: 'deduct' | 'separate'; note: string }
+/** a file the server holds (POST /v1/attachments answer) named by the draft */
+export interface Attachment { id: string; name: string; mime: string; size: number; kind: 'upload' | 'paste' | 'capture' }
 
 export interface Guides { english: boolean; russian: boolean; chinese: boolean; otherLang: string }
 
@@ -33,6 +48,29 @@ export interface FormDraft {
   guides: Guides;
   notes: string;
   trips: FormTrip[];
+  /* §vue6b */
+  leadFoc: boolean;
+  /** AD | CHD | INF | FOC: the lead's seat (syncPassengers) */
+  leadType: string;
+  passengers: Passenger[];
+  pickupAreaId: string | null;
+  /** the zone the area list is filtered by (legacy pickupZoneFilter): the trips' zone */
+  pickupZoneFilter: string;
+  pickupSelf: boolean;
+  hotelName: string;
+  roomNumber: string;
+  dropoffSame: boolean;
+  dropoffAreaId: string | null;
+  dropoffHotelName: string;
+  /** a hotel name the near-name question was answered for (legacy hotelConfirmedNew) */
+  hotelConfirmedNew: string;
+  specialMeals: SpecialMeals;
+  largeLuggage: number;
+  cashOnTour: CashOnTour | null;
+  focType: string;
+  focReason: string;
+  adjustments: Adjustment[];
+  attachments: Attachment[];
 }
 
 /** GET /v1/agents list row (the parts the form reads) */
@@ -49,10 +87,14 @@ export interface FormAgent {
   credit_limit?: number | null;
   contract_version?: string | null;
   program_route_ids?: string[];
+  /** §vue6b · the Payment card (legacy creditBalance = credit_balance.available, ops/16 mapAgent) */
+  credit_balance?: { available?: number } | null;
 }
 export interface FormMarket { id: string; name?: string }
 export interface FormRoute { id: string; name?: string; color?: string | null; pier?: string | null; kind?: string | null; active?: boolean }
-export interface Nationality { code: string; name: string }
+export interface Nationality { code: string; name: string; custom?: boolean }
+/** GET /v1/pickup-areas row (legacy SB_PICKUP_AREAS): uses = the bookings that picked it (rank=usage) */
+export interface PickupArea { id: string; name: string; zone: string; region?: string | null; time_group?: string | null; active?: boolean; uses?: number }
 /** GET /v1/agents/ranking */
 export interface Ranking { recent?: { agent_id: string; at: string }[]; top?: { agent_id: string; count: number }[] }
 
@@ -77,7 +119,7 @@ export interface FormAvail {
 }
 
 /** POST /v1/quote answer (the parts the form reads) */
-export interface QuoteWarning { code: string; trip?: number; message?: string }
+export interface QuoteWarning { code: string; trip?: number; message?: string; foreigners?: number; heads?: number; thai_priced?: number }
 export interface Quote {
   seat: number;
   add_on: number;

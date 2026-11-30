@@ -1,9 +1,11 @@
 <!-- §vue6a · Booking Review (legacy bookingV2RenderReviewPanel): the agent, each trip with the server's subtotal (POST /v1/quote) and its
-     seats chip (GET /v1/availability), the guests, the quote total. Add-ons, pickup, special meals, cash on tour and adjustments are 6b. -->
+     seats chip (GET /v1/availability), the guests, the quote total. §vue6b: the pickup, special meals, cash on tour and the discount /
+     extra-charge lines (the money is the server's quote; a % line shows its share of the server's base). Add-ons are 6c. -->
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useBookingForm } from '../stores/useBookingForm';
-import { allotOf, dmy, moneyOf, paxAll, paxOf, reviewChip } from './body';
+import { adjustmentAmount, allotOf, dmy, moneyOf, paxAll, paxOf, reviewChip } from './body';
+import type { Adjustment } from './types';
 
 const f = useBookingForm();
 const d = computed(() => f.draft!);
@@ -15,6 +17,16 @@ const totAd = computed(() => d.value.trips.reduce((s, t) => s + paxOf(t.pax, 'ad
 const totFoc = computed(() => d.value.trips.reduce((s, t) => s + paxOf(t.pax, 'foc'), 0));
 const chip = (routeId: string, date: string, pax: number) => (date ? reviewChip(allotOf(f.availOf(routeId, date), f.route(routeId)?.kind === 'land'), pax) : null);
 const fmt = (n: number | null | undefined) => '฿' + (n || 0).toLocaleString();
+const area = computed(() => f.areaOf(d.value.pickupAreaId));
+const dropArea = computed(() => (d.value.dropoffSame ? null : f.areaOf(d.value.dropoffAreaId)));
+const m = computed(() => d.value.specialMeals);
+/** legacy bookingV2AllergyText: the chips "name ×n", then the kitchen note */
+const allergyText = computed(() => [...m.value.allergyList.filter((a) => a && a.name).map((a) => a.name + (+a.qty > 1 ? ' ×' + Math.floor(+a.qty) : '')), (m.value.allergies || '').trim()].filter(Boolean).join(' · '));
+const special = computed(() => (m.value.veg || 0) + (m.value.vegan || 0) + (m.value.halal || 0) > 0 || !!allergyText.value || d.value.largeLuggage > 0);
+function addAdj(kind: 'discount' | 'extra') { d.value.adjustments.push({ kind, mode: 'amount', value: 0, label: kind === 'discount' ? 'Discount' : 'Extra charge', note: '' }); }
+function setAdj<K extends keyof Adjustment>(a: Adjustment, k: K, v: Adjustment[K]) { a[k] = v; if (k === 'value' || k === 'mode') f.askQuote(); }
+function rmAdj(i: number) { d.value.adjustments.splice(i, 1); f.askQuote(); }
+const NUM = 'font-family:Manrope,sans-serif;font-weight:600;font-variant-numeric:tabular-nums';
 </script>
 
 <template>
@@ -47,9 +59,54 @@ const fmt = (n: number | null | undefined) => '฿' + (n || 0).toLocaleString();
       <div v-if="d.leadPhone" class="rv-sub">📞 {{ d.leadPhone }}</div>
       <div v-if="totAd > 1" class="rv-sub">+ <span style="font-family:Manrope,sans-serif;font-weight:600;font-variant-numeric:tabular-nums">{{ totAd - 1 }}</span> additional adult{{ totAd > 2 ? 's' : '' }}</div>
     </div>
-    <div class="rv-section bkvue-rv-later">
+    <div v-if="area" class="rv-section bkvue-rv-pickup">
+      <div class="rv-lab">Pickup</div>
+      <template v-if="d.pickupSelf">
+        <div class="rv-val" style="font-size:13.5px;line-height:1.3;color:#5B289A">&#128694; ลูกค้ามาเองที่ท่าเรือ</div>
+        <div class="rv-sub" style="text-transform:none">ขาไปไม่มีรถไปรับ</div>
+        <div v-if="d.dropoffSame && d.hotelName.trim()" class="rv-sub" style="text-transform:none">&#8617; ส่งกลับ: <b>{{ d.hotelName }}</b> · {{ area.name }}<template v-if="d.roomNumber"> · Room {{ d.roomNumber }}</template></div>
+      </template>
+      <template v-else-if="d.hotelName">
+        <div class="rv-val" style="font-size:13.5px;line-height:1.3">{{ d.hotelName }}</div>
+        <div class="rv-sub" style="text-transform:none">{{ area.name }}<template v-if="d.roomNumber"> · Room {{ d.roomNumber }}</template></div>
+      </template>
+      <template v-else>
+        <div class="rv-val" style="font-size:13.5px;line-height:1.3">{{ area.name }}</div>
+        <div v-if="d.roomNumber" class="rv-sub">Room {{ d.roomNumber }}</div>
+      </template>
+      <div v-if="dropArea" class="rv-sub">↪ Drop: {{ dropArea.name }}</div>
+    </div>
+    <div v-if="special" class="rv-section">
+      <div class="rv-lab">Special</div>
+      <div v-if="m.veg" style="font-size:11px;color:var(--ink-soft);margin-top:2px">🥬 <span :style="NUM">{{ m.veg }}</span> vegetarian</div>
+      <div v-if="m.vegan" style="font-size:11px;color:var(--ink-soft);margin-top:2px">🌱 <span :style="NUM">{{ m.vegan }}</span> vegan</div>
+      <div v-if="m.halal" style="font-size:11px;color:var(--ink-soft);margin-top:2px">🕌 <span :style="NUM">{{ m.halal }}</span> halal</div>
+      <div v-if="allergyText" style="font-size:10px;color:var(--ink-soft);margin-top:2px;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" :title="allergyText">⚠ {{ allergyText }}</div>
+      <div v-if="d.largeLuggage" style="font-size:11px;color:var(--ink-soft);margin-top:2px">🧳 <span :style="NUM">{{ d.largeLuggage }}</span> large bag{{ d.largeLuggage === 1 ? '' : 's' }}</div>
+    </div>
+    <div v-if="d.cashOnTour" class="rv-section">
+      <div class="rv-lab">Cash on tour</div>
+      <div style="font-size:14px;color:#0F1B3D;font-weight:500;font-family:'DM Mono',monospace;font-variant-numeric:tabular-nums">{{ d.cashOnTour.currency || 'THB' }} {{ (d.cashOnTour.amount || 0).toLocaleString() }}</div>
+      <div class="rv-sub">{{ d.cashOnTour.handling === 'deduct' ? 'Deduct from invoice' : 'Keep separate' }}</div>
+      <div v-if="(d.cashOnTour.note || '').trim()" style="font-size:12px;color:#5B6170;margin-top:2px;line-height:1.35">📝 {{ d.cashOnTour.note }}</div>
+    </div>
+    <div class="rv-section bkvue-rv-adj">
       <div class="rv-lab">Adjustments</div>
-      <div style="font-size:11px;color:var(--ink-soft);font-style:italic">Discount / extra charge · coming in 6b</div>
+      <div v-for="(a, i) in d.adjustments" :key="i" :class="'bkvue-adj bkvue-adj-' + i" style="background:#fff;border:1px solid var(--border);border-radius:6px;padding:6px 8px;margin-top:6px;display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+        <span :style="{ fontSize: '8px', fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: a.kind === 'discount' ? '#A32D2D' : '#0F7A5A', background: a.kind === 'discount' ? '#FDECEA' : '#E1F5EE', padding: '2px 5px', borderRadius: '4px' }">{{ a.kind === 'discount' ? 'Disc' : 'Extra' }}</span>
+        <input :value="a.label" placeholder="Label" style="flex:1;min-width:70px;font-size:11px;padding:3px 6px" @input="setAdj(a, 'label', ($event.target as HTMLInputElement).value)">
+        <span v-if="a.kind === 'discount'" style="display:inline-flex;border:1px solid var(--border);border-radius:5px;overflow:hidden">
+          <button v-for="md in (['amount', 'percent'] as const)" :key="md" type="button" :class="'bkvue-adj-mode-' + md" :style="{ border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: '11px', padding: '3px 7px', background: (a.mode === 'percent') === (md === 'percent') ? 'var(--bk-navy)' : '#fff', color: (a.mode === 'percent') === (md === 'percent') ? '#fff' : 'var(--ink-soft)' }" @click="setAdj(a, 'mode', md)">{{ md === 'percent' ? '%' : '฿' }}</button>
+        </span>
+        <input type="number" min="0" class="bkvue-adj-value" :value="a.value || ''" placeholder="0" style="width:64px;font-size:12px;padding:3px 6px;text-align:right;font-family:Manrope,sans-serif;font-variant-numeric:tabular-nums" @change="setAdj(a, 'value', Number(($event.target as HTMLInputElement).value) || 0)">
+        <span :style="{ minWidth: '62px', textAlign: 'right', fontFamily: 'Manrope,sans-serif', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: a.kind === 'discount' ? '#A32D2D' : '#0F7A5A' }">{{ a.kind === 'discount' ? '−' : '+' }}฿{{ adjustmentAmount(a, money.base).toLocaleString() }}</span>
+        <button type="button" title="Remove" style="border:none;background:transparent;cursor:pointer;color:var(--ink-soft);font-size:15px;line-height:1" @click="rmAdj(i)">&times;</button>
+        <input :value="a.note" placeholder="Note (optional)" style="flex:1 1 100%;font-size:11px;padding:3px 6px;color:var(--ink-soft)" @input="setAdj(a, 'note', ($event.target as HTMLInputElement).value)">
+      </div>
+      <div style="display:flex;gap:7px;margin-top:7px">
+        <button type="button" class="bkvue-adj-disc" style="font-size:12px;font-weight:600;color:#0F1B3D;background:#fff;border:1px solid #CFCFC8;border-radius:8px;height:30px;padding:0 10px;cursor:pointer;font-family:inherit" @click="addAdj('discount')">+ Discount</button>
+        <button type="button" class="bkvue-adj-extra" style="font-size:12px;font-weight:600;color:#0F1B3D;background:#fff;border:1px solid #CFCFC8;border-radius:8px;height:30px;padding:0 10px;cursor:pointer;font-family:inherit" @click="addAdj('extra')">+ Extra charge</button>
+      </div>
     </div>
     <div v-if="money.discount > 0 || money.extra > 0" style="display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:11px;padding:8px 0 0">
       <span style="color:var(--ink-soft)">Subtotal</span><span style="text-align:right;font-family:Manrope,sans-serif;font-variant-numeric:tabular-nums">{{ fmt(money.base) }}</span>
