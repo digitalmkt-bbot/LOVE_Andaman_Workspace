@@ -22,6 +22,10 @@ export const api = {
   queue: <T>(fn: () => Promise<T>) => ops().queue(fn),
   /** the server's refusal as a red toast */
   fail: (title: string, err: unknown) => ops().fail(title, err),
+  /** the app's save toast (legacy laSaveToast) */
+  toast: (o: Parameters<LaOps['toast']>[0]) => { try { ops().toast(o); } catch { /* no toast */ } },
+  /** after a save: every screen, legacy and Vue, reads again (laOps.wrote) */
+  wrote: (kind: string) => { try { ops().wrote(kind); } catch { /* none */ } },
 };
 
 /** today in Thailand (UTC+7) as YYYY-MM-DD · same clock as the server's reports */

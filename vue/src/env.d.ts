@@ -27,6 +27,10 @@ interface LaOps {
   bookingWrite(method: string, path: string, bk: { opsId?: string; opsVersion?: number } | null, body?: unknown): Promise<unknown>;
   queue<T>(fn: () => Promise<T>): Promise<T>;
   fail(title: string, err: unknown): void;
+  /** the app's save toast (laSaveToast) */
+  toast(o: { kind: 'success' | 'error' | 'pending' | 'neutral'; title: string; id?: string; status?: string; sub?: string; dur?: number }): void;
+  /** tell every screen (legacy and Vue) that this window saved something */
+  wrote(kind: string): void;
   onWrite(fn: (kind: string) => void): void;
   onChange(fn: (change: LaChange) => void): void;
   touches(change: LaChange, kinds?: Record<string, 1> | null, date?: string): boolean;
@@ -41,4 +45,6 @@ interface Window {
   laOpenBooking?: (o: { tab?: string; date?: string; route?: string | null; citytour?: boolean; detail?: string }) => boolean;
   /** 04-data-core.js · the UI's Thai → current-language text (a word the voucher prints in the staff's language) */
   laT?: (th: string) => string;
+  /** 04-data-core.js · laT with {0} {1} … filled in */
+  laTp?: (th: string, ...args: unknown[]) => string;
 }

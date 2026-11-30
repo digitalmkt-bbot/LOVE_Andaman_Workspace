@@ -15,9 +15,11 @@ import SelectedDay from './SelectedDay.vue';
 import MatrixView from './MatrixView.vue';
 import AllBookings from '../list/AllBookings.vue';
 import BookingDetail from '../detail/BookingDetail.vue';
+import Approvals from '../approvals/Approvals.vue';
+import { t as tr } from '../../core/i18n';
 
 /* tabs not in Vue yet open legacy Booking at that tab */
-const LEGACY_TABS = [{ k: 'bytrip', label: 'By trip · date' }, { k: 'locks', label: 'Seat Locks' }, { k: 'approvals', label: 'รออนุมัติ' }, { k: 'cancel', label: 'Cancellations' }];
+const LEGACY_TABS = [{ k: 'bytrip', label: 'By trip · date' }, { k: 'locks', label: 'Seat Locks' }, { k: 'cancel', label: 'Cancellations' }];
 function openLegacyTab(tab: string) {
   try { window.laOpenBooking?.({ tab }); } catch (e) { console.warn('[laVue] open legacy tab failed', e); }
 }
@@ -88,6 +90,7 @@ watch(() => ui.selectedDate, () => load(false));
       <div class="bkv2-utabs">
         <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'cal' }" @click="ui.tab = 'cal'; ui.detailId = null">Calendar</button>
         <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'all' }" @click="ui.tab = 'all'; ui.detailId = null">All bookings</button>
+        <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'approvals' }" @click="ui.tab = 'approvals'; ui.detailId = null">{{ tr('รออนุมัติ') }}</button>
         <button v-for="t in LEGACY_TABS" :key="t.k" type="button" class="bkv2-utab" :title="t.label + ' · opens legacy Booking'" @click="openLegacyTab(t.k)">{{ t.label }} ↗</button>
       </div>
       <template v-if="ui.tab === 'cal'">
@@ -111,6 +114,7 @@ watch(() => ui.selectedDate, () => load(false));
   <div v-if="ui.detailId && ready" class="bkv2 bkv2-bodycard"><BookingDetail :id="ui.detailId" @close="ui.detailId = null" /></div>
   <div v-show="!(ui.detailId && ready)" class="bkv2 bkv2-bodycard">
     <AllBookings v-if="ui.tab === 'all' && ready" />
+    <Approvals v-else-if="ui.tab === 'approvals' && ready" />
     <div v-else-if="!ready" style="padding:16px;font-size:12px;color:var(--ink-soft,#888)">Log in to operation-backend to see this page.</div>
     <div v-else-if="error && !answer" style="padding:16px;font-size:12px;color:#A32D2D">
       Could not read {{ monthLabel }}: {{ error }} <button type="button" class="bkv2-todaylink" @click="load(true)">Retry</button>
