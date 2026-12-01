@@ -75,7 +75,7 @@
     cur.loading = O.get('/v1/pier-checkin', { date: date }).then(function(res){
       var p = put(date, res && res.rows), sig = p.sig + '#' + JSON.stringify(res || {}), changed = sig !== cur.sig;
       cur.by = p.by; cur.anyRoute = p.anyRoute; cur.sig = sig; cur.at = Date.now(); cur.loading = null;
-      cur.raw = res || null; cur.rawEpoch = ep;
+      cur.raw = res || null; cur.rawEpoch = ep; if(ep === epoch) cur.hard = false;
       if(changed || ep !== epoch) rerender();
       if(ep !== epoch){ cur.at = 0; setTimeout(function(){ if(enabled() && !(days[date] && days[date].loading)) ensure(date, true); }, 0); }   // a write came in while the read was out: read again
       return cur;
@@ -90,24 +90,27 @@
      two do not agree on everything (how a split booking becomes rows, which customers count as "ไม่จัดรถ", the stage totals): rows
      appeared and went, the "ไม่จัดรถ 1" chip came and went and wrapped the chip bar onto a second line, and the whole list jumped down
      and back up. Now the last answer of the day stays in charge while the fresh one is read; the sheet draws again when it lands and
-     differs. Legacy's rule still answers before the first answer of a day (and for a booking the answer does not know yet). */
+     differs. Legacy's rule still answers before the first answer of a day (and for a booking the answer does not know yet), and after a
+     weather write (a trip closed or reopened: the held answer would show it the old way), until the fresh one lands (hard). */
   function day(date){
     var d = days[date]; if(!d || !d.raw) return null;
+    if(d.hard && d.rawEpoch !== epoch) return null;
     return d.raw;
   }
   function pierDay(date, pier){
     if(!pier) return day(date);
     var k = date + '|' + pier, c = piers[k];
     if(c && c.raw && c.rawEpoch === epoch) return c.raw;
-    if(!enabled() || !date || (c && c.loading)) return c && c.raw ? c.raw : null;
+    var held = c && c.raw && !c.hard ? c.raw : null;
+    if(!enabled() || !date || (c && c.loading)) return held;
     c = piers[k] = c || { raw: null, rawEpoch: -1, loading: null, sig: '' };
     var ep = epoch;
     c.loading = O.get('/v1/pier-checkin', { date: date, pier: pier }).then(function(res){
       var sig = JSON.stringify(res || null), changed = sig !== c.sig;
-      c.raw = res || null; c.rawEpoch = ep; c.loading = null; c.sig = sig;
+      c.raw = res || null; c.rawEpoch = ep; c.loading = null; c.sig = sig; if(ep === epoch) c.hard = false;
       if(changed) rerender();
     }, function(){ c.loading = null; });
-    return c.raw || null;
+    return held;
   }
 
   /* the service the server gave this booking (and route), most relevant day first; null = ask legacy */
@@ -180,6 +183,7 @@
     // §opsCxlTrip: a weather write closes or reopens a trip, which takes its bookings off the sheet (cancelled_trips), so it counts here too
     if(!/^(market|devlog|daily-report|fleet|costing|trip-pl|config|addon-types)/i.test(k)){
       epoch++;
+      if(/^(remote:)?weather/i.test(k)){ Object.keys(days).forEach(function(x){ days[x].hard = true; }); Object.keys(piers).forEach(function(x){ piers[x].hard = true; }); }   // §pckStaleKeep
       var open0 = pckDate();
       if(open0 && O.activeView && O.activeView() === 'piercheckin') setTimeout(function(){ ensure(open0, true); }, 0);
     }
