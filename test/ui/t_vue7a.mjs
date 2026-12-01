@@ -269,12 +269,10 @@ console.log('[2b] a programme picked on the left (legacy bookingV2Tab2SetRoute)'
 }
 console.log('[3] write buttons open legacy By trip on that day');
 const writes = [
-  // the boat picker and Boat mode are Vue's since 7b (t_vue7b); these stay legacy's
+  // the boat picker and Boat mode are Vue's since 7b (t_vue7b); the Van mode card, a row's "+ เลือกรถ" and the Notice's van cell enter
+  // Vue's Van mode since 7c (t_vue7c); these stay legacy's
   ['the ⤴ upgrade of a row', '#bkvue-host .t2-addbtn-up'],
   ['the Re-confirm mode card', '#bkvue-host .bt-mc[title^="Re-confirm"]'],
-  ['the van picker of a booking with no van', '#bkvue-host .t2-unvan .pk'],
-  ['the Van mode card', '#bkvue-host .bt-mc'],
-  ['a Notice table cell', '#bkvue-host .btc-nt .c[data-k]'],
   ['+ Lock seats', '#bkvue-host .bt-lkbtn[data-btlock]'],
   ['the + extra of a row', '#bkvue-host .t2-addbtn'],
 ];

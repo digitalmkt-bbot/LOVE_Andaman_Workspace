@@ -55,21 +55,39 @@ export interface ByTripDay {
   cancelled_trip?: { bookings: number; pax: number; pending: number; by_route: ByRoutePax[] };
 }
 
-/** GET /operations/van-board · only the return-van chip's figures */
-export interface VanBoard { routes?: { route_id: string; return_unarranged?: { booking_id: string; pax: number }[] }[] }
+/** GET /operations/van-board · the return-van chip's figures, and (§vue7c) each route's van pools (pool.outbound: the vans the
+    month plan gives the route that day; return_by_zone: the return pool) and the day's vans */
+export interface VanBoard {
+  routes?: { route_id: string; return_unarranged?: { booking_id: string; pax: number }[]; pool?: { outbound?: string[]; return_by_zone?: Record<string, string[]> } }[];
+  vans?: { id: string; name?: string; plate?: string | null; capacity?: number; ownership?: string | null; driver?: string | null; driver_phone?: string | null }[];
+}
+
+/** §vue7c · GET /operations/van-groups/day?service_date= · every route's van groups (operation-backend src/domain/van-groups.ts
+    VanGroupView, in the board's order) and each zone's order version · only what By trip's Van mode uses */
+export interface VanGroupMember { trip_id: string; booking_id: string; idx: number; sequence?: number | null; return_van_id?: string | null }
+export interface VanGroupView {
+  id: string; route_id: string; zone: string; number: number; van_id: string | null; return_van_id: string | null;
+  pickup_time?: string | null; pickup_time_end?: string | null; pickup_at_pier?: boolean; display_order?: number | null;
+  pax?: number; customer_pax?: number; stop_seats?: number; capacity?: number | null; over_capacity?: boolean;
+  members?: VanGroupMember[]; stops?: unknown[];
+}
+export interface VanDay { service_date?: string; routes?: { route_id: string; groups?: VanGroupView[]; order_versions?: Record<string, number> }[] }
 
 /** a van part of a booking's trip (operations.van_parts[]) · the server's split of a booking into pickups */
 export interface VanPart {
   idx?: number; source?: string; ad?: number; chd?: number; inf?: number; foc?: number; sequence?: number;
   return_van_id?: string | null;
   group?: { id?: string; number?: number; van_id?: string | null; return_van_id?: string | null } | null;
-  alt?: { alt_who?: string; pick_area_id?: string; pick_hotel?: string; pick_zone?: string; pick_text?: string } | null;
+  alt?: { alt_who?: string; pick_area_id?: string; pick_hotel?: string; pick_zone?: string; pick_text?: string; pick_time?: string | null; pick_time_end?: string | null; pick_at_pier?: boolean } | null;
 }
 export interface TripOps {
   boat_id?: string | null;
   boat_splits?: { boat_id: string; ad?: number; chd?: number; inf?: number; foc?: number }[];
   boat_pulled?: boolean;
   pickup_final_text?: string | null;
+  /** §vue7c · the final pickup as the server keeps it (the row's time box writes these) */
+  pickup_time_final?: string | null; pickup_time_final_end?: string | null; pickup_final_at_pier?: boolean;
+  van_parts_version?: number | null;
   return_same_van?: boolean;
   van_parts?: VanPart[];
   /** the route upgrade in force (ops/40 §opsUpgrade → legacy trip.upg) · kind promise = a guaranteed boat */
@@ -88,7 +106,7 @@ export interface SrvBooking {
   id: string; external_id?: string | null; code?: string | null; display_code?: string | null; status: string;
   agent_id?: string | null; voucher_ref?: string | null; lead_pax?: string | null;
   hotel_name?: string | null; room_number?: string | null; pickup_area_id?: string | null; pickup_area?: string | null; pickup_zone?: string | null;
-  pickup_self?: boolean | null; dropoff_hotel_name?: string | null;
+  pickup_self?: boolean | null; dropoff_hotel_name?: string | null; dropoff_area_id?: string | null;
   notes?: string | null; large_luggage?: number | null;
   guide_english?: boolean | null; guide_russian?: boolean | null; guide_chinese?: boolean | null; guide_other_lang?: string | null;
   special_meals_veg?: number | null; special_meals_vegan?: number | null; special_meals_halal?: number | null; special_meals_allergies?: string | null;
@@ -123,7 +141,7 @@ export interface AvailRow {
 }
 
 export interface Named { name: string; color?: string | null; /** a boat's home pier (GET /v1/boats pier) */ pier?: string | null; /** an agent's billing term (invoice / proforma / cot / bt …) */ payType?: string | null }
-export interface VanInfo { name: string; plate?: string | null; driver?: string | null; phone?: string | null }
+export interface VanInfo { name: string; plate?: string | null; driver?: string | null; phone?: string | null; /** §vue7c · seats, owner (partner) */ capacity?: number; ownership?: string | null }
 export interface AreaInfo { name: string; zone?: string | null }
 
 /** the names the tab draws with, keyed by id */

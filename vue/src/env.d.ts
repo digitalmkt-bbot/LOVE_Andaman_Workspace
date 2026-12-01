@@ -39,6 +39,8 @@ interface LaOps {
   ownWrite(kind: string): boolean;
   /** the service dates a remote save touched, or null = any */
   writeDays(kind: string): string[] | null;
+  /** 00-ops-pickup.js · the one reader of a typed pickup: a time, a window or "Before 08:30 at pier" as the server's three fields; {} empty; null half typed (§vue7c) */
+  pickupWindow?(text: string): { pickupTime?: string; pickupTimeEnd?: string; pickupAtPier?: boolean } | null;
 }
 
 interface Window {
@@ -59,4 +61,6 @@ interface Window {
   acctCanEditBookings?: () => boolean;
   /** 04-data-core.js · laT with {0} {1} … filled in */
   laTp?: (th: string, ...args: unknown[]) => string;
+  /** 08-app.js · legacy's app question sheet (yes / no / cancel) · §vue7c asks the self-arrive question of a van group with it, as ops/34 does */
+  laAskSheet?: (o: { title: string; body: string; okLabel: string; color?: string; noLabel?: string; cancelLabel?: string; onYes: () => void; onNo?: () => void; onCancel?: () => void }) => void;
 }

@@ -3,7 +3,7 @@
    again after a save that can touch that day (core/changes.ts, debounced by the tab). */
 import { defineStore } from 'pinia';
 import { api } from '../../core/api';
-import type { AvailRow, ByTripDay, ByTripNames, FamilyInfo, RouteInfo, SrvBooking, VanBoard } from '../bytrip/types';
+import type { AvailRow, ByTripDay, ByTripNames, FamilyInfo, RouteInfo, SrvBooking, VanBoard, VanDay } from '../bytrip/types';
 
 export interface DayAnswers {
   srv: ByTripDay | null;
@@ -24,6 +24,9 @@ export const useByTrip = defineStore('byTrip', {
     families: [] as FamilyInfo[],
     names: { agents: {}, boats: {}, areas: {}, vans: {} } as ByTripNames,
     namesAt: 0,
+    /** §vue7c · Van mode: the day's van groups (GET /operations/van-groups/day), per date, read while Van mode is on */
+    vanDays: {} as Record<string, VanDay>,
+    vanLoading: {} as Record<string, boolean>,
   }),
   actions: {
     /** the catalogue names, once (legacy holds them in the browser: SB_AGENTS, BOATS, VEHICLES, pickup areas) */
@@ -36,14 +39,14 @@ export const useByTrip = defineStore('byTrip', {
         safe(api.get<{ agents?: { id: string; name?: string; color?: string | null; pay_type?: string | null }[] }>('/v1/agents')),
         safe(api.get<{ boats?: { id: string; name?: string; color?: string | null; pier?: string | null }[] }>('/v1/boats')),
         safe(api.get<{ areas?: { id: string; name?: string; zone?: string | null }[] }>('/v1/pickup-areas', { active: 'true' })),
-        safe(api.get<{ vans?: { id: string; name?: string; plate?: string | null; driver?: string | null; driver_phone?: string | null }[] }>('/operations/vans')),
+        safe(api.get<{ vans?: { id: string; name?: string; plate?: string | null; driver?: string | null; driver_phone?: string | null; capacity?: number; ownership?: string | null }[] }>('/operations/vans')),
       ]);
       this.families = (fam && fam.families) || [];
       const n: ByTripNames = { agents: {}, boats: {}, areas: {}, vans: {} };
       ((ag && ag.agents) || []).forEach((a) => { if (a && a.id) n.agents[a.id] = { name: a.name || a.id, color: a.color ?? null, payType: a.pay_type ?? null }; });
       ((bo && bo.boats) || []).forEach((b) => { if (b && b.id) n.boats[b.id] = { name: b.name || b.id, color: b.color ?? null, pier: b.pier ?? null }; });
       ((ar && ar.areas) || []).forEach((a) => { if (a && a.id) n.areas[a.id] = { name: a.name || '', zone: a.zone ?? null }; });
-      ((va && va.vans) || []).forEach((v) => { if (v && v.id) n.vans[v.id] = { name: v.name || v.id, plate: v.plate ?? null, driver: v.driver ?? null, phone: v.driver_phone ?? null }; });
+      ((va && va.vans) || []).forEach((v) => { if (v && v.id) n.vans[v.id] = { name: v.name || v.id, plate: v.plate ?? null, driver: v.driver ?? null, phone: v.driver_phone ?? null, capacity: +(v.capacity || 0), ownership: v.ownership ?? null }; });
       this.names = n;
     },
     /** every answer the day's tab draws from · the old answer stays on screen until the new one is in */
@@ -82,6 +85,20 @@ export const useByTrip = defineStore('byTrip', {
         this.error[k] = (e as Error)?.message || String(e);
       } finally {
         this.loading[k] = false;
+      }
+    },
+    /** §vue7c · the day's van groups, every route in one read (legacy bookingV2OpsVansDay, ops/34 loadDay): their server ids, numbers,
+        vans, pickup times, members in pickup order, display_order and each zone's order version · the old answer stays until the new one is in */
+    async loadVanDay(date: string): Promise<void> {
+      if (this.vanLoading[date]) return;
+      this.vanLoading[date] = true;
+      try {
+        const j = await api.get<VanDay>('/operations/van-groups/day', { service_date: date });
+        this.vanDays[date] = j || { routes: [] };
+      } catch (e) {
+        console.warn('[laVue] van groups did not load · ' + ((e as Error)?.message || e));
+      } finally {
+        this.vanLoading[date] = false;
       }
     },
   },

@@ -2,10 +2,14 @@
      the waiting-for-approval rows, the zone bands with legacy's van-group headers, the booking rows, then the rescheduled-away
      and the cancelled bookings. Markup, classes and inline styles are legacy's (bkv2-t2-style). §vue7b: the Boat column's picker
      and Boat mode (per-boat headers, ticks, bulk bar, auto, ✕ ถอดทั้งลำ, รวมกลับ) emit to the tab, which writes (boatWrites.ts). Any other
-     write control is shown with ↗ and opens legacy By trip on this day (`legacy`), until 7c–7d; a row click opens the Vue booking detail. -->
+     write control is shown with ↗ and opens legacy By trip on this day (`legacy`), until 7c–7d; a row click opens the Vue booking detail.
+     §vue7c: Van mode (legacy vanMode): Add-on / Pay / Total / VC out, the ✓ กลุ่ม column in, the group bars (tr.vgb), the time boxes;
+     their writes emit to the tab (vanWrites.ts). -->
+
 <script setup lang="ts">
-import { ref } from 'vue';
-import type { BoatCellVM, BodyItem, RowVM, TripVM } from './bytrip';
+import { computed, ref } from 'vue';
+import type { BoatCellVM, BodyItem, RowVM, TripVM, VanCellVM, VanGroupVM } from './bytrip';
+import VanIcon from './VanIcon.vue';
 import { fmtTHB } from './bytrip';
 import { t as tr, tp } from '../../core/i18n';
 
@@ -15,8 +19,29 @@ const emit = defineEmits<{
   /** §vue7b · the boat writes: the picker of a row, Boat mode's auto / ✕ ถอดทั้งลำ / รวมกลับ / tick / bulk bar */
   (e: 'pick', row: RowVM, el: HTMLElement): void; (e: 'auto', rid: string): void; (e: 'clear', boatId: string, rid: string): void;
   (e: 'unsplit', row: RowVM): void; (e: 'sel', bkId: string): void; (e: 'selClear'): void; (e: 'selAssign', rid: string, boatId: string): void;
+  /** §vue7c · Van mode: a row's tick, the group bar's van / time / return van / ✕ / ↻ / Save, the drag order, a row's time / return van,
+      กลับคันเดิม, รวม; 'vanmode' enters Van mode (legacy's controls that do so outside it) · the time boxes say 'done' when left */
+  (e: 'vtick', key: string): void; (e: 'vset', vg: VanGroupVM, van: string): void; (e: 'vtime', vg: VanGroupVM, text: string, done: boolean): void;
+  (e: 'vret', vg: VanGroupVM, van: string): void; (e: 'vdisband', vg: VanGroupVM): void; (e: 'vseq', vg: VanGroupVM): void; (e: 'vsave'): void;
+  (e: 'vmove', gk: string, from: number, to: number): void; (e: 'rtime', row: RowVM, text: string, done: boolean): void;
+  (e: 'rret', row: RowVM, partIdx: number, van: string): void; (e: 'same', row: RowVM, on: boolean): void; (e: 'vunsplit', row: RowVM): void; (e: 'vanmode'): void;
 }>();
-const COLN = 18;
+const COLN = computed(() => (props.trip.vanMode ? 15 : 18));
+/** §vue7c · the group drag (legacy §grpDrag: only the handle drags; a drop on a group of the same route and zone moves it) */
+const drag = ref<{ gk: string; g: number } | null>(null);
+const over = ref<number>(0);
+const vgb = (x: BodyItem) => (x as Extract<BodyItem, { kind: 'vgb' }>).vg;
+function dragStart(ev: DragEvent, vg: VanGroupVM): void { drag.value = { gk: vg.gk, g: vg.g }; try { ev.dataTransfer!.effectAllowed = 'move'; ev.dataTransfer!.setData('text/plain', String(vg.g)); } catch { /* none */ } }
+function dragOver(ev: DragEvent, vg: VanGroupVM): void { if (!drag.value || drag.value.gk !== vg.gk) return; ev.preventDefault(); if (drag.value.g !== vg.g) over.value = vg.g; }
+function drop(ev: DragEvent, vg: VanGroupVM): void {
+  const d = drag.value; if (!d || d.gk !== vg.gk) return;
+  ev.preventDefault(); drag.value = null; over.value = 0;
+  if (d.g !== vg.g) emit('vmove', vg.gk, d.g, vg.g);
+}
+function dragEnd(): void { drag.value = null; over.value = 0; }
+const vCell = (r: RowVM) => r.vm!.cell as Extract<VanCellVM, { kind: 'cell' }>;
+const ntCell = (r: RowVM) => r.vm!.cell as Extract<VanCellVM, { kind: 'nt' }>;
+const val = (e: Event): string => (e.target as HTMLInputElement | HTMLSelectElement).value;
 const cxlOpen = ref(false);
 const openPax = ref<Record<string, boolean>>({});
 const rowOf = (x: BodyItem): RowVM | null => (x.kind === 'row' ? x.row : null);
@@ -53,19 +78,20 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
         <span class="t2-depno">{{ trip.empty.boats.length ? 'วางเรือไว้แล้ว · ' : '' }}ยังไม่มี booking</span>
       </div>
       <div v-else class="t2-tblscroll">
-        <table class="t2-mtbl t2-fixed">
+        <table class="t2-mtbl t2-fixed" :class="{ 't2-van': trip.vanMode }">
           <colgroup>
             <col style="width:104px"><col style="width:196px"><col style="width:210px">
             <col style="width:40px"><col style="width:46px"><col style="width:42px"><col style="width:46px">
             <col style="width:104px">
+            <col v-if="trip.vanMode" style="width:150px">
             <col style="width:172px"><col style="width:50px"><col style="width:96px"><col style="width:148px">
-            <col style="width:74px"><col style="width:128px"><col style="width:86px"><col style="width:94px"><col style="width:48px">
+            <col v-if="!trip.vanMode" style="width:74px"><col style="width:128px"><template v-if="!trip.vanMode"><col style="width:86px"><col style="width:94px"><col style="width:48px"></template>
             <col :style="{ width: trip.boatMode ? '138px' : '96px' }">
           </colgroup>
           <thead><tr>
             <th class="t2-vc">Voucher</th><th class="t2-ag" style="user-select:none">Agency</th><th class="t2-cu">Customer (lead)</th>
             <th class="t2-c">AD</th><th class="t2-c">CHD</th><th class="t2-c">INF</th><th class="t2-c">FOC</th>
-            <th>Time</th><th class="t2-pk">Pickup</th><th class="t2-c">Room</th><th class="t2-zn" style="user-select:none">Zone</th><th>Send back</th><th>Add-on</th><th>Special request</th><th>Pay</th><th class="t2-r">Total</th><th class="t2-c"></th>
+            <th>Time</th><th v-if="trip.vanMode" class="t2-c t2-gwrap" style="color:#0C6B47;background:#DCF0E7;white-space:nowrap" :title="tr('ติ๊กแถวที่จะไปด้วยกัน แล้วกดจับกลุ่ม')">&#10003; {{ tr('กลุ่ม') }}</th><th class="t2-pk">Pickup</th><th class="t2-c">Room</th><th class="t2-zn" style="user-select:none">Zone</th><th>Send back</th><th v-if="!trip.vanMode">Add-on</th><th>Special request</th><template v-if="!trip.vanMode"><th>Pay</th><th class="t2-r">Total</th><th class="t2-c"></th></template>
             <th v-if="trip.boatMode" class="t2-c t2-bst" style="color:#12518F;background:#E2EEFA;white-space:nowrap">&#128676; Boat <button data-bm="auto" style="background:#185FA5;color:#fff;border:none;border-radius:5px;padding:2px 7px;font-size:9px;font-weight:700;cursor:pointer;font-family:inherit;margin-left:4px" @click.stop="emit('auto', trip.rid)">auto</button></th>
             <th v-else class="t2-c">&#128676; Boat</th>
           </tr></thead>
@@ -92,13 +118,14 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
                 <td class="t2-cu"><span class="pncu">{{ p.lead }}</span><span class="pnwhy" :title="whyText(p.why)">{{ whyText(p.why) }}</span></td>
                 <td v-for="k in (['ad', 'chd', 'inf', 'foc'] as const)" :key="k" class="t2-c t2-mono"><template v-if="p.pax[k]">{{ p.pax[k] }}</template><span v-else class="t2-dim">0</span></td>
                 <td class="t2-mono"><template v-if="p.time">{{ p.time }}</template><span v-else class="t2-dim">&mdash;</span></td>
+                <td v-if="trip.vanMode" class="t2-c"><span class="t2-dim">&mdash;</span></td>
                 <td class="t2-pk"><span v-if="p.pickup" class="pnclip" :title="p.pickup">{{ p.pickup }}</span><span v-else class="t2-dim">&mdash;</span></td>
                 <td class="t2-c"><span class="t2-dim">&mdash;</span></td>
                 <td><span v-if="p.zone" class="t2-zonetag" :title="p.zone">{{ p.zone }}</span><span v-else class="t2-dim">&mdash;</span></td>
                 <td><span class="t2-dim">&mdash;</span></td>
+                <td v-if="!trip.vanMode" class="t2-req"><span class="t2-dim">&mdash;</span></td>
                 <td class="t2-req"><span class="t2-dim">&mdash;</span></td>
-                <td class="t2-req"><span class="t2-dim">&mdash;</span></td>
-                <td></td><td></td><td></td><td></td>
+                <template v-if="!trip.vanMode"><td></td><td></td><td></td></template><td></td>
               </tr>
             </template>
             <template v-for="(x, i) in trip.body" :key="i">
@@ -110,6 +137,29 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
               <tr v-else-if="x.kind === 'zband'" class="t2-zband"><td :colspan="COLN" :style="{ '--zc': x.color }"><div class="zw">
                 <span class="zkind">{{ tr('โซน') }}</span><span class="znm">{{ x.label }}</span><span class="zsub">{{ x.bookings }} booking &middot; {{ x.pax }} pax</span>
               </div></td></tr>
+              <!-- §vue7c · Van mode's group bar (legacy §vgBar, tr.vgb): handle · กรุ๊ป N · seats · van · pickup time · return van · driver · actions.
+                   The van / time / return van / ✕ / ↻ / Save and the drag are real (vanWrites.ts); the driver, + จุดแวะ and ⤴ Upgrade open legacy ↗ -->
+              <tr v-else-if="x.kind === 'vgb'" class="vgb" :class="[vgb(x).vid ? 'on' : 'off', { 'grp-dropinto': over === vgb(x).g, 'grp-dragging': drag && drag.g === vgb(x).g && drag.gk === vgb(x).gk }]"
+                :data-grp="vgb(x).g" :data-gk="vgb(x).gk" :data-sid="vgb(x).sid" @dragover="(e) => dragOver(e, vgb(x))" @dragleave="over = 0" @drop="(e) => drop(e, vgb(x))">
+                <td :colspan="COLN" :style="'padding:0;background:' + vgb(x).bg + ';' + (vgb(x).vid ? '' : 'border-top:2px solid #E05B5B;border-left:2px solid #E05B5B;border-right:2px solid #E05B5B')">
+                <div class="vgb-in" :style="{ '--vc': vgb(x).color, background: vgb(x).bg }">
+                  <span class="grp-grab" draggable="true" :title="tr('ลากเพื่อสลับลำดับกรุ๊ป · ลำดับนี้ทั้งทีมเห็นเหมือนกันและอยู่ถาวร')" @dragstart="(e) => dragStart(e, vgb(x))" @dragend="dragEnd" @click.stop>&#8942;&#8942;</span><span class="vgb-g" :title="vgb(x).vid ? '' : tr('ยังไม่เลือกรถ')">{{ tr('กรุ๊ป') }} {{ vgb(x).g }}</span>
+                  <span class="vgb-n" :title="vgb(x).n + ' booking · ' + vgb(x).gseat + (vgb(x).cap ? '/' + vgb(x).cap : '') + ' pax' + (vgb(x).stopSeats ? ' · ' + tr('ลูกค้า') + ' ' + vgb(x).gpax + ' + ' + tr('ติดรถ') + ' ' + vgb(x).stopSeats : '')"><span class="vgb-cap" :class="{ over: vgb(x).over }"><b>{{ vgb(x).gseat }}</b><template v-if="vgb(x).cap"><i>/{{ vgb(x).cap }}</i><em><s :style="{ width: vgb(x).capPct + '%' }"></s></em></template><i v-else> pax</i></span><span class="vgb-bk">{{ vgb(x).n }} booking<template v-if="vgb(x).stopSeats"> · <span style="color:#0E7490;font-weight:700">+{{ vgb(x).stopSeats }} {{ tr('ติดรถ') }}</span></template></span></span>
+                  <span class="vgb-f v" :class="vgb(x).vid ? 'sel' : 'need'" :title="vgb(x).vid ? tr('รถของกรุ๊ปนี้') : (vgb(x).noPool ? tr('ยังไม่มีรถจัดให้โปรแกรมนี้ · จัดในตารางเดือน') : tr('ยังไม่เลือกรถ · เลือกทีหลังได้'))" @click.stop><VanIcon :k="vgb(x).vid ? 'van' : 'warn'" />
+                    <select data-vg="van" @click.stop @change="(e) => emit('vset', vgb(x), val(e))"><option v-for="o in vgb(x).vanOpts" :key="o.value" :value="o.value" :selected="o.selected" :disabled="o.disabled">{{ o.text }}</option></select></span>
+                  <span class="vgb-f t" :title="tr('ตั้งเวลารับให้ทุกแถวในกรุ๊ป (ปรับรายโรงแรมได้ที่คอลัมน์เวลา)')" @click.stop><VanIcon k="clock" /><input data-vg="time" type="text" :value="vgb(x).ctime" :placeholder="tr('เวลารับ')" @click.stop @input="(e) => emit('vtime', vgb(x), val(e), false)" @change="(e) => emit('vtime', vgb(x), val(e), true)"></span>
+                  <span class="vgb-f r" :class="{ set: !!vgb(x).rvid }" :title="tr('รถขากลับ (ถ้าต่างจากขาไป)')" @click.stop><VanIcon k="ret" />
+                    <select data-vg="ret" @click.stop @change="(e) => emit('vret', vgb(x), val(e))"><option v-for="o in vgb(x).retOpts" :key="o.value" :value="o.value" :selected="o.selected">{{ o.text }}</option></select></span>
+                  <span v-if="vgb(x).driver" class="vgb-f d" :title="tr('คนขับวันนี้ของรถคันนี้ — เชื่อมกับใบงานรถ (แก้ที่ไหนก็อัปเดตอีกที่)') + ' · opens legacy By trip'" data-vg="driver" @click.stop="emit('legacy', 'driver')"><VanIcon k="user" /><input class="dn" readonly value="" :placeholder="vgb(x).driver!.driver || tr('คนขับ')"><i class="sep"></i><input class="dp" readonly value="" :placeholder="vgb(x).driver!.phone || tr('เบอร์')"><template v-if="vgb(x).driver!.partner"><i class="sep"></i><input class="dl" readonly value="" :placeholder="vgb(x).driver!.plate && vgb(x).driver!.plate !== '-' ? vgb(x).driver!.plate : tr('ทะเบียน')"></template></span>
+                  <span v-else class="vgb-f d dis" :title="tr('คนขับผูกกับรถ · เลือกรถก่อน')"><VanIcon k="user" /><span>{{ tr('เลือกรถก่อน') }}</span></span>
+                  <span v-if="vgb(x).conf.length" :title="'รถปนกันในกรุ๊ป: ' + vgb(x).conf.join(' / ') + ' — เลือกรถใหม่ให้ทั้งกรุ๊ปเป็นคันเดียว มิฉะนั้นใบงานจะส่งคนผิดคัน'" style="display:inline-flex;align-items:center;gap:5px;background:#F3E0F7;color:#7A1FA2;border:1px solid #D9A8E8;border-radius:999px;padding:3px 11px;font-size:11px;font-weight:800;white-space:nowrap">&#9888; รถปนกัน: {{ vgb(x).conf.join(' / ') }}</span>
+                  <span class="vgb-act">
+                    <button v-if="vgb(x).vid" type="button" class="vgb-b" data-vg="stop" :title="tr('เพิ่มจุดแวะที่ไม่ใช่ลูกค้า · ไกด์ติดรถ หรือแวะเอาของ') + ' · opens legacy By trip'" @click.stop="emit('legacy', 'van stop')"><VanIcon k="plus" />{{ tr('จุดแวะ') }} ↗</button>
+                    <span v-else class="vgb-b dis" :title="tr('จุดแวะผูกกับรถ · เลือกรถให้กรุ๊ปนี้ก่อน แล้วปุ่มนี้จะกดได้')"><VanIcon k="plus" />{{ tr('จุดแวะ') }}</span>
+                    <span class="vgb-seg"><button type="button" class="up" data-upgvan="go" :title="tr('Upgrade ทั้งคัน') + ' · ' + tr('ย้ายทุกใบในกรุ๊ปนี้ไปโปรแกรมอื่น · รถคันเดิม ลำดับรับเดิม') + ' · opens legacy By trip'" @click.stop="emit('legacy', 'van upgrade')"><VanIcon k="up" /></button><button v-if="vgb(x).hasSeq" type="button" data-vg="seq" :title="tr('เรียงตามเวลา · ล้างลำดับที่ตั้งเอง')" @click.stop="emit('vseq', vgb(x))"><VanIcon k="sort" /></button><span v-else class="dis" :title="tr('เรียงตามเวลาอยู่แล้ว')"><VanIcon k="sort" /></span></span>
+                    <button type="button" class="vgb-x" data-vg="x" :title="tr('ยกเลิกกรุ๊ปนี้ (booking กลับไปยังไม่จัด)')" @click.stop="emit('vdisband', vgb(x))"><VanIcon k="x" /></button>
+                    <button type="button" class="vgb-sv" data-vg="save" :title="tr('บันทึก · ถ้าติ๊กแถวไว้จะจัดลำดับตามที่ติ๊ก')" @click.stop="emit('vsave')"><VanIcon k="chk" />Save</button></span>
+                </div></td></tr>
               <tr v-else-if="x.kind === 'grp'" :data-grp="x.g"><td :colspan="COLN" style="padding:7px 12px" :style="{ background: x.color + '14' }">
                 <div style="display:flex;align-items:center;gap:11px;flex-wrap:wrap">
                   <span v-if="x.retName" style="font-size:10px;font-weight:700;color:#0F6E56;letter-spacing:.02em">รับ</span>
@@ -125,7 +175,7 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
                   <button type="button" class="t2-addbtn" style="font-size:10.5px;padding:3px 8px;width:auto" :title="'Van stops / group order · opens legacy By trip'" @click.stop="emit('legacy', 'van group')">{{ tr('+ จุดแวะ') }} ↗</button>
                 </div></td></tr>
               <template v-else-if="x.kind === 'unhd'">
-                <tr class="t2-unhd"><td :colspan="COLN"><span class="t">&#9888; {{ tr('ยังไม่จัดรถ') }}</span><span class="n">{{ x.n }} booking · {{ x.pax }} pax</span><span class="m">{{ tr('ลูกค้าจะไม่มีรถไปรับ — จับเข้ากลุ่มหรือเลือกรถก่อนปิดวัน') }}</span><button type="button" class="b" @click.stop="emit('legacy', 'van mode')">{{ tr('จัดรถให้ใบนี้') }} &rarr;</button></td></tr>
+                <tr class="t2-unhd"><td :colspan="COLN"><span class="t">&#9888; {{ tr('ยังไม่จัดรถ') }}</span><span class="n">{{ x.n }} booking · {{ x.pax }} pax</span><span class="m">{{ tr('ลูกค้าจะไม่มีรถไปรับ — จับเข้ากลุ่มหรือเลือกรถก่อนปิดวัน') }}</span><span v-if="x.hint" class="h">{{ tr('เลือกรถในช่องรถของแถวด้านล่าง') }}</span><button v-else type="button" class="b" @click.stop="emit('vanmode')">{{ tr('จัดรถให้ใบนี้') }} &rarr;</button></td></tr>
               </template>
               <tr v-else-if="x.kind === 'ownhd'" class="t2-ownhd"><td :colspan="COLN" style="background:#F5F2FB;box-shadow:inset 4px 0 0 #5B289A;padding:6px 12px;font-size:12px;color:#5B289A"><b>&#128694; {{ tr('เดินทางเองที่ท่า') }}</b> <span style="font-size:11px;opacity:.85">{{ x.n }} booking · {{ x.pax }} pax · {{ tr('ไม่ต้องจัดรถ') }}</span></td></tr>
               <tr v-else-if="x.kind === 'ovnhd'" class="t2-ownhd"><td :colspan="COLN" style="background:#F5F2FB;box-shadow:inset 4px 0 0 #5B289A;padding:6px 12px;font-size:12px;color:#5B289A"><b>&#8617; {{ tr('รับกลับจากเกาะ (OVN)') }}</b> <span style="font-size:11px;opacity:.85">{{ x.n }} booking · {{ x.pax }} pax · {{ tr('ไม่มีรถไปรับ · ต้องจัดรถไปส่ง') }}</span></td></tr>
@@ -177,9 +227,28 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
                     <template v-if="rowOf(x)!.time.kind === 'ovnh'"><span class="t2-ovnh">{{ rowOf(x)!.time.text }}</span><span class="t2-ovnh2">{{ rowOf(x)!.time.sub }}</span></template>
                     <span v-else-if="rowOf(x)!.time.kind === 'ovnleg'" style="color:#8a5500;font-weight:600">{{ rowOf(x)!.time.text }}</span>
                     <span v-else-if="rowOf(x)!.time.kind === 'self'" style="color:#5B289A;font-weight:700" title="ขาไปลูกค้ามาเองที่ท่าเรือ · ไม่มีรถไปรับ">{{ rowOf(x)!.time.text }}</span>
+                    <input v-else-if="rowOf(x)!.vm && rowOf(x)!.vm!.time" data-vr="time" type="text" :value="rowOf(x)!.vm!.time!.value" :placeholder="rowOf(x)!.vm!.time!.placeholder" :title="rowOf(x)!.vm!.time!.title"
+                      style="border:1px solid var(--border);border-radius:6px;padding:2px 5px;font-size:10px;font-family:'DM Mono',monospace;width:98px;box-sizing:border-box"
+                      @click.stop @input="(e) => emit('rtime', rowOf(x)!, val(e), false)" @change="(e) => emit('rtime', rowOf(x)!, val(e), true)">
                     <template v-else-if="rowOf(x)!.time.kind === 'final'"><div style="font-weight:700;color:#0F6E56;line-height:1.25">{{ rowOf(x)!.time.text }}</div><div v-if="rowOf(x)!.time.orig" style="font-size:9px;color:#b0b0a8;line-height:1.25;text-decoration:line-through" title="เวลารับเดิมก่อนแก้">{{ rowOf(x)!.time.orig }}</div></template>
                     <template v-else>{{ rowOf(x)!.time.text }}</template>
                     <div v-if="rowOf(x)!.vanChips.length" style="margin-top:4px;display:flex;flex-wrap:wrap;gap:3px"><span v-for="(c, j) in rowOf(x)!.vanChips" :key="j" :style="'display:inline-flex;align-items:center;gap:3px;background:#EFEDE6;color:#8a877e;font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:5px;white-space:nowrap;' + (c.van ? '' : 'border:1px dashed #cfc8c0')">&#128656; {{ c.text }}</span></div>
+                  </td>
+                  <!-- §vue7c · Van mode's group cell (legacy bookingV2VanCellHTML): ✓ tick · group chip · return van · ✂ (legacy's split dialog ↗) / รวม -->
+                  <td v-if="trip.vanMode && rowOf(x)!.vm" class="t2-c t2-gwrap" style="background:#F3FBF7">
+                    <template v-if="rowOf(x)!.vm!.cell.kind === 'nt'"><span style="font-size:10px;color:#8a8a82;font-style:italic">self-arrive</span><div v-if="ntCell(rowOf(x)!).ret" style="display:inline-flex;align-items:center;gap:4px;margin-left:4px"><select data-vr="ntret" :title="ntCell(rowOf(x)!).ret!.title"
+                      :style="'border:1px solid ' + (ntCell(rowOf(x)!).ret!.cur ? '#C7B8E8' : '#D9534A') + ';border-radius:6px;padding:1px 4px;font-size:9.5px;font-family:inherit;background:#fff;color:' + (ntCell(rowOf(x)!).ret!.cur ? '#534AB7' : '#A32D2D') + ';max-width:84px;padding:1px 0 1px 2px'"
+                      @click.stop @change="(e) => emit('rret', rowOf(x)!, 0, val(e))"><option v-for="o in ntCell(rowOf(x)!).ret!.opts" :key="o.value" :value="o.value" :selected="o.selected">{{ o.text }}</option></select></div></template>
+                    <div v-else style="display:flex;align-items:center;gap:4px;justify-content:center;flex-wrap:nowrap;white-space:nowrap">
+                      <span data-vr="tick" title="เลือกเพื่อจับกลุ่ม" :style="'display:inline-flex;width:16px;height:16px;border-radius:4px;cursor:pointer;align-items:center;justify-content:center;font-size:11px;flex:none;' + (vCell(rowOf(x)!).sel ? 'background:#185FA5;color:#fff' : 'border:1.5px solid #C9CDD4;color:transparent')" @click.stop="emit('vtick', vCell(rowOf(x)!).key)">&#10003;</span>
+                      <span v-if="vCell(rowOf(x)!).g" :title="'กรุ๊ป ' + vCell(rowOf(x)!).chip" :style="{ fontSize: '10px', fontWeight: 700, padding: '1px 6px', borderRadius: '5px', background: vCell(rowOf(x)!).chipBg, color: vCell(rowOf(x)!).chipFg, whiteSpace: 'nowrap', maxWidth: '88px', overflow: 'hidden', textOverflow: 'ellipsis' }">{{ vCell(rowOf(x)!).chip }}</span>
+                      <span v-else style="font-size:10px;color:#c4c2ba">—</span>
+                      <select v-if="vCell(rowOf(x)!).ret" data-vr="ret" title="รถขากลับ · ว่างไว้ = กลับคันเดิมของกรุ๊ป"
+                        :style="'border:1px solid ' + (vCell(rowOf(x)!).ret!.cur ? '#C7B8E8' : '#e3e0d9') + ';border-radius:6px;padding:1px 4px;font-size:9.5px;font-family:inherit;background:#fff;color:' + (vCell(rowOf(x)!).ret!.cur ? '#534AB7' : '#a8a59e') + ';max-width:46px;width:46px;padding:1px 0 1px 2px'"
+                        @click.stop @change="(e) => emit('rret', rowOf(x)!, vCell(rowOf(x)!).ret!.partIdx, val(e))"><option v-for="o in vCell(rowOf(x)!).ret!.opts" :key="o.value" :value="o.value" :selected="o.selected">{{ o.text }}</option></select>
+                      <button v-if="vCell(rowOf(x)!).split === 'one'" data-vr="split" title="แยกคนขึ้นหลายคัน (เช่น 16 = 12 + 4) · opens legacy By trip" style="font-size:9px;color:#5B289A;background:#F3EFFB;border:1px solid #D9CEF0;border-radius:5px;padding:1px 6px;cursor:pointer;font-family:inherit;white-space:nowrap" @click.stop="emit('legacy', 'van split')">&#9986;</button>
+                      <span v-else-if="vCell(rowOf(x)!).split === 'first'" style="display:inline-flex;gap:4px"><button data-vr="split" title="แยกเพิ่มอีกคัน · opens legacy By trip" style="font-size:9px;color:#5B289A;background:#F3EFFB;border:1px solid #D9CEF0;border-radius:5px;padding:1px 6px;cursor:pointer;font-family:inherit" @click.stop="emit('legacy', 'van split')">&#9986;+</button><button data-vr="unsplit" title="รวมกลับเป็นก้อนเดียว" style="font-size:9px;color:#A32D2D;background:#fff;border:1px solid #E6C9C3;border-radius:5px;padding:1px 6px;cursor:pointer;font-family:inherit" @click.stop="emit('vunsplit', rowOf(x)!)">รวม</button></span>
+                    </div>
                   </td>
                   <td class="t2-pk">
                     <span v-if="rowOf(x)!.pickup.kind === 'split'" class="t2-pickcell" style="color:#5B289A;font-weight:600">{{ rowOf(x)!.pickup.text }}</span>
@@ -187,7 +256,7 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
                     <template v-else-if="rowOf(x)!.pickup.kind === 'self'"><span class="t2-pickcell" style="color:#5B289A;font-weight:700" title="ขาไปลูกค้ามาเองที่ท่าเรือ · ไม่มีรถไปรับ">{{ rowOf(x)!.pickup.text }}</span><div v-if="rowOf(x)!.pickup.back" style="font-size:10px;color:#8a8a82;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" :title="'ขากลับรถส่งที่ ' + rowOf(x)!.pickup.back">&#8617; ส่งกลับ: {{ rowOf(x)!.pickup.back }}</div></template>
                     <span v-else-if="rowOf(x)!.pickup.kind === 'hotel'" class="t2-pickcell" :title="rowOf(x)!.pickup.text">{{ rowOf(x)!.pickup.text }}</span>
                     <span v-else class="t2-needpickup" :title="tr('ยังไม่ได้ระบุจุดรับ · กดแก้ไขเพื่อเพิ่ม')">{{ rowOf(x)!.pickup.text }}</span>
-                    <div v-if="rowOf(x)!.unvan" class="t2-unvan"><span class="nv">&#128652; {{ tr('ยังไม่มีรถ') }}</span><button type="button" class="pk" @click.stop="emit('legacy', 'van')">+ {{ tr('เลือกรถ') }} ↗</button></div>
+                    <div v-if="rowOf(x)!.unvan" class="t2-unvan"><span class="nv">&#128652; {{ tr('ยังไม่มีรถ') }}</span><button type="button" class="pk" @click.stop="emit('vanmode')">+ {{ tr('เลือกรถ') }}</button></div>
                   </td>
                   <td class="t2-c"><span v-if="rowOf(x)!.room" class="t2-mono t2-room" :title="'ห้อง ' + rowOf(x)!.room">{{ rowOf(x)!.room }}</span><span v-else class="t2-dim">—</span></td>
                   <td>
@@ -199,13 +268,15 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
                     <template v-if="rowOf(x)!.sendBack">
                       <span v-if="rowOf(x)!.sendBack!.ovn" style="display:inline-block;font-size:10px;font-weight:700;color:#5B289A;background:#EDE7FB;border-radius:8px;padding:3px 10px;white-space:nowrap">{{ rowOf(x)!.sendBack!.ovn }}</span>
                       <template v-if="rowOf(x)!.sendBack!.place"><span class="t2-sb" :title="rowOf(x)!.sendBack!.place">{{ rowOf(x)!.sendBack!.place }}</span>
-                        <span v-if="rowOf(x)!.sendBack!.chip" class="t2-rtft" :style="{ background: rowOf(x)!.sendBack!.chip!.bg }">{{ rowOf(x)!.sendBack!.chip!.text }}</span>
-                        <template v-else-if="rowOf(x)!.sendBack!.warn"><br><span class="t2-rb" style="background:#FBE3E1;color:#C0392B;font-weight:700;white-space:nowrap" title="ส่งกลับคนละที่กับตอนรับ · ยังไม่จัดรถกลับ">⚠ ยังไม่จัดรถกลับ</span> <span class="t2-rb" style="background:#F5F4EE;color:#5F5E5A;cursor:pointer" @click.stop="emit('legacy', 'return van')">↩ กลับคันเดิม ↗</span></template>
+                        <span v-if="rowOf(x)!.sendBack!.chip && rowOf(x)!.sendBack!.chip!.same" class="t2-rtft" data-vr="sameoff" :style="{ background: rowOf(x)!.sendBack!.chip!.bg, cursor: 'pointer' }" :title="trip.vanMode ? 'รถขาไปพากลับ · ส่งจุดใหม่ · คลิกเพื่อยกเลิก' : 'เปิดโหมด Van ก่อนถึงจะจัดรถกลับได้ · คลิกเพื่อเข้าโหมด Van'" @click.stop="trip.vanMode ? emit('same', rowOf(x)!, false) : emit('vanmode')">{{ rowOf(x)!.sendBack!.chip!.text }}</span>
+                        <span v-else-if="rowOf(x)!.sendBack!.chip" class="t2-rtft" :style="{ background: rowOf(x)!.sendBack!.chip!.bg }">{{ rowOf(x)!.sendBack!.chip!.text }}</span>
+                        <template v-else-if="rowOf(x)!.sendBack!.warn"><br><span class="t2-rb" style="background:#FBE3E1;color:#C0392B;font-weight:700;white-space:nowrap" title="ส่งกลับคนละที่กับตอนรับ · ยังไม่จัดรถกลับ">⚠ ยังไม่จัดรถกลับ</span> <span class="t2-rb" data-vr="same" :style="'background:' + (trip.vanMode ? '#EAF1FA' : '#EFE7D6') + ';color:' + (trip.vanMode ? '#2C5F94' : '#8A6A1A') + ';white-space:nowrap;cursor:pointer;font-weight:700'" :title="trip.vanMode ? 'รถขาไปพากลับเอง ไปส่งจุดใหม่ (ไม่ต้องจัดรถคันอื่น)' : 'เปิดโหมด Van ก่อนถึงจะจัดรถกลับได้ · คลิกเพื่อเข้าโหมด Van'" @click.stop="trip.vanMode ? emit('same', rowOf(x)!, true) : emit('vanmode')">↩ กลับคันเดิม{{ trip.vanMode ? '' : ' (เปิด Van)' }}</span></template>
                       </template>
                     </template>
                     <span v-else class="t2-dim">—</span>
                   </td>
-                  <td v-if="rowOf(x)!.second" class="t2-req"></td>
+                  <template v-if="trip.vanMode"></template>
+                  <td v-else-if="rowOf(x)!.second" class="t2-req"></td>
                   <td v-else class="t2-req"><div class="t2-addoncell"><div class="t2-addoncell-badges"><span v-for="(b, j) in rowOf(x)!.addons" :key="j" class="t2-rb" :title="b.title" :style="{ background: b.bg, color: b.fg }">{{ b.text }}</span></div><div class="t2-addoncell-acts"><button class="t2-addbtn" style="color:var(--ink-soft);font-weight:700" :title="tr('เพิ่ม extra วันเดินทาง (ขายหน้างาน)') + ' · opens legacy By trip'" @click.stop="emit('legacy', 'extra')">+</button><button class="t2-addbtn t2-addbtn-up" :title="tr('อัพเกรด/ขายเพิ่มหน้างาน') + ' · opens legacy By trip'" @click.stop="emit('legacy', 'upgrade')">⤴</button></div></div></td>
                   <td class="t2-req">
                     <div v-if="rowOf(x)!.req.moved" class="t2-movedin">{{ rowOf(x)!.req.moved }}</div>
@@ -215,11 +286,14 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
                     <div v-if="rowOf(x)!.req.note" class="t2-note" :title="rowOf(x)!.req.note">{{ rowOf(x)!.req.note }}</div>
                     <span v-if="!rowOf(x)!.req.moved && !rowOf(x)!.req.split && !rowOf(x)!.req.badges.length && !rowOf(x)!.req.allergy && !rowOf(x)!.req.note" class="t2-dim">—</span>
                   </td>
-                  <td v-if="rowOf(x)!.second"></td>
+                  <template v-if="trip.vanMode"></template>
+                  <td v-else-if="rowOf(x)!.second"></td>
                   <td v-else><div class="t2-paywrap"><span v-if="rowOf(x)!.pay" class="t2-pay" :style="{ background: rowOf(x)!.pay!.bg, color: rowOf(x)!.pay!.fg, border: '1px solid ' + rowOf(x)!.pay!.title, cursor: 'pointer', fontWeight: 600 }" :title="tr('จัดการการชำระเงิน') + ' · opens legacy By trip'" @click.stop="emit('legacy', 'pay')">{{ rowOf(x)!.pay!.text }}</span></div></td>
-                  <td v-if="rowOf(x)!.second" class="t2-r t2-mono t2-dim" title="รวมอยู่ในแถวจุดหลัก">&#8629;</td>
+                  <template v-if="trip.vanMode"></template>
+                  <td v-else-if="rowOf(x)!.second" class="t2-r t2-mono t2-dim" title="รวมอยู่ในแถวจุดหลัก">&#8629;</td>
                   <td v-else class="t2-r t2-mono">&#3647;{{ fmtTHB(rowOf(x)!.total) }}</td>
-                  <td v-if="rowOf(x)!.second" class="t2-c"></td>
+                  <template v-if="trip.vanMode"></template>
+                  <td v-else-if="rowOf(x)!.second" class="t2-c"></td>
                   <td v-else class="t2-c"><button class="t2-vcbtn" :title="'Voucher · ' + tr('ดูรายละเอียด booking')" aria-label="Voucher" @click.stop="emit('open', rowOf(x)!.bkKey)">VC</button></td>
                   <!-- §vue7b · Boat mode's cell (legacy baBoatCellHTML): the tick, then the picker button with ⤴ / ⇆, a boat part's chip, or a charter's chips -->
                   <td v-if="trip.boatMode" class="t2-c t2-bst" style="background:#F4F9FE" :class="{ 'bpk-cell': picking === rowOf(x)!.key }">

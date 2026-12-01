@@ -5,7 +5,10 @@
      §vue7b · the boat writes are real here: a row's boat picker (assign / change / ×), Boat mode (auto, ✕ ถอดทั้งลำ, รวมกลับ, the ticks and
      their bulk bar), sent as legacy's adapter sends them (boatWrites.ts). Every other write control is shown with ↗ and opens legacy
      By trip on this day (laOpenBooking) until 7c–7d make it real here (Upgrade ⤴ and the boat-split editor ⇆ among them).
-     Not in Vue yet: Compact / Layer views, the Van / Re-confirm modes (they open legacy), the Seat Lock card's
+     §vue7c · Van mode is Vue's: the VANS card, the group bars, the ✓ กลุ่ม column and the time boxes, with the day's van groups read from
+     GET /operations/van-groups/day and the pools from /operations/van-board; its writes are sent as ops/34 / ops/36 send them (vanWrites.ts).
+     Still legacy's (↗): ✂ split onto vans, + จุดแวะ, the driver of the day, ⤴ whole-van upgrade, a row's zone.
+     Not in Vue yet: Compact / Layer views, the Re-confirm mode (it opens legacy), the Seat Lock card's
      per-holder lines, the land page's "other programmes" section. -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -15,11 +18,13 @@ import { t as tr, tp } from '../../core/i18n';
 import { byTripCss } from '../../core/legacyCss';
 import { useBookingUi } from '../stores/useBookingUi';
 import { useByTrip } from '../stores/useByTrip';
-import { bdParts, dayVM, shiftDay, type DayInput, type RowVM } from './bytrip';
+import { bdParts, dayVM, drawnGroups, savePlan, shiftDay, tickedPlan, vannedCount, type DayInput, type RowVM, type VanGroupVM } from './bytrip';
 import ByTripTrip from './ByTripTrip.vue';
 import BoatPicker from './BoatPicker.vue';
 import { clearScan, leadOf, pickerVM, promisedBoat, refOf, splitsOn, tripOf } from './boats';
 import { assignBoat, assignSelected, autoAssign, clearTrip, pageIO, unsplit, type BoatCtx, type Each } from './boatWrites';
+import { groupId, moveGroup, orderVersion } from './vans';
+import * as VW from './vanWrites';
 
 const ui = useBookingUi();
 const st = useByTrip();
@@ -44,9 +49,16 @@ const inp = computed<DayInput | null>(() => {
     filter: { pier: pier.value, family: family.value, route: ui.routeId, q: q.value },
   };
 });
-const vm = computed(() => (inp.value ? dayVM(inp.value, { on: boatMode.value, sel: sel.value }) : null));
+/* §vue7c · Van mode: on, the ticked rows (alloc key → tick order) and the day's van groups (GET /operations/van-groups/day) */
+const vanMode = ref(false);
+const vsel = ref<Record<string, number>>({});
+let vselN = 0;
+const vd = computed(() => st.vanDays[date.value] || null);
+/** the trip tables are drawn again from the screen's data after a refused select / time box, so the refused choice does not stay on show */
+const rev = ref(0);
+const vm = computed(() => (inp.value ? dayVM(inp.value, { on: boatMode.value, sel: sel.value, van: { on: vanMode.value, sel: vsel.value, vd: vd.value } }) : null));
 
-function load(): void { if (!api.enabled()) return; void st.loadNames(); void st.loadDay(date.value, false); }
+function load(): void { if (!api.enabled()) return; void st.loadNames(); void st.loadDay(date.value, false); if (vanMode.value) void st.loadVanDay(date.value); }
 function go(d: string): void { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) ui.date = d; }
 function setPier(p: string): void { pier.value = p; }
 function setFamily(f: string): void { family.value = f; ui.routeId = null; }
@@ -67,7 +79,7 @@ const pickVM = computed(() => (pick.value && inp.value ? pickerVM(inp.value, pic
 const nameOf = (id: string): string => (id ? (st.names.boats[id]?.name || id) : '');
 const bookingOf = (bkId: string) => inp.value?.bookings.find((x) => x.id === bkId) || null;
 const ctxOf = (bkId: string): BoatCtx => ({ date: date.value, promised: promisedBoat(tripOf(bookingOf(bkId), date.value)), name: nameOf });
-function reread(): void { if (api.enabled()) void st.loadDay(date.value, false); }
+function reread(): void { if (!api.enabled()) return; void st.loadDay(date.value, false); if (vanMode.value) void st.loadVanDay(date.value); }
 function openPick(row: RowVM, el: HTMLElement): void {
   const r = el.getBoundingClientRect();
   pick.value = { key: row.key, bkId: row.bkId, rid: row.rid, at: { left: r.left, right: r.right, top: r.top } };
@@ -102,10 +114,66 @@ async function onSelAssign(rid: string, boatId: string): Promise<void> {
     sel.value = s; reread();
   }
 }
+/* ── §vue7c · the van writes (vanWrites.ts sends them as ops/34 / ops/36 do); after a yes the day and its van groups are read again;
+   a refused select or time box draws the tables again from the screen's data (rev), so what was refused does not stay ── */
+const vio = VW.pageIO();
+const after = (ok: boolean | null | 'stale'): void => { if (ok === true || ok === 'stale') reread(); else if (ok === false) rev.value++; };
+function onVtick(key: string): void { const s = { ...vsel.value }; if (s[key]) delete s[key]; else s[key] = ++vselN; vsel.value = s; }
+async function onGroup(rid: string, zone: string, target: string): Promise<void> {
+  const i = inp.value; if (!i) return;
+  const plan = tickedPlan(i, rid, zone, vsel.value);
+  if (typeof plan === 'string') { VW.refuse(vio, 'Group not created', plan); return; }
+  const sid = target === 'new' ? 'new' : groupId(vd.value, rid, +target) || '';
+  if (!sid) { VW.refuse(vio, 'Group not created', 'This group is not on operation-backend yet'); return; }
+  if (await VW.groupSelected(vio, { date: date.value, rid, zone, target: sid, members: plan.members, selfLines: plan.selfLines })) { vsel.value = {}; reread(); }
+}
+async function onVset(vg: VanGroupVM, van: string): Promise<void> { after(await VW.setVan(vio, vg.sid, van)); }
+async function onVtime(vg: VanGroupVM, text: string, done: boolean): Promise<void> {
+  if (done) { api.wrote('van-group'); reread(); return; }
+  if ((await VW.setGroupTime(vio, vg.sid, text)) === false) rev.value++;
+}
+async function onVret(vg: VanGroupVM, van: string): Promise<void> { after(await VW.setGroupReturn(vio, vg.sid, van)); }
+async function onVdisband(vg: VanGroupVM): Promise<void> { after(await VW.disband(vio, vg.sid)); }
+async function onVseq(vg: VanGroupVM): Promise<void> { after(await VW.clearSeq(vio, vg.sid)); }
+async function onVsave(): Promise<void> {
+  const i = inp.value; if (!i || !Object.keys(vsel.value).length) return;
+  const plan = savePlan(i, vsel.value, vd.value);
+  vsel.value = {};
+  after(await VW.saveOrder(vio, plan));
+}
+async function onVmove(gk: string, from: number, to: number): Promise<void> {
+  const [d, rid, ...zz] = gk.split('::'), zone = zz.join('::');
+  const t = vm.value?.trips.find((x) => x.rid === rid); if (!t || d !== date.value) return;
+  const next = moveGroup(drawnGroups(t, zone), from, to); if (!next) return;
+  after(await VW.zoneOrder(vio, d, rid, zone, next.map((n) => groupId(vd.value, rid, n)), orderVersion(vd.value, rid, zone)));
+}
+async function onRtime(row: RowVM, text: string, done: boolean): Promise<void> {
+  if (done) { api.wrote('trip-ops'); reread(); return; }
+  const tm = row.vm?.time; if (!tm) return;
+  const r = tm.own ? await VW.setPartTime(vio, row.bkId, row.tripId, tm.partIdx, text, '') : await VW.setFinal(vio, row.tripId, text);
+  if (r === false) rev.value++;
+}
+async function onRret(row: RowVM, partIdx: number, van: string): Promise<void> { after(await VW.setRowReturn(vio, row.bkId, row.tripId, partIdx < 0 ? 0 : partIdx, van, '')); }
+async function onSame(row: RowVM, on: boolean): Promise<void> { after(await VW.setSameVan(vio, row.tripId, on, '')); }
+async function onVunsplit(row: RowVM): Promise<void> { after(await VW.vanUnsplit(vio, row.tripId)); }
+async function onClearRoute(rid: string): Promise<void> { const i = inp.value; if (!i) return; after(await VW.clearRoute(vio, date.value, rid, vannedCount(i, rid))); }
+function onVselClear(): void { vsel.value = {}; }
+/** legacy bookingV2ScrollToVan: the van's group bar into view */
+function scrollToVan(rid: string, vid: string): void {
+  try {
+    const t = document.querySelector('#bkvue-host .t2-trip[data-rid="' + rid + '"]');
+    const bar = t ? [...t.querySelectorAll('tr.vgb')].find((x) => (x.querySelector('select[data-vg="van"]') as HTMLSelectElement | null)?.value === vid) : null;
+    bar?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  } catch { /* none */ }
+}
+
 /** legacy bookingV2ToggleBoatMode */
-function toggleBoat(): void { boatMode.value = !boatMode.value; pick.value = null; }
+function toggleBoat(): void { boatMode.value = !boatMode.value; pick.value = null; if (boatMode.value) vanMode.value = false; }
+/** legacy bookingV2ToggleVanMode · Boat mode and Van mode are one at a time here (legacy can draw both: §vanBoatBoth) */
+function toggleVan(): void { vanMode.value = !vanMode.value; vsel.value = {}; pick.value = null; if (vanMode.value) { boatMode.value = false; if (api.enabled()) void st.loadVanDay(date.value); } }
+function enterVan(): void { if (!vanMode.value) toggleVan(); }
 /** a Notice cell: the Boat column enters Boat mode here (legacy's Boat chip); the others are legacy's for now */
-function notice(kind: string): void { if (kind === 'boat') { if (!boatMode.value) toggleBoat(); } else legacy(kind); }
+function notice(kind: string): void { if (kind === 'boat') { if (!boatMode.value) toggleBoat(); } else if (kind === 'van' || kind === 'ret') enterVan(); else legacy(kind); }
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 let stop: (() => void) | null = null;
@@ -116,11 +184,11 @@ onMounted(() => {
   stop = onDataChange((c) => {
     if (c.days && !c.days.includes(date.value)) return;
     if (timer) clearTimeout(timer);
-    timer = setTimeout(() => { if (api.enabled()) void st.loadDay(date.value, false); }, 400);
+    timer = setTimeout(() => { reread(); }, 400);
   });
 });
 onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); });
-watch(date, () => { pick.value = null; sel.value = {}; load(); });
+watch(date, () => { pick.value = null; sel.value = {}; vsel.value = {}; load(); });
 
 const pierBtns = [['all', 'All'], ['panwa', 'Panwa'], ['tublamu', 'Tub Lamu'], ['ranong', 'Ranong']] as const;
 const pierScoped = computed(() => { try { return !!window.laMyPier?.(); } catch { return false; } });
@@ -230,7 +298,7 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
             <div class="bt-col3">
               <div class="bt-pair">
                 <div class="bt-c"><div class="bt-mrow">
-                  <button class="bt-mc" :class="vm.notice.modes.van > 0 ? 'warn' : 'ok'" style="--mc:#0F6E56" title="Van · opens legacy By trip" @click="legacy('van mode')"><span class="tx"><span class="t">Van</span><span class="s">{{ vm.notice.modes.van > 0 ? 'not assigned' : 'all assigned' }}</span></span><span class="n">{{ vm.notice.modes.van > 0 ? vm.notice.modes.van : '✓' }}</span></button>
+                  <button class="bt-mc" :class="[vm.notice.modes.van > 0 ? 'warn' : 'ok', { on: vanMode }]" style="--mc:#0F6E56" title="Van" data-mode="van" @click="toggleVan"><span class="tx"><span class="t">Van</span><span class="s">{{ vm.notice.modes.van > 0 ? 'not assigned' : 'all assigned' }}</span></span><span class="n">{{ vm.notice.modes.van > 0 ? vm.notice.modes.van : '✓' }}</span><span v-if="vanMode" class="x">&times;</span></button>
                   <button class="bt-mc" :class="[vm.notice.modes.boat > 0 ? 'warn' : 'ok', { on: boatMode }]" style="--mc:#185FA5" title="Boat" data-mode="boat" @click="toggleBoat"><span class="tx"><span class="t">Boat</span><span class="s">{{ vm.notice.modes.boat > 0 ? 'not assigned' : 'all assigned' }}</span></span><span class="n">{{ vm.notice.modes.boat > 0 ? vm.notice.modes.boat : '✓' }}</span><span v-if="boatMode" class="x">&times;</span></button>
                   <button class="bt-mc" :class="vm.notice.modes.rc > 0 ? 'warn' : 'ok'" style="--mc:#7A4A00" title="Re-confirm · opens legacy By trip" @click="legacy('re-confirm mode')"><span class="tx"><span class="t">Re-confirm</span><span class="s">{{ vm.notice.modes.rc > 0 ? 'not confirmed' : 'all confirmed' }}</span></span><span class="n">{{ vm.notice.modes.rc > 0 ? vm.notice.modes.rc : '✓' }}</span></button>
                 </div></div>
@@ -240,7 +308,38 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
                     <button v-if="q" class="clr" title="Clear search" @click="q = ''">&times;</button></span>
                   <span v-if="q" class="bt-shit">{{ vm.hits }} rows</span></div></div>
               </div>
-              <div class="bt-pair2">
+              <!-- §vue7c · Van mode: legacy's VANS card in place of Seat Lock + Notice (§btVanCard) -->
+              <div v-if="vm.vans" class="bt-c bt-vans" :class="{ act: vm.vans.anySel }">
+                <div class="bt-ct">VANS<span class="bt-cnt">{{ vm.vans.nVan }} van{{ vm.vans.nVan === 1 ? '' : 's' }}{{ vm.vans.one ? '' : ' · ' + vm.vans.trips.length + ' trips' }}</span>
+                  <button v-if="vm.vans.one && vm.vans.trips[0].n" data-vc="clear" title="ล้างการจัดรถของโปรแกรมนี้" style="background:#fff;border:1px solid #E6C9C3;color:#A32D2D;border-radius:6px;padding:5px 9px;font-size:10.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;flex:none" @click.stop="onClearRoute(vm.vans.trips[0].rid)">ล้าง</button><span class="sp"></span></div>
+                <div class="bt-vgrid">
+                  <template v-for="vt in vm.vans.trips" :key="vt.rid">
+                    <span v-if="!vm.vans.one" class="bt-vtrip"><i :style="{ background: vt.color }"></i><b :style="{ color: vt.color }">{{ vt.name }}</b><span>{{ vt.dep }}{{ vt.n ? ' · ' + vt.n + ' van' + (vt.n === 1 ? '' : 's') : '' }}</span></span>
+                    <div v-for="c in vt.cards" :key="c.id" :title="'คลิกเพื่อเลื่อนไปที่แถวของ ' + c.name" :style="'background:#fff;border:1px solid ' + (c.over ? '#E6C9C3' : '#e6e4dd') + ';border-radius:8px;padding:4px 8px;display:flex;align-items:center;gap:6px;min-width:0;box-sizing:border-box;cursor:pointer'" @click.stop="scrollToVan(vt.rid, c.id)">
+                      <span style="width:8px;height:8px;border-radius:50%;background:#0F6E56;flex:none"></span>
+                      <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center"><span v-if="c.badge" :title="c.badgeTitle" style="background:#0F6E56;color:#fff;font-size:8.5px;font-weight:700;border-radius:4px;padding:0 5px;margin-right:5px;white-space:nowrap;flex:none">{{ c.badge }}</span><span style="overflow:hidden;text-overflow:ellipsis">{{ c.name }}<template v-if="c.plate"> <span style="font-size:9px;color:#999;font-family:'DM Mono',monospace">{{ c.plate }}</span></template></span></div>
+                        <div style="font-size:9px;color:#7a7a72">{{ c.text }}<span :style="{ fontWeight: 700, color: c.over ? '#A32D2D' : '#0F6E56' }">{{ c.paxTxt }}</span></div>
+                        <div v-if="c.area" style="font-size:8.5px;color:#B07A1F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px" :title="'รับที่: ' + c.area">&#128205; {{ c.area }}</div></div>
+                    </div>
+                    <span v-if="vt.un > 0" style="font-size:11px;font-weight:700;color:#9A5B00;background:#FFF9F0;border:1px solid #E6B97A;border-radius:8px;padding:6px 10px">&#9888; ยังไม่จัดรถ {{ vt.un }} pax</span>
+                    <span v-if="vt.self > 0" style="font-size:11px;color:#5F5E5A;background:#F1EFE8;border-radius:8px;padding:6px 10px">self-arrive {{ vt.self }} pax</span>
+                  </template>
+                  <span v-if="!vm.vans.trips.length" class="bt-none2">No van assigned yet</span>
+                </div>
+                <div class="bt-vgrp">
+                  <template v-for="vt in vm.vans.grpTrips" :key="vt.rid">
+                    <span v-if="vm.vans.grpTrips.length > 1" class="bt-vgrpt"><i :style="{ background: vt.color }"></i><b :style="{ color: vt.color }">{{ vt.name }}</b><em>{{ vt.dep }}</em></span>
+                    <div v-if="vt.grp" data-vc="grp" style="display:flex;align-items:center;gap:8px;height:44px;box-sizing:border-box;padding:0 16px 0 21px;background:#EAF3FB;border-top:1px solid #CFE0F2;overflow-x:auto;flex-wrap:nowrap">
+                      <span style="display:inline-flex;align-items:baseline;gap:8px;flex:none"><span class="bkv2-selcount" style="background:#185FA5;color:#fff;font-family:'DM Mono',monospace;font-size:24px;font-weight:700;line-height:1;border-radius:10px;padding:7px 16px;box-shadow:0 2px 6px rgba(24,95,165,.3)">{{ vt.grp.pax }}</span><span style="color:#0C447C;font-size:13px;font-weight:700">pax</span><span style="color:#5a7290;font-size:11px;font-family:'DM Mono',monospace">· {{ vt.grp.n }} ราย</span></span>
+                      <button data-vc="new" style="background:#185FA5;color:#fff;border:none;border-radius:6px;padding:5px 11px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;flex:none" @click.stop="onGroup(vt.rid, vt.grp!.zone, 'new')">&#128101; จับเป็นกรุ๊ปใหม่</button>
+                      <button v-for="g in vt.grp.existing" :key="g" :data-vc="'g' + g" style="background:#fff;border:1px solid #B5D4F4;color:#185FA5;border-radius:6px;padding:5px 9px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;flex:none" @click.stop="onGroup(vt.rid, vt.grp!.zone, String(g))">+ กรุ๊ป {{ g }}</button>
+                      <button style="background:transparent;border:none;color:#888;font-size:11px;cursor:pointer;font-family:inherit;white-space:nowrap;flex:none" @click.stop="onVselClear">ล้าง</button>
+                    </div>
+                    <div v-else style="display:flex;align-items:center;gap:8px;height:44px;box-sizing:border-box;padding:0 16px 0 21px;background:#F7FAFE;border-top:1px solid #E6EEF7;color:#8a8a82;font-size:12px"><span style="color:#185FA5;font-weight:700;flex:none">&#9745; Grouping</span> ติ๊กแถวที่จะไปด้วยกัน แล้วกดจับกลุ่ม</div>
+                  </template>
+                </div>
+              </div>
+              <div v-else class="bt-pair2">
                 <div class="bt-c bt-lockc"><div class="bt-ct">Seat Lock<span class="sp"></span>
                   <span v-if="vm.locked > 0" class="bt-lkbadge">{{ vm.locked }} left</span><span v-else class="bt-cnt">none left</span>
                   <button class="bt-lkbtn" data-btlock="1" :title="tr('ล็อกที่นั่งของวันนี้') + ' · opens legacy By trip'" @click="legacy('lock seats')">&#128274; + Lock seats ↗</button>
@@ -273,8 +372,10 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
         </div>
         <div v-if="!vm.trips.length" class="bkv2-empty"><div class="ttl">No trips{{ filtered ? ' match this filter' : ' on ' + date }}</div><div class="sub">{{ filtered ? 'Clear the filter or' : 'Pick another day in the calendar or use the arrows' }}</div></div>
         <div v-else class="t2-wrap">
-          <ByTripTrip v-for="t in vm.trips" :key="t.rid" :trip="t" :date="date" :can-edit="canEdit" :picking="pick ? pick.key : ''" @open="open" @legacy="legacy" @tab="tab"
-            @pick="openPick" @auto="onAuto" @clear="onClear" @unsplit="onUnsplit" @sel="onSel" @sel-clear="sel = {}" @sel-assign="onSelAssign" />
+          <ByTripTrip v-for="t in vm.trips" :key="t.rid + '|' + rev" :trip="t" :date="date" :can-edit="canEdit" :picking="pick ? pick.key : ''" @open="open" @legacy="legacy" @tab="tab"
+            @pick="openPick" @auto="onAuto" @clear="onClear" @unsplit="onUnsplit" @sel="onSel" @sel-clear="sel = {}" @sel-assign="onSelAssign"
+            @vtick="onVtick" @vset="onVset" @vtime="onVtime" @vret="onVret" @vdisband="onVdisband" @vseq="onVseq" @vsave="onVsave" @vmove="onVmove"
+            @rtime="onRtime" @rret="onRret" @same="onSame" @vunsplit="onVunsplit" @vanmode="enterVan" />
         </div>
       </div>
     </div>
