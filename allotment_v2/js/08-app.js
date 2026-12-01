@@ -2934,11 +2934,13 @@ window._laRerender=function(){
       if(_fe && _fe.focus){ _fe.focus(); if(_fsel && _fe.setSelectionRange) _fe.setSelectionRange(_fsel[0], _fsel[1]); } }catch(e){} }
     _laScrollBack(inner);
     var _held=_laAnchorBack(_anc);
+    var _pckH=(v==='piercheckin'||v==='landcheckin')?(typeof pckHostEl==='function'?pckHostEl():null):null;   /* §ckAnchor */
+    if(_pckH) pckAnchorBack(_pckH);
     setTimeout(function(){ try{
       if(_laUserMoveAt>=_t0) return;     /* §scrollYank · ผู้ใช้เลื่อนต่อเองแล้ว · ห้ามดึงกลับ */
-      if(_held && _laAnchorBack(_anc)){ _laScrollBack(inner); return; }
+      if(_held && _laAnchorBack(_anc)){ _laScrollBack(inner); if(_pckH) pckAnchorBack(_pckH); return; }
       var m2=document.querySelector('main'); if(m2&&sc) m2.scrollTop=sc; if(scw) window.scrollTo(0,scw);
-      _laScrollBack(inner); }catch(e){} }, 60);
+      _laScrollBack(inner); if(_pckH) pckAnchorBack(_pckH); }catch(e){} }, 60);
   }catch(e){}
 };
 // One-time reconcile: FOC already approved but status stuck in pending/quote (e.g. edited after approval) → Confirmed
@@ -13695,13 +13697,20 @@ function ckTap(bkId, date, kind, el){
   var cls=el && el.classList, flip=function(){ try{
       if(cls.contains('ck-ck')) cls.toggle('on'); else if(cls.contains('pck-ok')) cls.toggle('off'); }catch(_){} };
   if(cls){ flip(); try{ el.style.opacity='.55'; el.style.cursor='progress'; el.style.pointerEvents='none'; }catch(_){} }
+  /* §ckTapWait (2026-12-01) · "ติ๊กไม่ค่อยลง" · on operation-backend ckToggle answers a Promise (it waits for the server).
+     The finally below used to run at once: the button flipped back to unticked one frame after the press and stayed so
+     until the answer and the redraw (~1-2 s on the pier PCs), and _ckTapPend was already free, so a second press sent a
+     second check-in (= untick). Now the button keeps its pressed look and the row stays locked until the answer. */
+  var done=function(){
+    delete _ckTapPend[k]; _ckTapDone[k]=performance.now();
+    /* ไม่ได้วาดใหม่ (ไม่มีสิทธิ์ · ค้างเงินแล้วเด้งกล่องเตือน · หาใบไม่เจอ · เซิร์ฟเวอร์ปฏิเสธ) → คืนปุ่มเป็นเหมือนเดิม */
+    if(cls && el.isConnected){ flip(); try{ el.style.opacity=''; el.style.cursor=''; el.style.pointerEvents=''; }catch(_){} }
+  };
   var run=function(){
-    try{ ckToggle(bkId, date, kind); }
-    finally{
-      delete _ckTapPend[k]; _ckTapDone[k]=performance.now();
-      /* ไม่ได้วาดใหม่ (ไม่มีสิทธิ์ · ค้างเงินแล้วเด้งกล่องเตือน · หาใบไม่เจอ) → คืนปุ่มเป็นเหมือนเดิม */
-      if(cls && el.isConnected){ flip(); try{ el.style.opacity=''; el.style.cursor=''; el.style.pointerEvents=''; }catch(_){} }
-    }
+    var r;
+    try{ r=ckToggle(bkId, date, kind); }
+    catch(err){ done(); throw err; }
+    if(r && typeof r.then==='function') r.then(done, done); else done();
   };
   if(typeof requestAnimationFrame==='function') requestAnimationFrame(function(){ setTimeout(run,0); });
   else setTimeout(run,0);
@@ -17561,6 +17570,7 @@ function vckHeadCSS(){
   +'@media (max-width:1100px){'+H+' .vkh-grid{grid-template-columns:1fr}'+H+' .vkh-brand{display:none}}';
 }
 function renderVanCheckin(){
+  if(ckHoldDraw('van')) return;   /* §ckHoldDraw */
   var host=document.getElementById('vancheckin-host'); if(!host) return;
   /* §vckStay (2026-10-09) · "Van Check-in ติ๊กแล้วเด้ง" · ตารางเลื่อนอยู่ในกล่องของตัวเอง (.vck-tw)
      ติ๊กแล้ว ckAfter วาดใหม่ทั้งหน้า กล่องใหม่เริ่มที่บนสุด · ckAfter คืนแค่ตำแหน่งของหน้าจอ ไม่ใช่ของกล่อง
@@ -24156,9 +24166,94 @@ function pckBoatHApply(host){
     var h=_pckBoatH[el.id+(f?'~f':'')]||(f?200:Math.max(200, 90+68*el.querySelectorAll('.ck-row').length));
     el.style.containIntrinsicSize='auto '+h+'px'; }); }catch(_){}
 }
+/* §ckHoldDraw (2026-12-01) · "ติ๊กไม่ค่อยลง · กระตุกแบบกระพริบ" (video, pier PC, card view): a click is a press and a release
+   on the SAME button. A redraw that lands between the two (the answer of the previous tick, another desk's check-in, the
+   day's bookings arriving) replaces every button, so the release falls on a new one and the browser sends no click: the
+   tick is lost and the person presses again. While the mouse / finger is down on a check-in screen the redraw waits and
+   runs once, right after the release (the click goes first). A press held over 4 s does not hold it back any longer. */
+var _ckHold={down:0, pier:false, van:false};
+function _ckHoldIn(ev){ var t=ev&&ev.target; return !!(t&&t.closest&&t.closest('#piercheckin-host,#vancheckin-host,#landcheckin-host')); }
+function _ckHoldRelease(){
+  if(!_ckHold.down) return; _ckHold.down=0;
+  var p=_ckHold.pier, v=_ckHold.van; _ckHold.pier=_ckHold.van=false;
+  if(!p && !v) return;
+  setTimeout(function(){
+    try{ if(p && typeof window.renderPierCheckin==='function') window.renderPierCheckin(); }catch(_){}
+    try{ if(v && typeof window.renderVanCheckin==='function') window.renderVanCheckin(); }catch(_){}
+  }, 30);
+}
+function ckHoldDraw(which){
+  if(!_ckHold.down) return false;
+  if(Date.now()-_ckHold.down>4000){ _ckHold.down=0; return false; }
+  _ckHold[which]=true; return true;
+}
+try{
+  document.addEventListener('pointerdown', function(ev){ if(_ckHoldIn(ev)) _ckHold.down=Date.now(); }, true);
+  ['pointerup','pointercancel'].forEach(function(n){ document.addEventListener(n, function(){ if(_ckHold.down) setTimeout(_ckHoldRelease, 0); }, true); });
+  window.addEventListener('blur', function(){ _ckHoldRelease(); });
+}catch(_){}
+/* §ckOneDraw (2026-12-01) · "กระตุกแบบกระพริบ · ติ๊กไม่ค่อยลง" · measured (90 bookings, card view, 4x slower CPU): ONE tick drew the
+   whole pier screen 7 times in 5 s (the tap's answer, the meal preview, the pier figures, the pier money, the change feed's echo
+   and their reloads, each 0.3-0.5 s of a frozen page), so the next tap often landed while the page was busy or being replaced.
+   A draw the person asked for (a click or key in the last 0.4 s, or the answer to their own tap: _ckDrawUrgent) runs at once;
+   a background draw (a read that landed, another desk's change, the clock) waits until 0.9 s after the last draw and all the
+   ones that came meanwhile run as ONE draw, with the newest data. The first draw of an empty screen never waits. */
+var _pckDrawAt=0, _pckDrawT=null, _ckInputAt=0;
+try{ ['pointerdown','keydown'].forEach(function(n){ document.addEventListener(n, function(){ _ckInputAt=Date.now(); }, true); }); }catch(_){}
+function pckDrawGate(host){
+  if(window._ckDrawUrgent){ window._ckDrawUrgent=false; return false; }
+  if(!host || !host.firstChild) return false;
+  var now=Date.now();
+  if(now-_ckInputAt<400) return false;
+  var wait=_pckDrawAt+900-now;
+  if(wait<=0) return false;
+  if(!_pckDrawT) _pckDrawT=setTimeout(function(){ _pckDrawT=null; try{ window.renderPierCheckin(); }catch(_){} }, wait);
+  return true;
+}
+/* §ckAnchor (2026-12-01) · "ทำไมจู่ๆ หน้าจอถึงเลื่อนเอง" · a redraw keeps the scroll NUMBER, but rows above the ones on screen change
+   height (a tick adds the "ขึ้นเรือแล้ว" line, a boarded boat folds, another desk's row grows), so what the person was looking at moved.
+   Before a draw the first row on screen (its ✓ button: booking + slot) and where it stood are noted; after the draw the box that
+   scrolls is moved by the difference, so that row stays where it was. Re-applied after _laRerender's own scroll restore. */
+var _pckAnc=null;
+function _pckScroller(el){
+  for(var n=el&&el.parentElement; n && n!==document.body; n=n.parentElement){
+    if(n.scrollHeight>n.clientHeight+1){ var o=getComputedStyle(n).overflowY; if(o==='auto'||o==='scroll') return n; }
+  }
+  return null;
+}
+function pckAnchorSnap(host){
+  _pckAnc=null;
+  try{
+    var bs=host.querySelectorAll('[onclick*="ckTap("]'), vh=window.innerHeight||800;
+    for(var i=0;i<bs.length;i++){
+      var r=bs[i].getBoundingClientRect(); if(!r.height) continue;
+      var sc=_pckScroller(bs[i]), top0=sc?sc.getBoundingClientRect().top:0;
+      if(r.top>=Math.max(0,top0)){ if(r.top<vh) _pckAnc={key:bs[i].getAttribute('onclick'), top:r.top, at:Date.now()}; return; }
+    }
+  }catch(_){}
+}
+function pckAnchorBack(host, late){
+  var a=_pckAnc; if(!a || !host || Date.now()-a.at>3000) return;
+  /* boat cards off screen take their height a frame later (content-visibility, §pckFast1) and the sticky heads are measured in the
+     next frame (ckSyncSticky): hold the row again once that has settled */
+  if(!late && window.requestAnimationFrame){ requestAnimationFrame(function(){ pckAnchorBack(host, 1); }); setTimeout(function(){ pckAnchorBack(host, 2); }, 150); }
+  try{
+    if(typeof _laUserMoveAt!=='undefined' && _laUserMoveAt>a.at) return;   /* the person scrolled since: leave it */
+    var bs=host.querySelectorAll('[onclick*="ckTap("]'), el=null;
+    for(var i=0;i<bs.length;i++){ if(bs[i].getAttribute('onclick')===a.key){ el=bs[i]; break; } }
+    if(!el) return;
+    var d=el.getBoundingClientRect().top-a.top; if(Math.abs(d)<2) return;
+    var sc=_pckScroller(el);
+    if(sc) sc.scrollTop+=d; else window.scrollBy(0,d);
+  }catch(_){}
+}
 function renderPierCheckin(){
   var _pf0=(typeof performance!=='undefined'&&performance.now)?performance.now():0;   /* §pckFast4 */
+  if(ckHoldDraw('pier')) return;   /* §ckHoldDraw */
   var host=pckHostEl(); if(!host) return;   /* §landCk */
+  if(pckDrawGate(host)) return;   /* §ckOneDraw */
+  if(_pckDrawT){ clearTimeout(_pckDrawT); _pckDrawT=null; }
+  pckAnchorSnap(host);   /* §ckAnchor */
   if(typeof laMyPier==='function' && laMyPier()) _pckPier=laMyPier();   /* §pierScope · ล็อกท่า */
   var e=ckEsc, date=_pckDate;
   if(typeof bookingV2CharterBoatHeal==='function'){ try{ bookingV2CharterBoatHeal(date); }catch(_){} }
@@ -24172,7 +24267,7 @@ function renderPierCheckin(){
   var _pinMine=!_laBlobPin;
   if(_pinMine){ try{ _laBlobPin=laBlob(); }catch(_){ _laBlobPin=null; } }
   try{ return _renderPierCheckinBody(host, date, _pf0); }
-  finally { _pckVbsOn=false; _pckVbsMemo=null; if(_pinMine) _laBlobPin=null; }
+  finally { _pckVbsOn=false; _pckVbsMemo=null; if(_pinMine) _laBlobPin=null; _pckDrawAt=Date.now(); pckAnchorBack(host); }
 }
 function _renderPierCheckinBody(host, date, _pf0){
   var e=ckEsc;

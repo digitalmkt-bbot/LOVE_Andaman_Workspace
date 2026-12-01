@@ -56,6 +56,7 @@
     var host = document.getElementById(pier ? 'piercheckin-host' : 'vancheckin-host');
     if(!host || !host.offsetParent) return;
     var sy = window.scrollY || window.pageYOffset || 0;
+    window._ckDrawUrgent = true;   /* §ckOneDraw · the answer to the person's own tap draws at once (08-app.js pckDrawGate) */
     if(pier && typeof window.renderPierCheckin === 'function') window.renderPierCheckin();
     else if(!pier && typeof window.renderVanCheckin === 'function') window.renderVanCheckin();
     try{ window.scrollTo(0, sy); }catch(_){}
@@ -71,10 +72,26 @@
     var path = '/operations/trip-ops/' + enc(tripId) + '/checkins/' + enc(target.kind) + '/' + enc(target.slot) + (action ? '/' + action : '');
     return O.queue(function(){ return O.call(method, path, body === undefined ? {} : body); }).then(function(res){
       if(res && res.trip && compat().mergeTripOperations) compat().mergeTripOperations(b, date, res.trip);
+      ownMark(b);
       O.wrote('trip-checkin');
       return { res: res, warnings: (res && Array.isArray(res.warnings)) ? res.warnings : [] };
     });
   }
+
+  /* §ckOwnEcho (2026-12-01) · the change feed sends this window's own tap back a moment later (a `booking` row). The answer is
+     already merged and drawn, so ops/70-ops-changes.js drops that echo (O.ownEcho) instead of reloading the day and drawing the
+     whole screen again. Counted per booking and kept 15 s; another person's change to the booking still comes through. */
+  var own = {};
+  function ownMark(b){
+    var now = Date.now();
+    [b && b.opsId, b && b.id].forEach(function(id){ if(!id) return; var o = own[id]; own[id] = { n: (o && now - o.at < 15000 ? o.n : 0) + 1, at: now }; });
+  }
+  O.ownEcho = function(change){
+    if(!change || change.kind !== 'booking' || change.action === 'deleted' || !change.entity_id) return false;
+    var o = own[String(change.entity_id)];
+    if(!o || o.n <= 0 || Date.now() - o.at > 15000) return false;
+    o.n--; return true;
+  };
 
   function refuse(title, e){ O.fail(title, e); return null; }
 
