@@ -35,6 +35,7 @@
   function ensure(date, mode, family, opts){
     mode = (mode === 'month' || mode === 'year') ? mode : 'day';
     if(!O.enabled() || !validDate(date)) return Promise.resolve(null);
+    if(window.__laEmbedToken) return Promise.resolve(null);   // CS's embed token reads the calendar and By-trip pages only: /v1/dashboard is 403
     family = (mode === 'month' && family) ? family : '';
     var k = key(date, mode, family);
     if(cache[k] && !stale[k]) return Promise.resolve(cache[k]);

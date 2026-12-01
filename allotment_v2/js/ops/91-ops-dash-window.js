@@ -21,6 +21,7 @@
   /* The answer for this mode and day: the cached one (stale ones stay on screen while the new one comes), or null. */
   function answer(mode, sel){
     if(!O.enabled() || (mode !== 'month' && mode !== 'year') || !ok(sel)) return null;
+    if(window.__laEmbedToken) return null;   // CS's embed token reads the calendar and By-trip pages only: /v1/dashboard is 403
     var key = k(mode, sel);
     if((!cache[key] || stale[key]) && !loading[key] && !failed[key]){
       loading[key] = O.get('/v1/dashboard', { date: sel, mode: mode, window: 'rolling' }).then(function(j){
