@@ -85,22 +85,29 @@
 
   /* w5-d: the whole answer (rows, totals, programmes) for the day, or for one pier; null while a write has made it stale, or before the first answer.
      The screen's functions (pckArrivalOf, pckProgData, pckAgg ...) read it; null means legacy's own arithmetic answers. */
+  /* §pckStaleKeep (2026-12-01) · owner video 11:51 Thai ("อาการยังเป็น", card view): after EVERY write (each tick, here or on another desk)
+     the answer went to null for the ~0.3 s of the re-read, so the sheet was drawn by legacy's arithmetic, then by the server's again. The
+     two do not agree on everything (how a split booking becomes rows, which customers count as "ไม่จัดรถ", the stage totals): rows
+     appeared and went, the "ไม่จัดรถ 1" chip came and went and wrapped the chip bar onto a second line, and the whole list jumped down
+     and back up. Now the last answer of the day stays in charge while the fresh one is read; the sheet draws again when it lands and
+     differs. Legacy's rule still answers before the first answer of a day (and for a booking the answer does not know yet). */
   function day(date){
-    var d = days[date]; if(!d || !d.raw || d.rawEpoch !== epoch) return null;
+    var d = days[date]; if(!d || !d.raw) return null;
     return d.raw;
   }
   function pierDay(date, pier){
     if(!pier) return day(date);
     var k = date + '|' + pier, c = piers[k];
     if(c && c.raw && c.rawEpoch === epoch) return c.raw;
-    if(!enabled() || !date || (c && c.loading)) return null;
-    c = piers[k] = c || { raw: null, rawEpoch: -1, loading: null };
+    if(!enabled() || !date || (c && c.loading)) return c && c.raw ? c.raw : null;
+    c = piers[k] = c || { raw: null, rawEpoch: -1, loading: null, sig: '' };
     var ep = epoch;
     c.loading = O.get('/v1/pier-checkin', { date: date, pier: pier }).then(function(res){
-      c.raw = res || null; c.rawEpoch = ep; c.loading = null;
-      rerender();
+      var sig = JSON.stringify(res || null), changed = sig !== c.sig;
+      c.raw = res || null; c.rawEpoch = ep; c.loading = null; c.sig = sig;
+      if(changed) rerender();
     }, function(){ c.loading = null; });
-    return null;
+    return c.raw || null;
   }
 
   /* the service the server gave this booking (and route), most relevant day first; null = ask legacy */
@@ -178,7 +185,7 @@
     }
     if(!/^(booking|remote|rate-type|addon|agents|contract|weather)/i.test(k)) return;
     var open = pckDate();
-    Object.keys(days).forEach(function(k){ if(!days[k].loading) delete days[k]; else days[k].at = 0; });
+    Object.keys(days).forEach(function(k){ days[k].at = 0; });   // §pckStaleKeep · stale, read again; the last answer stays until then
     if(open && O.activeView && O.activeView() === 'piercheckin') ensure(open, true);
   });
 
