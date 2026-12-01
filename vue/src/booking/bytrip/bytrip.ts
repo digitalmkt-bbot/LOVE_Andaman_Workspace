@@ -5,12 +5,13 @@
    Where legacy decided a cell with a browser rule the server does not answer, the cell is a display-only reading of the
    stored fields and the gap is named where it is read (GAP:). Pure functions: unit-tested in bytrip.test.ts. */
 import type {
-  AvailRow, ByTripBoat, ByTripDay, ByTripFilter, ByTripNames, ByTripRoute, ByTripRow, FamilyInfo, Heads, PfmRow, RouteInfo,
+  AvailRow, ByTripBoat, ByTripDay, ByTripFilter, ByTripNames, ByTripRoute, ByTripRow, FamilyInfo, FollowUp, Heads, PfmRow, RouteInfo,
   SrvBooking, SrvTrip, TourSale, VanBoard, VanDay, VanPart,
 } from './types';
 import { boatCap, boatLoad, selOptions, splitsOn, upgradeOn } from './boats';
 import { dragOrder, finalText, groupsOf, ownPick, partTime, retOptions, retPool, vanOptions, vanRef, type Opt } from './vans';
 import { moneyChips, moneyOf, type ChipVM, type MoneyVM } from './money';
+import { ckBadge, ckLeft, ckLost, pierAt, tbBadge, tbOf, tbPending, vanAt, wxCell, type CkBadge, type WxCell } from './dayActs';
 
 export const RELEASED = ['cancelled', 'cancelled_weather', 'rejected'];
 const PAX_KEYS = ['ad', 'chd', 'inf', 'foc'] as const;
@@ -185,6 +186,18 @@ export interface DayInput {
   pfm?: PfmRow[]; sales?: TourSale[];
   /** §vue7d · Re-confirm mode (legacy _bkV2.reconfirmMode): the Re-confirm column and strip */
   rc?: boolean;
+  /** §vue7e · a closed trip's follow-up list by booking id (GET /v1/weather-closures/{closure_id}) */
+  follow?: Record<string, FollowUp>;
+  /** §vue7e · the Agency / Zone header sort (legacy _bkV2T2Sort, bookingV2Tab2SetSort) */
+  sort?: { col: 'agency' | 'zone' | ''; dir: 'asc' | 'desc' };
+}
+/** legacy _sortVal / _rowCmp: by the agent's name, or by the booking's pickup area as typed, lower case */
+export function rowCmp(inp: DayInput): ((a: DayRow, b: DayRow) => number) | null {
+  const col = inp.sort?.col, dir = inp.sort?.dir;
+  if (!col) return null;
+  const val = (r: DayRow): string => (col === 'agency' ? String((r.bk.agent_id && inp.names.agents[r.bk.agent_id]?.name) || r.bk.agent_id || '')
+    : String(r.bk.pickup_area || '')).toLowerCase();
+  return (a, b) => { const va = val(a), vb = val(b); if (va < vb) return dir === 'desc' ? 1 : -1; if (va > vb) return dir === 'desc' ? -1 : 1; return 0; };
 }
 
 export function availOf(inp: DayInput, rid: string): AvailRow | undefined { return inp.avail.find((a) => a.route_id === rid && a.service_date === inp.date); }
@@ -400,7 +413,13 @@ export interface NoticeTable {
   rows: { name: string; cells: number[] }[];
   tot: number[] | null;
 }
-export interface NoticeVM { modes: { van: number; boat: number; rc: number }; chips: WarnChip[]; table: NoticeTable | null; pending: number; cxl: { bookings: number; pax: number; pending: number; text: string } | null }
+export interface NoticeVM {
+  modes: { van: number; boat: number; rc: number }; chips: WarnChip[]; table: NoticeTable | null; pending: number; cxl: { bookings: number; pax: number; pending: number; text: string } | null;
+  /** §vue7e · legacy _ckBar: the day's check-ins (van: bookings with a van / checked in / no-show heads; pier: with a boat) */
+  ck: { vD: number; vT: number; vN: number; pD: number; pT: number; pN: number } | null;
+  /** §vue7e · legacy's turn-back line (§turnBack _tbN): bookings, pax, per programme, money not agreed yet */
+  tb: { n: number; pax: number; text: string; pend: number } | null;
+}
 const NT_KIND: { kind: WarnChip['kind']; head: string; bg: string; fg: string }[] = [
   { kind: 'van', head: 'รถ', bg: '#FFF1DE', fg: '#9A4A06' }, { kind: 'boat', head: 'เรือ', bg: '#FDECEA', fg: '#B42318' },
   { kind: 'ret', head: 'รถกลับ', bg: '#FBF3D5', fg: '#7A5300' }, { kind: 'rc', head: 'Re-confirm', bg: '#EAF0FF', fg: '#1D4ED8' },
@@ -450,7 +469,38 @@ export function notice(inp: DayInput): NoticeVM {
     modes: { van: van.bookings, boat: boat.bookings, rc: rc.bookings }, chips, table: noticeTable(chips),
     pending: inp.srv?.day.pending_approval?.bookings ?? 0,
     cxl: c && c.bookings > 0 ? { bookings: c.bookings, pax: c.pax, pending: c.pending, text: brk(inp, c.by_route) } : null,
+    ck: ckBar(inp), tb: tbLine(inp),
   };
+}
+/** the page's live bookings with their trips that day (legacy: not cancelled; marine or land page) */
+function dayTrips(inp: DayInput): { b: SrvBooking; ts: SrvTrip[] }[] {
+  const out: { b: SrvBooking; ts: SrvTrip[] }[] = [];
+  inp.bookings.forEach((b) => {
+    if (RELEASED.includes(b.status)) return;
+    const ts = (b.trips || []).filter((t) => t.service_date === inp.date && isLandRoute(inp.cat, t.route_id) === inp.land);
+    if (ts.length) out.push({ b, ts });
+  });
+  return out;
+}
+/** legacy _ckBar: per booking (its first trip that day) with a van / a boat, how many were checked in and the no-show heads */
+export function ckBar(inp: DayInput): NoticeVM['ck'] {
+  let vD = 0, vT = 0, vN = 0, pD = 0, pT = 0, pN = 0;
+  dayTrips(inp).forEach(({ ts }) => {
+    const t = ts[0], s = t.aboard?.summary; if (!s) return;
+    if (mainPart(t)?.group?.van_id) { vT++; if (vanAt(t)) { vD++; vN += +(s.van_no_show || 0); } }
+    if (t.operations?.boat_id) { pT++; if (pierAt(t)) { pD++; pN += +(s.pier_no_show || 0); } }
+  });
+  return (vD || pD) ? { vD, vT, vN, pD, pT, pN } : null;
+}
+/** legacy §turnBack's Notice line: the bookings that turned back that day, their heads per programme, the money not agreed yet */
+export function tbLine(inp: DayInput): NoticeVM['tb'] {
+  let n = 0, pax = 0, pend = 0; const by: { route_id: string; pax: number }[] = [];
+  dayTrips(inp).forEach(({ ts }) => {
+    const tb = tbOf(ts[0]); if (!tb) return;
+    const p = ts.reduce((s, t) => s + paxSum(paxOf(t.pax)), 0);
+    n++; pax += p; by.push({ route_id: ts[0].route_id, pax: p }); if (tbPending(tb)) pend++;
+  });
+  return n ? { n, pax, text: brk(inp, by), pend } : null;
 }
 
 /* ── the trip tables ────────────────────────────────────────────────── */
@@ -517,7 +567,11 @@ export interface RowVM {
   pickup: { kind: 'split' | 'ovnleg' | 'self' | 'hotel' | 'none'; text: string; back?: string }; unvan: boolean;
   room: string; zone: { text: string; raw: boolean; lend: boolean } | null;
   sendBack: { place: string; chip: { text: string; bg: string; /** §vue7c · กลับคันเดิม ✓ (a click takes it off, in Van mode) */ same?: boolean } | null; warn: boolean; ovn: string } | null;
-  addons: CellBadge[]; req: { moved: string; split: string; altPick: string; badges: CellBadge[]; allergy: string; note: string };
+  addons: CellBadge[]; req: { moved: string; split: string; altPick: string; badges: CellBadge[]; allergy: string; note: string; /** §vue7e · the turn-back badge (legacy _tbBadge) */ tb: { text: string; title: string } | null };
+  /** §vue7e · the No-show / ✓ badge after the lead (legacy ckNoShowBadge) · a closed trip's Manage cell (legacy bookingV2WeatherInlineCell) */
+  ck: CkBadge | null; wx: WxCell | null;
+  /** §vue7e · legacy's pax cells once people did not travel (ckPaxLeft): the travelling heads of each type that differs */
+  ckLeft: Record<PaxKey, number | null> | null;
   second: boolean; pay: CellBadge | null; total: number;
   /** §vue7d · the Pay / Total cells (money.ts) and the add-on cell's extras / upgrades / fees chips */
   money: MoneyVM | null; mchips: ChipVM[];
@@ -696,7 +750,7 @@ export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean,
   const second = a.split && !a.first;
   const amount = sr ? (+(sr.amount || 0)) : (+(t?.subtotal || 0));
   const vanOn = !!(bm && bm.van && bm.van.on);
-  const cls = ['t2-row', r.cxl ? 't2-cxl' : '', unassigned ? 't2-unassigned' : '', vanOn && vx && !r.cxl ? vx.novan : ''].filter(Boolean).join(' ');
+  const cls = ['t2-row', r.cxl ? 't2-cxl' : '', !r.cxl && ckLost(t) ? 't2-cklost' : '', unassigned ? 't2-unassigned' : '', vanOn && vx && !r.cxl ? vx.novan : ''].filter(Boolean).join(' ');
   // row tint: a split row shares its booking's colour; with 2+ boats on the trip each row takes its boat's
   const boatOn = !!(bm && bm.on), sel = boatOn && !!bm!.sel[b.id];
   let style = '';
@@ -741,7 +795,8 @@ export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean,
     lead, more: others.length, leadOnly: !whoSplit && !others.length, first: a.first, people: others.map((p) => ({ name: String(p.name || ''), nat: String(p.nationality || '') })), nxt,
     pax: a.split ? a.bd : r.pax, splitPax: a.split,
     time, pickup, unvan: unassigned && !vanOn, room: String(b.room_number || ''), zone, sendBack,
-    addons, req: { moved, split: splitTxt, altPick: '', badges, allergy, note }, second, pay: payChip(b.payment_state, ag?.payType, b.payment_method, isB2c), total: amount,
+    addons, req: { moved, split: splitTxt, altPick: '', badges, allergy, note, tb: tbBadge(t) }, second,
+    ck: r.cxl ? null : ckBadge(t), ckLeft: (r.cxl || a.split) ? null : ckLeft(t, r.pax), wx: wxClosed(inp, rid) ? wxCell(inp.follow?.[b.id], (id) => routeOf(inp.cat, id)?.name || id) : null, pay: payChip(b.payment_state, ag?.payType, b.payment_method, isB2c), total: amount,
     money: second ? null : moneyOf(b, date, names, (inp.pfm || []).find((x) => x.booking_id === b.id) || null, inp.bookings, (id) => routeOf(inp.cat, id)?.name || id),
     mchips: second ? [] : moneyChips(b, inp.sales || []),
     rc: inp.rc ? { done: b.reconfirm?.status === 'done', via: String(b.reconfirm?.via || ''), at: rcTime(b.reconfirm?.at) } : null,
@@ -1031,8 +1086,10 @@ export function tripVM(inp: DayInput, rows: Rows, rid: string, bm: BoatMode | nu
   const boatIds = [...new Set(live.map((r) => r.t?.operations?.boat_id).filter(Boolean))];
   const multiBoat = boatIds.length >= 2;
   const body: BodyItem[] = [];
+  const cmp = rowCmp(inp);
   zones.forEach((z) => {
     const list = (zg[z] || []).filter((r) => !r.cxl);
+    if (cmp) list.sort(cmp);
     const inRows = z === ownZ ? ownMoved : [];
     if (!list.length && !inRows.length) return;
     const spOwnPax = (r: DayRow): number => (splitsOf(r.t) || []).filter((p) => partIsSelf(p, names)).reduce((n, p) => n + paxSum(partPax(p)), 0);
@@ -1066,6 +1123,8 @@ export function tripVM(inp: DayInput, rows: Rows, rid: string, bm: BoatMode | nu
         if (ka !== kb) return ka - kb;
         // legacy bug kept for parity: ka > 0 skips the pickup order of the group dragged to the top (its key is 0)
         if (ka > 0) { const sa = x.seq || 0, sb = y.seq || 0; if (sa || sb) { const da = sa || 9999, db = sb || 9999; if (da !== db) return da - db; } }
+        // the tiebreak: the Agency / Zone sort when one is on, else the pickup time
+        if (cmp) { const c = cmp(x.r, y.r); if (c) return c; }
         const ta = rowTime(x.r) || '~~', tb = rowTime(y.r) || '~~'; return ta < tb ? -1 : ta > tb ? 1 : 0;
       });
     } else {

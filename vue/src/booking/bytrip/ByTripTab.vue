@@ -9,6 +9,11 @@
      GET /operations/van-groups/day and the pools from /operations/van-board; its writes are sent as ops/34 / ops/36 send them (vanWrites.ts).
      Still legacy's (↗): ✂ split onto vans, + จุดแวะ, the driver of the day, ⤴ whole-van upgrade, a row's zone.
      §vue7d · the row money cells (money.ts), Re-confirm mode and Restore (dayWrites.ts) are Vue's.
+     §vue7e · the day actions: the check-in badges, red rows and the Notice's check-in bar (dayActs.ts, from trips[].aboard), the turn-back
+     badge and its dialog (PUT / DELETE /operations/trip-ops/{trip}/turn-back), a closed trip's Manage column (GET /v1/weather-closures/{id};
+     Notify agent is real, Choose result… opens legacy), and + Lock seats (the Seat Locks tab's own lock form, lockForms.ts createReq).
+     §vue7e · the Pay chip's window (payDialog.ts: issue the invoice, record a payment; its slips and document stay legacy's ↗) and the
+     Agency / Zone header sort.
      Not in Vue yet: Compact / Layer views, the Seat Lock card's
      per-holder lines, the land page's "other programmes" section. -->
 <script setup lang="ts">
@@ -28,6 +33,17 @@ import { groupId, moveGroup, orderVersion } from './vans';
 import * as VW from './vanWrites';
 import * as DW from './dayWrites';
 import { command, isHeld, restoreToasts, type RestoreWarning } from '../detail/actions';
+import * as DA from './dayActs';
+import TurnBackDialog from './TurnBackDialog.vue';
+import PayDialog from './PayDialog.vue';
+import * as PD from './payDialog';
+import type { SrvInvoice } from './types';
+import LockFormDialog from '../locks/LockFormDialog.vue';
+import PendAskDialog from '../locks/PendAskDialog.vue';
+import { useLocks } from '../stores/useLocks';
+import { createReq, newLockForm, type LockForm } from '../locks/lockForms';
+import { autoAdjustedMsg, runLock, type PendMode, type ShortDay } from '../locks/lockActions';
+import { routeName } from '../locks/locks';
 import type { DetailBooking } from '../detail/types';
 
 const ui = useBookingUi();
@@ -46,6 +62,9 @@ const error = computed(() => st.error[key.value] || '');
 const boatMode = ref(false);
 /** §vue7d · Re-confirm mode (legacy _bkV2.reconfirmMode): one mode at a time with Boat and Van mode, as legacy */
 const rcMode = ref(false);
+/** §vue7e · the Agency / Zone header sort (legacy _bkV2T2Sort: a second click on the same column turns it round) */
+const sort = ref<{ col: 'agency' | 'zone' | ''; dir: 'asc' | 'desc' }>({ col: '', dir: 'asc' });
+function setSort(col: 'agency' | 'zone'): void { sort.value = sort.value.col === col ? { col, dir: sort.value.dir === 'asc' ? 'desc' : 'asc' } : { col, dir: 'asc' }; }
 const sel = ref<Record<string, boolean>>({});
 const inp = computed<DayInput | null>(() => {
   const a = ans.value; if (!a) return null;
@@ -53,7 +72,7 @@ const inp = computed<DayInput | null>(() => {
     date: date.value, today, land: false, srv: a.srv, bookings: a.bookings, board: a.board, avail: a.avail,
     cat: { routes: a.routes, families: st.families }, names: st.names, ghosts: a.ghosts,
     filter: { pier: pier.value, family: family.value, route: ui.routeId, q: q.value },
-    pfm: a.pfm, sales: a.sales, rc: rcMode.value,
+    pfm: a.pfm, sales: a.sales, rc: rcMode.value, follow: a.follow, sort: sort.value,
   };
 });
 /* §vue7c · Van mode: on, the ticked rows (alloc key → tick order) and the day's van groups (GET /operations/van-groups/day) */
@@ -199,6 +218,86 @@ async function onRestore(bkId: string): Promise<void> {
   const r = await command<{ warnings?: RestoreWarning[] }>(b as unknown as DetailBooking, 'restore', {}, 'Restore');
   if (r.ok && !isHeld(r.answer)) { for (const x of restoreToasts(b.external_id || b.id, r.answer?.warnings)) api.toast(x); reread(); }
 }
+
+/* ── §vue7e · the day actions (dayActs.ts, as ops/36 / ops/27 send them); after a yes the day is read again; a refusal keeps the dialog ── */
+const aio = DA.pageIO();
+const tbDlg = ref<{ tripId: string; form: DA.TbForm; head: string; has: boolean } | null>(null);
+const tbBusy = ref(false);
+/** legacy tbOpen: the row's turn-back record, else a new one · past legacy's check-in edit guard */
+function openTb(row: RowVM): void {
+  try { if (typeof window.ckGuard === 'function' && !window.ckGuard()) return; } catch { /* none */ }
+  const b = bookingOf(row.bkId), t = tripOf(b, date.value, row.rid); if (!b || !t) return;
+  const tb = DA.tbOf(t), h = DA.tbHead(t);
+  tbDlg.value = { tripId: t.id, form: DA.tbForm(tb), has: !!tb,
+    head: (b.voucher_ref || b.code || b.external_id || b.id) + ' · ' + (b.lead_pax || '') + ' · จอง ' + h.booked + ' · ขึ้นเรือ ' + h.on };
+}
+async function saveTb(): Promise<void> {
+  const m = tbDlg.value; if (!m || tbBusy.value) return;
+  tbBusy.value = true; const ok = await DA.tbSave(aio, m.tripId, m.form); tbBusy.value = false;
+  if (ok) { tbDlg.value = null; reread(); }
+}
+async function removeTb(): Promise<void> {
+  const m = tbDlg.value; if (!m || tbBusy.value) return;
+  tbBusy.value = true; const ok = await DA.tbRemove(aio, m.tripId); tbBusy.value = false;
+  if (ok) { tbDlg.value = null; reread(); }
+}
+/** legacy bookingV2WeatherNotify (ops/27): the closure on the row's trip, the booking's server id */
+async function onNotify(row: RowVM): Promise<void> {
+  try { if (typeof window.laCanEditArea === 'function' && !window.laCanEditArea('operations')) { window.alert('View only - no permission to edit operations'); return; } } catch { /* none */ }
+  const cid = ans.value?.srv?.routes.find((r) => r.route_id === row.rid)?.cancelled?.closure_id;
+  if (!cid) { api.fail('Notify agent failed', new Error('trip is not closed on the server')); return; }
+  if (await DA.wxNotify(aio, cid, row.bkId)) reread();
+}
+/* the Pay chip's window (legacy bookingV2RowPayAction · payDialog.ts): issue the invoice / record a payment as ops/30 sends them;
+   after a yes the window draws the invoice the server answered and the day is read again */
+const pio = PD.pageIO();
+const payDlg = ref<{ bkId: string; inv?: SrvInvoice | null } | null>(null);
+const payBusy = ref(false);
+const payView = computed(() => {
+  const m = payDlg.value; const b = m ? bookingOf(m.bkId) : null; if (!m || !b) return null;
+  const ag = b.agent_id ? st.names.agents[b.agent_id] : null;
+  return PD.payView(b, ag ? { name: ag.name, payType: ag.payType } : (b.agent_id ? { name: b.agent_id, payType: null } : null), m.inv);
+});
+function openPay(row: RowVM): void {
+  try {
+    if (typeof window.laLimited === 'function' && window.laLimited('lim-bkpay')) {
+      api.toast({ kind: 'neutral', title: 'การชำระเงิน', status: 'INFO', sub: 'บัญชีนี้ไม่ได้รับสิทธิ์ดูรายละเอียดการจ่ายเงิน (ติดต่อ admin)', dur: 3500 }); return;
+    }
+  } catch { /* none */ }
+  payDlg.value = { bkId: row.bkId };
+}
+async function payCreate(): Promise<void> {
+  const m = payDlg.value, b = m ? bookingOf(m.bkId) : null; if (!m || !b || payBusy.value) return;
+  payBusy.value = true; const inv = await PD.createInvoice(pio, b); payBusy.value = false;
+  if (inv && payDlg.value === m) { m.inv = inv; payDlg.value = { ...m }; reread(); }
+}
+async function payRecord(amount: string | number, method: string): Promise<void> {
+  const m = payDlg.value, v = payView.value; if (!m || !v || v.body.kind !== 'inv' || payBusy.value) return;
+  payBusy.value = true; const inv = await PD.recordPayment(pio, v.body.invId, amount, method); payBusy.value = false;
+  if (inv && payDlg.value === m) { m.inv = inv; payDlg.value = { ...m }; reread(); }
+}
+/** legacy's check-in buttons: the van / pier check-in pages (nav, as legacy's onclick) */
+function goCheckin(view: string): void { try { window.nav?.(document.querySelector('[data-view=' + view + ']')); } catch (e) { console.warn('[laVue] open check-in page failed', e); } }
+/* + Lock seats (legacy bookingV2LockFromCalendar): the Seat Locks tab's own form, the day and (one programme on screen) its route filled in */
+const LK = useLocks();
+const lockDlg = ref<{ form: LockForm } | null>(null);
+const lockBusy = ref(false);
+const pendAsk = ref<{ routeId: string; short: ShortDay[]; run: (m: PendMode) => void } | null>(null);
+async function openLock(): Promise<void> {
+  await LK.loadNames();
+  const live = (vm.value?.trips || []).filter((t) => t.body.some((x) => x.kind === 'row') || t.pend.rows.length || t.band.locked > 0).map((t) => t.rid);
+  lockDlg.value = { form: { ...newLockForm(), scope: 'day', routeId: ui.routeId || (live.length === 1 ? live[0] : ''), date: date.value } };
+}
+async function submitLock(mode: PendMode | null = null): Promise<void> {
+  const m = lockDlg.value; if (!m || lockBusy.value || !LK.names) return;
+  const c = createReq(m.form, LK.names, mode); if ('alert' in c) { window.alert(c.alert); return; }
+  lockBusy.value = true;
+  const out = await runLock('Seat lock not saved', [c.req], { onShort: true });
+  lockBusy.value = false;
+  if (out.ok) { lockDlg.value = null; reread(); const msg = autoAdjustedMsg(out.answer); if (msg) setTimeout(() => window.alert(msg), 0); }
+  else if (out.short) pendAsk.value = { routeId: m.form.routeId, short: out.short, run: (md) => { void submitLock(md); } };
+}
+function pendGo(mode: PendMode | 'cancel'): void { const a = pendAsk.value; pendAsk.value = null; if (a && mode !== 'cancel') a.run(mode); }
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 let stop: (() => void) | null = null;
@@ -367,7 +466,7 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
               <div v-else class="bt-pair2">
                 <div class="bt-c bt-lockc"><div class="bt-ct">Seat Lock<span class="sp"></span>
                   <span v-if="vm.locked > 0" class="bt-lkbadge">{{ vm.locked }} left</span><span v-else class="bt-cnt">none left</span>
-                  <button class="bt-lkbtn" data-btlock="1" :title="tr('ล็อกที่นั่งของวันนี้') + ' · opens legacy By trip'" @click="legacy('lock seats')">&#128274; + Lock seats ↗</button>
+                  <button class="bt-lkbtn" data-btlock="1" :title="tr('ล็อกที่นั่งของวันนี้')" @click="openLock">&#128274; + Lock seats</button>
                   <button class="bt-lkbtn gh" @click="tab('locks')">All &rarr;</button></div>
                   <!-- GAP: legacy lists each holder (held / drawn, sub-groups) from its own lock records; the server's held seats per trip only here -->
                   <div class="bt-lkl"><span v-if="!vm.locked" class="bt-none2">No seat lock on this day</span><span v-else class="bt-none2">&#128274; {{ vm.locked }} held · the holders are on the Seat Locks tab</span></div></div>
@@ -388,7 +487,15 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
                       </div>
                     </div>
                     <div v-if="vm.notice.pending > 0" class="bt-nc warn"><span class="i">&#9873;</span><span><b>Pending approval</b> &middot; {{ vm.notice.pending }} booking<i>Not counted in trip totals &middot; not on van/boat job orders yet</i></span></div>
-                    <div v-if="!vm.notice.chips.length && !vm.notice.pending" class="bt-nc ok"><span class="i">&#10003;</span><span><b>Nothing pending</b><i>Vans, boats and re-confirm are all done</i></span></div>
+                    <!-- §vue7e · legacy _ckBar: the day's check-ins, each button opens that check-in page -->
+                    <div v-if="vm.notice.ck" data-ck="bar" style="display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px;padding:4px 10px;background:#F1F8F5;border:1px solid #CFE7DC;border-radius:8px">
+                      <span style="font-size:11px;font-weight:700;color:#0F6E56">&#10003; {{ tr('เช็คอินหน้างาน') }}</span>
+                      <button v-if="vm.notice.ck.vD" data-ck="van" :title="tr('ไปหน้าเช็คอินรถ')" style="font-size:10.5px;font-weight:700;color:#fff;background:#0F6E56;border:none;border-radius:6px;padding:3px 9px;cursor:pointer;font-family:inherit" @click="goCheckin('vancheckin')">{{ tr('รถ') }} {{ vm.notice.ck.vD }}/{{ vm.notice.ck.vT }}{{ vm.notice.ck.vN > 0 ? ' · No-show ' + vm.notice.ck.vN : '' }}</button>
+                      <button v-if="vm.notice.ck.pD" data-ck="pier" :title="tr('ไปหน้าเช็คอินหน้าท่า')" style="font-size:10.5px;font-weight:700;color:#fff;background:#185FA5;border:none;border-radius:6px;padding:3px 9px;cursor:pointer;font-family:inherit" @click="goCheckin('piercheckin')">{{ tr('ท่าเรือ') }} {{ vm.notice.ck.pD }}/{{ vm.notice.ck.pT }}{{ vm.notice.ck.pN > 0 ? ' · No-show ' + vm.notice.ck.pN : '' }}</button>
+                      <span style="font-size:10px;color:#5F7A70">{{ tr('ป้าย No-show อยู่บนแถว booking · ยอดจอง/ราคาไม่ถูกแก้') }}</span>
+                    </div>
+                    <div v-if="!vm.notice.chips.length && !vm.notice.pending && !vm.notice.ck" class="bt-nc ok"><span class="i">&#10003;</span><span><b>Nothing pending</b><i>Vans, boats and re-confirm are all done</i></span></div>
+                    <div v-if="vm.notice.tb" class="bt-nc warn" data-tb="notice"><span class="i">&#9973;</span><span><b>{{ tr('ออกเรือแล้วกลับเข้าท่า') }}</b> &middot; {{ vm.notice.tb.n }} booking &middot; {{ vm.notice.tb.pax }} pax<i>{{ vm.notice.tb.text }}<template v-if="vm.notice.tb.pend"> &middot; <b style="color:#A32D2D">{{ tp('รอตกลงเรื่องเงิน {0} ใบ', vm.notice.tb.pend) }}</b></template> &middot; {{ tr('คนนับว่าเดินทางแล้ว · ดูป้ายที่แถว') }}</i></span></div>
                     <div v-if="vm.notice.cxl" class="bt-nc warn" style="cursor:pointer" :title="tr('เปิดแท็บ Cancellations')" @click="tab('cancel')"><span class="i">&#10006;</span><span><b>{{ tr('ทริปยกเลิก') }}</b> &middot; {{ vm.notice.cxl.bookings }} booking &middot; {{ vm.notice.cxl.pax }} pax<i>{{ vm.notice.cxl.text }}{{ vm.notice.cxl.pending ? ' · ' + tp('รอจัดการ {0} ใบ', vm.notice.cxl.pending) : '' }} &middot; {{ tr('ไม่นับเข้ายอดวัน · ไม่ต้องจัดเรือ/รถ') }}</i></span></div>
                   </div></div>
               </div>
@@ -397,14 +504,18 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
         </div>
         <div v-if="!vm.trips.length" class="bkv2-empty"><div class="ttl">No trips{{ filtered ? ' match this filter' : ' on ' + date }}</div><div class="sub">{{ filtered ? 'Clear the filter or' : 'Pick another day in the calendar or use the arrows' }}</div></div>
         <div v-else class="t2-wrap">
-          <ByTripTrip v-for="t in vm.trips" :key="t.rid + '|' + rev" :trip="t" :date="date" :can-edit="canEdit" :picking="pick ? pick.key : ''" @open="open" @legacy="legacy" @tab="tab"
+          <ByTripTrip v-for="t in vm.trips" :key="t.rid + '|' + rev" :trip="t" :date="date" :can-edit="canEdit" :picking="pick ? pick.key : ''" :sort="sort" @sort="setSort" @open="open" @legacy="legacy" @tab="tab"
             @pick="openPick" @auto="onAuto" @clear="onClear" @unsplit="onUnsplit" @sel="onSel" @sel-clear="sel = {}" @sel-assign="onSelAssign"
             @vtick="onVtick" @vset="onVset" @vtime="onVtime" @vret="onVret" @vdisband="onVdisband" @vseq="onVseq" @vsave="onVsave" @vmove="onVmove"
             @rtime="onRtime" @rret="onRret" @same="onSame" @vunsplit="onVunsplit" @vanmode="enterVan"
-            @rc="onRc" @rc-clear="onRcClear" @rc-all="onRcAll" @restore="onRestore" />
+            @rc="onRc" @rc-clear="onRcClear" @rc-all="onRcAll" @restore="onRestore" @tb="openTb" @notify="onNotify" @pay="openPay" />
         </div>
       </div>
     </div>
+    <PayDialog v-if="payDlg && payView" :view="payView" :busy="payBusy" @close="payDlg = null" @create="payCreate" @record="payRecord" @legacy="(w) => { payDlg = null; legacy(w); }" />
+    <TurnBackDialog v-if="tbDlg" :form="tbDlg.form" :head="tbDlg.head" :has="tbDlg.has" :busy="tbBusy" @close="tbDlg = null" @save="saveTb" @remove="removeTb" />
+    <LockFormDialog v-if="lockDlg && LK.names" :form="lockDlg.form" :names="LK.names" :editing="null" :locked="false" :busy="lockBusy" @close="lockDlg = null" @submit="submitLock(null)" />
+    <PendAskDialog v-if="pendAsk && LK.names" kind="create" :route="routeName(LK.names, pendAsk.routeId)" :short="pendAsk.short" @go="pendGo" />
     <BoatPicker v-if="pick && pickVM" :vm="pickVM" :at="pick.at" @pick="onPick" @close="pick = null" @legacy="(w) => { pick = null; legacy(w); }" />
   </div>
 </template>

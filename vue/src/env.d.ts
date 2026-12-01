@@ -59,6 +59,14 @@ interface Window {
   boatCapMayRaise?: () => boolean;
   /** 08-app.js · the user may edit bookings · legacy draws the boat picker only then (bookingV2BoatPickWrap); the server checks again */
   acctCanEditBookings?: () => boolean;
+  /** 08-app.js · the sidebar's page switch · §vue7e: By trip's check-in buttons open the van / pier check-in pages with it, as legacy's do */
+  nav?: (el: Element | null) => void;
+  /** 08-app.js · the check-in screens' edit guard (shows legacy's "no permission" note when it says no) · §vue7e: the turn-back dialog opens only past it, as tbOpen */
+  ckGuard?: () => boolean;
+  /** 01-auth-sync.js · the user may edit that area · §vue7e: Notify agent asks it for 'operations', as ops/27 does; the server checks again */
+  laCanEditArea?: (area: string) => boolean;
+  /** 01-auth-sync.js · a limit the admin ticked for this login · §vue7e: 'lim-bkpay' (no payment details) keeps the pay window shut, as legacy */
+  laLimited?: (key: string) => boolean;
   /** 04-data-core.js · laT with {0} {1} … filled in */
   laTp?: (th: string, ...args: unknown[]) => string;
   /** 08-app.js · legacy's app question sheet (yes / no / cancel) · §vue7c asks the self-arrive question of a van group with it, as ops/34 does */

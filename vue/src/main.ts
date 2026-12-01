@@ -63,11 +63,11 @@ export const _test = {
     ui.detailId = id;
     return true;
   },
-  /** §vue7a · open the By trip tab on a day (every programme), as the Calendar's "Open day's bookings" does */
-  byTrip(date: string): boolean {
+  /** §vue7a · open the By trip tab on a day (every programme, or one: §vue7e), as the Calendar's "Open day's bookings" does */
+  byTrip(date: string, route: string | null = null): boolean {
     if (!mounted || mounted.view !== 'booking-vue') return false;
     const ui = useBookingUi(mounted.pinia);
-    ui.formOpen = false; ui.detailId = null; ui.routeId = null; ui.date = date; ui.tab = 'bytrip';
+    ui.formOpen = false; ui.detailId = null; ui.routeId = route; ui.date = date; ui.tab = 'bytrip';
     return true;
   },
   /** the New booking form's draft (null when closed), read-only use in tests */

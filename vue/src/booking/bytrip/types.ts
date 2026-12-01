@@ -37,7 +37,8 @@ export interface ByTripRoute {
   prep?: Prep; rows?: ByTripRow[];
   unassigned?: { boat: { bookings: number; pax: number }; van: { bookings: number; pax: number } };
   boats?: ByTripBoat[];
-  cancelled?: { reason?: string | null; note?: string | null } | null;
+  /** the closure on the trip (src/domain/weather.ts TripClosure) · §vue7e: its id reads the follow-up list (GET /v1/weather-closures/{id}) */
+  cancelled?: { closure_id?: string; reason?: string | null; note?: string | null } | null;
   cancelled_trip?: { bookings: number; pax: Heads; pending: number };
   checkin_lost?: Heads & { bookings: number; booked: number };
 }
@@ -93,6 +94,22 @@ export interface TripOps {
   /** the route upgrade in force (ops/40 §opsUpgrade → legacy trip.upg) · kind promise = a guaranteed boat */
   upgrade?: { from_route_id?: string; to_route_id?: string; to_date?: string | null; kind?: string; promised_boat_id?: string | null;
     /** §vue7d · the Pay column's upgrade chip (legacy bkUpgPayChip / bkUpgNote over ops/40's trip.upg) */ reason?: string | null; charge?: number | null; upgrade_id?: string | null } | null;
+  /** §vue7e · the check-in records (POST /operations/trip-ops/{trip}/checkins/…; legacy ops.vanCheckin / pierCheckin, slot 0 = the main part) */
+  checkins?: { van?: CheckinRec[]; pier?: CheckinRec[] } | null;
+  /** §vue7e · turn-back after departure (PUT / DELETE /operations/trip-ops/{trip}/turn-back; legacy ops.turnBack) */
+  turn_back?: TurnBack | null;
+}
+export interface CheckinRec { slot: number; checked_in_at?: string | null; actual_pax?: number | null; expected?: number | null }
+export interface TurnBack {
+  reason?: string; note?: string | null; pax?: number; at?: string; hm?: string; by?: string | null; edited_at?: string | null;
+  money?: { kind?: string; pct?: number | null; amt?: number | null; note?: string | null; by?: string | null; at?: string } | null;
+}
+/** §vue7e · the server's check-in figures on a trip (src/domain/aboard-block.ts TripAboard: only what By trip reads; legacy ckSummary / ckLostByType) */
+export interface Aboard {
+  lost?: { total?: number } | null;
+  /** the trip's own heads and those still travelling (legacy ckPaxLeft: only when the caller's heads are the trip's) */
+  booked?: { ad?: number; chd?: number; inf?: number; foc?: number } | null; left?: { ad?: number; chd?: number; inf?: number; foc?: number } | null;
+  summary?: { booked?: number; van_no_show?: number; pier_no_show?: number; no_show?: number; stage?: string; at?: string; reason_text?: string } | null;
 }
 export interface SrvTrip {
   id: string; route_id: string; service_date: string; booking_mode?: string;
@@ -101,6 +118,8 @@ export interface SrvTrip {
   ovn?: string | null; ovn_return_date?: string | null; ovn_leg?: boolean;
   subtotal?: number | null;
   operations?: TripOps | null;
+  /** §vue7e · the check-in figures the server computes on every trip it sends */
+  aboard?: Aboard | null;
 }
 export interface SrvAddOn { type: string; label?: string | null; qty?: number | null; note?: string | null; fee?: boolean }
 export interface SrvBooking {
@@ -175,3 +194,10 @@ export interface ByTripNames {
 
 /** the filters on the tab (legacy _bkV2T2Pier, _bkV2T2Family, _bkV2.filterRoute, _bkV2T2Q) */
 export interface ByTripFilter { pier: string; family: string; route: string | null; q: string }
+
+/** §vue7e · GET /v1/weather-closures/{id} · a closed trip's follow-up list (src/domain/weather.ts ClosureView, FollowUp): only what the Manage column reads */
+export interface FollowUp {
+  booking_id: string; status: 'awaiting' | 'notified' | 'resolved' | string; outcome?: string | null; new_date?: string | null; new_route_id?: string | null;
+  partner?: { name?: string; cost?: number | null; van?: string; drop_point?: string | null; drop_time?: string | null } | null;
+}
+export interface ClosureView { id: string; route_id: string; service_date: string; bookings?: FollowUp[] }
