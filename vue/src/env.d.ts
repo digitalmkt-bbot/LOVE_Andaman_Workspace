@@ -49,8 +49,8 @@ interface Window {
   laT?: (th: string) => string;
   /** 01-auth-sync.js · the pier a pier login is tied to ('' = none) · §pierScope, sent as ?pier= where legacy filters by it */
   laMyPier?: () => string;
-  /** js/booking/bookingV2Tab2Css.js · By trip's stylesheet (static text), shared by legacy's By trip and the Vue one (§vue7a) */
-  BKV2_T2_CSS?: string;
+  /** js/booking/bookingV2RenderTab2.js · legacy By trip; Vue only reads its stylesheet text from it (core/legacyCss.ts, §vue7a) */
+  bookingV2RenderTab2?: (...args: unknown[]) => unknown;
   /** 04-data-core.js · laT with {0} {1} … filled in */
   laTp?: (th: string, ...args: unknown[]) => string;
 }

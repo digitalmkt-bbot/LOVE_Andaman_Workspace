@@ -1,7 +1,7 @@
 <!-- §vue7a · Booking › By trip · date in Vue (Phase 7a, read only), beside legacy's By trip (bookingV2RenderTab2, Classic view).
      Draws from the server's views only: GET /operations/by-trip (counts, prep, boats, warnings, per-row amounts), /v1/bookings
      of the day, /operations/van-board, /v1/availability, /v1/manifest (rescheduled away) and the catalogue names (useByTrip).
-     The stylesheet is legacy's own (BKV2_T2_CSS, js/booking/bookingV2Tab2Css.js), put in this host as legacy puts it in its.
+     The stylesheet is legacy's own, read out of bookingV2RenderTab2 (core/legacyCss.ts), put in this host as legacy puts it in its.
      Every write control is shown with ↗ and opens legacy By trip on this day (laOpenBooking) until 7b–7d make it real here.
      Not in Vue yet: Compact / Layer views, the Van / Boat / Re-confirm modes (they open legacy), the Seat Lock card's
      per-holder lines, the land page's "other programmes" section. -->
@@ -10,6 +10,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { api, todayTh } from '../../core/api';
 import { onDataChange } from '../../core/changes';
 import { t as tr, tp } from '../../core/i18n';
+import { byTripCss } from '../../core/legacyCss';
 import { useBookingUi } from '../stores/useBookingUi';
 import { useByTrip } from '../stores/useByTrip';
 import { bdParts, dayVM, shiftDay, type DayInput } from './bytrip';
@@ -18,7 +19,7 @@ import ByTripTrip from './ByTripTrip.vue';
 const ui = useBookingUi();
 const st = useByTrip();
 const today = todayTh();
-const css = window.BKV2_T2_CSS || '';
+const css = byTripCss();
 const pier = ref('all');
 const family = ref('');
 const q = ref('');
