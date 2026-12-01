@@ -195,6 +195,19 @@ export interface ByTripNames {
 /** the filters on the tab (legacy _bkV2T2Pier, _bkV2T2Family, _bkV2.filterRoute, _bkV2T2Q) */
 export interface ByTripFilter { pier: string; family: string; route: string | null; q: string }
 
+/** §vue7f · GET /operations/van-stops?service_date= · a stop on a group's van (operation-backend src/domain/van-stops.ts stopView):
+    a guide riding along or something to pick up; `seats` is the server's count of the seats it takes */
+export interface VanStop {
+  id: string; service_date: string; route_id: string; group_id: string | null;
+  kind: 'staff' | 'cargo' | string; label?: string | null; pax?: number; time?: string | null; place?: string | null;
+  area_id?: string | null; area?: string | null; leg?: 'out' | 'ret' | 'both' | string; phone?: string | null; note?: string | null;
+  seats?: number; sequence?: number | null;
+  pay?: { amount?: number; who?: string; method?: string; got_at?: string | null } | null;
+}
+/** §vue7f · GET /operations/van-days?from=D&to=D · the driver / phone / plate a van has that day (legacy VANJOB_DRIVER, ops/35) */
+export interface VanDayCell { van_id: string; service_date: string; driver?: string | null; driver_phone?: string | null; plate?: string | null }
+export interface DriverDay { driver: string; phone: string; plate: string }
+
 /** §vue7e · GET /v1/weather-closures/{id} · a closed trip's follow-up list (src/domain/weather.ts ClosureView, FollowUp): only what the Manage column reads */
 export interface FollowUp {
   booking_id: string; status: 'awaiting' | 'notified' | 'resolved' | string; outcome?: string | null; new_date?: string | null; new_route_id?: string | null;

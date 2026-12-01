@@ -7,13 +7,17 @@
      By trip on this day (laOpenBooking) until 7c–7d make it real here (Upgrade ⤴ and the boat-split editor ⇆ among them).
      §vue7c · Van mode is Vue's: the VANS card, the group bars, the ✓ กลุ่ม column and the time boxes, with the day's van groups read from
      GET /operations/van-groups/day and the pools from /operations/van-board; its writes are sent as ops/34 / ops/36 send them (vanWrites.ts).
-     Still legacy's (↗): ✂ split onto vans, + จุดแวะ, the driver of the day, ⤴ whole-van upgrade, a row's zone.
+     Still legacy's (↗): ⤴ whole-van upgrade, a row's zone. (§vue7f: ✂ split, + จุดแวะ / the stop rows and the driver are Vue's.)
      §vue7d · the row money cells (money.ts), Re-confirm mode and Restore (dayWrites.ts) are Vue's.
      §vue7e · the day actions: the check-in badges, red rows and the Notice's check-in bar (dayActs.ts, from trips[].aboard), the turn-back
      badge and its dialog (PUT / DELETE /operations/trip-ops/{trip}/turn-back), a closed trip's Manage column (GET /v1/weather-closures/{id};
      Notify agent is real, Choose result… opens legacy), and + Lock seats (the Seat Locks tab's own lock form, lockForms.ts createReq).
      §vue7e · the Pay chip's window (payDialog.ts: issue the invoice, record a payment; its slips and document stay legacy's ↗) and the
      Agency / Zone header sort.
+     §vue7f · the van editors (editors.ts / editWrites.ts): the stop rows under their groups with + จุดแวะ (N) and แก้ (the stop form:
+     POST / PATCH / DELETE /operations/van-stops, van_over_capacity → "Add anyway?"), the driver / phone / plate boxes of the day (PUT
+     /operations/van-days/{date}/{van}) and ✂ split onto vans (POST /operations/trip-ops/{trip}/van-split), read from GET /operations/van-stops
+     and /operations/van-days.
      Not in Vue yet: Compact / Layer views, the Seat Lock card's
      per-holder lines, the land page's "other programmes" section. -->
 <script setup lang="ts">
@@ -45,6 +49,10 @@ import { createReq, newLockForm, type LockForm } from '../locks/lockForms';
 import { autoAdjustedMsg, runLock, type PendMode, type ShortDay } from '../locks/lockActions';
 import { routeName } from '../locks/locks';
 import type { DetailBooking } from '../detail/types';
+import StopDialog from './StopDialog.vue';
+import VanSplitDialog from './VanSplitDialog.vue';
+import { areaGroups, DRIVER_FIELD, editStopForm, newStopForm, splitPool, splitSet, sumHeads, type SplitForm, type SplitKey, type StopForm } from './editors';
+import * as EW from './editWrites';
 
 const ui = useBookingUi();
 const st = useByTrip();
@@ -72,7 +80,7 @@ const inp = computed<DayInput | null>(() => {
     date: date.value, today, land: false, srv: a.srv, bookings: a.bookings, board: a.board, avail: a.avail,
     cat: { routes: a.routes, families: st.families }, names: st.names, ghosts: a.ghosts,
     filter: { pier: pier.value, family: family.value, route: ui.routeId, q: q.value },
-    pfm: a.pfm, sales: a.sales, rc: rcMode.value, follow: a.follow, sort: sort.value,
+    pfm: a.pfm, sales: a.sales, rc: rcMode.value, follow: a.follow, sort: sort.value, stops: a.stops, drivers: a.drivers,
   };
 });
 /* §vue7c · Van mode: on, the ticked rows (alloc key → tick order) and the day's van groups (GET /operations/van-groups/day) */
@@ -299,6 +307,62 @@ async function submitLock(mode: PendMode | null = null): Promise<void> {
 }
 function pendGo(mode: PendMode | 'cancel'): void { const a = pendAsk.value; pendAsk.value = null; if (a && mode !== 'cancel') a.run(mode); }
 
+/* ── §vue7f · the van editors (editWrites.ts, as ops/35 / ops/34 send them); after a yes the day is read again; a refusal keeps the dialog ── */
+const canOps = (): boolean => { try { return typeof window.laCanEditArea !== 'function' || window.laCanEditArea('operations'); } catch { return true; } };
+const routeNameOf = (rid: string): string => st.days[key.value]?.routes.find((r) => r.id === rid)?.name || rid;
+const stopDlg = ref<StopForm | null>(null);
+const stopBusy = ref(false);
+const stopAreas = computed(() => areaGroups(st.names));
+/** legacy vsOpen(date, rid, {vanId, vanGroup, zone}): a new stop on the group's van (the group by its server id here) */
+function onStopNew(rid: string, sid: string): void { stopDlg.value = newStopForm(date.value, rid, routeNameOf(rid), sid); }
+/** legacy vsEditOpen */
+function onStopEdit(id: string): void {
+  const s = (ans.value?.stops || []).find((x) => x.id === id);
+  if (!s) { window.alert('Stop not found'); return; }
+  stopDlg.value = editStopForm(s, routeNameOf(s.route_id), st.names);
+}
+async function saveStopDlg(): Promise<void> {
+  const f = stopDlg.value; if (!f || stopBusy.value || !canOps()) return;
+  stopBusy.value = true; const ok = await EW.saveStop(vio, f, st.names, (m) => window.alert(m)); stopBusy.value = false;
+  if (ok && stopDlg.value === f) { stopDlg.value = null; reread(); }
+}
+async function removeStopDlg(): Promise<void> {
+  const f = stopDlg.value; if (!f || !f.id || stopBusy.value || !canOps()) return;
+  stopBusy.value = true; const ok = await EW.deleteStop(vio, f.id, f.label, f.place); stopBusy.value = false;
+  if (ok && stopDlg.value === f) { stopDlg.value = null; reread(); }
+}
+/* the driver of the day (legacy vanJobsSetDriver, ops/35): typed key by key, the fields typed since the last send go 700 ms after the last key */
+const drvDraft: Record<string, Record<string, string | null>> = {};
+const drvTimer: Record<string, ReturnType<typeof setTimeout>> = {};
+function onDrv(vid: string, field: 'driver' | 'phone' | 'plate', value: string): void {
+  const k = DRIVER_FIELD[field]; if (!k || !vid || !canOps()) return;
+  const d = date.value, dk = d + '::' + vid;
+  (drvDraft[dk] = drvDraft[dk] || {})[k] = String(value).trim() || null;
+  if (drvTimer[dk]) clearTimeout(drvTimer[dk]);
+  drvTimer[dk] = setTimeout(() => {
+    delete drvTimer[dk];
+    const body = drvDraft[dk]; delete drvDraft[dk];
+    void EW.putDriver(vio, d, vid, body).then((ok) => { if (!ok) rev.value++; });
+  }, 700);
+}
+/* ✂ split a booking onto two vans (legacy bookingV2VanSplit → its dialog → bookingV2SplitApply, ops/34) */
+const splitDlg = ref<SplitForm | null>(null);
+const splitBusy = ref(false);
+function onVsplit(row: RowVM): void {
+  const b = bookingOf(row.bkId); if (!b) return;
+  if (['cancelled', 'cancelled_weather', 'rejected'].includes(b.status)) { VW.refuse(vio, 'Split not done', 'This booking is ' + b.status); return; }
+  const t = tripOf(b, date.value, row.rid) || tripOf(b, date.value);
+  const p = splitPool(b, t);
+  if (sumHeads(p.pool) < 2) { api.toast({ kind: 'error', title: 'แยกไม่ได้', sub: 'ส่วนนี้เหลือคนเดียว' }); return; }
+  splitDlg.value = { bkId: b.id, tripId: t?.id || '', lead: b.lead_pax || b.external_id || b.id, pool: p.pool, again: p.again, mv: { ad: 0, chd: 0, inf: 0, foc: 0 } };
+}
+function splitSetK(k: SplitKey, v: string | number): void { if (splitDlg.value) splitDlg.value = splitSet(splitDlg.value, k, v); }
+async function splitApply(): Promise<void> {
+  const m = splitDlg.value; if (!m || splitBusy.value) return;
+  splitBusy.value = true; const ok = await EW.vanSplit(vio, m); splitBusy.value = false;
+  if (ok && splitDlg.value === m) { splitDlg.value = null; reread(); }
+}
+
 let timer: ReturnType<typeof setTimeout> | null = null;
 let stop: (() => void) | null = null;
 onMounted(() => {
@@ -508,11 +572,14 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
             @pick="openPick" @auto="onAuto" @clear="onClear" @unsplit="onUnsplit" @sel="onSel" @sel-clear="sel = {}" @sel-assign="onSelAssign"
             @vtick="onVtick" @vset="onVset" @vtime="onVtime" @vret="onVret" @vdisband="onVdisband" @vseq="onVseq" @vsave="onVsave" @vmove="onVmove"
             @rtime="onRtime" @rret="onRret" @same="onSame" @vunsplit="onVunsplit" @vanmode="enterVan"
-            @rc="onRc" @rc-clear="onRcClear" @rc-all="onRcAll" @restore="onRestore" @tb="openTb" @notify="onNotify" @pay="openPay" />
+            @rc="onRc" @rc-clear="onRcClear" @rc-all="onRcAll" @restore="onRestore" @tb="openTb" @notify="onNotify" @pay="openPay"
+            @stop-new="onStopNew" @stop-edit="onStopEdit" @drv="onDrv" @vsplit="onVsplit" />
         </div>
       </div>
     </div>
     <PayDialog v-if="payDlg && payView" :view="payView" :busy="payBusy" @close="payDlg = null" @create="payCreate" @record="payRecord" @legacy="(w) => { payDlg = null; legacy(w); }" />
+    <StopDialog v-if="stopDlg" :form="stopDlg" :areas="stopAreas" :busy="stopBusy" @close="stopDlg = null" @save="saveStopDlg" @remove="removeStopDlg" />
+    <VanSplitDialog v-if="splitDlg" :form="splitDlg" :busy="splitBusy" @close="splitDlg = null" @set="splitSetK" @apply="splitApply" />
     <TurnBackDialog v-if="tbDlg" :form="tbDlg.form" :head="tbDlg.head" :has="tbDlg.has" :busy="tbBusy" @close="tbDlg = null" @save="saveTb" @remove="removeTb" />
     <LockFormDialog v-if="lockDlg && LK.names" :form="lockDlg.form" :names="LK.names" :editing="null" :locked="false" :busy="lockBusy" @close="lockDlg = null" @submit="submitLock(null)" />
     <PendAskDialog v-if="pendAsk && LK.names" kind="create" :route="routeName(LK.names, pendAsk.routeId)" :short="pendAsk.short" @go="pendGo" />

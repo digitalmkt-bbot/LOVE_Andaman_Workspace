@@ -6,8 +6,9 @@
    stored fields and the gap is named where it is read (GAP:). Pure functions: unit-tested in bytrip.test.ts. */
 import type {
   AvailRow, ByTripBoat, ByTripDay, ByTripFilter, ByTripNames, ByTripRoute, ByTripRow, FamilyInfo, FollowUp, Heads, PfmRow, RouteInfo,
-  SrvBooking, SrvTrip, TourSale, VanBoard, VanDay, VanPart,
+  SrvBooking, SrvTrip, TourSale, VanBoard, VanDay, VanPart, VanStop, DriverDay,
 } from './types';
+import { driverInfo, stopRowVM, stopSeatsOut, stopsOf, type StopRowVM } from './editors';
 import { boatCap, boatLoad, selOptions, splitsOn, upgradeOn } from './boats';
 import { dragOrder, finalText, groupsOf, ownPick, partTime, retOptions, retPool, vanOptions, vanRef, type Opt } from './vans';
 import { moneyChips, moneyOf, type ChipVM, type MoneyVM } from './money';
@@ -190,6 +191,8 @@ export interface DayInput {
   follow?: Record<string, FollowUp>;
   /** §vue7e · the Agency / Zone header sort (legacy _bkV2T2Sort, bookingV2Tab2SetSort) */
   sort?: { col: 'agency' | 'zone' | ''; dir: 'asc' | 'desc' };
+  /** §vue7f · the day's van stops (GET /operations/van-stops) and each van's driver / phone / plate of the day (GET /operations/van-days) */
+  stops?: VanStop[]; drivers?: Record<string, DriverDay>;
 }
 /** legacy _sortVal / _rowCmp: by the agent's name, or by the booking's pickup area as typed, lower case */
 export function rowCmp(inp: DayInput): ((a: DayRow, b: DayRow) => number) | null {
@@ -847,7 +850,12 @@ function vanRowVM(inp: DayInput, a: Alloc, rid: string, sel: boolean, vx: RowVan
 
 export type BodyItem =
   | { kind: 'zband'; z: string; label: string; color: string; bookings: number; pax: number; charter: boolean; cbd: string; boats: { name: string; text: string }[] }
-  | { kind: 'grp'; g: number; vanName: string; color: string; retName: string; plate: string; driver: string; phone: string; count: string }
+  | { kind: 'grp'; g: number; vanName: string; color: string; retName: string; plate: string; driver: string; phone: string; count: string;
+      /** §vue7f · the group's server id and van (its + จุดแวะ), its stops (N), the stops' seats beside the customers (legacy's
+          "(ลูกค้า X + ติดรถ Y)"), the pickup time, and the day's plate / driver pins (legacy _pin) */
+      head: string; sid: string; vid: string; stopN: number; stopSeats: number; gpax: number; gtime: string; plateOv: boolean; drvOv: boolean }
+  /** §vue7f · a van stop under its group (legacy _vsGrpRows, tr.t2-vsrow) */
+  | { kind: 'stop'; s: StopRowVM }
   /** §vue7c · Van mode's group bar (legacy §vgBar tr.vgb) */
   | { kind: 'vgb'; vg: VanGroupVM }
   | { kind: 'unhd'; n: number; pax: number; /** Van mode: legacy's hint replaces the button */ hint?: boolean }
@@ -866,6 +874,8 @@ export interface VanGroupVM {
   gseat: number; gpax: number; stopSeats: number; cap: number; over: boolean; capPct: number; n: number;
   vanOpts: Opt[]; ctime: string; retOpts: Opt[]; rvid: string; hasSeq: boolean; noPool: boolean;
   driver: { driver: string; phone: string; plate: string; partner: boolean } | null;
+  /** §vue7f · the day's override in the driver boxes (legacy VANJOB_DRIVER date::van: the boxes' values) · the stops (N) on + จุดแวะ */
+  drvDay: DriverDay; stopN: number;
   /** legacy "รถปนกัน": the distinct vans of the group's rows (one van per group on the server, so never more than one) */
   conf: string[];
 }
@@ -940,6 +950,7 @@ export function vanGroupVM(inp: DayInput, alist: Alloc[], g: number, z: string, 
     retOpts: retOptions(names, board, retPool(board, rid, z), rvid, 'กลับคันเดิม', 'กลับ: '), rvid,
     hasSeq: mem.some((a) => a.seq > 0), noPool: !((board?.routes || []).find((r) => r.route_id === rid)?.pool?.outbound || []).length,
     driver: v ? { driver: v.driver, phone: v.phone, plate: v.plate, partner: v.partner } : null,
+    drvDay: { driver: '', phone: '', plate: '', ...((vid && inp.drivers?.[vid]) || {}) }, stopN: vid ? stopsOf(inp.stops, sid).length : 0,
     conf: vans.length > 1 ? vans.map((id) => vanRef(names, board, id).name) : [],
   };
 }
@@ -1170,20 +1181,29 @@ export function tripVM(inp: DayInput, rows: Rows, rid: string, bm: BoatMode | nu
         if (grouped && a.g !== pg) {
           if (inUn) { body.push({ kind: 'sp' }); inUn = false; }
           if (a.g > 0 && vanOn) {
-            body.push({ kind: 'vgb', vg: vanGroupVM(inp, alist, a.g, z, rid, gcolor[a.g] || ['#EEEDF0', '#555'], vd) });
+            const vg = vanGroupVM(inp, alist, a.g, z, rid, gcolor[a.g] || ['#EEEDF0', '#555'], vd);
+            body.push({ kind: 'vgb', vg });
+            if (vg.vid) stopsOf(inp.stops, vg.sid).forEach((st) => body.push({ kind: 'stop', s: stopRowVM(st, names) }));
           } else if (a.g > 0) {
             const mem = alist.filter((x) => x.g === a.g);
             const vid = mem.find((x) => x.vanId)?.vanId || '';
             const ret = mem.map((x) => x.retVanId).find((rv) => rv && rv !== vid) || '';
             const v = vid ? names.vans[vid] : null;
             const gpax = mem.reduce((n, x) => n + x.head, 0);
+            // §vue7f · the group's server id (its members' van part), its stops and the seats they take on the way out (legacy vsSeatsOfVan)
+            const sid = mem.map((x) => partOf(x)?.group?.id || '').find(Boolean) || '';
+            const gst = vid ? stopsOf(inp.stops, sid) : [], vsSeat = stopSeatsOut(gst), gseat = gpax + vsSeat;
+            const rd = driverInfo({ driver: String(v?.driver || ''), phone: String(v?.phone || ''), plate: String(v?.plate || '') }, vid ? inp.drivers?.[vid] : null);
             const selfN = mem.filter((x) => x.r.bk.pickup_self), sP = selfN.reduce((n, x) => n + x.head, 0);
             const rN = selfN.filter((x) => x.r.bk.drop?.self_return || !x.r.bk.drop?.separate).length, rP = selfN.filter((x) => x.r.bk.drop?.self_return || !x.r.bk.drop?.separate).reduce((n, x) => n + x.head, 0);
-            // GAP: legacy adds the van's extra stops' seats (vsSeatsOfVan) and the day's driver / plate overrides (vanJobsDriverInfo)
-            const gtime = (mem.map((x) => ((x.split && x.pick && !x.pick.main && (x.pick.hotel || x.pick.areaId)) ? x.pick.time : '') || String(x.r.t?.operations?.pickup_final_text || '')).find(Boolean)) || '';
-            const count = (selfN.length ? `ขาไป ${mem.length - selfN.length} ราย ${gpax - sP} pax · ขากลับ ${mem.length - rN} ราย ${gpax - rP} pax` : `${mem.length} ราย · ${gpax} pax`) + (gtime ? ' · ' + gtime : '');
+            // legacy _aTime: a split part's own pickup time, else the booking's final pickup (the same reading as Van mode's bar)
+            const gtime = mem.map((x) => (x.split && !x.bsplit ? partTime(partOf(x)) : '') || finalText(x.r.t)).find(Boolean) || '';
+            const head = selfN.length ? `ขาไป ${mem.length - selfN.length} ราย ${gseat - sP} pax · ขากลับ ${mem.length - rN} ราย ${gseat - rP} pax` : `${mem.length} ราย · ${gseat} pax`;
             body.push({ kind: 'grp', g: a.g, vanName: vid ? (v?.name || vid) : '', color: (gcolor[a.g] || ['#EEEDF0', '#555'])[1], retName: ret ? (names.vans[ret]?.name || ret) : '',
-              plate: vid ? String(v?.plate || '') : '', driver: vid ? String(v?.driver || '') : '', phone: vid ? String(v?.phone || '') : '', count });
+              plate: vid ? rd.plate : '', driver: vid ? rd.driver : '', phone: vid ? rd.phone : '', count: head + (gtime ? ' · ' + gtime : ''), head,
+              sid, vid, stopN: gst.length, stopSeats: vsSeat, gpax, gtime, plateOv: rd.plateOverride, drvOv: rd.override && !rd.plateOverride });
+            // §vue7f · the group's stops right under its header (legacy _grpHeaderRow(g) + _vsGrpRows(g))
+            gst.forEach((st) => body.push({ kind: 'stop', s: stopRowVM(st, names) }));
           } else if (unN.length) {
             body.push({ kind: 'sp' }); body.push({ kind: 'unhd', n: unN.length, pax: unN.reduce((n, x) => n + x.head, 0), hint: vanOn }); inUn = true;
           } else if (ownN.length) {

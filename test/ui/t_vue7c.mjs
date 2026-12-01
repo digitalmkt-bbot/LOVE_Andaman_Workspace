@@ -6,7 +6,7 @@
 // [1] Van mode drawn row by row like legacy's (group bars with their selects, the ✓ กลุ่ม column, time boxes), the mode cards and the
 // VANS card, on two days. [2] each write made real: legacy's question and request, then Vue's, compared (method / path / headers /
 // body), then Vue reads the day again after a yes. [3] a refusal changes nothing; stale_version on the drag order reads again.
-// [4] what stays legacy's opens legacy By trip on that day.
+// [4] what stays legacy's opens legacy By trip on that day (✂ split, + จุดแวะ and the driver are Vue's since §vue7f: t_vue7f).
 import fs from 'node:fs';
 import path from 'node:path';
 import { open, goView, ROOT } from './_harness.mjs';
@@ -433,9 +433,6 @@ await same('the drag order refused as stale: the server\'s message, the day read
 
 console.log('[4] what stays legacy\'s opens legacy By trip on that day');
 const still = [
-  ['✂ split a booking onto two vans', VROW('Cara Nogroup') + '.querySelector("[data-vr=split]")'],
-  ['+ จุดแวะ of a group with a van', VBAR(1) + '.querySelector("[data-vg=stop]")'],
-  ['the driver of a group\'s van', VBAR(1) + '.querySelector("[data-vg=driver]")'],
   ['⤴ Upgrade the whole van', VBAR(1) + '.querySelector("[data-upgvan]")'],
 ];
 for (const [what, a] of still) {

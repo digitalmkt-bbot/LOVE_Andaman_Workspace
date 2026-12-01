@@ -3,7 +3,7 @@
    again after a save that can touch that day (core/changes.ts, debounced by the tab). */
 import { defineStore } from 'pinia';
 import { api } from '../../core/api';
-import type { AvailRow, ByTripDay, ClosureView, FollowUp, ByTripNames, FamilyInfo, PfmRow, RouteInfo, SrvBooking, TourSale, VanBoard, VanDay } from '../bytrip/types';
+import type { AvailRow, ByTripDay, ClosureView, DriverDay, FollowUp, ByTripNames, FamilyInfo, PfmRow, RouteInfo, SrvBooking, TourSale, VanBoard, VanDay, VanDayCell, VanStop } from '../bytrip/types';
 
 export interface DayAnswers {
   srv: ByTripDay | null;
@@ -17,6 +17,10 @@ export interface DayAnswers {
   sales: TourSale[];
   /** §vue7e · a closed trip's follow-up list (GET /v1/weather-closures/{closure_id}, one read per closed route), by booking id */
   follow: Record<string, FollowUp>;
+  /** §vue7f · the day's van stops (GET /operations/van-stops?service_date=, the server's order) and each van's driver / phone / plate of
+      the day (GET /operations/van-days?from=D&to=D, legacy VANJOB_DRIVER) */
+  stops: VanStop[];
+  drivers: Record<string, DriverDay>;
 }
 
 const MAX_PAGES = 20;
@@ -72,7 +76,7 @@ export const useByTrip = defineStore('byTrip', {
           }
           return all;
         };
-        const [srv, list, board, av, rt, pfm, sales] = await Promise.all([
+        const [srv, list, board, av, rt, pfm, sales, stp, vdays] = await Promise.all([
           api.get<ByTripDay>('/operations/by-trip', { date, land: land ? 'true' : '' }),
           bookings(),
           api.get<VanBoard>('/operations/van-board', { date }).catch(() => null),
@@ -80,7 +84,13 @@ export const useByTrip = defineStore('byTrip', {
           api.get<{ routes?: RouteInfo[] }>('/v1/routes', { from: date, to: date }),
           api.get<{ rows?: PfmRow[] }>('/v1/pfm', { date }).catch(() => null),
           api.get<{ tour_sales?: TourSale[] }>('/v1/tour-sales', { date }).catch(() => null),
+          api.get<{ stops?: VanStop[] }>('/operations/van-stops', { service_date: date }).catch(() => null),
+          api.get<{ days?: VanDayCell[] }>('/operations/van-days', { from: date, to: date }).catch(() => null),
         ]);
+        const drivers: Record<string, DriverDay> = {};
+        ((vdays && vdays.days) || []).forEach((c) => {
+          if (c && c.van_id && c.service_date === date && (c.driver || c.driver_phone || c.plate)) drivers[c.van_id] = { driver: c.driver || '', phone: c.driver_phone || '', plate: c.plate || '' };
+        });
         // legacy's "Rescheduled away" ghosts come with each route's manifest (rescheduled_away), read once for the day
         const rids = [...new Set((srv?.routes || []).map((r) => r.route_id))];
         const mans = await Promise.all(rids.map((r) => api.get<{ rescheduled_away?: SrvBooking[] }>('/v1/manifest', { date, route_id: r }).catch(() => null)));
@@ -92,7 +102,8 @@ export const useByTrip = defineStore('byTrip', {
         const seen = new Set<string>(), ghosts: SrvBooking[] = [];
         mans.forEach((m) => ((m && m.rescheduled_away) || []).forEach((b) => { if (b && !seen.has(b.id)) { seen.add(b.id); ghosts.push(b); } }));
         this.days[k] = { srv: srv && srv.day ? srv : null, bookings: list, board: board || null, avail: (av && av.days) || [], routes: (rt && rt.routes) || [], ghosts,
-          pfm: (pfm && pfm.rows) || [], sales: (sales && sales.tour_sales) || [], follow };
+          pfm: (pfm && pfm.rows) || [], sales: (sales && sales.tour_sales) || [], follow,
+          stops: ((stp && stp.stops) || []).filter((s) => s && s.id && s.service_date === date), drivers };
         delete this.error[k];
       } catch (e) {
         this.error[k] = (e as Error)?.message || String(e);
