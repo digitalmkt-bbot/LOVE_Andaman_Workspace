@@ -298,8 +298,11 @@ function _opsDropBookingAggregates(){
   Object.keys(_opsBookingRanges).forEach(function(k){ if(k.indexOf('summary')===0||k==='all'||k.indexOf('recent|')===0) delete _opsBookingRanges[k]; });
 }
 /* Local writes that move OTHER bookings' fields on the server (check-in, van arrival, trip arrangement, deployments,
-   pickups): the loaded days are re-read on next use, as before. */
-var OPS_WRITE_DROPS_RANGES=/^(trip-|van-arrival|deployments|pickup|booking-reconfirm-all)/;
+   pickups): the loaded days are re-read on next use, as before.
+   §ckNoDayReload (2026-12-01) · a check-in command (trip-checkin) is NOT one of them: it changes one booking, and its answer
+   (res.trip) is already merged into that booking. Dropping the ranges made every pier / van tick re-read the whole day
+   (GET /v1/bookings?from=D&to=D) and redraw the whole screen a second time when it landed: the "กระตุก" after each tick. */
+var OPS_WRITE_DROPS_RANGES=/^(trip-(?!checkin)|van-arrival|deployments|pickup|booking-reconfirm-all)/;
 var OPS_WRITE_BOOKING=/^(booking|doc-check|invoice|deposit|refund)/;
 var _opsRemoteBookingIds=Object.create(null), _opsRemoteBookingSince=null, _opsRemoteBookingTimer=null;
 function _opsRemoveBooking(id){

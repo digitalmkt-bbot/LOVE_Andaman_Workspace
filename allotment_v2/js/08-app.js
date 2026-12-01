@@ -2934,11 +2934,13 @@ window._laRerender=function(){
       if(_fe && _fe.focus){ _fe.focus(); if(_fsel && _fe.setSelectionRange) _fe.setSelectionRange(_fsel[0], _fsel[1]); } }catch(e){} }
     _laScrollBack(inner);
     var _held=_laAnchorBack(_anc);
+    var _pckH=(v==='piercheckin'||v==='landcheckin')?(typeof pckHostEl==='function'?pckHostEl():null):null;   /* §ckAnchor */
+    if(_pckH) pckAnchorBack(_pckH);
     setTimeout(function(){ try{
       if(_laUserMoveAt>=_t0) return;     /* §scrollYank · ผู้ใช้เลื่อนต่อเองแล้ว · ห้ามดึงกลับ */
-      if(_held && _laAnchorBack(_anc)){ _laScrollBack(inner); return; }
+      if(_held && _laAnchorBack(_anc)){ _laScrollBack(inner); if(_pckH) pckAnchorBack(_pckH); return; }
       var m2=document.querySelector('main'); if(m2&&sc) m2.scrollTop=sc; if(scw) window.scrollTo(0,scw);
-      _laScrollBack(inner); }catch(e){} }, 60);
+      _laScrollBack(inner); if(_pckH) pckAnchorBack(_pckH); }catch(e){} }, 60);
   }catch(e){}
 };
 // One-time reconcile: FOC already approved but status stuck in pending/quote (e.g. edited after approval) → Confirmed
@@ -13695,13 +13697,20 @@ function ckTap(bkId, date, kind, el){
   var cls=el && el.classList, flip=function(){ try{
       if(cls.contains('ck-ck')) cls.toggle('on'); else if(cls.contains('pck-ok')) cls.toggle('off'); }catch(_){} };
   if(cls){ flip(); try{ el.style.opacity='.55'; el.style.cursor='progress'; el.style.pointerEvents='none'; }catch(_){} }
+  /* §ckTapWait (2026-12-01) · "ติ๊กไม่ค่อยลง" · on operation-backend ckToggle answers a Promise (it waits for the server).
+     The finally below used to run at once: the button flipped back to unticked one frame after the press and stayed so
+     until the answer and the redraw (~1-2 s on the pier PCs), and _ckTapPend was already free, so a second press sent a
+     second check-in (= untick). Now the button keeps its pressed look and the row stays locked until the answer. */
+  var done=function(){
+    delete _ckTapPend[k]; _ckTapDone[k]=performance.now();
+    /* ไม่ได้วาดใหม่ (ไม่มีสิทธิ์ · ค้างเงินแล้วเด้งกล่องเตือน · หาใบไม่เจอ · เซิร์ฟเวอร์ปฏิเสธ) → คืนปุ่มเป็นเหมือนเดิม */
+    if(cls && el.isConnected){ flip(); try{ el.style.opacity=''; el.style.cursor=''; el.style.pointerEvents=''; }catch(_){} }
+  };
   var run=function(){
-    try{ ckToggle(bkId, date, kind); }
-    finally{
-      delete _ckTapPend[k]; _ckTapDone[k]=performance.now();
-      /* ไม่ได้วาดใหม่ (ไม่มีสิทธิ์ · ค้างเงินแล้วเด้งกล่องเตือน · หาใบไม่เจอ) → คืนปุ่มเป็นเหมือนเดิม */
-      if(cls && el.isConnected){ flip(); try{ el.style.opacity=''; el.style.cursor=''; el.style.pointerEvents=''; }catch(_){} }
-    }
+    var r;
+    try{ r=ckToggle(bkId, date, kind); }
+    catch(err){ done(); throw err; }
+    if(r && typeof r.then==='function') r.then(done, done); else done();
   };
   if(typeof requestAnimationFrame==='function') requestAnimationFrame(function(){ setTimeout(run,0); });
   else setTimeout(run,0);
@@ -14524,7 +14533,7 @@ function ckRowHtml(r, date, kind, extraHtml){
    +'<td><span class="ck-vch" title="'+e(b.voucherRef||b.code||'')+'">'+e(b.voucherRef||b.code||'—')+'</span></td>'
    +agCell
    +'<td>'+(by?'<span class="ck-by" title="ผู้บันทึก booking · '+e(by)+'">'+e(by)+'</span>':'<span class="ck-dim">—</span>')+'</td>'
-   +'<td><span class="ck-lead" style="background:'+((b.ops&&b.ops.reconfirm&&b.ops.reconfirm.status&&typeof rcStateColor==='function')?rcStateColor(b.ops.reconfirm.status):'#F6E27A')+'">'+e(b.leadPax||'—')+'</span>'
+   +'<td><span class="ck-lead" style="background:'+((b.ops&&b.ops.reconfirm&&b.ops.reconfirm.status&&typeof rcStateColor==='function')?rcStateColor(b.ops.reconfirm.status):'#F6E27A')+'">'+e((_sp&&!_sp.main&&String(_sp.altWho||'').trim())||b.leadPax||'—')+'</span>'   /* §partOwn */
      +(phone?'<div><a class="ck-tel" href="tel:'+e(String(phone).split(/[,;\/]|\sหรือ\s/)[0].replace(/[^0-9+]/g,''))+'" onclick="event.stopPropagation()" title="โทรหาลูกค้า · '+e(phone)+'"><span class="ck-telic">&#128222;</span> '+e(phone)+'</a></div>':'')+'</td>'
    +(function(){ var L=(typeof ckLostByType==='function')?ckLostByType(b,date):null;
        return ['ad','chd','inf','foc'].map(function(k){
@@ -14536,8 +14545,8 @@ function ckRowHtml(r, date, kind, extraHtml){
        }).join(''); })()
    +'<td>'+ckTimeChip(tst, time, kind)+'</td>'
    +'<td><span class="ck-pick">'+e(pickup)+'</span>'+(function(){
-       // §retVan · รถขากลับของแถวนี้ · เงียบไว้ถ้ากลับคันเดิมโดยปริยาย
-       var _d=(typeof pckJobDrop==='function')?pckJobDrop(b,date):null; if(!_d) return '';
+       // §retVan · รถขากลับของแถวนี้ · เงียบไว้ถ้ากลับคันเดิมโดยปริยาย · §partOwn: ของจุดรับย่อยของแถวนี้
+       var _d=_sp?pckPartDrop(b,date,_sp):((typeof pckJobDrop==='function')?pckJobDrop(b,date):null); if(!_d) return '';
        var _w=(_d.van&&_d.van.kind==='pending');
        return '<div class="ck-retl" title="'+e((_d.t?('ส่ง '+_d.t):'')+(_d.van?((_d.t?' · ':'')+ckRetVanTxt(_d.van)):''))+'" style="margin-top:3px;font-size:10px;font-weight:700;line-height:1.35;'
          +'color:'+(_w?'#A32D2D':(_d.self?'#7a7972':(_d.ovn?'#5B289A':'#633806')))+'">'
@@ -17561,6 +17570,7 @@ function vckHeadCSS(){
   +'@media (max-width:1100px){'+H+' .vkh-grid{grid-template-columns:1fr}'+H+' .vkh-brand{display:none}}';
 }
 function renderVanCheckin(){
+  if(ckHoldDraw('van')) return;   /* §ckHoldDraw */
   var host=document.getElementById('vancheckin-host'); if(!host) return;
   /* §vckStay (2026-10-09) · "Van Check-in ติ๊กแล้วเด้ง" · ตารางเลื่อนอยู่ในกล่องของตัวเอง (.vck-tw)
      ติ๊กแล้ว ckAfter วาดใหม่ทั้งหน้า กล่องใหม่เริ่มที่บนสุด · ckAfter คืนแค่ตำแหน่งของหน้าจอ ไม่ใช่ของกล่อง
@@ -19982,6 +19992,9 @@ function pckNameTdAttr(r, sheet){
 function pckNameCell(r, sheet){
   var e=ckEsc, b=r.b;
   var list=pckNameList(b);
+  /* §partOwn · แถวของจุดรับย่อย · ชื่อเจ้าของจุดขึ้นก่อนและไฮไลต์ ไม่ใช่ชื่อหัวใบทุกแถว */
+  var _who=String((r && r._pickWho)||'').trim();
+  if(_who) list=[_who].concat(list.filter(function(n){ return String(n||'').trim()!==_who; }));
   var open=!!_pckOpenNames[b.id];
   /* §pckLock · ในโหมดตารางโชว์ชื่อหัวใบคนเดียว ที่เหลือกดปุ่ม "+N คน" แล้วกางลงมา
      ตารางไว้กวาดสายตาหาแถว ไม่ใช่ไว้อ่านรายชื่อ · การ์ดยังโชว์ถึง PCK_MAX_NAMES เหมือนเดิม */
@@ -20116,8 +20129,8 @@ function pckMgCore(r, b, date, kd, on, ck, actual, sheet){
 // แล้วเอาที่ว่างไปให้ชื่อผู้โดยสาร · add-on · เงิน · ปุ่มเช็คอิน
 // §pierDrop (2026-08-03) · จุดส่งของหน้าเช็คอิน · ใช้ pckJobDrop ตัวเดียวกับใบงานไกด์
 //   หน้าท่าเป็นจุดสุดท้ายที่แก้ทันก่อนเรือออก — ถ้าไม่เห็นตรงนี้ก็ไม่มีที่ไหนให้เห็นอีก
-function pckDropHtml(b, date){
-  var d = (typeof pckJobDrop === 'function') ? pckJobDrop(b, date) : null;
+function pckDropHtml(b, date, sp){
+  var d = sp ? pckPartDrop(b, date, sp) : ((typeof pckJobDrop === 'function') ? pckJobDrop(b, date) : null);   /* §partOwn */
   if(!d) return '';
   return '<div class="pck-drop' + (d.self ? ' self' : '') + (d.ovn ? ' ovn' : '') + '" title="' + (d.ovn ? 'ลูกค้าค้างคืนบนเกาะ · ไม่กลับวันนี้ · รถส่งกลับเป็นงานของวันกลับ' : 'จุดส่งขากลับ · รถที่พากลับ') + '">'
        + (d.t ? ('&#8627; ส่ง ' + ckEsc(d.t)) : '')
@@ -20570,7 +20583,7 @@ function pckRowHtml(r, date, sheet){
           : ckTimeChip(tst, time, 'pier'))+'</td>'
         +'<td class="pcs-pk">'+((typeof bkB2cOvrChip==='function')?bkB2cOvrChip(b):'')+(pickup?('<span class="ck-pick">'+(r._ovnBack?'&#8627; ส่ง ':'')+e(pickup)+'</span>'):'<span class="ck-dim">—</span>')
           +(r.priv?' <span class="pcs-prv" title="รถเหมา · ไม่แชร์">เหมา'+(r.priv.qty>1?(' ×'+r.priv.qty):'')+'</span>':'')
-          +pckDropHtml(b, date)
+          +pckDropHtml(b, date, r.vsp)
           +(r._ovnBack&&r._ovnOut?('<div class="pcs-sub">ไปเมื่อ <b>'+e((typeof ovnDayTh==='function')?ovnDayTh(r._ovnOut):r._ovnOut)+'</b></div>'):'')+'</td>'
         +'<td class="ck-c pcs-rm">'+(room?('<span class="ck-mono">'+e(room)+'</span>'):'<span class="ck-dim">—</span>')+'</td>'
         +'<td class="pcs-zn">'+(pArea?('<span class="ck-area">'+e(pArea)+'</span>'):'<span class="ck-dim">—</span>')+'</td>')
@@ -20586,7 +20599,7 @@ function pckRowHtml(r, date, sheet){
         +(pArea?'<span class="ck-area">'+e(pArea)+'</span>':'')
         +(r.priv?' <span title="รถเหมา · ไม่แชร์" style="display:inline-block;background:#F4E8FB;color:#6B289A;font-weight:700;font-size:9px;padding:1px 6px;border-radius:6px;white-space:nowrap">เหมา'+(r.priv.qty>1?(' ×'+r.priv.qty):'')+'</span>':'')
       +'</div>':'')
-     +pckDropHtml(b, date)
+     +pckDropHtml(b, date, r.vsp)
    +'</td>')
    +'<td class="pcs-ao">'+pckAddonCell(r,date)+'</td>'
    +'<td class="pcs-sq">'+(sreq?'<div style="margin-bottom:5px"><span class="ck-sreq" title="'+e(sreq)+'">'+e(sreq)+'</span></div>':'')
@@ -21101,6 +21114,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
     var room=b.roomNo||b.room||b.roomNumber||'';
     var area=b.pickupArea||(b.pickupAreaId&&typeof bookingV2GetArea==='function'?((bookingV2GetArea(b.pickupAreaId)||{}).name||''):'')||'';
     var dropOff=pckJobDrop(b, date);                                     // §jobDrop
+    var _pl=pckPartLines(b, date, r);                                    // §partOwn · ส่ง/กลับ ของแต่ละจุด
     var ao=pckJobService(r, date);
     var _ns=_ntSplit(pckJobNote(b, date)), nt=_ns.nt;   /* §gNoteDup */
     return '<tr>'
@@ -21116,10 +21130,13 @@ function pckGuideJobSheet(bid, date, rows, vd){
         +((r._ovnBack && dropOff && dropOff.t && !dropOff.self)?'':(e(pickup||area||'ท่าเรือ (มาเอง)')
         +(room?('<span class="pl2"> ห้อง '+e(room)+'</span>'):'')
         +((pickup&&area)?('<span class="pl2"> &middot; '+e(area)+'</span>'):'')))
-        +(dropOff?('<span class="drp'+(dropOff.self?' self':'')+'">'
+        +(_pl?_pl.map(function(L){ var d=L.d||{};
+            return '<span class="drp" style="display:block">'+(L.who?('<b>'+e(L.who)+'</b> '):'')+(L.n?('('+L.n+') '):'')
+              +(d.t?('&#8627; ส่ง '+e(d.t)):'')+(d.van?((d.t?' · ':'')+e(ckRetVanTxt(d.van))):'')+'</span>'; }).join('')
+        :(dropOff?('<span class="drp'+(dropOff.self?' self':'')+'">'
             +(dropOff.t?('&#8627; ส่ง '+e(dropOff.t)):'')
             +(dropOff.van?((dropOff.t?' · ':'')+e(ckRetVanTxt(dropOff.van))):'')
-          +'</span>'):'')+'</td>'
+          +'</span>'):''))+'</td>'
       +(showSvc?('<td>'+(ao.length?ao.map(function(a){
           var _c=a.c||'', _i=(_c&&typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_c):'#111827';
           return '<span class="svc"'+(_c?(' style="background:'+_c+';color:'+_i+'"'):'')+'>'+e(a.t)+'</span>';
@@ -21293,6 +21310,36 @@ function pckJobDrop(b, date){
   // §retVan · ส่งที่เดิม แต่รถกลับคนละคัน / ยังไม่จัด → ยังต้องบอก
   if(rv) return { t:'', self:false, van:rv };
   return null;
+}
+/* §partOwn (2026-12-01) · BK-26114616-EL00 · แยกรับ/แยกส่งหลายจุด แต่ละแถวต้องบอก "ส่ง" กับ "รถกลับ" ของจุดตัวเอง
+   ของเดิมทุกแถวใช้ของทั้งใบ (pckJobDrop) = รถกลับของจุดแรก ไม่มีจุดส่ง · sp = ops.vanSplits[i] ของแถวนั้น
+   ค้างเกาะ / กลับเอง ยังเป็นของทั้งใบเหมือนเดิม · ไม่มี sp หรือเป็นจุดหลัก = ของทั้งใบ (ตามเดิมทุกอย่าง) */
+function pckPartDrop(b, date, sp){
+  var base=(typeof pckJobDrop==='function')?pckJobDrop(b, date):null;
+  if(!sp || sp.main || (!sp.dropHotel && !sp.dropAreaId && !sp.vanReturnId)) return base;
+  if(base && (base.ovn || base.self)) return base;
+  var ar=(sp.dropAreaId && typeof bookingV2GetArea==='function')?(bookingV2GetArea(sp.dropAreaId)||{}):{};
+  var t=String(sp.dropHotel||'').trim()||ar.name||'';
+  var van=null;
+  if(sp.vanReturnId){ var v=(typeof vehGet==='function')?vehGet(sp.vanReturnId):null; van={ t:(v&&v.name)||sp.vanReturnId, kind:'van' }; }
+  else if(base && base.van && base.van.kind==='same') van=base.van;
+  if(!t && base && base.t) t=base.t;
+  if(!van && t) van={ t:'ยังไม่จัดรถกลับ', kind:'pending' };
+  if(!t && !van) return null;
+  return { t:t, self:false, van:van };
+}
+/* §partOwn · ใบงานไกด์ (แถวละใบจอง) · ใบที่แยกจุดแล้วแต่ละจุดส่ง/กลับไม่เหมือนกัน → พิมพ์บรรทัดของแต่ละจุดใต้แถว
+   ทุกจุดเหมือนกัน หรือไม่ได้แยก → null (ใช้บรรทัดของทั้งใบตามเดิม) */
+function pckPartLines(b, date, r){
+  var sp=(r && r.O && Array.isArray(r.O.vanSplits))?r.O.vanSplits.filter(Boolean):[];
+  if(sp.length<2) return null;
+  if(!sp.some(function(x){ return !x.main && (x.dropHotel||x.dropAreaId||x.vanReturnId); })) return null;
+  var lines=sp.map(function(x){
+    return { who:(x.main?'':String(x.altWho||'').trim()), n:(+x.pax||0), d:pckPartDrop(b, date, x) };
+  });
+  var sig=function(L){ var d=L.d; return d?((d.t||'')+'|'+(d.van?(d.van.kind+':'+d.van.t):'')):''; };
+  if(lines.every(function(L){ return sig(L)===sig(lines[0]); })) return null;
+  return lines;
 }
 // ป้ายรถขากลับ · ใช้ร่วมกันทุกหน้า จะได้เขียนเหมือนกันหมด
 function ckRetVanTxt(v){
@@ -24156,9 +24203,94 @@ function pckBoatHApply(host){
     var h=_pckBoatH[el.id+(f?'~f':'')]||(f?200:Math.max(200, 90+68*el.querySelectorAll('.ck-row').length));
     el.style.containIntrinsicSize='auto '+h+'px'; }); }catch(_){}
 }
+/* §ckHoldDraw (2026-12-01) · "ติ๊กไม่ค่อยลง · กระตุกแบบกระพริบ" (video, pier PC, card view): a click is a press and a release
+   on the SAME button. A redraw that lands between the two (the answer of the previous tick, another desk's check-in, the
+   day's bookings arriving) replaces every button, so the release falls on a new one and the browser sends no click: the
+   tick is lost and the person presses again. While the mouse / finger is down on a check-in screen the redraw waits and
+   runs once, right after the release (the click goes first). A press held over 4 s does not hold it back any longer. */
+var _ckHold={down:0, pier:false, van:false};
+function _ckHoldIn(ev){ var t=ev&&ev.target; return !!(t&&t.closest&&t.closest('#piercheckin-host,#vancheckin-host,#landcheckin-host')); }
+function _ckHoldRelease(){
+  if(!_ckHold.down) return; _ckHold.down=0;
+  var p=_ckHold.pier, v=_ckHold.van; _ckHold.pier=_ckHold.van=false;
+  if(!p && !v) return;
+  setTimeout(function(){
+    try{ if(p && typeof window.renderPierCheckin==='function') window.renderPierCheckin(); }catch(_){}
+    try{ if(v && typeof window.renderVanCheckin==='function') window.renderVanCheckin(); }catch(_){}
+  }, 30);
+}
+function ckHoldDraw(which){
+  if(!_ckHold.down) return false;
+  if(Date.now()-_ckHold.down>4000){ _ckHold.down=0; return false; }
+  _ckHold[which]=true; return true;
+}
+try{
+  document.addEventListener('pointerdown', function(ev){ if(_ckHoldIn(ev)) _ckHold.down=Date.now(); }, true);
+  ['pointerup','pointercancel'].forEach(function(n){ document.addEventListener(n, function(){ if(_ckHold.down) setTimeout(_ckHoldRelease, 0); }, true); });
+  window.addEventListener('blur', function(){ _ckHoldRelease(); });
+}catch(_){}
+/* §ckOneDraw (2026-12-01) · "กระตุกแบบกระพริบ · ติ๊กไม่ค่อยลง" · measured (90 bookings, card view, 4x slower CPU): ONE tick drew the
+   whole pier screen 7 times in 5 s (the tap's answer, the meal preview, the pier figures, the pier money, the change feed's echo
+   and their reloads, each 0.3-0.5 s of a frozen page), so the next tap often landed while the page was busy or being replaced.
+   A draw the person asked for (a click or key in the last 0.4 s, or the answer to their own tap: _ckDrawUrgent) runs at once;
+   a background draw (a read that landed, another desk's change, the clock) waits until 0.9 s after the last draw and all the
+   ones that came meanwhile run as ONE draw, with the newest data. The first draw of an empty screen never waits. */
+var _pckDrawAt=0, _pckDrawT=null, _ckInputAt=0;
+try{ ['pointerdown','keydown'].forEach(function(n){ document.addEventListener(n, function(){ _ckInputAt=Date.now(); }, true); }); }catch(_){}
+function pckDrawGate(host){
+  if(window._ckDrawUrgent){ window._ckDrawUrgent=false; return false; }
+  if(!host || !host.firstChild) return false;
+  var now=Date.now();
+  if(now-_ckInputAt<400) return false;
+  var wait=_pckDrawAt+900-now;
+  if(wait<=0) return false;
+  if(!_pckDrawT) _pckDrawT=setTimeout(function(){ _pckDrawT=null; try{ window.renderPierCheckin(); }catch(_){} }, wait);
+  return true;
+}
+/* §ckAnchor (2026-12-01) · "ทำไมจู่ๆ หน้าจอถึงเลื่อนเอง" · a redraw keeps the scroll NUMBER, but rows above the ones on screen change
+   height (a tick adds the "ขึ้นเรือแล้ว" line, a boarded boat folds, another desk's row grows), so what the person was looking at moved.
+   Before a draw the first row on screen (its ✓ button: booking + slot) and where it stood are noted; after the draw the box that
+   scrolls is moved by the difference, so that row stays where it was. Re-applied after _laRerender's own scroll restore. */
+var _pckAnc=null;
+function _pckScroller(el){
+  for(var n=el&&el.parentElement; n && n!==document.body; n=n.parentElement){
+    if(n.scrollHeight>n.clientHeight+1){ var o=getComputedStyle(n).overflowY; if(o==='auto'||o==='scroll') return n; }
+  }
+  return null;
+}
+function pckAnchorSnap(host){
+  _pckAnc=null;
+  try{
+    var bs=host.querySelectorAll('[onclick*="ckTap("]'), vh=window.innerHeight||800;
+    for(var i=0;i<bs.length;i++){
+      var r=bs[i].getBoundingClientRect(); if(!r.height) continue;
+      var sc=_pckScroller(bs[i]), top0=sc?sc.getBoundingClientRect().top:0;
+      if(r.top>=Math.max(0,top0)){ if(r.top<vh) _pckAnc={key:bs[i].getAttribute('onclick'), top:r.top, at:Date.now()}; return; }
+    }
+  }catch(_){}
+}
+function pckAnchorBack(host, late){
+  var a=_pckAnc; if(!a || !host || Date.now()-a.at>3000) return;
+  /* boat cards off screen take their height a frame later (content-visibility, §pckFast1) and the sticky heads are measured in the
+     next frame (ckSyncSticky): hold the row again once that has settled */
+  if(!late && window.requestAnimationFrame){ requestAnimationFrame(function(){ pckAnchorBack(host, 1); }); setTimeout(function(){ pckAnchorBack(host, 2); }, 150); }
+  try{
+    if(typeof _laUserMoveAt!=='undefined' && _laUserMoveAt>a.at) return;   /* the person scrolled since: leave it */
+    var bs=host.querySelectorAll('[onclick*="ckTap("]'), el=null;
+    for(var i=0;i<bs.length;i++){ if(bs[i].getAttribute('onclick')===a.key){ el=bs[i]; break; } }
+    if(!el) return;
+    var d=el.getBoundingClientRect().top-a.top; if(Math.abs(d)<2) return;
+    var sc=_pckScroller(el);
+    if(sc) sc.scrollTop+=d; else window.scrollBy(0,d);
+  }catch(_){}
+}
 function renderPierCheckin(){
   var _pf0=(typeof performance!=='undefined'&&performance.now)?performance.now():0;   /* §pckFast4 */
+  if(ckHoldDraw('pier')) return;   /* §ckHoldDraw */
   var host=pckHostEl(); if(!host) return;   /* §landCk */
+  if(pckDrawGate(host)) return;   /* §ckOneDraw */
+  if(_pckDrawT){ clearTimeout(_pckDrawT); _pckDrawT=null; }
+  pckAnchorSnap(host);   /* §ckAnchor */
   if(typeof laMyPier==='function' && laMyPier()) _pckPier=laMyPier();   /* §pierScope · ล็อกท่า */
   var e=ckEsc, date=_pckDate;
   if(typeof bookingV2CharterBoatHeal==='function'){ try{ bookingV2CharterBoatHeal(date); }catch(_){} }
@@ -24172,7 +24304,7 @@ function renderPierCheckin(){
   var _pinMine=!_laBlobPin;
   if(_pinMine){ try{ _laBlobPin=laBlob(); }catch(_){ _laBlobPin=null; } }
   try{ return _renderPierCheckinBody(host, date, _pf0); }
-  finally { _pckVbsOn=false; _pckVbsMemo=null; if(_pinMine) _laBlobPin=null; }
+  finally { _pckVbsOn=false; _pckVbsMemo=null; if(_pinMine) _laBlobPin=null; _pckDrawAt=Date.now(); pckAnchorBack(host); }
 }
 function _renderPierCheckinBody(host, date, _pf0){
   var e=ckEsc;

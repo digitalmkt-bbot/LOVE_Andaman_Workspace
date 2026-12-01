@@ -158,7 +158,7 @@
         var ar = (x.pickAreaId && typeof g('bookingV2GetArea') === 'function') ? (window.bookingV2GetArea(x.pickAreaId) || {}) : {};
         r2._pickHotel = (x.pickHotel || '').trim() || ar.name || '';
         r2._pickArea = ar.name || '';
-        r2._pickWho = (x.altWho || '').trim();
+        r2._pickWho = String(sr.who || x.altWho || '').trim();   // §partOwn: the server's rows[].who when it sends one
       }
       if(r2.money) r2.money = moneyFrom(r2.money, sr.money || {});
       out.push(r2);
