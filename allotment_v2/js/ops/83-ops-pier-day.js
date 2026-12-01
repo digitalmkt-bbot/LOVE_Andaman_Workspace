@@ -150,8 +150,10 @@
       r2.vsIdx = i; r2.vsN = sr.split.of; r2.vsPaxBd = pb; r2.vsp = x;
       setServerFigures(r2, sr);
       r2.vanId = sr.van_id || x.vanId || '';
-      r2.ck = window.ckSlotGet(O2, 'pier', i);
-      r2._ckKind = 'pier#' + i;
+      /* §ckSplitSlot · the record's slot is the server's part idx (sr.slot), not the position: a booking split by drop-off only has no part 0 */
+      var slot = sr.slot != null ? +sr.slot : (x.opsIdx != null ? +x.opsIdx : i);
+      r2.ck = window.ckSlotGet(O2, 'pier', slot);
+      r2._ckKind = 'pier#' + slot;
       if(!x.main){
         var ar = (x.pickAreaId && typeof g('bookingV2GetArea') === 'function') ? (window.bookingV2GetArea(x.pickAreaId) || {}) : {};
         r2._pickHotel = (x.pickHotel || '').trim() || ar.name || '';
