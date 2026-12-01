@@ -1,19 +1,29 @@
 <!-- §vue7a · one trip's table on By trip · date (legacy bookingV2RenderTab2 `trips`, Classic view, read mode): the programme band,
      the waiting-for-approval rows, the zone bands with legacy's van-group headers, the booking rows, then the rescheduled-away
-     and the cancelled bookings. Markup, classes and inline styles are legacy's (bkv2-t2-style). A write control is shown and
-     opens legacy By trip on this day (`legacy`), until 7b–7d; a row click opens the Vue booking detail. -->
+     and the cancelled bookings. Markup, classes and inline styles are legacy's (bkv2-t2-style). §vue7b: the Boat column's picker
+     and Boat mode (per-boat headers, ticks, bulk bar, auto, ✕ ถอดทั้งลำ, รวมกลับ) emit to the tab, which writes (boatWrites.ts). Any other
+     write control is shown with ↗ and opens legacy By trip on this day (`legacy`), until 7c–7d; a row click opens the Vue booking detail. -->
 <script setup lang="ts">
 import { ref } from 'vue';
-import type { BodyItem, RowVM, TripVM } from './bytrip';
+import type { BoatCellVM, BodyItem, RowVM, TripVM } from './bytrip';
 import { fmtTHB } from './bytrip';
 import { t as tr, tp } from '../../core/i18n';
 
-const props = defineProps<{ trip: TripVM; date: string }>();
-const emit = defineEmits<{ (e: 'open', key: string): void; (e: 'legacy', what: string): void; (e: 'tab', tab: string): void }>();
+const props = defineProps<{ trip: TripVM; date: string; canEdit: boolean; picking: string }>();
+const emit = defineEmits<{
+  (e: 'open', key: string): void; (e: 'legacy', what: string): void; (e: 'tab', tab: string): void;
+  /** §vue7b · the boat writes: the picker of a row, Boat mode's auto / ✕ ถอดทั้งลำ / รวมกลับ / tick / bulk bar */
+  (e: 'pick', row: RowVM, el: HTMLElement): void; (e: 'auto', rid: string): void; (e: 'clear', boatId: string, rid: string): void;
+  (e: 'unsplit', row: RowVM): void; (e: 'sel', bkId: string): void; (e: 'selClear'): void; (e: 'selAssign', rid: string, boatId: string): void;
+}>();
 const COLN = 18;
 const cxlOpen = ref(false);
 const openPax = ref<Record<string, boolean>>({});
 const rowOf = (x: BodyItem): RowVM | null => (x.kind === 'row' ? x.row : null);
+const splitCell = (r: RowVM) => r.bm as Extract<BoatCellVM, { kind: 'split' }>;
+const charterCell = (r: RowVM) => r.bm as Extract<BoatCellVM, { kind: 'charter' }>;
+const pickCell = (r: RowVM) => r.bm as Extract<BoatCellVM, { kind: 'pick' }>;
+const bhd = (x: BodyItem) => x as Extract<BodyItem, { kind: 'boathd' }>;
 /** legacy pnwhy · the B2C hold keeps its 'B2C · ' prefix untranslated, as legacy */
 const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != null ? tp(w.th, w.n)
   : w.amt != null ? tr('ส่วนลด') + ' ฿' + w.amt.toLocaleString('en-US') + ' · ' + tr('รอเซลล์ยืนยัน')
@@ -25,6 +35,17 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
     <div v-if="trip.notRun" class="t2-notrun"><span class="t2-notrun-ic">&#9888;</span><div style="flex:1;min-width:0"><div class="t2-notrun-t"><span class="t2-notrun-nm" data-notrun-nm="1">{{ trip.name }}</span><span class="t2-notrun-tag">{{ tr('ไม่ออกวันนี้') }}</span></div></div></div>
     <div class="t2-tripcard"></div>
     <div class="t2-listcard">
+      <!-- §vue7b · Boat mode's bulk bar (legacy boatSelStrip, its markup word for word). GAP / legacy bug: legacy builds this bar but never
+           draws it (`${''+(boatSelStrip?'':'')}`, §btFix), so its ticks lead nowhere; here the ticked rows go to one boat -->
+      <div v-if="trip.boatMode && trip.selBar" class="bkv2-boatselbar" style="display:flex;align-items:center;gap:10px;padding:8px 16px 8px 21px;background:#EAF3FB;border-top:1px solid #CFE0F2;overflow-x:auto;flex-wrap:nowrap">
+        <span style="display:inline-flex;align-items:baseline;gap:8px;flex:none"><span class="bkv2-selcount" style="background:#185FA5;color:#fff;font-family:'DM Mono',monospace;font-size:22px;font-weight:700;line-height:1;border-radius:10px;padding:6px 14px;box-shadow:0 2px 6px rgba(24,95,165,.3)">{{ trip.selBar.pax }}</span><span style="color:#0C447C;font-size:13px;font-weight:700">pax</span><span style="color:#5a7290;font-size:11px;font-family:'DM Mono',monospace">· {{ trip.selBar.n }} ราย</span></span>
+        <span style="color:#0C447C;font-size:12px;font-weight:700;flex:none">&#128676; จัดลงเรือ:</span>
+        <select data-bm="selboat" style="border:1px solid #9FC5EC;border-radius:7px;padding:6px 9px;font-size:12px;font-family:inherit;background:#fff;font-weight:600;color:#0C447C;flex:none" @change="(e) => { const v = (e.target as HTMLSelectElement).value; if (v) emit('selAssign', trip.rid, v); }">
+          <option value="">— เลือกเรือที่จะลง —</option>
+          <option v-for="o in trip.selBar.options" :key="o.id" :value="o.id">{{ o.text }}</option>
+        </select>
+        <button style="background:transparent;border:none;color:#888;font-size:11px;cursor:pointer;font-family:inherit;white-space:nowrap;flex:none" @click.stop="emit('selClear')">ล้างที่เลือก</button>
+      </div>
       <div v-if="trip.empty" class="t2-nobk t2-dep" :data-dep="trip.rid" :style="{ '--c': trip.color }">
         <span class="t2-depnm">{{ trip.name }}</span>
         <span class="t2-depmt">{{ trip.dep }}{{ trip.pier ? ' · ' + trip.pier : '' }}</span>
@@ -39,13 +60,14 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
             <col style="width:104px">
             <col style="width:172px"><col style="width:50px"><col style="width:96px"><col style="width:148px">
             <col style="width:74px"><col style="width:128px"><col style="width:86px"><col style="width:94px"><col style="width:48px">
-            <col style="width:96px">
+            <col :style="{ width: trip.boatMode ? '138px' : '96px' }">
           </colgroup>
           <thead><tr>
             <th class="t2-vc">Voucher</th><th class="t2-ag" style="user-select:none">Agency</th><th class="t2-cu">Customer (lead)</th>
             <th class="t2-c">AD</th><th class="t2-c">CHD</th><th class="t2-c">INF</th><th class="t2-c">FOC</th>
             <th>Time</th><th class="t2-pk">Pickup</th><th class="t2-c">Room</th><th class="t2-zn" style="user-select:none">Zone</th><th>Send back</th><th>Add-on</th><th>Special request</th><th>Pay</th><th class="t2-r">Total</th><th class="t2-c"></th>
-            <th class="t2-c">&#128676; Boat</th>
+            <th v-if="trip.boatMode" class="t2-c t2-bst" style="color:#12518F;background:#E2EEFA;white-space:nowrap">&#128676; Boat <button data-bm="auto" style="background:#185FA5;color:#fff;border:none;border-radius:5px;padding:2px 7px;font-size:9px;font-weight:700;cursor:pointer;font-family:inherit;margin-left:4px" @click.stop="emit('auto', trip.rid)">auto</button></th>
+            <th v-else class="t2-c">&#128676; Boat</th>
           </tr></thead>
           <tbody>
             <tr class="t2-pband" :class="{ off: trip.notRun }" :style="{ '--pc': trip.notRun ? '#A32D2D' : trip.color }">
@@ -110,6 +132,14 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
               <tr v-else-if="x.kind === 'sp'" class="t2-unsp"><td :colspan="COLN"></td></tr>
               <tr v-else-if="x.kind === 'chgap'" class="t2-chgap"><td :colspan="COLN"></td></tr>
               <tr v-else-if="x.kind === 'zgap'" class="t2-zgap"><td :colspan="COLN"></td></tr>
+              <!-- §vue7b · Boat mode's per-boat header (legacy _boatHdrRow): the rows on no boat, else the boat's day load and ✕ ถอดทั้งลำ -->
+              <tr v-else-if="x.kind === 'boathd' && !bhd(x).id" data-bhd=""><td :colspan="COLN" style="background:#FFF7E6;box-shadow:inset 4px 0 0 #E6A23C;padding:6px 12px"><span style="font-weight:700;font-size:12px;color:#9A6B00">&#9888; ยังไม่จัดเรือ</span> <span style="font-size:11px;color:#9A6B00">{{ bhd(x).n }} ราย · {{ bhd(x).pax }} pax — เลือกเรือในคอลัมน์ Boat</span></td></tr>
+              <tr v-else-if="x.kind === 'boathd'" :data-bhd="bhd(x).id"><td :colspan="COLN" :style="{ background: bhd(x).color + '1A', boxShadow: 'inset 4px 0 0 ' + bhd(x).color, padding: '6px 12px' }">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                  <span :style="{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 700, fontSize: '12px', color: bhd(x).color }"><span :style="{ width: '19px', height: '19px', borderRadius: '50%', background: bhd(x).color, color: '#fff', fontSize: '9px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: '\'DM Mono\',monospace' }">{{ bhd(x).initials }}</span>&#128676; {{ bhd(x).name }}</span>
+                  <span style="font-size:11px;color:#6a6a64">{{ bhd(x).n }} booking{{ bhd(x).xZone ? ' · ' + bhd(x).pax + ' โซนนี้' : '' }} · <b :style="{ color: bhd(x).over ? '#A32D2D' : bhd(x).color }">{{ bhd(x).dayPax }}{{ bhd(x).cap ? '/' + bhd(x).cap : '' }} pax</b><template v-if="bhd(x).over"> <span style="color:#A32D2D;font-weight:700">เกิน {{ bhd(x).dayPax - bhd(x).cap }}</span></template></span>
+                  <button v-if="bhd(x).n" type="button" class="t2-bclr" data-bm="clear" :title="tr('ถอดเรือลำนี้ออกจากทุก booking ของรอบนี้ (ทุกโซน) · กลับไปเป็นยังไม่จัดเรือ')" @click.stop="emit('clear', bhd(x).id, trip.rid)">&#10005; {{ tr('ถอดทั้งลำ') }}</button>
+                </div></td></tr>
               <template v-else-if="rowOf(x)">
                 <tr :class="rowOf(x)!.cls" :style="rowOf(x)!.style" :data-al="rowOf(x)!.key" :data-bk="rowOf(x)!.bkKey" style="cursor:pointer" @click="emit('open', rowOf(x)!.bkKey)">
                   <td>
@@ -149,6 +179,7 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
                     <span v-else-if="rowOf(x)!.time.kind === 'self'" style="color:#5B289A;font-weight:700" title="ขาไปลูกค้ามาเองที่ท่าเรือ · ไม่มีรถไปรับ">{{ rowOf(x)!.time.text }}</span>
                     <template v-else-if="rowOf(x)!.time.kind === 'final'"><div style="font-weight:700;color:#0F6E56;line-height:1.25">{{ rowOf(x)!.time.text }}</div><div v-if="rowOf(x)!.time.orig" style="font-size:9px;color:#b0b0a8;line-height:1.25;text-decoration:line-through" title="เวลารับเดิมก่อนแก้">{{ rowOf(x)!.time.orig }}</div></template>
                     <template v-else>{{ rowOf(x)!.time.text }}</template>
+                    <div v-if="rowOf(x)!.vanChips.length" style="margin-top:4px;display:flex;flex-wrap:wrap;gap:3px"><span v-for="(c, j) in rowOf(x)!.vanChips" :key="j" :style="'display:inline-flex;align-items:center;gap:3px;background:#EFEDE6;color:#8a877e;font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:5px;white-space:nowrap;' + (c.van ? '' : 'border:1px dashed #cfc8c0')">&#128656; {{ c.text }}</span></div>
                   </td>
                   <td class="t2-pk">
                     <span v-if="rowOf(x)!.pickup.kind === 'split'" class="t2-pickcell" style="color:#5B289A;font-weight:600">{{ rowOf(x)!.pickup.text }}</span>
@@ -190,12 +221,47 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
                   <td v-else class="t2-r t2-mono">&#3647;{{ fmtTHB(rowOf(x)!.total) }}</td>
                   <td v-if="rowOf(x)!.second" class="t2-c"></td>
                   <td v-else class="t2-c"><button class="t2-vcbtn" :title="'Voucher · ' + tr('ดูรายละเอียด booking')" aria-label="Voucher" @click.stop="emit('open', rowOf(x)!.bkKey)">VC</button></td>
-                  <td class="t2-c">
-                    <span v-if="rowOf(x)!.boat" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;max-width:100%" :title="rowOf(x)!.boat!.name">
-                      <span style="width:22px;height:22px;border-radius:50%;color:#fff;font-size:9px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;flex:none" :style="{ background: rowOf(x)!.boat!.pulled ? '#C0392B' : rowOf(x)!.boat!.color }">{{ rowOf(x)!.boat!.pulled ? '⚠' : rowOf(x)!.boat!.initials }}</span>
-                      <span class="t2-bnm" style="font-size:12px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis" :style="{ color: rowOf(x)!.boat!.pulled ? '#A32D2D' : 'var(--ink)' }">{{ rowOf(x)!.boat!.name }}</span>
-                    </span>
-                    <button v-else-if="!rowOf(x)!.charterRow" type="button" class="t2-bpk add" :title="tr('กดเพื่อเลือกเรือ') + ' · opens legacy By trip'" @click.stop="emit('legacy', 'boat')">+</button>
+                  <!-- §vue7b · Boat mode's cell (legacy baBoatCellHTML): the tick, then the picker button with ⤴ / ⇆, a boat part's chip, or a charter's chips -->
+                  <td v-if="trip.boatMode" class="t2-c t2-bst" style="background:#F4F9FE" :class="{ 'bpk-cell': picking === rowOf(x)!.key }">
+                    <div class="t2-bcell" style="display:flex;align-items:center;gap:7px;justify-content:flex-start;min-width:0;padding:0">
+                      <input type="checkbox" :checked="rowOf(x)!.sel" title="ติ๊กเพื่อเลือกหลายแถว แล้วจัดลงเรือทีเดียว" style="width:15px;height:15px;cursor:pointer;flex:none;accent-color:#185FA5" @click.stop="emit('sel', rowOf(x)!.bkId)">
+                      <div v-if="rowOf(x)!.bm && rowOf(x)!.bm!.kind === 'split'" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:1px">
+                        <span v-if="splitCell(rowOf(x)!).id" :title="splitCell(rowOf(x)!).name + ' · ' + splitCell(rowOf(x)!).head + ' คนจากใบนี้ · ทั้งลำ ' + splitCell(rowOf(x)!).load + '/' + splitCell(rowOf(x)!).cap"
+                          :style="{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: splitCell(rowOf(x)!).over ? '#FDECEA' : '#F1ECFB', border: '1px solid ' + (splitCell(rowOf(x)!).over ? '#F5C9C4' : '#5B289A55'), color: splitCell(rowOf(x)!).over ? '#A32D2D' : '#5B289A', borderRadius: '7px', padding: '3px 9px', fontSize: '10.5px', fontWeight: 700, whiteSpace: 'nowrap' }">{{ splitCell(rowOf(x)!).over ? '⚠ ' : '🚤 ' }}{{ splitCell(rowOf(x)!).name }} <b style="font-family:DM Mono,monospace">{{ splitCell(rowOf(x)!).load }}/{{ splitCell(rowOf(x)!).cap }}</b></span>
+                        <span v-else style="display:inline-flex;align-items:center;gap:5px;background:#FDECEA;border:1px solid #F5C9C4;color:#A32D2D;border-radius:7px;padding:3px 9px;font-size:10.5px;font-weight:700">&#9888; ยังไม่เลือกลำ</span>
+                        <template v-if="splitCell(rowOf(x)!).first">
+                          <button title="แก้การแยกลำ · opens legacy By trip" style="border:1px solid #D9CFF2;background:#F6F2FE;color:#5B289A;border-radius:999px;padding:2px 8px;font-size:9px;font-weight:700;cursor:pointer;font-family:inherit;margin:1px" @click.stop="emit('legacy', 'boat split')">แก้การแยก ↗</button>
+                          <button data-bm="unsplit" title="รวมคนกลับเป็นลำเดียว" style="border:1px solid #E4E1D9;background:#fff;color:#6b6b64;border-radius:999px;padding:2px 8px;font-size:9px;font-weight:700;cursor:pointer;font-family:inherit;margin:1px" @click.stop="emit('unsplit', rowOf(x)!)">รวมกลับ</button>
+                        </template>
+                      </div>
+                      <div v-else-if="rowOf(x)!.bm && rowOf(x)!.bm!.kind === 'charter'" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:1px">
+                        <span v-for="(c, j) in charterCell(rowOf(x)!).chips" :key="j" :title="'เหมาลำ · ' + c.name + (c.n ? ' · ' + c.n + ' คน' : '')" style="display:inline-flex;align-items:center;gap:4px;background:#F1ECFB;border:1px solid #5B289A55;color:#5B289A;border-radius:7px;padding:3px 8px;font-size:10.5px;font-weight:700;white-space:nowrap;margin:1px">&#128676; {{ c.name }}<template v-if="c.n"> <b style="font-family:DM Mono,monospace">{{ c.n }}</b></template></span>
+                        <button :title="(charterCell(rowOf(x)!).sp ? 'แก้การแยกลำ' : 'กรุ๊ปใหญ่ที่ลำเดียวไม่พอ · แยกคนลงหลายลำ') + ' · opens legacy By trip'" style="border:1px solid #D9CFF2;background:#F6F2FE;color:#5B289A;border-radius:999px;padding:2px 9px;font-size:9.5px;font-weight:700;cursor:pointer;font-family:inherit;margin:1px" @click.stop="emit('legacy', 'boat split')">{{ charterCell(rowOf(x)!).sp ? 'แก้การแยก' : 'แยกลงหลายลำ' }} ↗</button>
+                        <button v-if="charterCell(rowOf(x)!).sp" data-bm="unsplit" title="รวมคนกลับเป็นลำเดียว" style="border:1px solid #E4E1D9;background:#fff;color:#6b6b64;border-radius:999px;padding:2px 9px;font-size:9.5px;font-weight:700;cursor:pointer;font-family:inherit;margin:1px" @click.stop="emit('unsplit', rowOf(x)!)">รวมกลับ</button>
+                      </div>
+                      <div v-else-if="rowOf(x)!.bm" style="display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;flex:1 1 auto">
+                        <button data-babtn="pick" :title="pickCell(rowOf(x)!).pulled ? 'เรือถูกถอดจาก Boat Operation · จัดเรือใหม่' : (pickCell(rowOf(x)!).cur ? pickCell(rowOf(x)!).label + ' · Choose boat' : 'Choose boat')"
+                          :style="{ minWidth: 0, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', border: '1px solid ' + (pickCell(rowOf(x)!).pulled ? '#E89A92' : (pickCell(rowOf(x)!).cur ? '#9FE1CB' : '#E6C9C3')), background: pickCell(rowOf(x)!).pulled ? '#FCEBEB' : (pickCell(rowOf(x)!).cur ? '#fff' : '#FEF9F2'), borderRadius: '7px', padding: '4px 9px', fontSize: '11px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', color: pickCell(rowOf(x)!).pulled ? '#A32D2D' : (pickCell(rowOf(x)!).cur ? '#1B2A55' : '#A05A1A'), whiteSpace: 'nowrap' }"
+                          @click.stop="(e) => emit('pick', rowOf(x)!, e.currentTarget as HTMLElement)">{{ pickCell(rowOf(x)!).pulled ? '⚠ ' : '' }}{{ pickCell(rowOf(x)!).label }}{{ pickCell(rowOf(x)!).up ? ' ⤴' : '' }}</button>
+                        <div data-babtn="sub" style="display:flex;align-items:center;gap:4px;flex-wrap:nowrap">
+                          <button data-babtn="up" :title="(pickCell(rowOf(x)!).up ? 'Upgraded · click to undo' : 'Upgrade · move to another programme') + ' · opens legacy By trip'" :style="{ flex: 'none', background: '#fff', border: '1px solid ' + (pickCell(rowOf(x)!).up ? '#D9CFFA' : 'var(--border)'), color: pickCell(rowOf(x)!).up ? '#6B289A' : '#999', borderRadius: '6px', padding: '2px 6px', fontSize: '11px', lineHeight: 1.2, whiteSpace: 'nowrap', cursor: 'pointer', fontFamily: 'inherit' }" @click.stop="emit('legacy', 'upgrade')">⤴</button>
+                          <button v-if="pickCell(rowOf(x)!).canSplit" data-babtn="split" title="แยกคนลงหลายลำ (กรุ๊ปใหญ่ที่ลำเดียวไม่พอ) · opens legacy By trip" :style="{ flex: 'none', background: pickCell(rowOf(x)!).splitOn ? '#F6F2FE' : '#fff', border: '1px solid ' + (pickCell(rowOf(x)!).splitOn ? '#C7B8E8' : 'var(--border)'), color: pickCell(rowOf(x)!).splitOn ? '#5B289A' : '#999', borderRadius: '6px', padding: '2px 6px', fontSize: '11px', lineHeight: 1.2, whiteSpace: 'nowrap', cursor: 'pointer', fontFamily: 'inherit' }" @click.stop="emit('legacy', 'boat split')">&#8646;</button>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td v-else class="t2-c" :class="{ 'bpk-cell': picking === rowOf(x)!.key }">
+                    <template v-if="rowOf(x)!.boat">
+                      <button v-if="rowOf(x)!.pickable && canEdit" type="button" class="t2-bpk" :title="tr('กดเพื่อเปลี่ยนเรือ')" @click.stop="(e) => emit('pick', rowOf(x)!, e.currentTarget as HTMLElement)"><span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;max-width:100%" :title="rowOf(x)!.boat!.name">
+                        <span style="width:22px;height:22px;border-radius:50%;color:#fff;font-size:9px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;flex:none" :style="{ background: rowOf(x)!.boat!.pulled ? '#C0392B' : rowOf(x)!.boat!.color }">{{ rowOf(x)!.boat!.pulled ? '⚠' : rowOf(x)!.boat!.initials }}</span>
+                        <span class="t2-bnm" style="font-size:12px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis" :style="{ color: rowOf(x)!.boat!.pulled ? '#A32D2D' : 'var(--ink)' }">{{ rowOf(x)!.boat!.name }}</span>
+                      </span></button>
+                      <span v-else style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;max-width:100%" :title="rowOf(x)!.boat!.name">
+                        <span style="width:22px;height:22px;border-radius:50%;color:#fff;font-size:9px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;flex:none" :style="{ background: rowOf(x)!.boat!.pulled ? '#C0392B' : rowOf(x)!.boat!.color }">{{ rowOf(x)!.boat!.pulled ? '⚠' : rowOf(x)!.boat!.initials }}</span>
+                        <span class="t2-bnm" style="font-size:12px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis" :style="{ color: rowOf(x)!.boat!.pulled ? '#A32D2D' : 'var(--ink)' }">{{ rowOf(x)!.boat!.name }}</span>
+                      </span>
+                    </template>
+                    <button v-else-if="rowOf(x)!.pickable && canEdit" type="button" class="t2-bpk add" :title="tr('กดเพื่อเลือกเรือ')" :aria-label="tr('เลือกเรือ')" @click.stop="(e) => emit('pick', rowOf(x)!, e.currentTarget as HTMLElement)">+</button>
                     <span v-else class="t2-dim">—</span>
                   </td>
                 </tr>

@@ -8,6 +8,7 @@ import type {
   AvailRow, ByTripBoat, ByTripDay, ByTripFilter, ByTripNames, ByTripRoute, ByTripRow, FamilyInfo, Heads, RouteInfo,
   SrvBooking, SrvTrip, VanBoard, VanPart,
 } from './types';
+import { boatCap, boatLoad, selOptions, splitsOn, upgradeOn } from './boats';
 
 export const RELEASED = ['cancelled', 'cancelled_weather', 'rejected'];
 const PAX_KEYS = ['ad', 'chd', 'inf', 'foc'] as const;
@@ -470,8 +471,8 @@ export function partIsSelf(p: VanPart | null, names: ByTripNames): boolean {
   return !!(ar && isOwnZone(ar.zone));
 }
 
-/** legacy _allocsOf (read mode): one row per boat part, else one per van part, else the booking */
-export function allocsOf(r: DayRow): Alloc[] {
+/** legacy _allocsOf (read mode): one row per boat part, else one per van part, else the booking · Boat mode: no van parts (§vanBoatBoth) */
+export function allocsOf(r: DayRow, boatMode = false): Alloc[] {
   const b = r.bk, t = r.t, o = t?.operations || {};
   const bsp = Array.isArray(o.boat_splits) && o.boat_splits.length > 1 ? o.boat_splits : null;
   const mp = mainPart(t);
@@ -484,7 +485,7 @@ export function allocsOf(r: DayRow): Alloc[] {
         boatId: sp.boat_id || null, own: false, ovnBack: false, pick: null };
     });
   }
-  const sps = splitsOf(t);
+  const sps = boatMode ? null : splitsOf(t);
   if (sps) {
     return sps.map((s, i) => {
       const bd = partPax(s);
@@ -513,7 +514,17 @@ export interface RowVM {
   addons: CellBadge[]; req: { moved: string; split: string; altPick: string; badges: CellBadge[]; allergy: string; note: string };
   second: boolean; pay: CellBadge | null; total: number;
   boat: { name: string; initials: string; color: string; pulled: boolean } | null; charterRow: boolean;
+  /** §vue7b · the server's booking and trip ids the boat writes go to; whether legacy draws the boat picker on this row (bookingV2BoatPickWrap) */
+  bkId: string; tripId: string; pickable: boolean;
+  /** Boat mode (legacy boatMode): the boat cell (baBoatCellHTML / baBoatSplitRowCellHTML / baBoatSplitCellHTML), the tick, the van chips under the time */
+  bm: BoatCellVM | null; sel: boolean; vanChips: { text: string; van: boolean }[];
 }
+export type BoatCellVM =
+  | { kind: 'split'; id: string; name: string; head: number; load: number; cap: number; over: boolean; first: boolean }
+  | { kind: 'charter'; chips: { name: string; n: number }[]; sp: boolean }
+  | { kind: 'pick'; label: string; cur: boolean; pulled: boolean; up: boolean; canSplit: boolean; splitOn: boolean };
+/** what Boat mode needs from the tab: on, and the rows ticked for the bulk bar (by the server's booking id) */
+export interface BoatMode { on: boolean; sel: Record<string, boolean> }
 
 /** legacy _bkV2SplitColor: one colour per booking for its split rows */
 export function splitColor(id: string): string {
@@ -557,7 +568,7 @@ export function payChip(state: string | null | undefined, payType: string | null
 }
 
 /** one booking row's cells (legacy's <tr class="t2-row">, read mode) */
-export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean, multiBoat: boolean): RowVM {
+export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean, multiBoat: boolean, bm: BoatMode | null = null): RowVM {
   const { names, date } = inp, r = a.r, b = r.bk, t = r.t, o = t?.operations || {};
   const whoSplit = (a.split && !a.bsplit && a.pick && !a.pick.main) ? String(a.pick.who || '').trim() : '';
   const lead = whoSplit || b.lead_pax || '—';
@@ -667,9 +678,39 @@ export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean,
   const amount = sr ? (+(sr.amount || 0)) : (+(t?.subtotal || 0));
   const cls = ['t2-row', r.cxl ? 't2-cxl' : '', unassigned ? 't2-unassigned' : ''].filter(Boolean).join(' ');
   // row tint: a split row shares its booking's colour; with 2+ boats on the trip each row takes its boat's
+  const boatOn = !!(bm && bm.on), sel = boatOn && !!bm!.sel[b.id];
   let style = '';
-  if (multiBoat && bid && !a.g) style = `background:${boat?.color}0D;box-shadow:inset 5px 0 0 ${boat?.color}`;
+  if (sel && !a.g) style = 'background:#E8F1FB;box-shadow:inset 5px 0 0 #185FA5';
+  else if ((multiBoat || boatOn) && bid && !a.g) style = `background:${boat?.color}0D;box-shadow:inset 5px 0 0 ${boat?.color}`;
   else if (a.split && !a.g) { const c = tog || splitColor(bkKey); style = `background:${c}0D;box-shadow:inset 4px 0 0 ${c}`; }
+  // §vue7b · Boat mode's boat cell (legacy baBoatCellHTML), and the van chips under the time (legacy _vanChipHtml)
+  let bmCell: BoatCellVM | null = null;
+  const vanChips: { text: string; van: boolean }[] = [];
+  if (boatOn) {
+    const nm = (id: string): string => names.boats[id]?.name || id;
+    const sp = splitsOn(t);
+    const chT = (b.trips || []).find((x) => x.service_date === date && x.booking_mode === 'charter' && x.charter_boat_id) || (b.trips || []).find((x) => x.booking_mode === 'charter' && x.charter_boat_id);
+    if (a.bsplit) {
+      const id = a.boatId || '', load = id ? boatLoad(inp, id) : 0, cap = id ? boatCap(inp, id) : 0;
+      bmCell = { kind: 'split', id, name: id ? nm(id) : '', head: a.head, load, cap, over: cap > 0 && load > cap, first: a.first };
+    } else if (chT) {
+      bmCell = { kind: 'charter', sp: !!sp, chips: sp ? sp.map((x) => ({ name: nm(x.boat_id || '') || '—', n: (+(x.ad || 0)) + (+(x.chd || 0)) + (+(x.inf || 0)) + (+(x.foc || 0)) }))
+        : [{ name: nm(o.boat_id || chT.charter_boat_id || '') || '—', n: 0 }] };
+    } else {
+      const cur = o.boat_id || '';
+      const pool = (b.trips || []).filter((x) => x.service_date === date).reduce((m, x) => Math.max(m, paxSum(paxOf(x.pax))), 0);
+      const ut = (b.trips || []).find((x) => x.service_date === date && x.route_id === rid && x.booking_mode !== 'charter') || null;
+      bmCell = { kind: 'pick', label: cur ? nm(cur) : '+ assign', cur: !!cur, pulled: !!cur && !!o.boat_pulled, up: !!upgradeOn(ut, date), canSplit: !!sp || pool >= 2, splitOn: !!sp };
+    }
+    const chip = (vid: string | null | undefined, g: number, pax: number | null): void => {
+      const vn = vid ? (names.vans[vid]?.name || vid) : (g ? 'กรุ๊ป ' + g + ' · ยังไม่เลือกรถ' : '');
+      if (vn) vanChips.push({ text: vn + (pax != null ? ' ·' + pax : ''), van: !!vid });
+    };
+    const sps = splitsOf(t), mp = mainPart(t);
+    if (sps) sps.forEach((s) => chip(s.group?.van_id || null, +(s.group?.number || 0), paxSum(partPax(s))));
+    else if (mp?.group?.van_id) chip(mp.group.van_id, +(mp.group.number || 0), null);
+    else if (mp?.group?.number) chip(null, +mp.group.number, null);
+  }
   return {
     key: a.key, bkKey, date, rid, cls, style, tog,
     voucher, b2c: isB2c, agent: ag ? { name: ag.name, color: ag.color || '#8b909c' } : null, agentText: ag?.name || (b.agent_id || ''),
@@ -678,6 +719,8 @@ export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean,
     time, pickup, unvan: unassigned, room: String(b.room_number || ''), zone, sendBack,
     addons, req: { moved, split: splitTxt, altPick: '', badges, allergy, note }, second, pay: payChip(b.payment_state, ag?.payType, b.payment_method, isB2c), total: amount,
     boat, charterRow: r.charter,
+    bkId: b.id, tripId: t?.id || '', pickable: !r.cxl && !r.charter && !r.charterBoatId && !!t,
+    bm: bmCell, sel, vanChips,
   };
 }
 
@@ -690,6 +733,8 @@ export type BodyItem =
   | { kind: 'sp' }
   | { kind: 'chgap' }
   | { kind: 'zgap' }
+  /** Boat mode's per-boat header (legacy _boatHdrRow) · id '' = the rows on no boat */
+  | { kind: 'boathd'; id: string; name: string; initials: string; color: string; n: number; pax: number; xZone: boolean; dayPax: number; cap: number; over: boolean }
   | { kind: 'row'; row: RowVM };
 
 /** legacy's reason line on a waiting row (pnwhy): the server's approval (over capacity / a discount), else legacy's reading of the
@@ -718,12 +763,16 @@ export interface TripVM {
   empty: { boats: { name: string; cap: number }[] } | null;
   cancelled: { key: string; bkKey: string; voucher: string; agent: string; lead: string; pax: number; charge: string; reason: string }[];
   ghosts: { key: string; bkKey: string; voucher: string; agent: string; lead: string; pax: number; moved: string }[];
+  /** §vue7b · Boat mode on this table, and its bulk bar (legacy boatSelStrip) while rows are ticked */
+  boatMode: boolean;
+  selBar: { pax: number; n: number; options: { id: string; text: string }[] } | null;
 }
 
 /** the van's chip colours (legacy vehChipPair) · GAP: legacy keeps a colour per van in the browser; one neutral pair here */
 const VAN_PAL: [string, string][] = [['#E6F1FB', '#185FA5'], ['#E1F5EE', '#0F6E56'], ['#EEEDFE', '#534AB7'], ['#FAEEDA', '#854F0B'], ['#FAECE7', '#993C1D'], ['#FBEAF0', '#993556'], ['#EAF3DE', '#3B6D11']];
 
-export function tripVM(inp: DayInput, rows: Rows, rid: string): TripVM {
+export function tripVM(inp: DayInput, rows: Rows, rid: string, bm: BoatMode | null = null): TripVM {
+  const boatOn = !!(bm && bm.on);
   const { cat, date, names } = inp;
   const route = routeOf(cat, rid);
   const fam = familyOf(cat, inp.srv, rid);
@@ -742,7 +791,7 @@ export function tripVM(inp: DayInput, rows: Rows, rid: string): TripVM {
   const zones = Object.keys(zg).sort((a, b) => zord(a) - zord(b));
   // §splitOwn · a split part that comes by itself moves to the Own transportation zone
   const ownZ = zones.find((z) => isOwnZone(z)) || 'NoTransfer';
-  const ownMoved = grp.filter((r) => {
+  const ownMoved = boatOn ? [] : grp.filter((r) => {
     if (r.cxl || r.charter || isOwnZone(r.zone)) return false;
     const o = r.t?.operations || {};
     if (Array.isArray(o.boat_splits) && o.boat_splits.length > 1) return false;
@@ -760,7 +809,7 @@ export function tripVM(inp: DayInput, rows: Rows, rid: string): TripVM {
     const spOwnPax = (r: DayRow): number => (splitsOf(r.t) || []).filter((p) => partIsSelf(p, names)).reduce((n, p) => n + paxSum(partPax(p)), 0);
     const zpax = list.reduce((n, r) => n + paxSum(r.pax) - (ownMoved.includes(r) ? spOwnPax(r) : 0), 0) + inRows.reduce((n, r) => n + spOwnPax(r), 0);
     let alist: Alloc[] = [];
-    list.forEach((r) => allocsOf(r).forEach((a) => alist.push(a)));
+    list.forEach((r) => allocsOf(r, boatOn).forEach((a) => alist.push(a)));
     if (ownMoved.length) {
       alist = alist.filter((a) => !(ownMoved.includes(a.r) && a.split && !a.bsplit && partIsSelf((splitsOf(a.r.t) || [])[a.idx] || null, names)));
       inRows.forEach((r) => allocsOf(r).forEach((a) => { if (a.split && !a.bsplit && partIsSelf((splitsOf(r.t) || [])[a.idx] || null, names)) alist.push(a); }));
@@ -769,7 +818,18 @@ export function tripVM(inp: DayInput, rows: Rows, rid: string): TripVM {
     const rowTime = (r: DayRow): string => String(r.t?.operations?.pickup_final_text || r.pickupTime || '').trim();
     // GAP: legacy keeps the order people dragged the groups into (bookingV2GrpOrderGet, browser storage); groups by number here
     const gKey = (g: number): number => (g > 0 ? 1e6 + g : -1);
-    if (grouped) {
+    // §vue7b · Boat mode: rows clustered by their boat, the rows on no boat first, then the boats in the catalogue's order, then pickup time
+    const boatOf = (a: Alloc): string => a.boatId || a.r.t?.operations?.boat_id || '';
+    if (boatOn) {
+      const order = Object.keys(names.boats);
+      const idx = (id: string): number => { if (!id) return -1; const i = order.indexOf(id); return i < 0 ? 999 : i; };
+      alist.sort((x, y) => {
+        const bx = boatOf(x), by = boatOf(y), ua = bx ? 0 : -1, ub = by ? 0 : -1;
+        if (ua !== ub) return ua - ub;
+        const ka = idx(bx), kb = idx(by); if (ka !== kb) return ka - kb;
+        const ta = rowTime(x.r) || '~~', tb = rowTime(y.r) || '~~'; return ta < tb ? -1 : ta > tb ? 1 : 0;
+      });
+    } else if (grouped) {
       alist.sort((x, y) => {
         const ka = (x.ovnBack && !x.g) ? 5e6 : gKey(x.g), kb = (y.ovnBack && !y.g) ? 5e6 : gKey(y.g);
         if (ka !== kb) return ka - kb;
@@ -806,9 +866,9 @@ export function tripVM(inp: DayInput, rows: Rows, rid: string): TripVM {
           const ob = alist.filter((x) => x.ovnBack && !x.g);
           body.push({ kind: 'sp' }); body.push({ kind: 'ovnhd', n: L.filter((x) => x.ovnBack).length, pax: ob.reduce((n, x) => n + x.head, 0) });
           inOb = true; pg = a.g;
-          body.push({ kind: 'row', row: rowVM(inp, a, rid, false, multiBoat) }); return;
+          body.push({ kind: 'row', row: rowVM(inp, a, rid, false, multiBoat, bm) }); return;
         }
-        if (inOb) { body.push({ kind: 'row', row: rowVM(inp, a, rid, false, multiBoat) }); return; }
+        if (inOb) { body.push({ kind: 'row', row: rowVM(inp, a, rid, false, multiBoat, bm) }); return; }
         if (grouped && a.g !== pg) {
           if (inUn) { body.push({ kind: 'sp' }); inUn = false; }
           if (a.g > 0) {
@@ -831,10 +891,22 @@ export function tripVM(inp: DayInput, rows: Rows, rid: string): TripVM {
           }
           pg = a.g;
         }
-        body.push({ kind: 'row', row: rowVM(inp, a, rid, grouped && !a.g && !a.own, multiBoat) });
+        body.push({ kind: 'row', row: rowVM(inp, a, rid, grouped && !a.g && !a.own, multiBoat, bm) });
       });
     };
-    if (z === '__CHARTER__' && new Set(alist.map((a) => a.r.bk.id)).size > 1) {
+    if (boatOn) {
+      let pb: string | null = null;
+      alist.forEach((a) => {
+        const id = boatOf(a);
+        if (id !== pb) {
+          const mem = alist.filter((x) => boatOf(x) === id), bpax = mem.reduce((n, x) => n + x.head, 0);
+          const nm = id ? (names.boats[id]?.name || id) : '', cap = id ? boatCap(inp, id) : 0, day = id ? boatLoad(inp, id) : bpax;
+          body.push({ kind: 'boathd', id, name: nm, initials: boatInitials(nm), color: names.boats[id]?.color || '#5b6472', n: mem.length, pax: bpax, xZone: day !== bpax, dayPax: day, cap, over: !!cap && day > cap });
+          pb = id;
+        }
+        body.push({ kind: 'row', row: rowVM(inp, a, rid, grouped && !a.g && !a.own, multiBoat, bm) });
+      });
+    } else if (z === '__CHARTER__' && new Set(alist.map((a) => a.r.bk.id)).size > 1) {
       const ord: string[] = [], by: Record<string, Alloc[]> = {};
       alist.forEach((a) => { const k = a.r.bk.id; if (!by[k]) { by[k] = []; ord.push(k); } by[k].push(a); });
       ord.forEach((k, i) => { if (i) body.push({ kind: 'chgap' }); rowsOf(by[k]); });
@@ -859,6 +931,8 @@ export function tripVM(inp: DayInput, rows: Rows, rid: string): TripVM {
     return { key: b.id, bkKey: b.external_id || b.id, voucher: b.voucher_ref || b.code || b.id, agent: agentName(b), lead: b.lead_pax || '—', pax: paxSum(paxOf(mt?.pax)),
       moved: '⏱ Moved → ' + lbl + (last.reason ? ' · ' + last.reason : '') };
   });
+  const selRows = boatOn ? grp.filter((r) => !r.cxl && bm!.sel[r.bk.id]) : [];
+  const selBar = selRows.length ? { pax: selRows.reduce((n, r) => n + paxSum(r.pax), 0), n: selRows.length, options: selOptions(inp, rid) } : null;
   const emptyTrip = grp.length === 0 && pend.length === 0
     ? { boats: (availOf(inp, rid)?.deployments || []).map((d) => ({ name: names.boats[d.boat_id]?.name || d.boat_id, cap: +d.capacity || 0 })) }
     : null;
@@ -867,7 +941,7 @@ export function tripVM(inp: DayInput, rows: Rows, rid: string): TripVM {
     notRun: !routeOpen(cat, rid, date), wx: wxClosed(inp, rid),
     band: { ad: sumK(seat, 'ad'), chd: sumK(seat, 'chd'), inf: sumK(seat, 'inf'), foc: sumK(seat, 'foc'), booked: s.booked, cap: s.cap, free: s.free, cls: freeCls(s.free, s.cap), locked: s.locked, seatPax, nBoats },
     pend: { rows: pendRows, pax: pend.reduce((n, r) => n + paxSum(r.pax), 0) },
-    body, empty: emptyTrip, cancelled, ghosts,
+    body, empty: emptyTrip, cancelled, ghosts, boatMode: boatOn, selBar,
   };
 }
 
@@ -878,14 +952,14 @@ export interface DayVM {
   locked: number;
 }
 /** the whole tab · null until the by-trip answer is in (legacy draws nothing for the day meanwhile either: "กำลังโหลด…") */
-export function dayVM(inp: DayInput): DayVM {
+export function dayVM(inp: DayInput, bm: BoatMode | null = null): DayVM {
   const rows = filteredRows(inp);
   const ids = tripIds(inp, rows);
   const prog = programmes(inp, rows);
   const selFam = inp.filter.route ? familyOf(inp.cat, inp.srv, inp.filter.route) : (inp.filter.family ? (inp.cat.families.find((f) => f.id === inp.filter.family) || null) : null);
   return {
     date: inp.date, parts: dayParts(inp.date), isToday: inp.date === inp.today, brand: selFam ? selFam.name : 'LOVE ANDAMAN', bandColor: selFam?.color || '',
-    prog, boats: boatCard(inp, rows, ids), notice: notice(inp), trips: ids.map((rid) => tripVM(inp, rows, rid)),
+    prog, boats: boatCard(inp, rows, ids), notice: notice(inp), trips: ids.map((rid) => tripVM(inp, rows, rid, bm)),
     hits: rows.shown.filter((r) => !r.cxl).length,
     locked: ids.reduce((n, rid) => n + (+(availOf(inp, rid)?.locked_pax || 0)), 0),
   };

@@ -9,7 +9,8 @@
 // return van, a separate drop-off with no return van, and a day with a booking on no boat and no van.
 // Compared, text for text: the date header, the Programmes card, the Boats running card, the mode cards, the Notice chips, and per
 // trip the programme band, zone bands, van-group headers, every booking row (voucher, lead, AD/CHD/INF/FOC, time, pickup, room,
-// zone, total, boat), the waiting rows and the cancelled rows. Then: the write buttons open legacy By trip on that day; a row opens
+// zone, total, boat), the waiting rows and the cancelled rows. Then: the write buttons not made real yet open legacy By trip on that day
+// (the boat picker and Boat mode are Vue's since 7b: t_vue7b); a row opens
 // the Vue booking detail; the Calendar's double-click opens the Vue By trip on that day and laBookingDay() reports it.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -268,7 +269,9 @@ console.log('[2b] a programme picked on the left (legacy bookingV2Tab2SetRoute)'
 }
 console.log('[3] write buttons open legacy By trip on that day');
 const writes = [
-  ['the boat "+" of a booking on no boat', '#bkvue-host .t2-bpk.add'],
+  // the boat picker and Boat mode are Vue's since 7b (t_vue7b); these stay legacy's
+  ['the ⤴ upgrade of a row', '#bkvue-host .t2-addbtn-up'],
+  ['the Re-confirm mode card', '#bkvue-host .bt-mc[title^="Re-confirm"]'],
   ['the van picker of a booking with no van', '#bkvue-host .t2-unvan .pk'],
   ['the Van mode card', '#bkvue-host .bt-mc'],
   ['a Notice table cell', '#bkvue-host .btc-nt .c[data-k]'],

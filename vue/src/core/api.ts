@@ -22,6 +22,8 @@ export const api = {
       409 stale_version reloads nothing here: the screen reads the locks again */
   lockWrite: <T>(method: string, path: string, version: number | null | undefined, body?: unknown) =>
     ops().call(method, path, body === undefined ? {} : body, version != null ? { 'If-Match': '"' + version + '"' } : {}) as Promise<T>,
+  /** one request as legacy's adapter sends it with laOps.call (a day-of dispatch write: no If-Match, CLAUDE.md §1) */
+  call: <T>(method: string, path: string, body?: unknown, headers?: Record<string, string>) => ops().call(method, path, body, headers) as Promise<T>,
   /** one write at a time, in order · never call queue() from inside a queued fn (deadlock) */
   queue: <T>(fn: () => Promise<T>) => ops().queue(fn),
   /** the server's refusal as a red toast */

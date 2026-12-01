@@ -2,8 +2,10 @@
      Draws from the server's views only: GET /operations/by-trip (counts, prep, boats, warnings, per-row amounts), /v1/bookings
      of the day, /operations/van-board, /v1/availability, /v1/manifest (rescheduled away) and the catalogue names (useByTrip).
      The stylesheet is legacy's own, read out of bookingV2RenderTab2 (core/legacyCss.ts), put in this host as legacy puts it in its.
-     Every write control is shown with ↗ and opens legacy By trip on this day (laOpenBooking) until 7b–7d make it real here.
-     Not in Vue yet: Compact / Layer views, the Van / Boat / Re-confirm modes (they open legacy), the Seat Lock card's
+     §vue7b · the boat writes are real here: a row's boat picker (assign / change / ×), Boat mode (auto, ✕ ถอดทั้งลำ, รวมกลับ, the ticks and
+     their bulk bar), sent as legacy's adapter sends them (boatWrites.ts). Every other write control is shown with ↗ and opens legacy
+     By trip on this day (laOpenBooking) until 7c–7d make it real here (Upgrade ⤴ and the boat-split editor ⇆ among them).
+     Not in Vue yet: Compact / Layer views, the Van / Re-confirm modes (they open legacy), the Seat Lock card's
      per-holder lines, the land page's "other programmes" section. -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -13,8 +15,11 @@ import { t as tr, tp } from '../../core/i18n';
 import { byTripCss } from '../../core/legacyCss';
 import { useBookingUi } from '../stores/useBookingUi';
 import { useByTrip } from '../stores/useByTrip';
-import { bdParts, dayVM, shiftDay, type DayInput } from './bytrip';
+import { bdParts, dayVM, shiftDay, type DayInput, type RowVM } from './bytrip';
 import ByTripTrip from './ByTripTrip.vue';
+import BoatPicker from './BoatPicker.vue';
+import { clearScan, leadOf, pickerVM, promisedBoat, refOf, splitsOn, tripOf } from './boats';
+import { assignBoat, assignSelected, autoAssign, clearTrip, pageIO, unsplit, type BoatCtx, type Each } from './boatWrites';
 
 const ui = useBookingUi();
 const st = useByTrip();
@@ -29,15 +34,17 @@ const ans = computed(() => st.days[key.value] ?? null);
 const loading = computed(() => !!st.loading[key.value]);
 const error = computed(() => st.error[key.value] || '');
 
-const vm = computed(() => {
+const boatMode = ref(false);
+const sel = ref<Record<string, boolean>>({});
+const inp = computed<DayInput | null>(() => {
   const a = ans.value; if (!a) return null;
-  const inp: DayInput = {
+  return {
     date: date.value, today, land: false, srv: a.srv, bookings: a.bookings, board: a.board, avail: a.avail,
     cat: { routes: a.routes, families: st.families }, names: st.names, ghosts: a.ghosts,
     filter: { pier: pier.value, family: family.value, route: ui.routeId, q: q.value },
   };
-  return dayVM(inp);
 });
+const vm = computed(() => (inp.value ? dayVM(inp.value, { on: boatMode.value, sel: sel.value }) : null));
 
 function load(): void { if (!api.enabled()) return; void st.loadNames(); void st.loadDay(date.value, false); }
 function go(d: string): void { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) ui.date = d; }
@@ -52,6 +59,54 @@ function legacy(what: string): void {
 }
 function tab(t: string): void { ui.tab = t as typeof ui.tab; ui.detailId = null; }
 
+/* ── §vue7b · the boat writes (boatWrites.ts sends them as ops/37 / ops/83 do); after a yes the day is read again ── */
+const io = pageIO();
+const canEdit = (() => { try { return typeof window.acctCanEditBookings !== 'function' || !!window.acctCanEditBookings(); } catch { return true; } })();
+const pick = ref<{ key: string; bkId: string; rid: string; at: { left: number; right: number; top: number } } | null>(null);
+const pickVM = computed(() => (pick.value && inp.value ? pickerVM(inp.value, pick.value.bkId, pick.value.rid) : null));
+const nameOf = (id: string): string => (id ? (st.names.boats[id]?.name || id) : '');
+const bookingOf = (bkId: string) => inp.value?.bookings.find((x) => x.id === bkId) || null;
+const ctxOf = (bkId: string): BoatCtx => ({ date: date.value, promised: promisedBoat(tripOf(bookingOf(bkId), date.value)), name: nameOf });
+function reread(): void { if (api.enabled()) void st.loadDay(date.value, false); }
+function openPick(row: RowVM, el: HTMLElement): void {
+  const r = el.getBoundingClientRect();
+  pick.value = { key: row.key, bkId: row.bkId, rid: row.rid, at: { left: r.left, right: r.right, top: r.top } };
+}
+async function onPick(boatId: string): Promise<void> {
+  const p = pickVM.value; pick.value = null; if (!p) return;
+  if (await assignBoat(io, p.tripId, boatId || null, p.splitN, ctxOf(p.bkId))) reread();
+}
+async function onUnsplit(row: RowVM): Promise<void> {
+  const t = tripOf(bookingOf(row.bkId), date.value, row.rid), sp = splitsOn(t);
+  if (!t || !sp) return;
+  if (await unsplit(io, t.id, sp, ctxOf(row.bkId))) reread();
+}
+async function onClear(boatId: string, rid: string): Promise<void> {
+  const i = inp.value; if (!i || !boatId) return;
+  const S = clearScan(i, boatId, rid);
+  const one: Each[] = S.one.map((b) => ({ tripId: tripOf(b, i.date, rid)?.id || '', ref: refOf(b), lead: leadOf(b), promised: promisedBoat(tripOf(b, i.date)) }));
+  if (await clearTrip(io, boatId, i.date, one, S.pax, S.split.map(refOf), nameOf)) reread();
+}
+async function onAuto(rid: string): Promise<void> { if (await autoAssign(io, date.value, rid)) reread(); }
+function onSel(bkId: string): void { const s = { ...sel.value }; if (s[bkId]) delete s[bkId]; else s[bkId] = true; sel.value = s; }
+async function onSelAssign(rid: string, boatId: string): Promise<void> {
+  const rows: Each[] = [];
+  Object.keys(sel.value).filter((k) => sel.value[k]).forEach((id) => {
+    const b = bookingOf(id), t = tripOf(b, date.value, rid);
+    if (b && t) rows.push({ tripId: t.id, ref: refOf(b), lead: leadOf(b), promised: promisedBoat(tripOf(b, date.value)) });
+  });
+  const done = await assignSelected(io, boatId, date.value, rows, nameOf);
+  if (done.length) {
+    const s = { ...sel.value };
+    Object.keys(s).forEach((id) => { const t = tripOf(bookingOf(id), date.value, rid); if (t && done.includes(t.id)) delete s[id]; });
+    sel.value = s; reread();
+  }
+}
+/** legacy bookingV2ToggleBoatMode */
+function toggleBoat(): void { boatMode.value = !boatMode.value; pick.value = null; }
+/** a Notice cell: the Boat column enters Boat mode here (legacy's Boat chip); the others are legacy's for now */
+function notice(kind: string): void { if (kind === 'boat') { if (!boatMode.value) toggleBoat(); } else legacy(kind); }
+
 let timer: ReturnType<typeof setTimeout> | null = null;
 let stop: (() => void) | null = null;
 onMounted(() => {
@@ -65,7 +120,7 @@ onMounted(() => {
   });
 });
 onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); });
-watch(date, () => load());
+watch(date, () => { pick.value = null; sel.value = {}; load(); });
 
 const pierBtns = [['all', 'All'], ['panwa', 'Panwa'], ['tublamu', 'Tub Lamu'], ['ranong', 'Ranong']] as const;
 const pierScoped = computed(() => { try { return !!window.laMyPier?.(); } catch { return false; } });
@@ -176,7 +231,7 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
               <div class="bt-pair">
                 <div class="bt-c"><div class="bt-mrow">
                   <button class="bt-mc" :class="vm.notice.modes.van > 0 ? 'warn' : 'ok'" style="--mc:#0F6E56" title="Van · opens legacy By trip" @click="legacy('van mode')"><span class="tx"><span class="t">Van</span><span class="s">{{ vm.notice.modes.van > 0 ? 'not assigned' : 'all assigned' }}</span></span><span class="n">{{ vm.notice.modes.van > 0 ? vm.notice.modes.van : '✓' }}</span></button>
-                  <button class="bt-mc" :class="vm.notice.modes.boat > 0 ? 'warn' : 'ok'" style="--mc:#185FA5" title="Boat · opens legacy By trip" @click="legacy('boat mode')"><span class="tx"><span class="t">Boat</span><span class="s">{{ vm.notice.modes.boat > 0 ? 'not assigned' : 'all assigned' }}</span></span><span class="n">{{ vm.notice.modes.boat > 0 ? vm.notice.modes.boat : '✓' }}</span></button>
+                  <button class="bt-mc" :class="[vm.notice.modes.boat > 0 ? 'warn' : 'ok', { on: boatMode }]" style="--mc:#185FA5" title="Boat" data-mode="boat" @click="toggleBoat"><span class="tx"><span class="t">Boat</span><span class="s">{{ vm.notice.modes.boat > 0 ? 'not assigned' : 'all assigned' }}</span></span><span class="n">{{ vm.notice.modes.boat > 0 ? vm.notice.modes.boat : '✓' }}</span><span v-if="boatMode" class="x">&times;</span></button>
                   <button class="bt-mc" :class="vm.notice.modes.rc > 0 ? 'warn' : 'ok'" style="--mc:#7A4A00" title="Re-confirm · opens legacy By trip" @click="legacy('re-confirm mode')"><span class="tx"><span class="t">Re-confirm</span><span class="s">{{ vm.notice.modes.rc > 0 ? 'not confirmed' : 'all confirmed' }}</span></span><span class="n">{{ vm.notice.modes.rc > 0 ? vm.notice.modes.rc : '✓' }}</span></button>
                 </div></div>
                 <div class="bt-c"><div class="bt-srow">
@@ -201,11 +256,11 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
                         <div v-for="r in vm.notice.table.rows" :key="r.name" class="r" :style="ntGrid + 'height:24px;border-bottom:1px solid #F5F6F8'">
                           <span class="p" :title="r.name" style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span>
                           <template v-for="(n, j) in r.cells" :key="j">
-                            <span v-if="n" class="c" :data-k="vm.notice.table.cols[j].kind" :style="{ background: vm.notice.table.cols[j].bg, color: vm.notice.table.cols[j].fg }" style="text-align:center;font-weight:800;cursor:pointer;border-radius:6px;padding:1px 0" :title="vm.notice.table.cols[j].title + ' · opens legacy By trip'" @click="legacy(vm.notice.table.cols[j].kind)">{{ n }}</span>
+                            <span v-if="n" class="c" :data-k="vm.notice.table.cols[j].kind" :style="{ background: vm.notice.table.cols[j].bg, color: vm.notice.table.cols[j].fg }" style="text-align:center;font-weight:800;cursor:pointer;border-radius:6px;padding:1px 0" :title="vm.notice.table.cols[j].title + ' · opens legacy By trip'" @click="notice(vm.notice.table.cols[j].kind)">{{ n }}</span>
                             <span v-else class="c z" style="text-align:center;color:#D5D9E0;font-weight:400;cursor:default;border-radius:6px;padding:1px 0">·</span>
                           </template>
                         </div>
-                        <div v-if="vm.notice.table.tot" class="r tot" :style="ntGrid + 'height:24px;border-bottom:0;font-weight:800'"><span>รวม</span><span v-for="(n, j) in vm.notice.table.tot" :key="j" class="c" :data-k="vm.notice.table.cols[j].kind" style="text-align:center;font-weight:800;cursor:pointer;border-radius:6px;padding:1px 0" :style="{ color: vm.notice.table.cols[j].fg }" @click="legacy(vm.notice.table.cols[j].kind)">{{ n }}</span></div>
+                        <div v-if="vm.notice.table.tot" class="r tot" :style="ntGrid + 'height:24px;border-bottom:0;font-weight:800'"><span>รวม</span><span v-for="(n, j) in vm.notice.table.tot" :key="j" class="c" :data-k="vm.notice.table.cols[j].kind" style="text-align:center;font-weight:800;cursor:pointer;border-radius:6px;padding:1px 0" :style="{ color: vm.notice.table.cols[j].fg }" @click="notice(vm.notice.table.cols[j].kind)">{{ n }}</span></div>
                       </div>
                     </div>
                     <div v-if="vm.notice.pending > 0" class="bt-nc warn"><span class="i">&#9873;</span><span><b>Pending approval</b> &middot; {{ vm.notice.pending }} booking<i>Not counted in trip totals &middot; not on van/boat job orders yet</i></span></div>
@@ -218,9 +273,11 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
         </div>
         <div v-if="!vm.trips.length" class="bkv2-empty"><div class="ttl">No trips{{ filtered ? ' match this filter' : ' on ' + date }}</div><div class="sub">{{ filtered ? 'Clear the filter or' : 'Pick another day in the calendar or use the arrows' }}</div></div>
         <div v-else class="t2-wrap">
-          <ByTripTrip v-for="t in vm.trips" :key="t.rid" :trip="t" :date="date" @open="open" @legacy="legacy" @tab="tab" />
+          <ByTripTrip v-for="t in vm.trips" :key="t.rid" :trip="t" :date="date" :can-edit="canEdit" :picking="pick ? pick.key : ''" @open="open" @legacy="legacy" @tab="tab"
+            @pick="openPick" @auto="onAuto" @clear="onClear" @unsplit="onUnsplit" @sel="onSel" @sel-clear="sel = {}" @sel-assign="onSelAssign" />
         </div>
       </div>
     </div>
+    <BoatPicker v-if="pick && pickVM" :vm="pickVM" :at="pick.at" @pick="onPick" @close="pick = null" @legacy="(w) => { pick = null; legacy(w); }" />
   </div>
 </template>

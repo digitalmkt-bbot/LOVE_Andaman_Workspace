@@ -72,6 +72,8 @@ export interface TripOps {
   pickup_final_text?: string | null;
   return_same_van?: boolean;
   van_parts?: VanPart[];
+  /** the route upgrade in force (ops/40 §opsUpgrade → legacy trip.upg) · kind promise = a guaranteed boat */
+  upgrade?: { from_route_id?: string; to_route_id?: string; to_date?: string | null; kind?: string; promised_boat_id?: string | null } | null;
 }
 export interface SrvTrip {
   id: string; route_id: string; service_date: string; booking_mode?: string;
@@ -120,7 +122,7 @@ export interface AvailRow {
   deployments?: { boat_id: string; capacity: number; chartered: boolean }[];
 }
 
-export interface Named { name: string; color?: string | null; /** an agent's billing term (invoice / proforma / cot / bt …) */ payType?: string | null }
+export interface Named { name: string; color?: string | null; /** a boat's home pier (GET /v1/boats pier) */ pier?: string | null; /** an agent's billing term (invoice / proforma / cot / bt …) */ payType?: string | null }
 export interface VanInfo { name: string; plate?: string | null; driver?: string | null; phone?: string | null }
 export interface AreaInfo { name: string; zone?: string | null }
 

@@ -51,6 +51,12 @@ interface Window {
   laMyPier?: () => string;
   /** js/booking/bookingV2RenderTab2.js · legacy By trip; Vue only reads its stylesheet text from it (core/legacyCss.ts, §vue7a) */
   bookingV2RenderTab2?: (...args: unknown[]) => unknown;
+  /** js/booking/bookingV2BoatPickCSS.js · legacy boat picker; Vue only reads its stylesheet text from it (core/legacyCss.ts, §vue7b) */
+  bookingV2BoatPickCSS?: (...args: unknown[]) => unknown;
+  /** 08-app.js · the user may raise a boat's capacity for a day (act-capunlock) · legacy asks for the raise only then; the server checks again */
+  boatCapMayRaise?: () => boolean;
+  /** 08-app.js · the user may edit bookings · legacy draws the boat picker only then (bookingV2BoatPickWrap); the server checks again */
+  acctCanEditBookings?: () => boolean;
   /** 04-data-core.js · laT with {0} {1} … filled in */
   laTp?: (th: string, ...args: unknown[]) => string;
 }
