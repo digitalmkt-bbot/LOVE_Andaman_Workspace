@@ -97,6 +97,7 @@
   }
   function load(){
     if(!enabled()) return Promise.resolve(false);
+    if(window.__laEmbedToken) return Promise.resolve(false);   // CS's embed token reads the calendar and By-trip pages only: this load is 403
     if(state.loading) return state.loading;
     state.loading=O.get('/v1/addon-services',{active:'all'}).then(function(result){
       replaceAll(result && result.addon_services);

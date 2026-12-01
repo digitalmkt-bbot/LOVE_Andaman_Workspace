@@ -320,6 +320,10 @@
     if(err && err.declined && err.code === 'van_reason_required'){ toast({ kind: 'neutral', title: 'Van kept', status: 'INFO', sub: 'No reason given: nothing was changed', dur: 5000 }); return; }
     var m = (err && err.message) || String(err || 'unknown error');
     try{ console.warn('[ops] ' + title + ' · ' + m + (err && err.failedOp ? ' · at ' + err.failedOp : '')); }catch(_){}
+    /* §embed403 · CS's embed token (Love Kingdom's Booking Calendar frame) reads the calendar and By-trip pages only, so a
+       load those pages do not need is refused by design. The loads are skipped under the token; this catches any still
+       missed, so a refusal the person cannot act on stays in the console instead of stacking red cards over the page. */
+    if(window.__laEmbedToken && err && err.status === 403) return;
     toast({ kind: 'error', title: title, status: err && err.status ? ('HTTP ' + err.status) : 'ERROR', sub: m, dur: 9000 });
   }
 
