@@ -14524,7 +14524,7 @@ function ckRowHtml(r, date, kind, extraHtml){
    +'<td><span class="ck-vch" title="'+e(b.voucherRef||b.code||'')+'">'+e(b.voucherRef||b.code||'—')+'</span></td>'
    +agCell
    +'<td>'+(by?'<span class="ck-by" title="ผู้บันทึก booking · '+e(by)+'">'+e(by)+'</span>':'<span class="ck-dim">—</span>')+'</td>'
-   +'<td><span class="ck-lead" style="background:'+((b.ops&&b.ops.reconfirm&&b.ops.reconfirm.status&&typeof rcStateColor==='function')?rcStateColor(b.ops.reconfirm.status):'#F6E27A')+'">'+e(b.leadPax||'—')+'</span>'
+   +'<td><span class="ck-lead" style="background:'+((b.ops&&b.ops.reconfirm&&b.ops.reconfirm.status&&typeof rcStateColor==='function')?rcStateColor(b.ops.reconfirm.status):'#F6E27A')+'">'+e((_sp&&!_sp.main&&String(_sp.altWho||'').trim())||b.leadPax||'—')+'</span>'   /* §partOwn */
      +(phone?'<div><a class="ck-tel" href="tel:'+e(String(phone).split(/[,;\/]|\sหรือ\s/)[0].replace(/[^0-9+]/g,''))+'" onclick="event.stopPropagation()" title="โทรหาลูกค้า · '+e(phone)+'"><span class="ck-telic">&#128222;</span> '+e(phone)+'</a></div>':'')+'</td>'
    +(function(){ var L=(typeof ckLostByType==='function')?ckLostByType(b,date):null;
        return ['ad','chd','inf','foc'].map(function(k){
@@ -14536,8 +14536,8 @@ function ckRowHtml(r, date, kind, extraHtml){
        }).join(''); })()
    +'<td>'+ckTimeChip(tst, time, kind)+'</td>'
    +'<td><span class="ck-pick">'+e(pickup)+'</span>'+(function(){
-       // §retVan · รถขากลับของแถวนี้ · เงียบไว้ถ้ากลับคันเดิมโดยปริยาย
-       var _d=(typeof pckJobDrop==='function')?pckJobDrop(b,date):null; if(!_d) return '';
+       // §retVan · รถขากลับของแถวนี้ · เงียบไว้ถ้ากลับคันเดิมโดยปริยาย · §partOwn: ของจุดรับย่อยของแถวนี้
+       var _d=_sp?pckPartDrop(b,date,_sp):((typeof pckJobDrop==='function')?pckJobDrop(b,date):null); if(!_d) return '';
        var _w=(_d.van&&_d.van.kind==='pending');
        return '<div class="ck-retl" title="'+e((_d.t?('ส่ง '+_d.t):'')+(_d.van?((_d.t?' · ':'')+ckRetVanTxt(_d.van)):''))+'" style="margin-top:3px;font-size:10px;font-weight:700;line-height:1.35;'
          +'color:'+(_w?'#A32D2D':(_d.self?'#7a7972':(_d.ovn?'#5B289A':'#633806')))+'">'
@@ -19982,6 +19982,9 @@ function pckNameTdAttr(r, sheet){
 function pckNameCell(r, sheet){
   var e=ckEsc, b=r.b;
   var list=pckNameList(b);
+  /* §partOwn · แถวของจุดรับย่อย · ชื่อเจ้าของจุดขึ้นก่อนและไฮไลต์ ไม่ใช่ชื่อหัวใบทุกแถว */
+  var _who=String((r && r._pickWho)||'').trim();
+  if(_who) list=[_who].concat(list.filter(function(n){ return String(n||'').trim()!==_who; }));
   var open=!!_pckOpenNames[b.id];
   /* §pckLock · ในโหมดตารางโชว์ชื่อหัวใบคนเดียว ที่เหลือกดปุ่ม "+N คน" แล้วกางลงมา
      ตารางไว้กวาดสายตาหาแถว ไม่ใช่ไว้อ่านรายชื่อ · การ์ดยังโชว์ถึง PCK_MAX_NAMES เหมือนเดิม */
@@ -20116,8 +20119,8 @@ function pckMgCore(r, b, date, kd, on, ck, actual, sheet){
 // แล้วเอาที่ว่างไปให้ชื่อผู้โดยสาร · add-on · เงิน · ปุ่มเช็คอิน
 // §pierDrop (2026-08-03) · จุดส่งของหน้าเช็คอิน · ใช้ pckJobDrop ตัวเดียวกับใบงานไกด์
 //   หน้าท่าเป็นจุดสุดท้ายที่แก้ทันก่อนเรือออก — ถ้าไม่เห็นตรงนี้ก็ไม่มีที่ไหนให้เห็นอีก
-function pckDropHtml(b, date){
-  var d = (typeof pckJobDrop === 'function') ? pckJobDrop(b, date) : null;
+function pckDropHtml(b, date, sp){
+  var d = sp ? pckPartDrop(b, date, sp) : ((typeof pckJobDrop === 'function') ? pckJobDrop(b, date) : null);   /* §partOwn */
   if(!d) return '';
   return '<div class="pck-drop' + (d.self ? ' self' : '') + (d.ovn ? ' ovn' : '') + '" title="' + (d.ovn ? 'ลูกค้าค้างคืนบนเกาะ · ไม่กลับวันนี้ · รถส่งกลับเป็นงานของวันกลับ' : 'จุดส่งขากลับ · รถที่พากลับ') + '">'
        + (d.t ? ('&#8627; ส่ง ' + ckEsc(d.t)) : '')
@@ -20570,7 +20573,7 @@ function pckRowHtml(r, date, sheet){
           : ckTimeChip(tst, time, 'pier'))+'</td>'
         +'<td class="pcs-pk">'+((typeof bkB2cOvrChip==='function')?bkB2cOvrChip(b):'')+(pickup?('<span class="ck-pick">'+(r._ovnBack?'&#8627; ส่ง ':'')+e(pickup)+'</span>'):'<span class="ck-dim">—</span>')
           +(r.priv?' <span class="pcs-prv" title="รถเหมา · ไม่แชร์">เหมา'+(r.priv.qty>1?(' ×'+r.priv.qty):'')+'</span>':'')
-          +pckDropHtml(b, date)
+          +pckDropHtml(b, date, r.vsp)
           +(r._ovnBack&&r._ovnOut?('<div class="pcs-sub">ไปเมื่อ <b>'+e((typeof ovnDayTh==='function')?ovnDayTh(r._ovnOut):r._ovnOut)+'</b></div>'):'')+'</td>'
         +'<td class="ck-c pcs-rm">'+(room?('<span class="ck-mono">'+e(room)+'</span>'):'<span class="ck-dim">—</span>')+'</td>'
         +'<td class="pcs-zn">'+(pArea?('<span class="ck-area">'+e(pArea)+'</span>'):'<span class="ck-dim">—</span>')+'</td>')
@@ -20586,7 +20589,7 @@ function pckRowHtml(r, date, sheet){
         +(pArea?'<span class="ck-area">'+e(pArea)+'</span>':'')
         +(r.priv?' <span title="รถเหมา · ไม่แชร์" style="display:inline-block;background:#F4E8FB;color:#6B289A;font-weight:700;font-size:9px;padding:1px 6px;border-radius:6px;white-space:nowrap">เหมา'+(r.priv.qty>1?(' ×'+r.priv.qty):'')+'</span>':'')
       +'</div>':'')
-     +pckDropHtml(b, date)
+     +pckDropHtml(b, date, r.vsp)
    +'</td>')
    +'<td class="pcs-ao">'+pckAddonCell(r,date)+'</td>'
    +'<td class="pcs-sq">'+(sreq?'<div style="margin-bottom:5px"><span class="ck-sreq" title="'+e(sreq)+'">'+e(sreq)+'</span></div>':'')
@@ -21101,6 +21104,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
     var room=b.roomNo||b.room||b.roomNumber||'';
     var area=b.pickupArea||(b.pickupAreaId&&typeof bookingV2GetArea==='function'?((bookingV2GetArea(b.pickupAreaId)||{}).name||''):'')||'';
     var dropOff=pckJobDrop(b, date);                                     // §jobDrop
+    var _pl=pckPartLines(b, date, r);                                    // §partOwn · ส่ง/กลับ ของแต่ละจุด
     var ao=pckJobService(r, date);
     var _ns=_ntSplit(pckJobNote(b, date)), nt=_ns.nt;   /* §gNoteDup */
     return '<tr>'
@@ -21116,10 +21120,13 @@ function pckGuideJobSheet(bid, date, rows, vd){
         +((r._ovnBack && dropOff && dropOff.t && !dropOff.self)?'':(e(pickup||area||'ท่าเรือ (มาเอง)')
         +(room?('<span class="pl2"> ห้อง '+e(room)+'</span>'):'')
         +((pickup&&area)?('<span class="pl2"> &middot; '+e(area)+'</span>'):'')))
-        +(dropOff?('<span class="drp'+(dropOff.self?' self':'')+'">'
+        +(_pl?_pl.map(function(L){ var d=L.d||{};
+            return '<span class="drp" style="display:block">'+(L.who?('<b>'+e(L.who)+'</b> '):'')+(L.n?('('+L.n+') '):'')
+              +(d.t?('&#8627; ส่ง '+e(d.t)):'')+(d.van?((d.t?' · ':'')+e(ckRetVanTxt(d.van))):'')+'</span>'; }).join('')
+        :(dropOff?('<span class="drp'+(dropOff.self?' self':'')+'">'
             +(dropOff.t?('&#8627; ส่ง '+e(dropOff.t)):'')
             +(dropOff.van?((dropOff.t?' · ':'')+e(ckRetVanTxt(dropOff.van))):'')
-          +'</span>'):'')+'</td>'
+          +'</span>'):''))+'</td>'
       +(showSvc?('<td>'+(ao.length?ao.map(function(a){
           var _c=a.c||'', _i=(_c&&typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_c):'#111827';
           return '<span class="svc"'+(_c?(' style="background:'+_c+';color:'+_i+'"'):'')+'>'+e(a.t)+'</span>';
@@ -21293,6 +21300,36 @@ function pckJobDrop(b, date){
   // §retVan · ส่งที่เดิม แต่รถกลับคนละคัน / ยังไม่จัด → ยังต้องบอก
   if(rv) return { t:'', self:false, van:rv };
   return null;
+}
+/* §partOwn (2026-12-01) · BK-26114616-EL00 · แยกรับ/แยกส่งหลายจุด แต่ละแถวต้องบอก "ส่ง" กับ "รถกลับ" ของจุดตัวเอง
+   ของเดิมทุกแถวใช้ของทั้งใบ (pckJobDrop) = รถกลับของจุดแรก ไม่มีจุดส่ง · sp = ops.vanSplits[i] ของแถวนั้น
+   ค้างเกาะ / กลับเอง ยังเป็นของทั้งใบเหมือนเดิม · ไม่มี sp หรือเป็นจุดหลัก = ของทั้งใบ (ตามเดิมทุกอย่าง) */
+function pckPartDrop(b, date, sp){
+  var base=(typeof pckJobDrop==='function')?pckJobDrop(b, date):null;
+  if(!sp || sp.main || (!sp.dropHotel && !sp.dropAreaId && !sp.vanReturnId)) return base;
+  if(base && (base.ovn || base.self)) return base;
+  var ar=(sp.dropAreaId && typeof bookingV2GetArea==='function')?(bookingV2GetArea(sp.dropAreaId)||{}):{};
+  var t=String(sp.dropHotel||'').trim()||ar.name||'';
+  var van=null;
+  if(sp.vanReturnId){ var v=(typeof vehGet==='function')?vehGet(sp.vanReturnId):null; van={ t:(v&&v.name)||sp.vanReturnId, kind:'van' }; }
+  else if(base && base.van && base.van.kind==='same') van=base.van;
+  if(!t && base && base.t) t=base.t;
+  if(!van && t) van={ t:'ยังไม่จัดรถกลับ', kind:'pending' };
+  if(!t && !van) return null;
+  return { t:t, self:false, van:van };
+}
+/* §partOwn · ใบงานไกด์ (แถวละใบจอง) · ใบที่แยกจุดแล้วแต่ละจุดส่ง/กลับไม่เหมือนกัน → พิมพ์บรรทัดของแต่ละจุดใต้แถว
+   ทุกจุดเหมือนกัน หรือไม่ได้แยก → null (ใช้บรรทัดของทั้งใบตามเดิม) */
+function pckPartLines(b, date, r){
+  var sp=(r && r.O && Array.isArray(r.O.vanSplits))?r.O.vanSplits.filter(Boolean):[];
+  if(sp.length<2) return null;
+  if(!sp.some(function(x){ return !x.main && (x.dropHotel||x.dropAreaId||x.vanReturnId); })) return null;
+  var lines=sp.map(function(x){
+    return { who:(x.main?'':String(x.altWho||'').trim()), n:(+x.pax||0), d:pckPartDrop(b, date, x) };
+  });
+  var sig=function(L){ var d=L.d; return d?((d.t||'')+'|'+(d.van?(d.van.kind+':'+d.van.t):'')):''; };
+  if(lines.every(function(L){ return sig(L)===sig(lines[0]); })) return null;
+  return lines;
 }
 // ป้ายรถขากลับ · ใช้ร่วมกันทุกหน้า จะได้เขียนเหมือนกันหมด
 function ckRetVanTxt(v){
