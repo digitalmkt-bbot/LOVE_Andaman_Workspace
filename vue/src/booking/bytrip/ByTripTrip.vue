@@ -25,8 +25,10 @@ const emit = defineEmits<{
   (e: 'vret', vg: VanGroupVM, van: string): void; (e: 'vdisband', vg: VanGroupVM): void; (e: 'vseq', vg: VanGroupVM): void; (e: 'vsave'): void;
   (e: 'vmove', gk: string, from: number, to: number): void; (e: 'rtime', row: RowVM, text: string, done: boolean): void;
   (e: 'rret', row: RowVM, partIdx: number, van: string): void; (e: 'same', row: RowVM, on: boolean): void; (e: 'vunsplit', row: RowVM): void; (e: 'vanmode'): void;
+  /** §vue7d · Re-confirm mode: a row's List / โทร, its ×, the trip's all · a cancelled booking's Restore (by the server's booking id) */
+  (e: 'rc', bkId: string, via: string): void; (e: 'rcClear', bkId: string): void; (e: 'rcAll', rid: string): void; (e: 'restore', bkId: string): void;
 }>();
-const COLN = computed(() => (props.trip.vanMode ? 15 : 18));
+const COLN = computed(() => (props.trip.vanMode ? 15 : 18) + (props.trip.rcMode ? 1 : 0));
 /** §vue7c · the group drag (legacy §grpDrag: only the handle drags; a drop on a group of the same route and zone moves it) */
 const drag = ref<{ gk: string; g: number } | null>(null);
 const over = ref<number>(0);
@@ -50,6 +52,9 @@ const charterCell = (r: RowVM) => r.bm as Extract<BoatCellVM, { kind: 'charter' 
 const pickCell = (r: RowVM) => r.bm as Extract<BoatCellVM, { kind: 'pick' }>;
 const bhd = (x: BodyItem) => x as Extract<BodyItem, { kind: 'boathd' }>;
 /** legacy pnwhy · the B2C hold keeps its 'B2C · ' prefix untranslated, as legacy */
+/** legacy bookingV2PaidLine's title */
+const paidTitle = (p: { paid: number; bal: number; multi?: number; invNo?: string }): string => p.multi ? 'ใบรวม ' + (p.invNo || '') + ' · ' + p.multi + ' booking · ยอดจ่าย/ค้างเป็นของทั้งใบ'
+  : 'จ่าย ' + fmtTHB(p.paid) + ' · ' + (p.bal > 0 ? 'ค้าง ' + fmtTHB(p.bal) : 'ครบ');
 const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != null ? tp(w.th, w.n)
   : w.amt != null ? tr('ส่วนลด') + ' ฿' + w.amt.toLocaleString('en-US') + ' · ' + tr('รอเซลล์ยืนยัน')
   : w.th.startsWith('B2C · ') ? 'B2C · ' + tr('ระบบพักไว้') : tr(w.th);
@@ -71,6 +76,12 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
         </select>
         <button style="background:transparent;border:none;color:#888;font-size:11px;cursor:pointer;font-family:inherit;white-space:nowrap;flex:none" @click.stop="emit('selClear')">ล้างที่เลือก</button>
       </div>
+      <!-- §vue7d · Re-confirm mode's roll-up strip (legacy rcStrip) -->
+      <div v-if="trip.rcStrip" class="t2-boatstrip" style="background:#FDFAF1" data-rc="strip"><span class="t2-boatstrip-lbl" style="color:#7A4A00">&#9989; Re-confirm</span>
+        <span :style="{ fontSize: '13px', fontWeight: 700, color: trip.rcStrip.tot > 0 && trip.rcStrip.done === trip.rcStrip.tot ? '#0F6E56' : '#7A4A00' }">{{ trip.rcStrip.done }}/{{ trip.rcStrip.tot }}</span>
+        <span style="font-size:11px;color:#8a8a82">ยืนยันแล้ว{{ trip.rcStrip.tot > 0 && trip.rcStrip.done === trip.rcStrip.tot ? ' · ครบ ✓' : (trip.rcStrip.tot - trip.rcStrip.done > 0 ? ' · ค้าง ' + (trip.rcStrip.tot - trip.rcStrip.done) : '') }}</span>
+        <button v-if="trip.rcStrip.tot - trip.rcStrip.done > 0" data-rc="stripall" style="margin-left:auto;background:#7A4A00;color:#fff;border:none;border-radius:7px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit" @click.stop="emit('rcAll', trip.rid)">ยืนยันทั้งหมด (list)</button>
+      </div>
       <div v-if="trip.empty" class="t2-nobk t2-dep" :data-dep="trip.rid" :style="{ '--c': trip.color }">
         <span class="t2-depnm">{{ trip.name }}</span>
         <span class="t2-depmt">{{ trip.dep }}{{ trip.pier ? ' · ' + trip.pier : '' }}</span>
@@ -87,6 +98,7 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
             <col style="width:172px"><col style="width:50px"><col style="width:96px"><col style="width:148px">
             <col v-if="!trip.vanMode" style="width:74px"><col style="width:128px"><template v-if="!trip.vanMode"><col style="width:86px"><col style="width:94px"><col style="width:48px"></template>
             <col :style="{ width: trip.boatMode ? '138px' : '96px' }">
+            <col v-if="trip.rcMode" style="width:106px">
           </colgroup>
           <thead><tr>
             <th class="t2-vc">Voucher</th><th class="t2-ag" style="user-select:none">Agency</th><th class="t2-cu">Customer (lead)</th>
@@ -94,6 +106,7 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
             <th>Time</th><th v-if="trip.vanMode" class="t2-c t2-gwrap" style="color:#0C6B47;background:#DCF0E7;white-space:nowrap" :title="tr('ติ๊กแถวที่จะไปด้วยกัน แล้วกดจับกลุ่ม')">&#10003; {{ tr('กลุ่ม') }}</th><th class="t2-pk">Pickup</th><th class="t2-c">Room</th><th class="t2-zn" style="user-select:none">Zone</th><th>Send back</th><th v-if="!trip.vanMode">Add-on</th><th>Special request</th><template v-if="!trip.vanMode"><th>Pay</th><th class="t2-r">Total</th><th class="t2-c"></th></template>
             <th v-if="trip.boatMode" class="t2-c t2-bst" style="color:#12518F;background:#E2EEFA;white-space:nowrap">&#128676; Boat <button data-bm="auto" style="background:#185FA5;color:#fff;border:none;border-radius:5px;padding:2px 7px;font-size:9px;font-weight:700;cursor:pointer;font-family:inherit;margin-left:4px" @click.stop="emit('auto', trip.rid)">auto</button></th>
             <th v-else class="t2-c">&#128676; Boat</th>
+            <th v-if="trip.rcMode" class="t2-c" style="color:#7A4A00;background:#FAEBD2;white-space:nowrap">&#9989; Re-confirm <button data-rc="all" title="ยืนยันทั้งหมด (list)" style="background:#7A4A00;color:#fff;border:none;border-radius:5px;padding:2px 7px;font-size:9px;font-weight:700;cursor:pointer;font-family:inherit;margin-left:4px" @click.stop="emit('rcAll', trip.rid)">all</button></th>
           </tr></thead>
           <tbody>
             <tr class="t2-pband" :class="{ off: trip.notRun }" :style="{ '--pc': trip.notRun ? '#A32D2D' : trip.color }">
@@ -126,6 +139,7 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
                 <td v-if="!trip.vanMode" class="t2-req"><span class="t2-dim">&mdash;</span></td>
                 <td class="t2-req"><span class="t2-dim">&mdash;</span></td>
                 <template v-if="!trip.vanMode"><td></td><td></td><td></td></template><td></td>
+                <td v-if="trip.rcMode" class="t2-c"><span class="t2-dim">&mdash;</span></td>
               </tr>
             </template>
             <template v-for="(x, i) in trip.body" :key="i">
@@ -277,7 +291,7 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
                   </td>
                   <template v-if="trip.vanMode"></template>
                   <td v-else-if="rowOf(x)!.second" class="t2-req"></td>
-                  <td v-else class="t2-req"><div class="t2-addoncell"><div class="t2-addoncell-badges"><span v-for="(b, j) in rowOf(x)!.addons" :key="j" class="t2-rb" :title="b.title" :style="{ background: b.bg, color: b.fg }">{{ b.text }}</span></div><div class="t2-addoncell-acts"><button class="t2-addbtn" style="color:var(--ink-soft);font-weight:700" :title="tr('เพิ่ม extra วันเดินทาง (ขายหน้างาน)') + ' · opens legacy By trip'" @click.stop="emit('legacy', 'extra')">+</button><button class="t2-addbtn t2-addbtn-up" :title="tr('อัพเกรด/ขายเพิ่มหน้างาน') + ' · opens legacy By trip'" @click.stop="emit('legacy', 'upgrade')">⤴</button></div></div></td>
+                  <td v-else class="t2-req"><div class="t2-addoncell"><div class="t2-addoncell-badges"><span v-for="(b, j) in rowOf(x)!.addons" :key="j" class="t2-rb" :title="b.title" :style="{ background: b.bg, color: b.fg }">{{ b.text }}</span><template v-for="(c, j) in rowOf(x)!.mchips" :key="'m' + j"><span v-if="c.kind === 'fee'" class="t2-rb" :data-mc="c.kind" :title="c.title" :style="{ background: c.bg, color: c.fg }">{{ c.text }}</span><span v-else class="t2-rb" :data-mc="c.kind" :title="c.title + ' · opens legacy By trip'" :style="{ background: c.bg, color: c.fg, cursor: 'pointer' }" @click.stop="emit('legacy', c.kind)">{{ c.kind === 'upgrade' ? '⬆ ' : '' }}<span style="display:inline-block;max-width:50px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom">{{ c.short }}</span>{{ c.tail }}</span></template></div><div class="t2-addoncell-acts"><button class="t2-addbtn" style="color:var(--ink-soft);font-weight:700" :title="tr('เพิ่ม extra วันเดินทาง (ขายหน้างาน)') + ' · opens legacy By trip'" @click.stop="emit('legacy', 'extra')">+</button><button class="t2-addbtn t2-addbtn-up" :title="tr('อัพเกรด/ขายเพิ่มหน้างาน') + ' · opens legacy By trip'" @click.stop="emit('legacy', 'upgrade')">⤴</button></div></div></td>
                   <td class="t2-req">
                     <div v-if="rowOf(x)!.req.moved" class="t2-movedin">{{ rowOf(x)!.req.moved }}</div>
                     <div v-if="rowOf(x)!.req.split" class="t2-altpick">{{ rowOf(x)!.req.split }}</div>
@@ -288,10 +302,17 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
                   </td>
                   <template v-if="trip.vanMode"></template>
                   <td v-else-if="rowOf(x)!.second"></td>
-                  <td v-else><div class="t2-paywrap"><span v-if="rowOf(x)!.pay" class="t2-pay" :style="{ background: rowOf(x)!.pay!.bg, color: rowOf(x)!.pay!.fg, border: '1px solid ' + rowOf(x)!.pay!.title, cursor: 'pointer', fontWeight: 600 }" :title="tr('จัดการการชำระเงิน') + ' · opens legacy By trip'" @click.stop="emit('legacy', 'pay')">{{ rowOf(x)!.pay!.text }}</span></div></td>
+                  <!-- §vue7d · the Pay cell (legacy bookingV2PayChip + COT + cash reschedule, then the floating upgrade chip bkUpgPayChip 'fl'), money.ts ·
+                       the chip's pay dialog (bookingV2RowPayAction) is legacy's (↗) -->
+                  <td v-else-if="rowOf(x)!.money" :class="{ 't2-pyc': !!rowOf(x)!.money!.upg }"><div class="t2-paywrap">
+                    <span v-for="(c, j) in rowOf(x)!.money!.chips" :key="j" class="t2-pay" :data-lk="c.lk ? '1' : undefined" :style="{ background: c.bg, color: c.fg, border: '1px solid ' + c.bd, fontWeight: 600, cursor: c.click ? 'pointer' : undefined, marginLeft: c.lk && !c.click ? '3px' : undefined }" :title="c.click ? c.title + ' · opens legacy By trip' : c.title" @click.stop="c.click && emit('legacy', 'pay')">{{ c.text }}</span>
+                    <span v-if="rowOf(x)!.money!.cot" class="t2-cot" title="Cash on tour · เก็บเงินสดวันเดินทาง">{{ rowOf(x)!.money!.cot }}</span>
+                    <span v-if="rowOf(x)!.money!.resch" data-mc="resch" style="display:inline-block;font-size:10px;font-weight:700;color:#0F6E56;background:#E1F5EE;border:1px solid #BFE3CC;border-radius:7px;padding:2px 8px;white-space:nowrap" :title="rowOf(x)!.money!.resch!.title">{{ rowOf(x)!.money!.resch!.text }}</span>
+                  </div><span v-if="rowOf(x)!.money!.upg" class="t2-upgpay fl" data-upgnote="1" :title="rowOf(x)!.money!.upg!.title" :style="{ background: rowOf(x)!.money!.upg!.bg }">{{ rowOf(x)!.money!.upg!.text }}</span></td>
+                  <td v-else></td>
                   <template v-if="trip.vanMode"></template>
                   <td v-else-if="rowOf(x)!.second" class="t2-r t2-mono t2-dim" title="รวมอยู่ในแถวจุดหลัก">&#8629;</td>
-                  <td v-else class="t2-r t2-mono">&#3647;{{ fmtTHB(rowOf(x)!.total) }}</td>
+                  <td v-else class="t2-r t2-mono">&#3647;{{ fmtTHB(rowOf(x)!.total) }}<div v-if="rowOf(x)!.money && rowOf(x)!.money!.paid" data-mc="paid" :title="paidTitle(rowOf(x)!.money!.paid!)" style="font-size:10.5px;line-height:1.35;margin-top:2px;white-space:normal"><span :style="{ whiteSpace: 'nowrap', color: rowOf(x)!.money!.paid!.paid > 0 ? '#0F6E56' : '#9a988f' }">จ่าย &#3647;{{ fmtTHB(rowOf(x)!.money!.paid!.paid) }}</span> · <span style="white-space:nowrap"><span v-if="rowOf(x)!.money!.paid!.bal > 0" style="color:#A32D2D">ค้าง &#3647;{{ fmtTHB(rowOf(x)!.money!.paid!.bal) }}</span><span v-else style="color:#0F6E56">ครบ</span></span><template v-if="rowOf(x)!.money!.paid!.multi">{{ ' ' }}<span style="color:#9a988f;white-space:nowrap">(ใบรวม)</span></template><template v-if="rowOf(x)!.money!.paid!.order">{{ ' ' }}<span style="color:#9a988f;white-space:nowrap">(ทั้งออเดอร์ {{ rowOf(x)!.money!.paid!.order }} รายการ)</span></template></div></td>
                   <template v-if="trip.vanMode"></template>
                   <td v-else-if="rowOf(x)!.second" class="t2-c"></td>
                   <td v-else class="t2-c"><button class="t2-vcbtn" :title="'Voucher · ' + tr('ดูรายละเอียด booking')" aria-label="Voucher" @click.stop="emit('open', rowOf(x)!.bkKey)">VC</button></td>
@@ -338,6 +359,11 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
                     <button v-else-if="rowOf(x)!.pickable && canEdit" type="button" class="t2-bpk add" :title="tr('กดเพื่อเลือกเรือ')" :aria-label="tr('เลือกเรือ')" @click.stop="(e) => emit('pick', rowOf(x)!, e.currentTarget as HTMLElement)">+</button>
                     <span v-else class="t2-dim">—</span>
                   </td>
+                  <!-- §vue7d · Re-confirm mode's cell (legacy rcMode td): ✓ list / โทร with its time and ×, else the List / โทร buttons (dayWrites.ts) -->
+                  <td v-if="trip.rcMode && rowOf(x)!.rc" class="t2-c" style="background:#FDFAF1">
+                    <span v-if="rowOf(x)!.rc!.done" style="display:inline-flex;align-items:center;gap:4px"><span style="background:#E1F5EE;color:#0F6E56;font-size:10px;font-weight:700;padding:2px 7px;border-radius:6px" :title="'re-confirmed ' + rowOf(x)!.rc!.via + ' ' + rowOf(x)!.rc!.at">&#10003; {{ rowOf(x)!.rc!.via === 'phone' ? 'โทร' : 'list' }}</span><button data-rc="clear" title="ยกเลิก" style="background:transparent;border:none;color:#A32D2D;font-size:11px;cursor:pointer" @click.stop="emit('rcClear', rowOf(x)!.bkId)">&times;</button></span>
+                    <div v-else style="display:flex;gap:3px;justify-content:center"><button data-rc="list" style="background:#fff;border:1px solid #EAD9B0;color:#7A4A00;border-radius:6px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit" @click.stop="emit('rc', rowOf(x)!.bkId, 'list')">List</button><button data-rc="phone" style="background:#fff;border:1px solid #EAD9B0;color:#7A4A00;border-radius:6px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit" @click.stop="emit('rc', rowOf(x)!.bkId, 'phone')">โทร</button></div>
+                  </td>
                 </tr>
                 <!-- legacy's passenger list under the row (+N), opened in place -->
                 <tr v-if="rowOf(x)!.first && rowOf(x)!.people.length && openPax[rowOf(x)!.key]" class="t2-paxrow" style="display:table-row"><td :colspan="COLN">
@@ -364,7 +390,7 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
             <span class="t2-cxl-vc">{{ c.voucher }}</span><span class="t2-cxl-ag">{{ c.agent }}</span><span class="t2-cxl-cu">{{ c.lead }}</span>
             <span class="t2-cxl-px">{{ c.pax }} pax</span><span class="t2-cxl-ch">{{ c.charge }}</span><span class="t2-cxl-rs">{{ c.reason }}</span>
             <button class="t2-ghost-go" title="View booking" @click.stop="emit('open', c.bkKey)">View</button>
-            <button class="t2-ghost-go" style="color:#0F6E56;border-color:#9FE1CB" :title="tr('กู้คืน booking (ยกเลิกการยกเลิก)') + ' · opens legacy By trip'" @click.stop="emit('legacy', 'restore')">&#8634; {{ tr('กู้คืน') }} ↗</button>
+            <button class="t2-ghost-go" data-restore="1" style="color:#0F6E56;border-color:#9FE1CB" :title="tr('กู้คืน booking (ยกเลิกการยกเลิก)')" @click.stop="emit('restore', c.key)">&#8634; {{ tr('กู้คืน') }}</button>
           </div>
         </div>
       </div>

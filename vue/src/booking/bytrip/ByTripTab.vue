@@ -8,7 +8,8 @@
      §vue7c · Van mode is Vue's: the VANS card, the group bars, the ✓ กลุ่ม column and the time boxes, with the day's van groups read from
      GET /operations/van-groups/day and the pools from /operations/van-board; its writes are sent as ops/34 / ops/36 send them (vanWrites.ts).
      Still legacy's (↗): ✂ split onto vans, + จุดแวะ, the driver of the day, ⤴ whole-van upgrade, a row's zone.
-     Not in Vue yet: Compact / Layer views, the Re-confirm mode (it opens legacy), the Seat Lock card's
+     §vue7d · the row money cells (money.ts), Re-confirm mode and Restore (dayWrites.ts) are Vue's.
+     Not in Vue yet: Compact / Layer views, the Seat Lock card's
      per-holder lines, the land page's "other programmes" section. -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -25,6 +26,9 @@ import { clearScan, leadOf, pickerVM, promisedBoat, refOf, splitsOn, tripOf } fr
 import { assignBoat, assignSelected, autoAssign, clearTrip, pageIO, unsplit, type BoatCtx, type Each } from './boatWrites';
 import { groupId, moveGroup, orderVersion } from './vans';
 import * as VW from './vanWrites';
+import * as DW from './dayWrites';
+import { command, isHeld, restoreToasts, type RestoreWarning } from '../detail/actions';
+import type { DetailBooking } from '../detail/types';
 
 const ui = useBookingUi();
 const st = useByTrip();
@@ -40,6 +44,8 @@ const loading = computed(() => !!st.loading[key.value]);
 const error = computed(() => st.error[key.value] || '');
 
 const boatMode = ref(false);
+/** §vue7d · Re-confirm mode (legacy _bkV2.reconfirmMode): one mode at a time with Boat and Van mode, as legacy */
+const rcMode = ref(false);
 const sel = ref<Record<string, boolean>>({});
 const inp = computed<DayInput | null>(() => {
   const a = ans.value; if (!a) return null;
@@ -47,6 +53,7 @@ const inp = computed<DayInput | null>(() => {
     date: date.value, today, land: false, srv: a.srv, bookings: a.bookings, board: a.board, avail: a.avail,
     cat: { routes: a.routes, families: st.families }, names: st.names, ghosts: a.ghosts,
     filter: { pier: pier.value, family: family.value, route: ui.routeId, q: q.value },
+    pfm: a.pfm, sales: a.sales, rc: rcMode.value,
   };
 });
 /* §vue7c · Van mode: on, the ticked rows (alloc key → tick order) and the day's van groups (GET /operations/van-groups/day) */
@@ -168,12 +175,30 @@ function scrollToVan(rid: string, vid: string): void {
 }
 
 /** legacy bookingV2ToggleBoatMode */
-function toggleBoat(): void { boatMode.value = !boatMode.value; pick.value = null; if (boatMode.value) vanMode.value = false; }
+function toggleBoat(): void { boatMode.value = !boatMode.value; pick.value = null; if (boatMode.value) { vanMode.value = false; rcMode.value = false; } }
 /** legacy bookingV2ToggleVanMode · Boat mode and Van mode are one at a time here (legacy can draw both: §vanBoatBoth) */
-function toggleVan(): void { vanMode.value = !vanMode.value; vsel.value = {}; pick.value = null; if (vanMode.value) { boatMode.value = false; if (api.enabled()) void st.loadVanDay(date.value); } }
+function toggleVan(): void { vanMode.value = !vanMode.value; vsel.value = {}; pick.value = null; if (vanMode.value) { boatMode.value = false; rcMode.value = false; if (api.enabled()) void st.loadVanDay(date.value); } }
+/** legacy bookingV2ToggleReconfirmMode */
+function toggleRc(): void { rcMode.value = !rcMode.value; pick.value = null; if (rcMode.value) { boatMode.value = false; vanMode.value = false; vsel.value = {}; } }
 function enterVan(): void { if (!vanMode.value) toggleVan(); }
 /** a Notice cell: the Boat column enters Boat mode here (legacy's Boat chip); the others are legacy's for now */
-function notice(kind: string): void { if (kind === 'boat') { if (!boatMode.value) toggleBoat(); } else if (kind === 'van' || kind === 'ret') enterVan(); else legacy(kind); }
+function notice(kind: string): void { if (kind === 'boat') { if (!boatMode.value) toggleBoat(); } else if (kind === 'van' || kind === 'ret') enterVan(); else if (kind === 'rc') { if (!rcMode.value) toggleRc(); } else legacy(kind); }
+
+/* ── §vue7d · Re-confirm (dayWrites.ts, as ops/39 sends it) and Restore (the detail's command, as ops/40 sends it); after a yes the day is read again ── */
+const dio = DW.pageIO();
+async function onRc(bkId: string, via: string): Promise<void> { if (await DW.reconfirm(dio, bkId, via)) reread(); }
+async function onRcClear(bkId: string): Promise<void> { if (await DW.reconfirmClear(dio, bkId)) reread(); }
+async function onRcAll(rid: string): Promise<void> {
+  const i = inp.value; if (!i) return;
+  const n = await DW.reconfirmAll(dio, DW.rcTargets(i.bookings, i.date, rid), 'list');
+  if (n) reread();
+}
+async function onRestore(bkId: string): Promise<void> {
+  const b = bookingOf(bkId); if (!b) return;
+  if (!confirm('Restore (un-cancel) booking ' + (b.voucher_ref || b.code || b.external_id || b.id) + ' back to Confirmed?')) return;
+  const r = await command<{ warnings?: RestoreWarning[] }>(b as unknown as DetailBooking, 'restore', {}, 'Restore');
+  if (r.ok && !isHeld(r.answer)) { for (const x of restoreToasts(b.external_id || b.id, r.answer?.warnings)) api.toast(x); reread(); }
+}
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 let stop: (() => void) | null = null;
@@ -300,7 +325,7 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
                 <div class="bt-c"><div class="bt-mrow">
                   <button class="bt-mc" :class="[vm.notice.modes.van > 0 ? 'warn' : 'ok', { on: vanMode }]" style="--mc:#0F6E56" title="Van" data-mode="van" @click="toggleVan"><span class="tx"><span class="t">Van</span><span class="s">{{ vm.notice.modes.van > 0 ? 'not assigned' : 'all assigned' }}</span></span><span class="n">{{ vm.notice.modes.van > 0 ? vm.notice.modes.van : '✓' }}</span><span v-if="vanMode" class="x">&times;</span></button>
                   <button class="bt-mc" :class="[vm.notice.modes.boat > 0 ? 'warn' : 'ok', { on: boatMode }]" style="--mc:#185FA5" title="Boat" data-mode="boat" @click="toggleBoat"><span class="tx"><span class="t">Boat</span><span class="s">{{ vm.notice.modes.boat > 0 ? 'not assigned' : 'all assigned' }}</span></span><span class="n">{{ vm.notice.modes.boat > 0 ? vm.notice.modes.boat : '✓' }}</span><span v-if="boatMode" class="x">&times;</span></button>
-                  <button class="bt-mc" :class="vm.notice.modes.rc > 0 ? 'warn' : 'ok'" style="--mc:#7A4A00" title="Re-confirm · opens legacy By trip" @click="legacy('re-confirm mode')"><span class="tx"><span class="t">Re-confirm</span><span class="s">{{ vm.notice.modes.rc > 0 ? 'not confirmed' : 'all confirmed' }}</span></span><span class="n">{{ vm.notice.modes.rc > 0 ? vm.notice.modes.rc : '✓' }}</span></button>
+                  <button class="bt-mc" :class="[vm.notice.modes.rc > 0 ? 'warn' : 'ok', { on: rcMode }]" style="--mc:#7A4A00" title="Re-confirm" data-mode="rc" @click="toggleRc"><span class="tx"><span class="t">Re-confirm</span><span class="s">{{ vm.notice.modes.rc > 0 ? 'not confirmed' : 'all confirmed' }}</span></span><span class="n">{{ vm.notice.modes.rc > 0 ? vm.notice.modes.rc : '✓' }}</span><span v-if="rcMode" class="x">&times;</span></button>
                 </div></div>
                 <div class="bt-c"><div class="bt-srow">
                   <span class="bt-sbox"><span class="ic">&#128269;</span>
@@ -355,7 +380,7 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
                         <div v-for="r in vm.notice.table.rows" :key="r.name" class="r" :style="ntGrid + 'height:24px;border-bottom:1px solid #F5F6F8'">
                           <span class="p" :title="r.name" style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span>
                           <template v-for="(n, j) in r.cells" :key="j">
-                            <span v-if="n" class="c" :data-k="vm.notice.table.cols[j].kind" :style="{ background: vm.notice.table.cols[j].bg, color: vm.notice.table.cols[j].fg }" style="text-align:center;font-weight:800;cursor:pointer;border-radius:6px;padding:1px 0" :title="vm.notice.table.cols[j].title + ' · opens legacy By trip'" @click="notice(vm.notice.table.cols[j].kind)">{{ n }}</span>
+                            <span v-if="n" class="c" :data-k="vm.notice.table.cols[j].kind" :style="{ background: vm.notice.table.cols[j].bg, color: vm.notice.table.cols[j].fg }" style="text-align:center;font-weight:800;cursor:pointer;border-radius:6px;padding:1px 0" :title="vm.notice.table.cols[j].title" @click="notice(vm.notice.table.cols[j].kind)">{{ n }}</span>
                             <span v-else class="c z" style="text-align:center;color:#D5D9E0;font-weight:400;cursor:default;border-radius:6px;padding:1px 0">·</span>
                           </template>
                         </div>
@@ -375,7 +400,8 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
           <ByTripTrip v-for="t in vm.trips" :key="t.rid + '|' + rev" :trip="t" :date="date" :can-edit="canEdit" :picking="pick ? pick.key : ''" @open="open" @legacy="legacy" @tab="tab"
             @pick="openPick" @auto="onAuto" @clear="onClear" @unsplit="onUnsplit" @sel="onSel" @sel-clear="sel = {}" @sel-assign="onSelAssign"
             @vtick="onVtick" @vset="onVset" @vtime="onVtime" @vret="onVret" @vdisband="onVdisband" @vseq="onVseq" @vsave="onVsave" @vmove="onVmove"
-            @rtime="onRtime" @rret="onRret" @same="onSame" @vunsplit="onVunsplit" @vanmode="enterVan" />
+            @rtime="onRtime" @rret="onRret" @same="onSame" @vunsplit="onVunsplit" @vanmode="enterVan"
+            @rc="onRc" @rc-clear="onRcClear" @rc-all="onRcAll" @restore="onRestore" />
         </div>
       </div>
     </div>

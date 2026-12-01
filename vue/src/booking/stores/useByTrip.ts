@@ -3,7 +3,7 @@
    again after a save that can touch that day (core/changes.ts, debounced by the tab). */
 import { defineStore } from 'pinia';
 import { api } from '../../core/api';
-import type { AvailRow, ByTripDay, ByTripNames, FamilyInfo, RouteInfo, SrvBooking, VanBoard, VanDay } from '../bytrip/types';
+import type { AvailRow, ByTripDay, ByTripNames, FamilyInfo, PfmRow, RouteInfo, SrvBooking, TourSale, VanBoard, VanDay } from '../bytrip/types';
 
 export interface DayAnswers {
   srv: ByTripDay | null;
@@ -12,6 +12,9 @@ export interface DayAnswers {
   avail: AvailRow[];
   routes: RouteInfo[];
   ghosts: SrvBooking[];
+  /** §vue7d · the day's Daily PFM rows (GET /v1/pfm?date=) and on-tour sales (GET /v1/tour-sales?date=) for the row money cells */
+  pfm: PfmRow[];
+  sales: TourSale[];
 }
 
 const MAX_PAGES = 20;
@@ -67,19 +70,22 @@ export const useByTrip = defineStore('byTrip', {
           }
           return all;
         };
-        const [srv, list, board, av, rt] = await Promise.all([
+        const [srv, list, board, av, rt, pfm, sales] = await Promise.all([
           api.get<ByTripDay>('/operations/by-trip', { date, land: land ? 'true' : '' }),
           bookings(),
           api.get<VanBoard>('/operations/van-board', { date }).catch(() => null),
           api.get<{ days?: AvailRow[] }>('/v1/availability', { from: date, to: date }),
           api.get<{ routes?: RouteInfo[] }>('/v1/routes', { from: date, to: date }),
+          api.get<{ rows?: PfmRow[] }>('/v1/pfm', { date }).catch(() => null),
+          api.get<{ tour_sales?: TourSale[] }>('/v1/tour-sales', { date }).catch(() => null),
         ]);
         // legacy's "Rescheduled away" ghosts come with each route's manifest (rescheduled_away), read once for the day
         const rids = [...new Set((srv?.routes || []).map((r) => r.route_id))];
         const mans = await Promise.all(rids.map((r) => api.get<{ rescheduled_away?: SrvBooking[] }>('/v1/manifest', { date, route_id: r }).catch(() => null)));
         const seen = new Set<string>(), ghosts: SrvBooking[] = [];
         mans.forEach((m) => ((m && m.rescheduled_away) || []).forEach((b) => { if (b && !seen.has(b.id)) { seen.add(b.id); ghosts.push(b); } }));
-        this.days[k] = { srv: srv && srv.day ? srv : null, bookings: list, board: board || null, avail: (av && av.days) || [], routes: (rt && rt.routes) || [], ghosts };
+        this.days[k] = { srv: srv && srv.day ? srv : null, bookings: list, board: board || null, avail: (av && av.days) || [], routes: (rt && rt.routes) || [], ghosts,
+          pfm: (pfm && pfm.rows) || [], sales: (sales && sales.tour_sales) || [] };
         delete this.error[k];
       } catch (e) {
         this.error[k] = (e as Error)?.message || String(e);

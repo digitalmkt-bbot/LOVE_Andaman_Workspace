@@ -5,11 +5,12 @@
    Where legacy decided a cell with a browser rule the server does not answer, the cell is a display-only reading of the
    stored fields and the gap is named where it is read (GAP:). Pure functions: unit-tested in bytrip.test.ts. */
 import type {
-  AvailRow, ByTripBoat, ByTripDay, ByTripFilter, ByTripNames, ByTripRoute, ByTripRow, FamilyInfo, Heads, RouteInfo,
-  SrvBooking, SrvTrip, VanBoard, VanDay, VanPart,
+  AvailRow, ByTripBoat, ByTripDay, ByTripFilter, ByTripNames, ByTripRoute, ByTripRow, FamilyInfo, Heads, PfmRow, RouteInfo,
+  SrvBooking, SrvTrip, TourSale, VanBoard, VanDay, VanPart,
 } from './types';
 import { boatCap, boatLoad, selOptions, splitsOn, upgradeOn } from './boats';
 import { dragOrder, finalText, groupsOf, ownPick, partTime, retOptions, retPool, vanOptions, vanRef, type Opt } from './vans';
+import { moneyChips, moneyOf, type ChipVM, type MoneyVM } from './money';
 
 export const RELEASED = ['cancelled', 'cancelled_weather', 'rejected'];
 const PAX_KEYS = ['ad', 'chd', 'inf', 'foc'] as const;
@@ -180,6 +181,10 @@ export interface DayInput {
   srv: ByTripDay | null; bookings: SrvBooking[]; board: VanBoard | null; avail: AvailRow[];
   cat: Catalogue; names: ByTripNames; ghosts: SrvBooking[];
   filter: ByTripFilter;
+  /** §vue7d · GET /v1/pfm?date= rows (the Pay chip's PFM steps) and GET /v1/tour-sales?date= (the add-on cell's extras) */
+  pfm?: PfmRow[]; sales?: TourSale[];
+  /** §vue7d · Re-confirm mode (legacy _bkV2.reconfirmMode): the Re-confirm column and strip */
+  rc?: boolean;
 }
 
 export function availOf(inp: DayInput, rid: string): AvailRow | undefined { return inp.avail.find((a) => a.route_id === rid && a.service_date === inp.date); }
@@ -514,6 +519,10 @@ export interface RowVM {
   sendBack: { place: string; chip: { text: string; bg: string; /** §vue7c · กลับคันเดิม ✓ (a click takes it off, in Van mode) */ same?: boolean } | null; warn: boolean; ovn: string } | null;
   addons: CellBadge[]; req: { moved: string; split: string; altPick: string; badges: CellBadge[]; allergy: string; note: string };
   second: boolean; pay: CellBadge | null; total: number;
+  /** §vue7d · the Pay / Total cells (money.ts) and the add-on cell's extras / upgrades / fees chips */
+  money: MoneyVM | null; mchips: ChipVM[];
+  /** §vue7d · Re-confirm mode's cell (legacy rcMode td): done (via, time) or the List / โทร buttons */
+  rc: { done: boolean; via: string; at: string } | null;
   boat: { name: string; initials: string; color: string; pulled: boolean } | null; charterRow: boolean;
   /** §vue7b · the server's booking and trip ids the boat writes go to; whether legacy draws the boat picker on this row (bookingV2BoatPickWrap) */
   bkId: string; tripId: string; pickable: boolean;
@@ -561,8 +570,8 @@ function srvRow(inp: DayInput, r: DayRow): ByTripRow | null {
 }
 
 /** legacy bookingV2PayChip, read from stored fields: the server's payment_state (none / invoiced / partial / paid) and the agent's billing
-    term (pay_type). GAP: legacy's Daily PFM steps (hold / extended / past cutoff), the staff-trip FREE chip and Love Kingdom's paid chip
-    are browser readings with no server answer here; a proforma booking shows Pro Forma / Awaiting / Paid. */
+    term (pay_type); a proforma booking shows Pro Forma / Awaiting / Paid. §vue7d: the row draws money.ts's payChips instead (the server's
+    invoice, internal_free, GET /v1/pfm and payment_paid_status); this stays as the reading without those answers (RowVM.pay). */
 export function payChip(state: string | null | undefined, payType: string | null | undefined, method: string | null | undefined, b2c: boolean): CellBadge {
   const st = String(state || 'none');
   if (payType === 'proforma') {
@@ -733,11 +742,20 @@ export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean,
     pax: a.split ? a.bd : r.pax, splitPax: a.split,
     time, pickup, unvan: unassigned && !vanOn, room: String(b.room_number || ''), zone, sendBack,
     addons, req: { moved, split: splitTxt, altPick: '', badges, allergy, note }, second, pay: payChip(b.payment_state, ag?.payType, b.payment_method, isB2c), total: amount,
+    money: second ? null : moneyOf(b, date, names, (inp.pfm || []).find((x) => x.booking_id === b.id) || null, inp.bookings, (id) => routeOf(inp.cat, id)?.name || id),
+    mchips: second ? [] : moneyChips(b, inp.sales || []),
+    rc: inp.rc ? { done: b.reconfirm?.status === 'done', via: String(b.reconfirm?.via || ''), at: rcTime(b.reconfirm?.at) } : null,
     boat, charterRow: r.charter,
     bkId: b.id, tripId: t?.id || '', pickable: !r.cxl && !r.charter && !r.charterBoatId && !!t,
     bm: bmCell, sel, vanChips,
     vm: vanOn ? vanRowVM(inp, a, rid, vsel, vx, spOwn, fin) : null,
   };
+}
+
+/** legacy's re-confirm time (toLocaleTimeString en-GB, HH:MM) */
+function rcTime(at: string | null | undefined): string {
+  if (!at) return '';
+  try { const d = new Date(at); return isNaN(+d) ? '' : d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); } catch { return ''; }
 }
 
 /** §vue7c · what a row needs from its zone in Van mode: its group's colours, and the red frame of a group with no van yet */
@@ -828,6 +846,8 @@ export interface TripVM {
   /** §vue7c · Van mode on this table (legacy vanMode: Add-on / Pay / Total / VC out, the ✓ กลุ่ม column in) */
   vanMode: boolean;
   selBar: { pax: number; n: number; options: { id: string; text: string }[] } | null;
+  /** §vue7d · Re-confirm mode on this table, and its roll-up strip (legacy rcStrip): the live rows re-confirmed / all */
+  rcMode: boolean; rcStrip: { done: number; tot: number } | null;
 }
 
 /** the van's chip colours (legacy vehChipPair) · GAP: legacy keeps a colour per van in the browser; one neutral pair here */
@@ -1163,6 +1183,7 @@ export function tripVM(inp: DayInput, rows: Rows, rid: string, bm: BoatMode | nu
     band: { ad: sumK(seat, 'ad'), chd: sumK(seat, 'chd'), inf: sumK(seat, 'inf'), foc: sumK(seat, 'foc'), booked: s.booked, cap: s.cap, free: s.free, cls: freeCls(s.free, s.cap), locked: s.locked, seatPax, nBoats },
     pend: { rows: pendRows, pax: pend.reduce((n, r) => n + paxSum(r.pax), 0) },
     body, empty: emptyTrip, cancelled, ghosts, boatMode: boatOn, vanMode: vanOn, selBar,
+    rcMode: !!inp.rc, rcStrip: inp.rc ? { done: live.filter((r) => r.bk.reconfirm?.status === 'done').length, tot: live.length } : null,
   };
 }
 

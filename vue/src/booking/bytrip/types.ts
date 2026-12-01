@@ -91,7 +91,8 @@ export interface TripOps {
   return_same_van?: boolean;
   van_parts?: VanPart[];
   /** the route upgrade in force (ops/40 §opsUpgrade → legacy trip.upg) · kind promise = a guaranteed boat */
-  upgrade?: { from_route_id?: string; to_route_id?: string; to_date?: string | null; kind?: string; promised_boat_id?: string | null } | null;
+  upgrade?: { from_route_id?: string; to_route_id?: string; to_date?: string | null; kind?: string; promised_boat_id?: string | null;
+    /** §vue7d · the Pay column's upgrade chip (legacy bkUpgPayChip / bkUpgNote over ops/40's trip.upg) */ reason?: string | null; charge?: number | null; upgrade_id?: string | null } | null;
 }
 export interface SrvTrip {
   id: string; route_id: string; service_date: string; booking_mode?: string;
@@ -114,15 +115,35 @@ export interface SrvBooking {
   passengers?: { name?: string; nationality?: string }[];
   add_ons?: SrvAddOn[];
   trips?: SrvTrip[];
-  reconfirm?: { status?: string } | null;
+  /** §vue7d · the re-confirm record (PUT / DELETE /v1/bookings/{id}/reconfirm; legacy bk.ops.reconfirm) */
+  reconfirm?: { status?: string; via?: string; at?: string; by?: string } | null;
   reschedule?: { from_date?: string; to_date?: string; reason?: string } | null;
-  reschedules?: { from_date?: string; to_date?: string; reason?: string }[];
+  reschedules?: { from_date?: string; to_date?: string; reason?: string | null; charge_type?: string; charge_amount?: number; collect?: string | null }[];
+  /** §vue7d · the money on the booking (README Money "On the booking"; ops/40 → opsInvoice / srvFlags / feeItems / cashOnTour / upgrades) */
+  version?: number | null;
+  invoice?: SrvInvoice | null;
+  owed?: number | null; internal_free?: boolean | null;
+  purpose?: string | null; staff_id?: string | null; staff_purpose?: string | null;
+  fee_items?: { type?: string; label?: string | null; amount?: number }[];
+  cash_on_tour_amount?: number | null; cash_on_tour_currency?: string | null;
+  payment_paid_status?: string | null; payment_paid?: number | null;
+  upgrades?: { id?: string; label?: string | null; sell_price?: number; to_company?: number; commission?: number; collected?: boolean }[];
   cancellation?: { category?: string; note?: string; charge_type?: string; charge_amount?: number } | null;
   /** legacy's cancellation.reason: the cancel label and note as the server keeps it (ops/40 parity G1) */
   cancellation_reason?: string | null;
   /** the approvals the server asked for, oldest first (ops/40 §opsApprovals) */
   approvals?: { kind?: string; status?: string; over_capacity?: boolean; over_total?: number | null; discount?: number | null; days?: { over_by?: number }[] }[];
   drop?: { separate?: boolean; name?: string; self_return?: boolean } | null;
+}
+
+/** §vue7d · the booking's live invoice as the booking read carries it (ops/83 stand-in: status issued / partial / paid / void) */
+export interface SrvInvoice { id: string; number?: string | null; kind?: string | null; status?: string | null; total?: number; paid?: number; balance?: number; received?: number }
+/** §vue7d · GET /v1/pfm?date= · a Daily PFM row (only what the Pay chip reads: legacy 94-ops-money-w6 pfmOf) */
+export interface PfmRow { booking_id: string; kind?: string; status?: string | null; past_cutoff?: boolean }
+/** §vue7d · GET /v1/tour-sales?date= · an on-tour sale (legacy SB_EXTRAS through ops/36 fromServerTourSale) */
+export interface TourSale {
+  id: string; booking_id: string; service?: string | null; qty?: number; total?: number; unit_price?: number;
+  method?: string | null; split?: { method: string; amount: number }[] | null; settle?: string | null; covered_by_pier?: boolean;
 }
 
 /** GET /v1/routes?from=D&to=D · the catalogue with that day's calendar */

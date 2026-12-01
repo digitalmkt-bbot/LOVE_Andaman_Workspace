@@ -112,7 +112,8 @@
     "test:vue6e": "npm run build:vue && node test/ui/t_vue6e.mjs",
     "test:vue7a": "npm run build:vue && node test/ui/t_vue7a.mjs",
     "test:vue7b": "npm run build:vue && node test/ui/t_vue7b.mjs",
-    "test:vue7c": "npm run build:vue && node test/ui/t_vue7c.mjs"
+    "test:vue7c": "npm run build:vue && node test/ui/t_vue7c.mjs",
+    "test:vue7d": "npm run build:vue && node test/ui/t_vue7d.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-vue": "^5.2.4",
