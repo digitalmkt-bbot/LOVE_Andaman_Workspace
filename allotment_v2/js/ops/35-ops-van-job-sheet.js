@@ -186,6 +186,17 @@
       splitHtml = '<div class="ag" style="color:#5B289A">' + (sk === 'main' ? '&#128652; จุดหลัก' : ((sk === 'pickup' ? '&#128652; แยกรับ' : '&#9986; แยกส่ง') + (splitWho ? (' · ' + e(splitWho)) : ''))) + ' · เดียวกัน ' + e(r.voucher) + '</div>';
     }
     var mergedHtml = (r.merged_parts > 1) ? '<div class="ag" style="color:#0C6B47">&#128652; รับจุดเดียวกัน ' + r.merged_parts + ' กลุ่ม · ขากลับแยกส่ง</div>' : '';
+    /* §partOwn (2026-12-01) · the server's merged[] (operation-backend): each merged part's own name, heads, drop-off and return
+       van, one line each under the row. An older server sends no merged[]: the row stays as it was. */
+    if(!isRet && Array.isArray(r.merged) && r.merged.length > 1){
+      mergedHtml += r.merged.map(function(m){
+        var bits = [];
+        if(m.drop_off) bits.push('&#8627; ส่ง ' + e(m.drop_off));
+        if(m.return_van_id) bits.push('&#8617; กลับ ' + e(vanName(m.return_van_id)));
+        return '<div class="ag" style="color:#5B289A">' + (m.who ? ('<b>' + e(m.who) + '</b> ') : '') + '(' + (+m.pax || 0) + ')'
+          + (bits.length ? (' · ' + bits.join(' · ')) : '') + '</div>';
+      }).join('');
+    }
     var ovnTag = (ovnRet || ovnOut)
       ? '<div style="margin-top:2px"><span style="display:inline-block;background:' + (ovnOut ? '#EDE7FB' : '#FBE4C9') + ';color:' + (ovnOut ? '#4A2E86' : '#8a5500') + ';font-weight:700;font-size:10px;border-radius:7px;padding:1px 7px;white-space:nowrap">' + (ovnOut ? '&#127765; OVN' : '&#8617; OVN') + '</span></div>'
       : '';
