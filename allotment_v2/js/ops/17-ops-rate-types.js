@@ -271,6 +271,7 @@
   }
   function load(){
     if(!O.enabled()) return Promise.resolve(false);
+    if(window.__laEmbedToken) return Promise.resolve(false);   // CS's embed token reads the calendar and By-trip pages only: this load is 403
     if(state.loading) return state.loading;
     /* §rateTypesOne · detail=full returns every rate whole in ONE request (it was one GET per rate: 100 requests on boot).
        An older server ignores detail and sends summaries (no routes[]): then read each one, as before. */

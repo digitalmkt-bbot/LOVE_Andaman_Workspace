@@ -130,6 +130,7 @@
 
   function loadContracts(){
     if(!enabled()) return Promise.resolve(false);
+    if(window.__laEmbedToken) return Promise.resolve(false);   // CS's embed token reads the calendar and By-trip pages only: this load is 403
     if(state.contracts.loading) return state.contracts.loading;
     listContracts().length=0;
     state.contracts.loading=O.get('/v1/contracts').then(function(j){
@@ -193,7 +194,9 @@
   function replaceTemplate(row){var m=listTemplates(), x=fromServerTemplate(row);m[x.id]=x;return x;}
   function replaceTemplates(rows){var m=listTemplates();Object.keys(m).forEach(function(k){delete m[k];});(rows||[]).forEach(function(t){var x=fromServerTemplate(t);m[x.id]=x;});return m;}
   function loadTemplates(){
-    if(!enabled()) return Promise.resolve(false); if(state.templates.loading) return state.templates.loading; listTemplates();
+    if(!enabled()) return Promise.resolve(false);
+    if(window.__laEmbedToken) return Promise.resolve(false);   // CS's embed token reads the calendar and By-trip pages only: this load is 403
+    if(state.templates.loading) return state.templates.loading; listTemplates();
     state.templates.loading=O.get('/v1/contract-templates',{active:'all',detail:'full'}).then(function(j){var rows=(j&&j.contract_templates)||[];state.sampleAgentId=(j&&typeof j.sample_agent_id==='string')?j.sample_agent_id:null;if(rows.every(function(x){return x.sections_effective;}))return rows;/* older server: summaries only, read each */return Promise.all(rows.map(function(x){return O.get('/v1/contract-templates/'+enc(x.id));}));})
       .then(function(rows){replaceTemplates(rows);state.templates.loaded=true;state.templates.failed=false;redraw();return true;})
       .catch(function(e){state.templates.failed=true;state.templates.loaded=false;var m=listTemplates();Object.keys(m).forEach(function(k){delete m[k];});O.fail('Could not load contract templates',e);return false;})

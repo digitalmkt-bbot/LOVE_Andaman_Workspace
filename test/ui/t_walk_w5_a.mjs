@@ -366,6 +366,27 @@ const embData = await pe.evaluate((d) => ({ ready: !!(window.laOps && window.laO
 ok('the embed boot loads only what the token may read (catalogue with the server routes, deployments); nothing fails', embData.ready && embData.r5 === 'Similan Islands by Speedboat' && embData.trip && embData.failed.length === 0, embData);
 ok('and nothing was written from the embed page', !bodies.slice(nbE).some((b) => !/embed\/token/.test(b.k)), bodies.slice(nbE).map((b) => b.k));
 await ce.close();
+// Love Kingdom's Booking Calendar opens the frame on By trip with a day. Rate types, contracts, contract templates, Add-on
+// Services and the dashboard used to load anyway: each was a 403 and a red card stacked over the page (§embed403)
+const { ctx: ct, page: pt } = await newCtx(false);
+const ncT = calls.length;
+// every card as it appears: they leave after 9 s, before the checks below would see them
+await pt.addInitScript(() => {
+  window.__cards = [];
+  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
+    if (n.nodeType === 1 && n.classList && n.classList.contains('la-st')) window.__cards.push(n.innerText.replace(/\s+/g, ' ').slice(0, 140));
+  }))).observe(document, { childList: true, subtree: true });
+});
+await pt.goto(`http://127.0.0.1:${port}/allotment_v2.html?embed=1&view=booking&tab=bytrip&date=${D3}&t=${encodeURIComponent(ticket(5 * 60_000))}`);
+await pt.waitForTimeout(12000);                   // the boot, then the background loads (§bootLater) that come after it
+const forbidden = calls.slice(ncT).filter((c) => / 403$/.test(c));
+const cards = await pt.evaluate(() => window.__cards || []);
+const carded = forbidden.filter((c) => /GET \/v1\/(rate-types|contracts|contract-templates|addon-services|dashboard)[ ?]/.test(c));
+ok('By trip in the frame skips the loads that carded a 403: rate types, contracts, templates, Add-on Services, dashboard', carded.length === 0, carded);
+ok('and no error card covers the page', !cards.some((c) => /HTTP \d|ERROR/.test(c)), cards);
+// Other loads still ask and are refused quietly (no card): listed so the next pass can skip them too
+console.log('  info · embed By trip, other refused loads (quiet): ' + (forbidden.filter((c) => !carded.includes(c)).join(', ') || 'none'));
+await ct.close();
 // a refused ticket: the login card with the server's message
 const { ctx: cb, page: pb } = await newCtx(false);
 const nbB = bodies.length;
