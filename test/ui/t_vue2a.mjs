@@ -136,8 +136,11 @@ await page.evaluate((d) => document.querySelector('#bkvue-host .bkv2-cal-cell[da
 await page.waitForTimeout(300);
 await page.evaluate((d) => document.querySelector('#bkvue-host .bkv2-cal-cell[data-date="' + d + '"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), setup.ym + '-12');
 await page.waitForTimeout(600);
-const st = await page.evaluate(() => [document.querySelector('.nav-item.active')?.dataset.view, _bkV2.tab, _bkV2.filterDate].join(' '));
-ok(st === 'booking bytrip ' + setup.ym + '-12', 'double-click opens legacy By Trip on that day: ' + st);
+/* §vue7a: By trip · date runs in Vue, so the double-click opens the Vue tab on that day (t_vue7a compares it with legacy's) */
+const st = await page.evaluate(() => [document.querySelector('.nav-item.active')?.dataset.view, document.querySelector('#bkvue-host .bkv2-utab.on')?.textContent.trim(), laBookingDay()].join(' | '));
+ok(st === 'booking-vue | By trip · date | ' + setup.ym + '-12', 'double-click opens the Vue By trip on that day: ' + st);
+await page.evaluate(() => [...document.querySelectorAll('#bkvue-host .bkv2-utab')].find((b) => b.textContent.trim() === 'Calendar').click());
+await page.waitForTimeout(300);
 
 console.log('[5] refresh and leave');
 await goView(page, 'booking-vue', 600);

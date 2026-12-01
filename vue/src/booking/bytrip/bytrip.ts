@@ -1,0 +1,899 @@
+/* §vue7a · By trip · date (legacy bookingV2RenderTab2, Classic view) as a view model, from the server's answers only.
+   Every count, seat figure, boat load, prep tally, warning and per-row amount is the server's (GET /operations/by-trip,
+   /v1/availability, /operations/van-board). What is left here is how legacy lays them out: which trips show and in which order,
+   zone bands, van-group clusters, split rows, and the cells of a booking row read straight from the stored booking.
+   Where legacy decided a cell with a browser rule the server does not answer, the cell is a display-only reading of the
+   stored fields and the gap is named where it is read (GAP:). Pure functions: unit-tested in bytrip.test.ts. */
+import type {
+  AvailRow, ByTripBoat, ByTripDay, ByTripFilter, ByTripNames, ByTripRoute, ByTripRow, FamilyInfo, Heads, RouteInfo,
+  SrvBooking, SrvTrip, VanBoard, VanPart,
+} from './types';
+
+export const RELEASED = ['cancelled', 'cancelled_weather', 'rejected'];
+const PAX_KEYS = ['ad', 'chd', 'inf', 'foc'] as const;
+type PaxKey = typeof PAX_KEYS[number];
+export type Pax4 = Record<PaxKey, number>;
+
+/* ── small readings ─────────────────────────────────────────────────── */
+
+/** a trip's heads by type, whatever the residency (legacy bookingV2PaxTot per key: ad_fr + ad_th …) */
+export function paxOf(pax: Record<string, number> | null | undefined): Pax4 {
+  const o: Pax4 = { ad: 0, chd: 0, inf: 0, foc: 0 };
+  for (const [k, v] of Object.entries(pax || {})) {
+    const c = k.replace(/_(fr|th)$/, '') as PaxKey;
+    if ((PAX_KEYS as readonly string[]).includes(c)) o[c] += +v || 0;
+  }
+  return o;
+}
+export const paxSum = (p: Pax4): number => p.ad + p.chd + p.inf + p.foc;
+
+/** legacy _btPier: the pier's display name */
+export function pierLabel(p: string | null | undefined): string {
+  return p === 'tublamu' ? 'Tub Lamu' : p === 'panwa' ? 'Visit Panwa' : p === 'ranong' ? 'Ranong' : (p || '');
+}
+/** legacy bookingV2ZoneLabel / ZoneOrder / ZoneColor */
+export function zoneLabel(z: string): string {
+  return ({ PK: 'Phuket', KL: 'Khao Lak', RN: 'Ranong', NoTransfer: 'Own transportation', NT: 'Own transportation' } as Record<string, string>)[z] || z || 'Own transportation';
+}
+export function zoneOrder(z: string): number { return ({ PK: 0, KL: 1, RN: 2, NoTransfer: 3, NT: 3 } as Record<string, number>)[z] ?? 4; }
+export function zoneColor(z: string): string { return ({ PK: '#185FA5', KL: '#3B6D11', RN: '#6A3FA0', NoTransfer: '#8b909c', NT: '#8b909c' } as Record<string, string>)[z] || '#8b909c'; }
+const isOwnZone = (z: string | null | undefined): boolean => z === 'NoTransfer' || z === 'NT';
+
+/** legacy bookingV2BoatInitials */
+export function boatInitials(name: string): string {
+  const n = String(name || ''); const w = n.trim().split(/\s+/);
+  if (w.length >= 2) return (w[0][0] + w[1][0]).toUpperCase();
+  if (n.length >= 2 && /\d/.test(n)) return ((n.match(/[A-Z]/g) || [])[0] || n[0]) + n.slice(-1);
+  return n.slice(0, 2).toUpperCase();
+}
+/** legacy bookingV2FmtTHB */
+export const fmtTHB = (n: number): string => new Intl.NumberFormat('en-US').format(Math.round(n || 0));
+
+/** the day as legacy's header writes it (en-GB, the date's own calendar day) */
+export function dayParts(date: string): { dnum: string; weekday: string; monthYear: string } {
+  const d = new Date(date + 'T00:00:00Z');
+  return {
+    dnum: String(d.getUTCDate()),
+    weekday: d.toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }),
+    monthYear: d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+  };
+}
+export function shiftDay(date: string, by: number): string {
+  const d = new Date(date + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + by);
+  return d.toISOString().slice(0, 10);
+}
+const fmtShort = (d: string): string => {
+  const x = new Date(d + 'T00:00:00Z');
+  return isNaN(+x) ? d : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('Sept', 'Sep');
+};
+
+/** the trip of a booking on a route and day */
+export const tripOn = (b: SrvBooking, date: string, routeId: string): SrvTrip | undefined =>
+  (b.trips || []).find((t) => t.service_date === date && t.route_id === routeId);
+
+/* ── the catalogue ──────────────────────────────────────────────────── */
+
+export interface Catalogue {
+  routes: RouteInfo[];
+  families: FamilyInfo[];
+}
+export function routeOf(c: Catalogue, id: string): RouteInfo | undefined { return c.routes.find((r) => r.id === id); }
+/** the route's programme: the by-trip answer's family, else the catalogue's (legacy bookingV2RouteFamily) */
+export function familyOf(c: Catalogue, srv: ByTripDay | null, id: string): FamilyInfo | null {
+  const fid = srv?.routes.find((r) => r.route_id === id)?.family_id ?? routeOf(c, id)?.family_id ?? null;
+  return fid ? (c.families.find((f) => f.id === fid) ?? null) : null;
+}
+export const isLandRoute = (c: Catalogue, id: string): boolean => routeOf(c, id)?.kind === 'land';
+const depOf = (c: Catalogue, id: string): string => (routeOf(c, id)?.times || [])[0] || '';
+/** the route is open that day (the server's calendar on GET /v1/routes?from=&to=) · no calendar = open, as legacy */
+export function routeOpen(c: Catalogue, id: string, date: string): boolean {
+  const days = routeOf(c, id)?.days;
+  if (!Array.isArray(days) || !days.length) return true;
+  const d = days.find((x) => (x.date ?? x.service_date) === date);
+  return d ? !!d.open : true;
+}
+/** legacy laRouteOrdCmp: pier (Tub Lamu, Panwa, Ranong, other) · the Program Config sort · catalogue position */
+const PIER_ORDER = ['tublamu', 'panwa', 'ranong', 'other'];
+function routeOrd(c: Catalogue, id: string): [number, number, number] {
+  const i = c.routes.findIndex((r) => r.id === id);
+  if (i < 0) return [99, 1e9, 1e9];
+  const r = c.routes[i];
+  const s = r.sort == null ? 1e9 : (Number(r.sort) || 0);
+  const pier = r.kind === 'land' ? 'other' : (r.pier || 'other');
+  const pr = PIER_ORDER.indexOf(pier);
+  return [pr < 0 ? PIER_ORDER.length : pr, s, i];
+}
+export function routeOrdCmp(c: Catalogue, a: string, b: string): number {
+  const x = routeOrd(c, a), y = routeOrd(c, b);
+  return (x[0] - y[0]) || (x[1] - y[1]) || (x[2] - y[2]);
+}
+/** legacy _btSub: the variant's name without its programme's name */
+export function subName(c: Catalogue, srv: ByTripDay | null, id: string): string {
+  const rn = routeOf(c, id)?.name || id;
+  const fm = familyOf(c, srv, id)?.name || '';
+  const x = String(rn).replace(fm, '').replace(/^[\s·-]*by[\s·-]*/i, '').replace(/^[\s·-]+/, '').trim();
+  return x || rn;
+}
+
+/* ── seats (legacy getAllotment in ops mode: the server's availability) ── */
+
+/** booked: legacy getAllotment's seatsConsumed (0 on a marine day with no boat: ops/50 noLimit, parity F4) · sold: the server's booked pax whatever the boats */
+export interface Seats { has: boolean; booked: number; sold: number; cap: number; free: number; locked: number }
+export function seatsOf(av: AvailRow | undefined): Seats {
+  if (!av) return { has: false, booked: 0, sold: 0, cap: 0, free: 0, locked: 0 };
+  const deps = av.deployments;
+  const noBoat = Array.isArray(deps) ? !deps.length : !(+(av.deployed_capacity || 0) > 0);
+  if (av.unlimited || noBoat) return { has: false, booked: av.unlimited ? (+av.booked_pax || 0) : 0, sold: +av.booked_pax || 0, cap: 0, free: 0, locked: av.unlimited ? (+av.locked_pax || 0) : 0 };
+  const cap = Array.isArray(deps) ? deps.filter((d) => !d.chartered).reduce((s, d) => s + (+d.capacity || 0), 0) : (+(av.deployed_capacity || 0));
+  return { has: true, booked: +av.booked_pax || 0, sold: +av.booked_pax || 0, cap, free: Math.max(0, +(av.available_seats ?? 0) || 0), locked: +av.locked_pax || 0 };
+}
+/** legacy's chip class for free seats: full / low (< 20 %) / ok */
+export const freeCls = (free: number, cap: number): string => (free <= 0 ? 'full' : (cap > 0 && free / cap < 0.2 ? 'low' : 'ok'));
+
+/* ── the day's rows (legacy rows / rowsPier / rowsF) ────────────────── */
+
+export interface DayRow {
+  bk: SrvBooking; t: SrvTrip | null; routeId: string; zone: string; pax: Pax4; charter: boolean;
+  charterBoatId: string | null; pickupTime: string; cxl: boolean; pending: boolean;
+  ovnHold?: { day: number; days: number; pax: number; from: string; to: string } | null;
+}
+/** one row per booking trip on the day (+ the server's overnight holding rows), on this page's kind (marine / land) */
+export function dayRows(date: string, land: boolean, cat: Catalogue, bookings: SrvBooking[], srv: ByTripDay | null): DayRow[] {
+  const out: DayRow[] = [];
+  for (const b of bookings) {
+    for (const t of b.trips || []) {
+      if (t.service_date !== date) continue;
+      if (isLandRoute(cat, t.route_id) !== land) continue;
+      // GAP: legacy's bookingV2EffZone also reads a No-Transfer seat's private van zone (bookingV2TripPrivateVan); the server has no such field on the trip
+      const zone = t.zone || b.pickup_zone || 'NoTransfer';
+      out.push({ bk: b, t, routeId: t.route_id, zone, pax: paxOf(t.pax), charter: t.booking_mode === 'charter', charterBoatId: t.charter_boat_id || null,
+        pickupTime: t.pickup_text || '', cxl: RELEASED.includes(b.status), pending: b.status === 'pending_approval' });
+    }
+  }
+  for (const h of srv?.ovn_holds || []) {
+    const b = bookings.find((x) => x.id === h.booking_id);
+    if (!b) continue;   // legacy reads the booking first (ops/75 ensureHoldBookings) and skips the row meanwhile
+    const t = (b.trips || []).find((x) => x.booking_mode === 'charter' && x.ovn === 'return' && x.route_id === h.route_id) || null;
+    if (!t) continue;
+    out.push({ bk: b, t, routeId: h.route_id, zone: '__CHARTER__', pax: { ad: 0, chd: 0, inf: 0, foc: 0 }, charter: true, charterBoatId: h.charter_boat_id || t.charter_boat_id || null,
+      pickupTime: '', cxl: false, pending: false, ovnHold: { day: h.day, days: h.days, pax: h.island_pax, from: h.from, to: h.to } });
+  }
+  return out;
+}
+
+/** legacy _btHit: the search box (voucher · code · name · phone · hotel · agent) */
+export function searchHit(r: DayRow, q: string, names: ByTripNames): boolean {
+  const s = String(q || '').toLowerCase().trim();
+  if (!s) return true;
+  const b = r.bk, ag = b.agent_id ? names.agents[b.agent_id] : null;
+  const hay = [b.voucher_ref, b.code, b.external_id || b.id, b.display_code, b.lead_pax, b.hotel_name, b.pickup_area, ag?.name]
+    .filter(Boolean).join(' ').toLowerCase();
+  return hay.includes(s);
+}
+
+/* ── the trips on screen, in legacy's order ─────────────────────────── */
+
+export interface DayInput {
+  date: string; today: string; land: boolean;
+  srv: ByTripDay | null; bookings: SrvBooking[]; board: VanBoard | null; avail: AvailRow[];
+  cat: Catalogue; names: ByTripNames; ghosts: SrvBooking[];
+  filter: ByTripFilter;
+}
+
+export function availOf(inp: DayInput, rid: string): AvailRow | undefined { return inp.avail.find((a) => a.route_id === rid && a.service_date === inp.date); }
+const srvRoute = (inp: DayInput, rid: string): ByTripRoute | undefined => inp.srv?.routes.find((r) => r.route_id === rid);
+/** the trip was closed from the Cancellations tab (the server's routes[].cancelled) */
+export const wxClosed = (inp: DayInput, rid: string): boolean => !!srvRoute(inp, rid)?.cancelled;
+
+export interface Rows { all: DayRow[]; pier: DayRow[]; shown: DayRow[] }
+export function filteredRows(inp: DayInput): Rows {
+  const all = dayRows(inp.date, inp.land, inp.cat, inp.bookings, inp.srv);
+  const pierF = inp.filter.pier || 'all';
+  const pier = all.filter((r) => pierF === 'all' || routeOf(inp.cat, r.routeId)?.pier === pierF);
+  const shown = pier.filter((r) => {
+    if (inp.filter.family && familyOf(inp.cat, inp.srv, r.routeId)?.id !== inp.filter.family) return false;
+    if (inp.filter.route && r.routeId !== inp.filter.route) return false;
+    return searchHit(r, inp.filter.q, inp.names);
+  });
+  return { all, pier, shown };
+}
+
+/** legacy routeIds: trips with rows, waiting rows, seat locks, rescheduled-away bookings and deployed boats (not while searching), sea routes only, ordered */
+export function tripIds(inp: DayInput, rows: Rows): string[] {
+  const { cat, date, filter } = inp;
+  const pierF = filter.pier || 'all';
+  const keep = (rid: string): boolean => {
+    if (!routeOf(cat, rid)) return false;
+    if (isLandRoute(cat, rid) !== inp.land) return false;
+    if (filter.family && familyOf(cat, inp.srv, rid)?.id !== filter.family) return false;
+    if (filter.route && rid !== filter.route) return false;
+    if (pierF !== 'all' && routeOf(cat, rid)?.pier !== pierF) return false;
+    return true;
+  };
+  const fromRows = rows.shown.map((r) => r.routeId);
+  // GAP: legacy also lists a route with only a whole-boat hold (bookingV2BoatLocksOn); the seat-lock part is the server's locked_pax
+  const locked = inp.avail.filter((a) => a.service_date === date && (+a.locked_pax || 0) > 0).map((a) => a.route_id).filter(keep);
+  const ghosts = inp.ghosts.flatMap((b) => (b.trips || []).map((t) => t.route_id)).filter(keep);
+  const deployed = filter.q ? [] : inp.avail.filter((a) => a.service_date === date && (a.deployments || []).length > 0).map((a) => a.route_id).filter(keep);
+  const ids = [...new Set([...fromRows, ...locked, ...ghosts, ...deployed])].filter((rid) => !!routeOf(cat, rid));
+  // §btOther: a programme without a boat goes to the section below the boards (legacy _btOtherSection) · GAP: not drawn here
+  const sea = ids.filter((rid) => !isLandRoute(cat, rid));
+  const famOf = (rid: string): string => familyOf(cat, inp.srv, rid)?.id || 'zzz';
+  const timeOf = (rid: string): string => depOf(cat, rid) || '99:99';
+  const famMin: Record<string, string> = {};
+  sea.forEach((rid) => { const f = famOf(rid), t = timeOf(rid); if (!(f in famMin) || t < famMin[f]) famMin[f] = t; });
+  return sea.sort((a, b) => {
+    const fa = famOf(a), fb = famOf(b);
+    if (fa !== fb) return (famMin[fa] || '99').localeCompare(famMin[fb] || '99') || fa.localeCompare(fb);
+    return timeOf(a).localeCompare(timeOf(b)) || routeOrdCmp(cat, a, b);
+  });
+}
+
+/* ── header: Programmes card ────────────────────────────────────────── */
+
+export interface Bd { ad: number; chd: number; inf: number; foc: number }
+export interface VariantVM {
+  rid: string; name: string; dep: string; pier: string; on: boolean; title: string;
+  kind: 'cxl' | 'off' | 'run';
+  cxlPax?: number; cxlLabel?: string;
+  bd?: Bd | null; locked?: number; noCap?: boolean; booked?: number; cap?: number; free?: number; freeCls?: string; lost?: number; lostBooked?: number;
+}
+export interface FamilyVM {
+  id: string; name: string; color: string; on: boolean; pax: number; bd: Bd | null; nRun: number; nOff: number;
+  sum: { locked: number; tot: number; cap: number; capN: number; free: number; cls: string } | null;
+  variants: VariantVM[];
+}
+export interface ProgVM { count: number; bookings: number; pax: number; bd: Bd; families: FamilyVM[] }
+
+const bdOfRoutes = (inp: DayInput, rids: string[]): Bd => {
+  const o: Bd = { ad: 0, chd: 0, inf: 0, foc: 0 };
+  (inp.srv?.routes || []).forEach((r) => { if (rids.includes(r.route_id)) PAX_KEYS.forEach((k) => { o[k] += +(r.pax?.[k] || 0); }); });
+  return o;
+};
+
+/** legacy _famAgg / _btProgBody: the programmes of the day, their variants and seats */
+export function programmes(inp: DayInput, rows: Rows): ProgVM {
+  const { cat, date, filter } = inp;
+  const pierF = filter.pier || 'all';
+  const agg: Record<string, { fam: FamilyInfo; rids: Set<string>; locked: number }> = {};
+  const add = (rid: string): { fam: FamilyInfo; rids: Set<string>; locked: number } | null => {
+    const f = familyOf(cat, inp.srv, rid); if (!f) return null;
+    return (agg[f.id] = agg[f.id] || { fam: f, rids: new Set(), locked: 0 });
+  };
+  rows.pier.forEach((r) => { if (r.cxl) return; const a = add(r.routeId); if (a) a.rids.add(r.routeId); });
+  cat.routes.forEach((rr) => {
+    if (isLandRoute(cat, rr.id) !== inp.land) return;
+    if (pierF !== 'all' && rr.pier !== pierF) return;
+    const lk = +(availOf(inp, rr.id)?.locked_pax || 0);
+    if (lk <= 0) return;
+    const a = add(rr.id); if (!a) return; a.locked += lk; a.rids.add(rr.id);
+  });
+  inp.avail.forEach((av) => {
+    if (av.service_date !== date || !(av.deployments || []).length) return;
+    const rr = routeOf(cat, av.route_id); if (!rr) return;
+    if (isLandRoute(cat, rr.id) !== inp.land) return;
+    if (pierF !== 'all' && rr.pier !== pierF) return;
+    const a = add(rr.id); if (a) a.rids.add(rr.id);
+  });
+  const famIdx = (id: string): number => { const i = cat.families.findIndex((f) => f.id === id); return i < 0 ? 999 : i; };
+  const list = Object.values(agg).sort((a, b) => famIdx(a.fam.id) - famIdx(b.fam.id));
+  const families: FamilyVM[] = list.map((a) => {
+    const rids = [...a.rids].filter((x) => pierF === 'all' || routeOf(cat, x)?.pier === pierF)
+      .sort((x, y) => depOf(cat, x).localeCompare(depOf(cat, y)) || routeOrdCmp(cat, x, y));
+    const nRun = rids.filter((r) => !wxClosed(inp, r) && routeOpen(cat, r, date)).length;
+    let fBk = 0, fCap = 0, fLk = 0, fAv = 0, fCapN = 0;
+    const variants: VariantVM[] = rids.map((rid) => {
+      const nm = subName(cat, inp.srv, rid), dep = depOf(cat, rid), pr = pierLabel(routeOf(cat, rid)?.pier);
+      const base = { rid, name: nm, dep, pier: pr, on: filter.route === rid };
+      const sr = srvRoute(inp, rid);
+      if (wxClosed(inp, rid)) {
+        // legacy _btWxLbl: ยกเลิก · the reason's Thai word (TCX_R[reason].th) · GAP: the reason words are legacy's table; the server's reason key is shown
+        return { ...base, kind: 'cxl', title: '', cxlPax: sr?.cancelled_trip?.pax?.total || 0, cxlLabel: 'ยกเลิก' + (sr?.cancelled?.reason ? ' · ' + sr.cancelled.reason : '') };
+      }
+      if (!routeOpen(cat, rid, date)) return { ...base, kind: 'off', title: '' };
+      const s = seatsOf(availOf(inp, rid));
+      const lost = sr?.checkin_lost?.total || 0, lostBooked = sr?.checkin_lost?.booked || 0;
+      const bk = s.has ? s.booked : s.sold;   // legacy: getSeatsConsumed when the trip has no seat quota
+      fBk += bk; fLk += s.locked; if (s.has) { fCap += s.cap; fAv += Math.max(0, s.free); fCapN++; }
+      const title = nm + ' · ' + (s.has ? `booked ${bk}/${s.cap} · ${s.free} free` : `booked ${bk} · ไม่ได้ตั้งโควตา (ขายได้ไม่จำกัด)`);
+      return { ...base, kind: 'run', title, bd: bdOfRoutes(inp, [rid]), locked: s.locked, noCap: !s.has, booked: bk, cap: s.cap, free: s.free, freeCls: freeCls(s.free, s.cap), lost, lostBooked };
+    });
+    const tot = fBk + fLk;
+    const sum = (!fLk && !fCapN) ? null : { locked: fLk, tot, cap: fCap, capN: fCapN, free: fAv, cls: fAv <= 0 ? 'full' : (fCap > 0 && fAv / fCap < 0.2 ? 'low' : 'ok') };
+    const pax = [...a.rids].reduce((n, rid) => n + (srvRoute(inp, rid)?.pax.total || 0), 0);
+    return { id: a.fam.id, name: a.fam.name, color: a.fam.color || '#8b909c', on: filter.family === a.fam.id, pax,
+      bd: nRun > 1 ? bdOfRoutes(inp, rids) : null, nRun, nOff: rids.length - nRun, sum, variants };
+  });
+  const dp = inp.srv?.day.pax;
+  return { count: families.length, bookings: inp.srv?.day.bookings ?? 0, pax: dp?.total ?? 0, bd: { ad: dp?.ad ?? 0, chd: dp?.chd ?? 0, inf: dp?.inf ?? 0, foc: dp?.foc ?? 0 }, families };
+}
+
+/* ── header: Boats running card ─────────────────────────────────────── */
+
+export interface BoatChipVM { id: string; name: string; color: string; pax: number; cap: number; over: boolean; overBy: number; charter: boolean; ovnTo: string | null; bd: Bd | null }
+export interface TripBoatsVM { rid: string; name: string; dep: string; pier: string; color: string; booked: number; cap: number; free: number; cls: string; label: string; boats: BoatChipVM[]; prep: PrepChip[]; why: WhyVM[] }
+export interface PrepChip { text: string; bg: string; fg: string }
+export interface WhyVM { k: string; t: string; go: string }
+export interface BoatCardVM {
+  sel: null | { rid: string; name: string; dep: string; pier: string; color: string; free: number; freeCls: string; booked: number; bd: Bd; cap: number; locked: number; boats: BoatChipVM[]; nOver: number; prep: PrepChip[]; why: WhyVM[] };
+  trips: TripBoatsVM[]; nBoats: number; nTrips: number; nOver: number;
+}
+
+/** legacy laOpsByTripBoats: a trip's boats as the server counts them (GAP: a boat's colour is legacy's getBoatColor; the catalogue's colour here) */
+export function boatsOf(inp: DayInput, rid: string): BoatChipVM[] {
+  return (srvRoute(inp, rid)?.boats || []).map((b: ByTripBoat) => ({
+    id: b.boat_id, name: inp.names.boats[b.boat_id]?.name || b.boat_name || b.boat_id, color: inp.names.boats[b.boat_id]?.color || '#5b6472',
+    pax: +b.pax || 0, cap: +b.capacity || 0, over: !!b.over, overBy: +(b.over_by || 0), charter: !!b.charter, ovnTo: b.ovn_hold ? b.ovn_hold.to : null,
+    bd: b.pax_by_type || null,
+  }));
+}
+/** legacy _btPrepHtml from the server's prep */
+export function prepChips(inp: DayInput, rid: string): PrepChip[] {
+  const q = srvRoute(inp, rid)?.prep; if (!q) return [];
+  const out: PrepChip[] = [];
+  const lang = q.languages || {};
+  Object.keys(lang).sort((a, b) => lang[b] - lang[a]).forEach((k) => { const c = langColors(k); out.push({ text: k + ' · ' + lang[k], bg: c[0], fg: c[1] }); });
+  if (q.veg) out.push({ text: q.veg + ' veg', bg: '#EAF6EE', fg: '#0F6E56' });
+  if (q.vegan) out.push({ text: q.vegan + ' vegan', bg: '#EAF6EE', fg: '#0F6E56' });
+  if (q.halal) out.push({ text: q.halal + ' halal', bg: '#EAF6EE', fg: '#0F6E56' });
+  if (q.allergy) out.push({ text: '⚠ ' + q.allergy + ' allergy', bg: '#FBEAE7', fg: '#A32D2D' });
+  if (q.longtail_join) out.push({ text: 'Longtail join · ' + q.longtail_join, bg: '#F1EFE8', fg: '#3C3B37' });
+  if (q.longtail_charter) out.push({ text: 'Longtail charter · ' + q.longtail_charter, bg: '#EFEAFB', fg: '#5B289A' });
+  return out;
+}
+/** legacy bookingV2LangColors */
+export function langColors(code: string): [string, string] {
+  return ({ EN: ['#E6F1FB', '#185FA5'], RU: ['#FBEAF0', '#993556'], CN: ['#FCEBEB', '#A32D2D'] } as Record<string, [string, string]>)[code] || ['#EEEDFE', '#534AB7'];
+}
+/** legacy _btWhy: why an empty trip is still on the board */
+export function whyOf(inp: DayInput, rows: Rows, rid: string): WhyVM[] {
+  const live = rows.shown.filter((r) => r.routeId === rid && !r.cxl && !r.pending).length;
+  if (live) return [];
+  const why: WhyVM[] = [];
+  const lk = +(availOf(inp, rid)?.locked_pax || 0);
+  // GAP: legacy names the lock holders and counts what is left of each lock (bookingV2LockHeldRemaining); the server's locked seats here
+  if (lk > 0) why.push({ k: 'lock', t: 'ล็อกที่นั่งค้างไว้ ' + lk + ' ที่', go: 'locks' });
+  const pend = rows.shown.filter((r) => r.routeId === rid && r.pending).length;
+  if (pend) why.push({ k: 'pend', t: 'ใบรออนุมัติ ' + pend + ' ใบ', go: 'approvals' });
+  if (inp.ghosts.some((b) => (b.trips || []).some((t) => t.route_id === rid))) why.push({ k: 'resch', t: 'มีใบที่ย้ายวันออกจากวันนี้', go: '' });
+  return why.length ? why : [{ k: 'none', t: 'ไม่เหลือ booking แล้ว', go: '' }];
+}
+
+export function boatCard(inp: DayInput, rows: Rows, ids: string[]): BoatCardVM {
+  const { cat, date } = inp;
+  const color = (rid: string): string => familyOf(cat, inp.srv, rid)?.color || '#8b909c';
+  const sel = inp.filter.route;
+  if (sel) {
+    const bl = boatsOf(inp, sel), s = seatsOf(availOf(inp, sel));
+    return {
+      sel: { rid: sel, name: routeOf(cat, sel)?.name || sel, dep: depOf(cat, sel), pier: pierLabel(routeOf(cat, sel)?.pier), color: color(sel),
+        free: s.free, freeCls: s.cap <= 0 ? (s.booked > 0 ? 'full' : 'idle') : (s.free <= 0 ? 'full' : (s.free / s.cap < 0.2 ? 'low' : '')),
+        booked: s.booked, bd: bdOfRoutes(inp, [sel]), cap: s.cap, locked: s.locked, boats: bl, nOver: bl.filter((b) => b.over).length,
+        prep: prepChips(inp, sel), why: whyOf(inp, rows, sel) },
+      trips: [], nBoats: bl.length, nTrips: 1, nOver: bl.filter((b) => b.over).length,
+    };
+  }
+  const open = ids.filter((rid) => routeOpen(cat, rid, date));
+  const trips = open.map((rid) => {
+    const s = seatsOf(availOf(inp, rid));
+    const cls = s.cap <= 0 ? (s.booked > 0 ? 'full' : 'idle') : (s.free <= 0 ? 'full' : (s.free / s.cap < 0.2 ? 'low' : 'ok'));
+    const label = s.cap <= 0 ? (s.booked > 0 ? 'ไม่มีเรือ' : 'ไม่มีที่นั่ง') : (s.free <= 0 ? 'full' : s.free + ' free');
+    return { rid, name: routeOf(cat, rid)?.name || rid, dep: depOf(cat, rid), pier: pierLabel(routeOf(cat, rid)?.pier), color: color(rid),
+      booked: s.booked, cap: s.cap, free: s.free, cls, label, boats: boatsOf(inp, rid), prep: prepChips(inp, rid), why: whyOf(inp, rows, rid) };
+  });
+  return { sel: null, trips, nBoats: ids.reduce((n, rid) => n + boatsOf(inp, rid).length, 0), nTrips: open.length, nOver: ids.reduce((n, rid) => n + boatsOf(inp, rid).filter((b) => b.over).length, 0) };
+}
+
+/* ── header: modes and Notice (the server's warnings) ───────────────── */
+
+export interface WarnChip { kind: 'boat' | 'van' | 'ret' | 'rc'; label: string; text: string; bg: string; title: string; by: { name: string; pax: number }[] }
+/** legacy's Notice table (08-app.js §btCompact noticeTable, §ntClassic: drawn in Classic too): one row per programme, one column per chip */
+export interface NoticeTable {
+  cols: { kind: WarnChip['kind']; head: string; title: string; bg: string; fg: string }[];
+  rows: { name: string; cells: number[] }[];
+  tot: number[] | null;
+}
+export interface NoticeVM { modes: { van: number; boat: number; rc: number }; chips: WarnChip[]; table: NoticeTable | null; pending: number; cxl: { bookings: number; pax: number; pending: number; text: string } | null }
+const NT_KIND: { kind: WarnChip['kind']; head: string; bg: string; fg: string }[] = [
+  { kind: 'van', head: 'รถ', bg: '#FFF1DE', fg: '#9A4A06' }, { kind: 'boat', head: 'เรือ', bg: '#FDECEA', fg: '#B42318' },
+  { kind: 'ret', head: 'รถกลับ', bg: '#FBF3D5', fg: '#7A5300' }, { kind: 'rc', head: 'Re-confirm', bg: '#EAF0FF', fg: '#1D4ED8' },
+];
+/** the chips as legacy's noticeTable reads them back: programmes in the order the chips name them, a column per kind present */
+export function noticeTable(chips: WarnChip[]): NoticeTable | null {
+  const data: Record<string, Partial<Record<WarnChip['kind'], number>>> = {}, order: string[] = [];
+  chips.forEach((c) => c.by.forEach((x) => { if (!data[x.name]) { data[x.name] = {}; order.push(x.name); } data[x.name][c.kind] = (data[x.name][c.kind] || 0) + x.pax; }));
+  const cols = NT_KIND.filter((k) => chips.some((c) => c.kind === k.kind)).map((k) => ({ ...k, title: chips.find((c) => c.kind === k.kind)?.title || '' }));
+  if (!cols.length) return null;
+  const rows = order.map((name) => ({ name, cells: cols.map((c) => data[name][c.kind] || 0) }));
+  const tot = order.length > 1 ? cols.map((_, i) => rows.reduce((n, r) => n + r.cells[i], 0)) : null;
+  return { cols, rows, tot };
+}
+
+/** legacy _unRn: the programme's name, else the route's */
+const unRn = (inp: DayInput, rid: string): string => familyOf(inp.cat, inp.srv, rid)?.name || routeOf(inp.cat, rid)?.name || rid;
+/** legacy _brkHtml's figures: the pax per programme, biggest first */
+function brkBy(inp: DayInput, list: { route_id: string; pax: number }[]): { name: string; pax: number }[] {
+  const m: Record<string, number> = {}, first: string[] = [];
+  list.forEach((x) => { const l = unRn(inp, x.route_id); if (!(l in m)) first.push(l); m[l] = (m[l] || 0) + (+x.pax || 0); });
+  return first.sort((a, b) => m[b] - m[a]).map((name) => ({ name, pax: m[name] }));
+}
+/** legacy _brkHtml (as text): "Name n · Name m pax" */
+function brk(inp: DayInput, list: { route_id: string; pax: number }[]): string {
+  return brkBy(inp, list).map((x) => x.name + ' ' + x.pax).join(' · ') + ' pax';
+}
+export function notice(inp: DayInput): NoticeVM {
+  const w = inp.srv?.warnings || {};
+  const boat = w.boat || { bookings: 0, pax: 0, by_route: [] }, van = w.van || { bookings: 0, pax: 0, by_route: [] }, rc = w.reconfirm || { bookings: 0, pax: 0, by_route: [] };
+  // the return van: the van board's return_unarranged on this page's routes, a closed trip out (legacy §opsByTripExtras)
+  const ret: { route_id: string; pax: number }[] = [];
+  (inp.board?.routes || []).forEach((r) => {
+    if (isLandRoute(inp.cat, r.route_id) !== inp.land) return;
+    if (wxClosed(inp, r.route_id)) return;
+    (r.return_unarranged || []).forEach((x) => ret.push({ route_id: r.route_id, pax: +x.pax || 0 }));
+  });
+  const retPax = ret.reduce((s, x) => s + x.pax, 0);
+  const chips: WarnChip[] = [];
+  if (boat.bookings > 0 && !inp.land) chips.push({ kind: 'boat', label: 'Boat', text: brk(inp, boat.by_route), by: brkBy(inp, boat.by_route), bg: '#C0392B', title: `ยังไม่จัดเรือ ${boat.bookings} booking · ${boat.pax} pax · คลิกเข้าโหมดจัดเรือ` });
+  if (van.bookings > 0) chips.push({ kind: 'van', label: 'Van', text: brk(inp, van.by_route), by: brkBy(inp, van.by_route), bg: '#E07C24', title: `ยังไม่จัดรถ (ขาไป) ${van.bookings} booking · ${van.pax} pax · คลิกเข้าโหมดจัดรถ` });
+  if (ret.length > 0) chips.push({ kind: 'ret', label: 'รถกลับ', text: brk(inp, ret), by: brkBy(inp, ret), bg: '#B8860B', title: `ยังไม่จัดรถกลับ (ส่งคนละที่) ${ret.length} booking · ${retPax} pax · คลิกเข้าโหมดจัดรถ` });
+  // GAP: legacy's "รถปนกันในกรุ๊ป" chip (bookingV2VanGroupConflicts) has no server answer
+  if (rc.bookings > 0) chips.push({ kind: 'rc', label: 'Re-confirm', text: brk(inp, rc.by_route), by: brkBy(inp, rc.by_route), bg: '#185FA5', title: `ยังไม่ได้ re-confirm ${rc.bookings} booking · ${rc.pax} pax · คลิกเข้าโหมด Re-Confirm` });
+  const c = inp.srv?.cancelled_trip;
+  return {
+    modes: { van: van.bookings, boat: boat.bookings, rc: rc.bookings }, chips, table: noticeTable(chips),
+    pending: inp.srv?.day.pending_approval?.bookings ?? 0,
+    cxl: c && c.bookings > 0 ? { bookings: c.bookings, pax: c.pax, pending: c.pending, text: brk(inp, c.by_route) } : null,
+  };
+}
+
+/* ── the trip tables ────────────────────────────────────────────────── */
+
+export interface Alloc {
+  r: DayRow; key: string; idx: number; head: number; bd: Pax4; g: number; seq: number; vanId: string | null; retVanId: string | null;
+  split: boolean; first: boolean; bsplit: boolean; bsN: number; boatId: string | null; own: boolean; ovnBack: boolean;
+  pick: { areaId: string; hotel: string; zone: string; who: string; main: boolean; time: string } | null;
+}
+const partPax = (p: VanPart): Pax4 => ({ ad: +(p.ad || 0), chd: +(p.chd || 0), inf: +(p.inf || 0), foc: +(p.foc || 0) });
+/** legacy ops.vanSplits: the parts of a trip when it is split (more than one, or one that is not the main part) */
+export function splitsOf(t: SrvTrip | null): VanPart[] | null {
+  const parts = t?.operations?.van_parts;
+  if (!Array.isArray(parts) || !parts.length) return null;
+  if (parts.length === 1 && (parts[0].source || 'main') === 'main') return null;
+  return parts;
+}
+const mainPart = (t: SrvTrip | null): VanPart | null => (t?.operations?.van_parts || []).find((p) => (+(p.idx || 0)) === 0) || null;
+/** legacy bookingV2SplitIsSelf: a part that comes by itself (its own pickup zone or area is No-Transfer) */
+export function partIsSelf(p: VanPart | null, names: ByTripNames): boolean {
+  if (!p || p.source === 'main') return false;
+  const z = String(p.alt?.pick_zone || '').trim(); if (isOwnZone(z)) return true;
+  const ar = p.alt?.pick_area_id ? names.areas[p.alt.pick_area_id] : null;
+  return !!(ar && isOwnZone(ar.zone));
+}
+
+/** legacy _allocsOf (read mode): one row per boat part, else one per van part, else the booking */
+export function allocsOf(r: DayRow): Alloc[] {
+  const b = r.bk, t = r.t, o = t?.operations || {};
+  const bsp = Array.isArray(o.boat_splits) && o.boat_splits.length > 1 ? o.boat_splits : null;
+  const mp = mainPart(t);
+  const g0 = +(mp?.group?.number || 0), s0 = +(mp?.sequence || 0), v0 = mp?.group?.van_id || null;
+  const r0 = mp ? (mp.return_van_id || mp.group?.return_van_id || null) : null;
+  if (bsp) {
+    return bsp.map((sp, i) => {
+      const bd: Pax4 = { ad: +(sp.ad || 0), chd: +(sp.chd || 0), inf: +(sp.inf || 0), foc: +(sp.foc || 0) };
+      return { r, key: b.id + '#' + i, idx: i, head: paxSum(bd), bd, g: g0, seq: s0, vanId: v0, retVanId: r0, split: true, first: i === 0, bsplit: true, bsN: bsp.length,
+        boatId: sp.boat_id || null, own: false, ovnBack: false, pick: null };
+    });
+  }
+  const sps = splitsOf(t);
+  if (sps) {
+    return sps.map((s, i) => {
+      const bd = partPax(s);
+      return { r, key: b.id + '@' + i, idx: i, head: paxSum(bd), bd, g: +(s.group?.number || 0), seq: +(s.sequence || 0), vanId: s.group?.van_id || null,
+        retVanId: s.return_van_id || s.group?.return_van_id || null, split: true, first: i === 0, bsplit: false, bsN: 0, boatId: null, own: false, ovnBack: false,
+        pick: { areaId: s.alt?.pick_area_id || '', hotel: s.alt?.pick_hotel || '', zone: s.alt?.pick_zone || '', who: s.alt?.alt_who || '', main: s.source === 'main',
+          time: String(s.alt?.pick_text || '') } };
+    });
+  }
+  const ownZ = r.charter ? ((t?.zone || b.pickup_zone || '')) : r.zone;
+  return [{ r, key: b.id, idx: -1, head: paxSum(r.pax), bd: r.pax, g: g0, seq: s0, vanId: v0, retVanId: r0, split: false, first: true, bsplit: false, bsN: 0,
+    boatId: null, own: isOwnZone(ownZ), ovnBack: !r.charter && !!t?.ovn_leg, pick: null }];
+}
+
+export interface CellBadge { text: string; bg: string; fg: string; title?: string }
+export interface RowVM {
+  key: string; bkKey: string; date: string; rid: string; cls: string; style: string; tog: string;
+  voucher: { text: string; split: boolean; color: string } | null; b2c: boolean;
+  agent: { name: string; color: string } | null; agentText: string;
+  lead: string; more: number; leadOnly: boolean; first: boolean; people: { name: string; nat: string }[]; nxt: { arr: string; text: string; more: number } | null;
+  pax: Pax4; splitPax: boolean;
+  time: { kind: 'ovnh' | 'ovnleg' | 'self' | 'final' | 'plain'; text: string; orig?: string; sub?: string };
+  pickup: { kind: 'split' | 'ovnleg' | 'self' | 'hotel' | 'none'; text: string; back?: string }; unvan: boolean;
+  room: string; zone: { text: string; raw: boolean; lend: boolean } | null;
+  sendBack: { place: string; chip: { text: string; bg: string } | null; warn: boolean; ovn: string } | null;
+  addons: CellBadge[]; req: { moved: string; split: string; altPick: string; badges: CellBadge[]; allergy: string; note: string };
+  second: boolean; pay: CellBadge | null; total: number;
+  boat: { name: string; initials: string; color: string; pulled: boolean } | null; charterRow: boolean;
+}
+
+/** legacy _bkV2SplitColor: one colour per booking for its split rows */
+export function splitColor(id: string): string {
+  let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  const pal = ['#5B289A', '#185FA5', '#0F6E56', '#BA7517', '#A32D2D', '#7F77DD', '#993556', '#0E7C86', '#C0392B', '#1D9E75'];
+  return pal[h % pal.length];
+}
+
+/** legacy bookingV2TogColor: a booking split into 2+ pickups that day gets the day's next colour (the split bookings in id order) */
+const TOG_PAL = ['#7C3AED', '#0E7490', '#C2410C', '#15803D', '#BE185D', '#1D4ED8', '#A16207', '#4338CA'];
+export function togColor(inp: DayInput, b: SrvBooking): string {
+  const ids = inp.bookings.filter((x) => !RELEASED.includes(x.status)
+    && (x.trips || []).some((t) => t.service_date === inp.date && (splitsOf(t) || []).length >= 2)).map((x) => String(x.external_id || x.id)).sort();
+  const i = ids.indexOf(String(b.external_id || b.id));
+  return TOG_PAL[(i < 0 ? 0 : i) % TOG_PAL.length];
+}
+
+/** the server's by-trip row of a booking trip (legacy laOpsByTripRow) */
+function srvRow(inp: DayInput, r: DayRow): ByTripRow | null {
+  const sr = srvRoute(inp, r.routeId); if (!sr || !Array.isArray(sr.rows)) return null;
+  const tid = r.t?.id; let hit: ByTripRow | null = null;
+  sr.rows.forEach((x) => { if (x.booking_id !== r.bk.id) return; if (tid) { if (x.trip_id === tid) hit = x; } else if (!hit) hit = x; });
+  return hit;
+}
+
+/** legacy bookingV2PayChip, read from stored fields: the server's payment_state (none / invoiced / partial / paid) and the agent's billing
+    term (pay_type). GAP: legacy's Daily PFM steps (hold / extended / past cutoff), the staff-trip FREE chip and Love Kingdom's paid chip
+    are browser readings with no server answer here; a proforma booking shows Pro Forma / Awaiting / Paid. */
+export function payChip(state: string | null | undefined, payType: string | null | undefined, method: string | null | undefined, b2c: boolean): CellBadge {
+  const st = String(state || 'none');
+  if (payType === 'proforma') {
+    const pm = st === 'paid' ? ['Paid', '#E1F5EE', '#0F6E56', '#9FE1CB'] : (st !== 'none' ? ['Awaiting', '#FBF0DD', '#7A4A00', '#EAD7A8'] : ['Pro Forma', '#FBF0DD', '#7A4A00', '#EAD7A8']);
+    return { text: pm[0], bg: pm[1], fg: pm[2], title: pm[3] };
+  }
+  const inv: Record<string, [string, string, string]> = { invoiced: ['Awaiting', '#FBF0DD', '#7A4A00'], partial: ['Partial', '#E6F1FB', '#185FA5'], paid: ['Paid', '#E1F5EE', '#0F6E56'] };
+  if (inv[st]) return { text: inv[st][0], bg: inv[st][1], fg: inv[st][2], title: 'var(--border)' };
+  const pt = (b2c ? method : '') || payType || method || '';
+  const label = !pt ? '—' : (({ credit: 'Invoice', invoice: 'Invoice', prepaid: 'PFM', proforma: 'Proforma', bt: 'Bank transfer', cot: 'COT' } as Record<string, string>)[pt] || pt);
+  const c = ({ invoice: ['#E6F1FB', '#185FA5', '#BBD7F0'], credit: ['#E6F1FB', '#185FA5', '#BBD7F0'], proforma: ['#FBF0DD', '#7A4A00', '#EAD7A8'], prepaid: ['#FBF0DD', '#7A4A00', '#EAD7A8'], cot: ['#E0F7FA', '#00838F', '#9FE3EC'], bt: ['#F1EFE8', '#5F5E5A', '#E0DDD4'] } as Record<string, string[]>)[pt] || ['#fff', '#5F5E5A', 'var(--border)'];
+  return { text: label, bg: c[0], fg: c[1], title: c[2] };
+}
+
+/** one booking row's cells (legacy's <tr class="t2-row">, read mode) */
+export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean, multiBoat: boolean): RowVM {
+  const { names, date } = inp, r = a.r, b = r.bk, t = r.t, o = t?.operations || {};
+  const whoSplit = (a.split && !a.bsplit && a.pick && !a.pick.main) ? String(a.pick.who || '').trim() : '';
+  const lead = whoSplit || b.lead_pax || '—';
+  const others = whoSplit ? [] : (b.passengers || []);
+  const bkKey = b.external_id || b.id;
+  const isB2c = /^b2c_/.test(String(b.external_id || ''));
+  const vref = String(b.voucher_ref || '');
+  const tog = (a.split && !a.bsplit && a.idx >= 0) ? togColor(inp, b) : '';
+  const voucher = (vref && vref.trim().toLowerCase() !== String(lead || '').trim().toLowerCase())
+    ? { text: isB2c ? (b.display_code || vref) : vref, split: a.split, color: tog || splitColor(bkKey) } : null;
+  const ag = b.agent_id ? names.agents[b.agent_id] : null;
+  const sr = srvRow(inp, r);
+  // §tripNext · the server's other_trips and its pick (legacy bkOtherTripsChip)
+  let nxt: RowVM['nxt'] = null;
+  if (!r.cxl && sr?.other_trips?.length && sr.other_trips_pick != null) {
+    const L = sr.other_trips, p = L[sr.other_trips_pick] || L[L.length - 1];
+    const rn = String(routeOf(inp.cat, p.route_id)?.name || p.route_id).replace(/^Day Trip\s*-\s*/i, '');
+    nxt = { arr: p.date > date ? '→' : p.date < date ? '←' : '+', text: (p.date === date ? '' : fmtShort(p.date) + ' ') + rn, more: L.length - 1 };
+  }
+  // the time cell
+  const fin = String(o.pickup_final_text || '');
+  const spOwn = !!(a.split && a.pick && !a.pick.main && (a.pick.hotel || a.pick.areaId));
+  let time: RowVM['time'];
+  if (r.ovnHold) time = { kind: 'ovnh', text: `🌕 ค้างเกาะ · วันที่ ${r.ovnHold.day}/${r.ovnHold.days}`, sub: `${r.ovnHold.pax} คนอยู่บนเกาะ` };
+  else if (t?.ovn_leg) time = { kind: 'ovnleg', text: '↩ ไม่มีขารับ' };
+  else if (b.pickup_self) time = { kind: 'self', text: '🚶 มาเอง' };
+  else {
+    const orig = r.pickupTime || '';
+    const f = spOwn ? ((a.pick?.time || '') || fin) : fin;
+    time = (f && f !== orig) ? { kind: 'final', text: f, orig } : { kind: 'plain', text: orig || '—' };
+  }
+  // the pickup cell
+  let pickup: RowVM['pickup'];
+  if (spOwn && a.pick) {
+    const ar = a.pick.areaId ? names.areas[a.pick.areaId] : null;
+    pickup = { kind: 'split', text: a.pick.hotel || ar?.name || '—' };
+  } else if (t?.ovn_leg) pickup = { kind: 'ovnleg', text: '↩ ไม่มีขารับ · มาจากเกาะ' };
+  else if (b.pickup_self) {
+    const d = b.drop || {};
+    const back = d.self_return ? '' : ((d.separate && d.name) ? d.name : (b.hotel_name || ''));
+    pickup = { kind: 'self', text: '🚶 มาเองที่ท่าเรือ', back };
+  } else if (b.hotel_name) pickup = { kind: 'hotel', text: b.hotel_name };
+  else pickup = { kind: 'none', text: '⚠ no pickup' };
+  // the zone cell (legacy §splitZone / §Zone cell)
+  let zone: RowVM['zone'] = null;
+  if (a.split && a.pick && !a.pick.main) {
+    const sa = a.pick.areaId ? names.areas[a.pick.areaId] : null;
+    if (sa?.name) zone = { text: sa.name, raw: false, lend: false };
+    else if (String(a.pick.zone || '').trim()) zone = { text: String(a.pick.zone).trim(), raw: false, lend: false };
+    else {
+      const pa = b.pickup_area_id ? names.areas[b.pickup_area_id] : null;
+      if (pa?.name) zone = { text: pa.name, raw: false, lend: true };
+      else if ((b.pickup_area || '').trim()) zone = { text: String(b.pickup_area).trim(), raw: true, lend: true };
+    }
+  } else {
+    const pa = b.pickup_area_id ? names.areas[b.pickup_area_id] : null;
+    if (pa?.name) zone = { text: pa.name, raw: false, lend: false };
+    else if ((b.pickup_area || '').trim()) zone = { text: String(b.pickup_area).trim(), raw: true, lend: false };
+  }
+  if (zone) zone.text = zone.text.replace(/\s*\((?:self[- ]?arrive|มาเอง)[^)]*\)\s*$/i, '') || zone.text;
+  // send back (legacy bookingV2RetInfo: the server's drop + the stored return van)
+  const d = b.drop || {};
+  const ovnOut = !!t && !!t.ovn && !t.ovn_leg;
+  let sendBack: RowVM['sendBack'] = null;
+  const ovnTxt = t?.ovn_leg ? '🌙 OVN ขากลับ' : '';
+  if (d.separate) {
+    const place = d.self_return ? String(d.name || '').replace(/\s*\(self-?arrive\)/i, '').trim() : String(d.name || '');
+    let chip: { text: string; bg: string } | null = null, warn = false;
+    if (ovnOut) chip = null;
+    else if (d.self_return) chip = { text: '↩ ลูกค้ากลับเอง', bg: '#6B7280' };
+    else if (a.retVanId) chip = { text: '↩ กลับ ' + (names.vans[a.retVanId]?.name || a.retVanId), bg: '#0F6E56' };
+    else if (o.return_same_van) chip = { text: '↩ กลับคันเดิม', bg: '#2C5F94' };
+    else warn = true;
+    sendBack = { place: place || '—', chip, warn, ovn: ovnTxt };
+  } else if (ovnTxt) sendBack = { place: '', chip: null, warn: false, ovn: ovnTxt };
+  // add-ons (legacy: longtail label first, then the other add-on labels; B2C fee lines out)
+  const addons: CellBadge[] = [];
+  let lt = '', ltNote = '';
+  (b.add_ons || []).forEach((x) => {
+    if (x.fee) return;
+    const ty = String(x.type || ''), lbl = String(x.label || x.type || '');
+    if (/longtail|หางยาว/i.test(ty) || /longtail|หางยาว/i.test(lbl)) { lt = (lbl || 'Longtail').replace(/\s*\(per boat[^)]*\)/i, ''); if ((x.note || '').trim()) ltNote = String(x.note).trim(); }
+    else if (lbl) addons.push({ text: lbl, bg: '#EDE7FB', fg: '#5B289A', title: lbl });
+  });
+  // GAP: a longtail bundled by the trip (bundle / longtailManual) or by the rate type (routeBundles) is legacy's reading; the server counts it in prep only
+  if (lt) addons.unshift({ text: lt + (ltNote ? ' 📝 ' + ltNote : ''), bg: '#E6F1FB', fg: '#1683C7', title: lt + (ltNote ? ' · หมายเหตุ: ' + ltNote : '') });
+  // special request
+  const badges: CellBadge[] = [];
+  if (b.special_meals_veg) badges.push({ text: b.special_meals_veg + ' veg', bg: '#EAF3DE', fg: '#3B6D11' });
+  if (b.special_meals_vegan) badges.push({ text: b.special_meals_vegan + ' vegan', bg: '#EAF3DE', fg: '#3B6D11' });
+  if (b.special_meals_halal) badges.push({ text: b.special_meals_halal + ' halal', bg: '#E1F5EE', fg: '#0F6E56' });
+  if (b.large_luggage) badges.push({ text: b.large_luggage + ' bag', bg: '#FAEEDA', fg: '#854F0B' });
+  const gl: string[] = [];
+  if (b.guide_english) gl.push('EN'); if (b.guide_russian) gl.push('RU'); if (b.guide_chinese) gl.push('CN');
+  if ((b.guide_other_lang || '').trim()) gl.push(String(b.guide_other_lang).trim());
+  gl.forEach((c) => { const lc = langColors(c); badges.push({ text: c, bg: lc[0], fg: lc[1] }); });
+  const moved = (b.reschedule && b.reschedule.to_date === date && b.reschedule.from_date) ? '↩ Moved from ' + String(b.reschedule.from_date).slice(5) : '';
+  const splitTxt = (a.split && a.bsplit) ? `🚤 แยกลงเรือ · ลำ ${a.idx + 1}/${a.bsN}`
+    : ((a.split && !tog) ? `${a.pick && a.pick.main ? 'จุดหลัก' : 'แยกรับ'} · เดียวกัน ${vref || bkKey}${a.pick && !a.pick.main && a.pick.who ? ' · ' + a.pick.who : ''}` : '');
+  // GAP: legacy cuts a cash-on-tour line out of the note (bookingV2CotChip) and splits the meal note from allergies (bookingV2MealNoteOnly)
+  const note = String(b.notes || '').trim();
+  const allergy = String(b.special_meals_allergies || '').trim();
+  // the boat (legacy bkOpsRead(bk, date).boatId, a boat part's own boat, else the charter's boat)
+  const bid = a.boatId || o.boat_id || r.charterBoatId || null;
+  const boat = bid ? { name: names.boats[bid]?.name || bid, initials: boatInitials(names.boats[bid]?.name || bid), color: names.boats[bid]?.color || '#5b6472', pulled: !!o.boat_pulled } : null;
+  const second = a.split && !a.first;
+  const amount = sr ? (+(sr.amount || 0)) : (+(t?.subtotal || 0));
+  const cls = ['t2-row', r.cxl ? 't2-cxl' : '', unassigned ? 't2-unassigned' : ''].filter(Boolean).join(' ');
+  // row tint: a split row shares its booking's colour; with 2+ boats on the trip each row takes its boat's
+  let style = '';
+  if (multiBoat && bid && !a.g) style = `background:${boat?.color}0D;box-shadow:inset 5px 0 0 ${boat?.color}`;
+  else if (a.split && !a.g) { const c = tog || splitColor(bkKey); style = `background:${c}0D;box-shadow:inset 4px 0 0 ${c}`; }
+  return {
+    key: a.key, bkKey, date, rid, cls, style, tog,
+    voucher, b2c: isB2c, agent: ag ? { name: ag.name, color: ag.color || '#8b909c' } : null, agentText: ag?.name || (b.agent_id || ''),
+    lead, more: others.length, leadOnly: !whoSplit && !others.length, first: a.first, people: others.map((p) => ({ name: String(p.name || ''), nat: String(p.nationality || '') })), nxt,
+    pax: a.split ? a.bd : r.pax, splitPax: a.split,
+    time, pickup, unvan: unassigned, room: String(b.room_number || ''), zone, sendBack,
+    addons, req: { moved, split: splitTxt, altPick: '', badges, allergy, note }, second, pay: payChip(b.payment_state, ag?.payType, b.payment_method, isB2c), total: amount,
+    boat, charterRow: r.charter,
+  };
+}
+
+export type BodyItem =
+  | { kind: 'zband'; z: string; label: string; color: string; bookings: number; pax: number; charter: boolean; cbd: string; boats: { name: string; text: string }[] }
+  | { kind: 'grp'; g: number; vanName: string; color: string; retName: string; plate: string; driver: string; phone: string; count: string }
+  | { kind: 'unhd'; n: number; pax: number }
+  | { kind: 'ownhd'; n: number; pax: number }
+  | { kind: 'ovnhd'; n: number; pax: number }
+  | { kind: 'sp' }
+  | { kind: 'chgap' }
+  | { kind: 'zgap' }
+  | { kind: 'row'; row: RowVM };
+
+/** legacy's reason line on a waiting row (pnwhy): the server's approval (over capacity / a discount), else legacy's reading of the
+    stored booking (bookingV2PendReason: a closed day, a Love Kingdom hold, else over capacity) · Thai as legacy writes it (t()/tp() in the view) */
+export function pendWhy(b: SrvBooking, cat: Catalogue): { th: string; n?: number; amt?: number } {
+  const list = (b.approvals || []).filter((a) => a && a.kind === 'approval');
+  let ap = null as (typeof list)[number] | null;
+  for (let i = list.length - 1; i >= 0; i--) if (list[i].status === 'pending') { ap = list[i]; break; }
+  if (!ap && list.length) ap = list[list.length - 1];
+  if (ap && ap.over_capacity) {
+    const days = ap.days || [], tot = ap.over_total != null ? +ap.over_total : days.reduce((n, d) => n + (+(d.over_by || 0)), 0);
+    if (days.length || tot > 0) return { th: 'เกิน cap +{0} ที่', n: tot };
+  }
+  if (ap && +(ap.discount || 0) > 0) return { th: 'ส่วนลด', amt: +(ap.discount || 0) };
+  const closed = (b.trips || []).some((t) => t.route_id && t.service_date && !routeOpen(cat, t.route_id, t.service_date));
+  if (closed) return { th: 'ทริปไม่ออกวันนั้น' };
+  if (/^b2c_/.test(String(b.external_id || ''))) return { th: 'B2C · ระบบพักไว้' };
+  return { th: 'เกิน capacity' };
+}
+
+export interface TripVM {
+  rid: string; name: string; dep: string; pier: string; color: string; notRun: boolean; wx: boolean;
+  band: { ad: number; chd: number; inf: number; foc: number; booked: number; cap: number; free: number; cls: string; locked: number; seatPax: number; nBoats: number };
+  pend: { rows: { key: string; bkKey: string; voucher: string; agent: string; lead: string; why: { th: string; n?: number; amt?: number }; pax: Pax4; time: string; pickup: string; zone: string }[]; pax: number };
+  body: BodyItem[];
+  empty: { boats: { name: string; cap: number }[] } | null;
+  cancelled: { key: string; bkKey: string; voucher: string; agent: string; lead: string; pax: number; charge: string; reason: string }[];
+  ghosts: { key: string; bkKey: string; voucher: string; agent: string; lead: string; pax: number; moved: string }[];
+}
+
+/** the van's chip colours (legacy vehChipPair) · GAP: legacy keeps a colour per van in the browser; one neutral pair here */
+const VAN_PAL: [string, string][] = [['#E6F1FB', '#185FA5'], ['#E1F5EE', '#0F6E56'], ['#EEEDFE', '#534AB7'], ['#FAEEDA', '#854F0B'], ['#FAECE7', '#993C1D'], ['#FBEAF0', '#993556'], ['#EAF3DE', '#3B6D11']];
+
+export function tripVM(inp: DayInput, rows: Rows, rid: string): TripVM {
+  const { cat, date, names } = inp;
+  const route = routeOf(cat, rid);
+  const fam = familyOf(cat, inp.srv, rid);
+  const grp = rows.shown.filter((r) => r.routeId === rid && !r.pending);
+  const pend = rows.shown.filter((r) => r.routeId === rid && r.pending);
+  const s = seatsOf(availOf(inp, rid));
+  const live = grp.filter((r) => !r.cxl);
+  const seat = live.filter((r) => !r.charter), chtr = live.filter((r) => r.charter);
+  const sumK = (L: DayRow[], k: PaxKey): number => L.reduce((n, r) => n + r.pax[k], 0);
+  const seatPax = seat.reduce((n, r) => n + paxSum(r.pax), 0);
+  const nBoats = (availOf(inp, rid)?.deployments || []).filter((d) => !d.chartered).length;
+  // zones · a charter has its own band, first (legacy '__CHARTER__')
+  const zg: Record<string, DayRow[]> = {};
+  grp.forEach((r) => { const zk = (r.charter && !r.cxl) ? '__CHARTER__' : r.zone; (zg[zk] = zg[zk] || []).push(r); });
+  const zord = (z: string): number => (z === '__CHARTER__' ? -100 : zoneOrder(z));
+  const zones = Object.keys(zg).sort((a, b) => zord(a) - zord(b));
+  // §splitOwn · a split part that comes by itself moves to the Own transportation zone
+  const ownZ = zones.find((z) => isOwnZone(z)) || 'NoTransfer';
+  const ownMoved = grp.filter((r) => {
+    if (r.cxl || r.charter || isOwnZone(r.zone)) return false;
+    const o = r.t?.operations || {};
+    if (Array.isArray(o.boat_splits) && o.boat_splits.length > 1) return false;
+    const sp = splitsOf(r.t); if (!sp || sp.length < 2) return false;
+    return sp.some((p) => partIsSelf(p, names));
+  });
+  if (ownMoved.length && !zones.includes(ownZ)) { zones.push(ownZ); zones.sort((a, b) => zord(a) - zord(b)); }
+  const boatIds = [...new Set(live.map((r) => r.t?.operations?.boat_id).filter(Boolean))];
+  const multiBoat = boatIds.length >= 2;
+  const body: BodyItem[] = [];
+  zones.forEach((z) => {
+    const list = (zg[z] || []).filter((r) => !r.cxl);
+    const inRows = z === ownZ ? ownMoved : [];
+    if (!list.length && !inRows.length) return;
+    const spOwnPax = (r: DayRow): number => (splitsOf(r.t) || []).filter((p) => partIsSelf(p, names)).reduce((n, p) => n + paxSum(partPax(p)), 0);
+    const zpax = list.reduce((n, r) => n + paxSum(r.pax) - (ownMoved.includes(r) ? spOwnPax(r) : 0), 0) + inRows.reduce((n, r) => n + spOwnPax(r), 0);
+    let alist: Alloc[] = [];
+    list.forEach((r) => allocsOf(r).forEach((a) => alist.push(a)));
+    if (ownMoved.length) {
+      alist = alist.filter((a) => !(ownMoved.includes(a.r) && a.split && !a.bsplit && partIsSelf((splitsOf(a.r.t) || [])[a.idx] || null, names)));
+      inRows.forEach((r) => allocsOf(r).forEach((a) => { if (a.split && !a.bsplit && partIsSelf((splitsOf(r.t) || [])[a.idx] || null, names)) alist.push(a); }));
+    }
+    const grouped = alist.some((a) => a.g > 0);
+    const rowTime = (r: DayRow): string => String(r.t?.operations?.pickup_final_text || r.pickupTime || '').trim();
+    // GAP: legacy keeps the order people dragged the groups into (bookingV2GrpOrderGet, browser storage); groups by number here
+    const gKey = (g: number): number => (g > 0 ? 1e6 + g : -1);
+    if (grouped) {
+      alist.sort((x, y) => {
+        const ka = (x.ovnBack && !x.g) ? 5e6 : gKey(x.g), kb = (y.ovnBack && !y.g) ? 5e6 : gKey(y.g);
+        if (ka !== kb) return ka - kb;
+        if (ka > 0) { const sa = x.seq || 0, sb = y.seq || 0; if (sa || sb) { const da = sa || 9999, db = sb || 9999; if (da !== db) return da - db; } }
+        const ta = rowTime(x.r) || '~~', tb = rowTime(y.r) || '~~'; return ta < tb ? -1 : ta > tb ? 1 : 0;
+      });
+    } else {
+      const ob = alist.filter((a) => a.ovnBack);
+      if (ob.length && ob.length < alist.length) alist = alist.filter((a) => !a.ovnBack).concat(ob);
+    }
+    // the band
+    if (z === '__CHARTER__') {
+      const cbd = [['AD', sumK(chtr, 'ad')], ['CHD', sumK(chtr, 'chd')], ['INF', sumK(chtr, 'inf')], ['FOC', sumK(chtr, 'foc')]].filter((x) => x[1]).map((x) => x[0] + ' ' + x[1]).join(' · ');
+      const boats = list.map((r) => {
+        const bid = r.charterBoatId || r.t?.operations?.boat_id || '';
+        const bo = bid ? names.boats[bid] : null;
+        const cap = (srvRoute(inp, rid)?.boats || []).find((x) => x.boat_id === bid)?.capacity || 0;
+        const px = paxSum(r.pax);
+        return { name: bo?.name || bid || 'ยังไม่ระบุเรือ', text: cap ? px + '/' + cap : px + ' pax' };
+      });
+      body.push({ kind: 'zband', z, label: 'CHARTER', color: '', bookings: list.length, pax: zpax, charter: true, cbd, boats });
+    } else {
+      body.push({ kind: 'zband', z, label: zoneLabel(z), color: zoneColor(z), bookings: list.length + inRows.length, pax: zpax, charter: false, cbd: '', boats: [] });
+    }
+    // the rows, with legacy's van-group headers
+    const gcolor: Record<number, [string, string]> = {};
+    if (grouped) [...new Set(alist.map((a) => a.g).filter((g) => g > 0))].forEach((g, i) => { gcolor[g] = VAN_PAL[i % VAN_PAL.length]; });
+    const unN = alist.filter((a) => !a.g && !a.own && !a.ovnBack), ownN = alist.filter((a) => !a.g && a.own);
+    let pg: number | null = null, inUn = false, inOb = false;
+    const rowsOf = (L: Alloc[]): void => {
+      L.forEach((a) => {
+        if (a.ovnBack && !inOb) {
+          if (inUn) { body.push({ kind: 'sp' }); inUn = false; }
+          const ob = alist.filter((x) => x.ovnBack && !x.g);
+          body.push({ kind: 'sp' }); body.push({ kind: 'ovnhd', n: L.filter((x) => x.ovnBack).length, pax: ob.reduce((n, x) => n + x.head, 0) });
+          inOb = true; pg = a.g;
+          body.push({ kind: 'row', row: rowVM(inp, a, rid, false, multiBoat) }); return;
+        }
+        if (inOb) { body.push({ kind: 'row', row: rowVM(inp, a, rid, false, multiBoat) }); return; }
+        if (grouped && a.g !== pg) {
+          if (inUn) { body.push({ kind: 'sp' }); inUn = false; }
+          if (a.g > 0) {
+            const mem = alist.filter((x) => x.g === a.g);
+            const vid = mem.find((x) => x.vanId)?.vanId || '';
+            const ret = mem.map((x) => x.retVanId).find((rv) => rv && rv !== vid) || '';
+            const v = vid ? names.vans[vid] : null;
+            const gpax = mem.reduce((n, x) => n + x.head, 0);
+            const selfN = mem.filter((x) => x.r.bk.pickup_self), sP = selfN.reduce((n, x) => n + x.head, 0);
+            const rN = selfN.filter((x) => x.r.bk.drop?.self_return || !x.r.bk.drop?.separate).length, rP = selfN.filter((x) => x.r.bk.drop?.self_return || !x.r.bk.drop?.separate).reduce((n, x) => n + x.head, 0);
+            // GAP: legacy adds the van's extra stops' seats (vsSeatsOfVan) and the day's driver / plate overrides (vanJobsDriverInfo)
+            const gtime = (mem.map((x) => ((x.split && x.pick && !x.pick.main && (x.pick.hotel || x.pick.areaId)) ? x.pick.time : '') || String(x.r.t?.operations?.pickup_final_text || '')).find(Boolean)) || '';
+            const count = (selfN.length ? `ขาไป ${mem.length - selfN.length} ราย ${gpax - sP} pax · ขากลับ ${mem.length - rN} ราย ${gpax - rP} pax` : `${mem.length} ราย · ${gpax} pax`) + (gtime ? ' · ' + gtime : '');
+            body.push({ kind: 'grp', g: a.g, vanName: vid ? (v?.name || vid) : '', color: (gcolor[a.g] || ['#EEEDF0', '#555'])[1], retName: ret ? (names.vans[ret]?.name || ret) : '',
+              plate: vid ? String(v?.plate || '') : '', driver: vid ? String(v?.driver || '') : '', phone: vid ? String(v?.phone || '') : '', count });
+          } else if (unN.length) {
+            body.push({ kind: 'sp' }); body.push({ kind: 'unhd', n: unN.length, pax: unN.reduce((n, x) => n + x.head, 0) }); inUn = true;
+          } else if (ownN.length) {
+            body.push({ kind: 'ownhd', n: ownN.length, pax: ownN.reduce((n, x) => n + x.head, 0) });
+          }
+          pg = a.g;
+        }
+        body.push({ kind: 'row', row: rowVM(inp, a, rid, grouped && !a.g && !a.own, multiBoat) });
+      });
+    };
+    if (z === '__CHARTER__' && new Set(alist.map((a) => a.r.bk.id)).size > 1) {
+      const ord: string[] = [], by: Record<string, Alloc[]> = {};
+      alist.forEach((a) => { const k = a.r.bk.id; if (!by[k]) { by[k] = []; ord.push(k); } by[k].push(a); });
+      ord.forEach((k, i) => { if (i) body.push({ kind: 'chgap' }); rowsOf(by[k]); });
+    } else rowsOf(alist);
+    if (inUn) body.push({ kind: 'sp' });
+    if (z === '__CHARTER__') body.push({ kind: 'zgap' });
+  });
+  const agentName = (b: SrvBooking): string => (b.agent_id ? (names.agents[b.agent_id]?.name || b.agent_id) : '');
+  const pendRows = pend.map((r) => ({ key: r.bk.id, bkKey: r.bk.external_id || r.bk.id, voucher: r.bk.voucher_ref || r.bk.code || r.bk.external_id || r.bk.id, agent: agentName(r.bk), lead: r.bk.lead_pax || '—',
+    why: pendWhy(r.bk, cat), pax: r.pax, time: r.pickupTime, pickup: r.bk.hotel_name || '', zone: r.zone ? zoneLabel(r.zone) : '' }));
+  const cancelled = grp.filter((r) => r.cxl).map((r) => {
+    const cc = r.bk.cancellation;
+    const charge = cc ? (cc.charge_type === 'full' ? 'Full charge ฿' + Math.round(cc.charge_amount || 0).toLocaleString('en-US')
+      : cc.charge_type === 'partial' ? 'Charge ฿' + Math.round(cc.charge_amount || 0).toLocaleString('en-US') : 'No charge') : '—';
+    return { key: r.bk.id, bkKey: r.bk.external_id || r.bk.id, voucher: r.bk.voucher_ref || r.bk.code || r.bk.id, agent: agentName(r.bk), lead: r.bk.lead_pax || '—', pax: paxSum(r.pax), charge, reason: r.bk.cancellation_reason || cc?.note || '' };
+  });
+  const ghosts = inp.ghosts.filter((b) => (b.trips || []).some((t) => t.route_id === rid)).map((b) => {
+    const last = (b.reschedules || [])[(b.reschedules || []).length - 1] || b.reschedule || {};
+    const nd = last.to_date || '';
+    const mt = (b.trips || []).find((t) => t.route_id === rid && t.service_date === nd) || (b.trips || []).find((t) => t.route_id === rid);
+    const lbl = nd ? new Date(nd + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
+    return { key: b.id, bkKey: b.external_id || b.id, voucher: b.voucher_ref || b.code || b.id, agent: agentName(b), lead: b.lead_pax || '—', pax: paxSum(paxOf(mt?.pax)),
+      moved: '⏱ Moved → ' + lbl + (last.reason ? ' · ' + last.reason : '') };
+  });
+  const emptyTrip = grp.length === 0 && pend.length === 0
+    ? { boats: (availOf(inp, rid)?.deployments || []).map((d) => ({ name: names.boats[d.boat_id]?.name || d.boat_id, cap: +d.capacity || 0 })) }
+    : null;
+  return {
+    rid, name: route?.name || rid, dep: depOf(cat, rid), pier: pierLabel(route?.pier), color: fam?.color || '#8b909c',
+    notRun: !routeOpen(cat, rid, date), wx: wxClosed(inp, rid),
+    band: { ad: sumK(seat, 'ad'), chd: sumK(seat, 'chd'), inf: sumK(seat, 'inf'), foc: sumK(seat, 'foc'), booked: s.booked, cap: s.cap, free: s.free, cls: freeCls(s.free, s.cap), locked: s.locked, seatPax, nBoats },
+    pend: { rows: pendRows, pax: pend.reduce((n, r) => n + paxSum(r.pax), 0) },
+    body, empty: emptyTrip, cancelled, ghosts,
+  };
+}
+
+export interface DayVM {
+  date: string; parts: { dnum: string; weekday: string; monthYear: string }; isToday: boolean; brand: string; bandColor: string;
+  prog: ProgVM; boats: BoatCardVM; notice: NoticeVM; trips: TripVM[]; hits: number;
+  /** the seats the day's locks still hold on the trips shown (the server's locked_pax) */
+  locked: number;
+}
+/** the whole tab · null until the by-trip answer is in (legacy draws nothing for the day meanwhile either: "กำลังโหลด…") */
+export function dayVM(inp: DayInput): DayVM {
+  const rows = filteredRows(inp);
+  const ids = tripIds(inp, rows);
+  const prog = programmes(inp, rows);
+  const selFam = inp.filter.route ? familyOf(inp.cat, inp.srv, inp.filter.route) : (inp.filter.family ? (inp.cat.families.find((f) => f.id === inp.filter.family) || null) : null);
+  return {
+    date: inp.date, parts: dayParts(inp.date), isToday: inp.date === inp.today, brand: selFam ? selFam.name : 'LOVE ANDAMAN', bandColor: selFam?.color || '',
+    prog, boats: boatCard(inp, rows, ids), notice: notice(inp), trips: ids.map((rid) => tripVM(inp, rows, rid)),
+    hits: rows.shown.filter((r) => !r.cxl).length,
+    locked: ids.reduce((n, rid) => n + (+(availOf(inp, rid)?.locked_pax || 0)), 0),
+  };
+}
+
+/** heads → legacy's A/C/I/F mini-figures (bt-bd: zero types left out) */
+export function bdParts(o: Bd | null | undefined): { k: string; n: number; l: string }[] {
+  if (!o) return [];
+  return ([['ad', 'A'], ['chd', 'C'], ['inf', 'I'], ['foc', 'F']] as const).filter((x) => (+o[x[0]] || 0) > 0).map((x) => ({ k: x[0], n: +o[x[0]], l: x[1] }));
+}
+export type { Heads };

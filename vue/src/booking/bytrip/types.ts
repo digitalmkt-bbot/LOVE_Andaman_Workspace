@@ -1,0 +1,136 @@
+/* §vue7a · By trip · date in Vue: the server answers this tab reads (operation-backend, origin/main):
+     GET /operations/by-trip?date=&land=   src/domain/by-trip.ts ByTripDay (counts, prep, boats, rows, warnings)
+     GET /v1/bookings?from=D&to=D           the day's bookings (the same read legacy's By trip makes, bookingV2OpsEnsureDay)
+     GET /operations/van-board?date=        return van not arranged (routes[].return_unarranged)
+     GET /v1/availability?from=D&to=D       seats per route-day (legacy getAllotment's server figures, ops/50)
+     GET /v1/routes?from=D&to=D · /v1/route-families · /v1/agents · /v1/boats · /v1/pickup-areas · /operations/vans   names
+     GET /v1/manifest?date=&route_id=       rescheduled_away (legacy's "Rescheduled away" ghost rows)
+   Only the fields this tab draws. */
+
+export interface Heads { ad: number; chd: number; inf: number; foc: number; total: number }
+
+export interface ByTripBoat {
+  boat_id: string; boat_name?: string; pax: number;
+  pax_by_type?: { ad: number; chd: number; inf: number; foc: number } | null;
+  capacity: number; over: boolean; over_by?: number;
+  ovn_hold?: { booking_id: string; from: string; to: string; day: number; days: number } | null;
+  charter?: boolean;
+}
+export interface OtherTrip { date: string; route_id: string; booking_id?: string; code?: string | null; voucher_ref?: string | null }
+export interface ByTripRow {
+  booking_id: string; code?: string | null; lead_pax?: string | null; trip_id: string; booking_mode?: string;
+  pax: Heads; lt_join_pax?: number; lt_charter_boats?: number; transfer_pax?: number;
+  other_trips?: OtherTrip[]; other_trips_pick?: number | null;
+  amount?: number;
+  pickup_time?: string | null; pickup_time_end?: string | null; pickup_at_pier?: boolean; pickup_text?: string;
+  vehicle_line?: string; special_request?: string; payment_status?: string;
+}
+export interface Prep {
+  languages: Record<string, number>;
+  veg: number; vegan: number; halal: number; allergy: number; large_luggage?: number;
+  longtail_join: number; longtail_charter: number; transfer_pax?: number;
+}
+export interface ByTripRoute {
+  route_id: string; route_name?: string; family_id?: string | null; pier?: string | null; departs?: string | null;
+  bookings: number; pax: Heads; seat_pax?: number; charter_pax?: number;
+  pending_approval?: { bookings: number; pax: number };
+  prep?: Prep; rows?: ByTripRow[];
+  unassigned?: { boat: { bookings: number; pax: number }; van: { bookings: number; pax: number } };
+  boats?: ByTripBoat[];
+  cancelled?: { reason?: string | null; note?: string | null } | null;
+  cancelled_trip?: { bookings: number; pax: Heads; pending: number };
+  checkin_lost?: Heads & { bookings: number; booked: number };
+}
+export interface ByRoutePax { route_id: string; pax: number }
+export interface ByTripDay {
+  date: string; land?: boolean;
+  day: { bookings: number; pax: Heads; pending_approval?: { bookings: number; pax: number } };
+  routes: ByTripRoute[];
+  warnings?: {
+    boat?: { bookings: number; pax: number; by_route: ByRoutePax[] };
+    van?: { bookings: number; pax: number; by_route: ByRoutePax[] };
+    reconfirm?: { bookings: number; pax: number; by_route: ByRoutePax[] };
+  };
+  ovn_holds?: { booking_id: string; code?: string | null; lead_pax?: string | null; route_id: string; charter_boat_id?: string | null; from: string; to: string; day: number; days: number; island_pax: number; status?: string }[];
+  cancelled_trip?: { bookings: number; pax: number; pending: number; by_route: ByRoutePax[] };
+}
+
+/** GET /operations/van-board · only the return-van chip's figures */
+export interface VanBoard { routes?: { route_id: string; return_unarranged?: { booking_id: string; pax: number }[] }[] }
+
+/** a van part of a booking's trip (operations.van_parts[]) · the server's split of a booking into pickups */
+export interface VanPart {
+  idx?: number; source?: string; ad?: number; chd?: number; inf?: number; foc?: number; sequence?: number;
+  return_van_id?: string | null;
+  group?: { id?: string; number?: number; van_id?: string | null; return_van_id?: string | null } | null;
+  alt?: { alt_who?: string; pick_area_id?: string; pick_hotel?: string; pick_zone?: string; pick_text?: string } | null;
+}
+export interface TripOps {
+  boat_id?: string | null;
+  boat_splits?: { boat_id: string; ad?: number; chd?: number; inf?: number; foc?: number }[];
+  boat_pulled?: boolean;
+  pickup_final_text?: string | null;
+  return_same_van?: boolean;
+  van_parts?: VanPart[];
+}
+export interface SrvTrip {
+  id: string; route_id: string; service_date: string; booking_mode?: string;
+  pax?: Record<string, number>; pax_total?: number;
+  charter_boat_id?: string | null; zone?: string | null; pickup_text?: string | null;
+  ovn?: string | null; ovn_return_date?: string | null; ovn_leg?: boolean;
+  subtotal?: number | null;
+  operations?: TripOps | null;
+}
+export interface SrvAddOn { type: string; label?: string | null; qty?: number | null; note?: string | null; fee?: boolean }
+export interface SrvBooking {
+  id: string; external_id?: string | null; code?: string | null; display_code?: string | null; status: string;
+  agent_id?: string | null; voucher_ref?: string | null; lead_pax?: string | null;
+  hotel_name?: string | null; room_number?: string | null; pickup_area_id?: string | null; pickup_area?: string | null; pickup_zone?: string | null;
+  pickup_self?: boolean | null; dropoff_hotel_name?: string | null;
+  notes?: string | null; large_luggage?: number | null;
+  guide_english?: boolean | null; guide_russian?: boolean | null; guide_chinese?: boolean | null; guide_other_lang?: string | null;
+  special_meals_veg?: number | null; special_meals_vegan?: number | null; special_meals_halal?: number | null; special_meals_allergies?: string | null;
+  total?: number | null; payment_state?: string | null; payment_method?: string | null;
+  passengers?: { name?: string; nationality?: string }[];
+  add_ons?: SrvAddOn[];
+  trips?: SrvTrip[];
+  reconfirm?: { status?: string } | null;
+  reschedule?: { from_date?: string; to_date?: string; reason?: string } | null;
+  reschedules?: { from_date?: string; to_date?: string; reason?: string }[];
+  cancellation?: { category?: string; note?: string; charge_type?: string; charge_amount?: number } | null;
+  /** legacy's cancellation.reason: the cancel label and note as the server keeps it (ops/40 parity G1) */
+  cancellation_reason?: string | null;
+  /** the approvals the server asked for, oldest first (ops/40 §opsApprovals) */
+  approvals?: { kind?: string; status?: string; over_capacity?: boolean; over_total?: number | null; discount?: number | null; days?: { over_by?: number }[] }[];
+  drop?: { separate?: boolean; name?: string; self_return?: boolean } | null;
+}
+
+/** GET /v1/routes?from=D&to=D · the catalogue with that day's calendar */
+export interface RouteInfo {
+  id: string; name: string; kind?: string | null; pier?: string | null; family_id?: string | null; color?: string | null;
+  sort?: number | null; times?: string[] | null;
+  days?: { date?: string; service_date?: string; open: boolean; source?: string }[];
+}
+export interface FamilyInfo { id: string; name: string; color?: string | null; sort?: number }
+
+/** GET /v1/availability?from=D&to=D · one route-day's seats */
+export interface AvailRow {
+  route_id: string; service_date: string; booked_pax: number; locked_pax: number; available_seats: number | null;
+  unlimited?: boolean; deployed_capacity?: number;
+  deployments?: { boat_id: string; capacity: number; chartered: boolean }[];
+}
+
+export interface Named { name: string; color?: string | null; /** an agent's billing term (invoice / proforma / cot / bt …) */ payType?: string | null }
+export interface VanInfo { name: string; plate?: string | null; driver?: string | null; phone?: string | null }
+export interface AreaInfo { name: string; zone?: string | null }
+
+/** the names the tab draws with, keyed by id */
+export interface ByTripNames {
+  agents: Record<string, Named>;
+  boats: Record<string, Named>;
+  areas: Record<string, AreaInfo>;
+  vans: Record<string, VanInfo>;
+}
+
+/** the filters on the tab (legacy _bkV2T2Pier, _bkV2T2Family, _bkV2.filterRoute, _bkV2T2Q) */
+export interface ByTripFilter { pier: string; family: string; route: string | null; q: string }

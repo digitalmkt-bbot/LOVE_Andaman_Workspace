@@ -1,0 +1,225 @@
+<!-- §vue7a · Booking › By trip · date in Vue (Phase 7a, read only), beside legacy's By trip (bookingV2RenderTab2, Classic view).
+     Draws from the server's views only: GET /operations/by-trip (counts, prep, boats, warnings, per-row amounts), /v1/bookings
+     of the day, /operations/van-board, /v1/availability, /v1/manifest (rescheduled away) and the catalogue names (useByTrip).
+     The stylesheet is legacy's own (BKV2_T2_CSS, js/booking/bookingV2Tab2Css.js), put in this host as legacy puts it in its.
+     Every write control is shown with ↗ and opens legacy By trip on this day (laOpenBooking) until 7b–7d make it real here.
+     Not in Vue yet: Compact / Layer views, the Van / Boat / Re-confirm modes (they open legacy), the Seat Lock card's
+     per-holder lines, the land page's "other programmes" section. -->
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { api, todayTh } from '../../core/api';
+import { onDataChange } from '../../core/changes';
+import { t as tr, tp } from '../../core/i18n';
+import { useBookingUi } from '../stores/useBookingUi';
+import { useByTrip } from '../stores/useByTrip';
+import { bdParts, dayVM, shiftDay, type DayInput } from './bytrip';
+import ByTripTrip from './ByTripTrip.vue';
+
+const ui = useBookingUi();
+const st = useByTrip();
+const today = todayTh();
+const css = window.BKV2_T2_CSS || '';
+const pier = ref('all');
+const family = ref('');
+const q = ref('');
+const date = computed(() => ui.date || today);
+const key = computed(() => date.value + '|marine');
+const ans = computed(() => st.days[key.value] ?? null);
+const loading = computed(() => !!st.loading[key.value]);
+const error = computed(() => st.error[key.value] || '');
+
+const vm = computed(() => {
+  const a = ans.value; if (!a) return null;
+  const inp: DayInput = {
+    date: date.value, today, land: false, srv: a.srv, bookings: a.bookings, board: a.board, avail: a.avail,
+    cat: { routes: a.routes, families: st.families }, names: st.names, ghosts: a.ghosts,
+    filter: { pier: pier.value, family: family.value, route: ui.routeId, q: q.value },
+  };
+  return dayVM(inp);
+});
+
+function load(): void { if (!api.enabled()) return; void st.loadNames(); void st.loadDay(date.value, false); }
+function go(d: string): void { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) ui.date = d; }
+function setPier(p: string): void { pier.value = p; }
+function setFamily(f: string): void { family.value = f; ui.routeId = null; }
+function setRoute(r: string): void { ui.routeId = r || null; }
+function clearFilters(): void { pier.value = 'all'; family.value = ''; ui.routeId = null; }
+function open(k: string): void { ui.detailId = k; }
+/** a write legacy does on this screen: open legacy By trip on this day and programme (7b–7d bring them here) */
+function legacy(what: string): void {
+  try { window.laOpenBooking?.({ tab: 'bytrip', date: date.value, route: ui.routeId }); } catch (e) { console.warn('[laVue] open legacy By trip failed (' + what + ')', e); }
+}
+function tab(t: string): void { ui.tab = t as typeof ui.tab; ui.detailId = null; }
+
+let timer: ReturnType<typeof setTimeout> | null = null;
+let stop: (() => void) | null = null;
+onMounted(() => {
+  if (!ui.date) ui.date = today;
+  load();
+  // a save of this day (own or another desk's) reads the day again, once per burst
+  stop = onDataChange((c) => {
+    if (c.days && !c.days.includes(date.value)) return;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => { if (api.enabled()) void st.loadDay(date.value, false); }, 400);
+  });
+});
+onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); });
+watch(date, () => load());
+
+const pierBtns = [['all', 'All'], ['panwa', 'Panwa'], ['tublamu', 'Tub Lamu'], ['ranong', 'Ranong']] as const;
+const pierScoped = computed(() => { try { return !!window.laMyPier?.(); } catch { return false; } });
+const filtered = computed(() => pier.value !== 'all' || !!family.value || !!ui.routeId);
+const band = computed(() => vm.value?.bandColor || '');
+const ntGrid = 'display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--nc),58px);gap:4px;align-items:center;';
+const tgBtn = 'border:0;background:transparent;font:inherit;font-size:11.5px;font-weight:700;color:#5B6275;padding:3px 11px;border-radius:12px;cursor:pointer;letter-spacing:0;';
+const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Compact', 'แบบกระชับ · opens legacy By trip'], ['layer', 'Layer', 'การ์ดซ้อน · opens legacy By trip']] as const;
+</script>
+
+<template>
+  <div class="bkvue-bytrip">
+    <component :is="'style'" id="bkvue-t2-style">{{ css }}</component>
+    <div v-if="!ans && error" style="padding:16px;font-size:12px;color:#A32D2D">Could not read {{ date }}: {{ error }} <button type="button" class="bkv2-todaylink" @click="load">Retry</button></div>
+    <div v-else-if="!vm" style="padding:16px;font-size:12px;color:var(--ink-soft,#888)">กำลังโหลดข้อมูลวันนี้…</div>
+    <div v-else class="t2-shell" :style="band ? { '--btband': band + '22', '--btbandb': band + '55' } : {}">
+      <div class="t2-main">
+        <div class="bt-pkh">
+          <div class="bt-hdtop">
+            <button class="bt-arw" title="Previous day" @click="go(shiftDay(date, -1))">&lsaquo;</button>
+            <span class="bt-dnum">{{ vm.parts.dnum }}</span>
+            <span class="bt-dgrp"><span class="bt-dwk">{{ vm.parts.weekday }}</span>
+              <label class="bt-dmo">{{ vm.parts.monthYear }}
+                <input type="date" :value="date" @click.stop="(e) => { try { (e.target as HTMLInputElement).showPicker(); } catch { /* none */ } }" @change="(e) => go((e.target as HTMLInputElement).value)"></label></span>
+            <span v-if="vm.isToday" class="bt-today">TODAY</span>
+            <button v-else class="bt-today gh" @click="go(today)">Go to today</button>
+            <button class="bt-arw" title="Next day" @click="go(shiftDay(date, 1))">&rsaquo;</button>
+            <span v-if="loading" class="bt-dayload" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#1683C7;background:#E6F1FB;border-radius:10px;padding:3px 10px">กำลังโหลดข้อมูลวันนี้…</span>
+            <span class="bt-brand">{{ vm.brand }}</span>
+            <!-- legacy's view switch (08-app.js §btCompact toggle, its rules inline): Classic here; Compact and Layer are legacy's for now -->
+            <span class="btc-tg" data-v="classic" style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:#8A8F9C;letter-spacing:.04em">มุมมอง<span class="sg" style="display:inline-flex;gap:2px;background:#fff;border:1px solid #E1E5EC;border-radius:14px;padding:2px">
+              <button v-for="v in VIEWS" :key="v[0]" type="button" :data-v="v[0]" :class="{ on: v[0] === 'classic' }" :title="v[2]" :style="tgBtn + (v[0] === 'classic' ? 'background:#16265C;color:#fff' : '')" @click="v[0] !== 'classic' && legacy('view ' + v[0])">{{ v[1] }}</button></span></span>
+          </div>
+          <div class="bt-hgrid">
+            <!-- Programmes (legacy _btProg) -->
+            <div><div class="bt-c bt-prog"><div class="bt-ct"><span class="big">Programmes</span>
+              <span class="bt-cnt">{{ vm.prog.count }} route{{ vm.prog.count === 1 ? '' : 's' }}</span>
+              <span class="bt-seg"><template v-if="!pierScoped"><button v-for="p in pierBtns" :key="p[0]" class="bt-seg-b" :class="{ on: pier === p[0] }" @click="setPier(p[0])">{{ p[1] }}</button></template></span>
+              <button v-if="filtered" class="bt-clear" @click="clearFilters">Clear</button>
+              <span class="sp"></span>
+              <span class="bt-daytot"><b>{{ vm.prog.bookings }}</b> booking &middot; <b>{{ vm.prog.pax }}</b> pax<i>{{ vm.prog.bd.ad }}A&middot;{{ vm.prog.bd.chd }}C&middot;{{ vm.prog.bd.inf }}I&middot;{{ vm.prog.bd.foc }}F</i></span></div>
+              <div class="bt-pgbody">
+                <template v-for="f in vm.prog.families" :key="f.id">
+                  <div class="bt-pgf" :class="{ on: f.on }" :style="{ '--e': f.color, '--ink': f.color, background: f.color + '1A' }" :title="'Filter ' + f.name" @click="setFamily(f.on ? '' : f.id)">
+                    <span class="ar">&#9662;</span><span class="dot"></span>
+                    <span class="nm">{{ f.name }}</span><span class="n">{{ f.pax }}</span>
+                    <span v-if="f.bd && bdParts(f.bd).length" class="bt-bd f" :title="`AD ${f.bd.ad} · CHD ${f.bd.chd} · INF ${f.bd.inf} · FOC ${f.bd.foc}`"><span v-for="p in bdParts(f.bd)" :key="p.k" :class="p.k"><b>{{ p.n }}</b>{{ p.l }}</span></span>
+                    <span v-if="f.sum" class="bt-fsum"><span v-if="f.sum.locked" class="lk">&#128274; {{ f.sum.locked }}</span><span class="tt">{{ tr('รวม') }} <b>{{ f.sum.tot }}</b>{{ f.sum.capN ? '/' + f.sum.cap : '' }}</span><span v-if="f.sum.capN" class="bt-free" :class="f.sum.cls">{{ f.sum.free <= 0 ? 'full' : f.sum.free + ' free' }}</span></span>
+                    <span class="sp"><span class="bt-tag run">{{ f.nRun }} running</span><span v-if="f.nOff > 0" class="bt-tag no">{{ f.nOff }} not running</span></span>
+                  </div>
+                  <template v-for="v in f.variants" :key="v.rid">
+                    <div v-if="v.kind === 'cxl'" class="bt-pgv off" :title="tr('ทริปนี้ถูกยกเลิก · ไม่นับคนเข้ายอด · เปิดแท็บ Cancellations')" @click="tab('cancel')"><span class="vn">{{ v.name }}</span><span>{{ v.dep }}{{ v.pier ? ' · ' + v.pier : '' }}</span><span class="sp"><span v-if="v.cxlPax" class="bt-seat" style="color:#A32D2D"><b>{{ v.cxlPax }}</b> pax</span><span class="bt-free none" style="background:#FBE4E0;color:#A32D2D">{{ v.cxlLabel }}</span></span></div>
+                    <div v-else-if="v.kind === 'off'" class="bt-pgv off"><span class="vn">{{ v.name }}</span><span>{{ v.dep }}{{ v.pier ? ' · ' + v.pier : '' }} · not running</span><span class="sp"><span class="bt-free none">&mdash;</span></span></div>
+                    <div v-else class="bt-pgv" :class="{ on: v.on }" :title="v.title" @click="setRoute(v.on ? '' : v.rid)">
+                      <span class="vn">{{ v.name }}</span><span>{{ v.dep }}{{ v.pier ? ' · ' + v.pier : '' }}</span>
+                      <span v-if="bdParts(v.bd).length" class="bt-bd v"><span v-for="p in bdParts(v.bd)" :key="p.k" :class="p.k"><b>{{ p.n }}</b>{{ p.l }}</span></span>
+                      <span class="sp"><span v-if="(v.locked || 0) > 0" class="bt-lk">&#128274; {{ v.locked }}</span>
+                        <template v-if="v.noCap"><span class="bt-seat"><b>{{ v.booked }}</b> booked</span><span v-if="(v.lost || 0) > 0" class="bt-cxl">CXL {{ v.lost }}</span><span class="bt-free none">{{ tr('ไม่จำกัด') }}</span></template>
+                        <template v-else><span class="bt-seat"><b>{{ v.booked }}</b>/{{ v.cap }}</span><span v-if="(v.lost || 0) > 0" class="bt-cxl" :title="`${tr('จอง')} ${v.lostBooked} · ${tr('ไม่มา/ยกเลิกหน้างาน')} ${v.lost}`">CXL {{ v.lost }}</span><span class="bt-free" :class="v.freeCls">{{ (v.free || 0) <= 0 ? 'full' : v.free + ' free' }}</span></template>
+                      </span>
+                    </div>
+                  </template>
+                </template>
+                <div v-if="!vm.prog.families.length" class="bt-none">No programme on this day</div>
+              </div></div></div>
+            <!-- Boats running (legacy _btBoatCard) -->
+            <div>
+              <div v-if="vm.boats.sel" class="bt-c bt-boat" :style="{ '--c': vm.boats.sel.color }">
+                <div class="bt-ct">Boats running<span class="sp"></span><span class="bt-cnt">{{ vm.boats.sel.boats.length }} boat{{ vm.boats.sel.boats.length === 1 ? '' : 's' }}</span>
+                  <span v-if="vm.boats.sel.nOver" class="bt-cnt over">&#9888; {{ vm.boats.sel.nOver }} over</span></div>
+                <div class="bt-bnm">{{ vm.boats.sel.name }}<span>{{ vm.boats.sel.dep }}{{ vm.boats.sel.pier ? ' · ' + vm.boats.sel.pier : '' }}</span></div>
+                <div class="bt-avrow">
+                  <span class="bt-av"><span class="k">Free</span><span class="v" :class="vm.boats.sel.freeCls">{{ vm.boats.sel.cap <= 0 ? '—' : vm.boats.sel.free }}</span></span><span class="bt-avs"></span>
+                  <span class="bt-av"><span class="k">Booked</span><span class="v">{{ vm.boats.sel.booked }}</span><span v-if="bdParts(vm.boats.sel.bd).length" class="bt-bd s"><span v-for="p in bdParts(vm.boats.sel.bd)" :key="p.k" :class="p.k"><b>{{ p.n }}</b>{{ p.l }}</span></span></span><span class="bt-avs"></span>
+                  <span class="bt-av"><span class="k">Capacity</span><span class="v dim">{{ vm.boats.sel.cap }}</span></span><span class="bt-avs"></span>
+                  <span class="bt-av"><span class="k">Locked</span><span class="v lk">{{ vm.boats.sel.locked }}</span></span></div>
+                <div class="bt-blist">
+                  <span v-for="b in vm.boats.sel.boats" :key="b.id" class="bt-brow" :class="{ over: b.over }"><span class="d" :style="{ background: b.color }"></span><span class="nm">{{ b.name }}</span>
+                    <span v-if="b.charter" class="bt-chtr" title="Private charter" style="display:inline-block;margin:0 4px;padding:1px 6px;border-radius:9px;background:#FCEBD9;color:#9A4A00;font-size:10.5px;font-weight:700;white-space:nowrap;vertical-align:middle">&#9973; เหมาลำ</span>
+                    <span v-if="!b.ovnTo && bdParts(b.bd).length" class="bt-bd b"><span v-for="p in bdParts(b.bd)" :key="p.k" :class="p.k"><b>{{ p.n }}</b>{{ p.l }}</span></span>
+                    <span class="ld" :class="{ ovn: !!b.ovnTo }">{{ b.ovnTo ? 'ค้างเกาะ · กลับ ' + b.ovnTo : (b.pax + (b.cap ? '/' + b.cap : '') + (b.over ? ' +' + b.overBy : '')) }}</span></span>
+                  <span v-if="!vm.boats.sel.boats.length" class="bt-none2">No boat assigned to this trip</span>
+                </div>
+                <div v-if="vm.boats.sel.why.length" class="bt-ghost"><span v-for="w in vm.boats.sel.why" :key="w.t" :class="'g' + w.k" @click.stop="w.go && tab(w.go)">{{ w.t }}{{ w.go ? ' →' : '' }}</span></div>
+                <div v-if="vm.boats.sel.prep.length" class="bt-prep"><span class="l">Prep</span><span v-for="c in vm.boats.sel.prep" :key="c.text" class="bt-pc" :style="{ background: c.bg, color: c.fg }">{{ c.text }}</span></div>
+              </div>
+              <div v-else class="bt-c bt-boat" style="--c:#B9B3AA">
+                <div class="bt-ct">Boats running<span class="sp"></span><span class="bt-cnt">{{ vm.boats.nBoats }} boat{{ vm.boats.nBoats === 1 ? '' : 's' }} &middot; {{ vm.boats.nTrips }} trip{{ vm.boats.nTrips === 1 ? '' : 's' }}</span>
+                  <span v-if="vm.boats.nOver" class="bt-cnt over">&#9888; {{ vm.boats.nOver }} over</span></div>
+                <div class="bt-tgl">
+                  <div v-for="t in vm.boats.trips" :key="t.rid" class="bt-tgp" :style="{ '--tc': t.color }" title="Select this trip" @click="setRoute(t.rid)">
+                    <div class="bt-tgh"><i></i><span class="nm">{{ t.name }}</span><span class="tm">{{ t.dep }}{{ t.pier ? ' · ' + t.pier : '' }}</span>
+                      <span class="sm">{{ t.booked }}/{{ t.cap }}<em :class="t.cls">{{ t.label }}</em></span></div>
+                    <div class="bt-tgb">
+                      <span v-for="b in t.boats" :key="b.id" class="bt-tbc" :class="{ over: b.over }"><i :style="{ background: b.color }"></i>{{ b.name }}<span v-if="b.charter" class="bt-chtr" title="Private charter" style="display:inline-block;margin:0 4px;padding:1px 6px;border-radius:9px;background:#FCEBD9;color:#9A4A00;font-size:10.5px;font-weight:700;white-space:nowrap;vertical-align:middle">&#9973; เหมาลำ</span><s :class="{ ovn: !!b.ovnTo }">{{ b.ovnTo ? 'ค้างเกาะ · กลับ ' + b.ovnTo : (b.pax + (b.cap ? '/' + b.cap : '') + (b.over ? ' +' + b.overBy : '')) }}</s></span>
+                      <span v-if="!t.boats.length" class="bt-tbc none">no boat</span>
+                    </div>
+                    <div v-if="t.why.length" class="bt-ghost"><span v-for="w in t.why" :key="w.t" :class="'g' + w.k" @click.stop="w.go && tab(w.go)">{{ w.t }}{{ w.go ? ' →' : '' }}</span></div>
+                    <div v-if="t.prep.length" class="bt-prep"><span class="l">Prep</span><span v-for="c in t.prep" :key="c.text" class="bt-pc" :style="{ background: c.bg, color: c.fg }">{{ c.text }}</span></div>
+                  </div>
+                  <div v-if="!vm.boats.trips.length" class="bt-none">No trip running today</div>
+                </div>
+                <div class="bt-tgfoot">Pick a programme on the left to see its free seats and assign boats</div>
+              </div>
+            </div>
+            <!-- modes · search · Seat Lock · Notice (legacy bt-col3) -->
+            <div class="bt-col3">
+              <div class="bt-pair">
+                <div class="bt-c"><div class="bt-mrow">
+                  <button class="bt-mc" :class="vm.notice.modes.van > 0 ? 'warn' : 'ok'" style="--mc:#0F6E56" title="Van · opens legacy By trip" @click="legacy('van mode')"><span class="tx"><span class="t">Van</span><span class="s">{{ vm.notice.modes.van > 0 ? 'not assigned' : 'all assigned' }}</span></span><span class="n">{{ vm.notice.modes.van > 0 ? vm.notice.modes.van : '✓' }}</span></button>
+                  <button class="bt-mc" :class="vm.notice.modes.boat > 0 ? 'warn' : 'ok'" style="--mc:#185FA5" title="Boat · opens legacy By trip" @click="legacy('boat mode')"><span class="tx"><span class="t">Boat</span><span class="s">{{ vm.notice.modes.boat > 0 ? 'not assigned' : 'all assigned' }}</span></span><span class="n">{{ vm.notice.modes.boat > 0 ? vm.notice.modes.boat : '✓' }}</span></button>
+                  <button class="bt-mc" :class="vm.notice.modes.rc > 0 ? 'warn' : 'ok'" style="--mc:#7A4A00" title="Re-confirm · opens legacy By trip" @click="legacy('re-confirm mode')"><span class="tx"><span class="t">Re-confirm</span><span class="s">{{ vm.notice.modes.rc > 0 ? 'not confirmed' : 'all confirmed' }}</span></span><span class="n">{{ vm.notice.modes.rc > 0 ? vm.notice.modes.rc : '✓' }}</span></button>
+                </div></div>
+                <div class="bt-c"><div class="bt-srow">
+                  <span class="bt-sbox"><span class="ic">&#128269;</span>
+                    <input id="bkvue-bt-q" v-model="q" placeholder="Search · voucher · name · phone · hotel">
+                    <button v-if="q" class="clr" title="Clear search" @click="q = ''">&times;</button></span>
+                  <span v-if="q" class="bt-shit">{{ vm.hits }} rows</span></div></div>
+              </div>
+              <div class="bt-pair2">
+                <div class="bt-c bt-lockc"><div class="bt-ct">Seat Lock<span class="sp"></span>
+                  <span v-if="vm.locked > 0" class="bt-lkbadge">{{ vm.locked }} left</span><span v-else class="bt-cnt">none left</span>
+                  <button class="bt-lkbtn" data-btlock="1" :title="tr('ล็อกที่นั่งของวันนี้') + ' · opens legacy By trip'" @click="legacy('lock seats')">&#128274; + Lock seats ↗</button>
+                  <button class="bt-lkbtn gh" @click="tab('locks')">All &rarr;</button></div>
+                  <!-- GAP: legacy lists each holder (held / drawn, sub-groups) from its own lock records; the server's held seats per trip only here -->
+                  <div class="bt-lkl"><span v-if="!vm.locked" class="bt-none2">No seat lock on this day</span><span v-else class="bt-none2">&#128274; {{ vm.locked }} held · the holders are on the Seat Locks tab</span></div></div>
+                <div class="bt-c bt-notice"><div class="bt-ct">Notice<span class="sp"></span><span class="bt-cnt">today</span></div>
+                  <div class="bt-ncb">
+                    <!-- legacy's Notice table (§ntClassic): its rules (08-app.js §btCompact CSS, scoped to #view-booking) are put inline here -->
+                    <div v-if="vm.notice.table" class="t2-hd-warn btc-done" style="display:block;background:none;border:0;padding:0">
+                      <div class="btc-nt" style="width:100%;font-size:12px" :style="{ '--nc': vm.notice.table.cols.length }">
+                        <div class="h" :style="ntGrid + 'height:20px;font-size:9.5px;font-weight:700;color:#8A8F9C;border-bottom:1px solid #EEF0F3'"><span style="text-align:left">ยังไม่ครบ (pax)</span><span v-for="c in vm.notice.table.cols" :key="c.kind" style="text-align:center">{{ c.head }}</span></div>
+                        <div v-for="r in vm.notice.table.rows" :key="r.name" class="r" :style="ntGrid + 'height:24px;border-bottom:1px solid #F5F6F8'">
+                          <span class="p" :title="r.name" style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span>
+                          <template v-for="(n, j) in r.cells" :key="j">
+                            <span v-if="n" class="c" :data-k="vm.notice.table.cols[j].kind" :style="{ background: vm.notice.table.cols[j].bg, color: vm.notice.table.cols[j].fg }" style="text-align:center;font-weight:800;cursor:pointer;border-radius:6px;padding:1px 0" :title="vm.notice.table.cols[j].title + ' · opens legacy By trip'" @click="legacy(vm.notice.table.cols[j].kind)">{{ n }}</span>
+                            <span v-else class="c z" style="text-align:center;color:#D5D9E0;font-weight:400;cursor:default;border-radius:6px;padding:1px 0">·</span>
+                          </template>
+                        </div>
+                        <div v-if="vm.notice.table.tot" class="r tot" :style="ntGrid + 'height:24px;border-bottom:0;font-weight:800'"><span>รวม</span><span v-for="(n, j) in vm.notice.table.tot" :key="j" class="c" :data-k="vm.notice.table.cols[j].kind" style="text-align:center;font-weight:800;cursor:pointer;border-radius:6px;padding:1px 0" :style="{ color: vm.notice.table.cols[j].fg }" @click="legacy(vm.notice.table.cols[j].kind)">{{ n }}</span></div>
+                      </div>
+                    </div>
+                    <div v-if="vm.notice.pending > 0" class="bt-nc warn"><span class="i">&#9873;</span><span><b>Pending approval</b> &middot; {{ vm.notice.pending }} booking<i>Not counted in trip totals &middot; not on van/boat job orders yet</i></span></div>
+                    <div v-if="!vm.notice.chips.length && !vm.notice.pending" class="bt-nc ok"><span class="i">&#10003;</span><span><b>Nothing pending</b><i>Vans, boats and re-confirm are all done</i></span></div>
+                    <div v-if="vm.notice.cxl" class="bt-nc warn" style="cursor:pointer" :title="tr('เปิดแท็บ Cancellations')" @click="tab('cancel')"><span class="i">&#10006;</span><span><b>{{ tr('ทริปยกเลิก') }}</b> &middot; {{ vm.notice.cxl.bookings }} booking &middot; {{ vm.notice.cxl.pax }} pax<i>{{ vm.notice.cxl.text }}{{ vm.notice.cxl.pending ? ' · ' + tp('รอจัดการ {0} ใบ', vm.notice.cxl.pending) : '' }} &middot; {{ tr('ไม่นับเข้ายอดวัน · ไม่ต้องจัดเรือ/รถ') }}</i></span></div>
+                  </div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div v-if="!vm.trips.length" class="bkv2-empty"><div class="ttl">No trips{{ filtered ? ' match this filter' : ' on ' + date }}</div><div class="sub">{{ filtered ? 'Clear the filter or' : 'Pick another day in the calendar or use the arrows' }}</div></div>
+        <div v-else class="t2-wrap">
+          <ByTripTrip v-for="t in vm.trips" :key="t.rid" :trip="t" :date="date" @open="open" @legacy="legacy" @tab="tab" />
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

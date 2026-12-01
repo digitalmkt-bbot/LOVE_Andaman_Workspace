@@ -1,7 +1,7 @@
 <!-- §vue2a · Booking › Calendar in Vue (Phase 2a), beside legacy Booking › Calendar. Read-only: every figure comes from
      GET /v1/bookings/calendar (the same answer legacy's Calendar draws), drawn with legacy's CSS classes. Reads again after
-     every save, own or another desk's (core/changes.ts). Double-click a day, or "Open day's bookings", opens legacy By Trip
-     on that day through laOpenBooking (js/shared/laOpenBooking.js) until By Trip runs in Vue. -->
+     every save, own or another desk's (core/changes.ts). Double-click a day, or "Open day's bookings", opens By trip · date
+     on that day: the Vue tab since §vue7a (bytrip/ByTripTab.vue). -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { api, todayTh } from '../../core/api';
@@ -18,6 +18,7 @@ import BookingDetail from '../detail/BookingDetail.vue';
 import Approvals from '../approvals/Approvals.vue';
 import SeatLocksTab from '../locks/SeatLocksTab.vue';
 import CancelReport from '../cancellations/CancelReport.vue';
+import ByTripTab from '../bytrip/ByTripTab.vue';
 import CxwDialog from '../cancellations/CxwDialog.vue';
 import NewBookingForm from '../form/NewBookingForm.vue';
 import { useBookingForm } from '../stores/useBookingForm';
@@ -25,8 +26,8 @@ import { cxwBanner, cxwRowOf } from '../cancellations/cancellations';
 import { useCancellations } from '../stores/useCancellations';
 import { t as tr } from '../../core/i18n';
 
-/* tabs not in Vue yet open legacy Booking at that tab */
-const LEGACY_TABS = [{ k: 'bytrip', label: 'By trip · date' }];
+/* tabs not in Vue yet open legacy Booking at that tab (§vue7a: none left · By trip · date is the Vue tab) */
+const LEGACY_TABS: { k: string; label: string }[] = [];
 function openLegacyTab(tab: string) {
   try { window.laOpenBooking?.({ tab }); } catch (e) { console.warn('[laVue] open legacy tab failed', e); }
 }
@@ -78,8 +79,9 @@ function load(all = false) {
 function openLocks() {
   try { window.laOpenBooking?.({ tab: 'locks' }); } catch (e) { console.warn('[laVue] open Seat Locks failed', e); }
 }
+/** §vue7a · the day's bookings: the Vue By trip tab on that day, every programme (legacy laOpenBooking({tab:'bytrip', date, route:null})) */
 function openDay(date: string) {
-  try { window.laOpenBooking?.({ tab: 'bytrip', date, route: null }); } catch (e) { console.warn('[laVue] open By Trip failed', e); }
+  ui.date = date; ui.routeId = null; ui.detailId = null; ui.tab = 'bytrip';
 }
 
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -111,6 +113,7 @@ watch(() => ui.selectedDate, () => load(false));
     <div class="bkv2-topbar2" style="flex-wrap:wrap">
       <div class="bkv2-utabs">
         <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'cal' }" @click="ui.tab = 'cal'; ui.detailId = null">Calendar</button>
+        <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'bytrip' }" @click="ui.tab = 'bytrip'; ui.detailId = null">By trip · date</button>
         <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'all' }" @click="ui.tab = 'all'; ui.detailId = null">All bookings</button>
         <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'approvals' }" @click="ui.tab = 'approvals'; ui.detailId = null">{{ tr('รออนุมัติ') }}</button>
         <button type="button" class="bkv2-utab" :class="{ on: ui.tab === 'locks' }" @click="ui.tab = 'locks'; ui.detailId = null">Seat Locks</button>
@@ -151,6 +154,7 @@ watch(() => ui.selectedDate, () => load(false));
     <Approvals v-else-if="ui.tab === 'approvals' && ready" />
     <SeatLocksTab v-else-if="ui.tab === 'locks' && ready" />
     <CancelReport v-else-if="ui.tab === 'cancel' && ready" />
+    <ByTripTab v-else-if="ui.tab === 'bytrip' && ready" />
     <div v-else-if="!ready" style="padding:16px;font-size:12px;color:var(--ink-soft,#888)">Log in to operation-backend to see this page.</div>
     <div v-else-if="error && !answer" style="padding:16px;font-size:12px;color:#A32D2D">
       Could not read {{ monthLabel }}: {{ error }} <button type="button" class="bkv2-todaylink" @click="load(true)">Retry</button>

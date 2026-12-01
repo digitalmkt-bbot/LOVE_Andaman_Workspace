@@ -28,10 +28,12 @@ function laBookingState(o){
   return true;
 }
 /* §vue1day (2026-11-30) · the By Trip day on screen, 'YYYY-MM-DD' or '' · for code outside Booking that asks "which day
-   is shown?" (the change feed: does another desk's save touch it). Legacy's answer today (bookingV2Tab2ActiveDate: the
-   picked day, else the nearest upcoming trip); the Vue page's day once By Trip runs in Vue. By Trip's own code keeps
-   calling bookingV2Tab2ActiveDate and goes with it. */
+   is shown?" (the change feed: does another desk's save touch it). §vue7a (2026-12-01): By Trip runs in Vue too, so the Vue
+   Booking page's day comes first (laVue.bookingDay(): its By trip tab's day while that tab is on screen, '' otherwise); else
+   legacy's (bookingV2Tab2ActiveDate: the picked day, else the nearest upcoming trip). Legacy By Trip's own code keeps calling
+   bookingV2Tab2ActiveDate and goes with it. */
 function laBookingDay(){
+  try{ if(window.laVue && typeof window.laVue.bookingDay === 'function'){ var v = String(window.laVue.bookingDay() || ''); if(v) return v; } }catch(_){}
   try{ return typeof bookingV2Tab2ActiveDate === 'function' ? String(bookingV2Tab2ActiveDate() || '') : ''; }catch(_){ return ''; }
 }
 function laOpenBooking(o){

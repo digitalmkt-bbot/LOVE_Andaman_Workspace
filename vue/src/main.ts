@@ -44,7 +44,15 @@ export function route(view: string): void {
 /** which Vue page is open, if any (tests, debugging) */
 export function current(): string | null { return mounted ? mounted.view : null; }
 
-export const version = '6a';
+export const version = '7a';
+
+/** §vue7a · the By trip day on screen in the Vue Booking page ('' when that page or tab is not open) · js/shared/laOpenBooking.js
+    laBookingDay() answers it first, so the change feed (ops/70) knows which day a save must touch to redraw now */
+export function bookingDay(): string {
+  if (!mounted || mounted.view !== 'booking-vue') return '';
+  const ui = useBookingUi(mounted.pinia);
+  return ui.tab === 'bytrip' && !ui.detailId && !ui.formOpen ? (ui.date || '') : '';
+}
 
 /** test hooks (test/ui): open a booking's detail on the Booking (Vue) page, as a row click does · null closes it */
 export const _test = {
@@ -53,6 +61,13 @@ export const _test = {
     const ui = useBookingUi(mounted.pinia), d = useBookingDetail(mounted.pinia);
     d.mode = mode; d.allNamesFor = null;
     ui.detailId = id;
+    return true;
+  },
+  /** §vue7a · open the By trip tab on a day (every programme), as the Calendar's "Open day's bookings" does */
+  byTrip(date: string): boolean {
+    if (!mounted || mounted.view !== 'booking-vue') return false;
+    const ui = useBookingUi(mounted.pinia);
+    ui.formOpen = false; ui.detailId = null; ui.routeId = null; ui.date = date; ui.tab = 'bytrip';
     return true;
   },
   /** the New booking form's draft (null when closed), read-only use in tests */

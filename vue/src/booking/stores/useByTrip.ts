@@ -1,0 +1,88 @@
+/* §vue7a · By trip · date: the server answers for the day on screen (see bytrip/types.ts for each read).
+   The catalogue (routes, programmes, agents, boats, areas, vans) is read once per mount; the day's answers per date,
+   again after a save that can touch that day (core/changes.ts, debounced by the tab). */
+import { defineStore } from 'pinia';
+import { api } from '../../core/api';
+import type { AvailRow, ByTripDay, ByTripNames, FamilyInfo, RouteInfo, SrvBooking, VanBoard } from '../bytrip/types';
+
+export interface DayAnswers {
+  srv: ByTripDay | null;
+  bookings: SrvBooking[];
+  board: VanBoard | null;
+  avail: AvailRow[];
+  routes: RouteInfo[];
+  ghosts: SrvBooking[];
+}
+
+const MAX_PAGES = 20;
+
+export const useByTrip = defineStore('byTrip', {
+  state: () => ({
+    days: {} as Record<string, DayAnswers>,
+    loading: {} as Record<string, boolean>,
+    error: {} as Record<string, string>,
+    families: [] as FamilyInfo[],
+    names: { agents: {}, boats: {}, areas: {}, vans: {} } as ByTripNames,
+    namesAt: 0,
+  }),
+  actions: {
+    /** the catalogue names, once (legacy holds them in the browser: SB_AGENTS, BOATS, VEHICLES, pickup areas) */
+    async loadNames(force = false): Promise<void> {
+      if (this.namesAt && !force) return;
+      this.namesAt = Date.now();
+      const safe = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
+      const [fam, ag, bo, ar, va] = await Promise.all([
+        safe(api.get<{ families?: FamilyInfo[] }>('/v1/route-families')),
+        safe(api.get<{ agents?: { id: string; name?: string; color?: string | null; pay_type?: string | null }[] }>('/v1/agents')),
+        safe(api.get<{ boats?: { id: string; name?: string; color?: string | null }[] }>('/v1/boats')),
+        safe(api.get<{ areas?: { id: string; name?: string; zone?: string | null }[] }>('/v1/pickup-areas', { active: 'true' })),
+        safe(api.get<{ vans?: { id: string; name?: string; plate?: string | null; driver?: string | null; driver_phone?: string | null }[] }>('/operations/vans')),
+      ]);
+      this.families = (fam && fam.families) || [];
+      const n: ByTripNames = { agents: {}, boats: {}, areas: {}, vans: {} };
+      ((ag && ag.agents) || []).forEach((a) => { if (a && a.id) n.agents[a.id] = { name: a.name || a.id, color: a.color ?? null, payType: a.pay_type ?? null }; });
+      ((bo && bo.boats) || []).forEach((b) => { if (b && b.id) n.boats[b.id] = { name: b.name || b.id, color: b.color ?? null }; });
+      ((ar && ar.areas) || []).forEach((a) => { if (a && a.id) n.areas[a.id] = { name: a.name || '', zone: a.zone ?? null }; });
+      ((va && va.vans) || []).forEach((v) => { if (v && v.id) n.vans[v.id] = { name: v.name || v.id, plate: v.plate ?? null, driver: v.driver ?? null, phone: v.driver_phone ?? null }; });
+      this.names = n;
+    },
+    /** every answer the day's tab draws from · the old answer stays on screen until the new one is in */
+    async loadDay(date: string, land = false): Promise<void> {
+      const k = date + '|' + (land ? 'land' : 'marine');
+      if (this.loading[k]) return;
+      this.loading[k] = true;
+      try {
+        const bookings = async (): Promise<SrvBooking[]> => {
+          const all: SrvBooking[] = []; let cursor: string | null = null;
+          for (let i = 0; i < MAX_PAGES; i++) {
+            const q: Record<string, unknown> = { from: date, to: date, limit: 1000 };
+            if (cursor) q.cursor = cursor;
+            const j = await api.get<{ bookings?: SrvBooking[]; next_cursor?: string | null }>('/v1/bookings', q);
+            all.push(...((j && j.bookings) || []));
+            cursor = (j && j.next_cursor) || null;
+            if (!cursor) break;
+          }
+          return all;
+        };
+        const [srv, list, board, av, rt] = await Promise.all([
+          api.get<ByTripDay>('/operations/by-trip', { date, land: land ? 'true' : '' }),
+          bookings(),
+          api.get<VanBoard>('/operations/van-board', { date }).catch(() => null),
+          api.get<{ days?: AvailRow[] }>('/v1/availability', { from: date, to: date }),
+          api.get<{ routes?: RouteInfo[] }>('/v1/routes', { from: date, to: date }),
+        ]);
+        // legacy's "Rescheduled away" ghosts come with each route's manifest (rescheduled_away), read once for the day
+        const rids = [...new Set((srv?.routes || []).map((r) => r.route_id))];
+        const mans = await Promise.all(rids.map((r) => api.get<{ rescheduled_away?: SrvBooking[] }>('/v1/manifest', { date, route_id: r }).catch(() => null)));
+        const seen = new Set<string>(), ghosts: SrvBooking[] = [];
+        mans.forEach((m) => ((m && m.rescheduled_away) || []).forEach((b) => { if (b && !seen.has(b.id)) { seen.add(b.id); ghosts.push(b); } }));
+        this.days[k] = { srv: srv && srv.day ? srv : null, bookings: list, board: board || null, avail: (av && av.days) || [], routes: (rt && rt.routes) || [], ghosts };
+        delete this.error[k];
+      } catch (e) {
+        this.error[k] = (e as Error)?.message || String(e);
+      } finally {
+        this.loading[k] = false;
+      }
+    },
+  },
+});
