@@ -96,6 +96,9 @@ function downscale(file: File, maxDim: number): Promise<Blob | null> {
 export const useBookingForm = defineStore('bookingForm', {
   state: () => ({
     draft: null as FormDraft | null,
+    /** §vue4d · the whole-boat hold this new booking turns into (legacy "เหมาลำ", ops/30 holdFor): the save goes to
+        POST /v1/seat-locks/{id}/convert with the hold's version, so the boat is never free in between */
+    hold: null as { id: string; version: number | null } | null,
     agents: [] as FormAgent[],
     markets: [] as FormMarket[],
     routes: [] as FormRoute[],
@@ -158,13 +161,27 @@ export const useBookingForm = defineStore('bookingForm', {
   actions: {
     /** "+ New booking": a fresh draft (legacy bookingV2NewBooking), the pickers' lists, a reserved code, "Confirmed by" = the login */
     open() {
-      this.draft = newDraft(); this.editing = null; this.forgetAvail();
+      this.draft = newDraft(); this.editing = null; this.hold = null; this.forgetAvail();
       this.quote = null; this.lockDraws = null; this.quoteError = ''; this.saving = false; this.allergyTyped = '';
       void this.loadCatalogue();
       const d = this.draft;
       api.post<{ code?: string }>('/v1/bookings/reserve-code').then((r) => { if (r?.code && this.draft === d) d.code = r.code; },
         (e) => console.warn('[laVue] booking code not reserved, the server will number the booking · ' + ((e as Error)?.message || e)));
       api.get<{ name?: string; username?: string }>('/v1/me').then((u) => { if (this.draft === d && !d.confirmedBy) d.confirmedBy = String(u?.name || u?.username || ''); }, () => {});
+    },
+    /** §vue4d · "เหมาลำ" on a whole-boat hold (legacy bookingV2BoatLockToCharter): a new booking for the hold's agent, its one trip a
+        charter of the hold's boat on its route and day; the save converts the hold (save() below) */
+    async openFromHold(h: { id: string; version: number | null | undefined; agentId: string | null; routeId: string; date: string; boatId: string }) {
+      this.open();
+      const d = this.draft; if (!d) return;
+      this.hold = { id: h.id, version: h.version ?? null };
+      await this.loadCatalogue();
+      if (this.draft !== d) return;
+      if (h.agentId) this.pickAgent(h.agentId);
+      this.setTripRoute(0, h.routeId);
+      this.setTripDate(0, h.date);
+      this.setTripMode(0, 'charter');
+      this.pickCharterBoat(0, h.boatId);
     },
     /** §vue6c · Edit: the form filled from the server's booking (the answer the detail holds), never from a browser copy.
         A completed booking asks legacy's "Edit anyway?" first; an OK goes with the save as edit_anyway (laOpsEditAgreed). */
@@ -321,7 +338,7 @@ export const useBookingForm = defineStore('bookingForm', {
       this.openEdit(ob);
       if (this.editing) { this.editing.status = String(st || ''); this.editing.agreed = agreed; }
     },
-    close() { this.draft = null; this.editing = null; this.quote = null; this.lockDraws = null; if (quoteTimer) clearTimeout(quoteTimer); quoteTimer = null; },
+    close() { this.draft = null; this.editing = null; this.hold = null; this.quote = null; this.lockDraws = null; if (quoteTimer) clearTimeout(quoteTimer); quoteTimer = null; },
     async loadCatalogue() {
       if (this.catalogue) return;
       const [a, m, r, n, k] = await Promise.all([
@@ -851,7 +868,12 @@ export const useBookingForm = defineStore('bookingForm', {
         if (intent === 'confirm' && disc > 0) window.alert('⚠ บุคกิ้งนี้มีส่วนลด ฿' + disc.toLocaleString() + '\n\nจะ "ยังไม่คอนเฟิร์ม" — ต้องให้ เซลล์ที่ดูแล (เซลล์ที่ดูแล) ยืนยันส่วนลดก่อน\nระบบจะบันทึกเป็น "รออนุมัติ (ส่วนลด)"');
         // as legacy saveNow: bookingWrite with no booking yet (no If-Match; it notes the new version), one write at a time
         const preset = this.presetFlags(d);
-        const j = await withAnyway((flags) => api.queue(() => api.bookingWrite<Created>('POST', '/v1/bookings', null, { ...body, ...preset, ...flags })), undefined,
+        // §vue4d · opened from a whole-boat hold: the server makes the booking and turns the hold into it in one step (ops/40 saveNow §opsHold)
+        const hold = this.hold;
+        const post = (b: Record<string, unknown>) => (hold
+          ? api.lockWrite<{ booking?: Created }>('POST', '/v1/seat-locks/' + encodeURIComponent(hold.id) + '/convert', hold.version, b).then((r) => (r && r.booking) || (r as unknown as Created))
+          : api.bookingWrite<Created>('POST', '/v1/bookings', null, b));
+        const j = await withAnyway((flags) => api.queue(() => post({ ...body, ...preset, ...flags })), undefined,
           (e) => saveQuestion(e, anywayQuestion), (e) => { const r = e as LaOpsError; return r?.status === 409 ? SAVE_FLAGS[r.code] || anywayFlagOf(e) : null; });
         if (j && (j as { code?: string }).code === 'held_for_review') {
           api.toast({ kind: 'pending', title: 'Booking held for review · nothing saved', id: d.code || '', status: 'HELD', sub: (j as { message?: string }).message || '', dur: 9000 });
@@ -865,6 +887,7 @@ export const useBookingForm = defineStore('bookingForm', {
         }
         this.forgetAvail();
         api.wrote('booking');
+        if (hold) api.wrote('seat_lock');   // the hold is converted: the Seat Locks lists (Vue and legacy) read again
         this.close();
         return { ok: true, answer: j };
       } catch (e) {

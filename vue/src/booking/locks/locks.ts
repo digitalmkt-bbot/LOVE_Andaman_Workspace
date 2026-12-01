@@ -42,7 +42,7 @@ export interface Lock {
   id: string; scope: 'day' | 'bulk' | 'boat'; routeId: string; date: string;
   dateFrom: string; dateTo: string; dow: number[]; releaseDaysBefore: number | null; releaseTime: string;
   holderType: string; holderId: string | null; holderName: string;
-  reason: string; expiry: string; qty: number; used: number; usedBy: ByDate<number>; pendQty: number; pendBy: ByDate<number>;
+  reason: string; expiry: string; qty: number; used: number; releasedPax: number; usedBy: ByDate<number>; pendQty: number; pendBy: ByDate<number>;
   releasedDates: string[]; status: string; parentId: string | null; subName: string; boatId: string | null;
   isGroup: boolean; departures: number | null; departuresPast: number;
   /** the dates the server has a row for (a bulk lock: its departures) */
@@ -58,7 +58,7 @@ function common(r: SrvLock | SrvGroup, id: string): Lock {
   return {
     id, scope: 'day', routeId: r.route_id, date: '', dateFrom: '', dateTo: '', dow: [], releaseDaysBefore: null, releaseTime: '',
     holderType: r.holder_type || (r.agent_id ? 'agent' : 'office'), holderId: r.agent_id || null, holderName: r.holder_name || '',
-    reason: r.reason || '', expiry: ('expiry' in r && r.expiry) || '', qty: 0, used: 0, usedBy: {}, pendQty: 0, pendBy: {},
+    reason: r.reason || '', expiry: ('expiry' in r && r.expiry) || '', qty: 0, used: 0, releasedPax: +(('released_pax' in r && r.released_pax) || 0) || 0, usedBy: {}, pendQty: 0, pendBy: {},
     releasedDates: [], status: 'active', parentId: null, subName: '', boatId: null, isGroup: false, departures: null, departuresPast: 0,
     days: [], srv: emptySrv(), ids: {}, vers: {}, version: r.version,
   };
@@ -129,7 +129,8 @@ export function buildLocks(rows: SrvLock[], groups: SrvGroup[]): Lock[] {
     if (g.used_pax != null) G.used = +g.used_pax || 0;
     // legacy's qty is what is still held (asked − released): the first open round, else the last round
     const ref: SrvLock | null = open || deps[deps.length - 1] || null;
-    G.qty = ref ? (+ref.pax || 0) - (+(ref.released_pax ?? 0) || 0) : (+g.pax || 0);
+    G.releasedPax = ref ? (+(ref.released_pax ?? 0) || 0) : 0;
+    G.qty = ref ? (+ref.pax || 0) - G.releasedPax : (+g.pax || 0);
     G.status = g.state === 'released' ? 'released' : g.state === 'expired' ? 'expired' : (G.used > 0 && open && !anyLeft) ? 'depleted' : 'active';
     out.push(G);
     // a sub-group of a bulk lock is one child per name across the days (one per legacy lock for imported rows lg_<id>_<date>)
@@ -270,7 +271,8 @@ export const boatFixed = (l: Lock) => l.subName !== 'any';
 
 // ── names and colours ──
 export interface Names {
-  route: Map<string, { name: string; color: string; land: boolean }>;
+  /** pier / sort: the lock form's route list (legacy laPierName + laRouteOrdCmp), when the server sent them */
+  route: Map<string, { name: string; color: string; land: boolean; pier?: string; sort?: number | null }>;
   agent: Map<string, { name: string; color: string | null }>;
   boat: Map<string, string>;
 }

@@ -7,7 +7,7 @@
 // a bulk lock on Mon/Wed/Fri, two whole-boat holds (one overdue), a released lock, and a land-route lock (not on this page).
 // Compared, text for text: the cards (and the 14-day spark), the day box on 4 days via the day nav, the whole-boat box, the
 // filter bar, the list (grouped by holder, by route, all statuses, a sub-group opened). Then every write button Vue does not make
-// itself (§vue4c: those are t_vue4c's) opens legacy's Seat Locks tab (laOpenBooking({tab:'locks'})).
+// itself (§vue4c: those are t_vue4c's) opens legacy's Seat Locks tab (laOpenBooking({tab:'locks'})). Since §vue4d (t_vue4d) every write button acts in Vue.
 import fs from 'node:fs';
 import path from 'node:path';
 import { open, goView, ROOT } from './_harness.mjs';
@@ -194,18 +194,17 @@ cmp('filter bar (route · all)', L4.bar, V4.bar);
 cmp('list rows (by route, all, sub-group open)', L4.listRows, V4.listRows);
 ok(V4.listRows.some((r) => /GroupA/.test(r)) && V4.listRows.some((r) => /Givenback/.test(r)), 'the sub-group row and the released lock show');
 
-console.log('[5] every write button Vue does not make itself opens legacy Seat Locks');
+console.log('[5] every write button acts in Vue (§vue4c/§vue4d), none opens legacy any more');
 await page.evaluate(() => { window.__opened = []; window.laOpenBooking = (o) => { window.__opened.push(o); return true; }; });
-const n = await page.evaluate(() => {
-  const bs = [...document.querySelectorAll('#bkvue-host .bkv2-locks [data-lk-legacy]')];
-  window.__labels = bs.map((b) => b.textContent.trim());
-  bs.forEach((b) => b.click());
-  return bs.length;
-});
-const opened = await page.evaluate(() => window.__opened);
-const labels = await page.evaluate(() => window.__labels);
-ok(n >= 10 && opened.length === n && opened.every((o) => o && o.tab === 'locks'), n + ' write buttons, ' + opened.length + " laOpenBooking({tab:'locks'}) calls");
-ok(labels.every((l) => /↗$/.test(l)), 'every legacy jump is marked ↗: ' + [...new Set(labels.map((l) => l.replace(/\d+/g, 'N')))].join(' | '));
+const W = await page.evaluate(() => ({
+  legacy: [...document.querySelectorAll('#bkvue-host .bkv2-locks [data-lk-legacy]')].map((b) => b.textContent.trim()),
+  acts: [...document.querySelectorAll('#bkvue-host .bkv2-locks [data-lk-act]')].map((b) => b.getAttribute('data-lk-act') + ':' + b.textContent.trim()),
+  arrows: [...document.querySelectorAll('#bkvue-host .bkv2-locks button')].map((b) => b.textContent.trim()).filter((t) => /↗/.test(t)),
+}));
+const kinds = [...new Set(W.acts.map((x) => x.split(':')[0]))].sort();
+ok(W.legacy.length === 0 && W.arrows.length === 0, 'no button jumps to legacy (no data-lk-legacy, no ↗)' + (W.legacy.length + W.arrows.length ? ': ' + W.legacy.concat(W.arrows).join(', ') : ''));
+ok(W.acts.length >= 10 && ['add', 'boat', 'convert', 'edit', 'edit-hold', 'hist', 'new-hold', 'new-lock', 'release', 'sub', 'swap', 'sweep'].every((k) => kinds.includes(k)),
+  W.acts.length + ' write buttons act here: ' + kinds.join(' '));
 const unmarked = await page.evaluate(() => [...document.querySelectorAll('#bkvue-host .bkv2-locks button:not([data-lk-legacy]):not([data-lk-act])')].map((b) => b.textContent.trim()).filter((t) => !/^(‹|›|วันนี้|พรุ่งนี้|ใช้งานอยู่|ทั้งหมด|เอเจ้น|เส้นทาง|ไม่จัด|▸|▾|Retry)$/.test(t)));
 ok(unmarked.length === 0, 'no other button (the day nav, the segments, the sub-group toggle, and the writes made in Vue: data-lk-act)' + (unmarked.length ? ': ' + unmarked.join(', ') : ''));
 

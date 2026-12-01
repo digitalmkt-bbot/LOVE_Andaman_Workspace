@@ -6,7 +6,7 @@
 // 409 seats_short question and its resend and a sub-group's auto_adjust alert, คืน = release seats, release a whole-boat hold)
 // legacy's action runs first (its ops adapter, ops/30-ops-locks.js) and then Vue's: the same question (window.confirm text or the
 // dialog's text), the same method / path / If-Match / body; after a yes every screen reads again (wrote seat_lock, Vue and legacy
-// GET /v1/seat-locks); a refusal is the red toast and changes nothing. The remaining write buttons still open legacy (↗).
+// GET /v1/seat-locks); a refusal is the red toast and changes nothing. The other write buttons are t_vue4d's (none opens legacy).
 import fs from 'node:fs';
 import path from 'node:path';
 import { open, goView, ROOT } from './_harness.mjs';
@@ -309,20 +309,13 @@ await page.evaluate(() => [...document.querySelectorAll('.bkvue-lk-release butto
 console.log('[6] release a whole-boat hold');
 await same('release hold (hold box)', `bookingV2BoatLockReleaseGo('lk-h2')`, '#bkvue-host [data-lk="boats"] [data-lk-row="lk-h2"] [data-lk-act="boat"]');
 
-console.log('[7] the rest still opens legacy');
-await page.evaluate(() => { window.__opened = []; window.laOpenBooking = (o) => { window.__opened.push(o); return true; }; });
+console.log('[7] no button opens legacy any more (the rest are in t_vue4d)');
 await vueReady();
-const leg = await page.evaluate(() => {
-  const bs = [...document.querySelectorAll('#bkvue-host .bkv2-locks [data-lk-legacy]')];
-  const labels = bs.map((b) => b.textContent.trim());
-  bs.forEach((b) => b.click());
-  const acts = [...document.querySelectorAll('#bkvue-host .bkv2-locks [data-lk-act]')].map((b) => b.textContent.trim());
-  return { labels, acts, opened: window.__opened };
-});
-ok(leg.labels.length > 0 && leg.opened.length === leg.labels.length && leg.opened.every((o) => o.tab === 'locks') && leg.labels.every((l) => /↗$/.test(l)),
-  leg.labels.length + ' buttons still open legacy (↗): ' + [...new Set(leg.labels.map((l) => l.replace(/\d+/g, 'N')))].join(' | '));
-ok(leg.labels.every((l) => /^(\+ ล็อกเรือทั้งลำ|\+ ล็อกที่นั่ง|ดูรายการ|เหมาลำ|แก้ไข|เปลี่ยนลำ|\+ ย่อย|ประวัติ) ↗$/.test(l)), 'only new lock, new hold, the sweep list, convert, edit, swap, + sub-group and history jump to legacy');
-ok(leg.acts.length > 0 && leg.acts.every((l) => !/↗/.test(l)), leg.acts.length + ' buttons act here, none marked ↗: ' + [...new Set(leg.acts.map((l) => l.replace(/\d+/g, 'N')))].join(' | '));
+const leg = await page.evaluate(() => ({
+  legacy: [...document.querySelectorAll('#bkvue-host .bkv2-locks [data-lk-legacy]')].length,
+  acts: [...document.querySelectorAll('#bkvue-host .bkv2-locks [data-lk-act]')].map((b) => b.textContent.trim()),
+}));
+ok(leg.legacy === 0 && leg.acts.length > 0 && leg.acts.every((l) => !/↗/.test(l)), leg.acts.length + ' buttons act here, none marked ↗, none opens legacy: ' + [...new Set(leg.acts.map((l) => l.replace(/\d+/g, 'N')))].join(' | '));
 
 const real = errors.filter((e) => /^pageerror:|\[laVue\]/.test(e));
 ok(real.length === 0, 'no page or Vue errors' + (real.length ? ': ' + real.slice(0, 3).join(' / ') : ''));

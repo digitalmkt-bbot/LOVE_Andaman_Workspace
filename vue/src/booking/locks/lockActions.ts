@@ -15,6 +15,8 @@
                               POST /v1/seat-lock-groups/{id}/release (a bulk lock)   If-Match, {pax}
                               a bulk lock's sub-group: one /release per departure from today on
      Release a whole-boat hold POST /v1/seat-locks/{id}/release                       If-Match, {}
+   §vue4d · the forms (new / edit lock, holds, sub-groups, history, sweep) build their requests in lockForms.ts and send them
+   through runLock below; a hold's 409 fixed_boat is asked and resent with change_boat_anyway (sendAnyway).
 */
 import { api, todayTh } from '../../core/api';
 import { poolHold, spans, kidDated, overdue as isOverdue, locksOnDate, type Lock } from './locks';
@@ -140,17 +142,32 @@ export function boatReleaseAsk(boat: string, cap: number, date: string): string 
 export const boatReleaseReq = (l: Lock): LockReq => W('POST', '/v1/seat-locks/' + E(l.id) + '/release', l.version);
 
 /* ── sending ── */
-export type LockOutcome<T> = { ok: true; answer: T } | { ok: false; error: unknown; short: ShortDay[] | null };
+export type LockOutcome<T> = { ok: true; answer: T } | { ok: false; error: unknown; short: ShortDay[] | null; declined?: boolean };
 const sendOne = (r: LockReq) => (r.ifMatch ? api.lockWrite<unknown>(r.method, r.path, r.version, r.body) : api.post<unknown>(r.path, r.body));
+/** §vue4d · ops/00 O.anyway: a 409 whose code names a "do it anyway" flag asks the server's own message (window.confirm); OK resends
+    the same request with the flag, Cancel sends nothing more */
+export async function sendAnyway(r: LockReq, rules: Record<string, string>): Promise<unknown> {
+  const flags: Record<string, boolean> = {};
+  for (;;) {
+    try { return await sendOne({ ...r, body: { ...r.body, ...flags } }); } catch (e) {
+      const x = e as { status?: number; code?: string; message?: string; declined?: boolean };
+      const flag = x?.status === 409 ? rules[String(x.code || '')] : undefined;
+      if (!flag || flags[flag]) throw e;
+      if (!window.confirm(String(x.message || ''))) { x.declined = true; throw e; }
+      flags[flag] = true;
+    }
+  }
+}
 /** the requests of one click, in order, through the write queue (ops/30 go). A yes: every screen reads again. A refusal: the
-    server's red toast, unless the caller handles it (seats_short → its dialog; `quiet` codes → the caller's own words); when
-    part of a several-request click went through, the screen reads again too, so it never keeps a guess. */
-export async function runLock<T = unknown>(title: string, reqs: LockReq[], o: { onShort?: boolean; quiet?: string[] } = {}): Promise<LockOutcome<T>> {
+    server's red toast, unless the caller handles it (seats_short → its dialog; `quiet` codes → the caller's own words; a "do it
+    anyway" question answered Cancel → nothing more); when part of a several-request click went through, the screen reads again
+    too, so it never keeps a guess. `anyway`: code → flag (sendAnyway). */
+export async function runLock<T = unknown>(title: string, reqs: LockReq[], o: { onShort?: boolean; quiet?: string[]; anyway?: Record<string, string> } = {}): Promise<LockOutcome<T>> {
   let done = 0;
   try {
     const answer = await api.queue(async () => {
       let last: unknown = null;
-      for (const r of reqs) { last = await sendOne(r); done++; }
+      for (const r of reqs) { last = await (o.anyway ? sendAnyway(r, o.anyway) : sendOne(r)); done++; }
       return last;
     });
     api.wrote('seat_lock');
@@ -158,6 +175,8 @@ export async function runLock<T = unknown>(title: string, reqs: LockReq[], o: { 
   } catch (e) {
     const short = o.onShort ? shortOf(e) : null;
     const code = String((e as { code?: string })?.code || '');
+    const declined = !!(e as { declined?: boolean })?.declined;
+    if (declined) { if (done > 0) api.wrote('seat_lock'); return { ok: false, error: e, short: null, declined }; }
     if (!short && !(o.quiet || []).includes(code)) api.fail(title, e);
     if (done > 0) api.wrote('seat_lock');
     return { ok: false, error: e, short };
