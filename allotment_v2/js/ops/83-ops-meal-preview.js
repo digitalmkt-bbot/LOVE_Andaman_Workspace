@@ -56,8 +56,12 @@
     if(!enabled() || !date || !bid) return null;
     var k = date + '|' + bid, c = store[k];
     if(c && c.data && c.epoch === epoch) return c.data;
-    if(c && c.loading && c.epoch === epoch) return null;
-    c = store[k] = { data: c ? c.data : null, sig: c ? c.sig : '', epoch: epoch, loading: true };
+    /* §ckOneDraw (2026-12-01) · every write (each pier tick, here or on another desk) made the answer stale and the sheet counted
+       legacy's way until the fresh one landed, then drew the whole sheet again even when nothing had moved: one extra full draw per
+       boat per tick. The last answer now stays on screen while the fresh one is read, and the sheet draws again only if it changed. */
+    if(c && c.loading && c.epoch === epoch) return c.data || null;
+    var keep = c ? c.data : null;
+    c = store[k] = { data: keep, sig: c ? c.sig : '', epoch: epoch, loading: true, fresh: !!keep };
     var ep = epoch;
     O.get('/v1/trip-actuals/' + enc(date) + '/' + enc(bid)).then(function(res){
       var p = (res && res.meal_preview) || null, sig = JSON.stringify(p);
@@ -65,7 +69,7 @@
       cur.loading = false; cur.data = p; var changed = sig !== cur.sig; cur.sig = sig;
       if(changed || cur.fresh !== true){ cur.fresh = true; redraw(); }
     }, function(){ var cur = store[k]; if(cur && cur.epoch === ep){ cur.loading = false; cur.data = null; } });
-    return null;
+    return keep;
   }
 
   function wrap(name, fn){

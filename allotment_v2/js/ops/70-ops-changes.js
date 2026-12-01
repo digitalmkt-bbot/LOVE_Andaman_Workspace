@@ -260,6 +260,7 @@
     queueDraw();
   }
   function route(change){
+    if(mine(change) && typeof O.ownEcho === 'function' && O.ownEcho(change)) return;   // §ckOwnEcho (36-ops-checkin-cmds.js)
     if(mine(change) || later.indexOf(change) >= 0){ deliver(change); return; }
     bookingFirst(change);
     later.push(change);
