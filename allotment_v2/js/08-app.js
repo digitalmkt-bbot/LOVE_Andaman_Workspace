@@ -12296,10 +12296,19 @@ function _ckSlot(kind){ var m=/^(van|pier)#(\d+)$/.exec(String(kind||'')); retur
    ckAfter() จะไปวาดหน้าเช็คอินรถแทน กดแล้วหน้าท่าไม่ขยับสักที (เหมือนกดไม่ติด) */
 function _ckBase(kind){ var t=String(kind||''), i=t.indexOf('#'); return i<0?t:t.slice(0,i); }
 /* จำนวนคนของจุดรับย่อยนั้น · ใช้เป็นเพดานแทนยอดทั้งใบ ไม่งั้นทุกแถวขึ้นยอดเต็มใบ */
+/* §ckSplitSlot (2026-12-01) · the check-in slot of a split part is the server's part idx (opsIdx), not its array position.
+   When every passenger has their own drop-off, the server keeps no main part (idx starts at 1): sending the position
+   (slot 0) was refused, so the tick did nothing. */
+function ckSplitSlot(sp, i){ return (sp && sp.opsIdx!=null) ? (+sp.opsIdx||0) : (+i||0); }
+function ckSplitAt(list, slot){
+  list=Array.isArray(list)?list:[];
+  for(var j=0;j<list.length;j++) if(list[j] && ckSplitSlot(list[j], j)===+slot) return list[j];
+  return null;
+}
 function _ckSplitPax(b, date, kind){
   var sl=_ckSlot(kind); if(!sl) return null;
   var o=(typeof bkOpsRead==='function')?bkOpsRead(b,date):((b&&b.ops)||{});
-  var sp=(Array.isArray(o.vanSplits)?o.vanSplits:[])[sl.i]; if(!sp) return null;
+  var sp=ckSplitAt(o.vanSplits, sl.i); if(!sp) return null;
   var n=(typeof bkPaxSum==='function')
     ? bkPaxSum({ad:+sp.ad||0, chd:+sp.chd||0, inf:+sp.inf||0, foc:+sp.foc||0}) : 0;
   return n || Math.max(0, +sp.pax||0);
@@ -12607,7 +12616,7 @@ function tbBoatRows(bid, date){
     if(!on) return;
     if(typeof pckVoidInfo==='function' && pckVoidInfo(b,date,t)) return;
     var ck=ckRead(b,date,'pier')||{}, booked=ckBookedPax(t), brd=!!ck.at;
-    try{ var vs=O.vanSplits; if(Array.isArray(vs)) vs.forEach(function(x,i){ var c=ckRead(b,date,'pier#'+i); if(c && c.at) brd=true; }); }catch(_){}
+    try{ var vs=O.vanSplits; if(Array.isArray(vs)) vs.forEach(function(x,i){ if(!x) return; var c=ckRead(b,date,'pier#'+ckSplitSlot(x,i)); if(c && c.at) brd=true; }); }catch(_){}
     out.push({b:b, t:t, booked:booked, brd:brd, tb:tbOf(b,date)});
   });
   return out;
@@ -17608,14 +17617,14 @@ function renderVanCheckin(){
     var SP=Array.isArray(O.vanSplits)?O.vanSplits.filter(Boolean):null;
     if(SP && SP.length>1){
       SP.forEach(function(sp,i){
-        var zz=sp.pickZone||z;
+        var zz=sp.pickZone||z, slot=ckSplitSlot(sp,i);   /* §ckSplitSlot */
         var n=(typeof bkPaxSum==='function')
           ? bkPaxSum({ad:+sp.ad||0, chd:+sp.chd||0, inf:+sp.inf||0, foc:+sp.foc||0}) : 0;
         if(!n) n=Math.max(0,+sp.pax||0);
         put({b:b, t:t, O:O, z:zz, priv:priv, booked:n,
-             ck:ckSlotGet(O,'van',i),
+             ck:ckSlotGet(O,'van',slot),
              strand:(_sx?'cxl':null), strandWhy:(_sx?ckStrandWhy(b):''),
-             si:i, sp:sp, nSplit:SP.length}, sp.vanId||'', zz);
+             si:slot, sp:sp, nSplit:SP.length}, sp.vanId||'', zz);
       });
       return;
     }
@@ -19717,8 +19726,8 @@ function pckExpandVanSplits(row, b, date, out){
     r2.vsIdx=i; r2.vsN=sp.length; r2.vsPaxBd=pb; r2.vsp=x;
     r2.booked=np; r2.expect=Math.max(0,np-take);
     r2.vanId=x.vanId||'';
-    r2.ck=ckSlotGet(O,'pier',i);
-    r2._ckKind='pier#'+i;
+    r2.ck=ckSlotGet(O,'pier',ckSplitSlot(x,i));   /* §ckSplitSlot */
+    r2._ckKind='pier#'+ckSplitSlot(x,i);
     if(!x.main){
       var ar=(x.pickAreaId && typeof bookingV2GetArea==='function')?(bookingV2GetArea(x.pickAreaId)||{}):{};
       r2._pickHotel=(x.pickHotel||'').trim()||ar.name||'';
@@ -20533,7 +20542,7 @@ function pckRowHtml(r, date, sheet){
     var bkd=pb[k]||0;
     if(r.bsN&&r.bsN>1) return '<td class="ck-c pck-px">'+big(bkd)+'</td>';   // §boatSplit · คนไม่มาเป็นของทั้งใบ ไม่หักซ้ำทุกแถว
     if(!_lost || _lost.total<=0) return '<td class="ck-c pck-px">'+big(bkd)+'</td>';
-    var left=(r.vsN&&r.vsN>1)?ckPaxLeftSlot(b,date,(+r.vsIdx||0),k,bkd):ckPaxLeft(b,date,k,bkd);   /* §vsLostRow · แยกรถ = หักเฉพาะคันนี้ */
+    var left=(r.vsN&&r.vsN>1)?ckPaxLeftSlot(b,date,ckSplitSlot(r.vsp,r.vsIdx),k,bkd):ckPaxLeft(b,date,k,bkd);   /* §vsLostRow · แยกรถ = หักเฉพาะคันนี้ · §ckSplitSlot */
     if(left===bkd) return '<td class="ck-c pck-px">'+big(bkd)+'</td>';
     return '<td class="ck-c pck-px" title="จองมา '+bkd+' · เดินทางจริง '+left+'"><span style="font-family:\'DM Mono\',monospace;font-weight:800;font-size:14px;color:'+(left?'#A32D2D':'#c8c6be')+'">'+left+'</span>'
       +'<div style="font-size:9px;color:#c2c0b7;line-height:1.1;text-decoration:line-through">'+bkd+'</div></td>';
