@@ -213,6 +213,15 @@ export interface DriverDay { driver: string; phone: string; plate: string }
 /** §vue7e · GET /v1/weather-closures/{id} · a closed trip's follow-up list (src/domain/weather.ts ClosureView, FollowUp): only what the Manage column reads */
 export interface FollowUp {
   booking_id: string; status: 'awaiting' | 'notified' | 'resolved' | string; outcome?: string | null; new_date?: string | null; new_route_id?: string | null;
-  partner?: { name?: string; cost?: number | null; van?: string; drop_point?: string | null; drop_time?: string | null } | null;
+  partner?: { name?: string; cost?: number | null; van?: string; drop_point?: string | null; drop_time?: string | null; partner_id?: string | null;
+    emailed_at?: string | null; emailed_to?: string | null; email_error?: string | null } | null;
+  /** §vue7i · the panel's row and the dialog's money (refundable: only on a single closure's read) */
+  voucher_ref?: string | null; lead_pax?: string | null; pax?: number; on_trip?: boolean; refundable?: number; payment_state?: string | null; notified_at?: string | null;
 }
-export interface ClosureView { id: string; route_id: string; service_date: string; bookings?: FollowUp[] }
+/** §vue7i · the banner reads the reason, note, counts and the snapshot the server took on close (legacy tcxByTripBanner) */
+export interface ClosureView {
+  id: string; route_id: string; service_date: string; bookings?: FollowUp[];
+  reason?: string | null; note?: string | null;
+  counts?: { awaiting: number; notified: number; resolved: number } | null;
+  snapshot?: { pax?: number; break_even?: number | null; by?: string | null; at?: string | null } | null;
+}

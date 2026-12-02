@@ -72,7 +72,13 @@ const EM = 'font-weight:500;color:#b4b2a9;font-style:normal';
                 <span style="font-size:11.5px;color:var(--ink-soft);white-space:nowrap">วันก่อน เวลา</span>
                 <input data-lkf="rtime" class="bkv2-nb-input" type="time" :value="f.releaseTime || '18:00'" style="width:112px" @change="f.releaseTime = ($event.target as HTMLInputElement).value">
               </div></div>
-            <div v-else style="flex:1 1 140px;min-width:130px"><label class="bkv2-nb-label" :style="LAB">หมดอายุ <em :style="EM">· ปล่อยคืนอัตโนมัติ</em></label><input v-model.lazy="f.expiry" data-lkf="expiry" class="bkv2-nb-input" type="date" style="width:100%"></div>
+            <!-- §lkExpTime (main 8f51ea2b, legacy bookingV2LockFormFields): the date and the release time (Thai) · no time = the end of the day -->
+            <div v-else style="flex:1 1 260px;min-width:240px"><label class="bkv2-nb-label" :style="LAB">หมดอายุ <em :style="EM">· ปล่อยคืนอัตโนมัติ · ไม่ใส่เวลา = สิ้นวัน</em></label>
+              <div style="display:flex;align-items:center;gap:6px">
+                <input v-model.lazy="f.expiry" data-lkf="expiry" class="bkv2-nb-input" type="date" style="flex:1;min-width:0">
+                <span style="font-size:11.5px;color:var(--ink-soft);white-space:nowrap">เวลา</span>
+                <input v-model.lazy="f.expiryTime" data-lkf="exptime" class="bkv2-nb-input" type="time" style="width:132px">
+              </div></div>
             <div style="flex:1 1 100%"><label class="bkv2-nb-label" :style="LAB">โน้ต</label><input v-model="f.reason" data-lkf="reason" class="bkv2-nb-input" placeholder="เช่น allotment รายสัปดาห์ · กรุ๊ปสอบถาม" style="width:100%"></div>
           </div>
           <div data-lkf="summary" style="margin-top:13px;font-size:11.5px;color:var(--ink-soft);background:#F7F6F1;border-radius:9px;padding:9px 12px;line-height:1.55">

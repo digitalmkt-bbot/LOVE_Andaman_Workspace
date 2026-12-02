@@ -77,5 +77,7 @@ interface Window {
   laPierName?: (p: string) => string;
   /** 01-auth-sync.js · laCanEditArea + legacy's "view only" toast · §vue7g: ⤴ Upgrade and the whole-van upgrade open only past it, as legacy's */
   laGuardEdit?: (area: string) => boolean;
+  /** 08-app.js · the Love Andaman tab logo (a data URL) · §vue7i: a b2c_ booking's Agency cell draws legacy's tab with it (laAgencyTabInner) */
+  LA_LOGO_TAB?: string;
   laAskSheet?: (o: { title: string; body: string; okLabel: string; color?: string; noLabel?: string; cancelLabel?: string; onYes: () => void; onNo?: () => void; onCancel?: () => void }) => void;
 }

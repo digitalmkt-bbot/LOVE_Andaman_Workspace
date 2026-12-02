@@ -53,6 +53,13 @@ describe('new lock (ops/30 bookingV2LockCreateSubmit)', () => {
     expect(createReq({ ...f(), holderType: 'global' }, names, 'all')).toEqual({ req: { method: 'POST', path: '/v1/seat-locks', ifMatch: false,
       body: { route_id: 'r1', pax: 5, holder_type: 'global', service_date: T, pending: 'all' } } });
   });
+  it('§lkExpTime · the release time rides with the expiry; one already past is legacy\'s alert', () => {
+    expect(createReq({ ...f(), expiry: '2999-01-01', expiryTime: '18:00' }, names)).toEqual({ req: { method: 'POST', path: '/v1/seat-locks', ifMatch: false,
+      body: { route_id: 'r1', pax: 5, holder_type: 'agent', agent_id: 'a1', service_date: T, expiry: '2999-01-01', expiry_time: '18:00' } } });
+    expect(createReq({ ...f(), expiry: '', expiryTime: '18:00' }, names)).toMatchObject({ req: { body: { service_date: T } } });
+    expect((createReq({ ...f(), expiry: '', expiryTime: '18:00' }, names) as { req: { body: Record<string, unknown> } }).req.body.expiry_time).toBeUndefined();
+    expect(createReq({ ...f(), expiry: '2020-01-01', expiryTime: '09:30' }, names)).toEqual({ alert: 'เวลาปล่อยคืน 2020-01-01 09:30 ผ่านไปแล้ว · ล็อกจะไม่กันที่นั่งเลย' });
+  });
   it('a bulk lock: POST /v1/seat-lock-groups with the range, weekdays as ticked and the release rule', () => {
     const r = createReq({ ...f(), scope: 'bulk', dateFrom: T, dateTo: addDays(T, 9), dow: [5, 1], holderType: 'office' }, names, 'split');
     expect(r).toEqual({ req: { method: 'POST', path: '/v1/seat-lock-groups', ifMatch: false, body: { route_id: 'r1', pax: 5, holder_type: 'office', date_from: T,
@@ -69,6 +76,10 @@ describe('edit lock (ops/30 bookingV2LockEditSubmit)', () => {
     expect(editBody(L('d1'), f, names)).toEqual({ body: {} });
     expect(editBody(L('d1'), { ...f, qty: '11', reason: '', expiry: '' }, names)).toEqual({ body: { pax: 13, reason: '', expiry: null } });
     expect(editBody(L('d1'), { ...f, holderType: 'office', routeId: 'r2', date: T }, names)).toEqual({ body: { holder_type: 'office', route_id: 'r2', service_date: T } });
+    // §lkExpTime · a release time added / cleared rides along; with no expiry date none is sent (the server clears it)
+    expect(editBody(L('d1'), { ...f, expiryTime: '17:30' }, names)).toEqual({ body: { expiry_time: '17:30' } });
+    expect(editBody({ ...L('d1'), expiryTime: '17:30' }, { ...f, expiryTime: '' }, names)).toEqual({ body: { expiry_time: null } });
+    expect(editBody(L('d1'), { ...f, expiry: '', expiryTime: '17:30' }, names)).toEqual({ body: { expiry: null } });
     expect(editBody(L('d1'), { ...f, qty: '' }, names)).toEqual({ alert: 'Enter the number of seats' });
     expect(editBody(L('d1'), { ...f, routeId: '' }, names)).toEqual({ alert: 'Pick a route first' });
   });

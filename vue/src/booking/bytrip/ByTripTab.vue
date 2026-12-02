@@ -27,9 +27,14 @@
      If-Match), their pay block and slips (POST /v1/attachments); the Pay window's แนบสลิปการรับเงินนี้ (POST /v1/attachments, POST
      /v1/bookings/{id}/slips; the payment's slip_ids, then DELETE …/slips/{slip}); a partner booking's undo on a closed trip (POST
      /v1/weather-closures/{id}/bookings/{bid}/undo-partner); an agent's colour from the Agency cell (PATCH /v1/agents/{id} {color}).
-     Still legacy's (↗): Choose result… (legacy tcxDlgOpen), the Pay window's 📎 สลิป (the slip manager) and ดูเอกสาร, Compact / Layer.
-     Not in Vue yet: Compact / Layer views, the Seat Lock card's
-     per-holder lines, the land page's "other programmes" section. -->
+     §vue7i · a closed trip's results (weather.ts, WxDialog / WxPanel / PartnerEditor): the trip's banner (legacy tcxByTripBanner) with Move all n…
+     (POST /v1/weather-closures/{id}/move-program · …/send-to-partner) and Resolve by booking (the follow-up panel: notify, resolve, email again),
+     Choose result… on a notified booking (Move program: POST /v1/bookings/{id}/move-program, Reschedule: …/reschedule, Refund / Credit / Cancel:
+     …/cancel-weather, all with If-Match; → Partner: POST /v1/weather-closures/{id}/send-to-partner), the partner list editor (POST / PATCH
+     /v1/partner-companies); a Love Andaman (b2c_) booking's agency tab opens the agent colour popover.
+     Still legacy's (↗): the Pay window's 📎 สลิป (the slip manager) and ดูเอกสาร, Compact / Layer.
+     Not in Vue yet: Compact / Layer views, the Seat Lock card's per-holder lines, the land page's "other programmes" section, the
+     sales-login header, the Ranong immigration grid. -->
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { api, todayTh } from '../../core/api';
@@ -76,6 +81,12 @@ import ExtraDialog from './ExtraDialog.vue';
 import UpSaleDialog from './UpSaleDialog.vue';
 import AgColorPop from './AgColorPop.vue';
 import * as AC from './agColor';
+import * as WX from './weather';
+import WxDialog from './WxDialog.vue';
+import WxPanel from './WxPanel.vue';
+import PartnerEditor from './PartnerEditor.vue';
+import { finalText } from './vans';
+import { pierName } from './upgrades';
 
 const ui = useBookingUi();
 const st = useByTrip();
@@ -288,6 +299,172 @@ async function onPtUndo(row: RowVM): Promise<void> {
   if (!cid) { api.fail('Undo refused' + (pt ? ' (' + pt + ')' : '') + ' · nothing changed', new Error('This trip\'s closure has no operation-backend id · nothing was changed')); return; }
   if (await DA.wxUndoPartner(aio, cid, b.id, ref, pt)) reread();
 }
+/* ── §vue7i · a closed trip's results (weather.ts, as ops/27 sends them): Choose result…, the banner's Move all n… and Resolve by booking,
+   the partner list editor; after a yes the day (and its closures) is read again; a refusal keeps the dialog as it is ── */
+const wio = WX.pageIO();
+const wxDlg = ref<WX.WxDlg | null>(null);
+const wxBusy = ref(false);
+/** the programmes to move to, per read (ops/27 tg.cache): null = still loading */
+const wxTg = ref<Record<string, WX.TargetsAns | null>>({});
+const wxCo = ref<WX.Company[] | null>(null);
+const wxUsed = ref<WX.UsedName[] | null>(null);
+const wxEd = ref<string | null>(null);
+const wxEdBusy = ref(false);
+const wxPan = ref<string | null>(null);
+const closureOf = (rid: string) => ans.value?.closures?.[rid] || null;
+const rname = (id: string): string => inp.value?.cat.routes.find((r) => r.id === id)?.name || id;
+function wxBkOf(id: string, rid: string): WX.WxBk | null {
+  const b = bookingOf(id); if (!b) return null;
+  const sr = ans.value?.srv?.routes.find((r) => r.route_id === rid)?.rows?.find((x) => x.booking_id === id);
+  const t = (b.trips || []).find((x) => x.route_id === rid && x.service_date === date.value);
+  const ag = b.agent_id ? (st.names.agents[b.agent_id]?.name || null) : null;
+  return WX.wxBk(b, rid, date.value, ag, sr ? +(sr.amount || 0) : +(t?.subtotal || 0), ans.value?.follow?.[id], finalText);
+}
+const wxBks = (D: WX.WxDlg): WX.WxBk[] => D.ids.map((id) => wxBkOf(id, D.rid)).filter(Boolean) as WX.WxBk[];
+function wxTargets(D: WX.WxDlg): void {
+  const k = WX.targetsKey(D); if (k in wxTg.value) return;
+  wxTg.value = { ...wxTg.value, [k]: null };
+  api.get<WX.TargetsAns>(WX.targetsPath(D.cid), WX.targetsQuery(D)).then((j) => { wxTg.value = { ...wxTg.value, [k]: j || { targets: [] } }; },
+    (e) => { wxTg.value = { ...wxTg.value, [k]: { targets: [], suggested_route_id: null, pax: 0 } }; api.fail('Could not list the programs to move to', e); });
+}
+function wxLoadCo(): Promise<void> {
+  return api.get<{ partner_companies?: WX.Company[] }>('/v1/partner-companies').then((j) => { wxCo.value = (j && j.partner_companies) || []; }, () => { wxCo.value = wxCo.value || []; });
+}
+function wxPartnerReads(): void {
+  if (!wxUsed.value) api.get<Parameters<typeof WX.usedNames>[0]>('/v1/weather-closures/partners').then((j) => { wxUsed.value = WX.usedNames(j); }, () => { wxUsed.value = []; });
+  if (!wxCo.value) void wxLoadCo();
+}
+watch(() => (wxDlg.value ? wxDlg.value.out + '|' + WX.targetsKey(wxDlg.value) : ''), () => {
+  const D = wxDlg.value; if (!D) return;
+  if (D.out === 'move') wxTargets(D);
+  if (D.out === 'partner') wxPartnerReads();
+});
+const wxNames = computed(() => WX.ptNames(wxCo.value, wxUsed.value));
+const wxView = computed(() => {
+  const D = wxDlg.value; if (!D) return null;
+  const c = closureOf(D.rid), bk = D.bulk ? null : wxBkOf(D.ids[0], D.rid);
+  if (!D.bulk && !bk) return null;
+  const f = D.bulk ? null : ans.value?.follow?.[D.ids[0]];
+  const paid = f && f.refundable != null ? +f.refundable : +(bookingOf(D.ids[0])?.invoice?.paid || 0);
+  return WX.dlgVM(D, { routeName: rname(D.rid), bk, paid, reason: WX.reasonKey(c), targets: wxTg.value[WX.targetsKey(D)] ?? null });
+});
+/** legacy tcxDlgOpen (Choose result… on a notified booking) */
+function onWxChoose(row: RowVM): void {
+  const c = closureOf(row.rid), cid = c?.id || ans.value?.srv?.routes.find((r) => r.route_id === row.rid)?.cancelled?.closure_id;
+  if (!cid) { api.fail('Move refused', new Error('This closure has no operation-backend id · nothing was changed')); return; }
+  wxTg.value = {};
+  wxDlg.value = WX.dlgOne(cid, row.rid, date.value, row.bkId, WX.reasonKey(c));
+}
+/** ops/27 tcxDlgBulk (the banner's Move all n…) */
+function onWxBulk(rid: string): void {
+  if (!guardOps()) return;
+  const c = closureOf(rid); if (!c) { api.fail('Could not open the move list', new Error('This trip is not closed on the server')); return; }
+  const D = WX.dlgBulk(c); if (!D) return;
+  wxTg.value = {};
+  wxDlg.value = D;
+}
+function wxSet(k: 'out' | 'toDs' | 'all' | 'nr' | 'rsDs', v: string | boolean): void { if (wxDlg.value) wxDlg.value = WX.dlgSet(wxDlg.value, k, v); }
+function wxPt(pt: WX.PtForm): void { if (wxDlg.value) wxDlg.value = { ...wxDlg.value, pt }; }
+function wxPick(v: string): void { if (wxDlg.value) wxDlg.value = { ...wxDlg.value, pt: WX.ptPick(wxDlg.value.pt, v, wxNames.value) }; }
+/** ops/27 tcxDlgApply */
+async function wxApply(): Promise<void> {
+  const D = wxDlg.value; if (!D || wxBusy.value) return;
+  if (!guardOps()) return;
+  const L = wxBks(D);
+  let ok = false;
+  wxBusy.value = true;
+  try {
+    if (D.out === 'partner') {
+      const r0 = WX.partnerReq(D, L, wxCo.value);
+      if ('alert' in r0) { window.alert(r0.alert); return; }
+      if (r0.ask && !window.confirm(r0.ask)) return;
+      if (!wxCo.value) await wxLoadCo();
+      const r = WX.partnerReq(D, L, wxCo.value);
+      if ('alert' in r) return;
+      ok = await WX.sendPartner(wio, D.cid, r.body);
+      if (ok) wxUsed.value = null;
+    } else if (D.out === 'move') {
+      const a = wxTg.value[WX.targetsKey(D)] ?? null, nr = WX.pickedTarget(D, a);
+      if (!nr) { window.alert('Pick the program to move to.'); return; }
+      if (D.bulk) {
+        const t = WX.mapTargets(a).find((x) => x.id === nr);
+        if (!window.confirm('Move ' + D.n + ' booking(s) · ' + D.bulkPax + ' guest(s) to ' + rname(nr) + ' on ' + D.toDs + '?' + (t && !t.fits ? '\n\nOnly ' + t.free + ' seat(s) free there.' : ''))) return;
+        ok = await WX.moveAll(wio, D.cid, nr, D.toDs);
+      } else if (L[0]) ok = await WX.moveOne(wio, L[0], D.rid, D.ds, nr, D.toDs);
+    } else {
+      if (D.bulk || !L[0]) return;
+      if (D.out === 'reschedule' && (!D.rsDs || D.rsDs === D.ds)) { window.alert('Pick a new date.'); return; }
+      if (!wxCan()) return;
+      ok = await WX.resolveOne(wio, L[0], D.ds, D.out, D.rsDs);
+    }
+  } finally { wxBusy.value = false; }
+  if (ok && wxDlg.value === D) { wxDlg.value = null; reread(); }
+}
+/* the partner list editor (ops/27 laOpsPartners / laOpsPartnerSave) */
+async function wxPartners(arg: string): Promise<void> { if (!wxCo.value) await wxLoadCo(); wxEd.value = arg || ''; }
+async function wxEdSave(id: string, vals: Record<string, string>, active: boolean): Promise<void> {
+  if (!guardOps() || wxEdBusy.value) return;
+  const r = WX.companyBody(id, vals, active);
+  if ('alert' in r) { window.alert(r.alert); return; }
+  const before = id ? String((wxCo.value || []).find((x) => x.id === id)?.name || '').trim().toLowerCase() : '';
+  wxEdBusy.value = true; const saved = await WX.saveCompany(wio, id, r.body); wxEdBusy.value = false;
+  if (!saved) return;
+  wxCo.value = null; wxUsed.value = null;
+  await wxLoadCo();
+  const D = wxDlg.value;
+  if (D) {
+    const pt = { ...D.pt }, cur = String(pt.name || '').trim().toLowerCase();
+    if (saved.name && (!cur || (before && cur === before) || cur === String(saved.name).trim().toLowerCase())) pt.name = saved.name;
+    if (String(pt.ppx) === '' && saved.price_per_head != null) pt.ppx = String(saved.price_per_head);
+    wxDlg.value = { ...D, pt };
+  }
+  wxEd.value = null;
+  if (D && D.out === 'partner') wxPartnerReads();
+}
+/* Resolve by booking (ops/27 openPanel / renderPanel and its delegated buttons) */
+const wxPanC = computed(() => (wxPan.value ? closureOf(wxPan.value) : null));
+const wxPanRows = computed(() => (wxPanC.value ? WX.panelRows(wxPanC.value, rname) : []));
+const wxPanDlg = (c: { id: string; route_id: string; service_date: string }, bid: string): WX.WxDlg => ({ ...WX.dlgOne(c.id, c.route_id, c.service_date, bid, ''), toDs: c.service_date, all: false });
+const wxPanTg = computed(() => {
+  const c = wxPanC.value, out: Record<string, WX.TargetsAns | null> = {}; if (!c) return out;
+  wxPanRows.value.filter((r) => r.st === 'notified').forEach((r) => { out[r.bid] = wxTg.value[WX.targetsKey(wxPanDlg(c, r.bid))] ?? null; });
+  return out;
+});
+watch(() => (wxPan.value ? wxPanRows.value.filter((r) => r.st === 'notified').map((r) => r.bid).join(',') + '|' + Object.keys(wxTg.value).length : ''), () => {
+  const c = wxPanC.value; if (!c) return;
+  wxPanRows.value.filter((r) => r.st === 'notified').forEach((r) => wxTargets(wxPanDlg(c, r.bid)));
+});
+function onWxPanel(rid: string): void {
+  const c = closureOf(rid);
+  if (!c) { api.fail('Could not load the follow-up list', new Error('This trip is not closed on the server')); return; }
+  wxTg.value = {};
+  wxPan.value = rid;
+}
+/** ops/27 canEdit / viewOnly (the panel's buttons, the resolve) */
+function wxCan(): boolean {
+  try { if (typeof window.laCanEditArea === 'function' && !window.laCanEditArea('operations')) { window.alert('View only - no permission to edit operations'); return false; } } catch { /* none */ }
+  return true;
+}
+async function wxPanNotify(bid: string): Promise<void> {
+  const c = wxPanC.value; if (!c || !wxCan() || wxBusy.value) return;
+  wxBusy.value = true; const ok = await DA.wxNotify(aio, c.id, bid); wxBusy.value = false;
+  if (ok) { wxTg.value = {}; reread(); }
+}
+async function wxPanResolve(bid: string, out: string, newDate: string, toRoute: string): Promise<void> {
+  const c = wxPanC.value; if (!c || !wxCan() || wxBusy.value) return;
+  const b = wxBkOf(bid, c.route_id);
+  if (!b) { api.fail('Resolve refused · nothing changed', new Error('booking is not loaded')); return; }
+  wxBusy.value = true;
+  const ok = out === 'move' ? await WX.moveOne(wio, b, c.route_id, c.service_date, toRoute, c.service_date) : await WX.resolveOne(wio, b, c.service_date, out, newDate);
+  wxBusy.value = false;
+  if (ok) { wxTg.value = {}; reread(); }
+}
+async function wxPanEmail(bid: string): Promise<void> {
+  const c = wxPanC.value; if (!c || !wxCan() || wxBusy.value) return;
+  wxBusy.value = true; await WX.emailAgain(wio, c.id, bid); wxBusy.value = false;
+  reread();
+}
+const wxBanOf = (rid: string): WX.BannerVM => { const c = closureOf(rid); return WX.bannerVM(c, c?.note ?? ans.value?.srv?.routes.find((r) => r.route_id === rid)?.cancelled?.note); };
 /* the Pay chip's window (legacy bookingV2RowPayAction · payDialog.ts): issue the invoice / record a payment as ops/30 sends them;
    after a yes the window draws the invoice the server answered and the day is read again */
 const pio = PD.pageIO();
@@ -871,7 +1048,8 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
             @rtime="onRtime" @rret="onRret" @same="onSame" @vunsplit="onVunsplit" @vanmode="enterVan"
             @rc="onRc" @rc-clear="onRcClear" @rc-all="onRcAll" @restore="onRestore" @tb="openTb" @notify="onNotify" @pay="openPay"
             @stop-new="onStopNew" @stop-edit="onStopEdit" @drv="onDrv" @vsplit="onVsplit"
-            @vupg="onVupg" @vundo="onVundo" @zone="onZone" @bsplit="onBsplit" @upgrade="onUpgrade" @extra="openExtra" @upsale="openUpSale" @ptundo="onPtUndo" @agcolor="onAgColor" />
+            @vupg="onVupg" @vundo="onVundo" @zone="onZone" @bsplit="onBsplit" @upgrade="onUpgrade" @extra="openExtra" @upsale="openUpSale" @ptundo="onPtUndo" @agcolor="onAgColor"
+            :wx-ban="t.wx ? wxBanOf(t.rid) : null" @wxchoose="onWxChoose" @wxbulk="onWxBulk" @wxpanel="onWxPanel" />
         </div>
       </div>
     </div>
@@ -891,6 +1069,11 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
     <UpgDialog v-if="upDlg && inp" :form="upDlg" :inp="inp" :busy="upBusy" @close="upDlg = null" @pick="upPick" @chip="upChip" @set="upSet" @apply="upApply" />
     <BoatSplitDialog v-if="bsDlg && inp" :form="bsDlg" :inp="inp" :busy="bsBusy" @close="bsDlg = null" @set="bsSetK" @boat="bsBoat" @add="bsDlg = U.bsAdd(bsDlg)" @del="(i) => { if (bsDlg) bsDlg = U.bsDel(bsDlg, i); }" @auto="bsAuto" @apply="bsApply" />
     <ZonePick v-if="zpDlg && inp" :form="zpDlg.form" :inp="inp" :at="zpDlg.at" :busy="zpBusy" @close="zpDlg = null" @set="zpSet" @ok="zpOk" />
+    <WxDialog v-if="wxDlg && wxView" :D="wxDlg" :vm="wxView" :bks="wxBks(wxDlg)" :route-name="rname(wxDlg.rid)" :pier-name="pierName" :names="wxNames" :companies="wxCo" :busy="wxBusy"
+      @close="wxDlg = null" @set="wxSet" @pt="wxPt" @pick="wxPick" @partners="wxPartners" @apply="wxApply" />
+    <WxPanel v-if="wxPan && wxPanC" :rows="wxPanRows" :r="WX.TCX_R[wxPanC.reason || ''] || WX.TCX_R.weather" :route-name="rname(wxPanC.route_id)" :date="wxPanC.service_date" :next="shiftDay(wxPanC.service_date, 1)" :targets="wxPanTg" :busy="wxBusy"
+      @close="wxPan = null" @notify="wxPanNotify" @resolve="wxPanResolve" @email="wxPanEmail" />
+    <PartnerEditor v-if="wxEd !== null && wxCo" :arg="wxEd" :companies="wxCo" :busy="wxEdBusy" @close="wxEd = null" @open="(a) => { wxEd = a; }" @save="wxEdSave" />
     <UpgSheet v-if="sheet" :vm="sheet.vm" @close="sheet = null" @yes="sheetYes" @go="sheetGo" />
   </div>
 </template>

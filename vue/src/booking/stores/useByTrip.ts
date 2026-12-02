@@ -17,6 +17,8 @@ export interface DayAnswers {
   sales: TourSale[];
   /** §vue7e · a closed trip's follow-up list (GET /v1/weather-closures/{closure_id}, one read per closed route), by booking id */
   follow: Record<string, FollowUp>;
+  /** §vue7i · each closed route's closure as read (route id → GET /v1/weather-closures/{id}): the banner, the dialog, the panel */
+  closures: Record<string, ClosureView>;
   /** §vue7f · the day's van stops (GET /operations/van-stops?service_date=, the server's order) and each van's driver / phone / plate of
       the day (GET /operations/van-days?from=D&to=D, legacy VANJOB_DRIVER) */
   stops: VanStop[];
@@ -97,12 +99,12 @@ export const useByTrip = defineStore('byTrip', {
         // §vue7e · the Manage column of a closed trip: its closure's follow-up list (legacy holds it once ops/27 has read it)
         const cids = [...new Set((srv?.routes || []).map((r) => r.cancelled?.closure_id || '').filter(Boolean))];
         const cls = await Promise.all(cids.map((c) => api.get<ClosureView>('/v1/weather-closures/' + encodeURIComponent(c)).catch(() => null)));
-        const follow: Record<string, FollowUp> = {};
-        cls.forEach((c) => ((c && c.bookings) || []).forEach((f) => { if (f && f.booking_id) follow[f.booking_id] = f; }));
+        const follow: Record<string, FollowUp> = {}, closures: Record<string, ClosureView> = {};
+        cls.forEach((c) => { if (c && c.route_id) closures[c.route_id] = c; ((c && c.bookings) || []).forEach((f) => { if (f && f.booking_id) follow[f.booking_id] = f; }); });
         const seen = new Set<string>(), ghosts: SrvBooking[] = [];
         mans.forEach((m) => ((m && m.rescheduled_away) || []).forEach((b) => { if (b && !seen.has(b.id)) { seen.add(b.id); ghosts.push(b); } }));
         this.days[k] = { srv: srv && srv.day ? srv : null, bookings: list, board: board || null, avail: (av && av.days) || [], routes: (rt && rt.routes) || [], ghosts,
-          pfm: (pfm && pfm.rows) || [], sales: (sales && sales.tour_sales) || [], follow,
+          pfm: (pfm && pfm.rows) || [], sales: (sales && sales.tour_sales) || [], follow, closures,
           stops: ((stp && stp.stops) || []).filter((s) => s && s.id && s.service_date === date), drivers };
         delete this.error[k];
       } catch (e) {

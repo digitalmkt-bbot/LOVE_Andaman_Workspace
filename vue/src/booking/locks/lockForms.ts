@@ -43,19 +43,21 @@ export function holderBody(names: Names, type: HolderType, name: string): Proble
   return { body: { holder_type: 'agent', agent_id: id } };
 }
 
+/** §lkExpTime · ops/30 expPassed: the day and time (Thai) already gone */
+export function expPassed(day: string, hm: string, now: number = Date.now()): boolean { const t = Date.parse(day + 'T' + hm + ':00+07:00'); return !isNaN(t) && now >= t; }
 /* ── new lock / edit lock (legacy _bkV2LockForm, bookingV2LockFormFields) ── */
 export interface LockForm {
   scope: 'day' | 'bulk'; routeId: string; date: string; dateFrom: string; dateTo: string; dow: number[];
-  holderType: HolderType; holderName: string; qty: string; reason: string; expiry: string; releaseDaysBefore: string; releaseTime: string;
+  holderType: HolderType; holderName: string; qty: string; reason: string; expiry: string; /** §lkExpTime · the release time on the expiry day (Thai time), '' = end of day */ expiryTime: string; releaseDaysBefore: string; releaseTime: string;
 }
 /** legacy's starting form (08-app.js _bkV2LockForm) */
 export const newLockForm = (): LockForm => ({ scope: 'day', routeId: '', date: '', dateFrom: '', dateTo: '', dow: [], holderType: 'agent', holderName: '',
-  qty: '', reason: '', expiry: '', releaseDaysBefore: '1', releaseTime: '18:00' });
+  qty: '', reason: '', expiry: '', expiryTime: '', releaseDaysBefore: '1', releaseTime: '18:00' });
 /** legacy bookingV2LockEditOpen: the form filled from the lock */
 export function editLockForm(l: Lock, names: Names): LockForm {
   const ht = (l.holderType === 'agent' || l.holderType === 'global' ? l.holderType : 'office') as HolderType;
   return { scope: spans(l) ? 'bulk' : 'day', routeId: l.routeId || '', date: l.date || '', dateFrom: l.dateFrom || '', dateTo: l.dateTo || '', dow: l.dow.slice(),
-    holderType: ht, holderName: ht === 'agent' ? holderName(names, l) : '', qty: String(l.qty || ''), reason: l.reason || '', expiry: l.expiry || '',
+    holderType: ht, holderName: ht === 'agent' ? holderName(names, l) : '', qty: String(l.qty || ''), reason: l.reason || '', expiry: l.expiry || '', expiryTime: l.expiryTime || '',
     releaseDaysBefore: l.releaseDaysBefore == null ? '' : String(l.releaseDaysBefore), releaseTime: l.releaseTime || '' };
 }
 /** legacy bookingV2LockEditLocked: a lock something was drawn from (it or a sub-group) keeps its route, dates and holder · the
@@ -86,7 +88,14 @@ export function createReq(f: LockForm, names: Names, mode: 'split' | 'all' | nul
     }
   } else {
     path = '/v1/seat-locks'; body.service_date = f.date;
-    if (f.expiry) body.expiry = f.expiry;
+    if (f.expiry) {
+      body.expiry = f.expiry;
+      // §lkExpTime (ops/30): the release time rides along; one already past makes a lock that holds nothing: legacy's alert, nothing sent
+      if (f.expiryTime) {
+        body.expiry_time = f.expiryTime;
+        if (expPassed(f.expiry, f.expiryTime)) return { alert: 'เวลาปล่อยคืน ' + f.expiry + ' ' + f.expiryTime + ' ผ่านไปแล้ว · ล็อกจะไม่กันที่นั่งเลย' };
+      }
+    }
   }
   return { req: P(path, mode ? { ...body, pending: mode } : body) };
 }
@@ -119,6 +128,8 @@ export function editBody(l: Lock, f: LockForm, names: Names): Problem | { body: 
     } else {
       if (f.date !== l.date) body.service_date = f.date;
       if (str(f.expiry) !== str(l.expiry)) body.expiry = f.expiry || null;
+      // §lkExpTime (ops/30): no expiry date = no time (the server clears it)
+      if (f.expiry && str(f.expiryTime) !== str(l.expiryTime)) body.expiry_time = f.expiryTime || null;
     }
   }
   return { body };

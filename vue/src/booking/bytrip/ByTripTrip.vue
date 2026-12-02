@@ -4,17 +4,21 @@
      and Boat mode (per-boat headers, ticks, bulk bar, auto, ✕ ถอดทั้งลำ, รวมกลับ) emit to the tab, which writes (boatWrites.ts). Any other
      write control is shown with ↗ and opens legacy By trip on this day (`legacy`), until 7c–7d; a row click opens the Vue booking detail.
      §vue7c: Van mode (legacy vanMode): Add-on / Pay / Total / VC out, the ✓ กลุ่ม column in, the group bars (tr.vgb), the time boxes;
-     their writes emit to the tab (vanWrites.ts). -->
+     their writes emit to the tab (vanWrites.ts).
+     §vue7i: a closed trip's banner (legacy tcxByTripBanner: Move all n… / Resolve by booking) and Choose result… emit to the tab (weather.ts). -->
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { BoatCellVM, BodyItem, RowVM, TripVM, VanCellVM, VanGroupVM } from './bytrip';
 import VanIcon from './VanIcon.vue';
 import type { WxCell } from './dayActs';
+import type { BannerVM } from './weather';
+/** §vue7i · legacy's Love Andaman tab logo (08-app.js LA_LOGO_TAB, a data URL) */
+const LOGO = (() => { try { return String(window.LA_LOGO_TAB || ''); } catch { return ''; } })();
 import { fmtTHB } from './bytrip';
 import { t as tr, tp } from '../../core/i18n';
 
-const props = defineProps<{ trip: TripVM; date: string; canEdit: boolean; picking: string; sort?: { col: string; dir: string } }>();
+const props = defineProps<{ trip: TripVM; date: string; canEdit: boolean; picking: string; sort?: { col: string; dir: string }; /** §vue7i · the closed trip's banner */ wxBan?: BannerVM | null }>();
 const emit = defineEmits<{
   (e: 'open', key: string): void; (e: 'legacy', what: string): void; (e: 'tab', tab: string): void;
   /** §vue7b · the boat writes: the picker of a row, Boat mode's auto / ✕ ถอดทั้งลำ / รวมกลับ / tick / bulk bar */
@@ -45,6 +49,8 @@ const emit = defineEmits<{
   (e: 'ptundo', row: RowVM): void;
   /** §vue7h · the Agency cell: the agent's colour popover (Alt-click = สีอัตโนมัติ at once) */
   (e: 'agcolor', row: RowVM, ev: MouseEvent): void;
+  /** §vue7i · Choose result… on a notified booking · the banner's Move all n… and Resolve by booking (by the trip's route) */
+  (e: 'wxchoose', row: RowVM): void; (e: 'wxbulk', rid: string): void; (e: 'wxpanel', rid: string): void;
 }>();
 const COLN = computed(() => (props.trip.vanMode ? 15 : 18) + (props.trip.rcMode ? 1 : 0) + (props.trip.wx ? 1 : 0));
 /** §vue7c · the group drag (legacy §grpDrag: only the handle drags; a drop on a group of the same route and zone moves it) */
@@ -85,6 +91,14 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
 <template>
   <div class="t2-trip t2-trip-variant" :class="{ 't2-trip-wx': trip.wx, 't2-trip-closed': trip.notRun }" :style="{ '--fam': trip.color }" :data-rid="trip.rid">
     <div v-if="trip.notRun" class="t2-notrun"><span class="t2-notrun-ic">&#9888;</span><div style="flex:1;min-width:0"><div class="t2-notrun-t"><span class="t2-notrun-nm" data-notrun-nm="1">{{ trip.name }}</span><span class="t2-notrun-tag">{{ tr('ไม่ออกวันนี้') }}</span></div></div></div>
+    <!-- §vue7i · legacy tcxByTripBanner (ops/27): the closure's reason, note and snapshot, its counts, Move all n… and Resolve by booking -->
+    <div v-if="wxBan" data-wxban="1" :style="{ background: wxBan.r.bg, border: '1.5px solid ' + wxBan.r.bd, borderRadius: '9px', padding: '10px 14px', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }">
+      <span :style="{ fontSize: '20px', color: wxBan.r.fg }">{{ wxBan.r.ic }}</span>
+      <div style="flex:1;min-width:220px"><div :style="{ fontSize: '13px', fontWeight: 700, color: wxBan.r.fg }">Trip cancelled · {{ wxBan.r.en }} <span style="font-weight:600">· {{ wxBan.r.th }}</span></div>
+        <div :style="{ fontSize: '11px', color: wxBan.r.fg, opacity: .85, marginTop: '1px' }">{{ wxBan.sub }}</div></div>
+      <span v-if="wxBan.open" style="font-size:11px;font-weight:700;background:#FBF1DF;color:#7A4300;border-radius:8px;padding:3px 8px">To resolve {{ wxBan.open }} / {{ wxBan.total }}</span>
+      <button v-if="wxBan.open" data-wx="bulk" :style="{ background: '#fff', border: '1px solid ' + wxBan.r.fg, color: wxBan.r.fg, fontFamily: 'inherit', fontSize: '11.5px', fontWeight: 700, padding: '7px 11px', borderRadius: '8px', cursor: 'pointer', whiteSpace: 'nowrap' }" @click.stop="emit('wxbulk', trip.rid)">Move all {{ wxBan.open }}…</button>
+      <button data-wx="panel" :style="{ background: wxBan.r.fg, color: '#fff', border: 'none', fontFamily: 'inherit', fontSize: '11.5px', fontWeight: 600, padding: '8px 14px', borderRadius: '8px', cursor: 'pointer', whiteSpace: 'nowrap' }" @click.stop="emit('wxpanel', trip.rid)">Resolve by booking</button></div>
     <div class="t2-tripcard"></div>
     <div class="t2-listcard">
       <!-- §vue7b · Boat mode's bulk bar (legacy boatSelStrip, its markup word for word). GAP / legacy bug: legacy builds this bar but never
@@ -264,7 +278,9 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
                     <div v-if="rowOf(x)!.b2c" style="margin-top:3px"><span style="background:#E6F7F9;color:#0E7D8A;font-size:9px;font-weight:700;padding:1px 6px;border-radius:4px;letter-spacing:.03em">Love Andaman</span></div>
                   </td>
                   <td class="t2-ag" :style="rowOf(x)!.agent ? 'padding:0' : ''">
-                    <div v-if="rowOf(x)!.agent" data-agcol="1" :title="rowOf(x)!.agent!.name + ' · ' + tr('คลิกเปลี่ยนสี · Alt+คลิก = สีอัตโนมัติ')" :style="{ background: rowOf(x)!.agent!.color, color: '#fff', margin: '2px 3px', padding: '11px 11px', borderRadius: '8px', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '180px', boxShadow: '0 1px 2px rgba(0,0,0,.10)' }" @click.stop="emit('agcolor', rowOf(x)!, $event)">{{ rowOf(x)!.agent!.name }}</div>
+                    <!-- §vue7i · a Love Andaman (b2c_) booking: legacy's agency tab (laAgencyTabStyle / laAgencyTabInner(22, {tile: 40})); the click opens the same colour popover -->
+                    <div v-if="rowOf(x)!.agent && rowOf(x)!.b2c" data-agcol="b2c" class="la-agtab" :title="'Love Andaman · ' + tr('ขายเอง (B2C)') + ' · ' + tr('คลิกเปลี่ยนสีประจำเอเยนต์ (ใช้ที่หน้าอื่น)')" style="display:flex;max-width:190px;align-items:center;gap:8px;overflow:hidden;box-sizing:border-box;border:1px solid #E6E8EE;border-radius:8px;margin:2px 3px;padding:0 8px 0 0;box-shadow:0 1px 2px rgba(11,30,91,.08);cursor:pointer" @click.stop="emit('agcolor', rowOf(x)!, $event)"><span aria-hidden="true" :style="'flex:none;width:41px;height:40px;background:url(' + LOGO + ') left center/cover no-repeat'"></span><span style="display:flex;flex-direction:column;justify-content:center;min-width:0;text-align:left;overflow:hidden"><b style="font:900 12px/1.1 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:.06em;color:#03114E;white-space:nowrap">LOVE ANDAMAN</b><i style="font:italic 400 8.5px/1.25 'Segoe UI','Helvetica Neue',Arial,sans-serif;color:#555;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Your experience, Our Passion</i></span></div>
+                    <div v-else-if="rowOf(x)!.agent" data-agcol="1" :title="rowOf(x)!.agent!.name + ' · ' + tr('คลิกเปลี่ยนสี · Alt+คลิก = สีอัตโนมัติ')" :style="{ background: rowOf(x)!.agent!.color, color: '#fff', margin: '2px 3px', padding: '11px 11px', borderRadius: '8px', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '180px', boxShadow: '0 1px 2px rgba(0,0,0,.10)' }" @click.stop="emit('agcolor', rowOf(x)!, $event)">{{ rowOf(x)!.agent!.name }}</div>
                     <span v-else class="t2-agency">{{ rowOf(x)!.agentText }}</span>
                   </td>
                   <td class="t2-cu" :class="{ 't2-tgcell': !!rowOf(x)!.tog }">
@@ -421,13 +437,13 @@ const whyText = (w: { th: string; n?: number; amt?: number }): string => w.n != 
                     <span v-if="rowOf(x)!.rc!.done" style="display:inline-flex;align-items:center;gap:4px"><span style="background:#E1F5EE;color:#0F6E56;font-size:10px;font-weight:700;padding:2px 7px;border-radius:6px" :title="'re-confirmed ' + rowOf(x)!.rc!.via + ' ' + rowOf(x)!.rc!.at">&#10003; {{ rowOf(x)!.rc!.via === 'phone' ? 'โทร' : 'list' }}</span><button data-rc="clear" title="ยกเลิก" style="background:transparent;border:none;color:#A32D2D;font-size:11px;cursor:pointer" @click.stop="emit('rcClear', rowOf(x)!.bkId)">&times;</button></span>
                     <div v-else style="display:flex;gap:3px;justify-content:center"><button data-rc="list" style="background:#fff;border:1px solid #EAD9B0;color:#7A4A00;border-radius:6px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit" @click.stop="emit('rc', rowOf(x)!.bkId, 'list')">List</button><button data-rc="phone" style="background:#fff;border:1px solid #EAD9B0;color:#7A4A00;border-radius:6px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit" @click.stop="emit('rc', rowOf(x)!.bkId, 'phone')">โทร</button></div>
                   </td>
-                  <!-- §vue7e · a closed trip's Manage cell (legacy bookingV2WeatherInlineCell, dayActs.ts): Notify agent is real; Choose result… and a
-                       partner's undo are legacy's dialogs (↗) -->
+                  <!-- §vue7e · a closed trip's Manage cell (legacy bookingV2WeatherInlineCell, dayActs.ts): Notify agent, a partner's undo (§vue7h) and
+                       Choose result… (§vue7i, WxDialog) are Vue's -->
                   <td v-if="trip.wx" class="t2-c" style="background:#FBE8E4" data-wx="1">
                     <span v-if="!rowOf(x)!.wx || rowOf(x)!.wx!.kind === 'none'" class="t2-dim">&mdash;</span>
                     <span v-else-if="rowOf(x)!.wx!.kind === 'done'" style="font-size:10px;color:#0F6E56;font-weight:700;white-space:nowrap">{{ wxDone(rowOf(x)!) }}</span>
                     <div v-else-if="rowOf(x)!.wx!.kind === 'partner'" style="display:flex;flex-direction:column;gap:2px;min-width:128px"><span style="font-size:10px;color:#0F6E56;font-weight:800;white-space:nowrap">{{ wxPt(rowOf(x)!).name }}</span><span style="font-size:9.5px;color:#3E4658;white-space:nowrap">{{ wxPt(rowOf(x)!).line }}</span><button data-wx="ptundo" style="align-self:flex-start;background:none;border:0;padding:0;font-family:inherit;font-size:9.5px;color:#8A8F9C;text-decoration:underline;cursor:pointer" @click.stop="emit('ptundo', rowOf(x)!)">undo</button></div>
-                    <div v-else-if="rowOf(x)!.wx!.kind === 'notified'" style="display:flex;flex-direction:column;gap:3px;min-width:128px"><span style="font-size:8px;font-weight:700;color:#7A4A00;letter-spacing:.02em">Notified · awaiting</span><button data-wx="choose" title="opens legacy By trip" style="height:26px;background:#A32D2D;color:#fff;border:none;font-family:inherit;font-size:10px;font-weight:700;padding:0 10px;border-radius:6px;cursor:pointer;white-space:nowrap" @click.stop="emit('legacy', 'weather result')">Choose result… ↗</button></div>
+                    <div v-else-if="rowOf(x)!.wx!.kind === 'notified'" style="display:flex;flex-direction:column;gap:3px;min-width:128px"><span style="font-size:8px;font-weight:700;color:#7A4A00;letter-spacing:.02em">Notified · awaiting</span><button data-wx="choose" style="height:26px;background:#A32D2D;color:#fff;border:none;font-family:inherit;font-size:10px;font-weight:700;padding:0 10px;border-radius:6px;cursor:pointer;white-space:nowrap" @click.stop="emit('wxchoose', rowOf(x)!)">Choose result…</button></div>
                     <button v-else data-wx="notify" style="background:#185FA5;color:#fff;border:none;font-family:inherit;font-size:10px;font-weight:700;padding:5px 9px;border-radius:6px;cursor:pointer;white-space:nowrap" @click.stop="emit('notify', rowOf(x)!)">Notify agent</button>
                   </td>
                 </tr>

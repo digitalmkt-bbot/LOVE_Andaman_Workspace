@@ -358,7 +358,7 @@ async function sameLock(name, opt = {}) {
   await page.evaluate(() => document.querySelector('#bkv2-host [data-btlock]').click());
   await page.waitForTimeout(500);
   const Lf = await page.evaluate(() => [_bkV2LockForm.scope, _bkV2LockForm.routeId, _bkV2LockForm.date].join(' '));
-  await page.evaluate(() => { Object.assign(_bkV2LockForm, { holderType: 'office', holderName: '', qty: '3', reason: 'Walk-in hold', expiry: '' }); bookingV2LockCreateSubmit(); });
+  await page.evaluate(([e, d]) => { Object.assign(_bkV2LockForm, { holderType: 'office', holderName: '', qty: '3', reason: 'Walk-in hold', expiry: e ? d : '', expiryTime: e || '' }); bookingV2LockCreateSubmit(); }, [opt.exp || '', fx.D1]);
   await page.waitForTimeout(800);
   const Ls = (await state()).sent;
   await page.evaluate(() => { _bkV2LockModalOpen = false; });
@@ -371,6 +371,7 @@ async function sameLock(name, opt = {}) {
   ok(Lf === Vf && Vf.includes(fx.rA) && Vf.includes(fx.D1), name + ' · the form opens on the same programme and day: ' + Vf + (Lf === Vf ? '' : ' (legacy: ' + Lf + ')'));
   await page.selectOption('.bkvue-lk-form [data-lkf="holder"]', 'office');
   await page.fill('.bkvue-lk-form [data-lkf="qty"]', '3'); await page.fill('.bkvue-lk-form [data-lkf="reason"]', 'Walk-in hold');
+  if (opt.exp) { await page.fill('.bkvue-lk-form [data-lkf="expiry"]', fx.D1); await page.fill('.bkvue-lk-form [data-lkf="exptime"]', opt.exp); }
   await page.click('.bkvue-lk-form [data-lkf="go"]');
   await page.waitForTimeout(1000);
   const st = await state(), open = await page.evaluate(() => !!document.querySelector('.bkvue-lk-form'));
@@ -380,6 +381,8 @@ async function sameLock(name, opt = {}) {
   if (open) await page.evaluate(() => document.querySelector('.bkvue-lk-form').dispatchEvent(new MouseEvent('click', { bubbles: true })));
 }
 await sameLock('new day lock');
+// main §lkExpTime (8f51ea2b): the expiry's release time rides along as expiry_time
+await sameLock('new day lock expiring on the day at 17:30', { exp: '17:30' });
 await sameLock('new day lock refused', { refused: true, reply: `() => window.__err(403, 'forbidden', 'Not allowed')` });
 
 console.log('[5b] the Pay chip\'s window (legacy bookingV2RowPayAction; ops/30 bookingV2PayDoCreate / bookingV2PayDoRecord): legacy vs Vue');
@@ -453,7 +456,7 @@ for (const [name, yes, reply] of [['undo, OK', true, undoReply], ['undo, Cancel'
 
 console.log('[6] what stays legacy\'s opens legacy By trip on that day');
 const still = [
-  ['Choose result… on a notified booking (legacy tcxDlgOpen)', '#bkvue-host [data-wx="choose"]'],
+  // Choose result… on a notified booking (legacy tcxDlgOpen) is Vue's since 7i (t_vue7i)
   // a partner booking's undo ([5c]), the pay window's slip for this payment, + extra and ⬆ upgrade sale are Vue's since 7h (t_vue7h)
   ['the pay window\'s slips', '#bkvue-pay [data-pay="slips"]', 'Eve Refund'],
   ['the pay window\'s invoice document', '#bkvue-pay [data-pay="doc"]', 'Eve Refund'],

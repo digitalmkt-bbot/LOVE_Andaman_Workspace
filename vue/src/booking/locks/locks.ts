@@ -13,7 +13,7 @@ export interface SrvLock {
   id: string; version?: number; route_id: string; service_date: string;
   pax: number; pending_pax?: number; released_pax?: number;
   holder_type?: string | null; agent_id?: string | null; holder_name?: string | null;
-  status: string; state?: string; expiry?: string | null; reason?: string | null;
+  status: string; state?: string; expiry?: string | null; /** §lkExpTime · the release time on the expiry day (Thai time) */ expiry_time?: string | null; reason?: string | null;
   group_id?: string | null; parent_id?: string | null; sub_name?: string | null;
   boat_id?: string | null; boat_deal?: string | null; converted_booking_id?: string | null;
   created_at?: string;
@@ -42,7 +42,7 @@ export interface Lock {
   id: string; scope: 'day' | 'bulk' | 'boat'; routeId: string; date: string;
   dateFrom: string; dateTo: string; dow: number[]; releaseDaysBefore: number | null; releaseTime: string;
   holderType: string; holderId: string | null; holderName: string;
-  reason: string; expiry: string; qty: number; used: number; releasedPax: number; usedBy: ByDate<number>; pendQty: number; pendBy: ByDate<number>;
+  reason: string; expiry: string; /** §lkExpTime (main 8f51ea2b) · the release time on the expiry day, '' = end of day */ expiryTime: string; qty: number; used: number; releasedPax: number; usedBy: ByDate<number>; pendQty: number; pendBy: ByDate<number>;
   releasedDates: string[]; status: string; parentId: string | null; subName: string; boatId: string | null;
   isGroup: boolean; departures: number | null; departuresPast: number;
   /** the dates the server has a row for (a bulk lock: its departures) */
@@ -53,12 +53,14 @@ export interface Lock {
   ids: ByDate<string>; vers: ByDate<number | undefined>; version: number | undefined;
 }
 
+/** §lkExpTime · legacy bookingV2LockExpTxt: "2026-12-02 18:00", the date alone when no time (released at the end of the day) */
+export const expTxt = (l: { expiry?: string; expiryTime?: string } | null | undefined): string => (!l || !l.expiry ? '' : l.expiry + (l.expiryTime ? ' ' + l.expiryTime : ''));
 function emptySrv(): Srv { return { rem: {}, pend: {}, room: {}, relAt: {}, overdue: {}, held: {}, holding: {}, alloc: {}, drawn: {}, cap: {} }; }
 function common(r: SrvLock | SrvGroup, id: string): Lock {
   return {
     id, scope: 'day', routeId: r.route_id, date: '', dateFrom: '', dateTo: '', dow: [], releaseDaysBefore: null, releaseTime: '',
     holderType: r.holder_type || (r.agent_id ? 'agent' : 'office'), holderId: r.agent_id || null, holderName: r.holder_name || '',
-    reason: r.reason || '', expiry: ('expiry' in r && r.expiry) || '', qty: 0, used: 0, releasedPax: +(('released_pax' in r && r.released_pax) || 0) || 0, usedBy: {}, pendQty: 0, pendBy: {},
+    reason: r.reason || '', expiry: ('expiry' in r && r.expiry) || '', expiryTime: ('expiry_time' in r && r.expiry_time) || '', qty: 0, used: 0, releasedPax: +(('released_pax' in r && r.released_pax) || 0) || 0, usedBy: {}, pendQty: 0, pendBy: {},
     releasedDates: [], status: 'active', parentId: null, subName: '', boatId: null, isGroup: false, departures: null, departuresPast: 0,
     days: [], srv: emptySrv(), ids: {}, vers: {}, version: r.version,
   };
@@ -108,7 +110,7 @@ export function buildLocks(rows: SrvLock[], groups: SrvGroup[]): Lock[] {
     const L = one(r); out.push(L);
     byKey(subsOf[r.id] || [], 'created_at').forEach((c) => {
       const k = one(c); k.parentId = L.id; k.subName = c.sub_name || ''; k.holderType = L.holderType; k.holderId = L.holderId;
-      k.expiry = L.expiry; out.push(k);
+      k.expiry = L.expiry; k.expiryTime = L.expiryTime; out.push(k);
     });
   });
   groups.forEach((g) => {
@@ -384,7 +386,7 @@ export function dayBox(c: Ctx, dayOff: number, avail: (routeId: string, date: st
       const diff = cut.getTime() - now;
       rel = rel0 ? { kind: 'released' } : diff <= 0 ? { kind: 'overdue' } : diff <= 48 * 3600e3 ? { kind: 'soon', hours: Math.max(1, Math.round(diff / 3600e3)) }
         : { kind: 'at', text: cut.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + ' ' + p2(cut.getHours()) + ':' + p2(cut.getMinutes()) };
-    } else rel = { kind: 'none', text: l.expiry ? 'หมดอายุ ' + l.expiry : '—' };
+    } else rel = { kind: 'none', text: l.expiry ? 'หมดอายุ ' + expTxt(l) : '—' };
     return {
       lock: l, holder: holderName(names, l), holderColor: holderColor(names, l), route: routeName(names, l.routeId), routeColor: routeColor(names, l.routeId), bulk: spans(l),
       qty: l.qty || 0, pend: pd, pendCan: pd ? (free == null ? pd : Math.min(pd, free)) : 0, used: drawnOn(l, all, day), held: poolHold(l, all, day), released: rel0, rel,
@@ -392,7 +394,7 @@ export function dayBox(c: Ctx, dayOff: number, avail: (routeId: string, date: st
   });
   const boats: DayBoatRow[] = boatLocksOn(all, day).filter((l) => routeOnPage(names, l.routeId, c.land)).map((l) => ({
     lock: l, holder: holderName(names, l), holderColor: holderColor(names, l), reason: l.reason, route: routeName(names, l.routeId),
-    boat: (l.boatId && names.boat.get(l.boatId)) || l.boatId || '', cap: boatCap(l, all), overdue: boatOverdue(l, today), expiry: l.expiry || '—',
+    boat: (l.boatId && names.boat.get(l.boatId)) || l.boatId || '', cap: boatCap(l, all), overdue: boatOverdue(l, today), expiry: expTxt(l) || '—',
   }));
   const od = list.filter((l) => overdue(l, day, now) && poolHold(l, all, day) > 0);
   return {
@@ -467,7 +469,7 @@ export function listView(c: Ctx, f: ListFilter, avail: (routeId: string, date: s
       qty: l.qty || 0, pendDates: pds, pendTitle: pds.slice(0, 12).map((x) => x.date + ' · ' + x.n).join('\n') + (pds.length > 12 ? '\n...' : ''),
       usedTot, rounds: rd, pct: offered ? Math.round((usedTot / offered) * 100) : 0,
       left: bulk ? l.qty || 0 : heldRemaining(l, all),
-      rel: cutoffLabel(l, tr, trp) || (l.expiry ? 'หมดอายุ ' + l.expiry : '—'),
+      rel: cutoffLabel(l, tr, trp) || (l.expiry ? 'หมดอายุ ' + expTxt(l) : '—'),
       confirm: can1 > 0 && pd1 ? { date: pd1.date, n: can1 } : null,
       canSub: l.status === 'active' && (bulk ? subRoom(l, today) : unalloc(l, today)) > 0, active: l.status === 'active',
     };
