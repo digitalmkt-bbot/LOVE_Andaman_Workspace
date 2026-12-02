@@ -90,7 +90,10 @@
     /* what a write builds on is the WHOLE bill: a pier's or a van's answer lacks the other piers' extra lines */
     if(view && view.partner && Array.isArray(view.rows) && !view.pier && !view.van_id) bills[addrOf(view)] = view;
   }
-  function drop(){ cache = {}; }
+  /* §vbStaleKeep (2026-12-02): another person's save anywhere (a booking, a check-in: many a minute) emptied the whole cache, so the
+     next draw of this screen (after a cell's save) found nothing and put up "Loading van bills…" over the sheet, which lost its
+     scroll and jumped to the top, then drew again seconds later. Now what is held only turns old: drawn at once, read again behind. */
+  function drop(){ Object.keys(cache).forEach(function(k){ cache[k].at = 0; }); }
 
   /* ── load ── */
   /* §vbTypeKeep (2026-11-29): a read asked before a write lands after it with the figures from before; it is not put in the cache
@@ -474,9 +477,18 @@
       try{ ae.blur(); }catch(_){}
     }
     var se = document.scrollingElement, main = h.closest ? h.closest('.main') : null;
-    var y1 = se ? se.scrollTop : 0, y2 = main ? main.scrollTop : 0;
+    var y1 = se ? se.scrollTop : 0, y2 = main ? main.scrollTop : 0, x1 = se ? se.scrollLeft : 0;
+    /* §vbKeepX (2026-12-02) · staff: "ช้า และเด้ง". The sheet scrolls sideways inside its own box (.vbx-xlw, overflow-x:auto;
+       the overview's .vbx-card too): each save drew a new box at scrollLeft 0, so someone typing in ขาย/คน or further right was
+       thrown back to column A after every cell. The boxes' scroll is kept, matched by class and order. */
+    var boxes = [];
+    try{ [].forEach.call(h.querySelectorAll('.vbx-xlw,.vbx-card'), function(b, i){ if(b.scrollLeft || b.scrollTop) boxes.push([b.className, i, b.scrollLeft, b.scrollTop]); }); }catch(_){}
     h.innerHTML = html;
-    if(se) se.scrollTop = y1; if(main) main.scrollTop = y2;
+    if(se){ se.scrollTop = y1; if(x1) se.scrollLeft = x1; } if(main) main.scrollTop = y2;
+    if(boxes.length){ try{
+      var now = h.querySelectorAll('.vbx-xlw,.vbx-card');
+      boxes.forEach(function(x){ var b = now[x[1]]; if(b && b.className === x[0]){ b.scrollLeft = x[2]; b.scrollTop = x[3]; } });
+    }catch(_){} }
     var keep = k && k !== wrote;
     wroteKey = '';
     if(!k || !h.querySelector) return;
@@ -557,8 +569,18 @@
       var key = viewKey();
       var go = (key === addr) ? (put(addr, v), Promise.resolve()) : load(key).catch(function(){});
       var sib = (_vb.mode !== 'ov' && _vb.van) ? load(address() + '?pier=' + enc(_vb.pier)).catch(function(){}) : null;
-      var ovp = (_vb.mode !== 'ov') ? load(overviewKey()).catch(function(){}) : null;      // the owner chips of the sheet show the overview's figures
-      return Promise.all([go, sib, ovp]).then(function(){ if(onOk) onOk(v); render(); return v; });
+      /* §vbNoWaitOv (2026-12-02): the owner chips of the sheet show the overview's figures, but the overview is every owner's
+         bill of the period (2-3 s on Railway, 2 Dec). The sheet no longer waits for it: it draws when its own read lands, and
+         the chips are drawn again when the overview lands, only if its figures changed and this sheet is still the one shown. */
+      var ovp = null;
+      if(_vb.mode !== 'ov'){
+        var ok0 = overviewKey(), was = cache[ok0] ? JSON.stringify(cache[ok0].view) : '';
+        ovp = load(ok0).then(function(ov){
+          if(!ov || JSON.stringify(ov) === was || overviewKey() !== ok0 || _vb.mode === 'ov' || viewKey() !== key || !cache[key]) return;
+          draw(cache[key].view);
+        }, function(){});
+      }
+      return Promise.all([go, sib]).then(function(){ if(onOk) onOk(v); render(); return v; });
     };
   }
   function refused(title){ return function(e){ O.fail(title, e); render(); return null; }; }
