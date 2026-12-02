@@ -250,3 +250,18 @@ test('parity X: memos keep legacy key order (id) and carry no `date` (the projec
   assert.equal(rt.FL_MEMOS[0].createdDate, '2026-11-22');
   assert.equal('date' in rt.FL_MEMOS[0], false, 'legacy memo has createdDate only');
 });
+
+test('§moPriceFix: a corrected price on a saved stock line asks to move the stock cost only when it differs', () => {
+  const window = { laOps: { enabled: () => false, today: () => '2026-12-02', onChange: () => {} } };
+  const FL_INVENTORY = [{ id: 'inv_y', name: 'โยธกา', cost: 650 }, { id: 'inv_z', name: 'Bolt', cost: 20 }];
+  vm.runInNewContext(SOURCE, { window, FL_INVENTORY, console, Number, String, Object, Array, JSON, Date, Promise, encodeURIComponent, parseFloat, parseInt, Math });
+  const c = window.__laOpsFleetStockCompat;
+  const mo = { items: [{ id: 'l1', price: 650, invId: 'inv_y' }, { id: 'l2', price: 20, invId: 'inv_z' }] };
+  const out = c.memoCostChanges(mo, [
+    { id: 'l1', name: 'โยธกา', price: 690, invId: 'inv_y', recvQty: 1 },
+    { id: 'l2', name: 'Bolt', price: 20, invId: 'inv_z' },
+    { name: 'New', price: 5, invId: 'inv_z' }
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(out)), [{ id: 'inv_y', name: 'โยธกา', from: 650, to: 690 }]);
+  assert.equal(c.memoCostChanges(mo, [{ id: 'l1', name: 'โยธกา', price: 650.3, invId: 'inv_y' }]).length, 0, 'within 0.5 of the stock cost: no question');
+});

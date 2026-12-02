@@ -14222,7 +14222,10 @@ function flViewMemo(moId){
   const _ivmOn = !live && typeof ivmMemoCells==='function';   /* §invMove · คงคลัง + Movement ต่อบรรทัด */
   const itemRows = live
    ? (rowItems.map((it,i)=>{
-      const locked=!!it.invId;
+      /* §moPriceFix (2026-12-02): a line already saved on the memo keeps its id, so its price can be corrected here even
+         after goods are received (the server keeps the received qty). Only a NEW line linked to stock keeps the old lock. */
+      const locked=!!it.invId && !it.id;
+      const recvd=(+it.recvQty||0)>0;
       return `<tr>
       <td style="padding:4px 4px;color:#999;font-size:10px">${String(i+1).padStart(2,'0')}</td>
       <td style="padding:4px 4px">
@@ -14234,7 +14237,9 @@ function flViewMemo(moId){
         ? `<div title="ราคา lock ตาม cost ใน Inventory · ปลดที่หน้า Inventory" style="font-size:11px;text-align:right;font-family:'DM Mono',monospace;color:#8A8880;padding:3px 2px">${(+it.price||0).toLocaleString()} 🔒</div>`
         : `<input type="number" min="0" value="${+it.price||0}" oninput="moLiveSet(${i},'price',this.value)" style="${inp};width:100%;text-align:right;font-family:'DM Mono',monospace">`}</td>
       <td id="molive-line-${i}" style="padding:4px 4px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;width:82px">${((+it.qty||0)*(+it.price||0)).toLocaleString(undefined,{maximumFractionDigits:2})}</td>
-      <td style="padding:4px 2px;width:22px;text-align:center"><button title="ลบรายการ" onclick="moLiveDel(${i})" style="border:none;background:none;color:#C0392B;cursor:pointer;font-size:12px;line-height:1;padding:0">✕</button></td>
+      <td style="padding:4px 2px;width:22px;text-align:center">${recvd
+        ? `<span title="รับของแล้ว ลบไม่ได้ · แก้ราคา/จำนวนในบรรทัดนี้ได้" style="color:#B0ADA5;font-size:11px;cursor:help">🔒</span>`
+        : `<button title="ลบรายการ" onclick="moLiveDel(${i})" style="border:none;background:none;color:#C0392B;cursor:pointer;font-size:12px;line-height:1;padding:0">✕</button>`}</td>
     </tr>`; }).join('')
     + `<tr style="background:#FBFAF7">
       <td style="padding:5px 4px;color:#bbb;font-size:11px">＋</td>

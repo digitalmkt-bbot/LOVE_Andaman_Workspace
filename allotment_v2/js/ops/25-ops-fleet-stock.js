@@ -892,6 +892,38 @@
     }).catch(function(e){ O.fail('Could not cancel memo', e); return null; });
   });
 
+  /* §moPriceFix (2026-12-02): a saved line's price can now be corrected in the live edit (also after receiving). When the
+     new price of a stock-linked line differs from that item's cost in stock, ask whether the stock cost should follow:
+     the stock cost is what stock value and the next issues are priced at (issues already made keep their cost). */
+  function memoCostChanges(mo, lines){
+    var inv = listInventory();
+    var seen = {};
+    return (lines || []).map(function(l){
+      var itemId = l.invId || l.itemId;
+      if(!l.id || !itemId || seen[itemId]) return null;
+      var was = (mo.items || []).find(function(x){ return x && x.id === l.id; });
+      if(!was || Math.abs(num(was.price) - num(l.price)) < 0.005) return null;
+      var item = inv.find(function(x){ return x && x.id === itemId; });
+      if(!item || Math.abs(num(item.cost) - num(l.price)) <= 0.5) return null;
+      seen[itemId] = true;
+      return { id: itemId, name: item.name || l.name, from: num(item.cost), to: num(l.price) };
+    }).filter(Boolean);
+  }
+  function askStockCost(list, memoNo){
+    (list || []).reduce(function(p, c){
+      return p.then(function(){
+        var fmtN = function(n){ return Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 }); };
+        if(!confirm('ราคา ' + c.name + ' ในใบ ' + (memoNo || '') + ' เป็น ' + fmtN(c.to) + ' แต่ต้นทุนในคลังเป็น ' + fmtN(c.from) +
+          '\n\nปรับต้นทุนในคลังเป็น ' + fmtN(c.to) + ' ด้วยไหม?\n(ใช้คิดมูลค่าสต็อกและการเบิกครั้งต่อไป · รายการที่เบิกไปแล้วไม่เปลี่ยน)')) return null;
+        return O.queue(function(){ return O.patch('/v1/fleet/stock-items/' + enc(c.id), { cost: Math.max(0, c.to) }); }).then(function(r){
+          upsertInventory(r);
+          O.wrote('fleet-stock-edit');
+          if(typeof window.flShowToast === 'function') window.flShowToast('ปรับต้นทุน ' + c.name + ' เป็น ' + fmtN(c.to) + ' แล้ว');
+        }).catch(function(e){ O.fail('Could not update the stock cost', e); });
+      });
+    }, Promise.resolve());
+  }
+
   /* legacy moLiveSave (05-fleet.js): the memo detail's live edit of its lines. Same checks and toasts, then
      PATCH /v1/fleet/memos/{id} {lines}. The totals, discount and VAT are the server's (computed from the lines), so the
      browser's own sum is not sent. The edit stays open when the server refuses (for example a line with stock received). */
@@ -911,6 +943,7 @@
       return null;
     }
     var lines = toMemoBody({ items: clean, memoType: mo.memoType }, true).lines;
+    var costAsk = memoCostChanges(mo, clean);
     return O.queue(function(){
       return O.patch('/v1/fleet/memos/' + enc(mo.id), { lines: lines });
     }).then(function(res){
@@ -922,6 +955,7 @@
       try{ if(mo.maintId && typeof window.flRenderMaintDetail === 'function') window.flRenderMaintDetail(mo.maintId); }catch(_){}
       try{ if(typeof window.flRenderMemos === 'function') window.flRenderMemos(); }catch(_){}
       if(typeof window.flViewMemo === 'function') window.flViewMemo(id);
+      if(costAsk.length) setTimeout(function(){ askStockCost(costAsk, mo.no); }, 50);
       return res;
     }).catch(function(e){ O.fail('Could not save the memo lines', e); return null; });
   });
@@ -1064,6 +1098,7 @@
   O.fleetStock = api;
   window.laOpsFleetStock = api;
   window.__laOpsFleetStockCompat = {
+    memoCostChanges: memoCostChanges,
     normalizeWarehouse: normalizeWarehouse,
     fromServerStockItem: fromServerStockItem,
     fromServerConsumable: fromServerConsumable,
