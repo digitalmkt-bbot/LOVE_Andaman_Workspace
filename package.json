@@ -42,6 +42,7 @@
     "test:pjstale": "node test/ui/t_pjstale.mjs",
     "test:flboard": "node test/ui/t_flboard.mjs",
     "test:vbdrop": "node test/ui/t_vbdrop.mjs",
+    "test:vbkeepx": "node test/ui/t_vbkeepx.mjs",
     "test:cklive": "node test/ui/t_cklive.mjs",
     "test:pjwb": "node test/ui/t_pjwb.mjs",
     "test:pjwbsave": "node test/ui/t_pjwbsave.mjs",
