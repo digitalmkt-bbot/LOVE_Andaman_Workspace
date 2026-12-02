@@ -14971,24 +14971,19 @@ function bkNatTH(t,k){
    ช่องสัญชาติตามสัดส่วนที่จองมา เพราะไม่มีทางรู้ว่าคนที่หายไปสัญชาติไหน   */
 /* §pkNat · คืนสองชุด · o = ตามช่องราคาที่ขาย (ของเดิม) · o.n = ตามสัญชาติจริง
    ทั้งสองชุดผ่านการปัดเศษแบบเดียวกัน จะได้เทียบกันได้ตรง ๆ ว่าต่างกันกี่หัว/กี่บาท */
-function pcPax(date,bid,pier){
-  var Z=function(){ return {ad_th:0,chd_th:0,inf_th:0,foc_th:0,ad_fr:0,chd_fr:0,inf_fr:0,foc_fr:0,tot:0}; };
-  var o=Z(), n=Z(), exact=0, anyNat=false;
-  ckBksOn(date).forEach(function(b){   /* §pcFast */
-    if(['cancelled','rejected','cancelled_weather'].indexOf(b.status)>=0) return;
-    var t=(typeof ckTripOn==='function')?ckTripOn(b,date):null; if(!t) return;
-    var rt=(typeof getRoute==='function')?getRoute(t.routeId):null;
-    if(!rt || (rt.pier||'')!==pier) return;
-    var O=(typeof bkOpsRead==='function')?bkOpsRead(b,date):(b.ops||{});
-    if((O.boatId||t.charterBoatId||'')!==bid) return;
-    if(typeof pckVoidInfo==='function' && pckVoidInfo(b,date,t)) return;
+/* §pkFl (2026-12-02) · ส่วนของ "ใบเดียว" ใน pcPax แยกออกมา · ยังไม่ปัดเศษ
+   pcPax บวกทุกใบของลำแล้วค่อยปัด (เหมือนเดิมทุกอย่าง) · รายการ booking หลังตัวเลขในหน้าตั๋วอุทยาน (pkFlOpen) ใช้ตัวนี้รายใบ
+   คืน null = ใบนี้ไม่นับ (ยกเลิกทั้งใบหน้างาน / ไม่มีใครขึ้นเรือ) */
+function pcPaxBk(b,date,t){
+  var Z=function(){ return {ad_th:0,chd_th:0,inf_th:0,foc_th:0,ad_fr:0,chd_fr:0,inf_fr:0,foc_fr:0}; };
+  var o=Z(), n=Z();
+    if(typeof pckVoidInfo==='function' && pckVoidInfo(b,date,t)) return null;
     var px=t.pax||{};
     var booked=(typeof ckBookedPax==='function')?ckBookedPax(t):0;
     var real=(typeof pckOnBoard==='function')?pckOnBoard(b,date,booked):booked;
-    if(!real) return;                       /* ทั้งใบไม่ได้ไป · ไม่ต้องซื้อตั๋วให้ */
+    if(!real) return null;                  /* ทั้งใบไม่ได้ไป · ไม่ต้องซื้อตั๋วให้ */
     var ratio=booked?(real/booked):0;
-    exact+=real;
-    if(bkNatHas(t) || bkNatLeadCap(b,t)) anyNat=true;   /* §natLead · ชุดสัญชาติจริงต่างจากแถวราคา */
+    var anyNat=!!(bkNatHas(t) || bkNatLeadCap(b,t));   /* §natLead · ชุดสัญชาติจริงต่างจากแถวราคา */
     /* §pkLostType (2026-10-04) · หักคนที่ไม่ได้ไป "ตามประเภทที่หน้าท่าบันทึกไว้" ก่อน
        ผู้ใช้แจ้ง "ยอดคนไทยผิด ไม่มี INF" · Hermetis 4 ต.ค. ใบ ผญ ไทย 2 · เด็กไทย 2 · INF ไทย 1
        หน้าท่ายกเลิก INF 1 คน (paxBreak ระบุชัดว่าเป็น INF) ขึ้นเรือจริง 4
@@ -15019,6 +15014,21 @@ function pcPax(date,bid,pier){
       n[k+'_th'] += th * f;
       n[k+'_fr'] += Math.max(0, all-th) * f;
     });
+  return {o:o, n:n, real:real, anyNat:anyNat};
+}
+function pcPax(date,bid,pier){
+  var Z=function(){ return {ad_th:0,chd_th:0,inf_th:0,foc_th:0,ad_fr:0,chd_fr:0,inf_fr:0,foc_fr:0,tot:0}; };
+  var o=Z(), n=Z(), exact=0, anyNat=false;
+  ckBksOn(date).forEach(function(b){   /* §pcFast */
+    if(['cancelled','rejected','cancelled_weather'].indexOf(b.status)>=0) return;
+    var t=(typeof ckTripOn==='function')?ckTripOn(b,date):null; if(!t) return;
+    var rt=(typeof getRoute==='function')?getRoute(t.routeId):null;
+    if(!rt || (rt.pier||'')!==pier) return;
+    var O=(typeof bkOpsRead==='function')?bkOpsRead(b,date):(b.ops||{});
+    if((O.boatId||t.charterBoatId||'')!==bid) return;
+    var R=pcPaxBk(b,date,t); if(!R) return;
+    exact+=R.real; if(R.anyNat) anyNat=true;
+    PC_PK.forEach(function(k){ o[k]+=R.o[k]; n[k]+=R.n[k]; });
   });
   /* ปัดทีเดียวตอนท้าย · ปัดรายใบแล้วบวกกัน ยอดรวมจะเพี้ยนจากหัวจริง
      เศษที่เหลือยกให้ฝั่งต่างชาติ · ตั๋วฝั่งนั้นแพงกว่า เตรียมเงินเผื่อดีกว่าไปขาดที่ด่าน */
@@ -58777,7 +58787,8 @@ function pkTkData(date, pier){
                    booked:(+B.pax||0),
                    people:people, miss:miss, missTot:missTot,
                    orphan:orphan,          /* §pkTk9 · ชื่อที่เกินหัวหลังยกเลิก */
-                   byNat:!!(P&&P.hasNat) });
+                   byNat:!!(P&&P.hasNat),
+                   bks:B.bks });   /* §pkFl · ใบจองของลำ (จาก poBoats) · รายการหลังตัวเลข */
   });
   return order;
 }
@@ -59772,6 +59783,101 @@ function pkFocTipTxt(F, k, bn){
       return '• '+nm+(B.dep?(' ('+B.dep+')'):'')+(F.f.id==='all'&&rn?(' · '+rn):'')+' — '+r.p8[k]; }).join('\n');
   }catch(_){ return ''; }
 }
+/* ══ §pkFl (2026-12-02) · owner (ชี้ FOC ตช แล้วขึ้นแค่ชื่อลำ) "อันนี้รายการที่ขึ้น เราอยากเห็น ให้เหมือนในหน้า by trip date" ══════
+   แถวยอดจริงของวัน · กดตัวเลขช่องไหนก็ได้ (ผญ/เด็ก/ต่ำกว่า 3/FOC/รวม · ไทย/ตช) → แผงรายการ booking ที่อยู่หลังตัวเลขนั้น
+   แถวหน้าตาเดียวกับตาราง By trip date (ใช้ CSS ชุดเดียวกัน bookingV2Tab2Style) · แบ่งแถบตามลำ · ช่องประเภทที่กดขึ้นเป็นป้ายแดง
+   จำนวนต่อใบคิดแบบเดียวกับตัวเลขของลำ (pcPaxBk · หัวที่ขึ้นเรือจริง · ไทย/ตช ชุดเดียวกับ pax8) แล้วปัดรายใบ
+   ชี้ยังขึ้น tooltip ชื่อลำแบบเดิม (§pkFocTip) · กดแถว = เปิดใบจอง · Esc / กดข้างนอก / ✕ = ปิด */
+var _pkFlF={};   /* famId → F ของรอบวาดล่าสุด (เติมใน famRow) */
+function pkFlCell(k, v){ return '<span class="pkfl-hit">'+v+'</span>'; }
+function pkFlClose(){ var d=document.getElementById('pkfl-pop'); if(d) d.remove(); document.querySelectorAll('.pk3-mx td.pkfl-on').forEach(function(x){ x.classList.remove('pkfl-on'); }); }
+function pkFlOpen(famId, k, td){
+  var esc=function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+  var F=_pkFlF[famId]; if(!F) return;
+  var was=document.getElementById('pkfl-pop'), same=was && was.getAttribute('data-k')===famId+'|'+k;
+  pkFlClose(); if(same) return;   /* กดช่องเดิมซ้ำ = ปิด */
+  if(!document.getElementById('pkfl-t2-style') && typeof bookingV2Tab2Style==='function'){
+    var h=document.createElement('div'); h.innerHTML=bookingV2Tab2Style(); var st=h.querySelector('style'); if(st){ st.id='pkfl-t2-style'; document.head.appendChild(st); } }
+  var date=_poDate;
+  var sum=/^_/.test(k), nat=sum?k.slice(1):k.split('_')[1], typ=sum?'':k.split('_')[0];
+  var keys=sum?['ad','chd','inf','foc'].map(function(x){ return x+'_'+nat; }):[k];
+  var boats=[], nBk=0;
+  (F.by||[]).forEach(function(r){
+    var B=r.x.B; if(!(+(sum?(r.p8['_'+nat]):r.p8[k])||0)) return;
+    var useN=!!B.byNat;   /* ชุดเดียวกับ pax8 */
+    var rows=[], tot=0;
+    (B.bks||[]).forEach(function(x){ if(x.secondary) return;
+      var R=pcPaxBk(x.b,date,x.t); if(!R) return; var S=useN?R.n:R.o;
+      var v=keys.reduce(function(s,q){ return s+(+S[q]||0); },0); if(v<0.01) return;
+      var c=Math.max(1,Math.round(v)); rows.push({b:x.b,t:x.t,c:c}); tot+=c; });
+    if(!rows.length) return;
+    rows.sort(function(a,b){ return b.c-a.c || String(a.b.voucherRef||'').localeCompare(String(b.b.voucherRef||'')); });
+    boats.push({x:r.x, rows:rows, tot:tot, fig:+(sum?r.p8['_'+nat]:r.p8[k])||0}); nBk+=rows.length;
+  });
+  boats.sort(function(a,b){ return b.fig-a.fig; });
+  var lbl=(typeof PKFT_LBL!=='undefined'&&PKFT_LBL[k])||k, fig=+F.s[k]||0;
+  var cols=['ad','chd','inf','foc'];
+  var head='<thead><tr><th class="t2-vc">Voucher</th><th class="t2-ag">Agency</th><th class="t2-cu">Customer (lead)</th>'
+    +cols.map(function(c){ return '<th class="t2-c'+(c===typ?' pkfl-hc':'')+'">'+c.toUpperCase()+'</th>'; }).join('')
+    +(sum?'<th class="t2-c pkfl-hc">'+esc(lbl)+'</th>':'')
+    +'<th>Time</th><th class="t2-pk">Pickup</th><th class="t2-zn">Zone</th><th>Special request</th><th class="t2-c"></th></tr></thead>';
+  var nCol=11+(sum?1:0);
+  var body=boats.map(function(G){ var B=G.x.B, rn=(G.x.g.route&&G.x.g.route.name)||G.x.g.rid, col=(typeof pk2BoatCol==='function')?pk2BoatCol(B.bid):'#185FA5';
+    var bn=String((B.boat&&B.boat.name)||B.bid);
+    var band='<tr class="t2-pband pkfl-band" style="--pc:'+col+'"><td colspan="3" class="pl"><div class="pw"><span class="pkfl-bn" style="background:'+col+';color:'+(typeof bookingV2ContrastInk==='function'?bookingV2ContrastInk(col):'#fff')+'">'+esc(bn)+'</span><span class="pt">'+esc(B.dep||'')+' · '+esc(rn)+'</span></div></td>'
+      +cols.map(function(c){ return '<td class="pp'+(c===typ?' pkfl-bc':' z')+'">'+(c===typ?G.fig:'')+'</td>'; }).join('')
+      +(sum?'<td class="pp pkfl-bc">'+G.fig+'</td>':'')
+      +'<td colspan="5" class="pr"><div class="pw"><span class="pb">'+G.rows.length+' booking</span>'+(G.tot!==G.fig?'<span class="pkfl-rd" title="ยอดของลำปัดเศษรวมทีเดียว · รายใบปัดทีละใบ">รายใบรวม '+G.tot+'</span>':'')+'</div></td></tr>';
+    return band+G.rows.map(function(R){ var b=R.b, t=R.t, px=t.pax||{};
+      var bk=function(c){ return (+px[c]||0)+(+px[c+'_th']||0)+(+px[c+'_fr']||0); };
+      var ag=(typeof sbGetAgent==='function'&&b.agentId)?sbGetAgent(b.agentId):null, ac=(ag&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'';
+      var agCell=ag?'<div title="'+esc(ag.name)+'" style="background:'+ac+';color:'+(typeof bookingV2ContrastInk==='function'?bookingV2ContrastInk(ac):'#000')+';margin:2px 3px;padding:11px 11px;border-radius:8px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px;box-shadow:0 1px 2px rgba(0,0,0,.10)">'+esc(ag.name)+'</div>':'<span class="t2-dim">—</span>';
+      var ar=(typeof bookingV2GetArea==='function'&&b.pickupAreaId)?bookingV2GetArea(b.pickupAreaId):null;
+      var note=String(b.notes||b.note||'').trim(), pk=b.hotelName||b.pickup||'';
+      return '<tr class="t2-row" onclick="pkFlClose();bookingV2OpenDetail(\''+esc(b.id)+'\')" title="กดเพื่อเปิดใบจอง">'
+        +'<td><span class="t2-mono t2-vch" title="'+esc(b.voucherRef||b.id)+'">'+esc(b.voucherRef||b.id)+'</span></td>'
+        +'<td class="t2-ag" style="'+(ag?'padding:0':'')+'">'+agCell+'</td>'
+        +'<td class="t2-cu"><span class="t2-lead" title="'+esc(b.leadPax||'')+'">'+esc(b.leadPax||'—')+'</span></td>'
+        +cols.map(function(c){ if(c===typ) return '<td class="t2-c t2-mono">'+pkFlCell(k,R.c)+'</td>'; var v=bk(c); return '<td class="t2-c t2-mono">'+(v?(c==='foc'?'<span style="color:#A32D2D">'+v+'</span>':v):'<span class="t2-dim">0</span>')+'</td>'; }).join('')
+        +(sum?'<td class="t2-c t2-mono">'+pkFlCell(k,R.c)+'</td>':'')
+        +'<td class="t2-mono t2-tm">'+esc(t.pickupTime||'—')+'</td>'
+        +'<td class="t2-pk">'+(pk?'<span class="t2-pickcell" title="'+esc(pk)+'">'+esc(pk)+'</span>':'<span class="t2-dim">—</span>')+'</td>'
+        +'<td>'+(ar&&ar.name?esc(ar.name):'<span class="t2-dim">—</span>')+'</td>'
+        +'<td class="t2-req">'+(note?'<div class="t2-note" title="'+esc(note)+'">'+esc(note)+'</div>':'<span class="t2-dim">—</span>')+'</td>'
+        +'<td class="t2-c"><button class="t2-vcbtn" onclick="event.stopPropagation();pkFlClose();bookingV2OpenDetail(\''+esc(b.id)+'\')" title="Voucher · ดูรายละเอียด booking" aria-label="Voucher">VC</button></td></tr>'; }).join('');
+  }).join('');
+  if(!body) body='<tr><td colspan="'+nCol+'" class="pkfl-empty">ไม่มี booking ที่นับอยู่ในตัวเลขนี้</td></tr>';
+  var dd=new Date(date+'T12:00:00'), MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var rid1=boats.length?boats[0].x.g.rid:'';
+  var d=document.createElement('div'); d.id='pkfl-pop'; d.setAttribute('data-k',famId+'|'+k);
+  d.innerHTML='<div class="pkfl-h"><b>'+esc(lbl)+' · '+fig+' คน</b><small>'+boats.length+' ลำ · '+nBk+' booking · '+esc(F.f.id==='all'?'ทุกเส้นทาง':F.f.n)+' · '+dd.getDate()+' '+MO[dd.getMonth()]+'</small><span class="sp"></span>'
+    +'<button type="button" onclick="pkFlClose();tcxGoByTrip(\''+esc(rid1)+'\',\''+esc(date)+'\')">เปิดใน By trip &#8599;</button><button type="button" class="x" aria-label="ปิด" onclick="pkFlClose()">&#10005;</button></div>'
+    +'<div class="pkfl-b"><div class="t2-listcard"><div class="t2-tblscroll"><table class="t2-mtbl">'+head+'<tbody>'+body+'</tbody></table></div></div></div>'
+    +'<div class="pkfl-f">กดแถว = เปิดใบจอง · ตัวเลขแดง = '+esc(lbl)+' ของใบนั้น (หัวที่ขึ้นเรือจริง)</div>';
+  document.body.appendChild(d);
+  td.classList.add('pkfl-on');
+  var r=td.getBoundingClientRect(), W=Math.min(1200, window.innerWidth-24); d.style.width=W+'px';
+  d.style.left=Math.max(12, Math.min(window.innerWidth-W-12, r.left+r.width/2-W/2))+'px';
+  var top=r.bottom+8, room=window.innerHeight-top-12;
+  if(room<260){ top=Math.max(12, r.top-8-Math.min(d.offsetHeight, window.innerHeight*0.7)); room=r.top-20; }
+  d.style.top=top+'px'; d.querySelector('.pkfl-b').style.maxHeight=Math.max(200, room-100)+'px';
+  var tip=document.getElementById('pkft-pop'); if(tip) tip.remove();
+}
+(function(){ try{ if(document.getElementById('pkfl-css')) return; var st=document.createElement('style'); st.id='pkfl-css';
+  st.textContent='.pk3-mx tr.fm td.pkft{cursor:pointer}.pk3-mx tr.fm td.pkfl-on{outline:2px solid #14233F;outline-offset:-2px;border-radius:6px;background:#fff!important}'
+   +'#pkfl-pop{position:fixed;z-index:100060;background:#fff;border-radius:14px;box-shadow:0 18px 48px rgba(16,24,40,.22),0 0 0 1px rgba(16,24,40,.06);overflow:hidden;font-family:Inter,"Noto Sans Thai",system-ui,sans-serif;display:flex;flex-direction:column}'
+   +'#pkfl-pop .pkfl-h{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#14233F;color:#fff}#pkfl-pop .pkfl-h b{font-size:15px}#pkfl-pop .pkfl-h small{opacity:.72;font-size:12px}#pkfl-pop .pkfl-h .sp{flex:1}'
+   +'#pkfl-pop .pkfl-h button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:6px 11px;font:600 12px Inter,"Noto Sans Thai",sans-serif;cursor:pointer}#pkfl-pop .pkfl-h button:hover{background:rgba(255,255,255,.22)}#pkfl-pop .pkfl-h .x{font-size:14px;padding:4px 9px}'
+   +'#pkfl-pop .pkfl-b{overflow:auto}#pkfl-pop .t2-listcard{margin:0;border-radius:0;box-shadow:none}#pkfl-pop .t2-tblscroll{overflow:visible;max-height:none}#pkfl-pop table.t2-mtbl{width:100%}'
+   +'#pkfl-pop thead th{position:sticky;top:0;z-index:2}#pkfl-pop th.pkfl-hc{color:#A32D2D}#pkfl-pop td.t2-req{max-width:220px;white-space:normal}'
+   +'#pkfl-pop .pkfl-hit{display:inline-block;min-width:24px;padding:2px 7px;border-radius:7px;background:#FCEBEB;color:#A32D2D;font-weight:700}'
+   +'#pkfl-pop tr.pkfl-band>td{background:#F4F6FA}#pkfl-pop .pkfl-bn{font-weight:700;border-radius:7px;padding:3px 10px;font-size:13px;margin-right:8px}#pkfl-pop td.pkfl-bc{color:#A32D2D;font-weight:800}'
+   +'#pkfl-pop .pkfl-rd{font-size:11px;color:#8A6D1E;margin-left:8px}#pkfl-pop .pkfl-empty{padding:22px;text-align:center;color:#64748B}'
+   +'#pkfl-pop .pkfl-f{padding:9px 16px;font-size:12px;color:#64748B;border-top:1px solid #EEF1F5}';
+  document.head.appendChild(st);
+  document.addEventListener('keydown',function(ev){ if(ev.key==='Escape' && document.getElementById('pkfl-pop')) pkFlClose(); });
+  document.addEventListener('mousedown',function(ev){ var d=document.getElementById('pkfl-pop'); if(!d) return; if(d.contains(ev.target)) return; if(ev.target.closest && ev.target.closest('td.pkft')) return; pkFlClose(); },true);
+}catch(_){} })();
 function pkSetFamF(id){ _pkSetFamF=String(id||'all'); _pkSetMenu=false; renderPierPark(); }
 var _pkSetD=null;
 var _pkSetDate='';
@@ -60135,11 +60241,11 @@ function pk3Body(flat, TY, TYM, ro){
     return TY.map(function(T,i){ return '<td class="n sv'+tySep(T,i)+'" title="'+tt+' · '+e(T.n)+'">'+n0(SB.o[T.k]||0)+'</td>'; }).join('')+'<td class="n sum sv" title="'+tt+'">'+n0(SB.t)+'</td>'; };
   var famOfSet=function(S){ try{ return S.rid?pk2FamOf(S.rid).id:''; }catch(_){ return ''; } };
   /* §pkSets3 · แถวยอดจริง · เลือกเส้นทางแล้วเหลือแถวของเส้นทางนั้น (กับแถวรวม) · กดแถวก็เลือกได้เหมือนชิป */
-  var famRow=function(F){ var on=(_pkSetFamF===F.f.id);
+  var famRow=function(F){ var on=(_pkSetFamF===F.f.id); _pkFlF[F.f.id]=F;   /* §pkFl */
     return '<tr class="fm'+(on?' sel':'')+'" onclick="pkSetFamF(\''+e(F.f.id)+'\')" title="กดเพื่อกรองเรือตามโปรแกรมนี้">'
       +'<td class="rt"><span class="fn"><i style="background:'+F.f.c+'"></i>'+e(F.f.n)+'<em>'+F.n+' ลำ</em>'+(on&&F.f.id!=='all'?'<u>กรองอยู่</u>':'')+'</span></td>'
       +GO.map(function(k,i){ var v=F.s[k]||0, tip=v?pkFocTipTxt(F,k,bn):'';
-          return '<td class="n'+((i===0||i===5)?' sep':'')+(/^_/.test(k)?' sum':'')+(tip?' pkft':'')+'"'+(tip?(' data-tip="'+e(tip)+'" title="'+e(tip)+'"'):'')+'>'+n0(v)+'</td>'; }).join('')+'<td class="n sum">'+F.t+'</td>'
+          return '<td class="n'+((i===0||i===5)?' sep':'')+(/^_/.test(k)?' sum':'')+(tip?' pkft':'')+'"'+(tip?(' data-tip="'+e(tip+'\n· กดเพื่อดูรายการ booking')+'" title="'+e(tip)+'" onclick="event.stopPropagation();pkFlOpen(\''+e(F.f.id)+'\',\''+k+'\',this)"'):'')+'>'+n0(v)+'</td>'; }).join('')+'<td class="n sum">'+F.t+'</td>'
       +setTds(setBy(function(S){ return F.f.id==='all' || famOfSet(S)===F.f.id; }))   /* §pkSets8 */
       +'<td class="n">'+n0(F.u)+'</td><td class="n'+(F.l?' left':'')+'">'+n0(F.l)+'</td></tr>'+cxRow(F.cx, F.f.id==='all'?'ทั้งวัน':'ทั้งเส้น'); };
   var famRows='<tr class="fh"><td colspan="'+(TY.length+15)+'">ยอดจริงของวัน · ทุกลำ'+(_pkSetFamF==='all'?' แยกตามเส้นทาง':(' · '+e(FSEL.f.n)))+(pkSets(date).length?' · ใต้ "ชุดนี้" = รวมในชุดที่บันทึกแล้ว':'')+'</td></tr>'
