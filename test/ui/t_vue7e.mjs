@@ -418,9 +418,8 @@ async function sameLock(name, opt = {}) {
   await page.waitForTimeout(1000);
   const st = await state(), open = await page.evaluate(() => !!document.querySelector('.bkvue-lk-form'));
   await logSkipped(page, name);
-  if (after) { const readV = await settle(page, '#bkvue-host'); // the new lock shows only in the holder list, left out below: no 'legacy changed' check
-    void L0; sameAfter(ok, name, { La, Va: await drawn('#bkvue-host'), expect: opt.expect, readL, readV,
-    omit: { re: /^No seat lock on this day$|held · the holders are on the Seat Locks tab$/, why: 'the Seat Lock card holder list (Vue GAP: legacy names each holder from its own lock records, Vue shows the held seats of the server)' } }); }
+  if (after) { const readV = await settle(page, '#bkvue-host'); // the new lock shows in the Seat Lock card's holder list, drawn alike since §vue7m
+    void L0; sameAfter(ok, name, { La, Va: await drawn('#bkvue-host'), expect: opt.expect, readL, readV }); }
   ok(Ls.length > 0 && reqStr(Ls) === reqStr(st.sent), name + ' · the same request: ' + reqStr(st.sent) + (reqStr(Ls) === reqStr(st.sent) ? '' : '\n        legacy: ' + reqStr(Ls)));
   if (opt.refused) ok(open && !st.wrote.length && st.fails.length === 1, name + ' · refused: the red toast (' + st.fails.join(' / ') + '), the form stays, nothing written');
   else ok(!open && st.wrote.includes('seat_lock') && st.reads.some((x) => /^GET \/operations\/by-trip/.test(x)), name + ' · after the yes: the form closed, wrote seat_lock, the day read again');

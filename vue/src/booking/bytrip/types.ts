@@ -171,7 +171,8 @@ export interface TourSale {
 export interface RouteInfo {
   id: string; name: string; kind?: string | null; pier?: string | null; family_id?: string | null; color?: string | null;
   sort?: number | null; times?: string[] | null;
-  days?: { date?: string; service_date?: string; open: boolean; source?: string }[];
+  /** the day's calendar: the server answers an object keyed by date ({open, source}); a list is read too */
+  days?: { date?: string; service_date?: string; open: boolean; source?: string }[] | Record<string, { open: boolean; source?: string }>;
 }
 export interface FamilyInfo { id: string; name: string; color?: string | null; sort?: number }
 
@@ -182,7 +183,7 @@ export interface AvailRow {
   deployments?: { boat_id: string; capacity: number; chartered: boolean }[];
 }
 
-export interface Named { name: string; color?: string | null; /** a boat's home pier (GET /v1/boats pier) */ pier?: string | null; /** an agent's billing term (invoice / proforma / cot / bt …) */ payType?: string | null }
+export interface Named { name: string; color?: string | null; /** a boat's home pier (GET /v1/boats pier) */ pier?: string | null; /** an agent's billing term (invoice / proforma / cot / bt …) */ payType?: string | null; /** §vue7m · an agent's salesperson (GET /v1/agents sales_id) */ sales?: string | null }
 export interface VanInfo { name: string; plate?: string | null; driver?: string | null; phone?: string | null; /** §vue7c · seats, owner (partner) */ capacity?: number; ownership?: string | null }
 export interface AreaInfo { name: string; zone?: string | null; /** §vue7g · the zone picker's grey suffix (GET /v1/pickup-areas region) */ region?: string | null }
 

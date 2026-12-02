@@ -13,7 +13,10 @@ export function byTripCss(src?: string): string {
   if (src === undefined && cached !== null) return cached;
   let text = '';
   try {
-    const s = src ?? (typeof window.bookingV2RenderTab2 === 'function' ? Function.prototype.toString.call(window.bookingV2RenderTab2) : '');
+    // §vue7m · main moved the <style> out of bookingV2RenderTab2 into bookingV2Tab2Style (§pkFl): read that one first
+    const fn = (f: unknown): string => (typeof f === 'function' ? Function.prototype.toString.call(f) : '');
+    let s = src ?? fn(window.bookingV2Tab2Style);
+    if (src === undefined && s.indexOf(OPEN) < 0) s = fn(window.bookingV2RenderTab2);
     const a = s.indexOf(OPEN);
     const b = a >= 0 ? s.indexOf(CLOSE, a + OPEN.length) : -1;
     if (a >= 0 && b > a) text = s.slice(a + OPEN.length, b);
@@ -45,5 +48,19 @@ export function boatPickCss(src?: string): string {
     }
   } catch { text = ''; }
   if (src === undefined) bpkCached = text;
+  return text;
+}
+
+/* §vue7m · the sales-login header's stylesheet: legacy bookingV2SalesHeadCss() returns a static <style> text scoped to
+   `#view-booking `; Vue reads it once and renames the scope to its own page (`#view-booking-vue `). */
+let shCached: string | null = null;
+export function salesHeadCss(src?: string): string {
+  if (src === undefined && shCached !== null) return shCached;
+  let text = '';
+  try {
+    const s = src ?? (typeof window.bookingV2SalesHeadCss === 'function' ? String(window.bookingV2SalesHeadCss()) : '');
+    text = s.replace(/^\s*<style[^>]*>/, '').replace(/<\/style>\s*$/, '').split('#view-booking ').join('#view-booking-vue ');
+  } catch { text = ''; }
+  if (src === undefined) shCached = text;
   return text;
 }

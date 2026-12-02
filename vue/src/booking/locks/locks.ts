@@ -20,7 +20,13 @@ export interface SrvLock {
   drawn_pax?: number; used_pax?: number | null; remaining_pax?: number; held_pax?: number | null;
   allocated_pax?: number; sub_group_room?: number; holding?: boolean;
   release_at?: string | null; overdue?: boolean; boat_capacity?: number | null;
+  /** §vue7m · with include=log: the lock's events (a draw names its booking and trip day) */
+  log?: SrvLogLine[];
 }
+export interface SrvLogLine { day?: string; at?: string; type: string; qty?: number; by?: string; note?: string; trip_date?: string | null; booking_id?: string | null; imported?: boolean }
+/** ops/30 logLine (what By trip reads of it) */
+export interface LogLine { type: string; qty: number; bookingId: string; tripDate: string }
+const logLine = (e: SrvLogLine): LogLine => ({ type: e.type, qty: +(e.qty ?? 0) || 0, bookingId: e.booking_id || '', tripDate: e.trip_date || '' });
 export interface SrvGroup {
   id: string; version?: number; route_id: string; holder_type?: string | null; agent_id?: string | null; holder_name?: string | null;
   date_from: string; date_to: string; weekdays?: number[]; pax: number;
@@ -51,6 +57,8 @@ export interface Lock {
   /** §vue4c · the write's target (ops/30 opsIds / opsVers / opsVersion): the server lock id of each day, its version, and the
       version of the lock itself (a bulk lock: the group's) */
   ids: ByDate<string>; vers: ByDate<number | undefined>; version: number | undefined;
+  /** §vue7m · the lock's log as read with include=log (a bulk lock / sub-group: its departures' lines, ops/30 K4) */
+  log: LogLine[];
 }
 
 /** §lkExpTime · legacy bookingV2LockExpTxt: "2026-12-02 18:00", the date alone when no time (released at the end of the day) */
@@ -63,6 +71,7 @@ function common(r: SrvLock | SrvGroup, id: string): Lock {
     reason: r.reason || '', expiry: ('expiry' in r && r.expiry) || '', expiryTime: ('expiry_time' in r && r.expiry_time) || '', qty: 0, used: 0, releasedPax: +(('released_pax' in r && r.released_pax) || 0) || 0, usedBy: {}, pendQty: 0, pendBy: {},
     releasedDates: [], status: 'active', parentId: null, subName: '', boatId: null, isGroup: false, departures: null, departuresPast: 0,
     days: [], srv: emptySrv(), ids: {}, vers: {}, version: r.version,
+    log: 'log' in r && Array.isArray(r.log) ? r.log.map(logLine) : [],
   };
 }
 /* the server's numbers for one row, kept by date (ops/30 srvOf) */
@@ -123,6 +132,7 @@ export function buildLocks(rows: SrvLock[], groups: SrvGroup[]): Lock[] {
     deps.forEach((r) => {
       const d = r.service_date, drawn = +(r.drawn_pax ?? 0) || 0;
       srvOf(G, d, r);
+      if (Array.isArray(r.log)) r.log.forEach((e) => G.log.push(logLine(e)));
       if (drawn) { G.usedBy[d] = drawn; G.used += drawn; }
       if (+(r.pending_pax ?? 0)) G.pendBy[d] = +(r.pending_pax ?? 0);
       if (r.status === 'released') G.releasedDates.push(d);
@@ -145,12 +155,13 @@ export function buildLocks(rows: SrvLock[], groups: SrvGroup[]): Lock[] {
         K = kids[key] = common(c, c.id);
         K.scope = 'bulk'; K.parentId = G.id; K.subName = c.sub_name || '';
         K.dateFrom = G.dateFrom; K.dateTo = G.dateTo; K.dow = G.dow.slice(); K.releaseDaysBefore = G.releaseDaysBefore; K.releaseTime = G.releaseTime;
-        K.holderType = G.holderType; K.holderId = G.holderId; K.expiry = '';
+        K.holderType = G.holderType; K.holderId = G.holderId; K.expiry = ''; K.log = [];
         K.qty = (+c.pax || 0) - (+(c.released_pax ?? 0) || 0);
         K.status = legacyStatus(c.status === 'active' && c.state === 'released' ? 'active' : (c.state || c.status));
         out.push(K);
       }
       const drawn = usedOf(c); srvOf(K, c.service_date, c);
+      if (Array.isArray(c.log)) c.log.forEach((e) => K.log.push(logLine(e)));
       if (drawn) { K.usedBy[c.service_date] = drawn; K.used += drawn; }
     }));
   });

@@ -56,6 +56,13 @@ interface Window {
   laMyPier?: () => string;
   /** js/booking/bookingV2RenderTab2.js · legacy By trip; Vue only reads its stylesheet text from it (core/legacyCss.ts, §vue7a) */
   bookingV2RenderTab2?: (...args: unknown[]) => unknown;
+  /** js/booking/bookingV2RenderTab2.js · legacy By trip's stylesheet (§pkFl moved it out of bookingV2RenderTab2); read as text only (§vue7m) */
+  bookingV2Tab2Style?: () => string;
+  /** §vue7m · legacy §salesHead (js/booking/bookingV2SalesHead.js, 09-login): a sales login's own scope; Vue reads these as legacy does */
+  laSalesScoped?: () => boolean;
+  laMySalesId?: () => string;
+  laSeeOtherAgents?: () => boolean;
+  bookingV2SalesHeadCss?: () => string;
   /** js/booking/bookingV2BoatPickCSS.js · legacy boat picker; Vue only reads its stylesheet text from it (core/legacyCss.ts, §vue7b) */
   bookingV2BoatPickCSS?: (...args: unknown[]) => unknown;
   /** 08-app.js · the user may raise a boat's capacity for a day (act-capunlock) · legacy asks for the raise only then; the server checks again */
