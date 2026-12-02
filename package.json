@@ -10,6 +10,7 @@
     "dev:vue": "vite build --watch --config vue/vite.config.ts",
     "typecheck:vue": "vue-tsc --noEmit -p vue/tsconfig.json",
     "test:vue": "vitest run --config vue/vite.config.ts",
+    "test:vue-all": "node tools/test-vue-all.mjs",
     "build": "npm run build:vue && node tools/build-assets.mjs --out .build",
     "build:deploy": "npm run build:vue && node tools/build-assets.mjs --out .build",
     "build:try": "npm run build:vue && node tools/build-assets.mjs --out .build",
