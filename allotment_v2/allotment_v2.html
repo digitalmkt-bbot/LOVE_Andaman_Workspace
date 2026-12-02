@@ -1140,6 +1140,7 @@
         <button class="fl-tab-btn" onclick="flGoAssetTab('gearboxes',this)">Gearboxes</button>
         <button class="fl-tab-btn" onclick="flGoAssetTab('propellers',this)">Propellers</button>
         <button class="fl-tab-btn" onclick="flGoAssetTab('batteries',this)">Batteries</button>
+        <button class="fl-tab-btn" onclick="flGoAssetTab('equipment',this)">Equipment</button>
         <button class="fl-tab-btn" id="fl-tab-docs-btn" onclick="flGoAssetTab('docs',this)">Documents</button>
         <button class="fl-tab-btn" id="fl-tab-safety-btn" onclick="flGoAssetTab('safety',this)">Safety</button>
       </div>
@@ -1150,6 +1151,7 @@
       <div class="fl-tab-panel" id="fl-ap-propellers"><div id="fl-props-pink-wrap" style="background:#F4F2EE;margin:14px -16px -16px;padding:18px 20px 22px"></div><div style="display:none"><div id="fl-prop-list"></div><div id="fl-prop-detail"></div></div></div>
       <div class="fl-tab-panel" id="fl-ap-batteries"><div id="fl-bats-pink-wrap" style="background:#F4F2EE;margin:14px -16px -16px;padding:18px 20px 22px"></div><div style="display:none"><div id="fl-prop-list"></div><div id="fl-prop-detail"></div></div></div>
       <div class="fl-tab-panel" id="fl-ap-docs"><div id="fl-docs-pink-wrap" style="background:#F4F2EE;margin:14px -16px -16px;padding:18px 20px 22px"></div><div style="display:none"><div id="fl-docs-matrix"></div></div></div>
+      <div class="fl-tab-panel" id="fl-ap-equipment"><div id="fl-equip-pink-wrap" style="background:#F4F2EE;margin:14px -16px -16px;padding:18px 20px 22px"></div></div>
       <div class="fl-tab-panel" id="fl-ap-safety"><div id="fl-safety-pink-wrap" style="background:#F4F2EE;margin:14px -16px -16px;padding:18px 20px 22px"></div></div>
     </div>
 
@@ -2015,7 +2017,7 @@
 .outcome-pill:hover{border-color:#bbb}
 </style>
 
-<script src="js/05-fleet.js?v=56380e2b"></script>
+<script src="js/05-fleet.js?v=2b59410c"></script>
 <!-- Assign Engine Modal -->
 <div class="modal-overlay" id="fl-modal-assign-eng">
   <div class="modal" style="max-width:420px">
@@ -2051,7 +2053,7 @@
   </div>
 </div>
 
-<script src="js/06-engine-assign.js?v=24f70827"></script>
+<script src="js/06-engine-assign.js?v=b31a9dd7"></script>
 
 <!-- Approve Memo Modal -->
 <div class="modal-overlay" id="fl-modal-approve">
@@ -3988,9 +3990,10 @@
 <script src="js/ops/23-ops-seat-ranges.js?v=44a7387b"></script>
 <script src="js/ops/23-ops-fleet-assets.js"></script>
 <script src="js/ops/24-ops-fleet-jobs.js?v=84268439"></script>
-<script src="js/ops/25-ops-fleet-stock.js?v=53bfa450"></script>
+<script src="js/ops/25-ops-fleet-stock.js?v=0f9b9d43"></script>
 <script src="js/ops/25-ops-fleet-batteries.js"></script>
-<script src="js/ops/26-ops-fleet-daily.js?v=186580ab"></script>
+<script src="js/ops/25-ops-fleet-equipment.js?v=38cb0f3c"></script>
+<script src="js/ops/26-ops-fleet-daily.js?v=62eb9c90"></script>
 <script src="js/ops/68-ops-fleet-views.js?v=e21387ad"></script>
 <script src="js/ops/69-ops-fleet-repairs.js"></script>
 <script src="js/ops/71-ops-boat-operation.js?v=f3c43eee"></script>
@@ -4127,7 +4130,7 @@
 <script src="js/ops/99-ops-eb-sales.js"></script>
 <script src="js/ops/99-ops-eb-gap.js?v=b05252f7"></script>
 <script src="js/ops/99-ops-eb-move.js?v=93ab3ed3"></script>
-<script src="js/ops/99-ops-fleet-photos.js"></script>
+<script src="js/ops/99-ops-fleet-photos.js?v=384fe106"></script>
 <script src="js/ops/99-ops-fleet-work.js?v=a8973401"></script>
 <script src="js/ops/99-ops-pc-payees.js"></script>
 <script src="js/ops/99-ops-van-rate-sets.js"></script>

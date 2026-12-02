@@ -10735,6 +10735,7 @@ function flRenderAsset(){
   else if(flAssetTab==='gearboxes')flRenderGbList();
   else if(flAssetTab==='propellers')flRenderPropList();
   else if(flAssetTab==='batteries'&&typeof fbRender==='function')fbRender();   /* §flBat */
+  else if(flAssetTab==='equipment'&&typeof feRender==='function')feRender();   /* §flEquip */
   else if(flAssetTab==='docs')flRenderDocsList();
   else if(flAssetTab==='safety')flRenderSafetyList();
 }
@@ -10756,6 +10757,7 @@ function flGoToAsset(tab,id){
   else if(tab==='gearboxes')flSelGbId=id;
   else if(tab==='propellers')flSelPropId=id;
   else if(tab==='batteries'){ FB.sel=id; FB.boat=null; }   /* §flBat */
+  else if(tab==='equipment'&&window.FE){ FE.sel=id; FE.boat=null; }   /* §flEquip */
   flRenderAsset();
 }
 
@@ -25314,6 +25316,7 @@ function invDupMerge(keyEnc){
   invDupOpen();
 }
 function flOpenMemoFromInventory(){
+  window._feMemoBoatId=null;   /* §flEquip: only 🛒 ซื้อใหม่ sets it, after this */
   _memoMaintId=null;
   _memoItems=[];
   document.getElementById('memo-subject').value='';const noteEl=document.getElementById('memo-note');if(noteEl)noteEl.value='';
@@ -28516,6 +28519,7 @@ function flpRec(kind,id){
     if(kind==='inc') return (FL_INCIDENTS||[]).filter(function(x){ return x&&x.id===id; })[0]||null;
     if(kind==='prj') return (FL_PROJECTS||[]).filter(function(x){ return x&&x.id===id; })[0]||null;
     if(kind==='bat') return (typeof FL_BATTERIES!=='undefined'?FL_BATTERIES:[]).filter(function(x){ return x&&x.id===id; })[0]||null;   /* §flBat */
+    if(kind==='eq') return (window.FL_EQUIPMENT||[]).filter(function(x){ return x&&x.id===id; })[0]||null;   /* §flEquip */
   }catch(_){}
   return null;
 }
@@ -28536,6 +28540,7 @@ function flpStageNow(kind,rec){
   if(!rec) return '';
   if(kind==='prj') return 'Project';
   if(kind==='bat') return 'Battery';   /* §flBat */
+  if(kind==='eq') return 'Equipment';   /* §flEquip */
   if(kind==='mj'){
     if(rec.status==='done' && !rec.awaitingInvoice) return 'Done';
     try{ var it=flwItems().filter(function(x){ return x.key==='mj:'+rec.id; })[0]; if(it) return FLW_ST[it.stage].t; }catch(_){}
@@ -28713,6 +28718,7 @@ function flpRefresh(kind,id,full){
   if(full){ try{ if(typeof FLW!=='undefined' && document.getElementById('fl-work-wrap') && document.getElementById('view-fl-work') && document.getElementById('view-fl-work').classList.contains('active') && typeof flRenderWork==='function') flRenderWork(); }catch(_){} }
   if(!done){ try{ if(kind==='prj' && typeof flRenderProjects==='function') flRenderProjects(); }catch(_){} }
   if(kind==='bat'){ try{ if(typeof fbAfter==='function') fbAfter(); }catch(_){} }   /* §flBat */
+  if(kind==='eq'){ try{ if(typeof feAfter==='function') feAfter(); }catch(_){} }   /* §flEquip */
 }
 function flpCSS(){
   if(document.getElementById('flp-css')) return;
@@ -30442,7 +30448,7 @@ function flnSaveJob(){
 }
 
 // ══════ §asset2 BEGIN ══════
-var FA_NEW={overview:1,docs:1,engines:1,gearboxes:1,propellers:1,batteries:1,safety:1,boats:1};   /* §flBat */
+var FA_NEW={overview:1,docs:1,engines:1,gearboxes:1,propellers:1,batteries:1,safety:1,boats:1,equipment:1};   /* §flBat */
 
 // ══════════════════════════════════════════════════════════════════════════
 // §asset2 · Company Asset — grey Fleet-Work layout (2026-10-12)
@@ -30522,7 +30528,7 @@ function faCSS(){
 }
 
 // ── shell: header + tabs + stages ──
-var FA_TABS=[['overview','Overview'],['boats','Boats'],['engines','Engines'],['gearboxes','Gearboxes'],['propellers','Propellers'],['batteries','Batteries'],['docs','Documents'],['safety','Safety']];   /* §flBat */
+var FA_TABS=[['overview','Overview'],['boats','Boats'],['engines','Engines'],['gearboxes','Gearboxes'],['propellers','Propellers'],['batteries','Batteries'],['docs','Documents'],['safety','Safety'],['equipment','Equipment']];   /* §flBat §flEquip */
 function faGo(id){
   var btn=document.querySelector('#view-fl-asset .fl-tab-btn[onclick*="\''+id+'\'"]');
   flGoAssetTab(id,btn);
@@ -31068,7 +31074,8 @@ function faSfDetail(it){
     +'<div class="fa-sec fa-kick">ข้อมูลอุปกรณ์</div>'
     +KV('ประเภท',faE(C.th||C.label))+KV('ยี่ห้อ / รุ่น',faE(((it.brand&&it.brand!=='-')?it.brand+' ':'')+(it.model||'—')))+KV('Serial',it.serial?faE(it.serial):'ไม่ได้กรอก',!it.serial)+KV('จำนวน',String(it.qty||1))
     +KV('ตำแหน่ง',faE(it.location||'—'))+KV('ติดตั้ง',it.installDate?faFmtD(it.installDate,1):'—')+(it.expiryDate?KV('หมดอายุ',faFmtD(it.expiryDate,1)):'')+(it.note?KV('หมายเหตุ',faE(it.note)):'');
-  return head+alerts+kpi+'<div class="fa-dgrid"><div class="fa-dl">'+hist+'</div><div>'+right+'</div></div>';
+  var buy=''; try{ if(typeof feSfDetailBlock==='function') buy=feSfDetailBlock(it); }catch(e){ console.warn('[flEquip] safety block', e); }   /* §flEquip: ซื้อเมื่อ · ราคา · ร้าน · ประกัน · ใบเทียบราคา */
+  return head+alerts+kpi+'<div class="fa-dgrid"><div class="fa-dl">'+hist+'</div><div>'+right+buy+'</div></div>';
 }
 
 // ── Boats — list by where the boat is today | boat detail | documents · incidents · repairs ──

@@ -325,6 +325,14 @@
           nextDue: i.next_due || null
         };
       }),
+      /* §flEquip: purchase facts */
+      price: s.price != null ? num(s.price) : null,
+      supplier: s.supplier || '',
+      memoId: s.memo_id || null,
+      memoNo: s.memo_no || '',
+      buyDate: s.buy_date || null,
+      warrantyUntil: s.warranty_until || null,
+      quotes: Array.isArray(s.quotes) ? clone(s.quotes) : [],
       log: Array.isArray(s.log) ? clone(s.log) : [],
       _fromOpsBackend: true
     };
@@ -1237,6 +1245,7 @@
       location: d('fl-sf-location') ? d('fl-sf-location').value.trim() : '',
       note: d('fl-sf-note') ? d('fl-sf-note').value.trim() : ''
     });
+    try{ if(typeof window.feSfFormRead === 'function') Object.assign(body, window.feSfFormRead()); }catch(_){}   /* §flEquip */
     return O.queue(function(){
       if(editId) return O.patch('/v1/fleet/safety/' + enc(editId), body);
       return O.post('/v1/fleet/safety', body);

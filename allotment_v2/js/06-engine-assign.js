@@ -1566,6 +1566,7 @@ function flOpenAddSafetyModal(id){
     document.getElementById('fl-sf-location').value='';
     document.getElementById('fl-sf-note').value='';
   }
+  try{ if(typeof feSfFormFill==='function') feSfFormFill(editing); }catch(e){ console.warn('[flEquip] safety form', e); }   /* §flEquip: price · supplier · MO · warranty · quotes */
   openModal('fl-modal-safety');
   try{ flAnchorFormSync(); }catch(e){ console.warn('[anchor] form', e); }   /* §anchor */
   setTimeout(()=>document.getElementById('fl-sf-name').focus(), 50);

@@ -972,7 +972,7 @@
       d.projectId = ex.projectId;
       d.cc = ex.cc; d.refNote = ex.refNote;
     } else {
-      d.boatId = scope === 'general' ? null : ((job && job.boatId) || (proj && proj.boatId) || null);
+      d.boatId = scope === 'general' ? null : ((job && job.boatId) || (proj && proj.boatId) || window._feMemoBoatId || null);   /* §flEquip: 🛒 ซื้อใหม่ from Equipment */
       d.maintId = maintId;
       d.projectId = projectId || null;
       /* §docNo (sync 11-16, lk-inbox b0e0c5d5): no number sent, operation-backend issues the next free MO under a lock, so two
