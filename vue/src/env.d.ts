@@ -47,6 +47,9 @@ interface Window {
   laOps?: LaOps;
   /** js/shared/laOpenBooking.js · open legacy Booking at a tab / day / programme (until that sub-area runs in Vue) */
   laOpenBooking?: (o: { tab?: string; date?: string; route?: string | null; citytour?: boolean; detail?: string }) => boolean;
+  /** 05-fleet.js · legacy's slip viewer overlay (laSlipClickAttr's onclick) · §vue7h: a slip name in the Extra / upgrade-sale pay block opens it,
+      as legacy's does; it shows the files through laOpsAttachments (no data read from the browser's stores) */
+  laSlipView?: (list: { id: string; name: string; mime: string }[], title: string, i: number) => void;
   /** 04-data-core.js · the UI's Thai → current-language text (a word the voucher prints in the staff's language) */
   laT?: (th: string) => string;
   /** 01-auth-sync.js · the pier a pier login is tied to ('' = none) · §pierScope, sent as ?pier= where legacy filters by it */

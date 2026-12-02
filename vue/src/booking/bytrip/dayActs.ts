@@ -180,3 +180,14 @@ export async function wxNotify(io: ActIO, closureId: string, bookingId: string):
     return true;
   } catch (e) { io.fail('Notify agent failed', e); return false; }
 }
+/** §vue7h · ops/27 tcxPtUndo: a partner booking's undo · legacy's question, then POST /v1/weather-closures/{id}/bookings/{bid}/undo-partner {}
+    in the queue (wrote weather); refused: 'Undo refused (<partner>) · nothing changed' */
+export const undoPartnerPath = (closureId: string, bookingId: string): string => '/v1/weather-closures/' + encodeURIComponent(closureId) + '/bookings/' + encodeURIComponent(bookingId) + '/undo-partner';
+export async function wxUndoPartner(io: ActIO, closureId: string, bookingId: string, ref: string, partner: string): Promise<boolean> {
+  if (!io.confirm('Undo "sent to partner" for ' + ref + '?\nIt goes back to awaiting a decision. Boat/van assignments are not restored.')) return false;
+  try {
+    await io.queue(() => io.post(undoPartnerPath(closureId, bookingId), {}));
+    io.wrote('weather');
+    return true;
+  } catch (e) { io.fail('Undo refused' + (partner ? ' (' + partner + ')' : '') + ' · nothing changed', e); return false; }
+}

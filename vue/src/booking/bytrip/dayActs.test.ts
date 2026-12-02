@@ -156,6 +156,18 @@ describe('the writes (ops/36 tbSave / tbRemove, ops/27 notify)', () => {
     expect(await DA.wxNotify(b, 'wx1', 'srv-1')).toBe(false);
     expect([b.log, b.toasts]).toEqual([[], ['fail Notify agent failed']]);
   });
+  it('§vue7h · a partner booking\'s undo: the question, POST …/undo-partner {} · Cancel · a refusal', async () => {
+    const q = 'ask Undo "sent to partner" for VC1?\nIt goes back to awaiting a decision. Boat/van assignments are not restored.';
+    const a = io();
+    expect(await DA.wxUndoPartner(a, 'wx1', 'srv-1', 'VC1', 'Sea Star')).toBe(true);
+    expect(a.log).toEqual([q, 'POST /v1/weather-closures/wx1/bookings/srv-1/undo-partner {}', 'wrote weather']);
+    const b = io(); b.no();
+    expect(await DA.wxUndoPartner(b, 'wx1', 'srv-1', 'VC1', 'Sea Star')).toBe(false);
+    expect(b.log).toEqual([q]);
+    const c = io(); c.refuse('undo-partner');
+    expect(await DA.wxUndoPartner(c, 'wx1', 'srv-1', 'VC1', 'Sea Star')).toBe(false);
+    expect(c.toasts).toEqual(['fail Undo refused (Sea Star) · nothing changed']);
+  });
 });
 
 describe('the Agency / Zone header sort (legacy _bkV2T2Sort / _rowCmp)', () => {

@@ -22,6 +22,12 @@
      · …/upgrade/undo), a row's pickup zone (GET …/pickup-area-plan, PATCH /v1/bookings/{id} with If-Match), ⇆ the boat split (PATCH
      /operations/trip-ops/{trip} {boat_splits}; ⚡ the server's spread POST …/boat-split/fill) and ⤴ a row's route Upgrade and its undo
      (POST /v1/bookings/{id}/upgrade · …/upgrade/undo with If-Match), the undo / blocked sheet as legacy's bkUpgSheet.
+     §vue7h · the add-on cell's windows (sales.ts): + / an on-tour sale chip → "Extra วันเดินทาง" (GET /v1/bookings/{id}/tour-sales; POST / PATCH /
+     DELETE …/tour-sales, …/collect, If-Match), ⬆ / an upgrade-sale chip → "อัพเกรดหน้างาน" (POST / PATCH / DELETE /v1/bookings/{id}/upgrades[/{up}],
+     If-Match), their pay block and slips (POST /v1/attachments); the Pay window's แนบสลิปการรับเงินนี้ (POST /v1/attachments, POST
+     /v1/bookings/{id}/slips; the payment's slip_ids, then DELETE …/slips/{slip}); a partner booking's undo on a closed trip (POST
+     /v1/weather-closures/{id}/bookings/{bid}/undo-partner); an agent's colour from the Agency cell (PATCH /v1/agents/{id} {color}).
+     Still legacy's (↗): Choose result… (legacy tcxDlgOpen), the Pay window's 📎 สลิป (the slip manager) and ดูเอกสาร, Compact / Layer.
      Not in Vue yet: Compact / Layer views, the Seat Lock card's
      per-holder lines, the land page's "other programmes" section. -->
 <script setup lang="ts">
@@ -65,6 +71,11 @@ import ZonePick from './ZonePick.vue';
 import BoatSplitDialog from './BoatSplitDialog.vue';
 import UpgDialog from './UpgDialog.vue';
 import { paxAll } from '../detail/actions';
+import * as S from './sales';
+import ExtraDialog from './ExtraDialog.vue';
+import UpSaleDialog from './UpSaleDialog.vue';
+import AgColorPop from './AgColorPop.vue';
+import * as AC from './agColor';
 
 const ui = useBookingUi();
 const st = useByTrip();
@@ -268,10 +279,22 @@ async function onNotify(row: RowVM): Promise<void> {
   if (!cid) { api.fail('Notify agent failed', new Error('trip is not closed on the server')); return; }
   if (await DA.wxNotify(aio, cid, row.bkId)) reread();
 }
+/** §vue7h · ops/27 tcxPtUndo: a partner booking's undo (legacy laGuardEdit first, then its question) */
+async function onPtUndo(row: RowVM): Promise<void> {
+  if (!guardOps()) return;
+  const b = bookingOf(row.bkId); if (!b) return;
+  const cid = ans.value?.srv?.routes.find((r) => r.route_id === row.rid)?.cancelled?.closure_id;
+  const ref = String(b.voucher_ref || b.code || b.external_id || b.id), pt = String(ans.value?.follow?.[b.id]?.partner?.name || '');
+  if (!cid) { api.fail('Undo refused' + (pt ? ' (' + pt + ')' : '') + ' · nothing changed', new Error('This trip\'s closure has no operation-backend id · nothing was changed')); return; }
+  if (await DA.wxUndoPartner(aio, cid, b.id, ref, pt)) reread();
+}
 /* the Pay chip's window (legacy bookingV2RowPayAction · payDialog.ts): issue the invoice / record a payment as ops/30 sends them;
    after a yes the window draws the invoice the server answered and the day is read again */
 const pio = PD.pageIO();
 const payDlg = ref<{ bkId: string; inv?: SrvInvoice | null } | null>(null);
+/** §vue7h · the slips attached in the Pay window, per booking, until a payment names them (legacy _bkV2PaySlips) */
+const paySlips = ref<Record<string, PD.PaySlip[]>>({});
+const payUp = ref(0);
 const payBusy = ref(false);
 const payView = computed(() => {
   const m = payDlg.value; const b = m ? bookingOf(m.bkId) : null; if (!m || !b) return null;
@@ -293,8 +316,19 @@ async function payCreate(): Promise<void> {
 }
 async function payRecord(amount: string | number, method: string): Promise<void> {
   const m = payDlg.value, v = payView.value; if (!m || !v || v.body.kind !== 'inv' || payBusy.value) return;
-  payBusy.value = true; const inv = await PD.recordPayment(pio, v.body.invId, amount, method); payBusy.value = false;
+  const sl = (paySlips.value[m.bkId] || []).slice();
+  payBusy.value = true; const inv = await PD.recordPayment(pio, v.body.invId, amount, method, sl, m.bkId); payBusy.value = false;
+  if (inv) { const n = { ...paySlips.value }; delete n[m.bkId]; paySlips.value = n; }
   if (inv && payDlg.value === m) { m.inv = inv; payDlg.value = { ...m }; reread(); }
+}
+/** ops/38 bookingV2PaySlipPick: each file up and linked to the booking, then listed in the window */
+async function paySlipAdd(files: File[]): Promise<void> {
+  const m = payDlg.value; if (!m) return;
+  const bkId = m.bkId;
+  await Promise.all(files.map(async (f) => {
+    payUp.value++;
+    try { const s = await PD.attachSlip(pio, bkId, f); if (s) paySlips.value = { ...paySlips.value, [bkId]: [...(paySlips.value[bkId] || []), s] }; } finally { payUp.value--; }
+  }));
 }
 /** legacy's check-in buttons: the van / pier check-in pages (nav, as legacy's onclick) */
 function goCheckin(view: string): void { try { window.nav?.(document.querySelector('[data-view=' + view + ']')); } catch (e) { console.warn('[laVue] open check-in page failed', e); } }
@@ -521,6 +555,111 @@ function routeUndoAsk(b: SrvBooking, t: SrvTrip, u: NonNullable<ReturnType<typeo
   };
 }
 
+/* ── §vue7h · the add-on cell's windows (sales.ts, as ops/36 / ops/40 send them); after a yes the window shows the server's answer and
+   the day is read again; a refusal keeps the form as typed ── */
+const sio = S.pageIO();
+const sellers = ref<string[]>([]);
+let sellersRead = false;
+/** legacy sbSalesActive (the sellers' datalist): GET /v1/sales, the active ones */
+async function loadSellers(): Promise<void> {
+  if (sellersRead) return; sellersRead = true;
+  try {
+    const j = await api.get<{ sales?: { name?: string; active?: boolean }[] }>('/v1/sales');
+    sellers.value = ((j && j.sales) || []).filter((x) => x && x.active !== false && x.name).map((x) => String(x.name));
+  } catch { sellersRead = false; }
+}
+const upload = (f: File): Promise<S.Slip | null> => S.uploadSlip(sio, f);
+const codeOf = (b: SrvBooking): string => String(b.code || b.external_id || b.id);
+/* "Extra วันเดินทาง" (legacy bookingV2ExtraAdd → bookingV2ExtraRender) */
+const exDlg = ref<{ bkId: string; list: S.SaleRow[] | null; form: S.ExtraForm; pay: S.PayState } | null>(null);
+const exBusy = ref(false);
+async function openExtra(bkId: string): Promise<void> {
+  const b = bookingOf(bkId); if (!b) return;
+  void loadSellers();
+  exDlg.value = { bkId, list: null, form: S.newExtraForm(), pay: S.payReset(null, true) };
+  const L = await S.loadSales(sio, b.id);
+  if (exDlg.value && exDlg.value.bkId === bkId) exDlg.value = { ...exDlg.value, list: L || [] };
+}
+const exSet = (k: 'form' | 'pay', v: S.ExtraForm | S.PayState): void => { if (exDlg.value) exDlg.value = { ...exDlg.value, [k]: v }; };
+function exSlip(sl: S.Slip): void { const m = exDlg.value; if (m) exDlg.value = { ...m, pay: { ...m.pay, slips: [...m.pay.slips, sl] } }; }
+function exRmSlip(i: number): void { const m = exDlg.value; if (m) exDlg.value = { ...m, pay: { ...m.pay, slips: m.pay.slips.filter((_, j) => j !== i) } }; }
+function exEdit(s: S.SaleRow): void { if (exDlg.value) exDlg.value = { ...exDlg.value, form: S.editExtraForm(s), pay: S.salePay(s) }; }
+function exCancel(): void { if (exDlg.value) exDlg.value = { ...exDlg.value, form: S.newExtraForm(), pay: S.payReset(null, true) }; }
+const upsert = (L: S.SaleRow[] | null, s: S.SaleRow): S.SaleRow[] => { const o = (L || []).slice(); const i = o.findIndex((x) => x.id === s.id); if (i < 0) o.push(s); else o[i] = s; return o; };
+async function exSave(): Promise<void> {
+  const m = exDlg.value; if (!m || exBusy.value) return;
+  const b = bookingOf(m.bkId); if (!b) return;
+  const r = S.extraSaveBody(m.form, m.pay, S.extraDay((b.trips || []).map((t) => t.service_date), date.value));
+  if ('alert' in r) { window.alert(r.alert); return; }
+  if (r.ask && !window.confirm(r.ask)) return;
+  exBusy.value = true; const sale = await S.saveSale(sio, b, m.form.editId, r.body); exBusy.value = false;
+  if (sale && exDlg.value === m) { exDlg.value = { ...m, list: sale.id ? upsert(m.list, sale) : m.list, form: S.newExtraForm(), pay: S.payReset(null, true) }; reread(); }
+}
+async function exDel(s: S.SaleRow): Promise<void> {
+  const m = exDlg.value; if (!m || exBusy.value) return;
+  const b = bookingOf(m.bkId); if (!b) return;
+  exBusy.value = true; const ok = await S.deleteSale(sio, b, s.id); exBusy.value = false;
+  if (ok && exDlg.value === m) {
+    const ed = m.form.editId === s.id;
+    exDlg.value = { ...m, list: (m.list || []).filter((x) => x.id !== s.id), form: ed ? S.newExtraForm() : m.form, pay: ed ? S.payReset(null, true) : m.pay }; reread();
+  }
+}
+async function exCollect(s: S.SaleRow): Promise<void> {
+  const m = exDlg.value; if (!m || exBusy.value) return;
+  const b = bookingOf(m.bkId); if (!b) return;
+  exBusy.value = true; const sale = await S.collectSale(sio, b, s); exBusy.value = false;
+  if (sale && exDlg.value === m) { exDlg.value = { ...m, list: upsert(m.list, sale) }; reread(); }
+}
+/* "⬆ อัพเกรดหน้างาน" (legacy bookingV2UpgradeOpen → bookingV2UpgradeRender) · the list is the booking's upgrades as the server last answered */
+const usDlg = ref<{ bkId: string; bk: SrvBooking | null; form: S.UpForm; pay: S.PayState } | null>(null);
+const usBusy = ref(false);
+const usBk = computed(() => (usDlg.value ? usDlg.value.bk || bookingOf(usDlg.value.bkId) : null));
+const usList = computed(() => ((usBk.value?.upgrades || []) as S.UpRow[]).filter((u) => u && u.id));
+function openUpSale(bkId: string): void {
+  if (!bookingOf(bkId)) return;
+  void loadSellers();
+  usDlg.value = { bkId, bk: null, form: S.newUpForm(), pay: S.payReset(null, false) };
+}
+const usSet = (k: 'form' | 'pay', v: S.UpForm | S.PayState): void => { if (usDlg.value) usDlg.value = { ...usDlg.value, [k]: v }; };
+function usSlip(sl: S.Slip): void { const m = usDlg.value; if (m) usDlg.value = { ...m, pay: { ...m.pay, slips: [...m.pay.slips, sl] } }; }
+function usRmSlip(i: number): void { const m = usDlg.value; if (m) usDlg.value = { ...m, pay: { ...m.pay, slips: m.pay.slips.filter((_, j) => j !== i) } }; }
+function usEdit(u: S.UpRow): void { if (usDlg.value) usDlg.value = { ...usDlg.value, form: S.editUpForm(u), pay: S.upPay(u) }; }
+function usCancel(): void { if (usDlg.value) usDlg.value = { ...usDlg.value, form: S.newUpForm(), pay: S.payReset(null, false) }; }
+const answered = (j: unknown): SrvBooking | null => (j && typeof j === 'object' && (j as SrvBooking).id ? j as SrvBooking : null);
+async function usSave(): Promise<void> {
+  const m = usDlg.value, b = usBk.value; if (!m || !b || usBusy.value) return;
+  const prev = m.form.editId ? usList.value.find((u) => u.id === m.form.editId) || null : null;
+  const r = S.upSaveItem(m.form, m.pay, prev, 'up_' + Date.now());
+  if ('alert' in r) { window.alert(r.alert); return; }
+  usBusy.value = true; const j = await S.saveUp(sio, b, r.item, prev); usBusy.value = false;
+  if (j !== null && usDlg.value === m) { usDlg.value = { ...m, bk: answered(j) || m.bk, form: S.newUpForm(), pay: S.payReset(null, false) }; if (j !== 'same') reread(); }
+}
+async function usDel(u: S.UpRow): Promise<void> {
+  const m = usDlg.value, b = usBk.value; if (!m || !b || !u.id || usBusy.value) return;
+  usBusy.value = true; const j = await S.deleteUp(sio, b, u.id); usBusy.value = false;
+  if (j !== null && usDlg.value === m) {
+    const ed = m.form.editId === u.id;
+    usDlg.value = { ...m, bk: answered(j) || (b ? { ...b, upgrades: (b.upgrades || []).filter((x) => x.id !== u.id) } : m.bk), form: ed ? S.newUpForm() : m.form, pay: ed ? S.payReset(null, false) : m.pay };
+    reread();
+  }
+}
+// the day read again replaces the booking: the window then shows that copy
+watch(() => usDlg.value && bookingOf(usDlg.value.bkId), (nb) => { const m = usDlg.value; if (m && m.bk && nb && nb !== m.bk && (nb.version ?? 0) >= (m.bk.version ?? 0)) usDlg.value = { ...m, bk: null }; });
+
+/* ── §vue7h · an agent's colour from the Agency cell (legacy bookingV2AgentColorEdit → ops/16 setColour) ── */
+const acio = AC.pageIO();
+const agPop = ref<{ agentId: string; name: string; shown: string; at: { left: number; top: number; bottom: number } } | null>(null);
+const agUsed = computed(() => AC.usedColours(st.names.agents));
+async function agSave(agentId: string, c: string | null): Promise<void> {
+  if (await AC.setColour(acio, agentId, c)) { agPop.value = null; await st.loadNames(true); reread(); }
+}
+function onAgColor(row: RowVM, ev: MouseEvent): void {
+  const b = bookingOf(row.bkId); const id = b?.agent_id; if (!id || !st.names.agents[id]) return;
+  if (ev.altKey) { void agSave(id, null); return; }
+  const r = (ev.currentTarget as HTMLElement).getBoundingClientRect();
+  agPop.value = { agentId: id, name: st.names.agents[id]!.name, shown: row.agent?.color || '#8b909c', at: { left: r.left, top: r.top, bottom: r.bottom } };
+}
+
 let timer: ReturnType<typeof setTimeout> | null = null;
 let stop: (() => void) | null = null;
 onMounted(() => {
@@ -732,11 +871,16 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
             @rtime="onRtime" @rret="onRret" @same="onSame" @vunsplit="onVunsplit" @vanmode="enterVan"
             @rc="onRc" @rc-clear="onRcClear" @rc-all="onRcAll" @restore="onRestore" @tb="openTb" @notify="onNotify" @pay="openPay"
             @stop-new="onStopNew" @stop-edit="onStopEdit" @drv="onDrv" @vsplit="onVsplit"
-            @vupg="onVupg" @vundo="onVundo" @zone="onZone" @bsplit="onBsplit" @upgrade="onUpgrade" />
+            @vupg="onVupg" @vundo="onVundo" @zone="onZone" @bsplit="onBsplit" @upgrade="onUpgrade" @extra="openExtra" @upsale="openUpSale" @ptundo="onPtUndo" @agcolor="onAgColor" />
         </div>
       </div>
     </div>
-    <PayDialog v-if="payDlg && payView" :view="payView" :busy="payBusy" @close="payDlg = null" @create="payCreate" @record="payRecord" @legacy="(w) => { payDlg = null; legacy(w); }" />
+    <AgColorPop v-if="agPop" :key="agPop.agentId" :name="agPop.name" :cur="String(st.names.agents[agPop.agentId]?.color || '').toLowerCase()" :shown="agPop.shown" :used="agUsed" :at="agPop.at" @close="agPop = null" @set="(c) => agPop && agSave(agPop.agentId, c)" />
+    <ExtraDialog v-if="exDlg && bookingOf(exDlg.bkId)" :code="codeOf(bookingOf(exDlg.bkId)!)" :list="exDlg.list" :form="exDlg.form" :pay="exDlg.pay" :busy="exBusy" :sellers="sellers" :upload="upload"
+      @close="exDlg = null" @form="(f) => exSet('form', f)" @pay="(p) => exSet('pay', p)" @slip="exSlip" @rmslip="exRmSlip" @save="exSave" @edit="exEdit" @cancel="exCancel" @del="exDel" @collect="exCollect" />
+    <UpSaleDialog v-if="usDlg && usBk" :code="codeOf(usBk)" :list="usList" :form="usDlg.form" :pay="usDlg.pay" :busy="usBusy" :sellers="sellers" :upload="upload"
+      @close="usDlg = null" @form="(f) => usSet('form', f)" @pay="(p) => usSet('pay', p)" @slip="usSlip" @rmslip="usRmSlip" @save="usSave" @edit="usEdit" @cancel="usCancel" @del="usDel" />
+    <PayDialog v-if="payDlg && payView" :view="payView" :busy="payBusy" :slips="paySlips[payDlg.bkId] || []" :uploading="payUp > 0" @slips="paySlipAdd" @close="payDlg = null" @create="payCreate" @record="payRecord" @legacy="(w) => { payDlg = null; legacy(w); }" />
     <StopDialog v-if="stopDlg" :form="stopDlg" :areas="stopAreas" :busy="stopBusy" @close="stopDlg = null" @save="saveStopDlg" @remove="removeStopDlg" />
     <VanSplitDialog v-if="splitDlg" :form="splitDlg" :busy="splitBusy" @close="splitDlg = null" @set="splitSetK" @apply="splitApply" />
     <TurnBackDialog v-if="tbDlg" :form="tbDlg.form" :head="tbDlg.head" :has="tbDlg.has" :busy="tbBusy" @close="tbDlg = null" @save="saveTb" @remove="removeTb" />

@@ -7,9 +7,14 @@
                                     wrote('invoice-payment'); refused: 'Could not record payment')
    The window shows the booking's live invoice (number, the server's state, total / paid / balance), else what is owed. After a yes the
    window draws the invoice the server answered and the tab reads the day again, as legacy draws the window again from its answer.
-   Still legacy's (↗): the slips (attach while recording, the slip window) and the invoice document (acctOpenDoc).
+   §vue7h · แนบสลิปการรับเงินนี้ (ops/38 bookingV2PaySlipPick → attachSlip): each file goes up (POST /v1/attachments {filename, mime, data_b64})
+   and becomes a slip of the booking (POST /v1/bookings/{id}/slips {attachment_id}; refused: 'Slip was not attached' and the file is deleted again,
+   DELETE /v1/attachments/{id}); บันทึกรับเงิน then names them (slip_ids) and takes the booking-level links off again (DELETE
+   /v1/bookings/{id}/slips/{slip}), as ops/30 bookingV2PayDoRecord does.
+   Still legacy's (↗): the slip window (📎 สลิป, the Daily PFM slip manager pfmViewSlips) and the invoice document (acctOpenDoc).
    Pure readings + request builders: unit-tested in payDialog.test.ts. */
 import { api } from '../../core/api';
+import { readB64, slipFile } from '../../core/files';
 import { owedOf, payLabel } from './money';
 import type { SrvBooking, SrvInvoice } from './types';
 
@@ -43,16 +48,19 @@ export function payView(b: SrvBooking, agent: { name: string; payType?: string |
 /** ops/30 toCreateInvoiceBody(agentId, [bkId], {kind:'booking'}) */
 export const createBody = (b: SrvBooking): { agent_id: string; booking_ids: string[]; kind: 'booking' } => ({ agent_id: String(b.agent_id || ''), booking_ids: [b.id], kind: 'booking' });
 /** ops/30 toPaymentBody (the window's amount and method; ops/30 normalizes the method, these three pass as they are) */
-export function paymentBody(amount: unknown, method: string): { amount: number; method: string } | { alert: string } {
+export function paymentBody(amount: unknown, method: string, slipIds: string[] = []): { amount: number; method: string; slip_ids?: string[] } | { alert: string } {
   const a = +String(amount ?? '').trim() || 0;
   if (a <= 0) return { alert: 'ใส่จำนวนเงิน' };
-  return { amount: Math.round(a * 100) / 100, method: method || 'transfer' };
+  const b: { amount: number; method: string; slip_ids?: string[] } = { amount: Math.round(a * 100) / 100, method: method || 'transfer' };
+  if (slipIds.length) b.slip_ids = slipIds.filter(Boolean);
+  return b;
 }
 export const paymentsPath = (invId: string): string => '/v1/invoices/' + encodeURIComponent(invId) + '/payments';
 
 /** what the writes need from the page · swapped in unit tests */
 export interface PayIO {
   post(path: string, body?: unknown): Promise<unknown>;
+  del(path: string): Promise<unknown>;
   queue<T>(fn: () => Promise<T>): Promise<T>;
   fail(title: string, e: unknown): void;
   wrote(kind: string): void;
@@ -60,7 +68,7 @@ export interface PayIO {
   alert(msg: string): void;
 }
 export function pageIO(): PayIO {
-  return { post: (p, b) => api.post(p, b), queue: (fn) => api.queue(fn), fail: (t, e) => api.fail(t, e), wrote: (k) => api.wrote(k),
+  return { post: (p, b) => api.post(p, b), del: (p) => api.del(p), queue: (fn) => api.queue(fn), fail: (t, e) => api.fail(t, e), wrote: (k) => api.wrote(k),
     confirm: (m) => window.confirm(m), alert: (m) => window.alert(m) };
 }
 /** ops/30 bookingV2PayDoCreate: the invoice the server issued, or null (refused) */
@@ -73,8 +81,8 @@ export async function createInvoice(io: PayIO, b: SrvBooking): Promise<SrvInvoic
   } catch (e) { io.fail('Could not issue invoice', e); return null; }
 }
 /** ops/30 bookingV2PayDoRecord (recordPaymentServer with O.anyway {overpayment: overpay_anyway}): the invoice answered, or null */
-export async function recordPayment(io: PayIO, invId: string, amount: unknown, method: string): Promise<SrvInvoice | null> {
-  const b = paymentBody(amount, method);
+export async function recordPayment(io: PayIO, invId: string, amount: unknown, method: string, slips: PaySlip[] = [], bkId = ''): Promise<SrvInvoice | null> {
+  const b = paymentBody(amount, method, slips.map((s) => s.id));
   if ('alert' in b) { io.alert(b.alert); return null; }
   const send = async (extra: Record<string, boolean>): Promise<unknown> => {
     try { return await io.post(paymentsPath(invId), { ...b, ...extra }); } catch (e) {
@@ -89,9 +97,31 @@ export async function recordPayment(io: PayIO, invId: string, amount: unknown, m
   try {
     const inv = await io.queue(() => send({})) as SrvInvoice;
     io.wrote('invoice-payment');
+    // the slips are the payment's now: their booking-level links come off (a failure only warns, as ops/30)
+    if (bkId) await Promise.all(slips.filter((s) => s.slipId).map((s) => io.del('/v1/bookings/' + encodeURIComponent(bkId) + '/slips/' + encodeURIComponent(s.slipId!)).catch((e) => { console.warn('[laVue] booking slip link not removed · ' + ((e as Error)?.message || e)); })));
     return inv || null;
   } catch (e) {
     if (!(e as { declined?: boolean })?.declined) io.fail('Could not record payment', e);
+    return null;
+  }
+}
+
+/** a slip attached in the window: the file (id) and its booking-level link (slipId) */
+export interface PaySlip { id: string; name: string; mime: string; size: number; slipId?: string }
+/** legacy bookingV2PaySlipList */
+export const slipList = (L: PaySlip[]): string => (L.length ? L.map((x) => '✓ ' + String(x.name || 'slip').replace(/[<>&"]/g, '')).join(' · ') : 'ยังไม่ได้แนบ');
+/** ops/38 attachSlip: the file up, then linked to the booking · null when refused (legacy's toast / alert said why) */
+export async function attachSlip(io: PayIO, bkId: string, file: File): Promise<PaySlip | null> {
+  const f = await slipFile(file);
+  if ('big' in f) { io.alert('File "' + f.big + '" is over 6MB'); return null; }
+  let meta: { id: string; name?: string; filename?: string; mime?: string; size?: number };
+  try { meta = await io.post('/v1/attachments', { filename: f.name, mime: f.mime, data_b64: await readB64(f.blob) }) as typeof meta; } catch (e) { io.fail('Slip upload failed', e); return null; }
+  try {
+    const row = await io.post('/v1/bookings/' + encodeURIComponent(bkId) + '/slips', { attachment_id: meta.id }) as { id?: string } | null;
+    return { id: meta.id, name: meta.filename || meta.name || f.name, mime: meta.mime || f.mime, size: meta.size || 0, slipId: (row && row.id) || undefined };
+  } catch (e) {
+    io.fail('Slip was not attached', e);
+    await io.del('/v1/attachments/' + encodeURIComponent(meta.id)).catch(() => null);
     return null;
   }
 }

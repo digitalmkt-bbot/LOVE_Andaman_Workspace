@@ -296,10 +296,7 @@ await same('Restore refused', (s) => restoreBtn(s)(), { refused: true, reply: `(
 console.log('[5] what stays legacy\'s opens legacy By trip on that day');
 const writes = [
   // the Pay chip opens Vue's pay window since 7e (t_vue7e)
-  ['an on-tour sale chip', '#bkvue-host .t2-rb[data-mc="extra"]'],
-  ['an upgrade sale chip', '#bkvue-host .t2-rb[data-mc="upgrade"]'],
-  ['the + extra of a row', '#bkvue-host .t2-addbtn:not(.t2-addbtn-up)'],
-  ['the ⤴ upgrade of a row', '#bkvue-host .t2-addbtn-up'],
+  // the sale chips, + extra and ⬆ upgrade sale open Vue's own windows since 7h (t_vue7h)
   // + Lock seats is Vue's since 7e (t_vue7e)
   ['the Compact view', '#bkvue-host .btc-tg button[data-v="compact"]'],
 ];

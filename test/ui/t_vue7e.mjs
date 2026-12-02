@@ -76,6 +76,7 @@ const fx = await page.evaluate(() => {
     bookings: [fu(B[5]), fu(B[6], { status: 'notified', notified_at: '2026-11-30T02:00:00Z' }),
       fu(B[7], { status: 'resolved', outcome: 'partner', resolved_at: '2026-11-30T03:00:00Z', resolved_by: 'Nok',
         partner: { name: 'Sea Star', price_per_head: 1200, pax: 2, cost: 2400, van: 'ours', drop_point: 'Chalong', drop_time: '08:00', ref: null, by: 'Nok', at: '2026-11-30T03:00:00Z' } })] };
+  window.__CLOSURE = CLOSURE;
   const zeroPrep = { languages: {}, veg: 0, vegan: 0, halal: 0, allergy: 0, large_luggage: 0, longtail_join: 0, longtail_charter: 0, transfer_pax: 0 };
   const row = (b) => { const t = b.trips[0]; return { booking_id: b.id, code: b.code, lead_pax: b.lead_pax, trip_id: t.id, booking_mode: 'seat', pax: H(t.pax_total, 0, 0, 0), lt_join_pax: 0, lt_charter_boats: 0, transfer_pax: 0,
     other_trips: [], other_trips_pick: null, amount: 1000, pickup_time: null, pickup_time_end: null, pickup_at_pier: false, pickup_text: t.pickup_text, vehicle_line: '', special_request: '', payment_status: '' }; };
@@ -431,15 +432,31 @@ await samePay('overpaid: the server\'s question, then overpay_anyway', 'Eve Refu
 await samePay('overpaid, Cancel on the question', 'Eve Refund', async () => { await setPay('700', 'transfer'); await payBtn('บันทึกรับเงิน')(); }, { reply: paidInv(true), accept: false });
 await samePay('no amount: legacy\'s alert, nothing sent', 'Eve Refund', async () => { await setPay('0', 'cash'); await payBtn('บันทึกรับเงิน')(); }, { none: true });
 
+console.log('[5c] a partner booking\'s undo (ops/27 tcxPtUndo; §vue7h): the question, POST …/undo-partner {}, legacy vs Vue');
+const undoReply = `(m, p) => { if (!/undo-partner$/.test(p)) return {}; const c = JSON.parse(JSON.stringify(window.__CLOSURE)); const f = c.bookings.find((x) => x.booking_id === 'srv-8');
+  Object.assign(f, { status: 'notified', outcome: null, resolved_at: null, resolved_by: null, partner: null }); return c; }`;
+for (const [name, yes, reply] of [['undo, OK', true, undoReply], ['undo, Cancel', false, undoReply], ['undo refused', true, `() => window.__err(409, 'not_partner', 'This booking was not sent to a partner')`]]) {
+  const run = async (h, sel) => {
+    await (h === '#bkv2-host' ? legacyDay() : vueDay());
+    await reset(); accept = yes;
+    await page.evaluate((r) => { window.__reply = eval(r); }, reply);
+    const hit = await page.evaluate(([hh, q]) => { const tr = [...document.querySelectorAll(hh + ' tr.t2-row')].find((t) => t.innerText.includes('Hana Partner')); const b = tr && tr.querySelector(q); if (b) b.click(); return !!b; }, [h, sel]);
+    await page.waitForTimeout(900);
+    return { hit, d: dialogs.slice(), st: await state() };
+  };
+  const L = await run('#bkv2-host', 'button[onclick*="tcxPtUndo"]'), V = await run('#bkvue-host', '[data-wx="ptundo"]');
+  ok(L.hit && V.hit && L.d.join('|') === V.d.join('|'), name + ' · the same question: ' + V.d.join(' / ') + (L.d.join('|') === V.d.join('|') ? '' : '\n        legacy: ' + L.d.join(' / ')));
+  ok(reqStr(L.st.sent) === reqStr(V.st.sent) && (yes ? V.st.sent.length === 1 : !V.st.sent.length), name + ' · the same requests: ' + (reqStr(V.st.sent) || '(none)') + (reqStr(L.st.sent) === reqStr(V.st.sent) ? '' : '\n        legacy: ' + reqStr(L.st.sent)));
+  ok(L.st.fails.join() === V.st.fails.join(), name + ' · the same red toast: ' + (V.st.fails.join(' / ') || '(none)') + (L.st.fails.join() === V.st.fails.join() ? '' : '\n        legacy: ' + L.st.fails.join(' / ')));
+  if (yes && !V.st.fails.length) ok(V.st.wrote.includes('weather') && V.st.reads.some((x) => /^GET \/operations\/by-trip/.test(x)), name + ' · after the yes: wrote weather, the day read again');
+}
+
 console.log('[6] what stays legacy\'s opens legacy By trip on that day');
 const still = [
   ['Choose result… on a notified booking (legacy tcxDlgOpen)', '#bkvue-host [data-wx="choose"]'],
-  ['a partner booking\'s undo', '#bkvue-host td[data-wx] button[title="opens legacy By trip"]'],
+  // a partner booking's undo ([5c]), the pay window's slip for this payment, + extra and ⬆ upgrade sale are Vue's since 7h (t_vue7h)
   ['the pay window\'s slips', '#bkvue-pay [data-pay="slips"]', 'Eve Refund'],
   ['the pay window\'s invoice document', '#bkvue-pay [data-pay="doc"]', 'Eve Refund'],
-  ['the pay window\'s slip for this payment', '#bkvue-pay [data-pay="slipadd"]', 'Eve Refund'],
-  ['the + extra of a row', '#bkvue-host .t2-addbtn:not(.t2-addbtn-up)'],
-  ['the ⤴ upgrade of a row', '#bkvue-host .t2-addbtn-up'],
   ['the Compact view', '#bkvue-host .btc-tg button[data-v="compact"]'],
 ];
 for (const [what, sel, payOf] of still) {

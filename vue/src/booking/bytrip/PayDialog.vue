@@ -1,12 +1,14 @@
 <!-- §vue7e · the Pay chip's window (legacy bookingV2RowPayAction in acctModal's frame): its markup, inline styles and words. Issue the
-     invoice / record a payment emit to the tab, which sends them as ops/30 does (payDialog.ts). The slips and the invoice document are
-     legacy's windows (↗ opens legacy By trip on this day). -->
+     invoice / record a payment emit to the tab, which sends them as ops/30 does (payDialog.ts). §vue7h: แนบสลิปการรับเงินนี้ is Vue's
+     (the files go up and are linked to the booking as ops/38 does; the payment names them). The slip window (📎 สลิป) and the invoice
+     document are legacy's windows (↗ opens legacy By trip on this day). -->
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import type { PayView } from './payDialog';
+import { slipList, type PaySlip, type PayView } from './payDialog';
 
-const props = defineProps<{ view: PayView; busy: boolean }>();
-const emit = defineEmits<{ (e: 'close'): void; (e: 'create'): void; (e: 'record', amount: string | number, method: string): void; (e: 'legacy', what: string): void }>();
+const props = defineProps<{ view: PayView; busy: boolean; slips: PaySlip[]; uploading: boolean }>();
+const emit = defineEmits<{ (e: 'close'): void; (e: 'create'): void; (e: 'record', amount: string | number, method: string): void; (e: 'legacy', what: string): void; (e: 'slips', files: File[]): void }>();
+function pick(ev: Event): void { const inp = ev.target as HTMLInputElement; const fs = Array.from(inp.files || []); inp.value = ''; if (fs.length) emit('slips', fs); }
 const amt = ref<string | number>('');
 const method = ref('transfer');
 watch(() => (props.view.body.kind === 'inv' ? props.view.body.invId + '|' + props.view.body.bal : ''), () => {
@@ -38,7 +40,8 @@ const SLIP = 'background:#F6FAFE;border:1px solid #CFE0EF;color:#185FA5;font-fam
               <div><label style="font-size:10.5px;color:var(--fd-ink-soft);display:block;margin-bottom:4px">วิธี</label><select id="bkv2-pay-method" v-model="method" style="width:100%;height:34px;font-size:12px;font-family:inherit;border:1px solid var(--fd-line);border-radius:8px;padding:2px 6px;background:#fff"><option value="transfer">โอน</option><option value="cash">เงินสด</option><option value="card">บัตร</option></select></div>
             </div>
             <div style="margin:-2px 0 12px;font-size:11.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <span data-pay="slipadd" title="opens legacy By trip" style="border:1px dashed #CFE0EF;background:#F6FAFE;color:#185FA5;border-radius:8px;padding:6px 11px;cursor:pointer;font-weight:600" @click="emit('legacy', 'payment slip')">&#128206; แนบสลิปการรับเงินนี้ ↗</span>
+              <label data-pay="slipadd" style="border:1px dashed #CFE0EF;background:#F6FAFE;color:#185FA5;border-radius:8px;padding:6px 11px;cursor:pointer;font-weight:600">&#128206; แนบสลิปการรับเงินนี้<input type="file" accept="image/*,application/pdf" multiple style="display:none" @change="pick"></label>
+              <span id="bkv2-pay-slips" style="color:var(--fd-ink-soft)">{{ uploading ? 'กำลังอัปโหลด…' : slipList(slips) }}</span>
             </div>
           </template>
           <div style="display:flex;gap:8px;flex-wrap:wrap">

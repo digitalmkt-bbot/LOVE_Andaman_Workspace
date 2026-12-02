@@ -271,11 +271,10 @@ console.log('[3] write buttons open legacy By trip on that day');
 const writes = [
   // the boat picker and Boat mode are Vue's since 7b (t_vue7b); the Van mode card, a row's "+ เลือกรถ" and the Notice's van cell enter
   // Vue's Van mode since 7c (t_vue7c); Re-confirm mode, the money cells and Restore are Vue's since 7d (t_vue7d); these stay legacy's
-  ['the ⤴ upgrade of a row', '#bkvue-host .t2-addbtn-up'],
+  // the add-on cell's ⬆ upgrade sale and + extra open Vue's own windows since 7h (t_vue7h)
   // the Pay chip opens Vue's pay window since 7e (t_vue7e)
   // + Lock seats opens the Seat Locks form in Vue since 7e (t_vue7e)
   ['the Compact view', '#bkvue-host .btc-tg button[data-v="compact"]'],
-  ['the + extra of a row', '#bkvue-host .t2-addbtn'],
 ];
 for (const [what, sel] of writes) {
   await vueDay(fx.D2);

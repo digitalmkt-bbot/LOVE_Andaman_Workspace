@@ -35,6 +35,7 @@ describe('the pay window\'s writes (ops/30 bookingV2PayDoCreate / bookingV2PayDo
     const o: PD.PayIO & { log: string[]; toasts: string[]; no: () => void } = {
       log, toasts, no: () => { yes = false; },
       post: async (p, b) => { log.push('POST ' + p + ' ' + JSON.stringify(b)); const r = answer(p, b as Record<string, unknown>); if (r instanceof Error) throw r; return r; },
+      del: async (p) => { log.push('DELETE ' + p); return null; },
       queue: (fn) => fn(), fail: (t) => { toasts.push('fail ' + t); }, wrote: (k) => { log.push('wrote ' + k); },
       confirm: (m) => { log.push('ask ' + m); return yes; }, alert: (m) => { log.push('alert ' + m); },
     };

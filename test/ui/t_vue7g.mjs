@@ -534,14 +534,14 @@ await same('a refused pickup zone (409 stale_version): the server\'s message, th
 }, { refused: true, reply: `() => window.__err(409, 'stale_version', 'Booking changed: you have version 4, it is now 5')` });
 ok(!!(await text(ZP.V.ov)), 'the zone picker is still open after the refusal');
 
-console.log('[4] what stays legacy\'s opens legacy By trip on that day');
-for (const [what, a] of [['the add-on cell\'s ⤴ upgrade sale', ROW('V', 'Cara Nogroup') + '.querySelector(".t2-addbtn-up")']]) {
+console.log('[4] the add-on cell\'s ⬆ upgrade sale opens Vue\'s own window (§vue7h: t_vue7h compares it with legacy\'s)');
+{
   await vueDay('');
-  await page.evaluate(() => { _bkV2.tab = 'cal'; _bkV2.filterDate = null; });
-  await click(a);
+  await click(ROW('V', 'Cara Nogroup') + '.querySelector(".t2-addbtn-up")');
   await page.waitForTimeout(400);
-  const st = await page.evaluate(() => [document.querySelector('.nav-item.active')?.dataset.view, _bkV2.tab, _bkV2.filterDate].join(' '));
-  ok(st === 'booking bytrip ' + fx.D1, what + ' → ' + st);
+  const st = await page.evaluate(() => [document.querySelector('.nav-item.active')?.dataset.view, !!document.querySelector('#bkvue-upsale')].join(' '));
+  ok(st === 'booking-vue true', 'the add-on cell\'s ⬆ upgrade sale → Vue\'s window (' + st + ')');
+  await page.evaluate(() => document.querySelector('#bkvue-upsale')?.click());
 }
 
 const real = errors.filter((e) => /^pageerror:|\[laVue\]|render failed/.test(e));
