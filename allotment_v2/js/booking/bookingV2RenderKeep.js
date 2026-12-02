@@ -21,13 +21,18 @@ var _bkV2LastScrollAt = 0, _bkV2OwnScrollUntil = 0;   // the scroll events booki
     }, { capture:true, passive:true });
   }catch(_){}
 })();
-var _bkV2LoadRedraw = { timer:null, since:0, stills:[] };
+var _bkV2LoadRedraw = { timer:null, since:0, stills:[], lastAt:0 };
 function bookingV2RedrawAfterLoad(still){
   var q = _bkV2LoadRedraw;
   q.stills.push(typeof still === 'function' ? still : function(){ return true; });
   if(q.timer) return;
   if(!q.since) q.since = Date.now();
-  var IDLE = 350, MAX_WAIT = 3000, SETTLE = 900;
+  /* §boatOneDraw (2026-12-02) · staff: "เปลี่ยนเรือหน้าบุ๊คกิ้ง ชอบค้าง ช้า". One boat pick on By trip (production, 2 Dec, 745 bookings)
+     was followed by 9 whole-page redraws of ~0.5 s each over ~9 s: the reads a save starts (van jobs, van groups, stops, arrivals
+     for the day and the next, by-trip, after-trip, manifests) answered 0.4-4 s apart, so a 0.9 s SETTLE drew several times, and
+     the van loaders drew on their own. SETTLE is now 2.5 s and two redraws for data are at least GAP ms apart; what the person
+     did is drawn at once by its own caller, so only the follow-up data waits. */
+  var IDLE = 350, MAX_WAIT = 3000, SETTLE = 2500, GAP = 1500;
   var run = function(){
     q.timer = null;
     var quietFor = Date.now() - _bkV2LastScrollAt;
@@ -37,10 +42,13 @@ function bookingV2RedrawAfterLoad(still){
        2026-11-28 trace). While other reads are still on their way, wait for them, at most SETTLE ms after the first answer. */
     var out = 0; try{ out = (window.laOps && typeof window.laOps.readsOut === 'function') ? window.laOps.readsOut() : 0; }catch(_){ out = 0; }
     if(out > 0 && Date.now() - q.since < SETTLE){ q.timer = setTimeout(run, 60); return; }
+    var sinceLast = Date.now() - q.lastAt;
+    if(sinceLast < GAP){ q.timer = setTimeout(run, GAP - sinceLast + 20); return; }
     var stills = q.stills; q.stills = []; q.since = 0;
     var go = false;
     stills.forEach(function(fn){ try{ if(fn()) go = true; }catch(_){} });
     if(!go || !document.getElementById('bkv2-host')) return;
+    q.lastAt = Date.now();
     try{ bookingV2RenderKeep(); }catch(e){ console.warn('[bookingV2RedrawAfterLoad] redraw failed', e); }
   };
   q.timer = setTimeout(run, 30);

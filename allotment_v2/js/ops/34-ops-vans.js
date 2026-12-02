@@ -814,7 +814,10 @@
     }).catch(function(e){
       try{ console.warn('[ops] van groups did not load · local van fields kept · ' + (e && e.message)); }catch(_){}
       return null;
-    }).then(function(){ redraw(); });
+    }).then(function(){   // §boatOneDraw · on Booking, with the page's other answers in one redraw
+      if(typeof window.bookingV2RedrawForData === 'function'){ var v = ''; try{ v = O.activeView ? O.activeView() : ''; }catch(_){} if(v === 'booking'){ window.bookingV2RedrawForData(); return; } }
+      redraw();
+    });
     return dayLoading[date];
   }
   window.bookingV2OpsVansDay = loadDay;

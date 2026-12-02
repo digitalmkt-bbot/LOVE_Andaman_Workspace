@@ -36,14 +36,30 @@ test('answers landing 300 ms apart while reads are out draw once', async () => {
   assert.equal(win.draws, 1);
 });
 
-test('a read that never ends delays the draw by at most ~900 ms', async () => {
+test('a read that never ends delays the draw by at most ~2.5 s (§boatOneDraw)', async () => {
   const { win, ctx } = page();
   win.reads = 1;
   ctx.bookingV2RedrawForData();
-  await wait(500);
+  await wait(2000);
   assert.equal(win.draws, 0, 'still waiting for the other reads');
-  await wait(600);
+  await wait(700);
   assert.equal(win.draws, 1, 'drawn by the settle limit');
+});
+
+// §boatOneDraw (2026-12-02 trace, one boat pick on By trip): answers trickled in 0.4-4 s apart after the save and drew the page
+// 9 times. Two data redraws are now at least 1.5 s apart, so a trickle draws a few times, not once per answer.
+test('data redraws are at least ~1.5 s apart', async () => {
+  const { win, ctx } = page();
+  ctx.bookingV2RedrawForData();
+  await wait(80);
+  assert.equal(win.draws, 1);
+  ctx.bookingV2RedrawForData();
+  await wait(300);
+  ctx.bookingV2RedrawForData();
+  await wait(300);
+  assert.equal(win.draws, 1, 'held while the last redraw is recent');
+  await wait(1100);
+  assert.equal(win.draws, 2, 'the held answers draw once together');
 });
 
 test('nothing out: drawn at once (about 30 ms); not drawn when another screen is showing', async () => {
