@@ -33,8 +33,12 @@
      …/cancel-weather, all with If-Match; → Partner: POST /v1/weather-closures/{id}/send-to-partner), the partner list editor (POST / PATCH
      /v1/partner-companies); a Love Andaman (b2c_) booking's agency tab opens the agent colour popover.
      Still legacy's (↗): the Pay window's 📎 สลิป (the slip manager) and ดูเอกสาร, Compact / Layer.
-     Not in Vue yet: Compact / Layer views, the Seat Lock card's per-holder lines, the land page's "other programmes" section, the
-     sales-login header, the Ranong immigration grid. -->
+     §vue7m · the Seat Lock card's holder lines (GET /v1/seat-locks?include=log, /v1/seat-lock-groups; lockCard.ts) and a holder's highlight,
+     the lock / hold rows and bands on each trip with ยืนยัน N (POST /v1/seat-locks/{id}/confirm-pending) and ปล่อย N (…/release-departure),
+     the 🔒 drawn-from tags (legacy's lock log draw lines), the ⛵ held boats; the "ไม่ออกวันนี้" why text (/v1/routes days); the Transfer /
+     City Tour page (a page switch here; legacy has its own sidebar item) with its other-programmes section (other.ts, OtherSection.vue);
+     a sales login's header, tiles and "Agent อื่น" cells (salesHead.ts).
+     Not in Vue yet: Compact / Layer views, the Ranong immigration grid (legacy tmGridHtml). -->
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { api, todayTh } from '../../core/api';
@@ -63,8 +67,14 @@ import LockFormDialog from '../locks/LockFormDialog.vue';
 import PendAskDialog from '../locks/PendAskDialog.vue';
 import { useLocks } from '../stores/useLocks';
 import { createReq, newLockForm, type LockForm } from '../locks/lockForms';
-import { autoAdjustedMsg, runLock, type PendMode, type ShortDay } from '../locks/lockActions';
-import { routeName } from '../locks/locks';
+import { autoAdjustedMsg, confirmPendingReq, NO_FREE_SEATS, releaseRoundAsk, releaseRoundReq, runLock, type PendMode, type ShortDay } from '../locks/lockActions';
+import { buildLocks, holderName, poolHold, routeName, type Lock } from '../locks/locks';
+import { drawTags, hitIds, holdChips, lockCard, lockNames, toggleHolder, type DrawTag, type LockCardVM, type LockDay } from './lockCard';
+import { otherSection, type OtherRow } from './other';
+import OtherSection from './OtherSection.vue';
+import { salesCtx, salesHead } from './salesHead';
+import { salesHeadCss } from '../../core/legacyCss';
+import { filteredRows } from './bytrip';
 import type { DetailBooking } from '../detail/types';
 import StopDialog from './StopDialog.vue';
 import VanSplitDialog from './VanSplitDialog.vue';
@@ -104,7 +114,15 @@ const pier = ref('all');
 const family = ref('');
 const q = ref('');
 const date = computed(() => ui.date || today);
-const key = computed(() => date.value + '|marine');
+/** §vue7m · the Transfer / City Tour page (legacy _bkV2CityTourOnly, its own sidebar item there): land programmes only, all in the
+    "other programmes" section below the boards (legacy _btOtherSection) */
+const land = ref(false);
+const key = computed(() => date.value + (land.value ? '|land' : '|marine'));
+/** §vue7m · a sales login's tile / agent filter (legacy _bkV2SalesF: '' · __mine · __due · __pend · an agent id) */
+const salesF = ref('');
+function setSalesF(v: string): void { salesF.value = salesF.value === v ? '' : v; }
+/** §vue7m · legacy window._btOtherShowAll: the other-programmes section shows every booking, not only the web's */
+const otherAll = ref(false);
 const ans = computed(() => st.days[key.value] ?? null);
 const loading = computed(() => !!st.loading[key.value]);
 const error = computed(() => st.error[key.value] || '');
@@ -116,10 +134,16 @@ const rcMode = ref(false);
 const sort = ref<{ col: 'agency' | 'zone' | ''; dir: 'asc' | 'desc' }>({ col: '', dir: 'asc' });
 function setSort(col: 'agency' | 'zone'): void { sort.value = sort.value.col === col ? { col, dir: sort.value.dir === 'asc' ? 'desc' : 'asc' } : { col, dir: 'asc' }; }
 const sel = ref<Record<string, boolean>>({});
+/* §vue7m · the day's locks in legacy's shape (locks.ts buildLocks), the holder picked on the Seat Lock card (legacy _bkV2T2Lk) */
+const lockDay = computed<LockDay | null>(() => { const a = ans.value; return a && a.locks ? { all: buildLocks(a.locks, a.lockGroups || []), names: lockNames(st.names) } : null; });
+const lkSel = ref('');
+function setLk(id: string): void { if (lockDay.value) lkSel.value = toggleHolder(lockDay.value, lkSel.value, id); }
 const inp = computed<DayInput | null>(() => {
   const a = ans.value; if (!a) return null;
   return {
-    date: date.value, today, land: false, srv: a.srv, bookings: a.bookings, board: a.board, avail: a.avail,
+    locks: lockDay.value, now: Date.now(),
+    scope: salesCtx(salesF.value),
+    date: date.value, today, land: land.value, srv: a.srv, bookings: a.bookings, board: a.board, avail: a.avail,
     cat: { routes: a.routes, families: st.families }, names: st.names, ghosts: a.ghosts,
     filter: { pier: pier.value, family: family.value, route: ui.routeId, q: q.value },
     pfm: a.pfm, sales: a.sales, rc: rcMode.value, follow: a.follow, sort: sort.value, stops: a.stops, drivers: a.drivers,
@@ -134,7 +158,41 @@ const vd = computed(() => st.vanDays[date.value] || null);
 const rev = ref(0);
 const vm = computed(() => (inp.value ? dayVM(inp.value, { on: boatMode.value, sel: sel.value, van: { on: vanMode.value, sel: vsel.value, vd: vd.value } }) : null));
 
-function load(): void { if (!api.enabled()) return; void st.loadNames(); void st.loadDay(date.value, false); if (vanMode.value) void st.loadVanDay(date.value); }
+/** the booking ids on the tables (live and cancelled rows): the card's "N highlighted" counts those drawn from the picked holder */
+const shownIds = computed<string[][]>(() => (vm.value?.trips || []).flatMap((t) => [
+  ...t.body.flatMap((x) => (x.kind === 'row' ? [[x.row.bkId, x.row.bkKey]] : [])), ...t.cancelled.map((c) => [c.key, c.bkKey])]));
+const card = computed<LockCardVM | null>(() => {
+  const ld = lockDay.value, v = vm.value; if (!ld || !v) return null;
+  const hits = hitIds(ld, date.value, lkSel.value);
+  const c = lockCard(ld, v.trips.map((t) => t.rid), date.value, lkSel.value, []);
+  c.hitN = lkSel.value ? new Set(shownIds.value.filter((ids) => ids.some((id) => hits.has(id))).map((ids) => ids[0])).size : 0;
+  return c;
+});
+/** §vue7m · the land page's other-programmes section and the sales-login header (other.ts, salesHead.ts) */
+const other = computed(() => (inp.value && land.value ? otherSection(inp.value, filteredRows(inp.value), otherAll.value) : null));
+const sh = computed(() => (inp.value ? salesHead(inp.value, filteredRows({ ...inp.value, scope: undefined }), lockDay.value) : null));
+const shCss = salesHeadCss();
+/** legacy bookingV2FmtDate: "07 Dec" */
+const fmtDay = (d: string): string => new Date(d + 'T00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }).replace('.', '');
+function setLand(v: boolean): void { if (land.value === v) return; land.value = v; boatMode.value = false; pick.value = null; sel.value = {}; load(); }
+const lkHits = computed(() => (lockDay.value ? hitIds(lockDay.value, date.value, lkSel.value) : new Set<string>()));
+const lkTags = computed<Record<string, DrawTag[]>>(() => (lockDay.value ? drawTags(lockDay.value, date.value) : {}));
+/* §vue7m · a lock row's buttons (legacy bookingV2LockPendConfirmGo / bookingV2LockReleaseRoundGo, ops/30): the same question and command */
+const lockById = (id: string): Lock | null => lockDay.value?.all.find((l) => l.id === id) || null;
+async function onLkConfirm(id: string): Promise<void> {
+  try { if (typeof window.laGuardEdit === 'function' && !window.laGuardEdit('booking')) return; } catch { /* none */ }
+  const l = lockById(id); const r = l ? confirmPendingReq(l, date.value) : null; if (!r) return;
+  const out = await runLock('Pending seats not confirmed', [r], { quiet: ['no_free_seats'] });
+  if (!out.ok && (out.error as { code?: string })?.code === 'no_free_seats') window.alert(NO_FREE_SEATS);
+  reread();
+}
+async function onLkRelease(id: string): Promise<void> {
+  const l = lockById(id), ld = lockDay.value; if (!l || !ld) return;
+  if (!window.confirm(releaseRoundAsk(holderName(ld.names, l), date.value, poolHold(l, ld.all, date.value), l.scope === 'bulk'))) return;
+  const r = releaseRoundReq(l, date.value); if (!r) return;
+  if ((await runLock('Round not released', [r])).ok) reread();
+}
+function load(): void { if (!api.enabled()) return; void st.loadNames(); void st.loadDay(date.value, land.value); if (vanMode.value) void st.loadVanDay(date.value); }
 function go(d: string): void { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) ui.date = d; }
 function setPier(p: string): void { pier.value = p; }
 function setFamily(f: string): void { family.value = f; ui.routeId = null; }
@@ -155,7 +213,7 @@ const pickVM = computed(() => (pick.value && inp.value ? pickerVM(inp.value, pic
 const nameOf = (id: string): string => (id ? (st.names.boats[id]?.name || id) : '');
 const bookingOf = (bkId: string) => inp.value?.bookings.find((x) => x.id === bkId) || null;
 const ctxOf = (bkId: string): BoatCtx => ({ date: date.value, promised: promisedBoat(tripOf(bookingOf(bkId), date.value)), name: nameOf });
-function reread(): void { if (!api.enabled()) return; void st.loadDay(date.value, false); if (vanMode.value) void st.loadVanDay(date.value); }
+function reread(): void { if (!api.enabled()) return; void st.loadDay(date.value, land.value); if (vanMode.value) void st.loadVanDay(date.value); }
 function openPick(row: RowVM, el: HTMLElement): void {
   const r = el.getBoundingClientRect();
   pick.value = { key: row.key, bkId: row.bkId, rid: row.rid, at: { left: r.left, right: r.right, top: r.top } };
@@ -845,6 +903,14 @@ function onAgColor(row: RowVM, ev: MouseEvent): void {
   agPop.value = { agentId: id, name: st.names.agents[id]!.name, shown: row.agent?.color || '#8b909c', at: { left: r.left, top: r.top, bottom: r.bottom } };
 }
 
+/** §vue7m · an agent chip in the other-programmes section: the same colour popover (legacy bookingV2AgentColorEdit) */
+function onOtherAg(row: OtherRow, ev: MouseEvent): void {
+  const id = row.agentId; if (!id || !st.names.agents[id]) return;
+  if (ev.altKey) { void agSave(id, null); return; }
+  const r = (ev.currentTarget as HTMLElement).getBoundingClientRect();
+  agPop.value = { agentId: id, name: st.names.agents[id]!.name, shown: row.agent?.color || '#8b909c', at: { left: r.left, top: r.top, bottom: r.bottom } };
+}
+
 let timer: ReturnType<typeof setTimeout> | null = null;
 let stop: (() => void) | null = null;
 onMounted(() => {
@@ -889,6 +955,7 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
   <div class="bkvue-bytrip" :class="{ btc: compact, btl: view === 'layer' }" :data-btview="view">
     <component :is="'style'" id="bkvue-t2-style">{{ css }}</component>
     <component :is="'style'" v-if="ccss" id="bkvue-btc-style">{{ ccss }}</component>
+    <component :is="'style'" v-if="sh" id="bkvue-sales-css">{{ shCss }}</component>
     <div v-if="!ans && error" style="padding:16px;font-size:12px;color:#A32D2D">Could not read {{ date }}: {{ error }} <button type="button" class="bkv2-todaylink" @click="load">Retry</button></div>
     <div v-else-if="!vm" style="padding:16px;font-size:12px;color:var(--ink-soft,#888)">กำลังโหลดข้อมูลวันนี้…</div>
     <div v-else class="t2-shell" :style="band ? { '--btband': band + '22', '--btbandb': band + '55' } : {}">
@@ -905,11 +972,15 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
             <button class="bt-arw" title="Next day" @click="go(shiftDay(date, 1))">&rsaquo;</button>
             <span v-if="loading" class="bt-dayload" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#1683C7;background:#E6F1FB;border-radius:10px;padding:3px 10px">กำลังโหลดข้อมูลวันนี้…</span>
             <span class="bt-brand">{{ vm.brand }}</span>
+            <!-- §vue7m · the page: boat trips, or Transfer / City Tour (legacy's second sidebar item "Booking – Transfer / City Tour") -->
+            <span class="bkvue-pgtg" style="display:inline-flex;gap:2px;background:#fff;border:1px solid #E1E5EC;border-radius:14px;padding:2px">
+              <button type="button" data-page="marine" :style="tgBtn + (!land ? 'background:#16265C;color:#fff' : '')" @click="setLand(false)">{{ tr('เรือ') }}</button>
+              <button type="button" data-page="land" :style="tgBtn + (land ? 'background:#16265C;color:#fff' : '')" @click="setLand(true)">Transfer / City Tour</button></span>
             <!-- legacy's view switch (08-app.js §btCompact toggle, its rules inline) · §vue7k: Classic / Compact / Layer are all Vue's -->
             <span class="btc-tg" :data-v="view" style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:#8A8F9C;letter-spacing:.04em">มุมมอง<span class="sg" style="display:inline-flex;gap:2px;background:#fff;border:1px solid #E1E5EC;border-radius:14px;padding:2px">
               <button v-for="v in VIEWS" :key="v[0]" type="button" :data-v="v[0]" :class="{ on: v[0] === view }" :title="v[2]" :style="tgBtn + (v[0] === view ? 'background:#16265C;color:#fff' : '')" @click.stop="setView(v[0])">{{ v[1] }}</button></span></span>
           </div>
-          <div class="bt-hgrid">
+          <div class="bt-hgrid" :class="{ 'bt-hgrid-noboat': land }">
             <!-- Programmes (legacy _btProg) -->
             <div><div class="bt-c bt-prog"><div class="bt-ct"><span class="big">Programmes</span>
               <span class="bt-cnt">{{ vm.prog.count }} route{{ vm.prog.count === 1 ? '' : 's' }}</span>
@@ -921,7 +992,7 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
                 <template v-for="f in vm.prog.families" :key="f.id">
                   <div class="bt-pgf" :class="{ on: f.on }" :style="{ '--e': f.color, '--ink': f.color, background: f.color + '1A' }" :title="'Filter ' + f.name" @click="setFamily(f.on ? '' : f.id)">
                     <span class="ar">&#9662;</span><span class="dot"></span>
-                    <span class="nm">{{ f.name }}</span><span class="n">{{ f.pax }}</span>
+                    <span class="nm">{{ f.name }}</span><span class="n">{{ f.pax }}</span><span v-if="sh" class="bt-smine" :class="{ z: !sh.fam[f.id] }" :title="tr('ลูกค้าของฉันในโปรแกรมนี้')">{{ tr('ฉัน') }} {{ sh.fam[f.id] || 0 }}</span>
                     <span v-if="f.bd && bdParts(f.bd).length" class="bt-bd f" :title="`AD ${f.bd.ad} · CHD ${f.bd.chd} · INF ${f.bd.inf} · FOC ${f.bd.foc}`"><span v-for="p in bdParts(f.bd)" :key="p.k" :class="p.k"><b>{{ p.n }}</b>{{ p.l }}</span></span>
                     <span v-if="f.sum" class="bt-fsum"><span v-if="f.sum.locked" class="lk"><template v-if="compact"><LockIcon />{{ f.sum.locked }}</template><template v-else>&#128274; {{ f.sum.locked }}</template></span><span class="tt">{{ tr('รวม') }} <b>{{ f.sum.tot }}</b>{{ f.sum.capN ? '/' + f.sum.cap : '' }}</span><span v-if="f.sum.capN" class="bt-free" :class="f.sum.cls">{{ f.sum.free <= 0 ? (compact ? 'เต็ม' : 'full') : (compact ? 'ว่าง ' + f.sum.free : f.sum.free + ' free') }}</span></span>
                     <span class="sp"><span class="bt-tag run">{{ f.nRun }} running</span><span v-if="f.nOff > 0" class="bt-tag no">{{ f.nOff }} not running</span></span>
@@ -941,7 +1012,7 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
                     <div v-else class="bt-pgv" :class="{ on: v.on }" :title="v.title" @click="setRoute(v.on ? '' : v.rid)">
                       <span class="vn">{{ v.name }}</span><span>{{ v.dep }}{{ v.pier ? ' · ' + v.pier : '' }}</span>
                       <span v-if="bdParts(v.bd).length" class="bt-bd v"><span v-for="p in bdParts(v.bd)" :key="p.k" :class="p.k"><b>{{ p.n }}</b>{{ p.l }}</span></span>
-                      <span class="sp"><span v-if="(v.locked || 0) > 0" class="bt-lk">&#128274; {{ v.locked }}</span>
+                      <span class="sp"><span v-if="(v.holds || 0) > 0" class="bt-lk bt-bhold" style="background:#F3EBFA;color:#53207A;border-color:#DCC7EE" :title="tr('เรือที่กันไว้ทั้งลำให้เอเยนต์ · ไม่อยู่ในพูลขายที่นั่งแล้ว')">&#9973; {{ v.holds }}</span><span v-if="(v.locked || 0) > 0" class="bt-lk">&#128274; {{ v.locked }}</span>
                         <template v-if="v.noCap"><span class="bt-seat"><b>{{ v.booked }}</b> booked</span><span v-if="(v.lost || 0) > 0" class="bt-cxl">CXL {{ v.lost }}</span><span class="bt-free none">{{ tr('ไม่จำกัด') }}</span></template>
                         <template v-else><span class="bt-seat"><b>{{ v.booked }}</b>/{{ v.cap }}</span><span v-if="(v.lost || 0) > 0" class="bt-cxl" :title="`${tr('จอง')} ${v.lostBooked} · ${tr('ไม่มา/ยกเลิกหน้างาน')} ${v.lost}`">CXL {{ v.lost }}</span><span class="bt-free" :class="v.freeCls">{{ (v.free || 0) <= 0 ? 'full' : v.free + ' free' }}</span></template>
                       </span>
@@ -952,7 +1023,17 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
               </div></div></div>
             <!-- Boats running (legacy _btBoatCard) -->
             <div>
-              <div v-if="vm.boats.sel" class="bt-c bt-boat" :style="{ '--c': vm.boats.sel.color }">
+              <!-- §vue7m · a sales login: "Agent ของฉัน · วันนี้" in place of Boats running (legacy bookingV2SalesHead ag) -->
+              <div v-if="sh" class="bt-c bt-boat bt-sag" style="--c:#B9B3AA"><div class="bt-ct">{{ tr('Agent ของฉัน · วันนี้') }}<span class="sp"></span><span class="bt-cnt">{{ sh.ag.rows.length }} agent &middot; {{ sh.ag.n }} booking &middot; {{ sh.ag.pax }} pax</span></div>
+                <div class="bt-sagl"><div class="h"><span>Agent</span><span>booking</span><span>pax</span><span>{{ tr('สถานะ') }}</span></div>
+                  <div v-for="a in sh.ag.rows" :key="a.id" class="t" :class="{ on: a.on }" :data-sag="a.id" :title="a.tip + ' · ' + tr('แตะ = ดูเฉพาะ Agent นี้')" @click="setSalesF(a.id)">
+                    <span class="nm"><i :style="{ background: a.col }"></i><b>{{ a.nm }}</b><span class="fd"><u v-for="fc in a.fams" :key="fc" :style="{ background: fc }"></u></span></span>
+                    <span class="n">{{ a.n }}</span><span class="n"><b>{{ a.pax }}</b></span>
+                    <span class="st"><em v-if="a.np" class="low">{{ tr('รออนุมัติ') }} {{ a.np }}</em><em v-if="a.nd" class="full">{{ tr('ค้างจ่าย') }} {{ a.nd }}</em><em v-if="!a.np && !a.nd" class="ok">{{ tr('จ่ายครบ') }}</em></span></div>
+                  <div v-if="!sh.ag.rows.length" class="bt-none">{{ tr('วันนี้ยังไม่มีลูกค้าของ Agent ฉัน') }}</div>
+                  <div v-if="sh.ag.oth" class="t oth" :title="tr('Agent ของเซลล์ท่านอื่น · ไม่แสดงชื่อ')"><span class="nm"><i></i><b>{{ tr('Agent อื่น') }}</b></span><span class="n">{{ sh.ag.oth.n }}</span><span class="n">{{ sh.ag.oth.pax }}</span><span class="st"></span></div></div>
+                <div class="bt-tgfoot"><a v-if="sh.ag.picked" @click="setSalesF('')">{{ tr('ดูทุกใบ') }} &times;</a><template v-else>{{ tr('แตะ Agent เพื่อดูเฉพาะลูกค้าของ Agent นั้นในตาราง') }}</template></div></div>
+              <div v-else-if="vm.boats.sel" class="bt-c bt-boat" :style="{ '--c': vm.boats.sel.color }">
                 <div class="bt-ct">Boats running<span class="sp"></span><span class="bt-cnt">{{ vm.boats.sel.boats.length }} boat{{ vm.boats.sel.boats.length === 1 ? '' : 's' }}</span>
                   <span v-if="vm.boats.sel.nOver" class="bt-cnt over">&#9888; {{ vm.boats.sel.nOver }} over</span></div>
                 <div class="bt-bnm">{{ vm.boats.sel.name }}<span>{{ vm.boats.sel.dep }}{{ vm.boats.sel.pier ? ' · ' + vm.boats.sel.pier : '' }}</span></div>
@@ -969,7 +1050,8 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
                     <span v-if="!b.ovnTo && bdParts(b.bd).length" class="bt-bd b"><span v-for="p in bdParts(b.bd)" :key="p.k" :class="p.k"><b>{{ p.n }}</b>{{ p.l }}</span></span>
                     <span v-if="compact && ldBar(ldText(b), b.color).length" class="btc-bbar"><i v-for="(s, j) in ldBar(ldText(b), b.color)" :key="j" :class="s.cls" :style="s.style"></i></span>
                     <span class="ld" :class="{ ovn: !!b.ovnTo }">{{ b.ovnTo ? 'ค้างเกาะ · กลับ ' + b.ovnTo : (b.pax + (b.cap ? '/' + b.cap : '') + (b.over ? ' +' + b.overBy : '')) }}</span></span>
-                  <span v-if="!vm.boats.sel.boats.length" class="bt-none2">No boat assigned to this trip</span>
+                  <span v-if="!vm.boats.sel.boats.length && !holdChips(lockDay, vm.boats.sel.rid, date).length" class="bt-none2">No boat assigned to this trip</span>
+                  <span v-for="h in holdChips(lockDay, vm.boats.sel.rid, date)" :key="h.id" class="bt-brow bt-bholdc" style="background:#F3EBFA;border-color:#DCC7EE;color:#53207A" :title="tr('กันทั้งลำ') + ' · ' + h.who + (h.reason ? ' · ' + h.reason : '')">&#9973; {{ h.boat }} <span style="font-weight:600;opacity:.85">{{ tr('กันทั้งลำ') }} · {{ h.who }}</span></span>
                 </div>
                 <div v-if="vm.boats.sel.why.length" class="bt-ghost"><span v-for="w in vm.boats.sel.why" :key="w.t" :class="'g' + w.k" @click.stop="w.go && tab(w.go)">{{ w.t }}{{ w.go ? ' →' : '' }}</span></div>
                 <div v-if="vm.boats.sel.prep.length" class="bt-prep"><span class="l">Prep</span><span v-for="c in vm.boats.sel.prep" :key="c.text" class="bt-pc" :style="{ background: c.bg, color: c.fg }">{{ c.text }}</span></div>
@@ -999,7 +1081,8 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
                       <span class="sm">{{ t.booked }}/{{ t.cap }}<em :class="t.cls">{{ t.label }}</em></span></div>
                     <div class="bt-tgb">
                       <span v-for="b in t.boats" :key="b.id" class="bt-tbc" :class="{ over: b.over }"><i :style="{ background: b.color }"></i>{{ b.name }}<span v-if="b.charter" class="bt-chtr" title="Private charter" style="display:inline-block;margin:0 4px;padding:1px 6px;border-radius:9px;background:#FCEBD9;color:#9A4A00;font-size:10.5px;font-weight:700;white-space:nowrap;vertical-align:middle">&#9973; เหมาลำ</span><s :class="{ ovn: !!b.ovnTo }">{{ b.ovnTo ? 'ค้างเกาะ · กลับ ' + b.ovnTo : (b.pax + (b.cap ? '/' + b.cap : '') + (b.over ? ' +' + b.overBy : '')) }}</s></span>
-                      <span v-if="!t.boats.length" class="bt-tbc none">no boat</span>
+                      <span v-if="!t.boats.length && !holdChips(lockDay, t.rid, date).length" class="bt-tbc none">no boat</span>
+                      <span v-for="h in holdChips(lockDay, t.rid, date)" :key="h.id" class="bt-tbc bt-bholdc" style="background:#F3EBFA;border-color:#DCC7EE;color:#53207A" :title="tr('กันทั้งลำ') + ' · ' + h.who + (h.reason ? ' · ' + h.reason : '')">&#9973; {{ h.boat }} <span style="font-weight:600;opacity:.85">{{ tr('กันทั้งลำ') }} · {{ h.who }}</span></span>
                     </div>
                     <div v-if="t.why.length" class="bt-ghost"><span v-for="w in t.why" :key="w.t" :class="'g' + w.k" @click.stop="w.go && tab(w.go)">{{ w.t }}{{ w.go ? ' →' : '' }}</span></div>
                     <div v-if="t.prep.length" class="bt-prep"><span class="l">Prep</span><span v-for="c in t.prep" :key="c.text" class="bt-pc" :style="{ background: c.bg, color: c.fg }">{{ c.text }}</span></div>
@@ -1012,9 +1095,13 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
             <!-- modes · search · Seat Lock · Notice (legacy bt-col3) -->
             <div class="bt-col3">
               <div class="bt-pair">
-                <div class="bt-c"><div class="bt-mrow">
+                <!-- §vue7m · a sales login: the tiles ลูกค้าของฉัน · ค้างจ่าย · รออนุมัติ (a click filters the table) -->
+                <div v-if="sh" class="bt-c"><div class="bt-mrow">
+                  <button v-for="t in sh.tiles" :key="t.f" class="bt-mc" :class="[t.k, { on: t.on }]" :data-stile="t.f" :style="{ '--mc': t.mc }" :title="tr(t.t)" @click="setSalesF(t.f)"><span class="tx"><span class="t">{{ tr(t.t) }}</span><span class="s">{{ tr(t.s) }}</span></span><span class="n">{{ t.n }}</span><span v-if="t.on" class="x">&times;</span></button>
+                </div></div>
+                <div v-else class="bt-c"><div class="bt-mrow">
                   <button class="bt-mc" :class="[vm.notice.modes.van > 0 ? 'warn' : 'ok', { on: vanMode }]" style="--mc:#0F6E56" title="Van" data-mode="van" @click="toggleVan"><span class="tx"><span class="t">Van</span><span class="s">{{ vm.notice.modes.van > 0 ? 'not assigned' : 'all assigned' }}</span></span><span class="n">{{ vm.notice.modes.van > 0 ? vm.notice.modes.van : '✓' }}</span><span v-if="vanMode" class="x">&times;</span></button>
-                  <button class="bt-mc" :class="[vm.notice.modes.boat > 0 ? 'warn' : 'ok', { on: boatMode }]" style="--mc:#185FA5" title="Boat" data-mode="boat" @click="toggleBoat"><span class="tx"><span class="t">Boat</span><span class="s">{{ vm.notice.modes.boat > 0 ? 'not assigned' : 'all assigned' }}</span></span><span class="n">{{ vm.notice.modes.boat > 0 ? vm.notice.modes.boat : '✓' }}</span><span v-if="boatMode" class="x">&times;</span></button>
+                  <button v-if="!land" class="bt-mc" :class="[vm.notice.modes.boat > 0 ? 'warn' : 'ok', { on: boatMode }]" style="--mc:#185FA5" title="Boat" data-mode="boat" @click="toggleBoat"><span class="tx"><span class="t">Boat</span><span class="s">{{ vm.notice.modes.boat > 0 ? 'not assigned' : 'all assigned' }}</span></span><span class="n">{{ vm.notice.modes.boat > 0 ? vm.notice.modes.boat : '✓' }}</span><span v-if="boatMode" class="x">&times;</span></button>
                   <button class="bt-mc" :class="[vm.notice.modes.rc > 0 ? 'warn' : 'ok', { on: rcMode }]" style="--mc:#7A4A00" title="Re-confirm" data-mode="rc" @click="toggleRc"><span class="tx"><span class="t">Re-confirm</span><span class="s">{{ vm.notice.modes.rc > 0 ? 'not confirmed' : 'all confirmed' }}</span></span><span class="n">{{ vm.notice.modes.rc > 0 ? vm.notice.modes.rc : '✓' }}</span><span v-if="rcMode" class="x">&times;</span></button>
                 </div></div>
                 <div class="bt-c"><div class="bt-srow">
@@ -1055,8 +1142,28 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
                   </template>
                 </div>
               </div>
+              <!-- §vue7m · a sales login: Seat Lock · Agent ของฉัน and Notice · ของฉัน (legacy bookingV2SalesHead lock / notice) -->
+              <div v-else-if="sh" class="bt-pair2">
+                <div class="bt-c bt-lockc bt-slock"><div class="bt-ct">{{ tr('Seat Lock · Agent ของฉัน') }}<span class="sp"></span><span v-if="sh.lock.left > 0" class="bt-lkbadge">{{ sh.lock.left }} left</span><span v-else class="bt-cnt">{{ sh.lock.items.length ? 'none left' : tr('ไม่มี') }}</span></div>
+                  <div class="bt-lkl"><span v-for="(x, i) in sh.lock.items" :key="i" class="bt-lkr" :class="x.cls"><i></i><span class="nm">{{ x.nm }} <s>&middot; {{ x.route }}</s></span><span class="q"><b>{{ x.left }}</b><s>/ {{ x.qty }}</s></span></span><span v-if="!sh.lock.items.length" class="bt-none2">{{ tr('ไม่มีล็อกของ Agent ฉันวันนี้') }}</span></div>
+                  <div v-if="sh.lock.oth" class="bt-lkfoot">{{ tp('ล็อกของเซลล์ท่านอื่น / Office {0} ล็อก · ไม่แสดงชื่อ', sh.lock.oth) }}</div></div>
+                <div class="bt-c bt-notice bt-snotice"><div class="bt-ct">{{ tr('Notice · ของฉัน') }}<span class="sp"></span><span class="bt-cnt">today</span></div><div class="bt-ncb">
+                  <div v-for="(x, i) in sh.notes" :key="i" class="bt-nc warn"><span class="i">{{ x.kind === 'pend' ? '⚑' : '⚠' }}</span><span><b>{{ tr(x.kind === 'pend' ? 'รออนุมัติ' : 'ค้างจ่าย') }}</b> &middot; {{ x.code }} &middot; {{ x.agent }}<i>{{ x.route }} &middot; {{ x.pax }} pax<template v-if="x.kind === 'pend'"> &middot; {{ tr('ยังไม่นับในยอดทริป') }}</template></i></span></div>
+                  <div v-if="!sh.notes.length" class="bt-nc ok"><span class="i">&#10003;</span><span><b>{{ tr('ไม่มีอะไรค้าง') }}</b><i>{{ tr('ลูกค้าของฉันวันนี้จ่ายครบ ไม่มีใบรออนุมัติ') }}</i></span></div></div></div>
+              </div>
               <div v-else class="bt-pair2">
-                <div class="bt-c bt-lockc"><div class="bt-ct">Seat Lock<span class="sp"></span>
+                <!-- §vue7m · legacy _btLock: one line per holder (left / held, sub-groups, ⚙ manage ↗), the whole-boat holds, the footer;
+                     a line's click highlights the bookings drawn from that holder's locks (§btLkHit) -->
+                <div v-if="card" class="bt-c bt-lockc"><div class="bt-ct">Seat Lock<span class="sp"></span>
+                  <span v-if="card.sel" class="bt-lkhi">&#9679; {{ card.hitN }} highlighted</span>
+                  <span v-if="card.holds.length" class="bt-lkbadge" style="background:#F3EBFA;color:#53207A;border-color:#DCC7EE">&#9973; {{ card.holds.length }} {{ tr('ลำ') }}</span>
+                  <span v-if="card.left > 0" class="bt-lkbadge">{{ card.left }} left</span><span v-else-if="!card.holds.length" class="bt-cnt">none left</span>
+                  <button class="bt-lkbtn" data-btlock="1" :title="tr('ล็อกที่นั่งของวันนี้')" @click="openLock">&#128274; + Lock seats</button>
+                  <button class="bt-lkbtn gh" @click="tab('locks')">All &rarr;</button></div>
+                  <div class="bt-lkl"><span v-for="a in card.items" :key="a.nm" class="bt-lkr" :class="[a.cls, { on: a.on }]" :title="'Highlight bookings drawn from ' + a.nm + '\'s lock'" @click="setLk(a.id)"><i></i><span class="nm">{{ a.nm }}</span><span class="q"><s v-if="a.qty <= 0">released</s><template v-else><b>{{ a.left }}</b><s>/ {{ a.qty }}</s></template></span><span v-if="a.kids" class="sub">{{ a.kids }} sub</span><button class="mg" title="Manage lock · add sub-group / release · opens legacy By trip" @click.stop="legacy('lock manage')">&#9881;</button></span><span v-if="!card.items.length && !card.holds.length" class="bt-none2">No seat lock on this day</span><span v-for="h in card.holds" :key="h.id" class="bt-lkr bt-lkboat" style="background:#F3EBFA;border-color:#DCC7EE" :title="tr('กันทั้งลำ') + ' · ' + h.boat + ' ' + h.cap + (h.reason ? ' · ' + h.reason : '') + ' · opens legacy By trip'" @click="legacy('boat hold')"><i style="background:#6B289A"></i><span class="nm">&#9973; {{ h.nm }}</span><span class="q"><b style="color:#6B289A">{{ h.boat }}</b><s>{{ h.cap }}</s></span></span></div>
+                  <div v-if="card.items.length" class="bt-lkfoot"><b>{{ card.tot }}</b> held &middot; <b>{{ card.tot - card.left }}</b> used &middot; <b>{{ card.items.length }}</b> holder{{ card.items.length === 1 ? '' : 's' }} &middot; <b>{{ card.n }}</b> lock{{ card.n === 1 ? '' : 's' }}<span v-if="card.items.length > 3" class="scr">&#9662; {{ card.items.length - 3 }} more</span><span class="hint">{{ card.sel ? 'Click again to clear highlight' : 'Click a row to highlight its bookings · ⚙ to manage' }}</span></div></div>
+                <!-- the locks did not load: the server's held seats on the trips shown -->
+                <div v-else class="bt-c bt-lockc"><div class="bt-ct">Seat Lock<span class="sp"></span>
                   <span v-if="vm.locked > 0" class="bt-lkbadge">{{ vm.locked }} left</span><span v-else class="bt-cnt">none left</span>
                   <button class="bt-lkbtn" data-btlock="1" :title="tr('ล็อกที่นั่งของวันนี้')" @click="openLock"><template v-if="compact"><LockIcon />+ Lock seats</template><template v-else>&#128274; + Lock seats</template></button>
                   <button class="bt-lkbtn gh" @click="tab('locks')">All &rarr;</button></div>
@@ -1094,7 +1201,7 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
             </div>
           </div>
         </div>
-        <div v-if="!vm.trips.length" class="bkv2-empty"><div class="ttl">No trips{{ filtered ? ' match this filter' : ' on ' + date }}</div><div class="sub">{{ filtered ? 'Clear the filter or' : 'Pick another day in the calendar or use the arrows' }}</div></div>
+        <div v-if="!vm.trips.length" class="bkv2-empty"><div class="ttl">{{ other ? 'No boat trips' : 'No trips' }}{{ filtered ? ' match this filter' : ' on ' + fmtDay(date) }}</div><div class="sub">{{ filtered ? 'Clear the filter or' : 'Pick another day in the calendar or use the arrows' }}</div></div>
         <div v-else class="t2-wrap">
           <ByTripTrip v-for="t in vm.trips" :key="t.rid + '|' + rev" :trip="t" :date="date" :view="view" :can-edit="canEdit" :picking="pick ? pick.key : ''" :sort="sort" @sort="setSort" @open="open" @legacy="legacy" @tab="tab"
             @pick="openPick" @auto="onAuto" @clear="onClear" @unsplit="onUnsplit" @sel="onSel" @sel-clear="sel = {}" @sel-assign="onSelAssign"
@@ -1103,8 +1210,11 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
             @rc="onRc" @rc-clear="onRcClear" @rc-all="onRcAll" @restore="onRestore" @tb="openTb" @notify="onNotify" @pay="openPay"
             @stop-new="onStopNew" @stop-edit="onStopEdit" @drv="onDrv" @vsplit="onVsplit"
             @vupg="onVupg" @vundo="onVundo" @zone="onZone" @bsplit="onBsplit" @upgrade="onUpgrade" @extra="openExtra" @upsale="openUpSale" @ptundo="onPtUndo" @agcolor="onAgColor"
-            :wx-ban="t.wx ? wxBanOf(t.rid) : null" @wxchoose="onWxChoose" @wxbulk="onWxBulk" @wxpanel="onWxPanel" />
+            :wx-ban="t.wx ? wxBanOf(t.rid) : null" @wxchoose="onWxChoose" @wxbulk="onWxBulk" @wxpanel="onWxPanel"
+            :hits="lkSel ? lkHits : null" :tags="lkTags" @lkconfirm="onLkConfirm" @lkrelease="onLkRelease" />
+          <OtherSection v-if="other" :vm="other" @open="open" @toggle="otherAll = !otherAll" @agcolor="onOtherAg" />
         </div>
+        <OtherSection v-if="other && !vm.trips.length" :vm="other" @open="open" @toggle="otherAll = !otherAll" @agcolor="onOtherAg" />
       </div>
     </div>
     <AgColorPop v-if="agPop" :key="agPop.agentId" :name="agPop.name" :cur="String(st.names.agents[agPop.agentId]?.color || '').toLowerCase()" :shown="agPop.shown" :used="agUsed" :at="agPop.at" @close="agPop = null" @set="(c) => agPop && agSave(agPop.agentId, c)" />

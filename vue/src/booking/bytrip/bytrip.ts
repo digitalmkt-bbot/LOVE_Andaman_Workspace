@@ -16,6 +16,9 @@ import { ckBadge, ckLeft, ckLost, pierAt, tbBadge, tbOf, tbPending, vanAt, wxCel
 import { vanMembers, vanUpgOf } from './upgrades';
 import { agentColour, agentInk } from './agColor';
 import { TCX_R } from './weather';
+import { holdsFor, lockRoutes, tripLocks, whyLocks, type LockDay, type TripLocksVM } from './lockCard';
+import { t as tr, tp } from '../../core/i18n';
+import { salesLockOk, salesOther, salesRowOk, type SalesCtx } from './salesHead';
 
 export const RELEASED = ['cancelled', 'cancelled_weather', 'rejected'];
 const PAX_KEYS = ['ad', 'chd', 'inf', 'foc'] as const;
@@ -95,10 +98,21 @@ export const isLandRoute = (c: Catalogue, id: string): boolean => routeOf(c, id)
 const depOf = (c: Catalogue, id: string): string => (routeOf(c, id)?.times || [])[0] || '';
 /** the route is open that day (the server's calendar on GET /v1/routes?from=&to=) · no calendar = open, as legacy */
 export function routeOpen(c: Catalogue, id: string, date: string): boolean {
-  const days = routeOf(c, id)?.days;
-  if (!Array.isArray(days) || !days.length) return true;
-  const d = days.find((x) => (x.date ?? x.service_date) === date);
+  const d = routeDay(c, id, date);
   return d ? !!d.open : true;
+}
+/** §vue7m · the route's calendar entry for the day (GET /v1/routes days: keyed by date, or a list) · null = no calendar */
+export function routeDay(c: Catalogue, id: string, date: string): { open: boolean; source?: string } | null {
+  const days = routeOf(c, id)?.days;
+  if (!days) return null;
+  if (Array.isArray(days)) return days.find((x) => (x.date ?? x.service_date) === date) || null;
+  return (days as Record<string, { open: boolean; source?: string }>)[date] || null;
+}
+/** legacy §btNotRun's why (bookingV2RouteOpenWhy): the calendar's source for a closed day */
+export function notRunWhy(c: Catalogue, id: string, date: string): string {
+  const src = routeDay(c, id, date)?.source || '';
+  return src === 'override' ? 'ปิดเฉพาะวันนี้ (ตั้ง override ไว้)'
+    : src === 'outside-season' ? 'อยู่นอกทุกช่วง season ที่ตั้งไว้ — น่าจะยังไม่ได้ตั้ง season ของปีนี้' : 'ปิดตามฤดูกาล (season)';
 }
 /** legacy laRouteOrdCmp: pier (Tub Lamu, Panwa, Ranong, other) · the Program Config sort · catalogue position */
 const PIER_ORDER = ['tublamu', 'panwa', 'ranong', 'other'];
@@ -196,6 +210,13 @@ export interface DayInput {
   sort?: { col: 'agency' | 'zone' | ''; dir: 'asc' | 'desc' };
   /** §vue7f · the day's van stops (GET /operations/van-stops) and each van's driver / phone / plate of the day (GET /operations/van-days) */
   stops?: VanStop[]; drivers?: Record<string, DriverDay>;
+  /** §vue7m · the day's seat locks and whole-boat holds (GET /v1/seat-locks?from=D&to=D&include=log + /v1/seat-lock-groups, lockCard.ts) ·
+      null while not read: the trips then show the server's locked seats only */
+  locks?: LockDay | null;
+  /** §vue7m · the clock the lock rows' overdue reads (Date.now() on screen) */
+  now?: number;
+  /** §vue7m · a sales login's scope and the tile / agent filter (salesHead.ts) · absent / off: the operations page */
+  scope?: SalesCtx;
 }
 /** legacy _sortVal / _rowCmp: by the agent's name, or by the booking's pickup area as typed, lower case */
 export function rowCmp(inp: DayInput): ((a: DayRow, b: DayRow) => number) | null {
@@ -218,6 +239,7 @@ export function filteredRows(inp: DayInput): Rows {
   const pier = all.filter((r) => pierF === 'all' || routeOf(inp.cat, r.routeId)?.pier === pierF);
   const shown = pier.filter((r) => {
     if (inp.filter.family && familyOf(inp.cat, inp.srv, r.routeId)?.id !== inp.filter.family) return false;
+    if (inp.scope?.on && !salesRowOk(inp, r)) return false;
     if (inp.filter.route && r.routeId !== inp.filter.route) return false;
     return searchHit(r, inp.filter.q, inp.names);
   });
@@ -237,11 +259,12 @@ export function tripIds(inp: DayInput, rows: Rows): string[] {
     return true;
   };
   const fromRows = rows.shown.map((r) => r.routeId);
-  // GAP: legacy also lists a route with only a whole-boat hold (bookingV2BoatLocksOn); the seat-lock part is the server's locked_pax
-  const locked = inp.avail.filter((a) => a.service_date === date && (+a.locked_pax || 0) > 0).map((a) => a.route_id).filter(keep);
+  // the routes with a seat lock or a whole-boat hold that day (legacy bookingV2LocksFor / bookingV2BoatLocksOn); the server's locked_pax too
+  const locked = [...inp.avail.filter((a) => a.service_date === date && (+a.locked_pax || 0) > 0).map((a) => a.route_id), ...lockRoutes(inp.locks, date)].filter(keep);
   const ghosts = inp.ghosts.flatMap((b) => (b.trips || []).map((t) => t.route_id)).filter(keep);
   const deployed = filter.q ? [] : inp.avail.filter((a) => a.service_date === date && (a.deployments || []).length > 0).map((a) => a.route_id).filter(keep);
-  const ids = [...new Set([...fromRows, ...locked, ...ghosts, ...deployed])].filter((rid) => !!routeOf(cat, rid));
+  // §salesHead3 · a sales filter on: only the trips with a picked booking (legacy _allRidsAll)
+  const ids = (inp.scope?.f ? [...new Set(fromRows)] : [...new Set([...fromRows, ...locked, ...ghosts, ...deployed])]).filter((rid) => !!routeOf(cat, rid));
   // §btOther: a programme without a boat goes to the section below the boards (legacy _btOtherSection) · GAP: not drawn here
   const sea = ids.filter((rid) => !isLandRoute(cat, rid));
   const famOf = (rid: string): string => familyOf(cat, inp.srv, rid)?.id || 'zzz';
@@ -262,7 +285,7 @@ export interface VariantVM {
   rid: string; name: string; dep: string; pier: string; on: boolean; title: string;
   kind: 'cxl' | 'off' | 'run';
   cxlPax?: number; cxlLabel?: string;
-  bd?: Bd | null; locked?: number; noCap?: boolean; booked?: number; cap?: number; free?: number; freeCls?: string; lost?: number; lostBooked?: number;
+  bd?: Bd | null; locked?: number; /** §vue7m · the whole-boat holds on the trip (legacy _btHoldsOf) */ holds?: number; noCap?: boolean; booked?: number; cap?: number; free?: number; freeCls?: string; lost?: number; lostBooked?: number;
 }
 export interface FamilyVM {
   id: string; name: string; color: string; on: boolean; pax: number; bd: Bd | null; nRun: number; nOff: number;
@@ -322,7 +345,7 @@ export function programmes(inp: DayInput, rows: Rows): ProgVM {
       const bk = s.has ? s.booked : s.sold;   // legacy: getSeatsConsumed when the trip has no seat quota
       fBk += bk; fLk += s.locked; if (s.has) { fCap += s.cap; fAv += Math.max(0, s.free); fCapN++; }
       const title = nm + ' · ' + (s.has ? `booked ${bk}/${s.cap} · ${s.free} free` : `booked ${bk} · ไม่ได้ตั้งโควตา (ขายได้ไม่จำกัด)`);
-      return { ...base, kind: 'run', title, bd: bdOfRoutes(inp, [rid]), locked: s.locked, noCap: !s.has, booked: bk, cap: s.cap, free: s.free, freeCls: freeCls(s.free, s.cap), lost, lostBooked };
+      return { ...base, kind: 'run', title, bd: bdOfRoutes(inp, [rid]), locked: s.locked, holds: inp.locks ? holdsFor(inp.locks, rid, inp.date).length : 0, noCap: !s.has, booked: bk, cap: s.cap, free: s.free, freeCls: freeCls(s.free, s.cap), lost, lostBooked };
     });
     const tot = fBk + fLk;
     const sum = (!fLk && !fCapN) ? null : { locked: fLk, tot, cap: fCap, capN: fCapN, free: fAv, cls: fAv <= 0 ? 'full' : (fCap > 0 && fAv / fCap < 0.2 ? 'low' : 'ok') };
@@ -376,9 +399,9 @@ export function whyOf(inp: DayInput, rows: Rows, rid: string): WhyVM[] {
   const live = rows.shown.filter((r) => r.routeId === rid && !r.cxl && !r.pending).length;
   if (live) return [];
   const why: WhyVM[] = [];
-  const lk = +(availOf(inp, rid)?.locked_pax || 0);
-  // GAP: legacy names the lock holders and counts what is left of each lock (bookingV2LockHeldRemaining); the server's locked seats here
-  if (lk > 0) why.push({ k: 'lock', t: 'ล็อกที่นั่งค้างไว้ ' + lk + ' ที่', go: 'locks' });
+  // §vue7m · the holders and what is left of their locks (legacy bookingV2LockHeldRemaining), then the whole-boat holds; the server's locked seats until the locks are read
+  if (inp.locks) why.push(...whyLocks(inp.locks, rid, inp.date, tp));
+  else { const lk = +(availOf(inp, rid)?.locked_pax || 0); if (lk > 0) why.push({ k: 'lock', t: 'ล็อกที่นั่งค้างไว้ ' + lk + ' ที่', go: 'locks' }); }
   const pend = rows.shown.filter((r) => r.routeId === rid && r.pending).length;
   if (pend) why.push({ k: 'pend', t: 'ใบรออนุมัติ ' + pend + ' ใบ', go: 'approvals' });
   if (inp.ghosts.some((b) => (b.trips || []).some((t) => t.route_id === rid))) why.push({ k: 'resch', t: 'มีใบที่ย้ายวันออกจากวันนี้', go: '' });
@@ -568,6 +591,8 @@ export interface RowVM {
   key: string; bkKey: string; date: string; rid: string; cls: string; style: string; tog: string;
   voucher: { text: string; split: boolean; color: string } | null; b2c: boolean;
   agent: { name: string; color: string; ink: string } | null; agentText: string;
+  /** §vue7m · §salesDim: another salesperson's booking on a sales login shows "Agent อื่น" */
+  agOther: boolean;
   lead: string; more: number; leadOnly: boolean; first: boolean; people: { name: string; nat: string }[]; nxt: { arr: string; text: string; more: number } | null;
   pax: Pax4; splitPax: boolean;
   time: { kind: 'ovnh' | 'ovnleg' | 'self' | 'final' | 'plain'; text: string; orig?: string; sub?: string };
@@ -760,7 +785,8 @@ export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean,
   const second = a.split && !a.first;
   const amount = sr ? (+(sr.amount || 0)) : (+(t?.subtotal || 0));
   const vanOn = !!(bm && bm.van && bm.van.on);
-  const cls = ['t2-row', r.cxl ? 't2-cxl' : '', !r.cxl && ckLost(t) ? 't2-cklost' : '', unassigned ? 't2-unassigned' : '', vanOn && vx && !r.cxl ? vx.novan : ''].filter(Boolean).join(' ');
+  const oth = salesOther(inp, b);
+  const cls = ['t2-row', r.cxl ? 't2-cxl' : '', oth ? 't2-othsales' : '', !r.cxl && ckLost(t) ? 't2-cklost' : '', unassigned ? 't2-unassigned' : '', vanOn && vx && !r.cxl ? vx.novan : ''].filter(Boolean).join(' ');
   // row tint: a split row shares its booking's colour; with 2+ boats on the trip each row takes its boat's
   const boatOn = !!(bm && bm.on), sel = boatOn && !!bm!.sel[b.id];
   let style = '';
@@ -802,7 +828,7 @@ export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean,
   }
   return {
     key: a.key, bkKey, date, rid, cls, style, tog,
-    voucher, b2c: isB2c, agent: ag ? { name: ag.name, color: agentColour(b.agent_id || '', ag.color), ink: agentInk(agentColour(b.agent_id || '', ag.color)) } : null, agentText: ag?.name || (b.agent_id || ''),
+    voucher, b2c: isB2c, agent: ag ? { name: ag.name, color: agentColour(b.agent_id || '', ag.color), ink: agentInk(agentColour(b.agent_id || '', ag.color)) } : null, agentText: ag?.name || (b.agent_id || ''), agOther: oth && !inp.scope?.seeOther,
     lead, more: others.length, leadOnly: !whoSplit && !others.length, first: a.first, people: others.map((p) => ({ name: String(p.name || ''), nat: String(p.nationality || '') })), nxt,
     pax: a.split ? a.bd : r.pax, splitPax: a.split,
     time, pickup, unvan: unassigned && !vanOn, room: String(b.room_number || ''), zone, zp, sendBack,
@@ -910,6 +936,10 @@ export function pendWhy(b: SrvBooking, cat: Catalogue): { th: string; n?: number
 
 export interface TripVM {
   rid: string; name: string; dep: string; pier: string; color: string; notRun: boolean; wx: boolean;
+  /** §vue7m · a closed day's why (legacy _notRunWhy) and its live rows (legacy _notRunLive) */
+  notRunWhy: string; notRunLive: number;
+  /** §vue7m · the trip's seat-lock rows, whole-boat hold rows and band chips (lockCard.ts tripLocks) · null: locks not read */
+  lk: TripLocksVM | null;
   band: { ad: number; chd: number; inf: number; foc: number; booked: number; cap: number; free: number; cls: string; locked: number; seatPax: number; nBoats: number };
   pend: { rows: { key: string; bkKey: string; voucher: string; agent: string; lead: string; why: { th: string; n?: number; amt?: number }; pax: Pax4; time: string; pickup: string; zone: string }[]; pax: number };
   body: BodyItem[];
@@ -1270,12 +1300,14 @@ export function tripVM(inp: DayInput, rows: Rows, rid: string, bm: BoatMode | nu
   });
   const selRows = boatOn ? grp.filter((r) => !r.cxl && bm!.sel[r.bk.id]) : [];
   const selBar = selRows.length ? { pax: selRows.reduce((n, r) => n + paxSum(r.pax), 0), n: selRows.length, options: selOptions(inp, rid) } : null;
-  const emptyTrip = grp.length === 0 && pend.length === 0
-    ? { boats: (availOf(inp, rid)?.deployments || []).map((d) => ({ name: names.boats[d.boat_id]?.name || d.boat_id, cap: +d.capacity || 0 })) }
+  const lk = inp.locks ? tripLocks(inp.locks, rid, date, availOf(inp, rid), inp.now ?? Date.now(), tr, tp, (l) => salesLockOk(inp, l)) : null;
+  const notRun = !routeOpen(cat, rid, date);
+  const emptyTrip = grp.length === 0 && pend.length === 0 && !(lk && (lk.rows.length || lk.holds.length))
+    ?{ boats: (availOf(inp, rid)?.deployments || []).map((d) => ({ name: names.boats[d.boat_id]?.name || d.boat_id, cap: +d.capacity || 0 })) }
     : null;
   return {
     rid, name: route?.name || rid, dep: depOf(cat, rid), pier: pierLabel(route?.pier), color: fam?.color || '#8b909c',
-    notRun: !routeOpen(cat, rid, date), wx: wxClosed(inp, rid),
+    notRun, wx: wxClosed(inp, rid), notRunWhy: notRun ? notRunWhy(cat, rid, date) : '', notRunLive: live.length, lk,
     band: { ad: sumK(seat, 'ad'), chd: sumK(seat, 'chd'), inf: sumK(seat, 'inf'), foc: sumK(seat, 'foc'), booked: s.booked, cap: s.cap, free: s.free, cls: freeCls(s.free, s.cap), locked: s.locked, seatPax, nBoats },
     pend: { rows: pendRows, pax: pend.reduce((n, r) => n + paxSum(r.pax), 0) },
     body, empty: emptyTrip, cancelled, ghosts, boatMode: boatOn, vanMode: vanOn, selBar,

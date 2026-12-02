@@ -3,6 +3,7 @@
    again after a save that can touch that day (core/changes.ts, debounced by the tab). */
 import { defineStore } from 'pinia';
 import { api } from '../../core/api';
+import type { SrvGroup, SrvLock } from '../locks/locks';
 import type { AvailRow, ByTripDay, ClosureView, DriverDay, FollowUp, ByTripNames, FamilyInfo, PfmRow, RouteInfo, SrvBooking, TourSale, VanBoard, VanDay, VanDayCell, VanStop } from '../bytrip/types';
 
 export interface DayAnswers {
@@ -23,6 +24,10 @@ export interface DayAnswers {
       the day (GET /operations/van-days?from=D&to=D, legacy VANJOB_DRIVER) */
   stops: VanStop[];
   drivers: Record<string, DriverDay>;
+  /** §vue7m · the day's lock rows with their log (GET /v1/seat-locks?from=D&to=D&include=log) and the bulk locks (GET /v1/seat-lock-groups);
+      null when the read failed (the trips then show the server's locked seats only) */
+  locks: SrvLock[] | null;
+  lockGroups: SrvGroup[];
 }
 
 const MAX_PAGES = 20;
@@ -47,14 +52,14 @@ export const useByTrip = defineStore('byTrip', {
       const safe = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
       const [fam, ag, bo, ar, va] = await Promise.all([
         safe(api.get<{ families?: FamilyInfo[] }>('/v1/route-families')),
-        safe(api.get<{ agents?: { id: string; name?: string; color?: string | null; pay_type?: string | null }[] }>('/v1/agents')),
+        safe(api.get<{ agents?: { id: string; name?: string; color?: string | null; pay_type?: string | null; sales_id?: string | null }[] }>('/v1/agents')),
         safe(api.get<{ boats?: { id: string; name?: string; color?: string | null; pier?: string | null }[] }>('/v1/boats')),
         safe(api.get<{ areas?: { id: string; name?: string; zone?: string | null; region?: string | null }[] }>('/v1/pickup-areas', { active: 'true' })),
         safe(api.get<{ vans?: { id: string; name?: string; plate?: string | null; driver?: string | null; driver_phone?: string | null; capacity?: number; ownership?: string | null }[] }>('/operations/vans')),
       ]);
       this.families = (fam && fam.families) || [];
       const n: ByTripNames = { agents: {}, boats: {}, areas: {}, vans: {} };
-      ((ag && ag.agents) || []).forEach((a) => { if (a && a.id) n.agents[a.id] = { name: a.name || a.id, color: a.color ?? null, payType: a.pay_type ?? null }; });
+      ((ag && ag.agents) || []).forEach((a) => { if (a && a.id) n.agents[a.id] = { name: a.name || a.id, color: a.color ?? null, payType: a.pay_type ?? null, sales: a.sales_id ?? null }; });
       ((bo && bo.boats) || []).forEach((b) => { if (b && b.id) n.boats[b.id] = { name: b.name || b.id, color: b.color ?? null, pier: b.pier ?? null }; });
       ((ar && ar.areas) || []).forEach((a) => { if (a && a.id) n.areas[a.id] = { name: a.name || '', zone: a.zone ?? null, region: a.region ?? null }; });
       ((va && va.vans) || []).forEach((v) => { if (v && v.id) n.vans[v.id] = { name: v.name || v.id, plate: v.plate ?? null, driver: v.driver ?? null, phone: v.driver_phone ?? null, capacity: +(v.capacity || 0), ownership: v.ownership ?? null }; });
@@ -78,7 +83,7 @@ export const useByTrip = defineStore('byTrip', {
           }
           return all;
         };
-        const [srv, list, board, av, rt, pfm, sales, stp, vdays] = await Promise.all([
+        const [srv, list, board, av, rt, pfm, sales, stp, vdays, lks, lgs] = await Promise.all([
           api.get<ByTripDay>('/operations/by-trip', { date, land: land ? 'true' : '' }),
           bookings(),
           api.get<VanBoard>('/operations/van-board', { date }).catch(() => null),
@@ -88,6 +93,8 @@ export const useByTrip = defineStore('byTrip', {
           api.get<{ tour_sales?: TourSale[] }>('/v1/tour-sales', { date }).catch(() => null),
           api.get<{ stops?: VanStop[] }>('/operations/van-stops', { service_date: date }).catch(() => null),
           api.get<{ days?: VanDayCell[] }>('/operations/van-days', { from: date, to: date }).catch(() => null),
+          api.get<{ seat_locks?: SrvLock[] }>('/v1/seat-locks', { from: date, to: date, include: 'log' }).catch(() => null),
+          api.get<{ seat_lock_groups?: SrvGroup[] }>('/v1/seat-lock-groups').catch(() => null),
         ]);
         const drivers: Record<string, DriverDay> = {};
         ((vdays && vdays.days) || []).forEach((c) => {
@@ -105,7 +112,8 @@ export const useByTrip = defineStore('byTrip', {
         mans.forEach((m) => ((m && m.rescheduled_away) || []).forEach((b) => { if (b && !seen.has(b.id)) { seen.add(b.id); ghosts.push(b); } }));
         this.days[k] = { srv: srv && srv.day ? srv : null, bookings: list, board: board || null, avail: (av && av.days) || [], routes: (rt && rt.routes) || [], ghosts,
           pfm: (pfm && pfm.rows) || [], sales: (sales && sales.tour_sales) || [], follow, closures,
-          stops: ((stp && stp.stops) || []).filter((s) => s && s.id && s.service_date === date), drivers };
+          stops: ((stp && stp.stops) || []).filter((s) => s && s.id && s.service_date === date), drivers,
+          locks: lks ? (lks.seat_locks || []).filter((l) => l && l.service_date === date) : null, lockGroups: (lgs && lgs.seat_lock_groups) || [] };
         delete this.error[k];
       } catch (e) {
         this.error[k] = (e as Error)?.message || String(e);

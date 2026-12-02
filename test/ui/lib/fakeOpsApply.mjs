@@ -624,6 +624,24 @@ export function fakeOpsInstall() {
     if (a) { a.locked_pax = (+a.locked_pax || 0) + qty; a.available_seats = (+a.available_seats || 0) - qty; }
     return clone(lock);
   });
+  // §vue7m · a trip's lock row (seat-lock-service.ts): POST …/confirm-pending puts the round's pending seats into the lock (they hold now);
+  // POST …/release-departure gives the round's held seats back to the pool · the route-day's locked_pax / free seats follow · 200 the lock
+  const lockRow = (id) => (Array.isArray(S().locks) ? S().locks.find((l) => l.id === id) : null);
+  const lockAvail = (l, d) => { const a = (S().avail || []).find((x) => x.route_id === l.route_id && x.service_date === l.service_date); if (a) { a.locked_pax = (+a.locked_pax || 0) + d; a.available_seats = (+a.available_seats || 0) - d; } };
+  on('POST', /^\/v1\/seat-locks\/([^/]+)\/confirm-pending$/, (mm) => {
+    const l = lockRow(decodeURIComponent(mm[1])); if (!l) return undefined;
+    const n = +l.pending_pax || 0;
+    Object.assign(l, { pending_pax: 0, held_pax: (+l.held_pax || 0) + n, remaining_pax: (+l.remaining_pax || 0) + n, sub_group_room: (+l.sub_group_room || 0) + n, version: (+l.version || 1) + 1 });
+    lockAvail(l, n);
+    return clone(l);
+  });
+  on('POST', /^\/v1\/seat-locks\/([^/]+)\/release-departure$/, (mm) => {
+    const l = lockRow(decodeURIComponent(mm[1])); if (!l) return undefined;
+    const n = +l.held_pax || 0;
+    Object.assign(l, { released_pax: (+l.released_pax || 0) + n, held_pax: 0, remaining_pax: 0, sub_group_room: 0, holding: false, overdue: false, status: 'released', state: 'released', version: (+l.version || 1) + 1 });
+    lockAvail(l, -n);
+    return clone(l);
+  });
   /* ── end §money ── */
 
   /* ── §upgrades · zone change, route upgrade / undo, whole-van upgrade / undo, boat split fill (t_vue7g) ── */
