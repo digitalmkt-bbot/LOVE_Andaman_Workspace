@@ -71,6 +71,13 @@
 
   /* redraw the screen on show (unless someone is typing in it) · the un-wrapped renders, so no new load */
   function redraw(){ if(O.whenFree) O.whenFree(redrawNow); else if(!(O.busy && O.busy())) redrawNow(); }   // §busyVisible · kept, never dropped
+  /* §boatOneDraw (2026-12-02) · a day's van data landing while Booking is on screen joins that page's other answers in one
+     redraw (bookingV2RedrawForData) instead of drawing the whole page once per answer; other screens draw as before */
+  function redrawData(){
+    var v = ''; try{ v = O.activeView ? O.activeView() : ''; }catch(_){}
+    if(v === 'booking' && typeof window.bookingV2RedrawForData === 'function'){ window.bookingV2RedrawForData(); return; }
+    redraw();
+  }
   /* §vjFirstPaint2 (2026-11-25, UI parity N2) · before the day's /operations/van-jobs answer has landed once, legacy's
      render walks the bookings' van groups against SB_VEHICLES, which then still holds legacy's 6 demo vans: every job
      drew as "veh11 · 2/? · บริษัท · เกินที่นั่ง · ยังไม่ส่ง" and the strip read "55 บริษัท+เช่า · 2 รถร่วม · กำกับไทย 0".
@@ -490,8 +497,8 @@
        on the parity copy), the Thai names and one van-group read per route: for that whole time the screen drew
        legacy's walk over bookings that have no van yet, "1 job · 436 pax ยังไม่จัด" against the server's 57 jobs
        (UI parity run 2026-11-23, docs/ui-parity/findings-2026-11-23.md F1). The later stage reuses this answer. */
-    var jobs = loadJobs(date).then(function(j){ seedVans(j); redraw(); return j; })
-      .catch(function(e){ jobsFailed[date] = true; redraw(); console.warn('[ops] van jobs did not load · ' + (e && e.message)); });
+    var jobs = loadJobs(date).then(function(j){ seedVans(j); redrawData(); return j; })
+      .catch(function(e){ jobsFailed[date] = true; redrawData(); console.warn('[ops] van jobs did not load · ' + (e && e.message)); });
     dayLoading[date] = Promise.all([
       loadVans(date).catch(function(e){ console.warn('[ops] vans did not load · ' + (e && e.message)); }),
       loadNames().catch(function(e){ console.warn('[ops] Thai pickup names did not load · ' + (e && e.message)); }),
@@ -502,7 +509,7 @@
         jobs,
         loadArrivals(date).catch(function(e){ console.warn('[ops] van arrivals did not load · ' + (e && e.message)); })
       ]);
-    }).then(function(){ syncSreq(); redraw(); });
+    }).then(function(){ syncSreq(); redrawData(); });
     var mine = dayLoading[date];
     var settle = function(){
       if(dayLoading[date] !== mine) return;

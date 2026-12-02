@@ -1971,7 +1971,7 @@ function bookingV2RenderTab2(){
         + `<td class="t2-c">${_dash}</td>`
         + `<td class="t2-c">${_dash}</td><td class="t2-c">${_dash}</td><td class="t2-c">${_dash}</td>`
         + `<td>${_od?`<span class="lkrule lkover" title="${laT('เลยวันที่ตั้งไว้แล้ว แต่เรือยังถูกกันทั้งลำ')}">&#9888; ${laT('เลยกำหนด')}</span>`
-                   :(l.expiry?`<span class="lkrule" title="${laT('หมดอายุ')} ${esc(l.expiry)}" style="display:inline-block;max-width:100%;white-space:normal;line-height:1.35">${laT('หมดอายุ')} ${esc(l.expiry)}</span>`:_dash)}</td>`
+                   :(l.expiry?`<span class="lkrule" title="${laT('หมดอายุ')} ${esc(bookingV2LockExpTxt(l))}" style="display:inline-block;max-width:100%;white-space:normal;line-height:1.35">${laT('หมดอายุ')} ${esc(bookingV2LockExpTxt(l))}</span>`:_dash)}</td>`
         + (vanMode?`<td class="t2-c">${_dash}</td>`:'')
         + `<td class="t2-pk"><span class="lkwait lkclip" title="${esc(_story)}">${esc(_story)}</span>${_noteHtml}</td>`
         + `<td class="t2-c">${_dash}</td>`
@@ -2365,7 +2365,44 @@ function bookingV2RenderTab2(){
       <div class="bt-vgrp">${_grp}</div></div>`;
   }
 
-  const style = `<style id="bkv2-t2-style">
+  const style = bookingV2Tab2Style();   /* §pkFl · ย้ายไปฟังก์ชันของตัวเอง ให้หน้าอื่นยืมแถว By trip ได้ */
+
+  /* §btOther · คำนวณก่อน mainBody · ข้อความ "ไม่มีทริป" ต้องรู้ว่าข้างล่างมีใบหรือไม่ */
+  const _btOther = _btOtherSection(date, rowsF, _otherRids);
+  const mainBody = emptyMain
+    ? `<div class="bkv2-empty"><div class="ttl">${(_btOther?'No boat trips':'No trips')}${(pierF!=='all'||routeF)?' match this filter':` on ${bookingV2FmtDate(date)}`}</div><div class="sub">${(pierF!=='all'||routeF)?'Clear the filter or':'Pick another day in the calendar or use the arrows'}${(pierF!=='all'||routeF)?' pick another day':''}</div></div>`
+    /* §btOther · อยู่ ข้างใน .t2-wrap ไม่ใช่ต่อท้าย · §btScroll ทำให้กล่องนี้เป็นตัวเลื่อนเดียวของหน้า
+       แล้วดึงส่วนที่เกินจอกลับด้วย margin-bottom ติดลบเท่ากับส่วนที่เกิน
+       ต่อท้ายกล่อง = เพิ่มความสูงหน้า → margin ติดลบโตขึ้นตาม → ดึงตัวเองขึ้นไปทับตาราง
+       (กรณีไม่มีทริปเลย ไม่มี .t2-wrap · โค้ด §btScroll ข้ามไป ต่อท้ายจึงปลอดภัย) */
+    : `<div class="t2-wrap">${trips}${_btOther}</div>`;
+  void sidebar;
+  /* §btHead · ตัวกรองท่า/โปรแกรมย้ายไปอยู่ในการ์ด "โปรแกรมวันนี้" แล้ว · แถบเดิมจึงไม่ถูกใช้ */
+  void filterBar;
+  /* §btGap · สีของหัวต้องคุมทั้งหน้า ไม่ใช่แค่แถบหัว · ตั้งตัวแปรที่กรอบนอกสุด
+     แล้วทั้งหัวและพื้นหลังใต้ตารางใช้ค่าเดียวกัน เปลี่ยนโปรแกรมก็เปลี่ยนพร้อมกันทั้งหน้า */
+  const _hdr = vanMode ? header.replace('<!--BTVANCARD-->', _btVanCard) : header;
+  return style + `<div class="t2-shell" style="--btband:${_btBand};--btbandb:${_btBandB}"><div class="t2-main">${_hdr}${mainBody}${(emptyMain?_btOther:'')}</div></div>`;
+}
+
+/* §salesDim (2026-11-28) · owner: "ให้เห็นเป็น ซีดเลยดีกว่าไหม เซลล์จะได้โฟกัสของตัวเอง"
+   A sales login (laSalesScoped: has a salesId, not admin) that cannot edit operations sees every booking on the desktop
+   By trip table, as on the phone view (§bkMroSales), but another salesperson's bookings are faded and their agent shows
+   as "Agent อื่น". Same rule as the phone: mine = the agent's sales is this login's salesId. Display only, not a permission. */
+function bookingV2OtherSales(bk){
+  try{
+    if(!bk || !bk.agentId) return false;
+    if(typeof laSalesScoped!=='function' || !laSalesScoped()) return false;
+    if(typeof window.laCanEditArea==='function' && window.laCanEditArea('operations')) return false;
+    const ag=(typeof sbGetAgent==='function')?sbGetAgent(bk.agentId):null;
+    const my=(typeof laMySalesId==='function')?laMySalesId():null;
+    return !(ag && my && ag.sales===my);
+  }catch(_){ return false; }
+}
+
+/* §pkFl (2026-12-02) · CSS ของตาราง By trip date · หน้าตั๋วอุทยาน (pkFlOpen) ยืมไปวาดรายการ booking หน้าตาเดียวกัน */
+function bookingV2Tab2Style(){
+  return `<style id="bkv2-t2-style">
     .t2-shell{display:flex;align-items:flex-start}
     .t2-side{width:226px;flex:none;background:var(--white);border-right:1px solid var(--border);padding:16px 14px;position:sticky;top:0;align-self:stretch;min-height:100%}
     .t2-main{flex:1;min-width:0;background:var(--btband,#EDE3E3)}
@@ -3703,37 +3740,5 @@ function bookingV2RenderTab2(){
        ผู้ใช้อยากได้แบบ "ชีตเดิม" มากกว่า · คงขนาด/ฟอนต์/ความกว้างคอลัมน์เท่าเดสก์ท็อปทุกจอ
        ให้ .t2-wrap (overflow-x:auto) + pinch-zoom ของเบราว์เซอร์ (ปลดบล็อกแล้วใน §pinchZoom)
        เป็นตัวเลื่อน/ซูมดูเอง แทนการยุบคอลัมน์ให้อ่านลำบากลง */
-  </style>`;
-
-  /* §btOther · คำนวณก่อน mainBody · ข้อความ "ไม่มีทริป" ต้องรู้ว่าข้างล่างมีใบหรือไม่ */
-  const _btOther = _btOtherSection(date, rowsF, _otherRids);
-  const mainBody = emptyMain
-    ? `<div class="bkv2-empty"><div class="ttl">${(_btOther?'No boat trips':'No trips')}${(pierF!=='all'||routeF)?' match this filter':` on ${bookingV2FmtDate(date)}`}</div><div class="sub">${(pierF!=='all'||routeF)?'Clear the filter or':'Pick another day in the calendar or use the arrows'}${(pierF!=='all'||routeF)?' pick another day':''}</div></div>`
-    /* §btOther · อยู่ ข้างใน .t2-wrap ไม่ใช่ต่อท้าย · §btScroll ทำให้กล่องนี้เป็นตัวเลื่อนเดียวของหน้า
-       แล้วดึงส่วนที่เกินจอกลับด้วย margin-bottom ติดลบเท่ากับส่วนที่เกิน
-       ต่อท้ายกล่อง = เพิ่มความสูงหน้า → margin ติดลบโตขึ้นตาม → ดึงตัวเองขึ้นไปทับตาราง
-       (กรณีไม่มีทริปเลย ไม่มี .t2-wrap · โค้ด §btScroll ข้ามไป ต่อท้ายจึงปลอดภัย) */
-    : `<div class="t2-wrap">${trips}${_btOther}</div>`;
-  void sidebar;
-  /* §btHead · ตัวกรองท่า/โปรแกรมย้ายไปอยู่ในการ์ด "โปรแกรมวันนี้" แล้ว · แถบเดิมจึงไม่ถูกใช้ */
-  void filterBar;
-  /* §btGap · สีของหัวต้องคุมทั้งหน้า ไม่ใช่แค่แถบหัว · ตั้งตัวแปรที่กรอบนอกสุด
-     แล้วทั้งหัวและพื้นหลังใต้ตารางใช้ค่าเดียวกัน เปลี่ยนโปรแกรมก็เปลี่ยนพร้อมกันทั้งหน้า */
-  const _hdr = vanMode ? header.replace('<!--BTVANCARD-->', _btVanCard) : header;
-  return style + `<div class="t2-shell" style="--btband:${_btBand};--btbandb:${_btBandB}"><div class="t2-main">${_hdr}${mainBody}${(emptyMain?_btOther:'')}</div></div>`;
-}
-
-/* §salesDim (2026-11-28) · owner: "ให้เห็นเป็น ซีดเลยดีกว่าไหม เซลล์จะได้โฟกัสของตัวเอง"
-   A sales login (laSalesScoped: has a salesId, not admin) that cannot edit operations sees every booking on the desktop
-   By trip table, as on the phone view (§bkMroSales), but another salesperson's bookings are faded and their agent shows
-   as "Agent อื่น". Same rule as the phone: mine = the agent's sales is this login's salesId. Display only, not a permission. */
-function bookingV2OtherSales(bk){
-  try{
-    if(!bk || !bk.agentId) return false;
-    if(typeof laSalesScoped!=='function' || !laSalesScoped()) return false;
-    if(typeof window.laCanEditArea==='function' && window.laCanEditArea('operations')) return false;
-    const ag=(typeof sbGetAgent==='function')?sbGetAgent(bk.agentId):null;
-    const my=(typeof laMySalesId==='function')?laMySalesId():null;
-    return !(ag && my && ag.sales===my);
-  }catch(_){ return false; }
+  </style>`
 }

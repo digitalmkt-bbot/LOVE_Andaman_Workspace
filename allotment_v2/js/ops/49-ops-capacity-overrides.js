@@ -133,7 +133,12 @@
   if(O.onWrite) O.onWrite(function(kind){
     if(kind !== 'trip-boat' || !O.enabled()) return;
     clearTimeout(reloadTimer);
-    reloadTimer = setTimeout(function(){ load().then(rerender, function(){}); }, 400);
+    /* §boatOneDraw (2026-12-02) · this follows EVERY boat pick: on Booking its redraw joins the page's other answers
+       (bookingV2RedrawForData) instead of a whole-page bookingV2Render of its own */
+    reloadTimer = setTimeout(function(){ load().then(function(){
+      if(O.activeView() === 'booking' && typeof window.bookingV2RedrawForData === 'function'){ if(!(O.busy && O.busy())) window.bookingV2RedrawForData(); return; }
+      rerender();
+    }, function(){}); }, 400);
   });
 
   O.capOverrides = { load: load, put: put, remove: remove, applyDay: applyDay };

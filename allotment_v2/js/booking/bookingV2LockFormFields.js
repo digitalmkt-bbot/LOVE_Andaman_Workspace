@@ -82,8 +82,20 @@ function bookingV2LockFormFields(){
                  <span style="font-size:11.5px;color:var(--ink-soft);white-space:nowrap">วันก่อน เวลา</span>
                  <input class="bkv2-nb-input" type="time" value="${esc(f.releaseTime||'18:00')}" onchange="bookingV2LockSetField('releaseTime',this.value)" style="width:112px">
                </div></div>`
-          : `<div style="flex:1 1 140px;min-width:130px"><label class="bkv2-nb-label" style="display:block;margin-bottom:4px">หมดอายุ <em style="font-weight:500;color:#b4b2a9;font-style:normal">· ปล่อยคืนอัตโนมัติ</em></label><input class="bkv2-nb-input" type="date" value="${esc(f.expiry)}" onchange="bookingV2LockSetField('expiry',this.value)" style="width:100%"></div>`}
+          : /* §lkExpTime (2026-12-02) · owner "ควรระบุเวลาที่คืนค่าได้ด้วย" · วันที่ + เวลา · ไม่ใส่เวลา = ปล่อยตอนจบวัน (เที่ยงคืน) เหมือนเดิม */
+            `<div style="flex:1 1 260px;min-width:240px"><label class="bkv2-nb-label" style="display:block;margin-bottom:4px">หมดอายุ <em style="font-weight:500;color:#b4b2a9;font-style:normal">· ปล่อยคืนอัตโนมัติ · ไม่ใส่เวลา = สิ้นวัน</em></label>
+               <div style="display:flex;align-items:center;gap:6px">
+                 <input class="bkv2-nb-input" type="date" value="${esc(f.expiry)}" onchange="bookingV2LockSetField('expiry',this.value)" style="flex:1;min-width:0">
+                 <span style="font-size:11.5px;color:var(--ink-soft);white-space:nowrap">เวลา</span>
+                 <input class="bkv2-nb-input" type="time" value="${esc(f.expiryTime||'')}" onchange="bookingV2LockSetField('expiryTime',this.value)" style="width:132px">
+               </div></div>`}
         <div style="flex:1 1 100%"><label class="bkv2-nb-label" style="display:block;margin-bottom:4px">โน้ต</label><input class="bkv2-nb-input" value="${esc(f.reason)}" placeholder="เช่น allotment รายสัปดาห์ · กรุ๊ปสอบถาม" oninput="bookingV2LockSetField('reason',this.value)" style="width:100%"></div>
       </div>
       <div style="margin-top:13px;font-size:11.5px;color:var(--ink-soft);background:#F7F6F1;border-radius:9px;padding:9px 12px;line-height:1.55">${summary}</div>${zeroWarn}`;
+}
+
+/* §lkExpTime · "2026-12-02 18:00" · ไม่มีเวลา = วันที่อย่างเดียว (ปล่อยตอนสิ้นวัน) */
+function bookingV2LockExpTxt(l){
+  if(!l || !l.expiry) return '';
+  return l.expiry + (l.expiryTime ? (' '+l.expiryTime) : '');
 }

@@ -31,6 +31,8 @@
   function agents(){ return (typeof SB_AGENTS !== 'undefined') ? SB_AGENTS : []; }
   // §clickRefresh (2026-11-28) · keeps the scroll: a bare bookingV2Render after each booking save pulled the screen back to the top
   function render(){ if(O.busy()) return; try{ if(typeof bookingV2RenderKeep === 'function') bookingV2RenderKeep(); else if(typeof bookingV2Render === 'function') bookingV2Render(); }catch(_){} }
+  /* §lkExpTime · วัน+เวลา (ไทย) ผ่านไปแล้วหรือยัง */
+  function expPassed(day, hm){ try{ return Date.now() >= Date.parse(day + 'T' + hm + ':00+07:00'); }catch(_){ return false; } }
   function sortBy(a, k){ return a.slice().sort(function(x, y){ return String(x[k]).localeCompare(String(y[k])); }); }
 
   /* ── server → legacy shape ─────────────────────────────────────────────── */
@@ -42,7 +44,7 @@
   function common(r){
     return { routeId: r.route_id, boatId: null,
       holderType: r.holder_type || (r.agent_id ? 'agent' : 'office'), holderId: r.agent_id || null,
-      reason: r.reason || '', expiry: r.expiry || '', createdAt: r.created_at || '', createdBy: r.created_by || '', log: Array.isArray(r.log) ? r.log.map(logLine) : [],
+      reason: r.reason || '', expiry: r.expiry || '', expiryTime: r.expiry_time || '', createdAt: r.created_at || '', createdBy: r.created_by || '', log: Array.isArray(r.log) ? r.log.map(logLine) : [],
       dateFrom: '', dateTo: '', dow: [], releaseDaysBefore: null, releaseTime: '',
       monthFrom: '', monthTo: '', month: '', pendQty: 0, releasedPax: +r.released_pax || 0,
       /* N1 (parity 2026-11-27): the name legacy held an office hold for (migration 705), shown as its holder */
@@ -91,7 +93,7 @@
       var L = one(r); out.push(L);
       sortBy(subsOf[r.id] || [], 'created_at').forEach(function(c){
         var k = one(c); k.parentId = L.id; k.subName = c.sub_name || ''; k.holderType = L.holderType; k.holderId = L.holderId;
-        k.expiry = L.expiry; out.push(k);
+        k.expiry = L.expiry; k.expiryTime = L.expiryTime; out.push(k);
       });
     });
     groups.forEach(function(g){
@@ -320,9 +322,16 @@
       }
     } else {
       path = '/v1/seat-locks'; body.service_date = f.date;
-      if(f.expiry) body.expiry = f.expiry;
+      if(f.expiry){
+        body.expiry = f.expiry;
+        /* §lkExpTime · เวลาที่ปล่อยคืน (เวลาไทย) · ไม่ใส่ = สิ้นวัน · เลยเวลาไปแล้วตอนกดสร้าง = ล็อกที่ไม่กันอะไรเลย ถามก่อน */
+        if(f.expiryTime){
+          body.expiry_time = f.expiryTime;
+          if(expPassed(f.expiry, f.expiryTime)){ alert('เวลาปล่อยคืน ' + f.expiry + ' ' + f.expiryTime + ' ผ่านไปแล้ว · ล็อกจะไม่กันที่นั่งเลย'); return; }
+        }
+      }
     }
-    function after(){ _bkV2LockForm.qty = ''; _bkV2LockForm.reason = ''; _bkV2LockForm.expiry = ''; _bkV2LockModalOpen = false; }
+    function after(){ _bkV2LockForm.qty = ''; _bkV2LockForm.reason = ''; _bkV2LockForm.expiry = ''; _bkV2LockForm.expiryTime = ''; _bkV2LockModalOpen = false; }
     function send(mode){ return function(){ return O.post(path, mode ? Object.assign({}, body, { pending: mode }) : body); }; }
     /* legacy _mk closes the form and draws at once (bkV2Render); render() skips while the write queue is busy, which left the
        LOCK SEATS form on screen after a saved lock (§qsLockClose, scenario check 4) */
@@ -465,9 +474,11 @@
       } else {
         if(f.date !== L.date) body.service_date = f.date;
         if(str(f.expiry) !== str(L.expiry)) body.expiry = f.expiry || null;
+        /* §lkExpTime · ไม่มีวันหมดอายุ = ไม่มีเวลา (server ล้างให้เอง) */
+        if(f.expiry && str(f.expiryTime) !== str(L.expiryTime)) body.expiry_time = f.expiryTime || null;
       }
     }
-    function close(){ _bkV2LockEditId = null; _bkV2LockModalOpen = false; _bkV2LockForm.qty = ''; _bkV2LockForm.reason = ''; _bkV2LockForm.expiry = ''; }
+    function close(){ _bkV2LockEditId = null; _bkV2LockModalOpen = false; _bkV2LockForm.qty = ''; _bkV2LockForm.reason = ''; _bkV2LockForm.expiry = ''; _bkV2LockForm.expiryTime = ''; }
     if(!Object.keys(body).length){ close(); render(); return; }
     function run(mode){
       var b = mode ? Object.assign({}, body, { pending: mode }) : body;
