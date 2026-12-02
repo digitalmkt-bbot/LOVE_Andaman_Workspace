@@ -276,6 +276,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
       Agent Logins
     </div>
+    <div class="nav-item" data-view="pos-keys" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">   <!-- §posKeys -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="3.5"/><path d="M10 13l9-9M15 8l3 3M17 6l2 2"/></svg>
+      POS Keys
+    </div>
     <div class="nav-item" data-view="rate-types" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7L9.5 17.5 4 12"/><path d="M20 12v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h10"/></svg>
       Rate Types
@@ -985,6 +989,7 @@
     <div id="view-vanbill" class="view"><div id="vanbill-host"></div></div>
     <div id="view-commissions" class="view"><div id="commissions-host"></div></div>
     <div id="view-agent-logins" class="view"><div id="agentlogins-host"></div></div>   <!-- §agentLogins -->
+    <div id="view-pos-keys" class="view"><div id="poskeys-host"></div></div>   <!-- §posKeys -->
     <div id="view-boatassign" class="view"><div id="boatassign-host"></div></div>
     <div id="view-vehicles" class="view"><div id="vehicles-host"></div></div>
     <div id="view-insurance" class="view"><div id="insurance-host"></div></div>
@@ -4038,6 +4043,7 @@
 <script src="js/ops/45-ops-van-bills.js?v=vbkeepx1"></script>
 <script src="js/ops/46-ops-commissions.js"></script>
 <script src="js/ops/47-ops-agent-logins.js?v=al1"></script>   <!-- §agentLogins · the agent booking page's logins -->
+<script src="js/ops/47-ops-pos-keys.js?v=pk1"></script>   <!-- §posKeys · the POS system's API key and counters -->
 <script src="js/ops/35-ops-van-jobs.js?v=8a2a2fd2"></script>
 <script src="js/ops/35-ops-van-job-sheet.js"></script>
 <script src="js/ops/77-ops-van-job-list.js?v=0e907dc7"></script>
