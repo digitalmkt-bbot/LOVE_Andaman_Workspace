@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  allocsOf, dayParts, dayRows, dayVM, noticeTable, paxOf, payChip, pendWhy, routeOrdCmp, seatsOf, shiftDay, splitsOf, subName, zoneLabel,
+  allocsOf, dayParts, dayRows, dayVM, noticeTable, paxOf, payChip, pendOverCap, pendWhy, rcColor, rcLead, routeOrdCmp, seatsOf, selfTag, shiftDay, splitsOf, subName, zoneLabel,
   type Catalogue, type DayInput, type WarnChip,
 } from './bytrip';
 import type { AvailRow, ByTripDay, SrvBooking } from './types';
@@ -160,5 +160,29 @@ describe('the day (dayVM)', () => {
     const v = dayVM(inp({ q: 'lead s4' }));
     expect(v.trips.map((t) => t.rid)).toEqual(['r10']);
     expect(v.hits).toBe(1);
+  });
+});
+
+describe('§vue7n · the re-confirm lead, the 🚶 tag, a waiting row\'s seat', () => {
+  const b = (x: object) => ({ id: 'x', status: 'confirmed', trips: [], ...x }) as unknown as SrvBooking;
+  it('rcLead: the status colour (staff\'s first), its ink and label; none without a status', () => {
+    expect(rcLead(b({ reconfirm: { status: '' } }))).toBeNull();
+    expect(rcLead(b({ reconfirm: { status: 'done' } }))).toMatchObject({ c: '#0F6E56', label: 'Confirmed' });
+    expect(rcLead(b({ reconfirm: { status: 'wa' } }), { wa: '#FFD400' })).toMatchObject({ c: '#FFD400', label: 'WhatsApp sent · awaiting' });
+    expect(rcColor('nope')).toBe('#8A8880');
+  });
+  it('selfTag: self-arrive outside No-Transfer; กลับเอง only with the server\'s separate self-return drop', () => {
+    expect(selfTag(b({ pickup_self: false }), 'PK')).toBeNull();
+    expect(selfTag(b({ pickup_self: true }), 'NoTransfer')).toBeNull();
+    expect(selfTag(b({ pickup_self: true }), 'PK')?.text).toBe('มาเอง · ส่งกลับ');
+    expect(selfTag(b({ pickup_self: true, drop: { separate: true, self_return: true } }), 'KL')?.text).toBe('มาเอง · กลับเอง');
+    expect(selfTag(b({ pickup_self: true, drop: { separate: false, self_return: true } }), 'KL')?.text).toBe('มาเอง · ส่งกลับ');
+  });
+  it('pendOverCap: the pending approval over the cap holds no seat', () => {
+    const ap = (x: object) => b({ status: 'pending_approval', approvals: [{ kind: 'approval', status: 'pending', ...x }] });
+    expect(pendOverCap(ap({ over_capacity: true, over_total: 2, days: [] }))).toBe(true);
+    expect(pendOverCap(ap({ over_capacity: true, over_total: 0, days: [{ over_by: 1 }] }))).toBe(true);
+    expect(pendOverCap(ap({ over_capacity: false, discount: 500 }))).toBe(false);
+    expect(pendOverCap(b({ status: 'pending_approval' }))).toBe(false);
   });
 });

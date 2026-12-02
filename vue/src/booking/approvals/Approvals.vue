@@ -8,7 +8,8 @@ import { onDataChange } from '../../core/changes';
 import { t, tp } from '../../core/i18n';
 import { useApprovals } from '../stores/useApprovals';
 import { useBookingUi } from '../stores/useBookingUi';
-import { decidedRows, impactText, pendingCard, pendLabel, type PendingCard } from './approvals';
+import { decidedRows, pendingCard, pendLabel, type PendingCard } from './approvals';
+import { approveFlow } from './approveFlow';
 
 const A = useApprovals();
 const ui = useBookingUi();
@@ -20,21 +21,8 @@ const note = computed(() => tp('{0} = เกินโควต้าบริษ
   '<b>' + t('เกิน Capacity') + '</b>', '<b>' + t('ส่วนลด') + '</b>'));
 
 function view(c: PendingCard) { ui.detailId = c.key; }
-async function approve(c: PendingCard) {
-  const label = /discount/.test(c.reason) ? (/over_cap/.test(c.reason) ? 'over cap + discount' : 'discount') : pendLabel(c.reason, t);
-  const imp = await A.impact(c.serverId);
-  const noSeat = imp.filter((o) => o.over_licence > 0);
-  if (noSeat.length && !confirm('! This booking has no real seat behind it\n'
-    + noSeat.map((o) => (o.route_name || o.route_id) + ' ' + o.service_date + ': over the registered seats by ' + o.over_licence).join('\n')
-    + '\n\nYou can approve, but add a boat in Boat Operation before the trip.\nApprove anyway?')) return;
-  if (!confirm('Approve booking ' + c.key + ' (' + label + ')?' + impactText(imp))) return;
-  const j = await A.command('approve', c);
-  if (!j) return;
-  const over = (j.warnings ?? []).filter((w) => w.code === 'over_licence');
-  api.toast(over.length
-    ? { kind: 'pending', title: "Approved past the boats' registered seats · add a boat before the trip", id: c.key, status: 'CHECK', sub: over.map((w) => w.route_id + ' ' + w.service_date + ': ' + w.over_by + ' over').join(' · '), dur: 12000 }
-    : { kind: 'success', title: 'Approved', id: c.key, status: 'CONFIRMED' });
-}
+/** §vue7n · the approve flow is shared with By trip's waiting rows (approveFlow.ts) */
+async function approve(c: PendingCard) { await approveFlow(c); }
 async function reject(c: PendingCard) {
   const why = prompt('Reject booking ' + c.key + ' (' + pendLabel(c.reason, t) + ')\nReason (optional):', '');
   if (why === null) return;

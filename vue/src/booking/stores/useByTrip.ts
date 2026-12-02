@@ -40,6 +40,8 @@ export const useByTrip = defineStore('byTrip', {
     families: [] as FamilyInfo[],
     names: { agents: {}, boats: {}, areas: {}, vans: {} } as ByTripNames,
     namesAt: 0,
+    /** §vue7n · the re-confirm colours staff picked (GET /v1/config/rc_status_colors, legacy rcStatusColors) · null: not read, legacy's defaults */
+    rcColors: null as Record<string, string> | null,
     /** §vue7c · Van mode: the day's van groups (GET /operations/van-groups/day), per date, read while Van mode is on */
     vanDays: {} as Record<string, VanDay>,
     vanLoading: {} as Record<string, boolean>,
@@ -50,13 +52,18 @@ export const useByTrip = defineStore('byTrip', {
       if (this.namesAt && !force) return;
       this.namesAt = Date.now();
       const safe = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
-      const [fam, ag, bo, ar, va] = await Promise.all([
+      const [fam, ag, bo, ar, va, rc] = await Promise.all([
         safe(api.get<{ families?: FamilyInfo[] }>('/v1/route-families')),
         safe(api.get<{ agents?: { id: string; name?: string; color?: string | null; pay_type?: string | null; sales_id?: string | null }[] }>('/v1/agents')),
         safe(api.get<{ boats?: { id: string; name?: string; color?: string | null; pier?: string | null }[] }>('/v1/boats')),
         safe(api.get<{ areas?: { id: string; name?: string; zone?: string | null; region?: string | null }[] }>('/v1/pickup-areas', { active: 'true' })),
         safe(api.get<{ vans?: { id: string; name?: string; plate?: string | null; driver?: string | null; driver_phone?: string | null; capacity?: number; ownership?: string | null }[] }>('/operations/vans')),
+        safe(api.get<{ value?: unknown }>('/v1/config/rc_status_colors')),
       ]);
+      // the stored value is an object (ops/61), once a JSON string in legacy's blob
+      let rv = rc && rc.value;
+      if (typeof rv === 'string') { try { rv = JSON.parse(rv || '{}'); } catch { rv = null; } }
+      this.rcColors = rv && typeof rv === 'object' ? rv as Record<string, string> : null;
       this.families = (fam && fam.families) || [];
       const n: ByTripNames = { agents: {}, boats: {}, areas: {}, vans: {} };
       ((ag && ag.agents) || []).forEach((a) => { if (a && a.id) n.agents[a.id] = { name: a.name || a.id, color: a.color ?? null, payType: a.pay_type ?? null, sales: a.sales_id ?? null }; });

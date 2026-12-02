@@ -2,7 +2,8 @@
      four figures and its "ประวัติ" section (bookingV2LockHistoryHtml), with the lines the server keeps (GET …/log of the lock and
      of each sub-group), newest first. Read only, as legacy's. The window's other parts (who drew which seats, the counter check,
      the holder's bookings on the trip, the sub-group list) are not drawn here: the sub-groups are on the list row (▸), the
-     counter check is the sweep bar. The buttons at the foot open the dialogs this tab already has. -->
+     counter check is the sweep bar. The buttons at the foot open the dialogs this tab already has;
+     §vue7n · "ดูทั้งหมด →" (legacy bookingV2SwitchTab('locks')) opens the Seat Locks tab, as legacy's does from By trip. -->
 <script setup lang="ts">
 import { computed } from 'vue';
 import { t, tp } from '../../core/i18n';
@@ -10,7 +11,7 @@ import { children, cutoffLabel, drawnOn, heldRemaining, routeName, spans, unallo
 import type { HistoryRow } from './lockForms';
 
 const props = defineProps<{ lock: Lock; all: Lock[]; names: Names; holder: string; today: string; rows: HistoryRow[] | null; canSub: boolean }>();
-const emit = defineEmits<{ (e: 'close'): void; (e: 'add'): void; (e: 'sub'): void; (e: 'release'): void }>();
+const emit = defineEmits<{ (e: 'close'): void; (e: 'add'): void; (e: 'sub'): void; (e: 'release'): void; (e: 'all'): void }>();
 const l = props.lock;
 const bulk = spans(l);
 const when = bulk ? l.dateFrom + (l.dateTo && l.dateTo !== l.dateFrom ? ' → ' + l.dateTo : '') : l.date || '';
@@ -59,6 +60,7 @@ const FBTN = 'font-size:12px;font-weight:700;border-radius:8px;padding:8px 14px;
           <button v-if="l.status === 'active'" type="button" data-lkhist="add" :style="FBTN + ';color:#fff;background:#0F6E56;border:none'" @click="emit('add')">+ เพิ่มที่นั่ง</button>
           <button v-if="l.status === 'active' && canSub" type="button" data-lkhist="sub" :style="FBTN + ';color:#fff;background:#534AB7;border:none'" @click="emit('sub')">+ กรุ๊ปย่อย</button>
           <button v-if="l.status === 'active'" type="button" data-lkhist="release" :style="FBTN + ';color:#A32D2D;background:#FDECEA;border:1px solid #F5C9C4'" @click="emit('release')">ปล่อย{{ kids ? ' (ยังไม่จัด)' : '' }}</button>
+          <button type="button" data-lkhist="all" :style="FBTN + ';font-weight:600;color:var(--ink-soft);background:#fff;border:1px solid var(--border)'" @click="emit('all')">ดูทั้งหมด →</button>
           <button type="button" :style="FBTN + ';margin-left:auto;font-weight:600;color:var(--ink-soft);background:#fff;border:1px solid var(--border)'" @click="emit('close')">ปิด</button>
         </div>
       </div>

@@ -217,6 +217,29 @@ export interface DayInput {
   now?: number;
   /** §vue7m · a sales login's scope and the tile / agent filter (salesHead.ts) · absent / off: the operations page */
   scope?: SalesCtx;
+  /** §vue7n · the re-confirm colours staff picked (GET /v1/config/rc_status_colors, legacy rcStatusColors) · absent: legacy's defaults */
+  rcColors?: Record<string, string> | null;
+}
+/** legacy RC_STATES (08-app.js): each re-confirm status, its label and default colour */
+export const RC_STATES: { v: string; l: string; c: string }[] = [
+  { v: '', l: 'Not started', c: '#8A8880' }, { v: 'wa', l: 'WhatsApp sent · awaiting', c: '#1D9E5A' }, { v: 'noans', l: 'Called · no answer', c: '#8A5A1C' },
+  { v: 'off', l: 'Called · phone off', c: '#A32D2D' }, { v: 'callback', l: 'Call back later', c: '#534AB7' }, { v: 'done', l: 'Confirmed', c: '#0F6E56' },
+];
+/** legacy rcStateColor: the colour staff picked for the status, else its default, else grey */
+export const rcColor = (v: string, own?: Record<string, string> | null): string => (own && own[v]) || RC_STATES.find((s) => s.v === v)?.c || '#8A8880';
+/** legacy §btRcLead: a booking with a re-confirm status shows its lead name on the status colour (any mode), its label in the title */
+export function rcLead(b: SrvBooking, own?: Record<string, string> | null): { c: string; ink: string; label: string } | null {
+  const s = String(b.reconfirm?.status || ''); if (!s) return null;
+  const c = rcColor(s, own);
+  return { c, ink: agentInk(c), label: (RC_STATES.find((x) => x.v === s) || RC_STATES[0]).l };
+}
+/** legacy's 🚶 tag after the lead (bookingV2SelfLegLabel / bookingV2SelfLegTip): a self-arrive booking outside the No-Transfer zone,
+    "มาเอง · กลับเอง" when it also returns by itself (the server's drop.self_return, legacy bookingV2RetInfo selfRet) */
+export function selfTag(b: SrvBooking, zone: string): { text: string; title: string } | null {
+  if (!b.pickup_self || zone === 'NoTransfer' || zone === 'NT') return null;
+  return (b.drop?.separate && b.drop?.self_return)
+    ? { text: 'มาเอง · กลับเอง', title: 'ติ๊กลูกค้ามาเอง (self-arrive) และกลับเอง · ไม่ขึ้นในใบงานรถทั้งสองขา' }
+    : { text: 'มาเอง · ส่งกลับ', title: 'ติ๊กลูกค้ามาเอง (self-arrive) · ขาไปไม่มีรถไปรับ จึงไม่ขึ้นในใบงานรถขาไป · ขากลับรถยังส่ง · ถ้าต้องให้รถไปรับ เอาติ๊กออกในหน้าแก้ไข booking' };
 }
 /** legacy _sortVal / _rowCmp: by the agent's name, or by the booking's pickup area as typed, lower case */
 export function rowCmp(inp: DayInput): ((a: DayRow, b: DayRow) => number) | null {
@@ -593,7 +616,10 @@ export interface RowVM {
   agent: { name: string; color: string; ink: string } | null; agentText: string;
   /** §vue7m · §salesDim: another salesperson's booking on a sales login shows "Agent อื่น" */
   agOther: boolean;
-  lead: string; more: number; leadOnly: boolean; first: boolean; people: { name: string; nat: string }[]; nxt: { arr: string; text: string; more: number } | null;
+  lead: string;
+  /** §vue7n · the lead on its re-confirm colour (rcLead) and the 🚶 self-arrive tag after it (selfTag) */
+  rcLead: { c: string; ink: string; label: string } | null; self: { text: string; title: string } | null;
+  more: number; leadOnly: boolean; first: boolean; people: { name: string; nat: string }[]; nxt: { arr: string; text: string; more: number } | null;
   pax: Pax4; splitPax: boolean;
   time: { kind: 'ovnh' | 'ovnleg' | 'self' | 'final' | 'plain'; text: string; orig?: string; sub?: string };
   pickup: { kind: 'split' | 'ovnleg' | 'self' | 'hotel' | 'none'; text: string; back?: string }; unvan: boolean;
@@ -829,7 +855,7 @@ export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean,
   return {
     key: a.key, bkKey, date, rid, cls, style, tog,
     voucher, b2c: isB2c, agent: ag ? { name: ag.name, color: agentColour(b.agent_id || '', ag.color), ink: agentInk(agentColour(b.agent_id || '', ag.color)) } : null, agentText: ag?.name || (b.agent_id || ''), agOther: oth && !inp.scope?.seeOther,
-    lead, more: others.length, leadOnly: !whoSplit && !others.length, first: a.first, people: others.map((p) => ({ name: String(p.name || ''), nat: String(p.nationality || '') })), nxt,
+    lead, rcLead: rcLead(b, inp.rcColors), self: selfTag(b, r.zone), more: others.length, leadOnly: !whoSplit && !others.length, first: a.first, people: others.map((p) => ({ name: String(p.name || ''), nat: String(p.nationality || '') })), nxt,
     pax: a.split ? a.bd : r.pax, splitPax: a.split,
     time, pickup, unvan: unassigned && !vanOn, room: String(b.room_number || ''), zone, zp, sendBack,
     addons, req: { moved, split: splitTxt, altPick: '', badges, allergy, note, tb: tbBadge(t) }, second,
@@ -918,11 +944,20 @@ export interface VanGroupVM {
 
 /** legacy's reason line on a waiting row (pnwhy): the server's approval (over capacity / a discount), else legacy's reading of the
     stored booking (bookingV2PendReason: a closed day, a Love Kingdom hold, else over capacity) · Thai as legacy writes it (t()/tp() in the view) */
-export function pendWhy(b: SrvBooking, cat: Catalogue): { th: string; n?: number; amt?: number } {
+/** the approval legacy reads (ops/40 latestOf): the pending one, else the newest */
+function approvalOf(b: SrvBooking) {
   const list = (b.approvals || []).filter((a) => a && a.kind === 'approval');
-  let ap = null as (typeof list)[number] | null;
-  for (let i = list.length - 1; i >= 0; i--) if (list[i].status === 'pending') { ap = list[i]; break; }
-  if (!ap && list.length) ap = list[list.length - 1];
+  for (let i = list.length - 1; i >= 0; i--) if (list[i].status === 'pending') return list[i];
+  return list.length ? list[list.length - 1] : null;
+}
+/** §vue7n · legacy bkPendHoldsSeat's "over capacity" (approval.over / totOver from the server's approval): such a booking holds no seat */
+export function pendOverCap(b: SrvBooking): boolean {
+  const ap = approvalOf(b); if (!ap || !ap.over_capacity) return false;
+  const days = ap.days || [], tot = ap.over_total != null ? +ap.over_total : days.reduce((n, d) => n + (+(d.over_by || 0)), 0);
+  return days.length > 0 || tot > 0;
+}
+export function pendWhy(b: SrvBooking, cat: Catalogue): { th: string; n?: number; amt?: number } {
+  const ap = approvalOf(b);
   if (ap && ap.over_capacity) {
     const days = ap.days || [], tot = ap.over_total != null ? +ap.over_total : days.reduce((n, d) => n + (+(d.over_by || 0)), 0);
     if (days.length || tot > 0) return { th: 'เกิน cap +{0} ที่', n: tot };
@@ -941,7 +976,8 @@ export interface TripVM {
   /** §vue7m · the trip's seat-lock rows, whole-boat hold rows and band chips (lockCard.ts tripLocks) · null: locks not read */
   lk: TripLocksVM | null;
   band: { ad: number; chd: number; inf: number; foc: number; booked: number; cap: number; free: number; cls: string; locked: number; seatPax: number; nBoats: number };
-  pend: { rows: { key: string; bkKey: string; voucher: string; agent: string; lead: string; why: { th: string; n?: number; amt?: number }; pax: Pax4; time: string; pickup: string; zone: string }[]; pax: number };
+  pend: { rows: { key: string; bkKey: string; voucher: string; agent: string; lead: string; why: { th: string; n?: number; amt?: number }; pax: Pax4; time: string; pickup: string; zone: string;
+    /** §vue7n · whether it holds its seats while it waits, and the trip's amount */ held: boolean; total: number }[]; pax: number };
   body: BodyItem[];
   empty: { boats: { name: string; cap: number }[] } | null;
   cancelled: { key: string; bkKey: string; voucher: string; agent: string; lead: string; pax: number; charge: string; reason: string }[];
@@ -1283,7 +1319,9 @@ export function tripVM(inp: DayInput, rows: Rows, rid: string, bm: BoatMode | nu
   });
   const agentName = (b: SrvBooking): string => (b.agent_id ? (names.agents[b.agent_id]?.name || b.agent_id) : '');
   const pendRows = pend.map((r) => ({ key: r.bk.id, bkKey: r.bk.external_id || r.bk.id, voucher: r.bk.voucher_ref || r.bk.code || r.bk.external_id || r.bk.id, agent: agentName(r.bk), lead: r.bk.lead_pax || '—',
-    why: pendWhy(r.bk, cat), pax: r.pax, time: r.pickupTime, pickup: r.bk.hotel_name || '', zone: r.zone ? zoneLabel(r.zone) : '' }));
+    why: pendWhy(r.bk, cat), pax: r.pax, time: r.pickupTime, pickup: r.bk.hotel_name || '', zone: r.zone ? zoneLabel(r.zone) : '',
+    // §vue7n · legacy's hold / total cells: bkPendHoldsSeat (over capacity = no seat held) and the trip's amount as the server's by-trip row has it
+    held: !pendOverCap(r.bk), total: +(r.t?.subtotal || r.bk.total || 0) }));
   const cancelled = grp.filter((r) => r.cxl).map((r) => {
     const cc = r.bk.cancellation;
     const charge = cc ? (cc.charge_type === 'full' ? 'Full charge ฿' + Math.round(cc.charge_amount || 0).toLocaleString('en-US')

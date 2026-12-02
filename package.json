@@ -123,6 +123,7 @@
     "test:vue7i": "npm run build:vue && node test/ui/t_vue7i.mjs",
     "test:vue7k": "npm run build:vue && node test/ui/t_vue7k.mjs",
     "test:vue7m": "npm run build:vue && node test/ui/t_vue7m.mjs",
+    "test:vue7n": "npm run build:vue && node test/ui/t_vue7n.mjs",
     "test:vue7l": "npm run build:vue && node test/ui/t_vue7l.mjs"
   },
   "dependencies": {

@@ -642,6 +642,50 @@ export function fakeOpsInstall() {
     lockAvail(l, -n);
     return clone(l);
   });
+  // §vue7n · the lock windows By trip opens (seat-locks.ts): POST …/add {pax} adds held seats; POST …/release {pax} gives seats back
+  // (a whole-boat hold: {} gives the boat back); POST …/sub-groups {sub_name, pax} carves a sub-group out of the parent's room;
+  // PATCH /v1/seat-locks/{id} changes a hold's holder / boat / expiry / note · the route-day's locked_pax / free seats follow · 200 the lock
+  // (a pending add, {pending}, is the server's split / wait: not faked)
+  on('POST', /^\/v1\/seat-locks\/([^/]+)\/add$/, (mm, b) => {
+    const l = lockRow(decodeURIComponent(mm[1])); const n = +b.pax || 0; if (!l || n <= 0 || b.pending) return undefined;
+    Object.assign(l, { pax: (+l.pax || 0) + n, held_pax: (+l.held_pax || 0) + n, remaining_pax: (+l.remaining_pax || 0) + n, sub_group_room: (+l.sub_group_room || 0) + n, version: (+l.version || 1) + 1 });
+    lockAvail(l, n);
+    return clone(l);
+  });
+  on('POST', /^\/v1\/seat-locks\/([^/]+)\/release$/, (mm, b) => {
+    const l = lockRow(decodeURIComponent(mm[1])); if (!l) return undefined;
+    if (l.boat_id) { Object.assign(l, { status: 'released', state: 'released', holding: false, version: (+l.version || 1) + 1 }); return clone(l); }
+    const n = Math.min(+b.pax || 0, +l.held_pax || 0); if (n <= 0) return undefined;
+    Object.assign(l, { pax: (+l.pax || 0) - n, released_pax: (+l.released_pax || 0) + n, held_pax: (+l.held_pax || 0) - n, remaining_pax: Math.max(0, (+l.remaining_pax || 0) - n),
+      sub_group_room: Math.max(0, (+l.sub_group_room || 0) - n), version: (+l.version || 1) + 1 });
+    lockAvail(l, -n);
+    return clone(l);
+  });
+  on('POST', /^\/v1\/seat-locks\/([^/]+)\/sub-groups$/, (mm, b) => {
+    const p = lockRow(decodeURIComponent(mm[1])); const n = +b.pax || 0; if (!p || n <= 0 || !b.sub_name) return undefined;
+    const kid = Object.assign(clone(p), { id: p.id + '-s' + (S().locks.length + 1), parent_id: p.id, sub_name: String(b.sub_name), pax: n, pending_pax: 0, released_pax: 0, drawn_pax: 0, used_pax: 0,
+      remaining_pax: n, held_pax: n, allocated_pax: 0, sub_group_room: n, reason: b.reason || null, log: [], version: 1 });
+    S().locks.push(kid);
+    Object.assign(p, { allocated_pax: (+p.allocated_pax || 0) + n, sub_group_room: Math.max(0, (+p.sub_group_room || 0) - n), version: (+p.version || 1) + 1 });
+    return Object.assign(clone(kid), { adjusted_pax: 0 });
+  });
+  on('PATCH', /^\/v1\/seat-locks\/([^/]+)$/, (mm, b) => {
+    const l = lockRow(decodeURIComponent(mm[1])); if (!l) return undefined;
+    ['holder_type', 'agent_id', 'holder_name', 'boat_id', 'boat_deal', 'min_capacity', 'expiry', 'expiry_time', 'reason', 'route_id', 'service_date'].forEach((k) => { if (k in b) l[k] = b[k]; });
+    l.version = (+l.version || 1) + 1;
+    return clone(l);
+  });
+  // §vue7n · POST /v1/bookings/{id}/approve (bookings.ts approve): the waiting booking is confirmed, its pending approval decided;
+  // by-trip counts it on its route-days from now on · 200 the booking (+ warnings)
+  on('POST', /^\/v1\/bookings\/([^/]+)\/approve$/, (mm, body, c) => {
+    const b = bkById(dec(mm[1])); if (!b || !WAITING.includes(b.status)) return undefined;
+    const ap = (b.approvals || []).filter((a) => a && a.status === 'pending').pop();
+    if (ap) Object.assign(ap, { status: 'approved', decided_by: 'test', decided_at: mNow() });
+    b.status = 'confirmed'; bump(b);
+    (b.trips || []).forEach((t) => c.touch(t.service_date));
+    [...new Set((b.trips || []).map((t) => t.service_date))].forEach((d) => reavail(d));
+    return Object.assign(clone(b), { warnings: [] });
+  });
   /* ── end §money ── */
 
   /* ── §upgrades · zone change, route upgrade / undo, whole-van upgrade / undo, boat split fill (t_vue7g) ── */

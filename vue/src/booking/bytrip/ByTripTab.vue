@@ -38,7 +38,11 @@
      the 🔒 drawn-from tags (legacy's lock log draw lines), the ⛵ held boats; the "ไม่ออกวันนี้" why text (/v1/routes days); the Transfer /
      City Tour page (a page switch here; legacy has its own sidebar item) with its other-programmes section (other.ts, OtherSection.vue);
      a sales login's header, tiles and "Agent อื่น" cells (salesHead.ts).
-     Not in Vue yet: Compact / Layer views, the Ranong immigration grid (legacy tmGridHtml). -->
+     §vue7n · the last controls that opened legacy: the Seat Lock card's ⚙ and a hold chip, a lock row's and a hold row's จัดการ open the
+     Seat Locks tab's own windows (locks/LockWindows.vue: the lock window with + เพิ่มที่นั่ง / + กรุ๊ปย่อย / ปล่อย / ดูทั้งหมด →, the hold
+     window with แก้ไข / เหมาลำ / ปล่อยลำ); the Classic rows' re-confirm lead colour (GET /v1/config/rc_status_colors), the 🚶 มาเอง · ส่งกลับ /
+     กลับเอง tag, and a waiting row's hold / total / VC / ✓ อนุมัติ cells (the approvals tab's approve, approvals/approveFlow.ts).
+     Still legacy's (↗): the invoice document's ✎ แก้ไขใบ. Not in Vue yet: the Ranong immigration grid (legacy tmGridHtml). -->
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { api, todayTh } from '../../core/api';
@@ -65,6 +69,9 @@ import * as PD from './payDialog';
 import type { SrvBooking, SrvInvoice, SrvTrip } from './types';
 import LockFormDialog from '../locks/LockFormDialog.vue';
 import PendAskDialog from '../locks/PendAskDialog.vue';
+import LockWindows from '../locks/LockWindows.vue';
+import { pendingCard, type ApprovalBooking } from '../approvals/approvals';
+import { approveFlow } from '../approvals/approveFlow';
 import { useLocks } from '../stores/useLocks';
 import { createReq, newLockForm, type LockForm } from '../locks/lockForms';
 import { autoAdjustedMsg, confirmPendingReq, NO_FREE_SEATS, releaseRoundAsk, releaseRoundReq, runLock, type PendMode, type ShortDay } from '../locks/lockActions';
@@ -151,6 +158,7 @@ const inp = computed<DayInput | null>(() => {
     cat: { routes: a.routes, families: st.families }, names: st.names, ghosts: a.ghosts,
     filter: { pier: pier.value, family: family.value, route: ui.routeId, q: q.value },
     pfm: a.pfm, sales: a.sales, rc: rcMode.value, follow: a.follow, sort: sort.value, stops: a.stops, drivers: a.drivers,
+    rcColors: st.rcColors,
   };
 });
 /* §vue7c · Van mode: on, the ticked rows (alloc key → tick order) and the day's van groups (GET /operations/van-groups/day) */
@@ -312,8 +320,10 @@ function toggleVan(): void { vanMode.value = !vanMode.value; vsel.value = {}; pi
 /** legacy bookingV2ToggleReconfirmMode */
 function toggleRc(): void { rcMode.value = !rcMode.value; pick.value = null; if (rcMode.value) { boatMode.value = false; vanMode.value = false; vsel.value = {}; } }
 function enterVan(): void { if (!vanMode.value) toggleVan(); }
-/** a Notice cell: the Boat column enters Boat mode here (legacy's Boat chip); the others are legacy's for now */
-function notice(kind: string): void { if (kind === 'boat') { if (!boatMode.value) toggleBoat(); } else if (kind === 'van' || kind === 'ret') enterVan(); else if (kind === 'rc') { if (!rcMode.value) toggleRc(); } else legacy(kind); }
+/** a Notice cell (legacy noticeTable clicks the chip it was made from): เรือ enters Boat mode, รถ / รถกลับ Van mode, Re-confirm Re-confirm mode.
+    §vue7n · these four are every kind the table has (bytrip.ts NT_KIND); legacy's other chips stay chips under its table, and the one it
+    has besides these ("รถปนกันในกรุ๊ป", bookingV2VanGroupConflicts) has no server answer (bytrip.ts GAP), so nothing here opens legacy */
+function notice(kind: string): void { if (kind === 'boat') { if (!boatMode.value) toggleBoat(); } else if (kind === 'van' || kind === 'ret') enterVan(); else if (kind === 'rc') { if (!rcMode.value) toggleRc(); } }
 
 /* ── §vue7d · Re-confirm (dayWrites.ts, as ops/39 sends it) and Restore (the detail's command, as ops/40 sends it); after a yes the day is read again ── */
 const dio = DW.pageIO();
@@ -649,6 +659,14 @@ async function openDoc(): Promise<void> {
 function goCheckin(view: string): void { try { window.nav?.(document.querySelector('[data-view=' + view + ']')); } catch (e) { console.warn('[laVue] open check-in page failed', e); } }
 /* + Lock seats (legacy bookingV2LockFromCalendar): the Seat Locks tab's own form, the day and (one programme on screen) its route filled in */
 const LK = useLocks();
+/** §vue7n · the Seat Lock card's ⚙ / a hold chip, a lock row's and a hold row's จัดการ: the Seat Locks tab's windows (LockWindows.vue) */
+const LW = ref<InstanceType<typeof LockWindows> | null>(null);
+/** §vue7n · a waiting row's ✓ อนุมัติ (legacy bookingV2ApproveBooking): the approvals tab's questions and command; the day is read again
+    after the yes (wrote('booking') → onDataChange) */
+async function onApprove(id: string): Promise<void> {
+  const b = bookingOf(id); if (!b) return;
+  await approveFlow(pendingCard(b as ApprovalBooking, (a) => st.names.agents[a]?.name || '', (r) => r));
+}
 const lockDlg = ref<{ form: LockForm } | null>(null);
 const lockBusy = ref(false);
 const pendAsk = ref<{ routeId: string; short: ShortDay[]; run: (m: PendMode) => void } | null>(null);
@@ -1232,7 +1250,7 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
                   <span v-if="card.left > 0" class="bt-lkbadge">{{ card.left }} left</span><span v-else-if="!card.holds.length" class="bt-cnt">none left</span>
                   <button class="bt-lkbtn" data-btlock="1" :title="tr('ล็อกที่นั่งของวันนี้')" @click="openLock"><template v-if="compact"><LockIcon />+ Lock seats</template><template v-else>&#128274; + Lock seats</template></button>
                   <button class="bt-lkbtn gh" @click="tab('locks')">All &rarr;</button></div>
-                  <div class="bt-lkl"><span v-for="a in card.items" :key="a.nm" class="bt-lkr" :class="[a.cls, { on: a.on }]" :title="'Highlight bookings drawn from ' + a.nm + '\'s lock'" @click="setLk(a.id)"><i></i><span class="nm">{{ a.nm }}</span><span class="q"><s v-if="a.qty <= 0">released</s><template v-else><b>{{ a.left }}</b><s>/ {{ a.qty }}</s></template></span><span v-if="a.kids" class="sub">{{ a.kids }} sub</span><button class="mg" title="Manage lock · add sub-group / release · opens legacy By trip" @click.stop="legacy('lock manage')">&#9881;</button></span><span v-if="!card.items.length && !card.holds.length" class="bt-none2">No seat lock on this day</span><span v-for="h in card.holds" :key="h.id" class="bt-lkr bt-lkboat" style="background:#F3EBFA;border-color:#DCC7EE" :title="tr('กันทั้งลำ') + ' · ' + h.boat + ' ' + h.cap + (h.reason ? ' · ' + h.reason : '') + ' · opens legacy By trip'" @click="legacy('boat hold')"><i style="background:#6B289A"></i><span class="nm">&#9973; {{ h.nm }}</span><span class="q"><b style="color:#6B289A">{{ h.boat }}</b><s>{{ h.cap }}</s></span></span></div>
+                  <div class="bt-lkl"><span v-for="a in card.items" :key="a.nm" class="bt-lkr" :class="[a.cls, { on: a.on }]" :title="'Highlight bookings drawn from ' + a.nm + '\'s lock'" @click="setLk(a.id)"><i></i><span class="nm">{{ a.nm }}</span><span class="q"><s v-if="a.qty <= 0">released</s><template v-else><b>{{ a.left }}</b><s>/ {{ a.qty }}</s></template></span><span v-if="a.kids" class="sub">{{ a.kids }} sub</span><button class="mg" title="Manage lock · add sub-group / release" @click.stop="LW?.manage(a.id)">&#9881;</button></span><span v-if="!card.items.length && !card.holds.length" class="bt-none2">No seat lock on this day</span><span v-for="h in card.holds" :key="h.id" class="bt-lkr bt-lkboat" style="background:#F3EBFA;border-color:#DCC7EE" :title="tr('กันทั้งลำ') + ' · ' + h.boat + ' ' + h.cap + (h.reason ? ' · ' + h.reason : '')" @click="LW?.editHold(h.id)"><i style="background:#6B289A"></i><span class="nm">&#9973; {{ h.nm }}</span><span class="q"><b style="color:#6B289A">{{ h.boat }}</b><s>{{ h.cap }}</s></span></span></div>
                   <div v-if="card.items.length" class="bt-lkfoot"><b>{{ card.tot }}</b> held &middot; <b>{{ card.tot - card.left }}</b> used &middot; <b>{{ card.items.length }}</b> holder{{ card.items.length === 1 ? '' : 's' }} &middot; <b>{{ card.n }}</b> lock{{ card.n === 1 ? '' : 's' }}<span v-if="card.items.length > 3" class="scr">&#9662; {{ card.items.length - 3 }} more</span><span class="hint">{{ card.sel ? 'Click again to clear highlight' : 'Click a row to highlight its bookings · ⚙ to manage' }}</span></div></div>
                 <!-- the locks did not load: the server's held seats on the trips shown -->
                 <div v-else class="bt-c bt-lockc"><div class="bt-ct">Seat Lock<span class="sp"></span>
@@ -1275,7 +1293,7 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
         </div>
         <div v-if="!vm.trips.length" class="bkv2-empty"><div class="ttl">{{ other ? 'No boat trips' : 'No trips' }}{{ filtered ? ' match this filter' : ' on ' + fmtDay(date) }}</div><div class="sub">{{ filtered ? 'Clear the filter or' : 'Pick another day in the calendar or use the arrows' }}</div></div>
         <div v-else class="t2-wrap">
-          <ByTripTrip v-for="t in vm.trips" :key="t.rid + '|' + rev" :trip="t" :date="date" :view="view" :can-edit="canEdit" :picking="pick ? pick.key : ''" :sort="sort" @sort="setSort" @open="open" @legacy="legacy" @tab="tab"
+          <ByTripTrip v-for="t in vm.trips" :key="t.rid + '|' + rev" :trip="t" :date="date" :view="view" :can-edit="canEdit" :picking="pick ? pick.key : ''" :sort="sort" @sort="setSort" @open="open" @tab="tab"
             @pick="openPick" @auto="onAuto" @clear="onClear" @unsplit="onUnsplit" @sel="onSel" @sel-clear="sel = {}" @sel-assign="onSelAssign"
             @vtick="onVtick" @vset="onVset" @vtime="onVtime" @vret="onVret" @vdisband="onVdisband" @vseq="onVseq" @vsave="onVsave" @vmove="onVmove"
             @rtime="onRtime" @rret="onRret" @same="onSame" @vunsplit="onVunsplit" @vanmode="enterVan"
@@ -1283,7 +1301,7 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
             @stop-new="onStopNew" @stop-edit="onStopEdit" @drv="onDrv" @vsplit="onVsplit"
             @vupg="onVupg" @vundo="onVundo" @zone="onZone" @bsplit="onBsplit" @upgrade="onUpgrade" @extra="openExtra" @upsale="openUpSale" @ptundo="onPtUndo" @agcolor="onAgColor"
             :wx-ban="t.wx ? wxBanOf(t.rid) : null" @wxchoose="onWxChoose" @wxbulk="onWxBulk" @wxpanel="onWxPanel"
-            :hits="lkSel ? lkHits : null" :tags="lkTags" @lkconfirm="onLkConfirm" @lkrelease="onLkRelease" />
+            :hits="lkSel ? lkHits : null" :tags="lkTags" @lkconfirm="onLkConfirm" @lkrelease="onLkRelease" @lkmanage="(id) => LW?.manage(id)" @lkhold="(id) => LW?.editHold(id)" @approve="onApprove" />
           <OtherSection v-if="other" :vm="other" @open="open" @toggle="otherAll = !otherAll" @agcolor="onOtherAg" />
         </div>
         <OtherSection v-if="other && !vm.trips.length" :vm="other" @open="open" @toggle="otherAll = !otherAll" @agcolor="onOtherAg" />
@@ -1303,6 +1321,8 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
     <VanSplitDialog v-if="splitDlg" :form="splitDlg" :busy="splitBusy" @close="splitDlg = null" @set="splitSetK" @apply="splitApply" />
     <TurnBackDialog v-if="tbDlg" :form="tbDlg.form" :head="tbDlg.head" :has="tbDlg.has" :busy="tbBusy" @close="tbDlg = null" @save="saveTb" @remove="removeTb" />
     <LockFormDialog v-if="lockDlg && LK.names" :form="lockDlg.form" :names="LK.names" :editing="null" :locked="false" :busy="lockBusy" @close="lockDlg = null" @submit="submitLock(null)" />
+    <!-- §vue7n · a lock's window and a hold's (the Seat Locks tab's own, locks/LockWindows.vue) -->
+    <LockWindows ref="LW" />
     <PendAskDialog v-if="pendAsk && LK.names" kind="create" :route="routeName(LK.names, pendAsk.routeId)" :short="pendAsk.short" @go="pendGo" />
     <BoatPicker v-if="pick && pickVM" :vm="pickVM" :at="pick.at" @pick="onPick" @close="pick = null" @upgrade="pickUpgrade" @split="pickSplit" />
     <VanUpgDialog v-if="vuDlg && inp" :form="vuDlg" :inp="inp" :busy="vuBusy" @close="vuDlg = null" @set="vuSet" @next="vuNext" @back="vuDlg = { ...vuDlg, view: 'form' }" @apply="vuApply" />

@@ -238,19 +238,14 @@ const read = (host) => page.evaluate((h) => {
   const R = document.querySelector(h); if (!R) return null;
   const MARK = new Set(['btc-done', 'btc-cw', 'btc-tb', 'btc-gn', 'btc-ol', 'btc-nb', 'btc-tmd', 'btc-np', 'btc-sc', 'btc-vb', 'btc-vg', 'btc-fcs', 'ly-done']);
   /* Classic parts Vue does not draw yet (gaps of the Classic port, not of Compact / Layer; Classic's tests read around them too): a
-     group header's drag handle and its §vanBoatSplit boat chips outside Van mode, a self-arrive booking's "🚶 มาเอง · ส่งกลับ" tag
-     after the lead name, and a waiting row's hold / total / VC / approve cells (t_vue7a reads cells 0-10 of it). Left out on both
-     sides, the same way, before reading. */
+     group header's drag handle and its §vanBoatSplit boat chips outside Van mode. Left out on both sides, the same way, before reading.
+     §vue7n · the self-arrive "🚶 มาเอง · ส่งกลับ" tag, a waiting row's hold / total / VC / approve cells and the lead on its re-confirm
+     colour (Compact's btc-rc bar) are Vue's now and read like the rest (t_vue7n compares them in Classic). */
   const skip = (el) => { if (!el) return; el.setAttribute('data-t7k-skip', '1'); el.style.display = 'none'; };
   R.querySelectorAll('tr[data-grp]:not(.vgb) .grp-grab').forEach(skip);
   R.querySelectorAll('tr[data-grp]:not(.vgb) span[title^="รถคันนี้ส่งขึ้นเรือ"]').forEach((s) => skip(s.parentElement));
-  R.querySelectorAll('tr.t2-row > td.t2-cu span').forEach((s) => { if (/^🚶 มาเอง · /.test(s.textContent.trim()) && !s.children.length) skip(s); });
-  R.querySelectorAll('tr.t2-pnrow').forEach((tr) => [...tr.children].forEach((td, i) => { if (i >= 14) skip(td); }));
   const live = (e) => !e.closest('[data-t7k-skip]');
-  // the same kind of Classic gap: legacy paints the lead name in its re-confirm status colour (rcStateColor, the colours staff pick, kept
-  // in legacy's own settings), which Compact turns into a bar (btc-rc); Vue's Classic does not paint the name, so neither has the bar
-  const GAP = new Set(['btc-rc']);
-  const K = (el) => [...el.classList].filter((c) => /^(btc|ly)-/.test(c) && !MARK.has(c) && !GAP.has(c)).sort().join('.');
+  const K = (el) => [...el.classList].filter((c) => /^(btc|ly)-/.test(c) && !MARK.has(c)).sort().join('.');
   const sub = (el) => [...el.querySelectorAll('*')].filter(live).map(K).filter(Boolean).join(',');
   const bars = (el) => [...el.querySelectorAll('.btc-tbar,.btc-sbar,.btc-bbar,.btc-vbar')].map((b) => (b.getAttribute('title') || '') + '[' + [...b.children].map((i) => (i.getAttribute('class') || '') + ':' + (parseFloat(i.style.width) || 0).toFixed(1)).join('/') + ']').join(' ');
   const lki = (el) => [...el.querySelectorAll('svg.btc-lki')].filter(live).length;

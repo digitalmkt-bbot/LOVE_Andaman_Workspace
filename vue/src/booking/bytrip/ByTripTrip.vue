@@ -1,11 +1,14 @@
 <!-- §vue7a · one trip's table on By trip · date (legacy bookingV2RenderTab2 `trips`, Classic view, read mode): the programme band,
      the waiting-for-approval rows, the zone bands with legacy's van-group headers, the booking rows, then the rescheduled-away
      and the cancelled bookings. Markup, classes and inline styles are legacy's (bkv2-t2-style). §vue7b: the Boat column's picker
-     and Boat mode (per-boat headers, ticks, bulk bar, auto, ✕ ถอดทั้งลำ, รวมกลับ) emit to the tab, which writes (boatWrites.ts). Any other
-     write control is shown with ↗ and opens legacy By trip on this day (`legacy`), until 7c–7d; a row click opens the Vue booking detail.
+     and Boat mode (per-boat headers, ticks, bulk bar, auto, ✕ ถอดทั้งลำ, รวมกลับ) emit to the tab, which writes (boatWrites.ts); a row click opens
+     the Vue booking detail. (Until 7n some write controls opened legacy By trip with ↗; none does now.)
      §vue7c: Van mode (legacy vanMode): Add-on / Pay / Total / VC out, the ✓ กลุ่ม column in, the group bars (tr.vgb), the time boxes;
      their writes emit to the tab (vanWrites.ts).
-     §vue7i: a closed trip's banner (legacy tcxByTripBanner: Move all n… / Resolve by booking) and Choose result… emit to the tab (weather.ts). -->
+     §vue7i: a closed trip's banner (legacy tcxByTripBanner: Move all n… / Resolve by booking) and Choose result… emit to the tab (weather.ts).
+     §vue7n: the lock row's จัดการ (lkmanage) and the hold row's (lkhold) open the tab's lock windows (locks/LockWindows.vue); a waiting row
+     draws legacy's cells (🔒 กันที่นั่งไว้ / ไม่กันที่นั่ง, the amount, VC, ✓ อนุมัติ → approve, the tab's approveFlow); the lead shows its
+     re-confirm colour and the 🚶 มาเอง tag. -->
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, onUpdated, ref } from 'vue';
@@ -30,7 +33,11 @@ const DASH = '—';
 const emit = defineEmits<{
   /** §vue7m · a lock row's ยืนยัน N (confirm pending) and ปล่อย N (release the round), by the lock's id */
   (e: 'lkconfirm', id: string): void; (e: 'lkrelease', id: string): void;
-  (e: 'open', key: string): void; (e: 'legacy', what: string): void; (e: 'tab', tab: string): void;
+  /** §vue7n · a lock row's จัดการ (legacy bookingV2LockManageOpen) and a hold row's (legacy bookingV2BoatLockEditOpen), by the lock's id */
+  (e: 'lkmanage', id: string): void; (e: 'lkhold', id: string): void;
+  /** §vue7n · a waiting row's ✓ อนุมัติ (legacy bookingV2ApproveBooking), by the server's booking id */
+  (e: 'approve', id: string): void;
+  (e: 'open', key: string): void; (e: 'tab', tab: string): void;
   /** §vue7b · the boat writes: the picker of a row, Boat mode's auto / ✕ ถอดทั้งลำ / รวมกลับ / tick / bulk bar */
   (e: 'pick', row: RowVM, el: HTMLElement): void; (e: 'auto', rid: string): void; (e: 'clear', boatId: string, rid: string): void;
   (e: 'unsplit', row: RowVM): void; (e: 'sel', bkId: string): void; (e: 'selClear'): void; (e: 'selAssign', rid: string, boatId: string): void;
@@ -219,13 +226,21 @@ onBeforeUnmount(() => { if (rz) clearTimeout(rz); window.removeEventListener('re
                 <td><span class="t2-dim">&mdash;</span></td>
                 <td v-if="!trip.vanMode" class="t2-req" :class="{ 'btc-rq': compact }"><span class="t2-dim">&mdash;</span></td>
                 <td class="t2-req" :class="{ 'btc-rq': compact }"><span class="t2-dim">&mdash;</span></td>
-                <template v-if="!trip.vanMode"><td></td><td></td><td></td></template><td></td>
+                <!-- §vue7n · legacy §btPendRow's last cells: holds its seats or not (bkPendHoldsSeat), the trip's amount, VC, and ✓ อนุมัติ
+                     (Van mode: View + ✓ in the last cell) · the approve is the approvals tab's (approvals/approveFlow.ts) -->
+                <template v-if="!trip.vanMode">
+                  <td><span class="pnhold" :class="{ no: !p.held }" :title="p.held ? tr('ที่นั่งถูกกันไว้ระหว่างรออนุมัติ · นับอยู่ในที่นั่งที่ใช้ไปแล้วของทริป') : tr('ที่นั่งเกิน cap อยู่แล้ว จึงไม่ถูกกันไว้')"><template v-if="p.held"><template v-if="compact"><LockIcon />{{ tr('กันที่นั่งไว้') }}</template><template v-else>&#128274; {{ tr('กันที่นั่งไว้') }}</template></template><template v-else>{{ tr('ไม่กันที่นั่ง') }}</template></span></td>
+                  <td class="t2-r t2-mono">&#3647;{{ fmtTHB(p.total) }}</td>
+                  <td class="t2-c"><button class="t2-vcbtn" :title="'Voucher · ' + tr('ดูรายละเอียด')" aria-label="Voucher" @click.stop="emit('open', p.bkKey)">VC</button></td>
+                </template>
+                <td class="t2-c"><div v-if="trip.vanMode" class="pnacts"><button class="pnbtn" :title="tr('ดูรายละเอียด')" @click.stop="emit('open', p.bkKey)">View</button><button class="pnbtn ok" :title="tr('อนุมัติ')" @click.stop="emit('approve', p.key)">&#10003;</button></div>
+                  <div v-else class="pnacts"><button class="pnbtn ok pnapp" :title="tr('อนุมัติ · แถวจะย้ายลงไปอยู่ใน manifest')" @click.stop="emit('approve', p.key)">&#10003; {{ tr('อนุมัติ') }}</button></div></td>
                 <td v-if="trip.rcMode" class="t2-c"><span class="t2-dim">&mdash;</span></td>
                 <td v-if="trip.wx" class="t2-c"><span class="t2-dim">&mdash;</span></td>
               </tr>
             </template>
             <!-- §vue7m · legacy §btLkOne / §bkLockRow: one row per whole-boat hold, then per seat lock still holding (or pending) seats that day;
-                 ยืนยัน N / ปล่อย N are real (ops/30's commands), จัดการ opens legacy's lock window ↗ -->
+                 ยืนยัน N / ปล่อย N are real (ops/30's commands); §vue7n · จัดการ opens the lock window / the hold window (locks/LockWindows.vue) -->
             <template v-if="trip.lk && (trip.lk.rows.length || trip.lk.holds.length)">
               <tr class="t2-zgap t2-lkgap"><td :colspan="COLN"></td></tr>
               <tr v-for="h in trip.lk.holds" :key="'bl' + h.id" class="t2-row t2-lrow" :data-rid="trip.rid" :data-bl="h.id" :style="{ '--lc': h.c, '--lci': h.ci }">
@@ -240,7 +255,7 @@ onBeforeUnmount(() => { if (rz) clearTimeout(rz); window.removeEventListener('re
                 <td v-if="!trip.vanMode" class="t2-req"><span class="t2-dim">{{ DASH }}</span></td>
                 <td class="t2-req"><span class="lkwait">{{ tr('รอยืนยันจำนวนหัว') }}</span></td>
                 <template v-if="!trip.vanMode"><td><span class="lkhold" style="background:#F3EBFA;color:#53207A">&#9973; {{ tr('กันทั้งลำ') }}</span></td><td class="t2-r"><span class="t2-dim">{{ DASH }}</span></td>
-                  <td class="t2-c lkact"><button class="lkgo" :title="tr('จัดการล็อกเรือ · แก้ไข / เหมาลำ / ปล่อยลำ') + ' · opens legacy By trip'" @click.stop="emit('legacy', 'boat hold')">{{ tr('จัดการ') }}</button></td></template>
+                  <td class="t2-c lkact"><button class="lkgo" :title="tr('จัดการล็อกเรือ · แก้ไข / เหมาลำ / ปล่อยลำ')" @click.stop="emit('lkhold', h.id)">{{ tr('จัดการ') }}</button></td></template>
                 <td class="t2-c"><span class="t2-dim">{{ DASH }}</span></td>
                 <td v-if="trip.rcMode" class="t2-c"><span class="t2-dim">{{ DASH }}</span></td>
                 <td v-if="trip.wx" class="t2-c"><span class="t2-dim">{{ DASH }}</span></td>
@@ -258,7 +273,7 @@ onBeforeUnmount(() => { if (rz) clearTimeout(rz); window.removeEventListener('re
                 <td v-if="!trip.vanMode" class="t2-req"><span class="t2-dim">{{ DASH }}</span></td>
                 <td class="t2-req"><span class="lkwait">{{ tr('รอ rooming list') }}</span></td>
                 <template v-if="!trip.vanMode"><td><span v-if="l.held > 0" class="lkhold"><template v-if="compact"><LockIcon />{{ tr('กันไว้') }}</template><template v-else>&#128274; {{ tr('กันไว้') }}</template></span><span v-else class="lkhold lkpdh">&#9203; {{ tr('รอที่ว่าง') }}</span></td><td class="t2-r"><span class="t2-dim">{{ DASH }}</span></td>
-                  <td class="t2-c lkact"><button v-if="l.pdCan > 0" class="lkgo lkpdgo" :data-lkpdgo="l.id" :title="tp('มีที่ว่างแล้ว {0} ที่ · กดเพื่อดันเข้าเป็นล็อกจริง', l.pdCan)" @click.stop="emit('lkconfirm', l.id)">{{ tr('ยืนยัน') }} {{ l.pdCan }}</button><button v-if="l.od" class="lkgo lkrel" :title="tr('คืนที่นั่งของรอบนี้เข้า pool')" @click.stop="emit('lkrelease', l.id)">{{ tr('ปล่อย') }} {{ l.held }}</button><button class="lkgo" :title="tr('จัดการล็อก · เพิ่มกรุ๊ปย่อย / ปล่อย') + (l.kids ? ' · ' + tr('กรุ๊ปย่อย') + ': ' + l.kidTip : '') + ' · opens legacy By trip'" @click.stop="emit('legacy', 'lock manage')">{{ tr('จัดการ') }}</button></td></template>
+                  <td class="t2-c lkact"><button v-if="l.pdCan > 0" class="lkgo lkpdgo" :data-lkpdgo="l.id" :title="tp('มีที่ว่างแล้ว {0} ที่ · กดเพื่อดันเข้าเป็นล็อกจริง', l.pdCan)" @click.stop="emit('lkconfirm', l.id)">{{ tr('ยืนยัน') }} {{ l.pdCan }}</button><button v-if="l.od" class="lkgo lkrel" :title="tr('คืนที่นั่งของรอบนี้เข้า pool')" @click.stop="emit('lkrelease', l.id)">{{ tr('ปล่อย') }} {{ l.held }}</button><button class="lkgo" :title="tr('จัดการล็อก · เพิ่มกรุ๊ปย่อย / ปล่อย') + (l.kids ? ' · ' + tr('กรุ๊ปย่อย') + ': ' + l.kidTip : '')" @click.stop="emit('lkmanage', l.id)">{{ tr('จัดการ') }}</button></td></template>
                 <td class="t2-c"><span class="t2-dim">{{ DASH }}</span></td>
                 <td v-if="trip.rcMode" class="t2-c"><span class="t2-dim">{{ DASH }}</span></td>
                 <td v-if="trip.wx" class="t2-c"><span class="t2-dim">{{ DASH }}</span></td>
@@ -377,7 +392,8 @@ onBeforeUnmount(() => { if (rz) clearTimeout(rz); window.removeEventListener('re
                   </td>
                   <td class="t2-cu" :class="{ 't2-tgcell': !!rowOf(x)!.tog }">
                     <template v-if="rowOf(x)!.tog"><span class="t2-tog fl" :style="{ '--tgc': rowOf(x)!.tog }" :data-tog="rowOf(x)!.bkKey">&#128101; Together</span>{{ ' ' }}</template>
-                    <span class="t2-lead" :title="rowOf(x)!.lead">{{ rowOf(x)!.lead }}</span><span v-if="rowOf(x)!.ck" :class="rowOf(x)!.ck!.cls" :title="rowOf(x)!.ck!.title">{{ rowOf(x)!.ck!.text }}</span><span v-for="d in tagsOf(tags || {}, [rowOf(x)!.bkId, rowOf(x)!.bkKey])" :key="d.lk" class="t2-drawn" :style="{ background: d.c, color: d.ink }" :title="tr('ที่นั่งใบนี้ดึงมาจากล็อกของ') + ' ' + d.nm + ' ' + tp('{0} ที่', d.q)"><template v-if="compact"><LockIcon />{{ d.nm }}</template><template v-else>&#128274; {{ d.nm }}</template></span>{{ ' ' }}
+                    <!-- §vue7n · legacy's lead on its re-confirm colour (Compact: a bar, btc-rc) and the 🚶 self-arrive tag -->
+                    <span v-if="rowOf(x)!.rcLead" class="t2-lead" :class="{ 'btc-rc': compact }" :style="{ '--rcc': compact ? rowOf(x)!.rcLead!.c : undefined, background: rowOf(x)!.rcLead!.c, color: rowOf(x)!.rcLead!.ink, padding: '1px 7px', borderRadius: '5px' }" :title="rowOf(x)!.lead + ' · Re-confirm: ' + rowOf(x)!.rcLead!.label">{{ rowOf(x)!.lead }}</span><span v-else class="t2-lead" :title="rowOf(x)!.lead">{{ rowOf(x)!.lead }}</span><span v-if="rowOf(x)!.self" :title="rowOf(x)!.self!.title" style="background:#F3E8FF;color:#5B289A;font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px;letter-spacing:.04em;margin-left:4px;cursor:help">🚶 {{ rowOf(x)!.self!.text }}</span><span v-if="rowOf(x)!.ck" :class="rowOf(x)!.ck!.cls" :title="rowOf(x)!.ck!.title">{{ rowOf(x)!.ck!.text }}</span><span v-for="d in tagsOf(tags || {}, [rowOf(x)!.bkId, rowOf(x)!.bkKey])" :key="d.lk" class="t2-drawn" :style="{ background: d.c, color: d.ink }" :title="tr('ที่นั่งใบนี้ดึงมาจากล็อกของ') + ' ' + d.nm + ' ' + tp('{0} ที่', d.q)"><template v-if="compact"><LockIcon />{{ d.nm }}</template><template v-else>&#128274; {{ d.nm }}</template></span>{{ ' ' }}
                     <div v-if="rowOf(x)!.nxt" class="t2-cul2">
                       <button v-if="rowOf(x)!.more" class="t2-more" @click.stop="openPax[rowOf(x)!.key] = !openPax[rowOf(x)!.key]"><span style="display:inline-block">▾</span> +{{ rowOf(x)!.more }}</button>
                       <span v-else-if="rowOf(x)!.leadOnly" class="t2-dim t2-leadonly">lead only</span>
