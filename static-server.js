@@ -14,6 +14,8 @@ const https = require('node:https');
 const ROOT = path.resolve(__dirname);
 const PORT = Number(process.env.PORT) || 3000;
 const APP = '/allotment_v2/allotment_v2.html';
+const AGENT_PAGE = '/agent/';
+const AGENT_HOSTS = new Set(String(process.env.AGENT_HOSTS || '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean));
 // §builtApp · the Railway build writes the minified, bundled app to .build/ (npm run build:deploy). It can't build in
 // place: Nixpacks ends with COPY . /app, which puts the original source back over the built files. When .build/ exists
 // it is served for /allotment_v2/*; a file it doesn't hold (BACKUP, data_exports are left out) falls back to the source.
@@ -85,6 +87,13 @@ http.createServer((req, res) => {
   if(req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
   let url;
   try { url = new URL(req.url, 'http://localhost'); } catch (_) { return send(res, 400, 'Bad request'); }
+  // §agentPortal · the agent booking page (agent/), apart from the staff app. AGENT_HOSTS (comma-separated host names) opens
+  // that page at / on an agents-only domain pointed at this service.
+  const host = String(req.headers.host || '').split(':')[0].toLowerCase();
+  const agentHost = AGENT_HOSTS.has(host);
+  if(url.pathname === '/agent' || (agentHost && url.pathname === '/')) return redirect(res, AGENT_PAGE + url.search);
+  if(url.pathname === '/agent/') return serveFile(req, res, path.join(ROOT, 'agent', 'index.html'));
+  if(agentHost && !url.pathname.startsWith('/agent/')) return send(res, 404, 'Not found');
   if(url.pathname === '/') return redirect(res, APP + url.search);
   // Local static-server compatibility and a friendlier direct frontend URL.
   if(url.pathname === '/allotment_v2.html') return redirect(res, APP + url.search);
@@ -96,22 +105,7 @@ http.createServer((req, res) => {
   }
   const target = filePath(url.pathname);
   if(!target) return send(res, 403, 'Forbidden');
-  fs.stat(target, (statError, stat) => {
-    if(statError || !stat.isFile()) return send(res, 404, 'Not found');
-    const ext = path.extname(target).toLowerCase();
-    const cache = ext === '.html' ? 'no-cache' : 'public, max-age=31536000, immutable';
-    const accept = String(req.headers['accept-encoding'] || '');
-    const enc = COMPRESSIBLE.has(ext) && stat.size > 1024 ? (/\bbr\b/.test(accept) ? 'br' : /\bgzip\b/.test(accept) ? 'gzip' : null) : null;
-    if(enc){
-      return pack(target, stat, enc).then((buf) => {
-        res.writeHead(200, {'Content-Type': MIME[ext], 'Content-Encoding':enc, 'Content-Length':buf.length, 'Vary':'Accept-Encoding', 'Cache-Control':cache, 'X-Content-Type-Options':'nosniff'});
-        res.end(req.method === 'HEAD' ? undefined : buf);
-      }, () => send(res, 500, 'Read error'));
-    }
-    res.writeHead(200, {'Content-Type': MIME[ext] || 'application/octet-stream', 'Content-Length':stat.size, 'Cache-Control':cache, 'X-Content-Type-Options':'nosniff'});
-    if(req.method === 'HEAD') return res.end();
-    fs.createReadStream(target).on('error', () => send(res, 500, 'Read error')).pipe(res);
-  });
+  serveFile(req, res, target);
 }).listen(PORT, () => {
   console.log('Operation frontend static host on ' + PORT + (HAS_BUILT ? ' · serving built app from .build/' : ' · serving source (no .build/)'));
   // warm the compressed copies in the background so the first visitor doesn't wait for brotli on a 4MB file
@@ -131,3 +125,22 @@ http.createServer((req, res) => {
     console.log('Compressed ' + todo.length + ' files');
   })();
 });
+
+function serveFile(req, res, target){
+  fs.stat(target, (statError, stat) => {
+    if(statError || !stat.isFile()) return send(res, 404, 'Not found');
+    const ext = path.extname(target).toLowerCase();
+    const cache = ext === '.html' ? 'no-cache' : 'public, max-age=31536000, immutable';
+    const accept = String(req.headers['accept-encoding'] || '');
+    const enc = COMPRESSIBLE.has(ext) && stat.size > 1024 ? (/\bbr\b/.test(accept) ? 'br' : /\bgzip\b/.test(accept) ? 'gzip' : null) : null;
+    if(enc){
+      return pack(target, stat, enc).then((buf) => {
+        res.writeHead(200, {'Content-Type': MIME[ext], 'Content-Encoding':enc, 'Content-Length':buf.length, 'Vary':'Accept-Encoding', 'Cache-Control':cache, 'X-Content-Type-Options':'nosniff'});
+        res.end(req.method === 'HEAD' ? undefined : buf);
+      }, () => send(res, 500, 'Read error'));
+    }
+    res.writeHead(200, {'Content-Type': MIME[ext] || 'application/octet-stream', 'Content-Length':stat.size, 'Cache-Control':cache, 'X-Content-Type-Options':'nosniff'});
+    if(req.method === 'HEAD') return res.end();
+    fs.createReadStream(target).on('error', () => send(res, 500, 'Read error')).pipe(res);
+  });
+}

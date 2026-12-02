@@ -7,7 +7,7 @@
      ไม่มี ?embed=1 ใน URL = ไฟล์นี้ออกทันที ไม่แตะอะไรเลย -->
 <script src="la-config.js"></script>
 <script src="js/10-embed.js?v=127ce689"></script>
-<script src="js/01-auth-sync.js?v=118541be"></script>
+<script src="js/01-auth-sync.js?v=agentlg1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>LOVE Andaman · Allotment</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/allotment_v2/assets/favicon-32.png">
@@ -271,6 +271,10 @@
     <div class="nav-item" data-view="agents" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
       Agent List
+    </div>
+    <div class="nav-item" data-view="agent-logins" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">   <!-- §agentLogins -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+      Agent Logins
     </div>
     <div class="nav-item" data-view="rate-types" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7L9.5 17.5 4 12"/><path d="M20 12v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h10"/></svg>
@@ -980,6 +984,7 @@
     <div id="view-dailypfm" class="view"><div id="dailypfm-host"></div></div>
     <div id="view-vanbill" class="view"><div id="vanbill-host"></div></div>
     <div id="view-commissions" class="view"><div id="commissions-host"></div></div>
+    <div id="view-agent-logins" class="view"><div id="agentlogins-host"></div></div>   <!-- §agentLogins -->
     <div id="view-boatassign" class="view"><div id="boatassign-host"></div></div>
     <div id="view-vehicles" class="view"><div id="vehicles-host"></div></div>
     <div id="view-insurance" class="view"><div id="insurance-host"></div></div>
@@ -1594,7 +1599,7 @@
 <!-- Dropdown portal — fixed to body, floats above everything -->
 <div id="dd-portal"></div>
 
-<script src="js/04-data-core.js?v=dashpier01"></script>
+<script src="js/04-data-core.js?v=agentlg2"></script>
 
 <!-- ══ FLEET MODALS ══ -->
 <div class="modal-overlay" id="fl-modal-equip">
@@ -4032,6 +4037,7 @@
 <script src="js/ops/34-ops-vans.js?v=retsep01"></script>
 <script src="js/ops/45-ops-van-bills.js?v=vbkeepx1"></script>
 <script src="js/ops/46-ops-commissions.js"></script>
+<script src="js/ops/47-ops-agent-logins.js?v=al1"></script>   <!-- §agentLogins · the agent booking page's logins -->
 <script src="js/ops/35-ops-van-jobs.js?v=8a2a2fd2"></script>
 <script src="js/ops/35-ops-van-job-sheet.js"></script>
 <script src="js/ops/77-ops-van-job-list.js?v=0e907dc7"></script>
