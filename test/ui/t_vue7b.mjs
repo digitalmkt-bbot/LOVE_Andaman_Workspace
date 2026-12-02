@@ -7,9 +7,13 @@
 // booking's question, guaranteed_boat → reason → promise_reason, boat_full → raise_capacity), Boat mode drawn row by row like legacy's,
 // its auto (POST …/auto-assign, no_boats in legacy's alert), ✕ ถอดทั้งลำ (incl. a guaranteed booking kept), รวมกลับ, the ticks and
 // the bulk bar (legacy never draws its bar: its request is bookingV2BoatAssignSelected's); what stays legacy's opens legacy By trip.
+// §afterSave: the fake server applies each yes to its data (test/ui/lib/fakeOpsApply.mjs, as operation-backend does); both sides start
+// from the same data, and after the save legacy's redrawn day and Vue's are compared line by line (the cards and every trip's rows),
+// and the change must show where the write puts it (the row's boat, the boat's count).
 import fs from 'node:fs';
 import path from 'node:path';
 import { open, goView, ROOT } from './_harness.mjs';
+import { installFake, forgetLegacy, settle, sameAfter, dayCards, logSkipped } from './lib/fakeOpsApply.mjs';
 
 if (!fs.existsSync(path.join(ROOT, 'js/vue/booking-vue.js'))) { console.log('✖ js/vue/booking-vue.js missing · run npm run build:vue first'); process.exit(1); }
 
@@ -17,6 +21,7 @@ const { page, errors, close } = await open({ width: 1900, height: 1400 });
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✖ ') + m); if (!c) fails++; };
 page.on('dialog', (d) => void d.dismiss());
+await installFake(page);
 
 const fx = await page.evaluate(() => {
   document.getElementById('la-login')?.remove();
@@ -158,6 +163,8 @@ const fx = await page.evaluate(() => {
   O.get = (p, q) => { window.__log.push('GET ' + p + (q && Object.keys(q).length ? ' ' + Object.keys(q).sort().join(',') : '')); const a = answer(p, q); return Promise.resolve(a ? JSON.parse(JSON.stringify(a)) : {}); };
   window.laOpsFetch = (url) => { const u = new URL(url, 'http://x'); const q = {}; u.searchParams.forEach((v, k) => { q[k] = v; }); window.__log.push('FETCH ' + u.pathname + ' ' + Object.keys(q).sort().join(',')); const a = answer(u.pathname, q);
     return Promise.resolve({ ok: !!a, status: a ? 200 : 404, json: () => Promise.resolve(a ? JSON.parse(JSON.stringify(a)) : {}), text: () => Promise.resolve(JSON.stringify(a || {})) }); };
+  // §afterSave · the fake server applies each write to these fixtures (test/ui/lib/fakeOpsApply.mjs)
+  window.__fake.use({ B, byTrip, avail }, { row: (b, t) => row(b, t.route_id, t.service_date) });
   try { localStorage.setItem('la_bt_view', 'classic'); } catch (_) {}
   return { D1, D2, D3, routes: [rA.id, rB.id, rC.id], areas: areas.length };
 });
@@ -170,7 +177,9 @@ await page.evaluate(() => {
   const answer = (m, p, b, h) => {
     window.__sent.push({ m, p, b: JSON.parse(JSON.stringify(b ?? null)), h: Object.assign({}, h || {}) });
     const r = window.__reply ? window.__reply(m, p, b) : {};
-    return r instanceof Error ? Promise.reject(r) : Promise.resolve(r);
+    if (r instanceof Error) return Promise.reject(r);
+    const a = window.__fake.apply(m, p, b);           // §afterSave · the yes changes the server's data
+    return Promise.resolve(a !== undefined ? a : r);
   };
   O.call = (m, p, b, h) => answer(m, p, b, h);
   O.post = (p, b) => answer('POST', p, b, {});
@@ -193,12 +202,14 @@ const reqStr = (a) => a.map((r) => r.m + ' ' + r.p + ' ' + (r.h['If-Match'] || '
 const N = (s) => String(s || '').replace(/\s+/g, ' ').replace(/ ↗/g, '').trim();
 
 async function legacyDay(d, boat) {
+  await forgetLegacy(page);           // §afterSave · the server's first data, legacy holding nothing of the last save
   await goView(page, 'booking', 400);
   await page.evaluate(([dd, bm]) => { laBookingState({ tab: 'bytrip', date: dd, route: null }); try { _bkV2T2Pier = 'all'; _bkV2T2Family = ''; _bkV2T2Q = ''; } catch (_) {} _bkV2.boatAssignMode = !!bm; _bkV2.vanAssignMode = false; _bkV2.reconfirmMode = false; window._bkV2BoatSel = {}; bookingV2Render(); }, [d, boat]);
   await page.waitForTimeout(1200);
   for (let i = 0; i < 2; i++) { await page.evaluate(() => bookingV2Render()); await page.waitForTimeout(600); }
 }
 async function vueDay(d, boat) {
+  await forgetLegacy(page);
   await goView(page, 'booking-vue', 400);
   await page.evaluate((dd) => window.laVue._test.byTrip(dd), d);
   await page.waitForFunction((dd) => !!document.querySelector('#bkvue-host .t2-shell') && document.querySelector('#bkvue-host .bt-dmo input')?.value === dd, d, { timeout: 8000 }).catch(() => {});
@@ -213,6 +224,13 @@ const tables = (host) => page.evaluate((h) => {
   return [...R.querySelectorAll('.t2-trip')].map((tp) => [...tp.querySelectorAll('thead th, tbody > tr')].map((tr) => {
     if (tr.tagName === 'TH') return 'TH ' + N(tr.innerText);
     if (tr.classList.contains('t2-paxrow')) return '';
+    // a van group's bar, read as t_vue7a reads it (its number, return van and count; the bar's van chips and boat chips are t_vue7c's)
+    if (tr.dataset.grp) {
+      const pill = [...tr.querySelectorAll('span')].find((s) => /999px/.test(s.getAttribute('style') || '') && /^\d+/.test(N(s.innerText)));
+      const cnt = [...tr.querySelectorAll('span')].find((s) => /margin-left:\s*auto/.test(s.getAttribute('style') || ''));
+      const ret = [...tr.querySelectorAll('span')].find((s) => /^↩ กลับ/.test(N(s.innerText)));
+      return 'GROUP ' + [pill ? N(pill.innerText) : '', ret ? N(ret.innerText) : '', cnt ? N(cnt.innerText) : ''].join(' | ').replace(/v-love3/g, 'Love3').replace(/v-love7/g, 'Love7');
+    }
     // a waiting-for-approval row is t_vue7a's (its Approve button stays legacy's); here only that it is there
     if (tr.classList.contains('t2-pnrow')) return 'PEND ' + N(tr.children[2] && tr.children[2].innerText);
     // the van chips: legacy names a van from its own VEHICLES (the fake vans are not there, so it prints the id); Vue from GET /operations/vans
@@ -221,6 +239,8 @@ const tables = (host) => page.evaluate((h) => {
     return N(tr.innerText) ? 'TR ' + N(tr.innerText) : '';
   }).filter(Boolean));
 }, host);
+/** §afterSave · what a save can change on screen: the day's cards (t_vue7a's reading) and every trip's rows */
+const drawn = async (host) => (await dayCards(page, host)).concat(...(await tables(host)));
 const cmp = (label, L, V) => {
   const a = JSON.stringify(L), b = JSON.stringify(V);
   if (a === b) { ok(true, label); return; }
@@ -243,10 +263,13 @@ async function same(name, day, boat, legacyJs, vueJs, opt = {}) {
   await legacyDay(day, boat);
   await reset(); prompts = [...(opt.prompts || [])];
   if (opt.reply) await page.evaluate((r) => { window.__reply = eval(r); }, opt.reply);
+  const L0 = await drawn('#bkv2-host');
   await click(legacyJs);
   if (opt.then) await click(opt.then.legacy);
   await page.waitForTimeout(500);
   const Ld = dialogs.slice(), Ls = (await state()).sent;
+  const readL = opt.refused ? false : await settle(page, '#bkv2-host');
+  const La = opt.refused ? null : await drawn('#bkv2-host');
   await vueDay(day, boat);
   await reset(); prompts = [...(opt.prompts || [])];
   if (opt.reply) await page.evaluate((r) => { window.__reply = eval(r); }, opt.reply);
@@ -254,6 +277,11 @@ async function same(name, day, boat, legacyJs, vueJs, opt = {}) {
   if (opt.then) await click(opt.then.vue);
   await page.waitForTimeout(900);
   const Vd = dialogs.slice(), st = await state();
+  await logSkipped(page, name);
+  if (!opt.refused) {
+    const readV = await settle(page, '#bkvue-host');
+    sameAfter(ok, name, { L0, La, Va: await drawn('#bkvue-host'), expect: opt.expect, readL, readV });
+  }
   ok(Ld.join('|') === Vd.join('|'), name + ' · the same questions: ' + (Vd.join(' / ').replace(/\n/g, '⏎') || '(none)') + (Ld.join('|') === Vd.join('|') ? '' : '\n        legacy: ' + Ld.join(' / ').replace(/\n/g, '⏎')));
   ok(Ls.length > 0 && reqStr(Ls) === reqStr(st.sent), name + ' · the same requests: ' + reqStr(st.sent) + (reqStr(Ls) === reqStr(st.sent) ? '' : '\n        legacy: ' + reqStr(Ls)));
   if (opt.refused) {
@@ -289,23 +317,26 @@ await page.keyboard.press('Escape');
 
 const pickL = (lead, boat) => [legacyRow(lead) + '.querySelector(".t2-bpk")', boat ? `[...document.querySelectorAll('#bkv2-boatpick .bpk-b')].find((b) => (b.getAttribute('onclick') || '').includes("'${boat}'"))` : '#bkv2-boatpick .bpk-act .un'];
 const pickV = (lead, boat) => [vueRow(lead) + '.querySelector(".t2-bpk")', boat ? `document.querySelector('#bkvue-boatpick .bpk-b[data-boat="${boat}"]')` : `document.querySelector('#bkvue-boatpick [data-bpk="un"]')`];
+/** §afterSave · where a save must show: a booking's row ending with `end` (the boat cell), or a line holding `s` */
+const rowIs = (lead, end) => (a) => a.some((l) => l.startsWith('ROW ') && l.includes('| ' + lead + ' |') && l.endsWith(end));
+const has = (s) => (a) => a.some((l) => l.includes(s));
 const viaPicker = (name, day, lead, boat, opt = {}) => {
   const [l1, l2] = pickL(lead, boat), [v1, v2] = pickV(lead, boat);
   return same(name, day, false, l1.replace(/^/, ''), v1, { ...opt, then: { legacy: l2.startsWith('#') ? `document.querySelector('${l2}')` : l2, vue: v2 } });
 };
-await viaPicker('change Anna\'s boat to Artemis', fx.D1, 'Anna Smith', 'b2');
-await viaPicker('× takes the boat off', fx.D1, 'Anna Smith', '');
-await viaPicker('pick a boat for a booking on no boat (+)', fx.D3, 'Mo None', 'b1');
-await viaPicker('a split booking: legacy\'s question, then one boat', fx.D3, 'Kim Split', 'b1');
+await viaPicker('change Anna\'s boat to Artemis', fx.D1, 'Anna Smith', 'b2', { expect: rowIs('Anna Smith', '| AR Artemis') });
+await viaPicker('× takes the boat off', fx.D1, 'Anna Smith', '', { expect: rowIs('Anna Smith', '| +') });
+await viaPicker('pick a boat for a booking on no boat (+)', fx.D3, 'Mo None', 'b1', { expect: rowIs('Mo None', '| A1 Aluminous1') });
+await viaPicker('a split booking: legacy\'s question, then one boat', fx.D3, 'Kim Split', 'b1', { expect: (a) => rowIs('Kim Split', '| A1 Aluminous1')(a) && has('Aluminous1 9/64 / Artemis 2/65')(a) });
 { // Cancel on the split question sends nothing
   await vueDay(fx.D3, false); await reset(); accept = false;
   const [v1, v2] = pickV('Kim Split', 'b2'); await click(v1); await click(v2);
   ok(dialogs.length === 1 && !(await state()).sent.length, 'a split booking · Cancel on the question sends nothing');
 }
 await viaPicker('guaranteed_boat → the reason → resent with promise_reason', fx.D1, 'Anna Smith', 'b2',
-  { prompts: ['Boat swap by ops'], reply: `(() => { let n = 0; return () => (++n === 1 ? window.__err(409, 'guaranteed_boat', 'The customer was promised another boat') : {}); })()` });
+  { prompts: ['Boat swap by ops'], reply: `(() => { let n = 0; return () => (++n === 1 ? window.__err(409, 'guaranteed_boat', 'The customer was promised another boat') : {}); })()`, expect: rowIs('Anna Smith', '| AR Artemis') });
 await viaPicker('boat_full → the raise → resent with raise_capacity', fx.D1, 'Anna Smith', 'b2',
-  { prompts: ['Emergency: storm swap'], reply: `(() => { let n = 0; return () => (++n === 1 ? window.__err(409, 'boat_full', 'Artemis would have 12 pax (cap 10, max 12)') : {}); })()` });
+  { prompts: ['Emergency: storm swap'], reply: `(() => { let n = 0; return () => (++n === 1 ? window.__err(409, 'boat_full', 'Artemis would have 12 pax (cap 10, max 12)') : {}); })()`, expect: rowIs('Anna Smith', '| AR Artemis') });
 {
   console.log('[1b] a refusal changes nothing');
   await vueDay(fx.D1, false);
@@ -333,20 +364,22 @@ for (const d of [fx.D1, fx.D3]) {
 }
 
 console.log('[3] Boat mode writes');
-await same('auto', fx.D3, true, `document.querySelector('#bkv2-host th button[onclick^="baAutoAssign"]')`, `document.querySelector('#bkvue-host [data-bm="auto"]')`, { reply: `() => ({ service_date: '', route_id: '', assigned: [], unassigned: [] })` });
+await same('auto', fx.D3, true, `document.querySelector('#bkv2-host th button[onclick^="baAutoAssign"]')`, `document.querySelector('#bkvue-host [data-bm="auto"]')`, { reply: `() => ({ service_date: '', route_id: '', assigned: [], unassigned: [] })`, expect: (a) => has('Aluminous1 9/64 / Artemis 4/65')(a) && rowIs('Mo None', '| Aluminous1 ⤴ ⇆')(a) && !has('ยังไม่จัดเรือ')(a) });
 await same('auto refused (no_boats): the server\'s words', fx.D3, true, `document.querySelector('#bkv2-host th button[onclick^="baAutoAssign"]')`, `document.querySelector('#bkvue-host [data-bm="auto"]')`,
   { refused: true, reply: `() => window.__err(409, 'no_boats', 'No boat is deployed on this route that day: deploy boats in Boat Operation first')` });
-await same('✕ ถอดทั้งลำ (Aluminous1)', fx.D3, true, `[...document.querySelectorAll('#bkv2-host .t2-bclr')].find((b) => (b.getAttribute('onclick') || '').includes("'b1'"))`, `document.querySelector('#bkvue-host tr[data-bhd="b1"] [data-bm="clear"]')`);
+await same('✕ ถอดทั้งลำ (Aluminous1)', fx.D3, true, `[...document.querySelectorAll('#bkv2-host .t2-bclr')].find((b) => (b.getAttribute('onclick') || '').includes("'b1'"))`, `document.querySelector('#bkvue-host tr[data-bhd="b1"] [data-bm="clear"]')`, { expect: (a) => rowIs('Lena One', '| + assign ⤴ ⇆')(a) && has('Aluminous1 4/64 / Artemis 4/65')(a) });
 await same('✕ ถอดทั้งลำ with a guaranteed booking kept', fx.D1, true, `[...document.querySelectorAll('#bkv2-host .t2-bclr')].find((b) => (b.getAttribute('onclick') || '').includes("'b1'"))`, `document.querySelector('#bkvue-host tr[data-bhd="b1"] [data-bm="clear"]')`,
-  { reply: `(m, p) => (/t1/.test(p) ? window.__err(409, 'guaranteed_boat', 'promised') : {})` });
-await same('รวมกลับ (back to one boat)', fx.D3, true, `[...document.querySelectorAll('#bkv2-host button')].find((b) => b.innerText.trim() === 'รวมกลับ')`, `document.querySelector('#bkvue-host [data-bm="unsplit"]')`);
+  { reply: `(m, p) => (/t1/.test(p) ? window.__err(409, 'guaranteed_boat', 'promised') : {})`, expect: (a) => rowIs('Boris Ivanov', '| + assign ⤴ ⇆')(a) && has('Aluminous1 1 booking · 3/64 pax')(a) });
+await same('รวมกลับ (back to one boat)', fx.D3, true, `[...document.querySelectorAll('#bkv2-host button')].find((b) => b.innerText.trim() === 'รวมกลับ')`, `document.querySelector('#bkvue-host [data-bm="unsplit"]')`, { expect: (a) => rowIs('Kim Split', '| Aluminous1 ⤴ ⇆')(a) && has('Aluminous1 9/64 / Artemis 2/65')(a) });
 {
   console.log('[3b] ticks and the bulk bar (legacy builds the bar but never draws it: its request is legacy bookingV2AssignSelected\'s)');
   await legacyDay(fx.D3, true); await reset();
+  const L0 = await drawn('#bkv2-host');
   await page.evaluate((d) => { window._bkV2BoatSel = {}; SB_BOOKINGS.filter((b) => /^(Mo None|Nia Two)$/.test(b.leadPax)).forEach((b) => { window._bkV2BoatSel[b.id] = true; });
     bookingV2BoatAssignSelected(d, [...new Set(SB_BOOKINGS.filter((b) => b.leadPax === 'Mo None').map((b) => b.trips[0].routeId))][0], 'b1'); }, fx.D3);
   await page.waitForTimeout(600);
   const Ls = (await state()).sent;
+  const readL = await settle(page, '#bkv2-host'), La = await drawn('#bkv2-host');
   ok(!(await page.evaluate(() => !!document.querySelector('#bkv2-host .bkv2-boatselbar'))), 'legacy draws no bulk bar (legacy bug, §btFix)');
   await vueDay(fx.D3, true); await reset();
   await click(vueRow('Mo None') + '.querySelector("input[type=checkbox]")');
@@ -359,6 +392,9 @@ await same('รวมกลับ (back to one boat)', fx.D3, true, `[...documen
   ok(Ls.length === 2 && reqStr(Ls) === reqStr(st.sent), 'the ticked rows to one boat · the same requests: ' + reqStr(st.sent) + (reqStr(Ls) === reqStr(st.sent) ? '' : '\n        legacy: ' + reqStr(Ls)));
   ok(st.wrote.includes('trip-boat') && st.asked.length > 0, 'after the yes Vue reads the day again');
   ok(await page.evaluate(() => !document.querySelector('#bkvue-host .bkv2-boatselbar')), 'the ticks are cleared and the bar goes');
+  const readV = await settle(page, '#bkvue-host');
+  sameAfter(ok, 'the ticked rows to one boat', { L0, La, Va: await drawn('#bkvue-host'), readL, readV,
+    expect: (a) => rowIs('Mo None', '| Aluminous1 ⤴ ⇆')(a) && rowIs('Nia Two', '| Aluminous1 ⤴ ⇆')(a) && has('Aluminous1 11/64')(a) });
 }
 
 console.log('[4] ⤴ Upgrade and ⇆ แยกลำ open Vue\'s own dialogs (§vue7g: t_vue7g compares them with legacy\'s)');

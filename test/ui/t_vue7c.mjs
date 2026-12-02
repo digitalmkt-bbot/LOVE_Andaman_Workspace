@@ -7,9 +7,14 @@
 // VANS card, on two days. [2] each write made real: legacy's question and request, then Vue's, compared (method / path / headers /
 // body), then Vue reads the day again after a yes. [3] a refusal changes nothing; stale_version on the drag order reads again.
 // [4] what stays legacy's opens legacy By trip on that day (✂ split, + จุดแวะ and the driver are Vue's since §vue7f: t_vue7f).
+// §afterSave · the fake server applies each yes to its data as operation-backend does (test/ui/lib/fakeOpsApply.mjs §vans: van groups,
+// their members, van / time / return van, pickup order, the day order, clear, trip-ops, unsplit); after it, legacy's redrawn day and Vue's
+// are compared row by row (the cards, the VANS card, every group bar and row). Legacy's van-group adapter does not call laOps.wrote: its
+// cards are drawn again from the change feed's echo of the save, which settle({ echo: true }) gives.
 import fs from 'node:fs';
 import path from 'node:path';
 import { open, goView, ROOT } from './_harness.mjs';
+import { installFake, forgetLegacy, settle, sameAfter, dayCards, logSkipped } from './lib/fakeOpsApply.mjs';
 
 if (!fs.existsSync(path.join(ROOT, 'js/vue/booking-vue.js'))) { console.log('✖ js/vue/booking-vue.js missing · run npm run build:vue first'); process.exit(1); }
 
@@ -17,6 +22,7 @@ const { page, errors, close } = await open({ width: 1900, height: 1400 });
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✖ ') + m); if (!c) fails++; };
 page.on('dialog', (d) => void d.dismiss());
+await installFake(page);
 
 const fx = await page.evaluate(() => {
   document.getElementById('la-login')?.remove();
@@ -81,7 +87,7 @@ const fx = await page.evaluate(() => {
     pending_approval: { bookings: 0, pax: 0 }, prep: zeroPrep, rows: [], unassigned: { boat: { bookings: 0, pax: 0 }, van: { bookings: 0, pax: 0 } }, boats: [], cancelled: null, cancelled_trip: { bookings: 0, pax: H(0, 0, 0, 0), pending: 0 }, checkin_lost: lost0 }, o);
   const boatRow = (b, pax, bd, o) => Object.assign({ boat_id: b.id, boat_name: b.name, pax, pax_by_type: bd, capacity: +b.cap, over: false, over_by: 0, ovn_hold: null, charter: false }, o || {});
   const byTrip = {
-    [D1]: { date: D1, land: false, day: { bookings: 6, pax: H(23, 1, 0, 1), pending_approval: { bookings: 1, pax: 2 } },
+    [D1]: { date: D1, land: false, day: { bookings: 6, pax: H(22, 1, 0, 1), pending_approval: { bookings: 1, pax: 2 } },
       routes: [
         route(rA, { bookings: 4, pax: H(10, 1, 0, 0), seat_pax: 11, rows: [row(B[0], rA.id, D1), row(B[1], rA.id, D1), row(B[2], rA.id, D1), row(B[3], rA.id, D1)],
           boats: [boatRow(bA1, 7, { ad: 6, chd: 1, inf: 0, foc: 0 }), boatRow(bA2, 4, { ad: 4, chd: 0, inf: 0, foc: 0 })] }),
@@ -156,8 +162,8 @@ const fx = await page.evaluate(() => {
     if (/^\/v1\/bookings\/(srv-|BK-)[^/]*$/.test(p)) { const id = decodeURIComponent(p.slice(13)); return B.find((b) => b.id === id || b.external_id === id) || null; }
     if (/^\/v1\/bookings\/[^/]+\/history$/.test(p)) return { history: [] };
     if (p === '/operations/van-board') return board[q.date] || { routes: [] };
-    if (p === '/operations/van-groups/day') return vanDay(q.service_date);
-    if (p === '/operations/van-groups') { const d = vanDay(q.service_date); const r = d.routes.find((x) => x.route_id === q.route_id) || { groups: [], order_versions: {} }; return { service_date: q.service_date, route_id: q.route_id, groups: r.groups, order_versions: r.order_versions }; }
+    if (p === '/operations/van-groups/day') return window.__fake.vanDay(q.service_date);
+    if (p === '/operations/van-groups') { const d = window.__fake.vanDay(q.service_date); const r = d.routes.find((x) => x.route_id === q.route_id) || { groups: [], order_versions: {} }; return { service_date: q.service_date, route_id: q.route_id, groups: r.groups, order_versions: r.order_versions }; }
     if (p === '/operations/van-days') return { from: q.from, to: q.to, vans, days: each(q.from, q.to).flatMap((d) => VEH.map((v) => ({ van_id: v.id, service_date: d, route_ids: [], zone_on: v.zoneBase || 'PK', usable: true, status_on: null }))), status_ranges: [], zone_ranges: [] };
     if (p === '/operations/van-jobs') return { date: q.date, jobs: [] };
     if (p === '/operations/vans') return { vans };
@@ -176,6 +182,9 @@ const fx = await page.evaluate(() => {
   O.get = (p, q) => { window.__log.push('GET ' + p + (q && Object.keys(q).length ? ' ' + Object.keys(q).sort().join(',') : '')); const a = answer(p, q); return Promise.resolve(a ? JSON.parse(JSON.stringify(a)) : {}); };
   window.laOpsFetch = (url) => { const u = new URL(url, 'http://x'); const q = {}; u.searchParams.forEach((v, k) => { q[k] = v; }); window.__log.push('FETCH ' + u.pathname + ' ' + Object.keys(q).sort().join(',')); const a = answer(u.pathname, q);
     return Promise.resolve({ ok: !!a, status: a ? 200 : 404, json: () => Promise.resolve(a ? JSON.parse(JSON.stringify(a)) : {}), text: () => Promise.resolve(JSON.stringify(a || {})) }); };
+  // §afterSave · the fake server applies each write to these fixtures (test/ui/lib/fakeOpsApply.mjs §vans); the van groups day is its answer
+  void vanDay;
+  window.__fake.use({ B, byTrip, avail, board, vanGroups: window.__fake.groupsOf(B) }, { row: (b, t) => row(b, t.route_id, t.service_date) });
   try { localStorage.setItem('la_bt_view', 'classic'); } catch (_) {}
   return { D1, D2, routes: [rA.id, rB.id, rC.id], rA: rA.id, rC: rC.id, rAname: rA.name, vans: VEH.map((v) => v.id + ':' + v.name).join(','), gA1: gA1.id, gA2: gA2.id };
 });
@@ -188,7 +197,9 @@ await page.evaluate(() => {
   const answer = (m, p, b, h) => {
     window.__sent.push({ m, p, b: JSON.parse(JSON.stringify(b ?? null)), h: Object.assign({}, h || {}) });
     const r = window.__reply ? window.__reply(m, p, b) : {};
-    return r instanceof Error ? Promise.reject(r) : Promise.resolve(r);
+    if (r instanceof Error) return Promise.reject(r);
+    const a = window.__fake.apply(m, p, b);           // §afterSave · the yes changes the server's data
+    return Promise.resolve(a !== undefined ? a : r);
   };
   O.call = (m, p, b, h) => answer(m, p, b, h);
   O.post = (p, b) => answer('POST', p, b, {});
@@ -213,6 +224,7 @@ const state = () => page.evaluate(() => ({ sent: window.__sent, fails: window.__
 const reqStr = (a) => a.map((r) => r.m + ' ' + r.p + ' ' + (r.h['If-Match'] || '-') + ' ' + JSON.stringify(r.b)).join(' ‖ ');
 
 async function legacyDay(d, route) {
+  await forgetLegacy(page);           // §afterSave · the server's first data, legacy holding nothing of the last save
   await goView(page, 'booking', 400);
   await page.evaluate(([dd, rid, routes]) => {
     laBookingState({ tab: 'bytrip', date: dd, route: rid || null }); try { _bkV2T2Pier = 'all'; _bkV2T2Family = ''; _bkV2T2Q = ''; } catch (_) {}
@@ -224,6 +236,7 @@ async function legacyDay(d, route) {
   for (let i = 0; i < 3; i++) { await page.evaluate(() => bookingV2Render()); await page.waitForTimeout(500); }
 }
 async function vueDay(d, route) {
+  await forgetLegacy(page);
   await goView(page, 'booking-vue', 400);
   await page.evaluate((dd) => window.laVue._test.byTrip(dd), d);
   await page.waitForFunction((dd) => !!document.querySelector('#bkvue-host .t2-shell') && document.querySelector('#bkvue-host .bt-dmo input')?.value === dd, d, { timeout: 8000 }).catch(() => {});
@@ -295,15 +308,31 @@ async function same(name, day, act, opt = {}) {
   await legacyDay(day, opt.route ? fx.rA : '');
   await reset(); accept = opt.accept !== false;
   if (opt.reply) await page.evaluate((r) => { window.__reply = eval(r); }, opt.reply);
+  const after = !opt.refused && !opt.stale;
+  const D0 = after ? await drawn('#bkv2-host') : null;
   await act('L');
   await page.waitForTimeout(700);
   const Ld = dialogs.slice(), Ls = (await state()).sent, La = (await state()).asked;
+  // legacy reads its van groups again after a van save; the day's cards come back with the change feed's echo (settle's echo)
+  const readL = after ? await settle(page, '#bkv2-host', { echo: true }) : false;
+  const Da = after ? await drawn('#bkv2-host') : null;
   await vueDay(day, opt.route ? fx.rAname : '');
   await reset(); accept = opt.accept !== false;
   if (opt.reply) await page.evaluate((r) => { window.__reply = eval(r); }, opt.reply);
   await act('V');
   await page.waitForTimeout(1000);
   const Vd = dialogs.slice(), st = await state();
+  await logSkipped(page, name);
+  if (after && opt.legacyGap) {
+    // a legacy gap (named in the report): legacy's redrawn day keeps what it held, so only Vue's day is checked against the server's answer
+    await settle(page, '#bkvue-host');
+    const Va = await drawn('#bkvue-host');
+    console.log('      · §afterSave not compared line by line · legacy gap: ' + opt.legacyGap);
+    if (opt.expect) ok(opt.expect(Va), name + ' · the save shows on Vue redrawn day');
+  } else if (after) {
+    const readV = await settle(page, '#bkvue-host');
+    sameAfter(ok, name, { L0: D0, La: Da, Va: await drawn('#bkvue-host'), expect: opt.expect, readL, readV });
+  }
   ok(Ld.join('|') === Vd.join('|') && La.join('|') === st.asked.join('|'), name + ' · the same questions: ' + (Vd.concat(st.asked).join(' / ').replace(/\n/g, '⏎') || '(none)') + (Ld.join('|') === Vd.join('|') && La.join('|') === st.asked.join('|') ? '' : '\n        legacy: ' + Ld.concat(La).join(' / ').replace(/\n/g, '⏎')));
   ok(Ls.length > 0 && reqStr(Ls) === reqStr(st.sent), name + ' · the same requests: ' + reqStr(st.sent) + (reqStr(Ls) === reqStr(st.sent) ? '' : '\n        legacy: ' + reqStr(Ls)));
   if (opt.refused) {
@@ -318,6 +347,10 @@ async function same(name, day, act, opt = {}) {
   }
   return st;
 }
+/** §afterSave · what a save can change on screen: the day's cards (t_vue7a's reading), the VANS card and every trip's rows (Van mode, token for token) */
+const drawn = async (host) => (await dayCards(page, host)).concat(['VANS ' + (await cardTok(host))], ...(await tables(host)));
+const rowHas = (lead, s) => (a) => a.some((l) => l.startsWith('ROW ') && l.includes(lead) && l.includes(s));
+const has = (s) => (a) => a.some((l) => l.includes(s));
 const L_or_V = (side, l, v) => (side === 'L' ? l : v);
 
 console.log('[1] Van mode, legacy vs Vue, row by row');
@@ -359,7 +392,9 @@ await same('a split part ticked: its server idx', fx.D1, async (s) => {
 await same('the van of group 2 (Van 2)', fx.D1, (s) => choose(L_or_V(s, LBAR(2), VBAR(2)) + '.querySelector(".vgb-f.v select")', 'veh02'));
 await same('the van of group 1 taken off', fx.D1, (s) => choose(L_or_V(s, LBAR(1), VBAR(1)) + '.querySelector(".vgb-f.v select")', ''));
 await same('the pickup time of group 1, typed key by key', fx.D1, (s) => typeIn(L_or_V(s, LBAR(1), VBAR(1)) + '.querySelector(".vgb-f.t input")', '07:45'));
-await same('a window typed for group 2', fx.D1, (s) => typeIn(L_or_V(s, LBAR(2), VBAR(2)) + '.querySelector(".vgb-f.t input")', 'Before 08:30 at pier'));
+await same('a window typed for group 2', fx.D1, (s) => typeIn(L_or_V(s, LBAR(2), VBAR(2)) + '.querySelector(".vgb-f.t input")', 'Before 08:30 at pier'), {
+  legacyGap: "the server sets the window on group 2's alternate-pickup part (Olga, van-groups.ts setGroup), legacy keeps the part's old 06:40 on the bar and the row (it takes only the group's time as the booking's final pickup, 34-ops-vans memberPickup)",
+  expect: (a) => a.some((l) => l.startsWith('VGB กรุ๊ป 2') && l.includes('[Before 08:30 at pier|')) && a.some((l) => l.includes('| Olga |') && l.includes('[Before 08:30 at pier|')) });
 await same('the return van of group 1 (Minibus 1)', fx.D1, (s) => choose(L_or_V(s, LBAR(1), VBAR(1)) + '.querySelector(".vgb-f.r select")', 'veh03'));
 await same('↻ back to time order (group 1 has a pickup order)', fx.D1, (s) => click(L_or_V(s, LBAR(1), VBAR(1)) + '.querySelector(".vgb-seg button:not(.up)")'));
 await same('Save with Boris ticked: Boris first in group 1', fx.D1, async (s) => { await tick(s, 'Boris Ivanov'); await page.waitForTimeout(500); await click(L_or_V(s, LBAR(1), VBAR(1)) + '.querySelector(".vgb-sv")'); });

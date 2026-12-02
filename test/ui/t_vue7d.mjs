@@ -11,15 +11,20 @@
 //     again after a yes, nothing written or read after a refusal.
 // [4] Restore of a cancelled booking (ops/40 tx): the question, POST /restore with If-Match, the toasts, the day read again; a refusal.
 // [5] what is still legacy's opens legacy By trip on that day · no page or Vue errors.
+// §afterSave: the fake server applies each yes to its data (test/ui/lib/fakeOpsApply.mjs: the booking's reconfirm record, the restored
+// booking back on the day, the re-confirm warning); both sides start from the same data, and after the save legacy's redrawn day and
+// Vue's are compared line by line (the day's cards and every row's cells), the change showing where the write puts it.
 import fs from 'node:fs';
 import path from 'node:path';
 import { open, goView, ROOT } from './_harness.mjs';
+import { installFake, forgetLegacy, settle, sameAfter, dayCards, logSkipped } from './lib/fakeOpsApply.mjs';
 
 if (!fs.existsSync(path.join(ROOT, 'js/vue/booking-vue.js'))) { console.log('✖ js/vue/booking-vue.js missing · run npm run build:vue first'); process.exit(1); }
 
 const { page, errors, close } = await open({ width: 1900, height: 1400 });
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✖ ') + m); if (!c) fails++; };
+await installFake(page);
 
 const fx = await page.evaluate(() => {
   document.getElementById('la-login')?.remove();
@@ -92,6 +97,7 @@ const fx = await page.evaluate(() => {
     ],
     warnings: { boat: { bookings: 0, pax: 0, by_route: [] }, van: { bookings: 0, pax: 0, by_route: [] }, reconfirm: { bookings: 7, pax: 13, by_route: [{ route_id: rA.id, pax: 9 }, { route_id: rC.id, pax: 4 }] } },
     ovn_holds: [], cancelled_trip: { bookings: 0, pax: 0, pending: 0, by_route: [] } };
+  const BT = { [D1]: byTrip };
   const avail = [[rA, bA1, paxOf(live(rA.id))], [rC, bC, paxOf(live(rC.id))]].map(([r, b, n]) => ({ route_id: r.id, service_date: D1, open: true, deployed_capacity: +b.cap, booked_pax: n, charter_pax: 0, locked_pax: 0, available_seats: +b.cap - n, unlimited: false,
     deployments: [{ boat_id: b.id, capacity: +b.cap, license_pax: b.licensePax || +b.cap, chartered: false }] }));
   Object.keys(TRIPS).forEach((k) => { delete TRIPS[k]; });
@@ -113,7 +119,7 @@ const fx = await page.evaluate(() => {
   const inRange = (d, q) => (!q.from || d >= q.from) && (!q.to || d <= q.to);
   const answer = (p, q) => {
     q = q || {};
-    if (p === '/operations/by-trip') return q.date === D1 && q.land !== 'true' ? byTrip : { date: q.date, land: q.land === 'true', day: { bookings: 0, pax: H(0, 0, 0, 0), pending_approval: { bookings: 0, pax: 0 } }, routes: [], warnings: {}, ovn_holds: [], cancelled_trip: { bookings: 0, pax: 0, pending: 0, by_route: [] } };
+    if (p === '/operations/by-trip') return q.date === D1 && q.land !== 'true' ? BT[D1] : { date: q.date, land: q.land === 'true', day: { bookings: 0, pax: H(0, 0, 0, 0), pending_approval: { bookings: 0, pax: 0 } }, routes: [], warnings: {}, ovn_holds: [], cancelled_trip: { bookings: 0, pax: 0, pending: 0, by_route: [] } };
     if (p === '/v1/bookings' && q.from) return { bookings: B.filter((b) => b.trips.some((t) => inRange(t.service_date, q))), next_cursor: null };
     if (/^\/v1\/bookings\/[^/]+\/tour-sales$/.test(p)) { const id = decodeURIComponent(p.split('/')[3]); return { tour_sales: SALES.filter((s) => s.booking_id === id) }; }
     if (/^\/v1\/bookings\/(srv-|BK-|b2c_)[^/]*$/.test(p)) { const id = decodeURIComponent(p.slice(13)); return B.find((b) => b.id === id || b.external_id === id) || null; }
@@ -142,7 +148,9 @@ const fx = await page.evaluate(() => {
   const send = (m, p, b, h) => {
     window.__sent.push({ m, p, b: JSON.parse(JSON.stringify(b ?? null)), h: Object.assign({}, h || {}) });
     const r = window.__reply ? window.__reply(m, p, b) : {};
-    return r instanceof Error ? Promise.reject(r) : Promise.resolve(JSON.parse(JSON.stringify(r)));
+    if (r instanceof Error) return Promise.reject(r);
+    const a = window.__fake.apply(m, p, b);           // §afterSave · the yes changes the server's data
+    return Promise.resolve(JSON.parse(JSON.stringify(a !== undefined ? a : r)));
   };
   O.call = (m, p, b, h) => send(m, p, b, h);
   O.bookingWrite = (m, p, bk, b) => send(m, p, b, bk && bk.opsVersion != null ? { 'If-Match': '"' + bk.opsVersion + '"' } : {});
@@ -151,6 +159,8 @@ const fx = await page.evaluate(() => {
   const w0 = O.wrote; O.wrote = (k) => { window.__wrote.push(k); return w0(k); };
   window.__err = (status, code, message) => Object.assign(new Error(message), { status, code, body: { message, code } });
   window.__B = B;
+  // §afterSave · the fake server applies each write to these fixtures (test/ui/lib/fakeOpsApply.mjs)
+  window.__fake.use({ B, byTrip: BT, avail }, { row: (b) => row(b) });
   try { localStorage.setItem('la_bt_view', 'classic'); } catch (_) {}
   return { D1, rA: rA.id, rC: rC.id, sales: B[5].id };
 });
@@ -172,6 +182,7 @@ const cmp = (label, L, V) => {
 };
 
 async function legacyDay(rc) {
+  await forgetLegacy(page);           // §afterSave · the server's first data, legacy holding nothing of the last save
   await goView(page, 'booking', 400);
   await page.evaluate(([dd, rc]) => { laBookingState({ tab: 'bytrip', date: dd, route: null }); try { _bkV2T2Pier = 'all'; _bkV2T2Family = ''; _bkV2T2Q = ''; } catch (_) {}
     _bkV2.boatAssignMode = false; _bkV2.vanAssignMode = false; _bkV2.reconfirmMode = !!rc; bookingV2Render(); }, [fx.D1, !!rc]);
@@ -181,6 +192,7 @@ async function legacyDay(rc) {
   for (let i = 0; i < 3; i++) { await page.evaluate(() => bookingV2Render()); await page.waitForTimeout(500); }
 }
 async function vueDay(rc) {
+  await forgetLegacy(page);
   await goView(page, 'booking-vue', 400);
   await page.evaluate((dd) => window.laVue._test.byTrip(dd), fx.D1);
   await page.waitForFunction((dd) => !!document.querySelector('#bkvue-host .t2-shell') && document.querySelector('#bkvue-host .bt-dmo input')?.value === dd, fx.D1, { timeout: 8000 }).catch(() => {});
@@ -207,6 +219,11 @@ const rows = (host) => page.evaluate(([h, nl]) => {
     return out;
   });
 }, [host, NOLEG.toString()]);
+/** §afterSave · what a save can change on screen: the day's cards (t_vue7a's reading) and every trip's money / re-confirm cells */
+const drawn = async (host) => (await dayCards(page, host)).concat(...(await rows(host)));
+/** where a save must show: a booking's line holding `s`, or any line holding `s` */
+const rowHas = (lead, s) => (a) => a.some((l) => l.startsWith(lead + ' |') && l.includes(s));
+const has = (s) => (a) => a.some((l) => l.includes(s));
 const modes = (host) => page.evaluate((h) => [...document.querySelectorAll(h + ' .bt-mc')].map((b) => b.className.replace(/\s+/g, ' ') + ' ' + b.innerText.replace(/\s+/g, ' ').trim()), host);
 
 console.log('[1] the Add-on / Pay / Total cells, legacy vs Vue, row by row');
@@ -243,18 +260,27 @@ const VROW = (lead) => `[...document.querySelectorAll('#bkvue-host tr.t2-row')].
 const btnIn = (rowJs, text) => `[...(${rowJs}).children[18].querySelectorAll('button')].find((b) => b.innerText.trim() === ${JSON.stringify(text)})`;
 const click = async (js) => { await page.evaluate((j) => { const el = eval(j); if (!el) throw new Error('not found: ' + j); el.click(); }, js); };
 async function same(name, act, opt = {}) {
+  const after = !opt.refused && !opt.none;
   await legacyDay(true);
   await reset(); accept = opt.accept !== false;
   if (opt.reply) await page.evaluate((r) => { window.__reply = eval(r); }, opt.reply);
+  const L0 = await drawn('#bkv2-host');
   await act('L');
   await page.waitForTimeout(900);
   const Ld = dialogs.slice(), Ls = (await state()).sent;
+  const readL = after ? await settle(page, '#bkv2-host') : false;
+  const La = after ? await drawn('#bkv2-host') : null;
   await vueDay(true);
   await reset(); accept = opt.accept !== false;
   if (opt.reply) await page.evaluate((r) => { window.__reply = eval(r); }, opt.reply);
   await act('V');
   await page.waitForTimeout(1100);
   const Vd = dialogs.slice(), st = await state();
+  await logSkipped(page, name);
+  if (after) {
+    const readV = await settle(page, '#bkvue-host');
+    sameAfter(ok, name, { L0, La, Va: await drawn('#bkvue-host'), expect: opt.expect, readL, readV });
+  }
   ok(Ld.join('|') === Vd.join('|'), name + ' · the same questions: ' + (Vd.join(' / ') || '(none)') + (Ld.join('|') === Vd.join('|') ? '' : '\n        legacy: ' + Ld.join(' / ')));
   if (opt.none) { ok(!Ls.length && !st.sent.length && !st.wrote.length, name + ' · nothing sent on either side'); return st; }
   ok(Ls.length > 0 && reqStr(Ls) === reqStr(st.sent), name + ' · the same requests: ' + reqStr(st.sent) + (reqStr(Ls) === reqStr(st.sent) ? '' : '\n        legacy: ' + reqStr(Ls)));
@@ -267,15 +293,15 @@ async function same(name, act, opt = {}) {
   return st;
 }
 const one = (lead, text) => (side) => click(btnIn(side === 'L' ? LROW(lead) : VROW(lead), text));
-await same('List on a row', one('Anna Invoice', 'List'), { kind: 'booking-reconfirm' });
-await same('โทร on a row', one('Boris Shared', 'โทร'), { kind: 'booking-reconfirm' });
-await same('× on a re-confirmed row', one('Hana Phoned', '×'), { kind: 'booking-reconfirm-clear' });
+await same('List on a row', one('Anna Invoice', 'List'), { kind: 'booking-reconfirm', expect: (a) => rowHas('Anna Invoice', '| ✓ list × |')(a) && has('RE-CONFIRM 1/5')(a) });
+await same('โทร on a row', one('Boris Shared', 'โทร'), { kind: 'booking-reconfirm', expect: rowHas('Boris Shared', '| ✓ โทร × |') });
+await same('× on a re-confirmed row', one('Hana Phoned', '×'), { kind: 'booking-reconfirm-clear', expect: (a) => rowHas('Hana Phoned', '| List โทร |')(a) && has('RE-CONFIRM 0/3')(a) });
 await same('List refused', one('Anna Invoice', 'List'), { refused: true, reply: `() => window.__err(403, 'forbidden', 'Not allowed')` });
 const allBtn = (side) => click(`[...document.querySelectorAll('${side === 'L' ? '#bkv2-host' : '#bkvue-host'} .t2-trip')].find((t) => [...t.querySelectorAll('tr.t2-row')].some((r) => r.innerText.includes('Anna Invoice'))).querySelector('thead th:nth-child(19) button')`);
-await same('all on Similan (the question, then one PUT per booking not done)', allBtn, { kind: 'booking-reconfirm-all' });
+await same('all on Similan (the question, then one PUT per booking not done)', allBtn, { kind: 'booking-reconfirm-all', expect: has('RE-CONFIRM 5/5 ยืนยันแล้ว · ครบ ✓') });
 await same('all, Cancel on the question', allBtn, { accept: false, none: true });
 await same('all refused part way: what was saved stays, the rest is not sent', allBtn,
-  { kind: 'booking-reconfirm-all', partial: true, reply: `(m, p) => (/srv-3\\//.test(p) ? window.__err(409, 'conflict', 'No') : {})` }).then(async (st) => {
+  { kind: 'booking-reconfirm-all', partial: true, expect: has('RE-CONFIRM 2/5'), reply: `(m, p) => (/srv-3\\//.test(p) ? window.__err(409, 'conflict', 'No') : {})` }).then(async (st) => {
   ok(st.fails.length === 1 && /2 of 5 saved/.test(st.fails[0]), 'the refusal toast counts what was saved: ' + st.fails.join(' / '));
 });
 
@@ -289,7 +315,7 @@ const restoredReply = `(m, p) => (/\\/restore$/.test(p) ? Object.assign(JSON.par
 await same('Restore, Cancel on the question', (s) => restoreBtn(s)(), { accept: false, none: true });
 await same('Restore refused', (s) => restoreBtn(s)(), { refused: true, reply: `() => window.__err(409, 'seats_short', 'Not enough seats')` });
 {
-  const st = await same('Restore', (s) => restoreBtn(s)(), { kind: 'booking', reply: restoredReply });
+  const st = await same('Restore', (s) => restoreBtn(s)(), { kind: 'booking', reply: restoredReply, expect: (a) => rowHas('Ivan Cancel', '| List โทร |')(a) && !has('| Ivan Cancel | 2 pax')(a) });
   ok(st.toasts.some((x) => /^กู้คืน booking แล้ว · RESTORED/.test(x)), 'the restored toast: ' + st.toasts.filter((x) => /RESTORED/.test(x)).join(' / '));
 }
 

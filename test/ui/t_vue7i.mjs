@@ -15,13 +15,18 @@
 // [3] the partner list editor (ops/27 partnerEditor): Add to list → POST /v1/partner-companies, Edit partner → PATCH …/{id}, the alert.
 // [4] a Love Andaman (b2c_) booking's agency tab (legacy laAgencyTabInner): its text and look, the colour popover, PATCH /v1/agents/{id}.
 // No page or Vue errors. (A day lock's §lkExpTime release time from + Lock seats is t_vue7e [5].)
+// §afterSave · the fake server applies each yes to its data as operation-backend does (test/ui/lib/fakeOpsApply.mjs §weather: move
+// program, reschedule, cancel-weather with its refund / credit, send-to-partner, the bulk move; notify from §money); after it, legacy's
+// redrawn day and Vue's are compared row by row (the cards, per trip its rows and the closed trip's Manage cell and banner, the Notice).
 import fs from 'node:fs';
 import path from 'node:path';
 import { open, goView, ROOT } from './_harness.mjs';
+import { installFake, settle, sameAfter, dayCards, logSkipped } from './lib/fakeOpsApply.mjs';
 
 if (!fs.existsSync(path.join(ROOT, 'js/vue/booking-vue.js'))) { console.log('✖ js/vue/booking-vue.js missing · run npm run build:vue first'); process.exit(1); }
 
 const { page, errors, close } = await open({ width: 1900, height: 1400 });
+await installFake(page);
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✖ ') + m); if (!c) fails++; };
 
@@ -76,21 +81,25 @@ const fx = await page.evaluate(() => {
           partner_id: 'pc1', emailed_at: D1 + 'T03:01:00Z', emailed_to: 'ops@seastar.test', email_error: null } })] };
   const CO0 = [{ id: 'pc1', name: 'Sea Star', contact_name: 'Mai', email: 'ops@seastar.test', phone: null, line_id: null, price_per_head: 1200, note: null, active: true },
     { id: 'pc2', name: 'Blue Wave', contact_name: null, email: null, phone: '076 000', line_id: null, price_per_head: 900, note: null, active: true }];
-  let B = [], CLOSURE = null, CO = [], n = 0;
-  window.__resetData = () => { B = JSON.parse(JSON.stringify(B0)); CLOSURE = JSON.parse(JSON.stringify(CLOSURE0)); CO = JSON.parse(JSON.stringify(CO0)); n = 0; window.__B = B; };
-  window.__resetData();
+  // §afterSave · the server's data, kept in place (the fake server applies each yes to it; __resetData puts the first copy back)
+  const B = JSON.parse(JSON.stringify(B0)), CL = { [CID]: JSON.parse(JSON.stringify(CLOSURE0)) }, CO = JSON.parse(JSON.stringify(CO0)), ctr = { n: 0 };
+  window.__resetData = () => { window.__fake.restore(); window.__B = B; };
+  window.__B = B;
   const zeroPrep = { languages: {}, veg: 0, vegan: 0, halal: 0, allergy: 0, large_luggage: 0, longtail_join: 0, longtail_charter: 0, transfer_pax: 0 };
   const row = (b) => { const t = b.trips[0]; return { booking_id: b.id, code: b.code, lead_pax: b.lead_pax, trip_id: t.id, booking_mode: 'seat', pax: H(t.pax_total, 0, 0, 0), lt_join_pax: 0, lt_charter_boats: 0, transfer_pax: 0,
     other_trips: [], other_trips_pick: null, amount: 1000, pickup_time: null, pickup_time_end: null, pickup_at_pier: false, pickup_text: t.pickup_text, vehicle_line: '', special_request: '', payment_status: '' }; };
   const route = (r, o) => Object.assign({ route_id: r.id, route_name: r.name, family_id: (fam(r.id) || {}).id || null, pier: r.pier, departs: (r.times || [])[0] || null, bookings: 0, pax: H(0, 0, 0, 0), seat_pax: 0, charter_pax: 0,
     pending_approval: { bookings: 0, pax: 0 }, prep: zeroPrep, rows: [], unassigned: { boat: { bookings: 0, pax: 0 }, van: { bookings: 0, pax: 0 } }, boats: [], cancelled: null, cancelled_trip: { bookings: 0, pax: H(0, 0, 0, 0), pending: 0 }, checkin_lost: { ...H(0, 0, 0, 0), bookings: 0, booked: 0 } }, o);
-  const byTrip = () => ({ date: D1, land: false, day: { bookings: 1, pax: H(2, 0, 0, 0), pending_approval: { bookings: 0, pax: 0 } },
-    routes: [route(rA, { bookings: 1, pax: H(2, 0, 0, 0), seat_pax: 2, rows: [row(B[0]), row(B[5])], boats: [{ boat_id: bA.id, boat_name: bA.name, pax: 2, pax_by_type: { ad: 2, chd: 0, inf: 0, foc: 0 }, capacity: +bA.cap, over: false, over_by: 0, ovn_hold: null, charter: false }] }),
-      route(rW, { cancelled: { closure_id: CID, reason: 'weather', note: 'swell 3 m' }, cancelled_trip: { bookings: 4, pax: H(10, 0, 0, 0), pending: 3 } })],
+  const byTrip = () => ({ date: D1, land: false, day: { bookings: 2, pax: H(4, 0, 0, 0), pending_approval: { bookings: 0, pax: 0 } },
+    routes: [route(rA, { bookings: 2, pax: H(4, 0, 0, 0), seat_pax: 4, rows: [row(B[0]), row(B[5])], boats: [{ boat_id: bA.id, boat_name: bA.name, pax: 4, pax_by_type: { ad: 4, chd: 0, inf: 0, foc: 0 }, capacity: +bA.cap, over: false, over_by: 0, ovn_hold: null, charter: false }] }),
+      route(rW, { cancelled: { closure_id: CID, reason: 'weather', note: 'swell 3 m' }, cancelled_trip: { bookings: 4, pax: H(9, 1, 0, 0), pending: 3 } })],
     warnings: { boat: { bookings: 0, pax: 0, by_route: [] }, van: { bookings: 0, pax: 0, by_route: [] }, reconfirm: { bookings: 0, pax: 0, by_route: [] } },
     ovn_holds: [], cancelled_trip: { bookings: 4, pax: 10, pending: 3, by_route: [{ route_id: rW.id, pax: 10 }] } });
-  const avail = [[rA, bA, 2], [rW, bW, 0]].map(([r, b, x]) => ({ route_id: r.id, service_date: D1, open: true, deployed_capacity: +b.cap, booked_pax: x, charter_pax: 0, locked_pax: 0, available_seats: +b.cap - x, unlimited: false,
+  // the route-days' booked seats as the bookings above make them (Anna + Bea; the closed trip's four), as GET /v1/availability counts them
+  const avail = [[rA, bA, 4], [rW, bW, 10]].map(([r, b, x]) => ({ route_id: r.id, service_date: D1, open: true, deployed_capacity: +b.cap, booked_pax: x, charter_pax: 0, locked_pax: 0, available_seats: +b.cap - x, unlimited: false,
     deployments: [{ boat_id: b.id, capacity: +b.cap, license_pax: b.licensePax || +b.cap, chartered: false }] }));
+  // §afterSave · Phi Phi runs with no boat that day (sold with no quota): a booking moved onto it is counted there
+  avail.push({ route_id: rC.id, service_date: D1, open: true, deployed_capacity: 0, booked_pax: 0, charter_pax: 0, locked_pax: 0, available_seats: 0, unlimited: false, deployments: [] });
   Object.keys(TRIPS).forEach((k) => { delete TRIPS[k]; });
   TRIPS[D1] = { [bA.id]: { route: rA.id, type: 'normal', booked: 0 }, [bW.id]: { route: rW.id, type: 'normal', booked: 0 } };
   if (typeof BOAT_CAP_OVR !== 'undefined') Object.keys(BOAT_CAP_OVR).forEach((k) => { delete BOAT_CAP_OVR[k]; });
@@ -119,15 +128,15 @@ const fx = await page.evaluate(() => {
   const inRange = (d, q) => (!q.from || d >= q.from) && (!q.to || d <= q.to);
   const answer = (p, q) => {
     q = q || {};
-    if (p === '/operations/by-trip') return q.date === D1 && q.land !== 'true' ? byTrip() : { date: q.date, land: q.land === 'true', day: { bookings: 0, pax: H(0, 0, 0, 0), pending_approval: { bookings: 0, pax: 0 } }, routes: [], warnings: {}, ovn_holds: [], cancelled_trip: { bookings: 0, pax: 0, pending: 0, by_route: [] } };
+    if (p === '/operations/by-trip') return q.date === D1 && q.land !== 'true' ? BT[D1] : { date: q.date, land: q.land === 'true', day: { bookings: 0, pax: H(0, 0, 0, 0), pending_approval: { bookings: 0, pax: 0 } }, routes: [], warnings: {}, ovn_holds: [], cancelled_trip: { bookings: 0, pax: 0, pending: 0, by_route: [] } };
     if (p === '/v1/bookings' && q.from) return { bookings: B.filter((b) => b.trips.some((t) => inRange(t.service_date, q))), next_cursor: null };
     if (/^\/v1\/bookings\/(srv-|BK-)[^/]*$/.test(p)) { const id = decodeURIComponent(p.slice(13)); return B.find((b) => b.id === id || b.external_id === id) || null; }
     if (/^\/v1\/bookings\/[^/]+\/history$/.test(p)) return { history: [] };
     if (/^\/v1\/bookings\/[^/]+\/tour-sales$/.test(p)) return { tour_sales: [] };
-    if (p === '/v1/weather-closures') return { weather_closures: q.include_reopened ? [] : [Object.assign({}, CLOSURE, { bookings: undefined })] };
+    if (p === '/v1/weather-closures') return { weather_closures: q.include_reopened ? [] : [Object.assign({}, CL[CID], { bookings: undefined })] };
     if (p === '/v1/weather-closures/partners') return { partners: [{ name: 'Sea Star', uses: 3, last_at: D1 + 'T03:00:00Z', price_per_head: 1200 }, { name: 'Old Partner', uses: 1, last_at: '2026-01-01T00:00:00Z', price_per_head: 700 }] };
     if (p === '/v1/weather-closures/' + CID + '/move-targets') return targets(q);
-    if (p === '/v1/weather-closures/' + CID) return CLOSURE;
+    if (p === '/v1/weather-closures/' + CID) return CL[CID];
     if (p === '/v1/partner-companies') return { partner_companies: CO };
     if (p === '/v1/pfm') return { rows: [] };
     if (p === '/v1/tour-sales') return { tour_sales: [] };
@@ -140,7 +149,9 @@ const fx = await page.evaluate(() => {
     if (p === '/v1/agents') return { agents: names.agents };
     if (p === '/v1/boats') return { boats: names.boats };
     if (p === '/v1/pickup-areas') return { areas: names.areas };
-    if (p === '/v1/manifest') return { ...(avail.find((x) => x.route_id === q.route_id && x.service_date === q.date) || { route_id: q.route_id, service_date: q.date, booked_pax: 0, locked_pax: 0, available_seats: 0, deployments: [] }), bookings: [], pending_approval: [], rescheduled_away: [] };
+    if (p === '/v1/manifest') return { ...(avail.find((x) => x.route_id === q.route_id && x.service_date === q.date) || { route_id: q.route_id, service_date: q.date, deployed_capacity: 0, booked_pax: 0, locked_pax: 0, available_seats: 0, deployments: [] }),
+      // §afterSave · the route-day's live bookings as the server has them now (legacy's refreshDay reads them after the bulk move)
+      bookings: B.filter((b) => !['cancelled', 'cancelled_weather', 'rejected', 'pending_approval'].includes(b.status) && b.trips.some((t) => t.route_id === q.route_id && t.service_date === q.date)), pending_approval: [], rescheduled_away: [] };
     if (p === '/v1/bookings/calendar') return { days: [], stats: { pax: 0, bookings: 0, confirmed: 0, confirmed_pax: 0, unconfirmed: 0, unconfirmed_pax: 0, foc_waiting_bookings: 0, avg_per_day: 0, avg_per_week: 0, weeks_in_month: 5, busiest: null, quietest: null, revenue: 0, today: null }, route_avgs: [], matrix: null };
     return null;
   };
@@ -152,8 +163,11 @@ const fx = await page.evaluate(() => {
   window.__sent = []; window.__fails = []; window.__toasts = []; window.__wrote = []; window.__reply = null;
   const send = (m, p, b, h) => {
     window.__sent.push({ m, p, b: JSON.parse(JSON.stringify(b ?? null)), h: Object.assign({}, h || {}) });
+    window.__log.push('WRITE ' + m + ' ' + p);           // §afterSave · settle() waits for a read after this
     const r = window.__reply ? window.__reply(m, p, b) : window.__defReply(m, p, b);
-    return r instanceof Error ? Promise.reject(r) : Promise.resolve(JSON.parse(JSON.stringify(r ?? {})));
+    if (r instanceof Error) return Promise.reject(r);
+    const a = window.__fake.apply(m, p, b);           // §afterSave · the yes changes the server's data (its answer when it has one)
+    return Promise.resolve(JSON.parse(JSON.stringify((a !== undefined ? a : r) ?? {})));
   };
   O.call = (m, p, b, h) => send(m, p, b, h);
   O.post = (p, b) => send('POST', p, b);
@@ -171,14 +185,16 @@ const fx = await page.evaluate(() => {
       const bx = B.find((x) => x.id === decodeURIComponent(mm[1]));
       return mm[2] === 'cancel-weather' ? Object.assign({}, bx, { refunds: b.outcome === 'cancel' ? [] : [{ kind: b.outcome === 'credit' ? 'credit' : 'refund', amount: 400 }] }) : bx;
     }
-    if (/\/send-to-partner$/.test(p) || /\/email-partner$/.test(p)) return Object.assign({}, CLOSURE, { email: b.partner_id && b.email !== false ? { sent: true, to: 'ops@seastar.test' } : (/email-partner/.test(p) ? { sent: true, to: 'ops@seastar.test' } : null) });
+    if (/\/send-to-partner$/.test(p) || /\/email-partner$/.test(p)) return Object.assign({}, CL[CID], { email: b.partner_id && b.email !== false ? { sent: true, to: 'ops@seastar.test' } : (/email-partner/.test(p) ? { sent: true, to: 'ops@seastar.test' } : null) });
     if (/^\/v1\/weather-closures\/[^/]+\/move-program$/.test(p)) return { moved: [{ booking_id: 'srv-3' }], skipped: [{ booking_id: 'srv-4', code: 'charter' }] };
-    if (/\/notify$/.test(p)) return CLOSURE;
+    if (/\/notify$/.test(p)) return CL[CID];
     if (/^\/v1\/agents\/[^/]+$/.test(p)) return Object.assign({ id: decodeURIComponent(p.slice(11)) }, b);
-    if (p === '/v1/partner-companies' && m === 'POST') { n++; const c = Object.assign({ id: 'pc-n' + n, contact_name: null, email: null, phone: null, line_id: null, price_per_head: null, note: null }, b); CO.push(c); return { partner_company: c }; }
+    if (p === '/v1/partner-companies' && m === 'POST') { ctr.n++; const c = Object.assign({ id: 'pc-n' + ctr.n, contact_name: null, email: null, phone: null, line_id: null, price_per_head: null, note: null }, b); CO.push(c); return { partner_company: c }; }
     if ((mm = /^\/v1\/partner-companies\/([^/]+)$/.exec(p))) { const c = CO.find((x) => x.id === mm[1]); Object.assign(c, b); return { partner_company: c }; }
     return {};
   };
+  const BT = { [D1]: byTrip() };
+  window.__fake.use({ B, byTrip: BT, avail, closures: CL, partners: CO, ctr }, { row: (b) => row(b) });
   try { localStorage.setItem('la_bt_view', 'classic'); } catch (_) {}
   return { D1, D2, rA: rA.id, rW: rW.id, rC: rC.id, CID };
 });
@@ -188,7 +204,7 @@ const dialogs = [];
 let accept = true;
 page.on('dialog', (d) => { dialogs.push(d.type() + ': ' + d.message()); void (accept || d.type() === 'alert' ? d.accept() : d.dismiss()); });
 const reset = () => page.evaluate(() => { window.__sent = []; window.__fails = []; window.__toasts = []; window.__wrote = []; window.__reply = null; window.__log = []; }).then(() => { dialogs.length = 0; accept = true; });
-const state = () => page.evaluate(() => ({ sent: window.__sent, fails: window.__fails, toasts: window.__toasts, wrote: window.__wrote, reads: window.__log.filter((x) => /by-trip|weather-closures/.test(x)) }));
+const state = () => page.evaluate(() => ({ sent: window.__sent, fails: window.__fails, toasts: window.__toasts, wrote: window.__wrote, reads: window.__log.filter((x) => !/^WRITE /.test(x) && /by-trip|weather-closures/.test(x)) }));
 const reqStr = (a) => a.map((r) => r.m + ' ' + r.p + ' ' + (r.h['If-Match'] || '-') + ' ' + JSON.stringify(r.b)).join(' ‖ ');
 const cmp = (label, L, V) => {
   const a = JSON.stringify(L), b = JSON.stringify(V);
@@ -242,6 +258,29 @@ const typeAt = (s, q, v, evs) => inWin(s, (m, [qq, val, ev]) => { const el = typ
   el.value = val; (ev || ['input']).forEach((e) => el.dispatchEvent(new Event(e, { bubbles: true }))); return true; }, [q, v, evs]);
 const pickRadio = (s, name) => inWin(s, (m, nm) => { const l = [...m.querySelectorAll('label')].find((x) => x.querySelector('input[type=radio]') && x.textContent.includes(nm)); const r = l && l.querySelector('input'); if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } return !!r; }, name);
 const OPEN = { L: 'button[onclick*="tcxDlgOpen"]', V: '[data-wx="choose"]' };
+/** §afterSave · what a result changes on screen: the day's cards (t_vue7a's reading), per trip its rows (lead · AD · the Manage cell of a
+    closed trip, its words without the "opens legacy" notes), the closed trip's banner and the Notice */
+const NOLEG = (s) => String(s || '').replace(/ · opens legacy By trip/g, '').replace(/ ?↗/g, '').replace(/^opens legacy By trip$/, '');
+const tripRows = (host) => page.evaluate(([h, nl]) => {
+  const N = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+  const NL = eval(nl);
+  return [...document.querySelectorAll(h + ' .t2-trip')].map((tp, i) => {
+    const wx = /manage/i.test(tp.querySelector('thead th:last-child')?.innerText || '');
+    const ban = tp.querySelector('[data-wxban]') || [...tp.children].find((x) => /Trip cancelled/.test(x.textContent));
+    return ['TRIP ' + (i + 1) + (wx ? ' closed' : '') + (ban ? ' | ' + N(ban.textContent) : '')].concat([...tp.querySelectorAll('tbody > tr.t2-row')].map((tr) => {
+      const c = tr.children;
+      return [N(c[2].querySelector('.t2-lead')?.innerText), N(c[3].innerText), wx ? NL(N(c[c.length - 1].innerText)) : ''].join(' | ');
+    }));
+  });
+}, [host, NOLEG.toString()]);
+const notice = (host) => page.evaluate((h) => {
+  const N = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+  const nc = document.querySelector(h + ' .bt-notice .bt-ncb'); if (!nc) return [];
+  return [...nc.children].filter((x) => !x.classList.contains('t2-hd-warn')).map((x) => 'NC ' + N(x.innerText));
+}, host);
+const drawn = async (host) => (await dayCards(page, host)).concat(...(await tripRows(host)), await notice(host));
+const rowHas = (lead, x) => (a) => a.some((l) => l.startsWith(lead + ' |') && l.includes(x));
+const noRow = (lead) => (a) => !a.some((l) => l.startsWith(lead + ' |'));
 
 /** one action on both sides: open (`opener(side)`), run `act(side)`, compare the window, the questions, the requests */
 async function same(name, opener, act, opt = {}) {
@@ -249,14 +288,23 @@ async function same(name, opener, act, opt = {}) {
     await (s === 'L' ? legacyDay() : vueDay());
     await reset(); accept = opt.accept !== false;
     if (opt.reply) await page.evaluate((r) => { window.__reply = eval(r); }, opt.reply);
+    const day0 = opt.kind ? await drawn(HOST[s]) : null;
     const hit = await opener(s);
     await page.waitForTimeout(900);
     const w0 = await winText(s);
     if (act) { await act(s); await page.waitForTimeout(1100); }
     const st = await state();
-    return { hit, w0, w1: await winText(s), d: dialogs.slice(), st };
+    const w1 = await winText(s);
+    // §afterSave · legacy does not draw By trip again under its open follow-up panel (Resolve by booking): it is closed first, as staff
+    // would, and the day drawn (Vue draws its day behind its panel)
+    if (opt.kind && opt.stays && s === 'L') await page.evaluate(() => { try { acctModalClose(); } catch (_) {} try { bookingV2Render(); } catch (_) {} });
+    // §afterSave · the day behind the window, once it has been read again and drawn
+    const read = opt.kind ? await settle(page, HOST[s], { echo: s === 'L' }) : false;
+    return { hit, w0, w1, d: dialogs.slice(), st, day0, read, day1: opt.kind ? await drawn(HOST[s]) : null };
   };
   const L = await run('L'), V = await run('V');
+  await logSkipped(page, name);
+  if (opt.kind) sameAfter(ok, name, { L0: L.day0, La: L.day1, Va: V.day1, expect: opt.expect, readL: L.read, readV: V.read });
   ok(L.hit && V.hit, name + ' · the button is on both sides');
   cmp(name + ' · the window opens the same', L.w0, V.w0);
   if (!act) return { L, V };

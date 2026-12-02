@@ -8,9 +8,13 @@
 // Vue reads the day again after a yes: + จุดแวะ (group bar and the plain table's group row), แก้ a stop, ลบจุดแวะ, 409 van_over_capacity →
 // "Add anyway?" → seats_anyway, the driver / phone / plate boxes (one PUT after the typing stops), ✂ and ✂+ (the split dialog);
 // [3] a refusal changes nothing (the dialog stays open, nothing read again); [4] what stays legacy's still opens legacy By trip.
+// §afterSave · the fake server applies each yes to its data as operation-backend does (test/ui/lib/fakeOpsApply.mjs §vans: stops, van
+// split, the van groups day built from the parts); after it, legacy's redrawn day and Vue's are compared row by row (the cards, every
+// row, group header and stop row, token for token). The driver boxes are not: neither side reads the day again after that PUT.
 import fs from 'node:fs';
 import path from 'node:path';
 import { open, goView, ROOT } from './_harness.mjs';
+import { installFake, forgetLegacy, settle, sameAfter, dayCards, logSkipped } from './lib/fakeOpsApply.mjs';
 
 if (!fs.existsSync(path.join(ROOT, 'js/vue/booking-vue.js'))) { console.log('✖ js/vue/booking-vue.js missing · run npm run build:vue first'); process.exit(1); }
 
@@ -18,6 +22,7 @@ const { page, errors, close } = await open({ width: 1900, height: 1400 });
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✖ ') + m); if (!c) fails++; };
 page.on('dialog', (d) => void d.dismiss());
+await installFake(page);
 
 const fx = await page.evaluate(() => {
   document.getElementById('la-login')?.remove();
@@ -80,6 +85,7 @@ const fx = await page.evaluate(() => {
     ],
     warnings: { boat: { bookings: 0, pax: 0, by_route: [] }, van: { bookings: 2, pax: 4, by_route: [{ route_id: rA.id, pax: 3 }, { route_id: rC.id, pax: 1 }] }, reconfirm: { bookings: 0, pax: 0, by_route: [] } },
     ovn_holds: [], cancelled_trip: { bookings: 0, pax: 0, pending: 0, by_route: [] } };
+  const BT = { [D1]: byTrip };
   const DEP = [[rA, bA1], [rA, bA2], [rC, bC]];
   const booked = { [rA.id]: 10, [rC.id]: 4 };
   const avail = [];
@@ -121,20 +127,21 @@ const fx = await page.evaluate(() => {
   };
   // the driver of the day on group 1's van (veh01) and on Phi Phi's partner van (veh03, its plate too)
   const DRV = { [V1]: { driver: 'Somchai Day', driver_phone: '081-111', plate: null }, [V3]: { driver: null, driver_phone: null, plate: '1กข-99' } };
+  const DRVD = { [D1]: DRV };
   window.__log = [];
   const inRange = (d, q) => (!q.from || d >= q.from) && (!q.to || d <= q.to);
   const each = (from, to) => { const out = []; const d = new Date(from + 'T00:00:00'); for (let i = 0; i < 70; i++) { const s = ymd(d); if (s > to) break; out.push(s); d.setDate(d.getDate() + 1); } return out; };
   const answer = (p, q) => {
     q = q || {};
-    if (p === '/operations/by-trip') return q.land === 'true' ? { ...byTrip, routes: [], day: { bookings: 0, pax: H(0, 0, 0, 0), pending_approval: { bookings: 0, pax: 0 } } } : (q.date === D1 ? byTrip : null);
+    if (p === '/operations/by-trip') return q.land === 'true' ? { ...byTrip, routes: [], day: { bookings: 0, pax: H(0, 0, 0, 0), pending_approval: { bookings: 0, pax: 0 } } } : (q.date === D1 ? BT[D1] : null);
     if (p === '/v1/bookings' && q.from) return { bookings: B.filter((b) => b.trips.some((t) => inRange(t.service_date, q))), next_cursor: null };
     if (/^\/v1\/bookings\/(srv-|BK-)[^/]*$/.test(p)) { const id = decodeURIComponent(p.slice(13)); return B.find((b) => b.id === id || b.external_id === id) || null; }
     if (/^\/v1\/bookings\/[^/]+\/history$/.test(p)) return { history: [] };
     if (p === '/operations/van-board') return q.date === D1 ? board : { routes: [] };
-    if (p === '/operations/van-groups/day') return vanDay(q.service_date);
-    if (p === '/operations/van-groups') { const d = vanDay(q.service_date); const r = d.routes.find((x) => x.route_id === q.route_id) || { groups: [], order_versions: {} }; return { service_date: q.service_date, route_id: q.route_id, groups: r.groups, order_versions: r.order_versions }; }
+    if (p === '/operations/van-groups/day') return window.__fake.vanDay(q.service_date);
+    if (p === '/operations/van-groups') { const d = window.__fake.vanDay(q.service_date); const r = d.routes.find((x) => x.route_id === q.route_id) || { groups: [], order_versions: {} }; return { service_date: q.service_date, route_id: q.route_id, groups: r.groups, order_versions: r.order_versions }; }
     if (p === '/operations/van-stops') return { stops: STOPS.filter((s) => s.service_date === (q.service_date || q.date)) };
-    if (p === '/operations/van-days') return { from: q.from, to: q.to, vans, days: each(q.from, q.to).flatMap((d) => VEH.map((v) => Object.assign({ van_id: v.id, service_date: d, route_ids: [], zone_on: v.zoneBase || 'PK', usable: true, status_on: null, driver: null, driver_phone: null, plate: null }, d === D1 ? (DRV[v.id] || {}) : {}))), status_ranges: [], zone_ranges: [] };
+    if (p === '/operations/van-days') return { from: q.from, to: q.to, vans, days: each(q.from, q.to).flatMap((d) => VEH.map((v) => Object.assign({ van_id: v.id, service_date: d, route_ids: [], zone_on: v.zoneBase || 'PK', usable: true, status_on: null, driver: null, driver_phone: null, plate: null }, (DRVD[d] || {})[v.id] || {}))), status_ranges: [], zone_ranges: [] };
     if (p === '/operations/van-jobs') return { date: q.date, jobs: [] };
     if (p === '/operations/vans') return { vans };
     if (p === '/v1/availability') return { days: avail.filter((a) => inRange(a.service_date, q)) };
@@ -147,6 +154,9 @@ const fx = await page.evaluate(() => {
     if (p === '/v1/bookings/calendar') return { days: [], stats: { pax: 0, bookings: 0, confirmed: 0, confirmed_pax: 0, unconfirmed: 0, unconfirmed_pax: 0, foc_waiting_bookings: 0, avg_per_day: 0, avg_per_week: 0, weeks_in_month: 5, busiest: null, quietest: null, revenue: 0, today: null }, route_avgs: [], matrix: null };
     return null;
   };
+  void vanDay;   // the fixture's own reading of the groups (before §afterSave); __fake.vanDay answers from the same parts and stops
+  // §afterSave · the fake server applies each write to these fixtures (test/ui/lib/fakeOpsApply.mjs)
+  window.__fake.use({ B, byTrip: BT, avail, board, vanGroups: window.__fake.groupsOf(B), stops: STOPS, drivers: DRVD }, { row: (b, t) => row(b, t.route_id, t.service_date) });
   window.LA_LEGACY_UNAVAILABLE = true;
   O.enabled = () => true; O.state.loaded = true;
   O.get = (p, q) => { window.__log.push('GET ' + p + (q && Object.keys(q).length ? ' ' + Object.keys(q).sort().join(',') : '')); const a = answer(p, q); return Promise.resolve(a ? JSON.parse(JSON.stringify(a)) : {}); };
@@ -158,13 +168,20 @@ const fx = await page.evaluate(() => {
 console.log('day', fx.D1, '· routes', fx.routes.join(','));
 
 /* ── the write side of the fake server: every write is recorded; __reply decides the answer ── */
-await page.evaluate(() => {
+await page.evaluate((D1) => {
   const O = window.laOps;
   window.__sent = []; window.__fails = []; window.__toasts = []; window.__wrote = []; window.__reply = null;
   const answer = (m, p, b, h) => {
     window.__sent.push({ m, p, b: JSON.parse(JSON.stringify(b ?? null)), h: Object.assign({}, h || {}) });
     const r = window.__reply ? window.__reply(m, p, b) : {};
-    return r instanceof Error ? Promise.reject(r) : Promise.resolve(r);
+    if (r instanceof Error) return Promise.reject(r);
+    const a = window.__fake.apply(m, p, b);           // §afterSave · the yes changes the server's data
+    // §afterSave · legacy reads a stop write's day again from its laOpsFetch wrapper (ops/82 reloadStopDays: GET van-groups per route,
+    // then the van job day); this recorder answers laOps.call, never laOpsFetch, so the same reads are started here
+    if (m !== 'GET' && /^\/operations\/van-stops(?!\/[^/]+\/check-in)/.test(p) && O.vans && O.vans.load) {
+      setTimeout(() => { const V = O.vanJobs; Promise.all((typeof ROUTES !== 'undefined' ? ROUTES : []).map((r) => O.vans.load(D1, r.id))).then(() => { if (V && V.dropDay) V.dropDay(D1); return V && V.loadDay ? V.loadDay(D1) : null; }); }, 0);
+    }
+    return Promise.resolve(a !== undefined ? a : r);
   };
   O.call = (m, p, b, h) => answer(m, p, b, h);
   O.post = (p, b) => answer('POST', p, b, {});
@@ -176,7 +193,7 @@ await page.evaluate(() => {
   window.__err = (status, code, message) => Object.assign(new Error(message), { status, code, body: { message, code } });
   // legacy's split dialog shows its toast with laSaveToast: record it too
   const st = window.laSaveToast; window.laSaveToast = (o) => { window.__toasts.push((o.title || '') + ' · ' + (o.msg || '')); try { return st && st(o); } catch (_) { return null; } };
-});
+}, fx.D1);
 const dialogs = [];
 let accept = true;
 page.removeAllListeners('dialog');
@@ -186,10 +203,20 @@ const state = () => page.evaluate(() => ({ sent: window.__sent, fails: window.__
 const reqStr = (a) => a.map((r) => r.m + ' ' + r.p + ' ' + (r.h['If-Match'] || '-') + ' ' + JSON.stringify(r.b)).join(' ‖ ');
 
 async function legacyDay(van) {
+  await forgetLegacy(page);           // §afterSave · the server's first data, legacy holding nothing of the last save
   await goView(page, 'booking', 400);
   await page.evaluate(([dd, v, routes]) => {
     laBookingState({ tab: 'bytrip', date: dd, route: null }); try { _bkV2T2Pier = 'all'; _bkV2T2Family = ''; _bkV2T2Q = ''; } catch (_) {}
     _bkV2.boatAssignMode = false; _bkV2.vanAssignMode = v; _bkV2.reconfirmMode = false; window._bkV2VanSel = {};
+    // §afterSave · legacy keeps the day's drivers from its 63-day GET /operations/van-days (read again after 60 s) and from its own PUTs:
+    // each step starts from the drivers the server has, as that read would give them (ops/35 applyVans)
+    try {
+      if (typeof VANJOB_DRIVER !== 'undefined') {
+        Object.keys(VANJOB_DRIVER).filter((k) => k.startsWith(dd + '::')).forEach((k) => { delete VANJOB_DRIVER[k]; });
+        const dr = (window.__fake.S.drivers || {})[dd] || {};
+        Object.keys(dr).forEach((vid) => { const c = dr[vid]; if (c.driver || c.driver_phone || c.plate) VANJOB_DRIVER[dd + '::' + vid] = { driver: c.driver || '', phone: c.driver_phone || '', plate: c.plate || '' }; });
+      }
+    } catch (_) {}
     // the groups, the stops and the drivers of the day as the server has them (legacy loads them with Van mode: bookingV2OpsVansDay)
     return Promise.all(routes.map((r) => window.laOps.vans.load(dd, r))).then(() => window.bookingV2OpsVansDay(dd)).then(() => bookingV2Render());
   }, [fx.D1, !!van, fx.routes]);
@@ -197,6 +224,7 @@ async function legacyDay(van) {
   for (let i = 0; i < 2; i++) { await page.evaluate(() => bookingV2Render()); await page.waitForTimeout(400); }
 }
 async function vueDay(van) {
+  await forgetLegacy(page);
   await goView(page, 'booking-vue', 400);
   await page.evaluate((dd) => window.laVue._test.byTrip(dd), fx.D1);
   await page.waitForFunction((dd) => !!document.querySelector('#bkvue-host .t2-shell') && document.querySelector('#bkvue-host .bt-dmo input')?.value === dd, fx.D1, { timeout: 8000 }).catch(() => {});
@@ -279,20 +307,48 @@ async function fill(side, v) {
 const saveForm = (side) => click(side === 'L' ? `document.querySelector('#vanstop-modal .modal-footer .btn-primary')` : `document.querySelector('[data-vue-vs] [data-vs="save"]')`);
 const delForm = (side) => click(side === 'L' ? `document.getElementById('vs-del')` : `document.querySelector('[data-vue-vs] [data-vs="del"]')`);
 
-/** one editor: legacy's dialog text, questions and request, then Vue's, compared; Vue reads the day again after a yes */
+/** §afterSave · what a save can change on screen: the day's cards (t_vue7a's reading) and every row of every trip, token for token (the
+    booking rows, the group headers, the stop rows) */
+const tables = (host) => page.evaluate(([h, tok]) => {
+  const T = eval(tok);
+  return [...document.querySelector(h).querySelectorAll('.t2-trip')].map((tp) => [...tp.querySelectorAll('thead th, tbody > tr')].map((tr) => {
+    if (tr.tagName === 'TH') return 'TH ' + T(tr);
+    if (tr.classList.contains('t2-paxrow')) return '';
+    if (tr.classList.contains('vgb')) return 'VGB ' + T(tr);
+    if (tr.classList.contains('t2-vsrow')) return 'STOP ' + [...tr.children].map((c) => T(c)).join(' | ');
+    if (tr.classList.contains('t2-row')) return 'ROW ' + [...tr.children].map((c, i) => (i === 2 ? T(c.querySelector('.t2-lead') || c) : T(c))).filter((x, i) => i !== 13).join(' | ');
+    const t = T(tr); return t ? 'TR ' + t : '';
+  }).filter(Boolean));
+}, [host, TOK]);
+const drawn = async (side) => (await dayCards(page, H(side))).concat(...(await tables(H(side))));
+const rowHas = (lead, x) => (a) => a.some((l) => l.startsWith('ROW ') && l.includes(lead) && l.includes(x));
+const has = (x) => (a) => a.some((l) => l.includes(x));
+const hasNot = (x) => (a) => !a.some((l) => l.includes(x));
+
+/** one editor: legacy's dialog text, questions and request, then Vue's, compared; Vue reads the day again after a yes, then (§afterSave)
+    legacy's redrawn day and Vue's are compared row by row */
 async function same(name, act, opt = {}) {
   await legacyDay(!!opt.van);
   await reset(); accept = opt.accept !== false;
   if (opt.reply) await page.evaluate((r) => { window.__reply = eval(r); }, opt.reply);
+  const after = !!opt.kind && !opt.refused;
+  const L0 = after ? await drawn('L') : null;
   const Lf = await act('L');
   await page.waitForTimeout(opt.wait || 700);
   const Ld = dialogs.slice(), L = await state();
+  const readL = after ? await settle(page, H('L'), { echo: true }) : false;
+  const La = after ? await drawn('L') : null;
   await vueDay(!!opt.van);
   await reset(); accept = opt.accept !== false;
   if (opt.reply) await page.evaluate((r) => { window.__reply = eval(r); }, opt.reply);
   const Vf = await act('V');
   await page.waitForTimeout(opt.wait || 1000);
   const Vd = dialogs.slice(), V = await state();
+  await logSkipped(page, name);
+  if (after) {
+    const readV = await settle(page, H('V'));
+    sameAfter(ok, name, { L0, La, Va: await drawn('V'), expect: opt.expect, readL, readV });
+  }
   if (Lf !== undefined || Vf !== undefined) cmp(name + ' · the dialog: ' + Vf, Lf, Vf);
   ok(Ld.join('|') === Vd.join('|'), name + ' · the same questions: ' + (Vd.join(' / ').replace(/\n/g, '⏎') || '(none)') + (Ld.join('|') === Vd.join('|') ? '' : '\n        legacy: ' + Ld.join(' / ').replace(/\n/g, '⏎')));
   ok(L.sent.length > 0 && reqStr(L.sent) === reqStr(V.sent), name + ' · the same requests: ' + reqStr(V.sent) + (reqStr(L.sent) === reqStr(V.sent) ? '' : '\n        legacy: ' + reqStr(L.sent)));
@@ -309,9 +365,11 @@ async function same(name, act, opt = {}) {
 console.log('[1] the stop rows, + จุดแวะ (N), the driver boxes and pins · legacy vs Vue');
 for (const van of [true, false]) {
   await legacyDay(van);
-  const L = await groupRows('#bkv2-host');
+  const L = await groupRows('#bkv2-host'), Ld = await drawn('L');
   await vueDay(van);
-  const V = await groupRows('#bkvue-host');
+  const V = await groupRows('#bkvue-host'), Vd = await drawn('V');
+  // §afterSave · the day before any save, the extractor the saves below compare with
+  sameAfter(ok, (van ? 'Van mode' : 'the plain table') + ' · before any save', { La: Ld, Va: Vd });
   cmp((van ? 'Van mode' : 'the plain table') + ' · trips: ' + V.length, L.length, V.length);
   for (let i = 0; i < Math.max(L.length, V.length); i++) cmp((van ? 'Van mode' : 'the plain table') + ' · trip ' + (i + 1) + ' · group headers and stop rows: ' + (V[i] || []).join(' ⏎ ').slice(0, 400), L[i], V[i]);
 }
@@ -324,37 +382,37 @@ await same('+ จุดแวะ on group 1\'s bar (Van mode): the form, then PO
   await fill(s, NEW); const f1 = await formText(s);
   await saveForm(s);
   return f0 + ' ⏎ ' + f1;
-}, { van: true, kind: 'van-stop' });
+}, { van: true, kind: 'van-stop', expect: (a) => has('Guide Nok')(a) && a.some((l) => l.startsWith('VGB กรุ๊ป 1 ') && l.includes('+5 ติดรถ')) });
 await same('+ จุดแวะ on the plain table\'s group row: a cargo stop with no charge', async (s) => {
   await click(GRP(s, 1) + '.querySelector("' + (s === 'L' ? 'button[onclick*=vsOpen]' : '[data-vg=stop]') + '")');
   await fill(s, { kind: 'cargo', label: 'Ice box', place: 'Seven Kata', time: '' });
   const f = await formText(s);
   await saveForm(s);
   return f;
-}, { kind: 'van-stop' });
+}, { kind: 'van-stop', expect: has('Ice box') });
 await same('แก้ a stop (Guide Lek → the label and the leg changed): PATCH /operations/van-stops/{id}', async (s) => {
   await click(STOP(s, 'vs_7f1') + '.querySelector(".vsbtn")');
   const f0 = await formText(s);
   await fill(s, { label: 'Guide Lek (2)', leg: 'out' });
   await saveForm(s);
   return f0;
-}, { van: true, kind: 'van-stop' });
+}, { van: true, kind: 'van-stop', expect: (a) => has('Guide Lek (2)')(a) });
 await same('แก้ the cargo stop kept by an old area name, with its charge (the plain table)', async (s) => {
   await click(STOP(s, 'vs_7f2') + '.querySelector(".vsbtn")');
   const f0 = await formText(s);
   await fill(s, { note: 'Ask for Joe' });
   await saveForm(s);
   return f0;
-}, { kind: 'van-stop' });
+}, { kind: 'van-stop', expect: has('Ask for Joe') });
 await same('ลบจุดแวะ: legacy\'s question, then DELETE', async (s) => {
   await click(STOP(s, 'vs_7f2') + '.querySelector(".vsbtn")');
   await delForm(s);
-}, { van: true, kind: 'van-stop' });
+}, { van: true, kind: 'van-stop', expect: hasNot('Life jackets 20') });
 await same('409 van_over_capacity → "Add anyway?" → the same body with seats_anyway', async (s) => {
   await click(BAR(s, 1) + '.querySelector("' + (s === 'L' ? 'button.vgb-b[onclick*=vsOpen]' : '[data-vg=stop]') + '")');
   await fill(s, { label: 'Guide Big', pax: '9', place: 'Office' });
   await saveForm(s);
-}, { van: true, kind: 'van-stop', reply: `(m, p) => (window.__n = (window.__n || 0) + 1) === 1 ? window.__err(409, 'van_over_capacity', 'Van 1 seats 13: this would make 16') : {}` });
+}, { van: true, kind: 'van-stop', expect: (a) => has('Guide Big')(a) && a.some((l) => l.startsWith('VGB กรุ๊ป 1 ') && l.includes('+11 ติดรถ')), reply: `(m, p) => (window.__n = (window.__n || 0) + 1) === 1 ? window.__err(409, 'van_over_capacity', 'Van 1 seats 13: this would make 16') : {}` });
 { // the form's own checks (legacy vsSubmit's alerts): nothing sent
   for (const side of ['L', 'V']) {
     if (side === 'L') await legacyDay(true); else await vueDay(true);
@@ -368,6 +426,7 @@ await same('409 van_over_capacity → "Add anyway?" → the same body with seats
     else { ok(dialogs.join('|') === Lal.join('|') && !st.sent.length, 'the form\'s checks: ' + dialogs.join(' / ') + (dialogs.join('|') === Lal.join('|') ? '' : '\n        legacy: ' + Lal.join(' / '))); await click(`document.querySelector('[data-vue-vs] .modal-close')`); }
   }
 }
+console.log('      · §afterSave skipped · the driver / phone / plate boxes: neither side reads the day again after the PUT (the typed value stays in the box)');
 for (const [what, side, field, text] of [['the driver', 'L', 'dn', 'Somsak'], ['the phone', 'L', 'dp', '089-765']]) {
   // the driver of the day: one PUT 700 ms after the typing stops, with the field typed (no read again, as legacy)
   await legacyDay(true); await reset();
@@ -408,7 +467,7 @@ await same('✂ Cara (2 AD + 1 CHD): the dialog, 1 CHD alone (its warning), then
   await splitSet(s, 'ad', '1'); const t3 = await splitText(s);
   await splitGo(s);
   return [t0, t1, t2, t3].join(' ⏎ ');
-}, { van: true, kind: 'trip-ops' }).then(({ L, V }) => {
+}, { van: true, kind: 'trip-ops', expect: (a) => a.filter((l) => l.startsWith('ROW ') && l.includes('Cara Nogroup')).length === 2 }).then(({ L, V }) => {
   ok(L.toasts.some((t) => /แยกคนแล้ว/.test(t)) && V.toasts.some((t) => /แยกคนแล้ว · .*2 คนไปอีกคัน · เหลือ 1 คนคันเดิม/.test(t)), 'the green toast after the yes: ' + V.toasts.join(' / '));
 });
 await same('✂+ Boris (split already): the first part\'s heads, 1 AD moved', async (s) => {
@@ -417,7 +476,7 @@ await same('✂+ Boris (split already): the first part\'s heads, 1 AD moved', as
   await splitSet(s, 'ad', '1');
   await splitGo(s);
   return t0;
-}, { van: true, kind: 'trip-ops' });
+}, { van: true, kind: 'trip-ops', expect: (a) => a.filter((l) => l.startsWith('ROW ') && l.includes('Boris Ivanov')).length >= 2 });
 { // a single head cannot be split (legacy's toast, no dialog)
   await vueDay(true); await reset();
   await click(splitBtn('V', 'Solo Single'));

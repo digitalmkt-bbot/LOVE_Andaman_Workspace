@@ -10,10 +10,12 @@ import type {
 } from './types';
 import { driverInfo, stopRowVM, stopSeatsOut, stopsOf, type StopRowVM } from './editors';
 import { boatCap, boatLoad, selOptions, splitsOn, upgradeOn } from './boats';
-import { dragOrder, finalText, groupsOf, ownPick, partTime, retOptions, retPool, vanOptions, vanRef, type Opt } from './vans';
+import { dragOrder, finalText, groupsOf, ownPick, partTime, pickupText, retOptions, retPool, vanOptions, vanRef, type Opt } from './vans';
 import { moneyChips, moneyOf, type ChipVM, type MoneyVM } from './money';
 import { ckBadge, ckLeft, ckLost, pierAt, tbBadge, tbOf, tbPending, vanAt, wxCell, type CkBadge, type WxCell } from './dayActs';
 import { vanMembers, vanUpgOf } from './upgrades';
+import { agentColour, agentInk } from './agColor';
+import { TCX_R } from './weather';
 
 export const RELEASED = ['cancelled', 'cancelled_weather', 'rejected'];
 const PAX_KEYS = ['ad', 'chd', 'inf', 'foc'] as const;
@@ -311,8 +313,8 @@ export function programmes(inp: DayInput, rows: Rows): ProgVM {
       const base = { rid, name: nm, dep, pier: pr, on: filter.route === rid };
       const sr = srvRoute(inp, rid);
       if (wxClosed(inp, rid)) {
-        // legacy _btWxLbl: ยกเลิก · the reason's Thai word (TCX_R[reason].th) · GAP: the reason words are legacy's table; the server's reason key is shown
-        return { ...base, kind: 'cxl', title: '', cxlPax: sr?.cancelled_trip?.pax?.total || 0, cxlLabel: 'ยกเลิก' + (sr?.cancelled?.reason ? ' · ' + sr.cancelled.reason : '') };
+        // legacy _btWxLbl: ยกเลิก · the reason's Thai word (legacy TCX_R[reason].th, 'weather' when the server names none; no word for a reason legacy has no word for)
+        return { ...base, kind: 'cxl', title: '', cxlPax: sr?.cancelled_trip?.pax?.total || 0, cxlLabel: 'ยกเลิก' + (TCX_R[sr?.cancelled?.reason || 'weather'] ? ' · ' + TCX_R[sr?.cancelled?.reason || 'weather'].th : '') };
       }
       if (!routeOpen(cat, rid, date)) return { ...base, kind: 'off', title: '' };
       const s = seatsOf(availOf(inp, rid));
@@ -552,7 +554,8 @@ export function allocsOf(r: DayRow, boatMode = false): Alloc[] {
       return { r, key: b.id + '@' + i, idx: i, head: paxSum(bd), bd, g: +(s.group?.number || 0), seq: +(s.sequence || 0), vanId: s.group?.van_id || null,
         retVanId: s.return_van_id || s.group?.return_van_id || null, split: true, first: i === 0, bsplit: false, bsN: 0, boatId: null, own: false, ovnBack: false,
         pick: { areaId: s.alt?.pick_area_id || '', hotel: s.alt?.pick_hotel || '', zone: s.alt?.pick_zone || '', who: s.alt?.alt_who || '', main: s.source === 'main',
-          time: String(s.alt?.pick_text || '') } };
+          // the part's own time as Van mode reads it (partTime): the typed text, else its pick_time window (the server keeps a typed text only beside one)
+          time: String(s.alt?.pick_text || pickupText(s.alt?.pick_time, s.alt?.pick_time_end, s.alt?.pick_at_pier) || '') } };
     });
   }
   const ownZ = r.charter ? ((t?.zone || b.pickup_zone || '')) : r.zone;
@@ -564,7 +567,7 @@ export interface CellBadge { text: string; bg: string; fg: string; title?: strin
 export interface RowVM {
   key: string; bkKey: string; date: string; rid: string; cls: string; style: string; tog: string;
   voucher: { text: string; split: boolean; color: string } | null; b2c: boolean;
-  agent: { name: string; color: string } | null; agentText: string;
+  agent: { name: string; color: string; ink: string } | null; agentText: string;
   lead: string; more: number; leadOnly: boolean; first: boolean; people: { name: string; nat: string }[]; nxt: { arr: string; text: string; more: number } | null;
   pax: Pax4; splitPax: boolean;
   time: { kind: 'ovnh' | 'ovnleg' | 'self' | 'final' | 'plain'; text: string; orig?: string; sub?: string };
@@ -799,7 +802,7 @@ export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean,
   }
   return {
     key: a.key, bkKey, date, rid, cls, style, tog,
-    voucher, b2c: isB2c, agent: ag ? { name: ag.name, color: ag.color || '#8b909c' } : null, agentText: ag?.name || (b.agent_id || ''),
+    voucher, b2c: isB2c, agent: ag ? { name: ag.name, color: agentColour(b.agent_id || '', ag.color), ink: agentInk(agentColour(b.agent_id || '', ag.color)) } : null, agentText: ag?.name || (b.agent_id || ''),
     lead, more: others.length, leadOnly: !whoSplit && !others.length, first: a.first, people: others.map((p) => ({ name: String(p.name || ''), nat: String(p.nationality || '') })), nxt,
     pax: a.split ? a.bd : r.pax, splitPax: a.split,
     time, pickup, unvan: unassigned && !vanOn, room: String(b.room_number || ''), zone, zp, sendBack,

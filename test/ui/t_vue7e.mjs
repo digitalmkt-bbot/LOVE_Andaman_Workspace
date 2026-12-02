@@ -11,15 +11,20 @@
 // [4] Notify agent (ops/27): POST …/notify, wrote weather, the day read again; a refusal.
 // [5] + Lock seats (legacy bookingV2LockFromCalendar → the Seat Locks form): the route and day it fills in, the request, a refusal.
 // [6] what is still legacy's opens legacy By trip on that day · no page or Vue errors.
+// §afterSave · the fake server applies each yes to its data as operation-backend does (test/ui/lib/fakeOpsApply.mjs §money: turn-back,
+// notify, undo-partner, + Lock seats, an invoice and its payment); after it, legacy's redrawn day and Vue's are compared row by row
+// (the cards, every row's day-action cells and Pay cell, the Notice).
 import fs from 'node:fs';
 import path from 'node:path';
 import { open, goView, ROOT } from './_harness.mjs';
+import { installFake, forgetLegacy, settle, sameAfter, dayCards, logSkipped } from './lib/fakeOpsApply.mjs';
 
 if (!fs.existsSync(path.join(ROOT, 'js/vue/booking-vue.js'))) { console.log('✖ js/vue/booking-vue.js missing · run npm run build:vue first'); process.exit(1); }
 
 const { page, errors, close } = await open({ width: 1900, height: 1400 });
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✖ ') + m); if (!c) fails++; };
+await installFake(page);
 
 const fx = await page.evaluate(() => {
   document.getElementById('la-login')?.remove();
@@ -90,6 +95,7 @@ const fx = await page.evaluate(() => {
     routes: [rt(rA, bA), rt(rC, bC), route(rW, { cancelled: { closure_id: CID, reason: 'weather', note: null }, cancelled_trip: { bookings: 3, pax: H(6, 0, 0, 0), pending: 2 } })],
     warnings: { boat: { bookings: 0, pax: 0, by_route: [] }, van: { bookings: 0, pax: 0, by_route: [] }, reconfirm: { bookings: 0, pax: 0, by_route: [] } },
     ovn_holds: [], cancelled_trip: { bookings: 3, pax: 6, pending: 2, by_route: [{ route_id: rW.id, pax: 6 }] } };
+  const BT = { [D1]: byTrip }, CL = { [CID]: CLOSURE }, LOCKS = [];
   // every booking re-confirmed, so the Notice has no re-confirm chip (legacy counts it from the booking: ops.reconfirm)
   B.forEach((b) => { b.reconfirm = { status: 'done', via: 'list', at: T, by: 'Nok', sent: false }; });
   const avail = [[rA, bA, pax(on(rA.id))], [rC, bC, pax(on(rC.id))], [rW, bW, 0]].map(([r, b, n]) => ({ route_id: r.id, service_date: D1, open: true, deployed_capacity: +b.cap, booked_pax: n, charter_pax: 0, locked_pax: 0, available_seats: +b.cap - n, unlimited: false,
@@ -114,16 +120,16 @@ const fx = await page.evaluate(() => {
   const inRange = (d, q) => (!q.from || d >= q.from) && (!q.to || d <= q.to);
   const answer = (p, q) => {
     q = q || {};
-    if (p === '/operations/by-trip') return q.date === D1 && q.land !== 'true' ? byTrip : { date: q.date, land: q.land === 'true', day: { bookings: 0, pax: H(0, 0, 0, 0), pending_approval: { bookings: 0, pax: 0 } }, routes: [], warnings: {}, ovn_holds: [], cancelled_trip: { bookings: 0, pax: 0, pending: 0, by_route: [] } };
+    if (p === '/operations/by-trip') return q.date === D1 && q.land !== 'true' ? BT[D1] : { date: q.date, land: q.land === 'true', day: { bookings: 0, pax: H(0, 0, 0, 0), pending_approval: { bookings: 0, pax: 0 } }, routes: [], warnings: {}, ovn_holds: [], cancelled_trip: { bookings: 0, pax: 0, pending: 0, by_route: [] } };
     if (p === '/v1/bookings' && q.from) return { bookings: B.filter((b) => b.trips.some((t) => inRange(t.service_date, q))), next_cursor: null };
     if (/^\/v1\/bookings\/(srv-|BK-)[^/]*$/.test(p)) { const id = decodeURIComponent(p.slice(13)); return B.find((b) => b.id === id || b.external_id === id) || null; }
     if (/^\/v1\/bookings\/[^/]+\/history$/.test(p)) return { history: [] };
     if (/^\/v1\/bookings\/[^/]+\/tour-sales$/.test(p)) return { tour_sales: [] };
-    if (p === '/v1/weather-closures') return { weather_closures: q.include_reopened ? [] : [Object.assign({}, CLOSURE, { bookings: undefined })] };
-    if (p === '/v1/weather-closures/' + CID) return CLOSURE;
+    if (p === '/v1/weather-closures') return { weather_closures: q.include_reopened ? [] : [Object.assign({}, CL[CID], { bookings: undefined })] };
+    if (p === '/v1/weather-closures/' + CID) return CL[CID];
     if (p === '/v1/pfm') return { rows: [] };
     if (p === '/v1/tour-sales') return { tour_sales: [] };
-    if (p === '/v1/seat-locks') return { seat_locks: [], summary: {} };
+    if (p === '/v1/seat-locks') return { seat_locks: LOCKS.filter((l) => (!q.from || l.service_date >= q.from) && (!q.to || l.service_date <= q.to)), summary: {} };
     if (p === '/operations/van-board') return { date: q.date, routes: [] };
     if (p === '/operations/vans') return { vans: [] };
     if (p === '/v1/availability') return { days: avail.filter((a) => inRange(a.service_date, q)) };
@@ -132,6 +138,11 @@ const fx = await page.evaluate(() => {
     if (p === '/v1/agents') return { agents: names.agents };
     if (p === '/v1/boats') return { boats: names.boats };
     if (p === '/v1/pickup-areas') return { areas: names.areas };
+    // §afterSave · legacy's finance store reloads after a change (30-ops-money loadAll): the invoices the bookings carry now
+    if (p === '/v1/invoices') return window.__fake.invoices(q);
+    if (p.startsWith('/v1/invoices/') && p.indexOf('/', 13) < 0 && p !== '/v1/invoices/candidates') return window.__fake.invoice(decodeURIComponent(p.slice(13))) || null;
+    if (p === '/v1/deposits') return { deposits: [] };
+    if (p === '/v1/refunds') return { refunds: [] };
     if (p === '/v1/manifest') return { ...(avail.find((x) => x.route_id === q.route_id && x.service_date === q.date) || { route_id: q.route_id, service_date: q.date, booked_pax: 0, locked_pax: 0, available_seats: 0, deployments: [] }), bookings: [], pending_approval: [], rescheduled_away: [] };
     if (p === '/v1/bookings/calendar') return { days: [], stats: { pax: 0, bookings: 0, confirmed: 0, confirmed_pax: 0, unconfirmed: 0, unconfirmed_pax: 0, foc_waiting_bookings: 0, avg_per_day: 0, avg_per_week: 0, weeks_in_month: 5, busiest: null, quietest: null, revenue: 0, today: null }, route_avgs: [], matrix: null };
     return null;
@@ -146,7 +157,9 @@ const fx = await page.evaluate(() => {
   const send = (m, p, b, h) => {
     window.__sent.push({ m, p, b: JSON.parse(JSON.stringify(b ?? null)), h: Object.assign({}, h || {}) });
     const r = window.__reply ? window.__reply(m, p, b) : window.__defReply(m, p, b);
-    return r instanceof Error ? Promise.reject(r) : Promise.resolve(JSON.parse(JSON.stringify(r)));
+    if (r instanceof Error) return Promise.reject(r);
+    const a = window.__fake.apply(m, p, b);           // §afterSave · the yes changes the server's data
+    return Promise.resolve(JSON.parse(JSON.stringify(a !== undefined ? a : r)));
   };
   O.call = (m, p, b, h) => send(m, p, b, h);
   O.post = (p, b) => send('POST', p, b);
@@ -161,6 +174,8 @@ const fx = await page.evaluate(() => {
     const t = B.map((b) => b.trips[0]).find((x) => x.id === decodeURIComponent(mt[1]));
     return t ? { trip: JSON.parse(JSON.stringify(t)) } : {};
   };
+  // §afterSave · the fake server applies each write to these fixtures (test/ui/lib/fakeOpsApply.mjs)
+  window.__fake.use({ B, byTrip: BT, avail, closures: CL, locks: LOCKS }, { row: (b) => row(b) });
   try { localStorage.setItem('la_bt_view', 'classic'); } catch (_) {}
   return { D1, rA: rA.id, rC: rC.id, rW: rW.id, rAname: rA.name, CID, ids: B.map((b) => b.id) };
 });
@@ -185,6 +200,8 @@ const cmp = (label, L, V) => {
 const closeLegacyDlg = () => page.evaluate(() => { try { if (typeof ckReasonClose === 'function') ckReasonClose(); } catch (_) {} try { if (typeof acctModalClose === 'function') acctModalClose(); } catch (_) {} });
 
 async function legacyDay(route) {
+  await forgetLegacy(page);           // §afterSave · the server's first data, legacy holding nothing of the last save
+  await page.evaluate(() => window.laOps.locks.load());
   await goView(page, 'booking', 400);
   await page.evaluate(([dd, rr]) => { laBookingState({ tab: 'bytrip', date: dd, route: rr || null }); try { _bkV2T2Pier = 'all'; _bkV2T2Family = ''; _bkV2T2Q = ''; _bkV2T2Sort = { col: '', dir: 'asc' }; } catch (_) {}
     _bkV2.boatAssignMode = false; _bkV2.vanAssignMode = false; _bkV2.reconfirmMode = false; _bkV2LockModalOpen = false; bookingV2Render(); }, [fx.D1, route || null]);
@@ -194,6 +211,7 @@ async function legacyDay(route) {
   for (let i = 0; i < 3; i++) { await page.evaluate(() => bookingV2Render()); await page.waitForTimeout(450); }
 }
 async function vueDay(route) {
+  await forgetLegacy(page);
   await goView(page, 'booking-vue', 400);
   await page.evaluate(([dd, rr]) => window.laVue._test.byTrip(dd, rr || null), [fx.D1, route || null]);
   await page.waitForFunction((dd) => !!document.querySelector('#bkvue-host .t2-shell') && document.querySelector('#bkvue-host .bt-dmo input')?.value === dd, fx.D1, { timeout: 8000 }).catch(() => {});
@@ -223,6 +241,18 @@ const notice = (host) => page.evaluate((h) => {
   const nc = document.querySelector(h + ' .bt-notice .bt-ncb'); if (!nc) return [];
   return [...nc.children].filter((x) => !x.classList.contains('t2-hd-warn')).map((x) => N(x.innerText) + [...x.querySelectorAll('button[title]')].map((b) => ' ~ ' + b.getAttribute('title')).join(''));
 }, host);
+
+/** §afterSave · what a save can change on screen: the day's cards (t_vue7a's reading), the rows' day-action cells (rows above), each row's
+    Pay cell and the Notice */
+const pays = (host) => page.evaluate((h) => [...document.querySelectorAll(h + ' tr.t2-row')].map((tr) => {
+  const N = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+  const pay = tr.querySelector('.t2-pay'), td = pay && pay.closest('td');
+  return 'PAY ' + N(tr.querySelector('.t2-lead')?.innerText) + ' | ' + N(td ? td.innerText : '');
+}), host);
+const drawn = async (host) => (await dayCards(page, host)).concat(...(await rows(host)), (await notice(host)).map((x) => 'NC ' + x), await pays(host));
+const rowHas = (lead, x) => (a) => a.some((l) => l.startsWith(lead + ' |') && l.includes(x));
+const payIs = (lead, x) => (a) => a.some((l) => l.startsWith('PAY ' + lead + ' |') && l.includes(x));
+const has = (x) => (a) => a.some((l) => l.includes(x));
 
 console.log('[1] the day actions on screen, legacy vs Vue');
 await legacyDay();
@@ -281,11 +311,15 @@ async function sameTb(name, lead, act, opt = {}) {
   await legacyDay();
   await reset(); accept = opt.accept !== false;
   if (opt.reply) await page.evaluate((r) => { window.__reply = eval(r); }, opt.reply);
+  const after = !!opt.kind && !opt.refused && !opt.none;
+  const L0 = after ? await drawn('#bkv2-host') : null;
   await openTbOn('L', lead);
   const Lt = await dlgText();
   await act();
   await page.waitForTimeout(900);
   const Ld = dialogs.slice(), Ls = (await state()).sent, Lopen = !!(await dlgText());
+  const readL = after ? await settle(page, '#bkv2-host', { echo: true }) : false;
+  const La = after ? await drawn('#bkv2-host') : null;
   await closeLegacyDlg();
   await vueDay();
   await reset(); accept = opt.accept !== false;
@@ -296,6 +330,8 @@ async function sameTb(name, lead, act, opt = {}) {
   await act();
   await page.waitForTimeout(1100);
   const Vd = dialogs.slice(), st = await state(), Vopen = !!(await dlgText());
+  await logSkipped(page, name);
+  if (after) sameAfter(ok, name, { L0, La, Va: (await settle(page, '#bkvue-host'), await drawn('#bkvue-host')), expect: opt.expect, readL, readV: true });
   ok(Ld.join('|') === Vd.join('|'), name + ' · the same questions: ' + (Vd.join(' / ') || '(none)') + (Ld.join('|') === Vd.join('|') ? '' : '\n        legacy: ' + Ld.join(' / ')));
   if (opt.none) { ok(!Ls.length && !st.sent.length && !st.wrote.length && Vopen === Lopen, name + ' · nothing sent on either side, the dialog ' + (Vopen ? 'stays' : 'closed')); }
   else {
@@ -335,13 +371,17 @@ async function sameNotify(name, opt = {}) {
   await legacyDay();
   await reset();
   if (opt.reply) await page.evaluate((r) => { window.__reply = eval(r); }, opt.reply);
+  const after = !opt.refused, L0 = after ? await drawn('#bkv2-host') : null;
   await go('#bkv2-host'); await page.waitForTimeout(900);
   const Ls = (await state()).sent;
+  const readL = after ? await settle(page, '#bkv2-host', { echo: true }) : false, La = after ? await drawn('#bkv2-host') : null;
   await vueDay();
   await reset();
   if (opt.reply) await page.evaluate((r) => { window.__reply = eval(r); }, opt.reply);
   await go('#bkvue-host'); await page.waitForTimeout(1100);
   const st = await state();
+  await logSkipped(page, name);
+  if (after) { const readV = await settle(page, '#bkvue-host'); sameAfter(ok, name, { L0, La, Va: await drawn('#bkvue-host'), expect: opt.expect, readL, readV }); }
   ok(Ls.length > 0 && reqStr(Ls) === reqStr(st.sent), name + ' · the same request: ' + reqStr(st.sent) + (reqStr(Ls) === reqStr(st.sent) ? '' : '\n        legacy: ' + reqStr(Ls)));
   if (opt.refused) ok(!st.wrote.length && !st.reads.length && st.fails.length === 1, name + ' · refused: the red toast (' + st.fails.join(' / ') + '), nothing written or read');
   else ok(st.wrote.includes('weather') && st.reads.some((x) => /^GET \/operations\/by-trip/.test(x)) && st.reads.some((x) => /^GET \/v1\/weather-closures\/wx_7e1/.test(x)) && !st.fails.length,
@@ -355,13 +395,15 @@ async function sameLock(name, opt = {}) {
   await legacyDay(fx.rA);
   await reset();
   if (opt.reply) await page.evaluate((r) => { window.__reply = eval(r); }, opt.reply);
+  const after = !opt.refused, L0 = after ? await drawn('#bkv2-host') : null;
   await page.evaluate(() => document.querySelector('#bkv2-host [data-btlock]').click());
   await page.waitForTimeout(500);
   const Lf = await page.evaluate(() => [_bkV2LockForm.scope, _bkV2LockForm.routeId, _bkV2LockForm.date].join(' '));
   await page.evaluate(([e, d]) => { Object.assign(_bkV2LockForm, { holderType: 'office', holderName: '', qty: '3', reason: 'Walk-in hold', expiry: e ? d : '', expiryTime: e || '' }); bookingV2LockCreateSubmit(); }, [opt.exp || '', fx.D1]);
   await page.waitForTimeout(800);
   const Ls = (await state()).sent;
-  await page.evaluate(() => { _bkV2LockModalOpen = false; });
+  await page.evaluate(() => { _bkV2LockModalOpen = false; try { bookingV2Render(); } catch (_) {} });
+  const readL = after ? await settle(page, '#bkv2-host', { echo: true }) : false, La = after ? await drawn('#bkv2-host') : null;
   await vueDay(fx.rA);
   await reset();
   if (opt.reply) await page.evaluate((r) => { window.__reply = eval(r); }, opt.reply);
@@ -375,6 +417,10 @@ async function sameLock(name, opt = {}) {
   await page.click('.bkvue-lk-form [data-lkf="go"]');
   await page.waitForTimeout(1000);
   const st = await state(), open = await page.evaluate(() => !!document.querySelector('.bkvue-lk-form'));
+  await logSkipped(page, name);
+  if (after) { const readV = await settle(page, '#bkvue-host'); // the new lock shows only in the holder list, left out below: no 'legacy changed' check
+    void L0; sameAfter(ok, name, { La, Va: await drawn('#bkvue-host'), expect: opt.expect, readL, readV,
+    omit: { re: /^No seat lock on this day$|held · the holders are on the Seat Locks tab$/, why: 'the Seat Lock card holder list (Vue GAP: legacy names each holder from its own lock records, Vue shows the held seats of the server)' } }); }
   ok(Ls.length > 0 && reqStr(Ls) === reqStr(st.sent), name + ' · the same request: ' + reqStr(st.sent) + (reqStr(Ls) === reqStr(st.sent) ? '' : '\n        legacy: ' + reqStr(Ls)));
   if (opt.refused) ok(open && !st.wrote.length && st.fails.length === 1, name + ' · refused: the red toast (' + st.fails.join(' / ') + '), the form stays, nothing written');
   else ok(!open && st.wrote.includes('seat_lock') && st.reads.some((x) => /^GET \/operations\/by-trip/.test(x)), name + ' · after the yes: the form closed, wrote seat_lock, the day read again');
@@ -400,11 +446,13 @@ async function samePay(name, lead, act, opt = {}) {
   await page.evaluate(() => { if (typeof SB_INVOICES !== 'undefined') SB_INVOICES.length = 0; bookingV2Render(); });
   await reset(); accept = opt.accept !== false;
   if (opt.reply) await page.evaluate((r) => { window.__reply = eval(r); }, opt.reply);
+  const after = !!opt.kind && !!act, D0 = after ? await drawn('#bkv2-host') : null;
   await payOpen('#bkv2-host', lead); await page.waitForTimeout(400);
   const L0 = await payText();
   if (act) { await act(); await page.waitForTimeout(900); }
   const L1 = await payText(), Ld = dialogs.slice(), Ls = (await state()).sent;
   await page.evaluate(() => { try { acctModalClose(); } catch (_) {} });
+  const readL = after ? await settle(page, '#bkv2-host', { echo: true }) : false, Da = after ? await drawn('#bkv2-host') : null;
   await vueDay();
   await reset(); accept = opt.accept !== false;
   if (opt.reply) await page.evaluate((r) => { window.__reply = eval(r); }, opt.reply);
@@ -414,6 +462,8 @@ async function samePay(name, lead, act, opt = {}) {
   if (!act) { await page.evaluate(() => document.querySelector('#bkvue-pay')?.click()); return; }
   await act(); await page.waitForTimeout(1100);
   const V1 = await payText(), Vd = dialogs.slice(), st = await state();
+  await logSkipped(page, name);
+  if (after) { await page.evaluate(() => document.querySelector('#bkvue-pay')?.click()); const readV = await settle(page, '#bkvue-host'); sameAfter(ok, name, { L0: D0, La: Da, Va: await drawn('#bkvue-host'), expect: opt.expect, readL, readV }); }
   ok(Ld.join('|') === Vd.join('|'), name + ' · the same questions: ' + (Vd.join(' / ') || '(none)') + (Ld.join('|') === Vd.join('|') ? '' : '\n        legacy: ' + Ld.join(' / ')));
   if (opt.none) ok(!Ls.length && !st.sent.length && !st.wrote.length, name + ' · nothing sent on either side');
   else ok(Ls.length > 0 && reqStr(Ls) === reqStr(st.sent), name + ' · the same requests: ' + reqStr(st.sent) + (reqStr(Ls) === reqStr(st.sent) ? '' : '\n        legacy: ' + reqStr(Ls)));
@@ -443,11 +493,18 @@ for (const [name, yes, reply] of [['undo, OK', true, undoReply], ['undo, Cancel'
     await (h === '#bkv2-host' ? legacyDay() : vueDay());
     await reset(); accept = yes;
     await page.evaluate((r) => { window.__reply = eval(r); }, reply);
+    const host = h, d0 = await drawn(host);
     const hit = await page.evaluate(([hh, q]) => { const tr = [...document.querySelectorAll(hh + ' tr.t2-row')].find((t) => t.innerText.includes('Hana Partner')); const b = tr && tr.querySelector(q); if (b) b.click(); return !!b; }, [h, sel]);
     await page.waitForTimeout(900);
-    return { hit, d: dialogs.slice(), st: await state() };
+    const d = dialogs.slice(), st = await state();
+    // §afterSave · the day once read again (legacy: the change feed's echo)
+    const read = yes && name === 'undo, OK' ? await settle(page, host, { echo: host === '#bkv2-host' }) : false;
+    return { hit, d, st, d0, d1: read !== false || (yes && name === 'undo, OK') ? await drawn(host) : null, read };
   };
   const L = await run('#bkv2-host', 'button[onclick*="tcxPtUndo"]'), V = await run('#bkvue-host', '[data-wx="ptundo"]');
+  await logSkipped(page, name);
+  if (name === 'undo, OK') sameAfter(ok, name, { L0: L.d0, La: L.d1, Va: V.d1, readL: L.read, readV: V.read,
+    expect: (a) => a.some((l) => l.startsWith('Hana Partner |') && !l.includes('Sea Star') && l.includes('Choose result')) });
   ok(L.hit && V.hit && L.d.join('|') === V.d.join('|'), name + ' · the same question: ' + V.d.join(' / ') + (L.d.join('|') === V.d.join('|') ? '' : '\n        legacy: ' + L.d.join(' / ')));
   ok(reqStr(L.st.sent) === reqStr(V.st.sent) && (yes ? V.st.sent.length === 1 : !V.st.sent.length), name + ' · the same requests: ' + (reqStr(V.st.sent) || '(none)') + (reqStr(L.st.sent) === reqStr(V.st.sent) ? '' : '\n        legacy: ' + reqStr(L.st.sent)));
   ok(L.st.fails.join() === V.st.fails.join(), name + ' · the same red toast: ' + (V.st.fails.join(' / ') || '(none)') + (L.st.fails.join() === V.st.fails.join() ? '' : '\n        legacy: ' + L.st.fails.join(' / ')));

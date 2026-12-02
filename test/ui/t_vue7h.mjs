@@ -15,15 +15,20 @@
 //     สีอัตโนมัติ, Alt-click, a refusal · PATCH /v1/agents/{id} {color}.
 // [4] the chips open the same windows; what stays legacy's opens legacy By trip · no page or Vue errors.
 // (a partner booking's undo on a closed trip is t_vue7e [5c])
+// §afterSave: the fake server is the shared one (test/ui/lib/fakeOpsApply.mjs §sales): each yes changes its data (the sale, the upgrade, the
+// invoice, the agent's colour); after it, legacy's redrawn day and Vue's are compared line by line (the cards and each row's agency colour,
+// Add-on / Pay / Total cells and chip titles), and the change must show in the row it was made on.
 import fs from 'node:fs';
 import path from 'node:path';
 import { open, goView, ROOT } from './_harness.mjs';
+import { installFake, settle, sameAfter, dayCards, logSkipped } from './lib/fakeOpsApply.mjs';
 
 if (!fs.existsSync(path.join(ROOT, 'js/vue/booking-vue.js'))) { console.log('✖ js/vue/booking-vue.js missing · run npm run build:vue first'); process.exit(1); }
 
 const { page, errors, close } = await open({ width: 1900, height: 1400 });
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✖ ') + m); if (!c) fails++; };
+await installFake(page);
 
 const fx = await page.evaluate(() => {
   document.getElementById('la-login')?.remove();
@@ -66,9 +71,11 @@ const fx = await page.evaluate(() => {
     collected_at: null, collected_by: null, sold_at: T, slips: [] }, o);
   const TS0 = [sale0({ id: 'ts-1', service: 'Snorkel gear', qty: 2, unit_price: 150, total: 300, to_company: 100, commission: 200, seller: 'Nok', customer_paid: 300 }),
     sale0({ id: 'ts-2', service: 'Photos / video', unit_price: 300, total: 300, commission: 300, method: 'cot', settle: 'pending', customer_paid: 0 })];
-  let B = [], TS = [], FILES = {}, n = 0;
-  window.__resetData = () => { B = JSON.parse(JSON.stringify(B0)); TS = JSON.parse(JSON.stringify(TS0)); FILES = {}; n = 0; window.__B = B; };
-  window.__resetData();
+  // §afterSave · the server's data, by reference: the shared fake server (test/ui/lib/fakeOpsApply.mjs §sales) applies each write to it and
+  // __fake.restore() puts it back in place before each side
+  const B = JSON.parse(JSON.stringify(B0)), TS = JSON.parse(JSON.stringify(TS0)), FILES = {};
+  window.__B = B;
+  window.__resetData = () => window.__fake.restore();
   const zeroPrep = { languages: {}, veg: 0, vegan: 0, halal: 0, allergy: 0, large_luggage: 0, longtail_join: 0, longtail_charter: 0, transfer_pax: 0 };
   const row = (b) => { const t = b.trips[0]; return { booking_id: b.id, code: b.code, lead_pax: b.lead_pax, trip_id: t.id, booking_mode: 'seat', pax: H(2, 0, 0, 0), lt_join_pax: 0, lt_charter_boats: 0, transfer_pax: 0,
     other_trips: [], other_trips_pick: null, amount: 1000, pickup_time: null, pickup_time_end: null, pickup_at_pier: false, pickup_text: t.pickup_text, vehicle_line: '', special_request: '', payment_status: '' }; };
@@ -119,6 +126,11 @@ const fx = await page.evaluate(() => {
     if (p === '/v1/agents') return { agents: names.agents };
     if (p === '/v1/boats') return { boats: names.boats };
     if (p === '/v1/pickup-areas') return { areas: names.areas };
+    // §afterSave · legacy's finance store reloads after a change (30-ops-money loadAll): the invoices the bookings carry now
+    if (p === '/v1/invoices') return window.__fake.invoices(q);
+    if (p.startsWith('/v1/invoices/') && p.indexOf('/', 13) < 0 && p !== '/v1/invoices/candidates') return window.__fake.invoice(decodeURIComponent(p.slice(13))) || null;
+    if (p === '/v1/deposits') return { deposits: [] };
+    if (p === '/v1/refunds') return { refunds: [] };
     if (p === '/v1/manifest') return { ...avail, bookings: [], pending_approval: [], rescheduled_away: [] };
     if (p === '/v1/bookings/calendar') return { days: [], stats: { pax: 0, bookings: 0, confirmed: 0, confirmed_pax: 0, unconfirmed: 0, unconfirmed_pax: 0, foc_waiting_bookings: 0, avg_per_day: 0, avg_per_week: 0, weeks_in_month: 5, busiest: null, quietest: null, revenue: 0, today: null }, route_avgs: [], matrix: null };
     return null;
@@ -151,45 +163,10 @@ const fx = await page.evaluate(() => {
   O.fail = (title, e) => { window.__fails.push(title + ' · ' + (e && e.message)); };
   const w0 = O.wrote; O.wrote = (k) => { window.__wrote.push(k); return w0(k); };
   window.__err = (status, code, message) => Object.assign(new Error(message), { status, code, body: { message, code } });
-  // the fake operation-backend: a tour sale / an upgrade sale as the server keeps it, a file, a booking slip, a payment
-  const bkOf = (p) => B.find((b) => b.id === decodeURIComponent(p.split('/')[3]));
-  const fileOf = (id) => FILES[id] || { id, name: id, mime: 'application/octet-stream', size: 0 };
-  const saleFrom = (b, id, bkId, old) => {
-    const qty = b.qty, tot = Math.round(qty * b.unit_price * 100) / 100, card = b.method === 'card' ? tot : (b.split || []).filter((x) => x.method === 'card').reduce((s, x) => s + x.amount, 0);
-    const fee = Math.round(card * (b.fee_pct || 0)) / 100;
-    return Object.assign({}, old || {}, { id, booking_id: bkId, trip_date: b.trip_date || (old && old.trip_date) || null, service: b.service, qty, unit_price: b.unit_price, total: tot, to_company: b.to_company,
-      commission: Math.max(0, tot - b.to_company), seller: b.seller, method: b.method, split: b.split || null, fee_pct: b.fee_pct, fee, customer_paid: b.method === 'cot' ? 0 : tot + fee,
-      settle: b.method === 'cot' ? 'pending' : 'done', covered_by_pier: false, collected_at: null, collected_by: null, sold_at: T, slips: (b.slip_ids || []).map(fileOf) });
-  };
-  const upFrom = (x, old) => { const u = Object.assign({}, old || {}, x); u.commission = Math.max(0, (u.sell_price || 0) - (u.to_company || 0)); u.settle = u.settle || 'pending';
-    u.slips = (u.slips || []).map((s) => fileOf(s.id)); u.fee = u.method === 'card' ? Math.round((u.sell_price || 0) * (u.fee_pct || 0)) / 100 : 0; u.customer_paid = (u.sell_price || 0) + u.fee; u.at = u.at || T; return u; };
-  window.__defReply = (m, p, b) => {
-    b = b || {};
-    if (p === '/v1/attachments' && m === 'POST') { n++; const f = { id: 'att-' + n, name: b.filename, mime: b.mime, size: 1000 + n }; FILES[f.id] = f; return f; }
-    if (/^\/v1\/attachments\//.test(p)) return {};
-    if (/^\/v1\/agents\/[^/]+$/.test(p)) { const id = decodeURIComponent(p.slice(11)); const a = names.agents.find((x) => x.id === id) || { id }; return Object.assign({}, a, { color: b.color }); }
-    const bkx = bkOf(p);
-    let mm;
-    if ((mm = /\/tour-sales$/.exec(p)) && m === 'POST') { n++; const s = saleFrom(b, 'ts-n' + n, bkx.id); TS.push(s); return s; }
-    if ((mm = /\/tour-sales\/([^/]+)\/collect$/.exec(p))) { const s = TS.find((x) => x.id === mm[1]); Object.assign(s, { settle: 'done', method: 'cash', collected_at: T, customer_paid: s.total }); return s; }
-    if ((mm = /\/tour-sales\/([^/]+)$/.exec(p))) {
-      const i = TS.findIndex((x) => x.id === mm[1]);
-      if (m === 'DELETE') { TS.splice(i, 1); return {}; }
-      TS[i] = saleFrom(b, mm[1], bkx.id, TS[i]); return TS[i];
-    }
-    if (/\/upgrades$/.test(p) && m === 'POST') { const x = Object.assign({}, b); delete x.edit_anyway; bkx.upgrades.push(upFrom(x)); bkx.version++; return bkx; }
-    if ((mm = /\/upgrades\/([^/]+)$/.exec(p))) {
-      const i = bkx.upgrades.findIndex((u) => u.id === mm[1]);
-      if (m === 'DELETE') bkx.upgrades.splice(i, 1);
-      else { const x = Object.assign({}, b); delete x.edit_anyway; bkx.upgrades[i] = upFrom(x, bkx.upgrades[i]); }
-      bkx.version++; return bkx;
-    }
-    if (/\/slips$/.test(p) && m === 'POST') { n++; const s = { id: 'bs-' + n, attachment_id: b.attachment_id, added_at: T, added_by: 'Nok' }; bkx.slips.push(s); return s; }
-    if ((mm = /^\/v1\/bookings\/[^/]+\/slips\/([^/]+)$/.exec(p))) { bkx.slips = bkx.slips.filter((s) => s.id !== mm[1]); return {}; }
-    if (/\/payments$/.test(p)) return { id: 'inv-e', number: 'INV-7H3', kind: 'booking', booking_ids: ['srv-3'], status: 'paid', total: 1000, paid: 1000, balance: 0, received: 1000,
-      payments: [{ id: 'pay-1', amount: b.amount, method: b.method, slips: (b.slip_ids || []).map(fileOf) }] };
-    return {};
-  };
+  // the fake operation-backend: every write applied as the server applies it (the shared §sales handlers: a tour sale / an upgrade sale as
+  // the server keeps it, a file, a booking slip, a payment on the invoice, an agent's colour)
+  window.__defReply = (m, p, b) => { const a = window.__fake.apply(m, p, b || {}); return a !== undefined ? a : {}; };
+  window.__fake.use({ B, TS, FILES, agents: names.agents, ctr: { n: 0 } }, { now: T });
   try { localStorage.setItem('la_bt_view', 'classic'); } catch (_) {}
   return { D1, rA: rA.id };
 });
@@ -211,6 +188,8 @@ const cmp = (label, L, V) => {
 
 async function legacyDay() {
   await page.evaluate(() => { try { acctModalClose(); } catch (_) {} window.__resetData(); });
+  // §afterSave · legacy's finance store (ops/30 SB_INVOICES) holds the last save's invoices until it reads again: read the restored ones
+  await page.evaluate(() => { const M = window.laOps.money; return M && M.loaded && M.loaded() ? M.load().catch(() => null) : null; });
   await goView(page, 'booking', 400);
   await page.evaluate((dd) => {
     laBookingState({ tab: 'bytrip', date: dd, route: null }); try { _bkV2T2Pier = 'all'; _bkV2T2Family = ''; _bkV2T2Q = ''; _bkV2T2Sort = { col: '', dir: 'asc' }; } catch (_) {}
@@ -238,6 +217,21 @@ async function vueDay() {
   await page.waitForTimeout(1200);
 }
 const HOST = { L: '#bkv2-host', V: '#bkvue-host' };
+const NOLEG = (s) => String(s || '').replace(/ · opens legacy By trip/g, '').replace(/ ?↗/g, '');
+/** §afterSave · per booking row (t_vue7d's money reading): lead · the agency tab's colour · Add-on badges · Pay · Total · the chips' titles */
+const rows = (host) => page.evaluate(([h, nl]) => {
+  const N = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+  const NL = eval(nl);
+  return [...document.querySelectorAll(h + ' .t2-trip')].map((tp) => [...tp.querySelectorAll('tbody > tr.t2-row')].map((tr) => {
+    const c = tr.children, ag = c[1] && c[1].querySelector(':scope > div');
+    const col = ag ? (() => { const cs = getComputedStyle(ag); return [cs.backgroundColor, cs.borderLeftColor, cs.color].join(','); })() : '';
+    const titles = [...c[12].querySelectorAll('.t2-addoncell-badges [title]'), ...c[14].querySelectorAll('[title]')].map((x) => NL(x.getAttribute('title')));
+    return 'ROW ' + [N(c[2].querySelector('.t2-lead')?.innerText), N(c[1].innerText), col, N(c[12].querySelector('.t2-addoncell-badges')?.innerText), N(c[14].innerText), N(c[15].innerText), titles.join(' ~ ')].join(' | ');
+  }));
+}, [host, NOLEG.toString()]);
+const drawn = async (host) => (await dayCards(page, host)).concat(...(await rows(host)));
+const rowHas = (lead, s) => (a) => a.some((l) => l.startsWith('ROW ' + lead + ' |') && l.includes(s));
+const rowNot = (lead, s) => (a) => a.some((l) => l.startsWith('ROW ' + lead + ' |') && !l.includes(s));
 const WIN = { L: '#acct-modal > div', V: '#bkvue-extra > div, #bkvue-upsale > div, #bkvue-pay > div' };
 /** the open window: its words (whitespace dropped), then each field's value / checked state */
 const winText = (s) => page.evaluate((w) => {
@@ -264,15 +258,22 @@ async function same(name, lead, opener, act, opt = {}) {
     await (s === 'L' ? legacyDay() : vueDay());
     await reset(); accept = opt.accept !== false;
     if (opt.reply) await page.evaluate((r) => { window.__reply = eval(r); }, opt.reply);
+    const day0 = opt.kind ? await drawn(HOST[s]) : null;
     const hit = await rowBtn(s, lead, opener);
     await page.waitForTimeout(900);
     const w0 = await winText(s);
     const r0 = (await state()).sent.length;
     if (act) { await act(s); await page.waitForTimeout(1100); }
     const st = await state();
-    return { hit, w0, w1: await winText(s), d: dialogs.slice(), st, r0 };
+    const w1 = await winText(s);
+    // §afterSave · the day behind the window, once it has been read again and drawn
+    const read = opt.kind ? await settle(page, HOST[s], { echo: s === 'L' }) : false;
+    const day1 = opt.kind ? await drawn(HOST[s]) : null;
+    return { hit, w0, w1, d: dialogs.slice(), st, r0, day0, day1, read };
   };
   const L = await run('L'), V = await run('V');
+  await logSkipped(page, name);
+  if (opt.kind) sameAfter(ok, name, { L0: L.day0, La: L.day1, Va: V.day1, expect: opt.expect, readL: L.read, readV: V.read });
   ok(L.hit && V.hit, name + ' · the button is on both sides');
   cmp(name + ' · the window opens the same', L.w0, V.w0);
   if (!act) return { L, V };
@@ -415,6 +416,7 @@ for (const [name, act, reply] of [['a standard colour', 'p'], ['สีอัต�
   const run = async (s) => {
     await (s === 'L' ? legacyDay() : vueDay()); await reset();
     if (reply) await page.evaluate((r) => { window.__reply = eval(r); }, reply);
+    const day0 = reply ? null : await drawn(HOST[s]);
     const q = s === 'L' ? 'td.t2-ag > div[onclick*="AgentColorEdit"]' : 'td.t2-ag > div[data-agcol]';
     const hit = await page.evaluate(([h, qq, alt]) => { const tr = [...document.querySelectorAll(h + ' tr.t2-row')].find((t) => t.innerText.includes('Anna Extra')); const c = tr && tr.querySelector(qq);
       if (c) c.dispatchEvent(new MouseEvent('click', { bubbles: true, altKey: alt })); return !!c; }, [HOST[s], q, act === 'alt']);
@@ -425,9 +427,14 @@ for (const [name, act, reply] of [['a standard colour', 'p'], ['สีอัต�
     if (act === 'auto') await page.evaluate((id) => [...document.querySelectorAll(id + ' button')].find((b) => b.textContent.trim() === 'สีอัตโนมัติ').click(), pop);
     await page.waitForTimeout(900);
     const st = await state();
-    return { hit, t0, open: !!(await popText(s)), st };
+    const open = !!(await popText(s));
+    const read = reply ? false : await settle(page, HOST[s]);
+    return { hit, t0, open, st, read, day0, day1: reply ? null : await drawn(HOST[s]) };
   };
   const L = await run('L'), V = await run('V');
+  // §afterSave · the Agency cells of Anna's agent take the new colour (สีอัตโนมัติ / Alt-click: back to the colour the agent's id gives,
+  // which the fixture's agent already shows, so only the standard colour has to change legacy's day)
+  if (!reply) sameAfter(ok, name, { L0: act === 'p' ? L.day0 : undefined, La: L.day1, Va: V.day1, readL: L.read, readV: V.read });
   ok(L.hit && V.hit, name + ' · the Agency cell takes the click on both sides');
   cmp(name + ' · the popover says the same', L.t0, V.t0);
   ok(L.st.sent.length === 1 && reqStr(L.st.sent) === reqStr(V.st.sent), name + ' · the same request: ' + reqStr(V.st.sent) + (reqStr(L.st.sent) === reqStr(V.st.sent) ? '' : '\n        legacy: ' + reqStr(L.st.sent)));
