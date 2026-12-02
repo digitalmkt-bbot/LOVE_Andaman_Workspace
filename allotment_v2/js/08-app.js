@@ -59801,12 +59801,19 @@ function pkFlOpen(famId, k, td){
   var date=_poDate;
   var sum=/^_/.test(k), nat=sum?k.slice(1):k.split('_')[1], typ=sum?'':k.split('_')[0];
   var keys=sum?['ad','chd','inf','foc'].map(function(x){ return x+'_'+nat; }):[k];
-  var boats=[], nBk=0;
+  var boats=[], nBk=0, PB=null;
+  /* §pkFl2 (2026-12-02) · owner ส่งภาพ "FOC ตช 4 คน · 0 ลำ · 0 booking" · ระบบจริงเปิดโหมด operation-backend
+     pkTkData มาจากเซิร์ฟเวอร์ (ops/32-ops-park.js convBoat) · แถวลำไม่มี bks และ byNat=false เสมอ
+     → ใบจองของลำเอาจาก poBoats (รายชื่อลำ + ใบจองในเครื่อง · หัวคนเป็นของเซิร์ฟเวอร์ ops/48) · ชุดไทย/ตช เอาจาก pcPax().hasNat
+       (ops/46 คืน has_thai_passengers ของเซิร์ฟเวอร์ · ตัวเดียวกับที่ pax8 เลือก) */
+  var bksOf=function(B){ if(B.bks) return B.bks;
+    if(!PB){ PB={}; try{ (poBoats(date,_poPier)||[]).forEach(function(row){ PB[row.bid]=row.bks||[]; }); }catch(_){} }
+    return PB[B.bid]||[]; };
   (F.by||[]).forEach(function(r){
     var B=r.x.B; if(!(+(sum?(r.p8['_'+nat]):r.p8[k])||0)) return;
-    var useN=!!B.byNat;   /* ชุดเดียวกับ pax8 */
+    var useN=!!B.byNat; if(!useN){ try{ var P=pcPax(date,B.bid,_poPier); useN=!!(P&&P.hasNat); }catch(_){} }   /* ชุดเดียวกับ pax8 */
     var rows=[], tot=0;
-    (B.bks||[]).forEach(function(x){ if(x.secondary) return;
+    bksOf(B).forEach(function(x){ if(x.secondary) return;
       var R=pcPaxBk(x.b,date,x.t); if(!R) return; var S=useN?R.n:R.o;
       var v=keys.reduce(function(s,q){ return s+(+S[q]||0); },0); if(v<0.01) return;
       var c=Math.max(1,Math.round(v)); rows.push({b:x.b,t:x.t,c:c}); tot+=c; });
