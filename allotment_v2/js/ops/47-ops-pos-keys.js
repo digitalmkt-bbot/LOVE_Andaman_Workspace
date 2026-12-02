@@ -28,6 +28,8 @@
   function host(){ return document.getElementById('poskeys-host'); }
   /** The backend the POS calls: the one this app uses (01-auth-sync.js `OPS_BACKEND`). */
   function apiBase(){ return String((window.LA_CONFIG && window.LA_CONFIG.opsBackend) || 'https://operationbackend-production.up.railway.app').replace(/\/+$/, ''); }
+  // Swagger is served by operation-backend itself: the site's address (ops.loveandaman.com) passes only /v1 calls through.
+  var DOCS_URL = 'https://operationbackend-production.up.railway.app/docs';
   function agentName(id){ var a = S.agents.find(function(x){ return x.id === id; }); return a ? a.name + (a.code ? ' · ' + a.code : '') : id; }
   function day(v){ return String(v || '').slice(0, 10); }
   function when(v){ return v ? String(v).slice(0, 16).replace('T', ' ') : '—'; }
@@ -123,7 +125,7 @@
     var how = '<div style="' + card + ';background:#f7f9fc"><div style="font-weight:600;margin-bottom:6px">3 · What the POS team needs</div>'
       + '<div style="font-size:13px;color:#3d4756;line-height:1.6">Every call sends these headers:'
       + '<div style="font-family:DM Mono,monospace;font-size:12px;background:#fff;border-radius:8px;padding:8px 10px;margin:6px 0">X-Api-Key: lsk_…<br>X-Pos-Counter: PANWA-1<br>X-Cashier: &lt;staff name&gt;  (optional)</div>'
-      + 'API: <b style="font-family:DM Mono,monospace">' + esc(apiBase() || 'the operation-backend URL') + '</b> · full guide: the <b>POS</b> section of <b style="font-family:DM Mono,monospace">' + esc((apiBase() || '') + '/docs') + '</b></div></div>';
+      + 'API: <b style="font-family:DM Mono,monospace">' + esc(apiBase() || 'the operation-backend URL') + '</b> · full guide: the <b>POS</b> section of <b style="font-family:DM Mono,monospace">' + esc(DOCS_URL) + '</b></div></div>';
 
     h.innerHTML = '<div style="padding:18px 20px">' + top + made + keys + counters + how + '</div>';
   }
@@ -141,7 +143,7 @@
     dismiss: function(){ S.made = null; draw(); },
     copyMade: function(){
       if(!S.made) return;
-      copy('LOVE Andaman POS API\nAPI: ' + (apiBase() || '') + '\nGuide: ' + (apiBase() || '') + '/docs (POS section)\n'
+      copy('LOVE Andaman POS API\nAPI: ' + (apiBase() || '') + '\nGuide: ' + DOCS_URL + ' (POS section)\n'
         + 'X-Api-Key: ' + S.made.key + '\nX-Pos-Counter: <counter code, e.g. PANWA-1>\nX-Cashier: <staff name>');
     },
     createKey: function(){
