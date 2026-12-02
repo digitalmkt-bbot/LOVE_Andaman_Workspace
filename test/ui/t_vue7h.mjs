@@ -447,16 +447,16 @@ for (const [what, lead, sel, win] of [['an on-tour sale chip', 'Anna Extra', '.t
   await same(what, lead, sel, null);
   ok(await page.evaluate((w) => !!document.querySelector('#bkvue-' + w), win), what + ' opens Vue\'s window');
 }
-for (const [what, sel, payOf] of [['the pay window\'s slips (the Daily PFM slip manager)', '#bkvue-pay [data-pay="slips"]', 'Eve Pay'], ['the pay window\'s invoice document', '#bkvue-pay [data-pay="doc"]', 'Eve Pay']]) {
+// the pay window's 📎 สลิป (the slip manager) and ดูเอกสาร (the invoice document) are Vue's since 7l (t_vue7l compares them with legacy's)
+for (const [what, sel, win] of [['the pay window\'s slips (the Daily PFM slip manager)', '#bkvue-pay [data-pay="slips"]', '#bkvue-slips'], ['the pay window\'s invoice document', '#bkvue-pay [data-pay="doc"]', '#bkvue-doc']]) {
   await vueDay();
-  if (payOf) { await rowBtn('V', payOf, '.t2-pay'); await page.waitForTimeout(300); }
-  const has = await page.evaluate((s) => !!document.querySelector(s), sel);
-  if (!has) { ok(false, what + ': not found (' + sel + ')'); continue; }
-  await page.evaluate(() => { _bkV2.tab = 'cal'; _bkV2.filterDate = null; });
-  await page.evaluate((s) => document.querySelector(s).click(), sel);
-  await page.waitForTimeout(500);
-  const s2 = await page.evaluate(() => [document.querySelector('.nav-item.active')?.dataset.view, _bkV2.tab, _bkV2.filterDate].join(' '));
-  ok(s2 === 'booking bytrip ' + fx.D1, what + ' → ' + s2);
+  await rowBtn('V', 'Eve Pay', '.t2-pay'); await page.waitForTimeout(300);
+  const has = await page.evaluate((s) => { const b = document.querySelector(s); if (b) b.click(); return !!b; }, sel);
+  await page.waitForTimeout(600);
+  ok(has && await page.evaluate((w) => !!document.querySelector(w), win), what + ' opens Vue\'s window (' + win + ')');
+  await page.evaluate((w) => { const b = [...document.querySelectorAll(w + ' button')].find((x) => x.textContent.trim() === 'ปิด'); if (b) b.click(); }, win);
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { document.querySelector('#bkvue-pay button')?.click(); });
 }
 
 const real = errors.filter((e) => /^pageerror:|\[laVue\]|render failed/.test(e));

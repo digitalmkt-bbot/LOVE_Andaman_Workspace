@@ -801,6 +801,13 @@ export function fakeOpsInstall() {
     bks.forEach((x) => { x.invoice = clone(next); x.payment_state = next.status === 'paid' ? 'paid' : 'partial'; touchBk(x, c); });
     return Object.assign({ booking_ids: bks.map((x) => x.id) }, clone(next));
   });
+  // DELETE /v1/invoices/{id}/payments/{pid}/slips/{att} (operations.ts: one slip off a live payment; the file stays): the invoice (t_vue7l)
+  on('DELETE', /^\/v1\/invoices\/([^/]+)\/payments\/([^/]+)\/slips\/([^/]+)$/, (mm) => {
+    const id = dec(mm[1]), bks = B().filter((x) => x.invoice && x.invoice.id === id); if (!bks.length) return undefined;
+    const pay = (bks[0].invoice.payments || []).find((p) => p.id === dec(mm[2]) && !p.deleted_at); if (!pay || !(pay.slips || []).some((s) => s.id === dec(mm[3]))) return undefined;
+    bks.forEach((x) => { (x.invoice.payments || []).forEach((p) => { if (p.id === pay.id) p.slips = (p.slips || []).filter((s) => s.id !== dec(mm[3])); }); });
+    return mInvFull(id);
+  });
   /* ── end §sales ── */
 
   /* ── §weather · move program, reschedule, cancel-weather, refund / credit, send-to-partner (t_vue7i) ── */

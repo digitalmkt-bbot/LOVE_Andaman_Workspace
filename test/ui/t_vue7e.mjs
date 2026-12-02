@@ -515,10 +515,19 @@ console.log('[6] what stays legacy\'s opens legacy By trip on that day');
 const still = [
   // Choose result… on a notified booking (legacy tcxDlgOpen) is Vue's since 7i (t_vue7i)
   // a partner booking's undo ([5c]), the pay window's slip for this payment, + extra and ⬆ upgrade sale are Vue's since 7h (t_vue7h)
-  ['the pay window\'s slips', '#bkvue-pay [data-pay="slips"]', 'Eve Refund'],
-  ['the pay window\'s invoice document', '#bkvue-pay [data-pay="doc"]', 'Eve Refund'],
+  // the pay window's 📎 สลิป and ดูเอกสาร are Vue's since 7l (t_vue7l): they open Vue's slip window / invoice document (checked below)
   ['the Compact view', '#bkvue-host .btc-tg button[data-v="compact"]'],
 ];
+for (const [what, sel, win] of [['the pay window\'s slips', '#bkvue-pay [data-pay="slips"]', '#bkvue-slips'], ['the pay window\'s invoice document', '#bkvue-pay [data-pay="doc"]', '#bkvue-doc']]) {
+  await vueDay();
+  await payOpen('#bkvue-host', 'Eve Refund'); await page.waitForTimeout(300);
+  const has = await page.evaluate((s) => { const b = document.querySelector(s); if (b) b.click(); return !!b; }, sel);
+  await page.waitForTimeout(600);
+  ok(has && await page.evaluate((w) => !!document.querySelector(w), win), what + ' opens Vue\'s window (' + win + ')');
+  await page.evaluate((w) => { const b = [...document.querySelectorAll(w + ' button')].find((x) => x.textContent.trim() === 'ปิด'); if (b) b.click(); }, win);
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { document.querySelector('#bkvue-pay button')?.click(); });
+}
 for (const [what, sel, payOf] of still) {
   await vueDay();
   if (payOf) { await payOpen('#bkvue-host', payOf); await page.waitForTimeout(300); }
