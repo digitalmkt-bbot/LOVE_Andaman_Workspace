@@ -72,6 +72,7 @@
     var path = '/operations/trip-ops/' + enc(tripId) + '/checkins/' + enc(target.kind) + '/' + enc(target.slot) + (action ? '/' + action : '');
     return O.queue(function(){ return O.call(method, path, body === undefined ? {} : body); }).then(function(res){
       if(res && res.trip && compat().mergeTripOperations) compat().mergeTripOperations(b, date, res.trip);
+      if(res && res.trip) freshMark(b, date, res.trip);
       ownMark(b);
       O.wrote('trip-checkin');
       return { res: res, warnings: (res && Array.isArray(res.warnings)) ? res.warnings : [] };
@@ -92,6 +93,43 @@
     if(!o || o.n <= 0 || Date.now() - o.at > 15000) return false;
     o.n--; return true;
   };
+
+  /* §ckFresh (2026-12-02) · owner: "กด Status เป็น checking แล้ว บาง booking เด้งกลับเป็น Standby" (morning check-in 2 Dec).
+     A check-in answer does not move the booking's version or updated_at (day-of writes keep their own tables), so the version
+     guard in _opsBookingMerge / mergeInto cannot tell a copy read BEFORE the tick from one read after it. Marking "driver
+     arrived" re-reads the whole day at once (van-arrivals PUT → bookingV2EnsureOpsRange refresh, ~0.5-0.9 s + parse) and the
+     staff tick the van's rows within those seconds: the day's copy landed after the tick's answer and put the row back to
+     Standby (Railway log 2 Dec: veh32 arrived 07:05:49, its row ticked 07:05:52, ticked "again" 07:40 = the server unticked it).
+     Each answer is kept for FRESH_MS and put back over any booking copy merged in that time; a read that starts later
+     than that carries the tick itself. */
+  var FRESH_MS = 15000, fresh = {};
+  function freshMark(b, date, trip){
+    var now = Date.now(), tid = trip && trip.id; if(!tid) return;
+    [b && b.opsId, b && b.id].forEach(function(id){ if(!id) return; var m = fresh[id] = fresh[id] || {}; m[tid] = { at: now, date: date, trip: trip }; });
+  }
+  O.ckFreshReapply = function(bk){
+    if(!bk) return false;
+    var m = fresh[bk.opsId] || fresh[bk.id]; if(!m) return false;
+    var now = Date.now(), done = false;
+    Object.keys(m).forEach(function(tid){
+      var e = m[tid];
+      if(now - e.at > FRESH_MS){ delete m[tid]; return; }
+      if(compat().mergeTripOperations){ compat().mergeTripOperations(bk, e.date, e.trip); done = true; }
+    });
+    return done;
+  };
+
+  /* §ckIntent · the server's check-in command is a toggle (a second press unticks). A row drawn from an old copy shows Standby
+     while the server already has it ticked, and picking "Check-in" then UNticked it (log 2 Dec 07:40:31-07:41:05: four rows
+     unticked, then ticked again 8 s later by hand). The press means "make it what it does not show": when the server's record
+     of that very slot answers the other way, send the press once more. */
+  function slotTicked(trip, kind){
+    var t = compat().parseCheckinKindAndSlot ? compat().parseCheckinKindAndSlot(kind) : { kind: String(kind).indexOf('pier') === 0 ? 'pier' : 'van', slot: 0 };
+    var list = trip && trip.operations && trip.operations.checkins && trip.operations.checkins[t.kind];
+    if(!Array.isArray(list)) return null;
+    var rec = list.filter(function(r){ return r && +(r.slot || 0) === t.slot; })[0];
+    return rec ? !!rec.checked_in_at : false;
+  }
 
   function refuse(title, e){ O.fail(title, e); return null; }
 
@@ -125,6 +163,10 @@
     }
     var wasTicked = !!cur.at;
     return send(b, date, kind, 'POST', 'check-in', {}).then(function(r){
+      var now = slotTicked(r.res && r.res.trip, kind);
+      if(now === wasTicked) return send(b, date, kind, 'POST', 'check-in', {});   // §ckIntent · the screen was behind the server
+      return r;
+    }).then(function(r){
       var owed = !wasTicked && isPier && !skipPay && (r.warnings || []).filter(function(w){ return w.code === 'pay_owed'; })[0];
       if(owed) return payOwedAsk(b, bkId, date, kind, r);
       redraw(kind); warn(bkId, date, kind, r.warnings, { skipPay: skipPay }); return r.res;

@@ -169,10 +169,26 @@
     });
   }
 
+  /* §ovnMealId (2026-12-02) · an imported booking is "lg_" + its legacy code on the server (lg_BK-26114614-EE4Q),
+     while the screen knows it by the legacy code (BK-26114614-EE4Q). The PUT named the legacy code, so the server
+     answered 404 "ไม่พบการจอง" and the kitchen sheet stayed locked; and meal_overnight comes back keyed by the server
+     id, so a saved choice read as "ยังไม่ระบุ". The PUT now names the server id and the read looks under both ids. */
+  function bookings(){ return (typeof SB_BOOKINGS !== 'undefined' && Array.isArray(SB_BOOKINGS)) ? SB_BOOKINGS : []; }
+  function serverBkId(id){
+    var b = bookings().filter(function(x){ return x && (x.id === id || x.opsId === id); })[0];
+    return (b && b.opsId) ? String(b.opsId) : String(id == null ? '' : id);
+  }
+  wrap('pckMealOvnOf', function(orig, date, bid, bkId){
+    var v = orig(date, bid, bkId);
+    if(v) return v;
+    var sid = serverBkId(bkId);
+    return sid !== String(bkId) ? orig(date, bid, sid) : v;
+  });
+
   wrap('pckMealOvnSet', function(orig, date, bid, bkId, v){
     if(typeof window.laGuardEdit === 'function' && !window.laGuardEdit('operations')) return undefined;
     var include = (v === 'in' || v === 'out') ? v : null;
-    return actualWrite(date, bid, 'PUT', '/meal-overnight/' + enc(bkId), { include: include }).then(function(j){
+    return actualWrite(date, bid, 'PUT', '/meal-overnight/' + enc(serverBkId(bkId)), { include: include }).then(function(j){
       applyActual(date, bid, j);
       O.wrote('trip-actual');
       redrawPier();
