@@ -133,6 +133,13 @@
     var c = cellOf(v.id, date);
     return (c && c.zone_on) ? c.zone_on : undefined;
   });
+  /* §retOpenVans · a van is "opened" that day when the month matrix puts it on a programme or it already has a job */
+  wrapGlobal('_vehOpenOn', function(orig, self, v, date){
+    if(!v || !date) return undefined;
+    var c = cellOf(v.id, date);
+    if(!c) return undefined;
+    return !!((c.route_ids && c.route_ids.length) || c.jobs > 0);
+  });
   wrapGlobal('_vehUsableOn', function(orig, self, v, date){
     if(!v || !date) return undefined;
     var c = cellOf(v.id, date);
