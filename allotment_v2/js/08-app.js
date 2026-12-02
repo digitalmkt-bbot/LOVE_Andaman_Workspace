@@ -3064,7 +3064,7 @@ function _bkBE(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&
 try { bookingV2LockExpireSweep(); } catch(e){}
 
 // ── Seat Locks · management tab (Step 3b) ──
-let _bkV2LockForm = { scope:'day', routeId:'', date:'', dateFrom:'', dateTo:'', dow:[], monthFrom:'', monthTo:'', holderType:'agent', holderId:'', holderName:'', qty:'', reason:'', expiry:'', releaseDaysBefore:'1', releaseTime:'18:00' };
+let _bkV2LockForm = { scope:'day', routeId:'', date:'', dateFrom:'', dateTo:'', dow:[], monthFrom:'', monthTo:'', holderType:'agent', holderId:'', holderName:'', qty:'', reason:'', expiry:'', expiryTime:'', releaseDaysBefore:'1', releaseTime:'18:00' };
 // §lkBulkUI · สถานะของหน้ารายการ · ค้นหา / กรอง / จัดกลุ่ม
 // §lkTomorrow · dayOff เริ่มที่ 1 = พรุ่งนี้ · ของวันนี้ถูกจัดการไปหมดแล้ว
 let _bkV2LockUI = { q:'', route:'', holder:'', scope:'', st:'active', grp:'holder', open:{}, dayOff:1 };

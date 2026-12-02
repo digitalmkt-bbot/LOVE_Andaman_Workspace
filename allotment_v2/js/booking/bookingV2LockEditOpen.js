@@ -18,7 +18,7 @@ function bookingV2LockEditOpen(id){
     dow: Array.isArray(l.dow)?l.dow.slice():[],
     holderType: l.holderType||'office',
     holderId: l.holderId||'', holderName: (l.holderType==='agent')?nm:'',
-    qty: String(l.qty||''), reason: l.reason||'', expiry: l.expiry||'',
+    qty: String(l.qty||''), reason: l.reason||'', expiry: l.expiry||'', expiryTime: l.expiryTime||'',
     releaseDaysBefore: (l.releaseDaysBefore==null?'':String(l.releaseDaysBefore)),
     releaseTime: l.releaseTime||'' };
   _bkV2LockEditId = id;

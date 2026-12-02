@@ -1971,7 +1971,7 @@ function bookingV2RenderTab2(){
         + `<td class="t2-c">${_dash}</td>`
         + `<td class="t2-c">${_dash}</td><td class="t2-c">${_dash}</td><td class="t2-c">${_dash}</td>`
         + `<td>${_od?`<span class="lkrule lkover" title="${laT('เลยวันที่ตั้งไว้แล้ว แต่เรือยังถูกกันทั้งลำ')}">&#9888; ${laT('เลยกำหนด')}</span>`
-                   :(l.expiry?`<span class="lkrule" title="${laT('หมดอายุ')} ${esc(l.expiry)}" style="display:inline-block;max-width:100%;white-space:normal;line-height:1.35">${laT('หมดอายุ')} ${esc(l.expiry)}</span>`:_dash)}</td>`
+                   :(l.expiry?`<span class="lkrule" title="${laT('หมดอายุ')} ${esc(bookingV2LockExpTxt(l))}" style="display:inline-block;max-width:100%;white-space:normal;line-height:1.35">${laT('หมดอายุ')} ${esc(bookingV2LockExpTxt(l))}</span>`:_dash)}</td>`
         + (vanMode?`<td class="t2-c">${_dash}</td>`:'')
         + `<td class="t2-pk"><span class="lkwait lkclip" title="${esc(_story)}">${esc(_story)}</span>${_noteHtml}</td>`
         + `<td class="t2-c">${_dash}</td>`

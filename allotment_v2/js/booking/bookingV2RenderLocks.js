@@ -106,7 +106,7 @@ function bookingV2RenderLocks(){
       else if(diff<=0) relHtml=`<span style="font-size:10.5px;font-weight:700;color:#A32D2D;background:#FDECEA;border-radius:6px;padding:2px 8px" title="เลยเวลาที่ตั้งไว้แล้ว แต่ที่นั่งยังถูกกันอยู่ · กดปล่อยเพื่อคืนเข้า pool">เลยกำหนด · ยังกันอยู่</span>`;
       else if(diff<=48*3600e3) relHtml=`<span style="font-size:10.5px;font-weight:700;color:#A05A1A;background:#FBEFD9;border-radius:6px;padding:2px 8px">อีก ${Math.max(1,Math.round(diff/3600e3))} ชม.</span>`;
       else relHtml=`<span style="font-size:10.5px;color:var(--ink-soft)">${cut.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})} ${String(cut.getHours()).padStart(2,'0')}:${String(cut.getMinutes()).padStart(2,'0')}</span>`;
-    } else relHtml=`<span style="font-size:10.5px;color:var(--ink-soft)">${l.expiry?('หมดอายุ '+esc(l.expiry)):'—'}</span>`;
+    } else relHtml=`<span style="font-size:10.5px;color:var(--ink-soft)">${l.expiry?('หมดอายุ '+esc(bookingV2LockExpTxt(l))):'—'}</span>`;
     const released = bookingV2LockRoundReleased(l,_dayStr);
     return `<tr>
       <td style="${td2};font-weight:700"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${bookingV2LockHolderColor(l)};margin-right:7px;vertical-align:0"></span>${esc(bookingV2LockHolderName(l))}</td>
@@ -142,7 +142,7 @@ function bookingV2RenderLocks(){
       <td style="${td2};text-align:center;font-family:'DM Mono',monospace;font-weight:700;color:#6B289A">${cap} ที่</td>
       <td style="${td2}">${od
         ? `<span style="font-size:10.5px;font-weight:700;color:#A32D2D;background:#FDECEA;border-radius:6px;padding:2px 8px" title="เลยวันที่ตั้งไว้แล้ว แต่เรือยังถูกกันทั้งลำ">เลยกำหนด · ยังกันอยู่</span>`
-        : `<span style="font-size:10.5px;color:var(--ink-soft)">หมดอายุ ${esc(l.expiry||'—')}</span>`}</td>
+        : `<span style="font-size:10.5px;color:var(--ink-soft)">หมดอายุ ${esc(bookingV2LockExpTxt(l)||'—')}</span>`}</td>
       <td style="${td2};text-align:right;padding-right:14px;white-space:nowrap">
         <button onclick="bookingV2BoatLockToCharter('${l.id}')" title="เปิดฟอร์มจองเหมาลำ กรอกให้ล่วงหน้าจากใบล็อกนี้" style="font-family:inherit;font-size:11px;font-weight:700;color:#fff;background:#6B289A;border:1px solid #6B289A;border-radius:7px;padding:4px 9px;cursor:pointer;margin-right:5px">เหมาลำ</button>
         <button onclick="bookingV2BoatLockEditOpen('${l.id}')" title="แก้ผู้ถือ วันหมดอายุ หมายเหตุ หรือย้ายวัน/ลำ" style="font-family:inherit;font-size:11px;font-weight:600;color:#2A5EA8;background:#EAF1FB;border:1px solid #C3D8F2;border-radius:7px;padding:4px 9px;cursor:pointer;margin-right:5px">แก้ไข</button>
@@ -328,7 +328,7 @@ function bookingV2RenderLocks(){
     const _pd1 = (!isBulk && _pds.length) ? _pds[0] : null;
     const _pd1Free = _pd1 ? bookingV2LockFreeOn(l.routeId, _pd1.date, null) : 0;
     const _pd1Can = _pd1 ? ((_pd1Free==null) ? _pd1.n : Math.min(_pd1.n, _pd1Free)) : 0;
-    const relTxt = bookingV2LockCutoffLabel(l) || (l.expiry ? ('หมดอายุ '+l.expiry) : '—');
+    const relTxt = bookingV2LockCutoffLabel(l) || (l.expiry ? ('หมดอายุ '+bookingV2LockExpTxt(l)) : '—');
     const subChip = hasKids ? `<span style="font-size:9px;font-weight:700;color:#534AB7;background:#EEEDFE;padding:1px 6px;border-radius:5px">${kids.length} ย่อย</span>` : '';
     const btn = (fn,lbl,col,bg,bd)=>`<button onclick="${fn}" style="font-family:inherit;font-size:11px;font-weight:600;color:${col};background:${bg};border:1px solid ${bd};border-radius:7px;padding:4px 9px;cursor:pointer">${lbl}</button>`;
     const acts = `<div style="display:flex;gap:5px;justify-content:flex-end;white-space:nowrap">`
