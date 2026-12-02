@@ -1,20 +1,21 @@
 <!-- §vue7e · the Pay chip's window (legacy bookingV2RowPayAction in acctModal's frame): its markup, inline styles and words. Issue the
      invoice / record a payment emit to the tab, which sends them as ops/30 does (payDialog.ts). §vue7h: แนบสลิปการรับเงินนี้ is Vue's
-     (the files go up and are linked to the booking as ops/38 does; the payment names them). The slip window (📎 สลิป) and the invoice
-     document are legacy's windows (↗ opens legacy By trip on this day). -->
+     (the files go up and are linked to the booking as ops/38 does; the payment names them). §vue7l: 📎 สลิป opens Vue's slip window
+     (SlipsDialog, slips.ts; its count is the server's two lists, slipN, read by the tab) and ดูเอกสาร Vue's invoice document (InvDocDialog). -->
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { slipList, type PaySlip, type PayView } from './payDialog';
+import { slipBtn } from './slips';
 
-const props = defineProps<{ view: PayView; busy: boolean; slips: PaySlip[]; uploading: boolean }>();
-const emit = defineEmits<{ (e: 'close'): void; (e: 'create'): void; (e: 'record', amount: string | number, method: string): void; (e: 'legacy', what: string): void; (e: 'slips', files: File[]): void }>();
+const props = defineProps<{ view: PayView; busy: boolean; slips: PaySlip[]; uploading: boolean; slipN: number | null }>();
+const emit = defineEmits<{ (e: 'close'): void; (e: 'create'): void; (e: 'record', amount: string | number, method: string): void; (e: 'manager'): void; (e: 'doc'): void; (e: 'slips', files: File[]): void }>();
+const SB = computed(() => slipBtn(props.slipN || 0));
 function pick(ev: Event): void { const inp = ev.target as HTMLInputElement; const fs = Array.from(inp.files || []); inp.value = ''; if (fs.length) emit('slips', fs); }
 const amt = ref<string | number>('');
 const method = ref('transfer');
 watch(() => (props.view.body.kind === 'inv' ? props.view.body.invId + '|' + props.view.body.bal : ''), () => {
   if (props.view.body.kind === 'inv') amt.value = String(Math.round(props.view.body.bal));
 }, { immediate: true });
-const SLIP = 'background:#F6FAFE;border:1px solid #CFE0EF;color:#185FA5;font-family:inherit;font-size:12px;font-weight:600;padding:9px 14px;border-radius:9px;cursor:pointer';
 </script>
 
 <template>
@@ -24,7 +25,7 @@ const SLIP = 'background:#F6FAFE;border:1px solid #CFE0EF;color:#185FA5;font-fam
       <div style="padding:16px 20px">
         <template v-if="view.body.kind === 'b2c'">
           <div style="font-size:12px;color:var(--fd-ink-soft);margin-bottom:12px">Booking นี้เป็น B2C (ไม่มี agent) — จัดการชำระเงินที่หน้า Accounting หรือ booking detail</div>
-          <button data-pay="slips" title="ดู / แนบ / ลบสลิปการชำระของใบนี้ · opens legacy By trip" :style="SLIP" @click="emit('legacy', 'slips')">&#128206; สลิป ↗</button>
+          <button data-pay="slips" title="ดู / แนบ / ลบสลิปการชำระของใบนี้" :data-slip-n="slipN ?? ''" :style="SB.style" @click="emit('manager')">{{ SB.text }}</button>
         </template>
         <template v-else-if="view.body.kind === 'none'">
           <div v-if="view.body.b2cLine" style="font-size:12px;margin-bottom:8px">{{ view.body.b2cLine }} <span style="color:var(--fd-ink-soft)">(ยอดระดับ order)</span></div>
@@ -46,8 +47,8 @@ const SLIP = 'background:#F6FAFE;border:1px solid #CFE0EF;color:#185FA5;font-fam
           </template>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button v-if="view.body.bal > 0" data-pay="record" :disabled="busy" style="background:#0F7A5A;color:#fff;border:none;font-family:inherit;font-size:12px;font-weight:600;padding:9px 16px;border-radius:9px;cursor:pointer" @click="emit('record', amt, method)">บันทึกรับเงิน</button>
-            <button data-pay="doc" title="opens legacy By trip" style="background:#fff;border:1px solid var(--fd-line);color:var(--fd-ink);font-family:inherit;font-size:12px;padding:9px 14px;border-radius:9px;cursor:pointer" @click="emit('legacy', 'invoice document')">ดูเอกสาร ↗</button>
-            <button data-pay="slips" title="ดู / แนบ / ลบสลิปการชำระของใบนี้ · opens legacy By trip" :style="SLIP" @click="emit('legacy', 'slips')">&#128206; สลิป ↗</button>
+            <button data-pay="doc" style="background:#fff;border:1px solid var(--fd-line);color:var(--fd-ink);font-family:inherit;font-size:12px;padding:9px 14px;border-radius:9px;cursor:pointer" @click="emit('doc')">ดูเอกสาร</button>
+            <button data-pay="slips" title="ดู / แนบ / ลบสลิปการชำระของใบนี้" :data-slip-n="slipN ?? ''" :style="SB.style" @click="emit('manager')">{{ SB.text }}</button>
           </div>
         </template>
       </div>

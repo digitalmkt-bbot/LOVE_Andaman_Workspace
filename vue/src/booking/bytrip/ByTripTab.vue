@@ -99,6 +99,10 @@ import WxPanel from './WxPanel.vue';
 import PartnerEditor from './PartnerEditor.vue';
 import { finalText } from './vans';
 import { pierName } from './upgrades';
+import * as SL from './slips';
+import SlipsDialog from './SlipsDialog.vue';
+import * as ID from './invDoc';
+import InvDocDialog from './InvDocDialog.vue';
 
 const ui = useBookingUi();
 const st = useByTrip();
@@ -572,6 +576,74 @@ async function paySlipAdd(files: File[]): Promise<void> {
     payUp.value++;
     try { const s = await PD.attachSlip(pio, bkId, f); if (s) paySlips.value = { ...paySlips.value, [bkId]: [...(paySlips.value[bkId] || []), s] }; } finally { payUp.value--; }
   }));
+  void loadPaySlipN();
+}
+/* §vue7l · the Pay window's 📎 สลิป (slips.ts, legacy pfmViewSlips as ops/38 runs it) and ดูเอกสาร (invDoc.ts, legacy acctOpenDoc) */
+const slio = SL.slipsIO(pio);
+/** the booking's live invoice as the window knows it (the one the server last answered, else the booking's own) */
+function payInvId(bkId: string, inv?: SrvInvoice | null): string | null {
+  const b = bookingOf(bkId); const iv = inv !== undefined ? inv : (b && b.invoice && b.invoice.id && b.invoice.status !== 'void' ? b.invoice : null);
+  return (iv && iv.id) || null;
+}
+/** the button's count (legacy bookingV2PaySlipBtn over laPaySlips): the server's two lists, read when the window opens and after its saves */
+const paySlipN = ref<number | null>(null);
+async function loadPaySlipN(): Promise<void> {
+  const m = payDlg.value; if (!m) return;
+  const r = await SL.loadSlips(slio, m.bkId, payInvId(m.bkId, m.inv));
+  if (payDlg.value && payDlg.value.bkId === m.bkId) paySlipN.value = r.rows.length;
+}
+watch(() => (payDlg.value ? payDlg.value.bkId + '|' + (payDlg.value.inv ? payDlg.value.inv.id + ':' + payDlg.value.inv.paid : '') : ''), (k) => { paySlipN.value = null; if (k) void loadPaySlipN(); });
+const slipDlg = ref<{ bkId: string; invId: string | null; rows: SL.SlipRow[]; bkSlips: SL.SrvBkSlip[]; payments: SL.SrvPayment[]; bk: SrvBooking } | null>(null);
+const slipVM = computed(() => (slipDlg.value ? SL.slipsVM(slipDlg.value.bk, slipDlg.value.rows) : null));
+async function slipRead(bkId: string, invId: string | null): Promise<void> {
+  const r = await SL.loadSlips(slio, bkId, invId);
+  const m = slipDlg.value; if (!m || m.bkId !== bkId) return;
+  slipDlg.value = { ...m, rows: r.rows, bkSlips: ((r.bk && r.bk.slips) || []) as SL.SrvBkSlip[], payments: r.payments, bk: (r.bk as unknown as SrvBooking) || m.bk };
+}
+/** legacy bookingV2PaySlipsOpen: the Pay window closes, the slip window opens on the booking */
+async function openSlips(): Promise<void> {
+  const m = payDlg.value, b = m ? bookingOf(m.bkId) : null; if (!m || !b) return;
+  const invId = payInvId(m.bkId, m.inv);
+  payDlg.value = null;
+  slipDlg.value = { bkId: b.id, invId, rows: [], bkSlips: [], payments: [], bk: b };
+  await slipRead(b.id, invId);
+}
+/** legacy pfmSlipsClose: back to the Pay window of that booking (its count read again) */
+function closeSlips(): void {
+  const m = slipDlg.value; slipDlg.value = null;
+  if (m && bookingOf(m.bkId)) payDlg.value = { bkId: m.bkId };
+}
+async function slipAdd(files: File[]): Promise<void> {
+  const m = slipDlg.value; if (!m) return;
+  const res = await Promise.all(files.map((f) => SL.addSlip(pio, m.bkId, f)));
+  if (res.some(Boolean)) await slipRead(m.bkId, m.invId);
+}
+async function slipDel(id: string): Promise<void> {
+  const m = slipDlg.value; if (!m) return;
+  const row = m.rows.find((x) => x.id === id); if (!row) return;
+  if (await SL.removeSlip(pio, m.bkId, m.invId, row, m.bkSlips, m.payments)) await slipRead(m.bkId, m.invId);
+}
+const docDlg = ref<{ invId: string; mode: 'invoice' | 'receipt'; doc: ID.InvoiceDoc | null; rec: ID.ReceiptDoc | null; hasPay: boolean } | null>(null);
+/** legacy acctOpenDoc(invId, 'invoice'): the invoice, its customer, the head and its lines' bookings, read from the server */
+async function openDoc(): Promise<void> {
+  const m = payDlg.value, v = payView.value; if (!m || !v || v.body.kind !== 'inv') return;
+  const invId = v.body.invId;
+  docDlg.value = { invId, mode: 'invoice', doc: null, rec: null, hasPay: false };
+  try {
+    const inv = await api.get<ID.SrvInvoiceFull>('/v1/invoices/' + encodeURIComponent(invId));
+    if (!inv || !inv.id) throw new Error('Invoice ' + invId + ' not found');
+    const [agent, head] = await Promise.all([
+      inv.agent_id ? api.get<ID.DocAgent>('/v1/agents/' + encodeURIComponent(inv.agent_id)).catch(() => null) : Promise.resolve(null),
+      api.get<{ value?: ID.InvHead }>('/v1/config/inv_cfg').catch(() => null),
+    ]);
+    const ids = [...new Set((inv.lines || []).filter((l) => l && !l.removed_at && l.booking_id).map((l) => String(l.booking_id)))];
+    const bks: Record<string, ID.DocBk | null> = {};
+    await Promise.all(ids.map(async (id) => { bks[id] = ID.docBk(bookingOf(id) || await api.get<SrvBooking>('/v1/bookings/' + encodeURIComponent(id)).catch(() => null)); }));
+    const hd: ID.InvHead = (head && head.value) || { seller: {}, contact: {}, bank: {} };
+    if (docDlg.value && docDlg.value.invId === invId) {
+      docDlg.value = { ...docDlg.value, doc: ID.invoiceDoc(inv, agent, hd, bks), rec: ID.receiptDoc(inv, agent), hasPay: ID.livePays(inv).length > 0 };
+    }
+  } catch (e) { api.fail('Could not open the invoice', e); docDlg.value = null; }
 }
 /** legacy's check-in buttons: the van / pier check-in pages (nav, as legacy's onclick) */
 function goCheckin(view: string): void { try { window.nav?.(document.querySelector('[data-view=' + view + ']')); } catch (e) { console.warn('[laVue] open check-in page failed', e); } }
@@ -1222,7 +1294,11 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
       @close="exDlg = null" @form="(f) => exSet('form', f)" @pay="(p) => exSet('pay', p)" @slip="exSlip" @rmslip="exRmSlip" @save="exSave" @edit="exEdit" @cancel="exCancel" @del="exDel" @collect="exCollect" />
     <UpSaleDialog v-if="usDlg && usBk" :code="codeOf(usBk)" :list="usList" :form="usDlg.form" :pay="usDlg.pay" :busy="usBusy" :sellers="sellers" :upload="upload"
       @close="usDlg = null" @form="(f) => usSet('form', f)" @pay="(p) => usSet('pay', p)" @slip="usSlip" @rmslip="usRmSlip" @save="usSave" @edit="usEdit" @cancel="usCancel" @del="usDel" />
-    <PayDialog v-if="payDlg && payView" :view="payView" :busy="payBusy" :slips="paySlips[payDlg.bkId] || []" :uploading="payUp > 0" @slips="paySlipAdd" @close="payDlg = null" @create="payCreate" @record="payRecord" @legacy="(w) => { payDlg = null; legacy(w); }" />
+    <PayDialog v-if="payDlg && payView" :view="payView" :busy="payBusy" :slips="paySlips[payDlg.bkId] || []" :uploading="payUp > 0" :slip-n="paySlipN" @slips="paySlipAdd" @close="payDlg = null" @create="payCreate" @record="payRecord"
+      @manager="openSlips" @doc="openDoc" />
+    <SlipsDialog v-if="slipDlg && slipVM" :vm="slipVM" @close="closeSlips" @add="slipAdd" @del="slipDel" />
+    <InvDocDialog v-if="docDlg" :mode="docDlg.mode" :doc="docDlg.doc" :rec="docDlg.rec" :has-pay="docDlg.hasPay" @close="docDlg = null" @mode="(md) => { if (docDlg) docDlg = { ...docDlg, mode: md }; }"
+      @legacy="(w) => { docDlg = null; payDlg = null; legacy(w); }" />
     <StopDialog v-if="stopDlg" :form="stopDlg" :areas="stopAreas" :busy="stopBusy" @close="stopDlg = null" @save="saveStopDlg" @remove="removeStopDlg" />
     <VanSplitDialog v-if="splitDlg" :form="splitDlg" :busy="splitBusy" @close="splitDlg = null" @set="splitSetK" @apply="splitApply" />
     <TurnBackDialog v-if="tbDlg" :form="tbDlg.form" :head="tbDlg.head" :has="tbDlg.has" :busy="tbBusy" @close="tbDlg = null" @save="saveTb" @remove="removeTb" />

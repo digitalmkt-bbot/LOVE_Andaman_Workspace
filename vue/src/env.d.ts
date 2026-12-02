@@ -86,5 +86,9 @@ interface Window {
   laGuardEdit?: (area: string) => boolean;
   /** 08-app.js · the Love Andaman tab logo (a data URL) · §vue7i: a b2c_ booking's Agency cell draws legacy's tab with it (laAgencyTabInner) */
   LA_LOGO_TAB?: string;
+  /** 08-app.js · the full Love Andaman logo (a data URL) · §vue7l: the invoice document draws it in its head and Stamp box, as acctInvoiceDocHtml */
+  LA_LOGO_FULL?: string;
+  /** 08-app.js · legacy's invoice print rules; Vue only reads its stylesheet text from it (core/legacyCss.ts docPrintCss, §vue7l) */
+  _acctInjectPrintCSS?: (...args: unknown[]) => unknown;
   laAskSheet?: (o: { title: string; body: string; okLabel: string; color?: string; noLabel?: string; cancelLabel?: string; onYes: () => void; onNo?: () => void; onCancel?: () => void }) => void;
 }

@@ -86,3 +86,20 @@ export function salesHeadCss(src?: string): string {
   if (src === undefined) shCached = text;
   return text;
 }
+
+/* §vue7l · the invoice document's print rules: the one string legacy's _acctInjectPrintCSS puts in <style id="acct-print-style">
+   (`st.textContent='…'`), read out of the function's own source, its ids / class renamed to Vue's document window (#bkvue-doc,
+   #bkvue-doc-sheet, body.bkvue-printing) so the two windows never share them. */
+let docCached: string | null = null;
+export function docPrintCss(src?: string): string {
+  if (src === undefined && docCached !== null) return docCached;
+  let text = '';
+  try {
+    const s = src ?? (typeof window._acctInjectPrintCSS === 'function' ? Function.prototype.toString.call(window._acctInjectPrintCSS) : '');
+    const a = s.indexOf('textContent');
+    const m = a >= 0 ? /textContent\s*=\s*(['"`])((?:(?!\1)[^\\]|\\.)*)\1/.exec(s.slice(a)) : null;
+    if (m) text = m[2].replace(/\\(.)/g, '$1').split('acct-doc-modal').join('bkvue-doc').split('acct-doc-sheet').join('bkvue-doc-sheet').split('acct-printing').join('bkvue-printing');
+  } catch { text = ''; }
+  if (src === undefined) docCached = text;
+  return text;
+}
