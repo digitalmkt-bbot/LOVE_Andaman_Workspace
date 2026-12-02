@@ -707,6 +707,7 @@
     // §opsApprovals · the local copy stays only where the server has no entry of that kind
     approvalsInto(bk, ob, { approval: keep.approval, focApproval: keep.focApproval });
     focPlaceholder(bk);
+    if(O.ckFreshReapply) O.ckFreshReapply(bk);   // §ckFresh (36-ops-checkin-cmds.js) · a check-in answered in the last seconds beats this copy
     return bk;
   }
 
