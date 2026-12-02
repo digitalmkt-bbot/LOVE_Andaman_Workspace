@@ -13,6 +13,7 @@ import { boatCap, boatLoad, selOptions, splitsOn, upgradeOn } from './boats';
 import { dragOrder, finalText, groupsOf, ownPick, partTime, retOptions, retPool, vanOptions, vanRef, type Opt } from './vans';
 import { moneyChips, moneyOf, type ChipVM, type MoneyVM } from './money';
 import { ckBadge, ckLeft, ckLost, pierAt, tbBadge, tbOf, tbPending, vanAt, wxCell, type CkBadge, type WxCell } from './dayActs';
+import { vanMembers, vanUpgOf } from './upgrades';
 
 export const RELEASED = ['cancelled', 'cancelled_weather', 'rejected'];
 const PAX_KEYS = ['ad', 'chd', 'inf', 'foc'] as const;
@@ -569,6 +570,8 @@ export interface RowVM {
   time: { kind: 'ovnh' | 'ovnleg' | 'self' | 'final' | 'plain'; text: string; orig?: string; sub?: string };
   pickup: { kind: 'split' | 'ovnleg' | 'self' | 'hotel' | 'none'; text: string; back?: string }; unvan: boolean;
   room: string; zone: { text: string; raw: boolean; lend: boolean } | null;
+  /** §vue7g · the Zone cell opens the pickup-zone picker (legacy _zp: the booking's own area, not a split part's) */
+  zp: boolean;
   sendBack: { place: string; chip: { text: string; bg: string; /** §vue7c · กลับคันเดิม ✓ (a click takes it off, in Van mode) */ same?: boolean } | null; warn: boolean; ovn: string } | null;
   addons: CellBadge[]; req: { moved: string; split: string; altPick: string; badges: CellBadge[]; allergy: string; note: string; /** §vue7e · the turn-back badge (legacy _tbBadge) */ tb: { text: string; title: string } | null };
   /** §vue7e · the No-show / ✓ badge after the lead (legacy ckNoShowBadge) · a closed trip's Manage cell (legacy bookingV2WeatherInlineCell) */
@@ -598,7 +601,7 @@ export interface VanModeIn { on: boolean; sel: Record<string, number>; vd: VanDa
 export type BoatCellVM =
   | { kind: 'split'; id: string; name: string; head: number; load: number; cap: number; over: boolean; first: boolean }
   | { kind: 'charter'; chips: { name: string; n: number }[]; sp: boolean }
-  | { kind: 'pick'; label: string; cur: boolean; pulled: boolean; up: boolean; canSplit: boolean; splitOn: boolean };
+  | { kind: 'pick'; label: string; cur: boolean; pulled: boolean; up: boolean; canSplit: boolean; splitOn: boolean; /** §vue7g · the programme it was upgraded from (the ⤴ title) */ upFrom: string };
 /** what Boat mode needs from the tab: on, and the rows ticked for the bulk bar (by the server's booking id) */
 export interface BoatMode { on: boolean; sel: Record<string, boolean>; /** §vue7c */ van?: VanModeIn }
 
@@ -689,7 +692,7 @@ export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean,
   } else if (b.hotel_name) pickup = { kind: 'hotel', text: b.hotel_name };
   else pickup = { kind: 'none', text: '⚠ no pickup' };
   // the zone cell (legacy §splitZone / §Zone cell)
-  let zone: RowVM['zone'] = null;
+  let zone: RowVM['zone'] = null, zp = false;
   if (a.split && a.pick && !a.pick.main) {
     const sa = a.pick.areaId ? names.areas[a.pick.areaId] : null;
     if (sa?.name) zone = { text: sa.name, raw: false, lend: false };
@@ -700,6 +703,7 @@ export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean,
       else if ((b.pickup_area || '').trim()) zone = { text: String(b.pickup_area).trim(), raw: true, lend: true };
     }
   } else {
+    zp = true;
     const pa = b.pickup_area_id ? names.areas[b.pickup_area_id] : null;
     if (pa?.name) zone = { text: pa.name, raw: false, lend: false };
     else if ((b.pickup_area || '').trim()) zone = { text: String(b.pickup_area).trim(), raw: true, lend: false };
@@ -781,7 +785,8 @@ export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean,
       const cur = o.boat_id || '';
       const pool = (b.trips || []).filter((x) => x.service_date === date).reduce((m, x) => Math.max(m, paxSum(paxOf(x.pax))), 0);
       const ut = (b.trips || []).find((x) => x.service_date === date && x.route_id === rid && x.booking_mode !== 'charter') || null;
-      bmCell = { kind: 'pick', label: cur ? nm(cur) : '+ assign', cur: !!cur, pulled: !!cur && !!o.boat_pulled, up: !!upgradeOn(ut, date), canSplit: !!sp || pool >= 2, splitOn: !!sp };
+      bmCell = { kind: 'pick', label: cur ? nm(cur) : '+ assign', cur: !!cur, pulled: !!cur && !!o.boat_pulled, up: !!upgradeOn(ut, date), canSplit: !!sp || pool >= 2, splitOn: !!sp,
+        upFrom: upgradeOn(ut, date) ? (routeOf(inp.cat, upgradeOn(ut, date)!.from)?.name || upgradeOn(ut, date)!.from) : '' };
     }
     const chip = (vid: string | null | undefined, g: number, pax: number | null): void => {
       const vn = vid ? (names.vans[vid]?.name || vid) : (g ? 'กรุ๊ป ' + g + ' · ยังไม่เลือกรถ' : '');
@@ -797,7 +802,7 @@ export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean,
     voucher, b2c: isB2c, agent: ag ? { name: ag.name, color: ag.color || '#8b909c' } : null, agentText: ag?.name || (b.agent_id || ''),
     lead, more: others.length, leadOnly: !whoSplit && !others.length, first: a.first, people: others.map((p) => ({ name: String(p.name || ''), nat: String(p.nationality || '') })), nxt,
     pax: a.split ? a.bd : r.pax, splitPax: a.split,
-    time, pickup, unvan: unassigned && !vanOn, room: String(b.room_number || ''), zone, sendBack,
+    time, pickup, unvan: unassigned && !vanOn, room: String(b.room_number || ''), zone, zp, sendBack,
     addons, req: { moved, split: splitTxt, altPick: '', badges, allergy, note, tb: tbBadge(t) }, second,
     ck: r.cxl ? null : ckBadge(t), ckLeft: (r.cxl || a.split) ? null : ckLeft(t, r.pax), wx: wxClosed(inp, rid) ? wxCell(inp.follow?.[b.id], (id) => routeOf(inp.cat, id)?.name || id) : null, pay: payChip(b.payment_state, ag?.payType, b.payment_method, isB2c), total: amount,
     money: second ? null : moneyOf(b, date, names, (inp.pfm || []).find((x) => x.booking_id === b.id) || null, inp.bookings, (id) => routeOf(inp.cat, id)?.name || id),
@@ -878,6 +883,8 @@ export interface VanGroupVM {
   drvDay: DriverDay; stopN: number;
   /** legacy "รถปนกัน": the distinct vans of the group's rows (one van per group on the server, so never more than one) */
   conf: string[];
+  /** §vue7g · the group came with one whole-van upgrade onto this programme (legacy bkUpgVanOf): the ↩ ยกเลิก Upgrade button names where from */
+  undoFrom: string;
 }
 
 /** legacy's reason line on a waiting row (pnwhy): the server's approval (over capacity / a discount), else legacy's reading of the
@@ -952,6 +959,7 @@ export function vanGroupVM(inp: DayInput, alist: Alloc[], g: number, z: string, 
     driver: v ? { driver: v.driver, phone: v.phone, plate: v.plate, partner: v.partner } : null,
     drvDay: { driver: '', phone: '', plate: '', ...((vid && inp.drivers?.[vid]) || {}) }, stopN: vid ? stopsOf(inp.stops, sid).length : 0,
     conf: vans.length > 1 ? vans.map((id) => vanRef(names, board, id).name) : [],
+    undoFrom: (() => { const u = vanUpgOf(vanMembers(inp, rid, sid), rid); return u ? (routeOf(inp.cat, u.from)?.name || u.from) : ''; })(),
   };
 }
 

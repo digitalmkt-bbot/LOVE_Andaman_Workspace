@@ -70,5 +70,9 @@ interface Window {
   /** 04-data-core.js · laT with {0} {1} … filled in */
   laTp?: (th: string, ...args: unknown[]) => string;
   /** 08-app.js · legacy's app question sheet (yes / no / cancel) · §vue7c asks the self-arrive question of a van group with it, as ops/34 does */
+  /** 04-data-core.js · a pier's name in the staff's language · §vue7g: the Upgrade dialogs name the piers with it, as legacy's do */
+  laPierName?: (p: string) => string;
+  /** 01-auth-sync.js · laCanEditArea + legacy's "view only" toast · §vue7g: ⤴ Upgrade and the whole-van upgrade open only past it, as legacy's */
+  laGuardEdit?: (area: string) => boolean;
   laAskSheet?: (o: { title: string; body: string; okLabel: string; color?: string; noLabel?: string; cancelLabel?: string; onYes: () => void; onNo?: () => void; onCancel?: () => void }) => void;
 }

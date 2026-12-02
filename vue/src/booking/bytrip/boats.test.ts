@@ -80,7 +80,7 @@ describe('Boat mode (legacy boatMode)', () => {
     const seq = t.body.filter((x) => x.kind === 'boathd' || x.kind === 'row').map((x) => (x.kind === 'boathd' ? 'H:' + (x.id || '-') + ':' + x.n + ':' + x.dayPax + '/' + x.cap : 'R:' + x.row.key));
     expect(seq).toEqual(['H:-:1:3/0', 'R:b', 'H:b1:2:10/40', 'R:c', 'R:s#0', 'H:b2:2:39/40', 'R:a', 'R:s#1']);
     const rb = t.body.find((x) => x.kind === 'row' && x.row.key === 'b');
-    expect(rb && rb.kind === 'row' && [rb.row.sel, rb.row.bm]).toEqual([true, { kind: 'pick', label: '+ assign', cur: false, pulled: false, up: false, canSplit: true, splitOn: false }]);
+    expect(rb && rb.kind === 'row' && [rb.row.sel, rb.row.bm]).toEqual([true, { kind: 'pick', label: '+ assign', cur: false, pulled: false, up: false, canSplit: true, splitOn: false, upFrom: '' }]);
     expect(t.selBar).toEqual({ pax: 3, n: 1, options: [{ id: 'b1', text: 'Aluminous1 · 10/40 · ว่าง 30' }, { id: 'b2', text: 'Artemis · 39/40 · ว่าง 1' }] });
     expect(t.boatMode).toBe(true);
   });

@@ -18,10 +18,14 @@
      POST / PATCH / DELETE /operations/van-stops, van_over_capacity → "Add anyway?"), the driver / phone / plate boxes of the day (PUT
      /operations/van-days/{date}/{van}) and ✂ split onto vans (POST /operations/trip-ops/{trip}/van-split), read from GET /operations/van-stops
      and /operations/van-days.
+     §vue7g · the last editors (upgrades.ts / upgWrites.ts): ⤴ Upgrade ทั้งคัน and its ↩ undo on a group bar (POST /operations/van-groups/{id}/upgrade
+     · …/upgrade/undo), a row's pickup zone (GET …/pickup-area-plan, PATCH /v1/bookings/{id} with If-Match), ⇆ the boat split (PATCH
+     /operations/trip-ops/{trip} {boat_splits}; ⚡ the server's spread POST …/boat-split/fill) and ⤴ a row's route Upgrade and its undo
+     (POST /v1/bookings/{id}/upgrade · …/upgrade/undo with If-Match), the undo / blocked sheet as legacy's bkUpgSheet.
      Not in Vue yet: Compact / Layer views, the Seat Lock card's
      per-holder lines, the land page's "other programmes" section. -->
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { api, todayTh } from '../../core/api';
 import { onDataChange } from '../../core/changes';
 import { t as tr, tp } from '../../core/i18n';
@@ -41,7 +45,7 @@ import * as DA from './dayActs';
 import TurnBackDialog from './TurnBackDialog.vue';
 import PayDialog from './PayDialog.vue';
 import * as PD from './payDialog';
-import type { SrvInvoice } from './types';
+import type { SrvBooking, SrvInvoice, SrvTrip } from './types';
 import LockFormDialog from '../locks/LockFormDialog.vue';
 import PendAskDialog from '../locks/PendAskDialog.vue';
 import { useLocks } from '../stores/useLocks';
@@ -53,6 +57,14 @@ import StopDialog from './StopDialog.vue';
 import VanSplitDialog from './VanSplitDialog.vue';
 import { areaGroups, DRIVER_FIELD, editStopForm, newStopForm, splitPool, splitSet, sumHeads, type SplitForm, type SplitKey, type StopForm } from './editors';
 import * as EW from './editWrites';
+import * as U from './upgrades';
+import * as UW from './upgWrites';
+import VanUpgDialog from './VanUpgDialog.vue';
+import UpgSheet from './UpgSheet.vue';
+import ZonePick from './ZonePick.vue';
+import BoatSplitDialog from './BoatSplitDialog.vue';
+import UpgDialog from './UpgDialog.vue';
+import { paxAll } from '../detail/actions';
 
 const ui = useBookingUi();
 const st = useByTrip();
@@ -363,6 +375,152 @@ async function splitApply(): Promise<void> {
   if (ok && splitDlg.value === m) { splitDlg.value = null; reread(); }
 }
 
+/* ── §vue7g · the last editors (upgWrites.ts, as ops/34 / ops/74 / ops/37 / ops/40 send them); after a yes the day is read again; a refusal keeps the dialog ── */
+const uio = UW.pageIO();
+/** legacy laGuardEdit('operations'): the "view only" toast and no dialog */
+const guardOps = (): boolean => { try { return typeof window.laGuardEdit !== 'function' || window.laGuardEdit('operations'); } catch { return true; } };
+const sumPax = (m: U.VanMember[]): number => m.reduce((n, x) => n + x.pax, 0);
+/* the undo / blocked sheet (legacy bkUpgSheet): yes runs the undo; a 409 the undo answers opens the blocked sheet */
+const sheet = ref<{ vm: U.SheetVM; yes: (() => Promise<void>) | null } | null>(null);
+function sheetYes(): void { const s = sheet.value; sheet.value = null; if (s?.yes) void s.yes(); }
+function sheetGo(rid: string): void { sheet.value = null; setRoute(rid); }
+/* ⤴ Upgrade ทั้งคัน (legacy bookingV2VanUpgrade → bookingV2UpgVanModal → ConfirmView → Apply(true), ops/34) */
+const vuDlg = ref<U.VanUpgForm | null>(null);
+const vuBusy = ref(false);
+async function onVupg(vg: VanGroupVM): Promise<void> {
+  if (!guardOps()) return;
+  const i = inp.value; if (!i) return;
+  const f = U.vanUpgForm(i, { sid: vg.sid, g: vg.g, rid: vg.rid, zone: vg.zone, vid: vg.vid });
+  if (typeof f === 'string') { window.alert(f); return; }
+  vuDlg.value = f;
+  const m = U.vanMembers(i, vg.rid, vg.sid)[0];
+  const j = await api.get(U.targetsPath(m.bkId), { trip_id: m.tripId, date: date.value }).catch(() => null);
+  if (vuDlg.value && vuDlg.value.sid === f.sid) vuDlg.value = { ...vuDlg.value, targets: U.targetsOf(j) };
+}
+function vuSet(k: 'to' | 'reason' | 'charge' | 'pick', v: string): void { if (vuDlg.value) vuDlg.value = { ...vuDlg.value, [k]: v }; }
+function vuNext(): void { const f = vuDlg.value; if (!f) return; const why = U.vanUpgCheck(f); if (why) { window.alert(why); return; } vuDlg.value = { ...f, view: 'confirm' }; }
+async function vuApply(): Promise<void> {
+  const f = vuDlg.value; if (!f || vuBusy.value) return;
+  vuBusy.value = true; const ok = await UW.vanUpgrade(uio, f); vuBusy.value = false;
+  if (ok && vuDlg.value === f) { vuDlg.value = null; reread(); }
+}
+/* ↩ ยกเลิก Upgrade ทั้งคัน (ops/34 bookingV2VanUpgUndo): legacy's sheet, then POST …/upgrade/undo; its 409s open the blocked sheet */
+function onVundo(vg: VanGroupVM): void {
+  if (!guardOps()) return;
+  const i = inp.value; if (!i) return;
+  const m = U.vanMembers(i, vg.rid, vg.sid), u = U.vanUpgOf(m, vg.rid);
+  if (!u) { window.alert('This van group did not come from a whole-van upgrade.'); return; }
+  const pax = sumPax(m), d = date.value;
+  sheet.value = {
+    vm: U.sheetVM(i, { mode: 'ask', date: d, toRid: vg.rid, fromRid: u.from, who: '', whoSub: m.length + ' booking · ' + pax + ' pax', pax, title: tr('ย้ายทั้งคันกลับโปรแกรมเดิม?'),
+      rows: U.vanUndoRows(i, m), tip: tr('ย้ายกลับแล้วเรือที่จัดไว้จะถูกล้าง ต้องจัดเรือใหม่ในโปรแกรมเดิม'), okLabel: tr('ยืนยันยกเลิกทั้งคัน') }),
+    yes: async () => {
+      const r = await UW.vanUndo(uio, vg.sid, pax);
+      if (r === true) { reread(); return; }
+      if (r && typeof r === 'object') {
+        const n = r.blocked ? r.blocked.needed : pax, j = inp.value || i;
+        sheet.value = { vm: U.sheetVM(j, { mode: 'blocked', date: d, toRid: vg.rid, fromRid: u.from, who: '', whoSub: m.length + ' booking · ' + n + ' pax', pax: n, short: r.blocked ? { free: r.blocked.free } : null }), yes: null };
+      }
+    },
+  };
+}
+/* a row's pickup zone (legacy bookingV2ZonePickOpen → Sel → Confirm, ops/74) */
+const zpDlg = ref<{ form: U.ZonePickForm; at: { left: number; top: number; bottom: number } } | null>(null);
+const zpBusy = ref(false);
+function onZone(row: RowVM, el: HTMLElement): void {
+  const i = inp.value; if (!i || !canEdit) return;
+  const f = U.zonePickForm(i, row.bkId); if (!f) return;
+  const r = el.getBoundingClientRect();
+  zpDlg.value = { form: f, at: { left: r.left, top: r.top, bottom: r.bottom } };
+}
+async function zpSet(k: 'sel' | 'zone' | 'q' | 'time' | 'follow', v: string | boolean): Promise<void> {
+  const d = zpDlg.value; if (!d) return;
+  const f = { ...d.form, [k]: v } as U.ZonePickForm;
+  if (k === 'sel') { f.plan = null; f.time = true; f.follow = true; }
+  zpDlg.value = { ...d, form: f };
+  if (k === 'sel' && v && v !== f.cur) {
+    const p = await UW.zonePlan(uio, f.bkId, String(v));
+    const now = zpDlg.value;
+    if (now && now.form.bkId === f.bkId && now.form.sel === v) zpDlg.value = { ...now, form: { ...now.form, plan: p } };
+  }
+}
+async function zpOk(): Promise<void> {
+  const d = zpDlg.value; if (!d || zpBusy.value) return;
+  if (!canEdit) { window.alert('View only - you cannot edit bookings.'); return; }
+  const b = bookingOf(d.form.bkId); if (!b) return;
+  zpBusy.value = true; const r = await UW.zoneSave(uio, b, d.form); zpBusy.value = false;
+  if (r === 'same') { zpDlg.value = null; return; }
+  if (r === true && zpDlg.value === d) { zpDlg.value = null; reread(); }
+}
+/* ⇆ the boat split (legacy bookingV2BoatSplit → its dialog → bookingV2BoatSplitApply, ops/37) */
+const bsDlg = ref<U.BsForm | null>(null);
+const bsBusy = ref(false);
+function openSplit(bkId: string, rid: string): void {
+  const i = inp.value; if (!i) return;
+  const f = U.bsOpen(i, bkId, rid);
+  if (typeof f === 'string') { if (f) window.alert(f); return; }
+  bsDlg.value = f;
+}
+function onBsplit(row: RowVM): void { openSplit(row.bkId, row.rid); }
+function pickSplit(): void { const p = pick.value; pick.value = null; if (p) openSplit(p.bkId, p.rid); }
+function bsSetK(i: number, k: U.BsKey, v: string): void { if (bsDlg.value) bsDlg.value = U.bsSet(bsDlg.value, i, k, v); }
+function bsBoat(i: number, id: string): void { if (bsDlg.value) bsDlg.value = U.bsSetBoat(bsDlg.value, i, id); }
+async function bsAuto(): Promise<void> { const f = bsDlg.value; if (!f) return; const n = await UW.boatSplitFill(uio, f); if (bsDlg.value === f) bsDlg.value = n; }
+async function bsApply(): Promise<void> {
+  const f = bsDlg.value; if (!f || bsBusy.value) return;
+  bsBusy.value = true; const ok = await UW.boatSplitSave(io, uio, f, ctxOf(f.bkId), (m) => window.alert(m)); bsBusy.value = false;
+  if (ok && bsDlg.value === f) { bsDlg.value = null; reread(); }
+}
+/* ⤴ a row's route Upgrade (legacy bookingV2BoatUpgrade → bookingV2UpgModal → bookingV2UpgApply(true), ops/40) · an upgraded row: its undo */
+const upDlg = ref<U.UpgForm | null>(null);
+const upBusy = ref(false);
+async function openUpgrade(bkId: string, rid: string): Promise<void> {
+  if (!guardOps()) return;
+  const i = inp.value; if (!i) return;
+  const b = bookingOf(bkId); if (!b) return;
+  const d = date.value, t = U.seatTrip(b, d, rid) || U.seatTrip(b, d);
+  if (!t) { window.alert('No seat trip on ' + d + ' for this booking.'); return; }
+  const u = U.upgOf(t);
+  if (u) { routeUndoAsk(b, t, u); return; }
+  const f = U.upgForm(i, b.id, t.route_id); if (!f) return;
+  upDlg.value = f;
+  const j = await api.get(U.targetsPath(b.id), { trip_id: t.id, date: d }).catch(() => null);
+  if (upDlg.value && upDlg.value.bkId === f.bkId) upDlg.value = { ...upDlg.value, targets: U.targetsOf(j) };
+}
+function onUpgrade(row: RowVM): void { void openUpgrade(row.bkId, row.rid); }
+function pickUpgrade(): void { const p = pick.value; pick.value = null; if (p) void openUpgrade(p.bkId, p.rid); }
+function upPick(k: 'to' | 'kind' | 'boat' | 'chg', v: string | boolean): void {
+  const i = inp.value; if (!upDlg.value || !i) return;
+  upDlg.value = U.upgPick(i, upDlg.value, k, v);
+  if (k === 'chg' && v) void nextTick(() => document.getElementById('bkvue-upg-charge')?.focus());
+}
+function upChip(txt: string): void { if (upDlg.value) upDlg.value = U.upgChip(upDlg.value, txt); }
+function upSet(k: 'reason' | 'charge' | 'showOther', v: string | boolean): void { if (upDlg.value) upDlg.value = { ...upDlg.value, [k]: v }; }
+async function upApply(): Promise<void> {
+  const f = upDlg.value; if (!f || upBusy.value) return;
+  const why = U.upgCheck(f); if (why) { window.alert(why); return; }
+  const b = bookingOf(f.bkId); if (!b) return;
+  upBusy.value = true; const ok = await UW.routeUpgrade(b, f); upBusy.value = false;
+  if (ok && upDlg.value === f) { upDlg.value = null; reread(); }
+}
+/** ops/40 bookingV2UpgUndo: legacy's sheet, then POST …/upgrade/undo with If-Match; its 409s open the blocked sheet */
+function routeUndoAsk(b: SrvBooking, t: SrvTrip, u: NonNullable<ReturnType<typeof U.upgOf>>): void {
+  const i = inp.value; if (!i) return;
+  const pax = paxAll(t.pax), who = String(b.lead_pax || b.voucher_ref || b.id), vc = String(b.voucher_ref || ''), d = date.value, from = String(u.from_route_id);
+  sheet.value = {
+    vm: U.sheetVM(i, { mode: 'ask', date: d, toRid: t.route_id, fromRid: from, who, whoSub: (vc ? vc + ' · ' : '') + pax + ' pax', pax, title: tr('ย้ายลูกค้ากลับโปรแกรมเดิม?'),
+      rows: U.routeUndoRows(b, u), tip: tr('ย้ายกลับแล้วเรือที่จัดไว้จะถูกล้าง ต้องจัดเรือใหม่ในโปรแกรมเดิม'), okLabel: tr('ยืนยันยกเลิก Upgrade') }),
+    yes: async () => {
+      const r = await UW.routeUndo(uio, b, t.id, pax);
+      if (r === true) { reread(); return; }
+      if (r && typeof r === 'object') {
+        const n = r.blocked ? r.blocked.needed : pax, j = inp.value || i;
+        sheet.value = { vm: U.sheetVM(j, { mode: 'blocked', date: d, toRid: t.route_id, fromRid: from, who, whoSub: (vc ? vc + ' · ' : '') + n + ' pax', pax: n, short: r.blocked ? { free: r.blocked.free } : null }), yes: null };
+      }
+    },
+  };
+}
+
 let timer: ReturnType<typeof setTimeout> | null = null;
 let stop: (() => void) | null = null;
 onMounted(() => {
@@ -573,7 +731,8 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
             @vtick="onVtick" @vset="onVset" @vtime="onVtime" @vret="onVret" @vdisband="onVdisband" @vseq="onVseq" @vsave="onVsave" @vmove="onVmove"
             @rtime="onRtime" @rret="onRret" @same="onSame" @vunsplit="onVunsplit" @vanmode="enterVan"
             @rc="onRc" @rc-clear="onRcClear" @rc-all="onRcAll" @restore="onRestore" @tb="openTb" @notify="onNotify" @pay="openPay"
-            @stop-new="onStopNew" @stop-edit="onStopEdit" @drv="onDrv" @vsplit="onVsplit" />
+            @stop-new="onStopNew" @stop-edit="onStopEdit" @drv="onDrv" @vsplit="onVsplit"
+            @vupg="onVupg" @vundo="onVundo" @zone="onZone" @bsplit="onBsplit" @upgrade="onUpgrade" />
         </div>
       </div>
     </div>
@@ -583,6 +742,11 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
     <TurnBackDialog v-if="tbDlg" :form="tbDlg.form" :head="tbDlg.head" :has="tbDlg.has" :busy="tbBusy" @close="tbDlg = null" @save="saveTb" @remove="removeTb" />
     <LockFormDialog v-if="lockDlg && LK.names" :form="lockDlg.form" :names="LK.names" :editing="null" :locked="false" :busy="lockBusy" @close="lockDlg = null" @submit="submitLock(null)" />
     <PendAskDialog v-if="pendAsk && LK.names" kind="create" :route="routeName(LK.names, pendAsk.routeId)" :short="pendAsk.short" @go="pendGo" />
-    <BoatPicker v-if="pick && pickVM" :vm="pickVM" :at="pick.at" @pick="onPick" @close="pick = null" @legacy="(w) => { pick = null; legacy(w); }" />
+    <BoatPicker v-if="pick && pickVM" :vm="pickVM" :at="pick.at" @pick="onPick" @close="pick = null" @upgrade="pickUpgrade" @split="pickSplit" />
+    <VanUpgDialog v-if="vuDlg && inp" :form="vuDlg" :inp="inp" :busy="vuBusy" @close="vuDlg = null" @set="vuSet" @next="vuNext" @back="vuDlg = { ...vuDlg, view: 'form' }" @apply="vuApply" />
+    <UpgDialog v-if="upDlg && inp" :form="upDlg" :inp="inp" :busy="upBusy" @close="upDlg = null" @pick="upPick" @chip="upChip" @set="upSet" @apply="upApply" />
+    <BoatSplitDialog v-if="bsDlg && inp" :form="bsDlg" :inp="inp" :busy="bsBusy" @close="bsDlg = null" @set="bsSetK" @boat="bsBoat" @add="bsDlg = U.bsAdd(bsDlg)" @del="(i) => { if (bsDlg) bsDlg = U.bsDel(bsDlg, i); }" @auto="bsAuto" @apply="bsApply" />
+    <ZonePick v-if="zpDlg && inp" :form="zpDlg.form" :inp="inp" :at="zpDlg.at" :busy="zpBusy" @close="zpDlg = null" @set="zpSet" @ok="zpOk" />
+    <UpgSheet v-if="sheet" :vm="sheet.vm" @close="sheet = null" @yes="sheetYes" @go="sheetGo" />
   </div>
 </template>

@@ -47,14 +47,14 @@ export const useByTrip = defineStore('byTrip', {
         safe(api.get<{ families?: FamilyInfo[] }>('/v1/route-families')),
         safe(api.get<{ agents?: { id: string; name?: string; color?: string | null; pay_type?: string | null }[] }>('/v1/agents')),
         safe(api.get<{ boats?: { id: string; name?: string; color?: string | null; pier?: string | null }[] }>('/v1/boats')),
-        safe(api.get<{ areas?: { id: string; name?: string; zone?: string | null }[] }>('/v1/pickup-areas', { active: 'true' })),
+        safe(api.get<{ areas?: { id: string; name?: string; zone?: string | null; region?: string | null }[] }>('/v1/pickup-areas', { active: 'true' })),
         safe(api.get<{ vans?: { id: string; name?: string; plate?: string | null; driver?: string | null; driver_phone?: string | null; capacity?: number; ownership?: string | null }[] }>('/operations/vans')),
       ]);
       this.families = (fam && fam.families) || [];
       const n: ByTripNames = { agents: {}, boats: {}, areas: {}, vans: {} };
       ((ag && ag.agents) || []).forEach((a) => { if (a && a.id) n.agents[a.id] = { name: a.name || a.id, color: a.color ?? null, payType: a.pay_type ?? null }; });
       ((bo && bo.boats) || []).forEach((b) => { if (b && b.id) n.boats[b.id] = { name: b.name || b.id, color: b.color ?? null, pier: b.pier ?? null }; });
-      ((ar && ar.areas) || []).forEach((a) => { if (a && a.id) n.areas[a.id] = { name: a.name || '', zone: a.zone ?? null }; });
+      ((ar && ar.areas) || []).forEach((a) => { if (a && a.id) n.areas[a.id] = { name: a.name || '', zone: a.zone ?? null, region: a.region ?? null }; });
       ((va && va.vans) || []).forEach((v) => { if (v && v.id) n.vans[v.id] = { name: v.name || v.id, plate: v.plate ?? null, driver: v.driver ?? null, phone: v.driver_phone ?? null, capacity: +(v.capacity || 0), ownership: v.ownership ?? null }; });
       this.names = n;
     },

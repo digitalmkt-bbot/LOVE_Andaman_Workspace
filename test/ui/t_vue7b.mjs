@@ -361,20 +361,21 @@ await same('รวมกลับ (back to one boat)', fx.D3, true, `[...documen
   ok(await page.evaluate(() => !document.querySelector('#bkvue-host .bkv2-boatselbar')), 'the ticks are cleared and the bar goes');
 }
 
-console.log('[4] what stays legacy\'s opens legacy By trip on that day');
-const still = [
-  ['the picker\'s ⤴ Upgrade', false, vueRow('Anna Smith') + '.querySelector(".t2-bpk")', `document.querySelector('#bkvue-boatpick [data-bpk="up"]')`],
-  ['the picker\'s ⇆ แยกลำ', false, vueRow('Anna Smith') + '.querySelector(".t2-bpk")', `document.querySelector('#bkvue-boatpick [data-bpk="split"]')`],
-  ['Boat mode\'s ⤴ of a row', true, vueRow('Mo None') + '.querySelector("[data-babtn=up]")', null],
-  ['Boat mode\'s แก้การแยก', true, `[...document.querySelectorAll('#bkvue-host button')].find((b) => /^แก้การแยก/.test(b.innerText.trim()))`, null],
+console.log('[4] ⤴ Upgrade and ⇆ แยกลำ open Vue\'s own dialogs (§vue7g: t_vue7g compares them with legacy\'s)');
+const now = [
+  ['the picker\'s ⤴ Upgrade', false, vueRow('Anna Smith') + '.querySelector(".t2-bpk")', `document.querySelector('#bkvue-boatpick [data-bpk="up"]')`, '#bkvue-upg-ov'],
+  ['the picker\'s ⇆ แยกลำ', false, vueRow('Anna Smith') + '.querySelector(".t2-bpk")', `document.querySelector('#bkvue-boatpick [data-bpk="split"]')`, '#bkvue-boatsplit-modal'],
+  ['Boat mode\'s ⤴ of a row', true, vueRow('Mo None') + '.querySelector("[data-babtn=up]")', null, '#bkvue-upg-ov'],
+  ['Boat mode\'s แก้การแยก', true, `[...document.querySelectorAll('#bkvue-host button')].find((b) => /^แก้การแยก/.test(b.innerText.trim()))`, null, '#bkvue-boatsplit-modal'],
 ];
-for (const [what, boat, a, b] of still) {
+for (const [what, boat, a, b, dlg] of now) {
   await vueDay(what.includes('picker') ? fx.D1 : fx.D3, boat);
-  await page.evaluate(() => { _bkV2.tab = 'cal'; _bkV2.filterDate = null; });
   await click(a); if (b) await click(b);
   await page.waitForTimeout(400);
-  const st = await page.evaluate(() => [document.querySelector('.nav-item.active')?.dataset.view, _bkV2.tab, _bkV2.filterDate].join(' '));
-  ok(st === 'booking bytrip ' + (what.includes('picker') ? fx.D1 : fx.D3), what + ' → ' + st);
+  const st = await page.evaluate((d) => [document.querySelector('.nav-item.active')?.dataset.view, !!document.querySelector(d)].join(' '), dlg);
+  ok(st === 'booking-vue true', what + ' → Vue\'s ' + dlg + ' (' + st + ')');
+  await page.evaluate((d) => { const m = document.querySelector(d); if (m) m.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })), m.click(); }, dlg);
+  await page.waitForTimeout(200);
 }
 
 const real = errors.filter((e) => /^pageerror:|\[laVue\]|render failed/.test(e));

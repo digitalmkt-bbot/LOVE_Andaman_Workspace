@@ -93,7 +93,9 @@ export interface TripOps {
   van_parts?: VanPart[];
   /** the route upgrade in force (ops/40 §opsUpgrade → legacy trip.upg) · kind promise = a guaranteed boat */
   upgrade?: { from_route_id?: string; to_route_id?: string; to_date?: string | null; kind?: string; promised_boat_id?: string | null;
-    /** §vue7d · the Pay column's upgrade chip (legacy bkUpgPayChip / bkUpgNote over ops/40's trip.upg) */ reason?: string | null; charge?: number | null; upgrade_id?: string | null } | null;
+    /** §vue7d · the Pay column's upgrade chip (legacy bkUpgPayChip / bkUpgNote over ops/40's trip.upg) */ reason?: string | null; charge?: number | null; upgrade_id?: string | null;
+    /** §vue7g · a whole-van upgrade (operation-backend UpgradeVan, legacy trip.upg.van): the group bar's ↩ ยกเลิก Upgrade reads it */
+    van?: { key?: string; group_id?: string; from_number?: number; to_number?: number; van_id?: string | null; pickup_changed?: boolean } | null } | null;
   /** §vue7e · the check-in records (POST /operations/trip-ops/{trip}/checkins/…; legacy ops.vanCheckin / pierCheckin, slot 0 = the main part) */
   checkins?: { van?: CheckinRec[]; pier?: CheckinRec[] } | null;
   /** §vue7e · turn-back after departure (PUT / DELETE /operations/trip-ops/{trip}/turn-back; legacy ops.turnBack) */
@@ -182,7 +184,7 @@ export interface AvailRow {
 
 export interface Named { name: string; color?: string | null; /** a boat's home pier (GET /v1/boats pier) */ pier?: string | null; /** an agent's billing term (invoice / proforma / cot / bt …) */ payType?: string | null }
 export interface VanInfo { name: string; plate?: string | null; driver?: string | null; phone?: string | null; /** §vue7c · seats, owner (partner) */ capacity?: number; ownership?: string | null }
-export interface AreaInfo { name: string; zone?: string | null }
+export interface AreaInfo { name: string; zone?: string | null; /** §vue7g · the zone picker's grey suffix (GET /v1/pickup-areas region) */ region?: string | null }
 
 /** the names the tab draws with, keyed by id */
 export interface ByTripNames {

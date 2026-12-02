@@ -1,6 +1,6 @@
 <!-- §vue7b · the boat picker of a By trip row (legacy bookingV2BoatPicker §bpk2): who the booking is, the route's boats of the day
-     with the server's load → load with this booking / the day's seats, then ⤴ Upgrade · ⇆ แยกลำ (legacy's for now: they open legacy
-     By trip ↗) · × ถอด. Markup and classes are legacy's; its stylesheet is read out of bookingV2BoatPickCSS (core/legacyCss.ts).
+     with the server's load → load with this booking / the day's seats, then ⤴ Upgrade · ⇆ แยกลำ (§vue7g: the tab's Upgrade dialog
+     and boat-split dialog, the picker closing first as legacy's) · × ถอด. Markup and classes are legacy's; its stylesheet is read out of bookingV2BoatPickCSS (core/legacyCss.ts).
      Floats next to the clicked button, as legacy's; a click outside or Esc closes it. Picking a boat is the tab's (boatWrites.ts). -->
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
@@ -9,7 +9,7 @@ import { BPK_ID, boatPickCss } from '../../core/legacyCss';
 import type { PickerVM } from './boats';
 
 const props = defineProps<{ vm: PickerVM; at: { left: number; right: number; top: number } }>();
-const emit = defineEmits<{ (e: 'pick', boatId: string): void; (e: 'close'): void; (e: 'legacy', what: string): void }>();
+const emit = defineEmits<{ (e: 'pick', boatId: string): void; (e: 'close'): void; (e: 'upgrade'): void; (e: 'split'): void }>();
 const css = boatPickCss();
 const panel = ref<HTMLElement | null>(null);
 const pos = ref<{ left: string; top: string }>({ left: '-9999px', top: '0px' });
@@ -55,8 +55,8 @@ const rowTitle = (x: PickerVM['rows'][number]): string => x.name + ' · ' + (x.o
           </div>
         </div>
         <div class="bpk-act">
-          <button type="button" data-bpk="up" :class="{ on: !!vm.up }" :title="(vm.up ? 'Upgrade · ' + vm.up.fromName + ' · ' + tr('กดเพื่อยกเลิก') : tr('ย้ายใบนี้ไปโปรแกรมอื่น (Upgrade)')) + ' · opens legacy By trip'" @click.stop="emit('legacy', 'upgrade')">&#10548; {{ vm.up ? tr('ยกเลิก') : 'Upgrade' }} ↗</button>
-          <button v-if="vm.canSplit" type="button" data-bpk="split" :class="{ on: vm.splitN > 0 }" :title="tr('แยกคนลงหลายลำ (กรุ๊ปใหญ่ที่ลำเดียวไม่พอ)') + ' · opens legacy By trip'" @click.stop="emit('legacy', 'boat split')">&#8646; {{ vm.splitN ? tp('แยก {0} ลำ', vm.splitN) : tr('แยกลำ') }} ↗</button>
+          <button type="button" data-bpk="up" :class="{ on: !!vm.up }" :title="vm.up ? 'Upgrade · ' + vm.up.fromName + ' · ' + tr('กดเพื่อยกเลิก') : tr('ย้ายใบนี้ไปโปรแกรมอื่น (Upgrade)')" @click.stop="emit('upgrade')">&#10548; {{ vm.up ? tr('ยกเลิก') : 'Upgrade' }}</button>
+          <button v-if="vm.canSplit" type="button" data-bpk="split" :class="{ on: vm.splitN > 0 }" :title="tr('แยกคนลงหลายลำ (กรุ๊ปใหญ่ที่ลำเดียวไม่พอ)')" @click.stop="emit('split')">&#8646; {{ vm.splitN ? tp('แยก {0} ลำ', vm.splitN) : tr('แยกลำ') }}</button>
           <button v-if="vm.cur" type="button" data-bpk="un" class="un" :title="tr('ถอดเรือออกจากใบนี้')" @click.stop="emit('pick', '')">&times; {{ tr('ถอด') }}</button>
         </div>
       </div>

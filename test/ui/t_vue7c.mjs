@@ -431,17 +431,13 @@ await same('the drag order refused as stale: the server\'s message, the day read
   ok(st.fails.some((f) => /^Group order not saved: it was changed by someone else, the saved order is shown/.test(f)), 'stale_version · legacy\'s words: ' + st.fails.join(' / '));
 });
 
-console.log('[4] what stays legacy\'s opens legacy By trip on that day');
-const still = [
-  ['⤴ Upgrade the whole van', VBAR(1) + '.querySelector("[data-upgvan]")'],
-];
-for (const [what, a] of still) {
+console.log('[4] ⤴ Upgrade the whole van opens Vue\'s own dialog (§vue7g: t_vue7g compares it with legacy\'s)');
+{
   await vueDay(fx.D1);
-  await page.evaluate(() => { _bkV2.tab = 'cal'; _bkV2.filterDate = null; });
-  await click(a);
+  await click(VBAR(1) + '.querySelector("[data-upgvan]")');
   await page.waitForTimeout(400);
-  const st = await page.evaluate(() => [document.querySelector('.nav-item.active')?.dataset.view, _bkV2.tab, _bkV2.filterDate].join(' '));
-  ok(st === 'booking bytrip ' + fx.D1, what + ' → ' + st);
+  const st = await page.evaluate(() => [document.querySelector('.nav-item.active')?.dataset.view, !!document.querySelector('#bkvue-upgvan-ov')].join(' '));
+  ok(st === 'booking-vue true', '⤴ Upgrade the whole van → Vue\'s dialog (' + st + ')');
 }
 { // outside Van mode the van controls enter Vue's Van mode (legacy: bookingV2ToggleVanMode), not legacy's page
   await vueDay(fx.D2);
