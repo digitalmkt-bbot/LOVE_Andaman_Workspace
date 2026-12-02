@@ -47,3 +47,25 @@ export function boatPickCss(src?: string): string {
   if (src === undefined) bpkCached = text;
   return text;
 }
+
+/* §vue7k · By trip's Compact / Layer skin: legacy's rules live in 08-app.js §btCompact (a closure, not readable as a function), which
+   puts them in the page as <style id="btc-css"> at boot. They are scoped `body.btc #view-booking …` / `body.btl #view-booking …` (and
+   `#view-booking .btc-nt …` for the Notice table both views use); Vue's copy is the same text with those scopes renamed to Vue's host
+   and its own view class, so the choice made on Vue's page drives Vue's page. The few Compact rules inside By trip's own stylesheet
+   (bkv2-t2-style, `body.btc #view-booking td.t2-ag …`) are renamed the same way by rescopeBt. */
+export const BT_SCOPE = '#bkvue-host .bkvue-bytrip';
+export function rescopeBt(text: string): string {
+  return text.split('body.btc #view-booking').join(BT_SCOPE + '.btc').split('body.btl #view-booking').join(BT_SCOPE + '.btl');
+}
+let btcCached = '';
+/** legacy's Compact / Layer stylesheet, re-scoped to Vue's By trip ('' while legacy has not put it in the page) */
+export function compactCss(src?: string): string {
+  if (src === undefined && btcCached) return btcCached;
+  let text = '';
+  try {
+    const s = src ?? (document.getElementById('btc-css')?.textContent || '');
+    text = rescopeBt(s).split('#view-booking ').join(BT_SCOPE + ' ');
+  } catch { text = ''; }
+  if (src === undefined) btcCached = text;
+  return text;
+}

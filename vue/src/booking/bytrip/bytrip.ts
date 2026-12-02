@@ -1180,6 +1180,9 @@ export function tripVM(inp: DayInput, rows: Rows, rid: string, bm: BoatMode | nu
     const vxOf = (a: Alloc): RowVanCtx | null => (vanOn ? { color: a.g ? (gcolor[a.g] || null) : null,
       novan: a.g > 0 && !grpVan[a.g] ? 't2-novan' + (novanLast[a.g] === a.key ? ' t2-novan-last' : '') : '' } : null);
     const rowsOf = (L: Alloc[]): void => {
+      // §vue7k · legacy §unBlock _unLast: the last row of the "not in a van" block (its rounded bottom, Compact / Layer card edges)
+      let unLast: Alloc | null = null;
+      L.forEach((a) => { if (grouped && !a.g && !a.ovnBack) unLast = a; });
       L.forEach((a) => {
         if (a.ovnBack && !inOb) {
           if (inUn) { body.push({ kind: 'sp' }); inUn = false; }
@@ -1215,14 +1218,17 @@ export function tripVM(inp: DayInput, rows: Rows, rid: string, bm: BoatMode | nu
               sid, vid, stopN: gst.length, stopSeats: vsSeat, gpax, gtime, plateOv: rd.plateOverride, drvOv: rd.override && !rd.plateOverride });
             // §vue7f · the group's stops right under its header (legacy _grpHeaderRow(g) + _vsGrpRows(g))
             gst.forEach((st) => body.push({ kind: 'stop', s: stopRowVM(st, names) }));
-          } else if (unN.length) {
-            body.push({ kind: 'sp' }); body.push({ kind: 'unhd', n: unN.length, pax: unN.reduce((n, x) => n + x.head, 0), hint: vanOn }); inUn = true;
-          } else if (ownN.length) {
-            body.push({ kind: 'ownhd', n: ownN.length, pax: ownN.reduce((n, x) => n + x.head, 0) });
+          } else {
+            // legacy _unassignedHdr: the red block's head, else the self-arrive head; either way the block is open (_inUn), so a spacer closes it
+            if (unN.length) { body.push({ kind: 'sp' }); body.push({ kind: 'unhd', n: unN.length, pax: unN.reduce((n, x) => n + x.head, 0), hint: vanOn }); }
+            else if (ownN.length) body.push({ kind: 'ownhd', n: ownN.length, pax: ownN.reduce((n, x) => n + x.head, 0) });
+            inUn = true;
           }
           pg = a.g;
         }
-        body.push({ kind: 'row', row: rowVM(inp, a, rid, hasG && !a.g && !a.own, multiBoat, bm, vxOf(a)) });
+        const row = rowVM(inp, a, rid, hasG && !a.g && !a.own, multiBoat, bm, vxOf(a));
+        if (a === unLast && inUn && row.cls.split(' ').includes('t2-unassigned')) row.cls = row.cls.replace('t2-unassigned', 't2-unassigned t2-un-last');
+        body.push({ kind: 'row', row });
       });
     };
     if (boatOn) {
