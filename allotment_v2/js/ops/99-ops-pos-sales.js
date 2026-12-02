@@ -244,5 +244,43 @@
   });
   if(O.onWrite) O.onWrite(function(){ Object.keys(BM).forEach(function(k){ if(BM[k] && BM[k].days && !BM[k].loading) BM[k].stale = true; }); });
 
+  /* §pslVat (2026-12-01) · GPOS daily sales report (VAT · discount · gross) per pier day:
+       pslDailyGet(pier, mon) ← GET /v1/pier-office/pos-daily?pier=&month=YYYY-MM   (cached per pier|month; drawn again when it lands)
+       pslDailyPut(pier, file, days) → PUT /v1/pier-office/pos-daily/{pier} { file_name, days }, then the months it touched are read again.
+     A 404 (a backend without the route yet) reads as "no report" and stays quiet. */
+  var DD = {};                   // 'pier|YYYY-MM' -> { days: {date: rec} | null, loading, failedAt, missing }
+  function dailyLoad(pier, mon){
+    var k = pier + '|' + mon, c = DD[k] || (DD[k] = { days: null });
+    if(c.loading) return c.loading;
+    c.loading = O.get('/v1/pier-office/pos-daily', { pier: pier, month: mon }).then(function(j){
+      var m = {}; ((j && j.days) || []).forEach(function(d){ m[d.date] = d; });
+      c.days = m; c.loading = null; c.failedAt = 0;
+    }, function(e){
+      c.loading = null; c.failedAt = Date.now();
+      if(e && e.status === 404){ c.missing = true; c.days = {}; return; }
+      throw e;
+    });
+    return c.loading;
+  }
+  window.pslDailyGet = function(pier, mon){
+    if(!active() || !/^\d{4}-\d{2}$/.test(String(mon || ''))) return null;
+    var c = DD[pier + '|' + mon];
+    if(!c || (!c.days && !c.loading && !(c.failedAt && Date.now() - c.failedAt < 15000))){
+      dailyLoad(pier, mon).then(redraw, function(e){ O.fail('POS daily report did not load', e); });
+      c = DD[pier + '|' + mon];
+    }
+    return c && c.days ? clone(c.days) : null;
+  };
+  window.pslDailyPut = function(pier, file, days){
+    if(!active()) return false;
+    return O.queue(function(){
+      return O.call('PUT', '/v1/pier-office/pos-daily/' + enc(pier), { file_name: file || null, days: days });
+    }).then(function(){
+      var mons = {}; (days || []).forEach(function(d){ mons[String(d.date).slice(0, 7)] = 1; });
+      O.wrote('pos-daily');
+      return Promise.all(Object.keys(mons).map(function(m){ var c = DD[pier + '|' + m]; if(c){ c.days = null; c.loading = null; } return dailyLoad(pier, m); }));
+    }).then(function(){ redraw(); }, function(e){ O.fail('POS daily report not saved', e); throw e; });
+  };
+
   window.__laOpsPosSales = { M: M, readMonth: readMonth, writeMonth: writeMonth, loadMonth: loadMonth, loadAll: loadAll, fromServer: fromServer, toServer: toServer };
 })();

@@ -114,6 +114,59 @@ function pslPick(inp){
   };
   rd.readAsArrayBuffer(f);
 }
+/* ══ §pslVat (2026-12-01) · owner "แยก VAT ออกให้เห็นด้วยเลย จะได้ยอดรวมเลย"
+   ไฟล์ "ยอดขายตามสินค้า" ไม่มี VAT · GPOS มี "รายงานยอดขายรายวัน" (วันที่ · ยอดขายรวม · จำนวนออเดอร์ · ยอดขายสุทธิ · ค่าบริการ ·
+   ส่วนลด · ภาษี · ทิป · การปัดเศษ · ค่าจัดส่ง) อัปเดือนละครั้งต่อท่า → เก็บรายวันที่เซิร์ฟเวอร์ (GET|PUT /v1/pier-office/pos-daily)
+   ภาพรวมโชว์ ยอดสุทธิ + VAT = ยอดรวม และบอกวันที่ไฟล์สินค้าไม่ตรงรายงานรายวัน (ขาด/ยังไม่อัป)
+   pslDailyGet(pier,mon) → { 'YYYY-MM-DD': {gross,net,discount,vat,service,rounding,orders} } | null · pslDailyPut(pier,file,days) → Promise|false
+   (ค่าเริ่มต้นด้านล่าง = ไม่มีที่เก็บ · ops/99-ops-pos-sales.js ต่อเข้ากับเซิร์ฟเวอร์) */
+if(typeof window.pslDailyGet!=='function') window.pslDailyGet=function(){ return null; };
+if(typeof window.pslDailyPut!=='function') window.pslDailyPut=function(){ return false; };
+function pslDailyDate(v){
+  if(v instanceof Date && !isNaN(v)) return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');
+  if(typeof v==='number' && v>30000 && v<80000){ var d=new Date(Date.UTC(1899,11,30)+v*86400000); return d.toISOString().slice(0,10); }
+  var m=/^\s*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\s*$/.exec(String(v==null?'':v));
+  if(m){ var y=+m[3]; if(y>2400) y-=543; return y+'-'+String(+m[2]).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0'); }
+  m=/^\s*(\d{4})-(\d{2})-(\d{2})/.exec(String(v==null?'':v)); return m?(m[1]+'-'+m[2]+'-'+m[3]):null;
+}
+function pslDailyParse(rows){
+  var hi=-1, C={};
+  for(var i=0;i<Math.min(rows.length,15)&&hi<0;i++){
+    var R=rows[i].map(function(x){ return String(x==null?'':x).trim(); });
+    var cd=R.findIndex(function(x){ return /^วันที่|^date/i.test(x); }), cg=R.findIndex(function(x){ return /ยอดขายรวม|gross/i.test(x); });
+    if(cd<0||cg<0) continue;
+    hi=i; C.d=cd; C.gross=cg;
+    var f=function(re){ return R.findIndex(function(x){ return re.test(x); }); };
+    C.net=f(/ยอดขายสุทธิ|net/i); C.orders=f(/จำนวนออเดอร์|order/i); C.service=f(/ค่าบริการ|service/i);
+    C.discount=f(/ส่วนลด|discount/i); C.vat=f(/ภาษี|vat|tax/i); C.rounding=f(/ปัดเศษ|round/i);
+  }
+  if(hi<0 || C.net<0 || C.vat<0) return null;
+  var out=[], seen={};
+  rows.slice(hi+1).forEach(function(R){
+    var d=pslDailyDate(R[C.d]); if(!d || seen[d]) return; seen[d]=1;
+    var g=function(k){ return C[k]>=0?Math.round(pslNum(R[C[k]])*100)/100:0; };
+    out.push({date:d, gross:g('gross'), net:g('net'), discount:g('discount'), vat:g('vat'), service:g('service'), rounding:g('rounding'), orders:Math.max(0,Math.round(g('orders')))});
+  });
+  return out;
+}
+function pslDailyPick(inp){
+  var f=inp.files&&inp.files[0]; inp.value=''; if(!f) return;
+  if(typeof XLSX==='undefined'){ alert('Excel reader is not ready yet. Please reload the page.'); return; }
+  var pier=_psl.pier, rd=new FileReader();
+  rd.onload=function(ev){
+    var rows; try{ var wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'}); rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}); }
+    catch(e){ alert('Cannot read this file: '+((e&&e.message)||e)); return; }
+    var days=pslDailyParse(rows);
+    if(!days){ alert('This is not the GPOS daily sales report.\nIt needs the columns: date, gross sales, net sales, tax.'); return; }
+    if(!days.length){ alert('No days found in this file.'); return; }
+    var t={gross:0,net:0,vat:0}; days.forEach(function(d){ t.gross+=d.gross; t.net+=d.net; t.vat+=d.vat; });
+    if(!confirm('GPOS daily report - '+pslPierName(pier)+'\n'+days.length+' days ('+days[0].date+' to '+days[days.length-1].date+')\n\nNet '+pslB2(t.net)+' + VAT '+pslB2(t.vat)+' = Gross '+pslB2(t.gross)+'\n\nSave? Days already saved are replaced.')) return;
+    var r=window.pslDailyPut(pier, f.name, days);
+    if(r && typeof r.then==='function') r.then(function(){ renderPosSales(pier); }, function(){});
+    else if(r===false) alert('Daily report storage is not available on this system yet.');
+  };
+  rd.readAsArrayBuffer(f);
+}
 function pslDelDay(){
   var r=pslDay(_psl.pier,_psl.date); if(!r) return;
   if(!confirm('ลบรายการขายของวันที่ '+_psl.date+' ('+pslPierName(_psl.pier)+') ทั้งหมด รวมการแยกลำ?\n\nลบแล้วเอาคืนไม่ได้ ต้องอัปโหลดไฟล์ใหม่')) return;
@@ -569,7 +622,8 @@ function renderPosSales(pier){
   } else if(t==='ov' || t==='an'){
     var mon=_psl.mon||_psl.date.slice(0,7); _psl.mon=mon;
     ctl='<div class="dt"><button onclick="pslMon(-1)" title="เดือนก่อนหน้า">&#8249;</button><b>'+e(pslMonLbl(mon))+'</b><button onclick="pslMon(1)" title="เดือนถัดไป">&#8250;</button></div>'
-      +'<button class="hb2'+(mon==='all'?' on':'')+'" onclick="pslMon(\'all\')">ทุกเดือน</button>';
+      +'<button class="hb2'+(mon==='all'?' on':'')+'" onclick="pslMon(\'all\')">ทุกเดือน</button>'
+      +((t==='ov'&&!ro)?'<label class="up" title="รายงานยอดขายรายวันจาก GPOS (มี VAT · ส่วนลด · ยอดรวม) · อัปเดือนละครั้ง">&#11014; รายงานรายวัน (VAT)<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="pslDailyPick(this)"></label>':'');
   }
   var h='<div class="psl v2 p-'+e(_psl.pier)+'"><div class="hd"><div class="hr"><span class="ic">&#128717;</span><div class="ti"><i>POS · SHOP SALES</i><h2>ยอดขายร้านค้า</h2></div>'
     +'<div class="pz">'+piers.map(function(p){ return '<button class="'+(p===_psl.pier?'on':'')+'" onclick="pslGoPier(\''+p+'\')">'+e(pslPierName(p))+'</button>'; }).join('')+'</div>'
@@ -594,6 +648,20 @@ function pslOvSeries(pier, mon){
   S.sort(function(a,b){ return a.d<b.d?-1:(a.d>b.d?1:0); });
   return {S:S, other:other};
 }
+/* §pslVat · ยอดรวม VAT ของเดือน (จากรายงานรายวัน) + วันที่ยอดสุทธิของไฟล์สินค้าไม่ตรง (ต่างเกิน ฿1) · null = เดือนนี้ยังไม่มีรายงานรายวัน */
+function pslB2(n){ return '฿'+(Math.round((+n||0)*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function pslVatSum(pier,mon,S){
+  if(mon==='all') return null;
+  var D=null; try{ D=window.pslDailyGet(pier,mon); }catch(_){ D=null; }
+  if(!D) return null;
+  var ks=Object.keys(D).filter(function(d){ return d.slice(0,7)===mon; }).sort(); if(!ks.length) return null;
+  var T={gross:0,net:0,vat:0,discount:0,orders:0,days:ks.length,off:[]}, P={};
+  (S||[]).forEach(function(x){ P[x.d]=x.net; });
+  ks.forEach(function(d){ var r=D[d]; T.gross+=+r.gross||0; T.net+=+r.net||0; T.vat+=+r.vat||0; T.discount+=+r.discount||0; T.orders+=+r.orders||0;
+    var p=P[d]||0; if(Math.abs(p-(+r.net||0))>1) T.off.push({d:d,p:p,n:+r.net||0}); });
+  return T;
+}
+function pslDayVat(pier,date){ var D=null; try{ D=window.pslDailyGet(pier,String(date).slice(0,7)); }catch(_){ } return (D&&D[date])||null; }
 function pslOvHtml(){
   var e=pslE, pier=_psl.pier, mon=_psl.mon||_psl.date.slice(0,7); _psl.mon=mon;
   var A=pslAnData(pier,mon);
@@ -601,13 +669,16 @@ function pslOvHtml(){
   var X=pslOvSeries(pier,mon), S=X.S, last=S[S.length-1];
   var boatAmt=A.allocAmt-A.xAmt, avgH=A.pax?boatAmt/A.pax:0, pct=A.qty?Math.round(A.alloc/A.qty*100):0, avgD=A.net/A.days;
   var d1=S.length?(+S[0].d.slice(8)):0, d2=last?(+last.d.slice(8)):0;
+  var DV=pslVatSum(pier,mon,S);
   var h='<div class="tl2">'
+    +(DV?pslTile('ยอดขายรวม (รวม VAT)', pslB2(DV.gross), 'สุทธิ '+pslB2(DV.net)+' + VAT '+pslB2(DV.vat)+(DV.discount?' · ส่วนลด '+pslB2(DV.discount):''),'nv'):'')
     +pslTile('ยอดขายสุทธิ'+(mon==='all'?'':' · '+d1+'–'+d2+' '+e(pslMonLbl(mon).split(' ')[0])), pslB(A.net), A.days+' วันที่มีข้อมูล · เฉลี่ย '+pslB(avgD)+'/วัน','nv')
     +pslTile('กำไร', pslB(A.pf), 'อัตรากำไร '+(A.net?Math.round(A.pf/A.net*100):0)+'%','tl')
     +pslTile('ยอดต่อหัวลูกค้าเรือ', pslB(avgH), 'ลูกค้าเรือ '+A.pax.toLocaleString()+' คน · ซื้อรวม '+pslB(boatAmt))
     +pslTile('จำนวนชิ้นที่ขาย', A.qty.toLocaleString(), 'ไม่ใช่ลูกค้าเรือ '+pslB(A.xAmt))
     +pslTile('แยกลำแล้ว', pct+'%', A.alloc.toLocaleString()+' / '+A.qty.toLocaleString()+' ชิ้น', pct>=100?'tl':'am', '<div class="pb2'+(pct>=100?'':' am')+'"><i style="width:'+pct+'%"></i></div>')
     +'</div>';
+  if(DV && DV.off.length) h+='<div class="flash">ยอดไฟล์สินค้าไม่ตรงรายงานรายวันของ GPOS '+DV.off.length+' วัน · '+DV.off.slice(0,8).map(function(x){ return '<a href="javascript:void 0" onclick="pslGoDay(\''+x.d+'\')" style="color:inherit">'+(+x.d.slice(8))+'</a> (สินค้า '+pslB(x.p)+' · รายวัน '+pslB(x.n)+')'; }).join(' · ')+(DV.off.length>8?' …':'')+'</div>';
   if(pct<80) h+='<div class="flash">แยกลำแล้ว '+pct+'% ของชิ้นที่ขาย · ตัวเลขรายลำและรายโปรแกรมด้านล่างยังต่ำกว่าจริง จนกว่าจะแยกครบ</div>';
   /* กราฟ · เดือนเดียว = รายวัน (กดแท่งไปหน้าบันทึกของวันนั้น) · ทุกเดือน = รายเดือน (กดแท่งไปเดือนนั้น) */
   var bars=[], mx=0;
@@ -682,10 +753,11 @@ function pslDayHtml(ro){
   items.forEach(function(it){ tq+=it.q; tn+=it.net; tp+=it.pf; var u=it.q?it.net/it.q:0, s=0;
     Object.keys(it.a||{}).forEach(function(k){ var q=+it.a[k].q||0; s+=q; ta+=q; colQ[k]=(colQ[k]||0)+q; colAmt[k]=(colAmt[k]||0)+q*u; });
     if(it.q-s>0) nLeft++; });
-  var pct=tq?Math.round(ta/tq*100):0;
+  var pct=tq?Math.round(ta/tq*100):0, DV=pslDayVat(pier,date);
   var h='<div class="top2"><div class="sum">'
     +'<div class="k"><div class="lb">ยอดขายสุทธิ</div><b style="color:#16265C">'+pslB(tn)+'</b></div>'
     +'<div class="k"><div class="lb">กำไร</div><b style="color:#0F7F71">'+pslB(tp)+' <small>'+(tn?Math.round(tp/tn*100):0)+'%</small></b></div>'
+    +(DV?'<div class="k" title="จากรายงานยอดขายรายวันของ GPOS'+(Math.abs(DV.net-tn)>1?' · ยอดสุทธิในรายงาน '+pslB2(DV.net)+' ไม่ตรงไฟล์สินค้า':'')+'"><div class="lb">VAT · ยอดรวม</div><b>'+pslB2(DV.vat)+' <small>· '+pslB2(DV.gross)+'</small></b></div>':'')
     +'<div class="k"><div class="lb">สินค้า</div><b>'+items.length+' <small>รายการ · '+tq+' ชิ้น</small></b></div>'
     +'<div class="pg" title="ไฟล์ '+e(rec.f||'—')+' · '+e(rec.by||'')+' · '+e(String(rec.at||'').slice(0,10))+'"><div class="lb">แยกลำแล้ว</div><div class="l"><div class="pb2'+(pct>=100?'':' am')+'"><i style="width:'+pct+'%"></i></div><span'+(pct>=100?'':' style="color:#B7791F"')+'>'+ta+' / '+tq+' ชิ้น</span></div></div></div>'
     +'<div class="tlb"><input class="sr" type="search" placeholder="&#128269; ค้นหาสินค้า" value="'+e(_psl.q||'')+'" oninput="pslSearch(this.value)">'
