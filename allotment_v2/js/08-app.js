@@ -39824,7 +39824,10 @@ function bkB2cOvrPending(b){
 }
 function bkB2cOvrDay(date){
   return (typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]).filter(function(b){
-    return b && !['cancelled','cancelled_weather','rejected'].includes(b.status) && (b.trips||[]).some(function(t){ return t && t.date===date; }) && bkB2cOvrPending(b).length; });
+    return b && !['cancelled','cancelled_weather','rejected'].includes(b.status) && (b.trips||[]).some(function(t){ return t && t.date===date
+      && (typeof laRouteIdOk!=='function' || laRouteIdOk(t.routeId))   /* §pierNotice · a pier login: its own pier's trips only */
+      && (typeof laIsLandRoute!=='function' || !!laIsLandRoute(t.routeId)===!!window._bkV2CityTourOnly); })   /* §cityTourView · marine page = marine trips, City Tour page = land trips */
+    && bkB2cOvrPending(b).length; });
 }
 function bkB2cOvrCss(){
   if(document.getElementById('b2covr-css')) return;
