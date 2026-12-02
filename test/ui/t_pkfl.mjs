@@ -6,6 +6,7 @@
 //      CSS ของตาราง By trip มาด้วยเอง (ไม่ต้องเคยเปิดหน้า By trip) · กดตัวเลขไม่ไปกรองโปรแกรม (onclick แถว)
 //   2 กด รวม ตช → ทุกใบที่มีต่างชาติ · ผลรวมป้ายต่อลำ = ตัวเลขของลำ (ไม่มีเคสปัดเศษในข้อมูลนี้)
 //   3 กดช่องเดิมซ้ำ = ปิด · Esc = ปิด · กดแถว → bookingV2OpenDetail(id) แล้วแผงปิด
+//   5 (§pkFl2) โหมดเซิร์ฟเวอร์: แถวลำของ pkTkData ไม่มี bks · byNat=false (ops/32 convBoat) → ใบจองมาจาก poBoats · ผลเหมือนข้อ 1
 //   4 หน้า By trip date ยังวาด <style id="bkv2-t2-style"> เหมือนเดิม (bookingV2Tab2Style) · ไม่มี error
 import { open, goView } from './_harness.mjs';
 let bad = 0;
@@ -63,6 +64,14 @@ await page.click(cell(10)); await page.waitForTimeout(200);
 await page.click('#pkfl-pop tr.t2-row'); await page.waitForTimeout(200);
 const opened = await page.evaluate(() => window.__open.slice());
 if (closedSame && closedEsc && opened.length === 1 && /^ZZFL/.test(opened[0]) && !(await pop())) ok('3 กดซ้ำ/ Esc ปิด · กดแถว → เปิดใบจอง ' + opened[0] + ' แผงปิด'); else fail('3 ' + JSON.stringify({ closedSame, closedEsc, opened }));
+// 5 (§pkFl2) server-shaped boat rows (ops/32 convBoat): no bks, byNat false
+await page.evaluate(() => { const L = window.pkTkData; window.pkTkData = function () { const r = L.apply(this, arguments); r.forEach(g => g.boats.forEach(B => { delete B.bks; B.byNat = false; })); return r; }; renderPierPark('tublamu'); });
+await page.waitForTimeout(300);
+await page.click(cell(10)); await page.waitForTimeout(300);
+a = await pop();
+if (a && a.h === 'FOC ตช · 4 คน' && a.bands.map(b => b.bn + ':' + b.fig).join() === 'Artemis:3,Zeus:1' && a.per[0].s === 3 && a.per[1].s === 1 && a.rows === 3)
+  ok('5 แถวลำแบบเซิร์ฟเวอร์ (ไม่มี bks) → ยังได้ Artemis 3 / Zeus 1 · 3 ใบ'); else fail('5 ' + JSON.stringify(a));
+await page.keyboard.press('Escape');
 // 4
 await page.evaluate(() => { const el = document.querySelector('.nav-item[data-view="booking"]'); nav(el); });
 await page.waitForTimeout(600);
