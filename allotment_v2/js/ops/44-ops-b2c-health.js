@@ -189,6 +189,7 @@
       var out=[];
       list().forEach(function(bk){
         var p=bk && bk.opsId && pend[bk.opsId]; if(!p) return;
+        if(typeof window.laBkOk==='function' && !window.laBkOk(bk)) return;   /* §pierNotice · a pier login lists its own pier's B2C changes */
         var d=(typeof window.bookingV2B2CTripDate==='function' && window.bookingV2B2CTripDate(bk)) || dates[bk.opsId] || '';
         if(!d) return;
         out.push({bk:bk, p:p, date:d});

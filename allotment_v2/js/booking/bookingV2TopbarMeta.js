@@ -1,4 +1,6 @@
 function bookingV2TopbarMeta(){
+  const _pc = (typeof laPierScoped==='function') && laPierScoped();   /* §pierNotice · a pier login counts its own pier's bookings */
+  const _bks = _pc ? (SB_BOOKINGS||[]).filter(laBkOk) : (SB_BOOKINGS||[]);
   if(_bkV2.tab === 'cal'){
     const agg = bookingV2Aggregate();
     const ym = `${_bkV2.cursor.getFullYear()}-${String(_bkV2.cursor.getMonth()+1).padStart(2,'0')}`;
@@ -24,18 +26,18 @@ function bookingV2TopbarMeta(){
     return `${active.length} active &middot; ${dRem} seats held &middot; ${bRem}/${laT('รอบ')}`
       + (nBoat?` &middot; <b style="color:#6B289A">${nBoat} ${laT('ลำ')}</b>`:'');
   } else if(_bkV2.tab === 'approvals'){
-    const n = (SB_BOOKINGS||[]).filter(b=>b.status==='pending_approval').length;
+    const n = _bks.filter(b=>b.status==='pending_approval').length;
     return `${n} ${laT('รออนุมัติ')}`;
   } else if(_bkV2.tab === 'cancel'){
-    const c = (SB_BOOKINGS||[]).filter(b=>b.status==='cancelled'||b.status==='cancelled_weather').length;
+    const c = _bks.filter(b=>b.status==='cancelled'||b.status==='cancelled_weather').length;
     return `${c} cancellation${c===1?'':'s'}`;
   } else {
     // In operation-backend mode the browser only caches visible month/recent rows;
     // use the server aggregate rather than treating that cache length as all-time.
     const ops = window.laOps && typeof window.laOps.enabled === 'function' && window.laOps.enabled();
-    const stats = ops ? window._opsAllStats : null;
+    const stats = (ops && !_pc) ? window._opsAllStats : null;
     /* K5: the page's stats carry all_total, both pages' count (legacy SB_BOOKINGS.length) */
-    const total = stats && Number.isFinite(Number(stats.all_total != null ? stats.all_total : stats.total)) ? Number(stats.all_total != null ? stats.all_total : stats.total) : SB_BOOKINGS.length;
+    const total = stats && Number.isFinite(Number(stats.all_total != null ? stats.all_total : stats.total)) ? Number(stats.all_total != null ? stats.all_total : stats.total) : _bks.length;
     return `${total} bookings total`;
   }
 }

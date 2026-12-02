@@ -37,8 +37,9 @@ function bookingV2RenderTab3(){
 
   // In ops mode, all-time aggregate stats come from /v1/bookings/stats.
   const _opsActive = !!(window.laOps && window.laOps.enabled && window.laOps.enabled());
-  const _Stats = _opsActive ? window._opsAllStats : null;
-  const _opsStatsLoading = _opsActive && !_Stats;
+  const _pierCut = (typeof laPierScoped==='function') && laPierScoped();   /* §pierNotice · /v1/bookings/stats counts every pier (revenue too): a pier login counts its own loaded bookings */
+  const _Stats = (_opsActive && !_pierCut) ? window._opsAllStats : null;
+  const _opsStatsLoading = _opsActive && !_pierCut && !_Stats;
   const _opsAllLoadingDisplay = _opsStatsLoading ? '\u2026' : null;
 
   const kCount = _opsAllLoadingDisplay ? _opsAllLoadingDisplay : (_Stats ? _Stats.total : all.length);
@@ -86,7 +87,7 @@ function bookingV2RenderTab3(){
   // is what staff actually think in, and it survives new bookings landing at the top (a numbered page silently
   // reshuffles under you when the data grows; a month does not).
   // In ops mode, month counts come from GET /v1/bookings/month-counts so the strip shows all months.
-  const _ApiMonths = (_opsActive && window._opsAllMonthCounts) ? window._opsAllMonthCounts.months : null;
+  const _ApiMonths = (_opsActive && !_pierCut && window._opsAllMonthCounts) ? window._opsAllMonthCounts.months : null;
   var monthCounts, months, spanMonths, monthMin, monthMax;
   if(_ApiMonths && _ApiMonths.length){
     monthCounts = new Map(); _ApiMonths.forEach(function(m){ monthCounts.set(m.month, m.count); });

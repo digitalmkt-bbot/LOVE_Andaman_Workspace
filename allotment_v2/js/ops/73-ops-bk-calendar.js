@@ -18,6 +18,8 @@
   'use strict';
   var O = window.laOps; if(!O || !O.srv) return;
   function on(){ return !!(O.enabled && O.enabled()); }
+  /* §pierNotice (2026-12-02) · the month answer counts every pier: a login tied to one pier keeps legacy's own sums (pier-filtered) for the cards, the top line, Avg pax and the matrix */
+  function pierCut(){ return (typeof window.laPierScoped === 'function') && window.laPierScoped(); }
   function n(v){ return Number.isFinite(+v) ? +v : 0; }
   function kind(){ return window._bkV2CityTourOnly ? 'land' : 'marine'; }
   function wrap(name, fn){
@@ -105,6 +107,7 @@
 
   /* the little line in the top bar: pax and bookings of the month on screen */
   wrap('bookingV2TopbarMeta', function(orig){
+    if(pierCut()) return orig.apply(this, [].slice.call(arguments, 1));
     if(!window._bkV2 || window._bkV2.tab !== 'cal') return orig.apply(this, [].slice.call(arguments, 1));
     var j = month(cursorYm()), s = j && j.stats;
     return s ? (s.pax + ' pax &middot; ' + s.bookings + ' bookings') : orig.apply(this, [].slice.call(arguments, 1));
@@ -112,6 +115,7 @@
 
   /* ── the four cards on top ──────────────────────────────────────────────── */
   wrap('bookingV2RenderStats', function(orig){
+    if(pierCut()) return orig.apply(this, [].slice.call(arguments, 1));
     var ym = cursorYm(), j = month(ym), s = j && j.stats;
     if(!s) return orig.apply(this, [].slice.call(arguments, 1));
     var cur = window._bkV2.cursor;
@@ -130,6 +134,7 @@
 
   /* ── "Avg pax · per program" ────────────────────────────────────────────── */
   wrap('bookingV2RenderRouteAvgs', function(orig){
+    if(pierCut()) return orig.apply(this, [].slice.call(arguments, 1));
     var j = month(cursorYm()), list = j && j.route_avgs;
     if(!list) return orig.apply(this, [].slice.call(arguments, 1));
     var mode = window._bkV2.avgMode || 'week';
@@ -146,6 +151,7 @@
 
   /* ── the matrix ─────────────────────────────────────────────────────────── */
   wrap('bookingV2RenderMatrix', function(orig){
+    if(pierCut()) return orig.apply(this, [].slice.call(arguments, 1));
     var ym = cursorYm(), j = month(ym), M = j && j.matrix;
     if(!M) return orig.apply(this, [].slice.call(arguments, 1));
     var B = window._bkV2, cur = B.cursor, year = cur.getFullYear(), mon = cur.getMonth();
