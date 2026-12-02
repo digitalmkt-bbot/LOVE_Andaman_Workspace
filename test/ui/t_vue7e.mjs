@@ -517,7 +517,7 @@ const still = [
   // a partner booking's undo ([5c]), the pay window's slip for this payment, + extra and ⬆ upgrade sale are Vue's since 7h (t_vue7h)
   ['the pay window\'s slips', '#bkvue-pay [data-pay="slips"]', 'Eve Refund'],
   ['the pay window\'s invoice document', '#bkvue-pay [data-pay="doc"]', 'Eve Refund'],
-  ['the Compact view', '#bkvue-host .btc-tg button[data-v="compact"]'],
+  // the Compact and Layer views are Vue's since 7k (t_vue7k)
 ];
 for (const [what, sel, payOf] of still) {
   await vueDay();

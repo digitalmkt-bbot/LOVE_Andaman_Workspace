@@ -1,0 +1,2 @@
+<!-- §vue7k · legacy §btcSharp LKI: in Compact / Layer the 🔒 emoji is drawn as this line icon (legacy lockIcons swaps the text after drawing) -->
+<template><svg class="btc-lki" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg></template>

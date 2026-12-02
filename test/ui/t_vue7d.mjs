@@ -324,7 +324,7 @@ const writes = [
   // the Pay chip opens Vue's pay window since 7e (t_vue7e)
   // the sale chips, + extra and ⬆ upgrade sale open Vue's own windows since 7h (t_vue7h)
   // + Lock seats is Vue's since 7e (t_vue7e)
-  ['the Compact view', '#bkvue-host .btc-tg button[data-v="compact"]'],
+  // the Compact and Layer views are Vue's since 7k (t_vue7k)
 ];
 for (const [what, sel] of writes) {
   await vueDay(false);

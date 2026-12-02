@@ -40,7 +40,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { api, todayTh } from '../../core/api';
 import { onDataChange } from '../../core/changes';
 import { t as tr, tp } from '../../core/i18n';
-import { byTripCss } from '../../core/legacyCss';
+import { byTripCss, compactCss, rescopeBt } from '../../core/legacyCss';
+import * as BC from './compact';
+import LockIcon from './LockIcon.vue';
 import { useBookingUi } from '../stores/useBookingUi';
 import { useByTrip } from '../stores/useByTrip';
 import { bdParts, dayVM, drawnGroups, savePlan, shiftDay, tickedPlan, vannedCount, type DayInput, type RowVM, type VanGroupVM } from './bytrip';
@@ -91,7 +93,13 @@ import { pierName } from './upgrades';
 const ui = useBookingUi();
 const st = useByTrip();
 const today = todayTh();
-const css = byTripCss();
+const css = rescopeBt(byTripCss());
+/* §vue7k · the view (legacy §btCompact / §btLayer): Classic, Compact or Layer, remembered per browser under legacy's own key; Compact's
+   rules are legacy's (#btc-css), re-scoped to this host */
+const view = ref<BC.BtView>(BC.readView());
+const ccss = ref(compactCss());
+const compact = computed(() => view.value !== 'classic');
+function setView(v: BC.BtView): void { if (v === view.value) return; view.value = v; BC.writeView(v); if (!ccss.value) ccss.value = compactCss(); }
 const pier = ref('all');
 const family = ref('');
 const q = ref('');
@@ -841,6 +849,7 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 let stop: (() => void) | null = null;
 onMounted(() => {
   if (!ui.date) ui.date = today;
+  view.value = BC.readView(); BC.applyBody(view.value); if (!ccss.value) ccss.value = compactCss();
   load();
   // a save of this day (own or another desk's) reads the day again, once per burst
   stop = onDataChange((c) => {
@@ -858,12 +867,28 @@ const filtered = computed(() => pier.value !== 'all' || !!family.value || !!ui.r
 const band = computed(() => vm.value?.bandColor || '');
 const ntGrid = 'display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--nc),58px);gap:4px;align-items:center;';
 const tgBtn = 'border:0;background:transparent;font:inherit;font-size:11.5px;font-weight:700;color:#5B6275;padding:3px 11px;border-radius:12px;cursor:pointer;letter-spacing:0;';
-const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Compact', 'แบบกระชับ · opens legacy By trip'], ['layer', 'Layer', 'การ์ดซ้อน · opens legacy By trip']] as const;
+/** legacy's view switch (§btCompact toggle): its buttons and titles word for word */
+const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Compact', 'แบบกระชับ · เห็นทุกคอลัมน์'], ['layer', 'Layer', 'แบบกระชับ จัดเป็นการ์ดซ้อน: ทริป → พื้นที่รับ (Phuket / Khaolak / Own) → กรุ๊ปรถ → ใบ']] as const;
+/** §vue7k · Compact's Boats running table: the held seats of a trip (the same figure the programme row shows) */
+const lockedOf = computed<Record<string, number>>(() => {
+  const m: Record<string, number> = {};
+  (vm.value?.prog.families || []).forEach((f) => f.variants.forEach((v) => { if (v.rid) m[v.rid] = +(v.locked || 0); }));
+  return m;
+});
+/** §vue7k · legacy selCard: the picked trip's seat bar and a bar per boat (from its "pax/cap" line) */
+function ldBar(txt: string, col: string): ReturnType<typeof BC.mkBar> { const m = txt.match(/(\d+)\s*\/\s*(\d+)/); return m ? BC.mkBar(+m[1], 0, +m[2], col) : []; }
+const ldText = (b: { ovnTo?: string | null; pax: number; cap: number; over: boolean; overBy?: number }): string => (b.ovnTo ? 'ค้างเกาะ · กลับ ' + b.ovnTo : (b.pax + (b.cap ? '/' + b.cap : '') + (b.over ? ' +' + b.overBy : '')));
+/** §vue7k · legacy vanBars: a van card's "x/y pax" as a thin line */
+function vanPct(c: { badge: string; name: string; plate: string; text: string; paxTxt: string; area: string }): number | null {
+  const m = (c.badge + c.name + (c.plate ? ' ' + c.plate : '') + c.text + c.paxTxt + c.area).match(/(\d+)\s*\/\s*(\d+)\s*pax/);
+  return m && +m[2] > 0 ? Math.min(100, +m[1] * 100 / +m[2]) : null;
+}
 </script>
 
 <template>
-  <div class="bkvue-bytrip">
+  <div class="bkvue-bytrip" :class="{ btc: compact, btl: view === 'layer' }" :data-btview="view">
     <component :is="'style'" id="bkvue-t2-style">{{ css }}</component>
+    <component :is="'style'" v-if="ccss" id="bkvue-btc-style">{{ ccss }}</component>
     <div v-if="!ans && error" style="padding:16px;font-size:12px;color:#A32D2D">Could not read {{ date }}: {{ error }} <button type="button" class="bkv2-todaylink" @click="load">Retry</button></div>
     <div v-else-if="!vm" style="padding:16px;font-size:12px;color:var(--ink-soft,#888)">กำลังโหลดข้อมูลวันนี้…</div>
     <div v-else class="t2-shell" :style="band ? { '--btband': band + '22', '--btbandb': band + '55' } : {}">
@@ -880,9 +905,9 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
             <button class="bt-arw" title="Next day" @click="go(shiftDay(date, 1))">&rsaquo;</button>
             <span v-if="loading" class="bt-dayload" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#1683C7;background:#E6F1FB;border-radius:10px;padding:3px 10px">กำลังโหลดข้อมูลวันนี้…</span>
             <span class="bt-brand">{{ vm.brand }}</span>
-            <!-- legacy's view switch (08-app.js §btCompact toggle, its rules inline): Classic here; Compact and Layer are legacy's for now -->
-            <span class="btc-tg" data-v="classic" style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:#8A8F9C;letter-spacing:.04em">มุมมอง<span class="sg" style="display:inline-flex;gap:2px;background:#fff;border:1px solid #E1E5EC;border-radius:14px;padding:2px">
-              <button v-for="v in VIEWS" :key="v[0]" type="button" :data-v="v[0]" :class="{ on: v[0] === 'classic' }" :title="v[2]" :style="tgBtn + (v[0] === 'classic' ? 'background:#16265C;color:#fff' : '')" @click="v[0] !== 'classic' && legacy('view ' + v[0])">{{ v[1] }}</button></span></span>
+            <!-- legacy's view switch (08-app.js §btCompact toggle, its rules inline) · §vue7k: Classic / Compact / Layer are all Vue's -->
+            <span class="btc-tg" :data-v="view" style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:#8A8F9C;letter-spacing:.04em">มุมมอง<span class="sg" style="display:inline-flex;gap:2px;background:#fff;border:1px solid #E1E5EC;border-radius:14px;padding:2px">
+              <button v-for="v in VIEWS" :key="v[0]" type="button" :data-v="v[0]" :class="{ on: v[0] === view }" :title="v[2]" :style="tgBtn + (v[0] === view ? 'background:#16265C;color:#fff' : '')" @click.stop="setView(v[0])">{{ v[1] }}</button></span></span>
           </div>
           <div class="bt-hgrid">
             <!-- Programmes (legacy _btProg) -->
@@ -898,12 +923,21 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
                     <span class="ar">&#9662;</span><span class="dot"></span>
                     <span class="nm">{{ f.name }}</span><span class="n">{{ f.pax }}</span>
                     <span v-if="f.bd && bdParts(f.bd).length" class="bt-bd f" :title="`AD ${f.bd.ad} · CHD ${f.bd.chd} · INF ${f.bd.inf} · FOC ${f.bd.foc}`"><span v-for="p in bdParts(f.bd)" :key="p.k" :class="p.k"><b>{{ p.n }}</b>{{ p.l }}</span></span>
-                    <span v-if="f.sum" class="bt-fsum"><span v-if="f.sum.locked" class="lk">&#128274; {{ f.sum.locked }}</span><span class="tt">{{ tr('รวม') }} <b>{{ f.sum.tot }}</b>{{ f.sum.capN ? '/' + f.sum.cap : '' }}</span><span v-if="f.sum.capN" class="bt-free" :class="f.sum.cls">{{ f.sum.free <= 0 ? 'full' : f.sum.free + ' free' }}</span></span>
+                    <span v-if="f.sum" class="bt-fsum"><span v-if="f.sum.locked" class="lk"><template v-if="compact"><LockIcon />{{ f.sum.locked }}</template><template v-else>&#128274; {{ f.sum.locked }}</template></span><span class="tt">{{ tr('รวม') }} <b>{{ f.sum.tot }}</b>{{ f.sum.capN ? '/' + f.sum.cap : '' }}</span><span v-if="f.sum.capN" class="bt-free" :class="f.sum.cls">{{ f.sum.free <= 0 ? (compact ? 'เต็ม' : 'full') : (compact ? 'ว่าง ' + f.sum.free : f.sum.free + ' free') }}</span></span>
                     <span class="sp"><span class="bt-tag run">{{ f.nRun }} running</span><span v-if="f.nOff > 0" class="bt-tag no">{{ f.nOff }} not running</span></span>
                   </div>
                   <template v-for="v in f.variants" :key="v.rid">
                     <div v-if="v.kind === 'cxl'" class="bt-pgv off" :title="tr('ทริปนี้ถูกยกเลิก · ไม่นับคนเข้ายอด · เปิดแท็บ Cancellations')" @click="tab('cancel')"><span class="vn">{{ v.name }}</span><span>{{ v.dep }}{{ v.pier ? ' · ' + v.pier : '' }}</span><span class="sp"><span v-if="v.cxlPax" class="bt-seat" style="color:#A32D2D"><b>{{ v.cxlPax }}</b> pax</span><span class="bt-free none" style="background:#FBE4E0;color:#A32D2D">{{ v.cxlLabel }}</span></span></div>
                     <div v-else-if="v.kind === 'off'" class="bt-pgv off"><span class="vn">{{ v.name }}</span><span>{{ v.dep }}{{ v.pier ? ' · ' + v.pier : '' }} · not running</span><span class="sp"><span class="bt-free none">&mdash;</span></span></div>
+                    <!-- §vue7k · Compact (legacy progBars): the same row as columns · name · time · short pier · held · booked/cap · AD/CHD… · CXL / free -->
+                    <div v-else-if="compact" class="bt-pgv btc-pr" :class="{ on: v.on }" :title="v.title" @click="setRoute(v.on ? '' : v.rid)">
+                      <span class="vn" :title="v.name">{{ v.name }}</span><span class="tm" :title="BC.progTime(v.dep, v.pier).full"><b>{{ BC.progTime(v.dep, v.pier).b }}</b>{{ BC.progTime(v.dep, v.pier).rest }}</span>
+                      <span class="lk"><template v-if="(v.locked || 0) > 0"><LockIcon />{{ v.locked }}</template></span>
+                      <span class="st"><b style="color:#0F1B3D">{{ v.booked }}</b><span v-if="!v.noCap && v.cap" style="color:#8A8F9C">/{{ v.cap }}</span></span>
+                      <span class="btc-pbd"><span v-if="bdParts(v.bd).length" class="bt-bd v"><span v-for="p in bdParts(v.bd)" :key="p.k" :class="p.k"><b>{{ p.n }}</b>{{ p.l }}</span></span></span>
+                      <span class="fr"><template v-if="v.noCap"><span v-if="(v.lost || 0) > 0" class="bt-cxl">CXL {{ v.lost }}</span><span class="bt-free none">{{ tr('ไม่จำกัด') }}</span></template>
+                        <template v-else><span v-if="(v.lost || 0) > 0" class="bt-cxl" :title="`${tr('จอง')} ${v.lostBooked} · ${tr('ไม่มา/ยกเลิกหน้างาน')} ${v.lost}`">CXL {{ v.lost }}</span><span class="bt-free" :class="v.freeCls">{{ (v.free || 0) <= 0 ? 'เต็ม' : 'ว่าง ' + v.free }}</span></template></span>
+                    </div>
                     <div v-else class="bt-pgv" :class="{ on: v.on }" :title="v.title" @click="setRoute(v.on ? '' : v.rid)">
                       <span class="vn">{{ v.name }}</span><span>{{ v.dep }}{{ v.pier ? ' · ' + v.pier : '' }}</span>
                       <span v-if="bdParts(v.bd).length" class="bt-bd v"><span v-for="p in bdParts(v.bd)" :key="p.k" :class="p.k"><b>{{ p.n }}</b>{{ p.l }}</span></span>
@@ -927,10 +961,13 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
                   <span class="bt-av"><span class="k">Booked</span><span class="v">{{ vm.boats.sel.booked }}</span><span v-if="bdParts(vm.boats.sel.bd).length" class="bt-bd s"><span v-for="p in bdParts(vm.boats.sel.bd)" :key="p.k" :class="p.k"><b>{{ p.n }}</b>{{ p.l }}</span></span></span><span class="bt-avs"></span>
                   <span class="bt-av"><span class="k">Capacity</span><span class="v dim">{{ vm.boats.sel.cap }}</span></span><span class="bt-avs"></span>
                   <span class="bt-av"><span class="k">Locked</span><span class="v lk">{{ vm.boats.sel.locked }}</span></span></div>
+                <!-- §vue7k · Compact (legacy selCard): the trip's seat bar, booked solid and held striped -->
+                <div v-if="compact && vm.boats.sel.cap > 0" class="btc-sbar" :title="'จอง ' + vm.boats.sel.booked + ' · ล็อก ' + vm.boats.sel.locked + ' / ' + vm.boats.sel.cap"><i v-for="(s, j) in BC.mkBar(vm.boats.sel.booked, vm.boats.sel.locked, vm.boats.sel.cap, vm.boats.sel.color)" :key="j" :class="s.cls" :style="s.style"></i></div>
                 <div class="bt-blist">
                   <span v-for="b in vm.boats.sel.boats" :key="b.id" class="bt-brow" :class="{ over: b.over }"><span class="d" :style="{ background: b.color }"></span><span class="nm">{{ b.name }}</span>
                     <span v-if="b.charter" class="bt-chtr" title="Private charter" style="display:inline-block;margin:0 4px;padding:1px 6px;border-radius:9px;background:#FCEBD9;color:#9A4A00;font-size:10.5px;font-weight:700;white-space:nowrap;vertical-align:middle">&#9973; เหมาลำ</span>
                     <span v-if="!b.ovnTo && bdParts(b.bd).length" class="bt-bd b"><span v-for="p in bdParts(b.bd)" :key="p.k" :class="p.k"><b>{{ p.n }}</b>{{ p.l }}</span></span>
+                    <span v-if="compact && ldBar(ldText(b), b.color).length" class="btc-bbar"><i v-for="(s, j) in ldBar(ldText(b), b.color)" :key="j" :class="s.cls" :style="s.style"></i></span>
                     <span class="ld" :class="{ ovn: !!b.ovnTo }">{{ b.ovnTo ? 'ค้างเกาะ · กลับ ' + b.ovnTo : (b.pax + (b.cap ? '/' + b.cap : '') + (b.over ? ' +' + b.overBy : '')) }}</span></span>
                   <span v-if="!vm.boats.sel.boats.length" class="bt-none2">No boat assigned to this trip</span>
                 </div>
@@ -940,7 +977,23 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
               <div v-else class="bt-c bt-boat" style="--c:#B9B3AA">
                 <div class="bt-ct">Boats running<span class="sp"></span><span class="bt-cnt">{{ vm.boats.nBoats }} boat{{ vm.boats.nBoats === 1 ? '' : 's' }} &middot; {{ vm.boats.nTrips }} trip{{ vm.boats.nTrips === 1 ? '' : 's' }}</span>
                   <span v-if="vm.boats.nOver" class="bt-cnt over">&#9888; {{ vm.boats.nOver }} over</span></div>
-                <div class="bt-tgl">
+                <!-- §vue7k · Compact (legacy boatsTable): the trips running as a table · time, trip, pier, booked/seats, held, free; a line per boat;
+                     the "no boat" chip, the why and Prep lines as drawn -->
+                <div v-if="compact && vm.boats.trips.length" class="bt-tgl" data-btc="1"><div class="btc-bt">
+                  <div class="h"><span>เวลา</span><span>รอบ · เรือ</span><span>ท่า</span><span style="text-align:right">จอง/ที่นั่ง</span><span style="text-align:right">ล็อก</span><span style="text-align:right">ว่าง</span></div>
+                  <div v-for="t in vm.boats.trips" :key="t.rid" class="t" :style="{ '--tc': t.color }" :title="t.name + ' · เลือกรอบนี้'" @click="setRoute(t.rid)">
+                    <div class="r"><span class="tm">{{ BC.boatsLine(t, lockedOf[t.rid] || 0).t0 }}</span><span class="nm" :title="t.name + (BC.boatsLine(t, 0).pier ? ' · ' + BC.boatsLine(t, 0).pier : '')"><i></i><b>{{ t.name }}</b></span>
+                      <span class="pr" :title="BC.boatsLine(t, 0).pier">{{ BC.boatsLine(t, 0).pierS }}</span>
+                      <span class="n"><b>{{ BC.boatsLine(t, 0).booked }}</b><s v-if="BC.boatsLine(t, 0).cap !== null">/{{ BC.boatsLine(t, 0).cap }}</s></span>
+                      <span class="lk">{{ (lockedOf[t.rid] || 0) > 0 ? lockedOf[t.rid] : '' }}</span>
+                      <span class="fr"><em :class="t.cls">{{ BC.freeTh(t.label) }}</em></span></div>
+                    <div v-for="b in t.boats" :key="b.id" class="b" :class="{ over: b.over }" :style="{ '--bc': b.color }"><span></span><span class="nm"><i></i>&#9972; {{ BC.boatChip(b).bn }}<template v-if="BC.boatChip(b).ovn"> <span style="font-size:10.5px;color:#0369A1;font-weight:700">{{ BC.boatChip(b).st }}</span></template></span>
+                      <span class="n"><template v-if="!BC.boatChip(b).ovn">{{ BC.boatChip(b).n }}<s v-if="BC.boatChip(b).s !== null">/{{ BC.boatChip(b).s }}</s></template></span><span></span><span></span></div>
+                    <div v-if="!t.boats.length" class="x"><span class="bt-tbc none">no boat</span></div>
+                    <div v-if="t.why.length || t.prep.length" class="x"><div v-if="t.why.length" class="bt-ghost"><span v-for="w in t.why" :key="w.t" :class="'g' + w.k" @click.stop="w.go && tab(w.go)">{{ w.t }}{{ w.go ? ' →' : '' }}</span></div><div v-if="t.prep.length" class="bt-prep"><span class="l">Prep</span><span v-for="c in t.prep" :key="c.text" class="bt-pc" :style="{ background: c.bg, color: c.fg }">{{ c.text }}</span></div></div>
+                  </div>
+                </div></div>
+                <div v-else class="bt-tgl">
                   <div v-for="t in vm.boats.trips" :key="t.rid" class="bt-tgp" :style="{ '--tc': t.color }" title="Select this trip" @click="setRoute(t.rid)">
                     <div class="bt-tgh"><i></i><span class="nm">{{ t.name }}</span><span class="tm">{{ t.dep }}{{ t.pier ? ' · ' + t.pier : '' }}</span>
                       <span class="sm">{{ t.booked }}/{{ t.cap }}<em :class="t.cls">{{ t.label }}</em></span></div>
@@ -979,9 +1032,10 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
                     <span v-if="!vm.vans.one" class="bt-vtrip"><i :style="{ background: vt.color }"></i><b :style="{ color: vt.color }">{{ vt.name }}</b><span>{{ vt.dep }}{{ vt.n ? ' · ' + vt.n + ' van' + (vt.n === 1 ? '' : 's') : '' }}</span></span>
                     <div v-for="c in vt.cards" :key="c.id" :title="'คลิกเพื่อเลื่อนไปที่แถวของ ' + c.name" :style="'background:#fff;border:1px solid ' + (c.over ? '#E6C9C3' : '#e6e4dd') + ';border-radius:8px;padding:4px 8px;display:flex;align-items:center;gap:6px;min-width:0;box-sizing:border-box;cursor:pointer'" @click.stop="scrollToVan(vt.rid, c.id)">
                       <span style="width:8px;height:8px;border-radius:50%;background:#0F6E56;flex:none"></span>
-                      <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center"><span v-if="c.badge" :title="c.badgeTitle" style="background:#0F6E56;color:#fff;font-size:8.5px;font-weight:700;border-radius:4px;padding:0 5px;margin-right:5px;white-space:nowrap;flex:none">{{ c.badge }}</span><span style="overflow:hidden;text-overflow:ellipsis">{{ c.name }}<template v-if="c.plate"> <span style="font-size:9px;color:#999;font-family:'DM Mono',monospace">{{ c.plate }}</span></template></span></div>
+                      <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center"><span v-if="c.badge" :title="c.badgeTitle" style="background:#0F6E56;color:#fff;font-size:8.5px;font-weight:700;border-radius:4px;padding:0 5px;margin-right:5px;white-space:nowrap;flex:none">{{ c.badge }}</span><span style="overflow:hidden;text-overflow:ellipsis">{{ c.name }}<template v-if="c.plate">{{ ' ' }}<span style="font-size:9px;color:#999;font-family:'DM Mono',monospace">{{ c.plate }}</span></template></span></div>
                         <div style="font-size:9px;color:#7a7a72">{{ c.text }}<span :style="{ fontWeight: 700, color: c.over ? '#A32D2D' : '#0F6E56' }">{{ c.paxTxt }}</span></div>
                         <div v-if="c.area" style="font-size:8.5px;color:#B07A1F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px" :title="'รับที่: ' + c.area">&#128205; {{ c.area }}</div></div>
+                      <span v-if="compact && vanPct(c) !== null" class="btc-vbar"><i :style="{ width: vanPct(c) + '%' }"></i></span>
                     </div>
                     <span v-if="vt.un > 0" style="font-size:11px;font-weight:700;color:#9A5B00;background:#FFF9F0;border:1px solid #E6B97A;border-radius:8px;padding:6px 10px">&#9888; ยังไม่จัดรถ {{ vt.un }} pax</span>
                     <span v-if="vt.self > 0" style="font-size:11px;color:#5F5E5A;background:#F1EFE8;border-radius:8px;padding:6px 10px">self-arrive {{ vt.self }} pax</span>
@@ -1004,10 +1058,10 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
               <div v-else class="bt-pair2">
                 <div class="bt-c bt-lockc"><div class="bt-ct">Seat Lock<span class="sp"></span>
                   <span v-if="vm.locked > 0" class="bt-lkbadge">{{ vm.locked }} left</span><span v-else class="bt-cnt">none left</span>
-                  <button class="bt-lkbtn" data-btlock="1" :title="tr('ล็อกที่นั่งของวันนี้')" @click="openLock">&#128274; + Lock seats</button>
+                  <button class="bt-lkbtn" data-btlock="1" :title="tr('ล็อกที่นั่งของวันนี้')" @click="openLock"><template v-if="compact"><LockIcon />+ Lock seats</template><template v-else>&#128274; + Lock seats</template></button>
                   <button class="bt-lkbtn gh" @click="tab('locks')">All &rarr;</button></div>
                   <!-- GAP: legacy lists each holder (held / drawn, sub-groups) from its own lock records; the server's held seats per trip only here -->
-                  <div class="bt-lkl"><span v-if="!vm.locked" class="bt-none2">No seat lock on this day</span><span v-else class="bt-none2">&#128274; {{ vm.locked }} held · the holders are on the Seat Locks tab</span></div></div>
+                  <div class="bt-lkl"><span v-if="!vm.locked" class="bt-none2">No seat lock on this day</span><span v-else class="bt-none2"><template v-if="compact"><LockIcon />{{ vm.locked }}</template><template v-else>&#128274; {{ vm.locked }}</template> held · the holders are on the Seat Locks tab</span></div></div>
                 <div class="bt-c bt-notice"><div class="bt-ct">Notice<span class="sp"></span><span class="bt-cnt">today</span></div>
                   <div class="bt-ncb">
                     <!-- legacy's Notice table (§ntClassic): its rules (08-app.js §btCompact CSS, scoped to #view-booking) are put inline here -->
@@ -1042,7 +1096,7 @@ const VIEWS = [['classic', 'Classic', 'แบบเดิม'], ['compact', 'Com
         </div>
         <div v-if="!vm.trips.length" class="bkv2-empty"><div class="ttl">No trips{{ filtered ? ' match this filter' : ' on ' + date }}</div><div class="sub">{{ filtered ? 'Clear the filter or' : 'Pick another day in the calendar or use the arrows' }}</div></div>
         <div v-else class="t2-wrap">
-          <ByTripTrip v-for="t in vm.trips" :key="t.rid + '|' + rev" :trip="t" :date="date" :can-edit="canEdit" :picking="pick ? pick.key : ''" :sort="sort" @sort="setSort" @open="open" @legacy="legacy" @tab="tab"
+          <ByTripTrip v-for="t in vm.trips" :key="t.rid + '|' + rev" :trip="t" :date="date" :view="view" :can-edit="canEdit" :picking="pick ? pick.key : ''" :sort="sort" @sort="setSort" @open="open" @legacy="legacy" @tab="tab"
             @pick="openPick" @auto="onAuto" @clear="onClear" @unsplit="onUnsplit" @sel="onSel" @sel-clear="sel = {}" @sel-assign="onSelAssign"
             @vtick="onVtick" @vset="onVset" @vtime="onVtime" @vret="onVret" @vdisband="onVdisband" @vseq="onVseq" @vsave="onVsave" @vmove="onVmove"
             @rtime="onRtime" @rret="onRret" @same="onSame" @vunsplit="onVunsplit" @vanmode="enterVan"

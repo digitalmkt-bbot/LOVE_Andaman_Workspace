@@ -274,7 +274,7 @@ const writes = [
   // the add-on cell's ⬆ upgrade sale and + extra open Vue's own windows since 7h (t_vue7h)
   // the Pay chip opens Vue's pay window since 7e (t_vue7e)
   // + Lock seats opens the Seat Locks form in Vue since 7e (t_vue7e)
-  ['the Compact view', '#bkvue-host .btc-tg button[data-v="compact"]'],
+  // the Compact and Layer views are Vue's since 7k (t_vue7k): the switch stays on the Vue page (checked below)
 ];
 for (const [what, sel] of writes) {
   await vueDay(fx.D2);
@@ -285,6 +285,18 @@ for (const [what, sel] of writes) {
   await page.waitForTimeout(500);
   const st = await page.evaluate(() => [document.querySelector('.nav-item.active')?.dataset.view, _bkV2.tab, _bkV2.filterDate].join(' '));
   ok(st === 'booking bytrip ' + fx.D2, what + ' → ' + st);
+}
+
+{
+  // §vue7k · Compact stays on the Vue page and draws Vue's own Compact (no legacy ↗); back to Classic for what follows
+  await vueDay(fx.D2);
+  await page.evaluate(() => { _bkV2.tab = 'cal'; _bkV2.filterDate = null; });
+  await page.evaluate(() => document.querySelector('#bkvue-host .btc-tg button[data-v="compact"]').click());
+  await page.waitForTimeout(500);
+  const st = await page.evaluate(() => [document.querySelector('.nav-item.active')?.dataset.view, _bkV2.tab, document.querySelector('#bkvue-host .bkvue-bytrip')?.classList.contains('btc')].join(' '));
+  ok(st === 'booking-vue cal true', 'the Compact view stays on the Vue page → ' + st);
+  await page.evaluate(() => document.querySelector('#bkvue-host .btc-tg button[data-v="classic"]').click());
+  await page.waitForTimeout(300);
 }
 
 console.log('[4] a row opens the Vue booking detail');
