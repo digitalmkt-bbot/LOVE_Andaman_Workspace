@@ -10,9 +10,7 @@ function bookingV2NtRetSel(bk, date, routeId){
   const _O=(typeof bkOpsRead==='function')?bkOpsRead(bk,date):(bk.ops||{});
   const ar=(bk.dropoffAreaId&&typeof bookingV2GetArea==='function')?bookingV2GetArea(bk.dropoffAreaId):null;
   const dz=(ar&&ar.zone)||null;
-  const _rPool=(typeof vanVehiclesForRoute==='function')?vanVehiclesForRoute(date, routeId, dz):[];
-  const _zPool=((typeof vanVehiclesForZone==='function')?vanVehiclesForZone(dz, date):[]).filter(v=>laVehFitsRoute(v,routeId));   /* §rnVan2 */
-  const pool=[..._rPool, ..._zPool.filter(v=>!_rPool.some(r=>r.id===v.id))];
+  const pool=vanReturnPool(date, routeId, dz);   /* §retOpenVans */
   const rvid=_O.vanReturnId||'';
   let ropts='<option value="">&#8617; รถกลับ</option>';
   pool.forEach(v=>{ ropts+=`<option value="${v.id}" ${rvid===v.id?'selected':''}>&#8617; ${e(v.name||v.id)}</option>`; });

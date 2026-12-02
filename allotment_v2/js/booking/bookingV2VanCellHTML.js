@@ -18,9 +18,7 @@ function bookingV2VanCellHTML(bk, zone, date, groupColor, routeId, allocKey, all
     : '<span style="font-size:10px;color:#c4c2ba">—</span>';
   let retSel='';
   if(g){
-    const _rPool=(typeof vanVehiclesForRoute==='function')?vanVehiclesForRoute(date, routeId, zone):[];
-    const _zPool=((typeof vanVehiclesForZone==='function')?vanVehiclesForZone(zone, date):[]).filter(v=>laVehFitsRoute(v,routeId));   /* §rnVan2 */
-    const pool=[..._rPool, ..._zPool.filter(v=>!_rPool.some(r=>r.id===v.id))];   // return van = broader pool (any zone van that day · กลับกับรถคันอื่นได้)
+    const pool=vanReturnPool(date, routeId, zone);   // §retOpenVans · return van = this programme's vans + zone vans opened that day
     const rvid= isSplit ? ((_O.vanSplits&&_O.vanSplits[ai]&&_O.vanSplits[ai].vanReturnId)||'') : ((_O.vanReturnId)||'');
     let ropts='<option value="">&#8617;</option>';
     pool.forEach(v=>{ ropts+=`<option value="${v.id}" ${rvid===v.id?'selected':''}>&#8617; ${e(v.name||v.id)}</option>`; });

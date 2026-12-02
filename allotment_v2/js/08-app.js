@@ -8168,6 +8168,15 @@ function vanVehiclesForZone(zone, date){ if(zone==='NoTransfer'||zone==='NT') re
 // Vans selectable for a route+date = ONLY those assigned to this route in the Transfer-Fleet month matrix (v.dayRoute[date]===routeId).
 // (No zone fallback · per user: a van not assigned in the month matrix must NOT be pickable here — assign it in the matrix first.)
 function vanVehiclesForRoute(date, routeId, zone){ return (SB_VEHICLES||[]).filter(v=>_vehUsableOn(v,date) && _vehDayRoutes(v,date).includes(routeId) && laVehFitsRoute(v,routeId)); }   /* §rnVan2 */
+/* §retOpenVans (2026-12-02) · owner: "เราเปิดรถไว้ 2 คัน แต่ตอนให้เลือก ขึ้นหมดทุกคัน" (Ranong 5 Dec · Ranong1-2 opened, list showed Ranong1-5)
+   The return van list = this programme's vans + any van of the zone, but only vans OPENED that day (put on a programme in the
+   Transfer Fleet month matrix, or already working a job that day). A van nobody opened is no longer offered; open it in the matrix first. */
+function _vehOpenOn(v, date){ return !!v && _vehDayRoutes(v,date).length>0; }
+function vanReturnPool(date, routeId, zone){
+  const r=(typeof vanVehiclesForRoute==='function')?(vanVehiclesForRoute(date, routeId, zone)||[]):[];
+  const z=((typeof vanVehiclesForZone==='function')?(vanVehiclesForZone(zone, date)||[]):[]).filter(v=>laVehFitsRoute(v,routeId) && _vehOpenOn(v,date) && !r.some(x=>x.id===v.id));
+  return [...r, ...z];
+}
 // Van Job Order · bilingual (EN/TH) printable sheet for one vehicle on a date
 // ── Van Job Orders · dedicated sidebar page (nav: vanjobs · under Transfer Fleet) ──
 let _vanJobsDate = (typeof bookingV2LocalYMD==='function') ? bookingV2LocalYMD(new Date()) : new Date().toISOString().slice(0,10);
