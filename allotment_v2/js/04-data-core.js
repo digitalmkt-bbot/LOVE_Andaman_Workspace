@@ -3606,6 +3606,17 @@ const DV_CSS=`<style>
   }
 </style>`;
 function renderDash(){
+  /* §dashNoStuck (2026-12-02) · an error while drawing left whatever was on screen, often the "Loading dashboard data…" loader, for good
+     (the redraw runs from a promise, so nobody saw the error). Say so on the page instead. */
+  try{ return _renderDashScoped(); }
+  catch(e){
+    try{ console.error('[dashboard] draw failed · '+((e&&e.stack)||e)); }catch(_){}
+    window._dashLoaderShown=false;
+    const wrap=document.getElementById('dash-wrap');
+    if(wrap) wrap.innerHTML='<div style="padding:96px 16px;text-align:center;color:#8A8A8A;font-size:13px;font-weight:600">Dashboard could not be drawn · '+String((e&&e.message)||e).replace(/[<>&]/g,'')+'<br><span style="font-weight:500">Please refresh the page. If it stays, send this message to the system team.</span></div>';
+  }
+}
+function _renderDashScoped(){
   /* §pierScope3 · คนที่ผูกท่า: วาดแดชบอร์ดจากข้อมูลเฉพาะท่าตัวเอง · สลับตัวแปรกลางชั่วคราวเฉพาะช่วงวาด (synchronous) แล้วคืนเสมอ */
   if(typeof laPierScoped==='function' && laPierScoped()){
     const my=laMyPier(), R0=ROUTES, B0=BOATS, T0=TRIPS, S0=(typeof SB_BOOKINGS!=='undefined')?SB_BOOKINGS:null;
@@ -3746,7 +3757,19 @@ function _renderDashRaw(){
   /* The server owns seat/capacity/status totals. Keep the existing local path
      only while the response is in flight or unavailable, and label that state
      below instead of presenting it as a fresh server result. */
-  if(_opsDash && _opsDash.summary){
+  /* §dashPierScope (2026-12-02) · /v1/dashboard is company-wide. A pier-bound user (RNG01 · lim-pier-ranong) draws with ROUTES/BOATS
+     cut to their pier (renderDash §pierScope3), so the server's routes of other piers have no getRoute() here: the day bars then read
+     undefined.name and the page stayed on "Loading dashboard data…" for good. For them the day figures are summed from the server's
+     routes/boats of their own pier only; boats ready/fixing/unavailable stay the local per-pier counts. */
+  const _dashScoped=(typeof laPierScoped==='function' && laPierScoped());
+  if(_dashScoped && _opsDash && Array.isArray(_opsDash.routes)){
+    const _rs=_opsDash.routes.filter(r=>r && getRoute(r.route_id));
+    totAllot=_rs.reduce((n,r)=>n+(+r.capacity||0),0);
+    totBooked=_rs.reduce((n,r)=>n+(+r.booked_pax||0),0);
+    totFree=Math.max(0,totAllot-totBooked);
+    fillPct=totAllot>0?Math.round(totBooked/totAllot*100):0;
+    if(Array.isArray(_opsDash.boats)){ operatingCount=_opsDash.boats.filter(b=>b && b.status==='available' && getRoute(b.route_id)).length; activeBoats=operatingCount; availTotal=Math.max(availTotal,operatingCount); }
+  } else if(_opsDash && _opsDash.summary){
     const s=_opsDash.summary;
     totAllot=+s.total_capacity||0;
     totBooked=+s.booked_pax||0;
@@ -3805,6 +3828,7 @@ function _renderDashRaw(){
     if(ds===_ds && _opsDash && Array.isArray(_opsDash.routes)){
       const routeBooked={}, charterBoats={}; let booked=0,capacity=0,charter=0;
       _opsDash.routes.forEach(r=>{
+        if(_dashScoped && !getRoute(r.route_id)) return;   // §dashPierScope
         const n=+r.booked_pax||0, c=+r.capacity||0, ch=+r.charter_pax||0;
         routeBooked[r.route_id]=n; booked+=n; capacity+=c; charter+=ch;
       });
@@ -3813,14 +3837,14 @@ function _renderDashRaw(){
          Without them the plot drew one "เหมาลำ Charter" bar where legacy draws "เหมา · Verona", and the weather chip
          counted closed_route alerts (a route closed for any reason) where legacy counts weather cancellations
          (UI parity run 2026-11-23, finding F3). No series yet = the old fallbacks. */
-      const _rs=(window.laOps&&laOps.dashboard&&laOps.dashboard.get)?laOps.dashboard.get(ds,'rolling_month'):null;
+      const _rs=(!_dashScoped && window.laOps&&laOps.dashboard&&laOps.dashboard.get)?laOps.dashboard.get(ds,'rolling_month'):null;   // §dashPierScope · its per-boat / weather / capacity figures are company-wide
       const _bk=_rs&&Array.isArray(_rs.series)?_rs.series.find(x=>x&&x.bucket===ds):null;
       if(_bk&&Array.isArray(_bk.charter_boats)) _bk.charter_boats.forEach(x=>{ const n=+x.pax||0; if(n>0) charterBoats[x.boat_id||'']=(charterBoats[x.boat_id||'']||0)+n; });
-      const wx=_bk&&_bk.weather_routes!=null ? (+_bk.weather_routes||0) : (_opsDash.alerts||[]).filter(a=>a.code==='closed_route').length;
+      const wx=_bk&&_bk.weather_routes!=null ? (+_bk.weather_routes||0) : (_opsDash.alerts||[]).filter(a=>a.code==='closed_route' && (!_dashScoped || getRoute(a.route_id))).length;
       /* §dashDayCap (2026-11-28) · legacy _bkDay's capacity is not the routes' seats: it adds the boat every live booking of the day rides,
          ready or not (Tadeo in the shop carrying 36 on 28 Nov: "/ 543" where the routes say 505). The day answer's own bar has it
          (server legacyDayCapacity); the routes' sum stays the fallback. */
-      const _dayB=Array.isArray(_opsDash.series)?_opsDash.series.find(x=>x&&x.bucket===ds):null;
+      const _dayB=(!_dashScoped && Array.isArray(_opsDash.series))?_opsDash.series.find(x=>x&&x.bucket===ds):null;
       const _capB=(_dayB&&_dayB.capacity!=null)?_dayB:((_bk&&_bk.capacity!=null)?_bk:null);
       if(_capB) capacity=+_capB.capacity||0;
       return {ds,booked,capacity,routeBooked,charter,charterBoats,wx};
@@ -3948,7 +3972,7 @@ function _renderDashRaw(){
   /* §dashV3 · จานสีเดิมเลือกไว้ให้อ่านออกบน "พื้นเขียวเข้ม" — สีอ่อนหมด
      พอการ์ดเป็นพื้นขาว สีอ่อนพวกนี้จะจมหายไปกับพื้น ต้องเข้มขึ้นทั้งชุด */
   const segPalette=['#5AA86E','#D9A520','#C86A3E','#8A93A8'];
-  let topRoutes=topRouteIds.map((id,i)=>({id,r:getRoute(id),total:routeWeekTotals[id],color:segPalette[i]}));
+  let topRoutes=topRouteIds.map((id,i)=>({id,r:getRoute(id)||{id,name:id},total:routeWeekTotals[id],color:segPalette[i]}));   // §dashPierScope · a route this screen does not hold must not stop the draw
   const trendMax=Math.max(...bkBuckets.map(d=>Math.max(d.capacity,d.tot)),1);
   let totalBookedWeek=bkBuckets.reduce((s,d)=>s+d.tot,0);
   let totalCapWeek=bkBuckets.reduce((s,d)=>s+d.capacity,0);
