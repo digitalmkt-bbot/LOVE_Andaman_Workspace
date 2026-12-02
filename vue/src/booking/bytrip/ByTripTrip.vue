@@ -246,7 +246,7 @@ onBeforeUnmount(() => { if (rz) clearTimeout(rz); window.removeEventListener('re
                 <td v-if="trip.wx" class="t2-c"><span class="t2-dim">{{ DASH }}</span></td>
               </tr>
               <tr v-for="l in trip.lk.rows" :key="'lk' + l.id" class="t2-row t2-lrow" :class="{ 't2-lpend': !(l.held > 0) }" :data-rid="trip.rid" :data-lk="l.id" :style="{ '--lc': l.c, '--lci': l.ci }">
-                <td class="t2-vc"><span class="lkcode">&#128274; {{ l.code }}</span></td>
+                <td class="t2-vc"><span class="lkcode"><template v-if="compact"><LockIcon />{{ l.code }}</template><template v-else>&#128274; {{ l.code }}</template></span></td>
                 <td><span class="lkwho" :style="{ background: l.c, color: l.ink }">{{ l.nm }}</span></td>
                 <td class="t2-cu"><span class="lkwait">{{ l.held > 0 ? tr('ล็อกที่นั่ง · ยังไม่ส่งชื่อ') : tr('รอที่ว่าง · ยังไม่คอนเฟิร์ม') }}</span><span v-if="l.pd" class="lkpd" :data-lkpd="l.id" :title="tp('ขอไว้ {0} ที่ · ยังไม่ได้ที่ {1}', l.qty, l.pd) + ' · ' + tr('ไม่กันที่นั่ง ดึงไปจองไม่ได้')">&#9203; Pending {{ l.pd }}</span><span v-if="l.kids" class="lkkid" :class="{ pd: l.kidPd === l.kids }" :title="tr('กรุ๊ปย่อย') + ' · ' + l.kidTip">&#8627; {{ tp('{0} กรุ๊ป', l.kids) }}<template v-if="l.kidPd"> &middot; &#9203;{{ l.kidPd }}</template></span></td>
                 <td class="t2-c"><b class="lkq" :class="{ z: !(l.held > 0) }">{{ l.held }}</b></td>
@@ -257,7 +257,7 @@ onBeforeUnmount(() => { if (rz) clearTimeout(rz); window.removeEventListener('re
                 <td class="t2-c"><span class="t2-dim">{{ DASH }}</span></td><td><span class="t2-dim">{{ DASH }}</span></td><td><span class="t2-dim">{{ DASH }}</span></td>
                 <td v-if="!trip.vanMode" class="t2-req"><span class="t2-dim">{{ DASH }}</span></td>
                 <td class="t2-req"><span class="lkwait">{{ tr('รอ rooming list') }}</span></td>
-                <template v-if="!trip.vanMode"><td><span v-if="l.held > 0" class="lkhold">&#128274; {{ tr('กันไว้') }}</span><span v-else class="lkhold lkpdh">&#9203; {{ tr('รอที่ว่าง') }}</span></td><td class="t2-r"><span class="t2-dim">{{ DASH }}</span></td>
+                <template v-if="!trip.vanMode"><td><span v-if="l.held > 0" class="lkhold"><template v-if="compact"><LockIcon />{{ tr('กันไว้') }}</template><template v-else>&#128274; {{ tr('กันไว้') }}</template></span><span v-else class="lkhold lkpdh">&#9203; {{ tr('รอที่ว่าง') }}</span></td><td class="t2-r"><span class="t2-dim">{{ DASH }}</span></td>
                   <td class="t2-c lkact"><button v-if="l.pdCan > 0" class="lkgo lkpdgo" :data-lkpdgo="l.id" :title="tp('มีที่ว่างแล้ว {0} ที่ · กดเพื่อดันเข้าเป็นล็อกจริง', l.pdCan)" @click.stop="emit('lkconfirm', l.id)">{{ tr('ยืนยัน') }} {{ l.pdCan }}</button><button v-if="l.od" class="lkgo lkrel" :title="tr('คืนที่นั่งของรอบนี้เข้า pool')" @click.stop="emit('lkrelease', l.id)">{{ tr('ปล่อย') }} {{ l.held }}</button><button class="lkgo" :title="tr('จัดการล็อก · เพิ่มกรุ๊ปย่อย / ปล่อย') + (l.kids ? ' · ' + tr('กรุ๊ปย่อย') + ': ' + l.kidTip : '') + ' · opens legacy By trip'" @click.stop="emit('legacy', 'lock manage')">{{ tr('จัดการ') }}</button></td></template>
                 <td class="t2-c"><span class="t2-dim">{{ DASH }}</span></td>
                 <td v-if="trip.rcMode" class="t2-c"><span class="t2-dim">{{ DASH }}</span></td>
@@ -377,7 +377,7 @@ onBeforeUnmount(() => { if (rz) clearTimeout(rz); window.removeEventListener('re
                   </td>
                   <td class="t2-cu" :class="{ 't2-tgcell': !!rowOf(x)!.tog }">
                     <template v-if="rowOf(x)!.tog"><span class="t2-tog fl" :style="{ '--tgc': rowOf(x)!.tog }" :data-tog="rowOf(x)!.bkKey">&#128101; Together</span>{{ ' ' }}</template>
-                    <span class="t2-lead" :title="rowOf(x)!.lead">{{ rowOf(x)!.lead }}</span><span v-if="rowOf(x)!.ck" :class="rowOf(x)!.ck!.cls" :title="rowOf(x)!.ck!.title">{{ rowOf(x)!.ck!.text }}</span><span v-for="d in tagsOf(tags || {}, [rowOf(x)!.bkId, rowOf(x)!.bkKey])" :key="d.lk" class="t2-drawn" :style="{ background: d.c, color: d.ink }" :title="tr('ที่นั่งใบนี้ดึงมาจากล็อกของ') + ' ' + d.nm + ' ' + tp('{0} ที่', d.q)">&#128274; {{ d.nm }}</span>{{ ' ' }}
+                    <span class="t2-lead" :title="rowOf(x)!.lead">{{ rowOf(x)!.lead }}</span><span v-if="rowOf(x)!.ck" :class="rowOf(x)!.ck!.cls" :title="rowOf(x)!.ck!.title">{{ rowOf(x)!.ck!.text }}</span><span v-for="d in tagsOf(tags || {}, [rowOf(x)!.bkId, rowOf(x)!.bkKey])" :key="d.lk" class="t2-drawn" :style="{ background: d.c, color: d.ink }" :title="tr('ที่นั่งใบนี้ดึงมาจากล็อกของ') + ' ' + d.nm + ' ' + tp('{0} ที่', d.q)"><template v-if="compact"><LockIcon />{{ d.nm }}</template><template v-else>&#128274; {{ d.nm }}</template></span>{{ ' ' }}
                     <div v-if="rowOf(x)!.nxt" class="t2-cul2">
                       <button v-if="rowOf(x)!.more" class="t2-more" @click.stop="openPax[rowOf(x)!.key] = !openPax[rowOf(x)!.key]"><span style="display:inline-block">▾</span> +{{ rowOf(x)!.more }}</button>
                       <span v-else-if="rowOf(x)!.leadOnly" class="t2-dim t2-leadonly">lead only</span>
