@@ -19,6 +19,10 @@ import VanIcon from './VanIcon.vue';
 import type { WxCell } from './dayActs';
 import type { BannerVM } from './weather';
 import { tagsOf, type DrawTag } from './lockCard';
+import RanongLine from './RanongLine.vue';
+import RanongGrid from './RanongGrid.vue';
+import { useRanong } from '../stores/useRanong';
+import * as RN from './ranong';
 /** §vue7i · legacy's Love Andaman tab logo (08-app.js LA_LOGO_TAB, a data URL) */
 const LOGO = (() => { try { return String(window.LA_LOGO_TAB || ''); } catch { return ''; } })();
 import { fmtTHB } from './bytrip';
@@ -88,6 +92,17 @@ const val = (e: Event): string => (e.target as HTMLInputElement | HTMLSelectElem
 const cxlOpen = ref(false);
 const openPax = ref<Record<string, boolean>>({});
 const rowOf = (x: BodyItem): RowVM | null => (x.kind === 'row' ? x.row : null);
+/** §vue7o · the Ranong rows (legacy §tmPax): the grid open or not (legacy window._tmPaxOpen, by booking and route), the VC's QR colour, a zone band's QR sum */
+const rn = useRanong();
+const tmKey = (r: RowVM): string => r.bkId + '|' + r.rid;
+const tmQr = (r: RowVM) => { const b = rn.bks[r.bkId]; return b ? RN.qrStatus(rn.ctx, b) : { n: 0, on: 0 }; };
+const vqr = (r: RowVM): string => (r.tm ? ({ ok: 't2-vqr-ok', pt: 't2-vqr-pt' } as Record<string, string>)[RN.qrCls(tmQr(r))] || '' : '');
+const nxDay = (d: string): string => { const x = new Date(d + 'T00:00:00Z'); return isNaN(+x) ? d : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('Sept', 'Sep'); };
+function qrZone(i: number): ReturnType<typeof RN.qrSum> {
+  let on = 0, n = 0; const B = props.trip.body;
+  for (let j = i + 1; j < B.length && B[j].kind !== 'zband'; j++) { const r = rowOf(B[j]); if (r && r.tm) { const q = tmQr(r); on += q.on; n += q.n; } }
+  return RN.qrSum(on, n);
+}
 /** legacy _sortArrow */
 const arrow = (c: string): string => (props.sort && props.sort.col === c ? (props.sort.dir === 'asc' ? ' ▲' : ' ▼') : '');
 const wxDone = (r: RowVM): string => (r.wx as Extract<WxCell, { kind: 'done' }>).text;
@@ -285,12 +300,12 @@ onBeforeUnmount(() => { if (rz) clearTimeout(rz); window.removeEventListener('re
               <tr v-if="lyOf(i).spBefore" class="ly-sp"><td :colspan="COLN"></td></tr>
               <tr v-if="x.kind === 'zband' && x.charter" class="t2-zband t2-zband-ch" :class="lyOf(i).cls" :style="lyOf(i).style"><td :colspan="COLN"><div class="zw">
                 <span class="zkind" :style="layer ? 'display:none' : undefined">{{ tr('เหมาลำ') }}</span><span class="znm">&#128676; CHARTER</span>
-                <span class="zsub">{{ x.bookings }} booking &middot; {{ x.pax }} pax<template v-if="x.cbd">{{ ' ' }}<span class="zpx">({{ x.cbd }})</span></template> &middot; {{ tr('ทั้งลำ') }}</span>
+                <span class="zsub">{{ x.bookings }} booking &middot; {{ x.pax }} pax<template v-if="x.cbd">{{ ' ' }}<span class="zpx">({{ x.cbd }})</span></template> &middot; {{ tr('ทั้งลำ') }}</span><span v-if="qrZone(i)" class="t2-qr t2-qrsum" :class="qrZone(i)!.cls" :title="qrZone(i)!.title"><svg viewBox="0 0 12 12" width="11" height="11" style="display:block;flex:none"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M1 1h3.6v3.6H1zM7.4 1H11v3.6H7.4zM1 7.4h3.6V11H1z" /><path fill="currentColor" d="M7 7h2v2H7zM9.4 9.4H11V11H9.4zM9.4 7H11v1.4H9.4zM7 9.6h1.4V11H7z" /></svg>{{ qrZone(i)!.text }}</span>
                 <span v-if="x.boats.length" class="zboats"><span v-for="(b, j) in x.boats" :key="j" class="zb"><b>&#128676; {{ b.name }}</b><s>{{ b.text }}</s></span></span>
                 <span v-if="lyOf(i).zr" class="ly-zr"><span v-for="(z, j) in lyOf(i).zr" :key="j" :class="{ w: z.w }">{{ z.t }}</span></span>
               </div></td></tr>
               <tr v-else-if="x.kind === 'zband'" class="t2-zband" :class="lyOf(i).cls" :style="lyOf(i).style"><td :colspan="COLN" :style="{ '--zc': x.color }"><div class="zw">
-                <span class="zkind" :style="layer ? 'display:none' : undefined">{{ tr('โซน') }}</span><span class="znm">{{ x.label }}</span><span class="zsub">{{ x.bookings }} booking &middot; {{ x.pax }} pax</span>
+                <span class="zkind" :style="layer ? 'display:none' : undefined">{{ tr('โซน') }}</span><span class="znm">{{ x.label }}</span><span class="zsub">{{ x.bookings }} booking &middot; {{ x.pax }} pax</span><span v-if="qrZone(i)" class="t2-qr t2-qrsum" :class="qrZone(i)!.cls" :title="qrZone(i)!.title"><svg viewBox="0 0 12 12" width="11" height="11" style="display:block;flex:none"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M1 1h3.6v3.6H1zM7.4 1H11v3.6H7.4zM1 7.4h3.6V11H1z" /><path fill="currentColor" d="M7 7h2v2H7zM9.4 9.4H11V11H9.4zM9.4 7H11v1.4H9.4zM7 9.6h1.4V11H7z" /></svg>{{ qrZone(i)!.text }}</span>
                 <span v-if="lyOf(i).zr" class="ly-zr"><span v-for="(z, j) in lyOf(i).zr" :key="j" :class="{ w: z.w }">{{ z.t }}</span></span>
               </div></td></tr>
               <!-- §vue7c · Van mode's group bar (legacy §vgBar, tr.vgb): handle · กรุ๊ป N · seats · van · pickup time · return van · driver · actions.
@@ -373,14 +388,16 @@ onBeforeUnmount(() => { if (rz) clearTimeout(rz); window.removeEventListener('re
                   <button v-if="bhd(x).n" type="button" class="t2-bclr" data-bm="clear" :title="tr('ถอดเรือลำนี้ออกจากทุก booking ของรอบนี้ (ทุกโซน) · กลับไปเป็นยังไม่จัดเรือ')" @click.stop="emit('clear', bhd(x).id, trip.rid)">&#10005; {{ tr('ถอดทั้งลำ') }}</button>
                 </div></td></tr>
               <template v-else-if="rowOf(x)">
-                <tr :class="[rowOf(x)!.cls, lyOf(i).cls, lkHit(rowOf(x)!) ? 't2-lkhit' : '']" :style="[rowOf(x)!.style, lyOf(i).style]" :data-al="rowOf(x)!.key" :data-bk="rowOf(x)!.bkKey" style="cursor:pointer" @click="emit('open', rowOf(x)!.bkKey)">
+                <tr :class="[rowOf(x)!.cls, rowOf(x)!.tm ? 't2-full' : '', lyOf(i).cls, lkHit(rowOf(x)!) ? 't2-lkhit' : '']" :style="[rowOf(x)!.style, lyOf(i).style]" :data-al="rowOf(x)!.key" :data-bk="rowOf(x)!.bkKey" style="cursor:pointer" @click="emit('open', rowOf(x)!.bkKey)">
                   <td>
                     <template v-if="rowOf(x)!.voucher">
                       <span v-if="rowOf(x)!.voucher!.split" class="t2-mono t2-vch" :title="rowOf(x)!.voucher!.text + ' · แยกรับหลายจุด (บุคกิ้งเดียวกัน)'" :style="{ color: rowOf(x)!.voucher!.color, fontWeight: 800, border: '1px solid ' + rowOf(x)!.voucher!.color + '55', background: rowOf(x)!.voucher!.color + '12', borderRadius: '5px', padding: '1px 5px' }">&#128279; {{ rowOf(x)!.voucher!.text }}</span>
-                      <span v-else class="t2-mono t2-vch" :title="rowOf(x)!.voucher!.text">{{ rowOf(x)!.voucher!.text }}</span>
+                      <span v-else class="t2-mono t2-vch" :class="vqr(rowOf(x)!)" :data-tmqrv="rowOf(x)!.tm ? rowOf(x)!.bkId : undefined" :title="rowOf(x)!.voucher!.text">{{ rowOf(x)!.voucher!.text }}</span>
                     </template>
                     <span v-else class="t2-dim">—</span>
                     <div v-if="rowOf(x)!.b2c" style="margin-top:3px"><span style="background:#E6F7F9;color:#0E7D8A;font-size:9px;font-weight:700;padding:1px 6px;border-radius:4px;letter-spacing:.03em">Love Andaman</span></div>
+                    <!-- §vue7o · §btNxVc: a Ranong row's other-trip chip sits under the VC, the day only (legacy bkOtherTripsChip(…, true); its popup is legacy's) -->
+                    <div v-if="rowOf(x)!.tm && rowOf(x)!.nxt" class="t2-vnx"><span class="t2-nxt t2-nxp" :data-nxt="rowOf(x)!.nxt!.date"><i>{{ rowOf(x)!.nxt!.arr }}</i><span>{{ nxDay(rowOf(x)!.nxt!.date || '') }}</span><b v-if="rowOf(x)!.nxt!.more">+{{ rowOf(x)!.nxt!.more }}</b></span></div>
                   </td>
                   <td class="t2-ag" :style="rowOf(x)!.agent ? 'padding:0' : ''">
                     <!-- §vue7i · a Love Andaman (b2c_) booking: legacy's agency tab (laAgencyTabStyle / laAgencyTabInner(22, {tile: 40})); the click opens the same colour popover -->
@@ -394,7 +411,8 @@ onBeforeUnmount(() => { if (rz) clearTimeout(rz); window.removeEventListener('re
                     <template v-if="rowOf(x)!.tog"><span class="t2-tog fl" :style="{ '--tgc': rowOf(x)!.tog }" :data-tog="rowOf(x)!.bkKey">&#128101; Together</span>{{ ' ' }}</template>
                     <!-- §vue7n · legacy's lead on its re-confirm colour (Compact: a bar, btc-rc) and the 🚶 self-arrive tag -->
                     <span v-if="rowOf(x)!.rcLead" class="t2-lead" :class="{ 'btc-rc': compact }" :style="{ '--rcc': compact ? rowOf(x)!.rcLead!.c : undefined, background: rowOf(x)!.rcLead!.c, color: rowOf(x)!.rcLead!.ink, padding: '1px 7px', borderRadius: '5px' }" :title="rowOf(x)!.lead + ' · Re-confirm: ' + rowOf(x)!.rcLead!.label">{{ rowOf(x)!.lead }}</span><span v-else class="t2-lead" :title="rowOf(x)!.lead">{{ rowOf(x)!.lead }}</span><span v-if="rowOf(x)!.self" :title="rowOf(x)!.self!.title" style="background:#F3E8FF;color:#5B289A;font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px;letter-spacing:.04em;margin-left:4px;cursor:help">🚶 {{ rowOf(x)!.self!.text }}</span><span v-if="rowOf(x)!.ck" :class="rowOf(x)!.ck!.cls" :title="rowOf(x)!.ck!.title">{{ rowOf(x)!.ck!.text }}</span><span v-for="d in tagsOf(tags || {}, [rowOf(x)!.bkId, rowOf(x)!.bkKey])" :key="d.lk" class="t2-drawn" :style="{ background: d.c, color: d.ink }" :title="tr('ที่นั่งใบนี้ดึงมาจากล็อกของ') + ' ' + d.nm + ' ' + tp('{0} ที่', d.q)"><template v-if="compact"><LockIcon />{{ d.nm }}</template><template v-else>&#128274; {{ d.nm }}</template></span>{{ ' ' }}
-                    <div v-if="rowOf(x)!.nxt" class="t2-cul2">
+                    <RanongLine v-if="rowOf(x)!.tm" :bk-id="rowOf(x)!.bkId" :open="!!rn.open[tmKey(rowOf(x)!)]" :more="rowOf(x)!.more" @toggle="rn.open[tmKey(rowOf(x)!)] = !rn.open[tmKey(rowOf(x)!)]" />
+                    <div v-else-if="rowOf(x)!.nxt" class="t2-cul2">
                       <button v-if="rowOf(x)!.more" class="t2-more" @click.stop="openPax[rowOf(x)!.key] = !openPax[rowOf(x)!.key]"><span style="display:inline-block">▾</span> +{{ rowOf(x)!.more }}</button>
                       <span v-else-if="rowOf(x)!.leadOnly" class="t2-dim t2-leadonly">lead only</span>
                       <span class="t2-nxt" :data-nxt="rowOf(x)!.nxt!.text"><i>{{ rowOf(x)!.nxt!.arr }}</i><span>{{ rowOf(x)!.nxt!.text }}</span><b v-if="rowOf(x)!.nxt!.more">+{{ rowOf(x)!.nxt!.more }}</b></span>
@@ -565,7 +583,9 @@ onBeforeUnmount(() => { if (rz) clearTimeout(rz); window.removeEventListener('re
                   </td>
                 </tr>
                 <!-- legacy's passenger list under the row (+N), opened in place -->
-                <tr v-if="rowOf(x)!.first && rowOf(x)!.people.length && openPax[rowOf(x)!.key]" class="t2-paxrow" :class="lyIn(i)" :style="lyOf(i).style" style="display:table-row"><td :colspan="COLN">
+                <!-- §vue7o · a Ranong row's grid (legacy tmGridHtml) in place of the passenger list -->
+                <tr v-if="rowOf(x)!.tm && rowOf(x)!.first && rn.open[tmKey(rowOf(x)!)]" class="t2-paxrow" :class="lyIn(i)" :style="lyOf(i).style" style="display:table-row"><td :colspan="COLN"><RanongGrid :bk-id="rowOf(x)!.bkId" /></td></tr>
+                <tr v-else-if="!rowOf(x)!.tm && rowOf(x)!.first && rowOf(x)!.people.length && openPax[rowOf(x)!.key]" class="t2-paxrow" :class="lyIn(i)" :style="lyOf(i).style" style="display:table-row"><td :colspan="COLN">
                   <div class="t2-paxttl">Passengers · {{ rowOf(x)!.people.length + 1 }}</div>
                   <div class="t2-paxlist"><span><b>{{ rowOf(x)!.lead }}</b> <span class="t2-natl">lead</span></span><span v-for="(p, j) in rowOf(x)!.people" :key="j">{{ p.name }}<template v-if="p.nat"> <span class="t2-natl">{{ p.nat }}</span></template></span></div>
                 </td></tr>

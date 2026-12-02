@@ -968,6 +968,58 @@ export function fakeOpsInstall() {
   });
   /* ── end §weather ── */
 
+  /* ── §tmPax · the Ranong immigration rows and the insurer's nationality (t_vue7o) · the fixture's rows are state.tm (GET /v1/tm-pax's shape) ── */
+  const TMF = ['th_name', 'en_name', 'id_no', 'id_laser', 'dob', 'remark', 'qr'];
+  /** src/domain/tm-pax.ts tmValue / dobNorm: the value as the server keeps it */
+  const tmDob = (v) => {
+    let d, m, y, x; if (!v) return '';
+    if ((x = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v))) [y, m, d] = [+x[1], +x[2], +x[3]];
+    else if ((x = /^(\d{1,2})[/\-. ](\d{1,2})[/\-. ](\d{4})$/.exec(v))) [d, m, y] = [+x[1], +x[2], +x[3]];
+    else if ((x = /^(\d{2})(\d{2})(\d{4})$/.exec(v))) [d, m, y] = [+x[1], +x[2], +x[3]];
+    else return v;
+    if (y >= 2400 && y <= 2700) y -= 543;
+    if (!(d >= 1 && d <= 31 && m >= 1 && m <= 12 && y >= 1900 && y <= 2100)) return v;
+    const dt = new Date(Date.UTC(y, m - 1, d)); if (dt.getUTCDate() !== d || dt.getUTCMonth() !== m - 1) return v;
+    return String(d).padStart(2, '0') + '/' + String(m).padStart(2, '0') + '/' + y;
+  };
+  const tmVal = (f, raw) => {
+    if (raw === null || raw === undefined) return null;
+    if (f === 'qr') return raw === '1' || raw === 1 || raw === true ? '1' : raw === '0' || raw === 0 || raw === false ? '0' : null;
+    let v = String(raw).replace(/[​‌‍﻿]/g, '').trim();
+    if (f === 'id_no') v = v.replace(/[^0-9]/g, '').slice(0, 13); else if (f === 'id_laser') v = v.toUpperCase().replace(/[^A-Z0-9]/g, ''); else if (f === 'dob') v = tmDob(v); else v = v.replace(/\s+/g, ' ');
+    return v || null;
+  };
+  const tmRowOf = (bid, key) => (S().tm || []).find((x) => x.booking_id === bid && x.pax_key === key) || null;
+  const tmPut = (bid, key, fields) => {
+    const L = S().tm; const was = tmRowOf(bid, key);
+    const cur = Object.assign({ booking_id: bid, pax_key: key, nationality: null }, ...TMF.map((f) => ({ [f]: null })), was ? clone(was) : {}, fields);
+    const i = L.indexOf(was);
+    if (TMF.every((f) => !cur[f]) && !cur.nationality) { if (i >= 0) L.splice(i, 1); return null; }
+    cur.updated_at = mNow(); cur.updated_by = 'test';
+    if (i >= 0) L[i] = cur; else L.push(cur);
+    return clone(cur);
+  };
+  // PUT /v1/bookings/{id}/tm-pax/{key} (tm-pax.ts): the fields sent, cleaned; a row left empty goes · { row }
+  on('PUT', /^\/v1\/bookings\/([^/]+)\/tm-pax\/([^/]+)$/, (mm, body) => {
+    const b = bkById(dec(mm[1])); if (!b || !Array.isArray(S().tm)) return undefined;
+    const f = {}; Object.keys(body || {}).forEach((k) => { if (TMF.includes(k)) f[k] = tmVal(k, body[k]); });
+    return { row: tmPut(b.id, dec(mm[2]), f) };
+  });
+  // PUT /v1/bookings/{id}/insurance {passengers:[{passenger, nationality}]}: the insurer's nationality (a padded traveller's on its tm-pax row) · the booking
+  on('PUT', /^\/v1\/bookings\/([^/]+)\/insurance$/, (mm, body) => {
+    const b = bkById(dec(mm[1])); if (!b || !Array.isArray(body.passengers)) return undefined;
+    body.passengers.forEach((it) => {
+      if (it.nationality === undefined) return;
+      const v = it.nationality ? String(it.nationality) : null;
+      if (it.passenger === 'lead') b.lead_insurance_nationality = v;
+      else if ((b.passengers || [])[it.passenger]) b.passengers[it.passenger].insurance_nationality = v;
+      else if (Array.isArray(S().tm)) tmPut(b.id, String(it.passenger), { nationality: v });
+    });
+    bump(b);
+    return clone(b);
+  });
+  /* ── end §tmPax ── */
+
   F.apply = (m, p, body) => {
     if (!F.S) return undefined;
     m = String(m || 'GET').toUpperCase(); p = String(p || '').split('?')[0];

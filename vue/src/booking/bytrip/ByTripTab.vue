@@ -42,7 +42,8 @@
      Seat Locks tab's own windows (locks/LockWindows.vue: the lock window with + เพิ่มที่นั่ง / + กรุ๊ปย่อย / ปล่อย / ดูทั้งหมด →, the hold
      window with แก้ไข / เหมาลำ / ปล่อยลำ); the Classic rows' re-confirm lead colour (GET /v1/config/rc_status_colors), the 🚶 มาเอง · ส่งกลับ /
      กลับเอง tag, and a waiting row's hold / total / VC / ✓ อนุมัติ cells (the approvals tab's approve, approvals/approveFlow.ts).
-     Still legacy's (↗): the invoice document's ✎ แก้ไขใบ. Not in Vue yet: the Ranong immigration grid (legacy tmGridHtml). -->
+     Still legacy's (↗): the invoice document's ✎ แก้ไขใบ.
+     §vue7o · the Ranong immigration (ตม.) line and grid on a Ranong row (RanongLine / RanongGrid, useRanong; legacy §tmPax, tmGridHtml). -->
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { api, todayTh } from '../../core/api';
@@ -53,6 +54,8 @@ import * as BC from './compact';
 import LockIcon from './LockIcon.vue';
 import { useBookingUi } from '../stores/useBookingUi';
 import { useByTrip } from '../stores/useByTrip';
+import { useRanong } from '../stores/useRanong';
+import type { TmBooking } from './ranong';
 import { bdParts, dayVM, drawnGroups, savePlan, shiftDay, tickedPlan, vannedCount, type DayInput, type RowVM, type VanGroupVM } from './bytrip';
 import ByTripTrip from './ByTripTrip.vue';
 import BoatPicker from './BoatPicker.vue';
@@ -135,6 +138,9 @@ function setSalesF(v: string): void { salesF.value = salesF.value === v ? '' : v
 /** §vue7m · legacy window._btOtherShowAll: the other-programmes section shows every booking, not only the web's */
 const otherAll = ref(false);
 const ans = computed(() => st.days[key.value] ?? null);
+/* §vue7o · each read of the day reads the Ranong travellers' immigration rows too (GET /v1/tm-pax?date=, useRanong) */
+const rnSt = useRanong();
+watch(ans, (a) => { if (a && !land.value) void rnSt.load(date.value, a.bookings as TmBooking[], a.routes); }, { immediate: true });
 const loading = computed(() => !!st.loading[key.value]);
 const error = computed(() => st.error[key.value] || '');
 

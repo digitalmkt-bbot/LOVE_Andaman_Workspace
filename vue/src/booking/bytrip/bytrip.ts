@@ -619,7 +619,9 @@ export interface RowVM {
   lead: string;
   /** §vue7n · the lead on its re-confirm colour (rcLead) and the 🚶 self-arrive tag after it (selfTag) */
   rcLead: { c: string; ink: string; label: string } | null; self: { text: string; title: string } | null;
-  more: number; leadOnly: boolean; first: boolean; people: { name: string; nat: string }[]; nxt: { arr: string; text: string; more: number } | null;
+  more: number; leadOnly: boolean; first: boolean; people: { name: string; nat: string }[]; nxt: { arr: string; text: string; more: number; /** §vue7o */ date?: string } | null;
+  /** §vue7o · a Ranong row (legacy _tmR: the route's pier is ranong, not cancelled, not a split pickup's part): the ตม. line and grid */
+  tm?: boolean;
   pax: Pax4; splitPax: boolean;
   time: { kind: 'ovnh' | 'ovnleg' | 'self' | 'final' | 'plain'; text: string; orig?: string; sub?: string };
   pickup: { kind: 'split' | 'ovnleg' | 'self' | 'hotel' | 'none'; text: string; back?: string }; unvan: boolean;
@@ -719,7 +721,7 @@ export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean,
   if (!r.cxl && sr?.other_trips?.length && sr.other_trips_pick != null) {
     const L = sr.other_trips, p = L[sr.other_trips_pick] || L[L.length - 1];
     const rn = String(routeOf(inp.cat, p.route_id)?.name || p.route_id).replace(/^Day Trip\s*-\s*/i, '');
-    nxt = { arr: p.date > date ? '→' : p.date < date ? '←' : '+', text: (p.date === date ? '' : fmtShort(p.date) + ' ') + rn, more: L.length - 1 };
+    nxt = { arr: p.date > date ? '→' : p.date < date ? '←' : '+', text: (p.date === date ? '' : fmtShort(p.date) + ' ') + rn, more: L.length - 1, date: p.date };
   }
   // the time cell
   const fin = finalText(t);
@@ -855,6 +857,7 @@ export function rowVM(inp: DayInput, a: Alloc, rid: string, unassigned: boolean,
   return {
     key: a.key, bkKey, date, rid, cls, style, tog,
     voucher, b2c: isB2c, agent: ag ? { name: ag.name, color: agentColour(b.agent_id || '', ag.color), ink: agentInk(agentColour(b.agent_id || '', ag.color)) } : null, agentText: ag?.name || (b.agent_id || ''), agOther: oth && !inp.scope?.seeOther,
+    tm: !r.cxl && !whoSplit && routeOf(inp.cat, r.routeId)?.pier === 'ranong',
     lead, rcLead: rcLead(b, inp.rcColors), self: selfTag(b, r.zone), more: others.length, leadOnly: !whoSplit && !others.length, first: a.first, people: others.map((p) => ({ name: String(p.name || ''), nat: String(p.nationality || '') })), nxt,
     pax: a.split ? a.bd : r.pax, splitPax: a.split,
     time, pickup, unvan: unassigned && !vanOn, room: String(b.room_number || ''), zone, zp, sendBack,
