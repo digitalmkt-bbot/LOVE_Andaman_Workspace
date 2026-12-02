@@ -34,6 +34,7 @@ function bookingV2Aggregate(){
       bk.trips.forEach(trip => {
         if(!trip.date) return;
         { const _isLand = typeof laIsLandRoute==='function' && laIsLandRoute(trip.routeId); if(_isLand !== _bkV2CityTourOnly) return; }   // §cityTourView · marine page (flag off) excludes land · land page (flag on) excludes marine
+        if(typeof laRouteIdOk==='function' && !laRouteIdOk(trip.routeId)) return;   /* §pierNotice · a pier login counts its own pier only */
         const day = ensureDay(trip.date);
         const rt = ensureRoute(day, trip.routeId);
         const p = trip.pax || {};
@@ -46,6 +47,7 @@ function bookingV2Aggregate(){
       });
     } else if(bk.schemaVer !== 2 && bk.travelDate){
       { const _isLand = typeof laIsLandRoute==='function' && laIsLandRoute(bk.programId); if(_isLand !== _bkV2CityTourOnly) return; }   // §cityTourView · marine page (flag off) excludes land · land page (flag on) excludes marine
+      if(typeof laRouteIdOk==='function' && !laRouteIdOk(bk.programId)) return;   /* §pierNotice */
       // Legacy v1 — adapt pax shape
       const day = ensureDay(bk.travelDate);
       const rt = ensureRoute(day, bk.programId);

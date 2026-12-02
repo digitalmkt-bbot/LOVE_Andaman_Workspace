@@ -322,10 +322,11 @@ function bookingV2RenderTab2(){
     </aside>`;
 
   // ── Day-level aggregates (whole day · all programs · independent of filters) ──
-  const _dAD = _srv ? _srv.day.pax.ad : rows.reduce((s,r)=>s+(_btSkip(r)?0:P(r.pax,'ad')),0);   /* §opsByTrip */
-  const _dCHD = _srv ? _srv.day.pax.chd : rows.reduce((s,r)=>s+(_btSkip(r)?0:P(r.pax,'chd')),0);
-  const _dINF = _srv ? _srv.day.pax.inf : rows.reduce((s,r)=>s+(_btSkip(r)?0:P(r.pax,'inf')),0);
-  const _dFOC = _srv ? _srv.day.pax.foc : rows.reduce((s,r)=>s+(_btSkip(r)?0:P(r.pax,'foc')),0);
+  const _srvD = (_srv && !_srv.__pier) ? _srv : null;   /* §pierNotice · a pier login's header is its own rows (the server's day is every pier) */
+  const _dAD = _srvD ? _srvD.day.pax.ad : rows.reduce((s,r)=>s+(_btSkip(r)?0:P(r.pax,'ad')),0);   /* §opsByTrip */
+  const _dCHD = _srvD ? _srvD.day.pax.chd : rows.reduce((s,r)=>s+(_btSkip(r)?0:P(r.pax,'chd')),0);
+  const _dINF = _srvD ? _srvD.day.pax.inf : rows.reduce((s,r)=>s+(_btSkip(r)?0:P(r.pax,'inf')),0);
+  const _dFOC = _srvD ? _srvD.day.pax.foc : rows.reduce((s,r)=>s+(_btSkip(r)?0:P(r.pax,'foc')),0);
   const _dPax = _dAD+_dCHD+_dINF+_dFOC;
   /* §btLost3 (lk-inbox 2026-10-29) · owner "ทำไมสิมิลันได้ 255 ตอนเช็คอินได้ 248 … ในนี้ให้เห็นด้วยได้ไหมว่ามียกไปเท่าไหร่"
      หน้าเช็คอินนับ "เดินทางจริง" = จอง − No-show/CXL หน้างาน · หน้านี้นับตามใบจอง · ตัวเลขหลักไม่เปลี่ยน
@@ -410,6 +411,7 @@ function bookingV2RenderTab2(){
   if(_vboard && Array.isArray(_vboard.routes)){
     _unRetN=0; _unRetPax=0; Object.keys(_unRetR).forEach(k=>delete _unRetR[k]);
     _vboard.routes.forEach(r=>{ if((typeof laIsLandRoute==='function' && laIsLandRoute(r.route_id))!==_bkV2CityTourOnly) return;
+      if(typeof laRouteIdOk==='function' && !laRouteIdOk(r.route_id)) return;   /* §pierNotice */
       if(_btWx(r.route_id)) return;   /* §btCxlTrip · a cancelled trip needs no return van */
       (r.return_unarranged||[]).forEach(x=>{ _unRetN++; _unRetPax+=(+x.pax||0); const l=_unRn(r.route_id); _unRetR[l]=(_unRetR[l]||0)+(+x.pax||0); }); });
   }
@@ -665,7 +667,7 @@ function bookingV2RenderTab2(){
       <span class="bt-seg">${_btPierBtn('all','All')}${_btPierBtn('panwa','Panwa')}${_btPierBtn('tublamu','Tub Lamu')}${_btPierBtn('ranong','Ranong')}</span>
       ${(pierF!=='all'||famF||routeF)?`<button class="bt-clear" onclick="bookingV2Tab2ClearFilters()">Clear</button>`:''}
       <span class="sp"></span>
-      <span class="bt-daytot"><b>${_srv ? _srv.day.bookings : rows.filter(r=>!_btSkip(r)).length}</b> booking &middot; <b>${_dPax}</b> pax<i>${_dAD}A&middot;${_dCHD}C&middot;${_dINF}I&middot;${_dFOC}F</i></span></div>
+      <span class="bt-daytot"><b>${_srvD ? _srvD.day.bookings : rows.filter(r=>!_btSkip(r)).length}</b> booking &middot; <b>${_dPax}</b> pax<i>${_dAD}A&middot;${_dCHD}C&middot;${_dINF}I&middot;${_dFOC}F</i></span></div>
     <div class="bt-pgbody">${_btProgBody}</div></div>`;
 
   /* §btTune · ไกด์ / อาหาร / เรือหางยาว ของทริปหนึ่ง · เดิมมีแต่ในตัวกางท้ายตาราง
@@ -812,7 +814,7 @@ function bookingV2RenderTab2(){
     }).join(''):(_blCard.length?'':'<span class="bt-none2">No seat lock on this day</span>')}${_blCardHtml}</div>
     ${_lkList.length?`<div class="bt-lkfoot"><b>${_lkTot}</b> held &middot; <b>${_lkTot-_lkLeft}</b> used &middot; <b>${_lkList.length}</b> holder${_lkList.length===1?'':'s'} &middot; <b>${_lkN}</b> lock${_lkN===1?'':'s'}${_lkList.length>3?`<span class="scr">&#9662; ${_lkList.length-3} more</span>`:''}<span class="hint">${_btLkSel?'Click again to clear highlight':'Click a row to highlight its bookings &middot; &#9881; to manage'}</span></div>`:''}</div>`;
 
-  const _btPendN = (_srv && _srv.day && _srv.day.pending_approval) ? _srv.day.pending_approval.bookings : Object.keys(pendGroups).reduce((n,k)=>n+pendGroups[k].length,0);   /* §opsByTrip (Q47) */
+  const _btPendN = (_srvD && _srvD.day && _srvD.day.pending_approval) ? _srvD.day.pending_approval.bookings : Object.keys(pendGroups).reduce((n,k)=>n+pendGroups[k].length,0);   /* §opsByTrip (Q47) */
   const _btNotice = `<div class="bt-c bt-notice"><div class="bt-ct">Notice<span class="sp"></span><span class="bt-cnt">today</span></div>
     <div class="bt-ncb">
       ${_unassignBar}

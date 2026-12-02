@@ -435,9 +435,13 @@
   function model(d){
     var roster = d && d._roster; if(!roster) return null;
     var date = d.date, st = state();
+    /* §pierNotice (2026-12-02) · a login tied to one pier (laMyPier) is always on its own pier: the day's roster is every pier,
+       and legacy's §pierScope cleared _tsPier for it (its rows were cut before), so the ops screen showed every pier's day */
+    var myPier = (typeof window.laMyPier === 'function') ? window.laMyPier() : '';
+    if(myPier){ st.pier = myPier; window._tsPier = myPier; if(st.route && pierOf(st.route) !== myPier){ st.route = ''; window._tsRoute = ''; } }
     if(st.route && !roster.rows.some(function(r){ return r.routeId === st.route; })){ st.route = ''; window._tsRoute = ''; }
     if(st.route){ st.pier = pierOf(st.route); window._tsPier = st.pier; }
-    if(st.pier && !roster.rows.some(function(r){ return pierOf(r.routeId) === st.pier; })){ st.pier = ''; window._tsPier = ''; }
+    if(!myPier && st.pier && !roster.rows.some(function(r){ return pierOf(r.routeId) === st.pier; })){ st.pier = ''; window._tsPier = ''; }
     // Chip counts for VAT follow the pier/route scope; the rows follow both.
     var inScope = roster.rows.filter(function(r){ return scopeKeep(st, r.routeId); });
     var keep = {};

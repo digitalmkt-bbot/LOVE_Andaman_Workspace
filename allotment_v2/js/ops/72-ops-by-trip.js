@@ -65,8 +65,36 @@
     var k = key(date, land), e = cache[k];
     if(!e || (e.stale && !e.busy && !(e.failedAt && Date.now() - e.failedAt < FAIL_MS)) || (!e.ok && !e.busy && !(e.failedAt && Date.now() - e.failedAt < FAIL_MS))) load(date, land, k);
     e = cache[k];
-    return e && e.ok && e.res ? e.res : null;
+    return e && e.ok && e.res ? pierCut(e) : null;
   };
+
+  /* §pierNotice (2026-12-02) · owner "เป็น user ranong … ควรให้เห็นเฉพาะระนอง เช่นตรง Notice"
+     The server answers for the whole day, every pier. A login tied to one pier (laMyPier, lim-pier-*) gets a copy cut to its
+     own routes: routes / ovn_holds of its pier only, the boat and van warnings and the cancelled-trip line summed from those
+     routes. Marked __pier, so the page keeps its own (already pier-filtered) count for the day header, the pending-approval
+     tally and the re-confirm chip, which the answer has only for the whole day. Display only: the server still sends it all. */
+  function pierCut(e){
+    var my = (typeof window.laMyPier === 'function') ? window.laMyPier() : '';
+    if(!my || typeof window.laRouteIdOk !== 'function') return e.res;
+    if(e.cut && e.cutFor === my + '|' + e.json) return e.cut;
+    var src = e.res, ok = function(rid){ return window.laRouteIdOk(rid); };
+    var routes = (src.routes || []).filter(function(r){ return r && ok(r.route_id); });
+    var boat = { bookings: 0, pax: 0, by_route: [] }, van = { bookings: 0, pax: 0, by_route: [] };
+    var cx = { bookings: 0, pax: 0, pending: 0, by_route: [] };
+    routes.forEach(function(r){
+      var u = r.unassigned || {}, ub = u.boat || {}, uv = u.van || {}, c = r.cancelled_trip || {};
+      if(+ub.bookings){ boat.bookings += +ub.bookings; boat.pax += +ub.pax || 0; boat.by_route.push({ route_id: r.route_id, pax: +ub.pax || 0 }); }
+      if(+uv.bookings){ van.bookings += +uv.bookings; van.pax += +uv.pax || 0; van.by_route.push({ route_id: r.route_id, pax: +uv.pax || 0 }); }
+      if(+c.bookings){ var cp = (c.pax && +c.pax.total) || 0; cx.bookings += +c.bookings; cx.pax += cp; cx.pending += +c.pending || 0; cx.by_route.push({ route_id: r.route_id, pax: cp }); }
+    });
+    var w = Object.assign({}, src.warnings || {}, { boat: boat, van: van });
+    delete w.reconfirm;   // whole-day only on the server: the page's own pier-filtered count stands
+    var out = Object.assign({}, src, { __pier: my, routes: routes, warnings: w,
+      ovn_holds: Array.isArray(src.ovn_holds) ? src.ovn_holds.filter(function(x){ return x && ok(x.route_id); }) : src.ovn_holds });
+    if(src.cancelled_trip && typeof src.cancelled_trip === 'object') out.cancelled_trip = cx;
+    e.cut = out; e.cutFor = my + '|' + e.json;
+    return out;
+  }
 
   /* any write may move a count · the figures stay until the new ones are in */
   O.onWrite(function(){ Object.keys(cache).forEach(function(k){ if(cache[k]) cache[k].stale = true; }); });
