@@ -74431,7 +74431,9 @@ function pc2CSS3(S){
     '.btbv .n{text-align:right;font-family:"DM Mono",monospace;white-space:nowrap;font-size:11.5px}',
     '.btbv .n s{text-decoration:none;color:#6B7180}.btbv .n.ov b{color:#B42318}',
     '.btbv-x{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:10.5px;color:#6B7180}',
-    '.btbv-x>b{font-size:9.5px;letter-spacing:.06em;color:#8A8F9C;margin-right:3px}'
+    '.btbv-x>b{font-size:9.5px;letter-spacing:.06em;color:#0C6B47;margin-right:3px}',
+    '.btbv-x .bt-tbc.rdy{background:#DCF4E8;border-color:#B7E4CC;color:#0C6B47}',
+    '.btbv-x .bt-tbc.rdy i{background:#12A16B}'
   ].join('\n');
   function bvCss(){
     if(document.getElementById('btbv-css')) return;
@@ -74517,7 +74519,7 @@ function pc2CSS3(S){
         var lg = Array.isArray(b.log) && b.log.length ? b.log[b.log.length - 1] : null;
         return !lg || lg.s === 'available';
       }).map(function(b){ return b.name; });
-      if(idle.length) h.push('<div class="btbv-x"><b>ไม่ได้ออกวันนี้</b>' + idle.map(function(n){ return '<span class="bt-tbc none">' + esc(n) + '</span>'; }).join('') + '</div>');
+      if(idle.length) h.push('<div class="btbv-x"><b>ว่าง · พร้อมแทน</b>' + idle.map(function(n){ return '<span class="bt-tbc rdy" title="' + esc(n) + ' · สถานะพร้อมใช้ · ยังไม่มีรอบวันนี้"><i></i>' + esc(n) + '</span>'; }).join('') + '</div>');   /* §btReady · owner "เป็นเรือที่ว่าง หรือพร้อมแทน ใช้สีให้รู้ว่าพร้อม" */
     }catch(e){}
     tgl.innerHTML = h.join('');
     tgl.setAttribute('data-btc', '1');
