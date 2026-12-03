@@ -91,6 +91,19 @@
       change_note: 'หากต้องการแก้ไขหรือยกเลิกการจอง กรุณาติดต่อฝ่ายจองของ LOVE Andaman',
     },
   };
+  // §agentAvail · the seats-tomorrow bubble
+  Object.assign(L.en, {
+    av_title: 'Seats tomorrow', av_live: 'Live', av_last: 'Last known', av_at: 'updated {0}', av_loading: 'Checking seats…',
+    av_seats: '{0} seats', av_seat1: '1 seat', av_more: '{0}+ seats', av_open: 'Available',
+    av_none: 'Every trip tomorrow is full.', av_fail: 'Could not get the seat numbers. Tap the bubble to try again.',
+    av_adult: 'Adult', av_child: 'Child', av_note: 'Price per guest at your rate, with hotel pickup. Tap a trip to book it.', av_close: 'Close',
+  });
+  Object.assign(L.th, {
+    av_title: 'ที่นั่งว่างพรุ่งนี้', av_live: 'ข้อมูลสด', av_last: 'ข้อมูลล่าสุดที่มี', av_at: 'อัปเดต {0}', av_loading: 'กำลังเช็กที่นั่ง…',
+    av_seats: '{0} ที่นั่ง', av_seat1: '1 ที่นั่ง', av_more: '{0}+ ที่นั่ง', av_open: 'ว่าง',
+    av_none: 'ทริปพรุ่งนี้เต็มทุกทริปแล้ว', av_fail: 'ดึงจำนวนที่นั่งไม่ได้ แตะปุ่มเพื่อลองใหม่',
+    av_adult: 'ผู้ใหญ่', av_child: 'เด็ก', av_note: 'ราคาต่อท่านตามเรทของคุณ รวมรถรับจากโรงแรม แตะทริปเพื่อจอง', av_close: 'ปิด',
+  });
   var lang = (function () { var s = localStorage.getItem(LANG_KEY); if (s === 'en' || s === 'th') return s; return /^th\b/i.test(navigator.language || '') ? 'th' : 'en'; })();
   function t(key) { var s = (L[lang] && L[lang][key]) || L.en[key] || key; for (var i = 1; i < arguments.length; i++) s = s.replace('{' + (i - 1) + '}', arguments[i]); return s; }
   // Dates stay in the Gregorian calendar in both languages, as on vouchers and in the staff app.
@@ -150,13 +163,14 @@
       if (S.route) renderCal(S.daysLoading);
       if (S.tab === 'list') loadList();
       if (!$('modal').hidden && S.openId) openBooking(S.openId);
+      avDraw();
     }
   }
   document.querySelectorAll('.lang button').forEach(function (b) { b.addEventListener('click', function () { setLang(b.dataset.lang); }); });
 
   // ── login ──
   /** `key` is a dictionary key (redrawn on a language switch); `raw` a server message as it came. */
-  function showLogin(key, raw) { $('app').hidden = true; $('login').hidden = false; S.loginMsg = key || ''; $('login-err').textContent = key ? t(key) : (raw || ''); }
+  function showLogin(key, raw) { $('av').hidden = true; $('app').hidden = true; $('login').hidden = false; S.loginMsg = key || ''; $('login-err').textContent = key ? t(key) : (raw || ''); }
   function logout(expired) {
     if (sessionStorage.getItem(TOKEN_KEY) && !expired) api('/v1/logout', { method: 'POST' }).catch(function () {});
     sessionStorage.removeItem(TOKEN_KEY);
@@ -181,7 +195,7 @@
       $('login').hidden = true; $('app').hidden = false; S.loginMsg = '';
       showTab('book');
       return api('/v1/portal/routes');
-    }).then(function (r) { S.routes = r.routes || []; renderRoutes(); renderPax(); renderSummary(); })
+    }).then(function (r) { S.routes = r.routes || []; renderRoutes(); renderPax(); renderSummary(); avStart(); })
       .catch(function (err) {
         if (err.status === 403) { sessionStorage.removeItem(TOKEN_KEY); showLogin('err_not_agent'); }
         else if (err.status !== 401) showLogin('', err.message);
@@ -270,7 +284,8 @@
   }
 
   // ── 3 · pickup ──
-  function hotelZone() { var z = S.route && S.route.rate_zones ? S.route.rate_zones.filter(function (x) { return x !== 'NoTransfer'; }) : []; return (S.route && S.route.zone && z.indexOf(S.route.zone) >= 0) ? S.route.zone : z[0] || null; }
+  function routeHotelZone(r) { var z = r && r.rate_zones ? r.rate_zones.filter(function (x) { return x !== 'NoTransfer'; }) : []; return (r && r.zone && z.indexOf(r.zone) >= 0) ? r.zone : z[0] || null; }
+  function hotelZone() { return routeHotelZone(S.route); }
   function zone() { return S.mode === 'self' ? 'NoTransfer' : hotelZone(); }
   /** Draws the pickup-area list for the chosen trip from what is already loaded (also on a language switch). */
   function fillAreas() {
@@ -430,6 +445,118 @@
   $('modal-x').addEventListener('click', closeModal);
   $('modal').addEventListener('click', function (e) { if (e.target === $('modal')) closeModal(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+  // ── §agentAvail · seats-tomorrow bubble (bottom right) ──
+  // Always tomorrow (Bangkok). The server decides which days are sellable (portal availability: the day is open, a boat is
+  // assigned and not broken, seats left > 0); the routes are this agent's programme. Prices per guest come from the portal quote
+  // at the agent's own rate, with hotel pickup. The last good answer is kept in localStorage and shown as "Last known"
+  // when the server cannot be reached; with nothing kept, the badge is a grey "!" (not "full").
+  var AV_KEY = 'la_agent_avail';
+  var AV = { open: false, loading: false, data: null, live: false, failed: false, seq: 0, prices: {} };
+  function bkkTomorrow() { var p = bkkToday().split('-'); return ymd(new Date(+p[0], +p[1] - 1, +p[2] + 1)); }
+  function avStoreKey() { return AV_KEY + ':' + (S.me && S.me.agent ? S.me.agent.id : ''); }
+  function avSaved(date) { try { var v = JSON.parse(localStorage.getItem(avStoreKey()) || 'null'); return v && v.date === date && Array.isArray(v.rows) ? v : null; } catch (e) { return null; } }
+  function avSave(v) { try { localStorage.setItem(avStoreKey(), JSON.stringify(v)); } catch (e) { /* private mode: no fallback copy */ } }
+
+  /** One guest of one type on one trip, at the agent's rate; null when the server has no price for it. */
+  function avPrice(r, date, key) {
+    var trip = { route_id: r.id, service_date: date, pax: {} }; trip.pax[key] = 1;
+    var z = routeHotelZone(r); if (z) trip.zone = z;
+    return api('/v1/portal/quote', { method: 'POST', body: { trips: [trip] } }).then(function (q) {
+      if ((q.warnings || []).some(function (w) { return w.code === 'no_rate' || w.code === 'not_offered'; })) return null;
+      var t0 = q.trips && q.trips[0], v = t0 && typeof t0.subtotal === 'number' ? t0.subtotal : q.total;
+      return typeof v === 'number' && v > 0 ? v : null;
+    }, function () { return null; });
+  }
+  function avPrices(rows, date) {
+    return Promise.all(rows.map(function (row) {
+      var k = date + '|' + row.id;
+      if (AV.prices[k]) { row.price = AV.prices[k]; return null; }
+      var r = S.routes.find(function (x) { return x.id === row.id; });
+      return Promise.all([avPrice(r, date, 'ad_fr'), avPrice(r, date, 'chd_fr')]).then(function (p) {
+        row.price = { ad: p[0], chd: p[1] };
+        if (p[0] !== null || p[1] !== null) AV.prices[k] = row.price;
+      });
+    }));
+  }
+  function avLoad() {
+    if (!S.me) return;
+    var date = bkkTomorrow(), seq = ++AV.seq, routes = S.routes.slice();
+    AV.loading = true; avDraw();
+    Promise.all(routes.map(function (r) {
+      return api('/v1/portal/availability?' + new URLSearchParams({ route_id: r.id, from: date, to: date })).then(function (res) {
+        return { r: r, d: (res.days || []).find(function (x) { return x.service_date === date; }) };
+      });
+    })).then(function (list) {
+      var rows = list.filter(function (x) { return x.d && x.d.bookable; })
+        .map(function (x) { return { id: x.r.id, name: x.r.name, seats: x.d.seats, more: !!x.d.more }; });
+      return avPrices(rows, date).then(function () {
+        if (seq !== AV.seq) return;
+        AV.data = { date: date, rows: rows, at: Date.now() }; AV.live = true; AV.failed = false; avSave(AV.data);
+      });
+    }).catch(function (err) {
+      if (seq !== AV.seq || err.status === 401) return;
+      var kept = avSaved(date);
+      if (kept) { AV.data = kept; AV.live = false; AV.failed = false; }
+      else { AV.data = null; AV.failed = true; }
+    }).then(function () { if (seq === AV.seq) { AV.loading = false; avDraw(); } });
+  }
+  function avTotal(rows) {
+    var n = 0, more = false;
+    rows.forEach(function (r) { if (r.seats === null) more = true; else { n += r.seats; if (r.more) more = true; } });
+    return { n: n, more: more };
+  }
+  function avSeatsText(r) {
+    if (r.seats === null) return t('av_open');
+    if (r.more) return t('av_more', r.seats);
+    return r.seats === 1 ? t('av_seat1') : t('av_seats', r.seats);
+  }
+  function avDraw() {
+    var badge = $('av-badge'), card = $('av-card');
+    if (!badge || $('av').hidden) return;
+    if (AV.data) {
+      var tot = avTotal(AV.data.rows), zero = !tot.n && !tot.more;
+      badge.textContent = tot.n + (tot.more ? '+' : '');
+      badge.className = 'av-badge ' + (zero ? 'zero' : 'some');
+    } else if (AV.failed) { badge.textContent = '!'; badge.className = 'av-badge fail'; }
+    else { badge.textContent = '…'; badge.className = 'av-badge fail'; }
+    $('av-btn').setAttribute('aria-label', t('av_title'));
+    card.hidden = !AV.open;
+    if (!AV.open) return;
+    var d = AV.data, html = '<div class="av-head"><div><b>' + esc(t('av_title')) + '</b><small>' + esc(fmtDate(d ? d.date : bkkTomorrow())) + '</small></div>'
+      + '<button type="button" class="av-x" id="av-x" aria-label="' + esc(t('av_close')) + '">×</button></div>';
+    if (d) {
+      var at = new Date(d.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+      html += '<div class="av-state"><span class="av-dot ' + (AV.live ? 'live' : 'old') + '"></span>' + esc(AV.live ? t('av_live') : t('av_last')) + ' · ' + esc(t('av_at', at))
+        + (AV.loading ? ' · ' + esc(t('av_loading')) : '') + '</div>';
+      if (!d.rows.length) html += '<p class="av-msg">' + esc(t('av_none')) + '</p>';
+      else {
+        html += '<div class="av-rows">' + d.rows.map(function (r) {
+          var p = r.price || {}, price = [p.ad != null ? t('av_adult') + ' ' + baht(p.ad) : '', p.chd != null ? t('av_child') + ' ' + baht(p.chd) : ''].filter(Boolean).join(' · ');
+          return '<button type="button" class="av-row" data-id="' + esc(r.id) + '"><span class="av-name"><b>' + esc(r.name) + '</b>' + (price ? '<small class="num">' + esc(price) + '</small>' : '') + '</span>'
+            + '<span class="av-seats' + (r.seats !== null && !r.more && r.seats <= 5 ? ' low' : '') + '">' + esc(avSeatsText(r)) + '</span></button>';
+        }).join('') + '</div><p class="av-note">' + esc(t('av_note')) + '</p>';
+      }
+    } else html += '<p class="av-msg">' + esc(AV.failed && !AV.loading ? t('av_fail') : t('av_loading')) + '</p>';
+    card.innerHTML = html;
+    $('av-x').onclick = function () { AV.open = false; avDraw(); };
+    card.querySelectorAll('.av-row').forEach(function (b) { b.addEventListener('click', function () { avBook(b.dataset.id); }); });
+  }
+  /** A trip in the card: start a booking for it, tomorrow. */
+  function avBook(id) {
+    var r = S.routes.find(function (x) { return x.id === id; }); if (!r) return;
+    var date = bkkTomorrow(), p = date.split('-');
+    showTab('book');
+    S.route = r; S.date = date; S.days = {}; S.done = null; S.month = new Date(+p[0], +p[1] - 1, 1);
+    renderRoutes(); loadMonth(); loadAreas(); renderSummary(); requote();
+    AV.open = false; avDraw();
+    var cal = $('cal'); if (cal && cal.scrollIntoView) cal.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function avStart() {
+    AV.seq++; AV.data = null; AV.failed = false; AV.prices = {}; AV.open = true;
+    $('av').hidden = false; avLoad();
+  }
+  $('av-btn').addEventListener('click', function () { AV.open = !AV.open; avLoad(); });
 
   applyLang();
   if (sessionStorage.getItem(TOKEN_KEY)) start(); else showLogin('');
