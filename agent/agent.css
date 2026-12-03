@@ -142,6 +142,8 @@ td.r,th.r{text-align:right}
 .av-msg{margin:10px 0 4px;font-size:13px;color:var(--ink2)}
 .av-note{margin:10px 0 0;font-size:11px;color:var(--ink3)}
 @media (max-width:600px){.av{right:16px;bottom:16px}}
+/* phones: trips in 2 columns, tighter cards (the 210px minimum would leave one per row) */
+@media (max-width:600px){.routes{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.route{padding:10px 11px}.route b{font-size:14px;line-height:1.3}.route small{font-size:11.5px;line-height:1.35;display:block;margin-top:3px}}
 
 @media (max-width:900px){
   .book-grid{grid-template-columns:1fr}
