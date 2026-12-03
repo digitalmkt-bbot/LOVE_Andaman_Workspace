@@ -19771,7 +19771,7 @@ function pckExpandVanSplits(row, b, date, out){
 }
 function pckAgg(rows){
   // §pckCountPax · arrP/clrP/onP = รายคน · arr/clr/on = รายใบ (เก็บไว้ให้ tooltip)
-  var a={n:0, pax:0, arr:0, clr:0, on:0, arrP:0, clrP:0, onP:0, due:0, ns:0, vd:0, sx:0};
+  var a={n:0, pax:0, arr:0, clr:0, on:0, arrP:0, clrP:0, onP:0, due:0, ns:0, vd:0, sx:0, ovn:0, ovnP:0};
   rows.forEach(function(r){
     if(r.strand){ a.sx++; return; }   /* §strandPck · ค้างจัดการ · นับแยก ไม่เข้ายอดใด */
     if(typeof bkB2CAddonTo==='function' && bkB2CAddonTo(r.b)) return;   /* §b2cAddon · ไม่มีคน ไม่ใช่ใบที่รอเช็คอิน */
@@ -19782,6 +19782,8 @@ function pckAgg(rows){
     var s=pckStage(r.ck), k=pckStageRank(s);
     if(k>=1) a.arrP+=_px; if(k>=2) a.clrP+=_px; if(k>=3) a.onP+=_px;
     if(k>=1) a.arr++; if(k>=2) a.clr++; if(k>=3) a.on++;
+    /* §pckOvnChip · ค้างเกาะ = ออกวันนี้ กลับวันอื่น · นับรายคน ไว้ขึ้นป้าย 🌙 บนชิปเรือ */
+    if(typeof bkIsOvnOutbound==='function' && bkIsOvnOutbound(r.t)){ a.ovnP+=_px; a.ovn++; }
     if(r.money && r.money.due>0 && s!=='on') a.due+=r.money.due;
     if(r.ck && r.ck.at) a.ns+=(r.ck.noShow||0);
   });
@@ -22640,6 +22642,8 @@ function pckBoatTabs(all, part){
     h+='<button class="pck-btab pck-btab-d'+(on?' on':'')+'" onclick="pckSetBoat(\''+k+'\')" title="'+e(pckBoatName(k)+' · '+(rt.name||'')+(dep?(' · '+dep):''))+'" style="border-bottom-color:'+(rt.color||'#999')+';'+(on?('background:'+col+';color:'+ink):'')+'">'
       +'<span style="width:10px;height:10px;border-radius:50%;flex:none;background:'+(on?ink:col)+'"></span>'
       +'<span>'+e(pckBoatName(k))+'</span>'
+      /* §pckOvnChip (2026-12-03) · owner "ตัวเลขที่โชว์ ให้มีระบุ คนที่ค้างเกาะด้วย" · ป้ายพระจันทร์ต่อท้ายชื่อเรือ (มีค้างเกาะเท่านั้น) */
+      +(a.ovnP>0?('<span class="pck-ovn" title="ค้างเกาะ '+a.ovnP+' คน ('+a.ovn+' booking) · ออกวันนี้ กลับวันอื่น · รวมอยู่ใน '+a.pax+' แล้ว">&#127769; ค้าง '+a.ovnP+'</span>'):'')
       +'<span class="c pck-bdg'+((a.pax>0&&a.onP>=a.pax)?' full':'')+'" title="ขึ้นเรือแล้ว '+a.onP+' จาก '+a.pax+' คน · '+a.on+'/'+a.n+' booking"><b data-pck-bump="'+e(k)+'">'+a.onP+'</b><i>/'+a.pax+'</i></span></button>';
     /* §pckBump · ยอดขึ้นเรือเพิ่มจากรอบก่อน (กดเช็คอิน หรือมีคนเช็คอินจากเครื่องอื่นแล้วหน้ารีเฟรช) → ตัวเลขเด้ง */
     var _bk=_pckDate+'|'+k, _pv=_PCK_BUMP_LAST[_bk];
@@ -23857,6 +23861,10 @@ function pckHeadCSS(){
   +H+' .pck-btab-d .pck-bdg i{font-style:normal;font-family:\'DM Mono\',monospace;font-size:10.5px;font-weight:400;color:#8A8A82}'
   +H+' .pck-btab-d .pck-bdg.full{background:#DCFCE7 !important;border-color:#86D7A4;color:#15803D !important}'
   +H+' .pck-btab-d .pck-bdg.full i{color:#15803D}'
+  /* §pckOvnChip · ป้ายค้างเกาะในชิปเรือ · ม่วงกลางคืนอ่อน ไม่แย่งสายตาจากยอดขึ้นเรือ */
+  +H+' .pck-btab-d .pck-ovn{display:inline-flex;align-items:center;gap:2px;padding:0 7px;border-radius:999px;background:#EDE9FE;color:#5B21B6;'
+    +'font-family:\'DM Sans\',sans-serif;font-variant-numeric:tabular-nums;font-size:10.5px !important;font-weight:800;line-height:16px;flex:none}'
+  +H+' .pck-btab-d.on .pck-ovn{background:rgba(255,255,255,.88);color:#5B21B6}'
   +H+' .pkh-boats .pck-joball{width:23px !important;height:23px !important;font-size:11px !important;margin:0 !important}'
   /* ══ §pckProgBt · แผงโปรแกรมใช้จังหวะเดียวกับการ์ด Programmes ของ By trip ══
      สองหน้านี้อ่านข้อมูลชุดเดียวกัน คนเดินไปมาระหว่างสองหน้าตลอดวัน
