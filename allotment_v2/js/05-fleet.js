@@ -30196,7 +30196,7 @@ function flnClick(e){
   if(act==='kindin'){ FLN.kind=(val==='job')?'job':'inc'; FLN.jstatus=(FLN.kind==='job' && FLN.jtype==='preventive')?'available':'fixing'; FLN.reason=''; flnRender(); return; }
   if(act==='jtype'){ FLN.jtype=val; FLN.jstatus=(val==='preventive')?'available':'fixing'; FLN.reason=''; if(val!=='preventive'){ FLN.assets={}; FLN.hull=''; } flnRender(); return; }
   if(act==='old'){ var b=FLN.boat; flnClose(); flOpenAddIncidentModal(null,{boatId:b}); return; }
-  if(act==='asset'){ var k=a.getAttribute('data-t')+'|'+val; if(FLN.assets[k]) delete FLN.assets[k]; else FLN.assets[k]=1; }
+  if(act==='asset'){ var k=a.getAttribute('data-t')+'|'+val; if(FLN.assets[k]) delete FLN.assets[k]; else FLN.assets[k]=1; if(a.getAttribute('data-t')==='engine') flnEngTitle(val, !!FLN.assets[k]); }
   else if(act==='prio') FLN.prio=+val;
   else if(act==='next') FLN.next=val;
   else if(act==='jstatus') FLN.jstatus=val;
@@ -30207,6 +30207,20 @@ function flnClick(e){
   else if(act==='wadd'){ flnWdAdd(); return; }   /* §flnWd */
   else if(act==='wdel'){ (FLN.wd||[]).splice(+val,1); }
   flnRender();
+}
+/* §mjTitle2 (2026-12-03) · owner "ตอนที่กดเปิดงาน แล้วเราคลิกรหัสเครื่อง น่าจะเด้งขึ้นให้เลย เป็นชื่อแรกในหัวข้อ"
+   ติ๊กเครื่องใน + Add work → ใส่รหัสเครื่อง (serial) ไว้หน้าชื่อ "serial · ..." · เอาติ๊กออก → ลบรหัสนั้นออก · มีอยู่แล้วไม่ใส่ซ้ำ · พิมพ์แก้เองได้ตามปกติ
+   รหัสจึงติดไปในชื่องาน/รายงานจริง (เมโม ใบแจ้งหนี้ หน้าพิมพ์) · หน้าจอไม่ขึ้นซ้ำเพราะ flJobEngHead ข้ามรหัสที่อยู่ในชื่อแล้ว */
+function flnEngTitle(engId, on){
+  if(!FLN) return;
+  var e=null; try{ e=(FL_ENGINES||[]).filter(function(x){ return x && x.id===engId; })[0]; }catch(_){}
+  var sn=String((e&&e.serial)||'').trim(); if(!sn) return;
+  var fix=function(t){ t=String(t||'');
+    if(on) return t.indexOf(sn)>=0 ? t : (sn+(t.trim()?(' · '+t.replace(/^\s+/,'')):''));
+    var q=sn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    return t.replace(new RegExp('(^|\\s·\\s|,\\s*)'+q+'(\\s·\\s|,\\s*|$)'),function(m0,a1,a2){ return (a1&&a2)?a1:''; }).replace(/^\s*·\s*/,'').trim(); };
+  FLN.title=fix(FLN.title);
+  if(FLN.jtitle) FLN.jtitle=fix(FLN.jtitle);
 }
 function flnAssetList(){ var out=[]; if(!FLN) return out; Object.keys(FLN.assets).forEach(function(k){ var p=k.split('|'); out.push({type:p[0], id:p[1]}); });
   String(FLN.hull||'').split(',').map(function(s){ return s.trim(); }).filter(Boolean).forEach(function(l){ out.push({type:'hull', id:'', label:l}); }); return out; }
