@@ -23881,7 +23881,7 @@ function pckHeadCSS(){
   +H+' .pck-btab-d .pck-bdg.full i{color:#15803D}'
   /* §pckOvnChip · OVN ต่อท้ายในป้ายตัวเลข · ตัวเล็ก ม่วงกลางคืน · คั่นด้วยเส้นบาง */
   +H+' .pck-btab-d .pck-ovn{margin-left:5px;padding-left:5px;border-left:1px solid #E7E4DC;font-family:\'DM Sans\',sans-serif;font-variant-numeric:tabular-nums;'
-    +'font-size:10px;font-weight:800;letter-spacing:.1px;color:#8A8A82;white-space:nowrap;align-self:center}'
+    +'font-size:10px;font-weight:800;letter-spacing:.1px;color:#6D28D9;white-space:nowrap;align-self:center}'
   +H+' .pck-btab-d .pck-ovn em{font-style:normal}'
   +H+' .pck-btab-d .pck-ovn em.o{color:#1683C7}'
   +H+' .pck-btab-d .pck-ovn em.r{color:#EA580C}'
