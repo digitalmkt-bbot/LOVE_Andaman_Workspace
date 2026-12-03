@@ -74400,6 +74400,149 @@ function pc2CSS3(S){
   }
 
 
+  /* ══ §btBoatView (2026-12-03) · owner "เพิ่มอีกมุมมอง ที่เน้นให้เห็นว่าเรือไหนอยู่เส้นทางไหน" + "ทำให้คล้ายกับตรง Notice เราต้องการเห็นภาพรวม"
+     + "แบบนี้ เรือก็ไล่ไปทางขวา" (mockup option D · /mnt/project-files/boats-running-boat-view/option-D-trip-boats.png)
+     การ์ด Boats running (ยังไม่เลือกโปรแกรม) มีปุ่ม รอบ | เรือ · "เรือ" = ตารางแบบ Notice: แถว = รอบ, เรือของรอบเรียงไปทางขวา (ชื่อ + คน/ที่นั่ง)
+     ใช้ทั้ง Classic และ Compact · อ่านจาก DOM ที่ Classic วาดไว้ ไม่คำนวณใหม่ · จำไว้ในเครื่อง (localStorage 'la_bt_boatv')
+     ผิวมือถือดูอย่างเดียว (body.bk-mro) อ่านการ์ดนี้เอง จึงไม่แปลงที่นั่น */
+  var BV_KEY = 'la_bt_boatv';
+  function bvOn(){ try{ return localStorage.getItem(BV_KEY) === 'boat'; }catch(e){ return false; } }
+  var BV_CSS = [
+    '.bt-boat .btbv-tg{margin-left:8px;display:inline-flex;gap:2px;background:#fff;border:1px solid #E1E5EC;border-radius:14px;padding:2px;text-transform:none;letter-spacing:0}',
+    '.bt-boat .btbv-tg button{border:0;background:transparent;font:inherit;font-size:11px;font-weight:700;color:#5B6275;padding:2px 10px;border-radius:12px;cursor:pointer}',
+    '.bt-boat .btbv-tg button.on{background:#16265C;color:#fff}',
+    '.btbv{width:100%;font-size:12px}',
+    '.btbv .h,.btbv .r{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--nb),60px) 46px;gap:3px;align-items:center}',
+    '.btbv .h{height:20px;font-size:9.5px;font-weight:700;color:#6B7180;border-bottom:1px solid #EEF0F3}',
+    '.btbv .h span{text-align:center}.btbv .h span:first-child{text-align:left}.btbv .h span:last-child{text-align:right}',
+    '.btbv .r{min-height:30px;border-bottom:1px solid #F0F2F5;padding:2px 0;cursor:pointer}',
+    '.btbv .r:hover{background:#F2F6FF}',
+    '.btbv .r.tot{border-top:1px solid #E1E5EC;border-bottom:0;font-weight:800;min-height:24px;cursor:default}',
+    '.btbv .r.tot:hover{background:none}',
+    '.btbv .p{display:flex;flex-direction:column;min-width:0;line-height:1.2}',
+    '.btbv .p b{font-weight:700;font-size:11.5px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;color:var(--tc)}',
+    '.btbv .p u{text-decoration:none;font-family:"DM Mono",monospace;font-size:10.5px;color:#6B7180}',
+    '.btbv .c{text-align:center;font-weight:800;border-radius:6px;padding:2px;line-height:1.15;min-width:0;background:var(--bg);color:var(--fg)}',
+    '.btbv .c .bn{display:block;font-size:11px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.btbv .c small{display:block;font-family:"DM Mono",monospace;font-size:10px;font-weight:700;opacity:.85;white-space:nowrap}',
+    '.btbv .c.ov{outline:2px solid #B42318;outline-offset:-2px}.btbv .c.ov small{color:#B42318;opacity:1}',
+    '.btbv .c.ovn small{color:#5B3B96}',
+    '.btbv .c.z{color:#CDD2DA;font-weight:400;background:none}',
+    '.btbv .c.no{background:none;border:1.5px dashed #E0A7A0;color:#B42318;font-size:10.5px;padding:4px 2px}',
+    '.btbv .c.hd{background:#F2EBFA;color:#5B3B96;font-size:10.5px}',
+    '.btbv .n{text-align:right;font-family:"DM Mono",monospace;white-space:nowrap;font-size:11.5px}',
+    '.btbv .n s{text-decoration:none;color:#6B7180}.btbv .n.ov b{color:#B42318}',
+    '.btbv .r.tot .tc{grid-column:2/-2;text-align:center}',
+    '.btbv-x{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:10.5px;color:#6B7180}',
+    '.btbv-x>b{font-size:9.5px;letter-spacing:.06em;color:#8A8F9C;margin-right:3px}'
+  ].join('\n');
+  function bvCss(){
+    if(document.getElementById('btbv-css')) return;
+    var s = document.createElement('style'); s.id = 'btbv-css'; s.textContent = BV_CSS;
+    (document.head || document.documentElement).appendChild(s);
+  }
+  function bvSet(v){
+    try{ localStorage.setItem(BV_KEY, v === 'boat' ? 'boat' : 'trip'); }catch(e){}
+    try{ if(typeof bookingV2RenderKeep === 'function') bookingV2RenderKeep(); else if(typeof bookingV2Render === 'function') bookingV2Render(); }catch(e){ console.error('[btBoatView] rerender', e); }
+    setTimeout(pass, 0);
+  }
+  window.btBoatViewSet = bvSet;
+  function bvTint(c){   /* route colour → light background */
+    var m = String(c || '').match(/^#([0-9a-f]{6})$/i); if(!m) return '#EEF0F4';
+    var n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    var mx = function(x){ return Math.round(x * 0.13 + 255 * 0.87); };
+    return 'rgb(' + mx(r) + ',' + mx(g) + ',' + mx(b) + ')';
+  }
+  function bvChipName(c){   /* ชื่อเรือ = ข้อความตรงของชิป ไม่เอาป้ายเหมาลำ / สลับเรือ / ตัวเลข */
+    var t = ''; for(var i = 0; i < c.childNodes.length; i++){ var nd = c.childNodes[i]; if(nd.nodeType === 3) t += nd.textContent; }
+    return t.trim();
+  }
+  function boatView(root){
+    var card = root.querySelector('.bt-boat'); if(!card) return;
+    var tgl = card.querySelector('.bt-tgl'); if(!tgl) return;   // เลือกโปรแกรมอยู่ → การ์ดเรือของรอบนั้น ไม่มีปุ่ม
+    var on = bvOn();
+    var ct = card.querySelector('.bt-ct');
+    if(ct && !ct.querySelector('.btbv-tg')){
+      var tg = document.createElement('span'); tg.className = 'btbv-tg';
+      tg.innerHTML = '<button type="button" data-v="trip"' + (on ? '' : ' class="on"') + ' title="เรียงตามรอบ (แบบเดิม)">รอบ</button>'
+                   + '<button type="button" data-v="boat"' + (on ? ' class="on"' : '') + ' title="ภาพรวม: รอบไหนใช้เรือลำไหน">เรือ</button>';
+      tg.addEventListener('click', function(ev){
+        var b = ev.target.closest('button[data-v]'); if(!b) return;
+        ev.stopPropagation();
+        if((b.getAttribute('data-v') === 'boat') !== bvOn()) bvSet(b.getAttribute('data-v'));
+      });
+      var spEl = ct.querySelector(':scope > .sp'); if(spEl) ct.insertBefore(tg, spEl); else ct.appendChild(tg);
+    }
+    if(!on || tgl.getAttribute('data-btc')) return;
+    var trips = tgl.querySelectorAll(':scope > .bt-tgp');
+    if(!trips.length) return;                       // "No trip running today" → leave as is
+    var list = [], nb = 1, running = {}, piers = {}, nBoat = 0;
+    for(var i = 0; i < trips.length; i++){
+      var tp = trips[i];
+      var oc = tp.getAttribute('onclick') || '';
+      var tc = (tp.getAttribute('style') || '').match(/--tc:\s*([^;]+)/); tc = tc ? tc[1].trim() : '#8b909c';
+      var nm = ((tp.querySelector('.bt-tgh .nm') || {}).textContent || '').trim();
+      var tt = ((tp.querySelector('.bt-tgh .tm') || {}).textContent || '').trim().split(' · ');
+      var pier = tt.slice(1).join(' · ');
+      piers[/tub\s*lamu/i.test(pier) ? 'tublamu' : (/panwa/i.test(pier) ? 'panwa' : (/ranong/i.test(pier) ? 'ranong' : ''))] = 1;
+      var sm = tp.querySelector('.bt-tgh .sm');
+      var smTxt = sm && sm.childNodes[0] && sm.childNodes[0].nodeType === 3 ? sm.childNodes[0].textContent : '';
+      var sp = smTxt.split('/'), bk = parseInt(sp[0], 10) || 0, cp = parseInt(sp[1], 10) || 0;
+      var boats = [], holds = [];
+      var chips = tp.querySelectorAll('.bt-tgb > span');
+      for(var j = 0; j < chips.length; j++){
+        var c = chips[j];
+        if(c.classList.contains('none')) continue;
+        if(!c.classList.contains('bt-tbc') || c.classList.contains('bt-bholdc')){ holds.push(c.outerHTML); continue; }
+        var s = c.querySelector('s'), st = s ? s.textContent.trim() : '';
+        var bn = bvChipName(c);
+        running[bn.toLowerCase()] = 1;
+        boats.push({ nm: bn, ld: st, over: c.classList.contains('over'), ovn: !!(s && s.classList.contains('ovn')), chtr: !!c.querySelector('.bt-chtr') });
+      }
+      nBoat += boats.length;
+      if(boats.length + holds.length > nb) nb = boats.length + holds.length;
+      list.push({ oc: oc, tc: tc, nm: nm, t0: tt[0] || '', pier: pierShort(pier), pierL: pier, bk: bk, cp: cp, boats: boats, holds: holds });
+    }
+    if(nb > 4) nb = 4;
+    var h = ['<div class="btbv" style="--nb:' + nb + '"><div class="h"><span>รอบ</span>'];
+    for(var k = 0; k < nb; k++) h.push('<span>เรือ ' + (k + 1) + '</span>');
+    h.push('<span>คน/ที่นั่ง</span></div>');
+    var tBk = 0, tCp = 0;
+    list.forEach(function(t){
+      tBk += t.bk; tCp += t.cp;
+      var bg = bvTint(t.tc);
+      h.push('<div class="r" style="--tc:' + esc(t.tc) + '"' + (t.oc ? ' onclick="' + esc(t.oc) + '"' : '') + ' title="' + esc(t.nm + (t.pierL ? ' · ' + t.pierL : '') + ' · เลือกรอบนี้') + '">'
+        + '<span class="p"><b>' + esc(t.nm) + '</b><u>' + esc(t.t0 + (t.pier ? ' · ' + t.pier : '')) + '</u></span>');
+      var cells = [];
+      t.boats.forEach(function(b){
+        cells.push('<span class="c' + (b.over ? ' ov' : '') + (b.ovn ? ' ovn' : '') + '" style="--bg:' + bg + ';--fg:' + esc(t.tc) + '" title="' + esc(b.nm + (b.chtr ? ' · เหมาลำ' : '') + (b.ld ? ' · ' + b.ld : '')) + '">'
+          + '<span class="bn">' + (b.chtr ? '&#9973; ' : '') + esc(b.nm) + '</span><small>' + esc(b.ld) + '</small></span>');
+      });
+      t.holds.forEach(function(x){ var d = document.createElement('div'); d.innerHTML = x; var tx = (d.textContent || '').trim();
+        cells.push('<span class="c hd" title="' + esc(tx) + '"><span class="bn">' + esc(tx) + '</span></span>'); });
+      if(!cells.length) cells.push('<span class="c no">ยังไม่มีเรือ</span>');
+      var shown = cells.slice(0, nb);
+      if(cells.length > nb){ shown[nb - 1] = '<span class="c z" style="color:#5B6275;font-weight:700" title="' + esc(t.boats.map(function(b){ return b.nm; }).join(', ')) + '">+' + (cells.length - nb + 1) + ' ลำ</span>'; }
+      while(shown.length < nb) shown.push('<span class="c z">·</span>');
+      h.push(shown.join(''));
+      h.push('<span class="n' + (t.cp > 0 && t.bk > t.cp ? ' ov' : '') + '"><b>' + t.bk + '</b><s>/' + t.cp + '</s></span></div>');
+    });
+    h.push('<div class="r tot"><span>รวม</span><span class="tc">' + nBoat + ' ลำ · ' + list.length + ' รอบ</span><span class="n"><b>' + tBk + '</b><s>/' + tCp + '</s></span></div></div>');
+    /* เรือที่ไม่ได้ออกวันนี้ · เรือของท่าที่มีรอบวันนี้ สถานะพร้อมใช้ และไม่อยู่ในรอบไหนเลย */
+    try{
+      var idle = (typeof BOATS !== 'undefined' && Array.isArray(BOATS) ? BOATS : []).filter(function(b){
+        if(!b || !b.name || !piers[b.pier]) return false;
+        if(running[String(b.name).trim().toLowerCase()]) return false;
+        var lg = Array.isArray(b.log) && b.log.length ? b.log[b.log.length - 1] : null;
+        return !lg || lg.s === 'available';
+      }).map(function(b){ return b.name; });
+      if(idle.length) h.push('<div class="btbv-x"><b>ไม่ได้ออกวันนี้</b>' + idle.map(function(n){ return '<span class="bt-tbc none">' + esc(n) + '</span>'; }).join('') + '</div>');
+    }catch(e){}
+    tgl.innerHTML = h.join('');
+    tgl.setAttribute('data-btc', '1');
+    var ft = card.querySelector('.bt-tgfoot'); if(ft) ft.textContent = 'แตะแถวเพื่อเลือกรอบนั้น · ดูเรือและที่ว่างของรอบ';
+  }
+
   /* programme rows: seat bar (ทึบ = จอง · ลายม่วง = ล็อก) */
   var LKI = '<svg class="btc-lki" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>';   // §btcSharp
   function freeTh(t){ t = String(t || '').trim(); var m = t.match(/^(\d+)\s*free$/i); if(m) return 'ว่าง ' + m[1]; if(/^full$/i.test(t)) return 'เต็ม'; return t; }
@@ -74754,6 +74897,7 @@ function pc2CSS3(S){
       if(root && root.querySelector('.bt-pkh')){
         ensureCss();
         toggle(root);
+        try{ if(!(document.body && document.body.classList.contains('bk-mro'))){ bvCss(); boatView(root); } }catch(e){ console.error('[btBoatView]', e); }   /* §btBoatView */
         noticeTable(root);   /* §ntClassic (2026-10-17) · owner "Notice ของ Classic ปรับให้เหมือนของ Compact" · ตาราง Notice ใช้ทั้งสองผิว */
         if(on()){ boatsTable(root); progBars(root); vanGroups(root); boatBands(root); colWidths(root); tripBars(root); groupNoPickup(root); selCard(root); vanBars(root); oneLine(root); rows(root); lockIcons(root); lnumFit(root); }
       }
