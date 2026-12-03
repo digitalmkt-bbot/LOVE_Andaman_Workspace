@@ -40542,7 +40542,7 @@ function tcxBelowList(routes){
    inline on every Boat Operation render · now: a placeholder is painted first, the banner fills in right after
    (setTimeout 0), and the result is kept for 20 s · any booking / check-in persist drops it (gscIdxClear hooks). */
 var _tcxBanMemo = null;
-function tcxBanMemoClear(){ _tcxBanMemo = null; }
+function tcxBanMemoClear(){ _tcxBanMemo = null; _tcxChipMemo = null; }
 function tcxBelowBannerLazy(routes){
   const ids = (routes||[]).map(r => r && r.id).join(',');
   if(_tcxBanMemo && _tcxBanMemo.ids === ids && Date.now() - _tcxBanMemo.at < 20000) return _tcxBanMemo.html;
@@ -40562,6 +40562,60 @@ function tcxBelowBanner(routes){
     +'<b style="color:#A32D2D;white-space:nowrap">&#9888; '+L.length+' trip'+(L.length===1?'':'s')+' below break-even · next '+TCX_WARN_DAYS+' days</b>'
     + L.slice(0,6).map(x=>'<span style="cursor:pointer;white-space:nowrap" onclick="bop2SelectCell(\''+x.rid+'\',\''+x.ds+'\')">'+esc(tcxRName(x.rid))+' '+fmt(x.ds)+' · <b>'+x.bk+'/'+x.be+'</b></span>').join('<span style="color:#E2B5B0">·</span>')
     + (L.length>6?('<span style="color:#8A8F9C">+'+(L.length-6)+' more</span>'):'')+'</div>';
+}
+/* §tcxChip (2026-12-03) · owner: "ปรับย้ายอันนี้ดีกว่า เอาไปไว้กับ tab บน ไว้เหมือน Notice แล้วกดดูดีกว่า"
+   the red "below break-even · next 3 days" strip took a full row above the Boat Operation grid · now it is one red
+   button in the grid's top tab row (beside + Bulk / Cancelled trips) with the count; clicking it drops the full list.
+   Same data as the strip (tcxBelowList), same lazy fill (the list costs ~0.45 s on legacy), same 20 s memo. */
+var _tcxChipMemo = null;
+function tcxBelowChipHtml(routes){
+  window._tcxChipRoutes = routes || [];
+  const L = tcxBelowList(routes); if(!L.length) return '';
+  return '<span class="bop-tl tcx-chip" onclick="tcxBelowPop(event)" title="Trips below break-even · today and the next '+TCX_WARN_DAYS+' days · click to see the list" style="background:#FDF3F2;border-color:#F3B7B2;color:#A32D2D;font-weight:700">&#9888; ต่ำกว่าคุ้มทุน <b style="background:#A32D2D;color:#fff;border-radius:9px;padding:0 6px;margin-left:3px;font-size:10.5px;font-family:\'DM Mono\',monospace">'+L.length+'</b> &#9662;</span>';
+}
+function tcxBelowChipLazy(routes){
+  const ids = (routes||[]).map(r => r && r.id).join(',');
+  window._tcxChipRoutes = routes || [];
+  if(_tcxChipMemo && _tcxChipMemo.ids === ids && Date.now() - _tcxChipMemo.at < 20000) return _tcxChipMemo.html;
+  const id = 'tcx-chip-' + Date.now().toString(36);
+  setTimeout(function(){
+    let html = ''; try{ html = tcxBelowChipHtml(routes); }catch(_){ }
+    _tcxChipMemo = { ids:ids, at:Date.now(), html:html };
+    const el = document.getElementById(id); if(el) el.outerHTML = html;
+  }, 0);
+  return '<span id="'+id+'"></span>';
+}
+function tcxBelowPopClose(){
+  const o = document.getElementById('tcx-pop'); if(o) o.remove();
+  document.removeEventListener('mousedown', tcxBelowPopOut, true);
+  document.removeEventListener('keydown', tcxBelowPopKey, true);
+}
+function tcxBelowPopOut(e){ const o = document.getElementById('tcx-pop'); if(o && !o.contains(e.target) && !(e.target.closest && e.target.closest('.tcx-chip'))) tcxBelowPopClose(); }
+function tcxBelowPopKey(e){ if(e.key === 'Escape') tcxBelowPopClose(); }
+function tcxBelowPop(ev){
+  if(document.getElementById('tcx-pop')){ tcxBelowPopClose(); return; }
+  const chip = ev && ev.currentTarget, L = tcxBelowList(window._tcxChipRoutes || []);
+  if(!chip || !L.length) return;
+  const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const fmt = ds => { const d=new Date(ds+'T12:00:00'); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]; };
+  let last = '';
+  const rows = L.map(x => { const day = x.ds !== last ? ('<div style="padding:8px 14px 3px;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#8A8F9C;text-transform:uppercase">'+fmt(x.ds)+'</div>') : ''; last = x.ds;
+    const short = Math.max(0, x.be - x.bk);
+    return day + '<div onclick="tcxBelowPopClose();bop2SelectCell(\''+x.rid+'\',\''+x.ds+'\')" style="display:flex;align-items:center;gap:10px;padding:7px 14px;cursor:pointer;font-size:12.5px;border-top:1px solid #F3F1EC" onmouseover="this.style.background=\'#FDF3F2\'" onmouseout="this.style.background=\'\'">'
+      + '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#1F2937">'+esc(tcxRName(x.rid))+'</span>'
+      + '<b style="font-family:\'DM Mono\',monospace;color:#A32D2D;white-space:nowrap">'+x.bk+'/'+x.be+'</b>'
+      + '<span style="font-size:11px;color:#8A8F9C;white-space:nowrap;min-width:52px;text-align:right">ขาด '+short+'</span></div>'; }).join('');
+  const r = chip.getBoundingClientRect(), W = Math.min(380, window.innerWidth - 24);
+  const left = Math.max(12, Math.min(r.right - W, window.innerWidth - W - 12));
+  const o = document.createElement('div'); o.id = 'tcx-pop';
+  o.style.cssText = 'position:fixed;z-index:9000;top:'+(r.bottom+6)+'px;left:'+left+'px;width:'+W+'px;max-height:'+Math.max(200, window.innerHeight - r.bottom - 24)+'px;overflow:auto;background:#fff;border:1px solid #F3B7B2;border-radius:12px;box-shadow:0 10px 30px rgba(20,30,60,.18);font-family:inherit';
+  o.innerHTML = '<div style="position:sticky;top:0;background:#FDF3F2;padding:10px 14px;border-bottom:1px solid #F3B7B2;display:flex;align-items:center;gap:8px">'
+    + '<b style="color:#A32D2D;font-size:13px">&#9888; '+L.length+' trip'+(L.length===1?'':'s')+' below break-even</b><span style="font-size:11px;color:#8A8F9C">· today + next '+TCX_WARN_DAYS+' days</span>'
+    + '<span style="flex:1"></span><span onclick="tcxBelowPopClose()" style="cursor:pointer;color:#8A8F9C;font-size:16px;line-height:1">&times;</span></div>'
+    + '<div style="padding:0 0 6px">'+rows+'</div>'
+    + '<div style="padding:7px 14px;font-size:10.5px;color:#9B9088;border-top:1px solid #F3F1EC">booked / break-even · click a trip to open it on the grid</div>';
+  document.body.appendChild(o);
+  setTimeout(function(){ document.addEventListener('mousedown', tcxBelowPopOut, true); document.addEventListener('keydown', tcxBelowPopKey, true); }, 0);
 }
 /* ── ประวัติการยกเลิกรอบ ── */
 var _tcxH={ mon:'', r:'', p:'' };
