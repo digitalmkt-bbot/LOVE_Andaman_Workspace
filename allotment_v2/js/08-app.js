@@ -74511,15 +74511,33 @@ function pc2CSS3(S){
       h.push('</span><span class="n' + (t.cp > 0 && t.bk > t.cp ? ' ov' : '') + '"><b>' + t.bk + '</b><s>/' + t.cp + '</s></span></div>');
     });
     h.push('<div class="r tot"><span>รวม ' + list.length + ' รอบ</span><span>' + nBoat + ' ลำ</span><span class="n"><b>' + tBk + '</b><s>/' + tCp + '</s></span></div></div>');
-    /* เรือที่ไม่ได้ออกวันนี้ · เรือของท่าที่มีรอบวันนี้ สถานะพร้อมใช้ และไม่อยู่ในรอบไหนเลย */
+    /* §btReady2 (2026-12-03) · owner "ต้องกรองอีกนะ มีบางลำไม่ได้ว่าง" · เดิมดูแค่ log ล่าสุด → เรือเช่าที่หมดช่วงแล้ว (LKC33, Dolphin3 ...) ยังขึ้นว่าง
+       ว่าง · พร้อมแทน = สถานะของ "วันนั้น" พร้อมใช้ · ไม่ปลดระวาง · ไม่ติดงานซ่อม (blockedBy) · ไม่ติดเหมาลำ · ไม่มีรอบวันนั้นเลย · อยู่ท่าที่มีรอบ */
     try{
+      var date = (typeof bookingV2Tab2ActiveDate === 'function') ? bookingV2Tab2ActiveDate() : '';
+      var today = (typeof bookingV2LocalYMD === 'function') ? bookingV2LocalYMD(new Date()) : '';
+      var isToday = !!date && date === today;
+      var dayT = (date && typeof TRIPS !== 'undefined' && TRIPS) ? (TRIPS[date] || {}) : {};
+      var chIds = null; try{ if(date && typeof baCharterBoatIds === 'function') chIds = baCharterBoatIds(date); }catch(e){}
+      var stOn = function(b){
+        if(isToday && b.statusEffective) return b.statusEffective;     // server's answer for today
+        var lg = Array.isArray(b.log) ? b.log : [], hit = null;
+        for(var q = 0; q < lg.length; q++){ var e = lg[q]; if(!e) continue;
+          if((!e.from || e.from <= date) && (e.to == null || e.to === '' || date <= e.to)) hit = e; }
+        if(hit) return hit.s || 'available';
+        return (b.ownership && b.ownership !== 'own') ? 'unavailable' : 'available';   // เรือเช่า: นอกช่วงที่เปิดไว้ = ไม่ว่าง
+      };
       var idle = (typeof BOATS !== 'undefined' && Array.isArray(BOATS) ? BOATS : []).filter(function(b){
-        if(!b || !b.name || !piers[b.pier]) return false;
+        if(!b || !b.name || b.retired) return false;
+        var pr = (isToday && b.pierToday) ? b.pierToday : b.pier;
+        if(!piers[pr]) return false;
         if(running[String(b.name).trim().toLowerCase()]) return false;
-        var lg = Array.isArray(b.log) && b.log.length ? b.log[b.log.length - 1] : null;
-        return !lg || lg.s === 'available';
+        if(dayT[b.id] && dayT[b.id].route) return false;                    // มีงานวันนั้นแล้ว (รอบอื่น / ปิดทั้งลำ)
+        if(chIds && chIds.has && chIds.has(b.id)) return false;             // ติดเหมาลำ
+        if(Array.isArray(b.blockedBy) && b.blockedBy.length) return false;  // ติดงานซ่อม
+        return date ? stOn(b) === 'available' : false;
       }).map(function(b){ return b.name; });
-      if(idle.length) h.push('<div class="btbv-x"><b>ว่าง · พร้อมแทน</b>' + idle.map(function(n){ return '<span class="bt-tbc rdy" title="' + esc(n) + ' · สถานะพร้อมใช้ · ยังไม่มีรอบวันนี้"><i></i>' + esc(n) + '</span>'; }).join('') + '</div>');   /* §btReady · owner "เป็นเรือที่ว่าง หรือพร้อมแทน ใช้สีให้รู้ว่าพร้อม" */
+      if(idle.length) h.push('<div class="btbv-x"><b>ว่าง · พร้อมแทน</b>' + idle.map(function(n){ return '<span class="bt-tbc rdy" title="' + esc(n) + ' · พร้อมใช้วันนี้ · ยังไม่มีรอบ"><i></i>' + esc(n) + '</span>'; }).join('') + '</div>');   /* §btReady */
     }catch(e){}
     tgl.innerHTML = h.join('');
     tgl.setAttribute('data-btc', '1');
