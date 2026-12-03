@@ -1085,6 +1085,26 @@
     }).catch(function(e){ O.fail('Could not save the owner / due date', e); redrawJobs(); return null; });
   });
 
+  /* §mjTitle (2026-12-03) · the ✎ next to a job's title. Legacy set m.title and called flSave. Server first: PATCH …/jobs/{id}
+     {title} (the server refuses an empty one), then a log line through the wrapped flBoardLog. The linked incident keeps its own
+     title. Returns null when the server said no, so the inline editor stays open. */
+  wrap('flJobSaveTitle', function(orig, id, v){
+    if(typeof window.flBoardCanEdit === 'function' && !window.flBoardCanEdit()) return null;
+    var m = listJobs().find(function(x){ return x && x.id === id; }); v = String(v || '').trim();
+    if(!m || !v || v === m.title) return null;
+    var old = m.title || '';
+    return O.queue(function(){ return O.patch('/v1/fleet/jobs/' + enc(m.id), { title: v }); }).then(function(res){
+      upsertJob(res);
+      return window.flBoardLog(m, '✎ แก้ชื่องาน: ' + old + ' → ' + v);
+    }).then(function(){
+      O.wrote('fleet-job-title');
+      redrawJobs();
+      var cur = listJobs().find(function(x){ return x && x.id === id; }) || m;
+      if(typeof window.flJobTitleRedraw === 'function') window.flJobTitleRedraw(cur);
+      return cur;
+    }).catch(function(e){ O.fail('Could not save the job name', e); return null; });
+  });
+
   wrap('flBoardPark', function(orig){
     var m = window._flBoardCur ? window._flBoardCur() : null;
     if(!m || !window.flBoardCanEdit()) return null;

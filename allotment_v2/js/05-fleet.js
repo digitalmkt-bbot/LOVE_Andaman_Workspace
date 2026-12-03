@@ -18068,7 +18068,7 @@ function flRenderMaint(){
     const meta=[fjD(m.startDate), m.location||m.owner||'', done?('closed '+fjD(m.endDate)):(la.text?String(la.text).slice(0,40):('silent '+sil+' d'))].filter(Boolean);
     return `<div class="fj-row${isSel?' on':''}${done&&!isSel?' dim':''}" onclick="flSelMaint('${m.id}')"><div class="bar" style="background:${TY_BAR[m.type]||'#9AA3B8'}"></div>
       <div style="min-width:0"><div class="no">${fjE(m.no||'—')}<span class="fj-pill" style="background:${tp[0]};color:${tp[1]}">${tp[2]}</span>${b?`<span class="fj-boat" style="background:${bc?bc.text:'#5B6170'}">${fjE(b.name)}</span>`:''}${m.pinned&&!done?'<span title="Pinned" style="font-size:11px">📌</span>':''}</div>
-        <div class="ttl">${fjE(m.title||'—')}${ph}</div>
+        <div class="ttl">${flJobEngHead(m)}${fjE(m.title||'—')}${ph}</div>
         <div class="mt">${fjE(meta.join(' · '))}</div>${flAssetChips(m,'mj')}</div>
       <div class="rt"><span class="fj-pill" style="background:${sp[0]};color:${sp[1]}">${sp[2]}</span><span class="num" style="color:${jobCost>0?'#0F1B3D':'#9AA3AE'}">${jobCost>0?'฿'+fmtKR(jobCost):'&mdash;'}</span>${fjTrk(stage,done)}</div></div>`;
   };
@@ -20616,7 +20616,7 @@ function flRenderMaintDetailPink(){
   const headerStrip=`<div class="fj-dh">
       <div class="fj-id"><span>${fjE(noPrefix)}</span><span>${fjE(noLast3)}</span></div>
       <div style="min-width:0;flex:1">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:18px;font-weight:700;line-height:1.25">${fjE(m.title||'—')}</span><span class="fj-pill" style="background:${_stPill[0]};color:${_stPill[1]}">${_stPill[2]}</span><span class="fj-pill" style="background:${_tyPill[0]};color:${_tyPill[1]}">${_tyPill[2]}</span>${_outPill}</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:18px;font-weight:700;line-height:1.25">${flJobEngHead(m)}${fjE(m.title||'—')}</span>${flJobTitleBtn(m.id)}<span class="fj-pill" style="background:${_stPill[0]};color:${_stPill[1]}">${_stPill[2]}</span><span class="fj-pill" style="background:${_tyPill[0]};color:${_tyPill[1]}">${_tyPill[2]}</span>${_outPill}</div>
         <div style="margin-top:3px;font-size:12.5px;color:#5B6170">${b?fjE(b.name)+' · '+fjE(b.type||'')+' · ':''}${m.startDate?fjE(fmtD(m.startDate)):'—'}${m.endDate?' → '+fjE(fmtD(m.endDate)):' → ongoing'}${m.location?' · '+fjE(m.location):''}${inc?` · from <span class="mono" style="color:#0F6CA6">${fjE(inc.no)}</span>`:''}${m.status!=='done'?(m.owner?' · '+fjE(m.owner):' · <b style="color:#8E2019">No owner</b>')+` · silent <b class="mono" style="font-weight:500;color:${_sil>60?'#8E2019':_sil>30?'#7A4300':'#0F1B3D'}">${_sil} d</b>`:''}</div>
         ${m.closeNote?`<div style="margin-top:6px;font-size:12px;color:#3E4658"><b>Close note:</b> ${fjE(m.closeNote)}</div>`:''}
         ${(m.status!=='done' && (typeof flBoardCanEdit!=='function' || flBoardCanEdit()))?(()=>{   /* §fjOwnDue */
@@ -28808,6 +28808,68 @@ function flAssetChips(rec, kind, max){
     document.head.appendChild(st); }
   return '<span class="fl-ascs">'+h+'</span>';
 }
+/* ══ §mjTitle (2026-12-03) · owner "ขอให้สามารถแก้ไขชื่องานได้ · เราอยากเห็นรหัสเครื่องยนต์ในหัวข้อ"
+   1. flJobEngHead(m) · รหัสเครื่องยนต์ (SN จากชิ้นส่วนของใบงาน · หรือของใบแจ้งที่ผูกกัน · ตัวเดียวกับชิปสีฟ้า) นำหน้าชื่องาน
+      ดึงจากเครื่องที่ผูกไว้ทุกครั้ง ไม่พิมพ์ลงชื่อ · ชื่อที่มีรหัสอยู่แล้ว (เช่น MJ-053) ไม่ใส่ซ้ำ · แก้ชื่อแล้วรหัสยังอยู่
+   2. ✎ ข้างชื่องาน (หน้าใบงาน + แผงขวา Fleet Work) · แก้ในที่ · Enter = บันทึก · Esc = ยกเลิก
+      flJobSaveTitle · ops: PATCH /v1/fleet/jobs/{id} {title} แล้วลง log "✎ แก้ชื่องาน" · ใบแจ้ง INC ไม่เปลี่ยนตาม ══ */
+function flJobEngCodes(m){
+  if(!m) return [];
+  var t=String(m.title||''), seen={};
+  return flAssetsOf(m,'mj').filter(function(a){ return a.type==='engine'; }).map(function(a){
+    var p=String(a.label||a.id||'').split(' · ').map(function(x){ return x.trim(); }).filter(Boolean);
+    return p.length>=2?p.slice(0,-1).join(' · '):(p[0]||''); })
+    .filter(function(sn){ if(!sn || seen[sn] || t.indexOf(sn)>=0) return false; seen[sn]=1; return true; });
+}
+function flJobEngHead(m){
+  var L=flJobEngCodes(m); if(!L.length) return '';
+  var e=function(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  return '<span class="mono" style="font-weight:500">'+e(L.slice(0,2).join(', ')+(L.length>2?(' +'+(L.length-2)):''))+'</span> · ';
+}
+function flJobTitleBtn(id){
+  if(typeof flBoardCanEdit==='function' && !flBoardCanEdit()) return '';
+  return '<button type="button" class="mj-tbtn" title="แก้ชื่องาน" data-id="'+String(id).replace(/"/g,'&quot;')+'" onclick="event.stopPropagation();flJobTitleEdit(this.dataset.id,this)" '
+    +'style="flex:none;border:0;background:transparent;color:#5B6170;cursor:pointer;padding:2px 5px;margin-left:2px;font-size:14px;line-height:1;vertical-align:middle;border-radius:6px">✎</button>';
+}
+function flJobTitleEdit(id, btn){
+  if(typeof flBoardCanEdit==='function' && !flBoardCanEdit()) return;
+  var m=(typeof FL_MAINT!=='undefined'?FL_MAINT:[]).filter(function(x){ return x&&x.id===id; })[0];
+  var host=btn&&btn.previousElementSibling; if(!m || !host || host.dataset.mjEdit) return;
+  host.dataset.mjEdit='1'; host._mjOld=host.innerHTML; btn.style.display='none';
+  host.style.display='block'; host.innerHTML='<span style="display:flex;gap:6px;align-items:center;width:100%;max-width:560px">'
+    +'<input type="text" class="mj-tin" style="flex:1;min-width:0;height:32px;border:1px solid #1683C7;border-radius:8px;padding:0 9px;font:inherit;font-size:15px;font-weight:600;color:#0F1B3D;background:#fff;box-sizing:border-box">'
+    +'<button type="button" style="flex:none;height:32px;padding:0 12px;border:0;border-radius:8px;background:#0F1B3D;color:#fff;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer">Save</button>'
+    +'<button type="button" style="flex:none;height:32px;padding:0 10px;border:1px solid #CFCFC8;border-radius:8px;background:#fff;color:#0F1B3D;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer">Cancel</button></span>';
+  var inp=host.querySelector('input'), bs=host.querySelectorAll('button');
+  inp.value=m.title||'';
+  var cancel=function(){ host.style.display=''; host.innerHTML=host._mjOld; delete host.dataset.mjEdit; btn.style.display=''; };
+  var save=function(){ var v=inp.value.trim();
+    if(!v){ if(typeof flShowToast==='function') flShowToast('ชื่องานว่างไม่ได้'); inp.focus(); return; }
+    if(v===String(m.title||'').trim()){ cancel(); return; }
+    bs[0].disabled=true; bs[0].textContent='Saving…';
+    Promise.resolve(flJobSaveTitle(id, v)).then(function(r){ if(r===null && host.isConnected){ bs[0].disabled=false; bs[0].textContent='Save'; } }); };
+  ['click','mousedown','dblclick'].forEach(function(ev){ host.addEventListener(ev,function(e){ if(host.dataset.mjEdit) e.stopPropagation(); }); });
+  bs[0].onclick=save; bs[1].onclick=cancel;
+  inp.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); save(); } else if(e.key==='Escape'){ e.preventDefault(); cancel(); } };
+  inp.focus(); try{ inp.select(); }catch(_){}
+}
+/* legacy (browser-only) · ops adapter 24-ops-fleet-jobs.js wraps this to save on the server */
+function flJobSaveTitle(id, v){
+  var m=(typeof FL_MAINT!=='undefined'?FL_MAINT:[]).filter(function(x){ return x&&x.id===id; })[0]; v=String(v||'').trim();
+  if(!m || !v || v===m.title) return null;
+  var old=m.title||''; m.title=v;
+  if(typeof flBoardLog==='function') flBoardLog(m, '✎ แก้ชื่องาน: '+old+' → '+v);
+  if(typeof flSave==='function') flSave();
+  flJobTitleRedraw(m);
+  return m;
+}
+function flJobTitleRedraw(m){
+  try{ if(typeof flRenderMaintDetailPink==='function' && document.getElementById('fl-maint-detail-mount')) flRenderMaintDetailPink(); }catch(_){}
+  try{ if(typeof flRenderMaint==='function' && document.getElementById('fl-maint-list')) flRenderMaint(); }catch(_){}
+  try{ if(typeof flwAfter==='function') flwAfter(); }catch(_){}
+  try{ if(typeof flBoardRefresh==='function' && document.getElementById('fl-board')) flBoardRefresh(); }catch(_){}
+  if(typeof flShowToast==='function') flShowToast(((m&&m.no)||'')+' · แก้ชื่องานแล้ว');
+}
 function flpChip(kind,rec,warnEmpty){
   var n=flpCount(kind,rec);
   if(!n && !warnEmpty) return '';
@@ -29506,7 +29568,7 @@ function flwDonePanel(it, E){
   return '<div style="padding:14px 18px 12px;border-bottom:1px solid #ECEBE6">'
       +'<div style="display:flex;align-items:center;gap:8px"><span class="mono" style="font-size:12.5px;font-weight:500;color:#3E4658;white-space:nowrap">'+E(it.no)+'</span><span class="flw-pill" style="background:#E4F3EC;color:#0F6E56">'+flwT('Done')+'</span>'
         +(proj?('<span class="flw-el" style="margin-left:auto;font-size:12px;color:#5B6170;min-width:0">'+flwTp('part of {0}',E((proj.no||'PRJ')+' '+proj.name))+'</span>'):'')+flwsBtn('mj',it.id,!proj)+'</div>'
-      +'<div style="margin-top:6px;font-size:16px;font-weight:700;line-height:1.3">'+E(it.title)+'</div>'
+      +'<div style="margin-top:6px;font-size:16px;font-weight:700;line-height:1.3"><span>'+flJobEngHead(it.ref)+E(it.title)+'</span>'+flJobTitleBtn(it.id)+'</div>'
       +'<div style="margin-top:2px;font-size:12.5px;color:#5B6170">'+E(it.sub)+(it.owner?(' · '+E(it.owner)):'')+'</div></div>'
     +'<div class="flw-scroll" id="flw-rp">'
       +'<div class="flw-next" style="margin-top:14px"><div style="font-size:10px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:#5B6170">'+flwT('Finished job')+'</div>'
@@ -29610,7 +29672,7 @@ function flwPanel(it, E){
   return '<div style="padding:14px 18px 12px;border-bottom:1px solid #ECEBE6">'
       +'<div style="display:flex;align-items:center;gap:8px"><span class="mono" style="font-size:12.5px;font-weight:500;color:#3E4658;white-space:nowrap">'+E(it.no)+'</span>'+(it.park?'<span class="flw-pill" style="background:#F1F0EC;color:#3E4658">'+flwT('Parked')+'</span>':pill(it.stage))
         +(proj&&it.kind!=='prj'?('<span class="flw-el" style="margin-left:auto;font-size:12px;color:#5B6170;min-width:0">'+flwTp('part of {0}',E((proj.no||'PRJ')+' '+proj.name))+'</span>'):'')+flwsBtn(it.kind,it.id,!(proj&&it.kind!=='prj'))+'</div>'
-      +'<div style="margin-top:4px;font-size:18px;font-weight:700;line-height:1.25">'+E(it.title)+'</div>'
+      +'<div style="margin-top:4px;font-size:18px;font-weight:700;line-height:1.25">'+(it.kind==='mj'?('<span>'+flJobEngHead(it.ref)+E(it.title)+'</span>'+flJobTitleBtn(it.id)):E(it.title))+'</div>'
       +'<div style="margin-top:2px;font-size:12.5px;color:#5B6170">'+meta.join(' · ')+'</div></div>'
     +'<div class="flw-scroll" id="flw-rp">'
       +(it.park?'':('<div class="flw-kick" style="padding:10px 18px 6px">'+flwT('Where it stands')+'</div>'+stepsH))
@@ -29862,7 +29924,7 @@ function flRenderWork(){
     var rowH=function(it){ var own=it.owner?E(it.owner):((it.kind==='mj'&&!it.park)?flwT('No owner'):'—');
       return '<div class="flw-row flw-cols'+(it.key===FLW.item?' on':'')+'" data-k="'+E(it.key)+'" onclick="flwPickItem(this.dataset.k)" title="'+flwT('Double-click to open the job')+'">'
         +'<span class="mono" style="font-size:12.5px;font-weight:500">'+E(it.no)+'</span>'
-        +'<span style="min-width:0"><b style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;font-weight:600;line-height:1.3'+(it.done?';color:#3E4658':'')+'">'+E(it.title)+flpChip(it.kind, it.ref, !!it.done)+'</b><i class="flw-el" style="display:block;font-style:normal;font-size:11.5px;color:'+(it.done?'#8A8F9B':'#5B6170')+'">'+E(it.sub)+'</i>'+flAssetChips(it.ref, it.kind==='inc'?'inc':'mj')+'</span>'
+        +'<span style="min-width:0"><b style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;font-weight:600;line-height:1.3'+(it.done?';color:#3E4658':'')+'">'+(it.kind==='mj'?flJobEngHead(it.ref):'')+E(it.title)+flpChip(it.kind, it.ref, !!it.done)+'</b><i class="flw-el" style="display:block;font-style:normal;font-size:11.5px;color:'+(it.done?'#8A8F9B':'#5B6170')+'">'+E(it.sub)+'</i>'+flAssetChips(it.ref, it.kind==='inc'?'inc':'mj')+'</span>'
         +'<span>'+(it.done?'<span class="flw-pill" style="background:#E4F3EC;color:#0F6E56">'+flwT('Done')+'</span>':it.park?'<span class="flw-pill" style="background:#F1F0EC;color:#3E4658">'+flwT('Parked')+'</span>':pill(it.stage))+'<span class="flw-trk">'+S.map(function(s,i){ return '<i style="background:'+(it.park?'#ECEBE6':i<it.stage?'#9AA3B8':i===it.stage?s.c:'#ECEBE6')+'"></i>'; }).join('')+'</span></span>'
         +'<span class="flw-el x o" style="font-size:12.5px;color:'+(it.owner||it.kind!=='mj'||it.park?'#0F1B3D':'#8E2019')+'">'+own+'</span>'
         +'<span class="mono x" style="text-align:right;font-size:12.5px;color:'+(it.park||it.done?'#5B6170':it.silent>60?'#8E2019':it.silent>30?'#7A4300':'#3E4658')+'">'+(it.done?'&mdash;':flwTp('{0} d',it.silent))+'</span>'
