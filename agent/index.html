@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="agent.css?v=3">
+<link rel="stylesheet" href="agent.css?v=5">
 </head>
 <body>
 <!-- §agentPortal · the agent booking page. Apart from the staff app: it loads nothing of allotment_v2 and talks only to /v1/portal/*.
@@ -18,7 +18,7 @@
       <div class="brand"><span class="brand-mark">LA</span><div><b>LOVE Andaman</b><small data-t="brand_sub">Agent booking</small></div></div>
       <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="th">ไทย</button></div>
     </div>
-    <label><span data-t="username">Username</span><input name="username" autocomplete="username" required></label>
+    <label><span data-t="username">Email</span><input name="username" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@company.com" required></label>
     <label><span data-t="password">Password</span><input name="password" type="password" autocomplete="current-password" required></label>
     <button class="btn primary" type="submit" data-t="login">Log in</button>
     <p class="err" id="login-err" role="alert"></p>
@@ -122,6 +122,6 @@
 <div id="toast" class="toast" hidden></div>
 
 <datalist id="nat-list"></datalist>
-<script src="agent.js?v=3"></script>
+<script src="agent.js?v=5"></script>
 </body>
 </html>

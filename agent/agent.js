@@ -17,7 +17,7 @@
   // ── language ──
   var L = {
     en: {
-      brand_sub: 'Agent booking', username: 'Username', password: 'Password', login: 'Log in',
+      brand_sub: 'Agent booking', username: 'Email', password: 'Password', login: 'Log in',
       login_hint: 'Need a login? Contact your LOVE Andaman sales representative.',
       tab_book: 'New booking', tab_list: 'My bookings', logout: 'Log out',
       s_trip: 'Trip', s_guests: 'Guests', s_pickup: 'Pickup', s_lead: 'Lead guest',
@@ -27,7 +27,7 @@
       f_guide: 'Guide language *', g_en: 'English', g_ru: 'Russian', g_zh: 'Chinese', ph_other: 'Other language',
       f_voucher: 'Your reference / voucher no.', f_notes: 'Notes for our team', ph_notes: 'Allergies, special requests…',
       l_from: 'Travel from', l_to: 'to', l_latest: 'Latest',
-      err_session: 'Your session ended. Please log in again.', err_login: 'Wrong username or password.',
+      err_session: 'Your session ended. Please log in again.', err_login: 'Wrong email or password.',
       err_not_agent: 'This login is not an agent booking login. Staff use the staff app.', err_failed: 'Request failed ({0})',
       no_routes: 'No trips are open to your account yet. Please contact your sales representative.',
       pier_panwa: 'Phi Phi · from Visit Panwa pier', pier_tublamu: 'Similan / Surin · from Tub Lamu pier', pier_ranong: 'Myanmar · from Ranong',
@@ -54,7 +54,7 @@
       change_note: 'To change or cancel this booking, please contact LOVE Andaman reservations.',
     },
     th: {
-      brand_sub: 'ระบบจองสำหรับเอเจนต์', username: 'ชื่อผู้ใช้', password: 'รหัสผ่าน', login: 'เข้าสู่ระบบ',
+      brand_sub: 'ระบบจองสำหรับเอเจนต์', username: 'อีเมล', password: 'รหัสผ่าน', login: 'เข้าสู่ระบบ',
       login_hint: 'ยังไม่มีบัญชี? ติดต่อเซลส์ LOVE Andaman ที่ดูแลคุณ',
       tab_book: 'จองใหม่', tab_list: 'รายการจองของฉัน', logout: 'ออกจากระบบ',
       s_trip: 'ทริป', s_guests: 'ผู้เดินทาง', s_pickup: 'การรับส่ง', s_lead: 'ผู้เดินทางหลัก',
@@ -64,7 +64,7 @@
       f_guide: 'ภาษาไกด์ *', g_en: 'อังกฤษ', g_ru: 'รัสเซีย', g_zh: 'จีน', ph_other: 'ภาษาอื่น',
       f_voucher: 'เลขอ้างอิง / เลข Voucher ของคุณ', f_notes: 'หมายเหตุถึงทีมงาน', ph_notes: 'แพ้อาหาร, คำขอพิเศษ…',
       l_from: 'วันเดินทางตั้งแต่', l_to: 'ถึง', l_latest: 'ล่าสุด',
-      err_session: 'หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบอีกครั้ง', err_login: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง',
+      err_session: 'หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบอีกครั้ง', err_login: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
       err_not_agent: 'บัญชีนี้ไม่ใช่บัญชีจองของเอเจนต์ พนักงานให้ใช้ระบบของพนักงาน', err_failed: 'ทำรายการไม่สำเร็จ ({0})',
       no_routes: 'ยังไม่มีทริปที่เปิดให้บัญชีของคุณ กรุณาติดต่อเซลส์ที่ดูแลคุณ',
       pier_panwa: 'พีพี · ออกจากท่าเรือวิชิตพันวา', pier_tublamu: 'สิมิลัน / สุรินทร์ · ออกจากท่าเรือทับละมุ', pier_ranong: 'เมียนมา · ออกจากระนอง',
@@ -97,12 +97,14 @@
     av_seats: '{0} seats', av_seat1: '1 seat', av_more: '{0}+ seats', av_open: 'Available',
     av_none: 'Every trip tomorrow is full.', av_fail: 'Could not get the seat numbers. Tap the bubble to try again.',
     av_adult: 'Adult', av_child: 'Child', av_note: 'Price per guest at your rate, with hotel pickup. Tap a trip to book it.', av_close: 'Close',
+    per_guest: '{0} / guest', p_free: 'Free',
   });
   Object.assign(L.th, {
     av_title: 'ที่นั่งว่างพรุ่งนี้', av_live: 'ข้อมูลสด', av_last: 'ข้อมูลล่าสุดที่มี', av_at: 'อัปเดต {0}', av_loading: 'กำลังเช็กที่นั่ง…',
     av_seats: '{0} ที่นั่ง', av_seat1: '1 ที่นั่ง', av_more: '{0}+ ที่นั่ง', av_open: 'ว่าง',
     av_none: 'ทริปพรุ่งนี้เต็มทุกทริปแล้ว', av_fail: 'ดึงจำนวนที่นั่งไม่ได้ แตะปุ่มเพื่อลองใหม่',
     av_adult: 'ผู้ใหญ่', av_child: 'เด็ก', av_note: 'ราคาต่อท่านตามเรทของคุณ รวมรถรับจากโรงแรม แตะทริปเพื่อจอง', av_close: 'ปิด',
+    per_guest: '{0} / ท่าน', p_free: 'ฟรี',
   });
   var lang = (function () { var s = localStorage.getItem(LANG_KEY); if (s === 'en' || s === 'th') return s; return /^th\b/i.test(navigator.language || '') ? 'th' : 'en'; })();
   function t(key) { var s = (L[lang] && L[lang][key]) || L.en[key] || key; for (var i = 1; i < arguments.length; i++) s = s.replace('{' + (i - 1) + '}', arguments[i]); return s; }
@@ -120,7 +122,7 @@
     cancelled: ['st_cancelled', 'off'], cancelled_weather: ['st_weather', 'off'], rejected: ['st_rejected', 'no'], quote: ['st_quote', 'off'],
   };
 
-  var S = { me: null, routes: [], route: null, month: null, days: {}, daysLoading: false, date: null, pax: {}, mode: 'hotel', areas: {}, quote: null, quoteErr: null, busy: false, done: null, tab: 'book', loginMsg: '' };
+  var S = { unit: {}, unitKey: '', me: null, routes: [], route: null, month: null, days: {}, daysLoading: false, date: null, pax: {}, mode: 'hotel', areas: {}, quote: null, quoteErr: null, busy: false, done: null, tab: 'book', loginMsg: '' };
   PAX.forEach(function (p) { S.pax[p.key] = p.def; });
 
   // ── server ──
@@ -271,7 +273,9 @@
   function paxTotal() { return PAX.reduce(function (n, p) { return n + (S.pax[p.key] || 0); }, 0); }
   function renderPax() {
     $('pax').innerHTML = PAX.map(function (p) {
-      return '<div class="pax-row"><div><b>' + esc(paxLabel(p.key)) + '</b><small>' + esc(t('p_' + p.key + '_sub')) + '</small></div><div class="stepper">'
+      var u = S.unit[p.key], price = u === 0 ? t('p_free') : typeof u === 'number' ? t('per_guest', baht(u)) : '';
+      return '<div class="pax-row"><div><b>' + esc(paxLabel(p.key)) + '</b><small>' + esc(t('p_' + p.key + '_sub')) + '</small>'
+        + (price ? '<small class="pax-price num">' + esc(price) + '</small>' : '') + '</div><div class="stepper">'
         + '<button type="button" data-k="' + p.key + '" data-d="-1"' + (S.pax[p.key] ? '' : ' disabled') + '>−</button><span>' + S.pax[p.key] + '</span>'
         + '<button type="button" data-k="' + p.key + '" data-d="1">+</button></div></div>';
     }).join('');
@@ -341,7 +345,35 @@
 
   // ── price ──
   var qTimer, qSeq = 0;
+  // §agentPaxPrice · the price of one guest of each type for the chosen trip, date and pickup (the agent's rate), shown in
+  // Guests. One portal quote per type, cached per trip|date|zone|type (shared with the seats bubble). Errors are not cached.
+  var PRICE = {}, unitSeq = 0;
+  function unitPrice(routeId, date, z, key) {
+    var k = [routeId, date, z || '', key].join('|');
+    if (PRICE[k] !== undefined) return Promise.resolve(PRICE[k]);
+    var trip = { route_id: routeId, service_date: date, pax: {} }; trip.pax[key] = 1; if (z) trip.zone = z;
+    return api('/v1/portal/quote', { method: 'POST', body: { trips: [trip] } }).then(function (q) {
+      var v = null;
+      if (!(q.warnings || []).some(function (w) { return w.code === 'no_rate' || w.code === 'not_offered'; })) {
+        var t0 = q.trips && q.trips[0]; v = t0 && typeof t0.subtotal === 'number' ? t0.subtotal : q.total;
+        if (typeof v !== 'number' || v < 0) v = null;
+      }
+      PRICE[k] = v; return v;
+    }, function () { return null; });
+  }
+  function loadUnitPrices() {
+    var key = S.route && S.date ? [S.route.id, S.date, zone() || ''].join('|') : '';
+    if (key === S.unitKey) return;
+    S.unitKey = key; S.unit = {}; renderPax();
+    if (!key) return;
+    var seq = ++unitSeq, r = S.route.id, d = S.date, z = zone();
+    Promise.all(PAX.map(function (p) { return unitPrice(r, d, z, p.key); })).then(function (vals) {
+      if (seq !== unitSeq) return;
+      PAX.forEach(function (p, i) { S.unit[p.key] = vals[i]; }); renderPax();
+    });
+  }
   function requote() {
+    loadUnitPrices();
     clearTimeout(qTimer); S.quote = null; S.quoteErr = null;
     if (!S.route || !S.date || !paxTotal()) { renderSummary(); return; }
     renderSummary();
@@ -460,13 +492,7 @@
 
   /** One guest of one type on one trip, at the agent's rate; null when the server has no price for it. */
   function avPrice(r, date, key) {
-    var trip = { route_id: r.id, service_date: date, pax: {} }; trip.pax[key] = 1;
-    var z = routeHotelZone(r); if (z) trip.zone = z;
-    return api('/v1/portal/quote', { method: 'POST', body: { trips: [trip] } }).then(function (q) {
-      if ((q.warnings || []).some(function (w) { return w.code === 'no_rate' || w.code === 'not_offered'; })) return null;
-      var t0 = q.trips && q.trips[0], v = t0 && typeof t0.subtotal === 'number' ? t0.subtotal : q.total;
-      return typeof v === 'number' && v > 0 ? v : null;
-    }, function () { return null; });
+    return unitPrice(r.id, date, routeHotelZone(r), key).then(function (v) { return v > 0 ? v : null; });
   }
   function avPrices(rows, date) {
     return Promise.all(rows.map(function (row) {
@@ -553,7 +579,8 @@
     var cal = $('cal'); if (cal && cal.scrollIntoView) cal.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   function avStart() {
-    AV.seq++; AV.data = null; AV.failed = false; AV.prices = {}; AV.open = true;
+    AV.seq++; AV.data = null; AV.failed = false; AV.prices = {}; // §agentAvail · on a phone the card would cover the page: start with the bubble only (tap it to open).
+    AV.open = !(window.matchMedia && window.matchMedia("(max-width: 600px)").matches);
     $('av').hidden = false; avLoad();
   }
   $('av-btn').addEventListener('click', function () { AV.open = !AV.open; avLoad(); });
