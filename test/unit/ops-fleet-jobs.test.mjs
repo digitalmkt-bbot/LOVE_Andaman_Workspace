@@ -125,6 +125,7 @@ function createRuntime(){
   window.flSaveCreateJob = () => 'legacy';
   window.flMaintStart = () => 'legacy';
   window.flMaintClose = () => 'legacy';
+  window.flMaintReopen = () => 'legacy';
   window.flDeleteMaint = () => 'legacy';
   window.flMaintServiceResetManual = () => 'legacy';
   window.flSaveEditBoatStatus = () => 'legacy';
@@ -216,6 +217,18 @@ test('job start and close commands are server-first, refetch dependent boat and 
   await closeP;
   assert.equal(rt.FL_MAINT[0].status, 'done');
   assert.equal(rt.FL_MAINT[0].outcome, 'success');
+
+  // §mjReopen: a job closed by mistake -> POST …/reopen; nothing changes locally until the server answers
+  const reopenP = rt.window.flMaintReopen('mj_1');
+  await rt.tick();
+  assert.ok(rt.calls.some(x => x.method === 'POST' && x.path === '/v1/fleet/jobs/mj_1/reopen'));
+  assert.equal(rt.FL_MAINT[0].status, 'done', 'still closed before the server answers');
+  const reopenedJob = { ...startedJob, status: 'inprogress', outcome: null, close_note: null, end_date: null };
+  rt.setServerJobs([reopenedJob]);
+  rt.resolveNext(reopenedJob);
+  await reopenP;
+  assert.equal(rt.FL_MAINT[0].status, 'inprogress');
+  assert.ok(rt.calls.some(x => x.wrote === 'fleet-job-reopen'));
 });
 
 test('legacy mode delegates to original incident and job functions without API calls', () => {
