@@ -74411,28 +74411,25 @@ function pc2CSS3(S){
     '.bt-boat .btbv-tg{margin-left:8px;display:inline-flex;gap:2px;background:#fff;border:1px solid #E1E5EC;border-radius:14px;padding:2px;text-transform:none;letter-spacing:0}',
     '.bt-boat .btbv-tg button{border:0;background:transparent;font:inherit;font-size:11px;font-weight:700;color:#5B6275;padding:2px 10px;border-radius:12px;cursor:pointer}',
     '.bt-boat .btbv-tg button.on{background:#16265C;color:#fff}',
+    /* §btBoatView2 · owner "ตัดเวลาออก แล้วปรับ design ให้เข้ากับดีไซน์ของหน้านี้" · แถวเดียว · ชิปเรือแบบเดียวกับการ์ดนี้ (.bt-tbc) เรียงไปทางขวา */
     '.btbv{width:100%;font-size:12px}',
-    '.btbv .h,.btbv .r{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--nb),60px) 46px;gap:3px;align-items:center}',
+    '.btbv .h,.btbv .r{display:grid;grid-template-columns:minmax(110px,38%) minmax(0,1fr) 52px;gap:8px;align-items:center}',
     '.btbv .h{height:20px;font-size:9.5px;font-weight:700;color:#6B7180;border-bottom:1px solid #EEF0F3}',
-    '.btbv .h span{text-align:center}.btbv .h span:first-child{text-align:left}.btbv .h span:last-child{text-align:right}',
-    '.btbv .r{min-height:30px;border-bottom:1px solid #F0F2F5;padding:2px 0;cursor:pointer}',
+    '.btbv .h span:last-child{text-align:right}',
+    '.btbv .r{min-height:28px;border-bottom:1px solid #F0F2F5;padding:3px 0;cursor:pointer}',
     '.btbv .r:hover{background:#F2F6FF}',
     '.btbv .r.tot{border-top:1px solid #E1E5EC;border-bottom:0;font-weight:800;min-height:24px;cursor:default}',
     '.btbv .r.tot:hover{background:none}',
-    '.btbv .p{display:flex;flex-direction:column;min-width:0;line-height:1.2}',
-    '.btbv .p b{font-weight:700;font-size:11.5px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;color:var(--tc)}',
-    '.btbv .p u{text-decoration:none;font-family:"DM Mono",monospace;font-size:10.5px;color:#6B7180}',
-    '.btbv .c{text-align:center;font-weight:800;border-radius:6px;padding:2px;line-height:1.15;min-width:0;background:var(--bg);color:var(--fg)}',
-    '.btbv .c .bn{display:block;font-size:11px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.btbv .c small{display:block;font-family:"DM Mono",monospace;font-size:10px;font-weight:700;opacity:.85;white-space:nowrap}',
-    '.btbv .c.ov{outline:2px solid #B42318;outline-offset:-2px}.btbv .c.ov small{color:#B42318;opacity:1}',
-    '.btbv .c.ovn small{color:#5B3B96}',
-    '.btbv .c.z{color:#CDD2DA;font-weight:400;background:none}',
-    '.btbv .c.no{background:none;border:1.5px dashed #E0A7A0;color:#B42318;font-size:10.5px;padding:4px 2px}',
-    '.btbv .c.hd{background:#F2EBFA;color:#5B3B96;font-size:10.5px}',
+    '.btbv .p{display:flex;align-items:center;gap:6px;min-width:0;font-weight:700;color:var(--tc);line-height:1.25}',
+    '.btbv .p i{width:7px;height:7px;border-radius:4px;background:var(--tc);flex:none}',
+    '.btbv .p b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.btbv .bs{display:flex;flex-wrap:wrap;gap:4px;min-width:0}',
+    '.btbv .bs .bt-tbc{padding:1px 7px;gap:5px;max-width:100%;cursor:pointer}',
+    '.btbv .bs .bt-tbc u{text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}',
+    '.btbv .bs .bt-tbc.none{color:#B42318;border-color:#E0A7A0}',
+    '.btbv .bs .bt-tbc.hd{background:#F2EBFA;color:#5B3B96;border-color:#DCCFF4}',
     '.btbv .n{text-align:right;font-family:"DM Mono",monospace;white-space:nowrap;font-size:11.5px}',
     '.btbv .n s{text-decoration:none;color:#6B7180}.btbv .n.ov b{color:#B42318}',
-    '.btbv .r.tot .tc{grid-column:2/-2;text-align:center}',
     '.btbv-x{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:10.5px;color:#6B7180}',
     '.btbv-x>b{font-size:9.5px;letter-spacing:.06em;color:#8A8F9C;margin-right:3px}'
   ].join('\n');
@@ -74447,12 +74444,6 @@ function pc2CSS3(S){
     setTimeout(pass, 0);
   }
   window.btBoatViewSet = bvSet;
-  function bvTint(c){   /* route colour → light background */
-    var m = String(c || '').match(/^#([0-9a-f]{6})$/i); if(!m) return '#EEF0F4';
-    var n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
-    var mx = function(x){ return Math.round(x * 0.13 + 255 * 0.87); };
-    return 'rgb(' + mx(r) + ',' + mx(g) + ',' + mx(b) + ')';
-  }
   function bvChipName(c){   /* ชื่อเรือ = ข้อความตรงของชิป ไม่เอาป้ายเหมาลำ / สลับเรือ / ตัวเลข */
     var t = ''; for(var i = 0; i < c.childNodes.length; i++){ var nd = c.childNodes[i]; if(nd.nodeType === 3) t += nd.textContent; }
     return t.trim();
@@ -74476,7 +74467,7 @@ function pc2CSS3(S){
     if(!on || tgl.getAttribute('data-btc')) return;
     var trips = tgl.querySelectorAll(':scope > .bt-tgp');
     if(!trips.length) return;                       // "No trip running today" → leave as is
-    var list = [], nb = 1, running = {}, piers = {}, nBoat = 0;
+    var list = [], running = {}, piers = {}, nBoat = 0;
     for(var i = 0; i < trips.length; i++){
       var tp = trips[i];
       var oc = tp.getAttribute('onclick') || '';
@@ -74497,37 +74488,27 @@ function pc2CSS3(S){
         var s = c.querySelector('s'), st = s ? s.textContent.trim() : '';
         var bn = bvChipName(c);
         running[bn.toLowerCase()] = 1;
-        boats.push({ nm: bn, ld: st, over: c.classList.contains('over'), ovn: !!(s && s.classList.contains('ovn')), chtr: !!c.querySelector('.bt-chtr') });
+        var dI = c.querySelector('i'); boats.push({ col: dI ? (dI.style.background || dI.style.backgroundColor || '') : '', nm: bn, ld: st, over: c.classList.contains('over'), ovn: !!(s && s.classList.contains('ovn')), chtr: !!c.querySelector('.bt-chtr') });
       }
       nBoat += boats.length;
-      if(boats.length + holds.length > nb) nb = boats.length + holds.length;
       list.push({ oc: oc, tc: tc, nm: nm, t0: tt[0] || '', pier: pierShort(pier), pierL: pier, bk: bk, cp: cp, boats: boats, holds: holds });
     }
-    if(nb > 4) nb = 4;
-    var h = ['<div class="btbv" style="--nb:' + nb + '"><div class="h"><span>รอบ</span>'];
-    for(var k = 0; k < nb; k++) h.push('<span>เรือ ' + (k + 1) + '</span>');
-    h.push('<span>คน/ที่นั่ง</span></div>');
+    var h = ['<div class="btbv"><div class="h"><span>รอบ</span><span>เรือ</span><span>คน/ที่นั่ง</span></div>'];
     var tBk = 0, tCp = 0;
     list.forEach(function(t){
       tBk += t.bk; tCp += t.cp;
-      var bg = bvTint(t.tc);
-      h.push('<div class="r" style="--tc:' + esc(t.tc) + '"' + (t.oc ? ' onclick="' + esc(t.oc) + '"' : '') + ' title="' + esc(t.nm + (t.pierL ? ' · ' + t.pierL : '') + ' · เลือกรอบนี้') + '">'
-        + '<span class="p"><b>' + esc(t.nm) + '</b><u>' + esc(t.t0 + (t.pier ? ' · ' + t.pier : '')) + '</u></span>');
-      var cells = [];
+      h.push('<div class="r" style="--tc:' + esc(t.tc) + '"' + (t.oc ? ' onclick="' + esc(t.oc) + '"' : '') + ' title="' + esc(t.nm + (t.t0 ? ' · ' + t.t0 : '') + (t.pierL ? ' · ' + t.pierL : '') + ' · เลือกรอบนี้') + '">'
+        + '<span class="p"><i></i><b>' + esc(t.nm) + '</b></span><span class="bs">');
       t.boats.forEach(function(b){
-        cells.push('<span class="c' + (b.over ? ' ov' : '') + (b.ovn ? ' ovn' : '') + '" style="--bg:' + bg + ';--fg:' + esc(t.tc) + '" title="' + esc(b.nm + (b.chtr ? ' · เหมาลำ' : '') + (b.ld ? ' · ' + b.ld : '')) + '">'
-          + '<span class="bn">' + (b.chtr ? '&#9973; ' : '') + esc(b.nm) + '</span><small>' + esc(b.ld) + '</small></span>');
+        h.push('<span class="bt-tbc' + (b.over ? ' over' : '') + '" title="' + esc(b.nm + (b.chtr ? ' · เหมาลำ' : '') + (b.ld ? ' · ' + b.ld : '')) + '"><i style="background:' + esc(b.col || '#8b909c') + '"></i><u>' + (b.chtr ? '&#9973; ' : '') + esc(b.nm) + '</u>'
+          + (b.ld ? '<s' + (b.ovn ? ' class="ovn"' : '') + '>' + esc(b.ld) + '</s>' : '') + '</span>');
       });
       t.holds.forEach(function(x){ var d = document.createElement('div'); d.innerHTML = x; var tx = (d.textContent || '').trim();
-        cells.push('<span class="c hd" title="' + esc(tx) + '"><span class="bn">' + esc(tx) + '</span></span>'); });
-      if(!cells.length) cells.push('<span class="c no">ยังไม่มีเรือ</span>');
-      var shown = cells.slice(0, nb);
-      if(cells.length > nb){ shown[nb - 1] = '<span class="c z" style="color:#5B6275;font-weight:700" title="' + esc(t.boats.map(function(b){ return b.nm; }).join(', ')) + '">+' + (cells.length - nb + 1) + ' ลำ</span>'; }
-      while(shown.length < nb) shown.push('<span class="c z">·</span>');
-      h.push(shown.join(''));
-      h.push('<span class="n' + (t.cp > 0 && t.bk > t.cp ? ' ov' : '') + '"><b>' + t.bk + '</b><s>/' + t.cp + '</s></span></div>');
+        h.push('<span class="bt-tbc hd" title="' + esc(tx) + '"><u>' + esc(tx) + '</u></span>'); });
+      if(!t.boats.length && !t.holds.length) h.push('<span class="bt-tbc none">ยังไม่มีเรือ</span>');
+      h.push('</span><span class="n' + (t.cp > 0 && t.bk > t.cp ? ' ov' : '') + '"><b>' + t.bk + '</b><s>/' + t.cp + '</s></span></div>');
     });
-    h.push('<div class="r tot"><span>รวม</span><span class="tc">' + nBoat + ' ลำ · ' + list.length + ' รอบ</span><span class="n"><b>' + tBk + '</b><s>/' + tCp + '</s></span></div></div>');
+    h.push('<div class="r tot"><span>รวม ' + list.length + ' รอบ</span><span>' + nBoat + ' ลำ</span><span class="n"><b>' + tBk + '</b><s>/' + tCp + '</s></span></div></div>');
     /* เรือที่ไม่ได้ออกวันนี้ · เรือของท่าที่มีรอบวันนี้ สถานะพร้อมใช้ และไม่อยู่ในรอบไหนเลย */
     try{
       var idle = (typeof BOATS !== 'undefined' && Array.isArray(BOATS) ? BOATS : []).filter(function(b){
