@@ -29086,7 +29086,7 @@ function flwMoney(v){ v=Math.round(+v||0); return v>0 ? ('฿'+v.toLocaleString(
    Several waiting memos on one job are often alternative quotes for the same repair (MJ-053 MO-777 / MO-778): the faint figure is
    their sum, the label says how many memos, and the tooltip lists each one so nobody reads it as the real cost.
    Group subtotal and the footer keep the approved total as before and add the waiting total faintly beside it. */
-var FLW_PEND_C='#A3A8B3';
+var FLW_PEND_C='#B5650D';
 function flwPendMemos(it){
   if(!it || it.kind!=='mj' || !it.ref) return [];
   var id=it.ref.id;
