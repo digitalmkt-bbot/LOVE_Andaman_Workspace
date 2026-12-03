@@ -2,108 +2,146 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#012169">
 <title>LOVE Andaman · Agent booking</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="agent.css?v=5">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=DM+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="agent.css?v=12">
 </head>
 <body>
 <!-- §agentPortal · the agent booking page. Apart from the staff app: it loads nothing of allotment_v2 and talks only to /v1/portal/*.
-     §agentLang · text marked data-t (text) / data-tp (placeholder) comes from agent.js's dictionary, English or Thai. -->
+     §agentLang · text marked data-t (text) / data-tp (placeholder) comes from agent.js's dictionary, English or Thai.
+     §agentUI · LOVE Andaman CI: navy #012169, logo-heart blue, Kanit (as on loveandaman.com). Look only; no rule lives here. -->
 <div id="login" class="login" hidden>
-  <form class="login-card" id="login-form" autocomplete="on">
-    <div class="login-top">
-      <div class="brand"><span class="brand-mark">LA</span><div><b>LOVE Andaman</b><small data-t="brand_sub">Agent booking</small></div></div>
-      <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="th">ไทย</button></div>
+  <aside class="login-hero" aria-hidden="true">
+    <div class="hero-inner">
+      <p class="hero-kicker" data-t="hero_kicker">Agent partner portal</p>
+      <h1 class="hero-title" data-t="tagline">Your experience, Our passion</h1>
+      <ul class="perks">
+        <li><span class="perk-ic">฿</span><span data-t="perk_rate">Your own contract rates, priced as you book</span></li>
+        <li><span class="perk-ic">◷</span><span data-t="perk_seats">Live seats for every trip and date</span></li>
+        <li><span class="perk-ic">✓</span><span data-t="perk_track">Follow each booking until it is confirmed</span></li>
+      </ul>
     </div>
-    <label><span data-t="username">Email</span><input name="username" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@company.com" required></label>
-    <label><span data-t="password">Password</span><input name="password" type="password" autocomplete="current-password" required></label>
-    <button class="btn primary" type="submit" data-t="login">Log in</button>
-    <p class="err" id="login-err" role="alert"></p>
-    <p class="hint" data-t="login_hint">Need a login? Contact your LOVE Andaman sales representative.</p>
-  </form>
+    <svg class="waves" viewBox="0 0 1440 220" preserveAspectRatio="none"><path d="M0 120c160-50 320-50 480 0s320 50 480 0 320-50 480 0v100H0z" fill="rgba(255,255,255,.08)"/><path d="M0 160c180-40 360-40 540 0s360 40 540 0 270-30 360-20v80H0z" fill="rgba(255,255,255,.12)"/></svg>
+  </aside>
+  <div class="login-side">
+    <form class="login-card" id="login-form" autocomplete="on">
+      <div class="login-top">
+        <span class="logo"><img src="img/logo.webp" alt="LOVE Andaman" onerror="this.parentNode.classList.add('nologo')"><b class="logo-txt">LOVE <i>andaman</i></b></span>
+        <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="th">ไทย</button></div>
+      </div>
+      <div>
+        <h2 class="login-title" data-t="login_title">Welcome back</h2>
+        <p class="login-sub" data-t="login_sub">Log in to book trips for your guests.</p>
+      </div>
+      <label><span data-t="username">Email</span><input name="username" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@company.com" required></label>
+      <label><span data-t="password">Password</span>
+        <span class="pw"><input name="password" id="pw" type="password" autocomplete="current-password" required><button type="button" class="pw-eye" id="pw-eye" aria-label="Show password"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span>
+      </label>
+      <button class="btn primary lg" type="submit" data-t="login">Log in</button>
+      <p class="err" id="login-err" role="alert"></p>
+      <p class="hint" data-t="login_hint">Need a login? Contact your LOVE Andaman sales representative.</p>
+    </form>
+  </div>
 </div>
 
 <div id="app" hidden>
   <header class="top">
-    <div class="brand"><span class="brand-mark">LA</span><div><b>LOVE Andaman</b><small id="agent-name"></small></div></div>
-    <nav class="tabs">
-      <button class="tab" data-tab="book" data-t="tab_book">New booking</button>
-      <button class="tab" data-tab="list" data-t="tab_list">My bookings</button>
-    </nav>
-    <div class="who">
-      <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="th">ไทย</button></div>
-      <span id="user-name"></span><button class="btn ghost sm" id="logout" data-t="logout">Log out</button>
+    <div class="top-in">
+      <span class="logo"><img src="img/logo.webp" alt="LOVE Andaman" onerror="this.parentNode.classList.add('nologo')"><b class="logo-txt">LOVE <i>andaman</i></b></span>
+      <nav class="tabs" aria-label="Sections">
+        <button class="tab" data-tab="book"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span data-t="tab_book">New booking</span></button>
+        <button class="tab" data-tab="list"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span data-t="tab_list">My bookings</span></button>
+      </nav>
+      <div class="who">
+        <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="th">ไทย</button></div>
+        <div class="me"><span class="avatar" id="avatar"></span><span class="me-txt"><b id="user-name"></b><small id="agent-name"></small></span></div>
+        <button class="btn ghost sm" id="logout" title="Log out"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span data-t="logout">Log out</span></button>
+      </div>
     </div>
   </header>
 
   <main>
     <section id="tab-book" class="tab-pane">
+      <div class="page-head hello">
+        <div><h1 id="hello">Hi 👋</h1><p data-t="hello_sub">Where are your guests heading? Four quick steps, and your price updates as you go.</p></div>
+        <ol class="progress" id="progress">
+          <li data-step="1"><span class="pdot">1</span><span data-t="s_trip">Trip &amp; date</span></li>
+          <li data-step="2"><span class="pdot">2</span><span data-t="s_guests">Guests</span></li>
+          <li data-step="3"><span class="pdot">3</span><span data-t="s_pickup">Pickup</span></li>
+          <li data-step="4"><span class="pdot">4</span><span data-t="s_lead">Lead guest</span></li>
+        </ol>
+      </div>
       <div class="book-grid">
         <div class="book-main">
-          <div class="card">
-            <h2><span class="step">1</span><span data-t="s_trip">Trip</span></h2>
+          <div class="card step-card" id="step-1">
+            <h2><span class="step"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M5 14l1-5h12l1 5M12 4v5"/></svg></span><span class="h-txt"><span data-t="s_trip">Trip &amp; date</span><small data-t="s_trip_sub">Choose a trip, then a day with seats.</small></span></h2>
             <div id="routes" class="routes"></div>
             <div id="cal" class="cal" hidden></div>
           </div>
 
-          <div class="card">
-            <h2><span class="step">2</span><span data-t="s_guests">Guests</span></h2>
+          <div class="card step-card" id="step-2">
+            <h2><span class="step"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.5 3.5 5.2"/></svg></span><span class="h-txt"><span data-t="s_guests">Guests</span><small data-t="s_guests_sub">How many people are travelling?</small></span></h2>
             <div class="pax" id="pax"></div>
           </div>
 
-          <div class="card">
-            <h2><span class="step">3</span><span data-t="s_pickup">Pickup</span></h2>
-            <div class="seg" id="pickup-mode">
-              <button type="button" data-mode="hotel" class="on" data-t="pick_hotel">Hotel pickup</button>
-              <button type="button" data-mode="self" data-t="pick_self">No transfer · guests come to the pier</button>
+          <div class="card step-card" id="step-3">
+            <h2><span class="step"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><span class="h-txt"><span data-t="s_pickup">Pickup</span><small data-t="s_pickup_sub">Where do we collect your guests?</small></span></h2>
+            <div class="opts" id="pickup-mode">
+              <button type="button" data-mode="hotel" class="opt on"><span class="opt-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17V9l6-4 6 4v8M10 17v-4h4v4"/><circle cx="7.5" cy="19.5" r="1.5"/><circle cx="16.5" cy="19.5" r="1.5"/></svg></span><span><b data-t="pick_hotel">Hotel pickup</b><small data-t="pick_hotel_sub">Our van collects guests at their hotel</small></span></button>
+              <button type="button" data-mode="self" class="opt"><span class="opt-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M5 14l1-5h12l1 5M12 4v5"/></svg></span><span><b data-t="pick_self">No transfer</b><small data-t="pick_self_sub">Guests come to the pier themselves</small></span></button>
             </div>
             <div id="pickup-hotel" class="grid2">
-              <label><span data-t="f_area">Pickup area</span><select id="f-area"><option value="">Select area…</option></select></label>
-              <label><span data-t="f_hotel">Hotel name</span><input id="f-hotel" maxlength="200" data-tp="ph_hotel" placeholder="e.g. Kata Beach Resort"></label>
+              <label><span data-t="f_area">Pickup area *</span><select id="f-area"><option value="">Select area…</option></select></label>
+              <label><span data-t="f_hotel">Hotel name *</span><input id="f-hotel" maxlength="200" data-tp="ph_hotel" placeholder="e.g. Kata Beach Resort"></label>
               <label><span data-t="f_room">Room number</span><input id="f-room" maxlength="40"></label>
             </div>
           </div>
 
-          <div class="card">
-            <h2><span class="step">4</span><span data-t="s_lead">Lead guest</span></h2>
+          <div class="card step-card" id="step-4">
+            <h2><span class="step"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.4 1.7-2 3-2s2.4.6 3 2M15 10h3M15 13h3"/></svg></span><span class="h-txt"><span data-t="s_lead">Lead guest</span><small data-t="s_lead_sub">The person we contact on the day.</small></span></h2>
             <div class="grid2">
-              <label><span data-t="f_lead">Full name *</span><input id="f-lead" maxlength="200" required></label>
-              <label><span data-t="f_nat">Nationality *</span><input id="f-nat" maxlength="60" list="nat-list" data-tp="ph_nat" placeholder="e.g. Sweden"></label>
-              <label><span data-t="f_phone">Phone</span><input id="f-phone" maxlength="60" inputmode="tel"></label>
-              <label><span data-t="f_email">Email</span><input id="f-email" maxlength="200" type="email"></label>
+              <label><span data-t="f_lead">Full name *</span><input id="f-lead" maxlength="200" required autocomplete="off"></label>
+              <label><span data-t="f_nat">Nationality *</span><input id="f-nat" maxlength="60" list="nat-list" data-tp="ph_nat" placeholder="e.g. Sweden" autocomplete="off"></label>
+              <label><span data-t="f_phone">Phone</span><input id="f-phone" maxlength="60" inputmode="tel" autocomplete="off"></label>
+              <label><span data-t="f_email">Email</span><input id="f-email" maxlength="200" type="email" autocomplete="off"></label>
             </div>
             <div class="field">
               <span class="lbl" data-t="f_guide">Guide language *</span>
               <div class="checks">
-                <label class="chk"><input type="checkbox" id="g-en" checked> <span data-t="g_en">English</span></label>
-                <label class="chk"><input type="checkbox" id="g-ru"> <span data-t="g_ru">Russian</span></label>
-                <label class="chk"><input type="checkbox" id="g-zh"> <span data-t="g_zh">Chinese</span></label>
+                <label class="chk"><input type="checkbox" id="g-en" checked><span data-t="g_en">English</span></label>
+                <label class="chk"><input type="checkbox" id="g-ru"><span data-t="g_ru">Russian</span></label>
+                <label class="chk"><input type="checkbox" id="g-zh"><span data-t="g_zh">Chinese</span></label>
                 <input id="g-other" maxlength="60" data-tp="ph_other" placeholder="Other language">
               </div>
             </div>
             <div class="grid2">
-              <label><span data-t="f_voucher">Your reference / voucher no.</span><input id="f-voucher" maxlength="200"></label>
+              <label><span data-t="f_voucher">Your booking reference (optional)</span><input id="f-voucher" maxlength="200" data-tp="ph_voucher" placeholder="Your order or voucher no."></label>
               <label class="wide"><span data-t="f_notes">Notes for our team</span><textarea id="f-notes" maxlength="1000" rows="3" data-tp="ph_notes" placeholder="Allergies, special requests…"></textarea></label>
             </div>
           </div>
         </div>
 
         <aside class="book-side">
-          <div class="card sticky" id="summary"></div>
+          <div class="card sticky sum-card" id="summary"></div>
         </aside>
       </div>
+      <div class="mbar" id="mbar"></div>
     </section>
 
     <section id="tab-list" class="tab-pane" hidden>
+      <div class="page-head">
+        <div><h1 data-t="tab_list">My bookings</h1><p data-t="list_sub">Tap a booking to see its details and pickup time.</p></div>
+      </div>
       <div class="card">
         <div class="list-head">
-          <h2 data-t="tab_list">My bookings</h2>
           <div class="filters">
-            <label><span data-t="l_from">Travel from</span><input type="date" id="l-from"></label>
-            <label><span data-t="l_to">to</span><input type="date" id="l-to"></label>
+            <label class="dfield sm"><span data-t="l_from">Travel from</span><b id="l-from-t">dd/mm/yyyy</b><input type="date" id="l-from"></label>
+            <label class="dfield sm"><span data-t="l_to">to</span><b id="l-to-t">dd/mm/yyyy</b><input type="date" id="l-to"></label>
             <button class="btn ghost sm" id="l-clear" data-t="l_latest">Latest</button>
           </div>
         </div>
@@ -122,6 +160,6 @@
 <div id="toast" class="toast" hidden></div>
 
 <datalist id="nat-list"></datalist>
-<script src="agent.js?v=5"></script>
+<script src="agent.js?v=12"></script>
 </body>
 </html>

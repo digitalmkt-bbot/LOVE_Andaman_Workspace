@@ -18,20 +18,35 @@
   var L = {
     en: {
       brand_sub: 'Agent booking', username: 'Email', password: 'Password', login: 'Log in',
+      hero_kicker: 'Agent partner portal', tagline: 'Your experience, Our passion',
+      perk_rate: 'Your own contract rates, priced as you book', perk_seats: 'Live seats for every trip and date', perk_track: 'Follow each booking until it is confirmed',
+      login_title: 'Welcome back', login_sub: 'Log in to book trips for your guests.', show_pw: 'Show password', hide_pw: 'Hide password',
+      book_title: 'Book a trip', book_sub: 'Four quick steps. Your price updates as you go.', list_sub: 'Tap a booking to see its details and pickup time.',
+      s_trip_sub: 'Choose a trip, then a day with seats.', s_guests_sub: 'How many people are travelling?', s_pickup_sub: 'Where do we collect your guests?', s_lead_sub: 'The person we contact on the day.',
+      pick_hotel_sub: 'Our van collects guests at their hotel', pick_self_sub: 'Guests come to the pier themselves', ph_voucher: 'Your order or voucher no.',
+      lg_open: 'Seats available', lg_low: 'Few seats left', lg_closed: 'Full / closed', departs: 'Departs',
+      hello: 'Hi {0} 👋', hello_sub: 'Where are your guests heading? Four quick steps, and your price updates as you go.',
+      almost: 'Almost there! Just a few more details', ticket: 'Trip ticket', step_n: 'Step {0}',
+      v_day: 'Day', v_week: 'Week', v_month: 'Month', v_range: 'Date range', r_from: 'From', r_to: 'To', r_only: 'Open days only',
+      r_7: 'Next 7 days', r_30: 'Next 30 days', r_90: 'Next 3 months', r_count: '{0} open days of {1}', r_max: 'Up to 6 months at a time', r_none: 'No open days in this range',
+      pick_day: 'Choose this day', picked: 'Selected', day_off: 'This day can’t be booked online', select: 'Select',
+      cal_hint: 'Tap a day to choose it · the number is open seats', seats_n: '{0} seats open', chip_full: 'Full', chip_off: 'Closed',
+      quick: 'Quick pick', today: 'Today', pick_great: 'Great pick!', pick_seats: '{0} available', departs_at: 'Departs {0}', no_days: 'No open days left this month',
+      todo_hd: 'Still needed', ready: 'Everything is filled in', review: 'Review', no_total: 'Price appears here',
       login_hint: 'Need a login? Contact your LOVE Andaman sales representative.',
       tab_book: 'New booking', tab_list: 'My bookings', logout: 'Log out',
-      s_trip: 'Trip', s_guests: 'Guests', s_pickup: 'Pickup', s_lead: 'Lead guest',
-      pick_hotel: 'Hotel pickup', pick_self: 'No transfer · guests come to the pier',
-      f_area: 'Pickup area', f_hotel: 'Hotel name', f_room: 'Room number', ph_hotel: 'e.g. Kata Beach Resort',
+      s_trip: 'Trip & date', s_guests: 'Guests', s_pickup: 'Pickup', s_lead: 'Lead guest',
+      pick_hotel: 'Hotel pickup', pick_self: 'No transfer',
+      f_area: 'Pickup area *', f_hotel: 'Hotel name *', f_room: 'Room number', ph_hotel: 'e.g. Kata Beach Resort',
       f_lead: 'Full name *', f_nat: 'Nationality *', ph_nat: 'e.g. Sweden', f_phone: 'Phone', f_email: 'Email',
       f_guide: 'Guide language *', g_en: 'English', g_ru: 'Russian', g_zh: 'Chinese', ph_other: 'Other language',
-      f_voucher: 'Your reference / voucher no.', f_notes: 'Notes for our team', ph_notes: 'Allergies, special requests…',
+      f_voucher: 'Your booking reference (optional)', f_notes: 'Notes for our team', ph_notes: 'Allergies, special requests…',
       l_from: 'Travel from', l_to: 'to', l_latest: 'Latest',
       err_session: 'Your session ended. Please log in again.', err_login: 'Wrong email or password.',
       err_not_agent: 'This login is not an agent booking login. Staff use the staff app.', err_failed: 'Request failed ({0})',
       no_routes: 'No trips are open to your account yet. Please contact your sales representative.',
       pier_panwa: 'Phi Phi · from Visit Panwa pier', pier_tublamu: 'Similan / Surin · from Tub Lamu pier', pier_ranong: 'Myanmar · from Ranong',
-      loading: 'loading…', dows: 'Mon,Tue,Wed,Thu,Fri,Sat,Sun',
+      loading: 'loading…', dows: 'Sun,Mon,Tue,Wed,Thu,Fri,Sat',
       d_closed: 'Closed', d_full: 'Full', d_open: 'Open', d_more: '{0}+ seats', d_left: '{0} left',
       cal_note: 'Same-day and past dates are closed online · seats shown are what you can book now',
       p_ad_fr: 'Adults', p_ad_fr_sub: 'Foreign · 12+ yrs', p_chd_fr: 'Children', p_chd_fr_sub: 'Foreign · 4–11 yrs',
@@ -55,20 +70,35 @@
     },
     th: {
       brand_sub: 'ระบบจองสำหรับเอเจนต์', username: 'อีเมล', password: 'รหัสผ่าน', login: 'เข้าสู่ระบบ',
+      hero_kicker: 'พอร์ทัลสำหรับเอเจนต์', tagline: 'Your experience, Our passion',
+      perk_rate: 'ราคาตามสัญญาของคุณ คำนวณให้ทันทีขณะจอง', perk_seats: 'ดูที่นั่งว่างของทุกทริปแบบเรียลไทม์', perk_track: 'ติดตามทุกการจองจนได้รับการยืนยัน',
+      login_title: 'ยินดีต้อนรับ', login_sub: 'เข้าสู่ระบบเพื่อจองทริปให้ลูกค้าของคุณ', show_pw: 'แสดงรหัสผ่าน', hide_pw: 'ซ่อนรหัสผ่าน',
+      book_title: 'จองทริป', book_sub: 'เพียง 4 ขั้นตอน ราคาอัปเดตให้ทันที', list_sub: 'แตะที่การจองเพื่อดูรายละเอียดและเวลารับ',
+      s_trip_sub: 'เลือกทริป แล้วเลือกวันที่ยังมีที่นั่ง', s_guests_sub: 'มีผู้เดินทางกี่คน?', s_pickup_sub: 'ให้เรารับลูกค้าที่ไหน?', s_lead_sub: 'ผู้ที่เราจะติดต่อในวันเดินทาง',
+      pick_hotel_sub: 'รถตู้ของเรารับลูกค้าที่โรงแรม', pick_self_sub: 'ลูกค้าเดินทางมาที่ท่าเรือเอง', ph_voucher: 'เลขออเดอร์หรือเลข Voucher ของคุณ',
+      lg_open: 'มีที่นั่งว่าง', lg_low: 'ที่นั่งใกล้เต็ม', lg_closed: 'เต็ม / ปิด', departs: 'ออกเดินทาง',
+      hello: 'สวัสดี คุณ{0} 👋', hello_sub: 'วันนี้จะพาลูกค้าไปเที่ยวที่ไหนดี? แค่ 4 ขั้นตอน ราคาอัปเดตให้ทันที',
+      almost: 'ใกล้เสร็จแล้ว! เหลืออีกนิดเดียว', ticket: 'ตั๋วทริป', step_n: 'ขั้นตอนที่ {0}',
+      v_day: 'วัน', v_week: 'สัปดาห์', v_month: 'เดือน', v_range: 'ช่วงวันที่', r_from: 'ตั้งแต่', r_to: 'ถึง', r_only: 'เฉพาะวันที่ว่าง',
+      r_7: '7 วันข้างหน้า', r_30: '30 วันข้างหน้า', r_90: '3 เดือนข้างหน้า', r_count: 'ว่าง {0} วัน จาก {1} วัน', r_max: 'เลือกได้ครั้งละไม่เกิน 6 เดือน', r_none: 'ไม่มีวันว่างในช่วงนี้',
+      pick_day: 'เลือกวันนี้', picked: 'เลือกแล้ว', day_off: 'วันนี้จองออนไลน์ไม่ได้', select: 'เลือก',
+      cal_hint: 'แตะวันที่เพื่อเลือก · ตัวเลขคือจำนวนที่นั่งว่าง', seats_n: 'ว่าง {0} ที่', chip_full: 'เต็ม', chip_off: 'ปิด',
+      quick: 'เลือกด่วน', today: 'วันนี้', pick_great: 'เยี่ยมเลย!', pick_seats: '{0}', departs_at: 'ออกเรือ {0}', no_days: 'เดือนนี้ไม่มีวันว่างเหลือแล้ว',
+      todo_hd: 'ยังต้องกรอก', ready: 'กรอกข้อมูลครบแล้ว', review: 'ตรวจสอบ', no_total: 'ราคาจะแสดงที่นี่',
       login_hint: 'ยังไม่มีบัญชี? ติดต่อเซลส์ LOVE Andaman ที่ดูแลคุณ',
       tab_book: 'จองใหม่', tab_list: 'รายการจองของฉัน', logout: 'ออกจากระบบ',
-      s_trip: 'ทริป', s_guests: 'ผู้เดินทาง', s_pickup: 'การรับส่ง', s_lead: 'ผู้เดินทางหลัก',
-      pick_hotel: 'รับจากโรงแรม', pick_self: 'ไม่ใช้รถรับส่ง · ลูกค้ามาที่ท่าเรือเอง',
-      f_area: 'พื้นที่รับ', f_hotel: 'ชื่อโรงแรม', f_room: 'หมายเลขห้อง', ph_hotel: 'เช่น Kata Beach Resort',
+      s_trip: 'ทริปและวันที่', s_guests: 'ผู้เดินทาง', s_pickup: 'การรับส่ง', s_lead: 'ผู้เดินทางหลัก',
+      pick_hotel: 'รับจากโรงแรม', pick_self: 'ไม่ใช้รถรับส่ง',
+      f_area: 'พื้นที่รับ *', f_hotel: 'ชื่อโรงแรม *', f_room: 'หมายเลขห้อง', ph_hotel: 'เช่น Kata Beach Resort',
       f_lead: 'ชื่อ-นามสกุล *', f_nat: 'สัญชาติ *', ph_nat: 'เช่น Sweden', f_phone: 'โทรศัพท์', f_email: 'อีเมล',
       f_guide: 'ภาษาไกด์ *', g_en: 'อังกฤษ', g_ru: 'รัสเซีย', g_zh: 'จีน', ph_other: 'ภาษาอื่น',
-      f_voucher: 'เลขอ้างอิง / เลข Voucher ของคุณ', f_notes: 'หมายเหตุถึงทีมงาน', ph_notes: 'แพ้อาหาร, คำขอพิเศษ…',
+      f_voucher: 'เลขอ้างอิงการจองของคุณ (ไม่บังคับ)', f_notes: 'หมายเหตุถึงทีมงาน', ph_notes: 'แพ้อาหาร, คำขอพิเศษ…',
       l_from: 'วันเดินทางตั้งแต่', l_to: 'ถึง', l_latest: 'ล่าสุด',
       err_session: 'หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบอีกครั้ง', err_login: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
       err_not_agent: 'บัญชีนี้ไม่ใช่บัญชีจองของเอเจนต์ พนักงานให้ใช้ระบบของพนักงาน', err_failed: 'ทำรายการไม่สำเร็จ ({0})',
       no_routes: 'ยังไม่มีทริปที่เปิดให้บัญชีของคุณ กรุณาติดต่อเซลส์ที่ดูแลคุณ',
       pier_panwa: 'พีพี · ออกจากท่าเรือวิชิตพันวา', pier_tublamu: 'สิมิลัน / สุรินทร์ · ออกจากท่าเรือทับละมุ', pier_ranong: 'เมียนมา · ออกจากระนอง',
-      loading: 'กำลังโหลด…', dows: 'จ.,อ.,พ.,พฤ.,ศ.,ส.,อา.',
+      loading: 'กำลังโหลด…', dows: 'อา.,จ.,อ.,พ.,พฤ.,ศ.,ส.',
       d_closed: 'ปิด', d_full: 'เต็ม', d_open: 'ว่าง', d_more: '{0}+ ที่', d_left: 'เหลือ {0}',
       cal_note: 'วันนี้และวันที่ผ่านมาแล้วจองออนไลน์ไม่ได้ · จำนวนที่นั่งคือที่จองได้ตอนนี้',
       p_ad_fr: 'ผู้ใหญ่', p_ad_fr_sub: 'ต่างชาติ · 12 ปีขึ้นไป', p_chd_fr: 'เด็ก', p_chd_fr_sub: 'ต่างชาติ · 4–11 ปี',
@@ -122,7 +152,37 @@
     cancelled: ['st_cancelled', 'off'], cancelled_weather: ['st_weather', 'off'], rejected: ['st_rejected', 'no'], quote: ['st_quote', 'off'],
   };
 
-  var S = { unit: {}, unitKey: '', me: null, routes: [], route: null, month: null, days: {}, daysLoading: false, date: null, pax: {}, mode: 'hotel', areas: {}, quote: null, quoteErr: null, busy: false, done: null, tab: 'book', loginMsg: '' };
+  // §agentUI · inline icons (no icon font)
+  var IC = {
+    boat: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M4.5 14 6 9h12l1.5 5M12 4v5M9 6.5h3"/></svg>',
+    trip: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 17c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M5 14l1-5h12l1 5"/></svg>',
+    date: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    guests: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.5 3.5 5.2"/></svg>',
+    pickup: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+    check: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  };
+
+  // A little sea scene for the trip cards: sun, island, waves (colours come from the card's theme in CSS).
+  var ART = '<svg class="r-scene" viewBox="0 0 300 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="248" cy="26" r="13" fill="rgba(255,255,255,.55)"/>'
+    + '<path d="M150 62c14-22 34-30 58-26 14 3 24 12 32 26z" fill="rgba(255,255,255,.22)"/><path d="M188 44c3-10 2-18-3-24m3 24c-6-7-14-9-22-6m22 6c5-6 13-8 20-5" stroke="rgba(255,255,255,.5)" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+    + '<path d="M0 62c25-8 50-8 75 0s50 8 75 0 50-8 75 0 50 8 75 0v28H0z" fill="rgba(255,255,255,.28)"/><path d="M0 74c25-7 50-7 75 0s50 7 75 0 50-7 75 0 50 7 75 0v16H0z" fill="rgba(255,255,255,.4)"/></svg>';
+
+  // §agentUI · a real photo per destination: Love Andaman's own, from loveandaman.com, kept in agent/img/ (768px). Picked by the
+  // route's family, else by its name; a route with neither gets the drawn sea scene above.
+  var PHOTO_BASE = 'img/';
+  var PHOTOS = {
+    similan: 'similan.jpg', surin: 'surin.jpg', phiphi: 'phiphi.webp', whaleshark: 'maiton.jpg', krabi: 'krabi.jpg', selava: 'selava.jpg', nyaung: 'nyaung.jpg',
+  };
+  var PHOTO_WORDS = [[/maiton|whale/i, 'whaleshark'], [/similan/i, 'similan'], [/surin/i, 'surin'], [/se ?la ?va/i, 'selava'], [/nyaung/i, 'nyaung'],
+    [/krabi|phang ?nga|james bond/i, 'krabi'], [/phi ?phi|bamboo|maya/i, 'phiphi']];
+  function photoFor(r) {
+    if (!r) return '';
+    var fam = r.family_id && PHOTOS[r.family_id] ? r.family_id : '';
+    for (var i = 0; !fam && i < PHOTO_WORDS.length; i++) if (PHOTO_WORDS[i][0].test(r.name || '')) fam = PHOTO_WORDS[i][1];
+    return fam ? PHOTO_BASE + PHOTOS[fam] : '';
+  }
+
+  var S = { unit: {}, unitKey: '', me: null, routes: [], route: null, month: null, view: 'month', anchor: null, rFrom: null, rTo: null, onlyOpen: false, loaded: {}, days: {}, daysLoading: false, date: null, pax: {}, mode: 'hotel', areas: {}, quote: null, quoteErr: null, busy: false, done: null, tab: 'book', loginMsg: '' };
   PAX.forEach(function (p) { S.pax[p.key] = p.def; });
 
   // ── server ──
@@ -155,10 +215,11 @@
     document.querySelectorAll('[data-tp]').forEach(function (el) { el.placeholder = t(el.dataset.tp); });
     document.querySelectorAll('.lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.lang === lang); });
   }
+  function renderHello() { if (S.me) $('hello').textContent = t('hello', String(S.me.user.name || String(S.me.user.username || '').split('@')[0]).split(' ')[0]); }
   function setLang(next) {
     if (next === lang) return;
     lang = next; localStorage.setItem(LANG_KEY, lang);
-    applyLang();
+    applyLang(); renderHello();
     if (S.loginMsg) $('login-err').textContent = t(S.loginMsg);
     if (!$('app').hidden) {
       renderRoutes(); renderPax(); renderSummary(); fillAreas();
@@ -188,12 +249,25 @@
       .then(function () { btn.disabled = false; });
   });
   $('logout').addEventListener('click', function () { logout(false); });
+  $('pw-eye').addEventListener('click', function () {
+    var on = $('pw').type === 'password'; $('pw').type = on ? 'text' : 'password';
+    this.classList.toggle('on', on); this.setAttribute('aria-label', t(on ? 'hide_pw' : 'show_pw'));
+  });
+  /** Scrolls to a booking step and briefly rings it. */
+  function goStep(n) {
+    var el = $('step-' + n); if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 1200);
+  }
+  document.querySelectorAll('#progress li').forEach(function (li) { li.addEventListener('click', function () { goStep(li.dataset.step); }); });
 
   function start() {
     return api('/v1/portal/me').then(function (me) {
       S.me = me;
       $('agent-name').textContent = me.agent.name + (me.agent.code ? ' · ' + me.agent.code : '');
       $('user-name').textContent = me.user.name || me.user.username;
+      renderHello();
+      $('avatar').textContent = String(me.user.name || me.user.username || '?').trim().charAt(0).toUpperCase();
       $('login').hidden = true; $('app').hidden = false; S.loginMsg = '';
       showTab('book');
       return api('/v1/portal/routes');
@@ -220,61 +294,231 @@
     var box = $('routes');
     if (!S.routes.length) { box.innerHTML = '<p class="empty">' + esc(t('no_routes')) + '</p>'; return; }
     box.innerHTML = S.routes.map(function (r) {
-      return '<button type="button" class="route' + (S.route && S.route.id === r.id ? ' on' : '') + '" data-id="' + esc(r.id) + '"><b>' + esc(r.name) + '</b><small>'
-        + esc(pierLabel(r.pier)) + (r.times && r.times.length ? ' · ' + esc(r.times.join(', ')) : '') + '</small></button>';
+      return '<button type="button" class="route th-' + esc(r.pier || 'x') + (S.route && S.route.id === r.id ? ' on' : '') + '" data-id="' + esc(r.id) + '"><span class="r-art">' + (photoFor(r) ? '<img class="r-photo" loading="lazy" alt="" src="' + esc(photoFor(r)) + '" onerror="this.remove()">' : '') + ART + '<span class="r-ic">' + IC.boat + '</span></span><span class="r-bd"><b>' + esc(r.name) + '</b>'
+        + (pierLabel(r.pier) ? '<small>' + esc(pierLabel(r.pier)) + '</small>' : '')
+        + (r.times && r.times.length ? '<span class="times">' + r.times.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</span>' : '') + '</span></button>';
     }).join('');
     box.querySelectorAll('.route').forEach(function (b) { b.addEventListener('click', function () { pickRoute(b.dataset.id); }); });
   }
+  // ── calendar: day / week / month / date range (§agentUI) ──
+  var parseD = function (ds) { return new Date(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10)); };
+  var addDays = function (ds, n) { var d = parseD(ds); d.setDate(d.getDate() + n); return ymd(d); };
+  // Weeks run Sunday → Saturday, as in My HR's roster.
+  var mondayOf = function (ds) { var d = parseD(ds); d.setDate(d.getDate() - d.getDay()); return ymd(d); };
+  var dmy = function (ds) { return ds ? ds.slice(8, 10) + '/' + ds.slice(5, 7) + '/' + ds.slice(0, 4) : 'dd/mm/yyyy'; };
+  var RANGE_MAX = 183;
+  function tomorrow() { return addDays(bkkToday(), 1); }
+
   function pickRoute(id) {
     S.route = S.routes.find(function (r) { return r.id === id; }) || null;
-    S.date = null; S.days = {}; S.done = null;
+    S.date = null; S.days = {}; S.loaded = {}; S.done = null;
     if (!S.month) { var td = bkkToday().split('-'); S.month = new Date(+td[0], +td[1] - 1, 1); }
+    if (!S.anchor) S.anchor = tomorrow();
+    if (!S.rFrom) { S.rFrom = tomorrow(); S.rTo = addDays(S.rFrom, 29); }
     renderRoutes(); loadMonth(); loadAreas(); renderSummary(); requote();
   }
-  function loadMonth() {
-    var m = S.month, from = ymd(m), to = ymd(new Date(m.getFullYear(), m.getMonth() + 1, 0)), key = S.route.id + '|' + from;
-    S.daysLoading = true; renderCal(true);
-    api('/v1/portal/availability?' + new URLSearchParams({ route_id: S.route.id, from: from, to: to }))
-      .then(function (r) { if (key !== S.route.id + '|' + ymd(S.month)) return; S.days = {}; (r.days || []).forEach(function (d) { S.days[d.service_date] = d; }); S.daysLoading = false; renderCal(false); })
-      .catch(function (err) { S.daysLoading = false; toast(err.message, true); });
+  /** The dates the current view shows. */
+  function viewSpan() {
+    if (S.view === 'week') { var w = mondayOf(S.anchor); return [w, addDays(w, 6)]; }
+    if (S.view === 'day') { var w2 = mondayOf(S.anchor); return [w2, addDays(w2, 6)]; }
+    if (S.view === 'range') return [S.rFrom, S.rTo];
+    var m = S.month; return [ymd(m), ymd(new Date(m.getFullYear(), m.getMonth() + 1, 0))];
   }
+  /** Loads seats month by month (as the server is asked elsewhere) for every month the span touches; cached per route. */
+  function ensure(from, to, force) {
+    var rid = S.route.id, jobs = [], d = parseD(from.slice(0, 8) + '01'), end = parseD(to);
+    for (; d <= end; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+      (function (mf) {
+        var key = rid + '|' + mf.slice(0, 7);
+        if (S.loaded[key] && !force) return;
+        var mt = ymd(new Date(+mf.slice(0, 4), +mf.slice(5, 7), 0));
+        jobs.push(api('/v1/portal/availability?' + new URLSearchParams({ route_id: rid, from: mf, to: mt })).then(function (r) {
+          if (!S.route || S.route.id !== rid) return;
+          (r.days || []).forEach(function (x) { S.days[x.service_date] = x; }); S.loaded[key] = true;
+        }));
+      })(ymd(d));
+    }
+    return Promise.all(jobs);
+  }
+  var loadSeq = 0;
+  function loadMonth(force) {
+    if (!S.route) return;
+    var sp = viewSpan(), seq = ++loadSeq;
+    S.daysLoading = true; renderCal(true);
+    ensure(sp[0], sp[1], force).then(function () { if (seq !== loadSeq) return; S.daysLoading = false; renderCal(false); })
+      .catch(function (err) { S.daysLoading = false; renderCal(false); toast(err.message, true); });
+  }
+  var CHEV = function (d) { return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + (d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7') + '"/></svg>'; };
+  function dayState(ds, loading, today) {
+    var a = S.days[ds];
+    if (ds < today) return { cls: 'past', s: '' };
+    if (ds === today) return { cls: 'past today', s: t('d_closed') };
+    if (!a) return { cls: loading ? '' : 'closed', s: loading ? '' : t('d_closed') };
+    if (!a.bookable) return { cls: a.seats === 0 && a.more === false ? 'full' : 'closed', s: a.seats === 0 ? t('d_full') : t('d_closed') };
+    if (a.seats === null || a.more) return { cls: 'open', s: a.seats === null ? t('d_open') : t('d_more', a.seats) };
+    return { cls: a.seats <= 5 ? 'low' : 'open', s: t('d_left', a.seats) };
+  }
+  var isOpen = function (st) { return /open|low/.test(st.cls); };
+  /** Short seat label under a day: 20+, 3, Full. */
+  function seatTag(ds, st) {
+    var a = S.days[ds];
+    if (/today/.test(st.cls)) return t('today');
+    if (st.cls === 'full') return t('d_full');
+    if (!a || !isOpen(st)) return '';
+    return a.seats === null ? '✓' : a.more ? a.seats + '+' : String(a.seats);
+  }
+  function canGoBack() {
+    var td = bkkToday();
+    if (S.view === 'month') return td.slice(0, 7) !== ymd(S.month).slice(0, 7);
+    if (S.view === 'week') return mondayOf(S.anchor) > td;
+    if (S.view === 'day') return S.anchor > tomorrow();
+    return false;
+  }
+  function shiftMonth(n) {
+    if (S.view === 'range' || (n < 0 && !canGoBack())) return;
+    if (S.view === 'month') S.month = new Date(S.month.getFullYear(), S.month.getMonth() + n, 1);
+    else S.anchor = addDays(S.anchor, S.view === 'week' ? 7 * n : n);
+    if (S.view !== 'month' && S.anchor < tomorrow()) S.anchor = tomorrow();
+    S.calDir = n; loadMonth();
+  }
+  function setView(v) {
+    if (v === S.view) return;
+    var base = S.date || (S.view === 'month' ? null : S.anchor);
+    if (v === 'month' && base) S.month = new Date(+base.slice(0, 4), +base.slice(5, 7) - 1, 1);
+    if (v === 'week' || v === 'day') {
+      if (S.date) S.anchor = S.date;
+      else if (S.view === 'month') { var f = ymd(S.month); S.anchor = f < tomorrow() ? tomorrow() : f; }
+    }
+    S.view = v; loadMonth();
+  }
+  function setRange(from, to) {
+    var tm = tomorrow();
+    if (!from || from < tm) from = tm;
+    if (!to || to < from) to = from;
+    if (to > addDays(from, RANGE_MAX - 1)) { to = addDays(from, RANGE_MAX - 1); toast(t('r_max')); }
+    S.rFrom = from; S.rTo = to; loadMonth();
+  }
+  function pickDate(ds) {
+    if (S.view === 'day' && ds !== S.anchor && ds > bkkToday()) { S.anchor = ds; }
+    var a = S.days[ds]; if (!a || !a.bookable || ds <= bkkToday()) { if (S.view === 'day') renderCal(false); return; }
+    S.date = ds; S.anchor = ds; S.done = null; renderCal(false); renderSummary(); requote();
+  }
+
+  function calTitle() {
+    var o = { day: 'numeric', month: 'short', year: 'numeric' };
+    if (S.view === 'month') return S.month.toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
+    if (S.view === 'day') return parseD(S.anchor).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    if (S.view === 'week') { var w = mondayOf(S.anchor); return parseD(w).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) + ' – ' + parseD(addDays(w, 6)).toLocaleDateString(locale(), o); }
+    return dmy(S.rFrom) + ' – ' + dmy(S.rTo);
+  }
+  function timesHtml() { return S.route.times && S.route.times.length ? S.route.times.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') : ''; }
+  function pill(st) { return isOpen(st) ? '<span class="pill ' + st.cls + '">' + esc(st.s) + '</span>' : st.s ? '<span class="pill off">' + esc(st.s) + '</span>' : ''; }
+
+  /** §agentUI · My HR roster layout: square day tiles with a chip, and day cards (date block · colour bar · chip · trip · time). */
+  function chipOf(ds, st) {
+    var a = S.days[ds];
+    if (isOpen(st)) return '<i class="chip c-' + st.cls + '">' + esc(a && a.seats !== null ? a.seats + (a.more ? '+' : '') : '✓') + '</i>';
+    if (st.cls === 'full') return '<i class="chip c-full">' + esc(t('chip_full')) + '</i>';
+    if (st.cls === 'closed') return '<i class="chip c-off">' + esc(t('chip_off')) + '</i>';
+    return '<i class="chip c-none">—</i>';
+  }
+  function tile(ds, loading, today, out) {
+    var st = dayState(ds, loading, today), d = parseD(ds);
+    return '<button type="button" class="mt pickable ' + st.cls + (out ? ' out' : '') + (S.date === ds ? ' on' : '') + (S.view === 'day' && S.anchor === ds && S.date !== ds ? ' cur' : '') + '" data-d="' + ds + '" aria-label="' + esc(fmtDate(ds) + (st.s ? ' · ' + st.s : '')) + '"'
+      + (isOpen(st) || (S.view === 'day' && ds > today) ? '' : ' aria-disabled="true"') + '><b>' + d.getDate() + '</b>' + (loading && !S.days[ds] ? '<i class="chip c-none">·</i>' : chipOf(ds, st)) + '</button>';
+  }
+  function strip(loading, today) {
+    var w = mondayOf(S.anchor), html = '<div class="wstrip">';
+    for (var i = 0; i < 7; i++) {
+      var ds = addDays(w, i), d = parseD(ds);
+      html += '<div class="ws"><small' + (i === 0 || i === 6 ? ' class="we"' : '') + '>' + esc(t('dows').split(',')[d.getDay()]) + '</small>' + tile(ds, loading, today, false) + '</div>';
+    }
+    return html + '</div>';
+  }
+  function dayCard(ds, loading, today) {
+    var st = dayState(ds, loading, today), d = parseD(ds), a = S.days[ds], open = isOpen(st);
+    var chip = open ? '<i class="chip c-' + st.cls + '">' + esc(a && a.seats !== null ? t('seats_n', a.seats + (a.more ? '+' : '')) : t('d_open')) + '</i>'
+      : '<i class="chip ' + (st.cls === 'full' ? 'c-full' : 'c-off') + '">' + esc(st.cls === 'full' ? t('chip_full') : st.cls.indexOf('today') >= 0 ? t('today') : t('chip_off')) + '</i>';
+    return '<button type="button" class="dc pickable ' + st.cls + (S.date === ds ? ' on' : '') + '" data-d="' + ds + '"' + (open ? '' : ' aria-disabled="true"') + '>'
+      + '<span class="dc-d"><small>' + esc(t('dows').split(',')[d.getDay()]) + '</small><b>' + d.getDate() + '</b><small>' + esc(d.toLocaleDateString(locale(), { month: 'short' })) + '</small></span>'
+      + '<span class="dc-bar"></span><span class="dc-b">' + chip
+      + '<b>' + esc(open ? S.route.name : t('day_off')) + '</b>'
+      + (open && S.route.times && S.route.times.length ? '<small>' + esc(t('departs_at', S.route.times.join(' · '))) + '</small>' : '') + '</span>'
+      + (S.date === ds ? '<span class="dc-ok">' + IC.check + '</span>' : '') + '</button>';
+  }
+  function viewMonth(loading, today) {
+    var m = S.month, first = new Date(m.getFullYear(), m.getMonth(), 1), last = new Date(m.getFullYear(), m.getMonth() + 1, 0);
+    var html = '<div class="mgrid' + (S.calDir ? (S.calDir > 0 ? ' in-l' : ' in-r') : '') + '">';
+    t('dows').split(',').forEach(function (d, i) { html += '<div class="mdow' + (i === 0 || i === 6 ? ' we' : '') + '">' + esc(d) + '</div>'; });
+    var start = addDays(ymd(first), -first.getDay()), cells = Math.ceil((first.getDay() + last.getDate()) / 7) * 7;
+    for (var i = 0; i < cells; i++) { var ds = addDays(start, i); html += tile(ds, loading, today, ds.slice(0, 7) !== ymd(m).slice(0, 7)); }
+    html += '</div>';
+    if (S.date && S.date.slice(0, 7) === ymd(m).slice(0, 7)) html += '<div class="dcs one">' + dayCard(S.date, false, today) + '</div>';
+    return html;
+  }
+  function viewWeek(loading, today) {
+    var w = mondayOf(S.anchor), html = strip(loading, today) + '<div class="dcs' + (S.calDir ? (S.calDir > 0 ? ' in-l' : ' in-r') : '') + '">';
+    for (var i = 0; i < 7; i++) html += dayCard(addDays(w, i), loading, today);
+    return html + '</div>';
+  }
+  function viewDay(loading, today) {
+    return strip(loading, today) + '<div class="dcs one' + (S.calDir ? (S.calDir > 0 ? ' in-l' : ' in-r') : '') + '">' + dayCard(S.anchor, loading, today) + '</div>';
+  }
+  function viewRange(loading, today) {
+    var html = '<div class="rg-bar"><div class="rg-fields">'
+      + '<label class="dfield"><span>' + esc(t('r_from')) + '</span><b>' + dmy(S.rFrom) + '</b><input type="date" id="rg-from" value="' + S.rFrom + '" min="' + tomorrow() + '"></label>'
+      + '<span class="rg-dash">–</span>'
+      + '<label class="dfield"><span>' + esc(t('r_to')) + '</span><b>' + dmy(S.rTo) + '</b><input type="date" id="rg-to" value="' + S.rTo + '" min="' + S.rFrom + '" max="' + addDays(S.rFrom, RANGE_MAX - 1) + '"></label></div>'
+      + '<div class="rg-pre"><button type="button" data-n="7">' + esc(t('r_7')) + '</button><button type="button" data-n="30">' + esc(t('r_30')) + '</button><button type="button" data-n="91">' + esc(t('r_90')) + '</button>'
+      + '<label class="sw"><input type="checkbox" id="rg-only"' + (S.onlyOpen ? ' checked' : '') + '><span></span>' + esc(t('r_only')) + '</label></div></div>';
+    if (loading) return html + '<p class="empty">' + esc(t('loading')) + '</p>';
+    var rows = [], total = 0, open = 0;
+    for (var ds = S.rFrom; ds <= S.rTo; ds = addDays(ds, 1)) {
+      var st = dayState(ds, false, today); total++; if (isOpen(st)) open++;
+      if (!S.onlyOpen || isOpen(st)) rows.push(dayCard(ds, false, today));
+    }
+    return html + '<p class="rg-count">' + esc(t('r_count', open, total)) + '</p>'
+      + '<div class="dcs rg-list">' + (rows.length ? rows.join('') : '<p class="empty">' + esc(t('r_none')) + '</p>') + '</div>';
+  }
+
   function renderCal(loading) {
     var cal = $('cal'); cal.hidden = !S.route; if (!S.route) return;
-    var m = S.month, first = new Date(m.getFullYear(), m.getMonth(), 1), last = new Date(m.getFullYear(), m.getMonth() + 1, 0), today = bkkToday();
-    var thisMonth = today.slice(0, 7) === ymd(m).slice(0, 7);
-    var html = '<div class="cal-head"><button type="button" class="btn ghost sm" id="cal-prev"' + (thisMonth ? ' disabled' : '') + '>‹</button><b>'
-      + esc(m.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })) + (loading ? ' · ' + esc(t('loading')) : '') + '</b><button type="button" class="btn ghost sm" id="cal-next">›</button></div><div class="cal-grid">';
-    t('dows').split(',').forEach(function (d) { html += '<div class="cal-dow">' + esc(d) + '</div>'; });
-    for (var i = 0; i < (first.getDay() + 6) % 7; i++) html += '<div class="day blank"></div>';
-    for (var day = 1; day <= last.getDate(); day++) {
-      var ds = ymd(new Date(m.getFullYear(), m.getMonth(), day)), a = S.days[ds], cls = 'day', s = '';
-      if (ds <= today) { cls += ' past'; }
-      else if (!a) { cls += loading ? '' : ' closed'; s = loading ? '' : t('d_closed'); }
-      else if (!a.bookable) { cls += a.seats === 0 && a.more === false ? ' full' : ' closed'; s = a.seats === 0 ? t('d_full') : t('d_closed'); }
-      else if (a.seats === null || a.more) { cls += ' open'; s = a.seats === null ? t('d_open') : t('d_more', a.seats); }
-      else { cls += a.seats <= 5 ? ' low' : ' open'; s = t('d_left', a.seats); }
-      if (S.date === ds) cls += ' on';
-      html += '<button type="button" class="' + cls + '" data-d="' + ds + '"><span class="d">' + day + '</span><span class="s">' + esc(s) + '</span></button>';
-    }
-    html += '</div><div class="legend"><span>' + esc(t('cal_note')) + '</span></div>';
+    var today = bkkToday(), v = S.view;
+    var html = '<div class="vseg" role="tablist">' + ['month', 'week', 'day', 'range'].map(function (k) { return '<button type="button" role="tab" data-v="' + k + '" class="' + (v === k ? 'on' : '') + '">' + esc(t('v_' + k)) + '</button>'; }).join('') + '</div>';
+    html += v === 'range' ? '<div class="cal-head2 only"><b>' + esc(calTitle()) + '</b></div>'
+      : '<div class="cal-head2"><button type="button" id="cal-prev" aria-label="‹"' + (canGoBack() ? '' : ' disabled') + '>' + CHEV(-1) + '</button><b>' + esc(calTitle()) + (loading ? ' <small>' + esc(t('loading')) + '</small>' : '') + '</b><button type="button" id="cal-next" aria-label="›">' + CHEV(1) + '</button></div>';
+    html += v === 'week' ? viewWeek(loading, today) : v === 'day' ? viewDay(loading, today) : v === 'range' ? viewRange(loading, today) : viewMonth(loading, today);
+    S.calDir = 0;
+    html += '<p class="cal-foot">' + esc(t('cal_hint')) + '<br>' + esc(t('cal_note')) + '</p>';
     cal.innerHTML = html;
-    $('cal-prev').onclick = function () { S.month = new Date(m.getFullYear(), m.getMonth() - 1, 1); loadMonth(); };
-    $('cal-next').onclick = function () { S.month = new Date(m.getFullYear(), m.getMonth() + 1, 1); loadMonth(); };
-    cal.querySelectorAll('.day:not(.blank)').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var a = S.days[b.dataset.d];
-        if (b.classList.contains('past') || !a || !a.bookable) return;
-        S.date = b.dataset.d; S.done = null; renderCal(false); renderSummary(); requote();
-      });
-    });
+    cal.querySelectorAll('.vseg button').forEach(function (b) { b.onclick = function () { setView(b.dataset.v); }; });
+    if ($('cal-prev')) { $('cal-prev').onclick = function () { shiftMonth(-1); }; $('cal-next').onclick = function () { shiftMonth(1); }; }
+    cal.querySelectorAll('.pickable').forEach(function (b) { b.addEventListener('click', function () { pickDate(b.dataset.d); }); });
+    if (v === 'range') {
+      cal.querySelectorAll('.dfield').forEach(function (f) { f.addEventListener('click', function () { var i = f.querySelector('input'); try { i.showPicker(); } catch (e) { i.focus(); } }); });
+      $('rg-from').onchange = function () { var span = (parseD(S.rTo) - parseD(S.rFrom)) / 864e5; setRange(this.value, this.value ? addDays(this.value, Math.round(span)) : null); };
+      $('rg-to').onchange = function () { setRange(S.rFrom, this.value); };
+      cal.querySelectorAll('.rg-pre button').forEach(function (b) { b.onclick = function () { setRange(tomorrow(), addDays(tomorrow(), +b.dataset.n - 1)); }; });
+      $('rg-only').onchange = function () { S.onlyOpen = this.checked; renderCal(false); };
+    }
   }
+  // Swipe left / right to move by a month, week or day, as on iOS.
+  (function () {
+    var x0 = null, y0 = null, cal = $('cal');
+    cal.addEventListener('touchstart', function (e) { x0 = e.target.closest('.strip,.rg-bar') ? null : e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    cal.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) shiftMonth(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  })();
 
   // ── 2 · guests ──
   function paxTotal() { return PAX.reduce(function (n, p) { return n + (S.pax[p.key] || 0); }, 0); }
   function renderPax() {
     $('pax').innerHTML = PAX.map(function (p) {
       var u = S.unit[p.key], price = u === 0 ? t('p_free') : typeof u === 'number' ? t('per_guest', baht(u)) : '';
-      return '<div class="pax-row"><div><b>' + esc(paxLabel(p.key)) + '</b><small>' + esc(t('p_' + p.key + '_sub')) + '</small>'
+      return '<div class="pax-row' + (S.pax[p.key] ? ' has' : '') + '"><div><b>' + esc(paxLabel(p.key)) + '</b><small>' + esc(t('p_' + p.key + '_sub')) + '</small>'
         + (price ? '<small class="pax-price num">' + esc(price) + '</small>' : '') + '</div><div class="stepper">'
         + '<button type="button" data-k="' + p.key + '" data-d="-1"' + (S.pax[p.key] ? '' : ' disabled') + '>−</button><span>' + S.pax[p.key] + '</span>'
         + '<button type="button" data-k="' + p.key + '" data-d="1">+</button></div></div>';
@@ -331,15 +575,15 @@
     if (S.mode === 'hotel') { put('pickup_area_id', $('f-area').value); put('hotel_name', $('f-hotel').value); put('room_number', $('f-room').value); }
     return body;
   }
-  /** What is still missing, in the agent's words. The server checks again on save. */
+  /** What is still missing, in the agent's words, each with its step (1–4). The server checks again on save. */
   function missing() {
-    var out = [];
-    if (!S.route) out.push(t('m_trip')); else if (!S.date) out.push(t('m_date'));
-    if (!paxTotal()) out.push(t('m_guest'));
-    if (S.mode === 'hotel' && (!$('f-area').value || !$('f-hotel').value.trim())) out.push(t('m_hotel'));
-    if (!$('f-lead').value.trim()) out.push(t('m_lead'));
-    if (!$('f-nat').value.trim()) out.push(t('m_nat'));
-    if (!($('g-en').checked || $('g-ru').checked || $('g-zh').checked || $('g-other').value.trim())) out.push(t('m_guide'));
+    var out = [], add = function (key, step) { out.push({ text: t(key), step: step }); };
+    if (!S.route) add('m_trip', 1); else if (!S.date) add('m_date', 1);
+    if (!paxTotal()) add('m_guest', 2);
+    if (S.mode === 'hotel' && (!$('f-area').value || !$('f-hotel').value.trim())) add('m_hotel', 3);
+    if (!$('f-lead').value.trim()) add('m_lead', 4);
+    if (!$('f-nat').value.trim()) add('m_nat', 4);
+    if (!($('g-en').checked || $('g-ru').checked || $('g-zh').checked || $('g-other').value.trim())) add('m_guide', 4);
     return out;
   }
 
@@ -385,41 +629,73 @@
     }, 250);
   }
 
+  /** §agentUI · ticks steps 1–4 (cards and progress bar) and marks the first open one. */
+  function renderSteps(todo) {
+    var open = {}; todo.forEach(function (x) { open[x.step] = true; });
+    var next = [1, 2, 3, 4].filter(function (n) { return open[n]; })[0];
+    [1, 2, 3, 4].forEach(function (n) {
+      $('step-' + n).classList.toggle('done', !open[n]);
+      var li = document.querySelector('#progress li[data-step="' + n + '"]');
+      li.classList.toggle('done', !open[n]); li.classList.toggle('next', n === next);
+    });
+  }
+  function sumRow(icon, key, val) {
+    return '<div class="sum-row"><span>' + (icon ? IC[icon] : '') + esc(t(key)) + '</span>' + (val ? '<b>' + val + '</b>' : '<b class="muted">–</b>') + '</div>';
+  }
+  /** Phone only: total + one button pinned to the bottom of the screen. */
+  function renderBar(total, label, disabled, action) {
+    var bar = $('mbar');
+    bar.innerHTML = '<div class="mb-t"><small>' + esc(S.route ? S.route.name + (S.date ? ' · ' + fmtDate(S.date) : '') : t('no_total')) + '</small><b>' + total + '</b></div>'
+      + '<button class="btn primary" id="mb-go"' + (disabled ? ' disabled' : '') + '>' + esc(label) + '</button>';
+    $('mb-go').onclick = action;
+  }
+
   function renderSummary() {
     var box = $('summary');
     if (S.done) {
       var b = S.done;
-      box.innerHTML = '<div class="done"><div class="tick">✓</div><b>' + esc(t('sent')) + '</b><div class="code">' + esc(b.code) + '</div>'
+      box.innerHTML = '<div class="sum-done"><div class="tick">✓</div><b>' + esc(t('sent')) + '</b><br><div class="code">' + esc(b.code) + '</div>'
         + '<p class="sum-note">' + t('sent_note') + '</p>'
-        + '<div class="sum-row"><span>' + esc(t('total')) + '</span><b class="num">' + baht(b.total) + '</b></div>'
-        + '<button class="btn primary" id="again">' + esc(t('again')) + '</button></div>';
-      $('again').onclick = function () { S.done = null; S.date = null; ['f-lead', 'f-phone', 'f-email', 'f-voucher', 'f-notes', 'f-room'].forEach(function (id) { $(id).value = ''; }); if (S.route) renderCal(false); renderSummary(); };
+        + '<div class="sum-total"><span>' + esc(t('total')) + '</span><b>' + baht(b.total) + '</b></div>'
+        + '<button class="btn primary lg" id="again">' + esc(t('again')) + '</button></div>';
+      var again = function () { S.done = null; S.date = null; ['f-lead', 'f-phone', 'f-email', 'f-voucher', 'f-notes', 'f-room'].forEach(function (id) { $(id).value = ''; }); if (S.route) renderCal(false); renderSummary(); goStep(1); };
+      $('again').onclick = again;
+      renderSteps([]); renderBar(baht(b.total), t('again'), false, again);
       return;
     }
     var q = S.quote, todo = missing(), guests = paxText(S.pax);
-    var html = '<div class="sum"><h3>' + esc(t('your_booking')) + '</h3>'
-      + '<div class="sum-row"><span>' + esc(t('trip')) + '</span><b>' + (S.route ? esc(S.route.name) : '–') + '</b></div>'
-      + '<div class="sum-row"><span>' + esc(t('date')) + '</span><b>' + (S.date ? esc(fmtDate(S.date)) : '–') + '</b></div>'
-      + '<div class="sum-row"><span>' + esc(t('guests')) + '</span><b>' + (guests ? esc(guests) : '–') + '</b></div>'
-      + '<div class="sum-row"><span>' + esc(t('pickup')) + '</span><b>' + esc(S.mode === 'self' ? t('no_transfer') : t('hotel_pickup')) + '</b></div>';
-    if (q && q.add_on) html += '<div class="sum-row"><span>' + esc(t('add_ons')) + '</span><b class="num">' + baht(q.add_on) + '</b></div>';
-    if (q && q.discount) html += '<div class="sum-row"><span>' + esc(t('discount')) + '</span><b class="num">' + baht(q.discount) + '</b></div>';
-    html += '<div class="sum-total"><span>' + esc(t('total_rate')) + '</span><b>' + (q ? baht(q.total) : (S.route && S.date && paxTotal() && !S.quoteErr ? '…' : '–')) + '</b></div>';
+    var noPrice = q && q.warnings && q.warnings.some(function (w) { return w.code === 'no_rate' || w.code === 'not_offered'; });
+    var totalTxt = q ? baht(q.total) : (S.route && S.date && paxTotal() && !S.quoteErr ? '…' : '–');
+    var canSend = !todo.length && q && !noPrice && !S.busy;
+    var ph = photoFor(S.route);
+    var html = '<div class="sum"><div class="sum-hd' + (ph ? ' has-photo' : '') + '"' + (ph ? ' style="--photo:url(\'' + esc(ph) + '\')"' : '') + '><small>' + esc(t('ticket')) + ' · ' + esc(S.me ? S.me.agent.name : '') + '</small><h3>' + esc(S.route ? S.route.name : t('your_booking')) + '</h3>'
+      + (S.date ? '<span class="sum-date">' + IC.date + esc(fmtDate(S.date)) + '</span>' : '') + '</div><div class="perf"></div><div class="sum-bd">'
+      + (S.route ? '' : sumRow('trip', 'trip', '')) + (S.date ? '' : sumRow('date', 'date', ''))
+      + sumRow('guests', 'guests', guests ? esc(guests) : '')
+      + sumRow('pickup', 'pickup', esc(S.mode === 'self' ? t('no_transfer') : t('hotel_pickup')));
+    if (q && q.add_on) html += sumRow('', 'add_ons', '<span class="num">' + baht(q.add_on) + '</span>');
+    if (q && q.discount) html += sumRow('', 'discount', '<span class="num">' + baht(q.discount) + '</span>');
+    html += '<div class="sum-total"><span>' + esc(t('total_rate')) + '</span><b>' + totalTxt + '</b></div>';
     if (q && q.warnings) q.warnings.forEach(function (w) { html += '<div class="warn">' + esc(w.code === 'no_rate' || w.code === 'not_offered' ? t('no_price') : (lang === 'th' ? w.message || w.message_en : w.message_en || w.message)) + '</div>'; });
     if (S.quoteErr) html += '<div class="bad">' + esc(S.quoteErr) + '</div>';
-    var noPrice = q && q.warnings && q.warnings.some(function (w) { return w.code === 'no_rate' || w.code === 'not_offered'; });
     html += '<p class="sum-note">' + esc(t('sum_note')) + '</p>';
-    if (todo.length) html += '<ul class="todo">' + todo.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul><br>';
-    html += '<button class="btn primary" id="submit"' + (todo.length || !q || noPrice || S.busy ? ' disabled' : '') + '>' + esc(S.busy ? t('sending') : t('send')) + '</button></div>';
+    if (todo.length) html += '<p class="todo-hd">' + esc(todo.length <= 2 ? t('almost') : t('todo_hd')) + '</p><ul class="todo">' + todo.map(function (x) { return '<li><button type="button" data-step="' + x.step + '">' + esc(x.text) + '</button></li>'; }).join('') + '</ul>';
+    else html += '<p class="ready">' + IC.check + esc(t('ready')) + '</p>';
+    html += '<button class="btn primary lg" id="submit"' + (canSend ? '' : ' disabled') + '>' + esc(S.busy ? t('sending') : t('send')) + '</button></div></div>';
     box.innerHTML = html;
     $('submit').onclick = submit;
+    box.querySelectorAll('.todo button').forEach(function (b) { b.addEventListener('click', function () { goStep(b.dataset.step); }); });
+    renderSteps(todo);
+    // Phone: the button sends when all is ready, otherwise it takes the agent to the next thing to fill in.
+    renderBar(totalTxt, S.busy ? t('sending') : (canSend ? t('send') : t('review')), S.busy,
+      canSend ? submit : function () { if (todo.length) goStep(todo[0].step); else box.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   }
 
   function submit() {
     if (S.busy || missing().length) return;
     S.busy = true; renderSummary();
     api('/v1/portal/bookings', { method: 'POST', body: draft() })
-      .then(function (b) { S.done = b; toast(t('toast_sent', b.code)); loadMonth(); })
+      .then(function (b) { S.done = b; toast(t('toast_sent', b.code)); loadMonth(true); })
       .catch(function (err) {
         var list = err.data && err.data.incomplete;
         toast(list && list.length ? t('complete') + list.map(function (i) { return i.message; }).join('; ') : err.message, true);
@@ -443,14 +719,19 @@
         + '</th><th class="r">' + esc(t('th_guests')) + '</th><th class="r">' + esc(t('th_total')) + '</th><th>' + esc(t('th_status')) + '</th></tr></thead><tbody>'
         + rows.map(function (b, i) {
           var tr = (b.trips || [])[0] || {};
-          return '<tr data-i="' + i + '"><td class="mono">' + esc(b.code) + (b.voucher_ref ? '<br><small>' + esc(b.voucher_ref) + '</small>' : '') + '</td><td>' + esc(fmtDate(tr.service_date)) + '</td><td>'
-            + esc(routeName(tr.route_id)) + '</td><td>' + esc(b.lead_pax || '') + '</td><td class="r num">' + paxOf(b) + '</td><td class="r num">' + baht(b.total) + '</td><td>' + chip(b.status) + '</td></tr>';
+          return '<tr data-i="' + i + '"><td class="code-c">' + esc(b.code) + (b.voucher_ref ? '<br><small>' + esc(b.voucher_ref) + '</small>' : '') + '</td><td class="dt">' + esc(fmtDate(tr.service_date)) + '</td><td class="tr">'
+            + esc(routeName(tr.route_id)) + '</td><td class="ld">' + esc(b.lead_pax || '') + '</td><td class="r num px">' + paxOf(b) + '</td><td class="r num tt">' + baht(b.total) + '</td><td class="st">' + chip(b.status) + '</td></tr>';
         }).join('') + '</tbody></table>';
       $('list').querySelectorAll('tbody tr').forEach(function (row) { row.addEventListener('click', function () { openBooking(rows[+row.dataset.i].id); }); });
     }).catch(function (err) { if (seq === listSeq) $('list').innerHTML = '<p class="bad">' + esc(err.message) + '</p>'; });
   }
-  ['l-from', 'l-to'].forEach(function (id) { $(id).addEventListener('change', function () { if ($('l-from').value && $('l-to').value) loadList(); }); });
-  $('l-clear').addEventListener('click', function () { $('l-from').value = ''; $('l-to').value = ''; loadList(); });
+  // §agentUI · the travel-date filter shows dd/mm/yyyy whatever the browser's own date format; the native picker sits underneath.
+  function listDates() { ['l-from', 'l-to'].forEach(function (id) { var v = $(id).value; $(id + '-t').textContent = v ? v.slice(8, 10) + '/' + v.slice(5, 7) + '/' + v.slice(0, 4) : 'dd/mm/yyyy'; }); }
+  ['l-from', 'l-to'].forEach(function (id) {
+    $(id).addEventListener('change', function () { listDates(); if ($('l-from').value && $('l-to').value) loadList(); });
+    $(id).parentNode.addEventListener('click', function () { try { $(id).showPicker(); } catch (e) { $(id).focus(); } });
+  });
+  $('l-clear').addEventListener('click', function () { $('l-from').value = ''; $('l-to').value = ''; listDates(); loadList(); });
 
   function openBooking(id) {
     S.openId = id;
@@ -460,7 +741,7 @@
         var pick = tr.pickup_time ? tr.pickup_time + (tr.pickup_time_end ? '–' + tr.pickup_time_end : '') : (tr.zone === 'NoTransfer' ? t('no_transfer') : t('pick_tbc'));
         return '<dt>' + esc(fmtDate(tr.service_date)) + '</dt><dd><b>' + esc(routeName(tr.route_id)) + '</b><br>' + esc(paxText(tr.pax || {})) + '<br><small>' + esc(t('pickup_at', pick)) + '</small></dd>';
       }).join('');
-      $('modal-body').innerHTML = '<h2 class="mono">' + esc(b.code) + '</h2>' + chip(b.status) + '<dl class="kv">' + trips
+      $('modal-body').innerHTML = '<div class="m-hd"><small>' + esc(t('th_booking')) + '</small><h2 class="mono">' + esc(b.code) + '</h2>' + chip(b.status) + '</div><div class="m-bd"><dl class="kv">' + trips
         + '<dt>' + esc(t('k_lead')) + '</dt><dd>' + esc(b.lead_pax || '–') + (b.lead_nationality ? ' · ' + esc(b.lead_nationality) : '') + '</dd>'
         + '<dt>' + esc(t('k_contact')) + '</dt><dd>' + esc([b.lead_phone, b.lead_email].filter(Boolean).join(' · ') || '–') + '</dd>'
         + '<dt>' + esc(t('k_hotel')) + '</dt><dd>' + esc([b.hotel_name, b.room_number && t('room', b.room_number), b.pickup_area].filter(Boolean).join(' · ') || '–') + '</dd>'
@@ -469,7 +750,7 @@
         + '<dt>' + esc(t('k_notes')) + '</dt><dd>' + esc(b.notes || '–') + '</dd>'
         + '<dt>' + esc(t('k_total')) + '</dt><dd class="num"><b>' + baht(b.total) + '</b></dd>'
         + '<dt>' + esc(t('k_booked')) + '</dt><dd>' + esc(b.created_at ? new Date(b.created_at).toLocaleString(locale()) : '–') + '</dd></dl>'
-        + '<p class="sum-note">' + esc(t('change_note')) + '</p>';
+        + '<p class="sum-note">' + esc(t('change_note')) + '</p></div>';
       $('modal').hidden = false;
     }).catch(function (err) { toast(err.message, true); });
   }
@@ -573,7 +854,8 @@
     var r = S.routes.find(function (x) { return x.id === id; }); if (!r) return;
     var date = bkkTomorrow(), p = date.split('-');
     showTab('book');
-    S.route = r; S.date = date; S.days = {}; S.done = null; S.month = new Date(+p[0], +p[1] - 1, 1);
+    S.route = r; S.date = date; S.anchor = date; S.days = {}; S.loaded = {}; S.done = null; S.month = new Date(+p[0], +p[1] - 1, 1);
+    if (!S.rFrom) { S.rFrom = tomorrow(); S.rTo = addDays(S.rFrom, 29); }
     renderRoutes(); loadMonth(); loadAreas(); renderSummary(); requote();
     AV.open = false; avDraw();
     var cal = $('cal'); if (cal && cal.scrollIntoView) cal.scrollIntoView({ behavior: 'smooth', block: 'center' });
