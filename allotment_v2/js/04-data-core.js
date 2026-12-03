@@ -13955,10 +13955,11 @@ function bopDDragStart(ev, d, bid){
   _bopDDrag={ d:d, bid:bid };
   try{ ev.dataTransfer.effectAllowed='move'; ev.dataTransfer.setData('text/plain', bid); }catch(_){}
   setTimeout(function(){ var e=ev.target; if(e && e.classList) e.classList.add('src');
-    document.querySelectorAll('#bopd-root .ad[data-d="'+d+'"]').forEach(function(x){ x.classList.add('on'); }); }, 0);   /* §bopDAdd */
+    document.querySelectorAll('#bopd-root .ad[data-d="'+d+'"]').forEach(function(x){ x.classList.add('on'); if(x.parentNode) x.parentNode.classList.add('adon'); }); }, 0);   /* §bopDAdd */
 }
 function bopDDragEnd(ev){
   _bopDDrag=null; bopDTip(null);
+  document.querySelectorAll('#bopd-root .adon').forEach(function(x){ x.classList.remove('adon'); });
   document.querySelectorAll('#bopd-root .over, #bopd-root .src, #bopd-root .ad.on').forEach(function(x){ x.classList.remove('over'); x.classList.remove('bad'); x.classList.remove('src'); x.classList.remove('on'); });
 }
 function bopDOver(ev){
@@ -14063,7 +14064,7 @@ function bopDHtml(){
   var h='<div id="bopd-root" ondragover="bopDOver(event)" ondrop="bopDDrop(event)">';
   h+='<div class="bopd-bar"><button onclick="bopDShift(-7)" title="7 วันก่อนหน้า">‹</button><b>'+bopDDayLbl(days[0])+' '+MON[new Date(days[0]+'T12:00:00').getMonth()]+' → '+bopDDayLbl(days[6])+' '+MON[new Date(days[6]+'T12:00:00').getMonth()]+'</b>'
     +'<button onclick="bopDShift(7)" title="7 วันถัดไป">›</button><button onclick="bopDShift(0)">Today</button>'
-    +'<span class="hint"><b>ลากชื่อเรือ</b> · วางบนเรืออีกลำ = สลับ (ลูกค้าตามโปรแกรม) · เรือว่างวางทับ = เปลี่ยนแทน · วางช่องว่าง หรือแถบ "+ เพิ่มเรือ" = จัดลงโปรแกรมเพิ่ม · ลากกลับลานจอด = ถอด · ลากได้ในวันเดียวกัน</span></div>';
+    +'<span class="hint"><b>ลากชื่อเรือ</b> · วางบนเรืออีกลำ = สลับ (ลูกค้าตามโปรแกรม) · เรือว่างวางทับ = เปลี่ยนแทน · วางช่องว่าง หรือแถบ "+" ขวาช่อง = จัดลงโปรแกรมเพิ่ม · ลากกลับลานจอด = ถอด · ลากได้ในวันเดียวกัน</span></div>';
   h+='<div class="bopd-scroll"><div class="bopd-in">';
   h+='<div class="hd" style="'+cols+'"><div class="lb">PIER · PROGRAM</div>';
   days.forEach(function(d){ var t=new Date(d+'T12:00:00'), ops=bopDOps(d), nb=Object.keys(ops).length, px=0;
@@ -14094,7 +14095,7 @@ function bopDHtml(){
            ช่องที่มีเรืออยู่แล้ว ชิปเต็มช่อง · วางตรงไหนก็โดนชิป = เปลี่ยนแทน/สลับ
            ระหว่างลาก ช่องที่มีเรือของวันนั้นจะมีแถบเส้นประ "+ เพิ่มเรือ" ใต้ชิป = วางลงโปรแกรมเพิ่ม (เหมือนวางช่องว่าง) */
         var addZ=(ids.length && !closed && !bop2IsPast(d))
-          ? '<div class="ad" data-bopd="route" data-d="'+d+'" data-route="'+E(r.id)+'">+ เพิ่มเรือ</div>' : '';
+          ? '<div class="ad" data-bopd="route" data-d="'+d+'" data-route="'+E(r.id)+'" title="เพิ่มเรือลงโปรแกรมนี้">+</div>' : '';
         h+='<div class="cl'+(closed&&!ids.length?' cz':'')+'" data-bopd="route" data-d="'+d+'" data-route="'+E(r.id)+'"'+(closed?' data-closed="1"':'')+'>'
           +ids.map(function(id){ return bopDChip(d,id,ops[id],pk); }).join('')+addZ+'</div>';
       });
@@ -14164,12 +14165,11 @@ function bopDCSS(){ var H='#bopd-root'; return '<style id="bopd-css">'
  +H+' .rw.oos .cl{flex-direction:row;flex-wrap:wrap;align-content:flex-start}'
  +H+' .cl.cz{background:repeating-linear-gradient(45deg,#F7F7F5 0 5px,#fff 5px 10px);margin:3px}'
  +H+' .cl.over{background:#EEF4FF;box-shadow:inset 0 0 0 2px #1D4ED8}'+H+' .cl.over.bad{background:#FDECEC;box-shadow:inset 0 0 0 2px #DC2626}'
-/* §bopAdFloat (2026-12-03) · owner: "พอจะลาก หน้าจอขยาย ขึ้น" · แถบ "+ เพิ่มเรือ" เคยแทรกต่อท้ายชิป (สูง 30px)
-    ทุกช่องที่มีเรือของวันนั้น → ทุกแถวสูงขึ้นทันทีที่เริ่มลาก ทั้งกระดานยืดและเลื่อนหนีเมาส์
-    ตอนนี้แถบลอยทับขอบล่างของช่อง (position:absolute) ไม่กินที่ · ชี้แล้วแถบสูงขึ้นทับชิป ไม่ดันแถว */
- +H+' .cl{position:relative}'
- +H+' .cl .ad{display:none;position:absolute;left:5px;right:5px;bottom:2px;z-index:2;height:15px;align-items:center;justify-content:center;border:1.5px dashed #A7C4E8;border-radius:7px;color:#5B7BA6;font-size:10px;font-weight:700;line-height:1;background:rgba(244,248,255,.94);transition:height .1s}'
- +H+' .cl .ad.on.over{height:20px;font-size:11px}'
+/* §bopAdFloat (2026-12-03) · owner: "พอจะลาก หน้าจอขยาย ขึ้น" · แถบ "+ เพิ่มเรือ" เคยแทรกใต้ชิป (สูง 30px) ทุกแถวสูงขึ้นตอนเริ่มลาก
+   §bopAdSide (2026-12-03) · owner: แถบลอยทับเรือ "ไม่สวย และตอนจะเอาสลับเรือ สลับยากอีก"
+   ระหว่างลาก ช่องที่มีเรือจะเว้นขวา 28px (ช่องกว้างคงที่ตาม grid · ความสูงไม่เปลี่ยน) แถบ "+" แนวตั้งอยู่ตรงนั้น ไม่ทับชิป · ชิปยังเต็มความสูงให้วางสลับ */
+ +H+' .cl{position:relative}'+H+' .cl.adon{padding-right:30px}'
+ +H+' .cl .ad{display:none;position:absolute;top:4px;bottom:4px;right:4px;width:22px;z-index:2;align-items:center;justify-content:center;border:1.5px dashed #A7C4E8;border-radius:7px;color:#5B7BA6;font-size:15px;font-weight:700;line-height:1;background:rgba(238,244,255,.7)}'
  +H+' .cl .ad.on{display:flex}'+H+' .cl .ad.over{border-color:#1D4ED8;background:#EEF4FF;color:#1D4ED8}'+H+' .cl .ad.over.bad{border-color:#DC2626;background:#FDECEC;color:#B91C1C}'
  +H+' .dt{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}'
  +H+' .ch{position:relative;display:flex;align-items:center;gap:5px;background:#fff;border:1px solid #E1E6EE;border-radius:9px;padding:5px 7px 9px 4px;font-size:11.5px;box-shadow:0 1px 2px rgba(15,27,61,.05);min-width:0}'
