@@ -28365,6 +28365,8 @@ var FLW_TH={
   'Done · last 30 days':'เสร็จแล้ว · 30 วันล่าสุด', 'finished jobs stay here a month so photos can still be added':'งานที่ปิดแล้วอยู่ตรงนี้ 1 เดือน ยังแนบรูปเพิ่มได้',
   'All finished jobs':'งานที่เสร็จทั้งหมด',
   'down {0} days':'จอดมา {0} วัน', 'Boat Status':'สถานะเรือ',
+  'approved':'อนุมัติแล้ว', 'not approved yet':'ยังไม่อนุมัติ', 'not approved yet · {0} memos':'ยังไม่อนุมัติ · {0} ใบ', 'not approved':'ยังไม่อนุมัติ',
+  'If these are alternative quotes, only one will be approved.':'ถ้าเป็นใบเสนอราคาเทียบกัน จะอนุมัติแค่ใบเดียว',
   'No.':'เลขที่', 'Work':'งาน', 'Stage':'ขั้น', 'Owner':'ผู้รับผิดชอบ', 'Silent':'เงียบ', 'Cost':'ค่าใช้จ่าย',
   'Nothing open on this boat.':'เรือลำนี้ไม่มีงานค้าง', 'Nothing open on this boat at stage “{0}”.':'เรือลำนี้ไม่มีงานค้างในขั้น “{0}”',
   'on this boat':'ของเรือลำนี้', 'Show all stages':'ดูทุกขั้น', 'Pick a job to see where it stands.':'เลือกงานเพื่อดูว่าถึงขั้นไหนแล้ว',
@@ -29078,6 +29080,39 @@ function flwA(name){ try{
 function flwD(s){ s=String(s||'').slice(0,10); var a=s.split('-'); if(a.length<3||!+a[0]) return '—';
   return (+a[2])+' '+((typeof laMonAbbr==='function')?laMonAbbr():FLW_MO)[(+a[1]||1)-1]+(a[0]!==String(TODAY_STR).slice(0,4)?(' '+a[0]):''); }
 function flwMoney(v){ v=Math.round(+v||0); return v>0 ? ('฿'+v.toLocaleString('en-US')) : '—'; }
+/* §flwCostPend (2026-12-03) · owner "หน้านี้ Cost ควรขึ้นมาให้เห็น อันไหนยังไม่อนุมัติก็ขึ้นแจ้งไว้ลางๆว่า ยัง อันไหนอนุมัติก็ขึ้นให้เห็นว่าอนุมัติ"
+   COST cell: approved cost (flMaintCalcCost = approved/received/paid memos + parts not bought by those memos) stays dark with "✓ approved";
+   memos still waiting for approval are shown faint under it with "not approved yet" and are NOT added into the approved figure.
+   Several waiting memos on one job are often alternative quotes for the same repair (MJ-053 MO-777 / MO-778): the faint figure is
+   their sum, the label says how many memos, and the tooltip lists each one so nobody reads it as the real cost.
+   Group subtotal and the footer keep the approved total as before and add the waiting total faintly beside it. */
+var FLW_PEND_C='#A3A8B3';
+function flwPendMemos(it){
+  if(!it || it.kind!=='mj' || !it.ref) return [];
+  var id=it.ref.id;
+  return flwA('o').filter(function(mo){ return mo && mo.maintId===id && mo.status==='pending_approval' && (+mo.amount||0)>0; });
+}
+function flwPendSum(a){ var t=0; (a||[]).forEach(function(x){ flwPendMemos(x).forEach(function(mo){ t+=+mo.amount||0; }); }); return t; }
+function flwCostCell(it){
+  var ok=Math.round(+it.cost||0), P=flwPendMemos(it), pend=0; P.forEach(function(mo){ pend+=+mo.amount||0; });
+  if(!(ok>0) && !(pend>0)) return '&mdash;';
+  var esc=function(v){ return String(v==null?'':v).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  var lab='display:block;font-family:\'DM Sans\',sans-serif;font-style:normal;font-size:10.5px;font-weight:500;line-height:1.25;white-space:nowrap';
+  var h='';
+  if(ok>0) h+='<span style="display:block;color:#0F1B3D">'+flwMoney(ok)+'</span><i style="'+lab+';color:#0F6E56">✓ '+flwT('approved')+'</i>';
+  if(pend>0){
+    var tip=P.map(function(mo){ return (mo.no||'MO')+' '+flwMoney(mo.amount)+' · '+flwT('not approved yet'); }).join('\n')
+      +(P.length>1?('\n'+flwT('If these are alternative quotes, only one will be approved.')):'');
+    h+='<span title="'+esc(tip)+'" style="display:block;'+(ok>0?'margin-top:4px;':'')+'color:'+FLW_PEND_C+'">'+flwMoney(pend)+'</span>'
+      +'<i title="'+esc(tip)+'" style="'+lab+';white-space:normal;color:'+FLW_PEND_C+'">'+(P.length>1?flwTp('not approved yet · {0} memos',P.length):flwT('not approved yet'))+'</i>';
+  }
+  return h;
+}
+function flwSumH(rows, ok){
+  var p=Math.round(flwPendSum(rows));
+  if(!(ok>0) && !(p>0)) return '&mdash;';
+  return (ok>0?flwMoney(ok):'')+(p>0?('<span style="color:'+FLW_PEND_C+';font-weight:400">'+(ok>0?' · ':'')+'+'+flwMoney(p)+' <span style="font-family:\'DM Sans\',sans-serif">'+flwT('not approved')+'</span></span>'):'');
+}
 function flwLast(L, d0){ var o={date:String(d0||''),text:'',by:'',n:0};
   (L||[]).forEach(function(e){ if(!e) return; o.n++; var x=String(e.date||''); if(x>=o.date){ o.date=x; o.text=String(e.text||''); o.by=String(e.by||''); } });
   return o; }
@@ -29259,7 +29294,7 @@ function flwCSS(){
   +V+' .flw-el{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
   +V+' .flw-dots{display:flex;gap:3px;margin-top:4px}'
   +V+' .flw-dots i{flex:1;height:4px;border-radius:2px;background:#ECEBE6}'
-  +V+' .flw-cols{display:grid;grid-template-columns:70px minmax(0,1fr) 112px 84px 48px 78px;gap:10px;align-items:center}'
+  +V+' .flw-cols{display:grid;grid-template-columns:70px minmax(0,1fr) 112px 84px 48px 100px;gap:10px;align-items:center}'
   +V+' .flw-hd{padding:7px 18px;border-bottom:1px solid #ECEBE6;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5B6170}'
   +V+' .flw-grp{display:flex;align-items:center;gap:10px;padding:8px 18px;background:#F7F7F5;border-bottom:1px solid #ECEBE6;font-size:12px;color:#5B6170}'
   +V+' .flw-grp b{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#3E4658}'
@@ -29287,7 +29322,7 @@ function flwCSS(){
   +V+' .flw-link span{flex:1;min-width:0;font-weight:600}'
   +V+' .flw-link span i{display:block;font-style:normal;font-weight:400;font-size:11px;color:#5B6170}'
   +V+' .flw-empty{padding:28px 18px;text-align:center;font-size:13px;color:#5B6170}'
-  +'@media (max-width:1760px){'+V+' .flw-3{grid-template-columns:250px minmax(0,1fr) 340px}'+V+' .flw-cols{grid-template-columns:70px minmax(0,1fr) 112px 48px 78px}'+V+' .flw-cols > .o{display:none}}'
+  +'@media (max-width:1760px){'+V+' .flw-3{grid-template-columns:250px minmax(0,1fr) 340px}'+V+' .flw-cols{grid-template-columns:70px minmax(0,1fr) 112px 48px 100px}'+V+' .flw-cols > .o{display:none}}'
   +'@media (max-width:1280px){'+V+' .flw-3{grid-template-columns:300px minmax(0,1fr)}'+V+' .flw-3 > .flw-card:nth-child(3){grid-column:1 / -1}'+V+' .flw-wm{font-size:13px;letter-spacing:.18em}}'
   +'@media (max-width:820px){'+V+'{padding:12px 10px 64px}'+V+' .flw-top{grid-template-columns:1fr}'+V+' .flw-wm{display:none}'+V+' .flw-chips{justify-content:flex-start}'
     +V+' .flw-stages{grid-template-columns:repeat(2,minmax(0,1fr))}'+V+' .flw-3{grid-template-columns:1fr}'
@@ -29947,7 +29982,7 @@ function flRenderWork(){
         +'<span>'+(it.done?'<span class="flw-pill" style="background:#E4F3EC;color:#0F6E56">'+flwT('Done')+'</span>':it.park?'<span class="flw-pill" style="background:#F1F0EC;color:#3E4658">'+flwT('Parked')+'</span>':pill(it.stage))+'<span class="flw-trk">'+S.map(function(s,i){ return '<i style="background:'+(it.park?'#ECEBE6':i<it.stage?'#9AA3B8':i===it.stage?s.c:'#ECEBE6')+'"></i>'; }).join('')+'</span></span>'
         +'<span class="flw-el x o" style="font-size:12.5px;color:'+(it.owner||it.kind!=='mj'||it.park?'#0F1B3D':'#8E2019')+'">'+own+'</span>'
         +'<span class="mono x" style="text-align:right;font-size:12.5px;color:'+(it.park||it.done?'#5B6170':it.silent>60?'#8E2019':it.silent>30?'#7A4300':'#3E4658')+'">'+(it.done?'&mdash;':flwTp('{0} d',it.silent))+'</span>'
-        +'<span class="mono x" style="text-align:right;font-size:12.5px">'+flwMoney(it.cost)+'</span></div>'; };
+        +'<span class="mono x" style="text-align:right;font-size:12.5px">'+flwCostCell(it)+'</span></div>'; };   /* §flwCostPend */
     var groups=[], seen={};
     var parkL=list.filter(function(x){ return x.park; }); list=list.filter(function(x){ return !x.park; });
     list.forEach(function(it){ if(it.projId && !seen[it.projId]){ seen[it.projId]=1; var pj=flwProj(it.projId);
@@ -29956,9 +29991,9 @@ function flRenderWork(){
     var sum=function(a){ var t=0; a.forEach(function(x){ t+=x.cost||0; }); return t; };
     var body=groups.map(function(g){ var pj=g.pj;
         return '<div class="flw-grp"><b class="flw-el">'+(pj?E((pj.no||'PRJ')+' · '+pj.name):flwT('Project'))+'</b><span class="flw-el">'+(pj?E(flwT(String(({planned:'Planned',inprogress:'In progress',on_hold:'On hold',awaiting_bill:'Awaiting bill',completed:'Completed'})[pj.status]||pj.status||''))+(pj.vendor?(' · '+pj.vendor):'')):'')+'</span>'
-          +'<span class="mono" style="margin-left:auto;color:#3E4658">'+flwMoney(sum(g.rows))+'</span>'
+          +'<span class="mono" style="margin-left:auto;color:#3E4658">'+flwSumH(g.rows,sum(g.rows))+'</span>'
           +(pj?('<a style="margin-left:12px" data-k="prj" data-id="'+E(pj.id)+'" onclick="flwGo(this.dataset.k,this.dataset.id)">'+flwT('Open project')+'</a>'):'')+'</div>'+g.rows.map(rowH).join(''); }).join('')
-      +(other.length?('<div class="flw-grp"><b>'+flwT(groups.length?'Other jobs':'Jobs')+'</b><span>'+(groups.length?flwT('not part of a project'):'')+'</span><span class="mono" style="margin-left:auto;color:#3E4658">'+flwMoney(sum(other))+'</span></div>'+other.map(rowH).join('')):'')
+      +(other.length?('<div class="flw-grp"><b>'+flwT(groups.length?'Other jobs':'Jobs')+'</b><span>'+(groups.length?flwT('not part of a project'):'')+'</span><span class="mono" style="margin-left:auto;color:#3E4658">'+flwSumH(other,sum(other))+'</span></div>'+other.map(rowH).join('')):'')
       +(rep.length?('<div class="flw-grp"><b>'+flwT('Reported · no job yet')+'</b><span>'+flwT('decide: open a job, quick fix, or dismiss')+'</span></div>'+rep.map(rowH).join('')):'')
       +(parkL.length?('<div class="flw-grp"><b>'+flwT('Parked on purpose')+'</b><span>'+flwT('not repair work · not counted as silent')+'</span></div>'+parkL.map(rowH).join('')):'')
       +(doneL.length?('<div class="flw-grp"><b>'+flwT('Done · last 30 days')+'</b><span>'+flwT('finished jobs stay here a month so photos can still be added')+'</span>'
@@ -29975,6 +30010,7 @@ function flRenderWork(){
       +'<div class="flw-cols flw-hd"><span>'+flwT('No.')+'</span><span>'+flwT('Work')+'</span><span>'+flwT('Stage')+'</span><span class="x o">'+flwT('Owner')+'</span><span class="x" style="text-align:right">'+flwT('Silent')+'</span><span class="x" style="text-align:right">'+flwT('Cost')+'</span></div>'
       +'<div class="flw-scroll" id="flw-ml">'+((list.length||doneL.length)?body:'<div class="flw-empty">'+(FLW.stage>=0?flwTp('Nothing open on this boat at stage “{0}”.',flwT(S[FLW.stage].t)):flwT('Nothing open on this boat.'))+'</div>')+'</div>'
       +'<div style="flex:none;display:flex;gap:14px;padding:9px 18px 11px;border-top:1px solid #ECEBE6;font-size:12px;color:#5B6170"><span>'+flwTp(list.length===1?'{0} open item':'{0} open items','<b class="mono" style="font-weight:500;color:#0F1B3D">'+list.length+'</b>')+'</span><span><b class="mono" style="font-weight:500;color:#0F1B3D">'+flwMoney(sum(list))+'</b> '+flwT('on this boat')+'</span>'
+        +(function(){ var _p=Math.round(flwPendSum(list)); return _p>0?('<span style="color:'+FLW_PEND_C+'"><b class="mono" style="font-weight:500">+'+flwMoney(_p)+'</b> '+flwT('waiting for approval')+'</span>'):''; })()   /* §flwCostPend */
         +(FLW.stage>=0?('<a style="margin-left:auto;color:#0F6CA6;font-weight:600;cursor:pointer" onclick="flwStage('+FLW.stage+')">'+flwT('Show all stages')+'</a>'):'')+'</div></div>';
     var sel=list.concat(doneL).filter(function(x){ return x.key===FLW.item; })[0];
     right='<div class="flw-card">'+(sel?flwPanel(sel,E):'<div class="flw-empty">'+flwT('Pick a job to see where it stands.')+'</div>')+'</div>';
