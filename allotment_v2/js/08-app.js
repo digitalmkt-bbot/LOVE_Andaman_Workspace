@@ -22615,8 +22615,15 @@ function pckBumpRun(){
   }); };
   if(typeof requestAnimationFrame==='function') requestAnimationFrame(function(){ requestAnimationFrame(go); }); else setTimeout(go,30);
 }
-function pckBoatTabs(all, part){
+function pckBoatTabs(all, part, ovnAll){
   var e=ckEsc, m={}, ks=[];
+  /* §pckOvnChip · รับกลับจากเกาะวันนี้ (ขากลับค้างคืน) · นับรายคนต่อลำที่ไปรับ · แถวพวกนี้ไม่อยู่ใน all */
+  var ovnBack={};
+  (ovnAll||[]).forEach(function(r){
+    if(!r.bid || r.strand || r._vd) return;
+    if(typeof bkB2CAddonTo==='function' && bkB2CAddonTo(r.b)) return;
+    ovnBack[r.bid]=(ovnBack[r.bid]||0)+(r.expect!=null?r.expect:r.booked);
+  });
   all.forEach(function(r){
     if(!r.bid) return;
     if(!m[r.bid]){ m[r.bid]={bid:r.bid, rid:(r.t&&r.t.routeId)||'', rows:[]}; ks.push(r.bid); }
@@ -22638,13 +22645,13 @@ function pckBoatTabs(all, part){
   ks.forEach(function(k){
     var col=pckBoatColor(k), ink=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(col):'#fff';
     var rt=(typeof getRoute==='function'?getRoute(m[k].rid):null)||{}, a=pckAgg(m[k].rows), dep=pckDepOf(m[k].rid);
-    var on=(_pckBoat===k);
+    var on=(_pckBoat===k), _ovT=pckOvnTag(a.ovnP, ovnBack[k]||0);
     h+='<button class="pck-btab pck-btab-d'+(on?' on':'')+'" onclick="pckSetBoat(\''+k+'\')" title="'+e(pckBoatName(k)+' · '+(rt.name||'')+(dep?(' · '+dep):''))+'" style="border-bottom-color:'+(rt.color||'#999')+';'+(on?('background:'+col+';color:'+ink):'')+'">'
       +'<span style="width:10px;height:10px;border-radius:50%;flex:none;background:'+(on?ink:col)+'"></span>'
       +'<span>'+e(pckBoatName(k))+'</span>'
-      /* §pckOvnChip (2026-12-03) · owner "ตัวเลขที่โชว์ ให้มีระบุ คนที่ค้างเกาะด้วย" · ป้ายพระจันทร์ต่อท้ายชื่อเรือ (มีค้างเกาะเท่านั้น) */
-      +(a.ovnP>0?('<span class="pck-ovn" title="ค้างเกาะ '+a.ovnP+' คน ('+a.ovn+' booking) · ออกวันนี้ กลับวันอื่น · รวมอยู่ใน '+a.pax+' แล้ว">&#127769; ค้าง '+a.ovnP+'</span>'):'')
-      +'<span class="c pck-bdg'+((a.pax>0&&a.onP>=a.pax)?' full':'')+'" title="ขึ้นเรือแล้ว '+a.onP+' จาก '+a.pax+' คน · '+a.on+'/'+a.n+' booking"><b data-pck-bump="'+e(k)+'">'+a.onP+'</b><i>/'+a.pax+'</i></span></button>';
+      /* §pckOvnChip · ป้ายลอยกว้างขึ้นตาม OVN · ชิปต้องกว้างตาม ไม่งั้นป้ายลำข้างๆ ทับกัน · ช่องว่างล่องหนขนาดเท่าข้อความ OVN */
+      +(_ovT?('<span class="pck-ovn-sp" aria-hidden="true">'+_ovT+'</span>'):'')
+      +'<span class="c pck-bdg'+((a.pax>0&&a.onP>=a.pax)?' full':'')+'" title="ขึ้นเรือแล้ว '+a.onP+' จาก '+a.pax+' คน · '+a.on+'/'+a.n+' booking"><b data-pck-bump="'+e(k)+'">'+a.onP+'</b><i>/'+a.pax+'</i>'+_ovT+'</span></button>';
     /* §pckBump · ยอดขึ้นเรือเพิ่มจากรอบก่อน (กดเช็คอิน หรือมีคนเช็คอินจากเครื่องอื่นแล้วหน้ารีเฟรช) → ตัวเลขเด้ง */
     var _bk=_pckDate+'|'+k, _pv=_PCK_BUMP_LAST[_bk];
     if(_pv!=null && a.onP>_pv) _PCK_BUMP_Q.push(k);
@@ -22671,6 +22678,16 @@ function pckBoatTabs(all, part){
   if(part==='jobs') return '<span class="pkh-jobs">'+jobs+'</span>';
   if(part==='tabs') return h+'</div>';
   return h+jobs+'</div>';
+}
+/* §pckOvnChip (2026-12-03) · owner "ขึ้นต่อกับ Popup ตัวเลข OVN ต่อด้วยจำนวน แต่ไม่ต้องให้ใหญ่มาก · OVN มีทั้งส่ง และรับกลับ"
+   out = ออกวันนี้ค้างเกาะ (รวมอยู่ในยอด /ทั้งหมด แล้ว) · back = รับกลับจากเกาะวันนี้ (ไม่อยู่ในยอด) · ไม่มีทั้งคู่ = ไม่ขึ้น */
+function pckOvnTag(out, back){
+  if(!(out>0) && !(back>0)) return '';
+  var tip=[]; if(out>0) tip.push('ส่งไปค้างเกาะ '+out+' คน (รวมในยอดแล้ว)'); if(back>0) tip.push('รับกลับจากเกาะ '+back+' คน');
+  /* owner เลือกแบบ A (ลูกศร) · "ส่งกับ รับ แยกสีกันอีก" → ส่ง ฟ้า · รับ ส้ม */
+  return '<span class="pck-ovn" title="'+tip.join(' · ')+'">OVN'
+    +(out>0?(' <em class="o">&#8599;'+out+'</em>'):'')
+    +(back>0?(' <em class="r">&#8601;'+back+'</em>'):'')+'</span>';
 }
 // §ovnCard · หัวกลุ่ม "รถที่พากลับ" ของบล็อกรับกลับ
 //   ขากลับไม่มีการเช็คอินรถ ตัวเลข "เช็คอินรถแล้ว x/y" ของหัวปกติจึงไม่มีความหมาย
@@ -23861,10 +23878,14 @@ function pckHeadCSS(){
   +H+' .pck-btab-d .pck-bdg i{font-style:normal;font-family:\'DM Mono\',monospace;font-size:10.5px;font-weight:400;color:#8A8A82}'
   +H+' .pck-btab-d .pck-bdg.full{background:#DCFCE7 !important;border-color:#86D7A4;color:#15803D !important}'
   +H+' .pck-btab-d .pck-bdg.full i{color:#15803D}'
-  /* §pckOvnChip · ป้ายค้างเกาะในชิปเรือ · ม่วงกลางคืนอ่อน ไม่แย่งสายตาจากยอดขึ้นเรือ */
-  +H+' .pck-btab-d .pck-ovn{display:inline-flex;align-items:center;gap:2px;padding:0 7px;border-radius:999px;background:#EDE9FE;color:#5B21B6;'
-    +'font-family:\'DM Sans\',sans-serif;font-variant-numeric:tabular-nums;font-size:10.5px !important;font-weight:800;line-height:16px;flex:none}'
-  +H+' .pck-btab-d.on .pck-ovn{background:rgba(255,255,255,.88);color:#5B21B6}'
+  /* §pckOvnChip · OVN ต่อท้ายในป้ายตัวเลข · ตัวเล็ก ม่วงกลางคืน · คั่นด้วยเส้นบาง */
+  +H+' .pck-btab-d .pck-ovn{margin-left:5px;padding-left:5px;border-left:1px solid #E7E4DC;font-family:\'DM Sans\',sans-serif;font-variant-numeric:tabular-nums;'
+    +'font-size:10px;font-weight:800;letter-spacing:.1px;color:#8A8A82;white-space:nowrap;align-self:center}'
+  +H+' .pck-btab-d .pck-ovn em{font-style:normal}'
+  +H+' .pck-btab-d .pck-ovn em.o{color:#1683C7}'
+  +H+' .pck-btab-d .pck-ovn em.r{color:#EA580C}'
+  +H+' .pck-btab-d .pck-ovn-sp{visibility:hidden;flex:none;margin-left:-2px}'
+  +H+' .pck-btab-d .pck-ovn-sp .pck-ovn{border-left:0;margin-left:0;padding-left:8px}'
   +H+' .pkh-boats .pck-joball{width:23px !important;height:23px !important;font-size:11px !important;margin:0 !important}'
   /* ══ §pckProgBt · แผงโปรแกรมใช้จังหวะเดียวกับการ์ด Programmes ของ By trip ══
      สองหน้านี้อ่านข้อมูลชุดเดียวกัน คนเดินไปมาระหว่างสองหน้าตลอดวัน
@@ -24734,7 +24755,7 @@ function _renderPierCheckinBody(host, date, _pf0){
         dayHtml:pckDayBar(date, kpi, pills.total,
           (pills.lost>0?('เดินทางจริง · จอง '+pills.booked+' หาย '+pills.lost)
                        :(pills.dA+'A·'+pills.dC+'C·'+pills.dI+'I·'+pills.dF+'F'))),
-        boatsHtml:pckBoatTabs(all,'tabs'),
+        boatsHtml:pckBoatTabs(all,'tabs',ovnAll),
         jobsHtml:pckBoatTabs(all,'jobs'),
         allBoatHtml:pckBoatTabs(all,'all'),
         searchHtml:pckFilterBar(all, cnt, nHidden, 'search'),
