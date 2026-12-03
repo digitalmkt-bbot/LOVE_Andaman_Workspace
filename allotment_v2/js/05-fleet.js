@@ -30005,7 +30005,8 @@ function flRenderWork(){
       +(rep.length?('<div class="flw-grp"><b>'+flwT('Reported · no job yet')+'</b><span>'+flwT('decide: open a job, quick fix, or dismiss')+'</span></div>'+rep.map(rowH).join('')):'')
       +(parkL.length?('<div class="flw-grp"><b>'+flwT('Parked on purpose')+'</b><span>'+flwT('not repair work · not counted as silent')+'</span></div>'+parkL.map(rowH).join('')):'')
       +(doneL.length?('<div class="flw-grp"><b>'+flwT('Done · last 30 days')+'</b><span>'+flwT('finished jobs stay here a month so photos can still be added')+'</span>'
-          +'<a style="margin-left:auto" data-v="fl-maintenance" onclick="flNavGo(this.dataset.v)">'+flwT('All finished jobs')+' &rsaquo;</a></div>'+doneL.map(rowH).join('')):'');
+          +'<span class="mono" style="margin-left:auto;color:#3E4658">'+flwSumH(doneL,sum(doneL))+'</span>'   /* §flwCostPend · ยอดรวมงานที่ปิดแล้ว */
+          +'<a style="margin-left:12px" data-v="fl-maintenance" onclick="flNavGo(this.dataset.v)">'+flwT('All finished jobs')+' &rsaquo;</a></div>'+doneL.map(rowH).join('')):'');
     list=list.concat(parkL);
     mid='<div class="flw-card"><div style="display:flex;align-items:center;gap:12px;padding:14px 18px 12px;border-bottom:1px solid #ECEBE6">'
         +flwAv(b,40)+'<div style="min-width:0"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:21px;font-weight:700">'+E(cur.name)+'</span>'
