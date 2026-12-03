@@ -14164,7 +14164,12 @@ function bopDCSS(){ var H='#bopd-root'; return '<style id="bopd-css">'
  +H+' .rw.oos .cl{flex-direction:row;flex-wrap:wrap;align-content:flex-start}'
  +H+' .cl.cz{background:repeating-linear-gradient(45deg,#F7F7F5 0 5px,#fff 5px 10px);margin:3px}'
  +H+' .cl.over{background:#EEF4FF;box-shadow:inset 0 0 0 2px #1D4ED8}'+H+' .cl.over.bad{background:#FDECEC;box-shadow:inset 0 0 0 2px #DC2626}'
- +H+' .cl .ad{display:none;align-items:center;justify-content:center;min-height:30px;border:1.5px dashed #A7C4E8;border-radius:9px;color:#5B7BA6;font-size:11px;font-weight:700;background:rgba(238,244,255,.55)}'
+/* §bopAdFloat (2026-12-03) · owner: "พอจะลาก หน้าจอขยาย ขึ้น" · แถบ "+ เพิ่มเรือ" เคยแทรกต่อท้ายชิป (สูง 30px)
+    ทุกช่องที่มีเรือของวันนั้น → ทุกแถวสูงขึ้นทันทีที่เริ่มลาก ทั้งกระดานยืดและเลื่อนหนีเมาส์
+    ตอนนี้แถบลอยทับขอบล่างของช่อง (position:absolute) ไม่กินที่ · ชี้แล้วแถบสูงขึ้นทับชิป ไม่ดันแถว */
+ +H+' .cl{position:relative}'
+ +H+' .cl .ad{display:none;position:absolute;left:5px;right:5px;bottom:2px;z-index:2;height:15px;align-items:center;justify-content:center;border:1.5px dashed #A7C4E8;border-radius:7px;color:#5B7BA6;font-size:10px;font-weight:700;line-height:1;background:rgba(244,248,255,.94);transition:height .1s}'
+ +H+' .cl .ad.on.over{height:20px;font-size:11px}'
  +H+' .cl .ad.on{display:flex}'+H+' .cl .ad.over{border-color:#1D4ED8;background:#EEF4FF;color:#1D4ED8}'+H+' .cl .ad.over.bad{border-color:#DC2626;background:#FDECEC;color:#B91C1C}'
  +H+' .dt{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}'
  +H+' .ch{position:relative;display:flex;align-items:center;gap:5px;background:#fff;border:1px solid #E1E6EE;border-radius:9px;padding:5px 7px 9px 4px;font-size:11.5px;box-shadow:0 1px 2px rgba(15,27,61,.05);min-width:0}'
