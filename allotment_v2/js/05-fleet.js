@@ -20635,6 +20635,7 @@ function flRenderMaintDetailPink(){
       <div style="display:flex;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end">
         ${m.status==='pending'?`<button type="button" class="fj-btn pri" onclick="flMaintStart('${m.id}')">▶ Start</button>`:''}
         ${m.status==='inprogress'?`<button type="button" class="fj-btn ok" onclick="flMaintOpenCloseModal('${m.id}')">✓ Close job</button>`:''}
+        ${(m.status==='done'&&m.outcome!=='decommission'&&(typeof flBoardCanEdit!=='function'||flBoardCanEdit()))?`<button type="button" class="fj-btn" title="ปิดงานผิด? เปิดกลับเป็นกำลังซ่อม" onclick="flMaintReopenAsk('${m.id}')">↻ เปิดงานกลับ</button>`:''}
         <button type="button" class="fj-btn" onclick="FLW.boat='${fjE(m.boatId||'')}';FLW.item='${m.status==='done'?'dn:':'mj:'}${fjE(m.id)}';FLW.stage=-1;${m.status==='done'?"FLW.bf='all';":''}flNavGo('fl-work')">Open in Fleet Work</button>
         ${m.status!=='done'?`<button type="button" class="fj-btn" title="${m.pinned?'Unpin':'Pin to top'}" style="width:34px;padding:0;justify-content:center;${m.pinned?'background:#FBEBD3;border-color:#F5C77E':''}" onclick="flMaintTogglePin('${m.id}',event)">📌</button>`:''}
       </div>
@@ -28852,6 +28853,24 @@ function flJobTitleEdit(id, btn){
   bs[0].onclick=save; bs[1].onclick=cancel;
   inp.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); save(); } else if(e.key==='Escape'){ e.preventDefault(); cancel(); } };
   inp.focus(); try{ inp.select(); }catch(_){}
+}
+/* §mjReopen (2026-12-03) · "↻ เปิดงานกลับ" on a closed job's page: a job closed by mistake goes back to in progress.
+   Asks first (app modal), then flMaintReopen; the ops adapter 24-ops-fleet-jobs.js wraps that to POST …/jobs/{id}/reopen. */
+function flMaintReopenAsk(id){
+  if(typeof flBoardCanEdit==='function' && !flBoardCanEdit()) return;
+  var m=(typeof FL_MAINT!=='undefined'?FL_MAINT:[]).filter(function(x){ return x&&x.id===id; })[0]; if(!m || m.status!=='done') return;
+  var msg='งานจะกลับเป็น "กำลังซ่อม" · ชิ้นส่วนในงานกลับเป็นสถานะซ่อม · Incident ที่ปิดตามไปจะเปิดกลับ · สถานะเรือไม่เปลี่ยน (ถ้าเรือต้องหยุด ให้ตั้งสถานะเรือในงานเอง)';
+  var go=function(){ flMaintReopen(id); };
+  if(typeof bookingV2ConfirmModal==='function') bookingV2ConfirmModal({ title:'เปิดงาน '+(m.no||'')+' กลับ?', message:msg, okText:'เปิดงานกลับ', cancelText:'ยกเลิก', onConfirm:go });
+  else if(confirm('เปิดงาน '+(m.no||'')+' กลับ?\n'+msg)) go();
+}
+/* legacy (browser-only) · the ops adapter saves it on the server */
+function flMaintReopen(id){
+  var m=(typeof FL_MAINT!=='undefined'?FL_MAINT:[]).filter(function(x){ return x&&x.id===id; })[0]; if(!m || m.status!=='done') return null;
+  m.status=m.startDate?'inprogress':'pending'; m.endDate=null; m.outcome=null; m.closeNote=null;
+  if(typeof flSave==='function') flSave();
+  if(typeof flRenderMaintDetailPink==='function') flRenderMaintDetailPink();
+  return m;
 }
 /* legacy (browser-only) · ops adapter 24-ops-fleet-jobs.js wraps this to save on the server */
 function flJobSaveTitle(id, v){

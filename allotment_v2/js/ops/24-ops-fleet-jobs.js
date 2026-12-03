@@ -1105,6 +1105,23 @@
     }).catch(function(e){ O.fail('Could not save the job name', e); return null; });
   });
 
+  /* §mjReopen (2026-12-03) · "↻ เปิดงานกลับ": POST …/jobs/{id}/reopen. The server puts the job back to in progress, its parts back to
+     fixing (dropping the close's line in their log) and its incident open; the boat stays as it is. Then the same refetch as a close. */
+  wrap('flMaintReopen', function(orig, id){
+    if(typeof window.flBoardCanEdit === 'function' && !window.flBoardCanEdit()) return null;
+    var m = listJobs().find(function(x){ return x && x.id === id; }); if(!m) return null;
+    return O.queue(function(){ return O.post('/v1/fleet/jobs/' + enc(id) + '/reopen', {}); }).then(function(res){
+      upsertJob(res);
+      return refetchAll(m.boatId).then(function(){
+        O.wrote('fleet-job-reopen');
+        redrawJobs();
+        if(typeof window.flRenderMaintDetailPink === 'function') try{ window.flRenderMaintDetailPink(); }catch(_){}
+        if(typeof window.flShowToast === 'function') window.flShowToast((m.no || '') + ' · เปิดงานกลับแล้ว');
+        return res;
+      });
+    }).catch(function(e){ O.fail('Could not reopen the maintenance job', e); return null; });
+  });
+
   wrap('flBoardPark', function(orig){
     var m = window._flBoardCur ? window._flBoardCur() : null;
     if(!m || !window.flBoardCanEdit()) return null;
