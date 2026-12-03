@@ -1208,3 +1208,16 @@ html[data-sb-theme="dark"] .sb-menu-search button{ background:rgba(255,255,255,.
 
 /* §mobBrandScroll · ไม่พิมพ์ชื่อแบรนด์ลงกระดาษ (กระดาษ A4 แคบกว่า 820px จึงเข้า media ของมือถือด้วย) */
 @media print{ .main::before{display:none !important} }
+
+/* ==== sb-profile-2row ==== */
+/* §sbProfile2 (2026-12-03) · the profile header's name was cut to "LOVE…" by the four buttons beside it
+   (TH · pill · theme · ‹ take ~120px of the 226px). Open sidebar only: the avatar and the greeting/name
+   column take the whole first row, the name may wrap to two lines; the buttons drop to a second row,
+   lined up under the name, with ‹ (collapse) at the right end. The collapsed rail is unchanged.
+   Delete this section to revert. */
+.sidebar:not(.sb-collapsed) .sb-profile{ flex-wrap:wrap; row-gap:8px; }
+.sidebar:not(.sb-collapsed) .sb-profile > .sb-avatar + div{ flex:1 1 calc(100% - 43px) !important; }
+.sidebar:not(.sb-collapsed) .sb-name{ white-space:normal; overflow:hidden; text-overflow:clip;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-height:1.15; overflow-wrap:anywhere; }
+.sidebar:not(.sb-collapsed) .sb-profile > .sb-lang{ margin-left:43px; }
+.sidebar:not(.sb-collapsed) .sb-profile > .sb-toggle{ margin-left:auto; }
