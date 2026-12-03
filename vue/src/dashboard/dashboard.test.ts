@@ -40,28 +40,36 @@ describe('todo', () => {
   });
 });
 
-describe('pierRows', () => {
-  it('adds route rows by pier, skips closed routes and unknown piers, counts ready boats out', () => {
-    const a = answer({
-      routes: [route('pp', 100, 40), route('sm', 200, 150), route('rn', 50, 0, 'closed'), route('xx', 30, 10)],
-      boats: [boat('b1', 'pp', 50, 20), boat('b2', 'pp', 50, 20), boat('b3', 'sm', 200, 150), boat('b4', 'sm', 40, 0, 'fixing'), boat('b5', 'rn', 50, 0)],
-    });
-    expect(pierRows(a, cat).map((p) => [p.id, p.boats, p.cap, p.booked, p.free, p.pct])).toEqual([
-      ['tublamu', 1, 200, 150, 50, 75],
-      ['panwa', 2, 100, 40, 60, 40],
+describe('boatRows · legacy spread (parity round 9)', () => {
+  const dep = (boat_id: string, route_id: string, o: Record<string, unknown> = {}) => ({ boat_id, route_id, service_date: '2026-12-03', ...o });
+  const own = { b1: { name: 'Bravo', cap: 30 }, b2: { name: 'Alpha', cap: 50 }, b3: { name: 'Okeanos', cap: 40 }, b4: { name: 'Fix', cap: 40 },
+    b5: { name: 'Closed', cap: 50 }, b6: { name: 'Charter', cap: 20 }, b7: { name: 'Rescue', cap: 10 } };
+  const a = answer({
+    routes: [route('pp', 100, 70), route('sm', 120, 45), route('rn', 50, 9, 'closed')],
+    boats: [boat('b1', 'pp', 31, 0), boat('b2', 'pp', 50, 0), boat('b3', 'sm', 40, 0), boat('b4', 'sm', 40, 0, 'fixing'), boat('b5', 'rn', 50, 0), boat('b6', 'sm', 20, 0)],
+  });
+  const deps = [dep('b1', 'pp'), dep('b2', 'pp'), dep('b4', 'sm'), dep('b3', 'sm'), dep('b6', 'sm', { charter_booking_id: 'bk1' }), dep('b5', 'rn'),
+    dep('b7', 'sm', { rescue_for: 'b4' }), dep('zz', 'pp'), dep('b2', 'pp', { service_date: '2026-12-04' })];
+  const rows = boatRows(a, cat, deps, own);
+  it('fills the sold seats of each route into its boats in deployment order, own seats; charter 0; fixing, closed and unknown boats out', () => {
+    expect(rows.map((r) => [r.name, r.cap, r.booked, r.free, r.pct])).toEqual([
+      ['Bravo', 30, 30, 0, 100],           // pp: 70 sold → Bravo 30 (its own 30 seats, not the day's 31) …
+      ['Okeanos', 40, 40, 0, 100],         // sm: 45 sold → Okeanos 40 (Fix is in the shop) …
+      ['Alpha', 50, 40, 10, 80],           // … then Alpha the 40 left
+      ['Rescue', 10, 5, 5, 50],            // … a rescue boat takes the rest, as legacy's 'rescue' cell does
+      ['Charter', 20, 0, 20, 0],           // a charter cell counts 0
+    ]);
+    expect(rows[0]).toMatchObject({ tone: '#A32D2D', pier: 'VP', pierId: 'panwa', color: '#123', badge: 'BR' });
+  });
+  it('the pier block adds the boats out up', () => {
+    expect(pierRows(rows).map((p) => [p.id, p.boats, p.cap, p.booked, p.free, p.pct])).toEqual([
+      ['tublamu', 3, 70, 45, 25, 64],
+      ['panwa', 2, 80, 70, 10, 88],
     ]);
   });
-});
-
-describe('boatRows', () => {
-  it('lists ready boats out, fullest first, with route colour and pier', () => {
-    const a = answer({ routes: [route('pp', 100, 80), route('rn', 50, 0, 'closed')],
-      boats: [boat('Alpha', 'pp', 50, 20), boat('Bravo', 'pp', 50, 49), boat('Cee', 'rn', 50, 0), boat('Dee', null, 0, 0)] });
-    const rows = boatRows(a, cat);
-    expect(rows.map((r) => [r.name, r.free, r.pct, r.tone, r.pier, r.color, r.route, r.badge])).toEqual([
-      ['Bravo', 1, 98, '#A32D2D', 'VP', '#123', 'PP', 'BR'],
-      ['Alpha', 30, 40, '#0C6B47', 'VP', '#123', 'PP', 'AL'],
-    ]);
+  it('ties keep deployment order', () => {
+    const r2 = boatRows(answer({ routes: [route('pp', 100, 0)], boats: [] }), cat, [dep('b2', 'pp'), dep('b1', 'pp')], own);
+    expect(r2.map((r) => r.name)).toEqual(['Alpha', 'Bravo']);
   });
 });
 

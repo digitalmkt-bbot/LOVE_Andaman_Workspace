@@ -2,10 +2,11 @@
    GET /v1/dashboard?date=D&mode=day&include=rolling_month,rolling_year   the day, with its 30-day and 12-month windows (§vueD2)
    GET /v1/dashboard?date=D-1&mode=day                                    yesterday, bare: its booked seats only (§vueD2)
    GET /v1/bookings/daily-counts?from=D-59&to=D                           bookings and pax made per day (header chip, Bookings / day)
-   GET /v1/routes · GET /v1/boats                                         names, piers, colours */
+   GET /operations/deployments?from=D&to=D                                the boats out, in Boat Operation's order (§vueD1b)
+   GET /v1/routes · GET /v1/boats                                         names, piers, colours, each boat's own seats */
 import { defineStore } from 'pinia';
 import { api, todayTh } from '../core/api';
-import { shiftDay, type CatRoute } from './dashboard';
+import { shiftDay, type CatRoute, type DashDeployment } from './dashboard';
 import type { DayWithSeries, OvMode } from './overview';
 
 type State = 'idle' | 'loading' | 'ready' | 'failed';
@@ -22,7 +23,9 @@ export const useDashboard = defineStore('dashboard', {
     /** date → the 60 days of counts ending on it */
     counts: {} as Record<string, Counts>,
     routes: null as CatRoute[] | null,
-    boats: null as Record<string, string> | null,
+    boats: null as Record<string, { name: string; cap: number }> | null,
+    /** date → that day's deployments, in the server's order */
+    deps: {} as Record<string, DashDeployment[]>,
     /** Bookings overview period (legacy window._dashBkMode) and Bookings / day range (window._dashBkDayRange) */
     ovMode: 'day' as OvMode,
     bdRange: 7 as 7 | 30,
@@ -33,6 +36,8 @@ export const useDashboard = defineStore('dashboard', {
     dayCounts: (s): Counts => s.counts[s.date] ?? {},
     madeToday(): number { return this.dayCounts[this.date]?.bk ?? 0; },
     yesterday: (s): number | null => s.yBooked[s.date] ?? null,
+    dayDeps: (s): DashDeployment[] => s.deps[s.date] ?? [],
+    boatNames: (s): Record<string, string> => Object.fromEntries(Object.entries(s.boats ?? {}).map(([id, b]) => [id, b.name])),
   },
   actions: {
     setDate(ds: string) {
@@ -67,13 +72,18 @@ export const useDashboard = defineStore('dashboard', {
           this.counts[ds] = m;
         }).catch((e) => { console.warn('[laVue] daily-counts failed', e); }));
       }
+      if (fresh || !this.deps[ds]) {
+        jobs.push(api.get<{ deployments?: DashDeployment[] }>('/operations/deployments', { from: ds, to: ds }).then((j) => {
+          this.deps[ds] = (j?.deployments ?? []).filter((d) => d.service_date === ds);
+        }).catch((e) => { console.warn('[laVue] deployments failed', e); }));
+      }
       if (!this.routes) {
         jobs.push(api.get<{ routes?: CatRoute[] }>('/v1/routes').then((j) => { this.routes = j?.routes ?? []; })
           .catch((e) => { console.warn('[laVue] routes failed', e); }));
       }
       if (!this.boats) {
-        jobs.push(api.get<{ boats?: { id: string; name?: string }[] }>('/v1/boats').then((j) => {
-          this.boats = Object.fromEntries((j?.boats ?? []).map((b) => [b.id, b.name || b.id]));
+        jobs.push(api.get<{ boats?: { id: string; name?: string; capacity?: number | null }[] }>('/v1/boats').then((j) => {
+          this.boats = Object.fromEntries((j?.boats ?? []).map((b) => [b.id, { name: b.name || b.id, cap: +(b.capacity ?? 0) || 0 }]));
         }).catch((e) => { console.warn('[laVue] boats failed', e); }));
       }
       await Promise.all(jobs);
