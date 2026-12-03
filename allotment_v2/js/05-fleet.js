@@ -15565,10 +15565,11 @@ var _LA_SLIP=null;
 function laSlipUrl(s){ return laOpsAttachments.viewUrl((s&&s.id)||''); }
 function laSlipIsImg(s){ return /^image\//i.test(String((s&&s.mime)||'')); }
 /* list = [{id,name,mime}] · title = ป้ายบอกว่าสลิปของก้อนเงินไหน */
-function laSlipView(list, title, i){
+/* opt.pdfInline (§bkDocsView 2026-12-03): show a PDF inside the popup (booking Attached documents) instead of a new-tab button */
+function laSlipView(list, title, i, opt){
   var L=(Array.isArray(list)?list:[list]).filter(function(s){ return s && s.id; });
   if(!L.length){ alert('ยังไม่มีสลิปแนบไว้ในรายการนี้'); return; }
-  _LA_SLIP={ list:L, title:String(title||''), i:Math.max(0, Math.min(L.length-1, +i||0)) };
+  _LA_SLIP={ list:L, title:String(title||''), i:Math.max(0, Math.min(L.length-1, +i||0)), pdfInline:!!(opt&&opt.pdfInline) };
   var ov=document.getElementById('la-slipview');
   if(!ov){
     ov=document.createElement('div'); ov.id='la-slipview';
@@ -15607,7 +15608,10 @@ function laSlipRender(){
     +'font-size:19px;cursor:pointer;flex:0 0 auto">'+ch+'</button>'; };
   /* รูปโชว์ในหน้าเดียวกันเลย · PDF กับไฟล์อื่นให้เปิดแท็บใหม่
      iframe PDF ในโอเวอร์เลย์เล็ก ๆ อ่านไม่ออกอยู่ดี แท็บใหม่ได้ตัวอ่านเต็มของเบราว์เซอร์ */
-  var body = laSlipIsImg(s)
+  var isPdf=/pdf/i.test(String(s.mime||''))||/\.pdf$/i.test(String(s.name||''));
+  var body = (S.pdfInline && isPdf)
+    ? '<iframe src="'+esc(url)+'" title="'+esc(s.name||'file')+'" style="width:min(1000px,86vw);height:78vh;border:none;border-radius:10px;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.5)"></iframe>'
+    : laSlipIsImg(s)
     ? '<img src="'+esc(url)+'" alt="'+esc(s.name||'slip')+'" '
       +'style="max-width:86vw;max-height:74vh;object-fit:contain;border-radius:10px;background:#fff;'
       +'box-shadow:0 10px 40px rgba(0,0,0,.5)">'
@@ -30005,7 +30009,8 @@ function flRenderWork(){
       +(rep.length?('<div class="flw-grp"><b>'+flwT('Reported · no job yet')+'</b><span>'+flwT('decide: open a job, quick fix, or dismiss')+'</span></div>'+rep.map(rowH).join('')):'')
       +(parkL.length?('<div class="flw-grp"><b>'+flwT('Parked on purpose')+'</b><span>'+flwT('not repair work · not counted as silent')+'</span></div>'+parkL.map(rowH).join('')):'')
       +(doneL.length?('<div class="flw-grp"><b>'+flwT('Done · last 30 days')+'</b><span>'+flwT('finished jobs stay here a month so photos can still be added')+'</span>'
-          +'<a style="margin-left:auto" data-v="fl-maintenance" onclick="flNavGo(this.dataset.v)">'+flwT('All finished jobs')+' &rsaquo;</a></div>'+doneL.map(rowH).join('')):'');
+          +'<span class="mono" style="margin-left:auto;color:#3E4658">'+flwSumH(doneL,sum(doneL))+'</span>'   /* §flwCostPend · ยอดรวมงานที่ปิดแล้ว */
+          +'<a style="margin-left:12px" data-v="fl-maintenance" onclick="flNavGo(this.dataset.v)">'+flwT('All finished jobs')+' &rsaquo;</a></div>'+doneL.map(rowH).join('')):'');
     list=list.concat(parkL);
     mid='<div class="flw-card"><div style="display:flex;align-items:center;gap:12px;padding:14px 18px 12px;border-bottom:1px solid #ECEBE6">'
         +flwAv(b,40)+'<div style="min-width:0"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:21px;font-weight:700">'+E(cur.name)+'</span>'

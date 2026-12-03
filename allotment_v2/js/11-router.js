@@ -42,6 +42,7 @@
   var TAB_OK = ['cal','bytrip','all','locks','approvals','cancel'];
   var RX_DATE = /^\d{4}-\d{2}-\d{2}$/;
   var RX_ROUTE = /^[A-Za-z0-9_-]{1,40}$/;
+  var RX_DETAIL = /^[A-Za-z0-9_.:-]{1,80}$/;   // §vcBack · a booking id (BK-…, b2c_LOV-…, lg_…)
 
   var booted = false;          // until boot, URL writes replace (no junk history entries)
   var applying = false;        // inside go() · syncs must not push
@@ -83,17 +84,18 @@
         if(b.tab && b.tab !== 'cal') r.params.tab = b.tab;
         if(b.tab === 'bytrip' && b.filterDate) r.params.date = b.filterDate;
         if(b.filterRoute) r.params.route = b.filterRoute;
+        if(b.detailId && RX_DETAIL.test(String(b.detailId))) r.params.detail = String(b.detailId);   // §vcBack
       }
     }
     return r;
   }
 
-  function write(hash, push){
+  function write(hash, push, st){
     if(hash === location.hash) return;
     var url = location.pathname + location.search + hash;
     try{
-      if(push && booted && !applying) history.pushState(null, '', url);
-      else history.replaceState(null, '', url);
+      if(push && booted && !applying) history.pushState(st || null, '', url);
+      else history.replaceState((st && !st.fresh) ? st : null, '', url);   // §vcBack · a fresh mark only on an entry of its own
     }catch(_){}
   }
 
@@ -119,6 +121,16 @@
       date: (p.date && RX_DATE.test(p.date)) ? p.date : undefined,
       route: (p.route && RX_ROUTE.test(p.route)) ? p.route : null
     });
+    /* §vcBack · Forward (or a reload) onto an open booking · the ops layer reads it from the server if this browser lacks it.
+       A pier-scoped login only gets a booking of its own pier (same check as bookingV2OpenDetail) */
+    if(p.detail && RX_DETAIL.test(p.detail)){
+      var ok = true;
+      try{ if(typeof laPierScoped === 'function' && laPierScoped()){
+        var x = (typeof SB_BOOKINGS !== 'undefined' ? SB_BOOKINGS : []).find(function(q){ return q && q.id === p.detail; });
+        ok = !!(x && typeof laBkOk === 'function' && laBkOk(x));
+      } }catch(_){ ok = false; }
+      if(ok) b.detailId = p.detail;
+    }
   }
 
   /* open the page a route names · false if it can't (unknown / not allowed) */
@@ -130,10 +142,16 @@
     applying = true;
     try{
       var cur = current();
+      var wasDetail = !!(bk() && bk().detailId);   // §vcBack
       if(r.view === 'booking') applyBookingParams(r.params);
       var same = cur && cur.view === r.view && el.classList.contains('active');
       // same page, only booking params changed → re-render in place, don't reset the page
-      if(same && r.view === 'booking' && typeof window.bookingV2Render === 'function') window.bookingV2Render();
+      if(same && r.view === 'booking' && typeof window.bookingV2Render === 'function'){
+        window.bookingV2Render();
+        /* §vcBack · Back out of a booking → the list goes back to the row it was opened from */
+        if(wasDetail && !bk().detailId && typeof window.bookingV2ListBack === 'function') window.bookingV2ListBack();
+        else if(bk().detailId && !wasDetail){ try{ document.querySelector('main') && document.querySelector('main').scrollTo({top:0}); window.scrollTo({top:0}); }catch(_){} }
+      }
       else if(!same) window.nav(el);
     }catch(e){ try{ console.error('[router] go failed:', e); }catch(_){} }
     finally{ applying = false; }
@@ -179,7 +197,13 @@
           var was = parse(), r = current();
           var tabWas = (was && was.view === 'booking') ? (was.params.tab || 'cal') : null;
           var tabNow = (r && r.params.tab) || 'cal';
-          write(build(r), tabWas !== tabNow);
+          /* §vcBack · opening a booking is its own history entry, so the browser's Back closes it (back to the list, same
+             place) instead of leaving the Booking tab. history.state.laDetail marks that entry for "Back to list". */
+          var dWas = (was && was.view === 'booking') ? (was.params.detail || '') : '';
+          var dNow = (r && r.params.detail) || '';
+          var openD = !!dNow && dNow !== dWas && !dWas;
+          var keepSt = (dNow && history.state && history.state.laDetail === dNow) ? { laDetail: dNow } : null;
+          write(build(r), tabWas !== tabNow || openD, dNow ? (openD ? { laDetail: dNow, fresh: 1 } : keepSt) : null);
         }
       }catch(_){} }
     };
