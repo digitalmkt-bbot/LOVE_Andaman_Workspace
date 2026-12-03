@@ -12,7 +12,7 @@ function load(opts = {}) {
   const O = {
     enabled: () => opts.enabled !== false,
     today: () => '2026-10-13',
-    onWrite: () => {},
+    onWrite: (fn) => { (opts.onWrite || (() => {}))(fn); },
     wrote: (k) => writes.push(k),
     fail: () => {},
     loadingHtml: () => 'loading',
@@ -26,7 +26,7 @@ function load(opts = {}) {
   const window = { laOps: O, _px: { date: '2026-10-12', pier: '', tab: 'd', an: 47, mon: '2026-10' }, _ct: { pid: '' } };
   window.ctRead = () => 'legacy-read';
   window.ctWrite = () => { calls.push(['legacy-write']); };
-  window.renderTripPL = () => {};
+  window.renderTripPL = opts.render || (() => {});
   window.ctRender = () => {};
   window.pxDay = () => 'legacy-day';
   window.pxTrip = () => 'legacy-trip';
@@ -36,7 +36,7 @@ function load(opts = {}) {
   window.pxRan = () => 'legacy-ran';
   window.pxOvSave = () => 'legacy-override';
   const alerts = [];
-  const ctx = { window, console, document: { getElementById: () => null }, Number, String, Object, Array, JSON, Date, Promise, Math, encodeURIComponent, setTimeout, isFinite, confirm: () => true, alert: (m) => alerts.push(m) };
+  const ctx = { window, console, document: opts.document || { getElementById: () => null }, Number, String, Object, Array, JSON, Date, Promise, Math, encodeURIComponent, setTimeout, isFinite, confirm: () => true, alert: (m) => alerts.push(m) };
   vm.runInNewContext(SOURCE, ctx);
   return { window, calls, writes, alerts, c: window.__laOpsCostingCompat };
 }
@@ -273,4 +273,46 @@ test('close and ran post to the server trip-actuals commands', async () => {
   assert.ok(writes.includes('trip-pl'));
   await window.pxRan('b1');
   assert.ok(calls.find((x) => x[1] === '/v1/trip-actuals/2026-10-12/b1/ran'));
+});
+
+test('§plQuiet: a write by anyone keeps the open Trip P&L on screen, reads again in the background, then draws once', async () => {
+  const hooks = [];
+  const host = { innerHTML: '', get firstChild(){ return this.innerHTML ? {} : null; }, querySelector(){ return /loading/.test(this.innerHTML) ? {} : null; } };
+  let draws = 0;
+  const { window, calls } = load({
+    onWrite: (fn) => hooks.push(fn),
+    document: { getElementById: (id) => id === 'trippl-host' ? host : null },
+    get: (p, q) => ({ date: q.date, trips: [serverTrip] }),
+    render: () => { draws += 1; host.innerHTML = 'page ' + draws; },
+  });
+  window.pxCSS = () => ''; window.pxBar = () => '';
+  let free = null; window.laOps.whenFree = (fn) => { free = fn; };
+  const reads = () => calls.filter((x) => x[1] === '/v1/reports/trip-pl').length;
+
+  const first = window.renderTripPL();
+  assert.match(host.innerHTML, /loading/, 'a first open shows the loading line');
+  await first;
+  assert.equal(host.innerHTML, 'page 1');
+
+  hooks.forEach((h) => h('remote:booking'));               // someone saves somewhere
+  assert.equal(window.pxDay('2026-10-12', '').length, 1, 'the cached day is kept, only marked stale');
+  const again = window.renderTripPL();
+  assert.equal(host.innerHTML, 'page 1', 'the page is not swapped for the loading line');
+  await again;
+  assert.equal(reads(), 2, 'the day is read again');
+  assert.equal(host.innerHTML, 'page 1', 'no draw while the person may be typing');
+  free();                                                   // whenFree: nobody is typing
+  assert.equal(host.innerHTML, 'page 2', 'drawn once with the new answer');
+
+  hooks.forEach((h) => h('remote:booking'));
+  window.laOps.get = () => Promise.reject(new Error('down'));
+  await window.renderTripPL();
+  assert.equal(host.innerHTML, 'page 2', 'a failed background read keeps the page');
+
+  window.laOps.get = (p, q) => { calls.push(['GET', p, q]); return Promise.resolve({ date: q.date, trips: [] }); };
+  window._px.date = '2026-10-13';                           // a new day is a new choice: loading line is right
+  const other = window.renderTripPL();
+  assert.match(host.innerHTML, /loading/);
+  await other;
+  assert.equal(host.innerHTML, 'page 3');
 });
