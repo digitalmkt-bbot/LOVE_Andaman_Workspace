@@ -13956,7 +13956,7 @@ function bopDDragStart(ev, d, bid){
   _bopDDrag={ d:d, bid:bid };
   try{ ev.dataTransfer.effectAllowed='move'; ev.dataTransfer.setData('text/plain', bid); }catch(_){}
   setTimeout(function(){ var e=ev.target; if(e && e.classList) e.classList.add('src');
-    document.querySelectorAll('#bopd-root .ad[data-d="'+d+'"]').forEach(function(x){ x.classList.add('on'); if(x.parentNode) x.parentNode.classList.add('adon'); }); }, 0);   /* §bopDAdd */
+    document.querySelectorAll('#bopd-root .ad[data-d="'+d+'"]').forEach(function(x){ x.classList.add('on'); }); }, 0);   /* §bopDAdd */
 }
 function bopDDragEnd(ev){
   _bopDDrag=null; bopDTip(null);
@@ -13968,6 +13968,10 @@ function bopDOver(ev){
   var t=bopDTgt(ev.target); if(!t) { bopDTip(null); return; }
   var P=bopDPlan(_bopDDrag, t);
   document.querySelectorAll('#bopd-root .over').forEach(function(x){ if(x!==t.el){ x.classList.remove('over'); x.classList.remove('bad'); } });
+  /* §bopAdHover · "+" เฉพาะช่องที่เมาส์อยู่ · ช่องอื่นเรือเต็มกว้างเหมือนเดิม */
+  var hc=t.el.closest ? t.el.closest('.cl') : null; if(hc && !hc.querySelector('.ad.on')) hc=null;
+  document.querySelectorAll('#bopd-root .cl.adon').forEach(function(x){ if(x!==hc) x.classList.remove('adon'); });
+  if(hc) hc.classList.add('adon');
   if(!P.ok && !P.text){ bopDTip(null); return; }
   ev.preventDefault();
   try{ ev.dataTransfer.dropEffect=P.ok?'move':'none'; }catch(_){}
@@ -14168,10 +14172,11 @@ function bopDCSS(){ var H='#bopd-root'; return '<style id="bopd-css">'
  +H+' .cl.over{background:#EEF4FF;box-shadow:inset 0 0 0 2px #1D4ED8}'+H+' .cl.over.bad{background:#FDECEC;box-shadow:inset 0 0 0 2px #DC2626}'
 /* §bopAdFloat (2026-12-03) · owner: "พอจะลาก หน้าจอขยาย ขึ้น" · แถบ "+ เพิ่มเรือ" เคยแทรกใต้ชิป (สูง 30px) ทุกแถวสูงขึ้นตอนเริ่มลาก
    §bopAdSide (2026-12-03) · owner: แถบลอยทับเรือ "ไม่สวย และตอนจะเอาสลับเรือ สลับยากอีก"
-   ระหว่างลาก ช่องที่มีเรือจะเว้นขวา 28px (ช่องกว้างคงที่ตาม grid · ความสูงไม่เปลี่ยน) แถบ "+" แนวตั้งอยู่ตรงนั้น ไม่ทับชิป · ชิปยังเต็มความสูงให้วางสลับ */
+   ระหว่างลาก ช่องที่มีเรือจะเว้นขวา 28px (ช่องกว้างคงที่ตาม grid · ความสูงไม่เปลี่ยน) แถบ "+" แนวตั้งอยู่ตรงนั้น ไม่ทับชิป · ชิปยังเต็มความสูงให้วางสลับ
+   §bopAdHover (2026-12-03) · owner: "ไม่สวย มันบีบกันเกินไป" → "+" โผล่เฉพาะช่องที่เมาส์ชี้อยู่ (.adon ตั้งใน bopDOver) ช่องอื่นไม่บีบ */
  +H+' .cl{position:relative}'+H+' .cl.adon{padding-right:30px}'
  +H+' .cl .ad{display:none;position:absolute;top:4px;bottom:4px;right:4px;width:22px;z-index:2;align-items:center;justify-content:center;border:1.5px dashed #A7C4E8;border-radius:7px;color:#5B7BA6;font-size:15px;font-weight:700;line-height:1;background:rgba(238,244,255,.7)}'
- +H+' .cl .ad.on{display:flex}'+H+' .cl .ad.over{border-color:#1D4ED8;background:#EEF4FF;color:#1D4ED8}'+H+' .cl .ad.over.bad{border-color:#DC2626;background:#FDECEC;color:#B91C1C}'
+ +H+' .cl.adon .ad.on{display:flex}'+H+' .cl .ad.over{border-color:#1D4ED8;background:#EEF4FF;color:#1D4ED8}'+H+' .cl .ad.over.bad{border-color:#DC2626;background:#FDECEC;color:#B91C1C}'
  +H+' .dt{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}'
  +H+' .ch{position:relative;display:flex;align-items:center;gap:5px;background:#fff;border:1px solid #E1E6EE;border-radius:9px;padding:5px 7px 9px 4px;font-size:11.5px;box-shadow:0 1px 2px rgba(15,27,61,.05);min-width:0}'
  +H+' .ch[draggable=true]{cursor:grab}'+H+' .ch[draggable=true]:hover{border-color:#B9C6D8;box-shadow:0 4px 10px -4px rgba(15,27,61,.25)}'
