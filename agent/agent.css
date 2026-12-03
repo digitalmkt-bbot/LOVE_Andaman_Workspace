@@ -79,7 +79,8 @@ textarea{resize:vertical}
 
 /* ── header ── */
 .top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.8);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
-.top-in{max-width:1220px;margin:0 auto;display:flex;align-items:center;gap:24px;padding:10px 24px}
+/* §agentWide · on computers the page uses the whole width, 20px from each edge */
+.top-in{display:flex;align-items:center;gap:24px;padding:10px 20px}
 .top .logo img{height:36px}
 .tabs{display:flex;gap:4px;flex:1;justify-content:center}
 .tab{font:inherit;font-weight:500;background:none;border:0;padding:9px 18px;border-radius:999px;color:var(--ink2);cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .15s,color .15s}
@@ -91,7 +92,7 @@ textarea{resize:vertical}
 .me-txt{display:flex;flex-direction:column;line-height:1.25;min-width:0}
 .me-txt b{color:var(--ink);font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
 .me-txt small{color:var(--ink3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
-main{max-width:1220px;margin:0 auto;padding:28px 24px 48px}
+main{padding:28px 20px 48px}
 
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
 .page-head h1{font-size:30px;margin:0;line-height:1.2}
@@ -110,7 +111,7 @@ main{max-width:1220px;margin:0 auto;padding:28px 24px 48px}
 .progress li.next{color:var(--navy);background:var(--sea)}
 .progress li.next .pdot{background:var(--navy);color:#fff}
 
-.book-grid{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:22px;align-items:start}
+.book-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(370px,24vw,440px);gap:22px;align-items:start}
 .book-side{position:sticky;top:86px}
 
 /* step cards */
@@ -165,7 +166,7 @@ main{max-width:1220px;margin:0 auto;padding:28px 24px 48px}
 .empty{color:var(--ink3);padding:22px 0;text-align:center}
 
 /* calendar · §agentUI friendly month: quick-pick strip, round days with a seat count, gradient pick, a card for the chosen day */
-.cal{margin-top:22px;padding:20px 20px 16px;border-radius:22px;background:linear-gradient(180deg,#F4F9FE,#fff 140px);box-shadow:inset 0 0 0 1.5px var(--line-2);max-width:620px;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.cal{margin-top:22px;padding:20px 20px 16px;border-radius:22px;background:linear-gradient(180deg,#F4F9FE,#fff 140px);box-shadow:inset 0 0 0 1.5px var(--line-2);user-select:none;-webkit-user-select:none;touch-action:pan-y}
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
 .cal-title{font-size:20px;font-weight:600;color:var(--navy);display:flex;align-items:center;gap:8px}
 .cal-title small{font-size:13px;font-weight:400;color:var(--ink3)}
