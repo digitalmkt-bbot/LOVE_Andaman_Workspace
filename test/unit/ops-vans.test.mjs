@@ -773,3 +773,25 @@ test('group order: 409 stale_version puts the order back, reads the day and says
   assert.deepEqual(plain(rt.ctx.bookingV2GrpOrderGet(D, R, 'PK')), [], 'the order the server holds (none dragged)');
   assert.ok(rt.toasts.some((t) => /changed by someone else/.test(JSON.stringify(t))));
 });
+
+// §boatPick2 (2026-12-03) · a By trip draw calls the day loader; an answer identical to the day's last one is applied but does not
+// draw the whole page again (it was one more ~0.6 s draw after every boat pick on a 230-row day)
+test('day loader: the same answer twice draws once; a changed answer draws again (§boatPick2)', async () => {
+  let answer = { routes: [{ route_id: R, groups: [group()] }] };
+  const rt = runtime({ handlers: { 'GET /operations/van-groups/day': () => ({ body: answer }) } });
+  let clock = 1_000_000;
+  rt.ctx.Date = class extends Date { static now() { return clock; } };
+  let draws = 0;
+  rt.ctx.bookingV2RedrawForData = () => { draws++; };
+  rt.O.activeView = () => 'booking';
+  await rt.O.vans.loadDay(D); await rt.flush();
+  const first = draws;
+  assert.ok(first >= 1, 'first answer draws');
+  clock += 6000;
+  await rt.O.vans.loadDay(D); await rt.flush();
+  assert.equal(draws, first, 'same answer: no draw');
+  clock += 6000;
+  answer = { routes: [{ route_id: R, groups: [group({ van_id: 'veh08' })] }] };
+  await rt.O.vans.loadDay(D); await rt.flush();
+  assert.equal(draws, first + 1, 'changed answer draws');
+});
