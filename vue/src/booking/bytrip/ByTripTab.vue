@@ -1020,7 +1020,36 @@ onMounted(() => {
     timer = setTimeout(() => { reread(); }, 400);
   });
 });
-onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); });
+/* Sticky mode bar (staff ask, 2026-12-03; not in legacy): while Van / Boat / Re-confirm is on and the mode cards have scrolled
+   above the top bar, a slim bar pinned under the top bar keeps the three counts (and, in Van mode, the ticked rows' group bar) in
+   sight. It reads the same counts and calls the same toggles; it adds nothing to the server. */
+const pairEl = ref<HTMLElement | null>(null);
+const stuck = ref(false);
+const mainEl = ref<HTMLElement | null>(null);
+/** where the bar sits: under the top bar, as wide as the By trip table (fixed, because .bkv2-bodycard clips a sticky one) */
+const stickBox = ref({ top: 52, left: 0, width: 0 });
+let stuckRaf = 0;
+function topbarPx(): number { const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar')); return Number.isFinite(v) ? v : 52; }
+function checkStuck(): void {
+  stuckRaf = 0; const el = pairEl.value, top = topbarPx();
+  stuck.value = !!el && el.getBoundingClientRect().bottom < top;
+  const m = mainEl.value?.getBoundingClientRect();
+  if (stuck.value && m) stickBox.value = { top, left: Math.round(m.left), width: Math.round(m.width) };
+}
+function onScrollStuck(): void { if (!stuckRaf) stuckRaf = requestAnimationFrame(checkStuck); }
+const stickModes = computed(() => {
+  const m = vm.value?.notice.modes; if (!m) return [];
+  const n = (x: number) => (x > 0 ? String(x) : '✓');
+  const L = [{ k: 'van', t: 'Van', n: n(m.van), on: vanMode.value, c: '#0F6E56', go: toggleVan }];
+  if (!land.value) L.push({ k: 'boat', t: 'Boat', n: n(m.boat), on: boatMode.value, c: '#185FA5', go: toggleBoat });
+  L.push({ k: 'rc', t: 'Re-confirm', n: n(m.rc), on: rcMode.value, c: '#7A4A00', go: toggleRc });
+  return L;
+});
+const anyMode = computed(() => vanMode.value || boatMode.value || rcMode.value);
+const showStick = computed(() => anyMode.value && stuck.value && !!vm.value && !sh.value);
+onMounted(() => { window.addEventListener('scroll', onScrollStuck, { passive: true }); window.addEventListener('resize', onScrollStuck, { passive: true }); });
+watch(anyMode, () => { void nextTick(checkStuck); });
+onBeforeUnmount(() => { if (timer) clearTimeout(timer); if (stop) stop(); window.removeEventListener('scroll', onScrollStuck); window.removeEventListener('resize', onScrollStuck); if (stuckRaf) cancelAnimationFrame(stuckRaf); });
 watch(date, () => { pick.value = null; sel.value = {}; vsel.value = {}; load(); });
 
 const pierBtns = [['all', 'All'], ['panwa', 'Panwa'], ['tublamu', 'Tub Lamu'], ['ranong', 'Ranong']] as const;
@@ -1055,7 +1084,7 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
     <div v-if="!ans && error" style="padding:16px;font-size:12px;color:#A32D2D">Could not read {{ date }}: {{ error }} <button type="button" class="bkv2-todaylink" @click="load">Retry</button></div>
     <div v-else-if="!vm" style="padding:16px;font-size:12px;color:var(--ink-soft,#888)">กำลังโหลดข้อมูลวันนี้…</div>
     <div v-else class="t2-shell" :style="band ? { '--btband': band + '22', '--btbandb': band + '55' } : {}">
-      <div class="t2-main">
+      <div ref="mainEl" class="t2-main">
         <div class="bt-pkh">
           <div class="bt-hdtop">
             <button class="bt-arw" title="Previous day" @click="go(shiftDay(date, -1))">&lsaquo;</button>
@@ -1190,7 +1219,7 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
             </div>
             <!-- modes · search · Seat Lock · Notice (legacy bt-col3) -->
             <div class="bt-col3">
-              <div class="bt-pair">
+              <div ref="pairEl" class="bt-pair">
                 <!-- §vue7m · a sales login: the tiles ลูกค้าของฉัน · ค้างจ่าย · รออนุมัติ (a click filters the table) -->
                 <div v-if="sh" class="bt-c"><div class="bt-mrow">
                   <button v-for="t in sh.tiles" :key="t.f" class="bt-mc" :class="[t.k, { on: t.on }]" :data-stile="t.f" :style="{ '--mc': t.mc }" :title="tr(t.t)" @click="setSalesF(t.f)"><span class="tx"><span class="t">{{ tr(t.t) }}</span><span class="s">{{ tr(t.s) }}</span></span><span class="n">{{ t.n }}</span><span v-if="t.on" class="x">&times;</span></button>
@@ -1295,6 +1324,25 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
                   </div></div>
               </div>
             </div>
+          </div>
+        </div>
+        <!-- sticky mode bar (see showStick): fixed over the table's width, so it never shifts the table -->
+        <div v-if="showStick" :style="{ position: 'fixed', top: stickBox.top + 'px', left: stickBox.left + 'px', width: stickBox.width + 'px', zIndex: 40 }">
+          <div data-stick="modes" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#fff;border:1px solid #E4E1DA;border-radius:0 0 12px 12px;box-shadow:0 6px 16px rgba(20,30,50,.10)">
+            <button v-for="m in stickModes" :key="m.k" type="button" :data-smode="m.k" :title="m.t" :style="{ display: 'inline-flex', alignItems: 'center', gap: '8px', border: '1px solid ' + (m.on ? m.c : '#E4E1DA'), background: m.on ? m.c : '#fff', color: m.on ? '#fff' : '#2B2F38', borderRadius: '9px', padding: '5px 10px', fontFamily: 'inherit', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }" @click="m.go()">
+              <span>{{ m.t }}</span><span :style="{ fontFamily: 'DM Mono, monospace', fontSize: '13px', background: m.on ? 'rgba(255,255,255,.22)' : (m.n === '✓' ? '#E5F4E4' : '#FBEFD9'), color: m.on ? '#fff' : (m.n === '✓' ? '#1F7A3A' : '#7A4A00'), borderRadius: '6px', padding: '1px 7px' }">{{ m.n }}</span><span v-if="m.on" style="opacity:.8">&times;</span>
+            </button>
+            <template v-if="vanMode && vm.vans">
+              <template v-for="vt in vm.vans.grpTrips" :key="'s' + vt.rid">
+                <span v-if="vt.grp" data-stick="grp" style="display:inline-flex;align-items:center;gap:6px;margin-left:6px;padding-left:10px;border-left:1px solid #E4E1DA;flex-wrap:wrap">
+                  <b v-if="vm.vans.grpTrips.length > 1" :style="{ color: vt.color, fontSize: '11px' }">{{ vt.name }}</b>
+                  <span style="background:#185FA5;color:#fff;font-family:'DM Mono',monospace;font-size:15px;font-weight:700;border-radius:8px;padding:3px 10px">{{ vt.grp.pax }}</span><span style="font-size:11px;color:#185FA5;font-weight:700">pax</span>
+                  <button type="button" style="background:#185FA5;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit" @click.stop="onGroup(vt.rid, vt.grp!.zone, 'new')">&#128101; จับเป็นกรุ๊ปใหม่</button>
+                  <button v-for="g in vt.grp.existing" :key="g" type="button" style="background:#fff;border:1px solid #B5D4F4;color:#185FA5;border-radius:6px;padding:5px 8px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit" @click.stop="onGroup(vt.rid, vt.grp!.zone, String(g))">+ กรุ๊ป {{ g }}</button>
+                  <button type="button" style="background:transparent;border:none;color:#888;font-size:11px;cursor:pointer;font-family:inherit" @click.stop="onVselClear">ล้าง</button>
+                </span>
+              </template>
+            </template>
           </div>
         </div>
         <div v-if="!vm.trips.length" class="bkv2-empty"><div class="ttl">{{ other ? 'No boat trips' : 'No trips' }}{{ filtered ? ' match this filter' : ' on ' + fmtDay(date) }}</div><div class="sub">{{ filtered ? 'Clear the filter or' : 'Pick another day in the calendar or use the arrows' }}</div></div>
