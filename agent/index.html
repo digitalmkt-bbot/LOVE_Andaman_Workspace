@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=DM+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="agent.css?v=19">
+<link rel="stylesheet" href="agent.css?v=20">
 </head>
 <body>
 <!-- §agentPortal · the agent booking page. Apart from the staff app: it loads nothing of allotment_v2 and talks only to /v1/portal/*.
@@ -151,6 +151,11 @@
   </main>
 </div>
 
+<!-- §agentVoucher · a confirmed booking's confirmation (agent / guest copy) -->
+<div id="vc" class="vc" hidden>
+  <div class="vc-bar"><button type="button" class="btn ghost sm" id="vc-back"><span data-t="vc_back">← My bookings</span></button><b class="mono" id="vc-title"></b></div>
+  <div class="vc-wrap"><div class="vc-hold" id="vc-hold"></div><aside class="vc-side" id="vc-side"></aside></div>
+</div>
 <div id="modal" class="modal" hidden><div class="modal-card" role="dialog" aria-modal="true"><button class="x" id="modal-x" aria-label="Close">×</button><div id="modal-body"></div></div></div>
 <!-- §agentAvail · seats tomorrow -->
 <div id="av" class="av" hidden>
@@ -160,6 +165,7 @@
 <div id="toast" class="toast" hidden></div>
 
 <datalist id="nat-list"></datalist>
-<script src="agent.js?v=17"></script>
+<script src="voucher.js?v=1"></script>
+<script src="agent.js?v=18"></script>
 </body>
 </html>
