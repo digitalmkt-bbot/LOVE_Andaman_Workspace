@@ -74114,9 +74114,9 @@ function pc2CSS3(S){
 
     /* notice → table */
     '#view-booking .btc-nt{width:100%;font-size:12px}',
-    '#view-booking .btc-nt .h,#view-booking .btc-nt .r{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--nc),58px);gap:4px;align-items:center}',
+    '#view-booking .btc-nt .h,#view-booking .btc-nt .r{display:grid;grid-template-columns:minmax(64px,1fr) repeat(var(--nc),minmax(30px,58px));gap:4px;align-items:center}',   /* §rnNotice2 · many columns: shrink the number columns, keep the programme name readable */
     '#view-booking .btc-nt .h{height:20px;font-size:9.5px;font-weight:700;color:#8A8F9C;border-bottom:1px solid #EEF0F3}',
-    '#view-booking .btc-nt .h span{text-align:center}',
+    '#view-booking .btc-nt .h span{text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#view-booking .btc-nt .h span:first-child{text-align:left}',
     '#view-booking .btc-nt .r{height:24px;border-bottom:1px solid #F5F6F8}',
     '#view-booking .btc-nt .r.tot{border-bottom:0;font-weight:800}',

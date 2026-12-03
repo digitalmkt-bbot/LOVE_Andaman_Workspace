@@ -433,7 +433,9 @@ function bookingV2RenderTab2(){
      ตม. button rule) and people whose QR is not issued (tmQrStatus, the row's QR tag), per programme, as two more columns of the Notice
      table (chips below → noticeTable in 08-app.js). One booking counted once; cancelled bookings and closed trips left out. */
   let _rnTmN=0,_rnTmPax=0,_rnQrN=0,_rnQrPax=0; const _rnTmR={}, _rnQrR={};
-  if(typeof tmIsRanongRoute==='function' && typeof tmBkStatus==='function'){ const _seen={};
+  /* §rnNotice2 (2026-12-03) · owner "อันนี้ให้ขึ้นเฉพาะระนอง พวก ตม QR": only a Ranong login, or the page filtered to Ranong */
+  const _rnOnly = ((typeof laMyPier==='function') && laMyPier()==='ranong') || pierF==='ranong';
+  if(_rnOnly && typeof tmIsRanongRoute==='function' && typeof tmBkStatus==='function'){ const _seen={};
     rows.forEach(r=>{ if(!r || !r.bk || _btSkip(r) || !tmIsRanongRoute(r.routeId) || _seen[r.bk.id]) return; _seen[r.bk.id]=1;
       try{ const st=tmBkStatus(r.bk); if(!st.n) return; const l=_unRn(r.routeId);
         if(st.miss>0){ _rnTmN++; _rnTmPax+=st.miss; _rnTmR[l]=(_rnTmR[l]||0)+st.miss; }
