@@ -15565,10 +15565,11 @@ var _LA_SLIP=null;
 function laSlipUrl(s){ return laOpsAttachments.viewUrl((s&&s.id)||''); }
 function laSlipIsImg(s){ return /^image\//i.test(String((s&&s.mime)||'')); }
 /* list = [{id,name,mime}] · title = ป้ายบอกว่าสลิปของก้อนเงินไหน */
-function laSlipView(list, title, i){
+/* opt.pdfInline (§bkDocsView 2026-12-03): show a PDF inside the popup (booking Attached documents) instead of a new-tab button */
+function laSlipView(list, title, i, opt){
   var L=(Array.isArray(list)?list:[list]).filter(function(s){ return s && s.id; });
   if(!L.length){ alert('ยังไม่มีสลิปแนบไว้ในรายการนี้'); return; }
-  _LA_SLIP={ list:L, title:String(title||''), i:Math.max(0, Math.min(L.length-1, +i||0)) };
+  _LA_SLIP={ list:L, title:String(title||''), i:Math.max(0, Math.min(L.length-1, +i||0)), pdfInline:!!(opt&&opt.pdfInline) };
   var ov=document.getElementById('la-slipview');
   if(!ov){
     ov=document.createElement('div'); ov.id='la-slipview';
@@ -15607,7 +15608,10 @@ function laSlipRender(){
     +'font-size:19px;cursor:pointer;flex:0 0 auto">'+ch+'</button>'; };
   /* รูปโชว์ในหน้าเดียวกันเลย · PDF กับไฟล์อื่นให้เปิดแท็บใหม่
      iframe PDF ในโอเวอร์เลย์เล็ก ๆ อ่านไม่ออกอยู่ดี แท็บใหม่ได้ตัวอ่านเต็มของเบราว์เซอร์ */
-  var body = laSlipIsImg(s)
+  var isPdf=/pdf/i.test(String(s.mime||''))||/\.pdf$/i.test(String(s.name||''));
+  var body = (S.pdfInline && isPdf)
+    ? '<iframe src="'+esc(url)+'" title="'+esc(s.name||'file')+'" style="width:min(1000px,86vw);height:78vh;border:none;border-radius:10px;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.5)"></iframe>'
+    : laSlipIsImg(s)
     ? '<img src="'+esc(url)+'" alt="'+esc(s.name||'slip')+'" '
       +'style="max-width:86vw;max-height:74vh;object-fit:contain;border-radius:10px;background:#fff;'
       +'box-shadow:0 10px 40px rgba(0,0,0,.5)">'

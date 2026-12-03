@@ -71701,13 +71701,13 @@ function bkVcDocsCard(bk){
     +'<div style="font-size:12.5px;color:'+MUT+';margin-bottom:'+(list.length?'10px':'0')+'">เอกสารแนบ · '+(list.length?(list.length+' file'+(list.length===1?'':'s')+' · '):'')+'never on either copy</div>';
   if(!list.length || !A) return '<div class="bkv2-nb-card bkvc2-docs">'+head
     +'<div style="margin-top:8px;padding-top:8px;border-top:1px solid #ECEFF4;font-size:12.5px;color:'+MUT+'">No documents attached · add them in Edit</div></div>';
-  var tiles=list.map(function(a){
+  var tiles=list.map(function(a,i){
     var url=A.viewUrl(a.id), attr=A.viewAttr(a.id), isImg=/^image\//.test(a.mime||''), isPdf=/pdf/i.test(a.mime||'')||/\.pdf$/i.test(a.name||'');
     var kind=a.kind==='capture'?'🖥':a.kind==='paste'?'📋':'📎';
     var thumb=isImg
       ? '<img src="'+url+'" '+attr+' loading="lazy" alt="" style="width:100%;height:84px;object-fit:cover;display:block;background:#F4F6FA">'
       : '<div style="width:100%;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#F4F6FA;color:'+MUT+'"><span style="font-size:24px">📄</span><span style="font-size:10px;font-weight:700;letter-spacing:.08em">'+(isPdf?'PDF':'FILE')+'</span></div>';
-    return '<a href="'+url+'" '+attr+' target="_blank" rel="noopener" title="'+esc((a.name||'file')+' · เปิดดูเต็ม')+'" style="display:block;min-width:0;border:1px solid #E3E8F0;border-radius:10px;overflow:hidden;background:#fff;text-decoration:none">'
+    return '<a href="'+url+'" '+attr+' target="_blank" rel="noopener" onclick="if(typeof laSlipView===\'function\'){bkVcDocsOpen('+i+');return false;}" title="'+esc((a.name||'file')+' · กดเพื่อดู')+'" style="display:block;min-width:0;border:1px solid #E3E8F0;border-radius:10px;overflow:hidden;background:#fff;text-decoration:none">'
       +thumb
       +'<div style="padding:5px 7px"><div style="font-size:11px;color:'+NAVY+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+kind+' '+esc(a.name||'file')+'</div>'
       +'<div style="font-size:10px;color:'+MUT+'">'+(a.size?(Math.max(1,Math.round(a.size/1024))+' KB'):'&nbsp;')+'</div></div>'
@@ -71716,6 +71716,13 @@ function bkVcDocsCard(bk){
   return '<div class="bkv2-nb-card bkvc2-docs">'+head
     +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px">'+tiles+'</div>'
   +'</div>';
+}
+/* §bkDocsView · click a tile → popup over the page (owner 2026-12-03 "กดแล้วเป็น Popup เด้งขึ้น"): the shared file viewer
+   (laSlipView, 05-fleet.js) with ‹ › between files, Esc / click outside to close; a PDF shows inside the popup. */
+function bkVcDocsOpen(i){
+  var bk=(typeof bookingV2GetDetailBooking==='function')?bookingV2GetDetailBooking():null; if(!bk) return;
+  var L=(bk.attachments||[]).filter(function(a){ return a&&a.id; });
+  laSlipView(L, 'เอกสารแนบ · '+((typeof bookingV2DisplayCode==='function'?bookingV2DisplayCode(bk):'')||bk.voucherRef||''), i, {pdfInline:true});
 }
 function bkVcActivityCard(bk){
   var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
