@@ -11277,6 +11277,7 @@ function bop2RenderShell(){
         </span>
         ${ovfView.length ? `<span class="bo-legend-chip bop-ovf" onclick="bop2OvfToggle()" title="กดเพื่อจางช่องอื่น ดูเฉพาะวันที่ที่นั่งไม่พอ" style="cursor:pointer;border-radius:8px;padding:2px 7px;${_bop2.ovfOnly?'background:#3730A3;color:#fff':'background:#EFF0FC;color:#3730A3'}"><span class="box" style="background:#EFF0FC;border:2px solid #3730A3"></span>ที่นั่งไม่พอ · ${_bop2.ovfOnly?'ดูทั้งหมด':('ดูเฉพาะ '+ovfView.length)}</span>` : ''}
         <span style="flex:1"></span>
+        ${typeof tcxBelowChipLazy==='function'?tcxBelowChipLazy(tublamuRoutes.concat(panwaRoutes, ranongRoutes)):''}
         <span class="bop-tl" onclick="bop2ShowBulkMenu(event)">+ Bulk</span>
         ${typeof tcxHistOpen==='function'?'<span class="bop-tl" onclick="tcxHistOpen()" title="Cancelled trips · reasons and history">Cancelled trips</span>':''}
         ${_bop2.dnd ? '' : `<span class="bop-tl ${bop2LgOpen()?'on':''}" onclick="bop2LgTog()">สัญลักษณ์ ${bop2LgOpen()?'▴':'▾'}</span>`}
@@ -11300,7 +11301,7 @@ function bop2RenderShell(){
         ${legendBoats.length > 0 ? `<span style="margin-left:auto;font-size:10px;color:#6B7785;font-weight:600">${legendBoats.length} boat${legendBoats.length===1?'':'s'} in view</span>` : ''}
       </div>` : ''}
       ${bop2OvfBanner(ovf30)}
-      ${typeof tcxBelowBannerLazy==='function'?tcxBelowBannerLazy(tublamuRoutes.concat(panwaRoutes, ranongRoutes)):(typeof tcxBelowBanner==='function'?tcxBelowBanner(tublamuRoutes.concat(panwaRoutes, ranongRoutes)):'')}
+      <!-- §tcxChip · the below break-even strip moved into the tab row above (red button, click for the list) -->
       <div style="overflow-x:auto">
       <div class="bop2-grid ${isMonth?'is-month':'is-week'}${_bop2.ovfOnly?' ovf-only':''}" style="position:relative;--bop2-label:${labelCol}px;--bop2-day:${dayColMin}px;grid-template-columns:var(--bop2-label) repeat(${dates.length}, minmax(var(--bop2-day), 1fr));min-width:calc(var(--bop2-label) + ${dates.length} * (var(--bop2-day) + 5px))">
         <div class="bop2-cell bop2-cell-h">Route</div>
