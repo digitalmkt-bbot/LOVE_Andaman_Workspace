@@ -11,11 +11,14 @@
   'use strict';
   /* §btBd · A/C/I/F of some routes (a variant, a programme's variants, the selected route): the sum of the server's routes[].pax {ad, chd, inf, foc}.
      The server leaves bookings waiting for approval out of pax (so out of this too); legacy counted them. null without an answer: the page keeps its own count. */
-  window.laOpsByTripBd = function(srv, routeIds){
+  window.laOpsByTripBd = function(srv, routeIds, aboard){
     if(!srv || !Array.isArray(srv.routes)) return null;
     var want = {}; (routeIds || []).forEach(function(r){ want[r] = 1; });
     var o = { ad: 0, chd: 0, inf: 0, foc: 0 };
-    srv.routes.forEach(function(r){ if(!r || !want[r.route_id]) return; var p = r.pax || {}; ['ad', 'chd', 'inf', 'foc'].forEach(function(k){ o[k] += +p[k] || 0; }); });
+    /* §btBoatLost (2026-12-03, owner "ตรวจจำนวน"): `aboard` (the Boats running card only) takes off the heads marked No-show / on-site CXL at
+       check-in (routes[].checkin_lost), as "Booked" (the server's booked_pax) does: 121A 3C 3F under Booked 127, not 125A (= 131). The variant
+       and programme chips keep the booked heads beside their red "CXL n" badge (§btLost3). */
+    srv.routes.forEach(function(r){ if(!r || !want[r.route_id]) return; var p = r.pax || {}, l = (aboard && r.checkin_lost) || {}; ['ad', 'chd', 'inf', 'foc'].forEach(function(k){ o[k] += Math.max(0, (+p[k] || 0) - (+l[k] || 0)); }); });
     return o;
   };
   window.laOpsByTripBoats = function(srv, routeId){
