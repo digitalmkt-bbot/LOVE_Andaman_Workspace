@@ -22684,10 +22684,10 @@ function pckBoatTabs(all, part, ovnAll){
 function pckOvnTag(out, back){
   if(!(out>0) && !(back>0)) return '';
   var tip=[]; if(out>0) tip.push('ส่งไปค้างเกาะ '+out+' คน (รวมในยอดแล้ว)'); if(back>0) tip.push('รับกลับจากเกาะ '+back+' คน');
-  /* owner เลือกแบบ A (ลูกศร) · "ส่งกับ รับ แยกสีกันอีก" → ส่ง ฟ้า · รับ ส้ม */
+  /* owner "ส่งกับ รับ แยกสีกันอีก" + "เขียน ส่ง รับ ดีกว่า" → ส่ง ฟ้า · รับ ส้ม */
   return '<span class="pck-ovn" title="'+tip.join(' · ')+'">OVN'
-    +(out>0?(' <em class="o">&#8599;'+out+'</em>'):'')
-    +(back>0?(' <em class="r">&#8601;'+back+'</em>'):'')+'</span>';
+    +(out>0?(' <em class="o">ส่ง '+out+'</em>'):'')
+    +(back>0?(' <em class="r">รับ '+back+'</em>'):'')+'</span>';
 }
 // §ovnCard · หัวกลุ่ม "รถที่พากลับ" ของบล็อกรับกลับ
 //   ขากลับไม่มีการเช็คอินรถ ตัวเลข "เช็คอินรถแล้ว x/y" ของหัวปกติจึงไม่มีความหมาย
