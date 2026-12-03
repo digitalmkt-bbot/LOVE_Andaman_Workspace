@@ -47,9 +47,9 @@ await page.evaluate(() => {
   });
   const realGet = O.get;
   O.get = (p, q) => {
-    if (p === '/v1/dashboard') { window.__calls.push(q); return Promise.resolve(window.__answer(q.date)); }
+    if (p === '/v1/dashboard') { if (q.include) window.__calls.push(q); return Promise.resolve(window.__answer(q.date)); }
     if (p === '/v1/routes') return Promise.resolve({ routes: [R.pp, R.sm, R.rn].map((r) => ({ id: r.id, name: r.name, pier: r.pier, color: r.color })) });
-    if (p === '/v1/bookings/daily-counts') return Promise.resolve({ days: [{ date: q.from, bookings: 7, pax: 21 }], total_bookings: 7, total_pax: 21, internal_free_count: 0 });
+    if (p === '/v1/bookings/daily-counts') return Promise.resolve({ days: [{ date: q.to, bookings: 7, pax: 21 }], total_bookings: 7, total_pax: 21, internal_free_count: 0 });
     return realGet(p, q);
   };
   O.dashboard?.clear?.();
