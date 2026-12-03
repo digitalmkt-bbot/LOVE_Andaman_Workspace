@@ -40,7 +40,7 @@ textarea{resize:vertical}
 .btn.ghost:hover{border-color:var(--navy);color:var(--navy)}
 .btn.ghost:disabled{opacity:.4;cursor:not-allowed}
 .btn.sm{padding:7px 14px;font-size:13.5px}
-.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:clamp(26px,2.2vw,40px);margin-bottom:clamp(20px,2vw,32px)}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:28px;margin-bottom:24px}
 
 /* ── logo ── */
 .logo{display:inline-flex;align-items:center}
@@ -113,7 +113,7 @@ main{padding:clamp(28px,3vw,44px) var(--side) 56px}
 .progress li.next{color:var(--navy);background:var(--sea)}
 .progress li.next .pdot{background:var(--navy);color:#fff}
 
-.book-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(370px,24vw,440px);gap:clamp(22px,2.4vw,40px);align-items:start}
+.book-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(370px,24vw,440px);gap:24px;align-items:start}
 .book-side{position:sticky;top:86px}
 
 /* step cards */
@@ -306,7 +306,8 @@ main{padding:clamp(28px,3vw,44px) var(--side) 56px}
 .rr.on .rr-go{color:var(--ok)}
 
 /* §agentUI · roster layout (as My HR): navy switch, centred month title, square tiles with a chip, day cards */
-.cal{background:#fff;box-shadow:0 0 0 1.5px var(--line-2);padding:16px;max-width:980px;margin-left:auto;margin-right:auto}
+/* §agentAlign · the calendar runs the full width of the Trip & date card, edge to edge with the trip cards */
+.cal{background:#fff;box-shadow:0 0 0 1.5px var(--line-2);padding:16px}
 /* §agentRangeMonths · date range as month calendars */
 .rg-months{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
 .rg-m{border-radius:18px;box-shadow:0 0 0 1px var(--line-2);padding:12px 12px 10px;background:#fff}
