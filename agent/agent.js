@@ -171,7 +171,7 @@
   // route's family, else by its name; a route with neither gets the drawn sea scene above.
   var PHOTO_BASE = 'img/';
   var PHOTOS = {
-    similan: 'similan.jpg', surin: 'surin.jpg', phiphi: 'phiphi.webp', whaleshark: 'maiton-speedboat.jpg', krabi: 'krabi.jpg', selava: 'selava.jpg', nyaung: 'nyaung.jpg',
+    similan: 'similan.jpg', surin: 'surin.jpg', phiphi: 'phiphi.webp', whaleshark: 'whaleshark-boat.jpg', krabi: 'krabi.jpg', selava: 'selava.jpg', nyaung: 'nyaung.jpg',
   };
   var PHOTO_WORDS = [[/maiton|whale/i, 'whaleshark'], [/similan/i, 'similan'], [/surin/i, 'surin'], [/se ?la ?va/i, 'selava'], [/nyaung/i, 'nyaung'],
     [/krabi|phang ?nga|james bond/i, 'krabi'], [/phi ?phi|bamboo|maya/i, 'phiphi']];
