@@ -12,7 +12,12 @@ function bookingV2RenderTab2(){
   const rcMode = !!_bkV2.reconfirmMode;      // Re-Confirm mode → extra Re-confirm column
   const date = bookingV2Tab2ActiveDate();
   /* §opsByTrip (Q47) · the day's counts, prep and not-yet-arranged boat/van figures come from the server (js/ops/72-ops-by-trip.js); null = legacy counts them */
-  const _srv = (typeof window.laOpsByTripFor==='function') ? window.laOpsByTripFor(date, !!_bkV2CityTourOnly) : null;
+  const _srvRaw = (typeof window.laOpsByTripFor==='function') ? window.laOpsByTripFor(date, !!_bkV2CityTourOnly) : null;
+  /* §pierNotice2 (2026-12-03) · the pier filter (admin chose Ranong …) cuts the Notice and the Van / Boat / Re-confirm counts too;
+     the day header stays the whole day (_srvRaw). A pier login's answer is already cut (§pierNotice). */
+  const _pfSel = ((typeof laMyPier==='function') && laMyPier()) || _bkV2T2Pier || 'all';
+  const _pfOk = rid => { if(typeof laRouteIdOk==='function' && !laRouteIdOk(rid)) return false; if(_pfSel==='all') return true; const _r=(typeof getRoute==='function')?getRoute(rid):null; return !!_r && _r.pier===_pfSel; };
+  const _srv = (_srvRaw && _pfSel!=='all' && typeof window.laOpsByTripCut==='function') ? window.laOpsByTripCut(_srvRaw, _pfSel) : _srvRaw;
   // By-trip owns exactly one operational date; it must not trigger a broad
   // booking-window preload merely to populate this manifest.
   const dayLoad=typeof bookingV2OpsEnsureDay==='function' ? bookingV2OpsEnsureDay(date) : null;
@@ -322,7 +327,7 @@ function bookingV2RenderTab2(){
     </aside>`;
 
   // ── Day-level aggregates (whole day · all programs · independent of filters) ──
-  const _srvD = (_srv && !_srv.__pier) ? _srv : null;   /* §pierNotice · a pier login's header is its own rows (the server's day is every pier) */
+  const _srvD = (_srvRaw && !_srvRaw.__pier) ? _srvRaw : null;   /* §pierNotice · a pier login's header is its own rows (the server's day is every pier) */
   const _dAD = _srvD ? _srvD.day.pax.ad : rows.reduce((s,r)=>s+(_btSkip(r)?0:P(r.pax,'ad')),0);   /* §opsByTrip */
   const _dCHD = _srvD ? _srvD.day.pax.chd : rows.reduce((s,r)=>s+(_btSkip(r)?0:P(r.pax,'chd')),0);
   const _dINF = _srvD ? _srvD.day.pax.inf : rows.reduce((s,r)=>s+(_btSkip(r)?0:P(r.pax,'inf')),0);
@@ -375,7 +380,7 @@ function bookingV2RenderTab2(){
   (typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]).forEach(b=>{
     if(['cancelled','rejected','cancelled_weather'].includes(b.status)) return;
     // §cityTourView · marine page (flag off) excludes land trips · land page (flag on) excludes marine trips
-    const dts=(b.trips||[]).filter(t=>(t.date||'')===date && (typeof laIsLandRoute==='function' && laIsLandRoute(t.routeId))===_bkV2CityTourOnly && ((typeof laRouteIdOk!=='function')||laRouteIdOk(t.routeId))); if(!dts.length) return;   /* §pierScope2 */
+    const dts=(b.trips||[]).filter(t=>(t.date||'')===date && (typeof laIsLandRoute==='function' && laIsLandRoute(t.routeId))===_bkV2CityTourOnly && _pfOk(t.routeId)); if(!dts.length) return;   /* §pierScope2 · §pierNotice2 */
     const pax=dts.reduce((s,t)=>s+((typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0),0);
     const _lbl=_unRn(dts[0].routeId);
     // §cityTourView · land trips never need a boat · skip the check entirely on the City Tour page
@@ -416,7 +421,7 @@ function bookingV2RenderTab2(){
   if(_vboard && Array.isArray(_vboard.routes)){
     _unRetN=0; _unRetPax=0; Object.keys(_unRetR).forEach(k=>delete _unRetR[k]);
     _vboard.routes.forEach(r=>{ if((typeof laIsLandRoute==='function' && laIsLandRoute(r.route_id))!==_bkV2CityTourOnly) return;
-      if(typeof laRouteIdOk==='function' && !laRouteIdOk(r.route_id)) return;   /* §pierNotice */
+      if(!_pfOk(r.route_id)) return;   /* §pierNotice · §pierNotice2 */
       if(_btWx(r.route_id)) return;   /* §btCxlTrip · a cancelled trip needs no return van */
       (r.return_unarranged||[]).forEach(x=>{ _unRetN++; _unRetPax+=(+x.pax||0); const l=_unRn(r.route_id); _unRetR[l]=(_unRetR[l]||0)+(+x.pax||0); }); });
   }
@@ -459,7 +464,7 @@ function bookingV2RenderTab2(){
     (typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]).forEach(b=>{
       if(['cancelled','rejected','cancelled_weather'].includes(b.status)) return;
       // §cityTourView · marine page (flag off) excludes land trips · land page (flag on) excludes marine trips
-      const _dts=(b.trips||[]).filter(t=>(t.date||'')===date && ((typeof laRouteIdOk!=='function')||laRouteIdOk(t.routeId))); if(!_dts.length) return;   /* §pierScope2 */
+      const _dts=(b.trips||[]).filter(t=>(t.date||'')===date && _pfOk(t.routeId)); if(!_dts.length) return;   /* §pierScope2 · §pierNotice2 */
       if(!_dts.some(t=>(typeof laIsLandRoute==='function' && laIsLandRoute(t.routeId))===_bkV2CityTourOnly)) return;
       const s=ckSummary(b,date); if(!s) return;
       const _o=(typeof bkOpsRead==='function')?bkOpsRead(b,date):(b.ops||{});
@@ -833,11 +838,11 @@ function bookingV2RenderTab2(){
     }).join(''):(_blCard.length?'':'<span class="bt-none2">No seat lock on this day</span>')}${_blCardHtml}</div>
     ${_lkList.length?`<div class="bt-lkfoot"><b>${_lkTot}</b> held &middot; <b>${_lkTot-_lkLeft}</b> used &middot; <b>${_lkList.length}</b> holder${_lkList.length===1?'':'s'} &middot; <b>${_lkN}</b> lock${_lkN===1?'':'s'}${_lkList.length>3?`<span class="scr">&#9662; ${_lkList.length-3} more</span>`:''}<span class="hint">${_btLkSel?'Click again to clear highlight':'Click a row to highlight its bookings &middot; &#9881; to manage'}</span></div>`:''}</div>`;
 
-  const _btPendN = (_srvD && _srvD.day && _srvD.day.pending_approval) ? _srvD.day.pending_approval.bookings : Object.keys(pendGroups).reduce((n,k)=>n+pendGroups[k].length,0);   /* §opsByTrip (Q47) */
+  const _btPendN = (_srv && !_srv.__pier && _srv.day && _srv.day.pending_approval) ? _srv.day.pending_approval.bookings : Object.keys(pendGroups).reduce((n,k)=>n+pendGroups[k].length,0);   /* §opsByTrip (Q47) */
   const _btNotice = `<div class="bt-c bt-notice"><div class="bt-ct">Notice<span class="sp"></span><span class="bt-cnt">today</span></div>
     <div class="bt-ncb">
       ${_unassignBar}
-      ${(function(){ var _ov=(typeof bkB2cOvrDay==='function')?bkB2cOvrDay(date):[]; return _ov.length?`<div class="bt-nc warn" data-b2covr-n="${_ov.length}" onclick="bkB2cOvrDayOpen('${date}')" style="cursor:pointer;background:#FDECEC;border-color:#F5B5B5;color:#9B1C1C"><span class="i">&#9888;</span><span><b>B2C แก้ที่รับ ${_ov.length} ใบ</b><i>ยังใช้ที่รับเดิม (rsvn เคยแก้ไว้) &middot; กดเพื่อเลือกค่าก่อนจัดรถ</i></span></div>`:''; })()}
+      ${(function(){ var _ov=(typeof bkB2cOvrDay==='function')?bkB2cOvrDay(date).filter(b=>(b.trips||[]).some(t=>t&&t.date===date&&_pfOk(t.routeId))):[]; return _ov.length?`<div class="bt-nc warn" data-b2covr-n="${_ov.length}" onclick="bkB2cOvrDayOpen('${date}')" style="cursor:pointer;background:#FDECEC;border-color:#F5B5B5;color:#9B1C1C"><span class="i">&#9888;</span><span><b>B2C แก้ที่รับ ${_ov.length} ใบ</b><i>ยังใช้ที่รับเดิม (rsvn เคยแก้ไว้) &middot; กดเพื่อเลือกค่าก่อนจัดรถ</i></span></div>`:''; })()}
       ${_btPendN>0?`<div class="bt-nc warn"><span class="i">&#9873;</span><span><b>Pending approval</b> &middot; ${_btPendN} booking<i>Not counted in trip totals &middot; not on van/boat job orders yet</i></span></div>`:''}
       ${_ckBar}
       ${(!_unassignBar && !_btPendN && !_ckBar)?'<div class="bt-nc ok"><span class="i">&#10003;</span><span><b>Nothing pending</b><i>Vans, boats and re-confirm are all done</i></span></div>':''}
