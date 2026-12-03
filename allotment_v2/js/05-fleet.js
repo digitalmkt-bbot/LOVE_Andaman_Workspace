@@ -28365,6 +28365,7 @@ var FLW_TH={
   'Done · last 30 days':'เสร็จแล้ว · 30 วันล่าสุด', 'finished jobs stay here a month so photos can still be added':'งานที่ปิดแล้วอยู่ตรงนี้ 1 เดือน ยังแนบรูปเพิ่มได้',
   'All finished jobs':'งานที่เสร็จทั้งหมด',
   'down {0} days':'จอดมา {0} วัน', 'Boat Status':'สถานะเรือ',
+  'Approved':'อนุมัติแล้ว', 'Not approved yet':'ยังไม่อนุมัติ', 'Total':'รวม',
   'approved':'อนุมัติแล้ว', 'not approved yet':'ยังไม่อนุมัติ', 'not approved yet · {0} memos':'ยังไม่อนุมัติ · {0} ใบ', 'not approved':'ยังไม่อนุมัติ',
   'If these are alternative quotes, only one will be approved.':'ถ้าเป็นใบเสนอราคาเทียบกัน จะอนุมัติแค่ใบเดียว',
   'No.':'เลขที่', 'Work':'งาน', 'Stage':'ขั้น', 'Owner':'ผู้รับผิดชอบ', 'Silent':'เงียบ', 'Cost':'ค่าใช้จ่าย',
@@ -29107,6 +29108,13 @@ function flwCostCell(it){
       +'<i title="'+esc(tip)+'" style="'+lab+';white-space:normal;color:'+FLW_PEND_C+'">'+(P.length>1?flwTp('not approved yet · {0} memos',P.length):flwT('not approved yet'))+'</i>';
   }
   return h;
+}
+function flwTotH(ok, p){
+  var cell=function(lbl,v,c,strong){ return '<span style="display:inline-flex;align-items:baseline;gap:6px'+(strong?';padding-left:14px;border-left:1px solid #ECEBE6':'')+'"><span style="color:'+c+'">'+lbl+'</span><b class="mono" style="font-size:'+(strong?'14':'13')+'px;font-weight:'+(strong?'600':'500')+';color:'+c+'">'+(v>0?flwMoney(v):'฿0')+'</b></span>'; };
+  return '<span style="margin-left:auto;display:inline-flex;align-items:baseline;gap:16px;flex-wrap:wrap;justify-content:flex-end">'
+    +cell('✓ '+flwT('Approved'), ok, '#0F6E56')
+    +cell(flwT('Not approved yet'), p, FLW_PEND_C)
+    +cell(flwT('Total'), ok+p, '#0F1B3D', true)+'</span>';
 }
 function flwSumH(rows, ok){
   var p=Math.round(flwPendSum(rows));
@@ -30009,9 +30017,9 @@ function flRenderWork(){
       +blk
       +'<div class="flw-cols flw-hd"><span>'+flwT('No.')+'</span><span>'+flwT('Work')+'</span><span>'+flwT('Stage')+'</span><span class="x o">'+flwT('Owner')+'</span><span class="x" style="text-align:right">'+flwT('Silent')+'</span><span class="x" style="text-align:right">'+flwT('Cost')+'</span></div>'
       +'<div class="flw-scroll" id="flw-ml">'+((list.length||doneL.length)?body:'<div class="flw-empty">'+(FLW.stage>=0?flwTp('Nothing open on this boat at stage “{0}”.',flwT(S[FLW.stage].t)):flwT('Nothing open on this boat.'))+'</div>')+'</div>'
-      +'<div style="flex:none;display:flex;gap:14px;padding:9px 18px 11px;border-top:1px solid #ECEBE6;font-size:12px;color:#5B6170"><span>'+flwTp(list.length===1?'{0} open item':'{0} open items','<b class="mono" style="font-weight:500;color:#0F1B3D">'+list.length+'</b>')+'</span><span><b class="mono" style="font-weight:500;color:#0F1B3D">'+flwMoney(sum(list))+'</b> '+flwT('on this boat')+'</span>'
-        +(function(){ var _p=Math.round(flwPendSum(list)); return _p>0?('<span style="color:'+FLW_PEND_C+'"><b class="mono" style="font-weight:500">+'+flwMoney(_p)+'</b> '+flwT('waiting for approval')+'</span>'):''; })()   /* §flwCostPend */
-        +(FLW.stage>=0?('<a style="margin-left:auto;color:#0F6CA6;font-weight:600;cursor:pointer" onclick="flwStage('+FLW.stage+')">'+flwT('Show all stages')+'</a>'):'')+'</div></div>';
+      +'<div style="flex:none;display:flex;gap:14px;padding:9px 18px 11px;border-top:1px solid #ECEBE6;font-size:12px;color:#5B6170"><span>'+flwTp(list.length===1?'{0} open item':'{0} open items','<b class="mono" style="font-weight:500;color:#0F1B3D">'+list.length+'</b>')+'</span>'
+        +flwTotH(sum(list), Math.round(flwPendSum(list)))   /* §flwCostPend · ยอดรวม แยกอนุมัติแล้ว / ยังไม่อนุมัติ */
+        +(FLW.stage>=0?('<a style="margin-left:14px;color:#0F6CA6;font-weight:600;cursor:pointer" onclick="flwStage('+FLW.stage+')">'+flwT('Show all stages')+'</a>'):'')+'</div></div>';
     var sel=list.concat(doneL).filter(function(x){ return x.key===FLW.item; })[0];
     right='<div class="flw-card">'+(sel?flwPanel(sel,E):'<div class="flw-empty">'+flwT('Pick a job to see where it stands.')+'</div>')+'</div>';
   }
