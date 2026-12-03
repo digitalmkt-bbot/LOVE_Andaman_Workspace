@@ -21,7 +21,13 @@ var _bkV2LastScrollAt = 0, _bkV2OwnScrollUntil = 0;   // the scroll events booki
     }, { capture:true, passive:true });
   }catch(_){}
 })();
-var _bkV2LoadRedraw = { timer:null, since:0, stills:[], lastAt:0 };
+var _bkV2LoadRedraw = { timer:null, since:0, stills:[], lastAt:0, ownAt:0, quietSince:0 };
+/* §boatPick1 (2026-12-03) · own saves (not another desk's, those arrive as 'remote:…') are noted, so the redraw that follows
+   one waits for the whole burst of reads that save starts (see run below) */
+try{ window.addEventListener('DOMContentLoaded', function(){ try{
+  if(window.laOps && typeof window.laOps.onWrite === 'function')
+    window.laOps.onWrite(function(k){ if(!/^remote:/.test(String(k || ''))) _bkV2LoadRedraw.ownAt = Date.now(); });
+}catch(_){} }); }catch(_){}
 function bookingV2RedrawAfterLoad(still){
   var q = _bkV2LoadRedraw;
   q.stills.push(typeof still === 'function' ? still : function(){ return true; });
@@ -41,10 +47,19 @@ function bookingV2RedrawAfterLoad(still){
        availability, then the amounts): each drew the whole table again (a 0.5 s freeze each, 4-5 per day change in the
        2026-11-28 trace). While other reads are still on their way, wait for them, at most SETTLE ms after the first answer. */
     var out = 0; try{ out = (window.laOps && typeof window.laOps.readsOut === 'function') ? window.laOps.readsOut() : 0; }catch(_){ out = 0; }
+    /* §boatPick1 (2026-12-03) · owner "Assign เรือหน่วง" (4 Dec, 230 rows: one draw ~0.6 s). A boat pick was drawn at once, then
+       3 more whole-page draws followed at ~1.2 s, ~1.9 s and ~3.7 s: its reads come in waves (van jobs / check-in / capacity
+       0-1.4 s, bookings + availability to 2.6 s, then van groups / stops / arrivals 3.0-3.8 s) with short quiet gaps between,
+       and each gap drew the page. Within 5 s of this window's own save, the follow-up draw waits until reads have been quiet
+       for QUIET ms, up to SETTLE_OWN after the first answer: one follow-up draw. Day changes and other desks' saves keep the
+       quick SETTLE (the person waits for those rows). */
+    var own = Date.now() - q.ownAt < 5000, SETTLE_OWN = 4500, QUIET = 700;
+    if(out > 0) q.quietSince = 0; else if(!q.quietSince) q.quietSince = Date.now();
+    if(own && Date.now() - q.since < SETTLE_OWN && (out > 0 || Date.now() - q.quietSince < QUIET)){ q.timer = setTimeout(run, 60); return; }
     if(out > 0 && Date.now() - q.since < SETTLE){ q.timer = setTimeout(run, 60); return; }
     var sinceLast = Date.now() - q.lastAt;
     if(sinceLast < GAP){ q.timer = setTimeout(run, GAP - sinceLast + 20); return; }
-    var stills = q.stills; q.stills = []; q.since = 0;
+    var stills = q.stills; q.stills = []; q.since = 0; q.quietSince = 0;
     var go = false;
     stills.forEach(function(fn){ try{ if(fn()) go = true; }catch(_){} });
     if(!go || !document.getElementById('bkv2-host')) return;
