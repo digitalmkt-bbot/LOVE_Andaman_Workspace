@@ -13821,13 +13821,30 @@ var _bopDPaxMemo={};
 function bopDOrigPax(d){
   var k=d+'|'+String(window.__savedAt||0);
   if(_bopDPaxMemo[k]) return _bopDPaxMemo[k];
-  var m={};
+  var m={}, ml={};
   ((typeof ckBksOn==='function')?ckBksOn(d):(SB_BOOKINGS||[])).forEach(function(b){
     if(!b || ['cancelled','rejected','cancelled_weather'].indexOf(b.status)>=0) return;
     var ids=(typeof bkBoatIdsOn==='function')?bkBoatIdsOn(b,d):[];
-    ids.forEach(function(id){ if(!id) return; var p=(typeof bkBoatPaxOnBoat==='function')?bkBoatPaxOnBoat(b,d,id):0; if(p>0) m[id]=(m[id]||0)+p; });
+    /* §bopChipLost · คนหายตอนเช็คอิน (No-show / CXL) ของใบนี้ · ทริปขายที่นั่งเท่านั้น (เหมาลำนับเต็มลำเหมือนเดิม) · แยกลำ = หักตามลำดับลำ */
+    var lost=0;
+    try{ var isCh=(b.trips||[]).some(function(t){ return t && t.date===d && t.bookingMode==='charter'; });
+      if(!isCh && typeof ckLostByType==='function'){ var L=ckLostByType(b,d); lost=(L&&L.total)||0; } }catch(_){}
+    ids.forEach(function(id){ if(!id) return; var p=(typeof bkBoatPaxOnBoat==='function')?bkBoatPaxOnBoat(b,d,id):0; if(p>0) m[id]=(m[id]||0)+p;
+      var q=Math.min(Math.max(0,p), lost); if(q>0){ lost-=q; ml[id]=(ml[id]||0)+q; } });
   });
+  _bopDLostMemo[k]=ml;
   return (_bopDPaxMemo[k]=m);
+}
+/* §bopChipLost (2026-12-03) · owner: Artemis 69/67 บนกระดานลากจัดเรือ "ตัวเลขเหมือนตอนที่เราแก้ตอนนั้น หน้านี้ตัวเลขไม่แก้"
+   By trip (§btBoatLost PR 252) / ที่นั่งขาย (_gscIndex) / Trip P&L ไม่นับคนที่หายตอนเช็คอินแล้ว · ชิปบนกระดานนี้ยังนับ
+   ตัวนี้ใช้กับตัวเลขที่แสดงบนชิปเท่านั้น · กติกาลากจัด (มีลูกค้าอยู่ไหม / ย้ายใบจองตามเรือ) ยังใช้ bopDPax เต็มใบเหมือนเดิม */
+var _bopDLostMemo={};
+function bopDPaxShow(d, bid){
+  var n=bopDPax(d, bid), k=d+'|'+String(window.__savedAt||0);
+  if(!_bopDLostMemo[k]) bopDOrigPax(d);
+  var L=_bopDLostMemo[k]||{}, lost=0;
+  Object.keys(L).forEach(function(o){ if(bopDOwner(d,o)===bid) lost+=L[o]; });
+  return Math.max(0, n-lost);
 }
 function bopDOwner(d, o){ var M=_bopD.map[d]; return (M && M[o]!=null) ? M[o] : o; }
 function bopDPax(d, bid){
@@ -14022,7 +14039,7 @@ function bopDSave(){
   save('operations');
   if(nb && typeof acctPersistBookings==='function') acctPersistBookings();
   var kept=(window._bop2Kept||[]).slice(), n=_bopD.log.length;
-  bopDReset(true); _bopDPaxMemo={};
+  bopDReset(true); _bopDPaxMemo={}; _bopDLostMemo={};
   renderOp();
   if(typeof flShowToast==='function') flShowToast('บันทึกการจัดเรือ '+n+' รายการ'+(nb?(' · ย้ายบุคกิ้ง '+nb+' ใบ'):''));
   if(kept.length) alert('ไม่ได้ย้าย '+kept.length+' บุคกิ้งที่สัญญาเรือไว้กับลูกค้า: '+kept.join(', ')+'\nจัดเรือให้เองทีละใบ แล้วแจ้งลูกค้า');
@@ -14033,7 +14050,7 @@ function bopDChip(d, bid, op, pierKey){
   var b=bopDBoat(bid); if(!b) return '';
   var E=function(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
   var past=bop2IsPast(d), held=op?bopDHeld(d,bid):false, fixed=op?(bopDFixed(op)||held):false;   /* §bopDChHeld */
-  var pax=op?bopDPax(d,bid):0, cap=bop2Cap(b,d), r=cap?pax/cap:0;
+  var pax=op?bopDPaxShow(d,bid):0, cap=bop2Cap(b,d), r=cap?pax/cap:0;   /* §bopChipLost */
   var col=(typeof bop2BoatColor==='function')?bop2BoatColor(bid):'#64748B';
   var bc=!pax?'#CBD5E1':(r<.5?'#0891B2':(r<.9?'#D97706':(r<=1?'#EA580C':'#DC2626')));
   var orig=(TRIPS[d]||{})[bid], changed=_bopD.work[d] && (JSON.stringify(orig||null)!==JSON.stringify(op||null) || (op && bopDPax(d,bid)!==(bopDOrigPax(d)[bid]||0)));
