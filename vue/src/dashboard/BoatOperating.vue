@@ -1,6 +1,6 @@
 <!-- §vueD1 · the Dashboard's "Boat Operating" card (legacy renderDash todoCard + boatListSlot + boatMoreSlot): boats out of the ready
      ones, fill, free seats, the piers and the boats out. Figures from GET /v1/dashboard (summary, routes[], boats[]); piers and colours
-     from GET /v1/routes. A boat's heads are the server's (the bookings put on that boat), not legacy's share of its route's pool. -->
+     from GET /v1/routes. A boat's heads are legacy's share of its route's sold seats, in Boat Operation's order (dashboard.ts boatRows). -->
 <script setup lang="ts">
 import { computed } from 'vue';
 import { t, tp } from '../core/i18n';

@@ -24,8 +24,8 @@ const answer = computed(() => dash.answer);
 const kpi = computed(() => (answer.value ? dayKpi(answer.value.summary) : { pax: 0, cap: 0, fill: 0, free: 0, operating: 0, ready: 0 }));
 const td = computed(() => todo(answer.value, today));
 const cat = computed(() => dash.routes ?? []);
-const piers = computed(() => (answer.value ? pierRows(answer.value, cat.value) : []));
-const boats = computed(() => (answer.value ? boatRows(answer.value, cat.value) : []));
+const boats = computed(() => (answer.value ? boatRows(answer.value, cat.value, dash.dayDeps, dash.boats ?? {}) : []));
+const piers = computed(() => pierRows(boats.value));
 const isToday = computed(() => dash.date === today);
 const mon = (() => {
   try { const m = window.laMonAbbr?.(); if (m && m.length === 12) return m; } catch { /* fall back */ }
@@ -70,7 +70,7 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); off?.(); });
         <div class="dv-col">
           <div class="dv-c dvvue-soon"><div class="dv-ct"><span class="big">Seats available</span></div>
             <div class="dv-empty">Phase D3 · <a href="#" @click.prevent="openLegacy">{{ t('เปิด') }} Dashboard</a></div></div>
-          <BookingsOverview v-if="answer" :answer="answer" :mode="dash.ovMode" :cat="cat" :boats="dash.boats ?? {}" :today="today"
+          <BookingsOverview v-if="answer" :answer="answer" :mode="dash.ovMode" :cat="cat" :boats="dash.boatNames" :today="today"
             :day-lbl="dsLbl" :is-today="isToday" :mon="mon" :delta-seats="deltaSeats" @mode="dash.ovMode = $event" />
         </div>
         <div class="dv-col">

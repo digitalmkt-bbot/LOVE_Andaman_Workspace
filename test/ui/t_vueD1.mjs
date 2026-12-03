@@ -13,6 +13,7 @@ if (!fs.existsSync(path.join(ROOT, 'js/vue/booking-vue.js'))) { console.log('✖
 const { page, errors, close } = await open();
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✖ ') + m); if (!c) fails++; };
+const same = (a, b, m) => { const x = JSON.stringify(a), y = JSON.stringify(b); ok(x === y, m + (x === y ? '' : '\n      V ' + x + '\n      L ' + y)); };
 
 await page.evaluate(() => {
   document.getElementById('la-login')?.remove();
@@ -45,9 +46,21 @@ await page.evaluate(() => {
     needs_action: { pending_approval: 3, weather_to_resolve: 2, weather_first_date: date, cancelled_today: 1,
       over_credit: { count: 2, baht: 54321, agents: [{ agent_id: 'a1', name: 'Agent One', over: 50000 }, { agent_id: 'a2', name: 'Agent Two', over: 4321 }] } },
   });
+  /* the day's deployments in Boat Operation's order: two boats on the Phi Phi route, one on Similan, the fixing one, and one on the
+     closed route. Legacy's TRIPS for the day is filled from the same rows, in that order, as ops/20-ops-deployments.js does; legacy's
+     sold seats per route (getSeatsConsumed) read the same answer, as the server counts them. So both spread the same seats. */
+  const today = TODAY_STR;
+  window.__deps = [[B[1], R.pp], [B[0], R.pp], [B[2], R.sm], [B[3], R.sm], [B[4], R.rn]].map(([b, r]) => ({ boat_id: b.id, route_id: r.id, service_date: today, trip_type: 'normal', capacity: b.cap }));
+  const T = {}; window.__deps.slice(0, 3).forEach((d) => { T[d.boat_id] = { route: d.route_id, type: 'normal', booked: 0 }; });
+  TRIPS[today] = T;
+  const sold = { [R.pp.id]: 100, [R.sm.id]: 30 };
+  getSeatsConsumed = (rid, ds) => (ds === today ? sold[rid] || 0 : 0);
+  window.__legacyDeps = Object.keys(T);
   const realGet = O.get;
   O.get = (p, q) => {
     if (p === '/v1/dashboard') { if (q.include) window.__calls.push(q); return Promise.resolve(window.__answer(q.date)); }
+    if (p === '/operations/deployments') return Promise.resolve({ deployments: window.__deps });
+    if (p === '/v1/boats') return Promise.resolve({ boats: BOATS.map((b) => ({ id: b.id, name: b.name, capacity: b.cap })) });
     if (p === '/v1/routes') return Promise.resolve({ routes: [R.pp, R.sm, R.rn].map((r) => ({ id: r.id, name: r.name, pier: r.pier, color: r.color })) });
     if (p === '/v1/bookings/daily-counts') return Promise.resolve({ days: [{ date: q.to, bookings: 7, pax: 21 }], total_bookings: 7, total_pax: 21, internal_free_count: 0 });
     return realGet(p, q);
@@ -62,7 +75,8 @@ const read = (host) => page.evaluate((h) => {
   const pop = [...root.querySelectorAll('.dv-pop .dv-pr')].map(txt);
   const av = [...root.querySelectorAll('.dv-avrow .dv-av')].slice(0, 3).map(txt);
   const cnt = txt([...root.querySelectorAll('.dv-c .dv-ct')].find((x) => /Boat Operating/.test(x.innerText))?.querySelector('.dv-cnt'));
-  return { day: txt(root.querySelector('.dv-dnum')), wk: txt(root.querySelector('.dv-dwk')), chips, pop, av, cnt };
+  const rows = [...root.querySelectorAll('.dv-pr2')].map(txt), more = txt(root.querySelector('.dv-more'));
+  return { day: txt(root.querySelector('.dv-dnum')), wk: txt(root.querySelector('.dv-dwk')), chips, pop, av, cnt, rows, more };
 }, host);
 
 console.log('[1] legacy Dashboard on the stubbed answer');
@@ -97,13 +111,12 @@ const pb = await page.evaluate(() => {
   return { rows, more: r.querySelector('.dv-more')?.innerText.replace(/\s+/g, ' ').trim() || '', css: !!document.getElementById('dashvue-css')?.textContent?.includes('#dashvue-host *') };
 });
 ok(pb.css, 'legacy stylesheet in place, renamed to the Vue host');
-ok(/Tub Lamu 1 ลำ · 13% fill 210 ว่าง \/ 240/.test(pb.rows[0] || ''), 'Tub Lamu row: ' + pb.rows[0]);
-ok(/Visit Panwa 2 ลำ · 20% fill 400 ว่าง \/ 500/.test(pb.rows[1] || ''), 'Visit Panwa row: ' + pb.rows[1]);
-ok(pb.rows.length === 5, 'two pier rows (the closed route has no seats, no boats) + three boats: ' + pb.rows.length);
-const boatsOut = pb.rows.slice(2);
-const want = [ids.B[0], ids.B[2], ids.B[1]];
-ok(boatsOut.length === 3 && want.every((n, i) => (boatsOut[i] || '').includes(n)), 'boats out, fullest first, fixing and closed-route boats left out: ' + boatsOut.join(' / '));
-ok(/^3 /.test(pb.more), 'open Boat Operation link counts 3: ' + pb.more);
+const legacyRows = L.rows;
+ok(legacyRows.length >= 3, 'legacy drew its pier and boat rows: ' + legacyRows.length);
+same(pb.rows, legacyRows, 'pier and boat rows match legacy (the sold seats of each route spread over its boats, fill first)');
+same(pb.more, L.more, 'open Boat Operation link: ' + pb.more);
+console.log('      rows: ' + pb.rows.join(' / '));
+ok(pb.rows.some((x) => x.includes(ids.B[1]) && /ว่าง/.test(x)), 'first deployed boat on the route is listed');
 
 console.log('[4] popover and day stepping');
 await page.$eval('#dashvue-host .dv-chip.warn', (b) => b.click());
