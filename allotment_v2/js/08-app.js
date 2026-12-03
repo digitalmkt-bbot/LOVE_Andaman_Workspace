@@ -74413,7 +74413,7 @@ function pc2CSS3(S){
     '.bt-boat .btbv-tg button.on{background:#16265C;color:#fff}',
     /* §btBoatView2 · owner "ตัดเวลาออก แล้วปรับ design ให้เข้ากับดีไซน์ของหน้านี้" · แถวเดียว · ชิปเรือแบบเดียวกับการ์ดนี้ (.bt-tbc) เรียงไปทางขวา */
     '.btbv{width:100%;font-size:12px}',
-    '.btbv .h,.btbv .r{display:grid;grid-template-columns:minmax(110px,38%) minmax(0,1fr) 52px;gap:8px;align-items:center}',
+    '.btbv .h,.btbv .r{display:grid;grid-template-columns:minmax(100px,36%) minmax(0,1fr) 48px;gap:8px;align-items:center}',
     '.btbv .h{height:20px;font-size:9.5px;font-weight:700;color:#6B7180;border-bottom:1px solid #EEF0F3}',
     '.btbv .h span:last-child{text-align:right}',
     '.btbv .r{min-height:28px;border-bottom:1px solid #F0F2F5;padding:3px 0;cursor:pointer}',
@@ -74423,11 +74423,17 @@ function pc2CSS3(S){
     '.btbv .p{display:flex;align-items:center;gap:6px;min-width:0;font-weight:700;color:var(--tc);line-height:1.25}',
     '.btbv .p i{width:7px;height:7px;border-radius:4px;background:var(--tc);flex:none}',
     '.btbv .p b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.btbv .bs{display:flex;flex-wrap:wrap;gap:4px;min-width:0}',
-    '.btbv .bs .bt-tbc{padding:1px 7px;gap:5px;max-width:100%;cursor:pointer}',
-    '.btbv .bs .bt-tbc u{text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}',
-    '.btbv .bs .bt-tbc.none{color:#B42318;border-color:#E0A7A0}',
-    '.btbv .bs .bt-tbc.hd{background:#F2EBFA;color:#5B3B96;border-color:#DCCFF4}',
+    /* §btChip3 (2026-12-03) · owner "ออกแบบชิปเรืออีกนิด อยากให้สวย และ layout ตรงกัน ชื่อเรือ ย่อได้" · ชิปกว้างเท่ากันทุกลำ เรียงเป็นคอลัมน์ตรงกันทุกแถว · ชื่อยาวตัด … · แถบที่นั่งบาง ๆ ใต้ชิป */
+    '.btbv .bs{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:4px;min-width:0}',
+    '.btbv .bc{position:relative;display:flex;align-items:center;gap:5px;height:22px;padding:0 7px 2px;border:1px solid #E6E2DB;border-radius:7px;background:#fff;font-size:11px;font-weight:700;color:#2F3542;overflow:hidden;cursor:pointer;min-width:0}',
+    '.btbv .bc i{width:7px;height:7px;border-radius:50%;flex:none}',
+    '.btbv .bc u{text-decoration:none;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.btbv .bc s{text-decoration:none;flex:none;font-family:"DM Mono",monospace;font-size:10px;font-weight:700;color:#8a857e}',
+    '.btbv .bc em{position:absolute;left:0;bottom:0;height:2px;width:var(--f,0%);background:var(--tc);opacity:.55}',
+    '.btbv .bc.over{border-color:#EFC5BD;background:#FDF4F2;color:#A32D2D}.btbv .bc.over s{color:#A32D2D}.btbv .bc.over em{background:#B42318;opacity:.8}',
+    '.btbv .bc.ovn s{background:#F2EBFA;color:#5B3B96;border-radius:5px;padding:0 4px;font-family:inherit}',
+    '.btbv .bc.hd{background:#F2EBFA;color:#5B3B96;border-color:#DCCFF4}',
+    '.btbv .bc.none{border-style:dashed;border-color:#E0A7A0;color:#B42318;justify-content:center}',
     '.btbv .n{text-align:right;font-family:"DM Mono",monospace;white-space:nowrap;font-size:11.5px}',
     '.btbv .n s{text-decoration:none;color:#6B7180}.btbv .n.ov b{color:#B42318}',
     '.btbv-x{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:10.5px;color:#6B7180}',
@@ -74502,12 +74508,13 @@ function pc2CSS3(S){
       h.push('<div class="r" style="--tc:' + esc(t.tc) + '"' + (t.oc ? ' onclick="' + esc(t.oc) + '"' : '') + ' title="' + esc(t.nm + (t.t0 ? ' · ' + t.t0 : '') + (t.pierL ? ' · ' + t.pierL : '') + ' · เลือกรอบนี้') + '">'
         + '<span class="p"><i></i><b>' + esc(t.nm) + '</b></span><span class="bs">');
       t.boats.forEach(function(b){
-        h.push('<span class="bt-tbc' + (b.over ? ' over' : '') + '" title="' + esc(b.nm + (b.chtr ? ' · เหมาลำ' : '') + (b.ld ? ' · ' + b.ld : '')) + '"><i style="background:' + esc(b.col || '#8b909c') + '"></i><u>' + (b.chtr ? '&#9973; ' : '') + esc(b.nm) + '</u>'
-          + (b.ld ? '<s' + (b.ovn ? ' class="ovn"' : '') + '>' + esc(b.ld) + '</s>' : '') + '</span>');
+        var mm = String(b.ld || '').match(/(\d+)\s*\/\s*(\d+)/), f = mm && +mm[2] > 0 ? Math.min(100, Math.round(+mm[1] / +mm[2] * 100)) : 0;
+        h.push('<span class="bc' + (b.over ? ' over' : '') + (b.ovn ? ' ovn' : '') + '" title="' + esc(b.nm + (b.chtr ? ' · เหมาลำ' : '') + (b.ld ? ' · ' + b.ld : '')) + '"><i style="background:' + esc(b.col || '#8b909c') + '"></i><u>' + (b.chtr ? '&#9973; ' : '') + esc(b.nm) + '</u>'
+          + (b.ld ? '<s>' + esc(b.ovn ? 'ค้างเกาะ' : b.ld.replace(/\s*\+\d+\s*$/, '')) + '</s>' : '') + (f ? '<em style="--f:' + f + '%"></em>' : '') + '</span>');
       });
       t.holds.forEach(function(x){ var d = document.createElement('div'); d.innerHTML = x; var tx = (d.textContent || '').trim();
-        h.push('<span class="bt-tbc hd" title="' + esc(tx) + '"><u>' + esc(tx) + '</u></span>'); });
-      if(!t.boats.length && !t.holds.length) h.push('<span class="bt-tbc none">ยังไม่มีเรือ</span>');
+        h.push('<span class="bc hd" title="' + esc(tx) + '"><u>' + esc(tx) + '</u></span>'); });
+      if(!t.boats.length && !t.holds.length) h.push('<span class="bc none">ยังไม่มีเรือ</span>');
       h.push('</span><span class="n' + (t.cp > 0 && t.bk > t.cp ? ' ov' : '') + '"><b>' + t.bk + '</b><s>/' + t.cp + '</s></span></div>');
     });
     h.push('<div class="r tot"><span>รวม ' + list.length + ' รอบ</span><span>' + nBoat + ' ลำ</span><span class="n"><b>' + tBk + '</b><s>/' + tCp + '</s></span></div></div>');
