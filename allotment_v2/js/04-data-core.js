@@ -13956,7 +13956,7 @@ function bopDDragStart(ev, d, bid){
   _bopDDrag={ d:d, bid:bid };
   try{ ev.dataTransfer.effectAllowed='move'; ev.dataTransfer.setData('text/plain', bid); }catch(_){}
   setTimeout(function(){ var e=ev.target; if(e && e.classList) e.classList.add('src');
-    document.querySelectorAll('#bopd-root .ad[data-d="'+d+'"]').forEach(function(x){ x.classList.add('on'); if(x.parentNode) x.parentNode.classList.add('adon'); }); }, 0);   /* §bopDAdd */
+    document.querySelectorAll('#bopd-root .ad[data-d="'+d+'"]').forEach(function(x){ x.classList.add('on'); }); }, 0);   /* §bopDAdd */
 }
 function bopDDragEnd(ev){
   _bopDDrag=null; bopDTip(null);
@@ -13968,6 +13968,10 @@ function bopDOver(ev){
   var t=bopDTgt(ev.target); if(!t) { bopDTip(null); return; }
   var P=bopDPlan(_bopDDrag, t);
   document.querySelectorAll('#bopd-root .over').forEach(function(x){ if(x!==t.el){ x.classList.remove('over'); x.classList.remove('bad'); } });
+  /* §bopAddBadge · ช่องที่เมาส์ชี้อยู่ขึ้นกรอบ + ปุ่ม "+" เล็กบนขอบล่าง · ช่องอื่นไม่เปลี่ยน */
+  var hc=t.el.closest ? t.el.closest('.cl') : null; if(hc && !hc.querySelector('.ad.on')) hc=null;
+  document.querySelectorAll('#bopd-root .cl.adon').forEach(function(x){ if(x!==hc) x.classList.remove('adon'); });
+  if(hc) hc.classList.add('adon');
   if(!P.ok && !P.text){ bopDTip(null); return; }
   ev.preventDefault();
   try{ ev.dataTransfer.dropEffect=P.ok?'move':'none'; }catch(_){}
@@ -13991,7 +13995,7 @@ function bopDTip(P, x, y){
   var el=document.getElementById('bopd-tip');
   if(!P){ if(el) el.style.display='none'; return; }
   if(!el){ el=document.createElement('div'); el.id='bopd-tip'; document.body.appendChild(el); }
-  el.className=P.ok?(P.warn?'warn':''):'bad';
+  el.className=(P.ok?(P.warn?'warn':''):'bad')+(P.ok&&(P.kind==='swap'||P.kind==='replace')?' k-sw':'');   /* §bopAddBadge · สลับ = ส้ม */
   el.innerHTML=(P.ok?P.text:('<b>วางไม่ได้</b><br>'+P.text))+(P.warn?'<br><span class="w">⚠ '+P.warn+' · จะถามยืนยันก่อน</span>':'')
     +(P.ok?'<small>ปล่อยเมาส์เพื่อจัด · ยังไม่บันทึกจนกว่าจะกดบันทึก</small>':'');
   el.style.display='block';
@@ -14065,7 +14069,7 @@ function bopDHtml(){
   var h='<div id="bopd-root" ondragover="bopDOver(event)" ondrop="bopDDrop(event)">';
   h+='<div class="bopd-bar"><button onclick="bopDShift(-7)" title="7 วันก่อนหน้า">‹</button><b>'+bopDDayLbl(days[0])+' '+MON[new Date(days[0]+'T12:00:00').getMonth()]+' → '+bopDDayLbl(days[6])+' '+MON[new Date(days[6]+'T12:00:00').getMonth()]+'</b>'
     +'<button onclick="bopDShift(7)" title="7 วันถัดไป">›</button><button onclick="bopDShift(0)">Today</button>'
-    +'<span class="hint"><b>ลากชื่อเรือ</b> · วางบนเรืออีกลำ = สลับ (ลูกค้าตามโปรแกรม) · เรือว่างวางทับ = เปลี่ยนแทน · วางช่องว่าง หรือแถบ "+" ขวาช่อง = จัดลงโปรแกรมเพิ่ม · ลากกลับลานจอด = ถอด · ลากได้ในวันเดียวกัน</span></div>';
+    +'<span class="hint"><b>ลากชื่อเรือ</b> · วางบนเรืออีกลำ = สลับ (ลูกค้าตามโปรแกรม) · เรือว่างวางทับ = เปลี่ยนแทน · วางช่องว่าง หรือปุ่ม "+" ที่ขอบช่อง = จัดลงโปรแกรมเพิ่ม · ลากกลับลานจอด = ถอด · ลากได้ในวันเดียวกัน</span></div>';
   h+='<div class="bopd-scroll"><div class="bopd-in">';
   h+='<div class="hd" style="'+cols+'"><div class="lb">PIER · PROGRAM</div>';
   days.forEach(function(d){ var t=new Date(d+'T12:00:00'), ops=bopDOps(d), nb=Object.keys(ops).length, px=0;
@@ -14096,7 +14100,7 @@ function bopDHtml(){
            ช่องที่มีเรืออยู่แล้ว ชิปเต็มช่อง · วางตรงไหนก็โดนชิป = เปลี่ยนแทน/สลับ
            ระหว่างลาก ช่องที่มีเรือของวันนั้นจะมีแถบเส้นประ "+ เพิ่มเรือ" ใต้ชิป = วางลงโปรแกรมเพิ่ม (เหมือนวางช่องว่าง) */
         var addZ=(ids.length && !closed && !bop2IsPast(d))
-          ? '<div class="ad" data-bopd="route" data-d="'+d+'" data-route="'+E(r.id)+'" title="เพิ่มเรือลงโปรแกรมนี้">+</div>' : '';
+          ? '<div class="ad" data-bopd="route" data-d="'+d+'" data-route="'+E(r.id)+'" title="วางที่ + = เพิ่มเรือลงโปรแกรมนี้">+</div>' : '';
         h+='<div class="cl'+(closed&&!ids.length?' cz':'')+'" data-bopd="route" data-d="'+d+'" data-route="'+E(r.id)+'"'+(closed?' data-closed="1"':'')+'>'
           +ids.map(function(id){ return bopDChip(d,id,ops[id],pk); }).join('')+addZ+'</div>';
       });
@@ -14166,12 +14170,13 @@ function bopDCSS(){ var H='#bopd-root'; return '<style id="bopd-css">'
  +H+' .rw.oos .cl{flex-direction:row;flex-wrap:wrap;align-content:flex-start}'
  +H+' .cl.cz{background:repeating-linear-gradient(45deg,#F7F7F5 0 5px,#fff 5px 10px);margin:3px}'
  +H+' .cl.over{background:#EEF4FF;box-shadow:inset 0 0 0 2px #1D4ED8}'+H+' .cl.over.bad{background:#FDECEC;box-shadow:inset 0 0 0 2px #DC2626}'
-/* §bopAdFloat (2026-12-03) · owner: "พอจะลาก หน้าจอขยาย ขึ้น" · แถบ "+ เพิ่มเรือ" เคยแทรกใต้ชิป (สูง 30px) ทุกแถวสูงขึ้นตอนเริ่มลาก
-   §bopAdSide (2026-12-03) · owner: แถบลอยทับเรือ "ไม่สวย และตอนจะเอาสลับเรือ สลับยากอีก"
-   ระหว่างลาก ช่องที่มีเรือจะเว้นขวา 28px (ช่องกว้างคงที่ตาม grid · ความสูงไม่เปลี่ยน) แถบ "+" แนวตั้งอยู่ตรงนั้น ไม่ทับชิป · ชิปยังเต็มความสูงให้วางสลับ */
- +H+' .cl{position:relative}'+H+' .cl.adon{padding-right:30px}'
- +H+' .cl .ad{display:none;position:absolute;top:4px;bottom:4px;right:4px;width:22px;z-index:2;align-items:center;justify-content:center;border:1.5px dashed #A7C4E8;border-radius:7px;color:#5B7BA6;font-size:15px;font-weight:700;line-height:1;background:rgba(238,244,255,.7)}'
- +H+' .cl .ad.on{display:flex}'+H+' .cl .ad.over{border-color:#1D4ED8;background:#EEF4FF;color:#1D4ED8}'+H+' .cl .ad.over.bad{border-color:#DC2626;background:#FDECEC;color:#B91C1C}'
+/* §bopAddBadge (2026-12-03) · owner: "ตอนลากไปที่ช่องนั้น มันจะขึ้นกรอบสี ... ให้มีปุ่ม + เล็กๆขึ้นที่กรอบ แล้ว User ลากไปให้ตรง + ก็ถือว่าเรือเพิ่มไปในนั้น"
+   แทน §bopAdFloat / §bopAdSide (แถบในช่องทำกระดานยืด / ทับชิป / บีบชื่อเรือ) · ชิปเต็มกว้างเสมอ ความสูงไม่เปลี่ยน
+   ช่องที่เมาส์ชี้ (.adon) ขึ้นกรอบฟ้า + ปุ่มกลม "+" กลางขอบล่าง (ลอย ไม่กินที่) · วางบน "+" = เพิ่มเรือ · วางบนชิป = สลับ/เปลี่ยนแทนเหมือนเดิม */
+ +H+' .cl{position:relative}'+H+' .cl.adon:not(.over){box-shadow:inset 0 0 0 2px #CBD5E1;background:#F8FAFC}'
+ +H+' .cl .ch.over:not(.bad){outline-color:#EA580C;background:#FFF4E8}'   /* แยกสี (owner "แยกสีหน่อย") · สลับ/เปลี่ยนแทน = ส้ม · เพิ่ม = เขียว */
+ +H+' .cl .ad{display:none;position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);z-index:5;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;border:2px solid #0A6B49;color:#0A6B49;background:#fff;font-size:16px;font-weight:800;line-height:1;box-shadow:0 2px 6px rgba(10,107,73,.3)}'
+ +H+' .cl.adon .ad.on{display:flex}'+H+' .cl .ad.over{background:#0A6B49;color:#fff;transform:translateX(-50%) scale(1.2)}'+H+' .cl .ad.over.bad{background:#DC2626;border-color:#DC2626;color:#fff}'
  +H+' .dt{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}'
  +H+' .ch{position:relative;display:flex;align-items:center;gap:5px;background:#fff;border:1px solid #E1E6EE;border-radius:9px;padding:5px 7px 9px 4px;font-size:11.5px;box-shadow:0 1px 2px rgba(15,27,61,.05);min-width:0}'
  +H+' .ch[draggable=true]{cursor:grab}'+H+' .ch[draggable=true]:hover{border-color:#B9C6D8;box-shadow:0 4px 10px -4px rgba(15,27,61,.25)}'
@@ -14191,7 +14196,7 @@ function bopDCSS(){ var H='#bopd-root'; return '<style id="bopd-css">'
  +H+' .bopd-tray button{border-radius:9px;padding:7px 14px;font:700 12px inherit;border:1px solid #D5DAE3;background:#fff;cursor:pointer;white-space:nowrap}'
  +H+' .bopd-tray button.pri{background:#1C4A30;color:#fff;border-color:#1C4A30}'
  +'#bopd-tip{position:fixed;z-index:9999;display:none;width:300px;background:#0F1B3D;color:#fff;border-radius:10px;padding:9px 11px;font-size:11.5px;line-height:1.55;pointer-events:none;box-shadow:0 14px 30px -8px rgba(0,0,0,.45)}'
- +'#bopd-tip b{color:#86EFAC}#bopd-tip.bad b{color:#FCA5A5}#bopd-tip .w{color:#FCD34D}#bopd-tip small{display:block;color:#AAB4C8;font-size:10px;margin-top:3px}'
+ +'#bopd-tip b{color:#86EFAC}#bopd-tip.k-sw b{color:#FDBA74}#bopd-tip.bad b{color:#FCA5A5}#bopd-tip .w{color:#FCD34D}#bopd-tip small{display:block;color:#AAB4C8;font-size:10px;margin-top:3px}'
  +'</style>'; }
 function bopDMount(host){
   if(!host) return;
