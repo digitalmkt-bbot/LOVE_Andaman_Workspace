@@ -54,7 +54,11 @@
     var workers = []; for(var w = 0; w < Math.min(size, items.length); w++) workers.push(next());
     return Promise.all(workers).then(function(){ return out; });
   }
-  function clearAll(){ S.day = {}; S.mday = {}; S.rent = {}; }
+  /* §plQuiet (2026-12-03) · owner: "พอมี User input ข้อมูล แล้วจู่ๆมันก็เด้งโหลด". Every write (this window's or another desk's, via
+     /v1/changes) emptied these caches, so the next redraw of the open Trip P&L (other modules redraw the open screen after a change)
+     found nothing, swapped the whole page for "Loading Trip P&L..." and drew it again from the top. Now a write only marks the
+     cached days stale (at = 0): the next render reads again, while the page on screen stays as it is (see renderTripPL below). */
+  function clearAll(){ [S.day, S.mday, S.rent].forEach(function(m){ Object.keys(m).forEach(function(k){ if(m[k]) m[k].at = 0; }); }); }
 
   /* ── server trip → the legacy trip object the renderers read ─────────────── */
   var SRC = { actual:'r', plan:'p', formula:'f', pending:'w', override:'o' };
@@ -322,18 +326,39 @@
     var w = function(){ return replacement.apply(this, [orig].concat([].slice.call(arguments))); };
     w.__opsCostingPL = true; window[name] = w;
   }
+  /* §plQuiet · what the host shows now: the view key of the last full draw ('' while it shows the loading line or an error) */
+  var shownKey = '', laterDraw = null;
+  function viewKey(P){ return [P.tab || 'd', P.date || '', P.pier || '', P.mon || '', P.an || ''].join('|'); }
+  function shownNow(key){
+    var host = document.getElementById('trippl-host');
+    return !!host && shownKey === key && !!host.firstChild && !host.querySelector('.la-ops-loading');
+  }
+  function drawLater(){ var f = laterDraw; laterDraw = null; if(f) f(); }
   wrap('renderTripPL', function(orig){
     if(!enabled()) return orig.apply(this, [].slice.call(arguments, 1));
     var P = window._px;
     if(!P.date) P.date = O.today();
     if(!P.mon) P.mon = String(P.date).slice(0, 7);
     if(!P.an) P.an = 47;
+    var key = viewKey(P);
+    var draw = function(){ orig(); shownKey = key; };
     var jobs = needs();
-    if(!jobs.length) return orig();
+    if(!jobs.length){ ++paintSeq; laterDraw = null; return draw(); }
     var token = ++paintSeq;
-    shell(O.loadingHtml('Loading Trip P&L...'));
-    return Promise.all(jobs.map(function(f){ return f(); })).then(function(){ if(token === paintSeq) orig(); },
-      function(err){ O.fail('Trip P&L did not load', err); if(token === paintSeq) shell('<div class="empty" style="color:#A32D2D">Trip P&amp;L did not load from operation-backend.</div>'); });
+    /* §plQuiet · the same tab, day and pier is already on screen (a refresh after someone's change): keep it, read in the background,
+       and draw once the answer is in and nobody is typing in the page. A failed refresh keeps the page as it is. */
+    var quiet = shownNow(key);
+    if(!quiet){ shownKey = ''; shell(O.loadingHtml('Loading Trip P&L...')); }
+    return Promise.all(jobs.map(function(f){ return f(); })).then(function(){
+      if(token !== paintSeq) return;
+      if(!quiet) return draw();
+      laterDraw = function(){ if(token === paintSeq) draw(); };
+      if(typeof O.whenFree === 'function') O.whenFree(drawLater); else drawLater();
+    }, function(err){
+      if(token !== paintSeq) return;
+      if(quiet){ try{ console.warn('[Trip P&L] background refresh failed', err); }catch(_){} return; }
+      O.fail('Trip P&L did not load', err); shell('<div class="empty" style="color:#A32D2D">Trip P&amp;L did not load from operation-backend.</div>');
+    });
   });
   wrap('pxDay', function(orig, date, pier){
     if(!enabled()) return orig.apply(this, [].slice.call(arguments, 1));

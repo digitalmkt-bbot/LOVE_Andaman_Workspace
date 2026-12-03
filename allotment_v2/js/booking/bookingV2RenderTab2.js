@@ -335,6 +335,11 @@ function bookingV2RenderTab2(){
   const _btLostOf = r => { try{ if(_btSkip(r) || typeof ckLostByType!=='function') return 0;
       const L=ckLostByType(r.bk,date); const n=P(r.pax,'ad')+P(r.pax,'chd')+P(r.pax,'inf')+P(r.pax,'foc');
       return Math.min(n, Math.max(0,+(L&&L.total)||0)); }catch(_){ return 0; } };
+  /* §nsGone (2026-12-02) · owner "ทำไมขึ้นไม่ตรง" · AS-PUK-2026-110061 No-show ครบ 2 คน แล้วทีมรถถอดรถออก
+     ใบนั้นขึ้นการ์ดแดง "ยังไม่จัดรถ 1 booking · 2 pax" + "ยังไม่จัดรถ 1 ใบ" ทั้งที่ไม่เหลือใครให้รับแล้ว
+     ใบที่ No-show/CXL หน้างานครบทุกคน = ไม่ใช่งานจัดรถ · ไม่นับ ไม่ขึ้นแดง (แถวยังอยู่ให้เห็น) */
+  const _btGone = (b, n) => { try{ if(!(n>0) || typeof ckLostByType!=='function') return false;
+      const L=ckLostByType(b,date); return (+(L&&L.total)||0) >= n; }catch(_){ return false; } };
   const _btLostRoute = rid => {
     const s=(_srv && typeof window.laOpsByTripLost==='function') ? window.laOpsByTripLost(_srv,rid) : null;
     if(s) return { lost:s.total, booked:s.booked };
@@ -386,7 +391,7 @@ function bookingV2RenderTab2(){
     if(!b.pickupSelf && zone!=='NoTransfer' && zone!=='NT' && !(_tcxPt && _tcxPt.van==='partner')){
       const ops=b.ops||{};
       const vanOk = ops.vanId || (Array.isArray(ops.vanSplits)&&ops.vanSplits.length&&ops.vanSplits.every(s=>s.vanId || (typeof bookingV2SplitIsSelf==='function' && bookingV2SplitIsSelf(s))));   /* §splitOwn · คนที่มาเองไม่ต้องรอรถ */
-      if(!vanOk){ _unVanN++; _unVanPax+=pax; _unVanR[_lbl]=(_unVanR[_lbl]||0)+pax; }
+      if(!vanOk && !_btGone(b,pax)){ _unVanN++; _unVanPax+=pax; _unVanR[_lbl]=(_unVanR[_lbl]||0)+pax; }
     }
     if(typeof bookingV2RetInfo==='function'){ const _ri=bookingV2RetInfo(b,date); if(_ri.alert){ _unRetN++; _unRetPax+=pax; _unRetR[_lbl]=(_unRetR[_lbl]||0)+pax; } }
     if(!(b.ops&&b.ops.reconfirm&&b.ops.reconfirm.status==='done')){ _unRcN++; _unRcPax+=pax; _unRcR[_lbl]=(_unRcR[_lbl]||0)+pax; }   // re-confirm not yet done
@@ -1135,7 +1140,7 @@ function bookingV2RenderTab2(){
         if((!boatMode || vanMode) && Array.isArray(_o.vanSplits) && _o.vanSplits.length){   /* §vanBoatBoth */ return _o.vanSplits.map((s,i)=>({r,idx:i,head:+s.pax||0,bd:bkSplitPax(s),g:+s.vanGroup||0,seq:+s.vanSeq||0,vanId:s.vanId||null,key:b.id+'@'+i,split:true,first:i===0,pick:{areaId:s.pickAreaId||'',hotel:s.pickHotel||'',zone:s.pickZone||'',who:s.altWho||'',main:!!s.main,dropHotel:s.dropHotel||'',dropAreaId:s.dropAreaId||'',dropZone:s.dropZone||''}}));   /* §sbOwnDrop · พกจุดส่งของแถวแยกมาด้วย (รอบแรกลืม → ช่อง Send back ยังขึ้นจุดส่งของทั้งใบ) */ } const _hasSp = Array.isArray(_o.vanSplits) && _o.vanSplits.length;
         const g  = _hasSp ? (+_o.vanSplits[0].vanGroup||0) : (+_o.vanGroup||0);
         const sq = _hasSp ? (+_o.vanSplits[0].vanSeq||0)   : (+_o.vanSeq||0);
-        return [{r,idx:-1,head:_pHead(r),g,seq:sq,vanId:_o.vanId||null,key:b.id,split:false,first:true,own:(!_hasSp && _bkOwnRow(r)),ovnBack:_ovnBackRow(r)}]; };
+        return [{r,idx:-1,head:_pHead(r),g,seq:sq,vanId:_o.vanId||null,key:b.id,split:false,first:true,own:(!_hasSp && _bkOwnRow(r)),ovnBack:_ovnBackRow(r),gone:(!g && !_hasSp && _btGone(b,_pHead(r)))}]; };   /* §nsGone */
       let alist=[]; list.forEach(r=>{ _allocsOf(r).forEach(a=>alist.push(a)); });
       /* §splitOwn · แถวมาเองออกจากโซนแม่ · โซน Own transportation รับแถวเหล่านั้นเข้ามา */
       const _spOf = a => (a.split && !a.bsplit && a.idx>=0) ? ((bkOpsRead(a.r.bk,date).vanSplits||[])[a.idx]||null) : null;
@@ -1167,7 +1172,7 @@ function bookingV2RenderTab2(){
         alist.sort((x,y)=>{ const bx=_boatId(x), by=_boatId(y); const ua=bx?0:-1, ub=by?0:-1; if(ua!==ub) return ua-ub; const ka=_boatIdx(bx), kb=_boatIdx(by); if(ka!==kb) return ka-kb; const ta=_rowTime(x.r)||'~~', tb=_rowTime(y.r)||'~~'; return ta<tb?-1:ta>tb?1:0; });
       }
       // ungrouped (g=0) → sort key -1 so newly-added / not-yet-assigned bookings pop to the TOP (was: last)
-      else if(_grouped){ alist.sort((x,y)=>{ const ka=(x.ovnBack&&!x.g)?5e6:_gKey(x.g), kb=(y.ovnBack&&!y.g)?5e6:_gKey(y.g); if(ka!==kb) return ka-kb;   /* §ovnBackBlk */
+      else if(_grouped){ alist.sort((x,y)=>{ const ka=(x.ovnBack&&!x.g)?5e6:((x.gone&&!x.g)?4e6:_gKey(x.g)), kb=(y.ovnBack&&!y.g)?5e6:((y.gone&&!y.g)?4e6:_gKey(y.g));   /* §nsGone · ใบที่ไม่มาครบ ลงท้ายโซน */ if(ka!==kb) return ka-kb;   /* §ovnBackBlk */
         // manual pickup-seq matters ONLY within a real group (g>0) · a stale vanSeq left on an ungrouped row must NOT freeze its order
         if(ka>0){ const sa=x.seq||0, sb=y.seq||0; if(sa||sb){ const da=sa||9999, db=sb||9999; if(da!==db) return da-db; } }
         // tiebreak: honor an active column Sort (Agency/Zone) if the user clicked one, else by pickup time
@@ -1554,7 +1559,7 @@ function bookingV2RenderTab2(){
         const _rowStyle=_rgc?(vanMode?` style="background:${_rgc[0]};box-shadow:inset 4px 0 0 ${_rgc[1]}"`:` style="background:${_bkV2Soft(_rgc[0])}"`):(_selRow?' style="background:#EEF5FC"':(_bSelRow?' style="background:#E8F1FB;box-shadow:inset 5px 0 0 #185FA5"':(_boatRowStyle||_splitAccent)));
         const _ckLost=(!r.cxl && typeof ckLostByType==='function')?ckLostByType(bk,date):null;
         const _ckNsCls=(_ckLost && _ckLost.total>0)?' t2-cklost':'';   // §check-in · มีคนไม่ได้เดินทาง → ไฮไลต์แดง
-        const _unassignedCls=(_hasGroups && !a.g && !r.cxl && !a.own)?' t2-unassigned':'';   /* §chOwn · มาเองไม่ใช่ยังไม่จัดรถ */   // frame newly-added / not-yet-assigned bookings
+        const _unassignedCls=(_hasGroups && !a.g && !r.cxl && !a.own && !a.gone)?' t2-unassigned':'';   /* §chOwn · มาเองไม่ใช่ยังไม่จัดรถ */   // frame newly-added / not-yet-assigned bookings
         const _novanCls=(vanMode && a.g>0 && !_grpVan[a.g] && !r.cxl)?(' t2-novan'+(_novanLast[a.g]===a.key?' t2-novan-last':'')):'';   // red frame · group has no van picked yet (bottom border only on the last member → one big box, no internal lines)
         const _tbBadge=(typeof tbOf==='function' && tbOf(bk,date))?('<div class="t2-movedin" style="background:#FFF1DE;color:#7A4300;border-color:#F0C37A;cursor:pointer" onclick="event.stopPropagation();tbOpen(\''+esc(bk.id)+'\',\''+date+'\')" title="'+esc('ออกเรือแล้วกลับเข้าท่า · '+(TB_REASON[tbOf(bk,date).reason]||'')+(tbOf(bk,date).note?(' · '+tbOf(bk,date).note):'')+' · เงิน: '+tbMoneyLbl(tbOf(bk,date)))+'">&#9973; กลับเข้าท่า · '+esc(tbMoneyLbl(tbOf(bk,date)))+'</div>'):'';   /* §turnBack */
         const _movedBadge=(bk.rebook && bk.rebook.to===date)?`<div class="t2-movedin" title="Rescheduled from ${esc(bk.rebook.from)}${bk.rebook.reason==='weather'?' due to weather':(bk.reschedule&&bk.reschedule.reason?(' · '+esc(bk.reschedule.reason)):'')}">&#8617; Moved from ${esc(String(bk.rebook.from).slice(5))}${bk.rebook.reason==='weather'?' · weather':''}</div>`:'';   // shown in the Special-request column (its own line)
@@ -1565,7 +1570,7 @@ function bookingV2RenderTab2(){
           : (a.split && !_tog) ? `<div class="t2-altpick" title="แยกรับหลายจุด · บุคกิ้งเดียวกัน ${esc(bk.voucherRef||bk.id)}${a.pick&&!a.pick.main&&a.pick.who?(' · '+esc(a.pick.who)):''}">${a.pick&&a.pick.main?'จุดหลัก':'แยกรับ'} · เดียวกัน ${esc(bk.voucherRef||bk.id)}${a.pick&&!a.pick.main&&a.pick.who?(' · '+esc(a.pick.who)):''}</div>` : '';
         const _2nd = a.split && !a.first;   // a non-first split allocation row → hide booking-level cells (Pay/Total/Voucher/Add-on) to avoid duplicating them across the split rows
         const _oth=(typeof bookingV2OtherSales==='function')&&bookingV2OtherSales(bk);   /* §salesDim */
-        return {g:a.g, boat:_rowBid||'', bkid:bk.id, ovnBack:!!(a.ovnBack&&!a.g), html:`
+        return {g:a.g, boat:_rowBid||'', bkid:bk.id, ovnBack:!!(a.ovnBack&&!a.g), gone:!!(a.gone&&!a.g&&!a.ovnBack&&!a.own), head:a.head, html:`
           <tr class="t2-row${r.cxl?' t2-cxl':''}${_oth?' t2-othsales':''}${_tmR?' t2-full':''}${_ckNsCls}${_unassignedCls}${_novanCls}${_btLkCls(bk.id)}${(typeof bkUpgPromise==='function' && bkUpgPromise(bk,date))?' t2-upgpr':''}${(typeof bookingV2B2CRowFlag==='function')?bookingV2B2CRowFlag(bk):''}"${_rowStyle} data-al="${esc(a.key)}">
             <td>${(bk.voucherRef && bk.voucherRef.trim().toLowerCase()!==String(lead||'').trim().toLowerCase())?(a.split?`<span class="t2-mono t2-vch" title="${esc(bk.voucherRef)} · แยกรับหลายจุด (บุคกิ้งเดียวกัน)" style="color:${_tog||_bkV2SplitColor(bk.id)};font-weight:800;border:1px solid ${_tog||_bkV2SplitColor(bk.id)}55;background:${_tog||_bkV2SplitColor(bk.id)}12;border-radius:5px;padding:1px 5px">&#128279; ${esc(bk.id.startsWith('b2c_')?bookingV2DisplayCode(bk):bk.voucherRef)}</span>`:`<span class="t2-mono t2-vch${(_tmR && typeof tmQrStatus==='function')?({ok:' t2-vqr-ok',pt:' t2-vqr-pt'}[tmQrCls(tmQrStatus(bk))]||''):''}"${_tmR?(' data-tmqrv="'+esc(bk.id)+'"'):''} title="${esc(bk.voucherRef)}">${esc(bk.id.startsWith('b2c_')?bookingV2DisplayCode(bk):bk.voucherRef)}</span>`):'<span class="t2-dim">—</span>'}${bk.id.startsWith('b2c_')?'<div style="margin-top:3px"><span style="background:#E6F7F9;color:#0E7D8A;font-size:9px;font-weight:700;padding:1px 6px;border-radius:4px;letter-spacing:.03em">'+bookingV2B2CMark(11)+'Love Andaman</span></div>':''}${(_tmR && !r.cxl && typeof bkOtherTripsChip==='function')?(function(){ var x=bkOtherTripsChip(bk,date,rid,true); return x?('<div class="t2-vnx">'+x+'</div>'):''; })():''}</td>
             <td class="t2-ag" style="${bk.agentId?'padding:0':''}">${(bk.agentId && /^b2c_/.test(String(bk.id||'')))?`<div onclick="event.stopPropagation();bookingV2AgentColorEdit('${bk.agentId}',event)" title="Love Andaman &middot; ${laT('ขายเอง (B2C)')}${(function(){ if(typeof bookingV2B2CChannel!=='function') return ''; const _c=bookingV2B2CChannel(bk); return _c?(' &middot; '+laT('ลูกค้าทักมาทาง')+' '+_c.label):''; })()} &middot; ${laT('คลิกเปลี่ยนสีประจำเอเยนต์ (ใช้ที่หน้าอื่น)')}" style="${laAgencyTabStyle()}cursor:pointer" class="la-agtab">${laAgencyTabInner(22,{tile:40})}</div>`   /* §agTab */:(bk.agentId&&_oth&&!(typeof window.laSeeOtherAgents==='function'&&window.laSeeOtherAgents()))?`<div class="t2-agother" title="${laT('Agent ของเซลล์คนอื่น')}">${laT('Agent อื่น')}</div>`   /* §salesDim · ซ่อนแค่ชื่อ เหมือนหน้ามือถือ */:bk.agentId?(()=>{const _ac=bookingV2AgentColor(bk.agentId);return `<div onclick="event.stopPropagation();bookingV2AgentColorEdit('${bk.agentId}',event)" title="${esc(norm.agentName)}${(function(){ if(typeof bookingV2B2CChannel!=='function') return ''; const _c=bookingV2B2CChannel(bk); return _c?(' · '+laT('ลูกค้าทักมาทาง')+' '+_c.label):(/^b2c_/.test(String(bk.id||''))?' · '+laT('ขายเอง (B2C)'):''); })()} · ${laT('คลิกเปลี่ยนสี · Alt+คลิก = สีอัตโนมัติ')}" style="background:${_ac};color:${bookingV2ContrastInk(_ac)};margin:2px 3px;padding:11px 11px;border-radius:8px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px;box-shadow:0 1px 2px rgba(0,0,0,.10)">${esc(norm.agentName)}</div>`;})():`<span class="t2-agency">${esc(norm.agentName)}</span>`}</td>
@@ -1673,7 +1678,8 @@ function bookingV2RenderTab2(){
       let body='';
       /* §unBlock (2026-10-29) · owner "ปรับตัวที่ไม่ได้จัดรถให้เห็นชัดกว่านี้ ทั้ง Classic และ Compact · แถวแบบมุมโค้ง · เว้นช่องว่างบน-ล่าง · สีสดกว่านี้"
          หัว + แถวใบที่ยังไม่มีรถ = การ์ดเดียวกัน (มุมโค้ง 12px ขอบแดง ขีดซ้าย 6px) · spacer 16px ก่อนและหลัง · ปุ่มเข้าโหมดจัดรถ */
-      const _unassignedHdr=()=>{ const n=alist.filter(a=>!a.g&&!a.own&&!a.ovnBack).length; const px=alist.filter(a=>!a.g&&!a.own&&!a.ovnBack).reduce((s,a)=>s+a.head,0);   /* §ovnBackBlk · ขากลับค้างคืนมีหัวของตัวเอง */
+      const _unassignedHdr=()=>{ const n=alist.filter(a=>!a.g&&!a.own&&!a.ovnBack&&!a.gone).length; const px=alist.filter(a=>!a.g&&!a.own&&!a.ovnBack&&!a.gone).reduce((s,a)=>s+a.head,0);   /* §nsGone */
+   /* §ovnBackBlk · ขากลับค้างคืนมีหัวของตัวเอง */
         if(!n){ const on=alist.filter(a=>!a.g&&a.own), op=on.reduce((s,a)=>s+a.head,0); if(!on.length) return '';   /* §chOwn · เหลือแต่ใบมาเอง = หัวสีกลาง ไม่ใช่การ์ดแดง */
           return `<tr class="t2-ownhd"><td colspan="${COLN}" style="background:#F5F2FB;box-shadow:inset 4px 0 0 #5B289A;padding:6px 12px;font-size:12px;color:#5B289A"><b>&#128694; ${laT('เดินทางเองที่ท่า')}</b> <span style="font-size:11px;opacity:.85">${on.length} booking · ${op} pax · ${laT('ไม่ต้องจัดรถ')}</span></td></tr>`; }
         return `<tr class="t2-unsp"><td colspan="${COLN}"></td></tr><tr class="t2-unhd"><td colspan="${COLN}"><span class="t">&#9888; ${laT('ยังไม่จัดรถ')}</span><span class="n">${n} booking · ${px} pax</span><span class="m">${laT('ลูกค้าจะไม่มีรถไปรับ — จับเข้ากลุ่มหรือเลือกรถก่อนปิดวัน')}</span>${vanMode?`<span class="h">${laT('เลือกรถในช่องรถของแถวด้านล่าง')}</span>`:`<button type="button" class="b" onclick="event.stopPropagation();if(!_bkV2.vanAssignMode)bookingV2ToggleVanMode()">${laT('จัดรถให้ใบนี้')} &rarr;</button>`}</td></tr>`; };
@@ -1695,12 +1701,16 @@ function bookingV2RenderTab2(){
           </div></td></tr>`;
       };
       /* §chSplit · วงวาดแถวเดิม ยกเป็นฟังก์ชันของรายการแถว · เหมาลำหลายลำเรียกทีละลำ · โซนอื่นเรียกครั้งเดียวเหมือนเดิม */
-      const _emitRows=(L)=>{ let body=''; let _pg=null, _pb=null, _inUn=false, _inOb=false;
-        const _unLast=(()=>{ let k=null; L.forEach(o=>{ if(!_boatCluster && _grouped && !o.g && !o.ovnBack) k=o; }); return k; })();   /* §unBlock · แถวสุดท้ายของบล็อก → มุมโค้งล่าง */
+      const _emitRows=(L)=>{ let body=''; let _pg=null, _pb=null, _inUn=false, _inOb=false, _inGo=false;
+        const _unLast=(()=>{ let k=null; L.forEach(o=>{ if(!_boatCluster && _grouped && !o.g && !o.ovnBack && !o.gone) k=o; }); return k; })();
+        /* §nsGone · หัวเทาก่อนแถวใบที่ No-show/CXL ครบ (ท้ายโซน ก่อน OVN) */
+        const _goneHdr=()=>{ const G=L.filter(o=>o.gone), px=G.reduce((s,o)=>s+(+o.head||0),0);
+          return `<tr class="t2-unsp"><td colspan="${COLN}"></td></tr><tr class="t2-ownhd t2-gonehd"><td colspan="${COLN}" style="background:#F3F2EE;box-shadow:inset 4px 0 0 #8B909C;padding:6px 12px;font-size:12px;color:#5F6470"><b>&#10005; ${laT('No-show / ยกเลิกครบทั้งใบ')}</b> <span style="font-size:11px;opacity:.85">${G.length} booking · ${px} pax · ${laT('ไม่ต้องจัดรถ')}</span></td></tr>`; };   /* §unBlock · แถวสุดท้ายของบล็อก → มุมโค้งล่าง */
         /* §ovnBackBlk · หัวม่วงก่อนแถวขากลับค้างคืนที่ยังไม่จัดรถ (อยู่ท้ายโซน) */
         const _ovnHdr=()=>{ const L=_rowObjs.filter(o=>o.ovnBack), px=alist.filter(a=>a.ovnBack&&!a.g).reduce((s,a)=>s+a.head,0);
           return `<tr class="t2-unsp"><td colspan="${COLN}"></td></tr><tr class="t2-ownhd"><td colspan="${COLN}" style="background:#F5F2FB;box-shadow:inset 4px 0 0 #5B289A;padding:6px 12px;font-size:12px;color:#5B289A"><b>&#8617; ${laT('รับกลับจากเกาะ (OVN)')}</b> <span style="font-size:11px;opacity:.85">${L.length} booking · ${px} pax · ${laT('ไม่มีรถไปรับ · ต้องจัดรถไปส่ง')}</span></td></tr>`; };
-        L.forEach(o=>{ if(!_boatCluster && o.ovnBack && !_inOb){ if(_inUn){ body+=`<tr class="t2-unsp"><td colspan="${COLN}"></td></tr>`; _inUn=false; } body+=_ovnHdr(); _inOb=true; _pg=o.g; body+=o.html.replace('t2-unassigned',''); return; }
+        L.forEach(o=>{ if(!_boatCluster && _grouped && o.gone){ if(!_inGo){ if(_inUn){ body+=`<tr class="t2-unsp"><td colspan="${COLN}"></td></tr>`; _inUn=false; } body+=_goneHdr(); _inGo=true; _pg=o.g; } body+=o.html.replace('t2-unassigned',''); return; }
+          if(!_boatCluster && o.ovnBack && !_inOb){ if(_inUn){ body+=`<tr class="t2-unsp"><td colspan="${COLN}"></td></tr>`; _inUn=false; } body+=_ovnHdr(); _inOb=true; _pg=o.g; body+=o.html.replace('t2-unassigned',''); return; }
           if(_inOb && !_boatCluster){ body+=o.html.replace('t2-unassigned',''); return; }
           if(_boatCluster){ if((o.boat||'')!==_pb){ body+=_boatHdrRow(o.boat); _pb=o.boat||''; } } else if(_grouped && o.g!==_pg){ if(_inUn){ body+=`<tr class="t2-unsp"><td colspan="${COLN}"></td></tr>`; _inUn=false; } if(o.g>0) body+=_grpHeaderRow(o.g)+_vsGrpRows(o.g); else if(vanMode || _hasGroups){ body+=_unassignedHdr(); _inUn=true; } _pg=o.g; }
           body+=(o===_unLast && _inUn)?o.html.replace('t2-unassigned','t2-unassigned t2-un-last'):o.html; });
@@ -2230,7 +2240,7 @@ function bookingV2RenderTab2(){
         const _amn = b.pickupArea || ((b.pickupAreaId && typeof bookingV2GetArea==='function') ? ((bookingV2GetArea(b.pickupAreaId)||{}).name||'') : '');
         const _bo=(typeof bkOpsRead==='function')?bkOpsRead(b,date):(b.ops||{});   /* §per-trip ops · แถบสรุปรถต้องนับของวันนั้น */
         if(_bo&&Array.isArray(_bo.vanSplits)&&_bo.vanSplits.length){ _bo.vanSplits.forEach(s=>{ const hp=+s.pax||0; if(s.vanId){ (vagg[s.vanId]=vagg[s.vanId]||{pax:0,bk:0,grp:{},area:{},gpax:{}}); vagg[s.vanId].pax+=hp; vagg[s.vanId].bk++; const _gg=+s.vanGroup||0; if(_gg>0){ vagg[s.vanId].grp[_gg]=1; vagg[s.vanId].gpax[_gg]=(vagg[s.vanId].gpax[_gg]||0)+hp; } const _a=s.pickAreaId?(((typeof bookingV2GetArea==='function'?(bookingV2GetArea(s.pickAreaId)||{}).name:'')||s.pickZone||'')):_amn; if(_a) vagg[s.vanId].area[_a]=1; } else unTot+=hp; }); }
-        else { const vid=_bo&&_bo.vanId; if(vid){ (vagg[vid]=vagg[vid]||{pax:0,bk:0,grp:{},area:{},gpax:{}}); vagg[vid].pax+=full; vagg[vid].bk++; const _gg=+(_bo&&_bo.vanGroup)||0; if(_gg>0){ vagg[vid].grp[_gg]=1; vagg[vid].gpax[_gg]=(vagg[vid].gpax[_gg]||0)+full; } if(_amn) vagg[vid].area[_amn]=1; } else unTot+=full; }
+        else { const vid=_bo&&_bo.vanId; if(vid){ (vagg[vid]=vagg[vid]||{pax:0,bk:0,grp:{},area:{},gpax:{}}); vagg[vid].pax+=full; vagg[vid].bk++; const _gg=+(_bo&&_bo.vanGroup)||0; if(_gg>0){ vagg[vid].grp[_gg]=1; vagg[vid].gpax[_gg]=(vagg[vid].gpax[_gg]||0)+full; } if(_amn) vagg[vid].area[_amn]=1; } else if(!_btGone(b,full)) unTot+=full; }   /* §nsGone */
       });
       const vcards=Object.keys(vagg).map(vid=>{ const v=vehGet(vid)||{}; const g=vagg[vid]; const cap=v.capacity||0; const c=vanColor[vid]||['#E1F5EE','#0F6E56'];
         const _grps=Object.keys(g.grp||{}).map(Number).filter(x=>x>0).sort((a,b)=>a-b);

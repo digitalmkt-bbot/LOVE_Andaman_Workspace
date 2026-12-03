@@ -113,6 +113,11 @@
     if(s.unlimited || noBoat(s)) return noLimit(r, s);
     r.seatsConsumed = +s.booked_pax || 0;
     r.lockedSeats = +s.locked_pax || 0;
+    /* §capSrv (2026-12-02) · owner "ทำไมขึ้นไม่ตรง" · Whale Shark Maiton 2 Dec showed "48/55 · ว่าง 6"
+       the browser's boat cap (55) was the bar's divisor, the server's free seats came from its deployed capacity (54)
+       divisor = the server's own seat pool = available + booked + locked (deployed_capacity also counts chartered
+       boats, so it is not the pool) · the bar and "ว่าง" now read the same pool (48/54 · ว่าง 6) */
+    if(s.available_seats != null){ var _pool = (+s.available_seats || 0) + r.seatsConsumed + r.lockedSeats; if(_pool > 0) r.availableCapacity = _pool; }
     r.seatsAvailable = Math.max(0, +s.available_seats || 0);
     r.serverAvailable = +s.available_seats || 0;        // can be negative on an oversold day · kept for whoever wants to show it
     r.charterPax = +s.charter_pax || 0;

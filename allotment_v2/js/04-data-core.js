@@ -1240,6 +1240,7 @@ function nav(el){
     else if(view==='vanbill'){ _vb.open={}; _vb.foc=''; renderVanBill(); }
     else if(view==='commissions') renderCommissions();
     else if(view==='agent-logins'){ if(typeof renderAgentLogins==='function') renderAgentLogins(); }   /* §agentLogins */
+    else if(view==='pos-keys'){ if(typeof renderPosKeys==='function') renderPosKeys(); }   /* §posKeys */
     else if(view==='vehicles') renderVehicles();
     else if(view==='vanjobs') renderVanJobs();
     else if(view==='vancheckin') renderVanCheckin();
