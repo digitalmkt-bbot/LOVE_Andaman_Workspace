@@ -6,19 +6,23 @@
 <title>LOVE Andaman · Agent booking</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
-<link rel="stylesheet" href="agent.css?v=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="agent.css?v=2">
 </head>
 <body>
-<!-- §agentPortal · the agent booking page. Apart from the staff app: it loads nothing of allotment_v2 and talks only to /v1/portal/*. -->
+<!-- §agentPortal · the agent booking page. Apart from the staff app: it loads nothing of allotment_v2 and talks only to /v1/portal/*.
+     §agentLang · text marked data-t (text) / data-tp (placeholder) comes from agent.js's dictionary, English or Thai. -->
 <div id="login" class="login" hidden>
   <form class="login-card" id="login-form" autocomplete="on">
-    <div class="brand"><span class="brand-mark">LA</span><div><b>LOVE Andaman</b><small>Agent booking</small></div></div>
-    <label>Username<input name="username" autocomplete="username" required></label>
-    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
-    <button class="btn primary" type="submit">Log in</button>
+    <div class="login-top">
+      <div class="brand"><span class="brand-mark">LA</span><div><b>LOVE Andaman</b><small data-t="brand_sub">Agent booking</small></div></div>
+      <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="th">ไทย</button></div>
+    </div>
+    <label><span data-t="username">Username</span><input name="username" autocomplete="username" required></label>
+    <label><span data-t="password">Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary" type="submit" data-t="login">Log in</button>
     <p class="err" id="login-err" role="alert"></p>
-    <p class="hint">Need a login? Contact your LOVE Andaman sales representative.</p>
+    <p class="hint" data-t="login_hint">Need a login? Contact your LOVE Andaman sales representative.</p>
   </form>
 </div>
 
@@ -26,10 +30,13 @@
   <header class="top">
     <div class="brand"><span class="brand-mark">LA</span><div><b>LOVE Andaman</b><small id="agent-name"></small></div></div>
     <nav class="tabs">
-      <button class="tab" data-tab="book">New booking</button>
-      <button class="tab" data-tab="list">My bookings</button>
+      <button class="tab" data-tab="book" data-t="tab_book">New booking</button>
+      <button class="tab" data-tab="list" data-t="tab_list">My bookings</button>
     </nav>
-    <div class="who"><span id="user-name"></span><button class="btn ghost sm" id="logout">Log out</button></div>
+    <div class="who">
+      <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="th">ไทย</button></div>
+      <span id="user-name"></span><button class="btn ghost sm" id="logout" data-t="logout">Log out</button>
+    </div>
   </header>
 
   <main>
@@ -37,49 +44,49 @@
       <div class="book-grid">
         <div class="book-main">
           <div class="card">
-            <h2><span class="step">1</span>Trip</h2>
+            <h2><span class="step">1</span><span data-t="s_trip">Trip</span></h2>
             <div id="routes" class="routes"></div>
             <div id="cal" class="cal" hidden></div>
           </div>
 
           <div class="card">
-            <h2><span class="step">2</span>Guests</h2>
+            <h2><span class="step">2</span><span data-t="s_guests">Guests</span></h2>
             <div class="pax" id="pax"></div>
           </div>
 
           <div class="card">
-            <h2><span class="step">3</span>Pickup</h2>
+            <h2><span class="step">3</span><span data-t="s_pickup">Pickup</span></h2>
             <div class="seg" id="pickup-mode">
-              <button type="button" data-mode="hotel" class="on">Hotel pickup</button>
-              <button type="button" data-mode="self">No transfer · guests come to the pier</button>
+              <button type="button" data-mode="hotel" class="on" data-t="pick_hotel">Hotel pickup</button>
+              <button type="button" data-mode="self" data-t="pick_self">No transfer · guests come to the pier</button>
             </div>
             <div id="pickup-hotel" class="grid2">
-              <label>Pickup area<select id="f-area"><option value="">Select area…</option></select></label>
-              <label>Hotel name<input id="f-hotel" maxlength="200" placeholder="e.g. Kata Beach Resort"></label>
-              <label>Room number<input id="f-room" maxlength="40"></label>
+              <label><span data-t="f_area">Pickup area</span><select id="f-area"><option value="">Select area…</option></select></label>
+              <label><span data-t="f_hotel">Hotel name</span><input id="f-hotel" maxlength="200" data-tp="ph_hotel" placeholder="e.g. Kata Beach Resort"></label>
+              <label><span data-t="f_room">Room number</span><input id="f-room" maxlength="40"></label>
             </div>
           </div>
 
           <div class="card">
-            <h2><span class="step">4</span>Lead guest</h2>
+            <h2><span class="step">4</span><span data-t="s_lead">Lead guest</span></h2>
             <div class="grid2">
-              <label>Full name *<input id="f-lead" maxlength="200" required></label>
-              <label>Nationality *<input id="f-nat" maxlength="60" list="nat-list" placeholder="e.g. Sweden"></label>
-              <label>Phone<input id="f-phone" maxlength="60" inputmode="tel"></label>
-              <label>Email<input id="f-email" maxlength="200" type="email"></label>
+              <label><span data-t="f_lead">Full name *</span><input id="f-lead" maxlength="200" required></label>
+              <label><span data-t="f_nat">Nationality *</span><input id="f-nat" maxlength="60" list="nat-list" data-tp="ph_nat" placeholder="e.g. Sweden"></label>
+              <label><span data-t="f_phone">Phone</span><input id="f-phone" maxlength="60" inputmode="tel"></label>
+              <label><span data-t="f_email">Email</span><input id="f-email" maxlength="200" type="email"></label>
             </div>
             <div class="field">
-              <span class="lbl">Guide language *</span>
+              <span class="lbl" data-t="f_guide">Guide language *</span>
               <div class="checks">
-                <label class="chk"><input type="checkbox" id="g-en" checked> English</label>
-                <label class="chk"><input type="checkbox" id="g-ru"> Russian</label>
-                <label class="chk"><input type="checkbox" id="g-zh"> Chinese</label>
-                <input id="g-other" maxlength="60" placeholder="Other language">
+                <label class="chk"><input type="checkbox" id="g-en" checked> <span data-t="g_en">English</span></label>
+                <label class="chk"><input type="checkbox" id="g-ru"> <span data-t="g_ru">Russian</span></label>
+                <label class="chk"><input type="checkbox" id="g-zh"> <span data-t="g_zh">Chinese</span></label>
+                <input id="g-other" maxlength="60" data-tp="ph_other" placeholder="Other language">
               </div>
             </div>
             <div class="grid2">
-              <label>Your reference / voucher no.<input id="f-voucher" maxlength="200"></label>
-              <label class="wide">Notes for our team<textarea id="f-notes" maxlength="1000" rows="3" placeholder="Allergies, special requests…"></textarea></label>
+              <label><span data-t="f_voucher">Your reference / voucher no.</span><input id="f-voucher" maxlength="200"></label>
+              <label class="wide"><span data-t="f_notes">Notes for our team</span><textarea id="f-notes" maxlength="1000" rows="3" data-tp="ph_notes" placeholder="Allergies, special requests…"></textarea></label>
             </div>
           </div>
         </div>
@@ -93,11 +100,11 @@
     <section id="tab-list" class="tab-pane" hidden>
       <div class="card">
         <div class="list-head">
-          <h2>My bookings</h2>
+          <h2 data-t="tab_list">My bookings</h2>
           <div class="filters">
-            <label>Travel from<input type="date" id="l-from"></label>
-            <label>to<input type="date" id="l-to"></label>
-            <button class="btn ghost sm" id="l-clear">Latest</button>
+            <label><span data-t="l_from">Travel from</span><input type="date" id="l-from"></label>
+            <label><span data-t="l_to">to</span><input type="date" id="l-to"></label>
+            <button class="btn ghost sm" id="l-clear" data-t="l_latest">Latest</button>
           </div>
         </div>
         <div id="list"></div>
@@ -110,6 +117,6 @@
 <div id="toast" class="toast" hidden></div>
 
 <datalist id="nat-list"></datalist>
-<script src="agent.js?v=1"></script>
+<script src="agent.js?v=2"></script>
 </body>
 </html>
