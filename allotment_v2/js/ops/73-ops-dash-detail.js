@@ -212,7 +212,7 @@
   }
   wrap('_dashLiveFeedHtml', function(orig, dx, F, side){
     var html = orig.apply(this, [].slice.call(arguments, 1));
-    var d = feedDay(), q = { created_from: d, created_to: d, limit: 1 };
+    var d = feedDay(), q = { created_from: d, created_to: d, limit: 1, view: 'lite' };   // §dashLite · only the summary is read
     if(side === 'b2b' || side === 'b2c') q.source = side;
     var j = O.srv.read('feed|' + d + '|' + (side || ''), '/v1/bookings/recent', q, feedRepaint);
     var s = j && j.summary;

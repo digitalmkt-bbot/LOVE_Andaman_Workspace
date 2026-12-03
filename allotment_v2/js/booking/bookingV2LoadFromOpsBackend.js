@@ -56,7 +56,7 @@ function bookingV2OpsResetCache(keepLoaded){
     return;
   }
   _opsBookingRanges=Object.create(null); _opsBookingRangeLoads=Object.create(null); _opsDailyCounts=Object.create(null);
-  _opsBookingSeen=Object.create(null); _opsBookingFailed=Object.create(null); _opsBookingStamp=Object.create(null);
+  _opsBookingSeen=Object.create(null); _opsBookingFailed=Object.create(null); _opsBookingStamp=Object.create(null); _opsDashLite=Object.create(null);
   delete window._opsAllStats; delete window._opsAllMonthCounts;
   if(typeof SB_BOOKINGS!=='undefined') SB_BOOKINGS.length=0;
 }
@@ -188,20 +188,55 @@ function bookingV2OpsEnsureRecent(days, source){
   var now=new Date();
   return bookingV2OpsEnsureCreated(_opsBookingYMD(new Date(now.getFullYear(),now.getMonth(),now.getDate()-days+1)),_opsBookingYMD(now),{source:source});
 }
+/* §dashLite (2026-12-03) · the Dashboard's Live feed and day popup ask GET /v1/bookings/recent?view=lite (operation-backend
+   src/domain/booking-lite.ts): ~0.5 KB a row instead of ~4 KB, a 200-row page ~100 kB instead of ~1 MB. A lite row is NOT a
+   booking a screen may open or edit (no operations, passengers, add-ons…), so it never goes into SB_BOOKINGS: it is kept here,
+   by server id, and only the Dashboard reads it (bookingV2DashRows). A click opens the booking through the full read
+   (40-ops-bookings.js §qsOpenAny: not in SB_BOOKINGS → GET /v1/bookings/{id}). A full copy in SB_BOOKINGS always wins. */
+var _opsDashLite = Object.create(null);
+/* The fields _dashLiveFeedHtml / _ddRows read, in the client's shape (as fromServer names them). Not fromServer itself: that one
+   also keeps the row as the base of the next save (§targetedWrites), which a lite row must never be. */
+function bookingV2FromOpsLite(ob){
+  var pb = {seat:+ob.price_seat||0, addon:+ob.price_addon||0, focDiscount:+ob.price_foc_discount||0, discount:+ob.price_discount||0, extra:+ob.price_extra||0};
+  pb.total = ob.total!=null ? +ob.total : 0;
+  return { id: ob.external_id||ob.id, opsId: ob.id, schemaVer: 2, status: ob.status||'confirmed', _opsLite: true, _fromOpsBackend: true,
+    opsVersion: ob.version!=null ? +ob.version : null, code: ob.code||'', voucherRef: ob.voucher_ref||'',
+    createdAt: ob.created_at||ob.booked_at||'', bookedAt: ob.booked_at||'', bookingDate: ob.booking_date||'',
+    history: ob.made_at ? [{at: ob.made_at, kind: 'created', tag: 'Created', by: '', text: ''}] : [],
+    agentId: ob.agent_id||null, purpose: ob.purpose||'', staffId: ob.staff_id||'',
+    leadPax: ob.lead_pax||'', leadNationality: ob.lead_nationality||'', hotelName: ob.hotel_name||'', pickupArea: ob.pickup_area||'',
+    total: pb.total, priceBreakdown: pb, feeItems: (ob.fee_items||[]).map(function(f){ return {amount: +f.amount||0}; }),
+    trips: (ob.trips||[]).map(function(t){ return {routeId: t.route_id, date: t.service_date, bookingMode: t.booking_mode||'seat', pax: Object.assign({}, t.pax||{})}; }),
+    srvFlags: { isB2C: !!ob.is_b2c_legacy, isInternal: !!ob.is_internal, isCompany: !!ob.is_company, internalFree: !!ob.internal_free,
+                owed: +ob.owed||0, b2cChannel: ob.b2c_channel!=null ? String(ob.b2c_channel) : '', reportMarket: ob.report_market!=null ? String(ob.report_market) : '' } };
+}
+/* What the Dashboard walks: SB_BOOKINGS, plus the lite rows of bookings it does not hold. */
+function bookingV2DashRows(){
+  var BK=(typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]), ids=Object.keys(_opsDashLite);
+  if(!ids.length) return BK;
+  var have=Object.create(null); BK.forEach(function(b){ if(b){ have[b.opsId||b.id]=1; have[b.id]=1; } });
+  var out=BK.slice();
+  ids.forEach(function(sid){ var b=_opsDashLite[sid]; if(!have[sid] && !have[b.id]) out.push(b); });
+  return out;
+}
 /* Bookings created fromYMD..toYMD (Bangkok days), newest first. opts.maxPages
-   caps the paging: {maxPages:1} is "the newest page", not the whole range. */
+   caps the paging: {maxPages:1} is "the newest page", not the whole range.
+   opts.lite (§dashLite): ask for lite rows, kept in _opsDashLite, not SB_BOOKINGS. A server that does not know view=lite
+   answers full rows; each row is sorted by its own `view`, so a full row is merged as before. */
 function bookingV2OpsEnsureCreated(fromYMD, toYMD, opts){
   if(!window.LA_LEGACY_UNAVAILABLE || typeof window.laOpsFetch!=='function') return null;
   opts=opts||{};
   var source=(opts.source==='b2c'||opts.source==='b2b')?opts.source:'all';
-  var stamp=toYMD, MAX_PAGES=Math.max(1,+opts.maxPages||200);
-  var key='recent|'+fromYMD+'|'+stamp+'|'+source+'|'+MAX_PAGES;
+  var stamp=toYMD, MAX_PAGES=Math.max(1,+opts.maxPages||200), lite=!!opts.lite;
+  var key='recent|'+fromYMD+'|'+stamp+'|'+source+'|'+MAX_PAGES+(lite?'|lite':'');
   if(_opsBookingRanges[key]) return null;
   if(_opsBookingRangeLoads[key]) return _opsBookingRangeLoads[key];
-  var all=[], pages=0;
+  var all=[], pages=0, liteRows=[];
   var cutoff=new Date(fromYMD+'T00:00:00').getTime();
   function finish(via){
     _opsBookingMerge(all); _opsBookingRanges[key]=true;
+    liteRows.forEach(function(b){ _opsDashLite[b.opsId]=b; });
+    if(liteRows.length) console.log('[opsSync] kept '+liteRows.length+' lite booking row(s) for the Dashboard');
     console.log('[opsSync] loaded '+all.length+' recent booking(s) via '+via+' for '+fromYMD+' → '+stamp+' source='+source);
     return {bookings:all, via:via};
   }
@@ -210,7 +245,7 @@ function bookingV2OpsEnsureCreated(fromYMD, toYMD, opts){
      both. A build that still caps at 100 answers 400, so drop back to 100. */
   var pageLimit=200;
   function recentPage(cursor){
-    var qp='created_from='+encodeURIComponent(fromYMD)+'&created_to='+encodeURIComponent(stamp)+'&source='+encodeURIComponent(source)+'&limit='+pageLimit+(cursor?'&cursor='+encodeURIComponent(cursor):'');
+    var qp='created_from='+encodeURIComponent(fromYMD)+'&created_to='+encodeURIComponent(stamp)+'&source='+encodeURIComponent(source)+'&limit='+pageLimit+(lite?'&view=lite':'')+(cursor?'&cursor='+encodeURIComponent(cursor):'');
     return window.laOpsFetch('/v1/bookings/recent?'+qp).then(function(r){
       if(r.status===400 && pageLimit>100){ pageLimit=100; return { retry: true }; }
       if(r.status===404||r.status===405){ var e=new Error('recent endpoint unavailable (HTTP '+r.status+')'); e.code='recent_unsupported'; throw e; }
@@ -218,7 +253,7 @@ function bookingV2OpsEnsureCreated(fromYMD, toYMD, opts){
     }).then(function(j){
       if(j && j.retry) return recentPage(cursor);
       if(!j || !Array.isArray(j.bookings)) throw new Error('recent booking list did not return bookings');
-      Array.prototype.push.apply(all,j.bookings.map(bookingV2FromOpsBooking));
+      j.bookings.forEach(function(ob){ if(ob && ob.view==='lite') liteRows.push(bookingV2FromOpsLite(ob)); else all.push(bookingV2FromOpsBooking(ob)); });
       // At exhaustion next_cursor is omitted (not null) — either ends paging.
       if(j.next_cursor && ++pages<MAX_PAGES) return recentPage(j.next_cursor);
       if(j.next_cursor && !opts.maxPages) console.warn('[opsSync] stopped after '+pages+' recent pages; '+fromYMD+' → '+stamp+' is incomplete');
@@ -278,8 +313,8 @@ function bookingV2OpsDashboardCounts(ds){ return bookingV2OpsDailyCounts(_opsDas
 function bookingV2OpsEnsureDashboard(ds){
   var now=new Date(), today=_opsBookingYMD(now);
   var loads=[
-    bookingV2OpsEnsureCreated(_opsBookingYMD(new Date(now.getFullYear(),now.getMonth(),now.getDate()-29)),today,{maxPages:1}),
-    bookingV2OpsEnsureCreated(ds,ds),
+    bookingV2OpsEnsureCreated(_opsBookingYMD(new Date(now.getFullYear(),now.getMonth(),now.getDate()-29)),today,{maxPages:1,lite:true}),
+    bookingV2OpsEnsureCreated(ds,ds,{lite:true}),
     bookingV2OpsEnsureDailyCounts(_opsDashCountsFrom(ds),ds),
   ].filter(Boolean);
   if(!loads.length) return null;
@@ -309,6 +344,7 @@ var OPS_WRITE_BOOKING=/^(booking|doc-check|invoice|deposit|refund)/;
 var _opsRemoteBookingIds=Object.create(null), _opsRemoteBookingSince=null, _opsRemoteBookingTimer=null;
 function _opsRemoveBooking(id){
   for(var i=SB_BOOKINGS.length-1;i>=0;i--){ var b=SB_BOOKINGS[i]; if(b.opsId===id||b.id===id) SB_BOOKINGS.splice(i,1); }
+  for(var k in _opsDashLite){ var x=_opsDashLite[k]; if(k===id||x.id===id) delete _opsDashLite[k]; }
 }
 /* §remoteBooking · another user wrote a booking: re-read just that booking (GET /v1/bookings/{id}); a burst of more than 8
    is read as one list since the first change (updated_since). Deleted or gone (404) = removed from the screen's list. */
