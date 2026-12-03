@@ -103,3 +103,21 @@ export function docPrintCss(src?: string): string {
   if (src === undefined) docCached = text;
   return text;
 }
+
+/* §vueD1 · the Dashboard's stylesheet: legacy's DV_CSS (04-data-core.js), a static `<style> … </style>` text (no ${…}) that renderDash
+   puts at the top of #dash-wrap. It is a top-level const of a classic script, so it is a global binding but not on window: read by
+   name, guarded by typeof. The rules are .dv-* classes plus one `#dash-wrap *`, renamed to Vue's host so the Vue page draws with
+   the very same rules (one copy; 04-data-core.js unchanged). When the legacy Dashboard is deleted, this text moves into a css file. */
+export const DASH_HOST = 'dashvue-host';
+let dvCached: string | null = null;
+export function dashCss(src?: string): string {
+  if (src === undefined && dvCached !== null) return dvCached;
+  let text = '';
+  try {
+    const s = src ?? (typeof DV_CSS === 'string' ? DV_CSS : '');
+    const a = s.indexOf('<style>'), b = s.lastIndexOf('</style>');
+    text = (a >= 0 && b > a ? s.slice(a + 7, b) : s).split('#dash-wrap').join('#' + DASH_HOST);
+  } catch { text = ''; }
+  if (src === undefined && text) dvCached = text;
+  return text;
+}

@@ -70,6 +70,11 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
       Dashboard
     </div>
+    <!-- §vueD1 (2026-12-03) · Dashboard → Vue preview · admins only while it is built (D1-D4) · mounted by js/vue/booking-vue.js -->
+    <div class="nav-item" data-view="dashboard-vue" data-adminonly="1" onclick="nav(this)" style="border-left:2px solid rgba(130,210,170,.25);padding-left:9px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4h4l6 10 6-10h4L12 21z"/></svg>
+      Dashboard (Vue)
+    </div>
     <div class="nav-item" data-view="calendar" onclick="nav(this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
       Calendar
@@ -448,6 +453,11 @@
     <!-- ══════════ DASHBOARD ══════════ -->
     <div id="view-dashboard" class="view active">
       <div id="dash-wrap" style="background:#16265C;margin:-22px;padding:0;min-height:calc(100dvh - var(--topbar, 44px));color:#1A1A1A"></div>
+    </div>
+
+    <!-- §vueD1 · Dashboard → Vue · its own page beside #view-dashboard, never drawn into #dash-wrap -->
+    <div id="view-dashboard-vue" class="view">
+      <div id="dashvue-host" style="background:#16265C;margin:-22px;padding:0;min-height:calc(100dvh - var(--topbar, 44px));color:#1A1A1A"><div style="padding:24px;font-size:12px;color:#fff">Dashboard (Vue) is not built here · run <code>npm run build:vue</code></div></div>
     </div>
 
     <!-- ══════════ ACTION BOARD (§abBoard) ══════════ -->

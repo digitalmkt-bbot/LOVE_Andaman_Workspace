@@ -43,8 +43,14 @@ interface LaOps {
   pickupWindow?(text: string): { pickupTime?: string; pickupTimeEnd?: string; pickupAtPier?: boolean } | null;
 }
 
+/** 04-data-core.js · the legacy Dashboard's stylesheet (a top-level const: a global binding, not on window) · §vueD1 reads it as text
+    only (core/legacyCss.ts dashCss), guarded by typeof */
+declare const DV_CSS: string | undefined;
+
 interface Window {
   laOps?: LaOps;
+  /** 04-data-core.js · the month abbreviations in the staff's language (Thai or English) · §vueD1: the Dashboard header's "ออก 3 ธ.ค." */
+  laMonAbbr?: () => string[];
   /** js/shared/laOpenBooking.js · open legacy Booking at a tab / day / programme (until that sub-area runs in Vue) */
   laOpenBooking?: (o: { tab?: string; date?: string; route?: string | null; citytour?: boolean; detail?: string }) => boolean;
   /** 05-fleet.js · legacy's slip viewer overlay (laSlipClickAttr's onclick) · §vue7h: a slip name in the Extra / upgrade-sale pay block opens it,
