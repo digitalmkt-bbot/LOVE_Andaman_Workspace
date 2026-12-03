@@ -6,10 +6,13 @@
 import { createApp, type App } from 'vue';
 import { createPinia } from 'pinia';
 import BookingCalendar from './booking/calendar/BookingCalendar.vue';
+import DashboardPage from './dashboard/DashboardPage.vue';
 
 /** data-view of the sidebar item → its host element and root component */
 const PAGES = {
   'booking-vue': { host: 'bkvue-host', root: BookingCalendar },
+  /* §vueD1 · Dashboard (Vue) beside the legacy Dashboard */
+  'dashboard-vue': { host: 'dashvue-host', root: DashboardPage },
 } as const;
 type PageId = keyof typeof PAGES;
 
