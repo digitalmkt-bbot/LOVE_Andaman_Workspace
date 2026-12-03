@@ -6,10 +6,18 @@
    holds every rule (admin only, a portal login needs its agent); this page lists and sends.
 
    GET   /v1/users                        the logins; this page shows the portal_only ones
-   GET   /v1/agents?names=all             the agents to pick from
+   GET   /v1/agents?active=all            the agents to pick from, with their LOVE salesperson (sales_id)
+   GET   /v1/sales                        the salespeople (§alSales)
+   PATCH /v1/agents/:id {sales_id}        set the agent's LOVE salesperson from this page (§alSales)
    POST  /v1/users {username,name,password,agent_id,portal_only:true,can_edit:false,view_perms:[]}
    POST  /v1/users/:id/password {password}
    PATCH /v1/users/:id {disabled:true|false}
+
+   §alSales · each agent's LOVE salesperson shows (and can be changed) in the form and in the list. It is the
+   agent's own `sales_id`, the same field as Agent Info: one agent, one salesperson, whatever login row it is set from.
+   §alPw · Create login: "Generate" (10 readable characters) or "Set my own" (8+ characters; refused when it is a
+   well-known / rainbow-table password, a common word padded with digits, a run like 12345678 or qwertyui, a repeated
+   pattern, or contains the username / agent name). The server's own rule is still only 6+ characters.
 
    Screen: nav item "Agent Logins" (view `agent-logins`) -> renderAgentLogins().
    Load order: after 46-ops-commissions.js, before 90-ops-boot.js. Classic script.
@@ -18,13 +26,18 @@
   'use strict';
   var O = window.laOps; if(!O) return;
 
-  var S = { users: [], agents: [], q: '', showOff: false, loading: false, error: '', made: null };
+  var S = { users: [], agents: [], sales: [], q: '', showOff: false, loading: false, error: '', made: null,
+    form: { agent: '', user: '', name: '', pwMode: 'gen', pw: '' } };
 
   function enc(v){ return encodeURIComponent(v == null ? '' : String(v)); }
   function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
   function host(){ return document.getElementById('agentlogins-host'); }
   function pageUrl(){ return location.origin + '/agent/'; }
-  function agentName(id){ var a = S.agents.find(function(x){ return x.id === id; }); return a ? a.name + (a.code ? ' · ' + a.code : '') : id; }
+  function agentOf(id){ return S.agents.find(function(x){ return x.id === id; }) || null; }
+  function agentName(id){ var a = agentOf(id); return a ? a.name + (a.code ? ' · ' + a.code : '') : id; }
+  function salesOf(id){ return id ? S.sales.find(function(x){ return x.id === id; }) || null : null; }
+  function salesName(p){ return p ? (p.full_name || p.name || p.id) : ''; }
+  function agentSales(agentId){ var a = agentOf(agentId); return salesName(salesOf(a && a.sales_id)); }
   /** A password staff can read out over the phone: no look-alike letters. */
   function newPassword(){
     var abc = 'abcdefghjkmnpqrstuvwxyzACDEFGHJKLMNPQRSTUVWXYZ23456789', out = '', r = new Uint32Array(10);
@@ -32,11 +45,70 @@
     return out;
   }
 
+  /* §alPw · own password rules. COMMON: passwords of 8+ characters from the top breach / rainbow-table lists.
+     WORDS: the base words people pad with digits and symbols ("password1", "P@ssw0rd!", "loveandaman2026").
+     Both are compared after lower-casing and undoing leet (@4->a, 0->o, 1!|->i, 3->e, 5$->s, 7->t). */
+  var COMMON = ('password passw0rd password1 password12 password123 12345678 123456789 1234567890 0123456789 87654321 987654321 '
+    + '11111111 00000000 12341234 12121212 11223344 123123123 112233445566 147258369 159753456 789456123 741852963 '
+    + 'qwertyui qwertyuiop qwerty12 qwerty123 asdfghjk asdfghjkl zxcvbnm1 1q2w3e4r 1q2w3e4r5t 1qaz2wsx zaq12wsx qazwsxedc '
+    + 'abcd1234 abc12345 aa123456 a1b2c3d4 abcdefgh iloveyou iloveyou1 sunshine princess football baseball basketball '
+    + 'welcome1 welcome123 letmein1 trustno1 superman batman12 starwars dragon12 monkey12 master12 shadow12 michael1 '
+    + 'computer internet whatever freedom1 jennifer jordan23 charlie1 liverpool chelsea1 arsenal1 pokemon1 '
+    + 'admin123 administrator changeme changeme1 default1 secret12 test1234 testtest guest123 login123 '
+    + 'loveandaman andaman1 phuket12 thailand bangkok1 similan1 phiphi12 khaolak1').split(' ');
+  var WORDS = ['password', 'passwd', 'pass', 'qwerty', 'iloveyou', 'admin', 'welcome', 'letmein', 'login', 'secret', 'changeme',
+    'loveandaman', 'andaman', 'phuket', 'thailand', 'bangkok', 'similan', 'phiphi', 'khaolak', 'agent', 'booking', 'travel', 'tour',
+    'sunshine', 'princess', 'football', 'monkey', 'dragon', 'master', 'superman', 'test', 'guest', 'love', 'iloveu', 'hello'];
+  var RUNS = ['abcdefghijklmnopqrstuvwxyz', '01234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm', '1qaz2wsx3edc4rfv', 'qazwsxedcrfv'];
+  function unleet(v){ return v.replace(/[@4]/g, 'a').replace(/0/g, 'o').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/[5$]/g, 's').replace(/7/g, 't'); }
+  function isRun(v){
+    if(v.length < 4) return false;
+    return RUNS.some(function(r){ return r.indexOf(v) >= 0 || r.split('').reverse().join('').indexOf(v) >= 0; });
+  }
+  function isRepeat(v){
+    for(var k = 1; k <= 4 && k < v.length; k++){ var unit = v.slice(0, k), rep = ''; while(rep.length < v.length) rep += unit; if(rep.slice(0, v.length) === v) return true; }
+    return false;
+  }
+  /** Why an own password is refused, or '' when it is fine. ctx: {username, agentName, agentCode}. */
+  function checkPassword(pw, ctx){
+    pw = String(pw == null ? '' : pw); ctx = ctx || {};
+    if(pw.length < 8) return 'At least 8 characters (' + pw.length + ' now)';
+    if(pw.length > 64) return 'At most 64 characters';
+    if(/\s/.test(pw)) return 'No spaces';
+    var low = pw.toLowerCase();
+    if(new Set(low.split('')).size < 4) return 'Too few different characters';
+    var kinds = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter(function(r){ return r.test(pw); }).length;
+    if(kinds < 2) return 'Mix at least two of: small letters, CAPITALS, digits, symbols';
+    var plain = low.replace(/[^a-z0-9]/g, '');
+    if(isRun(low) || isRun(plain)) return 'A keyboard or number run (like 12345678 or qwertyui) is easy to guess';
+    if(isRepeat(low)) return 'A repeated pattern (like abababab) is easy to guess';
+    var soft = unleet(low).replace(/[^a-z0-9]/g, '');
+    if(COMMON.indexOf(low) >= 0 || COMMON.indexOf(plain) >= 0 || COMMON.indexOf(soft) >= 0) return 'A well-known password (in breach / rainbow-table lists)';
+    // the word left after taking digits and symbols off both ends: "P@ssw0rd2026!" -> "p@ssw0rd" -> "password"
+    var core = unleet(low.replace(/^[^a-z]+/, '').replace(/[^a-z]+$/, '')).replace(/[^a-z0-9]/g, '');
+    if(core.length <= 3 || WORDS.indexOf(core) >= 0 || COMMON.indexOf(core) >= 0 || isRun(core)) return 'A common word or run padded with digits/symbols is easy to guess';
+    var mine = [ctx.username, ctx.agentCode].concat(String(ctx.agentName || '').split(/[^A-Za-z0-9]+/))
+      .map(function(x){ return String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }).filter(function(x){ return x.length >= 4; });
+    for(var i = 0; i < mine.length; i++) if(plain.indexOf(mine[i]) >= 0 || soft.indexOf(mine[i]) >= 0) return 'Must not contain the username or the agent\'s name / code';
+    return '';
+  }
+  function pwContext(){
+    var a = agentOf(S.form.agent);
+    return { username: S.form.user, agentName: a ? a.name : '', agentCode: a ? a.code : '' };
+  }
+  function pwMsg(){
+    if(!S.form.pw) return '<span style="color:#6b7686">Type a password of 8 or more characters</span>';
+    var why = checkPassword(S.form.pw, pwContext());
+    return why ? '<span style="color:#c0392b">✕ ' + esc(why) + '</span>' : '<span style="color:#14804a">✓ OK</span>';
+  }
+
   function load(){
     S.loading = true; S.error = ''; draw();
-    return Promise.all([O.get('/v1/users'), O.get('/v1/agents', { names: 'all' })]).then(function(r){
+    // §alSales · the full list (an admin page, never sales-bound) carries sales_id; ?names=all does not.
+    return Promise.all([O.get('/v1/users'), O.get('/v1/agents', { active: 'all' }), O.get('/v1/sales')]).then(function(r){
       S.users = ((r[0] && r[0].users) || []).filter(function(u){ return u.portal_only; });
       S.agents = ((r[1] && r[1].agents) || []).slice().sort(function(a, b){ return String(a.name).localeCompare(String(b.name)); });
+      S.sales = ((r[2] && r[2].sales) || []).slice().sort(function(a, b){ return salesName(a).localeCompare(salesName(b)); });
     }).catch(function(e){
       S.error = e && (e.statusCode === 403 || e.status === 403) ? 'Only an admin can manage agent logins.' : ((e && e.message) || 'Could not load');
     }).then(function(){ S.loading = false; draw(); });
@@ -47,6 +119,16 @@
   var input = 'padding:7px 9px;border:1px solid #d8dde5;border-radius:8px;font:inherit;font-size:13px';
   var btn = 'padding:7px 12px;border-radius:8px;border:1px solid #d8dde5;background:#fff;font:inherit;font-size:13px;cursor:pointer';
   var primary = 'padding:7px 14px;border-radius:8px;border:0;background:#1683C7;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer';
+  var lbl = 'display:flex;flex-direction:column;gap:4px;font-size:12px;color:#6b7686';
+
+  /** The agent's LOVE salesperson as a select that saves on change (§alSales). */
+  function salesSelect(agentId, cur, extra){
+    var opts = S.sales.filter(function(p){ return p.active !== false || p.id === cur; });
+    return '<select style="' + input + ';padding:4px 6px' + (extra || '') + '" data-agent="' + esc(agentId) + '" onchange="laOpsAgentLogins.setSales(this.getAttribute(\'data-agent\'), this.value, this)">'
+      + '<option value="">— no sales —</option>'
+      + opts.map(function(p){ return '<option value="' + esc(p.id) + '"' + (p.id === cur ? ' selected' : '') + '>' + esc(salesName(p)) + (p.active === false ? ' (inactive)' : '') + '</option>'; }).join('')
+      + '</select>';
+  }
 
   function draw(){
     var h = host(); if(!h) return;
@@ -59,38 +141,53 @@
 
     var made = S.made ? '<div style="background:#e6f5ec;border:1px solid #bfe3cc;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:13px">'
       + '<b>' + esc(S.made.title) + '</b> · give these to the agent (the password is shown only now):<div style="font-family:DM Mono,monospace;font-size:14px;margin-top:6px">'
-      + 'Page: ' + esc(pageUrl()) + '<br>Username: ' + esc(S.made.username) + '<br>Password: ' + esc(S.made.password) + '</div>'
+      + 'Page: ' + esc(pageUrl()) + '<br>Username: ' + esc(S.made.username) + '<br>Password: ' + esc(S.made.password)
+      + (S.made.sales ? '<br>LOVE sales: ' + esc(S.made.sales) : '') + '</div>'
       + '<button style="' + btn + ';margin-top:8px" onclick="laOpsAgentLogins.copyMade()">Copy login details</button> '
       + '<button style="' + btn + ';margin-top:8px" onclick="laOpsAgentLogins.dismiss()">Done</button></div>' : '';
 
+    var F = S.form, fa = agentOf(F.agent), own = F.pwMode === 'own';
+    var seg = function(mode, text){
+      var on = F.pwMode === mode;
+      return '<button type="button" style="padding:6px 11px;border:0;font:inherit;font-size:13px;cursor:pointer;' + (on ? 'background:#1683C7;color:#fff;font-weight:600' : 'background:#fff;color:#334155')
+        + '" onclick="laOpsAgentLogins.pwMode(\'' + mode + '\')">' + text + '</button>';
+    };
     var form = '<div style="background:#fff;border:1px solid #e3e6ec;border-radius:12px;padding:14px;margin-bottom:14px">'
       + '<div style="font-weight:600;margin-bottom:10px">New agent login</div>'
       + '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">'
-      + '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#6b7686">Agent<select id="al-agent" style="' + input + ';min-width:240px"><option value="">Select agent…</option>'
-      + S.agents.map(function(a){ return '<option value="' + esc(a.id) + '">' + esc(a.name) + (a.code ? ' · ' + esc(a.code) : '') + '</option>'; }).join('') + '</select></label>'
-      + '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#6b7686">Username<input id="al-user" style="' + input + '" placeholder="e.g. agent.sunshine" autocomplete="off"></label>'
-      + '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#6b7686">Person\'s name<input id="al-name" style="' + input + '" placeholder="Who will use it"></label>'
+      + '<label style="' + lbl + '">Agent<select id="al-agent" style="' + input + ';min-width:240px" onchange="laOpsAgentLogins.field(\'agent\', this.value, true)"><option value="">Select agent…</option>'
+      + S.agents.map(function(a){ return '<option value="' + esc(a.id) + '"' + (a.id === F.agent ? ' selected' : '') + '>' + esc(a.name) + (a.code ? ' · ' + esc(a.code) : '') + (a.active === false ? ' (inactive)' : '') + '</option>'; }).join('') + '</select></label>'
+      + (fa ? '<label style="' + lbl + '">LOVE sales (agent\'s owner)' + salesSelect(fa.id, fa.sales_id || '', ';padding:7px 9px;min-width:150px') + '</label>' : '')
+      + '<label style="' + lbl + '">Username<input id="al-user" style="' + input + '" placeholder="e.g. agent.sunshine" autocomplete="off" value="' + esc(F.user) + '" oninput="laOpsAgentLogins.field(\'user\', this.value)"></label>'
+      + '<label style="' + lbl + '">Person\'s name<input id="al-name" style="' + input + '" placeholder="Who will use it" value="' + esc(F.name) + '" oninput="laOpsAgentLogins.field(\'name\', this.value)"></label>'
+      + '<div style="' + lbl + '">Password<div style="display:inline-flex;border:1px solid #d8dde5;border-radius:8px;overflow:hidden">' + seg('gen', 'Generate') + seg('own', 'Set my own') + '</div></div>'
+      + (own ? '<label style="' + lbl + '">Own password (8+)<input id="al-pw" style="' + input + ';font-family:DM Mono,monospace;width:180px" placeholder="min 8 characters" autocomplete="new-password" spellcheck="false" value="' + esc(F.pw) + '" oninput="laOpsAgentLogins.field(\'pw\', this.value)"></label>' : '')
       + '<button style="' + primary + '" onclick="laOpsAgentLogins.create()">Create login</button></div>'
-      + '<div style="font-size:12px;color:#6b7686;margin-top:8px">A password is made for you and shown once. An agent can have several logins (one per person).</div></div>';
+      + (own ? '<div id="al-pw-msg" style="font-size:12px;margin-top:8px">' + pwMsg() + '</div>' : '')
+      + '<div style="font-size:12px;color:#6b7686;margin-top:8px">'
+      + (own ? 'Own password: 8+ characters, at least two of small letters / CAPITALS / digits / symbols. Well-known passwords (rainbow-table lists), common words with numbers, runs like 12345678 or qwertyui, and the username or agent name are refused.'
+        : 'A password is made for you.')
+      + ' It is shown once. An agent can have several logins (one per person). The LOVE salesperson belongs to the agent: changing it here changes it in Agent Info too.</div></div>';
 
     var q = S.q.trim().toLowerCase();
     var rows = S.users.filter(function(u){
       if(!S.showOff && u.disabled_at) return false;
       if(!q) return true;
-      return (u.username + ' ' + (u.name || '') + ' ' + agentName(u.agent_id)).toLowerCase().indexOf(q) >= 0;
+      return (u.username + ' ' + (u.name || '') + ' ' + agentName(u.agent_id) + ' ' + agentSales(u.agent_id)).toLowerCase().indexOf(q) >= 0;
     }).sort(function(a, b){ return agentName(a.agent_id).localeCompare(agentName(b.agent_id)) || String(a.username).localeCompare(String(b.username)); });
     var off = S.users.filter(function(u){ return u.disabled_at; }).length;
 
     var list = '<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap">'
-      + '<input id="al-q" style="' + input + ';min-width:260px" placeholder="Search agent, username, name" value="' + esc(S.q) + '" oninput="laOpsAgentLogins.search(this.value)">'
+      + '<input id="al-q" style="' + input + ';min-width:260px" placeholder="Search agent, sales, username, name" value="' + esc(S.q) + '" oninput="laOpsAgentLogins.search(this.value)">'
       + '<label style="font-size:13px;color:#6b7686;display:flex;gap:6px;align-items:center"><input type="checkbox"' + (S.showOff ? ' checked' : '') + ' onchange="laOpsAgentLogins.toggleOff(this.checked)"> Show turned off (' + off + ')</label>'
       + '<button style="' + btn + '" onclick="laOpsAgentLogins.reload()">Reload</button>'
       + (S.loading ? '<span style="color:#6b7686;font-size:13px">Loading…</span>' : '') + '</div>'
       + '<div style="background:#fff;border:1px solid #e3e6ec;border-radius:12px;overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>'
-      + '<th style="' + head + '">Agent</th><th style="' + head + '">Username</th><th style="' + head + '">Name</th><th style="' + head + '">Created</th><th style="' + head + '">Status</th><th style="' + head + '"></th></tr></thead><tbody>'
+      + '<th style="' + head + '">Agent</th><th style="' + head + '">LOVE sales</th><th style="' + head + '">Username</th><th style="' + head + '">Name</th><th style="' + head + '">Created</th><th style="' + head + '">Status</th><th style="' + head + '"></th></tr></thead><tbody>'
       + (rows.length ? rows.map(function(u){
-        var on = !u.disabled_at;
+        var on = !u.disabled_at, ag = agentOf(u.agent_id);
         return '<tr style="' + (on ? '' : 'color:#9aa5b1') + '"><td style="' + cell + '">' + esc(agentName(u.agent_id)) + '</td>'
+          + '<td style="' + cell + '">' + (ag ? salesSelect(ag.id, ag.sales_id || '') : '') + '</td>'
           + '<td style="' + cell + ';font-family:DM Mono,monospace">' + esc(u.username) + '</td>'
           + '<td style="' + cell + '">' + esc(u.name || '') + '</td>'
           + '<td style="' + cell + '">' + esc(String(u.created_at || '').slice(0, 10)) + '</td>'
@@ -100,7 +197,7 @@
             + '<button style="' + btn + ';color:#c0392b" data-id="' + esc(u.id) + '" onclick="laOpsAgentLogins.setOff(this.getAttribute(\'data-id\'), true)">Turn off</button>'
             : '<button style="' + btn + '" data-id="' + esc(u.id) + '" onclick="laOpsAgentLogins.setOff(this.getAttribute(\'data-id\'), false)">Turn on</button>')
           + '</td></tr>';
-      }).join('') : '<tr><td colspan="6" style="' + cell + ';text-align:center;color:#6b7686;padding:26px">' + (S.loading ? 'Loading…' : 'No agent logins yet') + '</td></tr>')
+      }).join('') : '<tr><td colspan="7" style="' + cell + ';text-align:center;color:#6b7686;padding:26px">' + (S.loading ? 'Loading…' : 'No agent logins yet') + '</td></tr>')
       + '</tbody></table></div>';
 
     h.innerHTML = '<div style="padding:18px 20px">' + top + made + form + list + '</div>';
@@ -115,21 +212,54 @@
 
   window.laOpsAgentLogins = {
     reload: load,
+    checkPassword: checkPassword,
     search: function(v){ S.q = v; var pos = (document.getElementById('al-q') || {}).selectionStart; draw(); var el = document.getElementById('al-q'); if(el){ el.focus(); try{ el.setSelectionRange(pos, pos); }catch(_){} } },
     toggleOff: function(v){ S.showOff = !!v; draw(); },
     copyUrl: function(){ copy(pageUrl()); },
-    copyMade: function(){ if(S.made) copy('LOVE Andaman agent booking\n' + pageUrl() + '\nUsername: ' + S.made.username + '\nPassword: ' + S.made.password); },
+    copyMade: function(){
+      if(S.made) copy('LOVE Andaman agent booking\n' + pageUrl() + '\nUsername: ' + S.made.username + '\nPassword: ' + S.made.password + (S.made.sales ? '\nYour LOVE sales: ' + S.made.sales : ''));
+    },
     dismiss: function(){ S.made = null; draw(); },
+    /** The form keeps its values in S.form so a redraw (search, reload) does not wipe what was typed. */
+    field: function(k, v, redraw){
+      S.form[k] = v;
+      if(redraw) return draw();
+      if(k === 'pw' || k === 'user'){ var m = document.getElementById('al-pw-msg'); if(m) m.innerHTML = pwMsg(); }
+    },
+    pwMode: function(m){
+      S.form.pwMode = m === 'own' ? 'own' : 'gen'; draw();
+      if(m === 'own'){ var el = document.getElementById('al-pw'); if(el) el.focus(); }
+    },
+    /** §alSales · the agent's LOVE salesperson, saved on the agent. Server first: the select goes back on refusal. */
+    setSales: function(agentId, salesId, el){
+      var a = agentOf(agentId); if(!a) return;
+      var was = a.sales_id || '';
+      if(salesId === was) return;
+      var to = salesName(salesOf(salesId)) || 'no salesperson';
+      if(!confirm('Set the LOVE salesperson of ' + a.name + ' to ' + to + '?')){ if(el) el.value = was; return; }
+      return O.queue(function(){ return O.patch('/v1/agents/' + enc(agentId), { sales_id: salesId || null }); }).then(function(){
+        a.sales_id = salesId || null; draw();
+        if(O.wrote) O.wrote('agents');
+        if(typeof showToast === 'function') showToast('Sales saved');
+      }).catch(function(e){ if(el) el.value = was; O.fail('Could not set the salesperson', e); });
+    },
     create: function(){
-      var agent = (document.getElementById('al-agent') || {}).value || '';
-      var username = ((document.getElementById('al-user') || {}).value || '').trim();
-      var name = ((document.getElementById('al-name') || {}).value || '').trim();
+      var F = S.form;
+      var agent = F.agent || '';
+      var username = String(F.user || '').trim();
+      var name = String(F.name || '').trim();
       if(!agent) return alert('Pick the agent this login books for');
       if(!username) return alert('Enter a username');
-      var password = newPassword();
+      var password;
+      if(F.pwMode === 'own'){
+        var why = checkPassword(F.pw, pwContext());
+        if(why) return alert('Password not accepted: ' + why);
+        password = F.pw;
+      } else password = newPassword();
       var body = { username: username, name: name || username, password: password, agent_id: agent, portal_only: true, role: 'staff', can_edit: false, view_perms: [] };
       return O.queue(function(){ return O.post('/v1/users', body); }).then(function(){
-        S.made = { title: 'Login created for ' + agentName(agent), username: username, password: password };
+        S.made = { title: 'Login created for ' + agentName(agent), username: username, password: password, sales: agentSales(agent) };
+        S.form = { agent: '', user: '', name: '', pwMode: F.pwMode, pw: '' };
         return load();
       }).catch(function(e){ O.fail('Could not create the login', e); });
     },
@@ -138,7 +268,7 @@
       if(!confirm('Make a new password for ' + u.username + '? The old one stops working and the agent is logged out.')) return;
       var password = newPassword();
       return O.queue(function(){ return O.post('/v1/users/' + enc(id) + '/password', { password: password }); }).then(function(){
-        S.made = { title: 'New password for ' + agentName(u.agent_id), username: u.username, password: password };
+        S.made = { title: 'New password for ' + agentName(u.agent_id), username: u.username, password: password, sales: agentSales(u.agent_id) };
         draw();
       }).catch(function(e){ O.fail('Could not reset the password', e); });
     },
