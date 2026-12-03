@@ -428,7 +428,17 @@ function bookingV2RenderTab2(){
   const _vanConf = (typeof bookingV2VanGroupConflicts==='function') ? bookingV2VanGroupConflicts(date) : [];
   const _confTip = _vanConf.map(c=>`${c.routeName} กรุ๊ป ${c.gid}: `+Object.keys(c.vans).map(v=>((typeof vehGet==='function'&&vehGet(v)||{}).name||v)+'×'+c.vans[v]).join(' / ')).join(' · ');
   const _confLbl = _vanConf.map(c=>esc(_unRn(c.routeId))+' ก.'+c.gid).join(' · ');
-  const _unassignBar = (_unBoatN>0||_unVanN>0||_unRetN>0||_vanConf.length>0||_unRcN>0) ? `
+  /* §rnNotice (2026-12-02) · owner "ส่วน Notice ของระนอง ควรเตือนเรื่อง เอกสาร กับ การออก QR ด้วย" + "ทำเป็นเหมือนแถวแบบเรือ รถ"
+     Ranong trips of the day (tmIsRanongRoute, rows already pier-filtered): people whose ตม. data is not complete (tmBkStatus, the row's
+     ตม. button rule) and people whose QR is not issued (tmQrStatus, the row's QR tag), per programme, as two more columns of the Notice
+     table (chips below → noticeTable in 08-app.js). One booking counted once; cancelled bookings and closed trips left out. */
+  let _rnTmN=0,_rnTmPax=0,_rnQrN=0,_rnQrPax=0; const _rnTmR={}, _rnQrR={};
+  if(typeof tmIsRanongRoute==='function' && typeof tmBkStatus==='function'){ const _seen={};
+    rows.forEach(r=>{ if(!r || !r.bk || _btSkip(r) || !tmIsRanongRoute(r.routeId) || _seen[r.bk.id]) return; _seen[r.bk.id]=1;
+      try{ const st=tmBkStatus(r.bk); if(!st.n) return; const l=_unRn(r.routeId);
+        if(st.miss>0){ _rnTmN++; _rnTmPax+=st.miss; _rnTmR[l]=(_rnTmR[l]||0)+st.miss; }
+        const q=(typeof tmQrStatus==='function')?tmQrStatus(r.bk):{n:0,on:0}; if(q.n && q.on<q.n){ _rnQrN++; _rnQrPax+=(q.n-q.on); _rnQrR[l]=(_rnQrR[l]||0)+(q.n-q.on); } }catch(_){} }); }
+  const _unassignBar = (_unBoatN>0||_unVanN>0||_unRetN>0||_vanConf.length>0||_unRcN>0||_rnTmN>0||_rnQrN>0) ? `
       <div class="t2-hd-warn">
         <span class="t2-hd-warnico">&#9888;</span><span class="t2-hd-warntxt">${laT('ยังจัดไม่ครบ')}</span>
         ${_unBoatN>0?`<button class="t2-hd-warnchip" style="background:#C0392B" onclick="if(!_bkV2.boatAssignMode)bookingV2ToggleBoatMode()" title="${laTp('ยังไม่จัดเรือ {0} booking · {1} pax · คลิกเข้าโหมดจัดเรือ', _unBoatN, _unBoatPax)}">Boat · ${_brkHtml(_unBoatR)}</button>`:''}
@@ -436,6 +446,8 @@ function bookingV2RenderTab2(){
         ${_unRetN>0?`<button class="t2-hd-warnchip" style="background:#B8860B" onclick="if(!_bkV2.vanAssignMode)bookingV2ToggleVanMode()" title="${laTp('ยังไม่จัดรถกลับ (ส่งคนละที่) {0} booking · {1} pax · คลิกเข้าโหมดจัดรถ', _unRetN, _unRetPax)}">${laT('รถกลับ')} · ${_brkHtml(_unRetR)}</button>`:''}
         ${_vanConf.length>0?`<button class="t2-hd-warnchip" style="background:#7A1FA2" onclick="if(!_bkV2.vanAssignMode)bookingV2ToggleVanMode()" title="${laT('รถปนกันในกรุ๊ป (booking จะขึ้นใบงานผิดคัน) — เข้าโหมด Van แล้วเลือกรถของกรุ๊ปใหม่ให้เป็นคันเดียว')} · ${esc(_confTip)}">${laT('รถปนกัน')} · ${_confLbl}</button>`:''}
         ${_unRcN>0?`<button class="t2-hd-warnchip" style="background:#185FA5" onclick="if(!_bkV2.reconfirmMode)bookingV2ToggleReconfirmMode()" title="${laTp('ยังไม่ได้ re-confirm {0} booking · {1} pax · คลิกเข้าโหมด Re-Confirm', _unRcN, _unRcPax)}">Re-confirm · ${_brkHtml(_unRcR)}</button>`:''}
+        ${_rnTmN>0?`<button class="t2-hd-warnchip" style="background:#0F6E56;cursor:default" title="${laTp('เอกสาร ตม. ยังไม่ครบ {0} booking · {1} คน · กดปุ่ม ตม. ที่แถวเพื่อกรอก', _rnTmN, _rnTmPax)}">${laT('ตม.')} · ${_brkHtml(_rnTmR)}</button>`:''}
+        ${_rnQrN>0?`<button class="t2-hd-warnchip" style="background:#5B289A;cursor:default" title="${laTp('ยังไม่ออก QR {0} booking · {1} คน · ติ๊กออกแล้วในตารางกรอก ตม.', _rnQrN, _rnQrPax)}">QR · ${_brkHtml(_rnQrR)}</button>`:''}
       </div>` : '';
 
   // §Check-in status · สรุปผลจากหน้าเช็คอินรถ / เช็คอินหน้าท่า ของวันนี้ (อ่านอย่างเดียว · ไม่แตะยอดจอง)
