@@ -607,7 +607,9 @@
   /* the Transfer Fleet adapter (35-ops-vehicles.js) keeps these caches in step with what it writes */
   O.vanJobs = {
     loadDay: loadDay, legacyKeysOf: legacyKeysOf,
-    loadJobs: loadJobs, redraw: redraw,
+    /* §boatPick1 · redraw here is called when van data lands (82-ops-w5c-vans rounds, 77-ops-ovn-hold): on Booking it joins the
+       page's other answers in one draw (redrawData) instead of a whole-page draw of its own · other screens draw as before */
+    loadJobs: loadJobs, redraw: redrawData,
     loadStops: loadStops,   // §vsPay · Travel Summary reads the day's stops (and their charges) without the van screens' whole day load
     jobKey: function(date, legacyKey){ return jobKeys[date + '::' + legacyKey] || null; },
     dayRead: function(date){ return dayRead[date] || null; },
