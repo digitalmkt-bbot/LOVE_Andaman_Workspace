@@ -71688,6 +71688,35 @@ function bkVcStaffCard(bk){
     +'<div style="margin-top:4px;font-size:11.5px;color:'+MUT+'">'+(n.paxTotal||0)+' pax'+(n.paxBreak?(' · '+esc(n.paxBreak)):'')+'</div>'
   +'</div>';
 }
+/* §bkDocsView (2026-12-03) · owner: "ใน edit จะมีการเพิ่ม เอกสารแนบ ขอให้ขึ้น View ในหน้านี้ด้วย".
+   The files added in Edit (bk.attachments · same refs the Edit form and Doc Check draw) shown read-only on the booking page,
+   in the right column under "For staff only": staff side only, so never in Copy as image / Save PNG / Save PDF / Print (those take .bkvc2-hold).
+   A tile opens the file in a new tab, as in Edit. No remove button here: adding/removing stays in Edit. */
+function bkVcDocsCard(bk){
+  var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
+  var MUT='#6B7693', NAVY='#0B1E5B';
+  var list=(Array.isArray(bk&&bk.attachments)?bk.attachments:[]).filter(function(a){ return a&&a.id; });
+  var A=(typeof laOpsAttachments!=='undefined')?laOpsAttachments:null;
+  var head='<div style="font-size:17px;font-weight:700;color:'+NAVY+'">Attached documents</div>'
+    +'<div style="font-size:12.5px;color:'+MUT+';margin-bottom:'+(list.length?'10px':'0')+'">เอกสารแนบ · '+(list.length?(list.length+' file'+(list.length===1?'':'s')+' · '):'')+'never on either copy</div>';
+  if(!list.length || !A) return '<div class="bkv2-nb-card bkvc2-docs">'+head
+    +'<div style="margin-top:8px;padding-top:8px;border-top:1px solid #ECEFF4;font-size:12.5px;color:'+MUT+'">No documents attached · add them in Edit</div></div>';
+  var tiles=list.map(function(a){
+    var url=A.viewUrl(a.id), attr=A.viewAttr(a.id), isImg=/^image\//.test(a.mime||''), isPdf=/pdf/i.test(a.mime||'')||/\.pdf$/i.test(a.name||'');
+    var kind=a.kind==='capture'?'🖥':a.kind==='paste'?'📋':'📎';
+    var thumb=isImg
+      ? '<img src="'+url+'" '+attr+' loading="lazy" alt="" style="width:100%;height:84px;object-fit:cover;display:block;background:#F4F6FA">'
+      : '<div style="width:100%;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#F4F6FA;color:'+MUT+'"><span style="font-size:24px">📄</span><span style="font-size:10px;font-weight:700;letter-spacing:.08em">'+(isPdf?'PDF':'FILE')+'</span></div>';
+    return '<a href="'+url+'" '+attr+' target="_blank" rel="noopener" title="'+esc((a.name||'file')+' · เปิดดูเต็ม')+'" style="display:block;min-width:0;border:1px solid #E3E8F0;border-radius:10px;overflow:hidden;background:#fff;text-decoration:none">'
+      +thumb
+      +'<div style="padding:5px 7px"><div style="font-size:11px;color:'+NAVY+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+kind+' '+esc(a.name||'file')+'</div>'
+      +'<div style="font-size:10px;color:'+MUT+'">'+(a.size?(Math.max(1,Math.round(a.size/1024))+' KB'):'&nbsp;')+'</div></div>'
+    +'</a>';
+  }).join('');
+  return '<div class="bkv2-nb-card bkvc2-docs">'+head
+    +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px">'+tiles+'</div>'
+  +'</div>';
+}
 function bkVcActivityCard(bk){
   var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
   var MUT='#6B7693', NAVY='#0B1E5B';

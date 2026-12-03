@@ -115,6 +115,7 @@ function bookingV2RenderBookingDetail(){
 
           ${bkVcUseCard(bk)}
           ${bkVcStaffCard(bk)}
+          ${(typeof bkVcDocsCard==='function')?bkVcDocsCard(bk):''}
 
           ${bkVcActivityCard(bk)}
 
