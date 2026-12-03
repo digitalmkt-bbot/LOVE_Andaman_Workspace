@@ -794,7 +794,7 @@
   /* Render hook · the by-trip screen calls this in Van mode. Loads every route's groups for the day once per
      5 seconds (a render inside the window does not re-fetch), then redraws once. Answers the load's promise
      (the same one inside the window), so the van job screens can wait for the groups. */
-  var dayLoadedAt = {}, dayLoading = {};
+  var dayLoadedAt = {}, dayLoading = {}, daySeen = {};
   function loadDay(date){
     if(!O.enabled() || !date) return Promise.resolve(null);
     var now = Date.now();
@@ -804,8 +804,14 @@
        per-route answer), instead of one GET per route (61 reads on every redraw: 1,281 calls, 65 s of server time in the 2026-11-25 parity
        run). A route of ROUTES the answer does not list is applied with no groups, as its own empty read would be. Queued behind any write. */
     var routes = (typeof ROUTES !== 'undefined' && Array.isArray(ROUTES)) ? ROUTES : [];
+    var same = false;   // §boatPick2
     dayLoading[date] = O.queue(function(){
       return O.get(BASE + '/day', { service_date: date }).then(function(j){
+        /* §boatPick2 (2026-12-03) · a By trip draw calls this hook, and its answer drew the page again: after a boat pick that was
+           one more whole-page draw (~0.6 s on a 230-row day) for an answer identical to the last one. The same answer as last
+           time for this day changes nothing on screen: applied as always, not drawn again. */
+        var sig = ''; try{ sig = JSON.stringify((j && j.routes) || []); }catch(_){ sig = ''; }
+        same = !!sig && daySeen[date] === sig; if(sig) daySeen[date] = sig;
         var byRoute = {}, versions = {};
         ((j && j.routes) || []).forEach(function(x){ if(x && x.route_id){ byRoute[x.route_id] = x.groups || []; versions[x.route_id] = x.order_versions; } });
         routes.forEach(function(r){ if(r && r.id && !byRoute[r.id]) byRoute[r.id] = []; });
@@ -815,6 +821,7 @@
       try{ console.warn('[ops] van groups did not load · local van fields kept · ' + (e && e.message)); }catch(_){}
       return null;
     }).then(function(){   // §boatOneDraw · on Booking, with the page's other answers in one redraw
+      if(same) return;    // §boatPick2
       if(typeof window.bookingV2RedrawForData === 'function'){ var v = ''; try{ v = O.activeView ? O.activeView() : ''; }catch(_){} if(v === 'booking'){ window.bookingV2RedrawForData(); return; } }
       redraw();
     });

@@ -482,6 +482,11 @@
     Object.keys(dayAt).concat(Object.keys(dayBusy)).forEach(function(d){ if(O.touches(change, O.VAN_DAY_KINDS, d)) dropDay(d); });
   });
   O.onWrite(function(kind){ if(O.ownWrite(kind)) Object.keys(dayAt).concat(Object.keys(dayBusy)).forEach(dropDay); });
+  var seenSig = {};   // §boatPick2 · key -> JSON of the last answer
+  function seenSame(key, v){
+    var sig = ''; try{ sig = JSON.stringify(v == null ? null : v); }catch(_){ return false; }
+    var same = seenSig[key] === sig; seenSig[key] = sig; return same;
+  }
   function loadDay(date){
     if(!O.enabled() || !date) return Promise.resolve(null);
     if(dayBusy[date]) return dayLoading[date];
@@ -497,7 +502,10 @@
        on the parity copy), the Thai names and one van-group read per route: for that whole time the screen drew
        legacy's walk over bookings that have no van yet, "1 job · 436 pax ยังไม่จัด" against the server's 57 jobs
        (UI parity run 2026-11-23, docs/ui-parity/findings-2026-11-23.md F1). The later stage reuses this answer. */
-    var jobs = loadJobs(date).then(function(j){ seedVans(j); redrawData(); return j; })
+    /* §boatPick2 (2026-12-03) · the jobs answer and the stops + arrivals answers draw the page only when they differ from this
+       day's last ones (a By trip draw after a boat pick re-read them and drew the whole page again for the same data) */
+    var sameJobs = false;
+    var jobs = loadJobs(date).then(function(j){ seedVans(j); sameJobs = seenSame(date + '|jobs', j && j.jobs); if(!sameJobs) redrawData(); return j; })
       .catch(function(e){ jobsFailed[date] = true; redrawData(); console.warn('[ops] van jobs did not load · ' + (e && e.message)); });
     dayLoading[date] = Promise.all([
       loadVans(date).catch(function(e){ console.warn('[ops] vans did not load · ' + (e && e.message)); }),
@@ -509,7 +517,12 @@
         jobs,
         loadArrivals(date).catch(function(e){ console.warn('[ops] van arrivals did not load · ' + (e && e.message)); })
       ]);
-    }).then(function(){ syncSreq(); redrawData(); });
+    }).then(function(x){
+      syncSreq();
+      var st = x && x[0], ar = x && x[2];   // §boatPick2 · undefined (a failed read) never counts as the same
+      var sameRest = !!(st && ar) && seenSame(date + '|stops+arr', [st.stops || [], ar.arrivals || [], ar.wait_rule_minutes || 0]);
+      if(!(sameRest && sameJobs)) redrawData();
+    });
     var mine = dayLoading[date];
     var settle = function(){
       if(dayLoading[date] !== mine) return;
