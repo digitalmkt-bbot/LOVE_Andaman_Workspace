@@ -79,8 +79,8 @@ textarea{resize:vertical}
 
 /* ── header ── */
 .top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.8);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
-/* §agentWide · on computers the page uses the whole width, 25px from each edge */
-.top-in{display:flex;align-items:center;gap:24px;padding:10px 25px}
+/* §agentWide · on computers the page uses the whole width, 32px from each edge */
+.top-in{display:flex;align-items:center;gap:24px;padding:10px 32px}
 .top .logo img{height:36px}
 .tabs{display:flex;gap:4px;flex:1;justify-content:center}
 .tab{font:inherit;font-weight:500;background:none;border:0;padding:9px 18px;border-radius:999px;color:var(--ink2);cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .15s,color .15s}
@@ -92,7 +92,7 @@ textarea{resize:vertical}
 .me-txt{display:flex;flex-direction:column;line-height:1.25;min-width:0}
 .me-txt b{color:var(--ink);font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
 .me-txt small{color:var(--ink3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
-main{padding:28px 25px 48px}
+main{padding:28px 32px 48px}
 
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
 .page-head h1{font-size:30px;margin:0;line-height:1.2}
@@ -380,7 +380,7 @@ main{padding:28px 25px 48px}
 .pax-row small.pax-price{display:block;color:var(--blue);font-weight:500;margin-top:2px}
 
 /* §agentAvail · seats-tomorrow bubble: turquoise, bottom right; under the modal (20), over the page */
-.av{position:fixed;right:25px;bottom:25px;z-index:15;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.av{position:fixed;right:32px;bottom:32px;z-index:15;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 .av-btn{position:relative;width:56px;height:56px;border-radius:50%;border:0;background:#14b8a6;color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 20px rgba(13,148,136,.35)}
 .av-btn:hover{background:#0d9488}
 .av-btn:focus-visible{outline:3px solid #99f6e4;outline-offset:2px}
