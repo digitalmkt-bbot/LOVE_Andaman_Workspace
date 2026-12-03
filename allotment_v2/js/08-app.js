@@ -22645,13 +22645,14 @@ function pckBoatTabs(all, part, ovnAll){
   ks.forEach(function(k){
     var col=pckBoatColor(k), ink=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(col):'#fff';
     var rt=(typeof getRoute==='function'?getRoute(m[k].rid):null)||{}, a=pckAgg(m[k].rows), dep=pckDepOf(m[k].rid);
-    var on=(_pckBoat===k), _ovT=pckOvnTag(a.ovnP, ovnBack[k]||0);
+    /* §pckOvnChip · owner เลือก "นับรับกลับ" · ยอด /ทั้งหมด บวกคนรับกลับจากเกาะ · ป้ายเขียว (ครบ) ยังดูเฉพาะคนที่ต้องเช็คอินที่ท่า */
+    var on=(_pckBoat===k), _ovB=ovnBack[k]||0, _ovT=pckOvnTag(a.ovnP, _ovB);
     h+='<button class="pck-btab pck-btab-d'+(on?' on':'')+'" onclick="pckSetBoat(\''+k+'\')" title="'+e(pckBoatName(k)+' · '+(rt.name||'')+(dep?(' · '+dep):''))+'" style="border-bottom-color:'+(rt.color||'#999')+';'+(on?('background:'+col+';color:'+ink):'')+'">'
       +'<span style="width:10px;height:10px;border-radius:50%;flex:none;background:'+(on?ink:col)+'"></span>'
       +'<span>'+e(pckBoatName(k))+'</span>'
       /* §pckOvnChip · ป้ายลอยกว้างขึ้นตาม OVN · ชิปต้องกว้างตาม ไม่งั้นป้ายลำข้างๆ ทับกัน · ช่องว่างล่องหนขนาดเท่าข้อความ OVN */
       +(_ovT?('<span class="pck-ovn-sp" aria-hidden="true">'+_ovT+'</span>'):'')
-      +'<span class="c pck-bdg'+((a.pax>0&&a.onP>=a.pax)?' full':'')+'" title="ขึ้นเรือแล้ว '+a.onP+' จาก '+a.pax+' คน · '+a.on+'/'+a.n+' booking"><b data-pck-bump="'+e(k)+'">'+a.onP+'</b><i>/'+a.pax+'</i>'+_ovT+'</span></button>';
+      +'<span class="c pck-bdg'+((a.pax>0&&a.onP>=a.pax)?' full':'')+'" title="ขึ้นเรือแล้ว '+a.onP+' จาก '+a.pax+' คน · '+a.on+'/'+a.n+' booking'+(_ovB>0?(' · รวมรับกลับจากเกาะ '+_ovB+' คน = '+(a.pax+_ovB)+' (รับกลับไม่ต้องเช็คอินที่ท่า)'):'')+'"><b data-pck-bump="'+e(k)+'">'+a.onP+'</b><i>/'+(a.pax+_ovB)+'</i>'+_ovT+'</span></button>';
     /* §pckBump · ยอดขึ้นเรือเพิ่มจากรอบก่อน (กดเช็คอิน หรือมีคนเช็คอินจากเครื่องอื่นแล้วหน้ารีเฟรช) → ตัวเลขเด้ง */
     var _bk=_pckDate+'|'+k, _pv=_PCK_BUMP_LAST[_bk];
     if(_pv!=null && a.onP>_pv) _PCK_BUMP_Q.push(k);
