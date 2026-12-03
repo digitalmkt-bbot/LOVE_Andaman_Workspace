@@ -875,7 +875,7 @@
   }
   function avStart() {
     AV.seq++; AV.data = null; AV.failed = false; AV.prices = {}; // §agentAvail · on a phone the card would cover the page: start with the bubble only (tap it to open).
-    AV.open = !(window.matchMedia && window.matchMedia("(max-width: 600px)").matches);
+    AV.open = false; // §agentAiry · starts as the bubble on every screen, so the card does not cover the trip ticket (tap it to open)
     $('av').hidden = false; avLoad();
   }
   $('av-btn').addEventListener('click', function () { AV.open = !AV.open; avLoad(); });
