@@ -13914,6 +13914,13 @@ function bopDPlan(src, tgt){
     if(sOp && sOp.route===tgt.route) return out;
     var e4=pierChk(S, tgt.route); if(e4){ out.text=e4; return out; }
     var p0=bopDPax(d, src.bid);
+    /* §bopCellSwap (2026-12-03) · owner: "เรือที่มี ลค จะย้ายสลับไม่ได้ ต้องปลดก่อน" (ลาก Romeo 30 คน ไปวางในช่อง Speedboat ที่มี Artemis)
+       เรือมีลูกค้าวางในช่องโปรแกรมที่มีเรือลำเดียว = สลับกับลำนั้น เหมือนวางบนชิป · หลายลำ = บอกให้วางบนชื่อเรือที่จะสลับ */
+    if(sOp && p0>0){
+      var inCell=Object.keys(W).filter(function(id){ return id!==src.bid && W[id] && W[id].route===tgt.route; });
+      if(inCell.length===1){ var P1=bopDPlan(src, { kind:'chip', d:d, bid:inCell[0], route:tgt.route, el:tgt.el }); if(P1.ok || P1.text) return P1; }
+      if(inCell.length>1){ out.text=S.name+' มีลูกค้า '+p0+' คน · โปรแกรมนี้มีเรือ '+inCell.length+' ลำ · วางบนชื่อเรือลำที่จะสลับ'; return out; }
+    }
     if(sOp && p0>0){ out.text=S.name+' มีลูกค้า '+p0+' คนอยู่ · ย้ายโปรแกรมแบบนี้ไม่ได้ · ลากไปวางบนเรืออีกลำเพื่อสลับแทน'; return out; }
     out.ok=true; out.kind=sOp?'move':'assign';
     out.text='<b>'+(sOp?'ย้ายเรือ':'จัดเรือ')+' · '+bopDDayLbl(d)+'</b><br>'+S.name+' → '+bopDRouteName(tgt.route)+' (ที่นั่ง '+cap(src.bid)+')';
@@ -13949,6 +13956,12 @@ var _bopDDrag=null;
 function bopDTgt(el){
   var c=el && el.closest ? el.closest('[data-bopd]') : null; if(!c) return null;
   var k=c.getAttribute('data-bopd');
+  /* §bopRowAdd · ชื่อโปรแกรมด้านซ้าย = ช่องของโปรแกรมนั้นในวันที่กำลังลาก (ลากได้วันเดียวกันเท่านั้น วันจึงไม่กำกวม) */
+  if(c.getAttribute('data-anyday')==='1'){
+    var dd=_bopDDrag?_bopDDrag.d:'', rid=c.getAttribute('data-route')||'', ro=(ROUTES||[]).filter(function(r){ return r && r.id===rid; })[0];
+    var ds=(ro && dd && typeof getDayStatus==='function')?getDayStatus(ro,dd):null;
+    return { kind:'route', d:dd, bid:'', route:rid, closed:!!(ds && ds.type==='closed'), el:c, row:1 };
+  }
   return { kind:k, d:c.getAttribute('data-d'), bid:c.getAttribute('data-bid')||'', route:c.getAttribute('data-route')||'',
            closed:c.getAttribute('data-closed')==='1', el:c };
 }
@@ -13956,11 +13969,11 @@ function bopDDragStart(ev, d, bid){
   _bopDDrag={ d:d, bid:bid };
   try{ ev.dataTransfer.effectAllowed='move'; ev.dataTransfer.setData('text/plain', bid); }catch(_){}
   setTimeout(function(){ var e=ev.target; if(e && e.classList) e.classList.add('src');
-    document.querySelectorAll('#bopd-root .ad[data-d="'+d+'"]').forEach(function(x){ x.classList.add('on'); if(x.parentNode) x.parentNode.classList.add('adon'); }); }, 0);   /* §bopDAdd */
+    var rt=document.getElementById('bopd-root'); if(rt) rt.classList.add('dragging'); }, 0);   /* §bopDAdd */
 }
 function bopDDragEnd(ev){
   _bopDDrag=null; bopDTip(null);
-  document.querySelectorAll('#bopd-root .adon').forEach(function(x){ x.classList.remove('adon'); });
+  var rt=document.getElementById('bopd-root'); if(rt) rt.classList.remove('dragging');
   document.querySelectorAll('#bopd-root .over, #bopd-root .src, #bopd-root .ad.on').forEach(function(x){ x.classList.remove('over'); x.classList.remove('bad'); x.classList.remove('src'); x.classList.remove('on'); });
 }
 function bopDOver(ev){
@@ -14065,7 +14078,7 @@ function bopDHtml(){
   var h='<div id="bopd-root" ondragover="bopDOver(event)" ondrop="bopDDrop(event)">';
   h+='<div class="bopd-bar"><button onclick="bopDShift(-7)" title="7 วันก่อนหน้า">‹</button><b>'+bopDDayLbl(days[0])+' '+MON[new Date(days[0]+'T12:00:00').getMonth()]+' → '+bopDDayLbl(days[6])+' '+MON[new Date(days[6]+'T12:00:00').getMonth()]+'</b>'
     +'<button onclick="bopDShift(7)" title="7 วันถัดไป">›</button><button onclick="bopDShift(0)">Today</button>'
-    +'<span class="hint"><b>ลากชื่อเรือ</b> · วางบนเรืออีกลำ = สลับ (ลูกค้าตามโปรแกรม) · เรือว่างวางทับ = เปลี่ยนแทน · วางช่องว่าง หรือแถบ "+" ขวาช่อง = จัดลงโปรแกรมเพิ่ม · ลากกลับลานจอด = ถอด · ลากได้ในวันเดียวกัน</span></div>';
+    +'<span class="hint"><b>ลากชื่อเรือ</b> · วางบนเรืออีกลำ = สลับ (ลูกค้าตามโปรแกรม) · เรือว่างวางทับ = เปลี่ยนแทน · วางช่องว่าง หรือชื่อโปรแกรมด้านซ้าย = จัดลงโปรแกรมเพิ่ม · ลากกลับลานจอด = ถอด · ลากได้ในวันเดียวกัน</span></div>';
   h+='<div class="bopd-scroll"><div class="bopd-in">';
   h+='<div class="hd" style="'+cols+'"><div class="lb">PIER · PROGRAM</div>';
   days.forEach(function(d){ var t=new Date(d+'T12:00:00'), ops=bopDOps(d), nb=Object.keys(ops).length, px=0;
@@ -14088,15 +14101,14 @@ function bopDHtml(){
         +(L.length?L.map(function(b){ return bopDChip(d,b.id,null,pk); }).join(''):'<span class="nf">ไม่มีเรือว่าง</span>')+'</div>'; });
     h+='</div><div class="prog">';
     R.forEach(function(r){
-      h+='<div class="rw" style="'+cols+'"><div class="lb" title="'+E(r.name)+'"><i class="rb" style="background:'+E(r.color||'#64748B')+'"></i><span>'+E(r.name)+'</span></div>';
+      h+='<div class="rw" style="'+cols+'"><div class="lb" data-bopd="route" data-anyday="1" data-route="'+E(r.id)+'" title="'+E(r.name)+'"><i class="rb" style="background:'+E(r.color||'#64748B')+'"></i><span>'+E(r.name)+'</span><em class="ra">+ เพิ่มเรือ</em></div>';
       days.forEach(function(d){
         var ds=(typeof getDayStatus==='function')?getDayStatus(r,d):null, closed=!!(ds && ds.type==='closed');
         var ops=bopDOps(d), ids=Object.keys(ops).filter(function(id){ return ops[id] && ops[id].route===r.id; });
         /* §bopDAdd (2026-11-29) · owner: "พอมันเป็นแคบๆ เราเอาเรือไปวางเพิ่มลำบาก มันเหมือนมันจะแทนทีลำนั้นแทนตลอด"
            ช่องที่มีเรืออยู่แล้ว ชิปเต็มช่อง · วางตรงไหนก็โดนชิป = เปลี่ยนแทน/สลับ
            ระหว่างลาก ช่องที่มีเรือของวันนั้นจะมีแถบเส้นประ "+ เพิ่มเรือ" ใต้ชิป = วางลงโปรแกรมเพิ่ม (เหมือนวางช่องว่าง) */
-        var addZ=(ids.length && !closed && !bop2IsPast(d))
-          ? '<div class="ad" data-bopd="route" data-d="'+d+'" data-route="'+E(r.id)+'" title="เพิ่มเรือลงโปรแกรมนี้">+</div>' : '';
+        var addZ='';   /* §bopRowAdd (2026-12-03) · แถบ "+" ในช่องบีบชิปจนชื่อเรือหาย (owner) · ย้ายไปวางที่ชื่อโปรแกรมแทน */
         h+='<div class="cl'+(closed&&!ids.length?' cz':'')+'" data-bopd="route" data-d="'+d+'" data-route="'+E(r.id)+'"'+(closed?' data-closed="1"':'')+'>'
           +ids.map(function(id){ return bopDChip(d,id,ops[id],pk); }).join('')+addZ+'</div>';
       });
@@ -14166,12 +14178,12 @@ function bopDCSS(){ var H='#bopd-root'; return '<style id="bopd-css">'
  +H+' .rw.oos .cl{flex-direction:row;flex-wrap:wrap;align-content:flex-start}'
  +H+' .cl.cz{background:repeating-linear-gradient(45deg,#F7F7F5 0 5px,#fff 5px 10px);margin:3px}'
  +H+' .cl.over{background:#EEF4FF;box-shadow:inset 0 0 0 2px #1D4ED8}'+H+' .cl.over.bad{background:#FDECEC;box-shadow:inset 0 0 0 2px #DC2626}'
-/* §bopAdFloat (2026-12-03) · owner: "พอจะลาก หน้าจอขยาย ขึ้น" · แถบ "+ เพิ่มเรือ" เคยแทรกใต้ชิป (สูง 30px) ทุกแถวสูงขึ้นตอนเริ่มลาก
-   §bopAdSide (2026-12-03) · owner: แถบลอยทับเรือ "ไม่สวย และตอนจะเอาสลับเรือ สลับยากอีก"
-   ระหว่างลาก ช่องที่มีเรือจะเว้นขวา 28px (ช่องกว้างคงที่ตาม grid · ความสูงไม่เปลี่ยน) แถบ "+" แนวตั้งอยู่ตรงนั้น ไม่ทับชิป · ชิปยังเต็มความสูงให้วางสลับ */
- +H+' .cl{position:relative}'+H+' .cl.adon{padding-right:30px}'
- +H+' .cl .ad{display:none;position:absolute;top:4px;bottom:4px;right:4px;width:22px;z-index:2;align-items:center;justify-content:center;border:1.5px dashed #A7C4E8;border-radius:7px;color:#5B7BA6;font-size:15px;font-weight:700;line-height:1;background:rgba(238,244,255,.7)}'
- +H+' .cl .ad.on{display:flex}'+H+' .cl .ad.over{border-color:#1D4ED8;background:#EEF4FF;color:#1D4ED8}'+H+' .cl .ad.over.bad{border-color:#DC2626;background:#FDECEC;color:#B91C1C}'
+/* §bopRowAdd (2026-12-03) · ไม่มีแถบในช่องแล้ว (เคยทำให้กระดานยืด / ทับชิป / บีบชื่อเรือ) · ระหว่างลาก ชื่อโปรแกรมขึ้น "+ เพิ่มเรือ" = วางเพิ่มลงโปรแกรมนั้น ในวันที่ลาก */
+ +H+' .rw .lb{position:relative}'+H+'.dragging .rw .lb[data-anyday]{box-shadow:inset 0 0 0 1.5px #C9DAF0;border-radius:9px;background:rgba(238,244,255,.45)}'
+ +H+' .rw .lb .ra{display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);font-style:normal;font-size:10.5px;font-weight:700;color:#1D4ED8;border:1.5px dashed #1D4ED8;border-radius:7px;padding:3px 7px;background:#fff;white-space:nowrap;box-shadow:0 0 0 4px #EEF4FF}'
+ +H+' .rw .lb.over .ra{display:inline-block}'
+ +H+' .rw .lb.over{background:#EEF4FF;box-shadow:inset 0 0 0 2px #1D4ED8;border-radius:9px}'+H+' .rw .lb.over .ra{border-color:#1D4ED8;color:#1D4ED8;background:#fff}'
+ +H+' .rw .lb.over.bad{background:#FDECEC;box-shadow:inset 0 0 0 2px #DC2626}'+H+' .rw .lb.over.bad .ra{border-color:#DC2626;color:#B91C1C}'
  +H+' .dt{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}'
  +H+' .ch{position:relative;display:flex;align-items:center;gap:5px;background:#fff;border:1px solid #E1E6EE;border-radius:9px;padding:5px 7px 9px 4px;font-size:11.5px;box-shadow:0 1px 2px rgba(15,27,61,.05);min-width:0}'
  +H+' .ch[draggable=true]{cursor:grab}'+H+' .ch[draggable=true]:hover{border-color:#B9C6D8;box-shadow:0 4px 10px -4px rgba(15,27,61,.25)}'
