@@ -25,3 +25,11 @@ test('a boat row carries the server\'s pax_by_type, and the four types add up to
   assert.deepEqual(rows.map((b) => b.bd), [{ ad: 6, chd: 2, inf: 0, foc: 0 }, { ad: 4, chd: 0, inf: 1, foc: 0 }]);
   rows.forEach((b) => assert.equal(b.bd.ad + b.bd.chd + b.bd.inf + b.bd.foc, b.pax));
 });
+
+test('§btBoatLost: the Boats running card (aboard) takes the check-in lost heads off, like Booked; the chips keep the booked heads', () => {
+  const r = runtime({ files: ['91-ops-by-trip-boats.js'] });
+  const bd = r.ctx.laOpsByTripBd;
+  const srv = { routes: [{ route_id: 'r5', pax: { ad: 125, chd: 3, inf: 0, foc: 3, total: 131 }, checkin_lost: { ad: 4, chd: 0, inf: 0, foc: 0, total: 4, bookings: 2, booked: 131 }, boats: [] }] };
+  assert.deepEqual(plain(bd(srv, ['r5'], true)), { ad: 121, chd: 3, inf: 0, foc: 3 });
+  assert.deepEqual(plain(bd(srv, ['r5'])), { ad: 125, chd: 3, inf: 0, foc: 3 });
+});
