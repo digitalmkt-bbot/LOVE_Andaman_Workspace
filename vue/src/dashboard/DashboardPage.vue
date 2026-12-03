@@ -1,7 +1,7 @@
 <!-- §vueD1 · Dashboard in Vue (Phase D1), beside the legacy Dashboard. Read-only: the header bar and the Boat Operating card, from
      GET /v1/dashboard (the answer the legacy Dashboard draws), drawn with legacy's own stylesheet (DV_CSS, core/legacyCss.ts dashCss).
-     The other cards (seat calendar, bookings overview, bookings/day, live bookings) come in D2-D4; until then their places say so and
-     open the legacy Dashboard. Reads again after every save, own or another desk's (core/changes.ts). -->
+     §vueD2 adds Bookings overview and Bookings / day. The other cards (seat calendar, live bookings) come in D3-D4; until then their
+     places say so and open the legacy Dashboard. Reads again after every save, own or another desk's (core/changes.ts). -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { api, todayTh } from '../core/api';
@@ -12,6 +12,8 @@ import { boatRows, dateParts, dayKpi, pierRows, shiftDay, todo } from './dashboa
 import { useDashboard } from './useDashboard';
 import DashHead from './DashHead.vue';
 import BoatOperating from './BoatOperating.vue';
+import BookingsOverview from './BookingsOverview.vue';
+import BookingsPerDay from './BookingsPerDay.vue';
 
 const css = dashCss();
 const dash = useDashboard();
@@ -25,12 +27,15 @@ const cat = computed(() => dash.routes ?? []);
 const piers = computed(() => (answer.value ? pierRows(answer.value, cat.value) : []));
 const boats = computed(() => (answer.value ? boatRows(answer.value, cat.value) : []));
 const isToday = computed(() => dash.date === today);
-const dayLbl = computed(() => {
-  const p = dateParts(dash.date);
-  let m: string[] = [];
-  try { m = window.laMonAbbr?.() ?? []; } catch { m = []; }
-  return p.day + ' ' + (m[p.monthIdx] || ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][p.monthIdx]);
-});
+const mon = (() => {
+  try { const m = window.laMonAbbr?.(); if (m && m.length === 12) return m; } catch { /* fall back */ }
+  return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+})();
+const dayLbl = computed(() => { const p = dateParts(dash.date); return p.day + ' ' + mon[p.monthIdx]; });
+/* legacy _dsLbl: "วันนี้" on today, else the day */
+const dsLbl = computed(() => (isToday.value ? t('วันนี้') : dayLbl.value));
+/* legacy deltaSeats: the day's booked seats against yesterday's (both the server's day answers) */
+const deltaSeats = computed(() => (dash.yesterday == null ? null : kpi.value.pax - dash.yesterday));
 
 function openLegacy() { window.nav?.(document.querySelector('.nav-item[data-view=dashboard]')); }
 
@@ -65,12 +70,11 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); off?.(); });
         <div class="dv-col">
           <div class="dv-c dvvue-soon"><div class="dv-ct"><span class="big">Seats available</span></div>
             <div class="dv-empty">Phase D3 · <a href="#" @click.prevent="openLegacy">{{ t('เปิด') }} Dashboard</a></div></div>
-          <div class="dv-c dvvue-soon"><div class="dv-ct"><span class="big">Bookings overview</span></div>
-            <div class="dv-empty">Phase D2 · <a href="#" @click.prevent="openLegacy">{{ t('เปิด') }} Dashboard</a></div></div>
+          <BookingsOverview v-if="answer" :answer="answer" :mode="dash.ovMode" :cat="cat" :boats="dash.boats ?? {}" :today="today"
+            :day-lbl="dsLbl" :is-today="isToday" :mon="mon" :delta-seats="deltaSeats" @mode="dash.ovMode = $event" />
         </div>
         <div class="dv-col">
-          <div class="dv-c dvvue-soon"><div class="dv-ct"><span class="big">Bookings / day</span></div>
-            <div class="dv-empty">Phase D2 · <a href="#" @click.prevent="openLegacy">{{ t('เปิด') }} Dashboard</a></div></div>
+          <BookingsPerDay :counts="dash.dayCounts" :date="dash.date" :today="today" :range="dash.bdRange" :day-lbl="dsLbl" @range="dash.bdRange = $event" />
           <div class="dv-c dvvue-soon"><div class="dv-ct"><span class="big">Live bookings · B2B</span></div>
             <div class="dv-empty">Phase D4 · <a href="#" @click.prevent="openLegacy">{{ t('เปิด') }} Dashboard</a></div></div>
         </div>
