@@ -1219,7 +1219,8 @@ function vanPct(c: { badge: string; name: string; plate: string; text: string; p
             </div>
             <!-- modes · search · Seat Lock · Notice (legacy bt-col3) -->
             <div class="bt-col3">
-              <div ref="pairEl" class="bt-pair">
+              <!-- §btModeSlim · in Van mode the VANS card takes Seat Lock + Notice's place; without flex:none the mode row stretched to fill it (cards 45px → 99px) -->
+              <div ref="pairEl" class="bt-pair" :style="vm.vans ? { flex: 'none' } : undefined">
                 <!-- §vue7m · a sales login: the tiles ลูกค้าของฉัน · ค้างจ่าย · รออนุมัติ (a click filters the table) -->
                 <div v-if="sh" class="bt-c"><div class="bt-mrow">
                   <button v-for="t in sh.tiles" :key="t.f" class="bt-mc" :class="[t.k, { on: t.on }]" :data-stile="t.f" :style="{ '--mc': t.mc }" :title="tr(t.t)" @click="setSalesF(t.f)"><span class="tx"><span class="t">{{ tr(t.t) }}</span><span class="s">{{ tr(t.s) }}</span></span><span class="n">{{ t.n }}</span><span v-if="t.on" class="x">&times;</span></button>
