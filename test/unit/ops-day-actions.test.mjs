@@ -206,7 +206,7 @@ test('insurance, meals, tour-sales, and upgrade-collect use versioned bookingWri
   // 3. Check-in PUT uses unversioned call, merges trip.operations, and does NOT bump bk.opsVersion
   rt.window.ckWrite(rt.SB_BOOKINGS[0], '2026-10-12', 'pier:0', { expected: 2, actualPax: 2, at: '2026-10-12T08:00:00Z', by: 'PierStaff', events: [] });
   await rt.tick();
-  const ckCall = rt.calls.find(x => x.method === 'PUT' && x.path === '/operations/trip-ops/trip_srv_1/checkins/pier/0');
+  const ckCall = rt.calls.find(x => x.method === 'PUT' && x.path === '/operations/trip-ops/trip_srv_1/checkins/pier/0?date=2026-10-12');
   assert.ok(ckCall);
   assert.equal(ckCall.unversioned, true, 'check-in does not use bookingWrite');
   rt.resolveNext({

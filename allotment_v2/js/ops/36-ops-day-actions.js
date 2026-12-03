@@ -403,6 +403,9 @@
     try{ window.scrollTo(0, sy); }catch(_){}
   }
 
+  /* §ckTripMoved · see 36-ops-checkin-cmds.js dayQ: the screen's day, refused by the server (409 trip_moved) once the trip moved. */
+  function ckDayQ(trip, date){ return trip && trip.date === date && /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) ? '?date=' + date : ''; }
+
   function writeCheckinServer(b, date, kind, val){
     if(!b) return Promise.resolve(null);
     var trips = Array.isArray(b.trips) ? b.trips : [];
@@ -411,7 +414,7 @@
     if(!tripId) return Promise.resolve(null);
 
     var target = parseCheckinKindAndSlot(kind);
-    var path = '/operations/trip-ops/' + enc(tripId) + '/checkins/' + enc(target.kind) + '/' + enc(target.slot);
+    var path = '/operations/trip-ops/' + enc(tripId) + '/checkins/' + enc(target.kind) + '/' + enc(target.slot) + ckDayQ(trip, date);
 
     var curOps = (trip && trips[0] && trip.date !== trips[0].date) ? (trip.ops || {}) : (b.ops || {});
     var curProp = target.kind === 'pier' ? curOps.pierCheckin : curOps.vanCheckin;
@@ -858,7 +861,7 @@
     var trip = trips.find(function(t){ return t && t.date === date; }) || trips[0];
     if(!trip || !trip.opsTripId){ O.fail('LINE log not saved', new Error('This booking has no operation-backend trip on ' + date)); return Promise.resolve(null); }
     var target = parseCheckinKindAndSlot(kind);
-    var path = '/operations/trip-ops/' + enc(trip.opsTripId) + '/checkins/' + enc(target.kind) + '/' + enc(target.slot) + '/line-sent';
+    var path = '/operations/trip-ops/' + enc(trip.opsTripId) + '/checkins/' + enc(target.kind) + '/' + enc(target.slot) + '/line-sent' + ckDayQ(trip, date);
     return O.queue(function(){ return O.call(method, path, method === 'POST' ? {} : undefined); }).then(function(res){
       if(res && res.trip) mergeTripOperations(b, date, res.trip);
       O.wrote('trip-checkin');

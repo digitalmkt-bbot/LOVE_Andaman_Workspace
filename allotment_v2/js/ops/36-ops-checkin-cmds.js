@@ -62,6 +62,12 @@
     try{ window.scrollTo(0, sy); }catch(_){}
   }
 
+  /* §ckTripMoved (2026-12-03) · LOV-8429916: the B2C pull moved the booking 1 Dec → 1 Jan and, ten seconds later, the van
+     check-in screen still on 1 Dec marked it no-show; the server wrote it onto the trip, now 1 Jan (By trip "NS 2" a month early).
+     A tap now says which day the screen is on; the server answers 409 trip_moved when the trip is no longer on it. Only sent
+     when this copy of the booking has a trip on that very day (the old fallback to trips[0] is left as it was). */
+  function dayQ(trip, date){ return trip && trip.date === date && /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) ? '?date=' + date : ''; }
+
   /* The one road to the server. Resolves { res, warnings } or rejects with the server's refusal (not yet shown). */
   function send(b, date, kind, method, action, body){
     var trips = Array.isArray(b && b.trips) ? b.trips : [];
@@ -69,7 +75,7 @@
     var tripId = trip && trip.opsTripId;
     if(!tripId) return Promise.reject(new Error('This booking has no operation-backend trip on ' + date + ': save the booking first'));
     var target = compat().parseCheckinKindAndSlot ? compat().parseCheckinKindAndSlot(kind) : { kind: String(kind).indexOf('pier') === 0 ? 'pier' : 'van', slot: 0 };
-    var path = '/operations/trip-ops/' + enc(tripId) + '/checkins/' + enc(target.kind) + '/' + enc(target.slot) + (action ? '/' + action : '');
+    var path = '/operations/trip-ops/' + enc(tripId) + '/checkins/' + enc(target.kind) + '/' + enc(target.slot) + (action ? '/' + action : '') + dayQ(trip, date);
     return O.queue(function(){ return O.call(method, path, body === undefined ? {} : body); }).then(function(res){
       if(res && res.trip && compat().mergeTripOperations) compat().mergeTripOperations(b, date, res.trip);
       if(res && res.trip) freshMark(b, date, res.trip);

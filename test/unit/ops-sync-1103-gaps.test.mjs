@@ -34,7 +34,7 @@ test('§vckLine: a LINE copy (one more line in lineSent, nothing else) is POST �
   const b = r.ctx.SB_BOOKINGS[0], cur = b.ops.vanCheckin;
   r.ctx.ckWrite(b, DAY, 'van', { ...cur, lineSent: [...cur.lineSent, { at: '10:15', by: 'B' }] });
   await r.settle();
-  assert.deepEqual(plain(sent(r, /checkins/)), [['POST', '/operations/trip-ops/t_1/checkins/van/0/line-sent', {}]]);
+  assert.deepEqual(plain(sent(r, /checkins/)), [['POST', `/operations/trip-ops/t_1/checkins/van/0/line-sent?date=${DAY}`, {}]]);
   assert.deepEqual([r.ctx.rendered > 0, plain(r.ctx.after)], [true, ['van']]);
 });
 
@@ -43,7 +43,7 @@ test('§vckLine: clearing the log is DELETE …/line-sent', async () => {
   const b = r.ctx.SB_BOOKINGS[0];
   r.ctx.ckWrite(b, DAY, 'van', { ...b.ops.vanCheckin, lineSent: [] });
   await r.settle();
-  assert.deepEqual(plain(sent(r, /checkins/).map((x) => [x[0], x[1]])), [['DELETE', '/operations/trip-ops/t_1/checkins/van/0/line-sent']]);
+  assert.deepEqual(plain(sent(r, /checkins/).map((x) => [x[0], x[1]])), [['DELETE', `/operations/trip-ops/t_1/checkins/van/0/line-sent?date=${DAY}`]]);
 });
 
 test('§vckLine: a write that changes anything else is not taken for a log write', async () => {
