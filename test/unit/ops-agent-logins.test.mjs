@@ -68,7 +68,7 @@ test('create with own password sends it; a weak one never reaches the server', a
   const { ctx, calls, api } = boot();
   ctx.renderAgentLogins();
   await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
-  api.field('agent', 'A1'); api.field('user', 'ne.tata'); api.pwMode('own');
+  api.field('agent', 'A1'); api.field('user', '  Tata@NextEra-Innovations.com '); api.pwMode('own');
   api.field('pw', 'password1');
   api.create();
   assert.equal(calls.filter((c) => c[0] === 'post').length, 0);
@@ -79,4 +79,17 @@ test('create with own password sends it; a weak one never reaches the server', a
   assert.equal(post[1], '/v1/users');
   assert.equal(post[2].password, 'Mango7Reef');
   assert.equal(post[2].agent_id, 'A1');
+  assert.equal(post[2].username, 'tata@nextera-innovations.com');
+});
+
+test('§alEmail · a login is an email: trimmed, lower case; a non-email is refused before the server', async () => {
+  const { ctx, calls, api } = boot();
+  assert.equal(api.emailOf(' Bob@Sun-Travel.co.th '), 'bob@sun-travel.co.th');
+  for (const bad of ['agent.sunshine', 'bob@', '@x.com', 'bob@x', 'a b@x.com', 'x'.repeat(55) + '@x.com']) assert.equal(api.emailOf(bad), '', bad);
+  ctx.renderAgentLogins();
+  await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+  api.field('agent', 'A1'); api.field('user', 'agent.sunshine');
+  api.create();
+  assert.equal(calls.filter((c) => c[0] === 'post').length, 0);
+  assert.match(calls.find((c) => c[0] === 'alert')[1], /valid email/);
 });

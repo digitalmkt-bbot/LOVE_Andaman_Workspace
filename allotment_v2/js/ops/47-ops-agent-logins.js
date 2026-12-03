@@ -9,7 +9,7 @@
    GET   /v1/agents?active=all            the agents to pick from, with their LOVE salesperson (sales_id)
    GET   /v1/sales                        the salespeople (§alSales)
    PATCH /v1/agents/:id {sales_id}        set the agent's LOVE salesperson from this page (§alSales)
-   POST  /v1/users {username,name,password,agent_id,portal_only:true,can_edit:false,view_perms:[]}
+   POST  /v1/users {username (the person's email, §alEmail),name,password,agent_id,portal_only:true,can_edit:false,view_perms:[]}
    POST  /v1/users/:id/password {password}
    PATCH /v1/users/:id {disabled:true|false}
 
@@ -17,7 +17,9 @@
    agent's own `sales_id`, the same field as Agent Info: one agent, one salesperson, whatever login row it is set from.
    §alPw · Create login: "Generate" (10 readable characters) or "Set my own" (8+ characters; refused when it is a
    well-known / rainbow-table password, a common word padded with digits, a run like 12345678 or qwertyui, a repeated
-   pattern, or contains the username / agent name). The server's own rule is still only 6+ characters.
+   pattern, or contains the email / agent name). The server's own rule is still only 6+ characters.
+   §alEmail · a new login's username is the person's email, trimmed and lower-cased (the server matches usernames
+   case-insensitively and accepts @ and .). Older logins keep their plain usernames and still sign in with them.
 
    Screen: nav item "Agent Logins" (view `agent-logins`) -> renderAgentLogins().
    Load order: after 46-ops-commissions.js, before 90-ops-boot.js. Classic script.
@@ -87,11 +89,13 @@
     // the word left after taking digits and symbols off both ends: "P@ssw0rd2026!" -> "p@ssw0rd" -> "password"
     var core = unleet(low.replace(/^[^a-z]+/, '').replace(/[^a-z]+$/, '')).replace(/[^a-z0-9]/g, '');
     if(core.length <= 3 || WORDS.indexOf(core) >= 0 || COMMON.indexOf(core) >= 0 || isRun(core)) return 'A common word or run padded with digits/symbols is easy to guess';
-    var mine = [ctx.username, ctx.agentCode].concat(String(ctx.agentName || '').split(/[^A-Za-z0-9]+/))
+    var mine = [ctx.agentCode].concat(String(ctx.username || '').split(/[^A-Za-z0-9]+/), String(ctx.agentName || '').split(/[^A-Za-z0-9]+/))
       .map(function(x){ return String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }).filter(function(x){ return x.length >= 4; });
-    for(var i = 0; i < mine.length; i++) if(plain.indexOf(mine[i]) >= 0 || soft.indexOf(mine[i]) >= 0) return 'Must not contain the username or the agent\'s name / code';
+    for(var i = 0; i < mine.length; i++) if(plain.indexOf(mine[i]) >= 0 || soft.indexOf(mine[i]) >= 0) return 'Must not contain the email or the agent\'s name / code';
     return '';
   }
+  /** A login's email as it is stored: trimmed, lower case; '' when it is not an email. */
+  function emailOf(v){ v = String(v == null ? '' : v).trim().toLowerCase(); return v.length <= 60 && /^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(v) ? v : ''; }
   function pwContext(){
     var a = agentOf(S.form.agent);
     return { username: S.form.user, agentName: a ? a.name : '', agentCode: a ? a.code : '' };
@@ -141,7 +145,7 @@
 
     var made = S.made ? '<div style="background:#e6f5ec;border:1px solid #bfe3cc;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:13px">'
       + '<b>' + esc(S.made.title) + '</b> · give these to the agent (the password is shown only now):<div style="font-family:DM Mono,monospace;font-size:14px;margin-top:6px">'
-      + 'Page: ' + esc(pageUrl()) + '<br>Username: ' + esc(S.made.username) + '<br>Password: ' + esc(S.made.password)
+      + 'Page: ' + esc(pageUrl()) + '<br>Email (login): ' + esc(S.made.username) + '<br>Password: ' + esc(S.made.password)
       + (S.made.sales ? '<br>LOVE sales: ' + esc(S.made.sales) : '') + '</div>'
       + '<button style="' + btn + ';margin-top:8px" onclick="laOpsAgentLogins.copyMade()">Copy login details</button> '
       + '<button style="' + btn + ';margin-top:8px" onclick="laOpsAgentLogins.dismiss()">Done</button></div>' : '';
@@ -158,14 +162,14 @@
       + '<label style="' + lbl + '">Agent<select id="al-agent" style="' + input + ';min-width:240px" onchange="laOpsAgentLogins.field(\'agent\', this.value, true)"><option value="">Select agent…</option>'
       + S.agents.map(function(a){ return '<option value="' + esc(a.id) + '"' + (a.id === F.agent ? ' selected' : '') + '>' + esc(a.name) + (a.code ? ' · ' + esc(a.code) : '') + (a.active === false ? ' (inactive)' : '') + '</option>'; }).join('') + '</select></label>'
       + (fa ? '<label style="' + lbl + '">LOVE sales (agent\'s owner)' + salesSelect(fa.id, fa.sales_id || '', ';padding:7px 9px;min-width:150px') + '</label>' : '')
-      + '<label style="' + lbl + '">Username<input id="al-user" style="' + input + '" placeholder="e.g. agent.sunshine" autocomplete="off" value="' + esc(F.user) + '" oninput="laOpsAgentLogins.field(\'user\', this.value)"></label>'
+      + '<label style="' + lbl + '">Email (login)<input id="al-user" type="email" inputmode="email" style="' + input + ';min-width:230px" placeholder="e.g. booking@sunshine-travel.com" autocomplete="off" spellcheck="false" value="' + esc(F.user) + '" oninput="laOpsAgentLogins.field(\'user\', this.value)"></label>'
       + '<label style="' + lbl + '">Person\'s name<input id="al-name" style="' + input + '" placeholder="Who will use it" value="' + esc(F.name) + '" oninput="laOpsAgentLogins.field(\'name\', this.value)"></label>'
       + '<div style="' + lbl + '">Password<div style="display:inline-flex;border:1px solid #d8dde5;border-radius:8px;overflow:hidden">' + seg('gen', 'Generate') + seg('own', 'Set my own') + '</div></div>'
       + (own ? '<label style="' + lbl + '">Own password (8+)<input id="al-pw" style="' + input + ';font-family:DM Mono,monospace;width:180px" placeholder="min 8 characters" autocomplete="new-password" spellcheck="false" value="' + esc(F.pw) + '" oninput="laOpsAgentLogins.field(\'pw\', this.value)"></label>' : '')
       + '<button style="' + primary + '" onclick="laOpsAgentLogins.create()">Create login</button></div>'
       + (own ? '<div id="al-pw-msg" style="font-size:12px;margin-top:8px">' + pwMsg() + '</div>' : '')
       + '<div style="font-size:12px;color:#6b7686;margin-top:8px">'
-      + (own ? 'Own password: 8+ characters, at least two of small letters / CAPITALS / digits / symbols. Well-known passwords (rainbow-table lists), common words with numbers, runs like 12345678 or qwertyui, and the username or agent name are refused.'
+      + (own ? 'Own password: 8+ characters, at least two of small letters / CAPITALS / digits / symbols. Well-known passwords (rainbow-table lists), common words with numbers, runs like 12345678 or qwertyui, and the email or agent name are refused.'
         : 'A password is made for you.')
       + ' It is shown once. An agent can have several logins (one per person). The LOVE salesperson belongs to the agent: changing it here changes it in Agent Info too.</div></div>';
 
@@ -178,12 +182,12 @@
     var off = S.users.filter(function(u){ return u.disabled_at; }).length;
 
     var list = '<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap">'
-      + '<input id="al-q" style="' + input + ';min-width:260px" placeholder="Search agent, sales, username, name" value="' + esc(S.q) + '" oninput="laOpsAgentLogins.search(this.value)">'
+      + '<input id="al-q" style="' + input + ';min-width:260px" placeholder="Search agent, sales, email, name" value="' + esc(S.q) + '" oninput="laOpsAgentLogins.search(this.value)">'
       + '<label style="font-size:13px;color:#6b7686;display:flex;gap:6px;align-items:center"><input type="checkbox"' + (S.showOff ? ' checked' : '') + ' onchange="laOpsAgentLogins.toggleOff(this.checked)"> Show turned off (' + off + ')</label>'
       + '<button style="' + btn + '" onclick="laOpsAgentLogins.reload()">Reload</button>'
       + (S.loading ? '<span style="color:#6b7686;font-size:13px">Loading…</span>' : '') + '</div>'
       + '<div style="background:#fff;border:1px solid #e3e6ec;border-radius:12px;overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>'
-      + '<th style="' + head + '">Agent</th><th style="' + head + '">LOVE sales</th><th style="' + head + '">Username</th><th style="' + head + '">Name</th><th style="' + head + '">Created</th><th style="' + head + '">Status</th><th style="' + head + '"></th></tr></thead><tbody>'
+      + '<th style="' + head + '">Agent</th><th style="' + head + '">LOVE sales</th><th style="' + head + '">Email / username</th><th style="' + head + '">Name</th><th style="' + head + '">Created</th><th style="' + head + '">Status</th><th style="' + head + '"></th></tr></thead><tbody>'
       + (rows.length ? rows.map(function(u){
         var on = !u.disabled_at, ag = agentOf(u.agent_id);
         return '<tr style="' + (on ? '' : 'color:#9aa5b1') + '"><td style="' + cell + '">' + esc(agentName(u.agent_id)) + '</td>'
@@ -213,11 +217,12 @@
   window.laOpsAgentLogins = {
     reload: load,
     checkPassword: checkPassword,
+    emailOf: emailOf,
     search: function(v){ S.q = v; var pos = (document.getElementById('al-q') || {}).selectionStart; draw(); var el = document.getElementById('al-q'); if(el){ el.focus(); try{ el.setSelectionRange(pos, pos); }catch(_){} } },
     toggleOff: function(v){ S.showOff = !!v; draw(); },
     copyUrl: function(){ copy(pageUrl()); },
     copyMade: function(){
-      if(S.made) copy('LOVE Andaman agent booking\n' + pageUrl() + '\nUsername: ' + S.made.username + '\nPassword: ' + S.made.password + (S.made.sales ? '\nYour LOVE sales: ' + S.made.sales : ''));
+      if(S.made) copy('LOVE Andaman agent booking\n' + pageUrl() + '\nEmail: ' + S.made.username + '\nPassword: ' + S.made.password + (S.made.sales ? '\nYour LOVE sales: ' + S.made.sales : ''));
     },
     dismiss: function(){ S.made = null; draw(); },
     /** The form keeps its values in S.form so a redraw (search, reload) does not wipe what was typed. */
@@ -246,10 +251,11 @@
     create: function(){
       var F = S.form;
       var agent = F.agent || '';
-      var username = String(F.user || '').trim();
+      var username = emailOf(F.user);
       var name = String(F.name || '').trim();
       if(!agent) return alert('Pick the agent this login books for');
-      if(!username) return alert('Enter a username');
+      if(!String(F.user || '').trim()) return alert('Enter the email this person will log in with');
+      if(!username) return alert('That is not a valid email address (max 60 characters)');
       var password;
       if(F.pwMode === 'own'){
         var why = checkPassword(F.pw, pwContext());

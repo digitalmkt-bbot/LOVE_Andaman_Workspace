@@ -75,6 +75,7 @@ main{max-width:1180px;margin:0 auto;padding:20px}
 .pax{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .pax-row{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .pax-row b{display:block;font-size:14px}.pax-row small{color:var(--ink3);font-size:12px}
+.pax-row small.pax-price{display:block;color:var(--blue);font-weight:500;margin-top:2px}
 .stepper{display:flex;align-items:center;gap:6px}
 .stepper button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:17px;cursor:pointer;color:var(--blue)}
 .stepper button:disabled{color:var(--ink3);cursor:not-allowed}
