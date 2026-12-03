@@ -579,7 +579,8 @@
     var cal = $('cal'); if (cal && cal.scrollIntoView) cal.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   function avStart() {
-    AV.seq++; AV.data = null; AV.failed = false; AV.prices = {}; AV.open = true;
+    AV.seq++; AV.data = null; AV.failed = false; AV.prices = {}; // §agentAvail · on a phone the card would cover the page: start with the bubble only (tap it to open).
+    AV.open = !(window.matchMedia && window.matchMedia("(max-width: 600px)").matches);
     $('av').hidden = false; avLoad();
   }
   $('av-btn').addEventListener('click', function () { AV.open = !AV.open; avLoad(); });
