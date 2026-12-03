@@ -304,7 +304,19 @@ main{padding:28px 25px 48px}
 .rr.on .rr-go{color:var(--ok)}
 
 /* §agentUI · roster layout (as My HR): navy switch, centred month title, square tiles with a chip, day cards */
-.cal{background:#fff;box-shadow:0 0 0 1.5px var(--line-2);padding:16px}
+.cal{background:#fff;box-shadow:0 0 0 1.5px var(--line-2);padding:16px;max-width:980px;margin-left:auto;margin-right:auto}
+/* §agentRangeMonths · date range as month calendars */
+.rg-months{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.rg-m{border-radius:18px;box-shadow:0 0 0 1px var(--line-2);padding:12px 12px 10px;background:#fff}
+.rg-mt{display:block;text-align:center;font-weight:600;color:var(--ink);margin:2px 0 8px}
+.mgrid.mini{gap:4px}
+.mgrid.mini .mdow{font-size:11px;padding:0 0 2px}
+.mgrid.mini .mt{min-height:46px;padding:5px 1px 4px;border-radius:10px;gap:3px}
+.mgrid.mini .mt b{font-size:13.5px}
+.mgrid.mini .chip{font-size:10px;padding:3px 5px}
+.mt.gap{background:transparent;cursor:default;justify-content:flex-start}
+.mt.gap b{color:#D3D9E3;font-weight:400}
+.mt.gap.dim{background:#F7F8FA}.mt.gap.dim b{color:#B4BCCB}
 .vseg{background:#EEF1F6;border-radius:14px;padding:4px}
 .vseg button{border-radius:11px}
 .vseg button.on{background:var(--navy);color:#fff;box-shadow:0 4px 10px rgba(1,33,105,.25)}

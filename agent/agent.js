@@ -472,13 +472,26 @@
       + '<div class="rg-pre"><button type="button" data-n="7">' + esc(t('r_7')) + '</button><button type="button" data-n="30">' + esc(t('r_30')) + '</button><button type="button" data-n="91">' + esc(t('r_90')) + '</button>'
       + '<label class="sw"><input type="checkbox" id="rg-only"' + (S.onlyOpen ? ' checked' : '') + '><span></span>' + esc(t('r_only')) + '</label></div></div>';
     if (loading) return html + '<p class="empty">' + esc(t('loading')) + '</p>';
-    var rows = [], total = 0, open = 0;
-    for (var ds = S.rFrom; ds <= S.rTo; ds = addDays(ds, 1)) {
-      var st = dayState(ds, false, today); total++; if (isOpen(st)) open++;
-      if (!S.onlyOpen || isOpen(st)) rows.push(dayCard(ds, false, today));
+    // §agentRangeMonths · the range as small month calendars side by side; days outside the range stay blank.
+    var total = 0, open = 0;
+    for (var ds = S.rFrom; ds <= S.rTo; ds = addDays(ds, 1)) { total++; if (isOpen(dayState(ds, false, today))) open++; }
+    var months = '', m = parseD(S.rFrom.slice(0, 8) + '01'), end = parseD(S.rTo);
+    for (; m <= end; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
+      var first = new Date(m.getFullYear(), m.getMonth(), 1), last = new Date(m.getFullYear(), m.getMonth() + 1, 0);
+      var g = '<div class="mgrid mini">';
+      t('dows').split(',').forEach(function (d, i) { g += '<div class="mdow' + (i === 0 || i === 6 ? ' we' : '') + '">' + esc(d) + '</div>'; });
+      for (var i = 0; i < first.getDay(); i++) g += '<span class="mt gap"></span>';
+      for (var day = 1; day <= last.getDate(); day++) {
+        var d2 = ymd(new Date(m.getFullYear(), m.getMonth(), day));
+        if (d2 < S.rFrom || d2 > S.rTo) { g += '<span class="mt gap"><b>' + day + '</b></span>'; continue; }
+        var st2 = dayState(d2, false, today);
+        g += S.onlyOpen && !isOpen(st2) ? '<span class="mt gap dim"><b>' + day + '</b></span>' : tile(d2, false, today, false);
+      }
+      months += '<div class="rg-m"><b class="rg-mt">' + esc(m.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })) + '</b>' + g + '</div></div>';
     }
     return html + '<p class="rg-count">' + esc(t('r_count', open, total)) + '</p>'
-      + '<div class="dcs rg-list">' + (rows.length ? rows.join('') : '<p class="empty">' + esc(t('r_none')) + '</p>') + '</div>';
+      + (open || !S.onlyOpen ? '<div class="rg-months">' + months + '</div>' : '<p class="empty">' + esc(t('r_none')) + '</p>')
+      + (S.date && S.date >= S.rFrom && S.date <= S.rTo ? '<div class="dcs one">' + dayCard(S.date, false, today) + '</div>' : '');
   }
 
   function renderCal(loading) {
