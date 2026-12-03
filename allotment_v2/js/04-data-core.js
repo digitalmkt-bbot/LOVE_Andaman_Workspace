@@ -1704,7 +1704,7 @@ window.laIsCompanyBk=laIsCompanyBk;
 window.laInternalLabel=laInternalLabel;
 
 function _dashLiveFeedHtml(dx,F,side){
-  var BK=(typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]); var CXL=['cancelled','rejected','cancelled_weather'];
+  var BK=(typeof bookingV2DashRows==='function')?bookingV2DashRows():(typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]);   /* §dashLite · plus the Dashboard's lite rows */ var CXL=['cancelled','rejected','cancelled_weather'];
   var _isB2C=laIsB2C;
   var arr=BK.filter(function(b){
     if(!(b.schemaVer===2 && b.status!=='rejected')) return false;
@@ -1935,7 +1935,7 @@ window.dashDayDetailSetRange=function(which,v){
 window.dashDayDetailShowAll=function(){ window._ddShowAll=true; window._ddPaint(); };
 
 function _ddRows(){
-  var BK=(typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]);
+  var BK=(typeof bookingV2DashRows==='function')?bookingV2DashRows():(typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]);   /* §dashLite */
   var CXL=['cancelled','rejected','cancelled_weather'];
   var rg=_ddRg();
   var out=[];
@@ -2609,7 +2609,7 @@ window._ddPaint=function(){
      operation-backend and paint again once it lands (only on success, so a
      failed load does not loop). */
   var rg=_ddRg();
-  var ld=(typeof bookingV2OpsEnsureCreated==='function')?bookingV2OpsEnsureCreated(rg.from,rg.to):null;
+  var ld=(typeof bookingV2OpsEnsureCreated==='function')?bookingV2OpsEnsureCreated(rg.from,rg.to,{lite:true}):null;   /* §dashLite */
   if(ld) ld.then(function(j){ if(j && document.getElementById('dv-ddbd')) window._ddPaint(); });
   var hd=document.getElementById('dv-ddhd'), bd=document.getElementById('dv-ddbd');
   if(hd) hd.innerHTML=_ddHeadHtml();
