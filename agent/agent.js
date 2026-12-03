@@ -67,6 +67,13 @@
       pick_tbc: 'Time to be confirmed', pickup_at: 'Pickup: {0}', room: 'room {0}',
       k_lead: 'Lead guest', k_contact: 'Contact', k_hotel: 'Hotel', k_guide: 'Guide', k_ref: 'Your reference', k_notes: 'Notes', k_total: 'Total', k_booked: 'Booked',
       change_note: 'To change or cancel this booking, please contact LOVE Andaman reservations.',
+      vc_back: '← My bookings', vc_pill: 'Voucher', vc_use: 'Use this voucher', vc_use_sub: 'Send it to your guest, or keep a copy',
+      vc_agent: 'Agent copy', vc_agent_sub: 'with Billing total', vc_guest: 'Guest copy', vc_guest_sub: 'no Billing box',
+      vc_copy: 'Copy as image', vc_paste: 'then paste into LINE, WhatsApp or email', vc_png: 'Save PNG', vc_pdf: 'Save PDF', vc_print: 'Print',
+      vc_note: 'Agent copy shows the Billing total only. Guest copy has no prices: only the cash to pay at the pier, if any.',
+      vc_working: 'Working…', vc_copied: 'Copied', vc_saved: 'Saved', vc_failed: 'Failed', vc_saved_file: 'Saved as file',
+      vc_no_clip: 'This browser did not allow copying an image. The voucher was saved as a PNG file instead.',
+      vc_err: 'Could not make the voucher image: {0}', vc_popup: 'The browser blocked the print window. Allow pop-ups for this site and try again.',
     },
     th: {
       brand_sub: 'ระบบจองสำหรับเอเจนต์', username: 'อีเมล', password: 'รหัสผ่าน', login: 'เข้าสู่ระบบ',
@@ -117,6 +124,13 @@
       no_bookings: 'ยังไม่มีการจอง', loading_list: 'กำลังโหลด…',
       th_booking: 'การจอง', th_date: 'วันเดินทาง', th_trip: 'ทริป', th_lead: 'ผู้เดินทางหลัก', th_guests: 'จำนวนคน', th_total: 'ยอดรวม', th_status: 'สถานะ',
       pick_tbc: 'รอแจ้งเวลารับ', pickup_at: 'เวลารับ: {0}', room: 'ห้อง {0}',
+      vc_back: '← รายการจองของฉัน', vc_pill: 'วอเชอร์', vc_use: 'ใช้วอเชอร์นี้', vc_use_sub: 'ส่งให้ลูกค้า หรือเก็บสำเนาไว้',
+      vc_agent: 'สำเนาเอเจนต์', vc_agent_sub: 'มียอดเรียกเก็บ', vc_guest: 'สำเนาลูกค้า', vc_guest_sub: 'ไม่มีกล่องราคา',
+      vc_copy: 'คัดลอกเป็นรูป', vc_paste: 'แล้ววางใน LINE, WhatsApp หรืออีเมล', vc_png: 'บันทึก PNG', vc_pdf: 'บันทึก PDF', vc_print: 'พิมพ์',
+      vc_note: 'สำเนาเอเจนต์แสดงเฉพาะยอดรวมที่เรียกเก็บ สำเนาลูกค้าไม่มีราคา มีแค่เงินสดที่ต้องจ่ายที่ท่าเรือ (ถ้ามี)',
+      vc_working: 'กำลังทำ…', vc_copied: 'คัดลอกแล้ว', vc_saved: 'บันทึกแล้ว', vc_failed: 'ไม่สำเร็จ', vc_saved_file: 'บันทึกเป็นไฟล์แล้ว',
+      vc_no_clip: 'เบราว์เซอร์นี้ไม่ให้คัดลอกรูป จึงบันทึกวอเชอร์เป็นไฟล์ PNG แทน',
+      vc_err: 'สร้างรูปวอเชอร์ไม่ได้: {0}', vc_popup: 'เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาตป๊อปอัปสำหรับเว็บนี้แล้วลองใหม่',
       k_lead: 'ผู้เดินทางหลัก', k_contact: 'ติดต่อ', k_hotel: 'โรงแรม', k_guide: 'ไกด์', k_ref: 'เลขอ้างอิงของคุณ', k_notes: 'หมายเหตุ', k_total: 'ยอดรวม', k_booked: 'จองเมื่อ',
       change_note: 'หากต้องการแก้ไขหรือยกเลิกการจอง กรุณาติดต่อฝ่ายจองของ LOVE Andaman',
     },
@@ -226,6 +240,7 @@
       if (S.route) renderCal(S.daysLoading);
       if (S.tab === 'list') loadList();
       if (!$('modal').hidden && S.openId) openBooking(S.openId);
+      if (!$('vc').hidden) vcDraw();
       avDraw();
     }
   }
@@ -733,9 +748,9 @@
         + rows.map(function (b, i) {
           var tr = (b.trips || [])[0] || {};
           return '<tr data-i="' + i + '"><td class="code-c">' + esc(b.code) + (b.voucher_ref ? '<br><small>' + esc(b.voucher_ref) + '</small>' : '') + '</td><td class="dt">' + esc(fmtDate(tr.service_date)) + '</td><td class="tr">'
-            + esc(routeName(tr.route_id)) + '</td><td class="ld">' + esc(b.lead_pax || '') + '</td><td class="r num px">' + paxOf(b) + '</td><td class="r num tt">' + baht(b.total) + '</td><td class="st">' + chip(b.status) + '</td></tr>';
+            + esc(routeName(tr.route_id)) + '</td><td class="ld">' + esc(b.lead_pax || '') + '</td><td class="r num px">' + paxOf(b) + '</td><td class="r num tt">' + baht(b.total) + '</td><td class="st">' + chip(b.status) + (b.status === 'confirmed' ? ' <span class="vc-pill">' + esc(t('vc_pill')) + '</span>' : '') + '</td></tr>';
         }).join('') + '</tbody></table>';
-      $('list').querySelectorAll('tbody tr').forEach(function (row) { row.addEventListener('click', function () { openBooking(rows[+row.dataset.i].id); }); });
+      $('list').querySelectorAll('tbody tr').forEach(function (row) { row.addEventListener('click', function () { var b = rows[+row.dataset.i]; if (b.status === 'confirmed') openVoucher(b.id); else openBooking(b.id); }); });
     }).catch(function (err) { if (seq === listSeq) $('list').innerHTML = '<p class="bad">' + esc(err.message) + '</p>'; });
   }
   // §agentUI · the travel-date filter shows dd/mm/yyyy whatever the browser's own date format; the native picker sits underneath.
@@ -767,10 +782,101 @@
       $('modal').hidden = false;
     }).catch(function (err) { toast(err.message, true); });
   }
+  // ── §agentVoucher · a confirmed booking's voucher (the staff page's voucher, minus the staff box and activity) ──
+  var VC = { v: null, mode: 'agent', seq: 0 };
+  function openVoucher(id) {
+    var seq = ++VC.seq;
+    api('/v1/portal/bookings/' + encodeURIComponent(id) + '/voucher').then(function (v) {
+      if (seq !== VC.seq) return;
+      VC.v = v; $('vc').hidden = false; $('av').hidden = true; document.body.classList.add('vc-open'); window.scrollTo(0, 0); vcDraw();
+    }).catch(function (err) { if (err.code === 'not_confirmed' || err.status === 404) openBooking(id); else toast(err.message, true); /* 404: a backend without the voucher yet */ });
+  }
+  function closeVoucher() { VC.seq++; VC.v = null; $('vc').hidden = true; document.body.classList.remove('vc-open'); if (S.me) $('av').hidden = false; }
+  function vcDoc() { return window.laAgentVoucher.doc(VC.v, VC.mode); }
+  function vcDraw() {
+    if (!VC.v) return;
+    $('vc-title').textContent = VC.v.voucher_ref || VC.v.code;
+    $('vc-hold').innerHTML = vcDoc();
+    var seg = function (m, a, b) { return '<button type="button" class="' + (VC.mode === m ? 'on' : '') + '" data-m="' + m + '"><b>' + esc(t(a)) + '</b><small>' + esc(t(b)) + '</small></button>'; };
+    $('vc-side').innerHTML = '<div class="card vc-use"><h3>' + esc(t('vc_use')) + '</h3><p class="muted">' + esc(t('vc_use_sub')) + '</p>'
+      + '<div class="vc-seg">' + seg('agent', 'vc_agent', 'vc_agent_sub') + seg('guest', 'vc_guest', 'vc_guest_sub') + '</div>'
+      + '<button type="button" class="btn navy vc-big" data-a="copy">' + esc(t('vc_copy')) + '</button><p class="muted c">' + esc(t('vc_paste')) + '</p>'
+      + '<div class="vc-3"><button type="button" class="btn ghost sm" data-a="png">' + esc(t('vc_png')) + '</button><button type="button" class="btn ghost sm" data-a="pdf">' + esc(t('vc_pdf')) + '</button>'
+      + '<button type="button" class="btn ghost sm" data-a="print">' + esc(t('vc_print')) + '</button></div><p class="muted sm">' + esc(t('vc_note')) + '</p>'
+      + '<p class="muted sm">' + esc(t('change_note')) + '</p></div>';
+    $('vc-side').querySelectorAll('.vc-seg button').forEach(function (b) { b.onclick = function () { VC.mode = b.dataset.m; vcDraw(); }; });
+    $('vc-side').querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () { ({ copy: vcCopy, png: vcPng, pdf: vcPdf, print: vcPrint })[b.dataset.a](b); }; });
+    vcFit();
+  }
+  /** The voucher is drawn 900px wide (as staff's): scaled down to fit a narrow screen, never up. */
+  function vcFit() {
+    var hold = $('vc-hold'), d = hold && hold.querySelector('.vc-doc'); if (!d) return;
+    var s = Math.min(1, hold.clientWidth / 900);
+    d.style.transform = s < 1 ? 'scale(' + s + ')' : ''; d.style.transformOrigin = 'top left';
+    hold.style.height = s < 1 ? Math.ceil(d.offsetHeight * s) + 'px' : '';
+  }
+  window.addEventListener('resize', function () { if (!$('vc').hidden) vcFit(); });
+  $('vc-back').addEventListener('click', closeVoucher);
+  function vcLoad(id, src, ready) {
+    return new Promise(function (res, rej) {
+      if (ready()) { res(); return; }
+      var s = document.getElementById(id);
+      if (!s) { s = document.createElement('script'); s.id = id; s.src = src; document.body.appendChild(s); }
+      s.addEventListener('load', function () { ready() ? res() : rej(new Error('library did not start')); });
+      s.addEventListener('error', function () { try { s.remove(); } catch (e) {} rej(new Error('could not load the image library (internet needed)')); });
+    });
+  }
+  function vcFileName(ext) { return String(VC.v.voucher_ref || VC.v.code || 'booking').replace(/[^A-Za-z0-9._-]+/g, '-') + '-' + VC.mode + '-copy.' + ext; }
+  /** Off-screen at a fixed width: the same picture on every screen (staff page's bkVcCanvas). */
+  function vcCanvas() {
+    return vcLoad('vc-h2c', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', function () { return !!window.html2canvas; }).then(function () {
+      var host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-99999px;top:0;width:948px;background:#fff;padding:24px;box-sizing:border-box;z-index:-1';
+      host.innerHTML = vcDoc(); document.body.appendChild(host);
+      var wait = document.fonts && document.fonts.ready ? document.fonts.ready.catch(function () {}) : Promise.resolve();
+      return wait.then(function () { return window.html2canvas(host, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: 1000 }); })
+        .then(function (c) { host.remove(); return c; }, function (e) { host.remove(); throw e; });
+    });
+  }
+  function vcBlob() { return vcCanvas().then(function (c) { return new Promise(function (res, rej) { c.toBlob(function (b) { b ? res(b) : rej(new Error('empty image')); }, 'image/png'); }); }); }
+  function vcDownload(blob, name) { var url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000); }
+  function vcFlash(btn, key) {
+    if (!btn) return; var old = btn.getAttribute('data-lbl') || btn.textContent; btn.setAttribute('data-lbl', old); btn.textContent = t(key); btn.disabled = key === 'vc_working';
+    if (key !== 'vc_working') setTimeout(function () { btn.textContent = old; btn.disabled = false; }, 1600);
+  }
+  function vcFail(btn, e) { vcFlash(btn, 'vc_failed'); toast(t('vc_err', (e && e.message) || e), true); }
+  function vcCopy(btn) {
+    vcFlash(btn, 'vc_working');
+    var p = vcBlob();
+    var toFile = function () { p.then(function (b) { vcDownload(b, vcFileName('png')); vcFlash(btn, 'vc_saved_file'); toast(t('vc_no_clip')); }, function (e) { vcFail(btn, e); }); };
+    try {
+      if (navigator.clipboard && window.ClipboardItem) navigator.clipboard.write([new ClipboardItem({ 'image/png': p })]).then(function () { vcFlash(btn, 'vc_copied'); }, toFile);
+      else toFile();
+    } catch (e) { toFile(); }
+  }
+  function vcPng(btn) { vcFlash(btn, 'vc_working'); vcBlob().then(function (b) { vcDownload(b, vcFileName('png')); vcFlash(btn, 'vc_saved'); }, function (e) { vcFail(btn, e); }); }
+  function vcPdf(btn) {
+    vcFlash(btn, 'vc_working');
+    Promise.all([vcCanvas(), vcLoad('vc-jspdf', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', function () { return !!(window.jspdf && window.jspdf.jsPDF); })]).then(function (r) {
+      var c = r[0], pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      var W = 190, H = W * c.height / c.width; if (H > 277) { W = W * 277 / H; H = 277; }   // one A4 page: a long voucher shrinks to fit
+      pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', (210 - W) / 2, 10, W, H);
+      pdf.save(vcFileName('pdf')); vcFlash(btn, 'vc_saved');
+    }, function (e) { vcFail(btn, e); });
+  }
+  function vcPrint() {
+    var w = window.open('', '_blank'); if (!w) { toast(t('vc_popup'), true); return; }
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(vcFileName('').replace(/\.$/, '')) + '</title>'
+      + '<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">'
+      + '<style>@page{size:A4;margin:10mm}body{margin:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.vc-doc{margin:0 auto;zoom:.8}</style></head><body>'
+      + vcDoc() + '<scr' + 'ipt>window.onload=function(){ setTimeout(function(){ window.print(); },400); };</scr' + 'ipt></body></html>');
+    w.document.close(); w.focus();
+  }
+
   function closeModal() { $('modal').hidden = true; S.openId = null; }
   $('modal-x').addEventListener('click', closeModal);
   $('modal').addEventListener('click', function (e) { if (e.target === $('modal')) closeModal(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!$('modal').hidden) closeModal(); else if (!$('vc').hidden) closeVoucher(); });
 
   // ── §agentAvail · seats-tomorrow bubble (bottom right) ──
   // Always tomorrow (Bangkok). The server decides which days are sellable (portal availability: the day is open, a boat is
