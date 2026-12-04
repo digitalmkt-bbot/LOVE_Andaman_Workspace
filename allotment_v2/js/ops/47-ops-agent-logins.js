@@ -3,7 +3,9 @@
    ──────────────────────────────────────────────────────────────────────────
    Its own page, apart from the staff Users screen: an agent's login (`portal_only`) books for that
    agent on /agent/ only, at the agent's rate, and every booking waits for staff approval. The server
-   holds every rule (admin only, a portal login needs its agent); this page lists and sends.
+   holds every rule (a portal login needs its agent); this page lists and sends.
+   §agentLoginsSales · admin, or a login with the sales edit area. A salesperson's login (sales-bound) gets only its own
+   agents' logins from GET /v1/users and its own agents from GET /v1/agents; the server refuses anything else.
 
    GET   /v1/users                        the logins; this page shows the portal_only ones
    GET   /v1/agents?active=all            the agents to pick from, with their LOVE salesperson (sales_id)
@@ -108,13 +110,13 @@
 
   function load(){
     S.loading = true; S.error = ''; draw();
-    // §alSales · the full list (an admin page, never sales-bound) carries sales_id; ?names=all does not.
+    // §alSales · the full list carries sales_id; ?names=all does not. A sales-bound login gets its own agents only (§agentLoginsSales).
     return Promise.all([O.get('/v1/users'), O.get('/v1/agents', { active: 'all' }), O.get('/v1/sales')]).then(function(r){
       S.users = ((r[0] && r[0].users) || []).filter(function(u){ return u.portal_only; });
       S.agents = ((r[1] && r[1].agents) || []).slice().sort(function(a, b){ return String(a.name).localeCompare(String(b.name)); });
       S.sales = ((r[2] && r[2].sales) || []).slice().sort(function(a, b){ return salesName(a).localeCompare(salesName(b)); });
     }).catch(function(e){
-      S.error = e && (e.statusCode === 403 || e.status === 403) ? 'Only an admin can manage agent logins.' : ((e && e.message) || 'Could not load');
+      S.error = e && (e.statusCode === 403 || e.status === 403) ? 'Agent logins are managed by an admin or a login with the Sales edit right.' : ((e && e.message) || 'Could not load');
     }).then(function(){ S.loading = false; draw(); });
   }
 
