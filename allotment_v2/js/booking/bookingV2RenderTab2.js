@@ -15,8 +15,10 @@ function bookingV2RenderTab2(){
   const _srvRaw = (typeof window.laOpsByTripFor==='function') ? window.laOpsByTripFor(date, !!_bkV2CityTourOnly) : null;
   /* §pierNotice2 (2026-12-03) · the pier filter (admin chose Ranong …) cuts the Notice and the Van / Boat / Re-confirm counts too;
      the day header stays the whole day (_srvRaw). A pier login's answer is already cut (§pierNotice). */
-  const _pfSel = ((typeof laMyPier==='function') && laMyPier()) || _bkV2T2Pier || 'all';
-  const _pfOk = rid => { if(typeof laRouteIdOk==='function' && !laRouteIdOk(rid)) return false; if(_pfSel==='all') return true; const _r=(typeof getRoute==='function')?getRoute(rid):null; return !!_r && _r.pier===_pfSel; };
+  /* §noticePhuket · Panwa / Tub Lamu filter → Notice shows both Phuket piers (no Ranong); All = all piers; Ranong = Ranong only; pier login = own pier */
+  const _pfMine = (typeof laMyPier==='function') && laMyPier();
+  const _pfSel = _pfMine || ((_bkV2T2Pier==='panwa'||_bkV2T2Pier==='tublamu') ? 'phuket' : (_bkV2T2Pier || 'all'));
+  const _pfOk = rid => { if(typeof laRouteIdOk==='function' && !laRouteIdOk(rid)) return false; if(_pfSel==='all') return true; const _r=(typeof getRoute==='function')?getRoute(rid):null; if(!_r) return false; return _pfSel==='phuket' ? _r.pier!=='ranong' : _r.pier===_pfSel; };
   const _srv = (_srvRaw && _pfSel!=='all' && typeof window.laOpsByTripCut==='function') ? window.laOpsByTripCut(_srvRaw, _pfSel) : _srvRaw;
   // By-trip owns exactly one operational date; it must not trigger a broad
   // booking-window preload merely to populate this manifest.
