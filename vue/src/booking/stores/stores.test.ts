@@ -76,3 +76,17 @@ describe('changes', () => {
     expect(touchesMonth({ kind: 'x', own: false, days: ['2026-12-01'] }, '2026-12')).toBe(true);
   });
 });
+
+describe('useBookingList (§vueListLite)', () => {
+  it('asks the booking list for lite rows and keeps the page parameters as they were', async () => {
+    const o = fakeOps({ get: vi.fn(async () => ({ bookings: [{ id: 'booking_1', status: 'confirmed', view: 'lite' }], total: 1 })) }); window.laOps = o;
+    const { useBookingList, pageParams } = await import('./useBookingList');
+    const s = useBookingList();
+    await s.loadPage('2026-12');
+    const want = pageParams({ month: '2026-12', land: false, status: 'all', q: '', sort: s.sort, page: 1, size: 200 });
+    expect(o.get).toHaveBeenCalledWith('/v1/bookings', { ...want, view: 'lite' });
+    expect(s.rows?.map((r) => r.id)).toEqual(['booking_1']);
+    expect(s.total).toBe(1);
+    expect(s.rowsKey).toBe(JSON.stringify(want));
+  });
+});
