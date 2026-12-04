@@ -105,7 +105,7 @@
     if(!srv || !pier || pier === 'all' || srv.__pier) return srv;
     if(cutMemo.src === srv && cutMemo.pier === pier) return cutMemo.out;
     var pierOf = function(rid){ var r = (typeof window.getRoute === 'function') ? window.getRoute(rid) : null; return r ? (r.pier || '') : ''; };
-    var out = cutTo(srv, function(rid){ return pierOf(rid) === pier; }, pier);
+    var out = cutTo(srv, pier === 'phuket' ? function(rid){ var pp = pierOf(rid); return !!pp && pp !== 'ranong'; } : function(rid){ return pierOf(rid) === pier; }, pier);   /* §noticePhuket: 'phuket' = every pier but Ranong */
     cutMemo = { src: srv, pier: pier, out: out };
     return out;
   };
