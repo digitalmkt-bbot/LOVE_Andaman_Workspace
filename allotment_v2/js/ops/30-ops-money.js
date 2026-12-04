@@ -787,6 +787,17 @@
     }).catch(function(e){ O.fail('Could not load fee invoice', e); return null; });
   });
 
+  /* §pfmViewOpen (2026-12-04) · Daily PFM "View" did nothing on an invoice issued after this window read /v1/invoices (another desk,
+     or a tab left open): the row knows the invoice from the booking (ops/83 stand-in) but acctOpenDoc looks only in SB_INVOICES and
+     returned silently. Not in the list = read that one invoice from the server, add it, then open it. */
+  wrap('acctOpenDoc', function(orig, invId, mode){
+    if(!invId || listInvoices().some(function(i){ return i && i.id === invId; })) return orig.call(this, invId, mode);
+    return O.get('/v1/invoices/' + enc(invId)).then(function(row){
+      upsertInvoice(row);
+      return orig.call(null, invId, mode);
+    }).catch(function(e){ O.fail('Could not open invoice', e); return null; });
+  });
+
   /* New invoice dialog (acctNewInvoiceRender): legacy lists the chosen agent's un-invoiced bookings from the pages
      this browser has opened, so unloaded ones were missing. The list is the server's (GET /v1/invoices/candidates):
      it replaces the legacy list once it answers. The agent drop-down stays legacy's (no server list of agents

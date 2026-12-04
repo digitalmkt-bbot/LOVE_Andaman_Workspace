@@ -82,6 +82,7 @@
       clientId: cid,
       version: r.version != null ? +r.version : null,
       voucher_ref: r.voucher_ref || null,
+      code: r.code || null,            // §pfmCode · the booking's own code (BK-…), shown when there is no voucher
       agent_id: r.agent_id || null,
       agent_name: r.agent_name || null,
       sales_name: r.sales_name || null,
@@ -218,8 +219,8 @@
       opsId: r.booking_id,
       opsVersion: r.version,
       // a booking with no voucher shows its booking code, as legacy does; an imported booking's server id is its legacy code behind "lg_"
-      voucherRef: r.voucher_ref || String(r.booking_id || '').replace(/^lg_/, ''),
-      code: r.voucher_ref || String(r.booking_id || '').replace(/^lg_/, ''),
+      voucherRef: r.voucher_ref || r.code || String(r.booking_id || '').replace(/^lg_/, ''),
+      code: r.voucher_ref || r.code || String(r.booking_id || '').replace(/^lg_/, ''),
       agentId: r.agent_id,
       status: 'confirmed',
       total: r.total,
@@ -232,6 +233,8 @@
       base.paymentSlips = [];
       for(var si = 0; si < r.slip_count; si++) base.paymentSlips.push({ id: 'pfm-slip-' + si, kind: 'upload' });
     }
+    /* §pfmCode (2026-12-04) · a booking with no voucher showed its raw server id (booking_447a…): show its code (BK-…) instead */
+    if(!String(base.voucherRef || '').trim() && r.code){ base.code = r.code; if(!base.voucherRef) base.voucherRef = ''; }
     base.ops = Object.assign({}, base.ops || {});
     if(r.decision){
       base.ops.pfm = {

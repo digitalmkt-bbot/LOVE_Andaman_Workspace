@@ -6785,6 +6785,10 @@ function pfmCotWarn(bk){
     return { deduct:d, amt:+c.amt||0, mode:c.mode||'' };
   }catch(_){ return null; }
 }
+/* §pfmCotNet (2026-12-04 · เจ้าของเลือกเอง) · ใบที่ยังไม่ออก PFM แต่เก็บเงินสดหน้าท่าแล้วและตัดสินว่าหักจากบิล agent
+   ยอดค้าง = ยอดใบจอง - ก้อนที่หักหน้าท่า (ไม่ต่ำกว่า 0) · ตรงกับใบแจ้งหนี้ที่จะออก (server ใส่ก้อนนี้เป็นบรรทัดติดลบให้เอง)
+   ใบที่ออกแล้วใช้ยอดค้างของใบแจ้งหนี้ตามเดิม */
+function pfmOwedNoInv(bk,total){ const c=pfmCotWarn(bk); return Math.max(0,(+total||0)-(c?(+c.deduct||0):0)); }
 function pfmCutoff(date){ const c=new Date(date+'T18:00:00'); c.setDate(c.getDate()-1); return c; }   // 18:00 day before
 function pfmBookingsFor(date){
   return (SB_BOOKINGS||[]).filter(b=>{
@@ -6826,7 +6830,7 @@ function pfmChartBuckets(date, mode){
   (SB_BOOKINGS||[]).forEach(b=>{ if(['cancelled','rejected','cancelled_weather'].includes(b.status))return; if(!pfmInScope(b))return;
     const ds=(b.trips||[]).map(t=>t.date||'').filter(Boolean).sort(); if(!ds.length)return; const rep=ds[0];
     const bk=out.find(o=>rep>=o.from&&rep<=o.to); if(!bk)return;
-    const inv=acctBookingInvoice(b.id); const total=acctBookingTotal(b); const bal=inv?acctInvoiceBalance(inv):total;
+    const inv=acctBookingInvoice(b.id); const total=acctBookingTotal(b); const bal=inv?acctInvoiceBalance(inv):pfmOwedNoInv(b,total);
     /* §pfmPrepay · ใบเครดิตนับเฉพาะก้อนที่รับแล้ว · ส่วนที่เหลือไม่ใช่ยอดค้างของ PFM */
     if(!pfmIsProforma(b)){ const got=Math.max(0,total-bal); bk.tot+=got; bk.paid+=got; return; }
     bk.tot+=total; bk.paid+=(total-bal); bk.unpaid+=bal; });
@@ -7126,7 +7130,7 @@ function pfmIssueAll(){
 // Log a payment reminder on every unpaid booking on the day
 function pfmRemindAll(){
   const list=pfmBookingsForPeriod(_pfmDate,_pfmMode); let n=0;
-  list.forEach(b=>{ const inv=acctBookingInvoice(b.id); const total=acctBookingTotal(b); const bal=inv?acctInvoiceBalance(inv):total; if(bal<=0) return;
+  list.forEach(b=>{ const inv=acctBookingInvoice(b.id); const total=acctBookingTotal(b); const bal=inv?acctInvoiceBalance(inv):pfmOwedNoInv(b,total); if(bal<=0) return;
     if(!pfmIsProforma(b)) return;   /* §pfmPrepay · ส่วนที่เหลือของใบเครดิตยังไม่ถึงกำหนด ไม่ใช่ของที่ต้องทวงก่อนเดินทาง */
     b.ops=b.ops||{}; b.ops.pfm=b.ops.pfm||{}; b.ops.pfm.remindedAt=new Date().toISOString();
     if(typeof bookingV2AddHistory==='function') bookingV2AddHistory(b,'edit','PFM payment reminder sent','Notify'); n++; });
@@ -7158,7 +7162,7 @@ function renderDailyPFM(){
     const a=sbGetAgentFor(b);
     const inv=acctBookingInvoice(b.id);
     const total=acctBookingTotal(b);
-    const bal=inv?acctInvoiceBalance(inv):total;
+    const bal=inv?acctInvoiceBalance(inv):pfmOwedNoInv(b,total);
     const paid=total-bal;
     const st=inv?acctInvoiceState(inv):'none';
     const unpaid=bal>0;
@@ -7190,9 +7194,9 @@ function renderDailyPFM(){
     /* §pfmCotWarn · หักที่ท่าไปแล้วเท่าไร · แดงเมื่อยังมียอดค้างอยู่ = จุดที่เก็บซ้ำได้ */
     const _cw=pfmCotWarn(b);
     if(_cw){
-      const _risk=bal>0;
+      const _risk=bal>0 && !!inv;   /* §pfmCotNet · ยังไม่ออกใบ = ยอดค้างหักก้อนนี้ไปแล้ว ไม่ใช่จุดเสี่ยง */
       chip+=`<div style="margin-top:3px"><span title="${esc('เก็บเงินสดหน้าท่าแล้ว '+Math.round(_cw.deduct).toLocaleString()+' บาท และตัดสินว่าหักจากบิล agent'
-        +(_risk?' · ยอดค้างที่แสดงยังไม่ได้หักก้อนนี้ออก ตรวจก่อนออกบิลหรือรับเงิน':' · บิลนี้ไม่มียอดค้างแล้ว'))}"
+        +(!inv?' · ยังไม่ออก PFM · ยอดค้างที่แสดงหักก้อนนี้ออกแล้ว ใบแจ้งหนี้ที่ออกจะหักให้เอง':_risk?' · ยอดค้างที่แสดงยังไม่ได้หักก้อนนี้ออก ตรวจก่อนออกบิลหรือรับเงิน':' · บิลนี้ไม่มียอดค้างแล้ว'))}"
         style="font-size:10px;font-weight:600;border-radius:7px;padding:2px 7px;white-space:nowrap;`
         +(_risk?'color:#A32D2D;background:#FCEBEB;border:0.5px solid #E6C9C3"':'color:#5F5E5A;background:#F1EFE8;border:0.5px solid #E1DED5"')
         +`>&#9888; หักที่ท่าแล้ว &#3647;${sbFmtTHB(_cw.deduct)}</span></div>`;
@@ -7233,7 +7237,7 @@ function renderDailyPFM(){
     if(!_byDate[_btDate]){ _byDate[_btDate]=[]; _dateOrder.push(_btDate); }
     _byDate[_btDate].push({tr:_trHtml, total:(_pre?_got:total), paid:(_pre?_got:paid), bal:(_pre?0:bal), alert});
     if(unpaid && !approved && !held && !_pre){   // outstanding → surface at top, ordered by nearest travel date
-      _prio.push({ btDate:_btDate, bal, alert, act, cotDed:(_cw?_cw.deduct:0),
+      _prio.push({ btDate:_btDate, bal, alert, act, cotDed:(_cw?_cw.deduct:0), hasInv:!!inv,
         voucher:esc(b.voucherRef||b.code||b.id), agentName:esc(a?a.name:b.agentId),
         routeName:esc(route?route.name:trip.routeId), pax });
     }
@@ -7272,13 +7276,13 @@ function renderDailyPFM(){
       <span style="font-size:12px;color:#1B2A55;font-weight:500;flex:1;min-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.agentName}</span>
       <span style="font-size:11px;color:#8a8a82;flex:1;min-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.routeName}</span>
       <span style="font-family:'DM Mono',monospace;font-size:12px;font-weight:700;color:#A32D2D;text-align:right;min-width:80px">&#3647;${sbFmtTHB(x.bal)}</span>
-      ${x.cotDed>0?`<span title="เก็บเงินสดหน้าท่าแล้ว ${Math.round(x.cotDed).toLocaleString()} บาท และตัดสินว่าหักจากบิล agent · ยอดค้างข้างซ้ายยังไม่ได้หักก้อนนี้ออก" style="font-size:10px;font-weight:600;color:#A32D2D;background:#FCEBEB;border:0.5px solid #E6C9C3;border-radius:7px;padding:2px 7px;white-space:nowrap">&#9888; หักที่ท่า &#3647;${sbFmtTHB(x.cotDed)}</span>`:''}
+      ${x.cotDed>0?`<span title="เก็บเงินสดหน้าท่าแล้ว ${Math.round(x.cotDed).toLocaleString()} บาท และตัดสินว่าหักจากบิล agent · ${x.hasInv?'ยอดค้างข้างซ้ายยังไม่ได้หักก้อนนี้ออก':'ยอดค้างข้างซ้ายหักก้อนนี้ออกแล้ว'}" style="font-size:10px;font-weight:600;${x.hasInv?'color:#A32D2D;background:#FCEBEB;border:0.5px solid #E6C9C3':'color:#5F5E5A;background:#F1EFE8;border:0.5px solid #E1DED5'};border-radius:7px;padding:2px 7px;white-space:nowrap">&#9888; หักที่ท่า &#3647;${sbFmtTHB(x.cotDed)}</span>`:''}
       <span style="white-space:nowrap">${x.act}</span>
     </div>`; };
   const prioCard = (mode!=='daily' && _prio.length) ? `
     <div style="background:#fff;border:1px solid #F0D7BE;border-radius:14px;box-shadow:0 1px 3px rgba(20,45,28,.06);overflow:hidden;margin-bottom:13px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 15px;background:#FBF1E4;border-bottom:0.5px solid #F0D7BE;flex-wrap:wrap">
-        <div style="display:flex;align-items:center;gap:9px"><span style="font-size:13px;font-weight:700;color:#7A4A00">&#9888; ต้องเก็บก่อนเดินทาง · ค้างชำระ</span><span style="font-size:11px;color:#9a7b4a">${_prio.length} รายการ · เรียงตามใกล้วันเดินทาง</span>${(function(){var n=_prio.filter(x=>x.cotDed>0),t=n.reduce((s,x)=>s+x.cotDed,0);return n.length?`<span title="ตรวจก่อนออกบิลหรือรับเงิน · ยอดค้างที่แสดงยังไม่ได้หักเงินที่เก็บหน้าท่าออก" style="font-size:10px;font-weight:700;color:#A32D2D;background:#FCEBEB;border:0.5px solid #E6C9C3;border-radius:8px;padding:2px 8px">&#9888; ${n.length} ใบหักที่ท่าแล้ว &#3647;${sbFmtTHB(t)}</span>`:'';})()}</div>
+        <div style="display:flex;align-items:center;gap:9px"><span style="font-size:13px;font-weight:700;color:#7A4A00">&#9888; ต้องเก็บก่อนเดินทาง · ค้างชำระ</span><span style="font-size:11px;color:#9a7b4a">${_prio.length} รายการ · เรียงตามใกล้วันเดินทาง</span>${(function(){var n=_prio.filter(x=>x.cotDed>0&&x.hasInv),t=n.reduce((s,x)=>s+x.cotDed,0);return n.length?`<span title="ตรวจก่อนออกบิลหรือรับเงิน · ยอดค้างที่แสดงยังไม่ได้หักเงินที่เก็บหน้าท่าออก" style="font-size:10px;font-weight:700;color:#A32D2D;background:#FCEBEB;border:0.5px solid #E6C9C3;border-radius:8px;padding:2px 8px">&#9888; ${n.length} ใบหักที่ท่าแล้ว &#3647;${sbFmtTHB(t)}</span>`:'';})()}</div>
         <div style="font-size:12px;color:#A32D2D;font-weight:700;font-family:'DM Mono',monospace">ค้าง &#3647;${sbFmtTHB(_prioDue)}</div>
       </div>
       ${_prioShown.map(prioRow).join('')}
@@ -7304,7 +7308,7 @@ function renderDailyPFM(){
   const th='padding:11px 12px;text-align:left;font-size:11px;color:#9a988f;font-weight:500;background:#fbfcfa';
   // status breakdown counts (left-column card)
   let nPaid=0,nAwait=0,nNoInv=0,nHold=0,nPrePart=0;
-  list.forEach(b=>{ const inv2=acctBookingInvoice(b.id); const tt2=acctBookingTotal(b); const bal2=inv2?acctInvoiceBalance(inv2):tt2; const up2=bal2>0; const pf2=(b.ops&&b.ops.pfm)||null; const hd2=pf2&&pf2.decision==='hold'; if(hd2)nHold++; else if(!up2&&inv2)nPaid++; else if(!inv2)nNoInv++; else if(pfmIsProforma(b))nAwait++; else nPrePart++; });
+  list.forEach(b=>{ const inv2=acctBookingInvoice(b.id); const tt2=acctBookingTotal(b); const bal2=inv2?acctInvoiceBalance(inv2):pfmOwedNoInv(b,tt2); const up2=bal2>0; const pf2=(b.ops&&b.ops.pfm)||null; const hd2=pf2&&pf2.decision==='hold'; if(hd2)nHold++; else if(!up2&&inv2)nPaid++; else if(!inv2)nNoInv++; else if(pfmIsProforma(b))nAwait++; else nPrePart++; });
   const brow=(c,lab,n)=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-top:0.5px solid #f0f1ed"><span style="font-size:12px;color:#5f5e5a"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:8px;vertical-align:middle"></span>${lab}</span><span style="font-size:13px;font-weight:700;color:#1b1b18;font-family:'DM Mono',monospace">${n}</span></div>`;
   // period segmented toggle (scopes chart + bookings list)
   const _seg=(m,lab)=>`<button onclick="pfmSetMode('${m}')" style="border:none;background:${mode===m?'#163d2b':'transparent'};color:${mode===m?'#eafbe0':'#5f5e5a'};border-radius:14px;padding:6px 13px;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit">${lab}</button>`;
