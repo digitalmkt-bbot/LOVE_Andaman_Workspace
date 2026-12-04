@@ -17599,6 +17599,7 @@ function vckHeadCSS(){
   +H+' .vkh-dmy{font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880}'
   +H+' .vkh-today{background:#000F4C;font-size:11px;font-weight:700;padding:5px 13px}'
   +H+' .vkh-brand{font-size:20px;font-weight:800;letter-spacing:.46em;padding-left:.46em;color:#000F4C}'
+  +H+' .vkh-day{position:relative}'+H+' .vkh-brand{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;max-width:32vw}'   /* §ckSnow3 · owner "ไม่ตรงกลาง" · เดิมอยู่ระหว่างตัวเว้นสองข้าง ฝั่งซ้ายกว้างกว่าเลยเยื้อง ~46px · กลางจริงแบบ .bt-brand/.pkh-brand */
   +H+' .vkh-brand:not(.on)::after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:#00BCDF;border-radius:2px}';
 }
 function renderVanCheckin(){
