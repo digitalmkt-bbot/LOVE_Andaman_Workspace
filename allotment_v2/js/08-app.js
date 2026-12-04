@@ -45898,6 +45898,21 @@ function agRenderDetail(aId){
   const mkt = sbGetMarket(a.market);
   const pay = sbGetPayment(a.payType);
   const host = document.getElementById('ag-main');
+  /* §agKeepTab (2026-12-04) · "หน้านี้ กด แล้วเด้งกลับ"
+     ทุกครั้งที่ข้อมูลเอเยนต์ / สัญญา / เรทหมดอายุ โหลดจากเซิร์ฟเวอร์เสร็จ (หรือมีคนอื่นบันทึก)
+     โค้ดเรียก agRenderDetail ใหม่ทั้งหน้า → แท็บกลับไป Information และเลื่อนกลับขึ้นบน
+     กดแท็บ Pricing Matrix ปุ๊บ ข้อมูลที่ขอไว้มาถึง แล้วเด้งกลับ Information ปั๊บ
+     วาดเอเยนต์คนเดิมซ้ำ = จำแท็บที่เปิดอยู่ + ตำแหน่งเลื่อนไว้ แล้วคืนให้หลังวาดเสร็จ
+     เปลี่ยนไปเอเยนต์คนอื่น = เริ่มที่ Information เหมือนเดิม */
+  const _kp = (function(){
+    if(!host || host.dataset.agId !== String(aId)) return null;
+    const on = host.querySelector('.sb-tab.on');
+    const sc = [];
+    for(let el = host; el; el = el.parentElement){ if(el.scrollTop > 0) sc.push([el, el.scrollTop]); }
+    return { tab: on ? on.getAttribute('data-tab') : 'info', sc: sc,
+             wy: window.scrollY || window.pageYOffset || 0 };
+  })();
+  if(host) host.dataset.agId = String(aId);
   /* §agAlert · แบนเนอร์สี่ชุดที่เคยกองอยู่ตรงนี้ (สัญญา · เครดิต · ข้อมูลไม่ครบ · จุดแดงบนแท็บ)
      ย้ายไปรวมเป็นแถบเดียวในบล็อก 1 ของแท็บ Information · เรียงตามความด่วนแล้วที่นั่น
      ตรงนี้จึงไม่เหลือแบนเนอร์ · ชื่อเอเย่นต์ได้ขึ้นเป็นบรรทัดแรกจริง ๆ */
@@ -45965,8 +45980,24 @@ function agRenderDetail(aId){
         }catch(_){ return ''; }
       })()}</div>
     </div>
-    <div class="sb-main-body" id="ag-tabbody">${agTabInfo(a)}</div>
+    <div class="sb-main-body" id="ag-tabbody">${(_kp && _kp.tab && _kp.tab !== 'info') ? '' : agTabInfo(a)}</div>
   `;
+  if(_kp){
+    if(_kp.tab && _kp.tab !== 'info'){
+      const body = document.getElementById('ag-tabbody');
+      host.querySelectorAll('.sb-tab').forEach(t=>t.classList.toggle('on', t.getAttribute('data-tab') === _kp.tab));
+      try{
+        if(_kp.tab==='prices')         body.innerHTML = agTabPrices(a);
+        else if(_kp.tab==='hist')      body.innerHTML = agTabHist(a);          /* keeps _agHistPage */
+        else if(_kp.tab==='contracts') body.innerHTML = agTabContracts(a);
+        else if(_kp.tab==='activity')  body.innerHTML = agTabActivity(a);
+        else if(_kp.tab==='ratemgmt'){ if(typeof _rtmAgent==='undefined' || _rtmAgent !== aId) rtmInit(aId); body.innerHTML = agTabRate(a); }   /* keeps an unsaved season draft */
+        else { host.querySelectorAll('.sb-tab').forEach(t=>t.classList.toggle('on', t.getAttribute('data-tab') === 'info')); body.innerHTML = agTabInfo(a); }
+      }catch(e){ console.warn('agKeepTab: redraw tab failed', e); host.querySelectorAll('.sb-tab').forEach(t=>t.classList.toggle('on', t.getAttribute('data-tab') === 'info')); body.innerHTML = agTabInfo(a); }
+    }
+    _kp.sc.forEach(function(x){ x[0].scrollTop = x[1]; });
+    if(_kp.wy && Math.abs((window.scrollY||0) - _kp.wy) > 1) window.scrollTo(window.scrollX||0, _kp.wy);
+  }
 }
 
 // ════════ Contracts panel + Add Promotion (Rate/Contract model · Phase 3 · 2026-07-23) ════════
