@@ -262,7 +262,7 @@
       renderRoutes(); renderPax(); renderSummary(); fillAreas();
       if (S.route) renderCal(S.daysLoading);
       if (S.tab === 'list') loadList();
-      if (S.tab === 'dash') dashDraw();
+      if (S.tab === 'dash') { dashDraw(); repDraw(); }
       if (!$('modal').hidden && S.openId) openBooking(S.openId);
       if (!$('vc').hidden) vcDraw();
       avDraw();
@@ -275,7 +275,7 @@
   function showLogin(key, raw) { $('av').hidden = true; $('app').hidden = true; $('login').hidden = false; S.loginMsg = key || ''; $('login-err').textContent = key ? t(key) : (raw || ''); }
   function logout(expired) {
     if (sessionStorage.getItem(TOKEN_KEY) && !expired) api('/v1/logout', { method: 'POST' }).catch(function () {});
-    sessionStorage.removeItem(TOKEN_KEY); DASH.seq++; DASH.data = null;
+    sessionStorage.removeItem(TOKEN_KEY); DASH.seq++; DASH.data = null; REP.seq++; REP.data = null;
     showLogin(expired ? 'err_session' : '');
   }
   $('login-form').addEventListener('submit', function (e) {
@@ -323,7 +323,7 @@
     document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
     $('tab-book').hidden = name !== 'book'; $('tab-list').hidden = name !== 'list'; $('tab-dash').hidden = name !== 'dash';
     if (name === 'list') loadList();
-    if (name === 'dash') dashLoad();
+    if (name === 'dash') { dashLoad(); repLoad(); }
   }
   document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { showTab(b.dataset.tab); }); });
 
@@ -1143,6 +1143,119 @@
     if ($('dash-book')) $('dash-book').onclick = function () { showTab('book'); };
     if ($('dash-more')) $('dash-more').onclick = function () { showTab('list'); };
     box.querySelectorAll('.up-list button').forEach(function (b) { b.addEventListener('click', function () { var u = d.upcoming[+b.dataset.i]; if (u.status === 'confirmed') openVoucher(u.id); else openBooking(u.id); }); });
+  }
+
+  // ── §agentReport · the agent's own bookings, trips and totals per day or per month (GET /v1/portal/dashboard/report) ──
+  Object.assign(L.en, {
+    rep_title: 'Bookings report', rep_sub: 'Your bookings, trips and totals by travel date (confirmed and waiting)',
+    rep_day: 'Daily', rep_month: 'Monthly', rep_all: 'All trips', rep_csv: 'Download CSV', rep_hide: 'Hide days with no bookings',
+    rep_bookings: 'Bookings', rep_guests: 'Guests', rep_total: 'Total', rep_trips: 'Trips', rep_date: 'Date', rep_mon: 'Month',
+    rep_split: '{0} confirmed · {1} waiting', rep_none: 'No bookings in this period.', rep_by_trip: 'By trip', rep_share: 'Share',
+    rep_prev: 'Previous', rep_next: 'Next', rep_day_tip: 'Tap a day to see its bookings', rep_mon_tip: 'Tap a month to see it day by day',
+  });
+  Object.assign(L.th, {
+    rep_title: 'รายงานการจอง', rep_sub: 'จำนวนการจอง ทริป และยอดเงินรวมของคุณ ตามวันเดินทาง (ยืนยันแล้วและรอยืนยัน)',
+    rep_day: 'รายวัน', rep_month: 'รายเดือน', rep_all: 'ทุกทริป', rep_csv: 'ดาวน์โหลด CSV', rep_hide: 'ซ่อนวันที่ไม่มีการจอง',
+    rep_bookings: 'การจอง', rep_guests: 'ผู้เดินทาง', rep_total: 'ยอดรวม', rep_trips: 'ทริป', rep_date: 'วันที่', rep_mon: 'เดือน',
+    rep_split: 'ยืนยันแล้ว {0} · รอยืนยัน {1}', rep_none: 'ไม่มีการจองในช่วงนี้', rep_by_trip: 'แยกตามทริป', rep_share: 'สัดส่วน',
+    rep_prev: 'ก่อนหน้า', rep_next: 'ถัดไป', rep_day_tip: 'แตะวันที่เพื่อดูรายการจอง', rep_mon_tip: 'แตะเดือนเพื่อดูแบบรายวัน',
+  });
+  var REP = { by: 'day', month: null, year: null, route: '', hideEmpty: true, data: null, err: '', seq: 0 };
+  function repLoad() {
+    var today = bkkToday();
+    if (!REP.month) REP.month = today.slice(0, 7);
+    if (!REP.year) REP.year = today.slice(0, 4);
+    var qs = new URLSearchParams({ by: REP.by }), seq = ++REP.seq;
+    if (REP.by === 'day') qs.set('month', REP.month); else qs.set('year', REP.year);
+    if (REP.route) qs.set('route_id', REP.route);
+    REP.loading = true; repDraw();
+    api('/v1/portal/dashboard/report?' + qs).then(function (r) { if (seq !== REP.seq) return; REP.data = r; REP.err = ''; REP.loading = false; repDraw(); })
+      .catch(function (err) { if (seq !== REP.seq) return; REP.err = err.message; REP.loading = false; repDraw(); });
+  }
+  $('dash-refresh').addEventListener('click', repLoad);
+  function repShift(n) {
+    if (REP.by === 'day') { var p = REP.month.split('-'), d = new Date(+p[0], +p[1] - 1 + n, 1); REP.month = d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+    else REP.year = String(+REP.year + n);
+    repLoad();
+  }
+  function repPeriodLabel(period, long) {
+    if (period.length === 7) return monthName(period, long);
+    var p = period.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return d.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+  function repTitle() { return REP.by === 'day' ? monthName(REP.month, true) : new Date(+REP.year, 0, 1).toLocaleDateString(locale(), { year: 'numeric' }); }
+  function repRouteOpts() {
+    var seen = {}, out = [];
+    (S.routes || []).forEach(function (r) { seen[r.id] = 1; out.push({ id: r.id, name: r.name }); });
+    ((REP.data && REP.data.routes) || []).forEach(function (r) { if (!seen[r.route_id]) { seen[r.route_id] = 1; out.push({ id: r.route_id, name: r.name }); } });
+    return out;
+  }
+  function repDraw() {
+    var box = $('rep'); if (!box) return;
+    var r = REP.data, today = bkkToday();
+    var html = '<div class="dash-hd"><div><h2>' + esc(t('rep_title')) + '</h2><p class="muted">' + esc(t('rep_sub')) + '</p></div>'
+      + '<button type="button" class="btn ghost sm" id="rep-csv"' + (r && r.totals.bookings ? '' : ' disabled') + '>' + esc(t('rep_csv')) + '</button></div>'
+      + '<div class="rep-ctl"><div class="vseg" role="tablist">' + ['day', 'month'].map(function (k) { return '<button type="button" role="tab" data-by="' + k + '" class="' + (REP.by === k ? 'on' : '') + '">' + esc(t('rep_' + k)) + '</button>'; }).join('') + '</div>'
+      + '<div class="rep-nav"><button type="button" class="btn ghost sm" data-n="-1" aria-label="' + esc(t('rep_prev')) + '">‹</button><b>' + esc(repTitle()) + '</b><button type="button" class="btn ghost sm" data-n="1" aria-label="' + esc(t('rep_next')) + '">›</button></div>'
+      + '<select id="rep-route" aria-label="' + esc(t('rep_trips')) + '"><option value="">' + esc(t('rep_all')) + '</option>' + repRouteOpts().map(function (o) { return '<option value="' + esc(o.id) + '"' + (o.id === REP.route ? ' selected' : '') + '>' + esc(o.name) + '</option>'; }).join('') + '</select></div>';
+    if (REP.err) html += '<p class="bad">' + esc(REP.err) + '</p>';
+    else if (!r || (REP.loading && !r)) html += '<p class="empty">' + esc(t('loading_list')) + '</p>';
+    else {
+      var tot = r.totals;
+      html += '<div class="rep-sum' + (REP.loading ? ' dim' : '') + '"><div><span>' + esc(t('rep_bookings')) + '</span><b class="num">' + tot.bookings + '</b><small>' + esc(t('rep_split', tot.confirmed, tot.pending)) + '</small></div>'
+        + '<div><span>' + esc(t('rep_guests')) + '</span><b class="num">' + tot.guests + '</b></div><div><span>' + esc(t('rep_total')) + '</span><b class="num">' + esc(baht(tot.value)) + '</b></div></div>';
+      if (!tot.bookings) html += '<p class="empty">' + esc(t('rep_none')) + '</p>';
+      else {
+        var rows = r.rows.filter(function (x) { return !(r.by === 'day' && REP.hideEmpty && !x.bookings); });
+        html += '<div class="rep-grid' + (REP.loading ? ' dim' : '') + '"><div class="rep-main">'
+          + (r.by === 'day' ? '<label class="chk rep-hide"><input type="checkbox" id="rep-hide"' + (REP.hideEmpty ? ' checked' : '') + '><span>' + esc(t('rep_hide')) + '</span></label>' : '')
+          + '<div class="rep-tbl" role="table"><div class="rep-tr rep-th" role="row"><span role="columnheader">' + esc(t(r.by === 'day' ? 'rep_date' : 'rep_mon')) + '</span><span role="columnheader" class="r">' + esc(t('rep_bookings')) + '</span><span role="columnheader" class="r">' + esc(t('rep_guests'))
+          + '</span><span role="columnheader">' + esc(t('rep_trips')) + '</span><span role="columnheader" class="r">' + esc(t('rep_total')) + '</span></div>'
+          + rows.map(function (x) {
+            var now = r.by === 'day' ? x.period === today : x.period === today.slice(0, 7);
+            return '<button type="button" class="rep-tr' + (x.bookings ? '' : ' zero') + (now ? ' now' : '') + '" role="row" data-p="' + esc(x.period) + '"' + (x.bookings ? '' : ' disabled') + '>'
+              + '<span class="rep-p" role="cell">' + esc(repPeriodLabel(x.period, r.by === 'month')) + '</span><span class="r num rep-b" role="cell" data-l="' + esc(t('rep_bookings')) + '">' + x.bookings + '</span><span class="r num rep-g" role="cell">' + x.guests + '</span>'
+              + '<span class="rep-rt" role="cell">' + x.routes.map(function (s) { return '<em>' + esc(s.name) + (s.bookings > 1 ? ' ×' + s.bookings : '') + '</em>'; }).join('') + '</span>'
+              + '<span class="r num rep-v" role="cell">' + (x.bookings ? esc(baht(x.value)) : '–') + '</span></button>';
+          }).join('')
+          + '<div class="rep-tr rep-tf" role="row"><span role="cell">' + esc(t('rep_total')) + '</span><span class="r num" role="cell">' + tot.bookings + '</span><span class="r num" role="cell">' + tot.guests + '</span><span role="cell"></span><span class="r num" role="cell">' + esc(baht(tot.value)) + '</span></div></div>'
+          + '<p class="muted rep-tip">' + esc(t(r.by === 'day' ? 'rep_day_tip' : 'rep_mon_tip')) + '</p></div>';
+        html += '<div class="rep-side"><h3>' + esc(t('rep_by_trip')) + '</h3><ol class="top-list">' + r.routes.map(function (s) {
+          var share = tot.value ? Math.round(s.value / tot.value * 100) : 0;
+          return '<li><span class="top-n">' + esc(s.name) + '</span><span class="top-c num">' + esc(baht(s.value)) + '</span><span class="rep-rc">' + esc(t('top_row', s.bookings, s.guests)) + ' · ' + share + '%</span><span class="top-b"><span style="width:' + share + '%"></span></span></li>';
+        }).join('') + '</ol></div></div>';
+      }
+    }
+    box.innerHTML = html;
+    box.querySelectorAll('.vseg button').forEach(function (b) { b.onclick = function () { if (REP.by !== b.dataset.by) { REP.by = b.dataset.by; REP.data = null; repLoad(); } }; });
+    box.querySelectorAll('.rep-nav button').forEach(function (b) { b.onclick = function () { repShift(+b.dataset.n); }; });
+    $('rep-route').onchange = function () { REP.route = this.value; repLoad(); };
+    if ($('rep-hide')) $('rep-hide').onchange = function () { REP.hideEmpty = this.checked; repDraw(); };
+    if ($('rep-csv')) $('rep-csv').onclick = repCsv;
+    box.querySelectorAll('.rep-tbl button.rep-tr').forEach(function (b) {
+      b.onclick = function () {
+        var p = b.dataset.p;
+        if (p.length === 7) { REP.by = 'day'; REP.month = p; REP.data = null; repLoad(); $('rep').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+        $('l-from').value = p; $('l-to').value = p; listDates(); showTab('list');
+      };
+    });
+  }
+  /** The report as the agent sees it, one row per day or month, as a CSV file (UTF-8 with BOM so Excel reads Thai). */
+  function repCsv() {
+    var r = REP.data; if (!r) return;
+    var cell = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lines = [[t(r.by === 'day' ? 'rep_date' : 'rep_mon'), t('rep_bookings'), t('st_confirmed'), t('st_pending'), t('rep_guests'), t('rep_trips'), t('rep_total') + ' (THB)'].map(cell).join(',')];
+    r.rows.forEach(function (x) {
+      if (!x.bookings && REP.hideEmpty && r.by === 'day') return;
+      lines.push([x.period, x.bookings, x.confirmed, x.pending, x.guests, x.routes.map(function (s) { return s.name + ' x' + s.bookings; }).join('; '), Math.round(x.value)].map(cell).join(','));
+    });
+    lines.push([t('rep_total'), r.totals.bookings, r.totals.confirmed, r.totals.pending, r.totals.guests, '', Math.round(r.totals.value)].map(cell).join(','));
+    var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'love-andaman-bookings-' + (r.by === 'day' ? REP.month : REP.year) + (REP.route ? '-' + REP.route : '') + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
   applyLang();

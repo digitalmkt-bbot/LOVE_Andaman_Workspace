@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=DM+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="agent.css?v=22">
+<link rel="stylesheet" href="agent.css?v=23">
 </head>
 <body>
 <!-- §agentPortal · the agent booking page. Apart from the staff app: it loads nothing of allotment_v2 and talks only to /v1/portal/*.
@@ -74,6 +74,8 @@
         <button class="btn ghost sm" id="dash-refresh" data-t="dash_refresh">Refresh</button>
       </div>
       <div id="dash"></div>
+      <!-- §agentReport · bookings, trips and totals per day or month (GET /v1/portal/dashboard/report) -->
+      <div id="rep" class="card rep"></div>
     </section>
 
     <section id="tab-book" class="tab-pane">
@@ -176,6 +178,6 @@
 
 <datalist id="nat-list"></datalist>
 <script src="voucher.js?v=1"></script>
-<script src="agent.js?v=21"></script>
+<script src="agent.js?v=22"></script>
 </body>
 </html>
