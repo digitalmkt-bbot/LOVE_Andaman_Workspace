@@ -75407,6 +75407,8 @@ function pc2CSS3(S){
     '.bk-mro-l .bk-mro-c .gd.z0{background:none;color:#C9CEDB}',
     '.bk-mro-l .bk-mro-c .go{width:20px;height:22px;box-sizing:border-box;border-radius:6px;border:1px solid #D7DCE8;color:#3A4566;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;background:#fff}',
     '.bk-mro-l .bk-mro-c.due{box-shadow:inset 3px 0 0 #E8A33A}',
+    /* §bkMroNs · owner 2026-12-04 "ตัวที่ cxl no show น่าจะต้องแถบแดงเหมือนกับหน้าจอคอม": แถวที่มีคนไม่ได้เดินทาง (t2-cklost) = พื้นแดง + ขอบซ้ายแดง แบบหน้าคอม */
+    '.bk-mro-l .bk-mro-c.ns{background:#F6CFCB;border-top-color:#E9B4AF;box-shadow:inset 4px 0 0 #C0392B}',
     '.bk-mro-l .bk-mro-c.cx>span:not(.go){color:#B5BCCB;text-decoration:line-through}',
     '.bk-mro-l .bk-mro-c.cx .ag .agb{background:#CBD2DE!important;color:#fff}',
     '.bk-mro-cx .bk-mro-lh{border-top:0}',
@@ -75442,9 +75444,9 @@ function pc2CSS3(S){
   ].join('\n');
   function ensureCss(){
     var st = document.getElementById('bk-mro-css');
-    if(st && st._v === 5) return;
+    if(st && st._v === 6) return;
     if(!st){ st = document.createElement('style'); st.id = 'bk-mro-css'; (document.head || document.documentElement).appendChild(st); }
-    st.textContent = CSS; st._v = 5;
+    st.textContent = CSS; st._v = 6;
   }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   /* ข้อความของ element โดยเว้นวรรคระหว่างชิ้น (textContent เอาคำมาชนกัน) */
@@ -75710,7 +75712,7 @@ function pc2CSS3(S){
     var g = row.gd || [];
     var gd = !g.length ? '<span class="gd z0">—</span>' : (g.length > 1 ? ('<span class="gd mx">' + esc(g[0]) + '+</span>') : gdChip(g[0], 'gd'));
     var zn = row.zk === 'OWN' ? 'Own' : (row.zn || row.zk || '—');
-    return '<button type="button" class="bk-mro-c' + (row.cx ? ' cx' : '') + (row.ms ? ' ms' : '') + (row.due ? ' due' : '') + '" onclick="bkMroOpen(' + row.i + ')" aria-label="' + esc((row.vc ? row.vc + ' · ' : '') + (row.name || '')) + '">'
+    return '<button type="button" class="bk-mro-c' + (row.cx ? ' cx' : '') + (row.ms ? ' ms' : '') + (row.due ? ' due' : '') + (row.ns ? ' ns' : '') + '" onclick="bkMroOpen(' + row.i + ')" aria-label="' + esc((row.vc ? row.vc + ' · ' : '') + (row.name || '')) + '">'
       + '<span class="vc">' + esc(row.vc || '—') + '</span>' + ag
       + n(row.px.ad) + n(row.px.chd) + n(row.px.inf) + n(row.px.foc)
       + '<span class="ht">' + esc(row.ht || '—') + '</span><span class="zn">' + esc(zn) + '</span>' + gd
@@ -75792,7 +75794,7 @@ function pc2CSS3(S){
       var aoEl = cell(C.ao) ? cell(C.ao).querySelector('.t2-addoncell-badges') : null;
       var ao = cleanHtml(aoEl || cell(C.ao)), sq = cleanHtml(cell(C.sq));
       var row = { id: id, i: ROWS.length, vc: txt(cell(C.vc)) || b.voucherRef || '', name: b.leadPax || txt(cell(C.cu)), px: px, tot: tot, tm: tmT, t1: t1, t2: t2,
-                  pk: pk, rm: rm, zn: zn, zk: zk, bt: bt, van: van, vid: vid, ao: ao, sq: sq, cx: /\bt2-cxl\b/.test(cls), rc: rc, route: '', date: date, rid: (t && t.routeId) || '' };
+                  pk: pk, rm: rm, zn: zn, zk: zk, bt: bt, van: van, vid: vid, ao: ao, sq: sq, cx: /\bt2-cxl\b/.test(cls), ns: /\bt2-cklost\b/.test(cls), rc: rc, route: '', date: date, rid: (t && t.routeId) || '' };
       try{ var rr = (t && typeof getRoute === 'function') ? getRoute(t.routeId) : null; row.route = (rr && rr.name) || ''; }catch(e){}
       try{ var ag = (b.agentId && typeof sbGetAgent === 'function') ? sbGetAgent(b.agentId) : null; var agN = (!ag && typeof laAgentNameOf === 'function') ? laAgentNameOf(b.agentId) : null; row.ag = (ag && ag.name) || (agN && agN.name) || b.agentName || (b.source === 'b2c' ? 'B2C' : ''); }catch(e){ row.ag = ''; }   /* §bkMobEd */
       if(sales){
