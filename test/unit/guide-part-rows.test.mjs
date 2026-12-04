@@ -32,6 +32,6 @@ test('names: an alt part with no name keeps the booking\'s names', () => {
 });
 
 test('note: each row says which van the rest of the party is on', () => {
-  assert.equal(ctx.pckGjPartNote({ b, O, vsp: MAIN }), 'บ้านเดียวกัน อีกส่วนขึ้น ลุงอ้วน1 · YEVHEN FURMANOV');
-  assert.equal(ctx.pckGjPartNote({ b, O, vsp: ALT }), 'บ้านเดียวกัน อีกส่วนขึ้น รถนอก1 · EVGENIIA MAKUSHKINA');
+  assert.equal(ctx.pckGjPartNote({ b, O, vsp: MAIN }), 'Together: ลุงอ้วน1 · YEVHEN FURMANOV');
+  assert.equal(ctx.pckGjPartNote({ b, O, vsp: ALT }), 'Together: รถนอก1 · EVGENIIA MAKUSHKINA');
 });

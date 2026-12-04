@@ -20904,7 +20904,7 @@ function pckGjPartNote(r){
       var n=(+y.ad||0)+(+y.chd||0)+(+y.inf||0)+(+y.foc||0)||(+y.pax||0);
       return vn(y.vanId)+(w?(' · '+w):'')+(n>1?(' ('+n+' คน)'):'');
     });
-    return 'บ้านเดียวกัน อีกส่วนขึ้น '+rest.join(' / ');
+    return 'Together: '+rest.join(' / ');
   }catch(_){ return ''; }
 }
 function pckJobNames(b){
