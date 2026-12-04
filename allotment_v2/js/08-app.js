@@ -17586,7 +17586,18 @@ function vckHeadCSS(){
   +H+' .vkh-fwrap>span{border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;white-space:nowrap}'
   +H+' .vkh-fwrap .vck-lgt{margin:0}'
   +H+' .vkh .vck-lgbar{margin-top:8px}'
-  +'@media (max-width:1100px){'+H+' .vkh-grid{grid-template-columns:1fr}'+H+' .vkh-brand{display:none}}';
+  +'@media (max-width:1100px){'+H+' .vkh-grid{grid-template-columns:1fr}'+H+' .vkh-brand{display:none}}'
+  /* §ckSnow (2026-12-04) · owner: หัวหน้า เช็คอินรถ ใช้พื้นขาวหิมะ #F6F8FB แบบหน้า By trip (§btSnow) + ตัวหนังสือชุดเดียวกับ By trip
+     เดิมพื้น #E4E7EC · ชื่อกลาง/เลขวัน/เดือนยกขนาด-น้ำหนัก-ระยะตัวอักษรมาจาก .bt-brand/.bt-dnum/.bt-dmo (ตอนกรองโปรแกรมยังใช้ .on เดิม) · กรมท่า CI · เส้นฟ้าใต้ LOVE ANDAMAN เฉพาะตอนไม่กรอง
+     revert = ลบบล็อกนี้ */
+  +H+' .vkh{background:#F6F8FB;border-bottom-color:#E6EAF0}'
+  +H+' .vkh-card{border-color:#E3E8EF;box-shadow:0 6px 18px -8px rgba(0,15,76,.18)}'
+  +H+' .vkh-dt{color:#000F4C}'
+  +H+' .vkh-dnum{font-family:\'DM Mono\',monospace;letter-spacing:-1px}'
+  +H+' .vkh-dmy{font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880}'
+  +H+' .vkh-today{background:#000F4C}'
+  +H+' .vkh-brand{font-size:20px;font-weight:800;letter-spacing:.46em;padding-left:.46em;color:#000F4C}'
+  +H+' .vkh-brand:not(.on)::after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:#00BCDF;border-radius:2px}';
 }
 function renderVanCheckin(){
   if(ckHoldDraw('van')) return;   /* §ckHoldDraw */
@@ -23842,6 +23853,18 @@ function pckHeadCSS(){
   +H+' .pkh-brand.tight{letter-spacing:-.3px;padding-left:0}'
   /* จอแคบพื้นที่ตรงกลางไม่พอ ชนกับยอดรวมฝั่งขวา · ซ่อนไปเลยดีกว่าให้ทับกัน */
   +'@media(max-width:1360px){'+H+' .pkh-brand{display:none}}'
+  /* §ckSnow (2026-12-04) · owner: หัวหน้า เช็คอินหน้าท่า ใช้พื้นขาวหิมะ #F6F8FB แบบหน้า By trip (§btSnow) + ตัวหนังสือชุดเดียวกับ By trip
+     เดิมพื้น #E4E7EC · ชื่อกลาง/เลขวัน/เดือนยกขนาด-น้ำหนัก-ระยะตัวอักษรมาจาก .bt-brand/.bt-dnum/.bt-dmo (ตอนกรองโปรแกรมยังใช้ .on เดิม) · กรมท่า CI · เส้นฟ้าใต้ LOVE ANDAMAN เฉพาะตอนไม่กรอง
+     revert = ลบบล็อกนี้ */
+  +H+' .pkh{background:#F6F8FB;border-bottom-color:#E6EAF0}'
+  +H+' .pkh-card{border-color:#E3E8EF;box-shadow:0 6px 18px -8px rgba(0,15,76,.18)}'
+  +H+' .pkh-dt{color:#000F4C}'
+  +H+' .pkh-dnum{font-family:\'DM Mono\',monospace;letter-spacing:-1px}'
+  +H+' .pkh-dmy{font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880}'
+  +H+' .pkh-today{background:#000F4C}'
+  +H+' .pkh-brand{font-size:20px;font-weight:800;letter-spacing:.46em;padding-left:.46em;color:#000F4C}'
+  +H+' .pkh-brand.tight{letter-spacing:-.3px;padding-left:0}'
+  +H+' .pkh-brand:not(.on)::after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:#00BCDF;border-radius:2px}'
   +H+' .pkh-kpi{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}'
   +H+' .pkh-kpi>span{border-radius:999px;padding:4px 11px;font-size:11.5px;font-weight:700;white-space:nowrap}'
   +H+' .pkh-tot{background:#fff;border:1px solid #DFE3E9;color:#3C3B37}'
