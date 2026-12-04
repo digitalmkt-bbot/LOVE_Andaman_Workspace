@@ -7266,8 +7266,6 @@ function renderDailyPFM(){
   // ── Priority queue: outstanding items surfaced at top · nearest travel date first (must collect before departure) ──
   const _todayY=(typeof bookingV2LocalYMD==='function')?bookingV2LocalYMD(now):now.toISOString().slice(0,10);
   _prio.sort((x,y)=> (x.btDate||'').localeCompare(y.btDate||'') || (y.bal-x.bal));
-  const _prioDue=_prio.reduce((s,x)=>s+x.bal,0);
-  const _prioCap=12; const _prioShown=_prio.slice(0,_prioCap);
   const prioRow=x=>{ let dl=x.btDate; try{ dl=new Date(x.btDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}); }catch(e){}
     const upcoming = x.btDate>=_todayY;
     return `<div style="display:flex;align-items:center;gap:10px;padding:9px 15px;border-top:0.5px solid rgba(0,0,0,.05)">
@@ -7279,15 +7277,26 @@ function renderDailyPFM(){
       ${x.cotDed>0?`<span title="เก็บเงินสดหน้าท่าแล้ว ${Math.round(x.cotDed).toLocaleString()} บาท และตัดสินว่าหักจากบิล agent · ${x.hasInv?'ยอดค้างข้างซ้ายยังไม่ได้หักก้อนนี้ออก':'ยอดค้างข้างซ้ายหักก้อนนี้ออกแล้ว'}" style="font-size:10px;font-weight:600;${x.hasInv?'color:#A32D2D;background:#FCEBEB;border:0.5px solid #E6C9C3':'color:#5F5E5A;background:#F1EFE8;border:0.5px solid #E1DED5'};border-radius:7px;padding:2px 7px;white-space:nowrap">&#9888; หักที่ท่า &#3647;${sbFmtTHB(x.cotDed)}</span>`:''}
       <span style="white-space:nowrap">${x.act}</span>
     </div>`; };
-  const prioCard = (mode!=='daily' && _prio.length) ? `
-    <div style="background:#fff;border:1px solid #F0D7BE;border-radius:14px;box-shadow:0 1px 3px rgba(20,45,28,.06);overflow:hidden;margin-bottom:13px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 15px;background:#FBF1E4;border-bottom:0.5px solid #F0D7BE;flex-wrap:wrap">
-        <div style="display:flex;align-items:center;gap:9px"><span style="font-size:13px;font-weight:700;color:#7A4A00">&#9888; ต้องเก็บก่อนเดินทาง · ค้างชำระ</span><span style="font-size:11px;color:#9a7b4a">${_prio.length} รายการ · เรียงตามใกล้วันเดินทาง</span>${(function(){var n=_prio.filter(x=>x.cotDed>0&&x.hasInv),t=n.reduce((s,x)=>s+x.cotDed,0);return n.length?`<span title="ตรวจก่อนออกบิลหรือรับเงิน · ยอดค้างที่แสดงยังไม่ได้หักเงินที่เก็บหน้าท่าออก" style="font-size:10px;font-weight:700;color:#A32D2D;background:#FCEBEB;border:0.5px solid #E6C9C3;border-radius:8px;padding:2px 8px">&#9888; ${n.length} ใบหักที่ท่าแล้ว &#3647;${sbFmtTHB(t)}</span>`:'';})()}</div>
-        <div style="font-size:12px;color:#A32D2D;font-weight:700;font-family:'DM Mono',monospace">ค้าง &#3647;${sbFmtTHB(_prioDue)}</div>
+  /* §pfmPrioSplit (2026-12-04 · เจ้าของเลือก) · ทริปที่เดินทางไปแล้วเคยอยู่กล่องเดียวกันและเรียงขึ้นก่อน กล่องโชว์ 12 แถว
+     ใบที่ต้องเก็บก่อนเดินทางพรุ่งนี้จริงๆ เลยตกไปอยู่ใน "+N รายการ" · แยก: บน = ยังไม่เดินทาง (วันนี้เป็นต้นไป) · ล่าง = เดินทางแล้ว ยังไม่ได้รับเงิน */
+  const _prioCap=12;
+  const _prioBox=(items, title, sub, past)=>{
+    if(mode==='daily' || !items.length) return '';
+    const due=items.reduce((s,x)=>s+x.bal,0);
+    const bd=past?'#E1DED5':'#F0D7BE', hb=past?'#F4F2EC':'#FBF1E4', tc=past?'#5F5E5A':'#7A4A00', sc=past?'#8a8a82':'#9a7b4a';
+    const cw=(function(){var n=items.filter(x=>x.cotDed>0&&x.hasInv),t=n.reduce((s,x)=>s+x.cotDed,0);return n.length?`<span title="ตรวจก่อนออกบิลหรือรับเงิน · ยอดค้างที่แสดงยังไม่ได้หักเงินที่เก็บหน้าท่าออก" style="font-size:10px;font-weight:700;color:#A32D2D;background:#FCEBEB;border:0.5px solid #E6C9C3;border-radius:8px;padding:2px 8px">&#9888; ${n.length} ใบหักที่ท่าแล้ว &#3647;${sbFmtTHB(t)}</span>`:'';})();
+    return `
+    <div style="background:#fff;border:1px solid ${bd};border-radius:14px;box-shadow:0 1px 3px rgba(20,45,28,.06);overflow:hidden;margin-bottom:13px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 15px;background:${hb};border-bottom:0.5px solid ${bd};flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:9px"><span style="font-size:13px;font-weight:700;color:${tc}">${title}</span><span style="font-size:11px;color:${sc}">${items.length} รายการ · ${sub}</span>${cw}</div>
+        <div style="font-size:12px;color:#A32D2D;font-weight:700;font-family:'DM Mono',monospace">ค้าง &#3647;${sbFmtTHB(due)}</div>
       </div>
-      ${_prioShown.map(prioRow).join('')}
-      ${_prio.length>_prioCap?`<div style="padding:8px 15px;font-size:11px;color:#9a988f;background:#fcfbf9">+${_prio.length-_prioCap} รายการเพิ่มเติม · ดูในรายการด้านล่าง</div>`:''}
-    </div>` : '';
+      ${items.slice(0,_prioCap).map(prioRow).join('')}
+      ${items.length>_prioCap?`<div style="padding:8px 15px;font-size:11px;color:#9a988f;background:#fcfbf9">+${items.length-_prioCap} รายการเพิ่มเติม · ดูในรายการด้านล่าง</div>`:''}
+    </div>`;
+  };
+  const prioCard = _prioBox(_prio.filter(x=>(x.btDate||'')>=_todayY), '&#9888; ต้องเก็บก่อนเดินทาง · ค้างชำระ', 'เรียงตามใกล้วันเดินทาง', false)
+    + _prioBox(_prio.filter(x=>(x.btDate||'')<_todayY), 'เดินทางแล้ว · ยังไม่ได้รับเงิน', 'ทริปที่ผ่านไปแล้ว เรียงจากวันเก่าสุด', true);
   // inline icons (no Tabler webfont in app)
   const _ic=(p,c,sz)=>`<svg width="${sz||15}" height="${sz||15}" viewBox="0 0 24 24" fill="none" stroke="${c||'#8a978c'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle">${p}</svg>`;
   const _P={file:'<path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/>',coins:'<circle cx="9" cy="9" r="6"/><path d="M14.5 4.2a6 6 0 0 1 0 11.6"/><path d="M7 9h4M9 7v4"/>',alert:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 4 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0z"/>',check:'<circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',wallet:'<path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/><path d="M17 12h.01"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',filter:'<path d="M4 6h16M7 12h10M10 18h4"/>',bell:'<path d="M10 5a2 2 0 1 1 4 0 7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/>'};
