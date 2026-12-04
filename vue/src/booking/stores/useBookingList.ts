@@ -83,7 +83,11 @@ export const useBookingList = defineStore('bookingList', {
       const key = JSON.stringify(params);
       this.loading = true;
       try {
-        const j = await api.get<ListPage>('/v1/bookings', params);
+        /* §vueListLite (2026-12-04) · view=lite: each row cut to what this list draws (operation-backend booking-lite.ts
+           LITE_LIST_FIELDS: the ListRow fields in ../list/types.ts), same rows, total and paging. The rows are only drawn here;
+           a click opens the booking by its id (laOpenBooking → GET /v1/bookings/{id}), never from this row. Not part of `params`,
+           so the stale-answer check below and pageParams stay as they were. A server without view=lite answers full rows. */
+        const j = await api.get<ListPage>('/v1/bookings', { ...params, view: 'lite' });
         // an answer for an older pick (the user moved on while it was on its way) is dropped
         const now = JSON.stringify(pageParams({ month, land: this.land, status: this.status, q: this.search.trim().toLowerCase(), sort: this.sort, page: this.page, size: this.pageSize }));
         if (now !== key) return;
