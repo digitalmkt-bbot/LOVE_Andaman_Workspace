@@ -99,3 +99,19 @@ test('Cash on Tour switched off: the PATCH names every cash_on_tour column with 
   assert.deepEqual(plain(B.planEdit(cleared, B.toServer(cleared, false))), { patch: {} }, 'after the clear, no change sends nothing');
   assert.equal(B.toServer(cleared, true).cashOnTour, undefined, 'a create sends nothing for none');
 });
+
+test('§histReal · an empty box the server left out is not a change (no room_number/notes/guides/meals on every save)', () => {
+  const B = load(); const ob = server(); delete ob.notes;
+  ob.guide_english = true; ob.guide_russian = false; ob.special_meals_veg = 0;
+  const bk = B.fromServer(ob);
+  bk.roomNumber = ''; bk.notes = ''; bk.note = ''; bk.createdBy = '';
+  bk.guides = Object.assign({}, bk.guides, { otherLang: '' });
+  bk.specialMeals = Object.assign({}, bk.specialMeals, { allergies: '' });
+  assert.deepEqual(plain(B.planEdit(bk, B.toServer(bk, false))), { patch: {} });
+  bk.roomNumber = '1203';
+  assert.deepEqual(plain(B.planEdit(bk, B.toServer(bk, false))), { patch: { roomNumber: '1203' } });
+});
+
+test('§histReal · clearing a box that had text is still sent', () => {
+  assert.deepEqual(edit((bk) => { bk.notes = ''; }), { patch: { notes: '' } });
+});

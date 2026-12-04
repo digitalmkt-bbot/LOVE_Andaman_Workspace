@@ -260,6 +260,20 @@
     attachments:  { path: 'attachments', by: 'id', noPatch: true }
   };
   function J(v){ return JSON.stringify(v === undefined ? null : v); }
+  /* §histReal (2026-12-04) · an empty box ('' or null) and a field the server left out are the same "nothing": the server answers
+     without its null columns, so comparing raw JSON sent room_number, notes, guides, special meals… on every save and the
+     booking's History said "Edited" with a dozen fields that had not changed (BK-26113193-U3HR, 4 Dec). A struct whose
+     fields are all empty is nothing too. */
+  function blank(v){
+    if(v === undefined || v === null || v === '') return null;
+    if(v && typeof v === 'object' && !Array.isArray(v)){
+      var o = {}, any = false;
+      Object.keys(v).sort().forEach(function(k){ var x = blank(v[k]); if(x !== null){ o[k] = x; any = true; } });
+      return any ? o : null;
+    }
+    return v;
+  }
+  function JB(v){ return JSON.stringify(blank(v)); }
   function baseFor(id){
     var ob = srvCopy[id]; if(!ob) return null;
     ob = JSON.parse(ob);
@@ -315,7 +329,7 @@
     Object.keys(body).forEach(function(k){
       if(LISTS[k]) return;
       if(k === 'rate' || k === 'external_id') return;
-      if(J(body[k]) !== J(base[k])) patch[k] = body[k];
+      if(JB(body[k]) !== JB(base[k])) patch[k] = body[k];
     });
     /* a header field the form no longer sends is left as it is, as the whole PATCH left it (absent = unchanged) */
     var changedLists = [];
