@@ -20874,6 +20874,39 @@ function pckJobTime(t, arr){
   return x||'—';
 }
 // รายชื่อผู้โดยสารทั้งหมดของบุ๊คกิ้ง · ครบทุกคน ไม่ตัด
+/* §gjPart · ชื่อบนแถวของส่วนที่แยกรถ
+   ส่วนแยก = ชื่อเจ้าของจุด (altWho) · ส่วนหลัก = ชื่อหัวใบ + รายชื่อที่ไม่ได้ไปกับส่วนอื่น
+   ไม่รู้ว่าใครอยู่ส่วนไหน (ไม่มี altWho) = ใช้ชื่อทั้งใบตามเดิม ดีกว่าเดาผิดคน */
+function pckGjPartNames(NM, r){
+  try{
+    var sp=(r && r.O && Array.isArray(r.O.vanSplits))?r.O.vanSplits.filter(Boolean):[];
+    var x=r.vsp||{}, who=String(r._pickWho||x.altWho||'').trim();
+    if(!x.main){
+      if(!who) return NM;
+      return { lead:who, ex:[], tot:1 };
+    }
+    var others=sp.filter(function(y){ return y!==x && !y.main; })
+      .map(function(y){ return String(y.altWho||'').trim(); }).filter(Boolean);
+    if(!others.length) return NM;
+    var all=[NM.lead].concat(NM.ex).filter(function(n){ return n && others.indexOf(n)<0; });
+    if(!all.length) return NM;
+    return { lead:all[0], ex:all.slice(1), tot:all.length };
+  }catch(_){ return NM; }
+}
+/* §gjPart · ป้ายในช่อง Note ของแถวส่วนแยก · บอกว่าที่เหลือของบ้านนี้ขึ้นคันไหน จุดไหน */
+function pckGjPartNote(r){
+  try{
+    var sp=(r && r.O && Array.isArray(r.O.vanSplits))?r.O.vanSplits.filter(Boolean):[];
+    var x=r.vsp||{};
+    var vn=function(v){ return v?((typeof pckVanName==='function')?pckVanName(v):v):'ยังไม่จัดรถ'; };
+    var rest=sp.filter(function(y){ return y!==x; }).map(function(y){
+      var w=y.main?String((r.b&&r.b.leadPax)||'').trim():String(y.altWho||'').trim();
+      var n=(+y.ad||0)+(+y.chd||0)+(+y.inf||0)+(+y.foc||0)||(+y.pax||0);
+      return vn(y.vanId)+(w?(' · '+w):'')+(n>1?(' ('+n+' คน)'):'');
+    });
+    return 'บ้านเดียวกัน อีกส่วนขึ้น '+rest.join(' / ');
+  }catch(_){ return ''; }
+}
 function pckJobNames(b){
   var lead=String((b&&b.leadPax)||'').trim();
   var ex=((b&&b.passengers)||[]).map(function(p){ return String((p&&p.name)||'').trim(); })
@@ -21092,6 +21125,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
        ท่อนสั้นกว่า 22 ตัวอักษร (เช่น "เปลี่ยนจากเกาะเซลาวา") มักเป็นเรื่องของใบนั้นเอง · คงไว้ในแถว */
     var who={}, first={}, ord=[];
     rows.forEach(function(r, ri){ var seen={};
+      if(r.vsN>1 && r.vsIdx>0) return;   /* §gjPart · ใบเดียวกันหลายแถว ไม่ใช่ "หลายใบ" */
       pckJobNote(r.b,date).forEach(function(x){ if(x.w) return;
         _ntSeg(x.t).forEach(function(sg){ var k=_ntKey(sg); if(k.length<22||seen[k]) return; seen[k]=1;
           if(!who[k]){ who[k]=[]; first[k]=sg; ord.push(k); } who[k].push(ri); }); });
@@ -21108,11 +21142,19 @@ function pckGuideJobSheet(bid, date, rows, vd){
 
   var rowHtml=function(r){
     var b=r.b, pb=ckPaxBreak(r.t.pax), NM=pckJobNames(b);
+    /* §gjPart · แถวของส่วนที่แยกรถ · นับ/ชื่อ/จุดรับ ของส่วนนั้น ไม่ใช่ของทั้งใบ */
+    var _vp=(r.vsN>1 && r.vsPaxBd)?r:null;
+    if(_vp){
+      pb=r.vsPaxBd;
+      NM=pckGjPartNames(NM, r);
+    }
     // §sameBasis · แถวต้องใช้ฐานเดียวกับแถบสรุปและหัวกลุ่ม = เดินทางจริง (จอง − ที่หายไปแล้ว)
     // ถ้ามีคนหาย โชว์ยอดจองเดิมขีดฆ่าไว้ข้างๆ ไกด์จะได้เห็นทั้งสองตัวเลขบนกระดาษ
     var num=function(k){
       var bkd=pb[k]||0;
-      var left=(typeof ckPaxLeft==='function')?ckPaxLeft(b,date,k,bkd):bkd;
+      var left=_vp
+        ? ((typeof ckPaxLeftSlot==='function')?ckPaxLeftSlot(b,date,ckSplitSlot(r.vsp,r.vsIdx),k,bkd):bkd)   /* §gjPart */
+        : ((typeof ckPaxLeft==='function')?ckPaxLeft(b,date,k,bkd):bkd);
       if(left===bkd) return '<td class="num'+(bkd?'':' z')+'">'+bkd+'</td>';
       return '<td class="num"><b>'+left+'</b><s>'+bkd+'</s></td>';
     };
@@ -21136,8 +21178,14 @@ function pckGuideJobSheet(bid, date, rows, vd){
     var area=b.pickupArea||(b.pickupAreaId&&typeof bookingV2GetArea==='function'?((bookingV2GetArea(b.pickupAreaId)||{}).name||''):'')||'';
     var dropOff=pckJobDrop(b, date);                                     // §jobDrop
     var _pl=pckPartLines(b, date, r);                                    // §partOwn · ส่ง/กลับ ของแต่ละจุด
-    var ao=pckJobService(r, date);
-    var _ns=_ntSplit(pckJobNote(b, date)), nt=_ns.nt;   /* §gNoteDup */
+    if(_vp){
+      /* §gjPart · ส่วนแยก = จุดรับ/ห้อง/โซน ของส่วนนั้น · จุดส่งของส่วนนั้นบรรทัดเดียว */
+      if(r._pickHotel!=null){ pickup=r._pickHotel||''; area=r._pickArea||''; room=''; }
+      dropOff=(typeof pckPartDrop==='function')?pckPartDrop(b, date, r.vsp):dropOff;
+      _pl=null;
+    }
+    var ao=(_vp && r.vsIdx>0)?[]:pckJobService(r, date);   /* §gjPart · บริการของใบ พิมพ์แถวแรกแถวเดียว ไม่ให้นับซ้ำ */
+    var _ns=_ntSplit(pckJobNote(b, date, r)), nt=_ns.nt;   /* §gNoteDup */
     return '<tr>'
       +'<td><span class="ck"></span></td>'
       +'<td><span class="vc">'+e(b.voucherRef||b.code||'—')+'</span></td>'
@@ -21275,7 +21323,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
       +'<span class="jsv">AD '+t.ad+J+'CHD '+t.chd+J+'INF '+t.inf+J+'FOC '+t.foc+'</span>'
       +(S.lost>0?('<span class="jwarn">จอง '+S.book+' &middot; หาย '+S.lost+'</span>'):'')
       +((vd&&vd.n)?('<span class="jwarn">ยกเลิกหน้างาน '+vd.n+' ใบ &middot; '+vd.pax+' คน</span>'):'')+'</div>'
-    +'<div class="jsc"><span class="jslab">booking</span><span class="jsv">'+rows.length+'</span>'
+    +'<div class="jsc"><span class="jslab">booking</span><span class="jsv">'+(function(){ var u={}; rows.forEach(function(r){ u[(r.b&&r.b.id)||Math.random()]=1; }); return Object.keys(u).length; })()+'</span>'
       +'<span class="jslab" style="margin-left:5px">รถ</span><span class="jsv">'+Object.keys(vans).length+' คัน</span>'
       +(_nDrop?('<span class="jwarn">&#8627; ส่งจุดอื่น '+_nDrop+' ใบ</span>'):'')
       +(_ovnG.length?('<span class="jwarn">&#8617; รับกลับจากเกาะ '+_ovnG.length+' ใบ</span>'):'')+'</div>'
@@ -21617,7 +21665,7 @@ function pckJobService(r, date){
 }
 // ช่อง Note · เรื่องที่ไกด์ต้องรู้ก่อนถึงเรือ — อาหารพิเศษมาก่อน แล้วค่อยข้อความอิสระ
 //   อาหารเคยอยู่แต่ยอดรวมหัวใบ ซึ่งบอกว่า "มี 2 คน" แต่ไม่บอกว่าคนไหน
-function pckJobNote(b, date){
+function pckJobNote(b, date, r){
   var mm=b.specialMeals||{}, out=[];
   /* §gdVegan (2026-11-23) · ผู้ใช้แจ้ง vc.002/0094 "ใบจองจองวีแกน หน้าเช็คอินวีแกน ใบงานไกด์ขึ้นมังสวิรัติ"
      ของเดิมบวกมังสวิรัติกับวีแกนแล้วเรียกรวมว่า "มังสวิรัติ" · วีแกนไม่ทานไข่ นม เนย · ไกด์กับร้านต้องเห็นแยก */
@@ -21636,8 +21684,9 @@ function pckJobNote(b, date){
   if(al) out.push({w:1, t:'แพ้อาหาร: '+al});
   /* §gvanSplit · ใบนี้แยกขึ้นรถหลายคัน · ตัวหนา เพราะไกด์ต้องรู้ว่าคนกลุ่มนี้
      ไม่ได้มาคันเดียวกันทั้งหมด แม้จะพิมพ์รวมอยู่ใต้หัวคันแรก */
-  var _vs=(typeof ckVanSplitNote==='function')
-    ? ckVanSplitNote((typeof bkOpsRead==='function')?bkOpsRead(b,date):(b.ops||{})) : '';
+  var _vs=(r && r.vsN>1 && r.vsPaxBd && typeof pckGjPartNote==='function') ? pckGjPartNote(r)   /* §gjPart */
+    : ((typeof ckVanSplitNote==='function')
+    ? ckVanSplitNote((typeof bkOpsRead==='function')?bkOpsRead(b,date):(b.ops||{})) : '');
   if(_vs) out.push({w:1, t:_vs});
   var sq=(typeof vanJobsSreqFinal==='function')?(vanJobsSreqFinal(b)||''):((b.notes||'').trim());
   if(sq) out.push({w:0, t:sq});
@@ -22162,7 +22211,17 @@ function pckGuideJobOrder(bid){
     if(!row.bid) return;                       // ยังไม่จัดเรือ = ยังไม่มีใบงาน
     var _vd=pckVoidInfo(b,date,t);
     // §boatSplit · กางก่อนแล้วค่อยกรองตามลำ · ไกด์แต่ละลำจะได้เห็นเฉพาะยอดของลำตัวเอง
-    pckExpandBoatSplits(row, b, date, []).forEach(function(r2){
+    /* §gjPart (2026-12-04) · owner: "บ้านนี้เค้าแยกกันขึ้น คนนึงขึ้น Splash beach คนนึงขึ้น Villa Tuna แต่พอใบงานออก ขึ้นแค่ Splash beach"
+       BK-26120364-DH4B · ส่วนหลัก (EVGENIIA · Splash Beach) รถนอก1 · ส่วนแยก (YEVHEN · Villa Tona) ลุงอ้วน1
+       ของเดิมพิมพ์ใบละแถวใต้คันแรก ด้วยโรงแรมหัวใบ · ตอนนี้กางตามจุดรับแบบเดียวกับหน้าเช็คอิน
+       แต่ละส่วนลงใต้รถของตัวเอง พร้อมชื่อ จำนวนคน จุดรับ และจุดส่งของส่วนนั้น
+       ไม่ซ้อนกับแยกลำ (เหมือนหน้าเช็คอิน) · ใบที่ปิดรายการแล้ว และขากลับค้างเกาะ ไม่กาง */
+    var _bs=pckExpandBoatSplits(row, b, date, []);
+    if(_bs.length===1 && !_vd && !row._ovnBack && typeof pckExpandVanSplits==='function'){
+      var _vs=[]; try{ pckExpandVanSplits(_bs[0], b, date, _vs); }catch(_){ _vs=[]; }
+      if(_vs.length>1) _bs=_vs.map(function(x){ x.bid=x.bid||_bs[0].bid; return x; });
+    }
+    _bs.forEach(function(r2){
       if(!r2.bid) return;
       if(bid!=='all' && r2.bid!==bid) return;
       if(_vd){ var V=voidBy[r2.bid]=(voidBy[r2.bid]||{n:0,pax:0}); V.n++; V.pax+=(r2.bsN?r2.booked:_vd.pax); return; }
