@@ -186,17 +186,38 @@
   // §agentUI · a real photo per destination: Love Andaman's own, from loveandaman.com, kept in agent/img/ (768px). Picked by the
   // route's family, else by its name; a route with neither gets the drawn sea scene above.
   var PHOTO_BASE = 'img/';
+  // §agentPhotoPool · several photos per destination; each trip on the page gets one no other trip on the page uses
+  // (first free photo of its destination, in the order the trips are listed). None left: the drawn sea scene.
   var PHOTOS = {
-    similan: 'similan.jpg', surin: 'surin.jpg', phiphi: 'phiphi.webp', whaleshark: 'whaleshark-boat.jpg', krabi: 'krabi.jpg', selava: 'selava.jpg', nyaung: 'nyaung.jpg',
+    similan: ['similan.jpg', 'similan-2.jpg', 'similan-3.jpg', 'similan-5.jpg', 'similan-6.jpg', 'similan-4.jpg'],
+    surin: ['surin.jpg', 'surin-2.jpg', 'surin-3.jpg', 'surin-4.jpg', 'surin-5.jpg'],
+    phiphi: ['phiphi.webp', 'phiphi-2.jpg', 'phiphi-3.jpg', 'phiphi-4.jpg', 'phiphi-5.jpg'],
+    whaleshark: ['whaleshark-boat.jpg'],
+    krabi: ['krabi.jpg', 'krabi-2.jpg', 'krabi-3.jpg', 'krabi-4.jpg'],
+    selava: ['selava.jpg', 'selava-2.jpg'],
+    nyaung: ['nyaung.jpg', 'nyaung-2.jpg'],
   };
   var PHOTO_WORDS = [[/maiton|whale/i, 'whaleshark'], [/similan/i, 'similan'], [/surin/i, 'surin'], [/se ?la ?va/i, 'selava'], [/nyaung/i, 'nyaung'],
     [/krabi|phang ?nga|james bond/i, 'krabi'], [/phi ?phi|bamboo|maya/i, 'phiphi']];
+  function photoFamily(r) {
+    if (r.family_id && PHOTOS[r.family_id]) return r.family_id;
+    for (var i = 0; i < PHOTO_WORDS.length; i++) if (PHOTO_WORDS[i][0].test(r.name || '')) return PHOTO_WORDS[i][1];
+    return '';
+  }
+  var photoCache = { routes: null, map: {} };
   function photoFor(r) {
     if (!r) return '';
-    var fam = r.family_id && PHOTOS[r.family_id] ? r.family_id : '';
-    for (var i = 0; !fam && i < PHOTO_WORDS.length; i++) if (PHOTO_WORDS[i][0].test(r.name || '')) fam = PHOTO_WORDS[i][1];
-    return fam ? PHOTO_BASE + PHOTOS[fam] : '';
+    if (photoCache.routes !== S.routes) {
+      var used = {}, map = {};
+      (S.routes || []).forEach(function (x) {
+        var pool = PHOTOS[photoFamily(x)] || [];
+        for (var i = 0; i < pool.length; i++) if (!used[pool[i]]) { used[pool[i]] = 1; map[x.id] = PHOTO_BASE + pool[i]; break; }
+      });
+      photoCache = { routes: S.routes, map: map };
+    }
+    return photoCache.map[r.id] || '';
   }
+
 
   var S = { unit: {}, unitKey: '', me: null, routes: [], route: null, month: null, view: 'month', anchor: null, rFrom: null, rTo: null, onlyOpen: false, loaded: {}, days: {}, daysLoading: false, date: null, pax: {}, mode: 'hotel', areas: {}, quote: null, quoteErr: null, busy: false, done: null, tab: 'book', loginMsg: '' };
   PAX.forEach(function (p) { S.pax[p.key] = p.def; });
