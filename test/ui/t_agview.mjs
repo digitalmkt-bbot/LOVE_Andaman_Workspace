@@ -88,4 +88,20 @@ const m5 = await s.page.evaluate(() => [...document.querySelectorAll('.bk-mro-l 
 const oth5 = await s.page.evaluate(() => window.__zzOther);
 if (m5.length === 6 && m5.every(t => oth5.some(n => t.includes(n)))) ok('5b มือถือ · ชื่อจาก LA_AGENT_NAMES'); else fail('5b ' + JSON.stringify(m5));
 await s.close();
+// 6 §bkMroAgFold · owner 2026-12-04 "ควรขึ้นมาเฉพาะของตัวเอง ส่วนของคนอื่นก็เป็น Agent + ให้ user กดดูเอา"
+s = await setup(390, true);
+const f0 = await s.page.evaluate(() => { const C = document.querySelector('.bk-mro-ag'), D = C && C.querySelector('details.bk-mro-agx');
+  return { top: C ? [...C.querySelectorAll(':scope > .bk-mro-pr .nm')].map(x => x.textContent) : [], d: !!D, open: !!(D && D.open), sum: D ? D.querySelector('summary').textContent : '',
+    inside: D ? [...D.querySelectorAll('.bk-mro-pr .nm')].map(x => x.textContent) : [], mine: window.__zzMine, other: window.__zzOther,
+    shot: document.querySelector('.bk-mro-ag').getBoundingClientRect().height }; });
+await s.page.evaluate(() => document.querySelector('.bk-mro-agx summary').click());   // login modal sits on top in the harness await s.page.waitForTimeout(200);
+const id1 = await s.page.evaluate(() => document.querySelector('.bk-mro-agx .bk-mro-pr').getAttribute('data-ag'));
+await s.page.evaluate(() => document.querySelector('.bk-mro-agx .bk-mro-pr').click()); await s.page.waitForTimeout(800);
+const f1 = await s.page.evaluate(id => { const D = document.querySelector('details.bk-mro-agx'); return { open: !!(D && D.open), on: !!document.querySelector('.bk-mro-agx .bk-mro-pr.on[data-ag="' + id + '"]') }; }, id1);
+if (f0.d && !f0.open && f0.top.length === 3 && f0.top.every(t => f0.mine.some(n => t.includes(n))) && /\+3/.test(f0.sum)
+    && f0.inside.length === 3 && f0.inside.every(t => f0.other.some(n => t.includes(n))) && f1.open && f1.on)
+  ok('6 มือถือ · การ์ด Agents โชว์ของฉัน 3 · Agent อื่น +3 พับไว้ · กางแล้วเลือกได้ และยังกางอยู่หลังวาดใหม่');
+else fail('6 ' + JSON.stringify({ f0, f1 }));
+if (s.errors.length) fail('6 errors ' + s.errors.join(' | '));
+await s.close();
 console.log(bad ? `\n  ${bad} FAILED` : '\n  all passed'); process.exit(bad ? 1 : 0);
