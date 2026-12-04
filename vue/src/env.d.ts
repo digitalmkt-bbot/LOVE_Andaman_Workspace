@@ -57,7 +57,7 @@ interface Window {
       as legacy's does; it shows the files through laOpsAttachments (no data read from the browser's stores) */
   laSlipView?: (list: { id: string; name: string; mime: string }[], title: string, i: number) => void;
   /** 04-data-core.js · the UI's Thai → current-language text (a word the voucher prints in the staff's language) */
-  laT?: (th: string) => string;
+  laT?: (th: string, ctx?: string) => string;
   /** 01-auth-sync.js · the pier a pier login is tied to ('' = none) · §pierScope, sent as ?pier= where legacy filters by it */
   laMyPier?: () => string;
   /** js/booking/bookingV2RenderTab2.js · legacy By trip; Vue only reads its stylesheet text from it (core/legacyCss.ts, §vue7a) */
@@ -94,6 +94,10 @@ interface Window {
   LA_LOGO_TAB?: string;
   /** 08-app.js · the full Love Andaman logo (a data URL) · §vue7l: the invoice document draws it in its head and Stamp box, as acctInvoiceDocHtml */
   LA_LOGO_FULL?: string;
+  /** 08-app.js · each route's code on the van bills (PP / PB / MT / SM / SR) · §vueD4: the day-detail popup's Copy for LINE text names the routes by it, as legacy _ddLineCode */
+  VB_CODE?: Record<string, { c: string; col?: string }>;
+  /** legacy's small toast, when a page defines it (04-data-core.js only calls it if it exists) · §vueD4: Copy for LINE says it copied, as legacy's does */
+  flShowToast?: (msg: string) => void;
   /** 08-app.js · legacy's invoice print rules; Vue only reads its stylesheet text from it (core/legacyCss.ts docPrintCss, §vue7l) */
   _acctInjectPrintCSS?: (...args: unknown[]) => unknown;
   laAskSheet?: (o: { title: string; body: string; okLabel: string; color?: string; noLabel?: string; cancelLabel?: string; onYes: () => void; onNo?: () => void; onCancel?: () => void }) => void;

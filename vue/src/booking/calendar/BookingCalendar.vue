@@ -25,6 +25,7 @@ import { useBookingForm } from '../stores/useBookingForm';
 import { cxwBanner, cxwRowOf } from '../cancellations/cancellations';
 import { useCancellations } from '../stores/useCancellations';
 import { t as tr } from '../../core/i18n';
+import { takeBookingOpen } from '../../core/handoff';
 
 /* tabs not in Vue yet open legacy Booking at that tab (§vue7a: none left · By trip · date is the Vue tab) */
 const LEGACY_TABS: { k: string; label: string }[] = [];
@@ -34,6 +35,15 @@ function openLegacyTab(tab: string) {
 import type { CalendarDay } from './types';
 
 const ui = useBookingUi();
+/* §vueD3 · opened from the Dashboard (Vue): By trip on a day (and programme), or a booking's detail (core/handoff.ts) */
+{
+  const go = takeBookingOpen();
+  if (go) {
+    ui.formOpen = false;
+    if (go.id) ui.detailId = go.id;
+    else if (go.date) { ui.detailId = null; ui.routeId = go.route ?? null; ui.date = go.date; ui.tab = 'bytrip'; }
+  }
+}
 /* §cxWhy · the count on the Cancellations tab (legacy cxwTabBadge, every tab) and the red bar on that tab (cxwBanner) */
 const cx = useCancellations();
 const cxBar = computed(() => cxwBanner(cx.cxw));

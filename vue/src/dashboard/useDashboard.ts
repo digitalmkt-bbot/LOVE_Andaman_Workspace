@@ -3,11 +3,30 @@
    GET /v1/dashboard?date=D-1&mode=day                                    yesterday, bare: its booked seats only (§vueD2)
    GET /v1/bookings/daily-counts?from=D-59&to=D                           bookings and pax made per day (header chip, Bookings / day)
    GET /operations/deployments?from=D&to=D                                the boats out, in Boat Operation's order (§vueD1b)
-   GET /v1/routes · GET /v1/boats                                         names, piers, colours, each boat's own seats */
+   GET /v1/routes · GET /v1/boats                                         names, piers, colours, each boat's own seats
+   §vueD3 · Seats available:
+   GET /v1/dashboard?date=YYYY-MM-01&mode=month[&family=]                 the calendar's month (and today's, for the footer)
+   GET /v1/route-families · /v1/routes?from=D&to=D · /v1/availability?from=D&to=D · /v1/weather-closures?from=D&to=D
+   GET /operations/by-trip?date=D (marine) and &land=true                 the programmes view of one day
+   §vueD4 · Live bookings and the day-detail popup:
+   GET /v1/bookings/recent?created_from=T-29&created_to=T&source=all&limit=200&view=lite   the newest page (T = today)
+   GET /v1/bookings/recent?created_from=D&created_to=D&source=b2c|b2b&view=lite           the day's rows and summary per side, every page
+   GET /v1/agents                                                          the agents' names and colours
+   GET /v1/dashboard/day-detail?from=&to= · /v1/bookings/recent over the range           the popup, while it is open */
 import { defineStore } from 'pinia';
 import { api, todayTh } from '../core/api';
 import { shiftDay, type CatRoute, type DashDeployment } from './dashboard';
 import type { DayWithSeries, OvMode } from './overview';
+import type { SeatMonth } from './seats';
+import type { AgentInfo, FeedPage, FeedSummary, LiteBooking, Side } from './live';
+import { ddRows, rgOf, type DdAnswer, type DdRow, type DdSide, type LiteBookingDd, type Rg } from './dayDetail';
+import type { AvailRow, ByTripRoute, FamilyInfo, RouteInfo } from '../booking/bytrip/types';
+
+/** one day of the programmes view */
+export interface ProgDay { routes: RouteInfo[]; avail: AvailRow[]; wx: string[]; trips: ByTripRoute[] }
+/** legacy's per-browser choice of view (localStorage la_dash_calview), shared with the legacy Dashboard */
+const CALVIEW_KEY = 'la_dash_calview';
+function readCalView(): 'cal' | 'prog' { try { return localStorage.getItem(CALVIEW_KEY) === 'prog' ? 'prog' : 'cal'; } catch { return 'cal'; } }
 
 type State = 'idle' | 'loading' | 'ready' | 'failed';
 type Counts = Record<string, { bk: number; pax: number }>;
@@ -29,6 +48,34 @@ export const useDashboard = defineStore('dashboard', {
     /** Bookings overview period (legacy window._dashBkMode) and Bookings / day range (window._dashBkDayRange) */
     ovMode: 'day' as OvMode,
     bdRange: 7 as 7 | 30,
+    /** §vueD3 · Seats available: the view, the month on the calendar (legacy _dashCalMonth, '' = the Dashboard day's), the programme chip
+        (_dashCalFam), the programmes view's own day (_dashProgDate, '' = the Dashboard day), pier (_dashProgPier) and families opened by hand */
+    calView: readCalView(),
+    calMonth: '',
+    calFam: '',
+    progDate: '',
+    progPier: 'all',
+    progOpen: {} as Record<string, boolean>,
+    /** 'YYYY-MM|family' → the month answer · status by the same key */
+    months: {} as Record<string, SeatMonth>,
+    monthStatus: {} as Record<string, State>,
+    families: null as FamilyInfo[] | null,
+    progDays: {} as Record<string, ProgDay>,
+    progStatus: {} as Record<string, State>,
+    /** §vueD4 · Live bookings: the newest page of the last 30 days, the picked day's rows and summary per side, the agents' names and colours */
+    feedNewest: [] as LiteBooking[],
+    feedAt: 0,
+    feedDays: {} as Record<string, Partial<Record<Side, { rows: LiteBooking[]; summary: FeedSummary | null }>>>,
+    agents: null as Record<string, AgentInfo> | null,
+    /** §vueD4 · the day-detail popup: open, the side picked, its range (legacy _ddFrom/_ddTo), "show all" and the answers by 'from|to' */
+    ddOpen: false,
+    ddSide: 'b2b' as DdSide,
+    ddFrom: '',
+    ddTo: '',
+    ddShowAll: false,
+    ddAnswers: {} as Record<string, DdAnswer>,
+    ddLists: {} as Record<string, LiteBookingDd[]>,
+    ddLoading: {} as Record<string, boolean>,
   }),
   getters: {
     answer: (s): DayWithSeries | null => s.days[s.date] ?? null,
@@ -38,6 +85,21 @@ export const useDashboard = defineStore('dashboard', {
     yesterday: (s): number | null => s.yBooked[s.date] ?? null,
     dayDeps: (s): DashDeployment[] => s.deps[s.date] ?? [],
     boatNames: (s): Record<string, string> => Object.fromEntries(Object.entries(s.boats ?? {}).map(([id, b]) => [id, b.name])),
+    month: (s): string => s.calMonth || s.date.slice(0, 7),
+    pDate: (s): string => s.progDate || s.date,
+    ddRg: (s): Rg => rgOf(s.ddFrom || s.date, s.ddTo || s.date),
+    ddAnswer(): DdAnswer | null { const r = this.ddRg; return this.ddAnswers[r.from + '|' + r.to] ?? null; },
+    /** every booking read this visit: the newest page, each day's pages, the popup's ranges (de-duplicated by feedRows) */
+    feedPool(): LiteBooking[] {
+      const out: LiteBooking[] = [...this.feedNewest];
+      for (const d of Object.values(this.feedDays)) for (const s of ['b2c', 'b2b'] as Side[]) out.push(...(d[s]?.rows ?? []));
+      for (const l of Object.values(this.ddLists)) out.push(...l);
+      return out;
+    },
+    ddRowsNow(): DdRow[] {
+      const r = this.ddRg;
+      return ddRows(this.ddLists[r.from + '|' + r.to] ?? [], r, this.agents ?? {}, this.routes ?? []);
+    },
   },
   actions: {
     setDate(ds: string) {
@@ -87,6 +149,138 @@ export const useDashboard = defineStore('dashboard', {
         }).catch((e) => { console.warn('[laVue] boats failed', e); }));
       }
       await Promise.all(jobs);
+      await Promise.all([this.loadSeats(fresh), this.loadFeed(fresh), this.loadDetail(fresh)]);
+    },
+    /** §vueD4 · the Live bookings cards' reads (legacy bookingV2OpsEnsureDashboard: the newest page of 30 days, the picked day whole) */
+    async loadFeed(fresh = false) {
+      if (!api.enabled()) return;
+      const ds = this.date, today = todayTh();
+      const jobs: Promise<unknown>[] = [];
+      if (fresh || !this.feedAt) {
+        this.feedAt = Date.now();
+        jobs.push(api.get<FeedPage>('/v1/bookings/recent', { created_from: shiftDay(today, -29), created_to: today, source: 'all', limit: 200, view: 'lite' })
+          .then((j) => { this.feedNewest = j?.bookings ?? []; })
+          .catch((e) => { console.warn('[laVue] recent bookings failed', e); }));
+      }
+      for (const side of ['b2c', 'b2b'] as Side[]) {
+        if (!fresh && this.feedDays[ds]?.[side]) continue;
+        jobs.push((async () => {
+          const rows: LiteBooking[] = []; let summary: FeedSummary | null = null, cursor: string | null = null;
+          for (let i = 0; i < 20; i++) {
+            const q: Record<string, unknown> = { created_from: ds, created_to: ds, source: side, limit: 200, view: 'lite' };
+            if (cursor) q.cursor = cursor;
+            const j = await api.get<FeedPage>('/v1/bookings/recent', q);
+            rows.push(...(j?.bookings ?? []));
+            if (j?.summary && !summary) summary = j.summary;
+            cursor = j?.next_cursor || null;
+            if (!cursor) break;
+          }
+          (this.feedDays[ds] ??= {})[side] = { rows, summary };
+        })().catch((e) => { console.warn('[laVue] the day\'s bookings failed', e); }));
+      }
+      if (fresh || !this.agents) {
+        jobs.push(api.get<{ agents?: { id: string; name?: string; code?: string | null; color?: string | null }[] }>('/v1/agents').then((j) => {
+          this.agents = Object.fromEntries((j?.agents ?? []).map((a) => [a.id, { name: a.name, code: a.code ?? null, color: a.color ?? null }]));
+        }).catch((e) => { console.warn('[laVue] agents failed', e); if (!this.agents) this.agents = {}; }));
+      }
+      await Promise.all(jobs);
+    },
+    /** legacy dashOpenDayDetail: always the Dashboard's day, the side the card was clicked on */
+    ddOpenFor(side: DdSide) {
+      this.ddSide = side === 'b2c' ? 'b2c' : 'b2b';
+      this.ddFrom = this.ddTo = this.date; this.ddShowAll = false; this.ddOpen = true;
+      void this.loadDetail();
+    },
+    /** a new range · one day moves the Dashboard's day with it (legacy setDashDate) */
+    ddSet(from: string, to: string) {
+      const r = rgOf(from, to);
+      this.ddFrom = r.from; this.ddTo = r.to; this.ddShowAll = false;
+      if (r.days === 1 && r.from !== this.date) this.setDate(r.from);
+      void this.loadDetail();
+    },
+    ddClose() { this.ddOpen = false; },
+    /** GET /v1/dashboard/day-detail for the range, and the bookings made in it (every page of GET /v1/bookings/recent) */
+    async loadDetail(fresh = false) {
+      if (!api.enabled() || !this.ddOpen) return;
+      const r = this.ddRg, k = r.from + '|' + r.to;
+      if (this.ddLoading[k] || (!fresh && this.ddAnswers[k] && this.ddLists[k])) return;
+      this.ddLoading[k] = true;
+      try {
+        await Promise.all([
+          api.get<DdAnswer>('/v1/dashboard/day-detail', { from: r.from, to: r.to }).then((j) => { if (j && j.b2c && j.b2b) this.ddAnswers[k] = j; })
+            .catch((e) => { api.fail('Dashboard data did not load', e); }),
+          (async () => {
+            const rows: LiteBookingDd[] = []; let cursor: string | null = null;
+            for (let i = 0; i < 50; i++) {
+              const q: Record<string, unknown> = { created_from: r.from, created_to: r.to, source: 'all', limit: 200, view: 'lite' };
+              if (cursor) q.cursor = cursor;
+              const j = await api.get<{ bookings?: LiteBookingDd[]; next_cursor?: string | null }>('/v1/bookings/recent', q);
+              rows.push(...(j?.bookings ?? []));
+              cursor = j?.next_cursor || null;
+              if (!cursor) break;
+            }
+            this.ddLists[k] = rows;
+          })().catch((e) => { console.warn('[laVue] day-detail bookings failed', e); }),
+        ]);
+      } finally { this.ddLoading[k] = false; }
+    },
+    setCalView(v: 'cal' | 'prog') {
+      this.calView = v === 'prog' ? 'prog' : 'cal';
+      try { localStorage.setItem(CALVIEW_KEY, this.calView); } catch { /* private mode */ }
+      void this.loadSeats();
+    },
+    /** §vueD3 · what the Seats available card needs for its view: the month on screen and today's (the footer), or the programmes day */
+    async loadSeats(fresh = false) {
+      if (!api.enabled()) return;
+      const jobs: Promise<unknown>[] = [];
+      if (fresh || !this.families) {
+        jobs.push(api.get<{ families?: FamilyInfo[] }>('/v1/route-families').then((j) => { this.families = j?.families ?? []; })
+          .catch((e) => { console.warn('[laVue] route families failed', e); if (!this.families) this.families = []; }));
+      }
+      if (this.calView === 'cal') {
+        const today = todayTh();
+        for (const m of [...new Set([this.month, today.slice(0, 7)])]) jobs.push(this.loadMonth(m, this.calFam, fresh));
+      } else {
+        jobs.push(this.loadProg(this.pDate, fresh));
+      }
+      await Promise.all(jobs);
+    },
+    async loadMonth(month: string, fam: string, fresh = false) {
+      const k = month + '|' + fam;
+      if ((!fresh && this.months[k]) || this.monthStatus[k] === 'loading') return;
+      this.monthStatus[k] = 'loading';
+      const q: Record<string, string> = { date: month + '-01', mode: 'month' };
+      if (fam) q.family = fam;
+      try {
+        const j = await api.get<SeatMonth>('/v1/dashboard', q);
+        if (!j || !Array.isArray(j.days)) throw new Error('invalid dashboard month response');
+        this.months[k] = j; this.monthStatus[k] = 'ready';
+      } catch (e) {
+        this.monthStatus[k] = this.months[k] ? 'ready' : 'failed';
+        api.fail('Dashboard data did not load', e);
+      }
+    },
+    async loadProg(ds: string, fresh = false) {
+      if ((!fresh && this.progDays[ds]) || this.progStatus[ds] === 'loading') return;
+      this.progStatus[ds] = 'loading';
+      try {
+        const [rt, av, wx, sea, land] = await Promise.all([
+          api.get<{ routes?: RouteInfo[] }>('/v1/routes', { from: ds, to: ds }),
+          api.get<{ days?: AvailRow[] }>('/v1/availability', { from: ds, to: ds }),
+          api.get<{ weather_closures?: { route_id: string; service_date: string; reopened_at?: string | null }[] }>('/v1/weather-closures', { from: ds, to: ds }).catch(() => null),
+          api.get<{ routes?: ByTripRoute[] }>('/operations/by-trip', { date: ds }).catch(() => null),
+          api.get<{ routes?: ByTripRoute[] }>('/operations/by-trip', { date: ds, land: 'true' }).catch(() => null),
+        ]);
+        this.progDays[ds] = {
+          routes: rt?.routes ?? [], avail: (av?.days ?? []).filter((a) => a.service_date === ds),
+          wx: (wx?.weather_closures ?? []).filter((c) => c && c.service_date === ds && !c.reopened_at).map((c) => c.route_id),
+          trips: [...(sea?.routes ?? []), ...(land?.routes ?? [])],
+        };
+        this.progStatus[ds] = 'ready';
+      } catch (e) {
+        this.progStatus[ds] = this.progDays[ds] ? 'ready' : 'failed';
+        api.fail('Dashboard data did not load', e);
+      }
     },
   },
 });
