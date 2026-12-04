@@ -69,7 +69,9 @@
     var at = stampNow(), drawn = sigOf(fam, rst), clone = null;
     try{ clone = { fam: JSON.parse(JSON.stringify(fam)), rst: JSON.parse(JSON.stringify(rst)) }; }catch(_){}
     VP[date] = { stamp: -1, programmes: null, busy: true };
-    O.get('/v1/van-checkin', { date: date, programmes: 1 }).then(function(j){
+    /* §vckOneRead · ride the sheet's own read of the day (74-ops-van-checkin.js) when there is one: one GET, not two */
+    var one = null; try{ one = O.vanCheckin && typeof O.vanCheckin.shared === 'function' ? O.vanCheckin.shared(date) : null; }catch(_){ one = null; }
+    (one ? one.catch(function(){ return O.get('/v1/van-checkin', { date: date, programmes: 1 }); }) : O.get('/v1/van-checkin', { date: date, programmes: 1 })).then(function(j){
       var progs = (j && j.programmes) || [];
       VP[date] = { stamp: at, programmes: progs, busy: false };
       var differs = true;

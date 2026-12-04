@@ -136,12 +136,16 @@
   }
 
   /* ── 4 · calendar: the lock badge of a day ── */
+  /* §calOneRepaint (2026-12-04) · this ran once per calendar cell (~31) with a NEW callback each time, and laOps.srv.read keeps
+     every distinct callback: when the month answer landed the whole Booking page was drawn ~32 times in a row (~0.4 s frozen,
+     owner: "กด Booking แอบหน่วง"). One shared callback = one wait = one draw. */
+  function lockRepaint(){
+    if(O.activeView() === 'booking' && !O.busy() && typeof window.bookingV2RenderKeep === 'function') window.bookingV2RenderKeep();
+  }
   wrap('bookingV2DayLockedExact', function(orig, a){
     var date = String(a[0] || ''); if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return undefined;
     var kind = window._bkV2CityTourOnly ? 'land' : 'marine';
-    var j = O.srv.read('cal|' + date.slice(0, 7) + '|' + kind, '/v1/bookings/calendar', { month: date.slice(0, 7), kind: kind }, function(){
-      if(O.activeView() === 'booking' && !O.busy() && typeof window.bookingV2RenderKeep === 'function') window.bookingV2RenderKeep();
-    });
+    var j = O.srv.read('cal|' + date.slice(0, 7) + '|' + kind, '/v1/bookings/calendar', { month: date.slice(0, 7), kind: kind }, lockRepaint);
     if(!j || !Array.isArray(j.days)) return undefined;
     var d = j.days.filter(function(x){ return x && x.date === date; })[0];
     if(!d || d.locked_exact == null) return undefined;
