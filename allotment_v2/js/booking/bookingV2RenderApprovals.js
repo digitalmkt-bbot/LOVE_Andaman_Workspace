@@ -13,7 +13,7 @@ function bookingV2RenderApprovals(){
   const pend=(SB_BOOKINGS||[]).filter(b=>b.status==='pending_approval').filter(_ctLandBk).filter(_pOk);
   const recent=(SB_BOOKINGS||[]).filter(b=>b.approval && b.approval.status && b.approval.status!=='pending').filter(_ctLandBk).filter(_pOk).sort((a,b)=>String(b.approval.approvedAt||'').localeCompare(String(a.approval.approvedAt||''))).slice(0,15);
   const card=(b)=>{
-    const a=sbGetAgent(b.agentId); const ap=b.approval||{};
+    const a=sbGetAgentFor(b); const ap=b.approval||{};
     const hasCap=(ap.over&&ap.over.length)||ap.totOver>0;
     const hasDisc=(ap.discount||0)>0;
     const accent=hasCap?'#A32D2D':'#A05A1A';

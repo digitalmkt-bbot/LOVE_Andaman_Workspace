@@ -1546,7 +1546,7 @@ function _dashBoardData(){
   var unN=0, unB=0, unAg={};
   BK.forEach(function(b){
     if(CXL.indexOf(b.status)>=0||b.status==='pending_approval')return;
-    var a=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null; var pt=a?a.payType:'';
+    var a=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null; var pt=a?a.payType:'';
     if(pt!=='invoice'&&pt!=='proforma')return;
     if(typeof acctBookingPaid==='function'&&acctBookingPaid(b))return;
     if(b.invoiceId)return;
@@ -1559,7 +1559,7 @@ function _dashBoardData(){
   BK.forEach(function(b){ if(!b.agentId||seen[b.agentId])return; seen[b.agentId]=1;
     if(typeof agCreditState!=='function')return;
     var cs=agCreditState(b.agentId); if(!cs||!(cs.limit>0)||!(cs.available<0))return;
-    var a=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+    var a=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
     crL.push({n:(a&&(a.name||a.code))||b.agentId, over:-cs.available});
   });
   crL.sort(function(x,y){ return y.over-x.over; });
@@ -1638,7 +1638,7 @@ function laIsB2C(b){
      หน้า B2B channel ก็ตัดใบพวกนี้ออกด้วยเกณฑ์เดียวกันอยู่แล้ว */
   if(b.channelType==='b2c' || b.b2cChannel || b.agentId==='a_b2c') return true;
   if(!b.agentId) return true;
-  var _a=(typeof sbGetAgent==='function') ? sbGetAgent(b.agentId) : null;
+  var _a=(typeof sbGetAgent==='function') ? sbGetAgentFor(b) : null;
   /* เผื่อบัญชีบ้านถูกสร้างด้วย id อื่น · ในข้อมูลจริงมีรายการเดียวที่เข้าเงื่อนไขนี้ */
   if(_a && (String(_a.code||'').toUpperCase()==='B2C'
             || String(_a.market||'').toLowerCase()==='b2c')) return true;
@@ -1673,7 +1673,7 @@ function laIsInternalBk(b){
   if(!b) return false;
   if(LA_INTERNAL_PURPOSE[b.purpose]) return true;
   if(b.staffId) return true;
-  var a=(typeof sbGetAgent==='function') ? sbGetAgent(b.agentId) : null;
+  var a=(typeof sbGetAgent==='function') ? sbGetAgentFor(b) : null;
   if(!a) return false;
   var m=String(a.market||'').toLowerCase();
   return m==='house' || m==='staff';
@@ -1689,7 +1689,7 @@ function laIsInternalFree(b){ return laIsInternalBk(b) && laBkMoney(b)<=0; }
 function laIsCompanyBk(b){
   if(!b || !b.agentId) return false;
   if(b.agentId==='a_company') return true;
-  var a=(typeof sbGetAgent==='function') ? sbGetAgent(b.agentId) : null;
+  var a=(typeof sbGetAgent==='function') ? sbGetAgentFor(b) : null;
   return !!(a && (a.code==='COMPANY' || a.id==='a_company'));
 }
 function laInternalLabel(b){
@@ -1715,7 +1715,7 @@ function _dashLiveFeedHtml(dx,F,side){
   arr.sort(function(x,y){return y.ts-x.ts;}); arr=arr.slice(0,12);
   var AV=['#E6F1FB|#185FA5','#EEEDFE|#534AB7','#FCEBEB|#A32D2D','#E7F5EC|#0A6B3F','#FAEEDA|#854F0B','#FBEAF0|#993556'];
   var rows='';
-  arr.forEach(function(o,i){ var b=o.b; var a=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null; var nm=a?(a.name||a.code||'Agent'):(b.b2cChannel||'B2C / Walk-in');
+  arr.forEach(function(o,i){ var b=o.b; var a=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null; var nm=a?(a.name||a.code||'Agent'):(b.b2cChannel||'B2C / Walk-in');
     /* §dashV3 · เดิมโชว์ชื่อ "กลุ่มเส้นทาง" (Phi Phi Bamboo) ซึ่งเป็นชื่อย่อของหลาย variant
        ในฟีดสดต้องรู้ว่าใบนี้เป็นรอบไหนจริง ๆ (by Speedboat / - FS / Early OTA) จึงใช้ชื่อเต็ม */
     var t0=(b.trips||[])[0]||{};
@@ -1754,7 +1754,7 @@ function _dashLiveFeedHtml(dx,F,side){
          bookingV2AgentColor จะเดาสีจากจานมาตรฐานให้ถ้าไม่ได้ตั้ง — ในฟีดนี้ไม่เอา
          เพราะสีเดา ๆ เต็มชิปบนการ์ดขาวจะกลบทุกอย่างในแถว และไม่ได้แปลว่าอะไรเลย
          เจ้าที่ยังไม่ได้ตั้งสี ใช้ชิปสีกลาง — พอ User ไปตั้งสีในหน้า By trip ก็ขึ้นเอง */
-      var _ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+      var _ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
       var agc=(_ag&&_ag.color)||'';
       mark='<span class="dv-lvmk" style="background:'+(agc||'#F2EFEA')+';color:'
         +((agc&&typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(agc):'#5f5c56')+'" title="'
@@ -1951,7 +1951,7 @@ function _ddRows(){
         pax:(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0};
     });
     var b2c=laIsB2C(b);
-    var a=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+    var a=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
     out.push({id:b.id, vc:String(b.voucherRef||b.code||b.id||''),
       side:b2c?'b2c':'b2b', agentId:b.agentId||'',
       agent:b2c?'Love Andaman':((a&&(a.name||a.code))||b.agentId||'—'),
@@ -9187,7 +9187,7 @@ function fcCell(b, ds, load, memo){
     c.pax=(load[ds]&&load[ds][b.id])||0;
     if(c.chr){
       try{ var bk=(SB_BOOKINGS||[]).find(function(z){ return z.id===(op.charterBookingId||_chBk); });
-           var a=bk&&bk.agentId&&typeof sbGetAgent==='function'?sbGetAgent(bk.agentId):null;
+           var a=bk&&bk.agentId&&typeof sbGetAgent==='function'?sbGetAgentFor(bk):null;
            c.ag=a?(a.code||a.name||''):((bk&&(bk.voucherRef||bk.code))||''); }catch(_){ c.ag=''; }
     }
     return memo[key]=c;
@@ -9670,7 +9670,7 @@ function bop2SwapOn(routeId, d){
 }
 function bop2SwCanRecord(d){ if(!d || d>TODAY_STR) return false; let x=TODAY_STR; for(let i=0;i<7;i++) x=fmt(addDays(new Date(x+'T12:00:00'),-1)); return d>=x; }
 function bop2SwRef(b){ return (b && (b.voucherRef||b.code||b.id)) || '-'; }
-function bop2SwAgent(b){ const a=(typeof sbGetAgent==='function' && b && b.agentId) ? sbGetAgent(b.agentId) : null; return a ? (a.name||a.code||a.id) : ((b && b.b2cChannel) || 'B2C'); }
+function bop2SwAgent(b){ const a=(typeof sbGetAgent==='function' && b && b.agentId) ? sbGetAgentFor(b) : null; return a ? (a.name||a.code||a.id) : ((b && b.b2cChannel) || 'B2C'); }
 /* บุคกิ้งบนเรือเดิมวันนั้น · ใบที่จัดลงลำนี้ + ใบของเส้นทางนี้ที่ยังไม่ได้จัดลำ */
 function bop2SwBookings(d, routeId, fromId){
   const out=[];
@@ -11993,7 +11993,7 @@ function salesPaxAgg(ym){
   const bySales = {}, byAgent = {}, focBySales = {}, focByAgent = {};
   (typeof SB_BOOKINGS!=='undefined' ? SB_BOOKINGS : []).forEach(b=>{
     if(_SB_CXL.includes(b.status)) return;
-    const ag = (typeof sbGetAgent==='function') ? sbGetAgent(b.agentId) : null;
+    const ag = (typeof sbGetAgent==='function') ? sbGetAgentFor(b) : null;
     const sid = ag ? ag.sales : null;
     (b.trips||[]).forEach(t=>{
       if(_ymOf(t.date)!==ym) return;
@@ -12360,7 +12360,7 @@ function getBookingsForRouteDate(routeId, dateStr){
             pax,
             voucherRef: bk.voucherRef || '',
             status: bk.status,
-            agentName: bk.agentId ? (sbGetAgent(bk.agentId)?.name || bk.agentId) : '—'
+            agentName: bk.agentId ? (sbGetAgentFor(bk)?.name || bk.agentId) : '—'
           });
         }
       });

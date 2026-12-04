@@ -10,7 +10,7 @@ function bookingV2VoucherTicket(bk, esc, part){
   const stLbl=(typeof bookingV2StatusLabel==='function')?bookingV2StatusLabel(st):st;
   const stCol=/cancel|reject/.test(st)?'#C6403F':(/pending/.test(st)?'#DBA02A':CYAN);
 
-  const ag=(bk.agentId&&typeof sbGetAgent==='function')?sbGetAgent(bk.agentId):null;
+  const ag=(bk.agentId&&typeof sbGetAgent==='function')?sbGetAgentFor(bk):null;
   const agTxt=ag?[ag.name,ag.code].filter(Boolean).join(' \u00b7 '):(bk.channelType==='b2c'?'B2C \u00b7 Direct':'Walk-in / Direct');
   // \u00a7b2cBy \u00b7 \u0e1c\u0e39\u0e49\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e43\u0e1a\u0e19\u0e35\u0e49 \u00b7 \u0e43\u0e1a B2C \u0e04\u0e37\u0e2d\u0e0a\u0e37\u0e48\u0e2d\u0e1e\u0e19\u0e31\u0e01\u0e07\u0e32\u0e19\u0e17\u0e35\u0e48\u0e04\u0e35\u0e22\u0e4c\u0e1d\u0e31\u0e48\u0e07 B2C (relSyncB2C \u0e43\u0e2a\u0e48 booked_by_name \u0e25\u0e07 createdBy)
   //   'b2c_sync' \u0e04\u0e37\u0e2d\u0e04\u0e48\u0e32\u0e15\u0e01\u0e04\u0e49\u0e32\u0e07\u0e02\u0e2d\u0e07\u0e43\u0e1a\u0e40\u0e01\u0e48\u0e32\u0e17\u0e35\u0e48\u0e15\u0e49\u0e19\u0e17\u0e32\u0e07\u0e44\u0e21\u0e48\u0e21\u0e35\u0e0a\u0e37\u0e48\u0e2d \u2014 \u0e44\u0e21\u0e48\u0e15\u0e49\u0e2d\u0e07\u0e40\u0e2d\u0e32\u0e02\u0e36\u0e49\u0e19\u0e43\u0e1a

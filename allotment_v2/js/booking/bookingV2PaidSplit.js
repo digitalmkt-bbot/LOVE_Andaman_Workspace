@@ -28,7 +28,7 @@ function bookingV2PaidSplit(bk){
     const paid=lines.reduce((s2,x)=>s2+(Number(x.paymentSnapshot&&x.paymentSnapshot.paid)||0),0);
     return {paid, bal:Math.max(0,tot-paid), order:live.length>1?live.length:0};
   }
-  const a=(typeof sbGetAgent==='function')?sbGetAgent(bk.agentId):null;
+  const a=(typeof sbGetAgent==='function')?sbGetAgentFor(bk):null;
   if(a && a.payType==='proforma'){ const tot=acctBookingTotal(bk); if(tot>0) return {paid:0, bal:tot}; }
   return null;
 }

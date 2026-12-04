@@ -84,6 +84,7 @@
     if('contract_days_left' in s){ o.contractDaysLeft=s.contract_days_left; o.contractExpiring=!!s.contract_expiring; o.contractExpired=!!s.contract_expired; }   // F4: the server's contract clock
     o.opsDetail=true;   // the full record, not a list row (18-ops-contracts hasDetail)
     if(Array.isArray(s.rate_seasons)) o.rateSeasons=seasonsIn(s.rate_seasons);
+    if(Array.isArray(s.former_names)) o.formerNames=s.former_names.map(function(f){ return {name:f.name, until:f.until}; });   // §agFormer · 08-app.js sbGetAgentFor
     /* §targetedWrites · the versions the two whole-list PUTs send back (computed by the server, never edited) */
     if(s.programs_version!=null) o.opsProgramsVersion=+s.programs_version;
     if(s.rate_seasons_version!=null) o.opsSeasonsVersion=+s.rate_seasons_version;
@@ -173,6 +174,27 @@
     if(section==='contracttmpl') return {contract_template_id:nullable(d.contractTemplateId)};
     return null;
   }
+  /* §agFormer (2026-12-04) · เปลี่ยนชื่อ Agent → ถามว่าบุคกิ้งที่จองก่อนวันนี้ให้คงชื่อเดิมไหม (server: keep_old_name, migration 757)
+     ตอบ "คงชื่อเดิม" = บุคกิ้งเก่าแสดงชื่อเก่า บุคกิ้งที่จองตั้งแต่วันนี้แสดงชื่อใหม่ · "เปลี่ยนทุกบุคกิ้ง" = เหมือนเดิม (ทุกใบเป็นชื่อใหม่)
+     ปิดแผ่น = ยังไม่บันทึกอะไร */
+  function renameAsk(a, newName, go){
+    var was=text(a && a.name), now=text(newName);
+    if(!was || !now || was===now) return go(undefined);
+    if(typeof window.laAskSheet!=='function') return go(true);
+    window.laAskSheet({ title:'เปลี่ยนชื่อ Agent',
+      body:'"'+was+'"  →  "'+now+'"\n\nบุคกิ้งที่จองก่อนวันนี้ ให้แสดงชื่อเดิม "'+was+'" ต่อไปไหม?\nบุคกิ้งที่จองตั้งแต่วันนี้จะเป็นชื่อใหม่',
+      okLabel:'คงชื่อเดิมในบุคกิ้งเก่า', noLabel:'เปลี่ยนทุกบุคกิ้ง', cancelLabel:'ยกเลิก ยังไม่บันทึก', color:'#15396B',
+      onYes:function(){ go(true); }, onNo:function(){ go(false); } });
+  }
+  /* §agFormer · × on a former-name chip (agFormerNamesHtml): DELETE /v1/agents/{id}/former-names/{until} */
+  window.agFormerRemove=function(id, until){
+    if(typeof window.laGuardEdit==='function' && !window.laGuardEdit('sales')) return;
+    var a=current(id), f=a&&(a.formerNames||[]).find(function(x){ return x.until===until; }); if(!f) return;
+    var go=function(){ return write('DELETE','/v1/agents/'+enc(id)+'/former-names/'+enc(until)).then(function(row){ refreshAfter(id,row); },function(e){ fail('Could not remove the former name',e); }); };
+    if(typeof window.laAskSheet!=='function') return go();
+    window.laAskSheet({ title:'เอาชื่อเดิมออก?', body:'บุคกิ้งที่จองก่อนวันที่นี้จะแสดงชื่อปัจจุบัน "'+text(a.name)+'" แทน "'+f.name+'"',
+      okLabel:'เอาออก', noLabel:'ไม่ใช่', onYes:go });
+  };
   function refreshAfter(id,response){
     var a=applyResponse(id,response); redraw(a.id); if(O.wrote) O.wrote('agents'); return a;
   }
@@ -186,6 +208,11 @@
     if(section==='programs'){ method='PUT'; path+='/programs'; body=withVersion({programs:programsBody(d.programPeriods)},a.opsProgramsVersion); }
     if(section==='ratetype'){ method='PUT'; path+='/rate-type'; body={rate_type_id:nullable(d.rateTypeId)}; }
     if(!body) return;
+    if(section==='company' && body.name && text(body.name)!==text(a.name)){   // §agFormer
+      return renameAsk(a, body.name, function(keep){ body.keep_old_name=!!keep; sendEdit(); });
+    }
+    return sendEdit();
+    function sendEdit(){
     return write(method,path,body).catch(function(e){
       /* legacy keeps the programmes the new rate does not price (booking them stays blocked until it does); removing them is the
          choice. So Cancel is "keep them", not "abandon the change": the rate type is changed either way. */
@@ -195,6 +222,7 @@
       }
       throw e;
     }).then(function(row){ refreshAfter(id,row); if(typeof agEditClose==='function') agEditClose(); },function(e){ return fail('Could not save agent',e); });
+    }
   }
 
   /* w5-e: legacy's own Thai confirm (agCreateSubmit), filled from the server's 409 message ('An agent with a similar name exists: NAME (CODE). Send create_anyway…') */
@@ -252,7 +280,12 @@
     _agCell=null;
     if(JSON.stringify(old)===JSON.stringify(v)){ if(typeof agRenderTable==='function') agRenderTable(); return; }
     var req=fieldRequest(a,col.k,v);
-    return write(req.method,req.path,req.body).then(function(row){ refreshAfter(a.id,row); },function(e){ fail('Could not save agent cell',e); try{ if(typeof agRenderTable==='function') agRenderTable(); }catch(_){} });
+    var sendCell=function(){ return write(req.method,req.path,req.body).then(function(row){ refreshAfter(a.id,row); },function(e){ fail('Could not save agent cell',e); try{ if(typeof agRenderTable==='function') agRenderTable(); }catch(_){} }); };
+    if(col.k==='name' && text(v) && text(v)!==text(a.name)){   // §agFormer · the table's name cell asks too
+      try{ if(typeof agRenderTable==='function') agRenderTable(); }catch(_){}
+      return renameAsk(a, v, function(keep){ req.body.keep_old_name=!!keep; sendCell(); });
+    }
+    return sendCell();
   }
   function tablePrograms(id){
     if(!enabled()) return legacyTblProgramsOpen.apply(this,arguments);

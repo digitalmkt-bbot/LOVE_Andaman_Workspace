@@ -5,7 +5,7 @@ function bookingV2RowPayAction(bkId){
     alert('No permission to view payment details. Contact an admin.'); return;
   }
   const bk=(SB_BOOKINGS||[]).find(x=>x.id===bkId); if(!bk) return;
-  const a=(typeof sbGetAgent==='function')?sbGetAgent(bk.agentId):null;
+  const a=(typeof sbGetAgent==='function')?sbGetAgentFor(bk):null;
   const inv=acctBookingInvoice(bk.id);
   const fmt=n=>'฿'+Math.round(n||0).toLocaleString();
   const isPF=a&&a.payType==='proforma';

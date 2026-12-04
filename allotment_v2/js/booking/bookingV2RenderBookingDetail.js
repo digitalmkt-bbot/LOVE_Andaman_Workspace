@@ -23,7 +23,7 @@ function bookingV2RenderBookingDetail(){
   const focPending = foc?.status === 'pending';
 
   // Agent info lookup
-  const agent = bk.agentId ? sbGetAgent(bk.agentId) : null;
+  const agent = bk.agentId ? sbGetAgentFor(bk) : null;
   const rt = bk.rateTypeRef ? SB_RATE_TYPES.find(r=>r.id===bk.rateTypeRef) : null;
   const b2c = bk.b2cChannel ? sbGetB2C(bk.b2cChannel) : null;
   // History timeline (audit trail) · falls back to rebook for bookings created before history logging

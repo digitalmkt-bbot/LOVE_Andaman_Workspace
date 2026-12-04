@@ -1,7 +1,7 @@
 function bookingV2CancelModal(bookingId){
   const bk=(SB_BOOKINGS||[]).find(b=>b.id===bookingId); if(!bk) return;
   const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  const a=(typeof sbGetAgent==='function')?sbGetAgent(bk.agentId):null;
+  const a=(typeof sbGetAgent==='function')?sbGetAgentFor(bk):null;
   const total=(typeof acctBookingTotal==='function')?acctBookingTotal(bk):(bk.total||0);
   const policy=(a&&a.bookingChannel&&a.bookingChannel.cancelPolicy)||'';
   const fmt=n=>'฿'+Math.round(n||0).toLocaleString();

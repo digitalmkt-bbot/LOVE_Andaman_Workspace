@@ -17,7 +17,7 @@ function bookingV2SalesView(){
 function bookingV2SalesMine(bk){
   try{
     if(!bk || !bk.agentId) return false;
-    const ag=(typeof sbGetAgent==='function')?sbGetAgent(bk.agentId):null;
+    const ag=(typeof sbGetAgent==='function')?sbGetAgentFor(bk):null;
     const my=(typeof laMySalesId==='function')?laMySalesId():null;
     return !!(ag && my && ag.sales===my);
   }catch(_){ return false; }
@@ -118,9 +118,9 @@ function bookingV2SalesHead(c){
   /* Notice · ของฉัน */
   const seen={}, it=[];
   mine.filter(x=>x.pend).forEach(x=>{ if(seen['p'+x.bk.id]) return; seen['p'+x.bk.id]=1;
-    it.push(`<div class="bt-nc warn"><span class="i">&#9873;</span><span><b>${laT('รออนุมัติ')}</b> &middot; ${esc(x.bk.voucherRef||x.bk.id)} &middot; ${esc((sbGetAgent(x.bk.agentId)||{}).name||'')}<i>${esc(rnm(x.rid))} &middot; ${x.pax} pax &middot; ${laT('ยังไม่นับในยอดทริป')}</i></span></div>`); });
+    it.push(`<div class="bt-nc warn"><span class="i">&#9873;</span><span><b>${laT('รออนุมัติ')}</b> &middot; ${esc(x.bk.voucherRef||x.bk.id)} &middot; ${esc((sbGetAgentFor(x.bk)||{}).name||'')}<i>${esc(rnm(x.rid))} &middot; ${x.pax} pax &middot; ${laT('ยังไม่นับในยอดทริป')}</i></span></div>`); });
   mine.filter(x=>x.due).forEach(x=>{ if(seen['d'+x.bk.id]) return; seen['d'+x.bk.id]=1;
-    it.push(`<div class="bt-nc warn"><span class="i">&#9888;</span><span><b>${laT('ค้างจ่าย')}</b> &middot; ${esc(x.bk.voucherRef||x.bk.id)} &middot; ${esc((sbGetAgent(x.bk.agentId)||{}).name||'')}<i>${esc(rnm(x.rid))} &middot; ${x.pax} pax</i></span></div>`); });
+    it.push(`<div class="bt-nc warn"><span class="i">&#9888;</span><span><b>${laT('ค้างจ่าย')}</b> &middot; ${esc(x.bk.voucherRef||x.bk.id)} &middot; ${esc((sbGetAgentFor(x.bk)||{}).name||'')}<i>${esc(rnm(x.rid))} &middot; ${x.pax} pax</i></span></div>`); });
   if(!it.length) it.push(`<div class="bt-nc ok"><span class="i">&#10003;</span><span><b>${laT('ไม่มีอะไรค้าง')}</b><i>${laT('ลูกค้าของฉันวันนี้จ่ายครบ ไม่มีใบรออนุมัติ')}</i></span></div>`);
   const notice=`<div class="bt-c bt-notice bt-snotice"><div class="bt-ct">${laT('Notice · ของฉัน')}<span class="sp"></span><span class="bt-cnt">today</span></div><div class="bt-ncb">${it.join('')}</div></div>`;
 

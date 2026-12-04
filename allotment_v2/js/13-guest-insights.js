@@ -96,7 +96,7 @@ function giCollect(){
     var fam=(typeof bookingV2RouteFamily==='function')?bookingV2RouteFamily(t.routeId):null;
     if(_giFam && (!fam || String(fam.id)!==String(_giFam))) return;
     heads+=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0;
-    var ag=(typeof sbGetAgent==='function' && sbGetAgent(b.agentId))?(sbGetAgent(b.agentId).name||''):(b.b2cChannel||'');
+    var ag=(typeof sbGetAgent==='function' && sbGetAgentFor(b))?(sbGetAgentFor(b).name||''):(b.b2cChannel||'');
     var rn=(typeof getRoute==='function' && getRoute(t.routeId))?(getRoute(t.routeId).name||''):'';
     (typeof insBkPax==='function'?insBkPax(b):[]).forEach(function(p){
       var natV=(typeof insEff==='function')?insEff(b.id,p.key,'nat',insNatLabel(p.natCode)):'';

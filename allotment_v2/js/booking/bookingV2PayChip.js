@@ -1,7 +1,7 @@
 // ════ By trip date · per-row payment action (create invoice/PFM · record payment) ════
 function bookingV2PayChip(bk){
   const inv=(typeof acctBookingInvoice==='function')?acctBookingInvoice(bk.id):null;
-  const a=(typeof sbGetAgent==='function')?sbGetAgent(bk.agentId):null;
+  const a=(typeof sbGetAgent==='function')?sbGetAgentFor(bk):null;
   let txt,bg,fg;
   let bd='var(--border)';
   let paidChip='';

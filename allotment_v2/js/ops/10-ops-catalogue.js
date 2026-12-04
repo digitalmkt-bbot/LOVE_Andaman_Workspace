@@ -106,6 +106,7 @@
     put(o, 'color', s.color); put(o, 'payType', payTypeIn(s.pay_type)); put(o, 'creditLimit', s.credit_limit);
     put(o, 'rateTypeId', s.rate_type_id); put(o, 'contractStatus', s.contract_status); put(o, 'contractEnd', s.contract_end);
     // the agent Table's "เครดิต (วัน)" and "Contract Tmpl" columns for every row (UI parity 2026-11-26, H17): the list carries them now
+    if(Array.isArray(s.former_names)) o.formerNames = s.former_names.map(function(f){ return { name: f.name, until: f.until }; });   // §agFormer · 08-app.js sbGetAgentFor
     if('credit_days' in s) o.creditDays = s.credit_days;
     if('contract_template_id' in s) o.contractTemplateId = s.contract_template_id || '';
     if(Array.isArray(s.program_route_ids)){
@@ -211,7 +212,7 @@
       if(window.__laEmbedToken || typeof laSeeOtherAgents !== 'function' || !laSeeOtherAgents()) return;
       if(typeof laSalesScoped === 'function' && !laSalesScoped()) return;
       O.get('/v1/agents', { active: 'all', names: 'all' }).then(function(r){
-        var map = {}; ((r && r.agents) || []).forEach(function(a){ if(a && a.id) map[a.id] = { name: a.name || a.code || a.id, color: a.color || null }; });
+        var map = {}; ((r && r.agents) || []).forEach(function(a){ if(a && a.id) map[a.id] = { name: a.name || a.code || a.id, color: a.color || null, formerNames: Array.isArray(a.former_names) ? a.former_names : [] };   /* §agFormer */ });
         window.LA_AGENT_NAMES = map;
         try{ console.log('[ops] agent names · ' + Object.keys(map).length); }catch(_){}
         var v = document.getElementById('view-booking');

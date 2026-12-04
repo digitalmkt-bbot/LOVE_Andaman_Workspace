@@ -3109,6 +3109,32 @@ let _bkV2LockManageId = null;
 // ── Helpers ──
 function sbGetMarket(mId){return SB_MARKETS.find(m=>m.id===mId);}
 function sbGetAgent(aId){return SB_AGENTS.find(a=>a.id===aId);}
+/* ══ §agFormer (2026-12-04) · ชื่อ Agent ตามวันที่จอง ═════════════════════════════════════════════
+   owner: Agent เปลี่ยนชื่อ · "ของที่ผ่านมาในชื่อเก่าควรอยู่ และชื่อใหม่ที่เพิ่มไปก็ค่อยอัพเดท"
+   server เก็บชื่อเดิมไว้ใน agent.former_names [{name, until}] (operation-backend migration 757) · until = วันแรกที่ใช้ชื่อถัดไป
+   บุคกิ้งแสดงชื่อของช่วงที่ "วันที่จอง" ตกอยู่ (bookingDate, ไม่มีก็ bookedAt/createdAt เป็นวันไทย = กติกาเดียวกับ server saleDayOf)
+   sbGetAgentFor(booking) = sbGetAgent(booking.agentId) แต่ name เป็นชื่อตามวันที่จอง · Agent ที่ไม่เคยเปลี่ยนชื่อได้ object ตัวเดิมเป๊ะ
+   หน้ารวมยอดตาม Agent (dashboard / exec board) ยังใช้ sbGetAgent = ชื่อปัจจุบัน */
+function laSaleDayOf(o){
+  if(!o) return '';
+  var d=String(o.bookingDate||'').slice(0,10); if(/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  var at=o.bookedAt||o.createdAt||''; if(!at) return '';
+  var t=new Date(at); if(isNaN(t.getTime())) return '';
+  try{ return t.toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'}); }catch(_){ return ''; }
+}
+function laAgentNameAt(a, day){
+  var cur=a?(a.name||''):''; var f=a&&a.formerNames;
+  if(!f||!f.length||!day) return cur;
+  var s=f.slice().sort(function(x,y){ return x.until<y.until?-1:x.until>y.until?1:0; });
+  for(var i=0;i<s.length;i++) if(day<s[i].until) return s[i].name;
+  return cur;
+}
+function sbGetAgentFor(o){
+  var a=sbGetAgent(o&&o.agentId);
+  if(!a||!a.formerNames||!a.formerNames.length) return a;
+  var nm=laAgentNameAt(a, laSaleDayOf(o));
+  return nm===a.name ? a : Object.assign({}, a, {name:nm, currentName:a.name});
+}
 function sbGetB2C(cId){return SB_B2C.find(c=>c.id===cId);}
 function sbGetPayment(pId){return SB_PAYMENT_TYPES.find(p=>p.id===pId);}
 function sbFmtTHB(n){return new Intl.NumberFormat('en-US').format(Math.round(n||0));}
@@ -5283,7 +5309,7 @@ function pmapAgentZone(){
     const w=_pmapMetric==='value'?val:cp; if(w<=0)return;
     const ar=(b.pickupAreaId&&typeof bookingV2GetArea==='function')?bookingV2GetArea(b.pickupAreaId):null;
     const zk=(ar&&ar.region)||'';
-    const ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+    const ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
     const key=b.agentId||((b.b2cChannel||b.channelType==='b2c')?'_b2c':('_'+(b.channel||'walkin')));
     const nm=ag?(ag.name||ag.code||key):((b.b2cChannel||b.channelType==='b2c')?'เว็บไซต์ (B2C)':pmChannelName(b.channel));
     if(!AG[key]){ AG[key]={key,name:nm,mk:pmMarket(b),w:0,n:0,pax:0,z:{},zo:[]}; AO.push(key); }
@@ -5765,7 +5791,7 @@ function _rcActiveRows(date){ var rows=[]; SB_BOOKINGS.forEach(function(bk){ if(
   if(bk.schemaVer===2){ (bk.trips||[]).forEach(function(t){ if(t.date===date && _rcRouteOk(t.routeId)) rows.push({bk:bk,t:t,routeId:t.routeId}); }); }
   else if(bk.travelDate===date && _rcRouteOk(bk.programId)){ rows.push({bk:bk,t:null,routeId:bk.programId}); } }); return rows; }
 function _rcRowData(r){ var bk=r.bk,t=r.t; var route=(typeof ROUTES!=='undefined')?ROUTES.find(function(x){return x.id===r.routeId;}):null;
-  var ag=bk.agentId?sbGetAgent(bk.agentId):null;
+  var ag=bk.agentId?sbGetAgentFor(bk):null;
   var agentName=(typeof bookingV2Norm==='function')?bookingV2Norm(bk).agentName:((ag&&ag.name)||'—');
   var pax=t?bookingV2PaxAllTot(t.pax||{}):bookingV2PaxAllTot({ad:(bk.pax&&bk.pax.adult)||0,chd:(bk.pax&&bk.pax.child)||0,inf:(bk.pax&&bk.pax.infant)||0,foc:0});
   var sm=bk.specialMeals||{}, req=[];
@@ -6634,7 +6660,7 @@ function pfmFilterRows(){
   });
 }
 function pfmSetDate(delta){ const d=new Date(_pfmDate+'T12:00:00'); const m=_pfmMode||'daily'; if(m==='week') d.setDate(d.getDate()+delta*7); else if(m==='month') d.setMonth(d.getMonth()+delta); else if(m==='year') d.setFullYear(d.getFullYear()+delta); else d.setDate(d.getDate()+delta); _pfmDate=bookingV2LocalYMD(d); renderDailyPFM(); }
-function pfmIsProforma(bk){ const a=sbGetAgent(bk.agentId); return !!(a && a.payType==='proforma'); }
+function pfmIsProforma(bk){ const a=sbGetAgentFor(bk); return !!(a && a.payType==='proforma'); }
 /* ══ §pfmPrepay (2026-10-02) · เอเยนต์ Invoice (เครดิต) ที่โอนเงินเข้ามาก่อน ══════════
    ที่มา · ผู้ใช้ถามเอง · "Agent เป็น Invoice และมีบางทีเอเยนต์ชอบชำระเงินเข้ามา
    เราจะบันทึกแบบไหน และจะไปอยู่สรุปรายการชำระเงินได้อย่างไร ในหน้า Daily PFM"
@@ -6656,7 +6682,7 @@ function pfmIsProforma(bk){ const a=sbGetAgent(bk.agentId); return !!(a && a.pay
 function pfmIsCreditAgent(a){ return !!(a && (a.payType==='invoice' || a.payType==='credit')); }
 function pfmIsPrepayInv(inv){ return !!(inv && inv.status!=='void' && inv.note==='prepay'); }
 function pfmIsCreditPrepaid(bk){
-  if(!bk || !pfmIsCreditAgent(sbGetAgent(bk.agentId))) return false;
+  if(!bk || !pfmIsCreditAgent(sbGetAgentFor(bk))) return false;
   return pfmIsPrepayInv(acctBookingInvoice(bk.id));
 }
 function pfmInScope(bk){ return pfmIsProforma(bk) || pfmIsCreditPrepaid(bk); }
@@ -6673,7 +6699,7 @@ function pfmPrepayCands(q){
   (SB_BOOKINGS||[]).forEach(b=>{
     if(ACCT_PAID_STATES.includes(b.status)) return;
     if(b.status==='quote' || b.status==='draft') return;
-    const a=sbGetAgent(b.agentId); if(!pfmIsCreditAgent(a)) return;
+    const a=sbGetAgentFor(b); if(!pfmIsCreditAgent(a)) return;
     if(acctBookingInvoice(b.id)) return;
     const tot=pfmPrepayTotal(b); if(!(tot>0)) return;
     const ds=(b.trips||[]).map(t=>t.date||'').filter(Boolean).sort(); const d0=ds[0]||'';
@@ -6880,7 +6906,7 @@ function pfmRecSubmit(){
 function pfmRecModalHTML(){
   const r=_pfmRec; if(!r) return '';
   const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  const b=SB_BOOKINGS.find(x=>x.id===r.bkId)||{}; const a=(typeof sbGetAgent==='function'?sbGetAgent(b.agentId):null);
+  const b=SB_BOOKINGS.find(x=>x.id===r.bkId)||{}; const a=(typeof sbGetAgent==='function'?sbGetAgentFor(b):null);
   const inv=SB_INVOICES.find(i=>i.id===r.invId); const bal=inv?Math.round(acctInvoiceBalance(inv)):((r.prepay&&b.id)?Math.round(pfmPrepayTotal(b)):0);
   const _mac=(typeof _bkV2IsMac==='function')?_bkV2IsMac():true; const _shot=_mac?'Cmd+Shift+4':'Win+Shift+S'; const _paste=_mac?'Cmd+V':'Ctrl+V';
   const mBtn=(v,l)=>`<button onclick="pfmRecSet('method','${v}');document.querySelectorAll('[data-pfmm]').forEach(x=>{x.style.background='#fff';x.style.color='#5F5E5A'});this.style.background='#163d2b';this.style.color='#eafbe0'" data-pfmm="${v}" style="flex:1;background:${r.method===v?'#163d2b':'#fff'};color:${r.method===v?'#eafbe0':'#5F5E5A'};border:0.5px solid #cfcabf;border-radius:8px;padding:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">${l}</button>`;
@@ -7035,7 +7061,7 @@ function pfmEditVoidInvoice(){
 function pfmEditModalHTML(){
   const e=_pfmEdit; if(!e) return '';
   const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  const b=SB_BOOKINGS.find(x=>x.id===e.bkId)||{}; const a=(typeof sbGetAgent==='function'?sbGetAgent(b.agentId):null);
+  const b=SB_BOOKINGS.find(x=>x.id===e.bkId)||{}; const a=(typeof sbGetAgent==='function'?sbGetAgentFor(b):null);
   const inv=SB_INVOICES.find(i=>i.id===e.invId)||{};
   const noPay=!SB_PAYMENTS.some(p=>p.invoiceId===e.invId);
   return `
@@ -7129,7 +7155,7 @@ function renderDailyPFM(){
   let totAmt=0,paidAmt=0,unpaidAmt=0,nUnpaid=0,nAlert=0,nApproved=0;
   const _byDate={}; const _dateOrder=[]; const _prio=[];   // _prio = outstanding items surfaced at top, sorted by nearest travel date
   list.forEach(b=>{
-    const a=sbGetAgent(b.agentId);
+    const a=sbGetAgentFor(b);
     const inv=acctBookingInvoice(b.id);
     const total=acctBookingTotal(b);
     const bal=inv?acctInvoiceBalance(inv):total;
@@ -12772,8 +12798,8 @@ function paAddPaint(keepFocus){
   var opt=function(on,click,t1,t2){ return '<button type="button" class="'+(on?'on':'')+'" onclick="'+click+'"><div class="o1">'+t1+'</div><div class="o2">'+t2+'</div></button>'; };
   var step=function(n,title,body){ return '<div style="display:flex;gap:10px;margin-bottom:12px"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:#16265C;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center">'+n+'</span><div style="flex:1;min-width:0"><div class="lb" style="margin-top:2px">'+title+'</div>'+body+'</div></div>'; };
   /* 1 · ใคร */
-  var list=rows.filter(function(x){ if(!q) return true; var s=((x.b.leadPax||'')+' '+(x.b.voucherRef||'')+' '+(x.b.code||'')+' '+((typeof sbGetAgent==='function'&&sbGetAgent(x.b.agentId))?sbGetAgent(x.b.agentId).name:'')).toLowerCase(); return s.indexOf(q)>=0; })
-    .map(function(x){ var ag=(typeof sbGetAgent==='function')?sbGetAgent(x.b.agentId):null, on=(x.b.id===S.bk);
+  var list=rows.filter(function(x){ if(!q) return true; var s=((x.b.leadPax||'')+' '+(x.b.voucherRef||'')+' '+(x.b.code||'')+' '+((typeof sbGetAgent==='function'&&sbGetAgentFor(x.b))?sbGetAgentFor(x.b).name:'')).toLowerCase(); return s.indexOf(q)>=0; })
+    .map(function(x){ var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(x.b):null, on=(x.b.id===S.bk);
       return '<button type="button" onclick="paAddPick(\''+e(x.b.id)+'\')" style="display:flex;width:100%;text-align:left;gap:8px;align-items:center;border:1.5px solid '+(on?'#0F6E56':'#EEECE6')+';background:'+(on?'#EEF8F3':'#fff')+';border-radius:9px;padding:6px 9px;margin-bottom:4px;font:inherit;font-size:12px;cursor:pointer">'
         +'<b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+e(x.b.leadPax||'—')+'</b>'
         +'<span style="color:#8a8a82;white-space:nowrap">'+e((ag&&ag.name)||'')+' · '+e(x.b.voucherRef||x.b.code||'')+'</span>'
@@ -14340,7 +14366,7 @@ function vckLineData(b,date,kind,gk){
   var O=(typeof bkOpsRead==='function')?bkOpsRead(b,date):(b.ops||{});
   var ck=ckRead(b,date,kind)||{};
   var rt=(typeof getRoute==='function'?getRoute(t.routeId):null)||{};
-  var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+  var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
   var vid=O.vanId; if(gk){ var m=String(gk).split('~'); if(m[0]) vid=m[0]; }
   var v=(typeof vehGet==='function'?vehGet(vid):null)||{};
   /* §vckLine5 · เจ้าของ: "รถบางคันอัพเดททะเบียนรายคัน(รายวัน) แล้วไม่ขึ้นตอน copy" · ทะเบียน/คนขับ/เบอร์ ต้องอ่านจากที่หัวคันอ่าน
@@ -14455,7 +14481,7 @@ function ckRowHtml(r, date, kind, extraHtml){
      เหลือแค่ "ทำไมถึงค้าง" กับปุ่มล้าง · คอลัมน์หน้ายังเหมือนแถวปกติ
      เพราะคนขับต้องเทียบกับใบงานในมือว่าเป็นบรรทัดเดียวกัน */
   if(r.strand){
-    var _sag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+    var _sag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
     var _sagN=_sag?(_sag.name||_sag.code||'—'):(b.channel||'walk-in');
     var _sp0=r.sp||null, _spb=ckPaxBreak(t.pax);
     if(_sp0) _spb={ad:+_sp0.ad||0, chd:+_sp0.chd||0, inf:+_sp0.inf||0, foc:+_sp0.foc||0};
@@ -14482,7 +14508,7 @@ function ckRowHtml(r, date, kind, extraHtml){
   }
   /* §vckSplit · แถวของจุดรับย่อย · โรงแรม/โซน/จำนวนคน เป็นของจุดนั้น ไม่ใช่ของ Lead */
   var _sp=r.sp||null;
-  var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+  var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
   var agName=ag?(ag.name||ag.code||'—'):(b.channel||'walk-in');
   // บล็อกสี agency แบบเดียวกับ By-trip (เต็มช่อง ไม่ใช่ชิปเล็ก) · ใช้สีเดียวกันด้วย
   var agColor=(b.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):((ag&&ag.color)||'#64748B');
@@ -16883,7 +16909,7 @@ function vckSetQ(v){
 function vckQMatch(b, date){
   var q=(_vckQ||'').toLowerCase().trim();
   if(!q) return true;
-  var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+  var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
   var hay=[b.voucherRef, b.code, b.leadPax, b.leadPhone, b.phone, b.customerPhone,
            b.hotelName, b.pickup, b.roomNo, b.roomNumber, b.createdBy,
            ag&&(ag.name||ag.code)].join(' ').toLowerCase();
@@ -17822,7 +17848,7 @@ function renderVanCheckin(){
     var upx=unassigned.reduce(function(s,r){ return s+r.booked; },0);
     warnHtml+='<tr class="ck-warn"><td colspan="17">&#9888; ยังไม่จัดรถ · '+unassigned.length+' booking · '+upx+' pax — จัดรถก่อนถึงเช็คอินได้ &nbsp; <a onclick="nav(document.querySelector(\'[data-view=booking]\'))" style="color:#185FA5;cursor:pointer;text-decoration:none">&rarr; ไปจัดรถ (By-trip)</a></td></tr>';
     unassigned.forEach(function(r){
-      var b=r.b, t=r.t, ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+      var b=r.b, t=r.t, ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
       var agName=ag?(ag.name||ag.code||'—'):(b.channel||'walk-in'), pb=ckPaxBreak(t.pax);
       var agColor=(b.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):((ag&&ag.color)||'#64748B');
       var pa=b.pickupArea||(b.pickupAreaId&&typeof bookingV2GetArea==='function'?((bookingV2GetArea(b.pickupAreaId)||{}).name||''):'')||'';
@@ -18175,7 +18201,7 @@ function pckMoney(b, date){
   var _upDup=bkxPierDupIds(b,date);   /* §exDupPier · อัปเกรดที่ติ๊กเก็บแล้วทั้งที่หน้าท่าเก็บไปแล้ว = เงินก้อนเดียวกับแถวหน้าท่า */
   var upCov=0; ups.forEach(function(u){ var v=+u.sellPrice||0; if(u.collected){ if(_upDup[u.id]) upCov+=v; else upGot+=v; } else upDue+=v; });
   var bal=pckBalOf(b,_ovnBack,cot);   /* §b2cCotBal */
-  var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+  var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
   // §pierPay · เงินที่เก็บหน้าท่าไปแล้ว (bk.pierPayments) หักออกจากยอดค้างทันที
   // fee ไม่เข้า got เพราะไม่ใช่รายได้เรา — เป็นเงินที่ส่งต่อธนาคาร (ดูคอมเมนต์ §pierPay)
   var pierPaid=(typeof pckPaidSum==='function')?pckPaidSum(b,date):0;
@@ -18426,7 +18452,7 @@ var _pckPay=null;
    อ่านจาก agent.vatMode (ตั้งที่หน้า Agent) · include = ราคารวม VAT แล้ว · exclude = ราคา Net + 7%
    ยังไม่ได้ตั้ง = ระบบอื่น (Travel Summary · บิล) นับเป็นไม่มี VAT · บอกตรง ๆ ให้ไปตั้ง · ไม่มี agent (walk-in) = No VAT */
 function pckVatTag(b){
-  var a=(b && b.agentId && typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+  var a=(b && b.agentId && typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
   var m=(a && a.vatMode)||'', nm=a?(a.name||a.code||b.agentId):'ไม่มี Agent';
   var t = m==='include' ? ['vat','VAT','ราคารวม VAT 7% แล้ว']
         : m==='exclude' ? ['vat','VAT','ราคา Net + VAT 7%']
@@ -19548,7 +19574,7 @@ function pckDetailOpen(bkId){
   var b=(SB_BOOKINGS||[]).find(function(x){ return x.id===bkId; }); if(!b) return;
   var t=ckTripOn(b,date); if(!t) return;
   var O=(typeof bkOpsRead==='function')?bkOpsRead(b,date):(b.ops||{});
-  var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+  var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
   var rt=(typeof getRoute==='function'?getRoute(t.routeId):null)||{};
   var veh=O.vanId?((typeof vehGet==='function'?vehGet(O.vanId):null)||{}):null;
   var drv=(O.vanId&&typeof vanJobsDriverInfo==='function')?vanJobsDriverInfo(O.vanId,date):null;
@@ -20514,7 +20540,7 @@ function pckRowHtml(r, date, sheet){
      ตารางแผ่นใหญ่ 16 ช่อง · แบบการ์ด 12 ช่อง · ท้ายแถวเหลือ 5 ช่องเท่ากันทั้งคู่ */
   if(r.strand){
     var _e=ckEsc, _b=r.b, _t=r.t;
-    var _ag=(typeof sbGetAgent==='function')?sbGetAgent(_b.agentId):null;
+    var _ag=(typeof sbGetAgent==='function')?sbGetAgentFor(_b):null;
     var _agN=_ag?(_ag.name||_ag.code||'—'):(_b.channel||'walk-in');
     var _pb=ckPaxBreak(_t.pax);
     var _tm=(r.O&&r.O.pickupTimeFinal)||_t.pickupTime||_t.pickupFinal||'—';
@@ -20545,7 +20571,7 @@ function pckRowHtml(r, date, sheet){
       +_act+'</tr>';
   }
   var e=ckEsc, b=r.b, t=r.t;
-  var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+  var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
   var agName=ag?(ag.name||ag.code||'—'):(b.channel||'walk-in');
   var agColor=(b.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):((ag&&ag.color)||'#64748B');
   var agInk=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(agColor):'#fff';
@@ -24947,7 +24973,7 @@ function tsTripAmount(b, t){
   return +b.total||0;
 }
 function tsPolicyText(b){
-  const ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+  const ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
   const p=ag&&ag.bookingChannel&&ag.bookingChannel.cancelPolicy;
   return p?String(p):'';
 }
@@ -25892,7 +25918,7 @@ function tsSlipPackList(date){
 function _tsSlipPage(r, i, total, seq, date, kicker){
   var e=_docPackEsc, b=r.bk, t=r.trip;
   var R=((typeof getRoute==='function'?getRoute(t.routeId):null)||{});
-  var ag=((typeof sbGetAgent==='function'?sbGetAgent(b.agentId):null)||{});
+  var ag=((typeof sbGetAgent==='function'?sbGetAgentFor(b):null)||{});
   var num=function(n){ return (typeof pckNum==='function')?pckNum(n):String(+n||0); };
   var n=r.imgs.length;
   var grid=(n<=1)?'one':(n===2)?'two':(n<=4)?'four':'many';
@@ -25947,7 +25973,7 @@ function tsPenPackList(date){
 function _tsPenPage(r, i, total, seq, date, kicker){
   var e=_docPackEsc, b=r.bk, t=r.trip, d=r.dec;
   var R=((typeof getRoute==='function'?getRoute(t.routeId):null)||{});
-  var ag=((typeof sbGetAgent==='function'?sbGetAgent(b.agentId):null)||{});
+  var ag=((typeof sbGetAgent==='function'?sbGetAgentFor(b):null)||{});
   var num=function(n){ return (typeof pckNum==='function')?pckNum(n):String(+n||0); };
   var DL={full:'เก็บเต็ม', partial:'เก็บบางส่วน', none:'ไม่ชาร์จ', postpone:'เลื่อนวัน'};
   var res=d ? ((DL[d.decision]||d.decision||'')+(d.decision==='postpone'?'':(' · ฿'+num(d.amount)))) : 'ยังไม่ตัดสิน';
@@ -26488,7 +26514,7 @@ function tsRouteName(id){ var r=(typeof getRoute==='function'?getRoute(id):null)
 // โหมด VAT ของใบนี้ · ตามที่ตั้งไว้ให้ agent · ไม่มี agent (walk-in) = ไม่คิด VAT
 function tsVatMode(b){
   if(!b || !b.agentId) return 'none';
-  var a=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+  var a=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
   var m=(a && a.vatMode) || '';
   return (m==='include' || m==='exclude') ? m : 'none';
 }
@@ -26498,7 +26524,7 @@ function tsVatGap(rows){
   var g={};
   (rows||[]).forEach(function(r){
     var b=r.b; if(!b || !b.agentId) return;
-    var a=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+    var a=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
     if(a && !a.vatMode) g[b.agentId]=(a.name||a.code||b.agentId);
   });
   return Object.keys(g).map(function(k){ return g[k]; });
@@ -27231,7 +27257,7 @@ function drPaint(order, map){
   order.forEach(function(id,i){ if(map[id]) map[id].color=DR_PALETTE[i%DR_PALETTE.length]; });
 }
 function drMarket(b){
-  var ag = (b && b.agentId && typeof sbGetAgent==='function') ? sbGetAgent(b.agentId) : null;
+  var ag = (b && b.agentId && typeof sbGetAgent==='function') ? sbGetAgentFor(b) : null;
   var mid = (ag && ag.market) || '';
   var M = null;
   if(mid && typeof SB_MARKETS!=='undefined' && Array.isArray(SB_MARKETS)){
@@ -27938,7 +27964,7 @@ function drPanePx(D){
   // ตารางผู้โดยสาร
   var body=D.rows.map(function(r){
     var b=r.b, p=drPaxOf(r.t), m=drMarket(b);
-    var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+    var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
     var agName=ag?(ag.name||ag.code||'—'):(b.channel||'walk-in');
     var agC=(b.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'#64748b';
     var R=(typeof getRoute==='function'?getRoute(r.routeId):null)||{};
@@ -28228,7 +28254,7 @@ function drPaneFi(D){
   // ตาม agent
   var AG={}, AO=[];
   D.rows.forEach(function(r){ var b=r.b;
-    var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+    var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
     var key=b.agentId||('_'+(b.channel||'walk-in'));
     var nm=ag?(ag.name||ag.code||key):(b.channel||'Walk-in');
     if(!AG[key]){ AG[key]={k:key,name:nm,color:(b.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'#64748b',
@@ -28807,7 +28833,7 @@ function drMailHTML(D){
     var AG={}, AO=[];
     D.rows.forEach(function(r){
       var b=r.b, p=drPaxOf(r.t), amt=(+r.amount||0), m=drMarket(b);
-      var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+      var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
       var key=b.agentId||('_'+(b.channel||'walk-in'));
       var nm=ag?(ag.name||ag.code||key):drChannelName(b.channel);
       if(!AG[key]){ AG[key]={ k:key, name:nm, mkt:m, n:0, pax:0, rev:0, rt:{}, ro:[] }; AO.push(key); }
@@ -28908,7 +28934,7 @@ function drMailText(D){
   var AG2={}, AO2=[];
   D.rows.forEach(function(r){
     var b=r.b, p=drPaxOf(r.t), amt=(+r.amount||0);
-    var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+    var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
     var key=b.agentId||('_'+(b.channel||'walk-in'));
     var nm=ag?(ag.name||ag.code||key):(({direct:'Walk-in / Direct','walk-in':'Walk-in / Direct',walkin:'Walk-in / Direct',web:'เว็บไซต์ (B2C)',b2c:'เว็บไซต์ (B2C)'})[String(b.channel||'').toLowerCase()]||b.channel||'Walk-in / Direct');
     if(!AG2[key]){ AG2[key]={name:nm,n:0,pax:0,rev:0,rt:{},ro:[]}; AO2.push(key); }
@@ -29739,7 +29765,7 @@ function tsAddSec(rows, date, e, money){
   var nPax=0, nPier=0, nBill=0, nName=0;
   var body=L.map(function(o){
     var b=o.r.b, x=o.x, n=paAddSum(x); nPax+=n;
-    var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+    var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
     var boat=(typeof getBoat==='function'?getBoat(o.r.boat):null)||{};
     var miss=(x.names||[]).filter(function(v){ return !String(v||'').trim(); }).length; nName+=miss;
     var st='';
@@ -29902,7 +29928,7 @@ function renderTravelSum(){
   /* §tsV6 · เคสที่ยังรอตัดสินขึ้นก่อน · sort เสถียร ลำดับเดิมในแต่ละกลุ่มไม่เปลี่ยน · ไม่แตะ issues ตัวจริง */
   issues.slice().sort(function(x,y){ return (x.dec?1:0)-(y.dec?1:0); }).forEach(function(r){
     var b=r.b, id=b.id, dec=r.dec, half=Math.round(r.amount/2);
-    var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+    var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
     var agName=ag?(ag.name||ag.code||'—'):(b.channel||'walk-in');
     var agColor=(b.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'#64748B';
     var agInk=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(agColor):'#fff';
@@ -30006,7 +30032,7 @@ function renderTravelSum(){
       if(!tsScopeKeep(r.t.routeId)) return;
       if(_tsVatF){ var _hv=tsHasVat(b); if(_tsVatF==='vat'?!_hv:_hv) return; }
       nMoved++;
-      var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+      var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
       var agName=ag?(ag.name||ag.code||'—'):(b.channel||'walk-in');
       var agColor=(b.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'#64748B';
       var agInk=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(agColor):'#fff';
@@ -30058,7 +30084,7 @@ function renderTravelSum(){
   var mbody='';
   mRows.forEach(function(m){
     var r=m.r, b=r.b;
-    var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+    var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
     var agName=ag?(ag.name||ag.code||'—'):(b.channel||'walk-in');
     var agColor=(b.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'#64748B';
     var agInk=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(agColor):'#fff';
@@ -30286,7 +30312,7 @@ function renderTravelSum(){
         +(gM.length?(' · <b style="color:var(--pu700)">เลื่อนวันไปแล้ว '+gM.length+' ใบ</b>'):'')+'</span>'
         +'</div></td></tr>';
     }
-    var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+    var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
     var agName=ag?(ag.name||ag.code||'—'):(b.channel||'walk-in');
     var agColor=(b.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'#64748B';
     var agInk=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(agColor):'#fff';
@@ -30902,7 +30928,7 @@ function renderBoatAssign(){
     const boatCards=boats.length?boats.map(x=>{ const ld=baAssignedPax(date,x.boatId); const _cp=laCapOn(x.boat,date); const pct=_cp?Math.min(100,Math.round(ld/_cp*100)):0; return `<div style="background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:9px;padding:8px 11px;min-width:150px"><div style="font-size:12px;font-weight:700;color:#1B2A55">${esc(x.boat.name||x.boatId)}</div><div style="font-size:10px;color:#8a8a82;font-family:'DM Mono',monospace">${ld}/${_cp} pax</div><div style="height:5px;background:#eee;border-radius:3px;overflow:hidden;margin-top:4px"><div style="height:100%;width:${pct}%;background:${ld>_cp?'#A32D2D':'#0F6E56'}"></div></div></div>`; }).join(''):`<div style="font-size:11px;color:#A32D2D">⚠ ยังไม่ assign เรือใน Boat Operation</div>`;
     const tdc='padding:6px 10px;font-size:12px;border-bottom:0.5px solid rgba(0,0,0,.05);vertical-align:middle';
     const bkRows=rows.sort((a,c)=>String(a.b.voucherRef||a.b.id).localeCompare(String(c.b.voucherRef||c.b.id))).map(({b,t})=>{
-      const a=sbGetAgent(b.agentId); const pax=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0;
+      const a=sbGetAgentFor(b); const pax=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0;
       const _O=bkOpsRead(b,date); const up=bkUpgActive(t); const assigned=!!_O.boatId;
       return `<tr style="${assigned?'':'background:#FEF9F2'}">
         <td style="${tdc};font-family:'DM Mono',monospace;color:#444">${esc(b.voucherRef||b.code||b.id)}</td>
@@ -31012,7 +31038,7 @@ function vehDayPopup(id,date){
   let dlbl=date; try{ dlbl=new Date(date+'T12:00:00').toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'}); }catch(_){}
   // trips today for this van
   const jobs=[]; (SB_BOOKINGS||[]).forEach(b=>{ if(['cancelled','rejected','cancelled_weather'].includes(b.status))return; if(bkOpsRead(b,date).vanId!==id)return; (b.trips||[]).forEach(t=>{ if((t.date||'')===date) jobs.push({b,t}); }); });
-  const jrows=jobs.length?jobs.map(x=>{ const a=sbGetAgent(x.b.agentId); const tm=(x.b.ops&&x.b.ops.pickupTimeFinal)||x.t.pickupTime||x.b.pickupTime||'—'; const px=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(x.t.pax||{}):0; return `<div style="display:flex;gap:8px;padding:5px 0;border-top:1px solid #f3f1ea;font-size:11.5px"><span style="font-family:'DM Mono',monospace;color:#185FA5;min-width:50px">${e(tm)}</span><span style="flex:1;min-width:0">${e(x.b.leadPax||x.b.voucherRef||x.b.id)} <span style="color:#8a8a82">· ${e(a?a.name:'')}</span></span><span style="font-family:'DM Mono',monospace">${px} pax</span></div>`; }).join(''):'<div style="font-size:11px;color:#c7c5bb;padding:6px 0">ไม่มีงานวันนี้</div>';
+  const jrows=jobs.length?jobs.map(x=>{ const a=sbGetAgentFor(x.b); const tm=(x.b.ops&&x.b.ops.pickupTimeFinal)||x.t.pickupTime||x.b.pickupTime||'—'; const px=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(x.t.pax||{}):0; return `<div style="display:flex;gap:8px;padding:5px 0;border-top:1px solid #f3f1ea;font-size:11.5px"><span style="font-family:'DM Mono',monospace;color:#185FA5;min-width:50px">${e(tm)}</span><span style="flex:1;min-width:0">${e(x.b.leadPax||x.b.voucherRef||x.b.id)} <span style="color:#8a8a82">· ${e(a?a.name:'')}</span></span><span style="font-family:'DM Mono',monospace">${px} pax</span></div>`; }).join(''):'<div style="font-size:11px;color:#c7c5bb;padding:6px 0">ไม่มีงานวันนี้</div>';
   /* ══ §vehRound · งานวันนี้ของคันนี้ แบ่งเป็นรอบ ══════════════════════════
      รอบไม่ใช่ข้อมูลที่เก็บไว้ · มันคือ "กรุ๊ป" ที่คนจัดรถจับไว้ตอนจัดรถอยู่แล้ว
      ตรงนี้แค่แปลกลับ: กรุ๊ปไหนของคันนี้ในโปรแกรมนี้ คือรอบที่เท่าไหร่
@@ -31564,7 +31590,7 @@ function vehDetailPanel(id, jobsT, today, initials, TYLBL){
   const j=(jobsT&&jobsT[id])||{bk:0,pax:0,list:[]};
   const row=(l,val)=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #f3f1ea;font-size:12.5px"><span style="color:#8a8a82">${l}</span><span style="font-weight:600;color:#1B2A55;text-align:right">${val}</span></div>`;
   const ovs=(v.zoneOverrides||[]).map(o=>`${e(o.zone)} ${e(o.from||'?')}→${e(o.to||'?')}`).join(' · ')||'—';
-  const jobs=(j.list||[]).slice().sort((a,b)=>String((a.b.ops&&a.b.ops.pickupTimeFinal)||a.t.pickupTime||'').localeCompare(String((b.b.ops&&b.b.ops.pickupTimeFinal)||b.t.pickupTime||''))).map(x=>{ const a=sbGetAgent(x.b.agentId); const tm=(x.b.ops&&x.b.ops.pickupTimeFinal)||x.t.pickupTime||x.b.pickupTime||'—'; const pax=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(x.t.pax||{}):0; return `<div style="display:flex;gap:9px;padding:7px 0;border-top:1px solid #f3f1ea;font-size:12px"><span style="font-family:'DM Mono',monospace;color:#185FA5;min-width:54px">${e(tm)}</span><span style="flex:1;min-width:0">${e(x.b.leadPax||x.b.voucherRef||x.b.id)} <span style="color:#8a8a82">· ${e(a?a.name:'')}</span><div style="font-size:10.5px;color:#8a8a82">${e(x.b.hotelName||x.b.pickup||x.b.pickupArea||'')}</div></span><span style="font-family:'DM Mono',monospace">${pax} pax</span></div>`; }).join('')||'<div style="font-size:11.5px;color:#c7c5bb;padding:8px 0">ยังไม่มีงานวันนี้ (รอ Van Assign)</div>';
+  const jobs=(j.list||[]).slice().sort((a,b)=>String((a.b.ops&&a.b.ops.pickupTimeFinal)||a.t.pickupTime||'').localeCompare(String((b.b.ops&&b.b.ops.pickupTimeFinal)||b.t.pickupTime||''))).map(x=>{ const a=sbGetAgentFor(x.b); const tm=(x.b.ops&&x.b.ops.pickupTimeFinal)||x.t.pickupTime||x.b.pickupTime||'—'; const pax=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(x.t.pax||{}):0; return `<div style="display:flex;gap:9px;padding:7px 0;border-top:1px solid #f3f1ea;font-size:12px"><span style="font-family:'DM Mono',monospace;color:#185FA5;min-width:54px">${e(tm)}</span><span style="flex:1;min-width:0">${e(x.b.leadPax||x.b.voucherRef||x.b.id)} <span style="color:#8a8a82">· ${e(a?a.name:'')}</span><div style="font-size:10.5px;color:#8a8a82">${e(x.b.hotelName||x.b.pickup||x.b.pickupArea||'')}</div></span><span style="font-family:'DM Mono',monospace">${pax} pax</span></div>`; }).join('')||'<div style="font-size:11.5px;color:#c7c5bb;padding:8px 0">ยังไม่มีงานวันนี้ (รอ Van Assign)</div>';
   return `<div style="padding:16px 18px">
     <div style="display:flex;align-items:center;gap:11px;margin-bottom:12px">
       <div style="width:44px;height:44px;border-radius:50%;background:${col[0]};color:${col[1]};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;font-family:'DM Mono',monospace">${e(initials(v.name||v.id))}</div>
@@ -31792,7 +31818,7 @@ function renderVehicles(){
     const cards=SB_VEHICLES.filter(v=>v.active).map(v=>{
       const j=jobs[v.id]||{bk:0,pax:0,list:[]};
       const fill=v.capacity?Math.min(100,Math.round(j.pax/v.capacity*100)):0;
-      const items=j.list.length?j.list.sort((a,b)=>String(a.b.ops&&a.b.ops.pickupTimeFinal||'').localeCompare(String(b.b.ops&&b.b.ops.pickupTimeFinal||''))).map(x=>{ const a=sbGetAgent(x.b.agentId); const tm=(x.b.ops&&x.b.ops.pickupTimeFinal)||x.t.pickupTime||x.b.pickupTime||'—'; const pax=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(x.t.pax||{}):0; return `<div style="display:flex;gap:8px;padding:5px 0;border-top:1px solid rgba(0,0,0,.05);font-size:11.5px"><span style="font-family:'DM Mono',monospace;color:#185FA5;min-width:54px">${esc(tm)}</span><span style="flex:1">${esc(x.b.leadPax||x.b.voucherRef||x.b.id)} <span style="color:#8a8a82">· ${esc(a?a.name:'')}</span></span><span style="font-family:'DM Mono',monospace">${pax} pax</span></div>`; }).join(''):'<div style="font-size:11px;color:#c7c5bb;padding:6px 0">ยังไม่มีงานที่จัดให้ (รอ Van Assign)</div>';
+      const items=j.list.length?j.list.sort((a,b)=>String(a.b.ops&&a.b.ops.pickupTimeFinal||'').localeCompare(String(b.b.ops&&b.b.ops.pickupTimeFinal||''))).map(x=>{ const a=sbGetAgentFor(x.b); const tm=(x.b.ops&&x.b.ops.pickupTimeFinal)||x.t.pickupTime||x.b.pickupTime||'—'; const pax=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(x.t.pax||{}):0; return `<div style="display:flex;gap:8px;padding:5px 0;border-top:1px solid rgba(0,0,0,.05);font-size:11.5px"><span style="font-family:'DM Mono',monospace;color:#185FA5;min-width:54px">${esc(tm)}</span><span style="flex:1">${esc(x.b.leadPax||x.b.voucherRef||x.b.id)} <span style="color:#8a8a82">· ${esc(a?a.name:'')}</span></span><span style="font-family:'DM Mono',monospace">${pax} pax</span></div>`; }).join(''):'<div style="font-size:11px;color:#c7c5bb;padding:6px 0">ยังไม่มีงานที่จัดให้ (รอ Van Assign)</div>';
       return `<div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:13px 15px">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
           <span style="font-size:14px;font-weight:700;color:#1B2A55">${esc(v.name||v.id)}</span>
@@ -32619,7 +32645,7 @@ function pxPax(date, bid){
       var _fc0=(+px.foc||0)+(+px.foc_fr||0)+(+px.foc_th||0), _pb0=b.priceBreakdown||null;
       var _allF=(bookedTot>0 && _fc0>=bookedTot) && (!_a0 || (!!_pb0 && !(+_pb0.seat)));
       if((!_a0 || _allF) && !t.ovnLeg){
-        var _ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+        var _ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
         var _an=_ag?(_ag.name||_ag.code||'\u2014'):(/^b2c_/.test(String(b.id||''))?'Love Andaman':String(b.channel||'walk-in'));
         var _st=/staff|welfare/i.test(_an), _fc=_fc0;
         if((_st && !_a0) || _allF){
@@ -32721,7 +32747,7 @@ function pxAgents(date, bid){
     var tot=pckOnBoard(b,date,booked);                     /* §ckPierSelf2 */
     if(!tot) return;
     var b2c=/^b2c_/.test(String(b.id||''));
-    var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+    var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
     var nm=ag?(ag.name||ag.code||'—'):(b2c?'Love Andaman':String(b.channel||'walk-in'));
     var key=(ag&&ag.id)||(b2c?'_b2c':('_'+nm));
     /* §pxMkt · ตลาดของเจ้านี้ · ใบตรง/หน้าเคาน์เตอร์ให้ตกไปอยู่ walkin ไม่ใช่ค้างเป็นช่องว่าง */
@@ -40412,7 +40438,7 @@ function tcxSnapNow(rid, ds){
       a+=(typeof bookingV2PaxTot==='function')?bookingV2PaxTot(P,'ad'):0; c+=(typeof bookingV2PaxTot==='function')?bookingV2PaxTot(P,'chd'):0; });
     if(!p) return;
     S.pax+=p; S.ad+=a; S.chd+=c; S.bk++;
-    const ag=(typeof sbGetAgent==='function'&&bk.agentId)?((sbGetAgent(bk.agentId)||{}).name||'B2C'):'B2C';
+    const ag=(typeof sbGetAgent==='function'&&bk.agentId)?((sbGetAgentFor(bk)||{}).name||'B2C'):'B2C';
     S.byAg[ag]=(S.byAg[ag]||0)+p;
   });
   S.be=tcxBE(rid, ds);
@@ -40514,7 +40540,7 @@ function tcxDlgRender(){
   const R=TCX_R[tcxReason(D.rid,D.ds)]||TCX_R.weather;
   const pierNm=p=>{ try{ return (typeof laPierName==='function'&&laPierName(p))||p||'—'; }catch(_){ return p||'—'; } };
   let paid=0; if(!D.bulk && L[0]){ const inv=(typeof acctBookingInvoice==='function')?acctBookingInvoice(L[0].id):null; paid=inv?acctInvoicePaid(inv):0; }
-  const ag=b=>(typeof sbGetAgent==='function'&&b.agentId)?((sbGetAgent(b.agentId)||{}).name||'B2C'):'B2C';
+  const ag=b=>(typeof sbGetAgent==='function'&&b.agentId)?((sbGetAgentFor(b)||{}).name||'B2C'):'B2C';
   const title = D.bulk ? ((D.out==='partner'?'Send to partner · ':'Move all ')+L.length+' booking'+(L.length===1?'':'s')+' · '+pax+' pax') : (esc(L[0].voucherRef||L[0].code||L[0].id)+' · '+esc(ag(L[0]))+' · '+pax+' pax');
   const seg = D.bulk ? tcxPtBulkSeg(D) : ('<div style="display:flex;gap:4px;padding:4px;background:#F2F4F8;border-radius:11px;margin-bottom:12px">'
     + [['move','Move program'],['reschedule','Reschedule'],['partner','→ Send to partner'],['refund','Refund'],['credit','Credit'],['cancel','Cancel']].map(o=>{
@@ -45887,6 +45913,19 @@ function agProgSyncOnRate(a, rtId){
   return P.add.length + (rm ? P.drop.length : 0);
 }
 
+/* §agFormer (2026-12-04) · ใต้ชื่อ Agent: ชื่อเดิมที่บุคกิ้งเก่ายังใช้ · × = เอาออก (บุคกิ้งเหล่านั้นกลับไปใช้ชื่อถัดไป) */
+function agFormerNamesHtml(a){
+  const f=(a&&a.formerNames)||[]; if(!f.length) return '';
+  const e=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const dt=d=>{ const p=String(d||'').split('-'); return p.length===3?(+p[2])+' '+M[+p[1]-1]+' '+p[0]:e(d); };
+  const canEdit=true;   // the × asks laGuardEdit('sales'); the server checks the right too
+  return '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">'+f.slice().sort((x,y)=>x.until<y.until?1:-1).map(x=>
+    '<span title="บุคกิ้งที่จองก่อนวันที่นี้ แสดงชื่อเดิม" style="display:inline-flex;align-items:center;gap:6px;background:#F4F1EA;color:#5b5648;border:1px solid #e4ddcc;font-size:11px;font-weight:600;padding:3px 6px 3px 10px;border-radius:10px">'
+    +'ชื่อเดิม <b style="color:#2b3a34">'+e(x.name)+'</b> · บุคกิ้งที่จองก่อน '+dt(x.until)
+    +(canEdit?'<button type="button" onclick="agFormerRemove(\''+e(a.id)+'\',\''+e(x.until)+'\')" title="เอาชื่อเดิมนี้ออก" style="border:none;background:none;color:#9b9590;cursor:pointer;font-size:13px;line-height:1;padding:0 2px">×</button>':'')
+    +'</span>').join('')+'</div>';
+}
 function agRenderDetail(aId){
   const a = sbGetAgent(aId); if(!a) return;
   /* §user→sales · กันเปิดเอเยนต์นอกขอบเขตผ่าน id ตรงๆ (เช่น auto-select ตัวแรกที่ไม่ใช่ของเซลล์คนนี้) */
@@ -45943,6 +45982,7 @@ function agRenderDetail(aId){
           })()}
         </div>
         <div class="sb-main-sub">${mkt?.name||''} · ${a.sub||''}</div>
+        ${agFormerNamesHtml(a)}
       </div>
       <div style="display:flex;gap:6px;align-items:center">
         <button onclick="ctDocOpen('${a.id}')" title="Generate Contract document"
@@ -51913,7 +51953,7 @@ function _btOtherSection(date, rows, rids){
   const rowHTML = r => {
     const b = r.bk || {};
     const b2c = isB2C(b);
-    const ag = b.agentId && typeof sbGetAgent==='function' ? (sbGetAgent(b.agentId)||{}) : {};
+    const ag = b.agentId && typeof sbGetAgent==='function' ? (sbGetAgentFor(b)||{}) : {};
     const agName = b2c ? 'B2C' : (ag.name || ag.code || '—');
     const pt = (typeof bookingV2GetPickupTime==='function' && b.pickupAreaId)
       ? (bookingV2GetPickupTime(r.routeId, b.pickupAreaId, date) || '') : '';
@@ -52677,7 +52717,7 @@ function _docPreCheckMatch(b, ocrText){
   var trips=(b.trips||[]);
   var chkT = trips.find(function(t){return (t.date||'')===_docCheck.date;}) || trips[0] || {};
   var paxSys = (typeof bookingV2PaxAllTot==='function') ? bookingV2PaxAllTot(chkT.pax||{}) : 0;
-  var ag=(typeof sbGetAgent==='function'?sbGetAgent(b.agentId):null);
+  var ag=(typeof sbGetAgent==='function'?sbGetAgentFor(b):null);
   var out={};
 
   // voucher / ref
@@ -52824,7 +52864,7 @@ var _DOCPACK_PIER = {tublamu:'Tub Lamu Pier', panwa:'Visit Panwa'};
 function _docPackPage(r, i, total, seq, date, kicker){
   var e=_docPackEsc, b=r.bk, t=r.trip;
   var R=((typeof getRoute==='function'?getRoute(t.routeId):null)||{});
-  var ag=((typeof sbGetAgent==='function'?sbGetAgent(b.agentId):null)||{});
+  var ag=((typeof sbGetAgent==='function'?sbGetAgentFor(b):null)||{});
   var pax=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0;
   var files=(b.attachments||[]), n=files.length;
   var pick=String(b.hotelName||b.pickup||'').trim();
@@ -53175,7 +53215,7 @@ function pfmPrintReport(){
   const rows=[], slipCards=[];
 
   list.forEach(b => {
-    const ag  = ((typeof sbGetAgent==='function' ? sbGetAgent(b.agentId) : null) || {});
+    const ag  = ((typeof sbGetAgent==='function' ? sbGetAgentFor(b) : null) || {});
     const t   = (b.trips||[])[0] || {};
     const R   = ((typeof getRoute==='function' ? getRoute(t.routeId) : null) || {});
     const pax = (typeof bookingV2PaxAllTot==='function') ? bookingV2PaxAllTot(t.pax||{}) : 0;
@@ -53364,7 +53404,7 @@ function renderDocCheck(){
   const rc={}; rows.forEach(r=>{ const rn=rName(r.trip.routeId); rc[rn]=(rc[rn]||0)+1; });
   let prevR=null, body='';
   rows.forEach(r=>{
-    const b=r.bk, t=r.trip; const ag=(typeof sbGetAgent==='function'?sbGetAgent(b.agentId):null); const rn=rName(t.routeId);
+    const b=r.bk, t=r.trip; const ag=(typeof sbGetAgent==='function'?sbGetAgentFor(b):null); const rn=rName(t.routeId);
     const st=docCheckStatus(b); const bd=_docBadge(st); const nf=(b.attachments||[]).length;
     const cxl=['cancelled','cancelled_weather'].includes(b.status);
     const P=k=>(typeof bookingV2PaxTot==='function'?bookingV2PaxTot(t.pax||{},k):0);
@@ -53424,7 +53464,7 @@ function renderDocCheck(){
 }
 function _docCheckDrawer(bkId, e, rName){
   const b=SB_BOOKINGS.find(x=>x.id===bkId); if(!b) return '';
-  const ag=(typeof sbGetAgent==='function'?sbGetAgent(b.agentId):null);
+  const ag=(typeof sbGetAgent==='function'?sbGetAgentFor(b):null);
   const dc=b.docCheck||{items:{}}; const items=dc.items||{};
   const files=(b.attachments||[]);
   const _pt=ag&&ag.payType; const payLbl=_pt==='proforma'?'Pro Forma':_pt==='cot'?'Cash on tour':_pt==='invoice'?'Invoice (credit)':(_pt?String(_pt):'-');
@@ -55820,7 +55860,7 @@ function pjChtrOf(B){
   var bks=(B&&B.bks)||[], ch=[], seat=0;
   bks.forEach(function(x){ if(x && x.t && x.t.bookingMode==='charter') ch.push(x); else if(x) seat+=(+x.pax||0); });
   if(!ch.length) return null;
-  var b=ch[0].b||{}, ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+  var b=ch[0].b||{}, ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
   var agn=ag&&(ag.name||ag.displayName)||'';
   var who=(agn && !/^(a_b2c|a_company|a_staff)$/.test(String(b.agentId||'')))?agn:(b.leadPax||agn||'');
   var n=ch.reduce(function(a,x){ return a+(+x.pax||0); },0);
@@ -60062,7 +60102,7 @@ function pkFlOpen(famId, k, td){
       +'<td colspan="5" class="pr"><div class="pw"><span class="pb">'+G.rows.length+' booking</span>'+(G.tot!==G.fig?'<span class="pkfl-rd" title="ยอดของลำปัดเศษรวมทีเดียว · รายใบปัดทีละใบ">รายใบรวม '+G.tot+'</span>':'')+'</div></td></tr>';
     return band+G.rows.map(function(R){ var b=R.b, t=R.t, px=t.pax||{};
       var bk=function(c){ return (+px[c]||0)+(+px[c+'_th']||0)+(+px[c+'_fr']||0); };
-      var ag=(typeof sbGetAgent==='function'&&b.agentId)?sbGetAgent(b.agentId):null, ac=(ag&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'';
+      var ag=(typeof sbGetAgent==='function'&&b.agentId)?sbGetAgentFor(b):null, ac=(ag&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'';
       var agCell=ag?'<div title="'+esc(ag.name)+'" style="background:'+ac+';color:'+(typeof bookingV2ContrastInk==='function'?bookingV2ContrastInk(ac):'#000')+';margin:2px 3px;padding:11px 11px;border-radius:8px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px;box-shadow:0 1px 2px rgba(0,0,0,.10)">'+esc(ag.name)+'</div>':'<span class="t2-dim">—</span>';
       var ar=(typeof bookingV2GetArea==='function'&&b.pickupAreaId)?bookingV2GetArea(b.pickupAreaId):null;
       var note=String(b.notes||b.note||'').trim(), pk=b.hotelName||b.pickup||'';
@@ -61741,7 +61781,7 @@ function poIsBuild(bid){
   var PT=(typeof bookingV2PaxTot==='function')?bookingV2PaxTot:function(){return 0;};
   var rows=B.bks.filter(function(x){ return !x.secondary; }).map(function(x){   /* §pjSplit */
     var b=x.b, t=x.t, O=(typeof bkOpsRead==='function')?bkOpsRead(b,_poDate):(b.ops||{});
-    var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+    var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
     var px=(t&&t.pax)||{}, nm=[];
     (b.passengers||[]).forEach(function(p){ if(p&&p.name) nm.push(String(p.name)); });
     if(!nm.length && b.leadPax) nm.push(String(b.leadPax));
@@ -69923,7 +69963,7 @@ function poSignPrint(bid, kinds){
     var b=x.b, t=x.t;
     var O=(typeof bkOpsRead==='function')?bkOpsRead(b,_poDate):(b.ops||{});
     var van=(O&&O.vanId&&typeof vehGet==='function')?vehGet(O.vanId):null;
-    var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+    var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
     var names=[];
     (b.passengers||[]).forEach(function(p){ if(p&&p.name) names.push(String(p.name)); });
     if(!names.length && b.leadPax) names.push(String(b.leadPax));
@@ -70437,7 +70477,7 @@ function ppBookingList(A){
         ? ('⚠ ช่องแพ้อาหารเช็คอินหน้าท่า ระบุว่า : '+x.name)
         : ('⚠ แพ้ '+x.name+' ×'+x.qty+(x.all?' · ทั้งใบ':''))); });
     if(r.mNote) want.push('โน้ตอาหาร : '+r.mNote);   /* §mealNote */
-    var ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+    var ag=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
     var px=[]; if(r.ad) px.push(r.ad+' ผู้ใหญ่'); if(r.chd) px.push(r.chd+' เด็ก');
     if(r.inf) px.push(r.inf+' ทารก'); if(r.foc) px.push(r.foc+' FOC');
     return '<div class="pp-sprow'+(r.sp?' hot':'')+'">'
@@ -71449,7 +71489,7 @@ function bkVcDoc(bk, mode){
   var st=String(bk.status||'');
   var stLbl=(typeof bookingV2StatusLabel==='function')?bookingV2StatusLabel(st):st;
   var stBad=/cancel|reject/.test(st), stWait=/pending|quote/.test(st);
-  var ag=(bk.agentId&&typeof sbGetAgent==='function')?sbGetAgent(bk.agentId):null;
+  var ag=(bk.agentId&&typeof sbGetAgent==='function')?sbGetAgentFor(bk):null;
   var b2c=(bk.b2cChannel&&typeof sbGetB2C==='function')?sbGetB2C(bk.b2cChannel):null;
   var isB2C=(bk.agentId==='a_b2c')||bk.channelType==='b2c';
   var agName=(ag&&ag.name)||(b2c&&b2c.name)||(isB2C?'Direct booking':'Walk-in / Direct');
@@ -71762,7 +71802,7 @@ function bkVcStaffCard(bk){
   var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
   var MUT='#6B7693', NAVY='#0B1E5B', MONO="font-family:'DM Mono',monospace;";
   var thb=function(n){ return '฿'+((typeof bookingV2FmtTHB==='function')?bookingV2FmtTHB(n):Math.round(+n||0).toLocaleString('en-US')); };
-  var agent=bk.agentId?sbGetAgent(bk.agentId):null;
+  var agent=bk.agentId?sbGetAgentFor(bk):null;
   var rt=bk.rateTypeRef?(SB_RATE_TYPES||[]).find(function(r){ return r.id===bk.rateTypeRef; }):null;
   var b2c=bk.b2cChannel?sbGetB2C(bk.b2cChannel):null;
   /* §bkVcSales (2026-12-04) · owner: "ในหน้านี้ อยากให้ระบุเซลล์ด้วย". Same rule as Sales Board / Daily PFM / Exec board:
@@ -75880,9 +75920,9 @@ function pc2CSS3(S){
       var row = { id: id, i: ROWS.length, vc: txt(cell(C.vc)) || b.voucherRef || '', name: b.leadPax || txt(cell(C.cu)), px: px, tot: tot, tm: tmT, t1: t1, t2: t2,
                   pk: pk, rm: rm, zn: zn, zk: zk, bt: bt, van: van, vid: vid, ao: ao, sq: sq, cx: /\bt2-cxl\b/.test(cls), ns: /\bt2-cklost\b/.test(cls), rc: rc, route: '', date: date, rid: (t && t.routeId) || '' };
       try{ var rr = (t && typeof getRoute === 'function') ? getRoute(t.routeId) : null; row.route = (rr && rr.name) || ''; }catch(e){}
-      try{ var ag = (b.agentId && typeof sbGetAgent === 'function') ? sbGetAgent(b.agentId) : null; var agN = (!ag && typeof laAgentNameOf === 'function') ? laAgentNameOf(b.agentId) : null; row.ag = (ag && ag.name) || (agN && agN.name) || b.agentName || (b.source === 'b2c' ? 'B2C' : ''); }catch(e){ row.ag = ''; }   /* §bkMobEd */
+      try{ var ag = (b.agentId && typeof sbGetAgent === 'function') ? sbGetAgentFor(b) : null; var agN = (!ag && typeof laAgentNameOf === 'function') ? laAgentNameOf(b.agentId) : null; row.ag = (ag && ag.name) || (agN && agN.name) || b.agentName || (b.source === 'b2c' ? 'B2C' : ''); }catch(e){ row.ag = ''; }   /* §bkMobEd */
       if(sales){
-        var sa = null; try{ sa = (b.agentId && typeof sbGetAgent === 'function') ? sbGetAgent(b.agentId) : null; }catch(e){}
+        var sa = null; try{ sa = (b.agentId && typeof sbGetAgent === 'function') ? sbGetAgentFor(b) : null; }catch(e){}
         var my = (typeof window.laMySalesId === 'function') ? window.laMySalesId() : null;
         row.sa = 1; row.mine = !!(sa && my && sa.sales === my);
         try{ var ckp = (typeof ckRead === 'function') ? ckRead(b, date, 'pier') : null; row.ck = !!(ckp && ckp.at); }catch(e){ row.ck = false; }

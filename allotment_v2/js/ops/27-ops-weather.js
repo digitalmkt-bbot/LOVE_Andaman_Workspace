@@ -630,7 +630,7 @@
       if(ent) paid = +ent.refundable || 0;
       else { var inv = (typeof acctBookingInvoice === 'function') ? acctBookingInvoice(L[0].id) : null; paid = inv ? acctInvoicePaid(inv) : 0; }
     }
-    var ag = function(b){ return (typeof sbGetAgent === 'function' && b.agentId) ? ((sbGetAgent(b.agentId) || {}).name || 'B2C') : 'B2C'; };
+    var ag = function(b){ return (typeof sbGetAgent === 'function' && b.agentId) ? ((sbGetAgentFor(b) || {}).name || 'B2C') : 'B2C'; };
     var title = D.bulk ? ((D.out === 'partner' ? 'Send all ' : 'Move all ') + D.n + ' booking' + (D.n === 1 ? '' : 's') + ' · ' + pax + ' pax')
       : (esc(L[0].voucherRef || L[0].code || L[0].id) + ' · ' + esc(ag(L[0])) + ' · ' + pax + ' pax');
     // §tcxPartner · "Send to partner" beside the other results; the bulk dialog chooses between it and Move program (legacy tcxPtBulkSeg)

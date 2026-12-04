@@ -133,7 +133,7 @@ function bookingV2RenderTab2(){
   const _btQ = String(_bkV2T2Q||'').toLowerCase().trim();
   const _btHit = r => {
     if(!_btQ) return true;
-    const b=r.bk||{}; const ag=(typeof sbGetAgent==='function')?(sbGetAgent(b.agentId)||{}):{};
+    const b=r.bk||{}; const ag=(typeof sbGetAgent==='function')?(sbGetAgentFor(b)||{}):{};
     const hay=[b.voucherRef,b.code,b.id,(/^b2c_/.test(b.id||'')&&typeof bookingV2DisplayCode==='function')?bookingV2DisplayCode(b):'',b.leadPax,b.customerName,b.phone,b.customerPhone,
                b.hotelName,b.pickupHotelName,b.pickupArea,ag.name,ag.code]
       .concat((b.altPickups||[]).map(a=>a&&a.place))

@@ -90,7 +90,7 @@
   wrap('bookingV2PayChip', function(orig, a){
     var bk = a[0]; if(!bk) return undefined;
     var inv = typeof g('acctBookingInvoice') === 'function' ? window.acctBookingInvoice(bk.id) : null;
-    var ag = typeof g('sbGetAgent') === 'function' ? window.sbGetAgent(bk.agentId) : null;
+    var ag = typeof g('sbGetAgent') === 'function' ? window.sbGetAgentFor(bk) : null;
     var fl = bk.srvFlags;
 
     /* a staff trip that collects nothing: the server says whether anything is owed (internal_free); the label is the trip's own purpose */

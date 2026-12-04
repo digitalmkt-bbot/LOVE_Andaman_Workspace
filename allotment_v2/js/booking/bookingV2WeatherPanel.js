@@ -10,7 +10,7 @@ function bookingV2WeatherPanel(routeId,date){
   const nNotif=list.filter(b=>b.weatherResolve.status==='notified').length;
   const nDone=list.filter(b=>b.weatherResolve.status==='resolved').length;
   const rows=list.map(bk=>{
-    const a=(typeof sbGetAgent==='function')?sbGetAgent(bk.agentId):null;
+    const a=(typeof sbGetAgent==='function')?sbGetAgentFor(bk):null;
     const inv=(typeof acctBookingInvoice==='function')?acctBookingInvoice(bk.id):null;
     const paid=inv?acctInvoicePaid(inv):0;
     const pax=(bk.trips||[]).reduce((s,t)=>s+((typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax):0),0);
