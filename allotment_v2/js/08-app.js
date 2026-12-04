@@ -75403,10 +75403,13 @@ function pc2CSS3(S){
        padding บนของ .main บน iPhone = 6px + safe-area (แถบสถานะ) · เดิมยกหัวขึ้นเท่า padding ทั้งก้อน → ทะลุขึ้นไปใต้แถบสถานะ
        ตอนนี้ยกแค่ส่วนที่ไม่ใช่ safe-area · เงาสีพื้นหลังปิดแถบสถานะไม่ให้แถวเลื่อนโผล่ · เว้นขวาให้ปุ่มลอย ☰ / ⋯ */
     '.bk-mro-l{--sat:env(safe-area-inset-top,0px)}',
-    '.bk-mro-l .bk-mro-rt>.bk-mro-rh{position:sticky;top:calc(var(--sat,0px) - var(--mpt,0px));z-index:3;padding-right:96px;box-shadow:0 1px 0 #EEF0F4,0 calc(-1 * var(--sat,0px) - 8px) 0 0 var(--mbg,#F4F2EE)}',
-    '.bk-mro-l .bk-mro-z>.bk-mro-zh{position:sticky;top:calc(var(--rhh,58px) + var(--sat,0px) - var(--mpt,0px));z-index:2}',
-    '.bk-mro-l .bk-mro-z>.bk-mro-lh{position:sticky;top:calc(var(--rhh,58px) + var(--zhh,28px) + var(--sat,0px) - var(--mpt,0px));z-index:2}',
-    '.bk-mro-l .bk-mro-z.nz>.bk-mro-lh{top:calc(var(--rhh,58px) + var(--sat,0px) - var(--mpt,0px))}',
+    /* §bkMroPin3 · owner (มือถือจริง หลัง Pin2): "ต้องขยับการตรึงลงมาอีกไหม ของเรายังถูกบัง" → ตรึงใต้ปุ่มลอย ☰ / ⋯
+       --pin = ขอบล่างของปุ่มลอยบนจอ (วัดจริง · รวม safe-area แล้ว) · ไม่มีปุ่ม = safe-area */
+    '.bk-mro-l .bk-mro-rt>.bk-mro-rh{position:sticky;top:calc(var(--pin,var(--sat,0px)) - var(--mpt,0px));z-index:3;box-shadow:0 1px 0 #EEF0F4}',
+    '.bk-mro-l .bk-mro-rt>.bk-mro-rh::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:calc(var(--pin,var(--sat,0px)) + 8px);background:var(--mbg,#F4F2EE);pointer-events:none}',
+    '.bk-mro-l .bk-mro-z>.bk-mro-zh{position:sticky;top:calc(var(--rhh,58px) + var(--pin,var(--sat,0px)) - var(--mpt,0px));z-index:2}',
+    '.bk-mro-l .bk-mro-z>.bk-mro-lh{position:sticky;top:calc(var(--rhh,58px) + var(--zhh,28px) + var(--pin,var(--sat,0px)) - var(--mpt,0px));z-index:2}',
+    '.bk-mro-l .bk-mro-z.nz>.bk-mro-lh{top:calc(var(--rhh,58px) + var(--pin,var(--sat,0px)) - var(--mpt,0px))}',
     /* แผ่นรายละเอียด · ช่องเรียงตามแถว */
     '#bk-mro-sh .kv{display:grid;grid-template-columns:72px minmax(0,1fr);border:1px solid #EEF0F4;border-radius:12px;overflow:hidden}',
     '#bk-mro-sh .kv>div{padding:9px 10px;border-bottom:1px solid #EEF0F4;font-size:14px;line-height:1.45;overflow-wrap:anywhere}',
@@ -75963,6 +75966,15 @@ function pc2CSS3(S){
     if(!l) return;
     /* .main (ตัวเลื่อน) มี padding บน · sticky นับจากขอบใน → ยกขึ้นเท่า padding ไม่ให้แถวโผล่เหนือหัวทริป */
     try{ var sc = l.closest('.main'), pt = sc ? (parseFloat(getComputedStyle(sc).paddingTop) || 0) : 0; if(l._mpt !== pt){ l.style.setProperty('--mpt', pt + 'px'); l._mpt = pt; } }catch(e){}
+    /* §bkMroPin3 · ขอบล่างของปุ่มลอยมุมขวาบน (.topbar โปร่ง · ปุ่มเห็นได้) */
+    try{
+      var tb = document.querySelector('.topbar'), pin = 0;
+      if(tb) [].slice.call(tb.querySelectorAll('button,a,.la-burger')).forEach(function(x){
+        var r = x.getBoundingClientRect(); if(r.height > 0 && r.width > 0 && r.top < 140 && getComputedStyle(x).visibility !== 'hidden') pin = Math.max(pin, r.bottom);
+      });
+      pin = pin ? Math.round(pin + 6) : 0;
+      if(l._pin !== pin){ if(pin) l.style.setProperty('--pin', pin + 'px'); else l.style.removeProperty('--pin'); l._pin = pin; }
+    }catch(e){}
     /* §bkMroPin2 · สีพื้นหลังจริงของหน้า (ใช้ปิดแถบเหนือหัวทริปที่ตรึง) */
     try{ var bg = '', e2 = sc; while(e2 && !bg){ var c = getComputedStyle(e2).backgroundColor; if(c && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(c)) bg = c; e2 = e2.parentElement; } if(bg && l._mbg !== bg){ l.style.setProperty('--mbg', bg); l._mbg = bg; } }catch(e){}
     [].slice.call(l.querySelectorAll('.bk-mro-rt')).forEach(function(rt){
