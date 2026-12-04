@@ -57,8 +57,10 @@ if (a.on && a.tabs.cal && a.tabs.bytrip && !a.tabs.all && !a.tabs.locks && !a.ta
 else fail('1 ' + JSON.stringify(a));
 const chk = await page.evaluate(() => { const rows = [...document.querySelectorAll('table.t2-mtbl tr.t2-row[data-al]')]; const cards = [...document.querySelectorAll('.bk-mro-c')];
   const ths = [...document.querySelector('table.t2-mtbl').querySelectorAll('thead th')].map(t => t.textContent.trim().toLowerCase()); const iT = ths.findIndex(x => /^time/.test(x));
-  const bad = []; rows.forEach((r, i) => { const c = cards[i]; if (!c) { bad.push(i); return; } const tm = (r.children[iT].textContent.match(/\d{1,2}[:.]\d{2}/) || [''])[0]; if (tm && !c.querySelector('.tm').textContent.startsWith(tm)) bad.push('tm' + i);
-    const be = r.lastElementChild.querySelector('[title$="เรือที่ขึ้น"]'); const bn = be ? be.getAttribute('title').split(' · ')[0] : ''; if (bn && !c.textContent.includes('→ ' + bn)) bad.push('bt' + i); });
+  const bad = []; rows.forEach((r, i) => { const c = cards[i]; if (!c) { bad.push(i); return; } const tm = (r.children[iT].textContent.match(/\d{1,2}[:.]\d{2}/) || [''])[0]; /* §bkMroLine · แถวบรรทัดเดียวไม่มีเวลา/เรือ (อยู่ในแผ่นรายละเอียด) · เช็คว่าแตะแล้วแผ่นขึ้นเวลา + เรือตรงกับตาราง */
+    c.click(); const sh = (document.getElementById('bk-mro-sh') || {}).textContent || ''; if (typeof bkMroClose === 'function') bkMroClose();
+    if (tm && !sh.includes(tm)) bad.push('tm' + i);
+    const be = r.lastElementChild.querySelector('[title$="เรือที่ขึ้น"]'); const bn = be ? be.getAttribute('title').split(' · ')[0] : ''; if (bn && !sh.includes(bn)) bad.push('bt' + i); });
   return { bad: bad.slice(0, 5), n: rows.length }; });
 if (a.cards === a.rows && a.rows > 0 && a.nAg > 0 && !a.agHit.length && a.agEl === 0 && !a.baht && a.otherBtns === 0 && !chk.bad.length) ok(`2 การ์ด ${a.cards} ใบ = แถวตาราง · เวลา/เรือตรง · ไม่มีชื่อเอเจนต์ (${a.nAg} เจ้าในวันนั้น) · ไม่มี ฿ · ไม่มีปุ่มอื่น`);
 else fail('2 ' + JSON.stringify({ cards: a.cards, rows: a.rows, agHit: a.agHit, baht: a.baht, other: a.otherBtns, chk }));
