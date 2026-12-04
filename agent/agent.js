@@ -52,7 +52,8 @@
       p_ad_fr: 'Adults', p_ad_fr_sub: 'Foreign · 12+ yrs', p_chd_fr: 'Children', p_chd_fr_sub: 'Foreign · 4–11 yrs',
       p_inf_fr: 'Infants', p_inf_fr_sub: 'Under 4 yrs', p_ad_th: 'Thai adults', p_ad_th_sub: 'Thai nationals · 12+ yrs',
       p_chd_th: 'Thai children', p_chd_th_sub: 'Thai nationals · 4–11 yrs',
-      no_pickup: 'No pickup on this trip', sel_area: 'Select area…',
+      no_pickup: 'No pickup on this trip', sel_area: 'Select area…', ph_area: 'Type to search, e.g. Patong', no_area: 'No area matches',
+      z_PK: 'Phuket', z_KL: 'Khao Lak', z_RN: 'Ranong',
       m_trip: 'Choose a trip', m_date: 'Choose a date', m_guest: 'Add at least one guest', m_hotel: 'Pickup area and hotel (or choose No transfer)',
       m_lead: 'Lead guest name', m_nat: 'Lead guest nationality', m_guide: 'A guide language',
       sent: 'Booking sent', sent_note: 'LOVE Andaman will confirm it shortly. You can follow it under <b>My bookings</b>.',
@@ -111,7 +112,8 @@
       p_ad_fr: 'ผู้ใหญ่', p_ad_fr_sub: 'ต่างชาติ · 12 ปีขึ้นไป', p_chd_fr: 'เด็ก', p_chd_fr_sub: 'ต่างชาติ · 4–11 ปี',
       p_inf_fr: 'ทารก', p_inf_fr_sub: 'ต่ำกว่า 4 ปี', p_ad_th: 'ผู้ใหญ่ไทย', p_ad_th_sub: 'สัญชาติไทย · 12 ปีขึ้นไป',
       p_chd_th: 'เด็กไทย', p_chd_th_sub: 'สัญชาติไทย · 4–11 ปี',
-      no_pickup: 'ทริปนี้ไม่มีรถรับ', sel_area: 'เลือกพื้นที่…',
+      no_pickup: 'ทริปนี้ไม่มีรถรับ', sel_area: 'เลือกพื้นที่…', ph_area: 'พิมพ์เพื่อค้นหา เช่น Patong', no_area: 'ไม่พบพื้นที่',
+      z_PK: 'ภูเก็ต', z_KL: 'เขาหลัก', z_RN: 'ระนอง',
       m_trip: 'เลือกทริป', m_date: 'เลือกวันที่', m_guest: 'เพิ่มผู้เดินทางอย่างน้อย 1 คน', m_hotel: 'พื้นที่รับและโรงแรม (หรือเลือก ไม่ใช้รถรับส่ง)',
       m_lead: 'ชื่อผู้เดินทางหลัก', m_nat: 'สัญชาติผู้เดินทางหลัก', m_guide: 'ภาษาไกด์',
       sent: 'ส่งการจองแล้ว', sent_note: 'LOVE Andaman จะยืนยันการจองให้เร็วๆ นี้ ติดตามได้ที่ <b>รายการจองของฉัน</b>',
@@ -562,22 +564,73 @@
   // ── 3 · pickup ──
   function routeHotelZone(r) { var z = r && r.rate_zones ? r.rate_zones.filter(function (x) { return x !== 'NoTransfer'; }) : []; return (r && r.zone && z.indexOf(r.zone) >= 0) ? r.zone : z[0] || null; }
   function hotelZone() { return routeHotelZone(S.route); }
-  function zone() { return S.mode === 'self' ? 'NoTransfer' : hotelZone(); }
-  /** Draws the pickup-area list for the chosen trip from what is already loaded (also on a language switch). */
+  // §agentAreaAll · like staff booking: one search box over every pickup area the trip's rate covers (Similan → Phuket
+  // and Khao Lak), grouped by zone. The zone sent for price and booking is the chosen area's own zone.
+  var AREA_ZONES = ['PK', 'KL', 'RN'];
+  function tripZones() {
+    var z = S.route && S.route.rate_zones ? S.route.rate_zones.filter(function (x) { return AREA_ZONES.indexOf(x) >= 0; }) : [];
+    var home = hotelZone();
+    return z.sort(function (a, b) { return (b === home) - (a === home) || AREA_ZONES.indexOf(a) - AREA_ZONES.indexOf(b); });
+  }
+  function zoneName(z) { var k = 'z_' + z, v = t(k); return v === k ? z : v; }
+  function areaOpts() {
+    var zs = tripZones();
+    return (S.areas.all || []).filter(function (a) { return !a.no_transfer && zs.indexOf(a.zone) >= 0; })
+      .sort(function (a, b) { return zs.indexOf(a.zone) - zs.indexOf(b.zone) || String(a.name).localeCompare(String(b.name)); });
+  }
+  function pickedArea() { var id = $('f-area').value; return id ? areaOpts().filter(function (a) { return a.id === id; })[0] || null : null; }
+  function areaLabel(a) { return a ? zoneName(a.zone) + ' · ' + a.name : ''; }
+  function zone() { if (S.mode === 'self') return 'NoTransfer'; var a = pickedArea(); return a ? a.zone : hotelZone(); }
+  /** Puts the chosen area (or none) in the box; drops a choice the chosen trip does not cover (also on a language switch). */
   function fillAreas() {
-    var sel = $('f-area'), keep = sel.value;
-    if (!S.route) { sel.innerHTML = '<option value="">' + esc(t('sel_area')) + '</option>'; return; }
-    var z = hotelZone();
-    if (!z) { sel.innerHTML = '<option value="">' + esc(t('no_pickup')) + '</option>'; return; }
-    sel.innerHTML = '<option value="">' + esc(t('sel_area')) + '</option>' + (S.areas[z] || []).filter(function (a) { return !a.no_transfer; }).map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.name) + (a.region ? ' · ' + esc(a.region) : '') + '</option>'; }).join('');
-    if (keep) sel.value = keep;
+    var q = $('f-area-q');
+    if (S.areas.all && !pickedArea()) $('f-area').value = '';
+    q.disabled = !!S.route && !tripZones().length;
+    q.placeholder = !S.route ? t('sel_area') : (q.disabled ? t('no_pickup') : t('ph_area'));
+    q.value = areaLabel(pickedArea());
+    if (!$('f-area-dd').hidden) drawAreaDD();
   }
   function loadAreas() {
-    var z = hotelZone();
     fillAreas();
-    if (!z || S.areas[z]) return;
-    api('/v1/portal/pickup-areas?zone=' + encodeURIComponent(z)).then(function (r) { S.areas[z] = r.areas || []; fillAreas(); }).catch(function (err) { toast(err.message, true); });
+    if (S.areas.all || S.areasLoading) return;
+    S.areasLoading = true;
+    api('/v1/portal/pickup-areas').then(function (r) { S.areas.all = r.areas || []; S.areasLoading = false; fillAreas(); })
+      .catch(function (err) { S.areasLoading = false; toast(err.message, true); });
   }
+  var areaAct = 0, areaShown = [];
+  function drawAreaDD() {
+    var dd = $('f-area-dd'), qs = $('f-area-q').value.trim().toLowerCase(), cur = pickedArea();
+    if (cur && qs === areaLabel(cur).toLowerCase()) qs = '';
+    areaShown = areaOpts().filter(function (a) { return !qs || [a.name, a.region || '', zoneName(a.zone), a.zone].join(' ').toLowerCase().indexOf(qs) >= 0; });
+    if (!areaShown.length) { dd.innerHTML = '<div class="dd-empty">' + esc(S.areas.all ? t('no_area') : '…') + '</div>'; return; }
+    areaAct = Math.max(0, Math.min(areaAct, areaShown.length - 1));
+    var last = '';
+    dd.innerHTML = areaShown.map(function (a, i) {
+      var head = a.zone !== last ? '<div class="dd-zone">' + esc(zoneName(a.zone)) + '</div>' : ''; last = a.zone;
+      return head + '<div class="dd-item' + (i === areaAct ? ' on' : '') + (cur && cur.id === a.id ? ' sel' : '') + '" data-i="' + i + '"><span class="dd-z">' + esc(a.zone) + '</span><span>' + esc(a.name) + (a.region ? ' <small>' + esc(a.region) + '</small>' : '') + '</span></div>';
+    }).join('');
+    var on = dd.querySelector('.dd-item.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
+  }
+  function showAreaDD() { if ($('f-area-q').disabled || !S.route) return; $('f-area-dd').hidden = false; drawAreaDD(); }
+  function hideAreaDD() { $('f-area-dd').hidden = true; $('f-area-q').value = areaLabel(pickedArea()); }
+  function pickArea(a) {
+    var before = zone();
+    $('f-area').value = a ? a.id : ''; S.done = null;
+    hideAreaDD(); renderSummary();
+    if (zone() !== before) requote();
+  }
+  $('f-area-q').addEventListener('focus', function () { areaAct = 0; showAreaDD(); this.select(); });
+  $('f-area-q').addEventListener('input', function () { areaAct = 0; $('f-area-dd').hidden = false; drawAreaDD(); });
+  $('f-area-q').addEventListener('blur', function () { setTimeout(hideAreaDD, 120); });
+  $('f-area-q').addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if ($('f-area-dd').hidden) showAreaDD(); areaAct += e.key === 'ArrowDown' ? 1 : -1; drawAreaDD(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (areaShown[areaAct] && !$('f-area-dd').hidden) pickArea(areaShown[areaAct]); }
+    else if (e.key === 'Escape') { hideAreaDD(); }
+  });
+  $('f-area-dd').addEventListener('mousedown', function (e) {
+    e.preventDefault();
+    var it = e.target.closest('.dd-item'); if (it) pickArea(areaShown[+it.dataset.i]);
+  });
   document.querySelectorAll('#pickup-mode button').forEach(function (b) {
     b.addEventListener('click', function () {
       S.mode = b.dataset.mode; S.done = null;
@@ -588,7 +641,7 @@
 
   // ── 4 · lead guest ──
   $('nat-list').innerHTML = NATIONS.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
-  ['f-area', 'f-hotel', 'f-room', 'f-lead', 'f-nat', 'f-phone', 'f-email', 'g-en', 'g-ru', 'g-zh', 'g-other', 'f-voucher', 'f-notes'].forEach(function (id) {
+  ['f-hotel', 'f-room', 'f-lead', 'f-nat', 'f-phone', 'f-email', 'g-en', 'g-ru', 'g-zh', 'g-other', 'f-voucher', 'f-notes'].forEach(function (id) {
     $(id).addEventListener('input', function () { if (S.done) { S.done = null; } renderSummary(); });
   });
 
@@ -700,7 +753,7 @@
       + (S.date ? '<span class="sum-date">' + IC.date + esc(fmtDate(S.date)) + '</span>' : '') + '</div><div class="perf"></div><div class="sum-bd">'
       + (S.route ? '' : sumRow('trip', 'trip', '')) + (S.date ? '' : sumRow('date', 'date', ''))
       + sumRow('guests', 'guests', guests ? esc(guests) : '')
-      + sumRow('pickup', 'pickup', esc(S.mode === 'self' ? t('no_transfer') : t('hotel_pickup')));
+      + sumRow('pickup', 'pickup', esc(S.mode === 'self' ? t('no_transfer') : (pickedArea() ? areaLabel(pickedArea()) : t('hotel_pickup'))));
     if (q && q.add_on) html += sumRow('', 'add_ons', '<span class="num">' + baht(q.add_on) + '</span>');
     if (q && q.discount) html += sumRow('', 'discount', '<span class="num">' + baht(q.discount) + '</span>');
     html += '<div class="sum-total"><span>' + esc(t('total_rate')) + '</span><b>' + totalTxt + '</b></div>';
