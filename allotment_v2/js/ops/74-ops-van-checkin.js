@@ -220,5 +220,14 @@
     if(visible()){ var s = scope(); if(!s.q) ensure(s); }
   });
 
-  O.vanCheckin = { ensure: function(date, route, fam){ return ensure({ date: date || scope().date, route: route || '', fam: fam || '', q: '', pier: scope().pier }, true); }, scope: scope, current: current, patch: applyIfOpen, clear: function(){ gen++; cache = {}; } };
+  /* §vckOneRead (2026-12-04) · the route pills (93-ops-w6c-vans.js) asked GET /v1/van-checkin?programmes=1 for the same day as this read:
+     the same 116 KB answer twice on every open (programmes[] is the whole day's whatever route / family / pier narrows the rows,
+     day-ops.ts), each landing on its own frame. shared(date) hands them this read (in flight or fresh) instead; null = ask yourself. */
+  function shared(date){
+    if(!enabled() || !date) return null;
+    var s = scope();
+    if(s.date === date && !s.q) return ensure(s).then(function(c){ return c && c.data ? c.data : Promise.reject(new Error('van check-in read dropped')); });
+    return null;
+  }
+  O.vanCheckin = { shared: shared, ensure: function(date, route, fam){ return ensure({ date: date || scope().date, route: route || '', fam: fam || '', q: '', pier: scope().pier }, true); }, scope: scope, current: current, patch: applyIfOpen, clear: function(){ gen++; cache = {}; } };
 })();
