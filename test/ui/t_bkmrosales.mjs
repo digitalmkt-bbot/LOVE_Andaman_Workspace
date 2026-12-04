@@ -45,7 +45,7 @@ async function setup(sales){
 }
 const read = page => page.evaluate(() => {
   const L = document.querySelector('.bk-mro-l');
-  const cards = L ? [...L.querySelectorAll('.bk-mro-c')].map(c => ({ nm: c.querySelector('.nm b').textContent, ag: (c.querySelector('.ag') || {}).textContent || '', ms: c.classList.contains('ms'), due: !!c.querySelector('.due'), agb: !!c.querySelector('.agb') })) : [];
+  const cards = L ? [...L.querySelectorAll('.bk-mro-c')].map(c => ({ nm: (c.getAttribute('aria-label') || '').split(' · ').pop(), ag: ((c.querySelector('.ag') || {}).textContent || '') + ' ' + ((c.querySelector('.vc') || {}).textContent || ''), ms: c.classList.contains('ms'), due: c.classList.contains('due'), agb: !!c.querySelector('.agb') })) : [];
   return { tile3: (document.querySelectorAll('.bk-mro-tiles span')[2] || {}).textContent, agCard: !!document.querySelector('.bk-mro-ag'), boats: !!document.querySelector('.bk-mro-bc'),
     agRows: [...document.querySelectorAll('.bk-mro-ag .bk-mro-pr')].map(b => b.getAttribute('data-ag')), cards, txt: L ? L.textContent : '', groups: [...document.querySelectorAll('.bk-mro-rt.agv .bk-mro-rh .n')].map(x => x.textContent), mine: window.__zzMine };
 });
@@ -78,7 +78,7 @@ const sh = await page.evaluate(() => {
   return { t1, t2 };
 });
 const othN = await page.evaluate(() => SB_AGENTS.filter(x => x.sales === 's_other').map(x => x.name));
-if (/Zz Lead/.test(sh.t1) && /รายชื่อ/.test(sh.t1) && /ค้างจ่าย/.test(sh.t1) && /Agent อื่น/.test(sh.t1) && !othN.some(n => sh.t1.includes(n)) && /ชำระเงิน/.test(sh.t2) && /รายชื่อ/.test(sh.t2) && !/ห้อง/.test(sh.t1 + sh.t2)) ok('5 แผ่นของเซลล์อื่นเห็นรายละเอียดครบ แต่เอเจนต์ = Agent อื่น · ของตัวเองมีชื่อ Agent · ไม่มีห้อง');
+if (/Zz Lead/.test(sh.t1) && /รายชื่อ/.test(sh.t1) && /ค้างจ่าย/.test(sh.t1) && /Agent อื่น/.test(sh.t1) && !othN.some(n => sh.t1.includes(n)) && /ชำระเงิน/.test(sh.t2) && /รายชื่อ/.test(sh.t2) && /รถรับ/.test(sh.t1) && /ห้อง/.test(sh.t1 + sh.t2)) ok('5 แผ่นของเซลล์อื่นเห็นรายละเอียดครบ (ห้อง · รถรับ) แต่เอเจนต์ = Agent อื่น · ของตัวเองมีชื่อ Agent');   /* §bkMroLine · owner 2026-11-28 "ดีเทลทุกอย่างเห็นเหมือนกัน แค่ไม่เห็นชื่อ Agent ของ Sale ท่านอื่น" + 2026-12-04 "รายละเอียดขึ้นให้ครบ รวมรถรับด้วย" */
 else fail('5 ' + JSON.stringify(sh));
 const e1 = errors.filter(e => !/favicon|fonts\.|cdnjs|net::ERR|Failed to load resource/.test(e));
 if (e1.length) fail('errors ' + e1.slice(0, 3).join(' | '));
