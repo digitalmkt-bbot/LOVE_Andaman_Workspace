@@ -45,4 +45,52 @@ interface Window {
   laMonAbbr?: () => string[];
   /** js/shared/laOpenBooking.js · open legacy Booking at a tab / day / programme (until that sub-area runs in Vue) */
   laOpenBooking?: (o: { tab?: string; date?: string; route?: string | null; citytour?: boolean; detail?: string }) => boolean;
+  /** 05-fleet.js · legacy's slip viewer overlay (laSlipClickAttr's onclick) · §vue7h: a slip name in the Extra / upgrade-sale pay block opens it,
+      as legacy's does; it shows the files through laOpsAttachments (no data read from the browser's stores) */
+  laSlipView?: (list: { id: string; name: string; mime: string }[], title: string, i: number) => void;
+  /** 04-data-core.js · the UI's Thai → current-language text (a word the voucher prints in the staff's language) */
+  laT?: (th: string, ctx?: string) => string;
+  /** 01-auth-sync.js · the pier a pier login is tied to ('' = none) · §pierScope, sent as ?pier= where legacy filters by it */
+  laMyPier?: () => string;
+  /** js/booking/bookingV2RenderTab2.js · legacy By trip; Vue only reads its stylesheet text from it (core/legacyCss.ts, §vue7a) */
+  bookingV2RenderTab2?: (...args: unknown[]) => unknown;
+  /** js/booking/bookingV2RenderTab2.js · legacy By trip's stylesheet (§pkFl moved it out of bookingV2RenderTab2); read as text only (§vue7m) */
+  bookingV2Tab2Style?: () => string;
+  /** §vue7m · legacy §salesHead (js/booking/bookingV2SalesHead.js, 09-login): a sales login's own scope; Vue reads these as legacy does */
+  laSalesScoped?: () => boolean;
+  laMySalesId?: () => string;
+  laSeeOtherAgents?: () => boolean;
+  bookingV2SalesHeadCss?: () => string;
+  /** js/booking/bookingV2BoatPickCSS.js · legacy boat picker; Vue only reads its stylesheet text from it (core/legacyCss.ts, §vue7b) */
+  bookingV2BoatPickCSS?: (...args: unknown[]) => unknown;
+  /** 08-app.js · the user may raise a boat's capacity for a day (act-capunlock) · legacy asks for the raise only then; the server checks again */
+  boatCapMayRaise?: () => boolean;
+  /** 08-app.js · the user may edit bookings · legacy draws the boat picker only then (bookingV2BoatPickWrap); the server checks again */
+  acctCanEditBookings?: () => boolean;
+  /** 08-app.js · the sidebar's page switch · §vue7e: By trip's check-in buttons open the van / pier check-in pages with it, as legacy's do */
+  nav?: (el: Element | null) => void;
+  /** 08-app.js · the check-in screens' edit guard (shows legacy's "no permission" note when it says no) · §vue7e: the turn-back dialog opens only past it, as tbOpen */
+  ckGuard?: () => boolean;
+  /** 01-auth-sync.js · the user may edit that area · §vue7e: Notify agent asks it for 'operations', as ops/27 does; the server checks again */
+  laCanEditArea?: (area: string) => boolean;
+  /** 01-auth-sync.js · a limit the admin ticked for this login · §vue7e: 'lim-bkpay' (no payment details) keeps the pay window shut, as legacy */
+  laLimited?: (key: string) => boolean;
+  /** 04-data-core.js · laT with {0} {1} … filled in */
+  laTp?: (th: string, ...args: unknown[]) => string;
+  /** 08-app.js · legacy's app question sheet (yes / no / cancel) · §vue7c asks the self-arrive question of a van group with it, as ops/34 does */
+  /** 04-data-core.js · a pier's name in the staff's language · §vue7g: the Upgrade dialogs name the piers with it, as legacy's do */
+  laPierName?: (p: string) => string;
+  /** 01-auth-sync.js · laCanEditArea + legacy's "view only" toast · §vue7g: ⤴ Upgrade and the whole-van upgrade open only past it, as legacy's */
+  laGuardEdit?: (area: string) => boolean;
+  /** 08-app.js · the Love Andaman tab logo (a data URL) · §vue7i: a b2c_ booking's Agency cell draws legacy's tab with it (laAgencyTabInner) */
+  LA_LOGO_TAB?: string;
+  /** 08-app.js · the full Love Andaman logo (a data URL) · §vue7l: the invoice document draws it in its head and Stamp box, as acctInvoiceDocHtml */
+  LA_LOGO_FULL?: string;
+  /** 08-app.js · each route's code on the van bills (PP / PB / MT / SM / SR) · §vueD4: the day-detail popup's Copy for LINE text names the routes by it, as legacy _ddLineCode */
+  VB_CODE?: Record<string, { c: string; col?: string }>;
+  /** legacy's small toast, when a page defines it (04-data-core.js only calls it if it exists) · §vueD4: Copy for LINE says it copied, as legacy's does */
+  flShowToast?: (msg: string) => void;
+  /** 08-app.js · legacy's invoice print rules; Vue only reads its stylesheet text from it (core/legacyCss.ts docPrintCss, §vue7l) */
+  _acctInjectPrintCSS?: (...args: unknown[]) => unknown;
+  laAskSheet?: (o: { title: string; body: string; okLabel: string; color?: string; noLabel?: string; cancelLabel?: string; onYes: () => void; onNo?: () => void; onCancel?: () => void }) => void;
 }

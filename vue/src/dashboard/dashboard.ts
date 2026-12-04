@@ -25,7 +25,7 @@ export interface DashAnswer {
   unbilled?: { count: number; baht: number; agents: number };
   needs_action?: NeedsAction;
 }
-export interface CatRoute { id: string; name?: string; pier?: string | null; color?: string | null }
+export interface CatRoute { id: string; name?: string; pier?: string | null; color?: string | null; family_id?: string | null }
 
 const num = (v: unknown): number => (Number.isFinite(+(v as number)) ? +(v as number) : 0);
 

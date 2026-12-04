@@ -1,7 +1,7 @@
 <!-- §vueD1 · Dashboard in Vue (Phase D1), beside the legacy Dashboard. Read-only: the header bar and the Boat Operating card, from
      GET /v1/dashboard (the answer the legacy Dashboard draws), drawn with legacy's own stylesheet (DV_CSS, core/legacyCss.ts dashCss).
-     §vueD2 adds Bookings overview and Bookings / day. The other cards (seat calendar, live bookings) come in D3-D4; until then their
-     places say so and open the legacy Dashboard. Reads again after every save, own or another desk's (core/changes.ts). -->
+     §vueD2 adds Bookings overview and Bookings / day, §vueD3 Seats available (calendar / programmes), §vueD4 the two Live bookings cards
+     and the day-detail popup. Reads again after every save, own or another desk's (core/changes.ts). -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { api, todayTh } from '../core/api';
@@ -14,6 +14,9 @@ import DashHead from './DashHead.vue';
 import BoatOperating from './BoatOperating.vue';
 import BookingsOverview from './BookingsOverview.vue';
 import BookingsPerDay from './BookingsPerDay.vue';
+import SeatsCard from './SeatsCard.vue';
+import LiveCard from './LiveCard.vue';
+import DayDetail from './DayDetail.vue';
 
 const css = dashCss();
 const dash = useDashboard();
@@ -36,8 +39,6 @@ const dayLbl = computed(() => { const p = dateParts(dash.date); return p.day + '
 const dsLbl = computed(() => (isToday.value ? t('วันนี้') : dayLbl.value));
 /* legacy deltaSeats: the day's booked seats against yesterday's (both the server's day answers) */
 const deltaSeats = computed(() => (dash.yesterday == null ? null : kpi.value.pax - dash.yesterday));
-
-function openLegacy() { window.nav?.(document.querySelector('.nav-item[data-view=dashboard]')); }
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 let off: (() => void) | null = null;
@@ -64,21 +65,19 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); off?.(); });
       <div class="dv-grid">
         <div class="dv-col">
           <BoatOperating :kpi="kpi" :piers="piers" :boats="boats" :is-today="isToday" :day-lbl="dayLbl" />
-          <div class="dv-c dvvue-soon"><div class="dv-ct"><span class="big">Live bookings · B2C</span></div>
-            <div class="dv-empty">Phase D4 · <a href="#" @click.prevent="openLegacy">{{ t('เปิด') }} Dashboard</a></div></div>
+          <LiveCard side="b2c" @detail="dash.ddOpenFor($event)" />
         </div>
         <div class="dv-col">
-          <div class="dv-c dvvue-soon"><div class="dv-ct"><span class="big">Seats available</span></div>
-            <div class="dv-empty">Phase D3 · <a href="#" @click.prevent="openLegacy">{{ t('เปิด') }} Dashboard</a></div></div>
+          <SeatsCard :today="today" />
           <BookingsOverview v-if="answer" :answer="answer" :mode="dash.ovMode" :cat="cat" :boats="dash.boatNames" :today="today"
             :day-lbl="dsLbl" :is-today="isToday" :mon="mon" :delta-seats="deltaSeats" @mode="dash.ovMode = $event" />
         </div>
         <div class="dv-col">
           <BookingsPerDay :counts="dash.dayCounts" :date="dash.date" :today="today" :range="dash.bdRange" :day-lbl="dsLbl" @range="dash.bdRange = $event" />
-          <div class="dv-c dvvue-soon"><div class="dv-ct"><span class="big">Live bookings · B2B</span></div>
-            <div class="dv-empty">Phase D4 · <a href="#" @click.prevent="openLegacy">{{ t('เปิด') }} Dashboard</a></div></div>
+          <LiveCard side="b2b" @detail="dash.ddOpenFor($event)" />
         </div>
       </div>
+      <DayDetail v-if="dash.ddOpen" />
     </div>
   </div>
 </template>
