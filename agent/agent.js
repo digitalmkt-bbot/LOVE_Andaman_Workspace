@@ -42,8 +42,8 @@
       f_guide: 'Guide language *', g_en: 'English', g_ru: 'Russian', g_zh: 'Chinese', ph_other: 'Other language',
       f_voucher: 'Your booking reference (optional)', f_notes: 'Notes for our team', ph_notes: 'Allergies, special requests…',
       cot_on: 'Guest pays cash at the pier (cash on tour)', cot_amt: 'Amount the guest pays at the pier (THB) *', cot_note: 'What it is for (optional)', ph_cot_note: 'e.g. the full tour / 1 child',
-      cot_help: 'Our pier team collects this cash from the guest on the travel day. What they collect comes off your invoice. It cannot be more than the booking total.',
-      cot_pier: 'Guest pays at the pier', cot_you: 'You pay LOVE Andaman', m_cot: 'Cash at the pier (whole baht, more than 0)', m_cot_over: 'Cash at the pier cannot be more than the total', k_cot: 'Guest pays at the pier',
+      cot_help: 'Our pier team collects this amount from the guest on the travel day. It may differ from your net price, including a higher amount. Staff confirm the invoice deduction or payout through the usual cash-on-tour process after collection.',
+      cot_pier: 'Guest pays at the pier', cot_settlement: 'Invoice deduction / payout is confirmed by staff after collection.', m_cot: 'Cash at the pier (whole baht, more than 0)', k_cot: 'Guest pays at the pier',
       l_from: 'Travel from', l_to: 'to', l_latest: 'Latest',
       err_session: 'Your session ended. Please log in again.', err_login: 'Wrong email or password.',
       err_not_agent: 'This login is not an agent booking login. Staff use the staff app.', err_failed: 'Request failed ({0})',
@@ -105,8 +105,8 @@
       f_guide: 'ภาษาไกด์ *', g_en: 'อังกฤษ', g_ru: 'รัสเซีย', g_zh: 'จีน', ph_other: 'ภาษาอื่น',
       f_voucher: 'เลขอ้างอิงการจองของคุณ (ไม่บังคับ)', f_notes: 'หมายเหตุถึงทีมงาน', ph_notes: 'แพ้อาหาร, คำขอพิเศษ…',
       cot_on: 'ลูกค้าจ่ายเงินสดที่ท่าเรือ (Cash on tour)', cot_amt: 'ยอดที่ลูกค้าจ่ายที่ท่าเรือ (บาท) *', cot_note: 'เก็บค่าอะไร (ไม่บังคับ)', ph_cot_note: 'เช่น ค่าทัวร์ทั้งหมด / ค่าเด็ก 1 คน',
-      cot_help: 'เจ้าหน้าที่ท่าเรือจะเก็บเงินสดจำนวนนี้จากลูกค้าในวันเดินทาง ยอดที่เก็บได้จะหักออกจากใบแจ้งหนี้ของคุณ ยอดนี้ต้องไม่เกินยอดรวมการจอง',
-      cot_pier: 'ลูกค้าจ่ายที่ท่าเรือ', cot_you: 'คุณจ่าย LOVE Andaman', m_cot: 'ยอดเงินสดที่ท่าเรือ (จำนวนเต็มบาท มากกว่า 0)', m_cot_over: 'ยอดเงินสดที่ท่าเรือต้องไม่เกินยอดรวม', k_cot: 'ลูกค้าจ่ายที่ท่าเรือ',
+      cot_help: 'เจ้าหน้าที่ท่าเรือจะเก็บเงินสดจำนวนนี้จากลูกค้าในวันเดินทาง ยอดนี้ไม่จำเป็นต้องเท่าราคาเน็ตและสามารถสูงกว่าได้ เจ้าหน้าที่จะยืนยันยอดหักใบแจ้งหนี้หรือโอนคืนตามขั้นตอน Cash on tour ปกติหลังเก็บเงิน',
+      cot_pier: 'ลูกค้าจ่ายที่ท่าเรือ', cot_settlement: 'เจ้าหน้าที่จะยืนยันยอดหักใบแจ้งหนี้ / โอนคืนหลังเก็บเงินจริง', m_cot: 'ยอดเงินสดที่ท่าเรือ (จำนวนเต็มบาท มากกว่า 0)', k_cot: 'ลูกค้าจ่ายที่ท่าเรือ',
       l_from: 'วันเดินทางตั้งแต่', l_to: 'ถึง', l_latest: 'ล่าสุด',
       err_session: 'หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบอีกครั้ง', err_login: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
       err_not_agent: 'บัญชีนี้ไม่ใช่บัญชีจองของเอเจนต์ พนักงานให้ใช้ระบบของพนักงาน', err_failed: 'ทำรายการไม่สำเร็จ ({0})',
@@ -708,7 +708,7 @@
     if (!($('g-en').checked || $('g-ru').checked || $('g-zh').checked || $('g-other').value.trim())) add('m_guide', 4);
     var cot = cotAmount();
     if (cot !== null && !(cot > 0)) add('m_cot', 4);
-    else if (cot > 0 && S.quote && typeof S.quote.total === 'number' && cot > S.quote.total) add('m_cot_over', 4);
+    // §agentCotIndependent · collection instructions are independent of the server's net price.
     return out;
   }
 
@@ -805,7 +805,7 @@
     var cotN = cotAmount();
     if (cotN > 0) {
       html += sumRow('', 'cot_pier', '<span class="num">' + baht(cotN) + '</span>');
-      if (q && typeof q.total === 'number' && cotN <= q.total) html += sumRow('', 'cot_you', '<span class="num">' + baht(q.total - cotN) + '</span>');
+      html += '<p class="sum-note">' + esc(t('cot_settlement')) + '</p>';
     }
     if (q && q.warnings) q.warnings.forEach(function (w) { html += '<div class="warn">' + esc(w.code === 'no_rate' || w.code === 'not_offered' ? t('no_price') : (lang === 'th' ? w.message || w.message_en : w.message_en || w.message)) + '</div>'; });
     if (S.quoteErr) html += '<div class="bad">' + esc(S.quoteErr) + '</div>';
