@@ -770,3 +770,8 @@ button.rep-tr:disabled{cursor:default}
   .rep-tf span:nth-child(3),.rep-tf span:nth-child(4){display:none}.rep-tf span:nth-child(5){grid-column:3;grid-row:1}
 }
 .rep-ctl .vseg{flex:none}.rep-ctl .vseg button{white-space:nowrap}
+/* §agentCot · cash on tour */
+.field.cot{margin-top:20px}
+.cot .grid2{margin-top:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.cot .grid2 input{width:100%;min-width:0;box-sizing:border-box}
+.cot-help{margin:0;color:var(--ink3);font-size:13px;line-height:1.5}

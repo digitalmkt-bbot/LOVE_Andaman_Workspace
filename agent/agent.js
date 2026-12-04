@@ -41,6 +41,9 @@
       f_lead: 'Full name *', f_nat: 'Nationality *', ph_nat: 'e.g. Sweden', f_phone: 'Phone', f_email: 'Email',
       f_guide: 'Guide language *', g_en: 'English', g_ru: 'Russian', g_zh: 'Chinese', ph_other: 'Other language',
       f_voucher: 'Your booking reference (optional)', f_notes: 'Notes for our team', ph_notes: 'Allergies, special requests…',
+      cot_on: 'Guest pays cash at the pier (cash on tour)', cot_amt: 'Amount the guest pays at the pier (THB) *', cot_note: 'What it is for (optional)', ph_cot_note: 'e.g. the full tour / 1 child',
+      cot_help: 'Our pier team collects this cash from the guest on the travel day. What they collect comes off your invoice. It cannot be more than the booking total.',
+      cot_pier: 'Guest pays at the pier', cot_you: 'You pay LOVE Andaman', m_cot: 'Cash at the pier (whole baht, more than 0)', m_cot_over: 'Cash at the pier cannot be more than the total', k_cot: 'Guest pays at the pier',
       l_from: 'Travel from', l_to: 'to', l_latest: 'Latest',
       err_session: 'Your session ended. Please log in again.', err_login: 'Wrong email or password.',
       err_not_agent: 'This login is not an agent booking login. Staff use the staff app.', err_failed: 'Request failed ({0})',
@@ -101,6 +104,9 @@
       f_lead: 'ชื่อ-นามสกุล *', f_nat: 'สัญชาติ *', ph_nat: 'เช่น Sweden', f_phone: 'โทรศัพท์', f_email: 'อีเมล',
       f_guide: 'ภาษาไกด์ *', g_en: 'อังกฤษ', g_ru: 'รัสเซีย', g_zh: 'จีน', ph_other: 'ภาษาอื่น',
       f_voucher: 'เลขอ้างอิงการจองของคุณ (ไม่บังคับ)', f_notes: 'หมายเหตุถึงทีมงาน', ph_notes: 'แพ้อาหาร, คำขอพิเศษ…',
+      cot_on: 'ลูกค้าจ่ายเงินสดที่ท่าเรือ (Cash on tour)', cot_amt: 'ยอดที่ลูกค้าจ่ายที่ท่าเรือ (บาท) *', cot_note: 'เก็บค่าอะไร (ไม่บังคับ)', ph_cot_note: 'เช่น ค่าทัวร์ทั้งหมด / ค่าเด็ก 1 คน',
+      cot_help: 'เจ้าหน้าที่ท่าเรือจะเก็บเงินสดจำนวนนี้จากลูกค้าในวันเดินทาง ยอดที่เก็บได้จะหักออกจากใบแจ้งหนี้ของคุณ ยอดนี้ต้องไม่เกินยอดรวมการจอง',
+      cot_pier: 'ลูกค้าจ่ายที่ท่าเรือ', cot_you: 'คุณจ่าย LOVE Andaman', m_cot: 'ยอดเงินสดที่ท่าเรือ (จำนวนเต็มบาท มากกว่า 0)', m_cot_over: 'ยอดเงินสดที่ท่าเรือต้องไม่เกินยอดรวม', k_cot: 'ลูกค้าจ่ายที่ท่าเรือ',
       l_from: 'วันเดินทางตั้งแต่', l_to: 'ถึง', l_latest: 'ล่าสุด',
       err_session: 'หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบอีกครั้ง', err_login: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
       err_not_agent: 'บัญชีนี้ไม่ใช่บัญชีจองของเอเจนต์ พนักงานให้ใช้ระบบของพนักงาน', err_failed: 'ทำรายการไม่สำเร็จ ({0})',
@@ -667,6 +673,16 @@
   ['f-hotel', 'f-room', 'f-lead', 'f-nat', 'f-phone', 'f-email', 'g-en', 'g-ru', 'g-zh', 'g-other', 'f-voucher', 'f-notes'].forEach(function (id) {
     $(id).addEventListener('input', function () { if (S.done) { S.done = null; } renderSummary(); });
   });
+  // §agentCot · cash on tour: the guest pays this at the pier; the server fixes THB and "deduct from the agent's invoice".
+  $('cot-on').addEventListener('change', function () { $('cot-box').hidden = !this.checked; if (S.done) S.done = null; renderSummary(); });
+  ['cot-amt', 'cot-note'].forEach(function (id) { $(id).addEventListener('input', function () { if (S.done) S.done = null; renderSummary(); }); });
+  /** The cash on tour asked for: null when off, NaN when on but not a whole baht amount above 0. */
+  function cotAmount() {
+    if (!$('cot-on').checked) return null;
+    var v = $('cot-amt').value.trim(), n = Number(v);
+    return v && Number.isInteger(n) && n > 0 ? n : NaN;
+  }
+  function cotReset() { $('cot-on').checked = false; $('cot-amt').value = ''; $('cot-note').value = ''; $('cot-box').hidden = true; }
 
   function draft() {
     var pax = {}; PAX.forEach(function (p) { if (S.pax[p.key]) pax[p.key] = S.pax[p.key]; });
@@ -677,6 +693,8 @@
     put('voucher_ref', $('f-voucher').value); put('notes', $('f-notes').value); put('guide_other_lang', $('g-other').value);
     body.guide_english = $('g-en').checked; body.guide_russian = $('g-ru').checked; body.guide_chinese = $('g-zh').checked;
     if (S.mode === 'hotel') { put('pickup_area_id', $('f-area').value); put('hotel_name', $('f-hotel').value); put('room_number', $('f-room').value); }
+    var cot = cotAmount();
+    if (cot > 0) { body.cash_on_tour = { amount: cot }; var cn = $('cot-note').value.trim(); if (cn) body.cash_on_tour.note = cn; }
     return body;
   }
   /** What is still missing, in the agent's words, each with its step (1–4). The server checks again on save. */
@@ -688,6 +706,9 @@
     if (!$('f-lead').value.trim()) add('m_lead', 4);
     if (!$('f-nat').value.trim()) add('m_nat', 4);
     if (!($('g-en').checked || $('g-ru').checked || $('g-zh').checked || $('g-other').value.trim())) add('m_guide', 4);
+    var cot = cotAmount();
+    if (cot !== null && !(cot > 0)) add('m_cot', 4);
+    else if (cot > 0 && S.quote && typeof S.quote.total === 'number' && cot > S.quote.total) add('m_cot_over', 4);
     return out;
   }
 
@@ -761,8 +782,9 @@
       box.innerHTML = '<div class="sum-done"><div class="tick">✓</div><b>' + esc(t('sent')) + '</b><br><div class="code">' + esc(b.code) + '</div>'
         + '<p class="sum-note">' + t('sent_note') + '</p>'
         + '<div class="sum-total"><span>' + esc(t('total')) + '</span><b>' + baht(b.total) + '</b></div>'
+        + (b.cash_on_tour ? sumRow('', 'cot_pier', '<span class="num">' + baht(b.cash_on_tour.amount) + '</span>') : '')
         + '<button class="btn primary lg" id="again">' + esc(t('again')) + '</button></div>';
-      var again = function () { S.done = null; S.date = null; ['f-lead', 'f-phone', 'f-email', 'f-voucher', 'f-notes', 'f-room'].forEach(function (id) { $(id).value = ''; }); if (S.route) renderCal(false); renderSummary(); goStep(1); };
+      var again = function () { S.done = null; S.date = null; ['f-lead', 'f-phone', 'f-email', 'f-voucher', 'f-notes', 'f-room'].forEach(function (id) { $(id).value = ''; }); cotReset(); if (S.route) renderCal(false); renderSummary(); goStep(1); };
       $('again').onclick = again;
       renderSteps([]); renderBar(baht(b.total), t('again'), false, again);
       return;
@@ -780,6 +802,11 @@
     if (q && q.add_on) html += sumRow('', 'add_ons', '<span class="num">' + baht(q.add_on) + '</span>');
     if (q && q.discount) html += sumRow('', 'discount', '<span class="num">' + baht(q.discount) + '</span>');
     html += '<div class="sum-total"><span>' + esc(t('total_rate')) + '</span><b>' + totalTxt + '</b></div>';
+    var cotN = cotAmount();
+    if (cotN > 0) {
+      html += sumRow('', 'cot_pier', '<span class="num">' + baht(cotN) + '</span>');
+      if (q && typeof q.total === 'number' && cotN <= q.total) html += sumRow('', 'cot_you', '<span class="num">' + baht(q.total - cotN) + '</span>');
+    }
     if (q && q.warnings) q.warnings.forEach(function (w) { html += '<div class="warn">' + esc(w.code === 'no_rate' || w.code === 'not_offered' ? t('no_price') : (lang === 'th' ? w.message || w.message_en : w.message_en || w.message)) + '</div>'; });
     if (S.quoteErr) html += '<div class="bad">' + esc(S.quoteErr) + '</div>';
     html += '<p class="sum-note">' + esc(t('sum_note')) + '</p>';
@@ -853,6 +880,7 @@
         + '<dt>' + esc(t('k_ref')) + '</dt><dd>' + esc(b.voucher_ref || '–') + '</dd>'
         + '<dt>' + esc(t('k_notes')) + '</dt><dd>' + esc(b.notes || '–') + '</dd>'
         + '<dt>' + esc(t('k_total')) + '</dt><dd class="num"><b>' + baht(b.total) + '</b></dd>'
+        + (b.cash_on_tour ? '<dt>' + esc(t('k_cot')) + '</dt><dd><span class="num">' + baht(b.cash_on_tour.amount) + '</span>' + (b.cash_on_tour.note ? ' · ' + esc(b.cash_on_tour.note) : '') + '</dd>' : '')
         + '<dt>' + esc(t('k_booked')) + '</dt><dd>' + esc(b.created_at ? new Date(b.created_at).toLocaleString(locale()) : '–') + '</dd></dl>'
         + '<p class="sum-note">' + esc(t('change_note')) + '</p></div>';
       $('modal').hidden = false;
