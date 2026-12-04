@@ -20932,9 +20932,10 @@ function pckGuideJobCss(){ return '<style>'
   +'.jt1{font-size:14px;font-weight:700;line-height:1.1}'
   +'.jt2{font-size:9px;opacity:.72;letter-spacing:.07em;text-transform:uppercase}'
   +'.jbname{font-size:22px;font-weight:700;line-height:1;letter-spacing:-.3px}'
-  +'.jbsub{font-size:11px;opacity:.92;margin-top:2px}'
-  +'.jdep{display:inline-block;border:2px solid currentColor;border-radius:6px;padding:1px 8px;font-weight:700;font-size:12.5px;margin-left:6px}'
+  +'.jbsub{font-size:15px;font-weight:600;margin-top:3px}'   /* §gjHead (2026-12-04) · owner: ชื่อทริปใหญ่ขึ้น */
+  +'.jdep{display:inline-block;border:2px solid currentColor;border-radius:6px;padding:1px 8px;font-weight:700;font-size:14px;margin-left:8px}'
   +'.jdate{margin-left:auto;text-align:right;font-size:11px}'
+  +'.jdt{font-size:17px;font-weight:700;line-height:1.15}'   /* §gjHead · owner: วันที่ใหญ่ขึ้น */
   +'.jfill{border-bottom:1px dotted currentColor;opacity:.75;min-width:98px;display:inline-block;height:13px}'
   +'.jfilled{font-weight:700;font-size:12px}'   /* §crewPaper · ชื่อไกด์จริงแทนเส้นประ */
   +'.jcrew{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-top:4px;padding:3px 11px;'
@@ -21317,7 +21318,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
     +'<div><div class="jt1">ใบงานไกด์</div><div class="jt2">Guide Job Order</div></div>'
     +'<div style="margin-left:22px"><div class="jbname">'+e(boat.name||bid)+'</div>'
       +'<div class="jbsub">'+e(rt.name||rid||'—')+(dep?('<span class="jdep">ออก '+e(dep)+'</span>'):'')+'</div></div>'
-    +'<div class="jdate"><div>'+e(dTh)+'</div>'
+    +'<div class="jdate"><div class="jdt">'+e(dTh)+'</div>'
       +'<div style="margin-top:3px">ไกด์ '+(_gdN?('<b class="jfilled">'+e(_gdN)+'</b>'):'<span class="jfill"></span>')+'</div></div></div>'
     +'<div class="jsum" style="border-color:'+_col+'">'
     +'<div class="jsc"><span class="jslab">รวม</span><span class="jsbig">'+t.all+'</span><span class="jsv" style="color:#6b7280">pax</span>'
