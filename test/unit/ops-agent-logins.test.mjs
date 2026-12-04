@@ -93,3 +93,27 @@ test('§alEmail · a login is an email: trimmed, lower case; a non-email is refu
   assert.equal(calls.filter((c) => c[0] === 'post').length, 0);
   assert.match(calls.find((c) => c[0] === 'alert')[1], /valid email/);
 });
+
+test('§alDelete · every row has Delete; it sends DELETE /v1/users/:id and reloads', async () => {
+  const sent = [];
+  const { ctx, host, api } = boot({ call: (m, p) => { sent.push([m, p]); return Promise.resolve(null); } });
+  ctx.renderAgentLogins();
+  await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+  assert.match(host.innerHTML, /laOpsAgentLogins\.remove\(/);
+  assert.match(host.innerHTML, />Delete<\/button>/);
+  await api.remove('u1');
+  assert.deepEqual(sent, [['DELETE', '/v1/users/u1']]);
+});
+
+test('§alDelete · cancelling the confirm sends nothing; a refusal is shown', async () => {
+  const sent = [];
+  const { ctx, calls, api } = boot({ call: (m, p) => { sent.push([m, p]); return Promise.reject(new Error('Only an agent login can be deleted')); } });
+  ctx.renderAgentLogins();
+  await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+  ctx.confirm = () => false;
+  await api.remove('u1');
+  assert.equal(sent.length, 0);
+  ctx.confirm = () => true;
+  await api.remove('u1');
+  assert.deepEqual(calls.find((c) => c[0] === 'fail'), ['fail', 'Could not delete the login', 'Only an agent login can be deleted']);
+});

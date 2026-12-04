@@ -14,6 +14,7 @@
    POST  /v1/users {username (the person's email, §alEmail),name,password,agent_id,portal_only:true,can_edit:false,view_perms:[]}
    POST  /v1/users/:id/password {password}
    PATCH /v1/users/:id {disabled:true|false}
+   DELETE /v1/users/:id                   §alDelete · Delete beside Turn off: an agent login only (the server refuses a staff login)
 
    §alSales · each agent's LOVE salesperson shows (and can be changed) in the form and in the list. It is the
    agent's own `sales_id`, the same field as Agent Info: one agent, one salesperson, whatever login row it is set from.
@@ -202,6 +203,7 @@
           + (on ? '<button style="' + btn + '" data-id="' + esc(u.id) + '" onclick="laOpsAgentLogins.reset(this.getAttribute(\'data-id\'))">Reset password</button> '
             + '<button style="' + btn + ';color:#c0392b" data-id="' + esc(u.id) + '" onclick="laOpsAgentLogins.setOff(this.getAttribute(\'data-id\'), true)">Turn off</button>'
             : '<button style="' + btn + '" data-id="' + esc(u.id) + '" onclick="laOpsAgentLogins.setOff(this.getAttribute(\'data-id\'), false)">Turn on</button>')
+          + ' <button style="' + btn + ';color:#fff;background:#c0392b;border-color:#c0392b" data-id="' + esc(u.id) + '" onclick="laOpsAgentLogins.remove(this.getAttribute(\'data-id\'))">Delete</button>'
           + '</td></tr>';
       }).join('') : '<tr><td colspan="7" style="' + cell + ';text-align:center;color:#6b7686;padding:26px">' + (S.loading ? 'Loading…' : 'No agent logins yet') + '</td></tr>')
       + '</tbody></table></div>';
@@ -279,6 +281,15 @@
         S.made = { title: 'New password for ' + agentName(u.agent_id), username: u.username, password: password, sales: agentSales(u.agent_id) };
         draw();
       }).catch(function(e){ O.fail('Could not reset the password', e); });
+    },
+    /** §alDelete · delete the login for good (DELETE /v1/users/:id). The server decides: an agent's login only, a sales login its own agents' only. */
+    remove: function(id){
+      var u = byId(id); if(!u) return;
+      if(!confirm('Delete ' + u.username + ' (' + agentName(u.agent_id) + ')?\n\nThe login is removed for good and the agent can no longer log in with it. Their bookings stay.\nThis cannot be undone; use Turn off to keep it.')) return;
+      return O.queue(function(){ return O.call('DELETE', '/v1/users/' + enc(id)); }).then(function(){
+        if(typeof showToast === 'function') showToast('Login deleted');
+        return load();
+      }).catch(function(e){ O.fail('Could not delete the login', e); });
     },
     setOff: function(id, off){
       var u = byId(id); if(!u) return;
