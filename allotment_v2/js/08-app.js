@@ -71697,6 +71697,10 @@ function bkVcStaffCard(bk){
   var agent=bk.agentId?sbGetAgent(bk.agentId):null;
   var rt=bk.rateTypeRef?(SB_RATE_TYPES||[]).find(function(r){ return r.id===bk.rateTypeRef; }):null;
   var b2c=bk.b2cChannel?sbGetB2C(bk.b2cChannel):null;
+  /* §bkVcSales (2026-12-04) · owner: "ในหน้านี้ อยากให้ระบุเซลล์ด้วย". Same rule as Sales Board / Daily PFM / Exec board:
+     bk.soldBy when the booking names one, else the sales who looks after the agent. Hidden when neither is set. */
+  var slId=bk.soldBy||((agent&&agent.sales)||''), slS=slId&&typeof sbGetSales==='function'?sbGetSales(slId):null;
+  var slName=slId?((slS&&slS.name)||slId):'', slSub=slId?(bk.soldBy?'set on this booking':'looks after this agent'):'';
   var bkDate=bk.bookingDate||bk.createdAt;
   var first=(bk.trips||[]).map(function(t){ return t.date; }).filter(Boolean).sort()[0];
   var lead=''; if(bkDate&&first){ var dd=Math.round((new Date(first+'T00:00')-new Date(String(bkDate).slice(0,10)+'T00:00'))/86400000); if(!isNaN(dd)) lead=dd+' day'+(dd===1?'':'s')+' ahead'; }
@@ -71748,6 +71752,7 @@ function bkVcStaffCard(bk){
     +'<div style="font-size:17px;font-weight:700;color:'+NAVY+'">For staff only</div>'
     +'<div style="font-size:12.5px;color:'+MUT+';margin-bottom:8px">Never on either copy</div>'
     +row('Agent', esc((agent&&agent.name)||(b2c&&b2c.name)||'—'), (agent&&agent.code)?esc(agent.code):(bk.channelType==='b2c'?'B2C · Direct':''))
+    +row('Sales', esc(slName), esc(slSub))
     +row('Rate type', rt?esc(rt.code||''):'', rt?esc(rt.name||''):'')
     +row('Voucher ref', esc(bk.voucherRef||''))
     +row('Booked', esc(bkVcDate(bkDate)), esc([lead,mk].filter(Boolean).join(' · ')))
