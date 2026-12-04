@@ -17593,9 +17593,11 @@ function vckHeadCSS(){
   +H+' .vkh{background:#F6F8FB;border-bottom-color:#E6EAF0}'
   +H+' .vkh-card{border-color:#E3E8EF;box-shadow:0 6px 18px -8px rgba(0,15,76,.18)}'
   +H+' .vkh-dt{color:#000F4C}'
-  +H+' .vkh-dnum{font-family:\'DM Mono\',monospace;letter-spacing:-1px}'
+  +H+' .vkh-day,'+H+' .vkh-day *:not(.ck-mono){font-family:Inter,system-ui,sans-serif}'   /* §ckSnow2 · By trip ทั้งแถววันที่เป็น Inter (วัดจริง) · ของเดิม DM Sans/DM Mono */
+  +H+' .vkh-dnum{font-family:Inter,system-ui,sans-serif;letter-spacing:-1px}'
+  +H+' .vkh-dow{color:#1F2A44;letter-spacing:normal}'
   +H+' .vkh-dmy{font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880}'
-  +H+' .vkh-today{background:#000F4C}'
+  +H+' .vkh-today{background:#000F4C;font-size:11px;font-weight:700;padding:5px 13px}'
   +H+' .vkh-brand{font-size:20px;font-weight:800;letter-spacing:.46em;padding-left:.46em;color:#000F4C}'
   +H+' .vkh-brand:not(.on)::after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:#00BCDF;border-radius:2px}';
 }
@@ -23859,9 +23861,11 @@ function pckHeadCSS(){
   +H+' .pkh{background:#F6F8FB;border-bottom-color:#E6EAF0}'
   +H+' .pkh-card{border-color:#E3E8EF;box-shadow:0 6px 18px -8px rgba(0,15,76,.18)}'
   +H+' .pkh-dt{color:#000F4C}'
-  +H+' .pkh-dnum{font-family:\'DM Mono\',monospace;letter-spacing:-1px}'
+  +H+' .pkh-day,'+H+' .pkh-day *:not(.ck-mono){font-family:Inter,system-ui,sans-serif}'   /* §ckSnow2 · By trip ทั้งแถววันที่เป็น Inter (วัดจริง) · ของเดิม DM Sans/DM Mono */
+  +H+' .pkh-dnum{font-family:Inter,system-ui,sans-serif;letter-spacing:-1px}'
+  +H+' .pkh-dow{color:#1F2A44;letter-spacing:normal}'
   +H+' .pkh-dmy{font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880}'
-  +H+' .pkh-today{background:#000F4C}'
+  +H+' .pkh-today{background:#000F4C;font-size:11px;font-weight:700;padding:5px 13px}'
   +H+' .pkh-brand{font-size:20px;font-weight:800;letter-spacing:.46em;padding-left:.46em;color:#000F4C}'
   +H+' .pkh-brand.tight{letter-spacing:-.3px;padding-left:0}'
   +H+' .pkh-brand:not(.on)::after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:#00BCDF;border-radius:2px}'
