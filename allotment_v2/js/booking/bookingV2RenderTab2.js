@@ -500,7 +500,7 @@ function bookingV2RenderTab2(){
                   : (famF ? (((_famList.find(a=>a.fam.id===famF))||{}).fam||null) : null);
   const _btCol  = (_btSelFam && _btSelFam.color) || '';
   const _btTint = t => _btCol && typeof pckTint==='function' ? pckTint(_btCol,t)
-                                                            : (t>0.6?'#E9E7E3':'#D6D2CA');
+                                                            : (t>0.6?'#F6F8FB':'#E6EAF0');   /* §btSnow (2026-12-04) · owner เลือก W2 ขาวหิมะ ตอนเป็น LOVE ANDAMAN (ไม่เลือกโปรแกรม) · เดิม #E9E7E3 / #D6D2CA */
   const _btBand = _btTint(0.82), _btBandB = _btTint(0.52);
 
   /* ── ช่วยกัน ─────────────────────────────────────────────────────────── */
@@ -2415,7 +2415,7 @@ function bookingV2RenderTab2(){
   /* §btGap · สีของหัวต้องคุมทั้งหน้า ไม่ใช่แค่แถบหัว · ตั้งตัวแปรที่กรอบนอกสุด
      แล้วทั้งหัวและพื้นหลังใต้ตารางใช้ค่าเดียวกัน เปลี่ยนโปรแกรมก็เปลี่ยนพร้อมกันทั้งหน้า */
   const _hdr = vanMode ? header.replace('<!--BTVANCARD-->', _btVanCard) : header;
-  return style + `<div class="t2-shell" style="--btband:${_btBand};--btbandb:${_btBandB}"><div class="t2-main">${_hdr}${mainBody}${(emptyMain?_btOther:'')}</div></div>`;
+  return style + `<div class="t2-shell${_btCol?'':' bt-snow'}" style="--btband:${_btBand};--btbandb:${_btBandB}"><div class="t2-main">${_hdr}${mainBody}${(emptyMain?_btOther:'')}</div></div>`;
 }
 
 /* §salesDim (2026-11-28) · owner: "ให้เห็นเป็น ซีดเลยดีกว่าไหม เซลล์จะได้โฟกัสของตัวเอง"
@@ -2885,6 +2885,15 @@ function bookingV2Tab2Style(){
        ชื่อกลางแถวยังทับได้ตอนจอแคบ (เจอที่ 1280 ทับปุ่ม › ของวันที่อยู่แล้วตั้งแต่ก่อน) · btBrandFit ซ่อนเมื่อชนกัน */
     .bt-hdtop .bt-b2cbtn ~ .btc-tg{margin-left:10px}
     .bt-brand.bt-brand-off{visibility:hidden}
+    /* §btSnow (2026-12-04) · พื้นหัวตอน LOVE ANDAMAN = ขาวหิมะ #F6F8FB (สีพื้นมาจาก _btTint)
+       การ์ดในหัวเป็นสีขาวเหมือนกัน → เส้นขอบบาง + เงาจาง ให้แยกจากพื้นได้
+       ชื่อ/เลขวันที่/ปุ่ม TODAY เป็นกรมท่า CI · เส้นฟ้าใต้ LOVE ANDAMAN
+       เลือกโปรแกรมแล้วไม่มี .bt-snow → หัวเป็นสีของโปรแกรมเหมือนเดิม · revert = ลบบล็อกนี้ + คืนสีใน _btTint */
+    .t2-shell.bt-snow .bt-brand{color:#000F4C}
+    .t2-shell.bt-snow .bt-brand::after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:#00BCDF;border-radius:2px}
+    .t2-shell.bt-snow .bt-dnum{color:#000F4C}
+    .t2-shell.bt-snow .bt-today:not(.gh){background:#000F4C}
+    .t2-shell.bt-snow .bt-hgrid > *{box-shadow:0 0 0 1px #E6EAF0,0 6px 18px -8px rgba(0,15,76,.18)}
     .t2-mtbl tr.t2-vsrow.t2-row>td{border-bottom:1px dashed #B3DAE6}
     .t2-mtbl tr.t2-vsrow.t2-row>td:first-child{box-shadow:inset 4px 0 0 #0E7490}
     table.t2-mtbl tr.t2-vsrow.t2-row:hover td{background:#EDF8FB;cursor:default}
