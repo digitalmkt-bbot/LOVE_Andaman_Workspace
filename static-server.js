@@ -82,6 +82,15 @@ function filePath(urlPath){
   return target;
 }
 
+const AGENT_DIR = path.join(ROOT, 'agent');
+function agentFile(urlPath){
+  let decoded;
+  try { decoded = decodeURIComponent(urlPath); } catch (_) { return null; }
+  if(decoded.includes('\0')) return null;
+  const target = path.resolve(AGENT_DIR, '.' + decoded);
+  return target.startsWith(AGENT_DIR + path.sep) ? target : null;
+}
+
 http.createServer((req, res) => {
   if(PROXY_ON && /^\/(?:v1|operations)(?:[/?]|$)/.test(req.url)) return proxy(req, res);
   if(req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
@@ -90,10 +99,16 @@ http.createServer((req, res) => {
   // §agentPortal · the agent booking page (agent/), apart from the staff app. AGENT_HOSTS (comma-separated host names) opens
   // that page at / on an agents-only domain pointed at this service.
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
-  const agentHost = AGENT_HOSTS.has(host);
-  if(url.pathname === '/agent' || (agentHost && url.pathname === '/')) return redirect(res, AGENT_PAGE + url.search);
+  // §agentRoot · on an agent host the page lives at / (no /agent in the address): /x is served from agent/x, and an old
+  // /agent/... link redirects to the same thing without the prefix. Nothing outside agent/ is reachable there.
+  if(AGENT_HOSTS.has(host)){
+    if(url.pathname === '/agent' || url.pathname.startsWith('/agent/')) return redirect(res, (url.pathname.slice(6) || '/') + url.search);
+    if(url.pathname === '/') return serveFile(req, res, path.join(ROOT, 'agent', 'index.html'));
+    const target = agentFile(url.pathname);
+    return target ? serveFile(req, res, target) : send(res, 404, 'Not found');
+  }
+  if(url.pathname === '/agent') return redirect(res, AGENT_PAGE + url.search);
   if(url.pathname === '/agent/') return serveFile(req, res, path.join(ROOT, 'agent', 'index.html'));
-  if(agentHost && !url.pathname.startsWith('/agent/')) return send(res, 404, 'Not found');
   if(url.pathname === '/') return redirect(res, APP + url.search);
   // Local static-server compatibility and a friendlier direct frontend URL.
   if(url.pathname === '/allotment_v2.html') return redirect(res, APP + url.search);
