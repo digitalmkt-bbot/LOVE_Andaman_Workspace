@@ -75435,13 +75435,15 @@ function pc2CSS3(S){
     '#bk-mro-sh .mono{font-family:"DM Mono",monospace}',
     '#bk-mro-sh .sub{color:#4A5672;font-size:12.5px}',
     '#bk-mro-sh .no{color:#A32D2D;font-weight:700}',
-    '#bk-mro-sh .sec{font-size:10.5px;font-weight:800;letter-spacing:.08em;color:#6B7390;margin:2px 0 -6px}'
+    '#bk-mro-sh .sec{font-size:10.5px;font-weight:800;letter-spacing:.08em;color:#6B7390;margin:2px 0 -6px}',
+    /* §bkMroShFix · owner 2026-12-04 iPhone "ดู layout ชื่อ Agent": ใบยาวเกินจอ → กล่อง .kv (overflow:hidden) ถูกบีบเตี้ยลง ชื่อ Agent/แถวไกด์โดนตัด */
+    '#bk-mro-sh .bd>*{flex:none}'
   ].join('\n');
   function ensureCss(){
     var st = document.getElementById('bk-mro-css');
-    if(st && st._v === 4) return;
+    if(st && st._v === 5) return;
     if(!st){ st = document.createElement('style'); st.id = 'bk-mro-css'; (document.head || document.documentElement).appendChild(st); }
-    st.textContent = CSS; st._v = 4;
+    st.textContent = CSS; st._v = 5;
   }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   /* ข้อความของ element โดยเว้นวรรคระหว่างชิ้น (textContent เอาคำมาชนกัน) */
