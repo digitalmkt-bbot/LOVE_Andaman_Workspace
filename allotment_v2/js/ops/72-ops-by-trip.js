@@ -77,7 +77,11 @@
     var my = (typeof window.laMyPier === 'function') ? window.laMyPier() : '';
     if(!my || typeof window.laRouteIdOk !== 'function') return e.res;
     if(e.cut && e.cutFor === my + '|' + e.json) return e.cut;
-    var src = e.res, ok = function(rid){ return window.laRouteIdOk(rid); };
+    var out = cutTo(e.res, function(rid){ return window.laRouteIdOk(rid); }, my);
+    e.cut = out; e.cutFor = my + '|' + e.json;
+    return out;
+  }
+  function cutTo(src, ok, tag){
     var routes = (src.routes || []).filter(function(r){ return r && ok(r.route_id); });
     var boat = { bookings: 0, pax: 0, by_route: [] }, van = { bookings: 0, pax: 0, by_route: [] };
     var cx = { bookings: 0, pax: 0, pending: 0, by_route: [] };
@@ -89,12 +93,22 @@
     });
     var w = Object.assign({}, src.warnings || {}, { boat: boat, van: van });
     delete w.reconfirm;   // whole-day only on the server: the page's own pier-filtered count stands
-    var out = Object.assign({}, src, { __pier: my, routes: routes, warnings: w,
+    var out = Object.assign({}, src, { __pier: tag, routes: routes, warnings: w,
       ovn_holds: Array.isArray(src.ovn_holds) ? src.ovn_holds.filter(function(x){ return x && ok(x.route_id); }) : src.ovn_holds });
     if(src.cancelled_trip && typeof src.cancelled_trip === 'object') out.cancelled_trip = cx;
-    e.cut = out; e.cutFor = my + '|' + e.json;
     return out;
   }
+  /* §pierNotice2 (2026-12-03) · owner (admin, By trip filtered to Ranong): "เราเป็น admin มันยังขึ้น" · the page's pier filter cuts the
+     answer the same way (Notice, Van / Boat / Re-confirm). Remembered per answer and pier, so the page gets the same object back. */
+  var cutMemo = { src: null, pier: '', out: null };
+  window.laOpsByTripCut = function(srv, pier){
+    if(!srv || !pier || pier === 'all' || srv.__pier) return srv;
+    if(cutMemo.src === srv && cutMemo.pier === pier) return cutMemo.out;
+    var pierOf = function(rid){ var r = (typeof window.getRoute === 'function') ? window.getRoute(rid) : null; return r ? (r.pier || '') : ''; };
+    var out = cutTo(srv, function(rid){ return pierOf(rid) === pier; }, pier);
+    cutMemo = { src: srv, pier: pier, out: out };
+    return out;
+  };
 
   /* any write may move a count · the figures stay until the new ones are in */
   O.onWrite(function(){ Object.keys(cache).forEach(function(k){ if(cache[k]) cache[k].stale = true; }); });
