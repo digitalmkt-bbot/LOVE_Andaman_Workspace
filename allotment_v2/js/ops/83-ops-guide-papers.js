@@ -114,13 +114,17 @@
        Turn each name back into the full name of the person on that boat's job sheet (pckRegFullName, 08-app.js); guides already
        come with their full names. MISSING-SERVER-FIELD crew[].full_name: once the server sends it, use it and drop this. */
     var fix = typeof g('pckRegFullName') === 'function' ? window.pckRegFullName : null, noFull = [];
+    /* §regFullName4 (2026-12-04) · the server now sends crew[].name as the full name from the pier staff roster, with full:true|false
+       and nick. full:true = print it as is. Otherwise (full:false, or an older server without `full`) try pckRegFullName, which
+       also matches typed spellings (ลีฟ / ลิฟ); still no full name = print what we have and list it in the warning bar. */
     var out = R.crew.filter(function(c){ return String(c.name || '').trim(); }).map(function(c){
       var nm = c.name;
-      if(fix && c.group !== 'guide'){
-        var r = fix(a[1], a[0], c.name);
-        if(r && r.hit){ nm = r.name; if(!r.full) noFull.push(r.nick || r.name); }
-        else if(/^(cap|eng|crew)$/.test(String(c.group || ''))) noFull.push(c.name);
-      }
+      if(c.group === 'guide' || c.full === true) return { name: nm, pos: c.position, grp: c.group };
+      var r = fix ? fix(a[1], a[0], c.nick || c.name) : null;
+      if(r && r.hit && r.full) nm = r.name;
+      else if(c.full === false) noFull.push(c.nick || c.name);
+      else if(r && r.hit){ nm = r.name; noFull.push(r.nick || r.name); }
+      else if(/^(cap|eng|crew)$/.test(String(c.group || ''))) noFull.push(c.name);
       return { name: nm, pos: c.position, grp: c.group };
     });
     out.blank = num(R.totals && R.totals.unnamed_crew);
