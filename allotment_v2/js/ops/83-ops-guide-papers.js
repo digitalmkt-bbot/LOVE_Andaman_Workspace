@@ -120,7 +120,8 @@
     var out = R.crew.filter(function(c){ return String(c.name || '').trim(); }).map(function(c){
       var nm = c.name;
       if(c.group === 'guide' || c.full === true) return { name: nm, pos: c.position, grp: c.group };
-      var r = fix ? fix(a[1], a[0], c.nick || c.name) : null;
+      /* roster:false = typed on a charter boat's job card (LKC66, LKC77): their crew, not ours · never look it up in our staff list */
+      var r = (fix && c.roster !== false) ? fix(a[1], a[0], c.nick || c.name) : null;
       if(r && r.hit && r.full) nm = r.name;
       else if(c.full === false) noFull.push(c.nick || c.name);
       else if(r && r.hit){ nm = r.name; noFull.push(r.nick || r.name); }
