@@ -37,7 +37,8 @@
   function enc(v){ return encodeURIComponent(v == null ? '' : String(v)); }
   function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
   function host(){ return document.getElementById('agentlogins-host'); }
-  function pageUrl(){ return location.origin + '/agent/'; }
+  // §agentDomain · the agents' own address once staff are on ops.loveandaman.com; any other host (local, Railway URL) keeps /agent/.
+  function pageUrl(){ return /(^|\.)loveandaman\.com$/i.test(location.hostname) ? 'https://agent.loveandaman.com/' : location.origin + '/agent/'; }
   function agentOf(id){ return S.agents.find(function(x){ return x.id === id; }) || null; }
   function agentName(id){ var a = agentOf(id); return a ? a.name + (a.code ? ' · ' + a.code : '') : id; }
   function salesOf(id){ return id ? S.sales.find(function(x){ return x.id === id; }) || null : null; }
