@@ -75322,6 +75322,15 @@ function pc2CSS3(S){
     '.bk-mro-c .ck.no{background:#EEF0F4;color:#6B7390}',
     '.bk-mro-c .due{border-radius:5px;padding:0 6px;background:#FFF4DB;color:#7A4A00}',
     '.bk-mro-pr.ag .nm{color:#0F1B3D}',
+    '.bk-mro-agx summary{display:flex;align-items:center;gap:8px;padding:10px 2px 10px 4px;border-top:1px solid #EEF0F4;cursor:pointer;list-style:none;font-size:13.5px;font-weight:700;color:#4A5672}',
+    '.bk-mro-agx summary::-webkit-details-marker{display:none}',
+    '.bk-mro-agx summary .nm{flex:1;min-width:0}',
+    '.bk-mro-agx summary .nm b{color:#0C5E8E}',
+    '.bk-mro-agx summary .nm small{margin-left:6px;font-size:12px;font-weight:600;color:#6B7390}',
+    '.bk-mro-agx summary .ld{font-family:"DM Mono",monospace;font-size:13px;font-weight:700;color:#4A5672}',
+    '.bk-mro-agx summary em{font-style:normal;width:16px;text-align:center;color:#6B7390;transition:transform .15s}',
+    '.bk-mro-agx summary em::before{content:"\\203A";font-size:18px}',
+    '.bk-mro-agx[open] summary em{transform:rotate(90deg)}',
     '.bk-mro-pr.ag i{width:10px;height:10px;border-radius:3px}',
     '.bk-mro-cd .hd .clr{margin-left:auto;border:0;background:transparent;font:inherit;font-size:11.5px;font-weight:700;color:#0C5E8E;padding:0;cursor:pointer}',
     '.bk-mro-by{display:flex;background:#E9ECF3;border-radius:12px;padding:3px;margin-top:10px}',
@@ -75444,9 +75453,9 @@ function pc2CSS3(S){
   ].join('\n');
   function ensureCss(){
     var st = document.getElementById('bk-mro-css');
-    if(st && st._v === 6) return;
+    if(st && st._v === 7) return;
     if(!st){ st = document.createElement('style'); st.id = 'bk-mro-css'; (document.head || document.documentElement).appendChild(st); }
-    st.textContent = CSS; st._v = 6;
+    st.textContent = CSS; st._v = 7;
   }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   /* ข้อความของ element โดยเว้นวรรคระหว่างชิ้น (textContent เอาคำมาชนกัน) */
@@ -75876,10 +75885,19 @@ function pc2CSS3(S){
       + '<button type="button" class="' + (SAL.mine ? 'on' : '') + '" onclick="bkMroSalesMine(true)">&#9733; Agent ของฉัน</button></div>';
     var list = SAL.mine ? AGG.filter(function(a){ return a.mine; }) : AGG;
     if(!list.length) return h + '<div class="bk-mro-none2">ไม่มี Agent ในวันนี้</div></div>';
-    return h + list.map(function(a){
+    var row = function(a){
       return '<button type="button" class="bk-mro-pr ag' + (SAL.ag === a.id ? ' on' : '') + '" style="--c:' + esc(a.c) + '" data-ag="' + esc(a.id) + '" onclick="bkMroSalesAg(this.getAttribute(\'data-ag\'))">'
         + '<i></i><span class="nm">' + esc(a.n || 'ไม่มี Agent') + (a.mine ? ' &#9733;' : '') + '<small>' + a.nb + ' ใบ</small></span><span class="ld">' + a.px + '</span></button>';
-    }).join('') + '</div>';
+    };
+    /* §bkMroAgFold · owner 2026-12-04 "ควรขึ้นมาเฉพาะของตัวเอง ส่วนของคนอื่นก็เป็น Agent + ให้ user กดดูเอา แบบนี้มันยาวไป":
+       Agent ของฉันโชว์ตามเดิม · Agent อื่นพับเป็นแถวเดียว กดกางดูได้ (เลือก Agent อื่นอยู่ → กางไว้) */
+    var mine = list.filter(function(a){ return a.mine; }), oth = list.filter(function(a){ return !a.mine; });
+    if(!mine.length || oth.length < 2) return h + list.map(row).join('') + '</div>';
+    var oNb = 0, oPx = 0; oth.forEach(function(a){ oNb += a.nb; oPx += a.px; });
+    var open = agOpen || oth.some(function(a){ return SAL.ag === a.id; });
+    return h + mine.map(row).join('')
+      + '<details class="bk-mro-agx"' + (open ? ' open' : '') + '><summary><span class="nm">Agent อื่น <b>+' + oth.length + '</b><small>' + oNb + ' ใบ</small></span><span class="ld">' + oPx + '</span><em></em></summary>'
+      + oth.map(row).join('') + '</details></div>';
   }
   function salesBy(){
     return '<div class="bk-mro-by" role="tablist"><button type="button" class="' + (SAL.by === 'trip' ? 'on' : '') + '" onclick="bkMroSalesBy(\'trip\')">เรียงตามทริป</button>'
@@ -76104,6 +76122,7 @@ function pc2CSS3(S){
     window.bookingV2Render = w;
   }
   var lastClean = 0;
+  var agOpen = false;   /* §bkMroAgFold · แถว Agent อื่น กางค้างข้ามการวาดใหม่ */
   var cxOpen = false;   /* กล่องใบยกเลิก · จำว่ากางไว้ ข้ามการวาดใหม่ */
   var queued = false;
   function queue(){ if(queued) return; queued = true; (window.requestAnimationFrame || setTimeout)(function(){ queued = false; pass(); }); }
@@ -76119,7 +76138,7 @@ function pc2CSS3(S){
   }
   function boot(){
     hookRender();
-    document.addEventListener('toggle', function(e){ if(e.target && e.target.classList && e.target.classList.contains('bk-mro-cx')) cxOpen = !!e.target.open; }, true);
+    document.addEventListener('toggle', function(e){ if(e.target && e.target.classList && e.target.classList.contains('bk-mro-cx')) cxOpen = !!e.target.open; if(e.target && e.target.classList && e.target.classList.contains('bk-mro-agx')) agOpen = !!e.target.open; }, true);
     var root = document.getElementById('view-booking');
     if(!root || !document.body){ setTimeout(boot, 500); return; }
     try{ new MutationObserver(function(){ if(!busy) queue(); }).observe(root, { childList: true, subtree: true }); }catch(e){}
