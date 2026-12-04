@@ -1197,7 +1197,7 @@
      boat or booking the server did not list, the legacy function answers as before. */
   var srvDay = {}, shipRead = {}, sumRead = {}, startRead = {}, ledgerNode = null;
   var RL = {};
-  ['poPaxLeft', 'poBoats', 'poIsPax', 'poIsBuild', 'poShipAll', 'poShipByBoat', 'poShipBoatDiff', 'poLedgerOpen'].forEach(function(n){ RL[n] = window[n]; });
+  ['poPaxLeft', 'poBoats', 'poIsPax', 'poIsBuild', 'poDepOf', 'poShipAll', 'poShipByBoat', 'poShipBoatDiff', 'poLedgerOpen'].forEach(function(n){ RL[n] = window[n]; });
   O.onWrite(function(){
     srvDay = {}; shipRead = {}; sumRead = {};
     Object.keys(fresh).forEach(function(k){ if(k.indexOf('day|') === 0 || k.indexOf('ship|') === 0) delete fresh[k]; });
@@ -1251,6 +1251,17 @@
       });
     });
     return rows;
+  };
+  /* §poDepSrv (2026-12-04) · poDepOf(date, bid, pier): a boat's gear deposits for the all-boat print (poPrintAll), from the server's day
+     read (boats[].deposits, legacy poIsCalc worked out over the saved sheet). Legacy summed PIER_SHEET, which holds only the sheets opened
+     or saved in this window: printed later (a reload, the next morning, another machine) the deposit table was missing.
+     A boat with no saved sheet has rows 0, so an all-empty day still prints no table. Not read yet: legacy's sum. */
+  window.poDepOf = function(date, bid, pier){
+    // this file's own day read only: it is emptied by every write and read again on the redraw, so a save's deposits are never stale here
+    var e = ready() ? srvDay[(pier || window._poPier) + '|' + date] : null, sb = e && e[bid], d = sb && sb.deposits;
+    if(!d) return typeof RL.poDepOf === 'function' ? RL.poDepOf.apply(this, arguments) : null;
+    return { dep: +d.received || 0, back: +d.returned || 0, cut: +d.deducted || 0, nDep: +d.rows_received || 0, nBack: +d.rows_returned || 0,
+             wait: +d.rows_open || 0, rows: sb.sheet_status ? 1 : 0 };
   };
   // poIsPax(r): the heads that use gear (ad + chd + foc) of a booking row = start rows[].heads (kept on the row as srvHeads)
   window.poIsPax = function(r){
