@@ -789,3 +789,23 @@ test('§pjLicKeep: a reload with the same licences keeps the checks', async () =
   rt.w.plCheckBoat('b1', ['ps_1']); await rt.flush();
   assert.equal(asked(), 1, 'same licences after the reload: no new check');
 });
+
+/* §poDepSrv · the all-boat print's deposit table comes from the server's day read, not from the sheets this window happened to open */
+const DAYB = 'GET /v1/pier-office/panwa/days/' + DATE + '/boats';
+const DEP = { received: 1210, returned: 1000, deducted: 210, owed: 0, rows_received: 3, rows_returned: 1, rows_open: 0 };
+test('poDepOf: a boat\'s deposits are the day read\'s, with no sheet opened in this window', async () => {
+  const rt = runtime({ answers: { [DAYB]: { boats: [
+    { boat_id: 'b8', stage: 'closed', left: 0, issued: 10, carry: 0, onboard: 0, sheet_status: 'committed', deposits: DEP },
+    { boat_id: 'b9', stage: 'none', left: 0, issued: 0, carry: 0, onboard: 0, sheet_status: null, deposits: { received: 0, returned: 0, deducted: 0, owed: 0, rows_received: 0, rows_returned: 0, rows_open: 0 } },
+  ], closed: null, reopens: [] } }, over: () => ({ poDepOf: () => ({ legacy: true, rows: 0 }) }) });
+  await boot(rt);
+  assert.equal(rt.w.poDepOf(DATE, 'b8', PIER).legacy, true, 'before the day is read: legacy\'s sum');
+  rt.w.renderPierOffice(); await rt.flush();
+  assert.deepEqual(J(rt.w.poDepOf(DATE, 'b8', PIER)), { dep: 1210, back: 1000, cut: 210, nDep: 3, nBack: 1, wait: 0, rows: 1 });
+  assert.equal(rt.w.poDepOf(DATE, 'b9', PIER).rows, 0, 'no saved sheet: nothing to print for this boat');
+  assert.equal(rt.w.poDepOf(DATE, 'b_other', PIER).legacy, true, 'a boat the day read does not hold: legacy');
+});
+test('poDepOf: legacy mode keeps legacy\'s sum', () => {
+  const rt = runtime({ enabled: false, over: () => ({ poDepOf: () => ({ legacy: true }) }) });
+  assert.equal(rt.w.poDepOf(DATE, 'b8', PIER).legacy, true);
+});

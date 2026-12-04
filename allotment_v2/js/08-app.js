@@ -61206,23 +61206,13 @@ function poPrintAll(){
      แถวที่ยังไม่ปิดนับด้วย poIsRowState ตัวเดิม เลขจึงตรงกับการ์ดบนหน้าจอ */
   var _money='';
   try{
-    if(typeof poIsSaved==='function'){
+    if(typeof poDepOf==='function'){
       var B=function(n){ n=+n||0; return n.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}); };
-      var _KS=(typeof PO_KORDER!=='undefined')?PO_KORDER:[];
-      var _RS=(typeof poIsRowState==='function')?poIsRowState:null;
+      /* §poDepSrv · ต่อลำมาจาก poDepOf · โหมด ops ตอบจากยอดมัดจำที่ server คิดให้ (days/{date}/boats) */
       var per=boats.map(function(b){
-        var o={bid:b.bid, name:(b.boat&&b.boat.name)||b.bid, dep:0, back:0, cut:0, nDep:0, nBack:0, wait:0, rows:0};
-        var SV=poIsSaved(date, b.bid);
-        if(SV && Array.isArray(SV.rows)) SV.rows.forEach(function(r){
-          if(!r) return;
-          var d=+r.dep||0, k=+r.back||0, c=+r.cut||0;
-          o.dep+=d; o.back+=k; o.cut+=c; o.rows++;
-          if(d>0) o.nDep++;
-          if(k>0) o.nBack++;
-          if(_RS){ var st=_RS({iss:r.iss||{}, ret:r.ret||{}}, _KS);
-                   if(st.c==='b'||st.c==='a') o.wait++; }
-        });
-        return o;
+        var o=poDepOf(date, b.bid, pier)||{};
+        return {bid:b.bid, name:(b.boat&&b.boat.name)||b.bid, dep:+o.dep||0, back:+o.back||0, cut:+o.cut||0,
+                nDep:+o.nDep||0, nBack:+o.nBack||0, wait:+o.wait||0, rows:+o.rows||0};
       });
       var G={dep:0,back:0,cut:0,nDep:0,nBack:0,wait:0,rows:0};
       per.forEach(function(o){ G.dep+=o.dep; G.back+=o.back; G.cut+=o.cut;
@@ -61297,6 +61287,26 @@ function poPrintAll(){
   if(!w){ alert('เบราว์เซอร์บล็อกหน้าต่างใหม่ · อนุญาต pop-up ของหน้านี้ก่อน'); return; }
   w.document.open(); w.document.write(html); w.document.close();
   setTimeout(function(){ try{ w.focus(); w.print(); }catch(_){} }, 600);
+}
+/* §poDepSrv (2026-12-04) · มัดจำของลำหนึ่งในวันหนึ่ง สำหรับใบสรุปรวมทุกลำ
+   owner: "กดยืนยันตัดสต๊อกแต่ไม่ได้ปริ้นสรุปรวมทุกลำเลย ... มันจะไม่ดึงสรุปมัดจำของท่ามาให้"
+   ของเดิมอ่านจาก poIsSaved (PIER_SHEET) ซึ่งมีแค่ใบที่เปิด/บันทึกในหน้าต่างนี้ · พิมพ์ทีหลัง (รีเฟรช/วันถัดไป/อีกเครื่อง) ตารางมัดจำหายทั้งก้อน
+   โหมด ops ตัวนี้ถูกครอบให้ตอบจาก deposits ของ GET /v1/pier-office/{pier}/days/{date}/boats (48-ops-pier-office.js) */
+function poDepOf(date, bid, pier){
+  var o={dep:0, back:0, cut:0, nDep:0, nBack:0, wait:0, rows:0};
+  var SV=(typeof poIsSaved==='function')?poIsSaved(date, bid):null;
+  var KS=(typeof PO_KORDER!=='undefined')?PO_KORDER:[];
+  var RS=(typeof poIsRowState==='function')?poIsRowState:null;
+  if(SV && Array.isArray(SV.rows)) SV.rows.forEach(function(r){
+    if(!r) return;
+    var d=+r.dep||0, k=+r.back||0, c=(+r.cut||0)+(+r.cutB||0);
+    o.dep+=d; o.back+=k; o.cut+=c; o.rows++;
+    if(d>0) o.nDep++;
+    if(k>0) o.nBack++;
+    if(RS){ var st=RS({iss:r.iss||{}, ret:r.ret||{}}, KS);
+            if(st.c==='b'||st.c==='a') o.wait++; }
+  });
+  return o;
 }
 function poPierName(){ var p=PO_PIERS.filter(function(x){return x.k===_poPier;})[0]; return p?(p.n+' · '+p.t):_poPier; }
 function poSetDate(v){ if(v) _poDate=v; renderPierOffice(); }
