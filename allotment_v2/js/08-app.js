@@ -75272,6 +75272,20 @@ function pc2CSS3(S){
     '.bk-mro-tp .bx .pp{display:flex;gap:4px;flex-wrap:wrap;padding-left:14px}',
     '.bk-mro-tp .bx .pp .bt-pc{font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;white-space:nowrap}',
     '.bk-mro-none2{font-size:12.5px;color:#6B7390;padding:6px 2px}',
+    /* §bkMroBc2 · owner 2026-12-04 "ขอปรับ Boat running หน่อย เอาแบบกระชับ": เวลา+ชื่อทริปบรรทัดเดียว, เรือ+ชิปต่อกันในแถวเดียว */
+    '.bk-mro-bc .bk-mro-tp{padding:5px 9px 5px 10px;gap:2px;margin-top:6px}',
+    '.bk-mro-bc .bk-mro-tp .r1{align-items:center;gap:6px}',
+    '.bk-mro-bc .bk-mro-tp .r1 .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}',
+    '.bk-mro-bc .bk-mro-tp .r1 .nm em{font-style:normal;font-family:"DM Mono",monospace;font-size:11px;font-weight:700;color:#3A4566;margin-right:6px}',
+    '.bk-mro-bc .bk-mro-tp .r1 .ld{font-size:12px}',
+    '.bk-mro-bc .bk-mro-tp .r1 .ld .bk-mro-fr{font-size:10.5px;padding:0 6px}',
+    '.bk-mro-bc .bk-mro-tp .r2{display:none}',
+    '.bk-mro-bc .bk-mro-tp .bx{flex-direction:row;flex-wrap:wrap;align-items:center;gap:3px 5px;padding:3px 0;border-top:1px dashed #E8EBF2}',
+    '.bk-mro-bc .bk-mro-tp .bx:first-child{padding-top:1px}',
+    '.bk-mro-bc .bk-mro-tp .bn{font-size:12px;gap:5px;margin-right:2px}',
+    '.bk-mro-bc .bk-mro-tp .bn i{width:7px;height:7px}',
+    '.bk-mro-bc .bk-mro-tp .bx .pp{padding-left:0;gap:3px}',
+    '.bk-mro-bc .bk-mro-tp .bx .pp .bt-pc{font-size:10px;padding:0 5px;border-radius:5px;line-height:17px}',
     /* ── ใบต่อเส้นทาง ── */
     '.bk-mro-l{display:flex;flex-direction:column;gap:10px;margin-top:10px}',
     '.bk-mro-rt{background:#fff;border-radius:14px;overflow:hidden;border-top:4px solid var(--rc,#94A3B8);box-shadow:0 1px 2px rgba(15,27,61,.06)}',
@@ -75425,9 +75439,9 @@ function pc2CSS3(S){
   ].join('\n');
   function ensureCss(){
     var st = document.getElementById('bk-mro-css');
-    if(st && st._v === 3) return;
+    if(st && st._v === 4) return;
     if(!st){ st = document.createElement('style'); st.id = 'bk-mro-css'; (document.head || document.documentElement).appendChild(st); }
-    st.textContent = CSS; st._v = 3;
+    st.textContent = CSS; st._v = 4;
   }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   /* ข้อความของ element โดยเว้นวรรคระหว่างชิ้น (textContent เอาคำมาชนกัน) */
@@ -75629,13 +75643,15 @@ function pc2CSS3(S){
           return '<div class="bx">' + head + (ch ? ('<span class="pp">' + ch + '</span>') : '') + '</div>';
         }).join('') + '</div>';
       };
+      /* §bkMroBc2 · เวลารับขึ้นหน้าชื่อทริป (r2 ซ่อนในการ์ดกระชับ) */
+      var tmEm = function(s){ var m = /\d{1,2}[:.]\d{2}/.exec(s || ''); return m ? ('<em>' + esc(m[0]) + '</em>') : ''; };
       var ridOf = function(el){ var m = /bookingV2Tab2SetRoute\('([^']*)'\)/.exec((el && el.getAttribute('onclick')) || ''); return m ? m[1] : ''; };
       var tps = [].slice.call(bc.querySelectorAll('.bt-tgp'));
       if(tps.length){
         tps.forEach(function(tp){
           var sm = tp.querySelector('.bt-tgh .sm'), em = sm ? sm.querySelector('em') : null;
           bh += '<div class="bk-mro-tp" style="--c:' + esc(cssVar(tp, '--tc') || '#94A3B8') + '">'
-            + '<div class="r1"><span class="nm">' + esc(txt(tp.querySelector('.bt-tgh .nm'))) + '</span><span class="ld">' + esc(txtBut(sm, 'em')) + (em ? ('<span class="bk-mro-fr ' + freeCls(em) + '">' + esc(freeTh(txt(em))) + '</span>') : '') + '</span></div>'
+            + '<div class="r1"><span class="nm">' + tmEm(txt(tp.querySelector('.bt-tgh .tm'))) + esc(txt(tp.querySelector('.bt-tgh .nm'))) + '</span><span class="ld">' + esc(txtBut(sm, 'em')) + (em ? ('<span class="bk-mro-fr ' + freeCls(em) + '">' + esc(freeTh(txt(em))) + '</span>') : '') + '</span></div>'
             + '<div class="r2">' + esc(txt(tp.querySelector('.bt-tgh .tm'))) + '</div>';
           var boats = [].slice.call(tp.querySelectorAll('.bt-tbc')).map(function(b){ var i = b.querySelector('i'); return { nm: txtBut(b, 's'), col: (i && i.style.background) || '#94A3B8', ld: txt(b.querySelector('s')), over: /\bover\b/.test(b.className) }; });
           var pb = perBoat(ridOf(tp), boats);
@@ -75647,7 +75663,7 @@ function pc2CSS3(S){
         var bn = bc.querySelector('.bt-bnm'), av = [].slice.call(bc.querySelectorAll('.bt-av'));
         var avv = function(k){ var a = av.find(function(x){ return new RegExp('^' + k, 'i').test(txt(x.querySelector('.k'))); }); return a ? txt(a.querySelector('.v')) : ''; };
         bh += '<div class="bk-mro-tp" style="--c:' + esc(cssVar(bc, '--c') || '#94A3B8') + '">'
-          + '<div class="r1"><span class="nm">' + esc(txtBut(bn, 'span')) + '</span><span class="ld">' + esc(avv('booked')) + '/' + esc(avv('capacity')) + '<span class="bk-mro-fr">ว่าง ' + esc(avv('free')) + '</span></span></div>'
+          + '<div class="r1"><span class="nm">' + tmEm(txt(bn.querySelector('span'))) + esc(txtBut(bn, 'span')) + '</span><span class="ld">' + esc(avv('booked')) + '/' + esc(avv('capacity')) + '<span class="bk-mro-fr">ว่าง ' + esc(avv('free')) + '</span></span></div>'
           + '<div class="r2">' + esc(txt(bn.querySelector('span'))) + '</div>';
         var boats2 = [].slice.call(bc.querySelectorAll('.bt-brow')).map(function(b){ var d = b.querySelector('.d'); return { nm: txt(b.querySelector('.nm')), col: (d && d.style.background) || '#94A3B8', ld: txt(b.querySelector('.ld')), over: /\bover\b/.test(b.className) }; });
         var pb2 = perBoat((typeof _bkV2 !== 'undefined' && _bkV2 && _bkV2.filterRoute) || '', boats2);
