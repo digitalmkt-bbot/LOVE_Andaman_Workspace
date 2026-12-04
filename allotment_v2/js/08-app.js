@@ -50797,7 +50797,16 @@ function ctDocRenderPricing(a, rt, lang, fmt){
   // Seat rates
   const ZONES=['PK','KL','NoTransfer'];
   const _rtScope=(typeof rtNatScopeOf==='function')?rtNatScopeOf(rt):'both';   // §nationality scope on the contract
-  const PAX=(typeof rtNatPax==='function')?rtNatPax(_rtScope):['adult-thai','child-thai','adult-fr','child-fr'];
+  const PAX0=(typeof rtNatPax==='function')?rtNatPax(_rtScope):['adult-thai','child-thai','adult-fr','child-fr'];
+  /* §ctPaxZero · a guest type priced 0 on every route/zone this contract shows is not sold
+     to this agent (e.g. foreign-only rate types store 0 for Thai) -> drop its column. */
+  const _shownCells = [];
+  (rt.routes||[]).filter(rId => agentRouteIds.includes(rId)).forEach(rId => {
+    const rr = rt.seatRates && rt.seatRates[rId];
+    if(rr) ZONES.forEach(z => { if(rr[z]) _shownCells.push(rr[z]); });
+  });
+  const _paxKept = PAX0.filter(p => _shownCells.some(c => +c[p] > 0));
+  const PAX = _paxKept.length ? _paxKept : PAX0;
   const NC=rtNatCols(PAX);   // §rtNatCols · บั๊กเดียวกับหน้าจอ · ใบนี้ส่งถึงมือเอเย่นต์ด้วย
   let seatRows = '';
   (rt.routes||[]).filter(rId => agentRouteIds.includes(rId)).forEach(rId => {
@@ -50860,7 +50869,7 @@ function ctDocRenderPricing(a, rt, lang, fmt){
         </tr>
       </thead>
       <tbody>${seatRows}</tbody>
-    </table>${_rtScope!=='both'?`<div style="margin-top:6px;font-size:10px;color:${_rtScope==='fr'?'#854F0B':'#143F73'};font-style:italic">* ${_rtScope==='fr'?'Foreigner rate only':'Thai rate only'}</div>`:''}` : `<div style="font-size:11px;color:#9b9590;font-style:italic;padding:8px 0">No seat rates in this rate type</div>`;
+    </table>${(!NC.th.length||!NC.fr.length)?`<div style="margin-top:6px;font-size:10px;color:${!NC.th.length?'#854F0B':'#143F73'};font-style:italic">* ${!NC.th.length?'Foreigner rate only':'Thai rate only'}</div>`:''}` : `<div style="font-size:11px;color:#9b9590;font-style:italic;padding:8px 0">No seat rates in this rate type</div>`;
   // Charter rates
   let charterRows = '';
   Object.keys(rt.charterRates||{}).filter(rId => agentRouteIds.includes(rId)).forEach(rId => {
