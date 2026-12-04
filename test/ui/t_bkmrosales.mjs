@@ -6,7 +6,7 @@
 //
 // ไม่ต้องใช้ LAD · เทสยัดใบจองเองในวันนี้ (12 ใบ · 6 เอเจนต์ · ครึ่งหนึ่งเป็นของเซลล์ s_me)
 // กันหกอย่าง
-//   1 บัญชีผูกเซลล์ + ดูอย่างเดียว + จอแคบ = ช่องที่ 3 เป็น Agent · มีการ์ด Agents · ไม่มี Boats running
+//   1 บัญชีผูกเซลล์ + ดูอย่างเดียว + จอแคบ = ช่องที่ 3 เป็น Agent · มีการ์ด Agents · Boats running แบบเหลือแต่เรือ (§salesBoats)
 //   2 ทุกใบมีชื่อลูกค้า voucher ค้างจ่าย · ของตัวเองมีป้ายสีชื่อ Agent · ของเซลล์อื่นป้ายเป็น "Agent อื่น" ชื่อ Agent จริงไม่หลุด
 //   3 แตะ Agent ในการ์ด Agents = กรองเหลือใบของ Agent นั้น · "Agent ของฉัน" = เหลือแต่ของตัวเอง
 //   4 เรียงตาม Agent = การ์ดหัวเป็นชื่อ Agent · "Agent อื่น" อยู่ท้ายสุด
@@ -46,13 +46,13 @@ async function setup(sales){
 const read = page => page.evaluate(() => {
   const L = document.querySelector('.bk-mro-l');
   const cards = L ? [...L.querySelectorAll('.bk-mro-c')].map(c => ({ nm: (c.getAttribute('aria-label') || '').split(' · ').pop(), ag: ((c.querySelector('.ag') || {}).textContent || '') + ' ' + ((c.querySelector('.vc') || {}).textContent || ''), ms: c.classList.contains('ms'), due: c.classList.contains('due'), agb: !!c.querySelector('.agb') })) : [];
-  return { tile3: (document.querySelectorAll('.bk-mro-tiles span')[2] || {}).textContent, agCard: !!document.querySelector('.bk-mro-ag'), boats: !!document.querySelector('.bk-mro-bc'),
+  return { tile3: (document.querySelectorAll('.bk-mro-tiles span')[2] || {}).textContent, agCard: !!document.querySelector('.bk-mro-ag'), boats: !!document.querySelector('.bk-mro-bc'), sb: !!document.querySelector('.bk-mro-bc.sb'), pp: !!document.querySelector('.bk-mro-bc.sb .pp:not([style*=none])') && [...document.querySelectorAll('.bk-mro-bc.sb .pp')].some(e => getComputedStyle(e).display !== 'none'),
     agRows: [...document.querySelectorAll('.bk-mro-ag .bk-mro-pr')].map(b => b.getAttribute('data-ag')), cards, txt: L ? L.textContent : '', groups: [...document.querySelectorAll('.bk-mro-rt.agv .bk-mro-rh .n')].map(x => x.textContent), mine: window.__zzMine };
 });
 
 let { page, errors, close } = await setup(true);
 let a = await read(page);
-if (a.tile3 === 'Agent' && a.agCard && !a.boats && a.agRows.length >= 2) ok('1 ช่องที่ 3 = Agent · มีการ์ด Agents ' + a.agRows.length + ' แถว · ไม่มี Boats running');
+if (a.tile3 === 'Agent' && a.agCard && a.boats && a.sb && !a.pp && a.agRows.length >= 2) ok('1 ช่องที่ 3 = Agent · มีการ์ด Agents ' + a.agRows.length + ' แถว · ไม่มี Boats running');
 else fail('1 ' + JSON.stringify({ tile3: a.tile3, agCard: a.agCard, boats: a.boats, agRows: a.agRows }));
 const mineCards = a.cards.filter(c => !c.ms), otherCards = a.cards.filter(c => c.ms);
 const others = await page.evaluate(() => SB_AGENTS.filter(x => x.sales === 's_other').map(x => x.name));
@@ -86,7 +86,7 @@ await close();
 
 ({ page, errors, close } = await setup(false));
 a = await read(page);
-if (a.tile3 === 'ลำ' && !a.agCard && a.boats && a.cards.length === 12 && a.cards.every(c => !c.ms && !c.agb)) ok('6 ดูอย่างเดียวไม่ผูกเซลล์ เหมือนเดิม (ลำ · Boats running · ไม่มีการ์ด Agents · ไม่มีชื่อ Agent)');
+if (a.tile3 === 'ลำ' && !a.agCard && a.boats && !a.sb && a.cards.length === 12 && a.cards.every(c => !c.ms && !c.agb)) ok('6 ดูอย่างเดียวไม่ผูกเซลล์ เหมือนเดิม (ลำ · Boats running · ไม่มีการ์ด Agents · ไม่มีชื่อ Agent)');
 else fail('6 ' + JSON.stringify({ tile3: a.tile3, agCard: a.agCard, boats: a.boats, n: a.cards.length }));
 await close();
 ({ page, errors, close } = await setup(true));

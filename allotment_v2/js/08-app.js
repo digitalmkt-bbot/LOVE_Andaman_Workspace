@@ -75345,6 +75345,7 @@ function pc2CSS3(S){
     '.bk-mro-bc .bk-mro-tp .r1 .ld{font-size:12px}',
     '.bk-mro-bc .bk-mro-tp .r1 .ld .bk-mro-fr{font-size:10.5px;padding:0 6px}',
     '.bk-mro-bc .bk-mro-tp .r2{display:none}',
+    '.bk-mro-bc.sb .pp,.bk-mro-bc.sb .bk-mro-tp .r1 .ld,.bk-mro-bc.sb .bk-mro-tp .bx:has(.bn.un){display:none!important}',   /* §salesBoats · sales: boats only */
     '.bk-mro-bc .bk-mro-tp .bx{flex-direction:row;flex-wrap:wrap;align-items:center;gap:3px 5px;padding:3px 0;border-top:1px dashed #E8EBF2}',
     '.bk-mro-bc .bk-mro-tp .bx:first-child{padding-top:1px}',
     '.bk-mro-bc .bk-mro-tp .bn{font-size:12px;gap:5px;margin-right:2px}',
@@ -75653,8 +75654,9 @@ function pc2CSS3(S){
       h.push(ph + '</div>');
     }
 
-    if(bc && !sales){
-      var bh = '<div class="bk-mro-cd bk-mro-bc"><div class="hd"><b>Boats running</b>' + bCnt.map(function(x){
+    /* §salesBoats (2026-12-04) · owner "สำหรับมุมมองของ Sale เอา Boat running กลับมา ให้เหลือแต่เรือ" · sales get the card too, boats only (.sb hides PREP + trip seats) */
+    if(bc){
+      var bh = '<div class="bk-mro-cd bk-mro-bc' + (sales ? ' sb' : '') + '"><div class="hd"><b>Boats running</b>' + bCnt.map(function(x){
         var t = txt(x), ov = /\bover\b/.test(x.className);
         t = t.replace(/boats?/gi, 'ลำ').replace(/trips?/gi, 'ทริป').replace(/over/i, 'เกิน').replace(/^⚠\s*/, '⚠ ');
         return '<span class="' + (ov ? 'ov' : 'ct') + '">' + esc(t) + '</span>';
