@@ -2,10 +2,10 @@
    The desktop By trip header for a sales login that is view-only on operations (same rule as §salesDim / bookingV2OtherSales).
    Admin and every other login keep the operations header untouched.
      Programmes      unchanged + a blue "ฉัน N" chip = my pax in that programme (seats left is what a salesperson sells from)
-     Boats running → Agent ของฉัน · วันนี้: my agents · booking · pax · status (รออนุมัติ / ค้างจ่าย / จ่ายครบ) · grey "Agent อื่น" total row
+     Boats running   boats only (§salesBoats 2026-12-04)
+     Notice        → Agent ของฉัน · วันนี้: my agents · booking · pax · status (รออนุมัติ / ค้างจ่าย / จ่ายครบ) · grey "Agent อื่น" total row
      Van/Boat/RC   → tiles ลูกค้าของฉัน · ค้างจ่าย · รออนุมัติ (tap = filter the table)
      Seat Lock     → only my agents' locks, no lock / manage buttons · other locks counted, never named
-     Notice        → my pending approvals + unpaid bookings (no amounts)
    "Mine" = the agent's sales is this login's salesId (laMySalesId). Display only, not a permission. */
 function bookingV2SalesView(){
   try{
@@ -85,7 +85,7 @@ function bookingV2SalesHead(c){
       +`<span class="st">${np?em('low',laT('รออนุมัติ')+' '+np):''}${nd?em('full',laT('ค้างจ่าย')+' '+nd):''}${(!np&&!nd)?em('ok',laT('จ่ายครบ')):''}</span></div>`;
   }).join('');
   const othRow=oth.length?`<div class="t oth" title="${esc(laT('Agent ของเซลล์ท่านอื่น · ไม่แสดงชื่อ'))}"><span class="nm"><i></i><b>${laT('Agent อื่น')}</b></span><span class="n">${nBk(oth)}</span><span class="n">${sum(oth)}</span><span class="st"></span></div>`:'';
-  const ag=`<div class="bt-c bt-boat bt-sag" style="--c:#B9B3AA"><div class="bt-ct">${laT('Agent ของฉัน · วันนี้')}<span class="sp"></span><span class="bt-cnt">${agl.length} agent &middot; ${nBk(mine)} booking &middot; ${sum(mine)} pax</span></div>
+  const ag=`<div class="bt-c bt-notice bt-sag"><div class="bt-ct">${laT('Notice · Agent ของฉัน')}<span class="sp"></span><span class="bt-cnt">${agl.length} agent &middot; ${nBk(mine)} booking &middot; ${sum(mine)} pax</span></div>
     <div class="bt-sagl"><div class="h"><span>Agent</span><span>booking</span><span>pax</span><span>${laT('สถานะ')}</span></div>
       ${agRows||`<div class="bt-none">${laT('วันนี้ยังไม่มีลูกค้าของ Agent ฉัน')}</div>`}${othRow}</div>
     <div class="bt-tgfoot">${F&&byAg[F]?`<a onclick="bookingV2SalesSetF('')">${laT('ดูทุกใบ')} &times;</a>`:laT('แตะ Agent เพื่อดูเฉพาะลูกค้าของ Agent นั้นในตาราง')}</div></div>`;
@@ -132,6 +132,10 @@ function bookingV2SalesHeadCss(){
     +V+'.bt-smine{font-size:10.5px;font-weight:800;color:#1683C7;background:#E6F1FB;border-radius:9px;padding:1px 7px;margin-left:4px;white-space:nowrap;flex:none}'
     +V+'.bt-smine.z{color:#9AA0AC;background:#F1F2F5}'
     +V+'.bt-sag{display:flex;flex-direction:column}'
+    /* §salesBoats (2026-12-04) · owner "สำหรับมุมมองของ Sale เอา Boat running กลับมา ให้เหลือแต่เรือ และย้ายข้อมูล Agent ของเซลล์ ไปอยู่ใน Notice แทน"
+       Boats running is the operations card (both skins) with only the boat rows left: no Free/Booked/Capacity/Locked, seat bar, PREP, "to do" ghosts or footer */
+    +V+'.bt-sboat .bt-avrow,'+V+'.bt-sboat .btc-sbar,'+V+'.bt-sboat .bt-prep,'+V+'.bt-sboat .bt-ghost,'+V+'.bt-sboat .bt-tgfoot,'+V+'.bt-sboat .bt-tgh .sm{display:none!important}' 
+    +V+'.bt-sboat .btc-bt .t>.r .n,'+V+'.bt-sboat .btc-bt .t>.r .lk,'+V+'.bt-sboat .btc-bt .t>.r .fr,'+V+'.bt-sboat .btc-bt .h>span:nth-child(n+5){visibility:hidden}'   /* Compact / Layer table: trip-level seats, locks and free go, the boats keep their pax/cap */ 
     +V+'.bt-sagl{flex:1 1 auto;min-height:0;overflow:auto;padding:0 10px;font-size:12px}'
     +V+'.bt-sagl .h,'+V+'.bt-sagl .t{display:grid;grid-template-columns:minmax(0,1fr) 50px 36px 96px;gap:6px;align-items:center}'
     +V+'.bt-sagl .h{height:22px;font-size:9.5px;font-weight:700;letter-spacing:.06em;color:#8A8F9C;border-bottom:1px solid #E3E6EC;text-transform:uppercase}'

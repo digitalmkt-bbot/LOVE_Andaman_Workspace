@@ -49,7 +49,8 @@ async function setup(sales){
 }
 const read = page => page.evaluate(() => {
   const V = document.getElementById('view-booking'), H = V.querySelector('.bt-pkh'), T = s => (V.querySelector(s) || {}).textContent || '';
-  return { sag: !!V.querySelector('.bt-sag'), boats: !!V.querySelector('.bt-boat:not(.bt-sag)'),
+  return { sag: !!V.querySelector('.bt-notice.bt-sag'), boats: !!V.querySelector('.bt-boat.bt-sboat:not(.bt-sag)'), opNotice: !!V.querySelector('.bt-notice:not(.bt-sag)'), boatsOps: !!V.querySelector('.bt-boat:not(.bt-sboat)'),
+    prepShown: [...V.querySelectorAll('.bt-sboat .bt-prep, .bt-sboat .bt-avrow')].some(e => getComputedStyle(e).display !== 'none'),
     agNames: [...V.querySelectorAll('.bt-sagl .t:not(.oth) .nm b')].map(b => b.textContent), oth: T('.bt-sagl .t.oth'),
     tiles: [...V.querySelectorAll('[data-stile]')].map(b => b.dataset.stile), van: /Van/.test(T('.bt-mrow')),
     newBtn: !!V.querySelector('.bkv2-newbtn2'), lockBtn: !!V.querySelector('[data-btlock]'),
@@ -60,8 +61,8 @@ const read = page => page.evaluate(() => {
 
 let { page, errors, close } = await setup(true);
 let a = await read(page);
-if (a.sag && !a.boats && a.agNames.length === 3 && a.agNames.every(n => a.mine.includes(n)) && /Agent อื่น/.test(a.oth)) ok('1 การ์ด Agent ของฉัน · ' + a.agNames.join(' / ') + ' · มีแถว Agent อื่น');
-else fail('1 ' + JSON.stringify({ sag: a.sag, boats: a.boats, agNames: a.agNames, oth: a.oth }));
+if (a.sag && a.boats && !a.opNotice && !a.prepShown && a.agNames.length === 3 && a.agNames.every(n => a.mine.includes(n)) && /Agent อื่น/.test(a.oth)) ok('1 §salesBoats Boats running (เหลือแต่เรือ) + Agent ของฉัน อยู่ช่อง Notice · ' + a.agNames.join(' / ') + ' · มีแถว Agent อื่น');
+else fail('1 ' + JSON.stringify({ sag: a.sag, boats: a.boats, opNotice: a.opNotice, prepShown: a.prepShown, agNames: a.agNames, oth: a.oth }));
 if (a.tiles.join() === '__mine,__due,__pend' && !a.van && !a.newBtn && !a.lockBtn) ok('2 ช่อง ลูกค้าของฉัน / ค้างจ่าย / รออนุมัติ · ไม่มีปุ่ม Import / New booking / Lock seats');
 else fail('2 ' + JSON.stringify({ tiles: a.tiles, van: a.van, newBtn: a.newBtn, lockBtn: a.lockBtn }));
 if (a.lockRows.length === 1 && a.lockRows[0].includes(a.mine[0]) && !a.other.some(n => a.head.includes(n))) ok('3 Seat Lock เฉพาะของตัวเอง · ชื่อ Agent เซลล์อื่นไม่อยู่ในหัว');
@@ -132,7 +133,7 @@ await close();
 
 ({ page, errors, close } = await setup(false));
 a = await read(page);
-if (!a.sag && a.boats && a.van && a.lockBtn && !a.chips && !a.tiles.length) ok('6 แอดมินเห็นหัวเดิม (Boats running · Van · + Lock seats)');
+if (!a.sag && a.boatsOps && !a.boats && a.van && a.lockBtn && !a.chips && !a.tiles.length) ok('6 แอดมินเห็นหัวเดิม (Boats running · Van · + Lock seats)');
 else fail('6 ' + JSON.stringify({ sag: a.sag, boats: a.boats, van: a.van, lockBtn: a.lockBtn, chips: a.chips }));
 const ad = await page.evaluate(() => { window.__zzX = 0; const o = window.bookingV2ExtraAdd; window.bookingV2ExtraAdd = () => { window.__zzX++; };
   const w = document.querySelector('#view-booking .t2-wrap'), b = document.createElement('button'); b.setAttribute('onclick', "bookingV2ExtraAdd('ZZH0')"); w.appendChild(b); b.click(); b.remove(); window.bookingV2ExtraAdd = o;

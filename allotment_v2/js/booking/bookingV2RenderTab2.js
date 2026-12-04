@@ -743,7 +743,7 @@ function bookingV2RenderTab2(){
     const lk=(typeof bookingV2LockedTotal==='function')?bookingV2LockedTotal(_btSelRid,date):0;
     const nOver=bl.filter(b=>b.over).length;
     const rnm=(((typeof getRoute==='function'&&getRoute(_btSelRid))||{}).name)||_btSelRid;
-    _btBoatCard = `<div class="bt-c bt-boat" style="--c:${_btCol||'#B9B3AA'}">
+    _btBoatCard = `<div class="bt-c bt-boat${_sv?' bt-sboat':''}" style="--c:${_btCol||'#B9B3AA'}">
       <div class="bt-ct">Boats running<span class="sp"></span><span class="bt-cnt">${(()=>{ const _n=bl.filter(b=>!b.rescue).length; return _n+' boat'+(_n===1?'':'s'); })()}</span>${btSwChip(_btSelRid,date)}
         ${nOver?`<span class="bt-cnt over">&#9888; ${nOver} over</span>`:''}</div>
       <div class="bt-bnm">${esc(rnm)}<span>${esc(_btDep(_btSelRid))}${_btPier(_btSelRid)?' · '+esc(_btPier(_btSelRid)):''}</span></div>
@@ -770,7 +770,7 @@ function bookingV2RenderTab2(){
     const _nB=routeIds.reduce((n,rid)=>n+_btBoats(rid).length,0);
     const _nT=routeIds.filter(rid=>(typeof bookingV2IsRouteOpenOn!=='function')||bookingV2IsRouteOpenOn(rid,date)).length;
     const _nOv=routeIds.reduce((n,rid)=>n+_btBoats(rid).filter(b=>b.over).length,0);
-    _btBoatCard = `<div class="bt-c bt-boat" style="--c:#B9B3AA">
+    _btBoatCard = `<div class="bt-c bt-boat${_sv?' bt-sboat':''}" style="--c:#B9B3AA">
       <div class="bt-ct">Boats running<span class="sp"></span><span class="bt-cnt">${_nB} boat${_nB===1?'':'s'} &middot; ${_nT} trip${_nT===1?'':'s'}</span>
         ${_nOv?`<span class="bt-cnt over">&#9888; ${_nOv} over</span>`:''}</div>
       <div class="bt-tgl">${_tg||'<div class="bt-none">No trip running today</div>'}</div>
@@ -868,13 +868,13 @@ function bookingV2RenderTab2(){
       </div>
       <div class="bt-hgrid${_bkV2CityTourOnly?' bt-hgrid-noboat':''}">
         <div>${_btProg}</div>
-        <div>${_sh?_sh.ag:_btBoatCard}</div>
+        <div>${_btBoatCard}</div>
         <div class="bt-col3">
           <div class="bt-pair">${_sh?_sh.modes:_btModes}${_btSearch}</div>
           ${/* §btVanCard · โหมดจัดรถ · Seat Lock ไม่เกี่ยวกับการจัดรถเลย และบรรทัด
                 "ยังไม่จัดรถ" ของ Notice การ์ด VANS ก็มีอยู่แล้ว · สลับที่กันไปเลย
                 การ์ด VANS ต้องสร้างหลังวนทริปเสร็จ จึงเว้นที่ไว้แล้วค่อยแทนตอนท้าย */''}
-          ${vanMode ? '<!--BTVANCARD-->' : `<div class="bt-pair2">${_sh?(_sh.lock+_sh.notice):(_btLock+_btNotice)}</div>`}
+          ${vanMode ? '<!--BTVANCARD-->' : `<div class="bt-pair2">${_sh?(_sh.lock+_sh.ag):(_btLock+_btNotice)   /* §salesBoats · Agent ของฉัน อยู่ช่อง Notice */}</div>`}
         </div>
       </div>
     </div>`;
