@@ -115,3 +115,24 @@ test('§histReal · an empty box the server left out is not a change (no room_nu
 test('§histReal · clearing a box that had text is still sent', () => {
   assert.deepEqual(edit((bk) => { bk.notes = ''; }), { patch: { notes: '' } });
 });
+
+test('§rtKeepDrift · the kept rate type\'s prices changed and the save was agreed: rate "kept" goes with the edit, so the server re-prices', async () => {
+  // saveNow writes through laOps.anyway → laOps.bookingWrite: capture what reaches the server
+  const run = async (rateNow, rateKept) => {
+    const ctx = { console, Promise, Date, JSON, Math, Object, Array, String, Number, Error, RegExp, Set, Map, parseInt, parseFloat, isNaN, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {},
+      encodeURIComponent, document: { addEventListener() {}, getElementById: () => null, querySelectorAll: () => [] },
+      sessionStorage: { getItem: () => null, setItem() {} }, localStorage: { getItem: () => null, setItem() {} }, SB_BOOKINGS: [] };
+    ctx.window = ctx;
+    const calls = [];
+    const base = { enabled: () => true, anyway: (fn) => fn({}), bookingWrite: (m, url, bk, body) => { calls.push({ m, url, body: plain(body) }); return Promise.resolve(null); } };
+    ctx.laOps = new Proxy(base, { get: (t, k) => (k in t ? t[k] : () => null) });
+    vm.createContext(ctx); vm.runInContext(PICKUP, ctx); vm.runInContext(SRC, ctx);
+    const B = ctx.laOps.bookings;
+    const bk = B.fromServer(server()); bk.notes = 'changed';
+    await B.saveNow(bk, false, rateNow, rateKept);
+    return calls[0].body;
+  };
+  assert.deepEqual(await run(false, true), { notes: 'changed', rate: 'kept' });
+  assert.deepEqual(await run(true, false), { notes: 'changed', rate: 'agent' });
+  assert.deepEqual(await run(false, false), { notes: 'changed' });
+});
