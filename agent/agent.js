@@ -262,6 +262,7 @@
       renderRoutes(); renderPax(); renderSummary(); fillAreas();
       if (S.route) renderCal(S.daysLoading);
       if (S.tab === 'list') loadList();
+      if (S.tab === 'dash') dashDraw();
       if (!$('modal').hidden && S.openId) openBooking(S.openId);
       if (!$('vc').hidden) vcDraw();
       avDraw();
@@ -274,7 +275,7 @@
   function showLogin(key, raw) { $('av').hidden = true; $('app').hidden = true; $('login').hidden = false; S.loginMsg = key || ''; $('login-err').textContent = key ? t(key) : (raw || ''); }
   function logout(expired) {
     if (sessionStorage.getItem(TOKEN_KEY) && !expired) api('/v1/logout', { method: 'POST' }).catch(function () {});
-    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(TOKEN_KEY); DASH.seq++; DASH.data = null;
     showLogin(expired ? 'err_session' : '');
   }
   $('login-form').addEventListener('submit', function (e) {
@@ -320,8 +321,9 @@
   function showTab(name) {
     S.tab = name;
     document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
-    $('tab-book').hidden = name !== 'book'; $('tab-list').hidden = name !== 'list';
+    $('tab-book').hidden = name !== 'book'; $('tab-list').hidden = name !== 'list'; $('tab-dash').hidden = name !== 'dash';
     if (name === 'list') loadList();
+    if (name === 'dash') dashLoad();
   }
   document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { showTab(b.dataset.tab); }); });
 
@@ -1059,6 +1061,89 @@
     $('av').hidden = false; avLoad();
   }
   $('av-btn').addEventListener('click', function () { AV.open = !AV.open; avLoad(); });
+
+  // ── §agentDash · Dashboard: the agent's own figures, counted by GET /v1/portal/dashboard (this page only draws them) ──
+  Object.assign(L.en, {
+    tab_dash: 'Dashboard', dash_refresh: 'Refresh', dash_sub: 'Your bookings at a glance · travel in {0}',
+    k_bookings: 'Bookings this month', k_guests: 'Guests this month', k_value: 'Value at your rate', k_waiting: 'Waiting for confirmation',
+    k_split: '{0} confirmed · {1} waiting', k_cxl: '{0} cancelled', k_waiting_sub: 'All upcoming travel dates', k_see: 'See in My bookings →',
+    vs: 'vs {0}', same: 'same as {0}',
+    up_title: 'Next {0} days', up_sub: 'Your guests travelling soon', up_none: 'No trips in the next {0} days.', up_more: '+{0} more in My bookings',
+    tr_title: 'Last 6 months', tr_sub: 'Guests by travel month (confirmed and waiting)', tr_tip: '{0} bookings · {1} guests · {2}',
+    top_title: 'Top trips this month', top_none: 'No bookings this month yet.', top_row: '{0} bookings · {1} guests',
+    g_n: '{0} guests', g_1: '1 guest', dash_book: 'Make a booking',
+  });
+  Object.assign(L.th, {
+    tab_dash: 'แดชบอร์ด', dash_refresh: 'รีเฟรช', dash_sub: 'ภาพรวมการจองของคุณ · เดินทางเดือน {0}',
+    k_bookings: 'การจองเดือนนี้', k_guests: 'ผู้เดินทางเดือนนี้', k_value: 'ยอดรวมตามราคาสัญญา', k_waiting: 'รอยืนยัน',
+    k_split: 'ยืนยันแล้ว {0} · รอยืนยัน {1}', k_cxl: 'ยกเลิก {0}', k_waiting_sub: 'ทุกวันเดินทางที่จะถึง', k_see: 'ดูในรายการจองของฉัน →',
+    vs: 'เทียบกับ {0}', same: 'เท่ากับ {0}',
+    up_title: '{0} วันข้างหน้า', up_sub: 'ลูกค้าของคุณที่จะเดินทางเร็วๆ นี้', up_none: 'ไม่มีทริปใน {0} วันข้างหน้า', up_more: 'อีก {0} รายการ ในรายการจองของฉัน',
+    tr_title: '6 เดือนล่าสุด', tr_sub: 'จำนวนผู้เดินทางตามเดือนเดินทาง (ยืนยันแล้วและรอยืนยัน)', tr_tip: '{0} การจอง · {1} คน · {2}',
+    top_title: 'ทริปยอดนิยมเดือนนี้', top_none: 'เดือนนี้ยังไม่มีการจอง', top_row: '{0} การจอง · {1} คน',
+    g_n: '{0} คน', g_1: '1 คน', dash_book: 'จองทริป',
+  });
+  var DASH = { data: null, seq: 0, err: '' };
+  function dashLoad() {
+    var seq = ++DASH.seq;
+    if (!DASH.data) { DASH.err = ''; dashDraw(); }
+    api('/v1/portal/dashboard').then(function (d) { if (seq !== DASH.seq) return; DASH.data = d; DASH.err = ''; dashDraw(); })
+      .catch(function (err) { if (seq !== DASH.seq) return; DASH.err = err.message; dashDraw(); });
+  }
+  $('dash-refresh').addEventListener('click', dashLoad);
+  function monthName(ym, long) { return new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1).toLocaleDateString(locale(), long ? { month: 'long', year: 'numeric' } : { month: 'short' }); }
+  function guestsTxt(n) { return n === 1 ? t('g_1') : t('g_n', n); }
+  function dashDraw() {
+    var box = $('dash'), d = DASH.data;
+    if (!d) { $('dash-sub').textContent = ''; box.innerHTML = DASH.err ? '<div class="card"><p class="bad">' + esc(DASH.err) + '</p></div>' : '<div class="card"><p class="empty">' + esc(t('loading_list')) + '</p></div>'; return; }
+    var cur = d.this_month, last = d.last_month, lastName = monthName(d.months[d.months.length - 2].month, false);
+    $('dash-sub').textContent = t('dash_sub', monthName(d.month, true));
+    var delta = function (now, before, fmt) {
+      var diff = now - before;
+      if (!now && !before) return '';
+      if (!diff) return '<span class="dl">' + esc(t('same', lastName)) + '</span>';
+      return '<span class="dl ' + (diff > 0 ? 'up' : 'down') + '">' + (diff > 0 ? '▲ ' : '▼ ') + esc(fmt(Math.abs(diff))) + ' ' + esc(t('vs', lastName)) + '</span>';
+    };
+    var plain = function (n) { return String(n); };
+    var kpi = function (label, value, foot, extra) { return '<div class="kpi' + (extra ? ' ' + extra : '') + '"><span class="kpi-l">' + esc(label) + '</span><b class="kpi-v num">' + value + '</b><span class="kpi-f">' + foot + '</span></div>'; };
+    var html = '<div class="kpis">'
+      + kpi(t('k_bookings'), esc(cur.bookings), delta(cur.bookings, last.bookings, plain) + '<small>' + esc(t('k_split', cur.confirmed, cur.pending)) + (cur.cancelled ? ' · ' + esc(t('k_cxl', cur.cancelled)) : '') + '</small>')
+      + kpi(t('k_guests'), esc(cur.guests), delta(cur.guests, last.guests, plain))
+      + kpi(t('k_value'), esc(baht(cur.value)), delta(cur.value, last.value, baht))
+      + '<button type="button" class="kpi kpi-btn' + (d.pending_total ? ' wait' : '') + '" id="dash-wait"><span class="kpi-l">' + esc(t('k_waiting')) + '</span><b class="kpi-v num">' + esc(d.pending_total) + '</b><span class="kpi-f"><small>' + esc(t('k_waiting_sub')) + '</small><small class="lnk">' + esc(t('k_see')) + '</small></span></button>'
+      + '</div>';
+    // Upcoming trips
+    var up = '<div class="card dash-up"><div class="dash-hd"><div><h2>' + esc(t('up_title', d.upcoming_days)) + '</h2><p class="muted">' + esc(t('up_sub')) + '</p></div></div>';
+    if (!d.upcoming.length) up += '<p class="empty">' + esc(t('up_none', d.upcoming_days)) + '</p><div class="c"><button type="button" class="btn primary" id="dash-book">' + esc(t('dash_book')) + '</button></div>';
+    else {
+      up += '<ul class="up-list">' + d.upcoming.map(function (u, i) {
+        var p = u.service_date.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
+        var pick = u.pickup_time || (u.zone === 'NoTransfer' ? t('no_transfer') : t('pick_tbc'));
+        return '<li><button type="button" data-i="' + i + '"><span class="up-d"><small>' + esc(dt.toLocaleDateString(locale(), { weekday: 'short' })) + '</small><b>' + dt.getDate() + '</b><small>' + esc(dt.toLocaleDateString(locale(), { month: 'short' })) + '</small></span>'
+          + '<span class="up-m"><b>' + esc(u.route_name) + '</b><small>' + esc([u.lead_pax, guestsTxt(u.guests)].filter(Boolean).join(' · ')) + '</small><small>' + IC.pickup + ' ' + esc(pick) + '</small></span>'
+          + '<span class="up-r">' + chip(u.status) + '<small class="mono">' + esc(u.code) + '</small></span></button></li>';
+      }).join('') + '</ul>';
+      if (d.upcoming_total > d.upcoming.length) up += '<p class="muted c"><button type="button" class="lnk-btn" id="dash-more">' + esc(t('up_more', d.upcoming_total - d.upcoming.length)) + '</button></p>';
+    }
+    up += '</div>';
+    // Last 6 months: one series (guests), so one hue and no legend; each bar's tooltip has the month's bookings, guests and value.
+    var max = Math.max.apply(null, d.months.map(function (m) { return m.guests; }).concat([1]));
+    var trend = '<div class="card dash-tr"><div class="dash-hd"><div><h2>' + esc(t('tr_title')) + '</h2><p class="muted">' + esc(t('tr_sub')) + '</p></div></div><div class="bars" role="list">'
+      + d.months.map(function (m) {
+        var tip = monthName(m.month, true) + ': ' + t('tr_tip', m.bookings, m.guests, baht(m.value));
+        return '<div class="bar' + (m.month === d.month ? ' now' : '') + '" role="listitem" tabindex="0" aria-label="' + esc(tip) + '"><span class="bar-v num">' + (m.guests || '') + '</span><span class="bar-t"><span class="bar-f" style="height:' + (m.guests ? Math.max(3, Math.round(m.guests / max * 100)) : 0) + '%"></span></span><span class="bar-x">' + esc(monthName(m.month, false)) + '</span><span class="bar-tip">' + esc(tip) + '</span></div>';
+      }).join('') + '</div></div>';
+    var topMax = Math.max.apply(null, d.top_routes.map(function (r) { return r.guests; }).concat([1]));
+    var top = '<div class="card dash-top"><div class="dash-hd"><div><h2>' + esc(t('top_title')) + '</h2></div></div>'
+      + (d.top_routes.length ? '<ol class="top-list">' + d.top_routes.map(function (r) {
+        return '<li><span class="top-n">' + esc(r.name) + '</span><span class="top-c">' + esc(t('top_row', r.bookings, r.guests)) + '</span><span class="top-b"><span style="width:' + Math.round(r.guests / topMax * 100) + '%"></span></span></li>';
+      }).join('') + '</ol>' : '<p class="empty">' + esc(t('top_none')) + '</p>') + '</div>';
+    box.innerHTML = html + '<div class="dash-grid"><div>' + up + '</div><div>' + trend + top + '</div></div>';
+    $('dash-wait').onclick = function () { $('l-from').value = ''; $('l-to').value = ''; listDates(); showTab('list'); };
+    if ($('dash-book')) $('dash-book').onclick = function () { showTab('book'); };
+    if ($('dash-more')) $('dash-more').onclick = function () { showTab('list'); };
+    box.querySelectorAll('.up-list button').forEach(function (b) { b.addEventListener('click', function () { var u = d.upcoming[+b.dataset.i]; if (u.status === 'confirmed') openVoucher(u.id); else openBooking(u.id); }); });
+  }
 
   applyLang();
   if (sessionStorage.getItem(TOKEN_KEY)) start(); else showLogin('');

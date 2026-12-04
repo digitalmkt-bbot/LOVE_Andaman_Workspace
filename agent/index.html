@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=DM+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="agent.css?v=21">
+<link rel="stylesheet" href="agent.css?v=22">
 </head>
 <body>
 <!-- §agentPortal · the agent booking page. Apart from the staff app: it loads nothing of allotment_v2 and talks only to /v1/portal/*.
@@ -54,6 +54,7 @@
     <div class="top-in">
       <span class="logo"><img src="img/logo.webp" alt="LOVE Andaman" onerror="this.parentNode.classList.add('nologo')"><b class="logo-txt">LOVE <i>andaman</i></b></span>
       <nav class="tabs" aria-label="Sections">
+        <button class="tab" data-tab="dash"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span data-t="tab_dash">Dashboard</span></button>
         <button class="tab" data-tab="book"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span data-t="tab_book">New booking</span></button>
         <button class="tab" data-tab="list"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span data-t="tab_list">My bookings</span></button>
       </nav>
@@ -66,6 +67,15 @@
   </header>
 
   <main>
+    <!-- §agentDash · the agent's own figures, counted by GET /v1/portal/dashboard; the page only draws them -->
+    <section id="tab-dash" class="tab-pane" hidden>
+      <div class="page-head">
+        <div><h1 data-t="tab_dash">Dashboard</h1><p id="dash-sub"></p></div>
+        <button class="btn ghost sm" id="dash-refresh" data-t="dash_refresh">Refresh</button>
+      </div>
+      <div id="dash"></div>
+    </section>
+
     <section id="tab-book" class="tab-pane">
       <div class="page-head hello">
         <div><h1 id="hello">Hi 👋</h1><p data-t="hello_sub">Where are your guests heading? Four quick steps, and your price updates as you go.</p></div>
