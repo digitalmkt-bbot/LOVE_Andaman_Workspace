@@ -5,7 +5,7 @@
    top three routes, "Other", the best / slowest bar and the averages to renderDash. The server now answers the windows themselves:
    ?mode=month|year&date=<picked day>&window=rolling  ->  series[], top_routes[], other_routes_pax, series_stats{}, window{from,to}.
    Here: window.laOpsDashSeries (the bars) and window.laOpsDashStats (the figures under them) read that one answer. Nothing is sent but
-   the picked day and the mode. Until the answer is in (or offline) both return null and renderDash keeps legacy's own sums.
+   the picked day and the mode. Until the answer is in both return null; operation mode shows a widget loader, not local sums.
    Classic script, after 73-ops-dash-series.js.
    ══════════════════════════════════════════════════════════════════════════ */
 (function(){
@@ -31,6 +31,19 @@
       }).then(function(){ delete loading[key]; redraw(); });
     }
     return cache[key] || null;
+  }
+  if(O.dashboard){
+    O.dashboard.windowStatus = function(mode, sel){
+      var key = k(mode, sel);
+      return loading[key] ? 'loading' : failed[key] ? 'failed' : cache[key] ? 'ready' : 'idle';
+    };
+    O.dashboard.retryWindow = function(){
+      var mode = window._dashBkMode, sel = window._dashDate || O.today();
+      if((mode !== 'month' && mode !== 'year') || !ok(sel)) return;
+      delete failed[k(mode, sel)];
+      answer(mode, sel);
+      redraw();
+    };
   }
   O.onWrite(function(){ Object.keys(cache).forEach(function(x){ stale[x] = true; }); failed = {}; });
 

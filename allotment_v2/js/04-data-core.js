@@ -3905,6 +3905,11 @@ function _renderDashRaw(){
   const CHARTER_COLOR='#7A5BC4';   // ม่วงของเหมาลำ · เข้มพอให้อ่านออกบนพื้นขาว
   // Active mode — 'day' (today · bar per route) | 'month' (30 days · stacked) | 'year' (12 months · stacked)
   const _bkMode = ['day','month','year'].includes(window._dashBkMode) ? window._dashBkMode : 'day';
+  /* §dashProgressive · request only the chart being viewed. In server mode, neither pending nor
+     failed month/year charts may fall back to sums over the browser's partially loaded bookings. */
+  const _serverChart = !!(_opsDashApi && window.laOps.enabled && window.laOps.enabled() && _bkMode!=='day');
+  const _serverBuckets = _serverChart && typeof window.laOpsDashSeries==='function' ? window.laOpsDashSeries(_bkMode,_ds,TODAY_STR) : null;
+  const _chartPending = _serverChart && !_serverBuckets;
   const _todayDS = _dsAt(0);
   /* §dashTdy · isSel = ปลายช่วง คือ "วันที่เลือกอยู่" (ตัวที่ต้องติดป้ายตัวเลข)
      isToday = วันนี้จริงตามนาฬิกา (ตัวที่ควรได้ป้าย TODAY เท่านั้น)
@@ -3912,9 +3917,9 @@ function _renderDashRaw(){
   const bkBuckets=[];   // {dt, booked, capacity, routeBooked, isSel, isToday}
   if(_bkMode==='day'){
     const a=_bkDay(_todayDS); bkBuckets.push({...a, dt:new Date(_todayDS), isSel:true, isToday:_todayDS===TODAY_STR});
-  } else if(_bkMode==='month'){
+  } else if(!_serverChart && _bkMode==='month'){
     for(let d=-29;d<=0;d++){ const a=_bkDay(_dsAt(d)); bkBuckets.push({...a, dt:new Date(a.ds), isSel:d===0, isToday:a.ds===TODAY_STR}); }
-  } else { // year — last 12 calendar months (sum of days, per route)
+  } else if(!_serverChart) { // year — last 12 calendar months (sum of days, per route)
     const anchor=new Date(_ds);
     for(let mOff=-11;mOff<=0;mOff++){
       const md=new Date(anchor.getFullYear(), anchor.getMonth()+mOff, 1);
@@ -3932,8 +3937,8 @@ function _renderDashRaw(){
     }
   }
   /* w4-f1 MARKED EDIT (§opsDashSeries · ops/73-ops-dash-series.js): in operation mode the month and year bars are the server's
-     (GET /v1/dashboard series); the closure above is legacy's own sum, kept for offline and until the first answer lands. */
-  if(typeof window.laOpsDashSeries==='function'){ const _srvB=window.laOpsDashSeries(_bkMode,_ds,TODAY_STR); if(_srvB && _srvB.length){ bkBuckets.length=0; _srvB.forEach(b=>bkBuckets.push(b)); } }
+     (GET /v1/dashboard series); the closure above is legacy's own sum, kept for offline only. */
+  if(_serverBuckets){ _serverBuckets.forEach(b=>bkBuckets.push(b)); }
   // total pax per bucket = seat booked + charter
   bkBuckets.forEach(b=>{ b.tot=(b.booked||0)+(b.charter||0); });
   // Route totals over the active period → top 3 + Other
@@ -3961,8 +3966,8 @@ function _renderDashRaw(){
   let avgPerDay=Math.round(totalBookedWeek/Math.max(1,bkBuckets.length));
   let topRouteWeek=topRoutes[0]||null;
   /* w6-a MARKED EDIT (§opsDashWindow · ops/91-ops-dash-window.js): the figures under the month / year bars (top 3 routes, Other, charter, weather,
-     total, capacity, fill, best / slowest bar, average) are the server's, for the same window as the bars (GET /v1/dashboard?window=rolling).
-     The sums above stay for offline and until the answer lands. */
+      total, capacity, fill, best / slowest bar, average) are the server's, for the same window as the bars (GET /v1/dashboard?window=rolling).
+      The sums above stay for offline; pending server windows show a widget loader below. */
   if(typeof window.laOpsDashStats==='function' && _bkMode!=='day'){ const _ws=window.laOpsDashStats(_bkMode,_ds);
     if(_ws){ topRoutes=_ws.top.map((t,i)=>({id:t.route_id,r:getRoute(t.route_id)||{name:t.name},total:t.pax,color:segPalette[i]}));
       otherWeekTotal=_ws.other; charterWeekTotal=_ws.charter; wxWeekTotal=_ws.weather; totalBookedWeek=_ws.total; totalCapWeek=_ws.capacity; fillWeekPct=_ws.fill;
@@ -4305,7 +4310,13 @@ function _renderDashRaw(){
   const legendRow=(legendItems||otherLegend||charterLegend||wxLegend||capLegend)?`<div class="dv-ovlg">${legendItems}${otherLegend}${charterLegend}${wxLegend}${capLegend}</div>`:'';
   // day-mode weather note (chip next to title)
   const dayWxChip=(_bkMode==='day'&&dayWx>0)?`<span class="dv-cnt" style="background:#FCEBEB;color:#A32D2D">&#9928; ${laT('ยกเลิกจากอากาศ')} ${dayWx}</span>`:'';
-  const proj=`<div class="dv-ov">
+  const _chartFailed = _chartPending && _opsDashApi.windowStatus && _opsDashApi.windowStatus(_bkMode,_ds)==='failed';
+  const proj=_chartPending ? `<div class="dv-ov">
+    <div class="dv-ct"><span class="big">${bkTitle}</span><span class="sp"></span>${bkToggle}</div>
+    <div role="status" data-dashboard-widget="overview" style="padding:64px 16px;text-align:center">
+      ${_chartFailed?'Booking chart could not load. <button type="button" onclick="laOps.dashboard.retryWindow()">Retry</button>':'Loading booking chart…'}
+    </div>
+  </div>` : `<div class="dv-ov">
     <div class="dv-ct"><span class="big">${bkTitle}</span>${dayWxChip}<span class="sp"></span>${bkToggle}</div>
     <div class="dv-ovsub">${bkSub}</div>
     <div class="dv-plot">
