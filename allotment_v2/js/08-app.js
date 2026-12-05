@@ -5520,6 +5520,7 @@ function _rcTimeKey(v){ var m=/(\d{1,2})\s*[:.]\s*(\d{2})/.exec(String(v||'')); 
   var h=+m[1], mi=+m[2]; if(/p\.?\s*m/i.test(String(v)) && h<12) h+=12; return h*60+mi; }
 /* §rcZoneSort (2026-12-05) · owner: "ต้องปรับการเรียงให้ด้วย รับ Phuket Khaolak และ Own" · เรียงแถวตามโซนรับก่อน แล้วค่อยเวลา */
 var _RC_ZRANK={PK:0,KL:1,RN:2,self:3};
+var _RC_ZNAME={PK:'Phuket',KL:'Khao Lak',RN:'Ranong',self:'Own'};
 /* §rcProgOrder (2026-12-05) · owner: "ควรเรียงโปรแกรม ตามลำดับ ที่เราวางไว้ใน Program" · ลำดับเดียวกับหน้า Program (ลำดับใน ROUTES) · ไม่รู้จัก = ไว้ท้าย */
 function _rcRouteCmp(a,b){ var R=(typeof ROUTES!=='undefined')?ROUTES:[], P=(typeof LA_PIER_ORDER!=='undefined')?LA_PIER_ORDER:[];
   /* §rcProgOrder2 · หน้า Program จัดกลุ่มตามท่าก่อน (LA_PIER_ORDER) แล้วเรียงในท่าตาม sort · sort ของเซิร์ฟเวอร์นับรวมทุกท่า จึงต้องเทียบท่าก่อน */
@@ -5551,6 +5552,10 @@ function rcApplySearch(host){
     for(var j=0;j<toks.length;j++){ if(t.indexOf(toks[j])<0){ ok=false; break; } }
     trs[i].style.display=ok?'':'none'; if(ok) n++; }
   /* §rcTripTag · ป้ายทริปที่ไม่เหลือแถวให้เห็น ซ่อนไปด้วย */
+  var zhs=host.querySelectorAll('tr.rc-zh');
+  for(var zi=0;zi<zhs.length;zi++){ var zs=zhs[zi].nextElementSibling, za=false;
+    while(zs && !zs.classList.contains('rc-zh')){ if(zs.style.display!=='none'){ za=true; break; } zs=zs.nextElementSibling; }
+    zhs[zi].style.display=za?'':'none'; }
   var ths=host.querySelectorAll('tr.rc-trh');
   for(var h=0;h<ths.length;h++){ var sb=ths[h].nextElementSibling, any=false;
     while(sb && !sb.classList.contains('rc-trh')){ if(sb.style.display!=='none'){ any=true; break; } sb=sb.nextElementSibling; }
@@ -6556,6 +6561,12 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     +'#reconfirm-host .rc-det tbody.rc-trg:first-of-type tr.rc-trh td{border-top:0}'
     +'#reconfirm-host .rc-det tbody.rc-trg td:first-child{box-shadow:inset 6px 0 0 var(--tc,#000F4C);padding-left:12px !important}'
     +'#reconfirm-host .rc-det tbody.rc-trg tr.rc-trh td{border-top:0}'
+    +'#reconfirm-host .rc-det tr.rc-zh td,#reconfirm-host .rc-det tr.rc-zh:hover td{padding:7px 12px 5px !important;background:#FAFBFD;border-bottom:1px solid #E3E8EF}'
+    +'#reconfirm-host .rc-zt{position:sticky;left:14px;display:inline-flex;align-items:baseline;gap:8px;font-size:11px;white-space:nowrap}'
+    +'#reconfirm-host .rc-zt b{font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#000F4C;border-radius:999px;padding:2px 10px;background:#E6EAF2}'
+    +'#reconfirm-host .rc-zt.z-PK b{background:#FBE3DF;color:#A8362B}#reconfirm-host .rc-zt.z-KL b{background:#DCEAFB;color:#185FA5}'
+    +'#reconfirm-host .rc-zt.z-RN b{background:#EADFF7;color:#6A3FA0}#reconfirm-host .rc-zt.z-self b{background:#E9ECEF;color:#4A4F63}'
+    +'#reconfirm-host .rc-zt em{font-style:normal;font-weight:600;color:#7A8094}'
     +'#reconfirm-host .rc-det tbody.rc-trg tr:last-child td{border-bottom:0}'
     +'#reconfirm-host .rc-det tbody.rc-gapb td,#reconfirm-host .rc-det tbody.rc-gapb tr:hover td{height:14px;padding:0 !important;background:#F6F8FB;border:0;border-top:1px solid #E3E8EF;border-bottom:1px solid #E3E8EF}'
     +'#reconfirm-host .rc-trt{position:sticky;left:12px;font-size:14.5px;font-weight:800;white-space:nowrap}'
@@ -6723,7 +6734,11 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
             /* §rcTripGap · owner: "ให้มีช่องว่างระหว่างเส้นทางเล็กน้อย" · แถวว่างสีพื้นหน้า คั่นก่อนทุกทริปยกเว้นทริปแรก */
             return (rid!==_trs[0]?('<tbody class="rc-gapb"><tr><td colspan="'+colsA.length+'"></td></tr></tbody>'):'')+'<tbody class="rc-trg" style="--tc:'+T.bar+'"><tr class="rc-trh"><td colspan="'+colsA.length+'" style="background:'+T.bg+'"><span class="rc-trt" style="color:'+T.ink+'">'
               +esc(d0.prog)+' <em style="color:'+T.dim+'">&middot; '+g.length+' bookings &middot; '+px+' pax</em></span></td></tr>'
-              +g.map(function(r){ return rowFor(r.d,colsA,r,key); }).join('')+'</tbody>'; }).join('')
+              /* §rcZoneHead (2026-12-05) · owner: "อยากให้เห็นหัวแบบ Phuket Khaolak Own ด้วย" · หัวย่อยตามโซนรับ คั่นทุกครั้งที่โซนเปลี่ยน (แถวเรียงตามโซนอยู่แล้ว §rcZoneSort) */
+              +(function(){ var zc={}, zp={}; g.forEach(function(r){ var z=_rcZoneOf(r.bk,r.t); zc[z]=(zc[z]||0)+1; zp[z]=(zp[z]||0)+(r.d.pax||0); });
+                var last=null; return g.map(function(r){ var z=_rcZoneOf(r.bk,r.t), h='';
+                  if(z!==last){ last=z; h='<tr class="rc-zh"><td colspan="'+colsA.length+'"><span class="rc-zt z-'+z+'"><b>'+_RC_ZNAME[z]+'</b><em>'+zc[z]+' ใบ &middot; '+zp[z]+' pax</em></span></td></tr>'; }
+                  return h+rowFor(r.d,colsA,r,key); }).join(''); })()+'</tbody>'; }).join('')
         +'</table></div></div>';
       /* §rcList · แถวของเจ้านี้ในแถบซ้าย */
       var _it='<button class="rc-li'+(_agFin(key)?' fin':'')+'" data-ag="'+esc(key)+'" onclick="rcSelAgent(this.dataset.ag)" title="'+esc(grp[0].d.agentName)+'">'
