@@ -29,10 +29,9 @@
     if((O.busy() && !window._dashLoaderShown) || O.activeView() !== 'dashboard' || typeof window.renderDash !== 'function') return;
     window.renderDash();
   }
-  /* opts.bare (§loadOnOpen): the day alone, without the other pieces. The pier ticker reads yesterday's routes[].booked_pax
-     only; asking for the month and both rolling series too made the server build three more dashboards for it. A bare day is
-     still a full day answer (the pieces are cached under their own keys), so it is cached under the same key. */
-  function ensure(date, mode, family, opts){
+  /* Every day read is now day-only, including old callers passing {bare:true} as a fourth argument.
+     Calendar and rolling windows own their requests; none can hold up the first day's answer. */
+  function ensure(date, mode, family){
     mode = (mode === 'month' || mode === 'year') ? mode : 'day';
     if(!O.enabled() || !validDate(date)) return Promise.resolve(null);
     if(window.__laEmbedToken) return Promise.resolve(null);   // CS's embed token reads the calendar and By-trip pages only: /v1/dashboard is 403
@@ -41,26 +40,11 @@
     if(cache[k] && !stale[k]) return Promise.resolve(cache[k]);
     if(loading[k]) return loading[k];
     delete failed[k];
-    /* §dashOneCall · a day request also asks for the rest of the screen (seat calendar month, 30-day bars,
-       12-month bars): one request instead of four. The server nests each piece under its own key; they are
-       cached under the keys their own requests would use. */
+    /* §dashProgressive · the operational day must not wait for a whole year's chart calculation.
+       The seat calendar and the selected rolling chart request their own server views when drawn. */
     var q = { date: date, mode: mode };
-    if(mode === 'day' && !(opts && opts.bare)){
-      var fam = window._dashCalFam || '';
-      q.include = 'month,rolling_month,rolling_year';
-      if(fam) q.family = fam;
-    }
     loading[k] = O.get('/v1/dashboard', family ? { date: date, mode: mode, family: family } : q).then(function(j){
       if(!j || j.version !== 1 || !j.summary) throw new Error('invalid dashboard response');
-      if(mode === 'day'){
-        var parts = { month: [date.slice(0, 8) + '01', 'month', q.family || ''], rolling_month: [date, 'rolling_month', ''], rolling_year: [date, 'rolling_year', ''] };
-        Object.keys(parts).forEach(function(name){
-          if(!j[name]) return;
-          var pk = key(parts[name][0], parts[name][1], parts[name][2]);
-          cache[pk] = j[name]; delete stale[pk]; delete failed[pk];
-          delete j[name];
-        });
-      }
       cache[k] = j; delete stale[k];
       return j;
     }).catch(function(e){
@@ -80,6 +64,12 @@
   }
   function error(date, mode, family){ return failed[key(date, mode || 'day', family)] || null; }
   function clear(){ cache = {}; loading = {}; failed = {}; stale = {}; }
+  function retryCalendar(){
+    var month = window._dashCalMonth || (window._dashDate || O.today()).slice(0, 7);
+    var date = month + '-01', family = window._dashCalFam || '';
+    delete failed[key(date, 'month', family)];
+    return ensure(date, 'month', family);
+  }
   O.onWrite(function(){ markStale(); failed = {}; });
 
   /* "ยังไม่ได้วางบิล" (unbilled) in the needs-action popup comes from the server's
@@ -161,12 +151,21 @@
       var html = legacySeatCal.apply(this, arguments);
       try{
         if(!O.enabled() || typeof html !== 'string') return html;
+        // The Programme view owns its own loader and has no seat-calendar grid.
+        var a = html.indexOf('<div class="dv-calg">'), b = html.indexOf('</div></div><div class="dv-calft">');
+        if(a < 0 || b < 0) return html;
         var today = typeof TODAY_STR !== 'undefined' ? TODAY_STR : O.today();
         var fam = window._dashCalFam || '';
         var month = window._dashCalMonth || (window._dashDate || today).slice(0, 7);
-        var j = seatMonth(month, fam); if(!j) return html;
-        var a = html.indexOf('<div class="dv-calg">'), b = html.indexOf('</div></div><div class="dv-calft">');
-        if(a < 0 || b < 0) return html;
+        var j = seatMonth(month, fam);
+        if(!j){
+          // Keep navigation and family controls, but never show locally estimated seats as server facts.
+          var state = status(month + '-01', 'month', fam);
+          var message = state === 'failed' ? 'Seat calendar could not load.' : 'Loading seat calendar…';
+          var retry = state === 'failed' ? ' <button type="button" onclick="laOps.dashboard.retryCalendar()">Retry</button>' : '';
+          return html.slice(0, a) + '<div class="dv-calg"><div role="status" data-dashboard-widget="calendar" style="grid-column:1/-1;padding:48px 16px;text-align:center">'
+            + message + retry + '</div></div></div></div>';
+        }
         var by = {}; j.days.forEach(function(d){ by[d.date] = d; });
         var yy = parseInt(month.slice(0, 4), 10), mm = parseInt(month.slice(5, 7), 10);
         var startDow = (new Date(yy, mm - 1, 1).getDay() + 6) % 7, daysIn = new Date(yy, mm, 0).getDate();
@@ -207,5 +206,5 @@
     seatCal.__ops = true; seatCal.__orig = legacySeatCal; window._dashSeatCalHtml = seatCal;
   }
 
-  O.dashboard = { ensure: ensure, get: get, status: status, error: error, clear: clear, unbilled: unbilled };
+  O.dashboard = { ensure: ensure, get: get, status: status, error: error, clear: clear, unbilled: unbilled, retryCalendar: retryCalendar };
 })();
