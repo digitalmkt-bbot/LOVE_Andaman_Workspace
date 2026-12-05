@@ -1178,6 +1178,9 @@ function flNavMergeSync(view){
 }
 // ══════════════════════════════════════
 function nav(el){
+  /* §vueDashboardOnly · keep old programmatic preview links working without a second sidebar entry.
+     The canonical dashboard key retains the existing overview/menu permission. */
+  if(el && el.dataset && el.dataset.view==='dashboard-vue') el=document.querySelector('.nav-item[data-view="dashboard"]')||el;
   try{ if(typeof laNavClose==='function') laNavClose(); }catch(e){}   // §mobile · เลือกเมนูแล้วลิ้นชักต้องปิดเอง
   /* §sbColorGone · เดิมใช้ "แถบเลือกสียังอยู่ไหม" เป็นตัวบอกว่าเมนูซ้ายถูกวาดใหม่หรือยัง
      แถบนั้นถูกตัดออกแล้ว ต้องเปลี่ยนไปดูเครื่องหมายอื่นที่ laSbInit เป็นคนติดไว้ในเมนู
@@ -1186,7 +1189,7 @@ function nav(el){
   try{ if(typeof laSbInit==='function' && !document.querySelector('.sidebar .nav-section[data-acc]')) laSbInit(); }catch(e){}
   const view=el.dataset.view;
   // fl-boatstatus → unified view-boats
-  const actualView=view==='fl-boatstatus'?'boats':view;
+  const actualView=view==='dashboard'?'dashboard-vue':view==='fl-boatstatus'?'boats':view;
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   el.classList.add('active');
@@ -1212,8 +1215,7 @@ function nav(el){
     else if(flView==='insights') flRenderInsights();
     else if(flView==='fuel') renderFuelIntel();
   } else {
-    if(view==='dashboard') renderDash();
-    else if(view==='execboard'){ if(typeof ebRender==='function') ebRender(); }   /* §execBoard */
+    if(view==='execboard'){ if(typeof ebRender==='function') ebRender(); }   /* §execBoard */
     else if(view==='actionboard'){ if(typeof abRender==='function') abRender(); }   /* §abBoard */
     else if(view==='calendar') renderCal();
     else if(view==='daily') renderDA();
@@ -3606,6 +3608,9 @@ const DV_CSS=`<style>
   }
 </style>`;
 function renderDash(){
+  // Background legacy callbacks must not fetch or paint a second dashboard while Vue is active.
+  const legacyHost=document.getElementById('view-dashboard');
+  if(!legacyHost || !legacyHost.classList.contains('active')) return;
   /* §pierScope3 · คนที่ผูกท่า: วาดแดชบอร์ดจากข้อมูลเฉพาะท่าตัวเอง · สลับตัวแปรกลางชั่วคราวเฉพาะช่วงวาด (synchronous) แล้วคืนเสมอ */
   if(typeof laPierScoped==='function' && laPierScoped()){
     const my=laMyPier(), R0=ROUTES, B0=BOATS, T0=TRIPS, S0=(typeof SB_BOOKINGS!=='undefined')?SB_BOOKINGS:null;
@@ -13720,10 +13725,13 @@ updateDate();
 seed();
 save();
 initOpListeners();
-// Defer renderDash until DOMContentLoaded so FL_* arrays (declared in later script tags
-// like FL_MAINT, FL_ENGINES) are populated. setTimeout(0) can fire between inline scripts
-// in Chrome, causing ReferenceError. DOMContentLoaded is fired only after ALL inline scripts run.
-function _safeRenderDash(){ try{ renderDash(); }catch(e){ console.error('renderDash failed:',e); } }
+// Mount the default Vue Dashboard only after all classic scripts (including laVue) are ready.
+// Legacy helpers remain defined for other screens and explicit parity fixtures, not startup rendering.
+function _safeRenderDash(){ try{
+  const item=document.querySelector('.nav-item.active[data-view="dashboard"]');
+  // Explicit links to other pages are restored by the router; don't start a hidden Dashboard first.
+  if(item && (!location.hash.startsWith('#/') || /^#\/dashboard(?:-vue)?(?:[?\/]|$)/.test(location.hash))) nav(item);
+}catch(e){ console.error('Dashboard mount failed:',e); } }
 (window.laDomReady||function(f){f()})(_safeRenderDash);   // §domReady · after DOMContentLoaded, i.e. after every (deferred) script: FL_MAINT etc. exist
 
 /* ══ §docNo (2026-11-14) · เลขเอกสาร MO / MJ / INC ออกที่เซิร์ฟเวอร์

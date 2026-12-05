@@ -57,6 +57,7 @@
     if(i >= 0){ q = s.slice(i + 1); s = s.slice(0, i); }
     var view = decodeURIComponent(s).replace(/\/+$/, '');
     if(!view || !/^[a-z0-9-]+$/i.test(view)) return null;
+    if(view === 'dashboard-vue') view = 'dashboard';   // Vue is now the only Dashboard, with the original permission key
     var params = {};
     try{ new URLSearchParams(q).forEach(function(v, k){ params[k] = v; }); }catch(_){}
     return { view: view, params: params };

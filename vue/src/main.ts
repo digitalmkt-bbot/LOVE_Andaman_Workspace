@@ -14,8 +14,8 @@ import { useBookingForm } from './booking/stores/useBookingForm';
 /** data-view of the sidebar item → its host element and root component */
 const PAGES = {
   'booking-vue': { host: 'bkvue-host', root: BookingCalendar },
-  /* §vueD1 · Dashboard (Vue) beside the legacy Dashboard */
-  'dashboard-vue': { host: 'dashvue-host', root: DashboardPage },
+  /* §vueDashboardOnly · preserve the original Dashboard route and permissions; only its renderer changes. */
+  'dashboard': { host: 'dashvue-host', root: DashboardPage },
 } as const;
 type PageId = keyof typeof PAGES;
 
@@ -29,6 +29,7 @@ function unmount(): void {
 
 /** open (or leave) a Vue page · called with every nav() view name */
 export function route(view: string): void {
+  if (view === 'dashboard-vue') view = 'dashboard';
   const page = (PAGES as Record<string, (typeof PAGES)[PageId]>)[view];
   if (mounted && mounted.view === view) return;      // same page again: keep its state
   unmount();
