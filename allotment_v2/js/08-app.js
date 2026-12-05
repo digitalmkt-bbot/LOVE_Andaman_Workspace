@@ -6512,11 +6512,10 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     +'#reconfirm-host .rc-dha .bt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}'
     +'#reconfirm-host .rc-dha .bt button{padding:7px 15px !important;border-radius:9px !important;font-weight:700 !important}'
     +'#reconfirm-host .rc-det tbody tr:hover td{background:#F6F8FB}'
-    +'#reconfirm-host .rc-det tr.rc-trh td,#reconfirm-host .rc-det tr.rc-trh:hover td{padding:9px 10px 7px;background:#FAFBFD;border-bottom:1px solid #E3E8EF}'
-    +'#reconfirm-host .rc-trt{position:sticky;left:10px;display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #E3E8EF;border-left:4px solid #000F4C;border-radius:8px;padding:4px 12px 4px 9px;font-size:12.5px;white-space:nowrap}'
-    +'#reconfirm-host .rc-trt i{width:8px;height:8px;border-radius:50%;flex:none}'
-    +'#reconfirm-host .rc-trt b{font-weight:800}'
-    +'#reconfirm-host .rc-trt em{font-style:normal;font-size:11px;font-weight:700;color:#7A8094}'
+    +'#reconfirm-host .rc-det tr.rc-trh td{padding:9px 12px;border-bottom:0;border-top:6px solid #fff}'
+    +'#reconfirm-host .rc-det tbody tr.rc-trh:first-child td{border-top:0}'
+    +'#reconfirm-host .rc-trt{position:sticky;left:12px;font-size:14.5px;font-weight:800;white-space:nowrap}'
+    +'#reconfirm-host .rc-trt em{font-style:normal;font-size:12px;font-weight:600}'
     +'#reconfirm-host .rc-det tbody tr.rc-alt:hover td{background:#EAF2FD}'
     +'@media (max-width:900px){#reconfirm-host .rc-two{display:block}#reconfirm-host .rc-list{position:static;width:auto;max-height:190px;margin-bottom:12px}}'
     +'#reconfirm-host .rc-empty{background:#fff;border-radius:12px;padding:48px;text-align:center;'
@@ -6669,9 +6668,10 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
             +'style="border:1px solid #E1DED6;background:#fff;border-radius:8px;padding:5px 12px;font-size:12px;color:#1683C7;font-weight:600">Sheet</button>'+btn+'</div></div>'
         +'</div>'
         +'<div class="rc-scroll">'+_rcTableHead(colsA)+'<tbody>'
-        +_trs.map(function(rid){ var g=_trg[rid], d0=g[0].d, pc=_rcProgInk(d0.progCol), px=g.reduce(function(s,r){ return s+(r.d.pax||0); },0);
-            return '<tr class="rc-trh"><td colspan="'+colsA.length+'"><span class="rc-trt" style="border-left-color:'+pc.dot+'"><i style="background:'+pc.dot+'"></i>'
-              +'<b style="color:'+pc.ink+'">'+esc(d0.prog)+'</b><em>'+g.length+' ใบ &middot; '+px+' pax</em></span></td></tr>'
+        +_trs.map(function(rid){ var g=_trg[rid], d0=g[0].d, T=_rcSecTint(d0.progCol), px=g.reduce(function(s,r){ return s+(r.d.pax||0); },0);
+            /* §rcTripTag2 · owner: "ให้เต็มแถวเลย ให้เหมือนกับใบที่เป็น sheet" · แถบสีโปรแกรมเต็มแถว ค่าสีเดียวกับ .sec ของใบ Sheet */
+            return '<tr class="rc-trh"><td colspan="'+colsA.length+'" style="background:'+T.bg+';border-left:6px solid '+T.bar+'"><span class="rc-trt" style="color:'+T.ink+'">'
+              +esc(d0.prog)+' <em style="color:'+T.dim+'">&middot; '+g.length+' bookings &middot; '+px+' pax</em></span></td></tr>'
               +g.map(function(r){ return rowFor(r.d,colsA,r,key); }).join(''); }).join('')
         +'</tbody></table></div></div>';
       /* §rcList · แถวของเจ้านี้ในแถบซ้าย */
