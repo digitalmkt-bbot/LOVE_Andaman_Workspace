@@ -5783,6 +5783,13 @@ function rcLegendToggle(){
   try{ localStorage.setItem('la_rclegend', _rcLegendOn()?'0':'1'); }catch(e){}
   renderReconfirm();
 }
+/* §rcB2 · B2C = ใบขายเองของบริษัท ตามกฎกลาง laIsB2C (§b2cOne) · ที่เหลือคือ B2B */
+function rcListJump(g){ var L=document.getElementById('rc-list'), h=document.getElementById('rc-lib-'+g); if(!L||!h) return;
+  var hd=L.querySelector('.rc-lih'), top=0, e=h.previousElementSibling; while(e){ top+=e.offsetHeight+(parseFloat(getComputedStyle(e).marginTop)||0)+(parseFloat(getComputedStyle(e).marginBottom)||0); e=e.previousElementSibling; }
+  var box=document.getElementById('rc-list-in'); L.scrollTop=(box?box.offsetTop-L.offsetTop:0)+top-(hd?0:0); }
+function _rcIsB2CGroup(bk){ if(!bk) return false;
+  if(typeof laIsB2C==='function'){ try{ return !!laIsB2C(bk); }catch(e){} }   /* §b2cOne · กฎเดียวทั้งระบบ */
+  return !bk.agentId || bk.agentId==='a_b2c'; }
 function _rcAgentKey(bk){ return bk.agentId || ('b2c:'+(bk.b2cChannel||'direct')); }
 /* §rcSplit · "ส่งใบให้เอเย่นต์" กับ "ผลติดต่อลูกค้ารายคน" คนละเรื่องกัน
    เดิมใช้ status==='done' ตัวเดียวแทนทั้งสองอย่าง หัวการ์ดจึงนับผิดเรื่อง
@@ -6496,6 +6503,12 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     +'#reconfirm-host .rc-liall.on{background:#000F4C;color:#fff;border-color:#000F4C}'
     +'#reconfirm-host .rc-lipg{height:5px;border-radius:3px;background:#EDF0F4;margin:0 4px 6px;overflow:hidden}'
     +'#reconfirm-host .rc-lipg i{display:block;height:100%;background:#18A66A;border-radius:3px}'
+    +'#reconfirm-host .rc-lij{display:inline-flex;gap:4px;margin-left:auto;margin-right:6px}'
+    +'#reconfirm-host .rc-lij button{border:1px solid #DFE3E9;background:#fff;color:#000F4C;border-radius:999px;padding:3px 9px;font-size:10.5px;font-weight:800;letter-spacing:.04em}'
+    +'#reconfirm-host .rc-lib{position:sticky;top:0;z-index:2;display:flex;align-items:baseline;gap:7px;background:#000F4C;color:#fff;border-radius:8px;padding:6px 11px;margin:10px 0 2px;font-size:12px;font-weight:800;letter-spacing:.12em}'
+    +'#reconfirm-host .rc-lib:first-child{margin-top:2px}'
+    +'#reconfirm-host .rc-lib b{font-size:12px;letter-spacing:0;color:#00BCDF}'
+    +'#reconfirm-host .rc-lib i{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:600;letter-spacing:0;opacity:.8}'
     +'#reconfirm-host .rc-lig{font-size:10px;font-weight:800;letter-spacing:.08em;color:#A8362B;padding:9px 5px 5px;text-transform:uppercase}'
     +'#reconfirm-host .rc-lig.fin{color:#0C6B47;border-top:1px solid #EDF0F4;margin-top:6px}'
     +'#reconfirm-host .rc-lig b{font-size:11px;letter-spacing:0}'
@@ -6617,7 +6630,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
   if(!rows.length){ out+='<div class="rc-empty">'+((_zc.all&&(_rcZoneCur()!=='all'||_rcSt!=='all'))?'ไม่มีรายการตามตัวกรองนี้':'No bookings on this day')+'</div></div>';
     host.innerHTML=out; rcSyncSticky(host); return; }
   out+='<div class="rc-noq" id="rc-noq" style="display:none">ไม่พบรายการที่ตรงกับคำค้น</div>';   /* §rcSearch */
-  var _list=null, _listF='';
+  var _list=null, _listF='', _lg=null;
   if(_rcView==='trip'){
     var colsT=_rcCols(true);
     Object.keys(byRoute).sort(_rcRouteCmp).forEach(function(rid){ var grp=byRoute[rid].slice();
@@ -6645,6 +6658,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     if(_rcSel!=='*' && agentKeys.indexOf(_rcSel)<0){ var _nf=agentKeys.filter(function(k){ return !_agFin(k); }); _rcSel=_nf[0]||agentKeys[0]||'*'; }
     _list='';
     out+='<div class="rc-two"><div class="rc-list" id="rc-list"><div class="rc-lih"><span>AGENT <b>'+agentKeys.length+'</b></span>'
+      +'<span class="rc-lij"><button onclick="rcListJump(\'b\')" title="เลื่อนไปกลุ่ม B2B">B2B</button><button onclick="rcListJump(\'c\')" title="เลื่อนไปกลุ่ม B2C">B2C</button></span>'
       +'<button class="rc-liall" data-ag="*" onclick="rcSelAgent(\'*\')">ดูทั้งหมด</button></div>'
       +'<div class="rc-lipg" title="เสร็จแล้ว '+_nFin+' จาก '+_nAg+' เจ้า"><i style="width:'+(_nAg?Math.round(_nFin*100/_nAg):0)+'%"></i></div><div id="rc-list-in"></div></div><div class="rc-det">';
     agentKeys.forEach(function(key){ var grp=byAgent[key].slice();
@@ -6707,13 +6721,17 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
         +'<span class="rc-lic" style="border-left-color:'+ac+'"><b>'+esc(grp[0].d.agentName)+'</b>'
           +'<i>'+_sg.length+' ใบ &middot; '+pax+' pax'+(allSent?' &middot; ส่งใบแล้ว':'')+'</i></span>'
         +'<span class="rc-lin'+(_nD===_sg.length?' ok':(_nD?' pt':''))+'" title="ยืนยันแล้ว '+_nD+' จาก '+_sg.length+' ใบ">'+((allSent||_nD===_sg.length)?'&#10003; ':'')+_nD+'/'+_sg.length+'</span></button>';
-      if(_agFin(key)) _listF+=_it; else _list+=_it;
+      /* §rcB2 (2026-12-05) · owner: "แยก B2B กับ B2C อีกขั้น" · ชั้นบน B2B / B2C · ข้างในยังแบ่ง ยังไม่เสร็จ / เสร็จแล้ว เหมือนเดิม */
+      var _g=_rcIsB2CGroup(grp[0].bk)?'c':'b', _f=_agFin(key)?'f':'t'; _lg=_lg||{b:{t:'',f:'',nt:0,nf:0},c:{t:'',f:'',nt:0,nf:0}};
+      _lg[_g][_f]+=_it; _lg[_g]['n'+_f]++; _list+=' ';
     });
     out+='</div></div>';
   }
   out+='</div>'; host.innerHTML=out;
   if(_list!=null){ var _li=document.getElementById('rc-list-in'); if(_li) _li.innerHTML=
-      (_list?('<div class="rc-lig">ยังไม่เสร็จ <b>'+(_nAg-_nFin)+'</b></div>'+_list):'')+(_listF?('<div class="rc-lig fin">เสร็จแล้ว <b>'+_nFin+'</b></div>'+_listF):''); }
+      (_lg?[['b','B2B'],['c','B2C']].map(function(x){ var G=_lg[x[0]], n=G.nt+G.nf; if(!n) return '';
+        return '<div class="rc-lib" id="rc-lib-'+x[0]+'"><span>'+x[1]+'</span><b>'+n+'</b><i>เสร็จ '+G.nf+'/'+n+'</i></div>'
+          +(G.t?('<div class="rc-lig">ยังไม่เสร็จ <b>'+G.nt+'</b></div>'+G.t):'')+(G.f?('<div class="rc-lig fin">เสร็จแล้ว <b>'+G.nf+'</b></div>'+G.f):''); }).join(''):''); }
   rcSyncSticky(host); rcApplySearch(host);   /* §rcSearch */
 }
 /* §rcSkin · ตรึงสองชั้น · ค่า top วัดจากของจริงหลังวาด ไม่ฮาร์ดโค้ด
