@@ -3808,19 +3808,16 @@ function _renderDashRaw(){
         const n=+r.booked_pax||0, c=+r.capacity||0, ch=+r.charter_pax||0;
         routeBooked[r.route_id]=n; booked+=n; capacity+=c; charter+=ch;
       });
-      /* §dashDayBucket (2026-11-23) · the day answer carries no per-boat charter split and no weather count, but the
-         rolling 30-day series that comes with it has both for this day (server: legacy §dashChBoat, weather_routes).
-         Without them the plot drew one "เหมาลำ Charter" bar where legacy draws "เหมา · Verona", and the weather chip
-         counted closed_route alerts (a route closed for any reason) where legacy counts weather cancellations
-         (UI parity run 2026-11-23, finding F3). No series yet = the old fallbacks. */
+      /* §dashProgressive · the day response's own series carries its charter-boat split and weather count.
+         Read it before the old rolling-month fallback, so day-only requests preserve the same bars and chip. */
+      const _dayB=Array.isArray(_opsDash.series)?_opsDash.series.find(x=>x&&x.bucket===ds):null;
       const _rs=(window.laOps&&laOps.dashboard&&laOps.dashboard.get)?laOps.dashboard.get(ds,'rolling_month'):null;
-      const _bk=_rs&&Array.isArray(_rs.series)?_rs.series.find(x=>x&&x.bucket===ds):null;
+      const _bk=_dayB||(_rs&&Array.isArray(_rs.series)?_rs.series.find(x=>x&&x.bucket===ds):null);
       if(_bk&&Array.isArray(_bk.charter_boats)) _bk.charter_boats.forEach(x=>{ const n=+x.pax||0; if(n>0) charterBoats[x.boat_id||'']=(charterBoats[x.boat_id||'']||0)+n; });
       const wx=_bk&&_bk.weather_routes!=null ? (+_bk.weather_routes||0) : (_opsDash.alerts||[]).filter(a=>a.code==='closed_route').length;
       /* §dashDayCap (2026-11-28) · legacy _bkDay's capacity is not the routes' seats: it adds the boat every live booking of the day rides,
          ready or not (Tadeo in the shop carrying 36 on 28 Nov: "/ 543" where the routes say 505). The day answer's own bar has it
          (server legacyDayCapacity); the routes' sum stays the fallback. */
-      const _dayB=Array.isArray(_opsDash.series)?_opsDash.series.find(x=>x&&x.bucket===ds):null;
       const _capB=(_dayB&&_dayB.capacity!=null)?_dayB:((_bk&&_bk.capacity!=null)?_bk:null);
       if(_capB) capacity=+_capB.capacity||0;
       return {ds,booked,capacity,routeBooked,charter,charterBoats,wx};
