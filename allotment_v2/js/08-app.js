@@ -6660,7 +6660,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     if(_rcSel!=='*' && agentKeys.indexOf(_rcSel)<0){ var _nf=agentKeys.filter(function(k){ return !_agFin(k); }); _rcSel=_nf[0]||agentKeys[0]||'*'; }
     _list='';
     out+='<div class="rc-two"><div class="rc-list" id="rc-list"><div class="rc-lih"><span>AGENT <b>'+agentKeys.length+'</b></span>'
-      +'<span class="rc-lij"><button onclick="rcListJump(\'b\')" title="เลื่อนไปกลุ่ม B2B">B2B</button><button onclick="rcListJump(\'c\')" title="เลื่อนไปกลุ่ม B2C">B2C</button></span>'
+      +'<span class="rc-lij"><button onclick="rcListJump(\'c\')" title="เลื่อนไปกลุ่ม B2C">B2C</button><button onclick="rcListJump(\'b\')" title="เลื่อนไปกลุ่ม B2B">B2B</button></span>'
       +'<button class="rc-liall" data-ag="*" onclick="rcSelAgent(\'*\')">ดูทั้งหมด</button></div>'
       +'<div class="rc-lipg" title="เสร็จแล้ว '+_nFin+' จาก '+_nAg+' เจ้า"><i style="width:'+(_nAg?Math.round(_nFin*100/_nAg):0)+'%"></i></div><div id="rc-list-in"></div></div><div class="rc-det">';
     agentKeys.forEach(function(key){ var grp=byAgent[key].slice();
@@ -6731,7 +6731,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
   }
   out+='</div>'; host.innerHTML=out;
   if(_list!=null){ var _li=document.getElementById('rc-list-in'); if(_li) _li.innerHTML=
-      (_lg?[['b','B2B'],['c','B2C']].map(function(x){ var G=_lg[x[0]], n=G.nt+G.nf; if(!n) return '';
+      (_lg?[['c','B2C'],['b','B2B']].map(   /* owner 2026-12-05: "เอา B2C ขึ้นก่อน เพราะมีอันเดียว" */ function(x){ var G=_lg[x[0]], n=G.nt+G.nf; if(!n) return '';
         return '<div class="rc-lib" id="rc-lib-'+x[0]+'"><span>'+x[1]+'</span><b>'+n+'</b><i>เสร็จ '+G.nf+'/'+n+'</i></div>'
           +(G.t?('<div class="rc-lig">ยังไม่เสร็จ <b>'+G.nt+'</b></div>'+G.t):'')+(G.f?('<div class="rc-lig fin">เสร็จแล้ว <b>'+G.nf+'</b></div>'+G.f):''); }).join(''):''); }
   rcSyncSticky(host); rcApplySearch(host);   /* §rcSearch */
