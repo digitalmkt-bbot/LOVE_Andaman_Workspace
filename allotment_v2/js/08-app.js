@@ -6477,6 +6477,8 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     /* ══ §rcSnow (2026-12-05) · owner: "ปรับสีพื้นหลังใหม่ ดึงดีไซน์แบบ By trip date มา ตรงพื้นหลังและ font" ══
        พื้นขาวหิมะ #F6F8FB + กรมท่า #000F4C + เส้นฟ้า #00BCDF ชุดเดียวกับ §btSnow / §ckSnow · ตัวหนังสือ Inter · revert = ลบบล็อกนี้ */
     +'#view-reconfirm{background:#F6F8FB !important;font-family:Inter,system-ui,sans-serif;color:#1F2A44}'
+    /* §rcTopEdge (2026-12-05) · owner: "ขยับขอบของ Re confirm ให้ขึ้นมาอีก ตรงกับขอบของ sidebar" · .main เว้นบน 22px แต่ sidebar เริ่มที่ 6px → ดึงหน้าขึ้น 16px (จอกว้างเท่านั้น) */
+    +'@media (min-width:821px){#view-reconfirm{margin-top:-16px;border-radius:18px 18px 0 0}}'
     +'#reconfirm-host,#reconfirm-host>div,#reconfirm-host button,#reconfirm-host input{font-family:Inter,system-ui,sans-serif !important}'
     +'#reconfirm-host .rc-chrome{background:#F6F8FB}'
     +'#reconfirm-host .rc-arw{width:27px;height:27px;border:1px solid rgba(0,0,0,.13);border-radius:9px;color:#7d7a74;font-size:14px}'
