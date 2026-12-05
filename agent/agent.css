@@ -775,3 +775,89 @@ button.rep-tr:disabled{cursor:default}
 .cot .grid2{margin-top:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .cot .grid2 input{width:100%;min-width:0;box-sizing:border-box}
 .cot-help{margin:0;color:var(--ink3);font-size:13px;line-height:1.5}
+
+/* §agentCharts · Dashboard look: KPI tiles with icon + sparkline, SVG column charts, status bar, trip rows with photos */
+.kpis{gap:20px}
+.kpi{position:relative;overflow:hidden;padding:20px 22px 18px;gap:10px}
+.kpi-top{display:flex;align-items:center;gap:10px}
+.kpi-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--sea);color:var(--blue)}
+.kpi-mid{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;min-width:0}
+.kpi-v{font-size:clamp(24px,2.3vw,34px);line-height:1.05;font-variant-numeric:normal;flex:1;min-width:0;overflow:visible;text-overflow:clip}
+.kpi.hero{background:linear-gradient(140deg,#19A7E0,#1B6FD8 50%,#012169);color:#fff}
+.kpi.hero .kpi-l,.kpi.hero .kpi-f,.kpi.hero .kpi-f small{color:rgba(255,255,255,.82)}
+.kpi.hero .kpi-v{color:#fff}
+.kpi.hero .kpi-ic{background:rgba(255,255,255,.18);color:#fff}
+.kpi.hero .dl{background:rgba(255,255,255,.18);color:#fff}
+.kpi.hero .sp-l{stroke:rgba(255,255,255,.75)}.kpi.hero .sp-a{fill:rgba(255,255,255,.12)}.kpi.hero .sp-d{fill:#fff;stroke:rgba(255,255,255,.35)}
+.kpi-btn.wait .kpi-ic{background:var(--sun-l);color:var(--warn)}
+.spark{flex:none;width:34%;max-width:96px;height:34px;overflow:visible;margin-bottom:4px}
+.sp-l{fill:none;stroke:#7FB0E8;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.sp-a{fill:rgba(27,111,216,.08);stroke:none}
+.sp-d{fill:var(--navy);stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
+.dl{display:inline-flex;align-items:center;gap:3px;align-self:flex-start;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--line-2);color:var(--ink2)}
+.dl.up{background:var(--ok-l);color:var(--ok)}.dl.down{background:var(--bad-l);color:var(--bad)}
+.dash-grid{gap:24px}
+.dash-grid>div>.card{margin-bottom:24px}
+.mseg{display:inline-flex;background:#EEF1F6;border-radius:12px;padding:3px;gap:2px;flex:none}
+.mseg button{font:inherit;font-size:13px;font-weight:500;border:0;background:none;color:var(--ink2);padding:6px 12px;border-radius:9px;cursor:pointer}
+.mseg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(1,33,105,.15)}
+.mseg button:focus-visible{outline:none;box-shadow:var(--ring)}
+.chart{position:relative;height:240px}
+.rep-chart .chart{height:230px}
+.chart svg{display:block;overflow:visible}
+.ch-grid{stroke:#EEF1F6;stroke-width:1}
+.ch-base{stroke:#D5DCE7;stroke-width:1}
+.ch-tick{font-size:11px;fill:var(--ink3);font-variant-numeric:tabular-nums}
+.ch-x{font-size:11.5px;fill:var(--ink3)}
+.ch-x.now{fill:var(--navy);font-weight:600}
+.ch-cap{font-size:12px;font-weight:600;fill:var(--ink)}
+.ch-bar{fill:#1B6FD8;transition:fill .12s}
+.ch-col.now .ch-bar{fill:var(--navy)}
+.ch-hit{fill:transparent}
+.ch-col{outline:none}
+.ch-col:hover .ch-hit,.ch-col:focus-visible .ch-hit{fill:rgba(27,111,216,.06)}
+.ch-col:hover .ch-bar,.ch-col:focus-visible .ch-bar{fill:#4F93E6}
+.ch-col.now:hover .ch-bar,.ch-col.now:focus-visible .ch-bar{fill:#0B2F86}
+.ch-col.pick{cursor:pointer}
+.ch-tip{position:absolute;z-index:6;pointer-events:none;background:#fff;color:var(--ink);border-radius:12px;padding:8px 12px;box-shadow:0 8px 24px rgba(1,33,105,.18),0 0 0 1px var(--line-2);display:flex;flex-direction:column;gap:1px;white-space:nowrap}
+.ch-tip b{font-size:13.5px;font-weight:600}
+.ch-tip small{font-size:12px;color:var(--ink2)}
+.ch-tip[hidden]{display:none}
+.rep-chart{margin:0 0 22px;padding:18px 18px 8px;border-radius:18px;box-shadow:0 0 0 1px var(--line-2)}
+.rep-chart h3{margin:0;font-size:16px;color:var(--ink)}
+.rep-chart .dash-hd p{margin:2px 0 0;font-size:12.5px;color:var(--ink3)}
+.rep-chart.dim,.rep-grid.dim,.rep-sum.dim{opacity:.55;transition:opacity .2s}
+.dash-st .st-tot{font-size:14px;color:var(--ink2);font-weight:500}
+.segbar{display:flex;gap:2px;height:12px;border-radius:999px;overflow:hidden;margin:4px 0 16px}
+.sg{min-width:6px;flex-basis:0}
+.sg.ok{background:#22A06B}.sg.wait{background:#F08C00}.sg.off{background:#C4CBD7}
+.st-lg{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.st-lg li{display:grid;grid-template-columns:auto 1fr;column-gap:8px;row-gap:2px;align-items:center;padding:10px 12px;border-radius:14px;background:#F7F9FC}
+.st-lg i{width:10px;height:10px;border-radius:50%}
+.st-lg .ok i{background:#22A06B}.st-lg .wait i{background:#F08C00}.st-lg .off i{background:#C4CBD7}
+.st-lg span{font-size:12.5px;color:var(--ink2);line-height:1.3}
+.st-lg b{grid-column:1/-1;font-size:22px;font-weight:600;color:var(--ink);line-height:1.15}
+.st-lg small{display:none}
+.top-list.rich{gap:12px}
+.top-list.rich li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 14px;align-items:center}
+.thumb{width:52px;height:52px;border-radius:14px;overflow:hidden;background:var(--sea);color:var(--blue);display:grid;place-items:center}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.top-body{display:flex;flex-direction:column;gap:6px;min-width:0}
+.top-list.rich .top-b{height:8px;border-radius:999px;background:#EEF1F6}
+.top-list.rich .top-b span{border-radius:999px;background:#1B6FD8}
+.top-list.rich li:first-child .top-b span{background:var(--navy)}
+.top-list.rich .top-c{display:flex;flex-direction:column;align-items:flex-end;gap:1px;white-space:nowrap}
+.top-list.rich .top-c b{font-size:14.5px;font-weight:600;color:var(--ink)}
+.top-list.rich .top-c small{font-size:12px;color:var(--ink3)}
+.top-list.rich .rep-rc{font-size:12px;color:var(--ink3)}
+.rep-sum>div{background:linear-gradient(180deg,#F1F8FE,#E7F2FC)}
+@media (max-width:640px){
+  .chart{height:200px}.rep-chart .chart{height:190px}
+  .kpi-v{font-size:26px}
+  .kpi-mid{flex-direction:column;align-items:stretch;gap:6px}.spark{width:100%;max-width:none;height:28px}
+  .dash-hd{flex-wrap:wrap}
+  .st-lg{grid-template-columns:1fr}
+  .st-lg li{grid-template-columns:auto 1fr auto}
+  .st-lg b{grid-column:auto;font-size:18px}
+  .rep-chart{padding:14px 12px 6px}
+}

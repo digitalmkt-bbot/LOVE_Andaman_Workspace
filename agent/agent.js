@@ -1090,6 +1090,96 @@
   }
   $('av-btn').addEventListener('click', function () { AV.open = !AV.open; avLoad(); });
 
+  // ── §agentCharts · small SVG charts for the Dashboard: one series per chart (one hue, the current period in navy),
+  //    hairline grid, ≤24px columns with a 4px rounded top, a tooltip on hover/focus, values also in the tables below. ──
+  Object.assign(L.en, {
+    m_guests: 'Guests', m_bookings: 'Bookings', m_value: 'Value', st_title: 'This month by status', st_none: 'No bookings this month yet.',
+    ch_by: 'Show', tr_sub2: 'By travel month · confirmed and waiting', st_tot: '{0} bookings', top_sub: 'By guests, travel this month', rep_chart: '{0} per {1}', per_day: 'day', per_month: 'month', ch_tap: 'Tap a column to open it',
+  });
+  Object.assign(L.th, {
+    m_guests: 'ผู้เดินทาง', m_bookings: 'การจอง', m_value: 'ยอดเงิน', st_title: 'สถานะการจองเดือนนี้', st_none: 'เดือนนี้ยังไม่มีการจอง',
+    ch_by: 'แสดง', tr_sub2: 'ตามเดือนเดินทาง · ยืนยันแล้วและรอยืนยัน', st_tot: '{0} การจอง', top_sub: 'เรียงตามจำนวนผู้เดินทาง เดินทางเดือนนี้', rep_chart: '{0} ราย{1}', per_day: 'วัน', per_month: 'เดือน', ch_tap: 'แตะแท่งกราฟเพื่อดูรายละเอียด',
+  });
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function svgEl(tag, a) { var e = document.createElementNS(SVGNS, tag); for (var k in a) e.setAttribute(k, a[k]); return e; }
+  /** Round axis: 4 or 5 steps of 1, 2, 2.5 or 5 ×10ⁿ, whichever reaches the top value with the least headroom. */
+  function niceScale(v) {
+    if (v <= 0) return { max: 4, n: 4 };
+    var best = null;
+    [4, 5].forEach(function (n) {
+      var raw = v / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+      var step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+      if (step < 1) step = 1;
+      if (!best || step * n < best.max) best = { max: step * n, n: n };
+    });
+    return best;
+  }
+  function compact(n) { return n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 ? 1 : 0) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(Math.round(n)); }
+  /**
+   * Column chart drawn at the host's real width (redrawn on resize).
+   * pts: [{ key, x (axis label or ''), v, tip: [main, sub], now }], o: { fmt(v) for the cap label, money (axis ticks in ฿), onPick(key) }
+   */
+  function colChart(host, pts, o) {
+    if (host._ro) host._ro.disconnect();
+    var tipBox = document.createElement('div'); tipBox.className = 'ch-tip'; tipBox.hidden = true;
+    function draw() {
+      var W = host.clientWidth, H = host.clientHeight || 220; if (!W) return;
+      host.textContent = ''; host.appendChild(tipBox);
+      var padL = 44, padR = 8, padT = 22, padB = 26, iw = W - padL - padR, ih = H - padT - padB;
+      var sc = niceScale(Math.max.apply(null, pts.map(function (p) { return p.v; }).concat([0]))), max = sc.max;
+      var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img' });
+      for (var g = 0; g <= sc.n; g++) {
+        var y = padT + ih - ih * g / sc.n;
+        svg.appendChild(svgEl('line', { x1: padL, x2: W - padR, y1: y, y2: y, 'class': g ? 'ch-grid' : 'ch-base' }));
+        var tl = svgEl('text', { x: padL - 8, y: y + 4, 'class': 'ch-tick', 'text-anchor': 'end' }); tl.textContent = (o.money ? '฿' : '') + compact(max * g / sc.n); svg.appendChild(tl);
+      }
+      var slot = iw / pts.length, bw = Math.max(3, Math.min(24, slot * 0.62)), every = pts.length > 16 ? (W < 520 ? 7 : 5) : 1;
+      var best = pts.reduce(function (m, p, i) { return p.v > pts[m].v ? i : m; }, 0);
+      pts.forEach(function (p, i) {
+        var cx = padL + slot * i + slot / 2, h = p.v ? Math.max(2, ih * p.v / max) : 0, x = cx - bw / 2, y = padT + ih - h, r = Math.min(4, bw / 2, h);
+        var g2 = svgEl('g', { 'class': 'ch-col' + (p.now ? ' now' : '') + (o.onPick && p.v ? ' pick' : ''), tabindex: p.v ? 0 : -1, 'aria-label': p.tip.join(' · ') });
+        g2.appendChild(svgEl('rect', { x: padL + slot * i, y: padT, width: slot, height: ih + padB, 'class': 'ch-hit' }));
+        if (h) g2.appendChild(svgEl('path', { d: 'M' + x + ',' + (padT + ih) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + y + ' ' + (x + bw) + ',' + (y + r) + 'V' + (padT + ih) + 'Z', 'class': 'ch-bar' }));
+        if (p.x && (i % every === 0 || p.now || i === pts.length - 1 && every === 1)) { var xl = svgEl('text', { x: cx, y: H - 8, 'class': 'ch-x' + (p.now ? ' now' : ''), 'text-anchor': 'middle' }); xl.textContent = p.x; g2.appendChild(xl); }
+        // one number per column, and only where it matters: the busiest period and the current one
+        if (p.v && (i === best || p.now) && slot >= 26) { var vl = svgEl('text', { x: cx, y: y - 6, 'class': 'ch-cap', 'text-anchor': 'middle' }); vl.textContent = o.fmt(p.v); g2.appendChild(vl); }
+        var show = function () {
+          tipBox.textContent = ''; var b = document.createElement('b'); b.textContent = p.tip[0]; tipBox.appendChild(b);
+          p.tip.slice(1).forEach(function (line) { var sm = document.createElement('small'); sm.textContent = line; tipBox.appendChild(sm); });
+          tipBox.hidden = false; var tw = tipBox.offsetWidth; tipBox.style.left = Math.max(0, Math.min(W - tw, cx - tw / 2)) + 'px'; tipBox.style.top = Math.max(0, y - tipBox.offsetHeight - 10) + 'px';
+        };
+        g2.addEventListener('pointerenter', show); g2.addEventListener('focus', show);
+        g2.addEventListener('pointerleave', function () { tipBox.hidden = true; }); g2.addEventListener('blur', function () { tipBox.hidden = true; });
+        if (o.onPick && p.v) { g2.addEventListener('click', function () { o.onPick(p.key); }); g2.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onPick(p.key); } }); }
+        svg.appendChild(g2);
+      });
+      host.insertBefore(svg, tipBox);
+    }
+    host._ro = new ResizeObserver(draw); host._ro.observe(host); draw();
+  }
+  /** Sparkline for a KPI tile: the months in a quiet blue, the current month as a navy dot. */
+  function spark(vals) {
+    if (!vals.length || Math.max.apply(null, vals) <= 0) return '';
+    var W = 120, H = 34, max = Math.max.apply(null, vals), step = W / Math.max(1, vals.length - 1);
+    var pts = vals.map(function (v, i) { return [Math.round(i * step * 10) / 10, Math.round((H - 4 - (H - 8) * v / max) * 10) / 10]; });
+    var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0] + ',' + p[1]; }).join(''), last = pts[pts.length - 1];
+    return '<svg class="spark" viewBox="-4 0 ' + (W + 8) + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + line + 'L' + last[0] + ',' + H + 'L0,' + H + 'Z" class="sp-a"/><path d="' + line + '" class="sp-l"/><circle cx="' + last[0] + '" cy="' + last[1] + '" r="4" class="sp-d"/></svg>';
+  }
+  function metricSeg(id, cur) {
+    return '<div class="mseg" role="tablist" aria-label="' + esc(t('ch_by')) + '" id="' + id + '">' + ['guests', 'bookings', 'value'].map(function (k) { return '<button type="button" role="tab" data-m="' + k + '" class="' + (cur === k ? 'on' : '') + '">' + esc(t('m_' + k)) + '</button>'; }).join('') + '</div>';
+  }
+  function routeByName(name) { return (S.routes || []).find(function (r) { return r.name === name; }); }
+  function tripThumb(name, id) {
+    var r = id ? (S.routes || []).find(function (x) { return x.id === id; }) : routeByName(name), ph = r ? photoFor(r) : '';
+    return ph ? '<span class="thumb"><img src="' + esc(ph) + '" alt="" loading="lazy" onerror="this.remove()"></span>' : '<span class="thumb ic">' + IC.boat + '</span>';
+  }
+  var KIC = {
+    bk: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+    gs: IC.guests.replace('width="15" height="15"', 'width="20" height="20"'),
+    val: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="13" rx="3"/><circle cx="12" cy="12.5" r="2.6"/><path d="M6 9.5h.01M18 15.5h.01"/></svg>',
+    wt: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  };
+
   // ── §agentDash · Dashboard: the agent's own figures, counted by GET /v1/portal/dashboard (this page only draws them) ──
   Object.assign(L.en, {
     tab_dash: 'Dashboard', dash_refresh: 'Refresh', dash_sub: 'Your bookings at a glance · travel in {0}',
@@ -1111,7 +1201,7 @@
     top_title: 'ทริปยอดนิยมเดือนนี้', top_none: 'เดือนนี้ยังไม่มีการจอง', top_row: '{0} การจอง · {1} คน',
     g_n: '{0} คน', g_1: '1 คน', dash_book: 'จองทริป',
   });
-  var DASH = { data: null, seq: 0, err: '' };
+  var DASH = { data: null, seq: 0, err: '', metric: 'guests' };
   function dashLoad() {
     var seq = ++DASH.seq;
     if (!DASH.data) { DASH.err = ''; dashDraw(); }
@@ -1133,13 +1223,23 @@
       return '<span class="dl ' + (diff > 0 ? 'up' : 'down') + '">' + (diff > 0 ? '▲ ' : '▼ ') + esc(fmt(Math.abs(diff))) + ' ' + esc(t('vs', lastName)) + '</span>';
     };
     var plain = function (n) { return String(n); };
-    var kpi = function (label, value, foot, extra) { return '<div class="kpi' + (extra ? ' ' + extra : '') + '"><span class="kpi-l">' + esc(label) + '</span><b class="kpi-v num">' + value + '</b><span class="kpi-f">' + foot + '</span></div>'; };
+    var series = function (k) { return d.months.map(function (m) { return m[k] || 0; }); };
+    var kpi = function (ic, label, value, foot, sp, extra) {
+      return '<div class="kpi' + (extra ? ' ' + extra : '') + '"><span class="kpi-top"><span class="kpi-ic">' + ic + '</span><span class="kpi-l">' + esc(label) + '</span></span>'
+        + '<span class="kpi-mid"><b class="kpi-v">' + value + '</b>' + (sp || '') + '</span><span class="kpi-f">' + foot + '</span></div>';
+    };
     var html = '<div class="kpis">'
-      + kpi(t('k_bookings'), esc(cur.bookings), delta(cur.bookings, last.bookings, plain) + '<small>' + esc(t('k_split', cur.confirmed, cur.pending)) + (cur.cancelled ? ' · ' + esc(t('k_cxl', cur.cancelled)) : '') + '</small>')
-      + kpi(t('k_guests'), esc(cur.guests), delta(cur.guests, last.guests, plain))
-      + kpi(t('k_value'), esc(baht(cur.value)), delta(cur.value, last.value, baht))
-      + '<button type="button" class="kpi kpi-btn' + (d.pending_total ? ' wait' : '') + '" id="dash-wait"><span class="kpi-l">' + esc(t('k_waiting')) + '</span><b class="kpi-v num">' + esc(d.pending_total) + '</b><span class="kpi-f"><small>' + esc(t('k_waiting_sub')) + '</small><small class="lnk">' + esc(t('k_see')) + '</small></span></button>'
+      + kpi(KIC.bk, t('k_bookings'), esc(cur.bookings), delta(cur.bookings, last.bookings, plain) + '<small>' + esc(t('k_split', cur.confirmed, cur.pending)) + (cur.cancelled ? ' · ' + esc(t('k_cxl', cur.cancelled)) : '') + '</small>', spark(series('bookings')))
+      + kpi(KIC.gs, t('k_guests'), esc(cur.guests), delta(cur.guests, last.guests, plain), spark(series('guests')))
+      + kpi(KIC.val, t('k_value'), esc(baht(cur.value)), delta(cur.value, last.value, baht), spark(series('value')), 'hero')
+      + '<button type="button" class="kpi kpi-btn' + (d.pending_total ? ' wait' : '') + '" id="dash-wait"><span class="kpi-top"><span class="kpi-ic">' + KIC.wt + '</span><span class="kpi-l">' + esc(t('k_waiting')) + '</span></span><span class="kpi-mid"><b class="kpi-v">' + esc(d.pending_total) + '</b></span><span class="kpi-f"><small>' + esc(t('k_waiting_sub')) + '</small><small class="lnk">' + esc(t('k_see')) + '</small></span></button>'
       + '</div>';
+    // This month by status: one whole split into parts (thin segmented bar), named in the legend with counts
+    var stParts = [['confirmed', cur.confirmed, 'ok'], ['pending', cur.pending, 'wait'], ['cancelled', cur.cancelled || 0, 'off']], stTot = cur.confirmed + cur.pending + (cur.cancelled || 0);
+    var status = '<div class="card dash-st"><div class="dash-hd"><div><h2>' + esc(t('st_title')) + '</h2></div><b class="st-tot">' + esc(t('st_tot', stTot)) + '</b></div>'
+      + (stTot ? '<div class="segbar" role="img" aria-label="' + esc(stParts.map(function (p) { return t('st_' + p[0]) + ' ' + p[1]; }).join(', ')) + '">' + stParts.filter(function (p) { return p[1]; }).map(function (p) { return '<span class="sg ' + p[2] + '" style="flex-grow:' + p[1] + '"></span>'; }).join('') + '</div>'
+        + '<ul class="st-lg">' + stParts.map(function (p) { return '<li class="' + p[2] + '"><i></i><span>' + esc(t('st_' + p[0])) + '</span><b class="num">' + p[1] + '</b><small>' + (stTot ? Math.round(p[1] / stTot * 100) : 0) + '%</small></li>'; }).join('') + '</ul>'
+        : '<p class="empty">' + esc(t('st_none')) + '</p>') + '</div>';
     // Upcoming trips
     var up = '<div class="card dash-up"><div class="dash-hd"><div><h2>' + esc(t('up_title', d.upcoming_days)) + '</h2><p class="muted">' + esc(t('up_sub')) + '</p></div></div>';
     if (!d.upcoming.length) up += '<p class="empty">' + esc(t('up_none', d.upcoming_days)) + '</p><div class="c"><button type="button" class="btn primary" id="dash-book">' + esc(t('dash_book')) + '</button></div>';
@@ -1154,19 +1254,19 @@
       if (d.upcoming_total > d.upcoming.length) up += '<p class="muted c"><button type="button" class="lnk-btn" id="dash-more">' + esc(t('up_more', d.upcoming_total - d.upcoming.length)) + '</button></p>';
     }
     up += '</div>';
-    // Last 6 months: one series (guests), so one hue and no legend; each bar's tooltip has the month's bookings, guests and value.
-    var max = Math.max.apply(null, d.months.map(function (m) { return m.guests; }).concat([1]));
-    var trend = '<div class="card dash-tr"><div class="dash-hd"><div><h2>' + esc(t('tr_title')) + '</h2><p class="muted">' + esc(t('tr_sub')) + '</p></div></div><div class="bars" role="list">'
-      + d.months.map(function (m) {
-        var tip = monthName(m.month, true) + ': ' + t('tr_tip', m.bookings, m.guests, baht(m.value));
-        return '<div class="bar' + (m.month === d.month ? ' now' : '') + '" role="listitem" tabindex="0" aria-label="' + esc(tip) + '"><span class="bar-v num">' + (m.guests || '') + '</span><span class="bar-t"><span class="bar-f" style="height:' + (m.guests ? Math.max(3, Math.round(m.guests / max * 100)) : 0) + '%"></span></span><span class="bar-x">' + esc(monthName(m.month, false)) + '</span><span class="bar-tip">' + esc(tip) + '</span></div>';
-      }).join('') + '</div></div>';
+    // Last 6 months: one series at a time (guests, bookings or value), one hue, the current month in navy; tooltip has all three.
+    var trend = '<div class="card dash-tr"><div class="dash-hd"><div><h2>' + esc(t('tr_title')) + '</h2><p class="muted">' + esc(t('m_' + DASH.metric)) + ' · ' + esc(t('tr_sub2')) + '</p></div>' + metricSeg('dash-m', DASH.metric) + '</div><div class="chart" id="dash-chart"></div></div>';
     var topMax = Math.max.apply(null, d.top_routes.map(function (r) { return r.guests; }).concat([1]));
-    var top = '<div class="card dash-top"><div class="dash-hd"><div><h2>' + esc(t('top_title')) + '</h2></div></div>'
-      + (d.top_routes.length ? '<ol class="top-list">' + d.top_routes.map(function (r) {
-        return '<li><span class="top-n">' + esc(r.name) + '</span><span class="top-c">' + esc(t('top_row', r.bookings, r.guests)) + '</span><span class="top-b"><span style="width:' + Math.round(r.guests / topMax * 100) + '%"></span></span></li>';
+    var top = '<div class="card dash-top"><div class="dash-hd"><div><h2>' + esc(t('top_title')) + '</h2><p class="muted">' + esc(t('top_sub')) + '</p></div></div>'
+      + (d.top_routes.length ? '<ol class="top-list rich">' + d.top_routes.map(function (r, i) {
+        return '<li>' + tripThumb(r.name, r.route_id) + '<span class="top-body"><span class="top-n">' + esc(r.name) + '</span><span class="top-b"><span style="width:' + Math.max(2, Math.round(r.guests / topMax * 100)) + '%"></span></span></span><span class="top-c"><b class="num">' + esc(guestsTxt(r.guests)) + '</b><small>' + esc(t('top_row', r.bookings, r.guests).split(' · ')[0]) + '</small></span></li>';
       }).join('') + '</ol>' : '<p class="empty">' + esc(t('top_none')) + '</p>') + '</div>';
-    box.innerHTML = html + '<div class="dash-grid"><div>' + up + '</div><div>' + trend + top + '</div></div>';
+    box.innerHTML = html + '<div class="dash-grid"><div>' + trend + up + '</div><div>' + status + top + '</div></div>';
+    var mFmt = { guests: String, bookings: String, value: function (v) { return '฿' + compact(v); } };
+    colChart($('dash-chart'), d.months.map(function (m) {
+      return { key: m.month, x: monthName(m.month, false), v: m[DASH.metric] || 0, now: m.month === d.month, tip: [monthName(m.month, true), t('tr_tip', m.bookings, m.guests, baht(m.value))] };
+    }), { fmt: mFmt[DASH.metric], money: DASH.metric === 'value' });
+    $('dash-m').querySelectorAll('button').forEach(function (b) { b.onclick = function () { DASH.metric = b.dataset.m; dashDraw(); }; });
     $('dash-wait').onclick = function () { $('l-from').value = ''; $('l-to').value = ''; listDates(); showTab('list'); };
     if ($('dash-book')) $('dash-book').onclick = function () { showTab('book'); };
     if ($('dash-more')) $('dash-more').onclick = function () { showTab('list'); };
@@ -1188,7 +1288,7 @@
     rep_split: 'ยืนยันแล้ว {0} · รอยืนยัน {1}', rep_none: 'ไม่มีการจองในช่วงนี้', rep_by_trip: 'แยกตามทริป', rep_share: 'สัดส่วน',
     rep_prev: 'ก่อนหน้า', rep_next: 'ถัดไป', rep_day_tip: 'แตะวันที่เพื่อดูรายการจอง', rep_mon_tip: 'แตะเดือนเพื่อดูแบบรายวัน',
   });
-  var REP = { by: 'day', month: null, year: null, route: '', hideEmpty: true, data: null, err: '', seq: 0 };
+  var REP = { by: 'day', month: null, year: null, route: '', hideEmpty: true, data: null, err: '', seq: 0, metric: 'value' };
   function repLoad() {
     var today = bkkToday();
     if (!REP.month) REP.month = today.slice(0, 7);
@@ -1234,6 +1334,7 @@
         + '<div><span>' + esc(t('rep_guests')) + '</span><b class="num">' + tot.guests + '</b></div><div><span>' + esc(t('rep_total')) + '</span><b class="num">' + esc(baht(tot.value)) + '</b></div></div>';
       if (!tot.bookings) html += '<p class="empty">' + esc(t('rep_none')) + '</p>';
       else {
+        html += '<div class="rep-chart' + (REP.loading ? ' dim' : '') + '"><div class="dash-hd"><div><h3>' + esc(t('rep_chart', t('m_' + REP.metric), t(r.by === 'day' ? 'per_day' : 'per_month'))) + '</h3><p class="muted">' + esc(t('ch_tap')) + '</p></div>' + metricSeg('rep-m', REP.metric) + '</div><div class="chart" id="rep-chart"></div></div>';
         var rows = r.rows.filter(function (x) { return !(r.by === 'day' && REP.hideEmpty && !x.bookings); });
         html += '<div class="rep-grid' + (REP.loading ? ' dim' : '') + '"><div class="rep-main">'
           + (r.by === 'day' ? '<label class="chk rep-hide"><input type="checkbox" id="rep-hide"' + (REP.hideEmpty ? ' checked' : '') + '><span>' + esc(t('rep_hide')) + '</span></label>' : '')
@@ -1248,13 +1349,25 @@
           }).join('')
           + '<div class="rep-tr rep-tf" role="row"><span role="cell">' + esc(t('rep_total')) + '</span><span class="r num" role="cell">' + tot.bookings + '</span><span class="r num" role="cell">' + tot.guests + '</span><span role="cell"></span><span class="r num" role="cell">' + esc(baht(tot.value)) + '</span></div></div>'
           + '<p class="muted rep-tip">' + esc(t(r.by === 'day' ? 'rep_day_tip' : 'rep_mon_tip')) + '</p></div>';
-        html += '<div class="rep-side"><h3>' + esc(t('rep_by_trip')) + '</h3><ol class="top-list">' + r.routes.map(function (s) {
+        html += '<div class="rep-side"><h3>' + esc(t('rep_by_trip')) + '</h3><ol class="top-list rich">' + r.routes.map(function (s) {
           var share = tot.value ? Math.round(s.value / tot.value * 100) : 0;
-          return '<li><span class="top-n">' + esc(s.name) + '</span><span class="top-c num">' + esc(baht(s.value)) + '</span><span class="rep-rc">' + esc(t('top_row', s.bookings, s.guests)) + ' · ' + share + '%</span><span class="top-b"><span style="width:' + share + '%"></span></span></li>';
+          return '<li>' + tripThumb(s.name, s.route_id) + '<span class="top-body"><span class="top-n">' + esc(s.name) + '</span><span class="rep-rc">' + esc(t('top_row', s.bookings, s.guests)) + '</span><span class="top-b"><span style="width:' + Math.max(2, share) + '%"></span></span></span><span class="top-c"><b class="num">' + esc(baht(s.value)) + '</b><small>' + share + '%</small></span></li>';
         }).join('') + '</ol></div></div>';
       }
     }
     box.innerHTML = html;
+    if ($('rep-chart') && r) {
+      var todayR = bkkToday(), rFmt = { guests: String, bookings: String, value: function (v) { return '฿' + compact(v); } };
+      colChart($('rep-chart'), r.rows.map(function (x) {
+        var lab = r.by === 'day' ? String(+x.period.slice(8, 10)) : monthName(x.period, false);
+        return { key: x.period, x: lab, v: x[REP.metric] || 0, now: r.by === 'day' ? x.period === todayR : x.period === todayR.slice(0, 7),
+          tip: [repPeriodLabel(x.period, r.by === 'month'), t('tr_tip', x.bookings, x.guests, baht(x.value))] };
+      }), { fmt: rFmt[REP.metric], money: REP.metric === 'value', onPick: function (p) {
+        if (p.length === 7) { REP.by = 'day'; REP.month = p; REP.data = null; repLoad(); return; }
+        $('l-from').value = p; $('l-to').value = p; listDates(); showTab('list');
+      } });
+      $('rep-m').querySelectorAll('button').forEach(function (b) { b.onclick = function () { REP.metric = b.dataset.m; repDraw(); }; });
+    }
     box.querySelectorAll('.vseg button').forEach(function (b) { b.onclick = function () { if (REP.by !== b.dataset.by) { REP.by = b.dataset.by; REP.data = null; repLoad(); } }; });
     box.querySelectorAll('.rep-nav button').forEach(function (b) { b.onclick = function () { repShift(+b.dataset.n); }; });
     $('rep-route').onchange = function () { REP.route = this.value; repLoad(); };
