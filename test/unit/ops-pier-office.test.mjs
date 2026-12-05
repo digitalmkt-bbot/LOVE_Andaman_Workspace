@@ -805,6 +805,22 @@ test('poDepOf: a boat\'s deposits are the day read\'s, with no sheet opened in t
   assert.equal(rt.w.poDepOf(DATE, 'b9', PIER).rows, 0, 'no saved sheet: nothing to print for this boat');
   assert.equal(rt.w.poDepOf(DATE, 'b_other', PIER).legacy, true, 'a boat the day read does not hold: legacy');
 });
+test('poDepOf: other people\'s booking saves keep the deposits; a pier save drops them (§poDepSrv2)', async () => {
+  const rt = runtime({ answers: { [DAYB]: { boats: [
+    { boat_id: 'b8', stage: 'closed', left: 0, issued: 10, carry: 0, onboard: 0, sheet_status: 'committed', deposits: DEP },
+  ], closed: null, reopens: [] } }, over: () => ({ poDepOf: () => ({ legacy: true, rows: 0 }) }) });
+  await boot(rt);
+  rt.w.renderPierOffice(); await rt.flush();
+  // production, 4 Dec: wrote('remote:booking') from other staff every few seconds emptied the read a second later
+  rt.w.laOps.wrote('remote:booking'); rt.w.laOps.wrote('remote:van');
+  assert.equal(rt.w.poDepOf(DATE, 'b8', PIER).dep, 1210, 'a booking or van save elsewhere does not change a boat\'s deposits');
+  rt.w.laOps.wrote('remote:pier_cash');
+  assert.equal(rt.w.poDepOf(DATE, 'b8', PIER).legacy, true, 'a remote pier change: read again');
+  rt.w.renderPierOffice(); await rt.flush();
+  assert.equal(rt.w.poDepOf(DATE, 'b8', PIER).dep, 1210);
+  rt.w.laOps.wrote('pier');
+  assert.equal(rt.w.poDepOf(DATE, 'b8', PIER).legacy, true, 'this window\'s own save: read again');
+});
 test('poDepOf: legacy mode keeps legacy\'s sum', () => {
   const rt = runtime({ enabled: false, over: () => ({ poDepOf: () => ({ legacy: true }) }) });
   assert.equal(rt.w.poDepOf(DATE, 'b8', PIER).legacy, true);

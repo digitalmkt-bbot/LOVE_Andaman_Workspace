@@ -615,7 +615,7 @@
   function loadDay(pier, date){
     return O.get('/v1/pier-office/' + enc(pier) + '/days/' + enc(date) + '/boats').then(function(j){
       if(j.unassigned) unassigned[pier + '|' + date] = +j.unassigned.pax || 0;
-      var byBoat = {}; (j.boats || []).forEach(function(b){ if(b && b.boat_id) byBoat[b.boat_id] = b; }); srvDay[pier + '|' + date] = byBoat;   // bookings[] of each boat (poBoats, poPaxLeft)   // heads at the pier with no boat yet (poUnassigned)
+      var byBoat = {}; (j.boats || []).forEach(function(b){ if(b && b.boat_id) byBoat[b.boat_id] = b; }); srvDay[pier + '|' + date] = byBoat; depDay[pier + '|' + date] = byBoat;   // bookings[] of each boat (poBoats, poPaxLeft)   // heads at the pier with no boat yet (poUnassigned)
       (j.boats || []).forEach(function(b){
         stages[pier + '|' + date + '|' + b.boat_id] = { k: b.stage, left: b.left, issued: b.issued, carry: b.carry, onboard: b.onboard, sheet_status: b.sheet_status };
       });
@@ -1196,10 +1196,16 @@
      Each answers the server's number once the read is here and while nothing of the pier waits to be sent; until then, and for a
      boat or booking the server did not list, the legacy function answers as before. */
   var srvDay = {}, shipRead = {}, sumRead = {}, startRead = {}, ledgerNode = null;
+  /* §poDepSrv2 (2026-12-04) · the day read's boats again, for poDepOf only. srvDay is emptied by every write, other people's booking
+     saves included (wrote('remote:booking') arrives through /v1/changes every few seconds on a busy day), so in production the print
+     found it empty about a second after the read and fell back to legacy's sum of the sheets opened in this window: no deposit table.
+     A boat's deposits change only through a pier sheet save: this window's own write, or a remote pier_* change. Only those drop it. */
+  var depDay = {};
   var RL = {};
   ['poPaxLeft', 'poBoats', 'poIsPax', 'poIsBuild', 'poDepOf', 'poShipAll', 'poShipByBoat', 'poShipBoatDiff', 'poLedgerOpen'].forEach(function(n){ RL[n] = window[n]; });
-  O.onWrite(function(){
+  O.onWrite(function(kind){
     srvDay = {}; shipRead = {}; sumRead = {};
+    var k = String(kind || ''); if(!/^remote:/.test(k) || /^remote:pier/.test(k)) depDay = {};
     Object.keys(fresh).forEach(function(k){ if(k.indexOf('day|') === 0 || k.indexOf('ship|') === 0) delete fresh[k]; });
   });
   function unsentPier(pier){ return moves().some(function(m){ return m && !m.srv && m.pier === pier; }); }
@@ -1257,8 +1263,8 @@
      or saved in this window: printed later (a reload, the next morning, another machine) the deposit table was missing.
      A boat with no saved sheet has rows 0, so an all-empty day still prints no table. Not read yet: legacy's sum. */
   window.poDepOf = function(date, bid, pier){
-    // this file's own day read only: it is emptied by every write and read again on the redraw, so a save's deposits are never stale here
-    var e = ready() ? srvDay[(pier || window._poPier) + '|' + date] : null, sb = e && e[bid], d = sb && sb.deposits;
+    // this file's own day read (depDay): emptied by a pier save, here or remote, and read again on the redraw, so a save's deposits are never stale
+    var e = ready() ? depDay[(pier || window._poPier) + '|' + date] : null, sb = e && e[bid], d = sb && sb.deposits;
     if(!d) return typeof RL.poDepOf === 'function' ? RL.poDepOf.apply(this, arguments) : null;
     return { dep: +d.received || 0, back: +d.returned || 0, cut: +d.deducted || 0, nDep: +d.rows_received || 0, nBack: +d.rows_returned || 0,
              wait: +d.rows_open || 0, rows: sb.sheet_status ? 1 : 0 };
