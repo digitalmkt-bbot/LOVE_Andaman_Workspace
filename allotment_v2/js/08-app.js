@@ -5521,8 +5521,10 @@ function _rcTimeKey(v){ var m=/(\d{1,2})\s*[:.]\s*(\d{2})/.exec(String(v||'')); 
 /* §rcZoneSort (2026-12-05) · owner: "ต้องปรับการเรียงให้ด้วย รับ Phuket Khaolak และ Own" · เรียงแถวตามโซนรับก่อน แล้วค่อยเวลา */
 var _RC_ZRANK={PK:0,KL:1,RN:2,self:3};
 /* §rcProgOrder (2026-12-05) · owner: "ควรเรียงโปรแกรม ตามลำดับ ที่เราวางไว้ใน Program" · ลำดับเดียวกับหน้า Program (ลำดับใน ROUTES) · ไม่รู้จัก = ไว้ท้าย */
-function _rcRouteCmp(a,b){ var R=(typeof ROUTES!=='undefined')?ROUTES:[], f=function(id){ for(var i=0;i<R.length;i++){ if(String(R[i].id)===String(id)) return i; } return 9999; };
-  return (f(a)-f(b)) || String(a).localeCompare(String(b)); }
+function _rcRouteCmp(a,b){ var R=(typeof ROUTES!=='undefined')?ROUTES:[], P=(typeof LA_PIER_ORDER!=='undefined')?LA_PIER_ORDER:[];
+  /* §rcProgOrder2 · หน้า Program จัดกลุ่มตามท่าก่อน (LA_PIER_ORDER) แล้วเรียงในท่าตาม sort · sort ของเซิร์ฟเวอร์นับรวมทุกท่า จึงต้องเทียบท่าก่อน */
+  var f=function(id){ for(var i=0;i<R.length;i++){ if(String(R[i].id)===String(id)){ var p=P.indexOf(R[i].pier); return [p<0?99:p, R[i].sort!=null?+R[i].sort:9000+i, i]; } } return [999,99999,99999]; };
+  var x=f(a), y=f(b); return (x[0]-y[0]) || (x[1]-y[1]) || (x[2]-y[2]) || String(a).localeCompare(String(b)); }
 function _rcZoneTimeCmp(a,b){ return (_RC_ZRANK[_rcZoneOf(a.bk,a.t)]-_RC_ZRANK[_rcZoneOf(b.bk,b.t)]) || _rcTimeCmp(a.d.time,b.d.time); }
 function _rcTimeCmp(a,b){ return (_rcTimeKey(a)-_rcTimeKey(b)) || String(a).localeCompare(String(b)); }
 /* ══ §rcSearch (2026-10-14) · owner "เพิ่มช่องค้นหาให้ด้วย" ═══════════════════════════════
