@@ -5518,6 +5518,9 @@ function _rcZoneOk(bk,t){ var z=_rcZoneCur(); return z==='all' || _rcZoneOf(bk,t
 function _rcStBucket(bk){ var s=(bk&&bk.ops&&bk.ops.reconfirm&&bk.ops.reconfirm.status)||''; return !s?'todo':(s==='done'?'done':'wait'); }
 function _rcTimeKey(v){ var m=/(\d{1,2})\s*[:.]\s*(\d{2})/.exec(String(v||'')); if(!m) return 9999;
   var h=+m[1], mi=+m[2]; if(/p\.?\s*m/i.test(String(v)) && h<12) h+=12; return h*60+mi; }
+/* §rcZoneSort (2026-12-05) · owner: "ต้องปรับการเรียงให้ด้วย รับ Phuket Khaolak และ Own" · เรียงแถวตามโซนรับก่อน แล้วค่อยเวลา */
+var _RC_ZRANK={PK:0,KL:1,RN:2,self:3};
+function _rcZoneTimeCmp(a,b){ return (_RC_ZRANK[_rcZoneOf(a.bk,a.t)]-_RC_ZRANK[_rcZoneOf(b.bk,b.t)]) || _rcTimeCmp(a.d.time,b.d.time); }
 function _rcTimeCmp(a,b){ return (_rcTimeKey(a)-_rcTimeKey(b)) || String(a).localeCompare(String(b)); }
 /* ══ §rcSearch (2026-10-14) · owner "เพิ่มช่องค้นหาให้ด้วย" ═══════════════════════════════
    ช่องค้นหาบนแถบบนของหน้า Re-confirm · กรองแถวที่วาดไว้แล้ว ไม่วาดหน้าใหม่ (พิมพ์แล้วโฟกัสไม่หลุด)
@@ -6260,9 +6263,16 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
   var COLDEFS=[{k:'prog',l:'Program',w:196},{k:'agent',l:'Agent',w:146},{k:'voucher',l:'Booking #',w:124},{k:'submitted',l:'Submitted by',w:118},{k:'lead',l:'Customer',w:172},{k:'phone',l:'Phone',w:142},{k:'ad',l:'AD',w:40},{k:'chd',l:'CHD',w:38},{k:'inf',l:'INF',w:34},{k:'foc',l:'FOC',w:34},{k:'time',l:'Pick-up',w:134},{k:'hotel',l:'Hotel',w:206},{k:'room',l:'Room',w:64},{k:'zone',l:'Pickup area',w:108},{k:'van',l:'Plate',w:104},{k:'addon',l:'Add-on',w:128},{k:'special',l:'Special request',w:164},{k:'payment',l:'Payment',w:150},{k:'status',l:'Re-confirm status',w:286}];
   function _rcCols(withAgent){ return COLDEFS.filter(function(c){ return withAgent||c.k!=='agent'; }); }
   function _rcTableHead(cols){ var w=cols.reduce(function(s,c){return s+c.w;},0);
-    return '<table style="table-layout:fixed;min-width:'+w+'px"><colgroup>'+cols.map(function(c){return '<col style="width:'+c.w+'px">';}).join('')+'</colgroup>'
+    return '<table'+(cols.fit?' class="rc-fit"':'')+' style="table-layout:fixed;'+(cols.fit?'width:100%;':'')+'min-width:'+(cols.fit?820:w)+'px"><colgroup>'+cols.map(function(c){return '<col style="width:'+(cols.fit?((c.w*100/w).toFixed(2)+'%'):(c.w+'px'))+'">';}).join('')+'</colgroup>'
       +'<thead><tr>'+cols.map(function(c){return '<th style="'+TH+((c.k==='ad'||c.k==='chd'||c.k==='inf'||c.k==='foc'||c.k==='room')?';text-align:center':'')+'">'+esc(c.l)+'</th>';}).join('')+'</tr></thead>'; }
+  var _SUB='display:block;font-size:10.5px;font-weight:500;color:#7A8094;line-height:1.35;margin-top:1px';
   function _rcCellVal(k,d){ switch(k){
+    /* §rcFit · ช่องซ้อนสองบรรทัด */
+    case 'vb': var _vby=(d.bk&&d.bk.createdBy)||''; return '<span style="'+MONO+';color:#3E4660;font-weight:600">'+esc(d.voucher)+'</span>'+(_vby?('<span style="'+_SUB+'" title="ผู้บันทึก booking">'+esc(_vby)+'</span>'):'');
+    case 'lp': return '<b style="font-weight:700">'+esc(d.lead)+'</b>'+(d.phone?('<a href="tel:'+esc(d.phone)+'" onclick="event.stopPropagation()" style="'+_SUB+';'+MONO+';color:#185FA5;text-decoration:none">'+esc(d.phone)+'</a>'):'');
+    case 'tz': return '<b style="'+MONO+';font-weight:700;color:#000F4C">'+esc(d.time||'—')+'</b>'+(d.zone?('<span style="'+_SUB+'">'+esc(d.zone)+'</span>'):'');
+    case 'hr': return _rcCellVal('hotel',d)+(d.room?('<span style="'+_SUB+';'+MONO+'">Room '+esc(d.room)+'</span>'):'');
+    case 'as': return (d.addon?('<span style="color:#185FA5">'+esc(d.addon)+'</span>'):'')+((d.special)?('<span style="'+(d.addon?_SUB+';color:#1F2A44':'')+'">'+esc(d.special)+'</span>'):'')||'<span style="color:#B4B2A9">—</span>';
     /* §rcProgCol (2026-11-13) · เจ้าของ: "ตัวโปรแกรม ขอใช้สีแยกให้หน่อย" · สีประจำโปรแกรม (ROUTES.color · ชุดเดียวกับหน้า By trip)
        จุดสี = สีจริงของโปรแกรม · ตัวอักษร = สีเดียวกันแต่ทำให้เข้มพอจะอ่านบนพื้นขาว (เหลือง/ฟ้าอ่อนอ่านไม่ออกถ้าใช้ตรง ๆ) */
     case 'prog': var _pc=_rcProgInk(d.progCol);
@@ -6310,12 +6320,15 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
         +'style="width:15px;height:15px;cursor:pointer;accent-color:#1683C7"></td>';
     }
     var ex=(c.k==='special'||c.k==='addon')?';white-space:normal':(c.k==='status'?'':';overflow:hidden;text-overflow:ellipsis');
-    if(c.k==='hotel' && d.drop) ex=';overflow:visible';   /* §rcDropFt · ป้ายลอยต้องกางออกนอกช่องได้ · ชื่อโรงแรมตัดด้วย .rc-hn เอง */ if(c.k==='ad'||c.k==='chd'||c.k==='inf'||c.k==='foc'||c.k==='room') ex+=';text-align:center'; return '<td style="'+TD+ex+'">'+_rcCellVal(c.k,d)+'</td>'; }).join('')+'</tr>'
+    if(cols.fit && c.k!=='ad'&&c.k!=='chd'&&c.k!=='inf'&&c.k!=='foc') ex=';white-space:normal;overflow-wrap:anywhere'+(c.k==='status'?';overflow:visible':'');
+    if((c.k==='hotel'||c.k==='hr') && d.drop) ex=';overflow:visible';   /* §rcDropFt · ป้ายลอยต้องกางออกนอกช่องได้ · ชื่อโรงแรมตัดด้วย .rc-hn เอง */ if(c.k==='ad'||c.k==='chd'||c.k==='inf'||c.k==='foc'||c.k==='room') ex+=';text-align:center'; return '<td style="'+TD+ex+'">'+_rcCellVal(c.k,d)+'</td>'; }).join('')+'</tr>'
     /* §rcAlt2 (2026-11-25) · owner "ปรับให้มันสวย และดูเข้าใจหน่อย" · จุดรับเพิ่ม = แถวย่อยสีฟ้าอ่อนใต้ใบ · ข้อมูลอยู่ตรงคอลัมน์เดียวกับแถวหลัก */
     +((d.alt||[]).map(function(a){ var T2=TD+';background:#F3F8FE;color:#143F73;padding-top:4px;padding-bottom:4px';
       return '<tr class="rc-alt" data-s="'+esc(_rcSearchText(d))+'">'+cols.map(function(c){ var v='', x='';
-        if(c.k==='prog'||(c.k==='voucher'&&!cols.some(function(z){return z.k==='prog';}))) v='<span style="color:#5B8FD0;font-weight:700;padding-left:'+(c.k==='prog'?14:0)+'px">&#8627; จุดรับเพิ่ม</span>';
-        else if(c.k==='lead') v=esc(a.who||'—');
+        if(c.k==='prog'||c.k==='vb'||(c.k==='voucher'&&!cols.some(function(z){return z.k==='prog';}))) v='<span style="color:#5B8FD0;font-weight:700;padding-left:'+(c.k==='prog'?14:0)+'px">&#8627; จุดรับเพิ่ม</span>';
+        else if(c.k==='lead'||c.k==='lp') v=esc(a.who||'—');
+        else if(c.k==='tz'){ v='<span style="'+MONO+'">'+esc(a.tm||'—')+'</span>'+(a.area?(' <span style="font-size:10.5px">'+esc(a.area)+'</span>'):''); x=';white-space:normal'; }
+        else if(c.k==='hr'){ v=esc(a.place||'—'); x=';white-space:normal;overflow-wrap:anywhere'; }
         else if(c.k==='pax'||c.k==='ad'){ v='<span style="font-size:10px;font-weight:700;background:#DCEAFB;border-radius:999px;padding:1px 7px">'+a.n+' pax</span>'; x=';text-align:center;overflow:visible'; }
         else if(c.k==='time') v='<span style="'+MONO+'">'+esc(a.tm||'—')+'</span>';
         else if(c.k==='hotel'){ v=esc(a.place||'—'); x=';overflow:hidden;text-overflow:ellipsis'; }
@@ -6497,22 +6510,29 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     +'#reconfirm-host .rc-li.fin:not(.on) .rc-lic b{color:#8A90A2;font-weight:700}'
     /* หัวรายละเอียด */
     +'#reconfirm-host .rc-dh{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;border-bottom:1px solid #E3E8EF;border-radius:12px 12px 0 0;overflow:hidden}'
-    +'#reconfirm-host .rc-dhn{flex:0 1 270px;min-width:170px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:12px 16px}'
+    +'#reconfirm-host .rc-dhn{flex:0 1 240px;min-width:150px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:12px 16px}'
     +'#reconfirm-host .rc-dhn .n{font-size:17px;font-weight:800;line-height:1.2;letter-spacing:-.2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}'
     +'#reconfirm-host .rc-dhn .p{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.85}'
-    +'#reconfirm-host .rc-dhs{flex:none;min-width:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 12px;border-right:1px solid #EDF0F4}'
+    +'#reconfirm-host .rc-dhs{flex:none;min-width:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 8px;border-right:1px solid #EDF0F4}'
     +'#reconfirm-host .rc-dhs b{font-size:24px;font-weight:800;color:#000F4C;line-height:1;letter-spacing:-.5px;font-variant-numeric:tabular-nums}'
     +'#reconfirm-host .rc-dhs i{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.12em;color:#8d8880;text-transform:uppercase;margin-top:4px}'
-    +'#reconfirm-host .rc-dhp{flex:0 1 220px;min-width:170px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:8px 16px;border-right:1px solid #EDF0F4}'
+    +'#reconfirm-host .rc-dhp{flex:0 1 190px;min-width:140px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:8px 16px;border-right:1px solid #EDF0F4}'
     +'#reconfirm-host .rc-dhp .t{display:flex;align-items:baseline;gap:7px;font-size:11px;font-weight:700;color:#5B6072}'
     +'#reconfirm-host .rc-dhp .t b{font-size:16px;font-weight:800;color:#000F4C;font-variant-numeric:tabular-nums}'
     +'#reconfirm-host .rc-dhp .t em{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:700;background:#EEEDFE;color:#534AB7;border-radius:999px;padding:1px 8px}'
     +'#reconfirm-host .rc-dhp .bar{height:6px;border-radius:3px;background:#EDF0F4;overflow:hidden}'
     +'#reconfirm-host .rc-dhp .bar i{display:block;height:100%;border-radius:3px}'
-    +'#reconfirm-host .rc-dha{flex:1 1 260px;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:7px;padding:8px 14px}'
+    +'#reconfirm-host .rc-dha{flex:1 1 220px;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:7px;padding:8px 14px}'
     +'#reconfirm-host .rc-dha .bt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}'
     +'#reconfirm-host .rc-dha .bt button{padding:7px 15px !important;border-radius:9px !important;font-weight:700 !important}'
     +'#reconfirm-host .rc-det tbody tr:hover td{background:#F6F8FB}'
+    +'#reconfirm-host table.rc-fit th,#reconfirm-host table.rc-fit td{padding-left:6px !important;padding-right:6px !important}'
+    +'#reconfirm-host table.rc-fit th{white-space:normal !important;line-height:1.25;font-size:9.5px !important;letter-spacing:.04em !important}'
+    +'#reconfirm-host table.rc-fit td{font-size:12px !important}'
+    +'#reconfirm-host table.rc-fit td[style*="text-align:center"],#reconfirm-host table.rc-fit th[style*="text-align:center"]{padding-left:1px !important;padding-right:1px !important;overflow:visible !important}'
+    +'#reconfirm-host table.rc-fit td button{max-width:100% !important}'
+    +'#reconfirm-host table.rc-fit td button+span{display:block;margin:3px 0 0 2px !important;white-space:normal !important}'
+    +'#reconfirm-host table.rc-fit tr.rc-trh td{padding-left:12px !important}'
     +'#reconfirm-host .rc-det tr.rc-trh td{padding:9px 12px;border-bottom:0;border-top:6px solid #fff}'
     +'#reconfirm-host .rc-det tbody tr.rc-trh:first-child td{border-top:0}'
     +'#reconfirm-host .rc-trt{position:sticky;left:12px;font-size:14.5px;font-weight:800;white-space:nowrap}'
@@ -6610,7 +6630,11 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     });
   } else {
     /* §rcPick · ช่องติ๊กเป็นคอลัมน์แรก · เฉพาะมุมมอง By agent ซึ่งเป็นที่ที่ปุ่ม Sheet อยู่ */
-    var colsA=[{k:'pick',l:'',w:34}].concat(_rcCols(false).filter(function(c){ return c.k!=='prog'; }));
+    /* §rcFit (2026-12-05) · owner: "ปรับรายละเอียดให้พอดีกับหน้า อันนี้ล้นไปเยอะ" · 18 คอลัมน์ (2080px) → 13 ช่อง กว้างเท่าการ์ด ไม่ต้องเลื่อนข้าง
+       ข้อมูลครบเท่าเดิม แค่ซ้อนสองบรรทัดในช่องเดียว: Booking#/ผู้บันทึก · ลูกค้า/โทร · เวลา/ย่านรับ · โรงแรม/ห้อง · Add-on/Special */
+    var colsA=[{k:'pick',l:'',w:28},{k:'vb',l:'Booking #',w:120},{k:'lp',l:'Customer',w:134},{k:'ad',l:'AD',w:28},{k:'chd',l:'CHD',w:30},{k:'inf',l:'INF',w:28},{k:'foc',l:'FOC',w:30},
+      {k:'tz',l:'Pick-up',w:98},{k:'hr',l:'Hotel',w:150},{k:'van',l:'Plate',w:80},{k:'as',l:'Add-on / Request',w:104},{k:'payment',l:'Payment',w:70},{k:'status',l:'Status',w:132}];
+    colsA.fit=true;
     agentKeys.sort(function(a,b){ return (byAgent[a][0].d.agentName||'').localeCompare(byAgent[b][0].d.agentName||''); });
     /* §rcList (2026-12-05) · owner: "ซ้ายคือ ชื่อ Agent กด แล้วรายละเอียดขึ้นข้างๆ" · แถบซ้าย = รายชื่อเอเย่นต์ของวันนั้น (ตามตัวกรอง)
        กดชื่อ = ขวาโชว์การ์ดของเจ้านั้น (การ์ดเดิมทุกอย่าง) · ไม่วาดหน้าใหม่ แค่ซ่อน/โชว์การ์ด · "ทั้งหมด" = ทุกการ์ดแบบเดิม
@@ -6621,7 +6645,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
       +'<button class="rc-liall" data-ag="*" onclick="rcSelAgent(\'*\')">ดูทั้งหมด</button></div>'
       +'<div class="rc-lipg" title="เสร็จแล้ว '+_nFin+' จาก '+_nAg+' เจ้า"><i style="width:'+(_nAg?Math.round(_nFin*100/_nAg):0)+'%"></i></div><div id="rc-list-in"></div></div><div class="rc-det">';
     agentKeys.forEach(function(key){ var grp=byAgent[key].slice();
-      grp.sort(function(a,b){ return _rcTimeCmp(a.d.time,b.d.time); });
+      grp.sort(_rcZoneTimeCmp);
       var ag=grp[0].bk.agentId?sbGetAgent(grp[0].bk.agentId):null;
       var pax=grp.reduce(function(s,r){return s+r.d.pax;},0), trips=Object.keys(grp.reduce(function(m,r){m[r.routeId]=1;return m;},{})).length;
       var _sg=scopeByAgent[key]||grp, _nD=_sg.filter(function(r){ return _rcStBucket(r.bk)==='done'; }).length, _nW=_sg.filter(function(r){ return _rcStBucket(r.bk)==='wait'; }).length;
