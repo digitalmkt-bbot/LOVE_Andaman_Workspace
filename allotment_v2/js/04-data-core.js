@@ -7031,6 +7031,18 @@ function bsCellClick(ds,logId,direct){
     const toInp=document.getElementById('fm-st-to');
     if(fromInp)fromInp.value=ds;
     if(toInp)toInp.value=ds;
+    /* §bsCellFill (2026-12-05) · owner: "เวลาที่เราจะแก้ไข รายละเอียดเดิมที่เคยมีไม่ขึ้นมาให้ ต้องแก้ใหม่ตลอดเลย" (BMP · 6 ธ.ค.)
+       คลิกวันที่มีสถานะอยู่แล้ว ฟอร์มเคยเปิดว่าง · ต้องเลือกสถานะ ที่อยู่ เหตุผล หมายเหตุใหม่ทุกครั้ง
+       ตอนนี้ดึงค่าจากแถวที่ทำให้วันนั้นเป็นสีนี้ (แถวเดียวกับที่ปฏิทินใช้ · getStoredStatus) มาใส่ไว้ก่อน
+       วันที่ยังเป็นวันที่กด · บันทึกยังเป็นการเพิ่มแถวช่วงนั้น เซิร์ฟเวอร์ตัดแถวเดิมรอบ ๆ ให้เอง ไม่เกิดแถวซ้อน */
+    const _b=getBoat(selBoatId);
+    let _e=null;
+    try{ const _h=(_b&&typeof getStoredStatus==='function')?getStoredStatus(_b,ds):null; if(_h&&_h.id&&(_b.log||[]).some(x=>x.id===_h.id)) _e=_h; }catch(_){}
+    if(!_e&&logId&&_b) _e=(_b.log||[]).find(x=>x.id===logId)||null;
+    if(_e){
+      bsFillStatusForm(_e,true);
+      document.getElementById('status-modal-title').textContent='แก้ไข Status — '+(_b?.name||'');
+    }
   }
 }
 function bsDebugLog(bid){
@@ -7839,10 +7851,17 @@ function openAddStatusModal(){
 }
 function editStatus(bid,slid){
   const b=getBoat(bid);const e=b?.log.find(x=>x.id===slid);if(!e)return;
-  editingSlId=slid;selBoatId=bid;selSt=e.s;
+  editingSlId=slid;selBoatId=bid;
   document.getElementById('status-modal-title').textContent='แก้ไข Status — '+(b?.name||'');
   document.getElementById('fm-st-from').value=e.from;
   document.getElementById('fm-st-to').value=e.to||e.from;
+  bsFillStatusForm(e,false);
+  openModal('status-modal');
+}
+/* §bsCellFill · ใส่สถานะ ที่อยู่ เหตุผล หมายเหตุ ของแถวเดิมลงฟอร์ม (ไม่แตะวันที่)
+   copy=true = เอาไปตั้งแถวใหม่ · ตัดข้อความ "วางล่วงหน้า…" ที่เซิร์ฟเวอร์ต่อท้ายไว้ออก ไม่ให้ติดไปแถวใหม่ */
+function bsFillStatusForm(e,copy){
+  selSt=(e.s==='available'||e.s==='fixing'||e.s==='unavailable')?e.s:'available';
   // Location: prefer structured, fallback to parseLoc
   const province=e.province||'';
   const locType=e.locType||'';
@@ -7859,11 +7878,12 @@ function editStatus(bid,slid){
     document.getElementById('fm-st-loctype').value=locType;
   }
   document.getElementById('fm-st-locdetail').value=detail;
-  document.getElementById('fm-st-note').value=e.note||'';
+  let note=e.note||'';
+  if(copy){ const _k=note.indexOf('วางล่วงหน้าทั้งที่ยังมีงานค้าง'); if(_k>=0) note=note.slice(0,_k).replace(/[\s·]+$/,''); }
+  document.getElementById('fm-st-note').value=note;
   const reasonSel = document.getElementById('fm-st-reason');
   if(reasonSel) reasonSel.value = e.reason || '';
-  updateStPicker(e.s);
-  openModal('status-modal');
+  updateStPicker(selSt);
 }
 function delStatus(bid,slid){
   if(!confirm('ลบ Status นี้?'))return;
