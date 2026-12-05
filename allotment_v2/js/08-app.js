@@ -5498,6 +5498,27 @@ function renderDevLog(){ var host=document.getElementById('devlog-host'); if(!ho
    (same status the By-trip-date "Re-Confirm" mode sets) so both stay in sync.
    Name-cell color (after sent): YELLOW = invoice agent OR paid · PURPLE = other unpaid. */
 var _rcDate=null, _rcView='agent';
+/* §rcFlow (2026-12-05) · owner: "แต่ละ User โฟกัสไม่เหมือนกัน ... ฝั่ง KL ... ดูเรื่องการกรอง การแสดงผล" · ไม่เปลี่ยน layout
+   งานจริง: ฝั่ง KL ไล่ตาม "โซนรับ" (ใบที่รับเขาหลัก ข้ามหลายเอเย่นต์) · RSVN ไล่ตามเอเย่นต์/OTA · หลายคนทำหน้าเดียวกันพร้อมกัน
+   (1) กรองโซนรับ (Phuket / Khao Lak / Ranong / มาเอง) · จำค่าไว้ต่อ login · ยอดบนหัว · การ์ด · Sheet · Send ตามโซนที่เลือกทั้งหมด
+       (คน KL กด Send จะไม่ไปติ๊กใบโซนภูเก็ตของเอเย่นต์เดียวกัน)
+   (2) กรองสถานะ ยังไม่ทำ / รอตอบ / ยืนยันแล้ว · เป็นแค่การซ่อนแถว ไม่เปลี่ยนขอบเขตของ Sheet/Send
+   (3) แถวบอกว่าใครตั้งสถานะ เมื่อไร · หัวการ์ดบอก ยืนยันแล้ว n/N · ยอดบนหัวนับเจ้าที่ "เสร็จ" = ส่งใบแล้ว หรือ ยืนยันครบ
+   (4) เรียงเวลารับตามเวลาจริง ("08.30 a.m." เคยมาก่อน "08:20 a.m." เพราะเรียงเป็นตัวอักษร) */
+var _rcZone=null, _rcSt='all', _rcSel=null;
+function rcSelAgent(key){ _rcSel=key||'*'; var h=document.getElementById('reconfirm-host'); rcApplySearch(h);
+  try{ var m=h&&h.closest?h.closest('.main'):null, d=h.querySelector('.rc-det'); if(d&&m){ var top=d.getBoundingClientRect().top, lim=parseInt(getComputedStyle(h).getPropertyValue('--rc-hd'),10)||140; if(top<lim) m.scrollTop+=top-lim-4; } }catch(_){} }
+function _rcFltKey(){ return 'la_rczone_'+((typeof laBy==='function')?laBy():''); }
+function _rcZoneCur(){ if(_rcZone==null){ try{ _rcZone=localStorage.getItem(_rcFltKey())||'all'; }catch(e){ _rcZone='all'; } } return _rcZone; }
+function rcSetZone(z){ _rcZone=z||'all'; try{ localStorage.setItem(_rcFltKey(), _rcZone); }catch(e){} _rcPick={}; renderReconfirm(); }
+function rcSetSt(v){ _rcSt=v||'all'; renderReconfirm(); }
+function _rcZoneOf(bk,t){ if(bk&&bk.pickupSelf) return 'self'; var z=String((t&&t.zone)||(bk&&bk.pickupZone)||'').trim();
+  return (z==='PK'||z==='KL'||z==='RN')?z:'self'; }
+function _rcZoneOk(bk,t){ var z=_rcZoneCur(); return z==='all' || _rcZoneOf(bk,t)===z; }
+function _rcStBucket(bk){ var s=(bk&&bk.ops&&bk.ops.reconfirm&&bk.ops.reconfirm.status)||''; return !s?'todo':(s==='done'?'done':'wait'); }
+function _rcTimeKey(v){ var m=/(\d{1,2})\s*[:.]\s*(\d{2})/.exec(String(v||'')); if(!m) return 9999;
+  var h=+m[1], mi=+m[2]; if(/p\.?\s*m/i.test(String(v)) && h<12) h+=12; return h*60+mi; }
+function _rcTimeCmp(a,b){ return (_rcTimeKey(a)-_rcTimeKey(b)) || String(a).localeCompare(String(b)); }
 /* ══ §rcSearch (2026-10-14) · owner "เพิ่มช่องค้นหาให้ด้วย" ═══════════════════════════════
    ช่องค้นหาบนแถบบนของหน้า Re-confirm · กรองแถวที่วาดไว้แล้ว ไม่วาดหน้าใหม่ (พิมพ์แล้วโฟกัสไม่หลุด)
    ค้นจาก เอเย่นต์ / Booking # / ชื่อลูกค้า+ผู้โดยสาร / โทร / โรงแรม / Drop-off / โปรแกรม / ห้อง / ย่าน / ทะเบียน / add-on / หมายเหตุ / ผู้บันทึก
@@ -5521,8 +5542,15 @@ function rcApplySearch(host){
   for(var i=0;i<trs.length;i++){ var t=trs[i].getAttribute('data-s')||'', ok=true; tot++;
     for(var j=0;j<toks.length;j++){ if(t.indexOf(toks[j])<0){ ok=false; break; } }
     trs[i].style.display=ok?'':'none'; if(ok) n++; }
-  var cards=host.querySelectorAll('.rc-card');
-  for(var c=0;c<cards.length;c++){ var vis=cards[c].querySelector('tr[data-s]:not([style*="display: none"])'); cards[c].style.display=(toks.length&&!vis)?'none':''; }
+  var cards=host.querySelectorAll('.rc-card'), hit={};
+  for(var c=0;c<cards.length;c++){ var vis=cards[c].querySelector('tr[data-s]:not([style*="display: none"])'), ag=cards[c].getAttribute('data-ag');
+    if(ag!=null && vis) hit[ag]=1;
+    /* §rcList · ไม่ได้ค้นหา = โชว์เฉพาะเจ้าที่เลือกในแถบซ้าย · ค้นหาอยู่ = ทุกเจ้าที่เจอ */
+    cards[c].style.display=toks.length?(vis?'':'none'):((ag!=null && _rcSel!=='*' && ag!==_rcSel)?'none':''); }
+  var lis=host.querySelectorAll('.rc-li,.rc-liall');
+  for(var q=0;q<lis.length;q++){ var k=lis[q].getAttribute('data-ag');
+    lis[q].classList.toggle('on', !toks.length && k===_rcSel);
+    if(k!=='*') lis[q].style.display=(toks.length && !hit[k])?'none':''; }
   var nq=document.getElementById('rc-noq'); if(nq) nq.style.display=(toks.length&&!n&&tot)?'':'none';
   var cnt=document.getElementById('rc-qn'); if(cnt){ cnt.style.display=toks.length?'':'none'; cnt.innerHTML='พบ<b>'+n+'</b>'; }
   var x=document.getElementById('rc-qx'); if(x) x.style.display=toks.length?'':'none';
@@ -5638,9 +5666,9 @@ function rcColorPanel(ev){ if(ev&&ev.stopPropagation) ev.stopPropagation(); rcSt
 }
 function _rcYMD(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 /* §rcPick · เปลี่ยนวันแล้วล้างที่ติ๊กไว้ · ของเมื่อวานไม่ควรตามมาวันนี้ */
-function rcDateShift(n){ if(!_rcDate)_rcDate=_rcYMD(new Date()); var d=new Date(_rcDate+'T00:00:00'); d.setDate(d.getDate()+n); _rcDate=_rcYMD(d); _rcPick={}; renderReconfirm(); }
-function rcToday(){ _rcDate=_rcYMD(new Date()); _rcPick={}; renderReconfirm(); }
-function rcSetDate(ds){ if(!ds) return; _rcDate=ds; _rcPick={}; renderReconfirm(); }     /* §laDatePick */
+function rcDateShift(n){ if(!_rcDate)_rcDate=_rcYMD(new Date()); var d=new Date(_rcDate+'T00:00:00'); d.setDate(d.getDate()+n); _rcDate=_rcYMD(d); _rcPick={}; _rcSel=null; renderReconfirm(); }
+function rcToday(){ _rcDate=_rcYMD(new Date()); _rcPick={}; _rcSel=null; renderReconfirm(); }
+function rcSetDate(ds){ if(!ds) return; _rcDate=ds; _rcPick={}; _rcSel=null; renderReconfirm(); }     /* §laDatePick */
 /* ══ §laDatePick · ปฏิทินเลือกวันของแถบวันที่ · ใช้ร่วมกันทุกหน้า ══════ */
 var _laDP={set:'',ds:'',month:'',x:0,y:0};
 function laDatePopClose(){
@@ -5776,7 +5804,7 @@ function _rcPaid(bk){ return (typeof acctBookingPaid==='function')&&acctBookingP
    กรองที่ตัวรวบรวมแถวตัวเดียว (_rcActiveRows) หน้าจอ · ยอดบนหัว · ใบ Sheet ตามไปเอง
    ปุ่มส่ง/ยกเลิกส่งไล่ SB_BOOKINGS เอง จึงต้องกรองที่ _rcDayMatch ด้วย · ไม่งั้นคนระนองกดส่งการ์ด B2C แล้วใบของท่าอื่นถูกติ๊กส่งไปด้วย */
 function _rcRouteOk(rid){ return (typeof laRouteIdOk==='function') ? laRouteIdOk(rid) : true; }
-function _rcDayMatch(bk,date){ return (bk.schemaVer===2)?(bk.trips||[]).some(function(t){return t.date===date && _rcRouteOk(t.routeId);}):(bk.travelDate===date && _rcRouteOk(bk.programId)); }
+function _rcDayMatch(bk,date){ return (bk.schemaVer===2)?(bk.trips||[]).some(function(t){return t.date===date && _rcRouteOk(t.routeId) && _rcZoneOk(bk,t);}):(bk.travelDate===date && _rcRouteOk(bk.programId) && _rcZoneOk(bk,null)); }
 /* §rcProgCol · สีตัวอักษรของชื่อโปรแกรม · สีอ่อนเกิน → ผสมดำจนอ่านได้ · ไม่มีสี = สีตัวอักษรปกติ */
 function _rcProgInk(hex){
   var m=/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex||'').trim()); if(!m) return {ink:'#2C2C2A', dot:'#C9C7BF'};
@@ -5787,9 +5815,9 @@ function _rcProgInk(hex){
   var x=function(v){ return ('0'+v.toString(16)).slice(-2); };
   return {ink:'#'+x(r)+x(g)+x(b), dot:'#'+h};
 }
-function _rcActiveRows(date){ var rows=[]; SB_BOOKINGS.forEach(function(bk){ if(_RC_CXL.includes(bk.status))return;
-  if(bk.schemaVer===2){ (bk.trips||[]).forEach(function(t){ if(t.date===date && _rcRouteOk(t.routeId)) rows.push({bk:bk,t:t,routeId:t.routeId}); }); }
-  else if(bk.travelDate===date && _rcRouteOk(bk.programId)){ rows.push({bk:bk,t:null,routeId:bk.programId}); } }); return rows; }
+function _rcActiveRows(date, allZones){ var rows=[]; SB_BOOKINGS.forEach(function(bk){ if(_RC_CXL.includes(bk.status))return;
+  if(bk.schemaVer===2){ (bk.trips||[]).forEach(function(t){ if(t.date===date && _rcRouteOk(t.routeId) && (allZones||_rcZoneOk(bk,t))) rows.push({bk:bk,t:t,routeId:t.routeId}); }); }
+  else if(bk.travelDate===date && _rcRouteOk(bk.programId) && (allZones||_rcZoneOk(bk,null))){ rows.push({bk:bk,t:null,routeId:bk.programId}); } }); return rows; }
 function _rcRowData(r){ var bk=r.bk,t=r.t; var route=(typeof ROUTES!=='undefined')?ROUTES.find(function(x){return x.id===r.routeId;}):null;
   var ag=bk.agentId?sbGetAgentFor(bk):null;
   var agentName=(typeof bookingV2Norm==='function')?bookingV2Norm(bk).agentName:((ag&&ag.name)||'—');
@@ -6202,19 +6230,29 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
   if(!_rcDate)_rcDate=_rcYMD(new Date());
   var date=_rcDate, rows=_rcActiveRows(date);
   rows.forEach(function(r){ r.d=_rcRowData(r); });
-  var byRoute={}, byAgent={}, totPax=0;
-  rows.forEach(function(r){ (byRoute[r.routeId]=byRoute[r.routeId]||[]).push(r); (byAgent[r.d.key]=byAgent[r.d.key]||[]).push(r); totPax+=r.d.pax; });
-  var agentKeys=Object.keys(byAgent), sentAgents=agentKeys.filter(function(k){ return byAgent[k].every(function(r){return _rcSent(r.bk);}); }).length;
+  /* §rcFlow · ยอดบนหัวนับจากทุกแถวในโซนที่เลือก (scope) · ตัวกรองสถานะแค่ซ่อนแถวที่วาด */
+  var _zc={all:0,PK:0,KL:0,RN:0,self:0}; _rcActiveRows(date,true).forEach(function(r){ _zc.all++; _zc[_rcZoneOf(r.bk,r.t)]++; });
+  var _sc={all:rows.length,todo:0,wait:0,done:0}; rows.forEach(function(r){ _sc[_rcStBucket(r.bk)]++; });
+  var scopeByAgent={}, scopeRoutes={}, totPax=0;
+  rows.forEach(function(r){ (scopeByAgent[r.d.key]=scopeByAgent[r.d.key]||[]).push(r); scopeRoutes[r.routeId]=1; totPax+=r.d.pax; });
+  var _scopeKeys=Object.keys(scopeByAgent);
+  var _agFin=function(k){ return scopeByAgent[k].every(function(r){ return _rcSent(r.bk)||_rcStBucket(r.bk)==='done'; }); };
+  var sentAgents=_scopeKeys.filter(function(k){ return scopeByAgent[k].every(function(r){return _rcSent(r.bk);}); }).length;
+  var _nFin=_scopeKeys.filter(_agFin).length, _nScopeRows=rows.length;
+  if(_rcSt!=='all') rows=rows.filter(function(r){ return _rcStBucket(r.bk)===_rcSt; });
+  var byRoute={}, byAgent={};
+  rows.forEach(function(r){ (byRoute[r.routeId]=byRoute[r.routeId]||[]).push(r); (byAgent[r.d.key]=byAgent[r.d.key]||[]).push(r); });
+  var agentKeys=Object.keys(byAgent);
   var dObj=new Date(date+'T00:00:00'), dLabel=dObj.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
-  var TH='padding:7px 9px;text-align:left;font-weight:600;color:#5F5E5A;white-space:nowrap;border-bottom:1px solid #E8E6DF;background:#FAF9F6;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em';
-  var TD='padding:6px 9px;white-space:nowrap;border-bottom:1px solid #F2F0EA;font-size:11.5px;color:#2C2C2A;vertical-align:top';
+  var TH='padding:9px 10px;text-align:left;font-weight:800;color:#5B6072;white-space:nowrap;border-bottom:2px solid #000F4C;background:#F3F5F9;font-size:10px;text-transform:uppercase;letter-spacing:.07em';
+  var TD='padding:10px 10px;white-space:nowrap;border-bottom:1px solid #EDF0F4;font-size:12.5px;color:#1F2A44;vertical-align:middle';
   var MONO="font-variant-numeric:tabular-nums";
   // Agent name = agency colour (same as By-trip-date · bookingV2AgentColor) · after re-confirm sent, a ring shows payment: gold = invoice/paid, purple = unpaid
   function agChip(d, big){ var hasAg=!!d.bk.agentId, ac=_rcAgentColorOf(d.bk), ink=_rcInkOf(ac,hasAg), sent=_rcSent(d.bk);
     var ring=sent?(';box-shadow:0 0 0 2px '+_rcSentRing(_rcIsInvoiceAgent(d.ag)||d.paid)):'';
     return '<span style="display:inline-block;background:'+ac+';color:'+ink+';padding:'+(big?'4px 11px':'3px 9px')+';border-radius:7px;font-weight:600;font-size:'+(big?'13px':'11.5px')+';white-space:nowrap;max-width:210px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle'+ring+'">'+esc(d.agentName)+(sent?(' '+TI_CHECK):'')+'</span>'; }
   function fmtTime(iso){ try{ return new Date(iso).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
-  var COLDEFS=[{k:'prog',l:'Program',w:176},{k:'agent',l:'Agent',w:146},{k:'voucher',l:'Booking #',w:124},{k:'submitted',l:'Submitted by',w:118},{k:'lead',l:'Customer',w:148},{k:'phone',l:'Phone',w:130},{k:'ad',l:'AD',w:32},{k:'chd',l:'CHD',w:38},{k:'inf',l:'INF',w:34},{k:'foc',l:'FOC',w:34},{k:'time',l:'Pick-up',w:124},{k:'hotel',l:'Hotel',w:180},{k:'room',l:'Room',w:64},{k:'zone',l:'Pickup area',w:108},{k:'van',l:'Plate',w:104},{k:'addon',l:'Add-on',w:128},{k:'special',l:'Special request',w:164},{k:'payment',l:'Payment',w:150},{k:'status',l:'Re-confirm status',w:196}];
+  var COLDEFS=[{k:'prog',l:'Program',w:196},{k:'agent',l:'Agent',w:146},{k:'voucher',l:'Booking #',w:124},{k:'submitted',l:'Submitted by',w:118},{k:'lead',l:'Customer',w:172},{k:'phone',l:'Phone',w:142},{k:'ad',l:'AD',w:40},{k:'chd',l:'CHD',w:38},{k:'inf',l:'INF',w:34},{k:'foc',l:'FOC',w:34},{k:'time',l:'Pick-up',w:134},{k:'hotel',l:'Hotel',w:206},{k:'room',l:'Room',w:64},{k:'zone',l:'Pickup area',w:108},{k:'van',l:'Plate',w:104},{k:'addon',l:'Add-on',w:128},{k:'special',l:'Special request',w:164},{k:'payment',l:'Payment',w:150},{k:'status',l:'Re-confirm status',w:286}];
   function _rcCols(withAgent){ return COLDEFS.filter(function(c){ return withAgent||c.k!=='agent'; }); }
   function _rcTableHead(cols){ var w=cols.reduce(function(s,c){return s+c.w;},0);
     return '<table style="table-layout:fixed;min-width:'+w+'px"><colgroup>'+cols.map(function(c){return '<col style="width:'+c.w+'px">';}).join('')+'</colgroup>'
@@ -6231,14 +6269,14 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     case 'submitted': var _by=(d.bk&&d.bk.createdBy)||'';
       return _by?'<span title="ผู้บันทึก booking · '+esc(_by)+'" style="font-size:11.5px;color:#5F5E5A;background:#F4F3EE;border-radius:6px;padding:2px 8px;white-space:nowrap">'+esc(_by)+'</span>'
                :'<span style="color:#B4B2A9">—</span>';
-    case 'lead': return esc(d.lead);
+    case 'lead': return '<b style="font-weight:700">'+esc(d.lead)+'</b>';
     case 'phone': return d.phone?'<a href="tel:'+esc(d.phone)+'" onclick="event.stopPropagation()" style="'+MONO+';color:#185FA5;text-decoration:none">'+esc(d.phone)+'</a>':'<span style="color:#B4B2A9">—</span>';
     case 'pax': return '<span style="'+MONO+'">'+d.pax+'</span>';
-    case 'ad': return '<span style="'+MONO+'">'+(d.ad||0)+'</span>';
+    case 'ad': return '<b style="'+MONO+';font-weight:800">'+(d.ad||0)+'</b>';
     case 'chd': return '<span style="'+MONO+';color:'+((d.chd||0)?'#2C2C2A':'#C9C7C0')+'">'+(d.chd||0)+'</span>';
     case 'inf': return '<span style="'+MONO+';color:'+((d.inf||0)?'#2C2C2A':'#C9C7C0')+'">'+(d.inf||0)+'</span>';
     case 'foc': return '<span style="'+MONO+';color:'+((d.foc||0)?'#993C1D':'#C9C7C0')+'">'+(d.foc||0)+'</span>';
-    case 'time': return '<span style="'+MONO+'">'+esc(d.time)+'</span>';
+    case 'time': return '<b style="'+MONO+';font-weight:700;color:#000F4C">'+esc(d.time)+'</b>';
     /* §rcDropFt (2026-10-14) · owner: "ทำเป็น Popup ลอยขึ้นมาไหม จะได้ไม่กินเนื้อที่" · บรรทัด Drop-off ใต้ชื่อโรงแรม
        ทำให้แถวสูงขึ้นทั้งแถวเพื่อข้อมูลที่นาน ๆ มีที · เหลือป้ายเล็กลอยมุมขวาของช่อง เอาเมาส์ชี้ค่อยกางเป็นที่ส่งเต็ม
        (แบบเดียวกับป้ายลอยใน By trip · Compact) · ใบพิมพ์ (บรรทัด 'drop' ข้างบน) ยังพิมพ์เต็มเหมือนเดิม */
@@ -6253,7 +6291,8 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     case 'addon': return d.addon?'<span style="color:#185FA5">'+esc(d.addon)+'</span>':'<span style="color:#B4B2A9">—</span>';
     case 'special': return esc(d.special||'—');
     case 'payment': return d.cot?'<span style="color:#993C1D;'+MONO+'">'+esc(d.cot)+'</span>':'<span style="color:#B4B2A9">—</span>';
-    case 'status': var st=_rcStateOf(d.bk); if(!st.v){ return '<button onclick="rcStatusPop(\''+d.bk.id+'\',event)" style="border:1px dashed #cbd3ce;background:#fff;color:#8a8880;border-radius:16px;padding:4px 11px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">+ set status</button>'; } var _sc=rcStateColor(st.v), _si=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_sc):'#fff'; return '<button onclick="rcStatusPop(\''+d.bk.id+'\',event)" style="border:none;background:'+_sc+';color:'+_si+';border-radius:16px;padding:4px 11px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;max-width:184px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(st.l)+'">'+esc(st.l)+' &#9662;</button>'; }
+    case 'status': var st=_rcStateOf(d.bk); if(!st.v){ return '<button onclick="rcStatusPop(\''+d.bk.id+'\',event)" style="border:1px dashed #cbd3ce;background:#fff;color:#8a8880;border-radius:16px;padding:4px 11px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">+ set status</button>'; } var _sc=rcStateColor(st.v), _si=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_sc):'#fff'; return '<button onclick="rcStatusPop(\''+d.bk.id+'\',event)" style="border:none;background:'+_sc+';color:'+_si+';border-radius:16px;padding:4px 11px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;max-width:184px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(st.l)+'">'+esc(st.l)+' &#9662;</button>'
+      +(function(){ var q=_rcRec(d.bk)||{}; return (q.by||q.at)?('<span title="ผู้ตั้งสถานะ · เวลา" style="font-size:10.5px;color:#8A8880;margin-left:7px;white-space:nowrap">'+esc(q.by||'')+(q.at?(' &middot; '+esc(fmtTime(q.at))):'')+'</span>'):''; })(); }
     return ''; }
   function rowFor(d,cols,r,agKey){ return '<tr data-s="'+esc(_rcSearchText(d))+'">'+cols.map(function(c){   /* §rcSearch */
     /* §rcPick · ช่องติ๊กรู้จักแถวจาก bookingId|routeId ที่ส่งเข้ามา */
@@ -6389,12 +6428,87 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     +'#reconfirm-host .rc-tab{font-size:12px;padding:6px 14px;border-radius:9px;font-weight:700;'
       +'border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.08);color:#D8DCEE}'
     +'#reconfirm-host .rc-tab.on{background:#fff;color:#16265C;border-color:transparent}'
+    +'#reconfirm-host .rc-flt{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:-4px 0 13px}'
+    +'#reconfirm-host .rc-fl{font-size:11px;font-weight:700;color:#9AA2C8;letter-spacing:.03em}'
     +'#reconfirm-host .rc-cbtn{font-size:12px;padding:6px 12px;border-radius:9px;font-weight:700;'
       +'border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.08);color:#D8DCEE}'
     /* หัวการ์ดเอเย่นต์ · ตรึงใต้แถบบนอีกชั้น
        ชื่อเจ้า ยอด และปุ่ม Sheet/Send อยู่ในจอตลอดที่ยังอ่านเจ้านั้นอยู่ */
     +'#reconfirm-host .rc-agh{position:sticky;top:var(--rc-hd,140px);z-index:20;'
       +'background:#fff;border-radius:12px 12px 0 0}'
+    /* ══ §rcSnow (2026-12-05) · owner: "ปรับสีพื้นหลังใหม่ ดึงดีไซน์แบบ By trip date มา ตรงพื้นหลังและ font" ══
+       พื้นขาวหิมะ #F6F8FB + กรมท่า #000F4C + เส้นฟ้า #00BCDF ชุดเดียวกับ §btSnow / §ckSnow · ตัวหนังสือ Inter · revert = ลบบล็อกนี้ */
+    +'#view-reconfirm{background:#F6F8FB !important;font-family:Inter,system-ui,sans-serif;color:#1F2A44}'
+    +'#reconfirm-host,#reconfirm-host>div,#reconfirm-host button,#reconfirm-host input{font-family:Inter,system-ui,sans-serif !important}'
+    +'#reconfirm-host .rc-chrome{background:#F6F8FB}'
+    +'#reconfirm-host .rc-arw{width:27px;height:27px;border:1px solid rgba(0,0,0,.13);border-radius:9px;color:#7d7a74;font-size:14px}'
+    +'#reconfirm-host .rc-arw:hover{background:#EEF1F6;border-color:rgba(0,0,0,.2)}'
+    +'#reconfirm-host .rc-today,#reconfirm-host .rc-today:hover{background:#000F4C;border-color:#000F4C;border-radius:999px;padding:5px 13px;font-weight:700}'
+    +'#reconfirm-host .rc-dnum{font-size:32px;letter-spacing:-1px;color:#000F4C;min-width:43px;text-align:center}'
+    +'#reconfirm-host .rc-dwk{font-size:15px;font-weight:800;color:#1F2A44;line-height:1.05}'
+    +'#reconfirm-host .rc-dmo{font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880}'
+    +'#reconfirm-host .rc-brand{color:#8d8880}'
+    +'#reconfirm-host .rc-page{font-size:20px;letter-spacing:.46em;padding-left:.46em;color:#000F4C}'
+    +'#reconfirm-host .rc-page::after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:#00BCDF;border-radius:2px}'
+    +'#reconfirm-host .rc-chip{background:#fff;color:#3C3B37;border:1px solid #DFE3E9}'
+    +'#reconfirm-host .rc-chip.g{background:#D8F4E8;color:#0C6B47;border-color:transparent}'
+    +'#reconfirm-host .rc-chip.r{background:#FBE0DD;color:#A8362B;border-color:transparent}'
+    +'#reconfirm-host .rc-q{background:#fff;color:#1F2A44;border:1px solid #DFE3E9}'
+    +'#reconfirm-host .rc-q::placeholder,#reconfirm-host .rc-qi{color:#9AA0B8}'
+    +'#reconfirm-host .rc-q:focus{border-color:#000F4C}'
+    +'#reconfirm-host .rc-sub{background:#fff;border:1px solid #E3E8EF;color:#5F6478;box-shadow:0 6px 18px -8px rgba(0,15,76,.18)}'
+    +'#reconfirm-host .rc-eye,#reconfirm-host .rc-cbtn,#reconfirm-host .rc-tab{background:#fff;color:#4A4F63;border:1px solid #DFE3E9}'
+    +'#reconfirm-host .rc-eye:hover{background:#EEF1F6;color:#1F2A44}'
+    +'#reconfirm-host .rc-tab.on{background:#000F4C;color:#fff;border-color:#000F4C}'
+    +'#reconfirm-host .rc-fl{color:#8d8880;font-weight:800;letter-spacing:.08em;font-size:10px;text-transform:uppercase}'
+    +'#reconfirm-host .rc-flt .rc-tab{border-radius:999px;padding:5px 13px;font-size:11.5px}'
+    +'#reconfirm-host .rc-card{border:1px solid #E3E8EF;box-shadow:0 6px 18px -8px rgba(0,15,76,.18)}'
+    +'#reconfirm-host .rc-empty,#reconfirm-host .rc-noq{border:1px solid #E3E8EF;box-shadow:0 6px 18px -8px rgba(0,15,76,.18)}'
+    /* §rcList · ซ้ายรายชื่อเอเย่นต์ (ตรึง เลื่อนในตัว) · ขวารายละเอียด */
+    +'#reconfirm-host .rc-two{display:flex;align-items:flex-start;gap:12px}'
+    +'#reconfirm-host .rc-det{flex:1 1 0;min-width:0}'
+    +'#reconfirm-host .rc-list{flex:none;width:284px;position:sticky;top:var(--rc-hd,140px);max-height:calc(100vh - var(--rc-hd,140px) - 16px);overflow-y:auto;'
+      +'background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);padding:8px}'
+    +'#reconfirm-host .rc-lih{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 8px;font-size:10px;font-weight:800;letter-spacing:.1em;color:#8d8880}'
+    +'#reconfirm-host .rc-lih b{color:#000F4C;font-size:12px;letter-spacing:0}'
+    +'#reconfirm-host .rc-liall{border:1px solid #DFE3E9;background:#fff;color:#4A4F63;border-radius:999px;padding:3px 11px;font-size:11px;font-weight:700}'
+    +'#reconfirm-host .rc-liall.on{background:#000F4C;color:#fff;border-color:#000F4C}'
+    +'#reconfirm-host .rc-lipg{height:5px;border-radius:3px;background:#EDF0F4;margin:0 4px 6px;overflow:hidden}'
+    +'#reconfirm-host .rc-lipg i{display:block;height:100%;background:#18A66A;border-radius:3px}'
+    +'#reconfirm-host .rc-lig{font-size:10px;font-weight:800;letter-spacing:.08em;color:#A8362B;padding:9px 5px 5px;text-transform:uppercase}'
+    +'#reconfirm-host .rc-lig.fin{color:#0C6B47;border-top:1px solid #EDF0F4;margin-top:6px}'
+    +'#reconfirm-host .rc-lig b{font-size:11px;letter-spacing:0}'
+    +'#reconfirm-host .rc-li{display:flex;align-items:stretch;gap:0;width:100%;text-align:left;border:2px solid transparent;background:transparent;border-radius:11px;padding:2px;margin-bottom:3px;transition:transform .12s}'
+    +'#reconfirm-host .rc-li:hover{transform:translateX(2px)}'
+    +'#reconfirm-host .rc-li.on{border-color:#000F4C;box-shadow:0 6px 16px -8px rgba(0,15,76,.45)}'
+    +'#reconfirm-host .rc-lic{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px;padding:7px 10px;border-radius:8px 0 0 8px}'
+    +'#reconfirm-host .rc-lic b{font-size:12.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}'
+    +'#reconfirm-host .rc-lic i{font-style:normal;font-size:10.5px;font-weight:600;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'#reconfirm-host .rc-lin{flex:none;min-width:52px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;padding:0 8px;border-radius:0 8px 8px 0;'
+      +'background:#F1F3F7;color:#7A8094;white-space:nowrap;font-variant-numeric:tabular-nums}'
+    +'#reconfirm-host .rc-lin.pt{background:#FDF3E3;color:#8A5A00}'
+    +'#reconfirm-host .rc-lin.ok{background:#D8F4E8;color:#0C6B47}'
+    +'#reconfirm-host .rc-li.fin:not(.on) .rc-lic{opacity:.5}'
+    /* หัวรายละเอียด */
+    +'#reconfirm-host .rc-dh{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;border-bottom:1px solid #E3E8EF;border-radius:12px 12px 0 0;overflow:hidden}'
+    +'#reconfirm-host .rc-dhn{flex:0 1 270px;min-width:170px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:12px 16px}'
+    +'#reconfirm-host .rc-dhn .n{font-size:17px;font-weight:800;line-height:1.2;letter-spacing:-.2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}'
+    +'#reconfirm-host .rc-dhn .p{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.85}'
+    +'#reconfirm-host .rc-dhs{flex:none;min-width:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 12px;border-right:1px solid #EDF0F4}'
+    +'#reconfirm-host .rc-dhs b{font-size:24px;font-weight:800;color:#000F4C;line-height:1;letter-spacing:-.5px;font-variant-numeric:tabular-nums}'
+    +'#reconfirm-host .rc-dhs i{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.12em;color:#8d8880;text-transform:uppercase;margin-top:4px}'
+    +'#reconfirm-host .rc-dhp{flex:0 1 220px;min-width:170px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:8px 16px;border-right:1px solid #EDF0F4}'
+    +'#reconfirm-host .rc-dhp .t{display:flex;align-items:baseline;gap:7px;font-size:11px;font-weight:700;color:#5B6072}'
+    +'#reconfirm-host .rc-dhp .t b{font-size:16px;font-weight:800;color:#000F4C;font-variant-numeric:tabular-nums}'
+    +'#reconfirm-host .rc-dhp .t em{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:700;background:#EEEDFE;color:#534AB7;border-radius:999px;padding:1px 8px}'
+    +'#reconfirm-host .rc-dhp .bar{height:6px;border-radius:3px;background:#EDF0F4;overflow:hidden}'
+    +'#reconfirm-host .rc-dhp .bar i{display:block;height:100%;border-radius:3px}'
+    +'#reconfirm-host .rc-dha{flex:1 1 260px;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:7px;padding:8px 14px}'
+    +'#reconfirm-host .rc-dha .bt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}'
+    +'#reconfirm-host .rc-dha .bt button{padding:7px 15px !important;border-radius:9px !important;font-weight:700 !important}'
+    +'#reconfirm-host .rc-det tbody tr:hover td{background:#F6F8FB}'
+    +'#reconfirm-host .rc-det tbody tr.rc-alt:hover td{background:#EAF2FD}'
+    +'@media (max-width:900px){#reconfirm-host .rc-two{display:block}#reconfirm-host .rc-list{position:static;width:auto;max-height:190px;margin-bottom:12px}}'
     +'#reconfirm-host .rc-empty{background:#fff;border-radius:12px;padding:48px;text-align:center;'
       +'color:#8A8880;font-size:13px;box-shadow:0 6px 22px rgba(2,10,30,.10)}'
     +'</style>';
@@ -6402,7 +6516,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
   /* §rcSkin · แถบบนแบบ B · ตรงกลางเป็นแบรนด์ตัวเล็กคร่อมชื่อหน้าตัวใหญ่
      laDateBar ไม่แตะ เป็นเม็ดขาวที่วางบนพื้นน้ำเงินได้อยู่แล้ว
      และเป็นตัวกลางที่อีกหลายหน้าใช้ ถ้าแก้จะกระทบทั้งหมด */
-  var _nSent=sentAgents, _nAg=agentKeys.length, _nLeft=_nAg-_nSent;
+  var _nSent=sentAgents, _nAg=_scopeKeys.length, _nLeft=_nAg-_nFin;
   /* §rcHd2 · แถบวันที่ของหน้านี้เอง · laDateBar ไม่แตะ เป็นตัวกลางที่หน้าอื่นใช้อยู่
      ชื่อวัน/เดือนอ่านจาก toLocaleDateString ไม่พึ่งตารางชื่อของหน้า Dashboard */
   var _dObj; try{ _dObj=new Date(date+'T12:00:00'); if(isNaN(_dObj)) _dObj=new Date(); }
@@ -6435,11 +6549,11 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
         +'<button class="rc-qx" id="rc-qx" onclick="rcSearchClear()" title="ล้างคำค้น" style="display:none">&times;</button></span>'
       +'<span class="rc-chip" id="rc-qn" style="display:none"></span>'
       +'<span class="rc-chip">เอเย่นต์<b>'+_nAg+'</b></span>'
-      +'<span class="rc-chip">ทริป<b>'+Object.keys(byRoute).length+'</b></span>'
+      +'<span class="rc-chip">ทริป<b>'+Object.keys(scopeRoutes).length+'</b></span>'
       +'<span class="rc-chip">pax<b>'+totPax+'</b></span>'
-      +(_nAg?('<span class="rc-chip g">'+TI_CHECK+' ส่งแล้ว<b>'+_nSent+'/'+_nAg+'</b></span>'):'')
+      +(_nAg?('<span class="rc-chip g" title="เจ้าที่เสร็จแล้ว = ส่งใบแล้ว หรือ ยืนยันครบทุกใบ · ส่งใบแล้ว '+_nSent+' เจ้า · ยืนยันแล้ว '+_sc.done+'/'+_nScopeRows+' ใบ">'+TI_CHECK+' เสร็จแล้ว<b>'+_nFin+'/'+_nAg+'</b></span>'):'')
       /* ตัวที่ต้องลงมือทำจริงคือตัวที่ยังไม่ได้ส่ง ไม่ใช่ตัวที่ส่งไปแล้ว */
-      +(_nLeft>0?('<span class="rc-chip r">&#9888; ยังไม่ส่ง<b>'+_nLeft+'</b></span>'):'')
+      +(_nLeft>0?('<span class="rc-chip r" title="เจ้าที่ยังไม่ได้ส่งใบ และยังยืนยันไม่ครบ">&#9888; เหลือ<b>'+_nLeft+'</b></span>'):'')
       +'</span>'
     +'</div>'
     +(_rcLegendOn()?('<div class="rc-sub">'
@@ -6460,14 +6574,21 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
       +'<button class="rc-tab'+(_rcView==='agent'?' on':'')+'" onclick="rcSetView(\'agent\')">By agent</button>'
       +'<button class="rc-tab'+(_rcView==='trip'?' on':'')+'" onclick="rcSetView(\'trip\')">By trip</button>'
     +'</div>'))
+  /* §rcFlow · แถวตัวกรอง · ปุ่มหน้าตาเดียวกับ By agent / By trip */
+  +(function(){ var Z=_rcZoneCur(), zb=function(v,l,n){ return (v!=='all' && !n && Z!==v)?'':('<button class="rc-tab'+(Z===v?' on':'')+'" onclick="rcSetZone(\''+v+'\')">'+l+' <b style="font-weight:800;opacity:.75">'+n+'</b></button>'); };
+      var sb=function(v,l,n){ return '<button class="rc-tab'+(_rcSt===v?' on':'')+'" onclick="rcSetSt(\''+v+'\')">'+l+' <b style="font-weight:800;opacity:.75">'+n+'</b></button>'; };
+      return '<div class="rc-flt"><span class="rc-fl">โซนรับ</span>'+zb('all','ทั้งหมด',_zc.all)+zb('PK','Phuket',_zc.PK)+zb('KL','Khao Lak',_zc.KL)+zb('RN','Ranong',_zc.RN)+zb('self','มาเอง',_zc.self)
+        +'<span class="rc-fl" style="margin-left:14px">สถานะ</span>'+sb('all','ทั้งหมด',_sc.all)+sb('todo','ยังไม่ทำ',_sc.todo)+sb('wait','รอตอบ',_sc.wait)+sb('done','ยืนยันแล้ว',_sc.done)
+        +'</div>'; })()
   +'</div>';
-  if(!rows.length){ out+='<div class="rc-empty">No bookings on this day</div></div>';
+  if(!rows.length){ out+='<div class="rc-empty">'+((_zc.all&&(_rcZoneCur()!=='all'||_rcSt!=='all'))?'ไม่มีรายการตามตัวกรองนี้':'No bookings on this day')+'</div></div>';
     host.innerHTML=out; rcSyncSticky(host); return; }
   out+='<div class="rc-noq" id="rc-noq" style="display:none">ไม่พบรายการที่ตรงกับคำค้น</div>';   /* §rcSearch */
+  var _list=null, _listF='';
   if(_rcView==='trip'){
     var colsT=_rcCols(true);
     Object.keys(byRoute).forEach(function(rid){ var grp=byRoute[rid].slice();
-      grp.sort(function(a,b){ return (a.d.agentName||'').localeCompare(b.d.agentName||'')||String(a.d.time).localeCompare(String(b.d.time)); });
+      grp.sort(function(a,b){ return (a.d.agentName||'').localeCompare(b.d.agentName||'')||_rcTimeCmp(a.d.time,b.d.time); });
       var route=(typeof ROUTES!=='undefined')?ROUTES.find(function(x){return x.id===rid;}):null; var nm=(route&&route.name)||rid;
       var gpax=grp.reduce(function(s,r){return s+r.d.pax;},0);
       /* §rcColor · หัวกลุ่มเส้นทางใช้สีของเส้นทางเอง เหมือนหน้าอื่นทั้งระบบ */
@@ -6481,45 +6602,76 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     /* §rcPick · ช่องติ๊กเป็นคอลัมน์แรก · เฉพาะมุมมอง By agent ซึ่งเป็นที่ที่ปุ่ม Sheet อยู่ */
     var colsA=[{k:'pick',l:'',w:34}].concat(_rcCols(false));
     agentKeys.sort(function(a,b){ return (byAgent[a][0].d.agentName||'').localeCompare(byAgent[b][0].d.agentName||''); });
+    /* §rcList (2026-12-05) · owner: "ซ้ายคือ ชื่อ Agent กด แล้วรายละเอียดขึ้นข้างๆ" · แถบซ้าย = รายชื่อเอเย่นต์ของวันนั้น (ตามตัวกรอง)
+       กดชื่อ = ขวาโชว์การ์ดของเจ้านั้น (การ์ดเดิมทุกอย่าง) · ไม่วาดหน้าใหม่ แค่ซ่อน/โชว์การ์ด · "ทั้งหมด" = ทุกการ์ดแบบเดิม
+       ยังไม่เคยเลือก หรือเจ้าที่เลือกไว้หลุดตัวกรอง → เจ้าแรกที่ยังไม่เสร็จ · ตอนพิมพ์ค้นหา ขวาโชว์ทุกเจ้าที่เจอ */
+    if(_rcSel!=='*' && agentKeys.indexOf(_rcSel)<0){ var _nf=agentKeys.filter(function(k){ return !_agFin(k); }); _rcSel=_nf[0]||agentKeys[0]||'*'; }
+    _list='';
+    out+='<div class="rc-two"><div class="rc-list" id="rc-list"><div class="rc-lih"><span>AGENT <b>'+agentKeys.length+'</b></span>'
+      +'<button class="rc-liall" data-ag="*" onclick="rcSelAgent(\'*\')">ดูทั้งหมด</button></div>'
+      +'<div class="rc-lipg" title="เสร็จแล้ว '+_nFin+' จาก '+_nAg+' เจ้า"><i style="width:'+(_nAg?Math.round(_nFin*100/_nAg):0)+'%"></i></div><div id="rc-list-in"></div></div><div class="rc-det">';
     agentKeys.forEach(function(key){ var grp=byAgent[key].slice();
-      grp.sort(function(a,b){ return String(a.d.time).localeCompare(String(b.d.time)); });
+      grp.sort(function(a,b){ return _rcTimeCmp(a.d.time,b.d.time); });
       var ag=grp[0].bk.agentId?sbGetAgent(grp[0].bk.agentId):null;
       var pax=grp.reduce(function(s,r){return s+r.d.pax;},0), trips=Object.keys(grp.reduce(function(m,r){m[r.routeId]=1;return m;},{})).length;
-      var allSent=grp.every(function(r){return _rcSent(r.bk);}), anySent=grp.some(function(r){return _rcSent(r.bk);});
+      var _sg=scopeByAgent[key]||grp, _nD=_sg.filter(function(r){ return _rcStBucket(r.bk)==='done'; }).length, _nW=_sg.filter(function(r){ return _rcStBucket(r.bk)==='wait'; }).length;
+      var doneChip='<span title="ผลติดต่อลูกค้า · ยืนยันแล้ว '+_nD+' จาก '+_sg.length+' ใบ" style="font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:10px;white-space:nowrap;'
+        +(_nD===_sg.length?'background:#D8F4E8;color:#0C6B47':(_nD?'background:#FDF3E3;color:#8A5A00':'background:#F4F3EE;color:#8A8880'))+'">'+(_nD===_sg.length?'&#10003; ':'')+'ยืนยันแล้ว '+_nD+'/'+_sg.length+'</span>'
+        +(_nW?('<span title="ส่ง WhatsApp / โทรแล้ว ยังไม่ได้คำตอบ" style="font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:10px;white-space:nowrap;background:#EEEDFE;color:#534AB7">รอตอบ '+_nW+'</span>'):'');
+      var _all=_sg;
+      var allSent=_all.every(function(r){return _rcSent(r.bk);}), anySent=_all.some(function(r){return _rcSent(r.bk);});
       var allPaid=grp.every(function(r){return r.d.paid;}), invoice=_rcIsInvoiceAgent(ag);
       var hasAg=!!(grp[0].bk.agentId), ac=_rcAgentColorOf(grp[0].bk), ink=_rcInkOf(ac,hasAg);
       var hring=allSent?(';box-shadow:0 0 0 2px '+_rcSentRing(invoice||allPaid)):'';
       var nameChip='<span style="display:inline-block;background:'+ac+';color:'+ink+';font-weight:600;font-size:13px;padding:4px 11px;border-radius:7px;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle'+hring+'">'+esc(grp[0].d.agentName)+(allSent?(' '+TI_CHECK):'')+'</span>';
       var payChip=invoice?'invoice':(allPaid?'paid':((typeof bookingV2PayLabel==='function'?bookingV2PayLabel(ag&&ag.payType):(ag&&ag.payType))||'—'));
       var payColor=invoice?'#0C447C':(allPaid?'#0F6E56':'#993C1D');
-      var sentTimes=grp.map(function(r){return _rcSentAt(r.bk);}).filter(Boolean).sort();
-      var statusHtml=allSent?('<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#0F6E56">'+TI_CIRCLE+' Sent'+(sentTimes[0]?' '+esc(fmtTime(sentTimes[0])):'')+'</span>')
-        :(anySent?('<span style="font-size:12px;color:#993C1D">Partial '+grp.filter(function(r){return _rcSent(r.bk);}).length+'/'+grp.length+'</span>')
+      var sentTimes=_all.map(function(r){return _rcSentAt(r.bk);}).filter(Boolean).sort();
+      var _sBy=(function(){ var x=_all.map(function(r){ return (_rcRec(r.bk)||{}).sentBy||''; }).filter(Boolean); return x.length?x[x.length-1]:''; })();
+      var statusHtml=allSent?('<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#0F6E56">'+TI_CIRCLE+' Sent'+(sentTimes[0]?' '+esc(fmtTime(sentTimes[0])):'')+(_sBy?(' &middot; '+esc(_sBy)):'')+'</span>')
+        :(anySent?('<span title="ส่งใบไปแล้วบางใบ · มีใบที่เพิ่มเข้ามาหลังส่ง หรือยังไม่ได้ส่ง" style="font-size:12px;color:#993C1D">Partial '+_all.filter(function(r){return _rcSent(r.bk);}).length+'/'+_all.length+'</span>')
         :('<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#8A8880">'+TI_CLOCK+' Not sent</span>'));
       var btn=allSent?('<button onclick="rcSendAgent(\''+key+'\')" style="border:1px solid #E1DED6;background:#fff;border-radius:8px;padding:5px 12px;font-size:12px;color:#5F5E5A">Resend</button>'
               +' <button onclick="rcUnsendAgent(\''+key+'\')" title="Undo sent status" style="border:1px solid #E9C9C9;background:#fff;border-radius:8px;padding:5px 10px;font-size:12px;color:#A32D2D">Undo</button>')
         :('<button onclick="rcSendAgent(\''+key+'\')" style="border:none;background:#1683C7;color:#fff;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:600">Send re-confirm</button>');
       /* §rcSkin · rc-agh = หัวการ์ดที่ตรึงไว้ · ปุ่มของเจ้านี้จะอยู่ในจอตลอด */
-      out+='<div class="rc-card"><div class="rc-agh" style="padding:11px 13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid #F2F0EA">'
-        +nameChip
-        +'<span style="font-size:11px;color:'+payColor+';background:#F7F6F2;padding:2px 8px;border-radius:10px">'+esc(payChip)+'</span>'
-        +'<span style="font-size:11.5px;color:#5F5E5A">'+trips+' trips · '+grp.length+' bookings · '+pax+' pax</span>'
-        /* §rcPick · ติ๊กรวมของเอเย่นต์นี้ · สามสถานะ ไม่เลือก · บางส่วน · ทั้งหมด */
-        +'<label title="เลือกทั้งหมด / ไม่เลือกเลย" style="display:inline-flex;align-items:center;gap:5px;'
-          +'font-size:11.5px;color:#8A8880;cursor:pointer;user-select:none">'
-          +'<input type="checkbox" class="rc-pkall" data-ag="'+esc(key)+'" onchange="rcPickAll(this)" '
-          +'style="width:15px;height:15px;cursor:pointer;accent-color:#1683C7">เลือก</label>'
-        +'<span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">'+statusHtml
-        +'<button class="rc-shb" data-ag="'+esc(key)+'" onclick="rcSheet(\''+key+'\')" '
-          +'title="ออกใบทุกรายการของเอเย่นต์นี้ · ติ๊กช่องหน้าแถวเพื่อเลือกเฉพาะบางรายการ" '
-          +'style="border:1px solid #E1DED6;background:#fff;border-radius:8px;padding:5px 12px;font-size:12px;color:#1683C7;font-weight:600">Sheet</button>'+btn+'</span>'
+      /* §rcSkin · rc-agh = หัวการ์ดที่ตรึงไว้ · ปุ่มของเจ้านี้จะอยู่ในจอตลอด */
+      /* §rcList2 (2026-12-05) · owner: "โครงสวยแล้ว ปรับดีไซน์ข้างใน" · หัวรายละเอียด = บล็อกสีชื่อเจ้า + ตัวเลขใหญ่แบบแถวทริปของ By trip + แถบความคืบหน้า + ปุ่ม */
+      var _pct=_sg.length?Math.round(_nD*100/_sg.length):0;
+      out+='<div class="rc-card rc-agc" data-ag="'+esc(key)+'"><div class="rc-agh rc-dh">'
+        +'<div class="rc-dhn" style="background:'+ac+';color:'+ink+(allSent?(';box-shadow:inset 0 0 0 3px '+_rcSentRing(invoice||allPaid)):'')+'" title="'+esc(grp[0].d.agentName)+'">'
+          +'<span class="n">'+esc(grp[0].d.agentName)+(allSent?(' '+TI_CHECK):'')+'</span><span class="p">'+esc(payChip)+'</span></div>'
+        +'<div class="rc-dhs"><b>'+grp.length+'</b><i>Bookings</i></div>'
+        +'<div class="rc-dhs"><b>'+pax+'</b><i>Pax</i></div>'
+        +'<div class="rc-dhs"><b>'+trips+'</b><i>Trips</i></div>'
+        +'<div class="rc-dhp" title="ผลติดต่อลูกค้า · ยืนยันแล้ว '+_nD+' จาก '+_sg.length+' ใบ"><div class="t"><span>ยืนยันแล้ว</span><b>'+_nD+'/'+_sg.length+'</b>'
+          +(_nW?('<em>รอตอบ '+_nW+'</em>'):'')+'</div><div class="bar"><i style="width:'+_pct+'%;background:'+(_pct===100?'#18A66A':'#E0A52B')+'"></i></div></div>'
+        +'<div class="rc-dha"><div class="st">'+statusHtml+'</div><div class="bt">'
+          /* §rcPick · ติ๊กรวมของเอเย่นต์นี้ · สามสถานะ ไม่เลือก · บางส่วน · ทั้งหมด */
+          +'<label title="เลือกทั้งหมด / ไม่เลือกเลย" style="display:inline-flex;align-items:center;gap:5px;'
+            +'font-size:11.5px;color:#8A8880;cursor:pointer;user-select:none">'
+            +'<input type="checkbox" class="rc-pkall" data-ag="'+esc(key)+'" onchange="rcPickAll(this)" '
+            +'style="width:15px;height:15px;cursor:pointer;accent-color:#1683C7">เลือก</label>'
+          +'<button class="rc-shb" data-ag="'+esc(key)+'" onclick="rcSheet(\''+key+'\')" '
+            +'title="ออกใบทุกรายการของเอเย่นต์นี้ · ติ๊กช่องหน้าแถวเพื่อเลือกเฉพาะบางรายการ" '
+            +'style="border:1px solid #E1DED6;background:#fff;border-radius:8px;padding:5px 12px;font-size:12px;color:#1683C7;font-weight:600">Sheet</button>'+btn+'</div></div>'
         +'</div>'
         +'<div class="rc-scroll">'+_rcTableHead(colsA)+'<tbody>'
         +grp.map(function(r){ return rowFor(r.d,colsA,r,key); }).join('')
         +'</tbody></table></div></div>';
+      /* §rcList · แถวของเจ้านี้ในแถบซ้าย */
+      var _it='<button class="rc-li'+(_agFin(key)?' fin':'')+'" data-ag="'+esc(key)+'" onclick="rcSelAgent(this.dataset.ag)" title="'+esc(grp[0].d.agentName)+'">'
+        +'<span class="rc-lic" style="background:'+ac+';color:'+ink+(allSent?(';box-shadow:inset 0 0 0 2px '+_rcSentRing(invoice||allPaid)):'')+'"><b>'+esc(grp[0].d.agentName)+'</b>'
+          +'<i>'+_sg.length+' ใบ &middot; '+pax+' pax'+(allSent?' &middot; ส่งใบแล้ว':'')+'</i></span>'
+        +'<span class="rc-lin'+(_nD===_sg.length?' ok':(_nD?' pt':''))+'" title="ยืนยันแล้ว '+_nD+' จาก '+_sg.length+' ใบ">'+((allSent||_nD===_sg.length)?'&#10003; ':'')+_nD+'/'+_sg.length+'</span></button>';
+      if(_agFin(key)) _listF+=_it; else _list+=_it;
     });
+    out+='</div></div>';
   }
-  out+='</div>'; host.innerHTML=out; rcSyncSticky(host); rcApplySearch(host);   /* §rcSearch */
+  out+='</div>'; host.innerHTML=out;
+  if(_list!=null){ var _li=document.getElementById('rc-list-in'); if(_li) _li.innerHTML=
+      (_list?('<div class="rc-lig">ยังไม่เสร็จ <b>'+(_nAg-_nFin)+'</b></div>'+_list):'')+(_listF?('<div class="rc-lig fin">เสร็จแล้ว <b>'+_nFin+'</b></div>'+_listF):''); }
+  rcSyncSticky(host); rcApplySearch(host);   /* §rcSearch */
 }
 /* §rcSkin · ตรึงสองชั้น · ค่า top วัดจากของจริงหลังวาด ไม่ฮาร์ดโค้ด
    วิธีเดียวกับ ckSyncSticky ของหน้าเช็คอินหน้าท่าที่ใช้อยู่แล้ว
