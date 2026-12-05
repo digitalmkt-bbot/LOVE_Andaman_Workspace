@@ -29,3 +29,11 @@ No backend/API-contract, database, configuration, production deployment, or prod
 P0 measured a day-only response at 1.07 seconds versus 5.7–6.2 seconds for the combined response. The change removes those chart periods from the first-day request, but this is not a measured production speedup: the branch has not shipped.
 
 The dashboard still waits for initial boot and its recent-booking feed. Those dependencies, the full seat-lock log, and eager money/fleet loads should be addressed separately with explicit widget ownership and server summaries. Exact backend SQL/pool/CPU timing remains unmeasured.
+
+## Integration into vue-integrate
+
+- Applied only the dashboard change onto `origin/vue-integrate` (`af68884c`), avoiding 155 unrelated main-branch commits.
+- Resolved one HTML cache-version conflict; Vue page markup and script order are preserved.
+- Vue dashboard parity D1, D3 and D4 passed. D2 initially caught missing day charter-boat bars and weather counts: the old renderer depended on the removed bundled rolling-month response. Fixed it to read the operational day's own server series. D2 then passed, including day/month/year charts, totals, and weather/charter breakdowns.
+- On this integration base, all 422 Vue unit tests, the 12 focused dashboard tests, typecheck, build, and the progressive browser regression passed.
+- This change affects the legacy Dashboard and its adapters. The separately implemented Dashboard (Vue) has its own `useDashboard.ts` loader, which still requests included rolling periods; optimizing that loader is separate work.

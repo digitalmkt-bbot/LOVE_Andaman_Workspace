@@ -46,13 +46,15 @@ try {
     const req = window.__requests.find((r) => r.query.mode === 'day');
     req.resolve({
       version: 1, summary: { total_capacity: 100, booked_pax: 37, seats_left: 63, fill_percent: 37 },
-      routes: [], boats: [], bookings: {}, alerts: [], series: [], needs_action: {},
+      routes: [], boats: [], bookings: {}, alerts: [],
+      series: [{ bucket: '2026-12-05', capacity: 100, weather_routes: 2, charter_boats: [] }], needs_action: {},
     });
   });
   await page.waitForFunction(() => !window._dashLoaderShown);
   const first = await page.locator('#dash-wrap').innerText();
   assert.doesNotMatch(first, /could not be drawn|Loading dashboard data/);
   assert.match(first, /37%/);
+  assert.match(await page.locator('#dash-wrap .dv-ov .dv-cnt').innerText(), /2$/, 'day weather count comes from its own series');
   assert.match(first, /Loading seat calendar/);
   const calls = await page.evaluate(() => window.__requests.map((r) => r.query));
   assert.ok(calls.every((q) => !q.include), 'no combined year/day request');
