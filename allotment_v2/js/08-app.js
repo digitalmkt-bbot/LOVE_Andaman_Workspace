@@ -6520,6 +6520,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     +'#reconfirm-host .rc-lib{position:sticky;top:0;z-index:2;display:flex;align-items:baseline;gap:7px;background:#000F4C;color:#fff;border-radius:8px;padding:6px 11px;margin:10px 0 2px;font-size:12px;font-weight:800;letter-spacing:.12em}'
     +'#reconfirm-host .rc-lib:first-child{margin-top:2px}'
     +'#reconfirm-host .rc-lib b{font-size:12px;letter-spacing:0;color:#00BCDF}'
+    +'#reconfirm-host .rc-lib.rc-libb{background:#1683C7}#reconfirm-host .rc-lib.rc-libb b{color:#fff;opacity:.85}'   /* §rcB2Col · B2B header in ocean blue, B2C stays navy */
     +'#reconfirm-host .rc-lib i{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:600;letter-spacing:0;opacity:.8}'
     +'#reconfirm-host .rc-lig{font-size:10px;font-weight:800;letter-spacing:.08em;color:#A8362B;padding:9px 5px 5px;text-transform:uppercase}'
     +'#reconfirm-host .rc-lig.fin{color:#0C6B47;border-top:1px solid #EDF0F4;margin-top:6px}'
@@ -6773,7 +6774,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
   out+='</div>'; host.innerHTML=out;
   if(_list!=null){ var _li=document.getElementById('rc-list-in'); if(_li) _li.innerHTML=
       (_lg?[['c','B2C'],['b','B2B']].map(   /* owner 2026-12-05: "เอา B2C ขึ้นก่อน เพราะมีอันเดียว" */ function(x){ var G=_lg[x[0]], n=G.nt+G.nf; if(!n) return '';
-        return '<div class="rc-lib" id="rc-lib-'+x[0]+'"><span>'+x[1]+'</span><b>'+n+'</b><i>เสร็จ '+G.nf+'/'+n+'</i></div>'
+        return '<div class="rc-lib'+(x[0]==='b'?' rc-libb':'')+'" id="rc-lib-'+x[0]+'"><span>'+x[1]+'</span><b>'+n+'</b><i>เสร็จ '+G.nf+'/'+n+'</i></div>'
           +(G.t?('<div class="rc-lig">ยังไม่เสร็จ <b>'+G.nt+'</b></div>'+G.t):'')+(G.f?('<div class="rc-lig fin">เสร็จแล้ว <b>'+G.nf+'</b></div>'+G.f):''); }).join(''):''); }
   rcSyncSticky(host); rcApplySearch(host);   /* §rcSearch */
 }
