@@ -5542,6 +5542,11 @@ function rcApplySearch(host){
   for(var i=0;i<trs.length;i++){ var t=trs[i].getAttribute('data-s')||'', ok=true; tot++;
     for(var j=0;j<toks.length;j++){ if(t.indexOf(toks[j])<0){ ok=false; break; } }
     trs[i].style.display=ok?'':'none'; if(ok) n++; }
+  /* §rcTripTag · ป้ายทริปที่ไม่เหลือแถวให้เห็น ซ่อนไปด้วย */
+  var ths=host.querySelectorAll('tr.rc-trh');
+  for(var h=0;h<ths.length;h++){ var sb=ths[h].nextElementSibling, any=false;
+    while(sb && !sb.classList.contains('rc-trh')){ if(sb.style.display!=='none'){ any=true; break; } sb=sb.nextElementSibling; }
+    ths[h].style.display=any?'':'none'; }
   var cards=host.querySelectorAll('.rc-card'), hit={};
   for(var c=0;c<cards.length;c++){ var vis=cards[c].querySelector('tr[data-s]:not([style*="display: none"])'), ag=cards[c].getAttribute('data-ag');
     if(ag!=null && vis) hit[ag]=1;
@@ -6309,7 +6314,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     /* §rcAlt2 (2026-11-25) · owner "ปรับให้มันสวย และดูเข้าใจหน่อย" · จุดรับเพิ่ม = แถวย่อยสีฟ้าอ่อนใต้ใบ · ข้อมูลอยู่ตรงคอลัมน์เดียวกับแถวหลัก */
     +((d.alt||[]).map(function(a){ var T2=TD+';background:#F3F8FE;color:#143F73;padding-top:4px;padding-bottom:4px';
       return '<tr class="rc-alt" data-s="'+esc(_rcSearchText(d))+'">'+cols.map(function(c){ var v='', x='';
-        if(c.k==='prog') v='<span style="color:#5B8FD0;font-weight:700;padding-left:14px">&#8627; จุดรับเพิ่ม</span>';
+        if(c.k==='prog'||(c.k==='voucher'&&!cols.some(function(z){return z.k==='prog';}))) v='<span style="color:#5B8FD0;font-weight:700;padding-left:'+(c.k==='prog'?14:0)+'px">&#8627; จุดรับเพิ่ม</span>';
         else if(c.k==='lead') v=esc(a.who||'—');
         else if(c.k==='pax'||c.k==='ad'){ v='<span style="font-size:10px;font-weight:700;background:#DCEAFB;border-radius:999px;padding:1px 7px">'+a.n+' pax</span>'; x=';text-align:center;overflow:visible'; }
         else if(c.k==='time') v='<span style="'+MONO+'">'+esc(a.tm||'—')+'</span>';
@@ -6507,6 +6512,11 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     +'#reconfirm-host .rc-dha .bt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}'
     +'#reconfirm-host .rc-dha .bt button{padding:7px 15px !important;border-radius:9px !important;font-weight:700 !important}'
     +'#reconfirm-host .rc-det tbody tr:hover td{background:#F6F8FB}'
+    +'#reconfirm-host .rc-det tr.rc-trh td,#reconfirm-host .rc-det tr.rc-trh:hover td{padding:9px 10px 7px;background:#FAFBFD;border-bottom:1px solid #E3E8EF}'
+    +'#reconfirm-host .rc-trt{position:sticky;left:10px;display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #E3E8EF;border-left:4px solid #000F4C;border-radius:8px;padding:4px 12px 4px 9px;font-size:12.5px;white-space:nowrap}'
+    +'#reconfirm-host .rc-trt i{width:8px;height:8px;border-radius:50%;flex:none}'
+    +'#reconfirm-host .rc-trt b{font-weight:800}'
+    +'#reconfirm-host .rc-trt em{font-style:normal;font-size:11px;font-weight:700;color:#7A8094}'
     +'#reconfirm-host .rc-det tbody tr.rc-alt:hover td{background:#EAF2FD}'
     +'@media (max-width:900px){#reconfirm-host .rc-two{display:block}#reconfirm-host .rc-list{position:static;width:auto;max-height:190px;margin-bottom:12px}}'
     +'#reconfirm-host .rc-empty{background:#fff;border-radius:12px;padding:48px;text-align:center;'
@@ -6600,7 +6610,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     });
   } else {
     /* §rcPick · ช่องติ๊กเป็นคอลัมน์แรก · เฉพาะมุมมอง By agent ซึ่งเป็นที่ที่ปุ่ม Sheet อยู่ */
-    var colsA=[{k:'pick',l:'',w:34}].concat(_rcCols(false));
+    var colsA=[{k:'pick',l:'',w:34}].concat(_rcCols(false).filter(function(c){ return c.k!=='prog'; }));
     agentKeys.sort(function(a,b){ return (byAgent[a][0].d.agentName||'').localeCompare(byAgent[b][0].d.agentName||''); });
     /* §rcList (2026-12-05) · owner: "ซ้ายคือ ชื่อ Agent กด แล้วรายละเอียดขึ้นข้างๆ" · แถบซ้าย = รายชื่อเอเย่นต์ของวันนั้น (ตามตัวกรอง)
        กดชื่อ = ขวาโชว์การ์ดของเจ้านั้น (การ์ดเดิมทุกอย่าง) · ไม่วาดหน้าใหม่ แค่ซ่อน/โชว์การ์ด · "ทั้งหมด" = ทุกการ์ดแบบเดิม
@@ -6636,6 +6646,8 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
         :('<button onclick="rcSendAgent(\''+key+'\')" style="border:none;background:#1683C7;color:#fff;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:600">Send re-confirm</button>');
       /* §rcSkin · rc-agh = หัวการ์ดที่ตรึงไว้ · ปุ่มของเจ้านี้จะอยู่ในจอตลอด */
       /* §rcSkin · rc-agh = หัวการ์ดที่ตรึงไว้ · ปุ่มของเจ้านี้จะอยู่ในจอตลอด */
+      /* §rcTripTag (2026-12-05) · owner: "ขึ้นป้ายทริปก่อน แล้วก็รายละเอียด จะได้ไม่กินพื้นที่" · ป้ายทริปคั่นหัวกลุ่ม แทนคอลัมน์ Program ในทุกแถว */
+      var _trg={}, _trs=[]; grp.forEach(function(r){ var k=String(r.routeId||''); if(!_trg[k]){ _trg[k]=[]; _trs.push(k); } _trg[k].push(r); });
       /* §rcList2 (2026-12-05) · owner: "โครงสวยแล้ว ปรับดีไซน์ข้างใน" · หัวรายละเอียด = บล็อกสีชื่อเจ้า + ตัวเลขใหญ่แบบแถวทริปของ By trip + แถบความคืบหน้า + ปุ่ม */
       var _pct=_sg.length?Math.round(_nD*100/_sg.length):0;
       out+='<div class="rc-card rc-agc" data-ag="'+esc(key)+'"><div class="rc-agh rc-dh">'
@@ -6657,7 +6669,10 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
             +'style="border:1px solid #E1DED6;background:#fff;border-radius:8px;padding:5px 12px;font-size:12px;color:#1683C7;font-weight:600">Sheet</button>'+btn+'</div></div>'
         +'</div>'
         +'<div class="rc-scroll">'+_rcTableHead(colsA)+'<tbody>'
-        +grp.map(function(r){ return rowFor(r.d,colsA,r,key); }).join('')
+        +_trs.map(function(rid){ var g=_trg[rid], d0=g[0].d, pc=_rcProgInk(d0.progCol), px=g.reduce(function(s,r){ return s+(r.d.pax||0); },0);
+            return '<tr class="rc-trh"><td colspan="'+colsA.length+'"><span class="rc-trt" style="border-left-color:'+pc.dot+'"><i style="background:'+pc.dot+'"></i>'
+              +'<b style="color:'+pc.ink+'">'+esc(d0.prog)+'</b><em>'+g.length+' ใบ &middot; '+px+' pax</em></span></td></tr>'
+              +g.map(function(r){ return rowFor(r.d,colsA,r,key); }).join(''); }).join('')
         +'</tbody></table></div></div>';
       /* §rcList · แถวของเจ้านี้ในแถบซ้าย */
       var _it='<button class="rc-li'+(_agFin(key)?' fin':'')+'" data-ag="'+esc(key)+'" onclick="rcSelAgent(this.dataset.ag)" title="'+esc(grp[0].d.agentName)+'">'
