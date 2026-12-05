@@ -84,6 +84,36 @@ test('open(view) before start() also runs what the queue still holds; now() stil
   assert.deepEqual(ran, ['money', 'assets', 'market']);
 });
 
+test('Vue Dashboard defers legacy automatic collections; first other screen loads them once and requests a redraw', async () => {
+  const { O } = runtime({ globals: { setTimeout: () => 0, clearTimeout: () => {} } });
+  const ran = [];
+  O.later('money', async () => { ran.push('money'); }, 1);
+  O.later('fleet jobs', async () => { ran.push('jobs'); }, 2);
+  O.later('stock', async () => { ran.push('stock'); }, 3, ['fl-*']);
+  assert.equal(await O.later.open('dashboard'), false);
+  assert.equal(await O.later.open('dashboard-vue'), false, 'old saved preview links also defer collections');
+  assert.deepEqual(ran, []);
+  assert.equal(await O.later.open('booking'), true, 'deferred automatic loads also require the first screen redraw');
+  assert.deepEqual(ran, ['money', 'jobs']);
+  assert.equal(await O.later.open('dashboard'), false);
+  assert.equal(await O.later.open('fl-inventory'), true);
+  assert.deepEqual(ran, ['money', 'jobs', 'stock']);
+});
+
+test('start() on the default Dashboard does not launch queued collections before open(view)', async () => {
+  const { O, settle } = runtime({ globals: {
+    setTimeout: () => 0, clearTimeout: () => {},
+    document: { getElementById: () => null, querySelector: () => ({ dataset: { view: 'dashboard' } }), querySelectorAll: () => [], addEventListener() {} },
+  } });
+  let calls = 0;
+  O.later('money', async () => { calls++; }, 1);
+  O.later.start();
+  await settle();
+  assert.equal(calls, 0);
+  assert.equal(await O.later.open('accounting'), true);
+  assert.equal(calls, 1);
+});
+
 test('the same GET asked twice while in flight is sent once; each caller gets its own copy', async () => {
   const g = gate();
   const { O, requests, settle } = runtime({ handlers: { 'GET /v1/boats': g.handler } });

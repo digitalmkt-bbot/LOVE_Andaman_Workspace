@@ -1,6 +1,6 @@
 /* §vueD2 · the Dashboard's "Bookings overview" (day / 30 days / 12 months) and "Bookings / day" cards, from the server's answers:
-   GET /v1/dashboard?date=D&mode=day&include=rolling_month,rolling_year   the day answer, its 30-day and 12-month windows (series[],
-                                                                          top_routes[], other_routes_pax, series_stats{})
+   GET /v1/dashboard?date=D&mode=day                                    the day, including its own series
+   GET /v1/dashboard?date=D&mode=month|year&window=rolling                selected 30-day/12-month chart
    GET /v1/dashboard?date=D-1&mode=day                                    yesterday's booked seats (the "เทียบเมื่อวาน" figure)
    GET /v1/bookings/daily-counts?from=D-59&to=D                           bookings and pax made per day
    Here only legacy renderDash's picking of fields and its layout sums (bar heights, labels, the 7/30-day averages); every count is the
@@ -17,7 +17,7 @@ export interface SeriesAnswer {
   series_stats?: { total_pax: number; total_capacity: number; fill_percent: number; average_per_bucket: number; charter_pax: number; weather_routes: number;
     best: { bucket: string; fill_percent: number } | null; slowest: { bucket: string; fill_percent: number } | null };
 }
-/** the day answer as asked with include=rolling_month,rolling_year */
+/** Day response plus independently cached windows for the chart renderer. */
 export type DayWithSeries = DashAnswer & { series?: SeriesBucket[]; rolling_month?: SeriesAnswer; rolling_year?: SeriesAnswer };
 
 const num = (v: unknown): number => (Number.isFinite(+(v as number)) ? +(v as number) : 0);
@@ -51,9 +51,9 @@ export function dayView(a: DayWithSeries, cat: readonly CatRoute[], boatName: (i
   const routeBooked: [string, number][] = [];
   let booked = 0, capacity = 0, charter = 0;
   for (const r of a.routes) { const n = num(r.booked_pax); routeBooked.push([r.route_id, n]); booked += n; capacity += num(r.capacity); charter += num(r.charter_pax); }
-  // the day's own bar of the 30-day window has the charter heads per boat and the weather count (legacy §dashDayBucket)
-  const rb = a.rolling_month?.series?.find((x) => x.bucket === a.date) ?? null;
+  // Day-only responses already contain these facts; no rolling-month request is needed for charter/weather parity.
   const db = a.series?.find((x) => x.bucket === a.date) ?? null;
+  const rb = db ?? a.rolling_month?.series?.find((x) => x.bucket === a.date) ?? null;
   const capB = db && db.capacity != null ? db : rb && rb.capacity != null ? rb : null;
   if (capB) capacity = num(capB.capacity);
   const weather = rb && rb.weather_routes != null ? num(rb.weather_routes) : 0;

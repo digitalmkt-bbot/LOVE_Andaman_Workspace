@@ -25,6 +25,8 @@ const frText = (f: { text: string; n?: number | null }): string => t(f.text) + (
 const LEGEND: [string, string][] = [['#CFE9AC', 'เต็ม'], ['#E8F5D8', 'ขายดี'], ['#FAF0C8', 'กลาง ๆ'], ['#FBE1C6', 'ขายได้น้อย'], ['#FBE9E9', 'ว่างเยอะ']];
 
 const pd = computed(() => dash.progDays[dash.pDate] ?? null);
+const monthData = computed(() => dash.months[famKey(dash.month)] ?? null);
+const seatState = computed(() => dash.calView === 'prog' ? dash.progStatus[dash.pDate] : dash.monthStatus[famKey(dash.month)]);
 const prog = computed(() => {
   const d = pd.value;
   return progView({ date: dash.pDate, routes: d?.routes ?? [], families: dash.families ?? [], avail: d?.avail ?? [], wx: new Set(d?.wx ?? []),
@@ -60,8 +62,10 @@ function openDay(ds: string, route: string | null = null) { openBookingVue({ dat
     <div class="dv-chips"><span :class="{ on: !dash.calFam }" @click="setFam('')">All</span><span v-for="c in chips" :key="c.id" :class="{ on: dash.calFam === c.id }" @click="setFam(c.id)">{{ c.name }}</span></div>
     <div class="dp-top"><span class="dp-pier"><span v-for="p in PIERS" :key="p[0]" :class="{ on: dash.progPier === p[0] }" @click="setPier(p[0])">{{ p[1] }}</span></span>
       <span v-if="!pIsToday" class="dp-today" @click="progToday">{{ t('วันนี้') }}</span>
-      <span class="dp-sum"><b>{{ prog.bookings }}</b> booking &middot; <b>{{ prog.pax }}</b> pax<i>{{ prog.bd.ad }}A &middot; {{ prog.bd.chd }}C &middot; {{ prog.bd.inf }}I &middot; {{ prog.bd.foc }}F</i></span></div>
-    <div class="dp-body">
+      <span v-if="pd" class="dp-sum"><b>{{ prog.bookings }}</b> booking &middot; <b>{{ prog.pax }}</b> pax<i>{{ prog.bd.ad }}A &middot; {{ prog.bd.chd }}C &middot; {{ prog.bd.inf }}I &middot; {{ prog.bd.foc }}F</i></span></div>
+    <div v-if="seatState === 'failed'" role="status" style="padding:12px">Programme data could not load. <button @click="dash.loadSeats(true)">Retry</button></div>
+    <div v-if="!pd" role="status" style="padding:32px;text-align:center">{{ seatState === 'failed' ? 'Programme data unavailable.' : 'Loading programmes…' }}</div>
+    <div v-else class="dp-body">
       <div v-for="g in prog.fams" :key="g.id" class="dp-fm" :style="{ '--c': g.color }">
         <div class="dp-r dp-h" :title="g.open ? t('พับ') : t('กางดูรอบ')" @click="tog(g.id, g.open)">
           <span class="ar">{{ g.open ? '▾' : '▸' }}</span>
@@ -89,7 +93,7 @@ function openDay(ds: string, route: string | null = null) { openBookingVue({ dat
       </div>
       <div v-if="!prog.fams.length" class="dp-none">{{ t('ไม่มีโปรแกรมในวันนี้') }}</div>
     </div>
-    <div class="dv-calft">
+    <div v-if="pd" class="dv-calft">
       <span class="t">{{ pLbl }} &middot; <span style="color:#1B6AA6;background:#E4EFFA;border-radius:5px;padding:1px 7px;font-family:'DM Mono',ui-monospace,monospace" :title="t('ที่นั่งที่ใช้ไป · ตัวเดียวกับปฏิทิน')">{{ prog.tBkd }} pax</span></span>
       <span class="r"><b>{{ prog.tFree }}</b> / {{ prog.tCap }} {{ t('ที่นั่งว่าง') }}</span>
       <button @click="openDay(dash.pDate)">{{ pIsToday ? t('เปิดวันนี้') : t('เปิด') + ' ' + pLbl }}</button>
@@ -106,7 +110,9 @@ function openDay(ds: string, route: string | null = null) { openBookingVue({ dat
     </div>
     <div class="dv-chips"><span :class="{ on: !dash.calFam }" @click="setFam('')">All</span><span v-for="c in chips" :key="c.id" :class="{ on: dash.calFam === c.id }" @click="setFam(c.id)">{{ c.name }}</span></div>
     <div class="dv-lg"><span v-for="l in LEGEND" :key="l[0]"><i :style="{ background: l[0] }"></i>{{ t(l[1]) }}</span></div>
-    <div class="dv-calsc"><div class="dv-calg">
+    <div v-if="seatState === 'failed'" role="status" style="padding:12px">Seat calendar could not load. <button @click="dash.loadSeats(true)">Retry</button></div>
+    <div v-if="!monthData" role="status" data-dashboard-widget="calendar" style="padding:48px;text-align:center">{{ seatState === 'failed' ? 'Seat data unavailable.' : 'Loading seat calendar…' }}</div>
+    <div v-else class="dv-calsc"><div class="dv-calg">
       <div v-for="w in WK" :key="w" class="dw">{{ w }}</div>
       <div v-for="i in grid.lead" :key="'l' + i"></div>
       <div v-for="c in grid.cells" :key="c.date" class="dv-cell"
@@ -119,7 +125,8 @@ function openDay(ds: string, route: string | null = null) { openBookingVue({ dat
     </div></div>
     <div class="dv-calft">
       <span class="t">{{ t('วันนี้') }}<template v-if="foot && foot.has"> &middot; <span style="color:#1B6AA6;background:#E4EFFA;border-radius:5px;padding:1px 7px;font-family:'DM Mono',ui-monospace,monospace">{{ foot.booked }} pax</span></template></span>
-      <span class="r"><b>{{ foot ? foot.free : 0 }}</b> / {{ foot ? foot.cap : 0 }} {{ t('ที่นั่งว่าง') }}</span>
+      <span v-if="foot" class="r"><b>{{ foot.free }}</b> / {{ foot.cap }} {{ t('ที่นั่งว่าง') }}</span>
+      <span v-else class="r">Today's seats pending…</span>
       <button @click="progOpenToday">{{ t('ดูโปรแกรมวันนี้') }} &rsaquo;</button>
     </div>
   </div>
