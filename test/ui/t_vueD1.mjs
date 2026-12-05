@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { open, goView, ROOT } from './_harness.mjs';
+import { legacyDashboardBaseline } from './lib/legacyDashboardBaseline.mjs';
 
 if (!fs.existsSync(path.join(ROOT, 'js/vue/booking-vue.js'))) { console.log('✖ js/vue/booking-vue.js missing · run npm run build:vue first'); process.exit(1); }
 
@@ -80,7 +81,7 @@ const read = (host) => page.evaluate((h) => {
 }, host);
 
 console.log('[1] legacy Dashboard on the stubbed answer');
-await goView(page, 'dashboard', 400);
+await legacyDashboardBaseline(page, 400);
 await page.evaluate(() => renderDash());
 await page.waitForFunction(() => /fill/.test(document.querySelector('#dash-wrap .dv-hd')?.innerText || ''), null, { timeout: 8000 }).catch(() => {});
 await page.waitForTimeout(400);
@@ -89,8 +90,8 @@ ok(L.chips.length >= 4, 'legacy header drawn: ' + L.chips.join(' | '));
 
 console.log('[2] Vue Dashboard on the same answer');
 await goView(page, 'dashboard-vue', 800);
-ok(await page.evaluate(() => laVue.current() === 'dashboard-vue'), 'page mounted');
-ok(await page.evaluate(() => location.hash === '#/dashboard-vue'), 'URL is #/dashboard-vue');
+ok(await page.evaluate(() => laVue.current() === 'dashboard'), 'page mounted');
+ok(await page.evaluate(() => location.hash === '#/dashboard'), 'URL is #/dashboard');
 const ids = await page.evaluate(() => window.__ids);
 await page.waitForFunction((n) => document.getElementById('dashvue-host')?.innerText.includes(n), ids.B[0], { timeout: 5000 }).catch(() => {});
 await page.waitForFunction(() => /fill/.test(document.getElementById('dashvue-host')?.innerText || ''), null, { timeout: 5000 }).catch(() => {});
@@ -139,7 +140,7 @@ const fresh = await page.waitForFunction(() => /222\s*pax/.test(document.querySe
 ok(fresh, 'own save → fresh figures');
 
 console.log('[6] leave');
-await goView(page, 'dashboard', 600);
+await legacyDashboardBaseline(page, 600);
 ok(await page.evaluate(() => laVue.current() === null), 'unmounted on leave');
 await page.evaluate(() => renderDash());
 await page.waitForTimeout(400);

@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { open, goView, ROOT } from './_harness.mjs';
+import { legacyDashboardBaseline } from './lib/legacyDashboardBaseline.mjs';
 
 if (!fs.existsSync(path.join(ROOT, 'js/vue/booking-vue.js'))) { console.log('✖ js/vue/booking-vue.js missing · run npm run build:vue first'); process.exit(1); }
 
@@ -106,7 +107,7 @@ const same = (a, b, m) => {
 };
 
 async function legacy(mode, range) {
-  await goView(page, 'dashboard', 300);
+  await legacyDashboardBaseline(page, 300);
   await page.evaluate(([m, r]) => { window._dashBkMode = m; window._dashBkDayRange = r; renderDash(); }, [mode, range]);
   await page.waitForTimeout(500);
   await page.evaluate(() => renderDash());
