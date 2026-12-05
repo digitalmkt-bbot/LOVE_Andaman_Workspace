@@ -214,7 +214,10 @@
     var paxCells = '<td style="' + cAd + '">' + r.ad + '</td><td style="' + PX_C + '">' + r.chd + '</td><td style="' + PX_C + '">' + r.inf + '</td><td style="' + PX_C + '">' + r.foc + '</td>';
     var zoneCell = r.zone
       ? '<div style="font-weight:600;line-height:1.25">' + e(r.zone) + '</div>' + (r.zone_th ? '<div style="font-size:11px;color:#185FA5;line-height:1.25">' + e(r.zone_th) + '</div>' : '')
-      : '-';
+      : (isRet && dropoff && !ovnRet
+        /* §dropZone · return row whose drop-off has no area: the server no longer copies the pickup zone, so staff see it must be set */
+        ? '<span title="Drop-off has no area set - edit the booking" style="font-weight:800;color:#B5271F">?</span>'
+        : '-');
     var sreq = (r.special_request && String(r.special_request).trim()) ? e(r.special_request) : '<span style="color:#bbb">-</span>';
     return '<tr' + rowBg + hlClick + '>'
       + '<td style="text-align:center;' + (sx ? 'color:#B5271F;font-weight:700' : '') + '">' + no + '</td>'
