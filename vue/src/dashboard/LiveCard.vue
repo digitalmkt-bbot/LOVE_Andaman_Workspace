@@ -20,6 +20,7 @@ const tick = setInterval(() => { now.value = Date.now(); }, 30000);
 onBeforeUnmount(() => clearInterval(tick));
 
 const day = computed(() => dash.feedDays[dash.date]?.[props.side] ?? null);
+const state = computed(() => dash.feedStatus[dash.date + '|' + props.side] ?? 'idle');
 /* every booking read this visit (legacy's rows come from all SB_BOOKINGS holds: the newest page, each day looked at, the popup's ranges) */
 const rows = computed(() => feedRows(dash.feedPool,
   props.side, dash.agents ?? {}, dash.routes ?? [], dash.families ?? [], agentInk, now.value));
@@ -35,7 +36,9 @@ const b2c = computed(() => props.side === 'b2c');
       <span class="sp"></span>
       <span style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;color:#0F6E56;letter-spacing:0;text-transform:none"><span style="width:7px;height:7px;border-radius:50%;background:#2F9E5B;animation:dashlvpulse 1.4s infinite"></span>live</span>
     </div>
-    <div class="dv-lvhd" @click="emit('detail', side)">
+    <div v-if="state === 'failed'" role="status" style="padding:12px">Live totals could not load. <span v-if="day">Showing the previous result.</span> <button @click="dash.loadFeed(true)">Retry</button></div>
+    <div v-if="!day" role="status" :data-dashboard-widget="'feed-' + side" style="padding:24px;text-align:center">{{ state === 'failed' ? 'Live totals unavailable.' : 'Loading live totals…' }}</div>
+    <div v-else class="dv-lvhd" @click="emit('detail', side)">
       <span class="s" :title="head.countTitle"><b>{{ head.n }}</b><i>{{ t('ใบวันนี้') }}</i></span><span class="sep"></span>
       <span class="s"><b>{{ head.pax }}</b><i>pax</i></span><span class="sep"></span>
       <span class="s" :title="head.moneyTitle"><b>{{ head.money }}</b><i>{{ t('ยอดวันนี้') }}</i></span><span class="sep"></span>
@@ -51,7 +54,11 @@ const b2c = computed(() => props.side === 'b2c');
         </span>
         <span class="dv-lvrt"><span class="m">{{ r.money }}</span><span class="t"><template v-if="r.isNew"><b>NEW</b>{{ ' ' }}</template>{{ r.ago }}</span></span>
       </div>
-      <div v-if="!rows.length" style="font-size:12px;color:#9a958c;text-align:center;padding:14px 0">{{ t('ยังไม่มี booking') }}</div>
+      <div v-if="!rows.length" role="status" style="font-size:12px;color:#9a958c;text-align:center;padding:14px 0">
+        <template v-if="dash.newestStatus === 'loading'">Loading recent bookings…</template>
+        <template v-else-if="dash.newestStatus === 'failed'">Recent bookings could not load. <button @click="dash.loadFeed(true)">Retry</button></template>
+        <template v-else>{{ t('ยังไม่มี booking') }}</template>
+      </div>
     </div>
     <div class="dv-sync"><span class="sy"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M20 11a8 8 0 0 0-14-4.5L4 9"/><path d="M4 13a8 8 0 0 0 14 4.5L20 15"/><path d="M4 5v4h4M20 19v-4h-4"/></svg>{{ t('อัปเดตเองไม่ต้องรีเฟรช') }}</span>
       <span class="dv-ddbt" :title="t('ดูใบจองทั้งหมดของวันนี้ แยก B2C / B2B')" @click="emit('detail', side)">{{ t('รายละเอียดทั้งวัน') }} &rsaquo;</span></div>

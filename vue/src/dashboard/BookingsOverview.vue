@@ -7,8 +7,8 @@ import { t } from '../core/i18n';
 import type { CatRoute } from './dashboard';
 import { CHARTER_COLOR, SEG_PAL, dayView, windowView, type DayWithSeries, type OvMode } from './overview';
 
-const props = defineProps<{ answer: DayWithSeries; mode: OvMode; cat: CatRoute[]; boats: Record<string, string>; today: string; dayLbl: string; isToday: boolean; mon: string[]; deltaSeats: number | null }>();
-const emit = defineEmits<{ (e: 'mode', m: OvMode): void }>();
+const props = defineProps<{ answer: DayWithSeries; mode: OvMode; state?: string; cat: CatRoute[]; boats: Record<string, string>; today: string; dayLbl: string; isToday: boolean; mon: string[]; deltaSeats: number | null }>();
+const emit = defineEmits<{ (e: 'mode', m: OvMode): void; (e: 'retry'): void }>();
 
 const day = computed(() => dayView(props.answer, props.cat, (id) => props.boats[id] || '',
   { seats: props.isToday ? t('ที่นั่งวันนี้') : t('ที่นั่ง') + ' ' + props.dayLbl, topRoute: t('เส้นทางเด่น'), routes: t('เส้นทาง'), charter: t('เหมา'), noBoat: t('ยังไม่จัดเรือ'), seatsWord: t('ที่นั่ง') }));
@@ -36,6 +36,12 @@ const glass = 'box-shadow:inset 0 1px 0 rgba(255,255,255,.42)';
       <span v-if="mode === 'day' && day.weather > 0" class="dv-cnt" style="background:#FCEBEB;color:#A32D2D">&#9928; {{ t('ยกเลิกจากอากาศ') }} {{ day.weather }}</span>
       <span class="sp"></span>
       <span class="dv-ovseg"><button v-for="s in segs" :key="s.m" :class="{ on: mode === s.m }" @click="emit('mode', s.m)">{{ t(s.l) }}</button></span></div>
+    <div v-if="state === 'failed'" role="status" style="padding:12px">Booking chart could not load. <span v-if="win">Showing the previous result.</span> <button @click="emit('retry')">Retry</button></div>
+    <div v-else-if="state === 'loading' && win" role="status" style="padding:12px">Updating booking chart…</div>
+    <div v-if="mode !== 'day' && !win" role="status" data-dashboard-widget="overview" style="padding:64px 16px;text-align:center">
+      {{ state === 'failed' ? 'Chart data unavailable.' : 'Loading booking chart…' }}
+    </div>
+    <template v-else>
     <div class="dv-ovsub">{{ t('รวม') }} <b>{{ total.toLocaleString() }}</b> {{ t('ที่นั่ง') }}<template v-if="cap > 0"> / <b>{{ cap.toLocaleString() }}</b> {{ t('ความจุ') }} · <b style="color:#0C6B47">{{ fill }}%</b> fill</template> · {{ period }} · <span class="dvvue-delta">{{ delta >= 0 ? '+' : '' }}{{ delta }} {{ t('เทียบเมื่อวาน') }}</span></div>
     <div class="dv-plot">
       <!-- day: one bar per route, then the charter boats -->
@@ -86,5 +92,6 @@ const glass = 'box-shadow:inset 0 1px 0 rgba(255,255,255,.42)';
         <div class="dv-av"><span class="v" :style="{ fontSize: String(s.val).length > 7 ? '13px' : '20px', color: s.color }">{{ s.val }}</span><span class="k">{{ s.key }}</span><span class="u">{{ s.sub }}</span></div>
       </template>
     </div>
+    </template>
   </div>
 </template>

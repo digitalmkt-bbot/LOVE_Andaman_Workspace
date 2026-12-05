@@ -147,8 +147,13 @@
        laOps.later.open(view)   90-ops-boot.js, on opening a screen: resolves true when it started a load the
                                 screen waited for (the boot then draws the screen again) */
   var later = (function(){
-    var tasks = [], running = 0, started = false, waiting = [], fallback = null, MAX = 2;
-    function auto(t){ return !t.views; }
+    var tasks = [], running = 0, started = false, waiting = [], fallback = null, MAX = 2, nextView = null;
+    /* Vue Dashboard owns its API reads and does not consume the legacy money/fleet collections.
+       Retain their loaders for other screens; do not run them just because Dashboard was opened. */
+    function auto(t){
+      var view = nextView === null ? activeView() : nextView;
+      return !t.views && view !== 'dashboard' && view !== 'dashboard-vue';
+    }
     function wants(t, view){
       return !!view && t.views.some(function(v){ return v === view || (v.slice(-1) === '*' && view.indexOf(v.slice(0, -1)) === 0); });
     }
@@ -179,10 +184,13 @@
     queueLoad.start = start;
     queueLoad.now = function(){ start(); return Promise.all(tasks.map(run)); };
     queueLoad.open = function(view){
+      // nav's wrapper calls us before the DOM switches, so use the destination, not the old active item.
+      nextView = view;
       start();
-      var mine = tasks.filter(function(t){ return !auto(t) && wants(t, view); });
-      var fresh = mine.some(function(t){ return !t.finished; });
-      return Promise.all(tasks.filter(function(t){ return auto(t) || mine.indexOf(t) >= 0; }).map(run)).then(function(){ return fresh; });
+      var mine = tasks.filter(function(t){ return t.views && wants(t, view); });
+      var selected = tasks.filter(function(t){ return auto(t) || mine.indexOf(t) >= 0; });
+      var fresh = selected.some(function(t){ return !t.finished; });
+      return Promise.all(selected.map(run)).then(function(){ return fresh; });
     };
     queueLoad.done = done;
     queueLoad.whenDone = function(cb){ if(done()) cb(); else waiting.push(cb); };

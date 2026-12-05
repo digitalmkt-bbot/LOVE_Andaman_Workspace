@@ -59,7 +59,7 @@ await page.evaluate(() => {
   window.__legacyDeps = Object.keys(T);
   const realGet = O.get;
   O.get = (p, q) => {
-    if (p === '/v1/dashboard') { if (q.include) window.__calls.push(q); return Promise.resolve(window.__answer(q.date)); }
+    if (p === '/v1/dashboard') { if (q.mode === 'day') window.__calls.push(q); return Promise.resolve(window.__answer(q.date)); }
     if (p === '/operations/deployments') return Promise.resolve({ deployments: window.__deps });
     if (p === '/v1/boats') return Promise.resolve({ boats: BOATS.map((b) => ({ id: b.id, name: b.name, capacity: b.cap })) });
     if (p === '/v1/routes') return Promise.resolve({ routes: [R.pp, R.sm, R.rn].map((r) => ({ id: r.id, name: r.name, pier: r.pier, color: r.color })) });
@@ -126,7 +126,7 @@ const n0 = await page.evaluate(() => window.__calls.length);
 const d0 = V.day;
 await page.$$eval('#dashvue-host .dv-arw', (b) => b[1].click());
 await page.waitForTimeout(400);
-ok(await page.evaluate((n) => window.__calls.length === n + 1, n0), 'next day read');
+ok(await page.evaluate((n) => window.__calls.length > n && window.__calls.slice(n).every((q) => !q.include), n0), 'next day read without rolling includes');
 const d1 = await page.evaluate(() => document.querySelector('#dashvue-host .dv-dnum')?.innerText.trim());
 ok(d1 !== d0, 'day moved: ' + d0 + ' → ' + d1);
 ok(await page.evaluate(() => !!document.querySelector('#dashvue-host .dv-today')), 'TODAY button shows off today');

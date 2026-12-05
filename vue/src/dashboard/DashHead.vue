@@ -5,7 +5,7 @@ import { computed, ref } from 'vue';
 import { t } from '../core/i18n';
 import { dateParts, moneyShort, type DayKpi, type Todo } from './dashboard';
 
-const props = defineProps<{ date: string; today: string; kpi: DayKpi; made: number; todo: Todo }>();
+const props = defineProps<{ date: string; today: string; kpi: DayKpi; made: number | null; todo: Todo; pending?: boolean }>();
 const emit = defineEmits<{ (e: 'date', ds: string): void; (e: 'shift', n: number): void }>();
 
 const parts = computed(() => dateParts(props.date));
@@ -36,11 +36,12 @@ const go = {
     <button v-if="!isToday" class="dv-today" @click="emit('date', today)">TODAY</button>
     <span class="dv-brand">LOVE ANDAMAN</span>
     <span class="dv-kpi">
-      <span class="dv-chip">{{ outLbl }} <b>{{ kpi.pax }}</b> pax</span>
-      <span class="dv-chip ok">fill <b>{{ kpi.fill }}%</b></span>
-      <span class="dv-chip">{{ t('ว่าง') }} <b>{{ kpi.free }}</b></span>
-      <span class="dv-chip">{{ t('จองเข้า') }} <b>{{ made }}</b> {{ t('ใบ') }}</span>
-      <span v-if="todo.total > 0" class="dv-chip warn" @click="popOpen = !popOpen">&#9888; {{ t('ต้องจัดการ') }} <b>{{ todo.total }}</b> &rsaquo;</span>
+      <span class="dv-chip">{{ outLbl }} <b>{{ pending ? '…' : kpi.pax }}</b> pax</span>
+      <span class="dv-chip ok">fill <b>{{ pending ? '…' : kpi.fill + '%' }}</b></span>
+      <span class="dv-chip">{{ t('ว่าง') }} <b>{{ pending ? '…' : kpi.free }}</b></span>
+      <span class="dv-chip">{{ t('จองเข้า') }} <b>{{ made ?? '…' }}</b> {{ t('ใบ') }}</span>
+      <span v-if="pending" class="dv-chip" role="status">Loading…</span>
+      <span v-else-if="todo.total > 0" class="dv-chip warn" @click="popOpen = !popOpen">&#9888; {{ t('ต้องจัดการ') }} <b>{{ todo.total }}</b> &rsaquo;</span>
       <span v-else class="dv-chip ok">&#10003; {{ isToday ? t('วันนี้เคลียร์') : t('เคลียร์แล้ว') }}</span>
     </span>
     <div v-if="todo.total > 0" id="dvvue-pop" class="dv-pop" :style="{ display: popOpen ? 'block' : 'none' }">

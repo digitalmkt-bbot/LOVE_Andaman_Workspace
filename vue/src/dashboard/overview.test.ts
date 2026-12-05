@@ -16,7 +16,7 @@ describe('dayView', () => {
   const a: DayWithSeries = {
     version: 1, date: '2026-12-03', mode: 'day', generated_at: '', summary, boats: [],
     routes: [route('r1', 100, 40), route('r2', 80, 60, 33), route('r3', 50, 0)],
-    series: [bucket('2026-12-03', { capacity: 243 })],
+    series: [bucket('2026-12-03', { capacity: 243, weather_routes: 2, charter_boats: [{ boat_id: 'b1', pax: 30 }, { boat_id: null, pax: 3 }] })],
     rolling_month: { series: [bucket('2026-12-03', { weather_routes: 2, capacity: 999, charter_boats: [{ boat_id: 'b1', pax: 30 }, { boat_id: null, pax: 3 }] })] },
   };
   it('a bar per route with seats, fullest first, then charter per boat (no boat last); capacity from the day bar', () => {
@@ -28,9 +28,14 @@ describe('dayView', () => {
     expect(v.stats[2].sub).toBe('60 ที่นั่ง');
   });
   it('charter heads with no per-boat split keep one bar', () => {
-    const v = dayView({ ...a, rolling_month: undefined }, cat, () => '', LBL);
+    const v = dayView({ ...a, rolling_month: undefined, series: [bucket('2026-12-03', { capacity: 243 })] }, cat, () => '', LBL);
     expect(v.bars[v.bars.length - 1]).toMatchObject({ label: 'เหมาลำ Charter', val: 33 });
     expect(v.cap).toBe(243);
+  });
+  it('day-only responses preserve per-boat charter bars and weather without any rolling read', () => {
+    const v = dayView({ ...a, rolling_month: undefined }, cat, () => 'Verona', LBL);
+    expect(v.weather).toBe(2);
+    expect(v.bars.filter((b) => b.charter !== undefined).map((b) => b.val)).toEqual([30, 3]);
   });
 });
 

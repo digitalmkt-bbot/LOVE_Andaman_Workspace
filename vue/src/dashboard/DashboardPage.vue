@@ -58,22 +58,30 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer); off?.(); });
     <component :is="'style'" id="dashvue-css">{{ css }}</component>
     <div v-if="!ready" style="padding:24px;font-size:12px;color:#fff">Log in to operation-backend to see the Dashboard.</div>
     <div v-else class="dv-fr">
-      <DashHead :date="dash.date" :today="today" :kpi="kpi" :made="dash.madeToday" :todo="td"
+      <DashHead :date="dash.date" :today="today" :kpi="kpi" :pending="!answer" :made="dash.counts[dash.date] ? dash.madeToday : null" :todo="td"
         @date="dash.setDate($event)" @shift="dash.setDate(shiftDay(dash.date, $event))" />
-      <div v-if="dash.state === 'failed'" style="padding:6px 16px;background:#FCEBEB;color:#A32D2D;font-size:11px;font-weight:700">Dashboard server data unavailable</div>
+      <div v-if="dash.state === 'failed'" role="status" style="padding:6px 16px;background:#FCEBEB;color:#A32D2D;font-size:11px;font-weight:700">Dashboard server data unavailable <button @click="dash.load(true)">Retry</button></div>
       <div v-else-if="!answer" style="padding:6px 16px;background:#FFF4D6;color:#8A5A00;font-size:11px;font-weight:700">Loading current Dashboard data from server…</div>
       <div class="dv-grid">
         <div class="dv-col">
-          <BoatOperating :kpi="kpi" :piers="piers" :boats="boats" :is-today="isToday" :day-lbl="dayLbl" />
+          <BoatOperating v-if="answer && dash.routes && dash.boats && dash.deps[dash.date]" :kpi="kpi" :piers="piers" :boats="boats" :is-today="isToday" :day-lbl="dayLbl" />
+          <div v-else class="dv-c" role="status" style="padding:24px">
+            {{ dash.boatFailed || dash.state === 'failed' ? 'Boat details could not load.' : 'Loading boat details…' }}
+            <button v-if="dash.boatFailed || dash.state === 'failed'" @click="dash.load(true)">Retry</button>
+          </div>
           <LiveCard side="b2c" @detail="dash.ddOpenFor($event)" />
         </div>
         <div class="dv-col">
           <SeatsCard :today="today" />
-          <BookingsOverview v-if="answer" :answer="answer" :mode="dash.ovMode" :cat="cat" :boats="dash.boatNames" :today="today"
-            :day-lbl="dsLbl" :is-today="isToday" :mon="mon" :delta-seats="deltaSeats" @mode="dash.ovMode = $event" />
+          <BookingsOverview v-if="dash.overviewAnswer" :answer="dash.overviewAnswer" :mode="dash.ovMode" :state="dash.chartState" :cat="cat" :boats="dash.boatNames" :today="today"
+            :day-lbl="dsLbl" :is-today="isToday" :mon="mon" :delta-seats="deltaSeats" @mode="dash.setOverview($event)" @retry="dash.loadWindow(dash.ovMode, true)" />
         </div>
         <div class="dv-col">
-          <BookingsPerDay :counts="dash.dayCounts" :date="dash.date" :today="today" :range="dash.bdRange" :day-lbl="dsLbl" @range="dash.bdRange = $event" />
+          <BookingsPerDay v-if="dash.counts[dash.date]" :counts="dash.dayCounts" :date="dash.date" :today="today" :range="dash.bdRange" :day-lbl="dsLbl" @range="dash.bdRange = $event" />
+          <div v-else class="dv-bd" role="status" style="padding:24px">
+            {{ dash.countsStatus[dash.date] === 'failed' ? 'Bookings / day could not load.' : 'Loading bookings / day…' }}
+            <button v-if="dash.countsStatus[dash.date] === 'failed'" @click="dash.load(true)">Retry</button>
+          </div>
           <LiveCard side="b2b" @detail="dash.ddOpenFor($event)" />
         </div>
       </div>
