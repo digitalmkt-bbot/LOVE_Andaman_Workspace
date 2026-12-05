@@ -6483,17 +6483,18 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     +'#reconfirm-host .rc-lig{font-size:10px;font-weight:800;letter-spacing:.08em;color:#A8362B;padding:9px 5px 5px;text-transform:uppercase}'
     +'#reconfirm-host .rc-lig.fin{color:#0C6B47;border-top:1px solid #EDF0F4;margin-top:6px}'
     +'#reconfirm-host .rc-lig b{font-size:11px;letter-spacing:0}'
-    +'#reconfirm-host .rc-li{display:flex;align-items:stretch;gap:0;width:100%;text-align:left;border:2px solid transparent;background:transparent;border-radius:11px;padding:2px;margin-bottom:3px;transition:transform .12s}'
-    +'#reconfirm-host .rc-li:hover{transform:translateX(2px)}'
-    +'#reconfirm-host .rc-li.on{border-color:#000F4C;box-shadow:0 6px 16px -8px rgba(0,15,76,.45)}'
-    +'#reconfirm-host .rc-lic{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px;padding:7px 10px;border-radius:8px 0 0 8px}'
+    /* §rcListBar (2026-12-05) · owner: "ฝั่ง Agent ใช้แค่ขีดสีข้างหน้าแทน มันหลายสีแล้วมันรก" · พื้นขาว + ขีดสีประจำเจ้าด้านหน้า */
+    +'#reconfirm-host .rc-li{display:flex;align-items:stretch;gap:0;width:100%;text-align:left;border:1px solid #E3E8EF;background:#fff;border-radius:10px;padding:0;margin-bottom:5px;overflow:hidden;transition:transform .12s}'
+    +'#reconfirm-host .rc-li:hover{transform:translateX(2px);border-color:#C9D2DF}'
+    +'#reconfirm-host .rc-li.on{border-color:#000F4C;box-shadow:0 0 0 1px #000F4C,0 6px 16px -8px rgba(0,15,76,.45);background:#F3F6FB}'
+    +'#reconfirm-host .rc-lic{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px;padding:7px 10px;border-left:5px solid #C9C7BF;color:#000F4C}'
     +'#reconfirm-host .rc-lic b{font-size:12.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}'
-    +'#reconfirm-host .rc-lic i{font-style:normal;font-size:10.5px;font-weight:600;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-    +'#reconfirm-host .rc-lin{flex:none;min-width:52px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;padding:0 8px;border-radius:0 8px 8px 0;'
+    +'#reconfirm-host .rc-lic i{font-style:normal;font-size:10.5px;font-weight:600;color:#7A8094;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'#reconfirm-host .rc-lin{flex:none;min-width:52px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;padding:0 8px;'
       +'background:#F1F3F7;color:#7A8094;white-space:nowrap;font-variant-numeric:tabular-nums}'
     +'#reconfirm-host .rc-lin.pt{background:#FDF3E3;color:#8A5A00}'
     +'#reconfirm-host .rc-lin.ok{background:#D8F4E8;color:#0C6B47}'
-    +'#reconfirm-host .rc-li.fin:not(.on) .rc-lic{opacity:.5}'
+    +'#reconfirm-host .rc-li.fin:not(.on) .rc-lic b{color:#8A90A2;font-weight:700}'
     /* หัวรายละเอียด */
     +'#reconfirm-host .rc-dh{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;border-bottom:1px solid #E3E8EF;border-radius:12px 12px 0 0;overflow:hidden}'
     +'#reconfirm-host .rc-dhn{flex:0 1 270px;min-width:170px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:12px 16px}'
@@ -6676,7 +6677,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
         +'</tbody></table></div></div>';
       /* §rcList · แถวของเจ้านี้ในแถบซ้าย */
       var _it='<button class="rc-li'+(_agFin(key)?' fin':'')+'" data-ag="'+esc(key)+'" onclick="rcSelAgent(this.dataset.ag)" title="'+esc(grp[0].d.agentName)+'">'
-        +'<span class="rc-lic" style="background:'+ac+';color:'+ink+(allSent?(';box-shadow:inset 0 0 0 2px '+_rcSentRing(invoice||allPaid)):'')+'"><b>'+esc(grp[0].d.agentName)+'</b>'
+        +'<span class="rc-lic" style="border-left-color:'+ac+'"><b>'+esc(grp[0].d.agentName)+'</b>'
           +'<i>'+_sg.length+' ใบ &middot; '+pax+' pax'+(allSent?' &middot; ส่งใบแล้ว':'')+'</i></span>'
         +'<span class="rc-lin'+(_nD===_sg.length?' ok':(_nD?' pt':''))+'" title="ยืนยันแล้ว '+_nD+' จาก '+_sg.length+' ใบ">'+((allSent||_nD===_sg.length)?'&#10003; ':'')+_nD+'/'+_sg.length+'</span></button>';
       if(_agFin(key)) _listF+=_it; else _list+=_it;
