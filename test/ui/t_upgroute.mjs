@@ -135,7 +135,7 @@ else fail('3 ' + JSON.stringify({ dlg, a3, S }));
 if (a3.freeA === S.usedA + S.pax && a3.freeB === S.usedB - S.pax) ok(`4 ที่นั่ง · "${S.fromNm}" ว่างเพิ่ม ${S.pax} (${S.usedA} → ${a3.freeA}) · "${S.toNm}" ถูกใช้เพิ่ม ${S.pax} (${S.usedB} → ${a3.freeB})`);
 else fail('4 ' + JSON.stringify({ a: [S.usedA, a3.freeA], b: [S.usedB, a3.freeB], pax: S.pax }));
 const r5 = await row();
-if (r5 && r5.band === S.toNm && r5.tag.includes(S.fromNm) && /Upgraded from/.test(r5.upTitle) && /assign/.test(r5.pick)) ok(`5 By trip · แถวอยู่ใต้ "${r5.band}" · ป้าย "${r5.tag}" · ต้องจัดเรือใหม่`);
+if (r5 && r5.band === S.toNm && r5.tag.includes(S.fromNm) && /Upgraded from/.test(r5.upTitle) && /เลือกเรือ/.test(r5.pick)) ok(`5 By trip · แถวอยู่ใต้ "${r5.band}" · ป้าย "${r5.tag}" · ต้องจัดเรือใหม่`);
 else fail('5 ' + JSON.stringify(r5));
 if (a3.ups.length === 1 && a3.ups[0].p === 500 && !a3.ups[0].c && a3.ups[0].id === a3.upg.upgId && a3.ups[0].l.includes(S.toNm) && a3.upDue === 500) ok(`6 ยอดเก็บเพิ่ม ฿500 เป็นรายการอัปเกรด "${a3.ups[0].l}" · ขึ้นในยอดต้องเก็บหน้าท่า`);
 else fail('6 ' + JSON.stringify({ ups: a3.ups, upDue: a3.upDue }));

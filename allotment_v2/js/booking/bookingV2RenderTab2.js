@@ -2049,7 +2049,7 @@ function bookingV2RenderTab2(){
          แต่คอลัมน์ถูกตรึงไว้ 96px (ตั้งไว้สำหรับป้ายชื่อเรือของโหมดปกติ) · ของในช่องจัดกึ่งกลาง
          จึงล้นออกสองข้างเท่า ๆ กัน: ช่องติ๊กหลุดไปซ่อนใต้คอลัมน์ VC ปุ่ม ⇆ โดนตัดที่ขอบขวา
          แถวที่เห็นช่องติ๊กมีแต่ใบ 1 คน (ไม่มีปุ่ม ⇆) · ขยายคอลัมน์เฉพาะโหมดจัดเรือ โหมดปกติเท่าเดิม */
-      + _c(boatMode ? 138 : 96)                              /* Boat · ชื่อเรือพร้อมตัวย่อสองตัว */
+      + _c(boatMode ? 186 : 96)                              /* Boat · ชื่อเรือพร้อมตัวย่อสองตัว · §bacPill โหมดเรือ 138→186 ชื่อเรือ + ปุ่มเล็กบรรทัดเดียว */
       + (rcMode ? _c(106) : '')
       + (wxClosed ? _c(94) : '')
       + '</colgroup>';
@@ -3203,6 +3203,21 @@ function bookingV2Tab2Style(){
     .t2-bpk:hover{border-color:#9DBCE3;background:#F1F6FD}
     .t2-bpk.add{width:24px;height:22px;margin:0;padding:0;justify-content:center;border:1px dashed #9DBCE3;color:#185FA5;font-size:15px;font-weight:700;line-height:1;white-space:nowrap}
     .t2-bpk.add:hover{border-style:solid;background:#EAF2FC}
+    /* §bacPill · ช่องเรือในโหมด Boat */
+    .bac{display:flex;align-items:center;gap:4px;min-width:0;flex:1 1 auto}
+    .bac.wrap{flex-wrap:wrap}
+    .bac-pk{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;height:28px;padding:0 9px 0 3px;border:1px solid #D6E2F0;background:#fff;border-radius:999px;font:inherit;cursor:pointer;color:var(--ink,#1B2A55);overflow:hidden}
+    .bac-pk:hover{border-color:#9DBCE3;background:#F1F6FD}
+    .bac-pk .av{width:22px;height:22px;border-radius:50%;color:#fff;font-size:9px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;flex:none}
+    .bac-pk .nm{font-size:12px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .bac-pk.add{padding:0 10px;border:1px dashed #9DBCE3;color:#185FA5;background:#F7FAFE}
+    .bac-pk.add .nm{font-size:11.5px;font-weight:700}
+    .bac-pk.add:hover{border-style:solid;background:#EAF2FC}
+    .bac-pk.pl{border-color:#E89A92;background:#FCEBEB;color:#A32D2D}
+    .bac-pk.ch,.bac-pk.ch:hover{cursor:default;border-color:#D9CFF2;background:#F8F5FE}
+    .bac-ic{flex:none;width:22px;height:22px;border-radius:50%;border:1px solid var(--border,#E4E1D9);background:#fff;color:#8a8a85;font-size:11px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;font-family:inherit}
+    .bac-ic:hover{border-color:#9DBCE3;color:#185FA5;background:#F1F6FD}
+    .bac-ic.on{border-color:#C7B8E8;background:#F6F2FE;color:#5B289A}
     /* §together · ป้าย Together + popup ลอย · สีต่อบุคกิ้ง (--tgc) */
     .t2-tog{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:800;line-height:1.5;color:#fff;background:var(--tgc,#7C3AED);border-radius:5px;padding:0 6px;margin-left:5px;white-space:nowrap;cursor:pointer;vertical-align:1px;flex:none;letter-spacing:.02em;box-shadow:0 1px 2px rgba(15,27,61,.18)}
     .t2-cul2>.t2-tog:first-child{margin-left:0}

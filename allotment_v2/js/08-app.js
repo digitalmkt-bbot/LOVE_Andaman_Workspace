@@ -7823,19 +7823,18 @@ function baBoatCellHTML(bk, routeId, date, alloc){
   const _upT=bkUpgTripOn(bk, date, routeId);
   const cur=_O.boatId||''; const up=bkUpgActive(_upT);
   const bo=cur?((BOATS||[]).find(b=>b.id===cur)):null;
-  const label=cur?e((bo&&bo.name)||cur):'+ assign';
+  const nm=cur?((bo&&bo.name)||cur):'';
   const pulled = cur && date && (typeof bookingV2BoatPulled==='function') && bookingV2BoatPulled(bk, date);   // flag whenever the boat is pulled/mismatched (any date)
-  /* §baCellFit · ปุ่มเลือกเรือหดได้ (ชื่อเรือยาวตัดด้วย …) · ปุ่มเล็กสองปุ่มไม่หด จึงไม่มีวันถูกดันตกขอบ */
-  /* §baCellStack (2026-10-03) · ปุ่มเล็กลงมาอยู่ใต้ปุ่มเลือกเรือ พร้อมคำกำกับ
-     ที่มา · ผู้ใช้ถามว่า "แต่ละสัญลักษณ์คืออะไร" แล้วเสนอ "เอาสัญลักษณ์ไปอยู่ใต้ Assign"
-     รอบแรกใส่คำกำกับ (Upgrade / แยกลำ) ไปด้วย · ผู้ใช้เห็นแล้วบอกว่า "ให้ช่องไม่ต้องกว้างเกินไป ตัดคำอธิบายออก"
-     จึงเหลือแต่สัญลักษณ์อยู่ใต้ปุ่มเลือกเรือ · คำอธิบายยังอยู่ใน title (ชี้ค้าง) · คอลัมน์แคบลงเหลือ 138px */
-  return `<div style="display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;flex:1 1 auto">
-    <button data-babtn="pick" onclick="event.stopPropagation();bookingV2BoatPicker(this,'${bk.id}','${routeId}')" title="${pulled?'เรือถูกถอดจาก Boat Operation · จัดเรือใหม่':(cur?(label+' · Choose boat'):'Choose boat')}" style="min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;border:1px solid ${pulled?'#E89A92':(cur?'#9FE1CB':'#E6C9C3')};background:${pulled?'#FCEBEB':(cur?'#fff':'#FEF9F2')};border-radius:7px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;color:${pulled?'#A32D2D':(cur?'#1B2A55':'#A05A1A')};white-space:nowrap">${pulled?'&#9888; ':''}${label}${up?' ⤴':''}</button>
-    <div data-babtn="sub" style="display:flex;align-items:center;gap:4px;flex-wrap:nowrap">
-    <button data-babtn="up" onclick="event.stopPropagation();bookingV2BoatUpgrade('${bk.id}','${routeId}','${e(date)}')" title="${up?('Upgraded from '+e(bkUpgRouteName(_upT.upg.fromRouteId))+' · click to undo'):'Upgrade · move to another programme'}" style="flex:none;background:#fff;border:1px solid ${up?'#D9CFFA':'var(--border)'};color:${up?'#6B289A':'#999'};border-radius:6px;padding:2px 6px;font-size:11px;line-height:1.2;white-space:nowrap;cursor:pointer;font-family:inherit">⤴</button>
-    ${(function(){ const _n=(typeof bkBoatPoolOn==='function')?bkPaxSum(bkBoatPoolOn(bk,date)):0; const _sp=(typeof bkBoatSplits==='function')?bkBoatSplits(bk,date):null; if(!_sp && _n<2) return ''; return `<button data-babtn="split" onclick="event.stopPropagation();bookingV2BoatSplit('${bk.id}','${e(date)}')" title="แยกคนลงหลายลำ (กรุ๊ปใหญ่ที่ลำเดียวไม่พอ)" style="flex:none;background:${_sp?'#F6F2FE':'#fff'};border:1px solid ${_sp?'#C7B8E8':'var(--border)'};color:${_sp?'#5B289A':'#999'};border-radius:6px;padding:2px 6px;font-size:11px;line-height:1.2;white-space:nowrap;cursor:pointer;font-family:inherit">&#8646;</button>`; })()}
-    </div>
+  /* §bacPill (2026-12-05) · owner "หน้าตาตอนเปิด Boat ปุ่ม assign เรือ ขอปรับดีไซน์" · เลือกแบบใหม่จากภาพตัวอย่าง (card 5 ธ.ค.)
+     ปุ่มเลือกเรือ = วงสีประจำเรือ + ชื่อ แบบเดียวกับช่อง Boat ตอนไม่เปิดโหมดเรือ · ยังไม่จัด = "+ เลือกเรือ" เส้นประฟ้า
+     ⤴ Upgrade / ⇆ แยกลำ เป็นปุ่มกลมเล็กบรรทัดเดียวกัน (เดิม §baCellStack วางใต้ปุ่ม) · คอลัมน์ 138→186px
+     ชื่อเรือยาวยังตัดด้วย … (§baCellFit) · คำอธิบายอยู่ใน title เหมือนเดิม */
+  const _av=cur?`<span class="av" style="background:${pulled?'#C0392B':((typeof bookingV2BoatAvatarColor==='function')?bookingV2BoatAvatarColor(cur):'#185FA5')}">${pulled?'&#9888;':e((typeof bookingV2BoatInitials==='function')?bookingV2BoatInitials(nm):nm.slice(0,2))}</span>`:'';
+  const _n=(typeof bkBoatPoolOn==='function')?bkPaxSum(bkBoatPoolOn(bk,date)):0; const _sp=(typeof bkBoatSplits==='function')?bkBoatSplits(bk,date):null;
+  return `<div class="bac">
+    <button data-babtn="pick" class="bac-pk${cur?'':' add'}${pulled?' pl':''}" onclick="event.stopPropagation();bookingV2BoatPicker(this,'${bk.id}','${routeId}')" title="${pulled?'เรือถูกถอดจาก Boat Operation · จัดเรือใหม่':(cur?(e(nm)+' · Choose boat'):'Choose boat')}">${_av}<span class="nm">${cur?e(nm):'+ '+e(laT('เลือกเรือ'))}${up?' ⤴':''}</span></button>
+    <button data-babtn="up" class="bac-ic${up?' on':''}" onclick="event.stopPropagation();bookingV2BoatUpgrade('${bk.id}','${routeId}','${e(date)}')" title="${up?('Upgraded from '+e(bkUpgRouteName(_upT.upg.fromRouteId))+' · click to undo'):'Upgrade · move to another programme'}">⤴</button>
+    ${(!_sp && _n<2)?'':`<button data-babtn="split" class="bac-ic${_sp?' on':''}" onclick="event.stopPropagation();bookingV2BoatSplit('${bk.id}','${e(date)}')" title="แยกคนลงหลายลำ (กรุ๊ปใหญ่ที่ลำเดียวไม่พอ)">&#8646;</button>`}
   </div>`;
 }
 // §boatSplit · ช่องเรือของ "แถวหนึ่งลำ" ในหน้า By-trip · โชว์เฉพาะลำของแถวนั้น
@@ -7866,16 +7865,16 @@ function baBoatSplitCellHTML(bk, date, chT){
   const sp=(typeof bkBoatSplits==='function')?bkBoatSplits(bk,date):null;
   const list = sp ? sp.map(x=>({id:x.boatId||'', n:bkPaxSum(bkSplitPax(x))}))
                   : [{id:(((typeof bkBoatIdOf==='function')?bkBoatIdOf(bk,date):'')||((chT&&chT.charterBoatId)||'')), n:0}];
+  /* §bacPill · เหมาลำ = วงสีประจำเรือ + ชื่อ (กดไม่ได้ · เปลี่ยนเรือเหมาที่ Edit booking) · ⇆ แยก/แก้การแยก เป็นปุ่มกลมเล็ก */
   const chips=list.map(x=>{
-    const bo=((typeof BOATS!=='undefined'?BOATS:[]).find(y=>y.id===x.id))||{};
+    const nm=((((typeof BOATS!=='undefined'?BOATS:[]).find(y=>y.id===x.id))||{}).name)||x.id||'—';
     const c=(typeof bookingV2BoatAvatarColor==='function')?bookingV2BoatAvatarColor(x.id):'#5B289A';
-    const bg=(typeof _bkV2Soft==='function')?_bkV2Soft(c,0.90):'#F1ECFB';
-    return '<span title="เหมาลำ · '+e(bo.name||x.id)+(x.n?(' · '+x.n+' คน'):'')+'" style="display:inline-flex;align-items:center;gap:4px;background:'+bg+';border:1px solid '+c+'55;color:'+c+';border-radius:7px;padding:3px 8px;font-size:10.5px;font-weight:700;white-space:nowrap;margin:1px">&#128676; '+e(bo.name||x.id||'—')+(x.n?(' <b style="font-family:DM Mono,monospace">'+x.n+'</b>'):'')+'</span>';
+    return '<span class="bac-pk ch" title="เหมาลำ · '+e(nm)+(x.n?(' · '+x.n+' คน'):'')+' · เปลี่ยนเรือเหมาที่ Edit booking"><span class="av" style="background:'+c+'">'+e((typeof bookingV2BoatInitials==='function')?bookingV2BoatInitials(nm):nm.slice(0,2))+'</span><span class="nm">'+e(nm)+(x.n?(' <b style="font-family:DM Mono,monospace;font-size:10.5px">'+x.n+'</b>'):'')+'</span></span>';
   }).join('');
   const bid=e(bk.id), dt=e(date||'');
-  const btn='<button onclick="event.stopPropagation();bookingV2BoatSplit(\''+bid+'\',\''+dt+'\')" title="'+(sp?'แก้การแยกลำ':'กรุ๊ปใหญ่ที่ลำเดียวไม่พอ · แยกคนลงหลายลำ')+'" style="border:1px solid #D9CFF2;background:#F6F2FE;color:#5B289A;border-radius:999px;padding:2px 9px;font-size:9.5px;font-weight:700;cursor:pointer;font-family:inherit;margin:1px">'+(sp?'แก้การแยก':'แยกลงหลายลำ')+'</button>'
-   +(sp?('<button onclick="event.stopPropagation();bookingV2BoatUnsplit(\''+bid+'\',\''+dt+'\')" title="รวมคนกลับเป็นลำเดียว" style="border:1px solid #E4E1D9;background:#fff;color:#6b6b64;border-radius:999px;padding:2px 9px;font-size:9.5px;font-weight:700;cursor:pointer;font-family:inherit;margin:1px">รวมกลับ</button>'):'');
-  return '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:1px">'+chips+btn+'</div>';
+  const btn='<button data-babtn="split" class="bac-ic'+(sp?' on':'')+'" onclick="event.stopPropagation();bookingV2BoatSplit(\''+bid+'\',\''+dt+'\')" title="'+(sp?'แก้การแยกลำ':'กรุ๊ปใหญ่ที่ลำเดียวไม่พอ · แยกคนลงหลายลำ')+'">&#8646;</button>'
+   +(sp?('<button class="bac-ic" onclick="event.stopPropagation();bookingV2BoatUnsplit(\''+bid+'\',\''+dt+'\')" title="รวมคนกลับเป็นลำเดียว">&#8634;</button>'):'');
+  return '<div class="bac'+(sp?' wrap':'')+'">'+chips+btn+'</div>';
 }
 function _bkV2BpkEsc(ev){ if(ev.key==='Escape') bookingV2BoatPickClose(); }
 // คืนสิ่งที่จะเปลี่ยนถ้ายืนยัน · ใช้ทั้งตอนโชว์ในป๊อปอัปและตอนบันทึก ให้สองที่ตรงกันเสมอ

@@ -43,7 +43,8 @@ const S = await page.evaluate(async () => {
 const inside = c => ['cb', 'pick', 'up', 'sp'].every(k => !c[k] || (c[k].l >= 0 && c[k].r >= 0 && c[k].t >= 0 && c[k].b >= 0));
 /* §baCellStack · ปุ่มเล็กอยู่ใต้ปุ่มเลือกเรือ ชิดซ้ายแนวเดียวกัน และมีคำกำกับ */
 /* รอบสอง · ผู้ใช้ขอ "ช่องไม่ต้องกว้างเกินไป ตัดคำอธิบายออก" · เหลือแต่สัญลักษณ์ คำอธิบายอยู่ใน title · คอลัมน์ไม่เกิน 140px */
-const stacked = c => c.tdW <= 140 && c.up.t >= c.pick.bot && c.up.l === c.pick.l && c.up.lab === '⤴' && c.up.tip.length > 5 && (!c.sp || (c.sp.t >= c.pick.bot && c.sp.l > c.up.l && c.sp.lab === '⇆' && c.sp.tip.length > 5));
+/* §bacPill (2026-12-05) · owner chose the new look: ⤴ ⇆ round buttons on the SAME line, right of the pick pill · column ≤ 190px */
+const stacked = c => c.tdW <= 190 && c.up.t < c.pick.bot && c.up.l > c.pick.l && c.up.lab === '⤴' && c.up.tip.length > 5 && (!c.sp || (c.sp.t < c.pick.bot && c.sp.l > c.up.l && c.sp.lab === '⇆' && c.sp.tip.length > 5));
 
 /* ══ 1–2 ══ */
 const C1 = (await page.evaluate(() => __cells())).filter(c => c.pick);
@@ -60,13 +61,13 @@ else fail('2 ' + JSON.stringify({ hit: hitRows.length, bad: badHit.slice(0, 2), 
 /* ══ 3 · ยังไม่จัดเรือ ══ */
 const C3 = await page.evaluate(async day => { let n = 0;
   SB_BOOKINGS.forEach(b => { if (n >= 6 || !(b.trips || []).some(t => t.date === day && t.bookingMode !== 'charter')) return; const o = bkOpsRead(b, day); if (o && o.boatId && !o.boatSplits) { bkOpsFor(b, day).boatId = null; n++; } });
-  await __show(true); return __cells().filter(c => /\+ assign/.test(c.txt)); }, S.day);
+  await __show(true); return __cells().filter(c => /\+ เลือกเรือ/.test(c.txt)); }, S.day);
 const out3 = C3.filter(c => !c.cb || !inside(c) || !stacked(c));
 if (C3.length >= 3 && C3.some(c => c.sp) && !out3.length) ok(`3 แถวที่ยังไม่จัดเรือ ${C3.length} แถว · "+ assign" กับปุ่มข้าง ๆ อยู่ในช่อง`);
 else fail('3 ' + JSON.stringify({ n: C3.length, out: out3.slice(0, 2) }));
 
 /* ══ 4 · ชื่อเรือยาว ══ */
-const C4 = await page.evaluate(async () => { const used = {}; __cells().forEach(c => { if (c.txt && !/assign/.test(c.txt)) used[c.txt.replace(/\s*⤴$/, '')] = 1; });
+const C4 = await page.evaluate(async () => { const used = {}; __cells().forEach(c => { if (c.txt && !/เลือกเรือ/.test(c.txt)) used[c.txt.replace(/\s*⤴$/, '')] = 1; });
   const bo = (BOATS || []).find(b => used[b.name]); if (!bo) return { err: 'no assigned boat' };
   const keep = bo.name; bo.name = 'Sea Explorer Catamaran Number Twenty Seven'; await __show(true);
   const cs = __cells().filter(c => /Sea Explorer/.test(c.txt)); bo.name = keep; await __show(true); return { cs }; });
