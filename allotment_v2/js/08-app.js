@@ -6535,6 +6535,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     /* หัวรายละเอียด */
     +'#reconfirm-host .rc-dh{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;border-bottom:1px solid #E3E8EF;border-radius:12px 12px 0 0;overflow:hidden}'
     +'#reconfirm-host .rc-dhn{flex:0 1 240px;min-width:150px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:12px 16px}'
+    +'#reconfirm-host .rc-dhla{background:#fff;border-right:1px solid #EDF0F4;gap:6px}'
     +'#reconfirm-host .rc-dhn .n{font-size:17px;font-weight:800;line-height:1.2;letter-spacing:-.2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}'
     +'#reconfirm-host .rc-dhn .p{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.85}'
     +'#reconfirm-host .rc-dhs{flex:none;min-width:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 8px;border-right:1px solid #EDF0F4}'
@@ -6709,9 +6710,15 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
       var _trg={}, _trs=[]; grp.forEach(function(r){ var k=String(r.routeId||''); if(!_trg[k]){ _trg[k]=[]; _trs.push(k); } _trg[k].push(r); }); _trs.sort(_rcRouteCmp);
       /* §rcList2 (2026-12-05) · owner: "โครงสวยแล้ว ปรับดีไซน์ข้างใน" · หัวรายละเอียด = บล็อกสีชื่อเจ้า + ตัวเลขใหญ่แบบแถวทริปของ By trip + แถบความคืบหน้า + ปุ่ม */
       var _pct=_sg.length?Math.round(_nD*100/_sg.length):0;
+      var _b0=grp[0].bk, _isLa=(typeof laAgencyTabInner==='function') && (!_b0.agentId || _b0.agentId==='a_b2c') && /^love\s*andaman$/i.test(String(grp[0].d.agentName||'').trim());
       out+='<div class="rc-card rc-agc" data-ag="'+esc(key)+'"><div class="rc-agh rc-dh">'
-        +'<div class="rc-dhn" style="background:'+ac+';color:'+ink+(allSent?(';box-shadow:inset 0 0 0 3px '+_rcSentRing(invoice||allPaid)):'')+'" title="'+esc(grp[0].d.agentName)+'">'
-          +'<span class="n">'+esc(grp[0].d.agentName)+(allSent?(' '+TI_CHECK):'')+'</span><span class="p">'+esc(payChip)+'</span></div>'
+        /* §rcLaTab (2026-12-05) · owner ส่งภาพป้ายโลโก้ LOVE ANDAMAN "ขอดึง Card ที่เราทำมาใช้" · ใบขายเองใช้ป้ายกลางของระบบ (laAgencyTabInner §agTab) แทนบล็อกสี */
+        +(_isLa
+          ? ('<div class="rc-dhn rc-dhla" style="'+(allSent?('box-shadow:inset 0 0 0 3px '+_rcSentRing(invoice||allPaid)):'')+'" title="Love Andaman · B2C">'
+              +'<span class="la-agtab" style="display:flex;align-items:center;gap:10px;overflow:hidden">'+laAgencyTabInner(20,{tile:44})+'</span>'
+              +'<span class="p" style="color:#5B6072">'+esc(payChip)+(allSent?(' '+TI_CHECK):'')+'</span></div>')
+          : ('<div class="rc-dhn" style="background:'+ac+';color:'+ink+(allSent?(';box-shadow:inset 0 0 0 3px '+_rcSentRing(invoice||allPaid)):'')+'" title="'+esc(grp[0].d.agentName)+'">'
+              +'<span class="n">'+esc(grp[0].d.agentName)+(allSent?(' '+TI_CHECK):'')+'</span><span class="p">'+esc(payChip)+'</span></div>'))
         +'<div class="rc-dhs"><b>'+grp.length+'</b><i>Bookings</i></div>'
         +'<div class="rc-dhs"><b>'+pax+'</b><i>Pax</i></div>'
         +'<div class="rc-dhs"><b>'+trips+'</b><i>Trips</i></div>'
@@ -6742,7 +6749,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
         +'</table></div></div>';
       /* §rcList · แถวของเจ้านี้ในแถบซ้าย */
       var _it='<button class="rc-li'+(_agFin(key)?' fin':'')+'" data-ag="'+esc(key)+'" onclick="rcSelAgent(this.dataset.ag)" title="'+esc(grp[0].d.agentName)+'">'
-        +'<span class="rc-lic" style="border-left-color:'+ac+'"><b>'+esc(grp[0].d.agentName)+'</b>'
+        +'<span class="rc-lic" style="border-left-color:'+(_isLa?'#03114E':ac)+'">'+(_isLa?('<span class="la-agtab" style="display:flex;align-items:center;gap:7px;overflow:hidden;margin-bottom:2px">'+laAgencyTabInner(12,{tile:20,tag:false})+'</span>'):('<b>'+esc(grp[0].d.agentName)+'</b>'))
           +'<i>'+_sg.length+' ใบ &middot; '+pax+' pax'+(allSent?' &middot; ส่งใบแล้ว':'')+'</i></span>'
         +'<span class="rc-lin'+(_nD===_sg.length?' ok':(_nD?' pt':''))+'" title="ยืนยันแล้ว '+_nD+' จาก '+_sg.length+' ใบ">'+((allSent||_nD===_sg.length)?'&#10003; ':'')+_nD+'/'+_sg.length+'</span></button>';
       /* §rcB2 (2026-12-05) · owner: "แยก B2B กับ B2C อีกขั้น" · ชั้นบน B2B / B2C · ข้างในยังแบ่ง ยังไม่เสร็จ / เสร็จแล้ว เหมือนเดิม */
