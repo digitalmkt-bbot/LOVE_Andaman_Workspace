@@ -861,3 +861,10 @@ button.rep-tr:disabled{cursor:default}
   .st-lg b{grid-column:auto;font-size:18px}
   .rep-chart{padding:14px 12px 6px}
 }
+/* §agentRepRange · report date range: From / To fields and presets */
+.rep-range{display:flex;align-items:center;gap:8px}
+.rep-range .dfield{min-width:150px;padding:7px 12px 7px 40px}
+.rep-range .dfield b{font-size:14.5px}
+.rep-range .dfield::before{left:12px;width:18px;height:18px}
+.rep-pre{margin:-6px 0 18px}
+@media (max-width:640px){.rep-range{width:100%}.rep-range .dfield{flex:1;min-width:0;padding:7px 10px 7px 34px}.rep-range .dfield::before{left:10px;width:16px;height:16px}}
