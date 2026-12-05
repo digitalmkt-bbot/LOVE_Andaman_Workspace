@@ -5554,7 +5554,8 @@ function rcApplySearch(host){
   var ths=host.querySelectorAll('tr.rc-trh');
   for(var h=0;h<ths.length;h++){ var sb=ths[h].nextElementSibling, any=false;
     while(sb && !sb.classList.contains('rc-trh')){ if(sb.style.display!=='none'){ any=true; break; } sb=sb.nextElementSibling; }
-    ths[h].style.display=any?'':'none'; }
+    ths[h].style.display=any?'':'none';
+    var gp=ths[h].parentNode&&ths[h].parentNode.previousElementSibling; if(gp&&gp.classList&&gp.classList.contains('rc-gapb')) gp.style.display=any?'':'none'; }
   var cards=host.querySelectorAll('.rc-card'), hit={};
   for(var c=0;c<cards.length;c++){ var vis=cards[c].querySelector('tr[data-s]:not([style*="display: none"])'), ag=cards[c].getAttribute('data-ag');
     if(ag!=null && vis) hit[ag]=1;
@@ -6554,8 +6555,9 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     +'#reconfirm-host .rc-det tr.rc-trh td{padding:9px 12px;border-bottom:0;border-top:6px solid #fff}'
     +'#reconfirm-host .rc-det tbody.rc-trg:first-of-type tr.rc-trh td{border-top:0}'
     +'#reconfirm-host .rc-det tbody.rc-trg td:first-child{box-shadow:inset 6px 0 0 var(--tc,#000F4C);padding-left:12px !important}'
-    +'#reconfirm-host .rc-det tbody.rc-trg tr.rc-trh td{box-shadow:inset 6px 0 0 var(--tc,#000F4C),inset 0 6px 0 #fff;border-top:0;padding-top:15px}'
-    +'#reconfirm-host .rc-det tbody.rc-trg:first-of-type tr.rc-trh td{box-shadow:inset 6px 0 0 var(--tc,#000F4C);padding-top:9px}'
+    +'#reconfirm-host .rc-det tbody.rc-trg tr.rc-trh td{border-top:0}'
+    +'#reconfirm-host .rc-det tbody.rc-trg tr:last-child td{border-bottom:0}'
+    +'#reconfirm-host .rc-det tbody.rc-gapb td,#reconfirm-host .rc-det tbody.rc-gapb tr:hover td{height:14px;padding:0 !important;background:#F6F8FB;border:0;border-top:1px solid #E3E8EF;border-bottom:1px solid #E3E8EF}'
     +'#reconfirm-host .rc-trt{position:sticky;left:12px;font-size:14.5px;font-weight:800;white-space:nowrap}'
     +'#reconfirm-host .rc-trt em{font-style:normal;font-size:12px;font-weight:600}'
     +'#reconfirm-host .rc-det tbody tr.rc-alt:hover td{background:#EAF2FD}'
@@ -6718,7 +6720,8 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
         +_trs.map(function(rid){ var g=_trg[rid], d0=g[0].d, T=_rcSecTint(d0.progCol), px=g.reduce(function(s,r){ return s+(r.d.pax||0); },0);
             /* §rcTripTag2 · owner: "ให้เต็มแถวเลย ให้เหมือนกับใบที่เป็น sheet" · แถบสีโปรแกรมเต็มแถว ค่าสีเดียวกับ .sec ของใบ Sheet */
             /* §rcTripBar (2026-12-05) · owner: "แถบสี เอามาให้กรอบหน้า เอายาวมาทั้งกรอบเลย" · ขีดสีโปรแกรมด้านหน้ายาวตลอดทั้งกลุ่มทริป (หัวแถบ + ทุกแถว) · หนึ่ง tbody ต่อทริป */
-            return '<tbody class="rc-trg" style="--tc:'+T.bar+'"><tr class="rc-trh"><td colspan="'+colsA.length+'" style="background:'+T.bg+'"><span class="rc-trt" style="color:'+T.ink+'">'
+            /* §rcTripGap · owner: "ให้มีช่องว่างระหว่างเส้นทางเล็กน้อย" · แถวว่างสีพื้นหน้า คั่นก่อนทุกทริปยกเว้นทริปแรก */
+            return (rid!==_trs[0]?('<tbody class="rc-gapb"><tr><td colspan="'+colsA.length+'"></td></tr></tbody>'):'')+'<tbody class="rc-trg" style="--tc:'+T.bar+'"><tr class="rc-trh"><td colspan="'+colsA.length+'" style="background:'+T.bg+'"><span class="rc-trt" style="color:'+T.ink+'">'
               +esc(d0.prog)+' <em style="color:'+T.dim+'">&middot; '+g.length+' bookings &middot; '+px+' pax</em></span></td></tr>'
               +g.map(function(r){ return rowFor(r.d,colsA,r,key); }).join('')+'</tbody>'; }).join('')
         +'</table></div></div>';
