@@ -140,6 +140,14 @@ function bookingV2RenderTab2(){
       .filter(Boolean).join(' ').toLowerCase();
     return hay.indexOf(_btQ)>=0;
   };
+  /* §btQOnly (2026-12-05) · owner "ดูหน้าแสดงผลตอนกด เลข VC" · ค้นแล้วเจอ 1 ใบ แต่ยังเห็นแถวล็อกทุกเจ้า
+     และทริปที่ไม่มีใบตรงเลย (Total 0 pax) · ใบที่ตรงจมหาย · ตอนค้น ล็อกขึ้นเฉพาะเจ้าที่ชื่อตรงคำค้น
+     ทริปขึ้นเฉพาะที่มีใบหรือล็อกตรงคำค้น */
+  const _btLkQ = l => {
+    if(!_btQ) return true;
+    const nm=(typeof bookingV2LockHolderName==='function')?bookingV2LockHolderName(l):String((l&&l.holderId)||'');
+    return String(nm||'').toLowerCase().indexOf(_btQ)>=0;
+  };
   const _sv = (typeof bookingV2SalesView==='function') && bookingV2SalesView();   /* §salesHead */
   const rowsF = rowsPier.filter(r=>{
     if(famF && (bookingV2RouteFamily(r.routeId)?.id)!==famF) return false;
@@ -262,7 +270,7 @@ function bookingV2RenderTab2(){
      จึงดึงออกมาไว้ส่วนล่าง (_btOtherSection) แทนการดันเข้าการ์ดเรือที่เติมไม่ได้ */
   const _isLandRid = rid => (typeof laIsLandRoute==='function') && laIsLandRoute(rid);
   const _allRidsAll = (_sv && typeof bookingV2SalesFilterOn==='function' && bookingV2SalesFilterOn()) ? [...new Set([...Object.keys(groups), ...Object.keys(pendGroups)])]   /* §salesHead3 · filtered: only trips with a selected booking */
-    : [...new Set([...Object.keys(groups), ...Object.keys(pendGroups), ...lockRouteIds, ...reschedFromRouteIds, ...(_btQ?[]:deployRouteIds)])];   /* §btDeploy · ตอนค้นหา ไม่ดันทริปว่างขึ้นมา */
+    : [...new Set([...Object.keys(groups), ...Object.keys(pendGroups), ...(_btQ?lockRouteIds.filter(rid=>((typeof bookingV2LocksFor==='function')?bookingV2LocksFor(rid,date):[]).some(l=>!l.parentId&&_btLkQ(l)) || _btHoldsOf(rid).some(_btLkQ)):[...lockRouteIds, ...reschedFromRouteIds, ...deployRouteIds])])];   /* §btDeploy · ตอนค้นหา ไม่ดันทริปว่างขึ้นมา · §btQOnly ล็อก/ย้ายวันก็เช่นกัน */
   const _otherRids = _allRidsAll.filter(_isLandRid);
   const _allRids = _allRidsAll.filter(rid => !_isLandRid(rid));
   const _famMinTime = {};
@@ -1797,7 +1805,7 @@ function bookingV2RenderTab2(){
        ที่นั่งมาจากโควตาใคร ยังตามได้จากป้าย "จากล็อก" บนใบจองที่ดึงไปแล้ว
        กรองด้วยที่นั่งคงเหลือ ไม่ใช่สถานะ · ล็อกแบบช่วงที่หมดเฉพาะรอบนี้
        สถานะยังเป็น active อยู่ แต่วันนี้ไม่เหลือที่ ก็ต้องหายเหมือนกัน            */
-    const lkShow = (_sv && typeof bookingV2SalesLockOk==='function') ? trParents.filter(bookingV2SalesLockOk) : trParents;   /* §salesHead3 */
+    const lkShow = ((_sv && typeof bookingV2SalesLockOk==='function') ? trParents.filter(bookingV2SalesLockOk) : trParents).filter(_btLkQ);   /* §salesHead3 · §btQOnly */
     /* §bkLock · ล็อกเรือทั้งลำของทริปนี้ · คนละหน่วยกับ trLockedTotal จึงไม่บวกเข้าไป
        ของมันไม่ได้กันที่นั่งจากพูล มันเอาเรือออกจากพูล · ถ้าเอาความจุไปบวกใน
        trLockedTotal ป้าย "ล็อกเกิน X ที่" (§btLkOne) จะเด้งทั้งที่ไม่มีอะไรเกิน */
@@ -1976,7 +1984,7 @@ function bookingV2RenderTab2(){
        ความจุของเรือไม่ใช่ที่นั่งที่กันจากพูล · ใส่ตัวเลขลงคอลัมน์นั้นเมื่อไหร่
        คนอ่านจะบวกมันเข้ากับยอดที่นั่งทันที ซึ่งคือการนับซ้ำ · ชื่อลำกับความจุ
        ไปอยู่ช่องที่กว้างที่สุดแทน พร้อมคำว่า "ทั้งลำ" กำกับ                      */
-    const boatLockRows = trBoatLk.map(l=>{
+    const boatLockRows = trBoatLk.filter(_btLkQ).map(l=>{   /* §btQOnly */
       const _c   = (typeof bookingV2LockHolderColor==='function') ? bookingV2LockHolderColor(l) : '#9C9C95';
       const _ink = (typeof bookingV2ContrastInk==='function') ? bookingV2ContrastInk(_c) : '#fff';
       const _ci  = (typeof laInk==='function') ? laInk(_c) : _c;
