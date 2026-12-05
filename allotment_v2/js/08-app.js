@@ -5685,7 +5685,9 @@ function rcColorPanel(ev){ if(ev&&ev.stopPropagation) ev.stopPropagation(); rcSt
 }
 function _rcYMD(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 /* §rcPick · เปลี่ยนวันแล้วล้างที่ติ๊กไว้ · ของเมื่อวานไม่ควรตามมาวันนี้ */
-function rcDateShift(n){ if(!_rcDate)_rcDate=_rcYMD(new Date()); var d=new Date(_rcDate+'T00:00:00'); d.setDate(d.getDate()+n); _rcDate=_rcYMD(d); _rcPick={}; _rcSel=null; renderReconfirm(); }
+/* §rcTomorrow (2026-12-05) · owner: "ตั้ง default เป็นวันถัดไป เพราะเราทำงานบุคกิ้งวันถัดไป" · เปิดหน้าครั้งแรก = พรุ่งนี้ · ปุ่ม Today ยังไปวันนี้ */
+function _rcDefaultDate(){ var d=new Date(); d.setDate(d.getDate()+1); return _rcYMD(d); }
+function rcDateShift(n){ if(!_rcDate)_rcDate=_rcDefaultDate(); var d=new Date(_rcDate+'T00:00:00'); d.setDate(d.getDate()+n); _rcDate=_rcYMD(d); _rcPick={}; _rcSel=null; renderReconfirm(); }
 function rcToday(){ _rcDate=_rcYMD(new Date()); _rcPick={}; _rcSel=null; renderReconfirm(); }
 function rcSetDate(ds){ if(!ds) return; _rcDate=ds; _rcPick={}; _rcSel=null; renderReconfirm(); }     /* §laDatePick */
 /* ══ §laDatePick · ปฏิทินเลือกวันของแถบวันที่ · ใช้ร่วมกันทุกหน้า ══════ */
@@ -5997,7 +5999,7 @@ function _rcSecTint(hex){
 }
 function rcSheet(key){   // printable per-agent re-confirmation sheet
   var esc=function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
-  var date=_rcDate||_rcYMD(new Date());
+  var date=_rcDate||_rcDefaultDate();
   var rows=_rcActiveRows(date).filter(function(r){ return _rcAgentKey(r.bk)===key; });
   if(!rows.length){ alert('No bookings for this agent on this day'); return; }
   /* §rcPick · ติ๊กไว้กี่รายการก็ออกเฉพาะเท่านั้น · ไม่ติ๊กเลย = ทั้งเอเย่นต์เหมือนเดิม */
@@ -6253,7 +6255,7 @@ var TI_CIRCLE =_TICO('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16
 var TI_CLOCK  =_TICO('<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>', 13);
 function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); if(!host)return;
   var esc=function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
-  if(!_rcDate)_rcDate=_rcYMD(new Date());
+  if(!_rcDate)_rcDate=_rcDefaultDate();
   var date=_rcDate, rows=_rcActiveRows(date);
   rows.forEach(function(r){ r.d=_rcRowData(r); });
   /* §rcFlow · ยอดบนหัวนับจากทุกแถวในโซนที่เลือก (scope) · ตัวกรองสถานะแค่ซ่อนแถวที่วาด */
