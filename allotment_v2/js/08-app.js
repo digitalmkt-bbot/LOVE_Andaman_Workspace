@@ -5520,6 +5520,9 @@ function _rcTimeKey(v){ var m=/(\d{1,2})\s*[:.]\s*(\d{2})/.exec(String(v||'')); 
   var h=+m[1], mi=+m[2]; if(/p\.?\s*m/i.test(String(v)) && h<12) h+=12; return h*60+mi; }
 /* §rcZoneSort (2026-12-05) · owner: "ต้องปรับการเรียงให้ด้วย รับ Phuket Khaolak และ Own" · เรียงแถวตามโซนรับก่อน แล้วค่อยเวลา */
 var _RC_ZRANK={PK:0,KL:1,RN:2,self:3};
+/* §rcProgOrder (2026-12-05) · owner: "ควรเรียงโปรแกรม ตามลำดับ ที่เราวางไว้ใน Program" · ลำดับเดียวกับหน้า Program (ลำดับใน ROUTES) · ไม่รู้จัก = ไว้ท้าย */
+function _rcRouteCmp(a,b){ var R=(typeof ROUTES!=='undefined')?ROUTES:[], f=function(id){ for(var i=0;i<R.length;i++){ if(String(R[i].id)===String(id)) return i; } return 9999; };
+  return (f(a)-f(b)) || String(a).localeCompare(String(b)); }
 function _rcZoneTimeCmp(a,b){ return (_RC_ZRANK[_rcZoneOf(a.bk,a.t)]-_RC_ZRANK[_rcZoneOf(b.bk,b.t)]) || _rcTimeCmp(a.d.time,b.d.time); }
 function _rcTimeCmp(a,b){ return (_rcTimeKey(a)-_rcTimeKey(b)) || String(a).localeCompare(String(b)); }
 /* ══ §rcSearch (2026-10-14) · owner "เพิ่มช่องค้นหาให้ด้วย" ═══════════════════════════════
@@ -6006,7 +6009,7 @@ function rcSheet(key){   // printable per-agent re-confirmation sheet
   var dWk=dObj.toLocaleDateString('en-GB',{weekday:'long'}), dDt=dObj.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
   var _gn=new Date(), _p2=function(n){ return (n<10?'0':'')+n; };
   var genTxt='Generated '+_gn.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' '+_p2(_gn.getHours())+':'+_p2(_gn.getMinutes())+' &middot; LOVE Andaman';
-  Object.keys(byRoute).forEach(function(rid){ var grp=byRoute[rid].slice().sort(function(a,b){ return String(a.d.time).localeCompare(String(b.d.time)); });
+  Object.keys(byRoute).sort(_rcRouteCmp).forEach(function(rid){ var grp=byRoute[rid].slice().sort(function(a,b){ return String(a.d.time).localeCompare(String(b.d.time)); });
     var route=(typeof ROUTES!=='undefined')?ROUTES.find(function(x){return x.id===rid;}):null; var nm=(route&&route.name)||rid;
     var tpax=grp.reduce(function(s,r){return s+r.d.pax;},0);
     var rws=grp.map(function(r,i){ var d=r.d;
@@ -6617,7 +6620,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
   var _list=null, _listF='';
   if(_rcView==='trip'){
     var colsT=_rcCols(true);
-    Object.keys(byRoute).forEach(function(rid){ var grp=byRoute[rid].slice();
+    Object.keys(byRoute).sort(_rcRouteCmp).forEach(function(rid){ var grp=byRoute[rid].slice();
       grp.sort(function(a,b){ return (a.d.agentName||'').localeCompare(b.d.agentName||'')||_rcTimeCmp(a.d.time,b.d.time); });
       var route=(typeof ROUTES!=='undefined')?ROUTES.find(function(x){return x.id===rid;}):null; var nm=(route&&route.name)||rid;
       var gpax=grp.reduce(function(s,r){return s+r.d.pax;},0);
@@ -6671,7 +6674,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
       /* §rcSkin · rc-agh = หัวการ์ดที่ตรึงไว้ · ปุ่มของเจ้านี้จะอยู่ในจอตลอด */
       /* §rcSkin · rc-agh = หัวการ์ดที่ตรึงไว้ · ปุ่มของเจ้านี้จะอยู่ในจอตลอด */
       /* §rcTripTag (2026-12-05) · owner: "ขึ้นป้ายทริปก่อน แล้วก็รายละเอียด จะได้ไม่กินพื้นที่" · ป้ายทริปคั่นหัวกลุ่ม แทนคอลัมน์ Program ในทุกแถว */
-      var _trg={}, _trs=[]; grp.forEach(function(r){ var k=String(r.routeId||''); if(!_trg[k]){ _trg[k]=[]; _trs.push(k); } _trg[k].push(r); });
+      var _trg={}, _trs=[]; grp.forEach(function(r){ var k=String(r.routeId||''); if(!_trg[k]){ _trg[k]=[]; _trs.push(k); } _trg[k].push(r); }); _trs.sort(_rcRouteCmp);
       /* §rcList2 (2026-12-05) · owner: "โครงสวยแล้ว ปรับดีไซน์ข้างใน" · หัวรายละเอียด = บล็อกสีชื่อเจ้า + ตัวเลขใหญ่แบบแถวทริปของ By trip + แถบความคืบหน้า + ปุ่ม */
       var _pct=_sg.length?Math.round(_nD*100/_sg.length):0;
       out+='<div class="rc-card rc-agc" data-ag="'+esc(key)+'"><div class="rc-agh rc-dh">'
