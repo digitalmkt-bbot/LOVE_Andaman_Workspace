@@ -6718,7 +6718,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
       var _trg={}, _trs=[]; grp.forEach(function(r){ var k=String(r.routeId||''); if(!_trg[k]){ _trg[k]=[]; _trs.push(k); } _trg[k].push(r); }); _trs.sort(_rcRouteCmp);
       /* §rcList2 (2026-12-05) · owner: "โครงสวยแล้ว ปรับดีไซน์ข้างใน" · หัวรายละเอียด = บล็อกสีชื่อเจ้า + ตัวเลขใหญ่แบบแถวทริปของ By trip + แถบความคืบหน้า + ปุ่ม */
       var _pct=_sg.length?Math.round(_nD*100/_sg.length):0;
-      var _b0=grp[0].bk, _isLa=(typeof laAgencyTabInner==='function') && (typeof LA_LOGO_TAB!=='undefined') && (!_b0.agentId || _b0.agentId==='a_b2c') && /^love\s*andaman$/i.test(String(grp[0].d.agentName||'').trim());
+      var _b0=grp[0].bk, _isLa=(typeof laAgencyTabInner==='function') && (typeof LA_LOGO_TAB!=='undefined') && (_b0.agentId==='a_b2c' || /^(lg_)?b2c_/.test(String(_b0.id||'')) || (!_b0.agentId && /^(love\s*andaman|b2c)$/i.test(String(grp[0].d.agentName||'').trim())));   /* §rcLaTab2 · login ที่มองไม่เห็นรายชื่อเอเย่นต์ (เช่นท่าเรือ) ได้ชื่อใบขายเองเป็น "B2C" · ต้องขึ้นป้ายเดียวกัน */
       out+='<div class="rc-card rc-agc" data-ag="'+esc(key)+'"><div class="rc-agh rc-dh">'
         /* §rcLaTab (2026-12-05) · owner ส่งภาพป้ายโลโก้ LOVE ANDAMAN "ขอดึง Card ที่เราทำมาใช้" · ใบขายเองใช้ป้ายกลางของระบบ (laAgencyTabInner §agTab) แทนบล็อกสี */
         +(_isLa
