@@ -6552,7 +6552,10 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     +'#reconfirm-host table.rc-fit td button+span{display:block;margin:3px 0 0 2px !important;white-space:normal !important}'
     +'#reconfirm-host table.rc-fit tr.rc-trh td{padding-left:12px !important}'
     +'#reconfirm-host .rc-det tr.rc-trh td{padding:9px 12px;border-bottom:0;border-top:6px solid #fff}'
-    +'#reconfirm-host .rc-det tbody tr.rc-trh:first-child td{border-top:0}'
+    +'#reconfirm-host .rc-det tbody.rc-trg:first-of-type tr.rc-trh td{border-top:0}'
+    +'#reconfirm-host .rc-det tbody.rc-trg td:first-child{box-shadow:inset 6px 0 0 var(--tc,#000F4C);padding-left:12px !important}'
+    +'#reconfirm-host .rc-det tbody.rc-trg tr.rc-trh td{box-shadow:inset 6px 0 0 var(--tc,#000F4C),inset 0 6px 0 #fff;border-top:0;padding-top:15px}'
+    +'#reconfirm-host .rc-det tbody.rc-trg:first-of-type tr.rc-trh td{box-shadow:inset 6px 0 0 var(--tc,#000F4C);padding-top:9px}'
     +'#reconfirm-host .rc-trt{position:sticky;left:12px;font-size:14.5px;font-weight:800;white-space:nowrap}'
     +'#reconfirm-host .rc-trt em{font-style:normal;font-size:12px;font-weight:600}'
     +'#reconfirm-host .rc-det tbody tr.rc-alt:hover td{background:#EAF2FD}'
@@ -6711,13 +6714,14 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
             +'title="ออกใบทุกรายการของเอเย่นต์นี้ · ติ๊กช่องหน้าแถวเพื่อเลือกเฉพาะบางรายการ" '
             +'style="border:1px solid #E1DED6;background:#fff;border-radius:8px;padding:5px 12px;font-size:12px;color:#1683C7;font-weight:600">Sheet</button>'+btn+'</div></div>'
         +'</div>'
-        +'<div class="rc-scroll">'+_rcTableHead(colsA)+'<tbody>'
+        +'<div class="rc-scroll">'+_rcTableHead(colsA)
         +_trs.map(function(rid){ var g=_trg[rid], d0=g[0].d, T=_rcSecTint(d0.progCol), px=g.reduce(function(s,r){ return s+(r.d.pax||0); },0);
             /* §rcTripTag2 · owner: "ให้เต็มแถวเลย ให้เหมือนกับใบที่เป็น sheet" · แถบสีโปรแกรมเต็มแถว ค่าสีเดียวกับ .sec ของใบ Sheet */
-            return '<tr class="rc-trh"><td colspan="'+colsA.length+'" style="background:'+T.bg+';border-left:6px solid '+T.bar+'"><span class="rc-trt" style="color:'+T.ink+'">'
+            /* §rcTripBar (2026-12-05) · owner: "แถบสี เอามาให้กรอบหน้า เอายาวมาทั้งกรอบเลย" · ขีดสีโปรแกรมด้านหน้ายาวตลอดทั้งกลุ่มทริป (หัวแถบ + ทุกแถว) · หนึ่ง tbody ต่อทริป */
+            return '<tbody class="rc-trg" style="--tc:'+T.bar+'"><tr class="rc-trh"><td colspan="'+colsA.length+'" style="background:'+T.bg+'"><span class="rc-trt" style="color:'+T.ink+'">'
               +esc(d0.prog)+' <em style="color:'+T.dim+'">&middot; '+g.length+' bookings &middot; '+px+' pax</em></span></td></tr>'
-              +g.map(function(r){ return rowFor(r.d,colsA,r,key); }).join(''); }).join('')
-        +'</tbody></table></div></div>';
+              +g.map(function(r){ return rowFor(r.d,colsA,r,key); }).join('')+'</tbody>'; }).join('')
+        +'</table></div></div>';
       /* §rcList · แถวของเจ้านี้ในแถบซ้าย */
       var _it='<button class="rc-li'+(_agFin(key)?' fin':'')+'" data-ag="'+esc(key)+'" onclick="rcSelAgent(this.dataset.ag)" title="'+esc(grp[0].d.agentName)+'">'
         +'<span class="rc-lic" style="border-left-color:'+ac+'"><b>'+esc(grp[0].d.agentName)+'</b>'
