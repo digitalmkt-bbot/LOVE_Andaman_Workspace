@@ -103,12 +103,16 @@
     var P = previewOf(pckDate(), boatOfRows(rows)); if(!P || !Array.isArray(P.allergies)) return undefined;
     return P.allergies.map(function(x){ return { name: x.name, qty: +x.qty || 0 }; });
   });
+  /* §slipMealOut (2026-12-06) · "กดไม่ทานอาหารแล้ว แต่ในใบงานร้านอาหารก็ยังขึ้นชื่อ" (Andaman Ryder, Andrei 1 pax):
+     the server marks a group set to ไม่ทาน with include 'out' on a normal (not overnight) line too, but every normal line was
+     read as 'in', so the slip listed the group as eating and its Total (48) did not match the kitchen card (47). A normal
+     line now keeps 'out', and the slip shows it as the grey "ไม่รวมอาหาร" row, outside the Total, as legacy drew it. */
   wrap('mvLunchRows', function(orig, a){
     var date = a[0], bid = a[1], P = previewOf(date, bid); if(!P || !Array.isArray(P.requests)) return undefined;
     return P.requests.map(function(r){
       var b = localBooking(r.booking_id), t = b && typeof g('ckTripOn') === 'function' ? window.ckTripOn(b, date) : null;
       return { lead: String(r.lead || '—'), ad: +r.adults || 0, chd: +r.children || 0, inf: +r.infants || 0, foc: +r.foc || 0, sr: String(r.request || ''),
-        ovn: !!r.overnight, inc: r.overnight ? (r.include === 'in' || r.include === 'out' ? r.include : '') : 'in', bkId: b ? b.id : r.booking_id,
+        ovn: !!r.overnight, inc: r.overnight ? (r.include === 'in' || r.include === 'out' ? r.include : '') : (r.include === 'out' ? 'out' : 'in'), bkId: b ? b.id : r.booking_id,
         outDate: (r.overnight && b && t && typeof g('_ovnOutDate') === 'function') ? window._ovnOutDate(b, t) : '' };
     });
   });

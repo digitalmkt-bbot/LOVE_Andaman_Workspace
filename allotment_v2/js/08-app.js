@@ -23435,7 +23435,8 @@ function mvOrderSlip(date, bid, V, rid){
   var nCrew=(J.cap?1:0)+(J.asst?1:0)+((J.crew||[]).filter(Boolean).length);
   var rows=mvLunchRows(date,bid);
   var T={ad:0,chd:0,inf:0,foc:0};
-  rows.forEach(function(r){ T.ad+=r.ad; T.chd+=r.chd; T.inf+=r.inf; T.foc+=r.foc; });
+  rows.forEach(function(r){ T.ad+=r.ad; T.chd+=r.chd; T.inf+=r.inf;
+    if(r.ovn ? r.inc==='in' : r.inc!=='out') T.foc+=r.foc; });   /* §slipMealOut · FOC note counts only groups that eat */
 
   var css='@page{size:A4 portrait;margin:9mm}'
    /* สีบนใบนี้เป็นข้อมูล · เขียวคือแถวที่ครัวต้องทำต่างจากคนอื่น ตัดสีทิ้งแล้วหาไม่เจอ */
