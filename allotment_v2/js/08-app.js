@@ -21279,6 +21279,11 @@ function pckGuideJobCss(){ return '<style>'
   +'.gvan{font-weight:700;font-size:13px}'
   +'.gmeta{font-size:11.5px;color:#374151}.gmeta b{font-family:"DM Mono",monospace}'
   +'.gtot{float:right;font-size:12px;font-weight:700}'
+  +'body:not(.v3) .g3v{display:none!important}'
+  +'.tools .vsw{display:flex;border:1px solid #d1d5db;border-radius:9px;overflow:hidden;margin-left:14px}'
+  +'.tools .vsw button{margin:0;background:#fff;color:#374151;border-radius:0;padding:7px 13px;font:600 12px inherit}'
+  +'.tools .vsw button.on{background:#111827;color:#fff}'
+
   +'.gjoin{display:inline-block;border:1.5px solid;border-radius:4px;padding:0 8px;font-size:10.5px;font-weight:700;margin-left:7px;white-space:nowrap}'
   +'.gjoin.alt{border-style:dashed}'
   /* §gvanHead · ป้ายบอกว่ากลุ่มรถนี้มีใบที่แยกขึ้นหลายคัน */
@@ -21354,7 +21359,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
   /* §crewPaper · ไกด์และทีมเรือของลำนี้วันนี้ · มาจากใบสั่งงานมัคคุเทศก์และใบงานเรือ
      ของเดิมหัวใบเว้นเส้นประให้เขียนชื่อไกด์เอง ทั้งที่จ่ายไกด์ลงลำไว้ในระบบแล้ว
      ยังไม่จ่าย/ยังไม่จัด = คงเส้นประไว้เหมือนเดิม ไม่ได้บังคับให้ต้องมีในระบบก่อนถึงพิมพ์ได้ */
-  var _gdN='', _islTxt='', _crewTxt='';
+  var _gdN='', _islTxt='', _crewTxt='', _gd3=[];
   try{
     /* §gdRole · เฉพาะไกด์/ไกด์ฝึกหัดขึ้นช่อง "ไกด์" · นักศึกษาฝึกงาน/สต๊าฟไปรวมกับ ผช.ไกด์
        กติกาเดียวกับใบสั่งงานมัคคุเทศก์ · สองใบที่พิมพ์วันเดียวกันจะได้ไม่แบ่งคนคนละแบบ */
@@ -21365,7 +21370,26 @@ function pckGuideJobSheet(bid, date, rows, vd){
     _islTxt=_GF.filter(function(x){ return !x.guide; }).map(function(x){ return x.name; })
             .concat((_C&&_C.island)||[]).filter(Boolean).join(' · ');
     _crewTxt=(typeof pjCrewLine==='function')?pjCrewLine(date,bid):'';
+    /* §gj3Lang (2026-12-06) · owner: "ไกด์ภาษาที่ 3 ในใบงานเรือ เอาไปวางในใบงานไกด์ด้วย โดยไปอยู่ที่ Own Transportation"
+       ไกด์ภาษาที่ 3 = ไกด์ที่มีภาษาอื่นนอกจาก EN/TH ในทะเบียน · กติกาเดียวกับ pxGuideWork (Trip P&L) */
+    _gd3=_GF.filter(function(x){ return x.guide; }).map(function(x){
+      return { name:x.name||'', langs:(x.langs||[]).filter(function(l){ return l && l!=='EN' && l!=='TH'; }) };
+    }).filter(function(x){ return x.name && x.langs.length; });
   }catch(_){}
+  /* §gj3Ver · owner 10:34 "ทำอีก Version" · ใบเดิมไม่เปลี่ยน · แถวนี้ขึ้นเฉพาะฉบับ "ไกด์ภาษาที่ 3" (body.v3)
+     §gj3Row · owner 10:52 "เพิ่มอีกบรรทัด ต่อแถว ลค เลย ให้เหมือนเป็น 1 ในรายละเอียดของ ลค"
+     = แถวหน้าตาเดียวกับแถวลูกค้า ต่อท้ายกลุ่มมาเอง · ช่องชื่อ = ชื่อไกด์ · ช่องไกด์ = ป้ายภาษา · ไม่นับยอด */
+  var _gd3Rows=function(){ return _gd3.map(function(x){
+      var bd=pckGuideBadge(x.langs);
+      return '<tr class="g3v g3r"><td><span class="ck"></span></td><td><span class="vc">&mdash;</span></td>'
+        +'<td class="nmc"><b>'+e(x.name)+'</b></td>'
+        /* §gj3Row · owner 10:54 "ใส่จำนวนให้ด้วย ตัดคำว่าไกด์ภาษาที่ 3 ออก" · 1 คน ช่อง FOC แบบแถว Oleg ที่ owner ส่งมา */
+        +'<td class="num z">0</td><td class="num z">0</td><td class="num z">0</td><td class="num">1</td>'
+        +'<td class="pk">ท่าเรือ'+(showLang?'':(' '+bd))+'</td>'
+        +(showSvc?'<td><span class="dash">&mdash;</span></td>':'')
+        +(showLang?('<td class="lgc">'+bd+'</td>'):'')
+        +'<td class="nt"><span class="dash">&mdash;</span></td></tr>';
+    }).join(''); };
   // §svcLegend · คำอธิบายสัญลักษณ์ต้องมาจากใบนี้ ไม่ใช่พิมพ์ตายตัว
   //   ใบที่มีแต่ Longtail ไม่ได้ใช้ + / ⬆ / * เลย · อธิบายไปก็ทำให้คนไล่หาของที่ไม่มี
   var _svcN=0, _svcP=0, _svcU=0, _svcS=0;
@@ -21530,8 +21554,16 @@ function pckGuideJobSheet(bid, date, rows, vd){
   var body='';
   if(_ntCommon.length) body+='<tr class="cnrow"><td colspan="'+(10+(showSvc?1:0)+(showLang?1:0))+'"><div class="cnh">หมายเหตุที่ซ้ำกันหลายใบ · แถวที่เกี่ยวข้องมีป้าย “หมายเหตุรวม”</div>'
     +_ntCommon.map(function(c,i){ return '<div class="cni"><span class="ntref">หมายเหตุรวม '+(i+1)+'</span><span class="cnt">'+e(c.t)+'</span><span class="cnn">'+c.n+' ใบ</span></div>'; }).join('')+'</td></tr>';   /* §gNoteDup */
+  var _g3Done=false;
   ['PK','KL','OWN','NOVAN'].forEach(function(zk){
-    var zr=rows.filter(function(r){ return r.arr===zk && !r._ovnBack; }); if(!zr.length) return;
+    var zr=rows.filter(function(r){ return r.arr===zk && !r._ovnBack; });
+    /* §gj3Lang · ไม่มีใบมาเอง แต่มีไกด์ภาษาที่ 3 · ยังขึ้นหัวกลุ่ม Own Transportation ให้เห็นชื่อ */
+    if(!zr.length && zk==='OWN' && _gd3.length){
+      _g3Done=true;
+      body+='<tr class="grp g3v"><td colspan="'+(10+(showSvc?1:0)+(showLang?1:0))+'">'
+        +'<span class="gvan">มาเอง / เอเย่นต์ส่งเอง</span> <span class="gmeta">ไม่มีใบมาเอง</span></td></tr>'+_gd3Rows();
+    }
+    if(!zr.length) return;
     var vgs={}, vord=[];
     zr.forEach(function(r){
       var vk=ckGroupVanId(r)||'__own';   /* §gvanSplit */
@@ -21564,7 +21596,9 @@ function pckGuideJobSheet(bid, date, rows, vd){
       }
       body+='<tr class="grp"><td colspan="'+(10+(showSvc?1:0)+(showLang?1:0))+'">'+head+'</td></tr>';
       vg.rows.forEach(function(r){ body+=rowHtml(r); });
+      if(zk==='OWN' && !vg.vid && !_g3Done && _gd3.length){ body+=_gd3Rows(); _g3Done=true; }   /* §gj3Row */
     });
+    if(zk==='OWN' && !_g3Done && _gd3.length){ body+=_gd3Rows(); _g3Done=true; }   /* §gj3Row · กลุ่มมาเองที่มีรถ */
   });
   // §ovnBack · กลุ่มสุดท้ายของใบ = คนที่ต้องไปรับกลับจากเกาะ
   //   วางท้ายใบเพราะไกด์เช็คตามลำดับงาน (รับที่โรงแรม → ออกเรือ → แวะรับกลับ)
@@ -22552,6 +22586,8 @@ function pckGuideJobOrder(bid){
     +'<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500;700&display=swap" rel="stylesheet">'
     +pckGuideJobCss()+'</head><body>'
     +'<div class="tools"><b>ใบงานไกด์</b><span class="h">'+e(title)+' · A4 แนวนอน · 1 ลำ = 1 ใบ</span>'
+    /* §gj3Ver · สลับฉบับในหน้าต่างพิมพ์ · จำฉบับล่าสุดไว้ในเครื่อง */
+    +'<span class="vsw"><button id="gjv1" onclick="gjVer(0)">ฉบับปกติ</button><button id="gjv3" onclick="gjVer(1)">ฉบับไกด์ภาษาที่ 3</button></span>'
     +'<button onclick="window.print()">พิมพ์ / บันทึก PDF</button></div>'
     +sheets
     // §onePage · ตาข่ายสุดท้าย · วัดจริงหลังเรนเดอร์ ถ้าตารางยังล้นกรอบค่อยย่อทั้งใบ
@@ -22562,6 +22598,10 @@ function pckGuideJobOrder(bid){
     // §autoFit · หาระดับที่ "ใหญ่ที่สุดที่ยังพอดีหน้า" ด้วยการวัดจริง ไม่ใช่การเดา
     // ไล่ d1 → d4 หยุดทันทีที่ตารางไม่ล้นกรอบ · ถ้า d4 ยังล้นค่อยย่อตารางเป็นทางสุดท้าย
     // (ห้ามย่อทั้งใบ เพราะจะย่อกรอบลงไปด้วย สัดส่วนเท่าเดิม แก้อะไรไม่ได้)
+    +'<script>function gjVer(on){document.body.classList.toggle("v3",!!on);'
+    +'document.getElementById("gjv1").className=on?"":"on";document.getElementById("gjv3").className=on?"on":"";'
+    +'try{localStorage.setItem("gj_ver",on?"3":"1");}catch(_){} if(window.gjFit) window.gjFit();}'
+    +'(function(){var v=0;try{v=(localStorage.getItem("gj_ver")==="3")?1:0;}catch(_){} gjVer(v);})();<\/script>'
     +'<script>(function(){var T=["d1","d2"];function fit(){'   /* §guideBig · ไม่ย่อต่ำกว่า d2 · ล้นก็ให้ไปหน้า 2 */
     +'Array.prototype.forEach.call(document.querySelectorAll(".sheet"),function(el){'
     +'var tw=el.querySelector(".tw"), tb=tw&&tw.querySelector("table"); if(!tb) return;'
@@ -22587,7 +22627,7 @@ function pckGuideJobOrder(bid){
     +'var ex=Math.floor(sl/rn/2); if(ex>7) ex=7;'
     +'if(ex>0){ Array.prototype.forEach.call(TD,function(c){ c.style.paddingTop=ex+"px"; c.style.paddingBottom=ex+"px"; }); }'
     +'});}'
-    +'setTimeout(fit,60); window.addEventListener("load",function(){setTimeout(fit,40);});'
+    +'window.gjFit=fit; setTimeout(fit,60); window.addEventListener("load",function(){setTimeout(fit,40);});'
     +'if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){setTimeout(fit,20);});}'
     +'window.addEventListener("beforeprint",fit);})();<\/script>'
     +'</body></html>';
