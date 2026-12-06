@@ -670,8 +670,11 @@
 
   // ── 4 · lead guest ──
   $('nat-list').innerHTML = NATIONS.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
-  ['f-hotel', 'f-room', 'f-lead', 'f-nat', 'f-phone', 'f-email', 'g-en', 'g-ru', 'g-zh', 'g-other', 'f-voucher', 'f-notes'].forEach(function (id) {
+  ['f-hotel', 'f-room', 'f-lead', 'f-nat', 'f-phone', 'f-email', 'g-en', 'g-ru', 'g-zh', 'g-other-on', 'g-other', 'f-voucher', 'f-notes'].forEach(function (id) {
     $(id).addEventListener('input', function () { if (S.done) { S.done = null; } renderSummary(); });
+  });
+  ['g-en', 'g-ru', 'g-zh', 'g-other-on'].forEach(function (id) {
+    $(id).addEventListener('change', function () { $('g-other').disabled = !$('g-other-on').checked; });
   });
   // §agentCot · cash on tour: the guest pays this at the pier; the server fixes THB and "deduct from the agent's invoice".
   $('cot-on').addEventListener('change', function () { $('cot-box').hidden = !this.checked; if (S.done) S.done = null; renderSummary(); });
@@ -690,7 +693,8 @@
     var body = { trips: [trip] };
     var put = function (k, v) { v = (v || '').trim(); if (v) body[k] = v; };
     put('lead_pax', $('f-lead').value); put('lead_nationality', $('f-nat').value); put('lead_phone', $('f-phone').value); put('lead_email', $('f-email').value);
-    put('voucher_ref', $('f-voucher').value); put('notes', $('f-notes').value); put('guide_other_lang', $('g-other').value);
+    put('voucher_ref', $('f-voucher').value); put('notes', $('f-notes').value);
+    if ($('g-other-on').checked) put('guide_other_lang', $('g-other').value);
     body.guide_english = $('g-en').checked; body.guide_russian = $('g-ru').checked; body.guide_chinese = $('g-zh').checked;
     if (S.mode === 'hotel') { put('pickup_area_id', $('f-area').value); put('hotel_name', $('f-hotel').value); put('room_number', $('f-room').value); }
     var cot = cotAmount();
@@ -705,7 +709,7 @@
     if (S.mode === 'hotel' && (!$('f-area').value || !$('f-hotel').value.trim())) add('m_hotel', 3);
     if (!$('f-lead').value.trim()) add('m_lead', 4);
     if (!$('f-nat').value.trim()) add('m_nat', 4);
-    if (!($('g-en').checked || $('g-ru').checked || $('g-zh').checked || $('g-other').value.trim())) add('m_guide', 4);
+    if (!($('g-en').checked || $('g-ru').checked || $('g-zh').checked || ($('g-other-on').checked && $('g-other').value.trim()))) add('m_guide', 4);
     var cot = cotAmount();
     if (cot !== null && !(cot > 0)) add('m_cot', 4);
     // §agentCotIndependent · collection instructions are independent of the server's net price.

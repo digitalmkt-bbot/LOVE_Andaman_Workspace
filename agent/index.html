@@ -125,10 +125,11 @@
             <div class="field">
               <span class="lbl" data-t="f_guide">Guide language *</span>
               <div class="checks">
-                <label class="chk"><input type="checkbox" id="g-en" checked><span data-t="g_en">English</span></label>
-                <label class="chk"><input type="checkbox" id="g-ru"><span data-t="g_ru">Russian</span></label>
-                <label class="chk"><input type="checkbox" id="g-zh"><span data-t="g_zh">Chinese</span></label>
-                <input id="g-other" maxlength="60" data-tp="ph_other" placeholder="Other language">
+                <label class="chk"><input type="radio" name="guide-language" id="g-en" checked><span data-t="g_en">English</span></label>
+                <label class="chk"><input type="radio" name="guide-language" id="g-ru"><span data-t="g_ru">Russian</span></label>
+                <label class="chk"><input type="radio" name="guide-language" id="g-zh"><span data-t="g_zh">Chinese</span></label>
+                <label class="chk"><input type="radio" name="guide-language" id="g-other-on"><span data-t="ph_other">Other language</span></label>
+                <input id="g-other" maxlength="60" data-tp="ph_other" placeholder="Other language" aria-label="Other guide language" disabled>
               </div>
             </div>
             <div class="grid2">
@@ -186,6 +187,6 @@
 
 <datalist id="nat-list"></datalist>
 <script src="voucher.js?v=1"></script>
-<script src="agent.js?v=dash3"></script>
+<script src="agent.js?v=guide-radio1"></script>
 </body>
 </html>
