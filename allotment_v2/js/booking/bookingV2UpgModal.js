@@ -19,20 +19,23 @@ function bookingV2UpgModal(){
   var K=U.kind||'', C=_UPG_C[K]||['#14233F','#EEF0F4','#14233F'];
   var fromPier=bkUpgPierOf(U.from), pnm=function(p){ return (typeof laPierName==='function')?laPierName(p):p; };
   var dep=function(rid){ return (typeof pckDepOf==='function')?pckDepOf(rid):''; };
+  /* §upgColor (2026-12-06) · owner: "เส้นทางที่เปลี่ยน ควรขึ้นสีประจำของแต่ละเส้นทาง" · สีจาก routes.color ในแคตตาล็อก */
+  var _upgRc=function(rid){ var r=(typeof getRoute==='function')?getRoute(rid):null, c=r&&String(r.color||''); return /^#[0-9a-fA-F]{3,8}$/.test(c||'')?c:'#8A9099'; };
+  var dot=function(c,sz){ return '<span aria-hidden="true" style="display:inline-block;width:'+(sz||9)+'px;height:'+(sz||9)+'px;border-radius:50%;background:'+c+';flex:none"></span>'; };
   var step=function(n,ttl,sub,on){ return '<div style="display:flex;align-items:baseline;gap:8px;opacity:'+(on?'1':'.4')+'"><span style="width:20px;height:20px;border-radius:50%;background:'+INK+';color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none">'+n+'</span><b style="font-size:14.5px;color:'+INK+'">'+e(ttl)+'</b>'+(sub?'<span style="font-size:12px;color:'+MUT+'">'+e(sub)+'</span>':'')+'</div>'; };
   /* ① ทริป */
   var piers=[]; T.forEach(function(x){ if(piers.indexOf(x.pier)<0) piers.push(x.pier); });
   piers.sort(function(a,c){ return (a===fromPier?0:1)-(c===fromPier?0:1); });
-  var tile=function(x){ var no=(x.free!=null && x.free<pax), on=(U.to===x.rid), tm=dep(x.rid);
+  var tile=function(x){ var no=(x.free!=null && x.free<pax), on=(U.to===x.rid), tm=dep(x.rid), rc=_upgRc(x.rid);
     /* §crossDest (2026-12-06) · owner: "มันต้องอัพไม่ได้ · ต้องไปเปลี่ยนโปรแกรมจากต้นทาง" · ต่างปลายทาง (Surin > Similan) ไม่ใช่การอัพเกรด */
-    if(x.cross && x.barred) return '<div data-upg-to="'+e(x.rid)+'" data-upg-no="1" data-upg-cross="1" title="'+e(laT('ต่างปลายทาง · ต้องให้ admin เป็นคนย้าย / หรือแก้โปรแกรมในใบจอง (Edit) · B2C แก้ที่ Love Kingdom'))+'" style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:#F4F3EF;color:#8A9099;font-size:12.5px">'
-      +'<span style="font-family:\'DM Mono\',monospace;font-size:11px;flex:none">'+e(tm)+'</span><span style="flex:1;min-width:0;line-height:1.3">'+e(x.name)+'</span>'
+    if(x.cross && x.barred) return '<div data-upg-to="'+e(x.rid)+'" data-upg-no="1" data-upg-cross="1" title="'+e(laT('ต่างปลายทาง · ต้องให้ admin เป็นคนย้าย / หรือแก้โปรแกรมในใบจอง (Edit) · B2C แก้ที่ Love Kingdom'))+'" style="display:flex;align-items:center;gap:8px;padding:7px 10px 7px 8px;border-radius:8px;background:#F4F3EF;border-left:4px solid '+rc+'99;color:#8A9099;font-size:12.5px">'
+      +'<span style="font-family:\'DM Mono\',monospace;font-size:11px;flex:none">'+e(tm)+'</span>'+dot(rc+'99')+'<span style="flex:1;min-width:0;line-height:1.3">'+e(x.name)+'</span>'
       +'<span style="font-size:11px;font-weight:700;color:#B42318;flex:none">'+e(laT('ต่างปลายทาง · ให้ admin ย้าย'))+'</span></div>';
-    if(no) return '<div data-upg-to="'+e(x.rid)+'" data-upg-no="1" title="'+e(x.name)+'" style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:#F4F3EF;color:#8A9099;font-size:12.5px">'
-      +'<span style="font-family:\'DM Mono\',monospace;font-size:11px;flex:none">'+e(tm)+'</span><span style="flex:1;min-width:0;line-height:1.3">'+e(x.name)+'</span>'
+    if(no) return '<div data-upg-to="'+e(x.rid)+'" data-upg-no="1" title="'+e(x.name)+'" style="display:flex;align-items:center;gap:8px;padding:7px 10px 7px 8px;border-radius:8px;background:#F4F3EF;border-left:4px solid '+rc+'99;color:#8A9099;font-size:12.5px">'
+      +'<span style="font-family:\'DM Mono\',monospace;font-size:11px;flex:none">'+e(tm)+'</span>'+dot(rc+'99')+'<span style="flex:1;min-width:0;line-height:1.3">'+e(x.name)+'</span>'
       +'<span style="font-size:11.5px;font-weight:700;color:#B42318;flex:none">'+(x.free<=0?laT('เต็ม'):(laT('ว่าง')+' '+x.free+' · '+laT('ไม่พอ')))+'</span></div>';
-    return '<button type="button" data-upg-to="'+e(x.rid)+'" onclick="bookingV2UpgPick(\'to\',\''+q(x.rid)+'\')" style="display:flex;align-items:center;gap:8px;padding:'+(on?'6px 9px':'7px 10px')+';border-radius:8px;border:'+(on?('2px solid '+C[0]):('1px solid '+LINE))+';background:'+(on?C[1]:'#fff')+';font-family:inherit;text-align:left;cursor:pointer;font-size:12.5px;color:'+INK+'">'
-      +'<span style="font-family:\'DM Mono\',monospace;font-size:11px;color:'+MUT+';flex:none">'+e(tm)+'</span><span style="flex:1;min-width:0;line-height:1.3;font-weight:'+(on?700:500)+'">'+e(x.name)+'</span>'
+    return '<button type="button" data-upg-to="'+e(x.rid)+'" onclick="bookingV2UpgPick(\'to\',\''+q(x.rid)+'\')" style="display:flex;align-items:center;gap:8px;padding:'+(on?'6px 9px 6px 7px':'7px 10px 7px 8px')+';border-radius:8px;border:'+(on?('2px solid '+C[0]):('1px solid '+LINE))+';border-left:5px solid '+rc+';background:'+(on?C[1]:'#fff')+';font-family:inherit;text-align:left;cursor:pointer;font-size:12.5px;color:'+INK+'">'
+      +'<span style="font-family:\'DM Mono\',monospace;font-size:11px;color:'+MUT+';flex:none">'+e(tm)+'</span>'+dot(rc)+'<span style="flex:1;min-width:0;line-height:1.3;font-weight:'+(on?700:600)+';color:'+INK+'">'+e(x.name)+'</span>'
       +(x.cross?'<span data-upg-cross="admin" title="'+e(laT('ต่างปลายทาง · เฉพาะ admin · บันทึกในประวัติว่าข้ามปลายทาง'))+'" style="font-size:10.5px;font-weight:700;flex:none;color:#B42318;border:1px solid #F3C1BC;background:#FFF4F2;border-radius:6px;padding:0 5px">'+e(laT('ต่างปลายทาง · admin'))+'</span>':'')
       +'<span style="font-size:11.5px;font-weight:700;flex:none;color:'+(x.free==null?MUT:(x.free>=5?'#15803D':'#B45309'))+'">'+(x.free==null?'-':(laT('ว่าง')+' '+x.free))+'</span></button>'; };
   /* §upgFold (2026-11-04) · owner: "ของท่าไหน โชว์ท่านั้นก่อน ส่วนต่างท่ายุบไว้ก่อน ถ้าอยากเห็นค่อยกด · กลัว User เห็นเยอะ ๆ จะสับสน"
@@ -84,7 +87,14 @@ function bookingV2UpgModal(){
     +'<label style="display:flex;flex-direction:column;gap:4px;opacity:'+(rOn?'1':'.4')+'"><span style="font-size:11.5px;color:'+MUT+'">'+e(laT('พิมพ์เพิ่มได้ · กดปุ่มด้านบนเพื่อใส่คำให้เร็ว'))+'</span>'
     +'<input id="bkupg-reason" type="text"'+(rOn?'':' disabled')+' value="'+e(U.reason)+'" oninput="_bkUpg.reason=this.value" placeholder="'+e(laT('พิมพ์เหตุผล'))+'" style="border:1px solid #D0D5DD;border-radius:8px;padding:8px 10px;font-family:inherit;font-size:13px;color:'+INK+';box-sizing:border-box;width:100%"></label>';
   var left='<div data-upg-left="1" style="flex:1 1 520px;min-width:0;padding:16px 20px;display:flex;flex-direction:column;gap:10px;overflow:auto;overscroll-behavior:contain;max-height:92vh;box-sizing:border-box">'
-    +'<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-size:17px;color:'+INK+'">&#10548; Upgrade</b><span style="font-size:12px;color:'+MUT+'">'+e((b&&(b.leadPax||b.customerName))||U.bkId)+' · '+pax+' pax · '+e(U.date)+' · '+e(laT('ตอนนี้'))+' '+e(bkUpgRouteName(U.from))+'</span></div>'
+    /* §upgHead (2026-12-06) · owner: "ชื่อลูกค้า ทริปเดิม ต้องเห็นชัด" */
+    +'<div data-upg-head="1" style="display:flex;flex-direction:column;gap:6px">'
+      +'<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-size:15px;color:'+MUT+'">&#10548; Upgrade</b>'
+      +'<b data-upg-cust="1" style="font-size:19px;color:'+INK+';line-height:1.25">'+e((b&&(b.leadPax||b.customerName))||U.bkId)+'</b><span style="font-size:13px;font-weight:700;color:'+INK+'">'+pax+' pax</span></div>'
+      +'<div data-upg-from="1" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid '+LINE+';border-left:6px solid '+_upgRc(U.from)+';border-radius:10px;padding:7px 12px;background:#FAFAF7">'
+        +'<span style="font-size:11px;font-weight:700;color:'+MUT+';letter-spacing:.02em">'+e(laT('ทริปเดิม'))+'</span>'+dot(_upgRc(U.from),11)
+        +'<b style="font-size:15px;color:'+INK+'">'+e(bkUpgRouteName(U.from))+'</b>'
+        +'<span style="font-size:12.5px;color:'+INK+'">'+e(U.date)+(dep(U.from)?(' · '+e(dep(U.from))):'')+' · '+e(pnm(fromPier))+'</span></div></div>'
     +step(1, laT('ไปทริปไหน'), pax+' pax · '+U.date, true)+trips
     +step(2, laT('ใครขอให้ย้าย'), '', !!U.to)+whoH+boatH
     +step(3, laT('เหตุผล'), '', rOn)+reasonH+'</div>';
@@ -102,13 +112,13 @@ function bookingV2UpgModal(){
     else lines.push(['?', laT('ตอบข้อ 2 ว่าใครขอให้ย้าย'), MUT, 'q']);
     var stamp=(K==='promise')?('<span style="color:#EAB308">&#9733;</span> '+e(laT('สัญญา'))+(U.boat?(' '+e(bkUpgBoatNm(U.boat))):'')):(K==='fill'?('&#10548; '+e(laT('เติมที่นั่ง'))):'');
     right='<div style="display:flex;flex-direction:column;gap:10px">'
-      +'<span style="font-size:11.5px;color:#8A9099;text-decoration:line-through">'+e(laT('เดิม'))+' · '+e(bkUpgRouteName(U.from))+' · '+e(pnm(fromPier))+'</span>'
+      +'<span data-upg-old="1" style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#8A9099">'+dot(_upgRc(U.from))+'<span style="text-decoration:line-through">'+e(laT('เดิม'))+' · '+e(bkUpgRouteName(U.from))+' · '+e(pnm(fromPier))+'</span></span>'
       +'<div data-upg-ticket="1" style="position:relative;background:#fff;border:1px solid '+LINE+';border-radius:14px;box-shadow:0 8px 22px -10px rgba(20,35,63,.3);overflow:hidden">'
-        +'<div style="background:'+C[0]+';height:6px"></div>'
+        +'<div data-upg-bar="1" style="background:'+_upgRc(dst.rid)+';height:6px"></div>'
         +'<div style="padding:12px 14px 10px;display:flex;flex-direction:column;gap:3px">'
           +(stamp?'<span style="position:absolute;top:14px;right:12px;transform:rotate(5deg);border:2px solid '+C[0]+';color:'+C[0]+';border-radius:6px;padding:2px 8px;font-size:11px;font-weight:800;background:#fff;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+stamp+'</span>':'')
           +'<span style="font-size:11.5px;color:'+MUT+';padding-right:'+(stamp?'118px':'0')+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+e((b&&(b.leadPax||b.customerName))||'')+' · '+pax+' pax</span>'
-          +'<b style="font-size:15.5px;color:'+INK+';line-height:1.3;padding-right:'+(stamp?'118px':'0')+'">'+e(dst.name)+'</b>'
+          +'<b style="display:block;font-size:15.5px;color:'+INK+';line-height:1.3;padding-right:'+(stamp?'118px':'0')+'">'+dot(_upgRc(dst.rid),11).replace('display:inline-block;','display:inline-block;vertical-align:1px;margin-right:7px;')+e(dst.name)+'</b>'
           +'<span style="font-size:12.5px;color:'+INK+'">'+e(U.date)+(dep(dst.rid)?(' · '+e(dep(dst.rid))):'')+' · <b style="color:'+(diff?'#B45309':'#0F766E')+'">'+e(pnm(dst.pier))+'</b></span></div>'
         +'<div style="border-top:2px dashed '+LINE+';margin:0 12px"></div>'
         +'<div style="padding:10px 14px 12px;display:flex;flex-direction:column;gap:6px">'
