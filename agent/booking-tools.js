@@ -108,7 +108,7 @@
         html += '</select></label><label>' + esc(t('date')) + '<input name="service_date" type="date" value="' + esc(trip.service_date) + '" required></label>'
           + '<label>' + esc(t('pickup')) + '<select name="zone"><option value="">' + esc(t('select')) + '</option>';
         ['PK', 'KL', 'RN', 'NoTransfer'].forEach(function (zone) { html += '<option value="' + zone + '"' + (zone === trip.zone ? ' selected' : '') + '>' + esc(zone === 'NoTransfer' ? t('no_transfer') : zone) + '</option>'; });
-        html += '</select></label></div><div class="grid2">';
+        html += '</select></label></div><p class="edit-availability muted" role="status" aria-live="polite">…</p><small class="muted">' + esc(t('edit_availability_note')) + '</small><div class="grid2">';
         keys.filter(function (key) { return key.indexOf('_') > -1 || trip.pax[key] !== undefined; }).forEach(function (key) {
           html += '<label><span>' + esc(t('p_' + key)) + ' <small class="edit-unit-price" data-unit-key="' + key + '" aria-live="polite">…</small></span><input name="' + key + '" type="number" min="0" max="99" step="1" value="' + (trip.pax[key] || 0) + '"></label>';
         });
@@ -119,10 +119,29 @@
       mount.innerHTML = '<div class="m-bd">' + html + '</div>';
       var form = mount.querySelector('form'), docs = docsWidget(mount.querySelector('#edit-passports'), b.passport_documents, b.id), pending = false;
       form.querySelectorAll('[data-trip]').forEach(function (row) {
-        var seq = 0;
+        var seq = 0, availabilitySeq = 0, availabilityKey = '';
+        function availability(route, date) {
+          var key = route + '|' + date;
+          if (key === availabilityKey) return;
+          availabilityKey = key;
+          var current = ++availabilitySeq, label = row.querySelector('.edit-availability');
+          label.textContent = date ? t('loading') : '–';
+          if (!date) return;
+          api('/v1/portal/availability?' + new URLSearchParams({ route_id: route, from: date, to: date })).then(function (result) {
+            if (current !== availabilitySeq || !row.isConnected) return;
+            var day = (result.days || []).find(function (d) { return d.service_date === date; });
+            label.textContent = !day ? t('chip_off') : !day.bookable ? (day.seats === 0 ? t('chip_full') : t('chip_off'))
+              : day.seats === null ? t('lg_open') : t('seats_n', day.seats + (day.more ? '+' : ''));
+          }).catch(function (error) {
+            if (current !== availabilitySeq || !row.isConnected) return;
+            availabilityKey = '';
+            label.textContent = error.message;
+          });
+        }
         function prices() {
           var current = ++seq, route = row.querySelector('[name=route_id]').value,
             date = row.querySelector('[name=service_date]').value, zone = row.querySelector('[name=zone]').value;
+          availability(route, date);
           row.querySelectorAll('[data-unit-key]').forEach(function (label) {
             label.textContent = date ? '…' : '–';
             if (!date) return;

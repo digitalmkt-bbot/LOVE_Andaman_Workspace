@@ -19,7 +19,7 @@ try {
   for (const width of [1440, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors = [], uploads = [], edits = [];
-    let made, original, stale = false, creates = 0;
+    let made, original, stale = false, creates = 0, full = false;
     page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(() => { sessionStorage.setItem('la_agent_token', 'test'); localStorage.setItem('la_agent_lang', 'en'); });
     await page.route('**/v1/**', async route => {
@@ -31,7 +31,7 @@ try {
       else if (path.endsWith('/availability')) {
         const days = [];
         for (let d = new Date(url.searchParams.get('from') + 'T00:00:00Z'); d.toISOString().slice(0, 10) <= url.searchParams.get('to'); d.setUTCDate(d.getUTCDate() + 1)) {
-          days.push({ service_date: d.toISOString().slice(0, 10), bookable: true, seats: 20, more: false });
+          days.push({ service_date: d.toISOString().slice(0, 10), bookable: !full, seats: full ? 0 : 20, more: !full });
         }
         data = { days };
       } else if (path.endsWith('/quote')) {
@@ -93,6 +93,16 @@ try {
     assert.match(await page.locator('#modal-body').innerText(), /passport.pdf/);
     await page.locator('#edit-booking').click();
     assert.equal(await page.locator('#edit-error').isVisible(), false);
+    await page.locator('.edit-availability').filter({ hasText: '20+ seats open' }).waitFor();
+    const originalDate = await page.locator('#agent-edit [name=service_date]').inputValue();
+    full = true;
+    await page.locator('#agent-edit [name=service_date]').fill('2030-01-01');
+    await page.locator('#agent-edit [name=service_date]').dispatchEvent('change');
+    await page.locator('.edit-availability').filter({ hasText: 'Full' }).waitFor();
+    full = false;
+    await page.locator('#agent-edit [name=service_date]').fill(originalDate);
+    await page.locator('#agent-edit [name=service_date]').dispatchEvent('change');
+    await page.locator('.edit-availability').filter({ hasText: '20+ seats open' }).waitFor();
     await page.locator('[data-unit-key=ad_fr]').filter({ hasText: '฿1,200 / guest' }).waitFor();
     await page.locator('[data-unit-key=chd_fr]').filter({ hasText: '฿600 / guest' }).waitFor();
     await page.locator('[data-unit-key=inf_fr]').filter({ hasText: 'Free' }).waitFor();
