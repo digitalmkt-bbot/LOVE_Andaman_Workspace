@@ -275,7 +275,7 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     });
   }
-  var bookingTools = window.laAgentBookingTools({ api: api, esc: esc, t: t, routes: function () { return S.routes; }, download: downloadPassport, error: function (message) { toast(message, true); } });
+  var bookingTools = window.laAgentBookingTools({ api: api, esc: esc, t: t, baht: baht, unitPrice: unitPrice, routes: function () { return S.routes; }, download: downloadPassport, error: function (message) { toast(message, true); } });
   bookingTools.init($('passport-create'));
   var toastTimer;
   function toast(msg, bad) { var el = $('toast'); el.textContent = msg; el.className = 'toast' + (bad ? ' bad' : ''); el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.hidden = true; }, 4500); }

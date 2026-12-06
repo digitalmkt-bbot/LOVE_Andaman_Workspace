@@ -110,7 +110,7 @@
         ['PK', 'KL', 'RN', 'NoTransfer'].forEach(function (zone) { html += '<option value="' + zone + '"' + (zone === trip.zone ? ' selected' : '') + '>' + esc(zone === 'NoTransfer' ? t('no_transfer') : zone) + '</option>'; });
         html += '</select></label></div><div class="grid2">';
         keys.filter(function (key) { return key.indexOf('_') > -1 || trip.pax[key] !== undefined; }).forEach(function (key) {
-          html += '<label>' + esc(t('p_' + key)) + '<input name="' + key + '" type="number" min="0" max="99" step="1" value="' + (trip.pax[key] || 0) + '"></label>';
+          html += '<label><span>' + esc(t('p_' + key)) + ' <small class="edit-unit-price" data-unit-key="' + key + '" aria-live="polite">…</small></span><input name="' + key + '" type="number" min="0" max="99" step="1" value="' + (trip.pax[key] || 0) + '"></label>';
         });
         html += '</div></fieldset>';
       });
@@ -118,6 +118,23 @@
         + '<button type="submit" class="btn primary">' + esc(t('save_changes')) + '</button> <button type="button" class="btn ghost" id="edit-cancel">' + esc(t('cancel_edit')) + '</button></form>';
       mount.innerHTML = '<div class="m-bd">' + html + '</div>';
       var form = mount.querySelector('form'), docs = docsWidget(mount.querySelector('#edit-passports'), b.passport_documents, b.id), pending = false;
+      form.querySelectorAll('[data-trip]').forEach(function (row) {
+        var seq = 0;
+        function prices() {
+          var current = ++seq, route = row.querySelector('[name=route_id]').value,
+            date = row.querySelector('[name=service_date]').value, zone = row.querySelector('[name=zone]').value;
+          row.querySelectorAll('[data-unit-key]').forEach(function (label) {
+            label.textContent = date ? '…' : '–';
+            if (!date) return;
+            C.unitPrice(route, date, zone, label.dataset.unitKey).then(function (price) {
+              if (seq !== current || !row.isConnected) return;
+              label.textContent = price === 0 ? t('p_free') : typeof price === 'number' ? t('per_guest', C.baht(price)) : '–';
+            });
+          });
+        }
+        ['route_id', 'service_date', 'zone'].forEach(function (name) { row.querySelector('[name="' + name + '"]').addEventListener('change', prices); });
+        prices();
+      });
       activeEdit = { close: function () { if (pending) return false; docs.dispose(); activeEdit = null; return true; } };
       var area = form.elements.pickup_area_id;
       if (b.pickup_area_id) area.add(new Option(b.pickup_area || b.pickup_area_id, b.pickup_area_id, true, true));

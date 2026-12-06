@@ -34,7 +34,12 @@ try {
           days.push({ service_date: d.toISOString().slice(0, 10), bookable: true, seats: 20, more: false });
         }
         data = { days };
-      } else if (path.endsWith('/quote')) data = { total: 2400, seat: 2400, warnings: [] };
+      } else if (path.endsWith('/quote')) {
+        const trip = request.postDataJSON().trips[0], pax = trip.pax;
+        const rate = trip.zone === 'PK' ? 1500 : 1200;
+        const total = Object.entries(pax).reduce((sum, [key, count]) => sum + count * (key.startsWith('inf') ? 0 : key.startsWith('chd') ? rate / 2 : rate), 0);
+        data = { total, seat: total, trips: [{ subtotal: total }], warnings: [] };
+      }
       else if (path === '/v1/portal/passports') {
         const payload = request.postDataJSON(); uploads.push(payload);
         data = { id: 'passport1', name: payload.filename, mime: payload.mime, size: 20 }; status = 201;
@@ -88,6 +93,13 @@ try {
     assert.match(await page.locator('#modal-body').innerText(), /passport.pdf/);
     await page.locator('#edit-booking').click();
     assert.equal(await page.locator('#edit-error').isVisible(), false);
+    await page.locator('[data-unit-key=ad_fr]').filter({ hasText: '฿1,200 / guest' }).waitFor();
+    await page.locator('[data-unit-key=chd_fr]').filter({ hasText: '฿600 / guest' }).waitFor();
+    await page.locator('[data-unit-key=inf_fr]').filter({ hasText: 'Free' }).waitFor();
+    await page.locator('#agent-edit [name=zone]').selectOption('PK');
+    await page.locator('[data-unit-key=ad_fr]').filter({ hasText: '฿1,500 / guest' }).waitFor();
+    await page.locator('#agent-edit [name=zone]').selectOption('NoTransfer');
+    await page.locator('[data-unit-key=ad_fr]').filter({ hasText: '฿1,200 / guest' }).waitFor();
     await page.locator('#agent-edit [name=f_lead]').fill('Edited Guest');
     await page.locator('#agent-edit [name=f_phone]').fill('+66 1234');
     await page.locator('#agent-edit [type=submit]').click();
