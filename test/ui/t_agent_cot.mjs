@@ -8,7 +8,7 @@ const server = createServer(async (req, res) => {
   try {
     const path = new URL(req.url, 'http://localhost').pathname;
     const file = path === '/' ? 'index.html' : path.slice(1);
-    if (!['index.html', 'agent.js', 'agent.css', 'voucher.js'].includes(file)) { res.writeHead(404).end(); return; }
+    if (!['index.html', 'agent.js', 'agent.css', 'voucher.js', 'booking-tools.js'].includes(file)) { res.writeHead(404).end(); return; }
     res.setHeader('Content-Type', file.endsWith('.js') ? 'application/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html');
     res.end(await readFile(new URL('../../agent/' + file, import.meta.url)));
   } catch { res.writeHead(500).end(); }

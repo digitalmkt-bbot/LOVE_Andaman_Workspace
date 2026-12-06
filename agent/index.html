@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=DM+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="agent.css?v=26">
+<link rel="stylesheet" href="agent.css?v=passport-edit1">
 </head>
 <body>
 <!-- §agentPortal · the agent booking page. Apart from the staff app: it loads nothing of allotment_v2 and talks only to /v1/portal/*.
@@ -136,6 +136,7 @@
               <label><span data-t="f_voucher">Your booking reference (optional)</span><input id="f-voucher" maxlength="200" data-tp="ph_voucher" placeholder="Your order or voucher no."></label>
               <label class="wide"><span data-t="f_notes">Notes for our team</span><textarea id="f-notes" maxlength="1000" rows="3" data-tp="ph_notes" placeholder="Allergies, special requests…"></textarea></label>
             </div>
+            <div class="field" id="passport-create"></div>
             <div class="field cot">
               <div class="checks"><label class="chk"><input type="checkbox" id="cot-on"><span data-t="cot_on">Guest pays cash at the pier (cash on tour)</span></label></div>
               <div class="grid2" id="cot-box" hidden>
@@ -187,6 +188,7 @@
 
 <datalist id="nat-list"></datalist>
 <script src="voucher.js?v=1"></script>
-<script src="agent.js?v=guide-radio1"></script>
+<script src="booking-tools.js?v=passport-edit1"></script>
+<script src="agent.js?v=passport-edit1"></script>
 </body>
 </html>

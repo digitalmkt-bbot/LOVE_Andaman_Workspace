@@ -41,6 +41,13 @@
       f_lead: 'Full name *', f_nat: 'Nationality *', ph_nat: 'e.g. Sweden', f_phone: 'Phone', f_email: 'Email',
       f_guide: 'Guide language *', g_en: 'English', g_ru: 'Russian', g_zh: 'Chinese', ph_other: 'Other language',
       f_voucher: 'Your booking reference (optional)', f_notes: 'Notes for our team', ph_notes: 'Allergies, special requests…',
+      passports: 'Passport documents (optional)', passport_help: 'Attach passport copies for national park tickets. JPEG, PNG or PDF, up to 6 MB each; maximum 20 files. Only upload documents you are authorised to share.',
+      passport_add: 'Add passport documents', passport_limit: 'Maximum 20 passport documents.', passport_invalid: 'Use a non-empty JPEG, PNG or PDF file up to 6 MB.',
+      passport_read_error: 'Could not read the passport file.', download: 'Download', remove: 'Remove',
+      edit_booking: 'Edit booking', save_changes: 'Save changes', cancel_edit: 'Cancel', details: 'Booking details',
+      edit_help: 'The server checks availability and recalculates the price for trip changes. Staff-only fields cannot be edited.',
+      edit_saved: 'Booking changes saved.', edit_stale: 'This booking changed since you opened it. Close and reopen it before saving.',
+      p_inf_th: 'Thai infants', p_ad: 'Adults', p_chd: 'Children', p_inf: 'Infants',
       cot_on: 'Guest pays cash at the pier (cash on tour)', cot_amt: 'Amount the guest pays at the pier (THB) *', cot_note: 'What it is for (optional)', ph_cot_note: 'e.g. the full tour / 1 child',
       cot_help: 'Our pier team collects this amount from the guest on the travel day. It may differ from your net price, including a higher amount. Staff confirm the invoice deduction or payout through the usual cash-on-tour process after collection.',
       cot_pier: 'Guest pays at the pier', cot_settlement: 'Invoice deduction / payout is confirmed by staff after collection.', m_cot: 'Cash at the pier (whole baht, more than 0)', k_cot: 'Guest pays at the pier',
@@ -70,7 +77,7 @@
       th_booking: 'Booking', th_date: 'Travel date', th_trip: 'Trip', th_lead: 'Lead guest', th_guests: 'Guests', th_total: 'Total', th_status: 'Status',
       pick_tbc: 'Time to be confirmed', pickup_at: 'Pickup: {0}', room: 'room {0}',
       k_lead: 'Lead guest', k_contact: 'Contact', k_hotel: 'Hotel', k_guide: 'Guide', k_ref: 'Your reference', k_notes: 'Notes', k_total: 'Total', k_booked: 'Booked',
-      change_note: 'To change or cancel this booking, please contact LOVE Andaman reservations.',
+      change_note: 'For cancellations or changes not available here, please contact LOVE Andaman reservations.',
       vc_back: '← My bookings', vc_pill: 'Voucher', vc_use: 'Use this voucher', vc_use_sub: 'Send it to your guest, or keep a copy',
       vc_agent: 'Agent copy', vc_agent_sub: 'with Billing total', vc_guest: 'Guest copy', vc_guest_sub: 'no Billing box',
       vc_copy: 'Copy as image', vc_paste: 'then paste into LINE, WhatsApp or email', vc_png: 'Save PNG', vc_pdf: 'Save PDF', vc_print: 'Print',
@@ -104,6 +111,13 @@
       f_lead: 'ชื่อ-นามสกุล *', f_nat: 'สัญชาติ *', ph_nat: 'เช่น Sweden', f_phone: 'โทรศัพท์', f_email: 'อีเมล',
       f_guide: 'ภาษาไกด์ *', g_en: 'อังกฤษ', g_ru: 'รัสเซีย', g_zh: 'จีน', ph_other: 'ภาษาอื่น',
       f_voucher: 'เลขอ้างอิงการจองของคุณ (ไม่บังคับ)', f_notes: 'หมายเหตุถึงทีมงาน', ph_notes: 'แพ้อาหาร, คำขอพิเศษ…',
+      passports: 'เอกสารพาสปอร์ต (ไม่บังคับ)', passport_help: 'แนบสำเนาพาสปอร์ตเพื่อออกตั๋วอุทยาน JPEG, PNG หรือ PDF ไม่เกิน 6 MB ต่อไฟล์ สูงสุด 20 ไฟล์ กรุณาแนบเฉพาะเอกสารที่คุณมีสิทธิ์ส่งให้บริษัท',
+      passport_add: 'เพิ่มเอกสารพาสปอร์ต', passport_limit: 'แนบเอกสารได้สูงสุด 20 ไฟล์', passport_invalid: 'กรุณาเลือก JPEG, PNG หรือ PDF ที่มีข้อมูลและขนาดไม่เกิน 6 MB',
+      passport_read_error: 'ไม่สามารถอ่านไฟล์พาสปอร์ตได้', download: 'ดาวน์โหลด', remove: 'นำออก',
+      edit_booking: 'แก้ไขการจอง', save_changes: 'บันทึกการแก้ไข', cancel_edit: 'ยกเลิก', details: 'รายละเอียดการจอง',
+      edit_help: 'ระบบจะตรวจสอบที่นั่งและคำนวณราคาใหม่เมื่อแก้ไขทริป ไม่สามารถแก้ไขข้อมูลเฉพาะของพนักงานได้',
+      edit_saved: 'บันทึกการแก้ไขแล้ว', edit_stale: 'มีการแก้ไขการจองนี้แล้ว กรุณาปิดแล้วเปิดใหม่ก่อนบันทึก',
+      p_inf_th: 'ทารกไทย', p_ad: 'ผู้ใหญ่', p_chd: 'เด็ก', p_inf: 'ทารก',
       cot_on: 'ลูกค้าจ่ายเงินสดที่ท่าเรือ (Cash on tour)', cot_amt: 'ยอดที่ลูกค้าจ่ายที่ท่าเรือ (บาท) *', cot_note: 'เก็บค่าอะไร (ไม่บังคับ)', ph_cot_note: 'เช่น ค่าทัวร์ทั้งหมด / ค่าเด็ก 1 คน',
       cot_help: 'เจ้าหน้าที่ท่าเรือจะเก็บเงินสดจำนวนนี้จากลูกค้าในวันเดินทาง ยอดนี้ไม่จำเป็นต้องเท่าราคาเน็ตและสามารถสูงกว่าได้ เจ้าหน้าที่จะยืนยันยอดหักใบแจ้งหนี้หรือโอนคืนตามขั้นตอน Cash on tour ปกติหลังเก็บเงิน',
       cot_pier: 'ลูกค้าจ่ายที่ท่าเรือ', cot_settlement: 'เจ้าหน้าที่จะยืนยันยอดหักใบแจ้งหนี้ / โอนคืนหลังเก็บเงินจริง', m_cot: 'ยอดเงินสดที่ท่าเรือ (จำนวนเต็มบาท มากกว่า 0)', k_cot: 'ลูกค้าจ่ายที่ท่าเรือ',
@@ -140,7 +154,7 @@
       vc_no_clip: 'เบราว์เซอร์นี้ไม่ให้คัดลอกรูป จึงบันทึกวอเชอร์เป็นไฟล์ PNG แทน',
       vc_err: 'สร้างรูปวอเชอร์ไม่ได้: {0}', vc_popup: 'เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาตป๊อปอัปสำหรับเว็บนี้แล้วลองใหม่',
       k_lead: 'ผู้เดินทางหลัก', k_contact: 'ติดต่อ', k_hotel: 'โรงแรม', k_guide: 'ไกด์', k_ref: 'เลขอ้างอิงของคุณ', k_notes: 'หมายเหตุ', k_total: 'ยอดรวม', k_booked: 'จองเมื่อ',
-      change_note: 'หากต้องการแก้ไขหรือยกเลิกการจอง กรุณาติดต่อฝ่ายจองของ LOVE Andaman',
+      change_note: 'หากต้องการยกเลิกหรือแก้ไขรายการที่ระบบนี้ไม่รองรับ กรุณาติดต่อฝ่ายจองของ LOVE Andaman',
     },
   };
   // §agentAvail · the seats-tomorrow bubble
@@ -248,6 +262,21 @@
         });
       });
   }
+  function downloadPassport(bookingId, file) {
+    var token = sessionStorage.getItem(TOKEN_KEY);
+    return fetch(API + '/v1/portal/bookings/' + encodeURIComponent(bookingId) + '/passports/' + encodeURIComponent(file.id),
+      { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' }).then(function (res) {
+      if (res.status === 401) logout(true);
+      if (!res.ok) throw new Error(t('err_failed', res.status));
+      return res.blob();
+    }).then(function (blob) {
+      var url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = file.name; a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    });
+  }
+  var bookingTools = window.laAgentBookingTools({ api: api, esc: esc, t: t, routes: function () { return S.routes; }, download: downloadPassport, error: function (message) { toast(message, true); } });
+  bookingTools.init($('passport-create'));
   var toastTimer;
   function toast(msg, bad) { var el = $('toast'); el.textContent = msg; el.className = 'toast' + (bad ? ' bad' : ''); el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.hidden = true; }, 4500); }
 
@@ -262,7 +291,7 @@
   function setLang(next) {
     if (next === lang) return;
     lang = next; localStorage.setItem(LANG_KEY, lang);
-    applyLang(); renderHello();
+    applyLang(); renderHello(); bookingTools.refresh();
     if (S.loginMsg) $('login-err').textContent = t(S.loginMsg);
     if (!$('app').hidden) {
       renderRoutes(); renderPax(); renderSummary(); fillAreas();
@@ -280,6 +309,13 @@
   /** `key` is a dictionary key (redrawn on a language switch); `raw` a server message as it came. */
   function showLogin(key, raw) { $('av').hidden = true; $('app').hidden = true; $('login').hidden = false; S.loginMsg = key || ''; $('login-err').textContent = key ? t(key) : (raw || ''); }
   function logout(expired) {
+    closeModal();
+    $('modal').hidden = true; S.openId = null;
+    if (typeof VC !== 'undefined') closeVoucher();
+    bookingTools.reset();
+    S.done = null;
+    ['f-lead', 'f-nat', 'f-phone', 'f-email', 'f-hotel', 'f-room', 'f-voucher', 'f-notes', 'g-other'].forEach(function (id) { $(id).value = ''; });
+    cotReset();
     if (sessionStorage.getItem(TOKEN_KEY) && !expired) api('/v1/logout', { method: 'POST' }).catch(function () {});
     sessionStorage.removeItem(TOKEN_KEY); DASH.seq++; DASH.data = null; REP.seq++; REP.data = null;
     showLogin(expired ? 'err_session' : '');
@@ -829,8 +865,9 @@
   function submit() {
     if (S.busy || missing().length) return;
     S.busy = true; renderSummary();
-    api('/v1/portal/bookings', { method: 'POST', body: draft() })
-      .then(function (b) { S.done = b; toast(t('toast_sent', b.code)); loadMonth(true); })
+    var body = draft();
+    bookingTools.upload().then(function (ids) { body.passport_documents = ids; return api('/v1/portal/bookings', { method: 'POST', body: body }); })
+      .then(function (b) { bookingTools.committed(); bookingTools.reset(); S.done = b; toast(t('toast_sent', b.code)); loadMonth(true); })
       .catch(function (err) {
         var list = err.data && err.data.incomplete;
         toast(list && list.length ? t('complete') + list.map(function (i) { return i.message; }).join('; ') : err.message, true);
@@ -855,9 +892,10 @@
         + rows.map(function (b, i) {
           var tr = (b.trips || [])[0] || {};
           return '<tr data-i="' + i + '"><td class="code-c">' + esc(b.code) + (b.voucher_ref ? '<br><small>' + esc(b.voucher_ref) + '</small>' : '') + '</td><td class="dt">' + esc(fmtDate(tr.service_date)) + '</td><td class="tr">'
-            + esc(routeName(tr.route_id)) + '</td><td class="ld">' + esc(b.lead_pax || '') + '</td><td class="r num px">' + paxOf(b) + '</td><td class="r num tt">' + baht(b.total) + '</td><td class="st">' + chip(b.status) + (b.status === 'confirmed' ? ' <span class="vc-pill">' + esc(t('vc_pill')) + '</span>' : '') + '</td></tr>';
+            + esc(routeName(tr.route_id)) + '</td><td class="ld">' + esc(b.lead_pax || '') + '</td><td class="r num px">' + paxOf(b) + '</td><td class="r num tt">' + baht(b.total) + '</td><td class="st">' + chip(b.status) + (b.status === 'confirmed' ? ' <span class="vc-pill">' + esc(t('vc_pill')) + '</span>' : '') + '<br><button type="button" class="btn ghost sm" data-details="' + i + '">' + esc(t('details')) + '</button></td></tr>';
         }).join('') + '</tbody></table>';
       $('list').querySelectorAll('tbody tr').forEach(function (row) { row.addEventListener('click', function () { var b = rows[+row.dataset.i]; if (b.status === 'confirmed') openVoucher(b.id); else openBooking(b.id); }); });
+      $('list').querySelectorAll('[data-details]').forEach(function (button) { button.onclick = function (event) { event.stopPropagation(); openBooking(rows[+button.dataset.details].id); }; });
     }).catch(function (err) { if (seq === listSeq) $('list').innerHTML = '<p class="bad">' + esc(err.message) + '</p>'; });
   }
   // §agentUI · the travel-date filter shows dd/mm/yyyy whatever the browser's own date format; the native picker sits underneath.
@@ -871,6 +909,7 @@
   function openBooking(id) {
     S.openId = id;
     api('/v1/portal/bookings/' + encodeURIComponent(id)).then(function (b) {
+      if (S.openId !== id) return;
       var guides = [b.guide_english && t('g_en'), b.guide_russian && t('g_ru'), b.guide_chinese && t('g_zh'), b.guide_other_lang].filter(Boolean).join(', ');
       var trips = (b.trips || []).map(function (tr) {
         var pick = tr.pickup_time ? tr.pickup_time + (tr.pickup_time_end ? '–' + tr.pickup_time_end : '') : (tr.zone === 'NoTransfer' ? t('no_transfer') : t('pick_tbc'));
@@ -886,7 +925,20 @@
         + '<dt>' + esc(t('k_total')) + '</dt><dd class="num"><b>' + baht(b.total) + '</b></dd>'
         + (b.cash_on_tour ? '<dt>' + esc(t('k_cot')) + '</dt><dd><span class="num">' + baht(b.cash_on_tour.amount) + '</span>' + (b.cash_on_tour.note ? ' · ' + esc(b.cash_on_tour.note) : '') + '</dd>' : '')
         + '<dt>' + esc(t('k_booked')) + '</dt><dd>' + esc(b.created_at ? new Date(b.created_at).toLocaleString(locale()) : '–') + '</dd></dl>'
+        + '<h3>' + esc(t('passports')) + '</h3><ul class="passport-list">' + (b.passport_documents || []).map(function (file, i) {
+          return '<li><span>' + esc(file.name) + '</span> <button type="button" class="btn ghost sm" data-passport="' + i + '">' + esc(t('download')) + '</button></li>';
+        }).join('') + '</ul>'
+        + (['pending_approval', 'confirmed'].indexOf(b.status) >= 0 ? '<button type="button" class="btn primary" id="edit-booking">' + esc(t('edit_booking')) + '</button>' : '')
         + '<p class="sum-note">' + esc(t('change_note')) + '</p></div>';
+      $('modal-body').querySelectorAll('[data-passport]').forEach(function (button) { button.onclick = function () { downloadPassport(b.id, b.passport_documents[+button.dataset.passport]).catch(function (e) { toast(e.message, true); }); }; });
+      if ($('edit-booking')) $('edit-booking').onclick = function () {
+        bookingTools.edit(b, $('modal-body'), function (updated) {
+          toast(t('edit_saved'));
+          if (VC.v && VC.v.id === updated.id) { if (updated.status === 'confirmed') openVoucher(updated.id); else closeVoucher(); }
+          openBooking(updated.id); loadList();
+        },
+          function () { openBooking(b.id); });
+      };
       $('modal').hidden = false;
     }).catch(function (err) { toast(err.message, true); });
   }
@@ -911,9 +963,10 @@
       + '<button type="button" class="btn navy vc-big" data-a="copy">' + esc(t('vc_copy')) + '</button><p class="muted c">' + esc(t('vc_paste')) + '</p>'
       + '<div class="vc-3"><button type="button" class="btn ghost sm" data-a="png">' + esc(t('vc_png')) + '</button><button type="button" class="btn ghost sm" data-a="pdf">' + esc(t('vc_pdf')) + '</button>'
       + '<button type="button" class="btn ghost sm" data-a="print">' + esc(t('vc_print')) + '</button></div><p class="muted sm">' + esc(t('vc_note')) + '</p>'
+      + '<button type="button" class="btn ghost" data-a="details">' + esc(t('details')) + '</button>'
       + '<p class="muted sm">' + esc(t('change_note')) + '</p></div>';
     $('vc-side').querySelectorAll('.vc-seg button').forEach(function (b) { b.onclick = function () { VC.mode = b.dataset.m; vcDraw(); }; });
-    $('vc-side').querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () { ({ copy: vcCopy, png: vcPng, pdf: vcPdf, print: vcPrint })[b.dataset.a](b); }; });
+    $('vc-side').querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () { ({ copy: vcCopy, png: vcPng, pdf: vcPdf, print: vcPrint, details: function () { openBooking(VC.v.id); } })[b.dataset.a](b); }; });
     vcFit();
   }
   /** The voucher is drawn 900px wide (as staff's): scaled down to fit a narrow screen, never up. */
@@ -981,7 +1034,7 @@
     w.document.close(); w.focus();
   }
 
-  function closeModal() { $('modal').hidden = true; S.openId = null; }
+  function closeModal() { if (!bookingTools.closeEdit()) return; $('modal').hidden = true; S.openId = null; }
   $('modal-x').addEventListener('click', closeModal);
   $('modal').addEventListener('click', function (e) { if (e.target === $('modal')) closeModal(); });
   document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!$('modal').hidden) closeModal(); else if (!$('vc').hidden) closeVoucher(); });
