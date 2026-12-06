@@ -21283,7 +21283,7 @@ function pckGuideJobCss(){ return '<style>'
   +'.tools .vsw{display:flex;border:1px solid #d1d5db;border-radius:9px;overflow:hidden;margin-left:14px}'
   +'.tools .vsw button{margin:0;background:#fff;color:#374151;border-radius:0;padding:7px 13px;font:600 12px inherit}'
   +'.tools .vsw button.on{background:#111827;color:#fff}'
-  +'.g3{font-size:11.5px;color:#374151;white-space:nowrap}.g3 b{font-weight:700;color:#111827}.g3 .lg{margin:0 3px}'   /* §gj3Lang · owner 10:49 ต่อท้ายหัวกลุ่ม ไม่มีกรอบ */
+
   +'.gjoin{display:inline-block;border:1.5px solid;border-radius:4px;padding:0 8px;font-size:10.5px;font-weight:700;margin-left:7px;white-space:nowrap}'
   +'.gjoin.alt{border-style:dashed}'
   /* §gvanHead · ป้ายบอกว่ากลุ่มรถนี้มีใบที่แยกขึ้นหลายคัน */
@@ -21376,9 +21376,19 @@ function pckGuideJobSheet(bid, date, rows, vd){
       return { name:x.name||'', langs:(x.langs||[]).filter(function(l){ return l && l!=='EN' && l!=='TH'; }) };
     }).filter(function(x){ return x.name && x.langs.length; });
   }catch(_){}
-  /* §gj3Ver · owner 10:34 "ทำอีก Version" · ใบเดิมไม่เปลี่ยน · กล่องนี้ขึ้นเฉพาะฉบับ "ไกด์ภาษาที่ 3" (body.v3) */
-  var _gd3Html=_gd3.length?('<span class="g3 g3v"> &mdash; ไกด์ภาษาที่ 3 '+_gd3.map(function(x){
-      return pckGuideBadge(x.langs)+' <b>'+e(x.name)+'</b>'; }).join(' &middot; ')+'</span>'):'';
+  /* §gj3Ver · owner 10:34 "ทำอีก Version" · ใบเดิมไม่เปลี่ยน · แถวนี้ขึ้นเฉพาะฉบับ "ไกด์ภาษาที่ 3" (body.v3)
+     §gj3Row · owner 10:52 "เพิ่มอีกบรรทัด ต่อแถว ลค เลย ให้เหมือนเป็น 1 ในรายละเอียดของ ลค"
+     = แถวหน้าตาเดียวกับแถวลูกค้า ต่อท้ายกลุ่มมาเอง · ช่องชื่อ = ชื่อไกด์ · ช่องไกด์ = ป้ายภาษา · ไม่นับยอด */
+  var _gd3Rows=function(){ return _gd3.map(function(x){
+      var bd=pckGuideBadge(x.langs);
+      return '<tr class="g3v g3r"><td><span class="ck"></span></td><td><span class="vc">&mdash;</span></td>'
+        +'<td class="nmc"><b>'+e(x.name)+'</b><span class="ex"> &middot; ไกด์ภาษาที่ 3</span></td>'
+        +'<td class="num z"></td><td class="num z"></td><td class="num z"></td><td class="num z"></td>'
+        +'<td class="pk">ท่าเรือ'+(showLang?'':(' '+bd))+'</td>'
+        +(showSvc?'<td><span class="dash">&mdash;</span></td>':'')
+        +(showLang?('<td class="lgc">'+bd+'</td>'):'')
+        +'<td class="nt"><span class="dash">&mdash;</span></td></tr>';
+    }).join(''); };
   // §svcLegend · คำอธิบายสัญลักษณ์ต้องมาจากใบนี้ ไม่ใช่พิมพ์ตายตัว
   //   ใบที่มีแต่ Longtail ไม่ได้ใช้ + / ⬆ / * เลย · อธิบายไปก็ทำให้คนไล่หาของที่ไม่มี
   var _svcN=0, _svcP=0, _svcU=0, _svcS=0;
@@ -21547,10 +21557,10 @@ function pckGuideJobSheet(bid, date, rows, vd){
   ['PK','KL','OWN','NOVAN'].forEach(function(zk){
     var zr=rows.filter(function(r){ return r.arr===zk && !r._ovnBack; });
     /* §gj3Lang · ไม่มีใบมาเอง แต่มีไกด์ภาษาที่ 3 · ยังขึ้นหัวกลุ่ม Own Transportation ให้เห็นชื่อ */
-    if(!zr.length && zk==='OWN' && _gd3Html){
+    if(!zr.length && zk==='OWN' && _gd3.length){
       _g3Done=true;
       body+='<tr class="grp g3v"><td colspan="'+(10+(showSvc?1:0)+(showLang?1:0))+'">'
-        +'<span class="gvan">มาเอง / เอเย่นต์ส่งเอง</span> <span class="gmeta">ไม่มีใบมาเอง</span>'+_gd3Html+'</td></tr>';
+        +'<span class="gvan">มาเอง / เอเย่นต์ส่งเอง</span> <span class="gmeta">ไม่มีใบมาเอง</span></td></tr>'+_gd3Rows();
     }
     if(!zr.length) return;
     var vgs={}, vord=[];
@@ -21582,11 +21592,12 @@ function pckGuideJobSheet(bid, date, rows, vd){
       } else {
         head='<span class="gvan">'+(zk==='NOVAN'?'ยังไม่จัดรถ':'มาเอง / เอเย่นต์ส่งเอง')+'</span>'
           +' <span class="gmeta">ไม่มีรถของเรา — เช็คว่ามาถึงท่าหรือยัง</span>';
-        if(zk==='OWN' && _gd3Html && !_g3Done){ head+=_gd3Html; _g3Done=true; }   /* §gj3Lang */
       }
       body+='<tr class="grp"><td colspan="'+(10+(showSvc?1:0)+(showLang?1:0))+'">'+head+'</td></tr>';
       vg.rows.forEach(function(r){ body+=rowHtml(r); });
+      if(zk==='OWN' && !vg.vid && !_g3Done && _gd3.length){ body+=_gd3Rows(); _g3Done=true; }   /* §gj3Row */
     });
+    if(zk==='OWN' && !_g3Done && _gd3.length){ body+=_gd3Rows(); _g3Done=true; }   /* §gj3Row · กลุ่มมาเองที่มีรถ */
   });
   // §ovnBack · กลุ่มสุดท้ายของใบ = คนที่ต้องไปรับกลับจากเกาะ
   //   วางท้ายใบเพราะไกด์เช็คตามลำดับงาน (รับที่โรงแรม → ออกเรือ → แวะรับกลับ)
