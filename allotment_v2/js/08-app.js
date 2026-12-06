@@ -21279,6 +21279,7 @@ function pckGuideJobCss(){ return '<style>'
   +'.gvan{font-weight:700;font-size:13px}'
   +'.gmeta{font-size:11.5px;color:#374151}.gmeta b{font-family:"DM Mono",monospace}'
   +'.gtot{float:right;font-size:12px;font-weight:700}'
+  +'.g3{display:inline-block;margin-left:10px;padding:1px 9px;border:1.5px solid #111827;border-radius:4px;background:#fff;font-size:12px;font-weight:600;white-space:nowrap}.g3 b{font-weight:700}.g3 .lg{margin:0 2px}'   /* §gj3Lang */
   +'.gjoin{display:inline-block;border:1.5px solid;border-radius:4px;padding:0 8px;font-size:10.5px;font-weight:700;margin-left:7px;white-space:nowrap}'
   +'.gjoin.alt{border-style:dashed}'
   /* §gvanHead · ป้ายบอกว่ากลุ่มรถนี้มีใบที่แยกขึ้นหลายคัน */
@@ -21354,7 +21355,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
   /* §crewPaper · ไกด์และทีมเรือของลำนี้วันนี้ · มาจากใบสั่งงานมัคคุเทศก์และใบงานเรือ
      ของเดิมหัวใบเว้นเส้นประให้เขียนชื่อไกด์เอง ทั้งที่จ่ายไกด์ลงลำไว้ในระบบแล้ว
      ยังไม่จ่าย/ยังไม่จัด = คงเส้นประไว้เหมือนเดิม ไม่ได้บังคับให้ต้องมีในระบบก่อนถึงพิมพ์ได้ */
-  var _gdN='', _islTxt='', _crewTxt='';
+  var _gdN='', _islTxt='', _crewTxt='', _gd3=[];
   try{
     /* §gdRole · เฉพาะไกด์/ไกด์ฝึกหัดขึ้นช่อง "ไกด์" · นักศึกษาฝึกงาน/สต๊าฟไปรวมกับ ผช.ไกด์
        กติกาเดียวกับใบสั่งงานมัคคุเทศก์ · สองใบที่พิมพ์วันเดียวกันจะได้ไม่แบ่งคนคนละแบบ */
@@ -21365,7 +21366,14 @@ function pckGuideJobSheet(bid, date, rows, vd){
     _islTxt=_GF.filter(function(x){ return !x.guide; }).map(function(x){ return x.name; })
             .concat((_C&&_C.island)||[]).filter(Boolean).join(' · ');
     _crewTxt=(typeof pjCrewLine==='function')?pjCrewLine(date,bid):'';
+    /* §gj3Lang (2026-12-06) · owner: "ไกด์ภาษาที่ 3 ในใบงานเรือ เอาไปวางในใบงานไกด์ด้วย โดยไปอยู่ที่ Own Transportation"
+       ไกด์ภาษาที่ 3 = ไกด์ที่มีภาษาอื่นนอกจาก EN/TH ในทะเบียน · กติกาเดียวกับ pxGuideWork (Trip P&L) */
+    _gd3=_GF.filter(function(x){ return x.guide; }).map(function(x){
+      return { name:x.name||'', langs:(x.langs||[]).filter(function(l){ return l && l!=='EN' && l!=='TH'; }) };
+    }).filter(function(x){ return x.name && x.langs.length; });
   }catch(_){}
+  var _gd3Html=_gd3.length?('<span class="g3">ไกด์ภาษาที่ 3 '+_gd3.map(function(x){
+      return pckGuideBadge(x.langs)+' <b>'+e(x.name)+'</b>'; }).join(' &middot; ')+'</span>'):'';
   // §svcLegend · คำอธิบายสัญลักษณ์ต้องมาจากใบนี้ ไม่ใช่พิมพ์ตายตัว
   //   ใบที่มีแต่ Longtail ไม่ได้ใช้ + / ⬆ / * เลย · อธิบายไปก็ทำให้คนไล่หาของที่ไม่มี
   var _svcN=0, _svcP=0, _svcU=0, _svcS=0;
@@ -21530,8 +21538,16 @@ function pckGuideJobSheet(bid, date, rows, vd){
   var body='';
   if(_ntCommon.length) body+='<tr class="cnrow"><td colspan="'+(10+(showSvc?1:0)+(showLang?1:0))+'"><div class="cnh">หมายเหตุที่ซ้ำกันหลายใบ · แถวที่เกี่ยวข้องมีป้าย “หมายเหตุรวม”</div>'
     +_ntCommon.map(function(c,i){ return '<div class="cni"><span class="ntref">หมายเหตุรวม '+(i+1)+'</span><span class="cnt">'+e(c.t)+'</span><span class="cnn">'+c.n+' ใบ</span></div>'; }).join('')+'</td></tr>';   /* §gNoteDup */
+  var _g3Done=false;
   ['PK','KL','OWN','NOVAN'].forEach(function(zk){
-    var zr=rows.filter(function(r){ return r.arr===zk && !r._ovnBack; }); if(!zr.length) return;
+    var zr=rows.filter(function(r){ return r.arr===zk && !r._ovnBack; });
+    /* §gj3Lang · ไม่มีใบมาเอง แต่มีไกด์ภาษาที่ 3 · ยังขึ้นหัวกลุ่ม Own Transportation ให้เห็นชื่อ */
+    if(!zr.length && zk==='OWN' && _gd3Html){
+      _g3Done=true;
+      body+='<tr class="grp"><td colspan="'+(10+(showSvc?1:0)+(showLang?1:0))+'">'
+        +'<span class="gvan">มาเอง / เอเย่นต์ส่งเอง</span> <span class="gmeta">ไม่มีใบมาเอง</span>'+_gd3Html+'</td></tr>';
+    }
+    if(!zr.length) return;
     var vgs={}, vord=[];
     zr.forEach(function(r){
       var vk=ckGroupVanId(r)||'__own';   /* §gvanSplit */
@@ -21561,6 +21577,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
       } else {
         head='<span class="gvan">'+(zk==='NOVAN'?'ยังไม่จัดรถ':'มาเอง / เอเย่นต์ส่งเอง')+'</span>'
           +' <span class="gmeta">ไม่มีรถของเรา — เช็คว่ามาถึงท่าหรือยัง</span>';
+        if(zk==='OWN' && _gd3Html && !_g3Done){ head+=_gd3Html; _g3Done=true; }   /* §gj3Lang */
       }
       body+='<tr class="grp"><td colspan="'+(10+(showSvc?1:0)+(showLang?1:0))+'">'+head+'</td></tr>';
       vg.rows.forEach(function(r){ body+=rowHtml(r); });
