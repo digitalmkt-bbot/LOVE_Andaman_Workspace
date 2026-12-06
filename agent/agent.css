@@ -502,6 +502,7 @@ td.code-c small{font-family:'Kanit',sans-serif;font-weight:400}
 .passport-list{list-style:none;padding:0;margin:10px 0}
 .passport-list li{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
 .passport-list li>span{flex:1;min-width:100px;overflow-wrap:anywhere}
+#passport-create .bad:empty,#agent-edit .bad:empty{display:none}
 #agent-edit fieldset{border:1px solid var(--line);border-radius:12px;margin:16px 0;padding:12px;min-width:0}
 #agent-edit legend{padding:0 6px;font-weight:600}
 #agent-edit select{width:100%;min-width:0}

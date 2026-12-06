@@ -60,6 +60,10 @@ try {
     await page.locator('[data-mode="self"]').click();
     await page.locator('#f-lead').fill('Test Guest');
     await page.locator('#f-nat').fill('Sweden');
+    assert.equal(await page.locator('#passport-create [role=alert]').isVisible(), false);
+    await page.locator('#passport-create input[type=file]').setInputFiles({ name: 'invalid.txt', mimeType: 'text/plain', buffer: Buffer.from('invalid document') });
+    assert.equal(await page.locator('#passport-create [role=alert]').isVisible(), true);
+    assert.match(await page.locator('#passport-create [role=alert]').innerText(), /JPEG, PNG or PDF/);
     // A single guide radio; stale Other text must never leak into a predefined choice.
     await page.locator('label:has(#g-other-on)').click();
     await page.locator('#g-other').fill('French');
@@ -67,6 +71,7 @@ try {
     assert.equal(await page.locator('#g-en').isChecked(), false);
     assert.equal(await page.locator('#g-other').isDisabled(), true);
     await page.locator('#passport-create input[type=file]').setInputFiles({ name: 'passport.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fake passport') });
+    assert.equal(await page.locator('#passport-create [role=alert]').isVisible(), false);
     await page.locator('#submit').click();
     await page.locator('#toast').filter({ hasText: 'Please retry' }).waitFor();
     await page.locator('#submit').click();
@@ -82,6 +87,7 @@ try {
     await page.locator('#edit-booking').waitFor();
     assert.match(await page.locator('#modal-body').innerText(), /passport.pdf/);
     await page.locator('#edit-booking').click();
+    assert.equal(await page.locator('#edit-error').isVisible(), false);
     await page.locator('#agent-edit [name=f_lead]').fill('Edited Guest');
     await page.locator('#agent-edit [name=f_phone]').fill('+66 1234');
     await page.locator('#agent-edit [type=submit]').click();
