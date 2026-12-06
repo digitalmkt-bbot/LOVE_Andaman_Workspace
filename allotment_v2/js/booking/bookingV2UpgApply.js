@@ -8,7 +8,7 @@ function bookingV2UpgApply(go){
   var charge=(U.chargeOn===false)?0:Math.max(0, Math.round((parseFloat(String(U.charge).replace(/[^0-9.]/g,''))||0)*100)/100);   /* §upgUi2 · กด "ไม่เก็บ" = 0 */
   /* §crossDest (2026-12-06) · owner: "มันต้องอัพไม่ได้ไหม ต้องไปเปลี่ยนโปรแกรมจากต้นทางไหม" · ต่างปลายทาง อัพเกรดไม่ได้ทั้งฟรีและเก็บเงิน · server ตัดสินซ้ำ (409 cross_destination) */
   var _dx=bookingV2UpgTargets(U.date, U.from, U.bkId).filter(function(x){ return x.rid===U.to; })[0];
-  if(_dx && _dx.cross){ alert('อัพเกรดข้ามปลายทางไม่ได้: '+bkUpgRouteName(U.from)+' > '+bkUpgRouteName(U.to)+' เป็นคนละปลายทาง\nต้องเปลี่ยนโปรแกรมที่ต้นทาง (B2C แก้ที่ Love Kingdom / เอเย่นต์ใช้ Move program)\n\nAn upgrade cannot change destination. Change the programme at the source.'); return; }
+  if(_dx && _dx.cross){ alert('อัพเกรดข้ามปลายทางไม่ได้: '+bkUpgRouteName(U.from)+' > '+bkUpgRouteName(U.to)+' เป็นคนละปลายทาง\nต้องเปลี่ยนโปรแกรมที่ต้นทาง: แก้โปรแกรมในใบจอง (Edit) / B2C แก้ที่ Love Kingdom\n\nAn upgrade cannot change destination. Change the programme at the source.'); return; }
   var pax=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0;
   var al=(typeof getAllotment==='function')?getAllotment(U.to, U.date, null):null;
   if(al && al.hasAllotment && pax>al.seatsAvailable){

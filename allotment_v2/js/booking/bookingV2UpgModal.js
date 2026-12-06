@@ -25,7 +25,7 @@ function bookingV2UpgModal(){
   piers.sort(function(a,c){ return (a===fromPier?0:1)-(c===fromPier?0:1); });
   var tile=function(x){ var no=(x.free!=null && x.free<pax), on=(U.to===x.rid), tm=dep(x.rid);
     /* §crossDest (2026-12-06) · owner: "มันต้องอัพไม่ได้ · ต้องไปเปลี่ยนโปรแกรมจากต้นทาง" · ต่างปลายทาง (Surin > Similan) ไม่ใช่การอัพเกรด */
-    if(x.cross) return '<div data-upg-to="'+e(x.rid)+'" data-upg-no="1" data-upg-cross="1" title="'+e(laT('ต่างปลายทาง · อัพเกรดไม่ได้ · เปลี่ยนโปรแกรมที่ต้นทาง (B2C แก้ที่ Love Kingdom / เอเย่นต์ใช้ Move program)'))+'" style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:#F4F3EF;color:#8A9099;font-size:12.5px">'
+    if(x.cross) return '<div data-upg-to="'+e(x.rid)+'" data-upg-no="1" data-upg-cross="1" title="'+e(laT('ต่างปลายทาง · อัพเกรดไม่ได้ · เปลี่ยนโปรแกรมที่ต้นทาง: แก้โปรแกรมในใบจอง (Edit) / B2C แก้ที่ Love Kingdom'))+'" style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:#F4F3EF;color:#8A9099;font-size:12.5px">'
       +'<span style="font-family:\'DM Mono\',monospace;font-size:11px;flex:none">'+e(tm)+'</span><span style="flex:1;min-width:0;line-height:1.3">'+e(x.name)+'</span>'
       +'<span style="font-size:11px;font-weight:700;color:#B42318;flex:none">'+e(laT('ต่างปลายทาง · เปลี่ยนที่ต้นทาง'))+'</span></div>';
     if(no) return '<div data-upg-to="'+e(x.rid)+'" data-upg-no="1" title="'+e(x.name)+'" style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:#F4F3EF;color:#8A9099;font-size:12.5px">'
