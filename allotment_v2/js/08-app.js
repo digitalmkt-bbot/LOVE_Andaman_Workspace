@@ -21279,7 +21279,7 @@ function pckGuideJobCss(){ return '<style>'
   +'.gvan{font-weight:700;font-size:13px}'
   +'.gmeta{font-size:11.5px;color:#374151}.gmeta b{font-family:"DM Mono",monospace}'
   +'.gtot{float:right;font-size:12px;font-weight:700}'
-  +'body:not(.v3) .g3v{display:none!important}'
+  +'body:not(.v3) .g3v{display:none!important}body.v3 .g3n1,body:not(.v3) .g3n3{display:none!important}'
   +'.tools .vsw{display:flex;border:1px solid #d1d5db;border-radius:9px;overflow:hidden;margin-left:14px}'
   +'.tools .vsw button{margin:0;background:#fff;color:#374151;border-radius:0;padding:7px 13px;font:600 12px inherit}'
   +'.tools .vsw button.on{background:#111827;color:#fff}'
@@ -21359,7 +21359,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
   /* §crewPaper · ไกด์และทีมเรือของลำนี้วันนี้ · มาจากใบสั่งงานมัคคุเทศก์และใบงานเรือ
      ของเดิมหัวใบเว้นเส้นประให้เขียนชื่อไกด์เอง ทั้งที่จ่ายไกด์ลงลำไว้ในระบบแล้ว
      ยังไม่จ่าย/ยังไม่จัด = คงเส้นประไว้เหมือนเดิม ไม่ได้บังคับให้ต้องมีในระบบก่อนถึงพิมพ์ได้ */
-  var _gdN='', _islTxt='', _crewTxt='', _gd3=[];
+  var _gdN='', _gdN3='', _islTxt='', _crewTxt='', _gd3=[];
   try{
     /* §gdRole · เฉพาะไกด์/ไกด์ฝึกหัดขึ้นช่อง "ไกด์" · นักศึกษาฝึกงาน/สต๊าฟไปรวมกับ ผช.ไกด์
        กติกาเดียวกับใบสั่งงานมัคคุเทศก์ · สองใบที่พิมพ์วันเดียวกันจะได้ไม่แบ่งคนคนละแบบ */
@@ -21376,6 +21376,10 @@ function pckGuideJobSheet(bid, date, rows, vd){
       /* §gj3Ru · owner 11:11 "ขึ้นเฉพาะที่เป็น ไกด์ RU ได้ไหม" · เฉพาะไกด์ที่มีภาษา RU */
       return { name:x.name||'', langs:(x.langs||[]).filter(function(l){ return l==='RU'; }) };
     }).filter(function(x){ return x.name && x.langs.length; });
+    /* §gj3Head · owner 11:35 "ใบงานไกด์ที่ 3 ตัดชื่อไกด์ที่ 3 มุมขวาบนออกด้วย" · ฉบับ v3 หัวใบไม่มีชื่อไกด์ RU (อยู่ในแถวกลุ่มมาเองแล้ว) */
+    var _ruNm={}; _gd3.forEach(function(x){ _ruNm[x.name]=1; });
+    _gdN3=_GF.filter(function(x){ return x.guide && !_ruNm[x.name||'']; }).map(function(x){ return x.name; })
+            .filter(Boolean).join(' · ');
   }catch(_){}
   /* §gj3Ver · owner 10:34 "ทำอีก Version" · ใบเดิมไม่เปลี่ยน · แถวนี้ขึ้นเฉพาะฉบับ "ไกด์ภาษาที่ 3" (body.v3)
      §gj3Row · owner 10:52 "เพิ่มอีกบรรทัด ต่อแถว ลค เลย ให้เหมือนเป็น 1 ในรายละเอียดของ ลค"
@@ -21663,7 +21667,10 @@ function pckGuideJobSheet(bid, date, rows, vd){
     +'<div style="margin-left:22px"><div class="jbname">'+e(boat.name||bid)+'</div>'
       +'<div class="jbsub">'+e(rt.name||rid||'—')+(dep?('<span class="jdep">ออก '+e(dep)+'</span>'):'')+'</div></div>'
     +'<div class="jdate"><div class="jdt">'+e(dTh)+'</div>'
-      +'<div style="margin-top:3px">ไกด์ '+(_gdN?('<b class="jfilled">'+e(_gdN)+'</b>'):'<span class="jfill"></span>')+'</div></div></div>'
+      +'<div style="margin-top:3px">ไกด์ '
+        +'<span class="g3n1">'+(_gdN?('<b class="jfilled">'+e(_gdN)+'</b>'):'<span class="jfill"></span>')+'</span>'
+        +'<span class="g3n3">'+(_gdN3?('<b class="jfilled">'+e(_gdN3)+'</b>'):'<span class="jfill"></span>')+'</span>'   /* §gj3Head */
+      +'</div></div></div>'
     +'<div class="jsum" style="border-color:'+_col+'">'
     +'<div class="jsc"><span class="jslab">รวม</span><span class="jsbig">'+t.all+'</span><span class="jsv" style="color:#6b7280">pax</span>'
       +'<span class="jsv">AD '+t.ad+J+'CHD '+t.chd+J+'INF '+t.inf+J+'FOC '+t.foc+'</span>'
