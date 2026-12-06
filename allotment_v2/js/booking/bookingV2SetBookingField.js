@@ -9,6 +9,15 @@ function bookingV2SetBookingField(key, val){
     var _ca = _bkV2.newBooking.agentId ? sbGetAgent(_bkV2.newBooking.agentId) : null;
     if(_ca && (_ca.code==='COMPANY' || _ca.id==='a_company')) _bkV2.newBooking.priceMode='manual';
   }
+  /* §staffPrice · ใบพนักงานเลือกโหมดราคาเองไม่ได้ · server บังคับ welfare = rate, inspection = manual ฿0
+     เดิมจอมีปุ่ม Manual ให้กด แล้วบันทึกโดน 400 "price_mode ต้องเป็น rate" */
+  if(key === 'priceMode'){
+    var _sa = _bkV2.newBooking.agentId ? sbGetAgent(_bkV2.newBooking.agentId) : null;
+    if(_sa && (_sa.code==='STAFF' || _sa.id==='a_staff')){
+      var _insp = _bkV2.newBooking.staffPurpose==='inspection';
+      _bkV2.newBooking.priceMode = _insp ? 'manual' : 'rate'; if(_insp) _bkV2.newBooking.manualTotal = 0;
+    }
+  }
   // Staff trip purpose toggle · inspection = always ฿0 (manual 0) · welfare = Staff Welfare rate
   if(key === 'staffPurpose'){
     if(val === 'inspection'){ _bkV2.newBooking.priceMode='manual'; _bkV2.newBooking.manualTotal=0; }

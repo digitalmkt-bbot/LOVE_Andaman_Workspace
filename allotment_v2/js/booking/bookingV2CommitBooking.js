@@ -65,6 +65,8 @@ function bookingV2CommitBooking(status){
     const _isStaff = !!(_ag && (_ag.code==='STAFF' || _ag.id==='a_staff'));
     if(_isStaff){
       if(!d.staffId){ alert('Please choose a Staff member for this booking'); return; }
+      /* §staffPrice · ใบเก่าที่ค้างโหมด Manual · server รับแค่ welfare = rate / inspection = manual ฿0 */
+      if(d.staffPurpose==='inspection'){ d.priceMode='manual'; d.manualTotal=0; } else d.priceMode='rate';
     }
     /* §internal · ไม่เลือกเหตุผล = บันทึกไม่ได้ · นี่คือสิ่งเดียวที่ทำให้รายงานไม่ว่างเปล่า */
     if(_ag && (_ag.code==='COMPANY' || _ag.id==='a_company') && !d.companyPurpose){
