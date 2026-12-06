@@ -6,6 +6,9 @@ function bookingV2UpgApply(go){
   if(!U.kind){ alert('Choose who asked for the move (step 2).'); return; }   /* §upgUi2 */
   var reason=String(U.reason||'').trim(); if(!reason){ alert('Enter a reason.'); var r0=document.getElementById('bkupg-reason'); if(r0) r0.focus(); return; }
   var charge=(U.chargeOn===false)?0:Math.max(0, Math.round((parseFloat(String(U.charge).replace(/[^0-9.]/g,''))||0)*100)/100);   /* §upgUi2 · กด "ไม่เก็บ" = 0 */
+  /* §freeCrossDest (2026-12-06) · owner: "บล็อคฟรีอัพเกรดข้ามเส้นทาง" · ต่างปลายทาง (Surin > Similan) ต้องเก็บเงิน · server ตัดสินซ้ำ (409 free_cross_destination) */
+  var _dx=bookingV2UpgTargets(U.date, U.from, U.bkId).filter(function(x){ return x.rid===U.to; })[0];
+  if(_dx && _dx.cross && !(charge>0)){ alert('ห้ามอัพเกรดฟรีข้ามเส้นทาง: '+bkUpgRouteName(U.from)+' > '+bkUpgRouteName(U.to)+' เป็นคนละปลายทาง\nใส่ค่าอัพเกรด หรือใช้ Move program\n\nA free upgrade cannot change destination. Enter an upgrade charge, or use Move program.'); var c0=document.getElementById('bkupg-charge'); if(c0) c0.focus(); return; }
   var pax=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0;
   var al=(typeof getAllotment==='function')?getAllotment(U.to, U.date, null):null;
   if(al && al.hasAllotment && pax>al.seatsAvailable){

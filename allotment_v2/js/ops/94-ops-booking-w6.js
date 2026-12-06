@@ -61,7 +61,7 @@
     if(!t || !t.opsTripId) return undefined;
     var j = O.srv.read('upg|' + b.opsId + '|' + t.opsTripId + '|' + date, '/v1/bookings/' + enc(b.opsId) + '/upgrade-targets', { trip_id: t.opsTripId, date: date }, upgRedraw);
     if(!j || !Array.isArray(j.targets)) return undefined;
-    var out = j.targets.map(function(x){ return { rid: x.route_id, name: x.route_name, pier: x.pier, free: x.free_seats == null ? null : num(x.free_seats) }; });
+    var out = j.targets.map(function(x){ return { rid: x.route_id, name: x.route_name, pier: x.pier, free: x.free_seats == null ? null : num(x.free_seats), cross: !!x.cross_destination };   /* §freeCrossDest: another destination needs a charge */ });
     if(typeof g('laRouteOrdCmp') === 'function') out.sort(function(p, q){ return window.laRouteOrdCmp(p.rid, q.rid); });
     return out;
   });
