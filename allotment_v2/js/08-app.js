@@ -21373,7 +21373,8 @@ function pckGuideJobSheet(bid, date, rows, vd){
     /* §gj3Lang (2026-12-06) · owner: "ไกด์ภาษาที่ 3 ในใบงานเรือ เอาไปวางในใบงานไกด์ด้วย โดยไปอยู่ที่ Own Transportation"
        ไกด์ภาษาที่ 3 = ไกด์ที่มีภาษาอื่นนอกจาก EN/TH ในทะเบียน · กติกาเดียวกับ pxGuideWork (Trip P&L) */
     _gd3=_GF.filter(function(x){ return x.guide; }).map(function(x){
-      return { name:x.name||'', langs:(x.langs||[]).filter(function(l){ return l && l!=='EN' && l!=='TH'; }) };
+      /* §gj3Ru · owner 11:11 "ขึ้นเฉพาะที่เป็น ไกด์ RU ได้ไหม" · เฉพาะไกด์ที่มีภาษา RU */
+      return { name:x.name||'', langs:(x.langs||[]).filter(function(l){ return l==='RU'; }) };
     }).filter(function(x){ return x.name && x.langs.length; });
   }catch(_){}
   /* §gj3Ver · owner 10:34 "ทำอีก Version" · ใบเดิมไม่เปลี่ยน · แถวนี้ขึ้นเฉพาะฉบับ "ไกด์ภาษาที่ 3" (body.v3)
