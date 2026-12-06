@@ -21382,8 +21382,9 @@ function pckGuideJobSheet(bid, date, rows, vd){
   var _gd3Rows=function(){ return _gd3.map(function(x){
       var bd=pckGuideBadge(x.langs);
       return '<tr class="g3v g3r"><td><span class="ck"></span></td><td><span class="vc">&mdash;</span></td>'
-        +'<td class="nmc"><b>'+e(x.name)+'</b><span class="ex"> &middot; ไกด์ภาษาที่ 3</span></td>'
-        +'<td class="num z"></td><td class="num z"></td><td class="num z"></td><td class="num z"></td>'
+        +'<td class="nmc"><b>'+e(x.name)+'</b></td>'
+        /* §gj3Row · owner 10:54 "ใส่จำนวนให้ด้วย ตัดคำว่าไกด์ภาษาที่ 3 ออก" · 1 คน ช่อง FOC แบบแถว Oleg ที่ owner ส่งมา */
+        +'<td class="num z">0</td><td class="num z">0</td><td class="num z">0</td><td class="num">1</td>'
         +'<td class="pk">ท่าเรือ'+(showLang?'':(' '+bd))+'</td>'
         +(showSvc?'<td><span class="dash">&mdash;</span></td>':'')
         +(showLang?('<td class="lgc">'+bd+'</td>'):'')
