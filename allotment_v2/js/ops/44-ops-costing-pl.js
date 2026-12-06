@@ -945,8 +945,11 @@
         (function(chunk){
           var base = chunk[0].w.body, keys = chunk.map(function(x){ return x.key; });
           var scenarios = chunk.map(function(x){
-            var s = { pax:x.w.pax };
+            var s = {};
             Object.keys(x.w.body).forEach(function(f){ if(JSON.stringify(x.w.body[f]) !== JSON.stringify(base[f])) s[f] = x.w.body[f]; });
+            /* §scnPax (2026-12-06) · the heads asked for win over the plan's own saved pax: a plan whose pax differed from the batch's
+               first plan sent its saved pax as a changed field, so every what-if came back at that pax (Se La Va chart flat at +1,874 = 31 pax) */
+            s.pax = x.w.pax;
             return s;
           });
           keys.forEach(function(key){ scn.busy[key] = 1; });
