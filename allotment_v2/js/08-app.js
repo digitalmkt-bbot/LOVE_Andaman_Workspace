@@ -22603,7 +22603,12 @@ function pckGuideJobOrder(bid){
     +'document.getElementById("gjv1").className=on?"":"on";document.getElementById("gjv3").className=on?"on":"";'
     +'try{localStorage.setItem("gj_ver",on?"3":"1");}catch(_){} if(window.gjFit) window.gjFit();}'
     +'(function(){var v=0;try{v=(localStorage.getItem("gj_ver")==="3")?1:0;}catch(_){} gjVer(v);})();<\/script>'
-    +'<script>(function(){var T=["d1","d2"];function fit(){'   /* §guideBig · ไม่ย่อต่ำกว่า d2 · ล้นก็ให้ไปหน้า 2 */
+    +'<script>(function(){var T=["d1","d2"];'
+    /* §gj3Same · owner 11:20 "ทำไม 2 ฉบับ Layout ถึงไม่เหมือนกัน" · เดิมวัดแยกตามฉบับ · แถวไกด์ RU ทำให้ขนาดตัวอักษร/ระยะห่างคนละระดับ
+       ตอนนี้วัดด้วยฉบับที่มีแถวไกด์เสมอ แล้วใช้ผลเดียวกันทั้งสองฉบับ */
+    +'function fit(){var _h=document.body.classList.contains("v3");document.body.classList.add("v3");'
+    +'try{fit0();}finally{if(!_h)document.body.classList.remove("v3");}}'
+    +'function fit0(){'   /* §guideBig · ไม่ย่อต่ำกว่า d2 · ล้นก็ให้ไปหน้า 2 */
     +'Array.prototype.forEach.call(document.querySelectorAll(".sheet"),function(el){'
     +'var tw=el.querySelector(".tw"), tb=tw&&tw.querySelector("table"); if(!tb) return;'
     // §meas · แท่งวัด 210mm · ให้เบราว์เซอร์บอกเองว่า 1 หน้าเท่ากับกี่ px
