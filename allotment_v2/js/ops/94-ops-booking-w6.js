@@ -61,7 +61,7 @@
     if(!t || !t.opsTripId) return undefined;
     var j = O.srv.read('upg|' + b.opsId + '|' + t.opsTripId + '|' + date, '/v1/bookings/' + enc(b.opsId) + '/upgrade-targets', { trip_id: t.opsTripId, date: date }, upgRedraw);
     if(!j || !Array.isArray(j.targets)) return undefined;
-    var out = j.targets.map(function(x){ return { rid: x.route_id, name: x.route_name, pier: x.pier, free: x.free_seats == null ? null : num(x.free_seats), cross: !!x.cross_destination };   /* §crossDest: another destination is never an upgrade (shown disabled) */ });
+    var out = j.targets.map(function(x){ return { rid: x.route_id, name: x.route_name, pier: x.pier, free: x.free_seats == null ? null : num(x.free_seats), cross: !!x.cross_destination, barred: x.reason === 'cross_destination' };   /* §crossDest/§crossAdmin: another destination; barred = not for this login (admin only) */ });
     if(typeof g('laRouteOrdCmp') === 'function') out.sort(function(p, q){ return window.laRouteOrdCmp(p.rid, q.rid); });
     return out;
   });

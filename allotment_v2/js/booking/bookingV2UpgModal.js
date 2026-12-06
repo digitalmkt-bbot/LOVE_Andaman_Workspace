@@ -25,18 +25,19 @@ function bookingV2UpgModal(){
   piers.sort(function(a,c){ return (a===fromPier?0:1)-(c===fromPier?0:1); });
   var tile=function(x){ var no=(x.free!=null && x.free<pax), on=(U.to===x.rid), tm=dep(x.rid);
     /* §crossDest (2026-12-06) · owner: "มันต้องอัพไม่ได้ · ต้องไปเปลี่ยนโปรแกรมจากต้นทาง" · ต่างปลายทาง (Surin > Similan) ไม่ใช่การอัพเกรด */
-    if(x.cross) return '<div data-upg-to="'+e(x.rid)+'" data-upg-no="1" data-upg-cross="1" title="'+e(laT('ต่างปลายทาง · อัพเกรดไม่ได้ · เปลี่ยนโปรแกรมที่ต้นทาง: แก้โปรแกรมในใบจอง (Edit) / B2C แก้ที่ Love Kingdom'))+'" style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:#F4F3EF;color:#8A9099;font-size:12.5px">'
+    if(x.cross && x.barred) return '<div data-upg-to="'+e(x.rid)+'" data-upg-no="1" data-upg-cross="1" title="'+e(laT('ต่างปลายทาง · ต้องให้ admin เป็นคนย้าย / หรือแก้โปรแกรมในใบจอง (Edit) · B2C แก้ที่ Love Kingdom'))+'" style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:#F4F3EF;color:#8A9099;font-size:12.5px">'
       +'<span style="font-family:\'DM Mono\',monospace;font-size:11px;flex:none">'+e(tm)+'</span><span style="flex:1;min-width:0;line-height:1.3">'+e(x.name)+'</span>'
-      +'<span style="font-size:11px;font-weight:700;color:#B42318;flex:none">'+e(laT('ต่างปลายทาง · เปลี่ยนที่ต้นทาง'))+'</span></div>';
+      +'<span style="font-size:11px;font-weight:700;color:#B42318;flex:none">'+e(laT('ต่างปลายทาง · ให้ admin ย้าย'))+'</span></div>';
     if(no) return '<div data-upg-to="'+e(x.rid)+'" data-upg-no="1" title="'+e(x.name)+'" style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:#F4F3EF;color:#8A9099;font-size:12.5px">'
       +'<span style="font-family:\'DM Mono\',monospace;font-size:11px;flex:none">'+e(tm)+'</span><span style="flex:1;min-width:0;line-height:1.3">'+e(x.name)+'</span>'
       +'<span style="font-size:11.5px;font-weight:700;color:#B42318;flex:none">'+(x.free<=0?laT('เต็ม'):(laT('ว่าง')+' '+x.free+' · '+laT('ไม่พอ')))+'</span></div>';
     return '<button type="button" data-upg-to="'+e(x.rid)+'" onclick="bookingV2UpgPick(\'to\',\''+q(x.rid)+'\')" style="display:flex;align-items:center;gap:8px;padding:'+(on?'6px 9px':'7px 10px')+';border-radius:8px;border:'+(on?('2px solid '+C[0]):('1px solid '+LINE))+';background:'+(on?C[1]:'#fff')+';font-family:inherit;text-align:left;cursor:pointer;font-size:12.5px;color:'+INK+'">'
       +'<span style="font-family:\'DM Mono\',monospace;font-size:11px;color:'+MUT+';flex:none">'+e(tm)+'</span><span style="flex:1;min-width:0;line-height:1.3;font-weight:'+(on?700:500)+'">'+e(x.name)+'</span>'
+      +(x.cross?'<span data-upg-cross="admin" title="'+e(laT('ต่างปลายทาง · เฉพาะ admin · บันทึกในประวัติว่าข้ามปลายทาง'))+'" style="font-size:10.5px;font-weight:700;flex:none;color:#B42318;border:1px solid #F3C1BC;background:#FFF4F2;border-radius:6px;padding:0 5px">'+e(laT('ต่างปลายทาง · admin'))+'</span>':'')
       +'<span style="font-size:11.5px;font-weight:700;flex:none;color:'+(x.free==null?MUT:(x.free>=5?'#15803D':'#B45309'))+'">'+(x.free==null?'-':(laT('ว่าง')+' '+x.free))+'</span></button>'; };
   /* §upgFold (2026-11-04) · owner: "ของท่าไหน โชว์ท่านั้นก่อน ส่วนต่างท่ายุบไว้ก่อน ถ้าอยากเห็นค่อยกด · กลัว User เห็นเยอะ ๆ จะสับสน"
      ท่าอื่นยุบเป็นบรรทัดเดียว · กางให้เองเมื่อ (1) ท่าเดิมไม่มีทริปที่พอ (2) ทริปที่เลือกไว้อยู่ท่าอื่น (3) ท่าเดิมไม่มีทริปอื่นเลย */
-  var _room=function(x){ return !x.cross && (x.free==null || x.free>=pax); };
+  var _room=function(x){ return !x.barred && (x.free==null || x.free>=pax); };
   var _sameT=T.filter(function(x){ return x.pier===fromPier; }), _sameOk=_sameT.some(_room);
   var _selOther=!!(U.to && T.some(function(x){ return x.rid===U.to && x.pier!==fromPier; }));
   var _auto=(!_sameOk || _selOther), _openO=!!(U.showOther || _auto);
@@ -88,12 +89,13 @@ function bookingV2UpgModal(){
     +step(2, laT('ใครขอให้ย้าย'), '', !!U.to)+whoH+boatH
     +step(3, laT('เหตุผล'), '', rOn)+reasonH+'</div>';
   /* ขวา · ตั๋วใหม่ */
-  var dst=T.filter(function(x){ return x.rid===U.to && !x.cross; })[0];   /* §crossDest */
+  var dst=T.filter(function(x){ return x.rid===U.to && !x.barred; })[0];   /* §crossAdmin */
   var right, ready=!!(U.to && K && (K!=='promise' || U.boat));
   if(!dst){
     right='<div style="flex:1;border:2px dashed '+LINE+';border-radius:14px;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:'+MUT+';font-size:12.5px;line-height:1.6"><span><b style="display:block;font-size:14px;color:'+INK+';margin-bottom:4px">'+e(laT('ตั๋วใหม่จะขึ้นตรงนี้'))+'</b>'+e(laT('เลือกทริปก่อน'))+'</span></div>';
   } else {
     var diff=(dst.pier!==fromPier), lines=[];
+    if(dst.cross) lines.push(['!', laT('ต่างปลายทาง · admin · บันทึกในประวัติว่าข้ามปลายทาง'), '#B42318', 'cross']);   /* §crossAdmin */
     if(diff) lines.push(['!', laT('ต่างท่า')+' · '+laT('ไปขึ้นเรือที่')+' '+pnm(dst.pier)+' · '+laT('ตรวจรถรับ / เวลารับ'), '#B45309', 'diff']);
     if(K==='promise') lines.push(['&#9733;', U.boat?(laT('ล็อกกับ')+' '+bkUpgBoatNm(U.boat)+' · '+laT('จัดเรืออัตโนมัติ / สลับทั้งลำ จะข้ามใบนี้')):laT('เลือกลำที่สัญญา'), '#0F766E', 'pr']);
     else if(K==='fill') lines.push(['&#8856;', laT('เรือเดิมถูกล้าง · รอจัดเรือในโปรแกรมใหม่'), '#B42318', 'fill']);
