@@ -21283,7 +21283,7 @@ function pckGuideJobCss(){ return '<style>'
   +'.tools .vsw{display:flex;border:1px solid #d1d5db;border-radius:9px;overflow:hidden;margin-left:14px}'
   +'.tools .vsw button{margin:0;background:#fff;color:#374151;border-radius:0;padding:7px 13px;font:600 12px inherit}'
   +'.tools .vsw button.on{background:#111827;color:#fff}'
-  +'.g3{display:inline-block;margin-left:10px;padding:1px 9px;border:1.5px solid #111827;border-radius:4px;background:#fff;font-size:12px;font-weight:600;white-space:nowrap}.g3 b{font-weight:700}.g3 .lg{margin:0 2px}'   /* §gj3Lang */
+  +'.g3{font-size:11.5px;color:#374151;white-space:nowrap}.g3 b{font-weight:700;color:#111827}.g3 .lg{margin:0 3px}'   /* §gj3Lang · owner 10:49 ต่อท้ายหัวกลุ่ม ไม่มีกรอบ */
   +'.gjoin{display:inline-block;border:1.5px solid;border-radius:4px;padding:0 8px;font-size:10.5px;font-weight:700;margin-left:7px;white-space:nowrap}'
   +'.gjoin.alt{border-style:dashed}'
   /* §gvanHead · ป้ายบอกว่ากลุ่มรถนี้มีใบที่แยกขึ้นหลายคัน */
@@ -21377,7 +21377,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
     }).filter(function(x){ return x.name && x.langs.length; });
   }catch(_){}
   /* §gj3Ver · owner 10:34 "ทำอีก Version" · ใบเดิมไม่เปลี่ยน · กล่องนี้ขึ้นเฉพาะฉบับ "ไกด์ภาษาที่ 3" (body.v3) */
-  var _gd3Html=_gd3.length?('<span class="g3 g3v">ไกด์ภาษาที่ 3 '+_gd3.map(function(x){
+  var _gd3Html=_gd3.length?('<span class="g3 g3v"> &mdash; ไกด์ภาษาที่ 3 '+_gd3.map(function(x){
       return pckGuideBadge(x.langs)+' <b>'+e(x.name)+'</b>'; }).join(' &middot; ')+'</span>'):'';
   // §svcLegend · คำอธิบายสัญลักษณ์ต้องมาจากใบนี้ ไม่ใช่พิมพ์ตายตัว
   //   ใบที่มีแต่ Longtail ไม่ได้ใช้ + / ⬆ / * เลย · อธิบายไปก็ทำให้คนไล่หาของที่ไม่มี
