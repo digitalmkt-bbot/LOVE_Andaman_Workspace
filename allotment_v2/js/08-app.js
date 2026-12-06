@@ -21279,6 +21279,10 @@ function pckGuideJobCss(){ return '<style>'
   +'.gvan{font-weight:700;font-size:13px}'
   +'.gmeta{font-size:11.5px;color:#374151}.gmeta b{font-family:"DM Mono",monospace}'
   +'.gtot{float:right;font-size:12px;font-weight:700}'
+  +'body:not(.v3) .g3v{display:none!important}'
+  +'.tools .vsw{display:flex;border:1px solid #d1d5db;border-radius:9px;overflow:hidden;margin-left:14px}'
+  +'.tools .vsw button{margin:0;background:#fff;color:#374151;border-radius:0;padding:7px 13px;font:600 12px inherit}'
+  +'.tools .vsw button.on{background:#111827;color:#fff}'
   +'.g3{display:inline-block;margin-left:10px;padding:1px 9px;border:1.5px solid #111827;border-radius:4px;background:#fff;font-size:12px;font-weight:600;white-space:nowrap}.g3 b{font-weight:700}.g3 .lg{margin:0 2px}'   /* §gj3Lang */
   +'.gjoin{display:inline-block;border:1.5px solid;border-radius:4px;padding:0 8px;font-size:10.5px;font-weight:700;margin-left:7px;white-space:nowrap}'
   +'.gjoin.alt{border-style:dashed}'
@@ -21372,7 +21376,8 @@ function pckGuideJobSheet(bid, date, rows, vd){
       return { name:x.name||'', langs:(x.langs||[]).filter(function(l){ return l && l!=='EN' && l!=='TH'; }) };
     }).filter(function(x){ return x.name && x.langs.length; });
   }catch(_){}
-  var _gd3Html=_gd3.length?('<span class="g3">ไกด์ภาษาที่ 3 '+_gd3.map(function(x){
+  /* §gj3Ver · owner 10:34 "ทำอีก Version" · ใบเดิมไม่เปลี่ยน · กล่องนี้ขึ้นเฉพาะฉบับ "ไกด์ภาษาที่ 3" (body.v3) */
+  var _gd3Html=_gd3.length?('<span class="g3 g3v">ไกด์ภาษาที่ 3 '+_gd3.map(function(x){
       return pckGuideBadge(x.langs)+' <b>'+e(x.name)+'</b>'; }).join(' &middot; ')+'</span>'):'';
   // §svcLegend · คำอธิบายสัญลักษณ์ต้องมาจากใบนี้ ไม่ใช่พิมพ์ตายตัว
   //   ใบที่มีแต่ Longtail ไม่ได้ใช้ + / ⬆ / * เลย · อธิบายไปก็ทำให้คนไล่หาของที่ไม่มี
@@ -21544,7 +21549,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
     /* §gj3Lang · ไม่มีใบมาเอง แต่มีไกด์ภาษาที่ 3 · ยังขึ้นหัวกลุ่ม Own Transportation ให้เห็นชื่อ */
     if(!zr.length && zk==='OWN' && _gd3Html){
       _g3Done=true;
-      body+='<tr class="grp"><td colspan="'+(10+(showSvc?1:0)+(showLang?1:0))+'">'
+      body+='<tr class="grp g3v"><td colspan="'+(10+(showSvc?1:0)+(showLang?1:0))+'">'
         +'<span class="gvan">มาเอง / เอเย่นต์ส่งเอง</span> <span class="gmeta">ไม่มีใบมาเอง</span>'+_gd3Html+'</td></tr>';
     }
     if(!zr.length) return;
@@ -22569,6 +22574,8 @@ function pckGuideJobOrder(bid){
     +'<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500;700&display=swap" rel="stylesheet">'
     +pckGuideJobCss()+'</head><body>'
     +'<div class="tools"><b>ใบงานไกด์</b><span class="h">'+e(title)+' · A4 แนวนอน · 1 ลำ = 1 ใบ</span>'
+    /* §gj3Ver · สลับฉบับในหน้าต่างพิมพ์ · จำฉบับล่าสุดไว้ในเครื่อง */
+    +'<span class="vsw"><button id="gjv1" onclick="gjVer(0)">ฉบับปกติ</button><button id="gjv3" onclick="gjVer(1)">ฉบับไกด์ภาษาที่ 3</button></span>'
     +'<button onclick="window.print()">พิมพ์ / บันทึก PDF</button></div>'
     +sheets
     // §onePage · ตาข่ายสุดท้าย · วัดจริงหลังเรนเดอร์ ถ้าตารางยังล้นกรอบค่อยย่อทั้งใบ
@@ -22579,6 +22586,10 @@ function pckGuideJobOrder(bid){
     // §autoFit · หาระดับที่ "ใหญ่ที่สุดที่ยังพอดีหน้า" ด้วยการวัดจริง ไม่ใช่การเดา
     // ไล่ d1 → d4 หยุดทันทีที่ตารางไม่ล้นกรอบ · ถ้า d4 ยังล้นค่อยย่อตารางเป็นทางสุดท้าย
     // (ห้ามย่อทั้งใบ เพราะจะย่อกรอบลงไปด้วย สัดส่วนเท่าเดิม แก้อะไรไม่ได้)
+    +'<script>function gjVer(on){document.body.classList.toggle("v3",!!on);'
+    +'document.getElementById("gjv1").className=on?"":"on";document.getElementById("gjv3").className=on?"on":"";'
+    +'try{localStorage.setItem("gj_ver",on?"3":"1");}catch(_){} if(window.gjFit) window.gjFit();}'
+    +'(function(){var v=0;try{v=(localStorage.getItem("gj_ver")==="3")?1:0;}catch(_){} gjVer(v);})();<\/script>'
     +'<script>(function(){var T=["d1","d2"];function fit(){'   /* §guideBig · ไม่ย่อต่ำกว่า d2 · ล้นก็ให้ไปหน้า 2 */
     +'Array.prototype.forEach.call(document.querySelectorAll(".sheet"),function(el){'
     +'var tw=el.querySelector(".tw"), tb=tw&&tw.querySelector("table"); if(!tb) return;'
@@ -22604,7 +22615,7 @@ function pckGuideJobOrder(bid){
     +'var ex=Math.floor(sl/rn/2); if(ex>7) ex=7;'
     +'if(ex>0){ Array.prototype.forEach.call(TD,function(c){ c.style.paddingTop=ex+"px"; c.style.paddingBottom=ex+"px"; }); }'
     +'});}'
-    +'setTimeout(fit,60); window.addEventListener("load",function(){setTimeout(fit,40);});'
+    +'window.gjFit=fit; setTimeout(fit,60); window.addEventListener("load",function(){setTimeout(fit,40);});'
     +'if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){setTimeout(fit,20);});}'
     +'window.addEventListener("beforeprint",fit);})();<\/script>'
     +'</body></html>';
