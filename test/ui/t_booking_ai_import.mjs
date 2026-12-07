@@ -16,6 +16,7 @@ try {
     return route.abort();
   });
   await page.goto(`http://127.0.0.1:${port}/ai-import-fixture`);
+  await page.addStyleTag({ path: 'allotment_v2/css/01-base.css' });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addScriptTag({ content: `
@@ -34,10 +35,11 @@ try {
     function bookingV2PaxAllTot(p){return Object.values(p).reduce((a,b)=>a+b,0);}
     function bookingV2Render(){renders++;document.querySelector('#form').textContent=JSON.stringify(_bkV2.newBooking);}
     window.laOps={enabled:()=>true,post:async(path,body)=>{calls.push({path,body});if(window.rejectAI)throw new Error('Provider unavailable');
+      if(window.delayAI)await new Promise(resolve=>{window.resumeAI=resolve;});
       return {warnings:[],cost_usd:0.0123,bookings:[{
         voucher_ref:'000123',document_agent:'Printed Issuer',lead_name:'Exact Name',phone:'+6600112233',email:'guest@example.test',
         hotel:'<script>bad</script>',room:'004',notes:'Vegetarian',pickup_text:'Lobby',source:'Page 1 left column',
-        warnings:['Verify nationality split'],duplicates:[],
+        warnings:['กรุณาตรวจสอบสัดส่วนสัญชาติ'],duplicates:[],
         passengers:[{name:'Exact Name',nationality:'TH',type:'AD'},{name:'Child Exact',nationality:null,type:'CHD'},{name:'Unknown Type',nationality:null,type:null}],
         trips:[{route_text:'Unknown route',route_id:null,date:null,booking_mode:'seat',adults:1,children:1,infants:0,foc:0,
           pax:{ad_th:1,ad_fr:0,chd_th:0,chd_fr:1,inf_th:0,inf_fr:0,foc_th:0,foc_fr:0}}]
@@ -48,6 +50,7 @@ try {
   for (const name of ['bookingV2NewBooking', 'bookingV2NewTrip', 'bookingV2SyncPassengers', 'bookingV2ApplyAgentRules']) {
     await page.addScriptTag({ path: `allotment_v2/js/booking/${name}.js` });
   }
+  await page.addScriptTag({ path: 'allotment_v2/js/ops/42-ops-booking-import-batch.js' });
   await page.addScriptTag({ path: 'allotment_v2/js/ops/42-ops-booking-import.js' });
   const assertCentered = async (selector) => {
     const box = await page.locator(selector).boundingBox();
@@ -68,20 +71,37 @@ try {
   await page.setViewportSize({ width: 390, height: 700 });
   await assertCentered('#bkimp-ai');
   await page.setViewportSize({ width: 1280, height: 900 });
+  const buttonStyle = await page.locator('[data-extract]').evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { color: s.borderTopColor, radius: s.borderTopLeftRadius, style: s.borderTopStyle };
+  });
+  assert.deepEqual(buttonStyle, { color: 'rgb(0, 15, 76)', radius: '999px', style: 'solid' });
   await page.locator('[data-extract]').click();
-  assert.match(await page.locator('#bkimp-ai-status').innerText(), /Choose a document/);
+  assert.match(await page.locator('#bkimp-ai-status').innerText(), /กรุณาเลือกเอกสาร/);
   await page.locator('#bkimp-ai-agent').selectOption('agent-one');
   await page.locator('#bkimp-ai-file').setInputFiles({ name: 'voucher.png', mimeType: 'image/png', buffer: Buffer.from([137,80,78,71,13,10,26,10]) });
   await page.locator('[data-extract]').click();
-  assert.match(await page.locator('#bkimp-ai-status').innerText(), /authorized/);
+  assert.match(await page.locator('#bkimp-ai-status').innerText(), /กรุณายืนยันสิทธิ์/);
   await page.locator('#bkimp-ai-consent').check();
+  await page.evaluate(() => { window.delayAI = true; });
   await page.locator('[data-extract]').click();
+  await page.locator('.bkimp-ai-spinner').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('[data-extract]').isDisabled(), true);
+  assert.equal(await page.locator('#bkimp-ai').getAttribute('aria-busy'), 'true');
+  assert.match(await page.locator('#bkimp-ai-status').innerText(), /กำลังอ่านเอกสาร/);
+  assert.equal(await page.locator('.bkimp-ai-spinner').evaluate((el) => getComputedStyle(el).animationName), 'bkimp-ai-spin');
+  await page.waitForFunction(() => typeof window.resumeAI === 'function');
+  await page.evaluate(() => { window.delayAI = false; window.resumeAI(); });
   await page.locator('[data-open="0"]').waitFor();
+  assert.equal(await page.locator('.bkimp-ai-spinner').count(), 0);
+  assert.equal(await page.locator('#bkimp-ai').getAttribute('aria-busy'), 'false');
+  assert.match(await page.locator('#bkimp-ai-results').innerText(), /กรุณาตรวจสอบสัดส่วนสัญชาติ/);
   assert.equal(await page.locator('#bkimp-ai-results script').count(), 0);
   assert.equal((await page.evaluate(() => calls)).length, 1);
   assert.equal(await page.evaluate(() => _bkV2.newBooking), null);
   await page.locator('[data-open="0"]').click();
-  assert.match(await page.locator('#bkimp-ai-status').innerText(), /Acknowledge/);
+  assert.match(await page.locator('#bkimp-ai-status').innerText(), /กรุณายืนยันว่าจะตรวจสอบ/);
+  await page.locator('[data-batch-row="0"] [data-field="lead_phone"]').fill('+6600998877');
   await page.locator('[data-reviewed="0"]').check();
   await page.locator('[data-open="0"]').click();
   const draft = await page.evaluate(() => _bkV2.newBooking);
@@ -90,6 +110,7 @@ try {
   assert.equal(draft.roomNumber, '004');
   assert.equal(draft.leadPax, 'Exact Name');
   assert.equal(draft.leadNationality, 'TH');
+  assert.equal(draft.leadPhone, '+6600998877', 'inline edits carry into the full booking form');
   assert.equal(draft.trips[0].routeId, '');
   assert.equal(draft.trips[0].date, ''); // must not inherit "tomorrow"
   assert.equal(draft.passengers[0].name, 'Child Exact');
@@ -110,7 +131,9 @@ try {
   await page.locator('#bkimp-ai-file').setInputFiles({ name: 'again.png', mimeType: 'image/png', buffer: Buffer.from([137,80,78,71,13,10,26,10]) });
   await page.locator('#bkimp-ai-consent').check();
   await page.locator('[data-extract]').click();
-  await page.waitForFunction(() => document.querySelector('#bkimp-ai-status').textContent.includes('Provider unavailable'));
+  await page.waitForFunction(() => document.querySelector('#bkimp-ai-status').textContent.includes('กรุณาลองใหม่อีกครั้ง'));
+  assert.equal(await page.locator('.bkimp-ai-spinner').count(), 0);
+  assert.equal(await page.locator('#bkimp-ai').getAttribute('aria-busy'), 'false');
   assert.equal(await page.locator('[data-extract]').isEnabled(), true);
   assert.deepEqual(await page.evaluate(() => _bkV2.newBooking), draft);
   // Spreadsheet ingestion must keep addresses/merged cells rather than OCR a screenshot.
@@ -132,8 +155,8 @@ try {
   assert.equal(JSON.parse(last.spreadsheet)[0].merges.length, 1);
   assert.deepEqual(await page.evaluate(() => _bkV2.newBooking), draft);
   assert.equal(await page.evaluate(() => calls.at(-1).body.agent_id), null);
-  assert.match(await page.locator('#bkimp-ai-results').innerText(), /Not selected.*choose in the booking form/);
-  assert.match(await page.locator('#bkimp-ai-results').innerText(), /Document issuer: Printed Issuer/);
+  assert.match(await page.locator('#bkimp-ai-results').innerText(), /ยังไม่ได้เลือก.*กรุณาเลือกในฟอร์มจอง/);
+  assert.match(await page.locator('#bkimp-ai-results').innerText(), /ผู้ออกเอกสาร: Printed Issuer/);
   await page.locator('[data-reviewed="0"]').check();
   page.once('dialog', (d) => d.accept());
   await page.locator('[data-open="0"]').click();

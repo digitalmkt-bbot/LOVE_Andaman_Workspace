@@ -3754,3 +3754,42 @@ select:focus,input:focus{border-color:var(--ocean-mid);box-shadow:0 0 0 3px rgba
 .t2-row.t2-othsales > td{opacity:.4;transition:opacity .12s}
 .t2-row.t2-othsales:hover > td{opacity:.85}
 .t2-agother{margin:2px 3px;padding:11px 11px;border-radius:8px;background:#E2E8F0;color:#64748B;font-weight:600;white-space:nowrap}
+
+/* AI booking import Alpha: scoped outline controls and waiting feedback. */
+#bkimp-ai button:not([data-close]),#bkimp-ai-bar button,#bkimp-ai-file::file-selector-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;
+  padding:8px 18px;border:1px solid #000F4C;border-radius:999px;
+  background:#fff;color:#000F4C;font:inherit;font-weight:600;line-height:1.4;cursor:pointer;
+  transition:background .15s,opacity .15s;
+}
+#bkimp-ai-file::file-selector-button{margin-right:10px}
+#bkimp-ai button:not([data-close]):hover,#bkimp-ai-bar button:hover,#bkimp-ai-file::file-selector-button:hover{background:#F1F4FB}
+#bkimp-ai button:focus-visible,#bkimp-ai-bar button:focus-visible{outline:2px solid #1683C7;outline-offset:3px}
+#bkimp-ai button:disabled,#bkimp-ai input:disabled,#bkimp-ai select:disabled{opacity:.55;cursor:wait}
+#bkimp-ai-status{margin:12px 0;font-size:13px;line-height:1.6}
+#bkimp-ai-status.is-loading{display:flex;align-items:center;gap:10px}
+.bkimp-ai-spinner{display:inline-block;flex:none;width:20px;height:20px;border:2px solid #D5DAE5;border-top-color:#000F4C;border-radius:50%;animation:bkimp-ai-spin .8s linear infinite}
+.bkimp-ai-error-details{margin-top:8px;font-size:12px;overflow-wrap:anywhere}
+@keyframes bkimp-ai-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.bkimp-ai-spinner{animation:none}}
+.bkimp-batch-toolbar{position:sticky;top:0;z-index:1;display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:#fff;padding:12px 0;border-bottom:1px solid #D5DAE5}
+.bkimp-batch-toolbar p{width:100%;font-size:12px;color:#6B7489}
+.bkimp-batch-card{border:1px solid #D5DAE5;border-radius:14px;padding:16px;margin:16px 0;font-size:13px}
+.bkimp-batch-card header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:8px}
+.bkimp-batch-card fieldset{border:0;padding:0;min-width:0}
+.bkimp-batch-card details{margin:10px 0}
+.bkimp-batch-card summary{cursor:pointer}
+.bkimp-batch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.bkimp-batch-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.bkimp-batch-field>span,.bkimp-batch-source{font-size:12px;color:#6B7489}
+.bkimp-batch-field input,.bkimp-batch-field select,.bkimp-batch-field textarea{width:100%;min-width:0;border:1px solid #CBD2E0;border-radius:8px;padding:8px;background:#fff;color:#0F1B3D;font:inherit}
+.bkimp-batch-ticks{display:flex;flex-wrap:wrap;gap:8px 16px}
+.bkimp-batch-check{display:block;margin:10px 0}
+.bkimp-batch-trip{border-top:1px solid #E6E8EE;margin-top:12px;padding-top:12px}
+.bkimp-batch-pax{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.bkimp-batch-passenger{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-items:end;margin:10px 0}
+.bkimp-batch-warnings{color:#B45309;overflow-wrap:anywhere}
+ul.bkimp-batch-warnings{padding-left:20px}
+.bkimp-batch-row-status{display:flex;align-items:center;gap:8px;margin:10px 0;overflow-wrap:anywhere}
+.bkimp-batch-saved{color:#0F6E56;font-weight:700}
+@media(max-width:600px){.bkimp-batch-grid{grid-template-columns:1fr}.bkimp-batch-pax,.bkimp-batch-passenger{grid-template-columns:repeat(2,minmax(0,1fr))}.bkimp-batch-card{padding:12px}}
