@@ -804,7 +804,8 @@
       + (site > 0 && !r.cxlRow ? '<span class="ts-totb">' + money(r.amount) + '<em>+' + money(site) + '</em></span>' : '') + nr + '</td>';
   }
   function s04Html(R, F, date, onlyIssue){
-    var e = esc, rows = (onlyIssue ? R.all.filter(function(r){ return r.isCase; }) : R.all).concat(R.cxl).concat(R.mv).sort(R.cmp);
+    // Moved/upgrade snapshots belong in section 02, not in the operational manifest (including print).
+    var e = esc, rows = (onlyIssue ? R.all.filter(function(r){ return r.isCase; }) : R.all).concat(R.cxl).sort(R.cmp);
     var body = '', prev = null, mn = 0, gS = null, dS = { ad: 0, chd: 0, inf: 0, foc: 0, t: 0, b: 0, m: 0, n: 0, unk: false }, mc = { pier: 0, addon: 0, sq: 0, warn: 0, cxl: 0 };
     var pxTd = function(v, col){ return '<td data-col="' + col + '" class="c ts-px' + (v ? '' : ' zero') + '">' + (v || '·') + '</td>'; };
     var sumRow = function(cls, label, S){

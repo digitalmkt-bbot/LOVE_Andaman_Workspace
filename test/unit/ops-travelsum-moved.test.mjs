@@ -1,9 +1,9 @@
 // B34 · Travel Summary moved-out bookings (legacy §tsStrand / tsMvRows) from the server's moved_rows:
-// a faded row each in section 02 and in the manifest, in the pier/route/VAT scope, counting nothing.
+// History stays in section 02, in the pier/route/VAT scope, but never enters the manifest.
 //   node --test test/unit/ops-travelsum-moved.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, SUMMARY, handed, section } from './travelsum-harness.mjs';
+import { load, SUMMARY, DATE, handed, section } from './travelsum-harness.mjs';
 
 const moved = [
   { booking_id: 'm1', code: 'BK-M1', voucher_ref: 'CTP589783', agent_id: 'agV', lead_pax: 'Abigail Baldwin', lead_phone: '44-77', route_id: 'r_tl',
@@ -45,20 +45,28 @@ test('moved rows follow the pier and the VAT selection', async () => {
   assert.deepEqual(movedRows02(h.host.innerHTML).map((r) => r.split('"')[0]), ['m1']);
 });
 
-test('the manifest shows them faded after the route\'s rows, counted in the route header, not in any total', async () => {
+test('the manifest excludes moved history while keeping current rows and totals', async () => {
   const { host } = await run();
   const s04 = section(host.innerHTML, '04');
-  const row = s04.split('data-ops-ts-man="m1"')[1].split('</tr>')[0];
-  assert.match(s04, /data-tsman="cxl" class="ts-cxlrow ts-mvrow" data-ops-ts-man="m1"/);
-  assert.match(row, /title="เลื่อนวันออกไปแล้ว · จอง 4">4</);
-  assert.match(row, /<span style="color:var\(--rs700\)">0<\/span> \/ 6/);
-  assert.match(row, /ยอดเงินไปอยู่กับวันใหม่แล้ว/);
-  assert.match(row, /&#10007; เลื่อนวัน<\/span><div class="ts-tel" style="margin-top:3px">ไป 17 ต\.ค\./);
-  assert.ok(s04.indexOf('V-b3') < s04.indexOf('data-ops-ts-man="m1"'));
-  assert.match(s04, /ยกเลิกทั้งใบ 1 ใบ<\/b> · <b style="color:var\(--pu700\)">เลื่อนวันไปแล้ว 1 ใบ/, 'r_tl: b4 cancelled, m1 moved');
+  assert.doesNotMatch(s04, /data-ops-ts-man="m[12]"|ts-mvrow|เลื่อนวันไปแล้ว|อัปเกรดไปแล้ว/);
+  for (const id of ['b1', 'b2', 'b3', 'b4']) assert.match(s04, new RegExp('data-ops-ts-man="' + id + '"'));
+  assert.match(s04, /ยกเลิกทั้งใบ 1 ใบ/, 'existing cancellation reporting is unchanged');
   assert.match(s04, /รวมทั้งวัน · 3 ใบ/, 'the day total counts the three live bookings only');
   const H = handed(host.innerHTML, 'H');
   assert.equal(H.nBk, 3); assert.equal(H.booked, 6);
+});
+
+test('an upgraded booking appears once on its current route, never on its old route', async () => {
+  const up = { ...moved[0], booking_id: 'b3', voucher_ref: 'V-b3', route_id: 'r_pw', kind: 'upgrade', to_date: DATE, to_route_id: 'r_tl' };
+  for (const state of [{}, { _tsRoute: 'r_pw' }, { _tsRoute: 'r_tl' }, { _tsOnlyIssue: true }]) {
+    const h = load({ ...extra, ...state }, { summary: { ...SUMMARY, moved_trips: 1, moved_rows: [up] } });
+    await h.ctx.window.renderTravelSum();
+    const s04 = section(h.host.innerHTML, '04');
+    const expected = state._tsRoute === 'r_pw' || state._tsOnlyIssue ? 0 : 1;
+    assert.equal((s04.match(/data-ops-ts-man="b3"/g) || []).length, expected);
+    assert.doesNotMatch(s04, /ts-mvrow|อัปเกรดไปแล้ว|ยอดเงินไปอยู่กับเส้นทางใหม่แล้ว/);
+    if (state._tsRoute !== 'r_tl') assert.match(section(h.host.innerHTML, '02'), /data-ops-ts-moved="b3"/, 'history is retained separately');
+  }
 });
 
 test('"ล้างออกจากใบนี้" on a moved row drops its moved-away row on the server (legacy ckStrandClear → ckStrandMvDrop), then reads the sheet again', async () => {
