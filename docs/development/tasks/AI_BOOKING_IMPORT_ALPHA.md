@@ -2,7 +2,7 @@
 
 ## Flow
 
-Import booking -> AI mode (Alpha) -> select agent -> authorize document processing -> upload ->
+Import booking -> AI mode (Alpha) -> optionally select agent -> authorize document processing -> upload ->
 read -> review warnings/drafts -> existing New booking form -> staff saves normally.
 
 Classic Excel import is unchanged. No extraction automatically creates a booking.
@@ -36,7 +36,9 @@ Review provider retention/data-processing terms and set an OpenRouter budget bef
 - XLSX/XLS/CSV: existing Excel reader preserves sheet names, cell coordinates/display values and merged ranges.
 - 5 MB/file; 10 PDF pages; 12 spreadsheet sheets / 12,000 populated cells / 180,000 serialized characters;
   at most 30 booking drafts per extraction.
-- Agent selection supplies context; learned per-agent layout/language profiles are not implemented.
+- Optional agent selection supplies context; learned per-agent layout/language profiles are not implemented.
+  If skipped, extraction shows the printed issuer but never automatically assigns an agent. The booking
+  form's agent stays blank for staff to choose before saving.
 - Unknown date/program stays blank. Pickup is manual. Unknown Thai/foreign count splits are provisionally
   placed in foreign count fields with an explicit warning; nationality is never guessed from names/language.
 - Original spelling/leading zeros are preserved. Names that cannot be assigned safely remain in booking notes.

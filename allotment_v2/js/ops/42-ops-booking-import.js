@@ -45,8 +45,8 @@
     var agents = (typeof SB_AGENTS !== 'undefined' ? SB_AGENTS : []).filter(function(a){ return a && a.active !== false; });
     dlg.innerHTML = '<div style="display:flex;gap:12px;align-items:center"><h2 id="bkimp-ai-title" style="margin:0">AI booking import <small style="color:#1683C7">Alpha</small></h2>'
       +'<button type="button" data-close aria-label="Close AI import" style="margin-left:auto;font-size:24px;border:0;background:none;cursor:pointer">&times;</button></div>'
-      +'<p style="font-size:13px;color:#6B7489">Select the agent, then upload a PDF, image or spreadsheet. Review every field before saving. Extraction creates no bookings.</p>'
-      +'<label style="display:block;margin:12px 0">Agent <select id="bkimp-ai-agent" style="display:block;width:100%;padding:9px;font:inherit"><option value="">Select agent</option>'
+      +'<p style="font-size:13px;color:#6B7489">Upload a PDF, image or spreadsheet. Selecting an agent is optional; you can choose it later in the booking form. Extraction creates no bookings.</p>'
+      +'<label style="display:block;margin:12px 0">Agent (optional) <select id="bkimp-ai-agent" style="display:block;width:100%;padding:9px;font:inherit"><option value="">Skip — choose agent later</option>'
       +agents.map(function(a){ return '<option value="'+esc(a.id)+'">'+esc((a.code ? a.code+' · ' : '')+a.name)+'</option>'; }).join('')+'</select></label>'
       +'<label style="display:block;margin:12px 0">Document (maximum 5 MB)<input id="bkimp-ai-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv" style="display:block;margin-top:6px"></label>'
       +'<label style="display:block;font-size:13px;margin:12px 0"><input id="bkimp-ai-consent" type="checkbox"> I am authorized to send this document to OpenRouter and its model provider for AI extraction.</label>'
@@ -103,7 +103,6 @@
     var dlg = document.getElementById('bkimp-ai');
     var agentId = dlg.querySelector('#bkimp-ai-agent').value;
     var file = dlg.querySelector('#bkimp-ai-file').files[0];
-    if(!agentId){ status('Select the agent first.',true); return; }
     if(!file){ status('Choose a document first.',true); return; }
     if(!dlg.querySelector('#bkimp-ai-consent').checked){ status('Confirm that you are authorized to send the document for extraction.',true); return; }
     if(!file.size || file.size > MAX_BYTES){ status('Use a non-empty document no larger than 5 MB.',true); return; }
@@ -119,10 +118,10 @@
       var sheetText = '';
       if(mime) doc.data_b64 = await asData(file);
       else { sheetText = await spreadsheet(file); doc.spreadsheet = sheetText; }
-      var result = await window.laOps.post('/v1/booking-import/extract', { agent_id:agentId, document:doc });
+      var result = await window.laOps.post('/v1/booking-import/extract', { agent_id:agentId || null, document:doc });
       if(!result || !Array.isArray(result.bookings)) throw new Error('Server returned an invalid extraction.');
       dispose();
-      state.agentId = agentId; state.filename = file.name; state.sheetText = sheetText;
+      state.agentId = agentId || null; state.filename = file.name; state.sheetText = sheetText;
       state.url = mime ? URL.createObjectURL(new Blob([file],{type:mime})) : null;
       state.result = result;
       var oldBar = document.getElementById('bkimp-ai-bar'); if(oldBar) oldBar.remove();
@@ -139,8 +138,8 @@
   function renderResults(){
     var host = document.getElementById('bkimp-ai-results');
     if(!host || !state.result) return;
-    var agent = sbGetAgent(state.agentId);
-    host.innerHTML = '<hr><h3>'+esc(state.filename)+'</h3><p>Extracted for agent: <strong>'+esc(agent ? agent.name : state.agentId)+'</strong></p>'+sourceHTML()
+    var agent = state.agentId ? sbGetAgent(state.agentId) : null;
+    host.innerHTML = '<hr><h3>'+esc(state.filename)+'</h3><p>Agent: <strong>'+esc(agent ? agent.name : state.agentId || 'Not selected — choose in the booking form')+'</strong></p>'+sourceHTML()
       +'<p style="font-size:13px">These are suggestions, not verified facts. Unmatched programs/dates stay blank. Duplicate warnings are also checked by the normal booking save flow.</p>'
       +(state.result.warnings || []).map(function(w){ return '<p style="color:#A32D2D">'+esc(w)+'</p>'; }).join('')
       +state.result.bookings.map(function(b,i){
@@ -148,6 +147,7 @@
         return '<section style="border:1px solid #E6E8EE;border-radius:12px;padding:16px;margin:12px 0">'
           +'<strong>'+esc(b.voucher_ref || 'No voucher reference')+' · '+esc(b.lead_name || 'No lead name')+'</strong>'
           +'<div style="font-size:12px;color:#6B7489">'+esc(b.source || 'Source not identified')+'</div>'
+          +(b.document_agent ? '<div>Document issuer: '+esc(b.document_agent)+' (verify before selecting an agent)</div>' : '')
           +b.trips.map(function(t){ return '<p>'+esc(t.date || 'Date missing')+' · '+esc(t.route_text || 'Program missing')+' · AD '+esc(t.adults == null ? '?' : t.adults)+' / CHD '+esc(t.children == null ? '?' : t.children)+' / INF '+esc(t.infants == null ? '?' : t.infants)+' / FOC '+esc(t.foc == null ? '?' : t.foc)+'</p>'; }).join('')
           +'<div>'+esc(b.hotel || 'Hotel not specified')+(b.room ? ' · Room '+esc(b.room) : '')+'</div>'
           +(dup ? '<p style="color:#A32D2D">Possible existing booking: '+esc(dup.code || dup.voucher_ref || dup.booking_id || dup.id)+'. Check it before creating another.</p>' : '')
@@ -172,7 +172,7 @@
     var d = _bkV2.newBooking;
     if(!d) return;
     d.agentId = state.agentId;
-    bookingV2ApplyAgentRules(sbGetAgent(state.agentId));
+    bookingV2ApplyAgentRules(state.agentId ? sbGetAgent(state.agentId) : null);
     d.voucherRef = b.voucher_ref || '';
     d.leadPax = b.lead_name || '';
     d.leadPhone = b.phone || ''; d.leadEmail = b.email || '';

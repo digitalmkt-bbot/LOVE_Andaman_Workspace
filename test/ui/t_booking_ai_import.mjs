@@ -35,7 +35,7 @@ try {
     function bookingV2Render(){renders++;document.querySelector('#form').textContent=JSON.stringify(_bkV2.newBooking);}
     window.laOps={enabled:()=>true,post:async(path,body)=>{calls.push({path,body});if(window.rejectAI)throw new Error('Provider unavailable');
       return {warnings:[],cost_usd:0.0123,bookings:[{
-        voucher_ref:'000123',lead_name:'Exact Name',phone:'+6600112233',email:'guest@example.test',
+        voucher_ref:'000123',document_agent:'Printed Issuer',lead_name:'Exact Name',phone:'+6600112233',email:'guest@example.test',
         hotel:'<script>bad</script>',room:'004',notes:'Vegetarian',pickup_text:'Lobby',source:'Page 1 left column',
         warnings:['Verify nationality split'],duplicates:[],
         passengers:[{name:'Exact Name',nationality:'TH',type:'AD'},{name:'Child Exact',nationality:null,type:'CHD'},{name:'Unknown Type',nationality:null,type:null}],
@@ -69,7 +69,7 @@ try {
   await assertCentered('#bkimp-ai');
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.locator('[data-extract]').click();
-  assert.match(await page.locator('#bkimp-ai-status').innerText(), /Select the agent/);
+  assert.match(await page.locator('#bkimp-ai-status').innerText(), /Choose a document/);
   await page.locator('#bkimp-ai-agent').selectOption('agent-one');
   await page.locator('#bkimp-ai-file').setInputFiles({ name: 'voucher.png', mimeType: 'image/png', buffer: Buffer.from([137,80,78,71,13,10,26,10]) });
   await page.locator('[data-extract]').click();
@@ -122,6 +122,7 @@ try {
     }) };
   });
   await page.locator('#bkimp-ai-file').setInputFiles({ name: 'vouchers.csv', mimeType: 'text/csv', buffer: Buffer.from('000123,,,other voucher') });
+  await page.locator('#bkimp-ai-agent').selectOption('');
   await page.locator('[data-extract]').click();
   await page.locator('[data-open="0"]').waitFor();
   const last = await page.evaluate(() => calls.at(-1).body.document);
@@ -130,6 +131,18 @@ try {
   assert.deepEqual(JSON.parse(last.spreadsheet)[0].cells[0], ['A1', '000123']);
   assert.equal(JSON.parse(last.spreadsheet)[0].merges.length, 1);
   assert.deepEqual(await page.evaluate(() => _bkV2.newBooking), draft);
+  assert.equal(await page.evaluate(() => calls.at(-1).body.agent_id), null);
+  assert.match(await page.locator('#bkimp-ai-results').innerText(), /Not selected.*choose in the booking form/);
+  assert.match(await page.locator('#bkimp-ai-results').innerText(), /Document issuer: Printed Issuer/);
+  await page.locator('[data-reviewed="0"]').check();
+  page.once('dialog', (d) => d.accept());
+  await page.locator('[data-open="0"]').click();
+  await page.locator('#bkimp-ai').waitFor({ state: 'detached' });
+  const optionalDraft = await page.evaluate(() => _bkV2.newBooking);
+  assert.equal(optionalDraft.agentId, null); // never auto-assign from printed issuer
+  assert.equal(optionalDraft.voucherRef, draft.voucherRef);
+  assert.equal(optionalDraft.leadPax, draft.leadPax);
+  await page.locator('[data-list]').click();
   page.once('dialog', (d) => d.accept());
   await page.locator('[data-clear]').click();
   await page.locator('#bkimp-ai').waitFor({ state: 'detached' });
