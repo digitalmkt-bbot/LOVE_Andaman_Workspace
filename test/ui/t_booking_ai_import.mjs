@@ -1,0 +1,126 @@
+// Isolated browser integration: actual import UI + actual legacy draft helpers;
+// mocked extraction only. No production API calls and no paid AI requests.
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { readFile } from 'node:fs/promises';
+import { serve } from './_harness.mjs';
+
+const { srv, port } = await serve();
+const browser = await chromium.launch({ channel: 'chrome' });
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.route('**/*', async (route) => {
+    if (route.request().url() === `http://127.0.0.1:${port}/ai-import-fixture`) {
+      return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body><button id="import" onclick="bkImpStart()">Import booking</button><main id="form"></main></body></html>' });
+    }
+    return route.abort();
+  });
+  await page.goto(`http://127.0.0.1:${port}/ai-import-fixture`);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addScriptTag({ content: `
+    var _bkV2={newBooking:null,editingId:null}, _bkImp=null;
+    var SB_AGENTS=[{id:'agent-one',code:'AG',name:'Agent One',active:true}];
+    var calls=[], renders=0;
+    window.laGuardEdit=()=>true;
+    function bkLimProg(){return false;}
+    function bkImpStop(){}
+    function bkImpExists(){return null;}
+    function sbGetAgent(id){return SB_AGENTS.find(a=>a.id===id);}
+    function bookingV2GenerateBookingCode(){return 'NEW-DRAFT';}
+    function bookingV2LocalYMD(){return '2026-12-07';}
+    function bookingV2LoginUser(){return 'tester';}
+    function bookingV2PaxTot(p,k){return (p[k+'_th']||0)+(p[k+'_fr']||0);}
+    function bookingV2PaxAllTot(p){return Object.values(p).reduce((a,b)=>a+b,0);}
+    function bookingV2Render(){renders++;document.querySelector('#form').textContent=JSON.stringify(_bkV2.newBooking);}
+    window.laOps={enabled:()=>true,post:async(path,body)=>{calls.push({path,body});if(window.rejectAI)throw new Error('Provider unavailable');
+      return {warnings:[],cost_usd:0.0123,bookings:[{
+        voucher_ref:'000123',lead_name:'Exact Name',phone:'+6600112233',email:'guest@example.test',
+        hotel:'<script>bad</script>',room:'004',notes:'Vegetarian',pickup_text:'Lobby',source:'Page 1 left column',
+        warnings:['Verify nationality split'],duplicates:[],
+        passengers:[{name:'Exact Name',nationality:'TH',type:'AD'},{name:'Child Exact',nationality:null,type:'CHD'},{name:'Unknown Type',nationality:null,type:null}],
+        trips:[{route_text:'Unknown route',route_id:null,date:null,booking_mode:'seat',adults:1,children:1,infants:0,foc:0,
+          pax:{ad_th:1,ad_fr:0,chd_th:0,chd_fr:1,inf_th:0,inf_fr:0,foc_th:0,foc_fr:0}}]
+      }]};}};
+  ` });
+  const app = await readFile('allotment_v2/js/08-app.js', 'utf8');
+  await page.addScriptTag({ content: app.slice(app.indexOf('function bkImpStart(){'), app.indexOf('function bkImpClassicStart(){')) });
+  for (const name of ['bookingV2NewBooking', 'bookingV2NewTrip', 'bookingV2SyncPassengers', 'bookingV2ApplyAgentRules']) {
+    await page.addScriptTag({ path: `allotment_v2/js/booking/${name}.js` });
+  }
+  await page.addScriptTag({ path: 'allotment_v2/js/ops/42-ops-booking-import.js' });
+  await page.locator('#import').click();
+  assert.equal(await page.locator('#bkimp-mode').isVisible(), true);
+  await page.locator('[data-ai]').click();
+  assert.equal(await page.locator('#bkimp-ai').isVisible(), true);
+  await page.locator('[data-extract]').click();
+  assert.match(await page.locator('#bkimp-ai-status').innerText(), /Select the agent/);
+  await page.locator('#bkimp-ai-agent').selectOption('agent-one');
+  await page.locator('#bkimp-ai-file').setInputFiles({ name: 'voucher.png', mimeType: 'image/png', buffer: Buffer.from([137,80,78,71,13,10,26,10]) });
+  await page.locator('[data-extract]').click();
+  assert.match(await page.locator('#bkimp-ai-status').innerText(), /authorized/);
+  await page.locator('#bkimp-ai-consent').check();
+  await page.locator('[data-extract]').click();
+  await page.locator('[data-open="0"]').waitFor();
+  assert.equal(await page.locator('#bkimp-ai-results script').count(), 0);
+  assert.equal((await page.evaluate(() => calls)).length, 1);
+  assert.equal(await page.evaluate(() => _bkV2.newBooking), null);
+  await page.locator('[data-open="0"]').click();
+  assert.match(await page.locator('#bkimp-ai-status').innerText(), /Acknowledge/);
+  await page.locator('[data-reviewed="0"]').check();
+  await page.locator('[data-open="0"]').click();
+  const draft = await page.evaluate(() => _bkV2.newBooking);
+  assert.equal(draft.agentId, 'agent-one');
+  assert.equal(draft.voucherRef, '000123');
+  assert.equal(draft.roomNumber, '004');
+  assert.equal(draft.leadPax, 'Exact Name');
+  assert.equal(draft.leadNationality, 'TH');
+  assert.equal(draft.trips[0].routeId, '');
+  assert.equal(draft.trips[0].date, ''); // must not inherit "tomorrow"
+  assert.equal(draft.passengers[0].name, 'Child Exact');
+  assert.equal(draft.passengers[0].nationality, '');
+  assert.match(draft.notes, /Unknown Type/); // never silently lose unplaced names
+  assert.equal(draft.pickupAreaId, null); // no historical hotel guesses
+  assert.equal(await page.locator('#bkimp-ai-bar').isVisible(), true);
+  assert.equal((await page.evaluate(() => calls)).length, 1); // extraction only, no booking POST
+  await page.locator('[data-list]').click();
+  assert.equal(await page.locator('#bkimp-ai-results').isVisible(), true);
+  await page.locator('[data-close]').click();
+  page.once('dialog', (d) => d.accept());
+  await page.locator('[data-stop]').click();
+  assert.equal(await page.locator('#bkimp-ai-bar').count(), 0);
+  // A failed extraction keeps the draft untouched and permits a manual retry.
+  await page.evaluate(() => { window.rejectAI = true; window.bkImpAIStart(); });
+  await page.locator('#bkimp-ai-agent').selectOption('agent-one');
+  await page.locator('#bkimp-ai-file').setInputFiles({ name: 'again.png', mimeType: 'image/png', buffer: Buffer.from([137,80,78,71,13,10,26,10]) });
+  await page.locator('#bkimp-ai-consent').check();
+  await page.locator('[data-extract]').click();
+  await page.waitForFunction(() => document.querySelector('#bkimp-ai-status').textContent.includes('Provider unavailable'));
+  assert.equal(await page.locator('[data-extract]').isEnabled(), true);
+  assert.deepEqual(await page.evaluate(() => _bkV2.newBooking), draft);
+  // Spreadsheet ingestion must keep addresses/merged cells rather than OCR a screenshot.
+  await page.evaluate(() => {
+    window.rejectAI = false;
+    window.XLSX = { read: () => ({
+      SheetNames: ['Left and Right'],
+      Sheets: { 'Left and Right': { A1: { v: '000123', w: '000123' }, D1: { v: '<other voucher>' }, '!merges': [{ s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }] } },
+    }) };
+  });
+  await page.locator('#bkimp-ai-file').setInputFiles({ name: 'vouchers.csv', mimeType: 'text/csv', buffer: Buffer.from('000123,,,other voucher') });
+  await page.locator('[data-extract]').click();
+  await page.locator('[data-open="0"]').waitFor();
+  const last = await page.evaluate(() => calls.at(-1).body.document);
+  assert.equal(last.mime, 'application/x-booking-spreadsheet');
+  assert.equal(last.data_b64, undefined);
+  assert.deepEqual(JSON.parse(last.spreadsheet)[0].cells[0], ['A1', '000123']);
+  assert.equal(JSON.parse(last.spreadsheet)[0].merges.length, 1);
+  assert.deepEqual(await page.evaluate(() => _bkV2.newBooking), draft);
+  page.once('dialog', (d) => d.accept());
+  await page.locator('[data-clear]').click();
+  assert.equal(await page.locator('#bkimp-ai').count(), 0);
+  assert.deepEqual(errors, []);
+  console.log('PASS: mode chooser, consent, extraction, escaped review, safe prefilling, failure recovery, spreadsheet structure, source/session cleanup; no automatic save.');
+} finally {
+  await browser.close();
+  await new Promise((resolve) => srv.close(resolve));
+}

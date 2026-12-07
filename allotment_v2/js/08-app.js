@@ -52512,6 +52512,41 @@ function bkImpPrefSave(){ try{ if(!_bkImp) return; var P=bkImpPrefs(); P[_bkImpN
 function bkImpStart(){
   if(typeof bkLimProg==='function' && bkLimProg()) return;
   if(typeof window.laGuardEdit==='function' && !window.laGuardEdit('operations')) return;
+  var existing=document.getElementById('bkimp-mode');
+  if(existing){ existing.focus(); return; }
+  var opener=document.activeElement;
+  var dlg=document.createElement('dialog');
+  dlg.id='bkimp-mode';
+  dlg.setAttribute('aria-labelledby','bkimp-mode-title');
+  dlg.setAttribute('aria-describedby','bkimp-mode-description');
+  dlg.style.cssText='width:520px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);box-sizing:border-box;padding:24px;border:1px solid #E6E8EE;border-radius:16px;box-shadow:0 24px 60px rgba(2,10,30,.3);color:#0F1B3D;font-family:inherit';
+  dlg.innerHTML='<div style="display:flex;align-items:center;gap:12px"><h2 id="bkimp-mode-title" style="margin:0;font-size:20px">Import booking</h2>'
+    +'<button type="button" data-close aria-label="Close import booking" style="margin-left:auto;border:0;background:none;font-size:24px;color:#6B7489;cursor:pointer">&times;</button></div>'
+    +'<p id="bkimp-mode-description" style="margin:8px 0 20px;color:#6B7489;font-size:13px">Choose how you want to import bookings.</p>'
+    +'<button type="button" data-classic style="display:block;width:100%;padding:18px;text-align:left;border:1.5px solid #1683C7;border-radius:12px;background:#F0F8FD;color:#0F1B3D;font-family:inherit;cursor:pointer">'
+      +'<strong style="display:block;font-size:16px;color:#1683C7">Classic mode</strong>'
+      +'<span style="display:block;margin-top:6px;font-size:13px">Import a supported Excel customer list (.xlsx, .xls), then review each booking before saving.</span></button>'
+    +'<button type="button" data-ai aria-describedby="bkimp-ai-description" style="display:block;width:100%;margin-top:12px;padding:18px;text-align:left;border:1px solid #E6E8EE;border-radius:12px;background:#F6F7FA;color:#0F1B3D;font-family:inherit;cursor:pointer">'
+      +'<strong style="display:block;font-size:16px;color:#1683C7">AI mode &middot; Alpha</strong>'
+      +'<span id="bkimp-ai-description" style="display:block;margin-top:6px;font-size:13px;color:#6B7489">Read a PDF, image or spreadsheet, then review the extracted details in the booking form.</span></button>';
+  dlg.addEventListener('close',function(){
+    dlg.remove();
+    if(opener && opener.isConnected) opener.focus();
+  });
+  dlg.querySelector('[data-close]').onclick=function(){ dlg.close(); };
+  dlg.querySelector('[data-classic]').onclick=function(){ dlg.close(); bkImpClassicStart(); };
+  dlg.querySelector('[data-ai]').onclick=function(){
+    dlg.close();
+    if(typeof window.bkImpAIStart==='function') window.bkImpAIStart();
+    else alert('AI import is not loaded. Reload the page and try again.');
+  };
+  document.body.appendChild(dlg);
+  dlg.showModal();
+  dlg.querySelector('[data-classic]').focus();
+}
+function bkImpClassicStart(){
+  if(typeof bkLimProg==='function' && bkLimProg()) return;
+  if(typeof window.laGuardEdit==='function' && !window.laGuardEdit('operations')) return;
   if(typeof XLSX==='undefined'){ alert('Excel reader is not loaded yet. Please reload the page and try again.'); return; }
   var inp=document.createElement('input'); inp.type='file'; inp.accept='.xlsx,.xls';
   inp.onchange=function(){ var f=inp.files&&inp.files[0]; if(!f) return;
