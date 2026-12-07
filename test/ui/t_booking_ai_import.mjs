@@ -11,7 +11,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.route('**/*', async (route) => {
     if (route.request().url() === `http://127.0.0.1:${port}/ai-import-fixture`) {
-      return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body><button id="import" onclick="bkImpStart()">Import booking</button><main id="form"></main></body></html>' });
+      return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><style>*{box-sizing:border-box;margin:0;padding:0}</style></head><body><button id="import" onclick="bkImpStart()">Import booking</button><main id="form"></main></body></html>' });
     }
     return route.abort();
   });
@@ -49,10 +49,25 @@ try {
     await page.addScriptTag({ path: `allotment_v2/js/booking/${name}.js` });
   }
   await page.addScriptTag({ path: 'allotment_v2/js/ops/42-ops-booking-import.js' });
+  const assertCentered = async (selector) => {
+    const box = await page.locator(selector).boundingBox();
+    const viewport = page.viewportSize();
+    assert.ok(box && Math.abs(box.x + box.width / 2 - viewport.width / 2) <= 2, `${selector} must be horizontally centered`);
+    assert.ok(Math.abs(box.y + box.height / 2 - viewport.height / 2) <= 2, `${selector} must be vertically centered`);
+    assert.ok(box.x >= 0 && box.y >= 0 && box.width <= viewport.width && box.height <= viewport.height, `${selector} must fit the viewport`);
+  };
   await page.locator('#import').click();
   assert.equal(await page.locator('#bkimp-mode').isVisible(), true);
+  await assertCentered('#bkimp-mode');
+  await page.setViewportSize({ width: 390, height: 700 });
+  await assertCentered('#bkimp-mode');
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.locator('[data-ai]').click();
   assert.equal(await page.locator('#bkimp-ai').isVisible(), true);
+  await assertCentered('#bkimp-ai');
+  await page.setViewportSize({ width: 390, height: 700 });
+  await assertCentered('#bkimp-ai');
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.locator('[data-extract]').click();
   assert.match(await page.locator('#bkimp-ai-status').innerText(), /Select the agent/);
   await page.locator('#bkimp-ai-agent').selectOption('agent-one');
@@ -117,6 +132,7 @@ try {
   assert.deepEqual(await page.evaluate(() => _bkV2.newBooking), draft);
   page.once('dialog', (d) => d.accept());
   await page.locator('[data-clear]').click();
+  await page.locator('#bkimp-ai').waitFor({ state: 'detached' });
   assert.equal(await page.locator('#bkimp-ai').count(), 0);
   assert.deepEqual(errors, []);
   console.log('PASS: mode chooser, consent, extraction, escaped review, safe prefilling, failure recovery, spreadsheet structure, source/session cleanup; no automatic save.');

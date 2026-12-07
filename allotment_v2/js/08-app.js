@@ -52519,7 +52519,7 @@ function bkImpStart(){
   dlg.id='bkimp-mode';
   dlg.setAttribute('aria-labelledby','bkimp-mode-title');
   dlg.setAttribute('aria-describedby','bkimp-mode-description');
-  dlg.style.cssText='width:520px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);box-sizing:border-box;padding:24px;border:1px solid #E6E8EE;border-radius:16px;box-shadow:0 24px 60px rgba(2,10,30,.3);color:#0F1B3D;font-family:inherit';
+  dlg.style.cssText='position:fixed;inset:0;margin:auto;width:520px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);box-sizing:border-box;padding:24px;border:1px solid #E6E8EE;border-radius:16px;box-shadow:0 24px 60px rgba(2,10,30,.3);color:#0F1B3D;font-family:inherit';
   dlg.innerHTML='<div style="display:flex;align-items:center;gap:12px"><h2 id="bkimp-mode-title" style="margin:0;font-size:20px">Import booking</h2>'
     +'<button type="button" data-close aria-label="Close import booking" style="margin-left:auto;border:0;background:none;font-size:24px;color:#6B7489;cursor:pointer">&times;</button></div>'
     +'<p id="bkimp-mode-description" style="margin:8px 0 20px;color:#6B7489;font-size:13px">Choose how you want to import bookings.</p>'

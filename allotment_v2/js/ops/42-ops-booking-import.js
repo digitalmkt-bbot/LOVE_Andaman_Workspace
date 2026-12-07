@@ -41,7 +41,7 @@
     var dlg = document.createElement('dialog');
     dlg.id = 'bkimp-ai';
     dlg.setAttribute('aria-labelledby','bkimp-ai-title');
-    dlg.style.cssText = 'width:900px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);box-sizing:border-box;overflow:auto;padding:24px;border:1px solid #E6E8EE;border-radius:16px;color:#0F1B3D;font-family:inherit';
+    dlg.style.cssText = 'position:fixed;inset:0;margin:auto;width:900px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);box-sizing:border-box;overflow:auto;padding:24px;border:1px solid #E6E8EE;border-radius:16px;color:#0F1B3D;font-family:inherit';
     var agents = (typeof SB_AGENTS !== 'undefined' ? SB_AGENTS : []).filter(function(a){ return a && a.active !== false; });
     dlg.innerHTML = '<div style="display:flex;gap:12px;align-items:center"><h2 id="bkimp-ai-title" style="margin:0">AI booking import <small style="color:#1683C7">Alpha</small></h2>'
       +'<button type="button" data-close aria-label="Close AI import" style="margin-left:auto;font-size:24px;border:0;background:none;cursor:pointer">&times;</button></div>'
