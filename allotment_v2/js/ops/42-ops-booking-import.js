@@ -9,9 +9,14 @@
     if(typeof bkLimProg === 'function' && bkLimProg()) return false;
     return !(typeof window.laGuardEdit === 'function' && !window.laGuardEdit('operations'));
   }
-  function status(text, error){
+  function status(text, error, loading){
     var el = document.getElementById('bkimp-ai-status');
-    if(el){ el.textContent = text; el.style.color = error ? '#A32D2D' : '#6B7489'; }
+    if(el){
+      el.innerHTML = (loading ? '<span class="bkimp-ai-spinner" aria-hidden="true"></span>' : '')+'<span>'+esc(text)+'</span>';
+      el.classList.toggle('is-loading', !!loading);
+      el.setAttribute('aria-busy', loading ? 'true' : 'false');
+      el.style.color = error ? '#A32D2D' : '#6B7489';
+    }
   }
   function dispose(){
     if(state && state.url) URL.revokeObjectURL(state.url);
@@ -22,7 +27,7 @@
   }
   function warnings(b){
     var rows = (state.result.warnings || []).concat(b.warnings || []);
-    if(b.pickup_text) rows.push('Confirm pickup manually: ' + b.pickup_text);
+    if(b.pickup_text) rows.push('กรุณาตรวจสอบจุดรับในฟอร์มจอง: ' + b.pickup_text);
     return rows;
   }
   function duplicate(b){
@@ -51,7 +56,7 @@
       +'<label style="display:block;margin:12px 0">Document (maximum 5 MB)<input id="bkimp-ai-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv" style="display:block;margin-top:6px"></label>'
       +'<label style="display:block;font-size:13px;margin:12px 0"><input id="bkimp-ai-consent" type="checkbox"> I am authorized to send this document to OpenRouter and its model provider for AI extraction.</label>'
       +'<p style="font-size:12px;color:#6B7489">The app does not retain the upload after this import session. Provider retention is governed by your organization’s provider settings. Alpha limits: 10 PDF pages, 12 spreadsheet sheets, 12,000 cells, and up to 30 bookings per request.</p>'
-      +'<button type="button" data-extract class="bkv2-newbtn2">Read document</button> <button type="button" data-clear>Clear import session</button>'
+      +'<button type="button" data-extract>อ่านเอกสาร</button> <button type="button" data-clear>ล้างการนำเข้า</button>'
       +'<p id="bkimp-ai-status" role="status" aria-live="polite"></p><div id="bkimp-ai-results"></div>';
     var opener = document.activeElement;
     dlg.addEventListener('close',function(){ dlg.remove(); if(opener && opener.isConnected) opener.focus(); });
@@ -103,16 +108,20 @@
     var dlg = document.getElementById('bkimp-ai');
     var agentId = dlg.querySelector('#bkimp-ai-agent').value;
     var file = dlg.querySelector('#bkimp-ai-file').files[0];
-    if(!file){ status('Choose a document first.',true); return; }
-    if(!dlg.querySelector('#bkimp-ai-consent').checked){ status('Confirm that you are authorized to send the document for extraction.',true); return; }
-    if(!file.size || file.size > MAX_BYTES){ status('Use a non-empty document no larger than 5 MB.',true); return; }
+    if(!file){ status('กรุณาเลือกเอกสารก่อน',true); return; }
+    if(!dlg.querySelector('#bkimp-ai-consent').checked){ status('กรุณายืนยันสิทธิ์ในการส่งเอกสารให้ AI อ่านข้อมูล',true); return; }
+    if(!file.size || file.size > MAX_BYTES){ status('กรุณาเลือกไฟล์ที่มีข้อมูลและมีขนาดไม่เกิน 5 MB',true); return; }
     var ext = file.name.split('.').pop().toLowerCase();
     var mime = { pdf:'application/pdf', jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp' }[ext];
-    if(!mime && !/^(xlsx|xls|csv)$/.test(ext)){ status('Unsupported file type.',true); return; }
+    if(!mime && !/^(xlsx|xls|csv)$/.test(ext)){ status('ไม่รองรับไฟล์ประเภทนี้ กรุณาเลือก PDF รูปภาพ หรือไฟล์ Excel/CSV',true); return; }
     if(state.result && !confirm('Replace the current extracted draft list? Any booking form already opened will remain unchanged.')) return;
     state.busy = true;
-    Array.from(dlg.querySelectorAll('button,input,select')).forEach(function(el){ el.disabled = true; });
-    status('Reading document… This may take up to 45 seconds. Nothing is being saved.');
+    var lockedControls = Array.from(dlg.querySelectorAll('button,input,select,textarea,fieldset'));
+    var wasDisabled = lockedControls.map(function(el){ return el.disabled; });
+    lockedControls.forEach(function(el){ el.disabled = true; });
+    dlg.setAttribute('aria-busy','true');
+    dlg.querySelector('[data-extract]').textContent = 'กำลังอ่านเอกสาร…';
+    status('กำลังอ่านเอกสาร กรุณารอสักครู่ อาจใช้เวลาถึง 45 วินาที ยังไม่มีการบันทึกการจอง',false,true);
     try{
       var doc = { filename:file.name, mime:mime || 'application/x-booking-spreadsheet' };
       var sheetText = '';
@@ -124,55 +133,65 @@
       state.agentId = agentId || null; state.filename = file.name; state.sheetText = sheetText;
       state.url = mime ? URL.createObjectURL(new Blob([file],{type:mime})) : null;
       state.result = result;
+      state.rows = window.laBookingImportBatch.createRows(result.bookings,state.agentId);
       var oldBar = document.getElementById('bkimp-ai-bar'); if(oldBar) oldBar.remove();
       renderResults();
-      status(result.bookings.length+' booking draft(s) extracted. No bookings have been saved.'
-        +(typeof result.cost_usd === 'number' ? ' Provider cost: $'+result.cost_usd.toFixed(4) : ''));
+      status('อ่านข้อมูลได้ '+result.bookings.length+' รายการ กรุณาตรวจสอบก่อนบันทึก ยังไม่มีการสร้างการจอง'
+        +(typeof result.cost_usd === 'number' ? ' · ค่าใช้บริการ AI: $'+result.cost_usd.toFixed(4) : ''));
     } catch(e){
-      status((e && e.message) || 'Extraction failed. No bookings were created.',true);
+      status('กรุณาลองใหม่อีกครั้ง',true);
+      var errorStatus = document.getElementById('bkimp-ai-status');
+      if(errorStatus) errorStatus.insertAdjacentHTML('beforeend','<details class="bkimp-ai-error-details"><summary>รายละเอียดข้อผิดพลาด (ยังไม่มีการบันทึกการจอง)</summary><p>'+esc((e && e.message) || 'Extraction failed.')+'</p></details>');
     } finally {
       state.busy = false;
-      Array.from(dlg.querySelectorAll('button,input,select')).forEach(function(el){ el.disabled = false; });
+      dlg.setAttribute('aria-busy','false');
+      dlg.querySelector('[data-extract]').textContent = 'อ่านเอกสาร';
+      lockedControls.forEach(function(el,i){ el.disabled = wasDisabled[i]; });
     }
   }
   function renderResults(){
     var host = document.getElementById('bkimp-ai-results');
     if(!host || !state.result) return;
     var agent = state.agentId ? sbGetAgent(state.agentId) : null;
-    host.innerHTML = '<hr><h3>'+esc(state.filename)+'</h3><p>Agent: <strong>'+esc(agent ? agent.name : state.agentId || 'Not selected — choose in the booking form')+'</strong></p>'+sourceHTML()
-      +'<p style="font-size:13px">These are suggestions, not verified facts. Unmatched programs/dates stay blank. Duplicate warnings are also checked by the normal booking save flow.</p>'
+    host.innerHTML = '<hr><h3>'+esc(state.filename)+'</h3><p>เอเยนต์เริ่มต้นตอนอ่านเอกสาร: <strong>'+esc(agent ? agent.name : state.agentId || 'ยังไม่ได้เลือก — กรุณาเลือกในฟอร์มจอง')+'</strong></p>'+sourceHTML()
+      +'<p style="font-size:13px">ข้อมูลจาก AI อาจคลาดเคลื่อน กรุณาตรวจสอบทุกช่องก่อนบันทึก โปรแกรมหรือวันที่ที่จับคู่ไม่ได้จะเว้นว่าง ระบบจะตรวจสอบการจองซ้ำอีกครั้งเมื่อบันทึก</p>'
       +(state.result.warnings || []).map(function(w){ return '<p style="color:#A32D2D">'+esc(w)+'</p>'; }).join('')
-      +state.result.bookings.map(function(b,i){
-        var dup = duplicate(b);
-        return '<section style="border:1px solid #E6E8EE;border-radius:12px;padding:16px;margin:12px 0">'
-          +'<strong>'+esc(b.voucher_ref || 'No voucher reference')+' · '+esc(b.lead_name || 'No lead name')+'</strong>'
-          +'<div style="font-size:12px;color:#6B7489">'+esc(b.source || 'Source not identified')+'</div>'
-          +(b.document_agent ? '<div>Document issuer: '+esc(b.document_agent)+' (verify before selecting an agent)</div>' : '')
-          +b.trips.map(function(t){ return '<p>'+esc(t.date || 'Date missing')+' · '+esc(t.route_text || 'Program missing')+' · AD '+esc(t.adults == null ? '?' : t.adults)+' / CHD '+esc(t.children == null ? '?' : t.children)+' / INF '+esc(t.infants == null ? '?' : t.infants)+' / FOC '+esc(t.foc == null ? '?' : t.foc)+'</p>'; }).join('')
-          +'<div>'+esc(b.hotel || 'Hotel not specified')+(b.room ? ' · Room '+esc(b.room) : '')+'</div>'
-          +(dup ? '<p style="color:#A32D2D">Possible existing booking: '+esc(dup.code || dup.voucher_ref || dup.booking_id || dup.id)+'. Check it before creating another.</p>' : '')
-          +'<ul style="color:#B45309;font-size:13px">'+warnings(b).map(function(w){ return '<li>'+esc(w)+'</li>'; }).join('')+'</ul>'
-          +'<label style="display:block;font-size:13px;margin:10px 0"><input type="checkbox" data-reviewed="'+i+'"> I will verify these extracted details and warnings in the booking form.</label>'
-          +'<button type="button" data-open="'+i+'" class="bkv2-newbtn2">Review in booking form</button></section>';
-      }).join('');
-    host.querySelectorAll('[data-open]').forEach(function(btn){ btn.onclick = function(){ openDraft(Number(btn.getAttribute('data-open'))); }; });
+      +'<div id="bkimp-ai-batch"></div>';
+    if(!state.rows) state.rows = window.laBookingImportBatch.createRows(state.result.bookings,state.agentId);
+    window.laBookingImportBatch.render(document.getElementById('bkimp-ai-batch'),state.rows,{
+      open:openDraft, warnings:warnings, status:status,
+      allowed:function(){
+        if(!allowed()) return false;
+        if(_bkV2.newBooking || _bkV2.editingId){
+          status('กรุณาบันทึกหรือปิดฟอร์มจองที่เปิดอยู่ก่อนสร้างหลายรายการ เพื่อป้องกันการสร้างซ้ำกับฟอร์มเดิม',true); return false;
+        }
+        if(typeof _bkImp !== 'undefined' && _bkImp && _bkImp.active){
+          status('กรุณาจบการนำเข้าแบบ Classic ก่อนสร้างหลายรายการจาก AI',true); return false;
+        }
+        return true;
+      },
+      isBusy:function(){ return state.busy; }, setBusy:function(value){ state.busy = value; },
+      afterBatch:function(){ if(typeof bookingV2Render === 'function') bookingV2Render(); },
+    });
   }
   function openDraft(index){
     if(!allowed()) return;
     var dlg = document.getElementById('bkimp-ai');
-    if(!dlg.querySelector('[data-reviewed="'+index+'"]').checked){ status('Acknowledge the review reminder before opening this draft.',true); return; }
-    var b = state.result.bookings[index];
-    if(duplicate(b) && !confirm('This voucher may already exist. Open a NEW draft anyway?')) return;
-    if((_bkV2.newBooking || _bkV2.editingId) && !confirm('Discard the open booking form and open this extracted draft?')) return;
-    if(typeof _bkImp !== 'undefined' && _bkImp && _bkImp.active && !confirm('Stop the Classic import session and open this AI draft?')) return;
+    if(!dlg.querySelector('[data-reviewed="'+index+'"]').checked){ status('กรุณายืนยันว่าจะตรวจสอบข้อมูลก่อนเปิดฟอร์มจอง',true); return; }
+    var row = state.rows[index];
+    if(row.status === 'created') return;
+    var b = window.laBookingImportBatch.toExtraction(row);
+    if(duplicate(b) && !confirm('Voucher นี้อาจมีการจองอยู่แล้ว ต้องการเปิดฟอร์มจองใหม่ต่อหรือไม่?')) return;
+    if((_bkV2.newBooking || _bkV2.editingId) && !confirm('ต้องการละทิ้งฟอร์มจองที่เปิดอยู่ และเปิดข้อมูลจาก AI แทนหรือไม่?')) return;
+    if(typeof _bkImp !== 'undefined' && _bkImp && _bkImp.active && !confirm('ต้องการหยุดการนำเข้าแบบ Classic แล้วเปิดข้อมูลจาก AI หรือไม่?')) return;
     if(typeof bkImpStop === 'function') bkImpStop();
     close();
     _bkV2.newBooking = null; _bkV2.editingId = null;
     bookingV2NewBooking();
     var d = _bkV2.newBooking;
     if(!d) return;
-    d.agentId = state.agentId;
-    bookingV2ApplyAgentRules(state.agentId ? sbGetAgent(state.agentId) : null);
+    d.agentId = row.facts.agent_id || null;
+    bookingV2ApplyAgentRules(d.agentId ? sbGetAgent(d.agentId) : null);
     d.voucherRef = b.voucher_ref || '';
     d.leadPax = b.lead_name || '';
     d.leadPhone = b.phone || ''; d.leadEmail = b.email || '';
@@ -180,13 +199,19 @@
     // Never use Classic's name-based nationality or historical hotel/area guesses.
     d.leadNationality = '';
     d.notes = [b.notes, b.pickup_text ? 'Pickup from source: '+b.pickup_text : null].filter(Boolean).join('\n');
-    d.trips = b.trips.map(function(t){
+    d.trips = b.trips.map(function(t,i){
       var trip = bookingV2NewTrip();
       trip.routeId = t.route_id || ''; trip.date = t.date || '';
       trip.bookingMode = t.booking_mode || 'seat';
       trip.pax = Object.assign({}, t.pax);
+      trip.charterBoatId = row.facts.trips[i].charter_boat_id || null;
+      if(row.facts.trips[i].zone) trip.zone = row.facts.trips[i].zone;
       return trip;
     });
+    d.guides = { english:row.facts.guide_english, russian:row.facts.guide_russian, chinese:row.facts.guide_chinese, otherLang:row.facts.guide_other_lang };
+    d.pickupAreaId = row.facts.pickup_area_id || null; d.pickupSelf = row.facts.pickup_self;
+    d.focReason = row.facts.foc_reason; d.companyPurpose = row.facts.company_purpose;
+    d.priceMode = row.facts.price_mode; d.manualTotal = Number(row.facts.manual_total) || 0;
     var remaining = b.passengers.slice();
     var leadIndex = remaining.findIndex(function(p){ return p.name && p.name === d.leadPax; });
     var lead = leadIndex >= 0 ? remaining.splice(leadIndex,1)[0] : null;
@@ -203,8 +228,8 @@
     remaining.forEach(function(p){ if(p.name) unmapped.push(p.name+(p.type ? ' ('+p.type+')' : '')+(p.nationality ? ' ['+p.nationality+']' : '')); });
     if(unmapped.length) d.notes += '\nPassengers needing manual placement: '+unmapped.join('; ');
     state.currentWarnings = warnings(b);
-    if(lead && lead.type && lead.type !== d.leadType) state.currentWarnings.push('Extracted lead passenger type differs from the form allocation. Verify passenger types before saving.');
-    if(unmapped.length) state.currentWarnings.push('Some passenger names could not be safely assigned; see booking notes.');
+    if(lead && lead.type && lead.type !== d.leadType) state.currentWarnings.push('ประเภทผู้โดยสารหลักจากเอกสารไม่ตรงกับการจัดประเภทในฟอร์ม กรุณาตรวจสอบก่อนบันทึก');
+    if(unmapped.length) state.currentWarnings.push('ไม่สามารถจัดรายชื่อผู้โดยสารบางคนลงช่องได้ กรุณาตรวจสอบรายชื่อในหมายเหตุการจอง');
     bookingV2Render();
     renderBar();
     window.scrollTo(0,0);
@@ -213,9 +238,9 @@
     var bar = document.getElementById('bkimp-ai-bar');
     if(!bar){ bar = document.createElement('div'); bar.id = 'bkimp-ai-bar'; document.body.appendChild(bar); }
     bar.style.cssText = 'position:fixed;bottom:12px;left:16px;right:16px;z-index:8500;padding:12px 16px;background:#fff;border:2px solid #1683C7;border-radius:12px;box-shadow:0 8px 24px #0002;max-height:30vh;overflow:auto;font:13px "DM Sans",sans-serif';
-    bar.innerHTML = '<strong>AI import · Alpha — Review before saving</strong> · '+sourceHTML()
-      +'<details><summary>'+state.currentWarnings.length+' warning(s)</summary><ul>'+state.currentWarnings.map(function(w){ return '<li>'+esc(w)+'</li>'; }).join('')+'</ul></details>'
-      +'<button type="button" data-list>Draft list / original</button> <button type="button" data-stop>End import session</button>';
+    bar.innerHTML = '<strong>AI import · Alpha — กรุณาตรวจสอบก่อนบันทึก</strong> · '+sourceHTML()
+      +'<details><summary>คำเตือน '+state.currentWarnings.length+' รายการ</summary><ul>'+state.currentWarnings.map(function(w){ return '<li>'+esc(w)+'</li>'; }).join('')+'</ul></details>'
+      +'<button type="button" data-list>รายการจอง / ต้นฉบับ</button> <button type="button" data-stop>จบการนำเข้า</button>';
     bar.querySelector('[data-list]').onclick = window.bkImpAIStart;
     bar.querySelector('[data-stop]').onclick = function(){
       if(!confirm('Clear the extracted list and original document from this session? The open booking form will remain.')) return;

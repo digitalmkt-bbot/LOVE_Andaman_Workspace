@@ -3,7 +3,8 @@
 ## Flow
 
 Import booking -> AI mode (Alpha) -> optionally select agent -> authorize document processing -> upload ->
-read -> review warnings/drafts -> existing New booking form -> staff saves normally.
+read -> editable booking sections -> review warnings and select rows -> create selected bookings.
+The existing New booking form remains available for each unfinished row.
 
 Classic Excel import is unchanged. No extraction automatically creates a booking.
 
@@ -11,6 +12,7 @@ Classic Excel import is unchanged. No extraction automatically creates a booking
 
 - `allotment_v2/js/08-app.js`: Classic / AI chooser.
 - `allotment_v2/js/ops/42-ops-booking-import.js`: upload, extraction request, review, source link and draft mapping.
+- `allotment_v2/js/ops/42-ops-booking-import-batch.js`: independent editable facts, selection, normal API saves and interrupted-save reconciliation.
 - Backend `src/domain/booking-import.ts`: prompt, schema, validation, PDF budget, route matching and OpenRouter call.
 - Backend `src/routes/booking-import.ts`: staff permissions, agent scope, throttles and existing-booking duplicate lookup.
 - Backend `README.md`, section "AI booking import (Alpha)": full endpoint/configuration contract.
@@ -45,17 +47,40 @@ Review provider retention/data-processing terms and set an OpenRouter budget bef
 - No voucher uploads/extraction drafts persist server-side. The browser retains them only in memory until
   the session is cleared/replaced or the page reloads. Original source opens separately for comparison.
 - Prices, availability and actual writes continue through normal booking validation.
-- Staff explicitly open each draft from the list; this does not automatically advance on save.
+- Staff may edit agent, voucher, lead/contact, hotel/pickup, guide languages, each trip/count grid and passenger
+  names in separate sections. No rows start selected. Selected rows are explicitly confirmed and saved
+  sequentially using `POST /v1/bookings/check` and `POST /v1/bookings`, through the shared write queue.
+  No new batch-specific pricing/validation engine or database schema is introduced.
+  B2C website orders must use the normal form: this editor does not have their website-owned order/price fields,
+  so its payload builder refuses B2C rows instead of sending an omitted price to the API.
+- Partial success is deliberate: one invalid row does not block later rows. Created rows are read-only,
+  deselected and never re-submitted; failed validation rows remain editable. Duplicate warnings require a
+  separate per-row acknowledgement; normal `*_anyway` refusals are not bypassed.
+- Each row has a random stable `external_id` for this import session. Before retry/create, the client reads
+  `GET /v1/bookings/{external_id}`. The backend's existing durable unique external ID prevents duplicate writes,
+  including a lost response after commit. An uncertain write locks its fields until reconciled. Reloading or
+  replacing the import discards these in-memory keys, so normal duplicate checks still matter on re-import.
+- Normal form edits are separate from the list, not a second automatically synchronized editor. Batch creation
+  is blocked while a normal booking form or Classic import is open, to avoid accidentally creating both.
+- Review warnings are Thai (including model instructions). Action buttons use rounded `#000F4C` outlines.
+  Extraction shows a spinner and disables controls while waiting; failures show "กรุณาลองใหม่อีกครั้ง"
+  with technical details collapsed below. No automatic retry or booking save is added.
 - Throttle is instance-local (2 concurrent requests / 10 attempts per user per hour); no automatic retries.
 
 ## Checks
 
 ```text
 node --test test/unit/booking-import-mode.test.mjs
+node --test test/unit/booking-import-batch.test.mjs
 node test/ui/t_booking_ai_import.mjs
+node test/ui/t_booking_ai_batch.mjs
+node test/ui/t_booking_ai_batch_ops.mjs
 ```
 
 The browser test uses real draft helpers but a mocked extraction endpoint and a stubbed Excel-reader result:
 it tests preservation/mapping, not the Excel library or live model accuracy. No paid AI requests are made.
-Backend tests likewise use a mocked provider. Evaluate representative multilingual, multi-column real
+Backend tests likewise use a mocked provider. The batch browser test covers partial success and lost-response
+reconciliation; the batch API test starts a real in-memory local backend and proves pricing, independent refusal,
+corrected retry and external-ID uniqueness with production payloads, without touching production data.
+Evaluate representative multilingual, multi-column real
 vouchers before staff rollout, measuring field accuracy, latency and billed cost.
