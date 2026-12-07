@@ -15,6 +15,11 @@ function bookingV2UpgradeSave(bkId){
   const _uslips=(_bkExtraPay.slips||[]).slice();
   const _upay={ method:_upm, feePct:(_upm==='card'?(+_bkExtraPay.feePct||0):0),
                 fee:_ufee, customerPaid:pckN(sellPrice+_ufee), slips:_uslips };
+  /* §upgCollectCmd (2026-12-07, EXA-32528) · the server refuses a change of `collected` inside the booking PATCH (400 "use POST
+     …/upgrades/{id}/collect"), so ticking "เก็บเงินแล้ว" here gave "Upgrade not saved". With operation-backend on, a newly ticked
+     upgrade is saved as it was (not collected) and then collected through the collect command, with its method, fee and slips. */
+  const _opsCollect=!!(window.laOps && window.laOps.enabled && window.laOps.enabled() && typeof window.bookingV2UpgradeCollect==='function');
+  let _collectId=null;
   if(_bkUpgEditId){
     const u=bk.upgrades.find(x=>x.id===_bkUpgEditId);
     /* §exDupPier · ยังไม่ติ๊กเก็บ และหน้าท่าเก็บเงินก้อนนี้ไปแล้ว → ห้ามติ๊กเก็บซ้ำ ไม่งั้นนับสองรอบ */
@@ -26,16 +31,23 @@ function bookingV2UpgradeSave(bkId){
         return;
       }
     }
-    if(u){ Object.assign(u,{label,sellPrice,toCompany,commission,collected,note,seller}, _upay); }
+    if(u){ const _newly=_opsCollect && !u.collected && collected; Object.assign(u,{label,sellPrice,toCompany,commission,collected:(_newly?false:collected),note,seller}, _upay); if(_newly) _collectId=u.id; }
     if(typeof bookingV2AddHistory==='function') bookingV2AddHistory(bk,'extra','Edited upgrade · '+label+' · ขาย ฿'+pckNum(sellPrice)+' · คอม ฿'+pckNum(commission)+(seller?' · '+seller:''),'Extra');
     _bkUpgEditId=null;
   } else {
-    bk.upgrades.push(Object.assign({id:'up_'+Date.now(), label, sellPrice, toCompany, commission, collected, note, seller, settle:'pending', at:new Date().toISOString()}, _upay));
+    const _nid='up_'+Date.now();
+    bk.upgrades.push(Object.assign({id:_nid, label, sellPrice, toCompany, commission, collected:(_opsCollect && collected ? false : collected), note, seller, settle:'pending', at:new Date().toISOString()}, _upay));
+    if(_opsCollect && collected) _collectId=_nid;
     if(typeof bookingV2AddHistory==='function') bookingV2AddHistory(bk,'extra','Upgrade · '+label+' · ขาย ฿'+pckNum(sellPrice)+' · บริษัท ฿'+pckNum(toCompany)+' · คอม ฿'+pckNum(commission)+(seller?' · '+seller:''),'Extra');
   }
   /* operation-backend is on: the upgrade list goes to the server with the booking (PATCH). Off: the legacy save. */
   var _upSync=(typeof bookingV2SyncToOpsBackend==='function')?bookingV2SyncToOpsBackend(bk):null;
-  if(_upSync && _upSync.catch) _upSync.catch(function(e){ if(window.laOps && window.laOps.fail) window.laOps.fail('Upgrade not saved', e); });
+  if(_upSync && _upSync.then && _collectId){
+    _upSync.then(function(){ return window.bookingV2UpgradeCollect(_collectId, bkId, { method:_upm, feePct:_upay.feePct, slips:_uslips }); },
+                 function(e){ if(window.laOps && window.laOps.fail) window.laOps.fail('Upgrade not saved', e); })
+      .catch(function(){ /* collectUpgradeServer already showed the server's message (e.g. covered_by_pier) */ });
+  }
+  else if(_upSync && _upSync.catch) _upSync.catch(function(e){ if(window.laOps && window.laOps.fail) window.laOps.fail('Upgrade not saved', e); });
   else if(typeof acctPersistBookings==='function') acctPersistBookings();
   if(typeof _bkUpgPayInit==='function') _bkUpgPayInit(null);   // §upgPay · ล้างบล็อกรับเงินกลับเป็นค่าตั้งต้น
   bookingV2Render(); bookingV2UpgradeRender();
