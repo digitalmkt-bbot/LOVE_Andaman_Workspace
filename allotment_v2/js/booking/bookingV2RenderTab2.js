@@ -1094,7 +1094,16 @@ function bookingV2RenderTab2(){
     const zg = {};
     // Charter (เหมาลำ) → own pseudo-zone card (all modes · shown at top). Van grouping for charter uses the
     // '__CHARTER__' namespace consistently (see _bkV2InZone / heal), so picking a van works here too.
-    grp.forEach(r=>{ const zk=(r.charter && !r.cxl)?'__CHARTER__':r.zone; (zg[zk]=zg[zk]||[]).push(r); });
+    grp.forEach(r=>{
+      // Display self-arrival separately from bookings waiting for pickup. The
+      // server's priced trip zone can still be KL/PK after a pickup-only edit.
+      // Keep deliberate return-only groups together; never rewrite the trip.
+      const o=bkOpsRead(r.bk,date)||{};
+      const hasGroup=+o.vanGroup>0 || (o.vanSplits||[]).some(s=>+s.vanGroup>0);
+      const zk=(r.charter && !r.cxl)?'__CHARTER__':
+        (r.bk.pickupSelf && !hasGroup ? 'NoTransfer' : r.zone);
+      (zg[zk]=zg[zk]||[]).push(r);
+    });
     const _zord=z=> z==='__CHARTER__'? -100 : bookingV2ZoneOrder(z);
     const zones = Object.keys(zg).sort((a,b)=>_zord(a)-_zord(b));
     /* ══ §splitOwn (2026-10-13) · แถวแยกที่เดินทางมาเอง ย้ายไปอยู่โซน Own transportation ══
@@ -1108,7 +1117,7 @@ function bookingV2RenderTab2(){
     const _spSelf = bookingV2SplitIsSelf;
     const _ownMoved = [];
     if(!boatMode || vanMode) grp.forEach(r=>{
-      if(r.cxl || r.charter || r.zone==='NoTransfer' || r.zone==='NT') return;
+      if(r.cxl || r.charter || r.bk.pickupSelf || r.zone==='NoTransfer' || r.zone==='NT') return;
       const _o=bkOpsRead(r.bk,date);
       if(Array.isArray(_o.boatSplits) && _o.boatSplits.length>1) return;   // แยกลงหลายลำ · แถวเป็นต่อลำ ไม่ใช่ต่อจุดรับ
       const _sp=_o.vanSplits; if(!Array.isArray(_sp) || _sp.length<2) return;
@@ -1143,7 +1152,7 @@ function bookingV2RenderTab2(){
          ขากลับค้างคืน (trip.ovnLeg) ไม่มีรถไปรับ มีแต่รถไปส่ง · เดิมปนอยู่กับใบรับเช้าของโซนเดียวกัน (และลอยขึ้นบนในการ์ดแดง "ยังไม่จัดรถ")
          ตอนนี้ · ยังไม่จัดรถ → ไปอยู่ท้ายโซน ใต้หัวม่วง "รับกลับจากเกาะ (OVN)" · จัดรถแล้ว → อยู่กับคันนั้นตามปกติ · แสดงผลอย่างเดียว ไม่แก้ใบจอง */
       const _ovnBackRow=r=>{ try{ return !r.charter && !!(r.t && r.t.ovnLeg); }catch(_){ return false; } };
-      const _bkOwnRow=r=>{ try{ const z=r.charter ? ((typeof bookingV2EffZone==='function' && r.t) ? bookingV2EffZone(r.bk,r.t) : ((r.t&&r.t.zone)||r.bk.pickupZone||'')) : r.zone; return z==='NoTransfer'||z==='NT'; }catch(_){ return false; } };
+      const _bkOwnRow=r=>{ try{ if(r.bk.pickupSelf) return true; const z=r.charter ? ((typeof bookingV2EffZone==='function' && r.t) ? bookingV2EffZone(r.bk,r.t) : ((r.t&&r.t.zone)||r.bk.pickupZone||'')) : r.zone; return z==='NoTransfer'||z==='NT'; }catch(_){ return false; } };
       const _allocsOf=r=>{ const b=r.bk; const _o=bkOpsRead(b,date);
         /* §split rows · เดิมกางแถวเฉพาะโหมด Van หรือ split ที่มาจาก "รับหลายจุด" — split จาก "แยกคน"
            ถูกยุบเป็นแถวเดียวในหน้าปกติ คนอ่านเลยไม่เห็นว่าใครขึ้นคันไหน · ตอนนี้กางทุกแถว ยกเว้นโหมด Boat
@@ -1158,7 +1167,10 @@ function bookingV2RenderTab2(){
         const g  = _hasSp ? (+_o.vanSplits[0].vanGroup||0) : (+_o.vanGroup||0);
         const sq = _hasSp ? (+_o.vanSplits[0].vanSeq||0)   : (+_o.vanSeq||0);
         return [{r,idx:-1,head:_pHead(r),g,seq:sq,vanId:_o.vanId||null,key:b.id,split:false,first:true,own:(!_hasSp && _bkOwnRow(r)),ovnBack:_ovnBackRow(r),gone:(!g && !_hasSp && _btGone(b,_pHead(r)))}]; };   /* §nsGone */
-      let alist=[]; list.forEach(r=>{ _allocsOf(r).forEach(a=>alist.push(a)); });
+      let alist=[]; list.forEach(r=>{ _allocsOf(r).forEach(a=>{
+        if(r.bk.pickupSelf) a.own=true;
+        alist.push(a);
+      }); });
       /* §splitOwn · แถวมาเองออกจากโซนแม่ · โซน Own transportation รับแถวเหล่านั้นเข้ามา */
       const _spOf = a => (a.split && !a.bsplit && a.idx>=0) ? ((bkOpsRead(a.r.bk,date).vanSplits||[])[a.idx]||null) : null;
       const _spGoTo = (r, want) => { const _sp=bkOpsRead(r.bk,date).vanSplits||[]; const i=_sp.findIndex(s=>want?_spSelf(s):!_spSelf(s)); return i<0?'':(r.bk.id+'@'+i); };
