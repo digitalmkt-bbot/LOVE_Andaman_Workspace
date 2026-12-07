@@ -69,6 +69,8 @@ const isSide = (b: LiteBooking, side: Side): boolean => (side === 'b2c' ? !!b.is
 
 export interface FeedRow {
   id: string; cx: boolean; route: string; routeInk: string; date: string; more: number; pax: number;
+  /** Match legacy's logo rule: synced b2c_ identity, not every manually keyed B2C booking. */
+  loveAndaman: boolean;
   vc: string; vcFull: string; money: string; isNew: boolean; ago: string;
   /** the chip on the left: the agent (its own colour, else a neutral one) or the B2C chip */
   mark: { text: string; bg: string; ink: string; title: string | null };
@@ -98,7 +100,7 @@ export function feedRows(all: LiteBooking[], side: Side, agents: Record<string, 
       ? { text: nm || 'B2C', bg: '#FDE6EE', ink: '#8C2D52', title: null }
       : { text: nm || '—', bg: a?.color || '#F2EFEA', ink: a?.color ? inkOn(a.color) : '#5f5c56', title: nm || '' };
     return {
-      id: b.id, cx: CXL.includes(b.status || ''), route: rn, routeInk: dvInk(r?.color || '#7d7a74'),
+      id: b.id, loveAndaman: side === 'b2c' && /^b2c_/.test(b.external_id || b.id), cx: CXL.includes(b.status || ''), route: rn, routeInk: dvInk(r?.color || '#7d7a74'),
       date: t0 ? dateShort(t0.service_date) : '', more: Math.max(0, (b.trips || []).length - 1), pax,
       vc: vcFull.length > 18 ? vcFull.slice(0, 17) + '…' : vcFull, vcFull,
       money: '฿' + Math.round(num(b.owed)).toLocaleString(), isNew: ts > 0 && now - ts < 600000, ago: ago(ts, now), mark,

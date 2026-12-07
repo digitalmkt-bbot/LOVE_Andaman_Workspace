@@ -81,7 +81,7 @@ const setup = await page.evaluate(() => {
     const trips = x.trips.map(([ri, inDays, pax], k) => ({ seq: k + 1, route_id: P[ri].id, service_date: addDay(D, inDays), booking_mode: x.charter ? 'charter' : 'seat', pax,
       pax_total: Object.values(pax).reduce((s, v) => s + v, 0) }));
     const heads = trips.reduce((s, t) => s + t.pax_total, 0), owed = x.free ? 0 : 1250 * heads + 350 * i;
-    const ext = 'BK-D4' + String(100 + i);
+    const ext = i === 1 ? 'b2c_D4_101_1' : 'BK-D4' + String(100 + i);
     return { id: 'srv-d4-' + i, external_id: ext, code: ext, voucher_ref: x.noVoucher ? null : (x.voucher || 'VC-D4' + i), status, version: 1, source: side === 'b2c' ? 'b2c' : 'staff',
       channel: side === 'b2c' ? 'direct' : 'agent', agent_id: a ? a.id : null, created_at: made, made_at: made, booked_at: made, booking_date: bkkDay(made),
       purpose: x.free || null, staff_id: null, lead_pax: 'Guest D4-' + i, lead_nationality: x.nat || (i % 3 ? 'CN' : 'TH'), hotel_name: i % 2 ? 'Hotel ' + i : null, pickup_area: i % 2 ? null : 'Area ' + i,
@@ -214,6 +214,7 @@ const readLive = (root) => page.evaluate((r) => {
       // the two titles list the day's bookings; legacy lists them in SB_BOOKINGS' order, Vue newest first: compared as a set
       head: [...h.querySelectorAll('.s')].map((s) => [txt(s), (s.getAttribute('title') || '').replace(/ บาท$/, '').split(/ (?:·|\+|=) /).sort().join(' | '), [...s.querySelectorAll('b')].map((b) => b.className).join(',')]),
       rows: [...c.querySelectorAll('.dv-lvlist > div')].map((d) => [d.className, txt(d), mk(d.querySelector('.dv-lvmk')), d.querySelector('.rt')?.style.color || '', d.querySelector('.dt b')?.getAttribute('title') || '']),
+      logos: [...c.querySelectorAll('.dv-lvm .la-agtab')].map(d => [txt(d), d.title, d.querySelector('[aria-hidden]')?.style.backgroundImage, d.querySelector('[aria-hidden]')?.style.height]),
       sync: txt(c.querySelector('.dv-sync')), btTitle: c.querySelector('.dv-ddbt')?.getAttribute('title') || '',
     };
   });
@@ -272,6 +273,7 @@ const cmpLive = (V, L, what) => {
     same(v.title, l.title, nm + ' · title: ' + v.title);
     same(v.head, l.head, nm + ' · header: ' + v.head.map((h) => h[0]).join(' | '));
     same(v.rows, l.rows, nm + ' · rows (' + v.rows.length + ')');
+    same(v.logos, l.logos, nm + ' · LOVE logo asset, title and tile size');
     same([v.sync, v.btTitle], [l.sync, l.btTitle], nm + ' · foot');
   });
 };
@@ -294,6 +296,7 @@ console.log('[1] the two Live bookings cards, today');
 await legacyDash();
 const L1 = await readLive('#dash-wrap');
 ok(L1.length === 2 && L1.every((c) => c.rows.length > 0), 'legacy drew both cards (' + L1.map((c) => c.rows.length).join(' + ') + ' rows)');
+ok(L1[0]?.logos.length === 1, 'synced B2C fixture draws one LOVE logo; manually keyed bookings retain text chips');
 await vueOpen();
 const V1 = await readLive('#dashvue-host');
 cmpLive(V1, L1, 'today');

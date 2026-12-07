@@ -55,6 +55,17 @@ describe('feedRows', () => {
       'b2b', agents, routes, [], () => '#fff', NOW);
     expect([r.vc, r.vcFull, r.more, r.pax]).toEqual(['LONGVOUCHER-12345…', 'LONGVOUCHER-1234567890', 1, 8]);
   });
+  it('uses the LOVE logo for synced identities only, matching the legacy feed', () => {
+    const all = [
+      bk(1, { id: 'booking_uuid', external_id: 'b2c_LOV-123_1', is_b2c_legacy: true }),
+      bk(2, { id: 'lg_b2c_LOV-456_1', external_id: 'b2c_LOV-456_1', is_b2c_legacy: true }),
+      bk(3, { id: 'b2c_LOV-789_1', is_b2c_legacy: true }),
+      bk(4, { agent_id: null, is_b2c_legacy: true }),
+      bk(5, { id: 'b2c_old', external_id: 'manual_booking', is_b2c_legacy: true }),
+    ];
+    expect(feedRows(all, 'b2c', agents, routes, [], () => '#fff', NOW).map(r => r.loveAndaman)).toEqual([true, true, true, false, false]);
+    expect(feedRows([bk(1)], 'b2b', agents, routes, [], () => '#fff', NOW)[0].loveAndaman).toBe(false);
+  });
 });
 
 describe('feedHead', () => {
