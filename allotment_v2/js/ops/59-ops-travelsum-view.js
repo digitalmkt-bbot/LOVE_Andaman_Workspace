@@ -339,9 +339,11 @@
   function upItems(row, b){
     var cov = (row && row.covered_upgrade_ids) || [];
     return ((b && b.upgrades) || []).filter(function(u){ return u && n(u.sell_price) > 0; }).map(function(u){
-      var c = cov.indexOf(u.id) >= 0 && !!u.collected, m = c ? 'pier' : (u.method || 'cash');
+      /* §upPierPaid (2026-12-07, EXA-32528) · the server also lists an upgrade still "to collect" that the pier's เก็บเงิน already paid:
+         it reads as collected at the pier ("เก็บที่ท่า"), not "รอเก็บ" beside "เก็บครบ" */
+      var c = cov.indexOf(u.id) >= 0, m = c ? 'pier' : (u.method || 'cash');
       return { id: u.id, kind: 'up', t: text(u.label || 'Upgrade'), qty: 1, amt: n(u.sell_price), fee: c ? 0 : n(u.fee), comm: n(u.commission != null ? u.commission : Math.max(0, n(u.sell_price) - n(u.to_company))), toCompany: n(u.to_company),
-               method: m, who: text(u.seller), done: !!u.collected, covered: c, dup: false,
+               method: m, who: text(u.seller), done: !!u.collected || c, covered: c, dup: false,
                noSlip: !!u.collected && !c && m !== 'cash' && m !== 'cot' && !((u.slips || []).length) };
     });
   }
