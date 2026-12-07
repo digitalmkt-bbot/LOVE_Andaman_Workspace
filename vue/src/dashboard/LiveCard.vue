@@ -10,6 +10,8 @@ import { feedHead, feedRows, type Side } from './live';
 import { useDashboard } from './useDashboard';
 
 const F = 'font-family:Manrope,-apple-system,system-ui,sans-serif;';
+// Same asset and 19px tile as legacy laAgencyMark(b, 13, { inline: true, margin: false, radius: '7px' }).
+const LOGO = String(window.LA_LOGO_TAB || '');
 const props = defineProps<{ side: Side }>();
 const emit = defineEmits<{ (e: 'detail', side: Side): void }>();
 const dash = useDashboard();
@@ -47,7 +49,13 @@ const b2c = computed(() => props.side === 'b2c');
     </div>
     <div class="dv-lvlist">
       <div v-for="r in rows" :key="r.id" class="dv-lv" :class="{ cx: r.cx }" @click="openBookingVue({ id: r.id })">
-        <span class="dv-lvm"><span class="dv-lvmk" :style="{ background: r.mark.bg, color: r.mark.ink }" :title="r.mark.title ?? undefined">{{ r.mark.text }}</span></span>
+        <span class="dv-lvm">
+          <div v-if="r.loveAndaman" class="la-agtab" :title="'Love Andaman · ' + t('ขายเอง (B2C)')" style="display:inline-flex;vertical-align:middle;align-items:center;gap:8px;overflow:hidden;box-sizing:border-box;border:1px solid #E6E8EE;border-radius:7px;padding:0 8px 0 0;box-shadow:0 1px 2px rgba(11,30,91,.08)">
+            <span aria-hidden="true" :style="'flex:none;width:19px;height:19px;background:url(' + LOGO + ') left center/cover no-repeat'"></span>
+            <span style="display:flex;flex-direction:column;justify-content:center;min-width:0;text-align:left;overflow:hidden"><b style="font:900 10px/1.1 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:.06em;color:#03114E;white-space:nowrap">LOVE ANDAMAN</b></span>
+          </div>
+          <span v-else class="dv-lvmk" :style="{ background: r.mark.bg, color: r.mark.ink }" :title="r.mark.title ?? undefined">{{ r.mark.text }}</span>
+        </span>
         <span class="dv-lvtx">
           <span class="rt" :style="{ color: r.routeInk }">{{ r.route }}<template v-if="r.cx">{{ ' ' }}<em>&middot; {{ t('ยกเลิก') }}</em></template></span>
           <span class="dt">{{ r.date }}<template v-if="r.more"> +{{ r.more }}</template> &middot; {{ r.pax }} pax<template v-if="r.vc"> &middot; <b :title="r.vcFull">{{ r.vc }}</b></template></span>
