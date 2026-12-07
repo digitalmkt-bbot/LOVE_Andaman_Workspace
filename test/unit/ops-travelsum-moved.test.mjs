@@ -87,3 +87,20 @@ test('the moved row prints the server\'s why_text when it has one', async () => 
   assert.match(movedRows02(h.host.innerHTML)[0], /RSVN01 · เคยเช็คอินแล้ว/);
   assert.match(section(h.host.innerHTML, '04'), /<th class="r">Total<br><span class="ts-thsub">จำนวน &times; Net<\/span><\/th>/, 'the Total column names its bracket line, as legacy');
 });
+
+// §strandUpgrade (2026-12-07, EXA-32528) · a route upgrade on the same day is not a date move
+test('a route upgrade reads "อัปเกรดไป <route>", not เลื่อนวัน, and is not counted in เลื่อนวันไปแล้ว', async () => {
+  const up = { booking_id: 'u1', code: 'BK-U1', voucher_ref: 'EXA-32528', agent_id: 'agV', lead_pax: 'Amanda', lead_phone: null, route_id: 'r_pw',
+    pax: { ad: 2 }, pax_total: 2, to_date: '2026-10-11', reason: null, at: '2026-10-11T14:06:00Z', by: null, why_text: 'อัปเกรดเส้นทาง · x', kind: 'upgrade', to_route_id: 'r_tl' };
+  const h = load({ ...extra }, { summary: { ...SUMMARY, moved_trips: 3, moved_rows: [...moved, up] } });
+  await h.ctx.window.renderTravelSum();
+  const s02 = section(h.host.innerHTML, '02');
+  assert.match(s02, /เลื่อนวันไปแล้ว 2</);
+  assert.match(s02, /อัปเกรดไปแล้ว 1</);
+  const r = movedRows02(h.host.innerHTML).find((x) => x.startsWith('u1'));
+  assert.match(r, /&#8679; อัปเกรด 2/);
+  assert.match(r, /อัปเกรดไป Route r_tl · 11 ต\.ค\. 21:06/);
+  assert.doesNotMatch(r, /เลื่อน/);
+  assert.match(r, /ยอดเงินไปอยู่กับเส้นทางใหม่แล้ว/);
+  assert.match(r, /ts-chip p">อัปเกรดแล้ว/);
+});

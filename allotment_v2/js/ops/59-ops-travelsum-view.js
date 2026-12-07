@@ -110,11 +110,14 @@
       /* parity G4 · legacy tsMvRows draws the booking (hotel, room, area, zone) and the van and boat of the snapshot it left (O.vanId, O.boatId) */
       var b = { id: m.booking_id, external_id: m.code, code: m.code, voucher_ref: m.voucher_ref, agent_id: m.agent_id || '', lead_pax: m.lead_pax, lead_phone: m.lead_phone,
         hotel_name: m.hotel_name || '', room_number: m.room_number || '', pickup_area: m.pickup_area || '' };
-      var why = [m.to_date ? 'เลื่อนไป ' + call('ckDayShortTh', [m.to_date], m.to_date) : 'ย้ายวันออกไป', call('ckShortDay', [m.at], ''), m.by || ''].filter(Boolean).join(' · ');
+      /* §strandUpgrade (2026-12-07, EXA-32528) · a trip that left this route but stayed on the day is a route upgrade, not "เลื่อนไป <same day>" */
+      var up = m.kind === 'upgrade' || (m.kind == null && !!m.to_date && m.to_date === dateOf());
+      var why = up ? ['อัปเกรดไป ' + (m.to_route_id ? routeName(m.to_route_id) : 'เส้นทางอื่น'), call('ckShortDay', [m.at], ''), m.by || ''].filter(Boolean).join(' · ')
+        : [m.to_date ? 'เลื่อนไป ' + call('ckDayShortTh', [m.to_date], m.to_date) : 'ย้ายวันออกไป', call('ckShortDay', [m.at], ''), m.by || ''].filter(Boolean).join(' · ');
       return { id: m.booking_id, b: b, t: { route_id: m.route_id || '', pax: m.pax || {}, pax_total: n(m.pax_total), operations: {}, mvVan: m.van_id || '', mvBoat: m.boat_id || '' }, routeId: m.route_id || '', voucher: m.voucher_ref || '—',
         mvZone: m.zone_group || '',
         a: null, c: null, dec: null, ns: null, ev: [], cxlRow: true, mvRow: true, booked: n(m.pax_total), trav: 0, pb: paxBreak(m.pax), clean: clean,
-        amount: null, isCase: false, pend: false, due: false, cotOpen: false, mvTo: m.to_date || '', mvWhy: m.why_text || why };
+        amount: null, isCase: false, pend: false, due: false, cotOpen: false, mvTo: up ? '' : (m.to_date || ''), mvUp: up, mvWhy: up ? why : (m.why_text || why) };
     }
     return { all: V.inScope.map(function(r){ return mk(r, false); }).sort(cmp), cxl: V.cancelled.map(function(r){ return mk(r, true); }),
       mv: (V.moved || []).map(mv), movedListed: !!V.movedListed, cmp: cmp, clean: clean };
@@ -284,25 +287,27 @@
           : '<span class="ts-chip r">รอตัดสิน</span>') + '</td></tr>';
     });
     // Moved-out bookings (server moved_rows, legacy §tsStrand): appended faded, in the same pier/route/VAT scope.
-    var nMoved = R.movedListed ? R.mv.length : n(S.moved_trips);
+    var nUp = R.mv.filter(function(r){ return r.mvUp; }).length;   // §strandUpgrade
+    var nMoved = R.movedListed ? R.mv.length - nUp : n(S.moved_trips);
     R.mv.forEach(function(r){
       body += '<tr class="ts-moved" data-ops-ts-moved="' + e(r.id) + '">'
         + '<td><span class="ts-vch">' + e(r.voucher) + '</span></td>'
         + '<td>' + agChip(r.b) + '</td>'
         + '<td><div class="ts-lead">' + e(r.b.lead_pax || '—') + '</div><div class="ts-tel">' + e(r.b.lead_phone || '') + '</div></td>'
-        + '<td><span class="ts-chip p">&#10007; เลื่อนวัน ' + r.booked + '</span></td>'
+        + '<td><span class="ts-chip p">' + (r.mvUp ? '&#8679; อัปเกรด ' : '&#10007; เลื่อนวัน ') + r.booked + '</span></td>'
         + '<td style="max-width:230px;color:var(--zn700)">' + e(r.mvWhy) + (r.routeId ? '<div class="ts-tel">' + e(routeName(r.routeId)) + '</div>' : '') + '</td>'
-        + '<td class="r ts-mono" style="font-weight:800">&mdash;<div class="ts-tel" style="font-weight:400;margin-top:3px">ยอดเงินไปอยู่กับวันใหม่แล้ว</div></td>'
+        + '<td class="r ts-mono" style="font-weight:800">&mdash;<div class="ts-tel" style="font-weight:400;margin-top:3px">' + (r.mvUp ? 'ยอดเงินไปอยู่กับเส้นทางใหม่แล้ว' : 'ยอดเงินไปอยู่กับวันใหม่แล้ว') + '</div></td>'
         + '<td class="ts-noprint"><button class="ts-db del" onclick="tsMvClear(\'' + q(r.id) + '\',\'' + q(dateOf()) + '\')" '
         + 'title="เอารายการนี้ออกจากใบปิดวัน · ใบจองกับการจัดรถของวันใหม่ไม่ถูกแตะ">ล้างออกจากใบนี้</button></td>'
-        + '<td class="c"><span class="ts-chip p">เลื่อนวันแล้ว</span></td></tr>';
+        + '<td class="c"><span class="ts-chip p">' + (r.mvUp ? 'อัปเกรดแล้ว' : 'เลื่อนวันแล้ว') + '</span></td></tr>';
     });
     if(!R.movedListed && nMoved) body += '<tr class="ts-moved" data-ops-ts-needs="moved"><td colspan="8" style="color:var(--zn700)"><span class="ts-chip p">&#10007; เลื่อนวัน ' + nMoved + ' ใบ</span> '
       + 'ทั้งวัน &middot; รายชื่อใบที่เลื่อนออกไปยังไม่มีจากเซิร์ฟเวอร์</td></tr>';
     var pendList = (F.cases > cases.length) ? '<tr data-ops-ts-needs="cases"><td colspan="8" style="color:var(--am700)">เซิร์ฟเวอร์นับ ' + F.cases + ' เคส · ระบุใบได้ ' + cases.length + ' ใบ</td></tr>' : '';
     return '<div class="ts-sec ts-s02"><div class="ts-sech"><div>'
       + '<div class="ts-sect"><span class="ts-sn">02</span>ตัดสินค่าปรับ &middot; ยกเลิก / เลื่อนวัน'
-        + (nMoved ? '<span class="ts-chip p" style="margin-left:9px;vertical-align:middle" title="ทั้งวัน">เลื่อนวันไปแล้ว ' + nMoved + '</span>' : '') + '</div>'
+        + (nMoved ? '<span class="ts-chip p" style="margin-left:9px;vertical-align:middle" title="ทั้งวัน">เลื่อนวันไปแล้ว ' + nMoved + '</span>' : '')
+        + (nUp ? '<span class="ts-chip p" style="margin-left:6px;vertical-align:middle" title="ย้ายไปเส้นทางอื่นวันเดียวกัน">อัปเกรดไปแล้ว ' + nUp + '</span>' : '') + '</div>'
       + '<div class="ts-secd">เคสที่คนไม่ครบต้องตัดสินก่อนปิดวัน — เก็บเต็ม · เก็บบางส่วน · ไม่ชาร์จ · เลื่อนวัน</div></div>'
       + '<div class="ts-noprint s5-hd">'
         + (F.cases ? '<span class="ts-scr s5-cnt ' + (F.pend ? 'warn' : 'ok') + '" data-ts02="pend">รอตัดสิน ' + F.pend + '</span>'
@@ -813,7 +818,7 @@
       var b = r.b, t = r.t;
       if(r.routeId !== prev){
         prev = r.routeId;
-        var grp = rows.filter(function(x){ return x.routeId === r.routeId && !x.cxlRow; }), gX = rows.filter(function(x){ return x.routeId === r.routeId && x.cxlRow && !x.mvRow; }), gM = rows.filter(function(x){ return x.routeId === r.routeId && x.mvRow; });
+        var grp = rows.filter(function(x){ return x.routeId === r.routeId && !x.cxlRow; }), gX = rows.filter(function(x){ return x.routeId === r.routeId && x.cxlRow && !x.mvRow; }), gM = rows.filter(function(x){ return x.routeId === r.routeId && x.mvRow && !x.mvUp; }), gU = rows.filter(function(x){ return x.routeId === r.routeId && x.mvRow && x.mvUp; });
         var gB = grp.reduce(function(a, x){ return a + x.booked; }, 0), gT = grp.every(function(x){ return x.trav != null; }) ? grp.reduce(function(a, x){ return a + x.trav; }, 0) : null, col = routeColor(r.routeId);
         var boats = []; grp.forEach(function(x){ var nm = boatName(boatOf(x.t)); if(nm && boats.indexOf(nm) < 0) boats.push(nm); });
         gClose();
@@ -823,7 +828,8 @@
           + (boats.length ? '<span class="ts-scr ts-noprint ts-gboat">' + e(boats.join(' · ')) + '</span>' : '')
           + '<span style="float:right" class="ts-tel">' + grp.length + ' booking · จอง ' + gB + ' → เดินทางจริง ' + (gT == null ? '?' : gT) + (gT != null && gB - gT > 0 ? ' · หาย ' + (gB - gT) : '')
           + (gX.length ? ' · <b style="color:var(--rs700)">ยกเลิกทั้งใบ ' + gX.length + ' ใบ</b>' : '')
-          + (gM.length ? ' · <b style="color:var(--pu700)">เลื่อนวันไปแล้ว ' + gM.length + ' ใบ</b>' : '') + '</span></div></td></tr>';
+          + (gM.length ? ' · <b style="color:var(--pu700)">เลื่อนวันไปแล้ว ' + gM.length + ' ใบ</b>' : '')
+          + (gU.length ? ' · <b style="color:var(--pu700)">อัปเกรดไปแล้ว ' + gU.length + ' ใบ</b>' : '') + '</span></div></td></tr>';
       }
       var c = r.c, van = r.mvRow ? t.mvVan : r.cxlRow ? '' : vanOf(t), boat = r.mvRow ? t.mvBoat : r.cxlRow ? '' : boatOf(t), pb = r.pb;   // parity G4 · legacy tsCxlRows van:'' boat:'' · tsMvRows the snapshot's
       var total = r.amount == null ? null : r.amount + n(c && c.sales && c.sales.total), site = n(c && c.sales && c.sales.total);
@@ -835,7 +841,7 @@
         if(r.trav == null){ gS.unk = true; dS.unk = true; }
       }
       // §tsManMv · the money moved with the booking to its new day: shown here it would read as today's.
-      var payH = r.mvRow ? '<span style="color:var(--zn400);font-size:10.5px">ยอดเงินไปอยู่กับวันใหม่แล้ว</span>' : payCell(r), aoH = addonCell(r), sq = sreqOf(b, t), tags = [];
+      var payH = r.mvRow ? '<span style="color:var(--zn400);font-size:10.5px">' + (r.mvUp ? 'ยอดเงินไปอยู่กับเส้นทางใหม่แล้ว' : 'ยอดเงินไปอยู่กับวันใหม่แล้ว') + '</span>' : payCell(r), aoH = addonCell(r), sq = sreqOf(b, t), tags = [];
       if(r.cxlRow) tags.push('cxl');
       if(!r.cxlRow && c && (n(c.target) > 0 || n(c.paid) > 0)) tags.push('pier');
       if(aoH.indexOf('ts-ao ') >= 0) tags.push('addon');
@@ -849,12 +855,12 @@
         if(r.cxlRow) return '<td class="c ts-px zero" title="' + (r.mvRow ? 'เลื่อนวันออกไปแล้ว' : 'ยกเลิกทั้งใบ') + ' · จอง ' + v + '">' + v + '</td>';
         return '<td class="c ts-px"' + (r.trav != null && r.trav === r.booked ? '' : ' title="จอง ' + v + ' · ไปจริงแยกประเภทยังไม่มีจากเซิร์ฟเวอร์"') + '>' + v + '</td>';
       };
-      var stat = r.mvRow ? '<span class="ts-chip p">&#10007; เลื่อนวัน</span>' + (r.mvTo ? '<div class="ts-tel" style="margin-top:3px">ไป ' + e(call('ckDayShortTh', [r.mvTo], r.mvTo)) + '</div>' : '')
+      var stat = r.mvRow ? '<span class="ts-chip p">' + (r.mvUp ? '&#8679; อัปเกรด' : '&#10007; เลื่อนวัน') + '</span>' + (r.mvTo ? '<div class="ts-tel" style="margin-top:3px">ไป ' + e(call('ckDayShortTh', [r.mvTo], r.mvTo)) + '</div>' : '')
         : r.cxlRow ? '<span class="ts-chip r">CXL &middot; ยกเลิก</span>'
         : r.isCase ? (r.ns ? '<span class="ts-chip ' + (DEC[r.ns.decision] || DEC.none)[1] + '">' + (DEC[r.ns.decision] || DEC.none)[0] + (r.ns.decision === 'postpone' ? '' : ' · ' + money(r.ns.amount)) + '</span>' : '<span class="ts-chip r">รอตัดสิน</span>')
         : (c && !c.not_counted && n(c.due) > 0 ? '<span class="ts-chip a">รอเก็บ ' + money(c.due) + '</span>' : '<span class="ts-chip g">&#10003; เรียบร้อย</span>');
       var cxlCell;
-      if(r.mvRow) cxlCell = '<span class="ts-chip p">เลื่อนวันแล้ว</span>' + (r.mvWhy ? '<div class="ts-tel" style="margin-top:3px">' + e(r.mvWhy) + '</div>' : '');
+      if(r.mvRow) cxlCell = '<span class="ts-chip p">' + (r.mvUp ? 'อัปเกรดแล้ว' : 'เลื่อนวันแล้ว') + '</span>' + (r.mvWhy ? '<div class="ts-tel" style="margin-top:3px">' + e(r.mvWhy) + '</div>' : '');
       else if(r.cxlRow){
         var cc = b.cancellation || {}, ct = cc.charge_type || cc.chargeType;
         var lbl = ct === 'full' ? 'เก็บเต็ม ' + money(cc.charge_amount) : ct === 'partial' ? 'เก็บบางส่วน ' + money(cc.charge_amount) : b.cancellation ? 'ไม่ชาร์จ' : (b.status === 'cancelled_weather' ? 'ยกเลิกเพราะอากาศ' : 'ยกเลิก');   // legacy tsCxlCell: no cancel record = the status
