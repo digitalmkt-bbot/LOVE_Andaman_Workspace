@@ -152,7 +152,8 @@
        Retain their loaders for other screens; do not run them just because Dashboard was opened. */
     function auto(t){
       var view = nextView === null ? activeView() : nextView;
-      return !t.views && view !== 'dashboard' && view !== 'dashboard-vue';
+      var scoped = typeof window.laPierScoped === 'function' && window.laPierScoped();
+      return !t.views && (scoped || (view !== 'dashboard' && view !== 'dashboard-vue'));
     }
     function wants(t, view){
       return !!view && t.views.some(function(v){ return v === view || (v.slice(-1) === '*' && view.indexOf(v.slice(0, -1)) === 0); });

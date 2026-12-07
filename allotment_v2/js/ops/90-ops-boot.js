@@ -1,7 +1,7 @@
 /* ══════════════════════════════════════════════════════════════════════════
    §opsBoot (2026-10-05) · load everything from operation-backend, in order
    ──────────────────────────────────────────────────────────────────────────
-   catalogue → deployments → seat locks → bookings → pending approvals →
+   catalogue → deployments → seat locks (only outside Dashboard) →
    charter cells → availability. The order matters:
      · deployments name boats and routes      → catalogue first
      · bookings' lock draws name server locks → locks before bookings
@@ -36,6 +36,19 @@
   }
 
   var selfNav = false;   // our own redraw, not a person opening a screen
+  function dashboard(view){
+    return (view === 'dashboard' || view === 'dashboard-vue') && !(typeof window.laPierScoped === 'function' && window.laPierScoped());
+  }
+  function activeView(){
+    var el = document.querySelector('.nav-item.active[data-view]');
+    return el && el.dataset ? el.dataset.view : 'dashboard';
+  }
+  var lockWait = null, navTicket = 0;
+  function ensureLocks(){
+    if(!O.locks || O.locks.isReady()) return Promise.resolve();
+    if(!lockWait) lockWait = (O.locks.ensureReady ? O.locks.ensureReady() : O.locks.load()).then(function(){ lockWait = null; }, function(e){ lockWait = null; throw e; });
+    return lockWait;
+  }
   /* §busyVisible · while the person types, the redraw waits for them (laOps.whenFree) instead of being dropped */
   function redrawNow(){
     var el = document.querySelector('.nav-item.active[data-view]');
@@ -59,6 +72,21 @@
     var orig = window.nav;
     if(typeof orig !== 'function' || !O.later) return;
     window.nav = function(el){
+      var view = el && el.dataset ? el.dataset.view : '';
+      if(!selfNav){
+        var ticket = ++navTicket;
+        // Dashboard owns its server summaries. Legacy screens still share the
+        // full locks/whole-boat holds: do not render seed/empty data while loading.
+        if(O.state.loaded && view && !dashboard(view) && O.locks && !O.locks.isReady()){
+          if(window.laOpsBootScreen) window.laOpsBootScreen.show('Loading seat locks…');
+          return ensureLocks().then(function(){
+            if(ticket === navTicket) window.nav(el);
+          }, function(e){ O.fail('Seat locks did not load', e); }).finally(function(){
+            if(window.laOpsBootScreen) window.laOpsBootScreen.hide();
+          });
+        }
+        if(dashboard(view) && window.laOpsBootScreen && O.state.loaded) window.laOpsBootScreen.hide();
+      }
       if(O.state.loaded && !selfNav) openLoads(el && el.dataset ? el.dataset.view : '');
       return orig.apply(this, arguments);
     };
@@ -71,7 +99,7 @@
        · seat locks mark holds on TRIPS          → after deployments (deployments.load empties TRIPS)
        · meal venues set each route's venue      → after catalogue (it writes onto ROUTES)
      Everything else (staff, nationalities, cancel reasons, park tickets, add-on types, weather closures) starts at once with the
-     catalogue. Only the chain catalogue → deployments → seat locks names the boot screen, so it does not flicker. */
+       catalogue. Dashboard skips the full lock list; other landing screens retain the dependency. */
   var bg = [
     // w5-a · CS's embed token (POST /v1/embed/token) reads the calendar and By-trip pages only: the loads those pages do not need would all be 403
     step('staff & welfare', function(){ return !window.__laEmbedToken && O.staff && O.staff.load(); }, true),
@@ -84,7 +112,10 @@
   var catalogue = step('catalogue', function(){ return O.catalogue && O.catalogue.load(); })();
   var chain = catalogue
     .then(step('deployments', function(){ return O.deployments && O.deployments.load(); }))
-    .then(step('seat locks', function(){ return O.locks && O.locks.load(); }));
+    .then(function(){
+      if(dashboard(activeView())) return;
+      return step('seat locks', ensureLocks)();
+    });
   var meals = catalogue
     .then(step('meal venues and trip actuals', function(){ return !window.__laEmbedToken && O.meals && O.meals.load(); }, true));
   Promise.all([chain, meals].concat(bg))

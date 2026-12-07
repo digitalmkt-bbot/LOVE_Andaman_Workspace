@@ -7,7 +7,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue';
 import { t, tp } from '../core/i18n';
 import { api, todayTh } from '../core/api';
 import { openBookingVue } from '../core/handoff';
-import { agentInk } from '../booking/bytrip/agColor';
+import { agentInk } from './display';
 import { moneyShort } from './dashboard';
 import { addDays, aggs, bars, createdBars, execHtml, execX, lineText, listRow, moLbl, presets, rgLabel, type DdSide } from './dayDetail';
 import { useDashboard } from './useDashboard';

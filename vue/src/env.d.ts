@@ -41,6 +41,7 @@ declare const DV_CSS: string | undefined;
 
 interface Window {
   laOps?: LaOps;
+  laPierScoped?: () => boolean;
   /** 04-data-core.js · the month abbreviations in the staff's language (Thai or English) · §vueD1: the Dashboard header's "ออก 3 ธ.ค." */
   laMonAbbr?: () => string[];
   /** js/shared/laOpenBooking.js · open legacy Booking at a tab / day / programme (until that sub-area runs in Vue) */

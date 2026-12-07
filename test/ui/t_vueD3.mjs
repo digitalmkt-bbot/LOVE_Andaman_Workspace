@@ -236,7 +236,7 @@ console.log('[5] ☰ a family folded by hand, the pier filter, the next day');
   cmp(V3, await legacy(() => { dashProgSetPier('all'); dashProgShift(1); }), 'next day (the fold kept)');
 }
 
-console.log('[6] the view switch goes back to 📅 both ways, a day opens the Vue By trip');
+console.log('[6] the view switch goes back to 📅 both ways, a day opens production By trip');
 {
   await vueOpen();
   await vClick('.dv-vseg > span', 0);
@@ -246,8 +246,8 @@ console.log('[6] the view switch goes back to 📅 both ways, a day opens the Vu
   await vueOpen();
   const day = await page.evaluate(() => { const c = [...document.querySelectorAll('#dashvue-host .dv-cell')].find((x) => x.style.cursor === 'pointer'); if (!c) return ''; c.click(); return c.querySelector('.d').innerText.replace(/\D.*$/s, ''); });
   await page.waitForTimeout(900);
-  const where = await page.evaluate(() => ({ view: window.laVue?.current?.(), day: window.laVue?.bookingDay?.() || '' }));
-  ok(where.view === 'booking-vue' && where.day && +where.day.slice(8) === +day, 'day ' + day + ' → Booking (Vue) By trip on ' + where.day);
+  const where = await page.evaluate(() => ({ view: document.querySelector('.nav-item.active[data-view]')?.dataset.view, day: window._bkV2?.filterDate || '', tab: window._bkV2?.tab }));
+  ok(where.view === 'booking' && where.tab === 'bytrip' && where.day && +where.day.slice(8) === +day, 'day ' + day + ' → Booking By trip on ' + where.day);
 }
 
 console.log('[7] no page errors');

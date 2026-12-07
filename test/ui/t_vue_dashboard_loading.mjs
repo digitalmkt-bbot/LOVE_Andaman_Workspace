@@ -18,6 +18,8 @@ try {
     window.laVue.route('__loading-fixture');
     window.__requests = [];
     window.__writes = [];
+    // The default route may already have subscribed to the real change bus.
+    window.__notifyOriginal = window.laOps.wrote.bind(window.laOps);
     window.__today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     window.laOps = {
       enabled: () => true,
@@ -76,6 +78,16 @@ try {
   assert.equal(await page.evaluate(() => window.__requests.filter((r) => r.q?.include || r.q?.mode === 'year').length), 0);
   await page.setViewportSize({ width: 390, height: 844 });
   assert.match(await page.locator('#dashvue-host .dv-hd').innerText(), /37%/);
+  const dayReads = () => page.evaluate(() => window.__requests.filter(r => r.path === '/v1/dashboard' && r.q.mode === 'day' && r.q.date === window.__today).length);
+  const before = await dayReads();
+  await page.evaluate(() => { window.__notifyOriginal('remote:booking'); window.__writes.forEach(fn => fn('remote:booking')); });
+  await page.waitForFunction(n => window.__requests.filter(r => r.path === '/v1/dashboard' && r.q.mode === 'day' && r.q.date === window.__today).length > n, before);
+  assert.equal(await page.evaluate(() => window.__requests.some(r => /^\/v1\/seat-lock/.test(r.path))), false, 'remote saves refresh Dashboard summaries without downloading lock records');
+  await page.evaluate(() => window.laVue.route('calendar'));
+  const afterLeave = await dayReads();
+  await page.evaluate(() => { window.__notifyOriginal('remote:booking'); window.__writes.forEach(fn => fn('remote:booking')); });
+  await page.waitForTimeout(500);
+  assert.equal(await dayReads(), afterLeave, 'leaving Dashboard removes its refresh subscription');
   assert.deepEqual(errors, []);
   console.log('PASS: day ready before slow widgets; no eager rolling periods; chart/calendar retry; no false Closed/zero; narrow viewport.');
 } finally {

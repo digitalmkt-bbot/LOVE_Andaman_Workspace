@@ -1189,7 +1189,8 @@ function nav(el){
   try{ if(typeof laSbInit==='function' && !document.querySelector('.sidebar .nav-section[data-acc]')) laSbInit(); }catch(e){}
   const view=el.dataset.view;
   // fl-boatstatus → unified view-boats
-  const actualView=view==='dashboard'?'dashboard-vue':view==='fl-boatstatus'?'boats':view;
+  const scopedDashboard=view==='dashboard' && typeof laPierScoped==='function' && laPierScoped();
+  const actualView=view==='dashboard'&&!scopedDashboard?'dashboard-vue':view==='fl-boatstatus'?'boats':view;
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   el.classList.add('active');
@@ -1215,7 +1216,8 @@ function nav(el){
     else if(flView==='insights') flRenderInsights();
     else if(flView==='fuel') renderFuelIntel();
   } else {
-    if(view==='execboard'){ if(typeof ebRender==='function') ebRender(); }   /* §execBoard */
+    if(scopedDashboard) renderDash();   // keep pier-specific behavior until server summaries support it
+    else if(view==='execboard'){ if(typeof ebRender==='function') ebRender(); }   /* §execBoard */
     else if(view==='actionboard'){ if(typeof abRender==='function') abRender(); }   /* §abBoard */
     else if(view==='calendar') renderCal();
     else if(view==='daily') renderDA();

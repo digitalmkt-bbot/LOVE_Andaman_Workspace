@@ -21,7 +21,7 @@ import type { DayWithSeries, OvMode, SeriesAnswer } from './overview';
 import type { SeatMonth } from './seats';
 import type { AgentInfo, FeedPage, FeedSummary, LiteBooking, Side } from './live';
 import { ddRows, rgOf, type DdAnswer, type DdRow, type DdSide, type LiteBookingDd, type Rg } from './dayDetail';
-import type { AvailRow, ByTripRoute, FamilyInfo, RouteInfo } from '../booking/bytrip/types';
+import type { AvailRow, ByTripRoute, FamilyInfo, RouteInfo } from './display';
 
 /** one day of the programmes view */
 export interface ProgDay { routes: RouteInfo[]; avail: AvailRow[]; wx: string[]; trips: ByTripRoute[] }

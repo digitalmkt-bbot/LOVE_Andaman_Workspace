@@ -352,21 +352,21 @@ ok(await page.evaluate((d) => window._dashDate === d, setup.D) === false, 'legac
 cmpLive(V3live, L3live, 'yesterday');
 await page.evaluate((d) => { if (typeof setDashDate === 'function') setDashDate(d); }, setup.D);
 
-console.log('[4] a row opens the Booking (Vue) page\'s detail');
+console.log('[4] a row opens the production Booking page\'s detail');
 {
   await vueOpen();
   const id = await page.evaluate(() => { const r = document.querySelector('#dashvue-host .dv-lvlist .dv-lv'); r?.click(); return r ? 1 : 0; });
   await page.waitForTimeout(1200);
-  const where = await page.evaluate(() => ({ view: window.laVue?.current?.(), asked: window.__calls.filter((c) => /^\/v1\/bookings\/srv-d4-/.test(c)).length }));
-  ok(id && where.view === 'booking-vue', 'a Live card row → Booking (Vue) (' + where.view + ')');
+  const where = await page.evaluate(() => ({ view: document.querySelector('.nav-item.active[data-view]')?.dataset.view, detail: window._bkV2?.detailId, asked: window.__calls.filter((c) => /^\/v1\/bookings\/srv-d4-/.test(c)).length }));
+  ok(id && where.view === 'booking' && where.detail, 'a Live card row → Booking detail (' + where.view + ')');
   ok(where.asked > 0, 'it reads the booking (GET /v1/bookings/{id})');
   await vueOpen();
   await page.$$eval('#dashvue-host .dv-ddbt', (b) => b[0].click());
   await page.waitForTimeout(800);
   await page.evaluate(() => document.querySelector('#dvvue-ddov .dv-ddrows .dv-ddrow')?.click());
   await page.waitForTimeout(1200);
-  const w2 = await page.evaluate(() => ({ view: window.laVue?.current?.(), ov: !!document.getElementById('dvvue-ddov'), dd: document.body.classList.contains('dd-open') }));
-  ok(w2.view === 'booking-vue' && !w2.ov && !w2.dd, 'a popup row closes the popup and opens Booking (Vue) (' + w2.view + ')');
+  const w2 = await page.evaluate(() => ({ view: document.querySelector('.nav-item.active[data-view]')?.dataset.view, detail: window._bkV2?.detailId, ov: !!document.getElementById('dvvue-ddov'), dd: document.body.classList.contains('dd-open') }));
+  ok(w2.view === 'booking' && w2.detail && !w2.ov && !w2.dd, 'a popup row closes the popup and opens Booking detail (' + w2.view + ')');
 }
 
 console.log('[5] no page errors');

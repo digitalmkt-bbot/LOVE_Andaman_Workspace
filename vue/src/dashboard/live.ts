@@ -4,7 +4,7 @@
      GET /v1/bookings/recent?created_from=X&created_to=X&source=b2c|b2b&view=lite             the picked day's, every page: its rows and its summary
    A row's money is the server's `owed` (legacy acctBookingTotal in ops mode: ops/81), B2C is `is_b2c_legacy` (ops/66 laIsB2C), company-free
    is `internal_free`. What is left here is legacy's layout: the newest 12 of the side by when the booking was made, and its two lines. */
-import { paxOf, paxSum } from '../booking/bytrip/bytrip';
+import { paxOf, paxSum } from './display';
 
 export interface LiteTrip { route_id: string; service_date: string; pax_total?: number; pax?: Record<string, number> }
 export interface LiteBooking {

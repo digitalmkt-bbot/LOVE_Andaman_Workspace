@@ -3,9 +3,7 @@
      📅 calendar   GET /v1/dashboard?date=YYYY-MM-01&mode=month[&family=]   days[] {date, cap, free, booked, weather_closed, state}
      ☰ programmes  GET /v1/routes?from=D&to=D (open that day), /v1/route-families, /v1/availability (seats, locks),
                    /v1/weather-closures (closed trips), /operations/by-trip (heads by type, bookings; marine and land page) */
-import { routeOpen, routeOrdCmp, subName, type Catalogue } from '../booking/bytrip/bytrip';
-import type { AvailRow, ByTripRoute, FamilyInfo, RouteInfo } from '../booking/bytrip/types';
-import { seatsOf } from '../booking/bytrip/bytrip';
+import { routeOpen, routeOrdCmp, subName, seatsOf, type Catalogue, type AvailRow, type ByTripRoute, type FamilyInfo, type RouteInfo } from './display';
 
 /* ── 📅 the month grid ─────────────────────────────────────────────── */
 

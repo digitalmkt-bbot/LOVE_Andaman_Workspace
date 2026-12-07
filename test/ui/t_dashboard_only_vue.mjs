@@ -45,6 +45,13 @@ try {
   await page.evaluate(() => window.nav({ dataset: { view: 'dashboard-vue' } }));
   assert.equal(await page.evaluate(() => location.hash), '#/dashboard');
   assert.equal(await page.evaluate(() => window.laVue.current()), 'dashboard');
+  // Preserve production's pier-specific dashboard until server views support it.
+  await page.evaluate(() => {
+    window.laPierScoped = () => true;
+    window.nav(document.querySelector('[data-view="dashboard"]'));
+  });
+  assert.equal(await page.evaluate(() => window.laVue.current()), null);
+  assert.equal(await page.evaluate(() => document.querySelector('.view.active')?.id), 'view-dashboard');
   assert.deepEqual(pageErrors, []);
   console.log('PASS: one Vue Dashboard; default/canonical/old URLs, refresh, history, and inactive legacy renderer.');
 } finally {

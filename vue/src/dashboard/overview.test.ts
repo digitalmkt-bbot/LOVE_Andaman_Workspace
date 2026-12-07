@@ -78,8 +78,8 @@ describe('bdView', () => {
     const v = bdView(counts, '2026-12-03', '2026-12-02', 7);
     expect(v.cols.map((c) => c.ds)).toEqual(['2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03']);
     expect([v.avg, v.prevAvg, v.delta, v.pct]).toEqual([9, 1, 8, 800]);
-    expect(v.cols.at(-1)).toMatchObject({ sel: true, h: 100, wd: 'THU', dd: 3 });
-    expect(v.cols.at(-2)).toMatchObject({ today: true, sel: false });
+    expect(v.cols[v.cols.length - 1]).toMatchObject({ sel: true, h: 100, wd: 'THU', dd: 3 });
+    expect(v.cols[v.cols.length - 2]).toMatchObject({ today: true, sel: false });
     expect(v.sel).toEqual({ bk: 3, pax: 30 });
   });
   it('30 days labels every fifth, the picked day and today', () => {

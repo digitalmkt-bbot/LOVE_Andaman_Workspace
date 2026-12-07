@@ -27,6 +27,7 @@ function unmount(): void {
 /** open (or leave) a Vue page · called with every nav() view name */
 export function route(view: string): void {
   if (view === 'dashboard-vue') view = 'dashboard';
+  if (view === 'dashboard' && window.laPierScoped?.()) { unmount(); return; }
   const page = (PAGES as Record<string, (typeof PAGES)[PageId]>)[view];
   if (mounted && mounted.view === view) return;      // same page again: keep its state
   unmount();

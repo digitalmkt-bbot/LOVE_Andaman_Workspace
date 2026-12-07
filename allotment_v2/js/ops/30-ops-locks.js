@@ -787,6 +787,7 @@
   });
 
   O.locks = { load: load, reload: reload, reloadSoon: reloadSoon, markHolds: markHolds, boatOptRow: boatOptRow, find: find,
+    ensureReady: function(){ return ready ? Promise.resolve() : (loading || load()); },
     syncNow: function(){ return Promise.resolve(false); }, sync: function(){ return Promise.resolve(false); },   // nothing to push: each click is a command
     serverIdFor: serverIdFor, clientIdFor: clientIdFor, holdFor: holdVersion, doneHold: function(bookingId){ delete holdFor[bookingId]; },
     isReady: function(){ return ready; } };

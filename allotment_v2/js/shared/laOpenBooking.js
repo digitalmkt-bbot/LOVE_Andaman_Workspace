@@ -36,6 +36,13 @@ function laBookingDay(){
 }
 function laOpenBooking(o){
   o = o || {};
+  // Dashboard no longer preloads locks. Keep drill-down state and detail reads
+  // behind that dependency too (nav alone cannot defer the code after it).
+  var O = window.laOps, L = O && O.locks;
+  if(O && O.enabled() && L && L.ensureReady && !L.isReady()){
+    L.ensureReady().then(function(){ laOpenBooking(o); }, function(e){ O.fail('Seat locks did not load', e); });
+    return true;
+  }
   if(!laBookingState(o)) return false;
   var want = !!o.citytour, el = null;
   try{

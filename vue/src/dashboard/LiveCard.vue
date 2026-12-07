@@ -5,7 +5,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { t } from '../core/i18n';
 import { openBookingVue } from '../core/handoff';
-import { agentInk } from '../booking/bytrip/agColor';
+import { agentInk } from './display';
 import { feedHead, feedRows, type Side } from './live';
 import { useDashboard } from './useDashboard';
 

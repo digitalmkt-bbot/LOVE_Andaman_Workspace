@@ -19,10 +19,12 @@ function boot({ fail = [] } = {}) {
     catalogue: { load: loader('catalogue') }, staff: { load: loader('staff') }, nationalities: { load: loader('nationalities') },
     cancelCategories: { load: loader('cancel') }, park: { load: loader('park') }, addonTypes: { load: loader('addon') },
     deployments: { load: loader('deployments'), markCharters: () => { log.push('charters'); } },
-    locks: { load: loader('locks') }, weather: { load: loader('weather') }, meals: { load: loader('meals') },
+    locks: { load: loader('locks'), isReady: () => false }, weather: { load: loader('weather') }, meals: { load: loader('meals') },
   };
   const window = { laOps: O, laOpsBootScreen: { show: (s) => labels.push(s), hide: () => { hidden = true; } } };
-  const ctx = vm.createContext({ window, document: { querySelector: () => null }, console: { log() {}, error() {} }, Promise, Date,
+  // A direct Booking landing keeps the full startup dependency; Dashboard is
+  // covered separately by ops-boot-lazy-locks.test.mjs.
+  const ctx = vm.createContext({ window, document: { querySelector: () => ({ dataset: { view: 'booking' } }) }, console: { log() {}, error() {} }, Promise, Date,
     requestAnimationFrame: (fn) => fn(), location: {}, setTimeout });
   vm.runInContext(file, ctx);
   const flush = () => new Promise((r) => setImmediate(r));
