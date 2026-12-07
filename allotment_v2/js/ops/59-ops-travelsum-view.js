@@ -79,6 +79,7 @@
   function docSt(b){ var s = b.doc_check_status || (b.doc_check && b.doc_check.status) || ''; return s || ((b.attachments || []).length ? 'pending' : 'nofiles'); }
 
   /* ── one row per live booking of the day, joined to its money row and its decisions ── */
+  function managementAmount(c){ return n(c && (c.management_amount != null ? c.management_amount : c.cot)); }
   function rowsOf(S, V){
     var cMap = {}; (S.collect_rows || []).forEach(function(c){ cMap[c.booking_id] = c; });
     // Whole day travelled = booked with no no-show or on-site cancel: then every booking travelled in full.
@@ -99,7 +100,7 @@
         amount: a ? n(a.trip_amount) : null, isCase: isCase,
         pend: sr ? !!(sr.flags && sr.flags.pend) : (isCase && !ns),
         due: sr ? !!(sr.flags && sr.flags.due) : !!(c && !c.not_counted && n(c.due) > 0),
-        cotOpen: sr ? !!(sr.flags && sr.flags.cot) : !!(c && n(c.cot) > 0 && (!dec || dec.over))
+        cotOpen: sr ? !!(sr.flags && sr.flags.cot) : !!(managementAmount(c) > 0 && (!dec || dec.over))
       };
     }
     // legacy §tsManZone2: route, live before cancelled, agency A-Z, then PK / KL / Own (the server's zone_group), then voucher
@@ -129,7 +130,7 @@
      are the figures, nothing is added up here. Until it arrives (and when it fails) the rows below are summed, as before. */
   function figures(S, rows, scoped, clean, SC){
     if(scoped && SC){ S = SC; scoped = false; }
-    var m = S.money || {}, cot = S.cot || {}, ns = S.noshow || {};
+    var m = S.money || {}, cot = S.management || S.cot || {}, ns = S.noshow || {};
     if(!scoped) return {
       known: true, nBk: n(S.bookings), booked: n(S.booked), trav: n(S.travelled), ns: n(S.no_show), cxl: n(S.cxl),
       pend: n(ns.pending), charge: n(ns.charged), nPostpone: n(ns.postponed), decided: n(ns.decided), cases: n(ns.cases),
@@ -148,11 +149,11 @@
       F.cash += n(rc.cash); F.tf += n(rc.transfer); F.card += n(rc.card); F.fee += n(c.fees);
       var sl = c.sales || {}; F.saleDue += n(sl.due); F.sales += n(sl.total); F.nSale += n(sl.count); F.comm += n(sl.commission);
       if(!c.not_counted){ F.target += n(c.target); F.due += n(c.due); F.nCollect++; }
-      if(n(c.cot) > 0){
-        F.cotAll += n(c.cot);
+      if(managementAmount(c) > 0){
+        F.cotAll += managementAmount(c);
         if(!r.dec || r.dec.over) F.cotLeft++;
-        else if(r.dec.mode === 'nocol'){ var nd0 = Math.min(n(c.cot), n(r.dec.deduct)); F.cotNo += n(c.cot) - nd0; F.deduct += nd0; F.nCotNo++; }   /* §cotPart: the part collected is not "could not collect" */
-        else { F.deduct += n(r.dec.deduct); F.out += n(r.dec.payout); }
+        else if(r.dec.mode === 'nocol'){ var nd0 = Math.min(managementAmount(c), n(r.dec.deduct)); F.cotNo += managementAmount(c) - nd0; if(c.management_source !== 'pier_collection') F.deduct += nd0; F.nCotNo++; }   /* §cotPart: the part collected is not "could not collect" */
+        else { if(c.management_source !== 'pier_collection') F.deduct += n(r.dec.deduct); F.out += n(r.dec.payout); }
       }
     });
     if(clean){ F.trav = F.booked; F.ns = 0; F.cxl = 0; }
@@ -550,19 +551,21 @@
     });
   }
   function cotCell(r){
-    var c = r.c, cot = n(c && c.cot);
+    var c = r.c, cot = managementAmount(c);
     if(!(cot > 0)) return '<span style="color:var(--zn400)">&mdash;</span>';
     var e = esc, id = q(r.id), dec = r.dec, mode = dec ? dec.mode : '', a = r.a && r.a.cot;
     var sug = c.not_counted ? 'nocol' : ((a && a.suggested_mode) || 'full');
+    var receipt = c.management_source === 'pier_collection';
     var MODES = [['full','หักทั้งก้อน'],['part','บางส่วน'],['none','ไม่หัก'],['payout','โอนออก'],['nocol','เก็บไม่ได้']];
-    var h = MODES.map(function(mm){
+    var h = c.management_source === 'pier_collection' ? '<div class="ts-tel">ยอดรับหน้าท่า ' + money(cot) + ' · ไม่หักบิลเอเยนต์</div>' : '';
+    h += MODES.map(function(mm){
       var on = mode === mm[0], isSug = !mode && mm[0] === sug;
       return '<button class="ts-db' + (on ? ' pick' : '') + (isSug ? ' sug' : '') + (mm[0] === 'nocol' ? ' nocol' : '') + '" data-ops-ts-cotmode="' + mm[0] + '"'
         + ' onclick="laOps.travelRows.cotPick(\'' + id + '\',\'' + mm[0] + '\')">' + mm[1] + '</button>';
     }).join('');
     var by = dec ? ' <span style="color:var(--zn400)">&middot; ' + e(dec.by || '') + (dec.at ? ' ' + e(text(dec.at).slice(5, 10)) : '') + '</span>'
       + ' <a onclick="laOps.travelRows.cotClear(\'' + id + '\')" style="color:var(--rs700);cursor:pointer;margin-left:5px">ล้าง</a>' : '';
-    if(mode === 'part') h += '<div class="ts-cotp"><span>หัก</span><input id="ts-cotd-' + e(r.id) + '" class="ts-cotamt" value="' + n(dec.deduct) + '" onchange="laOps.travelRows.cotAmt(\'' + id + '\')">'
+    if(mode === 'part') h += '<div class="ts-cotp"><span>' + (receipt ? 'จัดสรร' : 'หัก') + '</span><input id="ts-cotd-' + e(r.id) + '" class="ts-cotamt" value="' + n(dec.deduct) + '" onchange="laOps.travelRows.cotAmt(\'' + id + '\')">'
       + '<span>โอนออก</span><input id="ts-cotp-' + e(r.id) + '" class="ts-cotamt" value="' + n(dec.payout) + '" onchange="laOps.travelRows.cotAmt(\'' + id + '\')"></div>';
     if(mode === 'nocol' || (!mode && sug === 'nocol')){
       var why = mode === 'nocol' ? text(dec.ref) : (O.travelRows ? O.travelRows.whySuggestion(r) : '');
@@ -572,14 +575,14 @@
     if(mode === 'nocol'){
       /* §cotPart · could not collect may be only part of it: the amount collected (deducted from the bill) is typed, the rest is what was not collected */
       var ncd = Math.min(cot, n(dec.deduct)), nca = Math.max(0, cot - ncd);
-      h += '<div class="ts-cotp"><span>เก็บได้/หักบิล</span><input id="ts-cotd-' + e(r.id) + '" class="ts-cotamt" value="' + ncd + '" title="ยอดที่เก็บได้จริง (หักบิล agent) · ที่เหลือของ COT = เก็บไม่ได้" onchange="laOps.travelRows.cotAmt(\'' + id + '\')">'
+      h += '<div class="ts-cotp"><span>' + (receipt ? 'เก็บได้/จัดสรร' : 'เก็บได้/หักบิล') + '</span><input id="ts-cotd-' + e(r.id) + '" class="ts-cotamt" value="' + ncd + '" title="' + (receipt ? 'ยอดที่จัดสรรจากเงินรับหน้าท่า · ไม่หักบิลเอเยนต์' : 'ยอดที่เก็บได้จริง (หักบิล agent) · ที่เหลือของ COT = เก็บไม่ได้') + '" onchange="laOps.travelRows.cotAmt(\'' + id + '\')">'
         + '<span>เก็บไม่ได้</span><b style="color:var(--rs700);font-family:\'DM Mono\',monospace">' + money(nca) + '</b></div>';
     }
-    if(mode === 'nocol') h += '<div class="ts-cotsum">' + (ncd > 0 ? '<b style="color:var(--bl700)">หักบิล ' + money(ncd) + '</b> &middot; ' : '') + '<b style="color:var(--rs700)">&#10007; เก็บไม่ได้ ' + money(nca) + '</b>'
+    if(mode === 'nocol') h += '<div class="ts-cotsum">' + (ncd > 0 ? '<b style="color:var(--bl700)">' + (receipt ? 'จัดสรร ' : 'หักบิล ') + money(ncd) + '</b> &middot; ' : '') + '<b style="color:var(--rs700)">&#10007; เก็บไม่ได้ ' + money(nca) + '</b>'
       + (dec.ref ? ' <span style="color:var(--zn700)">&middot; ' + e(dec.ref) + '</span>' : ' <span style="color:var(--am700);font-weight:700">&middot; ยังไม่ระบุเหตุผล</span>') + by + '</div>';
     else if(mode){
       var L = [], keep = n(dec.kept != null ? dec.kept : cot - n(dec.deduct) - n(dec.payout));
-      if(n(dec.deduct) > 0) L.push('<b style="color:var(--bl700)">หักบิล ' + money(dec.deduct) + '</b>');
+      if(n(dec.deduct) > 0) L.push('<b style="color:var(--bl700)">' + (receipt ? 'จัดสรร ' : 'หักบิล ') + money(dec.deduct) + '</b>');
       if(n(dec.payout) > 0) L.push('<b style="color:var(--pu700)">โอนออก ' + money(dec.payout) + '</b>');
       if(keep > 0) L.push('บริษัทรับไว้ ' + money(keep));
       h += '<div class="ts-cotsum">' + (dec.over ? '<span style="color:var(--rs700);font-weight:800">&#9888; หัก+โอนออก เกินยอด COT</span>' + by : (L.join(' &middot; ') || 'ไม่หักจากบิล') + by) + '</div>';
@@ -648,7 +651,7 @@
     rows.forEach(function(r){
       var b = r.b, c = r.c, t = r.t, van = vanOf(t), boat = boatOf(t), dec = r.dec;
       var noCol = dec && dec.mode === 'nocol';
-      var noColAmt = noCol ? Math.max(0, n(c.cot) - Math.min(n(c.cot), n(dec.deduct))) : 0;   /* §cotPart */
+      var noColAmt = noCol ? Math.max(0, managementAmount(c) - Math.min(managementAmount(c), n(dec.deduct))) : 0;   /* §cotPart */
       if(noCol && noColAmt > 0) cotNoList.push({ code: r.voucher, amt: noColAmt, why: dec.ref || '' });
       var mrow = moneyRowOf(r, S.date), items = saleItems(mrow), shown = items.concat(upItems(mrow, b));   // §tsSaleItems · §tsUpItems
       var chips = (mrow ? rowChips(mrow, items, S.date, b) : payChips(c)) || (n(c.billed) > 0 ? '<span class="ts-chip g">&#10003; จ่ายผ่านบิล</span>' : '<span class="ts-chip n">ยังไม่เก็บ</span>');
@@ -681,13 +684,13 @@
       cotAll: F.cotAll, cotLeft: F.cotLeft, cotNo: F.cotNo, nCotNo: F.nCotNo, cotNoList: cotNoList, nRows: rows.length };
     return '<div class="ts-sec ts-s03"><div class="ts-sech"><div>'
       + '<div class="ts-sect"><span class="ts-sn">03</span>เงินที่เก็บหน้างาน &middot; แยกตามวิธีรับเงิน</div>'
-      + '<div class="ts-secd">รวมทุกยอดที่ต้องเก็บวันนี้ — Cash on Tour · ยอดค้าง · upgrade — และของที่ขายเพิ่มหน้างาน</div></div>'
+      + '<div class="ts-secd">รวมทุกยอดที่ต้องเก็บวันนี้ — Cash on Tour · ยอดค้าง · upgrade — และของที่ขายเพิ่มหน้างาน · จัดการเงินรวมยอดรับหน้าท่า B2C</div></div>'
       + '<div class="ts-scr ts-noprint s5-hd"><span class="s5-cnt">ต้องเก็บวันนี้ ' + money(F.target) + '</span>'
         + (F.nSale ? '<span class="s5-cnt">ขายเพิ่ม ' + money(F.sales) + ' · ' + F.nSale + ' รายการ</span>' : '') + '</div></div>'
       + call('tsV6Money', [M, money], '')
       + '<div class="ts-card"><div class="ts-scroll"><table class="ts-tbl"><thead><tr>'
       + '<th>Voucher</th><th>Agency</th><th>ลูกค้า (lead)</th><th>จุดรับ · รถ/เรือ</th><th>ขายเพิ่มหน้างาน</th><th>คนเก็บ</th>'
-      + '<th>วิธีรับเงิน</th><th class="r">ต้องเก็บ</th><th>โน้ต COT</th><th>จัดการเงิน COT<span class="ts-thsub">หักบิล / โอนออก</span></th><th class="c">สถานะ</th></tr></thead><tbody>'
+      + '<th>วิธีรับเงิน</th><th class="r">ต้องเก็บ</th><th>โน้ต COT</th><th>จัดการเงิน<span class="ts-thsub">COT / ยอดรับหน้าท่า</span></th><th class="c">สถานะ</th></tr></thead><tbody>'
       + (mbody || '<tr><td colspan="11" class="ts-empty">วันนี้ไม่มียอดที่ต้องเก็บหน้างานและไม่มีของขายเพิ่ม</td></tr>')
       + '</tbody></table></div></div>'
       + stopTableHtml(SP)   // §vsPay
@@ -727,16 +730,16 @@
     } else if(c && n(c.paid) > 0) L.push('<span class="ts-pyg">&#10003; เก็บครบ ' + money(c.paid) + '</span>');
     else if(term === 'cot' && b.payment_paid_status !== 'paid' && !(b.invoice && b.invoice.status === 'paid')) L.push('<span class="ts-pyn">COT · ยังไม่ระบุยอด</span>');
     // The cash on tour as the server counts it: the money row's, else the after-trip row's (a COT kept apart from the bill has no money row).
-    var cotV = c ? n(c.cot) : n(r.a && r.a.cot && r.a.cot.amount);
+    var cotV = c ? managementAmount(c) : n(r.a && r.a.cot && (r.a.cot.management_amount != null ? r.a.cot.management_amount : r.a.cot.amount));
     if(cotV > 0){
-      var d = r.dec, lb, cls;
-      if(d){ var P = []; if(n(d.deduct) > 0) P.push('หักบิล ' + money(d.deduct)); if(n(d.payout) > 0) P.push('โอนออก ' + money(d.payout));
+      var d = r.dec, lb, cls, receipt = c && c.management_source === 'pier_collection';
+      if(d){ var P = []; if(n(d.deduct) > 0) P.push((receipt ? 'จัดสรร ' : 'หักบิล ') + money(d.deduct)); if(n(d.payout) > 0) P.push('โอนออก ' + money(d.payout));
         if(n(d.kept) > 0) P.push('บริษัทรับไว้ ' + money(d.kept));
-        if(d.mode === 'nocol'){ P = []; var ncd2 = Math.min(cotV, n(d.deduct)); if(ncd2 > 0) P.push('หักบิล ' + money(ncd2)); if(cotV - ncd2 > 0) P.push('เก็บไม่ได้ ' + money(cotV - ncd2)); }
+        if(d.mode === 'nocol'){ P = []; var ncd2 = Math.min(cotV, n(d.deduct)); if(ncd2 > 0) P.push((receipt ? 'จัดสรร ' : 'หักบิล ') + money(ncd2)); if(cotV - ncd2 > 0) P.push('เก็บไม่ได้ ' + money(cotV - ncd2)); }
         lb = P.join(' &middot; ') || 'ไม่หักบิล'; cls = n(d.payout) > 0 ? 'p' : (n(d.deduct) > 0 ? 'b' : 'e'); }
-      else { lb = 'ตั้งไว้ ' + (b.cash_on_tour_handling === 'separate' ? 'แยกจากบิล' : 'หักจากบิล'); cls = b.cash_on_tour_handling === 'separate' ? 'a' : 'n'; }
-      L.push('<span class="ts-chip ' + cls + '">COT ' + money(cotV) + ' &middot; ' + lb + '</span>');
-      if(!d || d.over) L.push('<span class="ts-pyw">&#9888; ยังไม่ตัดสินการหักบิล</span>');
+      else { lb = receipt ? 'รอจัดการยอดรับหน้าท่า' : 'ตั้งไว้ ' + (b.cash_on_tour_handling === 'separate' ? 'แยกจากบิล' : 'หักจากบิล'); cls = b.cash_on_tour_handling === 'separate' ? 'a' : 'n'; }
+      L.push('<span class="ts-chip ' + cls + '">' + (c && c.management_source === 'pier_collection' ? 'ยอดรับหน้าท่า ' : 'COT ') + money(cotV) + ' &middot; ' + lb + '</span>');
+      if(!d || d.over) L.push('<span class="ts-pyw">&#9888; ' + (receipt ? 'ยังไม่จัดการยอดรับหน้าท่า' : 'ยังไม่ตัดสินการหักบิล') + '</span>');
       if(text(b.cash_on_tour_note).trim()) L.push('<span class="ts-pyn2" title="' + e(b.cash_on_tour_note) + '">&#128221; ' + e(b.cash_on_tour_note) + '</span>');
     }
     if(c){ var pc = payChips(c); if(pc) L.push('<span class="ts-pyms">' + pc + '</span>'); if(n(c.no_slip) > 0) L.push('<span class="ts-pyw">&#9888; รอสลิป ' + n(c.no_slip) + '</span>'); if(n(c.fees) > 0) L.push('<span class="ts-pyn2">ค่าธรรมเนียม ' + money(c.fees) + '</span>'); }

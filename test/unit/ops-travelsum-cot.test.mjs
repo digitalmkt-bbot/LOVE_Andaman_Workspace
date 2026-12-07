@@ -4,7 +4,7 @@
 //   node --test test/unit/ops-travelsum-cot.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, bk, SUMMARY, DATE, section } from './travelsum-harness.mjs';
+import { load, bk, SUMMARY, DATE, section, handed } from './travelsum-harness.mjs';
 
 const ev = (type, pax, code, note, undone = null) => ({ type, pax, reason_code: code, note, undone });
 const trip = (checkins) => ({ service_date: DATE, route_id: 'r_pw', pax_total: 3, operations: { checkins } });
@@ -13,6 +13,8 @@ const bookings = [
   bk('b2', 'r_pw', { trips: [trip({ van: [{ actual_pax: 0, events: [] }], pier: [] })] }),
   bk('b3', 'r_pw', { trips: [trip({ van: [], pier: [] })] }),
   bk('b6', 'r_pw', { trips: [trip({ van: [], pier: [] })] }),
+  bk('b7', 'r_pw', { agent_id: 'a_b2c', payment_paid_status: 'paid' }),
+  bk('b8', 'r_pw', { agent_id: 'a_b2c', payment_paid_status: 'deposit' }),
 ];
 const summary = { ...SUMMARY, collect_rows: [
   // b1: nobody travelled, nothing paid: the server does not count it (§tsCxlNoCount) and "not collected" is suggested.
@@ -20,11 +22,15 @@ const summary = { ...SUMMARY, collect_rows: [
   { booking_id: 'b2', voucher_ref: 'V-b2', route_id: 'r_pw', target: 500, paid: 0, due: 500, cot: 500 },
   { booking_id: 'b3', voucher_ref: 'V-b3', route_id: 'r_pw', target: 300, paid: 300, due: 0, cot: 0 },
   { booking_id: 'b6', voucher_ref: 'V-b6', route_id: 'r_pw', target: 700, paid: 0, due: 700, cot: 700 },
+  { booking_id: 'b7', voucher_ref: 'V-b7', route_id: 'r_pw', target: 0, paid: 3599, due: 0, cot: 0, management_amount: 3599, management_source: 'pier_collection' },
+  { booking_id: 'b8', voucher_ref: 'V-b8', route_id: 'r_pw', target: 1000, paid: 1000, due: 0, cot: 0, management_amount: 1000, management_source: 'pier_collection' },
 ] };
 const AFTER = { rows: [
   { booking_id: 'b1', version: 7, cot: { amount: 800, suggested_mode: 'full', decision: null } },
   { booking_id: 'b2', version: 3, cot: { amount: 500, suggested_mode: 'none', decision: { mode: 'nocol', deduct: 0, payout: 0, ref: 'saved reason', by: 'ops1', at: '2026-10-14T09:00:00Z' } } },
   { booking_id: 'b6', version: 2, cot: { amount: 700, suggested_mode: 'full', decision: { mode: 'part', deduct: 300, payout: 200, kept: 200, ref: null } } },
+  { booking_id: 'b7', version: 6, cot: { amount: 0, management_amount: 3599, management_source: 'pier_collection', decision: { source: 'pier_collection', mode: 'full', deduct: 3599, payout: 0, kept: 0 } } },
+  { booking_id: 'b8', version: 2, cot: { amount: 0, management_amount: 1000, management_source: 'pier_collection', decision: null } },
 ] };
 const ckReasonLabel = (c) => ({ sick: 'Sick' })[c] || '';
 
@@ -44,6 +50,26 @@ test('only bookings with cash on tour get decision buttons; the server suggestio
   assert.match(rowOf(host.innerHTML, 'b1'), /ลูกค้าไม่ได้เดินทาง/);
   assert.doesNotMatch(rowOf(host.innerHTML, 'b3'), /data-ops-ts-cotmode/);
   assert.match(rowOf(host.innerHTML, 'b2'), /class="ts-db pick nocol"/, 'the saved decision is the picked one');
+});
+
+test('B2C Paid and Deposit receipts get all the existing management buttons from server metadata', async () => {
+  const { host } = await run();
+  for (const id of ['b7', 'b8']) {
+    const row = rowOf(host.innerHTML, id);
+    for (const mode of ['full', 'part', 'none', 'payout', 'nocol']) assert.match(row, new RegExp('data-ops-ts-cotmode="' + mode + '"'));
+    assert.match(row, /ไม่หักบิลเอเยนต์/);
+  }
+  assert.match(rowOf(host.innerHTML, 'b7'), /class="ts-db pick" data-ops-ts-cotmode="full"/);
+  assert.doesNotMatch(rowOf(host.innerHTML, 'b7'), /หักบิล ฿3,599/);
+  assert.equal(handed(host.innerHTML, 'M').deduct, 0, 'whole-day totals still come from the server, not receipt allocations');
+});
+
+test('a B2C receipt uses the existing versioned decision write, without sending an amount or changing COT', async () => {
+  const h = await run();
+  await h.ctx.laOps.travelRows.cotPick('b8', 'full');
+  assert.deepEqual(JSON.parse(JSON.stringify(h.writes[0])), {
+    m: 'PUT', p: '/v1/bookings/b8/cot-decisions/' + DATE, version: 2, body: { mode: 'full' },
+  });
 });
 
 test('the reason is pre-filled from live check-in events: type, pax, reason label, note', async () => {

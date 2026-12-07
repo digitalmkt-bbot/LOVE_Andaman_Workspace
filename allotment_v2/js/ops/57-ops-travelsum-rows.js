@@ -78,6 +78,7 @@
     (bookings || []).forEach(function(b){ if(b && b.id && b.external_id) clientId[b.id] = b.external_id; });
     Object.keys(after).forEach(function(id){
       var dec = after[id] && after[id].cot && after[id].cot.decision;
+      if(dec && dec.source === 'pier_collection') dec = null; // Receipt allocations are not invoice deductions.
       [id, clientId[id]].forEach(function(bid){
         if(!bid) return;
         var k = _tsKey(bid, date);
