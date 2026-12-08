@@ -6264,7 +6264,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
   var scopeByAgent={}, scopeRoutes={}, totPax=0;
   rows.forEach(function(r){ (scopeByAgent[r.d.key]=scopeByAgent[r.d.key]||[]).push(r); scopeRoutes[r.routeId]=1; totPax+=r.d.pax; });
   var _scopeKeys=Object.keys(scopeByAgent);
-  var _agFin=function(k){ return scopeByAgent[k].every(function(r){ return _rcSent(r.bk)||_rcStBucket(r.bk)==='done'; }); };
+  var _agFin=function(k){ return scopeByAgent[k].every(function(r){ return _rcStBucket(r.bk)==='done'; }); };   /* §rcDoneConf (2026-12-08) owner: done only when every booking is confirmed; sent alone is not done */
   var sentAgents=_scopeKeys.filter(function(k){ return scopeByAgent[k].every(function(r){return _rcSent(r.bk);}); }).length;
   var _nFin=_scopeKeys.filter(_agFin).length, _nScopeRows=rows.length;
   if(_rcSt!=='all') rows=rows.filter(function(r){ return _rcStBucket(r.bk)===_rcSt; });
@@ -6764,7 +6764,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
               +'<span class="tx"><b>LOVE ANDAMAN</b><i>'+_sg.length+' ใบ &middot; '+pax+' pax'+(allSent?' &middot; ส่งใบแล้ว':'')+'</i></span></span>')
           : ('<span class="rc-lic" style="border-left-color:'+ac+'"><b>'+esc(grp[0].d.agentName)+'</b>'
               +'<i>'+_sg.length+' ใบ &middot; '+pax+' pax'+(allSent?' &middot; ส่งใบแล้ว':'')+'</i></span>'))
-        +'<span class="rc-lin'+(_nD===_sg.length?' ok':(_nD?' pt':''))+'" title="ยืนยันแล้ว '+_nD+' จาก '+_sg.length+' ใบ">'+((allSent||_nD===_sg.length)?'&#10003; ':'')+_nD+'/'+_sg.length+'</span></button>';
+        +'<span class="rc-lin'+(_nD===_sg.length?' ok':(_nD?' pt':''))+'" title="ยืนยันแล้ว '+_nD+' จาก '+_sg.length+' ใบ">'+((_nD===_sg.length)?'&#10003; ':'')+_nD+'/'+_sg.length+'</span></button>';
       /* §rcB2 (2026-12-05) · owner: "แยก B2B กับ B2C อีกขั้น" · ชั้นบน B2B / B2C · ข้างในยังแบ่ง ยังไม่เสร็จ / เสร็จแล้ว เหมือนเดิม */
       var _g=_rcIsB2CGroup(grp[0].bk)?'c':'b', _f=_agFin(key)?'f':'t'; _lg=_lg||{b:{t:'',f:'',nt:0,nf:0},c:{t:'',f:'',nt:0,nf:0}};
       _lg[_g][_f]+=_it; _lg[_g]['n'+_f]++; _list+=' ';
