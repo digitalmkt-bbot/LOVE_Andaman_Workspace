@@ -53,6 +53,8 @@
       +'<p style="font-size:13px;color:#6B7489">Upload a PDF, image or spreadsheet. Selecting an agent is optional; you can choose it later in the booking form. Extraction creates no bookings.</p>'
       +'<label style="display:block;margin:12px 0">Agent (optional) <select id="bkimp-ai-agent" style="display:block;width:100%;padding:9px;font:inherit"><option value="">Skip — choose agent later</option>'
       +agents.map(function(a){ return '<option value="'+esc(a.id)+'">'+esc((a.code ? a.code+' · ' : '')+a.name)+'</option>'; }).join('')+'</select></label>'
+      +'<label style="display:block;margin:12px 0">AI reader <select id="bkimp-ai-reader" style="display:block;width:100%;padding:9px;font:inherit"><option value="default">Current default</option><option value="mistral">Mistral Medium 3.5 — try for handwriting</option></select></label>'
+      +'<p style="font-size:12px;color:#6B7489">Handwriting may still be misread. Check names, dates and passenger counts against the original.</p>'
       +'<label style="display:block;margin:12px 0">Document (maximum 5 MB)<input id="bkimp-ai-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv" style="display:block;margin-top:6px"></label>'
       +'<label style="display:block;font-size:13px;margin:12px 0"><input id="bkimp-ai-consent" type="checkbox"> I am authorized to send this document to OpenRouter and its model provider for AI extraction.</label>'
       +'<p style="font-size:12px;color:#6B7489">The app does not retain the upload after this import session. Provider retention is governed by your organization’s provider settings. Alpha limits: 10 PDF pages, 12 spreadsheet sheets, 12,000 cells, and up to 30 bookings per request.</p>'
@@ -69,6 +71,7 @@
       var bar = document.getElementById('bkimp-ai-bar'); if(bar) bar.remove();
     };
     dlg.querySelector('#bkimp-ai-agent').value = state.agentId || '';
+    dlg.querySelector('#bkimp-ai-reader').value = state.readerModel || 'default';
     document.body.appendChild(dlg);
     dlg.showModal();
     if(state.result) renderResults();
@@ -107,6 +110,7 @@
     if(!allowed() || state.busy) return;
     var dlg = document.getElementById('bkimp-ai');
     var agentId = dlg.querySelector('#bkimp-ai-agent').value;
+    var readerModel = dlg.querySelector('#bkimp-ai-reader').value;
     var file = dlg.querySelector('#bkimp-ai-file').files[0];
     if(!file){ status('กรุณาเลือกเอกสารก่อน',true); return; }
     if(!dlg.querySelector('#bkimp-ai-consent').checked){ status('กรุณายืนยันสิทธิ์ในการส่งเอกสารให้ AI อ่านข้อมูล',true); return; }
@@ -127,16 +131,17 @@
       var sheetText = '';
       if(mime) doc.data_b64 = await asData(file);
       else { sheetText = await spreadsheet(file); doc.spreadsheet = sheetText; }
-      var result = await window.laOps.post('/v1/booking-import/extract', { agent_id:agentId || null, document:doc });
+      var result = await window.laOps.post('/v1/booking-import/extract', { agent_id:agentId || null, reader_model:readerModel, document:doc });
       if(!result || !Array.isArray(result.bookings)) throw new Error('Server returned an invalid extraction.');
       dispose();
-      state.agentId = agentId || null; state.filename = file.name; state.sheetText = sheetText;
+      state.agentId = agentId || null; state.readerModel = readerModel; state.filename = file.name; state.sheetText = sheetText;
       state.url = mime ? URL.createObjectURL(new Blob([file],{type:mime})) : null;
       state.result = result;
       state.rows = window.laBookingImportBatch.createRows(result.bookings,state.agentId);
       var oldBar = document.getElementById('bkimp-ai-bar'); if(oldBar) oldBar.remove();
       renderResults();
       status('อ่านข้อมูลได้ '+result.bookings.length+' รายการ กรุณาตรวจสอบก่อนบันทึก ยังไม่มีการสร้างการจอง'
+        +(result.model ? ' · Model: '+result.model : '')
         +(typeof result.cost_usd === 'number' ? ' · ค่าใช้บริการ AI: $'+result.cost_usd.toFixed(4) : ''));
     } catch(e){
       status('กรุณาลองใหม่อีกครั้ง',true);
