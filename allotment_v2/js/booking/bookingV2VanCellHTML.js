@@ -1,6 +1,33 @@
+/* By-trip presentation only: a retained price zone is not a request for a van.
+   Do not change bookingV2EffZone (shared with pricing/other operational pages).
+   Full-rate self-arrival and separate hotel returns remain selectable as before. */
+function bookingV2ByTripVanFacts(bk, zone, date, allocKey){
+  const nt=z=>z==='NoTransfer'||z==='NT';
+  const area=id=>(id && typeof bookingV2GetArea==='function')?bookingV2GetArea(id):null;
+  const ri=typeof bookingV2RetInfo==='function'?bookingV2RetInfo(bk,date):{};
+  const trip=(bk.trips||[]).find(t=>t.date===date);
+  const pv=typeof bookingV2TripPrivateVan==='function'?bookingV2TripPrivateVan(bk,trip):null;
+  const pickup=area(bk.pickupAreaId);
+  let ownOut=!!bk.pickupSelf || nt(zone) || (!pv && (nt(bk.pickupZone) || nt(pickup&&pickup.zone)));
+  let selfReturn=ri.sep ? !!ri.selfRet : (!pv && (nt(bk.pickupZone) || nt(pickup&&pickup.zone) || nt(zone)));
+  // A split can have its own pickup/drop-off: never hide its transfer controls
+  // just because the main pickup is a self-arrival pier.
+  const index=String(allocKey||'').match(/@(\d+)$/);
+  const ops=typeof bkOpsRead==='function'?bkOpsRead(bk,date):(bk.ops||{});
+  const split=index && (ops.vanSplits||[])[+index[1]];
+  if(split){
+    const pa=area(split.pickAreaId), da=area(split.dropAreaId);
+    const pz=split.pickZone || (pa&&pa.zone), dz=split.dropZone || (da&&da.zone);
+    if(pz && !nt(pz)) ownOut=false;
+    if(dz) selfReturn=nt(dz);
+    else if(split.dropHotel) selfReturn=false;
+  }
+  return {ownOut, selfReturn, noVan:ownOut && selfReturn};
+}
+
 function bookingV2VanCellHTML(bk, zone, date, groupColor, routeId, allocKey, allocG, isSplit, isFirst){
   const e=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  if(zone==='NoTransfer'||zone==='NT'){
+  if(zone==='NoTransfer'||zone==='NT'||bookingV2ByTripVanFacts(bk,zone,date,allocKey).noVan){
     const _nr=(!isSplit||isFirst)?bookingV2NtRetSel(bk,date,routeId):'';   /* §ntRetVan */
     return '<span style="font-size:10px;color:#8a8a82;font-style:italic">self-arrive</span>'+(_nr?('<div style="display:inline-flex;align-items:center;gap:4px;margin-left:4px">'+_nr+'</div>'):'');
   }

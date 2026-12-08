@@ -11,6 +11,12 @@ function bookingV2RenderTab2(){
   const vanMode = !!_bkV2.vanAssignMode;     // Van Assign mode → extra Van column + pickup time + job order
   const rcMode = !!_bkV2.reconfirmMode;      // Re-Confirm mode → extra Re-confirm column
   const date = bookingV2Tab2ActiveDate();
+  // Page-local wording: "same drop-off" at a NoTransfer pier is self-return,
+  // even when the trip retains KL for its sold rate. Other pages keep their helpers.
+  const bookingV2SelfLegLabel=(bk,d)=>bookingV2ByTripVanFacts(bk,'',d).selfReturn
+    ? 'มาเอง · กลับเอง' : window.bookingV2SelfLegLabel(bk,d);
+  const bookingV2SelfLegTip=(bk,d)=>bookingV2ByTripVanFacts(bk,'',d).selfReturn
+    ? 'ลูกค้ามาเองและกลับเอง · ไม่ต้องจัดรถทั้งสองขา' : window.bookingV2SelfLegTip(bk,d);
   /* §opsByTrip (Q47) · the day's counts, prep and not-yet-arranged boat/van figures come from the server (js/ops/72-ops-by-trip.js); null = legacy counts them */
   const _srvRaw = (typeof window.laOpsByTripFor==='function') ? window.laOpsByTripFor(date, !!_bkV2CityTourOnly) : null;
   /* §pierNotice2 (2026-12-03) · the pier filter (admin chose Ranong …) cuts the Notice and the Van / Boat / Re-confirm counts too;
