@@ -72,10 +72,10 @@ test('a B2C receipt uses the existing versioned decision write, without sending 
   });
 });
 
-test('explicitly hidden receipt leaves both Summary tables without changing money totals or other bookings', async () => {
+test('explicitly hidden receipt leaves both Summary tables and displays the server remaining-money totals', async () => {
   const h = load({}, {
     bookings,
-    summary: { ...summary, collect_rows: summary.collect_rows.map(r => r.booking_id === 'b7' ? { ...r, management_closed: true } : r) },
+    summary: { ...summary, money: { ...summary.money, cash: 3440, received: 3440 }, collect_rows: summary.collect_rows.map(r => r.booking_id === 'b7' ? { ...r, management_closed: true } : r) },
     after: AFTER,
   });
   await h.ctx.renderTravelSum();
@@ -85,10 +85,21 @@ test('explicitly hidden receipt leaves both Summary tables without changing mone
   assert.doesNotMatch(section(h.host.innerHTML, '04'), /V-b7|data-ops-ts-man="b7"/);
   assert.match(section(h.host.innerHTML, '04'), /data-ops-ts-man="b8"/);
   assert.match(section(h.host.innerHTML, '04'), /data-ops-ts-man-hidden="1"/);
-  const { nRows: closedRows, ...closedMoney } = handed(h.host.innerHTML, 'M');
-  const { nRows: openRows, ...openMoney } = handed((await run()).host.innerHTML, 'M');
-  assert.equal(closedRows, openRows - 1);
-  assert.deepEqual(closedMoney, openMoney, 'hiding never subtracts receipts from the totals');
+  assert.equal(handed(h.host.innerHTML, 'M').cash, 3440);
+});
+
+test('scoped money fallback also excludes settled hidden cash: 7039 minus 3599 is 3440', async () => {
+  for (const hidden of [false, true]) {
+    const h = load({ _tsPier: 'panwa' }, {
+      bookings: [bk('b7', 'r_pw', { agent_id: 'a_b2c' }), bk('b8', 'r_pw')],
+      summary: { ...SUMMARY, collect_rows: [
+        { booking_id: 'b7', paid: 3599, cot: 0, target: 0, due: 0, management_amount: 3599, management_source: 'pier_collection', management_closed: hidden, received: { cash: 3599 } },
+        { booking_id: 'b8', paid: 3440, cot: 3440, target: 3440, due: 0, received: { cash: 3440 } },
+      ] },
+    });
+    await h.ctx.renderTravelSum();
+    assert.equal(handed(h.host.innerHTML, 'M').cash, hidden ? 3440 : 7039);
+  }
 });
 
 test('full decisions without the explicit visibility flag remain in the Summary manifest', async () => {

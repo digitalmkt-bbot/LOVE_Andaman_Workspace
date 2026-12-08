@@ -145,6 +145,7 @@
       F.booked += r.booked;
       if(r.isCase){ F.cases++; if(r.ns){ F.decided++; if(r.ns.decision === 'postpone') F.nPostpone++; else F.charge += n(r.ns.amount); } else F.pend++; }
       var c = r.c; if(!c) return;
+      if(c.management_closed === true) return; // Explicitly settled outside this Summary; do not count its money again.
       var rc = c.received || {};
       F.cash += n(rc.cash); F.tf += n(rc.transfer); F.card += n(rc.card); F.fee += n(c.fees);
       var sl = c.sales || {}; F.saleDue += n(sl.due); F.sales += n(sl.total); F.nSale += n(sl.count); F.comm += n(sl.commission);
@@ -916,7 +917,7 @@
     return '<div class="ts-sec ts-s04"><div class="ts-sech"><div>'
       + '<div class="ts-sect"><span class="ts-sn">04</span>Manifest ประจำวัน</div>'
       + '<div class="ts-secd">รายการทั้งหมดของวันเรียงตามเส้นทาง (Agency A-Z)</div>'
-      + (hidden ? '<div class="ts-tel" data-ops-ts-man-hidden="1">ซ่อนรายการที่ระบุ ' + hidden + ' ใบ · ยอดย่อยตารางรวมเฉพาะใบที่แสดง · ยอดภาพรวมและข้อมูล booking ไม่เปลี่ยน</div>' : '')
+      + (hidden ? '<div class="ts-tel" data-ops-ts-man-hidden="1">ซ่อนรายการที่ระบุ ' + hidden + ' ใบ · ยอดตารางไม่รวมรายการปิดยอดที่ซ่อน · ข้อมูลรับเงินจริงยังเก็บในประวัติ</div>' : '')
       + '<div class="ts-aokey"><span class="ts-ao ao-bk">จองมาแต่แรก</span><span class="ts-ao ao-ex">ขายเพิ่มหน้างาน</span><span class="ts-ao ao-up">อัปเกรด</span><span class="ts-ao ao-pier">สั่งหน้าท่า</span></div></div></div>'
       + tools
       + '<div class="ts-card"><div class="ts-scroll"><table class="ts-tbl ts-man"><thead><tr>'
