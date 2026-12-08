@@ -10,6 +10,12 @@ import vm from 'node:vm';
 const PICKUP = fs.readFileSync('allotment_v2/js/ops/00-ops-pickup.js', 'utf8');   // the one pickup reader (§pickupOneParser)
 const B = fs.readFileSync('allotment_v2/js/ops/40-ops-bookings.js', 'utf8');
 const D = fs.readFileSync('allotment_v2/js/ops/36-ops-day-actions.js', 'utf8');
+const LEGACY = fs.readFileSync('allotment_v2/js/08-app.js', 'utf8');
+function legacyFunction(name) {
+  const start = LEGACY.indexOf('function ' + name + '(');
+  assert.ok(start >= 0);
+  return LEGACY.slice(start, LEGACY.indexOf('\n}', start) + 2);
+}
 
 function load() {
   const ctx = { console, Promise, Date, JSON, Math, Object, Array, String, Number, Error, RegExp, Set, Map, parseInt, parseFloat, isNaN, encodeURIComponent, setTimeout, clearTimeout, setInterval() { return 0; }, clearInterval() {},
@@ -69,4 +75,32 @@ test('§opsVanMain: the main van part\'s group fills ops.vanGroup / vanId / vanS
   assert.equal(bk.ops.vanSplits, undefined, 'one main part is not a split');
   const none = ctx.laOps.bookings.fromServer(server([{ id: 't2', route_id: 'r2', service_date: '2026-11-23', booking_mode: 'seat', pax: { ad_fr: 1 }, operations: { van_parts: [{ idx: 0, source: 'main', ad: 1, group: null }] } }]));
   assert.equal(none.ops.vanId, undefined, 'no group: nothing set');
+});
+
+test('split slot zero keeps the saved count and events before and after checking in', () => {
+  const ctx = load();
+  for (const name of ['_ckSlot', '_ckBase', '_ckHost', '_ckBag', '_ckLegacySeed', 'ckSlotGet', 'ckRead']) {
+    vm.runInContext(legacyFunction(name), ctx);
+  }
+  for (const at of [null, '2026-12-08T00:00:00.000Z']) {
+    const ck = { van: [], pier: [
+      rec('pier', 0, { expected: 5, actual_pax: 4, checked_in_at: at, events: [{ type: 'no_show', pax: 1, ad: 1 }] }),
+      rec('pier', 1, { expected: 10, actual_pax: 9 })
+    ] };
+    const bk = ctx.laOps.bookings.fromServer(server([trip('2026-12-08', 't1', ck)]));
+    assert.equal(ctx.ckRead(bk, '2026-12-08', 'pier#0')?.actualPax, 4, 'dialog reads the saved slot-zero count');
+    assert.equal(ctx.ckSlotGet(bk.ops, 'pier', 0)?.actualPax, 4, 'render reads the saved slot-zero count');
+    assert.equal(ctx.ckSlotGet(bk.ops, 'pier', 0)?.events.length, 1, 'No-show remains visible before ticking');
+    assert.equal(ctx.ckRead(bk, '2026-12-08', 'pier#1')?.actualPax, 9);
+    const updated = trip('2026-12-08', 't1', { van: [], pier: [
+      rec('pier', 0, { expected: 5, actual_pax: 3, checked_in_at: at, events: [{ type: 'cxl', pax: 2, ad: 2 }] }),
+      ck.pier[1]
+    ] });
+    ctx.__laOpsDayActionsCompat.mergeTripOperations(bk, '2026-12-08', updated);
+    assert.equal(ctx.ckRead(bk, '2026-12-08', 'pier#0')?.actualPax, 3, 'write answer is read without losing the new count');
+    assert.equal(ctx.ckSlotGet(bk.ops, 'pier', 0)?.events[0].type, 'cxl');
+  }
+  const old = { actualPax: 15, expected: 15, at: '2026-12-08T00:00:00.000Z', events: [] };
+  assert.equal(ctx._ckLegacySeed(old).actualPax, undefined, 'genuine old whole-booking records still seed stages, not counts');
+  assert.equal(ctx._ckLegacySeed({ actualPax: 15, events: [] }), null);
 });

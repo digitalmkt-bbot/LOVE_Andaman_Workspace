@@ -12261,6 +12261,21 @@ function ckPaxLeftSlot(b, date, i, k, booked){
   if(L.unalloc>0 && k==='ad') left=Math.max(0, left-L.unalloc);
   return left;
 }
+/* Display the same saved row count as the +/- control. A head-count edit has no
+   age breakdown: only a single-category row can be labelled without guessing. */
+function ckActualPaxCells(pb, actual, remaining){
+  if(actual==null) return null;
+  var keys=['ad','chd','inf','foc'], present=keys.filter(function(k){ return (+pb[k]||0)>0; });
+  var booked=keys.reduce(function(s,k){ return s+(+pb[k]||0); },0);
+  var cell=function(n, old, span){
+    return '<td class="ck-c pck-px"'+(span?' colspan="4"':'')+' title="จองมา '+old+' · เดินทางจริง '+actual+'">'
+      +'<b class="ck-mono">'+n+'</b>'+(span?' <small>รวม · ไม่ระบุประเภท</small>':'')
+      +(n!==old?'<div style="font-size:9px;color:#c2c0b7;text-decoration:line-through">'+old+'</div>':'')+'</td>';
+  };
+  var typed=remaining && keys.reduce(function(s,k){ return s+(+remaining[k]||0); },0)===actual;
+  if(!typed && present.length!==1 && actual!==booked) return cell(actual,booked,true);
+  return keys.map(function(k){ var n=+pb[k]||0; return cell(typed?(+remaining[k]||0):(present.length===1&&k===present[0]?actual:n),n,false); }).join('');
+}
 function ckPaxLeft(b, date, k, booked){
   var L=ckLostByType(b,date);
   var left=Math.max(0, (booked||0)-(L[k]||0));
@@ -12660,6 +12675,10 @@ function ckRead(b, date, kind){
 /* §pckSplit · ของเดิมก่อนแยกจุดรับ · ยกเฉพาะ "เวลา/คนที่ทำ/ขั้นตอน" มาให้จุดหลัก
    ไม่ยก actualPax/expected เพราะเพดานของจุดนั้นไม่เท่ากับยอดทั้งใบแล้ว */
 function _ckLegacySeed(L){
+  // operation-backend slot 0 is already a per-part record, not an old whole-booking
+  // seed. Keep its count/events even before ticking; dropping them makes +/- and
+  // No-show dialogs read the allocated count instead of the server's saved count.
+  if(L && L.slot===0 && (L.kind==='van' || L.kind==='pier')) return L;
   if(!L || !(L.at || L.arrivedAt || L.clearedAt)) return null;
   return { at:L.at||null, by:L.by||null, events:(Array.isArray(L.events)?L.events:[]),
            reasonCode:L.reasonCode||'', reasonNote:L.reasonNote||'', reasonAt:L.reasonAt||'',
@@ -14839,7 +14858,10 @@ function ckRowHtml(r, date, kind, extraHtml){
    +'<td>'+(by?'<span class="ck-by" title="ผู้บันทึก booking · '+e(by)+'">'+e(by)+'</span>':'<span class="ck-dim">—</span>')+'</td>'
    +'<td><span class="ck-lead" style="background:'+((b.ops&&b.ops.reconfirm&&b.ops.reconfirm.status&&typeof rcStateColor==='function')?rcStateColor(b.ops.reconfirm.status):'#F6E27A')+'">'+e((_sp&&!_sp.main&&String(_sp.altWho||'').trim())||b.leadPax||'—')+'</span>'   /* §partOwn */
      +(phone?'<div><a class="ck-tel" href="tel:'+e(String(phone).split(/[,;\/]|\sหรือ\s/)[0].replace(/[^0-9+]/g,''))+'" onclick="event.stopPropagation()" title="โทรหาลูกค้า · '+e(phone)+'"><span class="ck-telic">&#128222;</span> '+e(phone)+'</a></div>':'')+'</td>'
-   +(function(){ var L=(typeof ckLostByType==='function')?ckLostByType(b,date):null;
+    +(function(){ var L=(typeof ckLostByType==='function')?ckLostByType(b,date):null, remaining={};
+        ['ad','chd','inf','foc'].forEach(function(k){ var n=pb[k]||0;
+          remaining[k]=!L||L.total<=0?n:((_sp && r.si!=null)?ckPaxLeftSlot(b,date,(+r.si||0),k,n):ckPaxLeft(b,date,k,n)); });
+        var savedCells=ckActualPaxCells(pb,ck.actualPax,remaining); if(savedCells!==null) return savedCells;
        return ['ad','chd','inf','foc'].map(function(k){
          var bkd=pb[k]||0;
          if(!L || L.total<=0) return '<td class="ck-c">'+num(bkd)+'</td>';
@@ -20881,7 +20903,13 @@ function pckRowHtml(r, date, sheet){
     rsn='<div style="text-align:right;margin-top:4px"><button class="ck-rsn'+(ck.reasonCode?'':' ck-rsn-need')+'" onclick="event.stopPropagation();ckReasonOpen(\''+b.id+'\',\''+date+'\',\''+_kd+'\')" title="'+e(lbl)+' · คลิกแก้ไข">'+e(lbl)+'</button></div>';
   }
   var big=function(n){ return n>0?'<b style="font-family:\'DM Mono\',monospace;font-size:14px;font-weight:800">'+n+'</b>':'<span class="ck-dim" style="font-size:13px">0</span>'; };
-  var px=function(k){
+   var remaining={};
+   ['ad','chd','inf','foc'].forEach(function(k){ var n=pb[k]||0;
+     remaining[k]=!_lost||_lost.total<=0?n:((r.vsN&&r.vsN>1)?ckPaxLeftSlot(b,date,ckSplitSlot(r.vsp,r.vsIdx),k,n):ckPaxLeft(b,date,k,n)); });
+   // Boat-split rows share a booking check-in, not a per-boat actual count.
+   var actualCells=(r.bsN&&r.bsN>1)?null:ckActualPaxCells(pb,ck.actualPax,remaining);
+   var px=function(k){
+     if(actualCells!==null) return k==='ad'?actualCells:'';
     var bkd=pb[k]||0;
     if(r.bsN&&r.bsN>1) return '<td class="ck-c pck-px">'+big(bkd)+'</td>';   // §boatSplit · คนไม่มาเป็นของทั้งใบ ไม่หักซ้ำทุกแถว
     if(!_lost || _lost.total<=0) return '<td class="ck-c pck-px">'+big(bkd)+'</td>';
