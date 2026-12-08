@@ -72,6 +72,23 @@ test('a B2C receipt uses the existing versioned decision write, without sending 
   });
 });
 
+test('server-closed B2C receipts leave the Summary receipt table, not the manifest or money totals', async () => {
+  const h = load({}, {
+    bookings,
+    summary: { ...summary, collect_rows: summary.collect_rows.map(r => r.booking_id === 'b7' ? { ...r, management_closed: true } : r) },
+    after: AFTER,
+  });
+  await h.ctx.renderTravelSum();
+  assert.doesNotMatch(section(h.host.innerHTML, '03'), /data-ops-ts-collect="b7"/);
+  assert.match(section(h.host.innerHTML, '03'), /data-ops-ts-collect="b8"/);
+  assert.match(section(h.host.innerHTML, '03'), /ปิดยอดรับหน้าท่าแล้ว 1 ใบ/);
+  assert.match(section(h.host.innerHTML, '04'), /V-b7/);
+  const { nRows: closedRows, ...closedMoney } = handed(h.host.innerHTML, 'M');
+  const { nRows: openRows, ...openMoney } = handed((await run()).host.innerHTML, 'M');
+  assert.equal(closedRows, openRows - 1);
+  assert.deepEqual(closedMoney, openMoney, 'hiding never subtracts receipts from the totals');
+});
+
 test('the reason is pre-filled from live check-in events: type, pax, reason label, note', async () => {
   const { host } = await run();
   assert.equal(input(host.innerHTML, 'b1'), 'No-show 2 pax · Sick · called at 7am · Cancelled on site 1 pax', 'the undone event is not used');

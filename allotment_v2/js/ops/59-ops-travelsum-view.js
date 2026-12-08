@@ -647,7 +647,8 @@
       + rows + '</tbody></table></div></div>';
   }
   function s03Html(R, F, S, SP){
-    var e = esc, rows = R.all.filter(function(r){ return !!r.c; }), mbody = '', cotNoList = [];
+    var e = esc, closed = R.all.filter(function(r){ return r.c && r.c.management_closed === true; }).length;
+    var rows = R.all.filter(function(r){ return r.c && r.c.management_closed !== true; }), mbody = '', cotNoList = [];
     rows.forEach(function(r){
       var b = r.b, c = r.c, t = r.t, van = vanOf(t), boat = boatOf(t), dec = r.dec;
       var noCol = dec && dec.mode === 'nocol';
@@ -688,6 +689,7 @@
       + '<div class="ts-scr ts-noprint s5-hd"><span class="s5-cnt">ต้องเก็บวันนี้ ' + money(F.target) + '</span>'
         + (F.nSale ? '<span class="s5-cnt">ขายเพิ่ม ' + money(F.sales) + ' · ' + F.nSale + ' รายการ</span>' : '') + '</div></div>'
       + call('tsV6Money', [M, money], '')
+      + (closed ? '<div class="ts-tel" data-ops-ts-closed="1">ปิดยอดรับหน้าท่าแล้ว ' + closed + ' ใบ · ไม่แสดงในรายการรับเงิน · ยอดเงินจริงและประวัติยังอยู่ครบ</div>' : '')
       + '<div class="ts-card"><div class="ts-scroll"><table class="ts-tbl"><thead><tr>'
       + '<th>Voucher</th><th>Agency</th><th>ลูกค้า (lead)</th><th>จุดรับ · รถ/เรือ</th><th>ขายเพิ่มหน้างาน</th><th>คนเก็บ</th>'
       + '<th>วิธีรับเงิน</th><th class="r">ต้องเก็บ</th><th>โน้ต COT</th><th>จัดการเงิน<span class="ts-thsub">COT / ยอดรับหน้าท่า</span></th><th class="c">สถานะ</th></tr></thead><tbody>'
