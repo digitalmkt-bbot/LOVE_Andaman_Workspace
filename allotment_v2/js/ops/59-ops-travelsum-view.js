@@ -810,7 +810,10 @@
   }
   function s04Html(R, F, date, onlyIssue){
     // Moved/upgrade snapshots belong in section 02, not in the operational manifest (including print).
-    var e = esc, rows = (onlyIssue ? R.all.filter(function(r){ return r.isCase; }) : R.all).concat(R.cxl).sort(R.cmp);
+    // The explicit per-booking Summary visibility flag also applies to this page's manifest.
+    var shown = R.all.filter(function(r){ return !(r.c && r.c.management_closed === true); });
+    var hidden = R.all.length - shown.length;
+    var e = esc, rows = (onlyIssue ? shown.filter(function(r){ return r.isCase; }) : shown).concat(R.cxl).sort(R.cmp);
     var body = '', prev = null, mn = 0, gS = null, dS = { ad: 0, chd: 0, inf: 0, foc: 0, t: 0, b: 0, m: 0, n: 0, unk: false }, mc = { pier: 0, addon: 0, sq: 0, warn: 0, cxl: 0 };
     var pxTd = function(v, col){ return '<td data-col="' + col + '" class="c ts-px' + (v ? '' : ' zero') + '">' + (v || '·') + '</td>'; };
     var sumRow = function(cls, label, S){
@@ -913,6 +916,7 @@
     return '<div class="ts-sec ts-s04"><div class="ts-sech"><div>'
       + '<div class="ts-sect"><span class="ts-sn">04</span>Manifest ประจำวัน</div>'
       + '<div class="ts-secd">รายการทั้งหมดของวันเรียงตามเส้นทาง (Agency A-Z)</div>'
+      + (hidden ? '<div class="ts-tel" data-ops-ts-man-hidden="1">ซ่อนรายการที่ระบุ ' + hidden + ' ใบ · ยอดย่อยตารางรวมเฉพาะใบที่แสดง · ยอดภาพรวมและข้อมูล booking ไม่เปลี่ยน</div>' : '')
       + '<div class="ts-aokey"><span class="ts-ao ao-bk">จองมาแต่แรก</span><span class="ts-ao ao-ex">ขายเพิ่มหน้างาน</span><span class="ts-ao ao-up">อัปเกรด</span><span class="ts-ao ao-pier">สั่งหน้าท่า</span></div></div></div>'
       + tools
       + '<div class="ts-card"><div class="ts-scroll"><table class="ts-tbl ts-man"><thead><tr>'

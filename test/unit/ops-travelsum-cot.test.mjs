@@ -72,7 +72,7 @@ test('a B2C receipt uses the existing versioned decision write, without sending 
   });
 });
 
-test('server-closed B2C receipts leave the Summary receipt table, not the manifest or money totals', async () => {
+test('explicitly hidden receipt leaves both Summary tables without changing money totals or other bookings', async () => {
   const h = load({}, {
     bookings,
     summary: { ...summary, collect_rows: summary.collect_rows.map(r => r.booking_id === 'b7' ? { ...r, management_closed: true } : r) },
@@ -82,11 +82,19 @@ test('server-closed B2C receipts leave the Summary receipt table, not the manife
   assert.doesNotMatch(section(h.host.innerHTML, '03'), /data-ops-ts-collect="b7"/);
   assert.match(section(h.host.innerHTML, '03'), /data-ops-ts-collect="b8"/);
   assert.match(section(h.host.innerHTML, '03'), /ปิดยอดรับหน้าท่าแล้ว 1 ใบ/);
-  assert.match(section(h.host.innerHTML, '04'), /V-b7/);
+  assert.doesNotMatch(section(h.host.innerHTML, '04'), /V-b7|data-ops-ts-man="b7"/);
+  assert.match(section(h.host.innerHTML, '04'), /data-ops-ts-man="b8"/);
+  assert.match(section(h.host.innerHTML, '04'), /data-ops-ts-man-hidden="1"/);
   const { nRows: closedRows, ...closedMoney } = handed(h.host.innerHTML, 'M');
   const { nRows: openRows, ...openMoney } = handed((await run()).host.innerHTML, 'M');
   assert.equal(closedRows, openRows - 1);
   assert.deepEqual(closedMoney, openMoney, 'hiding never subtracts receipts from the totals');
+});
+
+test('full decisions without the explicit visibility flag remain in the Summary manifest', async () => {
+  const h = await run();
+  assert.match(section(h.host.innerHTML, '04'), /data-ops-ts-man="b7"/);
+  assert.match(section(h.host.innerHTML, '04'), /data-ops-ts-man="b8"/);
 });
 
 test('the reason is pre-filled from live check-in events: type, pax, reason label, note', async () => {
