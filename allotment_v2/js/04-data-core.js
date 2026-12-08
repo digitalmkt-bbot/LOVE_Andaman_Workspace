@@ -8483,10 +8483,13 @@ function bop2OpenCellPopover(routeId, dateStr, anchorEl){
       const c = x.isCharter ? '#6B289A' : bop2BoatColor(x.boat.id);
       const ic = x.isCharter ? '⚓ ' : '';
       // per-boat load = pax actually assigned to THIS boat (bk.ops.boatId) · 0 = user hasn't assigned the bookings yet
-      const _boatLoad = (typeof baAssignedPax==='function') ? baAssignedPax(dateStr, x.boat.id) : 0;
+      const _boatLoad = (typeof window.laOpsBoatDisplayPax==='function')
+        ? window.laOpsBoatDisplayPax(dateStr, x.boat.id)
+        : ((typeof baAssignedPax==='function') ? baAssignedPax(dateStr, x.boat.id) : 0);
+      const _boatLoadLabel = '<span data-bop-load-date="'+esc(dateStr)+'" data-bop-load-boat="'+esc(x.boat.id)+'">'+(_boatLoad == null ? '…' : _boatLoad)+'</span>';
       const _capD = (typeof boatCapFor==='function') ? boatCapFor(x.boat.id, dateStr) : x.boat.cap;
       const _capB = (typeof boatCapBadge==='function') ? boatCapBadge(x.boat.id, dateStr, 'sm') : '';
-      const seats = (x.isCharter ? 'charter · ' + _capD : _boatLoad + '/' + _capD) + _capB
+      const seats = (x.isCharter ? 'charter · ' + _capD : _boatLoadLabel + '/' + _capD) + _capB
         + (_bopPast ? '' : '<button onclick="event.stopPropagation();boatCapModalOpen(\''+x.boat.id+'\',\''+dateStr+'\',function(){ if(typeof renderOp===\'function\') renderOp(); });bop2CloseCellPopover();" title="ปรับที่นั่งของลำนี้ เฉพาะวันนี้" style="margin-left:5px;border:1px solid #cfd8e3;background:#fff;color:#185FA5;border-radius:5px;padding:0 5px;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit">cap</button>');
       const removeBtn = _bopPast
         ? '<span style="font-size:10px;color:var(--ink-soft)">&#128274;</span>'

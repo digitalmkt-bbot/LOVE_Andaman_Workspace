@@ -62,6 +62,34 @@
     var b = bookedOn(date, boatId); return b ? { count: +b.bookings || 0, pax: +b.pax || 0 } : undefined;
   });
 
+  /* Display only: fleet booked.pax is the gross dispatch load. By-trip boats[].pax already
+     excludes check-in CXL / no-show, including split boats, on the server. Keep the gross
+     assignment helpers unchanged (bulk moves depend on them). Never flash a gross count
+     while the day's net answer is loading. */
+  window.laOpsBoatDisplayPax = function(date, boatId){
+    if(!on()) return typeof window.baAssignedPax === 'function' ? window.baAssignedPax(date, boatId) : 0;
+    if(typeof window.laOpsByTripFor !== 'function') return null;
+    var day = window.laOpsByTripFor(date, false);
+    if(!day || !Array.isArray(day.routes)) return null;
+    var n = 0;
+    for(var i = 0; i < day.routes.length; i++){
+      var r = day.routes[i];
+      if(!r || !Array.isArray(r.boats)) return null;
+      r.boats.forEach(function(b){ if(b && b.boat_id === boatId) n += +b.pax || 0; });
+    }
+    return n;
+  };
+  if(typeof window.laOpsByTripOnLoad === 'function') window.laOpsByTripOnLoad(function(date){
+    if(!on()) return;
+    var pop = document.getElementById('bop2-popover');
+    if(!pop) return;
+    pop.querySelectorAll('[data-bop-load-date]').forEach(function(el){
+      if(el.getAttribute('data-bop-load-date') !== date) return;
+      var n = window.laOpsBoatDisplayPax(date, el.getAttribute('data-bop-load-boat'));
+      if(n != null) el.textContent = String(n);
+    });
+  });
+
   /* ── a day with no override: { capacity, normal, ceiling } ── */
   var WIN = 62, PLAIN = {}, REQ = {}, epoch = 0;
   O.onWrite(function(){ epoch++; });
