@@ -889,7 +889,7 @@ function bookingV2RenderTab2(){
         <button class="bt-arw" onclick="bookingV2Tab2DateShift(1)" title="Next day">&rsaquo;</button>
         ${_dayLoading?'<span class="bt-dayload" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#1683C7;background:#E6F1FB;border-radius:10px;padding:3px 10px">กำลังโหลดข้อมูลวันนี้…</span>':''}
         ${(typeof bookingV2B2CHeadChip==='function')?bookingV2B2CHeadChip():''}
-        <span class="bt-brand">${_btSelFam?esc(_btSelFam.name):'LOVE ANDAMAN'}</span>
+        <span class="bt-brand">${_btSelFam?esc(_btSelFam.name):(_bkV2CityTourOnly?'LOVE ANDAMAN<span class="bt-brand-sub">· TRANSFER</span>':'LOVE ANDAMAN')}</span>
       </div>
       <div class="bt-hgrid${_bkV2CityTourOnly?' bt-hgrid-noboat':''}">
         <div>${_btProg}</div>
@@ -2937,6 +2937,8 @@ function bookingV2Tab2Style(){
        ชื่อ/เลขวันที่/ปุ่ม TODAY เป็นกรมท่า CI · เส้นฟ้าใต้ LOVE ANDAMAN
        เลือกโปรแกรมแล้วไม่มี .bt-snow → หัวเป็นสีของโปรแกรมเหมือนเดิม · revert = ลบบล็อกนี้ + คืนสีใน _btTint */
     .t2-shell.bt-snow .bt-brand{color:#000F4C}
+    /* §trBrand · owner 2026-12-09: the Transfer / City Tour page is headed LOVE ANDAMAN · TRANSFER (smaller orange word, so it still fits the centre slot) */
+    .bt-brand .bt-brand-sub{margin-left:.5em;font-size:.72em;letter-spacing:.32em;color:#E8622A}
     .t2-shell.bt-snow .bt-brand::after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:#00BCDF;border-radius:2px}
     .t2-shell.bt-snow .bt-dnum{color:#000F4C}
     .t2-shell.bt-snow .bt-today:not(.gh){background:#000F4C}
@@ -3729,6 +3731,13 @@ function bookingV2Tab2Style(){
     .bt-mc.bt-trchip.ok .t,.bt-mc.bt-trchip.ok .n{color:#0F7B4F !important}
     .bt-mc.bt-trchip.ok .s{color:#4E7A63 !important}
     .bt-mc.bt-trchip:hover{filter:brightness(1.05)}
+    /* §trFit · Transfer only table on the Transfer / City Tour page: nothing cut off */
+    .t2-transfer-group tr.vgb>td,.t2-transfer-group tr.t2-unhd>td{padding:8px 12px !important}
+    .t2-transfer-group td.t2-vc{padding-left:5px !important;padding-right:5px !important}
+    .t2-transfer-group td.t2-vc .bkv2-nb-btn{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;padding-left:6px !important;padding-right:6px !important}
+    .t2-transfer-group td.t2-req{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;line-height:1.35;word-break:break-word}
+    .t2-transfer-group td.t2-req>span{display:-webkit-box !important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:normal !important}
+    .t2-transfer-group th{white-space:nowrap}
     .bt-mc{position:relative;border:1.5px solid #E4DEDA;border-radius:11px;padding:8px 9px 8px 12px;
       display:flex;align-items:center;gap:6px;background:#fff;overflow:hidden;--mc:#8a8078;
       cursor:pointer;font-family:inherit;text-align:left}
