@@ -827,6 +827,161 @@
     });
     return dayLoading[date];
   }
+  /* ════════════════════════════════════════════════════════════════════════
+     §vanAutoGroup (2026-12-09) · Auto จัดกรุ๊ปรถตู้ · the server proposes, staff confirm
+     ────────────────────────────────────────────────────────────────────────
+     GET /operations/van-days/{date}/auto-group?route_id=  → groups for the passengers who are in no group yet
+     (road lines + what the team did over the last 60 days, decided on the server), each with a van.
+     Nothing is written by the read. The popup lets staff move a booking to another van, change the van,
+     or leave a booking out; "ยืนยัน" creates each group with POST /operations/van-groups (members in the
+     order shown, van_id), then reads the day again. Groups made by hand are never touched. Cancel sends nothing.
+     ════════════════════════════════════════════════════════════════════════ */
+  var AG = null;   // the open proposal: {date, routeId, groups:[{zone, van_id, seats, members}], out:[members left out], unplaced, vans, days, busy}
+  function agEsc(x){ return String(x == null ? '' : x).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function agZone(z){ return z === 'KL' ? 'เขาหลัก' : z === 'PK' ? 'ภูเก็ต' : z; }
+  function agPax(list){ return list.reduce(function(s, m){ return s + (+m.pax || 0); }, 0); }
+  function agVan(id){ return (AG.vans || []).find(function(v){ return v.id === id; }) || null; }
+  function agSeats(g){ var v = g.van_id ? agVan(g.van_id) : null; return v ? +v.capacity || 0 : +g.seats || 0; }
+  function agAreas(g){ var seen = []; g.members.forEach(function(m){ var a = m.area || ''; if(a && seen.indexOf(a) < 0) seen.push(a); }); return seen; }
+  function agLive(){ return AG.groups.filter(function(g){ return g.members.length; }); }
+  function agClose(){ var el = document.getElementById('la-vanauto'); if(el) el.remove(); AG = null; }
+
+  function agMemberRow(m, gi, mi){
+    var opts = '<option value="">ย้าย…</option>';
+    AG.groups.forEach(function(g, i){ if(i !== gi && g.zone === m.zone && g.members.length) opts += '<option value="g' + i + '">ไปคันที่ ' + (AG.groups.filter(function(x, k){ return k <= i && x.members.length; }).length) + '</option>'; });
+    opts += '<option value="new">เปิดคันใหม่</option>';
+    if(gi >= 0) opts += '<option value="out">ไม่จัดตอนนี้</option>';
+    return '<div class="lva-m"><span class="lva-t">' + agEsc(m.pickup_text || '--:--') + '</span>'
+      + '<span class="lva-h"><b>' + agEsc(m.hotel || '(ไม่ระบุโรงแรม)') + '</b><i>' + agEsc(m.area || '') + (m.lead_pax ? ' · ' + agEsc(m.lead_pax) : '') + '</i></span>'
+      + '<span class="lva-p">' + (+m.pax || 0) + '</span>'
+      + '<select class="lva-mv" onchange="laVanAuto.move(' + gi + ',' + mi + ',this.value)"' + (AG.busy ? ' disabled' : '') + '>' + opts + '</select></div>';
+  }
+  function agRender(){
+    if(!AG) return;
+    var el = document.getElementById('la-vanauto');
+    if(!el){ el = document.createElement('div'); el.id = 'la-vanauto'; document.body.appendChild(el); }
+    var route = (typeof ROUTES !== 'undefined' && Array.isArray(ROUTES)) ? ROUTES.find(function(r){ return r && r.id === AG.routeId; }) : null;
+    var live = agLive(), taken = {};
+    live.forEach(function(g){ if(g.van_id) taken[g.van_id] = (taken[g.van_id] || 0) + 1; });
+    var n = 0, bk = 0, px = 0;
+    var cards = AG.groups.map(function(g, gi){
+      if(!g.members.length) return '';
+      n++; var pax = agPax(g.members), seats = agSeats(g), over = seats > 0 && pax > seats, dup = g.van_id && taken[g.van_id] > 1;
+      bk += g.members.length; px += pax;
+      var vopts = '<option value="">ยังไม่เลือกรถ</option>' + (AG.vans || []).map(function(v){
+        return '<option value="' + agEsc(v.id) + '"' + (v.id === g.van_id ? ' selected' : '') + '>' + agEsc(v.name) + ' · ' + (+v.capacity || 0) + ' ที่' + (v.busy ? ' · มีกรุ๊ปแล้ว' : '') + '</option>'; }).join('');
+      return '<div class="lva-c' + (over ? ' over' : '') + '">'
+        + '<div class="lva-ch"><span class="lva-no">คันที่ ' + n + '</span><span class="lva-z z' + agEsc(g.zone) + '">' + agEsc(agZone(g.zone)) + '</span>'
+        + '<span class="lva-seat"><b>' + pax + '</b>/' + (seats || '-') + ' pax</span></div>'
+        + '<div class="lva-bar"><i style="width:' + Math.min(100, seats ? Math.round(pax * 100 / seats) : 0) + '%"></i></div>'
+        + '<div class="lva-ar">' + agEsc(agAreas(g).join(' · ')) + '</div>'
+        + '<select class="lva-van' + (dup ? ' dup' : '') + '" onchange="laVanAuto.van(' + gi + ',this.value)"' + (AG.busy ? ' disabled' : '') + '>' + vopts + '</select>'
+        + (over ? '<div class="lva-w">เกินที่นั่ง ' + (pax - seats) + ' คน</div>' : '') + (dup ? '<div class="lva-w">รถคันนี้ถูกเลือกซ้ำกับอีกคัน</div>' : '')
+        + '<div class="lva-ms">' + g.members.map(function(m, mi){ return agMemberRow(m, gi, mi); }).join('') + '</div></div>';
+    }).join('');
+    var out = AG.out.length ? '<div class="lva-out"><div class="lva-oh">ไม่จัดตอนนี้ ' + AG.out.length + ' booking · ' + agPax(AG.out) + ' pax <span>จัดเองภายหลังในหน้าปกติได้</span></div>'
+      + AG.out.map(function(m, mi){ return agMemberRow(m, -1, mi); }).join('') + '</div>' : '';
+    var unp = (AG.unplaced || []).length ? '<div class="lva-out"><div class="lva-oh">ไม่มีโซนรับ ' + AG.unplaced.length + ' booking <span>Auto จัดให้ไม่ได้ ต้องจัดเอง</span></div>'
+      + AG.unplaced.map(function(m){ return '<div class="lva-m"><span class="lva-t">' + agEsc(m.pickup_text || '--:--') + '</span><span class="lva-h"><b>' + agEsc(m.hotel || '(ไม่ระบุโรงแรม)') + '</b><i>' + agEsc(m.lead_pax || '') + '</i></span><span class="lva-p">' + (+m.pax || 0) + '</span></div>'; }).join('') + '</div>' : '';
+    el.innerHTML = '<style>'
+      + '#la-vanauto{position:fixed;inset:0;z-index:99990;background:rgba(0,15,76,.45);display:flex;align-items:center;justify-content:center;padding:18px;font-family:Inter,"IBM Plex Sans Thai",system-ui,sans-serif}'
+      + '#la-vanauto .lva-box{background:#F6F8FB;border-radius:18px;width:min(1240px,100%);max-height:100%;display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,15,76,.35);overflow:hidden;color:#000F4C}'
+      + '#la-vanauto .lva-hd{display:flex;align-items:center;gap:16px;padding:18px 24px 14px;background:#fff;border-bottom:1px solid #E3E8F0}'
+      + '#la-vanauto .lva-tt{font-size:15px;font-weight:800;letter-spacing:.14em}'
+      + '#la-vanauto .lva-sb{font-size:12px;color:#5B6785;margin-top:3px}'
+      + '#la-vanauto .lva-chips{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}'
+      + '#la-vanauto .lva-chip{background:#F6F8FB;border:1px solid #E3E8F0;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;white-space:nowrap}'
+      + '#la-vanauto .lva-chip b{color:#00A3C4;font-size:14px}'
+      + '#la-vanauto .lva-note{margin:12px 24px 0;background:#E8F9FC;border:1px solid #B7ECF6;color:#005E73;border-radius:10px;padding:8px 12px;font-size:12px}'
+      + '#la-vanauto .lva-body{padding:14px 24px 18px;overflow:auto;flex:1}'
+      + '#la-vanauto .lva-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}'
+      + '#la-vanauto .lva-c{background:#fff;border:1px solid #E3E8F0;border-radius:14px;padding:12px}'
+      + '#la-vanauto .lva-c.over{border-color:#F0B4AE}'
+      + '#la-vanauto .lva-ch{display:flex;align-items:center;gap:8px}'
+      + '#la-vanauto .lva-no{font-weight:800;font-size:14px}'
+      + '#la-vanauto .lva-z{font-size:10px;font-weight:700;border-radius:999px;padding:2px 8px;background:#E8F9FC;color:#007A94}'
+      + '#la-vanauto .lva-z.zKL{background:#FFF3DC;color:#8A5A00}'
+      + '#la-vanauto .lva-seat{margin-left:auto;font-size:12px;color:#5B6785}#la-vanauto .lva-seat b{font-size:16px;color:#000F4C}'
+      + '#la-vanauto .over .lva-seat b{color:#C0392B}'
+      + '#la-vanauto .lva-bar{height:5px;border-radius:3px;background:#EEF1F6;margin:8px 0 6px;overflow:hidden}#la-vanauto .lva-bar i{display:block;height:100%;background:#00BCDF;border-radius:3px}'
+      + '#la-vanauto .over .lva-bar i{background:#E05A4B}'
+      + '#la-vanauto .lva-ar{font-size:11px;color:#5B6785;margin-bottom:8px}'
+      + '#la-vanauto select{font-family:inherit;color:#000F4C;border:1px solid #D5DCE8;border-radius:8px;background:#fff}'
+      + '#la-vanauto .lva-van{width:100%;padding:7px 8px;font-size:12.5px;font-weight:600}#la-vanauto .lva-van.dup{border-color:#E0A03A}'
+      + '#la-vanauto .lva-w{font-size:11px;color:#C0392B;margin-top:4px}'
+      + '#la-vanauto .lva-ms{margin-top:8px;border-top:1px solid #EEF1F6}'
+      + '#la-vanauto .lva-m{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #F1F3F8;font-size:12px}'
+      + '#la-vanauto .lva-m:last-child{border-bottom:none}'
+      + '#la-vanauto .lva-t{font-variant-numeric:tabular-nums;color:#5B6785;flex:none;width:38px}'
+      + '#la-vanauto .lva-h{flex:1;min-width:0;display:flex;flex-direction:column}#la-vanauto .lva-h b{font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#la-vanauto .lva-h i{font-style:normal;font-size:10.5px;color:#8A94AC;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + '#la-vanauto .lva-p{flex:none;min-width:22px;text-align:center;font-weight:700;background:#F6F8FB;border-radius:6px;padding:2px 5px}'
+      + '#la-vanauto .lva-mv{flex:none;width:64px;font-size:11px;padding:3px 2px;color:#5B6785}'
+      + '#la-vanauto .lva-out{background:#fff;border:1px dashed #CBD3E1;border-radius:14px;padding:10px 12px;margin-top:12px}'
+      + '#la-vanauto .lva-oh{font-size:12.5px;font-weight:700;margin-bottom:4px}#la-vanauto .lva-oh span{font-weight:400;color:#8A94AC;margin-left:6px}'
+      + '#la-vanauto .lva-ft{display:flex;align-items:center;gap:10px;padding:12px 24px;background:#fff;border-top:1px solid #E3E8F0}'
+      + '#la-vanauto .lva-ft span{font-size:11.5px;color:#8A94AC;margin-right:auto}'
+      + '#la-vanauto button{font-family:inherit;border-radius:10px;padding:10px 18px;font-size:13px;font-weight:700;cursor:pointer}'
+      + '#la-vanauto .lva-x{background:#fff;border:1px solid #D5DCE8;color:#000F4C}'
+      + '#la-vanauto .lva-ok{background:#000F4C;border:1px solid #000F4C;color:#fff}#la-vanauto .lva-ok[disabled]{opacity:.45;cursor:default}'
+      + '</style>'
+      + '<div class="lva-box" onclick="event.stopPropagation()">'
+      + '<div class="lva-hd"><div><div class="lva-tt">AUTO จัดกรุ๊ปรถตู้</div><div class="lva-sb">' + agEsc(route ? (route.name || route.id) : AG.routeId) + ' · ' + agEsc(AG.date) + (AG.days ? ' · เรียนรู้จากการจัดจริง ' + AG.days + ' วันล่าสุด' : '') + '</div></div>'
+      + '<div class="lva-chips"><span class="lva-chip"><b>' + n + '</b> คัน</span><span class="lva-chip"><b>' + bk + '</b> booking</span><span class="lva-chip"><b>' + px + '</b> pax</span></div></div>'
+      + '<div class="lva-note">นี่คือข้อเสนอ ยังไม่บันทึกจนกว่าจะกดยืนยัน · ย้าย booking ข้ามคันหรือเปลี่ยนรถได้ก่อนยืนยัน · กรุ๊ปที่จัดไว้แล้วไม่ถูกแตะ</div>'
+      + '<div class="lva-body"><div class="lva-grid">' + cards + '</div>' + out + unp + '</div>'
+      + '<div class="lva-ft"><span>หลังยืนยันยังแก้ต่อในหน้าจัดรถได้ตามปกติ</span><button class="lva-x" onclick="laVanAuto.close()"' + (AG.busy ? ' disabled' : '') + '>ยกเลิก</button>'
+      + '<button class="lva-ok" onclick="laVanAuto.confirm()"' + (AG.busy || !n ? ' disabled' : '') + '>' + (AG.busy ? 'กำลังบันทึก…' : 'ยืนยัน ' + n + ' กรุ๊ป') + '</button></div></div>';
+  }
+  window.laVanAuto = {
+    close: function(){ if(AG && AG.busy) return; agClose(); },
+    van: function(gi, id){ if(!AG || AG.busy || !AG.groups[gi]) return; AG.groups[gi].van_id = id || null; agRender(); },
+    move: function(gi, mi, to){
+      if(!AG || AG.busy || !to) return;
+      var from = gi < 0 ? AG.out : (AG.groups[gi] && AG.groups[gi].members); if(!from || !from[mi]) return;
+      var m = from.splice(mi, 1)[0];
+      if(to === 'out') AG.out.push(m);
+      else if(to === 'new') AG.groups.push({ zone: m.zone, van_id: null, seats: (gi >= 0 ? AG.groups[gi].seats : 0) || 12, members: [m] });
+      else { var g = AG.groups[+String(to).slice(1)]; if(!g || g.zone !== m.zone){ from.splice(mi, 0, m); return; } g.members.push(m); g.members.sort(function(a, b){ return String(a.pickup_text || '') < String(b.pickup_text || '') ? -1 : String(a.pickup_text || '') > String(b.pickup_text || '') ? 1 : 0; }); }
+      agRender();
+    },
+    confirm: function(){
+      if(!AG || AG.busy) return;
+      var st = AG, list = agLive(), done = 0;
+      if(!list.length) return;
+      st.busy = true; agRender();
+      /* one POST per group, in the order shown · the first refusal stops the rest (what was created stays, the day is read again) */
+      O.queue(function(){
+        return list.reduce(function(p, g){
+          return p.then(function(){
+            var body = { service_date: st.date, route_id: st.routeId, zone: g.zone, members: g.members.map(function(m){ return { trip_id: m.trip_id, idx: +m.idx || 0 }; }) };
+            if(g.van_id) body.van_id = g.van_id;
+            return O.post(BASE, body).then(function(r){ done++; warn(r); });
+          });
+        }, Promise.resolve()).then(function(){ return fetchDay(st.date, st.routeId); }, function(e){ return fetchDay(st.date, st.routeId).then(function(){ throw e; }, function(){ throw e; }); });
+      }).then(function(){
+        agClose(); redraw();
+        O.toast({ kind: 'neutral', title: 'Auto จัดกรุ๊ป: สร้าง ' + done + ' กรุ๊ปแล้ว', status: 'DONE', sub: 'แก้ต่อในหน้าจัดรถได้ตามปกติ', dur: 6000 });
+      }, function(e){
+        agClose(); redraw();
+        O.fail('Auto จัดกรุ๊ป: สร้างได้ ' + done + ' จาก ' + list.length + ' กรุ๊ป · ' + failCode(e), e);
+      });
+    }
+  };
+  window.bookingV2VanAutoGroup = function(date, routeId){
+    if(!O.enabled() || AG) return null;
+    return O.queue(function(){ return O.get('/operations/van-days/' + enc(date) + '/auto-group', { route_id: routeId }); }).then(function(r){
+      var groups = ((r && r.groups) || []).map(function(g){ return { zone: g.zone, van_id: g.van_id || null, seats: +g.seats || 12, members: (g.members || []).slice() }; });
+      var unplaced = (r && r.unplaced) || [];
+      if(!groups.length && !unplaced.length){ O.toast({ kind: 'neutral', title: 'Auto จัดกรุ๊ป: ไม่มี booking ที่ยังไม่จัดกรุ๊ป', status: 'INFO', sub: '', dur: 5000 }); return null; }
+      AG = { date: date, routeId: routeId, groups: groups, out: [], unplaced: unplaced, vans: (r && r.vans) || [], days: +(r && r.learned_days) || 0, busy: false };
+      agRender();
+      return r;
+    }, function(e){
+      O.fail('Auto จัดกรุ๊ป: ขอข้อเสนอไม่ได้ · ' + failCode(e), e);
+      return null;
+    });
+  };
+
   window.bookingV2OpsVansDay = loadDay;
   O.vans.loadDay = loadDay;
 })();

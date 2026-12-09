@@ -2330,7 +2330,7 @@ function bookingV2RenderTab2(){
           <button onclick="event.stopPropagation();bookingV2VanSelClear()" style="background:transparent;border:none;color:#888;font-size:11px;cursor:pointer;font-family:inherit;white-space:nowrap;flex:none">ล้าง</button>
         </div>`;
       } else {
-        groupRow=`<div style="display:flex;align-items:center;gap:8px;height:44px;box-sizing:border-box;padding:0 16px 0 21px;background:#F7FAFE;border-top:1px solid #E6EEF7;color:#8a8a82;font-size:12px"><span style="color:#185FA5;font-weight:700;flex:none">&#9745; Grouping</span> ติ๊กแถวที่จะไปด้วยกัน แล้วกดจับกลุ่ม</div>`;
+        groupRow=`<div style="display:flex;align-items:center;gap:8px;height:44px;box-sizing:border-box;padding:0 16px 0 21px;background:#F7FAFE;border-top:1px solid #E6EEF7;color:#8a8a82;font-size:12px"><span style="color:#185FA5;font-weight:700;flex:none">&#9745; Grouping</span> ติ๊กแถวที่จะไปด้วยกัน แล้วกดจับกลุ่ม${/* §vanAutoGroup · ข้อเสนอจาก server · เปิด Popup ให้ยืนยันก่อน ไม่บันทึกเอง */(window.laOps&&typeof window.laOps.enabled==='function'&&window.laOps.enabled()&&typeof window.bookingV2VanAutoGroup==='function')?`<button onclick="event.stopPropagation();bookingV2VanAutoGroup('${date}','${rid}')" title="ให้ระบบเสนอการจัดกรุ๊ปของ booking ที่ยังไม่จัด · ดูและแก้ได้ก่อนยืนยัน" style="margin-left:auto;background:#000F4C;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;flex:none">&#10024; Auto จัดกรุ๊ป</button>`:''}</div>`;
       }
       /* §btVanCard · ไม่วางแถบเหนือตารางแล้ว · ส่งชิ้นส่วนขึ้นไปประกอบเป็นการ์ดบนหัว
          คืนพื้นที่ให้ตาราง 88px และไม่ต้องมองสองที่ */
