@@ -20,6 +20,17 @@ Backend worktree: `D:/opencode-worktrees/transfer-backend`.
 8. Van Jobs prints each journey's destination (not a return-to-pier instruction). Normal accounting uses the same booking ID.
 
 The switch preserves separate service drafts and common agent/lead details; classification is locked on existing bookings.
+
+### Fixed airport endpoints
+
+`GET /operations/transfer-programmes` supplies server-owned display presets. The known B2C Phuket-airport
+products (`TR-001`, `TR-002`, including variant external IDs) offer a Direction selector:
+Airport → Hotel/address fixes pickup to `Airport (HKT)`; the reverse fixes drop-off.
+The fixed field is read-only, while the hotel side remains editable and survives direction changes.
+Adding a return reverses both endpoints and therefore the fixed side. Unknown programmes, pier programmes
+and free routes remain editable; the client never guesses an airport from the programme's name.
+Existing noncanonical endpoint text is not silently overwritten: staff choose Direction to apply a preset.
+Ship the backend preset endpoint before this frontend update. No schema migration is needed.
 Writes go through `laOps.bookings.save` and the server decides validation, totals, status and van availability. A refusal keeps the
 typed draft without inserting a local booking. Stale edits require an explicit reload; never overwrite another desk's save.
 

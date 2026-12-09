@@ -27,6 +27,7 @@ try{
     const j=await r.json();assert.ok(r.ok,JSON.stringify(j));return j;
   };
   const route=(await api('POST','/v1/routes',{name:'Airport Transfer UI · International arrivals, Phuket Airport → Hotels across Phuket and Khao Lak',kind:'land',family_id:'transfer'})).route;
+  const airportRoute=(await api('POST','/v1/routes',{name:'Phuket airport fixed-endpoint test',kind:'land',family_id:'transfer',ext_id:'TR-001:fixed-endpoint-ui'})).route;
   const dt=new Date();dt.setDate(dt.getDate()+1);
   const day=[dt.getFullYear(),String(dt.getMonth()+1).padStart(2,'0'),String(dt.getDate()).padStart(2,'0')].join('-');
   const van=await api('POST','/operations/vans',{name:'Transfer UI Van',capacity:10});
@@ -55,11 +56,29 @@ try{
   await page.waitForTimeout(1200); // the shared boot hands navigation over after its catalogue loads
   await page.getByRole('button',{name:/New booking/}).click();
   await page.getByRole('button',{name:'Transfer only',exact:true}).click();
+  await page.waitForFunction(()=>Array.isArray(bookingV2TransferLoadProgrammes.data));
+  await page.getByLabel('Transfer programme *',{exact:true}).selectOption(airportRoute.id);
+  const pickup=page.getByLabel('Pickup location / address *',{exact:true});
+  const dropoff=page.getByLabel('Drop-off location / address *',{exact:true});
+  assert.equal(await pickup.inputValue(),'Airport (HKT)');
+  assert.equal(await pickup.getAttribute('readonly'),'');
+  assert.equal(await dropoff.getAttribute('readonly'),null);
+  await dropoff.fill('Hotel direction test');
+  await page.getByLabel('Direction',{exact:true}).selectOption('to_airport');
+  assert.equal(await pickup.inputValue(),'Hotel direction test');
+  assert.equal(await dropoff.inputValue(),'Airport (HKT)');
+  assert.equal(await dropoff.getAttribute('readonly'),'');
+  assert.equal(await pickup.getAttribute('readonly'),null);
+  await page.getByLabel('Direction',{exact:true}).selectOption('from_airport');
+  assert.equal(await pickup.inputValue(),'Airport (HKT)');
+  assert.equal(await dropoff.inputValue(),'Hotel direction test');
   await page.getByLabel('Agent *',{exact:true}).selectOption('a01');
   await page.getByLabel('Lead guest *',{exact:true}).fill('Transfer UI Guest');
   await page.getByLabel('Nationality *',{exact:true}).fill('GB');
   await page.getByLabel('Phone / WhatsApp *',{exact:true}).fill('+4412345');
   await page.getByLabel('Transfer programme *',{exact:true}).selectOption(route.id);
+  assert.equal(await pickup.getAttribute('readonly'),null,'free-route pickup is editable');
+  assert.equal(await dropoff.getAttribute('readonly'),null,'free-route destination is editable');
   await page.getByLabel('Date *',{exact:true}).fill(day);
   await page.getByLabel('Pickup time *',{exact:true}).fill('10:30');
   await page.getByLabel('Pickup location / address *',{exact:true}).fill('Airport UI');

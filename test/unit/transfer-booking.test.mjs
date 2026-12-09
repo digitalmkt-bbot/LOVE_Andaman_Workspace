@@ -35,6 +35,30 @@ test('By-trip transfer groups share filters and retain each stable journey ident
   c._bkV2.boatAssignMode=false;c.laRouteIdOk=()=>false;
   assert.deepEqual(plain(c.bookingV2TransferGroups('2026-12-12',filters)),{});
 });
+test('airport presets lock only the known endpoint and direction changes preserve the hotel',()=>{
+  const c=load();
+  c.bookingV2SetBookingType('transfer_only');
+  c.bookingV2TransferLoadProgrammes.data=[{route_id:'airport',preset:{airport:'Airport (HKT)'}}];
+  const t=c._bkV2.newBooking.trips[0];t.transfer.dropoff='';
+  c.bookingV2TransferTripSet(0,'routeId','airport');
+  assert.equal(t.transfer.pickup,'Airport (HKT)');
+  assert.equal(c.bookingV2TransferDirection(t),'from_airport');
+  c.bookingV2TransferTripSet(0,'transfer.pickup','Wrong airport');
+  assert.equal(t.transfer.pickup,'Airport (HKT)');
+  c.bookingV2TransferTripSet(0,'transfer.dropoff','My hotel');
+  c.bookingV2TransferTripSet(0,'transferDirection','to_airport');
+  assert.equal(t.transfer.pickup,'My hotel');
+  assert.equal(t.transfer.dropoff,'Airport (HKT)');
+  c.bookingV2TransferTripSet(0,'transfer.dropoff','Wrong airport');
+  assert.equal(t.transfer.dropoff,'Airport (HKT)');
+  c.bookingV2TransferAddReturn();
+  const ret=c._bkV2.newBooking.trips[1];
+  assert.equal(c.bookingV2TransferDirection(ret),'from_airport');
+  assert.equal(ret.transfer.dropoff,'My hotel');
+  c.bookingV2TransferTripSet(0,'routeId','free-route');
+  c.bookingV2TransferTripSet(0,'transfer.dropoff','Different destination');
+  assert.equal(t.transfer.dropoff,'Different destination','unknown programmes never lock an endpoint');
+});
 test('booking type switch retains both service drafts and the shared customer',()=>{
   const c=load();
   c.bookingV2SetBookingType('transfer_only');

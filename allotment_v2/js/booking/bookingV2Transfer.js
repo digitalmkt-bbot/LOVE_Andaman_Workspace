@@ -42,9 +42,52 @@ function bookingV2TransferSet(key,value){
   d[key]=['manualTotal','_driverCollect'].includes(key)?Number(value):value;
   if(key==='agentId')bookingV2Render();
 }
+function bookingV2TransferPreset(t){
+  return bookingV2TransferLoadProgrammes.data?.find(r=>r.route_id===t.routeId)?.preset||null;
+}
+function bookingV2TransferDirection(t){
+  const airport=bookingV2TransferPreset(t)?.airport;
+  if(!airport)return '';
+  if(t.transfer.pickup===airport)return 'from_airport';
+  if(t.transfer.dropoff===airport)return 'to_airport';
+  return '';
+}
+function bookingV2TransferApplyDirection(t,direction){
+  const airport=bookingV2TransferPreset(t)?.airport;
+  if(!airport||!['from_airport','to_airport'].includes(direction))return;
+  const previous=bookingV2TransferDirection(t);
+  const hotel=previous==='from_airport'?t.transfer.dropoff:previous==='to_airport'?t.transfer.pickup:
+    (direction==='from_airport'?t.transfer.dropoff:t.transfer.pickup);
+  t.transfer.pickup=direction==='from_airport'?airport:hotel;
+  t.transfer.dropoff=direction==='to_airport'?airport:hotel;
+}
+function bookingV2TransferLoadProgrammes(retry){
+  const load=bookingV2TransferLoadProgrammes,O=window.laOps;
+  if(retry){delete load.data;load.error='';}
+  if(load.data||load.busy||load.error||!O?.enabled())return;
+  load.busy=true;
+  O.get('/operations/transfer-programmes').then(j=>{
+    load.data=j.programmes||[];load.busy=false;
+    const d=_bkV2.newBooking;
+    if(d?.bookingType==='transfer_only'&&!d._savingTransfer){
+      d.trips.forEach(t=>{
+        if(!t.transfer.pickup&&!t.transfer.dropoff)bookingV2TransferApplyDirection(t,'from_airport');
+      });
+      bookingV2RenderKeep();
+    }
+  },err=>{
+    load.busy=false;load.error=err.message||'Programme presets could not be loaded.';
+    if(_bkV2.newBooking?.bookingType==='transfer_only')bookingV2RenderKeep();
+  });
+}
 function bookingV2TransferTripSet(index,key,value){
   const d=_bkV2.newBooking; if(!d || d._savingTransfer) return;
   const t=d.trips[index]; if(!t)return;
+  const direction=bookingV2TransferDirection(t);
+  if((key==='transfer.pickup'&&direction==='from_airport')||(key==='transfer.dropoff'&&direction==='to_airport'))return;
+  if(key==='transferDirection'){
+    bookingV2TransferApplyDirection(t,value);bookingV2Render();return;
+  }
   if(key.startsWith('pax.')){
     const category=key.slice(4).replace(/_fr$/,'');
     delete t.pax[category];delete t.pax[category+'_th'];
@@ -52,7 +95,11 @@ function bookingV2TransferTripSet(index,key,value){
   }
   else if(key.startsWith('transfer.')){
     const k=key.slice(9);t.transfer[k]=['luggage','child_seats'].includes(k)?Math.max(0,Math.floor(Number(value)||0)):value;
-  } else t[key]=value;
+   } else t[key]=value;
+  if(key==='routeId'){
+    if(!t.transfer.pickup&&!t.transfer.dropoff)bookingV2TransferApplyDirection(t,'from_airport');
+    bookingV2Render();
+  }
 }
 function bookingV2TransferAddReturn(){
   const d=_bkV2.newBooking;if(!d || d._savingTransfer)return;
@@ -70,6 +117,7 @@ function bookingV2TransferRemove(index){
 function bookingV2TransferForm(d){
   if(typeof bkNbfCSS==='function')bkNbfCSS();
   if(typeof bkNbfCSS2==='function')bkNbfCSS2();
+  bookingV2TransferLoadProgrammes();
   const esc=bookingV2TransferEsc;
   const routes=(typeof ROUTES!=='undefined'?ROUTES:[]).filter(r=>r.active!==false && laIsLandRoute(r) && (r.familyId||r.family_id||r.family)==='transfer');
   const field=(label,key,value,type='text')=>{
@@ -78,7 +126,9 @@ function bookingV2TransferForm(d){
   };
   const tripField=(i,label,key,value,type='text')=>{
     const id='bktr-'+i+'-'+key.replace(/\./g,'-');
-    return `<div class="bkv2-nb-field"><label class="bkv2-nb-label" for="${id}">${esc(label)}</label><input id="${id}" class="bkv2-nb-input" type="${type}" ${type==='number'?'min="0" step="1"':''} value="${esc(value)}" oninput="bookingV2TransferTripSet(${i},'${key}',this.value)"></div>`;
+    const direction=bookingV2TransferDirection(d.trips[i]);
+    const locked=(key==='transfer.pickup'&&direction==='from_airport')||(key==='transfer.dropoff'&&direction==='to_airport');
+    return `<div class="bkv2-nb-field"><label class="bkv2-nb-label" for="${id}">${esc(label)}</label><input id="${id}" class="bkv2-nb-input" type="${type}" ${type==='number'?'min="0" step="1"':''} ${locked?'readonly aria-readonly="true" title="Fixed by the selected programme and direction" style="background:var(--bg,#f3f4f6);cursor:not-allowed"':''} value="${esc(value)}" oninput="bookingV2TransferTripSet(${i},'${key}',this.value)">${locked?'<span class="meta">Fixed airport · change Direction to reverse the journey.</span>':''}</div>`;
   };
   const selectField=(label,id,options,change)=>`<div class="bkv2-nb-field"><label class="bkv2-nb-label" for="${id}">${esc(label)}</label><select id="${id}" class="bkv2-nb-input" onchange="${change}">${options}</select></div>`;
   return `<div class="bkv2-nb bkv2-nbf bkv2-transfer-form">
@@ -103,11 +153,16 @@ function bookingV2TransferForm(d){
       </div>
     </div>
     ${!routes.length?'<div class="bkv2-nb-sec" role="alert">No active Transfer programmes are available. Set up a land programme in the Transfer family before confirming.</div>':''}
+    ${bookingV2TransferLoadProgrammes.error?`<div role="alert">${esc(bookingV2TransferLoadProgrammes.error)} Fields remain editable without programme presets. <button type="button" class="bkv2-nb-btn" onclick="bookingV2TransferLoadProgrammes(true)">Retry presets</button></div>`:''}
     ${d.trips.map((t,i)=>`<div class="bkv2-nb-sec">
       <div class="bkv2-nb-sec-h">Journey ${i+1} ${d.trips.length>1?`<button type="button" class="bkv2-nb-btn" onclick="bookingV2TransferRemove(${i})">Remove</button>`:''}</div>
       <div class="bkv2-nb-row bkv2-transfer-grid">
         ${selectField('Transfer programme *','bktr-'+i+'-programme','<option value="">Select programme</option>'+
           routes.map(r=>`<option value="${esc(r.id)}" ${t.routeId===r.id?'selected':''}>${esc(r.name)}</option>`).join(''),`bookingV2TransferTripSet(${i},'routeId',this.value)`)}
+        ${bookingV2TransferPreset(t)?selectField('Direction','bktr-'+i+'-direction',
+          (bookingV2TransferDirection(t)?'':'<option value="">Choose direction to use the fixed airport</option>')+
+          [['from_airport','Airport → Hotel / address'],['to_airport','Hotel / address → Airport']].map(([value,label])=>`<option value="${value}" ${bookingV2TransferDirection(t)===value?'selected':''}>${label}</option>`).join(''),
+          `bookingV2TransferTripSet(${i},'transferDirection',this.value)`):''}
         ${tripField(i,'Date *','date',t.date,'date')}
         ${tripField(i,'Pickup time *','pickupTime',t.pickupTime,'time')}
         ${selectField('Service','bktr-'+i+'-service',
