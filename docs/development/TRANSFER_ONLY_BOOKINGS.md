@@ -46,6 +46,7 @@ The old `t_ops.mjs` also has baseline boat-order/language assertions and a Vue D
 ## Release
 
 Backend migration `760_transfer_only_bookings.sql` and matching backend code must ship before the frontend.
-Local TypeScript builds and memory-store/API/browser tests were run. PostgreSQL migration execution was not tested here:
-Docker is installed but its daemon is not running. Rehearse on a dedicated test database before production release.
-No production push/deploy has been performed.
+Local TypeScript builds and memory-store/API/browser tests were run.
+Release rehearsal (2026-12-09): all 219 migrations applied on a fresh temporary PostgreSQL 19 instance on localhost:55439.
+All 34 PostgreSQL-backed transfer, booking-item/completeness and van-job tests passed. The built frontend workflow passed again
+after merging the latest main-branch fixes. The user subsequently authorised backend-first production deployment.
