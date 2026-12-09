@@ -708,9 +708,8 @@ function bookingV2RenderTab2(){
   /* §btTune · ชิปท่าเคยกินแถวของตัวเองใต้หัวการ์ด · ย้ายขึ้นไปอยู่แถวเดียวกับชื่อ
      การ์ด คืนที่ให้รายการโปรแกรมอีกหนึ่งบรรทัดเต็ม ๆ */
   const _btProg = `<div class="bt-c bt-prog"><div class="bt-ct"><span class="big">Programmes</span>
-      <span class="bt-cnt">${_famList.length} route${_famList.length===1?'':'s'}</span>
+      <span class="bt-cntw"><span class="bt-cnt">${_famList.length} route${_famList.length===1?'':'s'}</span>${/* §btClrSlot (2026-12-09) · owner "ปรับไม่ให้มันเด้งลงได้ไหม" · Clear used to be one more item after the pier chips: on a card ~540-570px wide it pushed the day total onto a second line and the list jumped down · it now sits on top of the "N routes" pill (same slot, pill hidden while it shows), so the header never changes width */(pierF!=='all'||famF||routeF)?`<button class="bt-clear" onclick="bookingV2Tab2ClearFilters()">Clear</button>`:''}</span>
       <span class="bt-seg">${_btPierBtn('all','All')}${_btPierBtn('panwa','Panwa')}${_btPierBtn('tublamu','Tub Lamu')}${_btPierBtn('ranong','Ranong')}</span>
-      ${(pierF!=='all'||famF||routeF)?`<button class="bt-clear" onclick="bookingV2Tab2ClearFilters()">Clear</button>`:''}
       <span class="sp"></span>
       <span class="bt-daytot"><b>${_srvD ? _srvD.day.bookings : rows.filter(r=>!_btSkip(r)).length}</b> booking &middot; <b>${_dPax}</b> pax<i>${_dAD}A&middot;${_dCHD}C&middot;${_dINF}I&middot;${_dFOC}F</i></span></div>
     <div class="bt-pgbody">${_btProgBody}</div></div>`;
@@ -3575,6 +3574,10 @@ function bookingV2Tab2Style(){
     .bt-seg{display:inline-flex;border:1px solid #E0DBD5;border-radius:999px;overflow:hidden;background:#fff}
     .bt-seg-b{font-size:10px;font-weight:700;padding:3px 8px;color:#5b6472;background:transparent;border:none;cursor:pointer;font-family:inherit;letter-spacing:0;text-transform:none}
     .bt-seg-b.on{background:#22262e;color:#fff}
+    /* §btClrSlot · Clear on top of the routes pill · the pill keeps its width so nothing moves */
+    .bt-cntw{position:relative;display:inline-flex}
+    .bt-cntw>.bt-clear{position:absolute;inset:0;width:100%;padding:0;text-align:center}
+    .bt-cntw:has(>.bt-clear)>.bt-cnt{visibility:hidden}
     .bt-clear{font-size:9.5px;font-weight:700;color:#A32D2D;background:#fff;letter-spacing:0;text-transform:none;
       border:1px solid #E6C9C3;border-radius:6px;padding:3px 7px;cursor:pointer;font-family:inherit}
     /* §btFix · ต่อไปทริปจะเยอะขึ้น · ถ้าปล่อยให้การ์ดยืดตามจำนวนทริป หัวจะสูงขึ้น
