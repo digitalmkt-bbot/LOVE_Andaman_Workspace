@@ -803,10 +803,17 @@ function bookingV2RenderTab2(){
        <span class="n">${num}</span>${on?'<span class="x">&times;</span>':''}</button>`;
   /* ปุ่มโหมดยังกดได้ทุกกรณีเหมือนเดิม · ของเดิมไม่เคยล็อกไว้ตามการเลือกโปรแกรม */
   // §cityTourView · land trips never need a boat · hide the Boat pill on the City Tour page
+  /* §trOffByTrip · Transfer only bookings are on the Transfer / City Tour page · here only a chip that opens it */
+  const _btTr = (!_bkV2CityTourOnly && typeof bookingV2TransferDayCount==='function') ? bookingV2TransferDayCount(date, pierF) : null;
+  const _btTrChip = (_btTr && _btTr.n>0)
+    ? `<button class="bt-mc bt-trchip ${_btTr.un>0?'warn':'ok'}" style="--mc:#5B289A" onclick="bookingV2TransferOpenPage('${esc(date)}')" title="Open Booking – Transfer / City Tour">
+         <span class="tx"><span class="t">Transfer ${_btTr.n} ใบ &rarr;</span><span class="s">${_btTr.un>0?'ยังไม่จัดรถ':'จัดรถครบ'}</span></span>
+         <span class="n">${_btTr.un>0?_btTr.un:'&#10003;'}</span></button>` : '';
   const _btModes = `<div class="bt-c"><div class="bt-mrow">
       ${_btMode('Van', _unVanN>0?'not assigned':'all assigned', _unVanN>0?_unVanN:'&#10003;', _unVanN>0?'warn':'ok','#0F6E56',vanMode,'bookingV2ToggleVanMode()',false)}
       ${_bkV2CityTourOnly ? '' : _btMode('Boat',_unBoatN>0?'not assigned':'all assigned', _unBoatN>0?_unBoatN:'&#10003;', _unBoatN>0?'warn':'ok','#185FA5',boatMode,'bookingV2ToggleBoatMode()',false)}
       ${_btMode('Re-confirm',_unRcN>0?'not confirmed':'all confirmed', _unRcN>0?_unRcN:'&#10003;', _unRcN>0?'warn':'ok','#7A4A00',rcMode,'bookingV2ToggleReconfirmMode()',false)}
+      ${_btTrChip}
     </div></div>`;
   const _btSearch = `<div class="bt-c"><div class="bt-srow">
       <span class="bt-sbox"><span class="ic">&#128269;</span>
@@ -3707,6 +3714,7 @@ function bookingV2Tab2Style(){
     .bt-pair2>.bt-c{display:flex;flex-direction:column}
     .bt-pair2>.bt-c>.bt-lkl,.bt-pair2>.bt-c>.bt-ncb{flex:1 1 auto}
     .bt-mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:6px;padding:9px 10px 10px}
+    .bt-mrow:has(.bt-trchip){grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr) minmax(0,1.25fr)}   /* §trOffByTrip */
     .bt-mc{position:relative;border:1.5px solid #E4DEDA;border-radius:11px;padding:8px 9px 8px 12px;
       display:flex;align-items:center;gap:6px;background:#fff;overflow:hidden;--mc:#8a8078;
       cursor:pointer;font-family:inherit;text-align:left}

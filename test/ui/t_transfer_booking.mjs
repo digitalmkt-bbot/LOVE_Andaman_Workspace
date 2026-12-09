@@ -131,8 +131,18 @@ try{
   const edited=await api('GET','/v1/bookings/'+bk.opsId);
   assert.equal(edited.trips[1].transfer.notes,'Return flight changed');
   assert.equal(edited.trips[1].id,bk.trips[1].opsTripId);
+  // §trOffByTrip · the marine Booking page shows no Transfer table, only a chip that opens Booking – Transfer / City Tour
   await page.evaluate(day=>{
     _bkV2.detailId=null;_bkV2.tab='bytrip';_bkV2.filterDate=day;_bkV2CityTourOnly=false;
+    _bkV2.vanAssignMode=false;_bkV2.boatAssignMode=false;bookingV2Render();
+  },day);
+  await page.locator('.bt-trchip').waitFor({timeout:30000});
+  assert.equal(await page.locator('.t2-transfer-group').count(),0,'marine By trip has no Transfer table');
+  assert.match(await page.locator('.bt-trchip').innerText(),/Transfer 1 ใบ/);
+  await page.locator('.bt-trchip').click();
+  assert.equal(await page.evaluate(()=>_bkV2CityTourOnly),true,'chip opens the Transfer / City Tour page');
+  await page.evaluate(day=>{
+    _bkV2.detailId=null;_bkV2.tab='bytrip';_bkV2.filterDate=day;_bkV2CityTourOnly=true;
     _bkV2.vanAssignMode=true;_bkV2.boatAssignMode=false;bookingV2Render();
   },day);
   const assignments=page.getByLabel('Assign vehicle to journey',{exact:true});

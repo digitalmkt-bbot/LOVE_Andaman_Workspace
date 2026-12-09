@@ -319,6 +319,9 @@ function bookingV2TransferDay(retry){
 }
 function bookingV2TransferGroups(date,filters){
   const e=bookingV2TransferDay(),groups={};
+  /* §trOffByTrip (2026-12-09) · owner: Transfer only bookings live on "Booking – Transfer / City Tour" only.
+     The marine Booking page keeps no Transfer table (pax never mix with boat trips); it shows a chip instead (bookingV2TransferDayCount). */
+  if(typeof _bkV2CityTourOnly!=='undefined'&&!_bkV2CityTourOnly)return groups;
   if(_bkV2.boatAssignMode||!e?.data)return groups;
   (e.data.bookings||[]).forEach(b=>{
     const bk=SB_BOOKINGS.find(x=>x.opsId===b.id);
@@ -335,6 +338,24 @@ function bookingV2TransferGroups(date,filters){
     });
   });
   return groups;
+}
+/* §trOffByTrip · what the marine By trip chip says: bookings with a journey on this day, and live journeys without a vehicle */
+function bookingV2TransferDayCount(date,pierF){
+  const e=bookingV2TransferDay(),out={n:0,un:0,ready:!!e?.data};
+  if(!e?.data)return out;
+  const dead=['cancelled','rejected','cancelled_weather'];
+  (e.data.bookings||[]).forEach(b=>{
+    const ts=(b.trips||[]).filter(t=>t.service_date===date&&(typeof laRouteIdOk!=='function'||laRouteIdOk(t.route_id))
+      &&(!pierF||pierF==='all'||ROUTES.find(r=>r.id===t.route_id)?.pier===pierF));
+    if(!ts.length||dead.includes(b.status))return;
+    out.n++;
+    if(['quote','draft','completed'].includes(b.status))return;
+    ts.forEach(t=>{if(!t.operations?.van_parts?.[0]?.group?.van_id)out.un++;});
+  });
+  return out;
+}
+function bookingV2TransferOpenPage(date){
+  if(typeof laOpenBooking==='function')laOpenBooking({citytour:true,tab:'bytrip',date,route:null});
 }
 // Use the existing By-trip bands, columns and scroll container, not a second day table.
 // Dispatch always addresses a stable trip ID, never booking+date.
