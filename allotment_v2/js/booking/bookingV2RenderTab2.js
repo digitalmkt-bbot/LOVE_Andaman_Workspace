@@ -3718,6 +3718,12 @@ function bookingV2Tab2Style(){
     .bt-pair2>.bt-c>.bt-lkl,.bt-pair2>.bt-c>.bt-ncb{flex:1 1 auto}
     .bt-mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:6px;padding:9px 10px 10px}
     .bt-mrow:has(.bt-trchip){grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr) minmax(0,1.25fr)}   /* §trOffByTrip */
+    /* §trChipSunday · owner 2026-12-09: Transfer card in the Andaman Sunday logo gradient, same as the Transfer only form (§trSunday) */
+    .bt-mc.bt-trchip{background:linear-gradient(110deg,#F16E30 0%,#F4923A 35%,#F6B53C 70%,#F8DA3F 100%) !important;border-color:#F16E30 !important}
+    .bt-mc.bt-trchip::before{display:none}
+    .bt-mc.bt-trchip .t,.bt-mc.bt-trchip .s,.bt-mc.bt-trchip .n{color:#fff !important;text-shadow:0 1px 2px rgba(120,50,0,.4)}
+    .bt-mc.bt-trchip .n{background:rgba(255,255,255,.22) !important}
+    .bt-mc.bt-trchip:hover{filter:brightness(1.05)}
     .bt-mc{position:relative;border:1.5px solid #E4DEDA;border-radius:11px;padding:8px 9px 8px 12px;
       display:flex;align-items:center;gap:6px;background:#fff;overflow:hidden;--mc:#8a8078;
       cursor:pointer;font-family:inherit;text-align:left}
