@@ -11067,6 +11067,11 @@ function renderVanJobs(){
     +'#vjo-listwrap .vj-t tr.vj-row.sel>td:not(:first-child){background:#EAF2FD}'
     +'#vjo-listwrap .vj-t tr.vj-gap td{height:12px;padding:0;background:#F6F8FB;border-top:1px solid #E3E8EF;border-bottom:1px solid #E3E8EF}'
     +'#vjo-listwrap .vj-t tr.vj-trh td{padding:9px 14px 9px 16px;box-shadow:inset 6px 0 0 var(--tc,#000F4C)}'
+    +'#vjo-listwrap .vj-t tr.vj-zh td{padding:6px 14px 6px 16px;background:#F8FAFD;border-bottom:1px solid #EDF0F4;border-top:1px solid #EDF0F4}'
+    +'#vjo-listwrap .vj-zh .z{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;border-radius:999px;padding:3px 11px;background:#E8EDF6;color:#000F4C}'
+    +'#vjo-listwrap .vj-zh .z.pk{background:#000F4C;color:#fff}#vjo-listwrap .vj-zh .z.kl{background:#00BCDF;color:#000F4C}#vjo-listwrap .vj-zh .z.rn{background:#006595;color:#fff}'
+    +'#vjo-listwrap .vj-zh em{font-style:normal;font-size:11.5px;font-weight:600;color:#7A8094;margin-left:9px}'
+    +'#vjo-listwrap.pv .vj-zh em{display:none}#vjo-listwrap.pv .vj-t tr.vj-zh td{padding:4px 8px}'
     +'#vjo-listwrap .vj-trt{font-size:14.5px;font-weight:800;white-space:nowrap}'
     +'#vjo-listwrap .vj-trt em{font-style:normal;font-size:12px;font-weight:600;margin-left:4px}'
     +'#vjo-listwrap .vj-dep{font-size:11px;font-weight:800;background:#fff;border-radius:999px;padding:2px 9px;margin-left:8px;font-variant-numeric:tabular-nums}'
@@ -11163,8 +11168,13 @@ function renderVanJobs(){
     /* §vjOrder · เดิมเรียงตามจำนวนคันมาก→น้อย · โปรแกรมที่เรือออก 06:30 เลยไปอยู่ล่างสุด
        ทั้งที่เป็นคันที่ต้องออกจากอู่ก่อนใคร · เรียงตามเวลาเรือออกแทน */
     _rOrder.sort(_rtCmp);
-    let _gi=0;
-    return _rOrder.map(r=>{ const gj=_byR[r]; const rpax=gj.reduce((s,j)=>s+((j.out?j.out.pax:0)||(j.ret?j.ret.pax:0)||0),0); const _dp=_rtDep(r); const _T=_vjTint(_vjRCol(r)); const hd=(_rOrder.indexOf(r)>0?`<tr class="vj-gap"><td colspan="9"></td></tr>`:'')+`<tr class="vj-trh"><td colspan="9" style="--tc:${_T.bar||_vjRCol(r)};background:${_T.bg}"><span class="vj-trt" style="color:${_T.ink}">${e(rName(r)||'ไม่ระบุเส้นทาง')}</span>${_dp!=='99:99'?`<span class="vj-dep" title="เวลาเรือออก · ใช้เรียงลำดับโปรแกรมในหน้านี้" style="color:${_T.ink}">เรือออก ${e(_dp)}</span>`:''}<span class="vj-trt"><em style="color:${_T.dim||_T.ink}">&middot; ${gj.length} คัน &middot; ${rpax} pax</em></span></td></tr>`; return hd+gj.map(j=>_rowFn(j,_gi++)).join(''); }).join('');
+    let _gi=0; const _zO=z=>(typeof bookingV2ZoneOrder==='function')?bookingV2ZoneOrder(z):9;
+    return _rOrder.map(r=>{ const gj=_byR[r]; const rpax=gj.reduce((s,j)=>s+((j.out?j.out.pax:0)||(j.ret?j.ret.pax:0)||0),0); const _dp=_rtDep(r); const _T=_vjTint(_vjRCol(r)); const hd=(_rOrder.indexOf(r)>0?`<tr class="vj-gap"><td colspan="9"></td></tr>`:'')+`<tr class="vj-trh"><td colspan="9" style="--tc:${_T.bar||_vjRCol(r)};background:${_T.bg}"><span class="vj-trt" style="color:${_T.ink}">${e(rName(r)||'ไม่ระบุเส้นทาง')}</span>${_dp!=='99:99'?`<span class="vj-dep" title="เวลาเรือออก · ใช้เรียงลำดับโปรแกรมในหน้านี้" style="color:${_T.ink}">เรือออก ${e(_dp)}</span>`:''}<span class="vj-trt"><em style="color:${_T.dim||_T.ink}">&middot; ${gj.length} คัน &middot; ${rpax} pax</em></span></td></tr>`; /* §vjZone (2026-12-09) · owner: "รายละเอียดด้านในฝั่งขวา แยก Phuket Khaolak ให้ด้วย" · ในโปรแกรมเดียวกันแยกหัวย่อยตามโซนรับ ลำดับในโซนคงเดิม */
+      const _zK=j=>{ const zs=Object.keys(Object.assign({},(j.out&&j.out.zones)||{},(j.ret&&j.ret.zones)||{})); if(!zs.length) return ''; return zs.slice().sort((x,y)=>_zO(x)-_zO(y))[0]; };
+      const _zG={}, _zL=[]; gj.forEach(j=>{ const k=_zK(j); if(!_zG[k]){ _zG[k]=[]; _zL.push(k); } _zG[k].push(j); });
+      _zL.sort((x,y)=>(x===''?9:_zO(x))-(y===''?9:_zO(y)));
+      return hd+_zL.map(k=>{ const zj=_zG[k]; const zp=zj.reduce((s,j)=>s+((j.out?j.out.pax:0)||(j.ret?j.ret.pax:0)||0),0); const zc=k==='KL'?'kl':(k==='PK'?'pk':(k==='RN'?'rn':'nz'));
+        return `<tr class="vj-zh"><td colspan="9"><span class="z ${zc}">${e(k?zoneLbl(k):'ไม่ระบุโซน')}</span><em>${zj.length} คัน &middot; ${zp} pax</em></td></tr>`+zj.map(j=>_rowFn(j,_gi++)).join(''); }).join(''); }).join('');
   })()+`</tbody>
     </table>
   </div></div>` : `<div class="vj-empty">${allIds.length?'ไม่มีรถตรงกับฟิลเตอร์ที่เลือก':'ยังไม่มีรถที่จัดในวันนี้'}<div style="font-size:11.5px;margin-top:6px;color:#bbb">${allIds.length?'ลองเปลี่ยนฟิลเตอร์ เจ้าของรถ / เส้นทาง':'ไปจัดรถที่ Booking → By trip date → Van Assign (ติ๊กแถว → จับกลุ่ม → เลือกรถ)'}</div></div>`;
@@ -11183,6 +11193,8 @@ function renderVanJobs(){
   const _vjRKeys=Object.keys(_vjByR).sort(_rtCmp);
   /* §vjPier (2026-12-09) · owner: "เส้นทางฝั่งซ้าย แยกท่าเรือ" · หัวท่าเรือคั่น เรียงท่าตามลำดับกลาง (laPierRank) ในท่าเรียงตามเวลาเรือออก */
   const _vjPierOf=r=>String((((typeof getRoute==='function'?getRoute(r):null)||{}).pier)||'other');
+  /* §vjPierCI (2026-12-09) · owner: "ทับละมุ พันวา ใช้สี แยกตาม CI" · ชุดเดียวกับ TS_HEAD_COL: ทับละมุ = ฟ้า CI ตัวอักษรกรมท่า · พันวา = กรมท่า CI ตัวอักษรขาว */
+  const _vjPierCI=p=>{ const H=(typeof TS_HEAD_COL!=='undefined'&&TS_HEAD_COL)?(TS_HEAD_COL[p]||TS_HEAD_COL.other):null; return H?{bg:H.bg,ink:H.ink==='dark'?'#000F4C':'#fff'}:{bg:'#000F4C',ink:'#fff'}; };
   const _vjPierNm=p=>((typeof laPierName==='function')?laPierName(p):p);
   const _vjPiers=(function(){ const s={}; _vjRKeys.forEach(r=>{ s[_vjPierOf(r)]=1; }); return Object.keys(s).sort((x,y)=>((typeof laPierRank==='function')?(laPierRank(x)-laPierRank(y)):0)||String(x).localeCompare(String(y))); })();
   const _vjTotN=_vjRKeys.reduce((s,r)=>s+_vjByR[r].n,0), _vjTotSent=_vjRKeys.reduce((s,r)=>s+_vjByR[r].sent,0);
@@ -11192,7 +11204,7 @@ function renderVanJobs(){
     +`<span class="vj-lin${fin?' ok':(R.sent?' pt':'')}" title="ส่งคนขับแล้ว ${R.sent} จาก ${R.n} ใบ">${fin?'✓ ':''}${R.sent}/${R.n}</span></button>`; };
   const vjList=`<div class="vj-list" id="vj-list"><div class="vj-lih"><span>PROGRAMME<b>${_vjRKeys.length}</b></span><button class="vj-liall${_vanJobsRoute==='all'?' on':''}" onclick="vanJobsSetRoute('all')">ดูทั้งหมด</button></div>`
     +`<div class="vj-lipg" title="ส่งคนขับแล้ว ${_vjTotSent} จาก ${_vjTotN} ใบ"><i style="width:${_vjTotN?Math.round(_vjTotSent*100/_vjTotN):0}%"></i></div>`
-    +(_vjRKeys.length?_vjPiers.map(p=>{ const rs=_vjRKeys.filter(r=>_vjPierOf(r)===p); const n=rs.reduce((s,r)=>s+_vjByR[r].n,0), px=rs.reduce((s,r)=>s+_vjByR[r].pax,0); return `<div class="vj-lib"><span>${e(_vjPierNm(p))}</span><b>${rs.length}</b><i>${n} คัน · ${px} pax</i></div>`+rs.map(_vjLi).join(''); }).join(''):'<div style="padding:18px;text-align:center;color:#8A8880;font-size:12px">ยังไม่มีใบงานวันนี้</div>')+`</div>`;
+    +(_vjRKeys.length?_vjPiers.map(p=>{ const rs=_vjRKeys.filter(r=>_vjPierOf(r)===p); const n=rs.reduce((s,r)=>s+_vjByR[r].n,0), px=rs.reduce((s,r)=>s+_vjByR[r].pax,0); const pc=_vjPierCI(p); return `<div class="vj-lib" style="background:${pc.bg};color:${pc.ink}"><span>${e(_vjPierNm(p))}</span><b>${rs.length}</b><i>${n} คัน · ${px} pax</i></div>`+rs.map(_vjLi).join(''); }).join(''):'<div style="padding:18px;text-align:center;color:#8A8880;font-size:12px">ยังไม่มีใบงานวันนี้</div>')+`</div>`;
   const _vjGo=`nav(document.querySelector('[data-view=booking]'))`;
   const headerFull=`<div class="vj-chrome rc-chrome">
     <div class="vj-top">
