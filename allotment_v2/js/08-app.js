@@ -39585,13 +39585,19 @@ function btBrandFit(){
   try{
     var hd = document.querySelector('#view-booking .bt-hdtop'); if(!hd) return;
     var br = hd.querySelector('.bt-brand'); if(!br) return;
-    br.classList.remove('bt-brand-off');
-    var a = br.getBoundingClientRect(); if(!a.width) return;
-    var hit = [].slice.call(hd.children).some(function(el){
-      if(el === br || !el.getBoundingClientRect) return false;
-      var b = el.getBoundingClientRect(); if(!b.width) return false;
-      return a.left < b.right + 6 && b.left < a.right + 6 && a.top < b.bottom && b.top < a.bottom;
-    });
+    br.classList.remove('bt-brand-off'); br.classList.remove('bt-brand-short');
+    var hits = function(){
+      var a = br.getBoundingClientRect(); if(!a.width) return false;
+      return [].slice.call(hd.children).some(function(el){
+        if(el === br || !el.getBoundingClientRect) return false;
+        var b = el.getBoundingClientRect(); if(!b.width) return false;
+        return a.left < b.right + 6 && b.left < a.right + 6 && a.top < b.bottom && b.top < a.bottom;
+      });
+    };
+    if(!br.getBoundingClientRect().width) return;
+    var hit = hits();
+    /* §trTitle · Transfer page: too wide for LOVE ANDAMAN · TRANSFER → show TRANSFER alone before hiding the title */
+    if(hit && br.classList.contains('bt-brand-tr')){ br.classList.add('bt-brand-short'); hit = hits(); }
     if(hit) br.classList.add('bt-brand-off');
   }catch(_){ }
 }
