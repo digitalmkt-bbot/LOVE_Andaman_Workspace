@@ -1221,3 +1221,30 @@ html[data-sb-theme="dark"] .sb-menu-search button{ background:rgba(255,255,255,.
   display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-height:1.15; overflow-wrap:anywhere; }
 .sidebar:not(.sb-collapsed) .sb-profile > .sb-lang{ margin-left:43px; }
 .sidebar:not(.sb-collapsed) .sb-profile > .sb-toggle{ margin-left:auto; }
+
+/* ==== transfer-booking-form ==== */
+/* Keep transfer fields in their grid tracks; labels and controls are siblings like the normal form. */
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-topbar{
+  display:flex;flex-wrap:wrap;margin-right:0;min-width:0;gap:14px;
+}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-title{
+  color:#fff;margin:0;min-width:0;font-size:22px;line-height:1.35;overflow-wrap:anywhere;
+}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-back{
+  flex:0 0 auto;width:auto;min-width:0;
+}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form > fieldset{
+  width:100%;max-width:100%;margin:0;box-sizing:border-box;
+}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));align-items:start;gap:18px 20px;
+}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-field{
+  min-width:0;max-width:100%;
+}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-field > label{
+  display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-input{
+  width:100%;min-width:0;max-width:100%;box-sizing:border-box;
+}

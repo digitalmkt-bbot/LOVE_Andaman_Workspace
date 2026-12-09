@@ -26,7 +26,7 @@ try{
     const r=await fetch(base+url,{method,headers:{authorization:'Bearer '+token,'content-type':'application/json'},...(payload?{body:JSON.stringify(payload)}:{})});
     const j=await r.json();assert.ok(r.ok,JSON.stringify(j));return j;
   };
-  const route=(await api('POST','/v1/routes',{name:'Airport Transfer UI',kind:'land',family_id:'transfer'})).route;
+  const route=(await api('POST','/v1/routes',{name:'Airport Transfer UI · International arrivals, Phuket Airport → Hotels across Phuket and Khao Lak',kind:'land',family_id:'transfer'})).route;
   const dt=new Date();dt.setDate(dt.getDate()+1);
   const day=[dt.getFullYear(),String(dt.getMonth()+1).padStart(2,'0'),String(dt.getDate()).padStart(2,'0')].join('-');
   const van=await api('POST','/operations/vans',{name:'Transfer UI Van',capacity:10});
@@ -66,6 +66,26 @@ try{
   await page.getByLabel('Drop-off location / address *',{exact:true}).fill('Hotel UI');
   await page.getByLabel('Adults',{exact:true}).fill('2');
   await page.getByLabel('Agreed total · THB',{exact:true}).fill('1800');
+  // Regression: labels must not wrap controls, and long options/native date inputs must fit every grid track.
+  for(const width of [1502,1024,768,390,320]){
+    await page.setViewportSize({width,height:1000});
+    const layout=await page.evaluate(()=>{
+      const form=document.querySelector('.bkv2-transfer-form'),bounds=form.getBoundingClientRect();
+      const problems=[];
+      for(const control of form.querySelectorAll('.bkv2-nb-field > input,.bkv2-nb-field > select')){
+        const label=control.labels?.[0],field=control.parentElement,card=control.closest('.bkv2-nb-sec');
+        const c=control.getBoundingClientRect(),f=field.getBoundingClientRect(),s=card.getBoundingClientRect(),l=label?.getBoundingClientRect();
+        if(!label||label.contains(control)||l.bottom>c.top+1)problems.push(control.id+': label is not above the control');
+        if(c.left<f.left-1||c.right>f.right+1||c.right>s.right+1||c.left<s.left-1)problems.push(control.id+': control overflows its field/card');
+        if(c.right>bounds.right+1||c.left<bounds.left-1)problems.push(control.id+': control overflows the form');
+      }
+      const title=form.querySelector('.bkv2-transfer-title');
+      return {problems,color:getComputedStyle(title).color};
+    });
+    assert.deepEqual(layout.problems,[],`transfer layout at ${width}px`);
+    assert.equal(layout.color,'rgb(255, 255, 255)',`white transfer header at ${width}px`);
+  }
+  await page.setViewportSize({width:1440,height:1000});
   // Switching preserves both drafts and shared guest identity.
   await page.getByRole('button',{name:'Normal booking',exact:true}).click();
   await page.getByRole('button',{name:'Transfer only',exact:true}).click();
