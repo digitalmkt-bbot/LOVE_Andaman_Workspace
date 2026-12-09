@@ -8474,7 +8474,8 @@ function vanReturnPool(date, routeId, zone){
 }
 // Van Job Order · bilingual (EN/TH) printable sheet for one vehicle on a date
 // ── Van Job Orders · dedicated sidebar page (nav: vanjobs · under Transfer Fleet) ──
-let _vanJobsDate = (typeof bookingV2LocalYMD==='function') ? bookingV2LocalYMD(new Date()) : new Date().toISOString().slice(0,10);
+/* §vjTomorrow (2026-12-09) · owner: "ขอ Default เป็นวันถัดไป" · ทีมจัดรถ/ส่งใบงานล่วงหน้า 1 วัน · เปิดหน้ามา = พรุ่งนี้ · ปุ่ม Today ยังไปวันนี้ */
+let _vanJobsDate = (function(){ const d=new Date(); d.setDate(d.getDate()+1); return (typeof bookingV2LocalYMD==='function') ? bookingV2LocalYMD(d) : d.toISOString().slice(0,10); })();
 let _vanJobsOwner='all';   // all | company | partner
 let _vanJobsRoute='all';   // all | routeId
 // User-typed Thai label per PICKUP LOCATION name (reusable · shown under the hotel in the job order) · persisted
