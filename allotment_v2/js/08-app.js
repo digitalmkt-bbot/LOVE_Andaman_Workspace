@@ -11045,14 +11045,14 @@ function renderVanJobs(){
     +'#vjo-listwrap .vj-tab.ok{background:#D8F4E8;color:#0C6B47;border-color:#9FDDC2}#vjo-listwrap .vj-tab.ok:hover{background:#C6EEDC}#vjo-listwrap .vj-tab.ok.on{background:#0C8A5B;color:#fff;border-color:#0C8A5B}#vjo-listwrap .vj-tab.ok.on b{color:#fff}'
     +'#vjo-listwrap .vj-flt .vj-sp{margin-left:auto;font-size:11px;font-weight:600;color:#7A8094}'
     /* §vjAlBox (2026-12-09) · owner: "กล่องเตือน แบ่งเป็นกล่องๆ เตือนเรียงกัน" · เตือนละกล่อง วางเรียงข้างกัน รายการข้างในบรรทัดละเรื่อง */
-    +'#vjo-listwrap .vj-als{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;align-items:center}'
-    +'#vjo-listwrap .vj-al{display:inline-flex;align-items:center;gap:7px;height:30px;border-radius:9px;padding:0 9px 0 10px;font-size:12px;border:1px solid transparent;border-left-width:4px;background:#fff;min-width:0;cursor:pointer;white-space:nowrap;user-select:none}'
+    +'#vjo-listwrap .vj-als{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-left:auto}'
+    +'#vjo-listwrap .vj-al{display:inline-flex;align-items:center;gap:7px;height:28px;border-radius:9px;padding:0 9px 0 10px;font-size:12px;border:1px solid transparent;border-left-width:4px;background:#fff;min-width:0;cursor:pointer;white-space:nowrap;user-select:none}'
     +'#vjo-listwrap .vj-al:hover,#vjo-listwrap .vj-al.on{box-shadow:0 4px 12px -6px rgba(0,15,76,.35)}'
     +'#vjo-listwrap .vj-al .k{font-size:11.5px;font-weight:700}'
     +'#vjo-listwrap .vj-al .n{font-size:12.5px;font-weight:800}'
     +'#vjo-listwrap .vj-al button{border:none;border-radius:999px;padding:3px 11px;font-size:10.5px;font-weight:700;color:#fff;white-space:nowrap}'
     +'#vjo-listwrap .vj-al .c{font-style:normal;font-size:10px;opacity:.6;transition:transform .12s}#vjo-listwrap .vj-al.on .c{transform:rotate(180deg);opacity:1}'
-    +'#vjo-listwrap .vj-als.x{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;align-items:stretch;margin-bottom:12px}'
+    +'#vjo-listwrap .vj-als.x{margin-left:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;align-items:stretch;margin-bottom:12px}'
     +'#vjo-listwrap .vj-al.vj-bx{display:flex;flex-direction:column;align-items:stretch;gap:7px;height:auto;border-radius:12px;padding:10px 13px 11px;border-left-width:5px;box-shadow:0 6px 18px -10px rgba(0,15,76,.18);white-space:normal;cursor:default}'
     +'#vjo-listwrap .vj-bx .h{display:flex;align-items:center;gap:8px;cursor:pointer}'
     +'#vjo-listwrap .vj-bx .k{font-size:10.5px;font-weight:800;letter-spacing:.06em;white-space:nowrap}'
@@ -11294,6 +11294,9 @@ function renderVanJobs(){
   if(unRet>0) _vjAls.push({k:'y',lbl:'↩ ต้องจัดรถกลับ',n:unRet+' booking',btn:'จัดรถกลับ',items:unRetList.map(x=>`<div class="i"><span>${e(x.name)}</span><b>→ ${e(x.drop)}</b></div>`).join(''),foot:'เลือกรถกลับที่ By trip date (Van Assign)'});
   if(selfWarn.length) _vjAls.push({k:'p',lbl:'🚶 เช็ค self-arrive',n:selfWarn.length+' booking',items:selfWarn.map(x=>`<div class="i"><span>${e(x.vc)}</span><b>${e(x.hotel||'')}</b></div>`).join(''),foot:`ติ๊ก "ลูกค้ามาเอง (self-arrive)" แต่${selfWarn.some(x=>x.hasVan)?'จัดรถไว้แล้ว / ':''}อยู่โซนรับส่ง — <b>ไม่ขึ้นในใบงานขาไป</b> · เช็คว่าติ๊กผิดหรือไม่`});
   if(_vjTmTodoN>0) _vjAls.push({k:'b',lbl:'📤 ยังไม่ส่งใบงานให้ทีมรถ',n:_vjTmTodoN+' ใบ',items:_vjTmTodo.map(t=>`<div class="i${_vanJobsTeam===t.k?' on':''}" onclick="vanJobsSetTeamIdx(${_vjTmIdx(t.k)})" title="กดเพื่อดูเฉพาะใบงานของทีมนี้"><span>${e(t.lbl)}</span><b>ส่งแล้ว ${t.sent}/${t.n}</b></div>`).join(''),foot:'กดชื่อทีมเพื่อกรอง แล้วกด "ดาวน์โหลดใบงาน" ได้ครบทั้งทีม · ส่งแล้วติ๊ก "ส่งคนขับ"'});
+  /* §vjAlRow (2026-12-09) · owner: "เอาแถบเตือนไปอยู่กับแถวของรถ เพื่อให้รายละเอียดกับฝั่งซ้ายตรงกัน" · ยุบ = อยู่ท้ายแถวตัวกรองรถ · กาง = กล่องเต็มแถวใต้ตัวกรอง · ตารางขวาเริ่มระดับเดียวกับรายการซ้าย */
+  const _vjAlStrip=(_vjAls.length&&!_vjAlOpen)?`<span class="vj-als">${_vjAls.map(a=>`<div class="vj-al ${a.k}" onclick="vanJobsAlToggle()" title="กดเพื่อกางรายละเอียด"><span class="k">${a.lbl}</span><b class="n">${a.n}</b>${a.btn?`<button onclick="event.stopPropagation();${_vjGo}">${a.btn}</button>`:''}<i class="c">&#9662;</i></div>`).join('')}</span>`:'';
+  const _vjAlBoxes=(_vjAls.length&&_vjAlOpen)?`<div class="vj-als x">${_vjAls.map(a=>`<div class="vj-al vj-bx ${a.k}"><div class="h" onclick="vanJobsAlToggle()" title="กดเพื่อยุบกล่องเตือน"><span class="k">${a.lbl}</span><b class="n">${a.n}</b>${a.btn?`<button onclick="event.stopPropagation();${_vjGo}">${a.btn}</button>`:''}<i class="c">&#9662;</i></div><div class="m">${a.items}</div><div class="f">${a.foot}</div></div>`).join('')}</div>`:'';
   const headerFull=`<div class="vj-chrome rc-chrome">
     <div class="vj-top">
       <span class="vj-dbar">
@@ -11319,12 +11322,9 @@ function renderVanJobs(){
       <span class="vj-dv"></span>
       <span class="vj-fl">ทีมรถ</span>
       ${_vjTmTabs}
+      ${_vjAlStrip}
     </div>
-  </div>`;
-  /* §vjAlRight (2026-12-09) · owner: "ย้ายอันนี้ไปฝั่งขวาดีกว่า" · แถบเตือนอยู่เหนือตารางฝั่งขวา · รายการโปรแกรมฝั่งซ้ายชิดบน */
-  const _vjAlHtml=`${_vjAls.length?(_vjAlOpen
-    ?`<div class="vj-als x">${_vjAls.map(a=>`<div class="vj-al vj-bx ${a.k}"><div class="h" onclick="vanJobsAlToggle()" title="กดเพื่อยุบกล่องเตือน"><span class="k">${a.lbl}</span><b class="n">${a.n}</b>${a.btn?`<button onclick="event.stopPropagation();${_vjGo}">${a.btn}</button>`:''}<i class="c">&#9662;</i></div><div class="m">${a.items}</div><div class="f">${a.foot}</div></div>`).join('')}</div>`
-    :`<div class="vj-als">${_vjAls.map(a=>`<div class="vj-al ${a.k}" onclick="vanJobsAlToggle()" title="กดเพื่อกางรายละเอียด"><span class="k">${a.lbl}</span><b class="n">${a.n}</b>${a.btn?`<button onclick="event.stopPropagation();${_vjGo}">${a.btn}</button>`:''}<i class="c">&#9662;</i></div>`).join('')}</div>`):''}`;
+  </div>${_vjAlBoxes}`;
   const _pvKey=_vanJobsPreview?String(_vanJobsPreview).split('|')[0]:null;   // "van~route"
   const _pvVid=_pvKey?_pvKey.split('~')[0]:null;
   const _pvRoute=_pvKey?(_pvKey.split('~')[1]||''):'';
@@ -11334,7 +11334,7 @@ function renderVanJobs(){
   const _pvRouteNm=_pvRoute?(((typeof getRoute==='function'?getRoute(_pvRoute):null)||{}).name||_pvRoute):'';
   host.innerHTML = `${vjCss}<div id="vjo-listwrap"${_vanJobsPreview?' class="pv"':''} style="${_vanJobsPreview?('max-width:none;margin-right:'+(vjPrevW()+20)+'px'):''};transition:margin .15s">
     ${headerFull}
-    <div class="vj-two">${vjList}<div class="vj-det">${_vjAlHtml}${cards}</div></div>
+    <div class="vj-two">${vjList}<div class="vj-det">${cards}</div></div>
   </div>${_vanJobsPreview?`
   <div id="vjo-drawer" style="position:fixed;top:0;right:0;bottom:0;width:${vjPrevW()}px;background:#fff;z-index:601;box-shadow:-12px 0 44px -14px rgba(0,0,0,.28);border-left:1px solid #e3e6e1;display:flex;flex-direction:column"><div id="vjo-resize" onmousedown="vjResizeStart(event)" title="ลากเพื่อขยาย/ย่อ" style="position:absolute;left:0;top:0;bottom:0;width:9px;cursor:col-resize;z-index:3;background:transparent" onmouseover="this.style.background='#cfe0ef'" onmouseout="this.style.background='transparent'"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:2px solid #000F4C;flex:none;font-family:Inter,system-ui,sans-serif">
