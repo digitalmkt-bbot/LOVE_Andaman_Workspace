@@ -31171,7 +31171,10 @@ function vanJobsSaveImage(date, vanId, routeId, leg, grp){
   var _cp=window._vjImgCopy||null; window._vjImgCopy=null;   /* §vjCopy · มีคนรอรูปไปลงคลิปบอร์ด → ส่งรูปให้ ไม่ดาวน์โหลด */
   _vjEnsureH2C(function(){
     var _pg=document.getElementById('vjo-page');
-    var _sw=Math.max(1360, Math.min(2000, (_pg&&_pg.clientWidth)||1360));   // capture at the width you actually see
+    /* §vjBulkW (2026-12-09) · user: "ใบงานที่ Download แบบกรุ๊ป ถูกบีบ ชื่อบางอันถูกบีบเป็น 2 บรรทัด"
+       ดาวน์โหลดทั้งทีมไม่ได้เปิดใบงานไว้ → เดิมตกไปที่ 1360px แคบกว่าที่เห็นตอนเปิดดู · ใช้ความกว้างเดียวกับช่องดูใบงานของเครื่องนี้ (อย่างน้อย 1500) */
+    var _dw=0; try{ if(!_pg && typeof vjPrevW==='function') _dw=Math.max(1500, vjPrevW()-28); }catch(_){}
+    var _sw=Math.max(1360, Math.min(2000, (_pg&&_pg.clientWidth)||_dw||1360));   // capture at the width you actually see
     var _hw=_sw+64;                                                          // + 32px margin each side
     var host=document.createElement('div'); host.id='vj-imghost';
     host.style.cssText='position:fixed;left:-99999px;top:0;width:'+_hw+'px;background:#fff;box-sizing:border-box;z-index:-1';
