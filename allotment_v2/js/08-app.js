@@ -53847,6 +53847,11 @@ function renderDocCheck(){
   const _mn=document.querySelector('main'); const _scMn=_mn?_mn.scrollTop:0, _scW=window.scrollY||0;
   const _pL=document.getElementById('dc-panel-left'), _pR=document.getElementById('dc-panel-docs');
   const _scL=_pL?_pL.scrollTop:0, _scR=_pR?_pR.scrollTop:0;
+  /* §dcNoFlicker · ติ๊กหรือ OCR เสร็จแล้ววาดหน้าใหม่ทั้งหน้า ทำให้ popup เล่นแอนิเมชันเปิดซ้ำและรูปเอกสารโหลดใหม่ = กระพริบ
+     ถ้า popup ของใบเดิมยังเปิดอยู่: ไม่เล่นแอนิเมชันซ้ำ และย้ายรูปที่โหลดเสร็จแล้วตัวเดิมกลับเข้าไปแทนรูปใหม่ */
+  let _prevBk=null; const _oldImgs={};
+  try{ const _od=host.querySelector('.dcd'); _prevBk=_od?_od.getAttribute('data-bk'):null;
+    if(_prevBk) host.querySelectorAll('.dcd-imw[data-att]').forEach(w=>{ const im=w.querySelector('img'); if(im&&im.complete&&im.naturalWidth) _oldImgs[w.getAttribute('data-att')]=im; }); }catch(_){}
   const _restoreScroll=()=>{ try{ if(_mn&&_scMn) _mn.scrollTop=_scMn; if(_scW) window.scrollTo(0,_scW);
     const l=document.getElementById('dc-panel-left'); if(l&&_scL) l.scrollTop=_scL;
     const r=document.getElementById('dc-panel-docs'); if(r&&_scR) r.scrollTop=_scR; }catch(_){} };
@@ -54092,6 +54097,10 @@ function renderDocCheck(){
     +`</div>`;
   const drawer = _docCheck.openId ? _docCheckDrawer(_docCheck.openId, e, rName) : '';
   host.innerHTML = `${css}<div>${header}<div class="dc-two">${list}<div class="dc-det">${table}</div></div></div>${drawer}`;
+  if(_prevBk && _docCheck.openId && String(_prevBk)===String(_docCheck.openId)){ try{   /* §dcNoFlicker */
+    const _nd=host.querySelector('.dcd'); if(_nd) _nd.style.animation='none';
+    host.querySelectorAll('.dcd-imw[data-att]').forEach(w=>{ const o=_oldImgs[w.getAttribute('data-att')], n=w.querySelector('img'); if(o&&n&&o!==n) w.replaceChild(o,n); });
+  }catch(_){} }
   if(typeof rcSyncSticky==='function') rcSyncSticky(host);   /* §dcLayout · วัด --rc-top / --rc-hd ชุดเดียวกับ Re-Confirm (แถบบนมี class rc-chrome ให้ตัววัดหาเจอ) */
   _restoreScroll(); requestAnimationFrame(_restoreScroll);   // keep reading position across re-render
   if(_docCheck.openId) _docHlDraw();   /* §dcHl */
@@ -54291,7 +54300,7 @@ function _docCheckDrawer(bkId, e, rName){
     +'#doccheck-host .dcd-nofile{padding:48px;text-align:center;color:#8A8880;font-size:13px;border:1px dashed #C9D2DF;border-radius:12px;background:#fff}'
     +'</style>';
   return `${css}<div onclick="docCheckClose()" style="position:fixed;inset:0;background:rgba(0,15,76,.45);backdrop-filter:blur(2px);z-index:600"></div>
-    <div class="dcd">
+    <div class="dcd" data-bk="${e(bkId)}">
     <div class="dcd-hd">
       <div class="dcd-hn"><span class="k">Voucher</span>
         <span class="v"><b>${e(b.voucherRef||b.code||b.id)}</b><span class="dcd-pill" style="background:${bd.bg};color:${bd.c}">${bd.t}</span></span></div>
