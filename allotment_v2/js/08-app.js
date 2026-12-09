@@ -53004,7 +53004,8 @@ function _bkV2DownscaleImage(file,maxDim,cb){ try{ const img=new Image(); const 
 document.addEventListener('paste', function(e){ try{ if(typeof _bkV2==='undefined'||!_bkV2||!_bkV2.newBooking) return; if(!document.getElementById('bkv2-attach-sec')) return; const items=(e.clipboardData&&e.clipboardData.items)||[]; for(let i=0;i<items.length;i++){ const it=items[i]; if(it.type&&it.type.indexOf('image')===0){ const f=it.getAsFile(); if(f){ e.preventDefault(); bookingV2AttachUpload(f,'paste'); } } } }catch(_){}; });
 
 // ════════ Document Check (sidebar · verify B2B/agent bookings against attached documents) ════════
-const _docCheck = { date: (typeof TODAY_STR!=='undefined'?TODAY_STR:new Date().toISOString().slice(0,10)), filter:'all', openId:null };
+/* §dcTomorrow (2026-12-09) · owner: "ขอ Default เป็นวันพรุ่งนี้" · เปิดหน้ามาเป็นวันพรุ่งนี้เหมือน Re-Confirm (_rcDefaultDate) · ปุ่ม Today ยังไปวันนี้ */
+const _docCheck = { date: (typeof _rcDefaultDate==='function'?_rcDefaultDate():(function(){ var d=new Date(); d.setDate(d.getDate()+1); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); })()), filter:'all', openId:null };
 const DOCCHK_ITEMS = [ {k:'route',label:'เส้นทาง / โปรแกรม'},{k:'date',label:'วันเดินทาง'},{k:'lead',label:'ชื่อ'},{k:'pax',label:'จำนวนคน'},{k:'voucher',label:'Voucher / Ref'},{k:'payment',label:'Payment'} ];
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -53059,6 +53060,91 @@ function _docPreBarHTML(b, bkId){
   return '';
 }
 
+/* §dcHl (2026-12-09) · owner: "ตรงไฟล์ที่แนบ ตอนตรวจเอกสาร สามารถวงกลมคือไฮไลต์ส่วนที่ตรงกันได้ไหม"
+   ตีกรอบสีรอบคำบนรูปเอกสารที่ตรงกับค่าในระบบ · สีแยกตามช่องติ๊ก · ชี้ที่แถวติ๊กแล้วกรอบของช่องอื่นจางลง
+   ใช้กรอบคำจาก Tesseract (ตัวพิมพ์เท่านั้น · ลายมือ/ไทย OCR อ่านไม่ออกก็ไม่มีกรอบ) · ไม่แตะผลตรวจ ไม่ติ๊กอะไรเพิ่ม */
+var _DOC_HL_COL={route:'#19C9E8',date:'#B58CFF',lead:'#4ADE80',pax:'#FFB020',voucher:'#5AA2FF',payment:'#FF7AC0',cot:'#FF6B5E'};   /* สีปากกาไฮไลต์ */
+/* §dcHlKeep (2026-12-09) · owner: "ไฮไลต์ ไม่ถูกค้างไว้ เมื่อเราติ๊กเสร็จ จะหาย" · หลังติ๊ก เซิร์ฟเวอร์ตอบ booking กลับมาใหม่
+   ผล Pre-Check ที่กลับมาอาจสะกดเป็น {result,evidence} แทน {s,ev} หรือไม่มีติดมาเลย ไฮไลต์ (และป้ายผล) เลยหาย
+   ทำให้อ่านได้ทั้งสองแบบ และจำผลล่าสุดของแต่ละ booking ไว้ในแท็บ ถ้ารอบใหม่ไม่มีผลมาก็ใช้ชุดที่จำไว้ */
+function _docPreNorm(b){ try{
+  if(!b) return; _docPre.resKeep=_docPre.resKeep||{};
+  var dc=b.docCheck, pre=dc&&dc.pre, res=pre&&pre.results;
+  if(res && Object.keys(res).length){
+    Object.keys(res).forEach(function(k){ var r=res[k]; if(!r||typeof r!=='object') return; if(!r.s&&r.result) r.s=r.result; if(r.ev==null&&r.evidence!=null) r.ev=r.evidence; });
+    _docPre.resKeep[b.id]=pre;
+  } else if(_docPre.resKeep[b.id] && !(pre&&pre.error) && !_docPre.running[b.id]){
+    b.docCheck=dc||{status:'pending',items:{}}; b.docCheck.pre=_docPre.resKeep[b.id];
+  }
+}catch(_){} }
+function _docHlFind(b, words){
+  _docPreNorm(b);
+  var al=function(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,''); };
+  var W=words.map(function(w){ return al(w.t); }), out=[], res=(b.docCheck&&b.docCheck.pre&&b.docCheck.pre.results)||{};
+  var z=function(x){ return /^\d+$/.test(x)?String(parseInt(x,10)):x; };   /* 09 = 9 */
+  var add=function(k,i){ if(i>=0&&i<words.length&&W[i]) out.push({k:k,w:words[i]}); };
+  /* วลี: หาคำเรียงติดกันที่ตรงทั้งชุด · หรือคำเดียวที่มีทั้งวลีอยู่ข้างใน (เช่น 09/12/2026 เป็นคำเดียว) */
+  var phrase=function(k,txt){ var toks=String(txt||'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); if(!toks.length) return;
+    var whole=toks.join(''), hit=false;
+    for(var i=0;i+toks.length<=W.length;i++){ var ok=true; for(var j=0;j<toks.length;j++){ if(z(W[i+j])!==z(toks[j])){ ok=false; break; } } if(ok){ hit=true; for(var j2=0;j2<toks.length;j2++) add(k,i+j2); } }
+    if(!hit && whole.length>=4) W.forEach(function(x,i){ if(x.indexOf(whole)>=0) add(k,i); }); };
+  var ok=function(k){ return res[k] && (res[k].s==='match'||res[k].s==='maybe'); };
+  if(ok('voucher')){ var v=al(b.voucherRef||b.code||b.id), tail=v.slice(-8); W.forEach(function(x,i){ if(x.length>=4 && (x.indexOf(v)>=0 || v.indexOf(x)>=0 || (tail.length>=6&&x.indexOf(tail)>=0))) add('voucher',i); }); phrase('voucher', b.voucherRef||b.code||b.id); }
+  if(ok('date')) phrase('date', res.date.ev);
+  if(ok('lead')) String(b.leadPax||'').toLowerCase().split(/\s+/).map(al).filter(function(t){ return t.length>=2; }).forEach(function(t){ W.forEach(function(x,i){ if(x===t) add('lead',i); }); });
+  if(ok('pax')) W.forEach(function(x,i){ var m=/^(\d+)(adults?|child|children|infants?|pax|persons?|people|pers)?$/.exec(x); if(!m) return;
+      if(m[2]){ add('pax',i); return; } if(/^(adults?|child|children|infants?|pax|persons?|people|pers)/.test(W[i+1]||'')){ add('pax',i); add('pax',i+1); } });
+  if(ok('route')) String(res.route.ev||'').replace(/\(.*?\)/g,'').split('·').map(al).filter(function(t){ return t.length>=3; }).forEach(function(t){ W.forEach(function(x,i){ if(x.indexOf(t)>=0) add('route',i); }); });
+  if(ok('payment')) phrase('payment', res.payment.ev);
+  if(res.cot && res.cot.s==='match'){ var c=al(res.cot.ev); W.forEach(function(x,i){ if(x===c || x===c+'00') add('cot',i); }); }
+  return out;
+}
+function _docHlDraw(){ try{
+  var host=document.getElementById('doccheck-host'); if(!host||!_docCheck.openId) return;
+  var b=SB_BOOKINGS.find(function(x){ return x.id===_docCheck.openId; }); if(!b) return;
+  host.querySelectorAll('.dcd-imw[data-att]').forEach(function(wr){
+    var img=wr.querySelector('img'), words=(_docPre.words||{})[wr.getAttribute('data-att')];
+    wr.querySelectorAll('.dcd-hl').forEach(function(x){ x.remove(); });
+    if(!img||!words||!img.naturalWidth||_docCheck.hlOff) return;
+    var nw=img.naturalWidth, nh=img.naturalHeight, seen={};
+    /* คำที่อยู่ติดกันบนบรรทัดเดียวกันและเป็นช่องเดียวกัน รวมเป็นวงเดียว */
+    var hits=_docHlFind(b, words).filter(function(h){ var id=h.k+'|'+h.w.x0+'|'+h.w.y0; if(seen[id]) return false; seen[id]=1; return true; })
+      .map(function(h){ return {k:h.k,w:{x0:h.w.x0,y0:h.w.y0,x1:h.w.x1,y1:h.w.y1}}; })
+      .sort(function(a,c){ return a.k<c.k?-1:a.k>c.k?1:(Math.abs(a.w.y0-c.w.y0)>(a.w.y1-a.w.y0)*0.6?a.w.y0-c.w.y0:a.w.x0-c.w.x0); });
+    var merged=[]; hits.forEach(function(h){ var p=merged[merged.length-1], hh=h.w.y1-h.w.y0;
+      if(p && p.k===h.k && Math.min(p.w.y1,h.w.y1)-Math.max(p.w.y0,h.w.y0)>hh*0.5 && h.w.x0-p.w.x1<hh*1.3 && h.w.x0>=p.w.x0){
+        p.w.x1=Math.max(p.w.x1,h.w.x1); p.w.y0=Math.min(p.w.y0,h.w.y0); p.w.y1=Math.max(p.w.y1,h.w.y1); } else merged.push(h); });
+    merged.forEach(function(h){ var w=h.w;
+      var padX=(w.y1-w.y0)*0.18+nw*0.002, padY=(w.y1-w.y0)*0.12+nh*0.001, d=document.createElement('i'), col=_DOC_HL_COL[h.k]||'#000F4C';
+      d.className='dcd-hl'; d.setAttribute('data-k',h.k);
+      d.style.cssText='left:'+((w.x0-padX)*100/nw)+'%;top:'+((w.y0-padY)*100/nh)+'%;width:'+((w.x1-w.x0+2*padX)*100/nw)+'%;height:'+((w.y1-w.y0+2*padY)*100/nh)+'%;background:'+col+'73';
+      wr.appendChild(d); });
+  });
+}catch(_){} }
+/* §dcHlAuto (2026-12-09) · owner: "เหมือนไฮไลต์ที่เราทำกันไว้ ยังไม่ขึ้น" · ใบที่ Pre-Check ไว้ก่อนแล้ว (ผลมาจากเซิร์ฟเวอร์) ไม่มีกรอบคำ
+   เพราะกรอบคำอยู่ในหน่วยความจำของแท็บเท่านั้น · เปิดใบแบบนี้ให้อ่านรูปซ้ำเงียบ ๆ เอาแค่ตำแหน่งคำ แล้ววาดไฮไลต์
+   ไม่เทียบใหม่ ไม่ติ๊ก ไม่บันทึกอะไร · ทำครั้งเดียวต่อรูปต่อแท็บ */
+function _docHlEnsure(b){ try{
+  if(!b || !b.docCheck || !b.docCheck.pre || b.docCheck.pre.error || !b.docCheck.pre.results) return;
+  if(_docPre.running[b.id]) return;
+  _docPre.words=_docPre.words||{}; _docPre.hlBusy=_docPre.hlBusy||{};
+  var need=(b.attachments||[]).filter(function(a){ return /^image\//.test(a.mime||'') && !_docPre.words[a.id] && !_docPre.hlBusy[a.id]; });
+  if(!need.length) return;
+  need.forEach(function(a){ _docPre.hlBusy[a.id]=1; });
+  if(_docCheck.openId===b.id) renderDocCheck();   /* ให้ป้าย "กำลังเตรียมไฮไลต์" ขึ้น · รอบวาดนี้เรียกกลับมาแล้วไม่มีรูปค้าง จึงไม่วน */
+  _docOcrGetWorker().then(function(worker){
+    var chain=Promise.resolve();
+    need.forEach(function(a){ chain=chain.then(function(){
+      return worker.recognize(laOpsAttachments.viewUrl(a.id)).then(function(r){
+        _docPre.words[a.id]=((r&&r.data&&r.data.words)||[]).map(function(w){ var q=w.bbox||{}; return {t:String(w.text||''),x0:q.x0,y0:q.y0,x1:q.x1,y1:q.y1}; }).filter(function(w){ return w.t && w.x1>w.x0 && w.y1>w.y0; });
+      },function(){ _docPre.words[a.id]=[]; }).then(function(){ delete _docPre.hlBusy[a.id]; });
+    }); });
+    return chain;
+  }).then(function(){ if(_docCheck.openId===b.id) renderDocCheck(); }, function(){ need.forEach(function(a){ delete _docPre.hlBusy[a.id]; }); });
+}catch(_){} }
+function docCheckHlToggle(){ _docCheck.hlOff=!_docCheck.hlOff; renderDocCheck(); }
+function docCheckHlFocus(k){ var d=document.querySelector('#doccheck-host .dcd'); if(d){ if(k) d.setAttribute('data-hl',k); else d.removeAttribute('data-hl'); } }
+
 // Run OCR + match for one booking (async · re-renders when done).
 function docCheckRunPre(bkId){
   var b=SB_BOOKINGS.find(function(x){return x.id===bkId;}); if(!b) return;
@@ -53071,6 +53157,8 @@ function docCheckRunPre(bkId){
     var chain=Promise.resolve('');
     imgs.forEach(function(a){ chain=chain.then(function(acc){
       return worker.recognize(laOpsAttachments.viewUrl(a.id)).then(function(r){
+        /* §dcHl · เก็บกรอบของแต่ละคำที่ OCR อ่านได้ ไว้ตีกรอบสีบนรูป (ในหน่วยความจำของแท็บนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์) */
+        try{ _docPre.words=_docPre.words||{}; _docPre.words[a.id]=((r&&r.data&&r.data.words)||[]).map(function(w){ var q=w.bbox||{}; return {t:String(w.text||''),x0:q.x0,y0:q.y0,x1:q.x1,y1:q.y1}; }).filter(function(w){ return w.t && w.x1>w.x0 && w.y1>w.y0; }); }catch(_){}
         return acc+'\n'+((r&&r.data&&r.data.text)||'');
       });
     }); });
@@ -53234,7 +53322,17 @@ function _docCheckOrdered(date){ const rN=id=>((typeof getRoute==='function'?get
 // Search box · DOM-filter (no re-render → keeps focus) · hides route headers whose group is empty
 function docCheckFilterRows(){ const host=document.getElementById('doccheck-host'); if(!host) return; const q=String(_docCheck.search||'').trim().toLowerCase(); const gv={}; host.querySelectorAll('tr[data-drow]').forEach(tr=>{ const txt=tr.getAttribute('data-drow')||''; const g=tr.getAttribute('data-drg')||''; const show=!q||txt.indexOf(q)>=0; tr.style.display=show?'':'none'; if(show)gv[g]=true; }); host.querySelectorAll('tr[data-dghdr]').forEach(h=>{ const g=h.getAttribute('data-dghdr')||''; h.style.display=gv[g]?'':'none'; }); }
 // Drawer Next / Previous · step through the displayed order without closing
-function docCheckNav(dir){ const ids=_docCheckOrdered(_docCheck.date).map(r=>r.bk.id); const i=ids.indexOf(_docCheck.openId); if(i<0) return; const ni=i+dir; if(ni<0||ni>=ids.length) return; _docCheck.openId=ids[ni]; renderDocCheck(); }
+/* dcNavOrder (2026-12-09): previous / next in the check popup walks the rows shown in the table
+   (picked agent + filter + search, same order as on screen), not the whole day's list. Reads the order from the real table rows; falls back to the day list. */
+function _docCheckNavIds(){
+  try{ const host=document.getElementById('doccheck-host'); const ids=[];
+    if(host) host.querySelectorAll('tr[data-drow][data-bk]').forEach(tr=>{ if(tr.style.display!=='none'){ const id=tr.getAttribute('data-bk'); if(ids.indexOf(id)<0) ids.push(id); } });
+    if(ids.length && ids.indexOf(String(_docCheck.openId))>=0) return ids; }catch(_){}
+  let rows=_docCheckOrdered(_docCheck.date); const ag=_docCheck.agent;
+  if(ag){ const f=rows.filter(r=>(r.bk.agentId||'-')===ag); if(f.some(r=>r.bk.id===_docCheck.openId)) rows=f; }
+  return rows.map(r=>r.bk.id);
+}
+function docCheckNav(dir){ const ids=_docCheckNavIds(); const i=ids.indexOf(_docCheck.openId); if(i<0) return; const ni=i+dir; if(ni<0||ni>=ids.length) return; _docCheck.openId=ids[ni]; renderDocCheck(); }
 
 // ══════════════════════════════════════════════════════════════════════════════
 // §Doc Check · A4 print pack — ONE voucher = ONE page. Every scan of that voucher
@@ -53773,6 +53871,11 @@ function renderDocCheck(){
   const _mn=document.querySelector('main'); const _scMn=_mn?_mn.scrollTop:0, _scW=window.scrollY||0;
   const _pL=document.getElementById('dc-panel-left'), _pR=document.getElementById('dc-panel-docs');
   const _scL=_pL?_pL.scrollTop:0, _scR=_pR?_pR.scrollTop:0;
+  /* §dcNoFlicker · ติ๊กหรือ OCR เสร็จแล้ววาดหน้าใหม่ทั้งหน้า ทำให้ popup เล่นแอนิเมชันเปิดซ้ำและรูปเอกสารโหลดใหม่ = กระพริบ
+     ถ้า popup ของใบเดิมยังเปิดอยู่: ไม่เล่นแอนิเมชันซ้ำ และย้ายรูปที่โหลดเสร็จแล้วตัวเดิมกลับเข้าไปแทนรูปใหม่ */
+  let _prevBk=null; const _oldImgs={};
+  try{ const _od=host.querySelector('.dcd'); _prevBk=_od?_od.getAttribute('data-bk'):null;
+    if(_prevBk) host.querySelectorAll('.dcd-imw[data-att]').forEach(w=>{ const im=w.querySelector('img'); if(im&&im.complete&&im.naturalWidth) _oldImgs[w.getAttribute('data-att')]=im; }); }catch(_){}
   const _restoreScroll=()=>{ try{ if(_mn&&_scMn) _mn.scrollTop=_scMn; if(_scW) window.scrollTo(0,_scW);
     const l=document.getElementById('dc-panel-left'); if(l&&_scL) l.scrollTop=_scL;
     const r=document.getElementById('dc-panel-docs'); if(r&&_scR) r.scrollTop=_scR; }catch(_){} };
@@ -53801,7 +53904,10 @@ function renderDocCheck(){
     +'@media (max-width:820px){#view-doccheck{padding:12px 10px}}'
     +'#doccheck-host,#doccheck-host button,#doccheck-host input{font-family:Inter,system-ui,sans-serif}'
     +'#doccheck-host button{cursor:pointer}'
-    +'#doccheck-host .dc-chrome{position:sticky;top:var(--rc-top,22px);z-index:40;background:#F6F8FB;padding:18px 18px 2px;margin:-18px -18px 0}'
+    /* §dcLayout (2026-12-09) · owner: "ปรับ Layout ให้ตรงกับ Re-confirm หน่อย แล้วดู คอลัมน์หาย" · แถบบนตรึงด้วยค่าที่ rcSyncSticky วัดจริง (ของเดิมฝัง 22px แต่หน้าเริ่มที่ 6px แถบเลยไหลลงมาทับหัวตาราง)
+       หัวรายละเอียดแบบ rc-dh (บล็อกสีชื่อเจ้า + ตัวเลขใหญ่ + แถบความคืบหน้า) ตรึงใต้แถบบน · แถบทริปเต็มแถวสีโปรแกรม + ช่องว่างคั่นทริป */
+    +'#doccheck-host .dc-chrome{position:sticky;top:var(--rc-top,6px);z-index:40;background:#F6F8FB;padding:var(--rc-pull,18px) var(--rc-side,18px) 2px;margin:calc(var(--rc-pull,18px) * -1) calc(var(--rc-side,18px) * -1) 0}'
+    +'#doccheck-host .dc-chrome::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--rc-top,6px);background:var(--rc-gap,#F5F2ED);pointer-events:none}'
     +'#doccheck-host .dc-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:-4px 0 13px}'
     +'#doccheck-host .dc-dbar{flex:1 1 0;display:flex;align-items:center;gap:9px}'
     +'#doccheck-host .dc-arw{width:27px;height:27px;flex:none;padding:0;border:1px solid rgba(0,0,0,.13);background:#fff;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;color:#7d7a74;font-size:14px;font-weight:600;line-height:1;transition:all .15s}'
@@ -53838,29 +53944,63 @@ function renderDocCheck(){
     +'#doccheck-host .dc-btn{font-size:11.5px;padding:6px 13px;border-radius:9px;font-weight:700;background:#fff;color:#4A4F63;border:1px solid #DFE3E9}'
     +'#doccheck-host .dc-btn:hover{background:#EEF1F6}'
     +'#doccheck-host .dc-btn.pri{background:#000F4C;color:#fff;border-color:#000F4C}'
-    +'#doccheck-host .dc-card{background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);overflow:hidden}'
-    +'#doccheck-host .dc-scroll{overflow-x:auto}'
-    +'#doccheck-host table.dc-t{border-collapse:collapse;width:100%;min-width:980px}'
+    +'#doccheck-host .dc-card{background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);overflow:visible;margin-bottom:12px}'
+    +'#doccheck-host .dc-scroll{overflow-x:auto;border-radius:0 0 12px 12px}'
+    +'#doccheck-host .dc-dh{position:sticky;top:var(--rc-hd,140px);z-index:20;background:#fff;display:flex;align-items:stretch;flex-wrap:wrap;border-bottom:1px solid #E3E8EF;border-radius:12px 12px 0 0;overflow:hidden}'
+    +'#doccheck-host .dc-dhn{flex:0 1 220px;min-width:150px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:12px 16px}'
+    +'#doccheck-host .dc-dhn .n{font-size:17px;font-weight:800;line-height:1.2;letter-spacing:-.2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}'
+    +'#doccheck-host .dc-dhn .p{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.85}'
+    +'#doccheck-host .dc-dhs{flex:none;min-width:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 8px;border-right:1px solid #EDF0F4}'
+    +'#doccheck-host .dc-dhs b{font-size:24px;font-weight:800;color:#000F4C;line-height:1;letter-spacing:-.5px;font-variant-numeric:tabular-nums}'
+    +'#doccheck-host .dc-dhs i{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.12em;color:#8d8880;text-transform:uppercase;margin-top:4px}'
+    +'#doccheck-host .dc-dhp{flex:0 1 210px;min-width:150px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:8px 16px;border-right:1px solid #EDF0F4}'
+    +'#doccheck-host .dc-dhp .t{display:flex;align-items:baseline;gap:7px;font-size:11px;font-weight:700;color:#5B6072}'
+    +'#doccheck-host .dc-dhp .t b{font-size:16px;font-weight:800;color:#000F4C;font-variant-numeric:tabular-nums}'
+    +'#doccheck-host .dc-dhp .t em{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:700;background:#FBE0DD;color:#A8362B;border-radius:999px;padding:1px 8px}'
+    +'#doccheck-host .dc-dhp .bar{height:6px;border-radius:3px;background:#EDF0F4;overflow:hidden}'
+    +'#doccheck-host .dc-dhp .bar i{display:block;height:100%;border-radius:3px}'
+    +'#doccheck-host .dc-dha{flex:1 1 auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:8px 14px}'
+    +'#doccheck-host .dc-t tr.dc-gap td{height:14px;padding:0 !important;background:#F6F8FB !important;border:0;border-top:1px solid #E3E8EF;border-bottom:1px solid #E3E8EF;box-shadow:none}'
+    /* §dcFit (2026-12-09) · owner: "มันล้นจอไป" · ตารางพอดีความกว้างการ์ดเสมอ (table-layout:fixed แบบ rc-fit) · ข้อความยาวตัด … ชี้ดูเต็มได้ · สถานะกับปุ่มตรวจไม่หลุดขอบขวาอีก */
+    +'#doccheck-host table.dc-t{border-collapse:collapse;width:100%;min-width:1040px;table-layout:fixed}'
+    /* จอแคบกว่า 1040 ตารางเลื่อนซ้ายขวาได้ แต่สถานะกับปุ่มตรวจตรึงขอบขวาไว้เสมอ */
+    +'#doccheck-host .dc-t tr[data-drow] td:nth-last-child(-n+2),#doccheck-host .dc-t thead th:nth-last-child(-n+2){position:sticky;z-index:2;background:#fff}'
+    +'#doccheck-host .dc-t thead th:nth-last-child(-n+2){background:#F3F5F9}'
+    +'#doccheck-host .dc-t td:nth-last-child(2),#doccheck-host .dc-t th:nth-last-child(2){right:74px}'
+    +'#doccheck-host .dc-t td:last-child,#doccheck-host .dc-t th:last-child{right:0}'
+    +'#doccheck-host .dc-t tr.ok td:nth-last-child(-n+2){background:#E6F7EE}'
+    +'#doccheck-host .dc-t tr.bad td:nth-last-child(-n+2){background:#FDF1EF}'
+    +'#doccheck-host .dc-t tr[data-drow]:hover td:nth-last-child(-n+2){background:#F6F8FB}'
+    +'#doccheck-host .dc-t tr.sel td:nth-last-child(-n+2){background:#EAF2FD}'
+    +'#doccheck-host .dc-t td,#doccheck-host .dc-t th{overflow:hidden;text-overflow:ellipsis}'
+    +'#doccheck-host .dc-t td.c,#doccheck-host .dc-t th.c{padding-left:2px;padding-right:2px}'
+    +'#doccheck-host .dc-t td:last-child{padding-left:4px;padding-right:10px;overflow:visible}'
     +'#doccheck-host .dc-t th{padding:9px 10px;text-align:left;font-weight:800;color:#5B6072;white-space:nowrap;border-bottom:2px solid #000F4C;background:#F3F5F9;font-size:10px;text-transform:uppercase;letter-spacing:.07em}'
     +'#doccheck-host .dc-t th.c,#doccheck-host .dc-t td.c{text-align:center}'
     +'#doccheck-host .dc-t td{padding:10px 10px;white-space:nowrap;border-bottom:1px solid #EDF0F4;font-size:12.5px;color:#1F2A44;vertical-align:middle;font-variant-numeric:tabular-nums}'
     +'#doccheck-host .dc-t tr[data-drow]{cursor:pointer}'
     +'#doccheck-host .dc-t tr[data-drow]:hover td{background:#F6F8FB}'
     +'#doccheck-host .dc-t tr.sel td{background:#EAF2FD !important}'
-    +'#doccheck-host .dc-t tr.ok td{background:#F2FBF6}'
-    +'#doccheck-host .dc-t tr.cx td{opacity:.55}'
+    +'#doccheck-host .dc-t tr.ok td{background:#E6F7EE}'
+    +'#doccheck-host .dc-t tr.bad td{background:#FDF1EF}'
+    /* §dcVerified (2026-12-09) · owner: "กดถูกต้อง ต้องทำให้ User เห็นชัดว่าอันนี้ได้ถูกตรวจแล้ว" · ป้ายสถานะสีทึบ แถวเขียวชัดขึ้น ปุ่มตรวจกลายเป็นปุ่มดู */
+    +'#doccheck-host .dc-pill.dc-pv{background:#18A66A;color:#fff;font-weight:800}'
+    +'#doccheck-host .dc-pill.dc-pi{background:#D8483B;color:#fff;font-weight:800}'
+    +'#doccheck-host .dc-go.done{background:#fff;color:#0C6B47;box-shadow:inset 0 0 0 1px #9FD8B8}'
+    +'#doccheck-host .dc-go.done:hover{background:#E6F7EE}'
+    +'#doccheck-host .dc-t tr.cx td{color:#9AA0B8}'
+    +'#doccheck-host .dc-t tr.cx td>*{opacity:.55}'
     +'#doccheck-host .dc-t td.g1{box-shadow:inset 6px 0 0 var(--tc,#000F4C);padding-left:14px}'
-    +'#doccheck-host .dc-t tr.dc-trh td{padding:10px 14px;border-bottom:1px solid #E3E8EF;border-top:6px solid #F6F8FB;background:#fff}'
-    +'#doccheck-host .dc-t tbody tr.dc-trh:first-child td{border-top:0}'
+    +'#doccheck-host .dc-t tr.dc-trh td{padding:9px 14px;border-bottom:0}'
     +'#doccheck-host .dc-trt{font-size:14.5px;font-weight:800;white-space:nowrap}'
-    +'#doccheck-host .dc-trt em{font-style:normal;font-size:12px;font-weight:600;color:#7A8094;margin-left:6px}'
+    +'#doccheck-host .dc-trt em{font-style:normal;font-size:12px;font-weight:600;margin-left:4px}'
     +'#doccheck-host .dc-vc{font-weight:700;color:#000F4C}'
-    +'#doccheck-host .dc-pill{display:inline-block;font-size:11px;font-weight:700;padding:4px 11px;border-radius:16px;white-space:nowrap}'
-    +'#doccheck-host .dc-go{background:#000F4C;color:#fff;border:none;border-radius:9px;padding:6px 15px;font-size:11.5px;font-weight:700}'
+    +'#doccheck-host .dc-pill{display:inline-block;font-size:11px;font-weight:700;padding:4px 9px;border-radius:16px;white-space:nowrap}'
+    +'#doccheck-host .dc-go{background:#000F4C;color:#fff;border:none;border-radius:9px;padding:6px 13px;font-size:11.5px;font-weight:700}'
     +'#doccheck-host .dc-go:hover{background:#1B2A6B}'
     +'#doccheck-host .dc-two{display:flex;align-items:flex-start;gap:12px}'
     +'#doccheck-host .dc-det{flex:1 1 0;min-width:0}'
-    +'#doccheck-host .dc-list{flex:none;width:272px;position:sticky;top:var(--dc-hd,150px);max-height:calc(100vh - var(--dc-hd,150px) - 16px);overflow-y:auto;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);padding:8px}'
+    +'#doccheck-host .dc-list{flex:none;width:284px;position:sticky;top:var(--rc-hd,140px);max-height:calc(100vh - var(--rc-hd,140px) - 16px);overflow-y:auto;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);padding:8px}'
     +'#doccheck-host .dc-lih{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 8px;font-size:10px;font-weight:800;letter-spacing:.1em;color:#8d8880}'
     +'#doccheck-host .dc-lih b{color:#000F4C;font-size:12px;letter-spacing:0;margin-left:4px}'
     +'#doccheck-host .dc-liall{border:1px solid #DFE3E9;background:#fff;color:#4A4F63;border-radius:999px;padding:3px 11px;font-size:11px;font-weight:700}'
@@ -53887,7 +54027,8 @@ function renderDocCheck(){
     +'#doccheck-host .dc-empty{padding:48px;text-align:center;color:#8A8880;font-size:13px}'
     +'</style>';
   const tab=(f,lbl,n)=>`<button class="dc-tab${_docCheck.filter===f?' on':''}" onclick="docCheckSetFilter('${f}')">${lbl}<b>${n}</b></button>`;
-  const rc={}; rows.forEach(r=>{ const rn=rName(r.trip.routeId); rc[rn]=(rc[rn]||0)+1; });
+  const rc={}, rpx={}; rows.forEach(r=>{ const rn=rName(r.trip.routeId); rc[rn]=(rc[rn]||0)+1; if(!_cx(r.bk)) rpx[rn]=(rpx[rn]||0)+(+P0(r.trip,'ad')||0)+(+P0(r.trip,'chd')||0)+(+P0(r.trip,'inf')||0)+(+P0(r.trip,'foc')||0); });
+  const showAg=!selAg, nCol=showAg?13:12;   /* เลือกเจ้าแล้ว คอลัมน์ Agency ซ้ำกับหัวการ์ด เอาออกเหมือน Re-Confirm */
   let prevR=null, body='';
   rows.forEach(r=>{
     const b=r.bk, t=r.trip; const ag=(typeof sbGetAgent==='function'?sbGetAgentFor(b):null); const rn=rName(t.routeId);
@@ -53898,32 +54039,52 @@ function renderDocCheck(){
     const zl=(typeof bookingV2ZoneLabel==='function')?bookingV2ZoneLabel(t.zone||b.pickupZone||''):(t.zone||b.pickupZone||'-');
     const sel=_docCheck.openId===b.id;
     const _sr=e(((b.voucherRef||'')+' '+(b.code||'')+' '+(ag?ag.name:'')+' '+(b.leadPax||'')+' '+rn).toLowerCase());
-    if(rn!==prevR){ prevR=rn; body+=`<tr class="dc-trh" data-dghdr="${e(rn)}"><td colspan="13" class="g1" style="--tc:${pk.dot}"><span class="dc-trt" style="color:${pk.ink}">${e(rn)}<em>${rc[rn]} booking</em></span></td></tr>`; }
-    const _agchip=ag?(function(){var _c=(typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'#EAF3FB';var _i=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_c):'#1B2A55';return `<span style="display:inline-block;background:${_c};color:${_i};padding:3px 9px;border-radius:7px;font-weight:600;font-size:11.5px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle">${e(ag.name)}</span>`;})():'<span style="color:#B4B2A9">—</span>';
-    const stCell=cxl?`<span class="dc-pill" style="background:#FBE3E1;color:#B5271F">✕ ยกเลิก</span>`:`<span class="dc-pill" style="background:${bd.bg};color:${bd.c}">${bd.t}</span>`;
+    if(rn!==prevR){ const T=(typeof _rcSecTint==='function')?_rcSecTint(rcol):{bar:pk.dot,bg:'#fff',ink:pk.ink,dim:'#7A8094'};
+      body+=(prevR!==null?`<tr class="dc-gap" data-dghdr="${e(rn)}"><td colspan="${nCol}"></td></tr>`:'')+`<tr class="dc-trh" data-dghdr="${e(rn)}"><td colspan="${nCol}" class="g1" style="--tc:${T.bar||pk.dot};background:${T.bg}"><span class="dc-trt" style="color:${T.ink}">${e(rn)} <em style="color:${T.dim||T.ink}">&middot; ${rc[rn]} bookings &middot; ${rpx[rn]||0} pax</em></span></td></tr>`; prevR=rn; }
+    const _agchip=ag?(function(){var _c=(typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'#EAF3FB';var _i=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_c):'#1B2A55';return `<span style="display:inline-block;background:${_c};color:${_i};padding:3px 9px;border-radius:7px;font-weight:600;font-size:11.5px;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle" title="${e(ag.name)}">${e(ag.name)}</span>`;})():'<span style="color:#B4B2A9">—</span>';
+    const stCell=cxl?`<span class="dc-pill" style="background:#FBE3E1;color:#B5271F">✕ ยกเลิก</span>`:(st==='verified'?`<span class="dc-pill dc-pv">✓ ตรวจแล้ว</span>`:st==='issue'?`<span class="dc-pill dc-pi">⚠ มีปัญหา</span>`:`<span class="dc-pill" style="background:${bd.bg};color:${bd.c}">${bd.t}</span>`);   /* §dcVerified */
     const num=(n,strong,warn)=>n?`<${strong?'b style="font-weight:800"':'span'}${warn?' style="color:#993C1D"':''}>${n}</${strong?'b':'span'}>`:'<span style="color:#C9C7C0">0</span>';
-    body+=`<tr data-drow="${_sr}" data-drg="${e(rn)}" onclick="docCheckOpen('${e(b.id)}')" class="${sel?'sel':''}${st==='verified'?' ok':''}${cxl?' cx':''}">
-      <td class="g1" style="--tc:${pk.dot}"><span class="dc-vc"${cxl?' style="text-decoration:line-through"':''}>${e(b.voucherRef||b.code||b.id)}</span></td>
-      <td>${_agchip}</td>
-      <td><b style="font-weight:700">${e(b.leadPax||'-')}</b></td>
+    body+=`<tr data-drow="${_sr}" data-bk="${e(b.id)}" data-drg="${e(rn)}" onclick="docCheckOpen('${e(b.id)}')" class="${sel?'sel':''}${st==='verified'?' ok':''}${st==='issue'?' bad':''}${cxl?' cx':''}">
+      <td class="g1" style="--tc:${pk.dot}" title="${e(b.voucherRef||b.code||b.id)}"><span class="dc-vc"${cxl?' style="text-decoration:line-through"':''}>${e(b.voucherRef||b.code||b.id)}</span></td>
+      ${showAg?`<td>${_agchip}</td>`:''}
+      <td title="${e(b.leadPax||'')}"><b style="font-weight:700">${e(b.leadPax||'-')}</b></td>
       <td class="c">${num(P('ad'),1)}</td><td class="c">${num(P('chd'))}</td><td class="c">${num(P('inf'))}</td><td class="c">${num(P('foc'),0,1)}</td>
-      <td style="max-width:210px;overflow:hidden;text-overflow:ellipsis">${e(b.hotelName||b.pickupArea||'-')}</td>
+      <td title="${e(b.hotelName||b.pickupArea||'')}">${e(b.hotelName||b.pickupArea||'-')}</td>
       <td class="c">${e(b.roomNumber||'—')}</td>
-      <td style="color:#5B6072">${e(zl)}</td>
+      <td style="color:#5B6072" title="${e(zl)}">${e(zl)}</td>
       <td class="c"><span style="font-weight:700;color:${nf?'#185FA5':'#A8362B'}">📎 ${nf}</span></td>
       <td>${stCell}</td>
-      <td style="text-align:right"><button class="dc-go" onclick="event.stopPropagation();docCheckOpen('${e(b.id)}')">ตรวจ</button></td>
+      <td style="text-align:right"><button class="dc-go${st==='verified'?' done':''}" onclick="event.stopPropagation();docCheckOpen('${e(b.id)}')">${st==='verified'?'ดู':'ตรวจ'}</button></td>
     </tr>`;
   });
-  const rowHtml = rows.length ? body : `<tr><td colspan="13" class="dc-empty">ไม่มี booking B2B ที่ต้องตรวจในวันนี้</td></tr>`;
-  const table=`<div class="dc-card"><div class="dc-scroll"><table class="dc-t">
-      <thead><tr><th>Voucher</th><th>Agency</th><th>Customer</th><th class="c">AD</th><th class="c">CHD</th><th class="c">INF</th><th class="c">FOC</th><th>Pickup</th><th class="c">Room</th><th>Zone</th><th class="c">ไฟล์</th><th>สถานะ</th><th></th></tr></thead>
+  const rowHtml = rows.length ? body : `<tr><td colspan="${nCol}" class="dc-empty">ไม่มี booking B2B ที่ต้องตรวจในวันนี้</td></tr>`;
+  /* หัวรายละเอียด · เลือกเจ้า = สีและชื่อเจ้านั้น · ดูทั้งหมด = กรมท่า "ทุกเอเย่นต์" · ตัวเลขนับจากทุกใบของขอบเขตนั้น (ไม่สนตัวกรองสถานะ) */
+  const _scope=selAg?byAg[selAg]:allRows, _live=_scope.filter(r=>!_cx(r.bk));
+  const _hPax=_live.reduce((s,r)=>s+(+P0(r.trip,'ad')||0)+(+P0(r.trip,'chd')||0)+(+P0(r.trip,'inf')||0)+(+P0(r.trip,'foc')||0),0);
+  const _hTrips=Object.keys(_scope.reduce((m,r)=>{ m[r.trip.routeId]=1; return m; },{})).length;
+  const _hOk=_live.filter(r=>docCheckStatus(r.bk)==='verified').length, _hBad=_live.filter(r=>docCheckStatus(r.bk)==='issue').length, _hPct=_live.length?Math.round(_hOk*100/_live.length):0;
+  const _hAg=selAg?((typeof sbGetAgentFor==='function')?sbGetAgentFor(byAg[selAg][0].bk):null):null;
+  const _hCol=selAg?((typeof bookingV2AgentColor==='function')?bookingV2AgentColor(selAg):'#000F4C'):'#000F4C', _hInk=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_hCol):'#fff';
+  const _hPay=_hAg?((typeof bookingV2PayLabel==='function'?bookingV2PayLabel(_hAg.payType):_hAg.payType)||'—'):'B2B / Agent';
+  const dhead=`<div class="dc-dh">
+      <div class="dc-dhn" style="background:${_hCol};color:${_hInk}" title="${e(selAg?((_hAg&&_hAg.name)||selAg):'ทุกเอเย่นต์')}"><span class="n">${e(selAg?((_hAg&&_hAg.name)||selAg):'ทุกเอเย่นต์')}</span><span class="p">${e(_hPay)}</span></div>
+      <div class="dc-dhs"><b>${_live.length}</b><i>Bookings</i></div>
+      <div class="dc-dhs"><b>${_hPax}</b><i>Pax</i></div>
+      <div class="dc-dhs"><b>${_hTrips}</b><i>Trips</i></div>
+      <div class="dc-dhp" title="ตรวจแล้ว ${_hOk} จาก ${_live.length} ใบ"><div class="t"><span>ตรวจแล้ว</span><b>${_hOk}/${_live.length}</b>${_hBad?`<em>มีปัญหา ${_hBad}</em>`:''}</div><div class="bar"><i style="width:${_hPct}%;background:${_hPct===100?'#18A66A':'#E0A52B'}"></i></div></div>
+      <div class="dc-dha">
+        <button class="dc-btn" onclick="docCheckPrintPack({onlyIncomplete:true})" title="พิมพ์เฉพาะที่เอกสารยังไม่ครบ">เฉพาะที่ยังไม่ครบ</button>
+        <button class="dc-btn pri" onclick="docCheckPrintPack()" title="พิมพ์ชุดเอกสาร A4 · 1 voucher = 1 หน้า">🖨 พิมพ์ชุดเอกสาร A4</button>
+      </div></div>`;
+  const table=`<div class="dc-card">${dhead}<div class="dc-scroll"><table class="dc-t">
+      <colgroup><col style="width:13%">${showAg?'<col style="width:13%">':''}<col style="width:${showAg?15:21}%"><col style="width:34px"><col style="width:38px"><col style="width:34px"><col style="width:36px"><col><col style="width:58px"><col style="width:${showAg?8:10}%"><col style="width:52px"><col style="width:108px"><col style="width:74px"></colgroup>
+      <thead><tr><th>Voucher</th>${showAg?'<th>Agency</th>':''}<th>Customer</th><th class="c">AD</th><th class="c">CHD</th><th class="c">INF</th><th class="c">FOC</th><th>Pickup</th><th class="c">Room</th><th>Zone</th><th class="c">ไฟล์</th><th>สถานะ</th><th></th></tr></thead>
       <tbody>${rowHtml}</tbody>
     </table></div></div>`;
   let dObj; try{ dObj=new Date(date+'T12:00:00'); if(isNaN(dObj)) dObj=new Date(); }catch(_){ dObj=new Date(); }
   const dWk=dObj.toLocaleDateString('en-GB',{weekday:'long'}), dMo=dObj.toLocaleDateString('en-GB',{month:'short',year:'numeric'});
   const left=cnt.pending||0;
-  const header=`<div class="dc-chrome">
+  const header=`<div class="dc-chrome rc-chrome">
     <div class="dc-top">
       <span class="dc-dbar">
         <button class="dc-arw" onclick="docCheckSetDate(-1)" title="วันก่อนหน้า">&lsaquo;</button>
@@ -53946,10 +54107,6 @@ function renderDocCheck(){
     <div class="dc-flt">
       <span class="dc-fl">สถานะ</span>
       ${tab('all','ทั้งหมด',cnt.all)}${tab('pending','⏳ รอตรวจ',cnt.pending||0)}${tab('verified','✅ ตรวจแล้ว',cnt.verified||0)}${tab('issue','⚠ มีปัญหา',cnt.issue||0)}${tab('nofiles','ยังไม่แนบ',cnt.nofiles||0)}
-      <span style="margin-left:auto;display:inline-flex;gap:8px">
-        <button class="dc-btn" onclick="docCheckPrintPack({onlyIncomplete:true})" title="พิมพ์เฉพาะที่เอกสารยังไม่ครบ">เฉพาะที่ยังไม่ครบ</button>
-        <button class="dc-btn pri" onclick="docCheckPrintPack()" title="พิมพ์ชุดเอกสาร A4 · 1 voucher = 1 หน้า">🖨 พิมพ์ชุดเอกสาร A4</button>
-      </span>
     </div>
   </div>`;
   const agKeys=Object.keys(byAg);
@@ -53971,20 +54128,40 @@ function renderDocCheck(){
     +`</div>`;
   const drawer = _docCheck.openId ? _docCheckDrawer(_docCheck.openId, e, rName) : '';
   host.innerHTML = `${css}<div>${header}<div class="dc-two">${list}<div class="dc-det">${table}</div></div></div>${drawer}`;
-  try{ const ch=host.querySelector('.dc-chrome'); if(ch) host.style.setProperty('--dc-hd',(ch.getBoundingClientRect().height+22)+'px'); }catch(_){}
+  if(_prevBk && _docCheck.openId && String(_prevBk)===String(_docCheck.openId)){ try{   /* §dcNoFlicker */
+    const _nd=host.querySelector('.dcd'); if(_nd) _nd.style.animation='none';
+    host.querySelectorAll('.dcd-imw[data-att]').forEach(w=>{ const o=_oldImgs[w.getAttribute('data-att')], n=w.querySelector('img'); if(o&&n&&o!==n) w.replaceChild(o,n); });
+  }catch(_){} }
+  if(typeof rcSyncSticky==='function') rcSyncSticky(host);   /* §dcLayout · วัด --rc-top / --rc-hd ชุดเดียวกับ Re-Confirm (แถบบนมี class rc-chrome ให้ตัววัดหาเจอ) */
   _restoreScroll(); requestAnimationFrame(_restoreScroll);   // keep reading position across re-render
+  if(_docCheck.openId) _docHlDraw();   /* §dcHl */
   if(_docCheck.search) docCheckFilterRows();
   // Auto-run Pre-Check once when a booking with image attachments is opened (cached on bk.docCheck.pre).
   if(_docCheck.openId){ const _ob=SB_BOOKINGS.find(x=>x.id===_docCheck.openId);
     if(_ob && !(_ob.docCheck&&_ob.docCheck.pre) && !_docPre.running[_ob.id] && (_ob.attachments||[]).some(a=>/^image\//.test(a.mime||''))){
       setTimeout(()=>docCheckRunPre(_ob.id),120);
     }
+    else if(_ob) setTimeout(()=>_docHlEnsure(_ob),160);   /* §dcHlAuto */
   }
 }
-function docCheckSelAgent(k){ _docCheck.agent=(k&&k!==_docCheck.agent)?k:null; renderDocCheck(); }
+function docCheckZoom(){ _docCheck.zoom=!_docCheck.zoom; renderDocCheck(); }   /* §dcdModal · รูปเอกสาร: พอดีกล่อง ↔ เต็มความกว้าง */
+/* §dcKeepScroll · กดเลือก Agent แล้ว render ใหม่ทั้งหน้า ทำให้รายการฝั่งซ้ายและหน้าจอเด้งกลับขึ้นบน
+   เก็บตำแหน่งเลื่อนของรายการ + ตัวเลื่อนของหน้า (และ window) ไว้ก่อน แล้วคืนหลัง render */
+function docCheckSelAgent(k){
+  var keep=[], lt=0, wy=0;
+  try{ var h0=document.getElementById('doccheck-host'), l0=document.getElementById('dc-list'); lt=l0?l0.scrollTop:0;
+    for(var el=h0?h0.parentElement:null; el; el=el.parentElement){ if(el.scrollTop>0) keep.push([el, el.scrollTop]); }
+    wy=window.pageYOffset||0; }catch(_){}
+  _docCheck.agent=(k&&k!==_docCheck.agent)?k:null; renderDocCheck();
+  var put=function(){ try{ var l1=document.getElementById('dc-list'); if(l1 && lt && l1.scrollTop!==lt) l1.scrollTop=lt;
+    keep.forEach(function(x){ if(x[0].scrollTop!==x[1]) x[0].scrollTop=x[1]; });
+    if(wy && (window.pageYOffset||0)!==wy) window.scrollTo(window.pageXOffset||0, wy); }catch(_){} };
+  put(); try{ requestAnimationFrame(put); }catch(_){}
+}
 function _docCheckDrawer(bkId, e, rName){
   const b=SB_BOOKINGS.find(x=>x.id===bkId); if(!b) return '';
   const ag=(typeof sbGetAgent==='function'?sbGetAgentFor(b):null);
+  _docPreNorm(b);   /* §dcHlKeep */
   const dc=b.docCheck||{items:{}}; const items=dc.items||{};
   const files=(b.attachments||[]);
   const _pt=ag&&ag.payType; const payLbl=_pt==='proforma'?'Pro Forma':_pt==='cot'?'Cash on tour':_pt==='invoice'?'Invoice (credit)':(_pt?String(_pt):'-');
@@ -54017,10 +54194,11 @@ function _docCheckDrawer(bkId, e, rName){
   const trips=(b.trips||[]);
   const _fmtD=d=>{ try{ const x=new Date(d+'T12:00:00'); if(isNaN(x)) return e(d||'-'); return e(x.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})); }catch(_){ return e(d||'-'); } };
   const _lines=f=>trips.length?trips.map(f).join('<span style="display:block;height:3px"></span>'):'-';
+  const _hlHas=id=>!!((_docPre.words||{})[id]||[]).length;
   const fileHtml = files.length ? files.map(a=>{ const url=laOpsAttachments.viewUrl(a.id); const isImg=/^image\//.test(a.mime||''); const isPdf=/pdf/i.test(a.mime||'');
     return `<div class="dcd-file">
-      <div class="dcd-fh"><span>${a.kind==='capture'?'🖥':a.kind==='paste'?'📋':'📎'} ${e(a.name||'file')}</span><a href="${url}" target="_blank" rel="noopener">เปิดเต็ม ↗</a></div>
-      ${isImg?`<a href="${url}" target="_blank" rel="noopener"><img src="${url}" style="width:100%;display:block"></a>`:isPdf?`<iframe src="${url}" style="width:100%;height:640px;border:none"></iframe>`:`<div style="padding:24px;text-align:center;font-size:12px;color:#7A8094">📄 ${e(a.name||'file')} — <a href="${url}" target="_blank">เปิด</a></div>`}
+      <div class="dcd-fh"><span>${a.kind==='capture'?'🖥':a.kind==='paste'?'📋':'📎'} ${e(a.name||'file')}</span>${(isImg&&(_docPre.hlBusy||{})[a.id])?'<em style="flex:none;font-style:normal;font-size:11px;font-weight:600;color:#7A8094">⏳ กำลังเตรียมไฮไลต์…</em>':''}${(isImg&&_hlHas(a.id))?`<button onclick="docCheckHlToggle()" title="แสดง / ซ่อน กรอบสีรอบคำที่ตรงกับในระบบ">${_docCheck.hlOff?'◯ แสดงไฮไลต์':'◉ ซ่อนไฮไลต์'}</button>`:''}${isImg?`<button onclick="docCheckZoom()" title="สลับ พอดีกล่อง / เต็มความกว้าง">${_docCheck.zoom?'⤡ ย่อพอดีกล่อง':'🔍 ขยาย'}</button>`:''}<a href="${url}" target="_blank" rel="noopener">เปิดเต็ม ↗</a></div>
+      ${isImg?`<div class="dcd-img${_docCheck.zoom?' zoom':''}"><span class="dcd-imw" data-att="${e(a.id)}"><img src="${url}" onclick="docCheckZoom()" onload="_docHlDraw()" title="กดเพื่อขยาย / ย่อ"></span></div>`:isPdf?`<iframe src="${url}" style="width:100%;height:640px;border:none"></iframe>`:`<div style="padding:24px;text-align:center;font-size:12px;color:#7A8094">📄 ${e(a.name||'file')} — <a href="${url}" target="_blank">เปิด</a></div>`}
     </div>`; }).join('') : `<div class="dcd-nofile">ยังไม่มีเอกสารแนบ<br><span style="font-size:11px">แนบได้ในหน้า New Booking (แก้ไข booking นี้)</span></div>`;
   // ── Pre-Check (OCR) state for this booking ──
   const _pre = dc.pre||null; const _preRes=(_pre&&_pre.results)||{};
@@ -54055,9 +54233,10 @@ function _docCheckDrawer(bkId, e, rName){
   const chkHtml = DOCCHK_ITEMS.map(it=>{ const on=!!items[it.k]; const r=_preRes[it.k];
     const cls=on?' on':(r&&r.s==='mismatch'?' bad':(r&&r.s==='maybe'?' may':''));
     const evTxt=r?(r.ev?('ในเอกสาร: “'+e(r.ev)+'”'):(r.detail?e(r.detail):'')):'';
-    return `<div class="dcd-row${cls}" onclick="docCheckToggleItem('${e(bkId)}','${it.k}')" title="กดเพื่อติ๊ก / เอาติ๊กออก">
+    const hl=r&&(r.s==='match'||r.s==='maybe')&&_DOC_HL_COL[it.k]&&files.some(a=>_hlHas(a.id));
+    return `<div class="dcd-row${cls}" onclick="docCheckToggleItem('${e(bkId)}','${it.k}')" onmouseenter="docCheckHlFocus('${it.k}')" onmouseleave="docCheckHlFocus()" title="กดเพื่อติ๊ก / เอาติ๊กออก">
       <span class="bx">✓</span>
-      <span class="bd"><span class="lb">${e(it.label)}${r?_preChip(r.s):''}</span>
+      <span class="bd"><span class="lb">${hl?`<i class="dot" style="background:${_DOC_HL_COL[it.k]}" title="สีของกรอบบนรูปเอกสาร"></i>`:''}${e(it.label)}${r?_preChip(r.s):''}</span>
         ${_sysVal[it.k]!=null?`<span class="vl">${_sysVal[it.k]}</span>`:''}
         ${evTxt?`<span class="ev">${evTxt}</span>`:''}</span></div>`
       +(it.k==='payment'?_cotFld:''); }).join('');
@@ -54066,16 +54245,19 @@ function _docCheckDrawer(bkId, e, rName){
   // ── Pre-Check bar (surgical-updatable · id="dc-prebar") ──
   const preBar=`<div id="dc-prebar">${_docPreBarHTML(b, bkId)}</div>`;
   const st=docCheckStatus(b); const bd=_docBadge(st);
-  const _ids=_docCheckOrdered(_docCheck.date).map(r=>r.bk.id); const _idx=_ids.indexOf(bkId); const _hasP=_idx>0, _hasN=_idx>=0&&_idx<_ids.length-1;
+  const _ids=_docCheckNavIds(); const _idx=_ids.indexOf(bkId);   /* dcNavOrder */ const _hasP=_idx>0, _hasN=_idx>=0&&_idx<_ids.length-1;
   const inf=(l,v)=>`<div class="dcd-inf"><span>${l}</span><b>${v}</b></div>`;
   const css='<style id="dcd-skin">'
-    +'#doccheck-host .dcd{position:fixed;top:0;right:0;bottom:0;width:min(1357px,95vw);background:#F6F8FB;z-index:601;box-shadow:-16px 0 54px -12px rgba(0,15,76,.38);display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;color:#1F2A44}'
+    /* §dcdModal (2026-12-09) · owner: "เอาเป็น Popup ที่อยู่ตรงกลางจอดีกว่า และปรับดีไซน์หน้าตาหน่อย" · กล่องกลางจอ มุมโค้ง หัวกรมท่า · รูปเอกสารย่อพอดีกล่อง กดที่รูปเพื่อขยาย/ย่อ */
+    +'#doccheck-host .dcd{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(1240px,95vw);height:min(900px,93vh);background:#F6F8FB;z-index:601;border-radius:18px;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,15,76,.55),0 0 0 1px rgba(0,15,76,.08);display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;color:#1F2A44;animation:dcdIn .16s ease-out}'
+    +'@keyframes dcdIn{from{opacity:0;transform:translate(-50%,-48%) scale(.985)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}'
+    +'@media (max-width:900px){#doccheck-host .dcd{width:100vw;height:100vh;border-radius:0}}'
     +'#doccheck-host .dcd button,#doccheck-host .dcd textarea{font-family:inherit}'
-    +'#doccheck-host .dcd-hd{flex:none;display:flex;align-items:stretch;background:#fff;border-bottom:1px solid #E3E8EF;box-shadow:0 6px 18px -12px rgba(0,15,76,.25);position:relative;z-index:1}'
-    +'#doccheck-host .dcd-hn{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:12px 20px;border-left:6px solid var(--ac,#000F4C);min-width:200px}'
+    +'#doccheck-host .dcd-hd{flex:none;display:flex;align-items:stretch;background:#fff;border-bottom:3px solid #00BCDF;position:relative;z-index:1;min-height:70px}'
+    +'#doccheck-host .dcd-hn{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:12px 22px;min-width:180px}'
     +'#doccheck-host .dcd-hn .k{font-size:9px;font-weight:800;letter-spacing:.14em;color:#8d8880;text-transform:uppercase}'
     +'#doccheck-host .dcd-hn .v{display:flex;align-items:center;gap:9px;flex-wrap:wrap}'
-    +'#doccheck-host .dcd-hn .v b{font-size:20px;font-weight:800;color:#000F4C;letter-spacing:-.3px;font-variant-numeric:tabular-nums}'
+    +'#doccheck-host .dcd-hn .v b{font-size:20px;font-weight:800;color:#000F4C;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;font-variant-numeric:tabular-nums}'
     +'#doccheck-host .dcd-pill{font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}'
     +'#doccheck-host .dcd-hs{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;padding:10px 18px;border-left:1px solid #EDF0F4;min-width:0}'
     +'#doccheck-host .dcd-hs .k{font-size:9px;font-weight:800;letter-spacing:.12em;color:#8d8880;text-transform:uppercase}'
@@ -54084,21 +54266,22 @@ function _docCheckDrawer(bkId, e, rName){
     +'#doccheck-host .dcd-hp .t{display:flex;align-items:baseline;gap:6px;font-size:11px;font-weight:700;color:#5B6072}'
     +'#doccheck-host .dcd-hp .t b{font-size:17px;font-weight:800;color:#000F4C;font-variant-numeric:tabular-nums}'
     +'#doccheck-host .dcd-hp .bar{align-self:stretch;height:6px;border-radius:3px;background:#EDF0F4;overflow:hidden}'
-    +'#doccheck-host .dcd-hp .bar i{display:block;height:100%;border-radius:3px;background:#18A66A;transition:width .2s}'
+    +'#doccheck-host .dcd-hp .bar i{display:block;height:100%;border-radius:3px;background:#00BCDF;transition:width .2s}'
     +'#doccheck-host .dcd-nav{margin-left:auto;display:flex;align-items:center;gap:8px;padding:0 16px}'
-    +'#doccheck-host .dcd-nb{background:#fff;border:1px solid #DFE3E9;border-radius:9px;padding:7px 13px;font-size:12px;font-weight:700;color:#000F4C;cursor:pointer}'
+    +'#doccheck-host .dcd-nb{background:#fff;border:1px solid #DFE3E9;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;color:#000F4C;cursor:pointer}'
     +'#doccheck-host .dcd-nb:hover:not(:disabled){background:#EEF1F6}'
     +'#doccheck-host .dcd-nb:disabled{color:#C3C8D3;cursor:default}'
-    +'#doccheck-host .dcd-nb.x{padding:7px 11px;color:#5B6072;font-size:13px}'
+    +'#doccheck-host .dcd-nb.x{width:32px;height:32px;padding:0;font-size:13px;margin-left:4px;background:#000F4C;color:#fff;border-color:#000F4C}'
+    +'#doccheck-host .dcd-nb.x:hover{background:#1B2A6B !important;border-color:#1B2A6B}'
     +'#doccheck-host .dcd-nn{font-size:12px;font-weight:700;color:#7A8094;font-variant-numeric:tabular-nums;min-width:46px;text-align:center}'
     +'#doccheck-host .dcd-nn b{color:#000F4C;font-weight:800}'
-    +'#doccheck-host .dcd-bd{flex:1;display:grid;grid-template-columns:400px 1fr;overflow:hidden;min-height:0}'
+    +'#doccheck-host .dcd-bd{flex:1;display:grid;grid-template-columns:410px 1fr;overflow:hidden;min-height:0}'
     +'@media (max-width:900px){#doccheck-host .dcd-bd{grid-template-columns:1fr;overflow-y:auto}#doccheck-host .dcd-hs{display:none}}'
-    +'#doccheck-host .dcd-l{display:flex;flex-direction:column;min-height:0;border-right:1px solid #E3E8EF;background:#F6F8FB}'
+    +'#doccheck-host .dcd-l{display:flex;flex-direction:column;min-height:0;border-right:1px solid #E3E8EF;background:#fff}'
     +'#doccheck-host #dc-panel-left{flex:1;overflow-y:auto;padding:14px 16px 6px;min-height:0}'
     +'#doccheck-host .dcd-sec{font-size:10px;font-weight:800;letter-spacing:.1em;color:#8d8880;text-transform:uppercase;margin:0 2px 7px;display:flex;align-items:center;gap:8px}'
     +'#doccheck-host .dcd-sec em{font-style:normal;margin-left:auto;font-size:10.5px;letter-spacing:0;text-transform:none;font-weight:700;color:#7A8094}'
-    +'#doccheck-host .dcd-row{display:flex;align-items:flex-start;gap:11px;padding:9px 12px;border:1px solid #E3E8EF;border-radius:10px;background:#fff;cursor:pointer;margin-bottom:6px;transition:border-color .12s,background .12s}'
+    +'#doccheck-host .dcd-row{display:flex;align-items:flex-start;gap:11px;padding:9px 12px;border:1px solid #E3E8EF;border-radius:12px;background:#F9FAFC;cursor:pointer;margin-bottom:6px;transition:border-color .12s,background .12s}'
     +'#doccheck-host .dcd-row:hover{border-color:#B9C4D6}'
     +'#doccheck-host .dcd-row .bx{width:22px;height:22px;border-radius:7px;flex:none;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border:1.5px solid #C3C8D3;color:transparent;background:#fff}'
     +'#doccheck-host .dcd-row.on{background:#F2FBF6;border-color:#BFE3CC}'
@@ -54114,7 +54297,7 @@ function _docCheckDrawer(bkId, e, rName){
     +'#doccheck-host .dcd-cot .l{flex:none;white-space:nowrap;font-size:10px;font-weight:800;color:#8A5B00;text-transform:uppercase;letter-spacing:.06em;padding-top:3px}'
     +'#doccheck-host .dcd-cot .v{flex:1;min-width:0}'
     +'#doccheck-host .dcd-cot.bad{background:#FDF1F0;border-color:#E7B3AE;color:#B5271F}#doccheck-host .dcd-cot.bad .l{color:#B5271F}'
-    +'#doccheck-host .dcd-card{background:#fff;border:1px solid #E3E8EF;border-radius:10px;padding:4px 12px;margin-bottom:8px}'
+    +'#doccheck-host .dcd-card{background:#F9FAFC;border:1px solid #E3E8EF;border-radius:10px;padding:4px 12px;margin-bottom:8px}'
     +'#doccheck-host .dcd-inf{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid #EDF0F4;align-items:baseline}'
     +'#doccheck-host .dcd-inf:last-child{border-bottom:0}'
     +'#doccheck-host .dcd-inf>span{flex:0 0 82px;font-size:10px;font-weight:800;letter-spacing:.08em;color:#8d8880;text-transform:uppercase}'
@@ -54128,19 +54311,46 @@ function _docCheckDrawer(bkId, e, rName){
     +'#doccheck-host .dcd-ok:hover{background:#12905B;color:#fff}'
     +'#doccheck-host .dcd-no{flex:1;background:#fff;color:#A8362B;border:1px solid #EDB9B3;border-radius:10px;padding:11px;font-size:13.5px;font-weight:800;cursor:pointer}'
     +'#doccheck-host .dcd-no:hover{background:#FDF4F3}'
+    /* §dcVerified · ใบที่กดถูกต้องแล้ว: หัวเขียว แถบใหญ่บอกว่าตรวจแล้ว ปุ่มถูกต้องกลายเป็นป้ายตรวจแล้ว + ปุ่มใบถัดไป */
+    +'#doccheck-host .dcd.st-ok .dcd-hd{border-bottom-color:#18A66A;background:#EAF8F0}'
+    +'#doccheck-host .dcd.st-bad .dcd-hd{border-bottom-color:#D8483B;background:#FDF1EF}'
+    +'#doccheck-host .dcd-pill.pv{background:#18A66A !important;color:#fff !important;font-weight:800}'
+    +'#doccheck-host .dcd-pill.pi{background:#D8483B !important;color:#fff !important;font-weight:800}'
+    +'#doccheck-host .dcd-done{display:flex;align-items:center;gap:12px;background:#18A66A;color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px;box-shadow:0 8px 18px -10px rgba(24,166,106,.8)}'
+    +'#doccheck-host .dcd-done.bad{background:#D8483B;box-shadow:0 8px 18px -10px rgba(216,72,59,.8)}'
+    +'#doccheck-host .dcd-done .ic{flex:none;width:34px;height:34px;border-radius:50%;background:#fff;color:#18A66A;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900}'
+    +'#doccheck-host .dcd-done.bad .ic{color:#D8483B}'
+    +'#doccheck-host .dcd-done .tx{display:flex;flex-direction:column;min-width:0}'
+    +'#doccheck-host .dcd-done b{font-size:15px;font-weight:800;line-height:1.25}'
+    +'#doccheck-host .dcd-done em{font-style:normal;font-size:11.5px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'#doccheck-host .dcd-okd{flex:1;display:flex;align-items:center;justify-content:center;background:#E6F7EE;color:#0C6B47;border:1px solid #9FD8B8;border-radius:10px;padding:11px;font-size:13.5px;font-weight:800}'
+    +'#doccheck-host .dcd-nx{flex:1.2;background:#000F4C;color:#fff;border:1px solid #000F4C;border-radius:10px;padding:11px;font-size:13.5px;font-weight:800;cursor:pointer}'
+    +'#doccheck-host .dcd-nx:hover{background:#1B2A6B}'
     +'#doccheck-host .dcd-by{font-size:10.5px;color:#7A8094;margin-top:7px;text-align:center}'
-    +'#doccheck-host #dc-panel-docs{overflow-y:auto;padding:14px 18px;min-height:0}'
+    +'#doccheck-host #dc-panel-docs{overflow-y:auto;padding:14px 18px;min-height:0;background:#EEF1F6}'
+    +'#doccheck-host .dcd-img{display:flex;justify-content:center;background:#0B1437}'
+    +'#doccheck-host .dcd-img img{display:block;max-width:100%;max-height:calc(min(900px,93vh) - 190px);width:auto;height:auto;cursor:zoom-in}'
+    +'#doccheck-host .dcd-img.zoom img{width:100%;max-height:none;cursor:zoom-out}'
+    +'#doccheck-host .dcd-imw{position:relative;display:inline-block;line-height:0;max-width:100%}'
+    +'#doccheck-host .dcd-img.zoom .dcd-imw{display:block;width:100%}'
+    +'#doccheck-host .dcd-hl{position:absolute;box-sizing:border-box;border-radius:3px;mix-blend-mode:multiply;pointer-events:none;transition:opacity .12s}'
+    +'#doccheck-host .dcd[data-hl] .dcd-hl{opacity:.12}'
+    +Object.keys(_DOC_HL_COL).map(function(k){ return '#doccheck-host .dcd[data-hl="'+k+'"] .dcd-hl[data-k="'+k+'"]{opacity:1;box-shadow:0 0 0 2px '+_DOC_HL_COL[k]+'}'; }).join('')
+    +'#doccheck-host .dcd-row .dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}'
     +'#doccheck-host .dcd-file{margin-bottom:14px;border:1px solid #E3E8EF;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 6px 18px -8px rgba(0,15,76,.18)}'
-    +'#doccheck-host .dcd-fh{display:flex;align-items:center;justify-content:space-between;padding:8px 13px;background:#F3F5F9;border-bottom:2px solid #000F4C}'
+    +'#doccheck-host .dcd-fh{display:flex;align-items:center;gap:8px;padding:8px 13px;background:#fff;border-bottom:1px solid #E3E8EF}'
+    +'#doccheck-host .dcd-fh span{flex:1;min-width:0}'
+    +'#doccheck-host .dcd-fh button{flex:none;background:#fff;border:1px solid #DFE3E9;border-radius:999px;padding:3px 11px;font-size:11px;font-weight:700;color:#000F4C;cursor:pointer}'
+    +'#doccheck-host .dcd-fh button:hover{background:#EEF1F6}'
     +'#doccheck-host .dcd-fh span{font-size:12px;font-weight:700;color:#1F2A44;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
     +'#doccheck-host .dcd-fh a{font-size:11.5px;font-weight:700;color:#185FA5;text-decoration:none;flex:none;margin-left:8px}'
     +'#doccheck-host .dcd-nofile{padding:48px;text-align:center;color:#8A8880;font-size:13px;border:1px dashed #C9D2DF;border-radius:12px;background:#fff}'
     +'</style>';
-  return `${css}<div onclick="docCheckClose()" style="position:fixed;inset:0;background:rgba(0,15,76,.28);z-index:600"></div>
-    <div class="dcd">
+  return `${css}<div onclick="docCheckClose()" style="position:fixed;inset:0;background:rgba(0,15,76,.45);backdrop-filter:blur(2px);z-index:600"></div>
+    <div class="dcd${st==='verified'?' st-ok':st==='issue'?' st-bad':''}" data-bk="${e(bkId)}">
     <div class="dcd-hd">
-      <div class="dcd-hn" style="--ac:${_agc}"><span class="k">Voucher</span>
-        <span class="v"><b>${e(b.voucherRef||b.code||b.id)}</b><span class="dcd-pill" style="background:${bd.bg};color:${bd.c}">${bd.t}</span></span></div>
+      <div class="dcd-hn"><span class="k">Voucher</span>
+        <span class="v"><b>${e(b.voucherRef||b.code||b.id)}</b><span class="dcd-pill${st==='verified'?' pv':st==='issue'?' pi':''}" style="background:${bd.bg};color:${bd.c}">${st==='verified'?'✓ ตรวจแล้ว':bd.t}</span></span></div>
       <div class="dcd-hs"><span class="k">Agent</span><span class="v">${ag?`<span style="background:${_agc};color:${_agi};display:inline-block;padding:2px 10px;border-radius:7px;font-weight:700;font-size:12.5px;line-height:1.5">${e(ag.name)}</span>`:'-'}</span></div>
       <div class="dcd-hs"><span class="k">Customer</span><span class="v">${e(b.leadPax||'-')}</span></div>
       <div class="dcd-hs dcd-hp"><span class="t"><b>${nTick}/${nAll}</b> ช่องที่ติ๊กแล้ว</span><span class="bar"><i style="width:${Math.round(nTick*100/(nAll||1))}%"></i></span></div>
@@ -54155,6 +54365,8 @@ function _docCheckDrawer(bkId, e, rName){
       <!-- LEFT · checklist (scrolls) + pinned action bar -->
       <div class="dcd-l">
         <div id="dc-panel-left">
+          ${st==='verified'?`<div class="dcd-done"><span class="ic">✓</span><span class="tx"><b>ตรวจแล้ว ถูกต้อง</b><em>${dc.by?('โดย '+e(dc.by)):''}${dc.at?((dc.by?' · ':'')+e(laAtLocal(dc.at,16))):''}</em></span></div>`
+            :st==='issue'?`<div class="dcd-done bad"><span class="ic">!</span><span class="tx"><b>มีปัญหา รอแก้ไข</b><em>${dc.by?('โดย '+e(dc.by)):''}${dc.at?((dc.by?' · ':'')+e(laAtLocal(dc.at,16))):''}</em></span></div>`:''}
           <div class="dcd-sec">เทียบค่าในระบบกับเอกสาร <em>กดที่แถวเพื่อติ๊ก</em></div>
           ${preBar}
           ${chkHtml}
@@ -54171,7 +54383,9 @@ function _docCheckDrawer(bkId, e, rName){
           <textarea placeholder="โน้ต / สิ่งที่ไม่ตรง (ถ้ามี)" oninput="docCheckSetNote('${e(bkId)}',this.value)" rows="2">${e(dc.note||'')}</textarea>
           <div class="dcd-act">
             <button class="dcd-no" onclick="docCheckSetStatus('${e(bkId)}','issue')">⚠ มีปัญหา</button>
-            <button class="dcd-ok${allTicked?'':' dim'}" onclick="docCheckSetStatus('${e(bkId)}','verified')" title="${allTicked?'ติ๊กครบทุกช่องแล้ว':'ยังติ๊กไม่ครบ '+nTick+'/'+nAll}">✅ ถูกต้อง${allTicked?'':' ('+nTick+'/'+nAll+')'}</button>
+            ${st==='verified'
+              ?`<span class="dcd-okd">✓ ตรวจแล้ว</span>${_hasN?`<button class="dcd-nx" onclick="docCheckNav(1)">ใบถัดไป &rsaquo;</button>`:`<button class="dcd-nx" onclick="docCheckClose()">ปิด</button>`}`
+              :`<button class="dcd-ok${allTicked?'':' dim'}" onclick="docCheckSetStatus('${e(bkId)}','verified')" title="${allTicked?'ติ๊กครบทุกช่องแล้ว':'ยังติ๊กไม่ครบ '+nTick+'/'+nAll}">✅ ถูกต้อง${allTicked?'':' ('+nTick+'/'+nAll+')'}</button>`}
           </div>
           ${(dc.by)?`<div class="dcd-by">ล่าสุดโดย ${e(dc.by)}${dc.at?(' · '+e(laAtLocal(dc.at,16))):''}</div>`:''}
         </div>
@@ -70792,8 +71006,22 @@ function ppAfter(){
   try{ window.scrollTo(0,sy); }catch(_){}
   try{ _ppSheets().forEach(function(x,i){ if(sl[i]!=null) x.scrollLeft=sl[i]; }); }catch(_){}
 }
-function ppSetFrom(v){ if(!v) return; _ppFrom=v; if(_ppTo<_ppFrom) _ppTo=_ppFrom; ppAfter(); }
-function ppSetTo(v){ if(!v) return; _ppTo=v; if(_ppTo<_ppFrom) _ppFrom=_ppTo; ppAfter(); }
+/* §ppFast (2026-12-09) · users: "หน้า PR/PO ช้า"
+   1) พิมพ์ปีในช่องวันที่ทีละหลัก เบราว์เซอร์ยิง change ทุกหลัก (0002 → 0020 → 0202 → 2026)
+      ช่วง 0002 → 2026 เกิน 93 วัน รายงานฝั่งเซิร์ฟเวอร์ตอบไม่ได้ แล้วหน้าถอยไปโหลดใบจองทั้งช่วงทีละหน้า (ทั้งระบบ)
+      ตอนนี้รับเฉพาะวันที่ปี 20xx · รอให้พิมพ์จบก่อน (PP_DATE_WAIT) · ช่วงยาวสุด PP_MAX_DAYS วัน (เท่าที่เซิร์ฟเวอร์ตอบ)
+   2) กาง/ซ่อนรายชื่อผู้เดินทาง วาดใหม่ทั้งหน้า (ทั้งเดือน ~0.4 วิ ต่อคลิก) · ตอนนี้แทรก/ถอดแถวเดียว (ppToggle) */
+var PP_MAX_DAYS=93, PP_DATE_WAIT=450, _ppDateT=null;
+function ppDateOk(v){ return /^20\d\d-\d\d-\d\d$/.test(String(v||'')) && !isNaN(new Date(v+'T12:00:00').getTime()); }
+function ppDateLater(fn){ if(_ppDateT) clearTimeout(_ppDateT); _ppDateT=setTimeout(function(){ _ppDateT=null; fn(); }, PP_DATE_WAIT); }
+function ppSetFrom(v){ if(!ppDateOk(v)) return; ppDateLater(function(){
+  _ppFrom=v; if(_ppTo<_ppFrom) _ppTo=_ppFrom;
+  if(_ppSpan(_ppFrom,_ppTo)>PP_MAX_DAYS) _ppTo=_ppShift(_ppFrom,PP_MAX_DAYS-1);
+  ppAfter(); }); }
+function ppSetTo(v){ if(!ppDateOk(v)) return; ppDateLater(function(){
+  _ppTo=v; if(_ppTo<_ppFrom) _ppFrom=_ppTo;
+  if(_ppSpan(_ppFrom,_ppTo)>PP_MAX_DAYS) _ppFrom=_ppShift(_ppTo,-(PP_MAX_DAYS-1));
+  ppAfter(); }); }
 function ppQuick(n){ _ppFrom=_ppYMD(new Date()); _ppTo=_ppShift(_ppFrom,Math.max(1,+n||1)-1); ppAfter(); }
 function ppMonth(off){ var d=new Date(); d.setDate(1); d.setMonth(d.getMonth()+(+off||0));
   var y=d.getFullYear(), m=d.getMonth();
@@ -70828,7 +71056,27 @@ function ppMvColor(id){
 }
 function ppPickPier(p){ _ppPier=(p===_ppPier)?'':(p||''); ppAfter(); }
 function ppOnlySp(){ _ppOnlySp=!_ppOnlySp; ppAfter(); }
-function ppToggle(k){ _ppOpen[k]=!_ppOpen[k]; ppAfter(); }
+var _ppCellA={};   /* §ppFast · okey → ยอดของแถว (วัน × ลำ) ที่วาดอยู่ · ppToggle ใช้กางรายชื่อโดยไม่ต้องวาดทั้งหน้า */
+function ppToggle(k){
+  _ppOpen[k]=!_ppOpen[k];
+  try{
+    var A=_ppCellA[k], btns=document.querySelectorAll('#prpo-host .pp-more'), btn=null;
+    for(var i=0;i<btns.length;i++) if(btns[i].getAttribute('data-k')===k){ btn=btns[i]; break; }
+    var tr=btn&&btn.closest('tr');
+    if(A && tr){
+      var nx=tr.nextElementSibling, has=!!(nx&&nx.classList.contains('pp-det'));
+      if(_ppOpen[k] && !has){
+        var d=document.createElement('tr'); d.className='pp-det';
+        d.innerHTML='<td colspan="'+PP_COLS+'">'+ppBookingList(A)+'</td>';
+        tr.parentNode.insertBefore(d, nx);
+      } else if(!_ppOpen[k] && has) nx.parentNode.removeChild(nx);
+      btn.classList.toggle('on', !!_ppOpen[k]);
+      btn.textContent=_ppOpen[k]?'ซ่อน':('รายชื่อผู้เดินทาง '+A.n);
+      return;
+    }
+  }catch(_){}
+  ppAfter();
+}
 function ppPrint(){
   document.body.classList.add('pp-printing');
   var back=function(){ document.body.classList.remove('pp-printing'); };
@@ -71111,6 +71359,7 @@ function ppCSS(){ var S='#prpo-host'; return ''
  +S+' .pp-stamp b{font-family:"DM Mono",ui-monospace,monospace;font-weight:700;color:#64748B}'
  +S+' .pp-stamp .nolive{color:#B4560A;font-weight:600}'
  +S+' .pp-ctl{display:flex;gap:5px;align-items:center;flex-wrap:wrap}'
+ +S+' .pp-qrow{display:contents}'
  +S+' .pp-btn{border:1px solid var(--gl);background:#fff;color:#334155;border-radius:3px;padding:6px 11px;'
    +'font:600 11.5px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}'
  +S+' .pp-btn:hover{background:#EFF3F7;border-color:#B8C4D0}'
@@ -71208,6 +71457,71 @@ function ppCSS(){ var S='#prpo-host'; return ''
  +S+' .pp-spwant .nil{color:#b9beb6;font-weight:500}'
  +S+' .pp-spwant{flex:2;min-width:210px;font-size:11px;font-weight:600;color:#B4560A}'
  +S+' .pp-empty{background:#fff;border:1px solid var(--gl);padding:46px 20px;text-align:center;color:#94A3B8;font-size:13px}'
+ /* ═══ §ppPhone (2026-12-09) · ขอปรับหน้าสำหรับโทรศัพท์ ═══════════════════════════
+    จอแคบ (≤820px · จุดเดียวกับที่แอปพับเมนูซ้ายเป็นลิ้นชัก) ตาราง 9 คอลัมน์กว้าง 1,080px ต้องเลื่อนซ้ายขวา
+    เปลี่ยนแต่ละแถวเป็นการ์ด: ชื่อ/วัน-เวลา บรรทัดบน · ตัวเลข 6 ช่องเรียงเป็นตาราง 3×2 มีชื่อช่องกำกับ (data-l)
+    · อาหารพิเศษเต็มความกว้างข้างล่าง · ข้อมูลและลำดับเหมือนเดิมทุกอย่าง แค่จัดวางใหม่ · พิมพ์ / PDF ยังเป็นตารางเดิม */
+ +'@media screen and (max-width:820px){'
+   +S+' .pp-wrap{padding:0 0 28px}'
+   +S+' .pp-hd{display:block;margin-bottom:10px}'
+   +S+' .pp-hd h1{font-size:19px}'
+   +S+' .pp-hd p{font-size:11.5px;line-height:1.5}'
+   +S+' .pp-ctl{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) 40px;gap:6px;margin-top:10px}'
+   +S+' .pp-ctl>span:not(.pp-qrow){display:none}'
+   +S+' .pp-ctl .pp-btn,'+S+' .pp-ctl .pp-date{min-height:40px;font-size:13px;border-radius:8px;padding:6px 4px;text-align:center}'
+   +S+' .pp-ctl .pp-date{font-size:12.5px;padding:6px 6px}'
+   +S+' .pp-ctl .pp-date{width:100%;min-width:0}'
+   +S+' .pp-ctl>.pp-btn:first-child{order:7}'
+   +S+' .pp-ctl>.pp-btn.pri{grid-column:1 / -1;order:9;min-height:36px}'
+   +S+' .pp-ctl .pp-qrow{grid-column:2 / -1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;order:8}'
+   +S+' .pp-ctl .pp-qrow .pp-btn{font-size:12px;padding:6px 2px}'
+   +S+' .pp-ctl>.pp-btn:first-child{grid-column:1 / 2;font-size:12px;padding:6px 0}'
+   +S+' .pp-kpis{display:grid;grid-template-columns:1fr 1fr;border-radius:10px;overflow:hidden}'
+   +S+' .pp-k{border-right:0;border-bottom:1px solid var(--gl2);padding:9px 11px;min-width:0}'
+   +S+' .pp-k:nth-child(odd){border-right:1px solid var(--gl2)}'
+   +S+' .pp-k:nth-last-child(-n+2){border-bottom:0}'
+   +S+' .pp-k .kv{font-size:20px}'
+   +S+' .pp-sum{border-radius:10px;padding:9px 11px}'
+   +S+' .pp-sum .st{flex-basis:100%}'
+   +S+' .pp-chip{white-space:normal}'
+   +S+' .pp-filt{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;margin:0 -2px 10px;scrollbar-width:none}'
+   +S+' .pp-filt::-webkit-scrollbar{display:none}'
+   +S+' .pp-f,'+S+' .pp-flab{flex:none;white-space:nowrap}'
+   +S+' .pp-f{min-height:34px;border-radius:17px;padding:4px 12px;font-size:12px}'
+   /* ตาราง → การ์ด */
+   +S+' .pp-sheet{overflow:visible;border-radius:10px;border-color:var(--gl)}'
+   +S+' table.pp-t{min-width:0;table-layout:auto;display:block}'
+   +S+' .pp-t colgroup,'+S+' .pp-t thead{display:none}'
+   +S+' .pp-t tbody{display:block}'
+   +S+' .pp-t tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}'
+   +S+' .pp-t td{display:block;border:0!important;padding:6px 10px;overflow:visible;white-space:normal}'
+   +S+' .pp-t td[colspan],'+S+' .pp-t td.mealc,'+S+' .pp-t td.notour{grid-column:1 / -1}'
+   +S+' .pp-t td.num{text-align:left;padding:5px 4px 6px 10px;font-size:14px;font-weight:700;border-top:1px solid var(--gl2)!important}'
+   +S+' .pp-t td.num+td.num{padding-left:4px}'
+   +S+' .pp-t td.num::before{content:attr(data-l);display:block;font:700 9.5px inherit;font-family:inherit;color:#94A3B8;letter-spacing:0;margin-bottom:1px;white-space:nowrap}'
+   +S+' .pp-t td.num .pp-cap{display:block;margin:0;font-size:10px}'
+   +S+' .pp-t td.num.z{color:#CBD5E1}'
+   +S+' .pp-t td.mealc{border-top:1px solid var(--gl2)!important;padding:7px 10px 9px}'
+   +S+' .pp-t td.mealc .pp-more{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;border-radius:16px;margin:4px 0 0;font-size:12px}'
+   +S+' .pp-t tbody tr:nth-child(even)>td{background:transparent}'
+   +S+' .pp-t tr.d{border-top:6px solid #F1F4F7}'
+   +S+' .pp-t tr.d>td:first-child{padding-left:10px}'
+   +S+' .pp-t tr.d>td:nth-child(1){grid-column:1 / 3;padding-top:9px}'
+   +S+' .pp-t tr.d>td:nth-child(2){grid-column:3 / -1;padding-top:9px}'
+   +S+' .pp-day{font-size:12px}'
+   +S+' .pp-day .pp-dep{margin-left:5px;font-size:13.5px}'
+   +S+' .pp-bt{flex-wrap:wrap;row-gap:3px}'
+   +S+' .pp-bt b{font-size:14.5px}'
+   +S+' .pp-bt.mvm b{width:auto}'
+   +S+' .pp-t tr.g-pier>td,'+S+' .pp-t tr.g-tot>td{border:0!important}'
+   +S+' .pp-t tr.g-pier>td.num,'+S+' .pp-t tr.g-tot>td.num{border-top:1px solid rgba(0,0,0,.08)!important}'
+   +S+' .pp-t tr.g-prog .lb{gap:4px 10px}'
+   +S+' .pp-t tr.g-prog .sm{margin-left:0;flex-basis:100%}'
+   +S+' .pp-t tr.pp-det>td{padding:4px 8px 10px}'
+   +S+' .pp-sprow{gap:4px 10px;padding:7px 9px}'
+   +S+' .pp-spwho,'+S+' .pp-spwant{min-width:0;flex:1 1 100%}'
+   +S+' .pp-spn{min-width:0;text-align:left}'
+ +'}'
  +'@media print{'+S+'{background:#fff;--gl:#B9C4CF;--gl2:#D5DCE4}'
    +S+' .pp-noprint{display:none!important}'
    +S+' .pp-sheet{overflow:visible}'
@@ -71263,10 +71577,11 @@ function ppPierCapTag(PB){
 }
 function ppNumCells(A, cls, cap){
   var c=cls?(' '+cls):'';
-  var n=function(v, extra){ return '<td class="num'+c+(v?'':' z')+(extra?(' '+extra):'')+'">'+v+'</td>'; };
-  return n(A.ad)+n(A.chd)+n(A.inf)+n(A.foc)   /* §ppNoCnt · ไม่มีช่องใบจอง */
-    +'<td class="num tot'+c+'">'+A.tot+(cap||'')+'</td>'
-    +'<td class="num eat'+c+'">'+A.eat+'</td>';
+  /* §ppPhone · data-l = ชื่อช่อง · จอมือถือไม่มีหัวตาราง จึงเขียนชื่อไว้เหนือตัวเลขแต่ละช่อง */
+  var n=function(v, l){ return '<td class="num'+c+(v?'':' z')+'" data-l="'+l+'">'+v+'</td>'; };
+  return n(A.ad,'ผู้ใหญ่')+n(A.chd,'เด็ก')+n(A.inf,'ทารก')+n(A.foc,'FOC')   /* §ppNoCnt · ไม่มีช่องใบจอง */
+    +'<td class="num tot'+c+'" data-l="รวม">'+A.tot+(cap||'')+'</td>'
+    +'<td class="num eat'+c+'" data-l="กินอาหาร">'+A.eat+'</td>';
 }
 /* แถวข้อมูลของโปรแกรมหนึ่ง · หนึ่งแถว = หนึ่ง (วัน × ลำ) */
 function ppProgRows(g, pk){
@@ -71300,13 +71615,14 @@ function ppProgRows(g, pk){
 
   out+=g.ck.map(function(ck){
     var C=g.cells[ck], A=C.A, okey=(pk||'')+'|'+k+'|'+ck, open=!!_ppOpen[okey];
+    _ppCellA[okey]=A;   /* §ppFast */
     var tags='';
     if(A.chtr) tags+='<span class="pp-tag" style="background:#F5F0FF;border-color:#DDD0F5;color:#5B289A">เหมาลำ</span>';
     if(A.ovn)  tags+='<span class="pp-tag" style="background:#FBF9FF;border-color:#DDD0F5;color:#4A2E86">ค้างคืน</span>';
     if(typeof bookingV2IsWeatherClosed==='function' && bookingV2IsWeatherClosed(C.rid||k, C.date))   /* §ppByMv */
       tags+='<span class="pp-tag" style="background:#FBE9E9;border-color:#F0C9C9;color:#A32D2D">ปิดจากอากาศ</span>';
     var more=A.n
-      ? ('<button class="pp-more'+(open?' on':'')+(A.sp.length?' hot':'')+'" '
+      ? ('<button class="pp-more'+(open?' on':'')+(A.sp.length?' hot':'')+'" data-k="'+e(okey)+'" '
           +'onclick="ppToggle(\''+e(okey)+'\')">'
           +(open?'ซ่อน':('รายชื่อผู้เดินทาง '+A.n))+'</button>')
       : '';
@@ -71331,7 +71647,7 @@ function ppProgRows(g, pk){
 
 function renderPrPo(){
   var host=document.getElementById('prpo-host'); if(!host) return;
-  var e=ckEsc, all;
+  var e=ckEsc, all; _ppCellA={};
   try{ all=ppRows(); }
   catch(err){ console.warn('[prpo]', err);
     host.innerHTML='<div class="pp-empty">PR/PO: load failed &middot; '
@@ -71407,10 +71723,12 @@ function renderPrPo(){
       +'<span style="color:#94A3B8;font-size:12px">ถึง</span>'
       +'<input type="date" class="pp-date" value="'+e(_ppTo)+'" onchange="ppSetTo(this.value)">'
       +'<button class="pp-btn" onclick="ppSlide(1)" title="เลื่อนไปข้างหน้าหนึ่งช่วง">&#8250;</button>'
+      +'<span class="pp-qrow">'   /* §ppPhone · จอใหญ่ display:contents (เหมือนเดิม) · จอมือถือเป็นแถวเดียว 4 ปุ่ม */
       +'<button class="pp-btn'+(ppRangeIs('d7')?' on':'')+'" onclick="ppQuick(7)">7 วัน</button>'
       +'<button class="pp-btn'+(ppRangeIs('d14')?' on':'')+'" onclick="ppQuick(14)">14 วัน</button>'
       +'<button class="pp-btn'+(ppRangeIs('m0')?' on':'')+'" onclick="ppMonth(0)">เดือนนี้</button>'
       +'<button class="pp-btn'+(ppRangeIs('m1')?' on':'')+'" onclick="ppMonth(1)">เดือนหน้า</button>'
+      +'</span>'
       +'<button class="pp-btn pri" onclick="ppPrint()">&#128424; พิมพ์ / PDF</button>'
     +'</div></div>';
 

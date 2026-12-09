@@ -36,7 +36,18 @@
     w.__w4f1 = true; w.__orig = orig; window[name] = w;
   }
   function paint(){ if(O.activeView() === 'prpo' && typeof window.renderPrPo === 'function') window.renderPrPo(); }
-  function repaint(){ O.whenFree(paint); }   // §busyVisible · kept until the person is done typing, never dropped
+  /* §busyVisible · kept until the person is done typing, never dropped.
+     §ppFast (2026-12-09) · the page's own date boxes kept focus after a date was picked (the old sheet stays under the loading
+     line, input and all), so O.busy() held the repaint until the person clicked somewhere else: the answer had landed but the
+     sheet stayed on "Loading PR/PO…". A date box whose value is already the range being read is done: let go of it and draw. */
+  function repaint(){
+    try{
+      var a = document.activeElement;
+      if(a && a.classList && a.classList.contains('pp-date') && a.closest && a.closest('#prpo-host')
+         && (a.value === window._ppFrom || a.value === window._ppTo)) a.blur();
+    }catch(_){}
+    O.whenFree(paint);
+  }
   function keyNow(){ return 'prep|' + window._ppFrom + '|' + window._ppTo; }
   function prep(){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(window._ppFrom || '') || !/^\d{4}-\d{2}-\d{2}$/.test(window._ppTo || '')) return null;
