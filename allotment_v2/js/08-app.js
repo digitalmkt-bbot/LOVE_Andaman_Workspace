@@ -8697,7 +8697,7 @@ function vanJobsSetPier(p){ _vanJobsPier=(_vanJobsPier===p && _vanJobsRoute==='a
 let _vanJobsTeam='all';
 /* §vjSlim (2026-12-09) · owner: "ไม่อยากให้แถบบนกินพื้นที่เยอะ" · เตือน = แถบบรรทัดเดียว กดแล้วค่อยกางรายละเอียดทีละเรื่อง */
 let _vjAlOpen='';
-function vanJobsAlToggle(k){ _vjAlOpen=(_vjAlOpen===k)?'':k; renderVanJobs(); }
+function vanJobsAlToggle(){ _vjAlOpen=_vjAlOpen?'':'1'; renderVanJobs(); }
 function vjTeamOf(vid){ if(typeof vckVanTeam==='function') return vckVanTeam(vid); const v=(typeof vehGet==='function'?vehGet(vid):null)||{}; return v.ownership==='partner'?{k:'p:'+String(v.partnerName||'').trim().toLowerCase(),lbl:String(v.partnerName||'').trim()||'รถร่วม',own:false}:{k:'own',lbl:'รถบริษัท',own:true}; }
 function vanJobsSetTeamIdx(i){ const L=window._vjTeams||[]; _vanJobsTeam=(i<0||!L[i])?'all':L[i]; renderVanJobs(); }
 function vjFileSafe(x){ return String(x==null?'':x).replace(/[\\/:*?"<>|\s]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60); }
@@ -11050,21 +11050,26 @@ function renderVanJobs(){
     +'#vjo-listwrap .vj-al .n{font-size:12.5px;font-weight:800}'
     +'#vjo-listwrap .vj-al button{border:none;border-radius:999px;padding:3px 11px;font-size:10.5px;font-weight:700;color:#fff;white-space:nowrap}'
     +'#vjo-listwrap .vj-al .c{font-style:normal;font-size:10px;opacity:.6;transition:transform .12s}#vjo-listwrap .vj-al.on .c{transform:rotate(180deg);opacity:1}'
-    +'#vjo-listwrap .vj-ald{border-radius:10px;padding:8px 10px 9px;margin:-3px 0 10px;font-size:12px;border:1px solid transparent}'
-    +'#vjo-listwrap .vj-ald .m{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 8px}'
-    +'#vjo-listwrap .vj-ald .i{display:flex;justify-content:space-between;gap:10px;background:rgba(255,255,255,.75);border-radius:7px;padding:4px 9px;font-weight:600;min-width:0}'
-    +'#vjo-listwrap .vj-ald .i span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
-    +'#vjo-listwrap .vj-ald .i b{flex:none;font-weight:800;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
-    +'#vjo-listwrap .vj-ald .f{font-size:11px;opacity:.85;margin-top:6px}'
-    +'#vjo-listwrap .vj-al.r,#vjo-listwrap .vj-ald.r{background:#FDF1EF;border-color:#F3C9C4;color:#7A251D}#vjo-listwrap .vj-al.r{border-left-color:#D8483B}#vjo-listwrap .vj-al.r button{background:#D8483B}'
-    +'#vjo-listwrap .vj-al.y,#vjo-listwrap .vj-ald.y{background:#FDF6E8;border-color:#F0DDB4;color:#6B4700}#vjo-listwrap .vj-al.y{border-left-color:#B9791F}#vjo-listwrap .vj-al.y button{background:#B9791F}'
-    +'#vjo-listwrap .vj-al.p,#vjo-listwrap .vj-ald.p{background:#F5EEFF;border-color:#D9C7F5;color:#3A1D6B}#vjo-listwrap .vj-al.p{border-left-color:#7B4FC4}'
+    +'#vjo-listwrap .vj-als.x{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;align-items:stretch;margin-bottom:12px}'
+    +'#vjo-listwrap .vj-al.vj-bx{display:flex;flex-direction:column;align-items:stretch;gap:7px;height:auto;border-radius:12px;padding:10px 13px 11px;border-left-width:5px;box-shadow:0 6px 18px -10px rgba(0,15,76,.18);white-space:normal;cursor:default}'
+    +'#vjo-listwrap .vj-bx .h{display:flex;align-items:center;gap:8px;cursor:pointer}'
+    +'#vjo-listwrap .vj-bx .k{font-size:10.5px;font-weight:800;letter-spacing:.06em;white-space:nowrap}'
+    +'#vjo-listwrap .vj-bx .n{font-size:15px;font-weight:800;white-space:nowrap}'
+    +'#vjo-listwrap .vj-bx .h button{margin-left:auto;padding:5px 14px;font-size:11px}#vjo-listwrap .vj-bx .h .c{margin-left:auto;transform:rotate(180deg);opacity:.7;font-size:11px}#vjo-listwrap .vj-bx .h button+.c{margin-left:0}'
+    +'#vjo-listwrap .vj-bx .m{display:flex;flex-direction:column;gap:3px}'
+    +'#vjo-listwrap .vj-bx .i{display:flex;justify-content:space-between;gap:10px;background:rgba(255,255,255,.7);border-radius:7px;padding:4px 9px;font-weight:600}'
+    +'#vjo-listwrap .vj-bx .i span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    +'#vjo-listwrap .vj-bx .i b{flex:none;font-weight:800;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    +'#vjo-listwrap .vj-bx .f{font-size:11px;opacity:.85;margin-top:auto}'
+    +'#vjo-listwrap .vj-al.r{background:#FDF1EF;border-color:#F3C9C4;color:#7A251D}#vjo-listwrap .vj-al.r{border-left-color:#D8483B}#vjo-listwrap .vj-al.r button{background:#D8483B}'
+    +'#vjo-listwrap .vj-al.y{background:#FDF6E8;border-color:#F0DDB4;color:#6B4700}#vjo-listwrap .vj-al.y{border-left-color:#B9791F}#vjo-listwrap .vj-al.y button{background:#B9791F}'
+    +'#vjo-listwrap .vj-al.p{background:#F5EEFF;border-color:#D9C7F5;color:#3A1D6B}#vjo-listwrap .vj-al.p{border-left-color:#7B4FC4}'
     +'#vjo-listwrap .vj-two{display:flex;align-items:flex-start;gap:12px}'
     +'#vjo-listwrap .vj-det{flex:1 1 0;min-width:0}'
     +'#vjo-listwrap .vj-list{flex:none;width:248px;position:sticky;top:var(--rc-hd,140px);max-height:calc(100vh - var(--rc-hd,140px) - 16px);overflow-y:auto;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);padding:8px}'
     +'#vjo-listwrap.pv .vj-list{display:none}'
     /* เปิดใบงานด้านขวา · ฝั่งซ้ายเหลือแถบแคบ = วันที่ + รายชื่อรถให้กดสลับคัน */
-    +'#vjo-listwrap.pv .vj-als,#vjo-listwrap.pv .vj-ald,#vjo-listwrap.pv .vj-chips,#vjo-listwrap.pv .vj-flt,#vjo-listwrap.pv .vj-dh,#vjo-listwrap.pv .vj-today,#vjo-listwrap.pv .vj-dha,#vjo-listwrap.pv .vj-t thead,#vjo-listwrap.pv .vj-dep,#vjo-listwrap.pv .vj-trt em{display:none}'
+    +'#vjo-listwrap.pv .vj-als,#vjo-listwrap.pv .vj-chips,#vjo-listwrap.pv .vj-flt,#vjo-listwrap.pv .vj-dh,#vjo-listwrap.pv .vj-today,#vjo-listwrap.pv .vj-dha,#vjo-listwrap.pv .vj-t thead,#vjo-listwrap.pv .vj-dep,#vjo-listwrap.pv .vj-trt em{display:none}'
     +'#vjo-listwrap.pv .vj-top{margin-bottom:10px}#vjo-listwrap.pv .vj-dbar{gap:5px}#vjo-listwrap.pv .vj-dnum{font-size:26px;min-width:34px}#vjo-listwrap.pv .vj-dwk{font-size:12px}'
     +'#vjo-listwrap.pv .vj-scroll{overflow:hidden;border-radius:12px}'
     +'#vjo-listwrap.pv .vj-t tr.vj-trh td{padding:6px 8px 6px 12px;max-width:0;overflow:hidden}#vjo-listwrap.pv .vj-trt{font-size:11.5px}'
@@ -11106,8 +11111,8 @@ function renderVanJobs(){
     +'#vjo-listwrap .vj-btn{font-size:11.5px;padding:7px 13px;border-radius:9px;font-weight:700;background:#fff;color:#4A4F63;border:1px solid #DFE3E9;white-space:nowrap}'
     +'#vjo-listwrap .vj-btn:hover{background:#EEF1F6}#vjo-listwrap .vj-btn:disabled{opacity:.6;cursor:default}'
     +'#vjo-listwrap .vj-btn.pri{background:#000F4C;color:#fff;border-color:#000F4C}#vjo-listwrap .vj-btn.pri:hover{background:#1B2A6B}'
-    +'#vjo-listwrap .vj-al.b,#vjo-listwrap .vj-ald.b{background:#EEF6FD;border-color:#C9DFF3;color:#0B3A66}#vjo-listwrap .vj-al.b{border-left-color:#00BCDF}'
-    +'#vjo-listwrap .vj-ald.b .i{cursor:pointer}#vjo-listwrap .vj-ald.b .i:hover{background:#fff;box-shadow:inset 0 0 0 1px #00BCDF}#vjo-listwrap .vj-ald.b .i.on{background:#000F4C;color:#fff}'
+    +'#vjo-listwrap .vj-al.b{background:#EEF6FD;border-color:#C9DFF3;color:#0B3A66}#vjo-listwrap .vj-al.b{border-left-color:#00BCDF}'
+    +'#vjo-listwrap .vj-bx.b .i{cursor:pointer}#vjo-listwrap .vj-bx.b .i:hover{background:#fff;box-shadow:inset 0 0 0 1px #00BCDF}#vjo-listwrap .vj-bx.b .i.on{background:#000F4C;color:#fff}'
     +'#vjo-listwrap button.vj-lib{width:100%;border:none;text-align:left;font-family:inherit}#vjo-listwrap .vj-lib.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #00BCDF}#vjo-listwrap .vj-lib.off{opacity:.55}'
     +'#vjo-listwrap table.vj-t{width:100%;border-collapse:collapse;font-size:13px}'
     +'#vjo-listwrap .vj-t thead tr{background:#F3F5F9}'
@@ -11285,7 +11290,6 @@ function renderVanJobs(){
   if(unRet>0) _vjAls.push({k:'y',lbl:'↩ ต้องจัดรถกลับ',n:unRet+' booking',btn:'จัดรถกลับ',items:unRetList.map(x=>`<div class="i"><span>${e(x.name)}</span><b>→ ${e(x.drop)}</b></div>`).join(''),foot:'เลือกรถกลับที่ By trip date (Van Assign)'});
   if(selfWarn.length) _vjAls.push({k:'p',lbl:'🚶 เช็ค self-arrive',n:selfWarn.length+' booking',items:selfWarn.map(x=>`<div class="i"><span>${e(x.vc)}</span><b>${e(x.hotel||'')}</b></div>`).join(''),foot:`ติ๊ก "ลูกค้ามาเอง (self-arrive)" แต่${selfWarn.some(x=>x.hasVan)?'จัดรถไว้แล้ว / ':''}อยู่โซนรับส่ง — <b>ไม่ขึ้นในใบงานขาไป</b> · เช็คว่าติ๊กผิดหรือไม่`});
   if(_vjTmTodoN>0) _vjAls.push({k:'b',lbl:'📤 ยังไม่ส่งใบงานให้ทีมรถ',n:_vjTmTodoN+' ใบ',items:_vjTmTodo.map(t=>`<div class="i${_vanJobsTeam===t.k?' on':''}" onclick="vanJobsSetTeamIdx(${_vjTmIdx(t.k)})" title="กดเพื่อดูเฉพาะใบงานของทีมนี้"><span>${e(t.lbl)}</span><b>ส่งแล้ว ${t.sent}/${t.n}</b></div>`).join(''),foot:'กดชื่อทีมเพื่อกรอง แล้วกด "ดาวน์โหลดใบงาน" ได้ครบทั้งทีม · ส่งแล้วติ๊ก "ส่งคนขับ"'});
-  const _vjAlCur=_vjAls.filter(a=>a.k===_vjAlOpen)[0]||null;
   const headerFull=`<div class="vj-chrome rc-chrome">
     <div class="vj-top">
       <span class="vj-dbar">
@@ -11313,7 +11317,9 @@ function renderVanJobs(){
       ${_vjTmTabs}
     </div>
   </div>
-  ${_vjAls.length?`<div class="vj-als">${_vjAls.map(a=>`<div class="vj-al ${a.k}${_vjAlOpen===a.k?' on':''}" onclick="vanJobsAlToggle('${a.k}')" title="กดเพื่อ${_vjAlOpen===a.k?'ซ่อน':'ดู'}รายละเอียด"><span class="k">${a.lbl}</span><b class="n">${a.n}</b>${a.btn?`<button onclick="event.stopPropagation();${_vjGo}">${a.btn}</button>`:''}<i class="c">&#9662;</i></div>`).join('')}</div>${_vjAlCur?`<div class="vj-ald ${_vjAlCur.k}"><div class="m">${_vjAlCur.items}</div><div class="f">${_vjAlCur.foot}</div></div>`:''}`:''}`;
+  ${_vjAls.length?(_vjAlOpen
+    ?`<div class="vj-als x">${_vjAls.map(a=>`<div class="vj-al vj-bx ${a.k}"><div class="h" onclick="vanJobsAlToggle()" title="กดเพื่อยุบกล่องเตือน"><span class="k">${a.lbl}</span><b class="n">${a.n}</b>${a.btn?`<button onclick="event.stopPropagation();${_vjGo}">${a.btn}</button>`:''}<i class="c">&#9662;</i></div><div class="m">${a.items}</div><div class="f">${a.foot}</div></div>`).join('')}</div>`
+    :`<div class="vj-als">${_vjAls.map(a=>`<div class="vj-al ${a.k}" onclick="vanJobsAlToggle()" title="กดเพื่อกางรายละเอียด"><span class="k">${a.lbl}</span><b class="n">${a.n}</b>${a.btn?`<button onclick="event.stopPropagation();${_vjGo}">${a.btn}</button>`:''}<i class="c">&#9662;</i></div>`).join('')}</div>`):''}`;
   const _pvKey=_vanJobsPreview?String(_vanJobsPreview).split('|')[0]:null;   // "van~route"
   const _pvVid=_pvKey?_pvKey.split('~')[0]:null;
   const _pvRoute=_pvKey?(_pvKey.split('~')[1]||''):'';
