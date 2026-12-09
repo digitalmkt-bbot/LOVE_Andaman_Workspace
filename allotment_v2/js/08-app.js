@@ -10861,7 +10861,7 @@ function renderVanJobs(){
       const _rg=(map===agg)?(+((src&&src.vanGroup)||0)):0;
       const _rr=_rg?vjRoundPick(_VJRA[vid+'~'+(t.routeId||'')],_rg):null;
       const _k=vid+'~'+(t.routeId||'')+(_rr?('~'+_rg):'');
-      (map[_k]=map[_k]||{vid:vid,routeId:t.routeId||'',pax:0,bk:0,zones:{},routes:{},pickups:{},gno:0,seq:1e9,sx:0,grp:(_rr?_rg:0),rnd:_rr});
+      (map[_k]=map[_k]||{vid:vid,routeId:t.routeId||'',pax:0,bk:0,zones:{},routes:{},pickups:{},areas:{},gno:0,seq:1e9,sx:0,grp:(_rr?_rg:0),rnd:_rr});
       const _E=map[_k];
       if(z)_E.zones[z]=1; if(t.routeId)_E.routes[t.routeId]=1;
       const _g=+((src&&src.vanGroup)||0), _q=+((src&&src.vanSeq)||0);
@@ -10870,7 +10870,9 @@ function renderVanJobs(){
       /* §strandVj · ของค้างนับแยก ไม่แตะ pax / bk / จุดรับ
          (จุดรับป้อนตัวแก้ชื่อไทย · ใบที่ยกเลิกแล้วไม่ควรไปสร้างงานให้ใครแก้) */
       if(_sx){ _E.sx++; _sxTot++; return; }
-      _E.pax+=pax; _E.bk++; if(_pk) _E.pickups[_pk]=1; };
+      _E.pax+=pax; _E.bk++; if(_pk) _E.pickups[_pk]=1;
+      /* §vjArea · area ของจุดรับ (ป่าตอง กะตะ …) · ใบที่แยกจุดรับใช้ area ของจุดย่อย */
+      if(!_ovnRet && map===agg){ const _an=(typeof vbPickName==='function')?vbPickName(b,(src&&src!==O)?src:null):String(b.pickupArea||'').trim(); if(_an) (_E.areas=_E.areas||{})[_an]=1; } };
     const addVan=(vid,pax,src)=>_addTo(agg,vid,pax,src);
     const _selfPick=!!b.pickupSelf;   // ขารับมาเอง → ไม่มีรถไปรับ (ไม่ addVan/ไม่นับ unassigned) · ขากลับยังจัดได้
     /* §vjSplitSelf (2026-10-14) · owner: หน้านี้แดง "ยังไม่จัดรถ" แต่ By trip บอกจัดครบ · BK-26100583 (15 ต.ค.):
@@ -10998,19 +11000,27 @@ function renderVanJobs(){
     +'#vjo-listwrap .vj-tab.on{background:#000F4C;color:#fff;border-color:#000F4C}'
     +'#vjo-listwrap .vj-tab.on b{opacity:1;color:#00BCDF}'
     +'#vjo-listwrap .vj-flt .vj-sp{margin-left:auto;font-size:11px;font-weight:600;color:#7A8094}'
-    +'#vjo-listwrap .vj-al{display:flex;align-items:center;gap:10px;border-radius:12px;padding:9px 14px;margin-bottom:10px;font-size:12.5px;border:1px solid transparent}'
-    +'#vjo-listwrap .vj-al .k{flex:none;font-size:10.5px;font-weight:800;letter-spacing:.06em;white-space:nowrap}'
-    +'#vjo-listwrap .vj-al .m{flex:1 1 0;min-width:0}'
-    +'#vjo-listwrap .vj-al button{flex:none;margin-left:auto;border:none;border-radius:999px;padding:5px 14px;font-size:11px;font-weight:700;color:#fff}'
-    +'#vjo-listwrap .vj-al.r{background:#FDF1EF;border-color:#F3C9C4;color:#7A251D}#vjo-listwrap .vj-al.r .k{color:#A8362B}#vjo-listwrap .vj-al.r button{background:#D8483B}'
-    +'#vjo-listwrap .vj-al.y{background:#FDF6E8;border-color:#F0DDB4;color:#6B4700}#vjo-listwrap .vj-al.y .k{color:#8A5A00}#vjo-listwrap .vj-al.y button{background:#B9791F}'
-    +'#vjo-listwrap .vj-al.p{background:#F5EEFF;border-color:#D9C7F5;color:#3A1D6B;align-items:flex-start}#vjo-listwrap .vj-al.p .k{color:#5B289A}'
+    /* §vjAlBox (2026-12-09) · owner: "กล่องเตือน แบ่งเป็นกล่องๆ เตือนเรียงกัน" · เตือนละกล่อง วางเรียงข้างกัน รายการข้างในบรรทัดละเรื่อง */
+    +'#vjo-listwrap .vj-als{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-bottom:12px;align-items:stretch}'
+    +'#vjo-listwrap .vj-al{display:flex;flex-direction:column;gap:7px;border-radius:12px;padding:10px 13px 11px;font-size:12px;border:1px solid transparent;border-left-width:5px;background:#fff;box-shadow:0 6px 18px -10px rgba(0,15,76,.18);min-width:0}'
+    +'#vjo-listwrap .vj-al .h{display:flex;align-items:center;gap:8px}'
+    +'#vjo-listwrap .vj-al .k{font-size:10.5px;font-weight:800;letter-spacing:.06em;white-space:nowrap}'
+    +'#vjo-listwrap .vj-al .n{font-size:15px;font-weight:800;white-space:nowrap}'
+    +'#vjo-listwrap .vj-al .h button{margin-left:auto;border:none;border-radius:999px;padding:5px 14px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap}'
+    +'#vjo-listwrap .vj-al .m{display:flex;flex-direction:column;gap:3px}'
+    +'#vjo-listwrap .vj-al .i{display:flex;justify-content:space-between;gap:10px;background:rgba(255,255,255,.7);border-radius:7px;padding:4px 9px;font-weight:600}'
+    +'#vjo-listwrap .vj-al .i span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    +'#vjo-listwrap .vj-al .i b{flex:none;font-weight:800;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    +'#vjo-listwrap .vj-al .f{font-size:11px;opacity:.85;margin-top:auto}'
+    +'#vjo-listwrap .vj-al.r{background:#FDF1EF;border-color:#F3C9C4;border-left-color:#D8483B;color:#7A251D}#vjo-listwrap .vj-al.r .k{color:#A8362B}#vjo-listwrap .vj-al.r .h button{background:#D8483B}'
+    +'#vjo-listwrap .vj-al.y{background:#FDF6E8;border-color:#F0DDB4;border-left-color:#B9791F;color:#6B4700}#vjo-listwrap .vj-al.y .k{color:#8A5A00}#vjo-listwrap .vj-al.y .h button{background:#B9791F}'
+    +'#vjo-listwrap .vj-al.p{background:#F5EEFF;border-color:#D9C7F5;border-left-color:#7B4FC4;color:#3A1D6B}#vjo-listwrap .vj-al.p .k{color:#5B289A}'
     +'#vjo-listwrap .vj-two{display:flex;align-items:flex-start;gap:12px}'
     +'#vjo-listwrap .vj-det{flex:1 1 0;min-width:0}'
     +'#vjo-listwrap .vj-list{flex:none;width:248px;position:sticky;top:var(--rc-hd,140px);max-height:calc(100vh - var(--rc-hd,140px) - 16px);overflow-y:auto;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);padding:8px}'
     +'#vjo-listwrap.pv .vj-list{display:none}'
     /* เปิดใบงานด้านขวา · ฝั่งซ้ายเหลือแถบแคบ = วันที่ + รายชื่อรถให้กดสลับคัน */
-    +'#vjo-listwrap.pv .vj-al,#vjo-listwrap.pv .vj-chips,#vjo-listwrap.pv .vj-flt,#vjo-listwrap.pv .vj-dh,#vjo-listwrap.pv .vj-today,#vjo-listwrap.pv .vj-t thead,#vjo-listwrap.pv .vj-dep,#vjo-listwrap.pv .vj-trt em{display:none}'
+    +'#vjo-listwrap.pv .vj-als,#vjo-listwrap.pv .vj-chips,#vjo-listwrap.pv .vj-flt,#vjo-listwrap.pv .vj-dh,#vjo-listwrap.pv .vj-today,#vjo-listwrap.pv .vj-t thead,#vjo-listwrap.pv .vj-dep,#vjo-listwrap.pv .vj-trt em{display:none}'
     +'#vjo-listwrap.pv .vj-top{margin-bottom:10px}#vjo-listwrap.pv .vj-dbar{gap:5px}#vjo-listwrap.pv .vj-dnum{font-size:26px;min-width:34px}#vjo-listwrap.pv .vj-dwk{font-size:12px}'
     +'#vjo-listwrap.pv .vj-scroll{overflow:hidden;border-radius:12px}'
     +'#vjo-listwrap.pv .vj-t tr.vj-trh td{padding:6px 8px 6px 12px;max-width:0;overflow:hidden}#vjo-listwrap.pv .vj-trt{font-size:11.5px}'
@@ -11021,6 +11031,9 @@ function renderVanJobs(){
     +'#vjo-listwrap .vj-liall.on{background:#000F4C;color:#fff;border-color:#000F4C}'
     +'#vjo-listwrap .vj-lipg{height:5px;border-radius:3px;background:#EDF0F4;margin:0 4px 8px;overflow:hidden}'
     +'#vjo-listwrap .vj-lipg i{display:block;height:100%;background:#18A66A;border-radius:3px}'
+    +'#vjo-listwrap .vj-lib{display:flex;align-items:baseline;gap:7px;background:#00BCDF;color:#000F4C;border-radius:8px;padding:6px 11px;margin:8px 0 6px;font-size:12px;font-weight:800;letter-spacing:.06em}'
+    +'#vjo-listwrap .vj-lipg+.vj-lib{margin-top:2px}'
+    +'#vjo-listwrap .vj-lib i{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:600;letter-spacing:0;opacity:.85}'
     +'#vjo-listwrap .vj-li{display:flex;align-items:stretch;width:100%;text-align:left;border:1px solid #E3E8EF;background:#fff;border-radius:10px;padding:0;margin-bottom:5px;overflow:hidden;transition:transform .12s}'
     +'#vjo-listwrap .vj-li:hover{transform:translateX(2px);border-color:#C9D2DF}'
     +'#vjo-listwrap .vj-li.on{border-color:#000F4C;box-shadow:0 0 0 1px #000F4C,0 6px 16px -8px rgba(0,15,76,.45);background:#F3F6FB}'
@@ -11047,7 +11060,7 @@ function renderVanJobs(){
     +'#vjo-listwrap .vj-dhp .bar i{display:block;height:100%;border-radius:3px}'
     +'#vjo-listwrap table.vj-t{width:100%;border-collapse:collapse;font-size:13px}'
     +'#vjo-listwrap .vj-t thead tr{background:#F3F5F9}'
-    +'#vjo-listwrap .vj-t tr.vj-row>td:nth-child(6){max-width:170px;overflow:hidden;text-overflow:ellipsis}'
+    +'#vjo-listwrap .vj-t tr.vj-row>td:nth-child(6){max-width:190px;overflow:hidden;text-overflow:ellipsis}'
     +'#vjo-listwrap .vj-t tr.vj-row>td:nth-child(7){max-width:130px;overflow:hidden;text-overflow:ellipsis}'
     +'#vjo-listwrap .vj-t tr.vj-row:hover>td:not(:first-child){background:#F6F8FB}'
     +'#vjo-listwrap .vj-t tr.vj-row.ok>td:not(:first-child){background:#F0FAF5}'
@@ -11061,6 +11074,16 @@ function renderVanJobs(){
     +'#vjo-listwrap .vj-ib:hover{background:#E8EDF6}'
     +'#vjo-listwrap .vj-empty{background:#fff;border:1px solid #E3E8EF;border-radius:12px;font-size:13px;color:#8A8880;text-align:center;padding:48px 16px}'
     +'</style>';
+  /* §vjArea (2026-12-09) · owner: "ตัวรายละเอียดขวา ที่เป็นเส้นทาง ให้เป็น area แทน" · ชื่อโปรแกรมซ้ำกับหัวกลุ่มอยู่แล้ว
+     ลำดับที่มา: area ที่ใบงานถือมาเอง (เดินใบจอง หรือเซิร์ฟเวอร์ส่ง areas มา) → ถ้าไม่มี เทียบชื่อโรงแรมของคันนั้นกับใบจองที่โหลดอยู่ในเครื่อง */
+  let _vjHotelArea=null;
+  const _vjAreasOf=m=>{ if(!m) return [];
+    let ks=Object.keys(m.areas||{});
+    if(!ks.length){
+      if(!_vjHotelArea){ _vjHotelArea={}; (SB_BOOKINGS||[]).forEach(b=>{ const h=String(b.hotelName||b.pickup||'').trim().toLowerCase(); if(!h||_vjHotelArea[h]) return; const an=(typeof vbPickName==='function')?vbPickName(b,null):String(b.pickupArea||'').trim(); if(an) _vjHotelArea[h]=an; }); }
+      const seen={}; Object.keys(m.pickups||{}).forEach(pk=>{ const an=_vjHotelArea[String(pk).trim().toLowerCase()]; if(an&&!seen[an]){ seen[an]=1; ks.push(an); } });
+    }
+    return ks.filter(x=>!/self-arrive/i.test(x)); };
   const _vjTint=c=>{ const pk=(typeof _rcProgInk==='function')?_rcProgInk(c):{dot:c,ink:'#000F4C'}; return (typeof _rcSecTint==='function')?_rcSecTint(c):{bar:pk.dot,bg:'#F3F5F9',ink:pk.ink,dim:'#7A8094'}; };
   const _vjRCol=r=>(((typeof getRoute==='function'?getRoute(r):null)||{}).color)||'#000F4C';
   const _vjSentN=jobList.filter(j=>vanJobsSentAt(date,j.key)).length;
@@ -11085,12 +11108,12 @@ function renderVanJobs(){
         <th style="${thH}">คนขับ</th>
         <th style="${thH}">เบอร์โทร</th>
         <th style="${thH};text-align:center;width:78px">คน / ที่นั่ง</th>
-        <th style="${thH}">เส้นทาง</th>
+        <th style="${thH}">Area</th>
         <th style="${thH}">โซน</th>
         <th style="${thH};text-align:center;width:90px">ส่งคนขับ</th>
         <th style="${thH};width:104px"></th>
       </tr></thead>
-      <tbody>`+(function(){ const _rowFn=(job,i)=>{ const vid=job.vid; const key=job.key; const routeId=job.routeId; const v=vehGet(vid)||{}; const _drv=vanJobsDriverInfo(vid,date); const out=job.out, ret=job.ret; const hasOut=!!out, hasRet=!!ret; const g=out||ret; const cap=v.capacity||0; const dispPax=hasOut?out.pax:(ret?ret.pax:0); const over=dispPax>cap; const _zsrc=Object.assign({},(out&&out.zones)||{},(ret&&ret.zones)||{}); const _rsrc=Object.assign({},(out&&out.routes)||{},(ret&&ret.routes)||{}); const zs=Object.keys(_zsrc).map(zoneLbl).join(', '); const rs=Object.keys(_rsrc).map(rName).join(', '); const tag=vanJobsOwnerTag(vid); const expd=!!_vanJobsExpand[key]; const _psrc=Object.assign({},(out&&out.pickups)||{},(ret&&ret.pickups)||{}); const pks=Object.keys(_psrc); const thCount=pks.filter(p=>vanJobsGetPickupTh(p)).length; const gr=vehGrad(vid); /* §สีประจำรถ · same colour every day, not PAL[i%6] */ const _jg=+((g&&g.grp)||0); const _jr=(g&&g.rnd)||null;   /* §vjRound · ใบนี้เป็นรอบที่เท่าไหร่ (null = คันนี้วิ่งรอบเดียว) */
+      <tbody>`+(function(){ const _rowFn=(job,i)=>{ const vid=job.vid; const key=job.key; const routeId=job.routeId; const v=vehGet(vid)||{}; const _drv=vanJobsDriverInfo(vid,date); const out=job.out, ret=job.ret; const hasOut=!!out, hasRet=!!ret; const g=out||ret; const cap=v.capacity||0; const dispPax=hasOut?out.pax:(ret?ret.pax:0); const over=dispPax>cap; const _zsrc=Object.assign({},(out&&out.zones)||{},(ret&&ret.zones)||{}); const _rsrc=Object.assign({},(out&&out.routes)||{},(ret&&ret.routes)||{}); const zs=Object.keys(_zsrc).map(zoneLbl).join(', '); const rs=Object.keys(_rsrc).map(rName).join(', '); const ars=_vjAreasOf(out||ret); const tag=vanJobsOwnerTag(vid); const expd=!!_vanJobsExpand[key]; const _psrc=Object.assign({},(out&&out.pickups)||{},(ret&&ret.pickups)||{}); const pks=Object.keys(_psrc); const thCount=pks.filter(p=>vanJobsGetPickupTh(p)).length; const gr=vehGrad(vid); /* §สีประจำรถ · same colour every day, not PAL[i%6] */ const _jg=+((g&&g.grp)||0); const _jr=(g&&g.rnd)||null;   /* §vjRound · ใบนี้เป็นรอบที่เท่าไหร่ (null = คันนี้วิ่งรอบเดียว) */
       const bks=expd?vanJobsBookingsFor(date,vid,routeId,hasOut?'out':'ret',_jg):[]; const outBk=hasOut?out.bk:0, retBk=hasRet?ret.bk:0;
       const bb=expd?'':'border-bottom:1px solid #EDF0F4';   // when expanded the panel row carries the divider
       const sel=_vanJobsPreview===key;
@@ -11104,7 +11127,7 @@ function renderVanJobs(){
         <td style="${td};font-size:13px;font-weight:700;color:#000F4C">${e(_drv.driver||'—')}${_drv.override?' <span title="คนขับวันนี้ (อัปเดตแล้ว)" style="font-size:10px">📌</span>':''}</td>
         <td style="${td};font-family:'DM Mono',monospace;font-size:12px">${_drv.phone?`<a href="tel:${e(_drv.phone)}" onclick="event.stopPropagation()" style="color:#185FA5;text-decoration:none">${e(_drv.phone)}</a>`:'<span style="color:#bbb">—</span>'}</td>
         <td style="${td};text-align:center"><span style="display:inline-block;font-size:14px;font-weight:800;line-height:1.15;color:${over?'#B4232A':'#000F4C'}${over?';background:#FDECEC;border-radius:7px;padding:1px 8px':''}">${dispPax}<span style="font-weight:600;color:${over?'#B4232A':'#9aa0a6'}">/${cap||'—'}</span></span>${over?`<div style="font-size:9px;font-weight:700;color:#B4232A;letter-spacing:.03em;margin-top:1px">เกินที่นั่ง</div>`:''}</td>
-        <td style="${td};font-size:12.5px;color:#3F4654">${rs?e(rs):'—'}</td>
+        <td style="${td};font-size:12.5px;color:#1F2A44;font-weight:600" title="${eAttr(ars.join(' · ')||'ยังไม่ระบุ area ของจุดรับ')}">${ars.length?e(ars.join(' · ')):'<span style="color:#bbb;font-weight:400">—</span>'}</td>
         <td style="${td};font-size:12.5px;color:#7a7f86">${zs?e(zs):'—'}${over?' <span style="color:#A32D2D;font-weight:700;font-size:10px">เกินจุ</span>':''}</td>
         <td style="${td};text-align:center;padding:0 6px">${vanJobsSentCellInner(date,key)}</td>
         <td style="${td};text-align:right;padding-right:12px"><button onclick="event.stopPropagation();vanJobsOpenFull('${key}')" title="ดูเต็มจอ" class="vj-ib"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/></svg></button> <button onclick="event.stopPropagation();bookingV2VanJobOrder('${date}','${vid}','${routeId}','out',${_jg})" title="พิมพ์ใบงาน" class="vj-ib"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 17h2a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2"/><path d="M17 9V5a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v4"/><rect x="7" y="13" width="10" height="8" rx="1"/></svg></button> <button onclick="event.stopPropagation();vanJobsToggleExpand('${key}')" title="แก้ไทย/คำขอพิเศษ" style="background:${expd?'#000F4C':'#fff'};color:${expd?'#fff':'#000F4C'};border:1px solid ${expd?'#000F4C':'#DFE3E9'};border-radius:9px;padding:6px 9px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap">${expd?'▾':'✎'}${thCount?` ${thCount}`:''}</button></td>
@@ -11158,6 +11181,10 @@ function renderVanJobs(){
   const _vjOwnN=g=>_vjAllKeys.filter(k=>{ const m=agg[k]||aggRet[k]; if(!m) return false; if(_vanJobsRoute!=='all' && m.routeId!==_vanJobsRoute) return false; return g==='all'||vanJobsOwnerGroup(m.vid)===g; }).length;
   const _vjByR={}; _vjAllKeys.forEach(k=>{ const m=agg[k]||aggRet[k]; if(!_vjOwnOk(m)) return; const r=m.routeId||''; const R=(_vjByR[r]=_vjByR[r]||{n:0,pax:0,sent:0}); R.n++; R.pax+=(agg[k]?agg[k].pax:(aggRet[k]?aggRet[k].pax:0))||0; if(vanJobsSentAt(date,k)) R.sent++; });
   const _vjRKeys=Object.keys(_vjByR).sort(_rtCmp);
+  /* §vjPier (2026-12-09) · owner: "เส้นทางฝั่งซ้าย แยกท่าเรือ" · หัวท่าเรือคั่น เรียงท่าตามลำดับกลาง (laPierRank) ในท่าเรียงตามเวลาเรือออก */
+  const _vjPierOf=r=>String((((typeof getRoute==='function'?getRoute(r):null)||{}).pier)||'other');
+  const _vjPierNm=p=>((typeof laPierName==='function')?laPierName(p):p);
+  const _vjPiers=(function(){ const s={}; _vjRKeys.forEach(r=>{ s[_vjPierOf(r)]=1; }); return Object.keys(s).sort((x,y)=>((typeof laPierRank==='function')?(laPierRank(x)-laPierRank(y)):0)||String(x).localeCompare(String(y))); })();
   const _vjTotN=_vjRKeys.reduce((s,r)=>s+_vjByR[r].n,0), _vjTotSent=_vjRKeys.reduce((s,r)=>s+_vjByR[r].sent,0);
   const _vjTab=(val,lbl)=>`<button class="vj-tab${_vanJobsOwner===val?' on':''}" onclick="vanJobsSetOwner('${val}')">${lbl}<b>${_vjOwnN(val)}</b></button>`;
   const _vjLi=r=>{ const R=_vjByR[r], dp=_rtDep(r), fin=R.n>0&&R.sent===R.n; return `<button class="vj-li${_vanJobsRoute===r?' on':''}" onclick="vanJobsSetRoute('${e(r)}')" title="${eAttr(rName(r)||'ไม่ระบุเส้นทาง')}">`
@@ -11165,7 +11192,7 @@ function renderVanJobs(){
     +`<span class="vj-lin${fin?' ok':(R.sent?' pt':'')}" title="ส่งคนขับแล้ว ${R.sent} จาก ${R.n} ใบ">${fin?'✓ ':''}${R.sent}/${R.n}</span></button>`; };
   const vjList=`<div class="vj-list" id="vj-list"><div class="vj-lih"><span>PROGRAMME<b>${_vjRKeys.length}</b></span><button class="vj-liall${_vanJobsRoute==='all'?' on':''}" onclick="vanJobsSetRoute('all')">ดูทั้งหมด</button></div>`
     +`<div class="vj-lipg" title="ส่งคนขับแล้ว ${_vjTotSent} จาก ${_vjTotN} ใบ"><i style="width:${_vjTotN?Math.round(_vjTotSent*100/_vjTotN):0}%"></i></div>`
-    +(_vjRKeys.length?_vjRKeys.map(_vjLi).join(''):'<div style="padding:18px;text-align:center;color:#8A8880;font-size:12px">ยังไม่มีใบงานวันนี้</div>')+`</div>`;
+    +(_vjRKeys.length?_vjPiers.map(p=>{ const rs=_vjRKeys.filter(r=>_vjPierOf(r)===p); const n=rs.reduce((s,r)=>s+_vjByR[r].n,0), px=rs.reduce((s,r)=>s+_vjByR[r].pax,0); return `<div class="vj-lib"><span>${e(_vjPierNm(p))}</span><b>${rs.length}</b><i>${n} คัน · ${px} pax</i></div>`+rs.map(_vjLi).join(''); }).join(''):'<div style="padding:18px;text-align:center;color:#8A8880;font-size:12px">ยังไม่มีใบงานวันนี้</div>')+`</div>`;
   const _vjGo=`nav(document.querySelector('[data-view=booking]'))`;
   const headerFull=`<div class="vj-chrome rc-chrome">
     <div class="vj-top">
@@ -11193,9 +11220,11 @@ function renderVanJobs(){
       <span class="vj-sp">${Object.keys(routeIdSet).length} โปรแกรม · บริษัท+เช่า ${compN} · รถร่วม ${partN}</span>
     </div>
   </div>
-  ${unTot>0?`<div class="vj-al r"><span class="k">⚠ ต้องจัดรถ</span><span class="m">${unTot} pax ยังไม่จัดรถวันนี้ · <b>${e(unRouteLbl)}</b> — ไปจับกลุ่ม/เลือกรถที่ By trip date</span><button onclick="${_vjGo}">จัดรถ</button></div>`:''}
-  ${unRet>0?`<div class="vj-al y"><span class="k">↩ ต้องจัดรถกลับ</span><span class="m">${unRet} booking ยังไม่จัดรถกลับ · <b>${e(unRetLbl)}</b> — เลือกรถกลับที่ By trip date (Van Assign)</span><button onclick="${_vjGo}">จัดรถกลับ</button></div>`:''}
-  ${selfWarn.length?`<div class="vj-al p"><span class="k">🚶 เช็ค self-arrive</span><span class="m">${selfWarn.length} booking ติ๊ก "ลูกค้ามาเอง (self-arrive)" แต่${selfWarn.some(x=>x.hasVan)?'จัดรถไว้แล้ว / ':''}อยู่โซนรับส่ง — <b>ไม่ขึ้นในใบงานขาไป</b> · เช็คว่าติ๊กผิดหรือไม่: <b>${e(selfWarn.slice(0,5).map(x=>x.vc+(x.hotel?(' · '+x.hotel):'')).join(' · '))}</b>${selfWarn.length>5?(' +'+(selfWarn.length-5)):''}</span></div>`:''}`;
+  ${(unTot>0||unRet>0||selfWarn.length)?`<div class="vj-als">
+    ${unTot>0?`<div class="vj-al r"><div class="h"><span class="k">⚠ ต้องจัดรถ</span><b class="n">${unTot} pax</b><button onclick="${_vjGo}">จัดรถ</button></div><div class="m">${unRouteList.map(x=>`<div class="i"><span>${e(x.name)}</span><b>${x.pax} pax</b></div>`).join('')}</div><div class="f">ไปจับกลุ่ม/เลือกรถที่ By trip date</div></div>`:''}
+    ${unRet>0?`<div class="vj-al y"><div class="h"><span class="k">↩ ต้องจัดรถกลับ</span><b class="n">${unRet} booking</b><button onclick="${_vjGo}">จัดรถกลับ</button></div><div class="m">${unRetList.slice(0,4).map(x=>`<div class="i"><span>${e(x.name)}</span><b>→ ${e(x.drop)}</b></div>`).join('')}${unRetList.length>4?`<div class="i"><span>และอีก ${unRetList.length-4} booking</span></div>`:''}</div><div class="f">เลือกรถกลับที่ By trip date (Van Assign)</div></div>`:''}
+    ${selfWarn.length?`<div class="vj-al p"><div class="h"><span class="k">🚶 เช็ค self-arrive</span><b class="n">${selfWarn.length} booking</b></div><div class="m">${selfWarn.slice(0,5).map(x=>`<div class="i"><span>${e(x.vc)}</span><b>${e(x.hotel||'')}</b></div>`).join('')}${selfWarn.length>5?`<div class="i"><span>และอีก ${selfWarn.length-5} booking</span></div>`:''}</div><div class="f">ติ๊ก "ลูกค้ามาเอง (self-arrive)" แต่${selfWarn.some(x=>x.hasVan)?'จัดรถไว้แล้ว / ':''}อยู่โซนรับส่ง — <b>ไม่ขึ้นในใบงานขาไป</b> · เช็คว่าติ๊กผิดหรือไม่</div></div>`:''}
+  </div>`:''}`;
   const _pvKey=_vanJobsPreview?String(_vanJobsPreview).split('|')[0]:null;   // "van~route"
   const _pvVid=_pvKey?_pvKey.split('~')[0]:null;
   const _pvRoute=_pvKey?(_pvKey.split('~')[1]||''):'';

@@ -48,9 +48,11 @@
       var zones = {}; (job.zones || []).forEach(function(z){ zones[z] = 1; });
       var routes = {}; if(job.route_id) routes[job.route_id] = 1;
       var pickups = {}; (job.pickups || []).forEach(function(p){ if(p && p.name) pickups[p.name] = 1; });
+      /* §vjArea · pickup areas of the job (Patong, Kata …) when the day read carries them; without them renderVanJobs matches the hotels to the bookings in hand */
+      var areas = {}; (job.areas || []).forEach(function(x){ var n = x && (x.name || x); if(n) areas[String(n)] = 1; });
       var rnd = job.round ? { no: job.round.no, tot: job.round.of, tm: job.round.time || '' } : null;
       var base = function(pax, bk, sx){
-        return { vid: job.van_id, routeId: job.route_id || '', pax: pax, bk: bk, zones: zones, routes: routes, pickups: pickups,
+        return { vid: job.van_id, routeId: job.route_id || '', pax: pax, bk: bk, zones: zones, routes: routes, pickups: pickups, areas: areas,
                  gno: +job.group_number || 0, seq: 1e9, sx: sx, grp: (rnd ? (+job.group_number || 0) : 0), rnd: rnd };
       };
       if(job.has_out || !job.has_ret){
