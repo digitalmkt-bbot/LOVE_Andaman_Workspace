@@ -3719,10 +3719,15 @@ function bookingV2Tab2Style(){
     .bt-mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:6px;padding:9px 10px 10px}
     .bt-mrow:has(.bt-trchip){grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr) minmax(0,1.25fr)}   /* §trOffByTrip */
     /* §trChipSunday · owner 2026-12-09: Transfer card in the Andaman Sunday logo gradient, same as the Transfer only form (§trSunday) */
-    .bt-mc.bt-trchip{background:linear-gradient(110deg,#F16E30 0%,#F4923A 35%,#F6B53C 70%,#F8DA3F 100%) !important;border-color:#F16E30 !important}
-    .bt-mc.bt-trchip::before{display:none}
-    .bt-mc.bt-trchip .t,.bt-mc.bt-trchip .s,.bt-mc.bt-trchip .n{color:#fff !important;text-shadow:0 1px 2px rgba(120,50,0,.4)}
-    .bt-mc.bt-trchip .n{background:rgba(255,255,255,.22) !important}
+    /* §trChipState · owner 2026-12-09: logo gradient only while some journey has no vehicle; once all are assigned the card turns calm green (like Van all assigned) with an orange edge */
+    .bt-mc.bt-trchip.warn{background:linear-gradient(110deg,#F16E30 0%,#F4923A 35%,#F6B53C 70%,#F8DA3F 100%) !important;border-color:#F16E30 !important}
+    .bt-mc.bt-trchip.warn::before{display:none}
+    .bt-mc.bt-trchip.warn .t,.bt-mc.bt-trchip.warn .s,.bt-mc.bt-trchip.warn .n{color:#fff !important;text-shadow:0 1px 2px rgba(120,50,0,.4)}
+    .bt-mc.bt-trchip.warn .n{background:rgba(255,255,255,.22) !important}
+    .bt-mc.bt-trchip.ok{background:#E9F7EF !important;border-color:#BFE3CD !important}
+    .bt-mc.bt-trchip.ok::before{display:block !important;background:#F16E30 !important;width:4px}
+    .bt-mc.bt-trchip.ok .t,.bt-mc.bt-trchip.ok .n{color:#0F7B4F !important}
+    .bt-mc.bt-trchip.ok .s{color:#4E7A63 !important}
     .bt-mc.bt-trchip:hover{filter:brightness(1.05)}
     .bt-mc{position:relative;border:1.5px solid #E4DEDA;border-radius:11px;padding:8px 9px 8px 12px;
       display:flex;align-items:center;gap:6px;background:#fff;overflow:hidden;--mc:#8a8078;
