@@ -6,12 +6,12 @@ function bookingV2TransferArg(value){
   return encodeURIComponent(String(value)).replace(/'/g,'%27');
 }
 function bookingV2BookingTypeSwitch(d){
+  /* §bkTypeTop · the Normal / Transfer switch sits in the navy top bar (right of the title), not in its own white strip */
   const transfer=d.bookingType==='transfer_only', locked=!!_bkV2.editingId||!!d._savingTransfer;
-  return `<div class="bkv2-nb-sec" role="group" aria-label="Booking type">
-    <span class="bkv2-nb-label">Booking type</span>
-    <button type="button" class="bkv2-nb-btn ${!transfer?'pri':''}" aria-pressed="${!transfer}" ${locked?'disabled':''} onclick="bookingV2SetBookingType('normal')">Normal booking</button>
-    <button type="button" class="bkv2-nb-btn ${transfer?'pri':''}" aria-pressed="${transfer}" ${locked?'disabled':''} onclick="bookingV2SetBookingType('transfer_only')">Transfer only</button>
-    ${locked?'<span class="meta">Booking type is fixed after creation.</span>':''}
+  return `<div class="bk-type-sw" role="group" aria-label="Booking type" ${locked?'title="Booking type is fixed after creation."':''}>
+    <span class="bk-type-lb">Booking type</span>
+    <button type="button" class="bk-type-b ${!transfer?'on':''}" aria-pressed="${!transfer}" ${locked?'disabled':''} onclick="bookingV2SetBookingType('normal')">Normal booking</button>
+    <button type="button" class="bk-type-b ${transfer?'on':''}" aria-pressed="${transfer}" ${locked?'disabled':''} onclick="bookingV2SetBookingType('transfer_only')">Transfer only</button>
   </div>`;
 }
 function bookingV2SetBookingType(type){
@@ -131,70 +131,87 @@ function bookingV2TransferForm(d){
     return `<div class="bkv2-nb-field"><label class="bkv2-nb-label" for="${id}">${esc(label)}</label><input id="${id}" class="bkv2-nb-input" type="${type}" ${type==='number'?'min="0" step="1"':''} ${locked?'readonly aria-readonly="true" title="Fixed by the selected programme and direction" style="background:var(--bg,#f3f4f6);cursor:not-allowed"':''} value="${esc(value)}" oninput="bookingV2TransferTripSet(${i},'${key}',this.value)">${locked?'<span class="meta">Fixed airport · change Direction to reverse the journey.</span>':''}</div>`;
   };
   const selectField=(label,id,options,change)=>`<div class="bkv2-nb-field"><label class="bkv2-nb-label" for="${id}">${esc(label)}</label><select id="${id}" class="bkv2-nb-input" onchange="${change}">${options}</select></div>`;
+  const tf=(i,t)=>({
+    programme:selectField('Transfer programme *','bktr-'+i+'-programme','<option value="">Select programme</option>'+
+      routes.map(r=>`<option value="${esc(r.id)}" ${t.routeId===r.id?'selected':''}>${esc(r.name)}</option>`).join(''),`bookingV2TransferTripSet(${i},'routeId',this.value)`),
+    direction:bookingV2TransferPreset(t)?selectField('Direction','bktr-'+i+'-direction',
+      (bookingV2TransferDirection(t)?'':'<option value="">Choose direction to use the fixed airport</option>')+
+      [['from_airport','Airport → Hotel / address'],['to_airport','Hotel / address → Airport']].map(([value,label])=>`<option value="${value}" ${bookingV2TransferDirection(t)===value?'selected':''}>${label}</option>`).join(''),
+      `bookingV2TransferTripSet(${i},'transferDirection',this.value)`):'',
+    service:selectField('Service','bktr-'+i+'-service',
+      ['private','shared'].map(s=>`<option ${s===t.transfer.service?'selected':''} value="${s}">${s==='private'?'Private vehicle':'Shared seats'}</option>`).join(''),`bookingV2TransferTripSet(${i},'transfer.service',this.value)`),
+    zone:selectField('Dispatch zone','bktr-'+i+'-zone',
+      LA_PICKUP_ZONES.filter(z=>z!=='NoTransfer'&&z!=='NT').map(z=>`<option value="${esc(z)}" ${z===t.zone?'selected':''}>${esc(laZoneLabel(z))}</option>`).join(''),`bookingV2TransferTripSet(${i},'zone',this.value)`),
+  });
+  const sub=(label,html,cls='')=>`<div class="bktr-grp"><div class="bktr-grp-h">${esc(label)}</div><div class="bkv2-nb-row bkv2-transfer-grid ${cls}">${html}</div></div>`;
+  const code=_bkV2.editingId?(d.id||_bkV2.editingId):(d.code||'');
   return `<div class="bkv2-nb bkv2-nbf bkv2-transfer-form">
-    <div class="bkv2-nb-topbar"><button class="bkv2-nb-back" ${d._savingTransfer?'disabled':''} onclick="bookingV2CloseNewBooking()">← Back</button>
-      <h2 class="bkv2-transfer-title">${_bkV2.editingId?'Edit':'New'} Booking · Transfer only</h2></div>
-    ${bookingV2BookingTypeSwitch(d)}
+    <div class="bkv2-nb-topbar">
+      <div class="nbf-l">
+        <button class="bkv2-nb-back" ${d._savingTransfer?'disabled':''} onclick="bookingV2CloseNewBooking()">&larr; ${_bkV2.editingId?'Back to detail':'Back to list'}</button>
+        ${code?`<div style="font-family:'DM Mono',monospace;font-size:11px">${esc(code)}</div>`:''}
+        <div class="bkv2-nb-draft" style="${_bkV2.editingId?'background:#dbeafe;color:#1e40af':''}"><span class="dot" style="${_bkV2.editingId?'background:#1e40af':''}"></span>${_bkV2.editingId?'Editing':'Draft'}</div>
+      </div>
+      <h2 class="bkv2-nb-h1 bkv2-transfer-title"><i>LOVE ANDAMAN</i>${_bkV2.editingId?'Edit':'New'} Booking</h2>
+      ${bookingV2BookingTypeSwitch(d)}
+    </div>
     <fieldset style="border:0;padding:0;min-width:0" ${d._savingTransfer?'disabled':''}>
+    <div class="bktr-cols">
+     <div class="nbf-main">
     <div class="bkv2-nb-sec"><div class="bkv2-nb-sec-h">Agent &amp; guest</div>
-      <div class="bkv2-nb-row bkv2-transfer-grid">
+      ${sub('Agent',`
         ${selectField('Agent *','bktr-agent','<option value="">Select agent</option>'+
           (SB_AGENTS||[]).filter(a=>a.active!==false||a.id===d.agentId).map(a=>`<option value="${esc(a.id)}" ${a.id===d.agentId?'selected':''}>${esc((a.code||'')+' · '+a.name)}</option>`).join(''),"bookingV2TransferSet('agentId',this.value)")}
         ${field('Voucher reference','voucherRef',d.voucherRef)}
         ${field('Booking date','bookingDate',d.bookingDate,'date')}
-        ${field('Lead guest *','leadPax',d.leadPax)}
-        ${field('Nationality *','leadNationality',d.leadNationality)}
-        ${field('Phone / WhatsApp *','leadPhone',d.leadPhone)}
-        ${field('Email','leadEmail',d.leadEmail,'email')}
         ${d.agentId==='a_company'?selectField('Company purpose *','bktr-company-purpose','<option value="">Select purpose</option>'+
           ['company_guest','pr_foc','company_special'].map(p=>`<option value="${p}" ${d.companyPurpose===p?'selected':''}>${esc(p.replace(/_/g,' '))}</option>`).join(''),"bookingV2TransferSet('companyPurpose',this.value)") : ''}
         ${d.agentId==='a_staff'?field('Staff ID *','staffId',d.staffId)+selectField('Staff purpose','bktr-staff-purpose',
-          ['welfare','inspection'].map(p=>`<option value="${p}" ${d.staffPurpose===p?'selected':''}>${p}</option>`).join(''),"bookingV2TransferSet('staffPurpose',this.value)") : ''}
-      </div>
+          ['welfare','inspection'].map(p=>`<option value="${p}" ${d.staffPurpose===p?'selected':''}>${p}</option>`).join(''),"bookingV2TransferSet('staffPurpose',this.value)") : ''}`)}
+      ${sub('Lead guest',`
+        ${field('Lead guest *','leadPax',d.leadPax)}
+        ${field('Nationality *','leadNationality',d.leadNationality)}
+        ${field('Phone / WhatsApp *','leadPhone',d.leadPhone)}
+        ${field('Email','leadEmail',d.leadEmail,'email')}`)}
     </div>
-    ${!routes.length?'<div class="bkv2-nb-sec" role="alert">No active Transfer programmes are available. Set up a land programme in the Transfer family before confirming.</div>':''}
-    ${bookingV2TransferLoadProgrammes.error?`<div role="alert">${esc(bookingV2TransferLoadProgrammes.error)} Fields remain editable without programme presets. <button type="button" class="bkv2-nb-btn" onclick="bookingV2TransferLoadProgrammes(true)">Retry presets</button></div>`:''}
-    ${d.trips.map((t,i)=>`<div class="bkv2-nb-sec">
-      <div class="bkv2-nb-sec-h">Journey ${i+1} ${d.trips.length>1?`<button type="button" class="bkv2-nb-btn" onclick="bookingV2TransferRemove(${i})">Remove</button>`:''}</div>
-      <div class="bkv2-nb-row bkv2-transfer-grid">
-        ${selectField('Transfer programme *','bktr-'+i+'-programme','<option value="">Select programme</option>'+
-          routes.map(r=>`<option value="${esc(r.id)}" ${t.routeId===r.id?'selected':''}>${esc(r.name)}</option>`).join(''),`bookingV2TransferTripSet(${i},'routeId',this.value)`)}
-        ${bookingV2TransferPreset(t)?selectField('Direction','bktr-'+i+'-direction',
-          (bookingV2TransferDirection(t)?'':'<option value="">Choose direction to use the fixed airport</option>')+
-          [['from_airport','Airport → Hotel / address'],['to_airport','Hotel / address → Airport']].map(([value,label])=>`<option value="${value}" ${bookingV2TransferDirection(t)===value?'selected':''}>${label}</option>`).join(''),
-          `bookingV2TransferTripSet(${i},'transferDirection',this.value)`):''}
+    ${d.trips.map((t,i)=>{const f=tf(i,t);return `<div class="bkv2-nb-sec">
+      <div class="bkv2-nb-sec-h">Journey ${i+1}${i>0?' · return / extra':''} ${d.trips.length>1?`<button type="button" class="bkv2-nb-btn bktr-rm" onclick="bookingV2TransferRemove(${i})">Remove</button>`:''}</div>
+      ${i===0&&!routes.length?'<div class="bktr-warn" role="alert">No active Transfer programmes are available. Set up a land programme in the Transfer family before confirming.</div>':''}
+      ${i===0&&bookingV2TransferLoadProgrammes.error?`<div class="bktr-warn" role="alert">${esc(bookingV2TransferLoadProgrammes.error)} Fields remain editable without programme presets. <button type="button" class="bkv2-nb-btn" onclick="bookingV2TransferLoadProgrammes(true)">Retry presets</button></div>`:''}
+      ${sub('Programme',f.programme+f.direction+f.service+f.zone)}
+      ${sub('When',`
         ${tripField(i,'Date *','date',t.date,'date')}
         ${tripField(i,'Pickup time *','pickupTime',t.pickupTime,'time')}
-        ${selectField('Service','bktr-'+i+'-service',
-          ['private','shared'].map(s=>`<option ${s===t.transfer.service?'selected':''} value="${s}">${s==='private'?'Private vehicle':'Shared seats'}</option>`).join(''),`bookingV2TransferTripSet(${i},'transfer.service',this.value)`)}
-        ${selectField('Dispatch zone','bktr-'+i+'-zone',
-          LA_PICKUP_ZONES.filter(z=>z!=='NoTransfer'&&z!=='NT').map(z=>`<option value="${esc(z)}" ${z===t.zone?'selected':''}>${esc(laZoneLabel(z))}</option>`).join(''),`bookingV2TransferTripSet(${i},'zone',this.value)`)}
+        ${tripField(i,'Flight number (airport transfers)','transfer.flight_number',t.transfer.flight_number)}
+        ${tripField(i,'Requested vehicle type','transfer.vehicle_request',t.transfer.vehicle_request)}`)}
+      ${sub('Where',`
         ${tripField(i,'Pickup location / address *','transfer.pickup',t.transfer.pickup)}
         ${tripField(i,'Drop-off location / address *','transfer.dropoff',t.transfer.dropoff)}
-        ${tripField(i,'Meeting point / map link','transfer.meeting_point',t.transfer.meeting_point)}
-        ${tripField(i,'Flight number (airport transfers)','transfer.flight_number',t.transfer.flight_number)}
-        ${tripField(i,'Requested vehicle type','transfer.vehicle_request',t.transfer.vehicle_request)}
+        ${tripField(i,'Meeting point / map link','transfer.meeting_point',t.transfer.meeting_point)}`,'bktr-wide')}
+      ${sub('Passengers and luggage',`
         ${tripField(i,'Adults','pax.ad_fr',bookingV2PaxTot(t.pax,'ad'),'number')}
         ${tripField(i,'Children','pax.chd_fr',bookingV2PaxTot(t.pax,'chd'),'number')}
         ${tripField(i,'Infants','pax.inf_fr',bookingV2PaxTot(t.pax,'inf'),'number')}
         ${tripField(i,'Bags','transfer.luggage',t.transfer.luggage,'number')}
-        ${tripField(i,'Child seats','transfer.child_seats',t.transfer.child_seats,'number')}
-        ${tripField(i,'Driver instructions','transfer.notes',t.transfer.notes)}
-      </div>
-      <div class="meta">Vehicle and driver are assigned by dispatch after saving.</div>
-    </div>`).join('')}
-    <div class="bkv2-nb-sec"><button type="button" class="bkv2-nb-btn" onclick="bookingV2TransferAddReturn()">+ Return / another journey (reverse locations)</button>
-      ${(d.passengers||[]).length?`<p class="meta">Named passengers retained: ${d.passengers.map(p=>esc(p.name)).filter(Boolean).join(', ')}. Each journey's counts must cover this list.</p>`:''}
-    </div>
-    <div class="bkv2-nb-sec"><div class="bkv2-nb-sec-h">Price &amp; notes</div>
+        ${tripField(i,'Child seats','transfer.child_seats',t.transfer.child_seats,'number')}`,'bktr-five')}
+      ${sub('For the driver',tripField(i,'Driver instructions','transfer.notes',t.transfer.notes),'bktr-one')}
+      <div class="bktr-foot"><span class="meta">Vehicle and driver are assigned by dispatch after saving.</span>
+        ${i===d.trips.length-1?'<button type="button" class="bkv2-nb-btn bktr-add" onclick="bookingV2TransferAddReturn()">+ Return / another journey (reverse locations)</button>':''}</div>
+      ${i===d.trips.length-1&&(d.passengers||[]).length?`<p class="meta">Named passengers retained: ${d.passengers.map(p=>esc(p.name)).filter(Boolean).join(', ')}. Each journey's counts must cover this list.</p>`:''}
+    </div>`;}).join('')}
+     </div>
+     <div class="bktr-side">
+    <div class="bkv2-nb-sec bktr-price"><div class="bkv2-nb-sec-h">Price &amp; notes</div>
       <div class="meta">Agreed total for all journeys in THB. The server validates and records the price; normal invoices and payments apply.</div>
       ${field('Agreed total · THB','manualTotal',d.manualTotal||0,'number')}
       ${field('Driver to collect · THB (optional)','_driverCollect',d._driverCollect??d.cashOnTour?.amount??0,'number')}
       ${field('Internal notes','notes',d.notes)}
       <div role="alert" id="transfer-save-error">${esc(d._transferError||'')}</div>
       ${d._transferStale?'<button type="button" class="bkv2-nb-btn" onclick="bookingV2TransferReload()">Reload latest booking (discard this draft)</button>':''}
-      <button type="button" class="bkv2-nb-btn" onclick="bookingV2TransferSave(false)">Save draft</button>
-      <button type="button" class="bkv2-nb-btn pri" onclick="bookingV2TransferSave(true)">${d._savingTransfer?'Saving…':_bkV2.editingId?'Update / confirm booking':'Confirm booking'}</button>
+      <button type="button" class="bkv2-nb-btn pri bktr-confirm" onclick="bookingV2TransferSave(true)">${d._savingTransfer?'Saving…':_bkV2.editingId?'Update / confirm booking':'Confirm booking'}</button>
+      <button type="button" class="bkv2-nb-btn bktr-draft" onclick="bookingV2TransferSave(false)">Save draft</button>
+    </div>
+     </div>
     </div>
     </fieldset>
   </div>`;

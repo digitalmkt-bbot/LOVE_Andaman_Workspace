@@ -95,11 +95,10 @@ function bookingV2RenderNewBooking(){
         <div class="bkv2-nb-draft" style="${_bkV2.editingId?'background:#dbeafe;color:#1e40af':''}"><span class="dot" style="${_bkV2.editingId?'background:#1e40af':''}"></span>${_bkV2.editingId?'Editing':'Draft'}</div>
         </div>
       <div class="bkv2-nb-h1"><i>LOVE ANDAMAN</i>${_bkV2.editingId?'Edit Booking':'New Booking'}</div>
-        <div></div>
+        ${typeof bookingV2BookingTypeSwitch==='function'?bookingV2BookingTypeSwitch(d):'<div></div>'}
         <div class="nbf-steps">${(typeof bkNbfStepsHtml==='function')?bkNbfStepsHtml():''}</div>
       </div>
 
-      ${typeof bookingV2BookingTypeSwitch==='function'?bookingV2BookingTypeSwitch(d):''}
       <div style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;background:transparent;min-height:calc(100vh - 80px)">
        <div class="nbf-main">
 

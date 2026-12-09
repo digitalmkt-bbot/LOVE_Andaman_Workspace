@@ -1223,28 +1223,44 @@ html[data-sb-theme="dark"] .sb-menu-search button{ background:rgba(255,255,255,.
 .sidebar:not(.sb-collapsed) .sb-profile > .sb-toggle{ margin-left:auto; }
 
 /* ==== transfer-booking-form ==== */
-/* Keep transfer fields in their grid tracks; labels and controls are siblings like the normal form. */
-:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-topbar{
-  display:flex;flex-wrap:wrap;margin-right:0;min-width:0;gap:14px;
-}
-:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-title{
-  color:#fff;margin:0;min-width:0;font-size:22px;line-height:1.35;overflow-wrap:anywhere;
-}
-:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-back{
-  flex:0 0 auto;width:auto;min-width:0;
-}
-:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form > fieldset{
-  width:100%;max-width:100%;margin:0;box-sizing:border-box;
-}
-:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-grid{
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));align-items:start;gap:18px 20px;
-}
-:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-field{
-  min-width:0;max-width:100%;
-}
-:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-field > label{
-  display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;
-}
-:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-input{
-  width:100%;min-width:0;max-width:100%;box-sizing:border-box;
+/* §bkTypeTop · Booking type switch lives in the navy top bar (right side) on both forms. */
+:is(#view-booking,#view-booking-vue) .bkv2-nbf .bk-type-sw{grid-column:3;grid-row:1;justify-self:end;display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);white-space:nowrap}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf .bk-type-lb{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#B4BCDD;padding:0 8px 0 10px}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf .bk-type-b{height:26px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:#E8EBF7;
+  font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf .bk-type-b:hover:not(:disabled):not(.on){background:rgba(255,255,255,.12)}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf .bk-type-b.on{background:#00BCDF;color:#000F4C}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf .bk-type-b:disabled{cursor:not-allowed;opacity:.75}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf .bk-type-b.on:disabled{opacity:1}
+@media(max-width:900px){:is(#view-booking,#view-booking-vue) .bkv2-nbf .bk-type-sw{grid-column:auto;grid-row:auto;justify-self:start}}
+
+/* Transfer form: same frame as the normal form · fields left, price and save on the right. */
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-topbar{margin-right:0;min-width:0}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-title{color:#fff;margin:0}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-back{flex:0 0 auto;width:auto;min-width:0}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form > fieldset{width:100%;max-width:100%;margin:0;box-sizing:border-box}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-side{position:sticky;top:12px;min-width:0}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-side .bkv2-nb-sec{display:flex;flex-direction:column;gap:12px}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-side .bkv2-nb-sec-h{margin-bottom:0}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-confirm{height:44px;font-size:14px;margin-top:4px}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-draft{height:38px}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-grp + .bktr-grp{margin-top:14px;padding-top:14px;border-top:1px dashed #E4E7EE}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-grp-h{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8A93AE;margin-bottom:8px}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:12px 16px}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-grid.bktr-wide{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-grid.bktr-five{grid-template-columns:repeat(5,minmax(0,1fr))}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-grid.bktr-one{grid-template-columns:minmax(0,1fr)}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-add{border-color:#00BCDF;color:#000F4C}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-rm{margin-left:auto}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-warn{background:#FFF7E6;border:1px solid #F5D79A;color:#7A4B00;border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:12px}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-field{min-width:0;max-width:100%}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-field > label{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-input{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+@media(max-width:1180px){
+  :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-cols{grid-template-columns:minmax(0,1fr)}
+  :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-side{position:static}
+  :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-grid,:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-grid.bktr-wide,:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-grid.bktr-five{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
 }
