@@ -11042,6 +11042,7 @@ function renderVanJobs(){
     +'#vjo-listwrap .vj-tab:hover{background:#EEF1F6}'
     +'#vjo-listwrap .vj-tab.on{background:#000F4C;color:#fff;border-color:#000F4C}'
     +'#vjo-listwrap .vj-tab.on b{opacity:1;color:#00BCDF}'
+    +'#vjo-listwrap .vj-tab.ok{background:#D8F4E8;color:#0C6B47;border-color:#9FDDC2}#vjo-listwrap .vj-tab.ok:hover{background:#C6EEDC}#vjo-listwrap .vj-tab.ok.on{background:#0C8A5B;color:#fff;border-color:#0C8A5B}#vjo-listwrap .vj-tab.ok.on b{color:#fff}'
     +'#vjo-listwrap .vj-flt .vj-sp{margin-left:auto;font-size:11px;font-weight:600;color:#7A8094}'
     /* §vjAlBox (2026-12-09) · owner: "กล่องเตือน แบ่งเป็นกล่องๆ เตือนเรียงกัน" · เตือนละกล่อง วางเรียงข้างกัน รายการข้างในบรรทัดละเรื่อง */
     +'#vjo-listwrap .vj-als{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;align-items:center}'
@@ -11282,8 +11283,10 @@ function renderVanJobs(){
   window._vjTeams=_vjTmAllL.map(t=>t.k);
   if(_vanJobsTeam!=='all' && !_vjTmAll[_vanJobsTeam]) _vanJobsTeam='all';
   const _vjTmIdx=k=>window._vjTeams.indexOf(k);
-  const _vjTmTabs=`<button class="vj-tab${_vanJobsTeam==='all'?' on':''}" onclick="vanJobsSetTeamIdx(-1)">ทุกทีม<b>${Object.keys(_vjTm).reduce((s,k)=>s+_vjTm[k].n,0)}</b></button>`
-    +_vjTmAllL.filter(t=>_vjTm[t.k]||_vanJobsTeam===t.k).map(t=>`<button class="vj-tab${_vanJobsTeam===t.k?' on':''}" onclick="vanJobsSetTeamIdx(${_vjTmIdx(t.k)})">${e(t.lbl)}<b>${(_vjTm[t.k]||{n:0}).n}</b></button>`).join('');
+  /* §vjTeamDone (2026-12-09) · owner: "พอส่งครบแล้ว ให้เปลี่ยนสี" · ทีมที่ติ๊กส่งคนขับครบทุกใบของวัน = ปุ่มเขียว + ✓ */
+  const _vjTmDone=k=>{ if(k) return !!(_vjTmAll[k]&&_vjTmAll[k].n>0&&_vjTmAll[k].sent===_vjTmAll[k].n); return _vjTmAllL.length>0&&_vjTmAllL.every(t=>t.sent===t.n); };
+  const _vjTmTabs=`<button class="vj-tab${_vanJobsTeam==='all'?' on':''}${_vjTmDone('')?' ok':''}" onclick="vanJobsSetTeamIdx(-1)"${_vjTmDone('')?' title="ส่งใบงานครบทุกทีมแล้ว"':''}>${_vjTmDone('')?'✓ ':''}ทุกทีม<b>${Object.keys(_vjTm).reduce((s,k)=>s+_vjTm[k].n,0)}</b></button>`
+    +_vjTmAllL.filter(t=>_vjTm[t.k]||_vanJobsTeam===t.k).map(t=>`<button class="vj-tab${_vanJobsTeam===t.k?' on':''}${_vjTmDone(t.k)?' ok':''}" onclick="vanJobsSetTeamIdx(${_vjTmIdx(t.k)})" title="ส่งคนขับแล้ว ${t.sent} จาก ${t.n} ใบ">${_vjTmDone(t.k)?'✓ ':''}${e(t.lbl)}<b>${(_vjTm[t.k]||{n:0}).n}</b></button>`).join('');
   const _vjTmTodo=_vjTmAllL.filter(t=>t.sent<t.n), _vjTmTodoN=_vjTmTodo.reduce((s,t)=>s+(t.n-t.sent),0);
   const _vjGo=`nav(document.querySelector('[data-view=booking]'))`;
   const _vjAls=[];
