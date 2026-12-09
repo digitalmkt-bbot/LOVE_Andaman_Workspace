@@ -70897,8 +70897,22 @@ function ppAfter(){
   try{ window.scrollTo(0,sy); }catch(_){}
   try{ _ppSheets().forEach(function(x,i){ if(sl[i]!=null) x.scrollLeft=sl[i]; }); }catch(_){}
 }
-function ppSetFrom(v){ if(!v) return; _ppFrom=v; if(_ppTo<_ppFrom) _ppTo=_ppFrom; ppAfter(); }
-function ppSetTo(v){ if(!v) return; _ppTo=v; if(_ppTo<_ppFrom) _ppFrom=_ppTo; ppAfter(); }
+/* §ppFast (2026-12-09) · users: "หน้า PR/PO ช้า"
+   1) พิมพ์ปีในช่องวันที่ทีละหลัก เบราว์เซอร์ยิง change ทุกหลัก (0002 → 0020 → 0202 → 2026)
+      ช่วง 0002 → 2026 เกิน 93 วัน รายงานฝั่งเซิร์ฟเวอร์ตอบไม่ได้ แล้วหน้าถอยไปโหลดใบจองทั้งช่วงทีละหน้า (ทั้งระบบ)
+      ตอนนี้รับเฉพาะวันที่ปี 20xx · รอให้พิมพ์จบก่อน (PP_DATE_WAIT) · ช่วงยาวสุด PP_MAX_DAYS วัน (เท่าที่เซิร์ฟเวอร์ตอบ)
+   2) กาง/ซ่อนรายชื่อผู้เดินทาง วาดใหม่ทั้งหน้า (ทั้งเดือน ~0.4 วิ ต่อคลิก) · ตอนนี้แทรก/ถอดแถวเดียว (ppToggle) */
+var PP_MAX_DAYS=93, PP_DATE_WAIT=450, _ppDateT=null;
+function ppDateOk(v){ return /^20\d\d-\d\d-\d\d$/.test(String(v||'')) && !isNaN(new Date(v+'T12:00:00').getTime()); }
+function ppDateLater(fn){ if(_ppDateT) clearTimeout(_ppDateT); _ppDateT=setTimeout(function(){ _ppDateT=null; fn(); }, PP_DATE_WAIT); }
+function ppSetFrom(v){ if(!ppDateOk(v)) return; ppDateLater(function(){
+  _ppFrom=v; if(_ppTo<_ppFrom) _ppTo=_ppFrom;
+  if(_ppSpan(_ppFrom,_ppTo)>PP_MAX_DAYS) _ppTo=_ppShift(_ppFrom,PP_MAX_DAYS-1);
+  ppAfter(); }); }
+function ppSetTo(v){ if(!ppDateOk(v)) return; ppDateLater(function(){
+  _ppTo=v; if(_ppTo<_ppFrom) _ppFrom=_ppTo;
+  if(_ppSpan(_ppFrom,_ppTo)>PP_MAX_DAYS) _ppFrom=_ppShift(_ppTo,-(PP_MAX_DAYS-1));
+  ppAfter(); }); }
 function ppQuick(n){ _ppFrom=_ppYMD(new Date()); _ppTo=_ppShift(_ppFrom,Math.max(1,+n||1)-1); ppAfter(); }
 function ppMonth(off){ var d=new Date(); d.setDate(1); d.setMonth(d.getMonth()+(+off||0));
   var y=d.getFullYear(), m=d.getMonth();
@@ -70933,7 +70947,27 @@ function ppMvColor(id){
 }
 function ppPickPier(p){ _ppPier=(p===_ppPier)?'':(p||''); ppAfter(); }
 function ppOnlySp(){ _ppOnlySp=!_ppOnlySp; ppAfter(); }
-function ppToggle(k){ _ppOpen[k]=!_ppOpen[k]; ppAfter(); }
+var _ppCellA={};   /* §ppFast · okey → ยอดของแถว (วัน × ลำ) ที่วาดอยู่ · ppToggle ใช้กางรายชื่อโดยไม่ต้องวาดทั้งหน้า */
+function ppToggle(k){
+  _ppOpen[k]=!_ppOpen[k];
+  try{
+    var A=_ppCellA[k], btns=document.querySelectorAll('#prpo-host .pp-more'), btn=null;
+    for(var i=0;i<btns.length;i++) if(btns[i].getAttribute('data-k')===k){ btn=btns[i]; break; }
+    var tr=btn&&btn.closest('tr');
+    if(A && tr){
+      var nx=tr.nextElementSibling, has=!!(nx&&nx.classList.contains('pp-det'));
+      if(_ppOpen[k] && !has){
+        var d=document.createElement('tr'); d.className='pp-det';
+        d.innerHTML='<td colspan="'+PP_COLS+'">'+ppBookingList(A)+'</td>';
+        tr.parentNode.insertBefore(d, nx);
+      } else if(!_ppOpen[k] && has) nx.parentNode.removeChild(nx);
+      btn.classList.toggle('on', !!_ppOpen[k]);
+      btn.textContent=_ppOpen[k]?'ซ่อน':('รายชื่อผู้เดินทาง '+A.n);
+      return;
+    }
+  }catch(_){}
+  ppAfter();
+}
 function ppPrint(){
   document.body.classList.add('pp-printing');
   var back=function(){ document.body.classList.remove('pp-printing'); };
@@ -71216,6 +71250,7 @@ function ppCSS(){ var S='#prpo-host'; return ''
  +S+' .pp-stamp b{font-family:"DM Mono",ui-monospace,monospace;font-weight:700;color:#64748B}'
  +S+' .pp-stamp .nolive{color:#B4560A;font-weight:600}'
  +S+' .pp-ctl{display:flex;gap:5px;align-items:center;flex-wrap:wrap}'
+ +S+' .pp-qrow{display:contents}'
  +S+' .pp-btn{border:1px solid var(--gl);background:#fff;color:#334155;border-radius:3px;padding:6px 11px;'
    +'font:600 11.5px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}'
  +S+' .pp-btn:hover{background:#EFF3F7;border-color:#B8C4D0}'
@@ -71313,6 +71348,71 @@ function ppCSS(){ var S='#prpo-host'; return ''
  +S+' .pp-spwant .nil{color:#b9beb6;font-weight:500}'
  +S+' .pp-spwant{flex:2;min-width:210px;font-size:11px;font-weight:600;color:#B4560A}'
  +S+' .pp-empty{background:#fff;border:1px solid var(--gl);padding:46px 20px;text-align:center;color:#94A3B8;font-size:13px}'
+ /* ═══ §ppPhone (2026-12-09) · ขอปรับหน้าสำหรับโทรศัพท์ ═══════════════════════════
+    จอแคบ (≤820px · จุดเดียวกับที่แอปพับเมนูซ้ายเป็นลิ้นชัก) ตาราง 9 คอลัมน์กว้าง 1,080px ต้องเลื่อนซ้ายขวา
+    เปลี่ยนแต่ละแถวเป็นการ์ด: ชื่อ/วัน-เวลา บรรทัดบน · ตัวเลข 6 ช่องเรียงเป็นตาราง 3×2 มีชื่อช่องกำกับ (data-l)
+    · อาหารพิเศษเต็มความกว้างข้างล่าง · ข้อมูลและลำดับเหมือนเดิมทุกอย่าง แค่จัดวางใหม่ · พิมพ์ / PDF ยังเป็นตารางเดิม */
+ +'@media screen and (max-width:820px){'
+   +S+' .pp-wrap{padding:0 0 28px}'
+   +S+' .pp-hd{display:block;margin-bottom:10px}'
+   +S+' .pp-hd h1{font-size:19px}'
+   +S+' .pp-hd p{font-size:11.5px;line-height:1.5}'
+   +S+' .pp-ctl{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) 40px;gap:6px;margin-top:10px}'
+   +S+' .pp-ctl>span:not(.pp-qrow){display:none}'
+   +S+' .pp-ctl .pp-btn,'+S+' .pp-ctl .pp-date{min-height:40px;font-size:13px;border-radius:8px;padding:6px 4px;text-align:center}'
+   +S+' .pp-ctl .pp-date{font-size:12.5px;padding:6px 6px}'
+   +S+' .pp-ctl .pp-date{width:100%;min-width:0}'
+   +S+' .pp-ctl>.pp-btn:first-child{order:7}'
+   +S+' .pp-ctl>.pp-btn.pri{grid-column:1 / -1;order:9;min-height:36px}'
+   +S+' .pp-ctl .pp-qrow{grid-column:2 / -1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;order:8}'
+   +S+' .pp-ctl .pp-qrow .pp-btn{font-size:12px;padding:6px 2px}'
+   +S+' .pp-ctl>.pp-btn:first-child{grid-column:1 / 2;font-size:12px;padding:6px 0}'
+   +S+' .pp-kpis{display:grid;grid-template-columns:1fr 1fr;border-radius:10px;overflow:hidden}'
+   +S+' .pp-k{border-right:0;border-bottom:1px solid var(--gl2);padding:9px 11px;min-width:0}'
+   +S+' .pp-k:nth-child(odd){border-right:1px solid var(--gl2)}'
+   +S+' .pp-k:nth-last-child(-n+2){border-bottom:0}'
+   +S+' .pp-k .kv{font-size:20px}'
+   +S+' .pp-sum{border-radius:10px;padding:9px 11px}'
+   +S+' .pp-sum .st{flex-basis:100%}'
+   +S+' .pp-chip{white-space:normal}'
+   +S+' .pp-filt{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;margin:0 -2px 10px;scrollbar-width:none}'
+   +S+' .pp-filt::-webkit-scrollbar{display:none}'
+   +S+' .pp-f,'+S+' .pp-flab{flex:none;white-space:nowrap}'
+   +S+' .pp-f{min-height:34px;border-radius:17px;padding:4px 12px;font-size:12px}'
+   /* ตาราง → การ์ด */
+   +S+' .pp-sheet{overflow:visible;border-radius:10px;border-color:var(--gl)}'
+   +S+' table.pp-t{min-width:0;table-layout:auto;display:block}'
+   +S+' .pp-t colgroup,'+S+' .pp-t thead{display:none}'
+   +S+' .pp-t tbody{display:block}'
+   +S+' .pp-t tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}'
+   +S+' .pp-t td{display:block;border:0!important;padding:6px 10px;overflow:visible;white-space:normal}'
+   +S+' .pp-t td[colspan],'+S+' .pp-t td.mealc,'+S+' .pp-t td.notour{grid-column:1 / -1}'
+   +S+' .pp-t td.num{text-align:left;padding:5px 4px 6px 10px;font-size:14px;font-weight:700;border-top:1px solid var(--gl2)!important}'
+   +S+' .pp-t td.num+td.num{padding-left:4px}'
+   +S+' .pp-t td.num::before{content:attr(data-l);display:block;font:700 9.5px inherit;font-family:inherit;color:#94A3B8;letter-spacing:0;margin-bottom:1px;white-space:nowrap}'
+   +S+' .pp-t td.num .pp-cap{display:block;margin:0;font-size:10px}'
+   +S+' .pp-t td.num.z{color:#CBD5E1}'
+   +S+' .pp-t td.mealc{border-top:1px solid var(--gl2)!important;padding:7px 10px 9px}'
+   +S+' .pp-t td.mealc .pp-more{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;border-radius:16px;margin:4px 0 0;font-size:12px}'
+   +S+' .pp-t tbody tr:nth-child(even)>td{background:transparent}'
+   +S+' .pp-t tr.d{border-top:6px solid #F1F4F7}'
+   +S+' .pp-t tr.d>td:first-child{padding-left:10px}'
+   +S+' .pp-t tr.d>td:nth-child(1){grid-column:1 / 3;padding-top:9px}'
+   +S+' .pp-t tr.d>td:nth-child(2){grid-column:3 / -1;padding-top:9px}'
+   +S+' .pp-day{font-size:12px}'
+   +S+' .pp-day .pp-dep{margin-left:5px;font-size:13.5px}'
+   +S+' .pp-bt{flex-wrap:wrap;row-gap:3px}'
+   +S+' .pp-bt b{font-size:14.5px}'
+   +S+' .pp-bt.mvm b{width:auto}'
+   +S+' .pp-t tr.g-pier>td,'+S+' .pp-t tr.g-tot>td{border:0!important}'
+   +S+' .pp-t tr.g-pier>td.num,'+S+' .pp-t tr.g-tot>td.num{border-top:1px solid rgba(0,0,0,.08)!important}'
+   +S+' .pp-t tr.g-prog .lb{gap:4px 10px}'
+   +S+' .pp-t tr.g-prog .sm{margin-left:0;flex-basis:100%}'
+   +S+' .pp-t tr.pp-det>td{padding:4px 8px 10px}'
+   +S+' .pp-sprow{gap:4px 10px;padding:7px 9px}'
+   +S+' .pp-spwho,'+S+' .pp-spwant{min-width:0;flex:1 1 100%}'
+   +S+' .pp-spn{min-width:0;text-align:left}'
+ +'}'
  +'@media print{'+S+'{background:#fff;--gl:#B9C4CF;--gl2:#D5DCE4}'
    +S+' .pp-noprint{display:none!important}'
    +S+' .pp-sheet{overflow:visible}'
@@ -71368,10 +71468,11 @@ function ppPierCapTag(PB){
 }
 function ppNumCells(A, cls, cap){
   var c=cls?(' '+cls):'';
-  var n=function(v, extra){ return '<td class="num'+c+(v?'':' z')+(extra?(' '+extra):'')+'">'+v+'</td>'; };
-  return n(A.ad)+n(A.chd)+n(A.inf)+n(A.foc)   /* §ppNoCnt · ไม่มีช่องใบจอง */
-    +'<td class="num tot'+c+'">'+A.tot+(cap||'')+'</td>'
-    +'<td class="num eat'+c+'">'+A.eat+'</td>';
+  /* §ppPhone · data-l = ชื่อช่อง · จอมือถือไม่มีหัวตาราง จึงเขียนชื่อไว้เหนือตัวเลขแต่ละช่อง */
+  var n=function(v, l){ return '<td class="num'+c+(v?'':' z')+'" data-l="'+l+'">'+v+'</td>'; };
+  return n(A.ad,'ผู้ใหญ่')+n(A.chd,'เด็ก')+n(A.inf,'ทารก')+n(A.foc,'FOC')   /* §ppNoCnt · ไม่มีช่องใบจอง */
+    +'<td class="num tot'+c+'" data-l="รวม">'+A.tot+(cap||'')+'</td>'
+    +'<td class="num eat'+c+'" data-l="กินอาหาร">'+A.eat+'</td>';
 }
 /* แถวข้อมูลของโปรแกรมหนึ่ง · หนึ่งแถว = หนึ่ง (วัน × ลำ) */
 function ppProgRows(g, pk){
@@ -71405,13 +71506,14 @@ function ppProgRows(g, pk){
 
   out+=g.ck.map(function(ck){
     var C=g.cells[ck], A=C.A, okey=(pk||'')+'|'+k+'|'+ck, open=!!_ppOpen[okey];
+    _ppCellA[okey]=A;   /* §ppFast */
     var tags='';
     if(A.chtr) tags+='<span class="pp-tag" style="background:#F5F0FF;border-color:#DDD0F5;color:#5B289A">เหมาลำ</span>';
     if(A.ovn)  tags+='<span class="pp-tag" style="background:#FBF9FF;border-color:#DDD0F5;color:#4A2E86">ค้างคืน</span>';
     if(typeof bookingV2IsWeatherClosed==='function' && bookingV2IsWeatherClosed(C.rid||k, C.date))   /* §ppByMv */
       tags+='<span class="pp-tag" style="background:#FBE9E9;border-color:#F0C9C9;color:#A32D2D">ปิดจากอากาศ</span>';
     var more=A.n
-      ? ('<button class="pp-more'+(open?' on':'')+(A.sp.length?' hot':'')+'" '
+      ? ('<button class="pp-more'+(open?' on':'')+(A.sp.length?' hot':'')+'" data-k="'+e(okey)+'" '
           +'onclick="ppToggle(\''+e(okey)+'\')">'
           +(open?'ซ่อน':('รายชื่อผู้เดินทาง '+A.n))+'</button>')
       : '';
@@ -71436,7 +71538,7 @@ function ppProgRows(g, pk){
 
 function renderPrPo(){
   var host=document.getElementById('prpo-host'); if(!host) return;
-  var e=ckEsc, all;
+  var e=ckEsc, all; _ppCellA={};
   try{ all=ppRows(); }
   catch(err){ console.warn('[prpo]', err);
     host.innerHTML='<div class="pp-empty">PR/PO: load failed &middot; '
@@ -71512,10 +71614,12 @@ function renderPrPo(){
       +'<span style="color:#94A3B8;font-size:12px">ถึง</span>'
       +'<input type="date" class="pp-date" value="'+e(_ppTo)+'" onchange="ppSetTo(this.value)">'
       +'<button class="pp-btn" onclick="ppSlide(1)" title="เลื่อนไปข้างหน้าหนึ่งช่วง">&#8250;</button>'
+      +'<span class="pp-qrow">'   /* §ppPhone · จอใหญ่ display:contents (เหมือนเดิม) · จอมือถือเป็นแถวเดียว 4 ปุ่ม */
       +'<button class="pp-btn'+(ppRangeIs('d7')?' on':'')+'" onclick="ppQuick(7)">7 วัน</button>'
       +'<button class="pp-btn'+(ppRangeIs('d14')?' on':'')+'" onclick="ppQuick(14)">14 วัน</button>'
       +'<button class="pp-btn'+(ppRangeIs('m0')?' on':'')+'" onclick="ppMonth(0)">เดือนนี้</button>'
       +'<button class="pp-btn'+(ppRangeIs('m1')?' on':'')+'" onclick="ppMonth(1)">เดือนหน้า</button>'
+      +'</span>'
       +'<button class="pp-btn pri" onclick="ppPrint()">&#128424; พิมพ์ / PDF</button>'
     +'</div></div>';
 
