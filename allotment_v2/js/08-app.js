@@ -54165,6 +54165,18 @@ function renderDocCheck(){
     else if(_ob) setTimeout(()=>_docHlEnsure(_ob),160);   /* §dcHlAuto */
   }
 }
+/* dcScrollLock (2026-12-09) · owner: "ตอน Popup ขึ้น พอไป Scroll ข้างนอก พื้นหลังดันเลื่อนด้วย" · ล้อเมาส์บนฉากหลังถูกกันไว้ที่ตัวฉากหลัง
+   ส่วนใน popup: ถ้าเมาส์ไม่ได้อยู่บนกล่องที่เลื่อนได้ หรือกล่องนั้นเลื่อนสุดแล้ว ก็ไม่ปล่อยให้เลื่อนทะลุไปถึงหน้าข้างหลัง */
+function _docDcdWheel(ev){ try{
+  var root=ev.currentTarget, el=ev.target, dy=ev.deltaY||0;
+  if(ev.ctrlKey || Math.abs(ev.deltaX||0)>Math.abs(dy)) return;
+  for(; el && el!==root; el=el.parentElement){
+    if(el.scrollHeight>el.clientHeight+1){ var oy=getComputedStyle(el).overflowY;
+      if(oy==='auto'||oy==='scroll'){
+        if((dy<0 && el.scrollTop>0) || (dy>0 && el.scrollTop+el.clientHeight<el.scrollHeight-1)) return;   /* กล่องนี้ยังเลื่อนต่อได้ */
+      } } }
+  ev.preventDefault();
+}catch(_){} }
 function docCheckZoom(){ _docCheck.zoom=!_docCheck.zoom; renderDocCheck(); }   /* §dcdModal · รูปเอกสาร: พอดีกล่อง ↔ เต็มความกว้าง */
 /* §dcKeepScroll · กดเลือก Agent แล้ว render ใหม่ทั้งหน้า ทำให้รายการฝั่งซ้ายและหน้าจอเด้งกลับขึ้นบน
    เก็บตำแหน่งเลื่อนของรายการ + ตัวเลื่อนของหน้า (และ window) ไว้ก่อน แล้วคืนหลัง render */
@@ -54299,6 +54311,7 @@ function _docCheckDrawer(bkId, e, rName){
     +'#doccheck-host .dcd-bd{flex:1;display:grid;grid-template-columns:410px 1fr;overflow:hidden;min-height:0}'
     +'@media (max-width:900px){#doccheck-host .dcd-bd{grid-template-columns:1fr;overflow-y:auto}#doccheck-host .dcd-hs{display:none}}'
     +'#doccheck-host .dcd-l{display:flex;flex-direction:column;min-height:0;border-right:1px solid #E3E8EF;background:#fff}'
+    +'#doccheck-host #dc-panel-left,#doccheck-host #dc-panel-docs{overscroll-behavior:contain}'
     +'#doccheck-host #dc-panel-left{flex:1;overflow-y:auto;padding:14px 16px 6px;min-height:0}'
     +'#doccheck-host .dcd-sec{font-size:10px;font-weight:800;letter-spacing:.1em;color:#8d8880;text-transform:uppercase;margin:0 2px 7px;display:flex;align-items:center;gap:8px}'
     +'#doccheck-host .dcd-sec em{font-style:normal;margin-left:auto;font-size:10.5px;letter-spacing:0;text-transform:none;font-weight:700;color:#7A8094}'
@@ -54367,8 +54380,8 @@ function _docCheckDrawer(bkId, e, rName){
     +'#doccheck-host .dcd-fh a{font-size:11.5px;font-weight:700;color:#185FA5;text-decoration:none;flex:none;margin-left:8px}'
     +'#doccheck-host .dcd-nofile{padding:48px;text-align:center;color:#8A8880;font-size:13px;border:1px dashed #C9D2DF;border-radius:12px;background:#fff}'
     +'</style>';
-  return `${css}<div onclick="docCheckClose()" style="position:fixed;inset:0;background:rgba(0,15,76,.45);backdrop-filter:blur(2px);z-index:600"></div>
-    <div class="dcd${st==='verified'?' st-ok':st==='issue'?' st-bad':''}" data-bk="${e(bkId)}">
+  return `${css}<div onclick="docCheckClose()" onwheel="event.preventDefault()" ontouchmove="event.preventDefault()" style="position:fixed;inset:0;background:rgba(0,15,76,.45);backdrop-filter:blur(2px);z-index:600"></div>
+    <div class="dcd${st==='verified'?' st-ok':st==='issue'?' st-bad':''}" data-bk="${e(bkId)}" onwheel="_docDcdWheel(event)">
     <div class="dcd-hd">
       <div class="dcd-hn"><span class="k">Voucher</span>
         <span class="v"><b>${e(b.voucherRef||b.code||b.id)}</b><span class="dcd-pill${st==='verified'?' pv':st==='issue'?' pi':''}" style="background:${bd.bg};color:${bd.c}">${st==='verified'?'✓ ตรวจแล้ว':bd.t}</span></span></div>
