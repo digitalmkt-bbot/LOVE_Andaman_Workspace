@@ -11052,7 +11052,7 @@ function renderVanJobs(){
     +'#vjo-listwrap .vj-al .n{font-size:12.5px;font-weight:800}'
     +'#vjo-listwrap .vj-al button{border:none;border-radius:999px;padding:3px 11px;font-size:10.5px;font-weight:700;color:#fff;white-space:nowrap}'
     +'#vjo-listwrap .vj-al .c{font-style:normal;font-size:10px;opacity:.6;transition:transform .12s}#vjo-listwrap .vj-al.on .c{transform:rotate(180deg);opacity:1}'
-    +'#vjo-listwrap .vj-als.x{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;align-items:stretch;margin-bottom:12px}'
+    +'#vjo-listwrap .vj-als.x{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;align-items:stretch;margin-bottom:12px}'
     +'#vjo-listwrap .vj-al.vj-bx{display:flex;flex-direction:column;align-items:stretch;gap:7px;height:auto;border-radius:12px;padding:10px 13px 11px;border-left-width:5px;box-shadow:0 6px 18px -10px rgba(0,15,76,.18);white-space:normal;cursor:default}'
     +'#vjo-listwrap .vj-bx .h{display:flex;align-items:center;gap:8px;cursor:pointer}'
     +'#vjo-listwrap .vj-bx .k{font-size:10.5px;font-weight:800;letter-spacing:.06em;white-space:nowrap}'
@@ -11320,8 +11320,9 @@ function renderVanJobs(){
       <span class="vj-fl">ทีมรถ</span>
       ${_vjTmTabs}
     </div>
-  </div>
-  ${_vjAls.length?(_vjAlOpen
+  </div>`;
+  /* §vjAlRight (2026-12-09) · owner: "ย้ายอันนี้ไปฝั่งขวาดีกว่า" · แถบเตือนอยู่เหนือตารางฝั่งขวา · รายการโปรแกรมฝั่งซ้ายชิดบน */
+  const _vjAlHtml=`${_vjAls.length?(_vjAlOpen
     ?`<div class="vj-als x">${_vjAls.map(a=>`<div class="vj-al vj-bx ${a.k}"><div class="h" onclick="vanJobsAlToggle()" title="กดเพื่อยุบกล่องเตือน"><span class="k">${a.lbl}</span><b class="n">${a.n}</b>${a.btn?`<button onclick="event.stopPropagation();${_vjGo}">${a.btn}</button>`:''}<i class="c">&#9662;</i></div><div class="m">${a.items}</div><div class="f">${a.foot}</div></div>`).join('')}</div>`
     :`<div class="vj-als">${_vjAls.map(a=>`<div class="vj-al ${a.k}" onclick="vanJobsAlToggle()" title="กดเพื่อกางรายละเอียด"><span class="k">${a.lbl}</span><b class="n">${a.n}</b>${a.btn?`<button onclick="event.stopPropagation();${_vjGo}">${a.btn}</button>`:''}<i class="c">&#9662;</i></div>`).join('')}</div>`):''}`;
   const _pvKey=_vanJobsPreview?String(_vanJobsPreview).split('|')[0]:null;   // "van~route"
@@ -11333,7 +11334,7 @@ function renderVanJobs(){
   const _pvRouteNm=_pvRoute?(((typeof getRoute==='function'?getRoute(_pvRoute):null)||{}).name||_pvRoute):'';
   host.innerHTML = `${vjCss}<div id="vjo-listwrap"${_vanJobsPreview?' class="pv"':''} style="${_vanJobsPreview?('max-width:none;margin-right:'+(vjPrevW()+20)+'px'):''};transition:margin .15s">
     ${headerFull}
-    <div class="vj-two">${vjList}<div class="vj-det">${cards}</div></div>
+    <div class="vj-two">${vjList}<div class="vj-det">${_vjAlHtml}${cards}</div></div>
   </div>${_vanJobsPreview?`
   <div id="vjo-drawer" style="position:fixed;top:0;right:0;bottom:0;width:${vjPrevW()}px;background:#fff;z-index:601;box-shadow:-12px 0 44px -14px rgba(0,0,0,.28);border-left:1px solid #e3e6e1;display:flex;flex-direction:column"><div id="vjo-resize" onmousedown="vjResizeStart(event)" title="ลากเพื่อขยาย/ย่อ" style="position:absolute;left:0;top:0;bottom:0;width:9px;cursor:col-resize;z-index:3;background:transparent" onmouseover="this.style.background='#cfe0ef'" onmouseout="this.style.background='transparent'"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:2px solid #000F4C;flex:none;font-family:Inter,system-ui,sans-serif">
