@@ -15,6 +15,7 @@
      unRet, unRetList  the amber hero number and the names                                         <- return_unarranged
      selfWarn          the purple self-arrive warning                                              <- self_arrive
      sxTot             "ค้างจัดการ N"                                                              <- struck
+     cxlArr            the grey "ยกเลิกแล้ว แต่ยังค้างบนเรือ/กลุ่ม" line (§vjCxlArr)               <- cancelled_arranged
    and the server's job order (no client sort). With no day read yet (first paint) or offline the hook answers null and
    legacy's own walk draws, as before; the day read then redraws the screen.
 
@@ -76,8 +77,19 @@
     var selfWarn = (day.self_arrive || []).filter(function(r){ return r.route_id === undefined || sideOk(r.route_id); }).map(function(r){
       return { vc: r.voucher || r.booking_id || '-', name: r.lead_pax || '-', hotel: r.hotel || '', hasVan: !!r.has_van };
     });
+    /* §vjCxlArr (2026-12-09): cancelled bookings still on a boat / in a group / checked in, with no van. The server keeps them out
+       of `unassigned` and lists them here, so the red card is live bookings only and these show as a grey line under it */
+    var ca = day.cancelled_arranged || {}, cxlList = [], cxlBk = {}, cxlPax = 0;
+    (ca.list || []).forEach(function(r){
+      if(!sideOk(r.route_id)) return;
+      var local = (typeof SB_BOOKINGS !== 'undefined' ? SB_BOOKINGS : []).find(function(b){ return b && (b.opsId === r.booking_id || b.id === r.booking_id); });
+      cxlBk[r.booking_id] = 1; cxlPax += (r.pax || 0);
+      cxlList.push({ id: local ? local.id : r.booking_id, route: r.route_id || '', vc: r.voucher || r.code || r.booking_id || '-',
+                     agent: r.agent || '', pax: r.pax || 0, hotel: r.hotel || '', boat: r.boat_id || '' });
+    });
+    var cxlArr = { pax: cxlPax, bookings: Object.keys(cxlBk).length, list: cxlList };
     return { agg: agg, aggRet: aggRet, unTot: unTot, unByRoute: unByRoute, unRet: unRet, unRetList: unRetList,
-             selfWarn: selfWarn, sxTot: day.struck || 0 };
+             selfWarn: selfWarn, sxTot: day.struck || 0, cxlArr: cxlArr };
   };
 
   /* ════ the expanded edit panel: bookings of this job, from the sheet's rows ════ */

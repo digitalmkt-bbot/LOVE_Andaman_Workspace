@@ -10868,6 +10868,9 @@ function renderVanJobs(){
   let unRet=0; const unRetList=[]; const unRetByRoute={};   // return-leg not arranged (separate drop-off · not self-return · no return van)
   const selfWarn=[];   // §guard: booking ticked self-arrive but still on a transfer zone / has a van assigned → silently excluded from ① OUTBOUND (likely a mis-tick)
   const _addUn=(rid,pax)=>{ unTot+=pax; const k=rid||'_'; unByRoute[k]=(unByRoute[k]||0)+pax; };
+  /* §vjCxlArr (2026-12-09) · owner: แยกยอดยกเลิกออกจาก "ยังไม่จัดรถ" · การ์ดแดงนับเฉพาะ booking ที่ยังใช้งาน
+     ที่ยกเลิกแล้วแต่ยังค้างบนเรือ/กลุ่ม/เช็คอิน และยังไม่มีรถ → บรรทัดเทาแยก พร้อม voucher ให้ไปเอาออก */
+  const cxlArr={pax:0,bookings:0,list:[]}; const _cxlBk={};
   const _VJRA=(typeof vjRoundAll==='function')?vjRoundAll(date):{};   /* §vjRound · เดินข้อมูลรอบเดียว แล้วใช้ซ้ำทั้งหน้า */
   let _sxTot=0;
   /* [w4-f5 small edit] in ops mode the server's job list (ops/77-ops-van-job-list.js) replaces the booking walk below */
@@ -10917,12 +10920,17 @@ function renderVanJobs(){
       /* §vjArea · area ของจุดรับ (ป่าตอง กะตะ …) · ใบที่แยกจุดรับใช้ area ของจุดย่อย */
       if(!_ovnRet && map===agg){ const _an=(typeof vbPickName==='function')?vbPickName(b,(src&&src!==O)?src:null):String(b.pickupArea||'').trim(); if(_an) (_E.areas=_E.areas||{})[_an]=1; } };
     const addVan=(vid,pax,src)=>_addTo(agg,vid,pax,src);
+    const _un=(rid,pax)=>{ if(!_sx){ _addUn(rid,pax); return; }
+      let r=_cxlBk[b.id]; if(!r){ const _ag=(typeof sbGetAgent==='function')?sbGetAgent(b.agentId):(SB_AGENTS||[]).find(x=>x.id===b.agentId);
+        r=_cxlBk[b.id]={id:b.id,route:t.routeId||'',vc:(b.voucherRef||b.code||b.id||'-'),agent:((_ag&&_ag.name)||b.agentName||''),pax:0,hotel:_pk||'',boat:O.boatId||''};
+        cxlArr.list.push(r); cxlArr.bookings++; }
+      r.pax+=pax; cxlArr.pax+=pax; };
     const _selfPick=!!b.pickupSelf;   // ขารับมาเอง → ไม่มีรถไปรับ (ไม่ addVan/ไม่นับ unassigned) · ขากลับยังจัดได้
     /* §vjSplitSelf (2026-10-14) · owner: หน้านี้แดง "ยังไม่จัดรถ" แต่ By trip บอกจัดครบ · BK-26100583 (15 ต.ค.):
        8 คนขึ้นรถ veh35 · ไกด์ 1 คนแยกจุดรับ "มาเองที่ท่า" (split.pickZone NoTransfer) · ของเดิมตัดสินจุดรับย่อย
        ด้วยโซนของทั้งใบ (KL) จึงนับไกด์คนนั้นเป็นยังไม่จัดรถ · ใช้กติกาเดียวกับ By trip (bookingV2SplitIsSelf) */
-    if(Array.isArray(O.vanSplits)&&O.vanSplits.length){ O.vanSplits.forEach(s=>{ const hp=+s.pax||0; if(!_selfPick){ if(s.vanId) addVan(s.vanId,hp,s); else { const _sSelf=(typeof bookingV2SplitIsSelf==='function')&&bookingV2SplitIsSelf(s); const _sz=String(s.pickZone||z||''); if(!_sSelf && _sz&&_sz!=='NoTransfer'&&_sz!=='NT') _addUn(t.routeId,hp); } } if(s.vanReturnId && s.vanReturnId!==s.vanId && !_ovnOut) _addTo(aggRet,s.vanReturnId,hp,s); }); }
-    else { const vid=O.vanId; if(!_selfPick){ if(vid) addVan(vid,full,O); else if(z&&z!=='NoTransfer'&&z!=='NT') _addUn(t.routeId,full); } const rv=O.vanReturnId; if(rv && rv!==vid && !_ovnOut) _addTo(aggRet,rv,full,O); }
+    if(Array.isArray(O.vanSplits)&&O.vanSplits.length){ O.vanSplits.forEach(s=>{ const hp=+s.pax||0; if(!_selfPick){ if(s.vanId) addVan(s.vanId,hp,s); else { const _sSelf=(typeof bookingV2SplitIsSelf==='function')&&bookingV2SplitIsSelf(s); const _sz=String(s.pickZone||z||''); if(!_sSelf && _sz&&_sz!=='NoTransfer'&&_sz!=='NT') _un(t.routeId,hp); } } if(s.vanReturnId && s.vanReturnId!==s.vanId && !_ovnOut) _addTo(aggRet,s.vanReturnId,hp,s); }); }
+    else { const vid=O.vanId; if(!_selfPick){ if(vid) addVan(vid,full,O); else if(z&&z!=='NoTransfer'&&z!=='NT') _un(t.routeId,full); } const rv=O.vanReturnId; if(rv && rv!==vid && !_ovnOut) _addTo(aggRet,rv,full,O); }
     if(_selfPick){ let _hasVan=!!O.vanId; if(Array.isArray(O.vanSplits)) _hasVan=_hasVan||O.vanSplits.some(s=>s&&s.vanId); const _tz=z&&z!=='NoTransfer'&&z!=='NT'; if(_hasVan||_tz) selfWarn.push({vc:(b.voucherRef||b.code||b.id||'-'), name:(b.leadPax||'-'), hotel:_pk||'', hasVan:_hasVan}); }
     // RETURN leg not yet arranged (separate drop-off · not self-return · no return van assigned)
     if(!_ovnRet && typeof bookingV2RetInfo==='function'){ const _ri=bookingV2RetInfo(b,date); if(_ri&&_ri.alert){ unRet+=full||1; unRetList.push({name:(b.leadPax||b.voucherRef||b.id||'-'), drop:(_ri.drop||'?'), route:t.routeId||''}); const k=t.routeId||'_'; unRetByRoute[k]=(unRetByRoute[k]||0)+(full||1); } }
@@ -10945,7 +10953,7 @@ function renderVanJobs(){
     E.sx++; _sxTot++;
   });
   /* [w4-f5 small edit] the server's rows and warnings (jobs, hero numbers, self-arrive) stand in for what the walk above counted */
-  if(_OPSVJ){ Object.assign(agg,_OPSVJ.agg); Object.assign(aggRet,_OPSVJ.aggRet); Object.assign(unByRoute,_OPSVJ.unByRoute); unTot=_OPSVJ.unTot; unRet=_OPSVJ.unRet; _OPSVJ.unRetList.forEach(x=>unRetList.push(x)); _OPSVJ.selfWarn.forEach(x=>selfWarn.push(x)); _sxTot=_OPSVJ.sxTot; }
+  if(_OPSVJ){ Object.assign(agg,_OPSVJ.agg); Object.assign(aggRet,_OPSVJ.aggRet); Object.assign(unByRoute,_OPSVJ.unByRoute); unTot=_OPSVJ.unTot; unRet=_OPSVJ.unRet; _OPSVJ.unRetList.forEach(x=>unRetList.push(x)); _OPSVJ.selfWarn.forEach(x=>selfWarn.push(x)); _sxTot=_OPSVJ.sxTot; if(_OPSVJ.cxlArr) Object.assign(cxlArr,_OPSVJ.cxlArr); }
   const allIds=Object.keys(agg);   // each id = "van~route" job key
   // route options (distinct routeIds across all jobs that day)
   const routeIdSet={}; allIds.forEach(k=>{ if(agg[k].routeId) routeIdSet[agg[k].routeId]=1; });
@@ -11065,6 +11073,9 @@ function renderVanJobs(){
     +'#vjo-listwrap .vj-bx .f{font-size:11px;opacity:.85;margin-top:auto}'
     +'#vjo-listwrap .vj-al.r{background:#FDF1EF;border-color:#F3C9C4;color:#7A251D}#vjo-listwrap .vj-al.r{border-left-color:#D8483B}#vjo-listwrap .vj-al.r button{background:#D8483B}'
     +'#vjo-listwrap .vj-al.y{background:#FDF6E8;border-color:#F0DDB4;color:#6B4700}#vjo-listwrap .vj-al.y{border-left-color:#B9791F}#vjo-listwrap .vj-al.y button{background:#B9791F}'
+    /* §vjCxlArr · เทา = ยกเลิกแล้วแต่ยังค้างบนเรือ/กลุ่ม · ไม่ใช่งานจัดรถ แค่ต้องไปเอาออก */
+    +'#vjo-listwrap .vj-al.g{background:#F3F4F6;border-color:#DADDE3;color:#5B6170;border-left-color:#9AA0AC}#vjo-listwrap .vj-al.g .k{font-weight:600}'
+    +'#vjo-listwrap .vj-bx .i.cx span{white-space:normal;line-height:1.35}#vjo-listwrap .vj-bx .i.cx span b{font-weight:800;color:#3B404D}#vjo-listwrap .vj-bx .i.cx em{display:block;font-style:normal;font-size:11px;font-weight:500;opacity:.8}'
     +'#vjo-listwrap .vj-al.p{background:#F5EEFF;border-color:#D9C7F5;color:#3A1D6B}#vjo-listwrap .vj-al.p{border-left-color:#7B4FC4}'
     +'#vjo-listwrap .vj-two{display:flex;align-items:flex-start;gap:12px}'
     +'#vjo-listwrap .vj-det{flex:1 1 0;min-width:0}'
@@ -11291,6 +11302,10 @@ function renderVanJobs(){
   const _vjGo=`nav(document.querySelector('[data-view=booking]'))`;
   const _vjAls=[];
   if(unTot>0) _vjAls.push({k:'r',lbl:'⚠',n:unTot+' pax ยังไม่จัดรถ',btn:'จัดรถ',items:unRouteList.map(x=>`<div class="i"><span>${e(x.name)}</span><b>${x.pax} pax</b></div>`).join(''),foot:'ไปจับกลุ่ม/เลือกรถที่ By trip date'});
+  /* §vjCxlArr · บรรทัดเทาใต้การ์ดแดง · ยกเลิกแล้วแต่ยังค้างบนเรือ/กลุ่ม · ไม่นับใน "ยังไม่จัดรถ" */
+  if(cxlArr.pax>0) _vjAls.push({k:'g',lbl:'ยกเลิกแล้ว แต่ยังค้างบนเรือ/กลุ่ม',n:cxlArr.bookings+' booking · '+cxlArr.pax+' pax',
+    items:cxlArr.list.map(x=>`<div class="i cx" title="${eAttr(x.id)}"><span><b>${e(x.vc)}</b> · ${e(x.route?rName(x.route):'ไม่ระบุเส้นทาง')}${x.agent?(' · '+e(x.agent)):''}${x.hotel?(`<em>${e(x.hotel)}</em>`):''}</span><b>${x.pax} pax</b></div>`).join(''),
+    foot:'ไม่นับใน "ยังไม่จัดรถ" · เอาออกจากเรือที่ By trip'});
   if(unRet>0) _vjAls.push({k:'y',lbl:'↩ ต้องจัดรถกลับ',n:unRet+' booking',btn:'จัดรถกลับ',items:unRetList.map(x=>`<div class="i"><span>${e(x.name)}</span><b>→ ${e(x.drop)}</b></div>`).join(''),foot:'เลือกรถกลับที่ By trip date (Van Assign)'});
   if(selfWarn.length) _vjAls.push({k:'p',lbl:'🚶 เช็ค self-arrive',n:selfWarn.length+' booking',items:selfWarn.map(x=>`<div class="i"><span>${e(x.vc)}</span><b>${e(x.hotel||'')}</b></div>`).join(''),foot:`ติ๊ก "ลูกค้ามาเอง (self-arrive)" แต่${selfWarn.some(x=>x.hasVan)?'จัดรถไว้แล้ว / ':''}อยู่โซนรับส่ง — <b>ไม่ขึ้นในใบงานขาไป</b> · เช็คว่าติ๊กผิดหรือไม่`});
   if(_vjTmTodoN>0) _vjAls.push({k:'b',lbl:'📤 ยังไม่ส่งใบงานให้ทีมรถ',n:_vjTmTodoN+' ใบ',items:_vjTmTodo.map(t=>`<div class="i${_vanJobsTeam===t.k?' on':''}" onclick="vanJobsSetTeamIdx(${_vjTmIdx(t.k)})" title="กดเพื่อดูเฉพาะใบงานของทีมนี้"><span>${e(t.lbl)}</span><b>ส่งแล้ว ${t.sent}/${t.n}</b></div>`).join(''),foot:'กดชื่อทีมเพื่อกรอง แล้วกด "ดาวน์โหลดใบงาน" ได้ครบทั้งทีม · ส่งแล้วติ๊ก "ส่งคนขับ"'});
