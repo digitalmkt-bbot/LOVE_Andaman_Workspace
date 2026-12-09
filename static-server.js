@@ -15,7 +15,10 @@ const ROOT = path.resolve(__dirname);
 const PORT = Number(process.env.PORT) || 3000;
 const APP = '/allotment_v2/allotment_v2.html';
 const AGENT_PAGE = '/agent/';
-const AGENT_HOSTS = new Set(String(process.env.AGENT_HOSTS || '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean));
+const AGENT_HOST_LIST = String(process.env.AGENT_HOSTS || '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
+const AGENT_HOSTS = new Set(AGENT_HOST_LIST);
+// §agentMove · where agents book once an agent domain is on: AGENT_URL, else https://<first AGENT_HOSTS entry>/. Empty = page stays at /agent/.
+const AGENT_URL = (process.env.AGENT_URL || (AGENT_HOST_LIST[0] ? 'https://' + AGENT_HOST_LIST[0] + '/' : '')).replace(/\/*$/, '/').replace(/^\/$/, '');
 // §builtApp · the Railway build writes the minified, bundled app to .build/ (npm run build:deploy). It can't build in
 // place: Nixpacks ends with COPY . /app, which puts the original source back over the built files. When .build/ exists
 // it is served for /allotment_v2/*; a file it doesn't hold (BACKUP, data_exports are left out) falls back to the source.
@@ -67,7 +70,7 @@ function pack(target, stat, enc){
   }
   return p;
 }
-function redirect(res, location){ res.writeHead(302, { Location:location, 'Cache-Control':'no-store' }); res.end(); }
+function redirect(res, location, code){ res.writeHead(code || 302, { Location:location, 'Cache-Control':'no-store' }); res.end(); }
 function send(res, code, body){ res.writeHead(code, {'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}); res.end(body); }
 function filePath(urlPath){
   let decoded;
@@ -107,6 +110,8 @@ http.createServer((req, res) => {
     const target = agentFile(url.pathname);
     return target ? serveFile(req, res, target) : send(res, 404, 'Not found');
   }
+  // §agentMove · on the staff domain, /agent/... links agents already have move to the agent domain (same path, no /agent).
+  if(AGENT_URL && (url.pathname === '/agent' || url.pathname.startsWith('/agent/'))) return redirect(res, AGENT_URL + url.pathname.slice(7) + url.search, 301);
   if(url.pathname === '/agent') return redirect(res, AGENT_PAGE + url.search);
   if(url.pathname === '/agent/') return serveFile(req, res, path.join(ROOT, 'agent', 'index.html'));
   if(url.pathname === '/') return redirect(res, APP + url.search);
