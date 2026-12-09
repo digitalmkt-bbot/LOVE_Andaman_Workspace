@@ -53322,7 +53322,17 @@ function _docCheckOrdered(date){ const rN=id=>((typeof getRoute==='function'?get
 // Search box · DOM-filter (no re-render → keeps focus) · hides route headers whose group is empty
 function docCheckFilterRows(){ const host=document.getElementById('doccheck-host'); if(!host) return; const q=String(_docCheck.search||'').trim().toLowerCase(); const gv={}; host.querySelectorAll('tr[data-drow]').forEach(tr=>{ const txt=tr.getAttribute('data-drow')||''; const g=tr.getAttribute('data-drg')||''; const show=!q||txt.indexOf(q)>=0; tr.style.display=show?'':'none'; if(show)gv[g]=true; }); host.querySelectorAll('tr[data-dghdr]').forEach(h=>{ const g=h.getAttribute('data-dghdr')||''; h.style.display=gv[g]?'':'none'; }); }
 // Drawer Next / Previous · step through the displayed order without closing
-function docCheckNav(dir){ const ids=_docCheckOrdered(_docCheck.date).map(r=>r.bk.id); const i=ids.indexOf(_docCheck.openId); if(i<0) return; const ni=i+dir; if(ni<0||ni>=ids.length) return; _docCheck.openId=ids[ni]; renderDocCheck(); }
+/* dcNavOrder (2026-12-09): previous / next in the check popup walks the rows shown in the table
+   (picked agent + filter + search, same order as on screen), not the whole day's list. Reads the order from the real table rows; falls back to the day list. */
+function _docCheckNavIds(){
+  try{ const host=document.getElementById('doccheck-host'); const ids=[];
+    if(host) host.querySelectorAll('tr[data-drow][data-bk]').forEach(tr=>{ if(tr.style.display!=='none'){ const id=tr.getAttribute('data-bk'); if(ids.indexOf(id)<0) ids.push(id); } });
+    if(ids.length && ids.indexOf(String(_docCheck.openId))>=0) return ids; }catch(_){}
+  let rows=_docCheckOrdered(_docCheck.date); const ag=_docCheck.agent;
+  if(ag){ const f=rows.filter(r=>(r.bk.agentId||'-')===ag); if(f.some(r=>r.bk.id===_docCheck.openId)) rows=f; }
+  return rows.map(r=>r.bk.id);
+}
+function docCheckNav(dir){ const ids=_docCheckNavIds(); const i=ids.indexOf(_docCheck.openId); if(i<0) return; const ni=i+dir; if(ni<0||ni>=ids.length) return; _docCheck.openId=ids[ni]; renderDocCheck(); }
 
 // ══════════════════════════════════════════════════════════════════════════════
 // §Doc Check · A4 print pack — ONE voucher = ONE page. Every scan of that voucher
@@ -54027,7 +54037,7 @@ function renderDocCheck(){
     const _agchip=ag?(function(){var _c=(typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'#EAF3FB';var _i=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_c):'#1B2A55';return `<span style="display:inline-block;background:${_c};color:${_i};padding:3px 9px;border-radius:7px;font-weight:600;font-size:11.5px;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle" title="${e(ag.name)}">${e(ag.name)}</span>`;})():'<span style="color:#B4B2A9">—</span>';
     const stCell=cxl?`<span class="dc-pill" style="background:#FBE3E1;color:#B5271F">✕ ยกเลิก</span>`:`<span class="dc-pill" style="background:${bd.bg};color:${bd.c}">${bd.t}</span>`;
     const num=(n,strong,warn)=>n?`<${strong?'b style="font-weight:800"':'span'}${warn?' style="color:#993C1D"':''}>${n}</${strong?'b':'span'}>`:'<span style="color:#C9C7C0">0</span>';
-    body+=`<tr data-drow="${_sr}" data-drg="${e(rn)}" onclick="docCheckOpen('${e(b.id)}')" class="${sel?'sel':''}${st==='verified'?' ok':''}${cxl?' cx':''}">
+    body+=`<tr data-drow="${_sr}" data-bk="${e(b.id)}" data-drg="${e(rn)}" onclick="docCheckOpen('${e(b.id)}')" class="${sel?'sel':''}${st==='verified'?' ok':''}${cxl?' cx':''}">
       <td class="g1" style="--tc:${pk.dot}" title="${e(b.voucherRef||b.code||b.id)}"><span class="dc-vc"${cxl?' style="text-decoration:line-through"':''}>${e(b.voucherRef||b.code||b.id)}</span></td>
       ${showAg?`<td>${_agchip}</td>`:''}
       <td title="${e(b.leadPax||'')}"><b style="font-weight:700">${e(b.leadPax||'-')}</b></td>
@@ -54228,7 +54238,7 @@ function _docCheckDrawer(bkId, e, rName){
   // ── Pre-Check bar (surgical-updatable · id="dc-prebar") ──
   const preBar=`<div id="dc-prebar">${_docPreBarHTML(b, bkId)}</div>`;
   const st=docCheckStatus(b); const bd=_docBadge(st);
-  const _ids=_docCheckOrdered(_docCheck.date).map(r=>r.bk.id); const _idx=_ids.indexOf(bkId); const _hasP=_idx>0, _hasN=_idx>=0&&_idx<_ids.length-1;
+  const _ids=_docCheckNavIds(); const _idx=_ids.indexOf(bkId);   /* dcNavOrder */ const _hasP=_idx>0, _hasN=_idx>=0&&_idx<_ids.length-1;
   const inf=(l,v)=>`<div class="dcd-inf"><span>${l}</span><b>${v}</b></div>`;
   const css='<style id="dcd-skin">'
     /* §dcdModal (2026-12-09) · owner: "เอาเป็น Popup ที่อยู่ตรงกลางจอดีกว่า และปรับดีไซน์หน้าตาหน่อย" · กล่องกลางจอ มุมโค้ง หัวกรมท่า · รูปเอกสารย่อพอดีกล่อง กดที่รูปเพื่อขยาย/ย่อ */
