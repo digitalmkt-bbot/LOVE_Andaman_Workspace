@@ -53968,7 +53968,8 @@ function renderDocCheck(){
     +'#doccheck-host .dc-t thead th:nth-last-child(-n+2){background:#F3F5F9}'
     +'#doccheck-host .dc-t td:nth-last-child(2),#doccheck-host .dc-t th:nth-last-child(2){right:74px}'
     +'#doccheck-host .dc-t td:last-child,#doccheck-host .dc-t th:last-child{right:0}'
-    +'#doccheck-host .dc-t tr.ok td:nth-last-child(-n+2){background:#F2FBF6}'
+    +'#doccheck-host .dc-t tr.ok td:nth-last-child(-n+2){background:#E6F7EE}'
+    +'#doccheck-host .dc-t tr.bad td:nth-last-child(-n+2){background:#FDF1EF}'
     +'#doccheck-host .dc-t tr[data-drow]:hover td:nth-last-child(-n+2){background:#F6F8FB}'
     +'#doccheck-host .dc-t tr.sel td:nth-last-child(-n+2){background:#EAF2FD}'
     +'#doccheck-host .dc-t td,#doccheck-host .dc-t th{overflow:hidden;text-overflow:ellipsis}'
@@ -53980,7 +53981,13 @@ function renderDocCheck(){
     +'#doccheck-host .dc-t tr[data-drow]{cursor:pointer}'
     +'#doccheck-host .dc-t tr[data-drow]:hover td{background:#F6F8FB}'
     +'#doccheck-host .dc-t tr.sel td{background:#EAF2FD !important}'
-    +'#doccheck-host .dc-t tr.ok td{background:#F2FBF6}'
+    +'#doccheck-host .dc-t tr.ok td{background:#E6F7EE}'
+    +'#doccheck-host .dc-t tr.bad td{background:#FDF1EF}'
+    /* §dcVerified (2026-12-09) · owner: "กดถูกต้อง ต้องทำให้ User เห็นชัดว่าอันนี้ได้ถูกตรวจแล้ว" · ป้ายสถานะสีทึบ แถวเขียวชัดขึ้น ปุ่มตรวจกลายเป็นปุ่มดู */
+    +'#doccheck-host .dc-pill.dc-pv{background:#18A66A;color:#fff;font-weight:800}'
+    +'#doccheck-host .dc-pill.dc-pi{background:#D8483B;color:#fff;font-weight:800}'
+    +'#doccheck-host .dc-go.done{background:#fff;color:#0C6B47;box-shadow:inset 0 0 0 1px #9FD8B8}'
+    +'#doccheck-host .dc-go.done:hover{background:#E6F7EE}'
     +'#doccheck-host .dc-t tr.cx td{color:#9AA0B8}'
     +'#doccheck-host .dc-t tr.cx td>*{opacity:.55}'
     +'#doccheck-host .dc-t td.g1{box-shadow:inset 6px 0 0 var(--tc,#000F4C);padding-left:14px}'
@@ -54035,9 +54042,9 @@ function renderDocCheck(){
     if(rn!==prevR){ const T=(typeof _rcSecTint==='function')?_rcSecTint(rcol):{bar:pk.dot,bg:'#fff',ink:pk.ink,dim:'#7A8094'};
       body+=(prevR!==null?`<tr class="dc-gap" data-dghdr="${e(rn)}"><td colspan="${nCol}"></td></tr>`:'')+`<tr class="dc-trh" data-dghdr="${e(rn)}"><td colspan="${nCol}" class="g1" style="--tc:${T.bar||pk.dot};background:${T.bg}"><span class="dc-trt" style="color:${T.ink}">${e(rn)} <em style="color:${T.dim||T.ink}">&middot; ${rc[rn]} bookings &middot; ${rpx[rn]||0} pax</em></span></td></tr>`; prevR=rn; }
     const _agchip=ag?(function(){var _c=(typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'#EAF3FB';var _i=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_c):'#1B2A55';return `<span style="display:inline-block;background:${_c};color:${_i};padding:3px 9px;border-radius:7px;font-weight:600;font-size:11.5px;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle" title="${e(ag.name)}">${e(ag.name)}</span>`;})():'<span style="color:#B4B2A9">—</span>';
-    const stCell=cxl?`<span class="dc-pill" style="background:#FBE3E1;color:#B5271F">✕ ยกเลิก</span>`:`<span class="dc-pill" style="background:${bd.bg};color:${bd.c}">${bd.t}</span>`;
+    const stCell=cxl?`<span class="dc-pill" style="background:#FBE3E1;color:#B5271F">✕ ยกเลิก</span>`:(st==='verified'?`<span class="dc-pill dc-pv">✓ ตรวจแล้ว</span>`:st==='issue'?`<span class="dc-pill dc-pi">⚠ มีปัญหา</span>`:`<span class="dc-pill" style="background:${bd.bg};color:${bd.c}">${bd.t}</span>`);   /* §dcVerified */
     const num=(n,strong,warn)=>n?`<${strong?'b style="font-weight:800"':'span'}${warn?' style="color:#993C1D"':''}>${n}</${strong?'b':'span'}>`:'<span style="color:#C9C7C0">0</span>';
-    body+=`<tr data-drow="${_sr}" data-bk="${e(b.id)}" data-drg="${e(rn)}" onclick="docCheckOpen('${e(b.id)}')" class="${sel?'sel':''}${st==='verified'?' ok':''}${cxl?' cx':''}">
+    body+=`<tr data-drow="${_sr}" data-bk="${e(b.id)}" data-drg="${e(rn)}" onclick="docCheckOpen('${e(b.id)}')" class="${sel?'sel':''}${st==='verified'?' ok':''}${st==='issue'?' bad':''}${cxl?' cx':''}">
       <td class="g1" style="--tc:${pk.dot}" title="${e(b.voucherRef||b.code||b.id)}"><span class="dc-vc"${cxl?' style="text-decoration:line-through"':''}>${e(b.voucherRef||b.code||b.id)}</span></td>
       ${showAg?`<td>${_agchip}</td>`:''}
       <td title="${e(b.leadPax||'')}"><b style="font-weight:700">${e(b.leadPax||'-')}</b></td>
@@ -54047,7 +54054,7 @@ function renderDocCheck(){
       <td style="color:#5B6072" title="${e(zl)}">${e(zl)}</td>
       <td class="c"><span style="font-weight:700;color:${nf?'#185FA5':'#A8362B'}">📎 ${nf}</span></td>
       <td>${stCell}</td>
-      <td style="text-align:right"><button class="dc-go" onclick="event.stopPropagation();docCheckOpen('${e(b.id)}')">ตรวจ</button></td>
+      <td style="text-align:right"><button class="dc-go${st==='verified'?' done':''}" onclick="event.stopPropagation();docCheckOpen('${e(b.id)}')">${st==='verified'?'ดู':'ตรวจ'}</button></td>
     </tr>`;
   });
   const rowHtml = rows.length ? body : `<tr><td colspan="${nCol}" class="dc-empty">ไม่มี booking B2B ที่ต้องตรวจในวันนี้</td></tr>`;
@@ -54304,6 +54311,21 @@ function _docCheckDrawer(bkId, e, rName){
     +'#doccheck-host .dcd-ok:hover{background:#12905B;color:#fff}'
     +'#doccheck-host .dcd-no{flex:1;background:#fff;color:#A8362B;border:1px solid #EDB9B3;border-radius:10px;padding:11px;font-size:13.5px;font-weight:800;cursor:pointer}'
     +'#doccheck-host .dcd-no:hover{background:#FDF4F3}'
+    /* §dcVerified · ใบที่กดถูกต้องแล้ว: หัวเขียว แถบใหญ่บอกว่าตรวจแล้ว ปุ่มถูกต้องกลายเป็นป้ายตรวจแล้ว + ปุ่มใบถัดไป */
+    +'#doccheck-host .dcd.st-ok .dcd-hd{border-bottom-color:#18A66A;background:#EAF8F0}'
+    +'#doccheck-host .dcd.st-bad .dcd-hd{border-bottom-color:#D8483B;background:#FDF1EF}'
+    +'#doccheck-host .dcd-pill.pv{background:#18A66A !important;color:#fff !important;font-weight:800}'
+    +'#doccheck-host .dcd-pill.pi{background:#D8483B !important;color:#fff !important;font-weight:800}'
+    +'#doccheck-host .dcd-done{display:flex;align-items:center;gap:12px;background:#18A66A;color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px;box-shadow:0 8px 18px -10px rgba(24,166,106,.8)}'
+    +'#doccheck-host .dcd-done.bad{background:#D8483B;box-shadow:0 8px 18px -10px rgba(216,72,59,.8)}'
+    +'#doccheck-host .dcd-done .ic{flex:none;width:34px;height:34px;border-radius:50%;background:#fff;color:#18A66A;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900}'
+    +'#doccheck-host .dcd-done.bad .ic{color:#D8483B}'
+    +'#doccheck-host .dcd-done .tx{display:flex;flex-direction:column;min-width:0}'
+    +'#doccheck-host .dcd-done b{font-size:15px;font-weight:800;line-height:1.25}'
+    +'#doccheck-host .dcd-done em{font-style:normal;font-size:11.5px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'#doccheck-host .dcd-okd{flex:1;display:flex;align-items:center;justify-content:center;background:#E6F7EE;color:#0C6B47;border:1px solid #9FD8B8;border-radius:10px;padding:11px;font-size:13.5px;font-weight:800}'
+    +'#doccheck-host .dcd-nx{flex:1.2;background:#000F4C;color:#fff;border:1px solid #000F4C;border-radius:10px;padding:11px;font-size:13.5px;font-weight:800;cursor:pointer}'
+    +'#doccheck-host .dcd-nx:hover{background:#1B2A6B}'
     +'#doccheck-host .dcd-by{font-size:10.5px;color:#7A8094;margin-top:7px;text-align:center}'
     +'#doccheck-host #dc-panel-docs{overflow-y:auto;padding:14px 18px;min-height:0;background:#EEF1F6}'
     +'#doccheck-host .dcd-img{display:flex;justify-content:center;background:#0B1437}'
@@ -54325,10 +54347,10 @@ function _docCheckDrawer(bkId, e, rName){
     +'#doccheck-host .dcd-nofile{padding:48px;text-align:center;color:#8A8880;font-size:13px;border:1px dashed #C9D2DF;border-radius:12px;background:#fff}'
     +'</style>';
   return `${css}<div onclick="docCheckClose()" style="position:fixed;inset:0;background:rgba(0,15,76,.45);backdrop-filter:blur(2px);z-index:600"></div>
-    <div class="dcd" data-bk="${e(bkId)}">
+    <div class="dcd${st==='verified'?' st-ok':st==='issue'?' st-bad':''}" data-bk="${e(bkId)}">
     <div class="dcd-hd">
       <div class="dcd-hn"><span class="k">Voucher</span>
-        <span class="v"><b>${e(b.voucherRef||b.code||b.id)}</b><span class="dcd-pill" style="background:${bd.bg};color:${bd.c}">${bd.t}</span></span></div>
+        <span class="v"><b>${e(b.voucherRef||b.code||b.id)}</b><span class="dcd-pill${st==='verified'?' pv':st==='issue'?' pi':''}" style="background:${bd.bg};color:${bd.c}">${st==='verified'?'✓ ตรวจแล้ว':bd.t}</span></span></div>
       <div class="dcd-hs"><span class="k">Agent</span><span class="v">${ag?`<span style="background:${_agc};color:${_agi};display:inline-block;padding:2px 10px;border-radius:7px;font-weight:700;font-size:12.5px;line-height:1.5">${e(ag.name)}</span>`:'-'}</span></div>
       <div class="dcd-hs"><span class="k">Customer</span><span class="v">${e(b.leadPax||'-')}</span></div>
       <div class="dcd-hs dcd-hp"><span class="t"><b>${nTick}/${nAll}</b> ช่องที่ติ๊กแล้ว</span><span class="bar"><i style="width:${Math.round(nTick*100/(nAll||1))}%"></i></span></div>
@@ -54343,6 +54365,8 @@ function _docCheckDrawer(bkId, e, rName){
       <!-- LEFT · checklist (scrolls) + pinned action bar -->
       <div class="dcd-l">
         <div id="dc-panel-left">
+          ${st==='verified'?`<div class="dcd-done"><span class="ic">✓</span><span class="tx"><b>ตรวจแล้ว ถูกต้อง</b><em>${dc.by?('โดย '+e(dc.by)):''}${dc.at?((dc.by?' · ':'')+e(laAtLocal(dc.at,16))):''}</em></span></div>`
+            :st==='issue'?`<div class="dcd-done bad"><span class="ic">!</span><span class="tx"><b>มีปัญหา รอแก้ไข</b><em>${dc.by?('โดย '+e(dc.by)):''}${dc.at?((dc.by?' · ':'')+e(laAtLocal(dc.at,16))):''}</em></span></div>`:''}
           <div class="dcd-sec">เทียบค่าในระบบกับเอกสาร <em>กดที่แถวเพื่อติ๊ก</em></div>
           ${preBar}
           ${chkHtml}
@@ -54359,7 +54383,9 @@ function _docCheckDrawer(bkId, e, rName){
           <textarea placeholder="โน้ต / สิ่งที่ไม่ตรง (ถ้ามี)" oninput="docCheckSetNote('${e(bkId)}',this.value)" rows="2">${e(dc.note||'')}</textarea>
           <div class="dcd-act">
             <button class="dcd-no" onclick="docCheckSetStatus('${e(bkId)}','issue')">⚠ มีปัญหา</button>
-            <button class="dcd-ok${allTicked?'':' dim'}" onclick="docCheckSetStatus('${e(bkId)}','verified')" title="${allTicked?'ติ๊กครบทุกช่องแล้ว':'ยังติ๊กไม่ครบ '+nTick+'/'+nAll}">✅ ถูกต้อง${allTicked?'':' ('+nTick+'/'+nAll+')'}</button>
+            ${st==='verified'
+              ?`<span class="dcd-okd">✓ ตรวจแล้ว</span>${_hasN?`<button class="dcd-nx" onclick="docCheckNav(1)">ใบถัดไป &rsaquo;</button>`:`<button class="dcd-nx" onclick="docCheckClose()">ปิด</button>`}`
+              :`<button class="dcd-ok${allTicked?'':' dim'}" onclick="docCheckSetStatus('${e(bkId)}','verified')" title="${allTicked?'ติ๊กครบทุกช่องแล้ว':'ยังติ๊กไม่ครบ '+nTick+'/'+nAll}">✅ ถูกต้อง${allTicked?'':' ('+nTick+'/'+nAll+')'}</button>`}
           </div>
           ${(dc.by)?`<div class="dcd-by">ล่าสุดโดย ${e(dc.by)}${dc.at?(' · '+e(laAtLocal(dc.at,16))):''}</div>`:''}
         </div>
