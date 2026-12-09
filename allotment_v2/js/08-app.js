@@ -53004,7 +53004,8 @@ function _bkV2DownscaleImage(file,maxDim,cb){ try{ const img=new Image(); const 
 document.addEventListener('paste', function(e){ try{ if(typeof _bkV2==='undefined'||!_bkV2||!_bkV2.newBooking) return; if(!document.getElementById('bkv2-attach-sec')) return; const items=(e.clipboardData&&e.clipboardData.items)||[]; for(let i=0;i<items.length;i++){ const it=items[i]; if(it.type&&it.type.indexOf('image')===0){ const f=it.getAsFile(); if(f){ e.preventDefault(); bookingV2AttachUpload(f,'paste'); } } } }catch(_){}; });
 
 // ════════ Document Check (sidebar · verify B2B/agent bookings against attached documents) ════════
-const _docCheck = { date: (typeof TODAY_STR!=='undefined'?TODAY_STR:new Date().toISOString().slice(0,10)), filter:'all', openId:null };
+/* §dcTomorrow (2026-12-09) · owner: "ขอ Default เป็นวันพรุ่งนี้" · เปิดหน้ามาเป็นวันพรุ่งนี้เหมือน Re-Confirm (_rcDefaultDate) · ปุ่ม Today ยังไปวันนี้ */
+const _docCheck = { date: (typeof _rcDefaultDate==='function'?_rcDefaultDate():(function(){ var d=new Date(); d.setDate(d.getDate()+1); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); })()), filter:'all', openId:null };
 const DOCCHK_ITEMS = [ {k:'route',label:'เส้นทาง / โปรแกรม'},{k:'date',label:'วันเดินทาง'},{k:'lead',label:'ชื่อ'},{k:'pax',label:'จำนวนคน'},{k:'voucher',label:'Voucher / Ref'},{k:'payment',label:'Payment'} ];
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -53896,7 +53897,7 @@ function renderDocCheck(){
     +'#doccheck-host .dc-card{background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);overflow:visible;margin-bottom:12px}'
     +'#doccheck-host .dc-scroll{overflow-x:auto;border-radius:0 0 12px 12px}'
     +'#doccheck-host .dc-dh{position:sticky;top:var(--rc-hd,140px);z-index:20;background:#fff;display:flex;align-items:stretch;flex-wrap:wrap;border-bottom:1px solid #E3E8EF;border-radius:12px 12px 0 0;overflow:hidden}'
-    +'#doccheck-host .dc-dhn{flex:0 1 240px;min-width:150px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:12px 16px}'
+    +'#doccheck-host .dc-dhn{flex:0 1 220px;min-width:150px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:12px 16px}'
     +'#doccheck-host .dc-dhn .n{font-size:17px;font-weight:800;line-height:1.2;letter-spacing:-.2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}'
     +'#doccheck-host .dc-dhn .p{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.85}'
     +'#doccheck-host .dc-dhs{flex:none;min-width:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 8px;border-right:1px solid #EDF0F4}'
@@ -53908,9 +53909,21 @@ function renderDocCheck(){
     +'#doccheck-host .dc-dhp .t em{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:700;background:#FBE0DD;color:#A8362B;border-radius:999px;padding:1px 8px}'
     +'#doccheck-host .dc-dhp .bar{height:6px;border-radius:3px;background:#EDF0F4;overflow:hidden}'
     +'#doccheck-host .dc-dhp .bar i{display:block;height:100%;border-radius:3px}'
-    +'#doccheck-host .dc-dha{flex:1 1 220px;display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:8px 14px}'
+    +'#doccheck-host .dc-dha{flex:1 1 auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:8px 14px}'
     +'#doccheck-host .dc-t tr.dc-gap td{height:14px;padding:0 !important;background:#F6F8FB !important;border:0;border-top:1px solid #E3E8EF;border-bottom:1px solid #E3E8EF;box-shadow:none}'
-    +'#doccheck-host table.dc-t{border-collapse:collapse;width:100%;min-width:980px}'
+    /* §dcFit (2026-12-09) · owner: "มันล้นจอไป" · ตารางพอดีความกว้างการ์ดเสมอ (table-layout:fixed แบบ rc-fit) · ข้อความยาวตัด … ชี้ดูเต็มได้ · สถานะกับปุ่มตรวจไม่หลุดขอบขวาอีก */
+    +'#doccheck-host table.dc-t{border-collapse:collapse;width:100%;min-width:1040px;table-layout:fixed}'
+    /* จอแคบกว่า 1040 ตารางเลื่อนซ้ายขวาได้ แต่สถานะกับปุ่มตรวจตรึงขอบขวาไว้เสมอ */
+    +'#doccheck-host .dc-t tr[data-drow] td:nth-last-child(-n+2),#doccheck-host .dc-t thead th:nth-last-child(-n+2){position:sticky;z-index:2;background:#fff}'
+    +'#doccheck-host .dc-t thead th:nth-last-child(-n+2){background:#F3F5F9}'
+    +'#doccheck-host .dc-t td:nth-last-child(2),#doccheck-host .dc-t th:nth-last-child(2){right:74px}'
+    +'#doccheck-host .dc-t td:last-child,#doccheck-host .dc-t th:last-child{right:0}'
+    +'#doccheck-host .dc-t tr.ok td:nth-last-child(-n+2){background:#F2FBF6}'
+    +'#doccheck-host .dc-t tr[data-drow]:hover td:nth-last-child(-n+2){background:#F6F8FB}'
+    +'#doccheck-host .dc-t tr.sel td:nth-last-child(-n+2){background:#EAF2FD}'
+    +'#doccheck-host .dc-t td,#doccheck-host .dc-t th{overflow:hidden;text-overflow:ellipsis}'
+    +'#doccheck-host .dc-t td.c,#doccheck-host .dc-t th.c{padding-left:2px;padding-right:2px}'
+    +'#doccheck-host .dc-t td:last-child{padding-left:4px;padding-right:10px;overflow:visible}'
     +'#doccheck-host .dc-t th{padding:9px 10px;text-align:left;font-weight:800;color:#5B6072;white-space:nowrap;border-bottom:2px solid #000F4C;background:#F3F5F9;font-size:10px;text-transform:uppercase;letter-spacing:.07em}'
     +'#doccheck-host .dc-t th.c,#doccheck-host .dc-t td.c{text-align:center}'
     +'#doccheck-host .dc-t td{padding:10px 10px;white-space:nowrap;border-bottom:1px solid #EDF0F4;font-size:12.5px;color:#1F2A44;vertical-align:middle;font-variant-numeric:tabular-nums}'
@@ -53918,14 +53931,15 @@ function renderDocCheck(){
     +'#doccheck-host .dc-t tr[data-drow]:hover td{background:#F6F8FB}'
     +'#doccheck-host .dc-t tr.sel td{background:#EAF2FD !important}'
     +'#doccheck-host .dc-t tr.ok td{background:#F2FBF6}'
-    +'#doccheck-host .dc-t tr.cx td{opacity:.55}'
+    +'#doccheck-host .dc-t tr.cx td{color:#9AA0B8}'
+    +'#doccheck-host .dc-t tr.cx td>*{opacity:.55}'
     +'#doccheck-host .dc-t td.g1{box-shadow:inset 6px 0 0 var(--tc,#000F4C);padding-left:14px}'
     +'#doccheck-host .dc-t tr.dc-trh td{padding:9px 14px;border-bottom:0}'
     +'#doccheck-host .dc-trt{font-size:14.5px;font-weight:800;white-space:nowrap}'
     +'#doccheck-host .dc-trt em{font-style:normal;font-size:12px;font-weight:600;margin-left:4px}'
     +'#doccheck-host .dc-vc{font-weight:700;color:#000F4C}'
-    +'#doccheck-host .dc-pill{display:inline-block;font-size:11px;font-weight:700;padding:4px 11px;border-radius:16px;white-space:nowrap}'
-    +'#doccheck-host .dc-go{background:#000F4C;color:#fff;border:none;border-radius:9px;padding:6px 15px;font-size:11.5px;font-weight:700}'
+    +'#doccheck-host .dc-pill{display:inline-block;font-size:11px;font-weight:700;padding:4px 9px;border-radius:16px;white-space:nowrap}'
+    +'#doccheck-host .dc-go{background:#000F4C;color:#fff;border:none;border-radius:9px;padding:6px 13px;font-size:11.5px;font-weight:700}'
     +'#doccheck-host .dc-go:hover{background:#1B2A6B}'
     +'#doccheck-host .dc-two{display:flex;align-items:flex-start;gap:12px}'
     +'#doccheck-host .dc-det{flex:1 1 0;min-width:0}'
@@ -53970,17 +53984,17 @@ function renderDocCheck(){
     const _sr=e(((b.voucherRef||'')+' '+(b.code||'')+' '+(ag?ag.name:'')+' '+(b.leadPax||'')+' '+rn).toLowerCase());
     if(rn!==prevR){ const T=(typeof _rcSecTint==='function')?_rcSecTint(rcol):{bar:pk.dot,bg:'#fff',ink:pk.ink,dim:'#7A8094'};
       body+=(prevR!==null?`<tr class="dc-gap" data-dghdr="${e(rn)}"><td colspan="${nCol}"></td></tr>`:'')+`<tr class="dc-trh" data-dghdr="${e(rn)}"><td colspan="${nCol}" class="g1" style="--tc:${T.bar||pk.dot};background:${T.bg}"><span class="dc-trt" style="color:${T.ink}">${e(rn)} <em style="color:${T.dim||T.ink}">&middot; ${rc[rn]} bookings &middot; ${rpx[rn]||0} pax</em></span></td></tr>`; prevR=rn; }
-    const _agchip=ag?(function(){var _c=(typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'#EAF3FB';var _i=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_c):'#1B2A55';return `<span style="display:inline-block;background:${_c};color:${_i};padding:3px 9px;border-radius:7px;font-weight:600;font-size:11.5px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle">${e(ag.name)}</span>`;})():'<span style="color:#B4B2A9">—</span>';
+    const _agchip=ag?(function(){var _c=(typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'#EAF3FB';var _i=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_c):'#1B2A55';return `<span style="display:inline-block;background:${_c};color:${_i};padding:3px 9px;border-radius:7px;font-weight:600;font-size:11.5px;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle" title="${e(ag.name)}">${e(ag.name)}</span>`;})():'<span style="color:#B4B2A9">—</span>';
     const stCell=cxl?`<span class="dc-pill" style="background:#FBE3E1;color:#B5271F">✕ ยกเลิก</span>`:`<span class="dc-pill" style="background:${bd.bg};color:${bd.c}">${bd.t}</span>`;
     const num=(n,strong,warn)=>n?`<${strong?'b style="font-weight:800"':'span'}${warn?' style="color:#993C1D"':''}>${n}</${strong?'b':'span'}>`:'<span style="color:#C9C7C0">0</span>';
     body+=`<tr data-drow="${_sr}" data-drg="${e(rn)}" onclick="docCheckOpen('${e(b.id)}')" class="${sel?'sel':''}${st==='verified'?' ok':''}${cxl?' cx':''}">
-      <td class="g1" style="--tc:${pk.dot}"><span class="dc-vc"${cxl?' style="text-decoration:line-through"':''}>${e(b.voucherRef||b.code||b.id)}</span></td>
+      <td class="g1" style="--tc:${pk.dot}" title="${e(b.voucherRef||b.code||b.id)}"><span class="dc-vc"${cxl?' style="text-decoration:line-through"':''}>${e(b.voucherRef||b.code||b.id)}</span></td>
       ${showAg?`<td>${_agchip}</td>`:''}
-      <td><b style="font-weight:700">${e(b.leadPax||'-')}</b></td>
+      <td title="${e(b.leadPax||'')}"><b style="font-weight:700">${e(b.leadPax||'-')}</b></td>
       <td class="c">${num(P('ad'),1)}</td><td class="c">${num(P('chd'))}</td><td class="c">${num(P('inf'))}</td><td class="c">${num(P('foc'),0,1)}</td>
-      <td style="max-width:210px;overflow:hidden;text-overflow:ellipsis">${e(b.hotelName||b.pickupArea||'-')}</td>
+      <td title="${e(b.hotelName||b.pickupArea||'')}">${e(b.hotelName||b.pickupArea||'-')}</td>
       <td class="c">${e(b.roomNumber||'—')}</td>
-      <td style="color:#5B6072">${e(zl)}</td>
+      <td style="color:#5B6072" title="${e(zl)}">${e(zl)}</td>
       <td class="c"><span style="font-weight:700;color:${nf?'#185FA5':'#A8362B'}">📎 ${nf}</span></td>
       <td>${stCell}</td>
       <td style="text-align:right"><button class="dc-go" onclick="event.stopPropagation();docCheckOpen('${e(b.id)}')">ตรวจ</button></td>
@@ -54006,6 +54020,7 @@ function renderDocCheck(){
         <button class="dc-btn pri" onclick="docCheckPrintPack()" title="พิมพ์ชุดเอกสาร A4 · 1 voucher = 1 หน้า">🖨 พิมพ์ชุดเอกสาร A4</button>
       </div></div>`;
   const table=`<div class="dc-card">${dhead}<div class="dc-scroll"><table class="dc-t">
+      <colgroup><col style="width:13%">${showAg?'<col style="width:13%">':''}<col style="width:${showAg?15:21}%"><col style="width:34px"><col style="width:38px"><col style="width:34px"><col style="width:36px"><col><col style="width:58px"><col style="width:${showAg?8:10}%"><col style="width:52px"><col style="width:108px"><col style="width:74px"></colgroup>
       <thead><tr><th>Voucher</th>${showAg?'<th>Agency</th>':''}<th>Customer</th><th class="c">AD</th><th class="c">CHD</th><th class="c">INF</th><th class="c">FOC</th><th>Pickup</th><th class="c">Room</th><th>Zone</th><th class="c">ไฟล์</th><th>สถานะ</th><th></th></tr></thead>
       <tbody>${rowHtml}</tbody>
     </table></div></div>`;
