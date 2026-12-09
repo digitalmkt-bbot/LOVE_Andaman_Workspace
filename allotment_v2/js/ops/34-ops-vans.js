@@ -846,7 +846,6 @@
   function agAreas(list){ var seen = []; list.forEach(function(m){ var a = m.area || ''; if(a && seen.indexOf(a) < 0) seen.push(a); }); return seen; }
   function agLive(){ return AG.groups.filter(function(g){ return g.members.length; }); }
   function agAdded(){ return AG.existing.reduce(function(s, g){ return s + g.added.length; }, 0); }
-  function agByTime(a, b){ var x = String(a.pickup_text || ''), y = String(b.pickup_text || ''); return x < y ? -1 : x > y ? 1 : 0; }
   /* '2026-12-11' → the date bar's parts (day number, weekday, month and year), as the By trip page shows the day */
   function agDate(iso){
     var p = String(iso || '').split('-'), d = new Date(Date.UTC(+p[0], (+p[1] || 1) - 1, +p[2] || 1));
@@ -869,21 +868,12 @@
     if(String(key).charAt(0) === 'e') return AG.existing[i] ? AG.existing[i].zone : null;
     return null;   // 'out' and 'new' take either zone
   }
-  function agLabel(key){
-    var i = +String(key).slice(1);
-    if(String(key).charAt(0) === 'e') return 'เข้ากรุ๊ป ' + AG.existing[i].number + ' (จัดไว้แล้ว)';
-    return 'ไปคันที่ ' + AG.groups.filter(function(x, k){ return k <= i && x.members.length; }).length;
-  }
 
-  function agMemberRow(m, src, mi){
-    var opts = '<option value="">ย้าย…</option>';
-    AG.groups.forEach(function(g, i){ if('g' + i !== src && g.zone === m.zone && g.members.length) opts += '<option value="g' + i + '">' + agLabel('g' + i) + '</option>'; });
-    AG.existing.forEach(function(g, i){ if('e' + i !== src && g.zone === m.zone) opts += '<option value="e' + i + '">' + agLabel('e' + i) + '</option>'; });
-    opts += '<option value="new">เปิดคันใหม่</option>';
-    if(src !== 'out') opts += '<option value="out">ไม่จัดตอนนี้</option>';
+  /* a booking that can still be moved: drag it onto another van, or up and down inside its van to set the pickup order
+     (the order shown is the order saved) · `no` is its place in the van */
+  function agMemberRow(m, src, mi, no){
     return '<div class="lva-m' + (src.charAt(0) === 'e' ? ' add' : '') + '" draggable="' + (AG.busy ? 'false' : 'true') + '" data-src="' + src + '" data-mi="' + mi + '" title="' + agEsc(agTip(m)) + '">'
-      + '<span class="lva-grip" title="ลากไปวางที่คันอื่นได้">&#8942;&#8942;</span>' + agBooking(m, src.charAt(0) === 'e')
-      + '<select class="lva-mv" onchange="laVanAuto.move(\'' + src + '\',' + mi + ',this.value)"' + (AG.busy ? ' disabled' : '') + '>' + opts + '</select></div>';
+      + '<span class="lva-no2" title="ลำดับรับ · ลากเพื่อเปลี่ยนลำดับหรือย้ายคัน">' + (no || mi + 1) + '</span>' + agBooking(m, src.charAt(0) === 'e') + '</div>';
   }
   /* one booking as the transfer team reads it, left to right: pickup time, agent (short code in the agent's colour, full name on
      hover), heads, hotel, zone, send-back place (— = same as the pickup) · voucher and lead passenger are on the row's tooltip */
@@ -904,9 +894,9 @@
       + '<span class="lva-zn" title="' + agEsc(m.area || '') + '">' + agEsc(m.area || '-') + '</span>'
       + '<span class="lva-sb2' + (m.send_back ? '' : ' same') + '" title="' + agEsc(m.send_back ? 'ส่งกลับ: ' + m.send_back : 'ส่งกลับที่เดิม') + '">' + (m.send_back ? '&#8617; ' + agEsc(m.send_back) : '&mdash;') + '</span>';
   }
-  var AG_HEAD = '<div class="lva-m head"><span></span><span>เวลา</span><span>Agent</span><span>Pax</span><span>โรงแรม</span><span>โซน</span><span>ส่งกลับ</span><span></span></div>';
-  function agLockRow(m){
-    return '<div class="lva-m lock" title="' + agEsc(agTip(m)) + '"><span class="lva-grip"></span>' + agBooking(m, false) + '<span></span></div>';
+  var AG_HEAD = '<div class="lva-m head"><span>#</span><span>เวลา</span><span>Agent</span><span>Pax</span><span>โรงแรม</span><span>โซน</span><span>ส่งกลับ</span></div>';
+  function agLockRow(m, i){
+    return '<div class="lva-m lock" title="' + agEsc(agTip(m)) + '"><span class="lva-no2">' + ((+i || 0) + 1) + '</span>' + agBooking(m, false) + '</div>';
   }
   function agRender(){
     if(!AG) return;
@@ -942,7 +932,7 @@
         + '<div class="lva-ar">' + agEsc(agAreas(all).join(' · ')) + '</div>'
         + '<div class="lva-vanro">' + (g.van ? agEsc(g.van.name) + ' · ' + seats + ' ที่' : 'ยังไม่มีรถ') + '</div>'
         + (over ? '<div class="lva-w">เกินที่นั่ง ' + (pax - seats) + ' คน</div>' : '')
-        + '<div class="lva-ms">' + AG_HEAD + g.members.map(agLockRow).join('') + g.added.map(function(m, mi){ return agMemberRow(m, 'e' + ei, mi); }).join('') + '</div></div>';
+        + '<div class="lva-ms">' + AG_HEAD + g.members.map(agLockRow).join('') + g.added.map(function(m, mi){ return agMemberRow(m, 'e' + ei, mi, g.members.length + mi + 1); }).join('') + '</div></div>';
     }).join('');
     var out = '<div class="lva-out" data-drop="out"><div class="lva-oh">ไม่จัดตอนนี้ ' + AG.out.length + ' booking · ' + agPax(AG.out) + ' pax <span>ลากมาวางที่นี่ถ้ายังไม่อยากจัด · จัดเองภายหลังในหน้าปกติได้</span></div>'
       + AG.out.map(function(m, mi){ return agMemberRow(m, 'out', mi); }).join('') + '</div>';
@@ -953,7 +943,7 @@
     el.innerHTML = '<style>'
 
       + '#la-vanauto{position:fixed;inset:0;z-index:99990;background:rgba(0,15,76,.45);display:flex;align-items:center;justify-content:center;padding:18px;font-family:Inter,"IBM Plex Sans Thai",system-ui,sans-serif}'
-      + '#la-vanauto .lva-box{background:#F6F8FB;border-radius:18px;width:min(1240px,100%);max-height:100%;display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,15,76,.35);overflow:hidden;color:#000F4C}'
+      + '#la-vanauto .lva-box{background:#F6F8FB;border-radius:18px;width:min(1440px,100%);max-height:100%;display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,15,76,.35);overflow:hidden;color:#000F4C}'
       + '#la-vanauto .lva-hd{display:flex;align-items:center;gap:16px;padding:18px 24px 14px;background:#fff;border-bottom:1px solid #E3E8F0}'
       + '#la-vanauto .lva-date{display:flex;align-items:center;gap:10px;padding-right:18px;border-right:1px solid #E3E8F0;flex:none}'
       + '#la-vanauto .lva-date b{font-size:44px;font-weight:800;line-height:1;letter-spacing:-.02em}'
@@ -968,7 +958,8 @@
       + '#la-vanauto .lva-chip b{color:#00A3C4;font-size:14px}'
       + '#la-vanauto .lva-note{margin:12px 24px 0;background:#E8F9FC;border:1px solid #B7ECF6;color:#005E73;border-radius:10px;padding:8px 12px;font-size:12px}'
       + '#la-vanauto .lva-body{padding:14px 24px 18px;overflow:auto;flex:1}'
-      + '#la-vanauto .lva-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:12px;align-items:start}'
+      + '#la-vanauto .lva-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}'
+      + '@media(max-width:1080px){#la-vanauto .lva-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){#la-vanauto .lva-grid{grid-template-columns:minmax(0,1fr)}}'
       + '#la-vanauto .lva-c{background:#fff;border:1px solid #E3E8F0;border-radius:14px;padding:12px}'
       + '#la-vanauto .lva-c.over{border-color:#F0B4AE}'
       + '#la-vanauto .lva-ch{display:flex;align-items:center;gap:8px}'
@@ -984,7 +975,7 @@
       + '#la-vanauto .lva-van{width:100%;padding:7px 8px;font-size:12.5px;font-weight:600}#la-vanauto .lva-van.dup{border-color:#E0A03A}'
       + '#la-vanauto .lva-w{font-size:11px;color:#C0392B;margin-top:4px}'
       + '#la-vanauto .lva-ms{margin-top:10px;display:flex;flex-direction:column;gap:4px}'
-      + '#la-vanauto .lva-m{display:grid;grid-template-columns:10px 76px 50px 26px minmax(0,2.3fr) minmax(0,.8fr) minmax(0,1.1fr) 58px;align-items:center;gap:7px;padding:6px 8px;border:1px solid #E3E8F0;border-radius:9px;background:#fff;font-size:12px}'
+      + '#la-vanauto .lva-m{display:grid;grid-template-columns:18px 70px 42px 22px minmax(0,2.2fr) minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:6px;padding:6px 7px;border:1px solid #E3E8F0;border-radius:9px;background:#fff;font-size:12px}'
       + '#la-vanauto .lva-m.head{border:none;background:none;padding:0 8px;font-size:9.5px;font-weight:700;letter-spacing:.06em;color:#8A94AC;text-transform:uppercase}'
       + '#la-vanauto .lva-t{font-variant-numeric:tabular-nums;font-weight:700;font-size:11.5px;white-space:nowrap}'
       + '#la-vanauto .lva-ht{font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'
@@ -993,7 +984,9 @@
       + '#la-vanauto .lva-ag{font-size:10px;font-weight:800;border-radius:5px;padding:2px 4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help}'
       + '#la-vanauto .lva-ag.none{background:#F1F3F8;color:#8A94AC;cursor:default}'
       + '#la-vanauto .lva-p{text-align:center;font-weight:800;font-size:13px;background:#F6F8FB;border-radius:6px;padding:2px 0}'
-      + '#la-vanauto .lva-mv{width:58px;font-size:11px;padding:3px 2px;color:#5B6785}'
+      + '#la-vanauto .lva-no2{width:18px;height:18px;border-radius:50%;background:#000F4C;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}'
+      + '#la-vanauto .lva-m.lock .lva-no2{background:#CBD3E1}#la-vanauto .lva-m.head .lva-no2,#la-vanauto .lva-m.head span:first-child{background:none;text-align:center}'
+      + '#la-vanauto .lva-m.ins-b{box-shadow:0 -3px 0 #00BCDF}#la-vanauto .lva-m.ins-a{box-shadow:0 3px 0 #00BCDF}'
       + '#la-vanauto .lva-out{background:#fff;border:1px dashed #CBD3E1;border-radius:14px;padding:10px 12px;margin-top:12px;display:flex;flex-direction:column;gap:6px}'
       + '#la-vanauto .lva-oh{font-size:12.5px;font-weight:700;margin-bottom:4px}#la-vanauto .lva-oh span{font-weight:400;color:#8A94AC;margin-left:6px}'
       + '#la-vanauto .lva-ft{display:flex;align-items:center;gap:10px;padding:12px 24px;background:#fff;border-top:1px solid #E3E8F0}'
@@ -1002,7 +995,6 @@
       + '#la-vanauto .lva-x{background:#fff;border:1px solid #D5DCE8;color:#000F4C}'
       + '#la-vanauto .lva-ok{background:#000F4C;border:1px solid #000F4C;color:#fff}#la-vanauto .lva-ok[disabled]{opacity:.45;cursor:default}'
       + '#la-vanauto .lva-m[draggable=true]{cursor:grab}#la-vanauto .lva-m.drag{opacity:.35}'
-      + '#la-vanauto .lva-grip{flex:none;color:#B8C0D2;font-size:13px;line-height:1;letter-spacing:-2px;width:10px}'
       + '#la-vanauto [data-drop].hot{outline:2px dashed #00BCDF;outline-offset:-2px;background:#F0FBFE}'
       + '#la-vanauto .lva-c.made{background:#FBFCFE;border-color:#D5DCE8}'
       + '#la-vanauto .lva-made{font-size:10px;font-weight:700;border-radius:999px;padding:2px 8px;background:#EEF1F6;color:#5B6785}'
@@ -1018,7 +1010,7 @@
       + '<div class="lva-hd"><div class="lva-date"><b>' + agEsc(dd.day) + '</b><span><i>' + agEsc(dd.week) + '</i>' + agEsc(dd.month) + '</span></div>'
       + '<div class="lva-prog"><div class="lva-tt">AUTO จัดกรุ๊ปรถตู้' + (AG.days ? '<em>เรียนรู้จากการจัดจริง ' + AG.days + ' วันล่าสุด</em>' : '') + '</div><div class="lva-pn">' + agEsc(route ? (route.name || route.id) : AG.routeId) + '</div></div>'
       + '<div class="lva-chips"><span class="lva-chip"><b>' + n + '</b> คันใหม่</span><span class="lva-chip"><b>' + (bk + add) + '</b> booking</span><span class="lva-chip"><b>' + (px + AG.existing.reduce(function(s, g){ return s + agPax(g.added); }, 0)) + '</b> pax</span>' + (AG.existing.length ? '<span class="lva-chip"><b>' + AG.existing.length + '</b> กรุ๊ปที่จัดไว้แล้ว</span>' : '') + '</div></div>'
-      + '<div class="lva-note">นี่คือข้อเสนอ ยังไม่บันทึกจนกว่าจะกดยืนยัน · ลาก booking ไปวางคันอื่นหรือกรุ๊ปที่จัดไว้แล้วได้ · คนที่อยู่ในกรุ๊ปเดิมอยู่แล้วไม่ถูกย้าย</div>'
+      + '<div class="lva-note">นี่คือข้อเสนอ ยังไม่บันทึกจนกว่าจะกดยืนยัน · ลาก booking ไปวางคันอื่นหรือกรุ๊ปที่จัดไว้แล้วได้ · ลากขึ้นลงในคันเดียวกันเพื่อเรียงลำดับรับ · คนที่อยู่ในกรุ๊ปเดิมอยู่แล้วไม่ถูกย้าย</div>'
       + '<div class="lva-body"><div class="lva-sec">ข้อเสนอใหม่</div><div class="lva-grid">' + cards + '</div>' + out + unp
       + (made ? '<div class="lva-sec">กรุ๊ปที่จัดไว้แล้ว · ลาก booking มาเพิ่มได้</div><div class="lva-grid">' + made + '</div>' : '') + '</div>'
       + '<div class="lva-ft"><span>หลังยืนยันยังแก้ต่อในหน้าจัดรถได้ตามปกติ</span><button class="lva-x" onclick="laVanAuto.close()"' + (AG.busy ? ' disabled' : '') + '>ยกเลิก</button>'
@@ -1028,13 +1020,24 @@
      (the inside is redrawn after each move), and nothing is redrawn while a drag is under way */
   var agDrag = null;
   function agDropOf(t){ while(t && t.id !== 'la-vanauto'){ if(t.getAttribute && t.getAttribute('data-drop')) return t; t = t.parentNode; } return null; }
-  function agCanDrop(to){
-    if(!AG || AG.busy || !agDrag || !to || to === agDrag.src) return false;
+  function agCanDrop(to, within){
+    if(!AG || AG.busy || !agDrag || !to) return false;
+    if(to === agDrag.src) return !!within && to !== 'out';   // inside its own van: only to change the pickup order
     var list = agList(agDrag.src), m = list && list[agDrag.mi]; if(!m) return false;
     var z = agZoneOf(to); return !z || z === m.zone;
   }
+  /* the row under the pointer inside a drop box, and whether the pointer is in its upper or lower half → the place to insert at */
+  function agSpot(ev, box){
+    var row = ev.target && ev.target.closest ? ev.target.closest('.lva-m[data-src]') : null, key = box.getAttribute('data-drop');
+    if(!row || row.getAttribute('data-src') !== key) return { row: null, pos: null };
+    var r = row.getBoundingClientRect(), after = ev.clientY > r.top + r.height / 2;
+    return { row: row, after: after, pos: +row.getAttribute('data-mi') + (after ? 1 : 0) };
+  }
   function agDragWire(el){
-    function cool(){ var hot = el.querySelectorAll('[data-drop].hot'); for(var i = 0; i < hot.length; i++) hot[i].classList.remove('hot'); }
+    function cool(){
+      var hot = el.querySelectorAll('[data-drop].hot,.lva-m.ins-b,.lva-m.ins-a');
+      for(var i = 0; i < hot.length; i++) hot[i].classList.remove('hot', 'ins-b', 'ins-a');
+    }
     el.addEventListener('dragstart', function(ev){
       var row = ev.target && ev.target.closest ? ev.target.closest('.lva-m[data-src]') : null;
       if(!row || !AG || AG.busy){ ev.preventDefault(); return; }
@@ -1044,32 +1047,37 @@
     });
     el.addEventListener('dragover', function(ev){
       var box = agDropOf(ev.target); cool();
-      if(!box || !agCanDrop(box.getAttribute('data-drop'))) return;
+      if(!box) return;
+      var spot = agSpot(ev, box);
+      if(!agCanDrop(box.getAttribute('data-drop'), !!spot.row)) return;
       ev.preventDefault(); try{ ev.dataTransfer.dropEffect = 'move'; }catch(_){}
-      box.classList.add('hot');
+      if(spot.row) spot.row.classList.add(spot.after ? 'ins-a' : 'ins-b'); else box.classList.add('hot');
     });
     el.addEventListener('drop', function(ev){
-      var box = agDropOf(ev.target), d = agDrag; agDrag = null; cool();
-      if(!box || !d) return;
+      var box = agDropOf(ev.target), d = agDrag; cool();
+      if(!box || !d){ agDrag = null; return; }
       ev.preventDefault();
-      agDrag = d; var ok = agCanDrop(box.getAttribute('data-drop')); agDrag = null;
-      if(ok) window.laVanAuto.move(d.src, d.mi, box.getAttribute('data-drop'));
+      var spot = agSpot(ev, box), ok = agCanDrop(box.getAttribute('data-drop'), !!spot.row); agDrag = null;
+      if(ok) window.laVanAuto.move(d.src, d.mi, box.getAttribute('data-drop'), spot.pos);
     });
     el.addEventListener('dragend', function(){ agDrag = null; cool(); var r = el.querySelectorAll('.lva-m.drag'); for(var i = 0; i < r.length; i++) r[i].classList.remove('drag'); });
   }
   window.laVanAuto = {
     close: function(){ if(AG && AG.busy) return; agClose(); },
     van: function(gi, id){ if(!AG || AG.busy || !AG.groups[gi]) return; AG.groups[gi].van_id = id || null; agRender(); },
-    move: function(src, mi, to){
-      if(!AG || AG.busy || !to || to === src) return;
+    /* `pos` = the place in the destination to insert at (dropped on a row); without it the booking goes last.
+       The order in a van is the pickup order that is saved, so nothing is re-sorted here. */
+    move: function(src, mi, to, pos){
+      if(!AG || AG.busy || !to) return;
       var from = agList(src); if(!from || !from[mi]) return;
       var m = from[mi], seats = (String(src).charAt(0) === 'g' && AG.groups[+String(src).slice(1)].seats) || 12;
       if(to === 'new'){ from.splice(mi, 1); AG.groups.push({ zone: m.zone, van_id: null, seats: seats, members: [m] }); }
       else {
-        var dest = agList(to), z = agZoneOf(to);
-        if(!dest || (z && z !== m.zone)){ agRender(); return; }
-        from.splice(mi, 1); dest.push(m);
-        if(to !== 'out') dest.sort(agByTime);
+        var dest = agList(to), z = agZoneOf(to), at = (pos == null || isNaN(+pos)) ? null : +pos;
+        if(!dest || (z && z !== m.zone) || (to === src && at == null)){ agRender(); return; }
+        from.splice(mi, 1);
+        if(to === src && at > mi) at--;
+        if(at == null || at > dest.length) dest.push(m); else dest.splice(Math.max(0, at), 0, m);
       }
       agRender();
     },
