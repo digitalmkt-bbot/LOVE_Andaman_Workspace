@@ -94,8 +94,9 @@ const listShot = () => ev(() => {
       retBadge: (/↩ ขากลับ (\d+)/.exec(t0) || [])[1] || null, struck: (/ค้าง (\d+)/.exec(t0) || [])[1] || null, driver: tr.children[2].innerText.replace(/\s+/g, ' ').trim(), sent: tr.children[7].innerText.trim() };
   });
   const txt = host.innerText.replace(/\s+/g, ' ');
-  const hero = host.querySelector('[style*="border-radius:14px"][style*="color:#fff"]');
-  return { rows, hero: hero ? hero.innerText.replace(/\s+/g, ' ').trim() : '', count: +((/ใบงานวันนี้ (\d+) งาน/.exec(txt) || [])[1] || -1), totPax: +((/งาน · (\d+) pax/.exec(txt) || [])[1] || -1),
+  const hero = host.querySelector('.vj-al.r');   // §vjSnow: the red "ต้องจัดรถ" strip stands where the hero card was
+  const chip = (k) => { const el = host.querySelector('[data-vj="' + k + '"] b'); return el ? +el.textContent : -1; };
+  return { rows, hero: hero ? hero.innerText.replace(/\s+/g, ' ').trim() : '', count: chip('jobs'), totPax: chip('pax'),
     unNote: (/(\d+) pax ยังไม่จัด/.exec(txt) || [])[1] || null, sx: (/ค้างจัดการ (\d+)/.exec(txt) || [])[1] || null, selfWarn: /เช็ค self-arrive/.test(txt), retWarn: /ต้องจัดรถกลับ/.test(txt), text: txt };
 });
 const openList = async (date) => {
