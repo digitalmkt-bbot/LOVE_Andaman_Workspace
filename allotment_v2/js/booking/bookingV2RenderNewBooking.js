@@ -1,6 +1,7 @@
 // New Booking form (P2 · single page · navy theme)
 function bookingV2RenderNewBooking(){
   const d = _bkV2.newBooking;
+  if(d && d.bookingType==='transfer_only') return bookingV2TransferForm(d);
   const escapeHTML = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 
   // Agent dropdown · group by market · only active
@@ -98,6 +99,7 @@ function bookingV2RenderNewBooking(){
         <div class="nbf-steps">${(typeof bkNbfStepsHtml==='function')?bkNbfStepsHtml():''}</div>
       </div>
 
+      ${typeof bookingV2BookingTypeSwitch==='function'?bookingV2BookingTypeSwitch(d):''}
       <div style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;background:transparent;min-height:calc(100vh - 80px)">
        <div class="nbf-main">
 

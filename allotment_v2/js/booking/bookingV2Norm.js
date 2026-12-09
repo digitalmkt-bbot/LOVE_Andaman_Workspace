@@ -11,7 +11,7 @@ function bookingV2Norm(bk){
       createdAt: bk.createdAt,
       agentName: bk.agentId ? (sbGetAgentFor(bk)?.name || ((typeof laAgentNameOf==='function') && (laAgentNameOf(bk.agentId) && laAgentNameAt(laAgentNameOf(bk.agentId), laSaleDayOf(bk)))) /* §agNames */ || (_isB2C?'B2C':bk.agentId)) : (_isB2C ? 'B2C' : (bk.b2cChannel ? (sbGetB2C(bk.b2cChannel)?.name || 'Direct') : '—')),
       agentSub: bk.rateTypeRef ? (SB_RATE_TYPES.find(r=>r.id===bk.rateTypeRef)?.code || bk.rateTypeRef) : ((_isB2C || bk.b2cChannel) ? 'B2C · Direct' : '—'),
-      tripSummary: (bk.trips||[]).length === 1
+      tripSummary: bk.bookingType==='transfer_only' ? `Transfer only · ${(bk.trips||[]).length} journey(s)` : (bk.trips||[]).length === 1
         ? (ROUTES.find(r=>r.id===bk.trips[0].routeId)?.name || bk.trips[0].routeId)
         : `${(bk.trips||[]).length} trips · ${(bk.trips||[]).map(t=>(ROUTES.find(r=>r.id===t.routeId)?.name||'').split(' ')[0]).filter(Boolean).join(' + ')}`,
       travelDate: (bk.trips||[])[0]?.date || bk.createdAt || '',   // fall back to created date when a trip has no travel date (e.g. B2C rows missing travel_date)

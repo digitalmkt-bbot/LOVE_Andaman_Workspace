@@ -65,6 +65,7 @@ function bookingV2RenderTab2(){
   // Collect (booking, trip) rows for this date
   const rows = [];
   SB_BOOKINGS.forEach(bk=>{
+    if(bk.bookingType==='transfer_only') return; // Render independently by stable journey id, never booking+date.
     if(bk.schemaVer===2){
       /* §ovnRow · วันระหว่างทางของใบเหมาค้างเกาะ · ใบไม่มี trip ในวันนั้น
          แต่เรือกับใบยังผูกกันอยู่ · ตารางเลยว่างเปล่าทั้งที่เรือติดงาน

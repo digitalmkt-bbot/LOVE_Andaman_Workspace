@@ -3,6 +3,7 @@ function bookingV2NewBooking(){
   if(bkLimProg()) return;   /* §bkLim */
   if(typeof window.laGuardEdit==='function' && !window.laGuardEdit('operations')) return;
   _bkV2.newBooking = {
+    bookingType: 'normal',
     code: bookingV2GenerateBookingCode(),
     bookingDate: bookingV2LocalYMD(new Date()),   // วันที่จอง · default = วันนี้ · editable
     createdBy: '',              // Submitted by · keyed manually (NOT auto)

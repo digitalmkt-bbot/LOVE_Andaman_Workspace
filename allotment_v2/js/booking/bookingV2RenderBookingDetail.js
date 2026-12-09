@@ -46,6 +46,7 @@ function bookingV2RenderBookingDetail(){
         <button class="bkv2-nb-back" onclick="bookingV2CloseDetail()">${bookingV2DetailIcon('back',13)} Back to list</button>
         <div class="bkv2-nb-title">${escapeHTML(bookingV2DisplayCode(bk))}</div>
         <span class="bkv2-chip ${bk.status}" style="font-size:11px"><span class="dot"></span>${statusLbl}</span>
+        ${bk.bookingType==='transfer_only'?'<span class="bkv2-chip">Transfer only</span>':''}
         ${n.focCount>0?`<span class="bkv2-foc-flag">FOC ${n.focCount}${foc?.status?` · ${foc.status}`:''}</span>`:''}
         <div style="margin-left:auto;display:flex;gap:8px">
           ${canEdit?`<button class="bkv2-nb-btn" onclick="bookingV2EditBooking('${bk.id}')" style="display:inline-flex;align-items:center;gap:6px">${bookingV2DetailIcon('edit',13)} Edit</button>`:''}

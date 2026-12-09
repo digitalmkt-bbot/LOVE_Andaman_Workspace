@@ -160,7 +160,7 @@
     var dTag = r.drop_own
       ? '<div style="margin-top:3px"><span style="display:inline-block;background:#EDE7FB;color:#5B289A;font-weight:700;font-size:11px;border-radius:7px;padding:2px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">&#9986; แยกส่ง' + (splitWho ? (' · ' + e(splitWho)) : '') + '</span></div>'
       : '';
-    var dropCell = ovnDrop ? ovnDrop : (dropoff
+    var dropCell = r.transfer_only ? '<b>Destination / จุดส่ง:</b> ' + e(dropoff || '—') : ovnDrop ? ovnDrop : (dropoff
       ? (isRet ? ('<b>' + e(dropoff) + '</b>' + retTag + dTag) : ((dropoff ? '<b style="color:#9A5B00">&#8617; กลับ:</b> ' : '') + e(dropoff) + dTag))
       : (isRet ? '<span style="color:#888">—</span>' : '<span style="color:#5a6b80">&#8594; ท่าเรือ</span>'));
     var ckTag = isRet ? checkinTag(r, date) : '';
@@ -238,8 +238,9 @@
   function sectionHtml(sec, ctx){
     if(!sec || !sec.rows || !sec.rows.length) return '';
     var isRet = ctx.isRet, T = sec.totals || {};
+    var transferOnly = sec.rows.some(function(r){ return r.transfer_only; }) && sec.rows.every(function(r){ return r.kind === 'stop' || r.transfer_only; });
     var tr = sec.rows.map(function(r){ return r.kind === 'stop' ? stopRowHtml(r) : bookingRowHtml(r, ctx); }).join('');
-    var secHd = '<div style="display:flex;align-items:center;gap:9px;margin:0 0 7px"><span style="background:' + (isRet ? 'var(--vjt-secret,#B07A1F)' : 'var(--vjt-secout,#0F6E56)') + ';color:#fff;font-size:12.5px;font-weight:700;border-radius:7px;padding:4px 13px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' + (isRet ? '② ขากลับ · RETURN' : '① ขาไป · OUTBOUND') + '</span><span style="font-size:11.5px;color:#6b7280">' + (isRet ? 'รับจากท่าเรือ → ส่งจุดหมาย' : 'รับจากโรงแรม → ส่งท่าเรือ') + '</span></div>';
+    var secHd = '<div style="display:flex;align-items:center;gap:9px;margin:0 0 7px"><span style="background:' + (isRet ? 'var(--vjt-secret,#B07A1F)' : 'var(--vjt-secout,#0F6E56)') + ';color:#fff;font-size:12.5px;font-weight:700;border-radius:7px;padding:4px 13px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' + (transferOnly ? 'TRANSFER ONLY' : isRet ? '② ขากลับ · RETURN' : '① ขาไป · OUTBOUND') + '</span><span style="font-size:11.5px;color:#6b7280">' + (transferOnly ? 'จุดรับ → จุดส่ง / Pickup → destination' : isRet ? 'รับจากท่าเรือ → ส่งจุดหมาย' : 'รับจากโรงแรม → ส่งท่าเรือ') + '</span></div>';
     var table = '<table style="table-layout:fixed;width:100%">' + COLG + '<thead>'
       + '<tr><th rowspan="2">#</th><th rowspan="2">Voucher<small>VC</small></th><th rowspan="2">Lead name<small>ชื่อลูกค้า</small></th>'
       + '<th colspan="4" style="text-align:center">Pax<small>จำนวน (คน)</small></th>'
@@ -264,6 +265,7 @@
     var vanId = job.van_id, routeId = job.route_id;
     var rnd = job.round ? { no: job.round.no, tot: job.round.of, tm: job.round.time || '' } : null;
     var out = S.out, ret = S.ret;
+    var transferOnly = !!out && !ret && out.rows.some(function(r){ return r.transfer_only; }) && out.rows.every(function(r){ return r.kind === 'stop' || r.transfer_only; });
     var retSkip = !!(rnd && rnd.no > 1);
     var ctx = { date: date, vanId: vanId, routeId: routeId };
     var outHtml = sectionHtml(out, Object.assign({ isRet: false }, ctx));
@@ -279,7 +281,7 @@
     var hasRows = !!(out || ret || S.ret_on_round_1);
     var routesStr = (out || ret) ? e(job.route_name) : '—';
     var metaCounts = hasRows
-      ? '<span style="font-size:15px;font-weight:700;color:#fff">ขาไป ' + outPax + ' คน' + (retSkip ? '' : (' · ขากลับ ' + retPax + ' คน')) + '</span>'
+      ? '<span style="font-size:15px;font-weight:700;color:#fff">' + (transferOnly ? 'Transfer · ' + outPax + ' คน' : 'ขาไป ' + outPax + ' คน' + (retSkip ? '' : (' · ขากลับ ' + retPax + ' คน'))) + '</span>'
       : 'ไม่มี booking';
     /* later round: the return leg is on round 1's sheet; its head count is that job's `ret_pax` in the day read */
     var round1Ret = 0;
@@ -295,7 +297,7 @@
     var rndLbl = rnd ? vjRoundLbl(rnd) : '';
 
     return '<div class="hd" style="align-items:center;background:linear-gradient(100deg,var(--vjt-main,#0F6E56) 0%,var(--vjt-main2,#0b5443) 100%);color:#fff;border:none;border-radius:12px;padding:15px 22px;margin-bottom:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact">'
-      + '<div class="h1" style="flex:1;min-width:0;color:#fff">LOVE ANDAMAN · Van Job Order<small style="color:rgba(255,255,255,.72)">ใบงานรถรับ-ส่ง · ขาไป + ขากลับ ในใบเดียว</small></div>'
+      + '<div class="h1" style="flex:1;min-width:0;color:#fff">LOVE ANDAMAN · Van Job Order<small style="color:rgba(255,255,255,.72)">' + (transferOnly ? 'Transfer only · Pickup → destination' : 'ใบงานรถรับ-ส่ง · ขาไป + ขากลับ ในใบเดียว') + '</small></div>'
       + '<div style="flex:0 0 auto;text-align:center;padding:0 18px">'
       + '<div style="font-size:var(--vjt-van,32px);font-weight:800;color:#fff;line-height:1.05;letter-spacing:.01em">' + e(van.name || van.plate || vanId) + (drv.plate && drv.plate !== '-' ? ' <span style="font-size:19px;color:rgba(255,255,255,.80);font-weight:700;font-variant-numeric:tabular-nums">' + e(drv.plate) + (drv.plate_override ? ' <span style="font-size:11px;color:#FFE9A8">&#128204;</span>' : '') + '</span>' : '') + '</div>'
       + '<div style="font-size:16px;color:rgba(255,255,255,.92);margin-top:5px;font-weight:600">คนขับ <b style="color:#fff">' + e(drv.name || '-') + '</b>' + (drv.phone ? ' · <b style="font-variant-numeric:tabular-nums;color:#fff">' + e(drv.phone) + '</b>' : '') + (drv.override ? ' <span style="font-size:11px;font-weight:700;color:var(--vjt-hlupd-ink,#5a3b00);background:var(--vjt-hlupd,#FFE08A);border-radius:6px;padding:2px 8px;margin-left:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact">&#128204; อัปเดตวันนี้</span>' : '') + '</div>'
@@ -309,7 +311,7 @@
       + (rnd ? '<div style="background:#F4F2FB;border:2px solid #C9BCEA;border-radius:9px;padding:9px 15px;margin:0 0 13px;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="font-size:14px;font-weight:800;color:#4A2E86">&#8635; ใบนี้คือ' + e(rndLbl) + ' ของรถคันนี้ในโปรแกรมนี้' + (rnd.tm ? (' · ออก ' + e(rnd.tm)) : '') + '</div><div style="font-size:12px;color:#5B4A8A;margin-top:3px">วันนี้รถคันนี้วิ่งโปรแกรมนี้ ' + rnd.tot + ' รอบ คนละเวลา — ' + (rnd.tot > 1 ? ('อีก ' + (rnd.tot - 1) + ' รอบอยู่คนละใบ ดูใบของรอบนั้นแยกต่างหาก') : '') + '</div></div>' : '')
       + unaBanner
       + body
-      + '<div class="note">หมายเหตุ / Notes: ① ขาไป = รถคันนี้รับจากโรงแรมส่งท่าเรือ · ② ขากลับ = รถคันนี้รับจากท่าเรือส่งจุดหมาย · รายที่ป้าย "↩ ขากลับ โดย ‹รถ›" = ขากลับใช้รถคันอื่น (ดูใบงานของรถคันนั้น)</div>'
+      + '<div class="note">' + (transferOnly ? 'Transfer only: รับจากจุดรับ → ส่งจุดหมายตามแต่ละแถว / Follow each journey\'s pickup and destination. A return is a separate journey.' : 'หมายเหตุ / Notes: ① ขาไป = รถคันนี้รับจากโรงแรมส่งท่าเรือ · ② ขากลับ = รถคันนี้รับจากท่าเรือส่งจุดหมาย · รายที่ป้าย "↩ ขากลับ โดย ‹รถ›" = ขากลับใช้รถคันอื่น (ดูใบงานของรถคันนั้น)') + '</div>'
       + '<div class="callnote">&#9742; หาลูกค้าไม่เจอ ให้รอไม่เกิน <b>5 นาที</b> · มีปัญหาในการรับลูกค้า ติดต่อ <b>088-765-4678</b> · <b>081-970-9977</b> · <b>093-583-7962</b></div>';
   }
 

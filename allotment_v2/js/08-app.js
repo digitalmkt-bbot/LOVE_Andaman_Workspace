@@ -72082,6 +72082,7 @@ function bkVcDate(s){
   }catch(_){ return String(s); } }
 function bkVcTime(s){ try{ var d=new Date(s); if(isNaN(d.getTime())||String(s).length<=10) return ''; return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }catch(_){ return ''; } }
 function bkVcDoc(bk, mode){
+  if(bk.bookingType==='transfer_only' && typeof bookingV2TransferVoucher==='function') return bookingV2TransferVoucher(bk, mode);
   var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
   var guest=(mode==='guest');
   var NAVY='#0B1E5B', CY='#00B4E0', MUT='#6B7693', SUB='#3E4A6B', LINE='#DCE3EC', YEL='#FFE45C';

@@ -35,6 +35,7 @@
 
   /* ── header fields · [camel, type] · the server accepts camel and answers snake ── */
   var HEADER = [
+    ['bookingType','text'],
     ['schemaVer','int'], ['soldBy','text'], ['purpose','text'], ['staffId','text'], ['staffPurpose','text'],
     ['leadPax','text'], ['leadNationality','text'], ['leadType','text'], ['leadFoc','bool'], ['leadPhone','text'], ['leadEmail','text'],
     ['pickupAreaId','text'], ['pickupSelf','bool'], ['pickupArea','text'], ['pickupZone','text'], ['hotelName','text'], ['roomNumber','text'],
@@ -180,6 +181,7 @@
     });
     b.trips = (bk.trips || []).map(function(t){
       var o = { routeId: t.routeId, date: t.date, pax: paxClean(t.pax) };
+      if(t.transfer) o.transfer = O.clone(t.transfer);
       if(t.opsTripId) o.id = t.opsTripId;                 // without it the server recreates the trip and drops its ops data
       if(t.bookingMode === 'charter'){ o.bookingMode = 'charter'; if(t.charterBoatId) o.charterBoatId = t.charterBoatId; }
       else if(Array.isArray(t.lockDraws) && t.lockDraws.length && O.locks){
@@ -475,6 +477,7 @@
     var total = +t.pax_total || Object.keys(t.pax || {}).reduce(function(s, k){ return s + (+t.pax[k] || 0); }, 0);
     var sel = {}; lockDraws.forEach(function(x){ sel[x.lockId] = (sel[x.lockId] || 0) + x.qty; });
     var o = { opsTripId: t.id, routeId: g('routeId', 'route_id'), date: g('date', 'service_date'), bookingMode: g('bookingMode', 'booking_mode') || 'seat',
+              transfer: t.transfer ? O.clone(t.transfer) : undefined,
               pax: Object.assign({}, t.pax || {}), charterBoatId: g('charterBoatId', 'charter_boat_id') || null,
               lockDraws: lockDraws, lockDrawSel: sel, lockUse: locked, seatSource: { locked: locked, general: Math.max(0, total - locked) },
               zone: t.zone || '', pickupTime: t.pickup_text || pickupJoin(g('pickupTime', 'pickup_time'), g('pickupTimeEnd', 'pickup_time_end'), g('pickupAtPier', 'pickup_at_pier')),
