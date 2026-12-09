@@ -363,6 +363,25 @@ function bookingV2TransferDayCount(date,pierF){
   });
   return out;
 }
+/* §trProg (2026-12-09) · owner: the Programmes card on Booking – Transfer / City Tour lists the day's Transfer only journeys
+   (it said "No programme on this day" next to "1 booking · 1 pax"). One row per transfer route, from the same server answer as the table. */
+function bookingV2TransferProgSummary(date,pierF){
+  const e=bookingV2TransferDay(),by={};
+  if(!e?.data)return [];
+  const dead=['cancelled','rejected','cancelled_weather'];
+  (e.data.bookings||[]).forEach(b=>{
+    if(dead.includes(b.status))return;
+    (b.trips||[]).filter(t=>t.service_date===date&&(typeof laRouteIdOk!=='function'||laRouteIdOk(t.route_id))
+      &&(!pierF||pierF==='all'||ROUTES.find(r=>r.id===t.route_id)?.pier===pierF)).forEach(t=>{
+      const o=by[t.route_id]||(by[t.route_id]={rid:t.route_id,name:ROUTES.find(r=>r.id===t.route_id)?.name||t.route_id,bk:new Set(),journeys:0,pax:0,un:0,first:''});
+      o.bk.add(b.id);o.journeys++;o.pax+=(t.pax_total||0);
+      if(!['quote','draft','completed'].includes(b.status)&&!t.operations?.van_parts?.[0]?.group?.van_id)o.un++;
+      const tm=String(t.pickup_time||'').slice(0,5);
+      if(tm&&(!o.first||tm<o.first))o.first=tm;
+    });
+  });
+  return Object.values(by).map(o=>Object.assign(o,{bookings:o.bk.size})).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+}
 function bookingV2TransferOpenPage(date){
   if(typeof laOpenBooking==='function')laOpenBooking({citytour:true,tab:'bytrip',date,route:null});
 }

@@ -648,6 +648,18 @@ function bookingV2RenderTab2(){
   const _sh = _sv && typeof bookingV2SalesHead==='function'
     ? bookingV2SalesHead({date, rows:rowsPier, routeIds:[...new Set((typeof ROUTES!=='undefined'?ROUTES:[]).map(x=>x.id))], esc, P, skip:_btSkip})
     : null;
+  /* §trProg · Transfer / City Tour page: Transfer only journeys in the Programmes card (one row per route · click = route filter, like a programme variant) */
+  const _btTrProg = (_bkV2CityTourOnly && typeof bookingV2TransferProgSummary==='function') ? bookingV2TransferProgSummary(date, pierF) : [];
+  const _btTrProgHtml = _btTrProg.length ? (()=>{
+    const pax=_btTrProg.reduce((s,x)=>s+x.pax,0), jn=_btTrProg.reduce((s,x)=>s+x.journeys,0), un=_btTrProg.reduce((s,x)=>s+x.un,0);
+    return `<div class="bt-pgf" style="--e:#E8622A;--ink:#E8622A;background:#FFF3EA" title="Transfer only journeys on this day">
+      <span class="ar">&#9662;</span><span class="dot"></span><span class="nm">Transfer</span><span class="n">${pax}</span>
+      <span class="sp"><span class="bt-tag run">${jn} journey${jn===1?'':'s'}</span>${un>0?`<span class="bt-tag no">${un} ยังไม่จัดรถ</span>`:''}</span></div>`
+    + _btTrProg.map(x=>{ const on=(routeF===x.rid);
+      return `<div class="bt-pgv${on?' on':''}" onclick="bookingV2Tab2SetRoute('${on?'':esc(x.rid)}')" title="${esc(x.name)} · ${x.bookings} booking · ${x.pax} pax">
+        <span class="vn">${esc(x.name)}</span><span>${x.first?('first pickup '+esc(x.first)):''}</span>
+        <span class="sp"><span class="bt-seat"><b>${x.pax}</b> pax</span><span class="bt-free ${x.un>0?'low':'ok'}">${x.un>0?(x.un+' ยังไม่จัดรถ'):'จัดรถครบ'}</span></span></div>`; }).join('');
+  })() : '';
   const _btProgBody = _famList.map(a=>{
     const on=(famF===a.fam.id), col=a.fam.color||'#8b909c';
     const rids=[...a.rids].filter(x=>{ if(pierF==='all') return true;
@@ -703,12 +715,12 @@ function bookingV2RenderTab2(){
           + (_fCapN?`<span class="bt-free ${_c}">${_fAv<=0?(_thai?'เต็ม':'full'):(_thai?('ว่าง '+_fAv):(_fAv+' free'))}</span>`:'')
           + `</span>`; })()}
       <span class="sp"><span class="bt-tag run">${nRun} running</span>${rids.length-nRun>0?`<span class="bt-tag no">${rids.length-nRun} not running</span>`:''}</span></div>${vars}`;
-  }).join('') || '<div class="bt-none">No programme on this day</div>';
+  }).join('') + _btTrProgHtml || '<div class="bt-none">No programme on this day</div>';
 
   /* §btTune · ชิปท่าเคยกินแถวของตัวเองใต้หัวการ์ด · ย้ายขึ้นไปอยู่แถวเดียวกับชื่อ
      การ์ด คืนที่ให้รายการโปรแกรมอีกหนึ่งบรรทัดเต็ม ๆ */
   const _btProg = `<div class="bt-c bt-prog"><div class="bt-ct"><span class="big">Programmes</span>
-      <span class="bt-cntw"><span class="bt-cnt">${_famList.length} route${_famList.length===1?'':'s'}</span>${/* §btClrSlot (2026-12-09) · owner "ปรับไม่ให้มันเด้งลงได้ไหม" · Clear used to be one more item after the pier chips: on a card ~540-570px wide it pushed the day total onto a second line and the list jumped down · it now sits on top of the "N routes" pill (same slot, pill hidden while it shows), so the header never changes width */(pierF!=='all'||famF||routeF)?`<button class="bt-clear" onclick="bookingV2Tab2ClearFilters()">Clear</button>`:''}</span>
+      <span class="bt-cntw"><span class="bt-cnt">${_famList.length+_btTrProg.length} route${(_famList.length+_btTrProg.length)===1?'':'s'}</span>${/* §btClrSlot (2026-12-09) · owner "ปรับไม่ให้มันเด้งลงได้ไหม" · Clear used to be one more item after the pier chips: on a card ~540-570px wide it pushed the day total onto a second line and the list jumped down · it now sits on top of the "N routes" pill (same slot, pill hidden while it shows), so the header never changes width */(pierF!=='all'||famF||routeF)?`<button class="bt-clear" onclick="bookingV2Tab2ClearFilters()">Clear</button>`:''}</span>
       <span class="bt-seg">${_btPierBtn('all','All')}${_btPierBtn('panwa','Panwa')}${_btPierBtn('tublamu','Tub Lamu')}${_btPierBtn('ranong','Ranong')}</span>
       <span class="sp"></span>
       <span class="bt-daytot"><b>${_srvD ? _srvD.day.bookings : rows.filter(r=>!_btSkip(r)).length}</b> booking &middot; <b>${_dPax}</b> pax<i>${_dAD}A&middot;${_dCHD}C&middot;${_dINF}I&middot;${_dFOC}F</i></span></div>
