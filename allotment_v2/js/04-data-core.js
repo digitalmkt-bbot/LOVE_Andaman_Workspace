@@ -1234,7 +1234,11 @@ function nav(el){
     else if(view==='b2b-dash') renderB2BDash();
     else if(view==='contract-tmpl') renderContractTemplates();
     else if(view==='b2c') renderB2C();
-    else if(view==='booking'){ _bkV2CityTourOnly = (el.dataset.citytour==='1') && !(typeof window.laLimited==='function' && window.laLimited('lim-bkct')); renderBooking(); }   /* §navHole · lim-bkct */   // §cityTourView · keyed off which nav item was clicked, not left sticky from a prior view
+    else if(view==='booking'){ var _ctWas = _bkV2CityTourOnly; _bkV2CityTourOnly = (el.dataset.citytour==='1') && !(typeof window.laLimited==='function' && window.laLimited('lim-bkct'));
+      /* §bkPageFilter (2026-12-09) · owner: a programme picked on Booking stayed on Booking – Transfer / City Tour ("No trips match this filter", title Similan Islands).
+         Switching between the two pages drops the programme family and pier picks; a route filter stays only when it belongs to the page opened (laOpenBooking's route). */
+      if(_ctWas !== _bkV2CityTourOnly){ try{ _bkV2T2Family = ''; _bkV2T2Pier = 'all'; if(_bkV2.filterRoute && !(!!(typeof laIsLandRoute==='function' && laIsLandRoute(_bkV2.filterRoute)) === !!_bkV2CityTourOnly)) _bkV2.filterRoute = null; }catch(_){} }
+      renderBooking(); }   /* §navHole · lim-bkct */   // §cityTourView · keyed off which nav item was clicked, not left sticky from a prior view
     else if(view==='doccheck') renderDocCheck();
     else if(view==='pickup-setup') renderPickupSetup();
     else if(view==='staff') renderStaff();
