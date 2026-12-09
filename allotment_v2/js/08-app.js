@@ -36679,7 +36679,10 @@ function pxForecast(e){
     if(PC && PC.n>=7 && fut.length){
       var kA=0, kB=0;
       act.forEach(function(s){ kA+=(pxDayAgg(s,_px.pier).pax||0); pxPaceRows(s,_px.pier).forEach(function(r){ kB+=r.n; }); });
+      /* §plPaceKey (2026-12-09) · k only evens out small unit gaps (heads vs trip pax); a k far from 1 means the two counts come from
+         different sources (Dec 2026: k ~1,900 → 25 million pax), so the rows are used as they are */
       var k=(kA>0 && kB>0)?(kA/kB):1, tP=0, tT=0, nOk=0, nLo=0;
+      if(!(k>=0.5 && k<=2)) k=1;
       fut.forEach(function(o){
         var r=PC.at(o.s); if(!r) return;
         var pj=r.p*k, plo=r.lo*k, phi=r.hi*k;

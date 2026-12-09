@@ -176,16 +176,24 @@
         return once('pace:' + rk, function(){
           return O.get('/v1/reports/trip-pl/pace', { from: from, to: to }).then(function(r){
             if(!r || !r.days || typeof r.days !== 'object') throw new Error('invalid booking pace response');
-            paceRange[rk] = { at: Date.now() }; paceDays = r.days; paceSpan = { from: from, to: to };
+            paceRange[rk] = { at: Date.now(), days: r.days, span: { from: from, to: to } };
+            if(paceKey === rk){ paceDays = r.days; paceSpan = { from: from, to: to }; }
             if(window._px) window._px._pace = null;          // pxPace caches its curve: work it out again from these rows
             return r;
           });
         });
       });
+      /* §plPaceKey (2026-12-09) · owner: "บั๊คไหม" (Dec 2026 forecast said 25,472,628 pax): the rows were one shared slot, so after
+         looking at another month the shown month read that month's rows, fell back to the few bookings the browser holds for its own
+         days and the forecast's scale (pax travelled ÷ pace heads) went to ~1,900×. Each window keeps its own rows; the shown one is used. */
+      paceKey = rk;
+      var hit = paceRange[rk];
+      if(hit && hit.days){ paceDays = hit.days; paceSpan = hit.span; if(window._px) window._px._pace = null; }
+      else { paceDays = null; paceSpan = null; }
     }
     return out;
   }
-  var paceDays = null, paceSpan = null;
+  var paceDays = null, paceSpan = null, paceKey = '';
   /* legacy pxPaceRows(D, pier): [{ c: day booked, n: heads }] of the live bookings travelling on D; the server's rows, by pier */
   var legacyPaceRows = window.pxPaceRows;
   if(typeof legacyPaceRows === 'function' && !legacyPaceRows.__plPace){

@@ -132,6 +132,22 @@ test('§pxForecast: the Forecast tab reads the days of the month and of the mont
   assert.equal(t.ranges.length, 1, 'not read again while fresh');
 });
 
+test('§plPaceKey: back on a month within a minute, its own pace rows are read, not the rows of the month seen in between', async () => {
+  const t = costingPL();
+  t.window.renderTripPL();
+  await flush();
+  t.window._px.mon = '2026-10';
+  t.window.renderTripPL();
+  await flush();
+  assert.deepEqual(clone(t.ranges), [{ from: '2026-10-05', to: '2026-11-30' }, { from: '2026-10-05', to: '2026-10-31' }]);
+  t.window._px.mon = '2026-11';
+  t.window.renderTripPL();
+  await flush();
+  assert.equal(t.ranges.length, 2, 'Nov is still fresh: not read again');
+  assert.deepEqual(clone(t.window.pxPaceRows('2026-11-02', '')), [{ c: '2026-10-30', n: 4 }, { c: '2026-11-01', n: 2 }],
+    "Nov's own server rows (before: the Oct window's span, so the browser's few bookings and a forecast ~1,900x too big)");
+});
+
 test("§pxSteps: the day aggregate built from the server's trips carries legacy's profit-by-step split", async () => {
   const t = costingPL();
   t.window._px.tab = 'd';
