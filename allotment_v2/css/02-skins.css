@@ -1295,3 +1295,11 @@ html[data-sb-theme="dark"] .sb-menu-search button{ background:rgba(255,255,255,.
   /* Normal booking starts on the panel's left edge: the two buttons share the whole width, no label in front */
   :is(#view-booking,#view-booking-vue) .bkv2-nbf .bk-type-lb{display:none}
 }
+/* §trSunday · owner 2026-12-09: Transfer only frame uses the Andaman Sunday logo gradient (deep orange to golden yellow). */
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form{background:linear-gradient(110deg,#F16E30 0%,#F4923A 35%,#F6B53C 70%,#F8DA3F 100%) !important}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-h1,
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .nbf-l > div:not(.bkv2-nb-draft){text-shadow:0 1px 2px rgba(120,50,0,.35)}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bk-type-sw{background:rgba(120,50,0,.18);border-color:rgba(255,255,255,.45)}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bk-type-b{text-shadow:0 1px 2px rgba(120,50,0,.35)}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bk-type-b.on{color:#D9531C;text-shadow:none}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-confirm{background:linear-gradient(110deg,#F16E30,#F6B53C) !important;border-color:#F16E30 !important;text-shadow:0 1px 2px rgba(120,50,0,.35)}
