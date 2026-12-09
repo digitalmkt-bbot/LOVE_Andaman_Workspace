@@ -69,6 +69,15 @@
       if(!s || s.unlimited || !Array.isArray(s.deployments) || !s.deployments.length) return r;
       var pool = 0, ch = 0;
       s.deployments.forEach(function(d){ var c = Math.max(0, Math.round(+d.capacity || 0)); if(d.chartered) ch += c; else pool += c; });
+      /* §capAddUp (2026-12-09) · owner "ดูการนับตัวเลขหน่อย สับสน" · By trip 11 Dec: Surin "57/105 · ว่าง 8", Early Exclusive "46/65 + 🔒17 · ว่าง 3"
+         the divisor came from the deployments list (boat caps) while "ว่าง" is the server's available_seats, so booked + locked + free
+         did not add up to the divisor (a boat carrying a charter not flagged chartered, a day cap change).
+         When the server's free seats are known and not oversold, the pool = booked + locked + free (as ops/50 §capSrv), so every row adds up. */
+      var _sa = r.serverAvailable;
+      if(_sa != null && isFinite(+_sa) && +_sa >= 0){
+        var _p2 = (+r.seatsConsumed || 0) + (+r.lockedSeats || 0) + (+_sa);
+        if(_p2 > 0){ if(pool > _p2) ch += pool - _p2; pool = _p2; }
+      }
       r.availableCapacity = pool; r.charterCapacity = ch; r.totalCapacity = pool + ch;
       r.fillPct = pool > 0 ? Math.round(((+r.seatsConsumed || 0) + (+r.lockedSeats || 0)) / pool * 100) : 0;
       r.isFull = (+r.seatsAvailable || 0) <= 0;
