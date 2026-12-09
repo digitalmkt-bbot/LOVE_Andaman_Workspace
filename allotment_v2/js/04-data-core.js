@@ -1191,6 +1191,11 @@ function nav(el){
   // fl-boatstatus → unified view-boats
   const scopedDashboard=view==='dashboard' && typeof laPierScoped==='function' && laPierScoped();
   const actualView=view==='dashboard'&&!scopedDashboard?'dashboard-vue':view==='fl-boatstatus'?'boats':view;
+  /* §bkOpenFast (2026-12-09) · owner "เหมือนเรากด Booking หน่วงๆ" · measured on By trip 10 Dec (267 bookings, 555 rows, 17,800 elements):
+     coming back to Booking showed the old day table first, and the redraw's scroll read laid that whole table out (~150-250 ms) just
+     before throwing it away. The old table is stale anyway and a hidden table keeps no scroll, so empty it before the view shows. */
+  if(view==='booking'){ try{ var _bkVw=document.getElementById('view-booking'), _bkHs=document.getElementById('bkv2-host');
+    if(_bkVw && _bkHs && !_bkVw.classList.contains('active') && _bkHs.firstChild) _bkHs.textContent=''; }catch(_){} }
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   el.classList.add('active');

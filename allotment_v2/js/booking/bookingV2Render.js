@@ -26,6 +26,13 @@ window._BKV2_FAMILIES = window._BKV2_FAMILIES || [
 function bookingV2Render(){
   const host = document.getElementById('bkv2-host');
   if(!host) return;
+  /* §bkOpenFast · locks per trip are worked out once per draw (see bookingV2LocksFor) */
+  const _lkMemoOwn = !window._bkV2LocksMemo;
+  if(_lkMemoOwn) window._bkV2LocksMemo = Object.create(null);
+  try{ return bookingV2RenderBody(host); }
+  finally{ if(_lkMemoOwn) window._bkV2LocksMemo = null; }
+}
+function bookingV2RenderBody(host){
   if(bkLimProg()){ if(_bkV2.tab!=='cal' && _bkV2.tab!=='bytrip') _bkV2.tab='bytrip'; _bkV2.detailId=null; _bkV2.newBooking=null; }   /* §bkLim */
   try{
     // P3 · Detail view (read-only by default · Edit toggles into newBooking flow)
