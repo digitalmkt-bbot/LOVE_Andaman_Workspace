@@ -1278,3 +1278,20 @@ html[data-sb-theme="dark"] .sb-menu-search button{ background:rgba(255,255,255,.
 :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-add{border-color:#EA580C;color:#C2410C}
 :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-grp-h{color:#C2410C}
 :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-input:focus{border-color:#EA580C;box-shadow:0 0 0 3px rgba(234,88,12,.18);outline:none}
+/* §bkTypeCorner · owner 2026-12-09: the Booking type switch sits in the far top-right corner, above the review panel. */
+@media(min-width:901px){
+  :is(#view-booking,#view-booking-vue) .bkv2-nbf .bk-type-sw{position:absolute;top:12px;right:18px;z-index:3;grid-column:auto;grid-row:auto}
+}
+/* §bkTypeGap · Normal booking: the review panel starts lower so the corner switch has the same breathing room as on Transfer. */
+@media(min-width:901px){
+  #view-booking .bkv2-nbf .bkv2-review-sticky{top:96px;max-height:calc(100vh - 112px)}
+}
+@media(min-width:901px){
+  /* switch is exactly as wide as the review / price panel below it, so both edges line up */
+  :is(#view-booking,#view-booking-vue) .bkv2-nbf .bk-type-sw{width:340px;box-sizing:border-box}
+  :is(#view-booking,#view-booking-vue) .bkv2-nbf .bk-type-b{flex:1 1 0;padding:0 8px}
+}
+@media(min-width:901px){
+  /* Normal booking starts on the panel's left edge: the two buttons share the whole width, no label in front */
+  :is(#view-booking,#view-booking-vue) .bkv2-nbf .bk-type-lb{display:none}
+}

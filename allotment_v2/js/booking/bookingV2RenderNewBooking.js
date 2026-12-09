@@ -86,6 +86,7 @@ function bookingV2RenderNewBooking(){
 
   if(typeof bkNbfCSS==='function') bkNbfCSS();
   if(typeof bkNbfCSS2==='function') bkNbfCSS2();
+  if(typeof bkNbAlignReview==='function') requestAnimationFrame(bkNbAlignReview);
   return `
     <div class="bkv2-nb bkv2-nbf">
       <div class="bkv2-nb-topbar">
@@ -295,4 +296,19 @@ function bookingV2RenderNewBooking(){
       ${bookingV2RenderCharterConfirmModal()}
     </div>
   `;
+}
+
+/* §bkReviewTop · owner 2026-12-09: the Booking review panel's top edge lines up with the first form card (Agent & Voucher).
+   The panel is position:fixed, so its top follows that card while the page scrolls and stops 16px from the top of the screen. */
+function bkNbAlignReview(){
+  var p=document.querySelector('#view-booking .bkv2-nbf .bkv2-review-sticky'); if(!p) return;
+  if(window.innerWidth<=820){ p.style.removeProperty('top'); p.style.removeProperty('max-height'); return; }
+  var c=document.querySelector('#view-booking .bkv2-nbf .nbf-main > .bkv2-nb-sec'); if(!c) return;
+  var t=Math.max(16, Math.round(c.getBoundingClientRect().top));
+  p.style.setProperty('top', t+'px', 'important');
+  p.style.setProperty('max-height', 'calc(100vh - '+(t+16)+'px)', 'important');
+}
+if(!window._bkNbAlignOn){ window._bkNbAlignOn=true;
+  document.addEventListener('scroll', function(){ bkNbAlignReview(); }, {capture:true, passive:true});
+  window.addEventListener('resize', function(){ bkNbAlignReview(); });
 }
