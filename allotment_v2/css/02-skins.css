@@ -1264,3 +1264,17 @@ html[data-sb-theme="dark"] .sb-menu-search button{ background:rgba(255,255,255,.
   :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-side{position:static}
   :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-grid,:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-grid.bktr-wide,:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-grid.bktr-five{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
 }
+/* §bkTypeOrange · Transfer only uses an orange frame so staff see at a glance which booking type they are in. */
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form{background:#EA580C !important;--bk-navy:#C2410C;--bk-navy-50:#FFF1E6}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-h1 i{color:#FFE4CC}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .nbf-main .bkv2-nb-sec-h::before{background:#EA580C}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-sec-h::before{background:#EA580C}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bk-type-sw{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.40)}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bk-type-lb{color:#FFE4CC}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bk-type-b{color:#fff}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bk-type-b.on{background:#fff;color:#C2410C}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-back{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.40);color:#fff}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-confirm{background:#EA580C !important;border-color:#EA580C !important;color:#fff !important}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-add{border-color:#EA580C;color:#C2410C}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-grp-h{color:#C2410C}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-input:focus{border-color:#EA580C;box-shadow:0 0 0 3px rgba(234,88,12,.18);outline:none}
