@@ -53107,6 +53107,27 @@ function _docHlDraw(){ try{
       wr.appendChild(d); });
   });
 }catch(_){} }
+/* §dcHlAuto (2026-12-09) · owner: "เหมือนไฮไลต์ที่เราทำกันไว้ ยังไม่ขึ้น" · ใบที่ Pre-Check ไว้ก่อนแล้ว (ผลมาจากเซิร์ฟเวอร์) ไม่มีกรอบคำ
+   เพราะกรอบคำอยู่ในหน่วยความจำของแท็บเท่านั้น · เปิดใบแบบนี้ให้อ่านรูปซ้ำเงียบ ๆ เอาแค่ตำแหน่งคำ แล้ววาดไฮไลต์
+   ไม่เทียบใหม่ ไม่ติ๊ก ไม่บันทึกอะไร · ทำครั้งเดียวต่อรูปต่อแท็บ */
+function _docHlEnsure(b){ try{
+  if(!b || !b.docCheck || !b.docCheck.pre || b.docCheck.pre.error || !b.docCheck.pre.results) return;
+  if(_docPre.running[b.id]) return;
+  _docPre.words=_docPre.words||{}; _docPre.hlBusy=_docPre.hlBusy||{};
+  var need=(b.attachments||[]).filter(function(a){ return /^image\//.test(a.mime||'') && !_docPre.words[a.id] && !_docPre.hlBusy[a.id]; });
+  if(!need.length) return;
+  need.forEach(function(a){ _docPre.hlBusy[a.id]=1; });
+  if(_docCheck.openId===b.id) renderDocCheck();   /* ให้ป้าย "กำลังเตรียมไฮไลต์" ขึ้น · รอบวาดนี้เรียกกลับมาแล้วไม่มีรูปค้าง จึงไม่วน */
+  _docOcrGetWorker().then(function(worker){
+    var chain=Promise.resolve();
+    need.forEach(function(a){ chain=chain.then(function(){
+      return worker.recognize(laOpsAttachments.viewUrl(a.id)).then(function(r){
+        _docPre.words[a.id]=((r&&r.data&&r.data.words)||[]).map(function(w){ var q=w.bbox||{}; return {t:String(w.text||''),x0:q.x0,y0:q.y0,x1:q.x1,y1:q.y1}; }).filter(function(w){ return w.t && w.x1>w.x0 && w.y1>w.y0; });
+      },function(){ _docPre.words[a.id]=[]; }).then(function(){ delete _docPre.hlBusy[a.id]; });
+    }); });
+    return chain;
+  }).then(function(){ if(_docCheck.openId===b.id) renderDocCheck(); }, function(){ need.forEach(function(a){ delete _docPre.hlBusy[a.id]; }); });
+}catch(_){} }
 function docCheckHlToggle(){ _docCheck.hlOff=!_docCheck.hlOff; renderDocCheck(); }
 function docCheckHlFocus(k){ var d=document.querySelector('#doccheck-host .dcd'); if(d){ if(k) d.setAttribute('data-hl',k); else d.removeAttribute('data-hl'); } }
 
@@ -54080,6 +54101,7 @@ function renderDocCheck(){
     if(_ob && !(_ob.docCheck&&_ob.docCheck.pre) && !_docPre.running[_ob.id] && (_ob.attachments||[]).some(a=>/^image\//.test(a.mime||''))){
       setTimeout(()=>docCheckRunPre(_ob.id),120);
     }
+    else if(_ob) setTimeout(()=>_docHlEnsure(_ob),160);   /* §dcHlAuto */
   }
 }
 function docCheckZoom(){ _docCheck.zoom=!_docCheck.zoom; renderDocCheck(); }   /* §dcdModal · รูปเอกสาร: พอดีกล่อง ↔ เต็มความกว้าง */
@@ -54122,7 +54144,7 @@ function _docCheckDrawer(bkId, e, rName){
   const _hlHas=id=>!!((_docPre.words||{})[id]||[]).length;
   const fileHtml = files.length ? files.map(a=>{ const url=laOpsAttachments.viewUrl(a.id); const isImg=/^image\//.test(a.mime||''); const isPdf=/pdf/i.test(a.mime||'');
     return `<div class="dcd-file">
-      <div class="dcd-fh"><span>${a.kind==='capture'?'🖥':a.kind==='paste'?'📋':'📎'} ${e(a.name||'file')}</span>${(isImg&&_hlHas(a.id))?`<button onclick="docCheckHlToggle()" title="แสดง / ซ่อน กรอบสีรอบคำที่ตรงกับในระบบ">${_docCheck.hlOff?'◯ แสดงไฮไลต์':'◉ ซ่อนไฮไลต์'}</button>`:''}${isImg?`<button onclick="docCheckZoom()" title="สลับ พอดีกล่อง / เต็มความกว้าง">${_docCheck.zoom?'⤡ ย่อพอดีกล่อง':'🔍 ขยาย'}</button>`:''}<a href="${url}" target="_blank" rel="noopener">เปิดเต็ม ↗</a></div>
+      <div class="dcd-fh"><span>${a.kind==='capture'?'🖥':a.kind==='paste'?'📋':'📎'} ${e(a.name||'file')}</span>${(isImg&&(_docPre.hlBusy||{})[a.id])?'<em style="flex:none;font-style:normal;font-size:11px;font-weight:600;color:#7A8094">⏳ กำลังเตรียมไฮไลต์…</em>':''}${(isImg&&_hlHas(a.id))?`<button onclick="docCheckHlToggle()" title="แสดง / ซ่อน กรอบสีรอบคำที่ตรงกับในระบบ">${_docCheck.hlOff?'◯ แสดงไฮไลต์':'◉ ซ่อนไฮไลต์'}</button>`:''}${isImg?`<button onclick="docCheckZoom()" title="สลับ พอดีกล่อง / เต็มความกว้าง">${_docCheck.zoom?'⤡ ย่อพอดีกล่อง':'🔍 ขยาย'}</button>`:''}<a href="${url}" target="_blank" rel="noopener">เปิดเต็ม ↗</a></div>
       ${isImg?`<div class="dcd-img${_docCheck.zoom?' zoom':''}"><span class="dcd-imw" data-att="${e(a.id)}"><img src="${url}" onclick="docCheckZoom()" onload="_docHlDraw()" title="กดเพื่อขยาย / ย่อ"></span></div>`:isPdf?`<iframe src="${url}" style="width:100%;height:640px;border:none"></iframe>`:`<div style="padding:24px;text-align:center;font-size:12px;color:#7A8094">📄 ${e(a.name||'file')} — <a href="${url}" target="_blank">เปิด</a></div>`}
     </div>`; }).join('') : `<div class="dcd-nofile">ยังไม่มีเอกสารแนบ<br><span style="font-size:11px">แนบได้ในหน้า New Booking (แก้ไข booking นี้)</span></div>`;
   // ── Pre-Check (OCR) state for this booking ──
