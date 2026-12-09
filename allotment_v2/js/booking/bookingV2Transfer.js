@@ -216,42 +216,91 @@ function bookingV2TransferDay(retry){
       }
     },err=>{
       e.busy=false;e.error=err.message||'Transfers could not be loaded';
-      const host=document.getElementById('transfer-day-body');
-      if(host&&bookingV2Tab2ActiveDate()===date)host.innerHTML=`<p role="alert">${bookingV2TransferEsc(e.error)}</p><button type="button" class="bkv2-nb-btn" onclick="bookingV2TransferRetry()">Retry transfers</button>`;
+       if(_bkV2.tab==='bytrip'&&!_bkV2.newBooking&&!_bkV2.detailId&&bookingV2Tab2ActiveDate()===date){
+         if(typeof bookingV2RedrawAfterLoad==='function')bookingV2RedrawAfterLoad(()=>bookingV2Tab2ActiveDate()===date);
+         else bookingV2RenderKeep();
+       }
     });
   }
-  if(!_bkV2CityTourOnly&&_bkV2.boatAssignMode)return '';
-  const esc=bookingV2TransferEsc;
-  const heading='<h3>Transfer only · road journeys (not included in boat totals)</h3>';
-  if(!e.data)return `<section class="bkv2-nb-sec">${heading}<div id="transfer-day-body">${e.error?`<p role="alert">${esc(e.error)}</p><button class="bkv2-nb-btn" onclick="bookingV2TransferRetry()">Retry transfers</button>`:'Loading transfers…'}</div></section>`;
-  const query=String(_bkV2.search||'').toLowerCase(),route=_bkV2.filterRoute;
-  const rows=(e.data.bookings||[]).flatMap(b=>b.trips.filter(t=>t.service_date===date).map(t=>({b,t})))
-    .filter(({b,t})=>(typeof laRouteIdOk!=='function'||laRouteIdOk(t.route_id))&&(!route||t.route_id===route))
-    .filter(({b,t})=>!query||[b.code,b.voucher_ref,b.lead_pax,t.transfer?.pickup,t.transfer?.dropoff].join(' ').toLowerCase().includes(query))
-    .sort((a,b)=>String(a.t.pickup_time||'').localeCompare(String(b.t.pickup_time||'')));
-  return `<section class="bkv2-nb-sec">${heading}<div id="transfer-day-body">
-    ${e.error?`<p role="alert">${esc(e.error)} · Showing the last loaded data.</p><button class="bkv2-nb-btn" onclick="bookingV2TransferRetry()">Retry transfers</button>`:''}
-    <p class="meta">${e.busy?'Refreshing… ':''}${e.data.journeys} confirmed/completed journeys · ${e.data.pax} passenger journeys</p>
-    <div style="overflow:auto"><table class="bkv2-table" style="width:100%;text-align:left">
-    <thead><tr><th>Time</th><th>Booking / guest</th><th>Pickup → drop-off</th><th>Pax</th><th>Status</th><th>Vehicle / dispatch</th></tr></thead>
-    <tbody>${rows.map(({b,t})=>{
-      const id=b.external_id||b.id,part=t.operations?.van_parts?.[0],group=part?.group;
-      const van=(e.data.vans||[]).find(v=>v.id===group?.van_id),vd=(e.data.van_days||[]).find(v=>v.van_id===van?.id);
-      const dispatch=_bkV2.vanAssignMode&&!['cancelled','rejected','quote','draft','completed'].includes(b.status);
-      return `<tr style="${['cancelled','rejected'].includes(b.status)?'opacity:.5;text-decoration:line-through':''}">
-        <td>${esc(t.pickup_text||t.pickup_time||'—')}</td>
-        <td><button type="button" class="bkv2-nb-btn" onclick="bookingV2OpenDetail(decodeURIComponent('${bookingV2TransferArg(id)}'))">${esc(b.code||id)}</button><br>${esc(b.lead_pax)}</td>
-        <td>${esc(t.transfer?.pickup)} → ${esc(t.transfer?.dropoff)}<br><span class="meta">${esc(t.transfer?.service)} · ${esc(t.transfer?.flight_number)}</span></td>
-        <td>${t.pax_total}</td><td>${esc(b.status)}</td>
-        <td>${dispatch?`<select class="bkv2-nb-input" aria-label="Assign vehicle to journey" onchange="bookingV2TransferAssign('${esc(date)}',decodeURIComponent('${bookingV2TransferArg(t.id)}'),this.value)">
-          <option value="">${van?esc(van.name)+' · change vehicle':'Unassigned · choose vehicle'}</option>
-          ${group?.van_id?'<option value="__clear__">Clear vehicle assignment</option>':''}
-          ${(e.data.vans||[]).filter(v=>(e.data.vehicle_pool||[]).some(p=>p.van_id===v.id&&p.usable&&p.route_ids.includes(t.route_id))).map(v=>`<option value="${esc(v.id)}">${esc(v.name)} · ${v.capacity} seats</option>`).join('')}
-          ${t.transfer?.service==='shared'?(e.data.groups||[]).filter(g=>g.route_id===t.route_id&&g.zone===t.zone&&g.id!==group?.id).map(g=>`<option value="group:${esc(g.id)}">Join shared run ${g.number}</option>`).join(''):''}</select>`:esc(van?.name||'Unassigned')}
-          ${van?`<div class="meta">${esc(vd?.driver||van.driver||'')} ${esc(vd?.driver_phone||van.driver_phone||'')}</div>`:''}
-          ${dispatch&&!(e.data.vehicle_pool||[]).some(p=>p.usable&&p.route_ids.includes(t.route_id))?'<div class="meta">No vehicles scheduled for this programme/date. Set them in Transfer Fleet.</div>':''}
-          ${group?'<span class="meta">Driver job order available in Van Jobs.</span>':''}</td></tr>`;
-    }).join('')||'<tr><td colspan="6">No transfer-only journeys match this date/filter.</td></tr>'}</tbody></table></div></div></section>`;
+   return e;
+}
+function bookingV2TransferGroups(date,filters){
+  const e=bookingV2TransferDay(),groups={};
+  if(_bkV2.boatAssignMode||!e?.data)return groups;
+  (e.data.bookings||[]).forEach(b=>{
+    const bk=SB_BOOKINGS.find(x=>x.opsId===b.id);
+    if(!bk)return;
+    (b.trips||[]).filter(t=>t.service_date===date).forEach(t=>{
+      const route=ROUTES.find(r=>r.id===t.route_id);
+      if(typeof laRouteIdOk==='function'&&!laRouteIdOk(t.route_id))return;
+      if(filters.pierF!=='all'&&route?.pier!==filters.pierF)return;
+      if(filters.famF&&bookingV2RouteFamily(t.route_id)?.id!==filters.famF)return;
+      if(filters.routeF&&t.route_id!==filters.routeF)return;
+      if(filters.sales&&typeof bookingV2SalesRowOk==='function'&&!bookingV2SalesRowOk({bk}))return;
+      if(!filters.hit({bk}))return;
+      (groups[t.route_id]||(groups[t.route_id]=[])).push({b,bk,t});
+    });
+  });
+  return groups;
+}
+// Use the existing By-trip bands, columns and scroll container, not a second day table.
+// Dispatch always addresses a stable trip ID, never booking+date.
+function bookingV2TransferTripGroup(date,rid,rows,{vanMode,rcMode,agencyTh,zoneTh,compare}){
+  const esc=bookingV2TransferEsc,e=bookingV2TransferDay.cache[date],data=e.data;
+  const route=ROUTES.find(r=>r.id===rid),color=bookingV2RouteFamily(rid)?.color||'#1683C7';
+  const cols=18-(vanMode?3:0)+(rcMode?1:0),dash='<span class="t2-dim">—</span>';
+  const live=r=>!['cancelled','rejected','cancelled_weather'].includes(r.b.status);
+  const px=(r,k)=>bookingV2PaxTot(r.t.pax||{},k);
+  const total=(list,k)=>list.filter(live).reduce((s,r)=>s+px(r,k),0);
+  const pax=list=>list.filter(live).reduce((s,r)=>s+(r.t.pax_total||0),0);
+  const vehicle=(r)=>{
+    const {b,t}=r,group=t.operations?.van_parts?.[0]?.group;
+    const van=(data.vans||[]).find(v=>v.id===group?.van_id);
+    if(!vanMode||!live(r)||['quote','draft','completed'].includes(b.status))return esc(van?.name||'Unassigned');
+    return `<select class="bkv2-nb-input" style="width:100%;min-width:0" aria-label="Assign vehicle to journey" onchange="bookingV2TransferAssign('${esc(date)}',decodeURIComponent('${bookingV2TransferArg(t.id)}'),this.value)">
+      <option value="">${van?esc(van.name)+' · change vehicle':'Unassigned · choose vehicle'}</option>
+      ${group?.van_id?'<option value="__clear__">Clear vehicle assignment</option>':''}
+      ${(data.vans||[]).filter(v=>(data.vehicle_pool||[]).some(p=>p.van_id===v.id&&p.usable&&p.route_ids.includes(rid))).map(v=>`<option value="${esc(v.id)}">${esc(v.name)} · ${v.capacity} seats</option>`).join('')}
+      ${t.transfer?.service==='shared'?(data.groups||[]).filter(g=>g.route_id===rid&&g.zone===t.zone&&g.id!==group?.id).map(g=>`<option value="group:${esc(g.id)}">Join shared run ${g.number}</option>`).join(''):''}</select>`;
+  };
+  let body=`<tr class="t2-pband" style="--pc:${esc(color)}"><td colspan="3" class="pl"><div class="pw"><span class="pd"></span><span class="pn">${esc(route?.name||rid)}</span><span class="pt">Transfer only</span></div></td>
+    ${['ad','chd','inf','foc'].map(k=>`<td class="pp">${total(rows,k)}</td>`).join('')}<td colspan="${cols-7}" class="pr"><div class="pw">${pax(rows)} pax · ${rows.length} journeys</div></td></tr>`;
+  const zones=[...new Set(rows.map(r=>r.t.zone||'PK'))];
+  zones.forEach(zone=>{
+    const list=rows.filter(r=>(r.t.zone||'PK')===zone);
+    body+=`<tr class="t2-zband"><td colspan="${cols}" style="--zc:${bookingV2ZoneColor(zone)}"><div class="zw"><span class="zkind">Zone</span><span class="znm">${esc(laZoneLabel(zone))}</span><span class="zsub">${list.length} journeys · ${pax(list)} pax</span></div></td></tr>`;
+    const runs=new Map();
+    list.sort((a,b)=>(compare?compare(a,b):0)||String(a.t.pickup_time||'').localeCompare(String(b.t.pickup_time||''))).forEach(r=>{
+      const key=r.t.operations?.van_parts?.[0]?.group?.id||'';
+      if(!runs.has(key))runs.set(key,[]);
+      runs.get(key).push(r);
+    });
+    runs.forEach((members,key)=>{
+      const group=members[0].t.operations?.van_parts?.[0]?.group;
+      const van=(data.vans||[]).find(v=>v.id===group?.van_id);
+      const vd=(data.van_days||[]).find(v=>v.van_id===van?.id);
+      body+=`<tr class="${key?'vgb '+(van?'on':'off'):'t2-unhd'}"><td colspan="${cols}"><b>${group?'Group '+esc(group.number)+' · '+esc(van?.name||'Unassigned vehicle'):'Unassigned'}</b> · ${members.length} journeys · ${pax(members)} pax ${van?' · '+esc(vd?.driver||van.driver||'')+' '+esc(vd?.driver_phone||van.driver_phone||''):''}</td></tr>`;
+      members.forEach(r=>{
+        const {b,bk,t}=r,id=b.external_id||b.id,open=`bookingV2OpenDetail(decodeURIComponent('${bookingV2TransferArg(id)}'))`;
+        const agent=SB_AGENTS.find(a=>a.id===bk.agentId);
+        const td=(value,cls='')=>`<td class="${cls}">${value||dash}</td>`;
+        body+=`<tr class="t2-row t2-transfer-row" data-trip-id="${esc(t.id)}" data-rid="${esc(rid)}"${live(r)?'':' style="opacity:.5;text-decoration:line-through"'}>
+          ${td(`<button class="bkv2-nb-btn" onclick="${open}">${esc(b.voucher_ref||b.code||id)}</button>`,'t2-vc')}
+          ${td(esc(agent?.name||bk.agentName),'t2-ag')}${td(`<span class="t2-lead">${esc(b.lead_pax)}</span><div class="meta">${esc(t.transfer?.service)} · ${esc(b.status)}</div>`,'t2-cu')}
+          ${['ad','chd','inf','foc'].map(k=>td(String(px(r,k)),'t2-c t2-mono')).join('')}
+          ${td(esc(t.pickup_text||t.pickup_time))}${vanMode?td(vehicle(r),'t2-c'):''}
+          ${td(esc(t.transfer?.pickup),'t2-pk')}${td(esc(bk.roomNumber),'t2-c')}${td(esc(laZoneLabel(zone)))}
+          ${td(esc(t.transfer?.dropoff))}${vanMode?'':td('')}
+          ${td(esc([t.transfer?.flight_number,t.transfer?.notes].filter(Boolean).join(' · ')),'t2-req')}
+          ${vanMode?'':td(esc(bk.paymentStatus))+td(esc(t.subtotal?.toLocaleString?.()??''),'t2-r')+td(`<button class="bkv2-nb-btn" onclick="${open}">VC</button>`,'t2-c')}
+          ${td(vanMode?dash:vehicle(r))}${rcMode?td('','t2-c'):''}</tr>`;
+      });
+    });
+  });
+  const widths=[104,196,210,40,46,42,46,104,...(vanMode?[150]:[]),172,50,96,148,...(vanMode?[]:[74]),128,...(vanMode?[]:[86,94,48]),96,...(rcMode?[106]:[])];
+  return `<div class="t2-trip t2-trip-variant t2-transfer-group" style="--fam:${esc(color)}"><div class="t2-listcard"><div class="t2-tblscroll"><table class="t2-mtbl t2-fixed${vanMode?' t2-van':''}">
+    <colgroup>${widths.map(w=>`<col style="width:${w}px">`).join('')}</colgroup>
+    <thead><tr><th>Voucher</th>${agencyTh}<th>Customer (lead)</th><th>AD</th><th>CHD</th><th>INF</th><th>FOC</th><th>Time</th>${vanMode?'<th>Group / vehicle</th>':''}<th>Pickup</th><th>Room</th>${zoneTh}<th>Send back</th>${vanMode?'':'<th>Add-on</th>'}<th>Special request</th>${vanMode?'':'<th>Pay</th><th>Total</th><th></th>'}<th>${vanMode?'':'Vehicle'}</th>${rcMode?'<th>Re-confirm</th>':''}</tr></thead><tbody>${body}</tbody></table></div></div></div>`;
 }
 function bookingV2TransferRetry(){
   const cache=bookingV2TransferDay.cache||{};delete cache[bookingV2Tab2ActiveDate()];bookingV2RenderKeep();

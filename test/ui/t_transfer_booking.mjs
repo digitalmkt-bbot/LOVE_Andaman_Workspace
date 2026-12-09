@@ -69,6 +69,7 @@ try{
   // Regression: labels must not wrap controls, and long options/native date inputs must fit every grid track.
   for(const width of [1502,1024,768,390,320]){
     await page.setViewportSize({width,height:1000});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const layout=await page.evaluate(()=>{
       const form=document.querySelector('.bkv2-transfer-form'),bounds=form.getBoundingClientRect();
       const problems=[];
@@ -117,11 +118,35 @@ try{
   const assignments=page.getByLabel('Assign vehicle to journey',{exact:true});
   await assignments.first().waitFor({timeout:30000});
   assert.equal(await assignments.count(),2);
+  const transferGroup=page.locator('.t2-wrap > .t2-transfer-group');
+  assert.equal(await transferGroup.count(),1,'transfer programme belongs inside the existing By-trip workspace');
+  assert.equal(await transferGroup.locator('.t2-pband').count(),1);
+  assert.equal(await transferGroup.locator('.t2-zband').count(),1);
+  assert.equal(await transferGroup.locator('.t2-transfer-row').count(),2,'same-day journeys keep distinct rows');
+  assert.equal(await page.locator('#transfer-day-body').count(),0,'no separate transfer table beneath the workspace');
+  const checkColumns=async()=>{
+    assert.deepEqual(await transferGroup.locator('table').evaluate(table=>{
+      const n=table.querySelectorAll('thead th').length;
+      return Array.from(table.querySelectorAll('tbody tr')).map(tr=>Array.from(tr.cells).reduce((s,td)=>s+td.colSpan,0)).filter(count=>count!==n);
+    }),[],'transfer bands and rows align with the existing columns');
+  };
+  await checkColumns();
+  await page.evaluate(()=>{_bkV2.vanAssignMode=false;bookingV2Render();});
+  await checkColumns();
+  await page.evaluate(()=>{_bkV2T2Q='not-a-matching-transfer';bookingV2Render();});
+  assert.equal(await page.locator('.t2-transfer-group').count(),0,'shared search filters the transfer group');
+  await page.evaluate(()=>{_bkV2T2Q='';_bkV2T2Family='similan';bookingV2Render();});
+  assert.equal(await page.locator('.t2-transfer-group').count(),0,'unrelated programme family hides transfers');
+  await page.evaluate(()=>{_bkV2T2Family='transfer';bookingV2Render();});
+  assert.equal(await transferGroup.count(),1,'transfer family uses the same programme filter');
+  await page.evaluate(()=>{_bkV2T2Family='';_bkV2.vanAssignMode=true;bookingV2Render();});
   await assignments.first().selectOption(van.id);
   await page.waitForFunction(()=>Object.values(bookingV2TransferDay.cache||{}).some(e=>e.data?.bookings?.some(b=>b.trips.some(t=>t.operations?.van_parts?.[0]?.group?.van_id))),null,{timeout:20000});
   const server=await api('GET','/v1/bookings/'+bk.opsId);
   assert.equal(server.trips[0].operations.van_parts[0].group.van_id,van.id);
   assert.equal(server.trips[1].operations.van_parts[0].group,null);
+  await transferGroup.locator('.vgb.on').waitFor({timeout:20000});
+  assert.equal(await transferGroup.locator('.t2-unhd').count(),1,'return journey remains in its own unassigned group');
   const group=server.trips[0].operations.van_parts[0].group.id;
   const sheet=await api('GET',`/operations/van-jobs/${day}/${group}`);
   const sheetHtml=await page.evaluate(({day,sheet})=>laOps.vanJobs.sheet.html(day,sheet,null),{day,sheet});
@@ -130,7 +155,7 @@ try{
   assert.match(sheetHtml,/Hotel UI/);
   assert.doesNotMatch(sheetHtml,/รับจากโรงแรม → ส่งท่าเรือ/);
   await page.evaluate(()=>{_bkV2.boatAssignMode=true;bookingV2Render();});
-  assert.equal(await page.locator('#transfer-day-body').count(),0,'transfer rows are excluded from Boat Assign');
+  assert.equal(await page.locator('.t2-transfer-group').count(),0,'transfer rows are excluded from Boat Assign');
   await page.evaluate(day=>{_bkV2.boatAssignMode=false;_bkV2.tab='all';_bkV2.month=day.slice(0,7);bookingV2Render();},day);
   await page.getByText('Transfer only · 2 journey(s)',{exact:true}).waitFor({timeout:20000});
   assert.deepEqual(errors.filter(e=>!/laVue|Failed to fetch/i.test(e)),[]);

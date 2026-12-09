@@ -112,6 +112,8 @@ function bookingV2RenderTab2(){
   const famF = _bkV2T2Family || '';
   const routeF = _bkV2.filterRoute;
   const rowsPier = rows.filter(r=>{ if(pierF==='all') return true; const rt=ROUTES.find(x=>x.id===r.routeId); return rt?.pier===pierF; });
+  const transferCandidates = typeof bookingV2TransferGroups==='function'
+    ? bookingV2TransferGroups(date,{pierF,famF:'',routeF:'',hit:()=>true,sales:false}) : {};
   /* §btCxlTrip (2026-10-28) · owner "Early 05.30 ถูกตี CXL จำนวนไม่น่าจะต้องเอามานับ และ Notice น่าจะต้องแยกออกมาจากไม่ใส่เรือ"
      ทริปที่ตี CXL จากแท็บ Cancellations อยู่ใน SB_WEATHER_CLOSURES · ใบจองยังสถานะปกติจนกว่าจะเคลียร์ (คืนเงิน/ย้ายวัน/Partner)
      การ์ด Programmes เดิมดูแค่ bookingV2IsRouteOpenOn จึงนับคนของรอบที่ยกเลิกเข้ายอดโปรแกรม/ยอดวัน และขึ้น "ไม่จำกัด" เพราะไม่มีเรือ
@@ -134,6 +136,7 @@ function bookingV2RenderTab2(){
   const _lockFamIds = (typeof SB_SEAT_LOCKS!=='undefined') ? SB_SEAT_LOCKS.filter(l=>l.status==='active' && bookingV2LocksFor(l.routeId,date).includes(l)).map(l=>bookingV2RouteFamily(l.routeId)?.id) : [];
   const famOpts = (window._BKV2_FAMILIES || []).filter(f =>
     rowsPier.some(r=>bookingV2RouteFamily(r.routeId)?.id===f.id) ||
+    Object.keys(transferCandidates).some(rid=>bookingV2RouteFamily(rid)?.id===f.id) ||
     (typeof ROUTES!=='undefined' && ROUTES.some(r=>bookingV2RouteFamily(r.id)?.id===f.id && (bookingV2LocksFor(r.id,date).length>0 || _btHoldsOf(r.id).length>0) && (pierF==='all'||r.pier===pierF)))
   );
   /* §btHead · คำค้นกรองตรงนี้จุดเดียว · voucher / ชื่อ / เบอร์ / โรงแรม / เอเยนต์ */
@@ -141,9 +144,10 @@ function bookingV2RenderTab2(){
   const _btHit = r => {
     if(!_btQ) return true;
     const b=r.bk||{}; const ag=(typeof sbGetAgent==='function')?(sbGetAgentFor(b)||{}):{};
-    const hay=[b.voucherRef,b.code,b.id,(/^b2c_/.test(b.id||'')&&typeof bookingV2DisplayCode==='function')?bookingV2DisplayCode(b):'',b.leadPax,b.customerName,b.phone,b.customerPhone,
+     const hay=[b.voucherRef,b.code,b.id,(/^b2c_/.test(b.id||'')&&typeof bookingV2DisplayCode==='function')?bookingV2DisplayCode(b):'',b.leadPax,b.customerName,b.phone,b.leadPhone,b.customerPhone,
                b.hotelName,b.pickupHotelName,b.pickupArea,ag.name,ag.code]
       .concat((b.altPickups||[]).map(a=>a&&a.place))
+      .concat((b.bookingType==='transfer_only'?b.trips||[]:[]).flatMap(t=>[t.transfer?.pickup,t.transfer?.dropoff,t.transfer?.flight_number]))
       .filter(Boolean).join(' ').toLowerCase();
     return hay.indexOf(_btQ)>=0;
   };
@@ -894,7 +898,12 @@ function bookingV2RenderTab2(){
       </div>
     </div>`;
 
-  const emptyMain = (routeIds.length === 0);
+  // Road journeys are another programme group in the same scroll/table workspace.
+  // Keep them out of the marine summaries and use trip IDs for dispatch (same-day returns).
+  const transferGroups = typeof bookingV2TransferGroups==='function'
+    ? bookingV2TransferGroups(date,{pierF,famF,routeF,hit:_btHit,sales:_sv}) : {};
+  const transferRouteIds = Object.keys(transferGroups);
+  const emptyMain = (routeIds.length === 0 && transferRouteIds.length === 0);
 
   let _prevFam = null;
   const _btVanParts = [];   /* §btVanCard · ชิ้นส่วนแถบรถของแต่ละทริป · เอาไปประกอบเป็นการ์ดบนหัว */
@@ -912,7 +921,9 @@ function bookingV2RenderTab2(){
       +'<span class="t2-depmt">'+esc((rt.times&&rt.times[0])||'')+(pr?' · '+esc(pr):'')+'</span>'
       +bts+'<span class="t2-depno">'+(bts?'วางเรือไว้แล้ว · ':'')+(_dayLoading?'กำลังโหลด booking…':'ยังไม่มี booking')+'</span></div>';
   };
-  const trips = routeIds.map(rid=>{
+  const trips = routeIds.concat(transferRouteIds.filter(rid=>!routeIds.includes(rid))).map(rid=>{
+    const transferBlock=transferGroups[rid]?bookingV2TransferTripGroup(date,rid,transferGroups[rid],{vanMode,rcMode,agencyTh,zoneTh,compare:_rowCmp}):'';
+    if(transferBlock&&!routeIds.includes(rid))return transferBlock;
     const grp = groups[rid] || [];
     // Per-boat color map for this route · shared by the row Boat chip + the summary cards (distinguish boats)
     const _baBoatsRoute = (typeof baBoatsForRoute==='function') ? baBoatsForRoute(date, rid) : [];
@@ -2396,7 +2407,7 @@ function bookingV2RenderTab2(){
               (ภาษาไกด์ / มื้ออาหาร / แพ้อาหาร / เรือหางยาว)
               รายละเอียดแยกรายลำดูได้ที่ Boat Operation และใบงานไกด์ */''}
         </div>
-      </div>`;
+      </div>` + transferBlock;
   }).join('');
 
   /* ══ §btVanCard · ประกอบการ์ด VANS ════════════════════════════════════════
@@ -2442,7 +2453,10 @@ function bookingV2RenderTab2(){
   /* §btGap · สีของหัวต้องคุมทั้งหน้า ไม่ใช่แค่แถบหัว · ตั้งตัวแปรที่กรอบนอกสุด
      แล้วทั้งหัวและพื้นหลังใต้ตารางใช้ค่าเดียวกัน เปลี่ยนโปรแกรมก็เปลี่ยนพร้อมกันทั้งหน้า */
   const _hdr = vanMode ? header.replace('<!--BTVANCARD-->', _btVanCard) : header;
-  return style + `<div class="t2-shell${_btCol?'':' bt-snow'}" style="--btband:${_btBand};--btbandb:${_btBandB}"><div class="t2-main">${_hdr}${mainBody}${(emptyMain?_btOther:'')}</div></div>`;
+  const transferState=typeof bookingV2TransferDay==='function'?bookingV2TransferDay.cache?.[date]:null;
+  const transferNotice=transferState?.error?`<div role="alert" id="transfer-day-status">${esc(transferState.error)} <button class="bkv2-nb-btn" onclick="bookingV2TransferRetry()">Retry transfers</button></div>`:
+    transferState?.busy&&!transferState.data?'<div id="transfer-day-status" class="meta">Loading transfers…</div>':'';
+  return style + `<div class="t2-shell${_btCol?'':' bt-snow'}" style="--btband:${_btBand};--btbandb:${_btBandB}"><div class="t2-main">${_hdr}${transferNotice}${mainBody}${(emptyMain?_btOther:'')}</div></div>`;
 }
 
 /* §salesDim (2026-11-28) · owner: "ให้เห็นเป็น ซีดเลยดีกว่าไหม เซลล์จะได้โฟกัสของตัวเอง"

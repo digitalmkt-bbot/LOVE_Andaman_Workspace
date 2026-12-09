@@ -15,6 +15,26 @@ function load(){
   };
   ctx.window=ctx;vm.createContext(ctx);vm.runInContext(source,ctx);return ctx;
 }
+test('By-trip transfer groups share filters and retain each stable journey identity',()=>{
+  const c=load(),bk={id:'b1',opsId:'s1',bookingType:'transfer_only'};
+  const trips=[{id:'out',route_id:'transfer',service_date:'2026-12-12'},{id:'back',route_id:'transfer',service_date:'2026-12-12'}];
+  c.SB_BOOKINGS=[bk];c.ROUTES=[{id:'transfer',pier:'panwa'}];c._bkV2.boatAssignMode=false;
+  c.bookingV2TransferDay=()=>({data:{bookings:[{id:'s1',trips}]}});
+  c.bookingV2RouteFamily=()=>({id:'transfer'});
+  c.laRouteIdOk=()=>true;c.bookingV2SalesRowOk=()=>true;
+  const filters={pierF:'all',famF:'',routeF:'',hit:()=>true,sales:false};
+  assert.deepEqual(plain(c.bookingV2TransferGroups('2026-12-12',filters).transfer.map(r=>r.t.id)),['out','back']);
+  for(const override of [{pierF:'tublamu'},{famF:'similan'},{routeF:'tour'},{hit:()=>false}]){
+    assert.deepEqual(plain(c.bookingV2TransferGroups('2026-12-12',{...filters,...override})),{});
+  }
+  c.bookingV2SalesRowOk=()=>false;
+  assert.deepEqual(plain(c.bookingV2TransferGroups('2026-12-12',{...filters,sales:true})),{});
+  assert.deepEqual(plain(c.bookingV2TransferGroups('2026-12-13',filters)),{});
+  c._bkV2.boatAssignMode=true;
+  assert.deepEqual(plain(c.bookingV2TransferGroups('2026-12-12',filters)),{});
+  c._bkV2.boatAssignMode=false;c.laRouteIdOk=()=>false;
+  assert.deepEqual(plain(c.bookingV2TransferGroups('2026-12-12',filters)),{});
+});
 test('booking type switch retains both service drafts and the shared customer',()=>{
   const c=load();
   c.bookingV2SetBookingType('transfer_only');

@@ -12,7 +12,10 @@ Backend worktree: `D:/opencode-worktrees/transfer-backend`.
 5. Enter the agreed THB total for all journeys; optionally enter driver collection instructions. Save draft or confirm.
 6. Use the ordinary detail screen: edit, reschedule, cancellation, restoration, attachments, history, agent/guest voucher, PNG/PDF/print.
    The transfer voucher has journey locations, not a boat/park manifest. Guest copy hides the billing total.
-7. Main By trip date shows a **Transfer only** section. In Van Assign, select a server-approved vehicle for each independent journey.
+7. Main By trip date shows transfer programmes as another group **inside the existing table workspace**,
+   using the same programme/zone/van bands and column widths (not a separate transfer table below it).
+   Search, programme family, route, pier and sales filters also apply to these groups.
+   In Van Assign, select a server-approved vehicle for each independent journey.
    Private journeys get their own run; shared journeys can join a compatible run. Schedule vehicles/drivers in Transfer Fleet first.
 8. Van Jobs prints each journey's destination (not a return-to-pier instruction). Normal accounting uses the same booking ID.
 
