@@ -888,7 +888,7 @@ function bookingV2RenderTab2(){
         ${_isToday?'<span class="bt-today">TODAY</span>':`<button class="bt-today gh" onclick="bookingV2Tab2Today()">Go to today</button>`}
         <button class="bt-arw" onclick="bookingV2Tab2DateShift(1)" title="Next day">&rsaquo;</button>
         ${_dayLoading?'<span class="bt-dayload" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#1683C7;background:#E6F1FB;border-radius:10px;padding:3px 10px">กำลังโหลดข้อมูลวันนี้…</span>':''}
-        ${(typeof bookingV2B2CHeadChip==='function')?bookingV2B2CHeadChip():''}
+        ${(!_bkV2CityTourOnly && typeof bookingV2B2CHeadChip==='function')?bookingV2B2CHeadChip():'' /* §trNoB2C · owner 2026-12-09: no B2C changes chip on the Transfer / City Tour page */}
         <span class="bt-brand${(!_btSelFam&&_bkV2CityTourOnly)?' bt-brand-tr':''}">${_btSelFam?esc(_btSelFam.name):(_bkV2CityTourOnly?'<span class="bt-brand-main">LOVE ANDAMAN<span class="bt-brand-dot"> ·</span></span><span class="bt-brand-sub">TRANSFER</span>':'LOVE ANDAMAN')}</span>
       </div>
       <div class="bt-hgrid${_bkV2CityTourOnly?' bt-hgrid-noboat':''}">
