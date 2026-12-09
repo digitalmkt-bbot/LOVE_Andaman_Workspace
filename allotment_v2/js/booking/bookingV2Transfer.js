@@ -50,19 +50,28 @@ function bookingV2TransferAgentField(d){
   const cur=list.find(a=>a.id===d.agentId);
   const typed=d._agentTyped!=null?d._agentTyped:bookingV2TransferAgentLabel(cur);
   const miss=!d.agentId&&String(typed||'').trim();
-  return `<div class="bkv2-nb-field"><label class="bkv2-nb-label" for="bktr-agent">Agent *</label>`
-    +`<input id="bktr-agent" class="bkv2-nb-input" type="text" list="bktr-agent-list" autocomplete="off" placeholder="Type code, name or market…" value="${esc(typed)}" onchange="bookingV2TransferAgentPick(this.value)">`
-    +`<datalist id="bktr-agent-list">${list.map(a=>`<option value="${esc(bookingV2TransferAgentLabel(a))}" label="${esc(a.market||'')}"></option>`).join('')}</datalist>`
+  /* §trAgentDD · the same white agent picker as Normal booking (recent, top, all agents · arrows + Enter), not the browser's own list */
+  return `<div class="bkv2-nb-field"><label class="bkv2-nb-label" for="bkv2-agent-input">Agent *</label>`
+    +`<div class="bkv2-nb-ddwrap"><input id="bkv2-agent-input" class="bkv2-nb-input" type="text" autocomplete="off" placeholder="Type code, name or market…" value="${esc(typed)}"`
+    +` oninput="bookingV2AgentDDFilter(this.value)" onfocus="bookingV2AgentDDShow()" onkeydown="bookingV2AgentDDKey(event)" onchange="bookingV2TransferAgentPick(this.value)">`
+    +`<div class="bkv2-nb-dd bktr-agent-dd" id="bkv2-agent-dd"></div></div>`
     +(miss?'<span class="meta" style="color:#B42318">No agent matches. Pick one from the list.</span>':'')+`</div>`;
 }
 function bookingV2TransferAgentPick(value){
+  /* re-render removes the focused input, its blur fires onchange again: ignore that nested call */
+  if(bookingV2TransferAgentPick._busy) return;
   const d=_bkV2.newBooking; if(!d || d._savingTransfer) return;
   const v=String(value||'').trim(), low=v.toLowerCase();
   const list=(SB_AGENTS||[]).filter(a=>a.active!==false||a.id===d.agentId);
-  let hit=list.find(a=>bookingV2TransferAgentLabel(a).toLowerCase()===low)||list.find(a=>String(a.code||'').toLowerCase()===low);
+  const mk=a=>(typeof SB_MARKETS!=='undefined'&&SB_MARKETS.find(m=>m.id===a.market)?.name)||a.market||'';
+  const nz=x=>String(x||'').replace(/\s+/g,' ').trim().toLowerCase();
+  let hit=list.find(a=>nz(bookingV2TransferAgentLabel(a))===nz(v)||nz(`[${mk(a)}] ${a.code} · ${a.name}`)===nz(v)||nz(a.code)===nz(v)||nz(a.name)===nz(v));
   if(!hit&&low){ const m=list.filter(a=>(bookingV2TransferAgentLabel(a)+' '+(a.market||'')).toLowerCase().includes(low)); if(m.length===1) hit=m[0]; }
+  if(typeof bookingV2AgentDDHide==='function') bookingV2AgentDDHide();
   d.agentId=hit?hit.id:''; d._agentTyped=hit?null:v;
-  bookingV2Render();
+  bookingV2TransferAgentPick._busy=true;
+  try{ const f=document.activeElement; if(f&&f.id==='bkv2-agent-input') f.blur(); bookingV2Render(); }
+  finally{ bookingV2TransferAgentPick._busy=false; }
 }
 function bookingV2TransferPreset(t){
   return bookingV2TransferLoadProgrammes.data?.find(r=>r.route_id===t.routeId)?.preset||null;

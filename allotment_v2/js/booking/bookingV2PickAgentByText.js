@@ -1,5 +1,6 @@
 function bookingV2PickAgentByText(txt){
   if(!_bkV2.newBooking) return;
+  if(_bkV2.newBooking.bookingType==='transfer_only' && typeof bookingV2TransferAgentPick==='function') return bookingV2TransferAgentPick(txt);   /* §trAgentDD */
   const d = _bkV2.newBooking;
   const prevAgentId = d.agentId;
   const trimmed = String(txt||'').trim();
