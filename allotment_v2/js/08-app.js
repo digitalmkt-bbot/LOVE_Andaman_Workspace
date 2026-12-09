@@ -53212,7 +53212,28 @@ function _docPreCheckMatch(b, ocrText){
         dd+'/'+mo+'/'+Y, d+'/'+M+'/'+Y, mo+'/'+dd+'/'+Y, M+'/'+d+'/'+Y, dd+'.'+mo+'.'+Y);
     });
     var hit=cands.find(function(c){ return c && ocrN.indexOf(norm(c))>=0; });
-    out.date = hit ? {s:'match', ev:hit} : {s:'none'};
+    if(hit){ out.date={s:'match', ev:hit}; return; }
+    /* §dcDateNum (2026-12-09) · owner: "บางครั้งเขาชอบระบุเป็นตัวเลขทั้งหมดเลย" เช่น 10/12/26 · 10-12-2026 · 10.12.26 · 10/12/2569
+       อ่านวันที่ตัวเลขทุกจุดในเอกสาร ปี 2 หลัก = 20xx · ปี พ.ศ. ลบ 543 · อ่านแบบ วัน/เดือน ก่อน (แบบไทยและยุโรป) ตรง = "ตรง"
+       ถ้าตรงเฉพาะตอนอ่านแบบ เดือน/วัน (แบบอเมริกัน) = "อาจตรง" ให้คนตรวจดูเอง · และชื่อเดือนกับปี 2 หลัก หรือมีขีด/จุลภาคคั่น เช่น 10-Dec-26 · Dec 10, 2026 */
+    var isoSet={}; trips.forEach(function(t){ if(/^\d{4}-\d{2}-\d{2}$/.test(t.date||'')) isoSet[t.date]=1; });
+    var p2=function(n){ return (n<10?'0':'')+n; };
+    var yr=function(y){ y=+y; if(y<100) return [2000+y, 1957+y]; if(y>2400) return [y-543]; return [y]; };   /* 69 = พ.ศ. 2569 = 2026 */
+    var maybe=null, re=/(^|[^0-9])(\d{1,4})\s?[\/.\-]\s?(\d{1,2})\s?[\/.\-]\s?(\d{1,4})(?![0-9])/g, m;
+    while((m=re.exec(ocrN))){ re.lastIndex=m.index+m[0].length-(m[4].length);   /* ให้เลขท้ายเป็นตัวตั้งต้นรอบถัดไปได้ */
+      var a=m[2], c=m[4], mid=+m[3], raw=m[0].slice(m[1].length).replace(/\s/g,''), tries=[];
+      if(a.length===4){ yr(a).forEach(function(Y){ tries.push([Y,mid,+c,1]); }); }            /* ปี-เดือน-วัน */
+      else if(a.length<=2 && (c.length===2||c.length===4)){ yr(c).forEach(function(Y){ tries.push([Y,mid,+a,1]); tries.push([Y,+a,mid,0]); }); }   /* วัน/เดือน/ปี แล้วค่อย เดือน/วัน/ปี */
+      for(var i=0;i<tries.length;i++){ var t=tries[i]; if(t[1]<1||t[1]>12||t[2]<1||t[2]>31) continue;
+        if(isoSet[t[0]+'-'+p2(t[1])+'-'+p2(t[2])]){ if(t[3]){ out.date={s:'match', ev:raw}; return; } if(!maybe) maybe=raw; } }
+    }
+    var ocrD=ocrN.replace(/[,.\-\/]+/g,' ').replace(/(\d)(st|nd|rd|th)\b/g,'$1').replace(/\s+/g,' '), c2=[];
+    trips.forEach(function(t){ var mm=(t.date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!mm) return;
+      var Y=+mm[1], yy=mm[1].slice(2), D=+mm[3], mon=months[+mm[2]-1], mon3=mon.slice(0,3);
+      [mon,mon3].forEach(function(mo){ [String(D),mm[3]].forEach(function(d){ [String(Y),yy].forEach(function(y){ c2.push(d+' '+mo+' '+y, mo+' '+d+' '+y); }); }); }); });
+    var h2=c2.find(function(x){ return (' '+ocrD+' ').indexOf(' '+x+' ')>=0; });
+    if(h2){ out.date={s:'match', ev:h2}; return; }
+    out.date = maybe ? {s:'maybe', ev:maybe+' (ถ้าอ่านแบบ เดือน/วัน)'} : {s:'none'};
   })();
 
   // lead name (token-based · order-independent)
