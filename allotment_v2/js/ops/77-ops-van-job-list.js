@@ -85,7 +85,7 @@
       var local = (typeof SB_BOOKINGS !== 'undefined' ? SB_BOOKINGS : []).find(function(b){ return b && (b.opsId === r.booking_id || b.id === r.booking_id); });
       cxlBk[r.booking_id] = 1; cxlPax += (r.pax || 0);
       cxlList.push({ id: local ? local.id : r.booking_id, route: r.route_id || '', vc: r.voucher || r.code || r.booking_id || '-',
-                     agent: r.agent || '', pax: r.pax || 0, hotel: r.hotel || '', boat: r.boat_id || '' });
+                     agent: r.agent || '', pax: r.pax || 0, hotel: r.hotel || '', boat: r.boat_id || '', trip: r.trip_id || '' });
     });
     var cxlArr = { pax: cxlPax, bookings: Object.keys(cxlBk).length, list: cxlList };
     return { agg: agg, aggRet: aggRet, unTot: unTot, unByRoute: unByRoute, unRet: unRet, unRetList: unRetList,

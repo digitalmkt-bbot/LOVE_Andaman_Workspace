@@ -1200,6 +1200,16 @@
       }, function(e){ O.fail('Bill not updated', e); return null; });
   });
 
+  /* §vjCxlClr (2026-12-09) · what POST …/clear-arrangement really clears (server: clears the boat too, not only the van). The old
+     text said "เรือ เวลารับสุดท้าย และเช็คอินไม่ถูกแตะ", which was wrong: one text for both "ล้างออก" buttons */
+  function clearAskText(nm, date){
+    return 'ล้างการจัดรถ/เรือของ ' + nm + ' ออกจากวันที่ ' + date + ' ?\n\n'
+      + 'จะเอาออกทั้งหมดของวันนั้น:\n'
+      + '• เรือ (ออกจากเรือที่จัดไว้)\n'
+      + '• กลุ่มรถ / รถรับ-ส่ง และลำดับรับ\n'
+      + '• เวลารับสุดท้าย และเช็คอินรถ + เช็คอินหน้าท่า\n\n'
+      + 'ตัวใบจองและประวัติการยกเลิกไม่ถูกแตะ';
+  }
   // ckStrandClear (08-app.js): "ล้างรายการค้าง" / "ล้างการจัดรถ/เรือ" on a struck-through row. Server first; the dialogs are legacy's.
   //   moved to another day  → DELETE /operations/van-strands/{booking_id}/{service_date} (404 = nothing left on the server: fine)
   //   cancelled, still in a van → PATCH /operations/trip-ops/{trip_id} {van_parts: null} for the booking's trips of that day
@@ -1235,9 +1245,7 @@
     }
     // w4-f2: no local "nothing arranged" pre-check any more. The server decides what is left to clear (a final pickup time, a
     // return-van mark or a check-in record count too): 409 nothing_to_clear and 409 not_cancelled are shown as it words them.
-    if(!confirm('ล้างการจัดรถ/เรือของ ' + nm + ' ออกจากวันที่ ' + date + ' ?\n\n'
-      + 'จะล้างเฉพาะการจัดรถ (รถ/ลำดับรับ) · เรือ เวลารับสุดท้าย และเช็คอินไม่ถูกแตะ\n'
-      + 'ตัวใบจองและประวัติการยกเลิกไม่ถูกแตะ')) return;
+    if(!confirm(clearAskText(nm, date))) return;
     var trips = (Array.isArray(b.trips) ? b.trips : []).filter(function(t){ return t && t.opsTripId && (t.date || '') === date; });
     if(!trips.length){ O.fail('Van arrangement not cleared', new Error('This booking has no operation-backend trip on ' + date + ': reload the day')); return; }
     // POST /operations/trip-ops/{trip}/clear-arrangement (no body): one command per trip of that day clears the van parts, boat,
@@ -1256,6 +1264,30 @@
       O.fail('Van arrangement not cleared', e);   // 409 not_cancelled etc.: the server's message as it is
     });
   });
+
+  /* §vjCxlClr (2026-12-09) · "ล้างออก" on a row of Van Jobs' grey box "ยกเลิกแล้ว แต่ยังค้างบนเรือ/กลุ่ม" (cancelled_arranged).
+     The row carries the server's trip_id, so this clears that one trip with the same command as ckStrandClear's cancelled path
+     (POST /operations/trip-ops/{trip}/clear-arrangement), then reads the Van Jobs day again so the row leaves the box. */
+  window.ckCxlArrClear = function(tripId, bkId, date, label){
+    if(!tripId || !O.enabled()) return;
+    var nm = label || bkId || tripId;
+    if(!confirm(clearAskText(nm, date))) return;
+    return O.queue(function(){ return O.call('POST', '/operations/trip-ops/' + enc(tripId) + '/clear-arrangement'); }).then(function(){
+      O.wrote('trip-ops');
+      var V = O.vanJobs;
+      var reads = [V && V.loadJobs ? V.loadJobs(date) : null,
+        typeof window.bookingV2EnsureOpsRange === 'function' ? window.bookingV2EnsureOpsRange({ from: date, to: date, refresh: true }) : null];
+      var done = function(){ strandToast(bkId || tripId, nm, date, 'ล้างการจัดรถ/เรือแล้ว'); strandRedraw(); };
+      return Promise.all(reads.map(function(p){ return p && p.then ? p.then(null, function(){}) : p; })).then(done, done);
+    }, function(e){
+      if(e && e.status === 409 && e.code === 'nothing_to_clear'){
+        alert(e.message || 'Nothing to clear');
+        if(O.vanJobs && O.vanJobs.loadJobs) O.vanJobs.loadJobs(date).then(strandRedraw, function(){});
+        return;
+      }
+      O.fail('Van arrangement not cleared', e);
+    });
+  };
 
   var api = {
     loadedSales: function(){ return Object.keys(state.salesLoadedFor); },   // w5-d: 83-ops-pier-extras.js reads the sales again after a pier payment
