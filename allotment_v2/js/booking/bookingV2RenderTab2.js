@@ -889,7 +889,7 @@ function bookingV2RenderTab2(){
         <button class="bt-arw" onclick="bookingV2Tab2DateShift(1)" title="Next day">&rsaquo;</button>
         ${_dayLoading?'<span class="bt-dayload" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#1683C7;background:#E6F1FB;border-radius:10px;padding:3px 10px">กำลังโหลดข้อมูลวันนี้…</span>':''}
         ${(typeof bookingV2B2CHeadChip==='function')?bookingV2B2CHeadChip():''}
-        <span class="bt-brand">${_btSelFam?esc(_btSelFam.name):(_bkV2CityTourOnly?'LOVE ANDAMAN<span class="bt-brand-sub">· TRANSFER</span>':'LOVE ANDAMAN')}</span>
+        <span class="bt-brand${(!_btSelFam&&_bkV2CityTourOnly)?' bt-brand-tr':''}">${_btSelFam?esc(_btSelFam.name):(_bkV2CityTourOnly?'LOVE ANDAMAN<span class="bt-brand-sub">· TRANSFER</span>':'LOVE ANDAMAN')}</span>
       </div>
       <div class="bt-hgrid${_bkV2CityTourOnly?' bt-hgrid-noboat':''}">
         <div>${_btProg}</div>
@@ -2938,7 +2938,9 @@ function bookingV2Tab2Style(){
        เลือกโปรแกรมแล้วไม่มี .bt-snow → หัวเป็นสีของโปรแกรมเหมือนเดิม · revert = ลบบล็อกนี้ + คืนสีใน _btTint */
     .t2-shell.bt-snow .bt-brand{color:#000F4C}
     /* §trBrand · owner 2026-12-09: the Transfer / City Tour page is headed LOVE ANDAMAN · TRANSFER (smaller orange word, so it still fits the centre slot) */
-    .bt-brand .bt-brand-sub{margin-left:.5em;font-size:.72em;letter-spacing:.32em;color:#E8622A}
+    .bt-brand .bt-brand-sub{margin-left:.35em;color:#E8622A}
+    /* §trTitle · owner 2026-12-09: TRANSFER the same size and weight as LOVE ANDAMAN · slightly smaller, tighter title on this page only so it still shows at 1440 wide */
+    .bt-brand.bt-brand-tr{font-size:18px;letter-spacing:.18em;padding-left:.18em}   /* measured: 340px wide, shows at 1440 (the 44% slot and btBrandFit, which hides the title when it touches the date arrows) */
     .t2-shell.bt-snow .bt-brand::after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:#00BCDF;border-radius:2px}
     .t2-shell.bt-snow .bt-dnum{color:#000F4C}
     .t2-shell.bt-snow .bt-today:not(.gh){background:#000F4C}
