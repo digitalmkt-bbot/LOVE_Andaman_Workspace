@@ -53853,7 +53853,10 @@ function renderDocCheck(){
     +'@media (max-width:820px){#view-doccheck{padding:12px 10px}}'
     +'#doccheck-host,#doccheck-host button,#doccheck-host input{font-family:Inter,system-ui,sans-serif}'
     +'#doccheck-host button{cursor:pointer}'
-    +'#doccheck-host .dc-chrome{position:sticky;top:var(--rc-top,22px);z-index:40;background:#F6F8FB;padding:18px 18px 2px;margin:-18px -18px 0}'
+    /* §dcLayout (2026-12-09) · owner: "ปรับ Layout ให้ตรงกับ Re-confirm หน่อย แล้วดู คอลัมน์หาย" · แถบบนตรึงด้วยค่าที่ rcSyncSticky วัดจริง (ของเดิมฝัง 22px แต่หน้าเริ่มที่ 6px แถบเลยไหลลงมาทับหัวตาราง)
+       หัวรายละเอียดแบบ rc-dh (บล็อกสีชื่อเจ้า + ตัวเลขใหญ่ + แถบความคืบหน้า) ตรึงใต้แถบบน · แถบทริปเต็มแถวสีโปรแกรม + ช่องว่างคั่นทริป */
+    +'#doccheck-host .dc-chrome{position:sticky;top:var(--rc-top,6px);z-index:40;background:#F6F8FB;padding:var(--rc-pull,18px) var(--rc-side,18px) 2px;margin:calc(var(--rc-pull,18px) * -1) calc(var(--rc-side,18px) * -1) 0}'
+    +'#doccheck-host .dc-chrome::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--rc-top,6px);background:var(--rc-gap,#F5F2ED);pointer-events:none}'
     +'#doccheck-host .dc-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:-4px 0 13px}'
     +'#doccheck-host .dc-dbar{flex:1 1 0;display:flex;align-items:center;gap:9px}'
     +'#doccheck-host .dc-arw{width:27px;height:27px;flex:none;padding:0;border:1px solid rgba(0,0,0,.13);background:#fff;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;color:#7d7a74;font-size:14px;font-weight:600;line-height:1;transition:all .15s}'
@@ -53890,8 +53893,23 @@ function renderDocCheck(){
     +'#doccheck-host .dc-btn{font-size:11.5px;padding:6px 13px;border-radius:9px;font-weight:700;background:#fff;color:#4A4F63;border:1px solid #DFE3E9}'
     +'#doccheck-host .dc-btn:hover{background:#EEF1F6}'
     +'#doccheck-host .dc-btn.pri{background:#000F4C;color:#fff;border-color:#000F4C}'
-    +'#doccheck-host .dc-card{background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);overflow:hidden}'
-    +'#doccheck-host .dc-scroll{overflow-x:auto}'
+    +'#doccheck-host .dc-card{background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);overflow:visible;margin-bottom:12px}'
+    +'#doccheck-host .dc-scroll{overflow-x:auto;border-radius:0 0 12px 12px}'
+    +'#doccheck-host .dc-dh{position:sticky;top:var(--rc-hd,140px);z-index:20;background:#fff;display:flex;align-items:stretch;flex-wrap:wrap;border-bottom:1px solid #E3E8EF;border-radius:12px 12px 0 0;overflow:hidden}'
+    +'#doccheck-host .dc-dhn{flex:0 1 240px;min-width:150px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:12px 16px}'
+    +'#doccheck-host .dc-dhn .n{font-size:17px;font-weight:800;line-height:1.2;letter-spacing:-.2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}'
+    +'#doccheck-host .dc-dhn .p{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.85}'
+    +'#doccheck-host .dc-dhs{flex:none;min-width:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 8px;border-right:1px solid #EDF0F4}'
+    +'#doccheck-host .dc-dhs b{font-size:24px;font-weight:800;color:#000F4C;line-height:1;letter-spacing:-.5px;font-variant-numeric:tabular-nums}'
+    +'#doccheck-host .dc-dhs i{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.12em;color:#8d8880;text-transform:uppercase;margin-top:4px}'
+    +'#doccheck-host .dc-dhp{flex:0 1 210px;min-width:150px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:8px 16px;border-right:1px solid #EDF0F4}'
+    +'#doccheck-host .dc-dhp .t{display:flex;align-items:baseline;gap:7px;font-size:11px;font-weight:700;color:#5B6072}'
+    +'#doccheck-host .dc-dhp .t b{font-size:16px;font-weight:800;color:#000F4C;font-variant-numeric:tabular-nums}'
+    +'#doccheck-host .dc-dhp .t em{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:700;background:#FBE0DD;color:#A8362B;border-radius:999px;padding:1px 8px}'
+    +'#doccheck-host .dc-dhp .bar{height:6px;border-radius:3px;background:#EDF0F4;overflow:hidden}'
+    +'#doccheck-host .dc-dhp .bar i{display:block;height:100%;border-radius:3px}'
+    +'#doccheck-host .dc-dha{flex:1 1 220px;display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:8px 14px}'
+    +'#doccheck-host .dc-t tr.dc-gap td{height:14px;padding:0 !important;background:#F6F8FB !important;border:0;border-top:1px solid #E3E8EF;border-bottom:1px solid #E3E8EF;box-shadow:none}'
     +'#doccheck-host table.dc-t{border-collapse:collapse;width:100%;min-width:980px}'
     +'#doccheck-host .dc-t th{padding:9px 10px;text-align:left;font-weight:800;color:#5B6072;white-space:nowrap;border-bottom:2px solid #000F4C;background:#F3F5F9;font-size:10px;text-transform:uppercase;letter-spacing:.07em}'
     +'#doccheck-host .dc-t th.c,#doccheck-host .dc-t td.c{text-align:center}'
@@ -53902,17 +53920,16 @@ function renderDocCheck(){
     +'#doccheck-host .dc-t tr.ok td{background:#F2FBF6}'
     +'#doccheck-host .dc-t tr.cx td{opacity:.55}'
     +'#doccheck-host .dc-t td.g1{box-shadow:inset 6px 0 0 var(--tc,#000F4C);padding-left:14px}'
-    +'#doccheck-host .dc-t tr.dc-trh td{padding:10px 14px;border-bottom:1px solid #E3E8EF;border-top:6px solid #F6F8FB;background:#fff}'
-    +'#doccheck-host .dc-t tbody tr.dc-trh:first-child td{border-top:0}'
+    +'#doccheck-host .dc-t tr.dc-trh td{padding:9px 14px;border-bottom:0}'
     +'#doccheck-host .dc-trt{font-size:14.5px;font-weight:800;white-space:nowrap}'
-    +'#doccheck-host .dc-trt em{font-style:normal;font-size:12px;font-weight:600;color:#7A8094;margin-left:6px}'
+    +'#doccheck-host .dc-trt em{font-style:normal;font-size:12px;font-weight:600;margin-left:4px}'
     +'#doccheck-host .dc-vc{font-weight:700;color:#000F4C}'
     +'#doccheck-host .dc-pill{display:inline-block;font-size:11px;font-weight:700;padding:4px 11px;border-radius:16px;white-space:nowrap}'
     +'#doccheck-host .dc-go{background:#000F4C;color:#fff;border:none;border-radius:9px;padding:6px 15px;font-size:11.5px;font-weight:700}'
     +'#doccheck-host .dc-go:hover{background:#1B2A6B}'
     +'#doccheck-host .dc-two{display:flex;align-items:flex-start;gap:12px}'
     +'#doccheck-host .dc-det{flex:1 1 0;min-width:0}'
-    +'#doccheck-host .dc-list{flex:none;width:272px;position:sticky;top:var(--dc-hd,150px);max-height:calc(100vh - var(--dc-hd,150px) - 16px);overflow-y:auto;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);padding:8px}'
+    +'#doccheck-host .dc-list{flex:none;width:284px;position:sticky;top:var(--rc-hd,140px);max-height:calc(100vh - var(--rc-hd,140px) - 16px);overflow-y:auto;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);padding:8px}'
     +'#doccheck-host .dc-lih{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 8px;font-size:10px;font-weight:800;letter-spacing:.1em;color:#8d8880}'
     +'#doccheck-host .dc-lih b{color:#000F4C;font-size:12px;letter-spacing:0;margin-left:4px}'
     +'#doccheck-host .dc-liall{border:1px solid #DFE3E9;background:#fff;color:#4A4F63;border-radius:999px;padding:3px 11px;font-size:11px;font-weight:700}'
@@ -53939,7 +53956,8 @@ function renderDocCheck(){
     +'#doccheck-host .dc-empty{padding:48px;text-align:center;color:#8A8880;font-size:13px}'
     +'</style>';
   const tab=(f,lbl,n)=>`<button class="dc-tab${_docCheck.filter===f?' on':''}" onclick="docCheckSetFilter('${f}')">${lbl}<b>${n}</b></button>`;
-  const rc={}; rows.forEach(r=>{ const rn=rName(r.trip.routeId); rc[rn]=(rc[rn]||0)+1; });
+  const rc={}, rpx={}; rows.forEach(r=>{ const rn=rName(r.trip.routeId); rc[rn]=(rc[rn]||0)+1; if(!_cx(r.bk)) rpx[rn]=(rpx[rn]||0)+(+P0(r.trip,'ad')||0)+(+P0(r.trip,'chd')||0)+(+P0(r.trip,'inf')||0)+(+P0(r.trip,'foc')||0); });
+  const showAg=!selAg, nCol=showAg?13:12;   /* เลือกเจ้าแล้ว คอลัมน์ Agency ซ้ำกับหัวการ์ด เอาออกเหมือน Re-Confirm */
   let prevR=null, body='';
   rows.forEach(r=>{
     const b=r.bk, t=r.trip; const ag=(typeof sbGetAgent==='function'?sbGetAgentFor(b):null); const rn=rName(t.routeId);
@@ -53950,13 +53968,14 @@ function renderDocCheck(){
     const zl=(typeof bookingV2ZoneLabel==='function')?bookingV2ZoneLabel(t.zone||b.pickupZone||''):(t.zone||b.pickupZone||'-');
     const sel=_docCheck.openId===b.id;
     const _sr=e(((b.voucherRef||'')+' '+(b.code||'')+' '+(ag?ag.name:'')+' '+(b.leadPax||'')+' '+rn).toLowerCase());
-    if(rn!==prevR){ prevR=rn; body+=`<tr class="dc-trh" data-dghdr="${e(rn)}"><td colspan="13" class="g1" style="--tc:${pk.dot}"><span class="dc-trt" style="color:${pk.ink}">${e(rn)}<em>${rc[rn]} booking</em></span></td></tr>`; }
+    if(rn!==prevR){ const T=(typeof _rcSecTint==='function')?_rcSecTint(rcol):{bar:pk.dot,bg:'#fff',ink:pk.ink,dim:'#7A8094'};
+      body+=(prevR!==null?`<tr class="dc-gap" data-dghdr="${e(rn)}"><td colspan="${nCol}"></td></tr>`:'')+`<tr class="dc-trh" data-dghdr="${e(rn)}"><td colspan="${nCol}" class="g1" style="--tc:${T.bar||pk.dot};background:${T.bg}"><span class="dc-trt" style="color:${T.ink}">${e(rn)} <em style="color:${T.dim||T.ink}">&middot; ${rc[rn]} bookings &middot; ${rpx[rn]||0} pax</em></span></td></tr>`; prevR=rn; }
     const _agchip=ag?(function(){var _c=(typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'#EAF3FB';var _i=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_c):'#1B2A55';return `<span style="display:inline-block;background:${_c};color:${_i};padding:3px 9px;border-radius:7px;font-weight:600;font-size:11.5px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle">${e(ag.name)}</span>`;})():'<span style="color:#B4B2A9">—</span>';
     const stCell=cxl?`<span class="dc-pill" style="background:#FBE3E1;color:#B5271F">✕ ยกเลิก</span>`:`<span class="dc-pill" style="background:${bd.bg};color:${bd.c}">${bd.t}</span>`;
     const num=(n,strong,warn)=>n?`<${strong?'b style="font-weight:800"':'span'}${warn?' style="color:#993C1D"':''}>${n}</${strong?'b':'span'}>`:'<span style="color:#C9C7C0">0</span>';
     body+=`<tr data-drow="${_sr}" data-drg="${e(rn)}" onclick="docCheckOpen('${e(b.id)}')" class="${sel?'sel':''}${st==='verified'?' ok':''}${cxl?' cx':''}">
       <td class="g1" style="--tc:${pk.dot}"><span class="dc-vc"${cxl?' style="text-decoration:line-through"':''}>${e(b.voucherRef||b.code||b.id)}</span></td>
-      <td>${_agchip}</td>
+      ${showAg?`<td>${_agchip}</td>`:''}
       <td><b style="font-weight:700">${e(b.leadPax||'-')}</b></td>
       <td class="c">${num(P('ad'),1)}</td><td class="c">${num(P('chd'))}</td><td class="c">${num(P('inf'))}</td><td class="c">${num(P('foc'),0,1)}</td>
       <td style="max-width:210px;overflow:hidden;text-overflow:ellipsis">${e(b.hotelName||b.pickupArea||'-')}</td>
@@ -53967,15 +53986,33 @@ function renderDocCheck(){
       <td style="text-align:right"><button class="dc-go" onclick="event.stopPropagation();docCheckOpen('${e(b.id)}')">ตรวจ</button></td>
     </tr>`;
   });
-  const rowHtml = rows.length ? body : `<tr><td colspan="13" class="dc-empty">ไม่มี booking B2B ที่ต้องตรวจในวันนี้</td></tr>`;
-  const table=`<div class="dc-card"><div class="dc-scroll"><table class="dc-t">
-      <thead><tr><th>Voucher</th><th>Agency</th><th>Customer</th><th class="c">AD</th><th class="c">CHD</th><th class="c">INF</th><th class="c">FOC</th><th>Pickup</th><th class="c">Room</th><th>Zone</th><th class="c">ไฟล์</th><th>สถานะ</th><th></th></tr></thead>
+  const rowHtml = rows.length ? body : `<tr><td colspan="${nCol}" class="dc-empty">ไม่มี booking B2B ที่ต้องตรวจในวันนี้</td></tr>`;
+  /* หัวรายละเอียด · เลือกเจ้า = สีและชื่อเจ้านั้น · ดูทั้งหมด = กรมท่า "ทุกเอเย่นต์" · ตัวเลขนับจากทุกใบของขอบเขตนั้น (ไม่สนตัวกรองสถานะ) */
+  const _scope=selAg?byAg[selAg]:allRows, _live=_scope.filter(r=>!_cx(r.bk));
+  const _hPax=_live.reduce((s,r)=>s+(+P0(r.trip,'ad')||0)+(+P0(r.trip,'chd')||0)+(+P0(r.trip,'inf')||0)+(+P0(r.trip,'foc')||0),0);
+  const _hTrips=Object.keys(_scope.reduce((m,r)=>{ m[r.trip.routeId]=1; return m; },{})).length;
+  const _hOk=_live.filter(r=>docCheckStatus(r.bk)==='verified').length, _hBad=_live.filter(r=>docCheckStatus(r.bk)==='issue').length, _hPct=_live.length?Math.round(_hOk*100/_live.length):0;
+  const _hAg=selAg?((typeof sbGetAgentFor==='function')?sbGetAgentFor(byAg[selAg][0].bk):null):null;
+  const _hCol=selAg?((typeof bookingV2AgentColor==='function')?bookingV2AgentColor(selAg):'#000F4C'):'#000F4C', _hInk=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_hCol):'#fff';
+  const _hPay=_hAg?((typeof bookingV2PayLabel==='function'?bookingV2PayLabel(_hAg.payType):_hAg.payType)||'—'):'B2B / Agent';
+  const dhead=`<div class="dc-dh">
+      <div class="dc-dhn" style="background:${_hCol};color:${_hInk}" title="${e(selAg?((_hAg&&_hAg.name)||selAg):'ทุกเอเย่นต์')}"><span class="n">${e(selAg?((_hAg&&_hAg.name)||selAg):'ทุกเอเย่นต์')}</span><span class="p">${e(_hPay)}</span></div>
+      <div class="dc-dhs"><b>${_live.length}</b><i>Bookings</i></div>
+      <div class="dc-dhs"><b>${_hPax}</b><i>Pax</i></div>
+      <div class="dc-dhs"><b>${_hTrips}</b><i>Trips</i></div>
+      <div class="dc-dhp" title="ตรวจแล้ว ${_hOk} จาก ${_live.length} ใบ"><div class="t"><span>ตรวจแล้ว</span><b>${_hOk}/${_live.length}</b>${_hBad?`<em>มีปัญหา ${_hBad}</em>`:''}</div><div class="bar"><i style="width:${_hPct}%;background:${_hPct===100?'#18A66A':'#E0A52B'}"></i></div></div>
+      <div class="dc-dha">
+        <button class="dc-btn" onclick="docCheckPrintPack({onlyIncomplete:true})" title="พิมพ์เฉพาะที่เอกสารยังไม่ครบ">เฉพาะที่ยังไม่ครบ</button>
+        <button class="dc-btn pri" onclick="docCheckPrintPack()" title="พิมพ์ชุดเอกสาร A4 · 1 voucher = 1 หน้า">🖨 พิมพ์ชุดเอกสาร A4</button>
+      </div></div>`;
+  const table=`<div class="dc-card">${dhead}<div class="dc-scroll"><table class="dc-t">
+      <thead><tr><th>Voucher</th>${showAg?'<th>Agency</th>':''}<th>Customer</th><th class="c">AD</th><th class="c">CHD</th><th class="c">INF</th><th class="c">FOC</th><th>Pickup</th><th class="c">Room</th><th>Zone</th><th class="c">ไฟล์</th><th>สถานะ</th><th></th></tr></thead>
       <tbody>${rowHtml}</tbody>
     </table></div></div>`;
   let dObj; try{ dObj=new Date(date+'T12:00:00'); if(isNaN(dObj)) dObj=new Date(); }catch(_){ dObj=new Date(); }
   const dWk=dObj.toLocaleDateString('en-GB',{weekday:'long'}), dMo=dObj.toLocaleDateString('en-GB',{month:'short',year:'numeric'});
   const left=cnt.pending||0;
-  const header=`<div class="dc-chrome">
+  const header=`<div class="dc-chrome rc-chrome">
     <div class="dc-top">
       <span class="dc-dbar">
         <button class="dc-arw" onclick="docCheckSetDate(-1)" title="วันก่อนหน้า">&lsaquo;</button>
@@ -53998,10 +54035,6 @@ function renderDocCheck(){
     <div class="dc-flt">
       <span class="dc-fl">สถานะ</span>
       ${tab('all','ทั้งหมด',cnt.all)}${tab('pending','⏳ รอตรวจ',cnt.pending||0)}${tab('verified','✅ ตรวจแล้ว',cnt.verified||0)}${tab('issue','⚠ มีปัญหา',cnt.issue||0)}${tab('nofiles','ยังไม่แนบ',cnt.nofiles||0)}
-      <span style="margin-left:auto;display:inline-flex;gap:8px">
-        <button class="dc-btn" onclick="docCheckPrintPack({onlyIncomplete:true})" title="พิมพ์เฉพาะที่เอกสารยังไม่ครบ">เฉพาะที่ยังไม่ครบ</button>
-        <button class="dc-btn pri" onclick="docCheckPrintPack()" title="พิมพ์ชุดเอกสาร A4 · 1 voucher = 1 หน้า">🖨 พิมพ์ชุดเอกสาร A4</button>
-      </span>
     </div>
   </div>`;
   const agKeys=Object.keys(byAg);
@@ -54023,7 +54056,7 @@ function renderDocCheck(){
     +`</div>`;
   const drawer = _docCheck.openId ? _docCheckDrawer(_docCheck.openId, e, rName) : '';
   host.innerHTML = `${css}<div>${header}<div class="dc-two">${list}<div class="dc-det">${table}</div></div></div>${drawer}`;
-  try{ const ch=host.querySelector('.dc-chrome'); if(ch) host.style.setProperty('--dc-hd',(ch.getBoundingClientRect().height+22)+'px'); }catch(_){}
+  if(typeof rcSyncSticky==='function') rcSyncSticky(host);   /* §dcLayout · วัด --rc-top / --rc-hd ชุดเดียวกับ Re-Confirm (แถบบนมี class rc-chrome ให้ตัววัดหาเจอ) */
   _restoreScroll(); requestAnimationFrame(_restoreScroll);   // keep reading position across re-render
   if(_docCheck.openId) _docHlDraw();   /* §dcHl */
   if(_docCheck.search) docCheckFilterRows();
