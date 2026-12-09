@@ -53064,7 +53064,21 @@ function _docPreBarHTML(b, bkId){
    ตีกรอบสีรอบคำบนรูปเอกสารที่ตรงกับค่าในระบบ · สีแยกตามช่องติ๊ก · ชี้ที่แถวติ๊กแล้วกรอบของช่องอื่นจางลง
    ใช้กรอบคำจาก Tesseract (ตัวพิมพ์เท่านั้น · ลายมือ/ไทย OCR อ่านไม่ออกก็ไม่มีกรอบ) · ไม่แตะผลตรวจ ไม่ติ๊กอะไรเพิ่ม */
 var _DOC_HL_COL={route:'#19C9E8',date:'#B58CFF',lead:'#4ADE80',pax:'#FFB020',voucher:'#5AA2FF',payment:'#FF7AC0',cot:'#FF6B5E'};   /* สีปากกาไฮไลต์ */
+/* §dcHlKeep (2026-12-09) · owner: "ไฮไลต์ ไม่ถูกค้างไว้ เมื่อเราติ๊กเสร็จ จะหาย" · หลังติ๊ก เซิร์ฟเวอร์ตอบ booking กลับมาใหม่
+   ผล Pre-Check ที่กลับมาอาจสะกดเป็น {result,evidence} แทน {s,ev} หรือไม่มีติดมาเลย ไฮไลต์ (และป้ายผล) เลยหาย
+   ทำให้อ่านได้ทั้งสองแบบ และจำผลล่าสุดของแต่ละ booking ไว้ในแท็บ ถ้ารอบใหม่ไม่มีผลมาก็ใช้ชุดที่จำไว้ */
+function _docPreNorm(b){ try{
+  if(!b) return; _docPre.resKeep=_docPre.resKeep||{};
+  var dc=b.docCheck, pre=dc&&dc.pre, res=pre&&pre.results;
+  if(res && Object.keys(res).length){
+    Object.keys(res).forEach(function(k){ var r=res[k]; if(!r||typeof r!=='object') return; if(!r.s&&r.result) r.s=r.result; if(r.ev==null&&r.evidence!=null) r.ev=r.evidence; });
+    _docPre.resKeep[b.id]=pre;
+  } else if(_docPre.resKeep[b.id] && !(pre&&pre.error) && !_docPre.running[b.id]){
+    b.docCheck=dc||{status:'pending',items:{}}; b.docCheck.pre=_docPre.resKeep[b.id];
+  }
+}catch(_){} }
 function _docHlFind(b, words){
+  _docPreNorm(b);
   var al=function(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,''); };
   var W=words.map(function(w){ return al(w.t); }), out=[], res=(b.docCheck&&b.docCheck.pre&&b.docCheck.pre.results)||{};
   var z=function(x){ return /^\d+$/.test(x)?String(parseInt(x,10)):x; };   /* 09 = 9 */
@@ -54130,6 +54144,7 @@ function docCheckSelAgent(k){
 function _docCheckDrawer(bkId, e, rName){
   const b=SB_BOOKINGS.find(x=>x.id===bkId); if(!b) return '';
   const ag=(typeof sbGetAgent==='function'?sbGetAgentFor(b):null);
+  _docPreNorm(b);   /* §dcHlKeep */
   const dc=b.docCheck||{items:{}}; const items=dc.items||{};
   const files=(b.attachments||[]);
   const _pt=ag&&ag.payType; const payLbl=_pt==='proforma'?'Pro Forma':_pt==='cot'?'Cash on tour':_pt==='invoice'?'Invoice (credit)':(_pt?String(_pt):'-');
