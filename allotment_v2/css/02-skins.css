@@ -1307,6 +1307,7 @@ html[data-sb-theme="dark"] .sb-menu-search button{ background:rgba(255,255,255,.
 :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-agent-dd{right:auto;width:min(640px,calc(100vw - 80px));max-height:420px;padding:0;overflow-x:hidden}
 :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-ddwrap:focus-within{z-index:300}
 :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-sec:focus-within{position:relative;z-index:5}
-/* §bkOpenFast (2026-12-09) · By trip on a busy day is ~17,800 elements in 9 trip blocks; the browser lays out only the blocks near the
-   screen (measured: the after-draw layout 160-210 ms → 15-35 ms). auto 1400px is only a first guess; each block then keeps its real height. */
-#view-booking .t2-wrap > .t2-trip{content-visibility:auto;contain-intrinsic-size:auto 1400px}
+/* §bkOpenFast2 (2026-12-09) · content-visibility:auto on the trip blocks was taken out the same evening: bookingV2KeepScroll reads the
+   scroll position of every element of the page before a redraw, and each read inside a block the browser had skipped made it lay that
+   block out on the spot (a redraw after a save / tick / load went from ~0.3 s to ~1.5 s on a 267-booking day). Do not put it back
+   unless that scan no longer walks into the trip blocks. */
