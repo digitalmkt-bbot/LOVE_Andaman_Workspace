@@ -42,6 +42,28 @@ function bookingV2TransferSet(key,value){
   d[key]=['manualTotal','_driverCollect'].includes(key)?Number(value):value;
   if(key==='agentId')bookingV2Render();
 }
+/* §trAgentType · owner 2026-12-09 "เอเจ้น ให้พิมได้ด้วย": the agent is typed and picked from a searchable list, not a plain dropdown. */
+function bookingV2TransferAgentLabel(a){ return a ? ((a.code?a.code+' · ':'')+(a.name||a.id)) : ''; }
+function bookingV2TransferAgentField(d){
+  const esc=bookingV2TransferEsc;
+  const list=(SB_AGENTS||[]).filter(a=>a.active!==false||a.id===d.agentId);
+  const cur=list.find(a=>a.id===d.agentId);
+  const typed=d._agentTyped!=null?d._agentTyped:bookingV2TransferAgentLabel(cur);
+  const miss=!d.agentId&&String(typed||'').trim();
+  return `<div class="bkv2-nb-field"><label class="bkv2-nb-label" for="bktr-agent">Agent *</label>`
+    +`<input id="bktr-agent" class="bkv2-nb-input" type="text" list="bktr-agent-list" autocomplete="off" placeholder="Type code, name or market…" value="${esc(typed)}" onchange="bookingV2TransferAgentPick(this.value)">`
+    +`<datalist id="bktr-agent-list">${list.map(a=>`<option value="${esc(bookingV2TransferAgentLabel(a))}" label="${esc(a.market||'')}"></option>`).join('')}</datalist>`
+    +(miss?'<span class="meta" style="color:#B42318">No agent matches. Pick one from the list.</span>':'')+`</div>`;
+}
+function bookingV2TransferAgentPick(value){
+  const d=_bkV2.newBooking; if(!d || d._savingTransfer) return;
+  const v=String(value||'').trim(), low=v.toLowerCase();
+  const list=(SB_AGENTS||[]).filter(a=>a.active!==false||a.id===d.agentId);
+  let hit=list.find(a=>bookingV2TransferAgentLabel(a).toLowerCase()===low)||list.find(a=>String(a.code||'').toLowerCase()===low);
+  if(!hit&&low){ const m=list.filter(a=>(bookingV2TransferAgentLabel(a)+' '+(a.market||'')).toLowerCase().includes(low)); if(m.length===1) hit=m[0]; }
+  d.agentId=hit?hit.id:''; d._agentTyped=hit?null:v;
+  bookingV2Render();
+}
 function bookingV2TransferPreset(t){
   return bookingV2TransferLoadProgrammes.data?.find(r=>r.route_id===t.routeId)?.preset||null;
 }
@@ -160,8 +182,7 @@ function bookingV2TransferForm(d){
      <div class="nbf-main">
     <div class="bkv2-nb-sec"><div class="bkv2-nb-sec-h">Agent &amp; guest</div>
       ${sub('Agent',`
-        ${selectField('Agent *','bktr-agent','<option value="">Select agent</option>'+
-          (SB_AGENTS||[]).filter(a=>a.active!==false||a.id===d.agentId).map(a=>`<option value="${esc(a.id)}" ${a.id===d.agentId?'selected':''}>${esc((a.code||'')+' · '+a.name)}</option>`).join(''),"bookingV2TransferSet('agentId',this.value)")}
+        ${bookingV2TransferAgentField(d)}
         ${field('Voucher reference','voucherRef',d.voucherRef)}
         ${field('Booking date','bookingDate',d.bookingDate,'date')}
         ${d.agentId==='a_company'?selectField('Company purpose *','bktr-company-purpose','<option value="">Select purpose</option>'+
@@ -170,7 +191,7 @@ function bookingV2TransferForm(d){
           ['welfare','inspection'].map(p=>`<option value="${p}" ${d.staffPurpose===p?'selected':''}>${p}</option>`).join(''),"bookingV2TransferSet('staffPurpose',this.value)") : ''}`)}
       ${sub('Lead guest',`
         ${field('Lead guest *','leadPax',d.leadPax)}
-        ${field('Nationality *','leadNationality',d.leadNationality)}
+        ${field('Nationality','leadNationality',d.leadNationality)}
         ${field('Phone / WhatsApp *','leadPhone',d.leadPhone)}
         ${field('Email','leadEmail',d.leadEmail,'email')}`)}
     </div>

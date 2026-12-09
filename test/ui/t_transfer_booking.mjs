@@ -72,9 +72,10 @@ try{
   await page.getByLabel('Direction',{exact:true}).selectOption('from_airport');
   assert.equal(await pickup.inputValue(),'Airport (HKT)');
   assert.equal(await dropoff.inputValue(),'Hotel direction test');
-  await page.getByLabel('Agent *',{exact:true}).selectOption('a01');
+  await page.getByLabel('Agent *',{exact:true}).fill(await page.evaluate(()=>bookingV2TransferAgentLabel(SB_AGENTS.find(a=>a.id==='a01'))));
+  await page.getByLabel('Agent *',{exact:true}).press('Tab');
   await page.getByLabel('Lead guest *',{exact:true}).fill('Transfer UI Guest');
-  await page.getByLabel('Nationality *',{exact:true}).fill('GB');
+  await page.getByLabel('Nationality',{exact:true}).fill('GB');
   await page.getByLabel('Phone / WhatsApp *',{exact:true}).fill('+4412345');
   await page.getByLabel('Transfer programme *',{exact:true}).selectOption(route.id);
   assert.equal(await pickup.getAttribute('readonly'),null,'free-route pickup is editable');
