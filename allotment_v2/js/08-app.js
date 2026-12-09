@@ -54105,7 +54105,19 @@ function renderDocCheck(){
   }
 }
 function docCheckZoom(){ _docCheck.zoom=!_docCheck.zoom; renderDocCheck(); }   /* §dcdModal · รูปเอกสาร: พอดีกล่อง ↔ เต็มความกว้าง */
-function docCheckSelAgent(k){ _docCheck.agent=(k&&k!==_docCheck.agent)?k:null; renderDocCheck(); }
+/* §dcKeepScroll · กดเลือก Agent แล้ว render ใหม่ทั้งหน้า ทำให้รายการฝั่งซ้ายและหน้าจอเด้งกลับขึ้นบน
+   เก็บตำแหน่งเลื่อนของรายการ + ตัวเลื่อนของหน้า (และ window) ไว้ก่อน แล้วคืนหลัง render */
+function docCheckSelAgent(k){
+  var keep=[], lt=0, wy=0;
+  try{ var h0=document.getElementById('doccheck-host'), l0=document.getElementById('dc-list'); lt=l0?l0.scrollTop:0;
+    for(var el=h0?h0.parentElement:null; el; el=el.parentElement){ if(el.scrollTop>0) keep.push([el, el.scrollTop]); }
+    wy=window.pageYOffset||0; }catch(_){}
+  _docCheck.agent=(k&&k!==_docCheck.agent)?k:null; renderDocCheck();
+  var put=function(){ try{ var l1=document.getElementById('dc-list'); if(l1 && lt && l1.scrollTop!==lt) l1.scrollTop=lt;
+    keep.forEach(function(x){ if(x[0].scrollTop!==x[1]) x[0].scrollTop=x[1]; });
+    if(wy && (window.pageYOffset||0)!==wy) window.scrollTo(window.pageXOffset||0, wy); }catch(_){} };
+  put(); try{ requestAnimationFrame(put); }catch(_){}
+}
 function _docCheckDrawer(bkId, e, rName){
   const b=SB_BOOKINGS.find(x=>x.id===bkId); if(!b) return '';
   const ag=(typeof sbGetAgent==='function'?sbGetAgentFor(b):null);
