@@ -37794,7 +37794,7 @@ var _ct = { tab:'plan', pid:'' };   // สถานะหน้าจอ · แ�
 /* §ctSkin · ตัวกรองท่าเรือ · '' = ทุกท่า · จำข้ามครั้ง */
 try{ _ct.pier = localStorage.getItem('la_ct_pier') || ''; }catch(_){ _ct.pier = ''; }
 function ctPierSet(k){ _ct.pier = k || ''; try{ localStorage.setItem('la_ct_pier', _ct.pier); }catch(_){ } ctRender(); }
-function ctPierCol(pk){ return { panwa:'#1272B3', tublamu:'#138A4E', ranong:'#D9952B' }[pk] || '#9AA3B8'; }
+function ctPierCol(pk){ return { panwa:'#000F4C', tublamu:'#00BCDF', ranong:'#006595' }[pk] || '#9AA3B8'; }   /* §ctSnow · สี CI ชุดเดียวกับหัวท่า */
 function ctPierName(pk){ if(!pk) return 'ยังไม่ระบุท่า'; return (typeof PIER_LABELS !== 'undefined' && PIER_LABELS[pk]) || pk; }
 function ctPlanPier(p){
   if(!p || !p.famId) return null;                      /* null = ยังไม่ผูกเส้นทาง */
@@ -37812,7 +37812,7 @@ function ctPierSeg(){
 function ctXOpen(){ _ct.xopen = !_ct.xopen; ctRender(); }
 function ctPierHRow(g, n, span){
   var x = (g.pier === '');
-  return '<tr class="ct-pierh' + (x ? ' x' : '') + '"><td colspan="' + span + '"><span class="ct-pierh-in"><i style="background:' + ctPierCol(g.pier) + '"></i>' + ctE(g.name) + ' · ' + n + ' เส้นทาง'
+  return '<tr class="ct-pierh' + (x ? ' x' : '') + '" style="' + ctPierCIvar(g.pier) + '"><td colspan="' + span + '"><span class="ct-pierh-in"><i style="background:' + ctPierCol(g.pier) + '"></i>' + ctE(g.name) + ' · ' + n + ' เส้นทาง'
     + (x ? ('<span class="ct-u" style="margin-left:8px">ทัวร์บก / รถ / โชว์</span><button class="ct-mini" style="margin-left:auto" onclick="ctXOpen()">' + (_ct.xopen ? 'พับ' : 'กางดู') + '</button>') : '') + '</span></td></tr>';
 }
 function ctSkinCSS(){
@@ -38077,6 +38077,7 @@ function ctPaintTabs(){
     if(!seg){ seg = document.createElement('div'); seg.id = 'ct-pierseg'; seg.className = 'ct-pierseg'; bar.insertAdjacentElement('afterend', seg); }
     seg.innerHTML = ctPierSeg();
   }catch(e){ console.warn('[ctSkin] pier seg', e); }
+  try{ ctSnowHead(bar); }catch(e){ console.warn('[ctSnow] head', e); }
 }
 /* §ctV2 (2026-10-14) · หัวหน้าแบบใหม่ · ตัวเลขบนแท็บ + แถบ "สิ่งที่ค้าง" ใต้หัว
    นับจากฟังก์ชันเดิมของหน้า (ctBreakEven · ctPlanOfFam · mvList) · ไม่มีสูตรชุดที่สอง · อ่านอย่างเดียว */
@@ -38103,8 +38104,120 @@ function ctV2Head(bar){
   try{ if(typeof mvList === 'function' && !mvList().length) t.push('<button class="t"' + go('real') + '><i></i>ยังไม่มีร้านอาหารในทะเบียน</button>'); }catch(_){}
   var note = { plan:'แก้ตัวเลขแล้วคำนวณใหม่ทันที · ไม่กระทบใบจอง', tpl:'สูตรนี้คือค่าตั้งต้นของทุกแผน', real:'สูตรกลางบอกว่าควรจ่าย · หน้านี้เก็บที่จ่ายจริง',
     match:'เส้นทางที่ยังไม่จับคู่ คิดต้นทุนด้วยสูตรกลาง', ovr:'ว่าง = ใช้ค่าจากสูตรกลาง' }[tab] || '';
+  _ct._hd = { n:P.length, noBe:noBe.length, nUn:nUn, nR:RTS.length, t:t, note:note };   /* §ctSnow · ชิปบนหัวอ่านชุดเดียวกันนี้ */
   box.innerHTML = '<b>สิ่งที่ค้าง</b>' + (t.length ? t.join('') : '<span class="ok"><i></i>ไม่มีอะไรค้าง</span>')
     + '<span class="nt">' + e(note) + '</span>';
+}
+/* ══ §ctSnow (2026-12-10) · owner: "ปรับดีไซน์นี้ อิงตาม Re-Confirm ขอดูทุกหน้า" · ชุดเดียวกับ §rcSnow / §vjSnow / §daSnow
+   พื้นขาวหิมะ #F6F8FB · กรมท่า #000F4C · เส้นฟ้า #00BCDF · หัวแบบเดียวกับ Daily Availability: ชื่อหน้าซ้าย ชื่อเว้นวรรคกลาง ชิปขวา
+   แถว 2 = แท็บเป็นเม็ดยา + ท่า · แถบ "สิ่งที่ค้าง" กลายเป็นชิปบนหัว (กล่อง .ct-todo เดิมยังวาดอยู่แต่ซ่อนไว้)
+   หัวท่าใช้สี CI (ทับละมุ ฟ้า · พันวา กรมท่า · ระนอง #006595) · การ์ดแผนมีแถบสีเส้นทางทางซ้าย · รายการแผนเลื่อนในตัวเอง
+   สีการ์ดตัวเลข (เขียว/ส้ม/แดง) กราฟ ช่องกรอก ตัวเลขทุกตัว · ของเดิมทั้งหมด เปลี่ยนแค่หน้าตา */
+var CT_PIER_CI = { tublamu:{ bg:'#00BCDF', ink:'#000F4C' }, panwa:{ bg:'#000F4C', ink:'#fff' }, ranong:{ bg:'#006595', ink:'#fff' } };
+function ctPierCIvar(pk){
+  var c = CT_PIER_CI[pk];
+  if(c) return '--pb:' + c.bg + ';--pi:' + c.ink;
+  return (pk === null) ? '--pb:#EEF1F6;--pi:#5B6170' : '--pb:#E4E8EF;--pi:#3E4658';
+}
+function ctPlanCol(p){
+  var r = (typeof ROUTES !== 'undefined' ? ROUTES : []).filter(function(x){ return p && x.id === p.famId; })[0];
+  return (r && r.color) || '#C9CED8';
+}
+function ctSnowHead(bar){
+  ctSnowCSS();
+  var head = bar.closest('.ct-head'); if(!head) return;
+  head.classList.add('ct-snow');
+  var brand = head.querySelector('.ct-brand');
+  var mid = head.querySelector('.ct-smid');
+  if(!mid){ mid = document.createElement('div'); mid.className = 'ct-smid';
+    mid.innerHTML = '<span class="b">LOVE ANDAMAN</span><span class="p">COST · BREAK-EVEN</span>';
+    if(brand) brand.insertAdjacentElement('afterend', mid); else head.insertBefore(mid, head.firstChild); }
+  var chips = head.querySelector('.ct-schips');
+  if(!chips){ chips = document.createElement('div'); chips.className = 'ct-schips'; mid.insertAdjacentElement('afterend', chips); }
+  var row = head.querySelector('.ct-srow');
+  if(!row){ row = document.createElement('div'); row.className = 'ct-srow'; head.appendChild(row); }
+  if(bar.parentNode !== row) row.appendChild(bar);
+  var seg = document.getElementById('ct-pierseg');
+  if(seg && seg.parentNode !== row){ var lb = document.createElement('span'); lb.className = 'ct-sdv'; row.appendChild(lb); row.appendChild(seg); }
+  var nt = row.querySelector('.ct-snote');
+  if(!nt){ nt = document.createElement('span'); nt.className = 'ct-snote'; row.appendChild(nt); }
+  var H = _ct._hd || { n:0, noBe:0, nUn:0, nR:0, t:[], note:'' };
+  nt.textContent = H.note || '';
+  var c = '<button class="ct-chip ' + (H.nUn ? 'y' : 'g') + '" onclick="ctSetTab(\'match\')">จับคู่ <b>' + (H.nR - H.nUn) + ' / ' + H.nR + '</b></button>';
+  c += (H.t || []).filter(function(x){ return x.indexOf('ยังไม่จับคู่') < 0; }).map(function(x){
+    return x.replace('เต็มลำยังไม่คุ้ม', 'ไม่คุ้ม').replace('แผนนี้ยังไม่ผูกเส้นทาง', 'แผนนี้ยังไม่ผูก').replace('ยังไม่มีร้านอาหารในทะเบียน', 'ยังไม่มีร้านอาหาร'); }).join('');
+  chips.innerHTML = c;
+}
+function ctSnowCSS(){
+  if(document.getElementById('ct-snow-css')) return;
+  var V = '#view-costing ', W = '#view-costing .ct-snow ';
+  var st = document.createElement('style'); st.id = 'ct-snow-css';
+  st.textContent = ''
+    + '#view-costing{background:#F6F8FB !important;padding:18px;font-family:Inter,"IBM Plex Sans Thai",system-ui,sans-serif;color:#1F2A44;min-height:100%}'
+    + '@media (min-width:821px){#view-costing{margin-top:-16px;border-radius:18px 18px 0 0}}'
+    + '@media (max-width:820px){#view-costing{padding:12px 10px}}'
+    /* หัว */
+    + V + '.ct-head.ct-snow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px 14px;background:transparent;border:0;box-shadow:none;border-radius:0;padding:0;margin:-4px 0 12px;overflow:visible}'
+    + W + '.ct-brand{flex:none;gap:10px}' + W + '.ct-logo{width:34px;height:34px;border-radius:10px;background:#000F4C}'
+    + W + '.ct-h1 h1{font-size:16px;font-weight:800;color:#000F4C}' + W + '.ct-h2{font-size:11px;color:#7A8094;margin-top:1px}'
+    + W + '.ct-smid{text-align:center;white-space:nowrap}'
+    + W + '.ct-smid .b{display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#8d8880;margin-bottom:2px}'
+    + W + '.ct-smid .p{display:block;font-size:18px;font-weight:800;letter-spacing:.3em;padding-left:.3em;color:#000F4C}'
+    + W + '.ct-smid .p::after{content:"";display:block;height:2px;width:40%;margin:5px auto 0;background:#00BCDF;border-radius:2px}'
+    + W + '.ct-schips{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}'
+    + W + '.ct-chip,' + W + '.ct-schips .t{height:26px;padding:0 12px;border-radius:13px;display:inline-flex;align-items:center;gap:5px;font:700 11px Inter,"IBM Plex Sans Thai",system-ui,sans-serif;background:#fff;color:#3C3B37;border:1px solid #DFE3E9;white-space:nowrap;cursor:default}'
+    + W + 'button.ct-chip,' + W + '.ct-schips .t{cursor:pointer}'
+    + W + '.ct-chip b{font-weight:800;color:#000F4C;font-variant-numeric:tabular-nums}'
+    + W + '.ct-chip.g{background:#D8F4E8;color:#0C6B47;border-color:transparent}' + W + '.ct-chip.g b{color:#0C6B47}'
+    + W + '.ct-chip.y,' + W + '.ct-schips .t{background:#FDF3E3;color:#8A5A00;border-color:transparent}' + W + '.ct-chip.y b{color:#8A5A00}'
+    + W + '.ct-schips .t i{display:none}' + W + '.ct-schips .t.r{background:#FBE0DD;color:#A8362B}'
+    + W + '.ct-schips .t:hover,' + W + 'button.ct-chip:hover{filter:brightness(.97)}'
+    + W + '.ct-todo{display:none !important}'
+    + W + '.ct-srow{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap}'
+    + W + '#ct-tabs{background:transparent;border:0;padding:0;gap:6px;border-radius:0}'
+    + W + '.ct-tab{height:30px;padding:0 13px;border-radius:999px;background:#fff;border:1px solid #DFE3E9;color:#4A4F63;font-size:12px;font-weight:700;gap:6px}'
+    + W + '.ct-tab:hover{background:#EEF1F6;color:#000F4C}'
+    + W + '.ct-tab.on{background:#000F4C;border-color:#000F4C;color:#fff}' + W + '.ct-tab.on svg{color:#00BCDF}'
+    + W + '.ct-tab .ct-tb{background:#FDF3E3;color:#8A5A00;border-radius:8px;padding:0 6px;line-height:17px;font-size:10.5px}'
+    + W + '.ct-tab.on .ct-tb{background:#00BCDF;color:#000F4C}'
+    + W + '.ct-sdv{width:1px;height:18px;background:#D5DAE3;margin:0 6px}'
+    + W + '.ct-pierseg{background:transparent;border:0;padding:0;gap:6px;border-radius:0}'
+    + W + '.ct-pierseg button{height:30px;padding:0 12px;border-radius:999px;background:#fff;border:1px solid #DFE3E9;color:#4A4F63;font-size:12px;font-weight:700}'
+    + W + '.ct-pierseg button:hover{background:#EEF1F6}'
+    + W + '.ct-pierseg button.on{background:#000F4C;border-color:#000F4C;color:#fff}'
+    + W + '.ct-pierseg button.on i{box-shadow:0 0 0 1.5px #fff}'
+    + W + '.ct-snote{flex:1 1 120px;text-align:right;font-size:11px;color:#7A8094;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}'
+    + '@media (max-width:1100px){' + V + '.ct-head.ct-snow{grid-template-columns:1fr}' + W + '.ct-smid{display:none}' + W + '.ct-schips{justify-content:flex-start}}'
+    /* การ์ด */
+    + V + '.ct-card{border-radius:12px;border-color:#E3E8EF;box-shadow:0 6px 18px -10px rgba(0,15,76,.18)}'
+    + V + '.ct-card-h{padding:10px 16px}' + V + '.ct-card-h b{font-size:13px;font-weight:800;color:#000F4C}'
+    + V + '.ct-k{border-radius:12px}'
+    + '@media (max-width:1500px){' + V + '.ct-grid8{grid-template-columns:88px repeat(9,minmax(0,1fr)) !important}' + V + '.ct-grid8 .ct-f.boat{grid-column:1/-1;border-left:0 !important;padding-left:0 !important;max-width:420px}}'
+    /* หัวตาราง · แบบ Re-Confirm: พื้นเทาฟ้า ตัวเล็ก เส้นกรมท่าใต้หัว */
+    + V + 'table thead th,' + V + '.ct-tsh{background:#F3F5F9 !important;color:#5B6378;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;border-bottom:2px solid #000F4C !important}'
+    + V + '.ct-otbl thead th.ct-pcol{text-transform:none;letter-spacing:0}'
+    /* หัวท่าในตาราง · สี CI */
+    + V + 'tr.ct-pierh[style*="--pb"] td{background:var(--pb) !important;color:var(--pi) !important;font-size:11.5px;font-weight:800;letter-spacing:.06em;padding-top:7px;padding-bottom:7px}'
+    + V + 'tr.ct-pierh[style*="--pb"] .ct-pierh-in i{display:none}'
+    + V + 'tr.ct-pierh[style*="--pb"] .ct-u{color:inherit;opacity:.8}'
+    + V + 'tr.ct-pierh[style*="--pb"] .ct-mini{background:rgba(255,255,255,.2);color:inherit;border-color:currentColor}'
+    /* หัวหมวด (สูตรกลาง / ปรับ-ปิด) · ฟ้าอ่อนแบบแถวโปรแกรมของ Re-Confirm */
+    + V + '.ct-tcat .ct-cath{background:#E4F1F7 !important;border-left:4px solid #00BCDF}' + V + '.ct-tcat .ct-cath:hover{background:#D9ECF4 !important}'
+    + V + '.ct-tcat.fold .ct-cath{background:#fff !important;border-left-color:#C9D2DF}'
+    /* รายการแผนทางซ้าย · หัวท่า CI + แถบสีเส้นทาง + เลื่อนในตัวเอง */
+    + V + '.ct-side{position:sticky;top:8px;max-height:calc(100vh - 150px);overflow-y:auto;padding:0 4px 6px 0;scrollbar-width:thin}'
+    + V + '.ct-side-h{font-size:13px;font-weight:800;color:#000F4C}'
+    + V + '.ct-side-g{background:var(--pb);color:var(--pi);border-radius:9px;padding:5px 10px;margin-top:6px;font-size:10.5px;letter-spacing:.08em}'
+    + V + '.ct-side-g i{display:none}' + V + '.ct-side-g u{color:inherit;opacity:.85;font-weight:700}'
+    + V + '.ct-rt{border:1px solid #E3E8EF;border-left:5px solid var(--rc,#C9CED8);border-radius:10px;padding:6px 9px 6px 10px}'
+    + V + '.ct-rt:hover{border-color:#C9D2DF;border-left-color:var(--rc,#C9CED8);background:#FAFBFD}'
+    + V + '.ct-rt.on{border:2px solid #000F4C;border-left:5px solid var(--rc,#000F4C);background:#EEF6FB;box-shadow:0 4px 12px -6px rgba(0,15,76,.35);padding:5px 8px 5px 10px}'
+    + V + '.ct-rt-nm{font-weight:800;color:#000F4C}'
+    + V + '.ct-addrt{border-radius:10px}'
+    /* ราคาจริง / เรือเช่า · รายการซ้ายแบบเดียวกัน */
+    + V + '.ct-rbi{border-radius:10px;border:1px solid #E3E8EF}' + V + '.ct-rbi.on{border:2px solid #000F4C;background:#EEF6FB}'
+    + V + '.ct-seg button.on{background:#000F4C}';
+  document.head.appendChild(st);
 }
 /* §ctKeepScroll · กดกางหมวด/รายการแล้วหน้าเด้งกลับไปข้างบน
    ต้นเหตุคือ host.innerHTML = ... ที่บรรทัดล่าง · ระหว่างที่เนื้อหาถูกล้าง ความสูงเหลือ ~0
@@ -38701,7 +38814,7 @@ function ctPlanHtml(){
     var on = (x.id === _ct.pid);
     var xcap = Math.max(1, ctPlanSeats(x) * Math.max(1, +x.boats || 1));   /* §boatRent */
     var b = ctBreakEven(x, xcap, T);
-    return '<button class="ct-rt' + (on ? ' on' : '') + '" onclick="ctPickPlan(\'' + x.id + '\')">'
+    return '<button class="ct-rt' + (on ? ' on' : '') + '" style="--rc:' + ctE(ctPlanCol(x)) + '" onclick="ctPickPlan(\'' + x.id + '\')">'
       + '<span class="ct-rt-ic">' + ctIcon(on ? 'compass' : 'anchor', 17) + '</span>'
       + '<span class="ct-rt-body"><span class="ct-rt-nm">' + ctE(x.name) + (on ? '<i class="ct-dot"></i>' : '') + '</span>'
       + '<span class="ct-rt-sub">' + ctE(x.eng) + ' · จุ ' + ctPlanSeats(x) + (+x.boats > 1 ? (' × ' + x.boats + ' ลำ') : '') + ' · ' + ctB(x.price) + '/หัว'
@@ -38719,7 +38832,7 @@ function ctPlanHtml(){
   groups.push({ k:null, name:'ยังไม่ผูกเส้นทาง', items:unlinked });
   var listH = groups.filter(function(g){ return !_ct.pier || g.k === _ct.pier || g.k === null; }).map(function(g){
     if(!g.items.length && g.k === null) return '';
-    var h = '<div class="ct-side-g"><i style="background:' + ctPierCol(g.k || '') + '"></i>' + ctE(g.name) + '<u>' + g.items.length + '</u></div>';
+    var h = '<div class="ct-side-g" style="' + ctPierCIvar(g.k) + '"><i style="background:' + ctPierCol(g.k || '') + '"></i>' + ctE(g.name) + '<u>' + g.items.length + '</u></div>';
     if(!g.items.length){ var nR = RS0.filter(function(r){ return (r.pier || '') === g.k; }).length;
       return h + '<div class="ct-side-e">ยังไม่มีแผนของท่านี้' + (nR ? (' · ' + nR + ' เส้นทางยังใช้สูตรกลาง') : '') + '</div>'; }
     return h + g.items.map(items).join('').replace(/class="ct-rt(?= |")/g, g.k === null ? 'class="ct-rt dim' : 'class="ct-rt')
