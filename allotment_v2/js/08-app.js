@@ -38315,6 +38315,19 @@ function ctSnowCSS(){
     + V + '.ct-bar2 b{white-space:nowrap}' + V + '.ct-bar2 .ct-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}'
     + V + '.ct-bar2r{flex:none;flex-wrap:nowrap;white-space:nowrap}'
     + V + '.ct-otbl.one .ct-flds{max-width:440px}'
+    /* §ctOvrFlat */
+    + V + '.ct-otbl.one.flat th.ct-stick{width:230px}'
+    + V + '.ct-ofl{display:flex;flex-direction:column;gap:3px}'
+    + V + '.ct-ofr{display:grid;grid-template-columns:repeat(auto-fill,156px);gap:3px 0;align-items:center}'
+    + V + '.ct-ofl.multi .ct-ofr{grid-template-columns:46px repeat(auto-fill,156px)}'
+    + V + '.ct-of{display:inline-flex;align-items:center;gap:6px;min-width:0}'
+    + V + '.ct-of em{font-style:normal;font-size:11px;color:#55607A;flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + V + '.ct-of.on em{color:#B45309;font-weight:600}' + V + '.ct-of.un{opacity:.5}'
+    + V + '.ct-of .ct-fw{width:62px;flex:none}'
+    + V + '.ct-of .ct-in.fin::placeholder{color:#1F2A44;opacity:1}' + V + '.ct-of.un .ct-in.fin::placeholder{color:#A3ACBD}'
+    + V + '.ct-ofp{font-size:10px;font-weight:700;color:#000F4C;background:#E6F8FC;border-radius:6px;padding:2px 0;text-align:center;width:40px}'
+    + V + '.ct-lname.flat{cursor:default}' + V + '.ct-lname.flat .ct-chev{display:none}'
+    + V + '.ct-oflb{margin-right:8px}'
     + V + '.ct-otbl.one tr.ct-totrow td.ct-tot b,' + V + '.ct-otbl.one tr.ct-totrow td.ct-tot .ct-u{text-align:left;padding-left:176px}';
   document.head.appendChild(st);
 }
@@ -40026,6 +40039,7 @@ function ctGrpOpen(g){
   var k = (_ct.omode !== 'all') ? 'gcl' : 'gop';   /* §ctOvrOne · ทีละแผน = กางไว้ก่อน จำหมวดที่หุบ · เทียบทุกแผน = หุบไว้ก่อน จำหมวดที่กาง */
   _ct[k] = _ct[k] || {}; if(_ct[k][g]) delete _ct[k][g]; else _ct[k][g] = 1; ctRender();
 }
+function ctOvrFold(){ _ct.ofold = !_ct.ofold; ctRender(); }   /* §ctOvrFlat */
 function ctOvrMode(m){ _ct.omode = (m === 'all') ? 'all' : 'one'; ctRender(); }
 function ctGrpOpenAll(){
   var T = ctTpl(), G = ctGroups(T), o = _ct.gop || {};
@@ -40510,6 +40524,9 @@ function ctOvrHtml(){
      ตั้งต้น = ทีละแผน: เลือกแผนจากรายการทางซ้าย (ชุดเดียวกับแท็บแผนคำนวณ) ทางขวาเป็นแผ่นของแผนนั้นแผนเดียว หมวดกางให้เห็นรายการเลย
      "เทียบทุกแผน" = ตารางเดิม หนึ่งคอลัมน์หนึ่งแผน · ช่องกรอก คำสั่ง และยอดทุกตัวเป็นของเดิม */
   var one = (_ct.omode !== 'all'), sideH = '';
+  /* §ctOvrFlat (2026-12-10) · owner: "พอเป็นแบบแผน ให้กางให้เห็นทั้งหมดเลยได้ไหม แต่ต้องวาดให้เข้าใจง่ายและกระชับ"
+     ทีละแผน = ทุกรายการโชว์ทุกค่าที่แก้ได้เรียงแนวนอนในแถวเดียว (ป้ายสั้น + ช่องกรอก ช่องกว้างเท่ากันจึงตรงเป็นคอลัมน์) · ปุ่ม "ย่อรายการ" กลับไปแบบเดิม */
+  var flat = one && !_ct.ofold;
   if(one){
     var _selP = P.filter(function(x){ return x.id === _ct.pid; })[0] || P[0];
     _ct.pid = _selP.id; sideH = ctPlanSide(ctPlans(), T); P = [_selP];
@@ -40577,16 +40594,16 @@ function ctOvrHtml(){
     if(!gOpen) return;                                  /* §ctGrpFold · หุบอยู่ ไม่ต้องวาดแถวย่อย */
     (T.lines || []).forEach(function(ln){
       if((ln.g || 'อื่นๆ') !== g) return;
-      var exp = !!((_ct.exp || {})[ln.id]), KEYS = ctLineKeys(ln);
+      var exp = !flat && !!((_ct.exp || {})[ln.id]), KEYS = ctLineKeys(ln);
       /* §ctRowUnit · ป้ายหน่วย ("ผู้ใหญ่ · ต่างชาติ") มาจาก template ของบรรทัด ไม่ใช่ของแต่ละแผน
          จึงเป็นข้อความเดียวกันเป๊ะทั้ง 8 คอลัมน์ · ของเดิมพิมพ์ซ้ำในทุกเซลล์
          ย้ายมาไว้ใต้ชื่อแถวครั้งเดียว เซลล์เหลือแต่ตัวเลข อ่านเป็นคอลัมน์ตัวเลขได้จริง
          ตอนกางไม่ต้องขึ้น เพราะกริดข้างในมีหัวแถว/หัวคอลัมน์บอกชนิดอยู่แล้ว
          และตอนกางมีหลายหน่วย ป้ายเดียวที่หัวแถวจะกลายเป็นข้อมูลผิด */
-      var _u0 = (!exp && KEYS.length) ? String(KEYS[0].lb).replace(/^ส่วน \d+ · /, '') : '';
-      var rc = '<td class="ct-stick ct-ltd"><div class="ct-lname' + (exp ? ' open' : '') + '"'
-             + ' title="คลิกเพื่อกางค่าทั้งหมดของบรรทัดนี้ · กางพร้อมกันทุกแผน"'
-             + ' onclick="ctToggleExp(\'' + ctE(ln.id) + '\')"><i class="ct-chev">▶</i><span>' + ctE(ln.l) + '</span></div>'
+      var _u0 = (!exp && !flat && KEYS.length) ? String(KEYS[0].lb).replace(/^ส่วน \d+ · /, '') : '';
+      var rc = '<td class="ct-stick ct-ltd"><div class="ct-lname' + (exp ? ' open' : '') + (flat ? ' flat' : '') + '"'
+             + (flat ? '' : (' title="คลิกเพื่อกางค่าทั้งหมดของบรรทัดนี้ · กางพร้อมกันทุกแผน"'
+             + ' onclick="ctToggleExp(\'' + ctE(ln.id) + '\')"')) + '><i class="ct-chev">▶</i><span>' + ctE(ln.l) + '</span></div>'
              + (_u0 ? ('<div class="ct-lunit">' + ctE(_u0) + '</div>') : '') + '</td>';
       P.forEach(function(pl, _pi){
         var grpOff = !!ctGrpCfg(pl, g).off, o = (pl.ovr || {})[ln.id] || {};
@@ -40597,6 +40614,23 @@ function ctOvrHtml(){
         var bd = '';
         if(o.off){ bd = '<span class="ct-off">ปิด</span>'; }
         else if(!KEYS.length){ bd = ''; }
+        else if(flat){
+          var _multi = ((ln.parts || []).length > 1), _lastI = null;
+          bd = '<div class="ct-ofl' + (_multi ? ' multi' : '') + '"><div class="ct-ofr">' + KEYS.map(function(kv){
+            var cv = val(kv), has = (cv != null), lb = String(kv.lb).replace(/^ส่วน \d+ · /, '');
+            var sep = (_multi && kv.i !== _lastI) ? ((_lastI === null ? '' : '</div><div class="ct-ofr">') + '<span class="ct-ofp">ส่วน ' + (kv.i + 1) + '</span>') : '';
+            _lastI = kv.i;
+            var thW = (noTH && has && /TH$/.test(kv.k));
+            return sep + '<span class="ct-of' + (has ? ' on' : (kv.unset ? ' un' : '')) + '"><em' + (thW ? ' title="แผนนี้ตั้งคนไทย 0 คน · ค่าคนไทยยังไม่มีผลกับยอด"' : '') + '>' + ctE(lb) + (thW ? '\u2009⚠' : '') + '</em>'
+              + '<span class="ct-fw"><input class="ct-in fin' + (has ? ' on' : (kv.unset ? ' unset' : '')) + '"'
+              + ' data-fk="o.' + pl.id + '.' + ln.id + '.' + kv.i + '.' + kv.k + '"'
+              + ' value="' + (has ? cv : '') + '" placeholder="' + (kv.unset ? '—' : kv.base) + '"' + (grpOff ? ' disabled' : '')
+              + ' title="' + ctE(kv.lb) + (kv.unset ? ' · สูตรกลางยังไม่ได้ตั้งค่านี้' : (' · ว่าง = ใช้ค่าจากสูตรกลาง (' + kv.base + ')')) + '"'
+              + ' oninput="ctOvrSet(\'' + pl.id + '\',\'' + ctE(ln.id) + '\',' + kv.i + ',\'' + kv.k + '\',this.value)">'
+              + (has ? ('<button class="ct-undo" title="คืนค่าสูตรกลาง (' + (kv.unset ? '—' : kv.base) + ')" onclick="ctOvrSet(\'' + pl.id + '\',\'' + ctE(ln.id) + '\',' + kv.i + ',\'' + kv.k + '\',\'\')">' + ctIcon('undo', 10) + '</button>') : '')
+              + '</span></span>';
+          }).join('') + '</div></div>';
+        }
         else if(exp){
           /* §ctFldGrid · ของเดิมวางช่องกรอกเรียงลงมาทีละแถว แถวละหนึ่งค่า
              พร้อมป้ายยาว ("ส่วน 1 · ผู้ใหญ่ · ต่างชาติ") และคำอธิบายใต้ช่องอีกบรรทัด
@@ -40686,13 +40720,14 @@ function ctOvrHtml(){
     + '<button class="' + (one ? '' : 'on') + '" onclick="ctOvrMode(\'all\')">เทียบทุกแผน</button></span>';
   var bar = '<div class="ct-card ct-bar2"><div><b>ปรับ / ปิด รายการต้นทุน' + (one ? '' : 'แยกตามแผน') + '</b>'
     + '<span class="ct-sub">' + ctIcon('info', 12) + ' <em class="fix">แถวหัวหมวด</em> ปิดทั้งหมวด หรือใส่ ±% คูณทุกบรรทัดในหมวด · '
-    + '<em class="var">คลิกชื่อรายการ</em> เพื่อกางค่าทั้งหมดของบรรทัดนั้น · ว่าง = ใช้ค่าจากสูตรกลาง</span></div>'
-    + '<div class="ct-bar2r">' + modeSeg + '</div></div>';
+    + (flat ? '<em class="var">ช่องสีส้ม</em> = ค่าที่แผนนี้ตั้งเอง · ว่าง = ใช้ค่าจากสูตรกลาง (ตัวเลขจาง)</span></div>'
+            : '<em class="var">คลิกชื่อรายการ</em> เพื่อกางค่าทั้งหมดของบรรทัดนั้น · ว่าง = ใช้ค่าจากสูตรกลาง</span></div>')
+    + '<div class="ct-bar2r">' + (one ? ('<button class="ct-mini ct-oflb" onclick="ctOvrFold()">' + (flat ? 'ย่อรายการ' : 'กางทุกรายการ') + '</button>') : '') + modeSeg + '</div></div>';
   var nav = '<div class="ct-navbar" id="ct-navbar"><span class="ct-navref" id="ct-navref">คลิกช่องไหนก็ได้ แล้วใช้ลูกศรเดินต่อ</span>'
     + '<span class="ct-navval" id="ct-navval"></span><span class="ct-navsp"></span>'
     + '<span class="ct-navkeys"><kbd>&uarr;</kbd><kbd>&darr;</kbd> ข้ามแถว' + (one ? '' : ' <kbd>&larr;</kbd><kbd>&rarr;</kbd> ข้ามทริป') + ' <kbd>Enter</kbd> ลงแถวถัดไป</span></div>';
   /* §ctColMin · โหมดเทียบทุกแผน: ตั้งความกว้างขั้นต่ำต่อคอลัมน์ แล้วให้ตารางล้นกล่อง (.ct-sheet เลื่อนซ้ายขวาได้ หัวกับคอลัมน์ชื่อตรึงไว้) */
-  var tbl = '<div class="ct-card ct-tblcard"><div class="ct-scroll ct-sheet"><table class="ct-otbl' + (one ? ' one' : '') + '"'
+  var tbl = '<div class="ct-card ct-tblcard"><div class="ct-scroll ct-sheet"><table class="ct-otbl' + (one ? ' one' : '') + (flat ? ' flat' : '') + '"'
       + (one ? '' : (' style="min-width:' + (230 + Math.max(1, P.length) * 205) + 'px"'))
       + '><thead>' + head + '</thead><tbody>' + body + ctV2OvrTot(P, G, T) + '</tbody></table></div></div>';
   if(!one) return bar + nav + tbl;
