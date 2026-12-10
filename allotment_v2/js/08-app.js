@@ -31654,7 +31654,14 @@ function _vehWeekCellInner(v,date){
   else if(routes.length) h=routes.map(rid=>{ const rt=_vehRoute(rid); const c=(rt&&rt.color)||'#9AA3AF'; const rn=Math.max(1,(typeof vehDayRoundN==='function')?vehDayRoundN(v.id,date,rid):1);
       return `<span class="vwk-rt" style="background:${vjTint(c,.87)};border-color:${vjTint(c,.55)}" title=""${e(_vehRouteAbbr(rid)+' · '+((rt&&rt.name)||rid))}${rn>1?(' · วิ่ง '+rn+' รอบ'):''}"><b style="background:${c}">${e(_vehRouteAbbr(rid))}</b><i>${e(_vehRouteShort(rid))}</i>${rn>1?`<em>&times;${rn}</em>`:''}</span>`; }).join('');
   else if(st==='available') h='<span class="vwk-st ok">พร้อม</span>';
-  const jbB=jb>0?`<span class="vwk-jb" title="จำนวนงาน Van Assign">${jb} งาน${(st==='maintenance'||st==='off')?' &#9888;':''}</span>`:'';
+  /* §vehWkTrips (2026-12-10) · owner: "ปกติเรารับงานแบบ Round trip คือ 1 งาน ถ้าวิ่ง 2 เที่ยว นับ 2 งาน" · งาน = เที่ยววิ่งของรถ (รอบ/กรุ๊ปของคันนี้ในวันนั้น รวมทุกโปรแกรม) ไม่ใช่จำนวน booking
+     โปรแกรมที่ตั้งไว้แต่ยังไม่มีกรุ๊ป นับ 1 เที่ยว · จำนวน booking ย้ายไปอยู่ในคำอธิบายเมื่อชี้ */
+  let trips=0; { const seen={}; routes.forEach(rid=>{ seen[rid]=1; trips+=Math.max(1,(typeof vehDayRoundN==='function')?vehDayRoundN(v.id,date,rid):1); });
+    try{ const all=(typeof vjRoundAllC==='function')?vjRoundAllC(date):{}; const pre=String(v.id)+'~'; Object.keys(all).forEach(k=>{ if(k.indexOf(pre)!==0) return; const rid=k.slice(pre.length); if(seen[rid]) return; trips+=Object.keys(all[k]||{}).length; }); }catch(_){ } }
+  const _off=(st==='maintenance'||st==='off');
+  /* 1 เที่ยว = ป้ายโปรแกรมป้ายเดียวก็บอกอยู่แล้ว ไม่ต้องเขียนซ้ำ · เขียนเมื่อ 2 เที่ยวขึ้นไป หรือรถซ่อม/หยุดแต่ยังมีงานค้าง */
+  const jbB=((trips>=2&&!_off)||(trips>0&&_off&&jb>0))?`<span class="vwk-jb" title="${trips} เที่ยววิ่ง (round trip = 1 งาน)${jb?(' · '+jb+' booking'):''}">${trips} งาน${_off?' &#9888;':''}</span>`
+    :((trips===0&&jb>0)?`<span class="vwk-jb" title="มี ${jb} booking ที่จัดให้รถคันนี้ แต่ยังไม่ได้ตั้งโปรแกรม/กรุ๊ป">${jb} bk${_off?' &#9888;':''}</span>`:'');
   return `<div class="vwk-c">${h}${jbB}</div>`;
 }
 function _vehCellHtml(v,date){ return (_vehMxSpan==='week')?_vehWeekCellInner(v,date):_vehDayCellInner(v,date); }
