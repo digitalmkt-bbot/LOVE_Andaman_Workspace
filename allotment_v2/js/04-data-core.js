@@ -6555,43 +6555,125 @@ function daCopy(kind,arg){
 }
 function daCopyFallback(txt){ try{ var ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }catch(e){} }
 function copyDA(){ daCopy('all'); }
+/* ══ §daSnow (2026-12-10) · owner: "ปรับหน้า Daily Availability โดยใช้ดีไซน์ Re-confirm" · ชุดเดียวกับ §rcSnow / §vjSnow / §tfSnow
+   พื้นขาวหิมะ #F6F8FB · กรมท่า #000F4C · เส้นฟ้า #00BCDF · Inter · แถบวันที่ใหญ่ซ้าย ชื่อหน้ากลาง ชิปขวา
+   แถว 7 วันย้ายขึ้นไปเป็นแถบเม็ดยาใต้หัว · ตาราง 7 วันเป็นแท็บ "ภาพรวม 7 วัน" แทนการ์ดใต้รายการ (ไม่ต้องเลื่อนจอ)
+   หัวท่าใช้สี CI ชุดเดียวกับ Van Jobs (ทับละมุ ฟ้า · พันวา กรมท่า · ระนอง #006595) · สีสถานะ ว่าง/เหลือน้อย/เต็ม และกล่อง LINE คงเดิม
+   ตัวเลข ข้อความ LINE ปุ่ม Copy เทมเพลต ชื่อย่อ บันทึกการ copy · ตรรกะเดิมทั้งหมด เปลี่ยนแค่หน้าตา */
+var _daView='day';
+function daSetView(v){ _daView=(v==='week')?'week':'day'; renderDA(); }
+var DA_PIER_CI={tublamu:{bg:'#00BCDF',ink:'#000F4C'},panwa:{bg:'#000F4C',ink:'#fff'},ranong:{bg:'#006595',ink:'#fff'}};
 function daCss(){
+  var W='#da-host ';
   return '<style id="da2-css">'
-  +'.da2-wrap{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:14px;align-items:start}'
-  +'.da2-card{background:var(--white,#fff);border:1px solid var(--border,#e6e8ee);border-radius:14px;overflow:hidden;box-shadow:var(--shadow,none)}'
-  +'.da2-hd{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--border,#eef1f6);flex-wrap:wrap}'
-  +'.da2-hd b{font-size:14px}.da2-hd small{color:var(--ink-soft,#6b7489);font-size:11px}'
-  +'.da2-bt{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid var(--border,#d5dae5);background:#fff;color:var(--ink,#1b2a4a);cursor:pointer;font-family:inherit;white-space:nowrap}'
-  +'.da2-bt:hover{background:#f6f7fa}.da2-bt.p{background:#1B2A4A;color:#fff;border-color:#1B2A4A}.da2-bt.g{background:#0F6E56;color:#fff;border-color:#0F6E56}.da2-bt.done{background:#E4F3EC;color:#0F6E56;border-color:#BFE3D0}'
-  +'.da2-bt.sm{height:24px;font-size:11px;padding:0 8px}.da2-bt.on{background:#1B2A4A;color:#fff;border-color:#1B2A4A}'
-  +'.da2-tabs{display:inline-flex;background:#F1F3F7;border-radius:9px;padding:3px;gap:2px}.da2-tabs span{padding:3px 10px;border-radius:7px;font-size:12px;font-weight:600;color:#5F5E5A;cursor:pointer}.da2-tabs span.on{background:#fff;color:#1B2A4A;box-shadow:0 1px 2px rgba(0,0,0,.08)}'
-  +'.da2-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:10px 12px;background:#FAFBFC;border-bottom:1px solid var(--border,#eef1f6)}'
-  +'.da2-day{border:1px solid #E6E8EE;border-radius:10px;padding:6px 6px;background:#fff;text-align:center;cursor:pointer}'
-  +'.da2-day:hover{border-color:#B9C3D6}.da2-day.on{border-color:#1B2A4A;box-shadow:0 0 0 2px rgba(27,42,74,.14)}.da2-day.we{background:#FFF9EF}'
-  +'.da2-day small{display:block;font-size:10px;color:#6B7489;font-weight:700;letter-spacing:.04em}.da2-day b{display:block;font-family:"DM Mono",monospace;font-size:16px;margin-top:2px;font-variant-numeric:tabular-nums}.da2-day i{display:block;font-style:normal;font-size:10px;color:#6B7489}'
-  +'.da2-day.low b{color:#B45309}.da2-day.full b{color:#A32D2D}'
-  +'.da2-pier{padding:10px 14px 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.da2-pier b{font-size:11px;letter-spacing:.1em;color:#6B7489;text-transform:uppercase}.da2-pier i{width:8px;height:8px;border-radius:4px;display:inline-block}'
-  +'.da2-pier .sum{margin-left:auto;font-size:11.5px;color:#6B7489}.da2-pier .sum b{letter-spacing:0;color:#1B2A4A;font-family:"DM Mono",monospace;font-size:12px;text-transform:none}'
-  +'.da2-row{display:grid;grid-template-columns:10px minmax(0,1fr) 78px minmax(170px,230px) 78px 26px;gap:10px;align-items:center;padding:5px 14px;border-top:1px solid #F0F2F6;font-size:13px}'   /* §daOneLine · ทุกอย่างอยู่บรรทัดเดียว */
-  +'.da2-row .dot{width:10px;height:10px;border-radius:3px}.da2-row .nm{display:flex;align-items:baseline;gap:6px;min-width:0;white-space:nowrap}.da2-row .nm b{font-weight:700;cursor:pointer;flex:none}.da2-row .nm b:hover{text-decoration:underline dotted}.da2-row .nm small{font-size:11px;color:#6B7489;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.da2-row .nm small:before{content:"· ";color:#C3C9D4}'
-  +'.da2-row .bar-col{display:flex;align-items:center;gap:8px;min-width:0}.da2-row .bar-col .da2-bar{flex:0 0 64px}.da2-row .bar-col .da2-lf{margin:0;overflow:hidden;text-overflow:ellipsis}'
-  +'.da2-fb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 14px 8px 30px;font-size:11.5px;color:#0F6E56}.da2-fb span{font-weight:700;margin-right:2px}.da2-fb b{background:#E4F3EC;border:1px solid #BFE3D0;border-radius:7px;padding:1px 7px;font-weight:700;color:#0F4F3E}.da2-fb b i{font-style:normal;font-weight:600;color:#0F6E56;font-size:10.5px}'
-  +'.da2-st{font-size:10.5px;font-weight:800;border-radius:6px;padding:3px 6px;text-align:center}.da2-st.ok{background:#E4F3EC;color:#0F6E56}.da2-st.warn{background:#FAEEDA;color:#854F0B}.da2-st.full{background:#FBE3E0;color:#A32D2D}'
-  +'.da2-bar{height:8px;border-radius:4px;background:#EEF1F6;position:relative;overflow:hidden}.da2-bar i{position:absolute;left:0;top:0;bottom:0;background:#8FB4E3}.da2-bar i.lk{background:#F3B7B2}.da2-bar i.ov{background:#F3B7B2}'
-  +'.da2-lf{font-size:10.5px;color:#6B7489;margin-top:3px;white-space:nowrap}'
-  +'.da2-n{text-align:right;white-space:nowrap}.da2-n b{font-family:"DM Mono",monospace;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}.da2-n small{font-size:11px;color:#6B7489}.da2-n.warn b{color:#B45309}.da2-n.full b{color:#A32D2D}'
-  +'.da2-ed{width:26px;height:26px;border-radius:7px;border:1px solid #D5DAE5;display:flex;align-items:center;justify-content:center;font-size:12px;color:#6B7489;background:#fff;cursor:pointer}'
-  +'.da2-foot{display:flex;gap:8px;padding:9px 14px;border-top:1px solid var(--border,#eef1f6);background:#FAFBFC;align-items:center;font-size:11px;color:#6B7489;flex-wrap:wrap}'
-  +'.da2-chat{background:#8CABC9;padding:14px;min-height:300px}.da2-bub{background:#fff;border-radius:4px 16px 16px 16px;padding:11px 14px;max-width:320px;font-size:12.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 1px rgba(0,0,0,.08);cursor:text;user-select:all}'
-  +'.da2-log{font-size:11.5px;color:#6B7489;padding:8px 14px;border-top:1px solid var(--border,#eef1f6);line-height:1.6}.da2-log b{color:#1B2A4A}'
-  +'.da2-wk{width:100%;border-collapse:collapse;font-size:12px}.da2-wk th{font-size:10px;font-weight:800;letter-spacing:.06em;color:#6B7489;padding:6px 6px;text-align:center;border-bottom:1px solid #E6E8EE;cursor:pointer}.da2-wk th:first-child{text-align:left;cursor:default}.da2-wk th.on{color:#1B2A4A;text-decoration:underline}'
-  +'.da2-wk td{padding:4px 5px;border-bottom:1px solid #F0F2F6;text-align:center}.da2-wk td:first-child{text-align:left;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}'
-  +'.da2-c{display:inline-block;min-width:40px;border-radius:7px;padding:3px 6px;font-family:"DM Mono",monospace;font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums}.da2-c.ok{background:#E4F3EC;color:#0F6E56}.da2-c.warn{background:#FAEEDA;color:#854F0B}.da2-c.full{background:#FBE3E0;color:#A32D2D}.da2-c.x{background:#F1F3F7;color:#9AA3B8;cursor:default}'
-  +'.da2-tpl summary{cursor:pointer;font-size:11px;font-weight:800;color:#6B7489;letter-spacing:.06em;padding:9px 14px;list-style:none}.da2-tpl summary::-webkit-details-marker{display:none}.da2-tpl[open] summary{border-bottom:1px solid var(--border,#eef1f6)}'
-  +'@media(max-width:1100px){.da2-wrap{grid-template-columns:1fr}}'
-  +'@media(max-width:700px){.da2-days{grid-template-columns:repeat(4,1fr)}.da2-row{grid-template-columns:8px minmax(0,1fr) 80px 26px}.da2-row .bar-col{display:none}.da2-row .da2-st{display:none}.da2-pier .sum{display:none}}'
+  +'#view-daily{background:#F6F8FB !important;padding:18px;font-family:Inter,system-ui,sans-serif;color:#1F2A44;min-height:100%}'
+  +'@media (min-width:821px){#view-daily{margin-top:-16px;border-radius:18px 18px 0 0}}'
+  +'@media (max-width:820px){#view-daily{padding:12px 10px}}'
+  +'#view-daily>.page-hd{display:none}'
+  +W+','+W+'button,'+W+'input,'+W+'textarea{font-family:Inter,system-ui,sans-serif}'+W+'button{cursor:pointer}'
+  /* หัวหน้า */
+  +W+'.da-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:-4px 0 10px}'
+  +W+'.da-dbar{flex:1 1 0;display:flex;align-items:center;gap:9px;min-width:300px}'
+  +W+'.da-arw{width:27px;height:27px;flex:none;padding:0;border:1px solid rgba(0,0,0,.13);background:#fff;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;color:#7d7a74;font-size:14px;font-weight:600;line-height:1}'
+  +W+'.da-arw:hover{background:#EEF1F6}'
+  +W+'.da-dnum{font-size:32px;font-weight:800;letter-spacing:-1px;line-height:1;color:#000F4C;min-width:43px;text-align:center;font-variant-numeric:tabular-nums}'
+  +W+'.da-dgrp{line-height:1.15;display:inline-block;cursor:pointer}'
+  +W+'.da-dwk{display:block;font-size:15px;font-weight:800;color:#1F2A44;line-height:1.05}'
+  +W+'.da-dmo{display:block;font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880;text-transform:uppercase}'
+  +W+'.da-pill{padding:5px 13px;font-size:11px;font-weight:700;background:#fff;color:#000F4C;border:1px solid #DFE3E9;border-radius:999px;flex:none}'
+  +W+'.da-pill.on{background:#000F4C;color:#fff;border-color:#000F4C}'
+  +W+'.da-mid{flex:none;text-align:center;white-space:nowrap}'
+  +W+'.da-brand{display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#8d8880;margin-bottom:2px}'
+  +W+'.da-page{display:block;font-size:20px;font-weight:800;letter-spacing:.40em;padding-left:.40em;color:#000F4C}'
+  +W+'.da-page::after{content:"";display:block;height:2px;width:40%;margin:5px auto 0;background:#00BCDF;border-radius:2px}'
+  +W+'.da-chips{flex:1 1 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}'
+  +W+'.da-chip{height:26px;padding:0 12px;border-radius:13px;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;background:#fff;color:#3C3B37;border:1px solid #DFE3E9;white-space:nowrap}'
+  +W+'.da-chip b{font-weight:800;color:#000F4C;font-variant-numeric:tabular-nums}'
+  +W+'.da-chip.g{background:#D8F4E8;color:#0C6B47;border-color:transparent}'+W+'.da-chip.g b{color:#0C6B47}'
+  +W+'.da-chip.y{background:#FDF3E3;color:#8A5A00;border-color:transparent}'+W+'.da-chip.y b{color:#8A5A00}'
+  +W+'.da-chip.r{background:#FBE0DD;color:#A8362B;border-color:transparent}'+W+'.da-chip.r b{color:#A8362B}'
+  /* แถวตัวกรอง: 7 วัน + แท็บมุมมอง + ท่า */
+  +W+'.da-flt{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}'
+  +W+'.da-fl{font-size:10px;font-weight:800;color:#8d8880;letter-spacing:.08em;text-transform:uppercase;margin-right:2px}'
+  +W+'.da-dv{width:1px;height:18px;background:#D5DAE3;margin:0 7px}'
+  +W+'.da-tab{font-size:11.5px;padding:4px 12px;border-radius:999px;font-weight:700;background:#fff;color:#4A4F63;border:1px solid #DFE3E9;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}'
+  +W+'.da-tab b{font-variant-numeric:tabular-nums;font-weight:800}'
+  +W+'.da-tab:hover{background:#EEF1F6}'
+  +W+'.da-tab.on{background:#000F4C;color:#fff;border-color:#000F4C}'+W+'.da-tab.on b{color:#00BCDF}'
+  +W+'.da-tab i{font-style:normal;font-size:9.5px;font-weight:700;opacity:.7}'
+  +W+'.da-tab.we:not(.on){background:#FFF9EF}'
+  +W+'.da-tab.low:not(.on) b{color:#B45309}'+W+'.da-tab.full:not(.on) b{color:#A32D2D}'
+  +W+'.da-sp{margin-left:auto}'
+  /* สองคอลัมน์ */
+  +W+'.da-two{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:12px;align-items:start}'
+  +'@media (max-width:1100px){'+W+'.da-two{grid-template-columns:1fr}'+W+'.da-card.fit{max-height:none !important}}'
+  +W+'.da-card{background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);overflow:hidden;display:flex;flex-direction:column;min-height:0}'
+  +W+'.da-body{overflow-y:auto;min-height:0;flex:1 1 auto}'
+  +W+'.da-hd{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#000F4C;color:#fff;border-bottom:3px solid #00BCDF;flex:none}'
+  +W+'.da-hd>*{white-space:nowrap}'+W+'.da-hd small{overflow:hidden;text-overflow:ellipsis;min-width:0}'+W+'.da-hd b{font-size:13.5px;font-weight:800;letter-spacing:.02em}'+W+'.da-hd small{font-size:11px;color:#B9C3E0;font-weight:600}'
+  +W+'.da-hd .r{margin-left:auto;display:flex;gap:6px;align-items:center}'
+  +W+'.da-hbt{height:26px;padding:0 11px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;white-space:nowrap}'
+  +W+'.da-hbt:hover{background:rgba(255,255,255,.12)}'
+  +W+'.da-hbt.done{background:#D8F4E8;color:#0C6B47;border-color:#D8F4E8}'
+  /* หัวท่า */
+  +W+'.da-pier{display:flex;align-items:center;gap:9px;margin:7px 10px 4px;padding:4px 6px 4px 12px;border-radius:9px;font-size:12px;font-weight:800;letter-spacing:.06em}'
+  +W+'.da-pier .s{margin-left:auto;font-size:11px;font-weight:600;letter-spacing:0;opacity:.9}'+W+'.da-pier .s b{font-size:13px;font-weight:800}'
+  +W+'.da-pier button{height:24px;padding:0 10px;border-radius:999px;font-size:10.5px;font-weight:700;border:1px solid currentColor;background:rgba(255,255,255,.18);color:inherit;white-space:nowrap}'
+  +W+'.da-pier button.done{background:#D8F4E8;color:#0C6B47;border-color:#D8F4E8}'
+  +W+'.da-fb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:2px 14px 6px 24px;font-size:11.5px;color:#0F6E56}.da-fb span{font-weight:700;margin-right:2px}'
+  +W+'.da-fb b{background:#E4F3EC;border:1px solid #BFE3D0;border-radius:7px;padding:1px 7px;font-weight:700;color:#0F4F3E}'
+  /* แถวโปรแกรม */
+  +W+'.da-row{display:grid;grid-template-columns:minmax(0,1fr) 74px minmax(150px,210px) 86px 26px;gap:10px;align-items:center;margin:0 10px 3px;padding:3px 10px 3px 12px;border:1px solid #E3E8EF;border-left:5px solid #C9C7BF;border-radius:10px;background:#fff;font-size:13px}'
+  +W+'.da-row:hover{border-color:#C9D2DF;background:#FAFBFD}'
+  +W+'.da-row.full{background:#FDF7F6}'
+  +W+'.da-row .nm{display:flex;flex-direction:column;min-width:0;gap:0;line-height:1.25}'
+  +W+'.da-row .nm b{font-weight:800;color:#000F4C;font-size:12.8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}'+W+'.da-row .nm b:hover{text-decoration:underline dotted}'
+  +W+'.da-row .nm small{font-size:10.5px;color:#7A8094;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  +W+'.da-tg{font-size:9.5px;padding:1px 6px;border-radius:5px;font-weight:700;margin-left:5px;vertical-align:1px}'
+  +W+'.da-st{font-size:10.5px;font-weight:800;border-radius:999px;padding:3px 6px;text-align:center;white-space:nowrap}'
+  +W+'.da-st.ok{background:#E4F3EC;color:#0F6E56}'+W+'.da-st.warn{background:#FAEEDA;color:#854F0B}'+W+'.da-st.full{background:#FBE3E0;color:#A32D2D}'
+  +W+'.da-bc{display:flex;flex-direction:column;gap:3px;min-width:0}'
+  +W+'.da-bar{height:7px;border-radius:4px;background:#EDF0F4;position:relative;overflow:hidden}'
+  +W+'.da-bar i{position:absolute;left:0;top:0;bottom:0;background:#8FB4E3;border-radius:4px}'+W+'.da-bar i.lk{background:#F3B7B2;border-radius:0}'
+  +W+'.da-lf{font-size:10.5px;color:#7A8094;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  +W+'.da-n{text-align:right;white-space:nowrap}'+W+'.da-n b{font-size:20px;font-weight:800;color:#000F4C;letter-spacing:-.5px;font-variant-numeric:tabular-nums}'+W+'.da-n small{font-size:11px;color:#8d8880;font-weight:700}'
+  +W+'.da-n.warn b{color:#B45309}'+W+'.da-n.full b{color:#A32D2D;font-size:15px}'
+  +W+'.da-ed{width:26px;height:26px;border-radius:8px;border:1px solid #DFE3E9;display:flex;align-items:center;justify-content:center;font-size:12px;color:#7A8094;background:#fff;cursor:pointer}'+W+'.da-ed:hover{background:#EEF1F6;color:#000F4C}'
+  +W+'.da-foot{padding:8px 14px;border-top:1px solid #EDF0F4;background:#FAFBFC;font-size:10.5px;color:#7A8094;line-height:1.5;flex:none}'
+  +W+'.da-empty{padding:34px 14px;text-align:center;color:#8a8a82;font-size:12.5px}'
+  /* ตาราง 7 วัน */
+  +W+'.da-wk{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}'
+  +W+'.da-wk th{position:sticky;top:0;z-index:2;background:#F3F5F9;font-size:10px;font-weight:800;letter-spacing:.08em;color:#5B6072;padding:8px 6px;text-align:center;border-bottom:1px solid #E3E8EF;cursor:pointer;white-space:nowrap}'
+  +W+'.da-wk th:first-child{text-align:left;cursor:default;padding-left:14px}'+W+'.da-wk th.on{background:#000F4C;color:#fff}'+W+'.da-wk th.we{color:#9A5B00}'
+  +W+'.da-wk td{padding:4px 5px;border-bottom:1px solid #F0F2F6;text-align:center}'
+  +W+'.da-wk td.nm{text-align:left;font-weight:700;color:#000F4C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px;padding-left:10px;border-left:5px solid #C9C7BF}'
+  +W+'.da-wk td.on{background:#F3F6FB}'
+  +W+'.da-wk tr.ph td{padding:7px 12px;font-size:11px;font-weight:800;letter-spacing:.08em;text-align:left;border:none}'
+  +W+'.da-c{display:inline-block;min-width:42px;border-radius:7px;padding:3px 6px;font-weight:800;cursor:pointer;font-variant-numeric:tabular-nums}'
+  +W+'.da-c.ok{background:#E4F3EC;color:#0F6E56}'+W+'.da-c.warn{background:#FAEEDA;color:#854F0B}'+W+'.da-c.full{background:#FBE3E0;color:#A32D2D}'+W+'.da-c.x{background:#F1F3F7;color:#9AA3B8;cursor:default}'+W+'.da-c.t{background:#EEF1F6;color:#000F4C;cursor:default}'
+  /* ฝั่งข้อความ LINE */
+  +W+'.da-chat{background:#8CABC9;padding:12px 14px;overflow-y:auto;min-height:160px;flex:1 1 auto}'
+  +W+'.da-bub{background:#fff;border-radius:4px 16px 16px 16px;padding:10px 13px;max-width:320px;font-size:12.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 1px rgba(0,0,0,.08);cursor:text;user-select:all}'
+  +W+'.da-acts{display:flex;gap:6px;padding:9px 12px;border-top:1px solid #EDF0F4;flex-wrap:wrap;flex:none}'
+  +W+'.da-bt{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px;border-radius:999px;font-size:11.5px;font-weight:700;border:1px solid #DFE3E9;background:#fff;color:#000F4C;white-space:nowrap}'
+  +W+'.da-bt:hover{background:#EEF1F6}'+W+'.da-bt.g{background:#0F6E56;color:#fff;border-color:#0F6E56}'+W+'.da-bt.p{background:#000F4C;color:#fff;border-color:#000F4C}'+W+'.da-bt.sm{height:24px;font-size:10.5px;padding:0 9px}'
+  +W+'.da-bt.done{background:#D8F4E8;color:#0C6B47;border-color:#9FDDC2}'
+  +W+'.da-log{font-size:11px;color:#7A8094;padding:7px 12px;border-top:1px solid #EDF0F4;line-height:1.55;flex:none}'+W+'.da-log b{color:#000F4C}'
+  +W+'.da-tpl{border-top:1px solid #EDF0F4;flex:none}'+W+'.da-tpl summary{cursor:pointer;font-size:10.5px;font-weight:800;color:#7A8094;letter-spacing:.06em;padding:8px 12px;list-style:none}'+W+'.da-tpl summary::-webkit-details-marker{display:none}'
+  +'@media (max-width:1500px){'+W+'.da-mid{display:none}'+W+'.da-tab i{display:none}'+W+'.da-two{grid-template-columns:minmax(0,1fr) 350px}'+W+'.da-row{grid-template-columns:minmax(0,1fr) 64px minmax(110px,170px) 78px 26px;gap:8px}}'
+  +'@media (max-width:1100px){'+W+'.da-two{grid-template-columns:1fr}}'
+  +'@media(max-width:700px){'+W+'.da-row{grid-template-columns:minmax(0,1fr) 80px 26px}'+W+'.da-row .da-bc,'+W+'.da-row .da-st{display:none}'+W+'.da-pier .s{display:none}}'
   +'</style>';
 }
+/* §daFit · หน้าไม่เลื่อน · การ์ดสูงพอดีจอ เลื่อนในตัวเองเมื่อล้น (กติกาเดียวกับ §bsFit) */
+function daFit(){
+  var host=document.getElementById('da-host'); if(!host) return;
+  var narrow=window.innerWidth<=1100;
+  host.querySelectorAll('.da-card.fit').forEach(function(c){
+    if(narrow){ c.style.maxHeight=''; return; }
+    var top=c.getBoundingClientRect().top; c.style.maxHeight=Math.max(320, window.innerHeight-top-40)+'px'; });
+}
+if(typeof window!=='undefined' && !window._daFitOn){ window._daFitOn=1; window.addEventListener('resize', function(){ var v=document.getElementById('view-daily'); if(v && v.classList.contains('active')) daFit(); }); }
 function renderDA(){
   var host=document.getElementById('da-host'); if(!host) return;
   var ds=fmt(daDate), todayD=new Date(TODAY), today=fmt(todayD), tomorrow=fmt(addDays(todayD,1));
@@ -6600,78 +6682,98 @@ function renderDA(){
   var start=todayD; if(ds<today || ds>fmt(addDays(todayD,6))) start=addDays(daDate,-1);
   var days=[], i; for(i=0;i<7;i++) days.push(addDays(start,i));
   var totals=days.map(function(d){ var k=fmt(d); return k===ds?cur:daDayTotals(k); });
-  var dayHtml='<div class="da2-days">'+days.map(function(d,ix){
+  var esc=function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); };
+  if(typeof laMyPier==='function' && laMyPier()) _daPier=laMyPier();   /* §pierScope · ล็อกท่า */
+  var piers=daPiersOf(groups);
+  /* ตัวเลขของวันที่เลือก (ตามท่าที่กรอง) */
+  var nFull=0, nLow=0, nProg=0, fSum=0, cSum=0, boatsAll={};
+  piers.forEach(function(p){ if(_daPier!=='all'&&_daPier!==p) return; daRowsOf(groups,p).forEach(function(g){ var t=daTier(g); nProg++; fSum+=daFree(g); cSum+=(g.allot||0); if(t==='full') nFull++; else if(t==='warn') nLow++; (g.boats||[]).forEach(function(b){ boatsAll[b]=1; }); }); });
+  var dd=daDate, wk=dd.toLocaleDateString('en-GB',{weekday:'long'}), mo=dd.toLocaleDateString('en-GB',{month:'short',year:'numeric'});
+  var top='<div class="da-top">'
+    +'<span class="da-dbar"><button class="da-arw" onclick="changeDA(-1)" title="วันก่อนหน้า">&lsaquo;</button><span class="da-dnum">'+dd.getDate()+'</span>'
+    +'<span class="da-dgrp" onclick="laDatePop(\'daSetDate\',\''+ds+'\',event)" title="เลือกวันจากปฏิทิน"><span class="da-dwk">'+wk+'</span><span class="da-dmo">'+esc(mo)+' &#9662;</span></span>'
+    +'<button class="da-arw" onclick="changeDA(1)" title="วันถัดไป">&rsaquo;</button>'
+    +'<button class="da-pill'+(ds===tomorrow?' on':'')+'" onclick="daSetDate(\''+tomorrow+'\')">พรุ่งนี้</button><button class="da-pill'+(ds===today?' on':'')+'" onclick="daSetDate(\''+today+'\')">Today</button></span>'
+    +'<span class="da-mid"><span class="da-brand">LOVE ANDAMAN</span><span class="da-page">AVAILABILITY</span></span>'
+    +'<span class="da-chips"><span class="da-chip g" title="ที่นั่งว่างขายได้ / ความจุรวม">ว่าง <b>'+fSum+'</b> / '+cSum+'</span>'
+    +'<span class="da-chip">โปรแกรม <b>'+nProg+'</b></span><span class="da-chip">เรือ <b>'+Object.keys(boatsAll).length+'</b> ลำ</span>'
+    +(nLow?'<span class="da-chip y">เหลือน้อย <b>'+nLow+'</b></span>':'')+(nFull?'<span class="da-chip r">เต็ม <b>'+nFull+'</b></span>':'')+'</span></div>';
+  var dayTabs=days.map(function(d,ix){
     var k=fmt(d), t=totals[ix], pct=t.cap>0?Math.round((t.cap-t.free)/t.cap*100):0;
     var cls=(k===ds?' on':'')+((d.getDay()===0||d.getDay()===6)?' we':'')+(t.n===0?'':(t.free<=0?' full':(pct>=70?' low':'')));
-    var tag=k===today?'วันนี้':(k===tomorrow?'พรุ่งนี้':(t.n?'ว่าง':''));
-    return '<div class="da2-day'+cls+'" onclick="daSetDate(\''+k+'\')"><small>'+DA_DOW_TH[d.getDay()]+' '+d.getDate()+'</small><b>'+(t.n?(t.free<=0?'เต็ม':t.free):'—')+'</b><i>'+tag+'</i></div>';
-  }).join('')+'</div>';
-  /* รายการตามท่า */
-  var piers=daPiersOf(groups), list='', shown=0;
+    var tag=k===today?' <i>วันนี้</i>':(k===tomorrow?' <i>พรุ่งนี้</i>':'');
+    return '<button class="da-tab'+cls+'" onclick="daSetDate(\''+k+'\')" title="ที่นั่งว่างรวมของวันนั้น">'+DA_DOW_TH[d.getDay()]+' '+d.getDate()+tag+' <b>'+(t.n?(t.free<=0?'เต็ม':t.free):'—')+'</b></button>';
+  }).join('');
+  var pierTabs=((typeof laPierScoped==='function')&&laPierScoped()) ? '<button class="da-tab on">'+DA_PIER_META[_daPier].short+'</button>'
+    : '<button class="da-tab'+(_daPier==='all'?' on':'')+'" onclick="daSetPier(\'all\')">ทุกท่า</button>'+piers.map(function(p){ return '<button class="da-tab'+(_daPier===p?' on':'')+'" onclick="daSetPier(\''+p+'\')">'+DA_PIER_META[p].short+'</button>'; }).join('');
+  var flt='<div class="da-flt"><span class="da-fl">7 วัน</span>'+dayTabs+'<span class="da-dv"></span><span class="da-fl">ท่า</span>'+pierTabs
+    +'<span class="da-sp"></span><button class="da-tab'+(_daView==='day'?' on':'')+'" onclick="daSetView(\'day\')">รายวัน</button><button class="da-tab'+(_daView==='week'?' on':'')+'" onclick="daSetView(\'week\')">ภาพรวม 7 วัน</button></div>';
+  /* รายวัน */
+  var list='', shown=0;
   piers.forEach(function(pier){
     if(_daPier!=='all' && _daPier!==pier) return;
     var rows=daRowsOf(groups,pier); if(!rows.length) return;
-    var pm=DA_PIER_META[pier], pf=0, pc=0, boats={};
+    var pm=DA_PIER_META[pier], ci=DA_PIER_CI[pier]||{bg:'#3A4256',ink:'#fff'}, pf=0, pc=0, boats={};
     rows.forEach(function(g){ pf+=daFree(g); pc+=(g.allot||0); (g.boats||[]).forEach(function(b){ boats[b]=1; }); });
-    list+='<div class="da2-pier"><i style="background:'+pm.dot+'"></i><b>'+pm.label+'</b><span class="sum">ว่าง <b>'+pf+'</b> / '+pc+' · '+rows.length+' โปรแกรม · '+Object.keys(boats).length+' ลำ</span><button class="da2-bt sm" onclick="daCopy(\'pier\',\''+pier+'\')">Copy ท่านี้</button></div>';
-    var _fb=daFreeBoats(ds, pier);   /* §daCharter · เรือว่างเหมาลำ ใต้หัวท่า */
-    if(_fb.length) list+='<div class="da2-fb"><span>⛵ เรือว่าง เหมาลำได้</span>'+_fb.map(function(b){ return '<b>🚤 '+String(b.name).replace(/</g,'&lt;')+'</b>'; }).join('')+'</div>';
+    list+='<div class="da-pier" style="background:'+ci.bg+';color:'+ci.ink+'">'+pm.label.toUpperCase()+'<span class="s">ว่าง <b>'+pf+'</b> / '+pc+' · '+rows.length+' โปรแกรม · '+Object.keys(boats).length+' ลำ</span><button onclick="daCopy(\'pier\',\''+pier+'\')">Copy ท่านี้</button></div>';
+    var _fb=daFreeBoats(ds, pier);   /* §daCharter */
+    if(_fb.length) list+='<div class="da-fb"><span>⛵ เรือว่าง เหมาลำได้</span>'+_fb.map(function(b){ return '<b>🚤 '+esc(b.name)+'</b>'; }).join('')+'</div>';
     rows.forEach(function(g){
       var r=g.r, free=daFree(g), pct=g.allot>0?Math.round(g.booked/g.allot*100):0, tier=daTier(g), lk=g.locked||0;
       var sold=Math.max(0,(g.booked||0)-lk), soldPct=g.allot>0?Math.min(100,Math.round(sold/g.allot*100)):0, lkPct=g.allot>0?Math.min(100-soldPct,Math.round(lk/g.allot*100)):0;
       var stTxt=tier==='full'?'เต็ม':(tier==='warn'?'เหลือน้อย':'ว่าง');
       var time=String((r.times||[])[0]||'').trim();
-      var sub=[time, (g.boats||[]).join(' + ')+((g.boats||[]).length?' · '+(g.boats||[]).length+' ลำ':'')].filter(Boolean).join(' · ');
-      var lockChip=lk>0?' <span title="กันไว้ให้เอเจ้น '+lk+' ที่ · ดูใน Seat Locks" style="font-size:10px;font-weight:700;color:#C0392B;background:#FBEAE6;border-radius:6px;padding:1px 6px">&#128274; '+lk+'</span>':'';
-      var typeChip=g.type==='early'?' <span style="font-size:9.5px;padding:1px 5px;border-radius:4px;background:#fff7d6;color:#7a5500;font-weight:700;vertical-align:middle">Early</span>':'';
-      list+='<div class="da2-row"><span class="dot" style="background:'+(r.color||'#999')+'"></span>'
-        +'<span class="nm"><b onclick="daEditRouteName(\''+r.id+'\')" title="คลิกเพื่อตั้งชื่อย่อในข้อความ · ชื่อเต็ม: '+String(r.name).replace(/"/g,'&quot;')+'">'+_daRouteName(r)+'</b>'+typeChip+lockChip+'<small>'+(sub||'&nbsp;')+'</small></span>'
-        +'<span class="da2-st '+tier+'">'+stTxt+'</span>'
-        +'<span class="bar-col"><div class="da2-bar"><i style="width:'+soldPct+'%"></i>'+(lkPct?'<i class="lk" style="left:'+soldPct+'%;width:'+lkPct+'%"></i>':'')+'</div><div class="da2-lf">จอง '+sold+(lk?' + 🔒'+lk:'')+' / '+g.allot+' · LF '+pct+'%</div></span>'
-        +'<span class="da2-n '+tier+'">'+(tier==='full'?'<b>✕</b> <small>เต็ม</small>':'<b>'+free+'</b> <small>/'+g.allot+'</small>')+'</span>'
-        +'<span class="da2-ed" onclick="daEditRouteName(\''+r.id+'\')" title="ตั้งชื่อย่อในข้อความ">&#9998;</span></div>';
+      var sub=[time?('เรือออก '+time):'', (g.boats||[]).join(' + ')+((g.boats||[]).length?' · '+(g.boats||[]).length+' ลำ':'')].filter(Boolean).join(' · ');
+      var tags=(g.type==='early'?'<span class="da-tg" style="background:#fff7d6;color:#7a5500">Early</span>':'')+(lk>0?'<span class="da-tg" title="กันไว้ให้เอเจ้น '+lk+' ที่ · ดูใน Seat Locks" style="background:#FBEAE6;color:#C0392B">&#128274; '+lk+'</span>':'');
+      list+='<div class="da-row '+tier+'" style="border-left-color:'+(r.color||'#999')+'">'
+        +'<span class="nm"><b onclick="daEditRouteName(\''+r.id+'\')" title="คลิกเพื่อตั้งชื่อย่อในข้อความ · ชื่อเต็ม: '+esc(r.name)+'">'+esc(_daRouteName(r))+tags+'</b><small>'+(esc(sub)||'&nbsp;')+'</small></span>'
+        +'<span class="da-st '+tier+'">'+stTxt+'</span>'
+        +'<span class="da-bc"><div class="da-bar"><i style="width:'+soldPct+'%"></i>'+(lkPct?'<i class="lk" style="left:'+soldPct+'%;width:'+lkPct+'%"></i>':'')+'</div><span class="da-lf">จอง '+sold+(lk?' + 🔒'+lk:'')+' / '+g.allot+' · LF '+pct+'%</span></span>'
+        +'<span class="da-n '+tier+'">'+(tier==='full'?'<b>✕ เต็ม</b>':'<b>'+free+'</b> <small>/'+g.allot+'</small>')+'</span>'
+        +'<span class="da-ed" onclick="daEditRouteName(\''+r.id+'\')" title="ตั้งชื่อย่อในข้อความ">&#9998;</span></div>';
       shown++;
     });
   });
-  if(!shown) list='<div style="padding:28px 14px;text-align:center;color:#8a8a82;font-size:12.5px">ไม่มีเที่ยวออก'+(_daPier!=='all'?' ที่ท่านี้':'')+' · '+daDateLbl(daDate)+'</div>';
-  if(typeof laMyPier==='function' && laMyPier()) _daPier=laMyPier();   /* §pierScope · ล็อกท่า */
-  var pierTabs=((typeof laPierScoped==='function')&&laPierScoped()) ? '<span class="da2-tabs"><span class="on">'+DA_PIER_META[_daPier].short+'</span></span>' : '<span class="da2-tabs"><span class="'+(_daPier==='all'?'on':'')+'" onclick="daSetPier(\'all\')">ทุกท่า</span>'+piers.map(function(p){ return '<span class="'+(_daPier===p?'on':'')+'" onclick="daSetPier(\''+p+'\')">'+DA_PIER_META[p].short+'</span>'; }).join('')+'</span>';
-  var left='<div class="da2-card"><div class="da2-hd"><button class="da2-bt sm" onclick="changeDA(-1)">‹</button><b>'+daDateLbl(daDate)+'</b><button class="da2-bt sm" onclick="changeDA(1)">›</button>'
-    +'<button class="da2-bt sm'+(ds===tomorrow?' on':'')+'" onclick="daSetDate(\''+tomorrow+'\')">พรุ่งนี้</button><button class="da2-bt sm'+(ds===today?' on':'')+'" onclick="daSetDate(\''+today+'\')">วันนี้</button>'
-    +'<small>· ตัวเลข = ที่นั่งว่างขายได้ · อัปเดตจากใบจองอัตโนมัติ</small><span style="margin-left:auto">'+pierTabs+'</span></div>'
-    +dayHtml+list
-    +'<div class="da2-foot">ว่าง = ความจุเรือที่วางวันนั้น − จองแล้ว − ที่กันไว้ให้เอเจ้น (🔒) · เหลือง = เหลือ ≤ 30% · แดง = เต็ม · ✎ ตั้งชื่อย่อที่ใช้ในข้อความ · โปรแกรมที่ไม่ออก/ไม่มีเรือวันนั้นไม่แสดง</div></div>';
-  /* ตาราง 7 วัน */
+  if(!shown) list='<div class="da-empty">ไม่มีเที่ยวออก'+(_daPier!=='all'?' ที่ท่านี้':'')+' · '+daDateLbl(daDate)+'</div>';
+  var dayCard='<div class="da-card fit"><div class="da-hd"><b>ที่นั่งว่าง · '+daDateLbl(daDate)+'</b><small>ตัวเลข = ที่นั่งว่างขายได้ · อัปเดตจากใบจองอัตโนมัติ</small></div>'
+    +'<div class="da-body" style="padding-bottom:6px">'+list+'</div>'
+    +'<div class="da-foot">ว่าง = ความจุเรือที่วางวันนั้น − จองแล้ว − ที่กันไว้ให้เอเจ้น (🔒) · เหลือง = เหลือ ≤ 30% · แดง = เต็ม · ✎ ตั้งชื่อย่อที่ใช้ในข้อความ · โปรแกรมที่ไม่ออก/ไม่มีเรือวันนั้นไม่แสดง</div></div>';
+  /* ภาพรวม 7 วัน */
   var keys=[], seen={};
   days.forEach(function(d,ix){ var G=totals[ix].groups; daPiersOf(G).forEach(function(p){ if(_daPier!=='all'&&_daPier!==p) return; daRowsOf(G,p).forEach(function(g){ var k=g.r.id+'__'+g.type; if(!seen[k]){ seen[k]=g; keys.push(k); } }); }); });
   keys.sort(function(a,b){ var A=seen[a], B=seen[b]; if(A.r.pier!==B.r.pier) return A.r.pier==='tublamu'?-1:(B.r.pier==='tublamu'?1:0); return _daSortRows([A,B])[0]===A?-1:1; });
-  var wk='<table class="da2-wk"><tr><th>โปรแกรม</th>'+days.map(function(d){ var k=fmt(d); return '<th class="'+(k===ds?'on':'')+'" onclick="daSetDate(\''+k+'\')">'+DA_DOW_TH[d.getDay()]+' '+d.getDate()+'</th>'; }).join('')+'<th>รวม</th></tr>';
+  var wkT='<table class="da-wk"><thead><tr><th>โปรแกรม</th>'+days.map(function(d){ var k=fmt(d); return '<th class="'+(k===ds?'on':'')+((d.getDay()===0||d.getDay()===6)&&k!==ds?' we':'')+'" onclick="daSetDate(\''+k+'\')">'+DA_DOW_TH[d.getDay()]+' '+d.getDate()+(k===today?' · วันนี้':'')+'</th>'; }).join('')+'<th style="cursor:default">รวม</th></tr></thead><tbody>';
+  var lastP='';
   keys.forEach(function(k){ var g0=seen[k], tot=0, cells='';
-    days.forEach(function(d,ix){ var G=totals[ix].groups, g=(G[g0.r.pier]||{})[k], kk=fmt(d); if(!g){ cells+='<td><span class="da2-c x">—</span></td>'; return; } var f=daFree(g), t=daTier(g); tot+=f; cells+='<td><span class="da2-c '+t+'" onclick="daSetDate(\''+kk+'\')">'+(t==='full'?'Full':f)+'</span></td>'; });
-    wk+='<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:'+(g0.r.color||'#999')+';margin-right:6px;vertical-align:middle"></span>'+_daRouteName(g0.r)+(g0.type==='early'?' <span style="font-size:9.5px;color:#7a5500">Early</span>':'')+'</td>'+cells+'<td><span class="da2-c" style="background:#F1F3F7;cursor:default">'+tot+'</span></td></tr>'; });
-  wk+='</table>';
-  var week='<div class="da2-card" style="margin-top:14px"><div class="da2-hd"><b>ภาพรวม 7 วัน</b><small>· ที่นั่งว่างรายโปรแกรม · กดช่องเพื่อไปวันนั้น</small><button class="da2-bt sm" style="margin-left:auto" onclick="daCopy(\'week\')">📋 Copy ตาราง 7 วัน</button></div><div style="padding:4px 10px 8px;overflow-x:auto">'+(keys.length?wk:'<div style="padding:20px;text-align:center;color:#8a8a82;font-size:12px">ไม่มีเที่ยวออกใน 7 วันนี้</div>')+'</div></div>';
+    if(g0.r.pier!==lastP){ lastP=g0.r.pier; var ci=DA_PIER_CI[lastP]||{bg:'#3A4256',ink:'#fff'}; wkT+='<tr class="ph"><td colspan="9" style="background:'+ci.bg+';color:'+ci.ink+'">'+((DA_PIER_META[lastP]||{}).label||lastP).toUpperCase()+'</td></tr>'; }
+    days.forEach(function(d,ix){ var G=totals[ix].groups, g=(G[g0.r.pier]||{})[k], kk=fmt(d), onC=kk===ds?' class="on"':''; if(!g){ cells+='<td'+onC+'><span class="da-c x">—</span></td>'; return; } var f=daFree(g), t=daTier(g); tot+=f; cells+='<td'+onC+'><span class="da-c '+t+'" onclick="daSetDate(\''+kk+'\');daSetView(\'day\')" title="ไปดูวันนั้น">'+(t==='full'?'Full':f)+'</span></td>'; });
+    wkT+='<tr><td class="nm" style="border-left-color:'+(g0.r.color||'#999')+'">'+esc(_daRouteName(g0.r))+(g0.type==='early'?' <span class="da-tg" style="background:#fff7d6;color:#7a5500">Early</span>':'')+'</td>'+cells+'<td><span class="da-c t">'+tot+'</span></td></tr>'; });
+  wkT+='</tbody></table>';
+  var weekCard='<div class="da-card fit"><div class="da-hd"><b>ภาพรวม 7 วัน</b><small>ที่นั่งว่างรายโปรแกรม · กดช่องเพื่อไปวันนั้น</small><span class="r"><button class="da-hbt" onclick="daCopy(\'week\')">📋 Copy ตาราง 7 วัน</button></span></div>'
+    +'<div class="da-body">'+(keys.length?wkT:'<div class="da-empty">ไม่มีเที่ยวออกใน 7 วันนี้</div>')+'</div></div>';
   /* ฝั่งข้อความ */
   var msg=daMsgFor(daDate);
   var L=daCopyLogGet(), logHtml='ยังไม่เคยคัดลอกจากเครื่องนี้';
-  if(L && L.at){ var at=new Date(L.at), hm=('0'+at.getHours()).slice(-2)+':'+('0'+at.getMinutes()).slice(-2), dd=fmt(at)===today?'วันนี้':at.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  if(L && L.at){ var at=new Date(L.at), hm=('0'+at.getHours()).slice(-2)+':'+('0'+at.getMinutes()).slice(-2), ddl=fmt(at)===today?'วันนี้':at.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
     var diffs=[]; if(L.ds===ds && L.free){ daPiersOf(groups).forEach(function(p){ daRowsOf(groups,p).forEach(function(g){ var k=g.r.id+'__'+g.type, o=L.free[k]; if(o && o.f!==daFree(g)) diffs.push(o.n+' '+o.f+'→'+daFree(g)); }); }); }
-    logHtml='คัดลอกล่าสุด <b>'+dd+' '+hm+'</b> โดย <b>'+L.by+'</b> ('+L.what+' · '+(L.ds===ds?'วันนี้ที่ดูอยู่':L.ds)+')'+(L.day===today?' · วันนี้ copy แล้ว '+L.n+' ครั้ง':'')
-      +(L.ds===ds ? (diffs.length?'<br>ตัวเลขขยับหลัง copy: <b style="color:#B45309">'+diffs.join(' · ')+'</b> — ส่งใหม่ให้เอเจ้น':'<br>ตัวเลขยังเท่าตอน copy') : ''); }
-    var right='<div class="da2-card"><div class="da2-hd"><b>ข้อความส่ง Agent</b><small>· LINE · '+daDateLbl(daDate)+'</small><span style="margin-left:auto;font-size:10px;color:#6B7489">click to select all</span></div>'
-    +'<div class="da2-chat"><div style="text-align:center;margin-bottom:12px"><span style="background:rgba(0,0,0,.22);color:#fff;font-size:11px;padding:2px 12px;border-radius:11px">'+(ds===tomorrow?'สำหรับพรุ่งนี้':(ds===today?'สำหรับวันนี้':'สำหรับ '+ds))+'</span></div>'
-    +'<div style="display:flex;gap:7px;align-items:flex-start"><div style="width:33px;height:33px;border-radius:50%;background:#06C755;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex:none">LA</div><div style="min-width:0"><div style="font-size:11px;color:#3d4b57;margin:0 0 3px 3px">LOVE Andaman</div><div class="da2-bub" id="da-preview" onclick="this.focus();document.execCommand(\'selectAll\')"></div></div></div></div>'
-    +'<div style="display:flex;gap:7px;padding:10px 14px;border-top:1px solid var(--border,#eef1f6);flex-wrap:wrap"><button class="da2-bt g" id="da-copy-btn" onclick="daCopy(\'all\')">📋 Copy ทั้งหมด</button>'
-    +piers.map(function(p){ return '<button class="da2-bt" onclick="daCopy(\'pier\',\''+p+'\')">Copy '+DA_PIER_META[p].short+'</button>'; }).join('')
-    +'<button class="da2-bt" onclick="daCopy(\'next\')" title="ข้อความของ '+daDateLbl(addDays(daDate,1))+'">Copy วันถัดไป ›</button></div>'
-    +'<div class="da2-log">'+logHtml+'</div>'
-    +'<details class="da2-tpl" style="border-top:1px solid var(--border,#eef1f6)" ontoggle="_daTplOpen=this.open"'+(_daTplOpen?' open':'')+'><summary>✎ เทมเพลตข้อความ (กดเพื่อแก้) · {date} {availability}</summary><div style="padding:10px 14px">'
-    +'<textarea id="da-tmpl-input" placeholder="พิมพ์ข้อความสไตล์ตัวเอง — ใส่ {date} และ {availability} ตรงที่อยากให้ระบบเติมให้" style="width:100%;box-sizing:border-box;min-height:110px;border:1px solid var(--border,#e0ded8);border-radius:9px;padding:8px 10px;font-size:12px;font-family:\'DM Mono\',monospace;resize:vertical;line-height:1.6"></textarea>'
-    +'<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span style="font-size:10.5px;color:#8a8880;flex:1"><b>{date}</b> = วันที่ · <b>{availability}</b> = รายการที่นั่งว่าง (ระบบเติมให้ · โปรแกรมเต็มขึ้น ❌ FULL)</span><button class="da2-bt sm" onclick="daResetTemplate()">&#8634; ค่าเริ่มต้น</button><button class="da2-bt sm p" id="da-tmpl-save" onclick="daSaveTemplate()">&#128190; บันทึก</button></div></div></details></div>';
-  if(!document.getElementById('da2-css')){ var _st=document.createElement('div'); _st.innerHTML=daCss(); document.head.appendChild(_st.firstChild); }   /* §daOneLine */   /* ใส่ใน head ครั้งเดียว · ไม่หายตอนวาดใหม่ */
-  host.innerHTML='<div class="da2-wrap"><div>'+left+week+'</div><div>'+right+'</div></div>';
+    logHtml='คัดลอกล่าสุด <b>'+ddl+' '+hm+'</b> โดย <b>'+esc(L.by)+'</b> ('+esc(L.what)+' · '+(L.ds===ds?'วันที่ดูอยู่':L.ds)+')'+(L.day===today?' · วันนี้ copy แล้ว '+L.n+' ครั้ง':'')
+      +(L.ds===ds ? (diffs.length?'<br>ตัวเลขขยับหลัง copy: <b style="color:#B45309">'+esc(diffs.join(' · '))+'</b> — ส่งใหม่ให้เอเจ้น':'<br>ตัวเลขยังเท่าตอน copy') : ''); }
+  var right='<div class="da-card fit"><div class="da-hd"><b>ข้อความส่ง Agent</b><small>LINE · '+daDateLbl(daDate)+'</small></div>'
+    +'<div class="da-chat"><div style="text-align:center;margin-bottom:10px"><span style="background:rgba(0,0,0,.22);color:#fff;font-size:11px;padding:2px 12px;border-radius:11px">'+(ds===tomorrow?'สำหรับพรุ่งนี้':(ds===today?'สำหรับวันนี้':'สำหรับ '+ds))+'</span></div>'
+    +'<div style="display:flex;gap:7px;align-items:flex-start"><div style="width:33px;height:33px;border-radius:50%;background:#06C755;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex:none">LA</div><div style="min-width:0"><div style="font-size:11px;color:#3d4b57;margin:0 0 3px 3px">LOVE Andaman</div><div class="da-bub" id="da-preview" title="click to select all" onclick="this.focus();document.execCommand(\'selectAll\')"></div></div></div></div>'
+    +'<div class="da-acts"><button class="da-bt g" id="da-copy-btn" onclick="daCopy(\'all\')">📋 Copy ทั้งหมด</button>'
+    +piers.map(function(p){ return '<button class="da-bt" onclick="daCopy(\'pier\',\''+p+'\')">Copy '+DA_PIER_META[p].short+'</button>'; }).join('')
+    +'<button class="da-bt" onclick="daCopy(\'next\')" title="ข้อความของ '+daDateLbl(addDays(daDate,1))+'">Copy วันถัดไป ›</button></div>'
+    +'<div class="da-log">'+logHtml+'</div>'
+    +'<details class="da-tpl" ontoggle="_daTplOpen=this.open;daFit()"'+(_daTplOpen?' open':'')+'><summary>✎ เทมเพลตข้อความ (กดเพื่อแก้) · {date} {availability}</summary><div style="padding:4px 12px 10px">'
+    +'<textarea id="da-tmpl-input" placeholder="พิมพ์ข้อความสไตล์ตัวเอง — ใส่ {date} และ {availability} ตรงที่อยากให้ระบบเติมให้" style="width:100%;box-sizing:border-box;min-height:100px;border:1px solid #DFE3E9;border-radius:9px;padding:8px 10px;font-size:12px;font-family:\'DM Mono\',monospace;resize:vertical;line-height:1.6"></textarea>'
+    +'<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span style="font-size:10.5px;color:#8a8880;flex:1"><b>{date}</b> = วันที่ · <b>{availability}</b> = รายการที่นั่งว่าง (โปรแกรมเต็มขึ้น ❌ FULL)</span><button class="da-bt sm" onclick="daResetTemplate()">&#8634; ค่าเริ่มต้น</button><button class="da-bt sm p" id="da-tmpl-save" onclick="daSaveTemplate()">&#128190; บันทึก</button></div></div></details></div>';
+  var oldCss=document.getElementById('da2-css'); if(oldCss && !oldCss.hasAttribute('data-snow')) oldCss.remove();
+  if(!document.getElementById('da2-css')){ var _st=document.createElement('div'); _st.innerHTML=daCss(); var _el=_st.firstChild; _el.setAttribute('data-snow','1'); document.head.appendChild(_el); }   /* ใส่ใน head ครั้งเดียว */
+  host.innerHTML=top+flt+'<div class="da-two">'+(_daView==='week'?weekCard:dayCard)+right+'</div>';
   document.getElementById('da-preview').textContent=msg;
   var tEl=document.getElementById('da-tmpl-input'); if(tEl) tEl.value=(DA_TEMPLATE && DA_TEMPLATE.trim()) ? DA_TEMPLATE : DA_DEFAULT_TEMPLATE;
+  daFit(); if(typeof requestAnimationFrame==='function') requestAnimationFrame(daFit);
 }
 
 // ══════════════════════════════════════
