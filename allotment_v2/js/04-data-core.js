@@ -6611,7 +6611,7 @@ function daCss(){
   +W+'.da-body{overflow-y:auto;min-height:0;flex:1 1 auto}'
   +W+'.da-hd{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#000F4C;color:#fff;border-bottom:3px solid #00BCDF;flex:none}'
   +W+'.da-hd>*{white-space:nowrap}'+W+'.da-hd small{overflow:hidden;text-overflow:ellipsis;min-width:0}'+W+'.da-hd b{font-size:13.5px;font-weight:800;letter-spacing:.02em}'+W+'.da-hd small{font-size:11px;color:#B9C3E0;font-weight:600}'
-  +W+'.da-hd .r{margin-left:auto;display:flex;gap:6px;align-items:center}'
+  +W+'.da-hd.ln{background:#06C755;border-bottom-color:#05A649}'+W+'.da-hd.ln small{color:#E6F9EE}'+W+'.da-hd .r{margin-left:auto;display:flex;gap:6px;align-items:center}'
   +W+'.da-hbt{height:26px;padding:0 11px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;white-space:nowrap}'
   +W+'.da-hbt:hover{background:rgba(255,255,255,.12)}'
   +W+'.da-hbt.done{background:#D8F4E8;color:#0C6B47;border-color:#D8F4E8}'
@@ -6758,7 +6758,7 @@ function renderDA(){
     var diffs=[]; if(L.ds===ds && L.free){ daPiersOf(groups).forEach(function(p){ daRowsOf(groups,p).forEach(function(g){ var k=g.r.id+'__'+g.type, o=L.free[k]; if(o && o.f!==daFree(g)) diffs.push(o.n+' '+o.f+'→'+daFree(g)); }); }); }
     logHtml='คัดลอกล่าสุด <b>'+ddl+' '+hm+'</b> โดย <b>'+esc(L.by)+'</b> ('+esc(L.what)+' · '+(L.ds===ds?'วันที่ดูอยู่':L.ds)+')'+(L.day===today?' · วันนี้ copy แล้ว '+L.n+' ครั้ง':'')
       +(L.ds===ds ? (diffs.length?'<br>ตัวเลขขยับหลัง copy: <b style="color:#B45309">'+esc(diffs.join(' · '))+'</b> — ส่งใหม่ให้เอเจ้น':'<br>ตัวเลขยังเท่าตอน copy') : ''); }
-  var right='<div class="da-card fit"><div class="da-hd"><b>ข้อความส่ง Agent</b><small>LINE · '+daDateLbl(daDate)+'</small></div>'
+  var right='<div class="da-card fit"><div class="da-hd ln"><b>ข้อความส่ง Agent</b><small>LINE · '+daDateLbl(daDate)+'</small></div>'
     +'<div class="da-chat"><div style="text-align:center;margin-bottom:10px"><span style="background:rgba(0,0,0,.22);color:#fff;font-size:11px;padding:2px 12px;border-radius:11px">'+(ds===tomorrow?'สำหรับพรุ่งนี้':(ds===today?'สำหรับวันนี้':'สำหรับ '+ds))+'</span></div>'
     +'<div style="display:flex;gap:7px;align-items:flex-start"><div style="width:33px;height:33px;border-radius:50%;background:#06C755;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex:none">LA</div><div style="min-width:0"><div style="font-size:11px;color:#3d4b57;margin:0 0 3px 3px">LOVE Andaman</div><div class="da-bub" id="da-preview" title="click to select all" onclick="this.focus();document.execCommand(\'selectAll\')"></div></div></div></div>'
     +'<div class="da-acts"><button class="da-bt g" id="da-copy-btn" onclick="daCopy(\'all\')">📋 Copy ทั้งหมด</button>'
