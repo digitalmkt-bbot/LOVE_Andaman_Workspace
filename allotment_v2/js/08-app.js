@@ -30431,6 +30431,313 @@ function tsCSSv6(){
 & .ts-man tr.ts-cxlrow td{background:#FFF7F6;color:#8A8FA6}
 & .ts-man tr.ts-cxlrow .ts-vch,& .ts-man tr.ts-cxlrow .ts-lead{text-decoration:line-through;color:#8A8FA6}
 & .ts-man tr.ts-cxlrow .ts-ag{opacity:.55}
+
+/* ══ §tsCompact (2026-12-10) · เจ้าของ: "อยากปรับหน้าต่างของ Travel summary ให้กระชับหน่อย หัวข้อ 1 2 3" ══
+   ข้อมูลและปุ่มเหมือนเดิมทุกตัว · ลดความสูงอย่างเดียว · หน้าพิมพ์ไม่แตะ (ทั้งก้อนนี้อยู่ใน @media screen)
+   01 = แถวเดียว (ผู้โดยสารซ้าย · 4 ช่องขวา) · 02 = เคสละ 1–2 บรรทัด มีหัวคอลัมน์ครั้งเดียวด้านบน · 03 = การ์ดเงินสามใบแถวเดียว ตัวเลขเล็กลง ตารางแน่นขึ้น */
+& .ts-wrap .ts-sec{padding:2px 18px 14px}
+& .ts-sech{padding:10px 0 8px;margin-bottom:10px}
+& .ts-sect{font-size:14px}
+/* 01 */
+& .s5-g1{grid-template-columns:minmax(260px,.9fr) minmax(0,2fr);gap:12px 22px;align-items:center}
+& .s5-hero{margin-top:3px}
+& .s5-hero b{font-size:30px}
+& .s5-hero span{font-size:14px}
+& .s5-bar{height:9px;margin-top:8px}
+& .s5-lg{margin-top:7px;font-size:11.5px;gap:4px 14px}
+& .s5-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+& .s5-t{padding:8px 12px 8px;border-radius:11px}
+& .s5-t .v{font-size:19px;margin-top:3px}
+& .s5-t .v small{font-size:11px}
+& .s5-t .n{font-size:11px;padding-top:3px}
+/* 02 · หัวคอลัมน์โชว์ครั้งเดียว แทนป้ายเล็กในทุกการ์ด */
+& .ts-s02 .ts-tbl thead{display:block}
+& .ts-s02 .ts-tbl thead tr,& .ts-s02 .ts-tbl tbody tr{display:grid;gap:2px 14px;
+  grid-template-columns:104px minmax(130px,1fr) minmax(150px,1.1fr) 92px minmax(330px,2.4fr) 104px;
+  grid-template-areas:"ag vch ev amt dec res" "ag lead why amt dec res";grid-template-rows:auto auto}
+& .ts-s02 .ts-tbl thead tr{grid-template-areas:"ag vch ev amt dec res";padding:0 12px 4px 15px}
+& .ts-s02 .ts-tbl thead th{display:block;background:transparent;border:none;padding:0;font-size:9.5px;color:#9A9FB5;letter-spacing:.08em}
+& .ts-s02 .ts-tbl thead th:nth-child(1){grid-area:vch}
+& .ts-s02 .ts-tbl thead th:nth-child(2){grid-area:ag}
+& .ts-s02 .ts-tbl thead th:nth-child(3),& .ts-s02 .ts-tbl thead th:nth-child(5){display:none}
+& .ts-s02 .ts-tbl thead th:nth-child(4){grid-area:ev}
+& .ts-s02 .ts-tbl thead th:nth-child(6){grid-area:amt;text-align:left}
+& .ts-s02 .ts-tbl thead th:nth-child(7){grid-area:dec}
+& .ts-s02 .ts-tbl thead th:nth-child(8){grid-area:res;text-align:right}
+& .ts-s02 .ts-tbl tbody{gap:6px}
+& .ts-s02 .ts-tbl tbody tr{padding:8px 12px 8px 15px;border-radius:11px;align-items:start;grid-template-rows:auto 1fr}
+& .ts-s02 .ts-tbl td:nth-child(6),& .ts-s02 .ts-tbl td:nth-child(8){align-self:center}
+& .ts-s02 .ts-tbl tbody tr::before{top:7px;bottom:7px}
+& .ts-s02 .ts-tbl td::before{display:none !important}
+& .ts-s02 .ts-tbl td:nth-child(2) .ts-ag{max-width:100px;padding:3px 7px}
+& .ts-s02 .ts-tbl td:nth-child(3) .ts-lead{font-size:12.5px}
+& .ts-s02 .ts-tbl td:nth-child(3) .ts-tel{font-size:10.5px}
+& .ts-s02 .ts-tbl td:nth-child(5){font-size:11px}
+& .ts-s02 .ts-tbl td:nth-child(6){font-size:14px}
+& .ts-s02 .ts-tbl td:nth-child(6) .ts-tel{margin-top:1px !important}
+& .ts-s02 .ts-tbl td:nth-child(7){display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:0}
+& .ts-s02 .ts-tbl td:nth-child(7)>div:first-child{display:contents}
+& .ts-s02 .ts-tbl td:nth-child(7)>div.ts-tel{flex-basis:100%;order:3;margin:0 !important;font-size:10.5px}
+& .ts-s02 .ts-tbl .ts-db{margin:0;padding:3px 9px;font-size:11px}
+& .ts-s02 .ts-tbl .ts-note{order:4;margin:0;width:190px;max-width:190px;padding:3px 9px;font-size:11px}
+& .ts-s02 .ts-tbl td:nth-child(7)>div:last-child:not(:first-child):not(.ts-tel){order:5}
+& .ts-s02 .ts-tbl td:nth-child(8) .ts-chip{font-size:11px;padding:3px 10px}
+/* 03 */
+& .s5-g3{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.1fr);gap:10px;margin-bottom:10px}
+& .m5{padding:9px 13px;border-radius:11px}
+& .m5-hero{margin-top:2px}
+& .m5-hero b{font-size:23px}
+& .m5-rows{margin-top:7px;gap:3px 12px;font-size:12px}
+& .m5 .s5-bar{margin-top:7px}
+& .m5-led{margin-top:4px;font-size:12px}
+& .m5-led div{padding:2px 0}
+& .m5-led .tot{margin-top:3px;padding-top:5px}
+& .m5-led .tot b{font-size:16px}
+& .m5-todo{margin-top:5px;gap:4px}
+& .m5-todo div{font-size:12px}
+& .m5-foot{margin-top:6px;padding-top:5px;font-size:10.5px;line-height:1.45}
+& .s5-sub{margin:0 0 6px}
+& .ts-s03 .ts-tbl td{padding:6px 8px}
+& .ts-s03 .ts-tbl th{padding:6px 8px}
+& .ts-s03 .ts-tbl .ts-ag{white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis;padding:2px 7px;font-size:10.5px}
+& .ts-s03 .ts-cotcol{min-width:226px}
+& .ts-s03 .ts-tbl td:nth-child(3) .ts-tel{white-space:nowrap}
+& .ts-s03 .ts-cotcol .ts-db{margin:0 2px 3px 0;padding:2px 6px;font-size:10.5px}
+& .ts-s03 .ts-cotsum{margin-top:1px;font-size:10.5px}
+@media (max-width:1560px){
+& .s5-g1{grid-template-columns:minmax(240px,.85fr) minmax(0,2fr)}
+& .s5-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+& .s5-t .v{font-size:17px}
+& .s5-g3{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.1fr)}
+& .s5-g3 .m5:first-child{grid-column:auto}
+& .ts-s02 .ts-tbl thead tr,& .ts-s02 .ts-tbl tbody tr{grid-template-columns:96px minmax(110px,.9fr) minmax(130px,1fr) 84px minmax(300px,2.4fr) 96px;
+  grid-template-areas:"ag vch ev amt dec res" "ag lead why amt dec res"}
+& .ts-s02 .ts-tbl thead tr{grid-template-areas:"ag vch ev amt dec res"}
+& .ts-s02 .ts-tbl td:nth-child(7){margin-top:0}
+}
+@media (max-width:1360px){
+& .ts-s02 .ts-tbl thead tr,& .ts-s02 .ts-tbl tbody tr{grid-template-columns:92px minmax(100px,.9fr) minmax(120px,1fr) 84px minmax(270px,2.4fr);
+  grid-template-areas:"ag vch ev amt dec" "ag lead why res dec"}
+& .ts-s02 .ts-tbl thead tr{grid-template-areas:"ag vch ev amt dec"}
+& .ts-s02 .ts-tbl thead th:nth-child(8){display:none}
+& .ts-s02 .ts-tbl td:nth-child(6){align-self:start}
+& .ts-s02 .ts-tbl td:nth-child(8){text-align:left;align-self:start}
+}
+@media (max-width:1080px){
+& .s5-g1{grid-template-columns:1fr}
+& .s5-tiles{grid-template-columns:1fr 1fr}
+& .s5-g3{grid-template-columns:1fr}
+& .ts-s02 .ts-tbl thead{display:none}
+& .ts-s02 .ts-tbl tbody tr{grid-template-columns:96px minmax(0,1fr);grid-template-areas:"ag vch" "ag lead" "ev ev" "why why" "amt amt" "dec dec" "res res"}
+}
+/* §tsPicked · ตัดสินแล้ว/เลือกวิธีจัดการเงินแล้ว เหลือเฉพาะตัวที่เลือก + ปุ่มแก้ไข · กดแก้ไข = ตัวเลือกทั้งหมดกลับมา */
+& .ts-decd:not(.ts-editing) .ts-db:not(.on):not(.pick):not(.ts-edit){display:none !important}
+& .ts-db.ts-edit{border-style:dashed !important;color:#007f99 !important;background:#fff !important;font-weight:700}
+& .ts-decd.ts-editing .ts-db.ts-edit{border-style:solid !important;background:#E6F7FA !important}
+
+/* §tsClean (2026-12-10) · เจ้าของ: "มันยังรกอยู่เลย" · เอาของซ้ำ/ของที่ยังไม่ต้องใช้ออกจากจอ (พิมพ์เหมือนเดิม)
+   แถวรอตัดสินไม่ทาพื้นเหลือง (แถบส้มซ้ายพอ) · ผลในช่อง "ผล" เป็นชิปสั้นอันเดียว · ตัดสินแล้ว: ช่องหมายเหตุว่าง/แนบไฟล์/ชื่อคนกด-เวลา/ล้าง ซ่อนไว้จนกดแก้ไข */
+& .ts-s02 .ts-rfull{display:none}
+& .ts-s02 .ts-tbl .ts-slipb{font-size:0 !important;padding:2px 6px !important;border-style:solid !important;border-color:#D9DBE8 !important;background:#fff !important}
+& .ts-s02 .ts-tbl .ts-slipb::before{content:"📎";font-size:11px}
+& .ts-s02 .ts-decd:not(.ts-editing) .ts-slipb,& .ts-s03 .ts-decd:not(.ts-editing) .ts-slipb{display:none !important}
+& .ts-decd:not(.ts-editing) .ts-note:placeholder-shown{display:none !important}
+& .ts-decd:not(.ts-editing) .ts-note{border-color:transparent !important;background:transparent !important;color:#5F6477;padding-left:2px !important}
+& .ts-s03 .ts-cotwait{display:none}
+& .ts-s03 .ts-decd:not(.ts-editing) .ts-by,& .ts-s03 .ts-decd:not(.ts-editing) .ts-cotp{display:none}
+& .ts-s03 .ts-cotn.empty{display:none}
+
+/* §tsCompact รอบสอง · เจ้าของ: "ขอวาดใหม่ ให้กระชับหน่อย" · จอกว้างกว่า 1080px วาดเป็นแถบ/แถวบรรทัดเดียว · จอแคบกว่านั้นใช้แบบเรียงลงข้างบน */
+@media (min-width:1081px){
+& .ts-wrap .ts-sec{padding:0 16px 10px;border-radius:14px}
+& .ts-sech{padding:8px 0 6px;margin-bottom:6px}
+& .ts-sect{font-size:13px}
+/* 01 · ทั้งหมวดเป็นแถบเดียว: หัวข้อ · คน · แถบสี · 4 ตัวเลข */
+& .ts-wrap .ts-s01{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;padding:8px 16px}
+& .ts-s01 .ts-sech{border:none;margin:0;padding:0;flex:none}
+& .ts-s01 .s5-g1{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap}
+& .ts-s01 .s5-g1>div:first-child{display:flex;align-items:center;gap:5px 12px;flex-wrap:wrap;flex:1 1 380px;min-width:0}
+& .ts-s01 .s5-g1>div:first-child>.s5-lb{display:none}
+& .ts-s01 .s5-hero{margin:0;gap:6px}
+& .ts-s01 .s5-hero b{font-size:22px}
+& .ts-s01 .s5-hero span{font-size:12.5px}
+& .ts-s01 .s5-hero em{margin-left:2px;font-size:11px;padding:3px 7px}
+& .ts-s01 .s5-bar{flex:1 1 90px;min-width:70px;max-width:200px;height:8px;margin:0}
+& .ts-s01 .s5-lg{margin:0;gap:3px 11px;font-size:11.5px}
+& .ts-s01 .s5-lg small{display:none}
+& .ts-s01 .s5-tiles{display:flex;gap:6px;flex:none}
+& .ts-s01 .s5-t{flex-direction:row;align-items:baseline;gap:7px;padding:5px 10px;border-radius:9px;white-space:nowrap}
+& .ts-s01 .s5-t .s5-lb{font-size:9.5px;letter-spacing:.04em}
+& .ts-s01 .s5-t .v{font-size:15px;margin:0}
+& .ts-s01 .s5-t .v small{font-size:10px;margin-left:3px}
+& .ts-s01 .s5-t .n{display:none}
+/* 02 · เคสละแถว ไม่เป็นการ์ดแยกใบ */
+& .ts-s02 .ts-tbl thead tr,& .ts-s02 .ts-tbl tbody tr{gap:0 12px;
+  grid-template-columns:92px minmax(120px,.9fr) minmax(130px,1fr) 78px minmax(380px,3.2fr) 92px;
+  grid-template-areas:"ag vch ev amt dec res" "ag lead why amt dec res"}
+& .ts-s02 .ts-tbl thead tr{grid-template-areas:"ag vch ev amt dec res";padding:0 8px 4px 12px;border-bottom:1px solid #E6E8F1}
+& .ts-s02 .ts-tbl thead th:nth-child(8){display:block}
+& .ts-s02 .ts-tbl tbody{gap:0}
+& .ts-s02 .ts-tbl tbody tr{padding:5px 8px 5px 12px;border:none;border-bottom:1px solid #ECEDF4;border-radius:0;background:#fff}
+& .ts-s02 .ts-tbl tbody tr:last-child{border-bottom:none}
+& .ts-s02 .ts-tbl tbody tr::before{top:4px;bottom:4px;width:3px}
+& .ts-s02 .ts-tbl tbody tr.need{background:#FFFCF6}
+& .ts-s02 .ts-tbl td:nth-child(2) .ts-ag{max-width:90px;padding:2px 6px;font-size:10.5px}
+& .ts-s02 .ts-tbl td:nth-child(3) .ts-lead{font-size:12px;line-height:1.3}
+& .ts-s02 .ts-tbl td:nth-child(3) .ts-tel{font-size:10px;line-height:1.3}
+& .ts-s02 .ts-tbl td:nth-child(4) .ts-chip{font-size:10px;padding:1px 7px}
+& .ts-s02 .ts-tbl td:nth-child(5){font-size:10.5px;line-height:1.3}
+& .ts-s02 .ts-tbl td:nth-child(6){font-size:13px;align-self:center}
+& .ts-s02 .ts-tbl td:nth-child(6) .ts-tel{font-size:9.5px;line-height:1.2}
+& .ts-s02 .ts-tbl td:nth-child(7){gap:3px 4px;align-self:center}
+& .ts-s02 .ts-tbl td:nth-child(7)>div.ts-tel{display:none}
+& .ts-s02 .ts-tbl .ts-db{padding:2px 8px;font-size:10.5px}
+& .ts-s02 .ts-tbl .ts-note{width:130px;max-width:130px;padding:2px 8px;font-size:10.5px}
+& .ts-s02 .ts-tbl td:nth-child(8){text-align:right;align-self:center}
+& .ts-s02 .ts-tbl td:nth-child(8) .ts-chip{font-size:10.5px;padding:2px 9px}
+& .ts-s02 .ts-tbl tbody tr:has(>td.ts-empty){padding:7px 12px;border-radius:9px}
+/* 03 · การ์ดเงินสามใบเหลือใบละ 2 บรรทัด */
+& .s5-g3{gap:8px;margin-bottom:8px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1.1fr)}
+& .s5-g3 .m5:first-child{grid-column:auto}
+& .m5{padding:6px 12px 7px;border-radius:10px}
+& .m5[data-m="in"]{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}
+& .m5[data-m="in"]>.s5-lb{flex-basis:100%}
+& .m5[data-m="in"] .s5-bar{display:none}
+& .m5-hero{margin:0}
+& .m5-hero b{font-size:18px}
+& .m5-hero span{display:none}
+& .m5-rows{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 5px;font-size:11.5px}
+& .m5-rows b{margin-right:7px}
+& .m5-rows small{display:none}
+& .m5-led{margin:0;display:flex;align-items:flex-end;gap:14px;font-size:10.5px}
+& .m5-led div{flex-direction:column;justify-content:flex-end;gap:0;padding:0}
+& .m5-led b{font-size:13px}
+& .m5-led .tot{border-top:none;border-left:1.5px solid #000F4C;margin:0 0 0 auto;padding:0 0 0 12px;text-align:right}
+& .m5-led .tot b{font-size:18px}
+& .m5[data-m="net"] .m5-foot{margin-top:3px;padding-top:3px}
+& .m5-todo{margin-top:2px;gap:2px}
+& .m5-todo div{font-size:11.5px;line-height:1.35;gap:7px}
+& .m5-todo .s5-ic{width:15px;height:15px;font-size:9px}
+& .m5[data-m="todo"] .m5-foot{display:none}
+& .s5-sub{margin:0 0 4px;font-size:11.5px}
+& .ts-s03 .ts-tbl td{padding:4px 7px;line-height:1.3}
+& .ts-s03 .ts-tbl th{padding:5px 7px}
+& .ts-s03 .ts-tbl .ts-lead{font-size:12px}
+& .ts-s03 .ts-cotcol{min-width:292px}
+& .ts-s03 .ts-cotcol .ts-db{margin:0 2px 2px 0;padding:1px 6px;font-size:10px}
+& .ts-s03 .ts-cotsum{margin-top:0;font-size:10px}
+}
+@media (min-width:1081px){
+& .ts-s02 .ts-tbl thead tr,& .ts-s02 .ts-tbl tbody tr{grid-template-columns:92px minmax(120px,.9fr) minmax(130px,1fr) 78px minmax(380px,3fr) 132px}
+& .ts-s02 .ts-tbl td:nth-child(8) .ts-chip{white-space:normal;text-align:center;line-height:1.3;border-radius:9px}
+& .ts-s02 .ts-tbl td:nth-child(8) .ts-tel{font-size:9.5px;margin-top:1px !important;line-height:1.2}
+& .ts-s03 .ts-cotcol.ts-decd .ts-note{display:inline-block;width:132px;margin:0 0 2px 3px;padding:1px 7px;font-size:10.5px;vertical-align:top}
+& .ts-s03 .ts-cotcol.ts-decd>div{display:inline-block;vertical-align:middle;margin:0 8px 0 0}
+& .ts-s03 .ts-cotcol.ts-decd.ts-editing>div{display:block}
+& .ts-s03 .ts-cotcol .ts-slipb,& .ts-s03 .ts-cotcol .ts-slipok{font-size:10px;padding:1px 7px}
+}
+@media (min-width:1081px) and (max-width:1360px){
+& .ts-s02 .ts-tbl thead tr,& .ts-s02 .ts-tbl tbody tr{grid-template-columns:88px minmax(100px,.9fr) minmax(110px,1fr) 74px minmax(290px,3fr) 110px !important}
+& .ts-s03 .ts-cotcol{min-width:226px !important}
+& .ts-s02 .ts-tbl thead tr,& .ts-s02 .ts-tbl tbody tr{grid-template-columns:88px minmax(100px,.9fr) minmax(110px,1fr) 74px minmax(300px,3fr) 86px}
+& .ts-s03 .ts-cotcol{min-width:226px}
+}
+@media (min-width:1081px) and (max-width:1560px){
+& .ts-s03 .ts-cotcol{min-width:284px}
+& .ts-s03 .ts-tbl td:nth-child(3) .ts-tel{font-size:10px}
+& .ts-s03 .ts-tbl td.ts-aocol{max-width:128px}
+& .ts-s03 .ts-tbl td,& .ts-s03 .ts-tbl th{padding-left:5px;padding-right:5px}
+& .ts-s03 .ts-tbl td:nth-child(9){max-width:64px}
+}
+/* ══ §tsRedo (2026-12-10) · เจ้าของเลือกแบบวาดใหม่ "คลีน และกระชับ" แล้วสั่ง "เอาไปปรับกับ ดีไซน์เดิม" ══
+   ตัวเลขไม่มีกล่อง คั่นด้วยเส้นบาง · ตารางเรียบ · สถานะ = จุดสี + ข้อความ · เอเจนต์เป็นตัวเทา · ปุ่มเลือกเป็นรายการเดียว (.ts-dd) */
+/* รายการเลือก */
+& .ts-dd{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%}
+& .ts-ddb{display:inline-flex;align-items:center;gap:7px;border:1px solid #00BCDF;border-radius:8px;padding:4px 10px;font:600 12px/1.3 inherit;font-family:inherit;color:#007F99;background:#fff;cursor:pointer;white-space:nowrap}
+& .ts-ddb i{font-style:normal;font-size:10px;color:#7FCFE0}
+& .ts-ddb:hover{background:#F0FAFD}
+& .ts-ddv{font-weight:700;font-size:12.5px;color:#000F4C;white-space:nowrap}
+& .ts-dde{font-size:11.5px;font-weight:600;color:#00A3C4;cursor:pointer;white-space:nowrap}
+& .ts-dde:hover{text-decoration:underline}
+& .ts-ddm{display:none;position:fixed;z-index:60;background:#fff;border:1px solid #D5DAE6;border-radius:10px;box-shadow:0 10px 28px rgba(0,15,76,.14);padding:5px;min-width:210px;max-width:300px;text-align:left}
+& .ts-dd.open .ts-ddm{display:block}
+& .ts-dd:not(.todo) .ts-ddm>div:first-child{display:block !important;max-width:none !important}
+& .ts-dd:not(.todo) .ts-ddm .ts-db{display:block !important;width:100%;text-align:left;margin:0 !important;padding:6px 10px !important;border:none !important;border-radius:6px !important;background:#fff !important;color:#1B2140 !important;font-size:12px !important;font-weight:500 !important;cursor:pointer}
+& .ts-dd:not(.todo) .ts-ddm .ts-db:hover{background:#F3F6FB !important}
+& .ts-dd:not(.todo) .ts-ddm .ts-db.on,& .ts-dd:not(.todo) .ts-ddm .ts-db.pick{background:#F0FAFD !important;color:#007F99 !important;font-weight:700 !important}
+& .ts-dd:not(.todo) .ts-ddm .ts-db.on::after,& .ts-dd:not(.todo) .ts-ddm .ts-db.pick::after{content:"✓";float:right}
+& .ts-dd:not(.todo) .ts-ddm .ts-db.sug:not(.pick)::after{content:"แนะนำ";float:right;font-size:10px;color:#1E7B4D;font-weight:600}
+& .ts-dd:not(.todo) .ts-ddm .ts-db.del,& .ts-dd:not(.todo) .ts-ddm .ts-ddclr{display:block;margin-top:4px !important;padding:7px 10px 4px !important;border-top:1px solid #EEF0F5 !important;border-radius:0 !important;color:#B3402E !important;font-size:11.5px;font-weight:600;cursor:pointer}
+& .ts-dd:not(.todo) .ts-ddm .ts-note,& .ts-dd:not(.todo) .ts-ddm .ts-cotp,& .ts-dd:not(.todo) .ts-ddm .ts-slips,& .ts-dd:not(.todo) .ts-ddm>.ts-tel{display:block;margin:6px 6px 2px !important;width:auto !important;max-width:none !important}
+& .ts-dd:not(.todo) .ts-ddm .ts-note{width:calc(100% - 12px) !important;border:1px solid #D5DAE6 !important;background:#fff !important;padding:5px 8px !important}
+& .ts-dd:not(.todo) .ts-ddm .ts-slipb{font-size:11px !important;display:inline-block !important}
+& .ts-dd:not(.todo) .ts-ddm .ts-slipb::before{content:none !important}
+/* 01 · ตัวเลขไม่มีกล่อง */
+& .ts-s01 .s5-t{background:none !important;border:none !important;border-left:1px solid #EEF0F5 !important;border-radius:0 !important;padding:0 16px !important;flex-direction:column !important;align-items:flex-start !important;gap:1px !important}
+& .ts-s01 .s5-t .s5-lb{font-size:10.5px !important;font-weight:500;letter-spacing:0 !important;text-transform:none;color:#7A8099}
+& .ts-s01 .s5-t .v{font:700 17px/1.2 'DM Sans',sans-serif !important;letter-spacing:-.01em}
+& .ts-s01 .s5-t.warn .v{color:#C26A00}
+& .ts-s01 .s5-tiles{gap:0 !important}
+& .ts-s01 .s5-t.warn{background:#FFF6EA !important;border:1px solid #F6D9B0 !important;border-radius:9px !important;padding:3px 12px !important;margin:0 8px}
+& .ts-s01 .s5-t.warn+.s5-t{border-left:none !important}
+& .ts-s01 .s5-hero b{font-family:'DM Sans',sans-serif !important;font-weight:700}
+& .ts-s01 .s5-hero em{background:none !important;padding:0 !important;font-family:inherit !important;font-weight:500 !important;color:#7A8099 !important}
+& .ts-s01 .s5-bar{height:5px !important}
+/* 02 · ลูกค้า (เอเจนต์ · voucher ตัวเทาอยู่ข้างใต้) | เกิดอะไรขึ้น | ราคาเต็ม | คำตัดสิน | สถานะ */
+& .ts-s02 .ts-tbl thead tr,& .ts-s02 .ts-tbl tbody tr{gap:0 14px !important;
+  grid-template-columns:max-content minmax(60px,1.2fr) minmax(130px,1.2fr) 84px minmax(300px,2.6fr) 100px !important;
+  grid-template-areas:"lead lead ev amt dec res" "ag vch why amt dec res" !important}
+& .ts-s02 .ts-tbl thead tr{grid-template-areas:"lead lead ev amt dec res" !important;grid-template-columns:0 minmax(60px,1.2fr) minmax(130px,1.2fr) 84px minmax(300px,2.6fr) 100px !important;background:#FAFBFD;padding:6px 8px 6px 14px !important;border-top:1px solid #EEF0F5;border-bottom:1px solid #EEF0F5 !important}
+& .ts-s02 .ts-tbl thead th{font-size:10.5px !important;font-weight:600 !important;letter-spacing:.02em !important;text-transform:none !important;color:#9097AD !important}
+& .ts-s02 .ts-tbl thead th:nth-child(1),& .ts-s02 .ts-tbl thead th:nth-child(2){display:none !important}
+& .ts-s02 .ts-tbl thead th:nth-child(3){display:block !important;grid-area:lead}
+& .ts-s02 .ts-tbl thead th:nth-child(6){text-align:right !important}
+& .ts-s02 .ts-tbl thead th:nth-child(8){display:block !important;text-align:left !important}
+& .ts-s02 .ts-tbl tbody tr{padding:7px 8px 7px 14px !important;border-bottom:1px solid #F1F3F8 !important}
+& .ts-s02 .ts-tbl td:nth-child(3) .ts-lead{font-size:13px !important;font-weight:700;color:#000F4C}
+& .ts-s02 .ts-tbl td:nth-child(3) .ts-tel{display:none}
+& .ts-s02 .ts-tbl td:nth-child(2) .ts-ag,& .ts-s03 .ts-tbl .ts-ag{display:inline-block !important;padding:1px 7px !important;font-size:10.5px !important;max-width:150px !important;border-radius:5px !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+& .ts-s02 .ts-tbl td:nth-child(2) img,& .ts-s03 .ts-tbl td:nth-child(2) img{max-height:14px;width:auto}
+& .ts-s02 .ts-tbl td:nth-child(1) .ts-vch{font:500 11px/1.4 'DM Sans',sans-serif !important;color:#8A90A6 !important}
+& .ts-s02 .ts-tbl td:nth-child(1) .ts-vch::before{content:"· "}
+& .ts-s02 .ts-tbl td:nth-child(1){margin-left:-8px}
+& .ts-s02 .ts-tbl td:nth-child(4) .ts-chip{font-size:10.5px !important;padding:1px 8px !important}
+& .ts-s02 .ts-tbl td:nth-child(5){font-size:11px !important;color:#8A90A6 !important}
+& .ts-s02 .ts-tbl td:nth-child(6){font:600 13px/1.3 'DM Sans',sans-serif !important;text-align:right !important;align-self:center}
+& .ts-s02 .ts-tbl td:nth-child(6) .ts-tel{font:500 10.5px/1.3 'DM Sans',sans-serif !important}
+& .ts-s02 .ts-tbl td:nth-child(7){display:flex !important;align-items:center;gap:4px 10px !important;align-self:center}
+& .ts-s02 .ts-tbl td:nth-child(7)>.ts-dd{display:inline-flex !important}
+& .ts-s02 .ts-tbl td:nth-child(7)>div:not(.ts-dd){order:5}
+& .ts-s02 .ts-tbl td:nth-child(7)>.ts-note{order:2;border-color:transparent !important;background:transparent !important;width:132px !important;max-width:132px !important;padding:3px 4px !important;font-size:11.5px !important;color:#3A4160}
+& .ts-s02 .ts-tbl td:nth-child(7)>.ts-note:hover,& .ts-s02 .ts-tbl td:nth-child(7)>.ts-note:focus{border-color:#D5DAE6 !important;background:#fff !important}
+& .ts-s02 .ts-tbl td:nth-child(7)>.ts-note::placeholder{color:#A6ACBF}
+& .ts-s02 .ts-tbl td:nth-child(7) .ts-slipb{display:inline-block !important;border:none !important;padding:2px 4px !important;opacity:.7}
+& .ts-s02 .ts-tbl td:nth-child(8){text-align:left !important;align-self:center}
+& .ts-s02 .ts-tbl td:nth-child(8) .ts-chip,& .ts-s03 .ts-tbl td:last-child .ts-chip{font-size:11px !important;padding:2px 9px !important;white-space:nowrap}
+/* 03 · สรุปเงินไม่มีกล่อง · ตารางเรียบ */
+& .m5 .s5-lb,& .ts-s01 .s5-lb{text-transform:none;letter-spacing:0;font-weight:500;font-size:10.5px;color:#7A8099}
+& .m5-hero b,& .m5-led b,& .m5-rows b,& .m5-todo b{font-family:'DM Sans',sans-serif !important}
+& .ts-s03 .ts-card{border:none !important;border-radius:0 !important;background:none !important}
+& .ts-s03 .ts-tbl th{background:#FAFBFD !important;font-size:10.5px !important;font-weight:600 !important;letter-spacing:.02em !important;text-transform:none !important;color:#9097AD !important;border-top:1px solid #EEF0F5;border-bottom:1px solid #EEF0F5 !important}
+& .ts-s03 .ts-tbl th .ts-thsub{display:none}
+& .ts-s03 .ts-tbl td{border-bottom:1px solid #F1F3F8 !important;vertical-align:middle !important;padding:6px 8px !important}
+& .ts-s03 .ts-tbl td .ts-mono,& .ts-s03 .ts-tbl td.ts-mono{font-family:'DM Sans',sans-serif !important}
+& .ts-s03 .ts-tbl .ts-vch{font:500 11.5px/1.4 'DM Sans',sans-serif !important;color:#8A90A6 !important}
+& .ts-s03 .ts-cotcol{min-width:170px !important}
+& .ts-s03 .ts-dd>.ts-cotsum{display:inline-block;margin:0 !important;font-size:12.5px !important;color:#000F4C !important;font-weight:600}
+& .ts-s03 .ts-dd>.ts-cotsum .ts-by{display:none}
+& .ts-s03 .ts-dd>.ts-cotsum.ts-cotwait{display:none}
+/* §tsRedo 2 · เจ้าของ: "เลือกตัดสิน เลือกจัดการ ขึ้นให้กดได้ไหม แล้วกดแล้วก็จะเหลือแต่รายละเอียดนั้น" · ยังไม่ตัดสิน = ปุ่มทุกตัวขึ้นให้กดในแถวเลย
+   (.ts-dd.todo) · ตัดสินแล้ว = ข้อความ + "แก้ไข" ที่เปิดรายการเดิม */
+& .ts-dd.todo .ts-ddb{display:none}
+& .ts-dd.todo .ts-ddm{display:flex !important;position:static;flex-wrap:wrap;align-items:center;gap:4px;border:none;box-shadow:none;padding:0;min-width:0;max-width:none;background:none}
+& .ts-dd.todo .ts-ddm>div:first-child{display:contents !important}
+& .ts-dd.todo .ts-ddm .ts-db{margin:0 !important}
+& .ts-dd.todo .ts-ddm .ts-note{width:150px;margin:0}
+@media (min-width:1361px){
+& .ts-s03 .ts-cotcol:has(.ts-dd.todo){min-width:286px !important}
+}
+
 `;
   return '@media screen{'+css.replace(/&/g,P)+'}'
     +'body.ts-printing #travelsum-host .ts-scr{display:none !important}';

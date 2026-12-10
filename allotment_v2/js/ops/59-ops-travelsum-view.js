@@ -261,8 +261,17 @@
       var decLbl = function(dc){ if(!part || !dc) return (DEC[dc.decision] || DEC.none)[0];
         return ({ full: 'เก็บเต็ม · คนที่ไม่ไป ' + lostW, partial: 'เก็บบางส่วน · คนที่ไม่ไป ' + lostW, none: 'ไม่ชาร์จคนที่ยกเลิก ' + lostW, postpone: 'เลื่อนวัน' })[dc.decision] || (DEC[dc.decision] || DEC.none)[0]; };
       var why = r.ev.map(function(x){ return call('ckReasonLabel', [x.reason_code], text(x.reason_code)) + (x.note ? ' · ' + x.note : ''); }).filter(Boolean).join(' · ');
-      var btn = function(k, lbl, a, fn, cls){ var on = dec && dec.decision === k;
+      var btn = function(k, lbl, a, fn, cls, onOk){ var on = dec && dec.decision === k && onOk !== false;
         return '<button class="ts-db ' + (cls || '') + (on ? ' on' : '') + '" data-ops-ts-ns="' + k + '" onclick="' + (fn || ("tsPick('" + id + "','" + d + "','" + k + "'," + a + ")")) + '">' + lbl + '</button>'; };
+      /* §tsPicked (2026-12-10) · owner: "กดแล้ว อันไหนที่ไม่ได้กด ควรหายไปเลย user จะได้ไม่งง แต่สามารถแก้ไขได้ มีปุ่ม" · a decided row shows
+         only the choice made and an แก้ไข button that brings the other choices back (CSS .ts-decd / .ts-editing in tsCSSv6). */
+      var isHalf = !!(dec && dec.decision === 'partial' && n(dec.amount) === n(half) && n(half) > 0);
+      /* §tsRedo (2026-12-10) · owner picked the redesign: the five buttons sit in one drop-down ("เลือกคำตัดสิน ▾"); a decided row reads as
+         plain text with "แก้ไข", which opens the same list. The buttons themselves are unchanged (same data-ops-ts-ns, same onclick). */
+      var decTxt = !dec ? '' : dec.decision === 'postpone' ? 'เลื่อนวัน' : dec.decision === 'none' ? 'ไม่ชาร์จ'
+        : (dec.decision === 'full' ? 'เก็บเต็ม' : isHalf ? 'เก็บ 50%' : 'เก็บบางส่วน') + ' · ' + money(dec.amount);
+      var ddHead = dec ? '<span class="ts-ddv">' + e(decTxt) + '</span><a class="ts-dde" data-ops-ts-edit="1" onclick="tsDdToggle(this)">แก้ไข</a>'
+        : '<button type="button" class="ts-ddb" data-ops-ts-edit="1" onclick="tsDdToggle(this)">เลือกคำตัดสิน <i>&#9662;</i></button>';
       body += '<tr class="' + (dec ? '' : 'need') + '">'
         + '<td><span class="ts-vch">' + e(r.voucher) + '</span></td>'
         + '<td>' + agChip(b) + '</td>'
@@ -270,22 +279,24 @@
         + '<td>' + evChips(r) + '</td>'
         + '<td style="max-width:210px;color:var(--zn700)">' + (e(why) || '<span style="color:var(--zn400)">—</span>') + '</td>'
         + '<td class="r ts-mono" style="font-weight:800">' + (amt == null ? '—' : money(amt)) + '<div class="ts-tel" style="font-weight:400;margin-top:3px">จอง ' + e(who(r.pb)) + '</div></td>'
-        + '<td class="ts-noprint"><div style="display:flex;flex-wrap:wrap;max-width:310px">'
+        + '<td class="ts-noprint"><div class="ts-dd' + (dec ? '' : ' todo') + '">' + ddHead + '<div class="ts-ddm"><div style="display:flex;flex-wrap:wrap;max-width:310px">'
           + (amt == null ? '' : part
             ? btn('full', 'เก็บเต็ม · ' + e(lostW), est, "tsFullLost('" + id + "','" + d + "'," + est + ")").replace('<button ', '<button title="เก็บเต็มราคาของคนที่ไม่ได้ไป ' + e(lostW) + ' · ใส่ยอดเอง (เติมยอดประมาณให้)" ')
-              + btn('partial', '50% · ' + money(half), half, null, 'warn')
-            : btn('full', 'เก็บเต็ม ' + money(amt), amt) + btn('partial', '50%', half, null, 'warn'))
+              + btn('partial', '50% · ' + money(half), half, null, 'warn', isHalf)
+            : btn('full', 'เก็บเต็ม ' + money(amt), amt) + btn('partial', '50%', half, null, 'warn', isHalf))
           + (part ? btn('none', 'ไม่ชาร์จ · ' + e(lostW), 0, null, 'mut').replace('<button ', '<button title="ไม่เก็บเงินคนที่ยกเลิก/ไม่มา ' + e(lostW) + ' · คนที่เดินทางจ่ายตามปกติ" ') : btn('none', 'ไม่ชาร์จ', 0, null, 'mut'))
-          + btn('partial', 'ระบุเอง', 0, "tsCustom('" + id + "','" + d + "')", 'warn')
+          + btn('partial', 'ระบุเอง', 0, "tsCustom('" + id + "','" + d + "')", 'warn', !isHalf)
           + btn('postpone', 'เลื่อนวัน', 0, "tsPostpone('" + id + "','" + d + "')", 'pp')
-          + (dec ? '<button class="ts-db del" onclick="tsClear(\'' + id + '\',\'' + d + '\')">ล้าง</button>' : '')
-          + '</div>'
+          + (dec ? '<button class="ts-db del" onclick="tsClear(\'' + id + '\',\'' + d + '\')">ล้างคำตัดสิน</button>' : '')
+          + '</div></div></div>'
           + (part ? '<div class="ts-tel" style="margin:5px 0 4px;line-height:1.45;font-family:inherit">ตัดสินเฉพาะ<b>คนที่ไม่ได้ไป ' + e(lostW) + '</b> &middot; อีก <b>' + e(goW) + '</b> ที่เดินทางจ่ายตามปกติ</div>' : '')
-          + '<input id="ts-note-' + e(r.id) + '" class="ts-note" type="text" value="' + e(dec ? dec.note : '') + '" placeholder="หมายเหตุ / เลขอ้างอิง">'
+          + '<input id="ts-note-' + e(r.id) + '" class="ts-note" type="text" value="' + e(dec ? dec.note : '') + '" placeholder="+ หมายเหตุ / เลขอ้างอิง">'
           + penRow(r.id, d, e) + '</td>'   /* §tsPenFile (lk-inbox 661db8cc) · the decision's evidence files, from the server's penalty_files */
         + '<td class="c">' + penTag(r.id, d, e) + (dec
-          ? '<span class="ts-chip ' + (DEC[dec.decision] || DEC.none)[1] + '">' + e(decLbl(dec)) + (dec.decision === 'postpone' ? '' : ' · ' + money(dec.amount)) + '</span>'
-            + '<div class="ts-tel" style="margin-top:3px">' + e(dec.by || '') + (dec.at ? ' · ' + e(text(dec.at).slice(0, 16).replace('T', ' ')) : '') + '</div>'
+          /* §tsClean · on screen the result is one short chip (who / when in its tooltip); the print keeps the full wording (.ts-rfull) */
+          ? '<span class="ts-chip g ts-rshort ts-noprint" data-ops-ts-done="1" title="' + e(decLbl(dec) + (dec.by ? ' · ' + dec.by : '') + (dec.at ? ' · ' + text(dec.at).slice(0, 16).replace('T', ' ') : '')) + '">ตัดสินแล้ว' + '</span>'
+            + '<span class="ts-rfull"><span class="ts-chip ' + (DEC[dec.decision] || DEC.none)[1] + '">' + e(decLbl(dec)) + (dec.decision === 'postpone' ? '' : ' · ' + money(dec.amount)) + '</span>'
+            + '<div class="ts-tel" style="margin-top:3px">' + e(dec.by || '') + (dec.at ? ' · ' + e(text(dec.at).slice(0, 16).replace('T', ' ')) : '') + '</div></span>'
           : '<span class="ts-chip r">รอตัดสิน</span>') + '</td></tr>';
     });
     // Moved-out bookings (server moved_rows, legacy §tsStrand): appended faded, in the same pier/route/VAT scope.
@@ -564,7 +575,7 @@
   function cotCell(r){
     var c = r.c, cot = managementAmount(c);
     if(!(cot > 0)) return '<span style="color:var(--zn400)">&mdash;</span>';
-    var e = esc, id = q(r.id), dec = r.dec, mode = dec ? dec.mode : '', a = r.a && r.a.cot;
+    var sum = '', e = esc, id = q(r.id), dec = r.dec, mode = dec ? dec.mode : '', a = r.a && r.a.cot;
     var sug = c.not_counted ? 'nocol' : ((a && a.suggested_mode) || 'full');
     var receipt = c.management_source === 'pier_collection';
     var MODES = [['full','หักทั้งก้อน'],['part','บางส่วน'],['none','ไม่หัก'],['payout','โอนออก'],['nocol','เก็บไม่ได้']];
@@ -574,8 +585,8 @@
       return '<button class="ts-db' + (on ? ' pick' : '') + (isSug ? ' sug' : '') + (mm[0] === 'nocol' ? ' nocol' : '') + '" data-ops-ts-cotmode="' + mm[0] + '"'
         + ' onclick="laOps.travelRows.cotPick(\'' + id + '\',\'' + mm[0] + '\')">' + mm[1] + '</button>';
     }).join('');
-    var by = dec ? ' <span style="color:var(--zn400)">&middot; ' + e(dec.by || '') + (dec.at ? ' ' + e(text(dec.at).slice(5, 10)) : '') + '</span>'
-      + ' <a onclick="laOps.travelRows.cotClear(\'' + id + '\')" style="color:var(--rs700);cursor:pointer;margin-left:5px">ล้าง</a>' : '';
+    var by = dec ? ' <span class="ts-by"><span style="color:var(--zn400)">&middot; ' + e(dec.by || '') + (dec.at ? ' ' + e(text(dec.at).slice(5, 10)) : '') + '</span>'
+      + ' <a onclick="laOps.travelRows.cotClear(\'' + id + '\')" style="color:var(--rs700);cursor:pointer;margin-left:5px">ล้าง</a></span>' : '';
     if(mode === 'part') h += '<div class="ts-cotp"><span>' + (receipt ? 'จัดสรร' : 'หัก') + '</span><input id="ts-cotd-' + e(r.id) + '" class="ts-cotamt" value="' + n(dec.deduct) + '" onchange="laOps.travelRows.cotAmt(\'' + id + '\')">'
       + '<span>โอนออก</span><input id="ts-cotp-' + e(r.id) + '" class="ts-cotamt" value="' + n(dec.payout) + '" onchange="laOps.travelRows.cotAmt(\'' + id + '\')"></div>';
     if(mode === 'nocol' || (!mode && sug === 'nocol')){
@@ -589,16 +600,20 @@
       h += '<div class="ts-cotp"><span>' + (receipt ? 'เก็บได้/จัดสรร' : 'เก็บได้/หักบิล') + '</span><input id="ts-cotd-' + e(r.id) + '" class="ts-cotamt" value="' + ncd + '" title="' + (receipt ? 'ยอดที่จัดสรรจากเงินรับหน้าท่า · ไม่หักบิลเอเยนต์' : 'ยอดที่เก็บได้จริง (หักบิล agent) · ที่เหลือของ COT = เก็บไม่ได้') + '" onchange="laOps.travelRows.cotAmt(\'' + id + '\')">'
         + '<span>เก็บไม่ได้</span><b style="color:var(--rs700);font-family:\'DM Mono\',monospace">' + money(nca) + '</b></div>';
     }
-    if(mode === 'nocol') h += '<div class="ts-cotsum">' + (ncd > 0 ? '<b style="color:var(--bl700)">' + (receipt ? 'จัดสรร ' : 'หักบิล ') + money(ncd) + '</b> &middot; ' : '') + '<b style="color:var(--rs700)">&#10007; เก็บไม่ได้ ' + money(nca) + '</b>'
+    if(mode === 'nocol') sum = '<div class="ts-cotsum">' + (ncd > 0 ? '<b style="color:var(--bl700)">' + (receipt ? 'จัดสรร ' : 'หักบิล ') + money(ncd) + '</b> &middot; ' : '') + '<b style="color:var(--rs700)">&#10007; เก็บไม่ได้ ' + money(nca) + '</b>'
       + (dec.ref ? ' <span style="color:var(--zn700)">&middot; ' + e(dec.ref) + '</span>' : ' <span style="color:var(--am700);font-weight:700">&middot; ยังไม่ระบุเหตุผล</span>') + by + '</div>';
     else if(mode){
       var L = [], keep = n(dec.kept != null ? dec.kept : cot - n(dec.deduct) - n(dec.payout));
       if(n(dec.deduct) > 0) L.push('<b style="color:var(--bl700)">' + (receipt ? 'จัดสรร ' : 'หักบิล ') + money(dec.deduct) + '</b>');
       if(n(dec.payout) > 0) L.push('<b style="color:var(--pu700)">โอนออก ' + money(dec.payout) + '</b>');
       if(keep > 0) L.push('บริษัทรับไว้ ' + money(keep));
-      h += '<div class="ts-cotsum">' + (dec.over ? '<span style="color:var(--rs700);font-weight:800">&#9888; หัก+โอนออก เกินยอด COT</span>' + by : (L.join(' &middot; ') || 'ไม่หักจากบิล') + by) + '</div>';
-    } else h += '<div class="ts-cotsum" style="color:var(--am700);font-weight:700">&#9888; ' + (c.not_counted ? 'ลูกค้าไม่ได้เดินทาง · ต้องระบุว่าเก็บไม่ได้เพราะอะไร' : 'ยังไม่ตัดสิน') + '</div>';
-    if(mode) h += cotSlipRow(r, dec);
+      sum = '<div class="ts-cotsum">' + (dec.over ? '<span style="color:var(--rs700);font-weight:800">&#9888; หัก+โอนออก เกินยอด COT</span>' + by : (L.join(' &middot; ') || 'ไม่หักจากบิล') + by) + '</div>';
+    } else sum = '<div class="ts-cotsum' + (c.not_counted ? '' : ' ts-cotwait') + '" style="color:var(--am700);font-weight:700">&#9888; ' + (c.not_counted ? 'ลูกค้าไม่ได้เดินทาง · ต้องระบุว่าเก็บไม่ได้เพราะอะไร' : 'ยังไม่ตัดสิน') + '</div>';
+    if(mode) h += cotSlipRow(r, dec) + '<a class="ts-ddclr ts-noprint" onclick="laOps.travelRows.cotClear(\'' + id + '\')">ล้างคำตัดสิน</a>';
+    /* §tsRedo · the choices, amounts, reference and slip live in one drop-down; the cell itself shows the outcome and "แก้ไข" */
+    var head = mode ? sum + '<a class="ts-dde ts-noprint" data-ops-ts-edit="1" onclick="tsDdToggle(this)">แก้ไข</a>'
+      : '<button type="button" class="ts-ddb ts-noprint" data-ops-ts-edit="1" onclick="tsDdToggle(this)">เลือกวิธีจัดการ <i>&#9662;</i></button>' + sum;
+    return '<div class="ts-dd' + (mode ? '' : ' todo') + '">' + head + '<div class="ts-ddm">' + h + '</div></div>';
     return h;
   }
   /* ── §vsPay (2026-11-29) · เงินจากจุดแวะ (+ จุดแวะ ที่ตั้งเก็บเงินไว้) ──
@@ -1123,6 +1138,24 @@
   function penFiles(bkId, date){
     var a = T() && T().afterRow ? T().afterRow(date, bkId) : null;
     return ((a && a.penalty_files) || []).map(function(f){ return { id: f.id, name: f.name || f.id, mime: f.mime || '', size: n(f.size), by: f.by || '', at: f.at || '', kind: 'penalty:' + date }; });
+  }
+  /* §tsRedo · one drop-down open at a time; it is placed with position:fixed so the table's scroll box cannot clip it */
+  window.tsDdToggle = function(el){
+    var d = el && el.closest ? el.closest('.ts-dd') : null; if(!d) return;
+    var was = d.classList.contains('open');
+    Array.prototype.forEach.call(document.querySelectorAll('.ts-dd.open'), function(x){ x.classList.remove('open'); });
+    if(was) return;
+    d.classList.add('open');
+    var m = d.querySelector('.ts-ddm'), r = el.getBoundingClientRect(); if(!m) return;
+    m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - m.offsetWidth - 8)) + 'px';
+    var below = window.innerHeight - r.bottom, h = m.offsetHeight;
+    m.style.top = (below < h + 12 && r.top > h + 12 ? r.top - h - 4 : r.bottom + 4) + 'px';
+  };
+  if(!window._tsDdOn && typeof document !== 'undefined' && typeof document.addEventListener === 'function'){ window._tsDdOn = 1;
+    var shut = function(ev){ if(ev && ev.target && ev.target.closest && ev.target.closest('.ts-dd')) return;
+      Array.prototype.forEach.call(document.querySelectorAll('.ts-dd.open'), function(x){ x.classList.remove('open'); }); };
+    document.addEventListener('click', shut);
+    document.addEventListener('scroll', function(ev){ if(ev.target && ev.target.closest && ev.target.closest('.ts-ddm')) return; shut(); }, true);
   }
   function penRow(bkId, date, e){ return call('tsPenFileRow', [bkId, date, e], ''); }
   function penTag(bkId, date, e){ return call('tsPenFileTag', [bkId, date, e], '').replace(/^<div style="margin-top:4px">/, '<div style="margin-bottom:4px">'); }
