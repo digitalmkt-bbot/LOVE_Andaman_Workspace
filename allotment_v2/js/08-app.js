@@ -75607,6 +75607,18 @@ function pc2CSS3(S){
     '#view-booking .btc-nt .h span:first-child{text-align:left}',
     '#view-booking .btc-nt .r{height:24px;border-bottom:1px solid #F5F6F8}',
     '#view-booking .btc-nt .r.tot{border-bottom:0;font-weight:800}',
+    '#view-booking .btc-gl{width:100%;margin-top:4px;padding:5px 8px;border-radius:7px;background:#E0F2F7;color:#0E5566;font-size:11px;line-height:1.45}',   /* §gdLangNotice */
+    '#view-booking .btc-gl>div+div{margin-top:3px;padding-top:3px;border-top:1px dashed #B5DCE6}',
+    '#view-booking .btc-gl .gl-l{display:flex;align-items:center;gap:8px}',
+    '#view-booking .btc-gl .gl-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#view-booking .btc-gl .gl-b{display:inline-block;border:1px solid;border-radius:5px;padding:0 6px;font-weight:700;font-size:10.5px;line-height:16px;white-space:nowrap}',
+    '#view-booking .btc-gl .gl-pg{color:#5B7480}',
+    '#view-booking .btc-gl .gl-w{color:#36515C}',
+    '#view-booking .btc-gl .gl-ack{flex:none;border:1px solid #0E7490;background:#fff;color:#0E7490;border-radius:6px;padding:1px 8px;font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit}',
+    '#view-booking .btc-gl .gl-ack:hover{background:#0E7490;color:#fff}',
+    '#view-booking .btc-gl .gl-done{opacity:.55}',
+    '#view-booking .btc-gl .gl-un{border-color:#B9C3CC;color:#6B7785}',
+    '#view-booking .btc-gl .gl-ok{flex:none;font-size:10.5px;font-weight:700;color:#0F6E56}',
     '#view-booking .btc-nt .p{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#view-booking .btc-nt .c{text-align:center;font-weight:800;cursor:pointer;border-radius:6px;padding:1px 0}',
     '#view-booking .btc-nt .c:hover{filter:brightness(.95)}',
@@ -76069,12 +76081,26 @@ function pc2CSS3(S){
   }
 
   /* Notice: "ยังจัดไม่ครบ" chips → table โปรแกรม × (รถ · เรือ · รถกลับ · Re-confirm) · คลิกตัวเลข = ปุ่มเดิม (เข้าโหมดนั้น) */
+  /* §glAck · รับทราบ "ลำนี้จัดไกด์แยกไว้แล้ว" · เก็บใน config gl_ack ใช้ร่วมกันทุกเครื่อง · pax 0 = ยกเลิก
+     เก็บแค่ 14 วันย้อนหลัง ไม่ให้ค่าโตไปเรื่อยๆ */
+  function glAckSet(key, pax){
+    if(typeof ctRead !== 'function' || typeof ctWrite !== 'function') return;
+    var m = ctRead('gl_ack'); if(typeof m === 'string'){ try{ m = JSON.parse(m); }catch(_){ m = null; } }
+    m = Object.assign({}, m || {});
+    var me = window.LA_ME || {}, who = String(me.name || me.username || '').trim();
+    if(pax > 0) m[key] = { pax: pax, by: who, at: new Date().toISOString() }; else delete m[key];
+    var cut = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+    Object.keys(m).forEach(function(k){ if(String(k).slice(0, 10) < cut) delete m[k]; });
+    ctWrite('gl_ack', m);
+    try{ if(typeof bookingV2Render === 'function') bookingV2Render(); }catch(_){}
+  }
+  window.glAckSet = glAckSet;
   function noticeTable(root){
     var w = root.querySelector('.bt-ncb .t2-hd-warn:not(.btc-done)');
     if(!w) return;
-    var KIND = [['Van', 'รถ', '#FFF1DE', '#9A4A06'], ['Boat', 'เรือ', '#FDECEA', '#B42318'], ['รถกลับ', 'รถกลับ', '#FBF3D5', '#7A5300'], ['Re-confirm', 'Re-confirm', '#EAF0FF', '#1D4ED8'], ['ตม.', 'ตม.', '#E3F4EE', '#0F6E56'], ['QR', 'QR', '#F1EAFB', '#5B289A']];   // §rnNotice · Ranong ตม. documents + QR not issued (people)   // §btcSharp softer tints
+    var KIND = [['Van', 'รถ', '#FFF1DE', '#9A4A06'], ['Boat', 'เรือ', '#FDECEA', '#B42318'], ['รถกลับ', 'รถกลับ', '#FBF3D5', '#7A5300'], ['Re-confirm', 'Re-confirm', '#EAF0FF', '#1D4ED8'], ['ตม.', 'ตม.', '#E3F4EE', '#0F6E56'], ['QR', 'QR', '#F1EAFB', '#5B289A'], ['ไกด์ภาษา', 'ไกด์ภาษา', '#E0F2F7', '#0E7490']];   /* §gdLangNotice */   // §rnNotice · Ranong ตม. documents + QR not issued (people)   // §btcSharp softer tints
     var chips = w.querySelectorAll('.t2-hd-warnchip'); var data = {}, order = [], used = {}, other = [];
-    var BYBG = {'rgb(224, 124, 36)': 0, 'rgb(192, 57, 43)': 1, 'rgb(184, 134, 11)': 2, 'rgb(24, 95, 165)': 3, 'rgb(15, 110, 86)': 4, 'rgb(91, 40, 154)': 5};   // Van · Boat · return van · Re-confirm (สีปุ่มเดิม)
+    var BYBG = {'rgb(224, 124, 36)': 0, 'rgb(192, 57, 43)': 1, 'rgb(184, 134, 11)': 2, 'rgb(24, 95, 165)': 3, 'rgb(15, 110, 86)': 4, 'rgb(91, 40, 154)': 5, 'rgb(14, 116, 144)': 6};   // Van · Boat · return van · Re-confirm (สีปุ่มเดิม)
     for(var i = 0; i < chips.length; i++){
       var ch = chips[i]; var k = BYBG[ch.style.backgroundColor];
       if(k === undefined){ other.push(ch); continue; }
@@ -76112,11 +76138,30 @@ function pc2CSS3(S){
       h.push('</div>');
     }
     h.push('</div>');
+    /* §gdLangNotice · บอกรายละเอียดใต้ตารางด้วย ไม่ใช่แค่ตอนเอาเมาส์ชี้ (แท็บเล็ตที่ท่าชี้ไม่ได้)
+       หนึ่งบรรทัด = หนึ่งลำ × หนึ่งภาษา · ชื่อเรือเป็นป้ายสีของเรือลำนั้น (getBoatColor) · §glAck ปุ่มรับทราบ / ยกเลิก */
+    var GN = window._glNotice;
+    if(used[6] && GN && GN.groups && GN.groups.length){
+      var pill = function(bt){ var c = bt.col || {}; return '<span class="gl-b" style="background:' + (c.bg || '#F4F2EE') + ';color:' + (c.text || '#444') + ';border-color:' + (c.raw || c.text || '#ccc') + '">' + esc(bt.name) + '</span>'; };
+      h.push('<div class="btc-gl">');
+      GN.groups.forEach(function(x){
+        /* §glShort · owner "ไม่ควรยาวเกินไป" · บรรทัดเดียว: [ลำ] CN 6 · ไกด์ CN อยู่ [ลำ] · ชื่อลูกค้า/ไกด์ อยู่ใน title (ชี้ดู) */
+        var tip = x.prog + ' · ' + x.who.join(' · ') + (x.has.length ? (' · ไกด์ ' + x.lang + ': ' + x.has.map(function(o){ return o.name + ' (' + o.guides.join(', ') + ')'; }).join(', ')) : '');
+        var where = x.has.length ? ('ไกด์อยู่ ' + x.has.map(pill).join(' ')) : '<b>ไม่มีไกด์ ' + esc(x.lang) + ' ในโปรแกรมนี้</b>';
+        h.push('<div class="gl-l' + (x.acked ? ' gl-done' : '') + '" title="' + esc(tip) + '">'
+          + '<div class="gl-t">' + pill(x.boat) + ' <b>' + esc(x.lang) + ' ' + x.pax + '</b> · ' + where + '</div>'
+          + (x.acked
+              ? '<span class="gl-ok">✓' + (x.ackBy ? (' ' + esc(x.ackBy)) : '') + '</span><button class="gl-ack gl-un" data-glk="' + esc(x.key) + '">ยกเลิก</button>'
+              : '<button class="gl-ack" data-glk="' + esc(x.key) + '" data-glp="' + x.pax + '" title="ลำนี้จัดไกด์แยกไว้แล้ว · ไม่ต้องเตือน (ถ้าลูกค้าภาษานี้บนลำนี้เพิ่ม จะเตือนใหม่)">รับทราบ</button>')
+          + '</div>');
+      });
+      h.push('</div>');
+    }
     var box = document.createElement('div'); box.innerHTML = h.join('');
     var keep = [].slice.call(other);
-    w.innerHTML = ''; w.appendChild(box.firstChild);
+    w.innerHTML = ''; while(box.firstChild) w.appendChild(box.firstChild);
     if(keep.length){ var x = document.createElement('div'); x.className = 'btc-nt x'; keep.forEach(function(e){ x.appendChild(e); }); w.appendChild(x); }
-    w.addEventListener('click', function(ev){ var t = ev.target.closest('.c[data-k]'); if(!t) return; var src = used[+t.getAttribute('data-k')]; if(src){ ev.stopPropagation(); src.click(); } });
+    w.addEventListener('click', function(ev){ var g = ev.target.closest('.gl-ack[data-glk]'); if(g){ ev.stopPropagation(); glAckSet(g.getAttribute('data-glk'), g.classList.contains('gl-un') ? 0 : (+g.getAttribute('data-glp') || 0)); return; } var t = ev.target.closest('.c[data-k]'); if(!t) return; var src = used[+t.getAttribute('data-k')]; if(src){ ev.stopPropagation(); src.click(); } });
     w.classList.add('btc-done');
   }
 

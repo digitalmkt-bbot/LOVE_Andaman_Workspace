@@ -466,7 +466,58 @@ function bookingV2RenderTab2(){
       try{ const st=tmBkStatus(r.bk); if(!st.n) return; const l=_unRn(r.routeId);
         if(st.miss>0){ _rnTmN++; _rnTmPax+=st.miss; _rnTmR[l]=(_rnTmR[l]||0)+st.miss; }
         const q=(typeof tmQrStatus==='function')?tmQrStatus(r.bk):{n:0,on:0}; if(q.n && q.on<q.n){ _rnQrN++; _rnQrPax+=(q.n-q.on); _rnQrR[l]=(_rnQrR[l]||0)+(q.n-q.on); } }catch(_){} }); }
-  const _unassignBar = (_unBoatN>0||_unVanN>0||_unRetN>0||_vanConf.length>0||_unRcN>0||_rnTmN>0||_rnQrN>0) ? `
+  /* §gdLangNotice (2026-12-10) · owner "ต้องเอาไปเตือนใน Notice" · ลูกค้าที่ขอไกด์ภาษาที่ 3 (ไม่ใช่ TH/EN) ต้องอยู่ลำเดียวกับไกด์ภาษานั้น
+     ฝั่งลูกค้า = pckGuideLangs(b) (ที่เดียวกับป้ายในใบงานไกด์) · ฝั่งเรือ = ใบสั่งงานมัคคุเทศก์ของลำ (goAsn → guide_ids) + ภาษาในทะเบียนไกด์ (goLangsOf)
+     ลำที่ยังไม่มีใบสั่งงานไกด์ ไม่ตัดสิน (จัดไกด์ลงเรือกันตอนเย็นวันก่อน) · ใบที่ยังไม่ลงเรือ อยู่ในช่อง "เรือ" อยู่แล้ว
+     ทะเบียนไกด์เขียนรหัสเอง (CHN · KOR · GER · FRA) ส่วนใบจองได้ CN · KO · DE · FR → รวบเป็นรหัสเดียวก่อนเทียบ
+     §glAck (2026-12-10) · owner "บางลำเราจัดไกด์แยกกัน ให้สามารถกดรับทราบได้" · หนึ่งบรรทัด = หนึ่งลำ × หนึ่งภาษา · กดรับทราบแล้วไม่นับ
+       เก็บที่ config gl_ack { "วัน|ลำ|ภาษา": {pax, by, at} } ใช้ร่วมกันทุกเครื่อง · ถ้าลูกค้าภาษานั้นบนลำนั้นเพิ่มเกินที่รับทราบไว้ เตือนใหม่
+     นับเป็นคน (pax) · บุ๊กกิ้งที่แยกหลายลำ ดูทีละลำ · รายละเอียดส่งให้ noticeTable (08-app.js) ผ่าน window._glNotice */
+  let _glN=0,_glPax=0; const _glR={}, _glTip=[];
+  window._glNotice=null;
+  if(!_bkV2CityTourOnly && typeof pckGuideLangs==='function' && typeof goAsn==='function'){
+    const _GLA={CHN:'CN',ZH:'CN',KOR:'KO',KR:'KO',GER:'DE',DEU:'DE',FRA:'FR',RUS:'RU',ESP:'ES',SPA:'ES',JP:'JA',JPN:'JA',ENG:'EN',THA:'TH',ITA:'IT',POR:'PT'};
+    const _gl=c=>{ c=String(c||'').trim().toUpperCase(); return _GLA[c]||c; };
+    const _bt={};
+    const _boatG=bid=>{ if(_bt[bid]) return _bt[bid];
+      let A={g:[]}; try{ A=goAsn(date,bid)||A; }catch(_){}
+      const o={has:Array.isArray(A.g)&&A.g.length>0, langs:{}};
+      (A.g||[]).forEach(id=>{ const g=(typeof goGuide==='function')?goGuide(id):null; if(!g) return;
+        ((typeof goLangsOf==='function')?goLangsOf(g):[]).forEach(c=>{ c=_gl(c); (o.langs[c]=o.langs[c]||[]).push(String(g.nick||g.name||id).trim()); }); });
+      return (_bt[bid]=o); };
+    const _bName=bid=>{ const bt=(typeof getBoat==='function')?getBoat(bid):null; return (bt&&bt.name)||bid; };
+    const _grp={}, _day={};
+    (typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]).forEach(b=>{
+      if(['cancelled','rejected','cancelled_weather'].includes(b.status)) return;
+      const dts=(b.trips||[]).filter(t=>(t.date||'')===date && (typeof laIsLandRoute==='function' && laIsLandRoute(t.routeId))===_bkV2CityTourOnly && _pfOk(t.routeId)); if(!dts.length) return;
+      if(dts.every(t=>_btWx(t.routeId))) return;
+      const rid=dts[0].routeId, O=bkOpsRead(b,date)||{};
+      const pax=dts.reduce((s,t)=>s+((typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0),0);
+      const parts=(Array.isArray(O.boatSplits)&&O.boatSplits.length>1)
+        ? O.boatSplits.map(sp=>({bid:sp.boatId||'', pax:(typeof bkPaxSum==='function'&&typeof bkSplitPax==='function')?bkPaxSum(bkSplitPax(sp)):0}))
+        : [{bid:O.boatId||(dts.find(t=>t.charterBoatId)||{}).charterBoatId||'', pax}];
+      parts.forEach(pt=>{ if(pt.bid) (_day[rid]=_day[rid]||{})[pt.bid]=1; });   /* ลำของโปรแกรมนี้วันนี้ · ไว้บอกว่าไกด์ภาษานั้นอยู่ลำไหน */
+      const need=pckGuideLangs(b).map(_gl).filter(c=>c && c!=='EN' && c!=='TH'); if(!need.length) return;
+      parts.forEach(pt=>{ if(!pt.bid || !pt.pax) return; const G=_boatG(pt.bid); if(!G.has) return;
+        need.forEach(c=>{ if(G.langs[c]) return; const k=date+'|'+pt.bid+'|'+c;
+          const x=(_grp[k]=_grp[k]||{key:k, rid, bid:pt.bid, lang:c, pax:0, who:[]}); x.pax+=pt.pax;
+          x.who.push(String(b.leadPax||b.code||b.id).trim()+' '+pt.pax); }); });
+    });
+    const _keys=Object.keys(_grp);
+    if(_keys.length){
+      let ack={}; try{ ack=((typeof ctRead==='function')?ctRead('gl_ack'):null)||{}; if(typeof ack==='string') ack=JSON.parse(ack)||{}; }catch(_){ ack={}; }
+      const groups=_keys.map(k=>{ const x=_grp[k], a=ack[k];
+        x.acked=!!(a && (+a.pax||0)>=x.pax); x.ackBy=a&&a.by||''; x.prog=_unRn(x.rid);
+        x.boat={id:x.bid, name:_bName(x.bid), col:(typeof getBoatColor==='function')?getBoatColor(x.bid):null};
+        x.has=Object.keys(_day[x.rid]||{}).filter(bid=>_boatG(bid).langs[x.lang]).map(bid=>({id:bid, name:_bName(bid), col:(typeof getBoatColor==='function')?getBoatColor(bid):null, guides:_boatG(bid).langs[x.lang]}));
+        return x; }).sort((a,b)=>(a.acked-b.acked)||a.prog.localeCompare(b.prog)||a.boat.name.localeCompare(b.boat.name));
+      groups.forEach(x=>{ if(x.acked) return;
+        _glPax+=x.pax; _glN++; _glR[x.prog]=(_glR[x.prog]||0)+x.pax;
+        _glTip.push(x.boat.name+' · ลูกค้า '+x.lang+' '+x.pax+' คน ไม่มีไกด์ '+x.lang+' · '+(x.has.length?('ไกด์ '+x.lang+' อยู่ '+x.has.map(h=>h.name+' ('+h.guides.join(', ')+')').join(', ')):'ไม่มีไกด์ '+x.lang+' ลำไหนในโปรแกรมนี้')); });
+      window._glNotice={date, groups};
+    }
+  }
+  const _unassignBar = (_unBoatN>0||_unVanN>0||_unRetN>0||_vanConf.length>0||_unRcN>0||_rnTmN>0||_rnQrN>0||_glN>0) ? `
       <div class="t2-hd-warn">
         <span class="t2-hd-warnico">&#9888;</span><span class="t2-hd-warntxt">${laT('ยังจัดไม่ครบ')}</span>
         ${_unBoatN>0?`<button class="t2-hd-warnchip" style="background:#C0392B" onclick="if(!_bkV2.boatAssignMode)bookingV2ToggleBoatMode()" title="${laTp('ยังไม่จัดเรือ {0} booking · {1} pax · คลิกเข้าโหมดจัดเรือ', _unBoatN, _unBoatPax)}">Boat · ${_brkHtml(_unBoatR)}</button>`:''}
@@ -476,6 +527,7 @@ function bookingV2RenderTab2(){
         ${_unRcN>0?`<button class="t2-hd-warnchip" style="background:#185FA5" onclick="if(!_bkV2.reconfirmMode)bookingV2ToggleReconfirmMode()" title="${laTp('ยังไม่ได้ re-confirm {0} booking · {1} pax · คลิกเข้าโหมด Re-Confirm', _unRcN, _unRcPax)}">Re-confirm · ${_brkHtml(_unRcR)}</button>`:''}
         ${_rnTmN>0?`<button class="t2-hd-warnchip" style="background:#0F6E56;cursor:default" title="${laTp('เอกสาร ตม. ยังไม่ครบ {0} booking · {1} คน · กดปุ่ม ตม. ที่แถวเพื่อกรอก', _rnTmN, _rnTmPax)}">${laT('ตม.')} · ${_brkHtml(_rnTmR)}</button>`:''}
         ${_rnQrN>0?`<button class="t2-hd-warnchip" style="background:#5B289A;cursor:default" title="${laTp('ยังไม่ออก QR {0} booking · {1} คน · ติ๊กออกแล้วในตารางกรอก ตม.', _rnQrN, _rnQrPax)}">QR · ${_brkHtml(_rnQrR)}</button>`:''}
+        ${_glN>0?`<button class="t2-hd-warnchip" style="background:#0E7490" onclick="if(!_bkV2.boatAssignMode)bookingV2ToggleBoatMode()" title="${esc(_glTip.join('\n'))}">${laT('ไกด์ภาษา')} · ${_brkHtml(_glR)}</button>`:''}
       </div>` : '';
 
   // §Check-in status · สรุปผลจากหน้าเช็คอินรถ / เช็คอินหน้าท่า ของวันนี้ (อ่านอย่างเดียว · ไม่แตะยอดจอง)
