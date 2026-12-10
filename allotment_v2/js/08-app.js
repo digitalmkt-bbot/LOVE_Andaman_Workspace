@@ -15117,6 +15117,7 @@ function ckRowHtml(r, date, kind, extraHtml){
   var _vst='', _vsty='';
   if(_isVan){
     _vst=vckRowSt(ck);
+    var _vi=vckIntentGet(b.id,date,kind); if(_vi) _vst=_vi;   /* §vckIntent · กำลังบันทึก = แสดงสิ่งที่เพิ่งเลือก ไม่เด้งกลับ */
     /* ตัวแปรสีติดทุกแถว (ชิป Status ใช้) แต่ระบายพื้นเฉพาะแถวที่แขกคนนั้นมีผลจริงแล้ว
        รอ / Standby = ยังไม่ได้รับใครขึ้นรถ → ซีดไว้ ไม่งั้นแถวที่ยังไม่ได้ทำจะเด่นกว่าแถวที่ทำแล้ว */
     cls+=' vstv'+((_vst==='wait'||_vst==='standby')?' vck-pale':' vst')+' vkb-'+vckBarStyle();   /* §vckBar */
@@ -17371,11 +17372,34 @@ function vckSetFlow(bkId,date,kind,val,note){
   if(note!==undefined) o.flowNote=note||'';
   ckWrite(b,date,kind,o);
 }
+/* ══ §vckIntent (2026-12-10) · User: "เช็คแล้วเด้ง" ══════════════════════════════════════════════
+   บน operation-backend ทุกคำสั่งเช็คอินต่อคิวไปเซิร์ฟเวอร์ทีละคำสั่ง (O.queue) · คำตอบของแถวแรกวาดทั้งหน้าใหม่
+   ตอนที่แถวที่สอง/สามที่เพิ่งเลือก Check-in ยังรอคิวอยู่ · ข้อมูลในเครื่องของแถวพวกนั้นยังเป็นของเก่า
+   ช่อง Status เลยเด้งกลับเป็น รอ/Standby 1-3 วิ แล้วค่อยกลายเป็น Check-in (วัดในเครื่องทดสอบ latency 0.6 วิ ·
+   เลือก 6 แถวติดกัน · เด้งกลับ 4 แถว) · คนหน้างานเห็นว่าไม่ติด ก็กดซ้ำ
+   ตอนนี้จำ "สิ่งที่เพิ่งเลือก" ไว้จนเซิร์ฟเวอร์ตอบแถวนั้น · ระหว่างนั้นทุกการวาดใช้ค่านี้
+   เซิร์ฟเวอร์ปฏิเสธ = ล้างแล้ววาดใหม่ให้เห็นของจริง · ค้างเกิน 20 วิ = เลิกจำ */
+var _vckIntent={};
+function vckIntentGet(id,date,kind){
+  var k=id+'|'+date+'|'+kind, t=_vckIntent[k]; if(!t) return null;
+  if(Date.now()-t.at>20000){ delete _vckIntent[k]; return null; }
+  return t.st;
+}
+function vckIntentSet(id,date,kind,st,p){
+  if(!p || typeof p.then!=='function') return;   /* ไม่ได้ไปเซิร์ฟเวอร์ (โหมดในเครื่อง) · ข้อมูลเปลี่ยนแล้วทันที */
+  var k=id+'|'+date+'|'+kind, tok={st:st, at:Date.now()}; _vckIntent[k]=tok;
+  var end=function(ok){
+    if(_vckIntent[k]!==tok) return;
+    delete _vckIntent[k];
+    if(!ok && typeof renderVanCheckin==='function') renderVanCheckin();
+  };
+  p.then(function(x){ end(x!=null); }, function(){ end(false); });
+}
 function vckStatus(bkId,date,kind,val){
   if(!ckGuard()) return;
   var b=(SB_BOOKINGS||[]).find(function(x){ return x.id===bkId; }); if(!b) return;
   var cur=ckRead(b,date,kind)||{};
-  if(val==='checkin'){ if(!cur.at) ckToggle(bkId,date,kind); else ckAfter(kind); return; }
+  if(val==='checkin'){ if(!cur.at) vckIntentSet(bkId,date,kind,'checkin',ckToggle(bkId,date,kind)); else ckAfter(kind); return; }
   if(val==='cxl'||val==='noshow'){ ckEventOpen(bkId,date,kind,(val==='cxl'?'cxl':'no_show')); return; }
   if(val==='standby'||val==='pending'){
     /* เคยติ๊กขึ้นรถไว้แล้วแต่เลือกย้อนกลับ · ต้องถอนติ๊กก่อน ไม่งั้นสถานะกับยอดจะขัดกัน */
@@ -17383,9 +17407,9 @@ function vckStatus(bkId,date,kind,val){
         +'ถอนติ๊กแล้วเปลี่ยนเป็น "'+vckStDef(val).lbl+'" ใช่ไหม?'+String.fromCharCode(10,10)
         +'ยอดขึ้นจริงกับประวัติที่บันทึกไว้ยังอยู่ครบ')) { ckAfter(kind); return; }
       ckToggle(bkId,date,kind); }
-    vckSetFlow(bkId,date,kind,val); ckPersist(); ckAfter(kind); return;
+    vckIntentSet(bkId,date,kind,val,vckSetFlow(bkId,date,kind,val)); ckPersist(); ckAfter(kind); return;
   }
-  if(val==='wait'){ vckSetFlow(bkId,date,kind,'',''); ckPersist(); ckAfter(kind); return; }   /* §vckBackWait · ล้าง flow กลับเป็น รอ */
+  if(val==='wait'){ vckIntentSet(bkId,date,kind,'wait',vckSetFlow(bkId,date,kind,'','')); ckPersist(); ckAfter(kind); return; }   /* §vckIntent */   /* §vckBackWait · ล้าง flow กลับเป็น รอ */
   ckAfter(kind);
 }
 /* ── หน้าต่างเลือกสี ── */
@@ -18196,6 +18220,10 @@ function renderVanCheckin(){
      ติ๊กแล้ว ckAfter วาดใหม่ทั้งหน้า กล่องใหม่เริ่มที่บนสุด · ckAfter คืนแค่ตำแหน่งของหน้าจอ ไม่ใช่ของกล่อง
      จำไว้ตรงนี้ จึงครอบทุกทางที่วาดใหม่ (ติ๊ก · เปลี่ยนสถานะ · รีเฟรชอัตโนมัติ · นาฬิกา) */
   var _vtw0=host.querySelector('.vck-tw'), _vtT=_vtw0?_vtw0.scrollTop:0, _vtL=_vtw0?_vtw0.scrollLeft:0;
+  /* §vckStay2 (2026-12-10) · User: "เช็คแล้วเด้ง" · กล่องใหม่เกิดมาด้วยความสูงจาก CSS (100vh - 232px) แล้ว vckFitPane ค่อยย่อให้พอดีจอ
+     ในเฟรมถัดไป · เฟรมแรกกล่องจึงสูงกว่าของเดิม (หัวหน้ายิ่งสูง ยิ่งต่างมาก) · คนที่เลื่อนอยู่ท้ายตารางโดนดันขึ้นแล้วดึงกลับ
+     ทุกครั้งที่วาดใหม่ = ตารางกระตุกทุกติ๊ก · กล่องใหม่จึงรับความสูงที่พอดีแล้วของกล่องเดิมมาตั้งแต่เกิด */
+  var _vtH=(_vtw0 && _vtw0._vh)?_vtw0._vh:0;
   var e=ckEsc, date=_vanCkDate;
   if(typeof bookingV2VanGroupHeal==='function'){ try{ bookingV2VanGroupHeal(date); }catch(_){} }
   /* §vckSplit · หน้าใบงานรถ / Van Assign เรียกตัวนี้ทุกหน้า แต่หน้านี้ไม่เคยเรียก
@@ -18454,11 +18482,12 @@ function renderVanCheckin(){
                   vansHtml:vckVanRows(groups, gkeys, date),   /* §vckHead3 · แถวละโปรแกรม · ทีมติดกัน */
                   dayHtml:vckDayBar(date, {vans:gkeys.length, booked:pills.booked, kpiHtml:'', totalPax:pills.total,
                     totalBreak:(pills.lost>0?('เดินทางจริง · จอง '+pills.booked+' หาย '+pills.lost):(pills.dA+'A·'+pills.dC+'C·'+pills.dI+'I·'+pills.dF+'F'))})})
-    +'<div class="ck-card vck-card"><div class="vck-tw"><table class="ck-tbl vck-sheet"><thead><tr>'
+    +'<div class="ck-card vck-card"><div class="vck-tw"'+(_vtH?(' style="max-height:'+_vtH+'px"'):'')+'><table class="ck-tbl vck-sheet"><thead><tr>'
     +'<th>Voucher</th><th>Agency</th><th>Submitted by</th><th>Customer (lead) · โทร</th><th class="ck-c">AD</th><th class="ck-c">CHD</th><th class="ck-c">INF</th><th class="ck-c">FOC</th><th>Time</th><th>Pickup</th><th class="ck-c">Room</th><th>Pickup area</th><th>Special request</th>'
     +'<th class="ck-c ck-in" style="border-left:2px solid #BFE3CC;color:#0F6E56">ขึ้นรถจริง</th><th class="ck-in"></th>'
     +'<th class="ck-c ck-in">Status</th><th class="ck-in">สถานะ / บันทึกหน้างาน</th>'
     +'</tr></thead><tbody>'+bodyHtml+'</tbody></table></div></div>';
+  if(_vtH){ var _vtw1=host.querySelector('.vck-tw'); if(_vtw1) _vtw1._vh=_vtH; }   /* §vckStay2 */
   ckSyncSticky(host); vckFitPane(); ckStartTick('vancheckin', renderVanCheckin);
   if(_vtT||_vtL){ var _vtPut=function(){ var w=host.querySelector('.vck-tw'); if(!w) return; if(_vtT && w.scrollTop!==_vtT) w.scrollTop=_vtT; if(_vtL && w.scrollLeft!==_vtL) w.scrollLeft=_vtL; };
     _vtPut(); try{ requestAnimationFrame(function(){ _vtPut(); requestAnimationFrame(_vtPut); }); }catch(_){} }   /* §vckStay · หลัง vckFitPane ปรับความสูงด้วย */
