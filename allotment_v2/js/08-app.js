@@ -38242,23 +38242,35 @@ function ctSnowCSS(){
     + V + '.ct-mrow td .ct-u{line-height:1.2}'
     + V + '.ct-tcat .ct-mtbl td:first-child{padding-left:18px}'
     /* ── §ctSnow3 · สูตรกลาง: รายการหมวดทางซ้าย + หนึ่งรายการ = หนึ่งแถว ── */
-    + V + '.ct-twrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:10px;align-items:start}'
+    + V + '.ct-twrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:10px;align-items:start}'
     + V + '.ct-tnav{position:sticky;top:8px;display:flex;flex-direction:column;gap:4px}'
     + V + '.ct-tnb{display:flex;align-items:center;gap:8px;width:100%;text-align:left;cursor:pointer;padding:8px 10px;border-radius:10px;border:1px solid #E3E8EF;border-left:5px solid #C9D2DF;background:#fff;font:inherit;color:#000F4C}'
     + V + '.ct-tnb b{flex:1;min-width:0;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + V + '.ct-tnb u{text-decoration:none;font-size:11px;font-weight:800;color:#5B6378;background:#EEF1F6;border-radius:8px;padding:1px 7px;font-variant-numeric:tabular-nums}'
     + V + '.ct-tnb:hover{background:#FAFBFD;border-color:#C9D2DF;border-left-color:#00BCDF}'
     + V + '.ct-tnb.on{border:2px solid #000F4C;border-left:5px solid #00BCDF;background:#EEF6FB;padding:7px 9px 7px 10px}' + V + '.ct-tnb.on u{background:#000F4C;color:#fff}'
-    + V + '.ct-tsheet .ct-tsh{grid-template-columns:232px minmax(0,1fr) auto;padding:7px 16px}'
+    + V + '.ct-tsheet .ct-tsh{grid-template-columns:204px minmax(0,1fr) auto;padding:7px 16px}'
+    + V + '.ct-tshc{display:flex;gap:6px;min-width:0;overflow:hidden}' + V + '.ct-tshc i{font-style:normal;flex:none;white-space:nowrap}'
     + V + '.ct-tsheet .ct-tcols{column-count:1 !important;padding:0}' + V + '.ct-tsheet .ct-tcols .ct-tcat{margin:0}'
-    + V + '.ct-tsheet .ct-mtbl{table-layout:fixed;width:100%;min-width:0}' + V + '.ct-tsheet .ct-mtbl colgroup col:first-child{width:250px !important}'
+    + V + '.ct-tsheet .ct-mtbl{table-layout:fixed;width:100%;min-width:0}' + V + '.ct-tsheet .ct-mtbl colgroup col:first-child{width:222px !important}' + V + '.ct-tsheet .ct-mtbl colgroup col:last-child{width:36px !important}' + V + '.ct-tsheet .ct-mtbl td.ct-del{padding-left:0 !important;padding-right:6px !important}'
     + V + '.ct-tcat .ct-cath{padding:6px 16px}'
     + V + '.ct-tcat .ct-mtbl td{padding-top:3px !important;padding-bottom:3px !important;vertical-align:middle !important}'
     + V + '.ct-tcat .ct-nm{display:flex;align-items:center;gap:6px}' + V + '.ct-tcat .ct-lname{flex:1;min-width:0;width:auto;max-width:none;padding:3px 6px;font-size:12.5px}'
     + V + '.ct-tcat .ct-nmsub{margin:0;flex:none}' + V + '.ct-tcat .ct-catsel{display:none}'
-    + V + '.ct-parts{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}'
-    + V + '.ct-parts .ct-part{margin:0 !important;padding:1px 0;gap:5px;flex-wrap:nowrap}'
-    + V + '.ct-parts .ct-part+.ct-part{border-left:2px solid #E3E8EF;padding-left:10px}'
+    + V + '.ct-parts{display:flex;flex-direction:column;gap:2px}'
+    + V + '.ct-parts .ct-part{margin:0 !important;padding:1px 0;gap:6px;flex-wrap:nowrap;align-items:center}'
+    + V + '.ct-ps{display:inline-flex;align-items:center;gap:5px;flex:none;min-width:0}'
+    + V + '.ct-ps.k{width:84px}' + V + '.ct-ps.k .ct-sel{width:100%;font-weight:700}'
+    + V + '.ct-ps.k.fix .ct-sel{background:#F1EAFB;border-color:#DCCBF3;color:#5B2DA6}'
+    + V + '.ct-ps.k.var .ct-sel{background:#E6F0FE;border-color:#C6DAF8;color:#1B4FB0}'
+    + V + '.ct-ps.k.step .ct-sel{background:#FDF3E3;border-color:#F3DDB6;color:#8A5A00}'
+    + V + '.ct-ps.h{width:300px;gap:4px}' + V + '.ct-ps.h .ct-in{width:46px !important}' + V + '.ct-ps.h .ct-sel{max-width:96px}'
+    + V + '.ct-ps.m{width:10px;justify-content:center}'
+    + V + '.ct-ps.u{width:76px}' + V + '.ct-ps.u .ct-in{width:100% !important}'
+    + V + '.ct-ps.e{width:206px;flex-wrap:wrap;row-gap:2px}' + V + '.ct-ps.e .ct-in{width:58px !important}'
+    + V + '.ct-ps.x{width:18px;justify-content:center}'
+    + V + '.ct-ps .ct-u{white-space:nowrap}'
+    + '@media (max-width:1500px){' + V + '.ct-twrap{grid-template-columns:1fr}' + V + '.ct-tnav{position:static;flex-direction:row;flex-wrap:wrap}' + V + '.ct-tnav .ct-side-h{display:none}' + V + '.ct-tnb{width:auto;padding:5px 10px}' + V + '.ct-tnb.on{padding:4px 9px 4px 10px}}'
     + V + '.ct-parts .ct-part .ct-sel,' + V + '.ct-parts .ct-part .ct-in{height:26px;font-size:12px;padding:0 6px}'
     + V + '.ct-parts .ct-mini{height:22px;font-size:10.5px;padding:0 7px}'
     + V + '.ct-parts>.ct-mini.dash{opacity:.55}' + V + '.ct-tcat tr:hover .ct-parts>.ct-mini.dash{opacity:1}'
@@ -38277,7 +38289,31 @@ function ctSnowCSS(){
     + V + '.ct-otbl tr.ct-grow td{background:#E9F4F9 !important;border-top:1px solid #CFE6F0;border-bottom:1px solid #CFE6F0}'
     + V + '.ct-sheet .ct-otbl tr.ct-grow td.ct-stick{background:#E9F4F9 !important;box-shadow:inset 4px 0 0 #00BCDF,1px 0 0 #CFE6F0;font-weight:800;color:#000F4C}'
     + V + '.ct-otbl tr.ct-grow td.ct-colon{background:#D9ECF4 !important}'
-    + V + '.ct-navbar{margin-bottom:8px;padding:6px 12px;border-radius:10px}';
+    + V + '.ct-navbar{margin-bottom:8px;padding:6px 12px;border-radius:10px}'
+    /* ── §ctOvrOne · ปรับ/ปิด ทีละแผน: แผ่นเดียว อ่านจากซ้ายไปขวา ชื่อรายการ | เปิด-ปิด | ค่า | ยอด ── */
+    + V + '.ct-owrap .ct-bar2{margin-bottom:0}'
+    + V + '.ct-otbl.one{min-width:0}' + V + '.ct-otbl.one th.ct-stick{width:300px}'
+    + V + '.ct-sheet .ct-otbl.one thead th.ct-pcol{text-align:left;padding:10px 16px}'
+    + V + '.ct-otbl.one .ct-phd{display:flex;flex-direction:row;align-items:center;gap:6px 16px;flex-wrap:wrap}'
+    + V + '.ct-otbl.one .ct-ppier{margin:0;padding:2px 9px;border-radius:8px;background:var(--pc,#B8C0CF);color:#fff;letter-spacing:.08em}'
+    + V + '.ct-otbl.one .ct-pnm{font-size:15px}' + V + '.ct-otbl.one .ct-pfoot{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin-left:auto}'
+    + V + '.ct-otbl.one .ct-pbe{margin:0}' + V + '.ct-otbl.one .ct-paxbar{margin:0}'
+    + V + '.ct-otbl.one td{padding-left:16px !important;padding-right:16px !important}'
+    + V + '.ct-otbl.one .ct-cell{max-width:none;margin:0;grid-template-columns:28px 120px 160px;gap:14px}'
+    + V + '.ct-otbl.one .ct-cell .c3{font-size:13px;justify-content:flex-end}' + V + '.ct-otbl.one .ct-gsum{font-size:13.5px}'
+    + V + '.ct-otbl.one .ct-lcell{max-width:none;margin:0;justify-content:flex-start}'
+    + V + '.ct-otbl.one .ct-flds{justify-content:flex-start}'
+    + V + '.ct-otbl.one td.ct-ltd{padding-top:3px !important;padding-bottom:3px !important;vertical-align:middle}'
+    + V + '.ct-otbl.one td.ct-stick.ct-ltd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + V + '.ct-otbl.one td.ct-stick .ct-lname{display:inline-flex;width:auto;margin:0;padding:3px 0}' + V + '.ct-otbl.one .ct-lunit{display:inline;margin:0 0 0 8px;padding:0}'
+    + V + '.ct-otbl.one .ct-lcell{gap:14px;align-items:center}' + V + '.ct-otbl.one .ct-lcell>.ct-ck{width:28px;display:flex;justify-content:center;flex:none}'
+    + V + '.ct-otbl.one .ct-peek b{font-size:13px;color:#1F2A44}' + V + '.ct-otbl.one .ct-peek b.ov{color:#B45309}'
+    + V + '.ct-otbl.one tr.ct-grow td{padding-top:4px !important;padding-bottom:4px !important}'
+    + V + '.ct-bar2{flex-wrap:nowrap}' + V + '.ct-bar2>div:first-child{flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow:hidden}'
+    + V + '.ct-bar2 b{white-space:nowrap}' + V + '.ct-bar2 .ct-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}'
+    + V + '.ct-bar2r{flex:none;flex-wrap:nowrap;white-space:nowrap}'
+    + V + '.ct-otbl.one .ct-flds{max-width:440px}'
+    + V + '.ct-otbl.one tr.ct-totrow td.ct-tot b,' + V + '.ct-otbl.one tr.ct-totrow td.ct-tot .ct-u{text-align:left;padding-left:176px}';
   document.head.appendChild(st);
 }
 /* §ctKeepScroll · กดกางหมวด/รายการแล้วหน้าเด้งกลับไปข้างบน
@@ -38855,21 +38891,8 @@ function ctFactPrint(){
 }
 
 // ── แท็บ 1 · แผนคำนวณ ───────────────────────────────────────────────────────────────────────────
-function ctPlanHtml(){
-  var P = ctPlans();
-  if(!_ct.pid || !P.filter(function(x){ return x.id === _ct.pid; }).length) _ct.pid = P[0].id;
-  var pl = ctPlan(_ct.pid), T = ctTpl(), R = ctVatR(T);
-  var pax = Math.max(1, +pl.pax || 1);
-  var capPer = ctPlanSeats(pl);                          /* §boatRent · ปักเรือไว้ = อิงที่นั่งของลำนั้น */
-  var cap = Math.max(1, capPer * Math.max(1, +pl.boats || 1));
-  var cur = ctProfitAt(pl, pax, T);
-  /* §ctChd · ภาษีขายคิดจากยอดขายจริง ซึ่งมีทั้งราคาผู้ใหญ่และราคาเด็ก */
-  var _pCh = (pl.priceCh != null && pl.priceCh !== '') ? (+pl.priceCh || 0) : (+pl.price || 0);
-  var _nCh = ctChdAt(pl, pax);
-  var vout = ((pax - _nCh) * (+pl.price || 0) + _nCh * _pCh) * R;
-  var be = ctBreakEven(pl, cap, T);
-  var bePct = be ? Math.min(100, Math.round(be / cap * 100)) : 100;
-
+/* §ctOvrOne · รายการแผนทางซ้าย ใช้ร่วมกันทั้งแท็บแผนคำนวณและแท็บปรับ/ปิด รายแผน (ย้ายออกมาจาก ctPlanHtml ทั้งก้อน ไม่ได้แก้เนื้อใน) */
+function ctPlanSide(P, T){
   // ── แถบซ้าย · รายการแผน ──
   var items = function(x){
     var on = (x.id === _ct.pid);
@@ -38901,6 +38924,24 @@ function ctPlanHtml(){
   }).join('');
   var side = '<aside class="ct-side"><div class="ct-side-h">แผนคำนวณ · ' + P.length + (_ct.pier ? (' · <span class="ct-u">กรอง ' + ctE(ctPierName(_ct.pier)) + '</span>') : '') + '</div>' + listH
     + '<button class="ct-addrt" onclick="ctAddPlan()">' + ctIcon('plus', 13) + ' เพิ่มเส้นทาง / แผนคำนวณ</button></aside>';
+  return side;
+}
+function ctPlanHtml(){
+  var P = ctPlans();
+  if(!_ct.pid || !P.filter(function(x){ return x.id === _ct.pid; }).length) _ct.pid = P[0].id;
+  var pl = ctPlan(_ct.pid), T = ctTpl(), R = ctVatR(T);
+  var pax = Math.max(1, +pl.pax || 1);
+  var capPer = ctPlanSeats(pl);                          /* §boatRent · ปักเรือไว้ = อิงที่นั่งของลำนั้น */
+  var cap = Math.max(1, capPer * Math.max(1, +pl.boats || 1));
+  var cur = ctProfitAt(pl, pax, T);
+  /* §ctChd · ภาษีขายคิดจากยอดขายจริง ซึ่งมีทั้งราคาผู้ใหญ่และราคาเด็ก */
+  var _pCh = (pl.priceCh != null && pl.priceCh !== '') ? (+pl.priceCh || 0) : (+pl.price || 0);
+  var _nCh = ctChdAt(pl, pax);
+  var vout = ((pax - _nCh) * (+pl.price || 0) + _nCh * _pCh) * R;
+  var be = ctBreakEven(pl, cap, T);
+  var bePct = be ? Math.min(100, Math.round(be / cap * 100)) : 100;
+
+  var side = ctPlanSide(P, T);
 
   // ── หัว · ชื่อแผน + ผูกเส้นทาง + ปุ่ม ──
   /* §ctRoute · ผูกรายเส้นทาง ไม่ใช่รายกลุ่ม · Early OTA กับ by Speedboat อยู่กลุ่มเดียวกัน
@@ -39979,7 +40020,11 @@ function ctItinKm(A){
   return n ? (Math.round(t * 10) / 10) : null;
 }
 // §ctCompact · กาง/หุบหมวดในตารางรายละเอียด
-function ctGrpOpen(g){ _ct.gop = _ct.gop || {}; if(_ct.gop[g]) delete _ct.gop[g]; else _ct.gop[g] = 1; ctRender(); }
+function ctGrpOpen(g){
+  var k = (_ct.omode !== 'all') ? 'gcl' : 'gop';   /* §ctOvrOne · ทีละแผน = กางไว้ก่อน จำหมวดที่หุบ · เทียบทุกแผน = หุบไว้ก่อน จำหมวดที่กาง */
+  _ct[k] = _ct[k] || {}; if(_ct[k][g]) delete _ct[k][g]; else _ct[k][g] = 1; ctRender();
+}
+function ctOvrMode(m){ _ct.omode = (m === 'all') ? 'all' : 'one'; ctRender(); }
 function ctGrpOpenAll(){
   var T = ctTpl(), G = ctGroups(T), o = _ct.gop || {};
   var every = G.length && G.every(function(g){ return o[g]; });
@@ -40030,43 +40075,47 @@ function ctTplHtml(){
       var pp = '';
       (ln.parts || []).forEach(function(p, pi){
         var F = 'p' + li + '.' + pi + '.';
-        pp += '<div class="ct-part">'
-          + sel(p.k, [['fix','คงที่'],['var','ผันแปร'],['step','ขั้นบันได']], 'ctPartKind(' + li + ',' + pi + ',this.value)');
+        /* §ctTplGrid (2026-12-10) · owner: "สูตรกลาง ปรับ Layout ให้ตรง" · ทุกส่วนประกอบแบ่งเป็นช่องกว้างคงที่ชุดเดียวกัน
+           ชนิด | ป้าย | วิธีคิด | × | ราคา/หน่วย | ราคาแยก · ตัวเลขราคาจึงเรียงเป็นคอลัมน์เดียวกันทั้งแผ่น · ช่องกรอกและคำสั่งเดิมทุกตัว */
+        var S = function(c, h){ return '<span class="ct-ps ' + c + '">' + (h || '') + '</span>'; };
+        var N = function(k, w){ return ctNum(p[k], F + k, 'ctPartSet(' + li + ',' + pi + ',\'' + k + '\',this.value)', w); };
+        var how = '', mul = '', main = '', ext = '';
         if(p.k === 'fix'){
-          pp += '<span class="ct-tag fix">คงที่</span>'
-            + sel(p.per || 'boat', [['boat','ต่อลำ'],['trip','ต่อทริป']], 'ctPartSet(' + li + ',' + pi + ',\'per\',this.value)')
-            + '<span class="ct-u">จำนวน</span>' + ctNum(p.q, F + 'q', 'ctPartSet(' + li + ',' + pi + ',\'q\',this.value)', 58)
-            + (p.fuel ? '<span class="ct-u">ลิตร × ฿/L</span>' : '<span class="ct-u">×</span>' + ctNum(p.u, F + 'u', 'ctPartSet(' + li + ',' + pi + ',\'u\',this.value)'))
-            + ((p.q4 != null || p.u4 != null)
-                ? '<span class="ct-u en4">4EN</span>'
-                  + (p.q4 != null ? ctNum(p.q4, F + 'q4', 'ctPartSet(' + li + ',' + pi + ',\'q4\',this.value)', 58) : '')
-                  + (p.u4 != null ? ctNum(p.u4, F + 'u4', 'ctPartSet(' + li + ',' + pi + ',\'u4\',this.value)') : '')
-                : '<button class="ct-mini" onclick="ctAddEng(' + li + ',' + pi + ')">+ ค่า 4EN</button>');
+          how = sel(p.per || 'boat', [['boat','ต่อลำ'],['trip','ต่อทริป']], 'ctPartSet(' + li + ',' + pi + ',\'per\',this.value)')
+            + '<span class="ct-u">จำนวน</span>' + N('q', 58);
+          if(p.fuel) main = '<span class="ct-u">ลิตร × ฿/L</span>'; else { mul = '×'; main = N('u'); }
+          ext = (p.q4 != null || p.u4 != null)
+                ? '<span class="ct-u en4">4EN</span>' + (p.q4 != null ? N('q4', 58) : '') + (p.u4 != null ? N('u4') : '')
+                : '<button class="ct-mini" onclick="ctAddEng(' + li + ',' + pi + ')">+ ค่า 4EN</button>';
         } else if(p.k === 'var'){
-          pp += '<span class="ct-tag var">ผันแปร</span><span class="ct-u">ต่อคน</span>'
-            + (p.fuel ? ctNum(p.q, F + 'q', 'ctPartSet(' + li + ',' + pi + ',\'q\',this.value)', 58) + '<span class="ct-u">ลิตร × ฿/L</span>'
-                      : ctNum(p.u, F + 'u', 'ctPartSet(' + li + ',' + pi + ',\'u\',this.value)')
-                        + (p.uTH != null ? '<span class="ct-u th">คนไทย</span>' + ctNum(p.uTH, F + 'uTH', 'ctPartSet(' + li + ',' + pi + ',\'uTH\',this.value)')
-                                         : '<button class="ct-mini" onclick="ctAddTH(' + li + ',' + pi + ')">+ ราคาคนไทย</button>')
-                        /* §ctChd · เด็กจ่ายน้อยกว่าเกือบทุกบรรทัด · ไม่ตั้ง = คิดเท่าผู้ใหญ่ ไม่ใช่ฟรี */
-                        + (p.uCh != null ? '<span class="ct-u ch">เด็ก</span>' + ctNum(p.uCh, F + 'uCh', 'ctPartSet(' + li + ',' + pi + ',\'uCh\',this.value)')
-                                         : '<button class="ct-mini" onclick="ctAddCh(' + li + ',' + pi + ')">+ ราคาเด็ก</button>')
-                        + ((p.uCh != null && p.uTH != null)
-                            ? (p.uChTH != null ? '<span class="ct-u ch">เด็กไทย</span>' + ctNum(p.uChTH, F + 'uChTH', 'ctPartSet(' + li + ',' + pi + ',\'uChTH\',this.value)')
-                                               : '<button class="ct-mini" onclick="ctAddChTH(' + li + ',' + pi + ')">+ ราคาเด็กไทย</button>')
-                            : ''));
+          how = '<span class="ct-u">ต่อคน</span>';
+          if(p.fuel){ how += N('q', 58); main = '<span class="ct-u">ลิตร × ฿/L</span>'; }
+          else {
+            main = N('u');
+            ext = (p.uTH != null ? '<span class="ct-u th">คนไทย</span>' + N('uTH')
+                                 : '<button class="ct-mini" onclick="ctAddTH(' + li + ',' + pi + ')">+ ราคาคนไทย</button>')
+              /* §ctChd · เด็กจ่ายน้อยกว่าเกือบทุกบรรทัด · ไม่ตั้ง = คิดเท่าผู้ใหญ่ ไม่ใช่ฟรี */
+              + (p.uCh != null ? '<span class="ct-u ch">เด็ก</span>' + N('uCh')
+                               : '<button class="ct-mini" onclick="ctAddCh(' + li + ',' + pi + ')">+ ราคาเด็ก</button>')
+              + ((p.uCh != null && p.uTH != null)
+                  ? (p.uChTH != null ? '<span class="ct-u ch">เด็กไทย</span>' + N('uChTH')
+                                     : '<button class="ct-mini" onclick="ctAddChTH(' + li + ',' + pi + ')">+ ราคาเด็กไทย</button>')
+                  : '');
+          }
         } else {
-          pp += '<span class="ct-tag step">ขั้นบันได</span>'
-            + sel(p.mode || 'every', [['every','ทุกๆ N คน'],['over','เมื่อเกิน N คน']], 'ctPartSet(' + li + ',' + pi + ',\'mode\',this.value)');
-          if(p.mode === 'over') pp += '<span class="ct-u">เกิน</span>' + ctNum(p.over, F + 'over', 'ctPartSet(' + li + ',' + pi + ',\'over\',this.value)', 58)
-                + '<span class="ct-u">คน → +</span>' + ctNum(p.add, F + 'add', 'ctPartSet(' + li + ',' + pi + ',\'add\',this.value)', 48);
-          else pp += '<span class="ct-u">1 คนต่อทุก</span>' + ctNum(p.every, F + 'every', 'ctPartSet(' + li + ',' + pi + ',\'every\',this.value)', 58)
-                + '<span class="ct-u">คน · ขั้นต่ำ</span>' + ctNum(p.min, F + 'min', 'ctPartSet(' + li + ',' + pi + ',\'min\',this.value)', 48);
-          pp += '<span class="ct-u">×</span>' + ctNum(p.u, F + 'u', 'ctPartSet(' + li + ',' + pi + ',\'u\',this.value)');
+          how = sel(p.mode || 'every', [['every','ทุกๆ N คน'],['over','เมื่อเกิน N คน']], 'ctPartSet(' + li + ',' + pi + ',\'mode\',this.value)');
+          if(p.mode === 'over') how += '<span class="ct-u">เกิน</span>' + N('over', 58) + '<span class="ct-u">คน → +</span>' + N('add', 48);
+          else how += '<span class="ct-u">1 คนต่อทุก</span>' + N('every', 58) + '<span class="ct-u">คน · ขั้นต่ำ</span>' + N('min', 48);
+          mul = '×'; main = N('u');
         }
-        pp += '<button class="ct-x" title="ลบส่วนนี้" onclick="ctDelPart(' + li + ',' + pi + ')">&times;</button></div>';
+        var last = (pi === (ln.parts || []).length - 1);
+        pp += '<div class="ct-part">'
+          + S('k ' + p.k, sel(p.k, [['fix','คงที่'],['var','ผันแปร'],['step','ขั้นบันได']], 'ctPartKind(' + li + ',' + pi + ',this.value)'))
+          + S('h', how) + S('m', mul ? ('<span class="ct-u">' + mul + '</span>') : '') + S('u', main) + S('e', ext)
+          + S('x', '<button class="ct-x" title="ลบส่วนนี้" onclick="ctDelPart(' + li + ',' + pi + ')">&times;</button>')
+          + (last ? '<button class="ct-mini dash" title="เพิ่มส่วนประกอบของรายการนี้" onclick="ctAddPart(' + li + ')">+ ส่วน</button>' : '')
+          + '</div>';
       });
-      pp += '<button class="ct-mini dash" onclick="ctAddPart(' + li + ')">+ เพิ่มส่วนประกอบ</button>';
       rows += '<tr><td class="ct-nm">'
         + '<input class="ct-lname" data-fk="n' + li + '" value="' + ctE(ln.l) + '" oninput="ctLineName(' + li + ',this.value)">'
         + '<div class="ct-nmsub">'
@@ -40098,7 +40147,8 @@ function ctTplHtml(){
     + '<button class="ct-tnb' + (tcat ? '' : ' on') + '" onclick="ctTplCat(\'\')"><b>ทุกหมวด</b><u>' + (T.lines || []).length + '</u></button>'
     + GL.map(function(g){ return '<button class="ct-tnb' + (tcat === g ? ' on' : '') + '" onclick="ctTplCat(\'' + ctE(g).replace(/'/g, '&#39;') + '\')"><b>' + ctE(g) + '</b><u>' + cntOf(g) + '</u></button>'; }).join('')
     + '</aside>'
-    + '<div class="ct-card ct-tsheet"><div class="ct-tsh"><span>รายการ · ขอคืน VAT</span><span>ส่วนประกอบ · ชนิด · คิดแบบ · จำนวน · ราคาแยก</span>'
+    + '<div class="ct-card ct-tsheet"><div class="ct-tsh"><span>รายการ · ขอคืน VAT</span>'
+    + '<span class="ct-tshc"><i style="width:84px">ชนิด</i><i style="width:316px">วิธีคิด · จำนวน</i><i style="width:76px;text-align:right">ราคา / หน่วย</i><i>ราคาแยก (4EN · คนไทย · เด็ก)</i></span>'
     + '<button class="ct-mini" onclick="ctV2TFoldAll()">หุบ / กาง ทุกหมวด</button></div><div class="ct-tcols">' + body + '</div></div></div>';   /* §ctSkin · 2 คอลัมน์ */
 }
 function ctTplCat(g){ _ct.tcat = g || ''; if(g && _ct.tfold) delete _ct.tfold[g]; ctRender(); }
@@ -40454,6 +40504,14 @@ function ctOvrHtml(){
   var _pord = (typeof PO_PIERS !== 'undefined') ? PO_PIERS.map(function(x){ return x.k; }) : ['panwa','tublamu','ranong'];
   var _prk = function(p){ var k = ctPlanPier(p), i = _pord.indexOf(k); return (k === null) ? 99 : (i < 0 ? 90 : i); };
   P = P.map(function(p, i){ return { p:p, i:i }; }).sort(function(a, z){ return (_prk(a.p) - _prk(z.p)) || (a.i - z.i); }).map(function(x){ return x.p; });
+  /* §ctOvrOne (2026-12-10) · owner: "ปรับหน้านี้ใหม่หน่อย รู้สึกว่าใช้งานยาก" (ตารางกว้าง ต้องเลื่อนซ้ายขวา หาคอลัมน์ไม่เจอ)
+     ตั้งต้น = ทีละแผน: เลือกแผนจากรายการทางซ้าย (ชุดเดียวกับแท็บแผนคำนวณ) ทางขวาเป็นแผ่นของแผนนั้นแผนเดียว หมวดกางให้เห็นรายการเลย
+     "เทียบทุกแผน" = ตารางเดิม หนึ่งคอลัมน์หนึ่งแผน · ช่องกรอก คำสั่ง และยอดทุกตัวเป็นของเดิม */
+  var one = (_ct.omode !== 'all'), sideH = '';
+  if(one){
+    var _selP = P.filter(function(x){ return x.id === _ct.pid; })[0] || P[0];
+    _ct.pid = _selP.id; sideH = ctPlanSide(ctPlans(), T); P = [_selP];
+  }
   if(!P.length) return '<div class="ct-card ct-bar2"><div><b>ปรับ / ปิด รายการต้นทุนแยกตามแผน</b><span class="ct-sub">ยังไม่มีแผนของท่า ' + ctE(ctPierName(_ct.pier)) + ' · เลือก "ทุกท่า" บนหัว หรือผูกแผนกับเส้นทางของท่านี้ก่อน</span></div></div>';
   var pxf = function(pl, k, lb){
     return '<label class="ct-paxf" title="แก้ได้ที่นี่เลย · มีผลกับทุกยอดในคอลัมน์นี้"><span>' + lb + '</span>'
@@ -40489,7 +40547,7 @@ function ctOvrHtml(){
     /* §ctGrpFold · ตั้งต้นหุบทุกหมวด · ตารางเปิดมาเห็นแค่ 5 หัวข้อใหญ่ ไม่ใช่ 22 แถวรวด
        คลิกที่ชื่อหมวดค่อยกาง · ใส่ onclick ไว้ที่เซลล์ชื่อหมวดเท่านั้น ไม่ใช่ทั้งแถว
        เพราะเซลล์อื่นในแถวมีติ๊กถูกกับช่อง % ของตัวเอง ถ้าใส่ที่แถวจะกดโดนกันเอง */
-    var gOpen = !!((_ct.gop || {})[g]);
+    var gOpen = one ? !((_ct.gcl || {})[g]) : !!((_ct.gop || {})[g]);
     var cells = '<td class="ct-stick ct-gtd' + (gOpen ? ' open' : '') + '"'
               + ' title="คลิกเพื่อกาง / หุบหมวดนี้"'
               + ' onclick="ctGrpOpen(\'' + ctE(g) + '\')"><span class="ct-gnm2">'
@@ -40619,23 +40677,21 @@ function ctOvrHtml(){
     });
   });
 
-  return '<div class="ct-card ct-bar2"><div><b>ปรับ / ปิด รายการต้นทุนแยกตามแผน</b>'
+  var modeSeg = '<span class="ct-seg"><button class="' + (one ? 'on' : '') + '" onclick="ctOvrMode(\'one\')">ทีละแผน</button>'
+    + '<button class="' + (one ? '' : 'on') + '" onclick="ctOvrMode(\'all\')">เทียบทุกแผน</button></span>';
+  var bar = '<div class="ct-card ct-bar2"><div><b>ปรับ / ปิด รายการต้นทุน' + (one ? '' : 'แยกตามแผน') + '</b>'
     + '<span class="ct-sub">' + ctIcon('info', 12) + ' <em class="fix">แถวหัวหมวด</em> ปิดทั้งหมวด หรือใส่ ±% คูณทุกบรรทัดในหมวด · '
-    + '<em class="var">คลิกชื่อรายการ</em> เพื่อกางค่าทั้งหมดของบรรทัดนั้น · ทุกค่าทับได้ แม้สูตรกลางยังไม่ได้ตั้ง · ว่าง = ใช้ค่าจากสูตรกลาง</span></div>'
-    + '<div class="ct-bar2r"><span class="ct-hint">1 คอลัมน์ = 1 แผนคำนวณ · ' + (_ct.pier ? ('โชว์ ' + P.length + ' แผนของ ' + ctE(ctPierName(_ct.pier))) : ('ทั้ง ' + P.length + ' แผน · กรองท่าบนหัวให้ตารางแคบลงได้')) + '</span></div></div>'
-    + '<div class="ct-navbar" id="ct-navbar"><span class="ct-navref" id="ct-navref">คลิกช่องไหนก็ได้ แล้วใช้ลูกศรเดินต่อ</span>'
+    + '<em class="var">คลิกชื่อรายการ</em> เพื่อกางค่าทั้งหมดของบรรทัดนั้น · ว่าง = ใช้ค่าจากสูตรกลาง</span></div>'
+    + '<div class="ct-bar2r">' + modeSeg + '</div></div>';
+  var nav = '<div class="ct-navbar" id="ct-navbar"><span class="ct-navref" id="ct-navref">คลิกช่องไหนก็ได้ แล้วใช้ลูกศรเดินต่อ</span>'
     + '<span class="ct-navval" id="ct-navval"></span><span class="ct-navsp"></span>'
-    + '<span class="ct-navkeys"><kbd>&uarr;</kbd><kbd>&darr;</kbd> ข้ามแถว <kbd>&larr;</kbd><kbd>&rarr;</kbd> ข้ามทริป <kbd>Enter</kbd> ลงแถวถัดไป</span></div>'
-    /* §ctColMin · ตารางนี้เป็น table-layout:fixed + width:100% · ยิ่งมีแผนเยอะ คอลัมน์ยิ่งถูกหารให้แคบลง
-       วัดจริง · 1 แผน ช่องกรอกกว้าง 130px · 4 แผน 130px · 10 แผน เหลือ 29px
-       ที่ 29px ช่องกรอกยุบจนเห็นแต่ไอคอนคืนค่า คนใช้อ่านว่า "หน้าพัง" ซึ่งก็ถูกแล้ว
-       ⚠ ไม่ใช่ของที่เพิ่งเปลี่ยน · เป็นเพดานที่ §ctFldGrid ไม่เคยถูกออกแบบเผื่อไว้
-         โผล่ตอนทีมเพิ่มแผนจาก 8 เป็น 10 เมื่อคืนก่อนจึงยังดีอยู่
-       → ตั้งความกว้างขั้นต่ำต่อคอลัมน์ แล้วให้ตารางล้นกล่องไปเลย
-         .ct-sheet มี overflow:auto อยู่แล้ว (ตั้งแต่ §ctSheet) จึงปัดซ้าย-ขวาดูได้
-         เลื่อนแล้วคอลัมน์ชื่อรายการกับหัวตารางยังตรึงอยู่เหมือนเดิม */
-    + '<div class="ct-card ct-tblcard"><div class="ct-scroll ct-sheet"><table class="ct-otbl" style="min-width:'
-      + (230 + Math.max(1, P.length) * 205) + 'px"><thead>' + head + '</thead><tbody>' + body + ctV2OvrTot(P, G, T) + '</tbody></table></div></div>';
+    + '<span class="ct-navkeys"><kbd>&uarr;</kbd><kbd>&darr;</kbd> ข้ามแถว' + (one ? '' : ' <kbd>&larr;</kbd><kbd>&rarr;</kbd> ข้ามทริป') + ' <kbd>Enter</kbd> ลงแถวถัดไป</span></div>';
+  /* §ctColMin · โหมดเทียบทุกแผน: ตั้งความกว้างขั้นต่ำต่อคอลัมน์ แล้วให้ตารางล้นกล่อง (.ct-sheet เลื่อนซ้ายขวาได้ หัวกับคอลัมน์ชื่อตรึงไว้) */
+  var tbl = '<div class="ct-card ct-tblcard"><div class="ct-scroll ct-sheet"><table class="ct-otbl' + (one ? ' one' : '') + '"'
+      + (one ? '' : (' style="min-width:' + (230 + Math.max(1, P.length) * 205) + 'px"'))
+      + '><thead>' + head + '</thead><tbody>' + body + ctV2OvrTot(P, G, T) + '</tbody></table></div></div>';
+  if(!one) return bar + nav + tbl;
+  return '<div class="ct-wrap ct-owrap">' + sideH + '<div class="ct-main">' + bar + tbl + '</div></div>';
 }
 
 // ── mutators ────────────────────────────────────────────────────────────────────────────────────

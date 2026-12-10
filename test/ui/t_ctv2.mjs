@@ -36,7 +36,7 @@ const r = await page.evaluate(async () => { ctSetTab('real'); await new Promise(
   return { grid, cols, all, un, noMeal: ROUTES.filter(x => !x.mealVenueId).length, routes: ROUTES.length, van: /ค่ารถ/.test(document.getElementById('ct-body').innerText) }; });
 if (r.grid && r.cols === 2 && r.all === r.routes && r.un === r.noMeal && r.van) ok(`3 ราคาจริง · สองคอลัมน์ · เส้นทาง ${r.all} · ยังไม่เลือกร้าน ${r.un} · การ์ดค่ารถยังอยู่`); else fail('3 ' + JSON.stringify(r));
 
-const o = await page.evaluate(async () => { ctSetTab('ovr'); await new Promise(z => setTimeout(z, 200));
+const o = await page.evaluate(async () => { _ct.omode = 'all'; ctSetTab('ovr'); await new Promise(z => setTimeout(z, 200));
   const tr = document.querySelector('tr.ct-totrow'); if (!tr) return { none: true };
   const tot = [...tr.querySelectorAll('td.ct-tot b')].map(b => +b.textContent.replace(/[^\d.-]/g, ''));
   const sums = [...document.querySelectorAll('thead th.ct-pcol')].map((_, i) => [...document.querySelectorAll('tr.ct-grow td.ct-gtd[data-col="' + i + '"] .ct-gsum')].reduce((a, b) => a + +b.textContent.replace(/[^\d.-]/g, ''), 0));

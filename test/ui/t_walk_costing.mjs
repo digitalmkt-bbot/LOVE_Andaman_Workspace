@@ -130,7 +130,7 @@ const again = await ev((id) => { const pl = ctPlan(id); return ctProfitAt(pl, Ma
 chk('the answer arrives and the sheet draws again: same profit as legacy computed (server = legacy maths)', Math.abs(again - legacy.p) < 0.01 && Math.abs(again - srvCalc.calc.profit) < 0.01, { again, legacy: legacy.p, server: srvCalc.calc.profit });
 
 // the adjust tab's total row: server override_total
-await ev(() => ctSetTab('ovr')); await waitFor(() => Object.keys(laOps.costingPL.calcState.ans).length >= 2, null, 10000); await settle(1200);
+await ev(() => { _ct.omode = 'all'; ctSetTab('ovr'); }); await waitFor(() => Object.keys(laOps.costingPL.calcState.ans).length >= 2, null, 10000); await settle(1200);
 const ovr = await ev(() => [...document.querySelectorAll('tr.ct-totrow td.ct-tot b')].map((b) => +b.textContent.replace(/[^\d.-]/g, '')));
 const srvA = await api('/v1/costing/plans/' + planA.id), srvB = await api('/v1/costing/plans/' + planB.id);
 chk('adjust tab "total per trip" = server sheet.override_total.gross for each plan', ovr.length === 2 && ovr[0] === Math.round(srvA.sheet.override_total.gross) && ovr[1] === Math.round(srvB.sheet.override_total.gross), { ovr, a: srvA.sheet.override_total, b: srvB.sheet.override_total });
