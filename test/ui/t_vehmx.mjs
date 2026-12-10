@@ -40,11 +40,11 @@ const r = await page.evaluate(async () => { const z = ms => new Promise(f => set
   const landBtn = [...M().querySelectorAll('button')].find(b => /^\+ โปรแกรมอื่น/.test(b.textContent.trim())); landBtn.click(); await z(400); o.popWithLand = popBtns().length;
   vehDayClose(); window._vehPopPier = null; window._vehPopLand = false;
   // แท็บอื่นยังมีหัวเดิม
-  vehSetTab('registry'); await z(400); o.regOld = /รถรับ-ส่ง · วันนี้|ที่นั่งรวม|ต้องสนใจ/.test(H().textContent); o.regHead = /Transfer Fleet/.test(H().querySelector('div > div').textContent) && /เพิ่มรถ/.test(H().querySelector('div > div').textContent); vehSetTab('status'); await z(400); o.stOld = /รถรับ-ส่ง · วันนี้|ต้องสนใจ|พร้อมวิ่งครบ/.test(H().textContent); vehSetTab('matrix'); await z(300);
+  vehSetTab('registry'); await z(400); o.regOld = /รถรับ-ส่ง · วันนี้|ที่นั่งรวม|ต้องสนใจ/.test(H().textContent); o.regHead = /Transfer Fleet/i.test(H().querySelector('div > div').textContent) && /เพิ่มรถ/.test(H().querySelector('div > div').textContent); vehSetTab('status'); await z(400); o.stOld = /รถรับ-ส่ง · วันนี้|ต้องสนใจ|พร้อมวิ่งครบ/.test(H().textContent); vehSetTab('matrix'); await z(300);
   return o;
 });
 const J = JSON.stringify(r);
-if (r.top < 90 && /Transfer Fleet/.test(r.head) && /ตารางเดือน/.test(r.head) && /ตุลาคม 2569/.test(r.head) && /ทั้งหมด/.test(r.head) && /คัน/.test(r.head) && /เพิ่มรถ/.test(r.head)) ok('หัวแถวเดียว · ตารางเริ่มที่ ' + Math.round(r.top) + 'px'); else fail('head ' + J);
+if (r.top < 140 && /Transfer Fleet/i.test(r.head) && /ตารางเดือน/.test(r.head) && /ตุลาคม 2569/.test(r.head) && /ทั้งหมด/.test(r.head) && /คัน/.test(r.head) && /เพิ่มรถ/.test(r.head)) ok('หัวแบบ Van Jobs (§tfSnow) · ตารางเริ่มที่ ' + Math.round(r.top) + 'px'); else fail('head ' + J);
 if (!r.oldKpi) ok('ไม่มี KPI การ์ดใหญ่ / การ์ดสรุปแบบเดิมในแท็บตารางเดือน'); else fail('oldkpi ' + J);
 if (r.chips > 0 && r.chips < r.allRoutes && /\+ \d+ โปรแกรมที่ไม่ได้ใช้/.test(r.more) && r.chips + r.lgBefore + parseInt(r.more.match(/\d+/)[0], 10) === r.allRoutes) ok('ชิปโปรแกรมวันนี้ ' + r.chips + ' + ใช้ในเดือน ' + r.lgBefore + ' + พับ ' + r.more.match(/\d+/)[0] + ' = ' + r.allRoutes + ' เส้นทาง'); else fail('chips ' + J);
 if (r.lgAfter > r.lgBefore && r.moreAfter === 'พับ' && r.lgBack === r.lgBefore) ok('กด + กางโปรแกรมที่ไม่ได้ใช้ ' + r.lgAfter + ' · กด พับ กลับ'); else fail('toggle ' + J);

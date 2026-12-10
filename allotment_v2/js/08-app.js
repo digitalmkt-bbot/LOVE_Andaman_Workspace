@@ -32210,87 +32210,85 @@ function vehBuildGrouped(list, rowFn, hd, subhd){
   });
   return html;
 }
-// Status-view list row · matches Boat Status buildBoatRow styling
+// Status-view list row · §tfSnow (2026-12-10) · การ์ดแถวแบบรายชื่อโปรแกรมของ Van Jobs: ขีดสีประจำรถ · ชื่อ · รายละเอียด · กล่องงานวันนี้ทางขวา
 function vehListRow(v, jobsT, today, dim, PINK, initials, TYLBL){
   const e=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const j=(jobsT&&jobsT[v.id])||{bk:0,pax:0};
   const sel=(_vehSel===v.id);
   const ez=vehEffectiveZone(v,today);
-  const c = v.ownership==='partner'?'#534AB7':(ez==='KL'?'#0F6E56':'#185FA5');
-  const ss = v.active?{bg:'#E1F5EE',color:'#0F6E56',label:'ACTIVE'}:{bg:'#F4F2EE',color:'#666',label:'INACTIVE'};
   const ovToday = Array.isArray(v.zoneOverrides) && v.zoneOverrides.some(o=>o.zone && (!o.from||today>=o.from) && (!o.to||today<=o.to));
-  const ovBadge = ovToday?`<span style="display:inline-flex;align-items:center;gap:3px;background:#FAEEDA;color:#854F0B;padding:1px 6px;border-radius:8px;font-size:9px;font-weight:600" title="วันนี้สลับไปโซน ${e(ez)}">&#128197; ${e(ez)}</span>`:'';
-  const meta=`${e(TYLBL[v.type]||v.type)} · ${v.capacity||0} PAX${v.driver?(' · '+e(v.driver)):''}`;
-  const OWN={own:['#E6F1FB','#185FA5','บริษัท'],rented:['#E1F5EE','#0F6E56','เช่า'],partner:['#EEEDFE','#534AB7','ร่วม']}[v.ownership||'own']||['#F1EFE8','#666','—'];
-  const ownTag=`<span style="background:${OWN[0]};color:${OWN[1]};padding:1px 6px;border-radius:8px;font-size:9px;font-weight:600">${OWN[2]}${(v.ownership!=='own'&&v.partnerName)?(' · '+e(v.partnerName)):''}</span>`;
-  const jobPill = !v.active?'' : (j.bk?`<span style="display:inline-flex;align-items:center;gap:3px;background:#E1F5EE;color:#0F6E56;padding:1px 6px;border-radius:8px;font-size:9px;font-weight:600">${j.bk} job · ${j.pax} pax</span>`:`<span style="font-size:9px;color:${dim.ink4}">idle</span>`);
-  return `<div onclick="vehSelect('${v.id}')" style="display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:8px;cursor:pointer;${sel?'background:'+PINK.soft+';border:1px solid #F0C0D0;':'border:1px solid transparent;border-top:0.5px solid '+dim.line+';margin-top:2px;'}${v.active?'':'opacity:.65;'}">
-    <div style="width:32px;height:32px;border-radius:50%;background:${c};color:white;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">${e(initials(v.name||v.id))}</div>
-    <div style="flex:1;min-width:0">
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font-size:13px;font-weight:600;color:${dim.ink}">${e(v.name||v.id)}</span><span style="background:${ss.bg};color:${ss.color};padding:1px 7px;border-radius:8px;font-size:9px;font-weight:600;letter-spacing:.04em">${ss.label}</span>${ovBadge}</div>
-      <div style="display:flex;align-items:center;gap:5px;margin-top:3px;flex-wrap:wrap"><span style="font-size:9px;color:${sel?PINK.text:dim.ink3}">${e(meta)}</span>${ownTag}${v.plate&&v.plate!=='-'?`<span style="font-size:9px;color:${dim.ink4};font-family:'DM Mono',monospace">${e(v.plate)}</span>`:''}${jobPill}</div>
-    </div>
-  </div>`;
+  const ovBadge = ovToday?`<em class="tf-ov" title="วันนี้สลับไปโซน ${e(ez)}">&#128197; ${e(ez)}</em>`:'';
+  const OWN={own:'บริษัท',rented:'เช่า',partner:'ร่วม'}[v.ownership||'own']||'—';
+  const meta=[e(TYLBL[v.type]||v.type), (v.capacity||0)+' PAX'];
+  if(v.driver) meta.push(e(v.driver));
+  meta.push(e(OWN)+((v.ownership!=='own'&&v.partnerName)?(' · '+e(v.partnerName)):''));
+  if(v.plate&&v.plate!=='-') meta.push('<span class="tf-pl">'+e(v.plate)+'</span>');
+  const box = !v.active?'<span class="tf-lin off">INACTIVE</span>'
+    : (j.bk?`<span class="tf-lin ok" title="งานวันนี้ ${j.bk} job · ${j.pax} pax"><b>${j.bk} job</b><i>${j.pax} pax</i></span>`:'<span class="tf-lin" title="วันนี้ยังไม่มีงาน"><i>idle</i></span>');
+  return `<button type="button" class="tf-li${sel?' on':''}${v.active?'':' off'}" onclick="vehSelect('${v.id}')">
+    <span class="tf-lic" style="border-left-color:${vehColor(v.id)}"><b><span class="tf-st${v.active?'':' off'}" title="${v.active?'ACTIVE':'INACTIVE'}"></span>${e(v.name||v.id)}${ovBadge}</b><i>${meta.join(' · ')}</i></span>${box}
+  </button>`;
 }
 // Status-view right detail panel
 function vehDetailPanel(id, jobsT, today, initials, TYLBL){
   const e=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  if(!id || !vehGet(id)) return `<div style="padding:60px 20px;text-align:center;color:#b4b2a9"><div style="font-size:34px">&#128656;</div><div style="font-size:14px;font-weight:700;color:#8a8a82;margin-top:10px">เลือกรถเพื่อดูรายละเอียด</div><div style="font-size:12px;margin-top:4px">คลิกรถทางซ้ายเพื่อดูข้อมูล คนขับ และงานวันนี้</div></div>`;
+  if(!id || !vehGet(id)) return `<div class="tf-emp"><div style="font-size:34px">&#128656;</div><b>เลือกรถเพื่อดูรายละเอียด</b><span>คลิกรถทางซ้ายเพื่อดูข้อมูล คนขับ และงานวันนี้</span></div>`;
   const v=vehGet(id); const ez=vehEffectiveZone(v,today);
-  const col = v.ownership==='partner'?['#EEEDFE','#534AB7']:(ez==='KL'?['#E1F5EE','#0F6E56']:['#E6F1FB','#185FA5']);
+  const col = v.ownership==='partner'?['#EEEDFE','#534AB7']:(ez==='KL'?['#E1F5EE','#0F6E56']:['#E6F1FB','#000F4C']);
   const j=(jobsT&&jobsT[id])||{bk:0,pax:0,list:[]};
-  const row=(l,val)=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #f3f1ea;font-size:12.5px"><span style="color:#8a8a82">${l}</span><span style="font-weight:600;color:#1B2A55;text-align:right">${val}</span></div>`;
+  const row=(l,val)=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #EDF0F4;font-size:12.5px"><span style="color:#7A8094">${l}</span><span style="font-weight:600;color:#000F4C;text-align:right">${val}</span></div>`;
   const ovs=(v.zoneOverrides||[]).map(o=>`${e(o.zone)} ${e(o.from||'?')}→${e(o.to||'?')}`).join(' · ')||'—';
-  const jobs=(j.list||[]).slice().sort((a,b)=>String((a.b.ops&&a.b.ops.pickupTimeFinal)||a.t.pickupTime||'').localeCompare(String((b.b.ops&&b.b.ops.pickupTimeFinal)||b.t.pickupTime||''))).map(x=>{ const a=sbGetAgentFor(x.b); const tm=(x.b.ops&&x.b.ops.pickupTimeFinal)||x.t.pickupTime||x.b.pickupTime||'—'; const pax=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(x.t.pax||{}):0; return `<div style="display:flex;gap:9px;padding:7px 0;border-top:1px solid #f3f1ea;font-size:12px"><span style="font-family:'DM Mono',monospace;color:#185FA5;min-width:54px">${e(tm)}</span><span style="flex:1;min-width:0">${e(x.b.leadPax||x.b.voucherRef||x.b.id)} <span style="color:#8a8a82">· ${e(a?a.name:'')}</span><div style="font-size:10.5px;color:#8a8a82">${e(x.b.hotelName||x.b.pickup||x.b.pickupArea||'')}</div></span><span style="font-family:'DM Mono',monospace">${pax} pax</span></div>`; }).join('')||'<div style="font-size:11.5px;color:#c7c5bb;padding:8px 0">ยังไม่มีงานวันนี้ (รอ Van Assign)</div>';
-  return `<div style="padding:16px 18px">
-    <div style="display:flex;align-items:center;gap:11px;margin-bottom:12px">
-      <div style="width:44px;height:44px;border-radius:50%;background:${col[0]};color:${col[1]};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;font-family:'DM Mono',monospace">${e(initials(v.name||v.id))}</div>
-      <div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:7px"><span style="font-size:17px;font-weight:700;color:#1B2A55">${e(v.name||v.id)}</span>${v.active?'<span style="font-size:9px;font-weight:700;background:#E1F5EE;color:#0F6E56;border-radius:5px;padding:1px 7px">ACTIVE</span>':'<span style="font-size:9px;font-weight:700;background:#F1EFE8;color:#8a8a82;border-radius:5px;padding:1px 7px">INACTIVE</span>'}</div><div style="font-size:12px;color:#8a8a82;font-family:'DM Mono',monospace">${v.plate&&v.plate!=='-'?e(v.plate):'—'}</div></div>
-      <button onclick="vehSetTab('registry')" style="background:#fff;border:1px solid var(--border,#e5e5e5);border-radius:7px;padding:5px 11px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;color:#185FA5">แก้ไข</button>
+  const jobs=(j.list||[]).slice().sort((a,b)=>String((a.b.ops&&a.b.ops.pickupTimeFinal)||a.t.pickupTime||'').localeCompare(String((b.b.ops&&b.b.ops.pickupTimeFinal)||b.t.pickupTime||''))).map(x=>{ const a=sbGetAgentFor(x.b); const tm=(x.b.ops&&x.b.ops.pickupTimeFinal)||x.t.pickupTime||x.b.pickupTime||'—'; const pax=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(x.t.pax||{}):0; return `<div style="display:flex;gap:9px;padding:7px 0;border-top:1px solid #EDF0F4;font-size:12px"><span style="color:#000F4C;min-width:54px">${e(tm)}</span><span style="flex:1;min-width:0">${e(x.b.leadPax||x.b.voucherRef||x.b.id)} <span style="color:#7A8094">· ${e(a?a.name:'')}</span><div style="font-size:10.5px;color:#7A8094">${e(x.b.hotelName||x.b.pickup||x.b.pickupArea||'')}</div></span><span style="font-variant-numeric:tabular-nums">${pax} pax</span></div>`; }).join('')||'<div style="font-size:11.5px;color:#c7c5bb;padding:8px 0">ยังไม่มีงานวันนี้ (รอ Van Assign)</div>';
+  /* §tfSnow · หัวการ์ดกรมท่า ขีดฟ้า · วงกลม = สีประจำรถ */
+  return `<div class="tf-dh">
+      <div class="tf-dav" style="background:${vehColor(id)}">${e(initials(v.name||v.id))}</div>
+      <div class="tf-dhn"><b>${e(v.name||v.id)}</b><span class="tf-tag${v.active?'':' off'}">${v.active?'ACTIVE':'INACTIVE'}</span><i>${v.plate&&v.plate!=='-'?e(v.plate):'—'}</i></div>
+      <button class="tf-dbtn" onclick="vehSetTab('registry')">แก้ไข</button>
     </div>
+  <div class="tf-db">
     ${(function(){
-      const sc=(l,val,col)=>`<div style="background:#f7f7f4;border-radius:8px;padding:8px 11px"><div style="font-size:11px;color:#8a8a82">${l}</div><div style="font-size:15px;font-weight:700;margin-top:1px;color:${col||'#1B2A55'}">${val}</div></div>`;
-      const oTxt=v.ownership==='own'?'บริษัท':v.ownership==='rented'?'เช่า':'ร่วม'; const oCol=v.ownership==='own'?'#185FA5':v.ownership==='rented'?'#0F6E56':'#534AB7';
+      const sc=(l,val,col)=>`<div style="background:#F6F8FB;border-radius:8px;padding:8px 11px"><div style="font-size:11px;color:#7A8094">${l}</div><div style="font-size:15px;font-weight:700;margin-top:1px;color:${col||'#000F4C'}">${val}</div></div>`;
+      const oTxt=v.ownership==='own'?'บริษัท':v.ownership==='rented'?'เช่า':'ร่วม'; const oCol=v.ownership==='own'?'#000F4C':v.ownership==='rented'?'#0F6E56':'#534AB7';
       const zoneVal=e(v.zoneBase)+(ez!==v.zoneBase?` <span style="font-size:10px;color:#854F0B">→${e(ez)}</span>`:'');
-      const supLine=(v.ownership!=='own'&&v.partnerName)?`<div style="font-size:11.5px;color:#8a8a82;margin-bottom:10px"><span style="color:${oCol};font-weight:600">${oTxt}</span> · ${e(v.partnerName)}</div>`:'';
+      const supLine=(v.ownership!=='own'&&v.partnerName)?`<div style="font-size:11.5px;color:#7A8094;margin-bottom:10px"><span style="color:${oCol};font-weight:600">${oTxt}</span> · ${e(v.partnerName)}</div>`:'';
       const ovLine=(ovs!=='—')?`<div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#854F0B;background:#FAEEDA;border-radius:7px;padding:5px 10px;margin-bottom:10px"><span>&#128197;</span> สลับโซน: ${ovs}<button onclick="vehZoneOpen('${v.id}')" style="margin-left:auto;background:#fff;border:1px solid #EAD9B0;color:#854F0B;border-radius:5px;padding:2px 8px;font-size:10px;cursor:pointer;font-family:inherit">แก้</button></div>`:'';
       const stToday=(typeof vehStatusOn==='function')?vehStatusOn(v,today):''; const nR=(v.statusRanges||[]).length;
       const stLbl=stToday?({available:'พร้อม',maintenance:'ซ่อม',off:'หยุด'})[stToday]:'พร้อม'; const stPC=stToday==='off'?['#FCEBEB','#A32D2D']:stToday==='maintenance'?['#FAEEDA','#854F0B']:['#E1F5EE','#0F6E56'];
       return `
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px">
         ${sc('ชนิด', e(TYLBL[v.type]||v.type))}
-        ${sc('ที่นั่ง', `<span style="font-family:'DM Mono',monospace">${v.capacity||0}</span>`)}
+        ${sc('ที่นั่ง', `<span style="font-variant-numeric:tabular-nums">${v.capacity||0}</span>`)}
         ${sc('ประเภท', oTxt, oCol)}
         ${sc('โซน', zoneVal)}
       </div>
       ${supLine}${ovLine}
-      <div style="display:flex;align-items:center;gap:9px;padding:9px 0;border-top:1px solid #f3f1ea;font-size:13px"><span style="font-size:15px">&#128100;</span><span style="font-weight:600;color:#1B2A55">${e(v.driver||'—')}</span>${v.ownership==='partner'?'<span style="font-size:10px;font-weight:700;color:#8a5500;background:#FBF1DE;border-radius:5px;padding:1px 7px">ค่าตั้งต้น</span>':''}<span style="margin-left:auto;font-family:'DM Mono',monospace;color:#8a8a82">${e(v.driverPhone||'')}</span></div>
+      <div style="display:flex;align-items:center;gap:9px;padding:9px 0;border-top:1px solid #EDF0F4;font-size:13px"><span style="font-size:15px">&#128100;</span><span style="font-weight:600;color:#000F4C">${e(v.driver||'—')}</span>${v.ownership==='partner'?'<span style="font-size:10px;font-weight:700;color:#8a5500;background:#FBF1DE;border-radius:5px;padding:1px 7px">ค่าตั้งต้น</span>':''}<span style="margin-left:auto;color:#7A8094">${e(v.driverPhone||'')}</span></div>
       ${v.ownership==='partner'?'<div style="font-size:11px;color:#8a5500;background:#FFF8EC;border-radius:7px;padding:6px 10px;margin:2px 0">&#129309; รถร่วม — นี่คือคนขับ/เบอร์ <b>ค่าตั้งต้น</b> · คนขับจริงเปลี่ยนรายวัน ระบุในใบงานก่อนเดินทาง (กด ✎ ในหน้าใบงานรถ)</div>':''}
-      <div style="display:flex;align-items:center;gap:9px;padding:9px 0;border-top:1px solid #f3f1ea;font-size:13px"><span style="font-size:14px;color:${stPC[1]}">&#9679;</span><span style="color:#8a8a82">ความพร้อม</span><span style="margin-left:auto;font-size:12px;font-weight:700;background:${stPC[0]};color:${stPC[1]};padding:2px 9px;border-radius:7px">${stLbl}${nR?` · ${nR} ช่วง`:''}</span><button onclick="vehStatusOpen('${v.id}')" style="background:#fff;border:1px solid var(--border,#e5e5e5);border-radius:6px;padding:4px 10px;font-size:10px;font-weight:600;cursor:pointer;font-family:inherit;color:#185FA5;margin-left:8px">จัดการช่วง</button></div>`;
+      <div style="display:flex;align-items:center;gap:9px;padding:9px 0;border-top:1px solid #EDF0F4;font-size:13px"><span style="font-size:14px;color:${stPC[1]}">&#9679;</span><span style="color:#7A8094">ความพร้อม</span><span style="margin-left:auto;font-size:12px;font-weight:700;background:${stPC[0]};color:${stPC[1]};padding:2px 9px;border-radius:7px">${stLbl}${nR?` · ${nR} ช่วง`:''}</span><button onclick="vehStatusOpen('${v.id}')" style="background:#fff;border:1px solid #DFE3E9;border-radius:999px;padding:4px 12px;font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit;color:#000F4C;margin-left:8px">จัดการช่วง</button></div>`;
     })()}
-    ${(function(){
+    <div class="tf-dgrid"><div>${(function(){
       const cm=_vehCalMonth||today.slice(0,7); const [cy,cmo]=cm.split('-').map(Number);
       const first=new Date(cy,cmo-1,1); const startWd=(first.getDay()+6)%7; const dimN=new Date(cy,cmo,0).getDate();
       const MONTHS=laMonAbbrTH();
       const SC={available:'#1D9E75',maintenance:'#BA7517',off:'#A32D2D'};
       const DOW=['จ','อ','พ','พฤ','ศ','ส','อา'];
       let cells=''; for(let i=0;i<startWd;i++) cells+='<div></div>';
-      for(let d=1;d<=dimN;d++){ const ds=cm+'-'+String(d).padStart(2,'0'); const st=(typeof vehStatusOn==='function')?vehStatusOn(v,ds):''; const isToday=ds===today; const bg=SC[st]||'#fff'; const col=st?'#fff':'#9aa3b0'; const ring=isToday?'box-shadow:0 0 0 2px #fff,0 0 0 3px #185FA5;':'';
-        cells+=`<div onclick="vehStatusCycleDay('${v.id}','${ds}')" title="${ds}${st?(' · '+({available:'พร้อม',maintenance:'ซ่อม',off:'หยุด'})[st]):''} · คลิกวนสถานะ" style="aspect-ratio:1;background:${bg};border:${st?'none':'0.5px solid rgba(0,0,0,.06)'};border-radius:5px;display:flex;align-items:flex-end;justify-content:flex-start;padding:3px;font-size:9px;font-family:'DM Mono',monospace;color:${col};cursor:pointer;${ring}">${d}</div>`; }
-      return `<div style="margin-top:16px;display:flex;align-items:center;justify-content:space-between;max-width:520px"><span style="font-size:11px;font-weight:700;color:#185FA5;text-transform:uppercase;letter-spacing:.05em">Status timeline</span><span style="display:inline-flex;align-items:center;gap:6px"><button onclick="vehStatusOpen('${v.id}')" style="background:#185FA5;color:#fff;border:none;border-radius:7px;padding:4px 10px;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit">+ เพิ่มช่วง</button><button onclick="vehCalShift(-1)" style="border:none;background:transparent;cursor:pointer;font-size:14px;color:#888">&lsaquo;</button><b style="font-size:12px;color:#1B2A55">${MONTHS[cmo-1]} ${cy}</b><button onclick="vehCalShift(1)" style="border:none;background:transparent;cursor:pointer;font-size:14px;color:#888">&rsaquo;</button></span></div>
-        <div style="background:#FBFAF7;border-radius:10px;padding:12px 14px;margin-top:8px;max-width:520px">
+      for(let d=1;d<=dimN;d++){ const ds=cm+'-'+String(d).padStart(2,'0'); const st=(typeof vehStatusOn==='function')?vehStatusOn(v,ds):''; const isToday=ds===today; const bg=SC[st]||'#fff'; const col=st?'#fff':'#9aa3b0'; const ring=isToday?'box-shadow:0 0 0 2px #fff,0 0 0 3px #00BCDF;':'';
+        cells+=`<div onclick="vehStatusCycleDay('${v.id}','${ds}')" title="${ds}${st?(' · '+({available:'พร้อม',maintenance:'ซ่อม',off:'หยุด'})[st]):''} · คลิกวนสถานะ" style="aspect-ratio:1;background:${bg};border:${st?'none':'0.5px solid rgba(0,0,0,.06)'};border-radius:5px;display:flex;align-items:flex-end;justify-content:flex-start;padding:3px;font-size:9px;color:${col};cursor:pointer;${ring}">${d}</div>`; }
+      return `<div style="margin-top:16px;display:flex;align-items:center;justify-content:space-between;max-width:520px"><span style="font-size:11px;font-weight:700;color:#000F4C;text-transform:uppercase;letter-spacing:.05em">Status timeline</span><span style="display:inline-flex;align-items:center;gap:6px"><button onclick="vehStatusOpen('${v.id}')" style="background:#000F4C;color:#fff;border:none;border-radius:999px;padding:4px 12px;font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit">+ เพิ่มช่วง</button><button onclick="vehCalShift(-1)" style="border:none;background:transparent;cursor:pointer;font-size:14px;color:#888">&lsaquo;</button><b style="font-size:12px;color:#000F4C">${MONTHS[cmo-1]} ${cy}</b><button onclick="vehCalShift(1)" style="border:none;background:transparent;cursor:pointer;font-size:14px;color:#888">&rsaquo;</button></span></div>
+        <div style="background:#F6F8FB;border-radius:10px;padding:12px 14px;margin-top:8px;max-width:520px">
           <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:9px;color:#b4b2a9;margin-bottom:4px">${DOW.map(x=>`<span>${x}</span>`).join('')}</div>
           <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">${cells}</div>
-          <div style="display:flex;gap:14px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(0,0,0,.06);font-size:10px;color:#8a8a82;flex-wrap:wrap"><span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#1D9E75;vertical-align:-1px"></span> พร้อม</span><span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#BA7517;vertical-align:-1px"></span> ซ่อม</span><span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#A32D2D;vertical-align:-1px"></span> หยุด</span><span style="color:#b4b2a9">คลิกวัน = วน · + เพิ่มช่วง = จาก–ถึง</span></div>
+          <div style="display:flex;gap:14px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(0,0,0,.06);font-size:10px;color:#7A8094;flex-wrap:wrap"><span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#1D9E75;vertical-align:-1px"></span> พร้อม</span><span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#BA7517;vertical-align:-1px"></span> ซ่อม</span><span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#A32D2D;vertical-align:-1px"></span> หยุด</span><span style="color:#b4b2a9">คลิกวัน = วน · + เพิ่มช่วง = จาก–ถึง</span></div>
         </div>`;
-    })()}
+    })()}</div><div>
     ${(function(){
-      const KCOL={created:'#0F6E56',status:'#185FA5',zone:'#854F0B',driver:'#6B289A',edit:'#5F5E5A'};
+      const KCOL={created:'#0F6E56',status:'#000F4C',zone:'#854F0B',driver:'#6B289A',edit:'#5F5E5A'};
       const fmt=iso=>{ try{ const d=new Date(iso); return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }catch(_){ return iso||''; } };
       const items=(Array.isArray(v.log)?v.log.slice().reverse():[]);
-      const tl = items.length ? items.map(it=>{ const c=KCOL[it.kind]||'#5F5E5A'; return `<div style="display:flex;gap:9px;padding:6px 0;border-top:1px solid #f3f1ea"><span style="width:8px;height:8px;border-radius:50%;background:${c};margin-top:5px;flex:none"></span><div style="flex:1;min-width:0"><div style="font-size:12px;color:#1B2A55">${e(it.text)}</div><div style="font-size:10px;color:#b4b2a9;font-family:'DM Mono',monospace">${e(fmt(it.at))}</div></div></div>`; }).join('') : '<div style="font-size:11.5px;color:#c7c5bb;padding:8px 0">ยังไม่มีประวัติ · เปลี่ยนสถานะ/โซน/คนขับ จะถูกบันทึกที่นี่</div>';
-      return `<div style="margin-top:16px;font-size:11px;font-weight:700;color:#185FA5;text-transform:uppercase;letter-spacing:.05em">Status Timeline</div>${tl}`;
-    })()}
+      const tl = items.length ? items.map(it=>{ const c=KCOL[it.kind]||'#5F5E5A'; return `<div style="display:flex;gap:9px;padding:6px 0;border-top:1px solid #EDF0F4"><span style="width:8px;height:8px;border-radius:50%;background:${c};margin-top:5px;flex:none"></span><div style="flex:1;min-width:0"><div style="font-size:12px;color:#000F4C">${e(it.text)}</div><div style="font-size:10px;color:#b4b2a9;font-variant-numeric:tabular-nums">${e(fmt(it.at))}</div></div></div>`; }).join('') : '<div style="font-size:11.5px;color:#c7c5bb;padding:8px 0">ยังไม่มีประวัติ · เปลี่ยนสถานะ/โซน/คนขับ จะถูกบันทึกที่นี่</div>';
+      return `<div style="margin-top:16px;font-size:11px;font-weight:700;color:#000F4C;text-transform:uppercase;letter-spacing:.05em">Status Timeline</div>${tl}`;
+    })()}</div></div>
   </div>`;
 }
 function renderVehicles(){
@@ -32305,6 +32303,123 @@ function renderVehicles(){
   const nOwn=SB_VEHICLES.filter(v=>v.ownership==='own'&&v.active).length;
   const nPartner=SB_VEHICLES.filter(v=>v.ownership==='partner'&&v.active).length;
   const cap=SB_VEHICLES.filter(v=>v.active).reduce((a,v)=>a+(v.capacity||0),0);
+  /* §tfSnow (2026-12-10) · owner: "ปรับดีไซน์ให้เหมือนหน้า Van Job" · ชุดเดียวกับ §vjSnow / §rcSnow / §dcSnow
+     พื้นขาวหิมะ #F6F8FB · กรมท่า #000F4C · ฟ้า #00BCDF · Inter · แถบซ้ายใหญ่ (วัน/เดือน/จำนวนรถ) ชื่อหน้ากลาง ชิปขวา · แถวตัวกรองเป็นปุ่มเม็ดยา
+     ปรับหน้าตาอย่างเดียว · ปุ่มและฟังก์ชันเดิมทุกตัวยังเรียกเหมือนเดิม */
+  const W='#tf-wrap';
+  const tfCss='<style id="tf-skin">'
+    +'#view-vehicles{background:#F6F8FB !important;padding:18px;font-family:Inter,system-ui,sans-serif;color:#1F2A44;min-height:100%}'
+    +'@media (min-width:821px){#view-vehicles{margin-top:-16px;border-radius:18px 18px 0 0}}'
+    +'@media (max-width:820px){#view-vehicles{padding:12px 10px}}'
+    +W+','+W+' button,'+W+' input{font-family:Inter,system-ui,sans-serif}'
+    +W+' button{cursor:pointer}'
+    +W+' .tf-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:-6px 0 8px}'
+    +W+' .tf-dbar{flex:1 1 0;display:flex;align-items:center;gap:9px;min-width:0}'
+    +W+' .tf-arw{width:27px;height:27px;flex:none;padding:0;border:1px solid rgba(0,0,0,.13);background:#fff;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;color:#7d7a74;font-size:14px;font-weight:600;line-height:1;transition:all .15s}'
+    +W+' .tf-arw:hover{background:#EEF1F6;border-color:rgba(0,0,0,.2)}'
+    +W+' .tf-dnum{font-size:32px;font-weight:800;letter-spacing:-1px;line-height:1;color:#000F4C;min-width:43px;text-align:center;font-variant-numeric:tabular-nums}'
+    +W+' .tf-dgrp{line-height:1.15;display:inline-block;white-space:nowrap}'
+    +W+' .tf-dwk{display:block;font-size:15px;font-weight:800;color:#1F2A44;line-height:1.05}'
+    +W+' .tf-dmo{display:block;font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880;text-transform:uppercase;margin-top:2px}'
+    +W+' .tf-mid{flex:none;text-align:center;white-space:nowrap}'
+    +W+' .tf-brand{display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#8d8880;margin-bottom:2px}'
+    +W+' .tf-page{display:block;font-size:20px;font-weight:800;letter-spacing:.4em;padding-left:.4em;color:#000F4C}'
+    +W+' .tf-page::after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:#00BCDF;border-radius:2px}'
+    +'@media (max-width:1250px){'+W+' .tf-mid{display:none}}'
+    +W+' .tf-chips{flex:1 1 0;display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end;padding-right:34px}'
+    +W+' .tf-chip{height:26px;padding:0 12px;border-radius:13px;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;background:#fff;color:#3C3B37;border:1px solid #DFE3E9;white-space:nowrap}'
+    +W+' .tf-chip b{font-weight:800;font-variant-numeric:tabular-nums}'
+    +W+' .tf-chip em{font-style:normal;font-weight:600;color:#7A8094}'
+    +W+' .tf-chip.g{background:#D8F4E8;color:#0C6B47;border-color:transparent}'
+    +W+' .tf-chip.y{background:#FDF3E3;color:#8A5A00;border-color:transparent}'
+    +W+' .tf-add{height:28px;padding:0 15px;border-radius:999px;border:1px solid #000F4C;background:#000F4C;color:#fff;font-size:11.5px;font-weight:700;white-space:nowrap}'
+    +W+' .tf-add:hover{background:#0A1F6B}'
+    +W+' .tf-flt{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 11px}'
+    +W+' .tf-dv{width:1px;height:18px;background:#D5DAE3;margin:0 7px}'
+    +W+' .tf-fl{font-size:10px;font-weight:800;color:#8d8880;letter-spacing:.08em;text-transform:uppercase;margin-right:2px}'
+    +W+' .tf-tab{font-size:11.5px;padding:4px 12px;border-radius:999px;font-weight:700;background:#fff;color:#4A4F63;border:1px solid #DFE3E9;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}'
+    +W+' .tf-tab:hover{background:#EEF1F6}'
+    +W+' .tf-tab.on{background:#000F4C;color:#fff;border-color:#000F4C}'
+    +W+' .tf-tab.vw{font-size:12.5px;padding:5px 16px}'
+    +W+' .tf-tab.vw.on{box-shadow:inset 0 -3px 0 #00BCDF}'
+    +W+' .tf-tab.ok.on{background:#0C8A5B;border-color:#0C8A5B}'
+    +W+' .tf-tab.bad.on{background:#B8382C;border-color:#B8382C}'
+    +W+' .tf-sp{margin-left:auto;font-size:11px;font-weight:600;color:#7A8094}'+W+' .tf-gap{flex:1 1 0}'+W+' .tf-sp+.tf-gap{flex:none;width:6px}'
+    +W+' .tf-card{background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18)}'
+    +W+' .tf-two{display:flex;align-items:flex-start;gap:12px}'
+    +W+' .tf-det{flex:1 1 0;min-width:0;min-height:400px;overflow:hidden}'
+    +W+' .tf-list{flex:none;width:330px;max-height:calc(100vh - 150px);overflow-y:auto;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);padding:8px}'
+    +'@media (max-width:900px){'+W+' .tf-two{display:block}'+W+' .tf-list{width:auto;max-height:260px;margin-bottom:12px}}'
+    +W+' .tf-lih{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 6px;font-size:10px;font-weight:800;letter-spacing:.1em;color:#8d8880}'
+    +W+' .tf-lih b{color:#000F4C;font-size:12px;letter-spacing:0;margin-left:4px}'
+    +W+' .tf-lib{display:flex;align-items:baseline;gap:7px;border-radius:8px;padding:6px 11px;margin:8px 0 6px;font-size:12px;font-weight:800;letter-spacing:.04em}'
+    +W+' .tf-lih+.tf-lib{margin-top:2px}'
+    +W+' .tf-lib i{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:600;letter-spacing:0;opacity:.85}'
+    +W+' .tf-lis{display:flex;align-items:center;gap:7px;padding:5px 6px 4px;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#006595;text-transform:uppercase}'
+    +W+' .tf-lis::after{content:"";flex:1;height:1px;background:#E3E8EF}'
+    +W+' .tf-lis i{font-style:normal;font-weight:600;letter-spacing:0;color:#7A8094;text-transform:none;order:2}'
+    +W+' .tf-li{display:flex;align-items:stretch;width:100%;text-align:left;border:1px solid #E3E8EF;background:#fff;border-radius:10px;padding:0;margin-bottom:5px;overflow:hidden;transition:transform .12s}'
+    +W+' .tf-li:hover{transform:translateX(2px);border-color:#C9D2DF}'
+    +W+' .tf-li.on{border-color:#000F4C;box-shadow:0 0 0 1px #000F4C,0 6px 16px -8px rgba(0,15,76,.45);background:#F3F6FB}'
+    +W+' .tf-li.off{opacity:.6}'
+    +W+' .tf-lic{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px;padding:7px 10px;border-left:5px solid #C9C7BF;color:#000F4C}'
+    +W+' .tf-lic b{font-size:12.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25;display:flex;align-items:center;gap:6px}'
+    +W+' .tf-lic>i{font-style:normal;font-size:10.5px;font-weight:600;color:#7A8094;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +W+' .tf-pl{font-variant-numeric:tabular-nums;color:#9AA3B5}'
+    +W+' .tf-st{width:7px;height:7px;border-radius:50%;background:#18A66A;flex:none}'+W+' .tf-st.off{background:#B9BEC9}'
+    +W+' .tf-ov{font-style:normal;font-size:9px;font-weight:700;background:#FDF3E3;color:#8A5A00;border-radius:8px;padding:1px 6px}'
+    +W+' .tf-lin{flex:none;min-width:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:11.5px;font-weight:800;padding:0 8px;background:#F1F3F7;color:#7A8094;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.2}'
+    +W+' .tf-lin i{font-style:normal;font-size:10px;font-weight:600}'
+    +W+' .tf-lin.ok{background:#D8F4E8;color:#0C6B47}'
+    +W+' .tf-lin.off{font-size:9px;letter-spacing:.06em}'
+    /* รายละเอียดรถ (ฝั่งขวา) */
+    +W+' .tf-dh{display:flex;align-items:center;gap:12px;background:#000F4C;color:#fff;padding:12px 18px;border-bottom:3px solid #00BCDF}'
+    +W+' .tf-dav{width:42px;height:42px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.85)}'
+    +W+' .tf-dhn{flex:1;min-width:0}'
+    +W+' .tf-dhn b{font-size:17px;font-weight:800;letter-spacing:.01em}'
+    +W+' .tf-dhn i{display:block;font-style:normal;font-size:11.5px;font-weight:600;color:#9FB1E3;font-variant-numeric:tabular-nums;margin-top:1px}'
+    +W+' .tf-tag{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.06em;border-radius:6px;padding:2px 8px;margin-left:8px;vertical-align:2px;background:#D8F4E8;color:#0C6B47}'
+    +W+' .tf-tag.off{background:#E6E9EF;color:#6B7280}'
+    +W+' .tf-dbtn{background:#fff;border:1px solid #fff;border-radius:999px;padding:5px 15px;font-size:11.5px;font-weight:700;color:#000F4C}'
+    +W+' .tf-db{padding:14px 18px 18px}'
+    +W+' .tf-dgrid{display:grid;grid-template-columns:minmax(0,520px) minmax(230px,1fr);gap:0 26px;align-items:start}'
+    +'@media (max-width:1380px){'+W+' .tf-dgrid{grid-template-columns:1fr}}'
+    +W+' .tf-emp{padding:70px 20px;text-align:center;color:#9AA3B5}'
+    +W+' .tf-emp b{display:block;font-size:14px;font-weight:800;color:#000F4C;margin-top:10px}'
+    +W+' .tf-emp span{display:block;font-size:12px;margin-top:4px}'
+    /* ทะเบียน */
+    +W+' .tf-ch{display:flex;align-items:center;gap:10px;padding:9px 14px;background:#000F4C;color:#fff;border-radius:11px 11px 0 0;border-bottom:3px solid #00BCDF}'
+    +W+' .tf-cht{font-size:13px;font-weight:800;letter-spacing:.03em;white-space:nowrap}'+W+' .tf-cht i{font-style:normal;font-weight:600;color:#9FB1E3}'
+    +W+' .tf-inp{flex:1;max-width:300px;border:1px solid transparent;border-radius:999px;padding:6px 13px;font-size:12px;background:#fff;color:#1F2A44;outline:none}'
+    +W+' .tf-inp:focus{border-color:#00BCDF;box-shadow:0 0 0 2px rgba(0,188,223,.35)}'
+    +W+' .tf-cbtn{margin-left:auto;background:#00BCDF;color:#000F4C;border:none;border-radius:999px;padding:6px 15px;font-size:11.5px;font-weight:800;white-space:nowrap}'
+    +W+' .tf-gh{display:flex;align-items:baseline;gap:8px;padding:7px 14px 7px 10px;font-size:12px;font-weight:800;letter-spacing:.04em;background:#EEF2F8;color:#000F4C;border-left:5px solid #000F4C;border-top:1px solid #E3E8EF}'
+    +W+' .tf-gh i{font-style:normal;font-size:10.5px;font-weight:600;opacity:.85}'
+    +W+' .tf-gs{display:flex;align-items:center;gap:7px;padding:7px 14px 5px 26px;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#006595;text-transform:uppercase;background:#F6F8FB;border-top:1px solid #EDF0F4}'
+    +W+' .tf-gs i{font-style:normal;font-weight:600;letter-spacing:0;color:#7A8094;text-transform:none}'
+    +W+' .tf-rr{display:flex;align-items:center;gap:12px;padding:9px 14px;border-top:1px solid #EDF0F4}'
+    +W+' .tf-rr:hover{background:#F8FAFD}'
+    +W+' .tf-rb{background:#fff;border:1px solid #DFE3E9;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;color:#000F4C}'
+    +W+' .tf-rb:hover{background:#EEF1F6}'+W+' .tf-rb.del{color:#B8382C;border-color:#F3D4D0}'+W+' .tf-rb.del:hover{background:#FDF1EF}'
+    +W+' .tf-note{font-size:11px;color:#7A8094;margin-top:10px}'
+    /* รายวัน */
+    +W+' .tf-dgd{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}'
+    +W+' .tf-dc{overflow:hidden}'
+    +W+' .tf-dch{display:flex;align-items:center;gap:8px;padding:9px 13px 8px;border-left:5px solid #C9C7BF}'
+    +W+' .tf-dch b{font-size:13.5px;font-weight:800;color:#000F4C}'
+    +W+' .tf-dch .tf-pl{font-size:11px;font-weight:600}'
+    +W+' .tf-mt{font-size:9px;font-weight:800;padding:2px 7px;border-radius:6px;background:#EEF1F6;color:#4A4F63}'
+    +W+' .tf-dcn{margin-left:auto;font-size:12.5px;font-weight:800;color:#000F4C;font-variant-numeric:tabular-nums}'+W+' .tf-dcn.ov{color:#B8382C}'
+    +W+' .tf-dcp{height:5px;background:#EDF0F4;overflow:hidden}'+W+' .tf-dcp i{display:block;height:100%;background:#00BCDF}'+W+' .tf-dcp.ov i{background:#D8483B}'
+    +W+' .tf-dcb{padding:3px 13px 9px}'
+    +W+' .tf-jr{display:flex;gap:8px;padding:5px 0;border-top:1px solid #EDF0F4;font-size:11.5px}'+W+' .tf-jr:first-child{border-top:0}'
+    +W+' .tf-jr .t{font-weight:800;color:#000F4C;min-width:44px;font-variant-numeric:tabular-nums}'+W+' .tf-jr .n{flex:1;min-width:0}'+W+' .tf-jr .n em{font-style:normal;color:#7A8094}'+W+' .tf-jr .p{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}'
+    +W+' .tf-je{font-size:11px;color:#B4BAC6;padding:7px 0 2px}'
+    /* ตารางเดือน */
+    +W+' #veh-matrix-scroll{border:1px solid #E3E8EF !important;box-shadow:0 6px 18px -8px rgba(0,15,76,.18)}'
+    +W+' .vmx-tot{background:#000F4C}'+W+' .vmx-day{color:#000F4C}'
+    +'</style>';
+  const tfGrp={own:['#000F4C','#fff'],rented:['#00BCDF','#000F4C'],partner:['#006595','#fff']};
   const kpi=(lab,val,col)=>`<div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:10px;padding:12px 15px;min-width:110px"><div style="font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8a8a82">${lab}</div><div style="font-size:22px;font-weight:700;color:${col||'#1B2A55'};font-family:'DM Mono',monospace;margin-top:3px">${val}</div></div>`;
   const tabBtn=(k,lbl)=>`<button onclick="vehSetTab('${k}')" style="background:${_vehTab===k?'#1A1A1A':'transparent'};color:${_vehTab===k?'#fff':'#666'};border:none;border-radius:14px;padding:5px 14px;font-size:11px;font-weight:${_vehTab===k?600:500};cursor:pointer;font-family:inherit">${lbl}</button>`;
   const tabGroup=`<div style="background:white;border:1px solid rgba(0,0,0,.04);border-radius:24px;padding:2px;display:flex">${tabBtn('status','สถานะ')}${tabBtn('matrix','ตารางเดือน')}${tabBtn('registry','ทะเบียน')}${tabBtn('daily','รายวัน')}</div>${(typeof laFleetScopeSeg==='function')?laFleetScopeSeg('renderVehicles'):''}`;   /* §rnVan2 · ปุ่มสลับฝั่ง ภูเก็ต·เขาหลัก / ระนอง */
@@ -32345,163 +32460,147 @@ function renderVehicles(){
       <div style="flex:.8;min-width:118px;background:#FBFAF7;border-radius:14px;padding:13px 15px"><div style="font-size:11px;color:#999">ที่นั่งรวม</div><div style="font-size:26px;font-weight:500;color:#1A1A1A;line-height:1.1">${cap}</div><div style="font-size:10.5px;color:#bbb;margin-top:2px">seats</div></div>
     </div>
     `;
-  let body=''; let matrixCtrls='';
+  let body=''; let tfFilters='';
   if(_vehTab==='status'){
-    const dim={bg:'#F4F2EE',ink:'#1A1A1A',ink2:'#666',ink3:'#999',ink4:'#bbb',line:'rgba(0,0,0,.04)'};
-    const PINK={accent:'#E03B7E',soft:'#FCE5EC',text:'#9F1B4F'};
+    const dim={bg:'#F6F8FB',ink:'#000F4C',ink2:'#4A4F63',ink3:'#7A8094',ink4:'#B4BAC6',line:'#E3E8EF'};
+    const PINK={accent:'#00BCDF',soft:'#F3F6FB',text:'#000F4C'};
     const today=bookingV2LocalYMD(new Date());
     const jobsT=vehJobsFor(today);
     const initials=s=>String(s||'?').replace(/[^A-Za-z0-9 ]/g,'').trim().slice(0,2).toUpperCase()||'?';
     const TYLBL={sedan:'Sedan',van:'Van',minibus:'Minibus',bus:'Bus'};
-    const nTotal=SB_VEHICLES.length, nActive=SB_VEHICLES.filter(v=>v.active).length, nInact=nTotal-nActive;
-    const nOwn=SB_VEHICLES.filter(v=>v.active&&v.ownership==='own').length;
-    const nRented=SB_VEHICLES.filter(v=>v.active&&v.ownership==='rented').length;
-    const nPartner=SB_VEHICLES.filter(v=>v.active&&v.ownership==='partner').length;
-    const nSup=new Set(SB_VEHICLES.filter(v=>v.ownership==='partner'&&v.partnerName).map(v=>v.partnerName)).size;
-    const nPK=SB_VEHICLES.filter(v=>v.active&&vehEffectiveZone(v,today)==='PK').length;
-    const nKL=SB_VEHICLES.filter(v=>v.active&&vehEffectiveZone(v,today)==='KL').length;
-    // Header bar · zone chips (Boat-Status style)
-    const zChip=(circBg,code,lbl,n)=>`<div style="display:flex;align-items:center;gap:6px;background:white;border:1px solid ${dim.line};border-radius:20px;padding:3px 12px 3px 3px"><div style="width:24px;height:24px;border-radius:50%;background:${circBg};color:white;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700">${code}</div><span style="font-size:12px;font-weight:500">${lbl} · ${n}</span></div>`;
-    const headerBar=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
-      <div style="display:flex;align-items:center;gap:6px">${zChip('#185FA5','PK','ภูเก็ต',nPK)}${zChip('#0F6E56','KL','เขาหลัก',nKL)}</div>
-      <button onclick="vehSetTab('registry');vehFormOpen()" style="background:white;border:1px solid rgba(0,0,0,.08);border-radius:20px;padding:5px 14px;font-size:11px;font-weight:500;cursor:pointer">+ เพิ่มรถ</button>
-    </div>`;
-    // KPI strip · big-number first cell + 3 cards (Boat-Status style)
-    const kpiStrip=`<div style="display:grid;grid-template-columns:1.6fr 0.95fr 0.95fr 0.95fr;gap:8px;margin-bottom:14px;align-items:stretch">
-      <div style="grid-column:1;align-self:end;padding-bottom:6px">
-        <div style="font-size:13px;font-weight:500;color:${dim.ink4};margin-bottom:2px">Transfer Fleet</div>
-        <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:6px;flex-wrap:wrap"><span style="font-size:42px;font-weight:700;letter-spacing:-1.5px;line-height:1">${nActive}</span><span style="font-size:18px;color:${dim.ink3};font-weight:500">vehicles</span><span style="display:inline-flex;align-items:center;background:#1D9E75;color:white;padding:3px 10px;border-radius:14px;font-size:11px;font-weight:600">▴ active</span></div>
-        <div style="font-size:10px;color:${dim.ink3}">${nOwn} บริษัท · ${nRented} เช่า · ${nPartner} ร่วม${nInact?' · '+nInact+' inactive':''}</div>
-      </div>
-      <div onclick="vehSetStatusF('active')" style="grid-column:2;background:white;border-radius:14px;padding:11px 13px;border:1px solid ${dim.line};cursor:pointer"><div style="font-size:10px;color:${dim.ink3}">Active</div><div style="display:flex;align-items:baseline;gap:3px;margin-top:2px"><span style="font-size:18px;font-weight:700;line-height:1.2;color:#0F6E56">${nActive}</span><span style="font-size:11px;color:${dim.ink3};font-weight:500">/ ${nTotal}</span></div><div style="font-size:11px;color:#0F6E56;margin-top:6px;font-weight:600">${nTotal?Math.round(nActive/nTotal*100):0}% fleet</div></div>
-      <div style="grid-column:3;background:white;border-radius:14px;padding:11px 13px;border:1px solid ${dim.line}"><div style="font-size:10px;color:${dim.ink3}">รถบริษัท</div><div style="display:flex;align-items:baseline;gap:3px;margin-top:2px"><span style="font-size:18px;font-weight:700;line-height:1.2;color:#185FA5">${nOwn}</span><span style="font-size:11px;color:${dim.ink3};font-weight:500">own</span></div><div style="font-size:11px;color:${dim.ink3};margin-top:6px;font-weight:600">${SB_VEHICLES.filter(v=>v.active).reduce((a,v)=>a+(v.capacity||0),0)} seats</div></div>
-      <div style="grid-column:4;background:${dim.ink};color:white;border-radius:14px;padding:11px 13px"><div style="font-size:10px;color:#aaa">รถร่วม</div><div style="display:flex;align-items:baseline;gap:3px;margin-top:2px"><span style="font-size:18px;font-weight:700;line-height:1.2">${nPartner}</span><span style="font-size:11px;color:#aaa;font-weight:500">partner</span></div><div style="font-size:11px;color:#aaa;margin-top:6px">${new Set(SB_VEHICLES.filter(v=>v.ownership==='partner').map(v=>v.partnerName||'')).size||0} ผู้ให้บริการ</div></div>
-    </div>`;
-    // Filter bar · rounded-24 pill groups (Boat-Status style)
-    const zBtn=(val,label)=>`<button onclick="vehSetZoneF('${val}')" style="background:${_vehZoneF===val?dim.ink:'transparent'};color:${_vehZoneF===val?'white':dim.ink2};border:none;border-radius:14px;padding:5px 14px;font-size:11px;font-weight:${_vehZoneF===val?600:500};cursor:pointer">${label}</button>`;
-    const sBtn=(val,label,bg)=>`<button onclick="vehSetStatusF('${val}')" style="background:${_vehStatusF===val?(bg||dim.ink):'transparent'};color:${_vehStatusF===val?'white':dim.ink2};border:none;border-radius:14px;padding:5px 12px;font-size:11px;font-weight:${_vehStatusF===val?600:500};cursor:pointer">${label}</button>`;
-    const filterBar=`<div style="display:flex;gap:6px;margin-bottom:14px;align-items:center;flex-wrap:wrap">
-      <span style="font-size:11px;color:${dim.ink3};margin:0 8px 0 0;font-weight:500">filter</span>
-      <div style="background:white;border:1px solid ${dim.line};border-radius:24px;padding:2px;display:flex">${zBtn('all','All')}${zBtn('PK','PK')}${zBtn('KL','KL')}</div>
-      <div style="background:white;border:1px solid ${dim.line};border-radius:24px;padding:2px;display:flex;margin-left:6px">${sBtn('all','All')}${sBtn('active','Active','#1D9E75')}${sBtn('inactive','Inactive','#A32D2D')}</div>
-    </div>`;
-    // List grouped by zone (Boat-Status style)
+    const zBtn=(val,label)=>`<button class="tf-tab${_vehZoneF===val?' on':''}" onclick="vehSetZoneF('${val}')">${label}</button>`;
+    const sBtn=(val,label,cls)=>`<button class="tf-tab${cls?(' '+cls):''}${_vehStatusF===val?' on':''}" onclick="vehSetStatusF('${val}')">${label}</button>`;
+    tfFilters=`<span class="tf-dv"></span><span class="tf-fl">โซน</span>${zBtn('all','All')}${zBtn('PK','PK')}${zBtn('KL','KL')}<span class="tf-dv"></span><span class="tf-fl">สถานะ</span>${sBtn('all','All')}${sBtn('active','Active','ok')}${sBtn('inactive','Inactive','bad')}`;
     const fv=SB_VEHICLES.filter(v=>{ if(_vehStatusF==='active'&&!v.active) return false; if(_vehStatusF==='inactive'&&v.active) return false; if(_vehZoneF!=='all'&&vehEffectiveZone(v,today)!==_vehZoneF) return false; return true; });
     // grouped by category (own/rented/partner→supplier)
-    const _stHd=(col,lbl,n)=>`<div style="display:flex;align-items:center;gap:7px;padding:11px 4px 5px"><span style="width:10px;height:10px;border-radius:50%;background:${col}"></span><span style="font-size:13px;font-weight:600;color:${dim.ink}">${lbl}</span><span style="font-size:11px;color:${dim.ink3};font-weight:600">${n}</span></div>`;
-    const _stSub=(s,n)=>`<div style="display:flex;align-items:center;gap:6px;padding:5px 4px 3px 20px"><span style="font-size:11.5px;font-weight:700;color:#534AB7">&#9679; ${esc(s)}</span><span style="font-size:9.5px;color:${dim.ink3}">${n}</span></div>`;
+    const _stHd=(col,lbl,n,key)=>{ const c=tfGrp[key]||tfGrp.own; return `<div class="tf-lib" style="background:${c[0]};color:${c[1]}"><span>${lbl}</span><i>${n} คัน</i></div>`; };
+    const _stSub=(s,n)=>`<div class="tf-lis"><span>${esc(s)}</span><i>${n} คัน</i></div>`;
     const _stRow=v=>vehListRow(v,jobsT,today,dim,PINK,initials,TYLBL);
     let listHtml=vehBuildGrouped(fv, _stRow, _stHd, _stSub);
     if(!listHtml) listHtml=`<div style="padding:30px;text-align:center;color:${dim.ink3};font-size:12px">ไม่มีรถตรงกับ filter</div>`;
     const detail=vehDetailPanel(_vehSel,jobsT,today,initials,TYLBL);
-    body=`${filterBar}
-      <div style="display:grid;grid-template-columns:380px 1fr;gap:12px;align-items:start">
-        <div style="background:white;border-radius:14px;padding:8px 12px 14px;border:1px solid ${dim.line};max-height:72vh;overflow-y:auto">${listHtml}</div>
-        <div style="background:white;border-radius:14px;border:1px solid ${dim.line};min-height:400px;overflow:hidden">${detail}</div>
+    body=`<div class="tf-two">
+        <div class="tf-list" id="tf-list"><div class="tf-lih"><span>VEHICLES<b>${fv.length}</b></span><span>งานวันนี้</span></div>${listHtml}</div>
+        <div class="tf-card tf-det">${detail}</div>
       </div>`;
   } else if(_vehTab==='registry'){
-    const OWN={own:['#E6F1FB','#185FA5','รถบริษัท'],rented:['#E1F5EE','#0F6E56','เช่า'],partner:['#EEEDFE','#534AB7','ร่วม']};
+    const OWN={own:['#E6F1FB','#000F4C','รถบริษัท'],rented:['#E1F5EE','#007E96','เช่า'],partner:['#EEEDFE','#006595','ร่วม']};
     const initials=s=>String(s||'?').replace(/[^A-Za-z0-9 ]/g,'').trim().slice(0,2).toUpperCase()||'?';
     const _rgRow=v=>{
       const oc=OWN[v.ownership||'own']||['#F1EFE8','#666','—'];
       const ovN=(v.zoneOverrides&&v.zoneOverrides.length)||0;
       const search=esc(((v.name||'')+' '+(v.plate||'')+' '+(v.driver||'')+' '+(v.partnerName||'')).toLowerCase());
-      const metaParts=[esc(TYLBL[v.type]||v.type),`${v.capacity||0} PAX`,`<span style="color:${oc[1]}">${oc[2]}${(v.ownership!=='own'&&v.partnerName)?(' · '+esc(v.partnerName)):''}</span>`,esc(v.zoneBase)];
+      const metaParts=[esc(TYLBL[v.type]||v.type),`${v.capacity||0} PAX`,`<span style="color:${oc[1]};font-weight:700">${oc[2]}${(v.ownership!=='own'&&v.partnerName)?(' · '+esc(v.partnerName)):''}</span>`,esc(v.zoneBase)];
       if(v.driver) metaParts.push(`&#128100; ${esc(v.driver)}${v.driverPhone?(' '+esc(v.driverPhone)):''}`);
-      return `<div data-vsearch="${search}" style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:0.5px solid rgba(0,0,0,.05);${v.active?'':'opacity:.55'}">
-        <div onclick="vehColorPick('${v.id}',event)" title="คลิกเพื่อตั้งสีประจำรถ" style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,${vehColor(v.id)},${vjShade(vehColor(v.id),-22)});color:#fff;cursor:pointer;box-shadow:0 0 0 2px #fff,0 0 0 3px ${vehColor(v.id)}44;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;font-family:'DM Mono',monospace;flex:none">${esc(initials(v.name||v.id))}</div>
+      return `<div class="tf-rr" data-vsearch="${search}" style="${v.active?'':'opacity:.55'}">
+        <div onclick="vehColorPick('${v.id}',event)" title="คลิกเพื่อตั้งสีประจำรถ" style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,${vehColor(v.id)},${vjShade(vehColor(v.id),-22)});color:#fff;cursor:pointer;box-shadow:0 0 0 2px #fff,0 0 0 3px ${vehColor(v.id)}44;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11.5px;flex:none">${esc(initials(v.name||v.id))}</div>
         <div style="flex:1;min-width:0">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-weight:700;font-size:14px;color:#1B2A55">${esc(v.name||'(ไม่มีชื่อ)')}</span>${v.plate&&v.plate!=='-'?`<span style="font-size:11px;font-family:'DM Mono',monospace;color:#8a8a82">${esc(v.plate)}</span>`:''}<span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:7px;background:${v.active?'#E1F5EE':'#F1EFE8'};color:${v.active?'#0F6E56':'#8a8a82'}">${v.active?'ACTIVE':'INACTIVE'}</span>${ovN?`<span style="font-size:9.5px;font-weight:700;background:#FAEEDA;color:#854F0B;border-radius:7px;padding:1px 7px">&#128197; สลับโซน ${ovN}</span>`:''}</div>
-          <div style="font-size:12px;color:#8a8a82;margin-top:2px">${metaParts.join(' · ')}</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-weight:800;font-size:13.5px;color:#000F4C">${esc(v.name||'(ไม่มีชื่อ)')}</span>${v.plate&&v.plate!=='-'?`<span class="tf-pl" style="font-size:11px;font-weight:600">${esc(v.plate)}</span>`:''}<span class="tf-tag${v.active?'':' off'}" style="margin-left:0;vertical-align:0">${v.active?'ACTIVE':'INACTIVE'}</span>${ovN?`<span style="font-size:9.5px;font-weight:700;background:#FDF3E3;color:#8A5A00;border-radius:7px;padding:1px 7px">&#128197; สลับโซน ${ovN}</span>`:''}</div>
+          <div style="font-size:11.5px;font-weight:500;color:#7A8094;margin-top:2px">${metaParts.join(' · ')}</div>
         </div>
-        <button onclick="vehZoneOpen('${v.id}')" title="สลับโซนชั่วคราว" style="background:#fff;border:1px solid var(--border,#e5e5e5);border-radius:7px;padding:5px 9px;font-size:12px;cursor:pointer;font-family:inherit">&#128197;</button>
-        <button onclick="vehFormOpen('${v.id}')" style="background:#fff;border:1px solid var(--border,#e5e5e5);border-radius:7px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;color:#185FA5">แก้ไข</button>
-        <button onclick="vehDelete('${v.id}')" title="ลบ" style="background:#fff;border:1px solid #FCEBEB;color:#A32D2D;border-radius:7px;padding:5px 9px;font-size:13px;cursor:pointer">&#128465;</button>
+        <button class="tf-rb" onclick="vehZoneOpen('${v.id}')" title="สลับโซนชั่วคราว">&#128197;</button>
+        <button class="tf-rb" onclick="vehFormOpen('${v.id}')">แก้ไข</button>
+        <button class="tf-rb del" onclick="vehDelete('${v.id}')" title="ลบ">&#128465;</button>
       </div>`;
     };
-    const _rgHd=(col,lbl,n)=>`<div style="display:flex;align-items:center;gap:8px;padding:11px 14px 7px;background:#fafbfc;border-top:0.5px solid rgba(0,0,0,.05)"><span style="width:9px;height:9px;border-radius:50%;background:${col}"></span><span style="font-size:13px;font-weight:700;color:#1B2A55">${lbl}</span><span style="font-size:10px;color:#8a8a82;background:#eef0f3;border-radius:8px;padding:1px 8px">${n}</span></div>`;
-    const _rgSub=(s,n)=>`<div style="display:flex;align-items:center;gap:7px;padding:6px 14px 4px 26px"><span style="font-size:11.5px;font-weight:700;color:#534AB7">&#9679; ${esc(s)}</span><span style="font-size:9.5px;color:#8a8a82">${n}</span></div>`;
+    const _rgHd=(col,lbl,n,key)=>{ const c=tfGrp[key]||tfGrp.own; return `<div class="tf-gh" style="border-left-color:${c[0]}"><span>${lbl}</span><i>${n} คัน</i></div>`; };
+    const _rgSub=(s,n)=>`<div class="tf-gs"><span>${esc(s)}</span><i>${n} คัน</i></div>`;
     const rows=vehBuildGrouped(SB_VEHICLES, _rgRow, _rgHd, _rgSub);
-    body=`<div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;overflow:hidden">
-      <div style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid rgba(0,0,0,.06);background:#fafafa">
-        <span style="font-size:13px;font-weight:700;color:#1B2A55">ทะเบียนรถ <span style="color:#8a8a82;font-weight:500">· ${SB_VEHICLES.length} คัน</span></span>
-        <input id="veh-search" oninput="vehListFilter(this.value)" placeholder="ค้นหา ชื่อ / ทะเบียน / คนขับ / ซัพ" style="flex:1;max-width:280px;border:1px solid var(--border,#e5e5e5);border-radius:8px;padding:6px 11px;font-size:12px;font-family:inherit">
-        <button onclick="vehFormOpen()" style="margin-left:auto;background:#185FA5;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer">+ เพิ่มรถ</button>
+    body=`<div class="tf-card">
+      <div class="tf-ch">
+        <span class="tf-cht">ทะเบียนรถ <i>· ${SB_VEHICLES.length} คัน</i></span>
+        <input id="veh-search" class="tf-inp" oninput="vehListFilter(this.value)" placeholder="ค้นหา ชื่อ / ทะเบียน / คนขับ / ซัพ">
+        <button class="tf-cbtn" onclick="vehFormOpen()">+ เพิ่มรถ</button>
       </div>
-      <div>${rows||'<div style="padding:30px;text-align:center;color:#8a8a82;font-size:12px">ยังไม่มีรถ · กด + เพิ่มรถ</div>'}</div>
+      <div>${rows||'<div style="padding:30px;text-align:center;color:#7A8094;font-size:12px">ยังไม่มีรถ · กด + เพิ่มรถ</div>'}</div>
     </div>
-    <div style="font-size:11px;color:#8a8a82;margin-top:12px">รถบริษัท + เช่า + ร่วม (แยกตามซัพ) · โซน PK = ภูเก็ต · KL = เขาหลัก · ใช้เป็นฐานสำหรับ Van Assign + ใบงานรถ</div>`;
+    <div class="tf-note">รถบริษัท + เช่า + ร่วม (แยกตามซัพ) · โซน PK = ภูเก็ต · KL = เขาหลัก · ใช้เป็นฐานสำหรับ Van Assign + ใบงานรถ</div>`;
   } else if(_vehTab==='matrix'){
     const [my,mm]=_vehMonth.split('-').map(Number);
     const nDays=new Date(my,mm,0).getDate();
     const todayStr=bookingV2LocalYMD(new Date());
     const DOW=['อา','จ','อ','พ','พฤ','ศ','ส'];
     const monthLbl=new Date(my,mm-1,1).toLocaleDateString('th-TH',{month:'long',year:'numeric'});
-    matrixCtrls=`<div style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:20px;padding:4px 6px"><button onclick="vehMonthShift(-1)" style="border:none;background:transparent;cursor:pointer;font-size:15px;color:#666;padding:0 6px">&lsaquo;</button><b style="font-size:13px;color:#1B2A55">${esc(monthLbl)}</b><button onclick="vehMonthShift(1)" style="border:none;background:transparent;cursor:pointer;font-size:15px;color:#666;padding:0 6px">&rsaquo;</button></div>${(function(){ const b=(val,lbl)=>{ const on=_vehOwnerF===val; return `<button onclick="vehSetOwnerF('${val}')" style="border:none;background:${on?'#0F6E56':'transparent'};color:${on?'#fff':'#3F4654'};font-size:11px;font-weight:${on?700:500};padding:5px 12px;cursor:pointer;font-family:inherit">${lbl}</button>`; }; return `<span style="display:inline-flex;border:1px solid #cfe0d8;border-radius:18px;overflow:hidden">${b('all','ทั้งหมด')}${b('company','รถบริษัท+เช่า')}${b('partner','รถร่วม')}</span>`; })()}</div>`;
+    { const b=(val,lbl)=>`<button class="tf-tab${_vehOwnerF===val?' on':''}" onclick="vehSetOwnerF('${val}')">${lbl}</button>`; tfFilters=`<span class="tf-dv"></span><span class="tf-fl">ประเภทรถ</span>${b('all','ทั้งหมด')}${b('company','รถบริษัท+เช่า')}${b('partner','รถร่วม')}`; }
     const dates=[]; for(let d=1;d<=nDays;d++) dates.push(_vehMonth+'-'+String(d).padStart(2,'0'));
     if(!window._vehSumDay || !dates.includes(window._vehSumDay)) window._vehSumDay = dates.includes(todayStr)?todayStr:dates[0];
     const sumDay=window._vehSumDay;
-    const hCell='position:sticky;top:var(--vehhdr-top,92px);z-index:2;background:#fafafa;padding:4px 0;text-align:center;font-weight:500;border-bottom:0.5px solid rgba(0,0,0,.06);min-width:34px;cursor:pointer';
+    const hCell='position:sticky;top:var(--vehhdr-top,92px);z-index:2;background:#F6F8FB;padding:4px 0;text-align:center;font-weight:600;border-bottom:0.5px solid rgba(0,0,0,.06);min-width:34px;cursor:pointer';
     const headCells=dates.map(ds=>{ const dt=new Date(ds+'T12:00:00'); const dow=dt.getDay(); const dn=dt.getDate(); const isToday=ds===todayStr; const isSel=ds===sumDay; const we=(dow===0||dow===6);
-      return `<th onclick="vehSumSelectDay('${ds}')" title="ดูสรุปวันนี้" style="${hCell};${isSel?'background:#185FA5':isToday?'background:#E6F1FB;border-bottom:2px solid #185FA5':''}"><div style="font-size:9px;color:${isSel?'#cfe2f5':isToday?'#185FA5':(we?'#A05A1A':'#999')}">${DOW[dow]}</div><div style="font-family:'DM Mono',monospace;font-size:11px;font-weight:${isSel?700:400};color:${isSel?'#fff':isToday?'#185FA5':'#666'}">${dn}</div></th>`; }).join('');
+      return `<th onclick="vehSumSelectDay('${ds}')" title="ดูสรุปวันนี้" style="${hCell};${isSel?'background:#000F4C':isToday?'background:#E3F7FB;border-bottom:2px solid #00BCDF':''}"><div style="font-size:9px;color:${isSel?'#9FE6F5':isToday?'#007E96':(we?'#A05A1A':'#8d8880')}">${DOW[dow]}</div><div style="font-family:'DM Mono',monospace;font-size:11px;font-weight:${isSel?700:400};color:${isSel?'#fff':isToday?'#007E96':'#4A4F63'}">${dn}</div></th>`; }).join('');
     /* §vehMxTight · เจ้าของ: "บีบตารางให้กระชับหน่อย" · แถวจาก ~53px เหลือ ~32px · padding ช่องเป็น 0 · ช่องสี 26×22 */
     const rowFn=(v,gk,pk)=>{
-      const cells=dates.map(ds=>`<td id="vehcell-${v.id}-${ds}" onclick="vehDayCellClick('${v.id}','${ds}')" oncontextmenu="event.preventDefault();vehDayPopup('${v.id}','${ds}')" title="คลิก = สลับโปรแกรม · คลิกขวา = รายละเอียด" style="text-align:center;padding:0;border-bottom:0.5px solid rgba(0,0,0,.04);${ds===sumDay?'background:#EEF5FC':ds===todayStr?'background:#F3F8FE':''}">${_vehDayCellInner(v,ds)}</td>`).join('');
+      const cells=dates.map(ds=>`<td id="vehcell-${v.id}-${ds}" onclick="vehDayCellClick('${v.id}','${ds}')" oncontextmenu="event.preventDefault();vehDayPopup('${v.id}','${ds}')" title="คลิก = สลับโปรแกรม · คลิกขวา = รายละเอียด" style="text-align:center;padding:0;border-bottom:0.5px solid rgba(0,0,0,.04);${ds===sumDay?'background:#EAF8FC':ds===todayStr?'background:#F4FBFD':''}">${_vehDayCellInner(v,ds)}</td>`).join('');
       /* §vehMxTree · เจ้าของ: "รถบริษัท → Love1, Love2 · รถร่วม → GM → GM1, GM2" · เยื้องตามชั้น + เส้นต้นไม้ (CSS .vmx-d1/.vmx-d2) */
-      return `<tr class="vmx-row ${pk?'vmx-d2':'vmx-d1'}"${_vehMxHidden(gk,pk)?' style="display:none"':''}><td class="vmx-nm" style="position:sticky;left:0;background:#fff;border-bottom:0.5px solid rgba(0,0,0,.04);white-space:nowrap;z-index:1;${v.active?'':'opacity:.55'}"><span style="font-weight:700;font-size:12px;color:#1B2A55">${esc(v.name||v.id)}</span>${v.plate&&v.plate!=='-'?` <span style="font-size:9.5px;color:#AAB2BF;font-family:'DM Mono',monospace">${esc(v.plate)}</span>`:''}</td>${cells}</tr>`;
+      return `<tr class="vmx-row ${pk?'vmx-d2':'vmx-d1'}"${_vehMxHidden(gk,pk)?' style="display:none"':''}><td class="vmx-nm" style="position:sticky;left:0;background:#fff;border-bottom:0.5px solid rgba(0,0,0,.04);white-space:nowrap;z-index:1;${v.active?'':'opacity:.55'}"><span style="font-weight:800;font-size:12px;color:#000F4C">${esc(v.name||v.id)}</span>${v.plate&&v.plate!=='-'?` <span style="font-size:9.5px;color:#AAB2BF;font-family:'DM Mono',monospace">${esc(v.plate)}</span>`:''}</td>${cells}</tr>`;
     };
     const colspanN=dates.length+1;
     const _fold=(k,on)=>`<span class="vmx-cv${on?'':' op'}" title="${on?'กางทีมนี้':'ยุบทีมนี้'}">&#9656;</span>`;
-    const gHd=(col,lbl,n,k)=>`<tr class="vmx-ghd" onclick="vehMxFold('${k}')"><td colspan="${colspanN}" style="position:sticky;left:0;padding:6px 11px 5px;background:#F6F8FB;border-bottom:1px solid #EEF2F6;cursor:pointer;user-select:none">${_fold(k,!!_vehMxFold[k])}<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${col};vertical-align:1px;margin:0 6px 0 6px"></span><span style="font-size:12.5px;font-weight:800;color:${col}">${lbl}</span> <span style="font-size:10px;color:#94A3B8;font-weight:600;margin-left:4px">${n} คัน</span>${_vehMxFold[k]?'<span style="font-size:9.5px;color:#B4B2A9;margin-left:8px">ยุบอยู่ · กดเพื่อกาง</span>':''}</td></tr>`;
-    const gSub=(s,n,k,pk)=>`<tr class="vmx-gsub" onclick="vehMxFold('${k.replace(/'/g,"\\'")}')"${_vehMxHidden(null,pk)?' style="display:none"':''}><td class="vmx-nm" colspan="${colspanN}" style="position:sticky;left:0;background:#fff;cursor:pointer;user-select:none">${_fold(k,!!_vehMxFold[k])}<span style="font-size:11.5px;font-weight:800;color:#534AB7;margin-left:6px">${esc(s)}</span> <span style="font-size:9.5px;color:#94A3B8;font-weight:600;margin-left:4px">${n} คัน</span>${_vehMxFold[k]?'<span style="font-size:9.5px;color:#B4B2A9;margin-left:8px">ยุบอยู่ · กดเพื่อกาง</span>':''}</td></tr>`;
+    const gHd=(col0,lbl,n,k)=>{ const col=({own:'#000F4C',rented:'#007E96',partner:'#006595'})[k]||col0; return `<tr class="vmx-ghd" onclick="vehMxFold('${k}')"><td colspan="${colspanN}" style="position:sticky;left:0;padding:6px 11px 5px;background:#F6F8FB;border-bottom:1px solid #EEF2F6;cursor:pointer;user-select:none">${_fold(k,!!_vehMxFold[k])}<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${col};vertical-align:1px;margin:0 6px 0 6px"></span><span style="font-size:12.5px;font-weight:800;color:${col}">${lbl}</span> <span style="font-size:10px;color:#94A3B8;font-weight:600;margin-left:4px">${n} คัน</span>${_vehMxFold[k]?'<span style="font-size:9.5px;color:#B4B2A9;margin-left:8px">ยุบอยู่ · กดเพื่อกาง</span>':''}</td></tr>`; };
+    const gSub=(s,n,k,pk)=>`<tr class="vmx-gsub" onclick="vehMxFold('${k.replace(/'/g,"\\'")}')"${_vehMxHidden(null,pk)?' style="display:none"':''}><td class="vmx-nm" colspan="${colspanN}" style="position:sticky;left:0;background:#fff;cursor:pointer;user-select:none">${_fold(k,!!_vehMxFold[k])}<span style="font-size:11.5px;font-weight:800;color:#006595;margin-left:6px">${esc(s)}</span> <span style="font-size:9.5px;color:#94A3B8;font-weight:600;margin-left:4px">${n} คัน</span>${_vehMxFold[k]?'<span style="font-size:9.5px;color:#B4B2A9;margin-left:8px">ยุบอยู่ · กดเพื่อกาง</span>':''}</td></tr>`;
     const matrixRows=vehBuildGrouped(SB_VEHICLES.filter(_vehOwnerMatch), rowFn, gHd, gSub);
     body=`
-      <div id="veh-matrix-scroll" style="overflow:auto;border:1px solid rgba(0,0,0,.08);border-radius:12px;background:#fff;max-height:calc(100vh - var(--topbar,0) - 120px)">
+      <div id="veh-matrix-scroll" style="overflow:auto;border:1px solid rgba(0,0,0,.08);border-radius:12px;background:#fff;max-height:calc(100vh - var(--topbar,0) - 150px)">
       <div id="veh-matrix-stickytop" style="position:sticky;top:0;z-index:45;background:#fff;padding:4px 12px 4px;box-shadow:0 5px 8px -7px rgba(0,0,0,.22)">
       <div id="veh-matrix-summary">${_vehMatrixSummaryHTML(sumDay)}</div>
       </div>
-        <table style="border-collapse:collapse;font-size:12px"><thead><tr><th style="position:sticky;left:0;top:var(--vehhdr-top,92px);background:#fafafa;text-align:left;padding:6px 11px;font-weight:500;color:#8a8a82;min-width:150px;border-bottom:0.5px solid rgba(0,0,0,.06);z-index:4">รถ</th>${headCells}</tr></thead><tbody>${matrixRows}</tbody></table>
+        <table style="border-collapse:collapse;font-size:12px"><thead><tr><th style="position:sticky;left:0;top:var(--vehhdr-top,92px);background:#F6F8FB;text-align:left;padding:6px 11px;font-weight:800;font-size:10px;letter-spacing:.08em;color:#8d8880;min-width:150px;border-bottom:0.5px solid rgba(0,0,0,.06);z-index:4">รถ</th>${headCells}</tr></thead><tbody>${matrixRows}</tbody></table>
       </div>
-      <div style="font-size:11px;color:#8a8a82;margin-top:10px">คลิกช่อง = <b>สลับโปรแกรมจริง</b> (วนทุกเส้นทางที่เปิดวันนั้น · โซนอนุมานจากท่าเรือ) · คลิกขวา = เลือกจากรายการ/สถานะ/งาน · คลิกหัววันที่ = การ์ดสรุปวันนั้น · สี+เลข = เส้นทาง (ดูชื่อในตัวช่วยสี/การ์ด) · เลขมุมขวา = จำนวนงาน Van Assign · ⛔/🔧 = สถานะจากหน้าสถานะ</div>`;
+      <div class="tf-note">คลิกช่อง = <b>สลับโปรแกรมจริง</b> (วนทุกเส้นทางที่เปิดวันนั้น · โซนอนุมานจากท่าเรือ) · คลิกขวา = เลือกจากรายการ/สถานะ/งาน · คลิกหัววันที่ = การ์ดสรุปวันนั้น · สี+เลข = เส้นทาง (ดูชื่อในตัวช่วยสี/การ์ด) · เลขมุมขวา = จำนวนงาน Van Assign · ⛔/🔧 = สถานะจากหน้าสถานะ</div>`;
   } else {
     const jobs=vehJobsFor(_vehDate);
-    const dlabel=(function(){ try{ return new Date(_vehDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}); }catch(e){ return _vehDate; } })();
     const cards=SB_VEHICLES.filter(v=>v.active).map(v=>{
       const j=jobs[v.id]||{bk:0,pax:0,list:[]};
       const fill=v.capacity?Math.min(100,Math.round(j.pax/v.capacity*100)):0;
-      const items=j.list.length?j.list.sort((a,b)=>String(a.b.ops&&a.b.ops.pickupTimeFinal||'').localeCompare(String(b.b.ops&&b.b.ops.pickupTimeFinal||''))).map(x=>{ const a=sbGetAgentFor(x.b); const tm=(x.b.ops&&x.b.ops.pickupTimeFinal)||x.t.pickupTime||x.b.pickupTime||'—'; const pax=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(x.t.pax||{}):0; return `<div style="display:flex;gap:8px;padding:5px 0;border-top:1px solid rgba(0,0,0,.05);font-size:11.5px"><span style="font-family:'DM Mono',monospace;color:#185FA5;min-width:54px">${esc(tm)}</span><span style="flex:1">${esc(x.b.leadPax||x.b.voucherRef||x.b.id)} <span style="color:#8a8a82">· ${esc(a?a.name:'')}</span></span><span style="font-family:'DM Mono',monospace">${pax} pax</span></div>`; }).join(''):'<div style="font-size:11px;color:#c7c5bb;padding:6px 0">ยังไม่มีงานที่จัดให้ (รอ Van Assign)</div>';
-      return `<div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:13px 15px">
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
-          <span style="font-size:14px;font-weight:700;color:#1B2A55">${esc(v.name||v.id)}</span>
-          ${v.plate&&v.plate!=='-'?`<span style="font-family:'DM Mono',monospace;font-size:11px;color:#8a8a82">${esc(v.plate)}</span>`:''}
-          <span style="font-size:9px;font-weight:700;padding:1px 7px;border-radius:6px;background:${v.ownership==='own'?'#E6F1FB':v.ownership==='rented'?'#E1F5EE':'#EEEDFE'};color:${v.ownership==='own'?'#185FA5':v.ownership==='rented'?'#0F6E56':'#534AB7'}">${v.ownership==='own'?'บริษัท':v.ownership==='rented'?'เช่า':'ร่วม'}</span>
-          <span style="font-size:9px;color:#8a8a82;background:#f1efe8;padding:1px 7px;border-radius:6px">${v.zoneBase}</span>
-          <span style="margin-left:auto;font-family:'DM Mono',monospace;font-size:12px;font-weight:700;color:${j.pax>v.capacity?'#A32D2D':'#1B2A55'}">${j.pax}/${v.capacity}</span>
+      const over=j.pax>v.capacity;
+      const items=j.list.length?j.list.sort((a,b)=>String(a.b.ops&&a.b.ops.pickupTimeFinal||'').localeCompare(String(b.b.ops&&b.b.ops.pickupTimeFinal||''))).map(x=>{ const a=sbGetAgentFor(x.b); const tm=(x.b.ops&&x.b.ops.pickupTimeFinal)||x.t.pickupTime||x.b.pickupTime||'—'; const pax=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(x.t.pax||{}):0; return `<div class="tf-jr"><span class="t">${esc(tm)}</span><span class="n">${esc(x.b.leadPax||x.b.voucherRef||x.b.id)} <em>· ${esc(a?a.name:'')}</em></span><span class="p">${pax} pax</span></div>`; }).join(''):'<div class="tf-je">ยังไม่มีงานที่จัดให้ (รอ Van Assign)</div>';
+      return `<div class="tf-card tf-dc">
+        <div class="tf-dch" style="border-left-color:${vehColor(v.id)}">
+          <b>${esc(v.name||v.id)}</b>
+          ${v.plate&&v.plate!=='-'?`<span class="tf-pl">${esc(v.plate)}</span>`:''}
+          <span class="tf-mt">${v.ownership==='own'?'บริษัท':v.ownership==='rented'?'เช่า':'ร่วม'}</span>
+          <span class="tf-mt">${v.zoneBase}</span>
+          <span class="tf-dcn${over?' ov':''}">${j.pax}/${v.capacity}</span>
         </div>
-        <div style="height:5px;background:#eee;border-radius:3px;overflow:hidden;margin-bottom:4px"><div style="height:100%;width:${fill}%;background:${j.pax>v.capacity?'#A32D2D':'#185FA5'}"></div></div>
-        ${items}
+        <div class="tf-dcp${over?' ov':''}"><i style="width:${fill}%"></i></div>
+        <div class="tf-dcb">${items}</div>
       </div>`;
     }).join('');
-    body=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
-        <div style="display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:20px;padding:4px 6px">
-          <button onclick="vehSetVehDate(-1)" style="border:none;background:transparent;cursor:pointer;font-size:15px;color:#666;padding:0 6px">&lsaquo;</button>
-          <b style="font-family:'DM Mono',monospace;font-size:13px;color:#1B2A55">${dlabel}</b>
-          <button onclick="vehSetVehDate(1)" style="border:none;background:transparent;cursor:pointer;font-size:15px;color:#666;padding:0 6px">&rsaquo;</button>
-        </div>
-        <span style="font-size:12px;color:#8a8a82">รถคันนี้วันนี้ทำอะไร · ดึงจาก Van Assign (bk.ops.vanId)</span>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px">${cards||'<div style="color:#8a8a82">ไม่มีรถ active</div>'}</div>`;
+    tfFilters=`<span class="tf-sp">รถคันนี้วันนี้ทำอะไร · ดึงจาก Van Assign (bk.ops.vanId)</span>`;
+    body=`<div class="tf-dgd">${cards||'<div style="color:#7A8094">ไม่มีรถ active</div>'}</div>`;
   }
   /* §vehMxHead · แท็บตารางเดือน: หัวทั้งหมดยุบเหลือแถวเดียว (ชื่อ · แท็บ · เดือน · ตัวกรอง · ตัวเลขรถ · + เพิ่มรถ)
      §vehMxHead2 · ต่อมาใช้กับทุกแท็บ */
-  const _mxKpi=`<span style="display:inline-flex;align-items:center;gap:10px;font-size:11px;font-weight:700;color:#475569;white-space:nowrap;margin-left:auto">`
-    +`<span><b style="font-size:14px;color:#15201a;font-family:'DM Mono',monospace">${nActiveV}</b> คัน <span style="color:#94A3B8;font-weight:600">PK ${nPKv} · KL ${nKLv}</span></span>`
-    +`<span style="color:#0F6E56"><b style="font-size:14px;font-family:'DM Mono',monospace">${nAvailV}</b> พร้อม</span>`
-    +(nMaintV>0?`<button onclick="vehSetTab('status')" title="ดูรถซ่อม/หยุด" style="display:inline-flex;align-items:baseline;gap:4px;background:#FBF0DD;border:1px solid #F0D9A8;border-radius:999px;padding:2px 9px;font:700 11px inherit;font-family:inherit;color:#7A4A00;cursor:pointer"><b style="font-size:13px;font-family:'DM Mono',monospace">${nMaintV}</b> ซ่อม/หยุด${_firstMaint?(' · '+esc(_firstMaint.name||'')):''} &rsaquo;</button>`:'')
-    +`<span><b style="font-size:14px;color:#15201a;font-family:'DM Mono',monospace">${cap}</b> ที่นั่ง</span></span>`
-    +`<button onclick="vehSetTab('registry');vehFormOpen()" style="background:#15201a;color:#fff;border:0;border-radius:999px;padding:6px 12px;font:700 11.5px inherit;font-family:inherit;cursor:pointer;white-space:nowrap">+ เพิ่มรถ</button>`;
-  const _mxHead=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-      <span style="font-size:16px;font-weight:800;letter-spacing:-.3px;color:#1A1A1A;white-space:nowrap">Transfer Fleet</span>${tabGroup}${matrixCtrls}${_mxKpi}</div>`;
+  /* §tfSnow · หัวหน้าแบบ Van Jobs: ซ้าย = ตัวเลขใหญ่ของแท็บนั้น (วันนี้ / เดือน / จำนวนรถ / วันที่ดู) · กลาง = ชื่อหน้า · ขวา = ชิปตัวเลขรถ + เพิ่มรถ
+     แถวสอง = แท็บมุมมอง + ตัวกรองของแท็บ · แทน §vehMxHead (หัวแถวเดียวเดิม) */
+  const _tfArw=(fn,t,ch)=>`<button class="tf-arw" onclick="${fn}" title="${t}">${ch}</button>`;
+  const _tfBig=(n,a,b)=>`<span class="tf-dnum">${n}</span><span class="tf-dgrp"><span class="tf-dwk">${a}</span><span class="tf-dmo">${b}</span></span>`;
+  const _tfDay=ds=>{ let d; try{ d=new Date(ds+'T12:00:00'); if(isNaN(d)) d=new Date(); }catch(_){ d=new Date(); } return [d.getDate(), d.toLocaleDateString('en-GB',{weekday:'long'}), d.toLocaleDateString('en-GB',{month:'short',year:'numeric'})]; };
+  let tfLeft='';
+  if(_vehTab==='matrix'){ const _m=_vehMonth.split('-').map(Number); const _ml=new Date(_m[0],_m[1]-1,1).toLocaleDateString('th-TH',{month:'long',year:'numeric'});
+    tfLeft=_tfArw('vehMonthShift(-1)','เดือนก่อนหน้า','&lsaquo;')+_tfBig(_m[1],esc(_ml),'ตารางเดือน')+_tfArw('vehMonthShift(1)','เดือนถัดไป','&rsaquo;'); }
+  else if(_vehTab==='daily'){ const _d=_tfDay(_vehDate); tfLeft=_tfArw('vehSetVehDate(-1)','วันก่อนหน้า','&lsaquo;')+_tfBig(_d[0],_d[1],esc(_d[2]))+_tfArw('vehSetVehDate(1)','วันถัดไป','&rsaquo;'); }
+  else if(_vehTab==='registry'){ tfLeft=_tfBig(nTotalV,'ทะเบียนรถ','Vehicles'+(nTotalV>nActiveV?(' · '+(nTotalV-nActiveV)+' inactive'):'')); }
+  else { const _d=_tfDay(_vt); tfLeft=_tfBig(_d[0],_d[1],esc(_d[2])+' · Today'); }
+  const _tfTab=(k,lbl)=>`<button class="tf-tab vw${_vehTab===k?' on':''}" onclick="vehSetTab('${k}')">${lbl}</button>`;
+  const _mxHead=`<div class="tf-chrome">
+    <div class="tf-top">
+      <span class="tf-dbar">${tfLeft}</span>
+      <span class="tf-mid"><span class="tf-brand">LOVE ANDAMAN</span><span class="tf-page">TRANSFER FLEET</span></span>
+      <span class="tf-chips">
+        <span class="tf-chip">รถ <b>${nActiveV}</b> คัน <em>${nRNv?('RN '+nRNv):('PK '+nPKv+' · KL '+nKLv)}</em></span>
+        <span class="tf-chip g">พร้อม <b>${nAvailV}</b></span>
+        ${nMaintV>0?`<button class="tf-chip y" onclick="vehSetTab('status')" title="ดูรถซ่อม/หยุด">ซ่อม/หยุด <b>${nMaintV}</b>${_firstMaint?(' · '+esc(_firstMaint.name||'')):''} &rsaquo;</button>`:''}
+        <span class="tf-chip">ที่นั่ง <b>${cap}</b></span>
+      </span>
+    </div>
+    <div class="tf-flt">
+      <span class="tf-fl">มุมมอง</span>${_tfTab('status','สถานะ')}${_tfTab('matrix','ตารางเดือน')}${_tfTab('registry','ทะเบียน')}${_tfTab('daily','รายวัน')}
+      ${(typeof laFleetScopeSeg==='function')?('<span class="tf-dv"></span>'+laFleetScopeSeg('renderVehicles')):''}
+      ${tfFilters}
+      <span class="tf-gap"></span><button class="tf-add" onclick="vehSetTab('registry');vehFormOpen()">+ เพิ่มรถ</button>
+    </div>
+  </div>`;
   /* §vehMxHead2 · เจ้าของ: "ปรับ header ให้เหมือนกับของตารางเดือนเลย" · ทุกแท็บใช้หัวแถวเดียว · vehHeader เดิมไม่วาดแล้ว */
   /* §vehMxKeep (2026-11-29) · ผู้ใช้: "Transfer fleet ตารางเดือน กดเลือกแล้วเด้งขึ้นบน"
      ตารางเดือนเลื่อนในกล่องของตัวเอง (#veh-matrix-scroll) · วาดใหม่ทั้งหน้าทุกครั้งที่กดเลือกวัน/ยุบกลุ่ม/ข้อมูลรถโหลดเสร็จ
@@ -32509,7 +32608,7 @@ function renderVehicles(){
   const _kOld=document.getElementById('veh-matrix-scroll');
   const _keep=_kOld?{t:_kOld.scrollTop,l:_kOld.scrollLeft,m:_kOld.getAttribute('data-m')}:null;
   const _kOther=(_vehTab!=='matrix'&&typeof _laScrollSnap==='function')?_laScrollSnap():null;
-  host.innerHTML=`${vehMatrixCSS()}<div style="padding:2px 26px 14px;font-family:'DM Sans',sans-serif">${_mxHead}${body}</div>`;
+  host.innerHTML=`${vehMatrixCSS()}${tfCss}<div id="tf-wrap">${_mxHead}${body}</div>`;
   const _kNew=document.getElementById('veh-matrix-scroll');
   if(_kNew){ _kNew.setAttribute('data-m',_vehMonth); if(_keep){ _kNew.scrollTop=_keep.t; if(_keep.m===_vehMonth) _kNew.scrollLeft=_keep.l; } }
   else if(_kOther && typeof _laScrollBack==='function') _laScrollBack(_kOther);
