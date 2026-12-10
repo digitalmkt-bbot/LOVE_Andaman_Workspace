@@ -291,7 +291,11 @@
     // Moved-out bookings (server moved_rows, legacy §tsStrand): appended faded, in the same pier/route/VAT scope.
     var nUp = R.mv.filter(function(r){ return r.mvUp; }).length;   // §strandUpgrade
     var nMoved = R.movedListed ? R.mv.length - nUp : n(S.moved_trips);
+    /* §tsUpHide (2026-12-10) · owner: "อันนี้ไม่ต้องโชว์ไหม เพราะในหน้า manifest ก็มีอยู่แล้วว่าอัปเกรด" · a route upgrade has nothing to decide
+       here (no penalty, its money went with it) and the new route's Manifest already shows "⤴ Upgrade จาก …". Only date moves are listed;
+       upgrades stay as the "อัปเกรดไปแล้ว N" count in the header. */
     R.mv.forEach(function(r){
+      if(r.mvUp) return;
       body += '<tr class="ts-moved" data-ops-ts-moved="' + e(r.id) + '">'
         + '<td><span class="ts-vch">' + e(r.voucher) + '</span></td>'
         + '<td>' + agChip(r.b) + '</td>'
@@ -309,7 +313,7 @@
     return '<div class="ts-sec ts-s02"><div class="ts-sech"><div>'
       + '<div class="ts-sect"><span class="ts-sn">02</span>ตัดสินค่าปรับ &middot; ยกเลิก / เลื่อนวัน'
         + (nMoved ? '<span class="ts-chip p" style="margin-left:9px;vertical-align:middle" title="ทั้งวัน">เลื่อนวันไปแล้ว ' + nMoved + '</span>' : '')
-        + (nUp ? '<span class="ts-chip p" style="margin-left:6px;vertical-align:middle" title="ย้ายไปเส้นทางอื่นวันเดียวกัน">อัปเกรดไปแล้ว ' + nUp + '</span>' : '') + '</div>'
+        + (nUp ? '<span class="ts-chip p" style="margin-left:6px;vertical-align:middle" title="ย้ายไปเส้นทางอื่นวันเดียวกัน · ดูรายชื่อได้ที่ Manifest ของเส้นทางใหม่ (⤴ Upgrade จาก …)">อัปเกรดไปแล้ว ' + nUp + '</span>' : '') + '</div>'
       + '<div class="ts-secd">เคสที่คนไม่ครบต้องตัดสินก่อนปิดวัน — เก็บเต็ม · เก็บบางส่วน · ไม่ชาร์จ · เลื่อนวัน</div></div>'
       + '<div class="ts-noprint s5-hd">'
         + (F.cases ? '<span class="ts-scr s5-cnt ' + (F.pend ? 'warn' : 'ok') + '" data-ts02="pend">รอตัดสิน ' + F.pend + '</span>'

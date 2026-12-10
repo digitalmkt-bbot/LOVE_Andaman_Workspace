@@ -65,7 +65,9 @@ test('an upgraded booking appears once on its current route, never on its old ro
     const expected = state._tsRoute === 'r_pw' || state._tsOnlyIssue ? 0 : 1;
     assert.equal((s04.match(/data-ops-ts-man="b3"/g) || []).length, expected);
     assert.doesNotMatch(s04, /ts-mvrow|อัปเกรดไปแล้ว|ยอดเงินไปอยู่กับเส้นทางใหม่แล้ว/);
-    if (state._tsRoute !== 'r_tl') assert.match(section(h.host.innerHTML, '02'), /data-ops-ts-moved="b3"/, 'history is retained separately');
+    // §tsUpHide · an upgrade is not listed as a row on its old route's section 02 (the new route's Manifest shows it); only the count stays
+    assert.doesNotMatch(section(h.host.innerHTML, '02'), /data-ops-ts-moved="b3"/);
+    if (state._tsRoute === 'r_pw') assert.match(section(h.host.innerHTML, '02'), /อัปเกรดไปแล้ว 1</, 'the count stays on the old route');
   }
 });
 
@@ -105,10 +107,9 @@ test('a route upgrade reads "อัปเกรดไป <route>", not เลื
   const s02 = section(h.host.innerHTML, '02');
   assert.match(s02, /เลื่อนวันไปแล้ว 2</);
   assert.match(s02, /อัปเกรดไปแล้ว 1</);
-  const r = movedRows02(h.host.innerHTML).find((x) => x.startsWith('u1'));
-  assert.match(r, /&#8679; อัปเกรด 2/);
-  assert.match(r, /อัปเกรดไป Route r_tl · 11 ต\.ค\. 21:06/);
-  assert.doesNotMatch(r, /เลื่อน/);
-  assert.match(r, /ยอดเงินไปอยู่กับเส้นทางใหม่แล้ว/);
-  assert.match(r, /ts-chip p">อัปเกรดแล้ว/);
+  // §tsUpHide (2026-12-10) · the upgrade is only counted; its row is not drawn (the new route's Manifest shows "⤴ Upgrade จาก …")
+  const rows = movedRows02(h.host.innerHTML);
+  assert.equal(rows.length, 2, 'the two date moves stay listed');
+  assert.equal(rows.find((x) => x.startsWith('u1')), undefined);
+  assert.doesNotMatch(s02, /ยอดเงินไปอยู่กับเส้นทางใหม่แล้ว/);
 });
