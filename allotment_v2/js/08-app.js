@@ -54285,6 +54285,18 @@ function _docCheckCalHTML(e){
 function docCheckSetFilter(f){ _docCheck.filter=f; renderDocCheck(); }
 function docCheckOpen(bkId){ _docCheck.openId=bkId; renderDocCheck(); }
 function docCheckClose(){ _docCheck.openId=null; renderDocCheck(); }
+/* §dcEditBk (2026-12-10) · owner: "ถ้าเราเจอจุดที่ไม่ตรง สามารถดึงไปที่ VC ตัวนั้นแล้วแก้ไขเลยได้ไหม"
+   ปุ่ม "แก้ไข Booking" บนหัวหน้าต่างตรวจ · ไปหน้า Booking แล้วเปิดฟอร์มแก้ไขของใบนี้ด้วยทางเดียวกับปุ่ม Edit ในหน้ารายละเอียด (bookingV2EditBooking)
+   ไม่ล้าง openId · กลับมาหน้า Document Check หน้าต่างของใบเดิมจะเปิดรอให้ตรวจต่อ */
+function docCheckEditBk(bkId){
+  var go=function(){
+    try{ if(typeof laOpenBooking==='function') laOpenBooking({}); }catch(e){ console.warn('[docCheckEditBk] open booking page failed', e); }
+    if(typeof bookingV2EditBooking==='function') bookingV2EditBooking(bkId);
+  };
+  var O=window.laOps, L=O&&O.locks;
+  if(O && O.enabled && O.enabled() && L && L.ensureReady && L.isReady && !L.isReady()){ L.ensureReady().then(go, function(e){ if(O.fail) O.fail('Seat locks did not load', e); }); return; }
+  go();
+}
 function docCheckToggleItem(bkId,k){ if(typeof window.laGuardEdit==='function' && !window.laGuardEdit('operations')) return; const bk=SB_BOOKINGS.find(b=>b.id===bkId); if(!bk) return; bk.docCheck=bk.docCheck||{status:'pending',items:{}}; bk.docCheck.items=bk.docCheck.items||{}; bk.docCheck.items[k]=!bk.docCheck.items[k]; _docCheckPersist(); renderDocCheck(); }
 function docCheckSetStatus(bkId,status){ if(typeof window.laGuardEdit==='function' && !window.laGuardEdit('operations')) return; const bk=SB_BOOKINGS.find(b=>b.id===bkId); if(!bk) return; bk.docCheck=bk.docCheck||{items:{}}; bk.docCheck.status=status; bk.docCheck.by=(typeof laBy==='function'?laBy():'') ; bk.docCheck.at=new Date().toISOString(); _docCheckPersist(); if(typeof bookingV2AddHistory==='function') bookingV2AddHistory(bk,'edit','Document check · '+(status==='verified'?'✅ verified':status==='issue'?'⚠ issue':status)+((bk.docCheck.note)?(' · '+bk.docCheck.note):''),'DocCheck'); renderDocCheck(); }
 function docCheckSetNote(bkId,val){ const bk=SB_BOOKINGS.find(b=>b.id===bkId); if(!bk) return; bk.docCheck=bk.docCheck||{items:{}}; bk.docCheck.note=val; _docCheckPersist(); }   // no re-render (keep focus)
@@ -55263,6 +55275,7 @@ function _docCheckDrawer(bkId, e, rName){
     +'#doccheck-host .dcd-hp .bar i{display:block;height:100%;border-radius:3px;background:#00BCDF;transition:width .2s}'
     +'#doccheck-host .dcd-nav{margin-left:auto;display:flex;align-items:center;gap:8px;padding:0 16px}'
     +'#doccheck-host .dcd-nb{background:#fff;border:1px solid #DFE3E9;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;color:#000F4C;cursor:pointer}'
+    +'#doccheck-host .dcd-nb.ed{background:#000F4C;border-color:#000F4C;color:#fff;margin-right:6px;white-space:nowrap}'   /* §dcEditBk */
     +'#doccheck-host .dcd-nb:hover:not(:disabled){background:#EEF1F6}'
     +'#doccheck-host .dcd-nb:disabled{color:#C3C8D3;cursor:default}'
     +'#doccheck-host .dcd-nb.x{width:32px;height:32px;padding:0;font-size:13px;margin-left:4px;background:#000F4C;color:#fff;border-color:#000F4C}'
@@ -55386,6 +55399,7 @@ function _docCheckDrawer(bkId, e, rName){
       <div class="dcd-hs"><span class="k">Customer</span><span class="v">${e(b.leadPax||'-')}</span></div>
       <div class="dcd-hs dcd-hp"><span class="t"><b>${nTick}/${nAll}</b> ช่องที่ติ๊กแล้ว</span><span class="bar"><i style="width:${Math.round(nTick*100/(nAll||1))}%"></i></span></div>
       <div class="dcd-nav">
+        ${(b.schemaVer===2 && !['cancelled','rejected'].includes(b.status))?`<button class="dcd-nb ed" onclick="docCheckEditBk('${bkId}')" title="ปิดหน้าต่างนี้แล้วเปิดหน้าแก้ไข booking ใบนี้ · แก้เสร็จกลับมาหน้า Document Check จะเปิดใบเดิมให้ตรวจต่อ">&#9998; แก้ไข Booking</button>`:''}
         <button class="dcd-nb" onclick="docCheckNav(-1)" ${_hasP?'':'disabled'} title="ก่อนหน้า">&lsaquo; ก่อนหน้า</button>
         <span class="dcd-nn"><b>${_idx+1}</b> / ${_ids.length}</span>
         <button class="dcd-nb" onclick="docCheckNav(1)" ${_hasN?'':'disabled'} title="ถัดไป">ถัดไป &rsaquo;</button>
