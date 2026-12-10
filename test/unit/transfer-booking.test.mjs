@@ -12,6 +12,7 @@ function load(){
     bookingV2Render(){},bookingV2RenderKeep(){},confirm:()=>true,
     bookingV2NewTrip:()=>({routeId:'',date:'2026-12-12',pax:{ad_fr:0},zone:'PK'}),
     bookingV2PaxAllTot:p=>Object.values(p||{}).reduce((s,n)=>s+(+n||0),0),
+    document:{getElementById:()=>null,activeElement:null},
   };
   ctx.window=ctx;vm.createContext(ctx);vm.runInContext(source,ctx);return ctx;
 }
