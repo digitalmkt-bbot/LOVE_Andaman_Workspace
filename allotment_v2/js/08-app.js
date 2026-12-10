@@ -38277,8 +38277,10 @@ function ctSnowCSS(){
     + '@media (max-width:1100px){' + V + '.ct-twrap{grid-template-columns:1fr}' + V + '.ct-tnav{position:static;flex-direction:row;flex-wrap:wrap}' + V + '.ct-tnb{width:auto}}'
     /* ── §ctSnow3 · ปรับ/ปิด รายแผน: คอลัมน์แคบลง หัวคอลัมน์แบบการ์ดแผน แถวหมวดฟ้าอ่อน ── */
     + V + '.ct-otbl th.ct-stick{width:230px}'
-    + V + '.ct-sheet .ct-otbl thead th.ct-pcol{background:#fff !important;box-shadow:inset 0 4px 0 var(--pc,#B8C0CF);padding:9px 8px 8px;border-left:1px solid #E3E8EF}'
-    + V + '.ct-sheet .ct-otbl thead th.ct-pcol.on{background:#EEF6FB !important}'
+    + V + '.ct-sheet .ct-otbl thead th.ct-pcol{background:color-mix(in srgb,var(--pc,#B8C0CF) 15%,#fff) !important;box-shadow:inset 0 5px 0 var(--pc,#B8C0CF);padding:10px 8px 8px;border-left:1px solid #E3E8EF}'
+    + V + '.ct-sheet .ct-otbl thead th.ct-pcol.on{background:color-mix(in srgb,var(--pc,#B8C0CF) 26%,#fff) !important}'
+    + V + '.ct-otbl:not(.one) .ct-ppier{color:color-mix(in srgb,var(--pcp,#7A8094) 70%,#000F4C)}'
+    + V + '.ct-otbl:not(.one) tr.ct-totrow td.ct-tot{box-shadow:inset 0 -4px 0 var(--pc,transparent)}'
     + V + '.ct-ppier{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7A8094;text-align:center;margin-bottom:2px}'
     + V + '.ct-pnm{font-size:12.5px;font-weight:800;color:#000F4C;text-transform:none;letter-spacing:0}' + V + '.ct-pdot{display:none}'
     + V + '.ct-phd{min-height:0}' + V + '.ct-psub{font-size:10.5px;color:#7A8094}'
@@ -38295,7 +38297,7 @@ function ctSnowCSS(){
     + V + '.ct-otbl.one{min-width:0}' + V + '.ct-otbl.one th.ct-stick{width:300px}'
     + V + '.ct-sheet .ct-otbl.one thead th.ct-pcol{text-align:left;padding:10px 16px}'
     + V + '.ct-otbl.one .ct-phd{display:flex;flex-direction:row;align-items:center;gap:6px 16px;flex-wrap:wrap}'
-    + V + '.ct-otbl.one .ct-ppier{margin:0;padding:2px 9px;border-radius:8px;background:var(--pc,#B8C0CF);color:#fff;letter-spacing:.08em}'
+    + V + '.ct-otbl.one .ct-ppier{margin:0;padding:2px 9px;border-radius:8px;background:var(--pcp,#8A93A6);color:#fff;letter-spacing:.08em}'
     + V + '.ct-otbl.one .ct-pnm{font-size:15px}' + V + '.ct-otbl.one .ct-pfoot{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin-left:auto}'
     + V + '.ct-otbl.one .ct-pbe{margin:0}' + V + '.ct-otbl.one .ct-paxbar{margin:0}'
     + V + '.ct-otbl.one td{padding-left:16px !important;padding-right:16px !important}'
@@ -40494,7 +40496,7 @@ function ctV2OvrTot(P, G, T){
     G.forEach(function(g){ if(!ctGrpCfg(pl, g).off) on[g] = 1; });
     ctCalc(pl, { eng:pl.eng, boats:Math.max(1, +pl.boats || 1), fuel:+pl.fuel || 0, pax:pax, paxTH:th2, paxFR:pax - th2, paxCh:ctChdAt(pl, pax) }, T)
       .rows.forEach(function(r){ if(on[r.g]) tot += r.amt; });
-    return '<td class="ct-gtd ct-tot" data-col="' + _pi + '"><b>' + ctB(tot) + '</b><span class="ct-u">' + pax + ' คน · ' + ctB(Math.round(tot / pax)) + '/หัว</span></td>';
+    return '<td class="ct-gtd ct-tot" style="--pc:' + ((ctPlanPier(pl) === null) ? '#B8C0CF' : ctE(ctPlanCol(pl))) + '" data-col="' + _pi + '"><b>' + ctB(tot) + '</b><span class="ct-u">' + pax + ' คน · ' + ctB(Math.round(tot / pax)) + '/หัว</span></td>';
   }).join('');
   return '<tr class="ct-totrow"><td class="ct-stick ct-tot">รวมต่อทริป<span class="ct-u" style="display:block;font-weight:500;font-size:11.5px">ก่อนหักภาษีซื้อคืน</span></td>' + cells + '</tr>';
 }
@@ -40524,14 +40526,17 @@ function ctOvrHtml(){
         var be = ctBreakEven(p, cap, T);
         var on = (p.id === _ct.pid);
         var _pk = ctPlanPier(p), _ci = CT_PIER_CI[_pk];
-        var pc = _ci ? _ci.bg : '#B8C0CF';       /* §ctSnow3 · แถบบนหัวคอลัมน์ = สีท่า (เดิมไล่สีรุ้งตามลำดับ) */
+        /* §ctOvrCol (2026-12-10) · owner: "ในตารางรายละเอียด ใส่สีในโปรแกรมให้หน่อย" · หัวคอลัมน์ = สีประจำโปรแกรม (สีเส้นทางที่แผนผูกอยู่ ชุดเดียวกับแถบสีในรายการแผน)
+           แผนที่ยังไม่ผูกเส้นทาง = เทา · ป้ายชื่อท่ายังเป็นสี CI ของท่า */
+        var pc = (_pk === null) ? '#B8C0CF' : ctPlanCol(p);
+        var pcp = _ci ? _ci.bg : '#8A93A6';
         var pb = '#fff';
         /* §ctHdAlign · ห่อเนื้อในหัวคอลัมน์เป็นกล่องเดียว เพื่อจัดให้ชิดล่าง
            ชื่อทริปยาวไม่เท่ากัน (วัดจริง 20px ถึง 98px = 1 ถึง 5 บรรทัด)
            ของเดิมไล่จากบนลงมา บรรทัดสเปค/คุ้มทุน/ช่องกรอกคนจึงเลื่อนตามชื่อ
            คลาดเคลื่อนกันสูงสุด 78px อ่านเทียบข้ามคอลัมน์ไม่ได้
            แก้โดยให้ชื่อยืดขึ้นข้างบน ส่วนที่เหลือเกาะพื้นล่างเสมอ — ไม่ต้องตัดชื่อทิ้ง */
-        return '<th class="ct-pcol' + (on ? ' on' : '') + '" style="--pc:' + pc + ';--pcbg:' + pb + '" data-col="' + _i + '">'
+        return '<th class="ct-pcol' + (on ? ' on' : '') + '" style="--pc:' + pc + ';--pcbg:' + pb + ';--pcp:' + pcp + '" data-col="' + _i + '">'
           + '<div class="ct-phd">'
           + '<div class="ct-ppier">' + ctE(_pk === null ? 'ยังไม่ผูกเส้นทาง' : ctPierName(_pk)) + '</div>'
           + '<div class="ct-pnm" title="' + ctE(p.name) + '"><i class="ct-pdot"></i>' + ctE(p.name) + '</div>'
