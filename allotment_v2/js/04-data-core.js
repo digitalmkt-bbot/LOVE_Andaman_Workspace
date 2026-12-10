@@ -6466,7 +6466,7 @@ var DA_DOW_TH=['อา','จ','อ','พ','พฤ','ศ','ส'];
 function daPiersOf(groups){ var all=['tublamu','panwa'].concat(Object.keys((groups&&groups.ranong)||{}).length?['ranong']:[]); var my=(typeof laMyPier==='function')?laMyPier():''; return my?all.filter(function(p){ return p===my; }):all; }   /* §pierScope */
 function daRowsOf(groups,pier){ return _daSortRows(Object.values((groups&&groups[pier])||{})); }
 function daFree(g){ return Math.max(0,(g.allot||0)-(g.booked||0)); }
-function daTier(g){ var free=daFree(g), pct=g.allot>0?Math.round(g.booked/g.allot*100):0; return (free<=0||pct>=100)?'full':freeClass(pct); }
+function daTier(g){ var free=daFree(g), pct=g.allot>0?Math.round(g.booked/g.allot*100):0; if(free<=0||pct>=100) return 'full'; var c=freeClass(pct); return c==='full'?'near':c; }   /* §daNear (2026-12-10) · owner เลือก "โชว์เลขจริง สีแดง": ยังเหลือที่ = ไม่ขึ้นเต็ม (เดิม ≥95% ขึ้นเต็ม ขณะที่ข้อความ LINE บอก 1 Seats) */
 function daDayTotals(ds){
   var groups=buildDAGroups(ds), free=0, cap=0, n=0;
   daPiersOf(groups).forEach(function(p){ daRowsOf(groups,p).forEach(function(g){ free+=daFree(g); cap+=(g.allot||0); n++; }); });
@@ -6640,13 +6640,13 @@ function daCss(){
   +W+'.da-row .nm small{font-size:10.5px;color:#7A8094;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
   +W+'.da-tg{font-size:9.5px;padding:1px 6px;border-radius:5px;font-weight:700;margin-left:5px;vertical-align:1px}'
   +W+'.da-st{font-size:10.5px;font-weight:800;border-radius:999px;padding:3px 6px;text-align:center;white-space:nowrap}'
-  +W+'.da-st.ok{background:#E4F3EC;color:#0F6E56}'+W+'.da-st.warn{background:#FAEEDA;color:#854F0B}'+W+'.da-st.full{background:#FBE3E0;color:#A32D2D}'
+  +W+'.da-st.ok{background:#E4F3EC;color:#0F6E56}'+W+'.da-st.warn{background:#FAEEDA;color:#854F0B}'+W+'.da-st.full,'+W+'.da-st.near{background:#FBE3E0;color:#A32D2D}'
   +W+'.da-bc{display:flex;flex-direction:column;gap:3px;min-width:0}'
   +W+'.da-bar{height:7px;border-radius:4px;background:#EDF0F4;position:relative;overflow:hidden}'
   +W+'.da-bar i{position:absolute;left:0;top:0;bottom:0;background:#8FB4E3;border-radius:4px}'+W+'.da-bar i.lk{background:#F3B7B2;border-radius:0}'
   +W+'.da-lf{font-size:10.5px;color:#7A8094;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
   +W+'.da-n{text-align:right;white-space:nowrap}'+W+'.da-n b{font-size:20px;font-weight:800;color:#000F4C;letter-spacing:-.5px;font-variant-numeric:tabular-nums}'+W+'.da-n small{font-size:11px;color:#8d8880;font-weight:700}'
-  +W+'.da-n.warn b{color:#B45309}'+W+'.da-n.full b{color:#A32D2D;font-size:15px}'
+  +W+'.da-n.warn b{color:#B45309}'+W+'.da-n.full b{color:#A32D2D;font-size:15px}'+W+'.da-n.near b{color:#A32D2D}'
   +W+'.da-ed{width:26px;height:26px;border-radius:8px;border:1px solid #DFE3E9;display:flex;align-items:center;justify-content:center;font-size:12px;color:#7A8094;background:#fff;cursor:pointer}'+W+'.da-ed:hover{background:#EEF1F6;color:#000F4C}'
   +W+'.da-foot{padding:8px 14px;border-top:1px solid #EDF0F4;background:#FAFBFC;font-size:10.5px;color:#7A8094;line-height:1.5;flex:none}'
   +W+'.da-empty{padding:34px 14px;text-align:center;color:#8a8a82;font-size:12.5px}'
@@ -6659,7 +6659,7 @@ function daCss(){
   +W+'.da-wk td.on{background:#F3F6FB}'
   +W+'.da-wk tr.ph td{padding:7px 12px;font-size:11px;font-weight:800;letter-spacing:.08em;text-align:left;border:none}'
   +W+'.da-c{display:inline-block;min-width:42px;border-radius:7px;padding:3px 6px;font-weight:800;cursor:pointer;font-variant-numeric:tabular-nums}'
-  +W+'.da-c.ok{background:#E4F3EC;color:#0F6E56}'+W+'.da-c.warn{background:#FAEEDA;color:#854F0B}'+W+'.da-c.full{background:#FBE3E0;color:#A32D2D}'+W+'.da-c.x{background:#F1F3F7;color:#9AA3B8;cursor:default}'+W+'.da-c.t{background:#EEF1F6;color:#000F4C;cursor:default}'
+  +W+'.da-c.ok{background:#E4F3EC;color:#0F6E56}'+W+'.da-c.warn{background:#FAEEDA;color:#854F0B}'+W+'.da-c.full,'+W+'.da-c.near{background:#FBE3E0;color:#A32D2D}'+W+'.da-c.x{background:#F1F3F7;color:#9AA3B8;cursor:default}'+W+'.da-c.t{background:#EEF1F6;color:#000F4C;cursor:default}'
   /* ฝั่งข้อความ LINE */
   +W+'.da-chat{background:#8CABC9;padding:12px 14px;overflow-y:auto;min-height:160px;flex:1 1 auto}'
   +W+'.da-bub{background:#fff;border-radius:4px 16px 16px 16px;padding:10px 13px;max-width:320px;font-size:12.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 1px rgba(0,0,0,.08);cursor:text;user-select:all}'
@@ -6696,7 +6696,7 @@ function renderDA(){
   var piers=daPiersOf(groups);
   /* ตัวเลขของวันที่เลือก (ตามท่าที่กรอง) */
   var nFull=0, nLow=0, nProg=0, fSum=0, cSum=0, boatsAll={};
-  piers.forEach(function(p){ if(_daPier!=='all'&&_daPier!==p) return; daRowsOf(groups,p).forEach(function(g){ var t=daTier(g); nProg++; fSum+=daFree(g); cSum+=(g.allot||0); if(t==='full') nFull++; else if(t==='warn') nLow++; (g.boats||[]).forEach(function(b){ boatsAll[b]=1; }); }); });
+  piers.forEach(function(p){ if(_daPier!=='all'&&_daPier!==p) return; daRowsOf(groups,p).forEach(function(g){ var t=daTier(g); nProg++; fSum+=daFree(g); cSum+=(g.allot||0); if(t==='full') nFull++; else if(t==='warn'||t==='near') nLow++; (g.boats||[]).forEach(function(b){ boatsAll[b]=1; }); }); });
   var dd=daDate, wk=dd.toLocaleDateString('en-GB',{weekday:'long'}), mo=dd.toLocaleDateString('en-GB',{month:'short',year:'numeric'});
   var top='<div class="da-top">'
     +'<span class="da-dbar"><button class="da-arw" onclick="changeDA(-1)" title="วันก่อนหน้า">&lsaquo;</button><span class="da-dnum">'+dd.getDate()+'</span>'
@@ -6730,7 +6730,7 @@ function renderDA(){
     rows.forEach(function(g){
       var r=g.r, free=daFree(g), pct=g.allot>0?Math.round(g.booked/g.allot*100):0, tier=daTier(g), lk=g.locked||0;
       var sold=Math.max(0,(g.booked||0)-lk), soldPct=g.allot>0?Math.min(100,Math.round(sold/g.allot*100)):0, lkPct=g.allot>0?Math.min(100-soldPct,Math.round(lk/g.allot*100)):0;
-      var stTxt=tier==='full'?'เต็ม':(tier==='warn'?'เหลือน้อย':'ว่าง');
+      var stTxt=tier==='full'?'เต็ม':(tier==='near'?'เกือบเต็ม':(tier==='warn'?'เหลือน้อย':'ว่าง'));
       var time=String((r.times||[])[0]||'').trim();
       var sub=[time?('เรือออก '+time):'', (g.boats||[]).join(' + ')+((g.boats||[]).length?' · '+(g.boats||[]).length+' ลำ':'')].filter(Boolean).join(' · ');
       var tags=(g.type==='early'?'<span class="da-tg" style="background:#fff7d6;color:#7a5500">Early</span>':'')+(lk>0?'<span class="da-tg" title="กันไว้ให้เอเจ้น '+lk+' ที่ · ดูใน Seat Locks" style="background:#FBEAE6;color:#C0392B">&#128274; '+lk+'</span>':'');
