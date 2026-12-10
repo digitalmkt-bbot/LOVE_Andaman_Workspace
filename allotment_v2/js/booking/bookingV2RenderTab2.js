@@ -3775,10 +3775,14 @@ function bookingV2Tab2Style(){
     body.btl #view-booking .t2-mtbl tr.t2-chgap>td{height:12px!important;padding:0!important;background:var(--lybg,#F3F5F9)!important}
     .bt-tgfoot{padding:6px 12px 8px;border-top:1px solid #F2EEE9;font-size:10px;color:#948f88;text-align:center}
     /* §btTune · ไกด์ / อาหาร / เรือหางยาว · ของที่ต้องสั่งล่วงหน้า ควรเห็นตั้งแต่เปิดหน้า */
-    .bt-prep{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 10px 9px;
-      border-top:1px dashed #EAE5DE;margin-top:auto}
-    .bt-prep .l{font-size:8.5px;font-weight:800;letter-spacing:.08em;color:#a09a92;text-transform:uppercase;flex:none}
-    .bt-pc{font-size:9.5px;font-weight:700;border-radius:5px;padding:1px 7px;white-space:nowrap}
+    /* §prepSlim (2026-12-10) · owner "ปรับอันนี้ให้เล็กลงอีก เพราะทำให้บังเรือด้านหลัง"
+       แถบ PREP ติดก้นการ์ด Boats running ที่สูงคงที่ ยิ่งสูงยิ่งเบียดรายการเรือ · บรรทัดเดียว ชิปเล็ก
+       ล้นแนวนอนเลื่อนได้ (ไม่ตัดชิปทิ้ง ภาษา/แพ้อาหารต้องเห็นครบ) */
+    .bt-prep{display:flex;flex-wrap:nowrap;gap:3px;align-items:center;padding:3px 8px 4px;min-width:0;
+      border-top:1px dashed #EAE5DE;margin-top:auto;flex:none;overflow-x:auto;scrollbar-width:none}
+    .bt-prep::-webkit-scrollbar{display:none}
+    .bt-prep .l{font-size:7.5px;font-weight:800;letter-spacing:.06em;color:#a09a92;text-transform:uppercase;flex:none;margin-right:1px}
+    .bt-pc{font-size:8.5px;font-weight:700;border-radius:4px;padding:0 4px;line-height:13px;white-space:nowrap;flex:none}
     /* โหมด + ค้นหา */
     .bt-col3{display:flex;flex-direction:column;gap:9px}
     .bt-pair{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:9px;align-items:stretch;flex:none}
