@@ -32454,6 +32454,12 @@ function renderVehicles(){
     +'#vehicles-host '+W+' tr.vmx-d1>td.vmx-nm{padding:2px 8px}'+'#vehicles-host '+W+' tr.vmx-d2>td.vmx-nm{padding:2px 8px 2px 20px}'
     +'#vehicles-host '+W+' tr.vmx-ghd>td.vmx-nm{padding:7px 8px 4px}'+'#vehicles-host '+W+' tr.vmx-gsub>td.vmx-nm{padding:5px 8px 2px;border-bottom:0}'
     +'#vehicles-host '+W+' tr>td.vmx-nm::before,#vehicles-host '+W+' tr>td.vmx-nm::after,#vehicles-host '+W+' tr>td.vmx-nm>span:first-child::before{display:none}'
+    /* §vehMxLine (2026-12-10) · owner: "ต้องทำให้เห็นเป็นบรรทัดเดียวกัน ให้ชัดเจน" · เส้นแบ่งแถวลากยาวจากชื่อรถถึงช่องสุดท้าย · แถวสลับสีอ่อน · ชี้แถวไหนทั้งแถวเป็นสีฟ้า */
+    +'#vehicles-host '+W+' tr.vmx-row>td{border-bottom:1px solid #D9E0EA !important}'
+    +'#vehicles-host '+W+' tr.vmx-row>td.vmx-nm{background:#fff !important}'
+    +'#vehicles-host '+W+' tr.vmx-row.alt{background:#F5F8FC}'+'#vehicles-host '+W+' tr.vmx-row.alt>td.vmx-nm{background:#F5F8FC !important}'
+    +'#vehicles-host '+W+' tr.vmx-row:hover>td,#vehicles-host '+W+' tr.vmx-row:hover>td.vmx-nm{background:#E3F7FB !important}'
+    +'#vehicles-host '+W+' tr.vmx-row:hover>td.vmx-nm{box-shadow:inset 4px 0 0 #00BCDF}'
     +W+' .vmx-card{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid #E3E8EF;border-left:5px solid #C9C7BF;border-radius:8px;padding:2px 7px 2px 9px;min-height:24px;box-sizing:border-box}'
     +W+' .vmx-card b{font-size:12.5px;font-weight:800;color:#000F4C}'
     +W+' .vmx-card i{font-style:normal;font-size:10px;font-weight:600;color:#9AA3B5;font-variant-numeric:tabular-nums}'
@@ -32578,11 +32584,12 @@ function renderVehicles(){
       return `<th onclick="vehSumSelectDay('${ds}')" title="ดูสรุปวันนี้" style="${hCell};${isSel?'background:#000F4C':isToday?'background:#E3F7FB;border-bottom:2px solid #00BCDF':''}"><div style="font-size:9px;color:${isSel?'#9FE6F5':isToday?'#007E96':(we?'#A05A1A':'#8d8880')}">${DOW[dow]}</div><div style="font-family:'DM Mono',monospace;font-size:11px;font-weight:${isSel?700:400};color:${isSel?'#fff':isToday?'#007E96':'#4A4F63'}">${dn}</div></th>`; }).join('');
     const _wkTd=_wk?'border-left:1px solid #EEF1F5;vertical-align:middle;':'';
     /* §vehMxTight · เจ้าของ: "บีบตารางให้กระชับหน่อย" · แถวจาก ~53px เหลือ ~32px · padding ช่องเป็น 0 · ช่องสี 26×22 */
+    let _mxAlt=0;
     const rowFn=(v,gk,pk)=>{
       const cells=dates.map(ds=>`<td id="vehcell-${v.id}-${ds}" onclick="vehDayCellClick('${v.id}','${ds}')" oncontextmenu="event.preventDefault();vehDayPopup('${v.id}','${ds}')" title="คลิก = สลับโปรแกรม · คลิกขวา = รายละเอียด" style="text-align:center;padding:0;border-bottom:0.5px solid rgba(0,0,0,.04);${_wkTd}${ds===sumDay?'background:#EAF8FC':ds===todayStr?'background:#F4FBFD':''}">${_vehCellHtml(v,ds)}</td>`).join('');
       /* §vehMxTree · เจ้าของ: "รถบริษัท → Love1, Love2 · รถร่วม → GM → GM1, GM2" · เยื้องตามชั้น + เส้นต้นไม้ (CSS .vmx-d1/.vmx-d2) */
       /* §vehMxNames (2026-12-10) · owner: "เอาอันนี้ (คอลัมน์ชื่อรถ) ไปเป็นแถบซ้าย" · คอลัมน์ชื่อรถเป็นแถบซ้ายแบบการ์ดของ Van Jobs: ขีดสีประจำรถ ชื่อ ทะเบียน ที่นั่ง */
-      return `<tr class="vmx-row ${pk?'vmx-d2':'vmx-d1'}"${_vehMxHidden(gk,pk)?' style="display:none"':''}><td class="vmx-nm" style="position:sticky;left:0;white-space:nowrap;z-index:1"><span class="vmx-card" style="border-left-color:${vehColor(v.id)};${v.active?'':'opacity:.55'}" title="${esc((v.driver?('คนขับ '+v.driver+' · '):'')+(v.capacity||0)+' ที่นั่ง')}"><b>${esc(v.name||v.id)}</b>${v.plate&&v.plate!=='-'?`<i>${esc(v.plate)}</i>`:''}<em>${v.capacity||0}</em></span></td>${cells}</tr>`;
+      return `<tr class="vmx-row ${pk?'vmx-d2':'vmx-d1'}${(_mxAlt++%2)?' alt':''}"${_vehMxHidden(gk,pk)?' style="display:none"':''}><td class="vmx-nm" style="position:sticky;left:0;white-space:nowrap;z-index:1"><span class="vmx-card" style="border-left-color:${vehColor(v.id)};${v.active?'':'opacity:.55'}" title="${esc((v.driver?('คนขับ '+v.driver+' · '):'')+(v.capacity||0)+' ที่นั่ง')}"><b>${esc(v.name||v.id)}</b>${v.plate&&v.plate!=='-'?`<i>${esc(v.plate)}</i>`:''}<em>${v.capacity||0}</em></span></td>${cells}</tr>`;
     };
     const colspanN=dates.length+1;
     const _fold=(k,on)=>`<span class="vmx-cv${on?'':' op'}" title="${on?'กางทีมนี้':'ยุบทีมนี้'}">&#9656;</span>`;
