@@ -166,6 +166,44 @@ function bookingV2TransferStep(i,key,delta){
   const input=document.getElementById('bktr-'+i+'-'+key.replace(/\./g,'-'));
   if(input){input.value=next;input.classList.toggle('z',!next);}
 }
+/* §trArea · owner 2026-12-10 "location ต้องมี Pickup area ... ต้องการให้โชว์ในโซน": each journey carries a pickup area picked from the
+   same list as Normal booking (hotel side of the journey). Picking it sets the Dispatch zone; the Transfer table shows it in the Zone column.
+   Stored on the journey as transfer.area_id + transfer.area (operation-backend accepts both since the same date). */
+function bookingV2TransferAreaField(i,t){
+  const esc=bookingV2TransferEsc,kind='tr'+i;
+  return `<div class="bkv2-nb-field"><label class="bkv2-nb-label" for="bkv2-area-input-${kind}">Pickup area <em class="bktr-hint">· sets zone</em></label>`
+    +`<div class="bkv2-nb-ddwrap"><input id="bkv2-area-input-${kind}" class="bkv2-nb-input" type="text" autocomplete="off" placeholder="Type or pick an area…" value="${esc(t.transfer.area||'')}"`
+    +` oninput="bookingV2AreaDDFilter('${kind}',this.value)" onfocus="bookingV2AreaDDShow('${kind}')" onkeydown="bookingV2AreaDDKey(event,'${kind}')" onblur="bookingV2TransferAreaBlur(${i})">`
+    +`<div id="bkv2-area-dd-${kind}" class="bkv2-nb-dd"></div></div></div>`;
+}
+function bookingV2TransferAreaPick(i,label){
+  const d=_bkV2.newBooking;if(!d||d._savingTransfer)return;
+  const t=d.trips[i];if(!t)return;
+  const areas=typeof SB_PICKUP_AREAS!=='undefined'?SB_PICKUP_AREAS:[],nz=x=>String(x||'').replace(/\s+/g,' ').trim().toLowerCase();
+  const option=(typeof bookingV2AreaDDOpts==='function'?bookingV2AreaDDOpts('tr'+i):[]).find(o=>nz(o.label)===nz(label)||nz(o.name)===nz(label));
+  const area=option?areas.find(a=>a.id===option.id):null;
+  const input=document.getElementById('bkv2-area-input-tr'+i);
+  if(!area){
+    if(!nz(label)){delete t.transfer.area_id;delete t.transfer.area;}
+    if(input)input.value=t.transfer.area||'';
+  }else{
+    t.transfer.area_id=area.id;t.transfer.area=area.name;
+    if(input)input.value=area.name;
+    if(area.zone&&area.zone!=='NoTransfer'&&area.zone!=='NT'&&LA_PICKUP_ZONES.includes(area.zone)){
+      t.zone=area.zone;
+      const zone=document.getElementById('bktr-'+i+'-zone');if(zone)zone.value=area.zone;
+    }
+  }
+  bookingV2TransferRefreshSide();
+}
+function bookingV2TransferAreaBlur(i){
+  /* deferred so a click on a list row (mousedown) wins */
+  setTimeout(()=>{
+    const input=document.getElementById('bkv2-area-input-tr'+i),t=_bkV2.newBooking?.trips?.[i];
+    if(!input||!t||document.activeElement===input)return;
+    if(String(input.value||'').trim()!==String(t.transfer.area||''))bookingV2TransferAreaPick(i,input.value);
+  },180);
+}
 function bookingV2TransferChecks(d){
   const s=v=>String(v==null?'':v).trim(),list=[];
   list.push({ok:!!d.agentId,block:true,t:'Choose an agent'});
@@ -174,7 +212,7 @@ function bookingV2TransferChecks(d){
     list.push({ok:!!t.routeId,block:true,t:j+'Choose a transfer programme'});
     list.push({ok:!!t.date&&!!s(t.pickupTime),block:true,t:j+'Set the date and pickup time'});
     list.push({ok:!!s(tr.pickup)&&!!s(tr.dropoff),block:true,t:j+'Enter pickup and drop-off'});
-    list.push({ok:bookingV2PaxAllTot(t.pax)>0,block:false,t:j+'Add the number of passengers'});
+    list.push({ok:bookingV2PaxAllTot(t.pax)>0,block:true,t:j+'Add at least 1 passenger'});
   });
   list.push({ok:!!s(d.leadPax),block:true,t:'Enter the lead guest name'});
   list.push({ok:!!s(d.leadPhone),block:true,t:'Enter the lead guest phone'});
@@ -195,6 +233,7 @@ function bookingV2TransferReviewHtml(d){
           const pax=[ad?ad+' AD':'',chd?chd+' CHD':'',inf?inf+' INF':''].filter(Boolean).join(' · ');
           return `<div class="bktr-rv-j"><div class="bktr-rv-jh"><span>Journey ${i+1}</span><em>${esc(day(t.date))}${s(t.pickupTime)?' · '+esc(t.pickupTime):''}</em></div>
             <div class="bktr-rv-p">${route?esc(route.name):'<i>No programme yet</i>'}</div>
+            ${s(tr.area)?`<div class="bktr-rv-z">${esc(laZoneLabel(t.zone||'PK'))} · ${esc(tr.area)}</div>`:''}
             <div class="bktr-rv-w">${s(tr.pickup)?esc(tr.pickup):'<i>pickup</i>'} &rarr; ${s(tr.dropoff)?esc(tr.dropoff):'<i>drop-off</i>'}</div>
             <div class="bktr-rv-x">${pax||'<i>0 passengers</i>'}${Number(tr.luggage)?' · '+esc(tr.luggage)+' bags':''}${Number(tr.child_seats)?' · '+esc(tr.child_seats)+' child seats':''}</div></div>`;
         }).join('')}
@@ -297,9 +336,10 @@ function bookingV2TransferForm(d){
         ${bookingV2TransferStepField(i,'Bags','transfer.luggage',t.transfer.luggage)}
         ${bookingV2TransferStepField(i,'Child seats','transfer.child_seats',t.transfer.child_seats)}`,'bktr-five')}
       ${sub('Pickup and drop-off',`
+        ${bookingV2TransferAreaField(i,t)}
         ${tripField(i,'Pickup location / address *','transfer.pickup',t.transfer.pickup)}
         ${tripField(i,'Drop-off location / address *','transfer.dropoff',t.transfer.dropoff)}
-        ${tripField(i,'Meeting point / map link','transfer.meeting_point',t.transfer.meeting_point)}`,'bktr-wide')}
+        ${tripField(i,'Meeting point / map link','transfer.meeting_point',t.transfer.meeting_point)}`,'bktr-where')}
       ${sub('For the driver',tripField(i,'Driver instructions','transfer.notes',t.transfer.notes),'bktr-one')}
       <div class="bktr-foot"><span class="meta">Vehicle and driver are assigned by dispatch after saving.</span>
         ${i===d.trips.length-1?'<button type="button" class="bkv2-nb-btn bktr-add" onclick="bookingV2TransferAddReturn()">+ Return / another journey (reverse locations)</button>':''}</div>
@@ -524,7 +564,7 @@ function bookingV2TransferTripGroup(date,rid,rows,{vanMode,rcMode,agencyTh,zoneT
           ${td(esc(agent?.name||bk.agentName),'t2-ag')}${td(`<span class="t2-lead">${esc(b.lead_pax)}</span><div class="meta">${esc(t.transfer?.service)} · ${esc(b.status)}</div>`,'t2-cu')}
           ${['ad','chd','inf','foc'].map(k=>td(String(px(r,k)),'t2-c t2-mono')).join('')}
           ${td(esc(t.pickup_text||t.pickup_time))}${vanMode?td(vehicle(r),'t2-c'):''}
-          ${td(esc(t.transfer?.pickup),'t2-pk')}${td(esc(bk.roomNumber),'t2-c')}${td(esc(laZoneLabel(zone)))}
+          ${td(esc(t.transfer?.pickup),'t2-pk')}${td(esc(bk.roomNumber),'t2-c')}${td(esc(t.transfer?.area||laZoneLabel(zone)))}
           ${td(esc(t.transfer?.dropoff))}${vanMode?'':td('')}
           ${td(`<span title="${esc([t.transfer?.flight_number,t.transfer?.notes].filter(Boolean).join(' · '))}">${esc([t.transfer?.flight_number,t.transfer?.notes].filter(Boolean).join(' · '))}</span>`,'t2-req')}
           ${vanMode?'':td(esc(bk.paymentStatus))+td(esc(t.subtotal?.toLocaleString?.()??''),'t2-r')+td(`<button class="bkv2-nb-btn" onclick="${open}">VC</button>`,'t2-c')}
