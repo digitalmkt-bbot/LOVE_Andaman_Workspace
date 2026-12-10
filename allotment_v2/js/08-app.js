@@ -32460,6 +32460,9 @@ function renderVehicles(){
     +'#vehicles-host '+W+' tr.vmx-row.alt{background:#F5F8FC}'+'#vehicles-host '+W+' tr.vmx-row.alt>td.vmx-nm{background:#F5F8FC !important}'
     +'#vehicles-host '+W+' tr.vmx-row:hover>td,#vehicles-host '+W+' tr.vmx-row:hover>td.vmx-nm{background:#E3F7FB !important}'
     +'#vehicles-host '+W+' tr.vmx-row:hover>td.vmx-nm{box-shadow:inset 4px 0 0 #00BCDF}'
+    /* §vehWkFull (2026-12-10) · owner: "พอเป็นแบบสัปดาห์ Card รถ น่าจะเต็มช่อง" · มุมมองสัปดาห์: การ์ดรถสูงเต็มแถว */
+    +'#vehicles-host '+W+' table.vmx-wk tr.vmx-row>td.vmx-nm{height:1px;padding-top:4px;padding-bottom:4px}'
+    +W+' table.vmx-wk .vmx-card{height:100%;min-height:30px;padding-left:11px;border-left-width:6px}'+W+' table.vmx-wk .vmx-card b{font-size:13.5px}'
     +W+' .vmx-card{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid #E3E8EF;border-left:5px solid #C9C7BF;border-radius:8px;padding:2px 7px 2px 9px;min-height:24px;box-sizing:border-box}'
     +W+' .vmx-card b{font-size:12.5px;font-weight:800;color:#000F4C}'
     +W+' .vmx-card i{font-style:normal;font-size:10px;font-weight:600;color:#9AA3B5;font-variant-numeric:tabular-nums}'
@@ -32602,7 +32605,7 @@ function renderVehicles(){
       <div id="veh-matrix-stickytop" style="position:sticky;top:0;z-index:45;background:#fff;padding:4px 12px 4px;box-shadow:0 5px 8px -7px rgba(0,0,0,.22)">
       <div id="veh-matrix-summary">${_vehMatrixSummaryHTML(sumDay)}</div>
       </div>
-        <table style="border-collapse:collapse;font-size:12px${_wk?';width:100%;table-layout:fixed':''}"><thead><tr><th style="${_wk?'width:236px;':''}position:sticky;left:0;border-right:1px solid #E3E8EF;top:var(--vehhdr-top,92px);background:#F6F8FB;text-align:left;padding:6px 11px;font-weight:800;font-size:10px;letter-spacing:.08em;color:#8d8880;min-width:218px;border-bottom:0.5px solid rgba(0,0,0,.06);z-index:4">VEHICLES <b style="color:#000F4C;font-size:12px;letter-spacing:0">${SB_VEHICLES.filter(_vehOwnerMatch).length}</b></th>${headCells}</tr></thead><tbody>${matrixRows}</tbody></table>
+        <table${_wk?' class="vmx-wk"':''} style="border-collapse:collapse;font-size:12px${_wk?';width:100%;table-layout:fixed':''}"><thead><tr><th style="${_wk?'width:236px;':''}position:sticky;left:0;border-right:1px solid #E3E8EF;top:var(--vehhdr-top,92px);background:#F6F8FB;text-align:left;padding:6px 11px;font-weight:800;font-size:10px;letter-spacing:.08em;color:#8d8880;min-width:218px;border-bottom:0.5px solid rgba(0,0,0,.06);z-index:4">VEHICLES <b style="color:#000F4C;font-size:12px;letter-spacing:0">${SB_VEHICLES.filter(_vehOwnerMatch).length}</b></th>${headCells}</tr></thead><tbody>${matrixRows}</tbody></table>
       </div>
       <div class="tf-note">คลิกช่อง = <b>สลับโปรแกรมจริง</b> (วนทุกเส้นทางที่เปิดวันนั้น · โซนอนุมานจากท่าเรือ) · คลิกขวา = เลือกจากรายการ/สถานะ/งาน · คลิกหัววันที่ = การ์ดสรุปวันนั้น · สี+เลข = เส้นทาง (ดูชื่อในตัวช่วยสี/การ์ด) · เลขมุมขวา = จำนวนงาน Van Assign · ⛔/🔧 = สถานะจากหน้าสถานะ</div>`;
   } else {
