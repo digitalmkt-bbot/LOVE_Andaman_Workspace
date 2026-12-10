@@ -136,3 +136,18 @@ test('§rtKeepDrift · the kept rate type\'s prices changed and the save was agr
   assert.deepEqual(await run(true, false), { notes: 'changed', rate: 'agent' });
   assert.deepEqual(await run(false, false), { notes: 'changed' });
 });
+
+// §rtPatch (2026-12-10) · BK-26100633-2N5O "HTTP 400 rate_type_ref cannot be changed with PATCH": the server owns rate_type_ref
+test('a changed rate type is never sent: it becomes rate "agent" (same agent) or nothing (agent moved, the server takes the new one)', () => {
+  const ob = () => Object.assign(server(), { agent_id: 'a1', rate_type_ref: 'rt_old' });
+  const B = load();
+  let bk = B.fromServer(ob()); bk.rateTypeRef = 'rt_new'; bk.notes = 'm';
+  assert.deepEqual(plain(B.planEdit(bk, B.toServer(bk, false))), { patch: { notes: 'm', rate: 'agent' } });
+  bk = B.fromServer(ob()); bk.rateTypeRef = 'rt_new'; bk.notes = 'm';
+  let body = B.toServer(bk, false); body.rate = 'agent';           // "use today's rate"
+  assert.deepEqual(plain(B.planEdit(bk, body)), { patch: { notes: 'm', rate: 'agent' } });
+  bk = B.fromServer(ob()); bk.rateTypeRef = 'rt_b'; bk.agentId = 'a2';
+  assert.deepEqual(plain(B.planEdit(bk, B.toServer(bk, false))), { patch: { agentId: 'a2' } });
+  bk = B.fromServer(ob()); bk.notes = 'm';                         // unchanged rate type: nothing about rates
+  assert.deepEqual(plain(B.planEdit(bk, B.toServer(bk, false))), { patch: { notes: 'm' } });
+});

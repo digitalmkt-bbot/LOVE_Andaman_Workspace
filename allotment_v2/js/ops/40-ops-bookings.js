@@ -326,11 +326,17 @@
   /* { item: {method, path, body} } for a one-item edit, else { patch: body } with only what changed */
   function planEdit(bk, body){
     var base = bk.opsId ? baseFor(bk.opsId) : null;
-    if(!base) return { patch: body };
+    /* §rtPatch (2026-12-10) · the server owns rate_type_ref: a PATCH may echo it but a different value is a 400 ("rate_type_ref cannot
+       be changed with PATCH: it follows the agent", BK-26100633-2N5O: the form had the agent's current rate type, the booking an older
+       one). A change of rate type is asked with rate: "agent" (the agent's current one, as the form priced it); a change of agent takes
+       the new agent's on its own. So rateTypeRef never goes in a PATCH. */
+    if(!base){ if(body.rate !== undefined) delete body.rateTypeRef; return { patch: body }; }
+    if(body.rateTypeRef !== undefined && JB(body.rateTypeRef) !== JB(base.rateTypeRef) && body.rate === undefined
+       && JB(body.agentId) === JB(base.agentId) && body.rateTypeRef) body.rate = 'agent';
     var patch = {}, item = null, count = 0, complex = false;
     Object.keys(body).forEach(function(k){
       if(LISTS[k]) return;
-      if(k === 'rate' || k === 'external_id') return;
+      if(k === 'rate' || k === 'external_id' || k === 'rateTypeRef') return;
       if(JB(body[k]) !== JB(base[k])) patch[k] = body[k];
     });
     /* a header field the form no longer sends is left as it is, as the whole PATCH left it (absent = unchanged) */
