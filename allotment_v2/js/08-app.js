@@ -30685,9 +30685,9 @@ function tsCSSv6(){
 & .ts-s01 .s5-bar{height:5px !important}
 /* 02 · ลูกค้า (เอเจนต์ · voucher ตัวเทาอยู่ข้างใต้) | เกิดอะไรขึ้น | ราคาเต็ม | คำตัดสิน | สถานะ */
 & .ts-s02 .ts-tbl thead tr,& .ts-s02 .ts-tbl tbody tr{gap:0 14px !important;
-  grid-template-columns:max-content minmax(60px,1.2fr) minmax(130px,1.2fr) 84px minmax(300px,2.6fr) 100px !important;
+  grid-template-columns:150px minmax(70px,.6fr) minmax(140px,1.1fr) 92px minmax(420px,3.2fr) 100px !important;
   grid-template-areas:"lead lead ev amt dec res" "ag vch why amt dec res" !important}
-& .ts-s02 .ts-tbl thead tr{grid-template-areas:"lead lead ev amt dec res" !important;grid-template-columns:0 minmax(60px,1.2fr) minmax(130px,1.2fr) 84px minmax(300px,2.6fr) 100px !important;background:#FAFBFD;padding:6px 8px 6px 14px !important;border-top:1px solid #EEF0F5;border-bottom:1px solid #EEF0F5 !important}
+& .ts-s02 .ts-tbl thead tr{grid-template-areas:"lead lead ev amt dec res" !important;background:#FAFBFD;padding:6px 8px 6px 14px !important;border-top:1px solid #EEF0F5;border-bottom:1px solid #EEF0F5 !important}
 & .ts-s02 .ts-tbl thead th{font-size:10.5px !important;font-weight:600 !important;letter-spacing:.02em !important;text-transform:none !important;color:#9097AD !important}
 & .ts-s02 .ts-tbl thead th:nth-child(1),& .ts-s02 .ts-tbl thead th:nth-child(2){display:none !important}
 & .ts-s02 .ts-tbl thead th:nth-child(3){display:block !important;grid-area:lead}
@@ -30696,11 +30696,10 @@ function tsCSSv6(){
 & .ts-s02 .ts-tbl tbody tr{padding:7px 8px 7px 14px !important;border-bottom:1px solid #F1F3F8 !important}
 & .ts-s02 .ts-tbl td:nth-child(3) .ts-lead{font-size:13px !important;font-weight:700;color:#000F4C}
 & .ts-s02 .ts-tbl td:nth-child(3) .ts-tel{display:none}
-& .ts-s02 .ts-tbl td:nth-child(2) .ts-ag,& .ts-s03 .ts-tbl .ts-ag{display:inline-block !important;padding:1px 7px !important;font-size:10.5px !important;max-width:150px !important;border-radius:5px !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+& .ts-s02 .ts-tbl td:nth-child(2) .ts-ag,& .ts-s03 .ts-tbl .ts-ag{display:inline-block !important;padding:1px 7px !important;font-size:10.5px !important;max-width:148px !important;border-radius:5px !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+/* §tsRedo 3 · คอลัมน์ของ 02 กว้างตายตัวทุกแถว (เดิม max-content ทำให้แต่ละแถวเยื้องกันตามชื่อเอเจนต์) */
 & .ts-s02 .ts-tbl td:nth-child(2) img,& .ts-s03 .ts-tbl td:nth-child(2) img{max-height:14px;width:auto}
 & .ts-s02 .ts-tbl td:nth-child(1) .ts-vch{font:500 11px/1.4 'DM Sans',sans-serif !important;color:#8A90A6 !important}
-& .ts-s02 .ts-tbl td:nth-child(1) .ts-vch::before{content:"· "}
-& .ts-s02 .ts-tbl td:nth-child(1){margin-left:-8px}
 & .ts-s02 .ts-tbl td:nth-child(4) .ts-chip{font-size:10.5px !important;padding:1px 8px !important}
 & .ts-s02 .ts-tbl td:nth-child(5){font-size:11px !important;color:#8A90A6 !important}
 & .ts-s02 .ts-tbl td:nth-child(6){font:600 13px/1.3 'DM Sans',sans-serif !important;text-align:right !important;align-self:center}
@@ -30730,7 +30729,7 @@ function tsCSSv6(){
 /* §tsRedo 2 · เจ้าของ: "เลือกตัดสิน เลือกจัดการ ขึ้นให้กดได้ไหม แล้วกดแล้วก็จะเหลือแต่รายละเอียดนั้น" · ยังไม่ตัดสิน = ปุ่มทุกตัวขึ้นให้กดในแถวเลย
    (.ts-dd.todo) · ตัดสินแล้ว = ข้อความ + "แก้ไข" ที่เปิดรายการเดิม */
 & .ts-dd.todo .ts-ddb{display:none}
-& .ts-dd.todo .ts-ddm{display:flex !important;position:static;flex-wrap:wrap;align-items:center;gap:4px;border:none;box-shadow:none;padding:0;min-width:0;max-width:none;background:none}
+& .ts-dd.todo .ts-ddm{display:flex !important;position:static;z-index:auto;flex-wrap:wrap;align-items:center;gap:4px;border:none;box-shadow:none;padding:0;min-width:0;max-width:none;background:none}
 & .ts-dd.todo .ts-ddm>div:first-child{display:contents !important}
 & .ts-dd.todo .ts-ddm .ts-db{margin:0 !important}
 & .ts-dd.todo .ts-ddm .ts-note{width:150px;margin:0}
@@ -30738,6 +30737,14 @@ function tsCSSv6(){
 & .ts-s03 .ts-cotcol:has(.ts-dd.todo){min-width:286px !important}
 }
 
+@media (min-width:1081px) and (max-width:1360px){
+& .ts-s02 .ts-tbl thead tr,& .ts-s02 .ts-tbl tbody tr{grid-template-columns:140px minmax(60px,.6fr) minmax(120px,1fr) 86px minmax(300px,3fr) 96px !important}
+}
+@media (max-width:1080px){
+& .ts-s02 .ts-tbl thead{display:none !important}
+& .ts-s02 .ts-tbl tbody tr{grid-template-columns:150px minmax(0,1fr) !important;grid-template-areas:"lead lead" "ag vch" "ev ev" "why why" "amt amt" "dec dec" "res res" !important}
+& .ts-s02 .ts-tbl td:nth-child(6){text-align:left !important}
+}
 `;
   return '@media screen{'+css.replace(/&/g,P)+'}'
     +'body.ts-printing #travelsum-host .ts-scr{display:none !important}';
