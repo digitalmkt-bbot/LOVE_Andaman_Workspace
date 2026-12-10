@@ -5,7 +5,7 @@ function bookingV2CloseNewBooking(){
     if(hasData){
       bookingV2ConfirmModal({
         title: isEditing ? 'Discard your edits?' : 'Discard this draft?',
-        message: isEditing ? 'Your unsaved changes will be lost and you\'ll return to the booking detail.' : 'This booking draft will be discarded.',
+        message: isEditing ? ((typeof docCheckEditFrom==='function'&&docCheckEditFrom(_bkV2.editingId)) ? 'Your unsaved changes will be lost and you\'ll return to Document Check.' : 'Your unsaved changes will be lost and you\'ll return to the booking detail.') : 'This booking draft will be discarded.',
         okText: 'Discard', cancelText: 'Keep editing', danger: true,
         onConfirm: _bkV2DoCloseNewBooking
       });

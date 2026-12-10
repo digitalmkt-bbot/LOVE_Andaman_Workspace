@@ -91,7 +91,7 @@ function bookingV2RenderNewBooking(){
     <div class="bkv2-nb bkv2-nbf">
       <div class="bkv2-nb-topbar">
         <div class="nbf-l">
-        <button class="bkv2-nb-back" onclick="bookingV2CloseNewBooking()">&larr; ${_bkV2.editingId?'Back to detail':'Back to list'}</button>
+        <button class="bkv2-nb-back" onclick="bookingV2CloseNewBooking()">&larr; ${_bkV2.editingId?((typeof docCheckEditFrom==='function'&&docCheckEditFrom(_bkV2.editingId))?'กลับไปตรวจเอกสาร':'Back to detail'):'Back to list'}</button>
         <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--ink-soft);margin-left:6px">${_bkV2.editingId?d.id:d.code}</div>
         <div class="bkv2-nb-draft" style="${_bkV2.editingId?'background:#dbeafe;color:#1e40af':''}"><span class="dot" style="${_bkV2.editingId?'background:#1e40af':''}"></span>${_bkV2.editingId?'Editing':'Draft'}</div>
         </div>

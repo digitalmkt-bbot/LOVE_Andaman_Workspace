@@ -758,6 +758,8 @@ function bookingV2CommitBooking(status){
 
   // Close form · go to detail page if editing · else All bookings tab
   const wasEditing = !!_bkV2.editingId;
+  /* §dcEditBack · ฟอร์มนี้เปิดจากหน้าตรวจเอกสาร · บันทึกผ่านแล้วกลับไปตรวจต่อ (รอคำตอบจากเซิร์ฟเวอร์ก่อน · ถ้าไม่ผ่าน ฟอร์มถูกเปิดคืนและอยู่ที่เดิม) */
+  const _dcBackId = (wasEditing && !_approvalReq && typeof docCheckEditFrom==='function' && docCheckEditFrom(_bkV2.editingId)) ? _bkV2.editingId : null;
   _bkV2.newBooking = null;
   _bkV2.editingId = null;
   if(_approvalReq){
@@ -773,6 +775,8 @@ function bookingV2CommitBooking(status){
     _bkV2.tab = 'bytrip';
   }
   bookingV2Render();
+  if(_dcBackId){ const _p=window._laOpsCommitSync, _go=function(){ try{ docCheckBackFromEdit(_dcBackId); }catch(_){} };
+    if(_p && typeof _p.then==='function') _p.then(_go, function(){}); else _go(); }
   if(_approvalReq){
     laSaveToast({kind:'pending', title:'บันทึกแล้ว · รออนุมัติ', id:newBk.id, status:'PENDING APPROVAL',
       sub:`เกิน capacity ${_approvalReq.totOver} ที่นั่ง — ผจก.ต้องอนุมัติในแท็บ "รออนุมัติ"`});

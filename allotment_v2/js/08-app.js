@@ -54104,6 +54104,7 @@ function _bkV2DoCloseNewBooking(){
   _bkV2.editingId = null;
   if(editingId){ _bkV2.detailId = editingId; }
   bookingV2Render();
+  if(editingId && typeof docCheckBackFromEdit==='function') docCheckBackFromEdit(editingId);   /* §dcEditBack */
   try{ if(typeof bkImpBar==='function') bkImpBar(); }catch(_e){}   /* §bkImp */
 }
 function _bkV2IsMac(){ try{ const p=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent||''; return /mac|iphone|ipad|ipod/i.test(p); }catch(e){ return true; } }
@@ -54502,10 +54503,26 @@ function docCheckEditBk(bkId){
   var go=function(){
     try{ if(typeof laOpenBooking==='function') laOpenBooking({}); }catch(e){ console.warn('[docCheckEditBk] open booking page failed', e); }
     if(typeof bookingV2EditBooking==='function') bookingV2EditBooking(bkId);
+    /* §dcEditBack · จำว่าฟอร์มแก้ไขใบนี้เปิดมาจากหน้าตรวจเอกสาร (เฉพาะเมื่อฟอร์มเปิดจริง) · bookingV2EditBooking ล้างธงนี้ทุกครั้งที่เปิดจากที่อื่น */
+    try{ if(_bkV2 && String(_bkV2.editingId)===String(bkId)){ _bkV2.editFromDoc=bkId; if(typeof bookingV2Render==='function') bookingV2Render(); } }catch(_){}   /* วาดอีกรอบให้ปุ่ม Back ขึ้นว่า "กลับไปตรวจเอกสาร" */
   };
   var O=window.laOps, L=O&&O.locks;
   if(O && O.enabled && O.enabled() && L && L.ensureReady && L.isReady && !L.isReady()){ L.ensureReady().then(go, function(e){ if(O.fail) O.fail('Seat locks did not load', e); }); return; }
   go();
+}
+/* §dcEditBack (2026-12-10) · owner: "พอกดแก้ไขจากหน้านี้ ตอน Back กลับไปที่หน้า By trip date · ทำให้กลับไปที่หน้าเช็คต่อเลยได้ไหม
+   แต่ถ้าเราเปิดจากหน้า By trip date พอกดกลับ ต้องไม่กลับไปที่ Document แทน"
+   กลับมาหน้าตรวจเอกสารเฉพาะฟอร์มที่เปิดจากปุ่ม "แก้ไข Booking" ของหน้าตรวจ (ธง _bkV2.editFromDoc = id ของใบนั้น)
+   เรียกจาก 3 ทางออกของฟอร์ม: กด Back / Cancel, บันทึกสำเร็จ (ฟอร์มปกติ), บันทึกสำเร็จ (ฟอร์ม Transfer) · คืน true ถ้าพากลับแล้ว */
+function docCheckEditFrom(id){ try{ return !!(_bkV2 && _bkV2.editFromDoc && (id==null || String(_bkV2.editFromDoc)===String(id))); }catch(_){ return false; } }
+function docCheckBackFromEdit(id){
+  if(!docCheckEditFrom(id)) return false;
+  if(_bkV2.newBooking) return false;   /* ฟอร์มยังเปิดอยู่ (บันทึกไม่ผ่านแล้วถูกเปิดคืน) · ไม่พาไปไหน ธงยังอยู่ */
+  var bk=_bkV2.editFromDoc; _bkV2.editFromDoc=null;
+  _bkV2.detailId=null; _docCheck.openId=bk;
+  var el=null; try{ el=document.querySelector('.nav-item[data-view="doccheck"]'); }catch(_){}
+  if(el && typeof nav==='function') nav(el); else if(typeof renderDocCheck==='function') renderDocCheck();
+  return true;
 }
 function docCheckToggleItem(bkId,k){ if(typeof window.laGuardEdit==='function' && !window.laGuardEdit('operations')) return; const bk=SB_BOOKINGS.find(b=>b.id===bkId); if(!bk) return; bk.docCheck=bk.docCheck||{status:'pending',items:{}}; bk.docCheck.items=bk.docCheck.items||{}; bk.docCheck.items[k]=!bk.docCheck.items[k]; _docCheckPersist(); renderDocCheck(); }
 function docCheckSetStatus(bkId,status){ if(typeof window.laGuardEdit==='function' && !window.laGuardEdit('operations')) return; const bk=SB_BOOKINGS.find(b=>b.id===bkId); if(!bk) return; bk.docCheck=bk.docCheck||{items:{}}; bk.docCheck.status=status; bk.docCheck.by=(typeof laBy==='function'?laBy():'') ; bk.docCheck.at=new Date().toISOString(); _docCheckPersist(); if(typeof bookingV2AddHistory==='function') bookingV2AddHistory(bk,'edit','Document check · '+(status==='verified'?'✅ verified':status==='issue'?'⚠ issue':status)+((bk.docCheck.note)?(' · '+bk.docCheck.note):''),'DocCheck'); renderDocCheck(); }

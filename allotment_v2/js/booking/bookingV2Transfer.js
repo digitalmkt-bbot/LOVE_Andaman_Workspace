@@ -294,7 +294,7 @@ function bookingV2TransferForm(d){
   return `<div class="bkv2-nb bkv2-nbf bkv2-transfer-form">
     <div class="bkv2-nb-topbar">
       <div class="nbf-l">
-        <button class="bkv2-nb-back" ${d._savingTransfer?'disabled':''} onclick="bookingV2CloseNewBooking()">&larr; ${_bkV2.editingId?'Back to detail':'Back to list'}</button>
+        <button class="bkv2-nb-back" ${d._savingTransfer?'disabled':''} onclick="bookingV2CloseNewBooking()">&larr; ${_bkV2.editingId?((typeof docCheckEditFrom==='function'&&docCheckEditFrom(_bkV2.editingId))?'กลับไปตรวจเอกสาร':'Back to detail'):'Back to list'}</button>
         ${code?`<div style="font-family:'DM Mono',monospace;font-size:11px">${esc(code)}</div>`:''}
         <div class="bkv2-nb-draft" style="${_bkV2.editingId?'background:#dbeafe;color:#1e40af':''}"><span class="dot" style="${_bkV2.editingId?'background:#1e40af':''}"></span>${_bkV2.editingId?'Editing':'Draft'}</div>
       </div>
@@ -399,6 +399,7 @@ async function bookingV2TransferSave(confirmBooking){
     _bkV2.newBooking=null;_bkV2.editingId=null;_bkV2.detailId=bk.id;
     if(typeof bookingV2ClearEditLock==='function')bookingV2ClearEditLock(bk.id);
     bookingV2Render();
+    if(typeof docCheckBackFromEdit==='function')docCheckBackFromEdit(bk.id);   /* §dcEditBack */
   }catch(e){
     d._savingTransfer=false;d._transferError=e.message||'Booking not saved';
     if(e.code==='stale_version')d._transferStale=true;

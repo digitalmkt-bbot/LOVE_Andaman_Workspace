@@ -24,7 +24,7 @@ function laBookingState(o){
     try{ _bkV2T2Cursor = String(o.date).slice(0, 7); }catch(_){}
   }
   if(o.route !== undefined) _bkV2.filterRoute = o.route || null;
-  _bkV2.detailId = null; _bkV2.newBooking = null; _bkV2.editingId = null;
+  _bkV2.detailId = null; _bkV2.newBooking = null; _bkV2.editingId = null; _bkV2.editFromDoc = null;   /* §dcEditBack */
   return true;
 }
 /* §vue1day (2026-11-30) · the By Trip day on screen, 'YYYY-MM-DD' or '' · for code outside Booking that asks "which day

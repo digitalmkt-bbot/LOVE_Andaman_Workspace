@@ -1,4 +1,5 @@
 function bookingV2EditBooking(bookingId){
+  try{ _bkV2.editFromDoc = null; }catch(_){}   /* §dcEditBack · เปิดจากที่ไหนก็ตาม เริ่มจากไม่ได้มาจากหน้าตรวจเอกสาร (docCheckEditBk ตั้งธงเองหลังบรรทัดนี้) */
   const bk = SB_BOOKINGS.find(b => b.id === bookingId);
   if(!bk){ alert('Booking not found'); return; }
   if(bk.schemaVer !== 2){ alert('Legacy bookings cannot be edited · please cancel and recreate'); return; }
