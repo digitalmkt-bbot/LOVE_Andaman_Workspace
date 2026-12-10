@@ -38138,7 +38138,10 @@ function ctSnowHead(bar){
   if(!row){ row = document.createElement('div'); row.className = 'ct-srow'; head.appendChild(row); }
   if(bar.parentNode !== row) row.appendChild(bar);
   var seg = document.getElementById('ct-pierseg');
-  if(seg && seg.parentNode !== row){ var lb = document.createElement('span'); lb.className = 'ct-sdv'; row.appendChild(lb); row.appendChild(seg); }
+  /* รอบ 2 · owner: "คำนี้เอาออกได้เลย" (ชื่อหน้า + คำอธิบายมุมซ้าย) → ซ่อน .ct-brand · ตัวกรองท่าย้ายมาอยู่ซ้ายแทน */
+  var left = head.querySelector('.ct-sleft');
+  if(!left){ left = document.createElement('div'); left.className = 'ct-sleft'; head.insertBefore(left, mid); }
+  if(seg && seg.parentNode !== left) left.appendChild(seg);
   var nt = row.querySelector('.ct-snote');
   if(!nt){ nt = document.createElement('span'); nt.className = 'ct-snote'; row.appendChild(nt); }
   var H = _ct._hd || { n:0, noBe:0, nUn:0, nR:0, t:[], note:'' };
@@ -38158,8 +38161,7 @@ function ctSnowCSS(){
     + '@media (max-width:820px){#view-costing{padding:12px 10px}}'
     /* หัว */
     + V + '.ct-head.ct-snow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px 14px;background:transparent;border:0;box-shadow:none;border-radius:0;padding:0;margin:-4px 0 12px;overflow:visible}'
-    + W + '.ct-brand{flex:none;gap:10px}' + W + '.ct-logo{width:34px;height:34px;border-radius:10px;background:#000F4C}'
-    + W + '.ct-h1 h1{font-size:16px;font-weight:800;color:#000F4C}' + W + '.ct-h2{font-size:11px;color:#7A8094;margin-top:1px}'
+    + W + '.ct-brand{display:none}' + W + '.ct-sleft{display:flex;align-items:center;gap:6px;min-width:0}'
     + W + '.ct-smid{text-align:center;white-space:nowrap}'
     + W + '.ct-smid .b{display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#8d8880;margin-bottom:2px}'
     + W + '.ct-smid .p{display:block;font-size:18px;font-weight:800;letter-spacing:.3em;padding-left:.3em;color:#000F4C}'
@@ -38216,7 +38218,29 @@ function ctSnowCSS(){
     + V + '.ct-addrt{border-radius:10px}'
     /* ราคาจริง / เรือเช่า · รายการซ้ายแบบเดียวกัน */
     + V + '.ct-rbi{border-radius:10px;border:1px solid #E3E8EF}' + V + '.ct-rbi.on{border:2px solid #000F4C;background:#EEF6FB}'
-    + V + '.ct-seg button.on{background:#000F4C}';
+    + V + '.ct-seg button.on{background:#000F4C}'
+    /* ── รอบ 2 · จัดวางให้กระชับ เห็นข้อมูลในจอเดียวมากขึ้น ── */
+    + V + '.ct-wrap,' + V + '.ct-main{gap:10px}'
+    + V + '.ct-namebar{padding:6px 12px}' + V + '.ct-title{font-size:16px;padding:3px 8px}'
+    + V + '.ct-linkbox{padding:5px 10px}' + V + '.ct-ib{width:32px;height:32px;border-radius:10px}'
+    + V + '.ct-kpis{gap:10px}' + V + '.ct-k{padding:10px 16px;gap:6px}' + V + '.ct-k-v{font-size:26px;margin-top:0}'
+    + V + '.ct-k-ic{width:32px;height:32px;border-radius:10px}' + V + '.ct-k-row{margin-bottom:4px}'
+    + V + '.ct-trio{gap:10px}'
+    /* แถบอธิบายบนแท็บ (สูตรกลาง / ราคาจริง / ปรับ-ปิด) · แถวเดียว */
+    + V + '.ct-bar2{padding:8px 16px;margin-bottom:10px;gap:10px}' + V + '.ct-bar2 b{font-size:14px}'
+    + V + '.ct-bar2>div:first-child{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;min-width:0}'
+    + V + '.ct-bar2 .ct-sub{margin:0;font-size:11.5px}'
+    + V + '.ct-bar2 .ct-btn{height:32px;padding:0 14px}'
+    /* จับคู่เส้นทาง · ตัวเลขสรุปเป็นแถวเดียว · หนึ่งเส้นทาง = หนึ่งแถวเตี้ย */
+    + V + '.ct-mtiles{grid-template-columns:auto auto minmax(0,1fr);gap:10px;margin-bottom:10px}'
+    + V + '.ct-mt{flex-direction:row;align-items:center;gap:10px;padding:8px 16px}' + V + '.ct-mt b{font-size:22px}'
+    + V + '.ct-mt em{display:none}' + V + '.ct-mt.fl{padding:8px 12px}' + V + '.ct-msrch{height:34px}'
+    + V + '.ct-mrow td{padding-top:5px;padding-bottom:5px;vertical-align:middle}'
+    + V + '.ct-mrow .ct-fam{display:inline-flex;align-items:center}' + V + '.ct-mrow .ct-nmsub{display:inline;margin:0 0 0 8px}'
+    + V + '.ct-mrow td:nth-child(3) .ct-sel{width:58% !important;min-width:150px !important;max-width:none;display:inline-block !important;vertical-align:middle}'
+    + V + '.ct-mrow .ct-sug{display:inline-flex !important;margin:0 0 0 8px !important;vertical-align:middle}'
+    + V + '.ct-mrow td .ct-u{line-height:1.2}'
+    + V + '.ct-tcat .ct-mtbl td:first-child{padding-left:18px}';
   document.head.appendChild(st);
 }
 /* §ctKeepScroll · กดกางหมวด/รายการแล้วหน้าเด้งกลับไปข้างบน
