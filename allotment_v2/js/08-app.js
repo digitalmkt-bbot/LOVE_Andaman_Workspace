@@ -54628,7 +54628,9 @@ function renderDocCheck(){
     const st=docCheckStatus(b); const bd=_docBadge(st); const nf=(b.attachments||[]).length;
     const cxl=['cancelled','cancelled_weather'].includes(b.status);
     const P=k=>P0(t,k);
-    const zl=(typeof bookingV2ZoneLabel==='function')?bookingV2ZoneLabel(t.zone||b.pickupZone||''):(t.zone||b.pickupZone||'-');
+    /* §dcArea · Zone = Pickup area ของใบจอง เหมือนตาราง Normal booking · ไม่มี area ค่อยถอยไปโซนกว้าง */
+    const _dcAr=(typeof bookingV2GetArea==='function'&&b.pickupAreaId)?bookingV2GetArea(b.pickupAreaId):null;
+    const zl=(_dcAr&&_dcAr.name)||b.pickupArea||((typeof bookingV2ZoneLabel==='function')?bookingV2ZoneLabel(t.zone||b.pickupZone||''):(t.zone||b.pickupZone||''))||'-';
     const sel=_docCheck.openId===b.id;
     const _sr=e(((b.voucherRef||'')+' '+(b.code||'')+' '+(ag?ag.name:'')+' '+(b.leadPax||'')+' '+rn).toLowerCase());
     if(rn!==prevR){ const T=(typeof _rcSecTint==='function')?_rcSecTint(rcol):{bar:pk.dot,bg:'#fff',ink:pk.ink,dim:'#7A8094'};
@@ -54669,7 +54671,7 @@ function renderDocCheck(){
         <button class="dc-btn pri" onclick="docCheckPrintPack()" title="พิมพ์ชุดเอกสาร A4 · 1 voucher = 1 หน้า">🖨 พิมพ์ชุดเอกสาร A4</button>
       </div></div>`;
   const table=`<div class="dc-card">${dhead}<div class="dc-scroll"><table class="dc-t">
-      <colgroup><col style="width:13%">${showAg?'<col style="width:13%">':''}<col style="width:${showAg?15:21}%"><col style="width:34px"><col style="width:38px"><col style="width:34px"><col style="width:36px"><col><col style="width:58px"><col style="width:${showAg?8:10}%"><col style="width:52px"><col style="width:108px"><col style="width:74px"></colgroup>
+      <colgroup><col style="width:13%">${showAg?'<col style="width:13%">':''}<col style="width:${showAg?15:21}%"><col style="width:34px"><col style="width:38px"><col style="width:34px"><col style="width:36px"><col><col style="width:58px"><col style="width:${showAg?11:13}%"><col style="width:52px"><col style="width:108px"><col style="width:74px"></colgroup>
       <thead><tr><th>Voucher</th>${showAg?'<th>Agency</th>':''}<th>Customer</th><th class="c">AD</th><th class="c">CHD</th><th class="c">INF</th><th class="c">FOC</th><th>Pickup</th><th class="c">Room</th><th>Zone</th><th class="c">ไฟล์</th><th>สถานะ</th><th></th></tr></thead>
       <tbody>${rowHtml}</tbody>
     </table></div></div>`;
