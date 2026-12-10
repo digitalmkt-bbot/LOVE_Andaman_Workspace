@@ -38240,7 +38240,44 @@ function ctSnowCSS(){
     + V + '.ct-mrow td:nth-child(3) .ct-sel{width:58% !important;min-width:150px !important;max-width:none;display:inline-block !important;vertical-align:middle}'
     + V + '.ct-mrow .ct-sug{display:inline-flex !important;margin:0 0 0 8px !important;vertical-align:middle}'
     + V + '.ct-mrow td .ct-u{line-height:1.2}'
-    + V + '.ct-tcat .ct-mtbl td:first-child{padding-left:18px}';
+    + V + '.ct-tcat .ct-mtbl td:first-child{padding-left:18px}'
+    /* ── §ctSnow3 · สูตรกลาง: รายการหมวดทางซ้าย + หนึ่งรายการ = หนึ่งแถว ── */
+    + V + '.ct-twrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:10px;align-items:start}'
+    + V + '.ct-tnav{position:sticky;top:8px;display:flex;flex-direction:column;gap:4px}'
+    + V + '.ct-tnb{display:flex;align-items:center;gap:8px;width:100%;text-align:left;cursor:pointer;padding:8px 10px;border-radius:10px;border:1px solid #E3E8EF;border-left:5px solid #C9D2DF;background:#fff;font:inherit;color:#000F4C}'
+    + V + '.ct-tnb b{flex:1;min-width:0;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + V + '.ct-tnb u{text-decoration:none;font-size:11px;font-weight:800;color:#5B6378;background:#EEF1F6;border-radius:8px;padding:1px 7px;font-variant-numeric:tabular-nums}'
+    + V + '.ct-tnb:hover{background:#FAFBFD;border-color:#C9D2DF;border-left-color:#00BCDF}'
+    + V + '.ct-tnb.on{border:2px solid #000F4C;border-left:5px solid #00BCDF;background:#EEF6FB;padding:7px 9px 7px 10px}' + V + '.ct-tnb.on u{background:#000F4C;color:#fff}'
+    + V + '.ct-tsheet .ct-tsh{grid-template-columns:232px minmax(0,1fr) auto;padding:7px 16px}'
+    + V + '.ct-tsheet .ct-tcols{column-count:1 !important;padding:0}' + V + '.ct-tsheet .ct-tcols .ct-tcat{margin:0}'
+    + V + '.ct-tsheet .ct-mtbl{table-layout:fixed;width:100%;min-width:0}' + V + '.ct-tsheet .ct-mtbl colgroup col:first-child{width:250px !important}'
+    + V + '.ct-tcat .ct-cath{padding:6px 16px}'
+    + V + '.ct-tcat .ct-mtbl td{padding-top:3px !important;padding-bottom:3px !important;vertical-align:middle !important}'
+    + V + '.ct-tcat .ct-nm{display:flex;align-items:center;gap:6px}' + V + '.ct-tcat .ct-lname{flex:1;min-width:0;width:auto;max-width:none;padding:3px 6px;font-size:12.5px}'
+    + V + '.ct-tcat .ct-nmsub{margin:0;flex:none}' + V + '.ct-tcat .ct-catsel{display:none}'
+    + V + '.ct-parts{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}'
+    + V + '.ct-parts .ct-part{margin:0 !important;padding:1px 0;gap:5px;flex-wrap:nowrap}'
+    + V + '.ct-parts .ct-part+.ct-part{border-left:2px solid #E3E8EF;padding-left:10px}'
+    + V + '.ct-parts .ct-part .ct-sel,' + V + '.ct-parts .ct-part .ct-in{height:26px;font-size:12px;padding:0 6px}'
+    + V + '.ct-parts .ct-mini{height:22px;font-size:10.5px;padding:0 7px}'
+    + V + '.ct-parts>.ct-mini.dash{opacity:.55}' + V + '.ct-tcat tr:hover .ct-parts>.ct-mini.dash{opacity:1}'
+    + '@media (max-width:1100px){' + V + '.ct-twrap{grid-template-columns:1fr}' + V + '.ct-tnav{position:static;flex-direction:row;flex-wrap:wrap}' + V + '.ct-tnb{width:auto}}'
+    /* ── §ctSnow3 · ปรับ/ปิด รายแผน: คอลัมน์แคบลง หัวคอลัมน์แบบการ์ดแผน แถวหมวดฟ้าอ่อน ── */
+    + V + '.ct-otbl th.ct-stick{width:230px}'
+    + V + '.ct-sheet .ct-otbl thead th.ct-pcol{background:#fff !important;box-shadow:inset 0 4px 0 var(--pc,#B8C0CF);padding:9px 8px 8px;border-left:1px solid #E3E8EF}'
+    + V + '.ct-sheet .ct-otbl thead th.ct-pcol.on{background:#EEF6FB !important}'
+    + V + '.ct-ppier{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7A8094;text-align:center;margin-bottom:2px}'
+    + V + '.ct-pnm{font-size:12.5px;font-weight:800;color:#000F4C;text-transform:none;letter-spacing:0}' + V + '.ct-pdot{display:none}'
+    + V + '.ct-phd{min-height:0}' + V + '.ct-psub{font-size:10.5px;color:#7A8094}'
+    + V + '.ct-pbe{display:inline-block;margin:3px auto 0;font-size:10.5px;font-weight:700;padding:1px 8px;border-radius:8px;background:#E3F5EC;color:#0B6142}'
+    + V + '.ct-pbe.warn{background:#FDECEA;color:#B42318}'
+    + V + '.ct-sheet .ct-paxbar{margin-top:5px;justify-content:center}'
+    + V + '.ct-otbl td{padding-left:8px !important;padding-right:8px !important}'
+    + V + '.ct-otbl tr.ct-grow td{background:#E9F4F9 !important;border-top:1px solid #CFE6F0;border-bottom:1px solid #CFE6F0}'
+    + V + '.ct-sheet .ct-otbl tr.ct-grow td.ct-stick{background:#E9F4F9 !important;box-shadow:inset 4px 0 0 #00BCDF,1px 0 0 #CFE6F0;font-weight:800;color:#000F4C}'
+    + V + '.ct-otbl tr.ct-grow td.ct-colon{background:#D9ECF4 !important}'
+    + V + '.ct-navbar{margin-bottom:8px;padding:6px 12px;border-radius:10px}';
   document.head.appendChild(st);
 }
 /* §ctKeepScroll · กดกางหมวด/รายการแล้วหน้าเด้งกลับไปข้างบน
@@ -39982,7 +40019,11 @@ function ctTplHtml(){
     return '<select class="ct-sel' + (cls ? (' ' + cls) : '') + '" onchange="' + on + '">'
       + opts.map(function(o){ return '<option value="' + o[0] + '"' + (v === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
   };
+  /* §ctSnow3 · เลือกดูทีละหมวดจากรายการทางซ้าย · '' = ทุกหมวด · จำไว้ในหน้า ไม่ลงข้อมูล */
+  var tcat = (_ct.tcat && GL.indexOf(_ct.tcat) >= 0) ? _ct.tcat : '';
+  var cntOf = function(g){ return (T.lines || []).filter(function(l){ return (l.g || 'อื่นๆ') === g; }).length; };
   var body = GL.map(function(g){
+    if(tcat && g !== tcat) return '';
     var rows = '';
     (T.lines || []).forEach(function(ln, li){
       if((ln.g || 'อื่นๆ') !== g) return;
@@ -40034,7 +40075,7 @@ function ctTplHtml(){
         + '<option value="__new">+ หมวดใหม่…</option></select>'
         + '<label class="ct-vat' + (ln.vat ? ' on' : '') + '" title="บรรทัดนี้มีใบกำกับภาษีเต็มรูป · เอาภาษีซื้อไปหักภาษีขายได้">'
         + '<input type="checkbox"' + (ln.vat ? ' checked' : '') + ' onchange="ctLineVat(' + li + ',this.checked)">ขอคืน VAT</label>'
-        + '</div></td><td>' + pp + '</td>'
+        + '</div></td><td><div class="ct-parts">' + pp + '</div></td>'
         + '<td class="ct-del"><button class="ct-x" title="ลบรายการ" onclick="ctDelLine(' + li + ')">' + ctIcon('trash', 14) + '</button></td></tr>';
     });
     var cnt = (T.lines || []).filter(function(l){ return (l.g || 'อื่นๆ') === g; }).length;
@@ -40053,9 +40094,14 @@ function ctTplHtml(){
     + '<div class="ct-bar2r"><span class="ct-vatset">VAT ของกิจการ ' + ctNum(T.vatRate, 'vat', 'ctVatSet(this.value)', 52) + ' %</span>'
     + '<button class="ct-btn ghost" onclick="ctResetTpl()">คืนค่าเริ่มต้น</button>'
     + '<button class="ct-btn" onclick="ctAddLine()">' + ctIcon('plus', 13) + ' เพิ่มรายการต้นทุน</button></div></div>'
-    + '<div class="ct-card ct-tsheet"><div class="ct-tsh"><span>รายการ · หมวด · ขอคืน VAT</span><span>ส่วนประกอบ · ชนิด · คิดแบบ · จำนวน · ราคาแยก</span>'
-    + '<button class="ct-mini" onclick="ctV2TFoldAll()">หุบ / กาง ทุกหมวด</button></div><div class="ct-tcols">' + body + '</div></div>';   /* §ctSkin · 2 คอลัมน์ */
+    + '<div class="ct-twrap"><aside class="ct-tnav"><div class="ct-side-h">หมวดต้นทุน · ' + GL.length + '</div>'
+    + '<button class="ct-tnb' + (tcat ? '' : ' on') + '" onclick="ctTplCat(\'\')"><b>ทุกหมวด</b><u>' + (T.lines || []).length + '</u></button>'
+    + GL.map(function(g){ return '<button class="ct-tnb' + (tcat === g ? ' on' : '') + '" onclick="ctTplCat(\'' + ctE(g).replace(/'/g, '&#39;') + '\')"><b>' + ctE(g) + '</b><u>' + cntOf(g) + '</u></button>'; }).join('')
+    + '</aside>'
+    + '<div class="ct-card ct-tsheet"><div class="ct-tsh"><span>รายการ · ขอคืน VAT</span><span>ส่วนประกอบ · ชนิด · คิดแบบ · จำนวน · ราคาแยก</span>'
+    + '<button class="ct-mini" onclick="ctV2TFoldAll()">หุบ / กาง ทุกหมวด</button></div><div class="ct-tcols">' + body + '</div></div></div>';   /* §ctSkin · 2 คอลัมน์ */
 }
+function ctTplCat(g){ _ct.tcat = g || ''; if(g && _ct.tfold) delete _ct.tfold[g]; ctRender(); }
 function ctV2TFold(g){ _ct.tfold = _ct.tfold || {}; if(_ct.tfold[g]) delete _ct.tfold[g]; else _ct.tfold[g] = 1; ctRender(); }
 function ctV2TFoldAll(){
   var G = ctGroups(ctTpl()), o = _ct.tfold || {}, all = G.length && G.every(function(g){ return o[g]; });
@@ -40404,6 +40450,10 @@ function ctV2OvrTot(P, G, T){
 }
 function ctOvrHtml(){
   var T = ctTpl(), P = ctPlansView(), G = ctGroups(T);   /* §ctSkin · กรองท่าจากหัว · ตารางไม่ล้นจอ */
+  /* §ctSnow3 · เรียงคอลัมน์ตามท่า (ลำดับเดิมในท่าเดียวกันคงไว้) · หัวคอลัมน์ใช้สี CI ของท่า */
+  var _pord = (typeof PO_PIERS !== 'undefined') ? PO_PIERS.map(function(x){ return x.k; }) : ['panwa','tublamu','ranong'];
+  var _prk = function(p){ var k = ctPlanPier(p), i = _pord.indexOf(k); return (k === null) ? 99 : (i < 0 ? 90 : i); };
+  P = P.map(function(p, i){ return { p:p, i:i }; }).sort(function(a, z){ return (_prk(a.p) - _prk(z.p)) || (a.i - z.i); }).map(function(x){ return x.p; });
   if(!P.length) return '<div class="ct-card ct-bar2"><div><b>ปรับ / ปิด รายการต้นทุนแยกตามแผน</b><span class="ct-sub">ยังไม่มีแผนของท่า ' + ctE(ctPierName(_ct.pier)) + ' · เลือก "ทุกท่า" บนหัว หรือผูกแผนกับเส้นทางของท่านี้ก่อน</span></div></div>';
   var pxf = function(pl, k, lb){
     return '<label class="ct-paxf" title="แก้ได้ที่นี่เลย · มีผลกับทุกยอดในคอลัมน์นี้"><span>' + lb + '</span>'
@@ -40415,8 +40465,9 @@ function ctOvrHtml(){
         var cap = Math.max(1, (+p.cap || 65) * Math.max(1, +p.boats || 1));
         var be = ctBreakEven(p, cap, T);
         var on = (p.id === _ct.pid);
-        var pc = CT_PCOL[_i % CT_PCOL.length];   /* §ctSheet */
-        var pb = CT_PBG[_i % CT_PBG.length];     /* §ctTripBg */
+        var _pk = ctPlanPier(p), _ci = CT_PIER_CI[_pk];
+        var pc = _ci ? _ci.bg : '#B8C0CF';       /* §ctSnow3 · แถบบนหัวคอลัมน์ = สีท่า (เดิมไล่สีรุ้งตามลำดับ) */
+        var pb = '#fff';
         /* §ctHdAlign · ห่อเนื้อในหัวคอลัมน์เป็นกล่องเดียว เพื่อจัดให้ชิดล่าง
            ชื่อทริปยาวไม่เท่ากัน (วัดจริง 20px ถึง 98px = 1 ถึง 5 บรรทัด)
            ของเดิมไล่จากบนลงมา บรรทัดสเปค/คุ้มทุน/ช่องกรอกคนจึงเลื่อนตามชื่อ
@@ -40424,11 +40475,12 @@ function ctOvrHtml(){
            แก้โดยให้ชื่อยืดขึ้นข้างบน ส่วนที่เหลือเกาะพื้นล่างเสมอ — ไม่ต้องตัดชื่อทิ้ง */
         return '<th class="ct-pcol' + (on ? ' on' : '') + '" style="--pc:' + pc + ';--pcbg:' + pb + '" data-col="' + _i + '">'
           + '<div class="ct-phd">'
+          + '<div class="ct-ppier">' + ctE(_pk === null ? 'ยังไม่ผูกเส้นทาง' : ctPierName(_pk)) + '</div>'
           + '<div class="ct-pnm" title="' + ctE(p.name) + '"><i class="ct-pdot"></i>' + ctE(p.name) + '</div>'
           + '<div class="ct-pfoot">'
           + '<div class="ct-psub">' + ctE(p.eng) + ' · จุ ' + (+p.cap || 0) + ' · ' + ctB(p.price) + '/หัว</div>'
           + '<div class="ct-pbe' + (be ? '' : ' warn') + '">' + (be ? ('คุ้มทุน ' + be + ' คน') : 'เต็มลำยังไม่คุ้ม') + '</div>'
-          + '<div class="ct-paxbar">' + pxf(p, 'pax', 'คนทั้งหมด') + pxf(p, 'paxTH', 'คนไทย') + '</div>'
+          + '<div class="ct-paxbar">' + pxf(p, 'pax', 'คน') + pxf(p, 'paxTH', 'ไทย') + '</div>'
           + '</div></div></th>';
       }).join('') + '</tr>';
 
@@ -40583,7 +40635,7 @@ function ctOvrHtml(){
          .ct-sheet มี overflow:auto อยู่แล้ว (ตั้งแต่ §ctSheet) จึงปัดซ้าย-ขวาดูได้
          เลื่อนแล้วคอลัมน์ชื่อรายการกับหัวตารางยังตรึงอยู่เหมือนเดิม */
     + '<div class="ct-card ct-tblcard"><div class="ct-scroll ct-sheet"><table class="ct-otbl" style="min-width:'
-      + (250 + Math.max(1, P.length) * 260) + 'px"><thead>' + head + '</thead><tbody>' + body + ctV2OvrTot(P, G, T) + '</tbody></table></div></div>';
+      + (230 + Math.max(1, P.length) * 205) + 'px"><thead>' + head + '</thead><tbody>' + body + ctV2OvrTot(P, G, T) + '</tbody></table></div></div>';
 }
 
 // ── mutators ────────────────────────────────────────────────────────────────────────────────────
