@@ -31911,7 +31911,16 @@ function vehDayClearRoutes(id,date){ const v=vehGet(id); if(!v||!v.dayRoute)retu
 function vehDayCellClick(id,date){ if(typeof window.laGuardEdit==='function' && !window.laGuardEdit('operations')) return;   /* §edit-guard · VC view-only → no day route/status edit */
   const v=vehGet(id); if(!v)return; const st=(typeof vehStatusOn==='function')?vehStatusOn(v,date):''; if(st==='off'||st==='maintenance'){ vehDayPopup(id,date); return; } const routes=_vehDayRoutes(v,date); if(routes.length>=2){ vehDayPopup(id,date); return; } /* multi-route day → manage in popup */ const rts=(typeof _vehRoutesOpenOn==='function')?_vehRoutesOpenOn(date):[]; if(!rts.length){ vehDayPopup(id,date); return; } const order=['',...rts.map(r=>r.id)]; const cur=routes[0]||''; let i=order.indexOf(cur); if(i<0)i=0; const nx=order[(i+1)%order.length]; vehDaySetRoute(id,date,nx); }
 function vehSumSelectDay(date){ window._vehSumDay=date; if(typeof renderVehicles==='function') renderVehicles(); }
-function _vehSumRefresh(){ const el=document.getElementById('veh-matrix-summary'); if(el && window._vehSumDay) el.innerHTML=_vehMatrixSummaryHTML(window._vehSumDay); }
+function _vehSumRefresh(){ const el=document.getElementById('veh-matrix-summary'); if(el && window._vehSumDay) el.innerHTML=_vehMatrixSummaryHTML(window._vehSumDay); if(typeof _vehMxFit==='function') _vehMxFit(); }
+/* §vehMxOneScroll (2026-12-10) · owner: "ดู Scroll มีสองอัน" · กล่องตารางสูงพอดีกับที่เหลือของจอ (ถึงบรรทัดอธิบายด้านล่าง) หน้าเลยไม่ต้องเลื่อนซ้อนอีกชั้น
+   และหัววันที่เกาะใต้แถบสรุปพอดีทุกครั้งที่แถบสรุปเปลี่ยนความสูง (เดิมวัดครั้งเดียวตอนวาด เลยมีช่องให้แถวโผล่เหนือหัววันที่) */
+function _vehMxFit(){ const st=document.getElementById('veh-matrix-stickytop'), sc=document.getElementById('veh-matrix-scroll'); if(!st||!sc) return;
+  sc.style.setProperty('--vehhdr-top', st.offsetHeight+'px');
+  const top=sc.getBoundingClientRect().top; if(top<0) return;   /* หน้าถูกเลื่อนลงไปแล้ว · ไม่วัดใหม่ */
+  let below=0; const nt=sc.nextElementSibling; if(nt&&nt.classList&&nt.classList.contains('tf-note')){ const ns=getComputedStyle(nt); below+=nt.offsetHeight+(parseFloat(ns.marginTop)||0)+(parseFloat(ns.marginBottom)||0); }
+  for(let p=sc.parentElement; p&&p!==document.body; p=p.parentElement){ const cs=getComputedStyle(p); below+=(parseFloat(cs.paddingBottom)||0)+(parseFloat(cs.marginBottom)||0)+(parseFloat(cs.borderBottomWidth)||0); }   /* ระยะขอบล่างของกล่องที่ครอบอยู่ */
+  sc.style.maxHeight=Math.max(260, Math.floor(window.innerHeight-top-below-2))+'px'; }
+if(typeof window!=='undefined' && !window._vehMxFitBound){ window._vehMxFitBound=1; window.addEventListener('resize',function(){ if(document.getElementById('veh-matrix-scroll')) _vehMxFit(); }); }
 // Summary cards — vehicles per real PROGRAM (route) on the selected day
 function _vehGroupsForDay(routeId,day){
   const set=new Set(); const vanByKey={};
@@ -32737,7 +32746,7 @@ function renderVehicles(){
   if(_kNew){ _kNew.setAttribute('data-m',_kKey); if(_keep){ _kNew.scrollTop=_keep.t; if(_keep.m===_kKey) _kNew.scrollLeft=_keep.l; } }
   else if(_kOther && typeof _laScrollBack==='function') _laScrollBack(_kOther);
   // sticky day-header offset = height of the pinned summary/legend block (so วันที่ pins right below it)
-  requestAnimationFrame(()=>{ const st=document.getElementById('veh-matrix-stickytop'), sc=document.getElementById('veh-matrix-scroll'); if(st&&sc) sc.style.setProperty('--vehhdr-top', st.offsetHeight+'px'); });
+  requestAnimationFrame(_vehMxFit);
 }
 // ════════════════════════════════════════════════════════════════════════════════════════════════
 // §costing (2026-08-02) · ต้นทุน & จุดคุ้มทุน — เมนูของตัวเองใต้ Accounting & Finance
