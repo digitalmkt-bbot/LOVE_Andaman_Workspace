@@ -1312,3 +1312,11 @@ html[data-sb-theme="dark"] .sb-menu-search button{ background:rgba(255,255,255,.
    scroll position of every element of the page before a redraw, and each read inside a block the browser had skipped made it lay that
    block out on the spot (a redraw after a save / tick / load went from ~0.3 s to ~1.5 s on a 267-booking day). Do not put it back
    unless that scan no longer walks into the trip blocks. */
+
+/* §navTrActive (2026-12-10) · owner: when "Transfer & City Tour" is selected, only the word Transfer turns Andaman Sunday orange · the pill stays the same as every other page
+   · and the indented item never sticks out past the right edge (margin-left without a narrower width) */
+.sidebar .nav-item[data-citytour="1"]{ width:auto !important; max-width:calc(100% - 16px) !important; box-sizing:border-box; }
+.sidebar.sb-collapsed .nav-item[data-citytour="1"]{ max-width:none !important; }
+html[data-sb-pill="navy"] .sidebar .nav-item[data-citytour="1"].active .nav-tr-word{ color:#F6953F; font-weight:700; }
+html[data-sb-pill="cyan"] .sidebar .nav-item[data-citytour="1"].active .nav-tr-word,
+html:not([data-sb-pill]) .sidebar .nav-item[data-citytour="1"].active .nav-tr-word{ color:#A8380A; font-weight:700; }   /* darker orange: the light orange is unreadable on the cyan pill */
