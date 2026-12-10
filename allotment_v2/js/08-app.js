@@ -53923,7 +53923,9 @@ document.addEventListener('paste', function(e){ try{ if(typeof _bkV2==='undefine
 // ════════ Document Check (sidebar · verify B2B/agent bookings against attached documents) ════════
 /* §dcTomorrow (2026-12-09) · owner: "ขอ Default เป็นวันพรุ่งนี้" · เปิดหน้ามาเป็นวันพรุ่งนี้เหมือน Re-Confirm (_rcDefaultDate) · ปุ่ม Today ยังไปวันนี้ */
 const _docCheck = { date: (typeof _rcDefaultDate==='function'?_rcDefaultDate():(function(){ var d=new Date(); d.setDate(d.getDate()+1); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); })()), filter:'all', openId:null };
-const DOCCHK_ITEMS = [ {k:'route',label:'เส้นทาง / โปรแกรม'},{k:'date',label:'วันเดินทาง'},{k:'lead',label:'ชื่อ'},{k:'pax',label:'จำนวนคน'},{k:'voucher',label:'Voucher / Ref'},{k:'payment',label:'Payment'} ];
+/* dcHotelCot (2026-12-10) · owner: "ชื่อโรงแรม ขึ้นให้เช็คด้วย · Payment ส่วนใหญ่จะไม่โผล่ใน VC · ที่เกี่ยวใน VC คือ Cash on Tour / COT / Cash · Special Request"
+   เพิ่มช่อง hotel กับ sreq · ช่อง payment (คีย์เดิมบนเซิร์ฟเวอร์) เปลี่ยนความหมายเป็นเงินเก็บหน้างาน ไม่ใช่ประเภทการวางบิลของเอเยนต์ */
+const DOCCHK_ITEMS = [ {k:'route',label:'โปรแกรม'},{k:'date',label:'วันเดินทาง'},{k:'lead',label:'ชื่อ'},{k:'pax',label:'จำนวนคน'},{k:'hotel',label:'โรงแรม'},{k:'voucher',label:'Voucher / Ref'},{k:'payment',label:'Cash on tour'},{k:'sreq',label:'Special request'} ];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // §Doc-Check Pre-Check (OCR auto-compare) · reads the attached image with
@@ -53971,7 +53973,7 @@ function _docPreBarHTML(b, bkId){
   var _running=!!_docPre.running[bkId], _hasImg=files.some(function(a){return /^image\//.test(a.mime||'');});
   if(_running){ return `<div style="background:#EAF3FB;border:1px solid #BFDCF2;border-radius:9px;padding:9px 11px;margin-bottom:9px;font-size:12px;color:#185FA5;font-weight:600;display:flex;align-items:center;gap:8px"><span style="display:inline-block;width:14px;height:14px;border:2px solid #BFDCF2;border-top-color:#185FA5;border-radius:50%;animation:docspin .8s linear infinite"></span>กำลังอ่านเอกสารด้วย OCR… ${Math.round((_docPre.prog||0)*100)}%</div>`; }
   if(_pre&&_pre.error){ return `<div style="background:#FBE7E5;border:1px solid #E7B3AE;border-radius:9px;padding:9px 11px;margin-bottom:9px;font-size:12px;color:#B5271F"><b>Pre-Check ไม่สำเร็จ:</b> ${e(_pre.error)} <button onclick="docCheckRunPre('${e(bkId)}')" style="margin-left:6px;background:#fff;border:1px solid #E7B3AE;border-radius:7px;padding:3px 9px;font-size:11px;font-weight:700;color:#B5271F;cursor:pointer;font-family:inherit">ลองใหม่</button></div>`; }
-  if(_pre&&_pre.summary){ var s=_pre.summary; return `<div style="background:#F3F5F9;border:1px solid #DFE3E9;border-radius:10px;padding:9px 11px;margin-bottom:9px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span style="font-size:12px;color:#000F4C;font-weight:700">⚡ Pre-Check (OCR): ตรง ${s.match} · อาจตรง ${s.maybe} · ไม่ตรง ${s.mismatch} · ไม่พบ ${s.none}</span><button onclick="docCheckRunPre('${e(bkId)}')" style="background:#fff;border:1px solid #DFE3E9;border-radius:999px;padding:3px 11px;font-size:11px;font-weight:700;color:#000F4C;cursor:pointer;font-family:inherit">🔄 ตรวจใหม่</button></div><div style="font-size:10.5px;color:#6b7280;margin-top:4px">ระบบติ๊กช่องที่ตรงให้อัตโนมัติ — โปรดตรวจขั้นสุดท้ายก่อนกด ✅${_pre.autoTick===false?' · (โหมดดูอย่างเดียว: ไม่ติ๊กให้)':''}</div></div>`; }
+  if(_pre&&_pre.summary){ var s=_pre.summary; return `<div title="ระบบติ๊กช่องที่ตรงให้อัตโนมัติ โปรดตรวจขั้นสุดท้ายก่อนกดถูกต้อง" style="background:#F3F5F9;border:1px solid #DFE3E9;border-radius:10px;padding:6px 10px;margin-bottom:6px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:11.5px;color:#000F4C;font-weight:700;white-space:nowrap">⚡ OCR: ตรง ${s.match} · อาจตรง ${s.maybe} · ไม่ตรง ${s.mismatch} · ไม่พบ ${s.none}</span><button onclick="docCheckRunPre('${e(bkId)}')" style="background:#fff;border:1px solid #DFE3E9;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700;color:#000F4C;cursor:pointer;font-family:inherit;white-space:nowrap;flex:none">🔄 ตรวจใหม่</button></div>${_pre.autoTick===false?'<div style="font-size:10.5px;color:#6b7280;margin-top:3px">โหมดดูอย่างเดียว: ไม่ติ๊กให้</div>':''}</div>`; }
   if(_hasImg){ return `<div style="margin-bottom:9px"><button onclick="docCheckRunPre('${e(bkId)}')" style="width:100%;background:#000F4C;color:#fff;border:none;border-radius:10px;padding:10px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">⚡ Pre-Check ด้วย OCR (เทียบเอกสารอัตโนมัติ)</button></div>`; }
   if(files.length){ return `<div style="background:#F1F2EF;border:1px solid #e3e6e1;border-radius:9px;padding:8px 11px;margin-bottom:9px;font-size:11.5px;color:#8a8a82">Pre-Check รองรับเฉพาะเอกสารรูปภาพ (PDF ต้องตรวจมือ)</div>`; }
   return '';
@@ -53980,7 +53982,7 @@ function _docPreBarHTML(b, bkId){
 /* §dcHl (2026-12-09) · owner: "ตรงไฟล์ที่แนบ ตอนตรวจเอกสาร สามารถวงกลมคือไฮไลต์ส่วนที่ตรงกันได้ไหม"
    ตีกรอบสีรอบคำบนรูปเอกสารที่ตรงกับค่าในระบบ · สีแยกตามช่องติ๊ก · ชี้ที่แถวติ๊กแล้วกรอบของช่องอื่นจางลง
    ใช้กรอบคำจาก Tesseract (ตัวพิมพ์เท่านั้น · ลายมือ/ไทย OCR อ่านไม่ออกก็ไม่มีกรอบ) · ไม่แตะผลตรวจ ไม่ติ๊กอะไรเพิ่ม */
-var _DOC_HL_COL={route:'#19C9E8',date:'#B58CFF',lead:'#4ADE80',pax:'#FFB020',voucher:'#5AA2FF',payment:'#FF7AC0',cot:'#FF6B5E'};   /* สีปากกาไฮไลต์ */
+var _DOC_HL_COL={route:'#19C9E8',date:'#B58CFF',lead:'#4ADE80',pax:'#FFB020',voucher:'#5AA2FF',payment:'#FF7AC0',hotel:'#D9CC00',sreq:'#FF6B5E'};   /* สีปากกาไฮไลต์ */
 /* §dcHlKeep (2026-12-09) · owner: "ไฮไลต์ ไม่ถูกค้างไว้ เมื่อเราติ๊กเสร็จ จะหาย" · หลังติ๊ก เซิร์ฟเวอร์ตอบ booking กลับมาใหม่
    ผล Pre-Check ที่กลับมาอาจสะกดเป็น {result,evidence} แทน {s,ev} หรือไม่มีติดมาเลย ไฮไลต์ (และป้ายผล) เลยหาย
    ทำให้อ่านได้ทั้งสองแบบ และจำผลล่าสุดของแต่ละ booking ไว้ในแท็บ ถ้ารอบใหม่ไม่มีผลมาก็ใช้ชุดที่จำไว้ */
@@ -53994,6 +53996,8 @@ function _docPreNorm(b){ try{
     b.docCheck=dc||{status:'pending',items:{}}; b.docCheck.pre=_docPre.resKeep[b.id];
   }
 }catch(_){} }
+var _DOC_STOPW={hotel:1,hotels:1,resort:1,resorts:1,spa:1,the:1,and:1,for:1,with:1,from:1,please:1,request:1,requests:1,special:1,remark:1,remarks:1,note:1,notes:1};
+function _docSreqOf(b){ return String((b&&(b.specialRequest||b.notes))||'').trim(); }
 function _docHlFind(b, words){
   _docPreNorm(b);
   var al=function(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,''); };
@@ -54012,8 +54016,12 @@ function _docHlFind(b, words){
   if(ok('pax')) W.forEach(function(x,i){ var m=/^(\d+)(adults?|child|children|infants?|pax|persons?|people|pers)?$/.exec(x); if(!m) return;
       if(m[2]){ add('pax',i); return; } if(/^(adults?|child|children|infants?|pax|persons?|people|pers)/.test(W[i+1]||'')){ add('pax',i); add('pax',i+1); } });
   if(ok('route')) String(res.route.ev||'').replace(/\(.*?\)/g,'').split('·').map(al).filter(function(t){ return t.length>=3; }).forEach(function(t){ W.forEach(function(x,i){ if(x.indexOf(t)>=0) add('route',i); }); });
-  if(ok('payment')) phrase('payment', res.payment.ev);
-  if(res.cot && res.cot.s==='match'){ var c=al(res.cot.ev); W.forEach(function(x,i){ if(x===c || x===c+'00') add('cot',i); }); }
+  /* dcHotelCot · ยอด COT ใช้สีของช่อง Cash on tour · โรงแรมกับ Special Request ไฮไลต์คำที่ตรงกับในระบบ */
+  var cr=res.cot&&res.cot.s==='match'?res.cot:(ok('payment')?res.payment:null);
+  if(cr && cr.ev){ var c=al(cr.ev); if(c) W.forEach(function(x,i){ if(x===c || x===c+'00') add('payment',i); }); }
+  var tk=function(txt){ return String(txt||'').toLowerCase().split(/[^a-z0-9]+/).filter(function(t){ return t.length>=3 && !_DOC_STOPW[t]; }); };
+  if(ok('hotel')) tk(b.hotelName).forEach(function(t){ W.forEach(function(x,i){ if(x===t) add('hotel',i); }); });
+  if(ok('sreq')) tk(_docSreqOf(b)).forEach(function(t){ W.forEach(function(x,i){ if(x===t) add('sreq',i); }); });
   return out;
 }
 function _docHlDraw(){ try{
@@ -54207,7 +54215,13 @@ function _docPreCheckMatch(b, ocrText){
     var doc=null;
     var mm=ocrN.match(/cash[\s\-]*on[\s\-]*(?:tour|board)\D{0,24}?([\d][\d,\.]*)/);
     if(!mm) mm=ocrN.match(/([\d][\d,\.]*)\s*(?:thb|baht|บาท)\D{0,24}?cash[\s\-]*on[\s\-]*(?:tour|board)/);
-    if(mm){ var nRaw=String(mm[1]).replace(/,/g,'').replace(/\.00$/,''); var nv=parseFloat(nRaw); if(isFinite(nv)) doc=Math.round(nv); }
+    /* dcHotelCot · เอเยนต์เขียนสั้น ๆ ว่า COT 1,200 หรือ Cash 1,200 THB ก็มี */
+    if(!mm) mm=ocrN.match(/(?:^|[^a-z])c\.?o\.?t\.?(?![a-z])\D{0,24}?([\d][\d,\.]*)/);
+    if(!mm) mm=ocrN.match(/(?:^|[^a-z])cash(?![a-z])\D{0,16}?([\d][\d,\.]*)\s*(?:thb|baht|บาท|฿)/);
+    if(mm){ var nRaw=String(mm[1]).replace(/,/g,'').replace(/\.00$/,''); var nv=parseFloat(nRaw); if(isFinite(nv) && nv>0) doc=Math.round(nv); }
+    var said=/cash[\s\-]*on[\s\-]*(?:tour|board)|pay[\s\-]*on[\s\-]*tour|(?:^|[^a-z])c\.?o\.?t\.?(?![a-z])/.test(ocrN);
+    if(doc==null && said){ out.cot = sys ? {s:'maybe', detail:'เอกสารมีคำว่า Cash on tour แต่อ่านยอดไม่ได้ · ระบบ '+sys.toLocaleString()}
+                                         : {s:'mismatch', detail:'เอกสารระบุ Cash on tour แต่ระบบยังไม่ได้ใส่'}; return; }
     if(doc==null && !sys){ out.cot={s:'none'}; return; }
     if(doc==null){ out.cot={s:'none', detail:'ระบบ '+sys.toLocaleString()+' · ไม่พบในเอกสาร'}; return; }
     if(!sys){ out.cot={s:'mismatch', detail:'เอกสารมี '+doc.toLocaleString()+' แต่ระบบยังไม่ได้ใส่'}; return; }
@@ -54215,11 +54229,29 @@ function _docPreCheckMatch(b, ocrText){
     out.cot={s:'match', ev:doc.toLocaleString()};
   })();
 
-  // payment terms
-  (function(){ var pt=ag&&ag.payType; var kw={ invoice:['invoice','credit'], proforma:['pro forma','proforma','pro-forma'], cot:['cash on tour','cash-on-tour','cash on board','pay on tour'] }[pt]||[];
-    if(!kw.length){ out.payment={s:'none'}; return; }
-    var hit=kw.find(function(k){ return ocrN.indexOf(k)>=0; });
-    out.payment = hit ? {s:'match', ev:hit} : {s:'none'};
+  /* dcHotelCot · ช่อง payment = เงินเก็บหน้างาน ใช้ผลเดียวกับ cot (ประเภทวางบิลของเอเยนต์ไม่โผล่ใน voucher จึงไม่เทียบแล้ว) */
+  out.payment = { s:out.cot.s, ev:out.cot.ev, detail:out.cot.detail };
+
+  // hotel / pickup · เทียบคำในชื่อโรงแรม ไม่นับคำกลาง ๆ อย่าง hotel resort spa
+  var words3=function(txt){ return String(txt||'').toLowerCase().split(/[^a-z0-9]+/).filter(function(t){ return t.length>=3 && !_DOC_STOPW[t]; }); };
+  var ocrW=' '+ocrN.replace(/[^a-z0-9]+/g,' ')+' ';
+  (function(){ var toks=words3(b.hotelName);
+    if(!toks.length){ out.hotel={s:'none', detail:(b.hotelName?'':'ระบบยังไม่ได้ใส่โรงแรม')||null}; return; }
+    var hit=toks.filter(function(t){ return ocrW.indexOf(' '+t+' ')>=0; });
+    if(hit.length===toks.length) out.hotel={s:'match', ev:b.hotelName};
+    else if(hit.length>0) out.hotel={s:'maybe', ev:hit.join(' ')+' (บางส่วน)'};
+    else out.hotel={s:'none'};
+  })();
+
+  // special request · หาบรรทัด Remark / Special request / Note ในเอกสาร แล้วเทียบคำกับในระบบ
+  (function(){ var sys=_docSreqOf(b), toks=words3(sys), docTxt='';
+    var m=String(ocrText||'').match(/(?:special\s*requests?|remarks?|requests?|notes?)\s*[:\-]?[ \t]*\n?[ \t]*([^\n]{2,140}(?:\n[ \t]*[\-•*][^\n]{1,140}){0,2})/i);
+    if(m) docTxt=m[1].replace(/\s+/g,' ').trim(); if(/^[\-–—.\s]*$/.test(docTxt)||/^(none|no|n\/a|nil)$/i.test(docTxt)) docTxt='';
+    var hit=toks.filter(function(t){ return ocrW.indexOf(' '+t+' ')>=0; });
+    if(toks.length && hit.length>=Math.max(1,Math.ceil(toks.length*0.6))){ out.sreq={s:'match', ev:docTxt||hit.join(' ')}; return; }
+    if(toks.length && hit.length>0){ out.sreq={s:'maybe', ev:(docTxt||hit.join(' '))+' (บางส่วน)'}; return; }
+    if(docTxt){ out.sreq = sys ? {s:'mismatch', detail:'เอกสาร: “'+docTxt+'”'} : {s:'maybe', detail:'เอกสารมี: “'+docTxt+'” · ระบบว่าง'}; return; }
+    out.sreq={s:'none'};
   })();
 
   return out;
@@ -55140,7 +55172,7 @@ function _docCheckDrawer(bkId, e, rName){
     const one=(k,l)=>{ const n=+B[k]||0;
       return n>0
         ? `<span style="background:${_dcPX[k][0]};color:${_dcPX[k][1]};border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;white-space:nowrap">${l} ${n}</span>`
-        : `<span style="background:#F1F3F7;color:#B4BAC8;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;white-space:nowrap">${l} 0</span>`; };
+        : ''; };   /* dcFitOne · ประเภทที่เป็น 0 ไม่ต้องขึ้น ให้พอดีบรรทัดเดียว */
     return `<span style="display:inline-flex;gap:4px;flex-wrap:wrap;align-items:center">${one('ad','AD')}${one('chd','CHD')}${one('inf','INF')}${one('foc','FOC')}<span style="font-size:11px;color:#7A8094;font-weight:700;white-space:nowrap">= ${tot} pax</span></span>`;
   };
   const trips=(b.trips||[]);
@@ -55154,7 +55186,7 @@ function _docCheckDrawer(bkId, e, rName){
     </div>`; }).join('') : `<div class="dcd-nofile">ยังไม่มีเอกสารแนบ<br><span style="font-size:11px">แนบได้ในหน้า New Booking (แก้ไข booking นี้)</span></div>`;
   // ── Pre-Check (OCR) state for this booking ──
   const _pre = dc.pre||null; const _preRes=(_pre&&_pre.results)||{};
-  const _preChip=(s)=>{ const M={match:['✓ ตรง','#0C6B47','#D8F4E8'],maybe:['~ อาจตรง','#8A5A00','#FDF3E3'],mismatch:['✕ ไม่ตรง','#A8362B','#FBE0DD'],none:['— ไม่พบในเอกสาร','#7A8094','#F1F3F7']}; const c=M[s]||M.none; return `<span class="dcd-ocr" style="color:${c[1]};background:${c[2]}">${c[0]}</span>`; };
+  const _preChip=(s)=>{ const M={match:['✓ ตรง','#0C6B47','#D8F4E8'],maybe:['~ อาจตรง','#8A5A00','#FDF3E3'],mismatch:['✕ ไม่ตรง','#A8362B','#FBE0DD'],none:['— ไม่พบ','#7A8094','#F1F3F7']}; const c=M[s]||M.none; return `<span class="dcd-ocr" title="${s==='none'||!M[s]?'ไม่พบในเอกสาร':''}" style="color:${c[1]};background:${c[2]}">${c[0]}</span>`; };
   /* §dcCot · เงินที่ต้องเก็บหน้างาน · ต้องเด่นกว่าช่องอื่นเพราะลืมแล้วเก็บไม่ได้
      ยอดในระบบมาจากช่อง Cash on Tour ตอนสร้าง booking · ผลเทียบกับเอกสารติดมาด้วย */
   const _cotFld = (function(){
@@ -55180,18 +55212,26 @@ function _docCheckDrawer(bkId, e, rName){
     lead: e(b.leadPax||'-')+(b.leadNationality?(` <span style="font-weight:600;color:#7A8094">· ${e(b.leadNationality)}</span>`):''),
     pax: _lines(t=>_dcPaxChips(t.pax)),
     voucher: `<span style="font-variant-numeric:tabular-nums">${e(b.voucherRef||b.code||b.id)}</span>`,
-    payment: e(payLbl)
+    hotel: e(b.hotelName||b.pickupArea||'-')+(b.roomNumber?(` <span style="font-weight:600;color:#7A8094">· Room ${e(b.roomNumber)}</span>`):''),
+    payment: (function(){ const _c=b.cashOnTour||{}, _amt=+_c.amount||0;   /* dcHotelCot */
+      return _amt ? `<span style="font-variant-numeric:tabular-nums">${e(_c.currency||'THB')} ${_amt.toLocaleString()}</span>`
+          +(_c.handling==='deduct'?' <span style="font-size:11px;font-weight:600;color:#8a5b00">· หักจากยอดเอเยนต์</span>':'')
+          +(_c.note?` <span style="font-size:11px;font-weight:600;color:#8a5b00">· ${e(_c.note)}</span>`:'')
+        : '<span style="font-weight:600;color:#7A8094">ไม่มี Cash on tour ในระบบ</span>'; })(),
+    sreq: (function(){ const t=_docSreqOf(b); return t?e(t):'<span style="font-weight:600;color:#7A8094">ไม่มี</span>'; })()
   };
-  const chkHtml = DOCCHK_ITEMS.map(it=>{ const on=!!items[it.k]; const r=_preRes[it.k];
+  const chkHtml = DOCCHK_ITEMS.map(it=>{ const on=!!items[it.k]; const r=(it.k==='payment'?(_preRes.cot||_preRes.payment):_preRes[it.k]);
     const cls=on?' on':(r&&r.s==='mismatch'?' bad':(r&&r.s==='maybe'?' may':''));
-    const evTxt=r?(r.ev?('ในเอกสาร: “'+e(r.ev)+'”'):(r.detail?e(r.detail):'')):'';
+    /* dcFitOne (2026-12-10) · owner: "มันควรพอดี ไม่ต้องเลื่อนลงอีก เพราะจะช่วยเรื่องการกวาดสายตา" · แถวละบรรทัดเดียว: ป้าย · ค่าในระบบ · ผลเทียบ
+       ข้อความจากเอกสารขึ้นบรรทัดสองเฉพาะตอน อาจตรง / ไม่ตรง (ตอนตรงดูได้จากไฮไลต์บนรูปและชี้เมาส์ที่แถว) */
+    const evRaw=r?(r.ev?('ในเอกสาร: “'+r.ev+'”'):(r.detail||'')):'';
+    const evTxt=(r&&(r.s==='maybe'||r.s==='mismatch'))?e(evRaw):'';
     const hl=r&&(r.s==='match'||r.s==='maybe')&&_DOC_HL_COL[it.k]&&files.some(a=>_hlHas(a.id));
-    return `<div class="dcd-row${cls}" onclick="docCheckToggleItem('${e(bkId)}','${it.k}')" onmouseenter="docCheckHlFocus('${it.k}')" onmouseleave="docCheckHlFocus()" title="กดเพื่อติ๊ก / เอาติ๊กออก">
+    return `<div class="dcd-row${cls}" onclick="docCheckToggleItem('${e(bkId)}','${it.k}')" onmouseenter="docCheckHlFocus('${it.k}')" onmouseleave="docCheckHlFocus()" title="${e(evRaw?evRaw+' · ':'')}กดเพื่อติ๊ก / เอาติ๊กออก">
       <span class="bx">✓</span>
-      <span class="bd"><span class="lb">${hl?`<i class="dot" style="background:${_DOC_HL_COL[it.k]}" title="สีของกรอบบนรูปเอกสาร"></i>`:''}${e(it.label)}${r?_preChip(r.s):''}</span>
-        ${_sysVal[it.k]!=null?`<span class="vl">${_sysVal[it.k]}</span>`:''}
-        ${evTxt?`<span class="ev">${evTxt}</span>`:''}</span></div>`
-      +(it.k==='payment'?_cotFld:''); }).join('');
+      <span class="bd"><span class="lb">${hl?`<i class="dot" style="background:${_DOC_HL_COL[it.k]}" title="สีของกรอบบนรูปเอกสาร"></i>`:''}${e(it.label)}</span>
+        <span class="vl">${_sysVal[it.k]!=null?_sysVal[it.k]:''}</span>${r?_preChip(r.s):'<span></span>'}
+        ${evTxt?`<span class="ev">${evTxt}</span>`:''}</span></div>`; }).join('');
   const nTick=DOCCHK_ITEMS.filter(it=>items[it.k]).length, nAll=DOCCHK_ITEMS.length;
   const allTicked=nTick===nAll;
   // ── Pre-Check bar (surgical-updatable · id="dc-prebar") ──
@@ -55246,6 +55286,7 @@ function _docCheckDrawer(bkId, e, rName){
     +'#doccheck-host .dcd-ocr{font-size:10px;font-weight:700;padding:1px 8px;border-radius:999px;white-space:nowrap;letter-spacing:0;text-transform:none;margin-left:auto}'
     +'#doccheck-host .dcd-row .vl{font-size:14px;font-weight:700;color:#000F4C;line-height:1.35;overflow-wrap:anywhere}'
     +'#doccheck-host .dcd-row .ev{font-size:11px;color:#7A8094;line-height:1.35}'
+    +'#doccheck-host .dcd-row .vl{white-space:normal;overflow-wrap:anywhere}'
     +'#doccheck-host .dcd-cot{display:flex;gap:10px;padding:9px 12px;margin:0 0 6px;border-radius:10px;align-items:flex-start;background:#FFF8E8;border:1px solid #EAD9B0;color:#5a3b00}'
     +'#doccheck-host .dcd-cot .l{flex:none;white-space:nowrap;font-size:10px;font-weight:800;color:#8A5B00;text-transform:uppercase;letter-spacing:.06em;padding-top:3px}'
     +'#doccheck-host .dcd-cot .v{flex:1;min-width:0}'
@@ -55290,6 +55331,32 @@ function _docCheckDrawer(bkId, e, rName){
     +'#doccheck-host .dcd[data-hl] .dcd-hl{opacity:.12}'
     +Object.keys(_DOC_HL_COL).map(function(k){ return '#doccheck-host .dcd[data-hl="'+k+'"] .dcd-hl[data-k="'+k+'"]{opacity:1;box-shadow:0 0 0 2px '+_DOC_HL_COL[k]+'}'; }).join('')
     +'#doccheck-host .dcd-row .dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}'
+    /* dcFitOne · รายการตรวจ 8 ช่องต้องเห็นครบในจอเดียว: แถวเตี้ยลง เรียงเป็น ป้าย | ค่า | ผลเทียบ · กล่องข้อมูลอื่นเป็น 2 คอลัมน์ · โน้ตบรรทัดเดียว */
+    +'#doccheck-host #dc-panel-left{padding:10px 14px 4px}'
+    +'#doccheck-host .dcd-sec{margin:0 2px 5px}'
+    +'#doccheck-host .dcd-row{align-items:center;gap:9px;padding:5px 10px;margin-bottom:4px;border-radius:10px}'
+    +'#doccheck-host .dcd-row .bx{width:20px;height:20px;border-radius:6px;margin-top:0;font-size:12px}'
+    +'@media (min-width:901px){#doccheck-host .dcd{height:min(900px,96vh)}#doccheck-host .dcd-bd{grid-template-columns:440px 1fr}}'
+    +'#doccheck-host .dcd-card{margin-top:6px}'
+    +'#doccheck-host .dcd-row .bd{display:grid;grid-template-columns:92px minmax(0,1fr) auto;column-gap:8px;row-gap:1px;align-items:center}'
+    +'#doccheck-host .dcd-row .lb{flex-wrap:nowrap;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:0;text-transform:none;color:#6B7285;line-height:1.2}'
+    +'#doccheck-host .dcd-row .vl{font-size:13.5px;line-height:1.3;min-height:22px;display:flex;align-items:center;flex-wrap:wrap;column-gap:4px}'
+    +'#doccheck-host .dcd-row .dcd-ocr{margin-left:0}'
+    +'#doccheck-host .dcd-row .ev{grid-column:2 / 4;font-size:10.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'#doccheck-host .dcd-row.bad .ev{color:#A8362B;font-weight:700}'
+    +'#doccheck-host .dcd-card{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;padding:2px 10px;margin-bottom:6px}'
+    +'#doccheck-host .dcd-inf{padding:5px 0;gap:8px;border-bottom:0}'
+    +'#doccheck-host .dcd-inf>span{flex:0 0 58px;font-size:9.5px}'
+    +'#doccheck-host .dcd-inf b{font-size:12px}'
+    +'#doccheck-host .dcd-ft{padding:8px 14px 9px}'
+    +'#doccheck-host .dcd-ft textarea{padding:6px 10px;min-height:32px;display:block}'
+    +'#doccheck-host .dcd-act{margin-top:7px}'
+    +'#doccheck-host .dcd-ok,#doccheck-host .dcd-no,#doccheck-host .dcd-okd,#doccheck-host .dcd-nx{padding:9px}'
+    +'#doccheck-host .dcd-by{margin-top:5px}'
+    +'#doccheck-host .dcd-done{padding:7px 12px;margin-bottom:7px;gap:10px;border-radius:10px}'
+    +'#doccheck-host .dcd-done .ic{width:24px;height:24px;font-size:14px}'
+    +'#doccheck-host .dcd-done .tx{flex-direction:row;align-items:baseline;gap:8px;flex-wrap:wrap}'
+    +'#doccheck-host .dcd-done b{font-size:13.5px}'
     +'#doccheck-host .dcd-file{margin-bottom:14px;border:1px solid #E3E8EF;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 6px 18px -8px rgba(0,15,76,.18)}'
     +'#doccheck-host .dcd-fh{display:flex;align-items:center;gap:8px;padding:8px 13px;background:#fff;border-bottom:1px solid #E3E8EF}'
     +'#doccheck-host .dcd-fh span{flex:1;min-width:0}'
@@ -55320,27 +55387,24 @@ function _docCheckDrawer(bkId, e, rName){
         <div id="dc-panel-left">
           ${st==='verified'?`<div class="dcd-done"><span class="ic">✓</span><span class="tx"><b>ตรวจแล้ว ถูกต้อง</b><em>${dc.by?('โดย '+e(dc.by)):''}${dc.at?((dc.by?' · ':'')+e(laAtLocal(dc.at,16))):''}</em></span></div>`
             :st==='issue'?`<div class="dcd-done bad"><span class="ic">!</span><span class="tx"><b>มีปัญหา รอแก้ไข</b><em>${dc.by?('โดย '+e(dc.by)):''}${dc.at?((dc.by?' · ':'')+e(laAtLocal(dc.at,16))):''}</em></span></div>`:''}
-          <div class="dcd-sec">เทียบค่าในระบบกับเอกสาร <em>กดที่แถวเพื่อติ๊ก</em></div>
           ${preBar}
           ${chkHtml}
-          <div class="dcd-sec" style="margin-top:14px">ข้อมูลอื่นของ booking</div>
-          <div class="dcd-card">
-            ${inf('Pickup',e(b.hotelName||b.pickupArea||'-')+(b.roomNumber?(` <span style="color:#7A8094">· Room ${e(b.roomNumber)}</span>`):''))}
+          <div class="dcd-card" title="ข้อมูลอื่นของ booking">
             ${_sbDiff?inf('Send back',sbTxt):''}
             ${inf('Add-on',addonStr)}
             ${inf('Meal',dietStr)}
-            ${inf('Request',e(b.notes||'-'))}
+            ${inf('Payment',e(payLbl))}
           </div>
         </div>
         <div class="dcd-ft">
-          <textarea placeholder="โน้ต / สิ่งที่ไม่ตรง (ถ้ามี)" oninput="docCheckSetNote('${e(bkId)}',this.value)" rows="2">${e(dc.note||'')}</textarea>
+          <textarea placeholder="โน้ต / สิ่งที่ไม่ตรง (ถ้ามี)" oninput="docCheckSetNote('${e(bkId)}',this.value)" rows="1">${e(dc.note||'')}</textarea>
           <div class="dcd-act">
             <button class="dcd-no" onclick="docCheckSetStatus('${e(bkId)}','issue')">⚠ มีปัญหา</button>
             ${st==='verified'
               ?`<span class="dcd-okd">✓ ตรวจแล้ว</span>${_hasN?`<button class="dcd-nx" onclick="docCheckNav(1)">ใบถัดไป &rsaquo;</button>`:`<button class="dcd-nx" onclick="docCheckClose()">ปิด</button>`}`
               :`<button class="dcd-ok${allTicked?'':' dim'}" onclick="docCheckSetStatus('${e(bkId)}','verified')" title="${allTicked?'ติ๊กครบทุกช่องแล้ว':'ยังติ๊กไม่ครบ '+nTick+'/'+nAll}">✅ ถูกต้อง${allTicked?'':' ('+nTick+'/'+nAll+')'}</button>`}
           </div>
-          ${(dc.by)?`<div class="dcd-by">ล่าสุดโดย ${e(dc.by)}${dc.at?(' · '+e(laAtLocal(dc.at,16))):''}</div>`:''}
+          ${(dc.by && st!=='verified' && st!=='issue')?`<div class="dcd-by">ล่าสุดโดย ${e(dc.by)}${dc.at?(' · '+e(laAtLocal(dc.at,16))):''}</div>`:''}
         </div>
       </div>
       <!-- RIGHT · documents (scrolls) -->

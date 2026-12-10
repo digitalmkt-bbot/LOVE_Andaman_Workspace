@@ -377,7 +377,7 @@
     }; });
     /* docCheckRunPre ends its OCR in _docCheckPersist() (only when the login may edit Operations); _docPre.activeId is
        still the booking then. Send that booking's fresh pre-check once. Any other caller finds nothing to send. */
-    var ITEMS=['route','date','lead','pax','voucher','payment','cot'], RESULTS=['match','maybe','mismatch','none'];
+    var ITEMS=['route','date','lead','pax','voucher','payment','cot','hotel','sreq'], RESULTS=['match','maybe','mismatch','none'];
     wrapGlobal('_docCheckPersist',function(orig){ return function(){
       if(!on()) return orig.apply(this,arguments);
       var id=(typeof _docPre!=='undefined'&&_docPre)?_docPre.activeId:null, bk=id?bookingOf(id):null;
