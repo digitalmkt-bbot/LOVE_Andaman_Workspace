@@ -7,7 +7,7 @@
      ไม่มี ?embed=1 ใน URL = ไฟล์นี้ออกทันที ไม่แตะอะไรเลย -->
 <script src="la-config.js"></script>
 <script src="js/10-embed.js?v=127ce689"></script>
-<script src="js/01-auth-sync.js?v=vueDashboardOnly1"></script>
+<script src="js/01-auth-sync.js?v=navtrunder-20261210"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>LOVE Andaman · Allotment</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/allotment_v2/assets/favicon-32.png">
@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/allotment_v2/assets/favicon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Quicksand:wght@500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/01-base.css?v=aiimportBatch1">
-<link rel="stylesheet" href="css/02-skins.css?v=bkopenfast2-20261209">
+<link rel="stylesheet" href="css/02-skins.css?v=navtrunder-20261210">
 <!-- §dashV3 · สกิน liquid-glass ของ Dashboard เดิมถูกลบทั้งบล็อก
      มันทาทับดีไซน์เก่าที่ไม่มีอยู่แล้ว (พื้นครีมไล่สี · การ์ดขาวฝ้า ·
      แผ่นเขียว Bookings overview · แผ่นน้ำตาล Bookings/day)
@@ -99,14 +99,15 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2z"/><path d="M9 11l2 2 4-4"/></svg>
       Booking
     </div>
+    <!-- §navTrUnder (2026-12-10) · owner: the Transfer page sits right under Booking, indented as its sub-page, renamed -->
+    <div class="nav-item" data-view="booking" data-citytour="1" onclick="nav(this)" title="Booking – Transfer &amp; City Tour" style="border-left:2px solid rgba(130,210,170,.25);padding-left:9px;margin-left:16px;font-size:.95em">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 21h20"/><rect x="3" y="10" width="5" height="11"/><rect x="9" y="4" width="6" height="17"/><rect x="16" y="13" width="5" height="8"/><path d="M11 8h2M11 12h2M11 16h2"/></svg>
+      Transfer &amp; City Tour
+    </div>
     <!-- §vue0 (2026-11-30) · Booking v2 → Vue preview · admins only until Phase 2 · mounted by js/vue/booking-vue.js -->
     <div class="nav-item" data-view="booking-vue" data-adminonly="1" onclick="nav(this)" style="border-left:2px solid rgba(130,210,170,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4h4l6 10 6-10h4L12 21z"/></svg>
       Booking (Vue)
-    </div>
-    <div class="nav-item" data-view="booking" data-citytour="1" onclick="nav(this)" style="border-left:2px solid rgba(130,210,170,.25);padding-left:9px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 21h20"/><rect x="3" y="10" width="5" height="11"/><rect x="9" y="4" width="6" height="17"/><rect x="16" y="13" width="5" height="8"/><path d="M11 8h2M11 12h2M11 16h2"/></svg>
-      Booking &ndash; Transfer / City Tour
     </div>
     <div class="nav-item" data-view="reconfirm" onclick="nav(this)" style="border-left:2px solid rgba(130,210,170,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>

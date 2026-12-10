@@ -431,6 +431,7 @@ body.sb-collapsed .main{ margin-left:108px !important; }
 .sidebar.sb-collapsed .nav-section{ font-size:0 !important; padding:8px 0 2px !important; height:1px; background:rgba(0,0,0,.06); margin:6px 22px; overflow:hidden; }
 .sidebar.sb-collapsed .nav-item{ font-size:0 !important; justify-content:center !important; padding:11px 0 !important; gap:0 !important; position:relative; }
 .sidebar.sb-collapsed .nav-item svg{ width:20px !important; height:20px !important; }
+.sidebar.sb-collapsed .nav-item[data-citytour="1"]{ margin-left:0 !important; }   /* §navTrUnder · the sub-page indent is for the open sidebar only; collapsed icons stay in one column */
 .sidebar.sb-collapsed .nav-item .ct-nav-badge{ font-size:9px !important; position:absolute !important; top:3px; right:14px; min-width:15px; height:15px; padding:0 3px !important; line-height:15px !important; }
 .sidebar.sb-collapsed .sb-profile{ flex-direction:column; gap:9px; padding:2px 0 0; }
 .sidebar.sb-collapsed .sb-greet, .sidebar.sb-collapsed .sb-name{ display:none !important; }
