@@ -9,7 +9,7 @@ const D = '2026-10-02';
 const plain = (x) => JSON.parse(JSON.stringify(x === undefined ? null : x));
 
 const VEH = ['renderVehicles', 'vehAdd', 'vehFormSave', 'vehSetField', 'vehDelete', 'vehSetColor', 'vehSetColorLive',
-  'vehDaySetZone', 'vehDaySetRoute', 'vehDayToggleRoute', 'vehDayClearRoutes', 'vehDaySetStatus', 'vehStatusCycleDay',
+  'vehDaySetZone', 'vehDaySetRoute', 'vehDaySetRoutes', 'vehDayToggleRoute', 'vehDayClearRoutes', 'vehDaySetStatus', 'vehStatusCycleDay',
   'vehStatusAdd', 'vehStatusSet', 'vehStatusDel', 'vehZoneAdd', 'vehZoneSet', 'vehZoneDel'];
 const LEGACY = [...VEH, 'renderVanJobs', 'renderVanCheckin', 'bookingV2OpsVansDay', 'vanJobsGetPickupTh', 'vanJobsSetDriver',
   'vanJobsResetDriver', 'vanJobsToggleSent', 'vanJobsSetSreq', 'vanJobsResetSreq', 'vanJobsSetPickupTh', 'vsSave', 'vsDel', 'vsSetVan', 'vsCheck'];
@@ -194,6 +194,9 @@ test('day route / toggle / clear / zone / status PUT the van-day and mirror the 
   assert.equal(v().dayStatus[D], undefined);
   rt.ctx.vehDayClearRoutes('veh01', D); await rt.settle();
   assert.deepEqual(plain(rt.writes()[6].body), { route_ids: [] }); assert.equal(v().dayRoute[D], undefined);
+  /* §vehPopConfirm · the day popup saves its ticked set in one request */
+  rt.ctx.vehDaySetRoutes('veh01', D, ['r1', 'r4']); await rt.settle();
+  assert.deepEqual(plain(rt.writes()[7].body), { route_ids: ['r1', 'r4'] }); assert.deepEqual(plain(v().dayRoute[D]), ['r1', 'r4']);
 });
 
 test('a refused day write leaves the cell as it was and says why', async () => {

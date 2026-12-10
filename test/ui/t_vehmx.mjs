@@ -32,7 +32,7 @@ const r = await page.evaluate(async () => { const z = ms => new Promise(f => set
   o.pad1 = parseInt(getComputedStyle(nm1).paddingLeft, 10); o.pad2 = nm2 ? parseInt(getComputedStyle(nm2).paddingLeft, 10) : 0;
   const v0 = SB_VEHICLES[0]; window._vehPopPier = null; window._vehPopLand = false; vehDayPopup(v0.id, '2026-10-15'); await z(400);
   const M = () => document.getElementById('veh-day-modal');
-  const popBtns = () => [...M().querySelectorAll('button')].filter(b => /vehDayToggleRoute/.test(b.getAttribute('onclick') || ''));
+  const popBtns = () => [...M().querySelectorAll('button')].filter(b => /vehDay(Draft)?Toggle(Route)?\(/.test(b.getAttribute('onclick') || ''));
   o.popAll = popBtns().length; o.popLandBtn = (M().textContent.match(/\+ โปรแกรมอื่น[^\d]*(\d+)/) || [])[1];
   o.popLandRows = popBtns().some(b => /Transfer|City|Carnival|Fantasea|Hanuman|Airport/i.test(b.textContent));
   const tabPanwa = [...M().querySelectorAll('button')].find(b => /พันวา/.test(b.textContent)); tabPanwa.click(); await z(400);

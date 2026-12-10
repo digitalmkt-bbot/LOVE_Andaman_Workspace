@@ -27,7 +27,7 @@
   var DEBOUNCE_MS = 700;
   var originals = {};
   var WRAPPED = ['renderVehicles', 'vehAdd', 'vehFormSave', 'vehSetField', 'vehDelete', 'vehSetColor', 'vehSetColorLive',
-    'vehDaySetZone', 'vehDaySetRoute', 'vehDayToggleRoute', 'vehDayClearRoutes', 'vehDaySetStatus', 'vehStatusCycleDay',
+    'vehDaySetZone', 'vehDaySetRoute', 'vehDaySetRoutes', 'vehDayToggleRoute', 'vehDayClearRoutes', 'vehDaySetStatus', 'vehStatusCycleDay',
     'vehStatusAdd', 'vehStatusSet', 'vehStatusDel', 'vehZoneAdd', 'vehZoneSet', 'vehZoneDel', 'vehLog', 'vehSelect'];
   WRAPPED.forEach(function(n){ if(typeof window[n] === 'function') originals[n] = window[n]; });
   function wrap(name, opsFn){
@@ -249,6 +249,11 @@
     var i = arr.indexOf(rid);
     if(i >= 0) arr.splice(i, 1); else arr.push(rid);
     putDay(id, date, { route_ids: arr }, 'Van route not saved', routesAfter(id, date));
+  });
+  /* §vehPopConfirm · the day popup now ticks a draft and saves the whole set once on "ยืนยัน" */
+  wrap('vehDaySetRoutes', function(id, date, arr){
+    if(!vehOf(id)) return;
+    putDay(id, date, { route_ids: (arr || []).filter(Boolean) }, 'Van route not saved', routesAfter(id, date));
   });
   wrap('vehDayClearRoutes', function(id, date){ putDay(id, date, { route_ids: [] }, 'Van route not saved', routesAfter(id, date)); });
   wrap('vehDaySetStatus', function(id, date, s){ putDay(id, date, { status: s || null }, 'Van status not saved'); });
