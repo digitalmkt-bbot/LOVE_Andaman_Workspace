@@ -5,7 +5,7 @@ let bad = 0; const ok = m => console.log('  ✓ ' + m), fail = m => { bad++; con
 const { page, errors, close } = await open({ blob: process.env.LAD, width: 1800, height: 900 });
 await goView(page, 'vehicles', 1200);
 const r = await page.evaluate(async () => { const z = ms => new Promise(f => setTimeout(f, ms));
-  _vehMonth = '2026-10'; window._vehSumDay = '2026-10-15'; vehSetTab('matrix'); await z(600);
+  _vehMonth = '2026-10'; window._vehSumDay = '2026-10-15'; if (typeof vehSumToggle === 'function') vehSumToggle(true); /* §vehSumFold · แถบโปรแกรมยุบเป็นค่าเริ่มต้น */ vehSetTab('matrix'); await z(600);
   const H = () => document.getElementById('vehicles-host'), q = s => H().querySelectorAll(s).length, t = s => (H().querySelector(s) || {}).textContent || '';
   const o = {};
   o.top = H().querySelector('#veh-matrix-scroll').getBoundingClientRect().top;

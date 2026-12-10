@@ -31912,6 +31912,10 @@ function _vehGroupsForDay(routeId,day){
          + บรรทัดคำอธิบายสีเฉพาะโปรแกรมที่มีรถในเดือนนี้ (ที่ไม่อยู่ในแถบวันแล้ว) · ที่เหลือพับไว้หลัง "+ N โปรแกรมที่ไม่ได้ใช้" */
 var _vehLegendAll=false;
 function vehLegendToggle(){ _vehLegendAll=!_vehLegendAll; renderVehicles(); }
+/* §vehSumFold (2026-12-10) · owner (ภาพแถบโปรแกรมแยกท่าเหนือตาราง): "ซ่อนอันนี้เพิ่มดีกว่า" · แถบโปรแกรมยุบไว้ก่อน เหลือบรรทัดเดียว (วัน · จัดแล้ว · กรุ๊ป · จำนวนคันต่อท่า)
+   กด "โปรแกรม" เพื่อกางดูชิปรายโปรแกรมแบบเดิม · จำสถานะไว้ในเครื่อง (veh_mx_sum) */
+var _vehSumOpen=(function(){ try{ return localStorage.getItem('veh_mx_sum')==='1'; }catch(_){ return false; } })();
+function vehSumToggle(on){ _vehSumOpen=(typeof on==='boolean')?on:!_vehSumOpen; try{ localStorage.setItem('veh_mx_sum',_vehSumOpen?'1':'0'); }catch(_){} renderVehicles(); }
 /* §vehMxFold · เจ้าของ: "เพิ่มที่แบบยุบได้ · มีหัวทีมหลักและรถที่อยู่ในทีมนั้น ๆ" · จำต่อเครื่อง (localStorage) ไม่ใช่ทั้งบริษัท
    key: own / rented / partner / partner|<ซัพ> · ยุบ partner = ซ่อนทุกซัพข้างใน */
 var _vehMxFold=(function(){ try{ return JSON.parse(localStorage.getItem('veh_mx_fold')||'{}')||{}; }catch(_){ return {}; } })();
@@ -31972,6 +31976,7 @@ function _vehMatrixSummaryHTML(day){
   pord.sort((a,b)=>byPier[b].vans-byPier[a].vans);
   const PCOL={tublamu:['#185FA5','#BFD3EA','#F3F7FC'],panwa:['#A32D2D','#F0C9C3','#FDF5F3'],ranong:['#0F6E56','#BFE3D1','#F1FAF5'],other:['#5F5E5A','#E1DED5','#F7F6F2']};
   const todayChips=pord.map(pk=>{ const c=PCOL[pk]||PCOL.other; const lbl=(typeof PCK_PIER_LBL!=='undefined'&&PCK_PIER_LBL[pk])||(pk==='other'?'ไม่ระบุท่า':pk);
+    if(!_vehSumOpen){ const wo=byPier[pk].items.reduce((a,x)=>a+(x.grp.woVan||0),0); return `<span class="vmx-pier vmx-pmin" style="border-color:${c[1]};background:${c[2]}" title="${esc(byPier[pk].items.map(x=>_vehRouteShort(x.r.id)+' '+x.nv).join(' · '))}"><span class="vmx-plbl" style="color:${c[0]}">${esc(lbl)} <b>${byPier[pk].vans} คัน</b></span><span class="vmx-pn">${byPier[pk].items.length} โปรแกรม</span>${wo?`<em class="vmx-pwo" title="${wo} กรุ๊ปยังไม่มีรถ">✗${wo}</em>`:''}</span>`; }
     return `<span class="vmx-pier" style="border-color:${c[1]};background:${c[2]}"><span class="vmx-plbl" style="color:${c[0]}">${esc(lbl)} <b>${byPier[pk].vans} คัน</b></span>${byPier[pk].items.map(chipOf).join('')}</span>`; }).join('');
   const landToday=dayList.filter(x=>isLand(x.r.id));   /* Transfer / City tour / กิจกรรม ที่มีงานวันนี้ · ไปอยู่บรรทัดล่าง */
   const tot=Object.values(counts).reduce((a,b)=>a+b,0);
@@ -31988,15 +31993,16 @@ function _vehMatrixSummaryHTML(day){
     +(totG?`<span class="vmx-grp">${totG} กรุ๊ป${totGwo?` <b>· ${totGwo} ยังไม่มีรถ</b>`:''}</span>`:'')
     +`<span class="vmx-sep"></span>`
     +(todayChips||`<span class="vmx-none">ยังไม่ได้จัดรถวันนี้ · คลิกช่องในตารางเพื่อสลับโปรแกรม</span>`)
+    +`<button class="vmx-sumtg" onclick="vehSumToggle()" title="${_vehSumOpen?'ซ่อนรายโปรแกรม เหลือบรรทัดเดียว':'ดูจำนวนรถรายโปรแกรม'}">${_vehSumOpen?'ซ่อนโปรแกรม &#9652;':'โปรแกรม &#9662;'}</button>`
     +`<span class="vmx-sp"></span>`
     +(avail?`<span class="vmx-st ok" title="รถที่ตั้งสถานะพร้อมแต่ยังไม่ได้จัด">✓ พร้อม·ยังไม่จัด <b>${avail}</b></span>`:'')
     +(busy?`<span class="vmx-st bad" title="รถซ่อม/หยุดวันนี้">🔧 ซ่อม/หยุด <b>${busy}</b></span>`:'')
     +`</div>`
     +`<div class="vmx-legend">`
     +`<span class="vmx-foldall" title="ยุบ/กางทีมรถในตาราง"><button onclick="vehMxFoldAll(false)">กางหมด</button><button onclick="vehMxFoldAll(true)">ยุบหมด</button></span>`
-    +(landToday.length?`<span class="vmx-lgk">อื่น ๆ วันนี้</span>${landToday.map(x=>chipOf(x)).join('')}`:'')
-    +(monthOnly.length?`<span class="vmx-lgk">ใช้ในเดือนนี้ด้วย</span>${monthOnly.map(lg).join('')}`:'')
-    +(rest.length?(_vehLegendAll
+    +((_vehSumOpen&&landToday.length)?`<span class="vmx-lgk">อื่น ๆ วันนี้</span>${landToday.map(x=>chipOf(x)).join('')}`:'')
+    +((_vehSumOpen&&monthOnly.length)?`<span class="vmx-lgk">ใช้ในเดือนนี้ด้วย</span>${monthOnly.map(lg).join('')}`:'')
+    +((_vehSumOpen&&rest.length)?(_vehLegendAll
         ?`<span class="vmx-lgk">ไม่ได้ใช้</span>${rest.map(lg).join('')}<button class="vmx-more" onclick="vehLegendToggle()">พับ</button>`
         :`<button class="vmx-more" onclick="vehLegendToggle()">+ ${rest.length} โปรแกรมที่ไม่ได้ใช้</button>`):'')
     +`<span class="vmx-sp"></span>`
@@ -32028,6 +32034,8 @@ function vehMatrixCSS(){
   +H+' .vmx-lg{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:600;color:#3F4654;white-space:nowrap;margin-right:4px}'
   +H+' .vmx-lg i{width:auto;min-width:14px;padding:0 3px;height:14px;font-size:8px;border-radius:4px}'
   +H+' .vmx-chip i{width:auto;min-width:16px;padding:0 3px}'   /* §routeCode · รหัส 3 ตัวอักษร กว้างตามตัวอักษร */
+  +H+' .vmx-sumtg{border:1px solid #CBD5E1;background:#fff;border-radius:999px;padding:2px 10px;font:700 10.5px inherit;font-family:inherit;color:#000F4C;cursor:pointer;white-space:nowrap}'+H+' .vmx-sumtg:hover{background:#E3F7FB;border-color:#00BCDF}'
+  +H+' .vmx-pn{font-size:10.5px;font-weight:600;color:#7A8094;white-space:nowrap}'+H+' .vmx-pwo{font-style:normal;font-size:10px;font-weight:800;color:#A32D2D;white-space:nowrap}'+H+' .vmx-pmin{gap:6px}'
   +H+' .vmx-more{border:1px dashed #CBD5E1;background:transparent;border-radius:999px;padding:1px 8px;font:700 9.5px inherit;font-family:inherit;color:#64748B;cursor:pointer}'
   +H+' .vmx-key{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;margin-left:6px}'
   +H+' .vmx-key i{display:inline-block;width:9px;height:9px;border-radius:2px;border:1px solid}'
