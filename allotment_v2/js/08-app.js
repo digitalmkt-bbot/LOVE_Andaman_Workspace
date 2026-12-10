@@ -55339,7 +55339,7 @@ function _docCheckDrawer(bkId, e, rName){
     /* dcOneCol (2026-12-10) · owner: "เราชอบกล่องไซส์แบบเดิมนะ เพราะมันพอดีกับ User กด" · "มันควรเรียงเป็นแถวเดียว" · "ทำไซส์เดิม แต่ปรับพรีเช็คให้เล็กลง"
        กล่องติ๊กขนาดเดิม (ป้าย · ค่าในระบบ · ข้อความจากเอกสารอยู่บรรทัดล่าง) เรียงแถวเดียว · ที่ประหยัดคือแถบ Pre-Check เหลือบรรทัดเดียว กับกล่องข้อมูลอื่น
        จอเตี้ยกว่า 980px (โน้ตบุ๊ก) กล่องเดิมลงไม่ครบ 8 ช่อง: ย้ายข้อความจากเอกสารไปไว้ขวาบรรทัดเดียวกัน ฝั่งซ้ายกว้าง 580px จะได้ไม่ต้องเลื่อน */
-    +'@media (min-width:901px){#doccheck-host .dcd{height:min(1000px,96vh)}#doccheck-host .dcd-bd{grid-template-columns:460px 1fr}}'
+    +'@media (min-width:901px){#doccheck-host .dcd{height:min(1000px,96vh)}#doccheck-host .dcd-bd{grid-template-columns:410px 1fr}}'
     +'#doccheck-host .dcd-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-bottom:8px}'
     +'#doccheck-host .dcd-grid .dcd-row{margin-bottom:0;box-sizing:border-box}'
     +'#doccheck-host .dcd-row .bd{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:2px;align-items:center}'
@@ -55347,10 +55347,10 @@ function _docCheckDrawer(bkId, e, rName){
     +'#doccheck-host .dcd-row .dcd-ocr{grid-column:2;grid-row:1;margin-left:0}'
     +'#doccheck-host .dcd-row .vl{grid-column:1 / 3;grid-row:2}'
     +'#doccheck-host .dcd-row .ev{grid-column:1 / 3;grid-row:3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-    +'@media (min-width:901px) and (max-height:980px){#doccheck-host .dcd-bd{grid-template-columns:580px 1fr}#doccheck-host .dcd-grid{gap:5px;margin-bottom:7px}#doccheck-host .dcd-grid .dcd-row{padding:6px 12px;gap:12px;align-items:center;min-height:50px}'
+    +'@media (min-width:901px) and (max-height:980px){#doccheck-host .dcd-bd{grid-template-columns:520px 1fr}#doccheck-host .dcd-grid{gap:5px;margin-bottom:7px}#doccheck-host .dcd-grid .dcd-row{padding:6px 12px;gap:12px;align-items:center;min-height:50px}'
       +'#doccheck-host .dcd-row .bd{grid-template-columns:minmax(0,1fr) minmax(0,auto) auto;column-gap:10px;row-gap:1px}'
       +'#doccheck-host .dcd-row .vl{grid-column:1;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-      +'#doccheck-host .dcd-row .ev{grid-column:2;grid-row:1 / 3;max-width:190px;text-align:right}'
+      +'#doccheck-host .dcd-row .ev{grid-column:2;grid-row:1 / 3;max-width:160px;text-align:right}'
       +'#doccheck-host .dcd-row .dcd-ocr{grid-column:3;grid-row:1 / 3}}'
     +'#doccheck-host .dcd-row.bad .ev{color:#A8362B;font-weight:700}'
     +'#doccheck-host .dcd-card{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;padding:2px 10px;margin-bottom:6px}'
