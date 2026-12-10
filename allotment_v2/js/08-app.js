@@ -54000,6 +54000,20 @@ function _docPreNorm(b){ try{
 }catch(_){} }
 var _DOC_STOPW={hotel:1,hotels:1,resort:1,resorts:1,spa:1,the:1,and:1,for:1,with:1,from:1,please:1,request:1,requests:1,special:1,remark:1,remarks:1,note:1,notes:1};
 function _docSreqOf(b){ return String((b&&(b.specialRequest||b.notes))||'').trim(); }
+/* §dcMealSreq (2026-12-10) · owner: "ไม่ได้เอารายการข้าว เข้ามานับใน Special request ใช่ไหม แต่อาจจะต้องเอามารวมๆกันนะ ใน Booking ทำแยกกัน"
+   ใน Booking อาหารพิเศษ (specialMeals) กับ Special request เป็นคนละช่อง แต่บน voucher เอเย่นต์เขียนรวมกันที่เดียว (เช่น "RQ vegetarian food")
+   ช่อง Special request ของหน้าตรวจจึงรวมสองอย่าง · kinds = ประเภทอาหารที่ระบบมี · re = คำที่ถือว่าเอกสารพูดถึงประเภทนั้น */
+var _DOC_MEAL_RE={veg:/\bveg(?!an)[a-z]*|\bveggie/i, vegan:/\bvegan/i, halal:/\bhalal|\bmuslim/i, allergy:/\ballerg/i};
+function _docMealOf(b){
+  var sm=(b&&b.specialMeals)||{}, parts=[], kinds=[];
+  if(+sm.veg){ parts.push('Veg '+sm.veg); kinds.push('veg'); }
+  if(+sm.vegan){ parts.push('Vegan '+sm.vegan); kinds.push('vegan'); }
+  if(+sm.halal){ parts.push('Halal '+sm.halal); kinds.push('halal'); }
+  var al=''; try{ al=((typeof bookingV2AllergyText==='function')?bookingV2AllergyText(sm):'')||sm.allergies||''; }catch(_){ al=sm.allergies||''; }
+  al=String(al||'').trim(); if(al){ parts.push('Allergy: '+al); kinds.push('allergy'); }
+  return {txt:parts.join(' · '), kinds:kinds, allergy:al};
+}
+function _docSreqAll(b){ var m=_docMealOf(b).txt, r=_docSreqOf(b); return m&&r ? m+' · '+r : (m||r); }
 function _docHlFind(b, words){
   _docPreNorm(b);
   var al=function(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,''); };
@@ -54023,7 +54037,8 @@ function _docHlFind(b, words){
   if(cr && cr.ev){ var c=al(cr.ev); if(c) W.forEach(function(x,i){ if(x===c || x===c+'00') add('payment',i); }); }
   var tk=function(txt){ return String(txt||'').toLowerCase().split(/[^a-z0-9]+/).filter(function(t){ return t.length>=3 && !_DOC_STOPW[t]; }); };
   if(ok('hotel')) tk(b.hotelName).forEach(function(t){ W.forEach(function(x,i){ if(x===t) add('hotel',i); }); });
-  if(ok('sreq')) tk(_docSreqOf(b)).forEach(function(t){ W.forEach(function(x,i){ if(x===t) add('sreq',i); }); });
+  if(ok('sreq')){ var _ml=_docMealOf(b); tk(_docSreqOf(b)+' '+_ml.allergy).forEach(function(t){ W.forEach(function(x,i){ if(x===t) add('sreq',i); }); });
+    _ml.kinds.forEach(function(k){ var re=_DOC_MEAL_RE[k]; W.forEach(function(x,i){ if(re.test(x)) add('sreq',i); }); }); }   /* §dcMealSreq */
   return out;
 }
 function _docHlDraw(){ try{
@@ -54246,12 +54261,18 @@ function _docPreCheckMatch(b, ocrText){
   })();
 
   // special request · หาบรรทัด Remark / Special request / Note ในเอกสาร แล้วเทียบคำกับในระบบ
-  (function(){ var sys=_docSreqOf(b), toks=words3(sys), docTxt='';
+  (function(){ var sys=_docSreqAll(b), toks=words3(_docSreqOf(b)), docTxt='';
+    /* §dcMealSreq · อาหารพิเศษนับรวมในช่องนี้ · แต่ละประเภทที่ระบบมี = 1 คำที่ต้องเจอในเอกสาร · ประเภทที่เอกสารพูดถึงแต่ระบบไม่มี = ให้คนดู */
+    var ml=_docMealOf(b), mHit=[], mExtra=[], oT=String(ocrText||'');
+    Object.keys(_DOC_MEAL_RE).forEach(function(k){ var mm=oT.match(_DOC_MEAL_RE[k]); if(!mm) return; if(ml.kinds.indexOf(k)>=0) mHit.push(mm[0].toLowerCase()); else if(!_DOC_MEAL_RE[k].test(_docSreqOf(b))) mExtra.push(mm[0].toLowerCase()); });   /* ระบบเขียนไว้ในช่อง Special request เอง (เช่น "Vegetarian meal") ไม่นับว่าเกิน */
+    toks=toks.concat(words3(ml.allergy));
     var m=String(ocrText||'').match(/(?:special\s*requests?|remarks?|requests?|notes?)\s*[:\-]?[ \t]*\n?[ \t]*([^\n]{2,140}(?:\n[ \t]*[\-•*][^\n]{1,140}){0,2})/i);
     if(m) docTxt=m[1].replace(/\s+/g,' ').trim(); if(/^[\-–—.\s]*$/.test(docTxt)||/^(none|no|n\/a|nil)$/i.test(docTxt)) docTxt='';
-    var hit=toks.filter(function(t){ return ocrW.indexOf(' '+t+' ')>=0; });
-    if(toks.length && hit.length>=Math.max(1,Math.ceil(toks.length*0.6))){ out.sreq={s:'match', ev:docTxt||hit.join(' ')}; return; }
-    if(toks.length && hit.length>0){ out.sreq={s:'maybe', ev:(docTxt||hit.join(' '))+' (บางส่วน)'}; return; }
+    var hit=toks.filter(function(t){ return ocrW.indexOf(' '+t+' ')>=0; }).concat(mHit), nAll=toks.length+ml.kinds.length;
+    if(mExtra.length) docTxt=mExtra.join(' · ');   /* เอกสารพูดถึงอาหารที่ระบบไม่มี = สิ่งที่ต้องให้คนเห็น */
+    var evOf=function(){ var d=docTxt.toLowerCase(); return (docTxt && (!hit.length || hit.some(function(h){ return d.indexOf(h)>=0; }))) ? docTxt : hit.join(' '); };   /* บรรทัด Remark ที่ไม่เกี่ยวกับคำที่เจอ ไม่เอามาโชว์ */
+    if(nAll && hit.length>=Math.max(1,Math.ceil(nAll*0.6)) && !mExtra.length){ out.sreq={s:'match', ev:evOf()}; return; }
+    if(nAll && hit.length>0){ out.sreq={s:'maybe', ev:evOf()+' (บางส่วน)'}; return; }
     if(docTxt){ out.sreq = sys ? {s:'mismatch', detail:'เอกสาร: “'+docTxt+'”'} : {s:'maybe', detail:'เอกสารมี: “'+docTxt+'” · ระบบว่าง'}; return; }
     out.sreq={s:'none'};
   })();
@@ -55232,7 +55253,7 @@ function _docCheckDrawer(bkId, e, rName){
           +(_c.handling==='deduct'?' <span style="font-size:11px;font-weight:600;color:#8a5b00">· หักจากยอดเอเยนต์</span>':'')
           +(_c.note?` <span style="font-size:11px;font-weight:600;color:#8a5b00">· ${e(_c.note)}</span>`:'')
         : '<span style="font-weight:600;color:#7A8094">ไม่มี Cash on tour ในระบบ</span>'; })(),
-    sreq: (function(){ const t=_docSreqOf(b); return t?e(t):'<span style="font-weight:600;color:#7A8094">ไม่มี</span>'; })()
+    sreq: (function(){ const t=_docSreqAll(b); return t?e(t):'<span style="font-weight:600;color:#7A8094">ไม่มี</span>'; })()
   };
   const chkHtml = DOCCHK_ITEMS.map(it=>{ const on=!!items[it.k]; const r=(it.k==='payment'?(_preRes.cot||_preRes.payment):_preRes[it.k]);
     const cls=on?' on':(r&&r.s==='mismatch'?' bad':(r&&r.s==='maybe'?' may':''));
@@ -55417,7 +55438,6 @@ function _docCheckDrawer(bkId, e, rName){
           <div class="dcd-card" title="ข้อมูลอื่นของ booking">
             ${_sbDiff?inf('Send back',sbTxt):''}
             ${inf('Add-on',addonStr)}
-            ${inf('Meal',dietStr)}
             ${inf('Payment',e(payLbl))}
           </div>
         </div>
