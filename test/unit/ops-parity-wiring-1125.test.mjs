@@ -204,6 +204,27 @@ test('travel summary 04: an invoice of this booking alone shows 📎 สลิ�
   assert.match(s4, /&#128206; สลิปบิล<\/span>/);
 });
 
+// §tsBkSlip (2026-12-10) · a slip attached to the booking itself (no slip on the invoice payment) is clickable in the row too
+test('travel summary 04: a booking-level slip joins the 📎 chip (invoice payment without a slip, or no invoice)', async () => {
+  let seenList = null;
+  const bookings = [
+    bk('b1', 'r_pw', { agent_id: 'ag1', invoice: { id: 'inv1', number: 'INV-1', status: 'paid' }, slips: [{ id: 's1', attachment_id: 'attB1' }, { id: 's2', attachment_id: 'attB2' }] }),
+    bk('b2', 'r_pw', { agent_id: 'ag1', slips: [{ id: 's3', attachment_id: 'attC' }] }),
+  ];
+  const h = loadTs({ laSlipClickAttr: (list) => { seenList = seenList || list; return 'data-slip="' + list.map((x) => x.id).join(',') + '"'; }, sbGetAgent: () => ({ name: 'AG', payType: 'cot' }) }, { bookings });
+  const get = h.ctx.laOps.get;
+  h.ctx.laOps.get = (path, q) => path === '/v1/invoices/inv1'
+    ? Promise.resolve({ id: 'inv1', number: 'INV-1', booking_ids: ['b1'], payments: [{ amount: 4000, paid_on: '2026-11-16', slips: [] }] })
+    : get(path, q);
+  h.ctx.laOps.whenFree = (fn) => fn(); h.ctx.laOps.activeView = () => 'travelsum';
+  await h.ctx.window.renderTravelSum();
+  await settle(); await new Promise((r) => setTimeout(r, 300)); await settle();
+  await h.ctx.window.renderTravelSum();
+  const s4 = section(h.host.innerHTML, '04');
+  assert.match(s4, /data-slip="attB1,attB2"[^>]*>&#128206; สลิป 2<\/span>/);
+  assert.match(s4, /data-slip="attC"[^>]*>&#128206; สลิป<\/span>/, 'no invoice at all: the booking slip still shows');
+});
+
 // ── F4 · Exec board pier chip ────────────────────────────────────────────────
 
 test('exec board: the all-piers chip reads "TL + Panwa" as legacy, never "ทุกท่า"', () => {

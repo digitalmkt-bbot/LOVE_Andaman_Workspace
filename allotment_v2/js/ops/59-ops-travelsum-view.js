@@ -434,13 +434,19 @@
     return ps.length ? dTH(ps[ps.length - 1].paid_on) : '';
   }
   function invSlipChip(b){
-    var d = invDetail(b); if(!d || !(Array.isArray(d.booking_ids) && d.booking_ids.length === 1)) return '';
-    var seen = {}, list = [];
-    invPays(d).forEach(function(p){ (p.slips || []).forEach(function(f){ if(f && f.id && !seen[f.id]){ seen[f.id] = 1; list.push(f); } }); });
+    var d = invDetail(b), seen = {}, list = [];
+    if(d && Array.isArray(d.booking_ids) && d.booking_ids.length === 1)
+      invPays(d).forEach(function(p){ (p.slips || []).forEach(function(f){ if(f && f.id && !seen[f.id]){ seen[f.id] = 1; list.push(f); } }); });
+    /* §tsBkSlip (2026-12-10) · owner: "มีสลิปการโอน จะสามารถกดดูได้ยังไง" · a slip attached to the booking itself (POST /v1/bookings/:id/slips,
+       e.g. BK-26112683-BPJ5: invoice payment has no slip, the two transfer slips sit on b.slips) was only in the printed slip pack.
+       It belongs to this booking whatever the invoice covers, so it joins the same clickable chip. The server keeps no name/mime for it:
+       a transfer slip is a photo, so it opens as one (the viewer's "เปิดแท็บใหม่" still opens anything else). */
+    var nInv = list.length;
+    (b && b.slips || []).forEach(function(s){ var id = s && (s.attachment_id || s.attachmentId); if(id && !seen[id]){ seen[id] = 1; list.push({ id: id, name: 'สลิปแนบใบจอง', mime: 'image/jpeg' }); } });
     if(!list.length) return '';
-    var t = 'สลิปจ่ายผ่านบิล' + (d.number ? ' ' + d.number : ''), mark = call('laSlipClickAttr', [list, t], '');
+    var t = nInv ? 'สลิปจ่ายผ่านบิล' + (d && d.number ? ' ' + d.number : '') : 'สลิปที่แนบกับใบจอง', mark = call('laSlipClickAttr', [list, t], '');
     if(!mark) return '';
-    return '<span class="ts-slipok ts-invslip" style="cursor:pointer" ' + mark + ' title="' + esc(t + ' · ' + list.length + ' ไฟล์ · กดเพื่อเปิดดู') + '">&#128206; สลิปบิล' + (list.length > 1 ? ' ' + list.length : '') + '</span>';
+    return '<span class="ts-slipok ts-invslip" style="cursor:pointer" ' + mark + ' title="' + esc(t + ' · ' + list.length + ' ไฟล์ · กดเพื่อเปิดดู') + '">&#128206; ' + (nInv ? 'สลิปบิล' : 'สลิป') + (list.length > 1 ? ' ' + list.length : '') + '</span>';
   }
   function payChips(c){
     var rc = c.received || {}, out = '';
