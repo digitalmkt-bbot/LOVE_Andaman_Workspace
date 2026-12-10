@@ -1308,6 +1308,43 @@ html[data-sb-theme="dark"] .sb-menu-search button{ background:rgba(255,255,255,.
 :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-agent-dd{right:auto;width:min(640px,calc(100vw - 80px));max-height:420px;padding:0;overflow-x:hidden}
 :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-ddwrap:focus-within{z-index:300}
 :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-sec:focus-within{position:relative;z-index:5}
+/* §trLikeNormal · owner 2026-12-10: the Transfer form reads like the Normal form · Agent & Voucher row, − / + pax counters, lead guest row with the LEAD tag, summary + Before you confirm in the panel. */
+@media(min-width:1181px){ :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-side{max-height:calc(100vh - 24px);overflow-y:auto;border-radius:14px} }
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-hint{font-weight:500;color:#b4b2a9;font-style:normal}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-grid.bktr-av{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-grid.bktr-three{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-step{display:flex;align-items:stretch;width:100%;max-width:132px;height:38px;box-sizing:border-box;background:#fff;border:1.5px solid #C9CCD6;border-radius:9px;overflow:hidden}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-step:focus-within{border-color:#EA580C;box-shadow:0 0 0 3px rgba(234,88,12,.18)}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-step button{flex:0 0 34px;border:0;background:#F7F7F5;color:#3E4658;font-family:inherit;font-size:17px;font-weight:700;line-height:1;cursor:pointer;padding:0}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-step button:hover{background:#FFE9D6;color:#C2410C}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-step input{flex:1 1 0;min-width:0;width:100%;border:0;outline:0;background:transparent;text-align:center;font-family:'DM Mono',monospace;font-size:15px;font-weight:500;color:#0F1B3D;padding:0;-moz-appearance:textfield;appearance:textfield}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-step input.z{color:#A9ADB8}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-step input::-webkit-outer-spin-button,:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-lead{display:grid;grid-template-columns:54px minmax(0,1fr);gap:10px;align-items:center;background:var(--bk-navy-50,#FFF1E6);border:1px solid #F6D9BF;border-radius:12px;padding:12px 14px 14px}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-lead-n{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-lead-n span{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;color:#C2410C}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-lead-n b{background:#C2410C;color:#fff;font-size:9px;font-weight:700;letter-spacing:.06em;padding:1px 6px;border-radius:4px}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-lead-note{font-size:12px;color:#5B6170;margin-top:8px}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-rv-empty{background:#fafafa;border:1px dashed #D9DCE5;border-radius:10px;padding:18px 14px;font-size:11px;color:#6B7280;font-style:italic;text-align:center}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-rv{font-size:12.5px;color:#0F1B3D;line-height:1.4}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-rv i{color:#A9ADB8;font-style:italic}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-rv-a{font-weight:700;font-size:13.5px}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-rv-a b{display:inline-block;background:#FFF1E6;color:#C2410C;font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 6px;margin-right:6px}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-rv-l{color:#3E4658;margin-top:2px}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-rv-j{margin-top:10px;padding-top:10px;border-top:1px dashed #E4E7EE}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-rv-jh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-rv-jh span{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#C2410C}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-rv-jh em{font-style:normal;font-family:'DM Mono',monospace;font-size:12px;color:#0F1B3D}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-rv-p{font-weight:600;margin-top:2px}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-rv-w,:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-rv-x{color:#3E4658;overflow-wrap:anywhere}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-money{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-confirm:disabled{background:#B8BCC8 !important;border-color:#B8BCC8 !important;text-shadow:none;cursor:not-allowed}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-cancel{height:38px}
+@media(max-width:700px){
+  :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-transfer-grid.bktr-av{grid-template-columns:minmax(0,1fr)}
+  :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-lead{grid-template-columns:minmax(0,1fr)}
+  :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-lead-n{flex-direction:row;align-items:center}
+}
 /* §bkOpenFast2 (2026-12-09) · content-visibility:auto on the trip blocks was taken out the same evening: bookingV2KeepScroll reads the
    scroll position of every element of the page before a redraw, and each read inside a block the browser had skipped made it lay that
    block out on the spot (a redraw after a save / tick / load went from ~0.3 s to ~1.5 s on a 267-booking day). Do not put it back
