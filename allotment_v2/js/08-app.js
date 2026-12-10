@@ -30657,8 +30657,8 @@ function tsCSSv6(){
 & .ts-ddb i{font-style:normal;font-size:10px;color:#7FCFE0}
 & .ts-ddb:hover{background:#F0FAFD}
 & .ts-ddv{font-weight:700;font-size:12.5px;color:#000F4C;white-space:nowrap}
-& .ts-dde{font-size:11.5px;font-weight:600;color:#00A3C4;cursor:pointer;white-space:nowrap}
-& .ts-dde:hover{text-decoration:underline}
+& .ts-dde{font-size:11px;font-weight:500;color:#A6ACBF;cursor:pointer;white-space:nowrap}   /* เจ้าของ: "แก้ไข ให้เป็นสีเทาอ่อนๆดีกว่า อันนี้ สีโดดไป" */
+& .ts-dde:hover{color:#5F6477;text-decoration:underline}
 & .ts-ddm{display:none;position:fixed;z-index:60;background:#fff;border:1px solid #D5DAE6;border-radius:10px;box-shadow:0 10px 28px rgba(0,15,76,.14);padding:5px;min-width:210px;max-width:300px;text-align:left}
 & .ts-dd.open .ts-ddm{display:block}
 & .ts-dd:not(.todo) .ts-ddm>div:first-child{display:block !important;max-width:none !important}
