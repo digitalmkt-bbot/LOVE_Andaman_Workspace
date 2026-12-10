@@ -6472,6 +6472,15 @@ function daDayTotals(ds){
   daPiersOf(groups).forEach(function(p){ daRowsOf(groups,p).forEach(function(g){ free+=daFree(g); cap+=(g.allot||0); n++; }); });
   return {free:free,cap:cap,n:n,groups:groups};
 }
+/* §daWkOne (2026-12-10) · owner: "ทำไมชื่อโปรแกรมมันซ้ำ" · เส้นทางเดียวกันที่บางวันวางเรือแบบ Early บางวันแบบปกติ
+   เดิมแยกเป็นสองแถวในตาราง 7 วัน (คีย์ = เส้นทาง + ประเภท) · ตอนนี้รวมเป็นแถวเดียวต่อเส้นทาง บวกที่นั่งของทั้งสองประเภทในวันนั้น */
+function daRouteDay(groups, r){
+  var G=(groups&&groups[r.pier])||{}, out=null;
+  Object.keys(G).forEach(function(k){ var g=G[k]; if(!g||!g.r||g.r.id!==r.id) return;
+    if(!out) out={r:g.r,type:g.type,allot:0,booked:0,locked:0,boats:[]};
+    out.allot+=(g.allot||0); out.booked+=(g.booked||0); out.locked+=(g.locked||0); out.boats=out.boats.concat(g.boats||[]); });
+  return out;
+}
 function daSetDate(ds){ daDate=new Date(ds+'T12:00:00'); renderDA(); }
 function daSetPier(p){ if(typeof laPierScoped==='function' && laPierScoped()) return; _daPier=p; renderDA(); }   /* §pierScope */
 function daDateLbl(d){ return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}); }
@@ -6523,11 +6532,11 @@ function daWeekText(start){
   var days=[], i; for(i=0;i<7;i++) days.push(addDays(start,i));
   var T=days.map(function(d){ return {d:d, ds:fmt(d), groups:buildDAGroups(fmt(d))}; });
   var keys=[], seen={};
-  T.forEach(function(t){ daPiersOf(t.groups).forEach(function(p){ daRowsOf(t.groups,p).forEach(function(g){ var k=g.r.id+'__'+g.type; if(!seen[k]){ seen[k]=g; keys.push(k); } }); }); });
+  T.forEach(function(t){ daPiersOf(t.groups).forEach(function(p){ daRowsOf(t.groups,p).forEach(function(g){ var k=g.r.id; if(!seen[k]){ seen[k]=g; keys.push(k); } }); }); });   /* §daWkOne */
   var out=['🏝️ LOVE ANDAMAN — Seats Available · '+days[0].toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' – '+days[6].toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),''];
   keys.forEach(function(k){
-    var g0=seen[k]; out.push('• '+_daRouteName(g0.r)+(g0.type==='early'?' · Early':''));
-    out.push('   '+T.map(function(t){ var p=g0.r.pier, g=(t.groups[p]||{})[k]; var lbl=t.d.toLocaleDateString('en-GB',{weekday:'short'}).slice(0,2)+' '+t.d.getDate(); if(!g) return lbl+': —'; var f=daFree(g); return lbl+': '+(f<=0?'Full':f); }).join(' | '));
+    var g0=seen[k]; out.push('• '+_daRouteName(g0.r));
+    out.push('   '+T.map(function(t){ var g=daRouteDay(t.groups,g0.r); var lbl=t.d.toLocaleDateString('en-GB',{weekday:'short'}).slice(0,2)+' '+t.d.getDate(); if(!g) return lbl+': —'; var f=daFree(g); return lbl+': '+(f<=0?'Full':f); }).join(' | '));
   });
   return out.join('\n');
 }
@@ -6740,14 +6749,14 @@ function renderDA(){
     +'<div class="da-foot">ว่าง = ความจุเรือที่วางวันนั้น − จองแล้ว − ที่กันไว้ให้เอเจ้น (🔒) · เหลือง = เหลือ ≤ 30% · แดง = เต็ม · ✎ ตั้งชื่อย่อที่ใช้ในข้อความ · โปรแกรมที่ไม่ออก/ไม่มีเรือวันนั้นไม่แสดง</div></div>';
   /* ภาพรวม 7 วัน */
   var keys=[], seen={};
-  days.forEach(function(d,ix){ var G=totals[ix].groups; daPiersOf(G).forEach(function(p){ if(_daPier!=='all'&&_daPier!==p) return; daRowsOf(G,p).forEach(function(g){ var k=g.r.id+'__'+g.type; if(!seen[k]){ seen[k]=g; keys.push(k); } }); }); });
+  days.forEach(function(d,ix){ var G=totals[ix].groups; daPiersOf(G).forEach(function(p){ if(_daPier!=='all'&&_daPier!==p) return; daRowsOf(G,p).forEach(function(g){ var k=g.r.id; if(!seen[k]){ seen[k]=g; keys.push(k); } }); }); });   /* §daWkOne · หนึ่งแถวต่อโปรแกรม (ไม่แยก Early/ปกติ) */
   keys.sort(function(a,b){ var A=seen[a], B=seen[b]; if(A.r.pier!==B.r.pier) return A.r.pier==='tublamu'?-1:(B.r.pier==='tublamu'?1:0); return _daSortRows([A,B])[0]===A?-1:1; });
   var wkT='<table class="da-wk"><thead><tr><th>โปรแกรม</th>'+days.map(function(d){ var k=fmt(d); return '<th class="'+(k===ds?'on':'')+((d.getDay()===0||d.getDay()===6)&&k!==ds?' we':'')+'" onclick="daSetDate(\''+k+'\')">'+DA_DOW_TH[d.getDay()]+' '+d.getDate()+(k===today?' · วันนี้':'')+'</th>'; }).join('')+'<th style="cursor:default">รวม</th></tr></thead><tbody>';
   var lastP='';
   keys.forEach(function(k){ var g0=seen[k], tot=0, cells='';
     if(g0.r.pier!==lastP){ lastP=g0.r.pier; var ci=DA_PIER_CI[lastP]||{bg:'#3A4256',ink:'#fff'}; wkT+='<tr class="ph"><td colspan="9" style="background:'+ci.bg+';color:'+ci.ink+'">'+((DA_PIER_META[lastP]||{}).label||lastP).toUpperCase()+'</td></tr>'; }
-    days.forEach(function(d,ix){ var G=totals[ix].groups, g=(G[g0.r.pier]||{})[k], kk=fmt(d), onC=kk===ds?' class="on"':''; if(!g){ cells+='<td'+onC+'><span class="da-c x">—</span></td>'; return; } var f=daFree(g), t=daTier(g); tot+=f; cells+='<td'+onC+'><span class="da-c '+t+'" onclick="daSetDate(\''+kk+'\');daSetView(\'day\')" title="ไปดูวันนั้น">'+(t==='full'?'Full':f)+'</span></td>'; });
-    wkT+='<tr><td class="nm" style="border-left-color:'+(g0.r.color||'#999')+'">'+esc(_daRouteName(g0.r))+(g0.type==='early'?' <span class="da-tg" style="background:#fff7d6;color:#7a5500">Early</span>':'')+'</td>'+cells+'<td><span class="da-c t">'+tot+'</span></td></tr>'; });
+    days.forEach(function(d,ix){ var g=daRouteDay(totals[ix].groups,g0.r), kk=fmt(d), onC=kk===ds?' class="on"':''; if(!g){ cells+='<td'+onC+'><span class="da-c x">—</span></td>'; return; } var f=daFree(g), t=daTier(g); tot+=f; cells+='<td'+onC+'><span class="da-c '+t+'" onclick="daSetDate(\''+kk+'\');daSetView(\'day\')" title="ไปดูวันนั้น">'+(t==='full'?'Full':f)+'</span></td>'; });
+    wkT+='<tr><td class="nm" style="border-left-color:'+(g0.r.color||'#999')+'">'+esc(_daRouteName(g0.r))+'</td>'+cells+'<td><span class="da-c t">'+tot+'</span></td></tr>'; });
   wkT+='</tbody></table>';
   var weekCard='<div class="da-card fit"><div class="da-hd"><b>ภาพรวม 7 วัน</b><small>ที่นั่งว่างรายโปรแกรม · กดช่องเพื่อไปวันนั้น</small><span class="r"><button class="da-hbt" onclick="daCopy(\'week\')">📋 Copy ตาราง 7 วัน</button></span></div>'
     +'<div class="da-body">'+(keys.length?wkT:'<div class="da-empty">ไม่มีเที่ยวออกใน 7 วันนี้</div>')+'</div></div>';
