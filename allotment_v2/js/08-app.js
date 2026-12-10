@@ -55225,7 +55225,7 @@ function _docCheckDrawer(bkId, e, rName){
     /* dcFitOne (2026-12-10) · owner: "มันควรพอดี ไม่ต้องเลื่อนลงอีก เพราะจะช่วยเรื่องการกวาดสายตา" · แถวละบรรทัดเดียว: ป้าย · ค่าในระบบ · ผลเทียบ
        ข้อความจากเอกสารขึ้นบรรทัดสองเฉพาะตอน อาจตรง / ไม่ตรง (ตอนตรงดูได้จากไฮไลต์บนรูปและชี้เมาส์ที่แถว) */
     const evRaw=r?(r.ev?('ในเอกสาร: “'+r.ev+'”'):(r.detail||'')):'';
-    const evTxt=(r&&(r.s==='maybe'||r.s==='mismatch'))?e(evRaw):'';
+    const evTxt=e(evRaw);   /* dcGrid2 · กล่องกลับมาใหญ่เท่าเดิม มีที่พอให้ขึ้นข้อความจากเอกสารทุกช่อง */
     const hl=r&&(r.s==='match'||r.s==='maybe')&&_DOC_HL_COL[it.k]&&files.some(a=>_hlHas(a.id));
     return `<div class="dcd-row${cls}" onclick="docCheckToggleItem('${e(bkId)}','${it.k}')" onmouseenter="docCheckHlFocus('${it.k}')" onmouseleave="docCheckHlFocus()" title="${e(evRaw?evRaw+' · ':'')}กดเพื่อติ๊ก / เอาติ๊กออก">
       <span class="bx">✓</span>
@@ -55334,17 +55334,26 @@ function _docCheckDrawer(bkId, e, rName){
     /* dcFitOne · รายการตรวจ 8 ช่องต้องเห็นครบในจอเดียว: แถวเตี้ยลง เรียงเป็น ป้าย | ค่า | ผลเทียบ · กล่องข้อมูลอื่นเป็น 2 คอลัมน์ · โน้ตบรรทัดเดียว */
     +'#doccheck-host #dc-panel-left{padding:10px 14px 4px}'
     +'#doccheck-host .dcd-sec{margin:0 2px 5px}'
-    +'#doccheck-host .dcd-row{align-items:center;gap:9px;padding:5px 10px;margin-bottom:4px;border-radius:10px}'
-    +'#doccheck-host .dcd-row .bx{width:20px;height:20px;border-radius:6px;margin-top:0;font-size:12px}'
-    +'@media (min-width:901px){#doccheck-host .dcd{height:min(900px,96vh)}#doccheck-host .dcd-bd{grid-template-columns:440px 1fr}}'
-    +'#doccheck-host .dcd-card{margin-top:6px}'
-    +'#doccheck-host .dcd-row .bd{display:grid;grid-template-columns:92px minmax(0,1fr) auto;column-gap:8px;row-gap:1px;align-items:center}'
-    +'#doccheck-host .dcd-row .lb{flex-wrap:nowrap;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:0;text-transform:none;color:#6B7285;line-height:1.2}'
-    +'#doccheck-host .dcd-row .vl{font-size:13.5px;line-height:1.3;min-height:22px;display:flex;align-items:center;flex-wrap:wrap;column-gap:4px}'
-    +'#doccheck-host .dcd-row .dcd-ocr{margin-left:0}'
-    +'#doccheck-host .dcd-row .ev{grid-column:2 / 4;font-size:10.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    /* dcOneCol (2026-12-10) · owner: "เราชอบกล่องไซส์แบบเดิมนะ เพราะมันพอดีกับ User กด" · "มันควรเรียงเป็นแถวเดียว" · "ทำไซส์เดิม แต่ปรับพรีเช็คให้เล็กลง"
+       กล่องติ๊กขนาดเดิม (ป้าย · ค่าในระบบ · ข้อความจากเอกสารอยู่บรรทัดล่าง) เรียงแถวเดียว · ที่ประหยัดคือแถบ Pre-Check เหลือบรรทัดเดียว กับกล่องข้อมูลอื่น
+       จอเตี้ยกว่า 980px (โน้ตบุ๊ก) กล่องเดิมลงไม่ครบ 8 ช่อง: ย้ายข้อความจากเอกสารไปไว้ขวาบรรทัดเดียวกัน ฝั่งซ้ายกว้าง 580px จะได้ไม่ต้องเลื่อน */
+    +'@media (min-width:901px){#doccheck-host .dcd{height:min(1000px,96vh)}#doccheck-host .dcd-bd{grid-template-columns:460px 1fr}}'
+    +'#doccheck-host .dcd-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-bottom:8px}'
+    +'#doccheck-host .dcd-grid .dcd-row{margin-bottom:0;box-sizing:border-box}'
+    +'#doccheck-host .dcd-row .bd{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:2px;align-items:center}'
+    +'#doccheck-host .dcd-row .lb{grid-column:1;grid-row:1;flex-wrap:nowrap;white-space:nowrap}'
+    +'#doccheck-host .dcd-row .dcd-ocr{grid-column:2;grid-row:1;margin-left:0}'
+    +'#doccheck-host .dcd-row .vl{grid-column:1 / 3;grid-row:2}'
+    +'#doccheck-host .dcd-row .ev{grid-column:1 / 3;grid-row:3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'@media (min-width:901px) and (max-height:980px){#doccheck-host .dcd-bd{grid-template-columns:580px 1fr}#doccheck-host .dcd-grid{gap:5px;margin-bottom:7px}#doccheck-host .dcd-grid .dcd-row{padding:6px 12px;gap:12px;align-items:center;min-height:50px}'
+      +'#doccheck-host .dcd-row .bd{grid-template-columns:minmax(0,1fr) minmax(0,auto) auto;column-gap:10px;row-gap:1px}'
+      +'#doccheck-host .dcd-row .vl{grid-column:1;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      +'#doccheck-host .dcd-row .ev{grid-column:2;grid-row:1 / 3;max-width:190px;text-align:right}'
+      +'#doccheck-host .dcd-row .dcd-ocr{grid-column:3;grid-row:1 / 3}}'
     +'#doccheck-host .dcd-row.bad .ev{color:#A8362B;font-weight:700}'
     +'#doccheck-host .dcd-card{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;padding:2px 10px;margin-bottom:6px}'
+    +'@media (min-width:901px){#doccheck-host .dcd-card{grid-template-columns:1fr 1fr 1.4fr}}'   /* dcOneCol · กล่องข้อมูลอื่นเหลือบรรทัดเดียว */
+    +'@media (min-width:901px) and (max-height:760px){#doccheck-host .dcd-grid{gap:3px;margin-bottom:4px}#doccheck-host .dcd-grid .dcd-row{min-height:40px;padding:2px 12px}}'   /* dcOneCol · จอเตี้ย (เช่น 1366x700) กล่องเตี้ยลงนิดเดียว ยังกดง่าย */
     +'#doccheck-host .dcd-inf{padding:5px 0;gap:8px;border-bottom:0}'
     +'#doccheck-host .dcd-inf>span{flex:0 0 58px;font-size:9.5px}'
     +'#doccheck-host .dcd-inf b{font-size:12px}'
@@ -55388,7 +55397,7 @@ function _docCheckDrawer(bkId, e, rName){
           ${st==='verified'?`<div class="dcd-done"><span class="ic">✓</span><span class="tx"><b>ตรวจแล้ว ถูกต้อง</b><em>${dc.by?('โดย '+e(dc.by)):''}${dc.at?((dc.by?' · ':'')+e(laAtLocal(dc.at,16))):''}</em></span></div>`
             :st==='issue'?`<div class="dcd-done bad"><span class="ic">!</span><span class="tx"><b>มีปัญหา รอแก้ไข</b><em>${dc.by?('โดย '+e(dc.by)):''}${dc.at?((dc.by?' · ':'')+e(laAtLocal(dc.at,16))):''}</em></span></div>`:''}
           ${preBar}
-          ${chkHtml}
+          <div class="dcd-grid">${chkHtml}</div>
           <div class="dcd-card" title="ข้อมูลอื่นของ booking">
             ${_sbDiff?inf('Send back',sbTxt):''}
             ${inf('Add-on',addonStr)}
