@@ -30706,6 +30706,8 @@ function tsCSSv6(){
 & .ts-s02 .ts-tbl td:nth-child(6) .ts-tel{font:500 10.5px/1.3 'DM Sans',sans-serif !important}
 & .ts-s02 .ts-tbl td:nth-child(7){display:flex !important;align-items:center;gap:4px 10px !important;align-self:center}
 & .ts-s02 .ts-tbl td:nth-child(7)>.ts-dd{display:inline-flex !important}
+/* เจ้าของ: "สองอันนี้ มันต้องเว้นระยะห่างกันหน่อย" (ราคาเต็ม ชิดขวา ติดกับช่องตัดสิน) */
+& .ts-s02 .ts-tbl td:nth-child(7),& .ts-s02 .ts-tbl thead th:nth-child(7){margin-left:26px !important}
 & .ts-s02 .ts-tbl td:nth-child(7)>div:not(.ts-dd){order:5}
 & .ts-s02 .ts-tbl td:nth-child(7)>.ts-note{order:2;border-color:transparent !important;background:transparent !important;width:132px !important;max-width:132px !important;padding:3px 4px !important;font-size:11.5px !important;color:#3A4160}
 & .ts-s02 .ts-tbl td:nth-child(7)>.ts-note:hover,& .ts-s02 .ts-tbl td:nth-child(7)>.ts-note:focus{border-color:#D5DAE6 !important;background:#fff !important}
