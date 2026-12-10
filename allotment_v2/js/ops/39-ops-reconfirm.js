@@ -52,7 +52,8 @@
       by: r.by || '',
       sent: !!r.sent,
       sentAt: r.sent_at || '',
-      sentBy: r.sent_by || ''
+      sentBy: r.sent_by || '',
+      tried: Array.isArray(r.tried) ? r.tried.slice() : []   /* §rcUnreach · channels tried before "can't reach" */
     };
   }
 
@@ -113,7 +114,7 @@
   function bulkTargets(date, rid){
     return listBookings().filter(function(b){
       if(!b || DEAD.indexOf(b.status) >= 0) return false;
-      if(b.ops && b.ops.reconfirm && b.ops.reconfirm.status === 'done') return false;
+      if(b.ops && b.ops.reconfirm && (b.ops.reconfirm.status === 'done' || b.ops.reconfirm.status === 'unreach')) return false;   /* §rcUnreach · handled already */
       return (b.trips || []).some(function(t){ return (t.date || '') === date && t.routeId === rid; });
     });
   }
@@ -210,11 +211,13 @@
     }).map(function(b){ return b.id; });
   }
 
-  wrap('rcSetStatus', function(orig, bkId, v){
+  wrap('rcSetStatus', function(orig, bkId, v, tried){
     var sid = toServerBookingId(bkId);
+    var body = { status: v, via: 'reconfirm' };
+    if(v === 'unreach') body.tried = Array.isArray(tried) ? tried : [];   /* §rcUnreach */
     return O.queue(function(){
       return v
-        ? O.call('PUT', '/v1/bookings/' + enc(sid) + '/reconfirm', { status: v, via: 'reconfirm' })
+        ? O.call('PUT', '/v1/bookings/' + enc(sid) + '/reconfirm', body)
         : O.call('DELETE', '/v1/bookings/' + enc(sid) + '/reconfirm');
     }).then(function(ob){
       applyBookingResponse(ob);

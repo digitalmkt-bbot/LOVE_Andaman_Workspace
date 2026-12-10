@@ -626,7 +626,7 @@
     bk.reconfirm = ob.reconfirm ? { sentAt: ob.reconfirm.sent_at || ob.reconfirm.sentAt || '', sentBy: ob.reconfirm.sent_by || ob.reconfirm.sentBy || '' } : null;
     // Legacy board and Re-confirm page read bk.ops.reconfirm {status,via,at,by,sent,sentAt,sentBy} (see 39-ops-reconfirm.js)
     bk.ops = bk.ops || {};
-    bk.ops.reconfirm = ob.reconfirm ? { status: ob.reconfirm.status || '', via: ob.reconfirm.via || 'reconfirm', at: ob.reconfirm.at || '', by: ob.reconfirm.by || '', sent: !!ob.reconfirm.sent, sentAt: ob.reconfirm.sent_at || '', sentBy: ob.reconfirm.sent_by || '' } : null;
+    bk.ops.reconfirm = ob.reconfirm ? { status: ob.reconfirm.status || '', via: ob.reconfirm.via || 'reconfirm', at: ob.reconfirm.at || '', by: ob.reconfirm.by || '', sent: !!ob.reconfirm.sent, sentAt: ob.reconfirm.sent_at || '', sentBy: ob.reconfirm.sent_by || '', tried: Array.isArray(ob.reconfirm.tried) ? ob.reconfirm.tried.slice() : [] } : null;   /* §rcUnreach · tried */
     bk.docCheck = ob.doc_check || null;
     bk.specialRequest = ob.special_request != null ? String(ob.special_request) : '';   // w5c: the server's job_note-else-notes (vanJobsSreqFinal, 82-ops-w5c-vans.js)
     bk.opsInvoice = ob.invoice && ob.invoice.id ? ob.invoice : null;           // w5-d: the booking's live invoice as the server works it out (read only; 83-ops-pay-chip.js)

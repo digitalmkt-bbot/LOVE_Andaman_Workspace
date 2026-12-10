@@ -420,7 +420,7 @@ function bookingV2RenderTab2(){
       if(!vanOk && !_btGone(b,pax)){ _unVanN++; _unVanPax+=pax; _unVanR[_lbl]=(_unVanR[_lbl]||0)+pax; }
     }
     if(typeof bookingV2RetInfo==='function'){ const _ri=bookingV2RetInfo(b,date); if(_ri.alert){ _unRetN++; _unRetPax+=pax; _unRetR[_lbl]=(_unRetR[_lbl]||0)+pax; } }
-    if(!(b.ops&&b.ops.reconfirm&&b.ops.reconfirm.status==='done')){ _unRcN++; _unRcPax+=pax; _unRcR[_lbl]=(_unRcR[_lbl]||0)+pax; }   // re-confirm not yet done
+    if(!(typeof rcHandled==='function'?rcHandled(b):(b.ops&&b.ops.reconfirm&&b.ops.reconfirm.status==='done'))){ _unRcN++; _unRcPax+=pax; _unRcR[_lbl]=(_unRcR[_lbl]||0)+pax; }   // re-confirm not yet done
   });
   if(_srv){   /* §opsByTrip (Q47) · Boat and Van 'not yet arranged' are the server's (pending_approval is out of them); return-van and re-confirm stay legacy */
     const _w=_srv.warnings||{};

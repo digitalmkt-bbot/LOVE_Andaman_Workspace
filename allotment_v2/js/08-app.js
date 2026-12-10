@@ -5515,7 +5515,7 @@ function rcSetSt(v){ _rcSt=v||'all'; renderReconfirm(); }
 function _rcZoneOf(bk,t){ if(bk&&bk.pickupSelf) return 'self'; var z=String((t&&t.zone)||(bk&&bk.pickupZone)||'').trim();
   return (z==='PK'||z==='KL'||z==='RN')?z:'self'; }
 function _rcZoneOk(bk,t){ var z=_rcZoneCur(); return z==='all' || _rcZoneOf(bk,t)===z; }
-function _rcStBucket(bk){ var s=(bk&&bk.ops&&bk.ops.reconfirm&&bk.ops.reconfirm.status)||''; return !s?'todo':(s==='done'?'done':'wait'); }
+function _rcStBucket(bk){ var s=(bk&&bk.ops&&bk.ops.reconfirm&&bk.ops.reconfirm.status)||''; return !s?'todo':((s==='done'||s==='unreach')?'done':'wait'); }   /* §rcUnreach · ติดต่อไม่ได้ = จัดการแล้ว */
 function _rcTimeKey(v){ var m=/(\d{1,2})\s*[:.]\s*(\d{2})/.exec(String(v||'')); if(!m) return 9999;
   var h=+m[1], mi=+m[2]; if(/p\.?\s*m/i.test(String(v)) && h<12) h+=12; return h*60+mi; }
 /* §rcZoneSort (2026-12-05) · owner: "ต้องปรับการเรียงให้ด้วย รับ Phuket Khaolak และ Own" · เรียงแถวตามโซนรับก่อน แล้วค่อยเวลา */
@@ -5627,19 +5627,47 @@ var RC_STATES=[
   {v:'noans',   l:'Called · no answer',       c:'#8A5A1C', bg:'#FAEEDA'},
   {v:'off',     l:'Called · phone off',       c:'#A32D2D', bg:'#FCEBEB'},
   {v:'callback',l:'Call back later',          c:'#534AB7', bg:'#EEEDFE'},
+  {v:'unreach', l:'ติดต่อไม่ได้',              c:'#C2410C', bg:'#FFEDD5'},   /* §rcUnreach */
   {v:'done',    l:'Confirmed',                c:'#0F6E56', bg:'#C7EBAF'}
 ];
+/* ══ §rcUnreach (2026-12-10) · owner "ติดตามทุกช่องทางแล้วแต่ไม่มี feedback · ถ้าไม่จัดการจะค้างในหน้า Notice"
+   สถานะ "ติดต่อไม่ได้ · ไปตามบุคกิ้ง" = ลองครบทุกช่องทางแล้ว ลูกค้าไม่ตอบ (มักเป็น OTA เช่น Trip.com)
+   · นับว่าจัดการแล้ว (rcHandled) → หายจาก Notice ของ By trip และนับเป็นเสร็จในหน้า Re-confirm
+   · เก็บช่องทางที่ลองไว้ใน reconfirm.tried + ใคร/เมื่อไร (by/at) · backend migration 761
+   · รถไปตามเวลาและโรงแรมในบุคกิ้ง · ใบงานรถไม่ขึ้นป้าย (owner 2026-12-10 "ไม่ต้องขึ้นในใบงาน") */
+var RC_CHANNELS=[{v:'wa',l:'WhatsApp'},{v:'call',l:'โทร'},{v:'sms',l:'SMS'},{v:'email',l:'Email'},{v:'agent',l:'แจ้งเอเย่นต์ / OTA'},{v:'chat',l:'LINE / WeChat'}];
+function rcHandled(bk){ var s=bk&&bk.ops&&bk.ops.reconfirm&&bk.ops.reconfirm.status; return s==='done'||s==='unreach'; }
+function rcIsUnreach(bk){ return !!(bk&&bk.ops&&bk.ops.reconfirm&&bk.ops.reconfirm.status==='unreach'); }
+function rcTriedLabel(bk){ var t=(bk&&bk.ops&&bk.ops.reconfirm&&bk.ops.reconfirm.tried)||[]; return t.map(function(v){ for(var i=0;i<RC_CHANNELS.length;i++){ if(RC_CHANNELS[i].v===v) return RC_CHANNELS[i].l.split(' / ')[0]; } return v; }).join(' · '); }
+function rcUnreachPick(bkId){ var pop=document.getElementById('rc-status-pop'); if(!pop) return;
+  var bk=SB_BOOKINGS.find(function(x){return x.id===bkId;}); var had=(bk&&bk.ops&&bk.ops.reconfirm&&bk.ops.reconfirm.tried)||[];
+  /* ติ๊กให้ก่อนตามสถานะที่เคยตั้ง · เคยส่ง WhatsApp = ลอง WhatsApp แล้ว · เคยโทร = ลองโทรแล้ว */
+  var st=(bk&&bk.ops&&bk.ops.reconfirm&&bk.ops.reconfirm.status)||'', pre={}; had.forEach(function(v){pre[v]=1;});
+  if(!had.length){ if(st==='wa') pre.wa=1; if(st==='noans'||st==='off'||st==='callback') pre.call=1; }
+  var row=function(c){ return '<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#2c2c2a;padding:4px 2px;cursor:pointer"><input type="checkbox" class="rc-ur-ch" value="'+c.v+'"'+(pre[c.v]?' checked':'')+' style="width:15px;height:15px;accent-color:#C2410C;cursor:pointer">'+c.l+'</label>'; };
+  pop.innerHTML='<div style="font-size:12.5px;font-weight:700;color:#9A3412;margin-bottom:2px">&#128683; ติดต่อลูกค้าไม่ได้</div>'
+    +'<div style="font-size:11px;color:#8a8a82;margin-bottom:8px;line-height:1.45">ติ๊กช่องทางที่ลองแล้ว · รถจะไปรับตามเวลาและโรงแรมในบุคกิ้ง</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;column-gap:6px">'+RC_CHANNELS.map(row).join('')+'</div>'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;border-top:1px solid #eee;padding-top:9px">'
+    +'<button onclick="rcStatusPop(\''+bkId+'\')" style="font-size:11px;border:1px solid #ddd;background:#fff;border-radius:7px;padding:5px 10px;cursor:pointer;color:#888;font-family:inherit">&#8592; กลับ</button>'
+    +'<button onclick="rcUnreachSave(\''+bkId+'\')" style="font-size:12px;border:none;background:#C2410C;color:#fff;border-radius:8px;padding:6px 13px;cursor:pointer;font-weight:700;font-family:inherit">บันทึก · ไปตามบุคกิ้ง</button></div>';
+}
+function rcUnreachSave(bkId){ var pop=document.getElementById('rc-status-pop'); if(!pop) return;
+  var tried=[].slice.call(pop.querySelectorAll('input.rc-ur-ch')).filter(function(x){return x.checked;}).map(function(x){return x.value;});
+  if(!tried.length){ alert('ติ๊กอย่างน้อย 1 ช่องทางที่ลองติดต่อแล้ว'); return; }
+  rcStatusPopClose(); rcSetStatus(bkId,'unreach',tried); }
 function _rcStateOf(bk){ var s=(bk.ops&&bk.ops.reconfirm&&bk.ops.reconfirm.status)||''; for(var i=0;i<RC_STATES.length;i++){ if(RC_STATES[i].v===s) return RC_STATES[i]; } return RC_STATES[0]; }
 /* §rcSplit · ช่องนี้เป็น "ผลติดต่อลูกค้า" อย่างเดียว · ไม่แตะสถานะส่งใบ
    ล้างสถานะติดต่อแล้วถ้ายังส่งใบไปแล้ว ต้องเก็บ sent ไว้ ไม่ใช่ล้างทั้งก้อน */
-function rcSetStatus(bkId, v){ var bk=SB_BOOKINGS.find(function(x){return x.id===bkId;}); if(!bk)return; bk.ops=bk.ops||{};
+function rcSetStatus(bkId, v, tried){ var bk=SB_BOOKINGS.find(function(x){return x.id===bkId;}); if(!bk)return; bk.ops=bk.ops||{};
   var wasSent=_rcSent(bk), r=_rcRec(bk)||{};
   if(!v && !wasSent){ bk.ops.reconfirm=null; }
   else if(!v){ bk.ops.reconfirm=_rcKeepSent(bk,{status:'',via:'reconfirm',at:'',by:''}); }
   else { var st=_rcStateOf({ops:{reconfirm:{status:v}}});
+    var _tr=(v==='unreach'&&Array.isArray(tried))?tried.slice():[];   /* §rcUnreach */
     bk.ops.reconfirm=_rcKeepSent(bk,{status:v,via:'reconfirm',
-      at:new Date().toISOString(),by:(typeof laBy==='function')?laBy():''});
-    if(typeof bookingV2AddHistory==='function') bookingV2AddHistory(bk,'notify','Re-confirm: '+st.l,'Notify'); }
+      at:new Date().toISOString(),by:(typeof laBy==='function')?laBy():'',tried:_tr});
+    if(typeof bookingV2AddHistory==='function') bookingV2AddHistory(bk,'notify','Re-confirm: '+st.l+(_tr.length?(' (ลอง '+rcTriedLabel(bk)+')'):''),'Notify'); }
   if(typeof acctPersistBookings==='function') acctPersistBookings(); renderReconfirm(); }
 // System-wide, user-editable colour per re-confirm status (stored as a JSON string top-level key → syncs via app_meta, no migration). Falls back to RC_STATES defaults.
 // §perf · เดิมอ่าน+parse blob ทั้ง 9MB ทุกครั้งที่ถามสีหนึ่งค่า และ ckRowHtml เรียกแถวละครั้ง
@@ -5670,6 +5698,7 @@ function rcStatusPop(bkId, ev){ if(ev&&ev.stopPropagation) ev.stopPropagation();
   pop.innerHTML='<div style="font-size:12px;font-weight:700;margin-bottom:8px;color:#1a1a1a">Re-confirm status</div>'
     +'<div style="'+lab+'">&#128241; WhatsApp</div><div>'+wa.map(pill).join('')+'</div>'
     +'<div style="'+lab+';margin-top:6px">&#128222; Call</div><div>'+call.map(pill).join('')+'</div>'
+    +(function(){ var on=cur==='unreach', c=rcStateColor('unreach'); return '<div style="'+lab+';margin-top:6px">&#128683; ลองครบแล้ว ไม่มีคำตอบ</div><div><button onclick="rcUnreachPick(\''+bkId+'\')" style="border:'+(on?'none':'1px solid #F3C9A8')+';background:'+(on?c:'#FFF7ED')+';color:'+(on?ink(c):'#9A3412')+';border-radius:16px;padding:4px 11px;font-size:11.5px;font-weight:700;cursor:pointer;margin:0 5px 6px 0;font-family:inherit">ติดต่อไม่ได้ · ไปตามบุคกิ้ง'+(on?' &#10003;':' &#8250;')+'</button></div>'; })()   /* §rcUnreach */
     +'<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #eee;padding-top:9px"><div>'+done.map(pill).join('')+'</div><button onclick="rcSetStatus(\''+bkId+'\',\'\');rcStatusPopClose()" style="font-size:11px;border:1px solid #ddd;background:#fff;border-radius:7px;padding:4px 9px;cursor:pointer;color:#888;font-family:inherit">Clear</button></div>'
     +'<div style="margin-top:9px;border-top:1px solid #eee;padding-top:8px"><button onclick="rcColorPanel(event)" style="font-size:11px;border:none;background:#F1EFE8;border-radius:7px;padding:5px 10px;cursor:pointer;color:#5a5a52;font-weight:600;font-family:inherit">&#127912; Status colours</button></div>';
   document.body.appendChild(pop);
@@ -6327,7 +6356,8 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     case 'special': return esc(d.special||'—');
     case 'payment': return d.cot?'<span style="color:#993C1D;'+MONO+'">'+esc(d.cot)+'</span>':'<span style="color:#B4B2A9">—</span>';
     case 'status': var st=_rcStateOf(d.bk); if(!st.v){ return '<button onclick="rcStatusPop(\''+d.bk.id+'\',event)" style="border:1px dashed #cbd3ce;background:#fff;color:#8a8880;border-radius:16px;padding:4px 11px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">+ set status</button>'; } var _sc=rcStateColor(st.v), _si=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_sc):'#fff'; return '<button onclick="rcStatusPop(\''+d.bk.id+'\',event)" style="border:none;background:'+_sc+';color:'+_si+';border-radius:16px;padding:4px 11px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;max-width:184px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(st.l)+'">'+esc(st.l)+' &#9662;</button>'
-      +(function(){ var q=_rcRec(d.bk)||{}; return (q.by||q.at)?('<span title="ผู้ตั้งสถานะ · เวลา" style="font-size:10.5px;color:#8A8880;margin-left:7px;white-space:nowrap">'+esc(q.by||'')+(q.at?(' &middot; '+esc(fmtTime(q.at))):'')+'</span>'):''; })(); }
+      +(function(){ var q=_rcRec(d.bk)||{}; return (q.by||q.at)?('<span title="ผู้ตั้งสถานะ · เวลา" style="font-size:10.5px;color:#8A8880;margin-left:7px;white-space:nowrap">'+esc(q.by||'')+(q.at?(' &middot; '+esc(fmtTime(q.at))):'')+'</span>'):''; })()
+      +((st.v==='unreach'&&rcTriedLabel(d.bk))?('<div title="ลองติดต่อครบแล้ว · รถไปตามเวลาและโรงแรมในบุคกิ้ง" style="font-size:10.5px;line-height:1.35;color:#9A3412;margin-top:3px;max-width:190px">ไปตามบุคกิ้ง · ลอง '+esc(rcTriedLabel(d.bk))+'</div>'):''); }   /* §rcUnreach */
     return ''; }
   function rowFor(d,cols,r,agKey){ return '<tr data-s="'+esc(_rcSearchText(d))+'">'+cols.map(function(c){   /* §rcSearch */
     /* §rcPick · ช่องติ๊กรู้จักแถวจาก bookingId|routeId ที่ส่งเข้ามา */
@@ -6554,6 +6584,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     +'#reconfirm-host .rc-dhp .t{display:flex;align-items:baseline;gap:7px;font-size:11px;font-weight:700;color:#5B6072}'
     +'#reconfirm-host .rc-dhp .t b{font-size:16px;font-weight:800;color:#000F4C;font-variant-numeric:tabular-nums}'
     +'#reconfirm-host .rc-dhp .t em{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:700;background:#EEEDFE;color:#534AB7;border-radius:999px;padding:1px 8px}'
+    +'#reconfirm-host .rc-dhp .t em.ur{background:#FFEDD5;color:#9A3412;white-space:nowrap}'   /* §rcUnreach */
     +'#reconfirm-host .rc-dhp .bar{height:6px;border-radius:3px;background:#EDF0F4;overflow:hidden}'
     +'#reconfirm-host .rc-dhp .bar i{display:block;height:100%;border-radius:3px}'
     +'#reconfirm-host .rc-dha{flex:1 1 220px;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:7px;padding:8px 14px}'
@@ -6693,9 +6724,10 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
       grp.sort(_rcZoneTimeCmp);
       var ag=grp[0].bk.agentId?sbGetAgent(grp[0].bk.agentId):null;
       var pax=grp.reduce(function(s,r){return s+r.d.pax;},0), trips=Object.keys(grp.reduce(function(m,r){m[r.routeId]=1;return m;},{})).length;
-      var _sg=scopeByAgent[key]||grp, _nD=_sg.filter(function(r){ return _rcStBucket(r.bk)==='done'; }).length, _nW=_sg.filter(function(r){ return _rcStBucket(r.bk)==='wait'; }).length;
+      var _sg=scopeByAgent[key]||grp, _nU=_sg.filter(function(r){ return rcIsUnreach(r.bk); }).length, _nH=_sg.filter(function(r){ return _rcStBucket(r.bk)==='done'; }).length, _nD=_nH-_nU, _nW=_sg.filter(function(r){ return _rcStBucket(r.bk)==='wait'; }).length;   /* §rcUnreach · ยืนยันแล้ว ไม่นับคนที่ติดต่อไม่ได้ · แต่ครบ = จัดการครบ */
       var doneChip='<span title="ผลติดต่อลูกค้า · ยืนยันแล้ว '+_nD+' จาก '+_sg.length+' ใบ" style="font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:10px;white-space:nowrap;'
-        +(_nD===_sg.length?'background:#D8F4E8;color:#0C6B47':(_nD?'background:#FDF3E3;color:#8A5A00':'background:#F4F3EE;color:#8A8880'))+'">'+(_nD===_sg.length?'&#10003; ':'')+'ยืนยันแล้ว '+_nD+'/'+_sg.length+'</span>'
+        +(_nH===_sg.length?'background:#D8F4E8;color:#0C6B47':(_nD?'background:#FDF3E3;color:#8A5A00':'background:#F4F3EE;color:#8A8880'))+'">'+(_nH===_sg.length?'&#10003; ':'')+'ยืนยันแล้ว '+_nD+'/'+_sg.length+'</span>'
+        +(_nU?('<span title="ลองครบทุกช่องทางแล้ว ไม่มีคำตอบ · รถไปตามบุคกิ้ง" style="font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:10px;white-space:nowrap;background:#FFEDD5;color:#9A3412">ติดต่อไม่ได้ '+_nU+'</span>'):'')
         +(_nW?('<span title="ส่ง WhatsApp / โทรแล้ว ยังไม่ได้คำตอบ" style="font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:10px;white-space:nowrap;background:#EEEDFE;color:#534AB7">รอตอบ '+_nW+'</span>'):'');
       var _all=_sg;
       var allSent=_all.every(function(r){return _rcSent(r.bk);}), anySent=_all.some(function(r){return _rcSent(r.bk);});
@@ -6718,7 +6750,7 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
       /* §rcTripTag (2026-12-05) · owner: "ขึ้นป้ายทริปก่อน แล้วก็รายละเอียด จะได้ไม่กินพื้นที่" · ป้ายทริปคั่นหัวกลุ่ม แทนคอลัมน์ Program ในทุกแถว */
       var _trg={}, _trs=[]; grp.forEach(function(r){ var k=String(r.routeId||''); if(!_trg[k]){ _trg[k]=[]; _trs.push(k); } _trg[k].push(r); }); _trs.sort(_rcRouteCmp);
       /* §rcList2 (2026-12-05) · owner: "โครงสวยแล้ว ปรับดีไซน์ข้างใน" · หัวรายละเอียด = บล็อกสีชื่อเจ้า + ตัวเลขใหญ่แบบแถวทริปของ By trip + แถบความคืบหน้า + ปุ่ม */
-      var _pct=_sg.length?Math.round(_nD*100/_sg.length):0;
+      var _pct=_sg.length?Math.round(_nH*100/_sg.length):0;   /* §rcUnreach · แถบเต็ม = จัดการครบ (รวมติดต่อไม่ได้) */
       var _b0=grp[0].bk, _isLa=(typeof laAgencyTabInner==='function') && (typeof LA_LOGO_TAB!=='undefined') && (_b0.agentId==='a_b2c' || /^(lg_)?b2c_/.test(String(_b0.id||'')) || (!_b0.agentId && /^(love\s*andaman|b2c)$/i.test(String(grp[0].d.agentName||'').trim())));   /* §rcLaTab2 · login ที่มองไม่เห็นรายชื่อเอเย่นต์ (เช่นท่าเรือ) ได้ชื่อใบขายเองเป็น "B2C" · ต้องขึ้นป้ายเดียวกัน */
       out+='<div class="rc-card rc-agc" data-ag="'+esc(key)+'"><div class="rc-agh rc-dh">'
         /* §rcLaTab (2026-12-05) · owner ส่งภาพป้ายโลโก้ LOVE ANDAMAN "ขอดึง Card ที่เราทำมาใช้" · ใบขายเองใช้ป้ายกลางของระบบ (laAgencyTabInner §agTab) แทนบล็อกสี */
@@ -6731,8 +6763,8 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
         +'<div class="rc-dhs"><b>'+grp.length+'</b><i>Bookings</i></div>'
         +'<div class="rc-dhs"><b>'+pax+'</b><i>Pax</i></div>'
         +'<div class="rc-dhs"><b>'+trips+'</b><i>Trips</i></div>'
-        +'<div class="rc-dhp" title="ผลติดต่อลูกค้า · ยืนยันแล้ว '+_nD+' จาก '+_sg.length+' ใบ"><div class="t"><span>ยืนยันแล้ว</span><b>'+_nD+'/'+_sg.length+'</b>'
-          +(_nW?('<em>รอตอบ '+_nW+'</em>'):'')+'</div><div class="bar"><i style="width:'+_pct+'%;background:'+(_pct===100?'#18A66A':'#E0A52B')+'"></i></div></div>'
+        +'<div class="rc-dhp" title="ผลติดต่อลูกค้า · ยืนยันแล้ว '+_nD+' จาก '+_sg.length+' ใบ"'+(_nU?' style="flex-basis:290px"':'')+'><div class="t"><span>ยืนยันแล้ว</span><b>'+_nD+'/'+_sg.length+'</b>'
+          +(_nW?('<em>รอตอบ '+_nW+'</em>'):'')+(_nU?('<em class="ur" title="ลองครบทุกช่องทางแล้ว ไม่มีคำตอบ · รถไปตามบุคกิ้ง"'+(_nW?' style="margin-left:0"':'')+'>ติดต่อไม่ได้ '+_nU+'</em>'):'')+'</div><div class="bar"><i style="width:'+_pct+'%;background:'+(_pct===100?'#18A66A':'#E0A52B')+'"></i></div></div>'
         +'<div class="rc-dha"><div class="st">'+statusHtml+'</div><div class="bt">'
           /* §rcPick · ติ๊กรวมของเอเย่นต์นี้ · สามสถานะ ไม่เลือก · บางส่วน · ทั้งหมด */
           +'<label title="เลือกทั้งหมด / ไม่เลือกเลย" style="display:inline-flex;align-items:center;gap:5px;'

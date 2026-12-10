@@ -70,7 +70,7 @@ test('reconfirm response maps to the legacy bk.ops.reconfirm shape', () => {
   const c = rt.window.__laOpsReconfirmCompat;
   assert.deepEqual(c.reconfirmFromServer(null), null);
   assert.deepEqual(JSON.parse(JSON.stringify(c.reconfirmFromServer({ status: 'wa', via: 'reconfirm', at: 'T', by: 'X', sent: true, sent_at: 'S', sent_by: 'Y' }))), {
-    status: 'wa', via: 'reconfirm', at: 'T', by: 'X', sent: true, sentAt: 'S', sentBy: 'Y',
+    status: 'wa', via: 'reconfirm', at: 'T', by: 'X', sent: true, sentAt: 'S', sentBy: 'Y', tried: [],
   });
 });
 
@@ -202,4 +202,10 @@ test('re-confirm page: a refused send reports and changes nothing', async () => 
   await rt.window.rcSendAgent('a1');
   assert.equal(JSON.stringify(rt.SB_BOOKINGS), before);
   assert.equal(rt.failures.length, 1);
+});
+
+test('§rcUnreach · the channels tried come back with the status', () => {
+  const rt = runtime({ respond: async () => serverBooking() });
+  const c = rt.window.__laOpsReconfirmCompat;
+  assert.deepEqual(c.reconfirmFromServer({ status: 'unreach', via: 'reconfirm', at: 'T', by: 'X', sent: false, sent_at: null, sent_by: null, tried: ['wa', 'call'] }).tried, ['wa', 'call']);
 });
