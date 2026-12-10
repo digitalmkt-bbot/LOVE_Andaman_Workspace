@@ -31652,7 +31652,7 @@ function _vehWeekCellInner(v,date){
   if(st==='off') h='<span class="vwk-st off">&#9941; หยุด</span>';
   else if(st==='maintenance') h='<span class="vwk-st mt">&#128295; ซ่อม</span>';
   else if(routes.length) h=routes.map(rid=>{ const rt=_vehRoute(rid); const c=(rt&&rt.color)||'#9AA3AF'; const rn=Math.max(1,(typeof vehDayRoundN==='function')?vehDayRoundN(v.id,date,rid):1);
-      return `<span class="vwk-rt" style="background:${c}" title="${e(_vehRouteAbbr(rid)+' · '+((rt&&rt.name)||rid))}${rn>1?(' · วิ่ง '+rn+' รอบ'):''}"><b>${e(_vehRouteAbbr(rid))}</b><i>${e(_vehRouteShort(rid))}</i>${rn>1?`<em>&times;${rn}</em>`:''}</span>`; }).join('');
+      return `<span class="vwk-rt" style="background:${vjTint(c,.87)};border-color:${vjTint(c,.55)}" title=""${e(_vehRouteAbbr(rid)+' · '+((rt&&rt.name)||rid))}${rn>1?(' · วิ่ง '+rn+' รอบ'):''}"><b style="background:${c}">${e(_vehRouteAbbr(rid))}</b><i>${e(_vehRouteShort(rid))}</i>${rn>1?`<em>&times;${rn}</em>`:''}</span>`; }).join('');
   else if(st==='available') h='<span class="vwk-st ok">พร้อม</span>';
   const jbB=jb>0?`<span class="vwk-jb" title="จำนวนงาน Van Assign">${jb} งาน${(st==='maintenance'||st==='off')?' &#9888;':''}</span>`:'';
   return `<div class="vwk-c">${h}${jbB}</div>`;
@@ -32440,14 +32440,16 @@ function renderVehicles(){
     +W+' .tf-je{font-size:11px;color:#B4BAC6;padding:7px 0 2px}'
     /* ตารางเดือน */
     +W+' #veh-matrix-scroll{border:1px solid #E3E8EF !important;box-shadow:0 6px 18px -8px rgba(0,15,76,.18)}'
-    +W+' .vwk-c{display:flex;flex-wrap:wrap;gap:3px;align-items:center;min-height:30px;padding:3px 6px;cursor:pointer;text-align:left}'
-    +W+' .vwk-rt{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;border-radius:6px;color:#fff;padding:2px 7px 2px 3px;font-size:10.5px;font-weight:700;line-height:1.5}'
-    +W+' .vwk-rt b{flex:none;font-size:9px;font-weight:800;background:rgba(255,255,255,.24);border-radius:4px;padding:0 4px}'
+    /* §vehWkRead (2026-12-10) · owner: "ปรับฟ้อนให้มันอ่านง่ายกว่านี้" · Inter 12px ตัวหนังสือเข้มบนพื้นสีอ่อนของโปรแกรม · รหัสโปรแกรมยังเป็นป้ายสีเต็ม */
+    +W+' .vwk-c,'+W+' .vwk-c *{font-family:Inter,"IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif}'
+    +W+' .vwk-c{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:34px;padding:4px 7px;cursor:pointer;text-align:left}'
+    +W+' .vwk-rt{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;border-radius:7px;border:1px solid transparent;color:#17203A;padding:2px 8px 2px 3px;font-size:12px;font-weight:600;line-height:1.5;letter-spacing:0}'
+    +W+' .vwk-rt b{flex:none;font-size:9.5px;font-weight:700;letter-spacing:.03em;color:#fff;border-radius:5px;padding:1px 5px;text-shadow:0 0 2px rgba(0,0,0,.35)}'
     +W+' .vwk-rt i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
-    +W+' .vwk-rt em{flex:none;font-style:normal;font-size:9px;font-weight:800;background:#fff;color:#5B289A;border-radius:6px;padding:0 4px}'
-    +W+' .vwk-st{font-size:10.5px;font-weight:700;border-radius:6px;padding:2px 8px}'
+    +W+' .vwk-rt em{flex:none;font-style:normal;font-size:10px;font-weight:700;background:#fff;color:#5B289A;border:1px solid #D9C7F5;border-radius:6px;padding:0 5px}'
+    +W+' .vwk-st{font-size:11.5px;font-weight:600;border-radius:7px;padding:2px 9px}'
     +W+' .vwk-st.ok{background:#E9F7EF;color:#0F6E56;border:1px solid #C4E6D5}'+W+' .vwk-st.mt{background:#FAEEDA;color:#854F0B;border:1px solid #EAD9B0}'+W+' .vwk-st.off{background:#FCEBEB;color:#A32D2D;border:1px solid #E6C9C3}'
-    +W+' .vwk-jb{margin-left:auto;flex:none;font-size:9.5px;font-weight:800;background:#000F4C;color:#fff;border-radius:999px;padding:1px 7px;white-space:nowrap}'
+    +W+' .vwk-jb{margin-left:auto;flex:none;font-size:11px;font-weight:600;color:#4A4F63;background:#EEF1F6;border-radius:999px;padding:1px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}'
     +W+' .vmx-tot{background:#000F4C}'+W+' .vmx-day{color:#000F4C}'
     +'</style>';
   const tfGrp={own:['#000F4C','#fff'],rented:['#00BCDF','#000F4C'],partner:['#006595','#fff']};
@@ -32611,13 +32613,13 @@ function renderVehicles(){
   const _tfBig=(n,a,b)=>`<span class="tf-dnum">${n}</span><span class="tf-dgrp"><span class="tf-dwk">${a}</span><span class="tf-dmo">${b}</span></span>`;
   const _tfDay=ds=>{ let d; try{ d=new Date(ds+'T12:00:00'); if(isNaN(d)) d=new Date(); }catch(_){ d=new Date(); } return [d.getDate(), d.toLocaleDateString('en-GB',{weekday:'long'}), d.toLocaleDateString('en-GB',{month:'short',year:'numeric'})]; };
   let tfLeft='';
-  if(_vehTab==='matrix'){ const _m=_vehMonth.split('-').map(Number); const _ml=new Date(_m[0],_m[1]-1,1).toLocaleDateString('th-TH',{month:'long',year:'numeric'});
-    if(_vehMxSpan==='week' && _vehWeek){ const a=new Date(_vehWeek+'T12:00:00'), b=new Date(a); b.setDate(b.getDate()+6); const f=(d,o)=>d.toLocaleDateString('th-TH',o);
+  if(_vehTab==='matrix'){ const _m=_vehMonth.split('-').map(Number); const _ml=new Date(_m[0],_m[1]-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});   /* อังกฤษเหมือนแท็บอื่น (owner 2026-12-10) */
+    if(_vehMxSpan==='week' && _vehWeek){ const a=new Date(_vehWeek+'T12:00:00'), b=new Date(a); b.setDate(b.getDate()+6); const f=(d,o)=>d.toLocaleDateString('en-GB',o);
       const lbl=(a.getMonth()===b.getMonth()?a.getDate():f(a,{day:'numeric',month:'short'}))+' – '+f(b,{day:'numeric',month:'short',year:'numeric'});
-      tfLeft=_tfArw('vehWeekShift(-1)','สัปดาห์ก่อนหน้า','&lsaquo;')+_tfBig(a.getDate(),esc(lbl),'ตารางสัปดาห์ · จันทร์–อาทิตย์')+_tfArw('vehWeekShift(1)','สัปดาห์ถัดไป','&rsaquo;'); }
-    else tfLeft=_tfArw('vehMonthShift(-1)','เดือนก่อนหน้า','&lsaquo;')+_tfBig(_m[1],esc(_ml),'ตารางเดือน')+_tfArw('vehMonthShift(1)','เดือนถัดไป','&rsaquo;'); }
+      tfLeft=_tfArw('vehWeekShift(-1)','สัปดาห์ก่อนหน้า','&lsaquo;')+_tfBig(a.getDate(),esc(lbl),'Week · Mon – Sun')+_tfArw('vehWeekShift(1)','สัปดาห์ถัดไป','&rsaquo;'); }
+    else tfLeft=_tfArw('vehMonthShift(-1)','เดือนก่อนหน้า','&lsaquo;')+_tfBig(_m[1],esc(_ml),'Month')+_tfArw('vehMonthShift(1)','เดือนถัดไป','&rsaquo;'); }
   else if(_vehTab==='daily'){ const _d=_tfDay(_vehDate); tfLeft=_tfArw('vehSetVehDate(-1)','วันก่อนหน้า','&lsaquo;')+_tfBig(_d[0],_d[1],esc(_d[2]))+_tfArw('vehSetVehDate(1)','วันถัดไป','&rsaquo;'); }
-  else if(_vehTab==='registry'){ tfLeft=_tfBig(nTotalV,'ทะเบียนรถ','Vehicles'+(nTotalV>nActiveV?(' · '+(nTotalV-nActiveV)+' inactive'):'')); }
+  else if(_vehTab==='registry'){ tfLeft=_tfBig(nTotalV,'Registry','Vehicles'+(nTotalV>nActiveV?(' · '+(nTotalV-nActiveV)+' inactive'):'')); }
   else { const _d=_tfDay(_vt); tfLeft=_tfBig(_d[0],_d[1],esc(_d[2])+' · Today'); }
   const _tfTab=(k,lbl)=>`<button class="tf-tab vw${_vehTab===k?' on':''}" onclick="vehSetTab('${k}')">${lbl}</button>`;
   const _mxHead=`<div class="tf-chrome">

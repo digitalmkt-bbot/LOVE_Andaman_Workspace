@@ -44,7 +44,7 @@ const r = await page.evaluate(async () => { const z = ms => new Promise(f => set
   return o;
 });
 const J = JSON.stringify(r);
-if (r.top < 140 && /Transfer Fleet/i.test(r.head) && /ตารางเดือน/.test(r.head) && /ตุลาคม 2569/.test(r.head) && /ทั้งหมด/.test(r.head) && /คัน/.test(r.head) && /เพิ่มรถ/.test(r.head)) ok('หัวแบบ Van Jobs (§tfSnow) · ตารางเริ่มที่ ' + Math.round(r.top) + 'px'); else fail('head ' + J);
+if (r.top < 140 && /Transfer Fleet/i.test(r.head) && /ตารางเดือน/.test(r.head) && /October 2026/.test(r.head) && /ทั้งหมด/.test(r.head) && /คัน/.test(r.head) && /เพิ่มรถ/.test(r.head)) ok('หัวแบบ Van Jobs (§tfSnow) · ตารางเริ่มที่ ' + Math.round(r.top) + 'px'); else fail('head ' + J);
 if (!r.oldKpi) ok('ไม่มี KPI การ์ดใหญ่ / การ์ดสรุปแบบเดิมในแท็บตารางเดือน'); else fail('oldkpi ' + J);
 if (r.chips > 0 && r.chips < r.allRoutes && /\+ \d+ โปรแกรมที่ไม่ได้ใช้/.test(r.more) && r.chips + r.lgBefore + parseInt(r.more.match(/\d+/)[0], 10) === r.allRoutes) ok('ชิปโปรแกรมวันนี้ ' + r.chips + ' + ใช้ในเดือน ' + r.lgBefore + ' + พับ ' + r.more.match(/\d+/)[0] + ' = ' + r.allRoutes + ' เส้นทาง'); else fail('chips ' + J);
 if (r.lgAfter > r.lgBefore && r.moreAfter === 'พับ' && r.lgBack === r.lgBefore) ok('กด + กางโปรแกรมที่ไม่ได้ใช้ ' + r.lgAfter + ' · กด พับ กลับ'); else fail('toggle ' + J);
