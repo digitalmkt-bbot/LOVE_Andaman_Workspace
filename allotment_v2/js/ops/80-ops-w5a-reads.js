@@ -74,7 +74,10 @@
          did not add up to the divisor (a boat carrying a charter not flagged chartered, a day cap change).
          When the server's free seats are known and not oversold, the pool = booked + locked + free (as ops/50 §capSrv), so every row adds up. */
       var _sa = r.serverAvailable;
-      if(_sa != null && isFinite(+_sa) && +_sa >= 0){
+      /* §capAddUp2 (2026-12-10) · owner "ยอดที่โชว์ จำนวน เหมือนมันยังขึ้นผิดไหม" · Surin 11 Dec showed "69/105 · เต็ม": the server says
+         available -1 (sold one seat over), and an oversold day skipped the rule above, so the divisor went back to the boat list.
+         The server's own pool (booked + locked + free, free may be negative) is used on an oversold day too: 69/68 · เต็ม. */
+      if(_sa != null && _sa !== '' && isFinite(+_sa)){
         var _p2 = (+r.seatsConsumed || 0) + (+r.lockedSeats || 0) + (+_sa);
         if(_p2 > 0){ if(pool > _p2) ch += pool - _p2; pool = _p2; }
       }

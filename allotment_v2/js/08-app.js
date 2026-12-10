@@ -76395,7 +76395,10 @@ function pc2CSS3(S){
     /* §btcNoBar (2026-10-14) · owner "ตัวที่เป็นขีดๆ เอาออกเลย" (= หลอดสีที่นั่งในกล่อง Programmes) · ซ่อนแต่เก็บช่องไว้ ป้ายว่างจึงอยู่แนวเดิม */
     'body.btc #view-booking .btc-pr .btc-pbar{visibility:hidden}',
     /* §btBd */
-    'body.btc #view-booking .btc-pr .btc-pbd{min-width:0;overflow:hidden;padding-left:4px}',
+    'body.btc #view-booking .btc-pr .btc-pbd{min-width:0;overflow:hidden;padding-left:4px;container-type:inline-size}',
+    /* §btBdFit (2026-12-10) · owner "ยอดที่โชว์ จำนวน เหมือนมันยังขึ้นผิดไหม" · Phi Phi Speedboat "105A 1C 1I 1" · a narrow card cut the last
+       type off (1F read as a stray 1) · when the column is narrow the A/C/I/F letters sit closer and smaller so all four fit */
+    '@container (max-width:124px){body.btc #view-booking .btc-pr .btc-pbd .bt-bd{gap:4px;font-size:10px;letter-spacing:-.02em}}',
     'body.btc #view-booking .bt-bd{font-size:11px;gap:8px;color:#A2A8B4}',
     'body.btc #view-booking .bt-bd b{color:#3A4356}',
     'body.btc #view-booking .bt-bd .foc b{color:#A32D2D}',
