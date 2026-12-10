@@ -31937,7 +31937,7 @@ function _vehMatrixSummaryHTML(day){
   const _dm=rid=>ST.dm[rid]||Z0, _grp=rid=>ST.grp[rid]||G0;
   const counts={}; let avail=0, busy=0;
   laVehList().forEach(v=>{ if(!v.active)return; const st=(typeof vehStatusOn==='function')?vehStatusOn(v,day):''; if(st==='off'||st==='maintenance'){ busy++; return; } const rs=_vehDayRoutes(v,day); if(rs.length){ rs.forEach(r=>counts[r]=(counts[r]||0)+1); } else if(st==='available'){ avail++; } });
-  let dlbl=day; try{ dlbl=new Date(day+'T12:00:00').toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'}); }catch(_){}
+  let dlbl=day; try{ dlbl=new Date(day+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}); }catch(_){}
   /* §vehMxPier · เจ้าของ: "แถบโปรแกรมด้านบน แยกท่าเรือ เอาเฉพาะโปรแกรมของเรา"
      ของเรา = ทริปเรือ (ไม่ใช่ land kind: Transfer / City tour / กิจกรรม) · จัดกล่องตามท่า (routes.pier) · ท่าที่มีรถมากขึ้นก่อน */
   const isLand=rid=>(typeof laIsLandRoute==='function')&&laIsLandRoute(rid);
@@ -32450,6 +32450,19 @@ function renderVehicles(){
     +W+' .vwk-st{font-size:11.5px;font-weight:600;border-radius:7px;padding:2px 9px}'
     +W+' .vwk-st.ok{background:#E9F7EF;color:#0F6E56;border:1px solid #C4E6D5}'+W+' .vwk-st.mt{background:#FAEEDA;color:#854F0B;border:1px solid #EAD9B0}'+W+' .vwk-st.off{background:#FCEBEB;color:#A32D2D;border:1px solid #E6C9C3}'
     +W+' .vwk-jb{margin-left:auto;flex:none;font-size:11px;font-weight:600;color:#4A4F63;background:#EEF1F6;border-radius:999px;padding:1px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}'
+    +'#vehicles-host '+W+' td.vmx-nm{background:#F6F8FB !important;border-right:1px solid #E3E8EF;border-bottom:0}'
+    +'#vehicles-host '+W+' tr.vmx-d1>td.vmx-nm{padding:2px 8px}'+'#vehicles-host '+W+' tr.vmx-d2>td.vmx-nm{padding:2px 8px 2px 20px}'
+    +'#vehicles-host '+W+' tr.vmx-ghd>td.vmx-nm{padding:7px 8px 4px}'+'#vehicles-host '+W+' tr.vmx-gsub>td.vmx-nm{padding:5px 8px 2px;border-bottom:0}'
+    +'#vehicles-host '+W+' tr>td.vmx-nm::before,#vehicles-host '+W+' tr>td.vmx-nm::after,#vehicles-host '+W+' tr>td.vmx-nm>span:first-child::before{display:none}'
+    +W+' .vmx-card{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid #E3E8EF;border-left:5px solid #C9C7BF;border-radius:8px;padding:2px 7px 2px 9px;min-height:24px;box-sizing:border-box}'
+    +W+' .vmx-card b{font-size:12.5px;font-weight:800;color:#000F4C}'
+    +W+' .vmx-card i{font-style:normal;font-size:10px;font-weight:600;color:#9AA3B5;font-variant-numeric:tabular-nums}'
+    +W+' .vmx-card em{margin-left:auto;font-style:normal;font-size:10px;font-weight:700;color:#7A8094;background:#F1F3F7;border-radius:6px;padding:0 6px;font-variant-numeric:tabular-nums}'
+    +W+' .vmx-gbar{display:flex;align-items:center;gap:7px;border-radius:8px;padding:5px 10px 5px 7px;font-size:12px;font-weight:800;letter-spacing:.04em}'
+    +W+' .vmx-gbar i{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:600;letter-spacing:0;opacity:.85}'
+    +W+' .vmx-gsl{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#006595;text-transform:uppercase}'
+    +W+' .vmx-gsl::after{content:"";flex:1;height:1px;background:#DCE2EA;order:1}'+W+' .vmx-gsl i{font-style:normal;font-weight:600;letter-spacing:0;color:#7A8094;text-transform:none;order:2}'
+    +W+' .vmx-gband{background:#F6F8FB;border-bottom:1px solid #EEF2F6;font-size:9.5px;color:#9AA3B5;padding-left:10px;text-align:left}'+W+' .vmx-gband.s{background:#FBFCFE;border-bottom:0}'
     +W+' .vmx-tot{background:#000F4C}'+W+' .vmx-day{color:#000F4C}'
     +'</style>';
   const tfGrp={own:['#000F4C','#fff'],rented:['#00BCDF','#000F4C'],partner:['#006595','#fff']};
@@ -32568,19 +32581,21 @@ function renderVehicles(){
     const rowFn=(v,gk,pk)=>{
       const cells=dates.map(ds=>`<td id="vehcell-${v.id}-${ds}" onclick="vehDayCellClick('${v.id}','${ds}')" oncontextmenu="event.preventDefault();vehDayPopup('${v.id}','${ds}')" title="คลิก = สลับโปรแกรม · คลิกขวา = รายละเอียด" style="text-align:center;padding:0;border-bottom:0.5px solid rgba(0,0,0,.04);${_wkTd}${ds===sumDay?'background:#EAF8FC':ds===todayStr?'background:#F4FBFD':''}">${_vehCellHtml(v,ds)}</td>`).join('');
       /* §vehMxTree · เจ้าของ: "รถบริษัท → Love1, Love2 · รถร่วม → GM → GM1, GM2" · เยื้องตามชั้น + เส้นต้นไม้ (CSS .vmx-d1/.vmx-d2) */
-      return `<tr class="vmx-row ${pk?'vmx-d2':'vmx-d1'}"${_vehMxHidden(gk,pk)?' style="display:none"':''}><td class="vmx-nm" style="position:sticky;left:0;background:#fff;border-bottom:0.5px solid rgba(0,0,0,.04);white-space:nowrap;z-index:1;${v.active?'':'opacity:.55'}"><span style="font-weight:800;font-size:12px;color:#000F4C">${esc(v.name||v.id)}</span>${v.plate&&v.plate!=='-'?` <span style="font-size:9.5px;color:#AAB2BF;font-family:'DM Mono',monospace">${esc(v.plate)}</span>`:''}</td>${cells}</tr>`;
+      /* §vehMxNames (2026-12-10) · owner: "เอาอันนี้ (คอลัมน์ชื่อรถ) ไปเป็นแถบซ้าย" · คอลัมน์ชื่อรถเป็นแถบซ้ายแบบการ์ดของ Van Jobs: ขีดสีประจำรถ ชื่อ ทะเบียน ที่นั่ง */
+      return `<tr class="vmx-row ${pk?'vmx-d2':'vmx-d1'}"${_vehMxHidden(gk,pk)?' style="display:none"':''}><td class="vmx-nm" style="position:sticky;left:0;white-space:nowrap;z-index:1"><span class="vmx-card" style="border-left-color:${vehColor(v.id)};${v.active?'':'opacity:.55'}" title="${esc((v.driver?('คนขับ '+v.driver+' · '):'')+(v.capacity||0)+' ที่นั่ง')}"><b>${esc(v.name||v.id)}</b>${v.plate&&v.plate!=='-'?`<i>${esc(v.plate)}</i>`:''}<em>${v.capacity||0}</em></span></td>${cells}</tr>`;
     };
     const colspanN=dates.length+1;
     const _fold=(k,on)=>`<span class="vmx-cv${on?'':' op'}" title="${on?'กางทีมนี้':'ยุบทีมนี้'}">&#9656;</span>`;
-    const gHd=(col0,lbl,n,k)=>{ const col=({own:'#000F4C',rented:'#007E96',partner:'#006595'})[k]||col0; return `<tr class="vmx-ghd" onclick="vehMxFold('${k}')"><td colspan="${colspanN}" style="position:sticky;left:0;padding:6px 11px 5px;background:#F6F8FB;border-bottom:1px solid #EEF2F6;cursor:pointer;user-select:none">${_fold(k,!!_vehMxFold[k])}<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${col};vertical-align:1px;margin:0 6px 0 6px"></span><span style="font-size:12.5px;font-weight:800;color:${col}">${lbl}</span> <span style="font-size:10px;color:#94A3B8;font-weight:600;margin-left:4px">${n} คัน</span>${_vehMxFold[k]?'<span style="font-size:9.5px;color:#B4B2A9;margin-left:8px">ยุบอยู่ · กดเพื่อกาง</span>':''}</td></tr>`; };
-    const gSub=(s,n,k,pk)=>`<tr class="vmx-gsub" onclick="vehMxFold('${k.replace(/'/g,"\\'")}')"${_vehMxHidden(null,pk)?' style="display:none"':''}><td class="vmx-nm" colspan="${colspanN}" style="position:sticky;left:0;background:#fff;cursor:pointer;user-select:none">${_fold(k,!!_vehMxFold[k])}<span style="font-size:11.5px;font-weight:800;color:#006595;margin-left:6px">${esc(s)}</span> <span style="font-size:9.5px;color:#94A3B8;font-weight:600;margin-left:4px">${n} คัน</span>${_vehMxFold[k]?'<span style="font-size:9.5px;color:#B4B2A9;margin-left:8px">ยุบอยู่ · กดเพื่อกาง</span>':''}</td></tr>`;
+    const _foldNote=k=>_vehMxFold[k]?'ยุบอยู่ · กดเพื่อกาง':'';
+    const gHd=(col0,lbl,n,k)=>{ const c=tfGrp[k]||tfGrp.own; return `<tr class="vmx-ghd" onclick="vehMxFold('${k}')"><td class="vmx-nm" style="position:sticky;left:0;z-index:1;cursor:pointer;user-select:none"><div class="vmx-gbar" style="background:${c[0]};color:${c[1]}">${_fold(k,!!_vehMxFold[k])}<span>${lbl}</span><i>${n} คัน</i></div></td><td class="vmx-gband" colspan="${dates.length}">${_foldNote(k)}</td></tr>`; };
+    const gSub=(s,n,k,pk)=>`<tr class="vmx-gsub" onclick="vehMxFold('${k.replace(/'/g,"\\'")}')"${_vehMxHidden(null,pk)?' style="display:none"':''}><td class="vmx-nm" style="position:sticky;left:0;z-index:1;cursor:pointer;user-select:none"><div class="vmx-gsl">${_fold(k,!!_vehMxFold[k])}<span>${esc(s)}</span><i>${n} คัน</i></div></td><td class="vmx-gband s" colspan="${dates.length}">${_foldNote(k)}</td></tr>`;
     const matrixRows=vehBuildGrouped(SB_VEHICLES.filter(_vehOwnerMatch), rowFn, gHd, gSub);
     body=`
       <div id="veh-matrix-scroll" style="overflow:auto;border:1px solid rgba(0,0,0,.08);border-radius:12px;background:#fff;max-height:calc(100vh - var(--topbar,0) - 150px)">
       <div id="veh-matrix-stickytop" style="position:sticky;top:0;z-index:45;background:#fff;padding:4px 12px 4px;box-shadow:0 5px 8px -7px rgba(0,0,0,.22)">
       <div id="veh-matrix-summary">${_vehMatrixSummaryHTML(sumDay)}</div>
       </div>
-        <table style="border-collapse:collapse;font-size:12px${_wk?';width:100%;table-layout:fixed':''}"><thead><tr><th style="${_wk?'width:190px;':''}position:sticky;left:0;top:var(--vehhdr-top,92px);background:#F6F8FB;text-align:left;padding:6px 11px;font-weight:800;font-size:10px;letter-spacing:.08em;color:#8d8880;min-width:150px;border-bottom:0.5px solid rgba(0,0,0,.06);z-index:4">รถ</th>${headCells}</tr></thead><tbody>${matrixRows}</tbody></table>
+        <table style="border-collapse:collapse;font-size:12px${_wk?';width:100%;table-layout:fixed':''}"><thead><tr><th style="${_wk?'width:236px;':''}position:sticky;left:0;border-right:1px solid #E3E8EF;top:var(--vehhdr-top,92px);background:#F6F8FB;text-align:left;padding:6px 11px;font-weight:800;font-size:10px;letter-spacing:.08em;color:#8d8880;min-width:218px;border-bottom:0.5px solid rgba(0,0,0,.06);z-index:4">VEHICLES <b style="color:#000F4C;font-size:12px;letter-spacing:0">${SB_VEHICLES.filter(_vehOwnerMatch).length}</b></th>${headCells}</tr></thead><tbody>${matrixRows}</tbody></table>
       </div>
       <div class="tf-note">คลิกช่อง = <b>สลับโปรแกรมจริง</b> (วนทุกเส้นทางที่เปิดวันนั้น · โซนอนุมานจากท่าเรือ) · คลิกขวา = เลือกจากรายการ/สถานะ/งาน · คลิกหัววันที่ = การ์ดสรุปวันนั้น · สี+เลข = เส้นทาง (ดูชื่อในตัวช่วยสี/การ์ด) · เลขมุมขวา = จำนวนงาน Van Assign · ⛔/🔧 = สถานะจากหน้าสถานะ</div>`;
   } else {

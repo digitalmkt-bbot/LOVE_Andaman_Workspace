@@ -52,7 +52,7 @@ if (r.rowH < 36) ok('แถวรถสูง ' + Math.round(r.rowH) + 'px (เ�
 if (r.ghd === 2 && r.gsub >= 1 && r.rowsFold1 < r.rowsAll && r.foldLbl && r.rowsFold2 === r.rowsFold1 - r.subCount && Object.keys(r.saved).length === 2) ok('ยุบทีมหลัก → ซ่อน ' + (r.rowsAll - r.rowsFold1) + ' คัน · ยุบซัพ → ซ่อนอีก ' + r.subCount + ' · จำไว้ใน localStorage'); else fail('fold ' + J);
 if (r.rowsNone === 0 && r.subHidden && r.rowsBack === r.rowsAll) ok('ยุบหมด → 0 แถว (ซัพซ่อนด้วย) · กางหมด → ' + r.rowsBack); else fail('foldall ' + J);
 if (r.piers.length >= 2 && /ทับละมุ/.test(r.piers.join()) && /พันวา/.test(r.piers.join()) && !r.landInBar) ok('แถบโปรแกรมแยกท่า: ' + r.piers.join(' | ') + ' · ไม่มี Transfer/กิจกรรมในกล่อง'); else fail('pier ' + J);
-if (r.d1 > 0 && r.d2 > 0 && r.pad2 > r.pad1 && r.pad1 > 30) ok('ลำดับชั้น · รถบริษัทเยื้อง ' + r.pad1 + 'px · รถในทีมร่วมเยื้อง ' + r.pad2 + 'px'); else fail('tree ' + J);
+if (r.d1 > 0 && r.d2 > 0 && r.pad2 > r.pad1 && r.pad1 >= 6) ok('ลำดับชั้น · รถบริษัทเยื้อง ' + r.pad1 + 'px · รถในทีมร่วมเยื้อง ' + r.pad2 + 'px'); else fail('tree ' + J);
 if (r.popAll > 0 && !r.popLandRows && +r.popLandBtn > 0 && r.popPanwa < r.popAll && r.popPanwaOk && r.popWithLand === r.popPanwa + +r.popLandBtn) ok('ป๊อปอัป · ทุกท่า ' + r.popAll + ' ทริปเรือ · พันวา ' + r.popPanwa + ' (ภูเก็ตล้วน) · กางโปรแกรมอื่น +' + r.popLandBtn); else fail('pop ' + J);
 if (!r.regOld && r.regHead && !r.stOld) ok('แท็บทะเบียน/สถานะ ใช้หัวแถวเดียวชุดเดียวกัน · ไม่มี KPI การ์ดเดิม'); else fail('tabs ' + J);
 const errs = errors.filter(e => !/404|ERR_TUNNEL_CONNECTION_FAILED|ERR_NAME_NOT_RESOLVED/.test(e));
