@@ -1,1 +1,1 @@
-function bookingV2DietPvRefresh(){ try{ var h=document.getElementById('bkv2-diet-pv'); if(h) h.innerHTML=bookingV2DietPreviewHtml(); }catch(_){} }
+function bookingV2DietPvRefresh(){ try{ var h=document.getElementById('bkv2-diet-pv'); if(h) h.innerHTML=bookingV2DietPreviewHtml(); }catch(_){} if(typeof bookingV2NbRefreshSide==='function') bookingV2NbRefreshSide(); }

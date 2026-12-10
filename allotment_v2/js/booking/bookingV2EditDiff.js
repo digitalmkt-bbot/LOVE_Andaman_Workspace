@@ -15,6 +15,15 @@ function bookingV2EditDiff(o, d){
   var roN=function(id){ try{ var r=id&&typeof ROUTES!=='undefined'?ROUTES.find(function(x){ return x.id===id; }):null; return r?(r.name||id):S(id); }catch(_){ return S(id); } };
   var dmy=function(x){ return x?((typeof bkNbfDMY==='function')?bkNbfDMY(x):x):''; };
   var px=function(p){ var L={ad:'AD',chd:'CHD',inf:'INF',foc:'FOC'}, r=[]; ['ad','chd','inf','foc'].forEach(function(k){ var n=0; try{ n=(typeof bookingV2PaxTot==='function')?(+bookingV2PaxTot(p||{},k)||0):0; }catch(_){ } if(n) r.push(n+' '+L[k]); }); return r.join(' · ')||'0'; };
+  var nat=function(p){ p=p||{}; var r=[]; [['fr','FR'],['th','TH']].forEach(function(n){ var c=0; ['ad','chd','inf','foc'].forEach(function(k){ c+=(+p[k+'_'+n[0]]||0); }); if(c) r.push(c+' '+n[1]); }); return r.join(' · ')||'0'; };
+  var zN=function(z){ return ({PK:'PK · Phuket',KL:'KL · Khao Lak',RN:'RN · Ranong',NoTransfer:'No Transfer',NT:'No Transfer'})[S(z)]||S(z); };
+  var boN=function(id){ try{ var b=id&&typeof BOATS!=='undefined'?(BOATS||[]).find(function(x){ return x.id===id; }):null; return b?(b.name||id):S(id); }catch(_){ return S(id); } };
+  var ovT=function(t){ return t&&t.ovn?(S(t.ovn)+(t.ovnReturnDate?(' · กลับ '+dmy(t.ovnReturnDate)):'')):'Day trip'; };
+  var aoN=function(a){ var ty=S(a&&a.type); if(ty==='longtail-join') return 'Longtail Join'+((+a.jAd||+a.jChd)?(' '+(+a.jAd||0)+'A+'+(+a.jChd||0)+'C'):''); if(ty==='longtail-charter') return 'Longtail Charter'; if(ty.indexOf('transfer-')===0) return 'Private van'+(/-(PK|KL)-/.test(ty)?(' '+ty.match(/-(PK|KL)-/)[1]):''); return ty; };
+  var aoT=function(L){ return (Array.isArray(L)?L:[]).filter(function(a){ return a&&a.type; }).map(function(a){ return aoN(a)+((+a.qty||1)>1?(' ×'+a.qty):''); }).sort().join(', ')||'ไม่มี'; };
+  var mlT=function(m){ m=m||{}; var r=[]; [['veg','มังสวิรัติ'],['vegan','วีแกน'],['halal','ฮาลาล']].forEach(function(k){ if(+m[k[0]]) r.push(k[1]+' '+(+m[k[0]])); }); var al=(Array.isArray(m.allergyList)?m.allergyList:[]).map(function(x){ return x&&typeof x==='object'?(S(x.name)+((+x.qty||0)>1?(' ×'+x.qty):'')):S(x); }).filter(Boolean); if(al.length) r.push('แพ้ '+al.join(', ')); if(S(m.allergies)) r.push(S(m.allergies)); return r.join(' · ')||'ไม่มี'; };
+  var gdT=function(g){ g=g||{}; var r=[]; if(g.english) r.push('English'); if(g.russian) r.push('Russian'); if(g.chinese) r.push('Chinese'); if(S(g.otherLang)) r.push(S(g.otherLang)); return r.join(', ')||'ไม่ระบุ'; };
+  var coT=function(c){ return c&&(+c.amount)?((+c.amount).toLocaleString()+' '+S(c.currency||'THB')+(c.handling?(' · '+c.handling):'')):'ไม่มี'; };
   var pxN=function(p){ var n=0; ['ad','chd','inf','foc'].forEach(function(k){ try{ n+=(typeof bookingV2PaxTot==='function')?(+bookingV2PaxTot(p||{},k)||0):0; }catch(_){ } }); return n; };
   if(S(o.agentId)!==S(d.agentId)) add('Agent', agN(o.agentId), agN(d.agentId));
   add('Voucher', o.voucherRef, d.voucherRef, 'mono');
@@ -33,6 +42,11 @@ function bookingV2EditDiff(o, d){
     if(px(a.pax)!==px(b.pax)){ var _dn=pxN(b.pax)-pxN(a.pax); out.push({lab:pre+'จำนวนคน', from:px(a.pax), to:px(b.pax), tone:'mono', chip:_dn?((_dn>0?'+':'')+_dn+' pax'):''}); }
     if(S(a.bookingMode||'seat')!==S(b.bookingMode||'seat')) add(pre+'รูปแบบ', a.bookingMode==='charter'?'เหมาลำ':'ที่นั่ง', b.bookingMode==='charter'?'เหมาลำ':'ที่นั่ง');
     if(b.pickupTimeEdited && S(a.pickupTime)!==S(b.pickupTime)) add(pre+'เวลารับ', a.pickupTime, b.pickupTime, 'mono');
+    /* §nbDiffMore · ช่องที่ป้ายเดิมไม่ได้เทียบ (owner 10 ธ.ค. "แก้แล้วไม่มีการเตือน") */
+    if(S(a.zone) && S(a.zone)!==S(b.zone)) add(pre+'โซนรับ', zN(a.zone), zN(b.zone));
+    if(px(a.pax)===px(b.pax) && nat(a.pax)!==nat(b.pax)) add(pre+'สัญชาติ (เรท)', nat(a.pax), nat(b.pax), 'mono');
+    if(S(a.charterBoatId)!==S(b.charterBoatId) && (b.bookingMode==='charter'||a.bookingMode==='charter')) add(pre+'เรือเหมา', boN(a.charterBoatId), boN(b.charterBoatId));
+    if(S(a.ovn)!==S(b.ovn) || (b.ovn && S(a.ovnReturnDate)!==S(b.ovnReturnDate))) add(pre+'ค้างคืน', ovT(a), ovT(b));
   }
   /* รับ-ส่ง */
   if(!!o.pickupSelf!==!!d.pickupSelf) out.push({lab:'ขารับ', from:o.pickupSelf?'ลูกค้ามาเองที่ท่าเรือ':'รถไปรับที่จุดรับ', to:d.pickupSelf?'ลูกค้ามาเองที่ท่าเรือ':'รถไปรับที่จุดรับ', tone:'warn', note:d.pickupSelf?'ขาไปจะไม่มีรถไปรับ และไม่ขึ้นในใบงานรถขาไป':'รถจะไปรับที่จุดรับ และขึ้นในใบงานรถขาไป'});
@@ -43,6 +57,15 @@ function bookingV2EditDiff(o, d){
   add('จุดส่งกลับ', dr(o), dr(d));
   add('กระเป๋าใหญ่', o.largeLuggage||'', d.largeLuggage||'');
   add('หมายเหตุ', o.notes, d.notes);
+  /* §nbDiffMore · ช่องระดับใบ */
+  add('วันที่จอง', dmy(o.bookingDate), dmy(d.bookingDate), 'mono');
+  add('Submitted by', o.createdBy, d.createdBy);
+  add('Confirmed by', o.confirmedBy, d.confirmedBy);
+  add('Add-ons', aoT(o.addOns), aoT(d.addOns));
+  add('อาหารพิเศษ', mlT(o.specialMeals), mlT(d.specialMeals));
+  add('ไกด์ภาษา', gdT(o.guides), gdT(d.guides));
+  add('เก็บเงินหน้างาน', coT(o.cashOnTour), coT(d.cashOnTour), 'mono');
+  if(S(o.focType)||S(d.focType)) add('ประเภท FOC', o.focType, d.focType);
   var J=function(x){ try{ return JSON.stringify(x||[]); }catch(_){ return ''; } };
   var nAlt=function(x){ return (Array.isArray(x)?x:[]).filter(function(a){ return a&&(S(a.who)||S(a.place)||a.areaId); }).length; };
   if(J((o.altPickups||[]))!==J((d.altPickups||[])) && (nAlt(o.altPickups)||nAlt(d.altPickups))) out.push({lab:'รับหลายจุด', from:nAlt(o.altPickups)+' จุด', to:nAlt(d.altPickups)+' จุด'+(nAlt(o.altPickups)===nAlt(d.altPickups)?' (แก้รายละเอียด)':'')});
