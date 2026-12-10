@@ -31635,6 +31635,29 @@ function vehSetVehDate(delta){ const d=new Date(_vehDate+'T12:00:00'); d.setDate
 let _vehMonth=(bookingV2LocalYMD(new Date())).slice(0,7);   // 'YYYY-MM'
 let _vehCalMonth=(bookingV2LocalYMD(new Date())).slice(0,7); // detail-panel status calendar month
 function vehCalShift(n){ const [y,m]=_vehCalMonth.split('-').map(Number); const d=new Date(y,m-1+n,1); _vehCalMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); renderVehicles(); }
+/* §vehMxWeek (2026-12-10) · owner: "ตารางเดือน เพิ่มมุมมองที่เป็นรายวีคด้วย" · ตารางเดียวกัน เหลือ 7 วัน (จันทร์–อาทิตย์) ช่องกว้างพอเขียนชื่อโปรแกรมเต็ม
+   คลิก/คลิกขวา/หัววัน ทำงานเหมือนตารางเดือนทุกอย่าง · _vehMonth ตามสัปดาห์ไปด้วย เพื่อให้ข้อมูลรถของช่วงนั้นถูกโหลด */
+let _vehMxSpan='month', _vehWeek=null;   // 'month' | 'week' · _vehWeek = วันจันทร์ของสัปดาห์ที่ดู
+function _vehMonday(ds){ const d=new Date(ds+'T12:00:00'); d.setDate(d.getDate()-((d.getDay()+6)%7)); return bookingV2LocalYMD(d); }
+function vehSetMxSpan(sp){ _vehMxSpan=(sp==='week')?'week':'month';
+  if(_vehMxSpan==='week'){ const t=bookingV2LocalYMD(new Date()), sd=window._vehSumDay; _vehWeek=_vehMonday((sd&&sd.slice(0,7)===_vehMonth)?sd:(t.slice(0,7)===_vehMonth?t:(_vehMonth+'-01'))); }
+  renderVehicles(); }
+function vehWeekShift(n){ const d=new Date((_vehWeek||_vehMonday(bookingV2LocalYMD(new Date())))+'T12:00:00'); d.setDate(d.getDate()+7*n); _vehWeek=bookingV2LocalYMD(d);
+  const th=new Date(d); th.setDate(th.getDate()+3); _vehMonth=bookingV2LocalYMD(th).slice(0,7); renderVehicles(); }
+function _vehWeekCellInner(v,date){
+  const e=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const st=(typeof vehStatusOn==='function')?vehStatusOn(v,date):((v.dayStatus&&v.dayStatus[date])||'');
+  const routes=_vehDayRoutes(v,date), jb=_vehDayJobN(v.id,date);
+  let h='';
+  if(st==='off') h='<span class="vwk-st off">&#9941; หยุด</span>';
+  else if(st==='maintenance') h='<span class="vwk-st mt">&#128295; ซ่อม</span>';
+  else if(routes.length) h=routes.map(rid=>{ const rt=_vehRoute(rid); const c=(rt&&rt.color)||'#9AA3AF'; const rn=Math.max(1,(typeof vehDayRoundN==='function')?vehDayRoundN(v.id,date,rid):1);
+      return `<span class="vwk-rt" style="background:${c}" title="${e(_vehRouteAbbr(rid)+' · '+((rt&&rt.name)||rid))}${rn>1?(' · วิ่ง '+rn+' รอบ'):''}"><b>${e(_vehRouteAbbr(rid))}</b><i>${e(_vehRouteShort(rid))}</i>${rn>1?`<em>&times;${rn}</em>`:''}</span>`; }).join('');
+  else if(st==='available') h='<span class="vwk-st ok">พร้อม</span>';
+  const jbB=jb>0?`<span class="vwk-jb" title="จำนวนงาน Van Assign">${jb} งาน${(st==='maintenance'||st==='off')?' &#9888;':''}</span>`:'';
+  return `<div class="vwk-c">${h}${jbB}</div>`;
+}
+function _vehCellHtml(v,date){ return (_vehMxSpan==='week')?_vehWeekCellInner(v,date):_vehDayCellInner(v,date); }
 function vehMonthShift(n){ const [y,m]=_vehMonth.split('-').map(Number); const d=new Date(y,m-1+n,1); _vehMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); renderVehicles(); }
 /* §vehMxFast · เจ้าของ: "คลิกในหน้า Transfer Fleet ช้า ดีเลย์"
    ของเดิมกวาด SB_BOOKINGS ทั้งก้อนต่อ "ช่อง" · 73 คัน × 30 วัน = 2,190 ช่อง × หลายพันใบ = สิบล้านรอบต่อการวาดหนึ่งครั้ง
@@ -31768,7 +31791,7 @@ function vehDayPopup(id,date){
   ov.onclick=ev=>{ if(ev.target===ov && ov._d) vehDayClose(); };
   document.body.appendChild(ov);
 }
-function _vehDayRefresh(id,date){ if(typeof _vehJobIdxBump==='function') _vehJobIdxBump(); const v=vehGet(id); const cell=document.getElementById('vehcell-'+id+'-'+date); if(cell&&v) cell.innerHTML=_vehDayCellInner(v,date); if(document.getElementById('veh-day-modal')) vehDayPopup(id,date); }
+function _vehDayRefresh(id,date){ if(typeof _vehJobIdxBump==='function') _vehJobIdxBump(); const v=vehGet(id); const cell=document.getElementById('vehcell-'+id+'-'+date); if(cell&&v) cell.innerHTML=_vehCellHtml(v,date); if(document.getElementById('veh-day-modal')) vehDayPopup(id,date); }
 function vehDaySetZone(id,date,z){ const v=vehGet(id); if(!v)return; v.dayZone=v.dayZone||{}; if(z){ v.dayZone[date]=z; } else { delete v.dayZone[date]; } vehLog(id,'zone',date+' · โซน '+(z||'ตามหลัก')); sbVehiclesPersist(); _vehDayRefresh(id,date); }
 // ── Per-day route/program assignment (which program a van runs that day) ──
 const VEH_FAM_ABBR={similan:'SM',surin:'SR',phiphi:'PP',krabi:'KB',whaleshark:'WS'};
@@ -32417,6 +32440,14 @@ function renderVehicles(){
     +W+' .tf-je{font-size:11px;color:#B4BAC6;padding:7px 0 2px}'
     /* ตารางเดือน */
     +W+' #veh-matrix-scroll{border:1px solid #E3E8EF !important;box-shadow:0 6px 18px -8px rgba(0,15,76,.18)}'
+    +W+' .vwk-c{display:flex;flex-wrap:wrap;gap:3px;align-items:center;min-height:30px;padding:3px 6px;cursor:pointer;text-align:left}'
+    +W+' .vwk-rt{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;border-radius:6px;color:#fff;padding:2px 7px 2px 3px;font-size:10.5px;font-weight:700;line-height:1.5}'
+    +W+' .vwk-rt b{flex:none;font-size:9px;font-weight:800;background:rgba(255,255,255,.24);border-radius:4px;padding:0 4px}'
+    +W+' .vwk-rt i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    +W+' .vwk-rt em{flex:none;font-style:normal;font-size:9px;font-weight:800;background:#fff;color:#5B289A;border-radius:6px;padding:0 4px}'
+    +W+' .vwk-st{font-size:10.5px;font-weight:700;border-radius:6px;padding:2px 8px}'
+    +W+' .vwk-st.ok{background:#E9F7EF;color:#0F6E56;border:1px solid #C4E6D5}'+W+' .vwk-st.mt{background:#FAEEDA;color:#854F0B;border:1px solid #EAD9B0}'+W+' .vwk-st.off{background:#FCEBEB;color:#A32D2D;border:1px solid #E6C9C3}'
+    +W+' .vwk-jb{margin-left:auto;flex:none;font-size:9.5px;font-weight:800;background:#000F4C;color:#fff;border-radius:999px;padding:1px 7px;white-space:nowrap}'
     +W+' .vmx-tot{background:#000F4C}'+W+' .vmx-day{color:#000F4C}'
     +'</style>';
   const tfGrp={own:['#000F4C','#fff'],rented:['#00BCDF','#000F4C'],partner:['#006595','#fff']};
@@ -32521,16 +32552,19 @@ function renderVehicles(){
     const todayStr=bookingV2LocalYMD(new Date());
     const DOW=['อา','จ','อ','พ','พฤ','ศ','ส'];
     const monthLbl=new Date(my,mm-1,1).toLocaleDateString('th-TH',{month:'long',year:'numeric'});
-    { const b=(val,lbl)=>`<button class="tf-tab${_vehOwnerF===val?' on':''}" onclick="vehSetOwnerF('${val}')">${lbl}</button>`; tfFilters=`<span class="tf-dv"></span><span class="tf-fl">ประเภทรถ</span>${b('all','ทั้งหมด')}${b('company','รถบริษัท+เช่า')}${b('partner','รถร่วม')}`; }
-    const dates=[]; for(let d=1;d<=nDays;d++) dates.push(_vehMonth+'-'+String(d).padStart(2,'0'));
+    { const b=(val,lbl)=>`<button class="tf-tab${_vehOwnerF===val?' on':''}" onclick="vehSetOwnerF('${val}')">${lbl}</button>`; const sp=(val,lbl)=>`<button class="tf-tab${_vehMxSpan===val?' on':''}" onclick="vehSetMxSpan('${val}')">${lbl}</button>`; tfFilters=`<span class="tf-dv"></span><span class="tf-fl">ช่วง</span>${sp('month','เดือน')}${sp('week','สัปดาห์')}<span class="tf-dv"></span><span class="tf-fl">ประเภทรถ</span>${b('all','ทั้งหมด')}${b('company','รถบริษัท+เช่า')}${b('partner','รถร่วม')}`; }
+    const _wk=(_vehMxSpan==='week');   /* §vehMxWeek */
+    if(_wk && !_vehWeek) _vehWeek=_vehMonday(todayStr);
+    const dates=[]; if(_wk){ for(let d=0;d<7;d++){ const x=new Date(_vehWeek+'T12:00:00'); x.setDate(x.getDate()+d); dates.push(bookingV2LocalYMD(x)); } } else { for(let d=1;d<=nDays;d++) dates.push(_vehMonth+'-'+String(d).padStart(2,'0')); }
     if(!window._vehSumDay || !dates.includes(window._vehSumDay)) window._vehSumDay = dates.includes(todayStr)?todayStr:dates[0];
     const sumDay=window._vehSumDay;
     const hCell='position:sticky;top:var(--vehhdr-top,92px);z-index:2;background:#F6F8FB;padding:4px 0;text-align:center;font-weight:600;border-bottom:0.5px solid rgba(0,0,0,.06);min-width:34px;cursor:pointer';
     const headCells=dates.map(ds=>{ const dt=new Date(ds+'T12:00:00'); const dow=dt.getDay(); const dn=dt.getDate(); const isToday=ds===todayStr; const isSel=ds===sumDay; const we=(dow===0||dow===6);
       return `<th onclick="vehSumSelectDay('${ds}')" title="ดูสรุปวันนี้" style="${hCell};${isSel?'background:#000F4C':isToday?'background:#E3F7FB;border-bottom:2px solid #00BCDF':''}"><div style="font-size:9px;color:${isSel?'#9FE6F5':isToday?'#007E96':(we?'#A05A1A':'#8d8880')}">${DOW[dow]}</div><div style="font-family:'DM Mono',monospace;font-size:11px;font-weight:${isSel?700:400};color:${isSel?'#fff':isToday?'#007E96':'#4A4F63'}">${dn}</div></th>`; }).join('');
+    const _wkTd=_wk?'border-left:1px solid #EEF1F5;vertical-align:middle;':'';
     /* §vehMxTight · เจ้าของ: "บีบตารางให้กระชับหน่อย" · แถวจาก ~53px เหลือ ~32px · padding ช่องเป็น 0 · ช่องสี 26×22 */
     const rowFn=(v,gk,pk)=>{
-      const cells=dates.map(ds=>`<td id="vehcell-${v.id}-${ds}" onclick="vehDayCellClick('${v.id}','${ds}')" oncontextmenu="event.preventDefault();vehDayPopup('${v.id}','${ds}')" title="คลิก = สลับโปรแกรม · คลิกขวา = รายละเอียด" style="text-align:center;padding:0;border-bottom:0.5px solid rgba(0,0,0,.04);${ds===sumDay?'background:#EAF8FC':ds===todayStr?'background:#F4FBFD':''}">${_vehDayCellInner(v,ds)}</td>`).join('');
+      const cells=dates.map(ds=>`<td id="vehcell-${v.id}-${ds}" onclick="vehDayCellClick('${v.id}','${ds}')" oncontextmenu="event.preventDefault();vehDayPopup('${v.id}','${ds}')" title="คลิก = สลับโปรแกรม · คลิกขวา = รายละเอียด" style="text-align:center;padding:0;border-bottom:0.5px solid rgba(0,0,0,.04);${_wkTd}${ds===sumDay?'background:#EAF8FC':ds===todayStr?'background:#F4FBFD':''}">${_vehCellHtml(v,ds)}</td>`).join('');
       /* §vehMxTree · เจ้าของ: "รถบริษัท → Love1, Love2 · รถร่วม → GM → GM1, GM2" · เยื้องตามชั้น + เส้นต้นไม้ (CSS .vmx-d1/.vmx-d2) */
       return `<tr class="vmx-row ${pk?'vmx-d2':'vmx-d1'}"${_vehMxHidden(gk,pk)?' style="display:none"':''}><td class="vmx-nm" style="position:sticky;left:0;background:#fff;border-bottom:0.5px solid rgba(0,0,0,.04);white-space:nowrap;z-index:1;${v.active?'':'opacity:.55'}"><span style="font-weight:800;font-size:12px;color:#000F4C">${esc(v.name||v.id)}</span>${v.plate&&v.plate!=='-'?` <span style="font-size:9.5px;color:#AAB2BF;font-family:'DM Mono',monospace">${esc(v.plate)}</span>`:''}</td>${cells}</tr>`;
     };
@@ -32544,7 +32578,7 @@ function renderVehicles(){
       <div id="veh-matrix-stickytop" style="position:sticky;top:0;z-index:45;background:#fff;padding:4px 12px 4px;box-shadow:0 5px 8px -7px rgba(0,0,0,.22)">
       <div id="veh-matrix-summary">${_vehMatrixSummaryHTML(sumDay)}</div>
       </div>
-        <table style="border-collapse:collapse;font-size:12px"><thead><tr><th style="position:sticky;left:0;top:var(--vehhdr-top,92px);background:#F6F8FB;text-align:left;padding:6px 11px;font-weight:800;font-size:10px;letter-spacing:.08em;color:#8d8880;min-width:150px;border-bottom:0.5px solid rgba(0,0,0,.06);z-index:4">รถ</th>${headCells}</tr></thead><tbody>${matrixRows}</tbody></table>
+        <table style="border-collapse:collapse;font-size:12px${_wk?';width:100%;table-layout:fixed':''}"><thead><tr><th style="${_wk?'width:190px;':''}position:sticky;left:0;top:var(--vehhdr-top,92px);background:#F6F8FB;text-align:left;padding:6px 11px;font-weight:800;font-size:10px;letter-spacing:.08em;color:#8d8880;min-width:150px;border-bottom:0.5px solid rgba(0,0,0,.06);z-index:4">รถ</th>${headCells}</tr></thead><tbody>${matrixRows}</tbody></table>
       </div>
       <div class="tf-note">คลิกช่อง = <b>สลับโปรแกรมจริง</b> (วนทุกเส้นทางที่เปิดวันนั้น · โซนอนุมานจากท่าเรือ) · คลิกขวา = เลือกจากรายการ/สถานะ/งาน · คลิกหัววันที่ = การ์ดสรุปวันนั้น · สี+เลข = เส้นทาง (ดูชื่อในตัวช่วยสี/การ์ด) · เลขมุมขวา = จำนวนงาน Van Assign · ⛔/🔧 = สถานะจากหน้าสถานะ</div>`;
   } else {
@@ -32578,7 +32612,10 @@ function renderVehicles(){
   const _tfDay=ds=>{ let d; try{ d=new Date(ds+'T12:00:00'); if(isNaN(d)) d=new Date(); }catch(_){ d=new Date(); } return [d.getDate(), d.toLocaleDateString('en-GB',{weekday:'long'}), d.toLocaleDateString('en-GB',{month:'short',year:'numeric'})]; };
   let tfLeft='';
   if(_vehTab==='matrix'){ const _m=_vehMonth.split('-').map(Number); const _ml=new Date(_m[0],_m[1]-1,1).toLocaleDateString('th-TH',{month:'long',year:'numeric'});
-    tfLeft=_tfArw('vehMonthShift(-1)','เดือนก่อนหน้า','&lsaquo;')+_tfBig(_m[1],esc(_ml),'ตารางเดือน')+_tfArw('vehMonthShift(1)','เดือนถัดไป','&rsaquo;'); }
+    if(_vehMxSpan==='week' && _vehWeek){ const a=new Date(_vehWeek+'T12:00:00'), b=new Date(a); b.setDate(b.getDate()+6); const f=(d,o)=>d.toLocaleDateString('th-TH',o);
+      const lbl=(a.getMonth()===b.getMonth()?a.getDate():f(a,{day:'numeric',month:'short'}))+' – '+f(b,{day:'numeric',month:'short',year:'numeric'});
+      tfLeft=_tfArw('vehWeekShift(-1)','สัปดาห์ก่อนหน้า','&lsaquo;')+_tfBig(a.getDate(),esc(lbl),'ตารางสัปดาห์ · จันทร์–อาทิตย์')+_tfArw('vehWeekShift(1)','สัปดาห์ถัดไป','&rsaquo;'); }
+    else tfLeft=_tfArw('vehMonthShift(-1)','เดือนก่อนหน้า','&lsaquo;')+_tfBig(_m[1],esc(_ml),'ตารางเดือน')+_tfArw('vehMonthShift(1)','เดือนถัดไป','&rsaquo;'); }
   else if(_vehTab==='daily'){ const _d=_tfDay(_vehDate); tfLeft=_tfArw('vehSetVehDate(-1)','วันก่อนหน้า','&lsaquo;')+_tfBig(_d[0],_d[1],esc(_d[2]))+_tfArw('vehSetVehDate(1)','วันถัดไป','&rsaquo;'); }
   else if(_vehTab==='registry'){ tfLeft=_tfBig(nTotalV,'ทะเบียนรถ','Vehicles'+(nTotalV>nActiveV?(' · '+(nTotalV-nActiveV)+' inactive'):'')); }
   else { const _d=_tfDay(_vt); tfLeft=_tfBig(_d[0],_d[1],esc(_d[2])+' · Today'); }
@@ -32610,7 +32647,8 @@ function renderVehicles(){
   const _kOther=(_vehTab!=='matrix'&&typeof _laScrollSnap==='function')?_laScrollSnap():null;
   host.innerHTML=`${vehMatrixCSS()}${tfCss}<div id="tf-wrap">${_mxHead}${body}</div>`;
   const _kNew=document.getElementById('veh-matrix-scroll');
-  if(_kNew){ _kNew.setAttribute('data-m',_vehMonth); if(_keep){ _kNew.scrollTop=_keep.t; if(_keep.m===_vehMonth) _kNew.scrollLeft=_keep.l; } }
+  const _kKey=_vehMonth+'|'+_vehMxSpan+'|'+(_vehMxSpan==='week'?_vehWeek:'');   /* §vehMxWeek · เปลี่ยนช่วง/สัปดาห์ = คืนแค่แนวตั้ง */
+  if(_kNew){ _kNew.setAttribute('data-m',_kKey); if(_keep){ _kNew.scrollTop=_keep.t; if(_keep.m===_kKey) _kNew.scrollLeft=_keep.l; } }
   else if(_kOther && typeof _laScrollBack==='function') _laScrollBack(_kOther);
   // sticky day-header offset = height of the pinned summary/legend block (so วันที่ pins right below it)
   requestAnimationFrame(()=>{ const st=document.getElementById('veh-matrix-stickytop'), sc=document.getElementById('veh-matrix-scroll'); if(st&&sc) sc.style.setProperty('--vehhdr-top', st.offsetHeight+'px'); });
