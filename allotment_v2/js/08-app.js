@@ -76118,9 +76118,14 @@ function pc2CSS3(S){
         name = '';
       }
     }
-    var cols = []; for(var c = 0; c < KIND.length; c++) if(used[c]) cols.push(c);
-    if(!cols.length){ w.classList.add('btc-done'); return; }
-    var h = ['<div class="btc-nt" style="--nc:' + cols.length + '"><div class="h"><span>ยังไม่ครบ (pax)</span>'];
+    /* §glCardOnly · owner "ขึ้นแต่การ์ดเตือนข้างล่างก็พอ ในแถวไม่ต้องมี" · ไกด์ภาษา (6) ไม่เป็นคอลัมน์ในตาราง · แสดงแค่การ์ดข้างล่าง */
+    var GN = window._glNotice, glOn = !!(used[6] && GN && GN.groups && GN.groups.length);
+    var cols = []; for(var c = 0; c < KIND.length; c++) if(used[c] && c !== 6) cols.push(c);
+    if(!cols.length && !glOn){ w.classList.add('btc-done'); return; }
+    order = order.filter(function(nm){ return cols.some(function(c){ return data[nm][c]; }); });
+    var h = [];
+    if(cols.length){
+    h.push('<div class="btc-nt" style="--nc:' + cols.length + '"><div class="h"><span>ยังไม่ครบ (pax)</span>');
     cols.forEach(function(c){ h.push('<span>' + KIND[c][1] + '</span>'); });
     h.push('</div>');
     var tot = {};
@@ -76138,10 +76143,10 @@ function pc2CSS3(S){
       h.push('</div>');
     }
     h.push('</div>');
+    }
     /* §gdLangNotice · บอกรายละเอียดใต้ตารางด้วย ไม่ใช่แค่ตอนเอาเมาส์ชี้ (แท็บเล็ตที่ท่าชี้ไม่ได้)
        หนึ่งบรรทัด = หนึ่งลำ × หนึ่งภาษา · ชื่อเรือเป็นป้ายสีของเรือลำนั้น (getBoatColor) · §glAck ปุ่มรับทราบ / ยกเลิก */
-    var GN = window._glNotice;
-    if(used[6] && GN && GN.groups && GN.groups.length){
+    if(glOn){
       var pill = function(bt){ var c = bt.col || {}; return '<span class="gl-b" style="background:' + (c.bg || '#F4F2EE') + ';color:' + (c.text || '#444') + ';border-color:' + (c.raw || c.text || '#ccc') + '">' + esc(bt.name) + '</span>'; };
       h.push('<div class="btc-gl">');
       GN.groups.forEach(function(x){
