@@ -24395,7 +24395,7 @@ if(!window._pckFitBound){
 }
 /* ── แถบวันที่แบบบรรทัดเดียว · ของเดิม ckDayHeader กินสองแถวและมีเส้นคั่น ──
    หัวข้อหน้ากับคำอธิบายถูกตัดออกแล้ว เมนูซ้ายบอกอยู่แล้วว่ากำลังอยู่หน้าไหน */
-function pckDayBar(date, kpiHtml, totalPax, totalBreak){
+function pckDayBar(date, kpiHtml, totalPax, totalBreak, booked, lost){
   var e=ckEsc, brandCol=pckSelColor();
   var isToday=(date===((typeof bookingV2LocalYMD==='function')?bookingV2LocalYMD(new Date()):''));
   var _d=new Date(date+'T00:00');
@@ -24420,8 +24420,12 @@ function pckDayBar(date, kpiHtml, totalPax, totalBreak){
     +'<span class="pkh-sp"></span>'
     +'<div class="pkh-brand'+(brandCol?' on':'')+'"'+(brandCol?(' style="color:'+pckShade(pckBandBase(brandCol),.62)+'"'):'')+'>'
       +e(pckBrandTitle(date))+'</div>'
-    +'<div class="pkh-kpi">'+kpiHtml
-      +'<span class="pkh-tot">รวม <b class="ck-mono">'+totalPax+'</b> pax <span class="ck-mono">'+e(totalBreak||'')+'</span></span>'
+    /* §pckKpiOne (2026-12-10) · owner เลือกแบบ "แถบเดียว" · ยอดรวมขึ้นก่อน · หายกี่คนอยู่ในชิ้นสีแดงถัดไป ไม่พูดซ้ำ */
+    +'<div class="pkh-kpi">'
+      +(lost>0
+        ?('<span class="pkh-tot" title="เดินทางจริง '+totalPax+' · จอง '+booked+' · หาย '+lost+'"><b class="ck-mono">'+totalPax+'</b> / <span class="ck-mono pkh-bk">'+booked+'</span> pax</span>')
+        :('<span class="pkh-tot" title="รวมทั้งวัน"><b class="ck-mono">'+totalPax+'</b> pax <span class="ck-mono pkh-brk">'+e(totalBreak||'')+'</span></span>'))
+      +kpiHtml
     +'</div>'
   +'</div>';
 }
@@ -24578,11 +24582,14 @@ function pckHeadCSS(){
   +H+' .pkh-brand{font-size:20px;font-weight:800;letter-spacing:.46em;padding-left:.46em;color:#000F4C}'
   +H+' .pkh-brand.tight{letter-spacing:-.3px;padding-left:0}'
   +H+' .pkh-brand:not(.on)::after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:#00BCDF;border-radius:2px}'
-  +H+' .pkh-kpi{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}'
-  +H+' .pkh-kpi>span{border-radius:999px;padding:4px 11px;font-size:11.5px;font-weight:700;white-space:nowrap}'
-  +H+' .pkh-tot{background:#fff;border:1px solid #DFE3E9;color:#3C3B37}'
+  /* §pckKpiOne · แถบเดียวมีกรอบ · ไม่มีพื้นสีรายชิ้น สีอยู่ที่ตัวอักษร · คั่นด้วยเส้นบาง */
+  +H+' .pkh-kpi{display:flex;align-items:center;gap:0;row-gap:3px;flex-wrap:wrap;justify-content:flex-end;background:#fff;border:1px solid #DFE3E9;border-radius:14px;padding:3px 4px}'
+  +H+' .pkh-kpi>span{background:transparent !important;border-radius:0;padding:1px 10px;font-size:11.5px;font-weight:700;white-space:nowrap;border-left:1px solid #E8EBF2;line-height:18px}'
+  +H+' .pkh-kpi>span:first-child{border-left:0}'
+  +H+' .pkh-tot{color:#3C3B37}'
   +H+' .pkh-tot b{font-size:14px}'
-  +H+' .pkh-tot .ck-mono{font-size:10px;color:#a5a49d}'
+  +H+' .pkh-tot .pkh-bk{color:#6b6a63}'
+  +H+' .pkh-tot .pkh-brk{font-size:10px;color:#a5a49d}'
   /* ── สองคอลัมน์ ── */
   /* stretch · การ์ดโปรแกรมยืดเท่าคอลัมน์ขวา รายการจะได้ใช้ที่ว่างที่เหลือทั้งหมด
      ของเดิม align-items:start ทำให้การ์ดซ้ายเตี้ยแล้วเหลือช่องว่างใต้การ์ดเปล่า ๆ */
@@ -25526,14 +25533,19 @@ function _renderPierCheckinBody(host, date, _pf0){
   /* §opsCxlTrip (2026-10-29) · the grey chip is the server's cancelled_trip {bookings, pax} (ops/83-ops-pier-day.js) · the count above only when it has not answered */
   var _pckWxS=(typeof window.laOpsPierCxlTrip==='function')?window.laOpsPierCxlTrip(date,_pckPier):null;
   if(_pckWxS){ _pckWxN=_pckWxS.bookings; _pckWxPax=_pckWxS.pax; }
-  var kpi='<span style="background:#F1EFE8;color:#5F5E5A">ทั้งท่า '+all.length+' booking · รอรับ '+tExpect+' pax</span>'
-        +(_pckWxN?('<span style="background:#F1EFE8;color:#6b6a63;cursor:pointer" onclick="nav(document.querySelector(\'[data-view=booking]\'));if(typeof bookingV2SwitchTab===\'function\')bookingV2SwitchTab(\'cancel\')" title="ทริปที่ตี CXL · ไม่ต้องรอรับ · ไม่นับในยอด · กดไปแท็บ Cancellations">&#10006; ทริปยกเลิก '+_pckWxN+' booking · '+_pckWxPax+' pax</span>'):'')
-        +(ovnAll.length?('<span style="background:#EDE7FB;color:#5B289A" title="ค้างคืนบนเกาะ · วันนี้เรือไปรับกลับ · ไม่ต้องเช็คอินที่ท่า และไม่มีเงินต้องเก็บ">&#8617; รับกลับจากเกาะ '+pckAgg(ovnAll).pax+' pax</span>'):'')
-        +(tDue>0?'<span style="background:#FBF0DD;color:#7A4A00">ค้างเก็บทั้งวัน &#3647;'+Math.round(tDue).toLocaleString()+'</span>':'')
+  var kpi='<span style="background:#F1EFE8;color:#5F5E5A" title="ทั้งท่า '+all.length+' booking · รอรับ '+tExpect+' pax">'+all.length+' booking</span>'
+        +(_pckWxN?('<span style="background:#F1EFE8;color:#6b6a63;cursor:pointer" onclick="nav(document.querySelector(\'[data-view=booking]\'));if(typeof bookingV2SwitchTab===\'function\')bookingV2SwitchTab(\'cancel\')" title="ทริปที่ตี CXL · ไม่ต้องรอรับ · ไม่นับในยอด · กดไปแท็บ Cancellations">&#10006; ทริปยกเลิก '+_pckWxN+' bk · '+_pckWxPax+' pax</span>'):'')
+        +(ovnAll.length?('<span style="background:#EDE7FB;color:#5B289A" title="ค้างคืนบนเกาะ · วันนี้เรือไปรับกลับ · ไม่ต้องเช็คอินที่ท่า และไม่มีเงินต้องเก็บ">&#8617; รับกลับ '+pckAgg(ovnAll).pax+' pax</span>'):'')
+        +(tDue>0?'<span style="background:#FBF0DD;color:#7A4A00" title="ค้างเก็บทั้งวัน">ค้างเก็บ &#3647;'+Math.round(tDue).toLocaleString()+'</span>':'')
         +(tGot>0?'<span style="background:#DCF4E8;color:#0F6E56">เก็บแล้ว &#3647;'+Math.round(tGot).toLocaleString()+'</span>':'')
-        +(tFee>0?'<span style="background:#F6F2FD;color:#5B289A" title="ค่าธรรมเนียมบัตรที่ลูกค้าจ่ายเพิ่ม · ไม่ใช่รายได้ · ยอดที่ต้องตรงกับ statement คือยอดตัดหนี้ + ค่าธรรมเนียม">ค่าธรรมเนียมบัตร &#3647;'+Math.round(tFee).toLocaleString()+'</span>':'')
-        +(tSlip>0?'<span style="background:#FBF0DD;color:#7A4A00" title="รับเงินโอน/บัตรไปแล้วแต่ยังไม่ได้แนบสลิป — ตามให้ครบก่อนปิดวัน">&#9888; รอสลิป '+tSlip+'</span>':'')
-        +(tNoShow>0?'<span style="background:#FCEBEB;color:#A32D2D">No-show '+tNoShow+'</span>':'');
+        +(tFee>0?'<span style="background:#F6F2FD;color:#5B289A" title="ค่าธรรมเนียมบัตรที่ลูกค้าจ่ายเพิ่ม · ไม่ใช่รายได้ · ยอดที่ต้องตรงกับ statement คือยอดตัดหนี้ + ค่าธรรมเนียม">บัตร &#3647;'+Math.round(tFee).toLocaleString()+'</span>':'')
+        +(tSlip>0?'<span style="background:#FBF0DD;color:#7A4A00" title="รับเงินโอน/บัตรไปแล้วแต่ยังไม่ได้แนบสลิป — ตามให้ครบก่อนปิดวัน">&#9888; รอสลิป '+tSlip+'</span>':'');
+  /* §pckKpiOne · หาย (จองแล้วไม่ได้เดินทาง) กับ No-show รวมเป็นชิ้นสีแดงชิ้นเดียว วางต่อจากจำนวน booking */
+  if(pills.lost>0 || tNoShow>0){
+    var _kRed='<span style="background:#FCEBEB;color:#A32D2D">'+(pills.lost>0?('หาย '+pills.lost):'')+((pills.lost>0&&tNoShow>0)?' · ':'')+(tNoShow>0?('No-show '+tNoShow):'')+'</span>';
+    var _kAt=kpi.indexOf('</span>')+7;
+    kpi=kpi.slice(0,_kAt)+_kRed+kpi.slice(_kAt);
+  }
   /* §pckSheet · มุมมองตาราง · ถ้าสร้างไม่ได้ (ไม่มีแถว) ตกกลับไปใช้การ์ดเสมอ */
   var sheetHtml='';
   if(_pckView==='sheet'){ try{
@@ -25551,8 +25563,7 @@ function _renderPierCheckinBody(host, date, _pf0){
   host.innerHTML='<style id="pck-style">'+ckStrandCSS('.pck-host')+ckSharedCSS('.pck-host')+pckExtraCSS()+pckCardCSS('.pck-host')+pckPayCSS()+pckHeadCSS()+pckSheetCSS()+'</style>'
     +pckHeadHtml({date:date,
         dayHtml:pckDayBar(date, kpi, pills.total,
-          (pills.lost>0?('เดินทางจริง · จอง '+pills.booked+' หาย '+pills.lost)
-                       :(pills.dA+'A·'+pills.dC+'C·'+pills.dI+'I·'+pills.dF+'F'))),
+          (pills.dA+'A·'+pills.dC+'C·'+pills.dI+'I·'+pills.dF+'F'), pills.booked, pills.lost),
         boatsHtml:pckBoatTabs(all,'tabs',ovnAll),
         jobsHtml:pckBoatTabs(all,'jobs'),
         allBoatHtml:pckBoatTabs(all,'all'),
@@ -25582,6 +25593,10 @@ function _renderPierCheckinBody(host, date, _pf0){
           /* ทดสอบการทับตรง ๆ · ครึ่งความกว้างจากกึ่งกลางต้องไม่ล้ำของสองข้าง เว้นช่องไฟ 8px */
           var _half=_br.scrollWidth/2;
           if((_mid+_half > _rx-8) || (_mid-_half < _lx+8)) _br.classList.add('tight');
+          /* §pckKpiOne · บีบแล้วยังทับแถบสรุปอยู่ = ซ่อนชื่อไปเลย ดีกว่าให้ตัวหนังสือซ้อนกัน */
+          _br.style.visibility='';
+          _half=_br.scrollWidth/2;
+          if((_mid+_half > _rx-8) || (_mid-_half < _lx+8)) _br.style.visibility='hidden';
         }catch(_e){}
       });
     }catch(_e){}
