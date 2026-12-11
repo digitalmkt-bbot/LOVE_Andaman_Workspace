@@ -286,6 +286,7 @@ function chpSet(k, v){
   else if(k === 'thb'){ _chp.thb = Math.max(0, +String(v).replace(/,/g, '') || 0); _chp.mode = 'thb'; }
   else if(k === 'offer'){ var o = +String(v).replace(/,/g, '') || 0; _chp.offer = o > 0 ? o : ''; }
   else if(k === 'comm'){ _chp.comm = Math.max(0, Math.min(90, +v || 0)); }
+  else if(k === 'date'){ _chp.date = /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : chpToday(); }
   else if(k === 'vz'){ _chp.vz = v; _chp.vr = ''; }
   else if(k === 'vn'){ _chp.vn = (String(v).trim() === '' || !(+v >= 0)) ? '' : Math.min(99, Math.round(+v)); }
   else if(k === 'vr'){ _chp.vr = (String(v).trim() === '' || !(+v >= 0)) ? '' : +v; }
@@ -297,6 +298,11 @@ function chpStep(k, d){ chpSet(k, (+_chp[k] || 0) + d); }
 function chpAddon(id, on){ _chp.off[id] = on ? 0 : 1; chpRender(); }
 function chpPier(k){ _chp.pier = k || ''; _chp.pid = ''; _chp.bcls = ''; _chp.vr = ''; _chp.boatId = ''; _chp.own = ''; _chp.off = {}; _chp.fuel = ''; chpSeed(true); chpRender(); }
 function chpMenu(on){ _chp.popen = (on == null) ? !_chp.popen : !!on; chpRender(); }
+function chpDay(d){
+  var o = new Date((_chp.date || chpToday()) + 'T00:00:00'); if(isNaN(o)) o = new Date();
+  o.setDate(o.getDate() + d);
+  chpSet('date', o.getFullYear() + '-' + ('0' + (o.getMonth() + 1)).slice(-2) + '-' + ('0' + o.getDate()).slice(-2));
+}
 function chpTab(t){ _chp.mtab = t; chpRender(); var m = document.querySelector('.main'); if(m) m.scrollTop = 0; }
 /* ค่าตั้งต้นของจำนวนคน · จากแผนที่เลือก (คนที่แผนคาดไว้ สัดส่วนไทย/เด็กของแผน) · ไม่ทับเลขที่ผู้ใช้กรอกเอง */
 function chpSeed(force){
@@ -343,15 +349,29 @@ function chpCSS(){
   var css = ''
     + H + '.chp{background:#F6F8FB;color:#000F4C;font-family:Inter,"Noto Sans Thai","IBM Plex Sans Thai",sans-serif;font-size:14px;border-radius:16px;padding:6px 6px 18px;min-height:calc(100vh - 110px)}'
     + H + '.chp *{box-sizing:border-box}'
-    + H + '.chp-hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:16px 14px 10px}'
+    /* §chpHead (2026-12-11) · owner (ภาพหัวหน้า): "ไซส์นี้ น่าจะให้พอดีเท่ากับ Reconfirm และเพิ่มวันที่ให้หน่อย ตรึงหัวให้ด้วย"
+       ขนาด / ระยะ ชุดเดียวกับหัวของ Re-Confirm แบบ snow (§dcSnow .dc-top) · ซ้าย = วันเดินทาง (‹ เลขวัน ชื่อวัน เดือน › Today)
+       ตรึงด้วยตัวแปร --rc-top / --rc-pull / --rc-side ที่ rcSyncSticky วัดให้ (หัวมี class rc-chrome ให้ตัววัดหาเจอ) */
+    + H + '.chp-hd{position:sticky;top:var(--rc-top,6px);z-index:40;background:#F6F8FB;display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:calc(var(--rc-pull,18px) + 12px) calc(var(--rc-side,18px) + 20px) 11px;margin:calc(var(--rc-pull,18px) * -1 - 6px) calc(var(--rc-side,18px) * -1 - 6px) 4px;border-radius:16px 16px 0 0}'
+    + H + '.chp-hd::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--rc-top,6px);background:var(--rc-gap,#F5F2ED);pointer-events:none}'
+    + H + '.chp-dbar{flex:1 1 0;display:flex;align-items:center;gap:9px}'
+    + H + '.chp-arw{width:27px;height:27px;flex:none;padding:0;border:1px solid rgba(0,0,0,.13);background:#fff;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;color:#7d7a74;font-size:14px;font-weight:600;line-height:1;cursor:pointer}'
+    + H + '.chp-arw:hover{background:#EEF1F6}'
+    + H + '.chp-today{padding:5px 13px;font:700 11px inherit;font-family:inherit;background:#000F4C;color:#fff;border:1px solid #000F4C;border-radius:999px;flex:none;margin-left:2px;cursor:pointer}'
+    + H + '.chp-dnum{font-size:32px;font-weight:800;letter-spacing:-1px;line-height:1;color:#000F4C;min-width:43px;text-align:center;font-variant-numeric:tabular-nums}'
+    + H + '.chp-dgrp{line-height:1.15;display:inline-block}'
+    + H + '.chp-dwk{display:block;font-size:15px;font-weight:800;color:#1F2A44;line-height:1.05}'
+    + H + '.chp-dmo{position:relative;display:block;font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880;text-transform:uppercase;cursor:pointer}'
+    + H + '.chp-dmo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}'
     + H + '.chp-pills{display:flex;gap:6px;flex-wrap:wrap}'
     + H + '.chp-pill{padding:6px 14px;border-radius:999px;border:1px solid #B4BFD0;font:600 13px inherit;font-family:inherit;color:#27344F;background:#fff;cursor:pointer}'
     + H + '.chp-pill.on{background:#000F4C;color:#fff;border-color:#000F4C}'
-    + H + '.chp-mid{text-align:center;white-space:nowrap}'
-    + H + '.chp-brand{display:block;font-size:11px;font-weight:700;letter-spacing:.34em;color:#8d8880;margin-bottom:5px}'
-    + H + '.chp-page{display:block;font-size:24px;font-weight:800;letter-spacing:.40em;padding-left:.40em;color:#000F4C}'
-    + H + '.chp-page::after{content:"";display:block;height:3px;width:46%;margin:7px auto 0;background:#00BCDF;border-radius:3px}'
-    + H + '.chp-chips{display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap}'
+    + H + '.chp-mid{flex:none;text-align:center;white-space:nowrap}'
+    + H + '.chp-brand{display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#8d8880;margin-bottom:2px}'
+    + H + '.chp-page{display:block;font-size:20px;font-weight:800;letter-spacing:.46em;padding-left:.46em;color:#000F4C}'
+    + H + '.chp-page::after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:#00BCDF;border-radius:2px}'
+    + H + '.chp-chips{flex:1 1 0;display:flex;gap:9px;justify-content:flex-end;align-items:center;flex-wrap:wrap}'
+    + H + '.chp-chips .chp-seg{border-radius:13px}' + H + '.chp-chips .chp-seg button{height:26px;padding:0 12px;font-size:11px;font-weight:700}'
     + H + '.chp-chip{padding:5px 11px;border-radius:8px;background:#E8F4FA;color:#00546A;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px}'
     + H + '.chp-chip input{border:0;background:transparent;font:inherit;color:inherit;font-family:inherit;padding:0;outline:0}'
     + H + '.chp-seg{display:inline-flex;border:1px solid #B4BFD0;border-radius:9px;overflow:hidden;background:#fff}'
@@ -466,11 +486,11 @@ function chpCSS(){
     + H + '.chp-empty{padding:40px 20px;text-align:center;color:#4D5A73}'
     + H + '.chp-mtabs,' + H + '.chp-stk{display:none}'
     + '@media (max-width:1180px){' + H + '.chp-kpis{grid-template-columns:1fr 1fr}' + H + '.chp-row2{grid-template-columns:1fr}'
-      + H + '.chp-hd{grid-template-columns:1fr;justify-items:center}' + H + '.chp-chips{justify-content:center}' + H + '.chp-mid{order:-1}}'
+      + '}'
     /* โทรศัพท์ · สามแท็บ + แถบราคาแนะนำติดล่าง */
     + '@media (max-width:760px){'
       + H + '.chp{padding:0 0 86px;border-radius:0;margin:0 -8px}'
-      + H + '.chp-hd{padding:14px 12px 8px;gap:9px}' + H + '.chp-page{font-size:19px;letter-spacing:.3em;padding-left:.3em}' + H + '.chp-brand{font-size:10px}'
+      + H + '.chp-hd{position:static;margin:0;padding:12px 12px 8px;border-radius:0}' + H + '.chp-hd::before{display:none}' + H + '.chp-dnum{font-size:26px;min-width:34px}' + H + '.chp-today{display:none}' + H + '.chp-mid{order:-1;flex:1 1 100%}' + H + '.chp-page{font-size:17px;letter-spacing:.3em;padding-left:.3em}'
       + H + '.chp-mtabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#fff;border-top:1px solid #CBD3E0;border-bottom:1px solid #CBD3E0;position:sticky;top:0;z-index:5}'
       + H + '.chp-mtabs button{padding:11px 0;border:0;background:transparent;font:600 14px inherit;font-family:inherit;color:#4D5A73;border-bottom:3px solid transparent;cursor:pointer}'
       + H + '.chp-mtabs button.on{color:#000F4C;border-bottom-color:#00BCDF}'
@@ -695,7 +715,14 @@ function chpDraw(){
   var ord = (typeof PO_PIERS !== 'undefined') ? PO_PIERS.map(function(p){ return p.k; }) : ['panwa','tublamu','ranong'];
   var pill = function(k, t){ return '<button type="button" class="chp-pill' + (_chp.pier === k ? ' on' : '') + '" onclick="chpPier(\'' + k + '\')">' + chpE(t) + '</button>'; };
   var h = '<div class="chp m-' + _chp.mtab + '">';
-  h += '<div class="chp-hd"><div class="chp-pills"></div>'
+  var dO = new Date(_chp.date + 'T00:00:00'); if(isNaN(dO)) dO = new Date();
+  h += '<div class="chp-hd rc-chrome"><span class="chp-dbar" title="' + chpL('วันเดินทาง', 'Travel date') + '">'
+    + '<button type="button" class="chp-arw" onclick="chpDay(-1)">&lsaquo;</button>'
+    + '<span class="chp-dnum">' + dO.getDate() + '</span>'
+    + '<span class="chp-dgrp"><span class="chp-dwk">' + dO.toLocaleDateString('en-GB', { weekday:'long' }) + '</span>'
+    + '<span class="chp-dmo">' + dO.toLocaleDateString('en-GB', { month:'short', year:'numeric' }) + '<input id="chp-hdate" type="date" value="' + chpE(_chp.date) + '" onchange="chpSet(\'date\',this.value)"></span></span>'
+    + '<button type="button" class="chp-arw" onclick="chpDay(1)">&rsaquo;</button>'
+    + '<button type="button" class="chp-today" onclick="chpSet(\'date\',chpToday())">Today</button></span>'
     + '<div class="chp-mid"><span class="chp-brand">LOVE ANDAMAN</span><span class="chp-page">CHARTER PRICE</span></div>'
     + '<div class="chp-chips">'
     + '<span class="chp-seg" id="chp-lang"><button type="button" class="' + (chpEn() ? '' : 'on') + '" onclick="if(chpEn())chpLang()">TH</button><button type="button" class="' + (chpEn() ? 'on' : '') + '" onclick="if(!chpEn())chpLang()">EN</button></span>'
@@ -704,7 +731,7 @@ function chpDraw(){
   var X = chpCompute();
   if(!X){
     h += '<div class="chp-card chp-empty" style="margin:8px 14px">' + chpL('ยังไม่มีแผนต้นทุนของท่านี้ · สร้างแผนในหน้า ต้นทุน &amp; จุดคุ้มทุน ก่อน แล้วโปรแกรมจะขึ้นให้เลือกที่นี่', 'No cost plan for this pier yet. Create one on the Cost &amp; Break-even page and the programme will appear here.') + '</div></div>';
-    host.innerHTML = h; return;
+    host.innerHTML = h; if(typeof rcSyncSticky === 'function') rcSyncSticky(host); return;
   }
   h += '<div class="chp-mtabs"><button type="button" class="' + (_chp.mtab === 'in' ? 'on' : '') + '" onclick="chpTab(\'in\')">' + chpL('กรอก', 'Input') + '</button>'
     + '<button type="button" class="' + (_chp.mtab === 'price' ? 'on' : '') + '" onclick="chpTab(\'price\')">' + chpL('ราคา', 'Price') + '</button>'
@@ -716,6 +743,7 @@ function chpDraw(){
   /* วาดใหม่ทั้งก้อน · คืนโฟกัสให้ช่องที่กำลังพิมพ์อยู่ */
   var act = document.activeElement, fid = (act && host.contains(act)) ? act.id : '';
   host.innerHTML = h;
+  if(typeof rcSyncSticky === 'function') rcSyncSticky(host);
   if(fid){ var el = document.getElementById(fid); if(el && el.tagName !== 'SELECT'){ try{ el.focus({ preventScroll:true }); }catch(_){ } } }
 }
 /* เข้าหน้า · โหมด operation-backend ต้องรอแผนต้นทุนจาก server ก่อน
