@@ -38331,6 +38331,22 @@ function ctSnowCSS(){
     + V + '.ct-bar2 b{white-space:nowrap}' + V + '.ct-bar2 .ct-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}'
     + V + '.ct-bar2r{flex:none;flex-wrap:nowrap;white-space:nowrap}'
     + V + '.ct-otbl.one .ct-flds{max-width:440px}'
+    /* §ctRealSub */
+    + V + '.ct-rsub{margin-left:14px}' + V + '.ct-rsub button{display:inline-flex;align-items:center;gap:7px}'
+    + V + '.ct-rsub button i{font-style:normal;font-weight:500;font-size:11px;opacity:.7}'
+    + V + '.ct-rsub button u{text-decoration:none;background:#E5484D;color:#fff;border-radius:9px;min-width:17px;height:17px;padding:0 5px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}'
+    + V + '.ct-rgrid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}'
+    + V + '.ct-rgrid td.ct-nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' + V + '.ct-risl{display:inline;margin:0 0 0 8px}'
+    + V + '.ct-rgrid .ct-mtbl td{padding-top:5px;padding-bottom:5px}' + V + '.ct-rgrid .ct-catcard:first-child td{padding-right:6px}'
+    + V + '.ct-vwrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}'
+    + V + '.ct-vwrap .ct-catcard{margin:0}' + V + '.ct-vmain{display:flex;flex-direction:column;gap:14px;min-width:0}'
+    + V + '.ct-vside .ct-vtpls{padding:12px 14px 14px}' + V + '.ct-vside .ct-vtcs{flex-direction:column;margin:0}'
+    + V + '.ct-vside .ct-vtc{min-width:0;max-width:none;border-left:4px solid #00BCDF}' + V + '.ct-vside .ct-vtc.on{border-color:#000F4C;background:#F2F8FF}'
+    + V + '.ct-vside .ct-vtc.add{border-left-width:1.5px;padding:10px;color:#000F4C}'
+    + V + '.ct-vedc{padding:12px 14px}' + V + '.ct-vedc .ct-vtedit{margin:0}'
+    + V + '.ct-vmain .ct-vbulk{border-radius:0;border-left:0;border-right:0;background:#F6F8FB}'
+    + V + '.ct-vmain tr.ct-vgh td{background:#fff}' + V + '.ct-vmain tr.ct-vgh.def td{background:#FFF9F8}'
+    + V + '@media(max-width:1200px){' + V + '.ct-vwrap{grid-template-columns:1fr}}'
     /* §ctOvrFlat */
     + V + '.ct-otbl.one.flat th.ct-stick{width:230px}'
     + V + '.ct-ofl{display:flex;flex-direction:column;gap:3px}'
@@ -39577,7 +39593,7 @@ function ctRealHtml(){
     return ctPierHRow(g, rs.length, 2)
       + rs.map(function(r){
           return '<tr><td class="ct-nm"><span class="ct-dot" style="background:' + e(r.color || '#64748B') + '"></span>'
-            + '<b>' + e(r.name || r.id) + '</b><div class="ct-nmsub">' + e(r.islands || '') + '</div></td>'
+            + '<b>' + e(r.name || r.id) + '</b><span class="ct-nmsub ct-risl">' + e(r.islands || '') + '</span></td>'
             + '<td>' + venueSel(r.id, r.mealVenueId || '') + '</td></tr>'; }).join('');
   }).join('');
 
@@ -39657,11 +39673,19 @@ function ctRealHtml(){
   }).join('');
   if(!vanRows) vanRows = '<tr><td colspan="3" class="ct-u" style="padding:14px 4px">ยังไม่มีรถในระบบ</td></tr>';
 
-  return '<div class="ct-card ct-bar2"><div><b>ราคาจริง</b>'
-      + '<span class="ct-sub">สูตรกลางตอบว่า<em class="fix">ควรจะ</em>ต้นทุนเท่าไหร่ · หน้านี้เก็บว่า<em class="var">จริง ๆ</em>จ่ายเท่าไหร่ '
-      + 'ตอนคิด P&amp;L รายทริป ตัวเลขในหน้านี้จะไปทับตัวประมาณเป็นรายบรรทัด</span></div>'
-      + '<div class="ct-bar2r"><button class="ct-btn" onclick="mvAdd()">' + ctIcon('plus', 13) + ' เพิ่มร้านอาหาร</button></div></div>'
-
+  /* §ctRealSub (2026-12-11) · owner: "ปรับดีไซน์ในหน้า ราคาจริงหน่อย เพราะมันมีเรื่องของราคารถด้วย"
+     เดิมค่ารถอยู่ใต้สองการ์ดร้านอาหาร ต้องเลื่อนลงไปกว่าหนึ่งจอถึงจะเจอ → แยกเป็นสองหน้าย่อย อาหารกลางวัน | ค่ารถ
+     หน้าค่ารถ: ชุดเรตเป็นรายการทางซ้าย กลุ่มรถทางขวา · ช่องกรอก คำสั่ง และตัวเลขทุกตัวเป็นของเดิม */
+  var sub = (_ct.rsub === 'van') ? 'van' : 'meal';
+  var nVan = GS.reduce(function(a, g){ return a + g.vans.length; }, 0);
+  var subSeg = '<span class="ct-seg ct-rsub"><button class="' + (sub === 'meal' ? 'on' : '') + '" onclick="ctRealSub(\'meal\')">อาหารกลางวัน<i>' + (MEAL_VENUES || []).length + ' ร้าน</i>' + (nNoMeal ? '<u title="เส้นทางที่ยังไม่เลือกร้าน">' + nNoMeal + '</u>' : '') + '</button>'
+    + '<button class="' + (sub === 'van' ? 'on' : '') + '" onclick="ctRealSub(\'van\')">ค่ารถ<i>' + GS.length + ' กลุ่ม · ' + nVan + ' คัน</i>' + (nDef ? '<u title="กลุ่มรถที่ยังใช้ราคา default">' + nDef + '</u>' : '') + '</button></span>';
+  var bar = '<div class="ct-card ct-bar2"><div><b>ราคาจริง</b>' + subSeg
+      + '<span class="ct-sub">' + (sub === 'meal' ? 'ราคาอาหารที่จ่ายร้านจริง · ไปทับตัวประมาณใน P&amp;L รายทริป' : 'ค่ารถที่จ่ายจริงต่อวัน ตั้งตามกลุ่มรถ · ไปทับตัวประมาณใน P&amp;L รายทริป') + '</span></div>'
+      + '<div class="ct-bar2r">' + (sub === 'meal'
+          ? ('<button class="ct-btn" onclick="mvAdd()">' + ctIcon('plus', 13) + ' เพิ่มร้านอาหาร</button>')
+          : ('<button class="ct-mini" onclick="ctVanFull()">' + (_ct.vfull ? 'กลับไปแบบชุดเรต' : 'แสดงแบบตารางเต็ม') + '</button>')) + '</div></div>';
+  if(sub === 'meal') return bar
     + '<div class="ct-rgrid">'   /* §ctV2 · สองคอลัมน์ */
     + '<div class="ct-card ct-catcard"><div class="ct-cath"><span>' + ctIcon('folder', 15) + '<b>ทะเบียนร้านอาหาร</b></span>'
       + '<span class="ct-cnt">' + (MEAL_VENUES || []).length + ' ร้าน</span></div>'
@@ -39681,22 +39705,27 @@ function ctRealHtml(){
       + '<tbody>' + (rRows || '<tr><td colspan="2" class="ct-u" style="text-align:center;padding:22px">ทุกเส้นทางเลือกร้านแล้ว</td></tr>') + '</tbody></table></div>'
       + '<div class="ct-hint">นี่คือค่าเริ่มต้น · วันไหนร้านเต็มหรือเรือไปไม่ทัน จะเปลี่ยนเฉพาะลำนั้นวันนั้นได้ที่ใบงานเรือ (ก้อนถัดไป)</div></div>'
 
-    + '</div>'   /* /ct-rgrid */
-    + '<div class="ct-card ct-catcard"><div class="ct-cath"><span>' + ctIcon('folder', 15) + '<b>ค่ารถ · คิดตามกลุ่ม</b></span>'
-      + '<span class="ct-cnt">' + GS.length + ' กลุ่ม · ' + GS.reduce(function(a, g){ return a + g.vans.length; }, 0) + ' คัน</span>'
-      + (nDef ? ('<span class="ct-vst def" style="margin-left:8px">' + nDef + ' กลุ่มยังใช้ default</span>') : '<span class="ct-vst ok" style="margin-left:8px">ตั้งครบทุกกลุ่ม</span>')
-      + '<button class="ct-mini" style="margin-left:auto" onclick="ctVanFull()">' + (_ct.vfull ? 'กลับไปแบบชุดเรต' : 'แสดงแบบตารางเต็ม') + '</button></div>'
-      + (_ct.vfull
-          ? ('<div class="ct-scroll"><table class="ct-mtbl"><colgroup><col><col style="width:26%"><col style="width:330px"></colgroup><tbody>' + vanRows + '</tbody></table></div>')
-          : ('<div class="ct-vtpls"><div class="ct-u" style="margin:2px 0 6px"><b>ชุดเรต</b> · ตั้งครั้งเดียว ใช้กับหลายกลุ่ม</div><div class="ct-vtcs">' + tplCards + '</div>' + tplEdit + '</div>'
-             + bulk
-             + '<div class="ct-scroll"><table class="ct-mtbl"><colgroup><col><col style="width:30%"><col style="width:150px"><col style="width:120px"></colgroup>'
-             + '<thead><tr><th>กลุ่มรถ</th><th>ชุดเรตที่ใช้</th><th>สถานะ</th><th></th></tr></thead><tbody>' + vanRowsT + '</tbody></table></div>'))
-      + '<div class="ct-hint">รถของเจ้าเดียวกันราคาเดียวกัน จึงตั้งเป็นกลุ่ม ไม่ต้องกรอกทีละคัน · '
-      + 'ที่ต่างกันจริงคือ<b>ไปท่าไหน</b>และ<b>ไปรับโซนไหน</b> — กดสามเหลี่ยมหน้ากลุ่มเพื่อตั้งแยกรายเส้นทาง<br>'
-      + 'เดิมระบบคิดทุกคันเท่ากันที่ ฿1,200 · ไม่ได้ตั้งอะไรเลยจะใช้ ฿' + MV_VAN_DEF.own + ' (ของบริษัท) / ฿'
-      + MV_VAN_DEF.partner + ' (รถร่วม)</div></div>';
+    + '</div>'   /* /ct-rgrid */;
+
+  var vHint = '<div class="ct-hint">รถของเจ้าเดียวกันราคาเดียวกัน จึงตั้งเป็นกลุ่ม ไม่ต้องกรอกทีละคัน · ที่ต่างกันจริงคือ<b>ไปท่าไหน</b>และ<b>ไปรับโซนไหน</b> กด "ปรับรายเส้น" เพื่อตั้งแยกรายเส้นทาง · '
+      + 'ไม่ได้ตั้งอะไรเลยจะใช้ ฿' + MV_VAN_DEF.own + ' (ของบริษัท) / ฿' + MV_VAN_DEF.partner + ' (รถร่วม)</div>';
+  var vHead = '<div class="ct-cath"><span>' + ctIcon('folder', 15) + '<b>กลุ่มรถ</b></span>'
+      + '<span class="ct-cnt">' + GS.length + ' กลุ่ม · ' + nVan + ' คัน</span>'
+      + (nDef ? ('<span class="ct-vst def" style="margin-left:8px">' + nDef + ' กลุ่มยังใช้ default</span>') : '<span class="ct-vst ok" style="margin-left:8px">ตั้งครบทุกกลุ่ม</span>') + '</div>';
+  if(_ct.vfull) return bar + '<div class="ct-card ct-catcard">' + vHead
+      + '<div class="ct-scroll"><table class="ct-mtbl"><colgroup><col><col style="width:26%"><col style="width:330px"></colgroup><tbody>' + vanRows + '</tbody></table></div>' + vHint + '</div>';
+  return bar + '<div class="ct-vwrap">'
+    + '<div class="ct-card ct-catcard ct-vside"><div class="ct-cath"><span>' + ctIcon('folder', 15) + '<b>ชุดเรต</b></span><span class="ct-cnt">' + tplIds.length + ' ชุด</span></div>'
+      + '<div class="ct-vtpls"><div class="ct-u" style="margin:0 0 8px">ตั้งครั้งเดียว ใช้กับหลายกลุ่ม</div><div class="ct-vtcs">' + tplCards + '</div></div></div>'
+    + '<div class="ct-vmain">'
+      + (tplEdit ? ('<div class="ct-card ct-catcard ct-vedc">' + tplEdit + '</div>') : '')
+      + '<div class="ct-card ct-catcard">' + vHead + bulk
+      + '<div class="ct-scroll"><table class="ct-mtbl"><colgroup><col><col style="width:30%"><col style="width:150px"><col style="width:120px"></colgroup>'
+      + '<thead><tr><th>กลุ่มรถ</th><th>ชุดเรตที่ใช้</th><th>สถานะ</th><th></th></tr></thead><tbody>'
+      + (vanRowsT || '<tr><td colspan="4" class="ct-u" style="padding:14px">ยังไม่มีรถในระบบ</td></tr>') + '</tbody></table></div>' + vHint + '</div>'
+    + '</div></div>';
 }
+function ctRealSub(k){ _ct.rsub = (k === 'van') ? 'van' : 'meal'; ctRender(); }
 function mvAdd(){
   MEAL_VENUES.push({ id:'mv' + Math.random().toString(36).slice(2, 8), name:'', place:'',
                      priceAd:280, priceCh:180, phone:'', eta:'', note:'', active:true });
