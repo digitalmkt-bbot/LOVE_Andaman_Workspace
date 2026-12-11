@@ -40,7 +40,7 @@ function boot() {
   }
   const FakeDate = class extends Date { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } };
 
-  const listeners = {}; const reloads = []; const banners = []; const cssVars = {}; const observers = [];
+  const listeners = {}; const reloads = []; const banners = []; const cssVars = {}; const observers = []; const mounted = {};
   class Storage {
     constructor() { this._m = new Map(); }
     getItem(k) { return this._m.has(k) ? this._m.get(k) : null; } setItem(k, v) { this._m.set(k, String(v)); } removeItem(k) { this._m.delete(k); }
@@ -49,13 +49,14 @@ function boot() {
   const session = new Storage(); session.setItem('la_ops_token', 'tok');
   const scripts = [el({ getAttribute: () => 'js/08-app.js?v=aaaaaaaa' }), el({ getAttribute: () => 'js/01-auth-sync.js?v=11111111' })];
   // the banner is the one element whose button we press: it keeps the button it was built with
-  const createElement = () => { const button = el(); const d = el({ querySelector: () => button, button }); return d; };
+  const createElement = () => { const button = el(); const d = el({ querySelector: () => button, button,
+    appendChild: (c) => { d.children.push(c); if(c.id === 'la-codever') banners.push(c); return c; } }); return d; };
   const document = {
-    readyState: 'interactive', body: el({ appendChild: (c) => { if (c.id === 'la-codever') banners.push(c); return c; } }),
+    readyState: 'interactive', body: el({ appendChild: (c) => { mounted[c.id] = c; if (c.id === 'la-codever') banners.push(c); return c; } }),
     head: el(), documentElement: el({ style: { setProperty: (k, v) => { cssVars[k] = v; } } }), hidden: false, activeElement: null,
     addEventListener: (t, fn) => { (listeners[t] = listeners[t] || []).push(fn); },
     removeEventListener() {}, createElement, createTextNode: () => el(),
-    getElementById: (id) => (id === 'la-codever' ? banners[0] || null : null),
+    getElementById: (id) => (id === 'la-codever' ? banners[0] || null : mounted[id] || null),
     querySelector: () => null,
     querySelectorAll: (s) => (s === 'script[src]' ? scripts : []),
   };
@@ -113,15 +114,14 @@ test('"โหลดเลย" reloads at once', () => {
   assert.equal(t.reloads.length, 1);
 });
 
-test('the bottom-left notice reserves space below the sidebar and follows its rendered height', () => {
+test('the notice shares the booking toast stack without reserving sidebar space', () => {
   const t = boot();
   t.advance(61_000);
   const banner = t.banners[0];
-  assert.match(banner.style.cssText, /left:14px/);
-  assert.doesNotMatch(banner.style.cssText, /translateX/);
-  const observer = t.observers.find((o) => o.target === banner);
-  assert.ok(observer, 'observe the notice for wrapping and font-size changes');
-  banner.getBoundingClientRect = () => ({ height: 112.5 });
-  observer.fn();
-  assert.equal(t.cssVars['--la-codever-space'], '123px', 'reserve the banner height plus a gap');
+  assert.ok(t.document.getElementById('la-savetoast-wrap').children.includes(banner));
+  assert.match(banner.style.cssText, /position:relative/);
+  assert.match(banner.style.cssText, /order:1/);
+  assert.doesNotMatch(banner.style.cssText, /position:fixed|translateX/);
+  assert.equal(t.cssVars['--la-codever-space'], undefined);
+  assert.equal(t.observers.filter((o) => o.target === banner).length, 0);
 });

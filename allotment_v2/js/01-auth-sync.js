@@ -936,17 +936,15 @@
       if(document.getElementById('la-codever')) return;
       var d=document.createElement('div'); d.id='la-codever';
       d.setAttribute('role','status');
-      d.style.cssText='position:fixed;left:14px;bottom:calc(10px + env(safe-area-inset-bottom, 0px));z-index:99990;background:#1B2B5E;color:#fff;border-radius:12px;padding:12px 16px;font-weight:600;font-size:13px;line-height:1.35;box-shadow:0 6px 24px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:10px;align-items:flex-start;width:250px;max-width:calc(100vw - 28px);box-sizing:border-box';
+      d.style.cssText='position:relative;order:1;flex-shrink:0;pointer-events:auto;background:#1B2B5E;color:#fff;border-radius:12px;padding:12px 16px;font-weight:600;font-size:13px;line-height:1.35;box-shadow:0 6px 24px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:10px;align-items:flex-start;width:250px;max-width:100%;box-sizing:border-box';
       d.innerHTML='<span>ระบบมีเวอร์ชันใหม่ · ทำงานที่ค้างให้เสร็จก่อน แล้วกดโหลด</span><button type="button" style="background:#fff;color:#1B2B5E;border:0;border-radius:8px;padding:6px 12px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap">โหลดเลย</button>';
       d.querySelector('button').onclick=function(){ go(); };
-      (document.body||document.documentElement).appendChild(d);
-      /* Keep the sidebar and its fixed account footer above the notice, even when text wraps or fonts resize. */
-      function reserveSpace(){
-        document.documentElement.style.setProperty('--la-codever-space', Math.ceil(d.getBoundingClientRect().height + 10)+'px');
+      var stack=document.getElementById('la-savetoast-wrap');
+      if(!stack){
+        stack=document.createElement('div'); stack.id='la-savetoast-wrap';
+        (document.body||document.documentElement).appendChild(stack);
       }
-      reserveSpace();
-      if(window.ResizeObserver) new ResizeObserver(reserveSpace).observe(d);
-      else window.addEventListener('resize', reserveSpace);
+      stack.appendChild(d);
     }
     /* §codeVerCalm (2026-11-30) · RSVN.Asst (PLA): "while typing the page keeps refreshing and pops me back to the booking page".
        Her API log: about 20 reloads in a day, each a few minutes after a frontend deploy (13 that day). The automatic reload

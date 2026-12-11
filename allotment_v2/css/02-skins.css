@@ -1223,6 +1223,18 @@ html[data-sb-theme="dark"] .sb-menu-search button{ background:rgba(255,255,255,.
 .sidebar:not(.sb-collapsed) .sb-profile > .sb-lang{ margin-left:43px; }
 .sidebar:not(.sb-collapsed) .sb-profile > .sb-toggle{ margin-left:auto; }
 
+/* ==== bottom-right-notice-stack ==== */
+/* Booking save toasts and the update notice share flow layout: never overlap one another. */
+#la-savetoast-wrap{
+  position:fixed;top:auto !important;right:14px !important;
+  bottom:calc(10px + env(safe-area-inset-bottom, 0px));z-index:100001;
+  display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none;
+  max-width:calc(100vw - 28px);max-height:calc(100dvh - 28px - env(safe-area-inset-bottom, 0px));
+  overflow-y:auto;padding:4px;box-sizing:border-box;
+}
+#la-savetoast-wrap > .la-st{flex-shrink:0;width:344px;min-width:0 !important;max-width:100% !important;box-sizing:border-box}
+@media print{#la-savetoast-wrap{display:none !important}}
+
 /* ==== transfer-booking-form ==== */
 /* §bkTypeTop · Booking type switch lives in the navy top bar (right side) on both forms. */
 :is(#view-booking,#view-booking-vue) .bkv2-nbf .bk-type-sw{grid-column:3;grid-row:1;justify-self:end;display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
@@ -1360,10 +1372,3 @@ html[data-sb-theme="dark"] .sb-menu-search button{ background:rgba(255,255,255,.
 html[data-sb-pill="navy"] .sidebar .nav-item[data-citytour="1"].active .nav-tr-word{ color:#F6953F; font-weight:700; }
 html[data-sb-pill="cyan"] .sidebar .nav-item[data-citytour="1"].active .nav-tr-word,
 html:not([data-sb-pill]) .sidebar .nav-item[data-citytour="1"].active .nav-tr-word{ color:#A8380A; font-weight:700; }   /* darker orange: the light orange is unreadable on the cyan pill */
-
-/* ==== codever-below-sidebar ==== */
-/* The update notice owns the bottom-left space; neither the menu nor its account footer may overlap it. */
-body:has(#la-codever) .sidebar,
-body:has(#la-codever) #la-userbadge:not(.la-ub-inside){
-  bottom:calc(10px + env(safe-area-inset-bottom, 0px) + var(--la-codever-space, 120px)) !important;
-}
