@@ -82,3 +82,60 @@ test('opening the full form uses edits without changing original evidence', () =
   assert.equal(original.hotel, 'Source Hotel');
   assert.equal(original.passengers[1].name, 'Other Person');
 });
+
+test('voucher 0177 carries reviewed money, luggage and per-trip pickup through save and full-form mapping', () => {
+  const B = helpers(), original = extraction();
+  Object.assign(original, {
+    voucher_ref:'0177',
+    cash_on_tour:{amount:200,currency:'THB',reason:'Luggage',source_text:'จ่าย 200 ฿'},
+    luggage:{large:1,small:1,backpacks:2,source_text:'1 large, 1 small, 2 backpacks'},
+    special_request:'CHECKOUT', boat_restriction:'CAT 1 LOVE',
+    agent_suggestions:[{id:'suggested-agent',name:'Agent'}],
+  });
+  Object.assign(original.trips[0], {pickup_time:'07:00',pickup_time_end:'07:10',
+    route_suggestions:[{id:'r4',name:'Similan Islands by Catamaran'}]});
+  const row = B.createRows([original], null)[0];
+  assert.equal(row.facts.agent_id, '', 'suggested agent is not an assignment');
+  assert.equal(row.facts.trips[0].route_id, '', 'suggested route is not an assignment');
+  assert.equal(row.facts.cash_on_tour_confirmed, false);
+  assert.throws(() => B.payload(row), /ยืนยันยอด Cash on tour/);
+  row.facts.cash_on_tour_confirmed = true;
+  assert.throws(() => B.payload(row), /วิธีจัดการเงิน/);
+  row.facts.cash_on_tour_handling = 'separate';
+  row.facts.cash_on_tour_amount = '250.50';
+  row.facts.large_luggage = '2';
+  row.facts.trips[0].pickup_time = '07:05';
+  const body = B.payload(row), mapped = B.toExtraction(row);
+  assert.equal(body.cash_on_tour_amount, 250.5);
+  assert.equal(body.cash_on_tour_currency, 'THB');
+  assert.equal(body.cash_on_tour_handling, 'separate');
+  assert.equal(body.cash_on_tour_note, 'Luggage');
+  assert.equal(body.large_luggage, 2);
+  assert.equal(body.trips[0].pickup_time, '07:05');
+  assert.equal(body.trips[0].pickup_time_end, '07:10');
+  assert.match(body.notes, /small: 1, backpacks: 2/);
+  assert.match(body.notes, /CHECKOUT/);
+  assert.match(body.notes, /Boat restriction.*CAT 1 LOVE/);
+  assert.equal(mapped.cash_on_tour.amount, body.cash_on_tour_amount);
+  assert.equal(mapped.luggage.large, body.large_luggage);
+  assert.equal(mapped.notes, body.notes);
+  assert.equal(mapped.trips[0].pickup_time, '07:05');
+  assert.equal(body.payment_status, undefined);
+  assert.equal(body.payment_state, undefined);
+  assert.equal(body.trips[0].boat_id, undefined, 'restriction text never assigns a boat');
+  assert.equal(original.cash_on_tour.amount, 200);
+  assert.equal(original.trips[0].pickup_time, '07:00');
+});
+
+test('invalid or uncertain import facts never become zero through coercion', () => {
+  const B = helpers(), row = B.createRows([extraction()], null)[0];
+  for (const value of ['-1','1.5','NaN']) {
+    row.facts.small_luggage = value;
+    assert.throws(() => B.payload(row), /จำนวนกระเป๋า/);
+  }
+  row.facts.small_luggage = '';
+  for (const value of ['NaN','-1']) {
+    row.facts.cash_on_tour_amount = value;
+    assert.throws(() => B.payload(row), /ตรวจสอบยอด Cash on tour/);
+  }
+});

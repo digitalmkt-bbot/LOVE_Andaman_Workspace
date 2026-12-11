@@ -41,8 +41,8 @@ Review provider retention/data-processing terms and set an OpenRouter budget bef
 - Optional agent selection supplies context; learned per-agent layout/language profiles are not implemented.
   If skipped, extraction shows the printed issuer but never automatically assigns an agent. The booking
   form's agent stays blank for staff to choose before saving.
-- Unknown date/program stays blank. Pickup is manual. Unknown Thai/foreign count splits are provisionally
-  placed in foreign count fields with an explicit warning; nationality is never guessed from names/language.
+- Unknown date/program stays blank. Pickup area selection is manual. Unknown Thai/foreign count splits are provisionally
+   placed in foreign count fields with an explicit warning; nationality is never guessed from names/language.
 - Original spelling/leading zeros are preserved. Names that cannot be assigned safely remain in booking notes.
 - No voucher uploads/extraction drafts persist server-side. The browser retains them only in memory until
   the session is cleared/replaced or the page reloads. Original source opens separately for comparison.
@@ -66,6 +66,21 @@ Review provider retention/data-processing terms and set an OpenRouter budget bef
   Extraction shows a spinner and disables controls while waiting; failures show "กรุณาลองใหม่อีกครั้ง"
   with technical details collapsed below. No automatic retry or booking save is added.
 - Throttle is instance-local (2 concurrent requests / 10 attempts per user per hour); no automatic retries.
+
+## Structured import facts (2026-12-11)
+
+- Extract explicit COT amount/currency/reason/source text, distinct luggage counts, special requests and boat
+  restrictions. Trips retain source date text/uncertainty and explicit pickup windows. Ambiguous dates stay blank.
+- The backend suggests catalogue programmes, scoped agents and existing hotel names. Suggestions require a click;
+  only the existing unique exact programme-name/ID match is prefilled. No pickup area or boat is guessed.
+- Explicit approved aliases live in the admin-only `booking_import_aliases` config key (see backend README).
+  They are not learned from AI output or saved bookings. No production aliases are seeded by this change.
+- Review displays editable COT, luggage, requests, restrictions and per-trip pickup. Positive COT requires
+  confirmation plus an explicit accounting handling choice, reset when amount/currency is edited.
+- Both batch payloads and normal New Booking carry the reviewed facts. Large luggage and COT use existing
+  booking fields. Small bags/backpacks and boat restrictions are preserved in notes, without assigning boats.
+- Original source text is retained; no collected payment is inferred from PAID, and no fees are calculated.
+- Checks use mocked extraction and a real local in-memory booking API. No paid AI requests or live booking writes.
 
 ## Checks
 

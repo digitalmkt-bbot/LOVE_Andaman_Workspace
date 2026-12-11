@@ -22,6 +22,7 @@ try {
   await page.addScriptTag({ content: `
     var _bkV2={newBooking:null,editingId:null}, _bkImp=null;
     var SB_AGENTS=[{id:'agent-one',code:'AG',name:'Agent One',active:true}];
+    var ROUTES=[{id:'r4',name:'Similan Islands by Catamaran'}];
     var calls=[], renders=0;
     window.laGuardEdit=()=>true;
     function bkLimProg(){return false;}
@@ -40,9 +41,16 @@ try {
         voucher_ref:'000123',document_agent:'Printed Issuer',lead_name:'Exact Name',phone:'+6600112233',email:'guest@example.test',
         hotel:'<script>bad</script>',room:'004',notes:'Vegetarian',pickup_text:'Lobby',source:'Page 1 left column',
         warnings:['กรุณาตรวจสอบสัดส่วนสัญชาติ'],duplicates:[],
+        cash_on_tour:{amount:200,currency:'THB',reason:'Luggage',source_text:'จ่าย 200 ฿'},
+        luggage:{large:1,small:1,backpacks:2,source_text:'1 large, 1 small, 2 backpacks'},
+        boat_restriction:'CAT 1 LOVE',special_request:'CHECKOUT',
+        agent_suggestions:[{id:'agent-one',name:'Agent One',reason:'approved_alias',score:1}],
+        hotel_suggestions:[{id:'Grand Mercure Khao Lak',name:'Grand Mercure Khao Lak',reason:'words',score:0.8}],
         passengers:[{name:'Exact Name',nationality:'TH',type:'AD'},{name:'Child Exact',nationality:null,type:'CHD'},{name:'Unknown Type',nationality:null,type:null}],
         trips:[{route_text:'Unknown route',route_id:null,date:null,booking_mode:'seat',adults:1,children:1,infants:0,foc:0,
-          pax:{ad_th:1,ad_fr:0,chd_th:0,chd_fr:1,inf_th:0,inf_fr:0,foc_th:0,foc_fr:0}}]
+           date_text:'12/11/26',date_uncertain:true,pickup_time:'07:00',pickup_time_end:'07:10',
+           route_suggestions:[{id:'r4',name:'Similan Islands by Catamaran',reason:'words',score:1}],
+           pax:{ad_th:1,ad_fr:0,chd_th:0,chd_fr:1,inf_th:0,inf_fr:0,foc_th:0,foc_fr:0}}]
       }]};}};
   ` });
   const app = await readFile('allotment_v2/js/08-app.js', 'utf8');
@@ -99,10 +107,24 @@ try {
   assert.equal(await page.locator('#bkimp-ai-results script').count(), 0);
   assert.equal((await page.evaluate(() => calls)).length, 1);
   assert.equal(await page.evaluate(() => _bkV2.newBooking), null);
+  assert.equal(await page.locator('[data-field="route_id"]').inputValue(), '', 'suggestion is not silently assigned');
+  assert.match(await page.locator('#bkimp-ai-results').innerText(), /12\/11\/26/);
+  await page.locator('[data-suggest="hotel"]').click();
+  assert.equal(await page.locator('[data-field="hotel_name"]').inputValue(), 'Grand Mercure Khao Lak');
+  await page.locator('[data-suggest="route"]').click();
+  assert.equal(await page.locator('[data-field="route_id"]').inputValue(), 'r4');
   await page.locator('[data-open="0"]').click();
   assert.match(await page.locator('#bkimp-ai-status').innerText(), /กรุณายืนยันว่าจะตรวจสอบ/);
   await page.locator('[data-batch-row="0"] [data-field="lead_phone"]').fill('+6600998877');
   await page.locator('[data-reviewed="0"]').check();
+  await page.locator('[data-open="0"]').click();
+  assert.match(await page.locator('#bkimp-ai-status').innerText(), /ยืนยันยอด Cash on tour/);
+  assert.equal(await page.evaluate(() => _bkV2.newBooking), null);
+  await page.locator('[data-field="cash_on_tour_handling"]').selectOption('separate');
+  await page.locator('[data-field="cash_on_tour_confirmed"]').check();
+  await page.locator('[data-field="cash_on_tour_amount"]').fill('250');
+  assert.equal(await page.locator('[data-field="cash_on_tour_confirmed"]').isChecked(), false, 'editing the amount resets confirmation');
+  await page.locator('[data-field="cash_on_tour_confirmed"]').check();
   await page.locator('[data-open="0"]').click();
   const draft = await page.evaluate(() => _bkV2.newBooking);
   assert.equal(draft.agentId, 'agent-one');
@@ -111,12 +133,20 @@ try {
   assert.equal(draft.leadPax, 'Exact Name');
   assert.equal(draft.leadNationality, 'TH');
   assert.equal(draft.leadPhone, '+6600998877', 'inline edits carry into the full booking form');
-  assert.equal(draft.trips[0].routeId, '');
+  assert.equal(draft.trips[0].routeId, 'r4');
   assert.equal(draft.trips[0].date, ''); // must not inherit "tomorrow"
   assert.equal(draft.passengers[0].name, 'Child Exact');
   assert.equal(draft.passengers[0].nationality, '');
   assert.match(draft.notes, /Unknown Type/); // never silently lose unplaced names
   assert.equal(draft.pickupAreaId, null); // no historical hotel guesses
+  assert.equal(draft.hotelName, 'Grand Mercure Khao Lak');
+  assert.equal(draft.largeLuggage, 1);
+  assert.equal(draft.cashOnTour.amount, 250);
+  assert.equal(draft.cashOnTour.currency, 'THB');
+  assert.equal(draft.cashOnTour.handling, 'separate');
+  assert.equal(draft.trips[0].pickupTime, '07:00-07:10');
+  assert.match(draft.notes, /small: 1, backpacks: 2/);
+  assert.match(draft.notes, /CAT 1 LOVE/);
   assert.equal(await page.locator('#bkimp-ai-bar').isVisible(), true);
   assert.equal((await page.evaluate(() => calls)).length, 1); // extraction only, no booking POST
   await page.locator('[data-list]').click();
@@ -157,7 +187,13 @@ try {
   assert.equal(await page.evaluate(() => calls.at(-1).body.agent_id), null);
   assert.match(await page.locator('#bkimp-ai-results').innerText(), /ยังไม่ได้เลือก.*กรุณาเลือกในฟอร์มจอง/);
   assert.match(await page.locator('#bkimp-ai-results').innerText(), /ผู้ออกเอกสาร: Printed Issuer/);
+  assert.equal(await page.locator('[data-field="agent_id"]').inputValue(), '');
+  await page.locator('[data-suggest="agent"]').click();
+  assert.equal(await page.locator('[data-field="agent_id"]').inputValue(), 'agent-one');
+  await page.locator('[data-field="agent_id"]').selectOption('');
   await page.locator('[data-reviewed="0"]').check();
+  await page.locator('[data-field="cash_on_tour_handling"]').selectOption('separate');
+  await page.locator('[data-field="cash_on_tour_confirmed"]').check();
   page.once('dialog', (d) => d.accept());
   await page.locator('[data-open="0"]').click();
   await page.locator('#bkimp-ai').waitFor({ state: 'detached' });

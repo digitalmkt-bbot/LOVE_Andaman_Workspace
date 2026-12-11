@@ -18,6 +18,7 @@
       var others = b.passengers.map(function(p){ return { name:p.name || '', nationality:p.nationality || '', type:p.type || '' }; });
       var leadAt = others.findIndex(function(p){ return p.name && p.name === b.lead_name; });
       var lead = leadAt >= 0 ? others.splice(leadAt,1)[0] : null;
+      var cot = b.cash_on_tour || {}, luggage = b.luggage || {};
       return {
         key:'ai_import_'+crypto.randomUUID(), selected:false, status:'draft', error:'', saved:null, duplicateAck:false,
         duplicateHits:b.duplicates || [], original:b,
@@ -28,17 +29,48 @@
           pickup_area_id:'', pickup_self:false, dropoff_same:true,
           guide_english:false, guide_russian:false, guide_chinese:false, guide_other_lang:'',
           foc_reason:'', price_mode:'rate', manual_total:'', company_purpose:'',
-          notes:[b.notes, b.pickup_text ? 'Pickup from source: '+b.pickup_text : null].filter(Boolean).join('\n'),
+          cash_on_tour_amount:cot.amount == null ? '' : cot.amount, cash_on_tour_currency:cot.currency || '',
+          cash_on_tour_handling:'', cash_on_tour_note:cot.reason || '', cash_on_tour_confirmed:false,
+          large_luggage:luggage.large == null ? '' : luggage.large,
+          small_luggage:luggage.small == null ? '' : luggage.small,
+          backpacks:luggage.backpacks == null ? '' : luggage.backpacks,
+          special_request:b.special_request || '', boat_restriction:b.boat_restriction || '',
+          notes:[b.notes, b.pickup_text ? 'Pickup from source: '+b.pickup_text : null,
+            cot.source_text ? 'COT from source: '+cot.source_text : null,
+            luggage.source_text ? 'Luggage from source: '+luggage.source_text : null].filter(Boolean).join('\n'),
           passengers:others,
           trips:b.trips.map(function(t){ return { route_id:t.route_id || '', service_date:t.date || '', zone:'',
+            pickup_time:t.pickup_time || '', pickup_time_end:t.pickup_time_end || '',
             booking_mode:t.booking_mode || 'seat', charter_boat_id:'', pax:Object.assign({},t.pax) }; }),
         },
       };
     });
   }
   var PAX = ['ad_fr','ad_th','chd_fr','chd_th','inf_fr','inf_th','foc_fr','foc_th'];
+  function validateReview(row){
+    var f = row.facts, amount = f.cash_on_tour_amount;
+    ['large_luggage','small_luggage','backpacks'].forEach(function(key){
+      if(f[key] !== '' && f[key] != null && (!Number.isInteger(Number(f[key])) || Number(f[key]) < 0)){
+        throw new Error('กรุณาระบุจำนวนกระเป๋าเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป');
+      }
+    });
+    if(amount !== '' && amount != null && (!Number.isFinite(Number(amount)) || Number(amount) < 0)){
+      throw new Error('กรุณาตรวจสอบยอด Cash on tour');
+    }
+    if(Number(amount) > 0 && (!f.cash_on_tour_confirmed || !f.cash_on_tour_currency || !f.cash_on_tour_handling)){
+      throw new Error('กรุณายืนยันยอด Cash on tour จากต้นฉบับ เลือกสกุลเงินและวิธีจัดการเงินก่อนดำเนินการ');
+    }
+  }
+  function bookingNotes(f){
+    var luggage = [['large',f.large_luggage],['small',f.small_luggage],['backpacks',f.backpacks]]
+      .filter(function(p){ return p[1] !== '' && p[1] != null; }).map(function(p){ return p[0]+': '+p[1]; }).join(', ');
+    return [f.notes, f.special_request ? 'Special request: '+f.special_request : '',
+      f.boat_restriction ? 'Boat restriction (manual assignment): '+f.boat_restriction : '',
+      luggage ? 'Luggage: '+luggage : ''].filter(Boolean).join('\n');
+  }
   function payload(row){
     var f = row.facts;
+    validateReview(row);
     // This editor has no website-owned price/order fields. Never submit a B2C
     // order with an omitted price (the normal API correctly trusts B2C's price).
     if(f.agent_id === 'a_b2c') throw new Error('รายการ B2C ต้องใช้ฟอร์มจองปกติเพื่อตรวจสอบราคาและข้อมูลคำสั่งซื้อ ไม่รองรับการสร้างจากชุดนี้');
@@ -49,7 +81,7 @@
       hotel_name:f.hotel_name, room_number:f.room_number, pickup_self:!!f.pickup_self,
       dropoff_same:true, guide_english:!!f.guide_english, guide_russian:!!f.guide_russian,
       guide_chinese:!!f.guide_chinese, guide_other_lang:f.guide_other_lang,
-      foc_reason:f.foc_reason, price_mode:f.price_mode, company_purpose:f.company_purpose, notes:f.notes,
+      foc_reason:f.foc_reason, price_mode:f.price_mode, company_purpose:f.company_purpose, notes:bookingNotes(f),
       passengers:f.passengers.filter(function(p){ return p.name.trim(); }).map(function(p){
         var value = { name:p.name, nationality:p.nationality };
         if(p.type) value.type = p.type;
@@ -60,10 +92,19 @@
         var value = { route_id:t.route_id, service_date:t.service_date, booking_mode:t.booking_mode, pax:pax };
         if(t.zone) value.zone = t.zone;
         if(t.charter_boat_id) value.charter_boat_id = t.charter_boat_id;
+        if(t.pickup_time) value.pickup_time = t.pickup_time;
+        if(t.pickup_time_end) value.pickup_time_end = t.pickup_time_end;
         return value;
       }),
     };
     if(f.pickup_area_id) out.pickup_area_id = f.pickup_area_id;
+    if(f.large_luggage !== '' && f.large_luggage != null) out.large_luggage = Number(f.large_luggage);
+    if(f.cash_on_tour_amount !== '' && f.cash_on_tour_amount != null){
+      out.cash_on_tour_amount = Number(f.cash_on_tour_amount);
+      out.cash_on_tour_currency = f.cash_on_tour_currency;
+      out.cash_on_tour_handling = f.cash_on_tour_handling;
+      out.cash_on_tour_note = f.cash_on_tour_note;
+    }
     if(f.price_mode === 'manual') out.manual_total = f.manual_total === '' ? null : Number(f.manual_total);
     return out;
   }
@@ -71,10 +112,15 @@
     var f = row.facts, b = row.original;
     return Object.assign({},b,{
       voucher_ref:f.voucher_ref, lead_name:f.lead_pax, phone:f.lead_phone, email:f.lead_email,
-      hotel:f.hotel_name, room:f.room_number, notes:f.notes, pickup_text:null,
+      hotel:f.hotel_name, room:f.room_number, notes:bookingNotes(f), pickup_text:null,
+      cash_on_tour:{ amount:f.cash_on_tour_amount === '' ? null : Number(f.cash_on_tour_amount),
+        currency:f.cash_on_tour_currency, reason:f.cash_on_tour_note },
+      luggage:{ large:f.large_luggage === '' ? null : Number(f.large_luggage),
+        small:f.small_luggage === '' ? null : Number(f.small_luggage), backpacks:f.backpacks === '' ? null : Number(f.backpacks) },
       passengers:[{ name:f.lead_pax, nationality:f.lead_nationality, type:f.lead_foc ? 'FOC' : f.lead_type || null }].concat(f.passengers),
       trips:f.trips.map(function(t,i){
-        return Object.assign({},b.trips[i] || {},{ route_id:t.route_id, date:t.service_date, booking_mode:t.booking_mode, pax:Object.assign({},t.pax) });
+        return Object.assign({},b.trips[i] || {},{ route_id:t.route_id, date:t.service_date, booking_mode:t.booking_mode,
+          pickup_time:t.pickup_time, pickup_time_end:t.pickup_time_end, pax:Object.assign({},t.pax) });
       }),
     });
   }
@@ -86,6 +132,13 @@
   }
   function tick(label,name,checked){
     return '<label class="bkimp-batch-check"><input type="checkbox" data-field="'+name+'"'+(checked ? ' checked' : '')+'> '+esc(label)+'</label>';
+  }
+  function suggestions(label, list, kind, ti){
+    if(!list || !list.length) return '';
+    return '<div class="bkimp-batch-source">'+esc(label)+' '+list.map(function(s,i){
+      return '<button type="button" data-suggest="'+kind+'" data-suggestion="'+i+'"'+(ti == null ? '' : ' data-suggestion-trip="'+ti+'"')+'>'
+        +esc(s.name)+(s.reason === 'approved_alias' ? ' (ชื่อเทียบที่อนุมัติไว้)' : '')+' · เลือก</button>';
+    }).join(' ')+'<small> กรุณาตรวจสอบก่อนเลือก ไม่มีการเลือกให้อัตโนมัติ</small></div>';
   }
   function render(host, rows, config){
     var modal = host.closest('dialog'), scroll = modal ? modal.scrollTop : 0;
@@ -107,6 +160,8 @@
           +'<details open><summary>คำเตือนจากเอกสาร (ก่อนแก้ไข)</summary><ul class="bkimp-batch-warnings">'
           +(config.warnings ? config.warnings(b) : b.warnings || []).map(function(w){ return '<li>'+esc(w)+'</li>'; }).join('')+'</ul></details>'
           +'<fieldset'+(saved || row.status === 'uncertain' ? ' disabled' : '')+'>'
+          +suggestions('เอเยนต์ที่อาจตรง:',b.agent_suggestions,'agent')
+          +suggestions('โรงแรมที่อาจตรง:',b.hotel_suggestions,'hotel')
           +'<div class="bkimp-batch-grid">'
           +select('เอเยนต์','agent_id',agents(),f.agent_id)
           +field('เลข Voucher','voucher_ref',f.voucher_ref)
@@ -121,6 +176,17 @@
           +'</div><div class="bkimp-batch-ticks">'
           +tick('ไกด์ภาษาอังกฤษ','guide_english',f.guide_english)+tick('ไกด์ภาษารัสเซีย','guide_russian',f.guide_russian)+tick('ไกด์ภาษาจีน','guide_chinese',f.guide_chinese)
           +tick('ลูกค้ามาท่าเรือเอง (ไม่เปลี่ยนราคา)','pickup_self',f.pickup_self)+tick('ผู้โดยสารหลักเป็น FOC','lead_foc',f.lead_foc)+'</div>'
+          +'<details open><summary>Cash on tour / กระเป๋า / คำขอพิเศษ</summary><div class="bkimp-batch-grid">'
+          +field('ยอด Cash on tour (ไม่ใช่ยอดที่เก็บแล้ว)','cash_on_tour_amount',f.cash_on_tour_amount,'number',' min="0" step="0.01"')
+          +field('สกุลเงิน COT เช่น THB','cash_on_tour_currency',f.cash_on_tour_currency,'text',' maxlength="3"')
+          +select('จัดการเงิน COT (เลือกเอง)','cash_on_tour_handling',[{id:'deduct',name:'หักจากยอดเอเยนต์'},{id:'separate',name:'เก็บแยกจากยอดเอเยนต์'}],f.cash_on_tour_handling)
+          +field('เหตุผล / หมายเหตุ COT','cash_on_tour_note',f.cash_on_tour_note)
+          +field('กระเป๋าใหญ่','large_luggage',f.large_luggage,'number',' min="0" step="1"')
+          +field('กระเป๋าเล็ก (เก็บในหมายเหตุ)','small_luggage',f.small_luggage,'number',' min="0" step="1"')
+          +field('เป้สะพายหลัง (เก็บในหมายเหตุ)','backpacks',f.backpacks,'number',' min="0" step="1"')
+          +field('คำขอพิเศษ','special_request',f.special_request)
+          +field('ข้อจำกัดเรือ (ต้องจัดเรือเอง)','boat_restriction',f.boat_restriction)
+          +'</div>'+tick('ฉันตรวจสอบยอด COT และสกุลเงินกับต้นฉบับแล้ว','cash_on_tour_confirmed',f.cash_on_tour_confirmed)+'</details>'
           +'<details><summary>ราคาและหมายเหตุเพิ่มเติม</summary><div class="bkimp-batch-grid">'
           +select('รูปแบบราคา','price_mode',[{id:'rate',name:'ราคาตามเอเยนต์ (เซิร์ฟเวอร์คำนวณ)'},{id:'manual',name:'ราคาเอง (เฉพาะบัญชีที่มีสิทธิ์)'}],f.price_mode)
           +field('ยอดราคาเอง','manual_total',f.manual_total,'number',' min="0" step="0.01"')
@@ -132,7 +198,11 @@
               +field('วันเดินทาง','service_date',t.service_date,'date')
               +select('โซนราคา (เลือกเอง หรือให้เซิร์ฟเวอร์อิงพื้นที่รับ)','zone',zones,t.zone)
               +select('รูปแบบการจอง','booking_mode',[{id:'seat',name:'จองที่นั่ง'},{id:'charter',name:'เหมาลำ'}],t.booking_mode)
-              +select('เรือเหมาลำ (ถ้ามี)','charter_boat_id',boatList(),t.charter_boat_id)+'</div>'
+              +select('เรือเหมาลำ (ถ้ามี)','charter_boat_id',boatList(),t.charter_boat_id)
+              +field('เวลารับเริ่ม','pickup_time',t.pickup_time,'time')
+              +field('เวลารับสิ้นสุด','pickup_time_end',t.pickup_time_end,'time')+'</div>'
+              +suggestions('โปรแกรมที่อาจตรง:',(b.trips[ti] || {}).route_suggestions,'route',ti)
+              +((b.trips[ti] || {}).date_text ? '<p class="bkimp-batch-source">วันที่ในต้นฉบับ: '+esc(b.trips[ti].date_text)+(b.trips[ti].date_uncertain ? ' · อ่านไม่แน่ชัด กรุณายืนยันวันเดินทาง' : '')+'</p>' : '')
               +'<div class="bkimp-batch-pax">'+PAX.map(function(k){
                 var label = { ad_fr:'ผู้ใหญ่ต่างชาติ',ad_th:'ผู้ใหญ่ไทย',chd_fr:'เด็กต่างชาติ',chd_th:'เด็กไทย',inf_fr:'ทารกต่างชาติ',inf_th:'ทารกไทย',foc_fr:'FOC ต่างชาติ',foc_th:'FOC ไทย' }[k];
                 return field(label,k,t.pax[k] == null ? 0 : t.pax[k],'number',' data-pax min="0" step="1"');
@@ -159,6 +229,7 @@
       var card = el.closest('[data-batch-row]'); if(!card) return;
       var row = rows[Number(card.dataset.batchRow)]; if(row.status === 'created') return;
       if(el.matches('[data-select-row]')){ row.selected = el.checked; updateCount(); return; }
+      if(row.status === 'uncertain') return;
       if(el.matches('[data-duplicate-ack]')){ row.duplicateAck = el.checked; return; }
       if(!el.dataset.field) return;
       var value = el.type === 'checkbox' ? el.checked : el.value;
@@ -166,6 +237,10 @@
       var target = trip ? row.facts.trips[Number(trip.dataset.trip)] : passenger ? row.facts.passengers[Number(passenger.dataset.passenger)] : row.facts;
       if(el.hasAttribute('data-pax')) target = target.pax;
       target[el.dataset.field] = value;
+      if(['cash_on_tour_amount','cash_on_tour_currency'].indexOf(el.dataset.field) >= 0){
+        row.facts.cash_on_tour_confirmed = false;
+        card.querySelector('[data-field="cash_on_tour_confirmed"]').checked = false;
+      }
       if(['agent_id','voucher_ref','lead_pax','route_id','service_date'].indexOf(el.dataset.field) >= 0){
         row.duplicateAck = false;
         card.querySelector('[data-duplicate-ack]').checked = false;
@@ -176,7 +251,16 @@
       if(btn.hasAttribute('data-create-selected')){ createSelected(host,rows,config); return; }
       var card = btn.closest('[data-batch-row]'); if(!card) return;
       var index = Number(card.dataset.batchRow), row = rows[index];
-      if(row.status === 'created') return;
+      if(row.status === 'created' || row.status === 'uncertain') return;
+      if(btn.hasAttribute('data-suggest')){
+        var kind = btn.dataset.suggest, ti = Number(btn.dataset.suggestionTrip), at = Number(btn.dataset.suggestion);
+        var list = kind === 'route' ? row.original.trips[ti].route_suggestions : row.original[kind+'_suggestions'];
+        var candidate = list && list[at]; if(!candidate) return;
+        if(kind === 'agent') row.facts.agent_id = candidate.id;
+        else if(kind === 'hotel') row.facts.hotel_name = candidate.name;
+        else row.facts.trips[ti].route_id = candidate.id;
+        row.duplicateAck = false; refresh(); return;
+      }
       if(btn.hasAttribute('data-open')){ config.open(index); return; }
       if(btn.hasAttribute('data-add-passenger')){ row.facts.passengers.push({name:'',nationality:'',type:''}); refresh(); }
       if(btn.hasAttribute('data-remove-passenger')){ row.facts.passengers.splice(Number(btn.dataset.removePassenger),1); refresh(); }
@@ -271,5 +355,5 @@
       render(host,rows,config);
     }
   }
-  window.laBookingImportBatch = { createRows:createRows, render:render, payload:payload, toExtraction:toExtraction };
+  window.laBookingImportBatch = { createRows:createRows, render:render, payload:payload, toExtraction:toExtraction, validateReview:validateReview };
 })();

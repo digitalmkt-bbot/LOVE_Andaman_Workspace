@@ -47,6 +47,11 @@ try {
   });
   const rows = B.createRows([extracted('BATCH-1','First'),extracted('BATCH-2','Missing nationality'),extracted('BATCH-3','Third')],'a01');
   rows.forEach((r) => { r.facts.guide_english = true; r.facts.trips[0].zone = 'NoTransfer'; });
+  Object.assign(rows[0].facts, {cash_on_tour_amount:200,cash_on_tour_currency:'THB',
+    cash_on_tour_handling:'separate',cash_on_tour_note:'Luggage',cash_on_tour_confirmed:true,
+    large_luggage:1,small_luggage:1,backpacks:2,boat_restriction:'CAT 1 LOVE'});
+  // NoTransfer intentionally clears pickup on the server; this row has a normal transfer zone.
+  Object.assign(rows[0].facts.trips[0], {zone:'PK',pickup_time:'07:00',pickup_time_end:'07:10'});
   rows[1].facts.lead_nationality = '';
   const results = [];
   for (const row of rows) {
@@ -63,6 +68,15 @@ try {
   const found = await api('GET','/v1/bookings/'+encodeURIComponent(rows[0].key));
   assert.equal(found.status,200);
   assert.equal(found.body.id,results[0].body.id,'external ID can reconcile a lost create response');
+  assert.equal(found.body.cash_on_tour_amount,200);
+  assert.equal(found.body.cash_on_tour_currency,'THB');
+  assert.equal(found.body.cash_on_tour_handling,'separate');
+  assert.equal(found.body.large_luggage,1);
+  assert.equal(found.body.trips[0].pickup_time,'07:00',JSON.stringify(found.body.trips[0]));
+  assert.equal(found.body.trips[0].pickup_time_end,'07:10');
+  assert.match(found.body.notes,/small: 1, backpacks: 2/);
+  assert.match(found.body.notes,/CAT 1 LOVE/);
+  assert.equal(found.body.payment_state,'none','COT proposal never records a collected payment');
   const repeated = await api('POST','/v1/bookings',B.payload(rows[0]));
   assert.equal(repeated.status,409);
   assert.equal(repeated.body.code,'duplicate_external_id','same submission cannot create twice');

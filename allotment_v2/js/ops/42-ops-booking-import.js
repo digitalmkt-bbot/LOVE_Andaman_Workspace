@@ -185,6 +185,8 @@
     if(!dlg.querySelector('[data-reviewed="'+index+'"]').checked){ status('กรุณายืนยันว่าจะตรวจสอบข้อมูลก่อนเปิดฟอร์มจอง',true); return; }
     var row = state.rows[index];
     if(row.status === 'created') return;
+    try { window.laBookingImportBatch.validateReview(row); }
+    catch(e){ status(e.message,true); return; }
     var b = window.laBookingImportBatch.toExtraction(row);
     if(duplicate(b) && !confirm('Voucher นี้อาจมีการจองอยู่แล้ว ต้องการเปิดฟอร์มจองใหม่ต่อหรือไม่?')) return;
     if((_bkV2.newBooking || _bkV2.editingId) && !confirm('ต้องการละทิ้งฟอร์มจองที่เปิดอยู่ และเปิดข้อมูลจาก AI แทนหรือไม่?')) return;
@@ -204,11 +206,17 @@
     // Never use Classic's name-based nationality or historical hotel/area guesses.
     d.leadNationality = '';
     d.notes = [b.notes, b.pickup_text ? 'Pickup from source: '+b.pickup_text : null].filter(Boolean).join('\n');
+    d.largeLuggage = b.luggage && b.luggage.large != null ? b.luggage.large : 0;
+    d.cashOnTour = b.cash_on_tour && b.cash_on_tour.amount > 0 ? {
+      amount:b.cash_on_tour.amount, currency:b.cash_on_tour.currency,
+      handling:row.facts.cash_on_tour_handling, note:b.cash_on_tour.reason || ''
+    } : null;
     d.trips = b.trips.map(function(t,i){
       var trip = bookingV2NewTrip();
       trip.routeId = t.route_id || ''; trip.date = t.date || '';
       trip.bookingMode = t.booking_mode || 'seat';
       trip.pax = Object.assign({}, t.pax);
+      trip.pickupTime = (t.pickup_time || '')+(t.pickup_time_end ? '-'+t.pickup_time_end : '');
       trip.charterBoatId = row.facts.trips[i].charter_boat_id || null;
       if(row.facts.trips[i].zone) trip.zone = row.facts.trips[i].zone;
       return trip;
