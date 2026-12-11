@@ -1360,3 +1360,10 @@ html[data-sb-theme="dark"] .sb-menu-search button{ background:rgba(255,255,255,.
 html[data-sb-pill="navy"] .sidebar .nav-item[data-citytour="1"].active .nav-tr-word{ color:#F6953F; font-weight:700; }
 html[data-sb-pill="cyan"] .sidebar .nav-item[data-citytour="1"].active .nav-tr-word,
 html:not([data-sb-pill]) .sidebar .nav-item[data-citytour="1"].active .nav-tr-word{ color:#A8380A; font-weight:700; }   /* darker orange: the light orange is unreadable on the cyan pill */
+
+/* ==== codever-below-sidebar ==== */
+/* The update notice owns the bottom-left space; neither the menu nor its account footer may overlap it. */
+body:has(#la-codever) .sidebar,
+body:has(#la-codever) #la-userbadge:not(.la-ub-inside){
+  bottom:calc(10px + env(safe-area-inset-bottom, 0px) + var(--la-codever-space, 120px)) !important;
+}

@@ -40,7 +40,7 @@ function boot() {
   }
   const FakeDate = class extends Date { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } };
 
-  const listeners = {}; const reloads = []; const banners = [];
+  const listeners = {}; const reloads = []; const banners = []; const cssVars = {}; const observers = [];
   class Storage {
     constructor() { this._m = new Map(); }
     getItem(k) { return this._m.has(k) ? this._m.get(k) : null; } setItem(k, v) { this._m.set(k, String(v)); } removeItem(k) { this._m.delete(k); }
@@ -52,7 +52,7 @@ function boot() {
   const createElement = () => { const button = el(); const d = el({ querySelector: () => button, button }); return d; };
   const document = {
     readyState: 'interactive', body: el({ appendChild: (c) => { if (c.id === 'la-codever') banners.push(c); return c; } }),
-    head: el(), documentElement: el(), hidden: false, activeElement: null,
+    head: el(), documentElement: el({ style: { setProperty: (k, v) => { cssVars[k] = v; } } }), hidden: false, activeElement: null,
     addEventListener: (t, fn) => { (listeners[t] = listeners[t] || []).push(fn); },
     removeEventListener() {}, createElement, createTextNode: () => el(),
     getElementById: (id) => (id === 'la-codever' ? banners[0] || null : null),
@@ -80,12 +80,16 @@ function boot() {
     location, navigator: { userAgent: 'node' }, alert() {}, confirm: () => true, prompt: () => null,
     addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
     LA_CONFIG: { opsBackend: 'http://api.test' },
+    ResizeObserver: class {
+      constructor(fn) { this.fn = fn; observers.push(this); }
+      observe(target) { this.target = target; }
+    },
   };
   ctx.window = ctx; ctx.self = ctx;
   vm.createContext(ctx);
   vm.runInContext(SRC, ctx);
   for (const fn of listeners.DOMContentLoaded || []) fn();
-  return { ctx, document, reloads, banners, advance };
+  return { ctx, document, reloads, banners, advance, cssVars, observers };
 }
 
 test('a new version shows the banner and never reloads by itself, hidden tab or not, form open or not', () => {
@@ -107,4 +111,17 @@ test('"โหลดเลย" reloads at once', () => {
   t.advance(61_000);
   t.banners[0].button.onclick();
   assert.equal(t.reloads.length, 1);
+});
+
+test('the bottom-left notice reserves space below the sidebar and follows its rendered height', () => {
+  const t = boot();
+  t.advance(61_000);
+  const banner = t.banners[0];
+  assert.match(banner.style.cssText, /left:14px/);
+  assert.doesNotMatch(banner.style.cssText, /translateX/);
+  const observer = t.observers.find((o) => o.target === banner);
+  assert.ok(observer, 'observe the notice for wrapping and font-size changes');
+  banner.getBoundingClientRect = () => ({ height: 112.5 });
+  observer.fn();
+  assert.equal(t.cssVars['--la-codever-space'], '123px', 'reserve the banner height plus a gap');
 });
