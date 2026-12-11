@@ -39,7 +39,7 @@
             cot.source_text ? 'COT from source: '+cot.source_text : null,
             luggage.source_text ? 'Luggage from source: '+luggage.source_text : null].filter(Boolean).join('\n'),
           passengers:others,
-          trips:b.trips.map(function(t){ return { route_id:t.route_id || '', service_date:t.date || '', zone:'',
+          trips:b.trips.map(function(t){ return { route_id:t.route_id || '', service_date:t.date || t.date_suggestion || '', zone:'',
             pickup_time:t.pickup_time || '', pickup_time_end:t.pickup_time_end || '',
             booking_mode:t.booking_mode || 'seat', charter_boat_id:'', pax:Object.assign({},t.pax) }; }),
         },
@@ -216,7 +216,9 @@
               +select('เรือเหมาลำ (ถ้ามี)','charter_boat_id',boatList(),t.charter_boat_id)
               +field('เวลารับเริ่ม','pickup_time',t.pickup_time,'time')
               +field('เวลารับสิ้นสุด','pickup_time_end',t.pickup_time_end,'time')+'</div>'
-              +((b.trips[ti] || {}).date_text ? '<p class="bkimp-batch-source">วันที่ในต้นฉบับ: '+esc(b.trips[ti].date_text)+(b.trips[ti].date_uncertain ? ' · อ่านไม่แน่ชัด กรุณายืนยันวันเดินทาง' : '')+'</p>' : '')
+              +((b.trips[ti] || {}).date_text ? '<p class="bkimp-batch-source" data-date-source>วันที่ในต้นฉบับ: '+esc(b.trips[ti].date_text)
+                +(b.trips[ti].date_suggestion ? ' · วันที่แนะนำ: '+esc(b.trips[ti].date_suggestion) : '')
+                +(b.trips[ti].date_uncertain ? ' · กรุณายืนยันวันเดินทางกับต้นฉบับก่อนบันทึก' : '')+'</p>' : '')
               +'<div class="bkimp-batch-pax">'+PAX.map(function(k){
                 var label = { ad_fr:'ผู้ใหญ่ต่างชาติ',ad_th:'ผู้ใหญ่ไทย',chd_fr:'เด็กต่างชาติ',chd_th:'เด็กไทย',inf_fr:'ทารกต่างชาติ',inf_th:'ทารกไทย',foc_fr:'FOC ต่างชาติ',foc_th:'FOC ไทย' }[k];
                 return field(label,k,t.pax[k] == null ? 0 : t.pax[k],'number',' data-pax min="0" step="1"');

@@ -70,7 +70,12 @@ Review provider retention/data-processing terms and set an OpenRouter budget bef
 ## Structured import facts (2026-12-11)
 
 - Extract explicit COT amount/currency/reason/source text, distinct luggage counts, special requests and boat
-  restrictions. Trips retain source date text/uncertainty and explicit pickup windows. Ambiguous dates stay blank.
+  restrictions. Trips retain source date text/uncertainty and explicit pickup windows.
+- Date-prefill follow-up: readable numeric `DD/MM/YY` travel dates receive a server-validated `date_suggestion`
+  under an explicit DMY/20YY review assumption (`12/11/26` suggests `2026-11-12`). Seed the editable travel-date
+  field from confirmed `date`, then this suggestion. Keep source text and uncertainty warnings visible.
+  Edits carry to both batch save and the normal form; rows remain unselected and no booking is created automatically.
+  Canonical uncertain `date` stays null. Missing/invalid/unreadable dates remain blank, never today or another trip.
 - The backend suggests catalogue programmes, scoped agents and existing hotel names. Suggestions require a click;
   only the existing unique exact programme-name/ID match is prefilled. No pickup area or boat is guessed.
 - Explicit approved aliases live in the admin-only `booking_import_aliases` config key (see backend README).

@@ -56,6 +56,30 @@ test('request sends edited facts, confirm intent and stable external ID, never A
   assert.equal(body.passengers[0].type, undefined);
 });
 
+test('source travel date suggestion prefills each trip and carries into the full form and save payload', () => {
+  const B = helpers(), original = extraction();
+  Object.assign(original.trips[0], { date_text:'12/11/26', date_uncertain:true, date_suggestion:'2026-11-12' });
+  original.trips.push({ ...original.trips[0], date_suggestion:null, date_text:null });
+  const row = B.createRows([original], 'agent')[0];
+  assert.equal(row.selected, false, 'prefilling never confirms or creates a booking');
+  assert.equal(row.facts.trips[0].service_date, '2026-11-12');
+  assert.equal(row.facts.trips[1].service_date, '', 'no fallback to today or another trip');
+  assert.equal(B.toExtraction(row).trips[0].date, '2026-11-12');
+  assert.equal(B.payload(row).trips[0].service_date, '2026-11-12');
+  row.facts.trips[0].service_date = '2026-12-11';
+  assert.equal(B.toExtraction(row).trips[0].date, '2026-12-11');
+  assert.equal(B.payload(row).trips[0].service_date, '2026-12-11');
+  assert.equal(original.trips[0].date, null);
+  assert.equal(original.trips[0].date_text, '12/11/26');
+  assert.equal(original.trips[0].date_uncertain, true);
+});
+
+test('a confirmed travel date takes priority over a review suggestion', () => {
+  const B = helpers(), original = extraction();
+  Object.assign(original.trips[0], { date:'2026-12-11', date_suggestion:'2026-11-12' });
+  assert.equal(B.createRows([original], null)[0].facts.trips[0].service_date, '2026-12-11');
+});
+
 test('invalid typed counts are not rounded or repaired before server validation', () => {
   const B = helpers(), row = B.createRows([extraction()], null)[0];
   row.facts.trips[0].pax.ad_th = '-2';

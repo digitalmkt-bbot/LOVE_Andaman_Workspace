@@ -48,7 +48,7 @@ try {
         hotel_suggestions:[{id:'Grand Mercure Khao Lak',name:'Grand Mercure Khao Lak',reason:'words',score:0.8}],
         passengers:[{name:'Exact Name',nationality:'TH',type:'AD'},{name:'Child Exact',nationality:null,type:'CHD'},{name:'Unknown Type',nationality:null,type:null}],
         trips:[{route_text:'Unknown route',route_id:null,date:null,booking_mode:'seat',adults:1,children:1,infants:0,foc:0,
-           date_text:'12/11/26',date_uncertain:true,pickup_time:'07:00',pickup_time_end:'07:10',
+           date_text:'12/11/26',date_uncertain:true,date_suggestion:'2026-11-12',pickup_time:'07:00',pickup_time_end:'07:10',
            route_suggestions:[{id:'r4',name:'Similan Islands by Catamaran',reason:'words',score:1}],
            pax:{ad_th:1,ad_fr:0,chd_th:0,chd_fr:1,inf_th:0,inf_fr:0,foc_th:0,foc_fr:0}}]
       }]};}};
@@ -154,6 +154,10 @@ try {
   });
   assert.deepEqual(placement, {beside:true,aligned:true}, 'programme suggestion sits beside its dropdown');
   assert.match(await page.locator('#bkimp-ai-results').innerText(), /12\/11\/26/);
+  assert.equal(await page.locator('[data-field="service_date"]').inputValue(), '2026-11-12', 'source date suggestion fills the actual date input');
+  assert.match(await page.locator('[data-date-source]').innerText(), /วันที่แนะนำ: 2026-11-12/);
+  assert.match(await page.locator('[data-date-source]').innerText(), /กรุณายืนยันวันเดินทาง/);
+  assert.equal(await page.locator('[data-select-row]').isChecked(), false, 'date prefilling never selects the booking for creation');
   await page.locator('[data-suggest="hotel"]').click();
   assert.equal(await page.locator('[data-field="hotel_name"]').inputValue(), 'Grand Mercure Khao Lak');
   await page.locator('[data-suggest="route"]').click();
@@ -192,7 +196,7 @@ try {
   assert.equal(draft.leadNationality, 'TH');
   assert.equal(draft.leadPhone, '+6600998877', 'inline edits carry into the full booking form');
   assert.equal(draft.trips[0].routeId, 'r4');
-  assert.equal(draft.trips[0].date, ''); // must not inherit "tomorrow"
+  assert.equal(draft.trips[0].date, '2026-11-12'); // source suggestion, never "tomorrow"
   assert.equal(draft.passengers[0].name, 'Child Exact');
   assert.equal(draft.passengers[0].nationality, '');
   assert.match(draft.notes, /Unknown Type/); // never silently lose unplaced names
