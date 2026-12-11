@@ -2040,7 +2040,7 @@
 .outcome-pill:hover{border-color:#bbb}
 </style>
 
-<script src="js/05-fleet.js?v=invsnow6-20261211"></script>
+<script src="js/05-fleet.js?v=invsnow7-20261211"></script>
 <!-- Assign Engine Modal -->
 <div class="modal-overlay" id="fl-modal-assign-eng">
   <div class="modal" style="max-width:420px">
@@ -2079,8 +2079,33 @@
 <script src="js/06-engine-assign.js?v=b31a9dd7"></script>
 
 <!-- Approve Memo Modal -->
-<div class="modal-overlay" id="fl-modal-approve">
-  <div class="modal" style="max-width:380px">
+<!-- §moSnow · popup อนุมัติ / ไม่อนุมัติ Memo · ดีไซน์ชุด Re-Confirm (กรมท่า #000F4C · ฟ้า #00BCDF) -->
+<style id="mo-snow-css">
+.mo-snow .modal{border-radius:18px;overflow:hidden;border:0;box-shadow:0 30px 80px -16px rgba(0,15,76,.6);font-family:Inter,"IBM Plex Sans Thai",system-ui,sans-serif;background:#fff}
+.mo-snow .modal-hd{background:#000F4C;padding:16px 20px;border-bottom:3px solid #00BCDF;gap:12px}
+.mo-snow .modal-title{color:#fff;font-size:17px;font-weight:800;letter-spacing:.02em}
+.mo-snow .modal-icon{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.mo-snow .modal-close{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:10px;width:32px;height:32px;font-size:18px}
+.mo-snow .modal-close:hover{background:rgba(255,255,255,.26)}
+.mo-snow .modal-body{padding:18px 20px 16px;background:#fff}
+.mo-snow .mo-sum{background:#EEF6FB !important;border:1px solid #CBE4F0;border-left:4px solid #00BCDF;border-radius:10px !important;padding:10px 12px !important;margin-bottom:14px !important;font-size:13px !important;color:#000F4C;display:flex;gap:10px;align-items:baseline}
+.mo-snow .mo-sum b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.mo-snow .mo-sum span{font-weight:800;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
+.mo-snow .form-label{font-size:12px;font-weight:700;color:#2F3850;margin-bottom:5px;display:block}
+.mo-snow input[type=text],.mo-snow input[type=date],.mo-snow select,.mo-snow textarea{height:40px;border:1.5px solid #B9C2D0;border-radius:10px;padding:0 12px;font-size:14px;color:#000F4C;background:#fff;font-family:inherit;box-sizing:border-box}
+.mo-snow textarea{height:auto;padding:10px 12px;line-height:1.5}
+.mo-snow input:focus,.mo-snow select:focus,.mo-snow textarea:focus{outline:0;border-color:#00BCDF;box-shadow:0 0 0 3px rgba(0,188,223,.22)}
+.mo-snow input::placeholder,.mo-snow textarea::placeholder{color:#8A91A3}
+.mo-snow .modal-footer{background:#F6F8FB;border-top:1px solid #DDE3EC;padding:14px 20px;gap:8px}
+.mo-snow .modal-footer .btn{height:40px;padding:0 18px;border-radius:999px;font-size:13.5px;font-weight:700;font-family:inherit}
+.mo-snow .modal-footer .btn-ghost{background:#fff;border:1.5px solid #B9C2D0;color:#000F4C}
+.mo-snow .modal-footer .btn-ghost.mo-rej{border-color:#D98A8A !important;color:#A32D2D !important}
+.mo-snow .modal-footer .btn-ghost.mo-rej:hover{background:#FCEBEB}
+.mo-snow .modal-footer .btn-primary.mo-ok{background:#0C8A5B !important;border-color:#0C8A5B !important;color:#fff}
+.mo-snow .mo-note{font-size:12px !important;color:#5B6378 !important}
+</style>
+<div class="modal-overlay mo-snow" id="fl-modal-approve">
+  <div class="modal" style="max-width:460px">
     <div class="modal-hd">
       <div class="modal-icon" style="background:var(--green)">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
@@ -2089,6 +2114,7 @@
       <button class="modal-close" onclick="closeModal('fl-modal-approve')">×</button>
     </div>
     <div class="modal-body">
+      <div class="mo-sum"><b id="approve-memo-no"></b><span id="approve-memo-amt"></span></div>
       <div class="form-row"><label class="form-label">อนุมัติโดย *</label>
         <input type="text" id="approve-by" style="width:100%" placeholder="ชื่อผู้อนุมัติ เช่น นาย อานนท์ ปินไชย">
       </div>
@@ -2108,15 +2134,15 @@
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('fl-modal-approve')">ยกเลิก</button>
-      <button class="btn btn-ghost" style="border-color:#E4A0A0;color:#A32D2D;margin-right:auto;order:-1" onclick="var i=_approveMemoId;closeModal('fl-modal-approve');flOpenRejectMemo(i)">✕ ไม่อนุมัติ</button>
-      <button class="btn btn-primary" style="background:var(--green);border-color:var(--green)" onclick="flSaveApprove()">✓ ยืนยันอนุมัติ</button>
+      <button class="btn btn-ghost mo-rej" style="border-color:#E4A0A0;color:#A32D2D;margin-right:auto;order:-1" onclick="var i=_approveMemoId;closeModal('fl-modal-approve');flOpenRejectMemo(i)">✕ ไม่อนุมัติ</button>
+      <button class="btn btn-primary mo-ok" style="background:var(--green);border-color:var(--green)" onclick="flSaveApprove()">✓ ยืนยันอนุมัติ</button>
     </div>
   </div>
 </div>
 
 <!-- §moReject · ไม่อนุมัติ Memo พร้อมเหตุผล -->
-<div class="modal-overlay" id="fl-modal-reject">
-  <div class="modal" style="max-width:420px">
+<div class="modal-overlay mo-snow" id="fl-modal-reject">
+  <div class="modal" style="max-width:460px">
     <div class="modal-hd">
       <div class="modal-icon" style="background:#A32D2D">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -2125,7 +2151,7 @@
       <button class="modal-close" onclick="closeModal('fl-modal-reject')">×</button>
     </div>
     <div class="modal-body">
-      <div style="background:#FBFAF7;border-radius:8px;padding:8px 10px;margin-bottom:12px;font-size:12px;display:flex;gap:8px;align-items:baseline"><b id="reject-memo-no" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><span id="reject-memo-amt" style="font-family:'DM Mono',monospace;font-weight:700;color:#A32D2D;white-space:nowrap"></span></div>
+      <div class="mo-sum" style="background:#FBFAF7;border-radius:8px;padding:8px 10px;margin-bottom:12px;font-size:12px;display:flex;gap:8px;align-items:baseline"><b id="reject-memo-no" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><span id="reject-memo-amt" style="font-family:'DM Mono',monospace;font-weight:700;color:#A32D2D;white-space:nowrap"></span></div>
       <div class="form-row"><label class="form-label">เหตุผลที่ไม่อนุมัติ *</label>
         <div id="reject-quick" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px"></div>
         <textarea id="reject-reason" rows="3" style="width:100%;resize:vertical" placeholder="เช่น ราคาสูงเกินไป ขอใบเสนอราคาเทียบอีกเจ้า"></textarea>
@@ -2133,7 +2159,7 @@
       <div class="form-row"><label class="form-label">ไม่อนุมัติโดย *</label>
         <input type="text" id="reject-by" style="width:100%" placeholder="ชื่อผู้ไม่อนุมัติ">
       </div>
-      <div style="font-size:10.5px;color:#8A8880;line-height:1.5">ใบนี้จะปิดเป็น "ไม่อนุมัติ" และย้ายไปแท็บ Archive · เหตุผลขึ้นในตาราง ใบรายละเอียด และบันทึกงานซ่อม · ถ้าจะขอใหม่ให้ทำ Memo ใบใหม่</div>
+      <div class="mo-note" style="font-size:10.5px;color:#8A8880;line-height:1.5">ใบนี้จะปิดเป็น "ไม่อนุมัติ" และย้ายไปแท็บ Archive · เหตุผลขึ้นในตาราง ใบรายละเอียด และบันทึกงานซ่อม · ถ้าจะขอใหม่ให้ทำ Memo ใบใหม่</div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('fl-modal-reject')">กลับ</button>

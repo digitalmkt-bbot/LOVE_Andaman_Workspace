@@ -25592,6 +25592,10 @@ function flOpenApproveModal(id){
   document.getElementById('approve-by').value='';
   document.getElementById('approve-date').value=TODAY_STR;
   document.getElementById('approve-note').value='';
+  /* §moSnow · บอกว่ากำลังอนุมัติใบไหน ยอดเท่าไร (แบบเดียวกับ popup ไม่อนุมัติ) */
+  try{ const _m=(FL_MEMOS||[]).find(x=>x.id===id), _n=document.getElementById('approve-memo-no'), _a=document.getElementById('approve-memo-amt');
+    if(_n) _n.textContent=_m?((_m.no||'')+' · '+(_m.title||'')):''; if(_a) _a.textContent=_m?('฿'+(_m.amount||0).toLocaleString(undefined,{maximumFractionDigits:2})):'';
+    if(_n&&_n.parentNode) _n.parentNode.style.display=_m?'':'none'; }catch(_){}
   openModal('fl-modal-approve');
 }
 function flSaveApprove(){
