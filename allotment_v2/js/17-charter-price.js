@@ -45,12 +45,30 @@ function chpBoat(pl){
   var id = _chp.boatId || (pl && pl.boatId) || '';
   return (id && typeof getBoat === 'function') ? (getBoat(id) || null) : null;
 }
-/* เรือที่เลือกได้ · ท่าเดียวกับโปรแกรมขึ้นก่อน · เรือที่เลิกใช้ไม่ขึ้น */
+/* §chpBoatAt (2026-12-11) · owner: "จะกรองตามเรือที่อยู่ที่ท่าเรือไหม และดึงตามเรือที่วาง ที่ถูกเซ็ตไว้ด้วยไหม"
+   เรือที่เลือกได้ = ลำที่ "วันเดินทาง" อยู่ท่าเดียวกับโปรแกรม (getBoatCurrentPier: ใบย้ายท่า / สถานะ / ท่าประจำ) · ลำที่อยู่อู่ไม่ขึ้น
+   _chp.allPier = ดูเรือทุกท่า · เรือที่เลิกใช้ไม่ขึ้น · แผนที่ยังไม่ผูกเส้นทาง (ไม่รู้ท่า) = ขึ้นทุกลำ */
+function chpBoatPier(b){ return (typeof getBoatCurrentPier === 'function') ? getBoatCurrentPier(b, _chp.date || chpToday()) : (b.pier || ''); }
+/* §chpBoatAt · ทริปที่ลำนี้ถูกวางไว้แล้วในวันเดินทาง (หน้า Boats running) · null = ยังว่าง */
+function chpBoatTrip(b){
+  var T = (typeof TRIPS !== 'undefined' && TRIPS) ? TRIPS[_chp.date || chpToday()] : null, t = (T && b) ? T[b.id] : null;
+  if(!t || !t.route) return null;
+  var r = (typeof getRoute === 'function') ? getRoute(t.route) : null;
+  return { route: t.route, name: (r && r.name) || t.route, charter: t.type === 'charter' };
+}
 function chpBoats(pl){
-  var pier = pl ? ctPlanPier(pl) : null;
+  var pier = pl ? ctPlanPier(pl) : null, st = { pier: pier || '', shop: 0, other: 0 };
   var L = (typeof BOATS !== 'undefined' ? BOATS : []).filter(function(b){ return b && b.id && b.active !== false && !b.retired && +b.cap > 0; });
-  return L.slice().sort(function(a, b){
-    var pa = (pier && a.pier === pier) ? 0 : 1, pb = (pier && b.pier === pier) ? 0 : 1;
+  L = L.filter(function(b){
+    if(b.id === _chp.boatId) return true;                 /* ลำที่เลือกอยู่ไม่หายจากรายการ */
+    var at = chpBoatPier(b);
+    if(at === 'shop'){ st.shop++; return false; }
+    if(pier && at !== pier){ st.other++; return !!_chp.allPier; }
+    return true;
+  });
+  chpBoats.st = st;
+  return L.sort(function(a, b){
+    var pa = (pier && chpBoatPier(a) === pier) ? 0 : 1, pb = (pier && chpBoatPier(b) === pier) ? 0 : 1;
     return (pa - pb) || String(a.name || '').localeCompare(String(b.name || ''));
   });
 }
@@ -72,6 +90,13 @@ function chpOwn(pl){
    รายการในช่องเลือกเป็นสามชั้น: ประเภทเรือ (หัวกลุ่ม) → จำนวนเครื่องยนต์ (หัวย่อย) → ลำ (เยื้องเข้า)
    <select> ซ้อน optgroup ไม่ได้ · หัวย่อยจึงเป็น option ที่กดไม่ได้ และชื่อลำเยื้องด้วยช่องว่างแบบไม่ตัดคำ
    กลุ่มที่ไม่มีเรือไม่ขึ้น */
+/* ป้ายท้ายชื่อเรือในรายการ · วางทริปแล้ววันนั้น / อยู่ท่าอื่น */
+function chpBoatTag(b, pier){
+  var t = chpBoatTrip(b), at = chpBoatPier(b), x = '';
+  if(pier && at && at !== pier) x += ' · อยู่' + (at === 'shop' ? 'อู่' : 'ท่า ' + chpE(ctPierName(at)));
+  if(t) x += ' · ' + (t.charter ? 'ติด Charter' : 'วางแล้ว') + ': ' + chpE(t.name);
+  return x;
+}
 function chpBoatType(b){ var t = String((b && b.type) || '').toLowerCase(); return /cat/.test(t) ? 'cat' : (/speed/.test(t) ? 'sp' : 'oth'); }
 function chpBoatGroups(pl, own){
   var G = [{ k:'cat', label:'Catamaran', engs:[] }, { k:'sp', label:'Speedboat', engs:[] }, { k:'oth', label:'ประเภทอื่น', engs:[] }];
@@ -185,7 +210,7 @@ function chpCompute(){
 
 /* ── คำสั่งจากหน้าจอ ───────────────────────────────────────────────────────────────────────── */
 function chpSet(k, v){
-  if(k === 'pid'){ _chp.pid = v; _chp.boatId = ''; _chp.own = ''; _chp.off = {}; _chp.fuel = ''; chpSeed(true); }
+  if(k === 'pid'){ _chp.popen = false; _chp.pid = v; _chp.boatId = ''; _chp.own = ''; _chp.off = {}; _chp.fuel = ''; chpSeed(true); }
   else if(k === 'own'){ if(v !== chpOwn(chpPlan())) _chp.boatId = ''; _chp.own = v; }   /* §chpBoatPick · เปลี่ยนแท็บ = เลือกเรือใหม่ */
   else if(k === 'adFR' || k === 'chFR' || k === 'adTH' || k === 'chTH'){ _chp[k] = Math.max(0, Math.min(999, Math.round(+v || 0))); _chp.touched = true; }
   else if(k === 'target'){ _chp.target = Math.max(0, Math.min(95, +v || 0)); _chp.mode = 'pct'; }
@@ -199,6 +224,7 @@ function chpSet(k, v){
 function chpStep(k, d){ chpSet(k, (+_chp[k] || 0) + d); }
 function chpAddon(id, on){ _chp.off[id] = on ? 0 : 1; chpRender(); }
 function chpPier(k){ _chp.pier = k || ''; _chp.pid = ''; _chp.boatId = ''; _chp.own = ''; _chp.off = {}; _chp.fuel = ''; chpSeed(true); chpRender(); }
+function chpMenu(on){ _chp.popen = (on == null) ? !_chp.popen : !!on; chpRender(); }
 function chpTab(t){ _chp.mtab = t; chpRender(); var m = document.querySelector('.main'); if(m) m.scrollTop = 0; }
 /* ค่าตั้งต้นของจำนวนคน · จากแผนที่เลือก (คนที่แผนคาดไว้ สัดส่วนไทย/เด็กของแผน) · ไม่ทับเลขที่ผู้ใช้กรอกเอง */
 function chpSeed(force){
@@ -269,6 +295,24 @@ function chpCSS(){
     + H + '.chp-own button{height:36px;border:0;background:transparent;font:600 13.5px inherit;font-family:inherit;color:#27344F;cursor:pointer}'
     + H + '.chp-own button.on{background:#000F4C;color:#fff}'
     + H + '.chp-sel option.chp-oh{font-weight:700;color:#00546A}'
+    + H + '.chp-at{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:12px;color:#5B6780;line-height:1.35}'
+    + H + '.chp-at b{color:#000F4C}'
+    + H + '.chp-at button{flex:none;border:1px solid #B4BFD0;background:#fff;border-radius:999px;height:26px;padding:0 10px;font:600 12px inherit;font-family:inherit;color:#00546A;cursor:pointer}'
+    + H + '.chp-pk{position:relative}'
+    + H + '.chp-pkb{width:100%;min-height:42px;display:flex;align-items:center;gap:9px;border:1px solid #B4BFD0;border-left:5px solid var(--pc);border-radius:9px;padding:5px 11px 5px 9px;background:#fff;font:600 14px inherit;font-family:inherit;color:#000F4C;cursor:pointer;text-align:left}'
+    + H + '.chp-pk.open .chp-pkb{border-color:#00BCDF;border-left-color:var(--pc);box-shadow:0 0 0 3px rgba(0,188,223,.18)}'
+    + H + '.chp-pk .dot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--pc);box-shadow:0 0 0 1px rgba(0,15,76,.18)}'
+    + H + '.chp-pk .nm{flex:1;min-width:0;line-height:1.3}'
+    + H + '.chp-pk .pr{flex:none;font-size:11px;font-weight:700;color:var(--qc);border:1px solid var(--qc);border-radius:999px;padding:1px 8px;white-space:nowrap}'
+    + H + '.chp-pk .car{flex:none;color:#5B6780;font-size:11px}'
+    + H + '.chp-pkbg{position:fixed;inset:0;z-index:40}'
+    + H + '.chp-pkm{position:absolute;z-index:41;left:0;right:0;top:calc(100% + 4px);max-height:min(430px,60vh);overflow:auto;background:#fff;border:1px solid #B4BFD0;border-radius:11px;box-shadow:0 14px 34px rgba(0,15,76,.18);padding:4px 0 6px}'
+    + H + '.chp-pkh{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:7px 12px 6px;background:#F6F8FB;border-left:5px solid var(--qc);border-bottom:1px solid #E3E8F0;font-size:12px;color:#5B6780;letter-spacing:.04em}'
+    + H + '.chp-pkh b{color:var(--qc);font-size:12.5px;text-transform:uppercase}'
+    + H + '.chp-pki{width:100%;display:flex;align-items:center;gap:9px;border:0;background:#fff;padding:8px 12px 8px 17px;font:500 13.5px inherit;font-family:inherit;color:#18233D;cursor:pointer;text-align:left}'
+    + H + '.chp-pki:hover{background:#F1F6FB}'
+    + H + '.chp-pki.on{background:color-mix(in srgb,var(--pc) 13%,#fff);font-weight:700;color:#000F4C}'
+    + H + '.chp-pki .ck{flex:none;color:#000F4C;font-weight:700}'
     + H + '.chp-sub{font-size:12.5px;color:#4D5A73;margin-top:5px;display:flex;justify-content:space-between;gap:8px}'
     + H + '.chp-cap{height:7px;border-radius:9px;background:#E6EAF0;margin-top:7px;overflow:hidden}'
     + H + '.chp-cap i{display:block;height:100%;background:#00BCDF;border-radius:9px}'
@@ -370,10 +414,30 @@ function chpInputsHtml(X, full){
   var over = px.n > X.cap, pct = Math.min(100, X.cap ? Math.round(px.n / X.cap * 100) : 0);
   var h = '<div class="chp-card chp-inp">';
   h += '<div class="chp-sec">1 · โปรแกรมและเรือ</div>';
-  h += '<div class="chp-fld"><div class="chp-lb">โปรแกรม</div><select id="chp-pid" class="chp-sel" onchange="chpSet(\'pid\',this.value)">'
-    + P.map(function(p){ return '<option value="' + e(p.id) + '"' + (p.id === pl.id ? ' selected' : '') + '>' + e(p.name || p.id) + '</option>'; }).join('') + '</select></div>';
+  /* §chpProgPick (2026-12-11) · owner: "โปรแกรม แยกตาม ท่าเรือหน่อย และดึงสีแต่ล่ะโปรแกรมมาใช้ด้วย"
+     รายการเป็นกลุ่มตามท่า (ลำดับ PO_PIERS · ยังไม่ผูกเส้นทางอยู่ท้าย) · จุดสี = สีของโปรแกรม (ROUTES.color ผ่าน ctPlanCol)
+     ไม่ใช้ <select> เพราะ option ใส่สีไม่ได้บน macOS / iOS */
+  var ord = (typeof PO_PIERS !== 'undefined') ? PO_PIERS.map(function(p){ return p.k; }) : ['panwa','tublamu','ranong'];
+  var PG = [], pgBy = {};
+  P.forEach(function(p){ var k = ctPlanPier(p) || ''; if(!pgBy[k]){ pgBy[k] = { k:k, plans:[] }; PG.push(pgBy[k]); } pgBy[k].plans.push(p); });
+  PG.sort(function(a, b){ var ia = ord.indexOf(a.k), ib = ord.indexOf(b.k); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+  var plPier = ctPlanPier(pl) || '';
+  h += '<div class="chp-fld"><div class="chp-lb">โปรแกรม</div><div class="chp-pk' + (_chp.popen ? ' open' : '') + '" style="--pc:' + e(ctPlanCol(pl)) + '">'
+    + '<button type="button" id="chp-pid" class="chp-pkb" data-id="' + e(pl.id) + '" onclick="chpMenu()"><i class="dot"></i><span class="nm">' + e(pl.name || pl.id) + '</span>'
+    + '<span class="pr" style="--qc:' + ctPierCol(plPier) + '">' + e(ctPierName(plPier)) + '</span><span class="car">&#9662;</span></button>';
+  if(_chp.popen){
+    h += '<div class="chp-pkbg" onclick="chpMenu(false)"></div><div class="chp-pkm" id="chp-pkm">'
+      + PG.map(function(g){
+          return '<div class="chp-pkh" style="--qc:' + ctPierCol(g.k) + '"><b>' + e(ctPierName(g.k)) + '</b><span>' + g.plans.length + ' โปรแกรม</span></div>'
+            + g.plans.map(function(p){
+                return '<button type="button" class="chp-pki' + (p.id === pl.id ? ' on' : '') + '" data-id="' + e(p.id) + '" style="--pc:' + e(ctPlanCol(p)) + '" onclick="chpSet(\'pid\',this.getAttribute(\'data-id\'))"><i class="dot"></i><span class="nm">' + e(p.name || p.id) + '</span>'
+                  + (p.id === pl.id ? '<span class="ck">&#10003;</span>' : '') + '</button>';
+              }).join('');
+        }).join('') + '</div>';
+  }
+  h += '</div></div>';
   /* §chpBoatPick (2026-12-11) · owner: "เรือ ให้มีเลือกก่อน ว่า เรือ Love หรือเช่า แล้วพอขึ้น ก็แยกประเภทเรืออีกที Catamaran Speedboat 4 EN 3 EN" */
-  var own = chpOwn(pl), G = chpBoatGroups(pl, own);
+  var own = chpOwn(pl), G = chpBoatGroups(pl, own), BS = chpBoats.st || { pier:'', shop:0, other:0 };
   h += '<div class="chp-fld"><div class="chp-lb">เรือ</div>'
     + '<div class="chp-own"><button type="button" class="' + (own === 'love' ? 'on' : '') + '" onclick="chpSet(\'own\',\'love\')">เรือ Love</button>'
     + '<button type="button" class="' + (own === 'rent' ? 'on' : '') + '" onclick="chpSet(\'own\',\'rent\')">เรือเช่า</button></div>'
@@ -383,11 +447,14 @@ function chpInputsHtml(X, full){
         return '<optgroup label="' + e(g.label) + ' · ' + g.n + ' ลำ">' + g.engs.map(function(x){
           return '<option disabled class="chp-oh" value="">\u00A0\u00A0' + x.label + ' · ' + x.boats.length + ' ลำ</option>'
             + x.boats.map(function(b){
-                return '<option value="' + e(b.id) + '"' + (_chp.boatId === b.id ? ' selected' : '') + '>\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0' + e(b.name) + ' · จุ ' + (+b.cap) + '</option>';
+                return '<option value="' + e(b.id) + '"' + (_chp.boatId === b.id ? ' selected' : '') + '>\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0' + e(b.name) + ' · จุ ' + (+b.cap) + chpBoatTag(b, BS.pier) + '</option>';
               }).join('');
         }).join('') + '</optgroup>';
       }).join('') + '</select>'
-    + (G.length ? '' : '<div class="chp-sub"><span>' + (own === 'rent' ? 'ยังไม่มีเรือเช่าในระบบ' : 'ไม่มีเรือให้เลือก') + '</span></div>');
+    + (G.length ? '' : '<div class="chp-sub"><span>' + (own === 'rent' ? 'ไม่มีเรือเช่า' : 'ไม่มีเรือ Love') + (BS.pier && !_chp.allPier ? 'ที่ท่า ' + e(ctPierName(BS.pier)) + ' ในวันนี้' : 'ให้เลือก') + '</span></div>');
+  if(BS.pier) h += '<div class="chp-at"><span>' + (_chp.allPier ? 'แสดงเรือทุกท่า' : 'เฉพาะเรือที่อยู่ท่า <b>' + e(ctPierName(BS.pier)) + '</b> วันที่ ' + e(chpDateTH(_chp.date)))
+    + (BS.shop ? ' · อยู่อู่ ' + BS.shop + ' ลำ ไม่แสดง' : '') + '</span>'
+    + ((BS.other || _chp.allPier) ? '<button type="button" id="chp-allpier" onclick="chpSet(\'allPier\',' + (_chp.allPier ? 'false' : 'true') + ')">' + (_chp.allPier ? 'เฉพาะท่านี้' : 'ดูทุกท่า (+' + BS.other + ')') + '</button>' : '') + '</div>';
   h += '<div class="chp-cap' + (over ? ' over' : '') + '"><i style="width:' + pct + '%"></i></div>';
   h += '<div class="chp-sub"><span>ใช้ที่นั่ง ' + px.n + ' / ' + X.cap + (boat ? ' · ' + (rent ? 'เรือเช่า' : 'เรือบริษัท') + ' · ' + (X.ctx.eng === '4EN' ? '4' : '3') + ' เครื่อง' : '') + '</span>'
     + '<span>' + (over ? '<b style="color:#C8322B">เกิน ' + (px.n - X.cap) + '</b>' : 'เหลือ ' + (X.cap - px.n)) + '</span></div></div>';
@@ -415,6 +482,12 @@ function chpInputsHtml(X, full){
 function chpNotesHtml(X, full){
   var W = [], px = X.px;
   if(px.n > X.cap) W.push(['w3', '✕', '<b>เกินความจุเรือ ' + (px.n - X.cap) + ' คน</b> · ' + (X.boat ? chpE(X.boat.name) + ' ' : 'แผนนี้') + 'จุ ' + X.cap + ' คน ต้องเปลี่ยนเรือหรือแบ่งเป็น 2 ลำ']);
+  if(X.boat){
+    var bt = chpBoatTrip(X.boat), bp = chpBoatPier(X.boat), pp = ctPlanPier(X.pl);
+    if(bt) W.push(['w1', '⚠︎', '<b>' + chpE(X.boat.name) + ' ถูกวางทริปไว้แล้ว</b>ในวันที่ ' + chpE(chpDateTH(_chp.date)) + ' · ' + (bt.charter ? 'Charter ' : '') + chpE(bt.name) + ' · เช็กกับ Operation ก่อนยืนยันลูกค้า']);
+    if(bp === 'shop') W.push(['w3', '✕', '<b>' + chpE(X.boat.name) + ' อยู่อู่</b>ในวันที่ ' + chpE(chpDateTH(_chp.date)) + ' ยังใช้ไม่ได้']);
+    else if(pp && bp && bp !== pp) W.push(['w1', '⚠︎', '<b>' + chpE(X.boat.name) + ' อยู่ท่า ' + chpE(ctPierName(bp)) + '</b>ในวันนั้น ไม่ใช่ท่า ' + chpE(ctPierName(pp)) + ' ของโปรแกรม']);
+  }
   if(X.step) W.push(['w2', 'ⓘ', 'ถ้าลูกค้าเพิ่มเป็น <b>' + X.step.n + ' คน</b> ต้องเพิ่ม ' + chpE(X.step.lines.join(', ')) + (full ? ' (+' + chpN(X.step.add) + ' ฿)' : '') + ' ราคาจะขยับ']);
   if(full){
     var rent = X.C.rent;
@@ -494,6 +567,11 @@ function chpDraw(){
   if(!_chp.date) _chp.date = chpToday();
   if(!full && _chp.mtab === 'cost') _chp.mtab = 'price';
   chpSeed(false);
+  /* §chpBoatAt · วันเดินทางที่อยู่นอกช่วงที่โหลดไว้: ขอเรือที่วางของเดือนนั้นจาก server แล้ววาดใหม่ (ขอเดือนละครั้ง) */
+  try{
+    var D = window.laOps && window.laOps.deployments, pr = (D && typeof D.ensureDays === 'function') ? D.ensureDays([_chp.date]) : null;
+    if(pr && typeof pr.then === 'function') pr.then(function(){ var v = document.getElementById('view-charterprice'); if(v && v.classList.contains('active')) chpDraw(); });
+  }catch(_){ }
   var ord = (typeof PO_PIERS !== 'undefined') ? PO_PIERS.map(function(p){ return p.k; }) : ['panwa','tublamu','ranong'];
   var pill = function(k, t){ return '<button type="button" class="chp-pill' + (_chp.pier === k ? ' on' : '') + '" onclick="chpPier(\'' + k + '\')">' + chpE(t) + '</button>'; };
   var h = '<div class="chp m-' + _chp.mtab + '">';

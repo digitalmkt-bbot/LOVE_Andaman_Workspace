@@ -20,7 +20,9 @@ const R = await page.evaluate(async () => {
   const W = ms => new Promise(z => setTimeout(z, ms));
   const lg = document.getElementById('la-login'); if (lg) lg.remove();
   const p0 = ctBlankPlan('Charter test'); p0.pax = 30; p0.paxTH = 8; p0.chPct = 10; p0.cap = 38; p0.fuel = 40;
-  ctPlansSave([p0]);
+  const rt = ROUTES.filter(r => r.pier && r.color)[0];
+  const p1 = ctBlankPlan('Charter pier test'); p1.famId = rt.id; p1.pax = 20; p1.cap = 38; p1.fuel = 40;
+  ctPlansSave([p0, p1]);
   const boat = BOATS.filter(b => !b.retired && +b.cap > 0)[0];
   const all = ctRentAll(); all[boat.id] = Object.assign(ctRentBlank(), { amt: 450000, days: 30 }); ctRentAllSave(all);
   const own = BOATS.filter(b => !b.retired && +b.cap > 0 && b.id !== boat.id)[0];
@@ -71,6 +73,33 @@ const R = await page.evaluate(async () => {
     love: love.map(g => g.l), loveHasRent: love.some(g => g.ids.includes(boat.id)), rentIds: rentG.flatMap(g => g.ids), rentBoat: boat.id,
     tabs: document.querySelectorAll('#chp-host .chp-own button').length, on: (document.querySelector('#chp-host .chp-own button.on') || {}).innerText };
   chpSet('boatId', boat.id); chpSet('own', 'love'); out.pick.cleared = _chp.boatId === '';
+  // 5c · §chpBoatAt · boats at the programme's pier on the travel date, placed boats marked
+  chpSet('pid', p1.id); chpSet('boatId', ''); chpSet('allPier', false); await W(30);
+  const day = _chp.date, usable = BOATS.filter(b => b && b.id && b.active !== false && !b.retired && +b.cap > 0);
+  const want = usable.filter(b => getBoatCurrentPier(b, day) === rt.pier).map(b => b.id).sort();
+  const listed = () => { const ids = []; ['love', 'rent'].forEach(o => { chpSet('own', o); document.querySelectorAll('#chp-boat option').forEach(x => { if (x.value) ids.push(x.value); }); }); return ids.sort(); };
+  const got = listed();
+  const hasBtn = !!document.getElementById('chp-allpier');
+  chpSet('allPier', true); const gotAll = listed(); chpSet('allPier', false);
+  const wantAll = usable.filter(b => getBoatCurrentPier(b, day) !== 'shop').map(b => b.id).sort();
+  const pb = getBoat(want[0]); const keepT = (TRIPS[day] || {})[pb.id];
+  (TRIPS[day] = TRIPS[day] || {})[pb.id] = { route: rt.id, type: 'normal', booked: 0 };
+  chpSet('own', chpIsRent(pb, p1) ? 'rent' : 'love'); await W(30);
+  const optTxt = [...document.querySelectorAll('#chp-boat option')].filter(x => x.value === pb.id)[0].textContent;
+  chpSet('boatId', pb.id); await W(30);
+  const warned = /ถูกวางทริปไว้แล้ว/.test(document.getElementById('chp-host').innerText);
+  if (keepT) TRIPS[day][pb.id] = keepT; else delete TRIPS[day][pb.id];
+  chpSet('boatId', '');
+  out.at = { pier: rt.pier, want: want.length, same: JSON.stringify(got) === JSON.stringify(want), all: JSON.stringify(gotAll) === JSON.stringify(wantAll), more: wantAll.length - want.length, hasBtn, optTxt, warned, note: (document.querySelector('#chp-host .chp-at') || {}).innerText };
+  // 5d · §chpProgPick · programmes grouped by pier, programme colour on each row
+  chpMenu(true); await W(30);
+  const hex = c => { const m = String(c).match(/\d+/g); return m ? '#' + m.slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join('') : ''; };
+  const it = document.querySelector('#chp-pkm .chp-pki[data-id="' + p1.id + '"]');
+  out.prog = { heads: [...document.querySelectorAll('#chp-pkm .chp-pkh b')].map(x => x.textContent), items: document.querySelectorAll('#chp-pkm .chp-pki').length,
+    dot: it ? hex(getComputedStyle(it.querySelector('.dot')).backgroundColor) : '', col: String(rt.color).toLowerCase(), pierName: ctPierName(rt.pier),
+    btnDot: hex(getComputedStyle(document.querySelector('#chp-pid .dot')).backgroundColor) };
+  document.querySelector('#chp-pkm .chp-pki[data-id="' + p0.id + '"]').click(); await W(30);
+  out.prog.picked = _chp.pid === p0.id && !document.getElementById('chp-pkm') && document.getElementById('chp-pid').getAttribute('data-id') === p0.id;
   // 6 · views
   chpSet('view', ''); await W(30);
   const txtFull = document.getElementById('chp-host').innerText;
@@ -101,6 +130,12 @@ else fail('5 ' + JSON.stringify({ rent: R.rent, own: R.ownRent, over: R.over }))
 const pk = R.pick;
 if (pk.tabs === 2 && /เช่า/.test(pk.on) && !pk.loveHasRent && pk.rentIds.length === 1 && pk.rentIds[0] === pk.rentBoat && pk.love.length >= 1 && pk.love.every(l => /^(Catamaran|Speedboat|ประเภทอื่น) · \d+ ลำ$/.test(l)) && pk.subs.length >= 2 && pk.subs.every(t => /^[34] EN · \d+ ลำ$/.test(t)) && pk.order && pk.cleared) ok('5b เลือก เรือ Love / เรือเช่า ก่อน · รายการแยกชั้น ' + pk.love.join(' | ') + ' → ' + pk.subs.join(', '));
 else fail('5b ' + JSON.stringify(pk));
+const at = R.at;
+if (at.want >= 1 && at.same && at.all && (at.more > 0) === at.hasBtn && /วางแล้ว/.test(at.optTxt) && at.warned && /เฉพาะเรือที่อยู่ท่า/.test(at.note)) ok('5c เรือในรายการ = ลำที่อยู่ท่า ' + at.pier + ' ในวันเดินทาง (' + at.want + ' ลำ, ทุกท่า +' + at.more + ') · ลำที่วางทริปแล้วมีป้ายและคำเตือน');
+else fail('5c ' + JSON.stringify(at));
+const pg = R.prog;
+if (pg.heads.length === 2 && pg.heads[0] === pg.pierName && pg.items === 2 && pg.dot === pg.col && pg.btnDot === pg.col && pg.picked) ok('5d โปรแกรมแยกตามท่า (' + pg.heads.join(' | ') + ') · จุดสีตรงกับสีโปรแกรม ' + pg.col + ' · กดเลือกแล้วเปลี่ยนแผน');
+else fail('5d ' + JSON.stringify(pg));
 if (R.views.fullCost && !R.views.salesCost && R.views.salesPrice) ok('6 มุมมอง Sales ไม่มีต้นทุนแยกก้อน / ราคาคุ้มทุน · ยังมีราคาขั้นต่ำและราคาแนะนำ');
 else fail('6 ' + JSON.stringify(R.views));
 if (R.untouched && /ราคาเหมาลำ: [\d,]+ บาท/.test(R.line)) ok('7 แผนต้นทุนที่บันทึกไว้ไม่ถูกแก้ · ข้อความสำหรับ LINE มีราคา');
