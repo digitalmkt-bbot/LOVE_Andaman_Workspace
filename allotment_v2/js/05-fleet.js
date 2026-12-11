@@ -31498,8 +31498,8 @@ function faBoatDetail(o){
     +'<div class="fa-tile" style="flex:1"><div class="fa-kick">GT · LOA</div><b>'+(b.gt||'—')+'</b><i>ตันกรอส'+(b.loa?(' · ยาว '+b.loa+' m'):'')+'</i></div>'
     +'<div class="fa-tile" style="flex:1"><div class="fa-kick">Documents</div><b style="color:'+(o.dExp||o.dW30?'#A32D2D':'#0F1B3D')+'">'+o.docs.length+'</b><i>หมด '+o.dExp+' · ≤30 วัน '+o.dW30+' · ≤90 วัน '+o.dW90+'</i></div></div>';
   var engs=o.engs.slice().sort(function(a,z){ return flPosRank(a.pos)-flPosRank(z.pos); });
-  var engRows='<div class="fa-sec fa-kick" style="border-top:0"><i style="width:7px;height:7px;border-radius:4px;background:'+(br?faBrandC(br):'#8A8F9C')+';margin-right:6px"></i>Engines · ติดตั้งอยู่<span style="margin-left:auto;letter-spacing:0;text-transform:none"><button type="button" class="fa-btn" style="height:26px;font-size:11.5px" onclick="flOpenAssignEngModal(\''+b.id+'\',null)">+ ติดเครื่อง</button></span></div>'
-    +(engs.length?engs.map(function(e){ return faRow(faPart('eng',e),null,'faJump_eng'); }).join(''):'<div style="padding:14px 18px;color:#8A8F9C;font-size:12px">ยังไม่มีเครื่องติดตั้ง</div>');
+  var engRows='<div class="fa-sec fa-kick" style="border-top:0"><i style="width:7px;height:7px;border-radius:4px;background:'+(br?faBrandC(br):'#8A8F9C')+';margin-right:6px"></i>Engines · Gearboxes · Propellers · ติดตั้งอยู่<span style="margin-left:auto;letter-spacing:0;text-transform:none"><button type="button" class="fa-btn" style="height:26px;font-size:11.5px" onclick="flOpenAssignEngModal(\''+b.id+'\',null)">+ ติดเครื่อง</button></span></div>'
+    +(engs.length?faBoatDrive3(b,engs):'<div style="padding:14px 18px;color:#8A8F9C;font-size:12px">ยังไม่มีเครื่องติดตั้ง</div>');
   var KV=function(k,v,mono){ return '<div class="fa-kv"><span>'+k+'</span><b'+(mono?' class="mono"':'')+'>'+(v==null||v===''?'—':v)+'</b></div>'; };
   var pos=engs.map(function(e){ return faPosOf(e.pos)||e.pos; }).filter(Boolean).join(' / ');
   var info='<div class="fa-dgrid" style="border-top:1px solid #ECEBE6"><div class="fa-dl"><div class="fa-sec fa-kick" style="border-top:0">Registration</div>'
@@ -31511,6 +31511,53 @@ function faBoatDetail(o){
   var batRows=(typeof fbBoatSection==='function')?fbBoatSection(b.id):'';   /* §flBat */
   return head+alerts+tiles+faAnchorStrip(b.id)+engRows+batRows+info;   /* §anchor */
 }
+/* §faDrive3 (2026-12-11) · owner: "เครื่องยนต์ เกียร์ ใบจักร เรียงเป็น 3 คอลัมน์"
+   หน้าเรือใน Company Asset · เดิมโชว์แค่เครื่องยนต์ · ตอนนี้ 3 คอลัมน์ Engines | Gearboxes | Propellers
+   แต่ละแถว = ตำแหน่งเดียวกัน (Port / C.Port / C.Std / Std) · เกียร์ที่คาเรือรอเครื่อง ต่อท้ายเป็นแถวที่ไม่มีเครื่อง
+   คลิกแถวไปหน้าชิ้นนั้น (faJump_eng / gb / prop) เหมือนเดิม */
+function faBoatDrive3(b,engs){
+  var GB=(typeof FL_GEARBOXES!=='undefined'?FL_GEARBOXES:[]), PR=(typeof FL_PROPELLERS!=='undefined'?FL_PROPELLERS:[]);
+  var propOf=function(g){ return g?PR.find(function(p){ return p.gearboxId===g.id && (p.status||'active')!=='spare'; })||null:null; };
+  var rows=engs.map(function(e){ var g=GB.find(function(x){ return x.engineId===e.id; })||null; return {e:e,g:g,p:propOf(g)}; });
+  var used={}; rows.forEach(function(r){ if(r.g) used[r.g.id]=1; });
+  GB.filter(function(g){ return !used[g.id] && !g.engineId && (g.onBoatId===b.id || (g.boatId===b.id && g.status!=='spare')); })
+    .forEach(function(g){ rows.push({e:null,g:g,p:propOf(g)}); });
+  var nG=rows.filter(function(r){ return r.g; }).length, nP=rows.filter(function(r){ return r.p; }).length;
+  var empty=function(t,k){ var K=FA_D3C[k]; return '<div class="fa-prow fa-d3e" style="cursor:default;color:#A0A5B1;font-size:11.5px;background:'+K[3]+';box-shadow:inset 3px 0 0 '+K[1]+'">'+t+'</div>'; };
+  var hd=function(t,n,k){ var K=FA_D3C[k]; return '<div class="fa-d3h" style="background:'+K[1]+';color:'+K[2]+';border-bottom:2px solid '+K[0]+'"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:'+K[0]+';margin-right:7px;vertical-align:1px"></i>'+t+' <span style="opacity:.7;font-weight:600">· '+n+'</span></div>'; };
+  return '<div class="fa-d3">'+hd('เครื่องยนต์',engs.length,'eng')+hd('เกียร์',nG,'gb')+hd('ใบจักร',nP,'prop')
+    +rows.map(function(r){
+      return (r.e?faD3Cell(faPart('eng',r.e),'faJump_eng'):empty('— ไม่มีเครื่อง (เกียร์รอเครื่อง)','eng'))
+        +(r.g?faD3Cell(faPart('gb',r.g),'faJump_gb'):empty('— ไม่มีเกียร์','gb'))
+        +(r.p?faD3Cell(faPart('prop',r.p),'faJump_prop'):empty('— ไม่มีใบจักร','prop'));
+    }).join('')+'</div>';
+}
+/* §faDrive3 · แถวแบบกระชับสำหรับคอลัมน์แคบ · บรรทัด 1 = ตำแหน่ง + serial เต็ม · บรรทัด 2 = สถานะ + รุ่น/ที่ผูก · ขวา = ชั่วโมง / ขนาดใบ */
+/* §faDrive3 · สีประจำคอลัมน์ (owner: "ปรับสีให้เห็นความแตกต่างกันหน่อย") · [ชิปตำแหน่ง, พื้นหัว, ตัวหนังสือหัว, พื้นช่อง] */
+var FA_D3C={eng:['#1E5AA8','#E4EEFA','#163F75','#F7FAFE'],gb:['#6B3FA0','#EEE6F8','#4A2B72','#FAF7FD'],prop:['#0B7A6E','#DDF3EF','#0A5049','#F5FBFA']};
+function faD3Cell(r,pick){
+  var K=FA_D3C[r.kind]||FA_D3C.eng;
+  var S=FA_ST[r.st]||FA_ST.ready, c=K[0], pos=r.pos||(r.kind==='eng'?r.badge:'')||'—';
+  var right1, right2='', rc='#0F1B3D';
+  if(r.kind==='prop'){ right1=r.size||'—'; right2=r.blades||''; }
+  else { right1=faH(r.hours); var ss=r.ss;
+    if(r.kind==='eng' && !(r.hours>0)){ right2='ไม่มีชั่วโมง'; rc='#8A8F9C'; }
+    else if(ss && ss.left!=null && ss.interval){ right2=(ss.left<0?('over '+Math.abs(Math.round(ss.left))+'h'):(Math.round(ss.left)+'h to svc')); rc=ss.left<30?'#A32D2D':ss.left<100?'#854F0B':'#0F1B3D'; } }
+  var sub=r.kind==='gb'?((r.o.shaftLength||r.o.modelSuffix||'')+(r.o.model?(' · '+r.o.model):'')):r.kind==='prop'?(r.pbrand||r.sub||''):(r.o.model||'');
+  return '<div class="fa-prow fa-d3c" style="background:'+(S[3]&&S[3]!=='transparent'?S[3]:K[3])+';box-shadow:inset 3px 0 0 '+K[0]+'" title="'+faE(r.serial+(r.sub?(' · '+r.sub):''))+'" onclick="'+pick+'(\''+r.id+'\')">'
+    +'<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;min-width:0"><span class="fa-d3p" style="background:'+c+'">'+faE(pos)+'</span><span class="mono fa-el" style="font-size:12.5px;font-weight:600">'+faE(r.serial)+'</span></div>'
+    +'<div style="display:flex;align-items:center;gap:6px;margin-top:3px;min-width:0"><span class="fa-st" style="background:'+S[1]+';color:'+S[2]+'">'+S[0]+'</span>'+(r.open&&r.open.length?'<span class="fa-st" style="background:#FAEEDA;color:#854F0B">'+faE(r.open[0].no||'MJ')+'</span>':'')+'<span class="fa-el" style="font-size:11px;color:#8A8F9C">'+faE(sub)+'</span></div></div>'
+    +'<div style="flex:none;text-align:right;line-height:1.2"><b class="mono" style="font-size:12.5px;font-weight:500;color:'+rc+'">'+faE(right1)+'</b><div style="font-size:10.5px;color:'+rc+'">'+faE(right2)+'</div></div></div>';
+}
+(function(){ if(typeof document==='undefined' || document.getElementById('fa-css-d3')) return; var V='#view-fl-asset', st=document.createElement('style'); st.id='fa-css-d3';
+  st.textContent=V+' .fa-d3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}'
+    +V+' .fa-d3 > *{min-width:0;border-right:1px solid #ECEBE6}'+V+' .fa-d3 > *:nth-child(3n){border-right:0}'
+    +V+' .fa-d3h{padding:8px 14px;font-size:12px;font-weight:700;letter-spacing:.04em}'
+    +V+' .fa-d3 .fa-prow{gap:8px;padding-left:12px;padding-right:12px}'
+    +V+' .fa-d3e{display:flex;align-items:center;min-height:52px;box-sizing:border-box}'
+    +V+' .fa-d3c{min-height:52px;box-sizing:border-box}'
+    +V+' .fa-d3p{flex:none;color:#fff;font:700 9.5px/1 "DM Sans",sans-serif;padding:3px 5px;border-radius:4px;letter-spacing:.02em}';
+  (document.head||document.documentElement).appendChild(st); })();
 function faBoatSide(o){
   var b=o.b;
   var DP={exp:['หมดแล้ว','#FBE3E0','#A32D2D'],na:['ไม่มีวันที่','#FBE3E0','#A32D2D'],warn30:['≤ 30 วัน','#FAEEDA','#854F0B'],warn90:['ใกล้หมด','#FAEEDA','#854F0B'],processing:['กำลังต่อ','#E3EEF9','#185FA5'],ok:['ปกติ','#DDF1EA','#0B5A43']};

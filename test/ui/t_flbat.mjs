@@ -41,7 +41,7 @@ const r = await page.evaluate(async () => {
   faGo('overview'); await z(300); const ovShell = document.getElementById('fa-shell').textContent.replace(/\s+/g, ' ');
   // persist
   const saved = JSON.parse(localStorage.getItem('loveandaman_v2')).fleet_batteries;
-  return { tabBtn: !!tabBtn, empty: /ยังไม่มีแบต|Add battery/.test(empty), states, serials, dueTxt, overTxt, shell, list: list.slice(0, 600), nOver, old: { status: old.status, reason: old.retiredReason, boatId: old.boatId }, neu: { status: neu.status, pos: neu.pos, replacedId: neu.replacedId, serial: neu.serial, logN: (neu.log || []).length }, volt, bsec: bsec.slice(0, 900), ovShell, savedN: (saved || []).length };
+  return { tabBtn: !!tabBtn, empty: /ยังไม่มีแบต|Add battery/.test(empty), states, serials, dueTxt, overTxt, shell, list: list.slice(0, 600), nOver, old: { status: old.status, reason: old.retiredReason, boatId: old.boatId }, neu: { status: neu.status, pos: neu.pos, replacedId: neu.replacedId, serial: neu.serial, logN: (neu.log || []).length }, volt, bsec: bsec.slice(0, 2500), ovShell, savedN: (saved || []).length };
 });
 // §flBatLoad · reload → ค่าที่โหลดจาก storage ต้องไม่ถูก `var FL_BATTERIES=[]` ล้างทิ้ง (flLoad วิ่งก่อนบรรทัดประกาศ)
 await page.reload({ waitUntil: 'load' }); await new Promise(f => setTimeout(f, 1500));
