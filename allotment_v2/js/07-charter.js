@@ -625,7 +625,7 @@ function chCxlPlan(b, from, to, reason, note){
 function chCxlD(ds){ return (typeof chCapD==='function')?chCapD(ds):ds; }
 function chCxlRange(f,t){ return f===t?chCxlD(f):(chCxlD(f)+' – '+chCxlD(t)); }
 
-function chCxlOpen(boatId, ds){
+function chCxlOpen(boatId, ds, dsTo){
   var b=(typeof getBoat==='function')?getBoat(boatId):null; if(!b) return;
   if(b.ownership!=='charter'){ alert('ปุ่มนี้ใช้กับเรือเช่าเท่านั้น'); return; }
   var E=chCapE, day=ds||chCxlNextDay(b);
@@ -645,7 +645,7 @@ function chCxlOpen(boatId, ds){
     +'</div>'
     +'<div style="padding:14px 20px 4px;display:grid;grid-template-columns:1fr 1fr;gap:10px">'
       +'<div><label style="'+lb+'">ตั้งแต่วันที่</label><input id="chx-from" type="date" value="'+E(day)+'" style="'+inp+'"></div>'
-      +'<div><label style="'+lb+'">ถึงวันที่</label><input id="chx-to" type="date" value="'+E(day)+'" style="'+inp+'"></div>'
+      +'<div><label style="'+lb+'">ถึงวันที่</label><input id="chx-to" type="date" value="'+E(dsTo&&dsTo>=day?dsTo:day)+'" style="'+inp+'"></div>'
     +'</div>'
     +'<div id="chx-days" style="margin:8px 20px 0"></div>'
     +'<div style="padding:12px 20px 0"><div style="'+lb+'">เหตุผล</div><div id="chx-why" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'
@@ -722,4 +722,19 @@ function chCxlRun(boatId, from, to, reason, note){
   if(typeof save==='function') save('config');
   try{ if(typeof renderBoats==='function') renderBoats(); }catch(_){}
   return { ok:true, cut:P.cut.length };
+}
+
+/* §chCxl2 (2026-12-11) · owner ส่งรูปหน้าต่าง "แก้ไข Status — BMP" แล้วถาม "ควรอยู่ในหน้านี้ไหม"
+   พนักงานคลิกวันในปฏิทินแล้วเจอหน้าต่างนี้ก่อน · เรือเช่ามีปุ่ม "✕ ยกเลิกเรือเช่าวันนี้" ซ้ายล่าง
+   กดแล้วปิดหน้าต่างนี้ เปิดกล่องยกเลิกเรือเช่าด้วยวันที่ที่อยู่ในฟอร์ม (ทางเดียวกับปุ่มบนหัวเรือ) */
+function chCxlStatusSync(){
+  var btn=document.getElementById('fm-st-cxl'); if(!btn) return;
+  var b=(typeof getBoat==='function'&&typeof selBoatId!=='undefined')?getBoat(selBoatId):null;
+  btn.style.display=(b&&b.ownership==='charter'&&!b.retired)?'':'none';
+}
+function chCxlFromStatus(){
+  var b=(typeof getBoat==='function'&&typeof selBoatId!=='undefined')?getBoat(selBoatId):null; if(!b) return;
+  var f=(document.getElementById('fm-st-from')||{}).value||'', t=(document.getElementById('fm-st-to')||{}).value||f;
+  if(typeof closeModal==='function') closeModal('status-modal');
+  chCxlOpen(b.id, f||undefined, t||undefined);
 }

@@ -7990,6 +7990,7 @@ function openAddStatusModal(){
   if(reasonSel) reasonSel.value = '';
   updateStPicker('available');
   openModal('status-modal');
+  if(typeof chCxlStatusSync==='function') chCxlStatusSync();   /* §chCxl2 */
   // Auto-sync from→to
   const fromInp=document.getElementById('fm-st-from');
   const toInp=document.getElementById('fm-st-to');
@@ -8005,6 +8006,7 @@ function editStatus(bid,slid){
   document.getElementById('fm-st-to').value=e.to||e.from;
   bsFillStatusForm(e,false);
   openModal('status-modal');
+  if(typeof chCxlStatusSync==='function') chCxlStatusSync();   /* §chCxl2 */
 }
 /* §bsCellFill · ใส่สถานะ ที่อยู่ เหตุผล หมายเหตุ ของแถวเดิมลงฟอร์ม (ไม่แตะวันที่)
    copy=true = เอาไปตั้งแถวใหม่ · ตัดข้อความ "วางล่วงหน้า…" ที่เซิร์ฟเวอร์ต่อท้ายไว้ออก ไม่ให้ติดไปแถวใหม่ */

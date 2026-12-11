@@ -1375,6 +1375,8 @@
       <div class="form-row"><label class="form-label">หมายเหตุ</label><input type="text" id="fm-st-note" placeholder="เช่น รอชิ้นส่วน"></div>
     </div>
     <div class="modal-footer">
+      <!-- §chCxl2 · เรือเช่าเท่านั้น (chCxlStatusSync ใน 07-charter.js เปิด/ปิด) -->
+      <button class="btn btn-ghost" id="fm-st-cxl" type="button" onclick="chCxlFromStatus()" style="display:none;margin-right:auto;color:#3E4658;border:1px solid #9AA1AE">✕ ยกเลิกเรือเช่าวันนี้</button>
       <button class="btn btn-ghost" onclick="closeModal('status-modal')">ยกเลิก</button>
       <button class="btn btn-primary" onclick="saveStatus()">บันทึก</button>
     </div>
@@ -1617,7 +1619,7 @@
 <!-- Dropdown portal — fixed to body, floats above everything -->
 <div id="dd-portal"></div>
 
-<script src="js/04-data-core.js?v=chcxl1-20261211"></script>
+<script src="js/04-data-core.js?v=chcxl2-20261211"></script>
 
 <!-- ══ FLEET MODALS ══ -->
 <div class="modal-overlay" id="fl-modal-equip">
@@ -3283,7 +3285,7 @@
   </div>
 </div>
 
-<script src="js/07-charter.js?v=chcxl1-20261211"></script>
+<script src="js/07-charter.js?v=chcxl2-20261211"></script>
 <!-- Doc Inline Edit Popup -->
 <div class="doc-edit-popup" id="doc-edit-popup">
   <div class="dep-title" id="dep-title">แก้ไขเอกสาร</div>
