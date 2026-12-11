@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const app = fs.readFileSync('allotment_v2/js/08-app.js', 'utf8').replace(/\r\n/g, '\n');
+const match = /\nfunction pckGuideJobSheet\(([\s\S]*?)\n}\n/.exec(app);
+assert.ok(match);
+
+function render(rows, guides = []) {
+  const ctx = {
+    ckEsc: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
+    pckTripStats: () => ({
+      real: { all: 2, ad: 2, chd: 0, inf: 0, foc: 0 },
+      lang: {}, meal: {}, lost: 0
+    }),
+    pjGuidesFull: () => guides,
+    pjCrewOf: () => null,
+    pckGuideBadge: langs => langs.join('/'),
+    pckGuideLangs: b => [b.lang || 'EN'],
+    pckJobService: () => [],
+    pckJobNote: b => b.notes || [],
+    ckPaxBreak: () => ({ ad: 2 }),
+    pckJobNames: b => ({ lead: b.leadPax, ex: [] }),
+    pckJobDrop: () => null,
+    pckPartLines: () => null,
+    ckGroupVanId: r => r.vanId || '',
+    pckVanName: v => v,
+    pckVanHeadHtml: () => 'Van',
+    pckVanJoinHtml: () => '',
+    ckVanGroupSplit: () => ({ n: 0 })
+  };
+  vm.createContext(ctx);
+  vm.runInContext(`function pckGuideJobSheet(${match[1]}\n}`, ctx);
+  return ctx.pckGuideJobSheet('boat1', '2026-12-11', rows, null);
+}
+
+const row = (id, overrides = {}) => ({
+  b: { id, leadPax: 'Guest', hotelName: 'Wyndham Grand Kalim Bay', ...overrides.b },
+  t: { routeId: 'r10', pax: {} }, O: {}, arr: 'OWN',
+  ...Object.fromEntries(Object.entries(overrides).filter(([k]) => k !== 'b'))
+});
+
+function checkGrid(html, expected) {
+  const table = html.split('<div class="tw"><table>')[1];
+  assert.ok(table);
+  const head = table.split('</thead>')[0];
+  assert.equal([...head.matchAll(/<th(?:\s|>)/g)].length, expected);
+  const spans = [...table.matchAll(/colspan="(\d+)"/g)].map(m => Number(m[1]));
+  assert.ok(spans.length);
+  assert.ok(spans.every(n => n === expected), `Group spans ${spans} must match ${expected} columns`);
+  for (const match of table.matchAll(/<tr(?: class="g3v g3r")?>([\s\S]*?)<\/tr>/g)) {
+    if (match[1].includes('<td')) {
+      assert.equal([...match[1].matchAll(/<td(?:\s|>)/g)].length, expected);
+    }
+  }
+  return head;
+}
+
+test('short notes keep their compact column without a phantom column after Note', () => {
+  const html = render([row('one', { b: { notes: [{ t: 'ศาลา 2' }] } })]);
+  assert.match(checkGrid(html, 11), /width:40mm">Note/);
+  assert.ok(html.includes('ศาลา 2'));
+});
+
+test('uniform guide language collapses the language column and group span together', () => {
+  checkGrid(render(Array.from({ length: 6 }, (_, i) => row(String(i)))), 10);
+});
+
+test('shared notes and van groups span only the visible columns', () => {
+  const notes = [{ t: 'Please bring your original identification document for this trip.' }];
+  const html = render([
+    row('one', { vanId: 'van1', b: { notes } }),
+    row('two', { vanId: 'van1', b: { notes, lang: 'RU' } })
+  ]);
+  checkGrid(html, 11);
+  assert.match(html, /class="cnrow"/);
+});
+
+test('long unique notes retain the same fixed width and all text', () => {
+  const text = 'Please bring your original identification document and contact the guide before departure.';
+  const html = render([row('one', { b: { notes: [{ t: text }] } })]);
+  assert.match(checkGrid(html, 11), /width:40mm">Note/);
+  assert.ok(html.includes(text));
+});
+
+test('overnight return groups and third-language guide groups match the grid', () => {
+  const guides = [{ guide: true, name: 'Guide', langs: ['RU'] }];
+  checkGrid(render([row('one', { _ovnBack: true })], guides), 11);
+});
+
+test('fixed table layout wraps even unbroken map links in Note', () => {
+  const cssMatch = /\nfunction pckGuideJobCss\(([\s\S]*?)\n}\n/.exec(app);
+  assert.ok(cssMatch);
+  const ctx = vm.createContext({});
+  vm.runInContext(`function pckGuideJobCss(${cssMatch[1]}\n}`, ctx);
+  const css = ctx.pckGuideJobCss();
+  assert.match(css, /\.tw > table\{table-layout:fixed\}/);
+  assert.match(css, /\.nt\{[^}]*white-space:normal;overflow-wrap:anywhere/);
+  const link = 'https://www.google.com/maps/search/' + 'Chardonnay%20NaiHarn%20'.repeat(15);
+  const html = render([row('one', { b: { notes: [{ t: link }] } })]);
+  assert.match(checkGrid(html, 11), /width:40mm">Note/);
+  assert.ok(html.includes(link));
+});

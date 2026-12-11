@@ -21620,6 +21620,7 @@ function pckGuideJobCss(){ return '<style>'
   +'.jwarn{border:1.5px solid #111827;border-radius:999px;padding:0 8px;font-size:10.5px;font-weight:700}'
   // ── ตาราง · 1 บุ๊คกิ้ง = 1 แถว ──
   +'.tw{margin-top:6px;overflow:visible}'   /* §guidePage2 + §guideHead2 · ไหลตามเนื้อหา ไม่ต้องยืดเต็มกล่องแล้ว */
+  +'.tw > table{table-layout:fixed}'
   +'thead{display:table-header-group}'          /* §guidePage2 · หัวตารางซ้ำทุกหน้า */
   /* §guideHead2 · ตารางชั้นนอกที่ทำหน้าที่พา "หัวใบ" ไปซ้ำทุกหน้า
      ต้องโปร่งใสทุกอย่าง ไม่มีเส้น ไม่มีพื้น ไม่งั้นจะเห็นกรอบซ้อนกับตารางข้อมูล
@@ -21684,7 +21685,7 @@ function pckGuideJobCss(){ return '<style>'
   +'.sheet.d4 .jsbig{font-size:15px}.sheet.d4 th{padding:2px 4px}'
   // ── ปากกาเน้นข้อความ · แถบเครื่องมือไม่ติดไปกับกระดาษ ──
   +'.svc{display:inline-block;border:1.5px solid #111827;border-radius:3px;padding:1px 6px;font-size:10.5px;font-weight:700;margin:0 2px 2px 0;white-space:nowrap}'
-  +'.nt{line-height:1.3}.nt b{font-weight:700}.nt .n2{color:#374151;font-size:10.5px}.ntref{display:inline-block;border:1px solid #6B7280;border-radius:4px;padding:0 5px;font-size:9.5px;font-weight:700;color:#374151;white-space:nowrap;margin-top:2px}.cnrow td{background:#F8FAFC;padding:6px 8px}.cnh{font-size:10px;font-weight:700;color:#6B7280;margin-bottom:3px}.cni{display:flex;gap:8px;align-items:baseline;font-size:10.5px;line-height:1.35;padding:2px 0}.cni .ntref{flex:none;margin:0}.cni .cnt{flex:1;color:#111827}.cni .cnn{flex:none;color:#6B7280;font-size:9.5px}'
+  +'.nt{line-height:1.3;white-space:normal;overflow-wrap:anywhere}.nt b{font-weight:700}.nt .n2{color:#374151;font-size:10.5px}.ntref{display:inline-block;border:1px solid #6B7280;border-radius:4px;padding:0 5px;font-size:9.5px;font-weight:700;color:#374151;white-space:nowrap;margin-top:2px}.cnrow td{background:#F8FAFC;padding:6px 8px}.cnh{font-size:10px;font-weight:700;color:#6B7280;margin-bottom:3px}.cni{display:flex;gap:8px;align-items:baseline;font-size:10.5px;line-height:1.35;padding:2px 0}.cni .ntref{flex:none;margin:0}.cni .cnt{flex:1;color:#111827}.cni .cnn{flex:none;color:#6B7280;font-size:9.5px}'
   +'@media print{body{background:#fff}.tools{display:none}'
     +'.sheet{width:100%;height:auto;min-height:210mm;margin:0;box-shadow:none;page-break-after:always}'   /* §guidePage2 */
     +'.sheet:last-child{page-break-after:auto}}'
@@ -21788,22 +21789,25 @@ function pckGuideJobSheet(bid, date, rows, vd){
     if(kl.length===1 && kl[0]) uniLang=kl[0];
   })();
   var showSvc=!uniSvc, showLang=!uniLang;
-  var wName=31+5, wPick=18+4;   // §guideBig · รับที่ว่างจากคอลัมน์เวลารับที่ตัดออก
-  if(!showSvc){ wName+=6; wPick+=4; }
-  if(!showLang){ wName+=2; wPick+=2; }
+  // Match the actual grid: an extra spanned column steals space from pickup and makes Note look oversized.
+  var colCount=9+(showSvc?1:0)+(showLang?1:0);
+  // Note stays 40 mm wide; the customer column takes the remaining space.
+  var wPick=18+4;
+  if(!showSvc) wPick+=4;
+  if(!showLang) wPick+=2;
 
   // §autoFit (2026-08-01) · เลิกเดาจำนวนบรรทัดจากจำนวนตัวอักษร
   //   การเดาพลาดได้สองทางและเสียทั้งคู่ — เดาน้อยไปตารางล้นทับ เดามากไปตัวหนังสือเล็กเกินจำเป็น
   //   (เจอจริง 1 ส.ค. · 28 booking ได้ d3 ตัวเล็ก แต่พิมพ์ออกมาเหลือที่ว่างล่างเกือบ 40%)
   //   เริ่มที่ระดับใหญ่สุดเสมอ แล้วให้สคริปต์วัดความสูงจริงหลังเรนเดอร์เป็นคนลดให้เท่าที่จำเป็น
-  var dens = 1, _ntW = 9;
+  var dens = 1;
 
   /* §gNoteDup (2026-11-11) · owner "ดูตรงช่องไฟ เพราะเป็นข้อมูล Note จาก B2C เยอะ มันเลยกินพื้นที่"
      ใบงานระนอง (Victoria Cliff 14 พ.ย.) · Note จากเว็บ B2C ยาว ~300 ตัวอักษร ซ้ำกันหลายใบ
      ("ต้องนำบัตรประชาชนตัวจริง… ไม่สามารถใช้ Thai ID ได้…") · ช่อง Note กว้าง 9% แถวเดียวสูงเกือบครึ่งหน้า
      ตัดเป็นท่อนตาม ** / // / ขึ้นบรรทัด · ท่อนที่ยาวพอและโผล่ตั้งแต่ 2 ใบขึ้นไปในใบงานเดียวกัน
      ย้ายไปพิมพ์ครั้งเดียวเหนือตาราง (หมายเหตุรวม 1, 2…) · แถวเหลือป้ายอ้างอิงสั้น ๆ
-     ท่อนที่เหลือยังยาว ขยายช่อง Note โดยยืมจากช่องชื่อ */
+     Remaining notes wrap within the fixed-width Note column. */
   var _ntSeg=function(s){ return String(s||'').split(/\s*(?:\*{2,}|\/\/|[\r\n]+)\s*/).map(function(x){ return x.replace(/^[\s*\/.,·\-]+|[\s*\/,·\-]+$/g,'').trim(); }).filter(Boolean); };
   var _ntKey=function(s){ return String(s).replace(/[\s*\/.,:;!()·\-]+/g,'').toLowerCase(); };
   var _ntCommon=[], _ntIdx={};
@@ -21834,9 +21838,6 @@ function pckGuideJobSheet(bid, date, rows, vd){
       if(!grp[sig]){ grp[sig]={i:_ntCommon.length+1, parts:[], n:who[k].length}; _ntCommon.push(grp[sig]); }
       grp[sig].parts.push(first[k]); _ntIdx[k]=grp[sig].i; });
     _ntCommon.forEach(function(c){ c.t=c.parts.join(' · '); });
-    var mx=0;
-    rows.forEach(function(r){ var L=0; _ntSplit(pckJobNote(r.b,date)).nt.forEach(function(x){ L+=String(x.t||'').length; }); if(L>mx) mx=L; });
-    if(mx>60){ wName-=7; _ntW=16; }   /* Note ยาว → ช่อง Note 9% → 16% */
   })();
 
   var rowHtml=function(r){
@@ -21916,7 +21917,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
 
   // จัดกลุ่มแบบเดียวกับหน้าจอ · โซน → รถ
   var body='';
-  if(_ntCommon.length) body+='<tr class="cnrow"><td colspan="'+(10+(showSvc?1:0)+(showLang?1:0))+'"><div class="cnh">หมายเหตุที่ซ้ำกันหลายใบ · แถวที่เกี่ยวข้องมีป้าย “หมายเหตุรวม”</div>'
+  if(_ntCommon.length) body+='<tr class="cnrow"><td colspan="'+colCount+'"><div class="cnh">หมายเหตุที่ซ้ำกันหลายใบ · แถวที่เกี่ยวข้องมีป้าย “หมายเหตุรวม”</div>'
     +_ntCommon.map(function(c,i){ return '<div class="cni"><span class="ntref">หมายเหตุรวม '+(i+1)+'</span><span class="cnt">'+e(c.t)+'</span><span class="cnn">'+c.n+' ใบ</span></div>'; }).join('')+'</td></tr>';   /* §gNoteDup */
   var _g3Done=false;
   ['PK','KL','OWN','NOVAN'].forEach(function(zk){
@@ -21924,7 +21925,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
     /* §gj3Lang · ไม่มีใบมาเอง แต่มีไกด์ภาษาที่ 3 · ยังขึ้นหัวกลุ่ม Own Transportation ให้เห็นชื่อ */
     if(!zr.length && zk==='OWN' && _gd3.length){
       _g3Done=true;
-      body+='<tr class="grp g3v"><td colspan="'+(10+(showSvc?1:0)+(showLang?1:0))+'">'
+      body+='<tr class="grp g3v"><td colspan="'+colCount+'">'
         +'<span class="gvan">มาเอง / เอเย่นต์ส่งเอง</span> <span class="gmeta">ไม่มีใบมาเอง</span></td></tr>'+_gd3Rows();
     }
     if(!zr.length) return;
@@ -21958,7 +21959,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
         head='<span class="gvan">'+(zk==='NOVAN'?'ยังไม่จัดรถ':'มาเอง / เอเย่นต์ส่งเอง')+'</span>'
           +' <span class="gmeta">ไม่มีรถของเรา — เช็คว่ามาถึงท่าหรือยัง</span>';
       }
-      body+='<tr class="grp"><td colspan="'+(10+(showSvc?1:0)+(showLang?1:0))+'">'+head+'</td></tr>';
+      body+='<tr class="grp"><td colspan="'+colCount+'">'+head+'</td></tr>';
       vg.rows.forEach(function(r){ body+=rowHtml(r); });
       if(zk==='OWN' && !vg.vid && !_g3Done && _gd3.length){ body+=_gd3Rows(); _g3Done=true; }   /* §gj3Row */
     });
@@ -21969,7 +21970,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
   //   รายละเอียดต้องครบเท่าแถวปกติ ไม่งั้นลืมรับ
   if(_ovnG.length){
     var _ovPax=_ovnG.reduce(function(a,r){ return a+((typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(r.t.pax||{}):(r.booked||0)); },0);
-    body+='<tr class="grp"><td colspan="'+(10+(showSvc?1:0)+(showLang?1:0))+'" style="background:#F4EFFC">'
+    body+='<tr class="grp"><td colspan="'+colCount+'" style="background:#F4EFFC">'
       +'<span class="gvan" style="color:#5B289A">&#8617; รับกลับจากเกาะ (OVN) &middot; '+_ovnG.length+' ใบ &middot; '+_ovPax+' คน</span>'
       +' <span class="gmeta">ค้างคืนบนเกาะ &middot; ขึ้นเรือที่ท่าเกาะ ไม่มีรถไปรับ — เช็คชื่อให้ครบก่อนออกจากเกาะ</span></td></tr>';
     // §ovnCard · แยกตามรถที่พากลับ · ไกด์ต้องบอกได้ว่าใครขึ้นคันไหนตอนถึงท่า
@@ -21998,19 +21999,19 @@ function pckGuideJobSheet(bid, date, rows, vd){
         hd='<span class="gvan" style="color:#A32D2D">&#9888; ยังไม่จัดรถกลับ</span>'
           +' <span class="gmeta">เรือรับกลับถึงท่าแล้วต้องมีรถส่งเข้าโรงแรม — แจ้งออฟฟิศก่อนออกจากเกาะ</span>';
       }
-      body+='<tr class="grp"><td colspan="'+(10+(showSvc?1:0)+(showLang?1:0))+'" style="background:#FAF7FE;padding-left:26px">'+hd+'</td></tr>';
+      body+='<tr class="grp"><td colspan="'+colCount+'" style="background:#FAF7FE;padding-left:26px">'+hd+'</td></tr>';
       g.rows.forEach(function(r){ body+=rowHtml(r); });
     });
   }
 
   var THEAD='<thead><tr><th style="width:18px">&#10003;</th><th style="width:7%">Voucher</th>'
-    +'<th style="width:'+wName+'%">ลูกค้า &middot; ผู้โดยสารทั้งหมด</th>'
+    +'<th>ลูกค้า &middot; ผู้โดยสารทั้งหมด</th>'
     +'<th class="num" style="width:2.8%">AD</th><th class="num" style="width:2.8%">CHD</th>'
     +'<th class="num" style="width:2.8%">INF</th><th class="num" style="width:2.8%">FOC</th>'
     +'<th style="width:'+wPick+'%">สถานที่รับ &middot; ส่ง &middot; โซน</th>'
     +(showSvc?'<th style="width:10%">Service</th>':'')
     +(showLang?'<th class="lgc" style="width:4%">ไกด์</th>':'')
-    +'<th style="width:'+_ntW+'%">Note</th></tr></thead>';   /* §gNoteDup */
+    +'<th style="width:40mm">Note</th></tr></thead>';
 
   // §sheetColor (2026-08-01) · หัวใบใช้สีประจำเรือชุดเดียวกับหน้าจอ
   //   วางใบงาน 5 ลำเรียงกันบนโต๊ะแล้วต้องหยิบถูกลำโดยไม่ต้องอ่านชื่อ — สีคือตัวช่วยนั้น
