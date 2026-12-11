@@ -935,6 +935,7 @@
     function bar(){
       if(document.getElementById('la-codever')) return;
       var d=document.createElement('div'); d.id='la-codever';
+      d.setAttribute('role','status');
       d.style.cssText='position:fixed;left:14px;bottom:calc(10px + env(safe-area-inset-bottom, 0px));z-index:99990;background:#1B2B5E;color:#fff;border-radius:12px;padding:12px 16px;font-weight:600;font-size:13px;line-height:1.35;box-shadow:0 6px 24px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:10px;align-items:flex-start;width:250px;max-width:calc(100vw - 28px);box-sizing:border-box';
       d.innerHTML='<span>ระบบมีเวอร์ชันใหม่ · ทำงานที่ค้างให้เสร็จก่อน แล้วกดโหลด</span><button type="button" style="background:#fff;color:#1B2B5E;border:0;border-radius:8px;padding:6px 12px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap">โหลดเลย</button>';
       d.querySelector('button').onclick=function(){ go(); };
