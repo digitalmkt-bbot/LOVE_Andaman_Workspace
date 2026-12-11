@@ -932,12 +932,96 @@
     var mine=''; try{ mine=sig([].map.call(document.querySelectorAll('script[src]'),function(x){ return '"'+x.getAttribute('src')+'"'; }).join(' ')); }catch(e){}
     if(!mine || mine.indexOf('08-app.js=')<0) return;      /* อ่านของตัวเองไม่ได้ = ไม่เดา */
     var lastAt=0, busy=false;
+    /* Move the shared lane, not just the notice: booking cards stay in flow and cannot cover it. */
+    function dockNotice(d, stack){
+      var dock={side:'right', y:1}, drag=null, gap=14;
+      try{
+        var saved=JSON.parse(localStorage.getItem('la_codever_dock'));
+        if(saved && (saved.side==='left' || saved.side==='right') && typeof saved.y==='number' && isFinite(saved.y)){
+          dock={side:saved.side, y:Math.max(0, Math.min(1, saved.y))};
+        }
+      }catch(e){}
+      function bounds(){
+        var v=window.visualViewport, r=stack.getBoundingClientRect();
+        var css=window.getComputedStyle ? window.getComputedStyle(stack) : null;
+        function safe(edge){ return css ? parseFloat(css.getPropertyValue('--la-notice-safe-'+edge)) || 0 : 0; }
+        var x=(v ? v.offsetLeft : 0)+gap+safe('left'), y=(v ? v.offsetTop : 0)+gap+safe('top');
+        var w=v ? v.width : window.innerWidth, h=v ? v.height : window.innerHeight;
+        var usableW=w-gap*2-safe('left')-safe('right'), usableH=h-gap*2-safe('top')-safe('bottom');
+        return {x:x, y:y, right:Math.max(x, x+usableW-r.width),
+          bottom:Math.max(y, y+usableH-r.height), width:r.width, height:r.height, usableHeight:usableH};
+      }
+      function place(x,y,b){
+        stack.style.setProperty('--la-notice-right', (window.innerWidth-x-b.width)+'px');
+        stack.style.setProperty('--la-notice-bottom', (window.innerHeight-y-b.height)+'px');
+      }
+      function layout(){
+        if(drag) return;
+        var b=bounds();
+        stack.style.setProperty('--la-notice-max-height', Math.max(0,b.usableHeight)+'px');
+        stack.style.alignItems=dock.side==='left' ? 'flex-start' : 'flex-end';
+        place(dock.side==='left' ? b.x : b.right, b.y+(b.bottom-b.y)*dock.y, b);
+      }
+      function save(){
+        try{ localStorage.setItem('la_codever_dock', JSON.stringify(dock)); }catch(e){}
+      }
+      d.style.touchAction='none'; d.style.userSelect='none'; d.style.cursor='grab';
+      d.setAttribute('tabindex','0');
+      d.setAttribute('title','Drag to move; snaps to the nearest screen edge. Arrow keys move; Home/End move to top/bottom.');
+      d.addEventListener('pointerdown',function(e){
+        if(e.isPrimary===false || e.button!==0 || (e.target.closest && e.target.closest('button'))) return;
+        var r=stack.getBoundingClientRect();
+        drag={id:e.pointerId, x:e.clientX, y:e.clientY, left:r.left, top:r.top, moved:false};
+        d.setPointerCapture(e.pointerId);
+      });
+      d.addEventListener('pointermove',function(e){
+        if(!drag || e.pointerId!==drag.id) return;
+        var dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+        if(!drag.moved && Math.abs(dx)+Math.abs(dy)<5) return;
+        drag.moved=true;
+        var b=bounds();
+        place(Math.max(b.x,Math.min(b.right,drag.left+dx)), Math.max(b.y,Math.min(b.bottom,drag.top+dy)), b);
+        d.style.cursor='grabbing';
+      });
+      function end(e){
+        if(!drag || e.pointerId!==drag.id) return;
+        if(drag.moved){
+          var b=bounds(), r=stack.getBoundingClientRect();
+          dock.side=r.left<(b.x+b.right)/2 ? 'left' : 'right';
+          dock.y=b.bottom===b.y ? 0 : Math.max(0,Math.min(1,(r.top-b.y)/(b.bottom-b.y)));
+          save();
+        }
+        drag=null; d.style.cursor='grab'; layout();
+      }
+      d.addEventListener('pointerup',end);
+      d.addEventListener('pointercancel',end);
+      d.addEventListener('lostpointercapture',end);
+      d.addEventListener('keydown',function(e){
+        if(e.target!==d) return;
+        var b=bounds(), step=40/Math.max(1,b.bottom-b.y);
+        if(e.key==='ArrowLeft') dock.side='left';
+        else if(e.key==='ArrowRight') dock.side='right';
+        else if(e.key==='ArrowUp') dock.y=Math.max(0,dock.y-step);
+        else if(e.key==='ArrowDown') dock.y=Math.min(1,dock.y+step);
+        else if(e.key==='Home') dock.y=0;
+        else if(e.key==='End') dock.y=1;
+        else return;
+        e.preventDefault(); save(); layout();
+      });
+      window.addEventListener('resize',layout);
+      if(window.visualViewport){
+        window.visualViewport.addEventListener('resize',layout);
+        window.visualViewport.addEventListener('scroll',layout);
+      }
+      if(window.ResizeObserver) new ResizeObserver(layout).observe(stack);
+      layout();
+    }
     function bar(){
       if(document.getElementById('la-codever')) return;
       var d=document.createElement('div'); d.id='la-codever';
       d.setAttribute('role','status');
       d.setAttribute('aria-atomic','true');
-      d.style.cssText='position:relative;order:1;flex-shrink:0;pointer-events:auto;background:#1B2B5E;color:#fff;border-radius:12px;padding:12px 16px;font-weight:600;font-size:13px;line-height:1.35;box-shadow:0 6px 24px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:10px;align-items:flex-start;width:250px;max-width:100%;box-sizing:border-box';
+      d.style.cssText='position:relative;order:1;flex-shrink:0;pointer-events:auto;color:#fff;border-radius:16px;padding:12px 16px;font-weight:600;font-size:13px;line-height:1.35;display:flex;flex-direction:column;gap:10px;align-items:flex-start;width:250px;max-width:100%;box-sizing:border-box';
       d.innerHTML='<span>ระบบมีเวอร์ชันใหม่ · ทำงานที่ค้างให้เสร็จก่อน แล้วกดโหลด</span><button type="button" style="background:#fff;color:#1B2B5E;border:0;border-radius:8px;padding:6px 12px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap">โหลดเลย</button>';
       d.querySelector('button').onclick=function(){ go(); };
       var stack=document.getElementById('la-savetoast-wrap');
@@ -946,6 +1030,7 @@
         (document.body||document.documentElement).appendChild(stack);
       }
       stack.appendChild(d);
+      dockNotice(d,stack);
     }
     /* §codeVerCalm (2026-11-30) · RSVN.Asst (PLA): "while typing the page keeps refreshing and pops me back to the booking page".
        Her API log: about 20 reloads in a day, each a few minutes after a frontend deploy (13 that day). The automatic reload

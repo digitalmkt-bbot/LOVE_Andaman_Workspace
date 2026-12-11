@@ -10,10 +10,13 @@ import vm from 'node:vm';
 const SRC = fs.readFileSync(process.env.AUTH_SYNC_SRC || 'allotment_v2/js/01-auth-sync.js', 'utf8');
 
 function el(extra = {}) {
-  const base = { style: {}, dataset: {}, children: [], innerHTML: '', textContent: '', className: '',
+  const handlers = {};
+  const base = { style: { setProperty(k,v) { this[k]=v; } }, dataset: {}, children: [], innerHTML: '', textContent: '', className: '',
     classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
     appendChild: (c) => c, insertBefore: (c) => c, removeChild: () => {}, remove() {}, setAttribute() {}, getAttribute: () => null,
-    addEventListener() {}, removeEventListener() {}, querySelector: () => null, querySelectorAll: () => [],
+    addEventListener(t,fn) { (handlers[t] ||= []).push(fn); }, removeEventListener() {},
+    emit(t,e={}) { for(const fn of handlers[t] || []) fn({target:this, button:0, pointerId:1, preventDefault() {}, ...e}); },
+    closest: () => null, querySelector: () => null, querySelectorAll: () => [],
     getClientRects: () => [1], getBoundingClientRect: () => ({ top: 0, left: 0, width: 0, height: 0 }), focus() {}, click() {}, ...extra };
   return new Proxy(base, { get: (t, k) => (k in t ? t[k] : typeof k === 'symbol' ? undefined : (t[k] = () => el())) });
 }
@@ -22,7 +25,7 @@ const STAFF = { id: 14, username: 'RSVN.Asst', name: 'PLA', role: 'staff', can_e
   edit_areas: ['sales', 'operations'], actions: [], view_perms: ['booking', '*explicit'] };
 
 // Boots the file with a fake clock: timers run only when advance() passes their time.
-function boot() {
+function boot(savedDock) {
   let now = 1_000_000_000;
   const timers = []; let seq = 0;
   const addTimer = (fn, ms, every) => { const id = ++seq; timers.push({ id, fn, at: now + (ms || 0), every: every ? (ms || 1) : 0 }); return id; };
@@ -50,6 +53,9 @@ function boot() {
   const scripts = [el({ getAttribute: () => 'js/08-app.js?v=aaaaaaaa' }), el({ getAttribute: () => 'js/01-auth-sync.js?v=11111111' })];
   // the banner is the one element whose button we press: it keeps the button it was built with
   const createElement = () => { const button = el(); const d = el({ querySelector: () => button, button,
+    getBoundingClientRect: () => ({ width:250, height:120,
+      left:ctx.innerWidth-250-parseFloat(d.style['--la-notice-right'] || 14),
+      top:ctx.innerHeight-120-parseFloat(d.style['--la-notice-bottom'] || 14) }),
     appendChild: (c) => { d.children.push(c); if(c.id === 'la-codever') banners.push(c); return c; } }); return d; };
   const document = {
     readyState: 'interactive', body: el({ appendChild: (c) => { mounted[c.id] = c; if (c.id === 'la-codever') banners.push(c); return c; } }),
@@ -79,6 +85,7 @@ function boot() {
     fetch: () => new Promise(() => {}), atob: (s) => Buffer.from(s, 'base64').toString('binary'),
     setTimeout: (fn, ms) => addTimer(fn, ms, false), clearTimeout: clearTimer, setInterval: (fn, ms) => addTimer(fn, ms, true), clearInterval: clearTimer,
     location, navigator: { userAgent: 'node' }, alert() {}, confirm: () => true, prompt: () => null,
+    innerWidth:1000, innerHeight:800,
     addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
     LA_CONFIG: { opsBackend: 'http://api.test' },
     ResizeObserver: class {
@@ -86,6 +93,7 @@ function boot() {
       observe(target) { this.target = target; }
     },
   };
+  if(savedDock) ctx.localStorage.setItem('la_codever_dock', JSON.stringify(savedDock));
   ctx.window = ctx; ctx.self = ctx;
   vm.createContext(ctx);
   vm.runInContext(SRC, ctx);
@@ -124,4 +132,55 @@ test('the notice shares the booking toast stack without reserving sidebar space'
   assert.doesNotMatch(banner.style.cssText, /position:fixed|translateX/);
   assert.equal(t.cssVars['--la-codever-space'], undefined);
   assert.equal(t.observers.filter((o) => o.target === banner).length, 0);
+});
+
+test('drag snaps to either edge, clamps vertically, and remembers the dock', () => {
+  const t=boot(); t.advance(61_000);
+  const d=t.banners[0], stack=t.document.getElementById('la-savetoast-wrap');
+  assert.equal(stack.style['--la-notice-right'], '14px');
+  d.emit('pointerdown',{clientX:800,clientY:700});
+  d.emit('pointermove',{clientX:-300,clientY:-400});
+  d.emit('pointerup');
+  assert.equal(stack.getBoundingClientRect().left,14);
+  assert.equal(stack.getBoundingClientRect().top,14);
+  assert.equal(stack.style.alignItems,'flex-start');
+  assert.deepEqual(JSON.parse(t.ctx.localStorage.getItem('la_codever_dock')), {side:'left',y:0});
+  assert.deepEqual(t.reloads,[]);
+  d.emit('pointerdown',{clientX:20,clientY:20});
+  d.emit('pointermove',{clientX:2000,clientY:2000});
+  d.emit('pointerup');
+  assert.equal(stack.style['--la-notice-right'],'14px');
+  assert.equal(stack.style['--la-notice-bottom'],'14px');
+  assert.equal(stack.style.alignItems,'flex-end');
+});
+
+test('keyboard docking and saved position survive viewport changes and toast resizing', () => {
+  const t=boot({side:'left',y:0.5}); t.advance(61_000);
+  const d=t.banners[0], stack=t.document.getElementById('la-savetoast-wrap');
+  assert.equal(stack.getBoundingClientRect().left,14);
+  d.emit('keydown',{key:'Home'});
+  assert.equal(stack.getBoundingClientRect().top,14);
+  d.emit('keydown',{key:'ArrowRight'});
+  assert.equal(stack.style['--la-notice-right'],'14px');
+  t.ctx.innerWidth=390; t.ctx.innerHeight=500;
+  t.observers.find((o)=>o.target===stack).fn();
+  assert.equal(stack.getBoundingClientRect().left,126);
+  assert.equal(stack.getBoundingClientRect().top,14);
+  d.emit('keydown',{key:'End'});
+  assert.equal(stack.style['--la-notice-bottom'],'14px');
+});
+
+test('reload button is not a drag handle, and other pointers cannot move the notice', () => {
+  const t=boot(); t.advance(61_000);
+  const d=t.banners[0], stack=t.document.getElementById('la-savetoast-wrap');
+  d.emit('pointerdown',{target:{closest:()=>d.button},clientX:800,clientY:700});
+  d.emit('pointermove',{clientX:10,clientY:10});
+  d.emit('pointerup');
+  assert.equal(stack.style['--la-notice-right'],'14px');
+  d.emit('pointerdown',{clientX:800,clientY:700});
+  d.emit('pointermove',{pointerId:2,clientX:10,clientY:10});
+  d.emit('pointercancel');
+  assert.equal(stack.style['--la-notice-right'],'14px');
+  d.button.onclick();
+  assert.equal(t.reloads.length,1);
 });
