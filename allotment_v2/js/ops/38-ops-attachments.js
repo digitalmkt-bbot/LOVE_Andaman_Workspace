@@ -249,6 +249,15 @@
     };
     fr.readAsDataURL(blobData);
   }
+  /* §rsFeeEdit (2026-12-11) · a file picked in "แก้ค่าเลื่อนวัน" (18-rsfee-edit.js) goes on the booking as a booking slip, images downscaled as pfmSlipsAttach does */
+  window.laOpsAttachBookingSlip=function(bkId, file, done){
+    if(!on()||!file) return;
+    if(file.size>6*1024*1024){ alert('File "'+(file.name||'file')+'" is over 6MB'); return; }
+    if(/^image\//.test(file.type||'')){
+      var dn=(typeof window._bkV2DownscaleImage==='function')?window._bkV2DownscaleImage:function(f,m,cb){ cb(f,f.type); };
+      dn(file,1600,function(bl,mi){ if(bl) attachSlip(bkId,bl,mi,((file.name||'file').replace(/\.[^.]+$/,''))+'.jpg',done); else attachSlip(bkId,file,file.type,file.name||'file',done); });
+    } else attachSlip(bkId,file,file.type||'application/octet-stream',file.name||'file',done);
+  };
   wrapGlobal('pfmSlipsAttach',function(orig){ return function(file, kind){
     if(!on()) return orig.apply(this,arguments);
     var bkId=(typeof _pfmSlipBk!=='undefined'?_pfmSlipBk:null); if(!bkId||!file) return;

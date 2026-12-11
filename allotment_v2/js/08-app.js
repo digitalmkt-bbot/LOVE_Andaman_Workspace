@@ -74190,6 +74190,8 @@ function bkVcStaffCard(bk){
     var sub=[(a.label?esc(a.label):'')+(a.mode==='percent'?(' ('+v+'%)'):''), a.note?esc(a.note):''].filter(function(x){ return x.trim(); }).join(' · ');
     if(a.kind==='extra'){ items+=amt; price+=mrow('Extra charge','+'+thb(amt),sub,'#A05A1A'); } else if(a.kind==='discount'){ items-=amt; } if(a.kind==='discount') price+=mrow('Discount','−'+thb(amt),sub,'#A32D2D'); });
   (bk.feeItems||[]).forEach(function(f){ var amt=Math.round(+f.amount||0); if(!amt) return; items+=amt; price+=mrow(esc(f.label||(f.type==='reschedule'?'Reschedule fee':'Fee')),'+'+thb(amt),'','#A05A1A'); });
+  /* §rsFeeEdit (2026-12-11) · a reschedule's charge can be changed afterwards (18-rsfee-edit.js): staff side only, like this whole card */
+  if((bk.reschedules||[]).length && typeof bkRsFeeOpen==='function') price+='<div style="text-align:right;margin:2px 0 4px"><a data-rsfee-open="1" onclick="bkRsFeeOpen(\''+esc(bk.id)+'\')" style="cursor:pointer;font-size:12px;font-weight:700;color:#0077A3;text-decoration:none;border-bottom:1px dashed #7FCDE3">&#9998; แก้ค่าเลื่อนวัน</a></div>';
   var total=(typeof acctBookingTotal==='function')?acctBookingTotal(bk):(bk.total||(pb&&pb.total)||0);
   var n=(typeof bookingV2Norm==='function')?bookingV2Norm(bk):{};
   /* the lines above do not always add up to the stored total - say so instead of hiding it */
