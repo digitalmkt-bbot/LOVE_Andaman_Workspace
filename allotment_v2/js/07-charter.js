@@ -573,3 +573,153 @@ function chOwnOpMark(host){
     if(lg && !host.querySelector('.chown-op-lg')) lg.parentElement.insertAdjacentHTML('beforeend','<span class="bo-legend-chip chown-op-lg" style="color:'+CH_OWN_AMB.tx+'"><span class="box" style="background:'+CH_OWN_AMB.bg+';border:1.5px dashed '+CH_OWN_AMB.bd+'"></span>เรือเช่ายังไม่จองเจ้าของ</span>');
   }
 }
+
+/* ══ §chCxl (2026-12-11) · ปุ่ม "ยกเลิกเรือเช่า" ในหน้า Boat Status ═══════════════════════════════
+   owner: "เพิ่มอันนี้ กรณียกเลิกเรือ น่าจะปุ่มยกเลิกเรือเช่าเลยดีไหม"
+   เดิมพนักงานยกเลิกเรือเช่ารายวันด้วย Change status → Unavailable → อื่นๆ → พิมพ์ "CXL" ในหมายเหตุ
+   (BMP มีแถวแบบนี้ ~17 แถวตั้งแต่ ต.ค.) · วันยกเลิกจึงขึ้นสีแดงเหมือนเรือเสีย และนับเป็น "unavail"
+   ปุ่มนี้: เลือกวัน + เหตุผล → แถว "เช่า" (available) ของวันนั้นกลายเป็น Unavailable · อื่นๆ
+   หมายเหตุขึ้นต้นด้วย "ยกเลิกเรือเช่า" · ไม่เพิ่มช่องใหม่ใน backend (แบบเดียวกับ §chOwn)
+   แถวเช่าที่คร่อมเกินช่วง ถูกตัดให้เหลือเฉพาะวันที่ยกเลิก แล้วสร้างแถวเช่าส่วนที่เหลือคืนให้
+   ปฏิทิน/ประวัติแสดงวันยกเลิกเป็นสีเทา "ยกเลิกเช่า" (แถว CXL เก่าก็อ่านได้)
+   ที่นั่ง: วันยกเลิก = ไม่พร้อมใช้ → ออกจากที่นั่งขายเหมือนเดิม
+   ค่าเช่า: เรือเช่ารายวันคิดค่าเช่าเฉพาะวันที่ถูกจัดลงทริป · เรือที่ยังถูกจัดลงทริปในวันนั้น ยกเลิกไม่ได้
+   (ต้องเอาออกจากทริปที่ Boat Operation ก่อน · server เช็คใน ops/22-ops-fleet-boats.js) */
+var CH_CXL_TAG = 'ยกเลิกเรือเช่า';
+var CH_CXL_RE = /^\s*(ยกเลิกเรือเช่า|ยกเลิกเช่า|CXL|CLX)/i;
+var CH_CXL_REASONS = ['ลูกค้าไม่ถึง / ไม่เต็มลำ','มีเรือพอแล้ว','ลูกค้ายกเลิก','อากาศ / คลื่นลม','เจ้าของเรือยกเลิก','อื่นๆ'];
+var CH_CXL_COL = { bg:'#D9DCE3', bgF:'#ECEEF2', tx:'#3E4658', bd:'#9AA1AE', chip:'#E6E8EE' };
+var CH_CXL_LOC = { tublamu:['Phang Nga','Tub Lamu Pier'], panwa:['Phuket','Visit Panwa Pier'], ranong:['Ranong','Grand Andaman Pier'] };
+function chCxlIs(e){ return !!(e && e.s==='unavailable' && CH_CXL_RE.test(String(e.note||''))); }
+function chCxlWhy(e){ return String((e&&e.note)||'').replace(CH_CXL_RE,'').replace(/^\s*[·:\-–]\s*/,'').trim(); }
+function chCxlAdd(ds,n){ var d=new Date(ds+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+/* แถวเช่า (available) ที่คร่อมช่วงที่จะยกเลิก */
+function chCxlRows(b, from, to){
+  return ((b&&b.log)||[]).filter(function(e){ return e && e.id && e.from && e.s==='available' && e.from<=to && (!e.to || e.to>=from); })
+    .sort(function(a,z){ return String(a.from).localeCompare(String(z.from)); });
+}
+/* วันที่เช่าไว้ที่ใกล้วันนี้ที่สุด (ตั้งค่าเริ่มของกล่อง) */
+function chCxlNextDay(b){
+  var now=chCapToday();
+  var L=((b&&b.log)||[]).filter(function(e){ return e && e.s==='available' && e.from && (!e.to || e.to>=now); })
+    .sort(function(a,z){ return String(a.from).localeCompare(String(z.from)); });
+  if(!L.length) return now;
+  return L[0].from>now ? L[0].from : now;
+}
+function chCxlNote(reason, note){ return CH_CXL_TAG+(reason&&reason!=='อื่นๆ'?' · '+reason:'')+(note?' · '+note:''); }
+/* แผนการเขียน · patch = แถวเดิมกลายเป็นวันยกเลิก · post = ส่วนเช่าที่เหลือก่อน/หลังช่วง */
+function chCxlPlan(b, from, to, reason, note){
+  var ops=[], cut=[], txt=chCxlNote(reason, note);
+  var dl=CH_CXL_LOC[b.pier]||CH_CXL_LOC.tublamu;
+  chCxlRows(b, from, to).forEach(function(e){
+    var s=e.from<from?from:e.from, t=(!e.to||e.to>to)?to:e.to;
+    var loc={ loc:e.loc||null, province:e.province||dl[0], loc_type:e.locType||e.loc_type||dl[1], detail:e.detail||null };
+    if(!loc.loc) loc.loc=(typeof fmtLoc==='function')?fmtLoc(loc.province,loc.loc_type,loc.detail):loc.loc_type;
+    ops.push({ op:'patch', id:e.id, body:Object.assign({ status:'unavailable', from_date:s, to_date:t, reason:'other', note:txt }, loc) });
+    if(e.from<s) ops.push({ op:'post', body:Object.assign({ status:'available', from_date:e.from, to_date:chCxlAdd(s,-1), reason:null, note:e.note||null }, loc) });
+    if(!e.to || e.to>t) ops.push({ op:'post', body:Object.assign({ status:'available', from_date:chCxlAdd(t,1), to_date:e.to||null, reason:null, note:e.note||null }, loc) });
+    cut.push({ from:s, to:t, was:e.note||'' });
+  });
+  return { ops:ops, cut:cut, note:txt };
+}
+function chCxlD(ds){ return (typeof chCapD==='function')?chCapD(ds):ds; }
+function chCxlRange(f,t){ return f===t?chCxlD(f):(chCxlD(f)+' – '+chCxlD(t)); }
+
+function chCxlOpen(boatId, ds){
+  var b=(typeof getBoat==='function')?getBoat(boatId):null; if(!b) return;
+  if(b.ownership!=='charter'){ alert('ปุ่มนี้ใช้กับเรือเช่าเท่านั้น'); return; }
+  var E=chCapE, day=ds||chCxlNextDay(b);
+  var old=document.getElementById('ch-cxl-ov'); if(old) old.remove();
+  var ov=document.createElement('div');
+  ov.id='ch-cxl-ov'; ov.setAttribute('data-boat',b.id);
+  ov.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(0,15,76,.38);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,"IBM Plex Sans Thai",sans-serif';
+  ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
+  var inp='display:block;width:100%;box-sizing:border-box;margin-top:4px;height:38px;padding:0 10px;border:1px solid #D5DAE3;border-radius:9px;font:500 13px inherit;font-family:inherit;color:#0F1B3D;background:#fff';
+  var lb='font-size:11.5px;font-weight:600;color:#3E4658';
+  ov.innerHTML='<div style="background:#fff;border-radius:14px;width:min(520px,100%);max-height:92vh;overflow:auto;box-shadow:0 18px 50px rgba(0,15,76,.25)">'
+    +'<div style="padding:18px 20px 12px;border-bottom:1px solid #EEF1F6;display:flex;align-items:flex-start;gap:10px"><div style="flex:1">'
+      +'<div style="font-size:11.5px;color:#8A93A6;font-weight:600">ยกเลิกเรือเช่า</div>'
+      +'<div style="font-size:19px;font-weight:700;color:#000F4C;margin-top:3px">'+E(b.name)+' <span style="font-size:12px;font-weight:500;color:#6B7385">'+E(b.type||'')+(b.cap?' · '+b.cap+' PAX':'')+'</span></div>'
+      +'<div style="width:28px;height:3px;background:#00BCDF;border-radius:2px;margin-top:8px"></div></div>'
+      +'<button type="button" onclick="document.getElementById(\'ch-cxl-ov\').remove()" style="border:1px solid #E3E7EF;background:#fff;border-radius:50%;width:32px;height:32px;font-size:16px;cursor:pointer;color:#3E4658">×</button>'
+    +'</div>'
+    +'<div style="padding:14px 20px 4px;display:grid;grid-template-columns:1fr 1fr;gap:10px">'
+      +'<div><label style="'+lb+'">ตั้งแต่วันที่</label><input id="chx-from" type="date" value="'+E(day)+'" style="'+inp+'"></div>'
+      +'<div><label style="'+lb+'">ถึงวันที่</label><input id="chx-to" type="date" value="'+E(day)+'" style="'+inp+'"></div>'
+    +'</div>'
+    +'<div id="chx-days" style="margin:8px 20px 0"></div>'
+    +'<div style="padding:12px 20px 0"><div style="'+lb+'">เหตุผล</div><div id="chx-why" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'
+      +CH_CXL_REASONS.map(function(r,i){ return '<button type="button" data-r="'+E(r)+'" onclick="chCxlPick(this)" style="height:30px;padding:0 12px;border-radius:15px;border:1px solid '+(i===0?'#000F4C':'#D5DAE3')+';background:'+(i===0?'#000F4C':'#fff')+';color:'+(i===0?'#fff':'#3E4658')+';font:600 12px inherit;font-family:inherit;cursor:pointer">'+E(r)+'</button>'; }).join('')
+    +'</div></div>'
+    +'<div style="padding:12px 20px 0"><label style="'+lb+'">หมายเหตุ <span style="font-weight:500;color:#8A93A6">(ถ้ามี)</span></label><input id="chx-note" type="text" placeholder="เช่น Tratato ยกเลิกกลัวฝน" style="'+inp+'"></div>'
+    +'<div style="margin:12px 20px 0;padding:9px 12px;border-radius:9px;background:#F6F8FB;font-size:11.5px;color:#3E4658;line-height:1.6">'
+      +'วันที่ยกเลิก: เรือออกจากที่นั่งขาย · ขึ้นสีเทา <b>ยกเลิกเช่า</b> ในปฏิทิน · ไม่คิดค่าเช่ารายวันใน Trip P&amp;L<br>'
+      +'<span style="color:#6B7385">ถ้าเรือยังถูกจัดลงทริปวันนั้น ต้องเอาออกที่ Boat Operation ก่อน</span></div>'
+    +'<div id="chx-msg" style="display:none;margin:10px 20px 0;padding:8px 12px;border-radius:8px;background:#FBE3E0;color:#8E2019;font-size:12px;line-height:1.55"></div>'
+    +'<div style="display:flex;justify-content:flex-end;gap:8px;padding:14px 20px 18px">'
+      +'<button type="button" onclick="document.getElementById(\'ch-cxl-ov\').remove()" style="height:36px;padding:0 16px;border-radius:18px;border:1px solid #CFCFC8;background:#fff;color:#0F1B3D;font:600 12px inherit;font-family:inherit;cursor:pointer">ปิด</button>'
+      +'<button type="button" id="chx-go" onclick="chCxlGo()" style="height:36px;padding:0 18px;border-radius:18px;border:1px solid #3E4658;background:#3E4658;color:#fff;font:600 12px inherit;font-family:inherit;cursor:pointer">ยกเลิกเรือเช่า</button>'
+    +'</div></div>';
+  document.body.appendChild(ov);
+  var f=document.getElementById('chx-from'), t=document.getElementById('chx-to');
+  f.onchange=function(){ if(!t.value||t.value<f.value) t.value=f.value; chCxlPreview(); };
+  t.onchange=function(){ if(t.value<f.value) f.value=t.value; chCxlPreview(); };
+  chCxlPreview();
+}
+function chCxlPick(btn){
+  [].slice.call(document.querySelectorAll('#chx-why button')).forEach(function(x){ var on=x===btn; x.style.background=on?'#000F4C':'#fff'; x.style.color=on?'#fff':'#3E4658'; x.style.borderColor=on?'#000F4C':'#D5DAE3'; x.removeAttribute('data-on'); });
+  btn.setAttribute('data-on','1');
+}
+function chCxlReason(){ var on=document.querySelector('#chx-why button[data-on]')||document.querySelector('#chx-why button'); return on?on.getAttribute('data-r'):''; }
+/* รายการวันที่เช่าไว้ในช่วงที่เลือก · บอกก่อนกดว่าจะยกเลิกวันไหนบ้าง */
+function chCxlPreview(){
+  var ov=document.getElementById('ch-cxl-ov'); if(!ov) return;
+  var b=getBoat(ov.getAttribute('data-boat')), host=document.getElementById('chx-days'), go=document.getElementById('chx-go');
+  var from=document.getElementById('chx-from').value, to=document.getElementById('chx-to').value;
+  var P=(from&&to)?chCxlPlan(b, from, to, '', ''):{cut:[]};
+  if(go) go.disabled=!P.cut.length, go.style.opacity=P.cut.length?'1':'.45';
+  if(!P.cut.length){
+    host.innerHTML='<div style="padding:9px 12px;border-radius:9px;border:1px dashed #D5DAE3;font-size:12px;color:#6B7385">ช่วงนี้ไม่มีวันที่เช่าไว้ · ไม่มีอะไรต้องยกเลิก</div>';
+    return;
+  }
+  host.innerHTML='<div style="border:1px solid #E3E7EF;border-radius:10px;overflow:hidden">'
+    +'<div style="padding:7px 12px;background:#F6F8FB;font-size:11.5px;font-weight:600;color:#000F4C">วันที่เช่าไว้ ที่จะยกเลิก</div>'
+    +P.cut.map(function(c){
+      var own=/ยังไม่จองเจ้าของ/.test(c.was), w=chOwnStrip(c.was);
+      return '<div style="display:flex;align-items:center;gap:8px;padding:7px 12px;border-top:1px solid #EEF1F6;font-size:12.5px">'
+        +'<b style="font-family:\'DM Mono\',monospace;font-weight:600;color:#0F1B3D;white-space:nowrap">'+chCapE(chCxlRange(c.from,c.to))+'</b>'
+        +(own?'<span style="font-size:10.5px;font-weight:600;color:'+CH_OWN_AMB.tx+';background:'+CH_OWN_AMB.bg+';border:1px dashed '+CH_OWN_AMB.bd+';border-radius:5px;padding:1px 6px;white-space:nowrap">ยังไม่จองเจ้าของ</span>':'')
+        +'<span style="color:#6B7385;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+chCapE(w)+'</span></div>';
+    }).join('')
+    +'</div>';
+}
+function chCxlGo(){
+  var ov=document.getElementById('ch-cxl-ov'); if(!ov) return;
+  var boatId=ov.getAttribute('data-boat');
+  var from=document.getElementById('chx-from').value, to=document.getElementById('chx-to').value;
+  if(!from||!to){ alert('กรุณาระบุวันที่'); return; }
+  var reason=chCxlReason(), note=(document.getElementById('chx-note').value||'').trim();
+  if(reason==='อื่นๆ' && !note){ alert('เลือก "อื่นๆ" ใส่หมายเหตุด้วยครับ'); return; }
+  var btn=document.getElementById('chx-go'); if(btn){ btn.disabled=true; btn.textContent='กำลังบันทึก…'; }
+  var msg=document.getElementById('chx-msg');
+  return Promise.resolve(chCxlRun(boatId, from, to, reason, note)).then(function(r){
+    if(r && r.ok){ ov.remove(); return r; }
+    if(msg){ msg.style.display='block'; msg.innerHTML=(r&&r.message)||'บันทึกไม่สำเร็จ'; }
+    if(btn){ btn.disabled=false; btn.textContent='ยกเลิกเรือเช่า'; }
+    return r;
+  });
+}
+/* offline (ไม่มี operation-backend) · เขียนลง b.log ในเครื่อง · ทาง server = wrap ใน ops/22-ops-fleet-boats.js */
+function chCxlRun(boatId, from, to, reason, note){
+  var b=getBoat(boatId); if(!b) return { ok:false, message:'ไม่พบเรือ' };
+  var P=chCxlPlan(b, from, to, reason, note);
+  if(!P.cut.length) return { ok:false, message:'ช่วงนี้ไม่มีวันที่เช่าไว้' };
+  P.ops.forEach(function(o,i){
+    var x={ s:o.body.status, from:o.body.from_date, to:o.body.to_date, loc:o.body.loc, province:o.body.province, locType:o.body.loc_type, detail:o.body.detail, note:o.body.note||'', reason:o.body.reason||'' };
+    if(o.op==='patch'){ var e=b.log.find(function(z){ return z.id===o.id; }); if(e) Object.assign(e,x); }
+    else b.log.push(Object.assign({ id:'sl'+Date.now()+i }, x));
+  });
+  if(typeof save==='function') save('config');
+  try{ if(typeof renderBoats==='function') renderBoats(); }catch(_){}
+  return { ok:true, cut:P.cut.length };
+}

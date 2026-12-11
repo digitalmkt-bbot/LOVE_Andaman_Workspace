@@ -577,6 +577,53 @@
     });
   });
 
+  /* §chCxl (2026-12-11) · ยกเลิกเรือเช่า (07-charter.js chCxlOpen)
+     1) เรือที่ยังถูกจัดลงทริปในวันที่จะยกเลิก = หยุด ยังไม่เขียนอะไร (ค่าเช่ารายวันคิดตามวันที่ลงทริป
+        และที่นั่งของทริปยังขายอยู่) · ให้เอาออกที่ Boat Operation ก่อน
+     2) แถวเช่าในช่วง: PATCH เป็น unavailable · reason other · note "ยกเลิกเรือเช่า · …"
+        ส่วนที่เหลือก่อน/หลังช่วง POST กลับเป็นแถวเช่า (available) เหมือนเดิม
+     3) อ่านเรือใหม่ทั้งลำ หน้าจอจึงตรงกับที่ server เก็บ */
+  wrap('chCxlRun', function(orig, boatId, from, to, reason, note){
+    var b = boatNamed(boatId);
+    if(!b) return Promise.resolve({ ok: false, message: 'ไม่พบเรือ' });
+    var P = typeof window.chCxlPlan === 'function' ? window.chCxlPlan(b, from, to, reason, note) : { ops: [], cut: [] };
+    if(!P.cut.length) return Promise.resolve({ ok: false, message: 'ช่วงนี้ไม่มีวันที่เช่าไว้' });
+    var done = 0;
+    return O.get('/operations/deployments', { from: from, to: to }).then(function(res){
+      return ((res && res.deployments) || []).filter(function(d){ return d && d.boat_id === boatId; });
+    }).then(function(deps){
+      if(deps.length){
+        var rn = function(id){ var r = (typeof window.ROUTES !== 'undefined' && Array.isArray(window.ROUTES)) ? window.ROUTES.find(function(x){ return x && x.id === id; }) : null; return (r && (r.name || r.id)) || id || ''; };
+        var days = deps.slice(0, 6).map(function(d){ return d.service_date + (d.route_id ? ' (' + rn(d.route_id) + ')' : ''); }).join(', ');
+        return { ok: false, message: 'เรือยังถูกจัดลงทริป: <b>' + days + '</b><br>เอาเรือออกจากทริปที่ Boat Operation ก่อน แล้วค่อยกดยกเลิกเรือเช่า' };
+      }
+      return O.queue(function(){
+        var chain = Promise.resolve();
+        P.ops.forEach(function(o){
+          chain = chain.then(function(){
+            return (o.op === 'patch' ? O.patch('/v1/boats/' + enc(boatId) + '/status-log/' + enc(o.id), o.body)
+                                     : O.post('/v1/boats/' + enc(boatId) + '/status-log', o.body)).then(function(){ done++; });
+          });
+        });
+        return chain;
+      }).then(function(){
+        return fetchBoatDetail(boatId).then(function(){
+          O.wrote('boat-charter-cancel');
+          renderTimelineFor(boatId);
+          redrawBoats();
+          if(typeof window.flShowToast === 'function') window.flShowToast('ยกเลิกเรือเช่า ' + b.name + ' แล้ว · ' + P.cut.length + ' ช่วง');
+          return { ok: true, cut: P.cut.length };
+        });
+      });
+    }).catch(function(e){
+      O.fail('Could not cancel the rented boat', e);
+      return fetchBoatDetail(boatId).catch(function(){}).then(function(){
+        renderTimelineFor(boatId); redrawBoats();
+        return { ok: false, message: ((e && e.message) || 'บันทึกไม่สำเร็จ') + (done ? ' · บันทึกไปแล้ว ' + done + ' แถว ลองดูปฏิทินก่อนกดอีกครั้ง' : '') };
+      });
+    });
+  });
+
   wrap('delStatus', function(orig, bid, slid){
     if(!confirm('ลบ Status นี้?')) return null;
     if(!boatNamed(bid)) return null;
