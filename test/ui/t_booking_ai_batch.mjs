@@ -16,7 +16,7 @@ try {
   await page.addScriptTag({ path: 'allotment_v2/js/ops/42-ops-booking-import-batch.js' });
   await page.evaluate(() => {
     window.SB_AGENTS = [{ id: 'agent', name: 'Agent' }];
-    window.ROUTES = [{ id: 'r1', name: 'Program' }];
+    window.ROUTES = [{ id: 'r1', name: 'Program' }, { id: 'r2', name: 'Other program' }];
     window.SB_PICKUP_AREAS = [{ id: 'area', name: 'Hotel area', zone: 'PK' }];
     window.calls = []; window.saved = {}; window.createCounts = {};
     window.busy = false; window.recoveryBlocked = false;
@@ -24,7 +24,8 @@ try {
     const sample = (voucher, name) => ({
       voucher_ref: voucher, lead_name: name, phone: null, email: null, hotel: 'Hotel', room: '', notes: '',
       source: 'Page 1', warnings: [], passengers: [{ name, nationality: 'TH', type: 'AD' }],
-      trips: [{ route_id: 'r1', date: '2026-12-20', booking_mode: 'seat', pax: { ad_th: 1 } }],
+      trips: [{ route_id: 'r1', date: '2026-12-20', booking_mode: 'seat', pax: { ad_th: 1 },
+        route_suggestions:[{id:'r1',name:'Program',reason:'exact',score:1}] }],
     });
     window.rows = window.laBookingImportBatch.createRows([
       sample('V1', 'First'), sample('V2', 'Bad'), sample('DUP', 'Duplicate'), sample('LOST', 'Lost response'),
@@ -62,6 +63,12 @@ try {
   });
   assert.equal(await page.locator('[data-batch-row]').count(), 4);
   assert.equal(await page.locator('[data-select-row]:checked').count(), 0);
+  assert.equal(await page.locator('[data-suggest="route"][aria-pressed="true"]').count(), 4, 'prefilled exact programmes start solid');
+  await page.locator('[data-batch-row="0"] [data-field="route_id"]').selectOption('r2');
+  assert.equal(await page.locator('[data-batch-row="0"] [data-suggest="route"]').getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.locator('[data-suggest="route"][aria-pressed="true"]').count(), 3, 'changing one programme leaves other rows selected');
+  await page.locator('[data-batch-row="0"] [data-field="route_id"]').selectOption('r1');
+  assert.equal(await page.locator('[data-suggest="route"][aria-pressed="true"]').count(), 4);
   await page.locator('[data-batch-row="0"] [data-field="lead_pax"]').fill('First edited');
   await page.locator('[data-select-all]').check();
   await page.locator('[data-create-selected]').click();

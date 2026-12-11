@@ -3782,6 +3782,11 @@ select:focus,input:focus{border-color:var(--ocean-mid);box-shadow:0 0 0 3px rgba
 .bkimp-batch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
 .bkimp-batch-field{display:flex;flex-direction:column;gap:5px;min-width:0}
 .bkimp-batch-field>span,.bkimp-batch-source{font-size:12px;color:#6B7489}
+.bkimp-batch-program{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px}
+.bkimp-batch-program>.bkimp-batch-field,.bkimp-batch-route-suggestions{flex:1 1 260px;min-width:0}
+.bkimp-batch-route-suggestions{display:flex;flex-direction:column;gap:5px}
+.bkimp-batch-suggestion-buttons{display:flex;flex-wrap:wrap;gap:6px}
+#bkimp-ai button[data-suggest="route"].is-selected,#bkimp-ai button[data-suggest="route"].is-selected:hover{background:#000F4C;color:#fff;border-color:#000F4C}
 .bkimp-batch-field input,.bkimp-batch-field select,.bkimp-batch-field textarea{width:100%;min-width:0;border:1px solid #CBD2E0;border-radius:8px;padding:8px;background:#fff;color:#0F1B3D;font:inherit}
 .bkimp-batch-ticks{display:flex;flex-wrap:wrap;gap:8px 16px}
 .bkimp-batch-check{display:block;margin:10px 0}

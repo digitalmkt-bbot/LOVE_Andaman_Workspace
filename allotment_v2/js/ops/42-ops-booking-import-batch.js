@@ -133,12 +133,25 @@
   function tick(label,name,checked){
     return '<label class="bkimp-batch-check"><input type="checkbox" data-field="'+name+'"'+(checked ? ' checked' : '')+'> '+esc(label)+'</label>';
   }
-  function suggestions(label, list, kind, ti){
+  function syncRouteSuggestions(trip, value){
+    trip.querySelectorAll('[data-suggest="route"]').forEach(function(btn){
+      var selected = btn.dataset.suggestionValue === String(value);
+      btn.classList.toggle('is-selected',selected);
+      btn.setAttribute('aria-pressed',String(selected));
+      btn.querySelector('[data-suggestion-state]').textContent = selected ? 'เลือกแล้ว' : 'เลือก';
+    });
+  }
+  function suggestions(label, list, kind, ti, value){
     if(!list || !list.length) return '';
-    return '<div class="bkimp-batch-source">'+esc(label)+' '+list.map(function(s,i){
-      return '<button type="button" data-suggest="'+kind+'" data-suggestion="'+i+'"'+(ti == null ? '' : ' data-suggestion-trip="'+ti+'"')+'>'
-        +esc(s.name)+(s.reason === 'approved_alias' ? ' (ชื่อเทียบที่อนุมัติไว้)' : '')+' · เลือก</button>';
-    }).join(' ')+'<small> กรุณาตรวจสอบก่อนเลือก ไม่มีการเลือกให้อัตโนมัติ</small></div>';
+    var route = kind === 'route';
+    return '<div class="bkimp-batch-source'+(route ? ' bkimp-batch-route-suggestions' : '')+'">'
+      +(route ? '<span>'+esc(label)+'</span><div class="bkimp-batch-suggestion-buttons">' : esc(label)+' ')+list.map(function(s,i){
+      var selected = route && String(s.id) === String(value);
+      return '<button type="button" data-suggest="'+kind+'" data-suggestion="'+i+'"'+(ti == null ? '' : ' data-suggestion-trip="'+ti+'"')
+        +(route ? ' data-suggestion-value="'+esc(s.id)+'" aria-pressed="'+selected+'"'+(selected ? ' class="is-selected"' : '') : '')+'>'
+        +esc(s.name)+(s.reason === 'approved_alias' ? ' (ชื่อเทียบที่อนุมัติไว้)' : '')
+        +' · <span data-suggestion-state>'+(selected ? 'เลือกแล้ว' : 'เลือก')+'</span></button>';
+    }).join(' ')+(route ? '</div>' : '')+'<small> กรุณาตรวจสอบก่อนเลือก ไม่มีการเลือกให้อัตโนมัติ</small></div>';
   }
   function render(host, rows, config){
     var modal = host.closest('dialog'), scroll = modal ? modal.scrollTop : 0;
@@ -193,15 +206,16 @@
           +field('เหตุผล FOC','foc_reason',f.foc_reason)+field('เหตุผลใบบริษัท','company_purpose',f.company_purpose)
           +'</div></details>'
           +f.trips.map(function(t,ti){
+            var candidates = (b.trips[ti] || {}).route_suggestions;
             return '<div class="bkimp-batch-trip" data-trip="'+ti+'"><strong>ทริป '+(ti+1)+'</strong><div class="bkimp-batch-grid">'
-              +select('โปรแกรม','route_id',routes(),t.route_id)
+              +(candidates && candidates.length ? '<div class="bkimp-batch-program">' : '')+select('โปรแกรม','route_id',routes(),t.route_id)
+              +suggestions('โปรแกรมที่อาจตรง:',candidates,'route',ti,t.route_id)+(candidates && candidates.length ? '</div>' : '')
               +field('วันเดินทาง','service_date',t.service_date,'date')
               +select('โซนราคา (เลือกเอง หรือให้เซิร์ฟเวอร์อิงพื้นที่รับ)','zone',zones,t.zone)
               +select('รูปแบบการจอง','booking_mode',[{id:'seat',name:'จองที่นั่ง'},{id:'charter',name:'เหมาลำ'}],t.booking_mode)
               +select('เรือเหมาลำ (ถ้ามี)','charter_boat_id',boatList(),t.charter_boat_id)
               +field('เวลารับเริ่ม','pickup_time',t.pickup_time,'time')
               +field('เวลารับสิ้นสุด','pickup_time_end',t.pickup_time_end,'time')+'</div>'
-              +suggestions('โปรแกรมที่อาจตรง:',(b.trips[ti] || {}).route_suggestions,'route',ti)
               +((b.trips[ti] || {}).date_text ? '<p class="bkimp-batch-source">วันที่ในต้นฉบับ: '+esc(b.trips[ti].date_text)+(b.trips[ti].date_uncertain ? ' · อ่านไม่แน่ชัด กรุณายืนยันวันเดินทาง' : '')+'</p>' : '')
               +'<div class="bkimp-batch-pax">'+PAX.map(function(k){
                 var label = { ad_fr:'ผู้ใหญ่ต่างชาติ',ad_th:'ผู้ใหญ่ไทย',chd_fr:'เด็กต่างชาติ',chd_th:'เด็กไทย',inf_fr:'ทารกต่างชาติ',inf_th:'ทารกไทย',foc_fr:'FOC ต่างชาติ',foc_th:'FOC ไทย' }[k];
@@ -237,6 +251,7 @@
       var target = trip ? row.facts.trips[Number(trip.dataset.trip)] : passenger ? row.facts.passengers[Number(passenger.dataset.passenger)] : row.facts;
       if(el.hasAttribute('data-pax')) target = target.pax;
       target[el.dataset.field] = value;
+      if(el.dataset.field === 'route_id' && trip) syncRouteSuggestions(trip,value);
       if(['cash_on_tour_amount','cash_on_tour_currency'].indexOf(el.dataset.field) >= 0){
         row.facts.cash_on_tour_confirmed = false;
         card.querySelector('[data-field="cash_on_tour_confirmed"]').checked = false;

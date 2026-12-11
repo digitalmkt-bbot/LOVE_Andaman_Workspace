@@ -22,7 +22,7 @@ try {
   await page.addScriptTag({ content: `
     var _bkV2={newBooking:null,editingId:null}, _bkImp=null;
     var SB_AGENTS=[{id:'agent-one',code:'AG',name:'Agent One',active:true}];
-    var ROUTES=[{id:'r4',name:'Similan Islands by Catamaran'}];
+    var ROUTES=[{id:'r4',name:'Similan Islands by Catamaran'},{id:'r5',name:'Similan Islands by Speedboat'}];
     var calls=[], renders=0;
     window.laGuardEdit=()=>true;
     function bkLimProg(){return false;}
@@ -108,11 +108,31 @@ try {
   assert.equal((await page.evaluate(() => calls)).length, 1);
   assert.equal(await page.evaluate(() => _bkV2.newBooking), null);
   assert.equal(await page.locator('[data-field="route_id"]').inputValue(), '', 'suggestion is not silently assigned');
+  const routeButton = page.locator('[data-suggest="route"]');
+  assert.equal(await routeButton.getAttribute('aria-pressed'), 'false');
+  assert.equal(await routeButton.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
+  const placement = await page.locator('.bkimp-batch-program').evaluate(el => {
+    const select = el.querySelector('select').getBoundingClientRect();
+    const button = el.querySelector('button').getBoundingClientRect();
+    return {beside:button.left >= select.right, aligned:Math.abs(button.top-select.top)<8};
+  });
+  assert.deepEqual(placement, {beside:true,aligned:true}, 'programme suggestion sits beside its dropdown');
   assert.match(await page.locator('#bkimp-ai-results').innerText(), /12\/11\/26/);
   await page.locator('[data-suggest="hotel"]').click();
   assert.equal(await page.locator('[data-field="hotel_name"]').inputValue(), 'Grand Mercure Khao Lak');
   await page.locator('[data-suggest="route"]').click();
   assert.equal(await page.locator('[data-field="route_id"]').inputValue(), 'r4');
+  assert.equal(await routeButton.getAttribute('aria-pressed'), 'true');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-suggest="route"]')).backgroundColor === 'rgb(0, 15, 76)');
+  assert.equal(await routeButton.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(0, 15, 76)');
+  assert.equal(await routeButton.evaluate(el => getComputedStyle(el).color), 'rgb(255, 255, 255)');
+  await page.locator('[data-field="route_id"]').selectOption('r5');
+  assert.equal(await routeButton.getAttribute('aria-pressed'), 'false', 'manual selection clears a different suggestion');
+  await page.locator('[data-field="route_id"]').selectOption('r4');
+  assert.equal(await routeButton.getAttribute('aria-pressed'), 'true', 'manual matching selection also fills the button');
+  await page.setViewportSize({width:390,height:700});
+  assert.equal(await page.locator('#bkimp-ai').evaluate(el => el.scrollWidth <= el.clientWidth + 2), true, 'programme controls fit mobile');
+  await page.setViewportSize({width:1280,height:900});
   await page.locator('[data-open="0"]').click();
   assert.match(await page.locator('#bkimp-ai-status').innerText(), /กรุณายืนยันว่าจะตรวจสอบ/);
   await page.locator('[data-batch-row="0"] [data-field="lead_phone"]').fill('+6600998877');
