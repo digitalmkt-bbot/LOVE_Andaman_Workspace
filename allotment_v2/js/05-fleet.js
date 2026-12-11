@@ -20866,7 +20866,8 @@ function flRenderMaintDetailPink(){
     <div style="background:#FBFAF7;border-radius:10px;overflow:hidden">${memoHtml}</div>
   </div>`;
 
-  const deleteSection=m.status!=='done'?`<div style="display:flex;justify-content:flex-end">
+  const deleteSection=m.status!=='done'?`<div style="display:flex;justify-content:flex-end;gap:8px">
+    <button onclick="flMaintMovePick('${m.id}')" title="เปิดงานผิด · ย้าย memo และอะไหล่ที่เบิกไปงานที่ถูก" style="background:transparent;border:1px solid #D6E4F5;color:#1B2A4E;border-radius:14px;padding:5px 12px;font-size:10px;font-weight:500;cursor:pointer">↪ ย้ายไปงานอื่น</button>
     <button onclick="flDeleteMaint('${m.id}')" style="background:transparent;border:1px solid #FCEBEB;color:#A32D2D;border-radius:14px;padding:5px 12px;font-size:10px;font-weight:500;cursor:pointer">Delete job</button>
   </div>`:'';
 
@@ -20892,6 +20893,80 @@ function flRenderMaintDetailPink(){
       </div>
     </div>
   </div>`;
+}
+
+/* §mjMove · เปิดงานผิด → ย้าย memo + อะไหล่ที่เบิก ไปอีก MJ ของเรือลำเดียวกัน
+   (INC กับเรือของ MJ แก้ไม่ได้ จึงย้ายของข้างในแทน) · ตัวที่คุยกับ server อยู่ใน ops/24-ops-fleet-jobs.js (wrap flMaintMoveRun) */
+var _mjMove=null;
+function flMaintMovePick(fromId){
+  const m=(FL_MAINT||[]).find(x=>x.id===fromId); if(!m) return;
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const memos=(typeof FL_MEMOS!=='undefined'?FL_MEMOS:[]).filter(mo=>mo&&mo.maintId===fromId&&mo.status!=='cancelled');
+  const parts=(m.parts||[]);
+  const partsVal=parts.reduce((a,p)=>a+(+p.qty||0)*(+p.cost||0),0);
+  const memoVal=memos.reduce((a,mo)=>a+(+mo.amount||+mo.total||0),0);
+  const cands=(FL_MAINT||[]).filter(x=>x&&x.id!==fromId&&x.boatId===m.boatId&&x.status!=='done')
+    .sort((a,b)=>String(b.startDate||'').localeCompare(String(a.startDate||'')));
+  const boat=(typeof getBoat==='function')?getBoat(m.boatId):null;
+  _mjMove={from:fromId,to:null};
+  const rows=cands.length?cands.map(x=>`<label class="mjmv-row" data-q="${esc(((x.no||'')+' '+(x.title||'')).toLowerCase())}" style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-bottom:1px solid #EEF1F5;cursor:pointer">
+      <input type="radio" name="mjmv-to" value="${esc(x.id)}" onchange="_mjMove.to=this.value;flMaintMoveSync()" style="margin-top:3px">
+      <span style="flex:1;min-width:0"><b style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#000F4C">${esc(x.no||x.id)}</b>
+        <span style="font-size:12.5px;color:#1A1A1A"> · ${esc(x.title||'')}</span>
+        <span style="display:block;font-size:11px;color:#8A93A6;margin-top:2px">${esc(x.startDate||'')} · ${x.status==='pending'?'Pending':'In progress'}${x.location?' · '+esc(x.location):''}</span></span></label>`).join('')
+    :`<div style="padding:18px;text-align:center;color:#8A93A6;font-size:12px">เรือลำนี้ไม่มี MJ อื่นที่ยังเปิดอยู่</div>`;
+  let ov=document.getElementById('mjmv-ov'); if(ov) ov.remove();
+  ov=document.createElement('div'); ov.id='mjmv-ov';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,15,76,.35);z-index:9999;display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif';
+  ov.onclick=e=>{ if(e.target===ov) ov.remove(); };
+  ov.innerHTML=`<div style="background:#fff;border-radius:16px;width:min(560px,94vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,15,76,.25)">
+    <div style="padding:18px 20px 12px;border-bottom:1px solid #EEF1F5">
+      <div style="font-size:11px;letter-spacing:.14em;color:#00BCDF;font-weight:700">ย้ายไปงานอื่น</div>
+      <div style="font-size:16px;font-weight:700;color:#000F4C;margin-top:4px">${esc(m.no)} · ${esc(m.title||'')}</div>
+      <div style="font-size:12px;color:#5B6478;margin-top:6px">${esc(boat?boat.name:m.boatId)} · จะย้าย <b>memo ${memos.length} ใบ</b> (฿${memoVal.toLocaleString()}) และ <b>อะไหล่ที่เบิก ${parts.length} รายการ</b> (฿${Math.round(partsVal).toLocaleString()}) ไปงานที่เลือก</div>
+    </div>
+    <div style="padding:10px 20px"><input id="mjmv-q" placeholder="ค้นหาเลข MJ หรือชื่องาน" oninput="flMaintMoveFilter(this.value)" style="width:100%;box-sizing:border-box;border:1px solid #D9DEE8;border-radius:10px;padding:8px 12px;font-size:13px"></div>
+    <div style="overflow:auto;flex:1;margin:0 20px;border:1px solid #EEF1F5;border-radius:12px">${rows}</div>
+    <div style="padding:12px 20px 4px;font-size:11px;color:#8A93A6;line-height:1.5">อะไหล่จะถูกคืนคลังแล้วเบิกเข้างานใหม่ทันที (วันที่เบิกเดิม) · memo ที่จ่ายแล้วย้ายไม่ได้ · ${esc(m.no)} กับ INC ของมันยังอยู่ ลบเองได้หลังย้ายเสร็จ</div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 20px 18px">
+      <button onclick="document.getElementById('mjmv-ov').remove()" style="background:#fff;border:1px solid #D9DEE8;border-radius:10px;padding:8px 16px;font-size:13px;cursor:pointer">ยกเลิก</button>
+      <button id="mjmv-go" disabled onclick="flMaintMoveGo()" style="background:#000F4C;color:#fff;border:none;border-radius:10px;padding:8px 18px;font-size:13px;font-weight:600;cursor:pointer;opacity:.4">เลือกงานปลายทาง</button>
+    </div></div>`;
+  document.body.appendChild(ov);
+}
+function flMaintMoveFilter(q){
+  q=String(q||'').toLowerCase().trim();
+  document.querySelectorAll('#mjmv-ov .mjmv-row').forEach(r=>{ r.style.display=!q||r.dataset.q.indexOf(q)>=0?'flex':'none'; });
+}
+function flMaintMoveSync(){
+  const b=document.getElementById('mjmv-go'); if(!b||!_mjMove) return;
+  const to=(FL_MAINT||[]).find(x=>x.id===_mjMove.to);
+  b.disabled=!to; b.style.opacity=to?'1':'.4'; b.textContent=to?('ย้ายไป '+(to.no||to.id)):'เลือกงานปลายทาง';
+  document.querySelectorAll('#mjmv-ov .mjmv-row').forEach(r=>{ const on=r.querySelector('input').checked; r.style.background=on?'#EAF8FC':''; });
+}
+function flMaintMoveGo(){
+  if(!_mjMove||!_mjMove.to) return;
+  const from=(FL_MAINT||[]).find(x=>x.id===_mjMove.from), to=(FL_MAINT||[]).find(x=>x.id===_mjMove.to);
+  if(!from||!to) return;
+  if(!confirm('ย้าย memo และอะไหล่ทั้งหมดของ '+from.no+' ไป '+to.no+'?')) return;
+  const b=document.getElementById('mjmv-go'); if(b){ b.disabled=true; b.textContent='กำลังย้าย…'; }
+  Promise.resolve(flMaintMoveRun(from.id,to.id)).then(function(r){
+    const ov=document.getElementById('mjmv-ov'); if(ov) ov.remove();
+    if(!r) return;
+    _selMaintId=to.id; flRenderMaint();
+    const miss=(r.failed||[]).length+(r.skipped||[]).length;
+    if(miss) alert('ย้ายแล้ว memo '+r.memos+' ใบ · อะไหล่ '+r.parts+' รายการ\n\nย้ายไม่ได้:\n'+(r.skipped||[]).concat(r.failed||[]).join('\n'));
+    else if(typeof flShowToast==='function') flShowToast('ย้ายไป '+to.no+' แล้ว · memo '+r.memos+' ใบ · อะไหล่ '+r.parts+' รายการ');
+  });
+}
+/* ออฟไลน์ (ไม่ต่อ operation-backend): ย้ายในข้อมูลบนเครื่อง */
+function flMaintMoveRun(fromId,toId){
+  const from=(FL_MAINT||[]).find(x=>x.id===fromId), to=(FL_MAINT||[]).find(x=>x.id===toId); if(!from||!to) return null;
+  let n=0; (typeof FL_MEMOS!=='undefined'?FL_MEMOS:[]).forEach(mo=>{ if(mo.maintId===fromId&&mo.status!=='paid'&&mo.status!=='cancelled'){ mo.maintId=toId; n++; } });
+  const parts=from.parts||[]; to.parts=(to.parts||[]).concat(parts); from.parts=[];
+  (from.progressLog=from.progressLog||[]).push({date:TODAY_STR,text:'↪ ย้าย memo '+n+' ใบ · อะไหล่ '+parts.length+' รายการ ไป '+to.no+' (เปิดงานผิด)',by:'ระบบ'});
+  (to.progressLog=to.progressLog||[]).push({date:TODAY_STR,text:'↩ รับ memo '+n+' ใบ · อะไหล่ '+parts.length+' รายการ จาก '+from.no,by:'ระบบ'});
+  flSave(); return {memos:n,parts:parts.length,failed:[],skipped:[]};
 }
 
 function flRenderMaintDetail(id){

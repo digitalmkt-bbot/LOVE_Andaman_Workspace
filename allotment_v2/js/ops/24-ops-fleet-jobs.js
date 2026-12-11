@@ -23,6 +23,7 @@
      PATCH  /v1/fleet/jobs/:id
      DELETE /v1/fleet/jobs/:id
      POST   /v1/fleet/jobs/:id/start|close|reset-service|boat-status|assets|log|split|steps|steps/template
+     §mjMove: PATCH /v1/fleet/memos/:id {job_id} · DELETE/POST /v1/fleet/jobs/:id/parts (flMaintMoveRun)
      DELETE /v1/fleet/jobs/:id/assets/:idx
      PATCH  /v1/fleet/jobs/:id/steps/:idx
      DELETE /v1/fleet/jobs/:id/steps/:idx
@@ -879,6 +880,59 @@
       O.wrote('fleet-job-delete');
       redrawJobs();
     }).catch(function(e){ O.fail('Could not delete maintenance job', e); return null; });
+  });
+
+  /* §mjMove · a job opened by mistake: its memos and withdrawn parts go to another job of the same boat (a job's incident
+     and boat cannot change). Reads both from the server first, then one write each, in order:
+       PATCH  /v1/fleet/memos/{id} {job_id}            (refused only for a paid or cancelled memo)
+       DELETE /v1/fleet/jobs/{from}/parts/{idx}        (back to its warehouse), then
+       POST   /v1/fleet/jobs/{to}/parts {item_id, warehouse, qty, date}   (withdrawn again, the original date kept)
+     A part with no stock item is left where it is; a part refused on the new job stays in stock and is named in the answer.
+     Answers { memos, parts, skipped: [text], failed: [text] }. */
+  wrap('flMaintMoveRun', function(orig, fromId, toId){
+    if(!fromId || !toId || fromId === toId) return null;
+    var res = { memos: 0, parts: 0, skipped: [], failed: [] };
+    var fromJob = null, toJob = null, memos = [];
+    var wh = function(loc){ var c = window.__laOpsFleetStockCompat; return c && c.normalizeWarehouse ? c.normalizeWarehouse(loc) : loc; };
+    return Promise.all([
+      O.get('/v1/fleet/jobs/' + enc(fromId)), O.get('/v1/fleet/jobs/' + enc(toId)),
+      O.get('/v1/fleet/memos?job_id=' + enc(fromId))
+    ]).then(function(r){
+      fromJob = r[0]; toJob = r[1]; memos = (r[2] && r[2].memos) || [];
+      if(fromJob.boat_id !== toJob.boat_id) throw new Error(fromJob.no + ' and ' + toJob.no + ' are on different boats');
+      if(toJob.status === 'done') throw new Error(toJob.no + ' is closed: reopen it first');
+      var chain = Promise.resolve();
+      memos.forEach(function(mo){
+        if(mo.status === 'cancelled') return;
+        if(mo.status === 'paid'){ res.skipped.push(mo.no + ' (จ่ายแล้ว ย้ายไม่ได้)'); return; }
+        chain = chain.then(function(){
+          return O.queue(function(){ return O.patch('/v1/fleet/memos/' + enc(mo.id), { job_id: toJob.id }); })
+            .then(function(){ res.memos++; }, function(e){ res.failed.push(mo.no + ' · ' + ((e && e.message) || 'error')); });
+        });
+      });
+      // from the last part down, so each index still names the same part on the server
+      (fromJob.parts || []).map(function(p, i){ return { p: p, i: i }; }).reverse().forEach(function(x){
+        var p = x.p, label = (p.name || '') + ' ' + (p.qty || '') + ' ' + (p.unit || '');
+        if(!p.inv_id){ res.skipped.push(label + ' (ไม่ได้ผูกสต็อก)'); return; }
+        chain = chain.then(function(){
+          return O.queue(function(){ return O.del('/v1/fleet/jobs/' + enc(fromJob.id) + '/parts/' + x.i); }).then(function(){
+            return O.queue(function(){ return O.post('/v1/fleet/jobs/' + enc(toJob.id) + '/parts', { item_id: p.inv_id, warehouse: wh(p.location), qty: p.qty, date: p.date || undefined }); })
+              .then(function(){ res.parts++; }, function(e){ res.failed.push(label + ' · คืนคลังแล้วแต่เบิกเข้า ' + toJob.no + ' ไม่ได้: ' + ((e && e.message) || 'error')); });
+          }, function(e){ res.failed.push(label + ' · ' + ((e && e.message) || 'error')); });
+        });
+      });
+      return chain;
+    }).then(function(){
+      var what = 'memo ' + res.memos + ' ใบ · อะไหล่ ' + res.parts + ' รายการ';
+      return O.queue(function(){ return O.post('/v1/fleet/jobs/' + enc(fromJob.id) + '/log', { text: '↪ ย้าย ' + what + ' ไป ' + toJob.no + ' (เปิดงานผิด)', by: 'ระบบ' }); })
+        .then(function(){ return O.queue(function(){ return O.post('/v1/fleet/jobs/' + enc(toJob.id) + '/log', { text: '↩ รับ ' + what + ' จาก ' + fromJob.no, by: 'ระบบ' }); }); })
+        .catch(function(){});
+    }).then(function(){
+      O.wrote('fleet-job-move');
+      var st = O.fleetStock;
+      return Promise.all([loadAll(true), st && st.refetch ? st.refetch() : null]);
+    }).then(function(){ redrawJobs(); return res; })
+      .catch(function(e){ O.fail('Could not move the job\'s memos and parts', e); return fromJob ? loadAll(true).then(function(){ redrawJobs(); return null; }) : null; });
   });
 
   wrap('flMaintServiceResetManual', function(orig, jobId){
