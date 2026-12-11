@@ -23817,6 +23817,8 @@ let _invCat='all',_invLowOnly=false,_memoStFilter='all',_memoArchiveTab='active'
 let _invSelected=new Set();
 // Group collapse state: { 'Honda BF250D': false, 'Suzuki DF325A': false, ... }
 let _invGroupCollapsed={};
+let _invGrp='all';   /* §invSnow2 · กลุ่มรุ่นเครื่องที่เลือกในรายการซ้าย */
+function invSetGrp(g){ _invGrp=(_invGrp===g?'all':g); flRenderInventory(); }
 function invToggleGroup(key){
   _invGroupCollapsed[key] = !_invGroupCollapsed[key];
   flRenderInventory();
@@ -24035,7 +24037,12 @@ function flRenderInventory(){
 
     // Build grouped table body
     let groupedRows='';
-    const presentGroups=groupOrder.filter(g=>groups[g]&&groups[g].length>0);
+    /* §invSnow2 · รายการกลุ่มทางซ้าย (แบบรายการเอเจนต์ของ Re-Confirm) · กดเพื่อดูเฉพาะกลุ่ม */
+    const _isLowI=x=>x.qty<=(x.minQty||0);
+    const _railG=groupOrder.filter(g=>groups[g]&&groups[g].length>0).map(g=>({g:g,n:groups[g].length,low:groups[g].filter(_isLowI).length,c:groupColor[g]||'#666'}));
+    const _railAll={n:items.length,low:items.filter(_isLowI).length};
+    if(_invGrp!=='all') items=(groups[_invGrp]||[]).slice();
+    const presentGroups=groupOrder.filter(g=>groups[g]&&groups[g].length>0&&(_invGrp==='all'||g===_invGrp));
     if(items.length===0){
       groupedRows='<tr><td colspan="10" style="padding:30px;text-align:center;color:'+dim.ink3+';font-size:11px">No items match filter</td></tr>';
     } else {
@@ -24077,7 +24084,12 @@ function flRenderInventory(){
     const item=_selInvId?all.find(x=>x.id===_selInvId):null;
     const detailPanel=item?buildItemDetail(item):'<div style="background:white;border-radius:14px;border:1px solid '+dim.line+';padding:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:'+dim.ink3+';gap:10px;text-align:center;min-height:400px"><div style="font-size:24px;opacity:.25;letter-spacing:.1em">INVENTORY</div><div style="font-size:13px;color:'+dim.ink2+';font-weight:500">Select an item to see history</div><div style="font-size:11px;color:'+dim.ink3+'">Click on a row to see movement history and details</div></div>';
 
-    return filterBar+'<div style="display:grid;grid-template-columns:1fr 360px;gap:12px;align-items:start">'+tablePanel+detailPanel+'</div>'+floatBar;
+    /* §invSnow2 · ซ้าย = รายการกลุ่ม · กลาง = ตารางเต็มความกว้าง · ขวา = แผงประวัติ ขึ้นเฉพาะตอนเลือกรายการ */
+    const _rIt=function(key,label,n,low,c,on){ return '<button type="button" class="iv-ri'+(on?' on':'')+'" style="--rc:'+c+'" onclick="invSetGrp(\''+String(key).replace(/'/g,"\\'")+'\')"><span class="t"><b>'+label+'</b>'+(low?'<em>\u26a0 '+low+' low stock</em>':'<u>stock ok</u>')+'</span><span class="n">'+n+'</span></button>'; };
+    const rail='<div class="iv-rail"><div class="iv-rh">Engine model<span>'+_railG.length+' groups</span></div>'
+      +'<button type="button" class="iv-ri all'+(_invGrp==='all'?' on':'')+'" style="--rc:#000F4C" onclick="invSetGrp(\'all\')"><span class="t"><b>All items</b>'+(_railAll.low?'<em>\u26a0 '+_railAll.low+' low stock</em>':'<u>stock ok</u>')+'</span><span class="n">'+_railAll.n+'</span></button>'
+      +_railG.map(function(r){ return _rIt(r.g,r.g,r.n,r.low,r.c,_invGrp===r.g); }).join('')+'</div>';
+    return filterBar+'<div class="iv-stk'+(item?' sel':'')+'">'+rail+'<div class="iv-tblw">'+tablePanel+(item?'':'<div class="iv-hint">Click on a row to see movement history and details</div>')+'</div>'+(item?detailPanel:'')+'</div>'+floatBar;
   }
 
   function buildItemDetail(item){
@@ -24363,6 +24375,19 @@ function flRenderInventory(){
       return _divider+_row;
     }).join(''):'<tr><td colspan="11" style="padding:30px;text-align:center;color:'+dim.ink3+';font-size:12px">No memos match filter</td></tr>';
 
+    /* §invSnow2 · Memorandum: รายการสถานะทางซ้าย แทนแท็บ Active/Archive + แถวปุ่มกรอง · ตัวกรองชุดเดิม (memoSetArchive / memoFilterSt) */
+    const _memWrap=function(body){
+      const sum=function(list,st){ const l=st==='all'?list:list.filter(m=>m.status===st); return {n:l.length,a:l.reduce((t,m)=>t+(m.status==='cancelled'?0:(m.amount||0)),0)}; };
+      const row=function(tab,st,label,c){ const here=_memoArchiveTab===tab, on=here&&_memoStFilter===st, d=sum(tab==='active'?allActive:allArchive,st);
+        const oc=here?("memoFilterSt('"+st+"')"):("invSnowMemo('"+tab+"','"+st+"')");
+        return '<button type="button" class="iv-ri'+(on?' on':'')+(d.n?'':' z')+'" style="--rc:'+c+'" onclick="'+oc+'"><span class="t"><b>'+label+'</b><u>\u0e3f'+Math.round(d.a).toLocaleString()+'</u></span><span class="n">'+d.n+'</span></button>'; };
+      const hd=function(tab,label,n){ return '<button type="button" class="iv-rh iv-rhb'+(_memoArchiveTab===tab?' on':'')+'" onclick="memoSetArchive(\''+tab+'\')">'+label+' <span>'+n+'</span></button>'; };
+      const rail='<div class="iv-rail">'+hd('active','Active',allActive.length)
+        +row('active','all','All active','#000F4C')+row('active','pending_approval','Pending','#BA7517')+row('active','approved','Approved','#185FA5')+row('active','ordered','Ordered','#534AB7')+row('active','received','Received','#1D9E75')
+        +'<div class="iv-rgap"></div>'+hd('archive','Archive',allArchive.length)
+        +row('archive','all','All archive','#5B6378')+row('archive','paid','Paid','#0F6E56')+row('archive','cancelled','Cancelled','#C0392B')+'</div>';
+      return '<div class="iv-stk">'+rail+'<div class="iv-tblw">'+body+'</div></div>';
+    };
     var useBoard=(_memoView==='board' && _memoArchiveTab==='active');
     if(useBoard){
       var COLS=[
@@ -24389,7 +24414,7 @@ function flRenderInventory(){
         }).join('')||'<div style="font-size:10px;color:'+dim.ink3+';text-align:center;padding:14px 4px">—</div>';
         return '<div style="flex:1;min-width:150px;display:flex;flex-direction:column;gap:7px">'+head+cards+'</div>';
       }).join('')+'</div>';
-      return tabBar+searchRow+boardHtml;
+      return _memWrap(searchRow+boardHtml);
     }
     // §memoTable · หัวตารางค้างไว้ · เลื่อนยาวแค่ไหนก็ยังรู้ว่าคอลัมน์ไหนคืออะไร
     const _mHead='<thead><tr>'+_MCOL.map(function(c){
@@ -24398,7 +24423,7 @@ function flRenderInventory(){
     }).join('')+'</tr></thead>';
     const _mTable='<div style="background:white;border:1px solid '+dim.line+';border-radius:14px;overflow:hidden">'
       +'<table style="width:100%;border-collapse:collapse">'+_mHead+'<tbody>'+memoCards+'</tbody></table></div>';
-    return tabBar+searchRow+filterBar+_mTable;
+    return _memWrap(searchRow+_mTable);
   }
 }
 
@@ -32754,6 +32779,7 @@ function invSnowGo(k){
   else if(k==='paid'){ _invTab='memo'; _memoArchiveTab='archive'; _memoView='list'; _memoStFilter='paid'; }
   flRenderInventory();
 }
+function invSnowMemo(tab,st){ _memoArchiveTab=tab; _memoStFilter=st; if(tab!=='active'&&_memoView==='board'){} flRenderInventory(); }
 function invSnowHead(d){
   invSnowCSS();
   var B=function(n){ return '฿'+(+n||0).toLocaleString(); };
@@ -32848,6 +32874,38 @@ function invSnowCSS(){
     /* แผงประวัติรายการ (buildItemDetail) · หัวไล่สีชมพูเดิม → ฟ้าอ่อน + เส้นฟ้า */
     +W+'div[style*="linear-gradient(to right,#FFF5EC"]{background:#E4F1F7 !important;border-left:4px solid #00BCDF}'
     +W+'td[style*="DM Mono"],'+W+'span[style*="DM Mono"],'+W+'div[style*="DM Mono"]{font-family:"JetBrains Mono","DM Mono",ui-monospace,monospace !important}'
+    /* ── §invSnow2 · layout ใหม่: รายการซ้าย + ตาราง + แผงขวาเมื่อเลือก ── */
+    +W+'.iv-stk{display:grid;grid-template-columns:232px minmax(0,1fr);gap:12px;align-items:start}'
+    +W+'.iv-stk.sel{grid-template-columns:232px minmax(0,1fr) 340px}'
+    +W+'.iv-tblw{min-width:0;overflow-x:auto}'
+    +W+'.iv-hint{font-size:11px;color:#8A91A3;font-weight:600;padding:8px 4px 0;text-align:right}'
+    +W+'.iv-rail{position:sticky;top:8px;display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 40px);overflow-y:auto;scrollbar-width:thin;padding-right:2px}'
+    +W+'.iv-rh{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:800;color:#000F4C;padding:2px 4px 4px;background:none;border:0;text-align:left;font-family:inherit}'
+    +W+'.iv-rh span{font-size:10.5px;font-weight:700;color:#8A91A3}'
+    +W+'.iv-rhb{cursor:pointer;background:#EEF1F6;border-radius:9px;padding:6px 10px;letter-spacing:.04em;font-size:12px;color:#5B6378}'
+    +W+'.iv-rhb span{background:#fff;border-radius:8px;padding:0 7px;line-height:18px;color:#5B6378;font-size:11px}'
+    +W+'.iv-rhb.on{background:#000F4C;color:#fff}'+W+'.iv-rhb.on span{background:#00BCDF;color:#000F4C}'
+    +W+'.iv-rgap{height:6px}'
+    +W+'.iv-ri{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:1px solid #E3E8EF;border-left:5px solid var(--rc,#C9CED8);border-radius:10px;padding:7px 8px 7px 10px;cursor:pointer;font-family:inherit}'
+    +W+'.iv-ri:hover{border-color:#C9D2DF;border-left-color:var(--rc,#C9CED8);background:#FAFBFD}'
+    +W+'.iv-ri.on{border:2px solid #000F4C;border-left:5px solid var(--rc,#000F4C);background:#EEF6FB;box-shadow:0 4px 12px -6px rgba(0,15,76,.35);padding:6px 7px 6px 10px}'
+    +W+'.iv-ri .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}'
+    +W+'.iv-ri .t b{font-size:12.5px;font-weight:800;color:#000F4C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +W+'.iv-ri .t u{text-decoration:none;font-size:10.5px;font-weight:600;color:#8A91A3;font-variant-numeric:tabular-nums}'
+    +W+'.iv-ri .t em{font-style:normal;font-size:10.5px;font-weight:700;color:#A8362B}'
+    +W+'.iv-ri .n{min-width:34px;height:30px;padding:0 6px;border-radius:9px;background:#F3F5F9;color:#000F4C;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}'
+    +W+'.iv-ri.on .n{background:#000F4C;color:#fff}'
+    +W+'.iv-ri.z{opacity:.55}'
+    +'@media (max-width:1100px){'+W+'.iv-stk,'+W+'.iv-stk.sel{grid-template-columns:1fr}'+W+'.iv-rail{position:static;flex-direction:row;flex-wrap:wrap;max-height:none}'+W+'.iv-ri{width:auto;flex:1 1 150px}'+W+'.iv-rh{flex:1 1 100%}'+W+'.iv-rgap{display:none}}'
+    /* Overview · คลังเรียงลงทางซ้าย (สี CI ของท่า) · ตารางกับสรุปอยู่ขวา */
+    +'@media (min-width:1101px){'+W+'.ivo{display:grid;grid-template-columns:350px minmax(0,1fr);gap:12px;align-items:start}'
+      +W+'.ivo-cards{grid-column:1;grid-row:1 / span 3;display:flex;flex-direction:column;gap:10px}'
+      +W+'.ivo>.ivo-box,'+W+'.ivo>.ivo-row2{grid-column:2;min-width:0}}'
+    +W+'.ivo-c{padding:14px 16px;gap:11px;border-top:4px solid #000F4C}'
+    +W+'.ivo-c:nth-child(2){border-top-color:#00BCDF}'+W+'.ivo-c:nth-child(3){border-top-color:#006595}'
+    +W+'.ivo-c .ivo-bd{background:#000F4C !important}'+W+'.ivo-c:nth-child(2) .ivo-bd{background:#00BCDF !important;color:#000F4C}'+W+'.ivo-c:nth-child(3) .ivo-bd{background:#006595 !important}'
+    +W+'.ivo-c.empty{border-style:solid;border-color:#E3E8EF;border-top-color:#006595;opacity:.9}'
+    +W+'.ivo-kv{font-size:18px;color:#000F4C;font-weight:700}'
     /* Overview (§invOv) */
     +W+'.ivo{color:#1F2A44}'
     +W+'.ivo-c,'+W+'.ivo-box,'+W+'.ivo-tp{border-radius:12px;border:1px solid #E3E8EF;box-shadow:0 6px 18px -10px rgba(0,15,76,.18)}'
