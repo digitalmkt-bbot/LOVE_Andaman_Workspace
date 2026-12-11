@@ -38347,6 +38347,10 @@ function ctSnowCSS(){
     + V + '.ct-vmain .ct-vbulk{border-radius:0;border-left:0;border-right:0;background:#F6F8FB}'
     + V + '.ct-vmain tr.ct-vgh td{background:#fff}' + V + '.ct-vmain tr.ct-vgh.def td{background:#FFF9F8}'
     + V + '@media(max-width:1200px){' + V + '.ct-vwrap{grid-template-columns:1fr}}'
+    /* §ctMvCol */
+    + V + '.ct-rgrid select.ct-mvsel.on{background-color:color-mix(in srgb,var(--mc) 16%,#fff) !important;border:1.5px solid var(--mc) !important;border-left-width:6px !important;color:#000F4C;font-weight:700}'
+    + V + '.ct-rgrid select.ct-mvsel.none{background-color:#FFF5F4 !important;border:1.5px dashed #E5484D !important;color:#A32D2D;font-weight:600}'
+    + V + '.ct-mvn{display:flex;align-items:center;gap:6px}' + V + '.ct-mvn i{width:10px;height:10px;border-radius:50%;flex:none}'
     /* §ctOvrFlat */
     + V + '.ct-otbl.one.flat th.ct-stick{width:230px}'
     + V + '.ct-ofl{display:flex;flex-direction:column;gap:3px}'
@@ -39553,13 +39557,15 @@ function ctRoutesByPier(){
 
 function ctRealHtml(){
   var e = ctE, B = ctB;
+  var MVC = ['#00BCDF','#F59E0B','#10B981','#8B5CF6','#EC4899','#0EA5E9','#84CC16','#F97316','#14B8A6','#6366F1'], mvCol = {};
+  (MEAL_VENUES || []).forEach(function(v, i){ mvCol[v.id] = MVC[i % MVC.length]; });
 
   /* ── ร้านอาหาร ── */
   var vRows = (MEAL_VENUES || []).map(function(v){
     var used = (typeof ROUTES !== 'undefined' ? ROUTES : []).filter(function(r){ return r.mealVenueId === v.id; }).length;
     return '<tr' + (v.active === false ? ' style="opacity:.5"' : '') + '>'
-      + '<td><input class="ct-in" data-fk="mvn' + v.id + '" value="' + e(v.name || '') + '" placeholder="ชื่อร้าน" '
-        + 'oninput="mvSet(\'' + v.id + '\',\'name\',this.value)" style="width:100%;text-align:left"></td>'
+      + '<td><span class="ct-mvn"><i style="background:' + MVC[(MEAL_VENUES || []).indexOf(v) % MVC.length] + '"></i><input class="ct-in" data-fk="mvn' + v.id + '" value="' + e(v.name || '') + '" placeholder="ชื่อร้าน" '
+        + 'oninput="mvSet(\'' + v.id + '\',\'name\',this.value)" style="width:100%;text-align:left"></span></td>'
       + '<td><input class="ct-in" data-fk="mvp' + v.id + '" value="' + e(v.place || '') + '" placeholder="เกาะ / จุดจอด" '
         + 'oninput="mvSet(\'' + v.id + '\',\'place\',this.value)" style="width:100%;text-align:left"></td>'
       + '<td>' + ctNum(v.priceAd, 'mva' + v.id, 'mvSet(\'' + v.id + '\',\'priceAd\',this.value)', 66) + '</td>'
@@ -39577,8 +39583,9 @@ function ctRealHtml(){
   if(!vRows) vRows = '<tr><td colspan="8" class="ct-u" style="padding:30px 12px;text-align:center"><b style="display:block;font-size:14px;color:#0B1E5B;margin-bottom:4px">ยังไม่มีร้านในทะเบียน</b>'
     + 'กดปุ่มขวาบนเพื่อเพิ่มร้านแรก</td></tr>';
 
+  /* §ctMvCol (2026-12-11) · owner: "ช่องเลือกร้านอาหาร น่าจะต้องให้เห็นสีชัดเจน" · ร้านละสี (ตามลำดับในทะเบียน) ช่องที่เลือกร้านแล้วขึ้นสีร้านนั้น · ยังไม่เลือก = แดงอ่อน เส้นประ */
   var venueSel = function(rid, cur){
-    return '<select class="ct-sel" style="width:100%" onchange="mvRouteSet(\'' + rid + '\',this.value)">'
+    return '<select class="ct-sel ct-mvsel' + (cur && mvCol[cur] ? ' on' : ' none') + '" style="width:100%' + (cur && mvCol[cur] ? (';--mc:' + mvCol[cur]) : '') + '" onchange="mvRouteSet(\'' + rid + '\',this.value)">'
       + '<option value="">— ไม่มีอาหารกลางวัน —</option>'
       + mvList().map(function(v){
           return '<option value="' + e(v.id) + '"' + (cur === v.id ? ' selected' : '') + '>'
