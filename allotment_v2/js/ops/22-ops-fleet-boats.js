@@ -277,6 +277,7 @@
     try{ if(typeof window.renderBoats === 'function') window.renderBoats(); }catch(_){}
     try{ if(typeof window.renderBoatDetailPink === 'function') window.renderBoatDetailPink(); }catch(_){}
     try{ if(typeof window.flRenderDocsList === 'function' && document.getElementById('fl-docs-pink-wrap')) window.flRenderDocsList(); }catch(_){}
+    try{ if(typeof window.flRenderBoatList === 'function' && document.getElementById('fl-boats-pink-wrap')) window.flRenderBoatList(); }catch(_){}   // §faRetired: Company Asset after retire / restore
   }
 
   function createAssignmentServer(boatId, input){

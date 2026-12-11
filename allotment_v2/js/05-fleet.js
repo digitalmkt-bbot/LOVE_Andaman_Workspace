@@ -31402,7 +31402,7 @@ function faSfDetail(it){
 }
 
 // ── Boats — list by where the boat is today | boat detail | documents · incidents · repairs ──
-var FA_BST={available:['Available','#DDF1EA','#0B5A43'],fixing:['Fixing','#FBEBD3','#7A4300'],unavailable:['Unavailable','#FBE3E0','#A32D2D']};
+var FA_BST={available:['Available','#DDF1EA','#0B5A43'],fixing:['Fixing','#FBEBD3','#7A4300'],unavailable:['Unavailable','#FBE3E0','#A32D2D'],retired:['✕ Retired','#1A1A1A','#FFFFFF']};
 var FA_PIERS=[['tublamu','TUB LAMU','TL','#00BCDF','#002A33'],['panwa','VISIT PANWA','VP','#16265C','#fff'],['ranong','RANONG','RN','#0B7A6E','#fff'],['shop','IN SHOP · อยู่อู่','🔧','#FBEBD3','#7A4300']];
 function faBoatSt(b){ var s=''; try{ s=(getCurStatus(b,TODAY_STR)||{}).s||''; }catch(_){ } return s||'available'; }
 function faBoatPier(b){ try{ return (typeof getBoatCurrentPier==='function')?getBoatCurrentPier(b):b.pier; }catch(_){ return b.pier; } }
@@ -31417,9 +31417,13 @@ function faBoatPick(id){ flSelBoatId=id; flRenderBoatList(); }
 function faRenderBoats(){
   var wrap=document.getElementById('fl-boats-pink-wrap'); if(!wrap) return;
   faPartsCSS(); faBoatsCSS(); wrap.classList.add('fa-pad');
-  var boats=faCompanyBoats().map(function(b){ var docs=faBoatDocs(b); var engs=(FL_ENGINES||[]).filter(function(e){ return e.boatId===b.id; });
-    return {b:b, s:faBoatSt(b), pier:faBoatPier(b), docs:docs, engs:engs,
-      dExp:docs.filter(function(x){ return x.st==='exp'||x.st==='na'; }).length, dW30:docs.filter(function(x){ return x.st==='warn30'; }).length, dW90:docs.filter(function(x){ return x.st==='warn90'; }).length}; });
+  var faMk=function(b){ var docs=faBoatDocs(b); var engs=(FL_ENGINES||[]).filter(function(e){ return e.boatId===b.id; });
+    return {b:b, s:b.retired?'retired':faBoatSt(b), pier:b.retired?'retired':faBoatPier(b), docs:docs, engs:engs,
+      dExp:docs.filter(function(x){ return x.st==='exp'||x.st==='na'; }).length, dW30:docs.filter(function(x){ return x.st==='warn30'; }).length, dW90:docs.filter(function(x){ return x.st==='warn90'; }).length}; };
+  var boats=faCompanyBoats().map(faMk);
+  /* §faRetired (2026-12-11) · owner: "ในหน้า Company Asset ต้องขึ้นไว้ด้วย ว่าเรือ ปลดระวาง" (Juliet b14)
+     เรือที่ปลดแล้วไม่นับในตัวเลข/ไทล์ แต่ยังอยู่ท้ายรายการเป็นกลุ่ม RETIRED · คลิกดูรายละเอียดได้ · กู้คืนได้จากหน้ารายละเอียด */
+  var retiredB=(typeof BOATS!=='undefined'?BOATS:[]).filter(function(b){ return b && b.ownership!=='charter' && b.retired; }).map(faMk);
   var n=function(f){ return boats.filter(f).length; };
   var pax=boats.reduce(function(s,o){ return s+(+o.b.cap||0); },0);
   var types={}; boats.forEach(function(o){ var t=o.b.type||'—'; types[t]=(types[t]||0)+1; });
@@ -31431,11 +31435,12 @@ function faRenderBoats(){
     {t:'Doc alerts',s:'หมดแล้ว / ภายใน 30 วัน',v:n(function(o){ return o.dExp+o.dW30>0; }),f:function(o){ return o.dExp+o.dW30>0; },red:true}];
   var st=(FA.st.boats==null?-1:FA.st.boats), flt=st>=0&&stages[st]?stages[st].f:null;
   var shown=boats.filter(function(o){ return !flt||flt(o); });
-  if(!flSelBoatId||!boats.some(function(o){ return o.b.id===flSelBoatId; })) flSelBoatId=shown.length?shown[0].b.id:(boats[0]?boats[0].b.id:null);
+  if(!flSelBoatId||!boats.concat(retiredB).some(function(o){ return o.b.id===flSelBoatId; })) flSelBoatId=shown.length?shown[0].b.id:(boats[0]?boats[0].b.id:null);
   var brands={}; boats.forEach(function(o){ var br=o.engs[0]?o.engs[0].brand:''; if(br) brands[br]=(brands[br]||0)+1; });
   var brandSel=FA.brand.boats||null; if(brandSel) shown=shown.filter(function(o){ return o.engs[0]&&o.engs[0].brand===brandSel; });
   var grp=FA_PIERS.map(function(p){ return {p:p, rows:shown.filter(function(o){ return o.pier===p[0]; })}; });
   var other=shown.filter(function(o){ return !FA_PIERS.some(function(p){ return p[0]===o.pier; }); }); if(other.length) grp.push({p:['other','อื่น ๆ','—','#F1F0EC','#3E4658'],rows:other});
+  if(!flt && retiredB.length) grp.push({p:['retired','RETIRED · ปลดระวาง','✕','#1A1A1A','#fff'],rows:retiredB});   /* §faRetired */
   var bl='<div class="fa-card"><div style="padding:12px 14px 10px"><div class="fa-kick">Boats · อยู่ที่ไหนวันนี้</div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'
     +'<button type="button" class="fa-fc'+(!brandSel?' on':'')+'" onclick="faPickBrand(\'boats\',null)">All '+boats.length+'</button>'
     +Object.keys(brands).map(function(k){ var c=faBrandC(k); return '<button type="button" class="fa-fc'+(brandSel===k?' on':'')+'" style="'+(brandSel===k?'':('border-color:'+c+';color:'+c))+'" onclick="faPickBrand(\'boats\',\''+faE(k)+'\')">'+faE(k)+' '+brands[k]+'</button>'; }).join('')
@@ -31444,12 +31449,13 @@ function faRenderBoats(){
       return '<div class="fa-grp"><i style="width:18px;height:18px;border-radius:5px;background:'+p[3]+';color:'+p[4]+';font-size:9px;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center">'+p[2]+'</i><span class="fa-kick">'+p[1]+'</span><em style="color:#8A8F9C;font-weight:500">'+g.rows.length+' ลำ</em></div>'
         +g.rows.map(function(o){ var b=o.b, S=FA_BST[o.s]||FA_BST.available, on=b.id===flSelBoatId, br=o.engs[0]?o.engs[0].brand:'';
           var dtxt=o.dExp?(o.dExp+' ✕'):(o.dW30||o.dW90)?((o.dW30+o.dW90)+' ⚠'):'ok', dc=o.dExp?'#A32D2D':o.dW30?'#A32D2D':o.dW90?'#854F0B':'#0B5A43';
-          return '<div class="fa-boat'+(on?' on':'')+'" style="min-height:52px" onclick="faBoatPick(\''+b.id+'\')">'+faAv(b,32)
-            +'<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px"><b class="fa-el" style="font-size:13.5px">'+faE(b.name)+'</b><span class="flw-pill" style="padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:600;background:'+S[1]+';color:'+S[2]+'">'+S[0]+'</span></div>'
+          var rt=o.s==='retired';   /* §faRetired · ชื่อขีดฆ่า จางลง */
+          return '<div class="fa-boat'+(on?' on':'')+'" style="min-height:52px'+(rt&&!on?';opacity:.72':'')+'" onclick="faBoatPick(\''+b.id+'\')">'+faAv(b,32)
+            +'<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px"><b class="fa-el" style="font-size:13.5px'+(rt?';text-decoration:line-through;color:#5B6170':'')+'">'+faE(b.name)+'</b><span class="flw-pill" style="padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:600;background:'+S[1]+';color:'+S[2]+'">'+S[0]+'</span></div>'
             +'<div class="fa-el" style="font-size:11.5px;color:#5B6170">'+(br?('<b style="font-weight:600;color:'+faBrandC(br)+'">'+faE(br)+'</b> · '):'')+faE((b.type||'')+' · '+(b.cap||'?')+' PAX · '+o.engs.length+' EN')+'</div></div>'
             +'<div style="flex:none;width:44px;text-align:right;line-height:1.1"><b class="mono" style="font-size:12.5px;font-weight:500;color:'+dc+'">'+dtxt+'</b><div style="font-size:10px;color:#8A8F9C">เอกสาร</div></div></div>'; }).join(''); }).join('')
     +'</div></div>';
-  var sel=boats.filter(function(o){ return o.b.id===flSelBoatId; })[0];
+  var sel=boats.concat(retiredB).filter(function(o){ return o.b.id===flSelBoatId; })[0];
   var mid='<div class="fa-card">'+(sel?faBoatDetail(sel):'<div style="padding:40px;text-align:center;color:#8A8F9C">เลือกเรือทางซ้าย</div>')+'</div>';
   var right='<div class="fa-card">'+(sel?faBoatSide(sel):'')+'</div>';
   var nAv=n(function(o){ return o.s==='available'; }), nFx=n(function(o){ return o.s==='fixing'; });
@@ -31464,12 +31470,14 @@ function faBoatDetail(o){
   var b=o.b, S=FA_BST[o.s]||FA_BST.available, br=o.engs[0]?o.engs[0].brand:'', mdl=o.engs[0]?o.engs[0].model:'';
   var pierTxt=({tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong',shop:'อู่'})[o.pier]||o.pier||'—';
   var head='<div style="display:flex;align-items:center;gap:12px;padding:14px 18px;flex-wrap:wrap">'+faAv(b,44)
-    +'<div style="flex:1;min-width:240px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:21px;font-weight:800">'+faE(b.name)+'</b><span style="padding:2px 8px;border-radius:6px;background:'+S[1]+';color:'+S[2]+';font-size:11.5px;font-weight:600">'+S[0]+'</span><span style="font-size:12px;color:#5B6170">อยู่ที่ '+faE(String(pierTxt).replace(' · อยู่อู่',''))+'</span></div>'
+    +'<div style="flex:1;min-width:240px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:21px;font-weight:800">'+faE(b.name)+'</b><span style="padding:2px 8px;border-radius:6px;background:'+S[1]+';color:'+S[2]+';font-size:11.5px;font-weight:600">'+S[0]+'</span><span style="font-size:12px;color:#5B6170">'+(b.retired?'ไม่อยู่ในกองเรือแล้ว':('อยู่ที่ '+faE(String(pierTxt).replace(' · อยู่อู่',''))))+'</span></div>'
     +'<div style="font-size:12.5px;color:#5B6170">'+faE([b.type,b.material].filter(Boolean).join(' · '))+(br?(' · <b style="color:'+faBrandC(br)+'">'+faE(br)+'</b> '+faE(mdl)+' × '+o.engs.length):'')+(b.reg?(' · ทะเบียน '+faE(b.reg)):'')+(b.callsign?(' · '+faE(b.callsign)):'')+'</div></div>'
     +'<button type="button" class="fa-btn" onclick="if(typeof bhOpen===\'function\')bhOpen(\''+b.id+'\')" title="ทริป · รายได้ · ต้นทุน · ค่าซ่อมแยก ตัวเรือ/เครื่องยนต์/เกียร์/ใบจักร · เหตุการณ์ ของเรือลำนี้">&#128202; ประวัติ &amp; ค่าใช้จ่าย</button>'   /* §boatHist2 */
     +'<button type="button" class="fa-btn" onclick="if(typeof capMgrOpen===\'function\')capMgrOpen(\''+b.id+'\')" title="ที่นั่งตามช่วงวันที่ · ที่นั่งตามทะเบียน">💺 ที่นั่ง</button>'   /* §capHist2 */
     +'<button type="button" class="fa-btn" onclick="flEquipOpen(\''+b.id+'\')">⇄ ถอด/สลับ</button><button type="button" class="fa-btn pri" onclick="flOpenEditBoatModal(\''+b.id+'\')">Edit</button></div>';
   var A=[];
+  if(b.retired) A.push({k:'red',h:'<b>ปลดระวางแล้ว'+((b.retiredOn||b.retiredDate)?(' ตั้งแต่ '+faFmtD(b.retiredOn||b.retiredDate,1)):'')+'</b>'+(b.retiredReason?(' · '+faE(b.retiredReason)):'')+' · ไม่นับในจำนวนเรือ และไม่ขึ้นให้จัดลงทริป',
+    b:'<button type="button" class="fa-btn" onclick="flUnretireBoat(\''+b.id+'\')">↩ Restore</button>'});   /* §faRetired */
   var bad=o.docs.filter(function(x){ return x.st==='exp'||x.st==='na'||x.st==='warn30'; }).sort(function(a,z){ return (a.days==null?-9999:a.days)-(z.days==null?-9999:z.days); });
   if(bad.length){ var soon=bad.filter(function(x){ return x.st==='warn30'; }), gone=bad.filter(function(x){ return x.st!=='warn30'; });
     var parts=[]; if(soon.length) parts.push('<b>'+soon.map(function(x){ return FA_DOC_SHORT[x.t.id]||x.t.id; }).join(' + ')+' หมด '+faFmtD(soon[0].d.exp,1)+' ('+(soon[0].days<=0?'วันนี้':soon[0].days===1?'พรุ่งนี้':('อีก '+soon[0].days+' วัน'))+')</b>');
