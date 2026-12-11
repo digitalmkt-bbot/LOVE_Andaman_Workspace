@@ -1450,7 +1450,7 @@
             <select id="fm-boat-material"><option>อลูมิเนียม</option><option>ไฟเบอร์กลาส</option><option>เหล็กกล้า</option><option>ไม้</option></select></div>
         </div>
         <div class="bm-g bm-g2">
-          <div class="form-row"><label class="form-label">จำนวนเครื่องยนต์ <span style="color:var(--red)">*</span></label>
+          <div class="form-row"><label class="form-label">จำนวนเครื่องยนต์ <span id="ch-eng-req" style="color:var(--red)">*</span></label>
             <select id="fm-boat-engcount">
               <option value="1">1 เครื่อง → Center</option>
               <option value="2">2 เครื่อง → Port, Std</option>
@@ -3161,6 +3161,17 @@
           <input type="number" id="ch-cap" value="40">
         </div>
       </div>
+      <!-- §chEng (2026-12-11) · จำนวนเครื่องยนต์ของเรือเช่า · เดิมฟอร์มนี้ไม่ส่งค่า backend จึงตั้งเป็น 4 ให้เอง (ต้นทุน 4 EN / 3 EN ใช้ค่านี้) -->
+      <div class="form-row" id="ch-eng-row"><label class="form-label">จำนวนเครื่องยนต์ <span id="ch-eng-req" style="color:var(--red)">*</span></label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap" id="ch-eng-pills">
+          <span class="loc-pill" data-e="2" onclick="chSetEng(2)">2 เครื่อง</span>
+          <span class="loc-pill" data-e="3" onclick="chSetEng(3)">3 เครื่อง</span>
+          <span class="loc-pill" data-e="4" onclick="chSetEng(4)">4 เครื่อง</span>
+          <span class="loc-pill" data-e="5" onclick="chSetEng(5)">5 เครื่อง</span>
+        </div>
+        <input type="hidden" id="ch-eng" value="">
+        <div style="font-size:11px;color:#6B7385;margin-top:5px">ใช้เลือกสูตรต้นทุน 4 EN / 3 EN ใน Trip P&amp;L และ Charter Price</div>
+      </div>
       <div id="ch-caphist" style="display:none"></div>
       <div class="form-row"><label class="form-label">ท่าเรือ</label>
         <div style="display:flex;gap:6px;flex-wrap:wrap" id="ch-pier-pills">
@@ -3272,7 +3283,7 @@
   </div>
 </div>
 
-<script src="js/07-charter.js?v=46a92d0e"></script>
+<script src="js/07-charter.js?v=cheng1-20261211"></script>
 <!-- Doc Inline Edit Popup -->
 <div class="doc-edit-popup" id="doc-edit-popup">
   <div class="dep-title" id="dep-title">แก้ไขเอกสาร</div>
@@ -3306,7 +3317,7 @@
 <script src="js/shared/bookingV2AddHistory.js"></script>
 <script src="js/shared/laOpenBooking.js?v=dceditback-20261210"></script>
 <script src="js/08-app.js?v=rcwaread-20261211"></script>
-<script src="js/17-charter-price.js?v=chprice11-20261211"></script>   <!-- §chPrice · ต้องอยู่หลัง 08-app.js (ใช้ ctCalc / ctPlans) -->
+<script src="js/17-charter-price.js?v=chprice12-20261211"></script>   <!-- §chPrice · ต้องอยู่หลัง 08-app.js (ใช้ ctCalc / ctPlans) -->
 <script src="js/booking/bookingV2SplitArea.js"></script>
 <script src="js/booking/bookingV2GetPickupTime.js"></script>
 <script src="js/booking/bookingV2LockSpansDays.js"></script>
@@ -4068,7 +4079,7 @@
 <script src="js/ops/17-ops-rate-types.js?v=e4957f20"></script>
 <script src="js/ops/18-ops-contracts.js?v=be9f4c7f"></script>
 <script src="js/ops/19-ops-addon-services.js"></script>
-<script src="js/ops/22-ops-fleet-boats.js?v=faretired1"></script>
+<script src="js/ops/22-ops-fleet-boats.js?v=cheng1-faretired1-20261211"></script>
 <script src="js/ops/23-ops-seat-ranges.js?v=44a7387b"></script>
 <script src="js/ops/23-ops-fleet-assets.js"></script>
 <script src="js/ops/24-ops-fleet-jobs.js?v=mjmove1"></script>

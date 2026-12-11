@@ -260,8 +260,15 @@ ok('สร้างเรือเช่าของเทสเอง · A ม�
     document.getElementById('ch-cap').value = '12';
     document.getElementById('ch-type').value = 'Big Boat';
     const n = BOATS.length;
+    /* §chEng · เพิ่มเรือเช่าต้องเลือกจำนวนเครื่องยนต์ก่อน · ไม่เลือก = ไม่บันทึก */
+    const _al = window.alert; let warned = ''; window.alert = m => { warned = String(m); };
+    saveCharterBoat();
+    window.alert = _al;
+    out.engAsked = BOATS.length === n && /เครื่องยนต์/.test(warned);
+    chSetEng(3);
     saveCharterBoat();
     const made = BOATS.find(b => b.name === 'T-CE new');
+    out.eng = made && made.engineCount;
     out.added = BOATS.length === n + 1;
     out.aUntouched = JSON.stringify(getBoat('b-tce-a')) === aBefore;
     out.made = made && { own: made.ownership, type: made.type, cap: made.cap, nLog: (made.log || []).length,
@@ -276,6 +283,7 @@ ok('สร้างเรือเช่าของเทสเอง · A ม�
   else if (!R.aUntouched) fail('กดเพิ่มแล้วลำที่เคยเปิดแก้ค้างไว้ถูกแก้ตามไปด้วย');
   else if (R.made.own !== 'charter' || R.made.type !== 'Big Boat' || R.made.cap !== 12 || R.made.nLog !== 1)
     fail('เรือเช่าที่เพิ่งเพิ่มข้อมูลไม่ตรง · ' + JSON.stringify(R.made));
+  else if (!R.engAsked || R.eng !== 3) fail('§chEng จำนวนเครื่องยนต์ของเรือเช่าใหม่ · ' + JSON.stringify({ asked: R.engAsked, eng: R.eng }));
   else ok('ปุ่มเพิ่มเรือเช่ายังทำงานเหมือนเดิม · ฟอร์มถูกล้าง · ได้เรือใหม่พร้อมช่วงแรก');
 }
 

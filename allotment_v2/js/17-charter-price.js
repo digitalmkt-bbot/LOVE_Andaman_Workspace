@@ -476,7 +476,7 @@ function chpCSS(){
     + H + '.chp-kpi .s{font-size:13px;color:#27344F;margin-top:1px}'
     + H + '.chp-kpi.hi{background:linear-gradient(135deg,#00A9CC,#006595);border-color:#0090B5;color:#fff}'
     + H + '.chp-kpi.hi .k,' + H + '.chp-kpi.hi .s{color:#DDF4FA}'
-    + H + '.chp-row2{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;align-items:start}'
+    + H + '.chp-row2{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;align-items:stretch}'
     + H + '.chp-row2.one{grid-template-columns:1fr}'
     + H + '.chp-bk{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(48px,1fr) 78px 40px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #EDF0F5}'
     + H + '.chp-bk:last-of-type{border-bottom:0}'
@@ -506,6 +506,19 @@ function chpCSS(){
     + H + '.chp-warn:first-of-type{margin-top:0}'
     + H + '.chp-warn.w1{background:#FFF5E0;color:#7A4B00}' + H + '.chp-warn.w2{background:#E8F4FA;color:#00546A}' + H + '.chp-warn.w3{background:#FFEFED;color:#9A1F19}'
     + H + '.chp-foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}'
+    /* §chpSum */
+    + H + '.chp-col{display:flex;flex-direction:column;gap:14px;min-width:0}'
+    + H + '.chp-col .chp-foot{margin-top:auto}'
+    + H + '.chp-sr{display:grid;grid-template-columns:104px 1fr;gap:10px;padding:6px 0;border-top:1px dashed #CBD3E0;align-items:baseline}'
+    + H + '.chp-sec + .chp-sr{border-top:0}'
+    + H + '.chp-sr .k{font-size:12.5px;color:#4D5A73;font-weight:600}'
+    + H + '.chp-sr .v{font-size:13.5px;min-width:0}' + H + '.chp-sr .v b{font-weight:700;color:#000F4C}'
+    + H + '.chp-sr .v small{font-size:12px;color:#4D5A73;margin-left:7px}'
+    + H + '.chp-st{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;margin:0 5px 4px 0;background:#EEF1F6;color:#6B7890;text-decoration:line-through}'
+    + H + '.chp-st.on{background:#E3F7FB;color:#006595;text-decoration:none}'
+    + H + '.chp-sp{margin-top:10px;padding:11px 13px;border-radius:11px;background:#F1F5FA;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}'
+    + H + '.chp-sp span{font-size:12.5px;color:#4D5A73;font-weight:600}' + H + '.chp-sp b{margin-left:auto;font-size:20px;font-weight:800;color:#006595}'
+    + H + '.chp-sp small{flex:1 1 100%;text-align:right;font-size:12px;color:#4D5A73}'
     + H + '.chp-btn{padding:10px 18px;border-radius:10px;font:700 13.5px inherit;font-family:inherit;border:1px solid #B4BFD0;background:#fff;color:#000F4C;cursor:pointer}'
     + H + '.chp-btn.l{background:#06C755;color:#fff;border-color:#06C755}'
     + H + '.chp-empty{padding:40px 20px;text-align:center;color:#4D5A73}'
@@ -521,6 +534,8 @@ function chpCSS(){
       + H + '.chp-inp{overflow-y:auto;max-height:100%;overscroll-behavior:contain}'
       + H + '.chp-out{overflow-y:auto;max-height:100%;padding:0 2px 2px 0}'
       + H + '.chp-out > *{flex:none}'
+      + H + '.chp-out > .chp-row2{flex:1 0 auto}'
+      + H + '.chp-col:first-child > .chp-card:last-child{flex:1 0 auto}'
     + '}'
     /* โทรศัพท์ · สามแท็บ + แถบราคาแนะนำติดล่าง */
     + '@media (max-width:760px){'
@@ -674,6 +689,30 @@ function chpNotesHtml(X, full){
   return '<div class="chp-card chp-priceonly"><div class="chp-sec">' + L('ข้อควรรู้', 'Good to know') + '</div>'
     + W.map(function(w){ return '<div class="chp-warn ' + w[0] + '"><span>' + w[1] + '</span><span>' + w[2] + '</span></div>'; }).join('') + '</div>';
 }
+function chpSumHtml(X){
+  var px = X.px, R = [], pk = (typeof ctPlanPier === 'function') ? ctPlanPier(X.pl) : '';
+  var row = function(k, v){ R.push('<div class="chp-sr"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'); };
+  row(chpL('โปรแกรม', 'Programme'), '<b>' + chpE(X.pl.name || '') + '</b>' + (pk ? '<small>' + chpE(chpPN(pk)) + '</small>' : ''));
+  row(chpL('วันเดินทาง', 'Travel date'), '<b>' + chpE(chpDateTH(_chp.date || chpToday())) + '</b>');
+  if(X.cls) row(chpL('เรือ', 'Boat'), '<b>' + chpE(X.cls.type) + ' · ' + X.cls.eng + ' EN</b><small>' + chpL('จุได้ถึง ', 'up to ') + X.cap + chpL(' คน', ' pax') + ' · ' + (chpOwn(X.pl) === 'rent' ? chpL('เรือเช่า', 'rented boat') : chpL('เรือ Love', 'Love boat')) + '</small>');
+  else if(X.boat) row(chpL('เรือ', 'Boat'), '<b>' + chpE(X.boat.name) + '</b><small>' + chpL('จุ ', 'capacity ') + X.cap + chpL(' คน', ' pax') + '</small>');
+  var parts = [];
+  if(px.fr) parts.push(chpL('ต่างชาติ ', 'Foreign ') + px.adFR + (px.chFR ? ' + ' + chpL('เด็ก ', 'child ') + px.chFR : ''));
+  if(px.th) parts.push(chpL('ไทย ', 'Thai ') + px.adTH + (px.chTH ? ' + ' + chpL('เด็ก ', 'child ') + px.chTH : ''));
+  row(chpL('ลูกค้า', 'Guests'), '<b>' + px.n + chpL(' คน', ' pax') + '</b><small>' + parts.join(' · ') + '</small>');
+  var A = chpAddons(X.pl, X.T, X.zero), on = A.filter(function(a){ return a.on; }), off = A.filter(function(a){ return !a.on; });
+  var nm = function(a){
+    var t = chpE(chpD(a.l));
+    if(a.id === 'van' && X.van && X.van.zone !== 'plan') t += ' (' + (X.van.zone === 'KL' ? 'Khaolak' : 'Phuket') + ' · ' + X.van.vans + chpL(' คัน', X.van.vans === 1 ? ' van' : ' vans') + ')';
+    return t;
+  };
+  row(chpL('ของเสริมที่รวม', 'Add-ons included'), on.length ? on.map(function(a){ return '<span class="chp-st on">' + nm(a) + '</span>'; }).join('') : '<small>' + chpL('ไม่มี', 'None') + '</small>');
+  if(off.length) row(chpL('ไม่รวม', 'Not included'), off.map(function(a){ return '<span class="chp-st">' + chpE(chpD(a.l)) + '</span>'; }).join(''));
+  row(chpL('ช่องทางขาย', 'Sales channel'), '<b>' + (X.comm > 0 ? chpL('ผ่าน agent · คอม ', 'Agent · commission ') + (Math.round(X.comm * 1000) / 10) + '%' : chpL('ขายตรง', 'Direct sale')) + '</b>');
+  return '<div class="chp-card chp-sum chp-priceonly"><div class="chp-sec">' + chpL('สรุปรายการทริป', 'Trip summary') + '</div>' + R.join('')
+    + '<div class="chp-sp"><span>' + chpL('ราคาเหมาลำ (รวม VAT)', 'Charter price (VAT included)') + '</span><b>' + chpN(X.tgt.price) + ' ฿</b>'
+    + (px.n ? '<small>' + chpL('เฉลี่ย ', 'Average ') + chpN(X.tgt.head) + chpL(' ฿/คน', ' ฿/pax') + '</small>' : '') + '</div></div>';
+}
 function chpOutHtml(X, full){
   var px = X.px, h = '<div class="chp-out">';
   var head = function(x){ return px.n ? chpL('ต่อหัว ', 'Per head ') + chpN(x.head) + ' ฿' : ''; };
@@ -688,7 +727,10 @@ function chpOutHtml(X, full){
   h += '<div class="chp-kpi chp-priceonly"><div class="k">' + chpL('ราคาขั้นต่ำ · กำไร ', 'Minimum price · profit ') + CHP_MIN + '%</div><div class="v">' + chpN(X.min.price) + '</div><div class="s">' + head(X.min) + '</div><div class="s">' + pf(X.min) + '</div></div>';
   h += '<div class="chp-kpi hi chp-priceonly"><div class="k">' + chpL('ราคาแนะนำ · ', 'Suggested price · ') + tgtLabel + '</div><div class="v">' + chpN(X.tgt.price) + '</div><div class="s">' + head(X.tgt) + '</div><div class="s">' + pf(X.tgt) + '</div></div>';
   h += '</div>';
-  h += '<div class="chp-row2' + (full ? '' : ' one') + '">';
+  /* §chpSum (2026-12-11) · owner (ภาพหน้าจริง): "ขยับขอบให้ตรงกับฝั่งซ้าย / ฝั่งรายละเอียด ขอเพิ่มข้อสรุป รายการทริป"
+     สองคอลัมน์ยืดลงถึงขอบล่างของกล่องกรอกข้อมูล · ซ้าย = ต้นทุนแยกก้อน + ข้อควรรู้ · ขวา = ราคาขาย + สรุปรายการทริป + ปุ่มคัดลอก
+     (มุมมอง Sales ไม่มีต้นทุน: ซ้าย = ราคาขาย + ข้อควรรู้ · ขวา = สรุปรายการทริป + ปุ่ม) */
+  var _base = h, _cost = '', _price = ''; h = '';
   /* ต้นทุนแยกก้อน */
   if(full){
     var COL = ['#000F4C','#2A4BA0','#00BCDF','#3FA7C6','#7FA3D6','#F2A33A','#A9B6CB','#C9D2DF'];
@@ -700,6 +742,7 @@ function chpOutHtml(X, full){
     });
     h += '<div class="chp-tot"><span>' + chpL('ต้นทุนหลังหัก VAT ซื้อ · ยังไม่รวมค่าคอม', 'Cost net of input VAT · before commission') + '</span><b>' + chpN(X.cost) + ' ฿</b></div></div>';
   }
+  _cost = h; h = '';
   /* ราคาขาย */
   h += '<div class="chp-card chp-priceonly"><div class="chp-sec">' + chpL('ราคาขายที่ควรตั้ง', 'Recommended selling price') + '</div>';
   h += '<div class="chp-tgt"><span class="chp-lb" style="margin:0">' + chpL('อยากได้กำไร', 'Target profit') + '</span>'
@@ -729,9 +772,12 @@ function chpOutHtml(X, full){
       + '<div class="chp-rv ' + cls + '"><div class="k">' + chpL('กำไร %', 'Profit %') + '</div><div class="v">' + (Math.round(o.pct * 10) / 10) + '%</div></div>'
       + '<div class="chp-rv ' + cls + '"><div class="k">' + chpL('สถานะ', 'Status') + '</div><div class="v sm">' + txt + '</div></div></div>';
   }
-  h += '</div></div>';
-  h += chpNotesHtml(X, full);
-  h += '<div class="chp-foot chp-priceonly"><button type="button" class="chp-btn l" onclick="chpCopy()">' + chpL('คัดลอกสรุปราคาไป LINE', 'Copy price summary for LINE') + '</button></div>';
+  h += '</div>';
+  _price = h;
+  var _foot = '<div class="chp-foot chp-priceonly"><button type="button" class="chp-btn l" onclick="chpCopy()">' + chpL('คัดลอกสรุปราคาไป LINE', 'Copy price summary for LINE') + '</button></div>';
+  h = _base + '<div class="chp-row2">'
+    + '<div class="chp-col">' + (full ? _cost : _price) + chpNotesHtml(X, full) + '</div>'
+    + '<div class="chp-col">' + (full ? _price : '') + chpSumHtml(X) + _foot + '</div></div>';
   return h + '</div>';
 }
 function chpDraw(){

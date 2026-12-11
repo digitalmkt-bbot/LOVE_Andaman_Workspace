@@ -45,6 +45,15 @@ function chSyncDates(){
   fromInp.onchange=()=>{ if(!toInp.value||toInp.value<fromInp.value) toInp.value=fromInp.value; };
 }
 
+/* §chEng (2026-12-11) · จำนวนเครื่องยนต์ของเรือเช่า · '' = ยังไม่ระบุ */
+function chSetEng(n){
+  var v=(+n>=1&&+n<=5)?String(+n):'';
+  var h=document.getElementById('ch-eng'); if(h) h.value=v;
+  document.querySelectorAll('#ch-eng-pills .loc-pill').forEach(function(p){ p.classList.toggle('on', p.getAttribute('data-e')===v); });
+}
+function chEngVal(){ var h=document.getElementById('ch-eng'); var n=parseInt(h&&h.value,10); return (n>=1&&n<=5)?n:0; }
+function chEngShow(on){ var r=document.getElementById('ch-eng-row'); if(r) r.style.display=on?'':'none'; }
+
 function openCharterModal(){
   _chEditId=''; _chEditLogId='';
   document.getElementById('ch-edit-id').value='';
@@ -55,6 +64,7 @@ function openCharterModal(){
   ['ch-name','ch-note'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('ch-cap').value='40';
   document.getElementById('ch-type').value='Speedboat';
+  chSetEng(0); chEngShow(true);   /* §chEng · เรือเช่าใหม่ ต้องเลือกเอง */
   document.getElementById('ch-from').value=TODAY_STR;
   document.getElementById('ch-to').value=TODAY_STR;
   chSetPierPill('tublamu');
@@ -79,6 +89,7 @@ function openBoatEdit(id, logId){   /* logId · §chOwn เปิดช่วง
   document.getElementById('ch-type').value=b.type||'Speedboat';
   document.getElementById('ch-cap').value=b.cap||0;
   chSetPierPill(b.pier||'tublamu');
+  chSetEng(b.engineCount||0); chEngShow(isCharter);   /* §chEng */
 
   const period=document.getElementById('ch-period');
   const hint=document.getElementById('ch-hint');
@@ -161,6 +172,7 @@ function saveCharterBoat(){
     }
     if(typeof flAudMark==='function') flAudMark([b.id],'u');
     b.name=name; b.type=type; b.cap=cap; b.pier=pier;
+    if(isCharter && chEngVal()) b.engineCount=chEngVal();   /* §chEng · แก้ไข: ไม่บังคับ (ลำเก่าที่ยังไม่ระบุ บันทึกเรื่องอื่นได้ตามเดิม) */
     if(typeof chCapApply==='function') chCapApply(b);   /* §capHist · ช่วงที่นั่ง + ที่นั่งตามทะเบียน */
     closeModal('charter-modal');
     _chEditId=''; _chEditLogId='';
@@ -170,6 +182,7 @@ function saveCharterBoat(){
   }
 
   /* ── โหมดเพิ่ม ─────────────────────────────────────────────────────── */
+  if(!chEngVal()){alert('กรุณาเลือกจำนวนเครื่องยนต์');return;}   /* §chEng */
   const from=document.getElementById('ch-from').value;
   const to=document.getElementById('ch-to').value;
   if(!from){alert('กรุณาระบุวันที่เริ่ม');return;}
@@ -182,6 +195,7 @@ function saveCharterBoat(){
     type,
     pier,
     cap,
+    engineCount:chEngVal(),   /* §chEng */
     ownership:'charter',
     log:[{id:'sl'+Date.now(),s:'available',from,to,loc:CH_PIER_LOC[pier]||pier,note}]
   });

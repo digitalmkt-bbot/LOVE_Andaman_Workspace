@@ -127,6 +127,10 @@ const R = await page.evaluate(async () => {
   // 5f · §chpScroll · only the input card scrolls; it keeps its place across a redraw
   { const inp = document.querySelector('#chp-host .chp-inp'); inp.scrollTop = 200; const y0 = inp.scrollTop; chpSet('comm', 5); await W(30); const inp2 = document.querySelector('#chp-host .chp-inp');
     out.scroll = { own: getComputedStyle(inp2).overflowY, can: inp2.scrollHeight > inp2.clientHeight, y0, y1: inp2.scrollTop, page: document.documentElement.scrollHeight <= window.innerHeight + 2 }; chpSet('comm', 0); }
+  // 5g · §chpSum · trip summary on the result side, bottom edge level with the input card
+  { const sm = document.querySelector('#chp-host .chp-sum'), X5 = chpCompute(), o = document.querySelector('#chp-host .chp-out'), i = document.querySelector('#chp-host .chp-inp');
+    const lastB = Math.max(...[...o.querySelectorAll('.chp-card,.chp-foot')].map(e => e.getBoundingClientRect().bottom));
+    out.sum = { has: !!sm, txt: sm ? sm.innerText : '', name: X5.pl.name, n: X5.px.n, price: chpN(X5.tgt.price), bottom: o.scrollHeight > o.clientHeight + 1 ? 0 : Math.abs(lastB - i.getBoundingClientRect().bottom), top: Math.abs(o.getBoundingClientRect().top - i.getBoundingClientRect().top) }; }
   // 6 · views
   chpSet('view', ''); await W(30);
   const txtFull = document.getElementById('chp-host').innerText;
@@ -178,6 +182,9 @@ else fail('5d ' + JSON.stringify(pg));
 const scr = R.scroll;
 if (scr.own === 'auto' && scr.can && scr.y0 > 0 && scr.y1 === scr.y0 && scr.page) ok('5f เลื่อนเฉพาะกล่องกรอกข้อมูล · หน้าไม่เลื่อน · วาดใหม่แล้วตำแหน่งเลื่อนอยู่ที่เดิม');
 else fail('5f ' + JSON.stringify(scr));
+const sm = R.sum;
+if (sm.has && sm.txt.includes(sm.name) && sm.txt.includes(sm.n + ' คน') && sm.txt.includes(sm.price) && /สรุปรายการทริป/.test(sm.txt) && /วันเดินทาง/.test(sm.txt) && sm.bottom <= 4 && sm.top <= 2) ok('5g สรุปรายการทริปอยู่ฝั่งผลลัพธ์ (โปรแกรม วันเดินทาง เรือ ลูกค้า ของเสริม ราคา) · ขอบบนและขอบล่างตรงกับกล่องฝั่งซ้าย');
+else fail('5g ' + JSON.stringify(sm));
 if (R.views.fullCost && !R.views.salesCost && R.views.salesPrice) ok('6 มุมมอง Sales ไม่มีต้นทุนแยกก้อน / ราคาคุ้มทุน · ยังมีราคาขั้นต่ำและราคาแนะนำ');
 else fail('6 ' + JSON.stringify(R.views));
 if (R.en.on && !R.en.keys.length && !R.en.thai.length && /Private charter price: [\d,]+ THB/.test(R.en.line) && R.en.back) ok('6b เวอร์ชันอังกฤษ · ไม่มีข้อความไทยค้างบนหน้า · ข้อความ LINE เป็นอังกฤษ · สลับกลับไทยได้');

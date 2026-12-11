@@ -800,7 +800,11 @@
     if(editId && !b){ alert('Boat not found'); return null; }
     var isCharter = editId ? b.ownership === 'charter' : true;
     var from = '', to = '', note = '';
+    /* §chEng (2026-12-11): the charter form now carries the engine count. Without it the server's create default
+       (4) made every new charter boat a 4-engine boat for costing. Sent as engine_count on create and on edit. */
+    var eng = typeof window.chEngVal === 'function' ? window.chEngVal() : 0;
     if(isCharter){
+      if(!editId && typeof window.chEngVal === 'function' && !eng){ alert('กรุณาเลือกจำนวนเครื่องยนต์'); return null; }
       from = d('ch-from').value; to = d('ch-to').value; note = d('ch-note').value.trim();
       if(!from){ alert('กรุณาระบุวันที่เริ่ม'); return null; }
       if(!to){ alert('กรุณาระบุวันที่สิ้นสุด'); return null; }
@@ -819,6 +823,7 @@
     if(!editId){
       var createBody = { name: name, type: type, pier: pier, capacity: cap, ownership: 'charter', period: { from_date: from, to_date: to } };
       if(note) createBody.period.note = note;
+      if(eng) createBody.engine_count = eng;   /* §chEng */
       return O.queue(function(){ return O.post('/v1/boats', createBody); }).then(function(saved){
         return finish(saved && saved.id);
       }).catch(function(e){ O.fail('Could not save the charter boat', e); return null; });
@@ -831,7 +836,7 @@
       });
     }
     function sendBoat(extra){
-      return O.queue(function(){ return O.patch('/v1/boats/' + enc(editId), Object.assign({ name: name, type: type, pier: pier, capacity: cap }, extra || {})); });
+      return O.queue(function(){ return O.patch('/v1/boats/' + enc(editId), Object.assign({ name: name, type: type, pier: pier, capacity: cap }, isCharter && eng ? { engine_count: eng } : {}, extra || {})); });
     }
     var step = isCharter ? O.anyway(sendEntry, { charter_overlap: { flag: 'overlap_anyway' } }, {}) : Promise.resolve(null);
     return step.then(function(){
