@@ -5624,6 +5624,7 @@ var _RC_CXL=['cancelled','rejected','cancelled_weather'];
 var RC_STATES=[
   {v:'',        l:'Not started',              c:'#8A8880', bg:'#F1EFE8'},
   {v:'wa',      l:'WhatsApp sent · awaiting', c:'#1D9E5A', bg:'#E1F5EE'},
+  {v:'waread',  l:'WA อ่านแล้วไม่ตอบ',          c:'#2B7BB9', bg:'#E3F0FA'},   /* §rcWaRead (2026-12-11) owner "ลูกค้าอ่าน แต่ไม่มี react กลับมา" · ยังนับเป็นรอตอบ */
   {v:'noans',   l:'Called · no answer',       c:'#8A5A1C', bg:'#FAEEDA'},
   {v:'off',     l:'Called · phone off',       c:'#A32D2D', bg:'#FCEBEB'},
   {v:'callback',l:'Call back later',          c:'#534AB7', bg:'#EEEDFE'},
@@ -5693,7 +5694,7 @@ function rcStatusPop(bkId, ev){ if(ev&&ev.stopPropagation) ev.stopPropagation();
   var L=Math.max(8,Math.min(r.left||80,(window.innerWidth||1200)-300));
   pop.style.cssText='position:fixed;z-index:10020;left:'+L+'px;top:'+((r.bottom||120)+5)+'px;background:#fff;border:1px solid #e3e5e9;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.18);padding:12px 14px;width:288px;font-family:inherit';
   var pill=function(s){ var c=rcStateColor(s.v); var on=cur===s.v; var lbl=s.l.indexOf('· ')>=0?s.l.slice(s.l.indexOf('· ')+2):s.l; return '<button onclick="rcSetStatus(\''+bkId+'\',\''+s.v+'\');rcStatusPopClose()" style="border:'+(on?'none':'1px solid #d8d8d2')+';background:'+(on?c:'#fff')+';color:'+(on?ink(c):'#5a5a52')+';border-radius:16px;padding:4px 11px;font-size:11.5px;font-weight:600;cursor:pointer;margin:0 5px 6px 0;font-family:inherit">'+lbl+(on?' &#10003;':'')+'</button>'; };
-  var wa=RC_STATES.filter(function(s){return s.v==='wa';}), call=RC_STATES.filter(function(s){return s.v==='noans'||s.v==='off'||s.v==='callback';}), done=RC_STATES.filter(function(s){return s.v==='done';});
+  var wa=RC_STATES.filter(function(s){return s.v==='wa'||s.v==='waread';}), call=RC_STATES.filter(function(s){return s.v==='noans'||s.v==='off'||s.v==='callback';}), done=RC_STATES.filter(function(s){return s.v==='done';});
   var lab='font-size:10px;font-weight:700;color:#8a8a82;text-transform:uppercase;letter-spacing:.04em;margin:2px 0 5px';
   pop.innerHTML='<div style="font-size:12px;font-weight:700;margin-bottom:8px;color:#1a1a1a">Re-confirm status</div>'
     +'<div style="'+lab+'">&#128241; WhatsApp</div><div>'+wa.map(pill).join('')+'</div>'
