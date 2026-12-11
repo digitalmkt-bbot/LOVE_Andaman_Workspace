@@ -23897,7 +23897,7 @@ function flRenderInventory(){
   const wrap=document.getElementById('fl-inv-pink-wrap');
   if(!wrap)return;
   /* §invSnow · สีชุด Re-Confirm (พื้น #F6F8FB · กรมท่า #000F4C · ฟ้า #00BCDF) แทนเบจ/ชมพูเดิม */
-  const dim={bg:'#F6F8FB',ink:'#000F4C',ink2:'#5B6378',ink3:'#8A91A3',ink4:'#A9B0BF',ink5:'#C9D0DC',line:'#E3E8EF'};
+  const dim={bg:'#F6F8FB',ink:'#000F4C',ink2:'#2F3850',ink3:'#5B6378',ink4:'#7A8094',ink5:'#A9B0BF',line:'#CBD3DF'};   /* §invSharp · ตัวรองเข้มขึ้น เส้นชัดขึ้น */
   const SVG_PINK={accent:'#00BCDF',soft:'#E4F6FB',text:'#000F4C'};
 
   const K=(typeof flKpi==='function')?flKpi('stock'):null; // [ops F4] the server's strip (GET /v1/fleet/stock-items kpis, with its memos block) when it has answered
@@ -32915,6 +32915,33 @@ function invSnowCSS(){
     +W+'.ivo-t tbody tr.ck:hover{background:#F3F8FC}'
     +W+'.ivo-sh div i{background:#00BCDF}'
     +W+'.ivo-mv{background:#F3F5F9}'+W+'.ivo-bar{background:#EEF1F6}'
-    +W+'.ivo-lk{color:#0A7FA6}';
+    +W+'.ivo-lk{color:#0A6F92;font-weight:700}'
+    /* ── §invSharp · owner: "เพิ่มความคมชัดอีก" · ตัวหนังสือใหญ่/เข้มขึ้น เส้นกับขอบชัดขึ้น ── */
+    +W+'[style*="font-size:8px"],'+W+'[style*="font-size:8.5px"],'+W+'[style*="font-size:9px"],'+W+'[style*="font-size:9.5px"]{font-size:10.5px !important}'
+    +W+'[style*="font-size:10px"],'+W+'[style*="font-size:10.5px"]{font-size:11.5px !important}'
+    +W+'[style*="font-size:11px"],'+W+'[style*="font-size:11.5px"]{font-size:12.5px !important}'
+    +W+'[style*="font-size:12px"]{font-size:13.5px !important}'+W+'[style*="font-size:13px"]{font-size:14px !important}'
+    +W+'table thead th{font-size:11px !important;color:#000F4C !important;letter-spacing:.06em !important}'
+    +W+'table tbody td{border-bottom-color:#DDE3EC !important}'
+    +W+'.iv-tblw td[style*="font-size:12px"]{font-weight:600}'
+    +W+'[style*="color:#D0D4DB"],'+W+'[style*="color:#c9c5bd"]{color:#9AA3B5 !important}'
+    +W+'[style*="color:#999"],'+W+'[style*="color:#666"],'+W+'[style*="color:#8a857e"]{color:#3A4257 !important}'
+    +W+'button[style*="border:1px solid rgba(0,0,0,.08)"],'+W+'span[style*="border:1px solid #EAE7E0"]{border-color:#B9C2D0 !important;color:#000F4C !important;font-weight:700 !important}'
+    +W+'div[style*="border-radius:14px"][style*="background:white"]{border-color:#CBD3DF !important;box-shadow:0 8px 20px -12px rgba(0,15,76,.3)}'
+    +W+'input{color:#000F4C;font-size:12.5px !important}'+W+'input::placeholder{color:#7A8094}'
+    +W+'span[style*="border-radius:7px"],'+W+'span[style*="border-radius:10px"]{font-weight:700 !important}'
+    +W+'.iv-sub{color:#3A4257;font-size:12px}'+W+'.iv-big span{color:#3A4257}'+W+'.iv-smid .b{color:#5B6378}'
+    +W+'.iv-chip{font-size:12px;height:30px;border-color:#B9C2D0}'+W+'.iv-chip b{font-size:13.5px}'
+    +W+'.iv-chip.r{background:#F8CFCA;color:#8E2219}'+W+'.iv-chip.y{background:#FBE6C2;color:#6E4600}'+W+'.iv-chip.g{background:#C5EEDB;color:#07583A}'
+    +W+'.iv-tab,'+W+'.iv-btn{font-size:13px;height:34px;border-color:#B9C2D0;color:#000F4C}'+W+'.iv-tab .n{font-size:11.5px;color:#000F4C;background:#E3E8EF}'
+    +W+'.iv-ri{border-color:#CBD3DF;border-left-color:var(--rc,#C9CED8)}'
+    +W+'.iv-ri .t b{font-size:13.5px}'+W+'.iv-ri .t u{font-size:11.5px;color:#3A4257}'+W+'.iv-ri .t em{font-size:11.5px;color:#8E2219}'
+    +W+'.iv-ri .n{font-size:15px;background:#E3E8EF}'+W+'.iv-rh{font-size:14px}'+W+'.iv-rh span{color:#3A4257;font-size:11.5px}'
+    +W+'.iv-rhb{font-size:12.5px;color:#000F4C;background:#E3E8EF}'+W+'.iv-hint{color:#3A4257;font-size:12px}'
+    +W+'.ivo-c,'+W+'.ivo-box,'+W+'.ivo-tp{border-color:#CBD3DF}'
+    +W+'.ivo-sub,'+W+'.ivo-kl,'+W+'.ivo-bh .s,'+W+'.ivo-leg,'+W+'.ivo-ft{color:#3A4257}'+W+'.ivo-kl{font-size:12px}'
+    +W+'.ivo-t{font-size:13.5px}'+W+'.ivo-t th{color:#000F4C;font-size:11px}'+W+'.ivo-t td{border-top-color:#DDE3EC}'+W+'.ivo-t .q{color:#5B6378}'
+    +W+'.ivo-tag{font-weight:700;font-size:11.5px}'+W+'.ivo-seg button{color:#2F3850;font-weight:600}'+W+'.ivo-sh span{color:#2F3850}'
+    +W+'.ivo-chip{color:#2F3850;font-weight:600}';
   document.head.appendChild(st);
 }
