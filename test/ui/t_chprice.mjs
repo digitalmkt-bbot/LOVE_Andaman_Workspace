@@ -124,6 +124,9 @@ const R = await page.evaluate(async () => {
     btnDot: hex(getComputedStyle(document.querySelector('#chp-pid .dot')).backgroundColor) };
   document.querySelector('#chp-pkm .chp-pki[data-id="' + p0.id + '"]').click(); await W(30);
   out.prog.picked = _chp.pid === p0.id && !document.getElementById('chp-pkm') && document.getElementById('chp-pid').getAttribute('data-id') === p0.id;
+  // 5f · §chpScroll · only the input card scrolls; it keeps its place across a redraw
+  { const inp = document.querySelector('#chp-host .chp-inp'); inp.scrollTop = 200; const y0 = inp.scrollTop; chpSet('comm', 5); await W(30); const inp2 = document.querySelector('#chp-host .chp-inp');
+    out.scroll = { own: getComputedStyle(inp2).overflowY, can: inp2.scrollHeight > inp2.clientHeight, y0, y1: inp2.scrollTop, page: document.documentElement.scrollHeight <= window.innerHeight + 2 }; chpSet('comm', 0); }
   // 6 · views
   chpSet('view', ''); await W(30);
   const txtFull = document.getElementById('chp-host').innerText;
@@ -172,6 +175,9 @@ else fail('5c ' + JSON.stringify(at));
 const pg = R.prog;
 if (pg.heads.length === 2 && pg.heads[0] === pg.pierName && pg.items === 2 && pg.dot === pg.col && pg.btnDot === pg.col && pg.picked) ok('5d โปรแกรมแยกตามท่า (' + pg.heads.join(' | ') + ') · จุดสีตรงกับสีโปรแกรม ' + pg.col + ' · กดเลือกแล้วเปลี่ยนแผน');
 else fail('5d ' + JSON.stringify(pg));
+const scr = R.scroll;
+if (scr.own === 'auto' && scr.can && scr.y0 > 0 && scr.y1 === scr.y0 && scr.page) ok('5f เลื่อนเฉพาะกล่องกรอกข้อมูล · หน้าไม่เลื่อน · วาดใหม่แล้วตำแหน่งเลื่อนอยู่ที่เดิม');
+else fail('5f ' + JSON.stringify(scr));
 if (R.views.fullCost && !R.views.salesCost && R.views.salesPrice) ok('6 มุมมอง Sales ไม่มีต้นทุนแยกก้อน / ราคาคุ้มทุน · ยังมีราคาขั้นต่ำและราคาแนะนำ');
 else fail('6 ' + JSON.stringify(R.views));
 if (R.en.on && !R.en.keys.length && !R.en.thai.length && /Private charter price: [\d,]+ THB/.test(R.en.line) && R.en.back) ok('6b เวอร์ชันอังกฤษ · ไม่มีข้อความไทยค้างบนหน้า · ข้อความ LINE เป็นอังกฤษ · สลับกลับไทยได้');

@@ -512,6 +512,16 @@ function chpCSS(){
     + H + '.chp-mtabs,' + H + '.chp-stk{display:none}'
     + '@media (max-width:1180px){' + H + '.chp-kpis{grid-template-columns:1fr 1fr}' + H + '.chp-row2{grid-template-columns:1fr}'
       + '}'
+    /* §chpScroll (2026-12-11) · owner (ภาพกล่องกรอกข้อมูล): "ขอให้เลื่อนได้ แค่อันนี้ดีไหม"
+       จอกว้าง: สองคอลัมน์สูงเท่าจอใต้หัว · กล่องกรอกข้อมูลเลื่อนในตัวเอง ฝั่งราคาอยู่กับที่ (เลื่อนเองเฉพาะเมื่อจอเตี้ยจนไม่พอ) */
+    + '@media (min-width:761px){'
+      + H + '.chp{min-height:0;padding-bottom:6px}'
+      + '#view-charterprice.view{padding-bottom:0;margin-bottom:0}'
+      + H + '.chp-wrap{height:calc(100vh - var(--rc-hd,112px) - 44px);min-height:420px;align-items:stretch}'
+      + H + '.chp-inp{overflow-y:auto;max-height:100%;overscroll-behavior:contain}'
+      + H + '.chp-out{overflow-y:auto;max-height:100%;padding:0 2px 2px 0}'
+      + H + '.chp-out > *{flex:none}'
+    + '}'
     /* โทรศัพท์ · สามแท็บ + แถบราคาแนะนำติดล่าง */
     + '@media (max-width:760px){'
       + H + '.chp{padding:0 0 86px;border-radius:0;margin:0 -8px}'
@@ -764,7 +774,9 @@ function chpDraw(){
   h += '</div>';
   /* วาดใหม่ทั้งก้อน · คืนโฟกัสให้ช่องที่กำลังพิมพ์อยู่ */
   var act = document.activeElement, fid = (act && host.contains(act)) ? act.id : '';
+  var sI = host.querySelector('.chp-inp'), sO = host.querySelector('.chp-out'), yI = sI ? sI.scrollTop : 0, yO = sO ? sO.scrollTop : 0;   /* §chpScroll · วาดใหม่แล้วกล่องไม่เด้งกลับขึ้นบน */
   host.innerHTML = h;
+  sI = host.querySelector('.chp-inp'); sO = host.querySelector('.chp-out'); if(sI && yI) sI.scrollTop = yI; if(sO && yO) sO.scrollTop = yO;
   if(typeof rcSyncSticky === 'function') rcSyncSticky(host);
   if(fid){ var el = document.getElementById(fid); if(el && el.tagName !== 'SELECT'){ try{ el.focus({ preventScroll:true }); }catch(_){ } } }
 }
