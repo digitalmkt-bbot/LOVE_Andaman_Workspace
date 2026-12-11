@@ -23894,8 +23894,9 @@ function flCloseInvPanel(){_selInvId=null;flRenderInventory();}
 function flRenderInventory(){
   const wrap=document.getElementById('fl-inv-pink-wrap');
   if(!wrap)return;
-  const dim={bg:'#F4F2EE',ink:'#1A1A1A',ink2:'#666',ink3:'#999',ink4:'#bbb',ink5:'#ccc',line:'rgba(0,0,0,.04)'};
-  const SVG_PINK={accent:'#E03B7E',soft:'#FCE5EC',text:'#9F1B4F'};
+  /* §invSnow · สีชุด Re-Confirm (พื้น #F6F8FB · กรมท่า #000F4C · ฟ้า #00BCDF) แทนเบจ/ชมพูเดิม */
+  const dim={bg:'#F6F8FB',ink:'#000F4C',ink2:'#5B6378',ink3:'#8A91A3',ink4:'#A9B0BF',ink5:'#C9D0DC',line:'#E3E8EF'};
+  const SVG_PINK={accent:'#00BCDF',soft:'#E4F6FB',text:'#000F4C'};
 
   const K=(typeof flKpi==='function')?flKpi('stock'):null; // [ops F4] the server's strip (GET /v1/fleet/stock-items kpis, with its memos block) when it has answered
   const all=FL_INVENTORY||[];
@@ -23944,7 +23945,12 @@ function flRenderInventory(){
   let content='';
   if(_invTab==='overview' && typeof ivoBuild==='function'){content=ivoBuild();}   /* §invOv */
   else if(_invTab==='stock'){content=buildStockTab();}else{content=buildMemoTab();}
-  wrap.innerHTML=headerBar+kpiStrip+tabToggle+content;
+  /* §invSnow · หัวหน้าแบบ Re-Confirm แทน headerBar + kpiStrip + tabToggle เดิม · ตัวเลขชุดเดียวกัน */
+  const _snow=(typeof invSnowHead==='function')?invSnowHead({totalItems:totalItems,totalValue:totalValue,cntLow:cntLow,tubCount:tubCount,panwaCount:panwaCount,topCats:topCats,
+    cntPendingMemo:cntPendingMemo,pendingAmount:pendingAmount,cntApprovedMemo:cntApprovedMemo,cntReceivedMemo:cntReceivedMemo,cntPaidMemo:cntPaidMemo,
+    paidMonthCount:paidMonthCount,paidAmount:paidAmount,memosTotal:memosTotal,CAT_COLOR:CAT_COLOR,CAT_LBL:CAT_LBL}):'';
+  wrap.innerHTML=(_snow||(headerBar+kpiStrip+tabToggle))+content;
+  if(_snow) invSnowAfter(wrap);
 
   function buildStockTab(){
     let items=all.slice();
@@ -32732,4 +32738,125 @@ function faAnchorMissChip(boatId){
   var A=flAnchorsOf(boatId), miss=[]; if(!A.bow.length) miss.push('สมอหัว'); if(!A.stern.length) miss.push('สมอท้าย');
   if(!miss.length) return '';
   return '<em style="color:#A32D2D;margin-left:6px" title="ยังไม่มีรายการสมอชนิดนี้ของลำนี้">⚓ ขาด '+miss.join(' + ')+'</em>';
+}
+
+
+/* ══ §invSnow (2026-12-11) · Inventory / Memo · ดีไซน์แบบ Re-Confirm ══════════════════════════
+   owner: "ปรับดีไซน์หน้านี้ โดยอิงดีไซน์หน้า Re-confirm" (ชุดเดียวกับ §rcSnow / §dcSnow / §daSnow / §ctSnow)
+   หัว 3 ช่อง: ซ้าย = จำนวนรายการตัวใหญ่ + มูลค่า + แยกคลัง · กลาง = LOVE ANDAMAN / INVENTORY · MEMO
+   ขวา = ชิป (Low stock · Pending · Paid this month · สถานะใบ) · แถวสอง = แท็บ + ปุ่มเดิมทุกปุ่ม
+   ตัวเลข ปุ่ม และฟังก์ชันที่กดเหมือนเดิมทุกอย่าง · เปลี่ยนแค่หน้าตา
+   ปุ่มสลับ Inventory / Memo ↔ Supplies / Fuel (.fl-gtabs ที่ flNavTabsPaint วาดใน .page-hd) ถูกคัดลอกมาไว้ในหัวใหม่ */
+function invSnowE(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function invSnowGo(k){
+  if(k==='low'){ _invTab='stock'; _invLowOnly=true; }
+  else if(k==='pending'){ _invTab='memo'; _memoArchiveTab='active'; _memoView='list'; _memoStFilter='pending_approval'; }
+  else if(k==='paid'){ _invTab='memo'; _memoArchiveTab='archive'; _memoView='list'; _memoStFilter='paid'; }
+  flRenderInventory();
+}
+function invSnowHead(d){
+  invSnowCSS();
+  var B=function(n){ return '฿'+(+n||0).toLocaleString(); };
+  var cats=(d.topCats||[]).map(function(x){ var c=d.CAT_COLOR[x[0]]||'#666';
+    return '<span class="iv-cat"><i style="background:'+c+'"></i>'+invSnowE(d.CAT_LBL[x[0]]||x[0])+' <b>'+x[1]+'</b></span>'; }).join('');
+  var left='<div class="iv-sl"><div class="iv-big"><b>'+d.totalItems+'</b><span>items</span>'
+    +'<em class="iv-val">▴ '+B(d.totalValue)+' value</em>'+(d.cntLow?'<em class="iv-low">'+d.cntLow+' low stock</em>':'')+'</div>'
+    +'<div class="iv-sub">2 warehouses · Tub Lamu ('+d.tubCount+') · Visit Panwa ('+d.panwaCount+')'+(cats?'<span class="iv-sdot"></span>'+cats:'')+'</div></div>';
+  var mid='<div class="iv-smid"><span class="b">LOVE ANDAMAN</span><span class="p">INVENTORY · MEMO</span></div>';
+  var chips='<div class="iv-schips">'
+    +'<button type="button" class="iv-chip '+(d.cntLow?'r':'g')+'" onclick="invSnowGo(\'low\')" title="need restock">Low stock <b>'+d.cntLow+'</b></button>'
+    +'<button type="button" class="iv-chip '+(d.cntPendingMemo?'y':'g')+'" onclick="invSnowGo(\'pending\')" title="Pending memos">Pending <b>'+d.cntPendingMemo+'</b><u>'+B(d.pendingAmount)+' awaiting</u></button>'
+    +'<button type="button" class="iv-chip g" onclick="invSnowGo(\'paid\')" title="Paid this month">Paid this month <b>'+d.paidMonthCount+'</b><u>'+B(d.paidAmount)+' spent</u></button>'
+    +'<span class="iv-chip s" title="By status">Approved <b>'+d.cntApprovedMemo+'</b><i></i>Received <b>'+d.cntReceivedMemo+'</b><i></i>Paid <b>'+d.cntPaidMemo+'</b></span>'
+    +'</div>';
+  var tab=function(v,l,n){ var on=_invTab===v;
+    return '<button type="button" class="iv-tab'+(on?' on':'')+'" onclick="invSwitchTab(\''+v+'\')">'+l+(n!=null?' <span class="n">'+n+'</span>':'')+'</button>'; };
+  var row='<div class="iv-srow"><div class="iv-tabs">'+tab('overview','Overview',null)+tab('stock','Stock items',d.totalItems)+tab('memo','Memorandum',d.memosTotal)+'</div>'
+    +'<div class="fl-gtabs iv-gslot"></div>'
+    +'<div class="iv-acts">'
+    +'<button type="button" class="iv-btn" onclick="flOpenReceiveStock()">+ Receive</button>'
+    +'<button type="button" class="iv-btn" onclick="flOpenAddStockModal()">+ Add item</button>'
+    +'<button type="button" class="iv-btn" onclick="invDupOpen()" title="ตรวจรายการที่ชื่อซ้ำกัน · ของชิ้นเดียวกันแตกเป็นหลายรายการทำให้ยอดคงเหลือกระจาย">&#9888; ตรวจคลัง</button>'
+    +'<button type="button" class="iv-btn pri" onclick="flOpenMemoFromInventory()">+ Create Memo</button>'
+    +'</div></div>';
+  return '<div class="iv-snow">'+left+mid+chips+row+'</div>';
+}
+/* ปุ่มสลับหน้าในกลุ่ม Stock · คัดลอกจาก .page-hd (ซ่อนอยู่) · วาดทีหลังได้ จึงลองซ้ำอีกรอบ */
+function invSnowAfter(wrap){
+  var cp=function(){ try{
+    var slot=wrap.querySelector('.iv-gslot'); if(!slot) return;
+    var src=document.querySelector('#view-fl-inventory > .page-hd .fl-gtabs');
+    var html=(src && src.style.display!=='none')?src.innerHTML:'';
+    if(slot.innerHTML!==html) slot.innerHTML=html;
+    slot.style.display=html?'':'none';
+  }catch(_){} };
+  cp(); setTimeout(cp,0); setTimeout(cp,300);
+}
+function invSnowCSS(){
+  if(document.getElementById('iv-snow-css')) return;
+  var V='#view-fl-inventory ', W='#fl-inv-pink-wrap ';
+  var st=document.createElement('style'); st.id='iv-snow-css';
+  st.textContent=''
+    +'#view-fl-inventory>.page-hd{display:none}'
+    +'#fl-inv-pink-wrap{background:#F6F8FB !important;margin:-16px -16px -16px !important;padding:18px 20px 22px !important;font-family:Inter,"IBM Plex Sans Thai",system-ui,sans-serif;color:#1F2A44;min-height:calc(100vh - 8px);box-sizing:border-box}'
+    +'@media (min-width:821px){#fl-inv-pink-wrap{border-radius:18px 18px 0 0}}'
+    /* หัว */
+    +W+'.iv-snow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px 16px;margin:0 0 14px}'
+    +W+'.iv-sl{min-width:0}'
+    +W+'.iv-big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}'
+    +W+'.iv-big b{font-size:40px;font-weight:800;letter-spacing:-1.5px;line-height:1;color:#000F4C;font-variant-numeric:tabular-nums}'
+    +W+'.iv-big span{font-size:16px;font-weight:700;color:#7A8094}'
+    +W+'.iv-big em{font-style:normal;height:24px;display:inline-flex;align-items:center;padding:0 10px;border-radius:12px;font-size:11.5px;font-weight:800;margin-left:2px}'
+    +W+'.iv-val{background:#000F4C;color:#fff}'+W+'.iv-low{background:#FBE0DD;color:#A8362B}'
+    +W+'.iv-sub{margin-top:6px;font-size:11.5px;color:#7A8094;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}'
+    +W+'.iv-sdot{width:4px;height:4px;border-radius:2px;background:#C9D0DC}'
+    +W+'.iv-cat{display:inline-flex;align-items:center;gap:5px;color:#4A4F63}'+W+'.iv-cat i{width:8px;height:8px;border-radius:4px}'+W+'.iv-cat b{color:#000F4C;font-weight:800}'
+    +W+'.iv-smid{text-align:center;white-space:nowrap}'
+    +W+'.iv-smid .b{display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#8d8880;margin-bottom:2px}'
+    +W+'.iv-smid .p{display:block;font-size:18px;font-weight:800;letter-spacing:.3em;padding-left:.3em;color:#000F4C}'
+    +W+'.iv-smid .p::after{content:"";display:block;height:2px;width:40%;margin:5px auto 0;background:#00BCDF;border-radius:2px}'
+    +W+'.iv-schips{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end;padding-right:34px}'
+    +W+'.iv-chip{height:28px;padding:0 12px;border-radius:14px;display:inline-flex;align-items:center;gap:5px;font:700 11px Inter,"IBM Plex Sans Thai",system-ui,sans-serif;background:#fff;color:#3C3B37;border:1px solid #DFE3E9;white-space:nowrap;cursor:pointer}'
+    +W+'.iv-chip b{font-weight:800;font-size:12.5px;font-variant-numeric:tabular-nums}'
+    +W+'.iv-chip u{text-decoration:none;font-weight:600;opacity:.85;margin-left:3px}'
+    +W+'button.iv-chip:hover{filter:brightness(.97)}'
+    +W+'.iv-chip.r{background:#FBE0DD;color:#A8362B;border-color:transparent}'
+    +W+'.iv-chip.y{background:#FDF3E3;color:#8A5A00;border-color:transparent}'
+    +W+'.iv-chip.g{background:#D8F4E8;color:#0C6B47;border-color:transparent}'
+    +W+'.iv-chip.s{cursor:default;color:#5B6378}'+W+'.iv-chip.s b{color:#000F4C;margin-right:2px}'+W+'.iv-chip.s i{width:1px;height:12px;background:#DFE3E9;margin:0 4px}'
+    +W+'.iv-srow{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}'
+    +W+'.iv-tabs{display:flex;gap:6px}'
+    +W+'.iv-tab{height:32px;padding:0 14px;border-radius:999px;background:#fff;border:1px solid #DFE3E9;color:#4A4F63;font:700 12px Inter,"IBM Plex Sans Thai",system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}'
+    +W+'.iv-tab:hover{background:#EEF1F6;color:#000F4C}'
+    +W+'.iv-tab.on{background:#000F4C;border-color:#000F4C;color:#fff}'
+    +W+'.iv-tab .n{background:#EEF1F6;color:#5B6378;border-radius:8px;padding:0 6px;line-height:17px;font-size:10.5px}'
+    +W+'.iv-tab.on .n{background:#00BCDF;color:#000F4C}'
+    +W+'.iv-gslot{display:flex;gap:4px;margin-left:6px;padding-left:12px;border-left:1px solid #D5DAE3;background:transparent !important;box-shadow:none !important;border-radius:0 !important}'
+    +W+'.iv-gslot button{height:30px;padding:0 12px;border-radius:999px !important;background:transparent !important;border:1px dashed #C9D0DC !important;color:#5B6378 !important;font:700 11.5px Inter,"IBM Plex Sans Thai",system-ui,sans-serif;cursor:pointer}'
+    +W+'.iv-gslot button.on{border:1px solid #00BCDF !important;color:#000F4C !important;background:#E4F6FB !important}'
+    +W+'.iv-acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}'
+    +W+'.iv-btn{height:32px;padding:0 14px;border-radius:999px;background:#fff;border:1px solid #DFE3E9;color:#000F4C;font:700 11.5px Inter,"IBM Plex Sans Thai",system-ui,sans-serif;cursor:pointer;white-space:nowrap}'
+    +W+'.iv-btn:hover{background:#EEF1F6}'
+    +W+'.iv-btn.pri{background:#000F4C;border-color:#000F4C;color:#fff}'+W+'.iv-btn.pri:hover{background:#0B1F6B}'
+    +'@media (max-width:1200px){'+W+'.iv-snow{grid-template-columns:1fr auto}'+W+'.iv-smid{display:none}}'
+    +'@media (max-width:820px){'+W+'.iv-snow{grid-template-columns:1fr}'+W+'.iv-schips{justify-content:flex-start}'+W+'.iv-acts{margin-left:0}}'
+    /* การ์ด ตาราง ปุ่มในเนื้อหา (สไตล์ inline เดิม) */
+    +W+'button,'+W+'input{font-family:inherit}'
+    +W+'div[style*="border-radius:14px"][style*="background:white"]{border-radius:12px !important;box-shadow:0 6px 18px -10px rgba(0,15,76,.18)}'
+    +W+'table thead th{background:#F3F5F9 !important;color:#5B6378 !important;font-weight:800 !important;border-bottom:2px solid #000F4C !important}'
+    +W+'table thead tr{background:#F3F5F9 !important}'
+    /* แผงประวัติรายการ (buildItemDetail) · หัวไล่สีชมพูเดิม → ฟ้าอ่อน + เส้นฟ้า */
+    +W+'div[style*="linear-gradient(to right,#FFF5EC"]{background:#E4F1F7 !important;border-left:4px solid #00BCDF}'
+    +W+'td[style*="DM Mono"],'+W+'span[style*="DM Mono"],'+W+'div[style*="DM Mono"]{font-family:"JetBrains Mono","DM Mono",ui-monospace,monospace !important}'
+    /* Overview (§invOv) */
+    +W+'.ivo{color:#1F2A44}'
+    +W+'.ivo-c,'+W+'.ivo-box,'+W+'.ivo-tp{border-radius:12px;border:1px solid #E3E8EF;box-shadow:0 6px 18px -10px rgba(0,15,76,.18)}'
+    +W+'.ivo-nm,'+W+'.ivo-bh h3,'+W+'.ivo-tp h3{color:#000F4C;font-weight:800}'
+    +W+'.ivo-seg{background:#EEF1F6}'+W+'.ivo-seg button.on{background:#000F4C}'
+    +W+'.ivo-t th{background:#F3F5F9;color:#5B6378;font-weight:800;border-bottom:2px solid #000F4C}'
+    +W+'.ivo-t tbody tr.ck:hover{background:#F3F8FC}'
+    +W+'.ivo-sh div i{background:#00BCDF}'
+    +W+'.ivo-mv{background:#F3F5F9}'+W+'.ivo-bar{background:#EEF1F6}'
+    +W+'.ivo-lk{color:#0A7FA6}';
+  document.head.appendChild(st);
 }
