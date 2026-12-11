@@ -94,14 +94,14 @@ const R = await page.evaluate(async () => {
   // the type's cost = its most expensive boat
   const c0 = loveCls[0]; chpSet('bcls', c0.key); Xc = chpCompute();
   const each = c0.boats.map(b => { _chp.bcls = ''; _chp.boatId = b.id; const v = chpCompute().cost; _chp.boatId = ''; return v; });
-  out.pick = { love: love.map(t => t.t), first: love.filter(t => t.on).length === 1 && love.every(t => t.c), cols: getComputedStyle(document.getElementById('chp-boat')).gridTemplateColumns.split(' ').length, noNames: !names.some(n => hostTxt.includes(n)), counts: love.every(t => /\d+\/\d+/.test(t.s)),
+  out.pick = { love: love.map(t => t.t), first: love.filter(t => t.on).length === 1 && love.every(t => t.c), cols: getComputedStyle(document.getElementById('chp-boat')).gridTemplateColumns.split(' ').length, noNames: !names.some(n => hostTxt.includes(n)), counts: love.every(t => /วาง \d+ ลำ/.test(t.s)),
     engs: loveCls.every(c => c.boats.every(b => (+b.engineCount >= 4 ? 4 : 3) === c.eng)), rentKeys: rentT.map(t => t.c), rentBoats: rentCls.flatMap(c => c.boats.map(b => b.id)), rentBoat: boat.id,
     rentPick, cleared, clsCost: Xc.cost, maxCost: Math.max(...each), tabs: document.querySelectorAll('#chp-host .chp-own button').length };
   // free boats of the picked type on the travel date are listed under the chips
   const dayF = _chp.date; (TRIPS[dayF] = TRIPS[dayF] || {}); const busyB = c0.boats[0], keepF = TRIPS[dayF][busyB.id];
   TRIPS[dayF][busyB.id] = { route: rt.id, type: 'normal', booked: 0 }; chpSet('bcls', c0.key); await W(30);
-  const rows = [...document.querySelectorAll('#chp-free .rw')].map(r => r.innerText);
-  out.free = { ok: c0.boats.slice(1).every(b => rows[0].includes(b.name)) && !rows[0].includes(busyB.name), busy: !!rows[1] && rows[1].includes(busyB.name), date: !!(document.getElementById('chp-pid').compareDocumentPosition(document.getElementById('chp-date')) & 4) && !!(document.getElementById('chp-date').compareDocumentPosition(document.getElementById('chp-boat')) & 4), arrows: document.querySelectorAll('#chp-host .chp-arw').length };
+  const boxTxt = document.getElementById('chp-free').innerText;
+  out.free = { ok: boxTxt.includes(busyB.name) && c0.boats.filter(b => b.id !== busyB.id && !TRIPS[dayF][b.id]).every(b => !boxTxt.includes(b.name)), busy: boxTxt.includes(rt.name), date: !!(document.getElementById('chp-pid').compareDocumentPosition(document.getElementById('chp-date')) & 4) && !!(document.getElementById('chp-date').compareDocumentPosition(document.getElementById('chp-boat')) & 4), arrows: document.querySelectorAll('#chp-host .chp-arw').length, gone: !document.querySelector('#chp-host .chp-at') && !document.querySelector('#chp-host .chp-cap') };
   if (keepF) TRIPS[dayF][busyB.id] = keepF; else delete TRIPS[dayF][busyB.id];
   chpSet('bcls', '');
   // 5c · §chpBoatAt · only boats at the programme's pier on the travel date are counted; placed boats are not free
@@ -110,20 +110,9 @@ const R = await page.evaluate(async () => {
   const want = usable.filter(b => getBoatCurrentPier(b, day) === rt.pier).map(b => b.id).sort();
   const counted = () => ['love', 'rent'].flatMap(o => chpClasses(ctPlan(p1.id), o).flatMap(c => c.boats.map(b => b.id))).sort();
   const got = counted();
-  const hasBtn = !!document.getElementById('chp-allpier');
   chpSet('allPier', true); const gotAll = counted(); chpSet('allPier', false);
   const wantAll = usable.filter(b => getBoatCurrentPier(b, day) !== 'shop').map(b => b.id).sort();
-  const pb = getBoat(want[0]), ownP = chpIsRent(pb, ctPlan(p1.id)) ? 'rent' : 'love';
-  chpSet('own', ownP); const cls1 = chpClasses(ctPlan(p1.id), ownP).filter(c => c.boats.some(b => b.id === pb.id))[0];
-  const keepT = {}; (TRIPS[day] = TRIPS[day] || {}); cls1.boats.forEach(b => { keepT[b.id] = TRIPS[day][b.id]; });
-  TRIPS[day][pb.id] = { route: rt.id, type: 'normal', booked: 0 };
-  const free1 = chpClasses(ctPlan(p1.id), ownP).filter(c => c.key === cls1.key)[0].free;
-  cls1.boats.forEach(b => { TRIPS[day][b.id] = { route: rt.id, type: 'normal', booked: 0 }; });
-  chpSet('bcls', cls1.key); await W(30);
-  const warned = /ถูกวางทริปครบทุกลำแล้ว/.test(document.getElementById('chp-host').innerText);
-  cls1.boats.forEach(b => { if (keepT[b.id]) TRIPS[day][b.id] = keepT[b.id]; else delete TRIPS[day][b.id]; });
-  chpSet('bcls', '');
-  out.at = { pier: rt.pier, want: want.length, same: JSON.stringify(got) === JSON.stringify(want), all: JSON.stringify(gotAll) === JSON.stringify(wantAll), more: wantAll.length - want.length, hasBtn, free0: cls1.free, free1, n: cls1.boats.length, warned, note: (document.querySelector('#chp-host .chp-at') || {}).innerText };
+  out.at = { pier: rt.pier, want: want.length, same: JSON.stringify(got) === JSON.stringify(want), all: JSON.stringify(gotAll) === JSON.stringify(wantAll), more: wantAll.length - want.length };
   // 5e · §chpPierPick · pier pills sit above the programme field
   out.pierPills = [...document.querySelectorAll('#chp-host .chp-inp .chp-pills.in .chp-pill')].map(b => b.getAttribute('data-p'));
   // 5d · §chpProgPick · programmes grouped by pier, programme colour on each row
@@ -174,11 +163,11 @@ else fail('4b ' + JSON.stringify(zn));
 if (R.rent.row && !R.rent.dep && R.rent.cap === R.rent.boatCap && !R.ownRent && R.over) ok('5 เรือเช่ามีบรรทัดค่าเช่าแทนค่าเสื่อม · เรือบริษัทไม่มี · คนเกินความจุขึ้นเตือน');
 else fail('5 ' + JSON.stringify({ rent: R.rent, own: R.ownRent, over: R.over }));
 const pk = R.pick;
-if (pk.tabs === 2 && pk.first && pk.cols === 3 && R.free.ok && R.free.busy && R.free.date && R.free.arrows === 0 && pk.noNames && pk.counts && pk.engs && pk.love.length >= 3 && pk.love.every(l => /^(Catamaran|Speedboat|ประเภทอื่น)[34] EN$/.test(l)) && pk.rentBoats.length === 1 && pk.rentBoats[0] === pk.rentBoat
-  && pk.rentPick.row && pk.rentPick.cap === pk.rentPick.max && pk.rentPick.on === pk.rentKeys[0] && /เรือ: (Catamaran|Speedboat|ประเภทอื่น) [34] เครื่องยนต์/.test(pk.rentPick.line) && pk.cleared && near(pk.clsCost, pk.maxCost)) ok('5b เรือเป็นชิป 3 อัน ' + pk.love.join(' | ') + ' · กดแล้วขึ้นลำที่ว่าง / วางทริปแล้วของวันนั้น · วันเดินทางอยู่ใต้โปรแกรม · ต้นทุน = ลำที่แพงสุดของประเภท');
+if (pk.tabs === 2 && pk.first && pk.cols === 3 && R.free.ok && R.free.busy && R.free.date && R.free.arrows === 0 && R.free.gone && pk.noNames && pk.counts && pk.engs && pk.love.length >= 3 && pk.love.every(l => /^(Catamaran|Speedboat|ประเภทอื่น)[34] EN$/.test(l)) && pk.rentBoats.length === 1 && pk.rentBoats[0] === pk.rentBoat
+  && pk.rentPick.row && pk.rentPick.cap === pk.rentPick.max && pk.rentPick.on === pk.rentKeys[0] && /เรือ: (Catamaran|Speedboat|ประเภทอื่น) [34] เครื่องยนต์/.test(pk.rentPick.line) && pk.cleared && near(pk.clsCost, pk.maxCost)) ok('5b เรือเป็นชิป 3 อัน ' + pk.love.join(' | ') + ' · กดแล้วขึ้นเฉพาะลำที่วางไว้ของวันนั้น · ไม่มีบรรทัดนับเรือและแถบที่นั่ง · วันเดินทางอยู่ใต้โปรแกรม · ต้นทุน = ลำที่แพงสุดของประเภท');
 else fail('5b ' + JSON.stringify([pk, R.free]));
 const at = R.at;
-if (at.want >= 1 && at.same && at.all && (at.more > 0) === at.hasBtn && at.free1 === at.free0 - 1 && at.warned && /นับเฉพาะเรือที่อยู่ท่า/.test(at.note) && R.pierPills.join(',') === ',panwa,tublamu,ranong') ok('5c นับเฉพาะเรือที่อยู่ท่า ' + at.pier + ' ในวันเดินทาง (' + at.want + ' ลำ, ทุกท่า +' + at.more + ') · ลำที่วางทริปแล้วไม่นับว่าว่าง · วางครบทุกลำขึ้นเตือน · ปุ่มท่าเรืออยู่เหนือช่องโปรแกรม');
+if (at.want >= 1 && at.same && at.all && R.pierPills.join(',') === ',panwa,tublamu,ranong') ok('5c ชิปเรือนับเฉพาะเรือที่อยู่ท่า ' + at.pier + ' ในวันเดินทาง (' + at.want + ' ลำ จาก ' + (at.want + at.more) + ') · ปุ่มท่าเรืออยู่เหนือช่องโปรแกรม');
 else fail('5c ' + JSON.stringify(at));
 const pg = R.prog;
 if (pg.heads.length === 2 && pg.heads[0] === pg.pierName && pg.items === 2 && pg.dot === pg.col && pg.btnDot === pg.col && pg.picked) ok('5d โปรแกรมแยกตามท่า (' + pg.heads.join(' | ') + ') · จุดสีตรงกับสีโปรแกรม ' + pg.col + ' · กดเลือกแล้วเปลี่ยนแผน');

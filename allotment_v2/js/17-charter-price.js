@@ -68,6 +68,13 @@ function chpBoatTrip(b){
   var r = (typeof getRoute === 'function') ? getRoute(t.route) : null;
   return { route: t.route, name: (r && r.name) || t.route, charter: t.type === 'charter' };
 }
+/* §chpBoatSet (2026-12-11) · owner: "เอาแต่เรือวางขึ้นมา" · เรือที่วาง = ลำที่ถูกวางบนกระดาน Boat Operation ของวันนั้น (มีช่องใน TRIPS[วัน] · ยังไม่ใส่โปรแกรมก็นับ) */
+function chpBoatSet(b){
+  var T = (typeof TRIPS !== 'undefined' && TRIPS) ? TRIPS[_chp.date || chpToday()] : null, t = (T && b) ? T[b.id] : null;
+  if(!t) return null;
+  var r = (t.route && typeof getRoute === 'function') ? getRoute(t.route) : null;
+  return { route: t.route || '', name: (r && r.name) || t.route || '', charter: t.type === 'charter' };
+}
 function chpBoats(pl){
   var pier = pl ? ctPlanPier(pl) : null, st = { pier: pier || '', shop: 0, other: 0 };
   var L = (typeof BOATS !== 'undefined' ? BOATS : []).filter(function(b){ return b && b.id && b.active !== false && !b.retired && +b.cap > 0; });
@@ -130,7 +137,7 @@ function chpClasses(pl, own){
   chpBoatGroups(pl, own).forEach(function(g){ g.engs.forEach(function(x){
     var caps = x.boats.map(function(b){ return +b.cap; });
     out.push({ key:g.k + x.k, label:g.label + ' · ' + x.label, type:g.label, eng:x.k, boats:x.boats, min:Math.min.apply(null, caps), max:Math.max.apply(null, caps),
-               free:x.boats.filter(function(b){ return !chpBoatTrip(b); }).length });
+               set:x.boats.filter(function(b){ return !!chpBoatSet(b); }) });
   }); });
   return out;
 }
@@ -411,7 +418,7 @@ function chpCSS(){
     + H + '.chp-free .v{display:flex;flex-wrap:wrap;gap:4px}'
     + H + '.chp-free .v i{font-style:normal;font-size:12px;font-weight:600;color:#000F4C;background:#fff;border:1px solid #CFE3D9;border-radius:999px;padding:2px 9px}'
     + H + '.chp-free .v i.bz{border-color:#F0D9C6;color:#6B4A2E}'
-    + H + '.chp-free .v small{font-weight:500;color:#5B6780}' + H + '.chp-free .v em{font-size:12px;color:#B4541A;font-style:normal}'
+    + H + '.chp-free .v small{font-weight:500;color:#5B6780}' + H + '.chp-free .v em{font-size:12px;color:#5B6780;font-style:normal}'
     + H + '.chp-pills.in{display:flex;flex-wrap:wrap;gap:6px}' + H + '.chp-pills.in .chp-pill{height:30px;padding:0 13px;font-size:12.5px}'
     + H + '.chp-sel option.chp-oh{font-weight:700;color:#00546A}'
     + H + '.chp-van{margin:2px 0 8px 28px;padding:9px 10px;border:1px solid #D5DDE9;border-radius:10px;background:#F6F8FB}'
@@ -466,8 +473,8 @@ function chpCSS(){
     + H + '.chp-kpi .k{font-size:12.5px;color:#4D5A73;font-weight:600}'
     + H + '.chp-kpi .v{font-size:27px;font-weight:800;margin-top:3px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}'
     + H + '.chp-kpi .s{font-size:13px;color:#27344F;margin-top:1px}'
-    + H + '.chp-kpi.hi{background:#000F4C;border-color:#000F4C;color:#fff}'
-    + H + '.chp-kpi.hi .k,' + H + '.chp-kpi.hi .s{color:#A9BCE0}'
+    + H + '.chp-kpi.hi{background:linear-gradient(135deg,#00A9CC,#006595);border-color:#0090B5;color:#fff}'
+    + H + '.chp-kpi.hi .k,' + H + '.chp-kpi.hi .s{color:#DDF4FA}'
     + H + '.chp-row2{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;align-items:start}'
     + H + '.chp-row2.one{grid-template-columns:1fr}'
     + H + '.chp-bk{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(48px,1fr) 78px 40px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #EDF0F5}'
@@ -521,9 +528,9 @@ function chpCSS(){
       + H + '.chp-rev{grid-template-columns:1fr 1fr}' + H + '.chp-rev .chp-rv:last-child{grid-column:1 / -1}'
       + H + '.chp-bk{grid-template-columns:112px 1fr 66px 38px;gap:6px}'
       + H + '.chp-foot{display:grid;grid-template-columns:1fr}'
-      + H + '.chp-stk{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#000F4C;color:#fff;padding:10px 16px calc(12px + env(safe-area-inset-bottom));justify-content:space-between;align-items:center;gap:10px}'
-      + H + '.chp-stk .k{font-size:12px;color:#A9BCE0;font-weight:600}' + H + '.chp-stk .v{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}'
-      + H + '.chp-stk button{background:#00BCDF;color:#fff;border:0;border-radius:10px;padding:11px 16px;font:700 14px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}'
+      + H + '.chp-stk{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:linear-gradient(135deg,#00A9CC,#006595);color:#fff;padding:10px 16px calc(12px + env(safe-area-inset-bottom));justify-content:space-between;align-items:center;gap:10px}'
+      + H + '.chp-stk .k{font-size:12px;color:#DDF4FA;font-weight:600}' + H + '.chp-stk .v{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}'
+      + H + '.chp-stk button{background:#fff;color:#006595;border:0;border-radius:10px;padding:11px 16px;font:700 14px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}'
       + H + '.chp.m-in .chp-out,' + H + '.chp.m-price .chp-inp,' + H + '.chp.m-cost .chp-inp{display:none}'
       + H + '.chp.m-price .chp-costonly,' + H + '.chp.m-cost .chp-priceonly{display:none}'
     + '}';
@@ -577,27 +584,20 @@ function chpInputsHtml(X, full){
     + '<button type="button" class="' + (own === 'rent' ? 'on' : '') + '" onclick="chpSet(\'own\',\'rent\')">' + chpL('เรือเช่า', 'Rented') + '</button></div></div>'
     + '<div class="chp-cls" id="chp-boat">'
     + CL.map(function(c){
-        return '<button type="button" data-c="' + c.key + '" class="' + (cur === c.key ? 'on' : '') + (c.free ? '' : ' full') + '" onclick="chpSet(\'bcls\',\'' + c.key + '\')"><b>' + e(c.type) + '<span class="en">' + c.eng + ' EN</span></b><small>'
-          + chpL('จุ ', 'cap ') + (c.min === c.max ? c.max : c.min + '–' + c.max) + ' · ' + chpL('ว่าง ', 'free ') + c.free + '/' + c.boats.length + '</small></button>';
+        return '<button type="button" data-c="' + c.key + '" class="' + (cur === c.key ? 'on' : '') + '" onclick="chpSet(\'bcls\',\'' + c.key + '\')"><b>' + e(c.type) + '<span class="en">' + c.eng + ' EN</span></b><small>'
+          + chpL('จุ ', 'cap ') + (c.min === c.max ? c.max : c.min + '–' + c.max) + ' · ' + chpL('วาง ', 'set ') + c.set.length + chpL(' ลำ', '') + '</small></button>';
       }).join('') + '</div>';
   if(X.cls){
-    var fr = X.cls.boats.filter(function(b){ return !chpBoatTrip(b); }), bz = X.cls.boats.filter(function(b){ return !!chpBoatTrip(b); });
-    h += '<div class="chp-free" id="chp-free"><div class="hd">' + e(X.cls.label) + ' · ' + e(chpDateTH(_chp.date)) + '</div>'
-      + '<div class="rw"><span class="k ok">' + chpL('ว่าง', 'Free') + ' ' + fr.length + '</span><span class="v">' + (fr.length ? fr.map(function(b){ return '<i>' + e(b.name) + ' <small>' + (+b.cap) + '</small></i>'; }).join('') : '<em>' + chpL('ไม่มีลำว่าง', 'none') + '</em>') + '</span></div>'
-      + (bz.length ? '<div class="rw"><span class="k bz">' + chpL('วางทริปแล้ว', 'Assigned') + ' ' + bz.length + '</span><span class="v">' + bz.map(function(b){ var t = chpBoatTrip(b); return '<i class="bz">' + e(b.name) + ' <small>' + (t.charter ? 'Charter · ' : '') + e(t.name) + '</small></i>'; }).join('') + '</span></div>' : '')
-      + '</div>';
+    var st = X.cls.set;
+    h += '<div class="chp-free" id="chp-free"><div class="hd">' + chpL('เรือที่วางไว้ ', 'Boats set for ') + e(chpDateTH(_chp.date)) + ' · ' + e(X.cls.label) + '</div>'
+      + '<div class="v">' + (st.length ? st.map(function(b){ var t = chpBoatSet(b); return '<i>' + e(b.name) + ' <small>' + (+b.cap) + (t.name ? ' · ' + (t.charter ? 'Charter · ' : '') + e(t.name) : '') + '</small></i>'; }).join('')
+          : '<em>' + chpL('วันนี้ยังไม่ได้วางเรือประเภทนี้', 'No boat of this type is set for this date yet') + '</em>') + '</div></div>';
   }
   h += ''
     + (CL.length ? '' : '<div class="chp-sub"><span>' + ((BS.pier && !_chp.allPier)
         ? chpL((own === 'rent' ? 'ไม่มีเรือเช่า' : 'ไม่มีเรือ Love') + 'ที่ท่า ' + e(chpPN(BS.pier)) + ' ในวันนี้', 'No ' + (own === 'rent' ? 'rented' : 'Love') + ' boat at ' + e(chpPN(BS.pier)) + ' on this date')
         : chpL((own === 'rent' ? 'ไม่มีเรือเช่า' : 'ไม่มีเรือ Love') + 'ให้เลือก', 'No ' + (own === 'rent' ? 'rented' : 'Love') + ' boat to choose')) + '</span></div>');
-  if(BS.pier) h += '<div class="chp-at"><span>' + (_chp.allPier ? chpL('นับเรือทุกท่า', 'Counting boats at all piers')
-      : chpL('นับเฉพาะเรือที่อยู่ท่า <b>' + e(chpPN(BS.pier)) + '</b> วันที่ ' + e(chpDateTH(_chp.date)), 'Counting boats at <b>' + e(chpPN(BS.pier)) + '</b> on ' + e(chpDateTH(_chp.date))))
-    + (BS.shop ? chpL(' · อยู่อู่ ' + BS.shop + ' ลำ ไม่นับ', ' · ' + BS.shop + ' in workshop, not counted') : '') + '</span>'
-    + ((BS.other || _chp.allPier) ? '<button type="button" id="chp-allpier" onclick="chpSet(\'allPier\',' + (_chp.allPier ? 'false' : 'true') + ')">' + (_chp.allPier ? chpL('เฉพาะท่านี้', 'This pier only') : chpL('ดูทุกท่า', 'All piers') + ' (+' + BS.other + ')') + '</button>' : '') + '</div>';
-  h += '<div class="chp-cap' + (over ? ' over' : '') + '"><i style="width:' + pct + '%"></i></div>';
-  h += '<div class="chp-sub"><span>' + chpL('ใช้ที่นั่ง ', 'Seats ') + px.n + ' / ' + X.cap + (boat ? ' · ' + (X.cls ? e(X.cls.type) + ' · ' : '') + (rent ? chpL('เรือเช่า', 'Rented boat') : chpL('เรือบริษัท', 'Company boat')) + ' · ' + (X.ctx.eng === '4EN' ? '4' : '3') + chpL(' เครื่อง', ' engines') : '') + '</span>'
-    + '<span>' + (over ? '<b style="color:#C8322B">' + chpL('เกิน ', 'Over by ') + (px.n - X.cap) + '</b>' : chpL('เหลือ ', 'Left ') + (X.cap - px.n)) + '</span></div></div>';
+  h += '</div>';
   if(full) h += '<div class="chp-fld"><div class="chp-lb">' + chpL('ราคาน้ำมัน ฿/ลิตร', 'Fuel price ฿/litre') + '</div><input id="chp-fuel" class="chp-in" type="number" step="0.01" min="0" value="' + e(X.ctx.fuel) + '" onchange="chpSet(\'fuel\',this.value)"></div>';
   h += '<div class="chp-sec gap">' + chpL('2 · จำนวนลูกค้า', '2 · Guests') + '</div><div class="chp-pax"><span></span><span class="h">' + chpL('ผู้ใหญ่', 'Adults') + '</span><span class="h">' + chpL('เด็ก', 'Children') + '</span>'
     + '<span class="r">' + chpL('ต่างชาติ', 'Foreign') + '</span>' + chpNumHtml('adFR') + chpNumHtml('chFR')
@@ -643,8 +643,6 @@ function chpNotesHtml(X, full){
   if(X.cls){ var c = X.cls;
     if(px.n > c.min && px.n <= c.max){ var fit = c.boats.filter(function(b){ return +b.cap >= px.n; }).map(function(b){ return b.name; });
       W.push(['w1', '⚠︎', L('<b>' + px.n + ' คน ลงได้เฉพาะบางลำ</b>ของ ' + e(c.label) + ' · ลำที่จุถึง: ' + e(fit.join(', ')), '<b>' + px.n + ' pax fit only some</b> ' + e(c.label) + ' boats: ' + e(fit.join(', ')))]); }
-    if(!c.free) W.push(['w1', '⚠︎', L('<b>' + e(c.label) + ' ถูกวางทริปครบทุกลำแล้ว</b>ในวันที่ ' + day + ' (' + c.boats.length + ' ลำ) · เช็กกับ Operation ก่อนยืนยันลูกค้า',
-      '<b>All ' + e(c.label) + ' boats are already assigned</b> on ' + day + ' (' + c.boats.length + ') · check with Operation before confirming.')]);
   }
   if(X.step){ var sl = e(X.step.lines.map(chpD).join(', '));
     W.push(['w2', 'ⓘ', L('ถ้าลูกค้าเพิ่มเป็น <b>' + X.step.n + ' คน</b> ต้องเพิ่ม ' + sl + (full ? ' (+' + chpN(X.step.add) + ' ฿)' : '') + ' ราคาจะขยับ',
