@@ -2340,11 +2340,11 @@ function bookingV2RenderTab2(){
         const _bboats=(typeof baBoatsForRoute==='function')?baBoatsForRoute(date,rid):[];
         let _bopts='<option value="">— เลือกเรือที่จะลง —</option>';
         _bboats.forEach(x=>{ const cap=laCapOn(x.boat,date); const load=(typeof baAssignedPax==='function')?baAssignedPax(date,x.boatId):0; const room=cap-load; _bopts+=`<option value="${x.boatId}">${(x.boat.name||x.boatId).replace(/</g,'')} · ${load}/${cap}${room>0?(' · ว่าง '+room):(room<0?(' · เกิน '+(-room)):' · เต็ม')}</option>`; });
-        boatSelStrip=`<div class="bkv2-boatselbar" style="display:flex;align-items:center;gap:10px;padding:8px 16px 8px 21px;background:#EAF3FB;border-top:1px solid #CFE0F2;overflow-x:auto;flex-wrap:nowrap">
+        boatSelStrip=`<div class="bkv2-boatselbar" style="position:sticky;bottom:-12px;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 14px 10px 21px;background:#EAF3FB;border-top:2px solid #185FA5;box-shadow:0 -6px 16px rgba(12,68,124,.16);border-radius:0 0 14px 14px;overflow-x:auto;flex-wrap:nowrap;justify-content:flex-end">
+          <button onclick="event.stopPropagation();bookingV2BoatSelClear()" style="background:transparent;border:none;color:#888;font-size:11px;cursor:pointer;font-family:inherit;white-space:nowrap;flex:none">ล้างที่เลือก</button>
           <span style="display:inline-flex;align-items:baseline;gap:8px;flex:none"><span class="bkv2-selcount" style="background:#185FA5;color:#fff;font-family:'DM Mono',monospace;font-size:22px;font-weight:700;line-height:1;border-radius:10px;padding:6px 14px;box-shadow:0 2px 6px rgba(24,95,165,.3)">${_selPax}</span><span style="color:#0C447C;font-size:13px;font-weight:700">pax</span><span style="color:#5a7290;font-size:11px;font-family:'DM Mono',monospace">· ${_selRows.length} ราย</span></span>
           <span style="color:#0C447C;font-size:12px;font-weight:700;flex:none">&#128676; จัดลงเรือ:</span>
           <select onchange="if(this.value){bookingV2BoatAssignSelected('${date}','${rid}',this.value)}" style="border:1px solid #9FC5EC;border-radius:7px;padding:6px 9px;font-size:12px;font-family:inherit;background:#fff;font-weight:600;color:#0C447C;flex:none">${_bopts}</select>
-          <button onclick="event.stopPropagation();bookingV2BoatSelClear()" style="background:transparent;border:none;color:#888;font-size:11px;cursor:pointer;font-family:inherit;white-space:nowrap;flex:none">ล้างที่เลือก</button>
         </div>`;
       }
     }
@@ -2464,12 +2464,14 @@ function bookingV2RenderTab2(){
         <div class="t2-listcard">
         ${/* §btFix · โหมดจัดเรือ · เรือทุกลำกับความจุอยู่ในกรอบแดง "เรือที่วิ่ง" บนหัวแล้ว
               ตัวที่ใช้ทำงานจริงคือคอลัมน์ BOAT รายแถว + ปุ่ม auto บนหัวคอลัมน์ */''}
-        ${''+(boatSelStrip?'':'')}
         ${vanStrip}
         ${rcStrip}
         ${/* §btSlim · แถบล็อคที่นั่งรายทริปถูกยกไปอยู่การ์ด Seat Lock บนหัวหน้าแล้ว
               (ยุบตามเอเยนต์ + ปุ่มล็อคที่นั่ง + ทั้งหมด ครบเหมือนเดิม) */''}
         ${(grp.length===0 && !pendBlocks && !lockBlocks && !boatLockRows) ? _btEmptyTrip(rid) : zoneTable}
+        ${/* §baSelBar (2026-12-11) · owner: "ติ๊กแล้ว เลือกเรือยังไง" · แถบจัดลงเรือของแถวที่ติ๊กถูกปิดไว้ตอน §btFix
+              ติ๊กแล้วไม่มีอะไรเกิดขึ้น · เปิดกลับมา ไว้ท้ายตาราง แล้วตรึงขอบล่างจอ (sticky) ตอนเลื่อนอยู่กลางตาราง
+              ของในแถบชิดขวา ใต้คอลัมน์ Boat ที่ติ๊กอยู่ (owner: "เอาไปอยู่มุมนี้ได้ไหม") */boatSelStrip}
         ${ghostBlock}
         ${cxlBlock}
         ${/* §btTune · แถบ "BOATS · ไกด์ · อาหารรายลำ" ท้ายตารางถูกตัดออก
