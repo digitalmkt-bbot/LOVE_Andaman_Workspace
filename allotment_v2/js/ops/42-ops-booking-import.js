@@ -74,7 +74,7 @@
       +'<label style="display:block;margin:12px 0">Document (maximum 5 MB)<input id="bkimp-ai-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv" style="display:block;margin-top:6px"></label>'
       +'<label style="display:block;font-size:13px;margin:12px 0"><input id="bkimp-ai-consent" type="checkbox"> I am authorized to send this document to OpenRouter and its model provider for AI extraction.</label>'
       +'<p style="font-size:12px;color:#6B7489">The app does not retain the upload after this import session. Provider retention is governed by your organization’s provider settings. Alpha limits: 10 PDF pages, 12 spreadsheet sheets, 12,000 cells, and up to 30 bookings per request.</p>'
-      +'<button type="button" data-extract>อ่านเอกสาร</button> <button type="button" data-clear>ล้างการนำเข้า</button>'
+      +'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button type="button" data-extract>อ่านเอกสาร</button><button type="button" data-clear>ล้างการนำเข้า</button></div>'
       +'<p id="bkimp-ai-status" role="status" aria-live="polite"></p><div id="bkimp-ai-results"></div></div>'
       +'<aside id="bkimp-ai-preview" class="bkimp-ai-preview" aria-label="Original uploaded document"><strong>เอกสารต้นฉบับ</strong>'
       +'<p class="bkimp-ai-preview-empty">รูปเอกสารจะแสดงที่นี่หลังอ่านข้อมูล เพื่อเทียบกับฟอร์มด้านซ้าย</p></aside></div>';
