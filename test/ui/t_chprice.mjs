@@ -20,7 +20,9 @@ const R = await page.evaluate(async () => {
   const W = ms => new Promise(z => setTimeout(z, ms));
   const lg = document.getElementById('la-login'); if (lg) lg.remove();
   const p0 = ctBlankPlan('Charter test'); p0.pax = 30; p0.paxTH = 8; p0.chPct = 10; p0.cap = 38; p0.fuel = 40;
-  ctPlansSave([p0]);
+  const rt = ROUTES.filter(r => r.pier && r.color)[0];
+  const p1 = ctBlankPlan('Charter pier test'); p1.famId = rt.id; p1.pax = 20; p1.cap = 38; p1.fuel = 40;
+  ctPlansSave([p0, p1]);
   const boat = BOATS.filter(b => !b.retired && +b.cap > 0)[0];
   const all = ctRentAll(); all[boat.id] = Object.assign(ctRentBlank(), { amt: 450000, days: 30 }); ctRentAllSave(all);
   const own = BOATS.filter(b => !b.retired && +b.cap > 0 && b.id !== boat.id)[0];
@@ -28,7 +30,7 @@ const R = await page.evaluate(async () => {
   nav(document.querySelector('.nav-item[data-view="charterprice"]')); await W(300);
   const out = {};
   // 1 · same heads as the plan, no boat picked
-  _chp.touched = false; _chp.boatId = ''; _chp.date = ''; chpSeed(true);
+  _chp.touched = false; _chp.boatId = ''; _chp.date = ''; _chp.vz = 'plan'; chpSeed(true);
   let X = chpCompute();
   const pl = ctPlan(p0.id), ref = ctCalc(pl, Object.assign(ctCtxAt(pl, 30), { paxChTH: X.px.chTH }), ctTpl());
   out.same = { mine: X.cost, ref: ref.net, pax: X.px.n, ch: X.px.ch, th: X.px.th };
@@ -54,6 +56,24 @@ const R = await page.evaluate(async () => {
   chpAddon('van', false); const X2 = chpCompute();
   out.addon = { van: van ? van.net : null, drop: X.cost - X2.cost, has: !!document.querySelector('#chp-host .chp-add') };
   chpAddon('van', true);
+  ctTplSave(ctTpl());   // a saved template marks the van line as an on-demand line (the real data's shape)
+  // 4b · §chpVanZone · van cost = vans x the zone's rate; Phuket and Khaolak differ; back to per head = the plan's figure
+  const vanNet = () => { const r = chpCompute().C.rows.filter(r => r.id === 'van')[0]; return r ? r.net : 0; };
+  const perHead = vanNet();
+  const keepR = ctRead('van_rates'); const gk = (vanGroups()[0] || { key: 'p:—' }).key;
+  const VRt = {}; vanGroups().forEach(g => { VRt[g.key] = { base: 1700 }; }); VRt[gk] = VRt[gk] || { base: 1700 };
+  ctWrite('van_rates', VRt);
+  chpSet('vz', 'PK'); let Xv = chpCompute(); const pk = { net: vanNet(), v: Xv.van };
+  const VRk = JSON.parse(JSON.stringify(VRt)); Object.keys(VRk).forEach(k => { VRk[k].rt = { '': { KL: 3000 } }; });
+  ctWrite('van_rates', VRk);
+  chpSet('vz', 'KL'); await W(30); Xv = chpCompute(); const kl = { net: vanNet(), v: Xv.van };
+  const zoneBtns = [...document.querySelectorAll('#chp-host .chp-vz button')].map(b => b.getAttribute('data-z') + (b.classList.contains('on') ? '*' : ''));
+  chpSet('vn', 5); chpSet('vr', 2000); const manual = vanNet();
+  chpSet('vn', ''); chpSet('vr', '');
+  chpSet('vz', 'plan'); const back = vanNet();
+  chpSet('vz', 'PK'); const odPk = { od: !!(ctTpl().lines.filter(l => l.id === 'van')[0] || {}).od, net: vanNet(), v: chpCompute().van }; chpSet('vz', 'plan');
+  ctWrite('van_rates', keepR || {});
+  out.zone = { perHead, pk, kl, zoneBtns, manual, back, odPk };
   // 5 · rented boat + over capacity
   chpSet('boatId', boat.id); X = chpCompute();
   out.rent = { row: X.C.rows.some(r => r.id === 'rent'), dep: X.C.rows.some(r => r.id === 'dep'), cap: X.cap, boatCap: +boat.cap };
@@ -61,6 +81,54 @@ const R = await page.evaluate(async () => {
   chpSet('adFR', +own.cap + 5); await W(30);
   out.over = /เกินความจุเรือ/.test(document.getElementById('chp-host').innerText);
   chpSet('adFR', 10);
+  // 5b · §chpBoatClass · Love / rented, then boat type + engines only (no boat names)
+  chpSet('boatId', ''); chpSet('own', 'love'); await W(30);
+  const tiles = () => [...document.querySelectorAll('#chp-boat button')].map(b => ({ c: b.getAttribute('data-c'), t: b.querySelector('b').textContent, s: b.querySelector('small').textContent, on: b.classList.contains('on') }));
+  const love = tiles(), names = BOATS.map(b => b.name), hostTxt = document.getElementById('chp-boat').innerText;
+  const loveCls = chpClasses(ctPlan(p0.id), 'love');
+  chpSet('own', 'rent'); await W(30);
+  const rentT = tiles(), rentCls = chpClasses(ctPlan(p0.id), 'rent');
+  chpSet('bcls', rentCls[0].key); await W(30); let Xc = chpCompute();
+  const rentPick = { row: Xc.C.rows.some(r => r.id === 'rent'), cap: Xc.cap, max: rentCls[0].max, on: tiles().filter(t => t.on).map(t => t.c).join(), line: chpLineText(Xc) };
+  chpSet('own', 'love'); const cleared = _chp.bcls === '';
+  // the type's cost = its most expensive boat
+  const c0 = loveCls[0]; chpSet('bcls', c0.key); Xc = chpCompute();
+  const each = c0.boats.map(b => { _chp.bcls = ''; _chp.boatId = b.id; const v = chpCompute().cost; _chp.boatId = ''; return v; });
+  out.pick = { love: love.map(t => t.t), first: love[0].c === '' && love[0].on, noNames: !names.some(n => hostTxt.includes(n)), counts: love.slice(1).every(t => /\d+\/\d+/.test(t.s)),
+    engs: loveCls.every(c => c.boats.every(b => (+b.engineCount >= 4 ? 4 : 3) === c.eng)), rentKeys: rentT.slice(1).map(t => t.c), rentBoats: rentCls.flatMap(c => c.boats.map(b => b.id)), rentBoat: boat.id,
+    rentPick, cleared, clsCost: Xc.cost, maxCost: Math.max(...each), tabs: document.querySelectorAll('#chp-host .chp-own button').length };
+  chpSet('bcls', '');
+  // 5c · §chpBoatAt · only boats at the programme's pier on the travel date are counted; placed boats are not free
+  chpSet('pid', p1.id); chpSet('allPier', false); await W(30);
+  const day = _chp.date, usable = BOATS.filter(b => b && b.id && b.active !== false && !b.retired && +b.cap > 0);
+  const want = usable.filter(b => getBoatCurrentPier(b, day) === rt.pier).map(b => b.id).sort();
+  const counted = () => ['love', 'rent'].flatMap(o => chpClasses(ctPlan(p1.id), o).flatMap(c => c.boats.map(b => b.id))).sort();
+  const got = counted();
+  const hasBtn = !!document.getElementById('chp-allpier');
+  chpSet('allPier', true); const gotAll = counted(); chpSet('allPier', false);
+  const wantAll = usable.filter(b => getBoatCurrentPier(b, day) !== 'shop').map(b => b.id).sort();
+  const pb = getBoat(want[0]), ownP = chpIsRent(pb, ctPlan(p1.id)) ? 'rent' : 'love';
+  chpSet('own', ownP); const cls1 = chpClasses(ctPlan(p1.id), ownP).filter(c => c.boats.some(b => b.id === pb.id))[0];
+  const keepT = {}; (TRIPS[day] = TRIPS[day] || {}); cls1.boats.forEach(b => { keepT[b.id] = TRIPS[day][b.id]; });
+  TRIPS[day][pb.id] = { route: rt.id, type: 'normal', booked: 0 };
+  const free1 = chpClasses(ctPlan(p1.id), ownP).filter(c => c.key === cls1.key)[0].free;
+  cls1.boats.forEach(b => { TRIPS[day][b.id] = { route: rt.id, type: 'normal', booked: 0 }; });
+  chpSet('bcls', cls1.key); await W(30);
+  const warned = /ถูกวางทริปครบทุกลำแล้ว/.test(document.getElementById('chp-host').innerText);
+  cls1.boats.forEach(b => { if (keepT[b.id]) TRIPS[day][b.id] = keepT[b.id]; else delete TRIPS[day][b.id]; });
+  chpSet('bcls', '');
+  out.at = { pier: rt.pier, want: want.length, same: JSON.stringify(got) === JSON.stringify(want), all: JSON.stringify(gotAll) === JSON.stringify(wantAll), more: wantAll.length - want.length, hasBtn, free0: cls1.free, free1, n: cls1.boats.length, warned, note: (document.querySelector('#chp-host .chp-at') || {}).innerText };
+  // 5e · §chpPierPick · pier pills sit above the programme field
+  out.pierPills = [...document.querySelectorAll('#chp-host .chp-inp .chp-pills.in .chp-pill')].map(b => b.getAttribute('data-p'));
+  // 5d · §chpProgPick · programmes grouped by pier, programme colour on each row
+  chpMenu(true); await W(30);
+  const hex = c => { const m = String(c).match(/\d+/g); return m ? '#' + m.slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join('') : ''; };
+  const it = document.querySelector('#chp-pkm .chp-pki[data-id="' + p1.id + '"]');
+  out.prog = { heads: [...document.querySelectorAll('#chp-pkm .chp-pkh b')].map(x => x.textContent), items: document.querySelectorAll('#chp-pkm .chp-pki').length,
+    dot: it ? hex(getComputedStyle(it.querySelector('.dot')).backgroundColor) : '', col: String(rt.color).toLowerCase(), pierName: ctPierName(rt.pier),
+    btnDot: hex(getComputedStyle(document.querySelector('#chp-pid .dot')).backgroundColor) };
+  document.querySelector('#chp-pkm .chp-pki[data-id="' + p0.id + '"]').click(); await W(30);
+  out.prog.picked = _chp.pid === p0.id && !document.getElementById('chp-pkm') && document.getElementById('chp-pid').getAttribute('data-id') === p0.id;
   // 6 · views
   chpSet('view', ''); await W(30);
   const txtFull = document.getElementById('chp-host').innerText;
@@ -68,6 +136,13 @@ const R = await page.evaluate(async () => {
   const txtSales = document.getElementById('chp-host').innerText;
   out.views = { fullCost: /ต้นทุนแยกก้อน/.test(txtFull) && /ราคาคุ้มทุน/.test(txtFull), salesCost: /ต้นทุนแยกก้อน|ราคาคุ้มทุน|ต้นทุนรวม/.test(txtSales), salesPrice: /ราคาแนะนำ/.test(txtSales) && /ราคาขั้นต่ำ/.test(txtSales) };
   chpSet('view', '');
+  // 6b · §chpEN · English version
+  document.querySelector('#chp-lang button:last-child').click(); await W(200);
+  const enTxt = document.getElementById('chp-host').innerText;
+  out.en = { on: laLangGet() === 'en', keys: ['Suggested price', 'Recommended selling price', 'Programme', 'Guests', 'Add-ons', 'Cost breakdown', 'Love boats', 'Phuket', 'Khaolak'].filter(k => !enTxt.includes(k)),
+    thai: [...new Set(enTxt.match(/[\u0E01-\u0E3A\u0E40-\u0E7F]+/g) || [])].slice(0, 12), line: chpLineText(chpCompute()) };
+  document.querySelector('#chp-lang button:first-child').click(); await W(200);
+  out.en.back = laLangGet() === 'th' && /ราคาแนะนำ/.test(document.getElementById('chp-host').innerText);
   // 7 · stored plans untouched
   out.untouched = JSON.stringify(ctPlans()) === before;
   out.line = chpLineText(chpCompute());
@@ -86,10 +161,26 @@ if (/ต่ำกว่าขั้นต่ำ 15%/.test(R.low) && /ขาด�
 else fail('3 ' + JSON.stringify([R.low, R.loss, R.good]));
 if (R.addon.van > 0 && near(R.addon.van, R.addon.drop) && R.addon.has) ok('4 ปิดรถรับส่ง · ต้นทุนลด ' + Math.round(R.addon.drop) + ' เท่ากับบรรทัดนั้น');
 else fail('4 ' + JSON.stringify(R.addon));
+const zn = R.zone;
+if (zn.pk.v && zn.pk.v.vans === Math.ceil(30 / zn.pk.v.seat) && zn.pk.v.rate === 1700 && near(zn.pk.net, zn.pk.v.vans * 1700) && zn.kl.v.rate === 3000 && near(zn.kl.net, zn.kl.v.vans * 3000)
+  && zn.zoneBtns.join(',') === 'PK,KL*,plan' && near(zn.manual, 10000) && near(zn.back, zn.perHead) && near(zn.odPk.net, zn.odPk.v.vans * zn.odPk.v.rate)) ok('4b ค่ารถแยกโซน · Phuket ' + zn.pk.v.vans + ' คัน x 1,700 = ' + zn.pk.net + ' · Khaolak x 3,000 = ' + zn.kl.net + ' · แก้จำนวนคันและราคาเองได้ · ต่อหัวตามแผนได้เลขเดิม');
+else fail('4b ' + JSON.stringify(zn));
 if (R.rent.row && !R.rent.dep && R.rent.cap === R.rent.boatCap && !R.ownRent && R.over) ok('5 เรือเช่ามีบรรทัดค่าเช่าแทนค่าเสื่อม · เรือบริษัทไม่มี · คนเกินความจุขึ้นเตือน');
 else fail('5 ' + JSON.stringify({ rent: R.rent, own: R.ownRent, over: R.over }));
+const pk = R.pick;
+if (pk.tabs === 2 && pk.first && pk.noNames && pk.counts && pk.engs && pk.love.length >= 3 && pk.love.slice(1).every(l => /^(Catamaran|Speedboat|ประเภทอื่น) · [34] EN$/.test(l)) && pk.rentBoats.length === 1 && pk.rentBoats[0] === pk.rentBoat
+  && pk.rentPick.row && pk.rentPick.cap === pk.rentPick.max && pk.rentPick.on === pk.rentKeys[0] && /เรือ: (Catamaran|Speedboat|ประเภทอื่น) [34] เครื่องยนต์/.test(pk.rentPick.line) && pk.cleared && near(pk.clsCost, pk.maxCost)) ok('5b เลือก เรือ Love / เรือเช่า แล้วเลือกแค่ประเภทเรือ ' + pk.love.slice(1).join(' | ') + ' · ไม่มีชื่อลำ · ต้นทุน = ลำที่แพงสุดของประเภท');
+else fail('5b ' + JSON.stringify(pk));
+const at = R.at;
+if (at.want >= 1 && at.same && at.all && (at.more > 0) === at.hasBtn && at.free1 === at.free0 - 1 && at.warned && /นับเฉพาะเรือที่อยู่ท่า/.test(at.note) && R.pierPills.join(',') === ',panwa,tublamu,ranong') ok('5c นับเฉพาะเรือที่อยู่ท่า ' + at.pier + ' ในวันเดินทาง (' + at.want + ' ลำ, ทุกท่า +' + at.more + ') · ลำที่วางทริปแล้วไม่นับว่าว่าง · วางครบทุกลำขึ้นเตือน · ปุ่มท่าเรืออยู่เหนือช่องโปรแกรม');
+else fail('5c ' + JSON.stringify(at));
+const pg = R.prog;
+if (pg.heads.length === 2 && pg.heads[0] === pg.pierName && pg.items === 2 && pg.dot === pg.col && pg.btnDot === pg.col && pg.picked) ok('5d โปรแกรมแยกตามท่า (' + pg.heads.join(' | ') + ') · จุดสีตรงกับสีโปรแกรม ' + pg.col + ' · กดเลือกแล้วเปลี่ยนแผน');
+else fail('5d ' + JSON.stringify(pg));
 if (R.views.fullCost && !R.views.salesCost && R.views.salesPrice) ok('6 มุมมอง Sales ไม่มีต้นทุนแยกก้อน / ราคาคุ้มทุน · ยังมีราคาขั้นต่ำและราคาแนะนำ');
 else fail('6 ' + JSON.stringify(R.views));
+if (R.en.on && !R.en.keys.length && !R.en.thai.length && /Private charter price: [\d,]+ THB/.test(R.en.line) && R.en.back) ok('6b เวอร์ชันอังกฤษ · ไม่มีข้อความไทยค้างบนหน้า · ข้อความ LINE เป็นอังกฤษ · สลับกลับไทยได้');
+else fail('6b ' + JSON.stringify(R.en));
 if (R.untouched && /ราคาเหมาลำ: [\d,]+ บาท/.test(R.line)) ok('7 แผนต้นทุนที่บันทึกไว้ไม่ถูกแก้ · ข้อความสำหรับ LINE มีราคา');
 else fail('7 ' + JSON.stringify({ untouched: R.untouched, line: R.line }));
 const e1 = errors.filter(e => !/Failed to load resource/.test(e));
