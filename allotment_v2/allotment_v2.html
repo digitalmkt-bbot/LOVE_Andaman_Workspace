@@ -2040,7 +2040,7 @@
 .outcome-pill:hover{border-color:#bbb}
 </style>
 
-<script src="js/05-fleet.js?v=mjmove1"></script>
+<script src="js/05-fleet.js?v=moreject1"></script>
 <!-- Assign Engine Modal -->
 <div class="modal-overlay" id="fl-modal-assign-eng">
   <div class="modal" style="max-width:420px">
@@ -2108,7 +2108,36 @@
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('fl-modal-approve')">ยกเลิก</button>
+      <button class="btn btn-ghost" style="border-color:#E4A0A0;color:#A32D2D;margin-right:auto;order:-1" onclick="var i=_approveMemoId;closeModal('fl-modal-approve');flOpenRejectMemo(i)">✕ ไม่อนุมัติ</button>
       <button class="btn btn-primary" style="background:var(--green);border-color:var(--green)" onclick="flSaveApprove()">✓ ยืนยันอนุมัติ</button>
+    </div>
+  </div>
+</div>
+
+<!-- §moReject · ไม่อนุมัติ Memo พร้อมเหตุผล -->
+<div class="modal-overlay" id="fl-modal-reject">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-hd">
+      <div class="modal-icon" style="background:#A32D2D">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>
+      <div class="modal-title">ไม่อนุมัติ Memo</div>
+      <button class="modal-close" onclick="closeModal('fl-modal-reject')">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:#FBFAF7;border-radius:8px;padding:8px 10px;margin-bottom:12px;font-size:12px;display:flex;gap:8px;align-items:baseline"><b id="reject-memo-no" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><span id="reject-memo-amt" style="font-family:'DM Mono',monospace;font-weight:700;color:#A32D2D;white-space:nowrap"></span></div>
+      <div class="form-row"><label class="form-label">เหตุผลที่ไม่อนุมัติ *</label>
+        <div id="reject-quick" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px"></div>
+        <textarea id="reject-reason" rows="3" style="width:100%;resize:vertical" placeholder="เช่น ราคาสูงเกินไป ขอใบเสนอราคาเทียบอีกเจ้า"></textarea>
+      </div>
+      <div class="form-row"><label class="form-label">ไม่อนุมัติโดย *</label>
+        <input type="text" id="reject-by" style="width:100%" placeholder="ชื่อผู้ไม่อนุมัติ">
+      </div>
+      <div style="font-size:10.5px;color:#8A8880;line-height:1.5">ใบนี้จะปิดเป็น "ไม่อนุมัติ" และย้ายไปแท็บ Archive · เหตุผลขึ้นในตาราง ใบรายละเอียด และบันทึกงานซ่อม · ถ้าจะขอใหม่ให้ทำ Memo ใบใหม่</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('fl-modal-reject')">กลับ</button>
+      <button class="btn btn-primary" style="background:#A32D2D;border-color:#A32D2D" onclick="flSaveRejectMemo()">✕ ยืนยันไม่อนุมัติ</button>
     </div>
   </div>
 </div>
@@ -4017,7 +4046,7 @@
 <script src="js/ops/23-ops-seat-ranges.js?v=44a7387b"></script>
 <script src="js/ops/23-ops-fleet-assets.js"></script>
 <script src="js/ops/24-ops-fleet-jobs.js?v=mjmove1"></script>
-<script src="js/ops/25-ops-fleet-stock.js?v=eadddd0d"></script>
+<script src="js/ops/25-ops-fleet-stock.js?v=moreject1"></script>
 <script src="js/ops/25-ops-fleet-batteries.js"></script>
 <script src="js/ops/25-ops-fleet-equipment.js?v=38cb0f3c"></script>
 <script src="js/ops/26-ops-fleet-daily.js?v=62eb9c90"></script>

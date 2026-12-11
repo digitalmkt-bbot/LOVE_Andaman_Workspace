@@ -892,6 +892,27 @@
     }).catch(function(e){ O.fail('Could not cancel memo', e); return null; });
   });
 
+  /* §moReject (2026-12-11): "ไม่อนุมัติ" on a pending memo = the server's cancel with a required reason. The reason starts
+     with "ไม่อนุมัติ · " so the screens can tell a rejection from an ordinary cancel; no new status on the server. */
+  wrap('flSaveRejectMemo', function(){
+    var id = typeof _rejectMemoId !== 'undefined' ? _rejectMemoId : null;
+    if(!id) return null;
+    var m = listMemos().find(function(x){ return x && x.id === id; });
+    if(!m) return null;
+    if(m.status !== 'pending_approval' && m.status !== 'created'){ alert('ไม่อนุมัติได้เฉพาะใบที่รออนุมัติ'); return null; }
+    var f = typeof window.flRejectReadForm === 'function' ? window.flRejectReadForm() : null;
+    if(!f) return null;
+    return O.queue(function(){
+      return O.post('/v1/fleet/memos/' + enc(id) + '/cancel', { reason: f.text });
+    }).then(function(res){
+      upsertMemo(res);
+      if(typeof window.closeModal === 'function') window.closeModal('fl-modal-reject');
+      O.wrote('fleet-memo-reject');
+      redrawStock();
+      return res;
+    }).catch(function(e){ O.fail('Could not reject memo', e); return null; });
+  });
+
   /* §moPriceFix (2026-12-02): a saved line's price can now be corrected in the live edit (also after receiving). When the
      new price of a stock-linked line differs from that item's cost in stock, ask whether the stock cost should follow:
      the stock cost is what stock value and the next issues are priced at (issues already made keep their cost). */

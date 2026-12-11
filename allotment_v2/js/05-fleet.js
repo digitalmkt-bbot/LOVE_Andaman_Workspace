@@ -14284,7 +14284,7 @@ function flViewMemo(moId){
       <div><span style="color:#999">ผู้เสนอ</span> · ${esc(mo.proposer||'—')}</div>
       <div><span style="color:#999">Supplier</span> · ${esc(mo.supplier||'—')}</div>
     </div>
-    ${mo.status==='cancelled'&&mo.cancelReason?`<div style="background:#FCEBEB;border:1px solid #F3C9C9;border-radius:8px;padding:8px 10px;margin-bottom:12px;font-size:11px;color:#A32D2D"><b>เหตุผลยกเลิก:</b> ${esc(mo.cancelReason)} <span style="color:#B57">· ${esc(mo.cancelledBy||'')} · ${fmt(mo.cancelledDate)}</span></div>`:''}
+    ${mo.status==='cancelled'&&mo.cancelReason?`<div style="background:#FCEBEB;border:1px solid #F3C9C9;border-radius:8px;padding:8px 10px;margin-bottom:12px;font-size:11px;color:#A32D2D"><b>${flMemoIsRejected(mo)?'ไม่อนุมัติ:':'เหตุผลยกเลิก:'}</b> ${esc(flMemoIsRejected(mo)?String(mo.cancelReason).slice(FL_MO_REJECT_PREFIX.length):mo.cancelReason)} <span style="color:#B57">· ${esc(mo.cancelledBy||'')} · ${fmt(mo.cancelledDate)}</span></div>`:''}
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
       <span style="font-size:11px;font-weight:600;flex:1">รายการ <span style="color:#A0A099;font-weight:500">${rowItems.length}</span></span>
       ${live
@@ -14307,6 +14307,7 @@ function flViewMemo(moId){
     <button class="btn btn-ghost" onclick="moLiveCancel()">ยกเลิก</button>
     <button class="btn btn-primary" onclick="moLiveSave()">บันทึกรายการ</button>` : `
     ${canMod?`<button class="btn btn-ghost" onclick="flEditMemo('${mo.id}')" style="border-color:#1683C7;color:#1683C7">✏️ แก้ไข</button>`:''}
+    ${mo.status==='pending_approval'?`<button class="btn btn-ghost" onclick="closeModal('fl-modal-memoview');flOpenRejectMemo('${mo.id}')" style="border-color:#A32D2D;color:#fff;background:#A32D2D">✕ ไม่อนุมัติ</button>`:''}
     ${canMod?`<button class="btn btn-ghost" onclick="flCancelMemo('${mo.id}')" style="border-color:#E4A0A0;color:#A32D2D">🚫 ยกเลิก</button>`:''}
     <button class="btn btn-ghost" onclick="flCopyMemoItems('${mo.id}')" style="border-color:#0F6E56;color:#0F6E56">📋 คัดลอกรายการ</button>
     <button class="btn btn-ghost" onclick="flPrintMemo('${mo.id}')">🖨 Print</button>
@@ -24257,7 +24258,7 @@ function flRenderInventory(){
           +'style="display:inline-flex;align-items:center;gap:5px;background:#FCEBEB;color:#A32D2D;'
           +'border:1px solid #F0C9C9;border-radius:14px;padding:4px 12px;font-size:11px;font-weight:600;'
           +'max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:help">'
-          +'&#128683; '+(m.cancelReason?m.cancelReason:'ยกเลิกแล้ว')+'</span>';
+          +(flMemoIsRejected(m)?('&#10005; '+String(m.cancelReason).slice(FL_MO_REJECT_PREFIX.length)):('&#128683; '+(m.cancelReason?m.cancelReason:'ยกเลิกแล้ว')))+'</span>';
       } else if(!isPaid){
         const nextStep=STEPS[currentIdx+1];
         if(nextStep){
@@ -24270,6 +24271,9 @@ function flRenderInventory(){
           };
           const a=ACTION_STYLE[nextStep.key]||{bg:dim.ink,label:'Next',svg:SVG_ICONS.arrow};
           actionBtn='<button onclick="event.stopPropagation();flAdvanceMemo(\''+m.id+'\')" style="background:'+a.bg+';color:white;border:none;border-radius:14px;padding:6px 14px;font-size:11px;font-weight:600;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;gap:5px">'+a.svg+' '+a.label+'</button>';
+          /* §moReject · ใบรออนุมัติ มีปุ่ม "ไม่อนุมัติ" คู่กับ "อนุมัติ" */
+          if(nextStep.key==='approved') actionBtn='<div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">'+actionBtn
+            +'<button onclick="event.stopPropagation();flOpenRejectMemo(\''+m.id+'\')" title="ไม่อนุมัติ · ต้องใส่เหตุผล" style="background:#fff;color:#A32D2D;border:1px solid #E4A0A0;border-radius:14px;padding:5px 12px;font-size:11px;font-weight:600;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;gap:4px;white-space:nowrap">&#10005; ไม่อนุมัติ</button></div>';
         }
       } else {
         actionBtn='<span style="background:#1D9E75;color:white;padding:4px 12px;border-radius:14px;font-size:11px;font-weight:600;flex-shrink:0;display:inline-flex;align-items:center;gap:5px">'+SVG_ICONS.check+' เสร็จสมบูรณ์</span>';
@@ -24300,7 +24304,7 @@ function flRenderInventory(){
       if(mj) _whoCell+='<span style="font-size:9.5px;color:'+dim.ink3+';font-family:\'DM Mono\',monospace;margin-left:5px">&rarr;'+mj.no+'</span>';
 
       // สถานะ + ใครอนุมัติ + ความคืบหน้า อยู่ในเซลล์เดียว · เดิมกินไปคนละแถว
-      let _stCell='<span style="background:'+ss.bg+';color:'+ss.color+';padding:2px 9px;border-radius:10px;font-size:9.5px;font-weight:700;letter-spacing:.04em;white-space:nowrap;display:inline-flex">'+ss.label+'</span>';
+      let _stCell='<span style="background:'+ss.bg+';color:'+ss.color+';padding:2px 9px;border-radius:10px;font-size:9.5px;font-weight:700;letter-spacing:.04em;white-space:nowrap;display:inline-flex">'+(flMemoIsRejected(m)?'ไม่อนุมัติ':ss.label)+'</span>';
       if(m.approvedBy) _stCell+='<div title="'+String(m.approveNote||m.approvedNote||'').replace(/"/g,'&quot;')+'" style="font-size:9px;color:#0F6E56;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">&#10003; '+m.approvedBy+(m.approvedDate?(' · '+String(m.approvedDate).slice(5)):'')+'</div>';
       else if(currentIdx>=2) _stCell+='<div style="font-size:9px;color:#c9c5bd;margin-top:3px;white-space:nowrap">&mdash; ไม่มีชื่อผู้อนุมัติ</div>';
       /* §memoPart · ใบที่รับมาแล้วบางส่วนกับใบที่ยังไม่แตะเลย ขึ้น "สั่งซื้อ" เหมือนกัน
@@ -25557,6 +25561,54 @@ function flSaveApprove(){
   m.approveNote=document.getElementById('approve-note').value.trim();
   flSave();closeModal('fl-modal-approve');flRenderInventory();
   flShowToast(`Memo ${m.no} อนุมัติแล้ว โดย ${by}`);
+}
+
+/* §moReject (2026-12-11) · ไม่อนุมัติ Memo พร้อมเหตุผล
+   ฝั่ง server ใช้ POST /v1/fleet/memos/:id/cancel (บังคับเหตุผลอยู่แล้ว) · ไม่ต้องเพิ่มสถานะใหม่
+   เหตุผลขึ้นต้นด้วย "ไม่อนุมัติ · " จึงแยกจากการยกเลิกธรรมดาได้ทั้งในตาราง ใบรายละเอียด และบันทึกงานซ่อม */
+var FL_MO_REJECT_PREFIX='ไม่อนุมัติ · ';
+function flMemoIsRejected(m){ return !!(m && m.status==='cancelled' && String(m.cancelReason||'').indexOf('ไม่อนุมัติ')===0); }
+function flMemoRejectText(reason, by){ return FL_MO_REJECT_PREFIX+String(reason||'').trim()+(by?(' (โดย '+by+')'):''); }
+var FL_MO_REJECT_QUICK=['ราคาสูงเกินไป','ขอใบเสนอราคาเทียบอีกเจ้า','ยังไม่จำเป็นตอนนี้','ซ้ำกับใบอื่น','รายการไม่ครบ / ไม่ถูกต้อง'];
+let _rejectMemoId=null;
+function flOpenRejectMemo(id){
+  const m=(typeof FL_MEMOS!=='undefined'?FL_MEMOS:[]).find(x=>x.id===id); if(!m) return;
+  if(m.status!=='pending_approval' && m.status!=='created'){ flShowToast('ไม่อนุมัติได้เฉพาะใบที่รออนุมัติ','error'); return; }
+  _rejectMemoId=id;
+  const d=x=>document.getElementById(x);
+  if(d('reject-memo-no')) d('reject-memo-no').textContent=(m.no||'')+' · '+(m.title||'');
+  if(d('reject-memo-amt')) d('reject-memo-amt').textContent='฿'+(m.amount||0).toLocaleString(undefined,{maximumFractionDigits:2});
+  if(d('reject-by')) d('reject-by').value=(typeof laBy==='function'?(laBy()||''):'');
+  if(d('reject-reason')) d('reject-reason').value='';
+  if(d('reject-quick')) d('reject-quick').innerHTML=FL_MO_REJECT_QUICK.map(t=>'<button type="button" onclick="flRejectQuick(this)" style="background:#FCEBEB;border:1px solid #F0C9C9;color:#A32D2D;border-radius:12px;padding:3px 10px;font-size:11px;cursor:pointer;font-family:inherit">'+t+'</button>').join('');
+  openModal('fl-modal-reject');
+  setTimeout(()=>{ const r=d('reject-reason'); if(r) r.focus(); },60);
+}
+function flRejectQuick(btn){
+  const r=document.getElementById('reject-reason'); if(!r) return;
+  const t=btn.textContent; const cur=r.value.trim();
+  r.value=cur?(cur.indexOf(t)>=0?cur:cur+' · '+t):t; r.focus();
+}
+function flRejectReadForm(){
+  const d=x=>document.getElementById(x);
+  const reason=(d('reject-reason')?d('reject-reason').value:'').trim();
+  const by=(d('reject-by')?d('reject-by').value:'').trim();
+  if(!reason){ alert('กรุณาใส่เหตุผลที่ไม่อนุมัติ'); return null; }
+  if(!by){ alert('กรุณาระบุชื่อผู้ไม่อนุมัติ'); return null; }
+  return { reason:reason, by:by, text:flMemoRejectText(reason, by) };
+}
+function flSaveRejectMemo(){
+  const f=flRejectReadForm(); if(!f) return;
+  const mo=(typeof FL_MEMOS!=='undefined'?FL_MEMOS:[]).find(x=>x.id===_rejectMemoId); if(!mo) return;
+  mo.status='cancelled';
+  mo.cancelReason=f.text;
+  mo.cancelledBy=(typeof laBy==='function'?laBy():'')||f.by;
+  mo.cancelledDate=new Date().toISOString();
+  if(!mo.history) mo.history=[];
+  mo.history.push({type:'cancel',by:mo.cancelledBy,date:mo.cancelledDate,reason:f.text});
+  if(mo.maintId) flPushLog(mo.maintId,`✕ ${f.text.replace(FL_MO_REJECT_PREFIX,'ไม่อนุมัติ Memo '+mo.no+' · ')}`);
+  flSave(); closeModal('fl-modal-reject'); flRenderInventory();
+  flShowToast(`Memo ${mo.no} ไม่อนุมัติ`);
 }
 
 // §memoRecvWh · เดาคลังปลายทางจากท่าประจำของเรือในใบ memo

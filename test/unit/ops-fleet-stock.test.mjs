@@ -129,6 +129,7 @@ function createRuntime(opts = {}){
   window.flAdvanceMemo = () => 'legacy';
   window.memoShortClose = () => 'legacy';
   window.flCancelMemo = () => 'legacy';
+  window.flSaveRejectMemo = () => 'legacy';
 
   const elements = {
     'receive-item-sel': { value: 'inv_1' },
@@ -264,4 +265,27 @@ test('§moPriceFix: a corrected price on a saved stock line asks to move the sto
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(out)), [{ id: 'inv_y', name: 'โยธกา', from: 650, to: 690 }]);
   assert.equal(c.memoCostChanges(mo, [{ id: 'l1', name: 'โยธกา', price: 650.3, invId: 'inv_y' }]).length, 0, 'within 0.5 of the stock cost: no question');
+});
+
+test('§moReject: reject a pending memo sends cancel with a "ไม่อนุมัติ · " reason, server first', async () => {
+  const rt = createRuntime();
+  await rt.tick();
+  await rt.tick();
+  rt.context._rejectMemoId = 'mo_1';
+  rt.window.flRejectReadForm = () => null;
+  assert.equal(rt.window.flSaveRejectMemo(), null, 'no reason -> nothing sent');
+  assert.equal(rt.calls.filter(x => x.method === 'POST' && /cancel$/.test(x.path)).length, 0);
+
+  rt.window.flRejectReadForm = () => ({ reason: 'ราคาสูงเกินไป', by: 'Khun Boss', text: 'ไม่อนุมัติ · ราคาสูงเกินไป (โดย Khun Boss)' });
+  const p = rt.window.flSaveRejectMemo();
+  await rt.tick();
+  const call = rt.calls.find(x => x.method === 'POST' && x.path === '/v1/fleet/memos/mo_1/cancel');
+  assert.ok(call);
+  assert.deepEqual(JSON.parse(JSON.stringify(call.body)), { reason: 'ไม่อนุมัติ · ราคาสูงเกินไป (โดย Khun Boss)' });
+  assert.equal(rt.FL_MEMOS[0].status, 'pending_approval', 'unchanged before the server answers');
+  rt.resolveNext({ id: 'mo_1', no: 'MO-001', title: 'Buy filters', memo_type: 'parts', status: 'cancelled', current_step: 1,
+    cancel_reason: 'ไม่อนุมัติ · ราคาสูงเกินไป (โดย Khun Boss)', lines: [] });
+  await p;
+  assert.equal(rt.FL_MEMOS[0].status, 'cancelled');
+  assert.ok(rt.calls.some(x => x.wrote === 'fleet-memo-reject'));
 });
