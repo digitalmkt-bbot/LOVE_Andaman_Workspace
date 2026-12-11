@@ -63,11 +63,12 @@ const R = await page.evaluate(async () => {
   chpSet('adFR', 10);
   // 5b · §chpBoatPick · Love / rented tabs, grouped by type
   chpSet('boatId', ''); chpSet('own', 'love'); await W(30);
-  const optsOf = () => [...document.querySelectorAll('#chp-boat optgroup')].map(g => ({ l: g.label, ids: [...g.querySelectorAll('option')].map(o => o.value) }));
+  const optsOf = () => [...document.querySelectorAll('#chp-boat optgroup')].map(g => ({ l: g.label, ids: [...g.querySelectorAll('option')].map(o => o.value).filter(Boolean), subs: [...g.querySelectorAll('option[disabled]')].map(o => o.textContent.trim()), rows: [...g.querySelectorAll('option')].map(o => o.disabled ? 'H' + (/4 EN/.test(o.textContent) ? 4 : 3) : (+getBoat(o.value).engineCount >= 4 ? 4 : 3)) }));
   const love = optsOf();
   chpSet('own', 'rent'); await W(30);
   const rentG = optsOf();
-  out.pick = { love: love.map(g => g.l), loveHasRent: love.some(g => g.ids.includes(boat.id)), rentIds: rentG.flatMap(g => g.ids), rentBoat: boat.id,
+  out.pick = { subs: love.flatMap(g => g.subs), order: love.every(g => { let cur = 0; return g.rows.every(r => typeof r === 'string' ? ((cur = +r.slice(1)), true) : r === cur); }),
+    love: love.map(g => g.l), loveHasRent: love.some(g => g.ids.includes(boat.id)), rentIds: rentG.flatMap(g => g.ids), rentBoat: boat.id,
     tabs: document.querySelectorAll('#chp-host .chp-own button').length, on: (document.querySelector('#chp-host .chp-own button.on') || {}).innerText };
   chpSet('boatId', boat.id); chpSet('own', 'love'); out.pick.cleared = _chp.boatId === '';
   // 6 · views
@@ -98,7 +99,7 @@ else fail('4 ' + JSON.stringify(R.addon));
 if (R.rent.row && !R.rent.dep && R.rent.cap === R.rent.boatCap && !R.ownRent && R.over) ok('5 เรือเช่ามีบรรทัดค่าเช่าแทนค่าเสื่อม · เรือบริษัทไม่มี · คนเกินความจุขึ้นเตือน');
 else fail('5 ' + JSON.stringify({ rent: R.rent, own: R.ownRent, over: R.over }));
 const pk = R.pick;
-if (pk.tabs === 2 && /เช่า/.test(pk.on) && !pk.loveHasRent && pk.rentIds.length === 1 && pk.rentIds[0] === pk.rentBoat && pk.love.length >= 1 && pk.love.every(l => /^(Catamaran|Speedboat 4 EN|Speedboat 3 EN|ประเภทอื่น) \(/.test(l)) && pk.cleared) ok('5b เลือก เรือ Love / เรือเช่า ก่อน · รายชื่อแยก ' + pk.love.join(' · '));
+if (pk.tabs === 2 && /เช่า/.test(pk.on) && !pk.loveHasRent && pk.rentIds.length === 1 && pk.rentIds[0] === pk.rentBoat && pk.love.length >= 1 && pk.love.every(l => /^(Catamaran|Speedboat|ประเภทอื่น) · \d+ ลำ$/.test(l)) && pk.subs.length >= 2 && pk.subs.every(t => /^[34] EN · \d+ ลำ$/.test(t)) && pk.order && pk.cleared) ok('5b เลือก เรือ Love / เรือเช่า ก่อน · รายการแยกชั้น ' + pk.love.join(' | ') + ' → ' + pk.subs.join(', '));
 else fail('5b ' + JSON.stringify(pk));
 if (R.views.fullCost && !R.views.salesCost && R.views.salesPrice) ok('6 มุมมอง Sales ไม่มีต้นทุนแยกก้อน / ราคาคุ้มทุน · ยังมีราคาขั้นต่ำและราคาแนะนำ');
 else fail('6 ' + JSON.stringify(R.views));

@@ -68,15 +68,21 @@ function chpOwn(pl){
   var b = chpBoat(pl);
   return (b && chpIsRent(b, pl)) ? 'rent' : 'love';
 }
-/* เรือของแท็บนั้น แยกเป็น Catamaran / Speedboat 4 EN / Speedboat 3 EN · กลุ่มที่ไม่มีเรือไม่ขึ้น */
+/* §chpBoatLayer (2026-12-11) · owner ส่งภาพรายการเรือที่กางอยู่: "หมายถึงตอนขึ้นแบบนี้ แยก Layer · ประเภทเรือ → ประเภทเครื่องยนต์กี่เครื่องยนต์"
+   รายการในช่องเลือกเป็นสามชั้น: ประเภทเรือ (หัวกลุ่ม) → จำนวนเครื่องยนต์ (หัวย่อย) → ลำ (เยื้องเข้า)
+   <select> ซ้อน optgroup ไม่ได้ · หัวย่อยจึงเป็น option ที่กดไม่ได้ และชื่อลำเยื้องด้วยช่องว่างแบบไม่ตัดคำ
+   กลุ่มที่ไม่มีเรือไม่ขึ้น */
+function chpBoatType(b){ var t = String((b && b.type) || '').toLowerCase(); return /cat/.test(t) ? 'cat' : (/speed/.test(t) ? 'sp' : 'oth'); }
 function chpBoatGroups(pl, own){
-  var G = [{ k:'cat', label:'Catamaran', boats:[] }, { k:'sp4', label:'Speedboat 4 EN', boats:[] }, { k:'sp3', label:'Speedboat 3 EN', boats:[] }, { k:'oth', label:'ประเภทอื่น', boats:[] }];
+  var G = [{ k:'cat', label:'Catamaran', engs:[] }, { k:'sp', label:'Speedboat', engs:[] }, { k:'oth', label:'ประเภทอื่น', engs:[] }];
+  G.forEach(function(g){ g.engs = [{ k:4, label:'4 EN', boats:[] }, { k:3, label:'3 EN', boats:[] }]; g.n = 0; });
   chpBoats(pl).forEach(function(b){
     if(chpIsRent(b, pl) !== (own === 'rent')) return;
-    var t = String(b.type || '').toLowerCase(), k = /cat/.test(t) ? 'cat' : (/speed/.test(t) ? (chpBoatEng(b) === 4 ? 'sp4' : 'sp3') : 'oth');
-    G.filter(function(g){ return g.k === k; })[0].boats.push(b);
+    var g = G.filter(function(x){ return x.k === chpBoatType(b); })[0];
+    g.engs.filter(function(x){ return x.k === chpBoatEng(b); })[0].boats.push(b); g.n++;
   });
-  return G.filter(function(g){ return g.boats.length; });
+  G.forEach(function(g){ g.engs = g.engs.filter(function(x){ return x.boats.length; }); });
+  return G.filter(function(g){ return g.n; });
 }
 /* บรรทัดที่ถือเป็น "ของเสริม" ให้ติ๊กเอาเข้า/ออก · ของที่ลูกค้าสั่งเพิ่ม (od) + อาหารกลางวัน + ไกด์ภาษาที่ 3 */
 function chpIsAddon(ln){
@@ -262,6 +268,7 @@ function chpCSS(){
     + H + '.chp-own{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid #B4BFD0;border-radius:9px;overflow:hidden;margin-bottom:7px;background:#fff}'
     + H + '.chp-own button{height:36px;border:0;background:transparent;font:600 13.5px inherit;font-family:inherit;color:#27344F;cursor:pointer}'
     + H + '.chp-own button.on{background:#000F4C;color:#fff}'
+    + H + '.chp-sel option.chp-oh{font-weight:700;color:#00546A}'
     + H + '.chp-sub{font-size:12.5px;color:#4D5A73;margin-top:5px;display:flex;justify-content:space-between;gap:8px}'
     + H + '.chp-cap{height:7px;border-radius:9px;background:#E6EAF0;margin-top:7px;overflow:hidden}'
     + H + '.chp-cap i{display:block;height:100%;background:#00BCDF;border-radius:9px}'
@@ -373,8 +380,11 @@ function chpInputsHtml(X, full){
     + '<select id="chp-boat" class="chp-sel" onchange="chpSet(\'boatId\',this.value)">'
     + '<option value="">' + (pl.boatId && getBoat(pl.boatId) ? 'ตามแผน · ' + e(getBoat(pl.boatId).name) : 'ยังไม่เลือกเรือ · ใช้ความจุของแผน (' + Math.max(1, +pl.cap || 0) + ' คน)') + '</option>'
     + G.map(function(g){
-        return '<optgroup label="' + e(g.label) + ' (' + g.boats.length + ' ลำ)">' + g.boats.map(function(b){
-          return '<option value="' + e(b.id) + '"' + (_chp.boatId === b.id ? ' selected' : '') + '>' + e(b.name) + ' · จุ ' + (+b.cap) + (g.k === 'cat' || g.k === 'oth' ? ' · ' + chpBoatEng(b) + ' EN' : '') + '</option>';
+        return '<optgroup label="' + e(g.label) + ' · ' + g.n + ' ลำ">' + g.engs.map(function(x){
+          return '<option disabled class="chp-oh" value="">\u00A0\u00A0' + x.label + ' · ' + x.boats.length + ' ลำ</option>'
+            + x.boats.map(function(b){
+                return '<option value="' + e(b.id) + '"' + (_chp.boatId === b.id ? ' selected' : '') + '>\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0' + e(b.name) + ' · จุ ' + (+b.cap) + '</option>';
+              }).join('');
         }).join('') + '</optgroup>';
       }).join('') + '</select>'
     + (G.length ? '' : '<div class="chp-sub"><span>' + (own === 'rent' ? 'ยังไม่มีเรือเช่าในระบบ' : 'ไม่มีเรือให้เลือก') + '</span></div>');
