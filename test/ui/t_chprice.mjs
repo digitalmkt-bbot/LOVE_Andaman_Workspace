@@ -131,6 +131,9 @@ const R = await page.evaluate(async () => {
   { const sm = document.querySelector('#chp-host .chp-sum'), X5 = chpCompute(), o = document.querySelector('#chp-host .chp-out'), i = document.querySelector('#chp-host .chp-inp');
     const lastB = Math.max(...[...o.querySelectorAll('.chp-card,.chp-foot')].map(e => e.getBoundingClientRect().bottom));
     out.sum = { has: !!sm, txt: sm ? sm.innerText : '', name: X5.pl.name, n: X5.px.n, price: chpN(X5.tgt.price), bottom: o.scrollHeight > o.clientHeight + 1 ? 0 : Math.abs(lastB - i.getBoundingClientRect().bottom), top: Math.abs(o.getBoundingClientRect().top - i.getBoundingClientRect().top) }; }
+  // 5h · §chpEdge · the page panel's top and bottom edges match the sidebar's
+  { const sb = document.querySelector('.sidebar').getBoundingClientRect(), c = document.querySelector('#chp-host .chp').getBoundingClientRect();
+    out.edge = { top: Math.round(c.top - sb.top), bottom: Math.round(c.bottom - sb.bottom), fit: document.querySelector('#chp-host .chp').classList.contains('fit'), page: document.documentElement.scrollHeight <= window.innerHeight + 2 }; }
   // 6 · views
   chpSet('view', ''); await W(30);
   const txtFull = document.getElementById('chp-host').innerText;
@@ -182,6 +185,9 @@ else fail('5d ' + JSON.stringify(pg));
 const scr = R.scroll;
 if (scr.own === 'auto' && scr.can && scr.y0 > 0 && scr.y1 === scr.y0 && scr.page) ok('5f เลื่อนเฉพาะกล่องกรอกข้อมูล · หน้าไม่เลื่อน · วาดใหม่แล้วตำแหน่งเลื่อนอยู่ที่เดิม');
 else fail('5f ' + JSON.stringify(scr));
+const eg = R.edge;
+if (eg.fit && Math.abs(eg.top) <= 1 && Math.abs(eg.bottom) <= 1 && eg.page) ok('5h ขอบบนและขอบล่างของแผงตรงกับ Sidebar · หน้าไม่เลื่อน');
+else fail('5h ' + JSON.stringify(eg));
 const sm = R.sum;
 if (sm.has && sm.txt.includes(sm.name) && sm.txt.includes(sm.n + ' คน') && sm.txt.includes(sm.price) && /สรุปรายการทริป/.test(sm.txt) && /วันเดินทาง/.test(sm.txt) && sm.bottom <= 4 && sm.top <= 2) ok('5g สรุปรายการทริปอยู่ฝั่งผลลัพธ์ (โปรแกรม วันเดินทาง เรือ ลูกค้า ของเสริม ราคา) · ขอบบนและขอบล่างตรงกับกล่องฝั่งซ้าย');
 else fail('5g ' + JSON.stringify(sm));

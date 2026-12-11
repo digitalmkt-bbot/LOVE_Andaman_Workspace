@@ -531,11 +531,21 @@ function chpCSS(){
       + H + '.chp{min-height:0;padding-bottom:6px}'
       + '#view-charterprice.view{padding-bottom:0;margin-bottom:0}'
       + H + '.chp-wrap{height:calc(100vh - var(--rc-hd,112px) - 44px);min-height:420px;align-items:stretch}'
+      /* §chpEdge (2026-12-11) · owner: "หมายถึงขอบบนของข้อมูล ให้ตรงกับ Side bar" + "เอาให้เต็มหน้าจอ"
+         แผงทั้งหน้า (.chp) ขยับขึ้นให้ขอบบนเสมอขอบบนของ Sidebar และยาวลงถึงขอบล่างของ Sidebar
+         ค่าวัดจาก Sidebar จริงตอนวาด (chpFitEdge) · หัวหน้าตรึงที่ขอบเดียวกัน */
+      + H + '.chp.fit{display:flex;flex-direction:column;margin-top:var(--chp-mt,0px);margin-bottom:var(--chp-mb,0px);height:var(--chp-h,auto)}'
+      + H + '.chp.fit .chp-hd{top:var(--chp-top,6px)}'
+      + H + '.chp.fit .chp-wrap{flex:1 1 0;height:auto;min-height:0}'
       + H + '.chp-inp{overflow-y:auto;max-height:100%;overscroll-behavior:contain}'
       + H + '.chp-out{overflow-y:auto;max-height:100%;padding:0 2px 2px 0}'
       + H + '.chp-out > *{flex:none}'
-      + H + '.chp-out > .chp-row2{flex:1 0 auto}'
-      + H + '.chp-col:first-child > .chp-card:last-child{flex:1 0 auto}'
+      /* §chpFit (2026-12-11) · owner (ภาพหน้าจริง ฝั่งขวาเลื่อนขึ้นไปเอง): "ปรับขอบบนให้ตรงกับฝั่งซ้าย แล้วเอาให้เต็มหน้าจอ"
+         ฝั่งขวาพอดีจอเสมอ: แถวล่างกินที่ที่เหลือ · ถ้าเนื้อหายาวเกิน ให้เลื่อนในกล่อง "ข้อควรรู้" / "สรุปรายการทริป" แทนการเลื่อนทั้งฝั่ง */
+      + H + '.chp-out > .chp-row2{flex:1 1 0;min-height:300px;grid-template-rows:minmax(0,1fr)}'
+      + H + '.chp-col{min-height:0}'
+      + H + '.chp-col > *{flex:none}'
+      + H + '.chp-col:first-child > .chp-card:last-child,' + H + '.chp-col > .chp-sum{flex:1 1 0;min-height:110px;overflow-y:auto;overscroll-behavior:contain}'
     + '}'
     /* โทรศัพท์ · สามแท็บ + แถบราคาแนะนำติดล่าง */
     + '@media (max-width:760px){'
@@ -780,6 +790,21 @@ function chpOutHtml(X, full){
     + '<div class="chp-col">' + (full ? _price : '') + chpSumHtml(X) + _foot + '</div></div>';
   return h + '</div>';
 }
+/* §chpEdge · วัด Sidebar แล้วตั้งระยะให้แผง .chp · จอแคบ (มือถือ) ไม่ทำ */
+function chpFitEdge(host){
+  host = host || document.getElementById('chp-host'); if(!host) return;
+  var c = host.querySelector('.chp'); if(!c) return;
+  var sb = document.querySelector('.sidebar'), mn = host.closest ? host.closest('.main') : null;
+  if(!sb || !mn || window.innerWidth <= 760 || getComputedStyle(sb).display === 'none'){ c.classList.remove('fit'); return; }
+  var r = sb.getBoundingClientRect(), mt = mn.getBoundingClientRect().top + (parseFloat(getComputedStyle(mn).paddingTop) || 0);
+  if(!(r.height > 200)){ c.classList.remove('fit'); return; }
+  c.style.setProperty('--chp-mt', Math.round(r.top - mt) + 'px');
+  c.style.setProperty('--chp-h', Math.round(r.height) + 'px');
+  c.style.setProperty('--chp-top', Math.round(r.top) + 'px');
+  c.style.setProperty('--chp-mb', Math.round((window.innerHeight - r.bottom) - (parseFloat(getComputedStyle(mn).paddingBottom) || 0)) + 'px');   /* หน้าไม่เกินจอ */
+  c.classList.add('fit');
+}
+if(typeof window !== 'undefined' && !window.__chpFitRs){ window.__chpFitRs = 1; window.addEventListener('resize', function(){ var v = document.getElementById('view-charterprice'); if(v && v.classList.contains('active')) chpFitEdge(); }); }
 function chpDraw(){
   chpCSS();
   var host = document.getElementById('chp-host'); if(!host) return;
@@ -809,7 +834,7 @@ function chpDraw(){
   var X = chpCompute();
   if(!X){
     h += '<div class="chp-card chp-empty" style="margin:8px 14px">' + chpL('ยังไม่มีแผนต้นทุนของท่านี้ · สร้างแผนในหน้า ต้นทุน &amp; จุดคุ้มทุน ก่อน แล้วโปรแกรมจะขึ้นให้เลือกที่นี่', 'No cost plan for this pier yet. Create one on the Cost &amp; Break-even page and the programme will appear here.') + '</div></div>';
-    host.innerHTML = h; if(typeof rcSyncSticky === 'function') rcSyncSticky(host); return;
+    host.innerHTML = h; if(typeof rcSyncSticky === 'function') rcSyncSticky(host); chpFitEdge(host); return;
   }
   h += '<div class="chp-mtabs"><button type="button" class="' + (_chp.mtab === 'in' ? 'on' : '') + '" onclick="chpTab(\'in\')">' + chpL('กรอก', 'Input') + '</button>'
     + '<button type="button" class="' + (_chp.mtab === 'price' ? 'on' : '') + '" onclick="chpTab(\'price\')">' + chpL('ราคา', 'Price') + '</button>'
@@ -824,6 +849,7 @@ function chpDraw(){
   host.innerHTML = h;
   sI = host.querySelector('.chp-inp'); sO = host.querySelector('.chp-out'); if(sI && yI) sI.scrollTop = yI; if(sO && yO) sO.scrollTop = yO;
   if(typeof rcSyncSticky === 'function') rcSyncSticky(host);
+  chpFitEdge(host);
   if(fid){ var el = document.getElementById(fid); if(el && el.tagName !== 'SELECT'){ try{ el.focus({ preventScroll:true }); }catch(_){ } } }
 }
 /* เข้าหน้า · โหมด operation-backend ต้องรอแผนต้นทุนจาก server ก่อน
