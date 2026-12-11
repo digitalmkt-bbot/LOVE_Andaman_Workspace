@@ -87,7 +87,13 @@ try {
   await page.locator('[data-extract]').click();
   assert.match(await page.locator('#bkimp-ai-status').innerText(), /กรุณาเลือกเอกสาร/);
   await page.locator('#bkimp-ai-agent').selectOption('agent-one');
-  await page.locator('#bkimp-ai-file').setInputFiles({ name: 'voucher.png', mimeType: 'image/png', buffer: Buffer.from([137,80,78,71,13,10,26,10]) });
+  const voucherImage = await page.evaluate(() => {
+    const canvas = document.createElement('canvas'); canvas.width = 1000; canvas.height = 650;
+    const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0,0,1000,650);
+    ctx.fillStyle = '#000F4C'; ctx.font = '32px sans-serif'; ctx.fillText('TEST VOUCHER 000123',50,70);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await page.locator('#bkimp-ai-file').setInputFiles({ name: 'voucher.png', mimeType: 'image/png', buffer: Buffer.from(voucherImage,'base64') });
   await page.locator('[data-extract]').click();
   assert.match(await page.locator('#bkimp-ai-status').innerText(), /กรุณายืนยันสิทธิ์/);
   await page.locator('#bkimp-ai-consent').check();
@@ -107,6 +113,36 @@ try {
   assert.equal(await page.locator('#bkimp-ai-results script').count(), 0);
   assert.equal((await page.evaluate(() => calls)).length, 1);
   assert.equal(await page.evaluate(() => _bkV2.newBooking), null);
+  await page.waitForFunction(() => {
+    const img = document.querySelector('#bkimp-ai-preview img');
+    return img && img.complete && img.naturalWidth === 1000;
+  });
+  const reviewLayout = await page.locator('.bkimp-ai-layout').evaluate(el => {
+    const form = el.querySelector('.bkimp-ai-form').getBoundingClientRect();
+    const preview = el.querySelector('.bkimp-ai-preview').getBoundingClientRect();
+    return {formLeft:form.left < preview.left, beside:preview.left >= form.right,
+      sticky:getComputedStyle(el.querySelector('.bkimp-ai-preview')).position};
+  });
+  assert.deepEqual(reviewLayout, {formLeft:true,beside:true,sticky:'sticky'});
+  await page.setViewportSize({width:963,height:900});
+  assert.equal(await page.locator('.bkimp-ai-layout').evaluate(el => {
+    const form = el.querySelector('.bkimp-ai-form').getBoundingClientRect();
+    const preview = el.querySelector('.bkimp-ai-preview').getBoundingClientRect();
+    return preview.left >= form.right && el.scrollWidth <= el.clientWidth + 2;
+  }), true, 'the two columns also fit a smaller desktop window');
+  await page.setViewportSize({width:1280,height:900});
+  await page.evaluate(() => { window.originalPreviewImage = document.querySelector('#bkimp-ai-preview img'); });
+  const sticky = await page.locator('#bkimp-ai').evaluate(async dlg => {
+    const preview = dlg.querySelector('.bkimp-ai-preview'), form = dlg.querySelector('.bkimp-ai-form');
+    dlg.scrollTop = 600; await new Promise(requestAnimationFrame);
+    const first = {preview:preview.getBoundingClientRect().top,form:form.getBoundingClientRect().top,scroll:dlg.scrollTop};
+    dlg.scrollTop = 1000; await new Promise(requestAnimationFrame);
+    const second = {preview:preview.getBoundingClientRect().top,form:form.getBoundingClientRect().top,scroll:dlg.scrollTop};
+    dlg.scrollTop = 0;
+    return {movement:second.scroll-first.scroll,previewMovement:Math.abs(second.preview-first.preview),formMovement:first.form-second.form};
+  });
+  assert.ok(sticky.movement > 100 && sticky.formMovement > 100, 'the form scrolls');
+  assert.ok(sticky.previewMovement <= 1, 'the uploaded image stays pinned while the form scrolls');
   assert.equal(await page.locator('[data-field="route_id"]').inputValue(), '', 'suggestion is not silently assigned');
   const routeButton = page.locator('[data-suggest="route"]');
   assert.equal(await routeButton.getAttribute('aria-pressed'), 'false');
@@ -130,8 +166,10 @@ try {
   assert.equal(await routeButton.getAttribute('aria-pressed'), 'false', 'manual selection clears a different suggestion');
   await page.locator('[data-field="route_id"]').selectOption('r4');
   assert.equal(await routeButton.getAttribute('aria-pressed'), 'true', 'manual matching selection also fills the button');
+  assert.equal(await page.evaluate(() => document.querySelector('#bkimp-ai-preview img') === window.originalPreviewImage), true, 'editing does not recreate the sticky image');
   await page.setViewportSize({width:390,height:700});
   assert.equal(await page.locator('#bkimp-ai').evaluate(el => el.scrollWidth <= el.clientWidth + 2), true, 'programme controls fit mobile');
+  assert.equal(await page.locator('.bkimp-ai-preview').evaluate(el => getComputedStyle(el).position), 'static', 'mobile preview stacks instead of pinning over the form');
   await page.setViewportSize({width:1280,height:900});
   await page.locator('[data-open="0"]').click();
   assert.match(await page.locator('#bkimp-ai-status').innerText(), /กรุณายืนยันว่าจะตรวจสอบ/);
@@ -171,6 +209,7 @@ try {
   assert.equal((await page.evaluate(() => calls)).length, 1); // extraction only, no booking POST
   await page.locator('[data-list]').click();
   assert.equal(await page.locator('#bkimp-ai-results').isVisible(), true);
+  assert.equal(await page.locator('#bkimp-ai-preview img').getAttribute('alt'), 'Uploaded voucher: voucher.png', 'reopening retains the original voucher');
   await page.locator('[data-close]').click();
   page.once('dialog', (d) => d.accept());
   await page.locator('[data-stop]').click();
@@ -203,6 +242,8 @@ try {
   assert.equal(last.data_b64, undefined);
   assert.deepEqual(JSON.parse(last.spreadsheet)[0].cells[0], ['A1', '000123']);
   assert.equal(JSON.parse(last.spreadsheet)[0].merges.length, 1);
+  assert.equal(await page.locator('#bkimp-ai-preview img').count(), 0, 'replacing an image does not leave the old voucher beside new results');
+  assert.match(await page.locator('#bkimp-ai-preview .bkimp-ai-preview-media').innerText(), /Left and Right/);
   assert.deepEqual(await page.evaluate(() => _bkV2.newBooking), draft);
   assert.equal(await page.evaluate(() => calls.at(-1).body.agent_id), null);
   assert.match(await page.locator('#bkimp-ai-results').innerText(), /ยังไม่ได้เลือก.*กรุณาเลือกในฟอร์มจอง/);

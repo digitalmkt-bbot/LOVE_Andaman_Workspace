@@ -3756,6 +3756,18 @@ select:focus,input:focus{border-color:var(--ocean-mid);box-shadow:0 0 0 3px rgba
 .t2-agother{margin:2px 3px;padding:11px 11px;border-radius:8px;background:#E2E8F0;color:#64748B;font-weight:600;white-space:nowrap}
 
 /* AI booking import Alpha: scoped outline controls and waiting feedback. */
+.bkimp-ai-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start;margin-top:16px}
+.bkimp-ai-form{min-width:0;overflow-wrap:anywhere}
+.bkimp-ai-preview{position:sticky;top:0;align-self:start;min-width:0;max-height:calc(100vh - 80px);overflow:auto;padding:14px;border:1px solid #D5DAE5;border-radius:14px;background:#F6F8FB}
+.bkimp-ai-preview-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.bkimp-ai-preview-head a{font-size:12px}
+.bkimp-ai-preview-name{font-size:12px;color:#6B7489;margin:8px 0;overflow-wrap:anywhere}
+.bkimp-ai-preview-empty{font-size:13px;color:#6B7489;margin-top:12px;line-height:1.6}
+.bkimp-ai-preview-media{max-height:calc(100vh - 160px);overflow:auto;background:#fff;border-radius:8px}
+.bkimp-ai-preview-media img{display:block;width:100%;height:auto}
+.bkimp-ai-preview-media iframe{display:block;width:100%;height:calc(100vh - 180px);min-height:240px;border:0}
+.bkimp-ai-preview-media pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;font-size:12px}
+@media(max-width:899px){.bkimp-ai-layout{grid-template-columns:minmax(0,1fr)}.bkimp-ai-preview{position:static;max-height:none}.bkimp-ai-preview-media{max-height:65vh}}
 #bkimp-ai button:not([data-close]),#bkimp-ai-bar button,#bkimp-ai-file::file-selector-button{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;
   padding:8px 18px;border:1px solid #000F4C;border-radius:999px;

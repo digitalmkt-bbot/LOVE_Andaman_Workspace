@@ -81,6 +81,9 @@ Review provider retention/data-processing terms and set an OpenRouter budget bef
   booking fields. Small bags/backpacks and boat restrictions are preserved in notes, without assigning boats.
 - Original source text is retained; no collected payment is inferred from PAID, and no fees are calculated.
 - Checks use mocked extraction and a real local in-memory booking API. No paid AI requests or live booking writes.
+- Import review uses a wide two-column dialog: form on the left, sticky original image/PDF/spreadsheet preview
+  on the right. Below 900 px the preview stacks after the form. Preview and drafts always share the same
+  successfully extracted source; a failed replacement never swaps a new document beside old results.
 
 ## Checks
 

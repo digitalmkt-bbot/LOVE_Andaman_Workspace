@@ -38,6 +38,21 @@
     if(state.url) return '<a href="'+esc(state.url)+'" target="_blank" rel="noopener">Open original document</a>';
     return '<details><summary>Original spreadsheet cells</summary><pre style="white-space:pre-wrap;max-height:240px;overflow:auto">'+esc(state.sheetText || '')+'</pre></details>';
   }
+  function renderPreview(){
+    var host = document.getElementById('bkimp-ai-preview');
+    if(!host) return;
+    var media;
+    if(state.url && /^image\//.test(state.mime || '')){
+      media = '<img src="'+esc(state.url)+'" alt="Uploaded voucher: '+esc(state.filename)+'">';
+    } else if(state.url && state.mime === 'application/pdf'){
+      media = '<iframe src="'+esc(state.url)+'" title="Uploaded PDF: '+esc(state.filename)+'"></iframe>';
+    } else {
+      media = '<pre>'+esc(state.sheetText || '')+'</pre>';
+    }
+    host.innerHTML = '<div class="bkimp-ai-preview-head"><strong>เอกสารต้นฉบับ</strong>'+(state.url ? sourceHTML() : '<span>Excel / CSV</span>')+'</div>'
+      +'<p class="bkimp-ai-preview-name">'+esc(state.filename)+'</p>'
+      +'<div class="bkimp-ai-preview-media">'+media+'</div>';
+  }
   window.bkImpAIStart = function(){
     if(!allowed()) return;
     if(!window.laOps || !window.laOps.enabled()){ alert('Sign in to operation-backend to use AI booking import.'); return; }
@@ -46,10 +61,11 @@
     var dlg = document.createElement('dialog');
     dlg.id = 'bkimp-ai';
     dlg.setAttribute('aria-labelledby','bkimp-ai-title');
-    dlg.style.cssText = 'position:fixed;inset:0;margin:auto;width:900px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);box-sizing:border-box;overflow:auto;padding:24px;border:1px solid #E6E8EE;border-radius:16px;color:#0F1B3D;font-family:inherit';
+    dlg.style.cssText = 'position:fixed;inset:0;margin:auto;width:1500px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);box-sizing:border-box;overflow:auto;padding:24px;border:1px solid #E6E8EE;border-radius:16px;color:#0F1B3D;font-family:inherit';
     var agents = (typeof SB_AGENTS !== 'undefined' ? SB_AGENTS : []).filter(function(a){ return a && a.active !== false; });
     dlg.innerHTML = '<div style="display:flex;gap:12px;align-items:center"><h2 id="bkimp-ai-title" style="margin:0">AI booking import <small style="color:#1683C7">Alpha</small></h2>'
       +'<button type="button" data-close aria-label="Close AI import" style="margin-left:auto;font-size:24px;border:0;background:none;cursor:pointer">&times;</button></div>'
+      +'<div class="bkimp-ai-layout"><div class="bkimp-ai-form">'
       +'<p style="font-size:13px;color:#6B7489">Upload a PDF, image or spreadsheet. Selecting an agent is optional; you can choose it later in the booking form. Extraction creates no bookings.</p>'
       +'<label style="display:block;margin:12px 0">Agent (optional) <select id="bkimp-ai-agent" style="display:block;width:100%;padding:9px;font:inherit"><option value="">Skip — choose agent later</option>'
       +agents.map(function(a){ return '<option value="'+esc(a.id)+'">'+esc((a.code ? a.code+' · ' : '')+a.name)+'</option>'; }).join('')+'</select></label>'
@@ -59,7 +75,9 @@
       +'<label style="display:block;font-size:13px;margin:12px 0"><input id="bkimp-ai-consent" type="checkbox"> I am authorized to send this document to OpenRouter and its model provider for AI extraction.</label>'
       +'<p style="font-size:12px;color:#6B7489">The app does not retain the upload after this import session. Provider retention is governed by your organization’s provider settings. Alpha limits: 10 PDF pages, 12 spreadsheet sheets, 12,000 cells, and up to 30 bookings per request.</p>'
       +'<button type="button" data-extract>อ่านเอกสาร</button> <button type="button" data-clear>ล้างการนำเข้า</button>'
-      +'<p id="bkimp-ai-status" role="status" aria-live="polite"></p><div id="bkimp-ai-results"></div>';
+      +'<p id="bkimp-ai-status" role="status" aria-live="polite"></p><div id="bkimp-ai-results"></div></div>'
+      +'<aside id="bkimp-ai-preview" class="bkimp-ai-preview" aria-label="Original uploaded document"><strong>เอกสารต้นฉบับ</strong>'
+      +'<p class="bkimp-ai-preview-empty">รูปเอกสารจะแสดงที่นี่หลังอ่านข้อมูล เพื่อเทียบกับฟอร์มด้านซ้าย</p></aside></div>';
     var opener = document.activeElement;
     dlg.addEventListener('close',function(){ dlg.remove(); if(opener && opener.isConnected) opener.focus(); });
     dlg.addEventListener('cancel',function(e){ if(state.busy) e.preventDefault(); });
@@ -135,6 +153,7 @@
       if(!result || !Array.isArray(result.bookings)) throw new Error('Server returned an invalid extraction.');
       dispose();
       state.agentId = agentId || null; state.readerModel = readerModel; state.filename = file.name; state.sheetText = sheetText;
+      state.mime = mime || 'application/x-booking-spreadsheet';
       state.url = mime ? URL.createObjectURL(new Blob([file],{type:mime})) : null;
       state.result = result;
       state.rows = window.laBookingImportBatch.createRows(result.bookings,state.agentId);
@@ -178,6 +197,7 @@
       isBusy:function(){ return state.busy; }, setBusy:function(value){ state.busy = value; },
       afterBatch:function(){ if(typeof bookingV2Render === 'function') bookingV2Render(); },
     });
+    renderPreview();
   }
   function openDraft(index){
     if(!allowed()) return;
