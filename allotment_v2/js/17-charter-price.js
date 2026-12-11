@@ -575,7 +575,11 @@ function chpInputsHtml(X, full){
   }
   h += '</div></div>';
   /* owner: "วันที่น่าจะต้องขยับไปใต้โปรแกรม" · เรือที่ว่างขึ้นกับวัน จึงเลือกวันก่อนเลือกเรือ */
+  /* owner: "ราคาน้ำมัน เอาไปอยู่กับวันที่เลย" */
+  h += '<div class="' + (full ? 'chp-g2' : '') + '">';
   h += '<div class="chp-fld"><div class="chp-lb">' + chpL('วันเดินทาง', 'Travel date') + '</div><input id="chp-date" class="chp-in" type="date" value="' + e(_chp.date) + '" onchange="chpSet(\'date\',this.value)"></div>';
+  if(full) h += '<div class="chp-fld"><div class="chp-lb">' + chpL('ราคาน้ำมัน ฿/ลิตร', 'Fuel price ฿/litre') + '</div><input id="chp-fuel" class="chp-in" type="number" step="0.01" min="0" value="' + e(X.ctx.fuel) + '" onchange="chpSet(\'fuel\',this.value)"></div>';
+  h += '</div>';
   /* §chpBoatPick → §chpBoatClass · ปุ่ม เรือ Love / เรือเช่า (เล็ก สีฟ้า) แล้วเลือกประเภทเรือ + เครื่องยนต์ · ไม่มีชื่อลำ */
   var own = chpOwn(pl), CL = chpClasses(pl, own), BS = chpBoats.st || { pier:'', shop:0, other:0 }, cur = X.cls ? X.cls.key : '';
   var planBoat = (pl.boatId && typeof getBoat === 'function') ? getBoat(pl.boatId) : null;
@@ -598,7 +602,6 @@ function chpInputsHtml(X, full){
         ? chpL((own === 'rent' ? 'ไม่มีเรือเช่า' : 'ไม่มีเรือ Love') + 'ที่ท่า ' + e(chpPN(BS.pier)) + ' ในวันนี้', 'No ' + (own === 'rent' ? 'rented' : 'Love') + ' boat at ' + e(chpPN(BS.pier)) + ' on this date')
         : chpL((own === 'rent' ? 'ไม่มีเรือเช่า' : 'ไม่มีเรือ Love') + 'ให้เลือก', 'No ' + (own === 'rent' ? 'rented' : 'Love') + ' boat to choose')) + '</span></div>');
   h += '</div>';
-  if(full) h += '<div class="chp-fld"><div class="chp-lb">' + chpL('ราคาน้ำมัน ฿/ลิตร', 'Fuel price ฿/litre') + '</div><input id="chp-fuel" class="chp-in" type="number" step="0.01" min="0" value="' + e(X.ctx.fuel) + '" onchange="chpSet(\'fuel\',this.value)"></div>';
   h += '<div class="chp-sec gap">' + chpL('2 · จำนวนลูกค้า', '2 · Guests') + '</div><div class="chp-pax"><span></span><span class="h">' + chpL('ผู้ใหญ่', 'Adults') + '</span><span class="h">' + chpL('เด็ก', 'Children') + '</span>'
     + '<span class="r">' + chpL('ต่างชาติ', 'Foreign') + '</span>' + chpNumHtml('adFR') + chpNumHtml('chFR')
     + '<span class="r">' + chpL('ไทย', 'Thai') + '</span>' + chpNumHtml('adTH') + chpNumHtml('chTH') + '</div>'
