@@ -16,9 +16,12 @@ try {
     await page.goto('http://notice.test/');
     await page.evaluate(`(function(){${dock}\nfunction go(){ window.reloadClicks=(window.reloadClicks||0)+1; }\nbar();})()`);
     const notice = page.locator('#la-codever');
-    assert.match(await notice.evaluate((el) => getComputedStyle(el).backdropFilter), /blur\(20px\)/);
+    // §codeVerDot · a small round button (48px with its rim); owner: nothing blinks
     let rect = await notice.boundingBox();
-    await page.mouse.move(rect.x + 30, rect.y + 20);
+    assert.ok(rect.width <= 50 && rect.height <= 50, 'small round notice');
+    assert.equal(await notice.evaluate((el) => getComputedStyle(el).animationName), 'none');
+    assert.equal(await notice.evaluate((el) => getComputedStyle(el.querySelector('.la-cv-dot')).animationName), 'none');
+    await page.mouse.move(rect.x + 3, rect.y + rect.height / 2);   // the rim is the drag handle
     await page.mouse.down();
     await page.mouse.move(20, 120, { steps: 8 });
     await page.mouse.up();

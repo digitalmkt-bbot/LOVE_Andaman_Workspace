@@ -1021,8 +1021,17 @@
       var d=document.createElement('div'); d.id='la-codever';
       d.setAttribute('role','status');
       d.setAttribute('aria-atomic','true');
-      d.style.cssText='position:relative;order:1;flex-shrink:0;pointer-events:auto;color:#fff;border-radius:16px;padding:12px 16px;font-weight:600;font-size:13px;line-height:1.35;display:flex;flex-direction:column;gap:10px;align-items:flex-start;width:250px;max-width:100%;box-sizing:border-box';
-      d.innerHTML='<span>ระบบมีเวอร์ชันใหม่ · ทำงานที่ค้างให้เสร็จก่อน แล้วกดโหลด</span><button type="button" style="background:#fff;color:#1B2B5E;border:0;border-radius:8px;padding:6px 12px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap">โหลดเลย</button>';
+      /* §codeVerDot (2026-12-11) · users: the notice card "รก และบังสายตา" · owner picked a small round reload button
+         with a red dot and a pulsing ring so it still catches the eye; the sentence slides out on hover/focus.
+         The look lives in 02-skins.css (#la-codever, .la-cv-*). The rim around the button stays the drag handle. */
+      d.style.cssText='position:relative;order:1;flex-shrink:0;pointer-events:auto;display:flex;align-items:center;padding:6px;border-radius:999px;max-width:100%;box-sizing:border-box';
+      var msg='ระบบมีเวอร์ชันใหม่ · ทำงานที่ค้างให้เสร็จก่อน แล้วกดโหลด';
+      var tx=document.createElement('span'); tx.className='la-cv-txt'; tx.textContent=msg;
+      var bt=document.createElement('button'); bt.type='button'; bt.className='la-cv-btn'; bt.title=msg;
+      bt.setAttribute('aria-label','โหลดเวอร์ชันใหม่');
+      var ic=document.createElement('span'); ic.className='la-cv-ic'; ic.setAttribute('aria-hidden','true'); ic.textContent='\u21BB';
+      var dt=document.createElement('i'); dt.className='la-cv-dot';
+      bt.appendChild(ic); bt.appendChild(dt); d.appendChild(tx); d.appendChild(bt);
       d.querySelector('button').onclick=function(){ go(); };
       var stack=document.getElementById('la-savetoast-wrap');
       if(!stack){

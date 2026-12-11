@@ -1240,12 +1240,18 @@ html[data-sb-theme="dark"] .sb-menu-search button{ background:rgba(255,255,255,.
   box-shadow:0 8px 28px rgba(15,27,61,.24),inset 0 1px 0 rgba(255,255,255,.18);
 }
 #la-codever:focus-visible{outline:2px solid #1683C7;outline-offset:2px}
-@supports ((backdrop-filter:blur(20px)) or (-webkit-backdrop-filter:blur(20px))){
-  #la-codever{
-    background:linear-gradient(135deg,rgba(55,78,128,.80),rgba(20,35,78,.86));
-    -webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);
-  }
-}
+/* §codeVerDot (2026-12-11) · small round reload button, red dot, steady cyan ring; the sentence slides out on hover/focus.
+   Owner: "ไม่ต้องกระพริบ" · nothing blinks or pulses; the colour alone makes it stand out. */
+#la-codever{border:0;box-shadow:0 0 0 3px #00BCDF,0 4px 14px rgba(15,27,61,.28)}
+#la-codever .la-cv-txt{max-width:0;overflow:hidden;white-space:nowrap;color:#fff;font-weight:700;font-size:13px;line-height:1.3;
+  transition:max-width .25s ease,padding .25s ease}
+#la-codever:hover .la-cv-txt,#la-codever:focus-within .la-cv-txt{max-width:440px;padding:0 10px 0 10px}
+#la-codever:hover,#la-codever:focus-within{box-shadow:0 0 0 3px #00BCDF,0 6px 22px rgba(15,27,61,.32)}
+#la-codever .la-cv-btn{position:relative;flex-shrink:0;width:36px;height:36px;border-radius:50%;border:0;padding:0;margin:0;
+  background:#fff;color:#1B2B5E;display:grid;place-items:center;cursor:pointer}
+#la-codever .la-cv-ic{font-size:22px;font-weight:700;line-height:1;margin-top:-2px}
+#la-codever .la-cv-dot{position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:#E5484D;border:2px solid #1B2B5E}
+@media (prefers-reduced-motion:reduce){#la-codever .la-cv-txt{transition:none}}
 @media print{#la-savetoast-wrap{display:none !important}}
 
 /* ==== transfer-booking-form ==== */
