@@ -23951,8 +23951,11 @@ function flRenderInventory(){
   const _snow=(typeof invSnowHead==='function')?invSnowHead({totalItems:totalItems,totalValue:totalValue,cntLow:cntLow,tubCount:tubCount,panwaCount:panwaCount,topCats:topCats,
     cntPendingMemo:cntPendingMemo,pendingAmount:pendingAmount,cntApprovedMemo:cntApprovedMemo,cntReceivedMemo:cntReceivedMemo,cntPaidMemo:cntPaidMemo,
     paidMonthCount:paidMonthCount,paidAmount:paidAmount,memosTotal:memosTotal,CAT_COLOR:CAT_COLOR,CAT_LBL:CAT_LBL}):'';
+  /* §invFreeze · ตารางเลื่อนในกรอบของตัวเอง · จำตำแหน่งเลื่อนไว้ข้ามการวาดใหม่ (แท็บเดิม) */
+  const _tw0=wrap.querySelector('.iv-tblw,.ivo'), _keep=(_tw0 && wrap.getAttribute('data-ivtab')===_invTab)?{t:_tw0.scrollTop,l:_tw0.scrollLeft}:null;
   wrap.innerHTML=(_snow||(headerBar+kpiStrip+tabToggle))+content;
-  if(_snow) invSnowAfter(wrap);
+  wrap.setAttribute('data-ivtab',_invTab);
+  if(_snow) invSnowAfter(wrap,_keep);
 
   function buildStockTab(){
     let items=all.slice();
@@ -24084,7 +24087,7 @@ function flRenderInventory(){
       const selectedItems = all.filter(x=>_invSelected.has(x.id));
       const cnt = selectedItems.length;
       const estTotal = selectedItems.reduce((s,x)=>s+(x.cost||0),0); // 1 unit each by default
-      floatBar = '<div style="position:sticky;bottom:14px;margin-top:14px;background:'+dim.ink+';color:white;border-radius:14px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:10"><div style="display:flex;align-items:center;gap:14px"><div style="display:flex;align-items:center;gap:8px"><span style="background:'+SVG_PINK.accent+';color:white;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:\'DM Mono\',monospace">'+cnt+'</span><span style="font-size:12px;font-weight:600">รายการที่เลือก</span></div><div style="font-size:11px;color:#bbb;font-family:\'DM Mono\',monospace">est. ฿'+estTotal.toLocaleString()+' @ qty=1</div></div><div style="display:flex;gap:6px"><button onclick="invClearSelection()" style="background:transparent;color:white;border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:6px 14px;font-size:11px;font-weight:500;cursor:pointer">ยกเลิก</button><button onclick="flOpenMemoFromSelected()" style="background:'+SVG_PINK.accent+';color:white;border:none;border-radius:18px;padding:7px 18px;font-size:11px;font-weight:600;cursor:pointer">+ สร้าง Memo จาก '+cnt+' รายการ</button></div></div>';
+      floatBar = '<div class="iv-fbar" style="position:sticky;bottom:14px;margin-top:14px;background:'+dim.ink+';color:white;border-radius:14px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:10"><div style="display:flex;align-items:center;gap:14px"><div style="display:flex;align-items:center;gap:8px"><span style="background:'+SVG_PINK.accent+';color:white;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:\'DM Mono\',monospace">'+cnt+'</span><span style="font-size:12px;font-weight:600">รายการที่เลือก</span></div><div style="font-size:11px;color:#bbb;font-family:\'DM Mono\',monospace">est. ฿'+estTotal.toLocaleString()+' @ qty=1</div></div><div style="display:flex;gap:6px"><button onclick="invClearSelection()" style="background:transparent;color:white;border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:6px 14px;font-size:11px;font-weight:500;cursor:pointer">ยกเลิก</button><button onclick="flOpenMemoFromSelected()" style="background:'+SVG_PINK.accent+';color:white;border:none;border-radius:18px;padding:7px 18px;font-size:11px;font-weight:600;cursor:pointer">+ สร้าง Memo จาก '+cnt+' รายการ</button></div></div>';
     }
 
     const item=_selInvId?all.find(x=>x.id===_selInvId):null;
@@ -24098,7 +24101,7 @@ function flRenderInventory(){
     return filterBar+'<div class="iv-stk">'+rail+'<div class="iv-tblw">'+tablePanel+'<div class="iv-hint">Click on a row to see movement history and details</div></div></div>'
       /* §invDrawer · owner: "พอกดรายละเอียด ตารางถูกบีบ" · แผงประวัติลอยทับด้านขวา ตารางกว้างเท่าเดิม */
       /* §invPop · owner: "เปลี่ยนเป็น popup ไหม Card รายละเอียดนะ" · การ์ดรายละเอียด/ประวัติเป็น popup กลางจอ · กดพื้นหลังหรือ × เพื่อปิด */
-      +(item?'<div class="iv-pop" onclick="flCloseInvPanel()"><div class="iv-popc" onclick="event.stopPropagation()">'+detailPanel+'</div></div>':'')+floatBar;
+      +(item?'<div class="iv-pop" onclick="flCloseInvPanel()" onwheel="if(!event.target.closest(\'.iv-popc\'))event.preventDefault()" ontouchmove="if(!event.target.closest(\'.iv-popc\'))event.preventDefault()"><div class="iv-popc" onclick="event.stopPropagation()">'+detailPanel+'</div></div>':'')+floatBar;
   }
 
   function buildItemDetail(item){
@@ -24385,7 +24388,7 @@ function flRenderInventory(){
     }).join(''):'<tr><td colspan="11" style="padding:30px;text-align:center;color:'+dim.ink3+';font-size:12px">No memos match filter</td></tr>';
 
     /* §invSnow2 · Memorandum: รายการสถานะทางซ้าย แทนแท็บ Active/Archive + แถวปุ่มกรอง · ตัวกรองชุดเดิม (memoSetArchive / memoFilterSt) */
-    const _memWrap=function(body){
+    const _memWrap=function(top,body){
       const sum=function(list,st){ const l=st==='all'?list:list.filter(m=>m.status===st); return {n:l.length,a:l.reduce((t,m)=>t+(m.status==='cancelled'?0:(m.amount||0)),0)}; };
       const row=function(tab,st,label,c){ const here=_memoArchiveTab===tab, on=here&&_memoStFilter===st, d=sum(tab==='active'?allActive:allArchive,st);
         const oc=here?("memoFilterSt('"+st+"')"):("invSnowMemo('"+tab+"','"+st+"')");
@@ -24395,7 +24398,7 @@ function flRenderInventory(){
         +row('active','all','All active','#000F4C')+row('active','pending_approval','Pending','#BA7517')+row('active','approved','Approved','#185FA5')+row('active','ordered','Ordered','#534AB7')+row('active','received','Received','#1D9E75')
         +'<div class="iv-rgap"></div>'+hd('archive','Archive',allArchive.length)
         +row('archive','all','All archive','#5B6378')+row('archive','paid','Paid','#0F6E56')+row('archive','cancelled','Cancelled','#C0392B')+'</div>';
-      return '<div class="iv-stk">'+rail+'<div class="iv-tblw">'+body+'</div></div>';
+      return '<div class="iv-stk">'+rail+'<div class="iv-mcol">'+top+'<div class="iv-tblw">'+body+'</div></div></div>';
     };
     var useBoard=(_memoView==='board' && _memoArchiveTab==='active');
     if(useBoard){
@@ -24423,7 +24426,7 @@ function flRenderInventory(){
         }).join('')||'<div style="font-size:10px;color:'+dim.ink3+';text-align:center;padding:14px 4px">—</div>';
         return '<div style="flex:1;min-width:150px;display:flex;flex-direction:column;gap:7px">'+head+cards+'</div>';
       }).join('')+'</div>';
-      return _memWrap(searchRow+boardHtml);
+      return _memWrap(searchRow,boardHtml);
     }
     // §memoTable · หัวตารางค้างไว้ · เลื่อนยาวแค่ไหนก็ยังรู้ว่าคอลัมน์ไหนคืออะไร
     const _mHead='<thead><tr>'+_MCOL.map(function(c){
@@ -24432,7 +24435,7 @@ function flRenderInventory(){
     }).join('')+'</tr></thead>';
     const _mTable='<div style="background:white;border:1px solid '+dim.line+';border-radius:14px;overflow:hidden">'
       +'<table style="width:100%;border-collapse:collapse">'+_mHead+'<tbody>'+memoCards+'</tbody></table></div>';
-    return _memWrap(searchRow+_mTable);
+    return _memWrap(searchRow,_mTable);
   }
 }
 
@@ -32817,7 +32820,21 @@ function invSnowHead(d){
   return '<div class="iv-snow">'+left+mid+chips+row+'</div>';
 }
 /* ปุ่มสลับหน้าในกลุ่ม Stock · คัดลอกจาก .page-hd (ซ่อนอยู่) · วาดทีหลังได้ จึงลองซ้ำอีกรอบ */
-function invSnowAfter(wrap){
+/* §invFreeze · owner: "ให้ตรึงหัวไว้" · หัวหน้า ตัวกรอง รายการซ้าย อยู่กับที่ · ตารางเลื่อนในกรอบ หัวตารางติดบน */
+function invSnowFit(wrap,keep){
+  try{
+    var tw=wrap.querySelector('.iv-tblw,.ivo'); if(!tw) return;
+    if(window.innerWidth<=1100){ tw.style.maxHeight=''; return; }
+    var fb=wrap.querySelector('.iv-fbar'), top=tw.getBoundingClientRect().top;
+    var h=window.innerHeight-top-(fb?(fb.offsetHeight+58):44);
+    tw.style.maxHeight=Math.max(260,Math.round(h))+'px';
+    var rl=wrap.querySelector('.iv-rail'); if(rl) rl.style.maxHeight=Math.max(260,Math.round(h))+'px';
+    if(keep){ tw.scrollTop=keep.t; tw.scrollLeft=keep.l; }
+  }catch(_){}
+}
+if(!window._invSnowRz){ window._invSnowRz=1; window.addEventListener('resize',function(){ var w=document.getElementById('fl-inv-pink-wrap'); if(w && w.offsetParent) invSnowFit(w,null); }); }
+function invSnowAfter(wrap,keep){
+  invSnowFit(wrap,keep); setTimeout(function(){ invSnowFit(wrap,null); },60);
   var cp=function(){ try{
     var slot=wrap.querySelector('.iv-gslot'); if(!slot) return;
     var src=document.querySelector('#view-fl-inventory > .page-hd .fl-gtabs');
@@ -32833,7 +32850,7 @@ function invSnowCSS(){
   var st=document.createElement('style'); st.id='iv-snow-css';
   st.textContent=''
     +'#view-fl-inventory>.page-hd{display:none}'
-    +'#fl-inv-pink-wrap{background:#F6F8FB !important;margin:-16px -16px -16px !important;padding:18px 20px 22px !important;font-family:Inter,"IBM Plex Sans Thai",system-ui,sans-serif;color:#1F2A44;min-height:calc(100vh - 8px);box-sizing:border-box}'
+    +'#fl-inv-pink-wrap{background:#F6F8FB !important;margin:-16px -16px -64px !important;padding:18px 20px 22px !important;font-family:Inter,"IBM Plex Sans Thai",system-ui,sans-serif;color:#1F2A44;min-height:calc(100vh - 28px);box-sizing:border-box}'
     +'@media (min-width:821px){#fl-inv-pink-wrap{border-radius:18px 18px 0 0}}'
     /* หัว */
     +W+'.iv-snow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px 16px;margin:0 0 14px}'
@@ -32960,6 +32977,15 @@ function invSnowCSS(){
     +W+'.iv-ab.rc{background:#D8F4E8;border-color:#8FD3B5;color:#07583A}'+W+'.iv-ab.tr{background:#E4F6FB;border-color:#8FD6E8;color:#075E77}'
     +W+'.iv-ab.od{background:#A32D2D;border-color:#A32D2D;color:#fff}'+W+'.iv-ab.ph{border:0;background:transparent;cursor:default}'
     +W+'.iv-ab:not(.ph):hover{filter:brightness(.94)}'
+    /* ── §invFreeze ── */
+    +'@media (min-width:1101px){'+W+'.iv-tblw{overflow:auto;border-radius:12px;scrollbar-width:thin;overscroll-behavior:contain}'
+      +W+'.iv-tblw thead th{position:sticky !important;top:0;z-index:3}'
+      +W+'.iv-tblw>div[style*="overflow:hidden"]{overflow:visible !important}'
+      +W+'.iv-tblw>.iv-hint{position:sticky;left:0}}'
+    +W+'.iv-popc,'+W+'.iv-popc div{overscroll-behavior:contain}'
+    +W+'.iv-mcol{min-width:0}'
+    +'@media (min-width:1101px){'+W+'.ivo{overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:0 4px 8px 0}}'
+    +W+'.ivo-seg button.on{color:#fff}'
     +W+'.iv-pop{position:fixed;inset:0;z-index:900;background:rgba(0,15,76,.42);display:flex;align-items:center;justify-content:center;padding:20px}'
     +W+'.iv-popc{width:560px;max-width:100%;max-height:calc(100vh - 40px);overflow-y:auto;border-radius:16px;background:#fff;box-shadow:0 30px 80px -16px rgba(0,15,76,.6)}'
     +W+'.iv-popc>div{position:static !important;border:0 !important;box-shadow:none !important;border-radius:16px !important}'
