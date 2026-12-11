@@ -24062,8 +24062,7 @@ function flRenderInventory(){
         // Group header row
         groupedRows+='<tr onclick="invToggleGroup(\''+grp.replace(/'/g,"\\'")+'\')" style="cursor:pointer;background:'+color+'08;border-top:2px solid '+color+'33"><td colspan="10" style="padding:9px 14px"><div style="display:flex;align-items:center;gap:10px"><span style="color:'+color+';font-size:10px;width:10px">'+chevron+'</span><span style="font-size:12px;font-weight:700;color:'+color+';letter-spacing:.01em">'+grp+'</span><span style="background:'+color+'1a;color:'+color+';padding:1px 8px;border-radius:10px;font-size:10px;font-weight:600;font-family:\'DM Mono\',monospace">'+cnt+'</span><span style="margin-left:auto;font-size:10px;color:'+dim.ink3+';font-family:\'DM Mono\',monospace">รวม ฿'+sumCost.toLocaleString()+'/หน่วย</span></div></td></tr>';
         if(!collapsed){
-          /* §invInline · owner: "พอกดรายละเอียด ตารางถูกบีบ" · รายละเอียด/ประวัติกางใต้แถวที่เลือก ตารางกว้างเท่าเดิม */
-          groupedRows+=grpItems.slice().sort(function(a,b){return (b.qty||0)-(a.qty||0);}).map(function(it){ return buildRow(it)+(it.id===_selInvId?'<tr class="iv-inlr"><td colspan="10"><div class="iv-inl">'+buildItemDetail(it)+'</div></td></tr>':''); }).join('');
+          groupedRows+=grpItems.slice().sort(function(a,b){return (b.qty||0)-(a.qty||0);}).map(buildRow).join('');
         }
       });
     }
@@ -24098,7 +24097,8 @@ function flRenderInventory(){
       +_railG.map(function(r){ return _rIt(r.g,r.g,r.n,r.low,r.c,_invGrp===r.g); }).join('')+'</div>';
     return filterBar+'<div class="iv-stk">'+rail+'<div class="iv-tblw">'+tablePanel+'<div class="iv-hint">Click on a row to see movement history and details</div></div></div>'
       /* §invDrawer · owner: "พอกดรายละเอียด ตารางถูกบีบ" · แผงประวัติลอยทับด้านขวา ตารางกว้างเท่าเดิม */
-      +floatBar;
+      /* §invPop · owner: "เปลี่ยนเป็น popup ไหม Card รายละเอียดนะ" · การ์ดรายละเอียด/ประวัติเป็น popup กลางจอ · กดพื้นหลังหรือ × เพื่อปิด */
+      +(item?'<div class="iv-pop" onclick="flCloseInvPanel()"><div class="iv-popc" onclick="event.stopPropagation()">'+detailPanel+'</div></div>':'')+floatBar;
   }
 
   function buildItemDetail(item){
@@ -32960,13 +32960,11 @@ function invSnowCSS(){
     +W+'.iv-ab.rc{background:#D8F4E8;border-color:#8FD3B5;color:#07583A}'+W+'.iv-ab.tr{background:#E4F6FB;border-color:#8FD6E8;color:#075E77}'
     +W+'.iv-ab.od{background:#A32D2D;border-color:#A32D2D;color:#fff}'+W+'.iv-ab.ph{border:0;background:transparent;cursor:default}'
     +W+'.iv-ab:not(.ph):hover{filter:brightness(.94)}'
-    +W+'tr.iv-inlr>td{padding:0 !important;background:#EEF6FB;border-bottom:2px solid #000F4C !important;overflow:visible}'
-    +W+'.iv-inl{padding:10px 14px 12px 50px}'
-    +W+'.iv-inl>div{position:static !important;display:grid;grid-template-columns:minmax(240px,320px) minmax(260px,340px) minmax(0,1fr);grid-template-rows:auto auto;border-color:#B9C2D0 !important;box-shadow:none !important}'
-    +W+'.iv-inl>div>div:nth-child(1){grid-column:1;grid-row:1;border-bottom:0 !important}'
-    +W+'.iv-inl>div>div:nth-child(2){grid-column:2;grid-row:1 / span 2;border-bottom:0 !important;border-left:1px solid #DDE3EC;align-content:center}'
-    +W+'.iv-inl>div>div:nth-child(3){grid-column:3;grid-row:1 / span 2;border-left:1px solid #DDE3EC;max-height:190px !important}'
-    +W+'.iv-inl>div>div:nth-child(4){grid-column:1;grid-row:2;border-top:1px solid #DDE3EC !important;background:#F3F5F9 !important}'
-    +'@media (max-width:1300px){'+W+'.iv-inl>div{grid-template-columns:1fr 1fr}'+W+'.iv-inl>div>div:nth-child(3){grid-column:1 / -1;grid-row:3;border-left:0;border-top:1px solid #DDE3EC}}';
+    +W+'.iv-pop{position:fixed;inset:0;z-index:900;background:rgba(0,15,76,.42);display:flex;align-items:center;justify-content:center;padding:20px}'
+    +W+'.iv-popc{width:560px;max-width:100%;max-height:calc(100vh - 40px);overflow-y:auto;border-radius:16px;background:#fff;box-shadow:0 30px 80px -16px rgba(0,15,76,.6)}'
+    +W+'.iv-popc>div{position:static !important;border:0 !important;box-shadow:none !important;border-radius:16px !important}'
+    +W+'.iv-popc div[style*="max-height:380px"]{max-height:min(46vh,420px) !important}'
+    +W+'.iv-popc div[style*="linear-gradient(to right,#FFF5EC"]{padding:16px 20px !important}'
+    +W+'.iv-popc div[style*="linear-gradient(to right,#FFF5EC"] div[style*="font-size:14px"]{font-size:17px !important;color:#000F4C}';
   document.head.appendChild(st);
 }
