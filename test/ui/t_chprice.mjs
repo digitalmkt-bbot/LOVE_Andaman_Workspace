@@ -94,14 +94,14 @@ const R = await page.evaluate(async () => {
   // the type's cost = its most expensive boat
   const c0 = loveCls[0]; chpSet('bcls', c0.key); Xc = chpCompute();
   const each = c0.boats.map(b => { _chp.bcls = ''; _chp.boatId = b.id; const v = chpCompute().cost; _chp.boatId = ''; return v; });
-  out.pick = { love: love.map(t => t.t), first: love.filter(t => t.on).length === 1 && love.every(t => t.c), cols: getComputedStyle(document.getElementById('chp-boat')).gridTemplateColumns.split(' ').length, noNames: !names.some(n => hostTxt.includes(n)), counts: love.every(t => /วาง \d+ ลำ/.test(t.s)),
+  out.pick = { love: love.map(t => t.t), first: love.filter(t => t.on).length === 1 && love.every(t => t.c), cols: getComputedStyle(document.getElementById('chp-boat')).gridTemplateColumns.split(' ').length, noNames: !names.some(n => hostTxt.includes(n)), counts: love.every(t => /ว่าง \d+ ลำ/.test(t.s)),
     engs: loveCls.every(c => c.boats.every(b => (+b.engineCount >= 4 ? 4 : 3) === c.eng)), rentKeys: rentT.map(t => t.c), rentBoats: rentCls.flatMap(c => c.boats.map(b => b.id)), rentBoat: boat.id,
     rentPick, cleared, clsCost: Xc.cost, maxCost: Math.max(...each), tabs: document.querySelectorAll('#chp-host .chp-own button').length };
   // free boats of the picked type on the travel date are listed under the chips
   const dayF = _chp.date; (TRIPS[dayF] = TRIPS[dayF] || {}); const busyB = c0.boats[0], keepF = TRIPS[dayF][busyB.id];
   TRIPS[dayF][busyB.id] = { route: rt.id, type: 'normal', booked: 0 }; chpSet('bcls', c0.key); await W(30);
   const boxTxt = document.getElementById('chp-free').innerText;
-  out.free = { ok: boxTxt.includes(busyB.name) && c0.boats.filter(b => b.id !== busyB.id && !TRIPS[dayF][b.id]).every(b => !boxTxt.includes(b.name)), busy: boxTxt.includes(rt.name), date: !!(document.getElementById('chp-pid').compareDocumentPosition(document.getElementById('chp-date')) & 4) && !!(document.getElementById('chp-date').compareDocumentPosition(document.getElementById('chp-boat')) & 4), arrows: document.querySelectorAll('#chp-host .chp-arw').length, gone: !document.querySelector('#chp-host .chp-at') && !document.querySelector('#chp-host .chp-cap') };
+  out.free = { ok: !boxTxt.includes(busyB.name) && c0.boats.filter(b => b.id !== busyB.id && !(TRIPS[dayF][b.id] || {}).route).every(b => boxTxt.includes(b.name)), busy: /เรือที่ว่าง/.test(boxTxt), date: !!(document.getElementById('chp-pid').compareDocumentPosition(document.getElementById('chp-date')) & 4) && !!(document.getElementById('chp-date').compareDocumentPosition(document.getElementById('chp-boat')) & 4), arrows: document.querySelectorAll('#chp-host .chp-arw').length, gone: !document.querySelector('#chp-host .chp-at') && !document.querySelector('#chp-host .chp-cap') };
   if (keepF) TRIPS[dayF][busyB.id] = keepF; else delete TRIPS[dayF][busyB.id];
   chpSet('bcls', '');
   // 5c · §chpBoatAt · only boats at the programme's pier on the travel date are counted; placed boats are not free
@@ -164,7 +164,7 @@ if (R.rent.row && !R.rent.dep && R.rent.cap === R.rent.boatCap && !R.ownRent && 
 else fail('5 ' + JSON.stringify({ rent: R.rent, own: R.ownRent, over: R.over }));
 const pk = R.pick;
 if (pk.tabs === 2 && pk.first && pk.cols === 3 && R.free.ok && R.free.busy && R.free.date && R.free.arrows === 0 && R.free.gone && pk.noNames && pk.counts && pk.engs && pk.love.length >= 3 && pk.love.every(l => /^(Catamaran|Speedboat|ประเภทอื่น)[34] EN$/.test(l)) && pk.rentBoats.length === 1 && pk.rentBoats[0] === pk.rentBoat
-  && pk.rentPick.row && pk.rentPick.cap === pk.rentPick.max && pk.rentPick.on === pk.rentKeys[0] && /เรือ: (Catamaran|Speedboat|ประเภทอื่น) [34] เครื่องยนต์/.test(pk.rentPick.line) && pk.cleared && near(pk.clsCost, pk.maxCost)) ok('5b เรือเป็นชิป 3 อัน ' + pk.love.join(' | ') + ' · กดแล้วขึ้นเฉพาะลำที่วางไว้ของวันนั้น · ไม่มีบรรทัดนับเรือและแถบที่นั่ง · วันเดินทางอยู่ใต้โปรแกรม · ต้นทุน = ลำที่แพงสุดของประเภท');
+  && pk.rentPick.row && pk.rentPick.cap === pk.rentPick.max && pk.rentPick.on === pk.rentKeys[0] && /เรือ: (Catamaran|Speedboat|ประเภทอื่น) [34] เครื่องยนต์/.test(pk.rentPick.line) && pk.cleared && near(pk.clsCost, pk.maxCost)) ok('5b เรือเป็นชิป 3 อัน ' + pk.love.join(' | ') + ' · กดแล้วขึ้นเฉพาะลำที่ว่างของวันนั้น · ไม่มีบรรทัดนับเรือและแถบที่นั่ง · วันเดินทางอยู่ใต้โปรแกรม · ต้นทุน = ลำที่แพงสุดของประเภท');
 else fail('5b ' + JSON.stringify([pk, R.free]));
 const at = R.at;
 if (at.want >= 1 && at.same && at.all && R.pierPills.join(',') === ',panwa,tublamu,ranong') ok('5c ชิปเรือนับเฉพาะเรือที่อยู่ท่า ' + at.pier + ' ในวันเดินทาง (' + at.want + ' ลำ จาก ' + (at.want + at.more) + ') · ปุ่มท่าเรืออยู่เหนือช่องโปรแกรม');

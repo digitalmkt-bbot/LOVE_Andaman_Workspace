@@ -137,7 +137,8 @@ function chpClasses(pl, own){
   chpBoatGroups(pl, own).forEach(function(g){ g.engs.forEach(function(x){
     var caps = x.boats.map(function(b){ return +b.cap; });
     out.push({ key:g.k + x.k, label:g.label + ' · ' + x.label, type:g.label, eng:x.k, boats:x.boats, min:Math.min.apply(null, caps), max:Math.max.apply(null, caps),
-               set:x.boats.filter(function(b){ return !!chpBoatSet(b); }) });
+               /* owner 2026-12-11 15:11: "ให้ขึ้นเรือที่ว่างหรือเปล่า" · ว่าง = อยู่ท่าของโปรแกรมในวันเดินทาง และยังไม่ถูกวางทริป (ไม่มีโปรแกรมใน TRIPS ของวันนั้น) */
+               free:x.boats.filter(function(b){ return !chpBoatTrip(b); }) });
   }); });
   return out;
 }
@@ -589,13 +590,13 @@ function chpInputsHtml(X, full){
     + '<div class="chp-cls" id="chp-boat">'
     + CL.map(function(c){
         return '<button type="button" data-c="' + c.key + '" class="' + (cur === c.key ? 'on' : '') + '" onclick="chpSet(\'bcls\',\'' + c.key + '\')"><b>' + e(c.type) + '<span class="en">' + c.eng + ' EN</span></b><small>'
-          + chpL('จุ ', 'cap ') + (c.min === c.max ? c.max : c.min + '–' + c.max) + ' · ' + chpL('วาง ', 'set ') + c.set.length + chpL(' ลำ', '') + '</small></button>';
+          + chpL('จุ ', 'cap ') + (c.min === c.max ? c.max : c.min + '–' + c.max) + ' · ' + chpL('ว่าง ', 'free ') + c.free.length + chpL(' ลำ', '') + '</small></button>';
       }).join('') + '</div>';
   if(X.cls){
-    var st = X.cls.set;
-    h += '<div class="chp-free" id="chp-free"><div class="hd">' + chpL('เรือที่วางไว้ ', 'Boats set for ') + e(chpDateTH(_chp.date)) + ' · ' + e(X.cls.label) + '</div>'
-      + '<div class="v">' + (st.length ? st.map(function(b){ var t = chpBoatSet(b); return '<i>' + e(b.name) + ' <small>' + (+b.cap) + (t.name ? ' · ' + (t.charter ? 'Charter · ' : '') + e(t.name) : '') + '</small></i>'; }).join('')
-          : '<em>' + chpL('วันนี้ยังไม่ได้วางเรือประเภทนี้', 'No boat of this type is set for this date yet') + '</em>') + '</div></div>';
+    var st = X.cls.free;
+    h += '<div class="chp-free" id="chp-free"><div class="hd">' + chpL('เรือที่ว่าง ', 'Free boats on ') + e(chpDateTH(_chp.date)) + ' · ' + e(X.cls.label) + '</div>'
+      + '<div class="v">' + (st.length ? st.map(function(b){ return '<i>' + e(b.name) + ' <small>' + chpL('จุ ', 'cap ') + (+b.cap) + '</small></i>'; }).join('')
+          : '<em>' + chpL('วันนี้ไม่มีลำว่างในประเภทนี้', 'No free boat of this type on this date') + '</em>') + '</div></div>';
   }
   h += ''
     + (CL.length ? '' : '<div class="chp-sub"><span>' + ((BS.pier && !_chp.allPier)
