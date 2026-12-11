@@ -522,6 +522,60 @@
     }).catch(function(e){ O.fail('Could not restore boat', e); return null; });
   });
 
+  /* §bsRetire (2026-12-11) · ปลดระวางเรือทั้งลำ (04-data-core.js bsRetireOpen)
+     1) เรือที่ยังถูกจัดลงทริปตั้งแต่วันนี้ ปลดไม่ได้ (server: 409 future_deployments) → เช็คก่อน ยังไม่เขียนอะไร
+     2) ปิดใบงานที่เลือก แบบ decommission ทีละใบ · ใบไหนไม่ผ่าน = หยุด ไม่ปลดเรือ
+     3) POST /v1/boats/{id}/retire · ต้องมาหลังปิดใบ (การปิดใบเขียนแถวสถานะ จะตัดแถว retired ถ้าปลดก่อน) */
+  function addDaysIso(iso, n){
+    var d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+  wrap('bsRetireRun', function(orig, boatId, reason, jobIds){
+    var b = boatNamed(boatId);
+    if(!b) return Promise.resolve({ ok: false, message: 'ไม่พบเรือ' });
+    var today = O.today();
+    var ids = (jobIds || []).slice();
+    var closed = [];
+    var note = reason || 'ปลดระวางเรือทั้งลำ';
+    return O.get('/operations/deployments', { from: today, to: addDaysIso(today, 730) }).then(function(res){
+      return ((res && res.deployments) || []).filter(function(d){ return d && d.boat_id === boatId; });
+    }, function(){ return []; }).then(function(deps){
+      if(deps.length){
+        var days = deps.slice(0, 5).map(function(d){ return d.service_date + (d.route_id ? ' (' + d.route_id + ')' : ''); }).join(', ');
+        return { ok: false, message: b.name + ' ยังถูกจัดลงทริป ' + deps.length + ' วัน ตั้งแต่วันนี้: ' + days + (deps.length > 5 ? ', …' : '') + ' · เอาเรือออกจากทริปเหล่านั้นก่อน แล้วค่อยปลดระวาง (ยังไม่ได้ปิดใบงานใด)' };
+      }
+      var chain = Promise.resolve();
+      ids.forEach(function(id){
+        chain = chain.then(function(){
+          return O.queue(function(){ return O.post('/v1/fleet/jobs/' + enc(id) + '/close', { outcome: 'decommission', note: note }); })
+            .then(function(){ closed.push(id); });
+        });
+      });
+      return chain.then(function(){
+        return O.queue(function(){ return O.post('/v1/boats/' + enc(boatId) + '/retire', { reason: reason || null }); });
+      }).then(function(){
+        return Promise.all([
+          fetchBoatDetail(boatId),
+          (O.fleetJobs && typeof O.fleetJobs.refetchAll === 'function') ? O.fleetJobs.refetchAll(boatId).catch(function(){}) : null
+        ]);
+      }).then(function(){
+        O.wrote('boat-retire');
+        redrawBoats();
+        if(typeof window.flShowToast === 'function') window.flShowToast('ปลดระวาง ' + b.name + ' แล้ว' + (closed.length ? ' · ปิดใบงาน ' + closed.length + ' ใบ' : ''));
+        return { ok: true, closed: closed.length };
+      });
+    }).catch(function(e){
+      O.fail('Could not retire boat', e);
+      var refresh = closed.length && O.fleetJobs && O.fleetJobs.refetchAll ? O.fleetJobs.refetchAll(boatId).catch(function(){}) : Promise.resolve();
+      return refresh.then(function(){
+        return fetchBoatDetail(boatId).catch(function(){});
+      }).then(function(){
+        redrawBoats();
+        return { ok: false, closed: closed.length, message: ((e && e.message) || 'ปลดระวางไม่สำเร็จ') + (closed.length ? ' · ปิดใบงานไปแล้ว ' + closed.length + ' ใบ เรือยังไม่ถูกปลด' : ' · ยังไม่ได้เปลี่ยนอะไร') };
+      });
+    });
+  });
+
   wrap('delStatus', function(orig, bid, slid){
     if(!confirm('ลบ Status นี้?')) return null;
     if(!boatNamed(bid)) return null;

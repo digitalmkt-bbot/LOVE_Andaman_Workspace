@@ -7332,7 +7332,8 @@ function renderBoatDetailPink(){
   const STATUS_STYLE={
     available:{bg:'#DDF1EA',color:'#0B5A43',label:'Available'},
     fixing:{bg:'#FBEBD3',color:'#7A4300',label:'Fixing'},
-    unavailable:{bg:'#FBE3E0',color:'#8E2019',label:'Unavailable'}
+    unavailable:{bg:'#FBE3E0',color:'#8E2019',label:'Unavailable'},
+    retired:{bg:'#1A1A1A',color:'#FFFFFF',ink:'#1A1A1A',label:'✕ Retired'}   /* §bsRetire */
   };
   // Charter: check if today is covered by log entry
   const hasLogToday=(b.log||[]).some(e=>e.from<=TODAY_STR&&(!e.to||e.to>=TODAY_STR));
@@ -7385,8 +7386,8 @@ function renderBoatDetailPink(){
   const _bsPierInk={tublamu:'#0B4FA8',panwa:'#6B21A8',ranong:'#00646E',shop:'#1F1F1F'};
   const _bsPierFull=p=>p==='shop'?'In shop':((typeof PIER_LABELS!=='undefined'&&PIER_LABELS[p])||((typeof laPierName==='function')?laPierName(p):p)||p);
   /* [พื้นวันที่ผ่านมา/วันนี้, ตัวหนังสือ, พื้นวันข้างหน้าที่มี log, ตัวหนังสือวันข้างหน้า] */
-  const _bsFill={available:['#DDF1EA','#0B3D2E','#EEF8F4','#0B3D2E'],fixing:['#E0A040','#3D2A05','#F5DDB2','#5C4310'],unavailable:['#A1271F','#FFFFFF','#EDB5AF','#5A120D']};
-  const _bsStLbl={available:'Available',fixing:'Fixing',unavailable:'Unavailable'};
+  const _bsFill={available:['#DDF1EA','#0B3D2E','#EEF8F4','#0B3D2E'],fixing:['#E0A040','#3D2A05','#F5DDB2','#5C4310'],unavailable:['#A1271F','#FFFFFF','#EDB5AF','#5A120D'],retired:['#3A3A3A','#FFFFFF','#CFCFCA','#2A2A2A']};   /* §bsRetire · retired = เทาเข้ม */
+  const _bsStLbl={available:'Available',fixing:'Fixing',unavailable:'Unavailable',retired:'Retired'};
   const _bsNoTag='<span style="height:11px"></span>';
   let _chOwnCal=false;   /* §chOwn · มีช่องลายเหลืองในปีนี้ → โชว์คำอธิบายใต้ปฏิทิน */
   const bsMonth=(mo)=>{
@@ -7413,7 +7414,7 @@ function renderBoatDetailPink(){
       if(!blank){
         const stv=(_jb&&_jb.s)||getStoredStatus(b,ds).s||'available';
         const f=_bsFill[stv]||_bsFill.available;
-        bg=isFuture?f[2]:f[0]; fg=isFuture?f[3]:f[1]; ring='none'; stTxt=_bsStLbl[stv]||stv; dark=(stv==='unavailable'&&!isFuture);
+        bg=isFuture?f[2]:f[0]; fg=isFuture?f[3]:f[1]; ring='none'; stTxt=_bsStLbl[stv]||stv; dark=((stv==='unavailable'||stv==='retired')&&!isFuture);
         if(_jb){   /* §bsCalJob · ลายทาง = มาจากใบงาน ไม่ใช่แถวในตาราง */
           const _lt=isFuture?'#FFFFFF':'rgba(255,255,255,.55)';
           bg=`repeating-linear-gradient(135deg,${bg} 0 5px,${_lt} 5px 7px)`;
@@ -7554,13 +7555,14 @@ function renderBoatDetailPink(){
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
           Quick fix
         </button>
-        <button onclick="flOpenNewAssignment('${b.id}')" style="${_bsBtn};background:#fff;color:#0F1B3D;border:1px solid #CFCFC8">Move boat</button>
-        <button onclick="openAddStatusModal()" style="${_bsBtn};background:#1272B3;color:#fff;border:1px solid #1272B3">Change status</button>
+        ${b.retired?`<button onclick="flUnretireBoat('${b.id}')" title="กู้คืนเรือกลับมาใช้งาน" style="${_bsBtn};background:#1D9E75;color:#fff;border:1px solid #1D9E75">↩ Restore</button>`:`<button onclick="flOpenNewAssignment('${b.id}')" style="${_bsBtn};background:#fff;color:#0F1B3D;border:1px solid #CFCFC8">Move boat</button>
+        <button onclick="bsRetireOpen('${b.id}')" title="ปลดระวางเรือทั้งลำ · เรือจะไม่ขึ้นให้จัดลงทริปอีก (กู้คืนได้)" style="${_bsBtn};background:#fff;color:#8E2019;border:1px solid #E7B8B3">ปลดระวางเรือ</button>
+        <button onclick="openAddStatusModal()" style="${_bsBtn};background:#1272B3;color:#fff;border:1px solid #1272B3">Change status</button>`}
       </div>
     </div>
 
     <div style="display:flex;flex-wrap:wrap;margin-bottom:16px;border:1px solid #ECEBE6;border-radius:10px;overflow:hidden">
-      ${_bsFact('Today', `${ss.label}${pierDisplay?' · '+pierDisplay:''}`, ss.color)}
+      ${_bsFact('Today', `${ss.label}${pierDisplay?' · '+pierDisplay:''}`, ss.ink||ss.color)}
       ${_bsFact('Engines', engs.length?`<span style="font-family:'DM Mono',monospace;font-weight:500">${engs.length}</span> · ${engBrandModel||'—'}`:'No engines')}
       ${_bsFact('Avg engine hours', `<span style="font-family:'DM Mono',monospace;font-weight:500">${avgHours.toLocaleString()}</span>${lastServiceLabel?` <span style="font-size:11px;font-weight:400;color:#5B6170">· service ${lastServiceLabel==='no service'?'none yet':lastServiceLabel}</span>`:''}`)}
       ${_bsFact('Spares on board', totalSpares?`<span style="font-family:'DM Mono',monospace;font-weight:500">${totalSpares}</span> · ${spareDetail}`:'None')}
@@ -7580,6 +7582,7 @@ function renderBoatDetailPink(){
         ${_bsLg('background:#DDF1EA','Available')}
         ${_bsLg('background:#E0A040','Fixing')}
         ${_bsLg('background:#A1271F','Unavailable')}
+        ${b.retired?_bsLg('background:#3A3A3A','Retired'):''}
         ${_bsLg('background:#F5DDB2','Lighter = after today')}
         ${_bsLg('background:repeating-linear-gradient(135deg,#E0A040 0 4px,#fff 4px 6px)','Striped = from a job (MJ / PRJ)')}
         ${_bsLg('border:2px solid #0F1B3D','Today')}
@@ -7587,7 +7590,7 @@ function renderBoatDetailPink(){
       </div>
     </div>
     ${(function(){ try{   /* §mjDue · บอกว่าปฏิทินกันเรือถึงวันไหน เพราะใบไหน */
-      if(typeof FL_MAINT==='undefined') return '';
+      if(typeof FL_MAINT==='undefined' || b.retired) return '';   /* §bsRetire · เรือปลดแล้ว ใบงานไม่กันเรืออีก */
       var L=FL_MAINT.filter(function(m){ return m && m.boatId===b.id && m.status==='inprogress' && m.setFixing!==false && (m.boatStatus||'fixing')!=='available'; });
       if(!L.length) return '';
       var E=function(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
@@ -14385,3 +14388,80 @@ function bopDMount(host){
   var lg=host.querySelector('.bo-legend'); if(lg) lg.style.display='none';
 }
 window.addEventListener('beforeunload', function(e){ try{ if(bopDOn() && bopDPending()){ e.preventDefault(); e.returnValue=''; } }catch(_){} });
+
+/* ══ §bsRetire (2026-12-11) · ปุ่ม "ปลดระวางเรือ" ทั้งลำ ════════════════════════════
+   owner: Juliet (b14) ไฟไหม้ ปิด MJ-018 แบบ "ปลดระวาง" แล้ว แต่เรือยังขึ้น Fixing
+   ปิดใบงานแบบปลดระวาง = ปลดแค่อะไหล่ในใบนั้น (เรือกลับเป็น available) · ใบที่เปิดค้างยังกันเรือ
+   ตัวเรือทั้งลำปลดได้ที่ POST /v1/boats/{id}/retire เท่านั้น แต่หน้าเว็บไม่เคยมีปุ่ม (flRetireBoat ไม่มีใครเรียก)
+   ปุ่มนี้: เลือกใบงานที่เปิดค้างของเรือ → ปิดแบบปลดระวางก่อน → แล้วค่อยปลดเรือ
+   (ต้องปิดใบก่อน เพราะการปิดใบเขียนแถวสถานะใหม่ ถ้าปลดเรือก่อน แถว retired จะถูกตัด)
+   bsRetireRun ถูก wrap ใน ops/22-ops-fleet-boats.js · ตัวนี้คือทาง offline */
+function bsRetireOpenJobs(boatId){
+  if(typeof FL_MAINT==='undefined') return [];
+  return FL_MAINT.filter(function(m){ return m && m.boatId===boatId && m.status!=='done' && m.status!=='cancelled'; })
+    .sort(function(a,b){ return String(a.no||'').localeCompare(String(b.no||'')); });
+}
+function bsRetireOpen(boatId){
+  var b=(typeof getBoat==='function')?getBoat(boatId):null; if(!b) return;
+  if(b.retired){ alert('เรือ '+b.name+' ถูกปลดระวางอยู่แล้ว'); return; }
+  var E=function(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  var jobs=bsRetireOpenJobs(boatId);
+  var old=document.getElementById('bs-retire-ov'); if(old) old.remove();
+  var ov=document.createElement('div');
+  ov.id='bs-retire-ov';
+  ov.setAttribute('data-boat',boatId);
+  ov.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(0,15,76,.38);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,"IBM Plex Sans Thai",sans-serif';
+  ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
+  var rows=jobs.map(function(m){
+    return '<label style="display:flex;align-items:flex-start;gap:10px;padding:8px 12px;border-top:1px solid #EEF1F6;cursor:pointer">'
+      +'<input type="checkbox" class="bsr-job" value="'+E(m.id)+'" checked style="margin-top:2px;width:16px;height:16px;accent-color:#000F4C">'
+      +'<span style="min-width:0"><b style="font-family:\'DM Mono\',monospace;font-weight:600;color:#000F4C">'+E(m.no||'MJ')+'</b> <span style="color:#1F2A44">'+E(m.title||'')+'</span>'
+      +'<span style="display:block;font-size:11px;color:#6B7385;margin-top:1px">'+(m.status==='inprogress'?'กำลังซ่อม':E(m.status||''))+(m.startDate?' · เปิดตั้งแต่ '+E(m.startDate):'')+'</span></span></label>';
+  }).join('');
+  ov.innerHTML='<div style="background:#fff;border-radius:14px;width:min(520px,100%);max-height:90vh;overflow:auto;box-shadow:0 18px 50px rgba(0,15,76,.25)">'
+    +'<div style="padding:18px 20px 12px;border-bottom:1px solid #EEF1F6">'
+      +'<div style="font-size:11.5px;color:#8A93A6;font-weight:600">ปลดระวางเรือทั้งลำ</div>'
+      +'<div style="font-size:19px;font-weight:700;color:#000F4C;margin-top:3px">'+E(b.name)+' <span style="font-size:12px;font-weight:500;color:#6B7385">'+E(b.type||'')+(b.cap?' · '+b.cap+' PAX':'')+'</span></div>'
+      +'<div style="width:28px;height:3px;background:#00BCDF;border-radius:2px;margin-top:8px"></div>'
+    +'</div>'
+    +'<div style="padding:14px 20px;font-size:12.5px;color:#1F2A44;line-height:1.6">'
+      +'ตั้งแต่วันนี้ เรือจะขึ้นสถานะ <b>Retired</b> ไม่ขึ้นให้จัดลงทริป และออกจากรายการเรือ · กู้คืนได้ภายหลังด้วยปุ่ม ↩ Restore'
+      +'<div style="margin-top:12px"><label style="font-size:11.5px;font-weight:600;color:#3E4658">เหตุผล</label>'
+      +'<textarea id="bsr-reason" rows="2" placeholder="เช่น เรือไฟไหม้ ใช้การไม่ได้ รอเคลมประกัน" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px 10px;border:1px solid #D6DBE6;border-radius:8px;font:inherit;font-size:12.5px;resize:vertical"></textarea></div>'
+    +'</div>'
+    +(jobs.length
+      ?'<div style="margin:0 20px 12px;border:1px solid #E3E7EF;border-radius:10px;overflow:hidden">'
+        +'<div style="padding:9px 12px;background:#F6F8FB;font-size:12px;font-weight:600;color:#000F4C">ปิดใบงานที่ยังเปิดอยู่แบบ "ปลดระวาง" ไปด้วย <span style="font-weight:500;color:#6B7385">('+jobs.length+' ใบ)</span></div>'
+        +rows
+        +'<div style="padding:7px 12px;border-top:1px solid #EEF1F6;font-size:11px;color:#6B7385">ใบที่ไม่ติ๊กจะยังเปิดอยู่ แต่ไม่กันเรือที่ปลดแล้ว</div>'
+      +'</div>'
+      :'<div style="margin:0 20px 12px;font-size:11.5px;color:#6B7385">ไม่มีใบงานที่เปิดค้างของเรือลำนี้</div>')
+    +'<div id="bsr-msg" style="display:none;margin:0 20px 10px;padding:8px 12px;border-radius:8px;background:#FBE3E0;color:#8E2019;font-size:12px"></div>'
+    +'<div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 20px 18px">'
+      +'<button onclick="document.getElementById(\'bs-retire-ov\').remove()" style="height:36px;padding:0 16px;border-radius:18px;border:1px solid #CFCFC8;background:#fff;color:#0F1B3D;font:600 12px inherit;font-family:inherit;cursor:pointer">ยกเลิก</button>'
+      +'<button id="bsr-go" onclick="bsRetireGo()" style="height:36px;padding:0 18px;border-radius:18px;border:1px solid #8E2019;background:#8E2019;color:#fff;font:600 12px inherit;font-family:inherit;cursor:pointer">ปลดระวางเรือ</button>'
+    +'</div></div>';
+  document.body.appendChild(ov);
+}
+function bsRetireGo(){
+  var ov=document.getElementById('bs-retire-ov'); if(!ov) return;
+  var boatId=ov.getAttribute('data-boat');
+  var reason=(document.getElementById('bsr-reason')||{}).value||'';
+  var ids=[].slice.call(ov.querySelectorAll('.bsr-job')).filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
+  var btn=document.getElementById('bsr-go'); if(btn){ btn.disabled=true; btn.textContent='กำลังปลด…'; }
+  var msg=document.getElementById('bsr-msg');
+  return Promise.resolve(bsRetireRun(boatId, reason.trim(), ids)).then(function(r){
+    if(r && r.ok){ ov.remove(); return r; }
+    if(msg){ msg.style.display='block'; msg.textContent=(r&&r.message)||'ปลดระวางไม่สำเร็จ'; }
+    if(btn){ btn.disabled=false; btn.textContent='ปลดระวางเรือ'; }
+    return r;
+  });
+}
+/* offline (ไม่มี operation-backend) · ปิดใบแบบปลดระวาง แล้วปลดเรือในเครื่อง */
+function bsRetireRun(boatId, reason, jobIds){
+  (jobIds||[]).forEach(function(id){ if(typeof flMaintClose==='function') flMaintClose(id,'decommission',reason||'ปลดระวางเรือทั้งลำ'); });
+  if(typeof flRetireBoat==='function') flRetireBoat(boatId, reason);
+  try{ renderBoatDetailPink(); }catch(_){}
+  return { ok:true, closed:(jobIds||[]).length };
+}
+
