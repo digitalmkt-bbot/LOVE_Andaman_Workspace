@@ -1230,6 +1230,7 @@ function nav(el){
     else if(view==='operation') renderOp();
     else if(view==='fleetcal') renderFleetCal();   // §fleetCal
     else if(view==='costing') ctRender();   // §costing
+    else if(view==='charterprice'){ if(typeof chpRender==='function') chpRender(); }   /* §chPrice */
     else if(view==='trippl') renderTripPL();   // §tripPL
     else if(view==='settings') renderSettings();
     else if(view==='agents') renderAgents();
