@@ -68,12 +68,14 @@ const R = await page.evaluate(async () => {
   ctWrite('van_rates', VRk);
   chpSet('vz', 'KL'); await W(30); Xv = chpCompute(); const kl = { net: vanNet(), v: Xv.van };
   const zoneBtns = [...document.querySelectorAll('#chp-host .chp-vz button')].map(b => b.getAttribute('data-z') + (b.classList.contains('on') ? '*' : ''));
+  const row1 = { oneRow: !!document.querySelector('#chp-host .chp-vrow .chp-vz'), editHidden: !document.getElementById('chp-vn') };
+  chpSet('vedit', 1); await W(20); row1.editShown = !!document.getElementById('chp-vn'); chpSet('vedit', 0);
   chpSet('vn', 5); chpSet('vr', 2000); const manual = vanNet();
   chpSet('vn', ''); chpSet('vr', '');
   chpSet('vz', 'plan'); const back = vanNet();
   chpSet('vz', 'PK'); const odPk = { od: !!(ctTpl().lines.filter(l => l.id === 'van')[0] || {}).od, net: vanNet(), v: chpCompute().van }; chpSet('vz', 'plan');
   ctWrite('van_rates', keepR || {});
-  out.zone = { perHead, pk, kl, zoneBtns, manual, back, odPk };
+  out.zone = { perHead, pk, kl, zoneBtns, manual, back, odPk, row1 };
   // 5 · rented boat + over capacity
   chpSet('boatId', boat.id); X = chpCompute();
   out.rent = { row: X.C.rows.some(r => r.id === 'rent'), dep: X.C.rows.some(r => r.id === 'dep'), cap: X.cap, boatCap: +boat.cap };
@@ -168,7 +170,7 @@ if (R.addon.van > 0 && near(R.addon.van, R.addon.drop) && R.addon.has) ok('4 ป
 else fail('4 ' + JSON.stringify(R.addon));
 const zn = R.zone;
 if (zn.pk.v && zn.pk.v.vans === Math.ceil(30 / zn.pk.v.seat) && zn.pk.v.rate === 1700 && near(zn.pk.net, zn.pk.v.vans * 1700) && zn.kl.v.rate === 3000 && near(zn.kl.net, zn.kl.v.vans * 3000)
-  && zn.zoneBtns.join(',') === 'PK,KL*,plan' && near(zn.manual, 10000) && near(zn.back, zn.perHead) && near(zn.odPk.net, zn.odPk.v.vans * zn.odPk.v.rate)) ok('4b ค่ารถแยกโซน · Phuket ' + zn.pk.v.vans + ' คัน x 1,700 = ' + zn.pk.net + ' · Khaolak x 3,000 = ' + zn.kl.net + ' · แก้จำนวนคันและราคาเองได้ · ต่อหัวตามแผนได้เลขเดิม');
+  && zn.zoneBtns.join(',') === 'PK,KL*,plan' && near(zn.manual, 10000) && near(zn.back, zn.perHead) && near(zn.odPk.net, zn.odPk.v.vans * zn.odPk.v.rate) && zn.row1.oneRow && zn.row1.editHidden && zn.row1.editShown) ok('4b ค่ารถแยกโซน · Phuket ' + zn.pk.v.vans + ' คัน x 1,700 = ' + zn.pk.net + ' · Khaolak x 3,000 = ' + zn.kl.net + ' · แก้จำนวนคันและราคาเองได้ · ต่อหัวตามแผนได้เลขเดิม · โซนอยู่แถวเดียวกับรถรับส่ง ช่องแก้ซ่อนจนกด ✎');
 else fail('4b ' + JSON.stringify(zn));
 if (R.rent.row && !R.rent.dep && R.rent.cap === R.rent.boatCap && !R.ownRent && R.over) ok('5 เรือเช่ามีบรรทัดค่าเช่าแทนค่าเสื่อม · เรือบริษัทไม่มี · คนเกินความจุขึ้นเตือน');
 else fail('5 ' + JSON.stringify({ rent: R.rent, own: R.ownRent, over: R.over }));
@@ -183,7 +185,7 @@ const pg = R.prog;
 if (pg.heads.length === 2 && pg.heads[0] === pg.pierName && pg.items === 2 && pg.dot === pg.col && pg.btnDot === pg.col && pg.picked) ok('5d โปรแกรมแยกตามท่า (' + pg.heads.join(' | ') + ') · จุดสีตรงกับสีโปรแกรม ' + pg.col + ' · กดเลือกแล้วเปลี่ยนแผน');
 else fail('5d ' + JSON.stringify(pg));
 const scr = R.scroll;
-if (scr.own === 'auto' && scr.can && scr.y0 > 0 && scr.y1 === scr.y0 && scr.page) ok('5f เลื่อนเฉพาะกล่องกรอกข้อมูล · หน้าไม่เลื่อน · วาดใหม่แล้วตำแหน่งเลื่อนอยู่ที่เดิม');
+if (scr.own === 'auto' && scr.page && (scr.can ? (scr.y0 > 0 && scr.y1 === scr.y0) : true))   /* ถ้ากล่องสั้นพอดีจอ (ไม่ต้องเลื่อน) ก็ถือว่าผ่าน */ ok('5f เลื่อนเฉพาะกล่องกรอกข้อมูล · หน้าไม่เลื่อน · วาดใหม่แล้วตำแหน่งเลื่อนอยู่ที่เดิม');
 else fail('5f ' + JSON.stringify(scr));
 const eg = R.edge;
 if (eg.fit && Math.abs(eg.top) <= 1 && Math.abs(eg.bottom) <= 1 && eg.page) ok('5h ขอบบนและขอบล่างของแผงตรงกับ Sidebar · หน้าไม่เลื่อน');

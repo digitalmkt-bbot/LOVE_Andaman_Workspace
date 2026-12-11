@@ -303,12 +303,14 @@ function chpSet(k, v){
   else if(k === 'comm'){ _chp.comm = Math.max(0, Math.min(90, +v || 0)); }
   else if(k === 'date'){ _chp.date = /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : chpToday(); }
   else if(k === 'vz'){ _chp.vz = v; _chp.vr = ''; }
+  else if(k === 'vedit'){ _chp.vedit = !!+v; }
   else if(k === 'vn'){ _chp.vn = (String(v).trim() === '' || !(+v >= 0)) ? '' : Math.min(99, Math.round(+v)); }
   else if(k === 'vr'){ _chp.vr = (String(v).trim() === '' || !(+v >= 0)) ? '' : +v; }
   else if(k === 'fuel'){ _chp.fuel = (+v > 0) ? +v : ''; }
   else _chp[k] = v;
   chpRender();
 }
+function chpVanAuto(){ _chp.vn = ''; _chp.vr = ''; _chp.vedit = false; chpRender(); }
 function chpStep(k, d){ chpSet(k, (+_chp[k] || 0) + d); }
 function chpAddon(id, on){ _chp.off[id] = on ? 0 : 1; chpRender(); }
 function chpPier(k){ _chp.pier = k || ''; _chp.pid = ''; _chp.bcls = ''; _chp.vr = ''; _chp.boatId = ''; _chp.own = ''; _chp.off = {}; _chp.fuel = ''; chpSeed(true); chpRender(); }
@@ -422,9 +424,13 @@ function chpCSS(){
     + H + '.chp-free .v small{font-weight:500;color:#5B6780}' + H + '.chp-free .v em{font-size:12px;color:#5B6780;font-style:normal}'
     + H + '.chp-pills.in{display:flex;flex-wrap:wrap;gap:6px}' + H + '.chp-pills.in .chp-pill{height:30px;padding:0 13px;font-size:12.5px}'
     + H + '.chp-sel option.chp-oh{font-weight:700;color:#00546A}'
-    + H + '.chp-van{margin:2px 0 8px 28px;padding:9px 10px;border:1px solid #D5DDE9;border-radius:10px;background:#F6F8FB}'
-    + H + '.chp-vz{display:grid;grid-template-columns:1fr 1fr 1.2fr;border:1px solid #B4BFD0;border-radius:8px;overflow:hidden;background:#fff}'
-    + H + '.chp-vz button{height:32px;border:0;background:transparent;font:600 13px inherit;font-family:inherit;color:#27344F;cursor:pointer}'
+    + H + '.chp-van{margin:0 0 8px 26px;padding:8px 10px;border:1px solid #D5DDE9;border-radius:10px;background:#F6F8FB}'
+    + H + '.chp-vrow{cursor:default;flex-wrap:nowrap}' + H + '.chp-vrow .nm{cursor:pointer;white-space:nowrap}'
+    + H + '.chp-vrow .v{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}' + H + '.chp-vrow .v small{font-size:10.5px;color:#7A869C;font-weight:600}'
+    + H + '.chp-vz{display:inline-flex;border:1px solid #B4BFD0;border-radius:7px;overflow:hidden;background:#fff;flex:none}'
+    + H + '.chp-vz button{height:24px;padding:0 7px;border:0;background:transparent;font:600 11.5px inherit;font-family:inherit;color:#27344F;cursor:pointer}'
+    + H + '.chp-ved{width:26px;height:26px;flex:none;border:1px solid #CBD3E0;border-radius:7px;background:#fff;color:#4D5A73;font-size:13px;cursor:pointer;padding:0}' + H + '.chp-ved.on{background:#E3F7FB;border-color:#00BCDF;color:#006595}'
+    + H + '.chp-vauto{margin-left:auto;border:0;background:none;color:#006595;font:600 12px inherit;font-family:inherit;cursor:pointer;text-decoration:underline}'
     + H + '.chp-vz button.on{background:#00BCDF;color:#fff}'
     + H + '.chp-vr{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:13px;color:#27344F}'
     + H + '.chp-vr .chp-in{width:62px;height:32px;padding:0 8px;text-align:center}'
@@ -546,6 +552,11 @@ function chpCSS(){
       + H + '.chp-col{min-height:0}'
       + H + '.chp-col > *{flex:none}'
       + H + '.chp-col:first-child > .chp-card:last-child,' + H + '.chp-col > .chp-sum{flex:1 1 0;min-height:110px;overflow-y:auto;overscroll-behavior:contain}'
+      /* จอกว้างไม่ถึง 1480 (เช่น 1366): ฝั่งขวาแคบเกินสำหรับสองคอลัมน์ · เรียงเป็นคอลัมน์เดียว แล้วให้ฝั่งขวาเลื่อนในตัวเอง */
+      + '}@media (min-width:761px) and (max-width:1480px){'
+      + H + '.chp-out > .chp-row2{flex:none;grid-template-columns:1fr;grid-template-rows:none}'
+      + H + '.chp-col:first-child > .chp-card:last-child,' + H + '.chp-col > .chp-sum{flex:none;overflow:visible;min-height:0}'
+      + H + '.chp-col .chp-foot{margin-top:0}'
     + '}'
     /* โทรศัพท์ · สามแท็บ + แถบราคาแนะนำติดล่าง */
     + '@media (max-width:760px){'
@@ -647,19 +658,27 @@ function chpInputsHtml(X, full){
     h += '<div class="chp-sec gap">' + chpL('3 · ของเสริม', '3 · Add-ons') + '</div>';
     A.forEach(function(a){
       var r = rowBy[a.id];
-      h += '<label class="chp-add"><input type="checkbox"' + (a.on ? ' checked' : '') + ' onchange="chpAddon(\'' + e(a.id) + '\',this.checked)">' + e(chpD(a.l))
-        + '<span class="v">' + (full ? (a.on ? (r ? chpN(r.net) + ' ฿' : '0 ฿') : chpL('ไม่รวม', 'Not included')) : (a.on ? chpL('รวมในราคา', 'Included') : chpL('ไม่รวม', 'Not included'))) + '</span></label>';
+      var amt = (full ? (a.on ? (r ? chpN(r.net) + ' ฿' : '0 ฿') : chpL('ไม่รวม', 'Not included')) : (a.on ? chpL('รวมในราคา', 'Included') : chpL('ไม่รวม', 'Not included')));
       if(a.id === 'van' && a.on){
-        var V = X.van, z = chpVanZone(), zb = function(k, t){ return '<button type="button" class="' + (z === k ? 'on' : '') + '" data-z="' + k + '" onclick="chpSet(\'vz\',\'' + k + '\')">' + t + '</button>'; };
-        h += '<div class="chp-van"><div class="chp-vz">' + zb('PK', 'Phuket') + zb('KL', 'Khaolak') + zb('plan', chpL('ต่อหัวตามแผน', 'Per head (plan)')) + '</div>';
-        if(V) h += '<div class="chp-vr"><span>' + chpL('รถ', 'Vans') + '</span><input id="chp-vn" class="chp-in" type="number" min="0" max="99" value="' + V.vans + '" onchange="chpSet(\'vn\',this.value)"><span>' + chpL('คัน', 'vans') + '</span>'
-          + (full ? '<span>×</span><input id="chp-vr" class="chp-in w" type="number" min="0" step="50" value="' + V.rate + '" onchange="chpSet(\'vr\',this.value)"><span>' + chpL('฿/คัน', '฿/van') + '</span>' : '')
-          + '</div><div class="chp-note">' + chpL('คันละ ' + V.seat + ' ที่นั่ง · ' + px.n + ' คน ใช้ ' + V.auto + ' คัน' + (V.vans !== V.auto ? ' (แก้เป็น ' + V.vans + ')' : ''),
-              V.seat + ' seats per van · ' + px.n + ' pax need ' + V.auto + (V.vans !== V.auto ? ' (set to ' + V.vans + ')' : ''))
-          + (full ? chpL(' · ราคาตารางรับ ', ' · table rate ') + (V.zone === 'KL' ? 'Khaolak' : 'Phuket') + ' ' + chpN(V.table) + chpL(' ฿/คัน', ' ฿/van') + (_chp.vrFail ? chpL(' (โหลดตารางราคารถไม่ได้ ใช้ราคาตั้งต้น)', ' (van rate table did not load; default rate used)') : '') : '') + '</div>';
-        else h += '<div class="chp-note">' + chpL('คิดค่ารถต่อหัวตามแผนต้นทุน ไม่แยก Phuket / Khaolak', 'Transfer cost per head from the cost plan, not split by Phuket / Khaolak') + '</div>';
-        h += '</div>';
+        /* §chpVanRow (2026-12-11) · owner (ภาพกล่องค่ารถ): "ปรับให้กระชับได้ไหม ให้อยู่แถวเดียวกับรับโรงแรม ระบบ Auto ไว้ก่อน ถ้า User จะแก้ กดเอา"
+           แถวเดียว: ติ๊ก · ชื่อ · โซน Phuket / Khaolak / ต่อหัว · จำนวนคันกับราคา · ปุ่มแก้ ✎ · ช่องแก้คันและราคาซ่อนไว้จนกดแก้ (_chp.vedit) หรือมีค่าที่แก้เองค้างอยู่ */
+        var V = X.van, z = chpVanZone(), man = V && (_chp.vn !== '' || _chp.vr !== ''), ed = !!(_chp.vedit || man);
+        var zb = function(k, t){ return '<button type="button" class="' + (z === k ? 'on' : '') + '" data-z="' + k + '" onclick="chpSet(\'vz\',\'' + k + '\')">' + t + '</button>'; };
+        h += '<div class="chp-add chp-vrow"><input type="checkbox" checked onchange="chpAddon(\'' + e(a.id) + '\',this.checked)"><span class="nm" onclick="chpAddon(\'' + e(a.id) + '\',false)">' + e(chpD(a.l)) + '</span>'
+          + '<span class="chp-vz">' + zb('PK', 'Phuket') + zb('KL', 'Khaolak') + zb('plan', chpL('ต่อหัว', 'Per head')) + '</span>'
+          + '<span class="v">' + (V ? '<small>' + V.vans + chpL(' คัน', V.vans === 1 ? ' van' : ' vans') + (man ? '' : ' · auto') + '</small>' : '') + amt + '</span>'
+          + (V ? '<button type="button" class="chp-ved' + (ed ? ' on' : '') + '" title="' + chpL('แก้จำนวนคัน / ราคา', 'Edit vans / rate') + '" onclick="chpSet(\'vedit\',' + (ed ? 0 : 1) + ')">✎</button>' : '') + '</div>';
+        if(V && ed){
+          h += '<div class="chp-van"><div class="chp-vr"><span>' + chpL('รถ', 'Vans') + '</span><input id="chp-vn" class="chp-in" type="number" min="0" max="99" value="' + V.vans + '" onchange="chpSet(\'vn\',this.value)"><span>' + chpL('คัน', 'vans') + '</span>'
+            + (full ? '<span>×</span><input id="chp-vr" class="chp-in w" type="number" min="0" step="50" value="' + V.rate + '" onchange="chpSet(\'vr\',this.value)"><span>' + chpL('฿/คัน', '฿/van') + '</span>' : '')
+            + (man ? '<button type="button" class="chp-vauto" onclick="chpVanAuto()">' + chpL('กลับเป็นอัตโนมัติ', 'Back to auto') + '</button>' : '')
+            + '</div><div class="chp-note">' + chpL('คันละ ' + V.seat + ' ที่นั่ง · ' + px.n + ' คน ใช้ ' + V.auto + ' คัน', V.seat + ' seats per van · ' + px.n + ' pax need ' + V.auto)
+            + (full ? chpL(' · ราคาตารางรับ ', ' · table rate ') + (V.zone === 'KL' ? 'Khaolak' : 'Phuket') + ' ' + chpN(V.table) + chpL(' ฿/คัน', ' ฿/van') + (_chp.vrFail ? chpL(' (โหลดตารางราคารถไม่ได้ ใช้ราคาตั้งต้น)', ' (van rate table did not load; default rate used)') : '') : '') + '</div></div>';
+        }
+        return;
       }
+      h += '<label class="chp-add"><input type="checkbox"' + (a.on ? ' checked' : '') + ' onchange="chpAddon(\'' + e(a.id) + '\',this.checked)">' + e(chpD(a.l))
+        + '<span class="v">' + amt + '</span></label>';
     });
   }
   h += '<div class="chp-sec gap">' + (A.length ? '4' : '3') + chpL(' · ช่องทางขาย', ' · Sales channel') + '</div>'
