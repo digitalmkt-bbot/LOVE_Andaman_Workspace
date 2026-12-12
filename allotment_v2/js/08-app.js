@@ -56049,11 +56049,14 @@ function _bkDupIndex(fresh){
 function laSaveToast(o){
   o = o || {};
   try{
+    /* §toastDeck (2026-12-12) · owner on the Pending approval notice: "ได้ และมันมีอันอื่นๆด้วยนะ ที่ขึ้น" · every save card takes the deck look
+       (white, Inter, navy text, coloured ring + bottom line, outlined status) and is slimmer; clicks pass through the card to the
+       page under it (only the × takes the click), so a card over a row's buttons no longer blocks them. Text, ids, timing unchanged. */
     const kind = o.kind || 'success';
-    const C = kind==='pending' ? {ac:'#C77A0A', ibg:'#FDF1DF', pill:'#9A5E06', pbg:'#FBE6C6', ic:'!'}
-            : kind==='error'   ? {ac:'#C0392B', ibg:'#FBE3DF', pill:'#B0311F', pbg:'#F6D2CC', ic:'✕'}
-            : kind==='neutral' ? {ac:'#5A6B63', ibg:'#EAEFEC', pill:'#3F4E47', pbg:'#DEE6E2', ic:'↻'}
-            :                    {ac:'#12855A', ibg:'#DCF4E8', pill:'#0C6B47', pbg:'#C8EEDC', ic:'✓'};
+    const C = kind==='pending' ? {ac:'#C2660A', ibg:'#fff', pill:'#A15C00', pbg:'#fff', ic:'!'}
+            : kind==='error'   ? {ac:'#B42318', ibg:'#fff', pill:'#B42318', pbg:'#fff', ic:'✕'}
+            : kind==='neutral' ? {ac:'#000F4C', ibg:'#fff', pill:'#000F4C', pbg:'#fff', ic:'↻'}
+            :                    {ac:'#0C8A5B', ibg:'#fff', pill:'#0C8A5B', pbg:'#fff', ic:'✓'};
     if(o.ic) C.ic = o.ic;
     let wrap = document.getElementById('la-savetoast-wrap');
     if(!wrap){
@@ -56069,26 +56072,26 @@ function laSaveToast(o){
     if(tid) Array.prototype.slice.call(wrap.children).forEach(c=>{ if(c.getAttribute && c.getAttribute('data-toast-id')===tid) c.remove(); });
     if(!document.getElementById('la-savetoast-css')){
       const st=document.createElement('style'); st.id='la-savetoast-css';
-      st.textContent='@keyframes laStIn{from{opacity:0;transform:translateX(26px) scale(.96)}to{opacity:1;transform:none}}@keyframes laStBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}.la-st{pointer-events:auto;animation:laStIn .28s cubic-bezier(.2,.9,.3,1)}';
+      st.textContent='@keyframes laStIn{from{opacity:0;transform:translateX(26px) scale(.96)}to{opacity:1;transform:none}}@keyframes laStBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}.la-st{pointer-events:none;animation:laStIn .28s cubic-bezier(.2,.9,.3,1)}.la-st button{pointer-events:auto}';
       document.head.appendChild(st);
     }
     const dur = o.dur || 4000;
     const el = document.createElement('div'); el.className='la-st';
     if(tid) el.setAttribute('data-toast-id', tid);
-    el.style.cssText='position:relative;overflow:hidden;min-width:272px;max-width:344px;background:#fff;border:1px solid rgba(0,0,0,.06);border-left:5px solid '+C.ac+';border-radius:14px;box-shadow:0 14px 34px rgba(16,40,32,.18);padding:13px 14px 15px;font-family:"DM Sans",system-ui,sans-serif';
+    el.style.cssText='position:relative;overflow:hidden;min-width:272px;max-width:344px;background:#fff;border:1px solid #DCE3EC;border-radius:12px;box-shadow:0 12px 32px rgba(0,15,76,.16);padding:10px 12px 12px;font-family:Inter,"DM Sans",system-ui,sans-serif';
     const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     el.innerHTML =
-      '<div style="display:flex;gap:11px;align-items:flex-start">'
-      + '<div style="flex:none;width:30px;height:30px;border-radius:50%;background:'+C.ibg+';color:'+C.ac+';display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800">'+C.ic+'</div>'
+      '<div style="display:flex;gap:10px;align-items:flex-start">'
+      + '<div style="flex:none;width:24px;height:24px;border-radius:50%;box-sizing:border-box;border:1.5px solid '+C.ac+';background:'+C.ibg+';color:'+C.ac+';display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;margin-top:1px">'+C.ic+'</div>'
       + '<div style="flex:1;min-width:0">'
-      +   '<div style="font-size:13.5px;font-weight:700;color:#12241c">'+esc(o.title||'บันทึกแล้ว')+'</div>'
-      +   (o.id?'<div style="font-family:\'DM Mono\',ui-monospace,monospace;font-size:12.5px;color:#41514b;margin-top:3px;word-break:break-all">'+esc(o.id)+'</div>':'')
-      +   (o.status?'<span style="display:inline-block;margin-top:7px;font-size:10px;font-weight:800;letter-spacing:.5px;color:'+C.pill+';background:'+C.pbg+';border-radius:20px;padding:2px 9px">'+esc(o.status)+'</span>':'')
-      +   (o.sub?'<div style="font-size:11.5px;color:#6a7a72;margin-top:7px;line-height:1.4">'+esc(o.sub)+'</div>':'')
+      +   '<div style="font-size:13px;font-weight:800;color:#000F4C;line-height:1.3">'+esc(o.title||'บันทึกแล้ว')+'</div>'
+      +   (o.id?'<div style="font-size:12.5px;font-weight:700;letter-spacing:.01em;color:#000F4C;margin-top:2px;word-break:break-all">'+esc(o.id)+'</div>':'')
+      +   (o.status?'<span style="display:inline-block;margin-top:5px;font-size:9.5px;font-weight:800;letter-spacing:.12em;color:'+C.pill+';background:'+C.pbg+';border:1px solid '+C.pill+';border-radius:20px;padding:1px 8px">'+esc(o.status)+'</span>':'')
+      +   (o.sub?'<div style="font-size:11.5px;color:#475569;margin-top:5px;line-height:1.4">'+esc(o.sub)+'</div>':'')
       + '</div>'
-      + '<button aria-label="close" style="flex:none;border:0;background:transparent;color:#9aa8a2;font-size:17px;line-height:1;cursor:pointer;padding:0 2px">×</button>'
+      + '<button aria-label="close" style="flex:none;border:0;background:transparent;color:#94A3B8;font-size:17px;line-height:1;cursor:pointer;padding:0 2px">×</button>'
       + '</div>'
-      + '<div style="position:absolute;left:0;bottom:0;height:3px;width:100%;background:'+C.ac+';opacity:.85;transform-origin:left;animation:laStBar '+dur+'ms linear forwards"></div>';
+      + '<div style="position:absolute;left:0;bottom:0;height:3px;width:100%;background:'+C.ac+';opacity:1;transform-origin:left;animation:laStBar '+dur+'ms linear forwards"></div>';
     wrap.appendChild(el);
     let h;
     const kill=()=>{ el.style.transition='opacity .2s,transform .2s'; el.style.opacity='0'; el.style.transform='translateX(26px)'; setTimeout(()=>el.remove(),220); };
