@@ -67,6 +67,23 @@
       if(!enabled()) return orig.apply(this,[].slice.call(arguments,1));
       return O.queue(function(){ return O.post('/v1/staff',{}); }).then(function(row){ setRow(row); return load(rosterYear||new Date().getFullYear(),true); }).catch(function(e){ O.fail('Could not add staff member',e); });
     });
+    // The "Add staff" dialog (08-app.js staffAddOpen): one complete person. POST takes code / name / dept / active and
+    // gives this calendar year the default quota; the quota asked for goes to the year on screen when it differs.
+    wrap('staffCreate',function(orig,d){
+      if(!enabled()) return orig.apply(this,[].slice.call(arguments,1));
+      d=d||{};
+      var body={name:String(d.name||''),active:d.active!==false};
+      if(d.code) body.code=String(d.code);
+      if(d.dept) body.dept=String(d.dept);
+      var year=Number(d.year)||rosterYear||new Date().getFullYear(), want=Math.max(0,parseInt(d.quota,10)||0);
+      return O.queue(function(){
+        return O.post('/v1/staff',body).then(function(row){
+          var has=row&&row.quotas&&Object.prototype.hasOwnProperty.call(row.quotas,String(year))?Number(row.quotas[String(year)]):null;
+          if(has===want) return row;
+          return O.call('PUT','/v1/staff/'+encodeURIComponent(row.id)+'/quotas/'+encodeURIComponent(year),{free_seats:want});
+        });
+      }).then(function(row){ return load(year,false).then(function(){ return row&&row.id; }); });
+    });
     wrap('staffSetField',function(orig,id,field,val){
       if(!enabled()) return orig.apply(this,[].slice.call(arguments,1));
       var allowed={code:1,name:1,dept:1,active:1}; if(!allowed[field]) return;

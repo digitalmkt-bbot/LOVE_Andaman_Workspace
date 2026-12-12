@@ -697,7 +697,7 @@ function renderStaff(){
           <span class="kdgrp"><span class="kdwk">Welfare year</span><span class="kdmo">JAN &ndash; DEC</span></span>
           <button type="button" class="karw" onclick="staffSetYear(1)" title="Next year">&rsaquo;</button>${yr!==nowY?`<button type="button" class="ktoday" onclick="staffSetYear(${nowY-yr})">This year</button>`:''}</span>
         <span class="kmid"><span>LOVE ANDAMAN</span><b>STAFF &amp; WELFARE</b></span>
-        <span class="kchips">${onRoster?`<input id="sw-q" class="sw-search" value="${esc(_staffQ)}" placeholder="Search name · code · department" oninput="staffSetQ(this.value)"><button type="button" class="kchip nv" onclick="staffAdd()">+ Add staff</button>`:''}</span>
+        <span class="kchips">${onRoster?`<input id="sw-q" class="sw-search" value="${esc(_staffQ)}" placeholder="Search name · code · department" oninput="staffSetQ(this.value)"><button type="button" class="kchip nv" onclick="staffAddOpen()">+ Add staff</button>`:''}</span>
       </div>
       <div class="ktwo">${side}<div class="kdet">${_staffTab==='internal' ? laInternalReport(yr) : _staffTab==='trips' ? staffTripsReport(yr) : roster}</div></div>
     </div>`;
@@ -735,6 +735,63 @@ function staffDeptRemove(k){
   if(SB_STAFF.some(s=>staffDeptKey(s.dept)===k)) return;   /* only an empty one */
   staffNewDeptsSave(staffNewDeptsLoad().filter(x=>staffDeptKey(x)!==k));
   if(_staffDept===k) _staffDept='all'; renderStaff();
+}
+/* §swAddPop (2026-12-12) · owner "ขอเพิ่ม Popup ตอนกดเพิ่มพนักงานดีกว่า แล้วเลือกแผนก ... รายละเอียดอื่นๆด้วย"
+   "+ Add staff" opens a dialog (name, code, department, free seats for the year shown, active) and writes the person once,
+   complete, instead of adding a blank row to fill in place. The server keeps exactly these fields for a staff member.
+   staffCreate is the local (legacy) writer; js/ops/15-ops-staff.js wraps it into POST /v1/staff (+ PUT quota). */
+function staffCreate(d){
+  let _max=0; SB_STAFF.forEach(s=>{ const n=parseInt(String(s.id).replace(/^st/,''))||0; if(n>_max)_max=n; });
+  const id='st'+String(_max+1).padStart(2,'0');
+  SB_STAFF.push({id, code:d.code||('EMP-'+String(_max+1).padStart(3,'0')), name:d.name||'', dept:d.dept||'', active:d.active!==false, quota:{[String(d.year)]:d.quota}});
+  sbStaffPersist(); renderStaff();
+  return Promise.resolve(id);
+}
+function staffAddClose(){ const o=document.getElementById('sw-addpop'); if(o) o.remove(); }
+function staffAddOpen(){
+  staffAddClose();
+  const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const yr=_staffYear, seen={}, names=[];
+  SB_STAFF.forEach(s=>{ const v=String(s.dept||'').trim(), k=staffDeptKey(v); if(v && !seen[k]){ seen[k]=1; names.push(v); } });
+  (_staffNewDepts||[]).forEach(v=>{ const k=staffDeptKey(v); if(!seen[k]){ seen[k]=1; names.push(v); } });
+  names.sort((a,b)=>a.localeCompare(b,'th'));
+  const cur=(_staffDept!=='all' && _staffDept!=='__none') ? _staffDept : '';
+  let _max=0; SB_STAFF.forEach(s=>{ const n=parseInt(String(s.id).replace(/^st/,''))||0; if(n>_max)_max=n; });
+  const next='EMP-'+String(_max+1).padStart(3,'0');
+  const ov=document.createElement('div'); ov.id='sw-addpop'; ov.className='sw-pop';
+  ov.innerHTML=`<div class="sw-popc" role="dialog" aria-modal="true" aria-label="Add staff">
+      <div class="sw-poph"><div><span>STAFF &amp; WELFARE · ${yr}</span><b>Add staff</b></div><button type="button" class="sw-popx" onclick="staffAddClose()" aria-label="Close">&times;</button></div>
+      <div class="sw-popb">
+        <label class="f w2"><span>Name <i>required</i></span><input id="swa-name" maxlength="120" placeholder="Full name" autocomplete="off"></label>
+        <label class="f"><span>Staff code</span><input id="swa-code" maxlength="30" placeholder="${next} (automatic)" autocomplete="off"><small id="swa-codemsg">Leave empty to use the next number</small></label>
+        <label class="f"><span>Department</span><select id="swa-dept" onchange="staffAddDeptChange()">${names.map(v=>`<option value="${esc(v)}"${staffDeptKey(v)===cur?' selected':''}>${esc(v)}</option>`).join('')}<option value=""${cur?'':' selected'}>No department</option><option value="__new">+ New department…</option></select><input id="swa-deptnew" maxlength="60" placeholder="New department name" style="display:none" autocomplete="off"></label>
+        <label class="f"><span>Free seats · ${yr}</span><div class="stp"><button type="button" onclick="staffAddStep(-1)" aria-label="Fewer">&minus;</button><input id="swa-quota" type="number" min="0" max="99" value="3"><button type="button" onclick="staffAddStep(1)" aria-label="More">+</button></div><small>Welfare quota for this year, counted per head</small></label>
+        <div class="f"><span>Status</span><label class="sw-popsw"><input id="swa-active" type="checkbox" checked><u></u><em>Active</em></label><small>Inactive staff stay on the register but are hidden elsewhere</small></div>
+      </div>
+      <div class="sw-popf"><span id="swa-err"></span><button type="button" class="b o" onclick="staffAddClose()">Cancel</button><button type="button" class="b" id="swa-save" onclick="staffAddSave()">Add staff</button></div>
+    </div>`;
+  ov.addEventListener('mousedown', e=>{ if(e.target===ov) staffAddClose(); });
+  ov.addEventListener('keydown', e=>{ if(e.key==='Escape') staffAddClose(); else if(e.key==='Enter' && e.target.tagName==='INPUT'){ e.preventDefault(); staffAddSave(); } });
+  document.body.appendChild(ov);
+  const code=ov.querySelector('#swa-code');
+  code.addEventListener('input', ()=>{ const v=code.value.trim().toUpperCase(), m=ov.querySelector('#swa-codemsg'); const dup=v && SB_STAFF.some(s=>String(s.code||'').trim().toUpperCase()===v); m.textContent=dup?'This code is already used by another person':'Leave empty to use the next number'; m.className=dup?'bad':''; });
+  ov.querySelector('#swa-name').focus();
+}
+function staffAddStep(n){ const q=document.getElementById('swa-quota'); if(q) q.value=Math.max(0, Math.min(99, (parseInt(q.value,10)||0)+n)); }
+function staffAddDeptChange(){ const s=document.getElementById('swa-dept'), i=document.getElementById('swa-deptnew'); if(!s||!i) return; const on=s.value==='__new'; i.style.display=on?'':'none'; if(on) i.focus(); }
+function staffAddSave(){
+  const g=id=>document.getElementById(id), err=g('swa-err'), btn=g('swa-save'); if(!btn || btn.disabled) return;
+  const name=g('swa-name').value.trim(), code=g('swa-code').value.trim();
+  const dept=g('swa-dept').value==='__new' ? g('swa-deptnew').value.trim() : g('swa-dept').value;
+  const quota=Math.max(0, parseInt(g('swa-quota').value,10)||0);
+  const fail=(m,el)=>{ err.textContent=m; if(el) el.focus(); };
+  if(!name) return fail('Please enter a name', g('swa-name'));
+  if(g('swa-dept').value==='__new' && !dept) return fail('Please enter the new department name', g('swa-deptnew'));
+  if(code && SB_STAFF.some(s=>String(s.code||'').trim().toUpperCase()===code.toUpperCase())) return fail('This staff code is already used', g('swa-code'));
+  err.textContent=''; btn.disabled=true; btn.textContent='Saving…';
+  let p; try{ p=staffCreate({ name, code, dept, quota, active:g('swa-active').checked, year:_staffYear }); }catch(e){ p=Promise.reject(e); }
+  Promise.resolve(p).then(()=>{ staffAddClose(); if(_staffDept!=='all' && staffDeptKey(dept)!==_staffDept){ _staffDept='all'; } _staffTab='roster'; renderStaff(); },
+    e=>{ btn.disabled=false; btn.textContent='Add staff'; err.textContent=(e && e.message) ? String(e.message) : 'Could not add this person'; });
 }
 function staffMoveDept(id, name){
   const s=staffGet(id); if(!s) return; const v=String(name||'').trim();
