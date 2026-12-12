@@ -140,6 +140,36 @@ function bookingV2CommitBooking(status){
       alert('Cannot save — please complete:\n\n· ' + missHard.join('\n· '));
       return;
     }
+    // ── Reminder safety-net: agent HAS lock seats on a trip but none were drawn → don't silently eat the general pool ──
+    /* §lockMissAsk (2026-12-12) · was a native confirm() further down · now the app's own sheet (bookingV2LockMissAsk)
+       it answers later, so it runs here, before the other soft questions: "จองจาก pool ทั่วไป" saves again with
+       _bkV2._lockMissOk set and only this question is skipped · "ใช้ lock ก่อน" draws the locks and leaves the form open */
+    if(_bkV2._lockMissOk){ _bkV2._lockMissOk = false; }
+    else if(typeof bookingV2DrawSources==='function' && d.agentId){
+      const _lkRows = [];
+      (d.trips||[]).forEach((t,i)=>{
+        if(t.bookingMode==='charter') return;
+        const paxT = bookingV2PaxAllTot(t.pax); if(paxT<=0) return;
+        const drew = Object.values(t.lockDrawSel||{}).reduce((a,b)=>a+(Number(b)||0),0);
+        if(drew>0) return;                                   // already using the lock → fine
+        const rem = bookingV2DrawSources(t.routeId, t.date, d.agentId).reduce((s,x)=>s+x.remaining,0);
+        if(rem>0){
+          const rn=((typeof getRoute==='function'?(getRoute(t.routeId)||{}).name:'')||t.routeId);
+          /* §opsBookingForm · the server's warning.save_line, when it has answered, carries its own free count */
+          const _sl=(typeof window.laOpsLockSaveLine==='function' && window.laOpsLockSaveLine(t.routeId,t.date)) || '';
+          const _m=/ว่าง\s*(\d+)/.exec(_sl);
+          let _dl=t.date; try{ _dl=new Date(t.date+'T00:00').toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short',year:'numeric'}); }catch(_){}
+          _lkRows.push({ idx:i, route:rn, date:t.date, dateLabel:_dl, free:(_m?Number(_m[1]):rem), pax:paxT });
+        }
+      });
+      if(_lkRows.length){
+        if(typeof bookingV2LockMissAsk==='function'){
+          bookingV2LockMissAsk(_lkRows, function(){ _bkV2._lockMissOk = true; bookingV2CommitBooking(status); });
+          return;
+        }
+        if(!confirm('⚠ เอเจนต์นี้มี seat lock ที่ยังไม่ได้ใช้:\n\n'+_lkRows.map(r=>'• '+r.route+' · '+r.date+' — มี lock ว่าง '+r.free+' ที่').join('\n')+'\n\nจะจองจาก pool ทั่วไปโดยไม่ใช้ lock ใช่ไหม?')) return;
+      }
+    }
     // §contract-scope guard (Option A · 2026-07-22) — an agent's "Programs in Contract" act as a WHITELIST of
     // sellable routes ONLY WHEN populated. Booking a route outside it → warn + confirm (override allowed).
     // Empty programs = no restriction (backward-compatible · เอเยนต์ที่ยังไม่กรอกโปรแกรมยังจองได้ตามเดิม).
@@ -194,21 +224,6 @@ function bookingV2CommitBooking(status){
   const totalLockUse = (d.trips||[]).reduce((s,t)=> s + (t.bookingMode==='charter' ? 0 : Math.min(Number(t.lockUse)||0, bookingV2PaxAllTot(t.pax))), 0);
   if(totalLockUse > 0){
     if(!confirm('Draw ' + totalLockUse + ' locked seat(s) for this booking?\n\nThey will be taken from the held locks (own agent first, then office/global).')) return;
-  }
-  // ── Reminder safety-net: agent HAS lock seats on a trip but none were drawn → don't silently eat the general pool ──
-  if(typeof bookingV2DrawSources==='function' && d.agentId){
-    const missed = [];
-    (d.trips||[]).forEach(t=>{
-      if(t.bookingMode==='charter') return;
-      const paxT = bookingV2PaxAllTot(t.pax); if(paxT<=0) return;
-      const drew = Object.values(t.lockDrawSel||{}).reduce((a,b)=>a+(Number(b)||0),0);
-      if(drew>0) return;                                   // already using the lock → fine
-      const rem = bookingV2DrawSources(t.routeId, t.date, d.agentId).reduce((s,x)=>s+x.remaining,0);
-      if(rem>0){ const rn=((typeof getRoute==='function'?(getRoute(t.routeId)||{}).name:'')||t.routeId); missed.push((typeof window.laOpsLockSaveLine==='function' && window.laOpsLockSaveLine(t.routeId,t.date)) || ('• '+rn+' · '+t.date+' — มี lock ว่าง '+rem+' ที่')); }   /* §opsBookingForm · the line is the server's warning.save_line when it has answered */
-    });
-    if(missed.length){
-      if(!confirm('⚠ เอเจนต์นี้มี seat lock ที่ยังไม่ได้ใช้:\n\n'+missed.join('\n')+'\n\nจะจองจาก pool ทั่วไปโดยไม่ใช้ lock ใช่ไหม?\n(กด Cancel เพื่อกลับไปกด "ใช้ lock ก่อน")')) return;
-    }
   }
   // ── Anti-overbook guard (tiered) ──
   //  lockViolation   = would take LOCKED seats it didn't draw → HARD BLOCK
