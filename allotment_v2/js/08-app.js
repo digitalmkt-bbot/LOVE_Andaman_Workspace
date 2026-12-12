@@ -64904,6 +64904,12 @@ function poIsCss(){
   +'#po-modal .po-mfull .poi #poi-wrap.stack .szi2 .bx{grid-column:1 / -1;grid-row:2}'
   +'#po-modal .po-mfull .poi #poi-wrap.tight td.nm small,#po-modal .po-mfull .poi #poi-wrap.tight td.nm span{white-space:nowrap}'
   +'#po-modal .po-mfull .poi #poi-wrap.tight th:last-child{width:120px}'
+  /* §poIsDim (2026-12-12) · เจ้าของ: "อันไหนไม่ได้คีย์ ให้เป็นซีด" · ช่องว่างจาง ช่องที่คีย์แล้วเด่น (สีกลุ่มเดิม เขียว/ฟ้า/ส้ม) · placeholder=" " ใช้แค่ให้ CSS รู้ว่าว่าง */
+  +'#po-modal .poi input.q:placeholder-shown:not(:focus),#po-modal .poi input.m:placeholder-shown:not(:focus),#po-modal .poi td>input.tx:placeholder-shown:not(:focus){border-color:#EEF0F3;background:transparent;box-shadow:none}'
+  +'#po-modal .poi tr:hover input.q:placeholder-shown:not(:focus),#po-modal .poi tr:hover input.m:placeholder-shown:not(:focus),#po-modal .poi tr:hover td>input.tx:placeholder-shown:not(:focus){border-color:#D5DAE3}'
+  +'#po-modal .poi input.q.pk:not(:placeholder-shown){border-color:#0F6E56;background:#EEF6F1;color:#0A4F3D}'
+  +'#po-modal .poi input.q.rt:not(:placeholder-shown){border-color:#185FA5;background:#EAF1FB;color:#0F447A}'
+  +'#po-modal .poi input.m:not(:placeholder-shown){border-color:#B4560A;background:#FBF2E4;color:#7A3A05}'
   +H+' .xb{border:none;background:none;color:#C0271C;font-size:15px;cursor:pointer;line-height:1;padding:0 2px}'
   +H+' .ew{margin-top:9px;background:#FDF3E3;border:1px solid #F0D8A8;border-radius:10px;padding:8px 12px;'
      +'font-size:11px;color:#7A4A00;line-height:1.6}'
@@ -64983,13 +64989,13 @@ function poIsInner(){
     return '<tr'+(r.extra?' class="ex"':'')+'>'
       +'<td class="agc">'+chip+(r.extra?('<button class="xb" title="ลบแถวนี้" onclick="poIsDelRow('+i+')">&times;</button>'):'')+'</td>'
       +'<td class="nm">'+nm+'</td>'+pax
-      +KS.map(function(k){ return '<td><input class="q pk" id="pois_'+i+'_'+k+'" value="'+(r.iss[k]||'')+'" oninput="poIsCalc()"></td>'; }).join('')
-      +'<td><input class="m" id="poid_'+i+'" value="'+(r.dep||'')+'" oninput="poIsCalc()"></td>'
-      +KS.map(function(k){ return '<td><input class="q rt" id="poir_'+i+'_'+k+'" value="'+(r.ret[k]||'')+'" oninput="poIsCalc()"></td>'; }).join('')
-      +'<td><input class="m" id="poib_'+i+'" value="'+(r.back||'')+'" oninput="poIsCalc()"></td>'
-      +'<td><input class="m" id="poic_'+i+'" value="'+(r.cut||'')+'" oninput="poIsCalc()"></td>'
+      +KS.map(function(k){ return '<td><input class="q pk" placeholder=" " id="pois_'+i+'_'+k+'" value="'+(r.iss[k]||'')+'" oninput="poIsCalc()"></td>'; }).join('')
+      +'<td><input class="m" placeholder=" " id="poid_'+i+'" value="'+(r.dep||'')+'" oninput="poIsCalc()"></td>'
+      +KS.map(function(k){ return '<td><input class="q rt" placeholder=" " id="poir_'+i+'_'+k+'" value="'+(r.ret[k]||'')+'" oninput="poIsCalc()"></td>'; }).join('')
+      +'<td><input class="m" placeholder=" " id="poib_'+i+'" value="'+(r.back||'')+'" oninput="poIsCalc()"></td>'
+      +'<td><input class="m" placeholder=" " id="poic_'+i+'" value="'+(r.cut||'')+'" oninput="poIsCalc()"></td>'
       +'<td id="poist_'+i+'"></td>'
-      +'<td><input class="tx" id="poin_'+i+'" value="'+e(r.note||'')+'"></td>'
+      +'<td><input class="tx" placeholder=" " id="poin_'+i+'" value="'+e(r.note||'')+'"></td>'
       +'</tr>';
   }).join('');
 
