@@ -737,7 +737,8 @@
     if(tab === 'ov') need.vj = day(date).then(function(d){ return hasOps(d, 'vans') ? null : vanJobs(date); });
     if(tab === 'px') need.roster = roster(date);
     if(tab === 'vn') need.vanList = vanList();
-    if(tab === 'ov'){
+    /* §drDeckFast · the deck's Overview draws neither the 14-day trend nor last week's day: asking for them made every click wait for them */
+    if(tab === 'ov' && !window.drDeck){
       var d7 = shift(date, -7);
       need.trend = trend(date, mode);
       need.p7 = Promise.all([day(d7), boatsFor(d7)]).then(function(r){ return { daily: r[0], boats: r[1] }; });
@@ -759,6 +760,7 @@
     var date = dateOf(typeof _drDate !== 'undefined' ? _drDate : null);
     var tab = (typeof _drTab !== 'undefined' && (window.drDeck ? /^(ov|px|bt|vn|fi|pg|ag|tr)$/ : /^(ov|px|bt|vn|fi)$/).test(_drTab)) ? _drTab : 'ov';
     var my = ++gen;
+    if(window.drDeck && window.drDeck.pending) window.drDeck.pending(host, tab);   // §drDeckFast · the click shows at once
     var p = load(date, tab);
     var painted = false;
     var done = p.then(function(x){ if(my !== gen) return; painted = true; host.innerHTML = html(date, tab, x); if(window.drDeck && window.drDeck.fit) window.drDeck.fit(host); },
