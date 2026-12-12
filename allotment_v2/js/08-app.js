@@ -3260,7 +3260,7 @@ let _bkV2LockManageId = null;
 
 // ── Helpers ──
 function sbGetMarket(mId){return SB_MARKETS.find(m=>m.id===mId);}
-function sbGetAgent(aId){return SB_AGENTS.find(a=>a.id===aId);}
+function sbGetAgent(aId){const a=SB_AGENTS.find(x=>x.id===aId); if(!a&&aId&&typeof window.laAgentMissing==='function') window.laAgentMissing(aId); return a;}   /* §agMissing · an agent made after this page loaded: fetch it (10-ops-catalogue.js) */
 /* ══ §agFormer (2026-12-04) · ชื่อ Agent ตามวันที่จอง ═════════════════════════════════════════════
    owner: Agent เปลี่ยนชื่อ · "ของที่ผ่านมาในชื่อเก่าควรอยู่ และชื่อใหม่ที่เพิ่มไปก็ค่อยอัพเดท"
    server เก็บชื่อเดิมไว้ใน agent.former_names [{name, until}] (operation-backend migration 757) · until = วันแรกที่ใช้ชื่อถัดไป

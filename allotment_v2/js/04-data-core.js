@@ -1656,7 +1656,11 @@ function laIsB2C(b){
   /* เผื่อบัญชีบ้านถูกสร้างด้วย id อื่น · ในข้อมูลจริงมีรายการเดียวที่เข้าเงื่อนไขนี้ */
   if(_a && (String(_a.code||'').toUpperCase()==='B2C'
             || String(_a.market||'').toLowerCase()==='b2c')) return true;
-  return !_a;
+  /* §agMissing (2026-12-12) · owner screenshot: Re-confirm 13 Dec put "amxkcwx98335j" (Sea You Khaolak Tour, made 18:54 that
+     evening) under B2C. The screen had loaded its agents before that agent existed, sbGetAgent found nothing, and this line said
+     B2C. A booking that names an agent is an agent's booking even when this browser does not know the agent yet (a new agent,
+     or another sales' agent on a scoped login); 10-ops-catalogue.js fetches the missing agent and redraws. */
+  return false;
 }
 /* ══ §internal (2026-09-26) · ใบของบริษัทเอง · ไม่ใช่เอเยนต์ และไม่ใช่ B2C ══════
    ที่มา · ผู้ใช้ถามเอง · "Booking ที่เป็นของบริษัทเอง ไม่มี Agent และก็ไม่ได้เป็น B2C

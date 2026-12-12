@@ -535,5 +535,35 @@
   lockAgentEdits();
   wrapAgentDetail();
   wrapCalendarWrites();
+  /* §agMissing (2026-12-12) · owner screenshot: Re-confirm showed a booking of "Sea You Khaolak Tour" (agent made at 18:54, booked
+     19:03) as the raw id "amxkcwx98335j" under B2C, because SB_AGENTS is read once at boot (load above) and that window was older
+     than the agent. sbGetAgent (08-app.js) now reports an id it cannot find; the agent is read from GET /v1/agents/:id, added to
+     SB_AGENTS (only when it is in this login's scope, laAgentInScope) and the open screen redraws once. Each id is asked at most
+     once every 5 minutes; a refusal (another sales' agent) or an unknown id is left alone. */
+  var missAt = {}, missQ = [], missTimer = null;
+  function agentMissing(id){
+    if(!id || id === 'a_b2c' || window.__laEmbedToken || !O.enabled || !O.enabled()) return;
+    if(typeof SB_AGENTS === 'undefined' || !SB_AGENTS.length) return;   // boot not done: load() brings everyone
+    if(missAt[id] && Date.now() - missAt[id] < 300000) return;
+    missAt[id] = Date.now(); missQ.push(id);
+    if(!missTimer) missTimer = setTimeout(fetchMissing, 80);
+  }
+  function fetchMissing(){
+    missTimer = null; var ids = missQ; missQ = [];
+    Promise.all(ids.map(function(id){
+      return O.get('/v1/agents/' + encodeURIComponent(id)).then(function(s){
+        if(!s || s.id !== id || SB_AGENTS.some(function(x){ return x && x.id === id; })) return false;
+        var a = Object.assign(agentDefaults(), mapAgentSummary(s));
+        if(typeof laAgentInScope === 'function' && !laAgentInScope(a)) return false;
+        SB_AGENTS.push(a);
+        try{ console.log('[ops] agent added after boot · ' + id + ' · ' + a.name); }catch(_){}
+        return true;
+      }, function(){ return false; });
+    })).then(function(r){
+      if(r.some(Boolean) && typeof window._laRerender === 'function' && !(O.busy && O.busy())) window._laRerender();
+    });
+  }
+  window.laAgentMissing = agentMissing;
+
   O.catalogue = { load: load, mapAgentDetail: mapAgentDetail };
 })();
