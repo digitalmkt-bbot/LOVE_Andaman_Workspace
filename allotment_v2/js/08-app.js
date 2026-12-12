@@ -63750,13 +63750,9 @@ function renderPierOffice(pier){
       +'<div class="po-card">'+poStockTable(items,ro)+'</div>')
     /* §poRepPart · §poRpPier · อะไหล่ซ่อมหน้ากาก · นับในคลังท่า (หัวข้อ 2) ที่เดียว */
     +page('rp',
-      poRpCss()+sec(['3','Repair parts'],'อะไหล่ซ่อม',
-        '<span class="chip">นับในคลังท่า · ใช้ตอนกด "ซ่อม✓"</span><span style="flex:1"></span>'
-        +(ro?'':'<button class="po-btn" onclick="poRecvOpen()" title="ซื้ออะไหล่มาแล้ว · รับเข้าคลังท่า (ปุ่มเดียวกับหัวข้อ 2)">&#65291; รับของเข้า</button>'))
-      +poRepPartBlock(ro))
+      poRpCss()+poRepPartBlock(ro))
     +page('tw',
-      sec(['5','Towel cycle'],'วงจรผ้าเช็ดตัว','')
-      +poLaundryBlock(ro))
+      poLaundryBlock(ro))
     +(PO_INL[pg]?page(pg,'<div id="pod-inl" class="po-card pod-inl" data-k="'+pg+'|'+_poPier+'"></div>'):'')
     +'</div></div></div>';
   if(PO_INL[pg]){
@@ -63917,6 +63913,49 @@ function poDeckCSS(){
   +H+' .pod-day.z em{background:#EEF1F6;color:#8A91A3;font-weight:600}'
   +H+' .pod-day.on{border-color:'+N+';box-shadow:0 0 0 1px '+N+';background:#F3F6FB}'
   /* stock: one table */
+  /* §poTwDeck · §poRpDeck */
+  +H+' .po-flow{display:flex;align-items:stretch;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);padding:8px 6px;margin-bottom:16px;overflow:visible}'
+  +H+' .po-flow .po-fl{background:none !important;padding:10px 20px 12px}'
+  +H+' .po-flow .po-fl:before{display:none}'
+  +H+' .po-flow .po-fl+.po-fl{border-left:0}'
+  +H+' .po-flow .po-fl .t{font-size:10px;font-weight:800;letter-spacing:.16em;color:#8A91A3}'
+  +H+' .po-flow .po-fl .t b{background:'+N+';color:#fff;width:18px;height:18px;font-size:10px}'
+  +H+' .po-flow .po-fl .v{font:800 30px Inter,sans-serif;color:'+N+' !important;margin-top:8px;letter-spacing:-.02em}'
+  +H+' .po-flow .po-fl:first-child .v{font-size:44px;color:#00A9CC !important}'
+  +H+' .po-flow .po-fl.zero .v{color:#CDD3DE !important}'
+  +H+' .po-flow .po-fl .v em{font:600 12px Inter,sans-serif;color:#8A91A3}'
+  +H+' .po-flow .po-fl .ds{font-size:11.5px;color:#8A91A3;margin-top:4px}'
+  +H+' .po-flow .po-arw{align-self:center;color:#B7BECC;font-size:18px;border-left:1px solid #E3E8EF;padding-left:0;height:auto;display:flex;align-items:center}'
+  +H+' .pod-tw2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}'
+  +H+' .pod-twc{padding:0;overflow:hidden;margin-bottom:16px}'
+  +H+' .pod-twh{display:flex;align-items:center;gap:9px;padding:13px 16px 11px;flex-wrap:wrap}'
+  +H+' .pod-twh b{font-size:15px;font-weight:800;color:'+N+'}'
+  +H+' .pod-twh span{font-size:11.5px;color:#8A91A3}'
+  +H+' .pod-twh i{flex:1}'
+  +H+' table.pod-twt{width:100%;border-collapse:collapse}'
+  +H+' table.pod-twt th{font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#8A91A3;text-align:left;padding:7px 14px;border-bottom:2px solid '+N+';background:#fff;white-space:nowrap}'
+  +H+' table.pod-twt th small{display:block;font-size:10px;font-weight:500;letter-spacing:0;color:#A7AEBD}'
+  +H+' table.pod-twt th.r{text-align:right}'
+  +H+' table.pod-twt td{padding:9px 14px;border-bottom:1px solid #EEF1F6;font-size:12.5px}'
+  +H+' table.pod-twt tr:last-child td{border-bottom:0}'
+  +H+' table.pod-twt td.nm{font-weight:700;color:'+N+';max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+  +H+' table.pod-twt td.q{text-align:right;font:700 13px Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;width:1%}'
+  +H+' table.pod-twt td.q.z{color:#CDD3DE;font-weight:500}'
+  +H+' table.pod-twt tr.td td{background:#F3FBFD}'
+  +H+' table.pod-twt td.bar{width:22%;min-width:120px}'
+  +H+' table.pod-twt td.bar div{height:6px;border-radius:3px;background:#EEF1F6;overflow:hidden}'
+  +H+' table.pod-twt td.bar i{display:block;height:100%;border-radius:3px}'
+  +H+' table.pod-twt td.ac{text-align:right;white-space:nowrap;width:1%}'
+  +H+' table.pod-rpt th:first-child{width:32%}'
+  +H+' table.pod-twt td.ac .po-go{color:#5B6478;font-weight:600;opacity:1}'
+  +H+' table.pod-twt{table-layout:auto}'
+  +H+' table.pod-twt td.ac .po-go.pri{border:1px solid #DFE3E9;border-radius:8px;padding:4px 10px;color:'+N+';font-weight:700;background:#fff}'
+  +H+' .pod-twf{padding:9px 16px;font-size:11px;color:#8A91A3;border-top:1px solid #EEF1F6;background:#FAFBFD}'
+  +H+' .pod-pill{display:inline-block;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 10px;white-space:nowrap}'
+  +H+' .pod-pill.g{background:#E6F6EF;color:#0C8A5B}'
+  +H+' .pod-pill.a{background:#FDF1DD;color:#C2660A}'
+  +H+' .pod-pill.r{background:#FDE7E4;color:#C0271C}'
+  +'@media (max-width:1500px){'+H+' .pod-tw2{grid-template-columns:minmax(0,1fr)}}'
   +H+' .pod-stw{overflow-x:auto}'
   +H+' table.pod-st th.r{text-align:right}'
   +H+' table.pod-st tr.pod-band td{background:#E8F8FC;padding:6px 12px;font-size:12px;font-weight:800;color:'+N+';border-bottom:1px solid #D5EEF5}'
@@ -64334,10 +64373,11 @@ function poLaundryBlock(ro){
   var obOld=0; Q.onboat.forEach(function(b){ if(b.date<TODAY) obOld+=b.q; });
   var obNew=t.onboat-obOld;
   // §poSkin · แต่ละขั้นมีสีของตัวเอง · แถบซ้าย ตัวเลข และป้ายเลขขั้น ใช้สีเดียวกัน
-  var st=[['พร้อมใช้ในคลัง',t.ready,'#059669','#ECFDF5','ผ้าสะอาดพร้อมแจกจ่าย'],
-          ['อยู่กับเรือ',t.onboat,'#2563EB','#EFF6FF','ออกเที่ยวทะเลวันนี้'],
-          ['คืนแล้ว รอส่งซัก',t.dirty,'#D97706','#FFFBEB','รับกลับมาจากเรือแล้ว'],
-          ['อยู่ร้านซัก',t.laundry,'#7C3AED','#F5F3FF','ซักและอบแห้งนอกสถานที่']];
+  /* §poTwDeck (2026-12-12) · เจ้าของชี้ภาพ Towel cycle ที่วาดไว้: "อันนี้ยังไม่มีไหม" · สี่ขั้นเป็นแถบขาว เลขใหญ่ ชื่อขั้นอังกฤษ + ไทยใต้เลข */
+  var st=[['READY IN STORE',t.ready,'#059669','#ECFDF5','พร้อมใช้ในคลัง · ผ้าสะอาดพร้อมแจก'],
+          ['OUT WITH BOATS',t.onboat,'#2563EB','#EFF6FF','อยู่กับเรือ · ออกเที่ยววันนี้'],
+          ['BACK · TO WASH',t.dirty,'#D97706','#FFFBEB','คืนแล้ว รอส่งซัก'],
+          ['AT LAUNDRY',t.laundry,'#7C3AED','#F5F3FF','อยู่ร้านซัก · เตือนเมื่อเกิน '+PO_LAUNDRY_DUE+' วัน']];
   // §poFlowStrip · ลูกศรบอกว่าสี่ขั้นนี้ต่อกัน · ขั้นที่ยังไม่มีของจางลง จะได้เห็นว่าคิวอยู่ตรงไหน
   var flow=st.map(function(x,i){
     var act='', extra='';
@@ -64360,7 +64400,7 @@ function poLaundryBlock(ro){
     }
     return '<div class="po-fl'+(x[1]?'':' zero')+'" style="--sc:'+x[2]+';--st:'+x[2]+';--sb:'+x[3]+'">'
       +'<div class="t"><b>'+(i+1)+'</b>'+x[0]+'</div>'
-      +'<div class="v"'+(x[1]?(' style="color:'+x[2]+'"'):'')+'>'+x[1]+'<em>ผืน</em></div>'+extra+act+'</div>';
+      +'<div class="v"'+(x[1]?(' style="color:'+x[2]+'"'):'')+'>'+x[1]+'<em>ผืน</em></div><div class="ds">'+x[4]+'</div>'+extra+act+'</div>';
   }).join('<div class="po-arw">&#10230;</div>');
   /* §towelQ · เตือนสองฝั่ง · ของเดิมเตือนเฉพาะผ้าที่อยู่ร้านซัก
      ผ้าที่รอส่งซักกองอยู่ที่ท่าเราเองไม่เคยเตือน ทั้งที่เป็นกองที่เราสั่งได้เอง */
@@ -64374,7 +64414,32 @@ function poLaundryBlock(ro){
     +dv.map(function(b){ return poE(poDShort(b.date))+' '+b.q+' ผืน ('+poDaysAgo(b.date)+' วัน)'; }).join(' · ')
     +' · ยังไม่ได้ส่งซัก');
   var warn=W.length?('<div class="po-warn">'+W.join('<br>')+'</div>'):'';
-  return '<div class="po-flow">'+flow+'</div>'+warn;
+  return '<div class="po-flow">'+flow+'</div>'+warn+poTowelDeck(tw, ro);
+}
+/* §poTwDeck · ตารางผ้าแยกชนิด + 7 วันล่าสุด (ผืนต่อวัน: ออกกับเรือ / ส่งซัก / รับกลับ) · นับจากบัญชีเคลื่อนไหวของท่า */
+function poTowelDeck(tw, ro){
+  var e=poE, ids={}; tw.forEach(function(i){ ids[i.id]=1; });
+  var z=function(n,c){ return n?('<td class="q"'+(c?(' style="color:'+c+'"'):'')+'>'+n+'</td>'):'<td class="q z">&ndash;</td>'; };
+  var rows=tw.map(function(it){ var b=poBal(it.id);
+    return '<tr><td class="nm">'+e(it.label)+'</td>'+z(Math.max(0,b.ready),'#0C8A5B')+z(b.onboat,'#000F4C')+z(b.dirty,'#C2660A')+z(b.laundry,'#C2660A')
+      +'<td class="q" style="color:#475569">'+(Math.max(0,b.ready)+b.onboat+b.dirty+b.laundry)+'</td></tr>'; }).join('');
+  var D={}, days=[], d0=new Date(String(_poDate)+'T12:00:00');
+  for(var i=0;i<7;i++){ var d=new Date(d0.getTime()-i*864e5), k=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); days.push(k); D[k]={o:0,s:0,b:0}; }
+  (PIER_MOVES||[]).forEach(function(m){ if(m.pier!==_poPier || !ids[m.itemId] || !D[m.date]) return; var q=poNum(m.qty);
+    if(m.type==='issue') D[m.date].o+=q; else if(m.type==='laundry_out') D[m.date].s+=q; else if(m.type==='laundry_in') D[m.date].b+=q; });
+  var WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var drows=days.map(function(k){ var x=D[k], dt=new Date(k+'T12:00:00');
+    return '<tr'+(k===_poDate?' class="td"':'')+'><td class="nm" style="font-weight:500">'+WD[dt.getDay()]+' '+dt.getDate()+' '+MO[dt.getMonth()]+'</td>'+z(x.o,'#000F4C')+z(x.s,'#000F4C')+z(x.b,'#0C8A5B')+'</tr>'; }).join('');
+  var th=function(a,b,l){ return '<th'+(l?'':' class="r"')+'>'+a+'<small>'+b+'</small></th>'; };
+  return '<div class="pod-tw2">'
+    +'<div class="po-card pod-twc"><div class="pod-twh"><b>Towels by type</b><span>ผ้าแยกชนิด</span><i></i>'
+      +(ro?'':('<button class="po-btn" onclick="poLaundryOutOpen()" title="ส่งผ้าที่คืนแล้วไปร้านซัก · ตัดจากกองเก่าสุดก่อน">Send to laundry · ส่งซัก</button>'
+        +'<button class="po-btn" onclick="poLaundryInOpen()" title="รับผ้ากลับจากร้านซักเข้าคลังพร้อมใช้">Receive from laundry · รับกลับ</button>'))+'</div>'
+      +'<table class="po-t pod-twt"><thead><tr>'+th('TOWEL','ชนิดผ้า',1)+th('READY','พร้อมใช้')+th('WITH BOATS','อยู่กับเรือ')+th('TO WASH','รอส่งซัก')+th('AT LAUNDRY','อยู่ร้านซัก')+th('TOTAL','รวม')+'</tr></thead><tbody>'+rows+'</tbody></table>'
+      +'<div class="pod-twf">ส่งซักตัดจากกองเก่าสุดก่อนเสมอ · ผ้าที่ค้างเกินกำหนดจะขึ้นแถบเตือนสีส้มด้านบน</div></div>'
+    +'<div class="po-card pod-twc"><div class="pod-twh"><b>Last 7 days</b><span>ผืนต่อวัน</span></div>'
+      +'<table class="po-t pod-twt"><thead><tr>'+th('DAY','วัน',1)+th('OUT WITH BOATS','ออกกับเรือ')+th('SENT TO LAUNDRY','ส่งซัก')+th('BACK FROM LAUNDRY','รับกลับ')+'</tr></thead><tbody>'+drows+'</tbody></table></div>'
+    +'</div>';
 }
 
 function poModal(title, bodyHtml, footHtml, w){
@@ -66211,31 +66276,42 @@ function poRepPartBlock(ro){
   var e=poE, L=poRpItems(_poPier), ym=String(_poDate||'').slice(0,7);
   if(!L.length) return '<div class="po-card" style="padding:18px;font-size:12.5px;color:#64748B;line-height:1.6">ยังไม่มีอะไหล่ซ่อมในคลังท่านี้'
     +(ro?'':' · ตั้งรายการที่ "ทะเบียนของ" ในประเภทที่ชื่อมีคำว่า <b>อะไหล่</b> (เช่น อะไหล่ซ่อมหน้ากาก) แล้วรับของเข้าที่หัวข้อ 2')+'</div>';
-  var rows=[], mCost=0, mFix=0, mBoats={}, nLow=0, buyCost=0;
-  L.forEach(function(it){ var st=poRpStat(it), low=poRpLow(it,st), c=poRpCost(it), u=poRpUnit(it);
-    if(low) nLow++; buyCost+=st.recv*c;
-    st.logs.forEach(function(m){ if(String(m.date).slice(0,7)!==ym) return; mCost+=(m.cost!=null?+m.cost:poNum(m.qty)*c); mBoats[m.forBoat||'_']=1; mFix++; });
+  /* §poRpDeck (2026-12-12) · หน้า Repair parts ตามภาพที่วาด: แถบตัวเลข / ตารางอะไหล่ (แถบคงเหลือ + สถานะ) / การใช้ล่าสุด · ตัวเลขชุดเดิม (poRpStat) */
+  var rows=[], mCost=0, mFix=0, mQty=0, nLow=0, nOut=0, have=0, outNm='', lowNm='', use=[];
+  var bt=function(l,fn,t,pri){ return '<button class="po-go'+(pri?' pri':'')+'" onclick="'+fn+'" title="'+t+'">'+l+'</button>'; };
+  L.forEach(function(it){ var st=poRpStat(it), c=poRpCost(it), u=poRpUnit(it), out=(st.have<=0 && (st.recv>0||st.used>0)), low=!out && poRpLow(it,st);
+    have+=Math.max(0,st.have);
+    if(out){ nOut++; if(!outNm) outNm=it.label; } else if(low){ nLow++; if(!lowNm) lowNm=it.label+' · เหลือ '+st.have; }
+    st.logs.forEach(function(m){ use.push({m:m,it:it,c:c,u:u}); if(String(m.date).slice(0,7)!==ym) return; mCost+=(m.cost!=null?+m.cost:poNum(m.qty)*c); mQty+=poNum(m.qty); mFix++; });
     var base=Math.max(st.recv, st.have+st.used, 1), pct=Math.max(0, Math.min(100, Math.round(st.have/base*100)));
-    var col=low?'#D97706':'#0F6E56';
-    rows.push('<div class="po-rp-r">'
-      +'<div style="min-width:0"><div style="font-size:13px;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="'+e(it.label)+'">'+e(it.label)+'</div>'
-        +'<div style="font-size:10.5px;color:#64748B">'+(c?('฿'+c.toLocaleString(undefined,{maximumFractionDigits:2})+' / '+e(u)):'ยังไม่มีราคา · ไม่พบในคลัง Fleet')+'</div></div>'
-      +'<span class="po-rp-n">'+st.recv+'</span>'
-      +'<span class="po-rp-n" style="color:#185FA5">'+st.used+'</span>'
-      +'<div style="display:flex;align-items:center;gap:8px;min-width:0"><div style="flex:1;height:8px;border-radius:4px;background:#F1F2F5;overflow:hidden"><div style="width:'+pct+'%;height:100%;background:'+col+'"></div></div>'
-        +'<b style="font:700 14px \'DM Mono\',monospace;color:'+(low?'#B45309':'#0F6E56')+'">'+st.have+'</b><span style="font-size:11px;color:#64748B">'+e(u)+'</span></div>'
-      +'<div style="font-size:12px;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(st.last?('<b>'+e(poRpBoatNm(st.last.forBoat))+'</b> · '+poRpDShort(st.last.date)+' · '+poNum(st.last.qty)+' '+e(u)):'<span style="color:#94A3B8">ยังไม่เคยใช้</span>')+'</div>'
-      +'<span style="display:flex;gap:6px;justify-content:flex-end"><button class="po-go" onclick="poRpHist(\''+it.id+'\')">ประวัติ</button></span>'
-      +'</div>'); });
-  var nB=Object.keys(mBoats).length;
-  var kp=function(l,v,s,warn){ return '<div class="po-rp-k'+(warn?' w':'')+'"><span>'+l+'</span><b>'+v+'</b>'+(s?('<i>'+s+'</i>'):'')+'</div>'; };
-  return '<div class="po-card" style="padding:0;overflow:hidden">'
-    +'<div class="po-rp-kg">'+kp('รายการอะไหล่', L.length, 'คลังท่า '+e(poPierName()))
-      +kp('รับเข้ารวม', buyCost?('฿'+Math.round(buyCost).toLocaleString()):'—', 'ตั้งต้น + รับของเข้า')
-      +kp('ใช้ไปเดือนนี้', '฿'+Math.round(mCost).toLocaleString(), mFix?(mFix+' ครั้ง · '+nB+' ลำ'):'ยังไม่มี')
-      +kp('ใกล้หมด', nLow, nLow?'เหลือไม่ถึง 20% ของที่รับเข้า':'ไม่มี', nLow>0)+'</div>'
-    +'<div class="po-rp-r h"><span>รายการ · ยอดเดียวกับหัวข้อ 2</span><span style="text-align:right">รับเข้า</span><span style="text-align:right">ใช้ซ่อม</span><span>คงเหลือ</span><span>ใช้ล่าสุด</span><span></span></div>'
-    +rows.join('')+'</div>';
+    rows.push('<tr><td class="nm" title="'+e(it.label)+'">'+e(it.label)+'</td>'
+      +'<td class="bar"><div><i style="width:'+pct+'%;background:'+(low?'#E0A030':'#0C8A5B')+'"></i></div></td>'
+      +(st.have>0?('<td class="q" style="color:'+(low?'#C2660A':'#0C8A5B')+'">'+st.have+'</td>'):'<td class="q z">&ndash;</td>')
+      +'<td class="q" style="color:#475569">'+st.recv+'</td><td class="q" style="color:#475569">'+st.used+'</td>'
+      +'<td class="q" style="color:#475569;font-weight:600">'+(c?('฿'+c.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})):'<span title="ยังไม่มีราคา · ไม่พบในคลัง Fleet" style="color:#CDD3DE">&ndash;</span>')+'</td>'
+      +'<td><span class="pod-pill '+(out?'r':(low?'a':'g'))+'">'+(out?'Empty · หมด':(low?'Running low · ใกล้หมด':'OK'))+'</span></td>'
+      +'<td class="ac">'+bt('ประวัติ',"poRpHist(\''+it.id+'\')",'ทุกความเคลื่อนไหวของอะไหล่นี้')
+        +(ro?'':(bt('นับ',"poCountOpen(\''+it.id+'\')",'นับของจริงเทียบบัญชี')+bt('รับเข้า',"poRecvOpen(\''+it.id+'\')",'ซื้อมาแล้ว รับเข้าคลังท่า',1)))+'</td></tr>'); });
+  use.sort(function(a,c){ return String(c.m.date).localeCompare(String(a.m.date)) || String(c.m.at||'').localeCompare(String(a.m.at||'')); });
+  var n1=function(l,v,cls,sub){ return '<div class="pod-n'+(cls?(' '+cls):'')+'"><span>'+l+'</span><b>'+v+'</b>'+(sub?('<small>'+e(sub)+'</small>'):'')+'</div>'; };
+  var th=function(a,b2,l){ return '<th'+(l?'':' class="r"')+'>'+a+'<small>'+b2+'</small></th>'; };
+  var urows=use.slice(0,8).map(function(x){ var m=x.m, cost=(m.cost!=null?+m.cost:poNum(m.qty)*x.c);
+    return '<tr><td class="nm" style="font-weight:500;color:#5B6478;white-space:nowrap">'+e(poRpDShort(m.date))+'</td><td class="nm">'+e(poRpBoatNm(m.forBoat))+'</td>'
+      +'<td class="nm" style="font-weight:500" title="'+e(x.it.label)+'">'+e(x.it.label)+'</td><td class="q">'+poNum(m.qty)+' <span style="font-weight:500;color:#8A91A3;font-size:11px">'+e(x.u)+'</span></td>'
+      +'<td class="q" style="color:#475569;font-weight:600">'+(cost?('฿'+cost.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})):'&ndash;')+'</td></tr>'; }).join('');
+  return '<div class="pod-strip">'
+      +n1('PARTS IN STORE', have+'<small>pcs</small>', 'hero')
+      +n1('PART TYPES', L.length, '')
+      +n1('EMPTY', nOut, nOut?'r':'z', outNm)
+      +n1('RUNNING LOW', nLow, nLow?'a':'z', lowNm)
+      +n1('USED · THIS MONTH', '฿'+Math.round(mCost).toLocaleString(), mFix?'':'z', mFix?(mQty+' pcs · '+mFix+' ครั้ง'):'ยังไม่มี')
+    +'</div>'
+    +'<div class="po-card pod-twc"><div class="pod-twh"><b>Repair parts</b><span>อะไหล่ซ่อม · ตัดเมื่อกด "ซ่อมเสร็จ"</span><i></i>'
+      +(ro?'':'<button class="po-btn" onclick="poRecvOpen()" title="ซื้ออะไหล่มาแล้ว · รับเข้าคลังท่า">&#65291; Receive parts · รับของเข้า</button>')+'</div>'
+      +'<table class="po-t pod-twt pod-rpt"><thead><tr>'+th('PART','อะไหล่',1)+th('LEFT','คงเหลือ',1)+th('IN STORE','ในคลัง')+th('RECEIVED','รับเข้า')+th('USED','ใช้ซ่อม')+th('COST / PC','ราคาต่อชิ้น')+th('STATUS','สถานะ',1)+'<th></th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'
+    +'<div class="po-card pod-twc"><div class="pod-twh"><b>Recent use</b><span>ใช้กับเรือลำไหน · 8 ครั้งล่าสุด</span></div>'
+      +(urows?('<table class="po-t pod-twt"><thead><tr>'+th('WHEN','วันที่',1)+th('BOAT','เรือ',1)+th('PART','อะไหล่',1)+th('QTY','จำนวน')+th('COST','ต้นทุน')+'</tr></thead><tbody>'+urows+'</tbody></table>')
+        :'<div class="po-empty">ยังไม่เคยใช้อะไหล่</div>')+'</div>';
 }
 function poRpCss(){
   return '<style>'
