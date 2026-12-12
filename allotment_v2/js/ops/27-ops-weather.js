@@ -180,6 +180,29 @@
     });
   }
 
+  var panelUndo = {};   /* §wxPanelUndo · rows whose ✎ Edit was pressed (this page only), by server booking id */
+  function panelUndoAct(cid, bid){
+    var d = details[cid], e = d && (d.bookings || []).find(function(x){ return x.booking_id === bid; });
+    if(!e || e.status !== 'resolved') return null;
+    var b = findBkByOpsId(bid), back = !e.on_trip;
+    var was = e.outcome === 'move' ? 'Moved' : ('Rescheduled' + (e.new_date ? ' → ' + e.new_date : ''));
+    if(back && (!b || e.outcome !== 'reschedule' || !e.new_date)){ O.fail('ย้อนผลไม่ได้', noId('This booking')); return null; }
+    if(!confirm('ย้อนผล "' + was + '" ของ ' + (e.voucher_ref || bid) + '?' + (back ? '\nบุคกิ้งจะกลับมาอยู่วันที่ ' + d.service_date : '') + '\nแล้วรอเลือกผลใหม่ (เช่น → Send to partner)')) return null;
+    var moved = false;
+    return O.queue(function(){
+      var step = back ? O.bookingWrite('POST', '/v1/bookings/' + enc(bid) + '/reschedule', b,
+          { from_date: e.new_date, to_date: d.service_date, reason: 'ย้อนผล (กดผิด)', charge_type: 'none' }).then(function(){ moved = true; })
+        : Promise.resolve();
+      return step.then(function(){ return O.post('/v1/weather-closures/' + enc(cid) + '/bookings/' + enc(bid) + '/undo-resolve', {}); });
+    }).then(function(){
+      delete panelUndo[bid]; if(b) reloadLocal(b);
+      return afterWrite(cid, false);
+    }).catch(function(err){
+      if(moved){ if(b) reloadLocal(b); afterWrite(cid, false); }
+      O.fail(moved ? 'เลื่อนกลับแล้ว แต่ยังย้อนผลไม่ได้ · กด ↶ ย้อนผล อีกครั้ง' : 'ย้อนผลไม่ได้ · nothing changed', err); return null;
+    });
+  }
+
   /* ── the follow-up panel (server list) ── */
   function renderPanel(routeId, date, d){
     var rname = routeName(routeId), cid = d.id;
@@ -201,16 +224,31 @@
         var canCredit = (+b.refundable || 0) > 0;
         action = '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">'
           + '<select id="wx-out-' + esc(bid) + '" data-la-wx="out" data-bid="' + esc(bid) + '" style="height:30px;font-size:11px;font-family:inherit;border:1px solid var(--fd-line);border-radius:7px;padding:2px 6px;background:#fff">'
+          /* §wxPanelPick (2026-12-12) · the list opened on "Reschedule" with tomorrow's date, so a quick Resolve rescheduled by mistake
+             (LOV-2901928, twice) and Send to partner was not in it at all: now nothing is picked until staff choose, and partner is listed */
+          + '<option value="" selected>— เลือกผล —</option>'
           + (typeof window.tcxOutOpts === 'function' ? window.tcxOutOpts(+b.refundable || 0)
-            : '<option value="reschedule">Reschedule</option><option value="refund">Refund</option><option value="credit"' + (canCredit ? '' : ' disabled') + '>Credit</option><option value="cancel">Cancel</option>') + '</select>'
+            : '<option value="reschedule">Reschedule</option><option value="refund">Refund</option><option value="credit"' + (canCredit ? '' : ' disabled') + '>Credit</option><option value="cancel">Cancel</option>')
+          + '<option value="partner">→ Send to partner</option></select>'
           + mvSelHtml('wx-', bid, d, b)
-          + '<input type="date" id="wx-date-' + esc(bid) + '" value="' + esc(O.shift(date, 1)) + '" style="height:30px;font-size:11px;border:1px solid var(--fd-line);border-radius:7px;padding:2px 6px">'
+          + '<input type="date" id="wx-date-' + esc(bid) + '" value="' + esc(O.shift(date, 1)) + '" style="display:none;height:30px;font-size:11px;border:1px solid var(--fd-line);border-radius:7px;padding:2px 6px">'
           + '<button data-la-wx="resolve" data-cid="' + esc(cid) + '" data-bid="' + esc(bid) + '" data-route="' + esc(routeId) + '" data-date="' + esc(date) + '" style="background:#A32D2D;color:#fff;border:none;font-family:inherit;font-size:11px;font-weight:600;padding:7px 13px;border-radius:8px;cursor:pointer">Resolve</button></div>';
       } else {
         var extra = (b.outcome === 'reschedule' && b.new_date) ? (' → ' + esc(b.new_date))
           : (b.outcome === 'move' && b.new_route_id) ? (' → ' + esc(routeName(b.new_route_id)) + (b.new_date ? ' ' + esc(String(b.new_date).slice(5)) : ''))
           : (b.outcome === 'partner' && b.partner) ? (' · ' + esc(b.partner.name) + ' · ' + fmt(b.partner.cost)) : '';
         action = '<span style="font-size:11.5px;color:#0F6E56;font-weight:600">✓ ' + esc(outLbl[b.outcome] || b.outcome || '') + extra + '</span>';
+        /* §wxPanelUndo (2026-12-12) · owner: the undo belongs in this panel. A Rescheduled / Moved result gets "✎ Edit", which shows
+           "↶ ย้อนผล" + "ยกเลิก". Undo = (moved off the trip by a reschedule → reschedule it back first) + …/undo-resolve. */
+        if((b.outcome === 'reschedule' || b.outcome === 'move') && canEdit() && (b.on_trip || (b.outcome === 'reschedule' && b.new_date))){
+          var lk = 'background:none;border:0;padding:0 2px;font-family:inherit;font-size:10.5px;color:#8A8F9C;text-decoration:underline;cursor:pointer';
+          action = '<div style="display:flex;align-items:center;gap:8px;justify-content:flex-end">' + action
+            + (panelUndo[bid]
+              ? '<button data-la-wx="undo" data-cid="' + esc(cid) + '" data-bid="' + esc(bid) + '" style="font-size:11px;font-weight:700;color:#A32D2D;background:#FDECEA;border:1px solid #F5C9C4;border-radius:7px;padding:5px 10px;cursor:pointer;font-family:inherit;white-space:nowrap">&#8630; ย้อนผล</button>'
+                + '<button data-la-wx="undo-edit" data-bid="' + esc(bid) + '" data-on="0" style="' + lk + '">ยกเลิก</button>'
+              : '<button data-la-wx="undo-edit" data-bid="' + esc(bid) + '" data-on="1" style="' + lk + '">&#9998; Edit</button>')
+            + '</div>';
+        }
         // a listed partner: whether its email went, and Email / Resend
         var pt = b.outcome === 'partner' && b.partner;
         if(pt && pt.partner_id){
@@ -420,11 +458,23 @@
       var act = t.getAttribute('data-la-wx');
       if(act === 'close'){ curPanel = null; closeModal(); redrawBooking(); return; }
       if(!canEdit()) return viewOnly();
+      if(act === 'undo-edit'){
+        var ub = t.getAttribute('data-bid'); if(t.getAttribute('data-on') === '1') panelUndo[ub] = 1; else delete panelUndo[ub];
+        var cp = curPanel, dd = cp && details[cp.cid]; if(dd) renderPanel(cp.routeId, cp.date, dd); return;
+      }
+      if(act === 'undo'){ panelUndoAct(t.getAttribute('data-cid'), t.getAttribute('data-bid')); return; }
       var cid = t.getAttribute('data-cid'), bid = t.getAttribute('data-bid');
       if(act === 'notify'){ notifyAct(cid, bid, false); return; }
       if(act === 'email'){ t.disabled = true; emailAgain(cid, bid); return; }
       if(act === 'resolve'){
-        var out = (document.getElementById('wx-out-' + bid) || {}).value || 'reschedule';
+        var out = (document.getElementById('wx-out-' + bid) || {}).value || '';
+        if(!out){ alert('เลือกผลก่อนกด Resolve'); return; }
+        if(out === 'partner'){
+          var pb = findBkByOpsId(bid); if(!pb){ O.fail('Send to partner', noId('This booking')); return; }
+          curPanel = null; closeModal();
+          window.tcxDlgOpen(pb.id); if(window._tcxD){ window._tcxD.out = 'partner'; window.tcxDlgRender(); }
+          return;
+        }
         var nd = (document.getElementById('wx-date-' + bid) || {}).value || t.getAttribute('data-date');
         resolveAct({ cid: cid, bid: bid, routeId: t.getAttribute('data-route'), date: t.getAttribute('data-date'),
           outcome: out, newDate: nd, localBk: findBkByOpsId(bid),

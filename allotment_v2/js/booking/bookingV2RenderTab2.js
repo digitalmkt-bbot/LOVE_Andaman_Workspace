@@ -2203,7 +2203,7 @@ function bookingV2RenderTab2(){
 
     // ── Rescheduled-away bookings · faint ghost rows kept on the original date (weather + manual reschedule) ──
     const _wxGhosts = wxClosed ? (SB_BOOKINGS||[]).filter(b=> b.weatherResolve && b.weatherResolve.event===(rid+'|'+date) && b.weatherResolve.outcome==='reschedule' && b.weatherResolve.newDate).map(b=>({bk:b, nd:b.weatherResolve.newDate, wx:true})) : [];
-    const _mvGhosts = (SB_BOOKINGS||[]).filter(b=> b.reschedule && b.reschedule.fromDate===date && b.reschedule.toDate && (b.trips||[]).some(t=>t.routeId===rid)).map(b=>({bk:b, nd:b.reschedule.toDate, wx:false}));
+    const _mvGhosts = (SB_BOOKINGS||[]).filter(b=> !_wxGhosts.some(g=>g.bk===b) && b.reschedule && b.reschedule.fromDate===date && b.reschedule.toDate && (b.trips||[]).some(t=>t.routeId===rid)).map(b=>({bk:b, nd:b.reschedule.toDate, wx:false}));
     const _ghosts = _wxGhosts.concat(_mvGhosts).filter(g => !(_sv && typeof bookingV2SalesFilterOn==='function' && bookingV2SalesFilterOn()) || bookingV2SalesRowOk({bk:g.bk}));   /* §salesHead3 */
     const ghostBlock = _ghosts.length ? `
       <div class="t2-ghost-sec">
