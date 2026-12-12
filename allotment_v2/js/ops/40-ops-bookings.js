@@ -550,7 +550,8 @@
     old = old || {};
     var over = a.over_capacity ? (a.days || []).map(function(d){ return overRow(d, bkId); }) : [];
     var disc = +a.discount || 0;
-    var reason = a.over_capacity ? (disc > 0 ? 'over_capacity+discount' : 'over_capacity') : (disc > 0 ? 'discount' : (old.reason || ''));
+    /* §paSnow · the server's own reason when it is neither (agent_portal: the agent booked it online) */
+    var reason = a.over_capacity ? (disc > 0 ? 'over_capacity+discount' : 'over_capacity') : (disc > 0 ? 'discount' : (a.reason || old.reason || ''));
     return { status: a.status, reason: reason, targetStatus: a.target_status || old.targetStatus || 'confirmed',
              over: over, totOver: a.over_capacity ? (a.over_total != null ? +a.over_total : over.reduce(function(s, o){ return s + o.overBy; }, 0)) : 0,
              discount: disc, saleName: old.saleName || '',
@@ -597,6 +598,7 @@
     /* §opsDisplayCode (parity 2026-11-27) · legacy bkV2DisplayCode numbers an order's lines among ALL its lines; the browser holds only
        some of them, so the server's display_code (order-lines.ts displayCodeOf) is the answer: LOV-7228679-8, not -4 */
     if(ob.display_code) bk.displayCode = String(ob.display_code);
+    if(ob.code) bk.opsCode = String(ob.code);   // §paSnow · the BK code of a booking whose id is the server's (an agent's online booking has no external_id) · read only, never sent
     if(bk.agentId == null) bk.agentId = null;
     Object.keys(STRUCTS).forEach(function(s){
       var o = {}, any = false;
