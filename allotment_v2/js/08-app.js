@@ -593,6 +593,9 @@ function renderStaff(){
   SB_STAFF.forEach(s => { const c=String(s.code||'').trim().toUpperCase(); if(c) codeCount[c]=(codeCount[c]||0)+1; });
   const deptName = {}, deptN = {};
   SB_STAFF.forEach(s => { const k=staffDeptKey(s.dept); if(!deptName[k]) deptName[k] = String(s.dept||'').trim() || 'ไม่ระบุแผนก'; deptN[k]=(deptN[k]||0)+1; });
+  /* §swDeptAdd · departments created with "+ Add department" that nobody is in yet (kept in this browser until someone is moved in) */
+  _staffNewDepts = staffNewDeptsLoad().filter(nmv => !deptN[staffDeptKey(nmv)]);
+  _staffNewDepts.forEach(nmv => { const k=staffDeptKey(nmv); deptName[k]=nmv; deptN[k]=0; });
   const deptKeys = Object.keys(deptN).sort((a,b) => (a==='__none')-(b==='__none') || deptN[b]-deptN[a] || deptName[a].localeCompare(deptName[b],'th'));
   const deptCol = {}; deptKeys.forEach((k,i) => deptCol[k] = _SW_PAL[i % _SW_PAL.length]);
   const nDept = deptKeys.filter(k=>k!=='__none').length;
@@ -655,9 +658,10 @@ function renderStaff(){
       ${li(onRoster,"staffSetTab('roster')",'#000F4C','Register',totStaff+' active · '+nDept+' departments',totAll,'n')}
       ${li(_staffTab==='trips',"staffSetTab('trips')",'#000F4C','Staff trips','Welfare + inspection trips',nTrips,'n')}
       ${li(_staffTab==='internal',"staffSetTab('internal')",'#000F4C','Company','Internal / Company bookings','')}
-      <div class="klib b"><span>DEPARTMENTS</span><i>${nDept}</i></div>
+      <div class="klib b"><span>DEPARTMENTS</span><i>${nDept}</i><button type="button" class="kaddb" onclick="staffDeptAddOpen()" title="Create a new department">+ Add</button></div>
+      <div class="kadd" id="sw-dadd"></div>
       ${li(onRoster&&_staffDept==='all',"staffPickDept('all')",'#00BCDF','All departments',totAll+' staff · left '+(totQuota-totUsed),totUsed+'/'+totQuota,'n')}
-      ${deptKeys.map(k => { const o=dSum[k]||{q:0,u:0}; return li(onRoster&&_staffDept===k,`staffPickDept('${k}')`,(deptCol[k]||_SW_PAL[6])[1],k==='__none'?'No department':deptName[k],deptN[k]+' staff · left '+(o.q-o.u),o.u+'/'+o.q,o.u>o.q?'r':(o.u>0?'':'n')); }).join('')}
+      ${deptKeys.map(k => { const o=dSum[k]||{q:0,u:0}; return li(onRoster&&_staffDept===k,`staffPickDept('${k}')`,(deptCol[k]||_SW_PAL[6])[1],k==='__none'?'No department':deptName[k],deptN[k]?(deptN[k]+' staff · left '+(o.q-o.u)):'No staff yet',deptN[k]?(o.u+'/'+o.q):'New',o.u>o.q?'r':(o.u>0?'':'n')); }).join('')}
     </div>`;
   const nm = (v,l,cls) => `<div class="knm ${cls||''}"><b>${v}</b><span>${l}</span></div>`;
   const left = totQuota-totUsed;
@@ -681,7 +685,7 @@ function renderStaff(){
         </div>
         <table class="kt sw-tbl">
           <thead><tr><th>Staff</th><th style="width:158px">Department</th><th style="width:104px">Code</th><th style="width:136px">Quota ${yr} · used</th><th class="num" style="width:80px">Quota</th><th class="num" style="width:58px">Used</th><th class="num" style="width:58px">Left</th><th style="width:104px">Active</th></tr></thead>
-          <tbody>${body || `<tr><td colspan="8" class="sw-empty">${q||_staffDept!=='all'||_staffUse!=='all'?'No staff match this filter':'No staff yet · press + Add staff'}</td></tr>`}</tbody>
+          <tbody>${body || `<tr><td colspan="8" class="sw-empty">${_staffDept!=='all'&&deptN[_staffDept]===0?`<b>${esc(deptName[_staffDept])}</b> has no staff yet<small>Use the Department box on a person's row to move them here</small><button type="button" class="kchip" onclick="staffDeptRemove('${_staffDept}')">Remove this empty department</button>`:(q||_staffDept!=='all'||_staffUse!=='all'?'No staff match this filter':'No staff yet · press + Add staff')}</td></tr>`}</tbody>
         </table>
       </div>
       <div class="sw-note">Quota = free seats per person per year (family members count per head) · "Used" comes from staff welfare bookings · red bar = over quota (the extra seats are charged) · click a name, a code or a department heading to edit it · use the Department box on a row to move that person · change the year to set that year's quota</div>`;
@@ -704,6 +708,34 @@ function staffPickDept(k){ _staffDept = k; if(_staffTab!=='roster') _staffTab='r
    A department is only the text on each staff row, so both actions write `dept` through staffSetField (the same call the
    old hover box used; the ops adapter turns it into PATCH /v1/staff/:id). The row is changed here first so the screen
    follows at once; a refused write makes the adapter reload the roster. */
+/* §swDeptAdd (2026-12-12) · owner "สามารถเพิ่มแผนกได้อย่างไร / ต้องสามารถสร้างได้ไหม"
+   The server has no department table: a department exists once a person carries its name. A department made here
+   before anyone is in it is therefore remembered in this browser only (localStorage) and shown in the left list and in
+   every Department picker; the first person moved in makes it real for everybody. */
+let _staffNewDepts = [];
+function staffNewDeptsLoad(){ try{ const a=JSON.parse(localStorage.getItem('la_sw_new_depts')||'[]'); return Array.isArray(a)?a.map(x=>String(x||'').trim()).filter(Boolean):[]; }catch(_){ return []; } }
+function staffNewDeptsSave(a){ try{ localStorage.setItem('la_sw_new_depts', JSON.stringify(a)); }catch(_){} }
+function staffDeptAddOpen(){
+  const box=document.getElementById('sw-dadd'); if(!box) return;
+  box.innerHTML='<input class="kaddi" placeholder="New department name" aria-label="New department name" maxlength="60"><small>Enter to add · Esc to cancel</small>';
+  const inp=box.querySelector('input'); let done=false;
+  const fin=ok=>{ if(done) return; done=true; if(ok && inp.value.trim()) staffDeptAdd(inp.value); else renderStaff(); };
+  inp.onkeydown=e=>{ if(e.key==='Enter') fin(true); else if(e.key==='Escape') fin(false); };
+  inp.onblur=()=>fin(true);
+  inp.focus();
+}
+function staffDeptAdd(name){
+  const v=String(name||'').trim().slice(0,60); if(!v){ renderStaff(); return; }
+  const k=staffDeptKey(v);
+  const exists=SB_STAFF.some(s=>staffDeptKey(s.dept)===k);
+  if(!exists){ const a=staffNewDeptsLoad().filter(x=>staffDeptKey(x)!==k); a.push(v); staffNewDeptsSave(a); }
+  _staffDept=k; _staffTab='roster'; renderStaff();
+}
+function staffDeptRemove(k){
+  if(SB_STAFF.some(s=>staffDeptKey(s.dept)===k)) return;   /* only an empty one */
+  staffNewDeptsSave(staffNewDeptsLoad().filter(x=>staffDeptKey(x)!==k));
+  if(_staffDept===k) _staffDept='all'; renderStaff();
+}
 function staffMoveDept(id, name){
   const s=staffGet(id); if(!s) return; const v=String(name||'').trim();
   if(String(s.dept||'').trim()===v){ renderStaff(); return; }

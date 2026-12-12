@@ -3938,6 +3938,15 @@ ul.bkimp-batch-warnings{padding-left:20px}
 #staff-host .swk .sw-ghost.kbin{field-sizing:content;width:auto;max-width:320px;margin-left:-6px;font-size:14px;font-weight:800;color:#000F4C;border-color:transparent;background:transparent;cursor:text}
 #staff-host .swk .sw-ghost.kbin:hover{border-color:#B9DCE6;background:#fff}
 #staff-host .swk .sw-ghost.kbin:focus{border-color:#00BCDF;background:#fff}
+/* §swDeptAdd · "+ Add department" at the foot of the left list, empty-department message */
+#staff-host .swk .klib .kaddb{margin:-3px -6px -3px 8px;height:24px;padding:0 11px;border:0;border-radius:6px;background:#000F4C;color:#fff;font-size:11.5px;font-weight:800;letter-spacing:0}
+#staff-host .swk .klib .kaddb:hover{background:#0B1F6B}
+#staff-host .swk .klib.b i{margin-left:auto}
+#staff-host .swk .kadd:not(:empty){margin-bottom:6px}
+#staff-host .swk .kaddi{width:100%;height:38px;border:1px solid #00BCDF;border-radius:10px;padding:0 11px;font-family:inherit;font-size:13px;font-weight:700;color:#000F4C;outline:none;box-shadow:0 0 0 3px rgba(0,188,223,.15)}
+#staff-host .swk .kadd small{display:block;font-size:10.5px;color:#8A91A3;padding:4px 4px 0}
+#staff-host .swk .kt td.sw-empty{font-size:13px;color:#5B6478;padding:40px 14px}
+#staff-host .swk .kt td.sw-empty small{display:block;font-size:11.5px;color:#8A91A3;margin:5px 0 14px}
 @media (max-width:1100px){
   #staff-host .swk .ktop{position:static;flex-wrap:wrap}
   #staff-host .swk .ktwo{display:block}
