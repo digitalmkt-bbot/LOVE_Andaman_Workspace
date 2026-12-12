@@ -63672,9 +63672,9 @@ function renderPierOffice(pier){
     +li('tw','Towel cycle','วงจรผ้าเช็ดตัว', twDirty?(twDirty+' to wash'):(twLaundry?(twLaundry+' at laundry'):(twReady+' ready')), (twDirty||twLaundry)?'a':'g', '#00BCDF')
     +li('rp','Repair parts','อะไหล่ซ่อม · '+rpI.length+' รายการ', rpOut?(rpOut+' empty'):(rpI.length?'OK':'—'), rpOut?'r':'n', '#00BCDF')
     +'<div class="pod-lib">RECORDS<i>ย้อนหลัง</i></div>'
-    +li('','Movement history','ประวัติการเคลื่อนไหว','','','#000F4C','poLedgerOpen()')
-    +li('','Lost &amp; fines','ของหาย · ค่าปรับ', fineN?(fineN+' unpaid'):'', 'a', '#000F4C','poFineOpen()')
-    +li('','Item register','ทะเบียนของ · ประเภท','','','#000F4C','poItemsOpen()')
+    +li('lg','Movement history','ประวัติการเคลื่อนไหว','','','#000F4C')
+    +li('fn','Lost &amp; fines','ของหาย · ค่าปรับ', fineN?(fineN+' unpaid'):'', 'a', '#000F4C')
+    +li('rg','Item register','ทะเบียนของ · ประเภท', items.length+' items','n','#000F4C')
     +'</div>';
   var num=function(l,v,cls,sub){ return '<div class="pod-n'+(cls?(' '+cls):'')+'"><span>'+l+'</span><b>'+v+'</b>'+(sub?('<small>'+sub+'</small>'):'')+'</div>'; };
   var page=function(k,inner){ return '<div class="pod-pg'+(pg===k?' on':'')+'" data-pg="'+k+'">'+inner+'</div>'; };
@@ -63684,6 +63684,18 @@ function renderPierOffice(pier){
     +(boats.length?('<button class="pod-chip" onclick="poPrintAll()" '
         +'title="ใบเดียวจบทั้งวัน · ยอดเบิก-คืนของทุกลำในตารางเดียว พร้อมช่องเซ็น">&#128424; พิมพ์สรุปรวมทุกลำ</button>'):'')
     +poDayCloseBar(boats, ro);
+  var keep=null, kf=null;
+  if(PO_INL[pg]){ var os=host.querySelector('#pod-inl');
+    if(os && os.getAttribute('data-k')===(pg+'|'+_poPier) && !_poInlFresh && poInlBusy(os)){ keep=os; var ae=document.activeElement;
+      if(ae && os.contains(ae)){ kf={el:ae,s:null,e:null}; try{ kf.s=ae.selectionStart; kf.e=ae.selectionEnd; }catch(_){} } } }
+  _poInlFresh=0;
+  var D7=poDays7();
+  var days='<div class="pod-days"><span class="lb">LAST 7 DAYS<small>ใบที่คีย์แล้วต่อวัน</small></span>'
+    + D7.map(function(x){ var on=(x.k===_poDate);
+        return '<button type="button" class="pod-day'+(on?' on':'')+(x.n?'':' z')+'" onclick="poSetDate(\''+x.k+'\')" title="'+x.k+(x.closed?' · ปิดวันแล้ว':'')+'">'
+          +'<i>'+x.d.toLocaleDateString('en-GB',{weekday:'short'})+'</i><b>'+x.d.getDate()+'</b>'
+          +'<em>'+(x.n?(x.n+(x.n>1?' sheets':' sheet')):'no sheet')+(x.closed?' &#10003;':'')+'</em></button>'; }).join('')
+    +'<span class="nt">กดวันเพื่อย้อนไปคีย์ · นับจากใบที่ยืนยันแล้ว</span></div>';
   host.innerHTML='<style id="po-style">'+poCSS()+poDeckCSS()+'</style>'
     +'<div class="pod" data-pg="'+pg+'">'
     +'<div class="pod-top rc-chrome"><span class="pod-dbar">'
@@ -63705,6 +63717,7 @@ function renderPierOffice(pier){
         +num('MISSING', kMiss, kMiss?'r':'z')
         +num('BOATS TO SETTLE', openN, openN?'a':'z', DC&&!openN?('ปิดวันแล้ว · '+poE(DC.by||'—')):(openN?'ต้องเคลียร์ก่อนเลิกงาน':''))
       +'</div>'
+      +days
       +sec(['1','Issue &amp; Return by boat'],'เบิก – คืน รายลำ',
         '<span class="chip">'+(boats.length?(boats.length+' ลำ'):'รอบวันนี้')+'</span><span style="flex:1"></span>'
         +(nextB?('<button class="po-btn pod-next" onclick="poIssueOpen(\''+nextB.bid+'\')" title="เปิดใบเบิก–คืนของลำถัดไปที่ยังไม่ได้คีย์">&#9654; คีย์ลำถัดไป · '+poE(nextB.boat.name||nextB.bid)+'</button>'):''))
@@ -63744,13 +63757,51 @@ function renderPierOffice(pier){
     +page('tw',
       sec(['5','Towel cycle'],'วงจรผ้าเช็ดตัว','')
       +poLaundryBlock(ro))
+    +(PO_INL[pg]?page(pg,'<div id="pod-inl" class="po-card pod-inl" data-k="'+pg+'|'+_poPier+'"></div>'):'')
     +'</div></div></div>';
+  if(PO_INL[pg]){
+    var ns=host.querySelector('#pod-inl');
+    if(keep && ns){ ns.parentNode.replaceChild(keep, ns); if(kf){ try{ kf.el.focus(); if(kf.s!=null) kf.el.setSelectionRange(kf.s,kf.e); }catch(_){} } }
+    else poInlDraw();
+  }
   if(typeof rcSyncSticky==='function') rcSyncSticky(host);   /* §poDeck · same --rc-top / --rc-hd measuring as Re-confirm */
 }
 /* §poDeck · the topic on screen (kept while the date or the pier changes) */
-var PO_DECK_PG=['ir','kit','st','tw','rp'];
+var PO_DECK_PG=['ir','kit','st','tw','rp','lg','fn','rg'];
 var _poPg='ir';
+/* §poDeck2 · records topics → the function that draws them */
+var PO_INL={lg:'poLedgerOpen',fn:'poFineOpen',rg:'poItemsOpen'};
+var _poInlOn=0, _poInlFresh=0;
+function poInlDraw(){
+  var fn=PO_INL[_poPg], f=fn&&window[fn]; if(typeof f!=='function' || !document.getElementById('pod-inl')) return;
+  try{ f(); }catch(e){ try{ console.warn('[poDeck] '+fn+' · '+(e&&e.message)); }catch(_){} }
+  /* the history's summary boxes come from the server a moment later (ops/48 redraws only a dialog): draw once more, once per pier */
+  if(_poPg==='lg' && !_poInlLg[_poPier]){ _poInlLg[_poPier]=1; var pr=_poPier;
+    setTimeout(function(){ var sl=document.getElementById('pod-inl'); if(_poPg==='lg' && _poPier===pr && sl && !poInlBusy(sl)){ try{ window.poLedgerOpen(); }catch(_){} } }, 1600); }
+}
+var _poInlLg={};
+/* a field being typed in, or typed and not saved yet · such a page is carried over a redraw instead of being drawn again */
+function poInlBusy(slot){
+  if(!slot) return false;
+  var a=document.activeElement;
+  if(a && slot.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+  var f=slot.querySelectorAll('input,textarea');
+  for(var i=0;i<f.length;i++){ var t=String(f[i].type||'').toLowerCase();
+    if(t==='checkbox'||t==='radio'){ if(f[i].checked!==f[i].defaultChecked) return true; }
+    else if(f[i].value!==f[i].defaultValue) return true; }
+  return false;
+}
+function poDays7(){
+  /* sheets keyed per day, the 7 days up to the day on screen · from the pier's ledger (boats with an issue that day) */
+  var out=[], seen={}, d0=new Date(_poDate+'T12:00:00'); if(isNaN(d0)) return out;
+  for(var i=6;i>=0;i--){ var d=new Date(d0); d.setDate(d.getDate()-i); var k=poYMD(d); seen[k]={}; out.push({k:k,d:d,n:0}); }
+  (PIER_MOVES||[]).forEach(function(m){ if(!m || m.pier!==_poPier || m.type!=='issue' || !m.boatId) return; var o=seen[m.date]; if(o) o[m.boatId]=1; });
+  out.forEach(function(x){ x.n=Object.keys(seen[x.k]).length; x.closed=!!poDayClosed(x.k,_poPier); });
+  return out;
+}
 function poDeckGo(k){ if(PO_DECK_PG.indexOf(k)<0) return; _poPg=k; renderPierOffice(); try{ window.scrollTo(0,0); }catch(_){} }
+(function(){ Object.keys(PO_INL).forEach(function(k){ var n=PO_INL[k], f=window[n]; if(typeof f!=='function') return;
+  window[n]=function(){ if(_poPg===k && document.getElementById('pod-inl')){ _poInlOn++; try{ return f.apply(this,arguments); } finally{ _poInlOn--; } } return f.apply(this,arguments); }; }); })();
 function poDeckCSS(){
   var H='.po-host .pod', N='#000F4C', C='#00BCDF';
   return '.po-host:has(.pod){background:#F6F8FB;--rc-gap:#F6F8FB !important}.main:has(.view.active .po-host .pod){background:#F6F8FB}'
@@ -63851,6 +63902,46 @@ function poDeckCSS(){
   +H+' .po-card:has(table.po-bt){overflow-x:auto}'
   +H+' table.po-bt td:nth-child(2){max-width:0;min-width:120px}'   /* the route name is the column that gives way (ellipsis), never the buttons */
   +H+' table.po-bt td:nth-child(2) .po-pill{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}'
+  /* §poDeck2 · table heads: English, Thai under it */
+  +H+' table.po-t th small{display:block;font-size:9.5px;font-weight:500;letter-spacing:0;text-transform:none;color:#A3AABA;margin-top:1px}'
+  /* last 7 days */
+  +H+' .pod-days{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);padding:8px 12px;margin-bottom:16px;flex-wrap:wrap}'
+  +H+' .pod-days .lb{font-size:9.5px;font-weight:800;letter-spacing:.14em;color:#8A91A3;margin-right:8px;white-space:nowrap}'
+  +H+' .pod-days .lb small{display:block;font-size:10px;font-weight:500;letter-spacing:0;color:#A3AABA}'
+  +H+' .pod-days .nt{margin-left:auto;font-size:10.5px;color:#A3AABA;white-space:nowrap}'
+  +H+' .pod-day{display:inline-flex;align-items:center;gap:7px;border:1px solid #E3E8EF;background:#fff;border-radius:9px;padding:5px 10px;color:inherit}'
+  +H+' .pod-day:hover{border-color:#B8C4D6}'
+  +H+' .pod-day i{font-style:normal;font-size:10px;font-weight:700;color:#8A91A3;text-transform:uppercase;letter-spacing:.06em}'
+  +H+' .pod-day b{font-size:16px;font-weight:800;color:'+N+';font-variant-numeric:tabular-nums}'
+  +H+' .pod-day em{font-style:normal;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 8px;background:#DDF5E9;color:#0C6B47;white-space:nowrap}'
+  +H+' .pod-day.z em{background:#EEF1F6;color:#8A91A3;font-weight:600}'
+  +H+' .pod-day.on{border-color:'+N+';box-shadow:0 0 0 1px '+N+';background:#F3F6FB}'
+  /* stock: one table */
+  +H+' .pod-stw{overflow-x:auto}'
+  +H+' table.pod-st th.r{text-align:right}'
+  +H+' table.pod-st tr.pod-band td{background:#E8F8FC;padding:6px 12px;font-size:12px;font-weight:800;color:'+N+';border-bottom:1px solid #D5EEF5}'
+  +H+' table.pod-st tr.pod-band i{display:inline-block;width:9px;height:9px;border-radius:5px;margin-right:8px}'
+  +H+' table.pod-st tr.pod-band span{float:right;font-weight:500;font-size:11px;color:#5B6478}'
+  +H+' table.pod-st tr.pod-band span b{color:#0C8A5B;font-weight:800}'
+  +H+' table.pod-st tr.po-ir{display:table-row}'
+  +H+' table.pod-st tr.po-ir td{padding:6px 12px}'
+  +H+' table.pod-st td.nm .l{font-size:12.5px;font-weight:600;color:'+N+'}'
+  +H+' table.pod-st td.rd{text-align:right;white-space:nowrap}'
+  +H+' table.pod-st td.rd .v{display:inline-block;font:800 15px Inter,sans-serif;color:#0C8A5B;min-width:0;margin-right:9px;font-variant-numeric:tabular-nums;vertical-align:middle}'
+  +H+' table.pod-st td.rd .po-mb{display:inline-flex;vertical-align:middle;width:70px}'
+  +H+' table.pod-st td.q{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}'
+  +H+' table.pod-st td.q.z{color:#CDD3DE;font-weight:500}'
+  +H+' table.pod-st td.q .u{width:auto;font:500 11.5px Inter,sans-serif;color:#8A91A3}'
+  +H+' table.pod-st td.acc{text-align:right;white-space:nowrap;width:1%}'
+  +H+' table.pod-st td.acc .ac{display:inline-flex;min-width:0}'
+  +H+' table.pod-st .po-go{color:#8A91A3}'
+  /* records pages */
+  +H+' .pod-inl{overflow:visible}'
+  +H+' .pod-inl-h{padding:14px 18px 11px;border-bottom:2px solid '+N+';font-size:17px;font-weight:800;color:'+N+'}'
+  +H+' .pod-inl-b{padding:16px 18px}'
+  +H+' .pod-inl-f{padding:12px 18px;border-top:1px solid #E3E8EF;background:#FAFBFD;display:flex;gap:9px;justify-content:flex-end;align-items:center;flex-wrap:wrap;border-radius:0 0 12px 12px;position:sticky;bottom:0}'
+  +H+' .pod-inl-f button[onclick="poModalClose()"]{display:none}'
+  +H+' .pod-inl-f:not(:has(button:not([onclick="poModalClose()"]))){display:none}'
   +'@media(max-width:1560px){'+H+' .pod-list{width:236px}'+H+' table.po-t.po-bt th,'+H+' table.po-t.po-bt td{padding-left:8px;padding-right:8px}'
      +H+' .pod-n{padding:2px 16px}'+H+' .pod-n.hero b{font-size:36px}}'
   /* below 1500px the boat table needs the full width: the topic list becomes two rows of four on top */
@@ -64091,10 +64182,10 @@ function poBoatTable(boats, items, ro){
   boats.forEach(function(b){ PO_KORDER.forEach(function(k){ var o=_sums[b.bid][k]; if(o&&o.iss) _used[k]=1; }); });
   var KO=PO_KORDER.filter(function(k){ return _used[k] && _rpK.indexOf(k)<0; });
   if(!KO.length) KO=PO_KORDER.filter(function(k){ return _rpK.indexOf(k)<0 && (k==='fin'||k==='mask'||k==='towel'); });
-  var hd='<tr><th style="width:130px">เรือ</th><th>เส้นทาง</th><th style="width:44px;text-align:center">ลค</th>'
-    +'<th style="width:120px">พนักงานลงเรือ</th>'
-    +KO.map(function(k){ return '<th style="width:70px;text-align:center;white-space:normal;line-height:1.25">'+PO_KIND[k].t+'<br><span style="font-weight:400;text-transform:none">เบิก / คืน</span></th>'; }).join('')
-    +'<th style="width:96px">สถานะ</th><th style="width:1%"></th></tr>';
+  var hd='<tr><th style="width:130px">Boat<small>เรือ</small></th><th>Programme<small>เส้นทาง</small></th><th style="width:44px;text-align:center">Pax<small>ลค</small></th>'
+    +'<th style="width:120px">Staff on boat<small>พนักงานลงเรือ</small></th>'
+    +KO.map(function(k){ return '<th style="width:70px;text-align:center;white-space:normal;line-height:1.25">'+PO_KIND[k].t+'<small>เบิก / คืน</small></th>'; }).join('')
+    +'<th style="width:96px">Status<small>สถานะ</small></th><th style="width:1%"></th></tr>';
   var body=boats.map(function(b){
     var K=_sums[b.bid], st=poBoatStage(_poDate,b.bid,_poPier);
     var duty=poDuty(_poDate,b.bid);
@@ -64179,41 +64270,42 @@ function poStockTable(items, ro){
   // เรียงตามลำดับประเภทที่ผู้ใช้ตั้งไว้ · ประเภทที่ถูกลบไปแล้วไปต่อท้าย
   order.sort(function(a,b){ var ia=PO_KORDER.indexOf(a), ib=PO_KORDER.indexOf(b);
     return (ia<0?999:ia)-(ib<0?999:ib); });
-  var cards=order.map(function(k){
-    /* §poStockRev · กลับมาเป็นการ์ดต่อประเภทเหมือนเดิม
-       เคยลองกางเป็นตารางคอลัมน์คงที่แล้วแย่กว่า · การ์ดกินแนวนอนสามคอลัมน์
-       ท่าที่มีของ 18 รายการ 6 ประเภทจบในหน้าจอเดียว ไม่ต้องเลื่อนหาหัวข้อ */
+  /* §poDeck2 (2026-12-12) · owner saw the one-table mock and said "ทำเลย" · one table, a light band per kind, one column per bin.
+     (§poStockRev had gone back to cards; the row classes po-ir / l / v / u / ac are kept so the buttons and tips are the same ones.) */
+  var BK=PO_BUCKET.filter(function(x){ return x.k!=='ready' && x.k!=='gone'; });
+  var cell=function(v,c,tip){ if(!v) return '<td class="q z">&ndash;</td>';
+    var bad=(v<0); return '<td class="q"'+(bad?' title="'+poE(tip+' ติดลบ · เป็นไปไม่ได้ · ตรวจใบเบิก–คืนของวันที่แก้ยอดล่าสุด')+'"':'')+' style="color:'+(bad?'#C0271C':c)+'">'+v+'</td>'; };
+  var rows=order.map(function(k){
     var K=PO_KIND[k]||{t:k,u:'ชิ้น',c:'#9A9A93'}, list=by[k];
     var tot=0, rd=0;
     list.forEach(function(it){ var b0=poBal(it.id); tot+=b0.inhand; rd+=poReadyShown(it,b0); });   /* §poRecv · ยอดรวม = ของที่มีจริงตามบัญชี */
-    return '<div class="po-kc"><div class="po-kh"><span class="dot" style="background:'+K.c+'"></span>'
-      +'<b>'+poE(K.t)+'</b><span class="sum">พร้อมใช้ <em>'+rd+'</em> / '+tot+' '+poE(K.u)+'</span></div>'
+    return '<tr class="pod-band"><td colspan="'+(BK.length+4)+'"><i style="background:'+K.c+'"></i>'+poE(K.t)
+        +'<span>พร้อมใช้ <b>'+rd+'</b> / '+tot+' '+poE(K.u)+' · '+list.length+' รายการ</span></td></tr>'
       + list.map(function(it){
           var b=poBal(it.id);
           var tip=it.label+' · มีอยู่ '+b.inhand+' '+K.u+' (ตั้งต้น '+poNum(it.total)+' · รับเข้า/นับ/หาย ตามประวัติ)'+(b.gone?(' · หาย/ตัดทิ้งสะสม '+b.gone):'');
-          /* §poNoNeg · พร้อมใช้เกินทะเบียนแปลว่ามีของคืนกลับมามากกว่าที่เบิกออกไป · ไม่ใช่ของที่มีจริง */
-          /* §poRecv · บัญชีพร้อมใช้ติดลบ = เบิกออกมากกว่าที่มี · ต้องนับสต็อก */
+          /* §poNoNeg · §poRecv · บัญชีพร้อมใช้ติดลบ = เบิกออกมากกว่าที่มี · ต้องนับสต็อก */
           var vOver=(b.ready<0);
           if(vOver) tip+=' · บัญชีพร้อมใช้ติดลบ '+b.ready+' — เบิกออกไปมากกว่าที่มีในบัญชี · กด "นับ" เพื่อตั้งยอดตามของจริง';
-          return '<div class="po-ir">'
-            +'<span class="lw"><b class="l" title="'+poE(tip)+'">'+poE(it.label)+'</b>'
-              +'<span class="po-chs">'+poStockChips(b)+'</span></span>'
-            +'<span class="rw">'
-            +poStockBar(b,'po-mb')
-            +'<span class="v"'+(vOver?' style="color:#C0271C" title="'+poE(tip)+'"':'')+'>'+poReadyShown(it,b)+'</span>'
-            +'<span class="u" title="ของที่ท่ามีอยู่ตอนนี้ตามบัญชี · ไม่รวมที่หาย/ตัดทิ้ง">/'+b.inhand+' '+poE(K.u)+'</span>'
-            +'<span class="ac">'
+          return '<tr class="po-ir">'
+            +'<td class="nm"><b class="l" title="'+poE(tip)+'">'+poE(it.label)+'</b></td>'
+            +'<td class="rd"><span class="v"'+(vOver?' style="color:#C0271C" title="'+poE(tip)+'"':'')+'>'+poReadyShown(it,b)+'</span>'+poStockBar(b,'po-mb')+'</td>'
+            +'<td class="q tt"><span class="u" title="ของที่ท่ามีอยู่ตอนนี้ตามบัญชี · ไม่รวมที่หาย/ตัดทิ้ง">/'+b.inhand+' '+poE(K.u)+'</span></td>'
+            + BK.map(function(x){ return cell(b[x.k], x.c, x.t); }).join('')
+            +'<td class="acc"><span class="ac">'
               +(b.repair>0?'<button class="po-go" onclick="poFixOpen(\''+it.id+'\')" title="ซ่อมเสร็จ"'+(ro?' disabled':'')+'>ซ่อม&#10003;</button>':'')
               /* §poShip · ปุ่มอยู่ติดกับปรับยอด เพราะเดิมคนใช้ปรับยอดแทนอันนี้ */
-              +'<button class="po-go" onclick="poShipOpen(\''+it.id+'\')" title="ลงประจำเรือ · หักจากพร้อมใช้ แต่ไม่ต้องตามคืน"'+(ro?' disabled':'')+'>ประจำเรือ'+(b.onship>0?('<b style="margin-left:4px">'+b.onship+'</b>'):'')+'</button>'
+              +'<button class="po-go" onclick="poShipOpen(\''+it.id+'\')" title="ลงประจำเรือ · หักจากพร้อมใช้ แต่ไม่ต้องตามคืน"'+(ro?' disabled':'')+'>ประจำเรือ</button>'
               /* §poRecv · ปรับยอดแยกเป็นสองปุ่มตามขั้นตอนจริง · รับของเข้า กับ นับสต็อก */
               +'<button class="po-go" onclick="poRecvOpen(\''+it.id+'\')" title="รับของเข้า · ซื้อใหม่ / โอนจากท่าอื่น / ได้คืนของที่แจ้งหาย"'+(ro?' disabled':'')+'>รับเข้า</button>'
               +'<button class="po-go" onclick="poCountOpen(\''+it.id+'\')" title="นับสต็อก · ใส่จำนวนที่นับได้จริง ระบบคิดส่วนต่างให้"'+(ro?' disabled':'')+'>นับ</button>'
               +((b.ready>0)?('<button class="po-go" onclick="poXferOpen(\''+it.id+'\')" title="โยกไปท่าอื่น"'+(ro?' disabled':'')+'>โยก</button>'):'')   /* §poXfer */
-            +'</span></span></div>'; }).join('')
-      +'</div>';
+            +'</span></td></tr>'; }).join('');
   }).join('');
-  return tools+'<div class="po-kg">'+cards+'</div>';
+  var EN={onboat:'With boats',onship:'On-boat kits',dirty:'To wash',laundry:'At laundry',repair:'In repair'};
+  return tools+'<div class="pod-stw"><table class="po-t pod-st"><thead><tr><th>Item<small>รายการ</small></th><th class="r">Ready<small>พร้อมใช้</small></th><th class="r">In hand<small>มีอยู่จริง</small></th>'
+    + BK.map(function(x){ return '<th class="r">'+(EN[x.k]||poE(x.t))+'<small>'+poE(x.t)+'</small></th>'; }).join('')
+    +'<th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 
 function poLaundryBlock(ro){
@@ -64286,6 +64378,10 @@ function poLaundryBlock(ro){
 }
 
 function poModal(title, bodyHtml, footHtml, w){
+  /* §poDeck2 · Movement history / Lost & fines / Item register are topics of the left list: while one of them is on screen,
+     its own "open" function draws here instead of over the page (same body, same handlers). */
+  var slot=_poInlOn?document.getElementById('pod-inl'):null;
+  if(slot){ slot.innerHTML='<div class="pod-inl-h">'+title+'</div><div class="pod-inl-b">'+bodyHtml+'</div>'+(footHtml?('<div class="pod-inl-f">'+footHtml+'</div>'):''); return; }
   poModalClose();
   var d=document.createElement('div'); d.id='po-modal';
   d.style.cssText='position:fixed;inset:0;z-index:99997;background:rgba(0,15,76,.38);display:flex;align-items:center;justify-content:center;font-family:Inter,"IBM Plex Sans Thai","DM Sans","Noto Sans Thai",sans-serif';   /* §poDeck */
@@ -64300,7 +64396,7 @@ function poModal(title, bodyHtml, footHtml, w){
   d.addEventListener('click', function(ev){ if(ev.target===d) poModalClose(); });
   document.body.appendChild(d);
 }
-function poModalClose(){ var m=document.getElementById('po-modal'); if(m) m.remove(); }
+function poModalClose(){ var m=document.getElementById('po-modal'); if(m) m.remove(); _poInlFresh=1; }   /* §poDeck2 · a save closes its dialog: the topic page is drawn fresh next time */
 function poBtn(label,fn,pri){ return '<button onclick="'+fn+'" style="border:1px solid '+(pri?'#000F4C':'#DFE3E9')+';background:'+(pri?'#000F4C':'#fff')+';color:'+(pri?'#fff':'#000F4C')+';border-radius:9px;padding:8px 16px;font:700 12.5px inherit;cursor:pointer;font-family:inherit">'+label+'</button>'; }
 function poRowCss(){ return 'display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #F0F0EC'; }
 function poIn(id,val,ph,w){ return '<input id="'+id+'" value="'+(val==null?'':poE(val))+'" placeholder="'+(ph||'')+'" style="border:1px solid #D8D4CA;border-radius:8px;padding:6px 9px;font:600 12.5px inherit;width:'+(w||70)+'px;font-family:inherit">'; }
