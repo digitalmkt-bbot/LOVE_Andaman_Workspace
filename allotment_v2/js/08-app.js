@@ -56052,7 +56052,7 @@ function laToastMid(){
     wrap = document.createElement('div'); wrap.id='la-savetoast-mid';
     wrap.style.cssText='position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:100001;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;max-width:calc(100vw - 28px);max-height:calc(100dvh - 40px);overflow:hidden';
     document.body.appendChild(wrap);
-    if(!document.getElementById('la-savetoast-mid-css')){ const st=document.createElement('style'); st.id='la-savetoast-mid-css'; st.textContent='#la-savetoast-mid>.la-st{width:344px;max-width:100%;box-sizing:border-box;flex-shrink:0}@media print{#la-savetoast-mid{display:none!important}}'; document.head.appendChild(st); }
+    if(!document.getElementById('la-savetoast-mid-css')){ const st=document.createElement('style'); st.id='la-savetoast-mid-css'; st.textContent='#la-savetoast-mid>.la-st{max-width:min(760px,100%);box-sizing:border-box;flex-shrink:0}@media(max-width:600px){#la-savetoast-mid>.la-st{flex-wrap:wrap;row-gap:2px}}@media print{#la-savetoast-mid{display:none!important}}'; document.head.appendChild(st); }
   }
   return wrap;
 }
@@ -56086,20 +56086,19 @@ function laSaveToast(o){
     const dur = o.dur || 4000;
     const el = document.createElement('div'); el.className='la-st';
     if(tid) el.setAttribute('data-toast-id', tid);
-    el.style.cssText='position:relative;overflow:hidden;min-width:272px;max-width:344px;background:#fff;border:1px solid #DCE3EC;border-radius:12px;box-shadow:0 12px 32px rgba(0,15,76,.16);padding:10px 12px 12px;font-family:Inter,"DM Sans",system-ui,sans-serif';
+    /* §toastBar (2026-12-12) · owner, pointing at the slim Pending approval notice: "แบบนี้ไหม" · every save card is that one-line bar:
+       ring, title in the status colour, id in navy, status + detail in grey; a long text wraps inside the bar instead of growing a card. */
+    el.style.cssText='position:relative;overflow:hidden;box-sizing:border-box;display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #DCE3EC;border-radius:12px;box-shadow:0 12px 32px rgba(0,15,76,.16);padding:9px 12px 11px 12px;font-family:Inter,"DM Sans",system-ui,sans-serif;color:#000F4C';
     const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const ttl=String(o.title||'บันทึกแล้ว'), longT=ttl.length>34;
+    const rest=[o.status?'<b style="font-weight:800;font-size:10px;letter-spacing:.12em;color:'+C.pill+'">'+esc(o.status)+'</b>':'', o.sub?esc(o.sub):''].filter(Boolean).join(' &middot; ');
     el.innerHTML =
-      '<div style="display:flex;gap:10px;align-items:flex-start">'
-      + '<div style="flex:none;width:24px;height:24px;border-radius:50%;box-sizing:border-box;border:1.5px solid '+C.ac+';background:'+C.ibg+';color:'+C.ac+';display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;margin-top:1px">'+C.ic+'</div>'
-      + '<div style="flex:1;min-width:0">'
-      +   '<div style="font-size:13px;font-weight:800;color:#000F4C;line-height:1.3">'+esc(o.title||'บันทึกแล้ว')+'</div>'
-      +   (o.id?'<div style="font-size:12.5px;font-weight:700;letter-spacing:.01em;color:#000F4C;margin-top:2px;word-break:break-all">'+esc(o.id)+'</div>':'')
-      +   (o.status?'<span style="display:inline-block;margin-top:5px;font-size:9.5px;font-weight:800;letter-spacing:.12em;color:'+C.pill+';background:'+C.pbg+';border:1px solid '+C.pill+';border-radius:20px;padding:1px 8px">'+esc(o.status)+'</span>':'')
-      +   (o.sub?'<div style="font-size:11.5px;color:#475569;margin-top:5px;line-height:1.4">'+esc(o.sub)+'</div>':'')
-      + '</div>'
-      + '<button aria-label="close" style="flex:none;border:0;background:transparent;color:#94A3B8;font-size:17px;line-height:1;cursor:pointer;padding:0 2px">×</button>'
-      + '</div>'
-      + '<div style="position:absolute;left:0;bottom:0;height:3px;width:100%;background:'+C.ac+';opacity:1;transform-origin:left;animation:laStBar '+dur+'ms linear forwards"></div>';
+        '<div style="flex:none;width:24px;height:24px;border-radius:50%;box-sizing:border-box;border:1.5px solid '+C.ac+';color:'+C.ac+';display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800">'+C.ic+'</div>'
+      + '<div style="flex:0 1 auto;min-width:0;font-size:11.5px;font-weight:800;letter-spacing:'+(/[\u0E00-\u0E7F]/.test(ttl)?'0':'.1em')+';text-transform:uppercase;color:'+C.ac+';line-height:1.35;'+(longT?'max-width:300px':'white-space:nowrap')+'">'+esc(ttl)+'</div>'
+      + (o.id?'<div style="flex:none;font-size:14px;font-weight:800;letter-spacing:.01em;color:#000F4C;white-space:nowrap">'+esc(o.id)+'</div>':'')
+      + (rest?'<div style="flex:0 1 auto;min-width:0;font-size:12.5px;color:#475569;line-height:1.35;max-width:320px">'+rest+'</div>':'')
+      + '<button aria-label="close" style="flex:none;border:0;background:transparent;color:#94A3B8;font-size:17px;line-height:1;cursor:pointer;padding:0 2px;margin-left:2px">×</button>'
+      + '<div style="position:absolute;left:0;bottom:0;height:3px;width:100%;background:'+C.ac+';transform-origin:left;animation:laStBar '+dur+'ms linear forwards"></div>';
     wrap.appendChild(el);
     let h;
     const kill=()=>{ el.style.transition='opacity .2s,transform .2s'; el.style.opacity='0'; el.style.transform='translateY(10px)'; setTimeout(()=>el.remove(),220); };
