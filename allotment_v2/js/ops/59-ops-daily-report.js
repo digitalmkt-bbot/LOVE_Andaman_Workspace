@@ -731,6 +731,8 @@
     var boatsFor = function(ds){ return day(ds).then(function(d){ return hasOps(d, 'boats') ? null : boatsRaw(ds); }); };
     if(tab === 'ov' || tab === 'bt' || tab === 'pg' || (tab === 'vn' && window.drDeck)) need.boats = boatsFor(date);   // §drDeck · pg needs seats, vn groups vans by boat
     if(tab === 'tr') need.trend = trend(date, mode);
+    /* §drCharter · which boat is a whole-boat charter that day (deployments[].chartered); the report's own boat rows do not say */
+    if(window.drDeck && (tab === 'ov' || tab === 'bt' || tab === 'pg')) need.dep = once('dep|' + date, function(){ return O.get('/operations/deployments', { from: date, to: date }).then(function(r){ return (r && r.deployments) || []; }, function(){ return []; }); });
     if(tab === 'vn') need.vj = vanJobs(date);                 // the day's driver per van
     if(tab === 'ov') need.vj = day(date).then(function(d){ return hasOps(d, 'vans') ? null : vanJobs(date); });
     if(tab === 'px') need.roster = roster(date);
