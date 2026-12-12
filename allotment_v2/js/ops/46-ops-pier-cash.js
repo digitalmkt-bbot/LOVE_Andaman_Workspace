@@ -13,6 +13,13 @@
   function refresh(){ try{ window._PC_ARR=null; if(typeof window.pcSync==='function') window.pcSync(); }catch(_){} }
   /* §pcKeepType · a server answer redraws in place: pcKeep keeps the page's scroll (legacy's own redraw jumped) */
   function redraw(){ try{ if(typeof window.pcKeep==='function') window.pcKeep(); else L.renderPierCash(window._pcPier); }catch(_){} }
+  /* §pcCalm · a read that lands (day, month, boats of the day) draws once, after typing, and not at all when nothing on screen changed */
+  function landed(){ try{ if(typeof window.pcKeepSoon==='function') window.pcKeepSoon(); else redraw(); }catch(_){} }
+  /* §pcCalm · a write drops the month's carry-forward ledger: the old one stays on screen (monthOld) until the new one lands,
+     instead of the browser's own reconstruction showing for a moment (the month list and the balances jumped) */
+  var monthOld={};
+  function dropMonth(k){ if(cache.month[k]) monthOld[k]=cache.month[k]; delete cache.month[k]; }
+  function monthOf(k){ return cache.month[k]||monthOld[k]; }
   function put(a, match, add){ for(var i=a.length-1;i>=0;i--) if(match(a[i])) a.splice(i,1); (add||[]).forEach(function(x){ a.push(x); }); }
   function legacyRow(r){ return {id:r.id,vb:r.van_bill||null,pier:r.pier,date:r.date,kind:r.kind,txt:r.description||'',amt:+r.amount||0,at:r.time||'',by:r.created_by||'',ts:r.created_at||'',src:({longtail:'lt',park:'pk',dock:'dock'})[r.source]||'',bid:r.boat_id||'',claim:(r.claim&&r.claim.id)||'',srvRefund:r.refund===undefined?undefined:!!r.refund,srvBal:(typeof r.balance==='number')?r.balance:undefined}; }   /* srvBal: the balance after the row (w5c, pcRunBal) */   /* claim: the claim the line is in (pcClmOn) · srvRefund: the server matched it as a refund (money back from the office) */
   /* pcIsRefund: the server says which in-rows are refunds (isRefund in pier-cash-claims.ts); the browser regex is only the answer for a row the server has not sent yet */
@@ -48,18 +55,22 @@
       O.get('/v1/pier-cash/'+enc(p)+'/months/'+enc(ym)+'/longtail',{date:d}).then(function(j){applySheet('longtail',j);}),
       O.get('/v1/pier-cash/'+enc(p)+'/months/'+enc(ym)+'/park',{date:d}).then(function(j){applySheet('park',j);}),
       O.get('/v1/pier-cash/settings').then(function(j){ cache.settings=j||{}; })
-    ]).then(function(){ delete loading[k]; redraw(); },function(e){ delete loading[k]; fail('Petty cash did not load',e); }); return loading[k];
+    ]).then(function(){ delete loading[k]; landed(); },function(e){ delete loading[k]; fail('Petty cash did not load',e); }); return loading[k];
   }
   function loadMonth(p,ym,tab){
     var k='month|'+p+'|'+ym+'|'+tab; if(cache.sheet[k]) return Promise.resolve(cache.sheet[k]); if(loading[k]) return loading[k];
-    var have=cache.month[p+'|'+ym], base=have?Promise.resolve(have):O.get('/v1/pier-cash/'+enc(p)+'/months/'+enc(ym)).then(function(j){ cache.month[p+'|'+ym]=j; return j; });
-    loading[k]=base.then(function(){ return tab===1?O.get('/v1/pier-cash/'+enc(p)+'/months/'+enc(ym)+'/longtail'):tab===2?O.get('/v1/pier-cash/'+enc(p)+'/months/'+enc(ym)+'/park'):null; }).then(function(j){ if(j) applySheet(tab===1?'longtail':'park',j); cache.sheet[k]=j||true; delete loading[k]; redraw(); },function(e){ delete loading[k]; fail('Petty cash month did not load',e); }); return loading[k];
+    var have=cache.month[p+'|'+ym], base=have?Promise.resolve(have):O.get('/v1/pier-cash/'+enc(p)+'/months/'+enc(ym)).then(function(j){ cache.month[p+'|'+ym]=j; delete monthOld[p+'|'+ym]; return j; });
+    loading[k]=base.then(function(){ return tab===1?O.get('/v1/pier-cash/'+enc(p)+'/months/'+enc(ym)+'/longtail'):tab===2?O.get('/v1/pier-cash/'+enc(p)+'/months/'+enc(ym)+'/park'):null; }).then(function(j){ if(j) applySheet(tab===1?'longtail':'park',j); cache.sheet[k]=j||true; delete loading[k]; landed(); },function(e){ delete loading[k]; fail('Petty cash month did not load',e); }); return loading[k];
   }
   window.renderPierCash=function(){ var r=L.renderPierCash.apply(this,arguments); if(on()){ var p=window._pcPier,d=window._pcDate,ym=window._pcYM; if(p&&d) loadCurrent(p,d); if(p&&ym) loadMonth(p,ym,window._pcTab); } return r; };
   // Month rows use the server's carry-forward ledger rather than browser reconstruction.
-  window.pcMonthDays=function(p,ym){ if(!on()) return L.pcMonthDays.apply(this,arguments); var m=cache.month[p+'|'+ym]; return m?(m.days||[]).map(function(x){return x.date;}):L.pcMonthDays.apply(this,arguments); };
-  window.pcOpening=function(p,d){ if(!on()) return L.pcOpening.apply(this,arguments); var m=cache.month[p+'|'+d.slice(0,7)], x=m&&(m.days||[]).filter(function(v){return v.date===d;})[0], q=cache.day[key(p,d)]; return x?x.opening:(q?q.opening:L.pcOpening.apply(this,arguments)); };
-  window.pcTotals=function(p,d){ if(!on()) return L.pcTotals.apply(this,arguments); var m=cache.month[p+'|'+d.slice(0,7)], x=m&&(m.days||[]).filter(function(v){return v.date===d;})[0], q=cache.day[key(p,d)], v=x||q; if(!v) return L.pcTotals.apply(this,arguments); return {in:v.in,out:v.out,other:v.out,net:v.net,lt:v.reference.longtail,pk:v.reference.park,dock:v.reference.dock,ref:v.reference.total,pulled:v.pulled}; };
+  window.pcMonthDays=function(p,ym){ if(!on()) return L.pcMonthDays.apply(this,arguments); var m=monthOf(p+'|'+ym); return m?(m.days||[]).map(function(x){return x.date;}):L.pcMonthDays.apply(this,arguments); };
+  window.pcOpening=function(p,d){ if(!on()) return L.pcOpening.apply(this,arguments); var mk=p+'|'+d.slice(0,7), m=cache.month[mk], x=m&&(m.days||[]).filter(function(v){return v.date===d;})[0], q=cache.day[key(p,d)];
+    if(!x&&!q){ var mo=monthOld[mk]; x=mo&&(mo.days||[]).filter(function(v){return v.date===d;})[0]; }   // §pcCalm: the day just read beats the old month
+    return x?x.opening:(q?q.opening:L.pcOpening.apply(this,arguments)); };
+  window.pcTotals=function(p,d){ if(!on()) return L.pcTotals.apply(this,arguments); var mk=p+'|'+d.slice(0,7), m=cache.month[mk], x=m&&(m.days||[]).filter(function(v){return v.date===d;})[0], q=cache.day[key(p,d)];
+    if(!x&&!q){ var mo=monthOld[mk]; x=mo&&(mo.days||[]).filter(function(v){return v.date===d;})[0]; }   // §pcCalm
+    var v=x||q; if(!v) return L.pcTotals.apply(this,arguments); return {in:v.in,out:v.out,other:v.out,net:v.net,lt:v.reference.longtail,pk:v.reference.park,dock:v.reference.dock,ref:v.reference.total,pulled:v.pulled}; };
   // The sheets' boats and dates are the server's (sheetBoats / sheetDates: deployed boats by Program Config order). Legacy lists only boats
   // with a program that day, so cell-only boats (no route_id) are left out; until the sheet has been read the legacy helpers answer.
   function sheetDay(p,d){ var ym=d.slice(0,7), hit=null; Object.keys(cache.sheet).forEach(function(k){ var j=cache.sheet[k]; if(!hit&&j&&j!==true&&j.pier===p&&j.month===ym&&(k.indexOf('longtail|')===0||k.indexOf('park|')===0)){ var day=(j.days||[]).filter(function(x){ return x.date===d; })[0]; if(day) hit=day; } }); return hit; }
@@ -80,7 +91,7 @@
   if(typeof statLTLegacy==='function') window.pc2StatLT=function(pier,ds){
     /* only the day on screen asks the server: the month list calls this for every day, and each answer reads that day's bookings */
     var DB=on()&&O.pier&&O.pier.dayBoats; if(!DB||!pier||ds!==window._pcDate) return statLTLegacy.apply(this,arguments);
-    DB.want(pier,ds,function(){ redraw(); });
+    DB.want(pier,ds,landed);
     var BS=window.pcBoats(ds,pier), D=(window.pcDay&&window.pcDay(pier,ds,false))||{lt:{}}, o={n:BS.length,need:0,miss:0,missNames:[]}, any=false;
     BS.forEach(function(B){
       var sb=DB.boat(pier,ds,B.bid), bk=sb&&sb.booked, C=(D.lt||{})[B.bid]||{};
@@ -95,7 +106,7 @@
   var statPKLegacy=window.pc2StatPK;
   if(typeof statPKLegacy==='function') window.pc2StatPK=function(pier,ds){
     var DB=on()&&O.pier&&O.pier.dayBoats; if(!DB||!pier||ds!==window._pcDate) return statPKLegacy.apply(this,arguments);
-    DB.want(pier,ds,function(){ redraw(); });
+    DB.want(pier,ds,landed);
     var BS=window.pcBoats(ds,pier), D=(window.pcDay&&window.pcDay(pier,ds,false))||{pk:{}}, o={n:BS.length,miss:0,missNames:[],diff:0,keyed:0,pax:0}, any=false;
     BS.forEach(function(B){
       var sb=DB.boat(pier,ds,B.bid), bk=sb&&sb.booked;
@@ -140,7 +151,7 @@
   var paxLegacy=window.pcPax;
   if(typeof paxLegacy==='function') window.pcPax=function(date,bid,pier){
     var DB=on()&&O.pier&&O.pier.dayBoats, p=pier||window._pcPier; if(!DB||!p||!date) return paxLegacy.apply(this,arguments);
-    if(date===window._pcDate) DB.want(p,date,function(){ redraw(); });
+    if(date===window._pcDate) DB.want(p,date,landed);
     var sb=DB.boat(p,date,bid), bk=sb&&sb.booked, pf=(bk&&bk.park_fee)||{}, X=null;
     if(bk&&bk.nationality&&bk.nationality_real){
       X=srvCount(bk.nationality,pf.expected_price); X.n=srvCount(bk.nationality_real,pf.expected_real!==undefined?pf.expected_real:pf.expected);
@@ -199,7 +210,7 @@
     return o;
   };
   function current(){ return {p:window._pcPier,d:window._pcDate}; }
-  function accepted(j){ var d=(j&&j.day)||j; if(d&&d.pier&&d.date){ delete cache.month[d.pier+'|'+d.date.slice(0,7)]; Object.keys(cache.sheet).forEach(function(k){ if(k.indexOf('|'+d.pier+'|'+d.date.slice(0,7)+'|')>=0) delete cache.sheet[k]; }); } if(j&&j.day) applyDay(j.day); else if(j) applyDay(j); O.wrote('pier'); redraw(); }
+  function accepted(j){ var d=(j&&j.day)||j; if(d&&d.pier&&d.date){ dropMonth(d.pier+'|'+d.date.slice(0,7)); Object.keys(cache.sheet).forEach(function(k){ if(k.indexOf('|'+d.pier+'|'+d.date.slice(0,7)+'|')>=0) delete cache.sheet[k]; }); } if(j&&j.day) applyDay(j.day); else if(j) applyDay(j); O.wrote('pier'); redraw(); }
   window.pcRowSave=function(kind){
     if(!on()) return L.pcRowSave.apply(this,arguments); if(typeof window.pcGuard==='function'&&!window.pcGuard()) return;
     var t=document.getElementById('pc-r-txt'),a=document.getElementById('pc-r-amt'),h=document.getElementById('pc-r-at'), amount=String(a&&a.value||'').trim();
@@ -211,7 +222,7 @@
     return O.queue(function(){ return call('DELETE','/v1/pier-cash/rows/'+enc(id)); }).then(accepted,function(e){ fail('Petty cash row not deleted',e); redraw(); });
   };
   window.pcPull=function(d){ if(!on()) return L.pcPull.apply(this,arguments); var p=window._pcPier; return O.queue(function(){ return call('POST',dayPath(p,d)+'/pull',{}); }).then(accepted,function(e){ fail('Petty cash totals not pulled',e); redraw(); }); };
-  function patchSheet(kind,ds,bid,body){ var p=window._pcPier; return O.queue(function(){ return call('PATCH',dayPath(p,ds)+'/'+kind+'/'+enc(bid),body); }).then(function(){ delete cache.month[p+'|'+ds.slice(0,7)]; Object.keys(cache.sheet).forEach(function(k){ if(k.indexOf('|'+p+'|'+ds.slice(0,7)+'|')>=0) delete cache.sheet[k]; }); return loadCurrent(p,ds,true).then(function(){ O.wrote('pier'); return true; }); },function(e){ fail('Petty cash sheet not saved',e); return loadCurrent(p,ds,true).then(function(){ return false; }); }); }
+  function patchSheet(kind,ds,bid,body){ var p=window._pcPier; return O.queue(function(){ return call('PATCH',dayPath(p,ds)+'/'+kind+'/'+enc(bid),body); }).then(function(){ dropMonth(p+'|'+ds.slice(0,7)); Object.keys(cache.sheet).forEach(function(k){ if(k.indexOf('|'+p+'|'+ds.slice(0,7)+'|')>=0) delete cache.sheet[k]; }); return loadCurrent(p,ds,true).then(function(){ O.wrote('pier'); return true; }); },function(e){ fail('Petty cash sheet not saved',e); return loadCurrent(p,ds,true).then(function(){ return false; }); }); }
   window.pcSetLT=function(ds,bid,fld,val){ if(!on()) return L.pcSetLT.apply(this,arguments); var b={}; b[{nj:'join_boats',nc:'charter_boats',amt:'amount'}[fld]||fld]=val===''?null:+val||0; return patchSheet('longtail',ds,bid,b); };
   window.pcSetLTNote=function(ds,bid,val){ if(!on()) return L.pcSetLTNote.apply(this,arguments); return patchSheet('longtail',ds,bid,{note:String(val||'').trim()||null}); };
   window.pcSetPK=function(ds,bid,fld,val){ if(!on()) return L.pcSetPK.apply(this,arguments); var b={}; b[fld==='amt'?'amount':fld]=val===''?null:+val||0; return patchSheet('park',ds,bid,b); };

@@ -29,9 +29,11 @@
   function on(){ return !!(O.enabled && O.enabled()); }
 
   /* payee: row id -> {id, name} (the payee of a claimed line, from the claim's lines) · rcpt: claim id -> {with_payee, lines} (99-ops-pc-payees.js reads both) */
-  var st = { months: {}, pendM: {}, failM: {}, lines: {}, refund: {}, pendR: {}, failR: {}, epoch: 0, payee: {}, rcpt: {} };
+  var st = { months: {}, pendM: {}, failM: {}, lines: {}, refund: {}, refundOld: {}, pendR: {}, failR: {}, epoch: 0, payee: {}, rcpt: {} };
   function arr(){ return typeof window.pcClmArr === 'function' ? window.pcClmArr() : []; }
   function keep(){ try{ if(typeof window.pcKeep === 'function') window.pcKeep(); else if(typeof window.renderPierCash === 'function') window.renderPierCash(window._pcPier); }catch(_){} }
+  /* §pcCalm · a read that lands draws once, after typing, and not at all when the page comes out the same */
+  function landed(){ try{ if(typeof window.pcKeepSoon === 'function') window.pcKeepSoon(); else keep(); }catch(_){} }
   function guard(){ return !(typeof window.pcGuard === 'function') || window.pcGuard(); }
   function getClaim(id){ return typeof window.pcClmGet === 'function' ? window.pcClmGet(id) : null; }
   function mapClaim(c){ return { id: c.id, pier: c.pier, date: c.date, name: c.name || '', by: c.created_by || '', ts: c.created_at || '' }; }
@@ -67,7 +69,7 @@
     var p = window._pcPier; if(!p) return;
     var k = p;
     if(st.months[k] || st.pendM[k] || st.failM[k]) return;
-    loadClaims(p).then(function(ok){ if(ok) keep(); });
+    loadClaims(p).then(function(ok){ if(ok) landed(); });
   }
   window.renderPierCash = function(){
     var r = L.renderPierCash.apply(this, arguments);
@@ -76,10 +78,13 @@
   };
   // every cash write (row, pull, claim) can change a claim's amount or status and every refund match
   O.onWrite(function(){
+    /* §pcCalm · the refund match on screen stays until the new one lands (it showed empty in between: the
+       "ค้างรับคืน" card and the refund lines blinked on every write anywhere in the system) */
+    Object.keys(st.refund).forEach(function(k){ st.refundOld[k] = st.refund[k]; });
     st.epoch++; st.months = {}; st.refund = {}; st.failM = {}; st.failR = {};
     if(on() && /^pop-/.test(O.activeView() || '') && window._pcPier && window._pcYM){
       var p = window._pcPier;
-      loadClaims(p).then(function(ok){ if(ok) keep(); });
+      loadClaims(p).then(function(ok){ if(ok) landed(); });
     }
   });
 
@@ -190,13 +195,13 @@
       O.get('/v1/pier-cash/' + enc(pier) + '/refund-match', upto ? { as_of: upto } : undefined).then(function(a){
         delete st.pendR[k];
         if(my !== st.epoch) return;
-        st.refund[k] = build(a || {}); keep();
+        st.refund[k] = build(a || {}); delete st.refundOld[k]; landed();
       }, function(e){
         delete st.pendR[k]; st.failR[k] = true;
         O.fail('Refund matching did not load', e);
       });
     }
-    return emptyMatch();      // until the server answers; never the browser's partial calculation
+    return st.refundOld[k] || emptyMatch();      // until the server answers: the last answer (§pcCalm), never the browser's partial calculation
   };
 
   /* §pcPrintWait (2026-11-28) · the claim prints read the refund status from pcRefundMatch, which answers empty until the

@@ -16224,10 +16224,48 @@ function pcPickDay(v){ if(v){ _pcDate=v; _pcYM=v.slice(0,7); } pcKeep(); }
 function pcKeep(){
   var w=document.querySelector('#pc-host-'+_pcPier+' .pc-gw');
   var x=w?w.scrollLeft:0, y=w?w.scrollTop:0, sy=window.scrollY;
+  var inner=pcScrollSnap();   /* §pcCalm · กล่องเลื่อนอื่นในหน้า (ทั้งเดือนด้านขวา ฯลฯ) ก็ต้องอยู่ที่เดิม */
   renderPierCash(_pcPier);
   var w2=document.querySelector('#pc-host-'+_pcPier+' .pc-gw');
   if(w2){ w2.scrollLeft=x; w2.scrollTop=y; }
-  try{ window.scrollTo(0,sy); }catch(_){}
+  pcScrollBack(inner);
+  try{ if(window.scrollY!==sy) window.scrollTo(0,sy); }catch(_){}
+}
+/* ══ §pcCalm (2026-12-12) · owner: "เหมือนชอบมีเอกสารเคลื่อนๆ เมื่อมีอะไรอัพเดท หรือกระพริบ" (เงินสดย่อย หน้าหลัก)
+   ทุกครั้งที่ใครก็ได้ในระบบบันทึกอะไร (ใบจอง, lk_service ซิงก์) หน้านี้โหลดตั้งเบิก / เงินคืน / เรือของวันใหม่
+   แล้ววาดทั้งหน้าใหม่ 2-3 รอบติดกัน · ระหว่างรอ เงินคืนว่าง (การ์ดค้างรับคืน + แถวเงินคืน) แล้วค่อยกลับมา = กระพริบ/ขยับ
+   ชุดนี้: (1) ของเดิมอยู่บนจอจนของใหม่มาถึง (46 / 54) · (2) การวาดที่มาจาก "ข้อมูลโหลดเสร็จ" รวบเป็นรอบเดียว
+   รอคนพิมพ์เสร็จก่อน และถ้าหน้าตาออกมาเหมือนเดิมทุกตัวอักษร ไม่แตะจอเลย (pcKeepQuiet) · การกดของผู้ใช้วาดใหม่ทุกครั้งเหมือนเดิม */
+var _pcQuiet=false;
+function pcKeepQuiet(){ _pcQuiet=true; try{ pcKeep(); } finally { _pcQuiet=false; } }
+/* ขอวาดเงียบ ๆ จากตัวโหลด · หลายคำขอในช่วงเดียวกันได้การวาดครั้งเดียว · เฉพาะตอนหน้านี้ยังเปิดอยู่ */
+var _pcQuietT=null;
+function pcKeepSoon(){
+  if(_pcQuietT) return;
+  _pcQuietT=setTimeout(function(){ _pcQuietT=null;
+    var O=window.laOps, v=(O&&O.activeView)?O.activeView():'';
+    if(v && v!=='pop-'+_pcPier) return;
+    if(pcTyping()) setTimeout(pcKeepSoon,800); else pcKeepQuiet();   /* กำลังพิมพ์ในหน้านี้ = รอให้เสร็จก่อน */
+  },60);
+}
+/* พิมพ์อยู่ในช่องของหน้าเงินสดย่อย (ช่องอื่นนอกหน้า เช่นช่องค้นหาด้านบน ไม่นับ) */
+function pcTyping(){
+  try{ var a=document.activeElement, host=document.getElementById('pc-host-'+_pcPier);
+    return !!(a && host && host.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(checkbox|radio|button|submit|reset)$/i.test(a.type||'')); }catch(_){ return false; }
+}
+function pcScrollSnap(){
+  var out=[];
+  try{ var host=document.getElementById('pc-host-'+_pcPier); if(!host) return out;
+    var els=host.querySelectorAll('div,table');
+    for(var i=0;i<els.length;i++){ var e=els[i]; if(e.scrollTop>0||e.scrollLeft>0) out.push({k:(e.className||'')+'#'+i,t:e.scrollTop,l:e.scrollLeft}); } }catch(_){}
+  return out;
+}
+function pcScrollBack(list){
+  if(!list||!list.length) return;
+  try{ var host=document.getElementById('pc-host-'+_pcPier); if(!host) return;
+    var m={}; list.forEach(function(x){ m[x.k]=x; });
+    var els=host.querySelectorAll('div,table');
+    for(var i=0;i<els.length;i++){ var e=els[i], x=m[(e.className||'')+'#'+i]; if(x){ e.scrollTop=x.t; e.scrollLeft=x.l; } } }catch(_){}
 }
 /* ── เขียนค่า ─────────────────────────────────────────────────────────── */
 function pcGuard(){ if(typeof poCanEdit==='function' && !poCanEdit()){ alert('ไม่มีสิทธิ์แก้ข้อมูลหน้าท่า'); return false; } return true; }
@@ -17054,20 +17092,23 @@ function renderPierCash(pier){
 }
 function _renderPierCash(pier){
   pcRowsMigrate();   /* §pcRows ก1 · ย้ายเข้าตารางคู่ขนาน · ตัวอ่านยังใช้สตริงเหมือนเดิม */
-  try{ if(typeof pcSugClose==='function') pcSugClose(); }catch(_){}   /* §pcSug · วาดใหม่ = ช่องเดิมหาย · ช่องใหม่โฟกัสแล้วเปิดเอง */
   _PC_RATE={};   /* §pcCalc · ราคาอาจถูกแก้ที่หน้าต้นทุนระหว่างนี้ */
   _pcPier=pier||_pcPier;
   var host=document.getElementById('pc-host-'+_pcPier); if(!host) return;
   var P=(typeof PO_PIERS!=='undefined')?(PO_PIERS.filter(function(x){ return x.k===_pcPier; })[0]||{}):{};
   var body=(_pcTab===1)?pcSheetLT(_pcPier):((_pcTab===2)?pcSheetPK(_pcPier):((_pcTab===3&&typeof pc2Claims==='function')?pc2Claims(_pcPier):pcSheetMain(_pcPier)));   /* §pcFlow */
   var tab=function(i,t){ return '<button class="'+(_pcTab===i?'on':'')+'" onclick="pcTab('+i+')">'+t+'</button>'; };
-  host.className='pj-host sk';
-  host.innerHTML='<style id="pc-style">'+pcCSS('#pc-host-'+_pcPier)
+  var html='<style id="pc-style">'+pcCSS('#pc-host-'+_pcPier)
      +((typeof pc2CSS==='function')?('\n'+pc2CSS('#pc-host-'+_pcPier)):'')+'</style>'
    +((typeof pc2Head==='function')?pc2Head(P)
      :('<div class="pc-h1">เงินสดย่อย · '+pcE(P.n||_pcPier)+'</div>'
       +'<div class="pc-tabs">'+tab(0,'💵 หน้าหลัก')+tab(1,'🛶 เรือหางยาว')+tab(2,'🏝️ ค่าอุทยาน')+'<span class="sp"></span></div>'))
    +body;
+  /* §pcCalm · วาดเงียบจากตัวโหลด แล้วหน้าตาเหมือนเดิมทุกตัวอักษร = ไม่แตะจอ (ไม่กระพริบ ไม่ขยับ โฟกัส/hover อยู่ที่เดิม) */
+  if(_pcQuiet && !_pcJump && host._pcHtml===html && host.firstChild) return;
+  try{ if(typeof pcSugClose==='function') pcSugClose(); }catch(_){}   /* §pcSug · วาดใหม่ = ช่องเดิมหาย · ช่องใหม่โฟกัสแล้วเปิดเอง */
+  host.className='pj-host sk';
+  host.innerHTML=html; host._pcHtml=html;
   pcStickHead();
   /* §pcPick · ตัวติ๊กหัวตารางเป็น checked/indeterminate ตามที่เลือกไว้ ตั้งด้วย JS เท่านั้น
      (indeterminate เขียนเป็น attribute ใน HTML ไม่ได้) */

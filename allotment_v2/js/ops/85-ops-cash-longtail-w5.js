@@ -18,7 +18,8 @@
     if(timer) return;
     timer = setTimeout(function(){
       timer = null;
-      try{ if(!O.busy() && typeof window.renderPierCash === 'function') window.renderPierCash(window._pcPier); }catch(_){}
+      // §pcCalm · drawn through pcKeepSoon: scroll kept, one draw with the other reads, none when nothing changed
+      try{ if(typeof window.pcKeepSoon === 'function') window.pcKeepSoon(); else if(!O.busy() && typeof window.renderPierCash === 'function') window.renderPierCash(window._pcPier); }catch(_){}
     }, 80);
   }
   var WAIT = {};
