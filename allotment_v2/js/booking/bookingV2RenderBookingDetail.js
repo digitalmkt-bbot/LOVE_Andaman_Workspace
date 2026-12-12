@@ -20,7 +20,12 @@ function bookingV2RenderBookingDetail(){
   const canCancel = !['cancelled','completed','rejected'].includes(bk.status);
   const canEdit = isV2 && !['cancelled','rejected'].includes(bk.status);
   const foc = bk.focApproval || null;
-  const focPending = foc?.status === 'pending';
+  /* §focQuoteGuard (2026-12-12) · the server approves FOC only on a pending_foc booking (POST /approve → 409 on a quote).
+     Legacy imports kept a pending FOC request on quotes (BK-26080643-US7A): those get a "Confirm first" note, not Approve/Reject.
+     The count is the booking's FOC pax now; the request's foc_count is from when it was asked (2 then, 1 now). */
+  const focPending = foc?.status === 'pending' && bk.status === 'pending_foc';
+  const focWaitConfirm = foc?.status === 'pending' && !focPending && ['draft','quote','pending'].includes(bk.status) && n.focCount > 0;
+  const focPax = n.focCount > 0 ? n.focCount : (foc?.count || 0);
 
   // Agent info lookup
   const agent = bk.agentId ? sbGetAgentFor(bk) : null;
@@ -47,7 +52,7 @@ function bookingV2RenderBookingDetail(){
         <div class="bkv2-nb-title">${escapeHTML(bookingV2DisplayCode(bk))}</div>
         <span class="bkv2-chip ${bk.status}" style="font-size:11px"><span class="dot"></span>${statusLbl}</span>
         ${bk.bookingType==='transfer_only'?'<span class="bkv2-chip">Transfer only</span>':''}
-        ${n.focCount>0?`<span class="bkv2-foc-flag">FOC ${n.focCount}${foc?.status?` · ${foc.status}`:''}</span>`:''}
+        ${n.focCount>0?`<span class="bkv2-foc-flag">FOC ${n.focCount}${focWaitConfirm?' · รอ Confirm':foc?.status?` · ${foc.status}`:''}</span>`:''}
         <div style="margin-left:auto;display:flex;gap:8px">
           ${canEdit?`<button class="bkv2-nb-btn" onclick="bookingV2EditBooking('${bk.id}')" style="display:inline-flex;align-items:center;gap:6px">${bookingV2DetailIcon('edit',13)} Edit</button>`:''}
           ${canCancel?`<button class="bkv2-nb-btn" onclick="bookingV2DetailReschedule('${bk.id}')" style="display:inline-flex;align-items:center;gap:6px;color:#185FA5;border-color:rgba(24,95,165,0.3)">${bookingV2DetailIcon('clock',13)} Reschedule</button>`:''}
@@ -68,7 +73,7 @@ function bookingV2RenderBookingDetail(){
             <div style="display:flex;align-items:flex-start;gap:12px">
               <div style="width:36px;height:36px;border-radius:50%;background:#F59E0B;color:white;display:flex;align-items:center;justify-content:center;flex-shrink:0">${bookingV2DetailIcon('foc',18)}</div>
               <div style="flex:1;min-width:0">
-                <div style="font-size:13px;font-weight:800;color:#92400E;margin-bottom:4px">FOC Approval Pending · ${foc.count} pax</div>
+                <div style="font-size:13px;font-weight:800;color:#92400E;margin-bottom:4px">FOC Approval Pending · ${focPax} pax</div>
                 <div style="font-size:12px;color:#7C5C0A;line-height:1.5">${escapeHTML(foc.reason||'(no reason given)')}</div>
                 <div style="font-size:11px;color:#8B6914;margin-top:6px">Requested by ${escapeHTML(foc.requestedBy||'—')} · ${bookingV2FmtDateTime(foc.requestedAt)}</div>
               </div>
@@ -79,7 +84,21 @@ function bookingV2RenderBookingDetail(){
             </div>
           </div>`:''}
 
-          ${foc && foc.status !== 'pending'?`
+          ${focWaitConfirm?`
+          <!-- §focQuoteGuard · FOC asked, booking still a quote: confirm first -->
+          <div class="bkv2-nb-card" style="border-color:#CBD5E1;background:#F6F8FB">
+            <div style="display:flex;align-items:center;gap:12px">
+              <div style="width:36px;height:36px;border-radius:50%;background:#000F4C;color:white;display:flex;align-items:center;justify-content:center;flex-shrink:0">${bookingV2DetailIcon('foc',18)}</div>
+              <div style="flex:1;min-width:0">
+                <div style="font-size:13px;font-weight:800;color:#000F4C;margin-bottom:4px">FOC ${focPax} pax · รอ Confirm ก่อนอนุมัติ</div>
+                <div style="font-size:12px;color:#334155;line-height:1.5">บุคกิ้งนี้ยังเป็น ${escapeHTML(statusLbl)} · กด Edit แล้วบันทึกเป็น Confirm ก่อน จากนั้นจะกด Approve FOC ได้</div>
+                <div style="font-size:11px;color:#64748B;margin-top:6px">${escapeHTML(foc.reason||'(no reason given)')} · Requested by ${escapeHTML(foc.requestedBy||'—')} · ${bookingV2FmtDateTime(foc.requestedAt)}</div>
+              </div>
+              ${canEdit?`<button onclick="bookingV2EditBooking('${bk.id}')" style="background:#000F4C;color:white;border:none;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;flex-shrink:0">${bookingV2DetailIcon('edit',13)} Edit</button>`:''}
+            </div>
+          </div>`:''}
+
+          ${foc && (foc.status === 'approved' || foc.status === 'rejected')?`
           <!-- FOC decided history -->
           <div class="bkv2-nb-card" style="border-color:${foc.status==='approved'?'#10B981':'#c43a2e'};background:${foc.status==='approved'?'#ECFDF5':'#FEF2F2'}">
             <div style="display:flex;align-items:center;gap:10px">

@@ -3,6 +3,8 @@ function bookingV2FocApprove(bookingId){
   const bk = SB_BOOKINGS.find(b => b.id === bookingId);
   if(!bk || !bk.focApproval) return;
   if(bk.focApproval.status !== 'pending'){ alert('FOC is not pending'); return; }
+  // §focQuoteGuard · the server approves FOC only on pending_foc; a quote must be confirmed first
+  if(bk.status !== 'pending_foc'){ alert('บุคกิ้งนี้ยังเป็น '+bk.status+' · กด Edit แล้วบันทึกเป็น Confirm ก่อน จากนั้นจึงอนุมัติ FOC ได้'); return; }
   // FOC reason is REQUIRED to approve — prompt for it if missing
   let reason = (bk.focApproval.reason||bk.focReason||'').trim();
   if(!reason){
