@@ -58,6 +58,8 @@ function bookingV2RenderApprovals(){
     if(n===0) return `<span class="kpill r">today</span>`;
     if(n===1) return `<span class="kpill r">tomorrow</span>`;
     return `<span class="kpill${n<=3?' sr':''}">in ${n} days</span>`; };
+  /* owner 2026-12-12: programme and travel date are the emphasis of a row: big day like the Daily Report date bar, programme name beside it */
+  const dateBlk=iso=>{ const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/); if(!m) return '<div class="kdt"><b>—</b></div>'; const d=new Date(+m[1],+m[2]-1,+m[3]); return `<div class="kdt"><b>${+m[3]}</b><span>${DOW[d.getDay()].toUpperCase()}</span><em>${MON[+m[2]-1].toUpperCase()} ${m[1]}</em></div>`; };
   const waitMin=iso=>{ const t=Date.parse(iso||''); return t?Math.max(0,Math.round((Date.now()-t)/60000)):null; };
   const ago=iso=>{ const m=waitMin(iso); if(m==null) return ''; return m<60?(m+' min'):m<1440?(Math.round(m/60)+' h'):(Math.round(m/1440)+' days'); };
   const stamp=iso=>{ const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/); if(!m) return ''; const t=new Date(iso); const hm=isNaN(t)?'':(' '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')); return (+m[3])+' '+MON[+m[2]-1]+hm; };
@@ -99,8 +101,8 @@ function bookingV2RenderApprovals(){
     const lock=may?'':' disabled title="You may not approve this type"';
     return `<tr>
       <td><b class="kcode">${esc(codeOf(b))}</b><small>${online?'<span class="ksrc on">Online</span>':'<span class="ksrc">Staff keyed</span>'}</small><b class="kcus">${esc(b.leadPax||'—')}</b><small>${esc(b.leadPhone||'')}</small></td>
+      <td><div class="kpr" style="border-left-color:${esc((r0&&r0.color)||'#C9D2DF')}">${dateBlk(t0.date)}<div class="kprn"><b>${esc(routeNm(t0.routeId))}</b><small>${whenTag(t0.date)}${trips.length>1?` +${trips.length-1} more`:''}</small></div></div></td>
       <td>${agentCell(b)}</td>
-      <td><span class="kpd" style="background:${esc((r0&&r0.color)||'#C9D2DF')}"></span><b>${esc(routeNm(t0.routeId))}</b><small>${t0.date?dShort(t0.date):'—'} ${whenTag(t0.date)}${trips.length>1?` · +${trips.length-1} more`:''}</small></td>
       <td><b>${px.total}</b> <span class="kmut">pax</span><small>${esc(px.text)}</small><small>${esc(b.hotelName||b.pickupArea||'')}</small></td>
       <td class="r"><b class="kamt">${money(b.total)}</b><small>${payPill(b)}</small></td>
       <td class="kwhy">${why(b,k)}</td>
@@ -108,7 +110,7 @@ function bookingV2RenderApprovals(){
       <td class="kact"><button class="kb ok"${lock} onclick="${okFn}('${id}')">&#10003; Approve</button><span><button class="kb" onclick="bookingV2OpenDetail('${id}')">View</button><button class="kb no"${lock} onclick="${noFn}('${id}')">Reject</button></span>${may?'':'<small>&#128274; view only</small>'}</td>
     </tr>`;
   };
-  const COLS=`<colgroup><col style="width:19%"><col style="width:12%"><col style="width:15%"><col style="width:10.5%"><col style="width:9.5%"><col style="width:13%"><col style="width:9%"><col style="width:12%"></colgroup>`;
+  const COLS=`<colgroup><col style="width:17%"><col style="width:24%"><col style="width:10.5%"><col style="width:9%"><col style="width:8.5%"><col style="width:11%"><col style="width:8%"><col style="width:12%"></colgroup>`;
   const band=(T,n,extra)=>`<tr class="kband"><td colspan="8" style="border-left-color:${T.c}"><b style="color:${T.c}">${esc(T.t)}</b> <span class="kbn">${n}</span> <span class="kbw">${esc(T.who)}</span>${extra||''}</td></tr>`;
   const section=(T)=>{
     const list=pendAll.filter(b=>typeOf[b.id]===T.k); if(!list.length) return '';
@@ -118,7 +120,7 @@ function bookingV2RenderApprovals(){
       +(past.length?`<tr class="kpast"><td colspan="8"><button onclick="_bkV2.apPast=_bkV2.apPast||{};_bkV2.apPast['${T.k}']=${open?'false':'true'};bookingV2Render()">${open?'&#9662;':'&#9656;'} Already travelled, never approved · <b>${past.length}</b></button></td></tr>${open?past.map(row).join(''):''}`:'');
   };
   const histRow=(b)=>{ const ap=b.approval||{}; const ok=ap.status==='approved'; const r=String(ap.reason||''); const k=/over_cap/.test(r)||ap.totOver>0?'cap':/discount/.test(r)||(ap.discount||0)>0?'disc':r==='agent_portal'?'portal':'other'; const T=tOf(k); const t0=(b.trips||[])[0]||{}; const r0=routeOf(t0.routeId);
-    return `<tr class="khr" onclick="bookingV2OpenDetail('${esc(b.id)}')"><td><b class="kcode">${esc(codeOf(b))}</b></td><td><b>${esc(b.leadPax||'—')}</b></td><td>${agentCell(b)}</td><td><span class="kpd" style="background:${esc((r0&&r0.color)||'#C9D2DF')}"></span>${esc(routeNm(t0.routeId))}<small>${t0.date?dShort(t0.date):''}</small></td><td>${k==='other'?'<span class="kmut">—</span>':`<b style="color:${T.c}">${esc(T.t)}</b>`}</td><td>${ok?'<span class="kpill g">&#10003; Approved</span>':'<span class="kpill rr">&#10007; Rejected</span>'}</td><td><b>${esc(ap.approvedBy||'—')}</b><small>${stamp(ap.approvedAt)}</small></td></tr>`; };
+    return `<tr class="khr" onclick="bookingV2OpenDetail('${esc(b.id)}')"><td><b class="kcode">${esc(codeOf(b))}</b></td><td><b>${esc(b.leadPax||'—')}</b></td><td>${agentCell(b)}</td><td><span class="kpd" style="background:${esc((r0&&r0.color)||'#C9D2DF')}"></span><b>${esc(routeNm(t0.routeId))}</b><small><b>${t0.date?dShort(t0.date):''}</b></small></td><td>${k==='other'?'<span class="kmut">—</span>':`<b style="color:${T.c}">${esc(T.t)}</b>`}</td><td>${ok?'<span class="kpill g">&#10003; Approved</span>':'<span class="kpill rr">&#10007; Rejected</span>'}</td><td><b>${esc(ap.approvedBy||'—')}</b><small>${stamp(ap.approvedAt)}</small></td></tr>`; };
 
   // figures for the strip and the header chip
   const soon=pendAll.filter(b=>{ const n=dayDiff(firstDate(b)); return n!=null && n>=0 && n<=3; }).length;
@@ -145,7 +147,7 @@ function bookingV2RenderApprovals(){
       <div class="knm"><b>${oldTxt}</b><span>LONGEST WAIT</span></div>
       <div class="kpg"><span>A booking is not confirmed until it is approved.</span><span class="kmut">Over capacity holds no seats while it waits.</span></div>
     </div></div>`;
-  const TH=`<thead><tr><th>Booking · customer</th><th>Agent</th><th>Programme · travel</th><th>Pax · pickup</th><th class="r">Amount</th><th>Waiting for</th><th>Asked by</th><th></th></tr></thead>`;
+  const TH=`<thead><tr><th>Booking · customer</th><th>Programme · travel date</th><th>Agent</th><th>Pax · pickup</th><th class="r">Amount</th><th>Waiting for</th><th>Asked by</th><th></th></tr></thead>`;
   const shown=TYPES.filter(T=>sel==='all'||sel===T.k).map(section).join('');
   const main=sel==='hist'
     ? `<div class="kcard"><div class="kct">Recent decisions<span>click a row to open the booking</span></div>${recent.length?`<table class="kt"><thead><tr><th>Booking</th><th>Customer</th><th>Agent</th><th>Programme</th><th>Type</th><th>Decision</th><th>By</th></tr></thead><tbody>${recent.map(histRow).join('')}</tbody></table>`:'<div class="kempty">No decisions yet</div>'}</div>`
@@ -174,7 +176,7 @@ function bookingV2RenderApprovals(){
     .pak .kt td b{color:#000F4C}.pak .kt td small{display:block;font-size:11px;color:#8A91A3;margin-top:2px;font-weight:500}.pak .kt .r{text-align:right}
     .pak .kband td{background:#E3F1F6;font-size:12px;padding:8px 12px;border-left:4px solid #0E7C9A;color:#5B6478}.pak .kband td b{font-size:13.5px;letter-spacing:.02em}.pak .kbn{display:inline-block;background:#fff;border-radius:999px;padding:0 8px;font-weight:800;color:#000F4C;font-size:11px;margin:0 6px}.pak .kbw{font-size:11.5px}
     .pak .kcode{font-family:'DM Mono',ui-monospace,monospace;font-size:12px;letter-spacing:-.2px;white-space:nowrap}.pak .ksrc{display:inline-block;padding:1px 8px;border-radius:999px;font-size:10px;font-weight:800;background:#EEF1F6;color:#5B6478}.pak .ksrc.on{background:#D9F4FA;color:#0E7C9A}
-    .pak .kagb{display:block;padding:5px 9px;border-radius:7px;font-weight:700;font-size:12px;line-height:1.25;overflow:hidden;overflow-wrap:anywhere}.pak .kag{display:flex;align-items:flex-start;gap:9px;min-width:0}.pak .kag i{display:block;width:5px;height:30px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,15,76,.12)}.pak .kag span{min-width:0}.pak .kag b{display:block;overflow:hidden;text-overflow:ellipsis}
+    .pak .kpr{display:flex;align-items:center;gap:9px;border-left:5px solid #C9D2DF;border-radius:3px;padding-left:10px;min-width:0}.pak .kdt{flex:none;text-align:center;min-width:52px}.pak .kt td .kdt b{display:block;font-size:27px;line-height:1;letter-spacing:-1px;color:#000F4C}.pak .kdt span{display:block;font-size:11px;font-weight:800;color:#000F4C;margin-top:2px}.pak .kdt em{display:block;font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.1em;color:#8d8880;white-space:nowrap}.pak .kprn{min-width:0}.pak .kt td .kprn b{display:block;font-size:14px;line-height:1.25}.pak .kt td .kprn small{margin-top:4px}.pak .kagb{display:block;padding:5px 9px;border-radius:7px;font-weight:700;font-size:12px;line-height:1.25;overflow:hidden;overflow-wrap:anywhere}.pak .kag{display:flex;align-items:flex-start;gap:9px;min-width:0}.pak .kag i{display:block;width:5px;height:30px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,15,76,.12)}.pak .kag span{min-width:0}.pak .kag b{display:block;overflow:hidden;text-overflow:ellipsis}
     .pak .kpd{display:inline-block;width:5px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-2px;box-shadow:inset 0 0 0 1px rgba(0,15,76,.12)}
     .pak .kpill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:10.5px;font-weight:700;background:#EEF1F6;color:#5B6478;white-space:nowrap}.pak .kpill.g{background:#0F6E56;color:#fff}.pak .kpill.rr{background:#C7401F;color:#fff}.pak .kpill.r{background:#C7401F;color:#fff}.pak .kpill.a{background:#FDEBD3;color:#9A5B00}.pak .kpill.sr{background:#FBE0DD;color:#A8362B}.pak .kpill.sg{background:#D8F4E8;color:#0C6B47}
     .pak .kt td.r{overflow:visible;padding-left:4px}.pak .kamt{font-size:14.5px;white-space:nowrap;color:#0C8A5B!important}.pak .kt td .kamt small{display:inline;font-size:11px;color:#0C8A5B;margin:0 1px 0 0}.pak .kt td.kwhy b small,.pak .kt td.kwhy small small{display:inline;font-size:.85em;color:inherit;margin:0}.pak .kt td.kact{padding-left:6px;padding-right:10px;overflow:visible}.pak .kt td.kact small{text-align:right}.pak .kt td:first-child{padding-right:4px}.pak .kwhy small small,.pak .kwhy b small{display:inline;font-size:.85em;color:inherit;margin:0}.pak .kwait{color:#9A5B00;font-weight:700}
