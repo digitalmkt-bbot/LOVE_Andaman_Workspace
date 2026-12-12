@@ -64388,13 +64388,14 @@ function poModal(title, bodyHtml, footHtml, w){
   poModalClose();
   var d=document.createElement('div'); d.id='po-modal';
   d.style.cssText='position:fixed;inset:0;z-index:99997;background:rgba(0,15,76,.38);display:flex;align-items:center;justify-content:center;font-family:Inter,"IBM Plex Sans Thai","DM Sans","Noto Sans Thai",sans-serif';   /* §poDeck */
-  d.innerHTML='<div style="background:#fff;border-radius:14px;width:'+(w||620)+'px;max-width:95vw;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,15,76,.55)">'
+  /* §poPopFull (2026-12-12) · เจ้าของ: "ให้มันเต็ม ไม่ต้องเลื่อน" · MH.full = popup กินเต็มจอ (98vw x 96vh) · MH.tall = สูงได้ถึง 96vh */
+  d.innerHTML='<div class="po-mbox'+(MH&&MH.full?' po-mfull':'')+'" style="background:#fff;border-radius:14px;'+(MH&&MH.full?'width:98vw;height:96vh;max-width:98vw;max-height:96vh':('width:'+(w||620)+'px;max-width:97vw;max-height:'+(MH&&MH.tall?'96vh':'88vh')))+';display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,15,76,.55)">'
     +'<div style="padding:16px 20px 13px;border-bottom:2px solid #000F4C;display:flex;align-items:center;justify-content:space-between;gap:12px">'
       +'<div style="min-width:0"><div style="font-size:9px;font-weight:800;letter-spacing:.3em;color:#8A91A3;margin-bottom:3px">'+(MH&&MH.k?poE(MH.k):('LOVE ANDAMAN · '+poE(String((PO_PIERS.filter(function(p){ return p.k===_poPier; })[0]||{}).n||_poPier||'').toUpperCase())))+'</div>'
       +'<div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><div style="font-size:'+(MH?22:19)+'px;font-weight:800;color:#000F4C;letter-spacing:-.2px;line-height:1.2">'+(MH&&MH.t?poE(MH.t):title)+'</div>'
         +(MH&&MH.s?('<div style="font-size:12.5px;color:#5B6478;font-weight:500">'+poE(MH.s)+'</div>'):'')+'</div></div>'
       +'<button onclick="poModalClose()" style="border:1px solid #DFE3E9;background:#fff;border-radius:9px;width:30px;height:30px;font-size:17px;line-height:1;cursor:pointer;color:#5B6478;flex:none">&times;</button></div>'
-    +'<div style="padding:16px 20px;overflow:auto;flex:1">'+bodyHtml+'</div>'
+    +'<div class="po-mbody" style="padding:'+(MH&&MH.full?'12px 18px':'16px 20px')+';overflow:auto;flex:1;min-height:0">'+bodyHtml+'</div>'
     +(footHtml?('<div style="padding:12px 20px;border-top:1px solid #E3E8EF;background:#FAFBFD;display:flex;gap:9px;justify-content:flex-end;align-items:center;flex-wrap:wrap">'+footHtml+'</div>'):'')
     +'</div>';
   d.addEventListener('click', function(ev){ if(ev.target===d) poModalClose(); });
@@ -64743,6 +64744,50 @@ function poIsCss(){
   +H+' .poi-pill.mut{background:#F2F2EE;color:#9A9A93}'
   +H+' .add{display:flex;gap:8px;align-items:center;padding:9px 10px;background:#FAF9F5;border-top:1px dashed #D8D4CA;flex-wrap:wrap}'
   +H+' .add .tip{font-size:11px;color:#7C8091}'
+  /* §poPopFull · ใบเบิก-คืนเต็มจอ: ตารางซ้าย · แยกลาย/ไซส์ขวา · คำอธิบายย่อเหลือบรรทัดเดียว (ชี้เพื่ออ่านเต็ม) · ตารางเลื่อนในตัวเองเฉพาะเมื่อแถวเกินจอ */
+  +'#po-modal .po-mfull .po-mbody{overflow:hidden;display:flex;flex-direction:column}'
+  +'#po-modal .po-mfull .poi{flex:1;min-height:0;display:flex;flex-direction:column}'
+  +'#po-modal .po-mfull .poi-hd{margin:0 0 6px !important;flex:none}'
+  +'#po-modal .po-mfull .poi #poi-wrap{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(170px,1fr) auto auto auto auto;gap:8px;overflow:auto}'
+  +'#po-modal .po-mfull .poi #poi-wrap>.hint,#po-modal .po-mfull .poi .szh p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;line-height:1.5;cursor:help}'
+  +'#po-modal .po-mfull .poi #poi-wrap>.hint br,#po-modal .po-mfull .poi .szh p br{display:none}'
+  +'#po-modal .po-mfull .poi #poi-wrap>.hint:hover,#po-modal .po-mfull .poi .szh:hover p{white-space:normal}'
+  +'#po-modal .po-mfull .poi .tw{min-height:0}'
+  +'#po-modal .po-mfull .poi tr.tot td{position:sticky;bottom:0;z-index:1}'
+  +'#po-modal .po-mfull .poi .ew{margin-top:0;padding:5px 12px}'
+  +'#po-modal .po-mfull .poi .sz{margin-top:0}'
+  +'#po-modal .po-mfull .poi .szr{padding:5px 10px;gap:6px}'
+  +'#po-modal .po-mfull .poi .szi2{padding:4px 7px 5px;gap:2px}'
+  +'#po-modal .po-mfull .poi .mny{margin-top:0}'
+  +'@media (min-width:1500px){'
+    +'#po-modal .po-mfull .poi #poi-wrap{grid-template-columns:minmax(0,1fr) clamp(380px,24vw,420px);grid-template-rows:auto minmax(0,1fr) auto auto auto;overflow:hidden}'
+    +'#po-modal .po-mfull .poi #poi-wrap>.hint{grid-column:1 / -1}'
+    +'#po-modal .po-mfull .poi #poi-wrap>.tw{grid-column:1;grid-row:2}'
+    +'#po-modal .po-mfull .poi #poi-wrap>.ew{grid-column:1;grid-row:3}'
+    +'#po-modal .po-mfull .poi #poi-wrap>.mny{grid-column:1;grid-row:4}'
+    +'#po-modal .po-mfull .poi #poi-wrap>.sz{grid-column:2;grid-row:2 / 5;overflow:auto;min-height:0}'
+    +'#po-modal .po-mfull .poi .szh{padding:6px 12px}'
+    +'#po-modal .po-mfull .poi .szh p{display:none}'
+    +'#po-modal .po-mfull .poi .szh:hover p{display:block;white-space:normal}'
+    +'#po-modal .po-mfull .poi .szbs .szb{padding:2px 8px}'
+    +'#po-modal .po-mfull .poi .szr{align-items:center;gap:2px 6px;padding:3px 10px}'
+    +'#po-modal .po-mfull .poi .szk{min-width:0;flex:1;order:0;font-size:12px}'
+    +'#po-modal .po-mfull .poi .szbs{order:1}'
+    +'#po-modal .po-mfull .poi .szbs .szb{padding:3px 8px;font-size:10.5px}'
+    +'#po-modal .po-mfull .poi .poi-zs{order:2;padding:2px 8px;font-size:10.5px}'
+    +'#po-modal .po-mfull .poi .szi2{order:3;flex:1 1 46%;min-width:0;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 5px;padding:1px 5px;border-radius:7px}'
+    +'#po-modal .po-mfull .poi .szi2 label{flex:1 1 30px;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis}'
+    +'#po-modal .po-mfull .poi .szi2 .bx{gap:4px;flex:none}'
+    +'#po-modal .po-mfull .poi .szi2 .b1{padding:0 4px}'
+    +'#po-modal .po-mfull .poi .szi2 .b1 input{width:30px}'
+    +'#po-modal .po-mfull .poi .szi2 u{display:none}'
+    +'#po-modal .po-mfull .poi .szi2 u.w,#po-modal .po-mfull .poi .szi2 u.x{display:block;flex-basis:100%}'
+    +'#po-modal .po-mfull .poi table{min-width:900px}'
+    +'#po-modal .po-mfull .poi th,#po-modal .po-mfull .poi td{padding-left:3px;padding-right:3px}'
+    +'#po-modal .po-mfull .poi th.l,#po-modal .po-mfull .poi td.nm{padding-left:8px}'
+    +'#po-modal .po-mfull .poi input.m{width:56px}'
+    +'#po-modal .po-mfull .poi input.tx{min-width:72px}'
+  +'}'
   +H+' .xb{border:none;background:none;color:#C0271C;font-size:15px;cursor:pointer;line-height:1;padding:0 2px}'
   +H+' .ew{margin-top:9px;background:#FDF3E3;border:1px solid #F0D8A8;border-radius:10px;padding:8px 12px;'
      +'font-size:11px;color:#7A4A00;line-height:1.6}'
@@ -64895,8 +64940,8 @@ function poIssueOpen(bid){
   var NX=null; try{ var _bs=poBoats(_poDate,_poPier), _ix=-1; _bs.forEach(function(b,i){ if(b.bid===bid) _ix=i; });
     var _un=function(b){ return b.bid!==bid && poBoatStage(_poDate,b.bid,_poPier).k==='none'; };
     NX=_bs.slice(_ix+1).filter(_un)[0]||_bs.filter(_un)[0]||null; }catch(_){ NX=null; }
-  _poMH={k:'ISSUE & RETURN SHEET · '+poPopDay(_poDate), t:(B.boat.name||bid), s:(B.dep?(B.dep+' · '):'')+((B.route&&B.route.name)||'')};
-  var head='<div style="font-size:11.5px;color:#7C8091;margin:-4px 0 10px">'
+  _poMH={k:'ISSUE & RETURN SHEET · '+poPopDay(_poDate), t:(B.boat.name||bid), s:(B.dep?(B.dep+' · '):'')+((B.route&&B.route.name)||''), full:1};
+  var head='<div class="poi-hd" style="font-size:11.5px;color:#7C8091;margin:-4px 0 10px">'
     +poE(_poDate)
     /* §poPaxReal · โชว์ยอดที่ไปจริง · ต่างจากยอดจองเมื่อไหร่ ค่อยบอกทั้งสองเลข
        ไม่งั้นคนอ่านไม่รู้ว่าเลขที่เห็นคือ "จองไว้" หรือ "ไปจริง" */
@@ -65438,48 +65483,52 @@ function poRecvItems(itemId){
   if(itemId){ var it=poItem(itemId); return it?[it]:[]; }
   return poItems(_poPier);
 }
-function poRecvRows(list, rowFn){
+function poRecvRows(list, rowFn, cols){   /* §poPopFull · cols = วางเป็นหลายคอลัมน์ ไม่มีกรอบเลื่อนข้างใน */
   var last='', h='';
   list.forEach(function(it){
     var K=PO_KIND[it.kind]||{t:it.kind,u:'ชิ้น',c:'#9A9A93'};
     if(list.length>1 && it.kind!==last){ last=it.kind;
-      h+='<div style="font-size:11px;font-weight:800;color:'+K.c+';margin:10px 0 2px">'+poE(K.t)+'</div>'; }
-    h+='<div style="'+poRowCss()+'">'+rowFn(it,K)+'</div>';
+      h+='<div style="font-size:11px;font-weight:800;color:'+K.c+';'+(cols?'margin:0;padding:8px 0 2px;break-after:avoid;break-inside:avoid':'margin:10px 0 2px')+'">'+poE(K.t)+'</div>'; }
+    h+='<div style="'+poRowCss()+(cols?';padding:3px 0;break-inside:avoid':'')+'">'+rowFn(it,K)+'</div>';
   });
+  if(cols) return '<div class="po-cols" style="column-count:'+cols+';column-gap:26px;column-rule:1px solid #EEF1F6">'+h+'</div>';
   return '<div style="max-height:52vh;overflow:auto;padding-right:4px">'+h+'</div>';
 }
 function poRecvOpen(itemId){
   if(!poCanEdit()) return;
   if(!poWhoGuard()) return;   /* §poWho */
   var list=poRecvItems(itemId); if(!list.length) return;
-  var body='<div style="font-size:12px;color:#7C8091;margin-bottom:11px">ของเข้าเพิ่มในท่า · ยอดพร้อมใช้และยอดรวมเพิ่มตาม'
+  var MC=list.length>9?(list.length>18?3:2):0;   /* §poPopFull · รายการเยอะ = วางหลายคอลัมน์ให้เห็นครบโดยไม่ต้องเลื่อน */
+  var body='<div style="font-size:12px;color:#7C8091;margin-bottom:'+(MC?6:11)+'px">ของเข้าเพิ่มในท่า · ยอดพร้อมใช้และยอดรวมเพิ่มตาม'
       +(list.length>1?' · ใส่จำนวนเฉพาะรายการที่รับเข้า ที่เว้นว่างไม่บันทึก':'')+'</div>'
     +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">'
       +'<label style="font-size:11px;font-weight:700;color:#475569">ที่มา<br><select id="porvsrc" style="margin-top:4px;border:1px solid #D8D4CA;border-radius:8px;padding:6px 9px;font:600 12.5px inherit;font-family:inherit">'
         +Object.keys(PO_RECV_SRC).map(function(k){ return '<option value="'+k+'">'+poE(PO_RECV_SRC[k])+'</option>'; }).join('')
       +'</select></label>'
       +'<label style="font-size:11px;font-weight:700;color:#475569">วันที่รับ<br><input id="porvd" type="date" value="'+poE(_poDate)+'" style="margin-top:4px;border:1px solid #D8D4CA;border-radius:8px;padding:5px 8px;font:600 12.5px inherit;font-family:inherit"></label>'
+      +(MC?('<label style="flex:1;min-width:240px;font-size:11px;font-weight:700;color:#475569">หมายเหตุ · ร้าน / ราคา / เลขบิล / มาจากท่าไหน<br><input id="porvn" placeholder="เช่น ร้าน ABC Diving ฿150/คู่ บิล 0231" style="margin-top:4px;border:1px solid #D8D4CA;border-radius:8px;padding:6px 10px;font:500 12.5px inherit;width:100%;box-sizing:border-box;font-family:inherit"></label>'):'')
     +'</div>'
     /* §poPopIn · ตารางแบบที่วาด: รายการ / มีอยู่ตอนนี้ / รับเข้า / หลังรับ · ช่อง porv_ เดิม */
-    +'<div style="display:flex;gap:10px;padding:0 4px 7px 0;border-bottom:2px solid #000F4C;font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#8A91A3">'
+    +(MC?'<div style="border-bottom:2px solid #000F4C;font-size:11px;color:#5B6478;padding-bottom:6px">เลขสีเทา = <b>มีอยู่ตอนนี้</b> · ช่อง = <b>รับเข้า</b> · เลขเขียว = <b>ยอดหลังรับ</b></div>':'')
+    +'<div style="display:'+(MC?'none':'flex')+';gap:10px;padding:0 4px 7px 0;border-bottom:2px solid #000F4C;font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#8A91A3">'
       +'<span style="flex:1">ITEM <span style="font-weight:500;letter-spacing:0">รายการ</span></span><span style="width:96px;text-align:right">IN HAND NOW<br><span style="font-weight:500;letter-spacing:0">มีอยู่ตอนนี้</span></span>'
       +'<span style="width:92px;text-align:center">RECEIVE<br><span style="font-weight:500;letter-spacing:0">รับเข้า</span></span><span style="width:62px;text-align:right">AFTER<br><span style="font-weight:500;letter-spacing:0">หลังรับ</span></span></div>'
     +poRecvRows(list, function(it,K){ var b=poBal(it.id);
-      return '<span style="flex:1;min-width:0"><span style="font-weight:700;font-size:12.5px;color:#000F4C">'+poE(it.label)+'</span>'
-          +'<span style="display:block;font-size:10.5px;color:#8A91A3">พร้อมใช้ '+Math.max(0,b.ready)+(b.gone?(' · หายสะสม '+b.gone):'')+'</span></span>'
-        +'<span style="width:96px;text-align:right;font:600 13px Inter,sans-serif;color:#475569;font-variant-numeric:tabular-nums">'+b.inhand+'</span>'
-        +'<span style="width:92px;text-align:center"><input id="porv_'+it.id+'" value="" inputmode="numeric" placeholder="+ '+poE(K.u)+'" oninput="poRecvAfter(\''+poE(it.id)+'\','+(+b.inhand||0)+')" style="border:1px solid #D8D4CA;border-radius:8px;padding:6px 9px;font:700 12.5px inherit;width:74px;text-align:right;font-family:inherit"></span>'
-        +'<span id="porva_'+it.id+'" style="width:62px;text-align:right;font:700 13px Inter,sans-serif;color:#CDD3DE;font-variant-numeric:tabular-nums">'+b.inhand+'</span>'; })
-    +'<div style="font-size:11px;font-weight:700;color:#475569;margin:12px 0 4px">หมายเหตุ · ร้าน / ราคา / เลขบิล / มาจากท่าไหน</div>'
-    +'<input id="porvn" placeholder="เช่น ร้าน ABC Diving ฿150/คู่ บิล 0231" style="border:1px solid #D8D4CA;border-radius:8px;padding:7px 10px;font:500 12.5px inherit;width:100%;box-sizing:border-box;font-family:inherit">'
+      return '<span style="flex:1;min-width:0" title="พร้อมใช้ '+Math.max(0,b.ready)+(b.gone?(' · หายสะสม '+b.gone):'')+'"><span style="font-weight:700;font-size:12.5px;color:#000F4C">'+poE(it.label)+'</span>'
+          +(MC?'':('<span style="display:block;font-size:10.5px;color:#8A91A3">พร้อมใช้ '+Math.max(0,b.ready)+(b.gone?(' · หายสะสม '+b.gone):'')+'</span>'))+'</span>'
+        +'<span style="width:'+(MC?44:96)+'px;text-align:right;font:600 13px Inter,sans-serif;color:#8A91A3;font-variant-numeric:tabular-nums">'+b.inhand+'</span>'
+        +'<span style="width:'+(MC?80:92)+'px;text-align:center"><input id="porv_'+it.id+'" value="" inputmode="numeric" placeholder="+ '+poE(K.u)+'" oninput="poRecvAfter(\''+poE(it.id)+'\','+(+b.inhand||0)+')" style="border:1px solid #D8D4CA;border-radius:8px;padding:'+(MC?'4px 8px':'6px 9px')+';font:700 12.5px inherit;width:74px;text-align:right;font-family:inherit"></span>'
+        +'<span id="porva_'+it.id+'" style="width:'+(MC?44:62)+'px;text-align:right;font:700 13px Inter,sans-serif;color:#CDD3DE;font-variant-numeric:tabular-nums">'+(MC?'':b.inhand)+'</span>'; }, MC)
+    +(MC?'':('<div style="font-size:11px;font-weight:700;color:#475569;margin:12px 0 4px">หมายเหตุ · ร้าน / ราคา / เลขบิล / มาจากท่าไหน</div>'
+    +'<input id="porvn" placeholder="เช่น ร้าน ABC Diving ฿150/คู่ บิล 0231" style="border:1px solid #D8D4CA;border-radius:8px;padding:7px 10px;font:500 12.5px inherit;width:100%;box-sizing:border-box;font-family:inherit">'))
     +'<div id="porverr" style="color:#B91C1C;font-size:12px;font-weight:700;margin-top:8px"></div>';
-  _poMH={k:'STOCK · '+poPopPier(), t:'รับของเข้า', s:(list.length===1?list[0].label:'ของเข้าเพิ่มในท่า')};
+  _poMH={k:'STOCK · '+poPopPier(), t:'รับของเข้า', s:(list.length===1?list[0].label:'ของเข้าเพิ่มในท่า'), tall:1};
   poModal('รับของเข้า · '+poE(list.length===1?list[0].label:poPierName()), body,
-    poBtn('ยกเลิก','poModalClose()')+poBtn('บันทึกรับเข้า',"poRecvSave('"+poE(itemId||'')+"')",1), 620);
+    poBtn('ยกเลิก','poModalClose()')+poBtn('บันทึกรับเข้า',"poRecvSave('"+poE(itemId||'')+"')",1), MC===3?1240:(MC===2?900:620));
 }
 function poRecvAfter(id, have){   /* §poPopIn · ยอดหลังรับ ขึ้นสดตอนพิมพ์ */
   var el=document.getElementById('porva_'+id), i=document.getElementById('porv_'+id); if(!el||!i) return;
-  var n=poNum(i.value); el.textContent=String(have+(n>0?n:0)); el.style.color=n>0?'#0C8A5B':'#CDD3DE';
+  var n=poNum(i.value); el.textContent=(n>0||!document.querySelector('#po-modal .po-cols'))?String(have+(n>0?n:0)):''; el.style.color=n>0?'#0C8A5B':'#CDD3DE';
   i.style.borderColor=n>0?'#00BCDF':'#D8D4CA'; i.style.borderWidth=n>0?'2px':'1px';
 }
 function poRecvSave(itemId){
@@ -65942,10 +65991,10 @@ function poShipBoatOpen(bid){
   var has=its.filter(function(it){ return on[it.id]>0; }).concat(fx), rest=its.filter(function(it){ return !(on[it.id]>0); });
   var inp=function(id,ph,w,extra){ return '<input id="'+id+'" inputmode="numeric" placeholder="'+ph+'" '+(extra||'')
     +' style="border:1px solid #D8D4CA;border-radius:8px;padding:5px 7px;font:600 12px inherit;width:'+(w||58)+'px;font-family:inherit">'; };
-  var head='<div style="display:grid;grid-template-columns:1fr 54px 74px 162px 86px 70px;gap:6px;align-items:center;font-size:10.5px;font-weight:700;color:#64748B;padding:0 0 6px;border-bottom:1px solid #E2E8F0">'
+  var head='<div style="display:grid;grid-template-columns:1fr 54px 74px 162px 98px 62px;gap:6px;align-items:center;font-size:10.5px;font-weight:700;color:#64748B;padding:0 0 6px;border-bottom:1px solid #E2E8F0">'
     +'<span>รายการ</span><span style="text-align:center">บนเรือ</span><span>นับได้</span><span>ส่วนที่ขาด</span><span>เติมจากคลัง</span><span>ถอดคืน</span></div>';
   var rowOn=function(it){ var q=on[it.id], b=poBal(it.id);
-    return '<div class="psrow" data-id="'+poE(it.id)+'" style="display:grid;grid-template-columns:1fr 54px 74px 162px 86px 70px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #F1F5F9">'
+    return '<div class="psrow" data-id="'+poE(it.id)+'" style="display:grid;grid-template-columns:1fr 54px 74px 162px 98px 62px;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #F1F5F9">'
       +'<b style="font-size:12.5px;color:#0F172A;padding-left:14px">'+poE(it.label)+'</b>'
       +'<span style="text-align:center;font:800 13px inherit;color:#0E7490;font-family:inherit">'+q+'</span>'
       +inp('psc_'+it.id,'นับ',62,'oninput="poShipBoatDiff(\''+poE(bid)+'\',\''+poE(it.id)+'\')"')
@@ -65957,11 +66006,11 @@ function poShipBoatOpen(bid){
         +'</span>'
       +(it.pier!==_poPier   /* §poShipFollow · ของท่าอื่นที่ติดเรือมา · ตรวจได้ แต่เติม/ถอดคืนเข้าคลังท่านี้ไม่ได้ */
         ?('<span class="psfx" style="grid-column:span 2;font-size:10.5px;color:#B45309;line-height:1.35">ของคลัง'+poE(poPierShort(it.pier))+'<br>ถอดคืนที่'+poE(poPierShort(it.pier))+'</span>')
-        :('<span>'+inp('psa_'+it.id,'+',50)+'<i style="display:block;font-style:normal;font-size:10px;color:#94A3B8">คลัง '+Math.max(0,b.ready)+'</i></span>'
+        :('<span style="white-space:nowrap">'+inp('psa_'+it.id,'+',44)+'<i style="font-style:normal;font-size:9.5px;color:#94A3B8;margin-left:3px" title="พร้อมใช้ในคลัง">คลัง '+Math.max(0,b.ready)+'</i></span>'
           +inp('psb_'+it.id,'−',50)))
       +'</div>'; };
   var rowAdd=function(it){ var b=poBal(it.id);
-    return '<div class="psrow" data-id="'+poE(it.id)+'" style="display:grid;grid-template-columns:1fr 118px;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #F8FAFC">'
+    return '<div class="psrow" data-id="'+poE(it.id)+'" style="display:grid;grid-template-columns:1fr 118px;gap:6px;align-items:center;padding:2px 0;border-bottom:1px solid #F8FAFC;break-inside:avoid">'
       +'<span style="font-size:12px;color:#334155;padding-left:14px">'+poE(it.label)+'</span>'
       +'<span style="white-space:nowrap">'+inp('psa_'+it.id,'+',50)+' <i style="font-style:normal;font-size:10px;color:#94A3B8">คลัง '+Math.max(0,b.ready)+'</i></span></div>'; };
   /* §poKitGroupPop (2026-12-12) · เจ้าของ: "Popup ที่เด้งขึ้น ได้ปรับยัง" · จัดกลุ่มตามประเภทเหมือนการ์ดบนหน้า (§poKitGroup)
@@ -65973,7 +66022,7 @@ function poShipBoatOpen(bid){
     return ord.map(function(k){
       var g=G[k], K=PO_KIND[k]||{t:'อื่นๆ',c:'#94A3B8',u:''};
       if(sum) g.rows.sort(function(a,b){ return (+on[b.id]||0)-(+on[a.id]||0) || String(a.label||'').localeCompare(String(b.label||''),'th'); });
-      return '<div class="po-kitg" style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#F3F6FA;border-radius:8px;padding:5px 9px;margin-top:8px;font-size:11.5px;font-weight:800;color:#0F172A">'
+      return '<div class="po-kitg" style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#F3F6FA;border-radius:8px;padding:4px 9px;margin-top:6px;break-after:avoid;break-inside:avoid;font-size:11.5px;font-weight:800;color:#0F172A">'
         +'<span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+K.c+';margin-right:6px"></i>'+poE(K.t||k)+'</span>'
         +(sum?('<span style="font-variant-numeric:tabular-nums">บนเรือ '+g.q+' <span style="font-weight:500;color:#94A3B8">'+poE(K.u||'')+'</span></span>'):'')
         +'</div>'+g.rows.map(row).join('');
@@ -65982,16 +66031,18 @@ function poShipBoatOpen(bid){
   var body='<div style="font-size:12px;color:#7C8091;margin-bottom:10px">'
       +'<b>นับได้</b> · ตรวจของบนเรือ ถ้าขาดต้องเลือกว่าขาดเพราะอะไร (หักจากกองประจำเรือ) · '
       +'<b>เติมจากคลัง</b> · หักจากคลังพร้อมใช้ · <b>ถอดคืน</b> · กลับเข้าคลัง · ช่องที่เว้นว่างไม่บันทึก</div>'
-    +'<div style="max-height:50vh;overflow:auto;padding-right:4px">'
-    +(has.length?(head+grp(has,rowOn,1)):'<div style="font-size:12px;color:#94A3B8;margin-bottom:6px">ลำนี้ยังไม่มีของประจำเรือ</div>')
-    +(rest.length?('<div style="font-size:11px;font-weight:800;color:#475569;margin:12px 0 4px">ยกรายการอื่นจากคลังขึ้นเรือ</div>'+grp(rest,rowAdd,0)):'')
+    /* §poPopFull · ซ้าย = ของบนเรือ · ขวา = ยกรายการอื่นขึ้นเรือ (หลายคอลัมน์) · ไม่มีกรอบเลื่อนข้างใน */
+    +'<div style="display:grid;grid-template-columns:'+(rest.length?'minmax(520px,1.15fr) minmax(0,1fr)':'1fr')+';gap:22px;align-items:start">'
+    +'<div>'+(has.length?(head+grp(has,rowOn,1)):'<div style="font-size:12px;color:#94A3B8;margin-bottom:6px">ลำนี้ยังไม่มีของประจำเรือ</div>')+'</div>'
+    +(rest.length?('<div><div style="font-size:11px;font-weight:800;color:#475569;padding:0 0 6px;border-bottom:1px solid #E2E8F0">ยกรายการอื่นจากคลังขึ้นเรือ</div>'
+        +'<div class="po-cols" style="column-count:'+(rest.length>12?2:1)+';column-gap:18px">'+grp(rest,rowAdd,0)+'</div></div>'):'')
     +'</div>'
     +'<div style="font-size:11px;font-weight:700;color:#475569;margin:12px 0 4px">รายละเอียด · ต้องใส่ถ้ามีของขาด</div>'
     +'<input id="psn" placeholder="เช่น ตรวจเรือเช้านี้ หน้ากากแตก 2 ท่อหาย 1 ไม่ทราบสาเหตุ" style="border:1px solid #D8D4CA;border-radius:8px;padding:7px 10px;font:500 12.5px inherit;width:100%;box-sizing:border-box;font-family:inherit">'
     +'<div id="pserr" style="color:#B91C1C;font-size:12px;font-weight:700;margin-top:8px;line-height:1.5"></div>';
-  _poMH={k:'ON-BOAT KITS · '+poPopPier(), t:poLdgBoatNm(bid), s:'ตรวจ / เติม / ถอด ของประจำเรือ'};
+  _poMH={k:'ON-BOAT KITS · '+poPopPier(), t:poLdgBoatNm(bid), s:'ตรวจ / เติม / ถอด ของประจำเรือ', tall:1};
   poModal('ของประจำเรือ · '+poE(poLdgBoatNm(bid)), body,
-    poBtn('ยกเลิก','poModalClose()')+poBtn('บันทึก',"poShipBoatSave('"+poE(bid)+"')",1), 760);
+    poBtn('ยกเลิก','poModalClose()')+poBtn('บันทึก',"poShipBoatSave('"+poE(bid)+"')",1), rest.length?1240:760);
 }
 /* §poShipFollow · ของบนลำที่เป็นของท่าอื่น (เรือย้ายท่ามา) */
 function poShipForeign(on){
