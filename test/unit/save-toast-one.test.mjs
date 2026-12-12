@@ -28,7 +28,7 @@ function page() {
   };
   const ctx = vm.createContext({ document, setTimeout: () => 0, clearTimeout() {}, console });
   vm.runInContext(fnSrc, ctx);
-  const cards = () => (document.getElementById('la-savetoast-wrap') || { children: [] }).children;
+  const cards = () => (document.getElementById('la-savetoast-mid')   /* §toastMid · save cards have their own lane at the bottom centre */ || { children: [] }).children;
   return { toast: (o) => ctx.laSaveToast(o), cards };
 }
 

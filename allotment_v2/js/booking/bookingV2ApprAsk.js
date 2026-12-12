@@ -131,8 +131,9 @@ function bookingV2ApprToast(o){
   o=o||{};
   var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
   if(!document.getElementById('apt-css')){ var st=document.createElement('style'); st.id='apt-css'; st.textContent=
-    '@keyframes aptIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}'
-   +'#apt{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:100002;pointer-events:none;display:flex;align-items:center;gap:12px;max-width:min(720px,calc(100vw - 32px));'
+    '@keyframes aptIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}@keyframes aptIn2{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}'
+   +'#la-savetoast-mid>#apt{position:static;transform:none;animation-name:aptIn2;flex-shrink:0;max-width:min(720px,100%)}'
+   +'#apt{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:100002;pointer-events:none;display:flex;box-sizing:border-box;align-items:center;gap:12px;max-width:min(720px,calc(100vw - 32px));'
      +'background:#fff;border:1px solid #DCE3EC;border-bottom:3px solid #0C8A5B;border-radius:12px;box-shadow:0 12px 32px rgba(0,15,76,.16);padding:10px 18px 9px 12px;font-family:Inter,system-ui,sans-serif;color:#000F4C;animation:aptIn .22s ease-out;transition:opacity .3s}'
    +'#apt.no{border-bottom-color:#B42318}'
    +'#apt i{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;font-weight:800;color:#0C8A5B;border:1.5px solid #0C8A5B}#apt.no i{color:#B42318;border-color:#B42318}'
@@ -143,7 +144,7 @@ function bookingV2ApprToast(o){
   var old=document.getElementById('apt'); if(old) old.remove();
   var el=document.createElement('div'); el.id='apt'; el.className=o.ok===false?'no':''; el.setAttribute('role','status');
   el.innerHTML='<i>'+(o.ok===false?'&#10005;':'&#10003;')+'</i><small>'+esc(o.title||'Saved')+'</small><b>'+esc(o.code||'')+'</b>'+(o.sub?'<span>'+esc(o.sub)+'</span>':'');
-  document.body.appendChild(el);
+  (typeof laToastMid==='function' ? laToastMid() : document.body).appendChild(el);   // §toastMid · same lane as the save cards, so the two never lie on each other
   setTimeout(function(){ if(el.isConnected) el.style.opacity='0'; }, o.dur||3200);
   setTimeout(function(){ if(el.isConnected) el.remove(); }, (o.dur||3200)+320);
 }

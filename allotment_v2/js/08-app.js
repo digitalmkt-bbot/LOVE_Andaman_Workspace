@@ -56046,6 +56046,16 @@ function _bkDupIndex(fresh){
 }
 
 // ── Save-confirmation toast (card style · replaces native alert) ──
+function laToastMid(){
+  let wrap = document.getElementById('la-savetoast-mid');
+  if(!wrap){
+    wrap = document.createElement('div'); wrap.id='la-savetoast-mid';
+    wrap.style.cssText='position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:100001;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;max-width:calc(100vw - 28px);max-height:calc(100dvh - 40px);overflow:hidden';
+    document.body.appendChild(wrap);
+    if(!document.getElementById('la-savetoast-mid-css')){ const st=document.createElement('style'); st.id='la-savetoast-mid-css'; st.textContent='#la-savetoast-mid>.la-st{width:344px;max-width:100%;box-sizing:border-box;flex-shrink:0}@media print{#la-savetoast-mid{display:none!important}}'; document.head.appendChild(st); }
+  }
+  return wrap;
+}
 function laSaveToast(o){
   o = o || {};
   try{
@@ -56058,12 +56068,10 @@ function laSaveToast(o){
             : kind==='neutral' ? {ac:'#000F4C', ibg:'#fff', pill:'#000F4C', pbg:'#fff', ic:'↻'}
             :                    {ac:'#0C8A5B', ibg:'#fff', pill:'#0C8A5B', pbg:'#fff', ic:'✓'};
     if(o.ic) C.ic = o.ic;
-    let wrap = document.getElementById('la-savetoast-wrap');
-    if(!wrap){
-      wrap = document.createElement('div'); wrap.id='la-savetoast-wrap';
-      wrap.style.cssText='position:fixed;top:16px;right:16px;z-index:100001;display:flex;flex-direction:column;gap:10px;pointer-events:none';
-      document.body.appendChild(wrap);
-    }
+    /* §toastMid (2026-12-12) · owner: "เอาไปไว้ที่จุดที่คุณวางเมื่อกี้ได้ไหม" · save cards sit at the bottom centre (where the Pending approval
+       notice is), in their own lane; the bottom-right lane #la-savetoast-wrap keeps the update button and the B2C notices. */
+    let wrap = (typeof laToastMid==='function') ? laToastMid() : document.getElementById('la-savetoast-mid');
+    if(!wrap){ wrap = document.createElement('div'); wrap.id='la-savetoast-mid'; document.body.appendChild(wrap); }
     /* §toastOne (2026-11-28) · one card per booking at a time · saving an edit used to stack up to four cards for the
        same booking ("อัปเดต booking แล้ว", "Saved as …", the duplicate warning, the price warning). A newer toast for
        the same id now takes the place of the one showing, so the last word (the server's answer) is what stays.
@@ -56072,7 +56080,7 @@ function laSaveToast(o){
     if(tid) Array.prototype.slice.call(wrap.children).forEach(c=>{ if(c.getAttribute && c.getAttribute('data-toast-id')===tid) c.remove(); });
     if(!document.getElementById('la-savetoast-css')){
       const st=document.createElement('style'); st.id='la-savetoast-css';
-      st.textContent='@keyframes laStIn{from{opacity:0;transform:translateX(26px) scale(.96)}to{opacity:1;transform:none}}@keyframes laStBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}.la-st{pointer-events:none;animation:laStIn .28s cubic-bezier(.2,.9,.3,1)}.la-st button{pointer-events:auto}';
+      st.textContent='@keyframes laStIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}@keyframes laStBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}.la-st{pointer-events:none;animation:laStIn .28s cubic-bezier(.2,.9,.3,1)}.la-st button{pointer-events:auto}';
       document.head.appendChild(st);
     }
     const dur = o.dur || 4000;
@@ -56094,7 +56102,7 @@ function laSaveToast(o){
       + '<div style="position:absolute;left:0;bottom:0;height:3px;width:100%;background:'+C.ac+';opacity:1;transform-origin:left;animation:laStBar '+dur+'ms linear forwards"></div>';
     wrap.appendChild(el);
     let h;
-    const kill=()=>{ el.style.transition='opacity .2s,transform .2s'; el.style.opacity='0'; el.style.transform='translateX(26px)'; setTimeout(()=>el.remove(),220); };
+    const kill=()=>{ el.style.transition='opacity .2s,transform .2s'; el.style.opacity='0'; el.style.transform='translateY(10px)'; setTimeout(()=>el.remove(),220); };
     el.querySelector('button').addEventListener('click', kill);
     h=setTimeout(kill,dur);
     el.addEventListener('mouseenter',()=>clearTimeout(h));
@@ -78375,7 +78383,7 @@ function pc2CSS3(S){
        การ์ด Notice เป็นงานค้างของคนจัดงาน (ยังไม่จัดรถ / รออนุมัติ / เช็คอิน) · ป้ายลอยของระบบ (ดูอย่างเดียว ·
        มีข้อมูลใหม่ · toast) ไม่มีอะไรให้บัญชีดูอย่างเดียวกด · ป้ายแจ้งเซฟไม่สำเร็จ (#la-saveerr) ไม่ซ่อน */
     V + '.bt-notice{display:none!important}',
-    'body.bk-mro #la-viewonly,body.bk-mro #la-refresh,body.bk-mro #la-toast,body.bk-mro #la-savetoast-wrap,body.bk-mro #la-b2c-issues{display:none!important}',
+    'body.bk-mro #la-viewonly,body.bk-mro #la-refresh,body.bk-mro #la-toast,body.bk-mro #la-savetoast-wrap,body.bk-mro #la-savetoast-mid,body.bk-mro #la-b2c-issues{display:none!important}',
     'body.bk-mro.bk-mro-list #view-booking .t2-wrap{display:none!important}',
     /* ── แท็บ + ป้าย ── */
     '.bk-mro-top{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}',

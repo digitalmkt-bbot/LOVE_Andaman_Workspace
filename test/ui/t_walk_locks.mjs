@@ -356,7 +356,7 @@ await settle(); await idle(); await settle(1200);
 const after6 = await depsOf('2026-11-01', '2026-11-07');
 const T = (d) => after6.filter((x) => x.service_date === d).map((x) => x.boat_id + '>' + x.route_id);
 s = await ev((a) => ({ n2: !!(TRIPS['2026-11-02'] || {}).b13, n3: !!(TRIPS[a.CLOSED] || {}).b13, n4: !!(TRIPS['2026-11-04'] || {}).b13,
-  toasts: [...document.querySelectorAll('#la-savetoast-wrap > *')].map((t) => t.innerText.replace(/\s+/g, ' ')) }), { CLOSED });
+  toasts: [...document.querySelectorAll('#la-savetoast-wrap > *, #la-savetoast-mid > *')].map((t) => t.innerText.replace(/\s+/g, ' ')) }), { CLOSED });
 const refused409 = refusals.filter((r) => /route_closed/.test(r));
 console.log('   dialogs:', JSON.stringify(dialogs.slice(-3)), '\n   toasts:', JSON.stringify(s.toasts), '\n   after:', JSON.stringify(after6.map((x) => [x.service_date, x.boat_id, x.route_id])));
 ok('copy week: server has b13>r10 on Nov 2 and Nov 4, nothing on the closed Nov 3', before6.length === 0 && T('2026-11-02').join() === 'b13>r10' && T('2026-11-04').join() === 'b13>r10' && T(CLOSED).length === 0, { before6, after6 });
