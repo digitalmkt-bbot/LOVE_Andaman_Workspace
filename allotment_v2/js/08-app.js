@@ -618,6 +618,8 @@ function renderStaff(){
      Same vocabulary as the Daily Report deck (59c): year bar left / spaced title centre / actions right (class rc-chrome,
      pinned by rcSyncSticky) · left list pinned = 3 views + departments · white number strip with coloured figures ·
      table with navy underline and one light band per department. Data and handlers unchanged (same staff* functions). */
+  /* §swDept · every row has a department picker (move), the band name is editable (rename the whole department) */
+  const deptOpts = cur => deptKeys.filter(k=>k!=='__none').map(k=>`<option value="${esc(deptName[k])}"${k===cur?' selected':''}>${esc(deptName[k])}</option>`).join('') + `<option value=""${cur==='__none'?' selected':''}>No department</option><option value="__new">+ New department…</option>`;
   const rowHtml = (r) => {
     const s=r.s, qv=r.q, u=r.u, rem=qv-u, over=u>qv;
     const col = deptCol[r.k] || _SW_PAL[6];
@@ -627,7 +629,8 @@ function renderStaff(){
     const uPct = qv>0 ? Math.min(100, u/qv*100) : (u>0?100:0);
     const bar = over ? `<span class="u" style="width:${qv>0?Math.round(qv/u*100):0}%"></span><span class="o" style="flex:1"></span>` : `<span class="u" style="width:${uPct}%"></span>`;
     return `<tr class="sw-row${s.active?'':' off'}">
-      <td><div class="sw-namewrap"><span class="sw-av" style="background:${col[0]};color:${col[1]}">${esc(staffInitials(s.name||s.code))}</span><div class="sw-namecol"><input class="sw-ghost name" value="${esc(s.name)}" placeholder="Staff name" oninput="staffSetField('${s.id}','name',this.value)" onblur="renderStaff()"><div class="sw-sub">${sub}</div></div><div class="sw-deptwrap" title="Move to another department"><input class="sw-ghost dept" value="${esc(s.dept)}" placeholder="Department" list="sw-depts" oninput="staffSetField('${s.id}','dept',this.value)" onchange="renderStaff()"></div></div></td>
+      <td><div class="sw-namewrap"><span class="sw-av" style="background:${col[0]};color:${col[1]}">${esc(staffInitials(s.name||s.code))}</span><div class="sw-namecol"><input class="sw-ghost name" value="${esc(s.name)}" placeholder="Staff name" oninput="staffSetField('${s.id}','name',this.value)" onblur="renderStaff()"><div class="sw-sub">${sub}</div></div></div></td>
+      <td><select class="sw-dsel" title="Move to another department" aria-label="Department" onchange="staffDeptPick('${s.id}',this)" style="--dc:${col[1]}">${deptOpts(r.k)}</select></td>
       <td><div class="sw-codewrap"><input class="sw-ghost mono" value="${esc(s.code)}" placeholder="EMP-000" oninput="staffSetField('${s.id}','code',this.value)" onchange="renderStaff()">${dup?'<span class="sw-warn" title="More than one staff member uses this code">Duplicate</span>':''}</div></td>
       <td><div class="sw-bar"><span class="trk">${bar}</span><span class="t${over?' over':''}">${u}<i>/${qv}</i></span></div></td>
       <td class="num"><input type="number" min="0" value="${qv}" onchange="staffSetQuota('${s.id}',${yr},this.value)" class="sw-qin" aria-label="Quota"></td>
@@ -639,7 +642,7 @@ function renderStaff(){
   /* one band per department · the band sums only the rows shown */
   const groups = deptKeys.map(k => ({ k, name: deptName[k]==='ไม่ระบุแผนก'?'No department':deptName[k], rows: rows.filter(r => r.k === k) })).filter(g => g.rows.length);
   const body = groups.map(g => { const gq=g.rows.reduce((a,x)=>a+x.q,0), gu=g.rows.reduce((a,x)=>a+x.u,0), gc=deptCol[g.k]||_SW_PAL[6];
-    return `<tr class="kband"><td colspan="7" style="border-left-color:${gc[1]}"><b>${esc(g.name)}</b><span>${g.rows.length} staff</span><em>Quota <b>${gq}</b> · Used <b>${gu}</b> · Left <b class="${gq-gu<0?'neg':''}">${gq-gu}</b></em></td></tr>` + g.rows.map(rowHtml).join(''); }).join('');
+    return `<tr class="kband"><td colspan="8" style="border-left-color:${gc[1]}">${g.k==='__none'?`<b>${esc(g.name)}</b>`:`<span class="kbname" title="Rename this department"><input class="sw-ghost kbin" value="${esc(g.name)}" size="${Math.max(4,Array.from(g.name).length)}" aria-label="Department name" onkeydown="if(event.key==='Enter')this.blur();if(event.key==='Escape'){this.value=this.defaultValue;this.blur();}" onchange="staffRenameDept('${g.k}',this.value)"><i>&#9998;</i></span>`}<span>${g.rows.length} staff</span><em>Quota <b>${gq}</b> · Used <b>${gu}</b> · Left <b class="${gq-gu<0?'neg':''}">${gq-gu}</b></em></td></tr>` + g.rows.map(rowHtml).join(''); }).join('');
   /* left list · views, then departments (whole register, not the filtered rows) */
   const dSum = {}; rowsAll.forEach(r => { const o = dSum[r.k] || (dSum[r.k] = { q:0, u:0 }); o.q += r.q; o.u += r.u; });
   const li = (on,fn,col,name,sub,em,cls) => `<button type="button" class="kli${on?' on':''}" onclick="${fn}"><u style="background:${col}"></u><div><b>${esc(name)}</b><small>${esc(sub)}</small></div>${em!=null&&em!==''?`<em class="${cls||''}">${em}</em>`:''}</button>`;
@@ -677,11 +680,11 @@ function renderStaff(){
           <span class="kflr">${_staffDept!=='all'&&deptName[_staffDept]?`<button class="sw-chip on" onclick="staffPickDept('all')">${esc(_staffDept==='__none'?'No department':deptName[_staffDept])} &times;</button>`:''}<b>${rows.length}</b> of ${totAll} staff</span>
         </div>
         <table class="kt sw-tbl">
-          <thead><tr><th>Staff</th><th style="width:118px">Code</th><th style="width:170px">Quota ${yr} · used</th><th class="num" style="width:84px">Quota</th><th class="num" style="width:62px">Used</th><th class="num" style="width:62px">Left</th><th style="width:112px">Active</th></tr></thead>
-          <tbody>${body || `<tr><td colspan="7" class="sw-empty">${q||_staffDept!=='all'||_staffUse!=='all'?'No staff match this filter':'No staff yet · press + Add staff'}</td></tr>`}</tbody>
+          <thead><tr><th>Staff</th><th style="width:158px">Department</th><th style="width:104px">Code</th><th style="width:136px">Quota ${yr} · used</th><th class="num" style="width:80px">Quota</th><th class="num" style="width:58px">Used</th><th class="num" style="width:58px">Left</th><th style="width:104px">Active</th></tr></thead>
+          <tbody>${body || `<tr><td colspan="8" class="sw-empty">${q||_staffDept!=='all'||_staffUse!=='all'?'No staff match this filter':'No staff yet · press + Add staff'}</td></tr>`}</tbody>
         </table>
       </div>
-      <div class="sw-note">Quota = free seats per person per year (family members count per head) · "Used" comes from staff welfare bookings · red bar = over quota (the extra seats are charged) · point at a name / code / department to edit it · change the year to set that year's quota</div>`;
+      <div class="sw-note">Quota = free seats per person per year (family members count per head) · "Used" comes from staff welfare bookings · red bar = over quota (the extra seats are charged) · click a name, a code or a department heading to edit it · use the Department box on a row to move that person · change the year to set that year's quota</div>`;
   host.innerHTML = `
     <div class="sw-page swk" data-sw-tab="${onRoster?'roster':_staffTab}">
       <datalist id="sw-depts">${deptKeys.filter(k=>k!=='__none').map(k=>`<option value="${esc(deptName[k])}"></option>`).join('')}</datalist>
@@ -697,6 +700,33 @@ function renderStaff(){
   if(typeof rcSyncSticky==='function') rcSyncSticky(host);   /* §swDeck · same --rc-top / --rc-hd measuring as Re-Confirm */
 }
 function staffPickDept(k){ _staffDept = k; if(_staffTab!=='roster') _staffTab='roster'; renderStaff(); }
+/* §swDept (2026-12-12) · owner "ขอให้สามารถแก้ชื่อแผนกได้ และให้ย้ายแผนกได้"
+   A department is only the text on each staff row, so both actions write `dept` through staffSetField (the same call the
+   old hover box used; the ops adapter turns it into PATCH /v1/staff/:id). The row is changed here first so the screen
+   follows at once; a refused write makes the adapter reload the roster. */
+function staffMoveDept(id, name){
+  const s=staffGet(id); if(!s) return; const v=String(name||'').trim();
+  if(String(s.dept||'').trim()===v){ renderStaff(); return; }
+  s.dept=v; staffSetField(id,'dept',v); renderStaff();
+}
+function staffDeptPick(id, sel){
+  if(!sel) return;
+  if(sel.value!=='__new'){ staffMoveDept(id, sel.value); return; }
+  /* "+ New department…" · the picker turns into a text box in place (no browser prompt) */
+  const inp=document.createElement('input'); inp.className='sw-dsel new'; inp.placeholder='New department name'; inp.setAttribute('aria-label','New department name');
+  let done=false; const fin=ok=>{ if(done) return; done=true; const v=inp.value.trim(); if(ok&&v) staffMoveDept(id,v); else renderStaff(); };
+  inp.onkeydown=e=>{ if(e.key==='Enter') fin(true); else if(e.key==='Escape') fin(false); };
+  inp.onblur=()=>fin(true);
+  sel.replaceWith(inp); inp.focus();
+}
+function staffRenameDept(k, name){
+  const v=String(name||'').trim();
+  const list=SB_STAFF.filter(s=>staffDeptKey(s.dept)===k);
+  if(!v || !list.length || list.every(s=>String(s.dept||'').trim()===v)){ renderStaff(); return; }
+  list.forEach(s=>{ s.dept=v; staffSetField(s.id,'dept',v); });
+  if(_staffDept===k) _staffDept=staffDeptKey(v);
+  renderStaff();
+}
 function sbSalesPersist(){ if(typeof window.laCanEditArea==='function' && !window.laCanEditArea('sales')) return;   /* §edit-guard · ดูอย่างเดียว → ไม่ persist */  try{ const d=JSON.parse(localStorage.getItem(LS_KEY)||'{}'); d.sb_sales=SB_SALES; localStorage.setItem(LS_KEY, JSON.stringify(d)); }catch(e){ console.warn('persist sb_sales failed', e); } }
 
 function sbGetSales(sId){return SB_SALES.find(s=>s.id===sId);}
