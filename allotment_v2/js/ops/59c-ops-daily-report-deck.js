@@ -1,0 +1,288 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   §drDeck (2026-12-12) · Daily Report drawn in the Re-confirm look
+   ──────────────────────────────────────────────────────────────────────────
+   Owner: "เราจะอิงดีไซน์แบบ Re-confirm · หน้าแรกคือ Overview · เพิ่มคอลัมน์ซ้าย · ใช้ภาษาอังกฤษ ·
+   Passengers by route แบบแคปซูล แยกท่าเรือ สีตามเส้นทาง · Market เป็นแถบสัดส่วน · Top Agent ขีดสีหน้า ·
+   ตัวเลขพื้นขาว ใช้สีที่ตัวเลข". Drawing only: every figure is the model that
+   59-ops-daily-report.js builds from GET /v1/reports/daily (nothing is counted here).
+   59 calls window.drDeck.html / .frame when this file is loaded and keeps its own page otherwise.
+   Topics (left list): ov bt pg px vn ag fi tr. The passenger list and the van table are the
+   legacy pane's own last card, shown under the new summary. Classic script.
+   ══════════════════════════════════════════════════════════════════════════ */
+(function(){
+  'use strict';
+  var NAVY = '#000F4C', CYAN = '#00BCDF', TEAL = '#0E7C9A', AMB = '#E0A82E', RED = '#C7401F', GRN = '#0F6E56';
+  var PIER = { tublamu: 'Tub Lamu', panwa: 'Visit Panwa', ranong: 'Ranong' };
+  var PCI = { tublamu: [CYAN, NAVY], panwa: [NAVY, '#fff'], ranong: ['#006595', '#fff'] };
+  var MK = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#A7AEBD'];
+  var TABS = [['ov','Overview'],['bt','Boats & Seats'],['pg','Programmes'],['px','Passengers'],['vn','Van Transfers'],['ag','Market · Agent'],['fi','Finance'],['tr','Trend']];
+  var PAY = { cot: 'COT', invoice: 'Invoice', proforma: 'Proforma', transfer: 'Transfer' };
+  var LEG = [['<th>ทะเบียน</th>','<th>Plate</th>'],['<th>คนขับ</th>','<th>Driver</th>'],['<th>โซน</th>','<th>Zone</th>'],['<th class="c">รับแรก</th>','<th class="c">First pickup</th>'],
+    ['<th class="c">ความจุ</th>','<th class="c">Seats</th>'],['<th>ส่งขึ้นเรือ</th>','<th>To boat</th>'],['<th class="r">ต้นทุน</th>','<th class="r">Cost</th>'],
+    ['<span>รถในโควตา <b>','<span>In quota <b>'],['<span>นอกโควตา <b','<span>Over quota <b'],['<span>คนที่ใช้รถ <b>','<span>Pax on vans <b>'],['<span>เฉลี่ยต่อหัว <b>','<span>Per pax <b>'],
+    ['<span>ค่ารถรวมทั้งวัน</span>','<span>Van cost total</span>'],[' คัน</b>',' vans</b>'],['>ยังไม่ตั้งเรต<','>No rate set<'],['<b>ยังไม่จัดรถ</b>','<b>No van yet</b>'],['>ไม่มีรถของวันนี้<','>No vans on this day<'],
+    ['<th>ภาษา</th>','<th>Language</th>'],['<th>อาหารพิเศษ</th>','<th>Special meal</th>'],['>จุดเดิม<','>Same<'],['<span>ผู้ใหญ่ <b>','<span>Adult <b>'],['<span>เด็ก <b>','<span>Child <b>'],['<span>ทารก <b>','<span>Infant <b>'],
+    ['<span>ไทย <b>','<span>Thai <b>'],['<span>ต่างชาติ <b>','<span>Foreign <b>'],['<span>ยังไม่ระบุสัญชาติ <b','<span>Nationality not specified <b'],['<span>รวมผู้โดยสารทั้งวัน</span>','<span>Total passengers</span>'],
+    [' คน</b>',' pax</b>'],['>ไม่มี booking ในวันนี้<','>No bookings on this day<']];
+  function n(v){ return Number.isFinite(+v) ? +v : 0; }
+  function has(v){ return v !== null && v !== undefined; }
+  function esc(v){ return (v == null ? '' : String(v)).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+  function g(name){ return typeof window[name] === 'function' ? window[name] : null; }
+  function B(v){ return '฿' + Math.round(n(v)).toLocaleString('en-US'); }
+  function K(v){ v = n(v); return v >= 1e6 ? '฿' + (Math.round(v / 1e4) / 100).toFixed(2) + 'M' : v >= 1000 ? '฿' + (Math.round(v / 100) / 10) + 'k' : B(v); }
+  function pct(a, b){ return b > 0 ? Math.round(a / b * 1000) / 10 : 0; }
+  function dash(v){ return has(v) ? v : '<span class="mut" title="operation-backend does not report this yet">—</span>'; }
+  function route(id){ var f = g('getRoute'); return (f && f(id)) || {}; }
+  function routeIdx(id){ try{ if(typeof ROUTES !== 'undefined' && Array.isArray(ROUTES)){ for(var i = 0; i < ROUTES.length; i++) if(ROUTES[i] && ROUTES[i].id === id) return i; } }catch(_){ } return 999; }
+  function agentColor(id){ var f = g('bookingV2AgentColor'); var c = (id && f) ? f(id) : ''; return c || '#C9D2DF'; }
+  function hm(t){ var m = /(\d{1,2})[:.](\d{2})/.exec(t == null ? '' : String(t)); return m ? (('0' + m[1]).slice(-2) + ':' + m[2]) : ''; }
+  function pierTag(p){ var c = PCI[p] || ['#EEF1F6', '#5B6478']; return '<span class="ptag" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(PIER[p] || p || '—') + '</span>'; }
+
+  /* ── small pieces (Re-confirm vocabulary) ── */
+  function pill(t, k){ return '<span class="pill ' + (k || '') + '">' + t + '</span>'; }
+  function bar(p, c, w){ return '<span class="bar" style="' + (w ? 'width:' + w + 'px' : '') + '"><i style="width:' + Math.max(1.5, Math.min(100, n(p))) + '%;background:' + (c || NAVY) + '"></i></span>'; }
+  function chip(l, v, k){ return '<span class="chip ' + (k || '') + '">' + l + '<b>' + v + '</b></span>'; }
+  function num(v, l, k){ return '<div class="nm ' + (k || '') + '"><b>' + v + '</b><span>' + l + '</span></div>'; }
+  function head(o){
+    return '<div class="hd">' + (o.title ? '<div class="blk" style="background:' + (o.bg || NAVY) + ';color:' + (o.ink || '#fff') + '"><b>' + o.title + '</b><span>' + (o.sub || '') + '</span></div>' : '')
+      + (o.nums || []).map(function(x){ return num(x[0], x[1], x[2]); }).join('')
+      + (o.prog ? '<div class="pg"><div class="pgt"><span>' + o.prog.l + ' <b>' + o.prog.v + '</b></span><span>' + (o.prog.pills || []).join(' ') + '</span></div>' + bar(o.prog.p, o.prog.c || AMB) + '</div>' : '<div class="pg"></div>')
+      + '</div>';
+  }
+  function table(cols, body){
+    var blank = cols.every(function(c){ return !c[0]; });
+    if(blank) return '<table class="t"><colgroup>' + cols.map(function(c){ return '<col style="' + (c[1] ? 'width:' + c[1] + 'px' : '') + '">'; }).join('') + '</colgroup><tbody>' + body + '</tbody></table>';
+    return '<table class="t"><thead><tr>' + cols.map(function(c){ return '<th style="' + (c[1] ? 'width:' + c[1] + 'px;' : '') + (c[2] ? 'text-align:' + c[2] : '') + '">' + c[0] + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody></table>';
+  }
+  function tr(cells){ return '<tr>' + cells.map(function(c){ return Array.isArray(c) ? '<td style="text-align:' + c[1] + '">' + c[0] + '</td>' : '<td>' + c + '</td>'; }).join('') + '</tr>'; }
+  function band(nc, t, sub){ return '<tr class="band"><td colspan="' + nc + '"><b>' + t + '</b>' + (sub ? ' · ' + sub : '') + '</td></tr>'; }
+  function card(inner, x){ return '<div class="card" style="' + (x || '') + '">' + inner + '</div>'; }
+  function ct(t, r){ return '<div class="ct">' + t + '<span>' + (r || '') + '</span></div>'; }
+  function empty(t){ return '<div class="dk-empty">' + t + '</div>'; }
+  function agCell(a){ return '<span class="ag"><i style="background:' + agentColor(a.agent_id) + '"></i><b>' + esc(a.name || a.agent_id || '—') + '</b></span>'; }
+
+  /* ── what the day says (same joins the panes use; nothing is counted from bookings here) ── */
+  function facts(M){
+    var bt = M.bt, vn = M.vn, ops = M.ops || {}, F = { boats: [], low: 0, over: [], attn: [] };
+    if(bt) bt.order.forEach(function(id){ var b = bt.boats[id]; F.boats.push(b); if(b.cap > 0 && pct(b.pax, b.cap) < 25) F.low++; });
+    if(vn) vn.order.forEach(function(id){ var v = vn.vans[id]; if(v.cap > 0 && v.pax > v.cap) F.over.push(v); });
+    F.allergy = ops.meals ? n(ops.meals.allergy) : null;
+    F.docs = n(M.docWarn);
+    F.picked = vn ? n(vn.pax) : 0;
+    F.perHead = F.picked > 0 ? M.vanCost / F.picked : 0;
+    if(F.docs) F.attn.push('Documents incomplete: ' + F.docs + ' bookings');
+    F.over.forEach(function(v){ F.attn.push('Van over capacity: ' + v.name + ' ' + v.pax + '/' + v.cap); });
+    if(M.cfg.targetPerPax > 0 && F.perHead > M.cfg.targetPerPax) F.attn.push('Van cost per pax ' + B(F.perHead) + ' over target ' + B(M.cfg.targetPerPax));
+    if(M.vanNoRate) F.attn.push('Vans without a rate: ' + M.vanNoRate);
+    if(F.low) F.attn.push('Low-load boats: ' + F.low);
+    if(F.allergy) F.attn.push('Food allergies to confirm: ' + F.allergy);
+    if(M.due > 0) F.attn.push('Outstanding on site: ' + B(M.due));
+    return F;
+  }
+  function routesOf(M){
+    return M.routes.map(function(r){ var R = route(r.id), p = R.pier || '';
+      if(!p && M.bt){ M.bt.order.some(function(id){ var b = M.bt.boats[id]; if(b.routes && b.routes[r.id]){ p = b.pier; return true; } return false; }); }
+      var nb = 0; if(M.bt) M.bt.order.forEach(function(id){ if(M.bt.boats[id].routes && M.bt.boats[id].routes[r.id]) nb++; });
+      return { id: r.id, name: r.name, color: r.color || NAVY, pax: r.pax, rev: r.rev, per: r.per, n: r.n, cap: r.cap, q: Math.round(pct(r.pax, r.cap)), pier: p || 'tublamu', so: routeIdx(r.id), nb: nb, split: r.split }; });
+  }
+
+  /* ── the left list (Re-confirm's agent list, here the report's topics) ── */
+  function side(tab, M, F){
+    var d = function(v, f){ return has(v) ? f(v) : '—'; };
+    var rows = {
+      ov: [M ? (M.pax.tot + ' pax · ' + (M.bt ? M.bt.order.length : '—') + ' boats · ' + M.nVan + ' vans') : '', F && F.attn.length ? ['Attention ' + F.attn.length, 'r'] : ['OK', '']],
+      bt: [M && M.bt ? (M.bt.seatTot + '/' + M.bt.capTot + ' seats · free ' + Math.max(0, M.bt.capTot - M.bt.seatTot)) : '', F && F.low ? ['Low load ' + F.low, 'a'] : ['OK', '']],
+      pg: [M ? (M.routes.length + ' programmes') : '', ['OK', '']],
+      px: [M ? ('Foreign ' + d(M.pax.fr, String) + ' · Thai ' + d(M.pax.th, String)) : '', F && F.allergy ? ['Allergy ' + F.allergy, 'a'] : ['OK', '']],
+      vn: [M ? (M.nVan + ' vans' + (F && F.picked ? ' · ' + F.picked + ' pax' : '')) : '', F && F.over.length ? ['Over capacity ' + F.over.length, 'r'] : ['OK', '']],
+      ag: [M ? (M.mkts.length + ' markets · ' + M.agents.length + ' agents') : '', F && F.docs ? ['Docs pending ' + F.docs, 'r'] : ['OK', '']],
+      fi: [M ? ('Revenue ' + K(M.rev)) : '', M && M.due > 0 ? ['Outstanding ' + K(M.due), 'r'] : ['Outstanding 0', '']],
+      tr: ['Next 14 days', ['OK', '']]
+    };
+    var G = [['OVERVIEW', '', ['ov'], NAVY], ['OPERATIONS', 'b', ['bt', 'pg', 'px', 'vn'], CYAN], ['BUSINESS', '', ['ag', 'fi', 'tr'], NAVY]];
+    var all = TABS.length, ok = 0; TABS.forEach(function(t){ if(!rows[t[0]][1][1]) ok++; });
+    var nm = {}; TABS.forEach(function(t){ nm[t[0]] = t[1]; });
+    return '<div class="list dr-noprint"><div class="lih"><span>Daily Report · TOPICS <b>' + all + '</b></span>' + (M ? '<span>Clear <b>' + ok + '/' + all + '</b></span>' : '') + '</div>'
+      + '<div class="lipg"><i style="width:' + (M ? ok / all * 100 : 0) + '%"></i></div>'
+      + G.map(function(gp){ return '<div class="lib ' + gp[1] + '"><span>' + gp[0] + '</span><i>' + gp[2].length + (gp[2].length > 1 ? ' pages' : ' page') + '</i></div>'
+          + gp[2].map(function(k){ var r = rows[k]; return '<button type="button" class="li ' + (k === tab ? 'on' : '') + '" onclick="drTab(\'' + k + '\')"><u style="background:' + gp[3] + '"></u><div><b>' + nm[k] + '</b><small>' + esc(r[0]) + '</small></div>' + (M ? '<em class="' + r[1][1] + '">' + esc(r[1][0]) + '</em>' : '') + '</button>'; }).join(''); }).join('')
+      + '</div>';
+  }
+  function top(date, chips){
+    var d; try{ d = new Date(date + 'T12:00:00'); if(isNaN(d)) d = new Date(); }catch(_){ d = new Date(); }
+    var wk = d.toLocaleDateString('en-GB', { weekday: 'long' }), mo = d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+    return '<div class="top"><span class="dbar dr-noprint">'
+      + '<button type="button" class="arw" onclick="drDateShift(-1)" title="Previous day">&lsaquo;</button><span class="dnum">' + d.getDate() + '</span>'
+      + '<span class="dgrp"><span class="dwk">' + wk + '</span><span class="dmo" title="Pick a date">' + mo.toUpperCase() + '<input type="date" value="' + esc(date) + '" onchange="drPickDay(this.value)"></span></span>'
+      + '<button type="button" class="arw" onclick="drDateShift(1)" title="Next day">&rsaquo;</button><button type="button" class="today" onclick="drToday()">Today</button></span>'
+      + '<span class="mid"><span>LOVE ANDAMAN</span><b>DAILY REPORT</b></span>'
+      + '<span class="chips">' + (chips || '') + '<button type="button" class="chip dr-noprint" onclick="drPrint()">Print / PDF</button><button type="button" class="chip nv dr-noprint" onclick="drMailShow()">Send e-mail</button></span></div>';
+  }
+
+  /* ── pages ── */
+  function capsules(list, cmax){
+    return '<div class="cC">' + list.map(function(r){ return '<div title="' + esc(r.name) + ' · ' + r.pax + ' / ' + r.cap + ' seats"><b>' + r.pax + '</b><u style="height:' + (cmax > 0 ? Math.max(18, r.cap / cmax * 190) : 18) + 'px"><i style="height:' + Math.min(100, r.q) + '%;background:' + r.color + '"></i></u><em>' + (r.cap ? r.q + '%' : '—') + '</em></div>'; }).join('')
+      + '</div><div class="xA">' + list.map(function(r){ return '<span><i style="background:' + r.color + '"></i>' + esc(r.name) + '</span>'; }).join('') + '</div>';
+  }
+  function pageOv(M, F){
+    var bt = M.bt, sp = bt ? Math.round(pct(bt.seatTot, bt.capTot)) : 0;
+    var R = routesOf(M), cmax = R.reduce(function(a, r){ return Math.max(a, r.cap, r.pax); }, 0);
+    var groups = []; R.forEach(function(r){ if(groups.indexOf(r.pier) < 0) groups.push(r.pier); });
+    groups.sort(function(a, c){ var o = ['tublamu', 'panwa', 'ranong']; return (o.indexOf(a) < 0 ? 9 : o.indexOf(a)) - (o.indexOf(c) < 0 ? 9 : o.indexOf(c)); });
+    var chart = R.length ? '<div class="fin">' + groups.map(function(p){ var list = R.filter(function(r){ return r.pier === p; }).sort(function(a, c){ return a.so - c.so; });
+        var px = list.reduce(function(s, r){ return s + r.pax; }, 0), cp = list.reduce(function(s, r){ return s + r.cap; }, 0);
+        return '<div class="fg" style="flex:' + list.length + '"><div class="fh">' + pierTag(p) + '<span>' + list.length + ' programme' + (list.length > 1 ? 's' : '') + ' · <b>' + px + '</b>' + (cp ? ' / ' + cp + ' seats · ' + Math.round(px / cp * 100) + '%' : ' pax') + '</span></div>' + capsules(list, cmax) + '</div>'; }).join('') + '</div>'
+      : empty('No programmes on this day');
+    var tot = M.pax.tot, mk = M.mkts.slice().sort(function(a, c){ return c.pax - a.pax; }), topM = mk.slice(0, 5), rest = mk.slice(5);
+    var sl = topM.map(function(m){ return [m.name, m.pax, m.rev, '']; });
+    if(rest.length) sl.push(['Other (' + rest.length + ' market' + (rest.length > 1 ? 's' : '') + ')', rest.reduce(function(s, m){ return s + m.pax; }, 0), rest.reduce(function(s, m){ return s + m.rev; }, 0), rest.map(function(m){ return m.name + ' ' + m.pax; }).join(' · ')]);
+    var market = (tot > 0 && sl.length) ? '<div class="pb"><div class="pbt"><b>' + tot + '</b> PAX</div><div class="pbar">' + sl.map(function(x, i){ return x[1] > 0 ? '<i style="flex:' + x[1] + ';background:' + MK[i] + '" title="' + esc(x[0]) + ' ' + x[1] + '">' + (x[1] / tot > .08 ? Math.round(x[1] / tot * 100) + '%' : '') + '</i>' : ''; }).join('') + '</div>'
+        + '<div class="dlg">' + sl.map(function(x, i){ return '<div><u style="background:' + MK[i] + '"></u><span><b>' + esc(x[0]) + '</b>' + (x[3] ? '<small>' + esc(x[3]) + '</small>' : '') + '</span><em>' + x[1] + '</em><em class="p">' + Math.round(x[1] / tot * 100) + '%</em><em class="r">' + K(x[2]) + '</em></div>'; }).join('') + '</div></div>'
+      : empty('No passengers on this day');
+    var ags = M.agents.slice().sort(function(a, c){ return n(c.revenue) - n(a.revenue); }).slice(0, 10), amax = ags.length ? n(ags[0].revenue) : 0;
+    return card(head({ nums: [[tot, 'PASSENGERS', 'hero'], [M.bookings, 'BOOKINGS', 'op'], [bt ? bt.order.length : dash(null), 'BOATS', 'op'], [M.nVan, 'VANS', 'op'],
+          [M.rev >= 1e6 ? '<small>฿</small>' + (M.rev / 1e6).toFixed(2) + '<small>M</small>' : '<small>฿</small>' + Math.round(M.rev).toLocaleString('en-US'), 'REVENUE', 'mo'],
+          ['<small>฿</small>' + Math.round(M.perPax).toLocaleString('en-US'), 'PER PAX', 'mo']],
+        prog: bt ? { l: 'Boat seats', v: bt.seatTot + '/' + bt.capTot + ' · ' + sp + '%', p: sp, c: NAVY, pills: [pill('Free ' + Math.max(0, bt.capTot - bt.seatTot))] } : null })
+      + '<div class="ct" style="border-bottom:none;padding-bottom:0">Passengers by route<span>Capsule height = seats · filled = passengers · colour = programme</span></div>' + chart)
+      + '<div class="g2">' + card(ct('Market', mk.length + ' groups · ' + tot + ' pax') + market)
+      + card(ct('Top ' + ags.length + ' Agents', 'of ' + M.agents.length) + (ags.length ? table([['Agent'], ['Pax', 60, 'right'], ['', 150], ['Revenue', 100, 'right']], ags.map(function(a){ return tr([agCell(a), ['<b>' + n(a.pax) + '</b>', 'right'], bar(amax > 0 ? n(a.revenue) / amax * 100 : 0, NAVY, 130), [K(a.revenue), 'right']]); }).join('')) : empty('No agents on this day'))) + '</div>';
+  }
+  function pageBt(M){
+    var bt = M.bt; if(!bt || !bt.order.length) return card(empty('No boats carry passengers on this day'));
+    var ps = []; bt.order.forEach(function(id){ var p = bt.boats[id].pier || '—'; if(ps.indexOf(p) < 0) ps.push(p); });
+    ps.sort(function(a, c){ var o = ['tublamu', 'panwa', 'ranong']; return (o.indexOf(a) < 0 ? 9 : o.indexOf(a)) - (o.indexOf(c) < 0 ? 9 : o.indexOf(c)); });
+    var vanN = {}; if(M.vn) M.vn.order.forEach(function(id){ ((M.vn.vans[id].boats) || []).forEach(function(b){ vanN[b] = (vanN[b] || 0) + 1; }); });
+    return ps.map(function(p){
+      var list = bt.order.map(function(id){ return bt.boats[id]; }).filter(function(b){ return (b.pier || '—') === p; }).sort(function(a, c){ return String(a.dep).localeCompare(String(c.dep)) || c.pax - a.pax; });
+      var px = list.reduce(function(s, b){ return s + b.pax; }, 0), cp = list.reduce(function(s, b){ return s + b.cap; }, 0), q = Math.round(pct(px, cp));
+      var mv = list.filter(function(b){ return b.moved; }).length, lo = list.filter(function(b){ return b.cap > 0 && pct(b.pax, b.cap) < 25; }).length, c = PCI[p] || [NAVY, '#fff'];
+      return card(head({ title: esc(PIER[p] || p), sub: 'PIER', bg: c[0], ink: c[1], nums: [[list.length, 'BOATS'], [px, 'PAX'], [Math.max(0, cp - px), 'FREE']],
+          prog: { l: 'Seats', v: px + '/' + cp + ' · ' + q + '%', p: q, c: NAVY, pills: [mv ? pill('Moved pier ' + mv, 'v') : '', lo ? pill('Low load ' + lo, 'a') : ''] } })
+        + table([['Dep', 70], ['Boat', 200], ['Programme'], ['Pax', 80, 'right'], ['Seats', 220], ['Free', 60, 'right'], ['Vans', 70, 'right'], ['Status', 120]], list.map(function(b){
+            var qq = pct(b.pax, b.cap), low = b.cap > 0 && qq < 25, full = b.cap > 0 && b.pax >= b.cap, over = b.cap > 0 && b.pax > b.cap;
+            var prog = Object.keys(b.routes || {}).map(function(rid){ var r = route(rid); return esc(r.name || rid); }).join(' · ');
+            return tr(['<b style="font-size:14px">' + esc(hm(b.dep) || b.dep || '—') + '</b>', '<b>' + esc(b.name) + '</b><small>' + esc(b.type || '') + (b.moved ? ' · moved from ' + esc(PIER[b.homePier] || b.homePier) : '') + '</small>', prog,
+              ['<b>' + b.pax + '</b><span class="mut"> / ' + b.cap + '</span>', 'right'], bar(qq, over ? RED : low ? AMB : NAVY, 190), [full ? '<span class="mut">0</span>' : Math.max(0, b.cap - b.pax), 'right'],
+              [vanN[b.id] || '<span class="mut">—</span>', 'right'], over ? pill('Over', 'r') : full ? pill('Full', 'g') : low ? pill('Low load', 'a') : pill('OK')]); }).join('')));
+    }).join('');
+  }
+  function pagePg(M){
+    var R = routesOf(M).sort(function(a, c){ return c.pax - a.pax; }); if(!R.length) return card(empty('No programmes on this day'));
+    return card(table([['Programme'], ['Pier', 130], ['Boats', 60, 'right'], ['Booking', 80, 'right'], ['Pax', 70, 'right'], ['Seats used', 230], ['Revenue', 110, 'right'], ['Per pax', 90, 'right']], R.map(function(r){
+      return tr(['<span class="ag"><i style="background:' + r.color + '"></i><span><b>' + esc(r.name) + '</b>' + (r.split ? '<small>Adult ' + r.split.ad + ' · Child ' + r.split.chd + ' · Infant ' + r.split.inf + '</small>' : '') + '</span></span>', pierTag(r.pier), [r.nb || '<span class="mut">—</span>', 'right'], [r.n, 'right'], ['<b style="font-size:15px">' + r.pax + '</b>', 'right'],
+        r.cap ? bar(r.q, r.q < 60 ? AMB : NAVY, 150) + ' <b>' + r.q + '%</b>' : dash(null), ['<b>' + B(r.rev) + '</b>', 'right'], [B(r.per), 'right']]); }).join('')));
+  }
+  function mini(title, sub, rows, tot){
+    return card(ct(title, sub) + table([['', 0], ['', 60, 'right'], ['', 135]], rows.map(function(r){ return tr(['<b>' + r[0] + '</b>' + (r[3] ? ' ' + r[3] : ''), ['<b style="font-size:15px">' + dash(r[1]) + '</b>', 'right'], has(r[1]) ? bar(tot > 0 ? r[1] / tot * 100 : 0, r[2] || NAVY, 110) : '']); }).join('')));
+  }
+  function pagePx(M, legacy){
+    var P = M.pax, ops = M.ops || {}, ml = ops.meals || null, lg = ops.langs || null, dc = M.docs || {};
+    var lk = lg ? Object.keys(lg).filter(function(k){ return n(lg[k]) > 0; }).sort(function(a, c){ return lg[c] - lg[a]; }) : [];
+    var LN = { EN: 'English', RU: 'Russian', DE: 'German', ES: 'Spanish', CN: 'Chinese', TH: 'Thai', FR: 'French', KR: 'Korean', JP: 'Japanese' };
+    var mealMax = ml ? Math.max(1, n(ml.veg) + n(ml.vegan), n(ml.halal), n(ml.allergy)) * 1.6 : 1;
+    var docTot = Object.keys(dc).reduce(function(s, k){ return s + n(dc[k]); }, 0);
+    return '<div class="g2" style="margin-bottom:16px">' + mini('Passenger type', P.tot + ' pax', [['Adult', P.ad], ['Child', P.chd], ['Infant', P.inf], ['FOC', P.foc]], P.tot)
+      + mini('Nationality', 'affects park fees', [['Foreign', P.fr], ['Thai', P.th, TEAL], ['Not specified', P.un, AMB, P.un ? pill('Follow up', 'a') : '']], P.tot) + '</div><div class="g3" style="margin-bottom:16px">'
+      + (lk.length ? mini('Guide language', 'pax per language', lk.map(function(k){ return [esc(LN[k] || k), n(lg[k])]; }), P.tot) : card(ct('Guide language', 'pax per language') + empty(lg ? 'No guide language needed' : '—')))
+      + mini('Special meals', 'for the kitchen', [['Vegetarian', ml ? n(ml.veg) : null], ['Vegan', ml ? n(ml.vegan) : null], ['Halal', ml ? n(ml.halal) : null], ['Food allergy', ml ? n(ml.allergy) : null, RED, ml && n(ml.allergy) ? pill('Confirm kitchen', 'sr') : '']], mealMax)
+      + mini('Documents', M.bookings + ' bookings', [['Verified', n(dc.verified), GRN], ['To verify', n(dc.pending), AMB], ['Issue', n(dc.issue), RED, n(dc.issue) ? pill('Follow up', 'sr') : ''], ['Not uploaded', n(dc.nofiles), RED, n(dc.nofiles) ? pill('Follow up', 'sr') : '']].filter(function(r){ return r[0] !== 'Issue' || r[1]; }), docTot) + '</div>'
+      + lastBlock(legacy, 'Passenger list');
+  }
+  /* the detailed table the legacy pane already draws (roster / van table): its last card, reused as is */
+  function lastBlock(legacy, title){
+    if(!legacy) return '';
+    var k = legacy.lastIndexOf('<div class="eg p6">'); if(k < 0) return '';
+    var blk = legacy.slice(k), tb = blk.indexOf('<div style="overflow-x:auto">'); if(tb < 0) return '';
+    var end = blk.lastIndexOf('</div>');
+    var body = blk.slice(tb, end);
+    LEG.forEach(function(p){ body = body.split(p[0]).join(p[1]); });   // the legacy card's own Thai labels, in the page's English
+    return '<div class="card dk-leg">' + ct(title, '') + body + '</div>';
+  }
+  function pageVn(M, F, legacy){
+    var vn = M.vn, ops = M.ops || {}, z = ops.zones || null, ret = ops.ret || null, self = ops.self_arrive || null;
+    if(!vn) return card(empty('No van data for this day'));
+    var zs = z ? Object.keys(z).map(function(k){ return (z[k].name || k).toUpperCase() + ' ' + n(z[k].vans); }).join(' · ') : '';
+    var per = F.perHead, tg = M.cfg.targetPerPax, overT = tg > 0 && per > tg;
+    var bt = M.bt, byBoat = {}, loose = [];
+    vn.order.forEach(function(id){ var v = vn.vans[id], b0 = (v.boats || [])[0]; if(b0 && bt && bt.boats[b0]){ (byBoat[b0] = byBoat[b0] || []).push(v); } else loose.push(v); });
+    var vp = function(v){ var t = esc(v.name) + (hm(v.first) ? ' ' + hm(v.first) : '') + ' · ' + v.pax + '/' + v.cap; return pill(t, v.cap > 0 && v.pax > v.cap ? 'r' : ''); };
+    var body = '';
+    if(bt){
+      var ps = []; bt.order.forEach(function(id){ var p = bt.boats[id].pier || '—'; if(byBoat[id] && ps.indexOf(p) < 0) ps.push(p); });
+      ps.sort(function(a, c){ var o = ['tublamu', 'panwa', 'ranong']; return (o.indexOf(a) < 0 ? 9 : o.indexOf(a)) - (o.indexOf(c) < 0 ? 9 : o.indexOf(c)); });
+      ps.forEach(function(p){
+        var list = bt.order.map(function(id){ return bt.boats[id]; }).filter(function(b){ return (b.pier || '—') === p && byBoat[b.id]; }).sort(function(a, c){ return String(a.dep).localeCompare(String(c.dep)); });
+        body += band(5, esc(PIER[p] || p), list.length + ' boats with vans');
+        list.forEach(function(b){ var vs = byBoat[b.id].slice().sort(function(a, c){ return hm(a.first).localeCompare(hm(c.first)); });
+          body += tr(['<b>' + esc(b.name) + '</b>', esc(hm(b.dep) || b.dep || '—'), ['<b>' + vs.length + '</b>', 'right'], [vs.reduce(function(s, v){ return s + v.pax; }, 0), 'right'], vs.map(vp).join(' ')]); });
+      });
+    }
+    if(loose.length) body += band(5, 'Other vans', loose.length + ' vans') + tr(['<span class="mut">—</span>', '', ['<b>' + loose.length + '</b>', 'right'], [loose.reduce(function(s, v){ return s + v.pax; }, 0), 'right'], loose.map(vp).join(' ')]);
+    return card(head({ title: 'Van Transfers', sub: esc(zs), nums: [[M.nVan, 'VANS'], [vn.pax, 'PAX'], [B(M.vanCost), M.vanEst ? 'COST (EST.)' : 'COST']],
+        prog: { l: 'Van cost per pax', v: B(per) + (tg ? ' · target ' + B(tg) : ''), p: tg > 0 ? Math.min(100, per / tg * 50) : 0, c: overT ? RED : GRN, pills: [overT ? pill('Over target ' + (per / tg).toFixed(1) + 'x', 'sr') : '', M.vanNoRate ? pill('No rate set ' + M.vanNoRate, 'a') : '', self ? pill('Self-arrive ' + n(self.pax)) : ''] } })
+      + (body ? table([['Boats', 190], ['Dep', 70], ['Vans', 60, 'right'], ['Pax on vans', 90, 'right'], ['Vans for this boat · first pickup · pax/seats']], body) : empty('No vans on this day')))
+      + card(ct('Return trips', '') + table([['', 0], ['', 90, 'right'], ['', 140]],
+          tr(['<b>Same drop-off</b>', ['<b>' + dash(ret ? n(ret.same) : null) + '</b>', 'right'], ret ? pill('Done', 'sg') : ''])
+        + tr(['<b>Different drop-off · van arranged</b>', ['<b>' + dash(ret ? n(ret.arr) : null) + '</b>', 'right'], ret ? pill('Done', 'sg') : ''])
+        + tr(['<b>Return van not arranged</b>', ['<b>' + vn.retTodo + '</b>', 'right'], vn.retTodo ? pill('Arrange', 'sr') : pill('None')])))
+      + lastBlock(legacy, 'Van table · driver, plate, cost');
+  }
+  function pageAg(M){
+    var ags = M.agents.slice().sort(function(a, c){ return n(c.revenue) - n(a.revenue); }); if(!ags.length) return card(empty('No agents on this day'));
+    var mk = {}; M.mkts.forEach(function(m){ mk[m.id] = m.name; }); var amax = n(ags[0].revenue);
+    return card(table([['Agent'], ['Market', 190], ['Payment', 100], ['Booking', 80, 'right'], ['Pax', 70, 'right'], ['', 170], ['Revenue', 110, 'right'], ['Documents', 130]], ags.map(function(a){
+      var bad = 0; Object.keys(a.docs || {}).forEach(function(k){ if(k !== 'verified') bad += n(a.docs[k]); });
+      return tr([agCell(a), esc(mk[a.market_id] || a.market_id || ''), esc(PAY[a.pay_type] || a.pay_type || ''), [n(a.bookings), 'right'], ['<b>' + n(a.pax) + '</b>', 'right'], bar(amax > 0 ? n(a.revenue) / amax * 100 : 0, NAVY, 150), ['<b>' + B(a.revenue) + '</b>', 'right'], bad ? pill('Pending ' + bad, 'r') : pill('Complete', 'g')]); }).join('')));
+  }
+  function pageFi(M){
+    var base = Math.max(1, M.rev + M.extras), ch = M.pay || {}, keep = pct(M.net, base);
+    var rows = [['Booking revenue', M.rev, NAVY, ''], ['On-site extras', M.extras, GRN, '+'], ['Van transfers', M.vanCost, RED, '−'], ['Longtail boats', M.ltCost, RED, '−']];
+    var chs = [['Invoice · credit', n(ch.invoice)], ['Proforma', n(ch.proforma)], ['COT · pay on site', n(ch.cot)], ['Transfer', n(ch.transfer)], ['Other', n(ch.other)]].filter(function(r, i){ return i < 3 || r[1]; });
+    return card(head({ title: B(M.net), sub: 'NET BEFORE BOAT COSTS', nums: [[K(M.rev), 'REVENUE'], [K(M.extras), 'EXTRAS'], [K(M.known), 'KNOWN COST']],
+        prog: { l: 'Kept from revenue', v: Math.round(keep) + '%', p: keep, c: TEAL, pills: [pill('Before fuel, park fees, meals and crew')] } })
+      + table([['Item'], ['', 340], ['Amount', 160, 'right']], rows.map(function(r){ return tr(['<b>' + r[0] + '</b>', bar(r[1] / base * 100, r[2], 320), ['<b>' + r[3] + B(r[1]) + '</b>', 'right']]); }).join('')
+        + '<tr><td><b style="font-size:15px">Net</b></td><td>' + bar(M.net / base * 100, TEAL, 320) + '</td><td style="text-align:right"><b style="font-size:17px;color:' + TEAL + '">' + B(M.net) + '</b></td></tr>'))
+      + '<div class="g2">' + card(ct('Payment channel', 'share of revenue') + table([['', 0], ['', 60, 'right'], ['', 190], ['', 110, 'right']], chs.map(function(r){ return tr(['<b>' + r[0] + '</b>', [Math.round(pct(r[1], M.rev)) + '%', 'right'], bar(pct(r[1], M.rev), NAVY, 160), ['<b>' + B(r[1]) + '</b>', 'right']]); }).join('')))
+      + card(ct('On-site collection', 'COT') + table([['', 0], ['', 130, 'right'], ['', 130]],
+          tr(['<b>Collected</b>', ['<b>' + B(M.got) + '</b>', 'right'], pill('Done', 'sg')])
+        + tr(['<b>Outstanding</b>', ['<b>' + B(M.due) + '</b>', 'right'], M.due > 0 ? pill('Follow up', 'sr') : pill('None')])
+        + tr(['<b>Awaiting slip</b>', ['<b>' + M.noSlip + '</b>', 'right'], M.noSlip ? pill('Follow up', 'sr') : pill('None')]))) + '</div>';
+  }
+  function pageTr(M, T){
+    var pts = (T && T.pts) || []; if(!pts.length) return card(empty('No trend data for this day'));
+    var mx = pts.reduce(function(a, p){ return Math.max(a, n(p.tot)); }, 0), sum = pts.reduce(function(a, p){ return a + n(p.tot); }, 0), peak = pts.slice().sort(function(a, c){ return n(c.tot) - n(a.tot); })[0];
+    var dn = function(p){ var d = new Date(p.date + 'T12:00:00'); return isNaN(d) ? ['', ''] : [d.getDate(), d.toLocaleDateString('en-GB', { weekday: 'short' })]; };
+    var pk = dn(peak), booked = (window._drTrendMode === 'booked');
+    return card(head({ title: pts.length + ' days', sub: booked ? 'BY BOOKING DATE' : 'BY TRAVEL DATE', nums: [[M.pax.tot, 'THIS DAY'], [Math.round(sum / pts.length), 'AVERAGE'], [n(peak.tot), 'PEAK · ' + pk[0] + ' ' + String(pk[1]).toUpperCase()]],
+        prog: { l: 'This day vs peak', v: Math.round(pct(M.pax.tot, n(peak.tot))) + '%', p: pct(M.pax.tot, n(peak.tot)), c: NAVY, pills: [] } })
+      + '<div style="padding:26px 0 0"><div class="cols">' + pts.map(function(p){ return '<div class="' + (p.today ? 'now' : '') + '" title="' + esc(p.date) + ' · ' + n(p.tot) + ' pax">' + n(p.tot) + '<i style="height:' + (mx > 0 ? n(p.tot) / mx * 210 : 0) + 'px"></i></div>'; }).join('')
+      + '</div><div class="colx">' + pts.map(function(p){ var x = dn(p); return '<span class="' + (p.today ? 'now' : '') + '">' + x[0] + '<br>' + x[1] + '</span>'; }).join('') + '</div></div>');
+  }
+
+  function css(){ return ".dk b{font-weight:800}.dk .top{display:flex;align-items:center;gap:9px;margin-bottom:12px}.dk .dbar{flex:1;display:flex;align-items:center;gap:9px}.dk .arw{width:27px;height:27px;border:1px solid rgba(0,0,0,.13);background:#fff;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;color:#7d7a74}.dk .dnum{font-size:32px;font-weight:800;letter-spacing:-1px;color:#000F4C;line-height:1;min-width:43px;text-align:center}.dk .dwk{display:block;font-size:15px;font-weight:800;line-height:1.05}.dk .dmo{display:block;font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880}.dk .today{padding:5px 13px;font-size:11px;font-weight:700;background:#000F4C;color:#fff;border-radius:999px}.dk .mid{text-align:center}.dk .mid span{display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#8d8880}.dk .mid b{display:block;font-size:20px;letter-spacing:.46em;padding-left:.46em;color:#000F4C}.dk .mid b:after{content:\"\";display:block;height:2px;width:46%;margin:5px auto 0;background:#00BCDF;border-radius:2px}.dk .chips{flex:1;display:flex;justify-content:flex-end;gap:8px}.dk .chip{height:26px;padding:0 12px;border-radius:13px;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;background:#fff;color:#3C3B37;border:1px solid #DFE3E9;white-space:nowrap}.dk .chip.g{background:#D8F4E8;color:#0C6B47;border-color:transparent}.dk .chip.r{background:#FBE0DD;color:#A8362B;border-color:transparent}.dk .chip.nv{background:#000F4C;color:#fff;border-color:#000F4C;font-weight:700}.dk .two{display:flex;gap:16px;align-items:flex-start}.dk .det{flex:1;min-width:0}.dk .list{flex:none;width:284px;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);padding:8px}.dk .lih{display:flex;justify-content:space-between;padding:2px 4px 8px;font-size:10px;font-weight:800;letter-spacing:.1em;color:#8d8880}.dk .lih b{color:#000F4C;font-size:12px;letter-spacing:0}.dk .lipg{height:5px;border-radius:3px;background:#EDF0F4;margin:0 4px 6px;overflow:hidden}.dk .lipg i{display:block;height:100%;background:#18A66A}.dk .lib{display:flex;align-items:baseline;gap:7px;background:#000F4C;color:#fff;border-radius:8px;padding:6px 11px;margin:10px 0 6px;font-size:12px;font-weight:800;letter-spacing:.12em}.dk .lib.b{background:#00BCDF;color:#000F4C}.dk .lib i{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:600;letter-spacing:0;opacity:.8}.dk .li{display:flex;align-items:stretch;border:1px solid #E3E8EF;background:#fff;border-radius:10px;margin-bottom:5px;overflow:hidden}.dk .li.on{border-color:#000F4C;box-shadow:0 0 0 1px #000F4C,0 6px 16px -8px rgba(0,15,76,.45);background:#F3F6FB}.dk .li u{width:5px;flex:none}.dk .li div{flex:1;padding:8px 10px;min-width:0}.dk .li b{display:block;font-size:13px;color:#000F4C}.dk .li small{display:block;font-size:11px;color:#8A91A3;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dk .li em{font-style:normal;align-self:center;margin-right:9px;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 8px;background:#D8F4E8;color:#0C6B47}.dk .li em.r{background:#FBE0DD;color:#A8362B}.dk .li em.a{background:#FDEBD3;color:#9A5B00}.dk .card{background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);overflow:hidden;margin-bottom:16px}.dk .hd{display:flex;align-items:stretch;border-bottom:1px solid #E3E8EF}.dk .blk{width:210px;padding:16px 18px;display:flex;flex-direction:column;justify-content:center}.dk .blk b{font-size:19px;line-height:1.2}.dk .blk span{font-size:10.5px;font-weight:800;letter-spacing:.1em;opacity:.8;margin-top:3px}.dk .nm{padding:14px 18px;border-right:1px solid #EEF1F6;text-align:center;display:flex;flex-direction:column;justify-content:center;min-width:92px}.dk .nm b{font-size:27px;color:#000F4C;line-height:1.1;font-variant-numeric:tabular-nums}.dk .nm span{font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#8A91A3;margin-top:3px}.dk .nm.hero{min-width:170px;padding:14px 26px}.dk .nm.hero b{color:#00A9CC;font-size:42px}.dk .nm.hero span{color:#000F4C}.dk .nm.op b{font-size:26px;color:#000F4C}.dk .nm.mo b{color:#0C8A5B;font-size:26px}.dk .nm.mo b small{font-size:15px;font-weight:700;opacity:.8;margin:0 1px}.dk .pg{flex:1;padding:16px 22px;display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0}.dk .pgt{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#5B6478}.dk .pgt b{color:#000F4C;font-size:15px}.dk .pg .bar{width:100%;height:6px}.dk .rt{padding:14px 18px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:7px;border-left:1px solid #EEF1F6}.dk .btn{padding:7px 16px;border-radius:9px;font-size:12px;font-weight:700;background:#1583C9;color:#fff}.dk .btn.o{background:#fff;color:#1583C9;border:1px solid #CBD5E1}.dk .bar{display:inline-block;height:8px;background:#E9EDF3;border-radius:6px;overflow:hidden;vertical-align:middle}.dk .bar i{display:block;height:100%;border-radius:6px}.dk .pill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:11px;font-weight:700;background:#EEF1F6;color:#5B6478;white-space:nowrap}.dk .pill.g{background:#0F6E56;color:#fff}.dk .pill.r{background:#C7401F;color:#fff}.dk .pill.a{background:#FDEBD3;color:#9A5B00}.dk .pill.v{background:#E7E5FB;color:#4B3FB0}.dk .pill.sr{background:#FBE0DD;color:#A8362B}.dk .pill.sg{background:#D8F4E8;color:#0C6B47}.dk .t{width:100%;border-collapse:collapse}.dk .t th{font-size:10px;font-weight:800;letter-spacing:.1em;color:#6B7285;text-transform:uppercase;text-align:left;padding:11px 14px;background:#F3F5F9;border-bottom:2px solid #000F4C}.dk .t td{padding:11px 14px;border-bottom:1px solid #EEF1F6;vertical-align:middle;font-variant-numeric:tabular-nums}.dk .t tr:last-child td{border-bottom:none}.dk .t td small{display:block;font-size:11px;color:#8A91A3;margin-top:1px}.dk .t td b{color:#000F4C}.dk .band td{background:#E3F1F6;color:#0E7C9A;font-size:13px;padding:9px 14px;border-left:4px solid #0E7C9A}.dk .band td b{color:#0E7C9A;font-size:14px}.dk .ptag{display:inline-block;padding:3px 11px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.08em}.dk .g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.dk .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}.dk .g2 .card,.dk .g3 .card{margin-bottom:0}.dk .ct{padding:13px 16px;font-size:14px;font-weight:800;color:#000F4C;border-bottom:1px solid #E3E8EF;display:flex;justify-content:space-between;align-items:center}.dk .ct span{font-size:11.5px;font-weight:600;color:#8A91A3}.dk .mut{color:#8A91A3}.dk .ag{display:flex;align-items:center;gap:10px}.dk .ag i{display:block;width:5px;height:24px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,15,76,.12)}.dk .lgd{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.dk .rch{display:flex;align-items:flex-end;gap:22px;height:240px;padding:0 30px;border-bottom:1px solid #C9D2DF;margin-top:6px}.dk .rc1{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.dk .rc1 b{font-size:17px;color:#000F4C;margin-bottom:5px}.dk .rc1 i{display:block;width:100%;max-width:74px;border-radius:5px 5px 0 0}.dk .rcx{display:flex;gap:22px;padding:9px 30px 20px}.dk .rcx span{flex:1;text-align:center;min-width:0}.dk .rcx b{display:block;font-size:12px;color:#000F4C;line-height:1.3;font-weight:700}.dk .rcx small{display:block;font-size:10.5px;color:#8A91A3;margin-top:3px}.dk .fin{display:flex;gap:26px;padding:14px 22px 6px}.dk .fg{min-width:0}.dk .fg+.fg{border-left:1px dashed #C9D2DF;padding-left:26px}.dk .fh{display:flex;align-items:center;gap:10px;font-size:12px;color:#5B6478;margin-bottom:6px}.dk .fh b{color:#000F4C}.dk .cC{display:flex;align-items:flex-end;gap:14px;height:255px;padding:0 6px;border-bottom:1px solid #C9D2DF}.dk .cC div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.dk .cC b{font-size:17px;color:#000F4C;margin-bottom:4px}.dk .cC u{display:flex;flex-direction:column;justify-content:flex-end;width:34px;background:#E9EDF3;border-radius:17px;overflow:hidden;text-decoration:none}.dk .cC u i{display:block;width:100%;border-radius:17px}.dk .cC em{font-style:normal;font-size:11px;color:#8A91A3;margin:4px 0 6px}.dk .xA{display:flex;gap:14px;padding:9px 6px 14px}.dk .xA span{flex:1;text-align:center;font-size:11.5px;font-weight:700;color:#000F4C;line-height:1.3;min-width:0}.dk .xA span i{display:block;width:18px;height:4px;border-radius:2px;margin:0 auto 5px}.dk .pb{padding:22px 24px}.dk .pbt{font-size:11px;font-weight:800;letter-spacing:.1em;color:#8A91A3;margin-bottom:12px}.dk .pbt b{font-size:30px;color:#000F4C;letter-spacing:0;margin-right:4px}.dk .pbar{display:flex;gap:3px;height:44px;margin-bottom:12px}.dk .pbar i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:800;color:#fff;border-radius:6px;min-width:6px}.dk .dn{display:flex;align-items:center;gap:26px;padding:22px 24px}.dk .dlg{flex:1;min-width:0}.dk .dlg div{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #EEF1F6}.dk .dlg div:last-child{border:none}.dk .dlg u{width:11px;height:11px;border-radius:3px;flex:none}.dk .dlg span{flex:1;min-width:0}.dk .dlg b{font-size:13px;color:#000F4C}.dk .dlg small{display:block;font-size:10.5px;color:#8A91A3}.dk .dlg em{font-style:normal;font-weight:800;color:#000F4C;width:38px;text-align:right;font-variant-numeric:tabular-nums}.dk .dlg em.p{font-weight:600;color:#5B6478}.dk .dlg em.r{font-weight:600;color:#5B6478;width:70px}.dk .cols{display:flex;align-items:flex-end;gap:14px;height:260px;border-bottom:1px solid #C9D2DF;padding:0 26px}.dk .cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:13px;font-weight:700;color:#5B6478}.dk .cols i{display:block;width:100%;border-radius:5px 5px 0 0;background:#C9D4EC;margin-top:5px}.dk .cols .now i{background:#000F4C}.dk .cols .now{color:#000F4C;font-weight:800}.dk .colx{display:flex;gap:14px;font-size:12px;color:#8A91A3;padding:7px 26px 18px}.dk .colx span{flex:1;text-align:center}.dk .colx .now{color:#000F4C;font-weight:800}#view-dailyreport{background:#F6F8FB}.dk{font-family:Inter,system-ui,sans-serif;color:#1F2A44;font-size:13px;background:#F6F8FB;padding:6px 4px 30px;max-width:none}.dk *{box-sizing:border-box}.dk button{font-family:inherit;cursor:pointer}.dk button.arw{padding:0;font-size:14px}.dk button.today{border:none}.dk button.chip{font-family:inherit}.dk button.chip:hover{border-color:#000F4C}.dk .dgrp{display:inline-block}.dk .dmo{position:relative;cursor:pointer}.dk .dmo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.dk button.li{width:100%;text-align:left;padding:0;font-family:inherit;cursor:pointer;transition:transform .12s}.dk button.li:hover{transform:translateX(2px);border-color:#C9D2DF}.dk .list{position:sticky;top:8px}.dk .li em{white-space:nowrap}.dk .dk-empty{padding:34px 16px;text-align:center;color:#8A91A3;font-size:13px}.dk .t td small{white-space:normal}.dk .ag span b+small{display:block}.dk .dk-leg .dr-tbl{width:100%;border-collapse:collapse;font-size:12.5px}.dk .dk-leg .dr-tbl th{font-size:10px;font-weight:800;letter-spacing:.1em;color:#6B7285;text-transform:uppercase;text-align:left;padding:11px 12px;background:#F3F5F9;border-bottom:2px solid #000F4C;white-space:nowrap}.dk .dk-leg .dr-tbl td{padding:9px 12px;border-bottom:1px solid #EEF1F6;vertical-align:middle}.dk .dk-leg .dr-tbl th.c,.dk .dk-leg .dr-tbl td.c{text-align:center}.dk .dk-leg .dr-tbl th.r,.dk .dk-leg .dr-tbl td.r{text-align:right}.dk .dk-leg .dr-sum{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid #E3E8EF;font-size:12px;color:#5B6478;background:#F8FAFC}.dk .dk-leg .dr-sum .l{display:flex;gap:14px;flex-wrap:wrap}.dk .dk-leg .dr-sum b{color:#000F4C}.dk .card{padding:0}.dk .top{margin:0 0 12px;padding:0;position:static;height:auto;background:none;border:none;box-shadow:none}.dk .chips{padding-right:46px;flex-wrap:wrap;row-gap:6px}.dk .mid{flex:none}.dk .dbar{flex:1 1 0;min-width:0}.dk .chips{flex:1 1 0;min-width:0}.dk .pgt{flex-wrap:wrap;row-gap:4px}.dk .ptag{white-space:nowrap}.dk .fh span{white-space:nowrap}.dk .fh{flex-wrap:wrap}.dk .pgt{gap:10px}.dk .pgt>span:first-child{white-space:nowrap}.dk .t{margin:0}.dk .list{padding:8px}.dk .hd{margin:0;padding:0}.dk .pill{line-height:1.5}@media (max-width:1100px){.dk .two{display:block}.dk .list{position:static;width:auto;margin-bottom:12px}.dk .g2,.dk .g3{grid-template-columns:1fr}.dk .hd{flex-wrap:wrap}.dk .fin{display:block}.dk .fg+.fg{border-left:none;padding-left:0;margin-top:14px}.dk .top{flex-wrap:wrap}}@media print{.dk .list{display:none}.dk .card{box-shadow:none;break-inside:avoid}}body.dr-printing .dk .list{display:none}"; }
+  function shell(date, tab, chips, sideHtml, body){
+    return '<style id="dr-style">' + (typeof window.drCSS === 'function' ? window.drCSS() : '') + css() + '</style>'
+      + '<div class="dr-wrap dk" data-ops-dr="1" data-dr-deck="' + tab + '">' + top(date, chips) + '<div class="two">' + sideHtml + '<div class="det">' + body + '</div></div></div><div id="dr-mail-host"></div>';
+  }
+  /* error / empty frame: the same header and list, no figures */
+  function frame(date, tab, pane){ return shell(date, tab, '', side(tab, null, null), '<div class="card">' + pane + '</div>'); }
+  function html(date, tab, M, x, legacy){
+    var F = facts(M), ops = M.ops || {};
+    var at = F.attn.length ? '<span class="chip r" title="' + esc(F.attn.join('\n')) + '">&#9888; Attention<b>' + F.attn.length + '</b></span>' : '';
+    /* the header keeps one chip: what needs a look on this topic (the figures are in the page and the left list) */
+    var warn = function(l, v){ return '<span class="chip r">&#9888; ' + l + '<b>' + v + '</b></span>'; };
+    var chips = { ov: at,
+      bt: F.low ? warn('Low load', F.low) : '',
+      pg: '',
+      px: F.allergy ? warn('Food allergy', F.allergy) : '',
+      vn: F.over.length ? warn('Over capacity', F.over.length) : '',
+      ag: F.docs ? warn('Docs pending', F.docs) : '',
+      fi: '<span class="chip ' + (M.due > 0 ? 'r' : 'g') + '">Outstanding<b>' + B(M.due) + '</b></span>',
+      tr: '' };
+    var body = tab === 'bt' ? pageBt(M) : tab === 'pg' ? pagePg(M) : tab === 'px' ? pagePx(M, legacy) : tab === 'vn' ? pageVn(M, F, legacy)
+             : tab === 'ag' ? pageAg(M) : tab === 'fi' ? pageFi(M) : tab === 'tr' ? pageTr(M, x && x.trend) : pageOv(M, F);
+    return shell(date, tab, has(chips[tab]) ? chips[tab] : chips.ov, side(tab, M, F), body);
+  }
+  window.drDeck = { tabs: TABS.map(function(t){ return t[0]; }), html: html, frame: frame, css: css };
+})();

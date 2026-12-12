@@ -688,6 +688,7 @@
 
   /* ── the page frame: legacy renderDailyReport's own header ── */
   function frame(date, tab, pane){
+    if(window.drDeck && typeof window.drDeck.frame === 'function') return window.drDeck.frame(date, tab, pane);   // §drDeck
     var e = esc, dNice = date;
     try{ dNice = new Date(date + 'T12:00:00').toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }catch(_){}
     var tabs = window.DR_TABS || [['ov','ภาพรวม'],['px','ผู้โดยสาร'],['bt','เรือ'],['vn','รถรับส่ง'],['fi','การเงิน']];
@@ -710,6 +711,10 @@
   }
   function html(date, tab, x){
     var M = model(date, x);
+    if(window.drDeck && typeof window.drDeck.html === 'function'){   // §drDeck · the Re-confirm look (59c); the legacy roster / van table rides along
+      var leg = tab === 'px' ? panePx(M, x.roster ? rowsOf(date, x.roster, M) : null) : tab === 'vn' ? paneVn(M) : '';
+      return window.drDeck.html(date, tab, M, x, leg);
+    }
     var P7 = x.p7 ? model(shift(date, -7), x.p7) : null;
     var pane = tab === 'px' ? panePx(M, x.roster ? rowsOf(date, x.roster, M) : null)
              : tab === 'bt' ? paneBt(M) : tab === 'vn' ? paneVn(M) : tab === 'fi' ? paneFi(M)
@@ -724,7 +729,8 @@
     /* the pier-office / deployments / van-board join only stands in while the report has no ops block (B16) */
     var hasOps = function(d, k){ return !!(d && d.ops && d.ops[k]); };
     var boatsFor = function(ds){ return day(ds).then(function(d){ return hasOps(d, 'boats') ? null : boatsRaw(ds); }); };
-    if(tab === 'ov' || tab === 'bt') need.boats = boatsFor(date);
+    if(tab === 'ov' || tab === 'bt' || tab === 'pg' || (tab === 'vn' && window.drDeck)) need.boats = boatsFor(date);   // §drDeck · pg needs seats, vn groups vans by boat
+    if(tab === 'tr') need.trend = trend(date, mode);
     if(tab === 'vn') need.vj = vanJobs(date);                 // the day's driver per van
     if(tab === 'ov') need.vj = day(date).then(function(d){ return hasOps(d, 'vans') ? null : vanJobs(date); });
     if(tab === 'px') need.roster = roster(date);
@@ -749,7 +755,7 @@
     if(!enabled()) return orig.apply(this, [].slice.call(arguments, 1));
     var host = document.getElementById('dailyreport-host'); if(!host) return;
     var date = dateOf(typeof _drDate !== 'undefined' ? _drDate : null);
-    var tab = (typeof _drTab !== 'undefined' && /^(ov|px|bt|vn|fi)$/.test(_drTab)) ? _drTab : 'ov';
+    var tab = (typeof _drTab !== 'undefined' && (window.drDeck ? /^(ov|px|bt|vn|fi|pg|ag|tr)$/ : /^(ov|px|bt|vn|fi)$/).test(_drTab)) ? _drTab : 'ov';
     var my = ++gen;
     var p = load(date, tab);
     var painted = false;
