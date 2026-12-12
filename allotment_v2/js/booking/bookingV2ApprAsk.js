@@ -92,7 +92,9 @@ function bookingV2ApprAsk(id, kind){
     var fn = foc ? (rej?'bookingV2FocReject':'bookingV2FocApprove') : (rej?'bookingV2RejectBooking':'bookingV2ApproveBooking');
     if(typeof window[fn]!=='function') return;
     window[fn](id, rej ? {ok:true, note:note} : {ok:true, reason:note});
-    if(foc && typeof laSaveToast==='function') laSaveToast(rej ? {kind:'error', title:'FOC rejected', id:code, status:'REJECTED', sub:note} : {kind:'success', title:'FOC approved', id:code, status:'CONFIRMED', sub:(+fa.count||0)+' pax'});
+    var t0=trips[0]||{}, dm=String(t0.date||'').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    bookingV2ApprToast({ok:!rej, title:(foc?'FOC ':TN+' ')+(rej?'rejected':'approved'), code:code,
+      sub:[foc?(+fa.count||0)+' FOC pax':pax+' pax', t0.routeId?rName(t0.routeId):'', dm?(+dm[3])+' '+MON[+dm[2]-1]:''].filter(Boolean).join(' \u00b7 ')});
   };
   var key=function(e){
     if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); }
@@ -121,4 +123,27 @@ function bookingV2ApprAsk(id, kind){
       seatsDraw(((r&&r.impact)||[]).map(function(x){ return {name:x.route_name||x.route_id, date:x.service_date, need:x.need, sellable:x.sellable, overCap:x.over_cap, overLic:x.over_licence}; }), '');
     }, function(){});
   }
+}
+
+/* §apprToast (2026-12-12) · owner (screenshot of the green "FOC approved" card lying over the next rows' Approve / Reject buttons): "ปรับตัว Popup นี้หน่อย"
+   One slim line at the bottom centre in the deck look, never over the action column, clicks pass through it, a newer one replaces the older. */
+function bookingV2ApprToast(o){
+  o=o||{};
+  var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+  if(!document.getElementById('apt-css')){ var st=document.createElement('style'); st.id='apt-css'; st.textContent=
+    '@keyframes aptIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}'
+   +'#apt{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:100002;pointer-events:none;display:flex;align-items:center;gap:12px;max-width:min(720px,calc(100vw - 32px));'
+     +'background:#fff;border:1px solid #DCE3EC;border-bottom:3px solid #0C8A5B;border-radius:12px;box-shadow:0 12px 32px rgba(0,15,76,.16);padding:10px 18px 9px 12px;font-family:Inter,system-ui,sans-serif;color:#000F4C;animation:aptIn .22s ease-out;transition:opacity .3s}'
+   +'#apt.no{border-bottom-color:#B42318}'
+   +'#apt i{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;font-weight:800;color:#0C8A5B;border:1.5px solid #0C8A5B}#apt.no i{color:#B42318;border-color:#B42318}'
+   +'#apt small{font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#0C8A5B;white-space:nowrap}#apt.no small{color:#B42318}'
+   +'#apt b{font-size:14px;font-weight:800;letter-spacing:.01em;white-space:nowrap}'
+   +'#apt span{font-size:12.5px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}';
+    document.head.appendChild(st); }
+  var old=document.getElementById('apt'); if(old) old.remove();
+  var el=document.createElement('div'); el.id='apt'; el.className=o.ok===false?'no':''; el.setAttribute('role','status');
+  el.innerHTML='<i>'+(o.ok===false?'&#10005;':'&#10003;')+'</i><small>'+esc(o.title||'Saved')+'</small><b>'+esc(o.code||'')+'</b>'+(o.sub?'<span>'+esc(o.sub)+'</span>':'');
+  document.body.appendChild(el);
+  setTimeout(function(){ if(el.isConnected) el.style.opacity='0'; }, o.dur||3200);
+  setTimeout(function(){ if(el.isConnected) el.remove(); }, (o.dur||3200)+320);
 }

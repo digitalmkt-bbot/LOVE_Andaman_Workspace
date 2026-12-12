@@ -18,5 +18,6 @@ function bookingV2ApproveBooking(id, opts){
   if(typeof bookingV2AddHistory==='function') bookingV2AddHistory(b,'confirm',_lbl+' approved by '+by.trim(),'Approval');
   if(sheet){ if(typeof bookingV2Render==='function') bookingV2Render(); setTimeout(acctPersistBookings, 60); }
   else { acctPersistBookings(); if(typeof bookingV2Render==='function') bookingV2Render(); }
+  if(sheet && typeof bookingV2ApprToast==='function') return;   // §apprToast · the sheet shows its own slim notice
   if(typeof laSaveToast==='function') laSaveToast({kind:'success', title:'อนุมัติแล้ว', id, status:(b.status||'').toUpperCase(), sub:'โดย '+by.trim()});
 }

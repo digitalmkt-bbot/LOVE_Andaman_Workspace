@@ -11,5 +11,6 @@ function bookingV2RejectBooking(id, opts){
   if(typeof bookingV2AddHistory==='function') bookingV2AddHistory(b,'cancel','Over-capacity rejected by '+by.trim()+(note.trim()?(' · '+note.trim()):''),'Approval');
   if(sheet){ if(typeof bookingV2Render==='function') bookingV2Render(); setTimeout(acctPersistBookings, 60); }
   else { acctPersistBookings(); if(typeof bookingV2Render==='function') bookingV2Render(); }
+  if(sheet && typeof bookingV2ApprToast==='function') return;   // §apprToast · the sheet shows its own slim notice
   if(typeof laSaveToast==='function') laSaveToast({kind:'error', title:'ไม่อนุมัติ (rejected)', id, status:'REJECTED', sub:'โดย '+by.trim()+(note.trim()?(' · '+note.trim()):'')});
 }
