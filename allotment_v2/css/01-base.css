@@ -3935,7 +3935,7 @@ ul.bkimp-batch-warnings{padding-left:20px}
 #staff-host .swk .kt tr.kband td .kbname{display:inline-flex;align-items:center;gap:2px;margin-right:10px;font-weight:800}
 #staff-host .swk .kt tr.kband td .kbname i{font-style:normal;font-size:12px;color:#0E7C9A;opacity:.55}
 #staff-host .swk .kt tr.kband td .kbname:hover i{opacity:1}
-#staff-host .swk .sw-ghost.kbin{width:auto;max-width:320px;margin-left:-6px;font-size:14px;font-weight:800;color:#000F4C;border-color:transparent;background:transparent;cursor:text}
+#staff-host .swk .sw-ghost.kbin{field-sizing:content;width:auto;max-width:320px;margin-left:-6px;font-size:14px;font-weight:800;color:#000F4C;border-color:transparent;background:transparent;cursor:text}
 #staff-host .swk .sw-ghost.kbin:hover{border-color:#B9DCE6;background:#fff}
 #staff-host .swk .sw-ghost.kbin:focus{border-color:#00BCDF;background:#fff}
 @media (max-width:1100px){
@@ -3944,3 +3944,6 @@ ul.bkimp-batch-warnings{padding-left:20px}
   #staff-host .swk .klist{position:static;width:auto;max-height:none;margin-bottom:12px}
   #staff-host .swk .kg2{grid-template-columns:minmax(0,1fr)}
 }
+/* §swBg (2026-12-12) · owner "ทำไมสีพื้นหลังไม่เปลี่ยน" · the whole page sits on snow like the Daily Report, not only the pinned header */
+.main:has(#view-staff.active .swk){background:#F6F8FB}
+#staff-host:has(.swk){--rc-gap:#F6F8FB !important}
