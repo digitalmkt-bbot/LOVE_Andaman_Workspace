@@ -59,7 +59,7 @@ function checkGrid(html, expected) {
 
 test('short notes keep their compact column without a phantom column after Note', () => {
   const html = render([row('one', { b: { notes: [{ t: 'ศาลา 2' }] } })]);
-  assert.match(checkGrid(html, 11), /width:40mm">Note/);
+  assert.match(checkGrid(html, 11), /class="nt">Note/);
   assert.ok(html.includes('ศาลา 2'));
 });
 
@@ -77,10 +77,10 @@ test('shared notes and van groups span only the visible columns', () => {
   assert.match(html, /class="cnrow"/);
 });
 
-test('long unique notes retain the same fixed width and all text', () => {
+test('long unique notes retain flexible width and all text', () => {
   const text = 'Please bring your original identification document and contact the guide before departure.';
   const html = render([row('one', { b: { notes: [{ t: text }] } })]);
-  assert.match(checkGrid(html, 11), /width:40mm">Note/);
+  assert.match(checkGrid(html, 11), /class="nt">Note/);
   assert.ok(html.includes(text));
 });
 
@@ -96,12 +96,12 @@ test('content-sized service layout still wraps unbroken map links in Note', () =
   vm.runInContext(`function pckGuideJobCss(${cssMatch[1]}\n}`, ctx);
   const css = ctx.pckGuideJobCss();
   assert.match(css, /\.tw > table\{table-layout:auto\}/);
-  assert.match(css, /\.svcc\{width:1%;white-space:nowrap\}/);
-  assert.match(css, /\.svc\{[^}]*max-width:50mm[^}]*white-space:normal;overflow-wrap:anywhere/);
+  assert.match(css, /\.svcc\{white-space:nowrap\}/);
+  assert.match(css, /\.svc\{[^}]*width:max-content;max-width:50mm[^}]*white-space:normal;overflow-wrap:anywhere/);
   assert.match(css, /\.nt\{[^}]*white-space:normal;overflow-wrap:anywhere/);
   const link = 'https://www.google.com/maps/search/' + 'Chardonnay%20NaiHarn%20'.repeat(15);
   const html = render([row('one', { b: { notes: [{ t: link }] } })]);
-  assert.match(checkGrid(html, 11), /width:40mm">Note/);
+  assert.match(checkGrid(html, 11), /class="nt">Note/);
   assert.ok(html.includes(link));
 });
 

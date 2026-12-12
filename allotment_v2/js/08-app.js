@@ -21622,7 +21622,7 @@ function pckGuideJobCss(){ return '<style>'
   // ── ตาราง · 1 บุ๊คกิ้ง = 1 แถว ──
   +'.tw{margin-top:6px;overflow:visible}'   /* §guidePage2 + §guideHead2 · ไหลตามเนื้อหา ไม่ต้องยืดเต็มกล่องแล้ว */
   +'.tw > table{table-layout:auto}'
-  +'.svcc{width:1%;white-space:nowrap}'
+  +'.svcc{white-space:nowrap}'
   +'thead{display:table-header-group}'          /* §guidePage2 · หัวตารางซ้ำทุกหน้า */
   /* §guideHead2 · ตารางชั้นนอกที่ทำหน้าที่พา "หัวใบ" ไปซ้ำทุกหน้า
      ต้องโปร่งใสทุกอย่าง ไม่มีเส้น ไม่มีพื้น ไม่งั้นจะเห็นกรอบซ้อนกับตารางข้อมูล
@@ -21686,7 +21686,7 @@ function pckGuideJobCss(){ return '<style>'
   +'.sheet.d4 .num{font-size:10.3px}.sheet.d4 .ao{font-size:8.6px;padding:0 4px}.sheet.d4 .tel{font-size:8.6px}.sheet.d4 .lg{font-size:8.2px;padding:0 3px}'
   +'.sheet.d4 .jsbig{font-size:15px}.sheet.d4 th{padding:2px 4px}'
   // ── ปากกาเน้นข้อความ · แถบเครื่องมือไม่ติดไปกับกระดาษ ──
-  +'.svc{display:inline-block;box-sizing:border-box;max-width:50mm;border:1.5px solid #111827;border-radius:3px;padding:1px 6px;font-size:10.5px;font-weight:700;margin:0 2px 2px 0;white-space:normal;overflow-wrap:anywhere}'
+  +'.svc{display:inline-block;box-sizing:border-box;width:max-content;max-width:50mm;border:1.5px solid #111827;border-radius:3px;padding:1px 6px;font-size:10.5px;font-weight:700;margin:0 2px 2px 0;white-space:normal;overflow-wrap:anywhere}'
   +'.nt{line-height:1.3;white-space:normal;overflow-wrap:anywhere}.nt b{font-weight:700}.nt .n2{color:#374151;font-size:10.5px}.ntref{display:inline-block;border:1px solid #6B7280;border-radius:4px;padding:0 5px;font-size:9.5px;font-weight:700;color:#374151;white-space:nowrap;margin-top:2px}.cnrow td{background:#F8FAFC;padding:6px 8px}.cnh{font-size:10px;font-weight:700;color:#6B7280;margin-bottom:3px}.cni{display:flex;gap:8px;align-items:baseline;font-size:10.5px;line-height:1.35;padding:2px 0}.cni .ntref{flex:none;margin:0}.cni .cnt{flex:1;color:#111827}.cni .cnn{flex:none;color:#6B7280;font-size:9.5px}'
   +'@media print{body{background:#fff}.tools{display:none}'
     +'.sheet{width:100%;height:auto;min-height:210mm;margin:0;box-shadow:none;page-break-after:always}'   /* §guidePage2 */
@@ -21793,7 +21793,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
   var showSvc=!uniSvc, showLang=!uniLang;
   // Match the actual grid: an extra spanned column steals space from pickup and makes Note look oversized.
   var colCount=9+(showSvc?1:0)+(showLang?1:0);
-  // Note stays 40 mm wide; the customer column takes the remaining space.
+  // Service badges keep their natural width; customer and Note share the remaining space.
   var wPick=18+4;
   if(!showSvc) wPick+=4;
   if(!showLang) wPick+=2;
@@ -22013,7 +22013,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
     +'<th style="width:'+wPick+'%">สถานที่รับ &middot; ส่ง &middot; โซน</th>'
     +(showSvc?'<th class="svcc">Service</th>':'')
     +(showLang?'<th class="lgc" style="width:4%">ไกด์</th>':'')
-    +'<th style="width:40mm">Note</th></tr></thead>';
+    +'<th class="nt">Note</th></tr></thead>';
 
   // §sheetColor (2026-08-01) · หัวใบใช้สีประจำเรือชุดเดียวกับหน้าจอ
   //   วางใบงาน 5 ลำเรียงกันบนโต๊ะแล้วต้องหยิบถูกลำโดยไม่ต้องอ่านชื่อ — สีคือตัวช่วยนั้น
