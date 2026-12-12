@@ -63639,62 +63639,226 @@ function renderPierOffice(pier){
 
   // §poSkin · ชื่อชนิดของในคำโปรยหัวหน้า · ต้องตามประเภทที่ผู้ใช้ตั้งจริง ไม่ใช่สามชื่อที่ฝังไว้
   var kNames=poKinds().slice(0,4).map(function(k){ return k.name||k.id; }).join(' · ') || 'อุปกรณ์';
-  host.innerHTML='<style id="po-style">'+poCSS()+'</style>'
-    +'<div class="po-h">'
-      +'<div class="po-hl"><div class="po-badge">'+poE(P.s||String(P.n||'').slice(0,2).toUpperCase())+'</div><div>'
-        +'<h1>'+poE(P.n||P.t)+' · เบิก-คืนอุปกรณ์</h1>'
-        +'<p>'+poE(P.t)+' — สต็อกหมุนเวียน '+poE(kNames)+' · เบิกเช้า คืนเย็น และใบเซ็นรับ-คืนของลูกค้า<br>'
-        +'ของ พนักงาน และทุกยอดในหน้านี้เป็นของท่านี้เท่านั้น ไม่ปนกับท่าอื่น</p></div></div>'
-      +'<div class="po-bar">'
-        +'<button class="pri">หน้าหลักเบิก-คืน</button>'
-        +'<button onclick="poItemsOpen()">ทะเบียนของ</button>'
-        +'<button onclick="poLedgerOpen()">ประวัติการเคลื่อนไหว</button>'
-        +poFineBarBtn()
-        +'<span class="sep"></span>'
-        +poWhoBar(ro)
-        +'<button class="nav" onclick="poShift(-1)" title="วันก่อนหน้า">&#8249;</button>'
-        +'<input type="date" value="'+_poDate+'" onchange="poSetDate(this.value)">'
-        +'<button class="nav" onclick="poShift(1)" title="วันถัดไป">&#8250;</button>'
-        +'<button class="now" onclick="poToday()">วันนี้</button>'
-      +'</div>'
-    +'</div>'
+  /* ══ §poDeck (2026-12-12) · owner: "ออกแบบหน้านี้ใหม่ โดยใช้ดีไซน์ Daily Report แต่ต้องวิเคราะห์ การใช้งานของ User ด้วย" → "Push เลย"
+     Same vocabulary as the Daily Report deck (59c) and Staff & Welfare (§swDeck): date bar left / spaced title centre / chips right,
+     pinned (rc-chrome + rcSyncSticky) · left list pinned = DAILY / STOCK / RECORDS · one topic on screen at a time · white number strip.
+     Usage (Tub Lamu ledger, 59 days): sheets are keyed afterwards boat by boat, so "Issue & Return" is the first page and has one
+     "key in next boat" button; the dawn user checks on-boat kits, so that is the second.
+     Every section is still drawn (hidden unless picked), so the handlers, ids and the sections' own renderers are untouched. */
+  var pg=(PO_DECK_PG.indexOf(_poPg)>=0)?_poPg:(_poPg='ir');
+  var dd; try{ dd=new Date(_poDate+'T12:00:00'); if(isNaN(dd)) dd=new Date(); }catch(_){ dd=new Date(); }
+  var wk=dd.toLocaleDateString('en-GB',{weekday:'long'}), mo=dd.toLocaleDateString('en-GB',{month:'short',year:'numeric'}).toUpperCase();
+  var isToday=(_poDate===poYMD(new Date()));
+  var stg={}; boats.forEach(function(b){ stg[b.bid]=poBoatStage(_poDate,b.bid,_poPier).k; });
+  var keyed=boats.filter(function(b){ return stg[b.bid]!=='none'; }).length;
+  var draftN=boats.filter(function(b){ return !!poSheetPending(_poDate,b.bid); }).length;
+  var nextB=ro?null:(boats.filter(function(b){ return stg[b.bid]==='none'; })[0]||null);
+  var SA=poShipAll(_poPier), shipN=SA.reduce(function(s2,x){ return s2+x.tot; },0);
+  var kOnboat=0,kOnship=0,kDirty=0,twReady=0,twDirty=0,twLaundry=0,twN=0;
+  items.forEach(function(it){ var b=poBal(it.id); kOnboat+=b.onboat; kOnship+=b.onship; kDirty+=b.dirty;
+    if(it.kind==='towel'){ twN++; twReady+=b.ready; twDirty+=b.dirty; twLaundry+=b.laundry; } });
+  var rpI=(typeof poRpItems==='function')?poRpItems(_poPier):[], rpOut=rpI.filter(function(it){ return poBal(it.id).ready<=0; }).length;
+  var fineN=poFineRows(_poPier,false).length;
+  var DC=poDayClosed(_poDate,_poPier);
+  var li=function(k,name,sub,badge,cls,col,fn){
+    return '<button type="button" class="pod-li'+(pg===k?' on':'')+'" onclick="'+(fn||('poDeckGo(\''+k+'\')'))+'"><u style="background:'+col+'"></u>'
+      +'<div><b>'+name+'</b><small>'+sub+'</small></div>'+(badge!==''?('<em class="'+(cls||'')+'">'+badge+'</em>'):'')+'</button>'; };
+  var side='<div class="pod-list"><div class="pod-lih"><span>Equipment · '+poE(P.n||P.t)+'</span><b>'+dd.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+'</b></div>'
+    +'<div class="pod-lib">DAILY<i>ทำทุกวัน</i></div>'
+    +li('ir','Issue &amp; Return','เบิก-คืนรายลำ · ใบเซ็น', boats.length?(keyed+'/'+boats.length):'—', !boats.length?'n':(keyed>=boats.length?'g':'a'), '#000F4C')
+    +li('kit','On-boat kits','ของประจำเรือ · '+SA.length+' ลำ', shipN?(shipN+' pcs'):'—', 'n', '#000F4C')
+    +'<div class="pod-lib b">STOCK<i>คลังท่าเรือ</i></div>'
+    +li('st','Stock by bin','สต็อกแยกตามถัง · '+items.length+' รายการ', kReady+' ready', 'g', '#00BCDF')
+    +li('tw','Towel cycle','วงจรผ้าเช็ดตัว', twDirty?(twDirty+' to wash'):(twLaundry?(twLaundry+' at laundry'):(twReady+' ready')), (twDirty||twLaundry)?'a':'g', '#00BCDF')
+    +li('rp','Repair parts','อะไหล่ซ่อม · '+rpI.length+' รายการ', rpOut?(rpOut+' empty'):(rpI.length?'OK':'—'), rpOut?'r':'n', '#00BCDF')
+    +'<div class="pod-lib">RECORDS<i>ย้อนหลัง</i></div>'
+    +li('','Movement history','ประวัติการเคลื่อนไหว','','','#000F4C','poLedgerOpen()')
+    +li('','Lost &amp; fines','ของหาย · ค่าปรับ', fineN?(fineN+' unpaid'):'', 'a', '#000F4C','poFineOpen()')
+    +li('','Item register','ทะเบียนของ · ประเภท','','','#000F4C','poItemsOpen()')
+    +'</div>';
+  var num=function(l,v,cls,sub){ return '<div class="pod-n'+(cls?(' '+cls):'')+'"><span>'+l+'</span><b>'+v+'</b>'+(sub?('<small>'+sub+'</small>'):'')+'</div>'; };
+  var page=function(k,inner){ return '<div class="pod-pg'+(pg===k?' on':'')+'" data-pg="'+k+'">'+inner+'</div>'; };
+  var sec=function(en,th,rest){ return '<div class="po-sec"><span class="n">'+en[0]+'</span><span class="pod-t">'+en[1]+'</span><span class="pod-th"> '+th+'</span>'+rest+'</div>'; };
+  var topChips=poWhoBar(ro)
+    +(fineN?poFineBarBtn():'')
+    +(boats.length?('<button class="pod-chip" onclick="poPrintAll()" '
+        +'title="ใบเดียวจบทั้งวัน · ยอดเบิก-คืนของทุกลำในตารางเดียว พร้อมช่องเซ็น">&#128424; พิมพ์สรุปรวมทุกลำ</button>'):'')
+    +poDayCloseBar(boats, ro);
+  host.innerHTML='<style id="po-style">'+poCSS()+poDeckCSS()+'</style>'
+    +'<div class="pod" data-pg="'+pg+'">'
+    +'<div class="pod-top rc-chrome"><span class="pod-dbar">'
+        +'<button type="button" class="pod-arw" onclick="poShift(-1)" title="วันก่อนหน้า">&lsaquo;</button><span class="pod-dnum">'+dd.getDate()+'</span>'
+        +'<span class="pod-dgrp"><span class="pod-dwk">'+wk+'</span><span class="pod-dmo" title="เลือกวันที่">'+mo
+          +'<input type="date" value="'+_poDate+'" onchange="poSetDate(this.value)" onclick="try{this.showPicker()}catch(_){}"></span></span>'
+        +'<button type="button" class="pod-arw" onclick="poShift(1)" title="วันถัดไป">&rsaquo;</button>'
+        +'<button type="button" class="pod-today" onclick="poToday()">Today</button></span>'
+      +'<span class="pod-mid"><span>LOVE ANDAMAN · '+poE(String(P.n||P.t||'').toUpperCase())+'</span><b>EQUIPMENT</b></span>'
+      +'<span class="pod-chips po-bar">'+topChips+'</span></div>'
+    +'<div class="pod-two">'+side+'<div class="pod-det">'
     +kpis
-    /* §pkTk2 · ตั๋วอุทยานย้ายไปเป็นหน้าของตัวเองในเมนูแล้ว (pok-*)
-       ของที่ต้องกางเป็นตารางกว้าง ๆ อยู่ในคอลัมน์แคบข้างหน้าอื่นไม่ไหว */
-    +'<div class="po-sec"><span class="n">1</span> เบิก – คืน รายลำ'
-      +'<span class="chip">'+(boats.length?(boats.length+' ลำ'):'รอบวันนี้')+'</span>'
-      /* §poPrintAll · ของเดิมพิมพ์ได้แต่ใบเซ็นซึ่งเป็นใบต่อลำ
-         วันที่เรือออกหลายลำต้องถือกระดาษหลายใบแล้วบวกเอง */
-      +'<span style="flex:1"></span>'
-      +poDayCloseBar(boats, ro)
-      +(boats.length?('<button class="po-btn" onclick="poPrintAll()" '
-        +'title="ใบเดียวจบทั้งวัน · ยอดเบิก-คืนของทุกลำในตารางเดียว พร้อมช่องเซ็น">'
-        +'&#128424; พิมพ์สรุปรวมทุกลำ</button>'):'')
+    +page('ir',
+      '<div class="pod-strip">'
+        +num('SHEETS KEYED', keyed+'<small>/ '+boats.length+' boats</small>', 'hero', draftN?(draftN+' ร่าง · ยังไม่ตัดสต็อก'):'')
+        +num('PASSENGERS', kPax, '', una>0?('ยังไม่ระบุเรือ '+una):'')
+        +num('ISSUED', kIss, '')
+        +num('RETURNED', kBack, kIss&&kBack>=kIss?'g':'')
+        +num('MISSING', kMiss, kMiss?'r':'z')
+        +num('BOATS TO SETTLE', openN, openN?'a':'z', DC&&!openN?('ปิดวันแล้ว · '+poE(DC.by||'—')):(openN?'ต้องเคลียร์ก่อนเลิกงาน':''))
       +'</div>'
-    +'<div class="po-card">'+poBoatTable(boats,items,ro)+'</div>'
-    +'<div class="po-sec"><span class="n">2</span> สต็อกคงเหลือ · แยกตามถัง'
-      +'<span style="flex:1"></span>'
-      +(ro?'':('<button class="po-btn" onclick="poRecvOpen()" title="ซื้อใหม่ / โอนจากท่าอื่น / ได้คืนของที่แจ้งหาย · ลงได้หลายรายการในใบเดียว">&#65291; รับของเข้า</button>'
-        +'<button class="po-btn" onclick="poCountOpen()" title="นับของในคลังทั้งท่า · ระบบเทียบกับบัญชีและบันทึกส่วนต่างพร้อมเหตุผล">&#9776; นับสต็อก</button>'
-        +'<button class="po-btn" onclick="poXferOpen()" title="ส่งของจากคลังพร้อมใช้ไปท่าอื่น · ท่าปลายทางกดรับแล้วจึงเข้าสต็อกที่นั่น">&#8644; โยกไปท่าอื่น</button>'))   /* §poXfer */
+      +sec(['1','Issue &amp; Return by boat'],'เบิก – คืน รายลำ',
+        '<span class="chip">'+(boats.length?(boats.length+' ลำ'):'รอบวันนี้')+'</span><span style="flex:1"></span>'
+        +(nextB?('<button class="po-btn pod-next" onclick="poIssueOpen(\''+nextB.bid+'\')" title="เปิดใบเบิก–คืนของลำถัดไปที่ยังไม่ได้คีย์">&#9654; คีย์ลำถัดไป · '+poE(nextB.boat.name||nextB.bid)+'</button>'):''))
+      +'<div class="po-card">'+poBoatTable(boats,items,ro)+'</div>')
+    +page('kit',
+      '<div class="pod-strip">'
+        +num('PIECES ON BOATS', shipN+'<small>pcs</small>', 'hero')
+        +num('BOATS WITH KITS', SA.length, '')
+        +num('BOATS OUT TODAY', boats.length, '')
       +'</div>'
-    +poXferBlock(ro)   /* §poXfer · ของโอนเข้ารอรับ / กำลังส่ง */
-    +'<div class="po-card">'+poStockTable(items,ro)+'</div>'
+      +sec(['4','On-boat kits'],'ของประจำเรือ · กองที่อยู่บนเรือ',
+        '<span class="chip">'+(SA.length?(SA.length+' ลำ · '+shipN+' ชิ้น'):'ยังไม่มี')+'</span><span style="flex:1"></span>'
+        +(ro?'':'<button class="po-btn" onclick="poShipBoatPick()" title="ยกของจากคลังขึ้นเรือลำที่ยังไม่มีของประจำ">&#65291; ลงของประจำเรือลำใหม่</button>'))
+      +'<div class="po-card">'+poShipSection(ro)+'</div>')
+    +page('st',
+      '<div class="pod-strip">'
+        +num('READY IN STORE', kReady+'<small>pcs</small>', 'hero')
+        +num('OUT WITH BOATS', kOnboat, kOnboat?'':'z')
+        +num('ON-BOAT KITS', kOnship, '')
+        +num('TO WASH', kDirty, kDirty?'a':'z')
+        +num('AT LAUNDRY', kLaundry, kLaundry?'a':'z')
+        +num('IN REPAIR', kRepair, kRepair?'r':'z')
+      +'</div>'
+      +sec(['2','Stock by bin'],'สต็อกคงเหลือ · แยกตามถัง',
+        '<span style="flex:1"></span>'
+        +(ro?'':('<button class="po-btn" onclick="poRecvOpen()" title="ซื้อใหม่ / โอนจากท่าอื่น / ได้คืนของที่แจ้งหาย · ลงได้หลายรายการในใบเดียว">&#65291; รับของเข้า</button>'
+          +'<button class="po-btn" onclick="poCountOpen()" title="นับของในคลังทั้งท่า · ระบบเทียบกับบัญชีและบันทึกส่วนต่างพร้อมเหตุผล">&#9776; นับสต็อก</button>'
+          +'<button class="po-btn" onclick="poXferOpen()" title="ส่งของจากคลังพร้อมใช้ไปท่าอื่น · ท่าปลายทางกดรับแล้วจึงเข้าสต็อกที่นั่น">&#8644; โยกไปท่าอื่น</button>')))   /* §poXfer */
+      +poXferBlock(ro)   /* §poXfer · ของโอนเข้ารอรับ / กำลังส่ง */
+      +'<div class="po-card">'+poStockTable(items,ro)+'</div>')
     /* §poRepPart · §poRpPier · อะไหล่ซ่อมหน้ากาก · นับในคลังท่า (หัวข้อ 2) ที่เดียว */
-    +poRpCss()+'<div class="po-sec"><span class="n">3</span> อะไหล่ซ่อม'
-      +'<span class="chip">นับในคลังท่า · ใช้ตอนกด "ซ่อม✓"</span><span style="flex:1"></span>'
-      +(ro?'':'<button class="po-btn" onclick="poRecvOpen()" title="ซื้ออะไหล่มาแล้ว · รับเข้าคลังท่า (ปุ่มเดียวกับหัวข้อ 2)">&#65291; รับของเข้า</button>')
-      +'</div>'
-    +poRepPartBlock(ro)
-    /* §poShip3 · กอง 3 ของประจำเรือ · มีหน้าที่ของตัวเองบนหน้าหลัก */
-    +'<div class="po-sec"><span class="n">4</span> ของประจำเรือ · กองที่อยู่บนเรือ'
-      +'<span class="chip">'+(function(){ var A=poShipAll(_poPier); return A.length?(A.length+' ลำ · '+A.reduce(function(s2,x){ return s2+x.tot; },0)+' ชิ้น'):'ยังไม่มี'; })()+'</span>'
-      +'<span style="flex:1"></span>'
-      +(ro?'':'<button class="po-btn" onclick="poShipBoatPick()" title="ยกของจากคลังขึ้นเรือลำที่ยังไม่มีของประจำ">&#65291; ลงของประจำเรือลำใหม่</button>')
-      +'</div>'
-    +'<div class="po-card">'+poShipSection(ro)+'</div>'
-    +'<div class="po-sec"><span class="n">5</span> วงจรผ้าเช็ดตัว</div>'
-    +poLaundryBlock(ro);
+    +page('rp',
+      poRpCss()+sec(['3','Repair parts'],'อะไหล่ซ่อม',
+        '<span class="chip">นับในคลังท่า · ใช้ตอนกด "ซ่อม✓"</span><span style="flex:1"></span>'
+        +(ro?'':'<button class="po-btn" onclick="poRecvOpen()" title="ซื้ออะไหล่มาแล้ว · รับเข้าคลังท่า (ปุ่มเดียวกับหัวข้อ 2)">&#65291; รับของเข้า</button>'))
+      +poRepPartBlock(ro))
+    +page('tw',
+      sec(['5','Towel cycle'],'วงจรผ้าเช็ดตัว','')
+      +poLaundryBlock(ro))
+    +'</div></div></div>';
+  if(typeof rcSyncSticky==='function') rcSyncSticky(host);   /* §poDeck · same --rc-top / --rc-hd measuring as Re-confirm */
+}
+/* §poDeck · the topic on screen (kept while the date or the pier changes) */
+var PO_DECK_PG=['ir','kit','st','tw','rp'];
+var _poPg='ir';
+function poDeckGo(k){ if(PO_DECK_PG.indexOf(k)<0) return; _poPg=k; renderPierOffice(); try{ window.scrollTo(0,0); }catch(_){} }
+function poDeckCSS(){
+  var H='.po-host .pod', N='#000F4C', C='#00BCDF';
+  return '.po-host:has(.pod){background:#F6F8FB;--rc-gap:#F6F8FB !important}.main:has(.view.active .po-host .pod){background:#F6F8FB}'
+  +H+"{font-family:Inter,'IBM Plex Sans Thai','Sarabun',system-ui,sans-serif;color:#1F2A44;font-size:13px}"
+  +H+' *{box-sizing:border-box}'
+  +H+' button{font-family:inherit;cursor:pointer}'
+  /* pinned header */
+  +H+' .pod-top{display:flex;align-items:center;gap:9px;position:sticky;top:var(--rc-top,0px);z-index:40;background:#F6F8FB;'
+     +'margin:-22px -22px 0;padding:18px 22px 12px}'
+  +H+' .pod-top::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--rc-top,0px);background:#F6F8FB;pointer-events:none}'
+  +H+' .pod-dbar{flex:1;display:flex;align-items:center;gap:9px}'
+  +H+' .pod-arw{width:27px;height:27px;border:1px solid rgba(0,0,0,.13);background:#fff;border-radius:9px;display:inline-flex;align-items:center;'
+     +'justify-content:center;color:#7d7a74;font-size:15px;line-height:1;padding:0}'
+  +H+' .pod-arw:hover{border-color:'+N+';color:'+N+'}'
+  +H+' .pod-dnum{font-size:32px;font-weight:800;letter-spacing:-1px;color:'+N+';line-height:1;min-width:44px;text-align:center;font-variant-numeric:tabular-nums}'
+  +H+' .pod-dwk{display:block;font-size:15px;font-weight:800;line-height:1.05;color:#1F2A44}'
+  +H+' .pod-dmo{display:block;position:relative;font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880;margin-top:2px;cursor:pointer}'
+  +H+' .pod-dmo input{position:absolute;inset:-4px 0;width:100%;opacity:0;cursor:pointer;border:0;padding:0}'
+  +H+' .pod-today{padding:5px 13px;font-size:11px;font-weight:700;background:'+N+';color:#fff;border-radius:999px;border:0}'
+  +H+' .pod-mid{text-align:center}'
+  +H+' .pod-mid span{display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#8d8880;white-space:nowrap}'
+  +H+' .pod-mid b{display:block;font-size:20px;font-weight:800;letter-spacing:.46em;padding-left:.46em;color:'+N+';white-space:nowrap}'
+  +H+' .pod-mid b:after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:'+C+';border-radius:2px}'
+  /* chips on the right · the legacy bar's own pieces (recorder select, fines, day close) restyled in place */
+  +H+' .pod-chips.po-bar{flex:1;display:flex;justify-content:flex-end;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap;'
+     +'background:none;border:0;border-radius:0;padding:0 46px 0 0;box-shadow:none}'   /* room for the app's own top-right menu button */
+  +H+' .pod-chips.po-bar button,'+H+' .pod-chips .po-btn{height:30px;padding:0 15px;border-radius:15px;display:inline-flex;align-items:center;gap:6px;'
+     +'font:600 12px inherit;background:#fff;color:#3C3B37;border:1px solid #DFE3E9;white-space:nowrap;box-shadow:none}'
+  +H+' .pod-chips.po-bar button:hover,'+H+' .pod-chips .po-btn:hover{border-color:'+N+';color:'+N+';background:#fff}'
+  +H+' .pod-chips .po-btn.pri{background:'+N+';color:#fff;border-color:'+N+';font-weight:700}'
+  +H+' .pod-chips .po-btn.pri:hover{background:#0A1F6B;color:#fff}'
+  +H+' .pod-chips .po-btn[disabled]{opacity:.5;cursor:not-allowed}'
+  +H+' .pod-chips.po-bar button.nav{width:30px;padding:0;justify-content:center;color:#8A91A3}'
+  +H+' .pod-chips label{height:30px;padding:0 4px 0 13px;border-radius:15px;background:#fff;border:1px solid #BFEAF4;color:#5B6478 !important;font-size:11.5px !important}'
+  +H+' .pod-chips label select{background:none !important;font-weight:800 !important;color:'+N+' !important;padding:4px 2px !important}'
+  +H+' .pod-chips label select.miss{background:#FEF3C7 !important;color:#92400E !important;border-radius:10px !important;box-shadow:none}'
+  +H+' .pod-chips label button.nav{border:0 !important;height:24px;width:24px}'
+  +H+' .pod-chips .chip{height:30px;padding:0 13px;border-radius:15px;display:inline-flex;align-items:center;font-size:11.5px;font-weight:700;border:1px solid #A7F3D0}'
+  /* two columns · left list pinned */
+  +H+' .pod-two{display:flex;gap:16px;align-items:flex-start;margin-top:4px}'
+  +H+' .pod-det{flex:1;min-width:0}'
+  +H+' .pod-list{flex:none;width:284px;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);padding:8px;'
+     +'position:sticky;top:calc(var(--rc-hd,96px) + 4px);max-height:calc(100vh - var(--rc-hd,96px) - 20px);overflow-y:auto}'
+  +H+' .pod-lih{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:4px 4px 2px;font-size:10px;font-weight:800;letter-spacing:.1em;color:#8d8880;text-transform:uppercase}'
+  +H+' .pod-lih b{color:'+N+';font-size:12px;letter-spacing:0;text-transform:none;white-space:nowrap}'
+  +H+' .pod-lib{display:flex;align-items:baseline;gap:7px;background:'+N+';color:#fff;border-radius:8px;padding:6px 11px;margin:10px 0 6px;font-size:12px;font-weight:800;letter-spacing:.12em}'
+  +H+' .pod-lib.b{background:'+C+';color:'+N+'}'
+  +H+' .pod-lib i{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:600;letter-spacing:0;opacity:.8}'
+  +H+' .pod-li{display:flex;align-items:stretch;width:100%;text-align:left;border:1px solid #E3E8EF;background:#fff;border-radius:10px;margin-bottom:5px;overflow:hidden;padding:0;font-size:13px;color:inherit}'
+  +H+' .pod-li:hover{border-color:#B8C4D6}'
+  +H+' .pod-li.on{border-color:'+N+';box-shadow:0 0 0 1px '+N+',0 6px 16px -8px rgba(0,15,76,.45);background:#F3F6FB}'
+  +H+' .pod-li u{width:5px;flex:none;text-decoration:none}'
+  +H+' .pod-li div{flex:1;padding:8px 10px;min-width:0}'
+  +H+' .pod-li b{display:block;font-size:13.5px;font-weight:800;color:'+N+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  +H+' .pod-li small{display:block;font-size:11px;color:#8A91A3;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  +H+' .pod-li em{font-style:normal;align-self:center;margin-right:9px;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 8px;background:#EEF1F6;color:#5B6478;white-space:nowrap;font-variant-numeric:tabular-nums}'
+  +H+' .pod-li em.g{background:#DDF5E9;color:#0C6B47}'
+  +H+' .pod-li em.a{background:#FDEBD3;color:#A8560A}'
+  +H+' .pod-li em.r{background:#FBE0DD;color:#A8362B}'
+  /* one topic at a time */
+  +H+' .pod-pg{display:none}'
+  +H+' .pod-pg.on{display:block}'
+  +H+' .po-kpis{display:none}'
+  /* number strip · white, colour only on the digits */
+  +H+' .pod-strip{display:flex;align-items:stretch;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);padding:14px 8px;margin-bottom:16px;flex-wrap:wrap}'
+  +H+' .pod-n{padding:2px 22px;display:flex;flex-direction:column;justify-content:flex-end;min-width:0}'
+  +H+' .pod-n+.pod-n{border-left:1px solid #EEF1F6}'
+  +H+' .pod-n span{font-size:9.5px;font-weight:800;letter-spacing:.14em;color:#8A91A3;white-space:nowrap}'
+  +H+' .pod-n b{font-size:26px;font-weight:800;line-height:1.15;color:'+N+';letter-spacing:-.5px;font-variant-numeric:tabular-nums;white-space:nowrap}'
+  +H+' .pod-n b small{font-size:12px;font-weight:600;color:#8A91A3;letter-spacing:0;margin-left:5px}'
+  +H+' .pod-n>small{font-size:10.5px;color:#8A91A3;margin-top:1px;white-space:nowrap}'
+  +H+' .pod-n.hero b{font-size:42px;color:#00A9CC;line-height:1}'
+  +H+' .pod-n.g b{color:#0C8A5B}'
+  +H+' .pod-n.a b{color:#C2660A}'
+  +H+' .pod-n.r b{color:#C9372C}'
+  +H+' .pod-n.z b{color:#C3C9D6}'
+  /* the sections' own pieces in the deck look */
+  +H+' .po-sec{font-size:16px;font-weight:800;color:'+N+';margin:0 0 10px;gap:9px;flex-wrap:wrap;min-height:32px}'
+  +H+' .po-sec span.n{display:none}'
+  +H+' .po-sec .pod-th{font-size:12px;font-weight:500;color:#8A91A3}'
+  +H+' .po-sec .chip{background:#EEF1F6;color:#5B6478}'
+  +H+' .po-card{border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);margin-bottom:16px}'
+  +H+' .po-flow,'+H+' .po-kc{border-color:#E3E8EF;border-radius:12px}'
+  +H+' .po-flow{box-shadow:0 6px 18px -10px rgba(0,15,76,.2)}'
+  +H+' table.po-t th{background:#fff;border-bottom:2px solid '+N+';font-size:10px;font-weight:800;color:#8A91A3;letter-spacing:.08em;padding:10px 12px}'
+  +H+' table.po-t td{border-bottom:1px solid #EEF1F6;padding:10px 12px}'
+  +H+' table.po-t tbody tr:hover td{background:#FAFCFE}'
+  +H+' .po-bname{color:'+N+'}'
+  +H+' .po-btn{border-color:#DFE3E9;border-radius:8px;color:'+N+';font-weight:700}'
+  +H+' .po-btn:hover{border-color:'+N+';background:'+N+';color:#fff}'
+  +H+' .po-btn.pri{background:'+N+';border-color:'+N+';color:#fff}'
+  +H+' .po-btn.pri:hover{background:#0A1F6B;border-color:#0A1F6B}'
+  +H+' .po-btn.pod-next{background:'+C+';border-color:'+C+';color:'+N+';font-weight:800;padding:7px 14px;font-size:12px}'
+  +H+' .po-btn.pod-next:hover{background:#00A9CC;border-color:#00A9CC;color:'+N+'}'
+  +H+' .po-cf button.on{color:'+N+'}'
+  /* the boat table next to the left list: figures never wrap, and a narrow screen scrolls the card sideways instead of cutting the buttons */
+  +H+' table.po-bt .po-q{white-space:nowrap}'
+  +H+' .po-card:has(table.po-bt){overflow-x:auto}'
+  +H+' table.po-bt td:nth-child(2){max-width:0;min-width:120px}'   /* the route name is the column that gives way (ellipsis), never the buttons */
+  +H+' table.po-bt td:nth-child(2) .po-pill{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}'
+  +'@media(max-width:1560px){'+H+' .pod-list{width:236px}'+H+' table.po-t.po-bt th,'+H+' table.po-t.po-bt td{padding-left:8px;padding-right:8px}'
+     +H+' .pod-n{padding:2px 16px}'+H+' .pod-n.hero b{font-size:36px}}'
+  /* below 1500px the boat table needs the full width: the topic list becomes two rows of four on top */
+  +'@media(max-width:1500px){'+H+' .pod-two{display:block}'
+     +H+' .pod-list{position:static;width:auto;max-height:none;margin-bottom:14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px}'
+     +H+' .pod-lih,'+H+' .pod-lib{display:none}'+H+' .pod-li{margin:0}}'
+  +'@media(max-width:1100px){'+H+' .pod-top{position:static;flex-wrap:wrap}'+H+' .pod-list{grid-template-columns:repeat(2,minmax(0,1fr))}'+H+' .pod-n{padding:2px 14px}}'
+  +'@media(max-width:820px){'+H+' .pod-top{margin:-12px -10px 0;padding:12px 10px}'+H+' .pod-mid{order:-1;flex-basis:100%}}';
 }
 /* §poPrintAll · ใบสรุปเบิก-คืนรวมทุกลำของวันนั้น · A4 แนวนอน
    ตัวเลขทุกตัวอ่านจาก poBoatSum ตัวเดียวกับที่ตารางบนจอใช้ ไม่ได้นับเองใหม่ */
@@ -64124,19 +64288,20 @@ function poLaundryBlock(ro){
 function poModal(title, bodyHtml, footHtml, w){
   poModalClose();
   var d=document.createElement('div'); d.id='po-modal';
-  d.style.cssText='position:fixed;inset:0;z-index:99997;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-family:"DM Sans","Noto Sans Thai",sans-serif';
-  d.innerHTML='<div style="background:#fff;border-radius:14px;width:'+(w||620)+'px;max-width:95vw;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,.3)">'
-    +'<div style="padding:15px 18px;border-bottom:1px solid #E3E3DF;display:flex;align-items:center;justify-content:space-between;gap:12px">'
-      +'<div style="font-size:15px;font-weight:800;color:#16265C">'+title+'</div>'
-      +'<button onclick="poModalClose()" style="border:none;background:#F0F0EC;border-radius:8px;width:28px;height:28px;font-size:16px;cursor:pointer;color:#5F5E5A">&times;</button></div>'
-    +'<div style="padding:16px 18px;overflow:auto;flex:1">'+bodyHtml+'</div>'
-    +(footHtml?('<div style="padding:12px 18px;border-top:1px solid #E3E3DF;display:flex;gap:9px;justify-content:flex-end;align-items:center;flex-wrap:wrap">'+footHtml+'</div>'):'')
+  d.style.cssText='position:fixed;inset:0;z-index:99997;background:rgba(0,15,76,.38);display:flex;align-items:center;justify-content:center;font-family:Inter,"IBM Plex Sans Thai","DM Sans","Noto Sans Thai",sans-serif';   /* §poDeck */
+  d.innerHTML='<div style="background:#fff;border-radius:14px;width:'+(w||620)+'px;max-width:95vw;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,15,76,.55)">'
+    +'<div style="padding:16px 20px 13px;border-bottom:2px solid #000F4C;display:flex;align-items:center;justify-content:space-between;gap:12px">'
+      +'<div><div style="font-size:9px;font-weight:800;letter-spacing:.3em;color:#8A91A3;margin-bottom:3px">LOVE ANDAMAN · '+poE(String((PO_PIERS.filter(function(p){ return p.k===_poPier; })[0]||{}).n||_poPier||'').toUpperCase())+'</div>'
+      +'<div style="font-size:19px;font-weight:800;color:#000F4C;letter-spacing:-.2px;line-height:1.2">'+title+'</div></div>'
+      +'<button onclick="poModalClose()" style="border:1px solid #DFE3E9;background:#fff;border-radius:9px;width:30px;height:30px;font-size:17px;line-height:1;cursor:pointer;color:#5B6478;flex:none">&times;</button></div>'
+    +'<div style="padding:16px 20px;overflow:auto;flex:1">'+bodyHtml+'</div>'
+    +(footHtml?('<div style="padding:12px 20px;border-top:1px solid #E3E8EF;background:#FAFBFD;display:flex;gap:9px;justify-content:flex-end;align-items:center;flex-wrap:wrap">'+footHtml+'</div>'):'')
     +'</div>';
   d.addEventListener('click', function(ev){ if(ev.target===d) poModalClose(); });
   document.body.appendChild(d);
 }
 function poModalClose(){ var m=document.getElementById('po-modal'); if(m) m.remove(); }
-function poBtn(label,fn,pri){ return '<button onclick="'+fn+'" style="border:1px solid '+(pri?'#16265C':'#D8D4CA')+';background:'+(pri?'#16265C':'#fff')+';color:'+(pri?'#fff':'#5F5E5A')+';border-radius:9px;padding:8px 16px;font:700 12.5px inherit;cursor:pointer;font-family:inherit">'+label+'</button>'; }
+function poBtn(label,fn,pri){ return '<button onclick="'+fn+'" style="border:1px solid '+(pri?'#000F4C':'#DFE3E9')+';background:'+(pri?'#000F4C':'#fff')+';color:'+(pri?'#fff':'#000F4C')+';border-radius:9px;padding:8px 16px;font:700 12.5px inherit;cursor:pointer;font-family:inherit">'+label+'</button>'; }
 function poRowCss(){ return 'display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #F0F0EC'; }
 function poIn(id,val,ph,w){ return '<input id="'+id+'" value="'+(val==null?'':poE(val))+'" placeholder="'+(ph||'')+'" style="border:1px solid #D8D4CA;border-radius:8px;padding:6px 9px;font:600 12.5px inherit;width:'+(w||70)+'px;font-family:inherit">'; }
 function poV(id){ var el=document.getElementById(id); return el?el.value:''; }
