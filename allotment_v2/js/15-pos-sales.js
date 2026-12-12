@@ -241,6 +241,7 @@ function pslCss(){
   +'.psl .wrap tfoot td{position:sticky;bottom:0;background:#F5F7FB;font-weight:700;border-top:1px solid #E1E6EF;z-index:1}.psl .wrap tfoot td:first-child{background:#F5F7FB;z-index:2}'
   +'.psl .empty{background:#fff;border:1.5px dashed #C9D1E0;border-radius:14px;padding:34px 24px;text-align:center;color:#4B5675;line-height:1.8}'
   +'.psl .flash{background:#FDF1DD;color:#9A5B00;border-radius:9px;padding:8px 12px;margin-bottom:10px;font-weight:600}'
+  +'.psl .flash.cx{background:#FDE8E8;color:#B42318;border:1px solid #F5B5B5}.psl .flash.cx small{display:block;font-weight:400;color:#7A2A22;margin-top:2px}'
   +'.psl .card{background:#fff;border:1px solid #E1E6EF;border-radius:12px;margin-bottom:14px;overflow:hidden}.psl .card h3{font-size:14px;margin:0;padding:11px 14px;border-bottom:1px solid #E1E6EF;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.psl .card h3 small{font-weight:500;color:#6B7591;font-size:11.5px}'
   +'.psl .card .ov{overflow-x:auto}'
   +'.psl .av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:700;flex:none;letter-spacing:.02em}.psl .bt{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.psl .bt b{font-size:13px;font-weight:600;color:#16223F}'
@@ -655,10 +656,10 @@ function pslVatSum(pier,mon,S){
   var D=null; try{ D=window.pslDailyGet(pier,mon); }catch(_){ D=null; }
   if(!D) return null;
   var ks=Object.keys(D).filter(function(d){ return d.slice(0,7)===mon; }).sort(); if(!ks.length) return null;
-  var T={gross:0,net:0,vat:0,discount:0,orders:0,days:ks.length,off:[]}, P={};
+  var T={gross:0,net:0,vat:0,discount:0,orders:0,days:ks.length,off:[],rep:{},prodNet:0}, P={};
   (S||[]).forEach(function(x){ P[x.d]=x.net; });
   ks.forEach(function(d){ var r=D[d]; T.gross+=+r.gross||0; T.net+=+r.net||0; T.vat+=+r.vat||0; T.discount+=+r.discount||0; T.orders+=+r.orders||0;
-    var p=P[d]||0; if(Math.abs(p-(+r.net||0))>1) T.off.push({d:d,p:p,n:+r.net||0}); });
+    var p=P[d]||0; T.rep[d]=+r.net||0; T.prodNet+=p; if(Math.abs(p-(+r.net||0))>1) T.off.push({d:d,p:p,n:+r.net||0}); });
   return T;
 }
 function pslDayVat(pier,date){ var D=null; try{ D=window.pslDailyGet(pier,String(date).slice(0,7)); }catch(_){ } return (D&&D[date])||null; }
@@ -670,15 +671,18 @@ function pslOvHtml(){
   var boatAmt=A.allocAmt-A.xAmt, avgH=A.pax?boatAmt/A.pax:0, pct=A.qty?Math.round(A.alloc/A.qty*100):0, avgD=A.net/A.days;
   var d1=S.length?(+S[0].d.slice(8)):0, d2=last?(+last.d.slice(8)):0;
   var DV=pslVatSum(pier,mon,S);
+  /* §pslCxl · บิลที่ยกเลิกใน GPOS ยังถูกนับในไฟล์ "ยอดขายตามสินค้า" · วันที่มีรายงานรายวันใช้ยอดสุทธิของรายงาน (ไม่นับบิลยกเลิก) */
+  var netReal=A.net, overBy=0; if(DV){ netReal=A.net-DV.prodNet+DV.net; overBy=A.net-netReal; S.forEach(function(x){ if(DV.rep[x.d]!=null) x.net=DV.rep[x.d]; }); avgD=netReal/A.days; }
   var h='<div class="tl2">'
     +(DV?pslTile('ยอดขายรวม (รวม VAT)', pslB2(DV.gross), 'สุทธิ '+pslB2(DV.net)+' + VAT '+pslB2(DV.vat)+(DV.discount?' · ส่วนลด '+pslB2(DV.discount):''),'nv'):'')
-    +pslTile('ยอดขายสุทธิ'+(mon==='all'?'':' · '+d1+'–'+d2+' '+e(pslMonLbl(mon).split(' ')[0])), pslB(A.net), A.days+' วันที่มีข้อมูล · เฉลี่ย '+pslB(avgD)+'/วัน','nv')
+    +pslTile('ยอดขายสุทธิ'+(mon==='all'?'':' · '+d1+'–'+d2+' '+e(pslMonLbl(mon).split(' ')[0])), pslB(netReal), (DV?'ตามรายงานรายวัน '+DV.days+' วัน'+(Math.abs(overBy)>1?' · ไฟล์สินค้า '+pslB(A.net):''):A.days+' วันที่มีข้อมูล')+' · เฉลี่ย '+pslB(avgD)+'/วัน','nv')
     +pslTile('กำไร', pslB(A.pf), 'อัตรากำไร '+(A.net?Math.round(A.pf/A.net*100):0)+'%','tl')
     +pslTile('ยอดต่อหัวลูกค้าเรือ', pslB(avgH), 'ลูกค้าเรือ '+A.pax.toLocaleString()+' คน · ซื้อรวม '+pslB(boatAmt))
     +pslTile('จำนวนชิ้นที่ขาย', A.qty.toLocaleString(), 'ไม่ใช่ลูกค้าเรือ '+pslB(A.xAmt))
     +pslTile('แยกลำแล้ว', pct+'%', A.alloc.toLocaleString()+' / '+A.qty.toLocaleString()+' ชิ้น', pct>=100?'tl':'am', '<div class="pb2'+(pct>=100?'':' am')+'"><i style="width:'+pct+'%"></i></div>')
     +'</div>';
-  if(DV && DV.off.length) h+='<div class="flash">ยอดไฟล์สินค้าไม่ตรงรายงานรายวันของ GPOS '+DV.off.length+' วัน · '+DV.off.slice(0,8).map(function(x){ return '<a href="javascript:void 0" onclick="pslGoDay(\''+x.d+'\')" style="color:inherit">'+(+x.d.slice(8))+'</a> (สินค้า '+pslB(x.p)+' · รายวัน '+pslB(x.n)+')'; }).join(' · ')+(DV.off.length>8?' …':'')+'</div>';
+  if(DV && DV.off.length) h+='<div class="flash cx">&#9888; ไฟล์สินค้านับเกินรายงานรายวัน '+pslB(overBy)+' ใน '+DV.off.length+' วัน · ยอดขายสุทธิด้านบนใช้ตามรายงานรายวันแล้ว<small>มักเกิดจากบิลที่ยกเลิกแล้วคีย์ใหม่ใน GPOS · ไฟล์สินค้ายังนับสินค้าในบิลที่ยกเลิก · กำไรและยอดรายลำยังมาจากไฟล์สินค้า</small><small>'+DV.off.slice(0,8).map(function(x){ return '<a href="javascript:void 0" onclick="pslGoDay(\''+x.d+'\')" style="color:inherit">'+(+x.d.slice(8))+'</a> (สินค้า '+pslB(x.p)+' · รายวัน '+pslB(x.n)+')'; }).join(' · ')+(DV.off.length>8?' …':'')+'</small></div>';
+  else if(!DV && mon!=='all') h+='<div class="flash">ยังไม่ได้อัป "รายงานยอดขายรายวัน" ของ GPOS เดือนนี้ · ถ้ามีบิลที่ยกเลิก ยอดด้านบนจะสูงกว่าจริง · กด &#11014; รายงานรายวัน (VAT)</div>';
   if(pct<80) h+='<div class="flash">แยกลำแล้ว '+pct+'% ของชิ้นที่ขาย · ตัวเลขรายลำและรายโปรแกรมด้านล่างยังต่ำกว่าจริง จนกว่าจะแยกครบ</div>';
   /* กราฟ · เดือนเดียว = รายวัน (กดแท่งไปหน้าบันทึกของวันนั้น) · ทุกเดือน = รายเดือน (กดแท่งไปเดือนนั้น) */
   var bars=[], mx=0;
@@ -753,9 +757,10 @@ function pslDayHtml(ro){
   items.forEach(function(it){ tq+=it.q; tn+=it.net; tp+=it.pf; var u=it.q?it.net/it.q:0, s=0;
     Object.keys(it.a||{}).forEach(function(k){ var q=+it.a[k].q||0; s+=q; ta+=q; colQ[k]=(colQ[k]||0)+q; colAmt[k]=(colAmt[k]||0)+q*u; });
     if(it.q-s>0) nLeft++; });
-  var pct=tq?Math.round(ta/tq*100):0, DV=pslDayVat(pier,date);
+  var pct=tq?Math.round(ta/tq*100):0, DV=pslDayVat(pier,date), DVx=!!(DV && Math.abs(DV.net-tn)>1);
   var h='<div class="top2"><div class="sum">'
-    +'<div class="k"><div class="lb">ยอดขายสุทธิ</div><b style="color:#16265C">'+pslB(tn)+'</b></div>'
+    +(DVx?'<div class="k" title="ตามรายงานยอดขายรายวันของ GPOS (ไม่นับบิลที่ยกเลิก)"><div class="lb">ยอดขายสุทธิ · รายงานรายวัน</div><b style="color:#B42318">'+pslB2(DV.net)+' <small>ไฟล์สินค้า '+pslB(tn)+'</small></b></div>'
+         :'<div class="k"><div class="lb">ยอดขายสุทธิ</div><b style="color:#16265C">'+pslB(tn)+'</b></div>')
     +'<div class="k"><div class="lb">กำไร</div><b style="color:#0F7F71">'+pslB(tp)+' <small>'+(tn?Math.round(tp/tn*100):0)+'%</small></b></div>'
     +(DV?'<div class="k" title="จากรายงานยอดขายรายวันของ GPOS'+(Math.abs(DV.net-tn)>1?' · ยอดสุทธิในรายงาน '+pslB2(DV.net)+' ไม่ตรงไฟล์สินค้า':'')+'"><div class="lb">VAT · ยอดรวม</div><b>'+pslB2(DV.vat)+' <small>· '+pslB2(DV.gross)+'</small></b></div>':'')
     +'<div class="k"><div class="lb">สินค้า</div><b>'+items.length+' <small>รายการ · '+tq+' ชิ้น</small></b></div>'
@@ -764,6 +769,7 @@ function pslDayHtml(ro){
     +'<button class="btn only'+(_psl.only?' on':'')+'" onclick="pslOnly()" title="แสดงเฉพาะสินค้าที่ยังแยกไม่ครบ">ยังไม่แยก · '+nLeft+'</button>'
     +((!ro)?'<button class="btn del" onclick="pslDelDay()" title="ลบรายการขายของวันนี้ทั้งหมด">ลบของวันนี้</button>':'')+'</div></div>';
   if(_psl.flash) h+='<div class="flash">&#9888; '+e(_psl.flash)+'</div>';
+  if(DVx) h+='<div class="flash cx">&#9888; ไฟล์สินค้า'+(tn>DV.net?'นับเกิน':'ต่ำกว่า')+'รายงานรายวัน '+pslB2(Math.abs(tn-DV.net))+' · ยอดขายจริงของวันนี้ '+pslB2(DV.net)+' (ตามรายงานรายวัน)<small>มักเกิดจากบิลที่ยกเลิกแล้วคีย์ใหม่ใน GPOS · ไฟล์ "ยอดขายตามสินค้า" ยังนับสินค้าในบิลที่ยกเลิก · ดูเลขบิลที่ยกเลิกได้ใน GPOS · กำไรและยอดรายลำยังมาจากไฟล์สินค้า</small></div>';
   if(!cols.length) h+='<div class="flash">วันที่ '+e(date)+' ไม่มีเรือออกจากท่านี้ในระบบ · ตรวจว่าเลือกวันที่ถูกไหม</div>';
   var natOf={}, colC={}; cols.forEach(function(b){ natOf[b.id]=b.gone?[]:pslBoatNats(date,b.id); colC[b.id]=pslBoatColor(b.id); });
   colC[PSL_X]='#8A5A12';
