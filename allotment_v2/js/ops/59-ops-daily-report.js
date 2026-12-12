@@ -759,11 +759,12 @@
     var my = ++gen;
     var p = load(date, tab);
     var painted = false;
-    var done = p.then(function(x){ if(my !== gen) return; painted = true; host.innerHTML = html(date, tab, x); },
+    var done = p.then(function(x){ if(my !== gen) return; painted = true; host.innerHTML = html(date, tab, x); if(window.drDeck && window.drDeck.fit) window.drDeck.fit(host); },
       function(e){
         if(my !== gen) return;
         O.fail('Daily Report did not load', e);
         host.innerHTML = frame(date, tab, '<div class="dr-empty" data-ops-dr-error="1">Daily Report did not load from operation-backend.</div>');
+        if(window.drDeck && window.drDeck.fit) window.drDeck.fit(host);
       });
     if(!painted && !host.querySelector('[data-ops-dr]')) host.innerHTML = O.loadingHtml('Loading Daily Report…');
     return done;
