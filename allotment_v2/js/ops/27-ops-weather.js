@@ -1011,18 +1011,38 @@
     }).catch(function(e){ if(!(e && e.declined)) O.fail('Move refused · nothing changed', e); return null; });
   });
 
+  /* §wxRowFresh · one closure read per minute from the By-trip banner, so each row's Manage cell shows its saved result */
+  var bannerAt = {}, bannerBusy = {};
+  function bannerRead(cid){
+    if(bannerBusy[cid] || (bannerAt[cid] && Date.now() - bannerAt[cid] < 60000)) return;
+    bannerBusy[cid] = 1;
+    setTimeout(function(){
+      refreshDetail(cid).then(function(){ bannerAt[cid] = Date.now(); delete bannerBusy[cid]; redrawBooking(); },
+        function(){ bannerAt[cid] = Date.now(); delete bannerBusy[cid]; });
+    }, 0);
+  }
   /* ── the By-trip banner: open / total from the closure's counts ── */
   tw('tcxByTripBanner', function(rid, ds){
     var k = window.tcxReason(rid, ds), R = tcxR(k), S = window.tcxSnapOf(rid, ds), note = bookingV2WeatherNote(rid, ds);
     var c = findClosure(rid, ds), n = (c && c.counts) || { awaiting: 0, notified: 0, resolved: 0 };
     var open = (n.awaiting || 0) + (n.notified || 0), total = open + (n.resolved || 0);
+    /* §wxRowFresh (2026-12-12) · owner: "อันนี้ RNG01 ทำการอัพเดทมา แต่เราไม่เห็น" · after a page load the rows' Manage cell read
+       bk.weatherResolve, which only the panel's single read filled, so a result another user saved (Sent to partner) showed "—"
+       until "Resolve by booking" was opened. The banner reads that closure once (again after a minute) and redraws the rows. */
+    if(c && c.opsId && total > 0) bannerRead(c.opsId);
+    var pxs = (c && c.pax) || {}, doneBits = [];
+    [['partner', 'Partner'], ['rescheduled', 'Rescheduled'], ['moved', 'Moved'], ['cancelled', 'Cancelled']].forEach(function(x){
+      if(+pxs[x[0]] > 0) doneBits.push(x[1] + ' ' + (+pxs[x[0]]) + ' pax');
+    });
+    /* §wxDoneChip · all follow-ups resolved → a green "✓ จัดการแล้ว N/N" chip instead of nothing */
+    var doneChip = (!open && total > 0) ? ('<span title="ทุกบุคกิ้งของทริปนี้จัดการแล้ว" style="font-size:11px;font-weight:700;background:#E1F5EE;color:#0F6E56;border:1px solid #9FD9C4;border-radius:8px;padding:3px 9px;white-space:nowrap">&#10003; จัดการแล้ว ' + total + ' / ' + total + (doneBits.length ? (' · ' + doneBits.join(' · ')) : '') + '</span>') : '';
     var snapTxt = S ? (S.pax + (S.be > 0 ? (' / ' + S.be) : '') + ' pax · ' + esc(S.by || '') + ' ' + esc(String(S.at || '').slice(5, 16).replace('T', ' '))) : '';
     var bulk = open ? ('<button onclick="event.stopPropagation();tcxDlgBulk(\'' + rid + '\',\'' + ds + '\')" style="background:#fff;border:1px solid ' + R.fg + ';color:' + R.fg + ';font-family:inherit;font-size:11.5px;font-weight:700;padding:7px 11px;border-radius:8px;cursor:pointer;white-space:nowrap">Move all ' + open + '…</button>') : '';
     return '<div style="background:' + R.bg + ';border:1.5px solid ' + R.bd + ';border-radius:9px;padding:10px 14px;margin-bottom:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
       + '<span style="font-size:20px;color:' + R.fg + '">' + R.ic + '</span>'
       + '<div style="flex:1;min-width:220px"><div style="font-size:13px;font-weight:700;color:' + R.fg + '">Trip cancelled · ' + R.en + ' <span style="font-weight:600">· ' + R.th + '</span></div>'
       + '<div style="font-size:11px;color:' + R.fg + ';opacity:.85;margin-top:1px">' + (note ? esc(note) + ' · ' : '') + (snapTxt ? snapTxt + ' · ' : '') + 'resolve booking by booking</div></div>'
-      + (open ? ('<span style="font-size:11px;font-weight:700;background:#FBF1DF;color:#7A4300;border-radius:8px;padding:3px 8px">To resolve ' + open + ' / ' + total + '</span>') : '')
+      + (open ? ('<span style="font-size:11px;font-weight:700;background:#FBF1DF;color:#7A4300;border-radius:8px;padding:3px 8px">To resolve ' + open + ' / ' + total + '</span>') : doneChip)
       + bulk
       + '<button onclick="event.stopPropagation();bookingV2WeatherPanel(\'' + rid + '\',\'' + ds + '\')" style="background:' + R.fg + ';color:#fff;border:none;font-family:inherit;font-size:11.5px;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer;white-space:nowrap">Resolve by booking</button></div>';
   });
