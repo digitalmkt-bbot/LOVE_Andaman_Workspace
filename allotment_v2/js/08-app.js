@@ -63932,7 +63932,7 @@ function poDeckCSS(){
   +H+' table.pod-st td.q{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}'
   +H+' table.pod-st td.q.z{color:#CDD3DE;font-weight:500}'
   +H+' table.pod-st td.q .u{width:auto;font:500 11.5px Inter,sans-serif;color:#8A91A3}'
-  +H+' table.pod-st td.acc{text-align:right;white-space:nowrap;width:1%}'
+  +H+' table.pod-st td.acc{text-align:left;white-space:nowrap;width:1%}'
   +H+' table.pod-st td.acc .ac{display:inline-flex;min-width:0}'
   +H+' table.pod-st .po-go{color:#8A91A3}'
   /* records pages */
