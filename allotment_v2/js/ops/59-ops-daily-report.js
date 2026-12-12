@@ -813,7 +813,17 @@
   });
   wrap('drmEnsureImgs', function(orig){ if(!enabled()) return orig.apply(this, [].slice.call(arguments, 1)); });
   wrap('drMailSubject', function(orig, D){ return enabled() ? mailFor(mailDate(D)).subject : orig.call(this, D); });
-  wrap('drMailHTML', function(orig, D){ return enabled() ? mailFor(mailDate(D)).html : orig.call(this, D); });
+  /* §drDeckMail · the mail body is the Overview page (drDeck.mail) built from the day's own figures; subject and the plain text stay the server's */
+  var deckDay = {}, deckFlight = {};
+  function deckMail(date){
+    if(!window.drDeck || typeof window.drDeck.mail !== 'function') return null;
+    if(deckDay[date]){ try{ return window.drDeck.mail(date, deckDay[date].M, deckDay[date].x, mailCfg().note); }catch(e){ O.fail('Daily Report e-mail did not build', e); return null; } }
+    if(!deckFlight[date]){ deckFlight[date] = true;
+      load(date, 'ov').then(function(x){ delete deckFlight[date]; deckDay[date] = { M: model(date, x), x: x };
+        if(window._drMailOpen && typeof window.drMailPaint === 'function') window.drMailPaint(); }, function(){ delete deckFlight[date]; }); }
+    return null;
+  }
+  wrap('drMailHTML', function(orig, D){ if(!enabled()) return orig.call(this, D); var date = mailDate(D), srv = mailFor(date).html; return (srv && mailReady(date) && deckMail(date)) || srv; });
   wrap('drMailText', function(orig, D){ return enabled() ? mailFor(mailDate(D)).text : orig.call(this, D); });
   ['drMailCopy', 'drMailEml', 'drMailto'].forEach(function(name){
     wrap(name, function(orig){
@@ -832,7 +842,7 @@
     window._drMailOpen = true;
     if(typeof window.drMailPaint === 'function') window.drMailPaint();
   });
-  O.onWrite(function(){ mailCache = {}; mailLast = {}; mailBad = {}; });
+  O.onWrite(function(){ mailCache = {}; mailLast = {}; mailBad = {}; deckDay = {}; });
 
   O.onWrite(function(){ cache = {}; });
   window.laOps.dailyReport = { model: model, html: html, load: load, rowsOf: rowsOf, boatsOf: boatsOf, vansOf: vansOf, clear: function(){ cache = {}; } };

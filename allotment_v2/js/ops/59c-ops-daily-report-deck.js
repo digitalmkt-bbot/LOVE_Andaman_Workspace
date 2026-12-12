@@ -299,9 +299,77 @@
     return shell(date, tab, has(chips[tab]) ? chips[tab] : chips.ov, side(tab, M, F), body);
   }
   /* §drDeckFit: full width, header and topic list pinned with Re-confirm's own measuring (rcSyncSticky reads .rc-chrome) */
+  /* §drDeckMail · the Overview as an e-mail to copy and paste: tables and inline styles only (Gmail / Outlook keep those), 700px */
+  function mail(date, M, x, note){
+    M._chr = {}; ((x && x.dep) || []).forEach(function(d){ if(d && d.chartered) M._chr[d.boat_id + '|' + d.route_id] = { agent: d.charter_agent || '' }; });
+    var INK = '#1F2A44', MUT = '#5B6478', FAINT = '#8A91A3', LINE = '#E3E8EF', SNOW = '#F6F8FB', TRK = '#E9EDF3', FF = 'font-family:Arial,Helvetica,sans-serif;';
+    var T = function(inner, a){ return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"' + (a || '') + '>' + inner + '</table>'; };
+    var Z = 'font-size:0;line-height:0';
+    var d; try{ d = new Date(date + 'T12:00:00'); if(isNaN(d)) d = new Date(); }catch(_){ d = new Date(); }
+    var wk = d.toLocaleDateString('en-GB', { weekday: 'long' }), mo = d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }).toUpperCase(), full = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    var bt = M.bt, tot = M.pax.tot, sp = bt ? Math.round(pct(bt.seatTot, bt.capTot)) : 0;
+    var nm = function(v, l, col, size, w, last){ return '<td align="center" valign="middle" width="' + w + '" style="' + FF + 'padding:14px 4px;' + (last ? '' : 'border-right:1px solid #EEF1F6') + '"><div style="font-size:' + size + 'px;font-weight:bold;color:' + col + ';line-height:1.1">' + v + '</div><div style="font-size:9px;font-weight:bold;letter-spacing:.1em;color:' + FAINT + ';padding-top:4px">' + l + '</div></td>'; };
+    var sm = function(t){ return '<span style="font-size:13px">' + t + '</span>'; };
+    var strip = T('<tr>' + nm(tot, 'PASSENGERS', '#00A9CC', 36, '22%') + nm(M.bookings, 'BOOKINGS', NAVY, 22, '14%') + nm(bt ? bt.order.length : '—', 'BOATS', NAVY, 22, '12%') + nm(M.nVan, 'VANS', NAVY, 22, '12%')
+      + nm(M.rev >= 1e6 ? sm('฿') + (M.rev / 1e6).toFixed(2) + sm('M') : sm('฿') + Math.round(M.rev).toLocaleString('en-US'), 'REVENUE', '#0C8A5B', 22, '20%')
+      + nm(sm('฿') + Math.round(M.perPax).toLocaleString('en-US'), 'PER PAX', '#0C8A5B', 22, '20%', 1) + '</tr>');
+    var seats = bt ? T('<tr><td style="' + FF + 'font-size:13px;color:' + MUT + ';padding:12px 18px 6px">Boat seats <b style="color:' + NAVY + ';font-size:15px">' + bt.seatTot + '/' + bt.capTot + ' · ' + sp + '%</b></td><td align="right" style="' + FF + 'font-size:11px;color:' + MUT + ';padding:12px 18px 6px">Free <b style="color:' + NAVY + '">' + Math.max(0, bt.capTot - bt.seatTot) + '</b></td></tr><tr><td colspan="2" style="padding:0 18px 14px">'
+      + T('<tr>' + (sp > 0 ? '<td width="' + Math.min(100, sp) + '%" height="6" bgcolor="' + NAVY + '" style="' + Z + '">&nbsp;</td>' : '') + (sp < 100 ? '<td height="6" bgcolor="' + TRK + '" style="' + Z + '">&nbsp;</td>' : '') + '</tr>') + '</td></tr>') : '';
+    /* capsules: one cell per programme, bottom aligned; grey = free join seats, colour = join pax, pale colour block on top = charter boat */
+    var R = routesOf(M), cmax = R.reduce(function(a, r){ return Math.max(a, r.cap, r.pax); }, 0), H = 130;
+    var px = function(c){ return cmax > 0 ? Math.round(c / cmax * H) : 0; };
+    var cell = function(h, bg, rad, extra){ return '<tr><td height="' + h + '" bgcolor="' + bg + '" style="' + Z + ';border-radius:' + rad + (extra || '') + '">&nbsp;</td></tr>'; };
+    var capsule = function(r){
+      var ch = r.ch && r.ch.n ? r.ch : null, rows = '';
+      if(ch) rows += cell(Math.max(14, px(ch.cap)), '#ffffff', '13px', ';border:2px dashed ' + r.color) + cell(3, '#ffffff', '0');
+      if(r.jc > 0 || !ch){ var th = Math.max(16, px(r.jc)), fh = Math.max(10, Math.round(th * Math.min(100, r.q) / 100)), eh = th - fh;
+        if(eh > 0) rows += cell(eh, TRK, '13px 13px 0 0'); rows += cell(fh, r.color, '13px'); }
+      return '<td align="center" valign="bottom" style="' + FF + 'padding:0 2px"><div style="font-size:15px;font-weight:bold;color:' + NAVY + ';padding-bottom:4px">' + r.pax + '</div><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" width="26">' + rows + '</table>'
+        + '<div style="font-size:10px;color:' + FAINT + ';padding-top:4px">' + (r.jc ? r.q + '%' : ch ? 'Charter' : '—') + '</div><div style="font-size:9.5px;font-weight:bold;color:' + NAVY + ';line-height:1.3">' + (ch ? ch.pax + ' charter' : '&nbsp;') + '</div></td>'; };
+    var groups = []; R.forEach(function(r){ if(groups.indexOf(r.pier) < 0) groups.push(r.pier); });
+    groups.sort(function(a, c){ var o = ['tublamu', 'panwa', 'ranong']; return (o.indexOf(a) < 0 ? 9 : o.indexOf(a)) - (o.indexOf(c) < 0 ? 9 : o.indexOf(c)); });
+    var group = function(p){ var list = R.filter(function(r){ return r.pier === p; }).sort(function(a, c){ return a.so - c.so; });
+      var jp = list.reduce(function(s, r){ return s + r.jp; }, 0), jc = list.reduce(function(s, r){ return s + r.jc; }, 0), cx = list.reduce(function(s, r){ return s + (r.ch ? r.ch.pax : 0); }, 0), w = Math.floor(100 / list.length), c = PCI[p] || ['#EEF1F6', MUT];
+      return '<div style="' + FF + 'font-size:11.5px;color:' + MUT + ';padding:0 0 8px"><span style="background:' + c[0] + ';color:' + c[1] + ';font-size:10px;font-weight:bold;letter-spacing:.08em;padding:3px 10px;border-radius:10px">' + esc(PIER[p] || p || '—') + '</span><div style="padding-top:7px">' + list.length + ' programme' + (list.length > 1 ? 's' : '') + ' · <b style="color:' + NAVY + '">' + jp + '</b>' + (jc ? ' / ' + jc + ' seats · ' + Math.round(jp / jc * 100) + '%' : ' pax') + (cx ? ' · charter <b style="color:' + NAVY + '">' + cx + '</b> pax' : '') + '</div></div>'
+        + T('<tr>' + list.map(capsule).join('') + '</tr><tr>' + list.map(function(r){ return '<td width="' + w + '%" align="center" valign="top" style="' + FF + 'font-size:10px;font-weight:bold;color:' + NAVY + ';line-height:1.3;padding:6px 2px 0;border-top:1px solid #C9D2DF"><div style="width:16px;height:3px;background:' + r.color + ';margin:0 auto 4px;' + Z + '">&nbsp;</div>' + esc(r.name) + '</td>'; }).join('') + '</tr>'); };
+    var rtot = R.length || 1;
+    var routes = R.length ? T('<tr>' + groups.map(function(p, i){ var k = R.filter(function(r){ return r.pier === p; }).length;
+        return '<td width="' + Math.max(16, Math.round(k / rtot * 100)) + '%" valign="bottom" style="padding:0 ' + (i < groups.length - 1 ? 10 : 0) + 'px 0 ' + (i ? 10 : 0) + 'px;' + (i ? 'border-left:1px dashed #C9D2DF' : '') + '">' + group(p) + '</td>'; }).join('') + '</tr>')
+      : '<div style="' + FF + 'font-size:12px;color:' + FAINT + ';padding:10px 0">No programmes on this day</div>';
+    var hasCh = R.some(function(r){ return r.ch && r.ch.n; });
+    /* market proportion bar */
+    var mk = M.mkts.slice().sort(function(a, c){ return c.pax - a.pax; }), topM = mk.slice(0, 5), rest = mk.slice(5);
+    var S = topM.map(function(m){ return [m.name, m.pax, m.rev, '']; });
+    if(rest.length) S.push(['Other (' + rest.length + ' market' + (rest.length > 1 ? 's' : '') + ')', rest.reduce(function(s, m){ return s + m.pax; }, 0), rest.reduce(function(s, m){ return s + m.rev; }, 0), rest.map(function(m){ return m.name + ' ' + m.pax; }).join(' · ')]);
+    var bd = 'border-bottom:1px solid #EEF1F6';
+    var market = (tot > 0 && S.length) ? '<div style="' + FF + 'font-size:10px;font-weight:bold;letter-spacing:.1em;color:' + FAINT + ';padding-bottom:8px"><span style="font-size:26px;color:' + NAVY + ';letter-spacing:0">' + tot + '</span> PAX</div>'
+      + T('<tr>' + S.map(function(v, i){ var q = Math.round(v[1] / tot * 100); return v[1] > 0 ? '<td width="' + Math.max(1, q) + '%" height="34" align="center" bgcolor="' + MK[i] + '" style="' + FF + 'font-size:11px;font-weight:bold;color:#ffffff;border-right:2px solid #ffffff">' + (v[1] / tot > .08 ? q + '%' : '&nbsp;') + '</td>' : ''; }).join('') + '</tr>')
+      + T(S.map(function(v, i){ return '<tr><td width="18" style="padding:7px 0;' + bd + '"><div style="width:10px;height:10px;background:' + MK[i] + ';' + Z + '">&nbsp;</div></td><td style="' + FF + 'font-size:12.5px;font-weight:bold;color:' + NAVY + ';padding:7px 0;' + bd + '">' + esc(v[0]) + (v[3] ? '<div style="font-size:10px;font-weight:normal;color:' + FAINT + '">' + esc(v[3]) + '</div>' : '') + '</td><td align="right" width="40" style="' + FF + 'font-size:12.5px;font-weight:bold;color:' + NAVY + ';' + bd + '">' + v[1] + '</td><td align="right" width="44" style="' + FF + 'font-size:12px;color:' + MUT + ';' + bd + '">' + Math.round(v[1] / tot * 100) + '%</td><td align="right" width="70" style="' + FF + 'font-size:12px;color:' + MUT + ';' + bd + '">' + K(v[2]) + '</td></tr>'; }).join(''), ' style="margin-top:8px"')
+      : '<div style="' + FF + 'font-size:12px;color:' + FAINT + ';padding:10px 0">No passengers on this day</div>';
+    /* top agents */
+    var ags = M.agents.slice().sort(function(a, c){ return n(c.revenue) - n(a.revenue); }).slice(0, 10), amax = ags.length ? n(ags[0].revenue) : 0;
+    var th = function(t, a, w){ return '<td align="' + (a || 'left') + '"' + (w ? ' width="' + w + '"' : '') + ' bgcolor="#F3F5F9" style="' + FF + 'font-size:9.5px;font-weight:bold;letter-spacing:.1em;color:#6B7285;padding:9px 10px;border-bottom:2px solid ' + NAVY + '">' + t + '</td>'; };
+    var agents = ags.length ? T('<tr>' + th('AGENT') + th('PAX', 'right', 44) + th('', 'left', 120) + th('REVENUE', 'right', 80) + '</tr>' + ags.map(function(a){ var w = amax > 0 ? Math.max(2, Math.round(n(a.revenue) / amax * 100)) : 2;
+        return '<tr><td style="' + FF + 'font-size:12.5px;font-weight:bold;color:' + NAVY + ';padding:8px 10px;' + bd + '"><span style="display:inline-block;width:4px;height:16px;background:' + agentColor(a.agent_id) + ';vertical-align:middle;margin-right:8px;font-size:0">&nbsp;</span>' + esc(a.name || a.agent_id || '—') + '</td><td align="right" style="' + FF + 'font-size:12.5px;font-weight:bold;color:' + NAVY + ';padding:8px 10px;' + bd + '">' + n(a.pax) + '</td><td style="padding:8px 10px;' + bd + '">'
+          + T('<tr><td width="' + w + '%" height="7" bgcolor="' + NAVY + '" style="' + Z + '">&nbsp;</td>' + (w < 100 ? '<td height="7" bgcolor="' + TRK + '" style="' + Z + '">&nbsp;</td>' : '') + '</tr>') + '</td><td align="right" style="' + FF + 'font-size:12px;color:' + INK + ';padding:8px 10px;' + bd + '">' + K(a.revenue) + '</td></tr>'; }).join(''))
+      : '<div style="' + FF + 'font-size:12px;color:' + FAINT + ';padding:10px 18px">No agents on this day</div>';
+    var cardHd = function(t, r){ return '<tr><td style="' + FF + 'font-size:14px;font-weight:bold;color:' + NAVY + ';padding:14px 18px 10px">' + t + '</td><td align="right" style="' + FF + 'font-size:10.5px;color:' + FAINT + ';padding:14px 18px 10px">' + (r || '') + '</td></tr>'; };
+    var cardT = function(inner){ return '<tr><td style="padding:0 0 12px">' + T(inner, ' bgcolor="#ffffff" style="border:1px solid ' + LINE + ';border-radius:10px"') + '</td></tr>'; };
+    var nt = String(note == null ? '' : note).trim();
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:' + SNOW + '">'
+      + '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="' + SNOW + '"><tr><td align="center" style="padding:16px 8px"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:700px">'
+      + '<tr><td style="padding:0 0 12px">' + T('<tr><td valign="middle" style="' + FF + '"><span style="font-size:30px;font-weight:bold;color:' + NAVY + ';vertical-align:middle">' + d.getDate() + '</span> <span style="display:inline-block;vertical-align:middle;padding-left:6px"><span style="display:block;font-size:14px;font-weight:bold;color:' + INK + ';line-height:1.1">' + wk + '</span><span style="display:block;font-size:9px;font-weight:bold;letter-spacing:.13em;color:' + FAINT + '">' + mo + '</span></span></td>'
+        + '<td align="right" valign="middle" style="' + FF + '"><div style="font-size:9px;font-weight:bold;letter-spacing:.34em;color:' + FAINT + '">LOVE ANDAMAN</div><div style="font-size:18px;font-weight:bold;letter-spacing:.3em;color:' + NAVY + ';padding-top:2px">DAILY REPORT</div><div style="width:70px;height:2px;background:' + CYAN + ';' + Z + ';margin-top:5px;margin-left:auto">&nbsp;</div></td></tr>') + '</td></tr>'
+      + (nt ? cardT('<tr><td style="' + FF + 'font-size:13px;color:' + INK + ';line-height:1.6;padding:12px 18px;border-left:3px solid ' + CYAN + '">' + esc(nt).replace(/\n/g, '<br>') + '</td></tr>') : '')
+      + cardT('<tr><td colspan="2"' + (seats ? ' style="border-bottom:1px solid ' + LINE + '"' : '') + '>' + strip + '</td></tr>' + (seats ? '<tr><td colspan="2">' + seats + '</td></tr>' : ''))
+      + cardT(cardHd('Passengers by route', 'Capsule height = seats · filled = passengers' + (hasCh ? ' · dashed = charter boat' : '')) + '<tr><td colspan="2" style="padding:2px 18px 16px">' + routes + '</td></tr>')
+      + cardT(cardHd('Market', mk.length + ' groups · ' + tot + ' pax') + '<tr><td colspan="2" style="padding:0 18px 12px">' + market + '</td></tr>')
+      + cardT(cardHd('Top ' + ags.length + ' Agents', 'of ' + M.agents.length) + '<tr><td colspan="2" style="padding:0 0 6px">' + agents + '</td></tr>')
+      + '<tr><td style="' + FF + 'font-size:10.5px;color:' + FAINT + ';padding:4px 4px 0;line-height:1.6">LOVE Andaman Operation · Daily Report for ' + full + '</td></tr></table></td></tr></table></body></html>';
+  }
   /* §drDeckSteady · the header and the list rest exactly where they pin (host padding measured, no gap under the header), so nothing slides when the scroll starts */
   function fit(host){ if(!host) return;
     try{ var p = Math.round(parseFloat(getComputedStyle(host).paddingTop) || 0); if(p >= 0 && p <= 80) host.style.setProperty('--dk-pull', p + 'px'); }catch(_){}
     if(typeof window.rcSyncSticky === 'function') window.rcSyncSticky(host); }
-  window.drDeck = { tabs: TABS.map(function(t){ return t[0]; }), html: html, frame: frame, css: css, fit: fit };
+  window.drDeck = { tabs: TABS.map(function(t){ return t[0]; }), html: html, frame: frame, css: css, fit: fit, mail: mail };
 })();
