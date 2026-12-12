@@ -18,7 +18,7 @@ function render(rows, guides = []) {
     pjCrewOf: () => null,
     pckGuideBadge: langs => langs.join('/'),
     pckGuideLangs: b => [b.lang || 'EN'],
-    pckJobService: () => [],
+    pckJobService: r => r.b.services || [],
     pckJobNote: b => b.notes || [],
     ckPaxBreak: () => ({ ad: 2 }),
     pckJobNames: b => ({ lead: b.leadPax, ex: [] }),
@@ -89,16 +89,27 @@ test('overnight return groups and third-language guide groups match the grid', (
   checkGrid(render([row('one', { _ovnBack: true })], guides), 11);
 });
 
-test('fixed table layout wraps even unbroken map links in Note', () => {
+test('content-sized service layout still wraps unbroken map links in Note', () => {
   const cssMatch = /\nfunction pckGuideJobCss\(([\s\S]*?)\n}\n/.exec(app);
   assert.ok(cssMatch);
   const ctx = vm.createContext({});
   vm.runInContext(`function pckGuideJobCss(${cssMatch[1]}\n}`, ctx);
   const css = ctx.pckGuideJobCss();
-  assert.match(css, /\.tw > table\{table-layout:fixed\}/);
+  assert.match(css, /\.tw > table\{table-layout:auto\}/);
+  assert.match(css, /\.svcc\{width:1%;white-space:nowrap\}/);
+  assert.match(css, /\.svc\{[^}]*max-width:50mm[^}]*white-space:normal;overflow-wrap:anywhere/);
   assert.match(css, /\.nt\{[^}]*white-space:normal;overflow-wrap:anywhere/);
   const link = 'https://www.google.com/maps/search/' + 'Chardonnay%20NaiHarn%20'.repeat(15);
   const html = render([row('one', { b: { notes: [{ t: link }] } })]);
   assert.match(checkGrid(html, 11), /width:40mm">Note/);
   assert.ok(html.includes(link));
+});
+
+test('service column fits badges rather than fixing their width to ten percent', () => {
+  const html = render([row('one', { b: { services: [
+    { t: 'Longtail Charter · 1 boat' }, { t: 'International Park Fee' }
+  ] } })]);
+  const head = checkGrid(html, 11);
+  assert.match(head, /<th class="svcc">Service<\/th>/);
+  assert.match(html, /<td class="svcc"><span class="svc">Longtail Charter · 1 boat<\/span><br><span class="svc">International Park Fee<\/span><\/td>/);
 });

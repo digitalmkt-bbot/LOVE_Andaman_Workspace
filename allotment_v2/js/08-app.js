@@ -21621,7 +21621,8 @@ function pckGuideJobCss(){ return '<style>'
   +'.jwarn{border:1.5px solid #111827;border-radius:999px;padding:0 8px;font-size:10.5px;font-weight:700}'
   // ── ตาราง · 1 บุ๊คกิ้ง = 1 แถว ──
   +'.tw{margin-top:6px;overflow:visible}'   /* §guidePage2 + §guideHead2 · ไหลตามเนื้อหา ไม่ต้องยืดเต็มกล่องแล้ว */
-  +'.tw > table{table-layout:fixed}'
+  +'.tw > table{table-layout:auto}'
+  +'.svcc{width:1%;white-space:nowrap}'
   +'thead{display:table-header-group}'          /* §guidePage2 · หัวตารางซ้ำทุกหน้า */
   /* §guideHead2 · ตารางชั้นนอกที่ทำหน้าที่พา "หัวใบ" ไปซ้ำทุกหน้า
      ต้องโปร่งใสทุกอย่าง ไม่มีเส้น ไม่มีพื้น ไม่งั้นจะเห็นกรอบซ้อนกับตารางข้อมูล
@@ -21685,7 +21686,7 @@ function pckGuideJobCss(){ return '<style>'
   +'.sheet.d4 .num{font-size:10.3px}.sheet.d4 .ao{font-size:8.6px;padding:0 4px}.sheet.d4 .tel{font-size:8.6px}.sheet.d4 .lg{font-size:8.2px;padding:0 3px}'
   +'.sheet.d4 .jsbig{font-size:15px}.sheet.d4 th{padding:2px 4px}'
   // ── ปากกาเน้นข้อความ · แถบเครื่องมือไม่ติดไปกับกระดาษ ──
-  +'.svc{display:inline-block;border:1.5px solid #111827;border-radius:3px;padding:1px 6px;font-size:10.5px;font-weight:700;margin:0 2px 2px 0;white-space:nowrap}'
+  +'.svc{display:inline-block;box-sizing:border-box;max-width:50mm;border:1.5px solid #111827;border-radius:3px;padding:1px 6px;font-size:10.5px;font-weight:700;margin:0 2px 2px 0;white-space:normal;overflow-wrap:anywhere}'
   +'.nt{line-height:1.3;white-space:normal;overflow-wrap:anywhere}.nt b{font-weight:700}.nt .n2{color:#374151;font-size:10.5px}.ntref{display:inline-block;border:1px solid #6B7280;border-radius:4px;padding:0 5px;font-size:9.5px;font-weight:700;color:#374151;white-space:nowrap;margin-top:2px}.cnrow td{background:#F8FAFC;padding:6px 8px}.cnh{font-size:10px;font-weight:700;color:#6B7280;margin-bottom:3px}.cni{display:flex;gap:8px;align-items:baseline;font-size:10.5px;line-height:1.35;padding:2px 0}.cni .ntref{flex:none;margin:0}.cni .cnt{flex:1;color:#111827}.cni .cnn{flex:none;color:#6B7280;font-size:9.5px}'
   +'@media print{body{background:#fff}.tools{display:none}'
     +'.sheet{width:100%;height:auto;min-height:210mm;margin:0;box-shadow:none;page-break-after:always}'   /* §guidePage2 */
@@ -21907,10 +21908,10 @@ function pckGuideJobSheet(bid, date, rows, vd){
             +(dropOff.t?('&#8627; ส่ง '+e(dropOff.t)):'')
             +(dropOff.van?((dropOff.t?' · ':'')+e(ckRetVanTxt(dropOff.van))):'')
           +'</span>'):''))+'</td>'
-      +(showSvc?('<td>'+(ao.length?ao.map(function(a){
+      +(showSvc?('<td class="svcc">'+(ao.length?ao.map(function(a){
           var _c=a.c||'', _i=(_c&&typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_c):'#111827';
           return '<span class="svc"'+(_c?(' style="background:'+_c+';color:'+_i+'"'):'')+'>'+e(a.t)+'</span>';
-        }).join(''):'<span class="dash">&mdash;</span>')+'</td>'):'')
+        }).join('<br>'):'<span class="dash">&mdash;</span>')+'</td>'):'')
       +(showLang?('<td class="lgc">'+lgHtml+'</td>'):'')
       +'<td class="nt">'+((nt.length||_ns.refs.length)?(nt.map(function(x){ return x.w?('<b>'+e(x.t)+'</b>'):('<span class="n2">'+e(x.t)+'</span>'); }).join('<br>')+(_ns.refs.length?((nt.length?'<br>':'')+_ns.refs.map(function(i){ return '<span class="ntref">หมายเหตุรวม '+i+'</span>'; }).join(' ')):'')):'<span class="dash">&mdash;</span>')+'</td>'
       +'</tr>';
@@ -22010,7 +22011,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
     +'<th class="num" style="width:2.8%">AD</th><th class="num" style="width:2.8%">CHD</th>'
     +'<th class="num" style="width:2.8%">INF</th><th class="num" style="width:2.8%">FOC</th>'
     +'<th style="width:'+wPick+'%">สถานที่รับ &middot; ส่ง &middot; โซน</th>'
-    +(showSvc?'<th style="width:10%">Service</th>':'')
+    +(showSvc?'<th class="svcc">Service</th>':'')
     +(showLang?'<th class="lgc" style="width:4%">ไกด์</th>':'')
     +'<th style="width:40mm">Note</th></tr></thead>';
 
