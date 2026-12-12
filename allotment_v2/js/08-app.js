@@ -65865,12 +65865,26 @@ function poShipSection(ro){
             +'<span style="flex:1"></span>'
             +(ro?'':'<button class="po-btn" onclick="poShipBoatOpen(\''+poE(x.bid)+'\')" title="ตรวจของบนเรือ · แจ้งของขาด · เติมจากคลัง · ถอดคืนคลัง">ตรวจ / เติม / ถอด</button>')
           +'</div>'
-          + x.items.map(function(i){
-              var it=poItem(i.itemId), K=(it&&PO_KIND[it.kind])||{c:'#94A3B8',u:''};
-              return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:2px 0;color:#334155">'
-                +'<span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:'+K.c+';margin-right:6px;vertical-align:1px"></i>'
-                +poE(it?it.label:i.itemId)+'</span><b style="font-variant-numeric:tabular-nums">'+i.q+' <span style="font-weight:500;color:#94A3B8">'+poE(K.u||'')+'</span></b></div>';
-            }).join('')
+          /* §poKitGroup (2026-12-12) · เจ้าของ: "หน้านี้ ควรแยกประเภท และเอารายการไปอยู่ด้วยกัน"
+             ของบนเรือจัดเป็นกลุ่มตามประเภท (ลำดับประเภทเดียวกับคลัง) · ในกลุ่มเรียงจากมากไปน้อย · หัวกลุ่มมียอดรวม */
+          + (function(){
+              var G={}, ord=[];
+              x.items.forEach(function(i){ var it=poItem(i.itemId), k=(it&&it.kind)||'?'; if(!G[k]){ G[k]={k:k,q:0,rows:[]}; ord.push(k); } G[k].q+=(+i.q||0); G[k].rows.push({i:i,it:it}); });
+              ord.sort(function(a,b){ var ia=PO_KORDER.indexOf(a), ib=PO_KORDER.indexOf(b); return (ia<0?999:ia)-(ib<0?999:ib); });
+              return ord.map(function(k,n){
+                var g=G[k], K=PO_KIND[k]||{t:'อื่นๆ',c:'#94A3B8',u:''};
+                g.rows.sort(function(a,b){ return (+b.i.q||0)-(+a.i.q||0) || String((a.it&&a.it.label)||'').localeCompare(String((b.it&&b.it.label)||''),'th'); });
+                return '<div class="po-kitg" style="'+(n?'margin-top:7px;padding-top:7px;border-top:1px solid #EEF1F6':'margin-top:2px')+'">'
+                  +'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11.5px;font-weight:800;color:#0F172A;padding:1px 0 2px">'
+                    +'<span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+K.c+';margin-right:6px;vertical-align:0"></i>'+poE(K.t||k)+'</span>'
+                    +'<span style="font-variant-numeric:tabular-nums">'+g.q+' <span style="font-weight:500;color:#94A3B8">'+poE(K.u||'')+'</span></span></div>'
+                  + g.rows.map(function(r){
+                      return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:2px 0 2px 14px;color:#475569">'
+                        +'<span>'+poE(r.it?r.it.label:r.i.itemId)+'</span><b style="font-variant-numeric:tabular-nums;font-weight:600;color:#334155">'+r.i.q+'</b></div>';
+                    }).join('')
+                  +'</div>';
+              }).join('');
+            })()
           +(last?('<div style="font-size:10.5px;color:#94A3B8;margin-top:6px">เคลื่อนไหวล่าสุด '+poE(last)+'</div>'):'')
           +'</div>';
       }).join('')
