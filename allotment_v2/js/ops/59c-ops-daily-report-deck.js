@@ -135,7 +135,7 @@
     return '<div class="cC">' + list.map(function(r){
       var ch = r.ch && r.ch.n ? r.ch : null, tip = esc(r.name) + ' · ' + r.jp + ' / ' + r.jc + ' seats' + (ch ? ' · charter ' + ch.n + ' boat' + (ch.n > 1 ? 's' : '') + ' ' + ch.pax + ' pax' + (ch.who.length ? ' (' + esc(ch.who.join(', ')) + ')' : '') : '');
       return '<div title="' + tip + '"><b>' + r.pax + '</b>'
-        + (ch ? '<u class="chr" style="height:' + H(ch.pax).replace('max(18px', 'max(10px') + ';--c:' + r.color + '"></u>' : '')
+        + (ch ? '<u class="chr" style="height:' + H(ch.cap) + ';--c:' + r.color + '"></u>' : '')
         + (r.jc > 0 || !ch ? '<u style="height:' + H(r.jc) + '"><i style="height:' + Math.min(100, r.q) + '%;background:' + r.color + '"></i></u>' : '')
         + '<em>' + (r.jc ? r.q + '%' : ch ? 'Charter' : '—') + '</em>'
         + '<em class="chn">' + (ch ? '&#9875; ' + ch.pax + ' charter' : '&nbsp;') + '</em></div>'; }).join('')
@@ -161,7 +161,7 @@
           [M.rev >= 1e6 ? '<small>฿</small>' + (M.rev / 1e6).toFixed(2) + '<small>M</small>' : '<small>฿</small>' + Math.round(M.rev).toLocaleString('en-US'), 'REVENUE', 'mo'],
           ['<small>฿</small>' + Math.round(M.perPax).toLocaleString('en-US'), 'PER PAX', 'mo']],
         prog: bt ? { l: 'Join seats', v: J.jp + '/' + J.jc + ' · ' + sp + '%', p: sp, c: NAVY, pills: [J.cn ? pill('Charter ' + J.cn + ' · ' + J.cp + ' pax', 'v') : '', pill('Free ' + J.free)] } : null })
-      + '<div class="ct" style="border-bottom:none;padding-bottom:0">Passengers by route<span>Capsule height = join seats · filled = passengers · striped on top = charter passengers (boat sold whole) · % = join seats</span></div>' + chart)
+      + '<div class="ct" style="border-bottom:none;padding-bottom:0">Passengers by route<span>Capsule height = seats · filled = passengers · striped = charter boat, sold whole · % = join seats</span></div>' + chart)
       + '<div class="g2">' + card(ct('Market', mk.length + ' groups · ' + tot + ' pax') + '<div class="sc">' + market + '</div>')
       + card(ct('Top ' + ags.length + ' Agents', 'of ' + M.agents.length) + '<div class="sc">' + (ags.length ? table([['Agent'], ['Pax', 60, 'right'], ['', 150], ['Revenue', 100, 'right']], ags.map(function(a){ return tr([agCell(a), ['<b>' + n(a.pax) + '</b>', 'right'], bar(amax > 0 ? n(a.revenue) / amax * 100 : 0, NAVY, 130), [K(a.revenue), 'right']]); }).join('')) : empty('No agents on this day')) + '</div>') + '</div>';
   }
@@ -339,12 +339,13 @@
     /* capsules: one cell per programme, bottom aligned; grey = free join seats, colour = join pax, pale colour block on top = charter boat */
     var R = routesOf(M), cmax = R.reduce(function(a, r){ return Math.max(a, r.cap, r.pax); }, 0), H = 130;
     var px = function(c){ return cmax > 0 ? Math.round(c / cmax * H) : 0; };
-    var tint = function(c){ var m = /^#?([0-9a-f]{6})$/i.exec(String(c || '')); if(!m) return '#E7EEF5'; var v = parseInt(m[1], 16), f = function(x){ return Math.round(x + (255 - x) * .72); }; return '#' + [f(v >> 16 & 255), f(v >> 8 & 255), f(v & 255)].map(function(x){ return ('0' + x.toString(16)).slice(-2); }).join(''); };
+    var tint = function(c){ var m = /^#?([0-9a-f]{6})$/i.exec(String(c || '')); if(!m) return '#E7EEF5'; var v = parseInt(m[1], 16), f = function(x){ return Math.round(x + (255 - x) * .55); }; return '#' + [f(v >> 16 & 255), f(v >> 8 & 255), f(v & 255)].map(function(x){ return ('0' + x.toString(16)).slice(-2); }).join(''); };
     var cell = function(h, bg, rad, extra){ return '<tr><td height="' + h + '" bgcolor="' + bg + '" style="' + Z + ';border-radius:' + rad + (extra || '') + '">&nbsp;</td></tr>'; };
     var capsule = function(r){
       var ch = r.ch && r.ch.n ? r.ch : null, rows = '';
-      /* owner 2026-12-12 "ทำไมเหมาลำขึ้นแบบนั้น": the charter part is as tall as its passengers (not the boat's seats), a pale block of the route colour sitting on the capsule */
-      if(ch){ var hh = Math.max(8, px(ch.pax)); rows += cell(hh, tint(r.color), Math.min(13, Math.round(hh / 2)) + 'px', ';border:1px dashed ' + r.color) + cell(2, '#ffffff', '0'); }
+      /* owner 2026-12-12: the e-mail's charter capsule is the page's: a striped capsule in the route colour, as tall as the chartered boat's seats.
+         Stripes are a gradient; a mail client without gradients shows the pale route colour instead. */
+      if(ch){ var hh = Math.max(16, px(ch.cap)); rows += cell(hh, tint(r.color), '13px', ';background-image:repeating-linear-gradient(135deg,' + r.color + ' 0,' + r.color + ' 5px,' + tint(r.color) + ' 5px,' + tint(r.color) + ' 8px)') + cell(3, '#ffffff', '0'); }
       if(r.jc > 0 || !ch){ var th = Math.max(16, px(r.jc)), fh = Math.max(10, Math.round(th * Math.min(100, r.q) / 100)), eh = th - fh;
         if(eh > 0) rows += cell(eh, TRK, '13px 13px 0 0'); rows += cell(fh, r.color, '13px'); }
       return '<td align="center" valign="bottom" style="' + FF + 'padding:0 2px"><div style="font-size:15px;font-weight:bold;color:' + NAVY + ';padding-bottom:4px">' + r.pax + '</div><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" width="26">' + rows + '</table>'
@@ -390,7 +391,7 @@
       + '<tr><td style="padding:0 0 12px">' + T('<tr><td valign="middle" style="' + FF + '"><span style="font-size:30px;font-weight:bold;color:' + NAVY + ';vertical-align:middle">' + d.getDate() + '</span> <span style="display:inline-block;vertical-align:middle;padding-left:6px"><span style="display:block;font-size:14px;font-weight:bold;color:' + INK + ';line-height:1.1">' + wk + '</span><span style="display:block;font-size:9px;font-weight:bold;letter-spacing:.13em;color:' + FAINT + '">' + mo + '</span></span></td>'
         + '<td align="right" valign="middle" style="' + FF + '"><div style="font-size:9px;font-weight:bold;letter-spacing:.34em;color:' + FAINT + '">LOVE ANDAMAN</div><div style="font-size:18px;font-weight:bold;letter-spacing:.3em;color:' + NAVY + ';padding-top:2px">DAILY REPORT</div><div style="width:70px;height:2px;background:' + CYAN + ';' + Z + ';margin-top:5px;margin-left:auto">&nbsp;</div></td></tr>') + '</td></tr>'
       + cardT('<tr><td colspan="2"' + (seats ? ' style="border-bottom:1px solid ' + LINE + '"' : '') + '>' + strip + '</td></tr>' + (seats ? '<tr><td colspan="2">' + seats + '</td></tr>' : ''))
-      + cardT(cardHd('Passengers by route', 'Capsule height = seats · filled = passengers' + (hasCh ? ' · pale block on top = charter passengers' : '')) + '<tr><td colspan="2" style="padding:2px 18px 16px">' + routes + '</td></tr>')
+      + cardT(cardHd('Passengers by route', 'Capsule height = seats · filled = passengers' + (hasCh ? ' · striped = charter boat' : '')) + '<tr><td colspan="2" style="padding:2px 18px 16px">' + routes + '</td></tr>')
       + cardT(cardHd('Market', mk.length + ' groups · ' + tot + ' pax') + '<tr><td colspan="2" style="padding:0 18px 12px">' + market + '</td></tr>')
       + cardT(cardHd('Top ' + ags.length + ' Agents', 'of ' + M.agents.length) + '<tr><td colspan="2" style="padding:0 0 6px">' + agents + '</td></tr>')
       + '<tr><td style="' + FF + 'font-size:10.5px;color:' + FAINT + ';padding:4px 4px 0;line-height:1.6">LOVE Andaman Operation · Daily Report for ' + full + '</td></tr></table></td></tr></table></body></html>';
