@@ -388,9 +388,8 @@ function laInternalReport(yr){
   var esc=function(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;')
     .replace(/>/g,'&gt;').replace(/"/g,'&quot;');};
   var rows=laInternalRows(yr);
-  if(!rows.length) return '<div style="background:#fff;border:1px dashed rgba(0,0,0,.15);border-radius:12px;'
-    +'padding:40px;text-align:center;color:#8a8a82;font-size:13px">ยังไม่มีใบของบริษัทเองในปี '+yr
-    +'<br><span style="font-size:11px">คีย์ใบใหม่แล้วเลือก Agent = Love Andaman · Company</span></div>';
+  if(!rows.length) return '<div class="kcard kempty">ยังไม่มีใบของบริษัทเองในปี '+yr
+    +'<small>คีย์ใบใหม่แล้วเลือก Agent = Love Andaman · Company</small></div>';
   var bkIds={}; rows.forEach(function(r){ bkIds[r.bk.id]=r; });
   var nBk=Object.keys(bkIds).length;
   var pax=0, focN=0, freeBk=0, paidBk=0, money=0;
@@ -400,7 +399,7 @@ function laInternalReport(yr){
   /* ── กล่องเตือนใบที่ยังไม่ระบุเหตุผล · นี่คือของที่ต้องไปเติม ──
      วัดจากข้อมูลจริงตอนออกแบบ · มี 6 ใบบน a_staff ที่ purpose ว่างทั้งหมด
      ระบบเห็นว่าเป็นใบของบริษัท (จาก market) แต่บอกไม่ได้ว่าเพราะอะไร        */
-  var warn = unsetRows.length ? '<div class="laint-warn" style="background:#FBF0DD;border:1px solid #EAD9B0;border-radius:10px;'
+  var warn = unsetRows.length ? '<div class="laint-warn" style="background:#FDEBD3;border:1px solid #F3D5A6;border-radius:12px;'
       +'padding:11px 14px;margin-bottom:14px;font-size:12px;color:#7A4A00">'
       +'<b>&#9888; '+unsetRows.length+' ใบยังไม่ระบุเหตุผล</b> &middot; ระบบรู้ว่าเป็นใบของบริษัท (จาก market ของ agent) '
       +'แต่ไม่รู้ว่าเพราะอะไร จึงแยกรายงานให้ไม่ได้'
@@ -408,11 +407,9 @@ function laInternalReport(yr){
       +unsetRows.slice(0,12).map(function(r){ return esc(r.bk.voucherRef||r.bk.code||r.bk.id); }).join(' &middot; ')
       +(unsetRows.length>12?(' &middot; +'+(unsetRows.length-12)):'')+'</div></div>' : '';
 
-  var kpi=function(lab,val,col,sub){ return '<div style="background:#fff;border:1px solid rgba(0,0,0,.08);'
-    +'border-radius:10px;padding:12px 15px;min-width:118px"><div style="font-size:10px;font-weight:700;'
-    +'letter-spacing:.06em;text-transform:uppercase;color:#8a8a82">'+lab+'</div>'
-    +'<div style="font-family:\'DM Mono\',monospace;font-size:20px;font-weight:700;color:'+(col||'#1B2A55')+'">'+val+'</div>'
-    +(sub?('<div style="font-size:10.5px;color:#8a8a82;margin-top:2px">'+sub+'</div>'):'')+'</div>'; };
+  /* §swDeck · number strip instead of four boxes */
+  var kpi=function(lab,val,cls,sub){ return '<div class="knm '+(cls||'')+'"><b>'+val+'</b><span>'+lab+'</span>'
+    +(sub?('<small>'+sub+'</small>'):'')+'</div>'; };
 
   /* ── ตารางเหตุผล × เก็บเงิน/ไม่เก็บเงิน · สองมิติที่ตั้งใจแยกกันตั้งแต่ออกแบบ ── */
   var ORDER=['company_guest','pr_foc','company_special','staff_welfare','staff_inspection'];
@@ -426,10 +423,9 @@ function laInternalReport(yr){
   });
   var keys=ORDER.filter(function(k){ return agg[k]; })
     .concat(Object.keys(agg).filter(function(k){ return ORDER.indexOf(k)<0; }));
-  var th='padding:7px 10px;text-align:left;font-size:9.5px;color:#8a8a82;font-weight:700;letter-spacing:.06em;'
-    +'text-transform:uppercase;border-bottom:1px solid rgba(0,0,0,.08)';
-  var td='padding:6px 10px;font-size:12px;border-bottom:0.5px solid rgba(0,0,0,.05)';
-  var tdn=td+';text-align:right;font-family:\'DM Mono\',monospace';
+  var th='text-align:left';
+  var td='';
+  var tdn='text-align:right;font-variant-numeric:tabular-nums';
   var purposeRows=keys.map(function(k){
     var o=agg[k];
     var nm=(typeof LA_INTERNAL_PURPOSE!=='undefined' && LA_INTERNAL_PURPOSE[k]) ? LA_INTERNAL_PURPOSE[k] : k;
@@ -437,7 +433,7 @@ function laInternalReport(yr){
       +'<div style="font-size:9.5px;color:#b4b2a9;font-family:\'DM Mono\',monospace">'+esc(k)+'</div></td>'
       +'<td style="'+tdn+'">'+(o.free.bk||'—')+'</td><td style="'+tdn+'">'+(o.free.pax||'—')+'</td>'
       +'<td style="'+tdn+'">'+(o.paid.bk||'—')+'</td><td style="'+tdn+'">'+(o.paid.pax||'—')+'</td>'
-      +'<td style="'+tdn+';font-weight:700;color:#0F6E56">'+(o.paid.money?('&#3647;'+Math.round(o.paid.money).toLocaleString()):'—')+'</td></tr>';
+      +'<td style="'+tdn+';font-weight:800;color:#0C8A5B">'+(o.paid.money?('&#3647;'+Math.round(o.paid.money).toLocaleString()):'—')+'</td></tr>';
   }).join('');
 
   /* ── แยกตามเดือน · เงินนับแถวที่ติดธงไว้เท่านั้น ── */
@@ -465,9 +461,9 @@ function laInternalReport(yr){
   /* ── รายการใบ · เรียงตามวันเดินทาง ── */
   var listRows=rows.map(function(r){
     var nm=r.lbl||'(ไม่ระบุ)';
-    return '<tr><td style="'+td+';font-family:\'DM Mono\',monospace;font-size:10.5px">'
+    return '<tr><td style="'+td+'" class="mono mut">'
         +esc(r.bk.voucherRef||r.bk.code||r.bk.id)+'</td>'
-      +'<td style="'+td+';font-family:\'DM Mono\',monospace;font-size:11px">'+esc(r.date)+'</td>'
+      +'<td style="'+td+'" class="mono">'+esc(r.date)+'</td>'
       +'<td style="'+td+'">'+esc((r.route&&r.route.name)||r.t.routeId||'—')+'</td>'
       +'<td style="'+td+'">'+esc(r.bk.leadPax||r.bk.customerName||'—')+'</td>'
       +'<td style="'+td+'"><span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:5px;'
@@ -478,26 +474,23 @@ function laInternalReport(yr){
           : '<span style="color:#c7c5bb">↑ ใบเดียวกัน</span>')+'</td></tr>';
   }).join('');
 
-  var card=function(title,head,body){ return '<div style="background:#fff;border:1px solid rgba(0,0,0,.08);'
-    +'border-radius:12px;overflow:hidden;margin-bottom:14px">'
-    +'<div style="padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.06);background:#fafafa;'
-    +'font-size:13px;font-weight:700;color:#1B2A55">'+title+'</div>'
-    +'<table style="width:100%;border-collapse:collapse"><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table></div>'; };
+  var card=function(title,head,body){ return '<div class="kcard"><div class="kct">'+title+'</div>'
+    +'<table class="kt"><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table></div>'; };
 
   return warn
-    +'<div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">'
-      +kpi('ใบทั้งหมด', nBk, '#1B2A55', pax+' ที่นั่ง'+(focN?(' · FOC '+focN):''))
-      +kpi('ไม่เก็บเงิน', freeBk, '#8A5B00', 'ไม่นับเป็นยอดขาย')
-      +kpi('เก็บเงิน', paidBk, '#0F6E56', 'นับเป็นยอดขายเต็ม')
-      +kpi('ยอดที่เก็บได้', '&#3647;'+Math.round(money).toLocaleString(), '#0F6E56',
+    +'<div class="kcard"><div class="khd">'
+      +kpi('BOOKINGS', nBk, 'hero', pax+' ที่นั่ง'+(focN?(' · FOC '+focN):''))
+      +kpi('NOT CHARGED', freeBk, 'us', 'ไม่นับเป็นยอดขาย')
+      +kpi('CHARGED', paidBk, 'mo', 'นับเป็นยอดขายเต็ม')
+      +kpi('COLLECTED', '&#3647;'+Math.round(money).toLocaleString(), 'mo',
            paidBk?('เฉลี่ย &#3647;'+Math.round(money/paidBk).toLocaleString()+'/ใบ'):'—')
-    +'</div>'
+    +'</div></div>'
     +card('เหตุผล &times; เก็บเงิน / ไม่เก็บเงิน',
       '<th style="'+th+'">เหตุผล</th><th style="'+th+';text-align:right">ฟรี · ใบ</th>'
       +'<th style="'+th+';text-align:right">ฟรี · ที่นั่ง</th><th style="'+th+';text-align:right">เก็บเงิน · ใบ</th>'
       +'<th style="'+th+';text-align:right">เก็บเงิน · ที่นั่ง</th><th style="'+th+';text-align:right">ยอด</th>',
       purposeRows)
-    +'<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px">'
+    +'<div class="kg2">'
       +card('แยกตามเดือน',
         '<th style="'+th+'">เดือน</th><th style="'+th+';text-align:right">ที่นั่ง</th>'
         +'<th style="'+th+';text-align:right">ฟรี</th><th style="'+th+';text-align:right">เก็บเงิน</th>'
@@ -510,7 +503,7 @@ function laInternalReport(yr){
       '<th style="'+th+'">Voucher</th><th style="'+th+'">วันเดินทาง</th><th style="'+th+'">เส้นทาง</th>'
       +'<th style="'+th+'">ชื่อ</th><th style="'+th+'">เหตุผล</th>'
       +'<th style="'+th+';text-align:right">ที่นั่ง</th><th style="'+th+';text-align:right">ยอด</th>', listRows)
-    +'<div style="font-size:11px;color:#8a8a82;margin-top:4px;line-height:1.6">'
+    +'<div class="sw-note">'
       +'ใบที่ไม่เก็บเงินไม่ถูกนับในยอดขาย จำนวนใบ และค่าเฉลี่ยต่อใบ &middot; '
       +'แต่ยังนับใน <b>ที่นั่ง · fill% · ความจุเรือ · ต้นทุน</b> และขึ้นใบงานเรือ/รถ ตามปกติ'
       +'<br>ใบที่เก็บเงิน (ราคาพิเศษ) นับเป็นยอดขายเต็มจำนวนตามเงินที่เก็บจริง'
@@ -518,44 +511,44 @@ function laInternalReport(yr){
     +'</div>';
 }
 function staffTripsReport(yr){
+  /* §swDeck · same figures, Daily Report look (white number strip, navy-underline table) */
   const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const trips=staffTripsFor(yr);
-  if(!trips.length) return `<div style="background:#fff;border:1px dashed rgba(0,0,0,.15);border-radius:12px;padding:40px;text-align:center;color:#8a8a82;font-size:13px">ยังไม่มีทริปพนักงานในปี ${yr} · สร้างใบจองด้วย agent "Staff / Welfare" แล้วเลือก Purpose</div>`;
+  if(!trips.length) return `<div class="kcard kempty">No staff trips in ${yr} yet<small>Create a booking with agent "Staff / Welfare" and pick a Purpose</small></div>`;
   const wFoc=trips.filter(x=>x.purpose==='welfare').reduce((a,x)=>a+x.foc,0);
   const wPaid=trips.filter(x=>x.purpose==='welfare').reduce((a,x)=>a+x.paid,0);
   const insHead=trips.filter(x=>x.purpose==='inspection').reduce((a,x)=>a+x.head,0);
   const insTrips=trips.filter(x=>x.purpose==='inspection').length;
   const wTrips=trips.filter(x=>x.purpose==='welfare').length;
-  const kpi=(lab,val,col,sub)=>`<div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:10px;padding:12px 15px;min-width:130px"><div style="font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8a8a82">${lab}</div><div style="font-size:23px;font-weight:700;color:${col||'#1B2A55'};font-family:'DM Mono',monospace;margin-top:3px">${val}</div>${sub?`<div style="font-size:10px;color:#8a8a82;margin-top:2px">${sub}</div>`:''}</div>`;
-  const badge=p=>p==='inspection'?`<span style="background:#EEE9FB;color:#6c5ce7;font-size:10px;font-weight:700;border-radius:6px;padding:2px 7px">ตรวจงาน</span>`:`<span style="background:#E7F2EC;color:#0F6E56;font-size:10px;font-weight:700;border-radius:6px;padding:2px 7px">สวัสดิการ</span>`;
-  const th='padding:8px 10px;text-align:left;font-size:9.5px;color:#8a8a82;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid rgba(0,0,0,.08)';
-  const td='padding:7px 10px;font-size:12px;border-bottom:0.5px solid rgba(0,0,0,.05)';
-  const tdc=td+';text-align:center;font-family:\'DM Mono\',monospace';
+  const nm=(v,l,cls)=>`<div class="knm ${cls||''}"><b>${v}</b><span>${l}</span></div>`;
+  const badge=p=>p==='inspection'?`<span class="kpill v">Inspection</span>`:`<span class="kpill sg">Welfare</span>`;
+  const dmy=d=>{ const dt=new Date(String(d||'').slice(0,10)+'T00:00'); return isNaN(dt)?esc(d):dt.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); };
   const rows=trips.map(x=>`<tr>
-    <td style="${td};font-family:'DM Mono',monospace;color:#444">${esc(x.t.date)}</td>
-    <td style="${td}">${esc(x.staff?(x.staff.name||x.staff.code):'—')}</td>
-    <td style="${td}">${badge(x.purpose)}</td>
-    <td style="${td}">${esc(x.route?x.route.name:x.t.routeId)}</td>
-    <td style="${tdc};color:#0F6E56">${x.foc||''}</td>
-    <td style="${tdc};color:#854F0B">${x.paid||''}</td>
-    <td style="${tdc};font-weight:700">${x.head}</td>
-    <td style="${td};font-size:10.5px;color:#8a8a82">${esc((x.bk.code||x.bk.id||''))}</td>
+    <td class="mono">${dmy(x.t.date)}</td>
+    <td><b>${esc(x.staff?(x.staff.name||x.staff.code):'—')}</b></td>
+    <td>${badge(x.purpose)}</td>
+    <td>${esc(x.route?x.route.name:x.t.routeId)}</td>
+    <td class="num"><span class="sw-num rem${x.foc?'':' zero'}">${x.foc||0}</span></td>
+    <td class="num"><span class="sw-num u${x.paid?'':' zero'}">${x.paid||0}</span></td>
+    <td class="num"><b>${x.head}</b></td>
+    <td class="mono mut">${esc((x.bk.code||x.bk.id||''))}</td>
   </tr>`).join('');
   return `
-    <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
-      ${kpi('Welfare · FOC seats', wFoc, '#0F6E56', wTrips+' trips')}
-      ${kpi('Welfare · over-quota paid', wPaid, '#854F0B', 'charged seats')}
-      ${kpi('Inspection · heads', insHead, '#6c5ce7', insTrips+' trips')}
-      ${kpi('Total staff trips', trips.length, '#1B2A55')}
-    </div>
-    <div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;overflow:hidden">
-      <div style="padding:11px 14px;border-bottom:1px solid rgba(0,0,0,.06);background:#fafafa;font-size:13px;font-weight:700;color:#1B2A55">ทริปพนักงาน · ${yr}</div>
-      <table style="width:100%;border-collapse:collapse">
-        <thead><tr><th style="${th}">วันที่</th><th style="${th}">พนักงาน</th><th style="${th}">ประเภท</th><th style="${th}">เส้นทาง</th><th style="${th};text-align:center">ฟรี</th><th style="${th};text-align:center">จ่าย</th><th style="${th};text-align:center">รวมหัว</th><th style="${th}">Booking</th></tr></thead>
+    <div class="kcard">
+      <div class="khd">
+        ${nm(trips.length,'STAFF TRIPS','hero')}
+        ${nm(wTrips,'WELFARE TRIPS')}
+        ${nm(wFoc,'FREE SEATS · FOC','mo')}
+        ${nm(wPaid,'OVER-QUOTA PAID','us')}
+        ${nm(insTrips,'INSPECTION TRIPS')}
+        ${nm(insHead,'INSPECTION HEADS')}
+      </div>
+      <table class="kt">
+        <thead><tr><th>Date</th><th>Staff</th><th>Type</th><th>Route</th><th class="num">Free</th><th class="num">Paid</th><th class="num">Heads</th><th>Booking</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>
-    <div style="font-size:11px;color:#8a8a82;margin-top:12px">ฟรี = ที่นั่ง FOC (หักโควต้าสวัสดิการ) · จ่าย = ที่นั่งเกินโควต้า (คิดราคา) · ตรวจงานไม่หักโควต้า</div>`;
+    <div class="sw-note">Free = FOC seats (taken from the welfare quota) · Paid = seats over quota (charged) · inspection trips do not use quota</div>`;
 }
 function staffAdd(){
   let _max=0; SB_STAFF.forEach(s=>{ const n=parseInt(String(s.id).replace(/^st/,''))||0; if(n>_max)_max=n; });
@@ -621,77 +614,89 @@ function renderStaff(){
   const dmy=d=>{ if(!d) return ''; const dt=new Date(String(d).slice(0,10)+'T00:00'); return isNaN(dt)?String(d):dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'}); };
   const pct = totQuota>0 ? Math.round(totUsed/totQuota*100) : 0;
   const monthsLeft = Math.max(0, 12 - (yr === new Date().getFullYear() ? new Date().getMonth()+1 : (yr < new Date().getFullYear() ? 12 : 0)));
-  /* §swA2 (2026-10-14) · owner "ข้อมูลทำเป็นแบบตาราง ชื่อแผนกอยู่หัว แล้วชื่อพนักงานถัดไปอีกช่องนึง"
-     แผนกเป็นช่องแรกของตาราง (รวมช่องตามจำนวนคนในแผนก) · ชื่อพนักงานเป็นช่องถัดไป · ไม่มีแถวหัวกลุ่มคั่น
-     ช่องแผนกไม่แก้ตรง ๆ (ช่องเดียวแทนหลายคน) · ย้ายแผนกรายคนผ่านช่องเล็กที่โผล่เมื่อชี้แถว */
-  const rowHtml = (r, i, g) => {
+  /* ══ §swDeck (2026-12-12) · owner "ปรับหน้านี้ อิงดีไซน์ Daily Report" ══════════════════
+     Same vocabulary as the Daily Report deck (59c): year bar left / spaced title centre / actions right (class rc-chrome,
+     pinned by rcSyncSticky) · left list pinned = 3 views + departments · white number strip with coloured figures ·
+     table with navy underline and one light band per department. Data and handlers unchanged (same staff* functions). */
+  const rowHtml = (r) => {
     const s=r.s, qv=r.q, u=r.u, rem=qv-u, over=u>qv;
-    const dcell = i===0 ? (function(){
-      const gq = g.rows.reduce((a,x)=>a+x.q,0), gu = g.rows.reduce((a,x)=>a+x.u,0), gc = deptCol[g.k] || _SW_PAL[6];
-      return `<td class="sw-dcell" rowspan="${g.rows.length}"><div class="sw-dname"><span class="dot" style="background:${gc[1]}"></span>${esc(g.name)}</div><div class="sw-dn">${g.rows.length} คน</div><div class="sw-dsum">โควต้า <b>${gq}</b> · ใช้ <b class="u">${gu}</b> · เหลือ <b class="${gq-gu<0?'neg':'rem'}">${gq-gu}</b></div></td>`; })() : '';
     const col = deptCol[r.k] || _SW_PAL[6];
     const dup = s.code && codeCount[String(s.code).trim().toUpperCase()] > 1;
     const lu = lastUse[s.id];
-    const sub = lu ? `ใช้ล่าสุด ${esc(dmy(lu.date))}${lu.route?' · '+esc(lu.route):''}` : (qv===0 ? 'ไม่มีโควต้าปีนี้' : (u===0 ? 'ยังไม่ใช้ปีนี้' : ''));
+    const sub = lu ? `Last used ${esc(dmy(lu.date))}${lu.route?' · '+esc(lu.route):''}` : (qv===0 ? 'No quota this year' : (u===0 ? 'Not used yet' : ''));
     const uPct = qv>0 ? Math.min(100, u/qv*100) : (u>0?100:0);
     const bar = over ? `<span class="u" style="width:${qv>0?Math.round(qv/u*100):0}%"></span><span class="o" style="flex:1"></span>` : `<span class="u" style="width:${uPct}%"></span>`;
-    return `<tr class="sw-row${s.active?'':' off'}${i===0?' first':''}">
-      ${dcell}
-      <td><div class="sw-namewrap"><span class="sw-av" style="background:${col[0]};color:${col[1]}">${esc(staffInitials(s.name||s.code))}</span><div class="sw-namecol"><input class="sw-ghost name" value="${esc(s.name)}" placeholder="ชื่อพนักงาน" oninput="staffSetField('${s.id}','name',this.value)" onblur="renderStaff()"><div class="sw-sub">${sub}</div></div><div class="sw-deptwrap" title="ย้ายแผนก"><input class="sw-ghost dept" value="${esc(s.dept)}" placeholder="แผนก" list="sw-depts" oninput="staffSetField('${s.id}','dept',this.value)" onchange="renderStaff()"></div></div></td>
-      <td><div class="sw-codewrap"><input class="sw-ghost mono" value="${esc(s.code)}" placeholder="EMP-000" oninput="staffSetField('${s.id}','code',this.value)" onchange="renderStaff()">${dup?'<span class="sw-warn" title="มีพนักงานใช้รหัสนี้มากกว่าหนึ่งคน">รหัสซ้ำ</span>':''}</div></td>
+    return `<tr class="sw-row${s.active?'':' off'}">
+      <td><div class="sw-namewrap"><span class="sw-av" style="background:${col[0]};color:${col[1]}">${esc(staffInitials(s.name||s.code))}</span><div class="sw-namecol"><input class="sw-ghost name" value="${esc(s.name)}" placeholder="Staff name" oninput="staffSetField('${s.id}','name',this.value)" onblur="renderStaff()"><div class="sw-sub">${sub}</div></div><div class="sw-deptwrap" title="Move to another department"><input class="sw-ghost dept" value="${esc(s.dept)}" placeholder="Department" list="sw-depts" oninput="staffSetField('${s.id}','dept',this.value)" onchange="renderStaff()"></div></div></td>
+      <td><div class="sw-codewrap"><input class="sw-ghost mono" value="${esc(s.code)}" placeholder="EMP-000" oninput="staffSetField('${s.id}','code',this.value)" onchange="renderStaff()">${dup?'<span class="sw-warn" title="More than one staff member uses this code">Duplicate</span>':''}</div></td>
       <td><div class="sw-bar"><span class="trk">${bar}</span><span class="t${over?' over':''}">${u}<i>/${qv}</i></span></div></td>
-      <td class="num"><input type="number" min="0" value="${qv}" onchange="staffSetQuota('${s.id}',${yr},this.value)" class="sw-qin" aria-label="โควต้า"></td>
+      <td class="num"><input type="number" min="0" value="${qv}" onchange="staffSetQuota('${s.id}',${yr},this.value)" class="sw-qin" aria-label="Quota"></td>
       <td class="num"><span class="sw-num u${u?'':' zero'}">${u}</span></td>
       <td class="num"><span class="sw-num rem${rem<0?' neg':(rem===0?' zero':'')}">${rem<0?'−'+(-rem):rem}</span></td>
-      <td><div class="sw-act"><label class="sw-sw${s.active?' on':''}" title="${s.active?'Active':'ไม่ active'}"><input type="checkbox" ${s.active?'checked':''} onchange="staffSetField('${s.id}','active',this.checked); renderStaff()"><span></span></label><button class="sw-del" onclick="staffDelete('${s.id}')" title="ลบพนักงาน">ลบ</button></div></td>
+      <td><div class="sw-act"><label class="sw-sw${s.active?' on':''}" title="${s.active?'Active':'Inactive'}"><input type="checkbox" ${s.active?'checked':''} onchange="staffSetField('${s.id}','active',this.checked); renderStaff()"><span></span></label><button class="sw-del" onclick="staffDelete('${s.id}')" title="Delete staff member">Delete</button></div></td>
     </tr>`;
   };
-  /* กลุ่มตามแผนก · กรองแล้วยังอยู่ในกลุ่มเดิม · หัวกลุ่มสรุปเฉพาะแถวที่แสดง */
-  const groups = deptKeys.map(k => ({ k, name: deptName[k], rows: rows.filter(r => r.k === k) })).filter(g => g.rows.length);
-  const body = groups.map(g => g.rows.map((r,i) => rowHtml(r, i, g)).join('')).join('');
-  host.innerHTML = `
-    <div class="sw-page">
-      <datalist id="sw-depts">${deptKeys.filter(k=>k!=='__none').map(k=>`<option value="${esc(deptName[k])}"></option>`).join('')}</datalist>
-      <div class="sw-head">
-        <div class="sw-title"><h1>Staff &amp; Welfare</h1><span>ทะเบียนพนักงาน · โควต้าเที่ยวฟรี (สวัสดิการ) นับเป็นที่นั่งต่อปี · พาครอบครัวได้ (หักตามจำนวนหัว) · แท็บ ของบริษัท รวมใบที่ไม่ใช่เอเยนต์และไม่ใช่ B2C ทั้งหมด</span></div>
-        <div class="sw-tabs">
-          <button class="${_staffTab==='roster'?'on':''}" onclick="staffSetTab('roster')">ทะเบียน</button>
-          <button class="${_staffTab==='trips'?'on':''}" onclick="staffSetTab('trips')">ทริปพนักงาน <i>${nTrips}</i></button>
-          <button class="${_staffTab==='internal'?'on gold':''}" onclick="staffSetTab('internal')">ของบริษัท</button>
+  /* one band per department · the band sums only the rows shown */
+  const groups = deptKeys.map(k => ({ k, name: deptName[k]==='ไม่ระบุแผนก'?'No department':deptName[k], rows: rows.filter(r => r.k === k) })).filter(g => g.rows.length);
+  const body = groups.map(g => { const gq=g.rows.reduce((a,x)=>a+x.q,0), gu=g.rows.reduce((a,x)=>a+x.u,0), gc=deptCol[g.k]||_SW_PAL[6];
+    return `<tr class="kband"><td colspan="7" style="border-left-color:${gc[1]}"><b>${esc(g.name)}</b><span>${g.rows.length} staff</span><em>Quota <b>${gq}</b> · Used <b>${gu}</b> · Left <b class="${gq-gu<0?'neg':''}">${gq-gu}</b></em></td></tr>` + g.rows.map(rowHtml).join(''); }).join('');
+  /* left list · views, then departments (whole register, not the filtered rows) */
+  const dSum = {}; rowsAll.forEach(r => { const o = dSum[r.k] || (dSum[r.k] = { q:0, u:0 }); o.q += r.q; o.u += r.u; });
+  const li = (on,fn,col,name,sub,em,cls) => `<button type="button" class="kli${on?' on':''}" onclick="${fn}"><u style="background:${col}"></u><div><b>${esc(name)}</b><small>${esc(sub)}</small></div>${em!=null&&em!==''?`<em class="${cls||''}">${em}</em>`:''}</button>`;
+  const onRoster = _staffTab!=='trips' && _staffTab!=='internal';
+  const nowY = new Date().getFullYear();
+  const side = `<div class="klist">
+      <div class="klih"><span>Staff &amp; Welfare · <b>${yr}</b></span><span>Used <b>${totUsed}/${totQuota}</b></span></div>
+      <div class="klipg"><i style="width:${Math.min(100,pct)}%"></i></div>
+      <div class="klib"><span>VIEWS</span><i>3 pages</i></div>
+      ${li(onRoster,"staffSetTab('roster')",'#000F4C','Register',totStaff+' active · '+nDept+' departments',totAll,'n')}
+      ${li(_staffTab==='trips',"staffSetTab('trips')",'#000F4C','Staff trips','Welfare + inspection trips',nTrips,'n')}
+      ${li(_staffTab==='internal',"staffSetTab('internal')",'#000F4C','Company','Internal / Company bookings','')}
+      <div class="klib b"><span>DEPARTMENTS</span><i>${nDept}</i></div>
+      ${li(onRoster&&_staffDept==='all',"staffPickDept('all')",'#00BCDF','All departments',totAll+' staff · left '+(totQuota-totUsed),totUsed+'/'+totQuota,'n')}
+      ${deptKeys.map(k => { const o=dSum[k]||{q:0,u:0}; return li(onRoster&&_staffDept===k,`staffPickDept('${k}')`,(deptCol[k]||_SW_PAL[6])[1],k==='__none'?'No department':deptName[k],deptN[k]+' staff · left '+(o.q-o.u),o.u+'/'+o.q,o.u>o.q?'r':(o.u>0?'':'n')); }).join('')}
+    </div>`;
+  const nm = (v,l,cls) => `<div class="knm ${cls||''}"><b>${v}</b><span>${l}</span></div>`;
+  const left = totQuota-totUsed;
+  const roster = `
+      <div class="kcard">
+        <div class="khd">
+          ${nm(totStaff+'<small>/'+totAll+'</small>','ACTIVE STAFF','hero')}
+          ${nm(nDept,'DEPARTMENTS')}
+          ${nm(totQuota,'QUOTA SEATS')}
+          ${nm(totUsed,'USED','us')}
+          ${nm(left<0?'−'+(-left):left,'REMAINING',left<0?'neg':'mo')}
+          <div class="kpg"><div class="kpgt"><span>Quota used</span><b>${totUsed}/${totQuota} · ${pct}%</b></div>
+            <span class="kbar"><i style="width:${Math.min(100,pct)}%"></i></span>
+            <div class="kpls"><span class="kpill">${nUsed} staff used</span>${nOver?`<span class="kpill sr">${nOver} over quota</span>`:''}<span class="kpill">${yr<nowY?'Year closed':yr>nowY?'Not started':monthsLeft?(monthsLeft+' month'+(monthsLeft>1?'s':'')+' to year end'):'Last month of the year'}</span></div></div>
         </div>
-        <div class="sw-year">
-          <button onclick="staffSetYear(-1)" aria-label="ปีก่อน">&lsaquo;</button>
-          <b>${yr}</b>
-          <button onclick="staffSetYear(1)" aria-label="ปีถัดไป">&rsaquo;</button>
+        <div class="kfl">
+          ${chip(_staffUse==='used','Used quota',nUsed,"staffSetUse(_staffUse==='used'?'all':'used')")}
+          ${chip(_staffUse==='unused','Not used yet',SB_STAFF.filter(s=>s.active&&staffWelfareUsed(s.id,yr)===0).length,"staffSetUse(_staffUse==='unused'?'all':'unused')")}
+          ${chip(_staffUse==='inactive','Inactive',nInactive,"staffSetUse(_staffUse==='inactive'?'all':'inactive')")}
+          <span class="kflr">${_staffDept!=='all'&&deptName[_staffDept]?`<button class="sw-chip on" onclick="staffPickDept('all')">${esc(_staffDept==='__none'?'No department':deptName[_staffDept])} &times;</button>`:''}<b>${rows.length}</b> of ${totAll} staff</span>
         </div>
-      </div>
-      ${_staffTab==='internal' ? laInternalReport(yr) : _staffTab==='trips' ? staffTripsReport(yr) : `
-      <div class="sw-kpis">
-        ${kpi('Active staff', totStaff+'<i>/ '+totAll+'</i>', '#1B2A55', nDept+' แผนก')}
-        ${kpi('Quota seats · '+yr, totQuota, '#185FA5', totStaff?('เฉลี่ย '+(Math.round(totQuota/totStaff*10)/10)+' ที่/คน'):'')}
-        ${kpi('Used', totUsed+'<i>'+pct+'%</i>', '#854F0B', nUsed+' คนใช้แล้ว'+(nOver?(' · '+nOver+' คนใช้เกิน'):''), pct)}
-        ${kpi('Remaining', (totQuota-totUsed), (totQuota-totUsed)<0?'#A32D2D':'#0F6E56', monthsLeft?('ถึงสิ้นปี · อีก '+monthsLeft+' เดือน'):'ปีนี้ปิดแล้ว')}
-      </div>
-      <div class="sw-filters">
-        ${chip(_staffDept==='all','ทุกแผนก',totAll,"staffSetDept('all')")}
-        ${deptKeys.map(k=>chip(_staffDept===k,deptName[k],deptN[k],`staffSetDept('${k}')`)).join('')}
-        <span class="sep"></span>
-        ${chip(_staffUse==='used','ใช้โควต้าแล้ว',nUsed,"staffSetUse(_staffUse==='used'?'all':'used')")}
-        ${chip(_staffUse==='unused','ยังไม่ใช้',SB_STAFF.filter(s=>s.active&&staffWelfareUsed(s.id,yr)===0).length,"staffSetUse(_staffUse==='unused'?'all':'unused')")}
-        ${chip(_staffUse==='inactive','ไม่ active',nInactive,"staffSetUse(_staffUse==='inactive'?'all':'inactive')")}
-        <input id="sw-q" class="sw-search" value="${esc(_staffQ)}" placeholder="ค้นหาชื่อ · รหัส · แผนก" oninput="staffSetQ(this.value)">
-        <button class="sw-add" onclick="staffAdd()">+ เพิ่มพนักงาน</button>
-      </div>
-      <div class="sw-card">
-        <table class="sw-tbl">
-          <thead><tr><th style="width:170px">แผนก</th><th>ชื่อพนักงาน</th><th style="width:150px">Code</th><th style="width:220px">โควต้า ${yr} · ใช้ไป</th><th class="num" style="width:84px">โควต้า</th><th class="num" style="width:60px">ใช้</th><th class="num" style="width:64px">เหลือ</th><th style="width:110px">Active</th></tr></thead>
-          <tbody>${body || `<tr><td colspan="8" class="sw-empty">${q||_staffDept!=='all'||_staffUse!=='all'?'ไม่มีพนักงานที่ตรงตัวกรอง':'ยังไม่มีพนักงาน · กด + เพิ่มพนักงาน'}</td></tr>`}</tbody>
+        <table class="kt sw-tbl">
+          <thead><tr><th>Staff</th><th style="width:118px">Code</th><th style="width:170px">Quota ${yr} · used</th><th class="num" style="width:84px">Quota</th><th class="num" style="width:62px">Used</th><th class="num" style="width:62px">Left</th><th style="width:112px">Active</th></tr></thead>
+          <tbody>${body || `<tr><td colspan="7" class="sw-empty">${q||_staffDept!=='all'||_staffUse!=='all'?'No staff match this filter':'No staff yet · press + Add staff'}</td></tr>`}</tbody>
         </table>
       </div>
-      <div class="sw-note">โควต้า = ที่นั่งฟรีต่อปีต่อคน · "ใช้ไป" คำนวณจากใบจองที่เป็น staff welfare · แถบแดง = ใช้เกินโควต้า (คิดเงินส่วนเกิน) · ชี้ที่ชื่อ/รหัส/แผนกแล้วพิมพ์แก้ได้เลย · เปลี่ยนปีเพื่อตั้ง/ดูโควต้าของปีนั้น</div>
-      `}
+      <div class="sw-note">Quota = free seats per person per year (family members count per head) · "Used" comes from staff welfare bookings · red bar = over quota (the extra seats are charged) · point at a name / code / department to edit it · change the year to set that year's quota</div>`;
+  host.innerHTML = `
+    <div class="sw-page swk" data-sw-tab="${onRoster?'roster':_staffTab}">
+      <datalist id="sw-depts">${deptKeys.filter(k=>k!=='__none').map(k=>`<option value="${esc(deptName[k])}"></option>`).join('')}</datalist>
+      <div class="ktop rc-chrome">
+        <span class="kdbar"><button type="button" class="karw" onclick="staffSetYear(-1)" title="Previous year">&lsaquo;</button><span class="kdnum">${yr}</span>
+          <span class="kdgrp"><span class="kdwk">Welfare year</span><span class="kdmo">JAN &ndash; DEC</span></span>
+          <button type="button" class="karw" onclick="staffSetYear(1)" title="Next year">&rsaquo;</button>${yr!==nowY?`<button type="button" class="ktoday" onclick="staffSetYear(${nowY-yr})">This year</button>`:''}</span>
+        <span class="kmid"><span>LOVE ANDAMAN</span><b>STAFF &amp; WELFARE</b></span>
+        <span class="kchips">${onRoster?`<input id="sw-q" class="sw-search" value="${esc(_staffQ)}" placeholder="Search name · code · department" oninput="staffSetQ(this.value)"><button type="button" class="kchip nv" onclick="staffAdd()">+ Add staff</button>`:''}</span>
+      </div>
+      <div class="ktwo">${side}<div class="kdet">${_staffTab==='internal' ? laInternalReport(yr) : _staffTab==='trips' ? staffTripsReport(yr) : roster}</div></div>
     </div>`;
+  if(typeof rcSyncSticky==='function') rcSyncSticky(host);   /* §swDeck · same --rc-top / --rc-hd measuring as Re-Confirm */
 }
+function staffPickDept(k){ _staffDept = k; if(_staffTab!=='roster') _staffTab='roster'; renderStaff(); }
 function sbSalesPersist(){ if(typeof window.laCanEditArea==='function' && !window.laCanEditArea('sales')) return;   /* §edit-guard · ดูอย่างเดียว → ไม่ persist */  try{ const d=JSON.parse(localStorage.getItem(LS_KEY)||'{}'); d.sb_sales=SB_SALES; localStorage.setItem(LS_KEY, JSON.stringify(d)); }catch(e){ console.warn('persist sb_sales failed', e); } }
 
 function sbGetSales(sId){return SB_SALES.find(s=>s.id===sId);}
