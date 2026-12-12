@@ -577,8 +577,32 @@ function staffInitials(name){
   const pick = x => Array.from(x)[0] || '';
   return (w.length >= 2 ? pick(w[0]) + pick(w[w.length-1]) : Array.from(w[0]).slice(0,2).join('')).toUpperCase();
 }
+/* §swStay (2026-12-12) · owner "Staff Welfare กดแล้วเด้ง"
+   Every edit redraws the whole page (host.innerHTML). Two things made that feel like a bounce:
+   1 a field saves when it loses focus, and it loses focus on the mouse-down of the next click, so the redraw replaced the
+     thing being clicked before the click landed and the click did nothing (edit a quota, click a switch: nothing happened);
+   2 the redraw put the left list back to its top and dropped the caret.
+   Now a redraw asked for while a mouse button is down waits until the click has been delivered, and every redraw keeps
+   the left list's scroll position and the focused field (by data-k) with its caret. */
+let _swDown = false, _swDirty = false, _swHooks = false;
+function staffStayHooks(){
+  if(_swHooks) return; _swHooks = true;
+  const flush = () => { _swDown = false; if(_swDirty) setTimeout(() => { if(_swDirty && !_swDown) renderStaff(); }, 30); };
+  document.addEventListener('mousedown', e => { const h = document.getElementById('staff-host'); if(h && e.target && h.contains(e.target)){ _swDown = true; clearTimeout(staffStayHooks.t); staffStayHooks.t = setTimeout(flush, 1500); } }, true);
+  document.addEventListener('mouseup', flush, true);
+  /* Tab saves the field it leaves: let the focus arrive at the next field first, then redraw and keep it there */
+  document.addEventListener('keydown', e => { const h = document.getElementById('staff-host'); if(e.key === 'Tab' && h && e.target && h.contains(e.target)){ _swDown = true; setTimeout(flush, 0); } }, true);
+  document.addEventListener('dragend', flush, true);
+  window.addEventListener('blur', flush);
+}
 function renderStaff(){
   const host=document.getElementById('staff-host'); if(!host) return;
+  staffStayHooks();
+  if(_swDown){ _swDirty = true; return; }   /* the click in progress is delivered first; the mouse-up redraws */
+  _swDirty = false;
+  const _keep = (function(){ try{ const l=host.querySelector('.klist'), a=document.activeElement, k=(a && host.contains(a) && a.getAttribute) ? a.getAttribute('data-k') : null;
+    let ss=null, se=null; if(k){ try{ ss=a.selectionStart; se=a.selectionEnd; }catch(_){} }
+    return { list: l ? l.scrollTop : 0, k, ss, se }; }catch(_){ return { list:0, k:null }; } })();
   const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const yr=_staffYear;
   const totStaff=SB_STAFF.filter(s=>s.active).length, totAll=SB_STAFF.length;
@@ -632,20 +656,20 @@ function renderStaff(){
     const uPct = qv>0 ? Math.min(100, u/qv*100) : (u>0?100:0);
     const bar = over ? `<span class="u" style="width:${qv>0?Math.round(qv/u*100):0}%"></span><span class="o" style="flex:1"></span>` : `<span class="u" style="width:${uPct}%"></span>`;
     return `<tr class="sw-row${s.active?'':' off'}">
-      <td><div class="sw-namewrap"><span class="sw-av" style="background:${col[0]};color:${col[1]}">${esc(staffInitials(s.name||s.code))}</span><div class="sw-namecol"><input class="sw-ghost name" value="${esc(s.name)}" placeholder="Staff name" oninput="staffSetField('${s.id}','name',this.value)" onblur="renderStaff()"><div class="sw-sub">${sub}</div></div></div></td>
-      <td><select class="sw-dsel" title="Move to another department" aria-label="Department" onchange="staffDeptPick('${s.id}',this)" style="--dc:${col[1]}">${deptOpts(r.k)}</select></td>
-      <td><div class="sw-codewrap"><input class="sw-ghost mono" value="${esc(s.code)}" placeholder="EMP-000" oninput="staffSetField('${s.id}','code',this.value)" onchange="renderStaff()">${dup?'<span class="sw-warn" title="More than one staff member uses this code">Duplicate</span>':''}</div></td>
+      <td><div class="sw-namewrap"><span class="sw-av" style="background:${col[0]};color:${col[1]}">${esc(staffInitials(s.name||s.code))}</span><div class="sw-namecol"><input class="sw-ghost name" data-k="${s.id}:name" value="${esc(s.name)}" placeholder="Staff name" oninput="staffSetField('${s.id}','name',this.value)" onblur="renderStaff()"><div class="sw-sub">${sub}</div></div></div></td>
+      <td><select class="sw-dsel" data-k="${s.id}:dept" title="Move to another department" aria-label="Department" onchange="staffDeptPick('${s.id}',this)" style="--dc:${col[1]}">${deptOpts(r.k)}</select></td>
+      <td><div class="sw-codewrap"><input class="sw-ghost mono" data-k="${s.id}:code" value="${esc(s.code)}" placeholder="EMP-000" oninput="staffSetField('${s.id}','code',this.value)" onchange="renderStaff()">${dup?'<span class="sw-warn" title="More than one staff member uses this code">Duplicate</span>':''}</div></td>
       <td><div class="sw-bar"><span class="trk">${bar}</span><span class="t${over?' over':''}">${u}<i>/${qv}</i></span></div></td>
-      <td class="num"><input type="number" min="0" value="${qv}" onchange="staffSetQuota('${s.id}',${yr},this.value)" class="sw-qin" aria-label="Quota"></td>
+      <td class="num"><input type="number" min="0" value="${qv}" onchange="staffSetQuota('${s.id}',${yr},this.value)" data-k="${s.id}:quota" class="sw-qin" aria-label="Quota"></td>
       <td class="num"><span class="sw-num u${u?'':' zero'}">${u}</span></td>
       <td class="num"><span class="sw-num rem${rem<0?' neg':(rem===0?' zero':'')}">${rem<0?'−'+(-rem):rem}</span></td>
-      <td><div class="sw-act"><label class="sw-sw${s.active?' on':''}" title="${s.active?'Active':'Inactive'}"><input type="checkbox" ${s.active?'checked':''} onchange="staffSetField('${s.id}','active',this.checked); renderStaff()"><span></span></label><button class="sw-del" onclick="staffDelete('${s.id}')" title="Delete staff member">Delete</button></div></td>
+      <td><div class="sw-act"><label class="sw-sw${s.active?' on':''}" title="${s.active?'Active':'Inactive'}"><input type="checkbox" data-k="${s.id}:active" ${s.active?'checked':''} onchange="staffSetField('${s.id}','active',this.checked); renderStaff()"><span></span></label><button class="sw-del" onclick="staffDelete('${s.id}')" title="Delete staff member">Delete</button></div></td>
     </tr>`;
   };
   /* one band per department · the band sums only the rows shown */
   const groups = deptKeys.map(k => ({ k, name: deptName[k]==='ไม่ระบุแผนก'?'No department':deptName[k], rows: rows.filter(r => r.k === k) })).filter(g => g.rows.length);
   const body = groups.map(g => { const gq=g.rows.reduce((a,x)=>a+x.q,0), gu=g.rows.reduce((a,x)=>a+x.u,0), gc=deptCol[g.k]||_SW_PAL[6];
-    return `<tr class="kband"><td colspan="8" style="border-left-color:${gc[1]}">${g.k==='__none'?`<b>${esc(g.name)}</b>`:`<span class="kbname" title="Rename this department"><input class="sw-ghost kbin" value="${esc(g.name)}" size="${Math.max(4,Array.from(g.name).length)}" aria-label="Department name" onkeydown="if(event.key==='Enter')this.blur();if(event.key==='Escape'){this.value=this.defaultValue;this.blur();}" onchange="staffRenameDept('${g.k}',this.value)"><i>&#9998;</i></span>`}<span>${g.rows.length} staff</span><em>Quota <b>${gq}</b> · Used <b>${gu}</b> · Left <b class="${gq-gu<0?'neg':''}">${gq-gu}</b></em></td></tr>` + g.rows.map(rowHtml).join(''); }).join('');
+    return `<tr class="kband"><td colspan="8" style="border-left-color:${gc[1]}">${g.k==='__none'?`<b>${esc(g.name)}</b>`:`<span class="kbname" title="Rename this department"><input class="sw-ghost kbin" data-k="band:${g.k}" value="${esc(g.name)}" size="${Math.max(4,Array.from(g.name).length)}" aria-label="Department name" onkeydown="if(event.key==='Enter')this.blur();if(event.key==='Escape'){this.value=this.defaultValue;this.blur();}" onchange="staffRenameDept('${g.k}',this.value)"><i>&#9998;</i></span>`}<span>${g.rows.length} staff</span><em>Quota <b>${gq}</b> · Used <b>${gu}</b> · Left <b class="${gq-gu<0?'neg':''}">${gq-gu}</b></em></td></tr>` + g.rows.map(rowHtml).join(''); }).join('');
   /* left list · views, then departments (whole register, not the filtered rows) */
   const dSum = {}; rowsAll.forEach(r => { const o = dSum[r.k] || (dSum[r.k] = { q:0, u:0 }); o.q += r.q; o.u += r.u; });
   const li = (on,fn,col,name,sub,em,cls) => `<button type="button" class="kli${on?' on':''}" onclick="${fn}"><u style="background:${col}"></u><div><b>${esc(name)}</b><small>${esc(sub)}</small></div>${em!=null&&em!==''?`<em class="${cls||''}">${em}</em>`:''}</button>`;
@@ -697,11 +721,15 @@ function renderStaff(){
           <span class="kdgrp"><span class="kdwk">Welfare year</span><span class="kdmo">JAN &ndash; DEC</span></span>
           <button type="button" class="karw" onclick="staffSetYear(1)" title="Next year">&rsaquo;</button>${yr!==nowY?`<button type="button" class="ktoday" onclick="staffSetYear(${nowY-yr})">This year</button>`:''}</span>
         <span class="kmid"><span>LOVE ANDAMAN</span><b>STAFF &amp; WELFARE</b></span>
-        <span class="kchips">${onRoster?`<input id="sw-q" class="sw-search" value="${esc(_staffQ)}" placeholder="Search name · code · department" oninput="staffSetQ(this.value)"><button type="button" class="kchip nv" onclick="staffAddOpen()">+ Add staff</button>`:''}</span>
+        <span class="kchips">${onRoster?`<input id="sw-q" data-k="q" class="sw-search" value="${esc(_staffQ)}" placeholder="Search name · code · department" oninput="staffSetQ(this.value)"><button type="button" class="kchip nv" onclick="staffAddOpen()">+ Add staff</button>`:''}</span>
       </div>
       <div class="ktwo">${side}<div class="kdet">${_staffTab==='internal' ? laInternalReport(yr) : _staffTab==='trips' ? staffTripsReport(yr) : roster}</div></div>
     </div>`;
   if(typeof rcSyncSticky==='function') rcSyncSticky(host);   /* §swDeck · same --rc-top / --rc-hd measuring as Re-Confirm */
+  /* §swStay · the left list stays where it was scrolled, the field being edited keeps the caret */
+  try{ const l=host.querySelector('.klist'); if(l && _keep.list) l.scrollTop=_keep.list;
+    if(_keep.k){ const el=host.querySelector('[data-k="'+String(_keep.k).replace(/"/g,'')+'"]'); if(el && document.activeElement!==el){ el.focus({preventScroll:true}); if(_keep.ss!=null){ try{ el.setSelectionRange(_keep.ss,_keep.se); }catch(_){} } } }
+  }catch(_){}
 }
 function staffPickDept(k){ _staffDept = k; if(_staffTab!=='roster') _staffTab='roster'; renderStaff(); }
 /* §swDept (2026-12-12) · owner "ขอให้สามารถแก้ชื่อแผนกได้ และให้ย้ายแผนกได้"
