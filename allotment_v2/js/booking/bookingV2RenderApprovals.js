@@ -1,4 +1,5 @@
-// ── Pending-approval queue · §paSnow (2026-12-12) ──
+// ── Pending-approval queue · §paSnow (2026-12-12) · Daily Report deck look (owner: "เอาดีไซน์แบบ Daily Report ไปปรับใช้") ──
+//   centre title, left list of approval types, white number strip with coloured figures, one table row per booking · English labels like the deck
 //   owner: "ออกแบบหน้าต่างนี้ใหม่ · ต้องเห็นรายละเอียดให้ชัดเจน และแยกประเภทการอนุมัติด้วย"
 //   - one card per booking with the facts an approver needs (BK code, customer, agent, programme/date, pax, pickup, money, who asked, how long ago)
 //   - split by what it waits for: agent's own online booking · over capacity · discount · FOC · other (legacy B2C hold / closed day)
@@ -39,148 +40,155 @@ function bookingV2RenderApprovals(){
   const recent=(SB_BOOKINGS||[]).filter(b=>b.approval && b.approval.status && b.approval.status!=='pending').filter(_ctLandBk).filter(_pOk).sort((a,b)=>String(b.approval.approvedAt||'').localeCompare(String(a.approval.approvedAt||''))).slice(0,15);
 
   const TYPES=[
-    {k:'portal', t:laT('Agent จองเอง (Online)'), c:'#0B7C99', bg:'#E3F7FB', who:laT('Agent กดจองเข้ามาเองจากหน้าจองออนไลน์ · Reservation ตรวจแล้วยืนยันรับจอง')},
-    {k:'cap',    t:laT('เกิน Capacity'),          c:'#A32D2D', bg:'#FCEBEB', who:laT('เกินโควต้าบริษัท (ไม่เกินทะเบียนเรือ) · ผจก. / ผู้มีสิทธิ์อนุมัติ')},
-    {k:'disc',   t:laT('ส่วนลด'),                 c:'#8A5A00', bg:'#FBF0DD', who:laT('มีส่วนลด · เซลล์ที่ดูแล Agent หรือผู้มีสิทธิ์อนุมัติ')},
-    {k:'foc',    t:'FOC',                          c:'#5B3FA8', bg:'#EEE9FB', who:laT('ผู้โดยสารฟรี · ผจก. / ผู้มีสิทธิ์อนุมัติ')},
-    {k:'other',  t:laT('อื่นๆ'),                   c:'#5A6478', bg:'#EEF1F6', who:laT('ระบบพักไว้ (B2C เดิม / ทริปไม่ออกวันนั้น)')}
+    {k:'portal', t:'Agent online',  c:'#00A9CC', who:'Booked by the agent online · Reservation checks it'},
+    {k:'cap',    t:'Over capacity', c:'#C7401F', who:'Over the company quota · manager / approver'},
+    {k:'disc',   t:'Discount',      c:'#B7791F', who:"Agent's salesperson or an approver"},
+    {k:'foc',    t:'FOC',           c:'#4B3FB0', who:'Free passengers · manager / approver'},
+    {k:'other',  t:'Other',         c:'#5B6478', who:'Held by the system'}
   ];
   const typeOf={}; pendAll.forEach(b=>{ typeOf[b.id]=bookingV2ApprType(b); });
   const cnt={all:pendAll.length}; TYPES.forEach(T=>{ cnt[T.k]=pendAll.filter(b=>typeOf[b.id]===T.k).length; });
-  let sel=_bkV2.apType||'all'; if(sel!=='all' && !cnt[sel]) sel='all';
+  let sel=_bkV2.apType||'all'; if(sel!=='all' && sel!=='hist' && !cnt[sel]) sel='all';
 
   const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const dShort=iso=>{ const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/); if(!m) return '—'; const d=new Date(+m[1],+m[2]-1,+m[3]); return DOW[d.getDay()]+' '+(+m[3])+' '+MON[+m[2]-1]+' '+m[1]; };
   const dayDiff=iso=>{ const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/), n=today.match(/^(\d{4})-(\d{2})-(\d{2})/); if(!m) return null; return Math.round((new Date(+m[1],+m[2]-1,+m[3])-new Date(+n[1],+n[2]-1,+n[3]))/86400000); };
   const whenTag=iso=>{ const n=dayDiff(iso); if(n==null) return '';
-    if(n<0) return `<span class="pa-when past">${laTp('เดินทางไปแล้ว {0} วัน', -n)}</span>`;
-    if(n===0) return `<span class="pa-when hot">${laT('เดินทางวันนี้')}</span>`;
-    if(n===1) return `<span class="pa-when hot">${laT('เดินทางพรุ่งนี้')}</span>`;
-    return `<span class="pa-when${n<=3?' hot':''}">${laTp('อีก {0} วัน', n)}</span>`; };
-  const ago=iso=>{ const t=Date.parse(iso||''); if(!t) return ''; const m=Math.max(0,Math.round((Date.now()-t)/60000));
-    if(m<60) return laTp('รอมา {0} นาที', m); if(m<1440) return laTp('รอมา {0} ชม.', Math.round(m/60)); return laTp('รอมา {0} วัน', Math.round(m/1440)); };
+    if(n<0) return `<span class="kpill a">travelled ${-n}d ago</span>`;
+    if(n===0) return `<span class="kpill r">today</span>`;
+    if(n===1) return `<span class="kpill r">tomorrow</span>`;
+    return `<span class="kpill${n<=3?' sr':''}">in ${n} days</span>`; };
+  const waitMin=iso=>{ const t=Date.parse(iso||''); return t?Math.max(0,Math.round((Date.now()-t)/60000)):null; };
+  const ago=iso=>{ const m=waitMin(iso); if(m==null) return ''; return m<60?(m+' min'):m<1440?(Math.round(m/60)+' h'):(Math.round(m/1440)+' days'); };
   const stamp=iso=>{ const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/); if(!m) return ''; const t=new Date(iso); const hm=isNaN(t)?'':(' '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')); return (+m[3])+' '+MON[+m[2]-1]+hm; };
   const codeOf=b=>(/^booking_/.test(String(b.id||'')) && b.opsCode) ? b.opsCode : ((typeof bookingV2DisplayCode==='function' && bookingV2DisplayCode(b)) || b.id);
-  const routeNm=id=>{ const r=(typeof getRoute==='function')?getRoute(id):null; return (r&&r.name)||id||'—'; };
-  const paxTxt=b=>{ const s={ad:0,chd:0,inf:0,foc:0}; const t0=(b.trips||[])[0]||{}; Object.keys(t0.pax||{}).forEach(k=>{ const n=+t0.pax[k]||0; const g=/^foc/.test(k)?'foc':/^(chd|ch)/.test(k)?'chd':/^inf/.test(k)?'inf':'ad'; s[g]+=n; });
+  const routeOf=id=>(typeof getRoute==='function')?getRoute(id):null;
+  const routeNm=id=>{ const r=routeOf(id); return (r&&r.name)||id||'—'; };
+  const paxOf=b=>{ const s={ad:0,chd:0,inf:0,foc:0}; const t0=(b.trips||[])[0]||{}; Object.keys(t0.pax||{}).forEach(k=>{ const n=+t0.pax[k]||0; const g=/^foc/.test(k)?'foc':/^(chd|ch)/.test(k)?'chd':/^inf/.test(k)?'inf':'ad'; s[g]+=n; });
     const parts=[]; if(s.ad) parts.push(s.ad+' Ad'); if(s.chd) parts.push(s.chd+' Ch'); if(s.inf) parts.push(s.inf+' Inf'); if(s.foc) parts.push(s.foc+' FOC');
     return { total:s.ad+s.chd+s.inf+s.foc, text:parts.join(' · ')||'—' }; };
-  const money=n=>'&#3647;'+Math.round(+n||0).toLocaleString('en-US');
-  const payTxt=b=>{ const p=b.paymentState||'none'; return p==='paid'?[laT('จ่ายแล้ว'),'ok']:p==='partial'||p==='deposit'?[laT('จ่ายบางส่วน'),'mid']:[laT('ยังไม่จ่าย'),'no']; };
+  const money=n=>'<small>&#3647;</small>'+Math.round(+n||0).toLocaleString('en-US');
+  const payPill=b=>{ const p=b.paymentState||'none'; return p==='paid'?'<span class="kpill sg">Paid</span>':(p==='partial'||p==='deposit')?'<span class="kpill a">Part paid</span>':'<span class="kpill">Unpaid</span>'; };
   const tOf=k=>TYPES.find(T=>T.k===k)||TYPES[1];
-  const chip=(k,txt)=>{ const T=tOf(k); return `<span class="pa-chip" style="color:${T.c};background:${T.bg}">${txt||esc(T.t)}</span>`; };
-  const srcChip=(b,k)=>{ const ap=(k==='foc'?b.focApproval:b.approval)||{};
-    if(k==='portal') return `<span class="pa-src on">&#127760; ${laT('Agent จองผ่านระบบ')}</span>`;
-    if(/^b2c_/.test(String(b.id||''))) return `<span class="pa-src on">&#127760; B2C</span>`;
-    return `<span class="pa-src">&#9000; ${laT('พนักงานคีย์')}</span>`; };
+  const agentCell=b=>{ const a=sbGetAgentFor(b); return `<div class="kag"><i style="background:${esc((a&&a.color)||'#C9D2DF')}"></i><span><b>${esc(a?a.name:'—')}</b>${b.voucherRef?`<small>${esc(b.voucherRef)}</small>`:''}</span></div>`; };
 
-  const detail=(b,k)=>{
+  const why=(b,k)=>{
     const ap=b.approval||{}, fa=b.focApproval||{};
     if(k==='cap'){
-      const rows=(ap.over||[]).map(o=>`<tr><td>${esc(o.name)}</td><td class="m">${esc(o.date)}</td><td class="m c">${o.need}</td><td class="m c" style="color:#A32D2D;font-weight:700">+${o.overBy}</td><td class="m c" style="color:#0F6E56">${o.licFree}</td></tr>`).join('');
-      const disc=(ap.discount||0)>0?`<div class="pa-why" style="margin-top:6px"><b>${laT('ส่วนลด')} ${money(ap.discount)}</b> · ${laT('รอเซลล์ยืนยัน')}</div>`:'';
-      return (rows?`<table class="pa-tb"><thead><tr><th>${laT('โปรแกรม')}</th><th>${laT('วันที่')}</th><th class="c">${laT('ขอ')}</th><th class="c">${laT('เกินโควต้า')}</th><th class="c">${laT('ที่นั่งจริงเหลือ')}</th></tr></thead><tbody>${rows}</tbody></table>`
-        :`<div class="pa-why"><b>${laTp('เกิน cap +{0} ที่นั่ง', ap.totOver||0)}</b></div>`)+disc;
+      const rows=(ap.over||[]).map(o=>`<small>${esc(o.name)} ${esc(o.date)} · asks ${o.need} · real seats left <b style="color:#0C8A5B">${o.licFree}</b></small>`).join('');
+      return `<b style="color:#C7401F">+${ap.totOver||0} over quota</b>${(ap.discount||0)>0?` · <b style="color:#B7791F">discount ${money(ap.discount)}</b>`:''}${rows}`;
     }
-    if(k==='disc'){
-      const tot=+b.total||0, d=+ap.discount||0, pct=(tot+d)>0?Math.round(d*100/(tot+d)):0;
-      return `<div class="pa-why"><b>${laT('ส่วนลด')} ${money(d)}</b>${pct?` (${pct}%)`:''} · ${laT('ราคาก่อนลด')} ${money(tot+d)} &rarr; ${laT('หลังลด')} <b>${money(tot)}</b>${ap.saleName?` · ${laT('เซลล์')} ${esc(ap.saleName)}`:''}</div>`;
-    }
-    if(k==='foc'){
-      const why=(fa.reason||b.focReason||'').trim();
-      return `<div class="pa-why"><b>FOC ${fa.count||paxTxt(b).total||''} pax</b>${fa.type?` · ${esc(fa.type)}`:''} · ${laT('เหตุผล')}: ${why?esc(why):`<span style="color:#A32D2D">${laT('ยังไม่ได้ใส่เหตุผล')}</span>`}</div>`;
-    }
+    if(k==='disc'){ const tot=+b.total||0, d=+ap.discount||0, pct=(tot+d)>0?Math.round(d*100/(tot+d)):0;
+      return `<b style="color:#B7791F">Discount ${money(d)}${pct?` · ${pct}%`:''}</b><small>${money(tot+d)} &rarr; ${money(tot)}${ap.saleName?` · sales ${esc(ap.saleName)}`:''}</small>`; }
+    if(k==='foc'){ const w=(fa.reason||b.focReason||'').trim();
+      return `<b style="color:#4B3FB0">FOC ${fa.count||paxOf(b).total||''} pax${fa.type?` · ${esc(fa.type)}`:''}</b><small>${w?esc(w):'<span style="color:#C7401F">No reason entered</span>'}</small>`; }
     if(k==='portal'){
       let free=null; try{ const t0=(b.trips||[])[0]; const al=(t0&&typeof getAllotment==='function')?getAllotment(t0.routeId,t0.date,b.id):null; if(al&&al.hasAllotment) free=al.seatsAvailable; }catch(_){}
-      const need=paxTxt(b).total;
-      return `<div class="pa-why">${laT('Agent กดจองเข้ามาเอง ยังไม่มีพนักงานตรวจ')}${free!=null?` · ${laT('ที่นั่งว่างวันนั้น')} <b style="color:${free>=need?'#0F6E56':'#A32D2D'}">${free}</b> (${laTp('ขอ {0}', need)})`:''}</div>`;
-    }
+      const need=paxOf(b).total;
+      return `<b style="color:#0E7C9A">Booked online by the agent</b><small>Not checked by staff yet${free!=null?` · seats free <b style="color:${free>=need?'#0C8A5B':'#C7401F'}">${free}</b>`:''}</small>`; }
     const w=ap.reason||((typeof bookingV2PendReason==='function')?bookingV2PendReason(b):'');
-    return `<div class="pa-why"><b>${esc(bookingV2PendLabel(w))}</b> · ${w==='closed_day'?laT('ขายเข้ามาบนวันที่เส้นทางไม่ออก'):laT('ระบบพักไว้อัตโนมัติตอน B2C sync')}</div>`;
+    return `<b>${w==='closed_day'?'Route closed that day':'Held at B2C sync'}</b>`;
   };
-  const card=(b)=>{
-    const k=typeOf[b.id], T=tOf(k), a=sbGetAgentFor(b), ap=(k==='foc'?b.focApproval:b.approval)||{};
-    const px=paxTxt(b), pay=payTxt(b), may=bookingV2ApprMay(k), id=esc(b.id);
-    const trips=(b.trips||[]).filter(t=>t&&t.date);
-    const tripHtml=trips.length?trips.slice(0,3).map(t=>`<div class="pa-v">${esc(routeNm(t.routeId))}</div><div class="pa-s">${dShort(t.date)} ${whenTag(t.date)}</div>`).join('')+(trips.length>3?`<div class="pa-s">+${trips.length-3} ${laT('ทริป')}</div>`:''):'<div class="pa-v">—</div>';
+  const row=(b)=>{
+    const k=typeOf[b.id], ap=(k==='foc'?b.focApproval:b.approval)||{};
+    const px=paxOf(b), may=bookingV2ApprMay(k), id=esc(b.id), online=(k==='portal'||/^b2c_/.test(String(b.id||'')));
+    const trips=(b.trips||[]).filter(t=>t&&t.date), t0=trips[0]||{}, r0=routeOf(t0.routeId);
     const okFn=k==='foc'?'bookingV2FocApprove':'bookingV2ApproveBooking', noFn=k==='foc'?'bookingV2FocReject':'bookingV2RejectBooking';
-    const extra=(k==='cap'&&(ap.discount||0)>0)?chip('disc'):'';
-    const lock=may?'':` disabled title="${laT('ต้องมีสิทธิ์อนุมัติประเภทนี้')}"`;
-    return `<div class="pa-card" style="border-left-color:${T.c}">
-      <div class="pa-top">
-        <span class="pa-code">${esc(codeOf(b))}</span>${chip(k)}${extra}${srcChip(b,k)}
-        <span class="pa-req">${laT('ขอโดย')} <b>${esc(ap.requestedBy||'-')}</b>${ap.requestedAt?` · ${stamp(ap.requestedAt)} · <span class="pa-ago">${ago(ap.requestedAt)}</span>`:''}</span>
-      </div>
-      <div class="pa-grid">
-        <div><div class="pa-l">${laT('ลูกค้า')}</div><div class="pa-v">${esc(b.leadPax||'—')}</div><div class="pa-s">${esc(b.leadPhone||'')}</div></div>
-        <div><div class="pa-l">Agent</div><div class="pa-v">${esc(a?a.name:'—')}</div><div class="pa-s">${b.voucherRef?('Voucher '+esc(b.voucherRef)):''}</div></div>
-        <div><div class="pa-l">${laT('โปรแกรม · วันเดินทาง')}</div>${tripHtml}</div>
-        <div><div class="pa-l">${laT('ผู้โดยสาร · จุดรับ')}</div><div class="pa-v">${px.total} pax <span class="pa-s" style="display:inline">${esc(px.text)}</span></div><div class="pa-s">${esc(b.hotelName||b.pickupArea||'—')}</div></div>
-        <div class="r"><div class="pa-l">${laT('ยอดเงิน')}</div><div class="pa-v pa-amt">${money(b.total)}</div><div class="pa-s"><span class="pa-pay ${pay[1]}">${pay[0]}</span></div></div>
-      </div>
-      <div class="pa-bot">
-        <div class="pa-det">${detail(b,k)}</div>
-        <div class="pa-act">
-          <button class="pa-b" onclick="bookingV2OpenDetail('${id}')">${laT('ดูรายละเอียด')}</button>
-          <button class="pa-b no"${lock} onclick="${noFn}('${id}')">${laT('ไม่อนุมัติ')}</button>
-          <button class="pa-b ok"${lock} onclick="${okFn}('${id}')">&#10003; ${laT('อนุมัติ')}</button>
-        </div>
-      </div>
-      ${may?'':`<div class="pa-lock">&#128274; ${laT('คุณไม่มีสิทธิ์อนุมัติประเภทนี้ · ดูรายละเอียดได้อย่างเดียว')}</div>`}
-    </div>`;
+    const lock=may?'':' disabled title="You may not approve this type"';
+    return `<tr>
+      <td><b class="kcode">${esc(codeOf(b))}</b><small>${online?'<span class="ksrc on">Online</span>':'<span class="ksrc">Staff keyed</span>'}</small><b class="kcus">${esc(b.leadPax||'—')}</b><small>${esc(b.leadPhone||'')}</small></td>
+      <td>${agentCell(b)}</td>
+      <td><span class="kpd" style="background:${esc((r0&&r0.color)||'#C9D2DF')}"></span><b>${esc(routeNm(t0.routeId))}</b><small>${t0.date?dShort(t0.date):'—'} ${whenTag(t0.date)}${trips.length>1?` · +${trips.length-1} more`:''}</small></td>
+      <td><b>${px.total}</b> <span class="kmut">pax</span><small>${esc(px.text)}</small><small>${esc(b.hotelName||b.pickupArea||'')}</small></td>
+      <td class="r"><b class="kamt">${money(b.total)}</b><small>${payPill(b)}</small></td>
+      <td class="kwhy">${why(b,k)}</td>
+      <td title="${esc(ap.requestedBy||'')}"><b class="kell">${esc(ap.requestedBy||'—')}</b><small>${ap.requestedAt?(stamp(ap.requestedAt)+' · <span class="kwait">'+ago(ap.requestedAt)+'</span>'):''}</small></td>
+      <td class="kact"><button class="kb ok"${lock} onclick="${okFn}('${id}')">&#10003; Approve</button><span><button class="kb" onclick="bookingV2OpenDetail('${id}')">View</button><button class="kb no"${lock} onclick="${noFn}('${id}')">Reject</button></span>${may?'':'<small>&#128274; view only</small>'}</td>
+    </tr>`;
   };
+  const COLS=`<colgroup><col style="width:19%"><col style="width:12%"><col style="width:15%"><col style="width:10.5%"><col style="width:9.5%"><col style="width:13%"><col style="width:9%"><col style="width:12%"></colgroup>`;
+  const band=(T,n,extra)=>`<tr class="kband"><td colspan="8" style="border-left-color:${T.c}"><b style="color:${T.c}">${esc(T.t)}</b> <span class="kbn">${n}</span> <span class="kbw">${esc(T.who)}</span>${extra||''}</td></tr>`;
   const section=(T)=>{
     const list=pendAll.filter(b=>typeOf[b.id]===T.k); if(!list.length) return '';
     const live=list.filter(b=>{ const d=lastDate(b); return !d || d>=today; }), past=list.filter(b=>{ const d=lastDate(b); return d && d<today; });
     const open=!!(_bkV2.apPast&&_bkV2.apPast[T.k]);
-    return `<div class="pa-sec">
-      <div class="pa-sh"><span class="pa-dot" style="background:${T.c}"></span><span class="pa-st" style="color:${T.c}">${esc(T.t)}</span><span class="pa-sn">${list.length}</span><span class="pa-sw">${esc(T.who)}</span></div>
-      ${live.map(card).join('')}
-      ${past.length?`<button class="pa-past" onclick="_bkV2.apPast=_bkV2.apPast||{};_bkV2.apPast['${T.k}']=${open?'false':'true'};bookingV2Render()">${open?'&#9662;':'&#9656;'} ${laTp('เดินทางไปแล้วแต่ยังไม่ได้อนุมัติ · {0} รายการ', past.length)}</button>${open?past.map(card).join(''):''}`:''}
-    </div>`;
+    return band(T,list.length)+live.map(row).join('')
+      +(past.length?`<tr class="kpast"><td colspan="8"><button onclick="_bkV2.apPast=_bkV2.apPast||{};_bkV2.apPast['${T.k}']=${open?'false':'true'};bookingV2Render()">${open?'&#9662;':'&#9656;'} Already travelled, never approved · <b>${past.length}</b></button></td></tr>${open?past.map(row).join(''):''}`:'');
   };
-  const histRow=(b)=>{ const ap=b.approval||{}; const ok=ap.status==='approved'; const r=String(ap.reason||''); const k=/over_cap/.test(r)||ap.totOver>0?'cap':/discount/.test(r)||(ap.discount||0)>0?'disc':r==='agent_portal'?'portal':'other'; const a=sbGetAgentFor(b); const t0=(b.trips||[])[0]||{};
-    return `<div class="pa-hr" onclick="bookingV2OpenDetail('${esc(b.id)}')"><span class="pa-code sm">${esc(codeOf(b))}</span><span class="pa-hn">${esc(b.leadPax||'—')}</span><span class="pa-ha">${esc(a?a.name:'')}</span><span class="pa-ha">${esc(routeNm(t0.routeId))}${t0.date?(' · '+esc(t0.date)):''}</span>${k==='other'?'':chip(k)}<span class="pa-hres" style="color:${ok?'#0F6E56':'#A32D2D'}">${ok?('&#10003; '+laT('อนุมัติ')):('&#10007; '+laT('ไม่อนุมัติ'))}</span><span class="pa-hby">${esc(ap.approvedBy||'')} · ${esc((ap.approvedAt||'').slice(0,10))}</span></div>`; };
-  const tab=(k,label,c)=>`<button class="pa-tab${sel===k?' on':''}" onclick="bookingV2ApprSet('apType','${k}')">${c?`<span class="pa-dot" style="background:${c}"></span>`:''}${label}<b>${cnt[k]||0}</b></button>`;
-  const css=`<style>
-    .pa{padding:18px 20px;background:#F6F8FB;font-family:Inter,'DM Sans',sans-serif;color:#000F4C;border-radius:14px}
-    .pa-hd{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}.pa-hd b{font-size:18px;font-weight:800;letter-spacing:.02em}.pa-hd span{font-size:12px;color:#6B7691}
-    .pa-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-    .pa-tab{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid #DDE3EE;border-radius:999px;padding:7px 14px;font:600 12px Inter,'DM Sans',sans-serif;color:#44506B;cursor:pointer}
-    .pa-tab b{font-size:12px;background:#EEF1F6;border-radius:999px;padding:1px 8px;color:#000F4C}.pa-tab.on{background:#000F4C;border-color:#000F4C;color:#fff}.pa-tab.on b{background:#00BCDF;color:#000F4C}
-    .pa-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
-    .pa-sec{margin-bottom:18px}.pa-sh{display:flex;align-items:center;gap:8px;margin:0 2px 8px}.pa-st{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-    .pa-sn{font-size:11px;font-weight:700;background:#fff;border:1px solid #DDE3EE;border-radius:999px;padding:0 8px}.pa-sw{font-size:11px;color:#6B7691}
-    .pa-card{background:#fff;border:1px solid #E3E8F1;border-left:4px solid #000F4C;border-radius:12px;padding:12px 16px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,15,76,.04)}
-    .pa-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:9px;border-bottom:1px solid #EEF1F6}
-    .pa-code{font-family:'DM Mono',monospace;font-weight:700;font-size:14px;color:#000F4C}.pa-code.sm{font-size:11px;min-width:128px}
-    .pa-chip{font-size:11px;font-weight:700;border-radius:6px;padding:2px 9px;white-space:nowrap}
-    .pa-src{font-size:11px;font-weight:600;color:#44506B;background:#F1F4F9;border-radius:6px;padding:2px 8px}.pa-src.on{color:#0B7C99;background:#fff;border:1px solid #9FE3F2}
-    .pa-req{margin-left:auto;font-size:11px;color:#6B7691}.pa-req b{color:#000F4C}.pa-ago{color:#A05A1A;font-weight:600}
-    .pa-grid{display:grid;grid-template-columns:1.1fr 1.1fr 1.5fr 1.3fr .7fr;gap:16px;padding:10px 0}
-    .pa-grid .r{text-align:right}.pa-l{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8A94AB;margin-bottom:3px}
-    .pa-v{font-size:13px;font-weight:700;color:#000F4C;line-height:1.3}.pa-s{font-size:11px;color:#6B7691;line-height:1.4;font-weight:500}.pa-amt{font-size:16px;font-family:'DM Mono',monospace}
-    .pa-when{font-size:10px;font-weight:700;color:#44506B;background:#EEF1F6;border-radius:5px;padding:1px 6px;margin-left:4px}.pa-when.hot{color:#A32D2D;background:#FCEBEB}.pa-when.past{color:#7A4A00;background:#FBF0DD}
-    .pa-pay{font-size:10px;font-weight:700;border-radius:5px;padding:1px 7px}.pa-pay.ok{color:#0F6E56;background:#E1F5EE}.pa-pay.mid{color:#8A5A00;background:#FBF0DD}.pa-pay.no{color:#6B7691;background:#EEF1F6}
-    .pa-bot{display:flex;align-items:flex-end;gap:14px;border-top:1px solid #EEF1F6;padding-top:9px}.pa-det{flex:1;min-width:0}
-    .pa-why{font-size:12px;color:#44506B;background:#F6F8FB;border-radius:8px;padding:7px 10px}.pa-why b{color:#000F4C}
-    .pa-tb{border-collapse:collapse;font-size:11px;background:#F6F8FB;border-radius:8px}.pa-tb th{padding:5px 12px 2px;font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:#8A94AB;text-align:left}.pa-tb td{padding:3px 12px 6px}.pa-tb .c{text-align:center}.pa-tb .m{font-family:'DM Mono',monospace}
-    .pa-act{display:flex;gap:8px;flex-shrink:0}
-    .pa-b{background:#fff;border:1px solid #D5DCE8;border-radius:8px;padding:7px 14px;font:600 12px Inter,'DM Sans',sans-serif;color:#000F4C;cursor:pointer}
-    .pa-b.no{border-color:#E6C9C3;color:#A32D2D}.pa-b.ok{background:#0F6E56;border-color:#0F6E56;color:#fff;font-weight:700;padding:7px 20px}.pa-b[disabled]{opacity:.4;cursor:not-allowed}
-    .pa-lock{font-size:11px;color:#7A4A00;margin-top:7px}
-    .pa-past{background:none;border:1px dashed #C9D1E0;border-radius:10px;width:100%;text-align:left;padding:9px 14px;font:600 12px Inter,'DM Sans',sans-serif;color:#7A4A00;cursor:pointer;margin-bottom:10px}
-    .pa-empty{text-align:center;color:#8A94AB;font-size:13px;padding:34px;background:#fff;border:1px dashed #DDE3EE;border-radius:12px}
-    .pa-hist{background:#fff;border:1px solid #E3E8F1;border-radius:12px;overflow:hidden}.pa-ht{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#6B7691;margin:20px 2px 8px}
-    .pa-hr{display:flex;align-items:center;gap:12px;padding:7px 14px;border-top:1px solid #EEF1F6;font-size:11px;cursor:pointer}.pa-hr:first-child{border-top:none}.pa-hr:hover{background:#F6F8FB}
-    .pa-hn{font-weight:600;min-width:170px;color:#000F4C}.pa-ha{color:#6B7691;min-width:150px}.pa-hres{margin-left:auto;font-weight:700}.pa-hby{color:#8A94AB;min-width:150px;text-align:right}
-    @media(max-width:900px){.pa-grid{grid-template-columns:1fr 1fr}.pa-grid .r{text-align:left}.pa-bot{flex-direction:column;align-items:stretch}.pa-act{justify-content:flex-end}.pa-req{margin-left:0;width:100%}.pa-ha,.pa-hby{display:none}}
-  </style>`;
+  const histRow=(b)=>{ const ap=b.approval||{}; const ok=ap.status==='approved'; const r=String(ap.reason||''); const k=/over_cap/.test(r)||ap.totOver>0?'cap':/discount/.test(r)||(ap.discount||0)>0?'disc':r==='agent_portal'?'portal':'other'; const T=tOf(k); const t0=(b.trips||[])[0]||{}; const r0=routeOf(t0.routeId);
+    return `<tr class="khr" onclick="bookingV2OpenDetail('${esc(b.id)}')"><td><b class="kcode">${esc(codeOf(b))}</b></td><td><b>${esc(b.leadPax||'—')}</b></td><td>${agentCell(b)}</td><td><span class="kpd" style="background:${esc((r0&&r0.color)||'#C9D2DF')}"></span>${esc(routeNm(t0.routeId))}<small>${t0.date?dShort(t0.date):''}</small></td><td>${k==='other'?'<span class="kmut">—</span>':`<b style="color:${T.c}">${esc(T.t)}</b>`}</td><td>${ok?'<span class="kpill g">&#10003; Approved</span>':'<span class="kpill rr">&#10007; Rejected</span>'}</td><td><b>${esc(ap.approvedBy||'—')}</b><small>${stamp(ap.approvedAt)}</small></td></tr>`; };
+
+  // figures for the strip and the header chip
+  const soon=pendAll.filter(b=>{ const n=dayDiff(firstDate(b)); return n!=null && n>=0 && n<=3; }).length;
+  const gone=pendAll.filter(b=>{ const d=lastDate(b); return d && d<today; }).length;
+  const waits=pendAll.map(b=>waitMin(((typeOf[b.id]==='foc'?b.focApproval:b.approval)||{}).requestedAt)).filter(v=>v!=null);
+  const oldest=waits.length?Math.max.apply(null,waits):null;
+  const oldTxt=oldest==null?'—':oldest<60?(oldest+'<small>min</small>'):oldest<1440?(Math.round(oldest/60)+'<small>h</small>'):(Math.round(oldest/1440)+'<small>d</small>');
+  const li=(k,name,sub,c,n,badge)=>`<button class="kli${sel===k?' on':''}" onclick="bookingV2ApprSet('apType','${k}')"><u style="background:${c}"></u><div><b>${name}</b><small>${sub}</small></div><em class="${badge||''}">${n}</em></button>`;
+  const side=`<div class="klist">
+      <div class="klih"><span>PENDING APPROVAL</span><b>${pendAll.length}</b></div>
+      <div class="klib">QUEUE</div>
+      ${li('all','All waiting','Every type, by travel date','#000F4C',pendAll.length,pendAll.length?'a':'')}
+      <div class="klib b">BY TYPE</div>
+      ${TYPES.filter(T=>T.k!=='other'||cnt.other).map(T=>li(T.k,esc(T.t),esc(T.who),T.c,cnt[T.k]||0,cnt[T.k]?(T.k==='cap'?'r':'a'):'')).join('')}
+      <div class="klib">RECORDS</div>
+      ${li('hist','Recent decisions','Last 15 approved / rejected','#8A91A3',recent.length,'')}
+    </div>`;
+  const nm=(v,l,cls)=>`<div class="knm ${cls||''}"><b>${v}</b><span>${l}</span></div>`;
+  const strip=`<div class="kcard"><div class="khd">
+      ${nm(pendAll.length,'WAITING','hero')}
+      ${TYPES.filter(T=>T.k!=='other'||cnt.other).map(T=>`<div class="knm"><b style="color:${cnt[T.k]?T.c:'#C9D2DF'}">${cnt[T.k]||0}</b><span>${esc(T.t).toUpperCase()}</span></div>`).join('')}
+      <div class="knm"><b style="color:${soon?'#C7401F':'#C9D2DF'}">${soon}</b><span>TRAVEL IN 3 DAYS</span></div>
+      <div class="knm"><b style="color:${gone?'#B7791F':'#C9D2DF'}">${gone}</b><span>ALREADY TRAVELLED</span></div>
+      <div class="knm"><b>${oldTxt}</b><span>LONGEST WAIT</span></div>
+      <div class="kpg"><span>A booking is not confirmed until it is approved.</span><span class="kmut">Over capacity holds no seats while it waits.</span></div>
+    </div></div>`;
+  const TH=`<thead><tr><th>Booking · customer</th><th>Agent</th><th>Programme · travel</th><th>Pax · pickup</th><th class="r">Amount</th><th>Waiting for</th><th>Asked by</th><th></th></tr></thead>`;
   const shown=TYPES.filter(T=>sel==='all'||sel===T.k).map(section).join('');
-  return `${css}<div class="pa">
-    <div class="pa-hd"><b>${laT('รออนุมัติ')}</b><span>${laTp('{0} รายการ · ต้องอนุมัติก่อนบุคกิ้งจะ confirm', pendAll.length)}</span></div>
-    <div class="pa-tabs">${tab('all',laT('ทั้งหมด'),'')}${TYPES.filter(T=>T.k!=='other'||cnt.other).map(T=>tab(T.k,esc(T.t),T.c)).join('')}</div>
-    ${shown||`<div class="pa-empty">${laT('ไม่มีรายการรออนุมัติ')}</div>`}
-    ${recent.length?`<div class="pa-ht">${laT('ประวัติล่าสุด')}</div><div class="pa-hist">${recent.map(histRow).join('')}</div>`:''}
+  const main=sel==='hist'
+    ? `<div class="kcard"><div class="kct">Recent decisions<span>click a row to open the booking</span></div>${recent.length?`<table class="kt"><thead><tr><th>Booking</th><th>Customer</th><th>Agent</th><th>Programme</th><th>Type</th><th>Decision</th><th>By</th></tr></thead><tbody>${recent.map(histRow).join('')}</tbody></table>`:'<div class="kempty">No decisions yet</div>'}</div>`
+    : `${strip}<div class="kcard">${shown?`<table class="kt kfix">${COLS}${TH}<tbody>${shown}</tbody></table>`:'<div class="kempty">&#10003; Nothing is waiting for approval</div>'}</div>`;
+  const css=`<style>
+    .pak{font-family:Inter,system-ui,sans-serif;color:#1F2A44;font-size:13px;background:#F6F8FB;padding:14px 16px 24px;border-radius:14px}.pak *{box-sizing:border-box}.pak b{font-weight:800}.pak button{font-family:inherit;cursor:pointer}
+    .pak .ktop{display:flex;align-items:center;gap:9px;margin-bottom:14px}.pak .kdbar{flex:1 1 0;display:flex;align-items:center;gap:10px;min-width:0}
+    .pak .kdnum{font-size:32px;font-weight:800;letter-spacing:-1px;color:#000F4C;line-height:1}.pak .kdwk{display:block;font-size:15px;font-weight:800;line-height:1.05;color:#000F4C}.pak .kdmo{display:block;font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880}
+    .pak .kmid{flex:none;text-align:center}.pak .kmid span{display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#8d8880}.pak .kmid b{display:block;font-size:20px;letter-spacing:.46em;padding-left:.46em;color:#000F4C}.pak .kmid b:after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:#00BCDF;border-radius:2px}
+    .pak .kchips{flex:1 1 0;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;min-width:0}.pak .kchip{height:26px;padding:0 12px;border-radius:13px;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;background:#fff;color:#3C3B37;border:1px solid #DFE3E9;white-space:nowrap}.pak .kchip.r{background:#FBE0DD;color:#A8362B;border-color:transparent}.pak .kchip.g{background:#D8F4E8;color:#0C6B47;border-color:transparent}
+    .pak .ktwo{display:flex;gap:16px;align-items:flex-start}.pak .kdet{flex:1;min-width:0}
+    .pak .klist{flex:none;width:284px;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);padding:8px;position:sticky;top:8px}
+    .pak .klih{display:flex;justify-content:space-between;padding:2px 4px 8px;font-size:10px;font-weight:800;letter-spacing:.1em;color:#8d8880}.pak .klih b{color:#000F4C;font-size:12px;letter-spacing:0}
+    .pak .klib{background:#000F4C;color:#fff;border-radius:8px;padding:6px 11px;margin:10px 0 6px;font-size:12px;font-weight:800;letter-spacing:.12em}.pak .klib.b{background:#00BCDF;color:#000F4C}.pak .klih+.klib{margin-top:0}
+    .pak .kli{display:flex;align-items:stretch;width:100%;text-align:left;padding:0;border:1px solid #E3E8EF;background:#fff;border-radius:10px;margin-bottom:5px;overflow:hidden;transition:transform .12s}.pak .kli:hover{transform:translateX(2px);border-color:#C9D2DF}
+    .pak .kli.on{border-color:#000F4C;box-shadow:0 0 0 1px #000F4C,0 6px 16px -8px rgba(0,15,76,.45);background:#F3F6FB}.pak .kli u{width:5px;flex:none}.pak .kli div{flex:1;padding:8px 10px;min-width:0}.pak .kli b{display:block;font-size:13px;color:#000F4C}
+    .pak .kli small{display:block;font-size:11px;color:#8A91A3;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pak .kli em{font-style:normal;align-self:center;margin-right:9px;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 9px;background:#EEF1F6;color:#8A91A3;white-space:nowrap}.pak .kli em.r{background:#FBE0DD;color:#A8362B}.pak .kli em.a{background:#FDEBD3;color:#9A5B00}
+    .pak .kcard{background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);overflow:hidden;margin-bottom:14px}
+    .pak .khd{display:flex;align-items:stretch;flex-wrap:wrap}.pak .knm{padding:11px 16px;border-right:1px solid #EEF1F6;text-align:center;display:flex;flex-direction:column;justify-content:center;min-width:86px}
+    .pak .knm b{font-size:26px;color:#000F4C;line-height:1.1;font-variant-numeric:tabular-nums}.pak .knm b small{font-size:14px;font-weight:700;color:#8A91A3;margin-left:2px}.pak .knm span{font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#8A91A3;margin-top:3px;white-space:nowrap}
+    .pak .knm.hero{min-width:130px;padding:11px 24px}.pak .knm.hero b{color:#00A9CC;font-size:38px}.pak .knm.hero span{color:#000F4C}
+    .pak .kpg{flex:1 1 220px;min-width:220px;padding:11px 20px;display:flex;flex-direction:column;justify-content:center;gap:3px;font-size:12px;color:#5B6478}.pak .kmut{color:#8A91A3;font-weight:500}
+    .pak .kct{padding:13px 16px;font-size:14px;font-weight:800;color:#000F4C;border-bottom:1px solid #E3E8EF;display:flex;justify-content:space-between;align-items:center}.pak .kct span{font-size:11.5px;font-weight:600;color:#8A91A3}
+    .pak .kt{width:100%;border-collapse:collapse;margin:0}.pak .kt.kfix{table-layout:fixed}.pak .kt th{font-size:10px;font-weight:800;letter-spacing:.1em;color:#6B7285;text-transform:uppercase;text-align:left;padding:10px 12px;background:#F3F5F9;border-bottom:2px solid #000F4C;white-space:nowrap}
+    .pak .kt td{padding:9px 12px;border-bottom:1px solid #EEF1F6;vertical-align:top;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;line-height:1.3}.pak .kt tr:last-child td{border-bottom:none}
+    .pak .kt td b{color:#000F4C}.pak .kt td small{display:block;font-size:11px;color:#8A91A3;margin-top:2px;font-weight:500}.pak .kt .r{text-align:right}
+    .pak .kband td{background:#E3F1F6;font-size:12px;padding:8px 12px;border-left:4px solid #0E7C9A;color:#5B6478}.pak .kband td b{font-size:13.5px;letter-spacing:.02em}.pak .kbn{display:inline-block;background:#fff;border-radius:999px;padding:0 8px;font-weight:800;color:#000F4C;font-size:11px;margin:0 6px}.pak .kbw{font-size:11.5px}
+    .pak .kcode{font-family:'DM Mono',ui-monospace,monospace;font-size:12px;letter-spacing:-.2px;white-space:nowrap}.pak .ksrc{display:inline-block;padding:1px 8px;border-radius:999px;font-size:10px;font-weight:800;background:#EEF1F6;color:#5B6478}.pak .ksrc.on{background:#D9F4FA;color:#0E7C9A}
+    .pak .kag{display:flex;align-items:flex-start;gap:9px;min-width:0}.pak .kag i{display:block;width:5px;height:30px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,15,76,.12)}.pak .kag span{min-width:0}.pak .kag b{display:block;overflow:hidden;text-overflow:ellipsis}
+    .pak .kpd{display:inline-block;width:5px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-2px;box-shadow:inset 0 0 0 1px rgba(0,15,76,.12)}
+    .pak .kpill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:10.5px;font-weight:700;background:#EEF1F6;color:#5B6478;white-space:nowrap}.pak .kpill.g{background:#0F6E56;color:#fff}.pak .kpill.rr{background:#C7401F;color:#fff}.pak .kpill.r{background:#C7401F;color:#fff}.pak .kpill.a{background:#FDEBD3;color:#9A5B00}.pak .kpill.sr{background:#FBE0DD;color:#A8362B}.pak .kpill.sg{background:#D8F4E8;color:#0C6B47}
+    .pak .kt td.r{overflow:visible;padding-left:4px}.pak .kamt{font-size:14.5px;white-space:nowrap;color:#0C8A5B!important}.pak .kt td .kamt small{display:inline;font-size:11px;color:#0C8A5B;margin:0 1px 0 0}.pak .kt td.kwhy b small,.pak .kt td.kwhy small small{display:inline;font-size:.85em;color:inherit;margin:0}.pak .kt td.kact{padding-left:6px;padding-right:10px;overflow:visible}.pak .kt td.kact small{text-align:right}.pak .kt td:first-child{padding-right:4px}.pak .kwhy small small,.pak .kwhy b small{display:inline;font-size:.85em;color:inherit;margin:0}.pak .kwait{color:#9A5B00;font-weight:700}
+    .pak .kact{text-align:right}.pak .kact span{display:flex;gap:5px;margin-top:5px}.pak .kact span .kb{flex:1}.pak .kact .kb.ok{width:100%;padding:7px 6px;white-space:nowrap}.pak .kb{background:#fff;border:1px solid #CBD5E1;border-radius:8px;padding:5px 4px;font-size:11px;font-weight:700;color:#000F4C;white-space:nowrap}.pak .kcus{display:block;margin-top:4px}.pak .kell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pak .kb.no{color:#A8362B;border-color:#F0C9C3}.pak .kb.ok{background:#0F6E56;border-color:#0F6E56;color:#fff}.pak .kb[disabled]{opacity:.35;cursor:not-allowed}
+    .pak .kpast td{padding:0;background:#FFFBF3}.pak .kpast button{width:100%;text-align:left;background:none;border:none;padding:9px 14px;font-size:12px;font-weight:700;color:#9A5B00}
+    .pak .khr{cursor:pointer}.pak .khr:hover td{background:#F8FAFC}.pak .khr td{vertical-align:middle}.pak .kempty{padding:38px 16px;text-align:center;color:#8A91A3;font-size:13px}
+    @media (max-width:1250px){.pak .ktwo{display:block}.pak .klist{position:static;width:auto;margin-bottom:12px}.pak .kcard{overflow-x:auto}.pak .kt.kfix{min-width:1000px}.pak .ktop{flex-wrap:wrap}}
+  </style>`;
+  const chipR=(sel!=='hist' && soon)?`<span class="kchip r">&#9888; Travel within 3 days<b>${soon}</b></span>`:'';
+  const mine=TYPES.filter(T=>T.k!=='other'&&bookingV2ApprMay(T.k)).length, chipM=`<span class="kchip${mine?' g':''}">${mine>=4?'You may approve every type':mine?('You may approve '+mine+' of 4 types'):'View only'}</span>`;
+  return `${css}<div class="pak">
+    <div class="ktop">
+      <div class="kdbar"><span class="kdnum">${pendAll.length}</span><span><span class="kdwk">waiting</span><span class="kdmo">${cnt.foc||0} FOC · ${(pendAll.length-(cnt.foc||0))} BOOKING</span></span></div>
+      <div class="kmid"><span>LOVE ANDAMAN</span><b>PENDING APPROVAL</b></div>
+      <div class="kchips">${chipR}${chipM}</div>
+    </div>
+    <div class="ktwo">${side}<div class="kdet">${main}</div></div>
   </div>`;
 }
