@@ -65911,7 +65911,7 @@ function poShipBoatOpen(bid){
     +'<span>รายการ</span><span style="text-align:center">บนเรือ</span><span>นับได้</span><span>ส่วนที่ขาด</span><span>เติมจากคลัง</span><span>ถอดคืน</span></div>';
   var rowOn=function(it){ var q=on[it.id], b=poBal(it.id);
     return '<div class="psrow" data-id="'+poE(it.id)+'" style="display:grid;grid-template-columns:1fr 54px 74px 162px 86px 70px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #F1F5F9">'
-      +'<b style="font-size:12.5px;color:#0F172A">'+poE(it.label)+'</b>'
+      +'<b style="font-size:12.5px;color:#0F172A;padding-left:14px">'+poE(it.label)+'</b>'
       +'<span style="text-align:center;font:800 13px inherit;color:#0E7490;font-family:inherit">'+q+'</span>'
       +inp('psc_'+it.id,'นับ',62,'oninput="poShipBoatDiff(\''+poE(bid)+'\',\''+poE(it.id)+'\')"')
       +'<span style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"><span id="psd_'+it.id+'" style="font:700 11.5px inherit;font-family:inherit;min-width:42px;white-space:nowrap"></span>'
@@ -65926,15 +65926,30 @@ function poShipBoatOpen(bid){
           +inp('psb_'+it.id,'−',50)))
       +'</div>'; };
   var rowAdd=function(it){ var b=poBal(it.id);
-    return '<div class="psrow" data-id="'+poE(it.id)+'" style="display:grid;grid-template-columns:1fr 86px;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #F8FAFC">'
-      +'<span style="font-size:12px;color:#334155">'+poE(it.label)+'</span>'
-      +'<span>'+inp('psa_'+it.id,'+',50)+' <i style="font-style:normal;font-size:10px;color:#94A3B8">คลัง '+Math.max(0,b.ready)+'</i></span></div>'; };
+    return '<div class="psrow" data-id="'+poE(it.id)+'" style="display:grid;grid-template-columns:1fr 118px;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #F8FAFC">'
+      +'<span style="font-size:12px;color:#334155;padding-left:14px">'+poE(it.label)+'</span>'
+      +'<span style="white-space:nowrap">'+inp('psa_'+it.id,'+',50)+' <i style="font-style:normal;font-size:10px;color:#94A3B8">คลัง '+Math.max(0,b.ready)+'</i></span></div>'; };
+  /* §poKitGroupPop (2026-12-12) · เจ้าของ: "Popup ที่เด้งขึ้น ได้ปรับยัง" · จัดกลุ่มตามประเภทเหมือนการ์ดบนหน้า (§poKitGroup)
+     หัวกลุ่ม = จุดสี + ชื่อประเภท (+ ยอดบนเรือ) · แถวและช่องกรอกเดิมทุกอย่าง จึงบันทึกเหมือนเดิม */
+  var grp=function(list,row,sum){
+    var G={}, ord=[];
+    list.forEach(function(it){ var k=it.kind||'?'; if(!G[k]){ G[k]={q:0,rows:[]}; ord.push(k); } G[k].q+=(+on[it.id]||0); G[k].rows.push(it); });
+    ord.sort(function(a,b){ var ia=PO_KORDER.indexOf(a), ib=PO_KORDER.indexOf(b); return (ia<0?999:ia)-(ib<0?999:ib); });
+    return ord.map(function(k){
+      var g=G[k], K=PO_KIND[k]||{t:'อื่นๆ',c:'#94A3B8',u:''};
+      if(sum) g.rows.sort(function(a,b){ return (+on[b.id]||0)-(+on[a.id]||0) || String(a.label||'').localeCompare(String(b.label||''),'th'); });
+      return '<div class="po-kitg" style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#F3F6FA;border-radius:8px;padding:5px 9px;margin-top:8px;font-size:11.5px;font-weight:800;color:#0F172A">'
+        +'<span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+K.c+';margin-right:6px"></i>'+poE(K.t||k)+'</span>'
+        +(sum?('<span style="font-variant-numeric:tabular-nums">บนเรือ '+g.q+' <span style="font-weight:500;color:#94A3B8">'+poE(K.u||'')+'</span></span>'):'')
+        +'</div>'+g.rows.map(row).join('');
+    }).join('');
+  };
   var body='<div style="font-size:12px;color:#7C8091;margin-bottom:10px">'
       +'<b>นับได้</b> · ตรวจของบนเรือ ถ้าขาดต้องเลือกว่าขาดเพราะอะไร (หักจากกองประจำเรือ) · '
       +'<b>เติมจากคลัง</b> · หักจากคลังพร้อมใช้ · <b>ถอดคืน</b> · กลับเข้าคลัง · ช่องที่เว้นว่างไม่บันทึก</div>'
     +'<div style="max-height:50vh;overflow:auto;padding-right:4px">'
-    +(has.length?(head+has.map(rowOn).join('')):'<div style="font-size:12px;color:#94A3B8;margin-bottom:6px">ลำนี้ยังไม่มีของประจำเรือ</div>')
-    +(rest.length?('<div style="font-size:11px;font-weight:800;color:#475569;margin:12px 0 4px">ยกรายการอื่นจากคลังขึ้นเรือ</div>'+rest.map(rowAdd).join('')):'')
+    +(has.length?(head+grp(has,rowOn,1)):'<div style="font-size:12px;color:#94A3B8;margin-bottom:6px">ลำนี้ยังไม่มีของประจำเรือ</div>')
+    +(rest.length?('<div style="font-size:11px;font-weight:800;color:#475569;margin:12px 0 4px">ยกรายการอื่นจากคลังขึ้นเรือ</div>'+grp(rest,rowAdd,0)):'')
     +'</div>'
     +'<div style="font-size:11px;font-weight:700;color:#475569;margin:12px 0 4px">รายละเอียด · ต้องใส่ถ้ามีของขาด</div>'
     +'<input id="psn" placeholder="เช่น ตรวจเรือเช้านี้ หน้ากากแตก 2 ท่อหาย 1 ไม่ทราบสาเหตุ" style="border:1px solid #D8D4CA;border-radius:8px;padding:7px 10px;font:500 12.5px inherit;width:100%;box-sizing:border-box;font-family:inherit">'
