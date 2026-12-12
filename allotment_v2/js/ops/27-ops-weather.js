@@ -873,6 +873,7 @@
      gone to a partner). Moving the booking back to the closed trip never re-opens its follow-up, so Send to partner skipped it.
      When a booking resolved as Rescheduled / Moved is back on the closed trip, its result cell gets "↶ ย้อนผล":
      POST /v1/weather-closures/{id}/bookings/{bid}/undo-resolve puts the follow-up back to awaiting / notified, then Choose result works again. */
+  var undoOpen = {};   /* bookings whose Edit was pressed (this page only) */
   function backOnTrip(bk, wr){
     var ev = String((wr && wr.event) || '').split('|');
     return !!(bk && bk.status !== 'cancelled' && (bk.trips || []).some(function(t){ return t && t.routeId === ev[0] && t.date === ev[1]; }));
@@ -881,10 +882,22 @@
     var html = orig(bkId);
     var bk = findBkById(bkId), wr = bk && bk.weatherResolve;
     if(!wr || wr.status !== 'resolved' || (wr.outcome !== 'reschedule' && wr.outcome !== 'move') || !bk.opsId || !backOnTrip(bk, wr)) return html;
+    /* §wxUndoEdit (2026-12-12) · owner: "ต้องกด Edit ก่อน ถึงจะเห็น ย้อนกลับ" · the undo button hides behind a small Edit link. */
+    if(!undoOpen[bkId]){
+      if(typeof window.laCanEditArea === 'function' && !window.laCanEditArea('operations')) return html;
+      return '<div style="display:flex;flex-direction:column;gap:2px;align-items:flex-start">' + html
+        + '<button onclick="event.stopPropagation();laOpsWxUndoEdit(\'' + esc(bkId) + '\', true)" title="แก้ผล (ย้อนผลเพื่อเลือกใหม่)"'
+        + ' style="background:none;border:0;padding:0;font-family:inherit;font-size:9.5px;color:#8A8F9C;text-decoration:underline;cursor:pointer">&#9998; Edit</button></div>';
+    }
     return '<div style="display:flex;flex-direction:column;gap:3px;align-items:flex-start">' + html
       + '<button onclick="event.stopPropagation();laOpsWxUndoResolve(\'' + esc(bkId) + '\')" title="บุคกิ้งกลับมาอยู่ทริปนี้แล้ว · ย้อนผลเพื่อเลือกผลใหม่ (เช่น ส่ง Partner)"'
-      + ' style="font-size:9.5px;font-weight:700;color:#A32D2D;background:#FDECEA;border:1px solid #F5C9C4;border-radius:5px;padding:2px 7px;cursor:pointer;font-family:inherit;white-space:nowrap">&#8630; ย้อนผล</button></div>';
+      + ' style="font-size:9.5px;font-weight:700;color:#A32D2D;background:#FDECEA;border:1px solid #F5C9C4;border-radius:5px;padding:2px 7px;cursor:pointer;font-family:inherit;white-space:nowrap">&#8630; ย้อนผล</button>'
+      + '<button onclick="event.stopPropagation();laOpsWxUndoEdit(\'' + esc(bkId) + '\', false)" style="background:none;border:0;padding:0;font-family:inherit;font-size:9.5px;color:#8A8F9C;text-decoration:underline;cursor:pointer">ยกเลิก</button></div>';
   });
+  window.laOpsWxUndoEdit = function(bkId, on){
+    if(on){ if(!guardEdit()) return; undoOpen[bkId] = 1; } else delete undoOpen[bkId];
+    redrawBooking();
+  };
   window.laOpsWxUndoResolve = function(bkId){
     if(!guardEdit()) return null;
     var b = findBkById(bkId), wr = b && b.weatherResolve; if(!wr || !b.opsId) return null;
@@ -894,6 +907,7 @@
     return closureIdFor(ev[0], ev[1]).then(function(cid){
       if(!cid) throw noId('This trip\'s closure');
       return O.queue(function(){ return O.post('/v1/weather-closures/' + enc(cid) + '/bookings/' + enc(b.opsId) + '/undo-resolve', {}); }).then(function(d){
+        delete undoOpen[bkId];
         upsertLocal(d); syncFollowUps(d); details[cid] = d;
         reloadLocal(b); O.wrote('weather'); redrawBooking();
         return d;
