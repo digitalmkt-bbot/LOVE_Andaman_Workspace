@@ -328,13 +328,19 @@
         + '<div style="font-size:10px;color:' + FAINT + ';padding-top:4px">' + (r.jc ? r.q + '%' : ch ? 'Charter' : '—') + '</div><div style="font-size:9.5px;font-weight:bold;color:' + NAVY + ';line-height:1.3">' + (ch ? ch.pax + ' charter' : '&nbsp;') + '</div></td>'; };
     var groups = []; R.forEach(function(r){ if(groups.indexOf(r.pier) < 0) groups.push(r.pier); });
     groups.sort(function(a, c){ var o = ['tublamu', 'panwa', 'ranong']; return (o.indexOf(a) < 0 ? 9 : o.indexOf(a)) - (o.indexOf(c) < 0 ? 9 : o.indexOf(c)); });
-    var group = function(p){ var list = R.filter(function(r){ return r.pier === p; }).sort(function(a, c){ return a.so - c.so; });
-      var jp = list.reduce(function(s, r){ return s + r.jp; }, 0), jc = list.reduce(function(s, r){ return s + r.jc; }, 0), cx = list.reduce(function(s, r){ return s + (r.ch ? r.ch.pax : 0); }, 0), w = Math.floor(100 / list.length), c = PCI[p] || ['#EEF1F6', MUT];
-      return '<div style="' + FF + 'font-size:11.5px;color:' + MUT + ';padding:0 0 8px"><span style="background:' + c[0] + ';color:' + c[1] + ';font-size:10px;font-weight:bold;letter-spacing:.08em;padding:3px 10px;border-radius:10px">' + esc(PIER[p] || p || '—') + '</span><div style="padding-top:7px">' + list.length + ' programme' + (list.length > 1 ? 's' : '') + ' · <b style="color:' + NAVY + '">' + jp + '</b>' + (jc ? ' / ' + jc + ' seats · ' + Math.round(jp / jc * 100) + '%' : ' pax') + (cx ? ' · charter <b style="color:' + NAVY + '">' + cx + '</b> pax' : '') + '</div></div>'
-        + T('<tr>' + list.map(capsule).join('') + '</tr><tr>' + list.map(function(r){ return '<td width="' + w + '%" align="center" valign="top" style="' + FF + 'font-size:10px;font-weight:bold;color:' + NAVY + ';line-height:1.3;padding:6px 2px 0;border-top:1px solid #C9D2DF"><div style="width:16px;height:3px;background:' + r.color + ';margin:0 auto 4px;' + Z + '">&nbsp;</div>' + esc(r.name) + '</td>'; }).join('') + '</tr>'); };
-    var rtot = R.length || 1;
-    var routes = R.length ? T('<tr>' + groups.map(function(p, i){ var k = R.filter(function(r){ return r.pier === p; }).length;
-        return '<td width="' + Math.max(16, Math.round(k / rtot * 100)) + '%" valign="bottom" style="padding:0 ' + (i < groups.length - 1 ? 10 : 0) + 'px 0 ' + (i ? 10 : 0) + 'px;' + (i ? 'border-left:1px dashed #C9D2DF' : '') + '">' + group(p) + '</td>'; }).join('') + '</tr>')
+    /* §drDeckMail2 · one table for every pier: captions, capsules and names share three rows, so the base lines stay level in Gmail */
+    var G = groups.map(function(p){ var list = R.filter(function(r){ return r.pier === p; }).sort(function(a, c){ return a.so - c.so; });
+      return { p: p, list: list, jp: list.reduce(function(s, r){ return s + r.jp; }, 0), jc: list.reduce(function(s, r){ return s + r.jc; }, 0), cx: list.reduce(function(s, r){ return s + (r.ch ? r.ch.pax : 0); }, 0) }; });
+    var rtot = R.length || 1, wsum = 0;
+    G.forEach(function(g){ g.w = Math.max(18, Math.round(g.list.length / rtot * 100)); wsum += g.w; });
+    G.forEach(function(g){ g.w = Math.round(g.w / wsum * 100); });
+    var gtd = function(g, i, va, inner){ return '<td width="' + g.w + '%" valign="' + va + '" style="padding:0 ' + (i < G.length - 1 ? 10 : 0) + 'px 0 ' + (i ? 10 : 0) + 'px;' + (i ? 'border-left:1px dashed #C9D2DF' : '') + '">' + inner + '</td>'; };
+    var routes = R.length ? T(
+        '<tr>' + G.map(function(g, i){ var c = PCI[g.p] || ['#EEF1F6', MUT];
+          return gtd(g, i, 'top', '<div style="' + FF + 'font-size:11.5px;color:' + MUT + ';padding:0 0 10px"><span style="background:' + c[0] + ';color:' + c[1] + ';font-size:10px;font-weight:bold;letter-spacing:.08em;padding:3px 10px;border-radius:10px;white-space:nowrap">' + esc(PIER[g.p] || g.p || '—') + '</span><div style="padding-top:7px">' + g.list.length + ' programme' + (g.list.length > 1 ? 's' : '') + ' · <b style="color:' + NAVY + '">' + g.jp + '</b>' + (g.jc ? ' / ' + g.jc + ' seats · ' + Math.round(g.jp / g.jc * 100) + '%' : ' pax') + (g.cx ? ' · charter <b style="color:' + NAVY + '">' + g.cx + '</b> pax' : '') + '</div></div>'); }).join('') + '</tr>'
+      + '<tr>' + G.map(function(g, i){ return gtd(g, i, 'bottom', T('<tr>' + g.list.map(function(r){ return capsule(r).replace('<td align=', '<td width="' + Math.floor(100 / g.list.length) + '%" align='); }).join('') + '</tr>')); }).join('') + '</tr>'
+      + '<tr>' + G.map(function(g, i){ var w = Math.floor(100 / g.list.length);
+          return gtd(g, i, 'top', T('<tr>' + g.list.map(function(r){ return '<td width="' + w + '%" align="center" valign="top" style="' + FF + 'font-size:10px;font-weight:bold;color:' + NAVY + ';line-height:1.3;padding:6px 2px 0;border-top:1px solid #C9D2DF"><div style="width:16px;height:3px;background:' + r.color + ';margin:0 auto 4px;' + Z + '">&nbsp;</div>' + esc(r.name) + '</td>'; }).join('') + '</tr>')); }).join('') + '</tr>')
       : '<div style="' + FF + 'font-size:12px;color:' + FAINT + ';padding:10px 0">No programmes on this day</div>';
     var hasCh = R.some(function(r){ return r.ch && r.ch.n; });
     /* market proportion bar */
@@ -355,12 +361,11 @@
       : '<div style="' + FF + 'font-size:12px;color:' + FAINT + ';padding:10px 18px">No agents on this day</div>';
     var cardHd = function(t, r){ return '<tr><td style="' + FF + 'font-size:14px;font-weight:bold;color:' + NAVY + ';padding:14px 18px 10px">' + t + '</td><td align="right" style="' + FF + 'font-size:10.5px;color:' + FAINT + ';padding:14px 18px 10px">' + (r || '') + '</td></tr>'; };
     var cardT = function(inner){ return '<tr><td style="padding:0 0 12px">' + T(inner, ' bgcolor="#ffffff" style="border:1px solid ' + LINE + ';border-radius:10px"') + '</td></tr>'; };
-    var nt = String(note == null ? '' : note).trim();
+    /* owner 2026-12-12: no intro note box in the mail body (the dialog's note still goes into the plain-text version) */
     return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:' + SNOW + '">'
       + '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="' + SNOW + '"><tr><td align="center" style="padding:16px 8px"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:700px">'
       + '<tr><td style="padding:0 0 12px">' + T('<tr><td valign="middle" style="' + FF + '"><span style="font-size:30px;font-weight:bold;color:' + NAVY + ';vertical-align:middle">' + d.getDate() + '</span> <span style="display:inline-block;vertical-align:middle;padding-left:6px"><span style="display:block;font-size:14px;font-weight:bold;color:' + INK + ';line-height:1.1">' + wk + '</span><span style="display:block;font-size:9px;font-weight:bold;letter-spacing:.13em;color:' + FAINT + '">' + mo + '</span></span></td>'
         + '<td align="right" valign="middle" style="' + FF + '"><div style="font-size:9px;font-weight:bold;letter-spacing:.34em;color:' + FAINT + '">LOVE ANDAMAN</div><div style="font-size:18px;font-weight:bold;letter-spacing:.3em;color:' + NAVY + ';padding-top:2px">DAILY REPORT</div><div style="width:70px;height:2px;background:' + CYAN + ';' + Z + ';margin-top:5px;margin-left:auto">&nbsp;</div></td></tr>') + '</td></tr>'
-      + (nt ? cardT('<tr><td style="' + FF + 'font-size:13px;color:' + INK + ';line-height:1.6;padding:12px 18px;border-left:3px solid ' + CYAN + '">' + esc(nt).replace(/\n/g, '<br>') + '</td></tr>') : '')
       + cardT('<tr><td colspan="2"' + (seats ? ' style="border-bottom:1px solid ' + LINE + '"' : '') + '>' + strip + '</td></tr>' + (seats ? '<tr><td colspan="2">' + seats + '</td></tr>' : ''))
       + cardT(cardHd('Passengers by route', 'Capsule height = seats · filled = passengers' + (hasCh ? ' · dashed = charter boat' : '')) + '<tr><td colspan="2" style="padding:2px 18px 16px">' + routes + '</td></tr>')
       + cardT(cardHd('Market', mk.length + ' groups · ' + tot + ' pax') + '<tr><td colspan="2" style="padding:0 18px 12px">' + market + '</td></tr>')
