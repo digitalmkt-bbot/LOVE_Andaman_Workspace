@@ -104,7 +104,6 @@ function bookingV2RenderApprovals(){
     const k=typeOf[b.id], ap=(k==='foc'?b.focApproval:b.approval)||{};
     const px=paxOf(b), may=bookingV2ApprMay(k), id=esc(b.id), online=(k==='portal'||/^b2c_/.test(String(b.id||'')));
     const trips=(b.trips||[]).filter(t=>t&&t.date), t0=trips[0]||{}, r0=routeOf(t0.routeId);
-    const okFn=k==='foc'?'bookingV2FocApprove':'bookingV2ApproveBooking', noFn=k==='foc'?'bookingV2FocReject':'bookingV2RejectBooking';
     const lock=may?'':' disabled title="You may not approve this type"';
     return `<tr class="ku-${urg(t0.date)}">
       <td><b class="kcode">${esc(codeOf(b))}</b><small>${online?'<span class="ksrc on">Online</span>':'<span class="ksrc">Staff keyed</span>'}</small><b class="kcus">${esc(b.leadPax||'—')}</b><small>${esc(b.leadPhone||'')}</small></td>
@@ -114,7 +113,7 @@ function bookingV2RenderApprovals(){
       <td class="r"><b class="kamt">${money(b.total)}</b><small>${payPill(b)}</small></td>
       <td class="kwhy">${why(b,k)}</td>
       <td title="${esc(ap.requestedBy||'')}"><b class="kell">${esc(ap.requestedBy||'—')}</b><small>${ap.requestedAt?(stamp(ap.requestedAt)+' · <span class="kwait">'+ago(ap.requestedAt)+'</span>'):''}</small></td>
-      <td class="kact"><button class="kb ok"${lock} onclick="${okFn}('${id}')">&#10003; Approve</button><span><button class="kb" onclick="bookingV2OpenDetail('${id}')">View</button><button class="kb no"${lock} onclick="${noFn}('${id}')">Reject</button></span>${may?'':'<small>&#128274; view only</small>'}</td>
+      <td class="kact"><button class="kb ok"${lock} onclick="bookingV2ApprAsk('${id}','approve')">&#10003; Approve</button><span><button class="kb" onclick="bookingV2OpenDetail('${id}')">View</button><button class="kb no"${lock} onclick="bookingV2ApprAsk('${id}','reject')">Reject</button></span>${may?'':'<small>&#128274; view only</small>'}</td>
     </tr>`;
   };
   const COLS=`<colgroup><col style="width:17%"><col style="width:24%"><col style="width:10.5%"><col style="width:9%"><col style="width:8.5%"><col style="width:11%"><col style="width:8%"><col style="width:12%"></colgroup>`;

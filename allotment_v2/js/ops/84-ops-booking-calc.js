@@ -99,6 +99,7 @@
       var self = this, args = arguments;
       var bk = (typeof SB_BOOKINGS !== 'undefined') ? SB_BOOKINGS.find(function(x){ return x && x.id === id; }) : null;
       if(!on() || !bk || !bk.opsId) return legacyApprove.apply(self, args);
+      if(args[1] && args[1].ok) return legacyApprove.apply(self, args);   // §apprAsk · the sheet already showed the seats: no wait for a second read
       return O.get('/v1/bookings/' + enc(bk.opsId) + '/approval-impact').then(function(r){
         impacts[id] = ((r && r.impact) || []).map(function(x){
           return { name: x.route_name || x.route_id, date: x.service_date, need: x.need, sellable: x.sellable, overCap: x.over_cap, overLic: x.over_licence };
