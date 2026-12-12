@@ -1545,7 +1545,12 @@
      ⚠ เพิ่มคีย์ใหม่ต้องเพิ่ม PERM_KEYS.add('<key>') ใน server.js ด้วย ไม่งั้น cleanPerms ตัดทิ้งตอนบันทึก */
   var LA_ACTS=[
     {v:'act-capunlock', t:'ปลด cap เรือเฉพาะวัน (ฉุกเฉิน)', d:'เพิ่มที่นั่งของเรือลำหนึ่งเฉพาะวันนั้น เมื่อเรือเต็มแล้วยังมีคนที่รับจองไปแล้วค้างอยู่ · ไม่เกินที่นั่งจดทะเบียน'},
-    {v:'act-approve', t:'อนุมัติ booking / FOC', d:'อนุมัติ booking ที่เกิน allotment หรือผู้โดยสาร FOC ตามสิทธิ์ที่ server ตรวจสอบ'},
+    /* §apprSplit (2026-12-12) · owner chose "แยก 4 สิทธิ์": the single act-approve is four rights, one per thing a booking waits for.
+       The server checks each (users.ts assertMayDecide); migration 765 gave every act-approve holder all four. An old act-approve still held by a login means all four and is kept on save (laActKeys). */
+    {v:'act-approve-portal', t:'อนุมัติ · Agent จองเอง (Online)', d:'อนุมัติหรือไม่อนุมัติบุคกิ้งที่ Agent กดจองเข้ามาเองจากหน้าจองออนไลน์ · ตรวจรายละเอียดแล้วยืนยันรับจอง'},
+    {v:'act-approve-cap', t:'อนุมัติ · เกิน Capacity', d:'อนุมัติหรือไม่อนุมัติบุคกิ้งที่เกินโควต้าบริษัท (ไม่เกินที่นั่งจดทะเบียนของเรือ)'},
+    {v:'act-approve-disc', t:'อนุมัติ · ส่วนลด', d:'อนุมัติหรือไม่อนุมัติส่วนลดของบุคกิ้งทุก Agent · เซลล์ที่ดูแล Agent นั้นอนุมัติส่วนลดของ Agent ตัวเองได้อยู่แล้วโดยไม่ต้องติ๊ก'},
+    {v:'act-approve-foc', t:'อนุมัติ · FOC', d:'อนุมัติหรือไม่อนุมัติผู้โดยสารฟรี (FOC)'},
     /* §pckMove (2026-10-10) · ย้ายลำฉุกเฉินจากหน้า Pier Check-in · admin เลือกคนที่ทำได้ */
     {v:'act-pckmove', t:'ย้ายลำหน้าท่า (Pier Check-in)', d:'ย้ายบุคกิ้งไปอีกลำที่วิ่งโปรแกรมเดียวกันวันนั้น จากหน้าเช็คอินหน้าท่า · ต้องเลือกเหตุผล · ลงประวัติใบจอง · ไม่เกินที่นั่งของลำปลายทาง'},
     /* §tripCxl (2026-10-19) · ยกเลิกรอบ (อากาศ / ไม่ถึงคุ้มทุน / เรือ) จาก Boat Operation · ถอนการยกเลิกได้ด้วย */

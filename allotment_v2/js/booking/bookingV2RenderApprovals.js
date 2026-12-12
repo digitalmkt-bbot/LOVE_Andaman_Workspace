@@ -16,9 +16,11 @@ function bookingV2ApprType(b){
   return (r==='closed_day'||r==='b2c_hold') ? 'other' : 'cap';
 }
 function bookingV2ApprMay(type){
-  var canAct=(typeof laCanAct==='function') ? laCanAct('act-approve') : true;
-  if(type==='cap'||type==='foc'||type==='other') return canAct;
-  return true;   // discount: the agent's salesperson too · agent_portal: anyone who may edit bookings (the server checks)
+  /* §apprSplit (2026-12-12) · one right per type; the old act-approve means all four. Discount: the agent's own salesperson may too, so that button is never greyed here. */
+  var KEY={portal:'act-approve-portal', cap:'act-approve-cap', other:'act-approve-cap', foc:'act-approve-foc', disc:'act-approve-disc'}[type]||'act-approve-cap';
+  if(typeof laCanAct!=='function') return true;
+  if(laCanAct(KEY) || laCanAct('act-approve')) return true;
+  return type==='disc';
 }
 function bookingV2ApprSet(k,v){ _bkV2[k]=v; bookingV2Render(); }
 function bookingV2RenderApprovals(){
@@ -193,7 +195,7 @@ function bookingV2RenderApprovals(){
     @media (max-width:1250px){.pak .ktwo{display:block}.pak .klist{position:static;width:auto;margin-bottom:12px}.pak .kcard{overflow-x:auto}.pak .kt.kfix{min-width:1000px}.pak .ktop{flex-wrap:wrap}}
   </style>`;
   const chipR=(sel!=='hist' && soon)?`<span class="kchip r">&#9888; Urgent &middot; travel within 3 days<b>${soon}</b></span>`:'';
-  const mine=TYPES.filter(T=>T.k!=='other'&&bookingV2ApprMay(T.k)).length, chipM=`<span class="kchip${mine?' g':''}">${mine>=4?'You may approve every type':mine?('You may approve '+mine+' of 4 types'):'View only'}</span>`;
+  const mine=TYPES.filter(T=>T.k!=='other'&&(typeof laCanAct!=='function'||laCanAct('act-approve')||laCanAct({portal:'act-approve-portal',cap:'act-approve-cap',disc:'act-approve-disc',foc:'act-approve-foc'}[T.k]))).length, chipM=`<span class="kchip${mine?' g':''}">${mine>=4?'You may approve every type':mine?('You may approve '+mine+' of 4 types'):'View only'}</span>`;
   return `${css}<div class="pak">
     <div class="ktop">
       <div class="kdbar"><span class="kdnum">${pendAll.length}</span><span><span class="kdwk">waiting</span><span class="kdmo">${cnt.foc||0} FOC · ${(pendAll.length-(cnt.foc||0))} BOOKING</span></span></div>
