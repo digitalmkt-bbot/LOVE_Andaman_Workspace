@@ -822,10 +822,17 @@
     if(deckDay[date]){ try{ return window.drDeck.mail(date, deckDay[date].M, deckDay[date].x, mailCfg().note); }catch(e){ O.fail('Daily Report e-mail did not build', e); return null; } }
     if(!deckFlight[date]){ deckFlight[date] = true;
       load(date, 'ov').then(function(x){ delete deckFlight[date]; deckDay[date] = { M: model(date, x), x: x };
-        if(window._drMailOpen && typeof window.drMailPaint === 'function') window.drMailPaint(); }, function(){ delete deckFlight[date]; }); }
+        if(window._drMailOpen && typeof window.drMailPaint === 'function') window.drMailPaint(); }, function(){ delete deckFlight[date]; deckBad[date] = true; if(window._drMailOpen && typeof window.drMailPaint === 'function') window.drMailPaint(); }); }
     return null;
   }
-  wrap('drMailHTML', function(orig, D){ if(!enabled()) return orig.call(this, D); var date = mailDate(D), srv = mailFor(date).html; return (srv && mailReady(date) && deckMail(date)) || srv; });
+  /* §drDeckMail3 · owner "ตอนโหลด จะโหลดหน้าเก่ามาก่อน": the server's old layout is never shown on the way; a short wait line stands in until the
+     day's figures are in. The server's html comes back only when the new body cannot be built. */
+  var deckBad = {};
+  wrap('drMailHTML', function(orig, D){ if(!enabled()) return orig.call(this, D); var date = mailDate(D), srv = mailFor(date).html;
+    if(!window.drDeck || typeof window.drDeck.mail !== 'function' || deckBad[date]) return srv;
+    var dm = deckMail(date); if(dm) return dm;
+    if(deckDay[date]){ deckBad[date] = true; return srv; }
+    return '<p style="font:13px sans-serif;color:#6b7280;padding:16px">Preparing the e-mail…</p>'; });
   wrap('drMailText', function(orig, D){ return enabled() ? mailFor(mailDate(D)).text : orig.call(this, D); });
   ['drMailCopy', 'drMailEml', 'drMailto'].forEach(function(name){
     wrap(name, function(orig){
@@ -844,7 +851,7 @@
     window._drMailOpen = true;
     if(typeof window.drMailPaint === 'function') window.drMailPaint();
   });
-  O.onWrite(function(){ mailCache = {}; mailLast = {}; mailBad = {}; deckDay = {}; });
+  O.onWrite(function(){ mailCache = {}; mailLast = {}; mailBad = {}; deckDay = {}; deckBad = {}; });
 
   O.onWrite(function(){ cache = {}; });
   window.laOps.dailyReport = { model: model, html: html, load: load, rowsOf: rowsOf, boatsOf: boatsOf, vansOf: vansOf, clear: function(){ cache = {}; } };
