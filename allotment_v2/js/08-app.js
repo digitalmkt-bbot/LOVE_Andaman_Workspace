@@ -64664,6 +64664,10 @@ function poIsRowState(r, KS){
 }
 
 /* ── คิดยอดสด · แถวรวม / ป้ายสถานะ / แถบไซส์ / การ์ดเงิน ── */
+function poIsSzOpen(k, el){   /* §poSzEasy · เปิดประเภทที่พับไว้ */
+  if(!_poIs || !el || !el.classList.contains('fold')) return;
+  (_poIs.szOpen=_poIs.szOpen||{})[k]=1; el.classList.remove('fold');
+}
 function poIsCalc(){
   if(!_poIs) return;
   poIsRead();
@@ -64705,6 +64709,9 @@ function poIsCalc(){
       rb.className='poi-zs '+(okr?'ok':'no');
       rb.textContent=okr?('คืน '+zr+' ✓'):('คืน '+zr+' / '+tR[k]+' · '+(zr<tR[k]?('ขาด '+(tR[k]-zr)):('เกิน '+(zr-tR[k]))));
     }
+    /* §poSzEasy (2026-12-12) · เจ้าของ: "ต้องปรับให้ใช้งานได้ง่ายกว่านี้ อันนี้มันอัดเกินไป" · ประเภทที่ใบนี้ยังไม่มียอดเลยพับไว้เป็นบรรทัดเดียว (กดเปิดได้) เหลือที่ให้ช่องของประเภทที่ใช้จริง */
+    var zrow=document.getElementById('poizrow_'+k);
+    if(zrow) zrow.classList.toggle('fold', !tI[k] && !tR[k] && !z && !zr && !((_poIs.szOpen||{})[k]));
     /* §poRetSplit · ของที่ยังอยู่กับเรือ รายชิ้น · เห็นตั้งแต่ตรงนี้ ไม่ต้องรอหน้าปิดยอด */
     (_poIs.items[k]||[]).forEach(function(it){
       var u=document.getElementById('poizl_'+it.id); if(!u) return;
@@ -64821,32 +64828,34 @@ function poIsCss(){
   +'#po-modal .po-mfull .poi tr.tot td{position:sticky;bottom:0;z-index:1}'
   +'#po-modal .po-mfull .poi .ew{margin-top:0;padding:5px 12px}'
   +'#po-modal .po-mfull .poi .sz{margin-top:0}'
-  +'#po-modal .po-mfull .poi .szr{padding:5px 10px;gap:6px}'
-  +'#po-modal .po-mfull .poi .szi2{padding:4px 7px 5px;gap:2px}'
   +'#po-modal .po-mfull .poi .mny{margin-top:0}'
   +'@media (min-width:1500px){'
-    +'#po-modal .po-mfull .poi #poi-wrap{grid-template-columns:minmax(0,1fr) clamp(380px,24vw,420px);grid-template-rows:auto minmax(0,1fr) auto auto auto;overflow:hidden}'
+    +'#po-modal .po-mfull .poi #poi-wrap{grid-template-columns:minmax(0,1fr) clamp(400px,26vw,460px);grid-template-rows:auto minmax(0,1fr) auto auto auto;overflow:hidden}'
     +'#po-modal .po-mfull .poi #poi-wrap>.hint{grid-column:1 / -1}'
     +'#po-modal .po-mfull .poi #poi-wrap>.tw{grid-column:1;grid-row:2}'
     +'#po-modal .po-mfull .poi #poi-wrap>.ew{grid-column:1;grid-row:3}'
     +'#po-modal .po-mfull .poi #poi-wrap>.mny{grid-column:1;grid-row:4}'
     +'#po-modal .po-mfull .poi #poi-wrap>.sz{grid-column:2;grid-row:2 / 5;overflow:auto;min-height:0}'
-    +'#po-modal .po-mfull .poi .szh{padding:6px 12px}'
+    +'#po-modal .po-mfull .poi .szh{padding:9px 14px}'
+    +'#po-modal .po-mfull .poi .szh b{font-size:13px}'
+    +'#po-modal .po-mfull .poi .szh .szs{display:block;font-size:11px;color:#7C8091;margin-top:1px}'
     +'#po-modal .po-mfull .poi .szh p{display:none}'
-    +'#po-modal .po-mfull .poi .szh:hover p{display:block;white-space:normal}'
-    +'#po-modal .po-mfull .poi .szbs .szb{padding:2px 8px}'
-    +'#po-modal .po-mfull .poi .szr{align-items:center;gap:2px 6px;padding:3px 10px}'
-    +'#po-modal .po-mfull .poi .szk{min-width:0;flex:1;order:0;font-size:12px}'
+    +'#po-modal .po-mfull .poi .szr{align-items:center;gap:5px 8px;padding:9px 14px}'
+    +'#po-modal .po-mfull .poi .szk{min-width:0;flex:1;order:0;font-size:13px}'
     +'#po-modal .po-mfull .poi .szbs{order:1}'
-    +'#po-modal .po-mfull .poi .szbs .szb{padding:3px 8px;font-size:10.5px}'
-    +'#po-modal .po-mfull .poi .poi-zs{order:2;padding:2px 8px;font-size:10.5px}'
-    +'#po-modal .po-mfull .poi .szi2{order:3;flex:1 1 46%;min-width:0;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 5px;padding:1px 5px;border-radius:7px}'
-    +'#po-modal .po-mfull .poi .szi2 label{flex:1 1 30px;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis}'
-    +'#po-modal .po-mfull .poi .szi2 .bx{gap:4px;flex:none}'
-    +'#po-modal .po-mfull .poi .szi2 .b1{padding:0 4px}'
-    +'#po-modal .po-mfull .poi .szi2 .b1 input{width:30px}'
-    +'#po-modal .po-mfull .poi .szi2 u{display:none}'
-    +'#po-modal .po-mfull .poi .szi2 u.w,#po-modal .po-mfull .poi .szi2 u.x{display:block;flex-basis:100%}'
+    +'#po-modal .po-mfull .poi .poi-zs{order:2}'
+    +'#po-modal .po-mfull .poi .szi2{order:3;flex:1 1 100%;min-width:0;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;padding:5px 6px 5px 10px;border-radius:9px}'
+    +'#po-modal .po-mfull .poi .szi2 label{flex:1 1 40px;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;color:#0F172A}'
+    +'#po-modal .po-mfull .poi .szi2 .bx{gap:6px;flex:none}'
+    +'#po-modal .po-mfull .poi .szi2 .b1{padding:3px 6px;gap:5px}'
+    +'#po-modal .po-mfull .poi .szi2 .b1 i{font-size:10.5px}'
+    +'#po-modal .po-mfull .poi .szi2 .b1 input{width:44px;font-size:15px}'
+    +'#po-modal .po-mfull .poi .szi2 u{flex:none;width:78px;text-align:right;font-size:10.5px}'
+    +'#po-modal .po-mfull .poi .szr.fold{cursor:pointer;padding:6px 14px;background:#FBFCFD}'
+    +'#po-modal .po-mfull .poi .szr.fold:hover{background:#F3F6FA}'
+    +'#po-modal .po-mfull .poi .szr.fold .szi2,#po-modal .po-mfull .poi .szr.fold .szbs,#po-modal .po-mfull .poi .szr.fold .poi-zs{display:none}'
+    +'#po-modal .po-mfull .poi .szr.fold .szk{font-size:12px;font-weight:700;opacity:.8}'
+    +'#po-modal .po-mfull .poi .szr.fold .szk:after{content:"  ยังไม่มียอดในใบนี้ · กดเพื่อเปิด";font-weight:500;color:#8A91A3;font-size:11px}'
     +'#po-modal .po-mfull .poi table{min-width:900px}'
     +'#po-modal .po-mfull .poi th,#po-modal .po-mfull .poi td{padding-left:3px;padding-right:3px}'
     +'#po-modal .po-mfull .poi th.l,#po-modal .po-mfull .poi td.nm{padding-left:8px}'
@@ -64955,13 +64964,13 @@ function poIsInner(){
    +'<div class="ew" id="poi-ew" style="display:none"></div>';
 
   /* ── แยกลาย / ไซส์ · §poRetSplit · ทั้งฝั่งเบิกและฝั่งคืน ── */
-  h+='<div class="sz"><div class="szh"><b>แยกลาย / ไซส์ เพื่อตัดสต็อก</b>'
+  h+='<div class="sz"><div class="szh"><b>แยกลาย / ไซส์ เพื่อตัดสต็อก</b><span class="szs">บอกว่ายอดในตารางเป็นลาย/ไซส์ไหนบ้าง · ป้ายเขียว = ตรงแล้ว</span>'
    +'<p>ตารางข้างบนนับ<b>รายประเภท</b>เหมือนใบเซ็น · สต็อกเก็บ<b>รายลาย/รายไซส์</b> จึงต้องบอกอีกทีว่ายอดรวมเป็นลายไหนบ้าง<br>'
    +'กรอกทั้งฝั่ง<b>เบิก</b>และฝั่ง<b>คืน</b> · ระบบไม่เกลี่ยยอดคืนให้เอง จะได้รู้ว่าของที่หายเป็นลายไหนจริง ๆ<br>'
    +'ป้ายท้ายแถวเขียวเมื่อยอดตรงกับตารางข้างบน · ตัวเลขใต้กล่องคือของที่ยังอยู่กับเรือ</p></div>';
   h+=KS.map(function(k){
     var K=PO_KIND[k];
-    return '<div class="szr"><span class="szk" style="color:'+e(K.c)+'">'+e(K.t)+'</span>'
+    return '<div class="szr" id="poizrow_'+e(k)+'" onclick="poIsSzOpen(\''+e(k)+'\',this)"><span class="szk" style="color:'+e(K.c)+'">'+e(K.t)+'</span>'
       +(_poIs.items[k]||[]).map(function(it){
           var lb=String(it.label||'').replace(K.t,'').replace(/^\s*[·\-]\s*/,'') || it.label;
           return '<span class="szi2" title="'+e(it.label)+' · พร้อมใช้ '+poBal(it.id).ready+'">'
