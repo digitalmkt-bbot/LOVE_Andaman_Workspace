@@ -72128,7 +72128,7 @@ function pjPrint(){
   var GAP=0, SHEETW=1760;
   var gapPct=(boats.length+2)*GAP/SHEETW*100, avail=100-gapPct;
   /* §pjLbl · ป้ายแถวมีคำกำกับไทยต่อท้ายแล้ว · 7.6% = 143px ตัด "WRISTBAND \u0e2a\u0e32\u0e22\u0e23\u0e31\u0e14\u0e02\u0e49\u0e2d\u0e21\u0e37\u0e2d" หายครึ่งคำ */
-  var LW=11.4*avail/100, WT=boats.map(function(B){ return isGo(B)?2:(isWk(B)?1.5:1); });
+  var LW=11.4*avail/100, WT=boats.map(function(B){ return (isGo(B)||isWk(B))?2:1; });   /* §pjEqCol · owner 13 Dec: "กล่องชื่อทุกอันกว้างเท่ากัน" · ลำที่จอดแต่มีคน กว้างเท่าลำที่ออก */
   var SUM=0; WT.forEach(function(w){ SUM+=w; });
   var cols='<colgroup><col style="width:'+LW+'%">'
     + WT.map(function(w){ return '<col style="width:'+((avail-LW)*w/SUM).toFixed(3)+'%">'; }).join('')
@@ -72473,7 +72473,7 @@ function pjPrint(){
       เปลี่ยนเป็นขีดสีด้านซ้าย พื้นจาง · สีบอกประเภทได้เหมือนเดิมแต่ไม่แย่งสายตา */
    /* §pjNick */
    +'.pn1 .nk,.slb{display:none}'
-   +'.sheet.nick .slt{display:none !important}'
+   +'.sheet.nick .slt,.sheet.nick td.v .rl.wkr{display:none !important}'
    +'.sheet.nick .slb{display:inline-block;margin-left:7px;font-size:.6em;font-weight:700;letter-spacing:.03em;color:#64748B;text-transform:none;vertical-align:middle}'
    /* §pjZone · owner: "แยกสีตามโซน สีใครสีมัน" · สีอ่อนของแถบหมวดนั้น ๆ */
    +'tr.sx0 td.v,td.v.tmc{background:#F8FAFC}'
@@ -72609,7 +72609,9 @@ function pjPrint(){
     var w=WK[B.bid]; if(!w) return '';
     var x=(w.p||[])[pos]; if(!x) return '';
     var nm=who(x.id,0);
-    return nm?(nm+' <span class="rl">· '+x.role+'</span>'):'';
+    /* §pjLbSide · ลำที่จอด · ตำแหน่ง (หัวหน้าช่าง / ช่าง 1) อยู่ข้างชื่อเล่นบรรทัดเดียวกันแบบเดียวกับป้ายช่องของลำที่ออก */
+    return nm?(nm.replace(/<\/span><\/span>$/,'<span class="slb">'+e(x.role)+'</span></span></span>')
+               +' <span class="rl wkr">· '+x.role+'</span>'):'';
   };
   /* แถบสถานะของลำที่จอด · แทนช่องโปรแกรม · สีเดียวกับป้ายสถานะบนหน้าจอ */
   var wkHead=function(B){
