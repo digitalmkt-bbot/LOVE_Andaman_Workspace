@@ -5,8 +5,8 @@
    ───────────────────────────────────────────────────────────────────────────
    GET /v1/bookings?status=pending_approval&limit=100   the queue, whatever the travel date
        a booking is the agent's own when its pending approval has reason "agent_portal"
-   Asked 4 s after boot, after another person's booking change (change feed, 5 s calm, at most every 20 s)
-   and every 3 min while the window is in front.
+   Asked as soon as the login is known (§agolFast), after a booking change (change feed, 2 s calm, at most every 8 s)
+   and every 60 s while the window is in front.
    · window.laAgOnlinePend  the waiting ones (By-trip NOTICE reads it · §agOnlineBig)
    · the popup: only for a login that may approve them (act-approve-portal / act-approve / admin);
      it has no ✕, Esc and a click outside do nothing · "รับทราบ" (or "รับทราบ · ไปหน้ารออนุมัติ") closes it.
@@ -242,9 +242,14 @@
   if(O.onChange) O.onChange(function(change){
     if(!change || change.kind !== 'booking') return;
     clearTimeout(calm);
-    calm = setTimeout(function(){ if(Date.now() - lastAt > 20000) check(); }, 5000);
+    calm = setTimeout(function(){ if(Date.now() - lastAt > 8000) check(); }, 2000);
   });
-  setTimeout(check, 4000);
-  setInterval(function(){ if(!document.hidden) check(); }, 180000);
+  /* §agolFast (2026-12-14) · owner "ให้เด้งไวกว่านี้ได้ไหม": first ask as soon as the login is known (was a fixed 4 s),
+     then every 60 s (was 3 min); a booking change asks again after 2 s calm (was 5 s, at most once per 8 s, was 20 s). */
+  (function boot(n){
+    if((O.enabled ? O.enabled() : true) && me()){ check(); return; }
+    if(n < 60) setTimeout(function(){ boot(n + 1); }, 500);
+  })(0);
+  setInterval(function(){ if(!document.hidden) check(); }, 60000);
   document.addEventListener('visibilitychange', function(){ if(!document.hidden && Date.now() - lastAt > 60000) check(); });
 })();

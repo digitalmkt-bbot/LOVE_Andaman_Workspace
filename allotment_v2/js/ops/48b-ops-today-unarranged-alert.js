@@ -8,7 +8,7 @@
    columns (pending approval and cancelled trips are already out; a pier login gets its own pier only).
    No extra request when the page already holds today's answer (shared cache).
    Who: a staff login that may edit operations (laCanEditArea('operations')) or admin; never an agent portal login.
-   When: 6 s after boot, every 3 min while the window is in front, and when today's answer changes.
+   When: as soon as the login is known (§tdunFast), every 60 s while the window is in front, and when today's answer changes.
    The popup has no ✕; Esc and a click outside do nothing · "รับทราบ" quiets it for this open page until a programme's
    unarranged pax go UP (a new booking, a van taken off) · a refresh shows it again while anything is still unarranged.
    It waits while the Agent-online popup (§agOnlineAlert, #agol-ov) is on screen.
@@ -142,13 +142,17 @@
     var fresh = data.rows.some(function(r){ return r.van > (acked[r.rid + '|van'] || 0) || r.boat > (acked[r.rid + '|boat'] || 0); });
     if(!fresh && !open) return;
     var ag = document.getElementById('agol-ov');
-    if(ag && ag.style.display !== 'none'){ setTimeout(check, 3000); return; }
+    if(ag && ag.style.display !== 'none'){ setTimeout(check, 1500); return; }
     show(data);
   }
   window.laTodayUnarrCheck = check;
 
   if(typeof window.laOpsByTripOnLoad === 'function') window.laOpsByTripOnLoad(function(date){ if(date === today()) check(); });
-  setTimeout(check, 6000);
-  setTimeout(check, 12000);   // the first ask of the day's figures may still be on its way at 6 s
-  setInterval(function(){ if(!document.hidden) check(); }, 180000);
+  /* §tdunFast (2026-12-14) · owner "ให้เด้งไวกว่านี้ได้ไหม": ask for today's figures as soon as the login is known
+     (was a fixed 6 s / 12 s); the popup shows the moment the answer lands (laOpsByTripOnLoad above). Then every 60 s (was 3 min). */
+  (function boot(n){
+    if((O.enabled ? O.enabled() : true) && me()){ check(); if(n < 60 && mayAssign() && !read()) setTimeout(function(){ boot(n + 1); }, 1000); return; }
+    if(n < 60) setTimeout(function(){ boot(n + 1); }, 500);
+  })(0);
+  setInterval(function(){ if(!document.hidden) check(); }, 60000);
 })();
