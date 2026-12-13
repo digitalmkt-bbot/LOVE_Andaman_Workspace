@@ -72493,14 +72493,13 @@ function pjPrint(){
    +'.dstrip b{font-size:'+(fs+11)+'px;font-weight:800;letter-spacing:.10em;color:#1E293B}'
    +'.dstrip u{font-size:'+(fs+25)+'px}'
    +'.dstrip i{font-size:'+(fs+11)+'px;font-weight:800;letter-spacing:.10em}'
-   /* §pjHead1L */
-   +'.shead{gap:22px;padding:9px 20px 10px;margin-bottom:8px;align-items:baseline}'
-   +'.sh-c{display:flex;align-items:baseline;gap:14px}'
-   +'.sh-c b{display:inline;font-size:'+(fs+9)+'px;font-weight:800;letter-spacing:.10em;padding:0;color:'+SK.ink+';opacity:.72;line-height:1}'
-   +'.sh-c span{display:inline;font-size:'+(fs+9)+'px;font-weight:800;letter-spacing:.10em;padding:0;margin:0;line-height:1}'
-   +'.sh-d{display:flex;align-items:baseline;gap:12px;white-space:nowrap;border-left:2px solid '+SK.ink+';padding-left:22px;color:'+SK.ink+'}'
-   +'.sh-d b{font-size:'+(fs+9)+'px;font-weight:800;letter-spacing:.10em;text-transform:uppercase;line-height:1}'
-   +'.sh-d u{text-decoration:none;font-size:'+(fs+21)+'px;font-weight:800;line-height:.9}'
+   /* §pjHead1L · ตัวหนังสือบนแถบฟ้าใช้กรมท่าเกือบดำ เต็มสี (เดิมเขียวเข้มจาง ๆ อ่านไม่เด่น) · แถบกรมท่าใช้ขาว */
+   +'.shead{gap:24px;padding:10px 20px 11px;margin-bottom:8px;align-items:baseline}'
+   +'.sh-c{display:flex;align-items:baseline;gap:16px}'
+   +'.sh-c b,.sh-c span{display:inline;font-size:'+(fs+13)+'px;font-weight:800;letter-spacing:.08em;padding:0;margin:0;line-height:1;opacity:1;color:'+(SK.ink==='#fff'?'#fff':'#00143A')+'}'
+   +'.sh-d{display:flex;align-items:baseline;gap:13px;white-space:nowrap;border-left:3px solid '+(SK.ink==='#fff'?'#fff':'#00143A')+';padding-left:24px;color:'+(SK.ink==='#fff'?'#fff':'#00143A')+'}'
+   +'.sh-d b{font-size:'+(fs+13)+'px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1}'
+   +'.sh-d u{text-decoration:none;font-size:'+(fs+25)+'px;font-weight:800;line-height:.9}'
    /* §pjCrisp · owner: "ชื่อเรือ ชื่อโปรแกรม ให้คมชัดขึ้น" */
    +'.bh.go .bn{font-size:'+(fs+5)+'px;font-weight:800;color:#000;letter-spacing:.06em}'
    +'tr.rt td.trip{color:#0B1533 !important;font-size:'+(fs+1)+'px;font-weight:800}'
