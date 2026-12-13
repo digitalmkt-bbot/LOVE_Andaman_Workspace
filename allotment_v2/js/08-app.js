@@ -72477,8 +72477,8 @@ function pjPrint(){
    +'.sheet.nick .slb{display:inline-block;margin-left:7px;font-size:.6em;font-weight:700;letter-spacing:.03em;color:#64748B;text-transform:none;vertical-align:middle}'
    /* §pjZone · owner: "แยกสีตามโซน สีใครสีมัน" · สีอ่อนของแถบหมวดนั้น ๆ */
    +'tr.sx0 td.v,td.v.tmc{background:#F8FAFC}'
-   +'tr.sx1 td.v{background:#EAF6EF}tr.sx2 td.v{background:#F0ECFA}'
-   +'tr.sx3 td.v,tr.pxr td.pxg,tr.pxr td.pxn:not(.tot){background:#E8F5F5}td.nt{background:#FFFBEB}'
+   +'tr.sx1 td.v{background:#F5FBF7}tr.sx2 td.v{background:#F8F6FD}'
+   +'tr.sx3 td.v,tr.pxr td.pxg,tr.pxr td.pxn:not(.tot){background:#F3FAFA}td.nt{background:#FFFBEB}'
    /* §pjCrisp · owner: "ชื่อเรือ ชื่อโปรแกรม ให้คมชัดขึ้น" */
    +'.bh.go .bn{font-size:'+(fs+5)+'px;font-weight:800;color:#000;letter-spacing:.06em}'
    +'tr.rt td.trip{color:#0B1533 !important;font-size:'+(fs+1)+'px;font-weight:800}'
