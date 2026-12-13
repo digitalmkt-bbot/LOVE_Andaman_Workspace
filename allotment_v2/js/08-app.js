@@ -61574,6 +61574,202 @@ function pk2Near(ds, pier, today){
   }
   return out;
 }
+/* ══ §pkDeck (2026-12-13) · Park tickets in the Daily Report look ═══════════════════════════════════
+   owner: "ปรับดีไซน์หน้านี้ ขอดูทุกหน้า อิงดีไซน์ Daily Report"
+   Look only · no figure, handler or saved key changes. Every rule is scoped to `.pk2.pkd`, one class more specific than
+   pc2CSS / pk2CSS / pk3CSS, so it wins without !important and the petty-cash page (which shares pc2CSS) keeps its own look.
+   Palette = the deck's: page #F6F8FB · navy #000F4C · cyan #00BCDF · lines #E3E8EF · quiet text #8A91A3.
+   Colours that carry meaning stay: boat chips (user-set), ticket-type dots, travel / tickets-issued bands, amber = waiting names. */
+function pkDeckCSS(host){
+  var H=host+' .pk2.pkd', N='#000F4C', C='#00BCDF', M='#8A91A3', L='#E3E8EF', SH='0 6px 18px -10px rgba(0,15,76,.2)';
+  var F="Inter,'IBM Plex Sans Thai','Sarabun',system-ui,sans-serif";
+  return [
+  host+':has(.pkd){background:#F6F8FB;--rc-gap:#F6F8FB}',
+  '.main:has(.view.active '+host+' .pkd){background:#F6F8FB}',
+  H+'{max-width:none;font-family:'+F+';color:#1F2A44}',
+  H+' *{font-family:inherit !important}',
+  H+' code,'+H+' .pk-sheet td.cd,'+H+' .pk-sheet td.cd select,'+H+' .pk2-tyd em,'+H+' .pk2-tyl em{font-family:"DM Mono",ui-monospace,monospace !important}',
+  H+' .pkb-hi,'+H+' .pkb-ta,'+H+' .pkb-num,'+H+' .pkb-res{font-family:"DM Mono","IBM Plex Sans Thai",monospace !important}',
+  H+' .pk3-lt{font:'+(typeof PK_LINE_FONT!=='undefined'?PK_LINE_FONT:'inherit')+' !important;font-size:12.5px !important}',
+  /* pinned header · date bar left / spaced title centre / chips right */
+  H+' .pc2-top{border-radius:0;overflow:visible;box-shadow:none;background:#F6F8FB;margin:-22px -22px 14px;padding:16px 22px 10px}',
+  H+' .pc2-top::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:60px;background:#F6F8FB;pointer-events:none}',
+  H+' .pc2-bar1{background:none;color:#1F2A44;min-height:0;padding:0 46px 10px 0;gap:9px;flex-wrap:nowrap}',
+  H+' .pc2-bar1 .dt{flex:1 1 0;justify-content:flex-start;gap:9px;min-width:0}',
+  H+' .pc2-bar1 .rb{width:27px;height:27px;border:1px solid rgba(0,0,0,.13);background:#fff;border-radius:9px;color:#7d7a74;font-size:15px;line-height:1;padding:0}',
+  H+' .pc2-bar1 .rb:hover{border-color:'+N+';color:'+N+';background:#fff}',
+  H+' .pc2-bar1 .dp{height:auto;padding:0;background:none;border-radius:0;gap:9px;color:inherit}',
+  H+' .pc2-bar1 .dp .dn{font-style:normal;font-size:32px;font-weight:800;letter-spacing:-1px;color:'+N+';line-height:1;min-width:44px;text-align:center;font-variant-numeric:tabular-nums}',
+  H+' .pc2-bar1 .dp.mo .dn{font-size:28px;letter-spacing:0}',
+  H+' .pc2-bar1 .dp .dg{display:block}',
+  H+' .pc2-bar1 .dp .dg span{display:block;font-size:15px;font-weight:800;line-height:1.05;color:#1F2A44}',
+  H+' .pc2-bar1 .dp .dg b{display:block;font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880;margin-top:2px}',
+  H+' .pc2-bar1 .td{height:auto;padding:5px 13px;font-size:11px;font-weight:700;background:'+N+';color:#fff;border-radius:999px}',
+  H+' .pc2-bar1 .br{flex:none;display:block;text-align:center;min-width:0}',
+  H+' .pc2-bar1 .br small{display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#8d8880;white-space:nowrap}',
+  H+' .pc2-bar1 .br b{display:block;font-size:20px;font-weight:800;letter-spacing:.46em;padding-left:.46em;color:'+N+';white-space:nowrap;line-height:1.3}',
+  H+' .pc2-bar1 .br b:after{content:"";display:block;height:2px;width:46%;margin:4px auto 0;background:'+C+';border-radius:2px}',
+  H+' .pkd-act{flex:1 1 0;display:flex;justify-content:flex-end;align-items:center;gap:8px;min-width:0}',
+  H+' .pc2-bar1 .pr{height:30px;padding:0 15px;margin:0;border-radius:15px;font-size:12px;font-weight:600;background:#fff;color:#3C3B37;border:1px solid #DFE3E9}',
+  H+' .pc2-bar1 .pr:hover{border-color:'+N+';color:'+N+';background:#fff}',
+  /* second row · page pills, things to look at, day / month switch */
+  H+' .pc2-todo{background:#fff;border:1px solid '+L+';border-radius:12px;box-shadow:'+SH+';padding:6px 8px;color:#5B6478;gap:7px;font-size:12px}',
+  H+' .pc2-todo{align-items:flex-start;flex-wrap:nowrap}',
+  H+' .pkd-td{flex:1;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px 7px;min-height:34px}',
+  H+' .pc2-todo .pkd-td>b{color:'+M+';font-size:10px;font-weight:800;letter-spacing:.06em;margin:0 2px 0 8px}',
+  H+' .pk2-vs{flex:none;margin-left:auto}',
+  H+' .pc2-todo button,'+H+' .pc2-todo .ok{height:28px;padding:0 11px;border-radius:14px;border:1px solid '+L+';background:#F6F8FB;color:#1F2A44;font-size:12px;font-weight:600}',
+  H+' .pc2-todo button:hover{background:#fff;border-color:'+N+'}',
+  H+' .pc2-todo i{background:#B8C0CF}',
+  H+' .pc2-todo .a i{background:#E08A1E} '+H+' .pc2-todo .r i{background:#C9372C} '+H+' .pc2-todo .c i{background:'+C+'} '+H+' .pc2-todo .ok i{background:#0C8A5B}',
+  H+' .pc2-todo .ok{color:#0C6B47}',
+  H+' .pc2-chips{order:0;flex:none;display:inline-flex;gap:3px;padding:3px;background:#EEF1F6;border-radius:999px}',
+  H+' .pc2-chips button{flex:none;height:28px;padding:0 14px;border-radius:14px;border:0;background:transparent;color:#5B6478;font-size:12.5px;font-weight:700;box-shadow:none}',
+  H+' .pc2-chips button:hover{background:#fff;color:'+N+'}',
+  H+' .pc2-chips button.on{background:'+N+';color:#fff;box-shadow:none}',
+  H+' .pc2-chips .bd.w,'+H+' .pc2-chips button.on .bd.w{background:#FDEBD3;color:#A8560A;border-radius:999px;font-size:10.5px}',
+  H+' .pc2-todo .pk2-ro{color:'+M+';font-size:11.5px}',
+  H+' .pc2-todo .pk2-ro:hover{color:'+N+'}',
+  H+' .pk2-vs{background:#EEF1F6;border-radius:999px;padding:3px;gap:3px}',
+  H+' .pc2-todo .pk2-vs button{height:26px;padding:0 13px;border-radius:13px;border:0;background:transparent;color:#5B6478;font-weight:700}',
+  H+' .pc2-todo .pk2-vs button:hover{background:#fff}',
+  H+' .pc2-todo .pk2-vs button.on{background:'+C+';color:'+N+';font-weight:800}',
+  /* number strip · white, colour only on the digits */
+  H+' .pkd-strip{display:flex;align-items:stretch;flex-wrap:wrap;background:#fff;border:1px solid '+L+';border-radius:12px;box-shadow:'+SH+';padding:12px 6px;margin-bottom:14px}',
+  H+' .pkd-n{padding:2px 20px;display:flex;flex-direction:column;justify-content:flex-end;min-width:0}',
+  H+' .pkd-n+.pkd-n{border-left:1px solid #EEF1F6}',
+  H+' .pkd-n>span{display:flex;align-items:center;gap:6px;font-size:9.5px;font-weight:800;letter-spacing:.14em;color:'+M+';white-space:nowrap}',
+  H+' .pkd-n.ty>span{font-size:11px;letter-spacing:0;font-weight:700}',
+  H+' .pkd-n>span i{width:8px;height:8px;border-radius:4px;flex:none}',
+  H+' .pkd-n b{font-size:26px;font-weight:800;line-height:1.15;color:'+N+';letter-spacing:-.5px;font-variant-numeric:tabular-nums;white-space:nowrap}',
+  H+' .pkd-n>small{font-size:10.5px;color:'+M+';margin-top:1px;white-space:nowrap}',
+  H+' .pkd-n>small code{font-size:10.5px;letter-spacing:.02em}',
+  H+' .pkd-n.hero b{font-size:42px;color:#00A9CC;line-height:1}',
+  H+' .pkd-n.a{margin-left:auto} '+H+' .pkd-n.z{margin-left:auto}',
+  H+' .pkd-n.a b{color:#C2660A} '+H+' .pkd-n.z b{color:#C3C9D6}',
+  /* month view · the four cards become the same strip */
+  H+' .pc2-kpi{display:flex;gap:0;background:#fff;border:1px solid '+L+';border-radius:12px;box-shadow:'+SH+';padding:12px 6px;margin-bottom:14px}',
+  H+' .pc2-kpi .k,'+H+' .pc2-kpi .k.dk,'+H+' .pc2-kpi .k.warn{flex:1;background:none;box-shadow:none;border-radius:0;padding:2px 20px}',
+  H+' .pc2-kpi .k+.k{border-left:1px solid #EEF1F6}',
+  H+' .pc2-kpi .k .h,'+H+' .pc2-kpi .k.dk .h,'+H+' .pc2-kpi .k.warn .h{font-size:11px;font-weight:700;color:'+M+'}',
+  H+' .pc2-kpi .k .v{margin-top:2px;font-size:26px;font-weight:800;letter-spacing:-.5px;color:'+N+';line-height:1.15}',
+  H+' .pc2-kpi .k .v small{font-size:12px;font-weight:600;color:'+M+';margin-left:5px}',
+  H+' .pc2-kpi .k:first-child .v{font-size:42px;color:#00A9CC;line-height:1}',
+  H+' .pc2-kpi .k.dk .v{color:#0C8A5B} '+H+' .pc2-kpi .k.warn .v{color:#C2660A}',
+  H+' .pc2-kpi .k .s,'+H+' .pc2-kpi .k.dk .s,'+H+' .pc2-kpi .k.warn .s{font-size:10.5px;color:'+M+'}',
+  /* cards */
+  H+' .pc2-main{gap:16px}',
+  H+' .pc2-card{border:1px solid '+L+';border-radius:12px;box-shadow:'+SH+';margin-bottom:16px}',
+  H+' .pc2-card .ch{padding:12px 16px;border-bottom:1px solid #EEF1F6}',
+  H+' .pc2-card .ch b{font-size:15px;font-weight:800;color:'+N+'}',
+  H+' .pc2-card .cs,'+H+' .pc2-mut{color:'+M+'}',
+  H+' .pri{background:'+N+';border-radius:8px}',
+  H+' .pri:hover{background:#0A1F6B}',
+  H+' .ol{border-color:#DFE3E9;border-radius:8px;color:'+N+';font-weight:700}',
+  H+' .pc2-seg{background:#EEF1F6;border-radius:999px}',
+  H+' .pc2-seg button{border-radius:999px;color:#5B6478;font-weight:700}',
+  H+' .pc2-seg button.on{background:'+N+';color:#fff;box-shadow:none}',
+  /* programme chips */
+  H+' .pk2-fcs{padding:12px 14px 10px}',
+  H+' .pk2-fc,'+H+' .pk3-fm{border-color:#DFE3E9;color:'+N+';font-size:12.5px;height:30px;border-radius:15px}',
+  H+' .pk2-fc:hover,'+H+' .pk3-fm:hover{background:#fff;border-color:'+N+'}',
+  H+' .pk2-fc em,'+H+' .pk3-fm em{font-weight:700;color:'+M+'}',
+  H+' .pk2-fc.on,'+H+' .pk3-fm.on,'+H+' .pk3-tab.on{background:'+N+';border-color:'+N+';color:#fff}',
+  H+' .pk2-fc.on em,'+H+' .pk3-fm.on em{color:#B9C3E0}',
+  H+' .pk2-fc u{background:#FDEBD3;color:#A8560A;border-radius:999px}',
+  H+' .pk2-fc.on u{background:#FDEBD3;color:#A8560A}',
+  H+' .pk3-tab svg{color:'+C+'}',
+  /* tables · grey caps head with a navy underline, light group bands */
+  H+' .pk2-ov{font-size:13px}',
+  H+' .pk2-ov th{background:#fff;color:'+M+';font-size:10px;font-weight:800;letter-spacing:.06em;border-bottom:1px solid #EEF1F6}',
+  H+' .pk2-ov thead tr.s th,'+H+' .pk2-ov thead tr.g th[rowspan]{border-bottom:2px solid '+N+'}',
+  H+' .pk2-ov th.gh.go{background:#E6F8FC;color:#04708A} '+H+' .pk2-ov th.gh.tk{background:#FDF3E3;color:#A8560A}',
+  H+' .pk3-mx .pk2-ov th.gh.tk{background:#EEF1F8;color:'+N+'}',
+  H+' .pk2-ov th.n,'+H+' .pk2-ov td.n{font-variant-numeric:tabular-nums}',
+  H+' .pk2-ov td{border-bottom:1px solid #EEF1F6}',
+  H+' .pk2-ov .sep{border-left:1px solid '+L+'}',
+  H+' .pk2-ov .sum{background:#F6F8FB;font-weight:800;color:'+N+'}',
+  H+' .pk2-ov td .z{color:#CDD3DF}',
+  H+' .pk2-ov tr.dy td{background:#FAFBFD;border-top:1px solid '+L+';color:'+N+'}',
+  H+' .pk2-ov tr.dy td.sum{background:#EEF2F8}',
+  H+' .pk2-ov tr.dy:hover td{background:#F1F9FC}',
+  H+' .pk2-ov tr.dy u,'+H+' .pk2-dmx .pk2-ov td.ms u{background:#FDEBD3;color:#A8560A;border-radius:999px}',
+  H+' .pk2-ov tr.bt td{color:#3A4560}',
+  H+' .pk2-ov tr.bt:hover td{background:#FAFCFE}',
+  H+' .pk2-ov tfoot td{background:'+N+' !important}',
+  H+' .pk2-dmx{border-top:1px solid #EEF1F6;border-bottom:1px solid #EEF1F6}',
+  H+' .pk2-dmx .pk2-ov tr.dy:hover td{background:#FAFBFD} '+H+' .pk2-dmx .pk2-ov tr.dy:hover td.sum{background:#EEF2F8}',
+  H+' .pk2-dmx .pk2-ov tr.bt.sel td{background:#EAF8FC}',
+  H+' .pk2-dmx .pk2-ov tr.bt.sel td.sum{background:#D9F2F9}',
+  H+' .pk2-dmx .pk2-ov tr.bt.sel td.rt{box-shadow:inset 3px 0 0 '+C+';color:'+N+'}',
+  H+' .pk2-dmx .pk2-ov tr.bt.sel td.rt .rg .bn{box-shadow:0 0 0 2px #fff,0 0 0 3.5px '+N+'}',
+  H+' .pk2-dmx .pk2-ov .rg .tm{color:#5B6478;font-variant-numeric:tabular-nums}',
+  H+' .pk2-dmx .pk2-ov td.ms .ok{color:#0C8A5B;font-weight:700}',
+  H+' .pk2-dmx .pk2-ov th.rt .rg{font-size:10px;font-weight:800;color:'+M+'}',
+  H+' .pk3-mx .pk2-ov tr.fm.sel td{background:#EAF8FC}',
+  H+' .pk3-mx .pk2-ov tr.fm.sel td.rt{box-shadow:inset 3px 0 0 '+C+'}',
+  H+' .pk3-mx .pk2-ov tr.fm .fn{color:'+N+'}',
+  H+' .pk3-mx .pk2-ov td.n.sum.big{color:#00A9CC}',
+  H+' .pk3-in.has{color:'+N+';border-color:'+C+'}',
+  H+' .pk3-in:focus,'+H+' .pk3-ci:focus{outline-color:'+C+'}',
+  H+' .pk3-add{color:'+N+';border-color:#B8C4D6;border-radius:15px}',
+  H+' .pk3-add.on,'+H+' .pk3-add:hover{background:#F1F9FC}',
+  /* boat head + name sheet */
+  H+' .pk2-bh{padding:12px 16px;border-bottom:1px solid #EEF1F6}',
+  H+' .pk2-bh .bn{font-size:17px;font-weight:800;color:'+N+'}',
+  H+' .pk2-bh .mt{color:'+M+';font-size:12.5px}',
+  H+' .pk2-bh .dl{background:#FDEBD3;color:#A8560A;border-radius:999px}',
+  H+' .pk2-bh .pk2-fl{background:#FDEBD3;border-color:#F3D3A4;color:#A8560A}',
+  H+' .pk-sheet thead th{background:#fff;color:'+M+';font-size:10px;font-weight:800;letter-spacing:.06em;border-right:0;border-bottom:2px solid '+N+';box-shadow:none;padding:10px 10px}',
+  H+' .pk-sheet tbody td{border-bottom:1px solid #EEF1F6;border-right-color:#F3F5F9}',
+  H+' .pk-sheet tbody tr:hover td{background:#FAFCFE}',
+  H+' .pk-sheet td.n{color:'+M+';font-weight:700}',
+  H+' .pk-sheet td.nmc .fx,'+H+' .pk-sheet td.nmc .tp{color:'+N+';font-weight:700}',
+  H+' .pk-sheet td.g{color:#CDD3DF;font-weight:700} '+H+' .pk-sheet td.g.on{color:'+N+';font-weight:800}',
+  H+' .pk-sheet td.cd select{border-color:#DFE3E9;border-radius:8px;color:'+N+'}',
+  H+' .pk3-sheet tbody td:first-child:has(input[type=checkbox]){padding-left:9px;padding-right:0;text-overflow:clip}',
+  /* right column */
+  H+' .pk2-side:has(.pk2-tyd){display:none}',   /* the day's figures by type now sit in the number strip */
+  H+' .pc2-pend{border-top:1px solid '+L+';padding-bottom:10px}',
+  H+' .pc2-pend .pr{font-size:13px;margin:0 16px}',
+  H+' .pc2-pend .pk2-wr{width:calc(100% - 32px);color:'+N+';border-top:1px solid #EEF1F6}',
+  H+' .pc2-pend .pk2-wr:hover{background:#FAFCFE}',
+  H+' .pc2-pend .pk2-wr .t{font-weight:700}',
+  H+' .pc2-pend .pr .t small{color:'+M+';font-weight:500}',
+  H+' .pc2-pend .pk2-wr .v{color:#C2660A;font-weight:800;font-size:15px}',
+  H+' .pc2-month .mh{font-size:10px;font-weight:800;letter-spacing:.08em;color:'+M+';border-bottom:2px solid '+N+';padding-bottom:7px;margin-bottom:4px}',
+  H+' .pc2-mr{color:#1F2A44}',
+  H+' .pc2-mr:hover{background:#F6F8FB} '+H+' .pc2-mr.on{background:#EAF8FC;box-shadow:inset 3px 0 0 '+C+'}',
+  H+' .pc2-mr b{font-weight:700;color:'+N+'} '+H+' .pc2-mr span{font-variant-numeric:tabular-nums}',
+  H+' .pc2-mr span.z{color:#CDD3DF} '+H+' .pc2-month .pc2-mr span.neg{color:#C2660A;font-weight:800}',
+  H+' .pc2-month .lg{color:'+M+'}',
+  H+' .pk2-cal .w{color:'+M+';font-weight:800;font-size:10px}',
+  H+' .pk2-cal>span:not(.w),'+H+' .pk2-cal>button{background:#F6F8FB;color:#B4BCCB;border-radius:8px}',
+  H+' .pk2-cal>span.e{background:transparent}',
+  H+' .pk2-cal .on{background:#E6F8FC;color:'+N+'} '+H+' .pk2-cal .red{background:#FBE0DD;color:#A8362B}',
+  H+' .pk2-cal .sel{box-shadow:inset 0 0 0 2px '+N+'}',
+  H+' .pk2-lg i.on{background:#E6F8FC} '+H+' .pk2-lg i.red{background:#FBE0DD}',
+  H+' .pk2-tyl .r b,'+H+' .pk2-rtl .rr b{color:'+N+';font-weight:800}',
+  H+' .pk2-rtl .rr .t{color:'+N+'}',
+  /* ticket management · calculator, saved sets, LINE summary */
+  H+' .pk3-calc{border-top:1px solid '+L+'}',
+  H+' .pk3-calc th{background:#fff;color:'+M+';font-weight:800;letter-spacing:.06em;border-bottom:2px solid '+N+';padding:8px 6px}',
+  H+' .pk3-calc td.l{color:'+N+'}',
+  H+' .pk3-calc td.pk3-cr,'+H+' .pk3-ci{color:'+N+'}',
+  H+' .pk3-calc tfoot td{background:#fff;color:'+N+';border-top:2px solid '+N+'}',
+  H+' .pk3-calc tfoot td.pk3-ct{color:#00A9CC;font-size:20px;font-weight:800}',
+  H+' .pk3-cb .ol,'+H+' .pk3-sets .f .ol,'+H+' .pk3-info .qk button{border-color:#DFE3E9;border-radius:14px;color:'+N+'}',
+  H+' .pk3-sets .pk3-set.on{background:#EAF8FC;box-shadow:inset 3px 0 0 '+C+'}',
+  H+' .pk3-sets .pk3-set .t b{color:'+N+'}',
+  H+' .pk3-sets .pk3-set .v b{color:'+N+';font-weight:800}',
+  H+' .pk3-sets .pk3-gsum{background:#fff;color:'+N+';border-top:2px solid '+N+'}',
+  H+' .pk3-sets .pk3-gsum b{color:#00A9CC;font-weight:800}',
+  H+' .pk3-lt{background:#F6F8FB;border-color:'+L+';color:#1F2A44}',
+  H+' .pk3-nm input{border-color:#DFE3E9;color:'+N+'}',
+  /* narrow screens · title goes above, chips wrap */
+  '@media (max-width:1180px){'+H+' .pc2-todo{flex-wrap:wrap} '+H+' .pc2-bar1{flex-wrap:wrap;padding-right:46px} '+H+' .pc2-bar1 .br{order:-1;flex:1 1 100%;margin-bottom:6px} '+H+' .pkd-act{flex-wrap:wrap}}'
+  ].join('\n');
+}
 function pk2CSS(S){
   var N='#0B1E5B', M='#6B7693', SUB='#3E4A6B';
   return [
@@ -62201,35 +62397,43 @@ function renderPierPark(pier){
       flat.forEach(function(x){ _free+=pkSetAvail(x.B,_U).length; });
       todo.push('<button class="'+(_free?'a':'c')+'" onclick="pkSetFam(\'sets\')"><i></i>'+(_free?('ยังไม่เข้าชุดตั๋ว '+_free+' ใบ'):'เข้าชุดตั๋วครบทุกใบ')+'</button>'); }
   }
+  /* ══ §pkDeck (2026-12-13) · owner: "ปรับดีไซน์หน้านี้ ขอดูทุกหน้า อิงดีไซน์ Daily Report"
+     Same vocabulary as the Daily Report deck (59c) and the Equipment page (§poDeck): date bar left / spaced title centre / chips right,
+     pinned · white number strip, colour only on the digits · white cards, grey caps table heads with a navy underline.
+     The markup keeps every class the handlers and UI tests read (.pc2-top .pc2-bar1 .dp input · .pc2-chips · .pc2-todo .pk2-vs);
+     the look comes from pkDeckCSS, scoped to .pk2.pkd so the petty-cash page (same pc2 skin) is untouched. */
+  var _dd; try{ _dd=new Date((ov?(pkOvMon()+'-15'):_poDate)+'T12:00:00'); if(isNaN(_dd)) _dd=new Date(); }catch(_){ _dd=new Date(); }
   var dtHtml = ov
-    ? ('<button class="rb" onclick="pkMonShift(-1)" title="เดือนก่อน">‹</button>'
-      +'<label class="dp"><b>'+poE(pc2MonthName(pkOvMon()))+'</b>'
+    ? ('<button class="rb" onclick="pkMonShift(-1)" title="เดือนก่อน">&lsaquo;</button>'
+      +'<label class="dp mo" title="เลือกเดือน"><i class="dn">'+_dd.toLocaleDateString('en-GB',{month:'short'}).toUpperCase()+'</i>'
+        +'<span class="dg"><span>'+_dd.getFullYear()+'</span><b>MONTH OVERVIEW</b></span>'
         +'<input type="month" value="'+poE(pkOvMon())+'" onclick="try{this.showPicker()}catch(e){}" onchange="pkSetMon(this.value)"></label>'
-      +'<button class="rb" onclick="pkMonShift(1)" title="เดือนถัดไป">›</button>')
-    : ('<button class="rb" onclick="pkShift(-1)" title="วันก่อน">‹</button>'
-      +'<label class="dp"><b>'+poE(dl)+' '+poE(_poDate.slice(0,4))+'</b><span>'+poE(pc2DL(_poDate).split(' ')[0])+'</span>'
+      +'<button class="rb" onclick="pkMonShift(1)" title="เดือนถัดไป">&rsaquo;</button>')
+    : ('<button class="rb" onclick="pkShift(-1)" title="วันก่อน">&lsaquo;</button>'
+      +'<label class="dp" title="เลือกวันที่"><i class="dn">'+_dd.getDate()+'</i>'
+        +'<span class="dg"><span>'+_dd.toLocaleDateString('en-GB',{weekday:'long'})+'</span><b>'+_dd.toLocaleDateString('en-GB',{month:'short',year:'numeric'}).toUpperCase()+'</b></span>'
         +'<input type="date" value="'+poE(_poDate)+'" onclick="try{this.showPicker()}catch(e){}" onchange="pkSetDate(this.value)"></label>'
-      +'<button class="rb" onclick="pkShift(1)" title="วันถัดไป">›</button>'
-      +(isToday?'':'<button class="td" onclick="pkToday()">วันนี้</button>')
-      +'<button class="pr" onclick="pkTkExcel()" title="ทุกลำของท่านี้ในวันเดียวกัน · แยกชีทต่อลำ">Excel ทั้งวัน</button>');
+      +'<button class="rb" onclick="pkShift(1)" title="วันถัดไป">&rsaquo;</button>'
+      +(isToday?'':'<button class="td" onclick="pkToday()">Today</button>'));
   var top='<div class="pc2-top">'
     +'<div class="pc2-bar1">'
-      +'<div class="br"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true">'
-        +'<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"></path></svg></span>'
-        +'<div><b>ตั๋วอุทยาน'+(ov?' · ภาพรวมเดือน':'')+'</b><small>'+poE(P.t||P.n||_poPier)+'</small></div></div>'
-      +'<div class="pc2-chips">'
-        +'<button class="on"'+(ov?' onclick="pkSetView(\'day\')"':'')+'>ตั๋วอุทยาน'+((!ov&&gMiss)?('<span class="bd w">รอชื่อ '+gMiss+'</span>'):'')+'</button>'
-        +'<button onclick="poGoView(\'po\')">เบิก-คืนอุปกรณ์</button>'
-        +'<button onclick="poGoView(\'pop\')">เงินสดย่อย</button>'
-      +'</div>'
-      +'<div class="dt">'+dtHtml
+      +'<div class="dt">'+dtHtml+'</div>'
+      +'<div class="br"><small>LOVE ANDAMAN · '+poE(String(P.n||P.t||_poPier).toUpperCase())+'</small><b>PARK TICKETS</b></div>'
+      +'<div class="pkd-act">'
+        +(ov?'':'<button class="pr" onclick="pkTkExcel()" title="ทุกลำของท่านี้ในวันเดียวกัน · แยกชีทต่อลำ">&#8681; Excel ทั้งวัน</button>')
         +'<button class="pr" onclick="pkTyModal()" title="ชื่อประเภทและรหัสที่ด่านใช้">ประเภทตั๋ว · '+TY.length+'</button>'
         +'<button class="pr" onclick="pkHelp()" title="อ่านก่อนใช้ครั้งแรก">? วิธีใช้</button>'
       +'</div>'
     +'</div>'
-    +'<div class="pc2-todo"><b>สิ่งที่ค้าง'+(ov?'ของเดือนนี้':('ของ '+poE(dl)))+'</b>'
+    +'<div class="pc2-todo">'
+      +'<span class="pc2-chips">'
+        +'<button class="on"'+(ov?' onclick="pkSetView(\'day\')"':'')+'>ตั๋วอุทยาน'+((!ov&&gMiss)?('<span class="bd w">รอชื่อ '+gMiss+'</span>'):'')+'</button>'
+        +'<button onclick="poGoView(\'po\')">เบิก-คืนอุปกรณ์</button>'
+        +'<button onclick="poGoView(\'pop\')">เงินสดย่อย</button>'
+      +'</span>'
+      +'<span class="pkd-td"><b>สิ่งที่ค้าง'+(ov?'ของเดือนนี้':('ของ '+poE(dl)))+'</b>'
       +(todo.length?todo.join(''):'<span class="ok"><i></i>ไม่มีอะไรค้าง</span>')
-      +'<span class="pk2-ro" onclick="pkHelp()" title="กดดูรายละเอียด">อ่านอย่างเดียว · ไม่กระทบใบจอง</span>'
+      +'<span class="pk2-ro" onclick="pkHelp()" title="กดดูรายละเอียด">อ่านอย่างเดียว · ไม่กระทบใบจอง</span></span>'
       +'<span class="pk2-vs"><button class="'+(ov?'':'on')+'" onclick="pkSetView(\'day\')">รายวัน</button>'
         +'<button class="'+(ov?'on':'')+'" onclick="pkSetView(\'ov\')">ภาพรวมเดือน</button></span>'
     +'</div>'
@@ -62305,10 +62509,19 @@ function renderPierPark(pier){
       +'<div class="lg"><span><i class="miss"></i>ยังรอชื่อ</span><span><i class="ok"></i>รายชื่อครบ</span></div></div>';
     /* §pkSets3 · owner "ปรับให้เต็มจอเลย เราจะได้เห็นตารางครบ" · โหมดจัดชุดกินเต็มความกว้าง การ์ดขวาลงไปอยู่ใต้ตาราง */
     /* §pkSets4 · owner "เพิ่มการ์ดฝั่งขวาสัก 1 อัน" · ชุดที่บันทึกแล้วกลับไปอยู่ขวา · อีกสองใบอยู่ใต้ตาราง */
+    /* §pkDeck · white number strip · tickets of the day, then one figure per ticket type with the gate's code under it */
+    var _pn=function(l,v,cls,sub){ return '<div class="pkd-n'+(cls?(' '+cls):'')+'"><span>'+l+'</span><b>'+v+'</b>'+(sub?('<small>'+sub+'</small>'):'')+'</div>'; };
+    var pkdStrip=flat.length?('<div class="pkd-strip">'
+      +_pn('TICKETS', gTot, 'hero', (gBook>gTot)?('จอง '+gBook+' · ไม่ได้ไป '+(gBook-gTot)):'ตั๋วที่ต้องออกทั้งวัน')
+      +_pn('BOATS', nBoat, '', D.length+' เส้นทาง')
+      +TY.filter(function(T){ return tyDay[T.k]; }).map(function(T){
+          return _pn('<i style="background:'+(T.c||'#94A3B8')+'"></i>'+poE(T.n), tyDay[T.k], 'ty', '<code>'+poE(T.code||'ยังไม่ใส่รหัส')+'</code>'); }).join('')
+      +_pn('WAITING NAMES', gMiss, gMiss?'a':'z', gMiss?(waitList.length+' ลำ · ต้องเติมก่อนยื่นด่าน'):'รายชื่อครบทุกลำ')
+      +'</div>'):'';
     body=setsMode
       ? ('<div class="pc2-main pk3-full"><div class="pc2-col">'+sheetCard+'</div><div class="pc2-col">'+pk3Side(flat, TY, TYM, ro, 'r')+'</div></div>'
          +'<div class="pk3-sidegrid">'+pk3Side(flat, TY, TYM, ro, 'b')+'</div>')
-      : ('<div class="pc2-main"><div class="pc2-col">'+sheetCard+'</div>'   /* §pkDayMx · การ์ดสี่ใบเอาออก */
+      : (pkdStrip+'<div class="pc2-main"><div class="pc2-col">'+sheetCard+'</div>'   /* §pkDayMx · การ์ดสี่ใบเอาออก · §pkDeck แถบตัวเลขบรรทัดเดียว */
         +'<div class="pc2-col">'+waitCard+tyCard+monCard+'</div></div>');
   }
 
@@ -62316,8 +62529,8 @@ function renderPierPark(pier){
   var _shOld=host.querySelector('.pk2-shw .pk-sheet'), _shKey=sel?(sel.g.rid+'|'+sel.B.bid+'|'+_poDate):'';
   var _shY=(_shOld && host._pkShKey===_shKey)?_shOld.scrollTop:0;
   host.innerHTML='<style id="po-style">'+poCSS()+'</style>'
-    +'<style id="pk2-style">'+pc2CSS('#pk-host-'+P.k+' .pk2')+'\n'+pk2CSS('#pk-host-'+P.k+' .pk2')+'\n'+pk3CSS('#pk-host-'+P.k+' .pk2')+'</style>'   /* §pkSets */
-    +'<div class="pk2'+((!ov && _pkFam==='sets')?' pk3-wide':'')+'">'+top+body+'</div>';   /* §pkSets4 · โหมดจัดชุดเต็มจอ ทั้งแถบบนและตาราง */
+    +'<style id="pk2-style">'+pc2CSS('#pk-host-'+P.k+' .pk2')+'\n'+pk2CSS('#pk-host-'+P.k+' .pk2')+'\n'+pk3CSS('#pk-host-'+P.k+' .pk2')+'\n'+pkDeckCSS('#pk-host-'+P.k)+'</style>'   /* §pkSets · §pkDeck */
+    +'<div class="pk2 pkd'+((!ov && _pkFam==='sets')?' pk3-wide':'')+'">'+top+body+'</div>';   /* §pkSets4 · โหมดจัดชุดเต็มจอ ทั้งแถบบนและตาราง */
   host._pkShKey=_shKey;
   if(_shY){ var _shNew=host.querySelector('.pk2-shw .pk-sheet'); if(_shNew) _shNew.scrollTop=_shY; }
   /* §pkTop · หัวตารางของชีท / ภาพรวม ตรึงใต้แถบบนกรมท่า · แถบบนสูงไม่เท่ากันตามจำนวนป้ายที่ตกบรรทัด
@@ -62388,12 +62601,12 @@ function pkTyModal(){
    ใช้ poModal ตัวเดียวกับที่หน้าอื่นฝั่ง Pier Office ใช้อยู่ ไม่ได้ทำ popup ใหม่ */
 function pkHelp(){
   var W='style="font-size:12.5px;line-height:1.62;color:#4b463f"';
-  var T='style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;'
-       +'color:#9A8300;margin:16px 0 5px"';
-  var box='style="background:#FFFBEA;border:1px solid #F2E3A8;border-radius:11px;padding:11px 13px;'
-         +'font-size:12.5px;line-height:1.6;color:#4b463f"';
+  var T='style="font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;'
+       +'color:#000F4C;margin:16px 0 5px;padding-bottom:4px;border-bottom:1px solid #EEF1F6"';   /* §pkDeck */
+  var box='style="background:#F1F9FC;border:1px solid #BFEAF4;border-radius:11px;padding:11px 13px;'
+         +'font-size:12.5px;line-height:1.6;color:#1F2A44"';
   poModal('วิธีใช้ · หน้าตั๋วอุทยาน',
-     '<div '+box+'><b style="color:#8A7000">หน้านี้อ่านอย่างเดียว</b><br>'
+     '<div '+box+'><b style="color:#000F4C">หน้านี้อ่านอย่างเดียว</b><br>'
     +'ทุกอย่างที่แก้ตรงนี้ (ชื่อที่กรอกเอง · ประเภทที่เปลี่ยน · รหัสของด่าน) เก็บไว้เฉพาะหน้านี้ '
     +'<b>ไม่ไปกระทบใบจอง ยอดขาย เงินสดย่อย หรือหน้าอื่นเลย</b><br>'
     +'ถ้าต้องการให้ถึงฝ่ายขายจริง ต้องไปแก้ที่ใบจอง</div>'
