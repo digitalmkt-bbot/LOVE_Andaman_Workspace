@@ -72497,17 +72497,17 @@ function pjPrint(){
    /* §pjHeadBt · owner 13 Dec 21:14: "Love Andaman Tublamu ทำเหมือนกับ By trip date"
       หัวเดียวกับหน้า Booking > By trip (§btSnow): พื้นขาวหิมะ · เลขวันตัวใหญ่กรมท่าด้านซ้าย + ชื่อวัน/เดือนปี
       ชื่อกลางแถวตัวเว้นระยะ มีเส้นฟ้าใต้ชื่อ · ชื่อท่าเป็นคำรองสีส้มแบบ LOVE ANDAMAN · TRANSFER */
-   +'.shead{position:relative;justify-content:flex-start;align-items:center;gap:0;background:#F6F8FB;border:1px solid #E6EAF0;border-radius:10px;padding:10px 20px 11px;margin-bottom:9px;min-height:'+(fs+47)+'px}'
-   +'.sh-d{order:-1;display:flex;align-items:center;gap:12px;white-space:nowrap;color:#000F4C}'
-   +".sh-d u{text-decoration:none;font:800 "+(fs+27)+"px 'DM Mono','Sarabun',monospace;letter-spacing:-1px;line-height:1;color:#000F4C}"
-   +'.sh-d span{display:block}'
-   +'.sh-d b{display:block;font-size:'+(fs+6)+'px;font-weight:800;line-height:1.05;color:#1F2124}'
-   +'.sh-d i{display:block;font-style:normal;font-size:'+(fs-3)+'px;font-weight:800;letter-spacing:.13em;color:#6B7280;text-transform:uppercase;margin-top:3px}'
-   +'.sh-c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block;text-align:center;white-space:nowrap;padding:0}'
-   +'.sh-c b,.sh-c span{display:inline;font-size:'+(fs+9)+'px;font-weight:800;letter-spacing:.42em;line-height:1;margin:0;padding:0;opacity:1;text-transform:uppercase}'
-   +'.sh-c b{color:#000F4C}.sh-c b:after{content:"\\00a0\\00b7";color:#000F4C}'
-   +'.sh-c span{color:#E8622A;margin-left:.42em;padding-left:0}'
-   +'.sh-c:after{content:"";display:block;height:3px;width:46%;margin:7px auto 0;background:#00BCDF;border-radius:2px}'
+   /* owner 13 Dec 21:52: "ใช้การเว้นตัวหนังสือแบบนี้ แต่วันที่เอาไปต่อเลย · แยกสีด้วยใช้สีกับคำว่า Tub Lamu"
+      บรรทัดเดียวกลางแถบ · LOVE ANDAMAN · TUB LAMU · SUNDAY 13 DECEMBER 2026 · สีส้มเฉพาะชื่อท่า ที่เหลือกรมท่า */
+   +'.shead{display:flex;justify-content:center;align-items:baseline;gap:0;flex-wrap:wrap;background:#F6F8FB;border:1px solid #E6EAF0;border-radius:10px;padding:12px 20px 9px;margin-bottom:9px}'
+   +'.sh-c,.sh-d{display:inline-flex;align-items:baseline;white-space:nowrap;padding:0}'
+   +'.sh-c b,.sh-c span,.sh-d b,.sh-d i{display:inline;font-style:normal;font-size:'+(fs+8)+'px;font-weight:800;letter-spacing:.34em;line-height:1;margin:0;padding:0;opacity:1;text-transform:uppercase;color:#000F4C}'
+   +'.sh-c b:after,.sh-c span:after{content:"\\00b7";color:#000F4C;letter-spacing:0;margin:0 .55em 0 .21em}'
+   +'.sh-c span{color:#E8622A}'
+   +'.sh-d span{display:inline-flex;align-items:baseline;order:0}'
+   +'.sh-d{gap:0}.sh-d b{order:-1}'
+   +".sh-d u{text-decoration:none;font:800 "+(fs+17)+"px 'Sarabun',sans-serif;line-height:.9;color:#000F4C;margin:0 .52em 0 .18em}"
+   +'.shead:after{content:"";flex:0 0 100%;height:3px;margin-top:8px;background:linear-gradient(90deg,transparent 0,transparent 38%,#00BCDF 38%,#00BCDF 62%,transparent 62%);border-radius:2px}'
    /* §pjCrisp · owner: "ชื่อเรือ ชื่อโปรแกรม ให้คมชัดขึ้น" */
    +'.bh.go .bn{font-size:'+(fs+5)+'px;font-weight:800;color:#000;letter-spacing:.06em}'
    +'tr.rt td.trip{color:#0B1533 !important;font-size:'+(fs+1)+'px;font-weight:800}'
@@ -73021,7 +73021,7 @@ function pjPrint(){
       /* §pjTop3 · t เป็น "Visit Panwa \u00b7 \u0e20\u0e39\u0e40\u0e01\u0e47\u0e15" · เอาเฉพาะชื่อท่าหน้าจุดคั่น */
       +'<div class="sh-c"><b>LOVE ANDAMAN</b><span>'
         +e(SK.name||String(P.t||P.n||'').split('\u00b7')[0].trim()||(P.n||''))+'</span></div>'   /* §pjPierSkin · ชื่อท่าเป็นอังกฤษ */
-      +'<div class="sh-d"><u>'+_pjDay+'</u><span><b>'+e(_pjWd)+'</b><i>'+e(_pjMo)+'</i></span></div>'   /* §pjHead1L · §pjHeadBt */
+      +'<div class="sh-d"><b>'+e(_pjWd)+'</b><u>'+_pjDay+'</u><i>'+e(_pjMo)+'</i></div>'   /* §pjHead1L · §pjHeadBt */
     +'</div>'
     /* §pjDate · แถบวันที่ · ของชิ้นเดียวที่กินเต็มความกว้างของใบ */
     /* §pjHead1L · owner 13 Dec 21:02: "Love Andaman Tub Lamu แล้วต่อวันที่ไปเลย" · วันที่ขึ้นไปอยู่ในแถบหัวใบบรรทัดเดียวกัน */
