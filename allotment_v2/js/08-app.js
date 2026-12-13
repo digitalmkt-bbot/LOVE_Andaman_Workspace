@@ -72500,6 +72500,11 @@ function pjPrint(){
    +'.sh-d{display:flex;align-items:baseline;gap:13px;white-space:nowrap;border-left:3px solid '+(SK.ink==='#fff'?'#fff':'#00143A')+';padding-left:24px;color:'+(SK.ink==='#fff'?'#fff':'#00143A')+'}'
    +'.sh-d b{font-size:'+(fs+13)+'px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1}'
    +'.sh-d u{text-decoration:none;font-size:'+(fs+25)+'px;font-weight:800;line-height:.9}'
+   /* §pjLowVowel · owner 13 Dec 21:04: "คนไหนที่มีสระตัวล่าง มันจะหายไป เช่น บางู"
+      ชื่ออยู่ในกล่องบรรทัดเดียวที่ตัดส่วนเกิน (.pn1 overflow:hidden) · สระล่าง (อุ อู) ห้อยต่ำกว่ากล่องจึงโดนตัดตอนย่อ/พิมพ์
+      เผื่อที่ใต้ตัวอักษรในกล่องเอง ความกว้างยังตัดเหมือนเดิม */
+   +'.pn1{line-height:1.5;padding:.14em 0 .24em}'
+   +'.nmw{padding-bottom:1px}'
    /* §pjCrisp · owner: "ชื่อเรือ ชื่อโปรแกรม ให้คมชัดขึ้น" */
    +'.bh.go .bn{font-size:'+(fs+5)+'px;font-weight:800;color:#000;letter-spacing:.06em}'
    +'tr.rt td.trip{color:#0B1533 !important;font-size:'+(fs+1)+'px;font-weight:800}'
