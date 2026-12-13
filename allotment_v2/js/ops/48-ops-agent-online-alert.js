@@ -60,7 +60,7 @@
   function slim(b){
     var t = (b.trips || [])[0] || {};
     var ap = (b.approvals || []).filter(function(a){ return a && a.kind === 'approval' && a.status === 'pending'; }).pop() || {};
-    return { id: b.id, code: b.voucher_ref || b.code || b.id, agentId: b.agent_id || b.market_agent_id || '',
+    return { id: b.id, code: b.voucher_ref || b.code || b.id, bk: b.code || '', vc: b.voucher_ref || '', agentId: b.agent_id || b.market_agent_id || '',
       lead: b.lead_pax || '', routeId: t.route_id || b.route_id || '', date: t.service_date || b.service_date || '',
       pax: (typeof b.pax === 'number' ? b.pax : (t.pax_total || 0)), total: +b.total || 0,
       at: ap.requested_at || b.created_at || '', by: ap.requested_by || '', raw: b };
@@ -103,6 +103,11 @@
     + '#agol-ov .agol-px b{font-size:34px;line-height:1;font-weight:800}'
     + '#agol-ov .agol-px small{font-size:12px;font-weight:800;letter-spacing:.06em}'
     + '#agol-ov .agol-px em{font-style:normal;font-size:11px;color:#2C6E80;margin-top:3px;white-space:nowrap}'
+    + '#agol-ov .agol-of{margin-left:auto;font-size:13px;font-weight:800;background:rgba(255,255,255,.92);color:#000F4C;border-radius:999px;padding:2px 10px}'
+    + '#agol-ov .agol-grp{border:2.5px dashed #F59E0B;background:#FFFBEB;border-radius:16px;padding:4px 8px 2px;margin:10px 0}'
+    + '#agol-ov .agol-gh{font-size:15.5px;font-weight:700;color:#92400E;padding:8px 6px 0}'
+    + '#agol-ov .agol-gh b{font-size:17px;color:#B45309}'
+    + '#agol-ov .agol-gh small{display:block;font-size:12.5px;font-weight:600;color:#A16207;margin-top:2px}'
     + '#agol-ov .agol-acts{display:flex;justify-content:flex-end;padding:0 14px 12px;background:#fff}'
     + '#agol-ov .agol-ap{border:0;border-radius:10px;background:#0C8A5B;color:#fff;font-weight:800;font-size:14.5px;font-family:inherit;padding:9px 18px;cursor:pointer;box-shadow:0 3px 10px rgba(12,138,91,.3)}'
     + '#agol-ov .agol-ap:hover{filter:brightness(1.07)}'
@@ -118,26 +123,45 @@
     if(ov) ov.remove();
     if(!document.getElementById('agol-css')){ var st = document.createElement('style'); st.id = 'agol-css'; st.textContent = CSS; document.head.appendChild(st); }
     var ags = []; list.forEach(function(x){ var n = agentName(x.agentId); if(ags.indexOf(n) < 0) ags.push(n); });
-    var rows = list.map(function(x){
+    /* §agolGroup (owner 2026-12-14: "บุคกิ้งมันเข้ามาพร้อมกันเหรอ ตอนที่เรากด ทำไมไม่เห็นว่ามี 2 อัน")
+       an agent often books one customer's trips as separate bookings with the same voucher (ET-20261213-01: Marian,
+       Whale Shark 14 Dec + Krabi 15 Dec, 6 min apart) · those sit together in one framed group headed
+       "ลูกค้าเดียวกัน N ทริป" and each card says "ทริป i/N", so the second one is never missed */
+    var gkey = function(x){ return (x.agentId || '') + '|' + String(x.vc || x.lead || x.id).trim().toLowerCase(); };
+    var gN = {}; list.forEach(function(x){ var k = gkey(x); gN[k] = (gN[k] || 0) + 1; });
+    var firstAt = {}; list.forEach(function(x, i){ var k = gkey(x); if(firstAt[k] == null) firstAt[k] = i; });
+    list = list.slice().sort(function(a, b){ var ka = gkey(a), kb = gkey(b); return (firstAt[ka] - firstAt[kb]) || String(a.date).localeCompare(String(b.date)); });
+    var gI = {};
+    var card = function(x){
       var ac = agentColor(x.agentId), rc = routeColor(x.routeId), d = x.date ? new Date(x.date + 'T00:00:00') : null;
       var dd = d ? d.getDate() : '', mm = d ? d.toLocaleDateString('en-GB', { month: 'short' }).toUpperCase() : '', wd = d ? d.toLocaleDateString('en-GB', { weekday: 'short' }) : '', yy = d ? d.getFullYear() : '';
       return '<div class="agol-r" style="--ac:' + ac + ';--rc:' + rc + '">'
-        + '<div class="agol-ag" style="background:' + ac + ';color:' + ink(ac) + '"><span class="agol-agk">AGENT</span>' + esc(agentName(x.agentId)) + '</div>'
+        + '<div class="agol-ag" style="background:' + ac + ';color:' + ink(ac) + '"><span class="agol-agk">AGENT</span>' + esc(agentName(x.agentId))
+        +   (gN[gkey(x)] > 1 ? '<span class="agol-of">ทริป ' + (gI[gkey(x)] = (gI[gkey(x)] || 0) + 1) + '/' + gN[gkey(x)] + '</span>' : '') + '</div>'
         + '<div class="agol-b2">'
         +   '<div class="agol-dt"><b>' + dd + '</b><span>' + esc(mm) + ' ' + yy + '</span><small>' + esc(wd) + '</small></div>'
         +   '<div class="agol-tr"><div class="agol-rn"><i></i>' + esc(routeName(x.routeId)) + '</div>'
         +     '<div class="agol-ln">' + esc(x.lead || '—') + '</div>'
-        +     '<div class="agol-m">' + esc(x.code) + (x.at ? ' · ' + esc(ago(x.at)) : '') + '</div></div>'
+        +     '<div class="agol-m">' + (x.bk ? esc(x.bk) + ' · ' : '') + (x.vc ? 'VC ' + esc(x.vc) : '') + (x.at ? ' · ' + esc(ago(x.at)) : '') + '</div></div>'
         +   '<div class="agol-px"><b>' + (x.pax || 0) + '</b><small>pax</small>' + (x.total ? '<em>฿' + x.total.toLocaleString() + '</em>' : '') + '</div>'
         + '</div>'
         + '<div class="agol-acts"><button type="button" class="agol-ap" data-ap="' + esc(x.id) + '">&#10003; อนุมัติใบนี้</button></div>'
         + '</div>';
-    }).join('');
+    };
+    var rows = '', done = {};
+    list.forEach(function(x){
+      var k = gkey(x); if(done[k]) return; done[k] = 1;
+      var g = list.filter(function(y){ return gkey(y) === k; });
+      if(g.length < 2){ rows += card(x); return; }
+      var pax = g.reduce(function(s2, y){ return s2 + (+y.pax || 0); }, 0);
+      rows += '<div class="agol-grp"><div class="agol-gh">&#128279; ลูกค้าเดียวกัน <b>' + g.length + ' ทริป</b> · ' + esc(x.lead || '—') + (x.vc ? ' · VC ' + esc(x.vc) : '') + ' · ' + pax + ' pax รวม'
+        + '<small>Agent จองแยกเป็น ' + g.length + ' ใบ · ต้องอนุมัติทีละใบ</small></div>' + g.map(card).join('') + '</div>';
+    });
     ov = document.createElement('div'); ov.id = 'agol-ov';
     ov.setAttribute('role', 'alertdialog'); ov.setAttribute('aria-modal', 'true');
     ov.innerHTML = '<div class="agol-c"><div class="agol-h"><div class="agol-k">&#127760; AGENT จองเอง · ONLINE</div>'
       + '<div class="agol-t">มีบุคกิ้งใหม่จาก ' + esc(ags.length === 1 ? ags[0] : (ags.length + ' เอเจนต์')) + '</div>'
-      + '<div class="agol-s">' + list.length + ' booking · ยังไม่มีพนักงานเช็ค · รอ Approve</div></div>'
+      + '<div class="agol-s">' + list.length + ' booking' + (Object.keys(gN).length < list.length ? ' (' + Object.keys(gN).length + ' ลูกค้า)' : '') + ' · ยังไม่มีพนักงานเช็ค · รอ Approve</div></div>'
       + '<div class="agol-l">' + rows + '</div>'
       + '<div class="agol-f"><button type="button" class="agol-b" data-go="1">รับทราบ · ไปหน้ารออนุมัติ</button><button type="button" class="agol-b ok" data-ok="1">&#10003; รับทราบ</button></div>'
       + '<div class="agol-n">ต้องกด "รับทราบ" ก่อนจึงจะปิดได้</div></div>';
