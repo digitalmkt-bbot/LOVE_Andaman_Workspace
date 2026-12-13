@@ -72505,6 +72505,7 @@ function pjPrint(){
    +'.sh-c b:after,.sh-c span:after{content:"\\00b7";color:#000F4C;letter-spacing:0;margin:0 .55em 0 .21em}'
    +'.sh-c span{color:'+SK.line+'}'   /* owner 21:54: ชื่อท่าใช้สีประจำท่า (ทับละมุฟ้า) · ตัดชื่อวันออก */
    +'.sh-d b{display:none !important}'
+   +'.sh-c span:after{content:"\\2013";margin:0 .5em 0 .3em}'   /* owner 21:55: ขีด - คั่นก่อนวันที่ */
    +'.sh-d span{display:inline-flex;align-items:baseline;order:0}'
    +'.sh-d{gap:0}.sh-d b{order:-1}'
    +".sh-d u{text-decoration:none;font:800 "+(fs+17)+"px 'Sarabun',sans-serif;line-height:.9;color:#000F4C;margin:0 .52em 0 .18em}"
