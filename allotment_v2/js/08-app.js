@@ -72482,6 +72482,22 @@ function pjPrint(){
    /* §pjSecGap · owner 13 Dec: "ให้มีบรรทัดเว้นเล็กน้อยในแต่ละ Section" · ช่องขาวเหนือแถบหัวหมวด */
    +'tr.bd th,tr.bd td{background:linear-gradient(to bottom,#fff 0,#fff 10px,var(--bdc) 10px) !important;box-shadow:none !important;border-bottom-color:transparent}'
    +'tr.bd th{padding-top:17px}'
+   /* §pjSched · Section A เป็นตารางวิ่งเรือ */
+   +'.fb.pg.sch{padding:0;border:1px solid #CBD5E1;border-radius:8px;overflow:hidden}'
+   +'.fb.pg.sch .fb-h{margin:0;padding:6px 12px;background:#F1F5F9;border-bottom:1px solid #CBD5E1;letter-spacing:.08em;text-transform:uppercase;font-size:'+(fs-2)+'px}'
+   +'.fb.pg.sch .fb-h em{text-transform:none;letter-spacing:0;font-size:'+(fs-3)+'px;color:#64748B}'
+   +'.fb.pg.sch .fb-h b{font-size:'+(fs)+'px;letter-spacing:0;text-transform:none}'
+   +'.sch .brd th{background:#F8FAFC;color:#64748B;padding:4px 8px;border-bottom:1px solid #CBD5E1}'
+   +'.sch .brd td{border-bottom:1px solid #E2E8F0;border-right:1px solid #EEF2F6 !important;padding-top:4px !important;padding-bottom:4px !important}'
+   +'.sch .brd td:last-child,.sch .brd th:last-child{border-right:0 !important}'
+   +'.sch .brd td.c-t{background:#F8FAFC;text-align:center;vertical-align:middle;border-right:2px solid '+SK.line+' !important;border-bottom:0}'
+   +".sch .brd td.c-t b{display:block;font:800 "+(fs+6)+"px 'Sarabun',sans-serif;color:#000;letter-spacing:-.02em;line-height:1.05}"
+   +'.sch .brd td.c-t small{display:block;margin-top:2px;font-size:'+(fs-4)+'px;font-weight:700;color:#64748B}'
+   +'.sch .brd tbody tr.g1 td{border-top:2px solid #CBD5E1}.sch .brd tbody tr.g1:first-child td{border-top:0}'
+   +'.sch .brd2{gap:0;position:relative}'
+   +'.sch .brd2:after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #CBD5E1}'
+   +'.sch .brd2 .brd:last-child tbody tr:last-child td{border-bottom:1px solid #E2E8F0}'
+   +'@media (max-width:1180px){.sch .brd2:after{display:none}.sch .brd2 .brd+.brd{border-top:2px solid #CBD5E1}}'
    /* §pjCrisp · owner: "ชื่อเรือ ชื่อโปรแกรม ให้คมชัดขึ้น" */
    +'.bh.go .bn{font-size:'+(fs+5)+'px;font-weight:800;color:#000;letter-spacing:.06em}'
    +'tr.rt td.trip{color:#0B1533 !important;font-size:'+(fs+1)+'px;font-weight:800}'
@@ -72927,7 +72943,7 @@ function pjPrint(){
       return { dep:(dep||'~'), html:
         '<tr class="br" style="--rc:'+_rc+';--rt:'+pjTint2(_rc,0.84)
           +(_it.c?(';--ic:'+_it.c+';--it:'+pjTint2(_it.c,0.86)+';--ib:'+pjTint2(_it.c,0.6)):'')+'">'
-        +'<td class="c-t">'+e(dep||'--:--')+'</td>'
+        +'\u0001'   /* §pjSched · ช่องเวลาใส่ตอนประกอบตาราง (รวมลำที่ออกเวลาเดียวกัน) */
         /* §pjInk (2026-10-14) · owner "ตัวหนังสือเรือ เป็นสีดำ" (ทั้งป้ายนี้และหัวตาราง Section B)
            ของเดิมตัวขาวบนพื้นสีเรือทึบ · สีเรือสด/อ่อน (ฟ้า เขียวอ่อน) ตัวขาวจางหาย
            ตอนนี้ตัวดำบนพื้นสีเรือจาง (โครงเดียวกับหัวคอลัมน์ Section B) · แถบทึบด้านซ้ายคือสีเรือจริง
@@ -72953,12 +72969,23 @@ function pjPrint(){
     var tbl=function(rs){
       return '<table class="brd">'
       +(two
-        ? '<colgroup><col style="width:54px"><col style="width:118px"><col class="cg-p"><col><col style="width:56px"><col style="width:86px"></colgroup>'   /* §pjOneLine · 62 → 86 ชื่อสีไม่ตกบรรทัด */
-        : '<colgroup><col style="width:78px"><col style="width:158px"><col class="cg-p"><col><col style="width:82px"><col style="width:118px"></colgroup>')
+        ? '<colgroup><col style="width:74px"><col style="width:118px"><col class="cg-p"><col><col style="width:56px"><col style="width:86px"></colgroup>'   /* §pjOneLine · 62 → 86 ชื่อสีไม่ตกบรรทัด */
+        : '<colgroup><col style="width:92px"><col style="width:158px"><col class="cg-p"><col><col style="width:82px"><col style="width:118px"></colgroup>')
       +'<thead><tr><th>Time</th><th>Boat</th><th class="h-p">Programme</th><th class="h-i">Itinerary</th><th>Pax</th><th>Band</th></tr></thead>'
-      +'<tbody>'+rs.map(function(r){ return r.html; }).join('')+'</tbody></table>'; };
+      /* §pjSched (2026-12-13) · owner: "ปรับ Section A ให้ดูเป็นตารางวิ่งเรือมากขึ้น"
+         ลำที่ออกเวลาเดียวกันรวมเป็นกลุ่ม · เวลาเป็นช่องเดียวตัวใหญ่ด้านซ้าย + จำนวนลำ · เส้นหนาคั่นระหว่างรอบเวลา */
+      +'<tbody>'+rs.map(function(r,i){
+          var first=(i===0 || rs[i-1].dep!==r.dep), n=1;
+          if(first){ while(rs[i+n] && rs[i+n].dep===r.dep) n++; }
+          var tc=first?('<td class="c-t" rowspan="'+n+'"><b>'+e(r.dep==='~'?'--:--':r.dep)+'</b>'
+                        +'<small>'+n+' \u0e25\u0e33</small></td>'):'';
+          return r.html.replace('<tr class="br"','<tr class="br'+(first?' g1':'')+'"').replace('\u0001',tc); }).join('')+'</tbody></table>'; };
     var half=Math.ceil(rows.length/2);
-    return '<div class="fb pg"><div class="fb-h">Departures<b>'+GO.length+'</b></div>'
+    /* แบ่งสองตารางที่รอยต่อรอบเวลา ถ้ารอยต่ออยู่ห่างจากกึ่งกลางไม่เกิน 1 แถว · รอบเวลาเดียวกันจะไม่ถูกผ่ากลาง */
+    if(two){ [half, half-1, half+1].some(function(k){
+      if(k>0 && k<rows.length && rows[k].dep!==rows[k-1].dep){ half=k; return true; } return false; }); }
+    return '<div class="fb pg sch"><div class="fb-h">Boat schedule<em>\u0e15\u0e32\u0e23\u0e32\u0e07\u0e27\u0e34\u0e48\u0e07\u0e40\u0e23\u0e37\u0e2d</em>'
+      +'<b>'+GO.length+' \u0e25\u0e33 \u00b7 '+totPax+' \u0e04\u0e19</b></div>'
       +(two ? ('<div class="brd2">'+tbl(rows.slice(0,half))+tbl(rows.slice(half))+'</div>') : tbl(rows))
       +'</div>';
   };
