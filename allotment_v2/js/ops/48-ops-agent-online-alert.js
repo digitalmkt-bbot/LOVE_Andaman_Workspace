@@ -10,7 +10,8 @@
    · window.laAgOnlinePend  the waiting ones (By-trip NOTICE reads it · §agOnlineBig)
    · the popup: only for a login that may approve them (act-approve-portal / act-approve / admin);
      it has no ✕, Esc and a click outside do nothing · "รับทราบ" (or "รับทราบ · ไปหน้ารออนุมัติ") closes it.
-     Acknowledged ids are kept per login in localStorage, so each booking pops up once per login and browser.
+     §agolAgain (owner 2026-12-14: "พอรีเฟรชใหม่ ต่อให้รับทราบ ถ้าไม่จัดการ ก็ควรขึ้นไหม") · "รับทราบ" quiets the popup for this open
+     page only (kept in memory, not localStorage) · a refresh or a new login shows it again while the booking still waits.
    Load order: after 40-ops-bookings.js. Classic script.
    ═══════════════════════════════════════════════════════════════════════════ */
 (function(){
@@ -26,15 +27,9 @@
     if(typeof window.laCanAct !== 'function') return u.role === 'admin';
     return window.laCanAct('act-approve-portal') || window.laCanAct('act-approve');
   }
-  function ackKey(){ var u = me(); return 'laAgOnlAck:' + ((u && (u.username || u.id)) || 'anon'); }
-  function ackRead(){ try{ return JSON.parse(localStorage.getItem(ackKey()) || '{}') || {}; }catch(_){ return {}; } }
-  function ackWrite(ids){
-    var a = ackRead(), now = Date.now();
-    ids.forEach(function(id){ a[id] = now; });
-    /* keep the list short · an id acknowledged more than 60 days ago is long decided */
-    Object.keys(a).forEach(function(k){ if(now - a[k] > 60 * 864e5) delete a[k]; });
-    try{ localStorage.setItem(ackKey(), JSON.stringify(a)); }catch(_){}
-  }
+  var acked = {};   /* §agolAgain · this page only */
+  function ackRead(){ return acked; }
+  function ackWrite(ids){ ids.forEach(function(id){ acked[id] = Date.now(); }); }
 
   function isPortal(b){
     var ap = (b && b.approvals) || [];
