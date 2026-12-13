@@ -72493,6 +72493,14 @@ function pjPrint(){
    +'.dstrip b{font-size:'+(fs+11)+'px;font-weight:800;letter-spacing:.10em;color:#1E293B}'
    +'.dstrip u{font-size:'+(fs+25)+'px}'
    +'.dstrip i{font-size:'+(fs+11)+'px;font-weight:800;letter-spacing:.10em}'
+   /* §pjHead1L */
+   +'.shead{gap:22px;padding:9px 20px 10px;margin-bottom:8px;align-items:baseline}'
+   +'.sh-c{display:flex;align-items:baseline;gap:14px}'
+   +'.sh-c b{display:inline;font-size:'+(fs+9)+'px;font-weight:800;letter-spacing:.10em;padding:0;color:'+SK.ink+';opacity:.72;line-height:1}'
+   +'.sh-c span{display:inline;font-size:'+(fs+9)+'px;font-weight:800;letter-spacing:.10em;padding:0;margin:0;line-height:1}'
+   +'.sh-d{display:flex;align-items:baseline;gap:12px;white-space:nowrap;border-left:2px solid '+SK.ink+';padding-left:22px;color:'+SK.ink+'}'
+   +'.sh-d b{font-size:'+(fs+9)+'px;font-weight:800;letter-spacing:.10em;text-transform:uppercase;line-height:1}'
+   +'.sh-d u{text-decoration:none;font-size:'+(fs+21)+'px;font-weight:800;line-height:.9}'
    /* §pjCrisp · owner: "ชื่อเรือ ชื่อโปรแกรม ให้คมชัดขึ้น" */
    +'.bh.go .bn{font-size:'+(fs+5)+'px;font-weight:800;color:#000;letter-spacing:.06em}'
    +'tr.rt td.trip{color:#0B1533 !important;font-size:'+(fs+1)+'px;font-weight:800}'
@@ -72998,9 +73006,11 @@ function pjPrint(){
       /* §pjTop3 · t เป็น "Visit Panwa \u00b7 \u0e20\u0e39\u0e40\u0e01\u0e47\u0e15" · เอาเฉพาะชื่อท่าหน้าจุดคั่น */
       +'<div class="sh-c"><b>LOVE ANDAMAN</b><span>'
         +e(SK.name||String(P.t||P.n||'').split('\u00b7')[0].trim()||(P.n||''))+'</span></div>'   /* §pjPierSkin · ชื่อท่าเป็นอังกฤษ */
+      +'<div class="sh-d"><b>'+e(_pjWd)+'</b><u>'+_pjDay+'</u><b>'+e(_pjMo)+'</b></div>'   /* §pjHead1L */
     +'</div>'
     /* §pjDate · แถบวันที่ · ของชิ้นเดียวที่กินเต็มความกว้างของใบ */
-    +'<div class="dstrip"><b>'+e(_pjWd)+'</b><u>'+_pjDay+'</u><i>'+e(_pjMo)+'</i></div>'
+    /* §pjHead1L · owner 13 Dec 21:02: "Love Andaman Tub Lamu แล้วต่อวันที่ไปเลย" · วันที่ขึ้นไปอยู่ในแถบหัวใบบรรทัดเดียวกัน */
+    +'<div class="dstrip" style="display:none"><b>'+e(_pjWd)+'</b><u>'+_pjDay+'</u><i>'+e(_pjMo)+'</i></div>'
     /* §pjSecbar · ใบนี้มีสองส่วนจริง ๆ · ภาพรวมของวัน กับ ใบจ่ายงานรายคน
        ตั้งชื่อทั้งคู่ จะได้รู้ว่าอ่านถึงไหนแล้ว ไม่ใช่ตั้งชื่อแค่ส่วนล่าง */
     +'<div class="secbar"><span>Section A \u00b7 Departures &amp; fleet status</span>'
