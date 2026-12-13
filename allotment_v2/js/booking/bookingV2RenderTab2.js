@@ -517,7 +517,17 @@ function bookingV2RenderTab2(){
       window._glNotice={date, groups};
     }
   }
-  const _unassignBar = (_unBoatN>0||_unVanN>0||_unRetN>0||_vanConf.length>0||_unRcN>0||_rnTmN>0||_rnQrN>0||_glN>0) ? `
+  /* §agOnlineBig · NOTICE · owner: "ต้องมีขึ้นใน Notice ด้วยว่า มีบุคกิ้งเข้ามา รอ Approve" แล้ว "Notice ทำเหมือนที่ไม่ได้จัดรถดีกว่า"
+     = คอลัมน์ "Agent" ในตาราง ยังไม่ครบ (pax) แบบเดียวกับคอลัมน์ รถ · pax ต่อโปรแกรม · นับทุกวันเดินทาง (Agent มักจองล่วงหน้า)
+     ชิปสี #0098BA → 08-app.js noticeTable แปลงเป็นคอลัมน์ · กดแล้วไปแท็บรออนุมัติ
+     รายการมาจาก 48-ops-agent-online-alert.js (window.laAgOnlinePend) · ยังไม่ได้ถาม server = ใบรออนุมัติที่โหลดไว้ในเครื่อง */
+  const _agOnlL = (Array.isArray(window.laAgOnlinePend) && window.laAgOnlinePend.length) ? window.laAgOnlinePend
+    : (SB_BOOKINGS||[]).filter(b=>b && b.status==='pending_approval' && ((b.approval&&b.approval.reason)||((typeof bookingV2PendReason==='function')?bookingV2PendReason(b):''))==='agent_portal')
+        .map(b=>{ const t=(b.trips||[])[0]||{}; return {agentId:b.agentId, routeId:t.routeId||'', date:t.date||'', pax:(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0}; });
+  const _agOnlN = _agOnlL.length, _agOnlR = {};
+  _agOnlL.forEach(x=>{ const k=_unRn(x.routeId)||'Agent'; _agOnlR[k]=(_agOnlR[k]||0)+(+x.pax||0); });
+  const _agOnlTip = _agOnlL.map(x=>{ const a=(typeof sbGetAgent==='function')?sbGetAgent(x.agentId):null; const d=x.date?new Date(x.date+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):''; return ((a&&a.name)||x.agentId||'—')+' · '+_unRn(x.routeId)+(d?(' · '+d):'')+' · '+(+x.pax||0)+' pax'; }).join('\n');
+  const _unassignBar = (_unBoatN>0||_unVanN>0||_unRetN>0||_vanConf.length>0||_unRcN>0||_rnTmN>0||_rnQrN>0||_glN>0||_agOnlN>0) ? `
       <div class="t2-hd-warn">
         <span class="t2-hd-warnico">&#9888;</span><span class="t2-hd-warntxt">${laT('ยังจัดไม่ครบ')}</span>
         ${_unBoatN>0?`<button class="t2-hd-warnchip" style="background:#C0392B" onclick="if(!_bkV2.boatAssignMode)bookingV2ToggleBoatMode()" title="${laTp('ยังไม่จัดเรือ {0} booking · {1} pax · คลิกเข้าโหมดจัดเรือ', _unBoatN, _unBoatPax)}">Boat · ${_brkHtml(_unBoatR)}</button>`:''}
@@ -527,6 +537,7 @@ function bookingV2RenderTab2(){
         ${_unRcN>0?`<button class="t2-hd-warnchip" style="background:#185FA5" onclick="if(!_bkV2.reconfirmMode)bookingV2ToggleReconfirmMode()" title="${laTp('ยังไม่ได้ re-confirm {0} booking · {1} pax · คลิกเข้าโหมด Re-Confirm', _unRcN, _unRcPax)}">Re-confirm · ${_brkHtml(_unRcR)}</button>`:''}
         ${_rnTmN>0?`<button class="t2-hd-warnchip" style="background:#0F6E56;cursor:default" title="${laTp('เอกสาร ตม. ยังไม่ครบ {0} booking · {1} คน · กดปุ่ม ตม. ที่แถวเพื่อกรอก', _rnTmN, _rnTmPax)}">${laT('ตม.')} · ${_brkHtml(_rnTmR)}</button>`:''}
         ${_rnQrN>0?`<button class="t2-hd-warnchip" style="background:#5B289A;cursor:default" title="${laTp('ยังไม่ออก QR {0} booking · {1} คน · ติ๊กออกแล้วในตารางกรอก ตม.', _rnQrN, _rnQrPax)}">QR · ${_brkHtml(_rnQrR)}</button>`:''}
+        ${_agOnlN>0?`<button class="t2-hd-warnchip" style="background:#0098BA" onclick="bookingV2SwitchTab('approvals')" title="${esc(laTp('Agent จองเอง (Online) รอ Approve {0} booking · ทุกวันเดินทาง · คลิกไปแท็บรออนุมัติ', _agOnlN)+'\n'+_agOnlTip)}">Agent · ${_brkHtml(_agOnlR)}</button>`:''}
         ${_glN>0?`<button class="t2-hd-warnchip" style="background:#0E7490" onclick="if(!_bkV2.boatAssignMode)bookingV2ToggleBoatMode()" title="${esc(_glTip.join('\n'))}">${laT('ไกด์ภาษา')} · ${_brkHtml(_glR)}</button>`:''}
       </div>` : '';
 
@@ -1921,13 +1932,24 @@ function bookingV2RenderTab2(){
        ตารางที่มีชื่อทริปเป็นลูกตัวที่ 1) · ย้ายเข้ามาเป็นแถบ + แถวในตารางเดียวกัน
        อยู่ใต้ชื่อทริปของตัวเอง และช่องทุกช่องตรงคอลัมน์เหมือนแถวคนจริง          */
     const _pdash = '<span class="t2-dim">&mdash;</span>';
-    const pendBlocks = _pendRows.length ? (
-      `<tr class="t2-pnband"><td colspan="${COLN}"><div class="zw">`
-      + `<span class="zkind">&#9203; ${laT('รออนุมัติ')}</span>`
-      + `<span class="zsub"><b>${_pendRows.length}</b> booking &middot; <b>${_pendPax}</b> pax`
-      + ` &middot; ${laT('ยังไม่นับในยอดของทริป')} &middot; ${laT('ยังไม่เข้าใบงานรถ/เรือ')}</span>`
-      + `</div></td></tr>`
-      + _pendRows.map(r=>{
+    /* §agOnlineBig (2026-12-13) · owner: "บุคกิ้งมาจาก Agent เอง แต่ระบบโชว์เล็กไป ต้องขึ้นป้ายใหญ่กว่านี้ · ขึ้นป้ายแยกแบบนี้เลย"
+       (แบบเดียวกับการ์ดแดง "ยังไม่จัดรถ") · ใบที่ Agent จองเองทาง Agent Portal (approval.reason = agent_portal)
+       แยกออกจากแถบ "รออนุมัติ" สีครีม ไปเป็นการ์ดฟ้าของตัวเอง หัวตัวใหญ่ + ป้ายจำนวน + ปุ่มเปิดดู · แถวในการ์ดสีฟ้าทั้งแถว
+       class ใหม่ t2-onhd / t2-onrow (ไม่ใช้ t2-unhd เพราะ 08-app.js นับ t2-unhd เป็นยอด "ยังไม่จัดรถ") */
+    const _isAgOnline = r => { const b=r.bk||{}, a=b.approval||{};
+      return (a.reason||((typeof bookingV2PendReason==='function')?bookingV2PendReason(b):''))==='agent_portal'; };
+    const _onRows = _pendRows.filter(_isAgOnline), _pnRows = _pendRows.filter(r=>!_isAgOnline(r));
+    const _paxOfRows = L => L.reduce((s,r)=> s + P(r.pax,'ad')+P(r.pax,'chd')+P(r.pax,'inf')+P(r.pax,'foc'), 0);
+    const _onPax = _paxOfRows(_onRows), _pnPax = _paxOfRows(_pnRows);
+    const _onLast = _onRows[_onRows.length-1];
+    const _onBlock = _onRows.length ? (
+      `<tr class="t2-unsp"><td colspan="${COLN}"></td></tr>`
+      + `<tr class="t2-onhd"><td colspan="${COLN}"><span class="t">&#127760; ${laT('Agent จองเอง (Online)')}</span>`
+      + `<span class="n">${_onRows.length} booking · ${_onPax} pax</span>`
+      + `<span class="m">${laT('ยังไม่มีพนักงานเช็ค — เช็คแล้วกดอนุมัติ')}</span>`
+      + (_onRows.length===1?`<button type="button" class="b" onclick="event.stopPropagation();bookingV2OpenDetail('${esc(_onRows[0].bk.id)}')">${laT('เปิดดูใบนี้')} &rarr;</button>`:'')
+      + `</td></tr>`) : '';
+    const _pendRowHtml = r=>{
           const bk=r.bk, norm=bookingV2Norm(bk), ap=bk.approval||{};
           const lead=bk.leadPax||bk.customerName||'—';
           const overCap=(Array.isArray(ap.over)&&ap.over.length>0)||(+ap.totOver>0);
@@ -1942,7 +1964,8 @@ function bookingV2RenderTab2(){
             + `<td class="t2-vc"><span class="pnvc">${esc(bk.voucherRef||bk.code||bk.id)}</span></td>`
             + `<td><span class="pnag">${esc(norm.agentName)}</span></td>`
             + `<td class="t2-cu"><span class="pncu">${esc(lead)}</span>`
-              + `<span class="pnwhy" title="${esc(String(why).replace(/&#3647;/g,'฿'))}">${why}</span></td>`
+              + (_isAgOnline(r) ? `<span class="pnonl-tag">&#127760; AGENT ${laT('จองเอง')} · ONLINE</span>`
+                 : `<span class="pnwhy" title="${esc(String(why).replace(/&#3647;/g,'฿'))}">${why}</span>`) + `</td>`
             + _cell('ad')+_cell('chd')+_cell('inf')+_cell('foc')
             + `<td class="t2-mono">${r.pickupTime?esc(r.pickupTime):_pdash}</td>`
             + (vanMode?`<td class="t2-c">${_pdash}</td>`:'')
@@ -1965,7 +1988,17 @@ function bookingV2RenderTab2(){
             + (rcMode?`<td class="t2-c">${_pdash}</td>`:'')
             + (wxClosed?`<td class="t2-c">${_pdash}</td>`:'')
             + `</tr>`;
-        }).join('')) : '';
+        };
+    const pendBlocks = (_onRows.length || _pnRows.length) ? (
+      _onBlock + _onRows.map(r=>_pendRowHtml(r).replace('t2-row t2-pnrow','t2-row t2-pnrow t2-onrow'+(r===_onLast?' t2-on-last':''))).join('')
+      + (_onRows.length?`<tr class="t2-unsp"><td colspan="${COLN}"></td></tr>`:'')
+      + (_pnRows.length ? (
+      `<tr class="t2-pnband"><td colspan="${COLN}"><div class="zw">`
+      + `<span class="zkind">&#9203; ${laT('รออนุมัติ')}</span>`
+      + `<span class="zsub"><b>${_pnRows.length}</b> booking &middot; <b>${_pnPax}</b> pax`
+      + ` &middot; ${laT('ยังไม่นับในยอดของทริป')} &middot; ${laT('ยังไม่เข้าใบงานรถ/เรือ')}</span>`
+      + `</div></td></tr>`
+      + _pnRows.map(_pendRowHtml).join('')) : '')) : '';
 
     /* §btLkOne · ล็อกเกินความจุเรือ · เคสจริง 15 ต.ค. PG 08:00 เรือ 56 ที่ แต่ล็อก 58
        หน้าจอเดิมขึ้นแค่ "full" จึงมองไม่เห็นว่าเกิน · ป้ายอยู่บนแถบโปรแกรม
@@ -3464,6 +3497,21 @@ function bookingV2Tab2Style(){
     .t2-mtbl tr.t2-unhd .m{font-size:12px;font-weight:600;color:#9A1B12}
     .t2-mtbl tr.t2-unhd .h{font-size:11.5px;font-weight:700;color:#9A1B12;margin-left:10px}
     .t2-mtbl tr.t2-unhd .b{margin-left:10px;background:#D92D20;color:#fff;border:0;border-radius:999px;padding:4px 12px;font:800 11.5px inherit;font-family:inherit;cursor:pointer;box-shadow:0 2px 6px rgba(217,45,32,.35)}
+    /* §agOnlineBig · การ์ดฟ้า "Agent จองเอง (Online)" · หน้าตาเดียวกับการ์ดแดง ยังไม่จัดรถ */
+    .t2-mtbl tr.t2-onhd td{background:#D6F3FA!important;box-shadow:inset 6px 0 0 #0098BA!important;border:1.5px solid #6CCDE3!important;border-bottom:1px solid #A9E2EF!important;border-radius:12px 12px 0 0;padding:8px 14px 8px 16px!important;white-space:nowrap}
+    .t2-mtbl tr.t2-onhd .t{font-weight:800;font-size:13px;color:#005E75;margin-right:8px}
+    .t2-mtbl tr.t2-onhd .n{display:inline-block;background:#fff;color:#005E75;border:1.5px solid #6CCDE3;border-radius:999px;padding:1px 9px;font-family:'DM Mono',monospace;font-size:11.5px;font-weight:700;margin-right:8px}
+    .t2-mtbl tr.t2-onhd .m{font-size:12px;font-weight:600;color:#005E75}
+    .t2-mtbl tr.t2-onhd .b{margin-left:10px;background:#0098BA;color:#fff;border:0;border-radius:999px;padding:4px 12px;font-weight:800;font-size:11.5px;font-family:inherit;cursor:pointer;box-shadow:0 2px 6px rgba(0,152,186,.35)}
+    .t2-mtbl tr.t2-onrow.t2-row>td{background:#EDFAFD!important;border-top:1px dashed #6CCDE3;border-bottom:1px dashed #6CCDE3}
+    .t2-mtbl tr.t2-onrow.t2-row>td:first-child{border-left:1.5px solid #6CCDE3;box-shadow:inset 6px 0 0 #0098BA}
+    .t2-mtbl tr.t2-onrow.t2-row>td:last-child{border-right:1.5px solid #6CCDE3}
+    .t2-mtbl tr.t2-onrow.t2-on-last>td{border-bottom:1.5px solid #6CCDE3}
+    .t2-mtbl tr.t2-onrow.t2-on-last>td:first-child{border-bottom-left-radius:12px}
+    .t2-mtbl tr.t2-onrow.t2-on-last>td:last-child{border-bottom-right-radius:12px}
+    .t2-pnrow .pnonl-tag{display:inline-block;margin-left:6px;background:#0098BA;color:#fff;font-size:10.5px;font-weight:800;border-radius:5px;padding:1px 7px;white-space:nowrap;vertical-align:middle}
+    body.btc .t2-mtbl tr.t2-onhd td{padding:6px 12px 6px 14px!important}
+    body.btc .t2-mtbl tr.t2-onhd .t{font-size:12px} body.btc .t2-mtbl tr.t2-onhd .m{display:none}
     .t2-mtbl tr.t2-unassigned td{background:#FFF1EC!important;border-top:1px dashed #F08A7E;border-bottom:1px dashed #F08A7E}
     .t2-mtbl tr.t2-unassigned td:first-child{border-left:1.5px solid #F08A7E;box-shadow:inset 6px 0 0 #D92D20}
     .t2-mtbl tr.t2-unassigned td:last-child{border-right:1.5px solid #F08A7E}

@@ -78280,9 +78280,9 @@ function pc2CSS3(S){
   function noticeTable(root){
     var w = root.querySelector('.bt-ncb .t2-hd-warn:not(.btc-done)');
     if(!w) return;
-    var KIND = [['Van', 'รถ', '#FFF1DE', '#9A4A06'], ['Boat', 'เรือ', '#FDECEA', '#B42318'], ['รถกลับ', 'รถกลับ', '#FBF3D5', '#7A5300'], ['Re-confirm', 'Re-confirm', '#EAF0FF', '#1D4ED8'], ['ตม.', 'ตม.', '#E3F4EE', '#0F6E56'], ['QR', 'QR', '#F1EAFB', '#5B289A'], ['ไกด์ภาษา', 'ไกด์ภาษา', '#E0F2F7', '#0E7490']];   /* §gdLangNotice */   // §rnNotice · Ranong ตม. documents + QR not issued (people)   // §btcSharp softer tints
+    var KIND = [['Van', 'รถ', '#FFF1DE', '#9A4A06'], ['Boat', 'เรือ', '#FDECEA', '#B42318'], ['รถกลับ', 'รถกลับ', '#FBF3D5', '#7A5300'], ['Re-confirm', 'Re-confirm', '#EAF0FF', '#1D4ED8'], ['ตม.', 'ตม.', '#E3F4EE', '#0F6E56'], ['QR', 'QR', '#F1EAFB', '#5B289A'], ['ไกด์ภาษา', 'ไกด์ภาษา', '#E0F2F7', '#0E7490'], ['Agent', 'Agent', '#D6F3FA', '#005E75']];   /* §agOnlineBig · Agent จองเอง รอ Approve (pax) */   /* §gdLangNotice */   // §rnNotice · Ranong ตม. documents + QR not issued (people)   // §btcSharp softer tints
     var chips = w.querySelectorAll('.t2-hd-warnchip'); var data = {}, order = [], used = {}, other = [];
-    var BYBG = {'rgb(224, 124, 36)': 0, 'rgb(192, 57, 43)': 1, 'rgb(184, 134, 11)': 2, 'rgb(24, 95, 165)': 3, 'rgb(15, 110, 86)': 4, 'rgb(91, 40, 154)': 5, 'rgb(14, 116, 144)': 6};   // Van · Boat · return van · Re-confirm (สีปุ่มเดิม)
+    var BYBG = {'rgb(224, 124, 36)': 0, 'rgb(192, 57, 43)': 1, 'rgb(184, 134, 11)': 2, 'rgb(24, 95, 165)': 3, 'rgb(15, 110, 86)': 4, 'rgb(91, 40, 154)': 5, 'rgb(14, 116, 144)': 6, 'rgb(0, 152, 186)': 7};   // Van · Boat · return van · Re-confirm (สีปุ่มเดิม)
     for(var i = 0; i < chips.length; i++){
       var ch = chips[i]; var k = BYBG[ch.style.backgroundColor];
       if(k === undefined){ other.push(ch); continue; }
