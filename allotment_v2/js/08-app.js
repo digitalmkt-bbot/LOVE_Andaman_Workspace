@@ -72480,7 +72480,8 @@ function pjPrint(){
    +'tr.sx1 td.v{background:#F5FBF7}tr.sx2 td.v{background:#F8F6FD}'
    +'tr.sx3 td.v,tr.pxr td.pxg,tr.pxr td.pxn:not(.tot){background:#F3FAFA}td.nt{background:#FFFBEB}'
    /* §pjSecGap · owner 13 Dec: "ให้มีบรรทัดเว้นเล็กน้อยในแต่ละ Section" · ช่องขาวเหนือแถบหัวหมวด */
-   +'tr.bd th,tr.bd td{border-top:9px solid #fff !important}'
+   +'tr.bd th,tr.bd td{background:linear-gradient(to bottom,#fff 0,#fff 10px,var(--bdc) 10px) !important;box-shadow:none !important;border-bottom-color:transparent}'
+   +'tr.bd th{padding-top:17px}'
    /* §pjCrisp · owner: "ชื่อเรือ ชื่อโปรแกรม ให้คมชัดขึ้น" */
    +'.bh.go .bn{font-size:'+(fs+5)+'px;font-weight:800;color:#000;letter-spacing:.06em}'
    +'tr.rt td.trip{color:#0B1533 !important;font-size:'+(fs+1)+'px;font-weight:800}'
@@ -72682,7 +72683,7 @@ function pjPrint(){
   var _sx=0;   /* §pjZone · แถวรู้ว่าตัวเองอยู่โซนไหน · สีพื้นช่องตามโซน */
   var band=function(no,en,bg,ink,th){
     _sx=+no||0;
-    return '<tr class="bd"><th style="background:'+bg+';color:'+ink+'">'
+    return '<tr class="bd"><th style="background:'+bg+';--bdc:'+bg+';color:'+ink+'">'
       +'<span class="no">'+no+'</span>'+en+(th?('<i>'+th+'</i>'):'')+'</th>'
       + boats.map(function(){
           return '<td style="background:'+bg+';--bdc:'+bg+'"></td>'; }).join('')+'</tr>'; };
