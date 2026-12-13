@@ -2484,22 +2484,35 @@
     if(!confirm('ย้ายทั้ง '+us.length+' คนจากแผนก "'+d.t+'" ไปแผนก "'+t.t+'" ทันที ยืนยันไหม')) return;
     if(LAU.dept===d.k) LAU.dept=''; lauDeptWrite(us,t.k); };
   window.__laDmDel=function(i){ var d=lauDepts()[i]; if(!d) return; lauDeptLocalSet(lauDeptLocal().filter(function(x){ return x!==d.k; })); __laRender(); };
+  /* §uaDeptCards · owner: "ปรับหน้าตา การจัดการแผนก ให้สวยๆหน่อย" · one card per department (own colour, head count, faces), figures on top */
+  var LAU_DC=['#00A9CC','#0C8A5B','#5B4BC4','#C2660A','#B4436C','#185FA5','#0E6E7A','#7A3FA8','#8A5A00','#2E9E6B','#A8362B','#3B6D11'];
+  function lauDeptC(k){ if(k==='other') return '#A0A7B5'; if(k==='admin') return '#000F4C'; var h=0; for(var i=0;i<k.length;i++) h=(h*31+k.charCodeAt(i))>>>0; return LAU_DC[h%LAU_DC.length]; }
   function lauDeptMgr(){
-    var L=lauDepts(), US=LAU.rows||[];
-    var rows=L.map(function(d,i){ var n=US.filter(function(u){ return u.dept===d.k; }).length; if(!n && !d.fresh) return '';
+    var L=lauDepts(), US=LAU.rows||[], cnt=function(k){ return US.filter(function(u){ return u.dept===k; }).length; };
+    var nD=L.filter(function(d){ return cnt(d.k)>0; }).length, nExt=cnt('ext'), nOth=cnt('other');
+    var cards=L.map(function(d,i){ var ms=US.filter(function(u){ return u.dept===d.k; }), n=ms.length; if(!n && !d.fresh) return '';
       var ed=LAU.dmE===i, fix=(d.k==='other'||d.k==='ext'||d.k==='admin');
-      return '<div class="dmr'+(ed?' ed':'')+'"><div class="dmn">'+(ed?('<input id="la-dmn" value="'+esc(d.t)+'" maxlength="40" onkeydown="if(event.key===\'Enter\')__laDmRename('+i+');if(event.key===\'Escape\')__laDmEdit('+i+')">')
-          :('<b>'+esc(d.t)+'</b>'+(d.fresh?'<em class="nw">ใหม่ · ยังไม่มีคน</em>':'')+(fix?'<em>กลุ่มของระบบ</em>':'')))+'</div>'
-        +'<span class="dmc">'+n+' คน</span>'
-        +(ed?('<button class="b sm pri" onclick="__laDmRename('+i+')">ตกลง</button><button class="b sm" onclick="__laDmEdit('+i+')">ยกเลิก</button>')
-          :((fix?'':'<button class="b sm" onclick="__laDmEdit('+i+')">&#9998; เปลี่ยนชื่อ</button>')
+      var faces=ms.slice(0,7).map(function(u){ return '<span class="av3" title="'+esc(u.username+(u.name?(' · '+u.name):''))+'" style="background:'+lauAvC(u)+'">'+lauAvTxt(u)+'</span>'; }).join('')
+        +(n>7?('<span class="av3 more">+'+(n-7)+'</span>'):'')+(n?'':'<span class="emp">ยังไม่มีคน · ย้ายคนเข้าได้จากหน้าของคนนั้น</span>');
+      return '<div class="dmk'+(ed?' ed':'')+(d.fresh?' nw':'')+'" style="--c:'+lauDeptC(d.k)+'">'
+        +'<div class="dmt">'+(ed?('<input id="la-dmn" value="'+esc(d.t)+'" maxlength="40" onkeydown="if(event.key===\'Enter\')__laDmRename('+i+');if(event.key===\'Escape\')__laDmEdit('+i+')">')
+            :('<b title="'+esc(d.t)+'">'+esc(d.t)+'</b>'))
+          +'<span class="dmc"><b>'+n+'</b>คน</span></div>'
+        +'<div class="dmv">'+faces+'</div>'
+        +'<div class="dmx">'+(ed?('<span class="hint">Enter = ตกลง · ชื่อซ้ำกับแผนกอื่น = รวมแผนก</span><button class="b sm" onclick="__laDmEdit('+i+')">ยกเลิก</button><button class="b sm pri" onclick="__laDmRename('+i+')">ตกลง</button>')
+          :((fix?'<em>กลุ่มของระบบ</em>':(d.fresh?'<em class="nw">ใหม่</em>':''))
+            +(fix?'':'<button class="b sm" onclick="__laDmEdit('+i+')">&#9998; เปลี่ยนชื่อ</button>')
             +(n?('<select onchange="__laDmMove('+i+',this)"><option value="">ย้ายทั้งแผนกไป…</option>'+L.map(function(x,j){ return (j===i||x.k==='admin')?'':('<option value="'+j+'">'+esc(x.t)+'</option>'); }).join('')+'</select>')
-              :'<button class="b sm dl" onclick="__laDmDel('+i+')">ลบ</button>')))
-        +'</div>'; }).join('');
-    return '<div class="mask" id="la-dmm" onclick="if(event.target===this)__laDm(0)"><div class="dlg dm4"><div class="dh"><div><h3>จัดการแผนก</h3>'
-        +'<p>'+L.filter(function(d){ return US.some(function(u){ return u.dept===d.k; }); }).length+' แผนก · '+US.length+' บัญชี</p></div><button class="ic" onclick="__laDm(0)">&#10005;</button></div>'
-      +'<div class="dma"><input id="la-dma" maxlength="40" placeholder="ชื่อแผนกใหม่ เช่น Marketing" onkeydown="if(event.key===\'Enter\')__laDmAdd()"><button class="b pri" onclick="__laDmAdd()">+ เพิ่มแผนก</button></div>'
-      +'<div class="db">'+rows+'</div>'
+              :'<button class="b sm dl" onclick="__laDmDel('+i+')">ลบแผนก</button>')))
+        +'</div></div>'; }).join('');
+    var N=function(v,t,c){ return '<span><b style="color:'+c+'">'+v+'</b>'+t+'</span>'; };
+    return '<div class="mask" id="la-dmm" onclick="if(event.target===this)__laDm(0)"><div class="dlg dm4"><div class="dh"><div class="dmh"><i>USERS &amp; ACCESS</i><h3>จัดการแผนก</h3></div>'
+        +'<div class="dms">'+N(nD,'แผนก','#00A9CC')+N(US.length,'บัญชี','#000F4C')+N(nExt,'ภายนอก','#5B4BC4')+N(nOth,'ยังไม่ระบุแผนก',nOth?'#C2660A':'#A0A7B5')+'</div>'
+        +'<button class="ic" onclick="__laDm(0)">&#10005;</button></div>'
+      +'<div class="db"><div class="dmg">'
+        +'<div class="dmk add"><div class="dmt"><b>+ แผนกใหม่</b></div><input id="la-dma" maxlength="40" placeholder="ชื่อแผนก เช่น Marketing" onkeydown="if(event.key===\'Enter\')__laDmAdd()">'
+          +'<div class="dmx"><button class="b sm pri" onclick="__laDmAdd()">เพิ่มแผนก</button></div></div>'
+        +cards+'</div></div>'
       +'<div class="df"><span style="font-size:11.5px;color:#8A91A3;line-height:1.6">เปลี่ยนชื่อและย้ายทั้งแผนกมีผลทันที · ย้ายทีละคนทำที่หน้าของคนนั้น (ข้อ 1 แผนก)</span><button class="b pri" onclick="__laDm(0)">เสร็จ</button></div></div></div>';
   }
   function lauCSS3(){ var W='#la-uwin'; return ''
@@ -2762,17 +2775,29 @@
    +W+' .pp4{max-width:640px;border-top:4px solid var(--c)}'+W+' .pp4 .dh h3 span{font-size:12px;font-weight:500;color:#8A91A3;margin-left:6px}'
    +W+' .pp4 .ppt{display:flex;align-items:center;gap:6px;padding:12px 20px;border-bottom:1px solid #EEF1F6;flex:none}'+W+' .pp4 .ppt .seg3{margin-right:auto;border-radius:9px;border-color:#D9DFE8}'+W+' .pp4 .ppt .seg3 button{padding:7px 14px;font-size:12.5px}'
    +W+' .pp4 .mg4{grid-template-columns:repeat(2,minmax(0,1fr));border:0;margin:0;padding:0;gap:2px 16px}'+W+' .pp4 .mi{font-size:13px;padding:6px 0}'
-   +W+' .dm4{max-width:680px}'
-   +W+' .dm4 .dma{display:flex;gap:8px;padding:12px 20px;border-bottom:1px solid #EEF1F6;flex:none}'
-   +W+' .dm4 .dma input,'+W+' .dm4 .dmn input{flex:1;height:36px;border:1px solid #D9DFE8;border-radius:9px;padding:0 11px;font-size:13px;font-family:inherit;outline:none;min-width:0;width:100%}'
-   +W+' .dm4 .dma input:focus,'+W+' .dm4 .dmn input:focus{border-color:'+N+'}'
-   +W+' .dm4 .db{padding:4px 20px 8px}'
-   +W+' .dm4 .dmr{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #EEF1F6}'+W+' .dm4 .dmr.ed{background:#F1FAFD;margin:0 -20px;padding:8px 20px}'
-   +W+' .dm4 .dmn{flex:1;min-width:0;display:flex;align-items:center;gap:8px}'+W+' .dm4 .dmn b{font-size:13.5px;color:'+N+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-   +W+' .dm4 .dmn em{font-style:normal;font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 8px;background:#EEF1F6;color:#6B7487;white-space:nowrap}'+W+' .dm4 .dmn em.nw{background:#EAF7F0;color:#0C6B47}'
-   +W+' .dm4 .dmc{flex:none;width:54px;text-align:right;font-size:12px;font-weight:800;color:'+N+';font-variant-numeric:tabular-nums}'
-   +W+' .dm4 .dmr select{flex:none;width:158px;height:30px;border:1px solid #D9DFE8;border-radius:9px;padding:0 7px;font-size:11.5px;font-weight:700;font-family:inherit;color:'+N+';background:#fff}'
-   +W+' .dm4 .dmr .b.sm{flex:none;border-radius:9px}'
+   +W+' .dm4{max-width:1040px;background:#F6F8FB}'
+   +W+' .dm4 .dh{background:#fff;gap:18px;justify-content:flex-start}'
+   +W+' .dm4 .dmh i{display:block;font-style:normal;font-size:9px;font-weight:800;letter-spacing:.34em;color:'+C+'}'+W+' .dm4 .dmh h3{font-size:18px;margin-top:2px}'
+   +W+' .dm4 .dms{display:flex;gap:22px;margin-left:auto;margin-right:8px}'
+   +W+' .dm4 .dms span{display:flex;align-items:baseline;gap:6px;font-size:11.5px;font-weight:700;color:#6B7487;white-space:nowrap}'+W+' .dm4 .dms b{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}'
+   +W+' .dm4 .db{padding:16px 18px;background:#F6F8FB}'
+   +W+' .dm4 .dmg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}'
+   +W+' .dm4 .dmk{background:#fff;border:1px solid #E3E8EF;border-top:4px solid var(--c,#D9DFE8);border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}'
+   +W+' .dm4 .dmk.ed{border-color:'+N+';border-top-color:var(--c);box-shadow:0 0 0 1px '+N+',0 10px 22px -12px rgba(0,15,76,.45)}'
+   +W+' .dm4 .dmk.add{border:1.5px dashed #B9C3D3;border-top:1.5px dashed #B9C3D3;background:#FBFCFE;box-shadow:none}'+W+' .dm4 .dmk.add .dmt b{color:#0E7C9A}'
+   +W+' .dm4 .dmt{display:flex;align-items:center;gap:8px;min-width:0}'
+   +W+' .dm4 .dmt > b{flex:1;min-width:0;font-size:15px;font-weight:800;color:'+N+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+   +W+' .dm4 .dmc{flex:none;display:flex;align-items:baseline;gap:4px;font-size:11px;font-weight:600;color:#8A91A3}'+W+' .dm4 .dmc b{font-size:24px;font-weight:800;color:var(--c);line-height:1;font-variant-numeric:tabular-nums}'
+   +W+' .dm4 input{width:100%;height:36px;border:1px solid #D9DFE8;border-radius:9px;padding:0 11px;font-size:13px;font-family:inherit;outline:none;min-width:0;background:#fff}'+W+' .dm4 input:focus{border-color:'+N+'}'
+   +W+' .dm4 .dmv{display:flex;align-items:center;min-height:30px}'
+   +W+' .dm4 .dmv .av3{width:30px;height:30px;border-radius:15px;font-size:10px;margin-left:-6px;box-shadow:0 0 0 2px #fff}'+W+' .dm4 .dmv .av3:first-child{margin-left:0}'
+   +W+' .dm4 .dmv .av3.more{background:#EEF1F6;color:#6B7487}'+W+' .dm4 .dmv .emp{font-size:11.5px;color:#A0A7B5}'
+   +W+' .dm4 .dmx{display:flex;align-items:center;gap:6px;margin-top:auto;justify-content:flex-end}'
+   +W+' .dm4 .dmx em{font-style:normal;font-size:10.5px;font-weight:700;border-radius:99px;padding:2px 9px;background:#EEF1F6;color:#6B7487;margin-right:auto;white-space:nowrap}'+W+' .dm4 .dmx em.nw{background:#EAF7F0;color:#0C6B47}'
+   +W+' .dm4 .dmx .hint{font-size:10.5px;color:#8A91A3;margin-right:auto;line-height:1.35}'
+   +W+' .dm4 .dmx select{flex:1;min-width:0;height:30px;border:1px solid #D9DFE8;border-radius:9px;padding:0 7px;font-size:11.5px;font-weight:700;font-family:inherit;color:'+N+';background:#fff}'
+   +W+' .dm4 .dmx .b.sm{flex:none;border-radius:9px;height:30px;padding:0 11px}'
+   +'@media (max-width:900px){'+W+' .dm4 .dmg{grid-template-columns:repeat(2,minmax(0,1fr))}'+W+' .dm4 .dms{display:none}}'
    +'@media (max-width:1500px){'+W+' .dk .hs4 i{display:none}'+W+' .dk .hs4{gap:12px}}'
    +'@media (max-width:1400px){'+W+' .dk .ag4{grid-template-columns:repeat(2,minmax(0,1fr))}}'
    +W+' .dk .sv4{position:sticky;bottom:0;z-index:3;border-top:2px solid '+N+';padding:8px 18px;background:#fff}'
