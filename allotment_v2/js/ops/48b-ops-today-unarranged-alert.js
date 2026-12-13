@@ -76,6 +76,13 @@
     + '#tdun-ov .td-x.van{background:#FFF1DE;color:#9A4A06}'
     + '#tdun-ov .td-x.boat{background:#FDECEA;color:#B42318}'
     + '#tdun-ov .td-x.z{background:#F1F5F9;color:#94A3B8}'
+    + 'button.td-x{border:1.5px solid currentColor;font-family:inherit;cursor:pointer;transition:transform .1s,box-shadow .1s}'
+    + 'button.td-x:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(180,35,24,.22)}'
+    + 'button.td-x i{font-style:normal;font-size:10.5px;font-weight:800;margin-top:3px;padding:1px 8px;border-radius:999px;background:currentColor}'
+    + 'button.td-x i{color:#fff;-webkit-text-fill-color:#fff}'
+    + 'button.td-x.van i{background:#C2580C} button.td-x.boat i{background:#D92D20}'
+    + '@keyframes tdunFl{0%,100%{outline-color:rgba(217,45,32,0)}40%,60%{outline-color:rgba(217,45,32,1)}}'
+    + 'tr.tdun-flash>td{outline:3px solid #D92D20;outline-offset:-2px;animation:tdunFl .65s ease 4}'
     + '#tdun-ov .td-f{display:flex;gap:10px;padding:14px 18px 18px;border-top:1px solid #E6EEF5;background:#F6F8FB;flex-wrap:wrap}'
     + '#tdun-ov .td-b{flex:1;min-width:150px;border-radius:12px;padding:13px 10px;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer;border:1.5px solid #D92D20;background:#fff;color:#B42318}'
     + '#tdun-ov .td-b.van{border-color:#E07C24;color:#9A4A06}'
@@ -85,15 +92,25 @@
   var PIER = { panwa: 'Panwa', tublamu: 'Tub Lamu', ranong: 'Ranong' };
   var acked = {};    // 'rid|van' / 'rid|boat' -> pax when acknowledged · this page only
   var openSig = '';
-  function goAssign(kind){
+  /* §tdunGo (2026-12-14) · owner "พอกดหน้าจัด มันไม่พาไปที่บุคกิ้งเลย": the buttons now open By trip on today, filtered to that
+     programme (when one is picked), and scroll to the red "ยังไม่จัดรถ" card / the "ยังไม่จัดเรือ" group, with a short flash. */
+  function goAssign(kind, rid){
     try{ var n = document.querySelector('.nav-item[data-view="booking"]'); if(n && typeof nav === 'function') nav(n); }catch(_){}
     try{
       if(typeof _bkV2 === 'undefined') return;
-      _bkV2.tab = 'bytrip'; _bkV2.filterDate = today(); _bkV2.filterRoute = null; _bkV2.detailId = null;
+      _bkV2.tab = 'bytrip'; _bkV2.filterDate = today(); _bkV2.filterRoute = rid || null; _bkV2.detailId = null;
       if(kind === 'van'){ _bkV2.vanAssignMode = true; _bkV2.boatAssignMode = false; _bkV2.reconfirmMode = false; }
       else { _bkV2.boatAssignMode = true; _bkV2.vanAssignMode = false; _bkV2.reconfirmMode = false; }
       if(typeof bookingV2Render === 'function') bookingV2Render();
     }catch(_){}
+    var sel = kind === 'van' ? 'tr.t2-unhd' : 'tr.t2-unbhd', t0 = Date.now();
+    (function seek(){
+      var el = document.querySelector(sel);
+      if(!el){ if(Date.now() - t0 < 6000) setTimeout(seek, 250); return; }
+      try{ el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }catch(_){ el.scrollIntoView(); }
+      el.classList.remove('tdun-flash'); void el.offsetWidth; el.classList.add('tdun-flash');
+      setTimeout(function(){ el.classList.remove('tdun-flash'); }, 2600);
+    })();
   }
   function show(data){
     var rows = data.rows;
@@ -105,10 +122,10 @@
     if(!document.getElementById('tdun-css')){ var st = document.createElement('style'); st.id = 'tdun-css'; st.textContent = CSS; document.head.appendChild(st); }
     var d = new Date(data.date + 'T00:00:00');
     var dTxt = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-    var cell = function(n, kind, label){ return '<div class="td-x ' + (n ? kind : 'z') + '"><b>' + (n || '—') + '</b><span>' + label + '</span></div>'; };
+    var cell = function(n, kind, label, rid){ return n ? '<button type="button" class="td-x ' + kind + '" data-go="' + kind + '" data-rid="' + esc(rid) + '" title="ไปที่บุคกิ้งของโปรแกรมนี้"><b>' + n + '</b><span>' + label + '</span><i>จัด &rarr;</i></button>' : '<div class="td-x z"><b>—</b><span>' + label + '</span></div>'; };
     var list = rows.map(function(r){
       return '<div class="td-r" style="--rc:' + esc(r.color) + '"><div class="td-rn"><b>' + esc(r.name) + '</b><small>' + (r.dep ? esc(r.dep) + ' · ' : '') + (r.pier ? esc(PIER[r.pier] || r.pier) + ' &middot; ' : '') + 'วันนี้ ' + esc(dTxt) + '</small></div>'
-        + cell(r.van, 'van', 'ยังไม่จัดรถ') + cell(r.boat, 'boat', 'ยังไม่ลงเรือ') + '</div>';
+        + cell(r.van, 'van', 'ยังไม่จัดรถ', r.rid) + cell(r.boat, 'boat', 'ยังไม่ลงเรือ', r.rid) + '</div>';
     }).join('');
     ov = document.createElement('div'); ov.id = 'tdun-ov';
     ov.setAttribute('role', 'alertdialog'); ov.setAttribute('aria-modal', 'true');
@@ -123,7 +140,7 @@
       var b = e.target.closest && e.target.closest('button'); if(!b) return;
       rows.forEach(function(r){ acked[r.rid + '|van'] = r.van; acked[r.rid + '|boat'] = r.boat; });
       ov.remove(); openSig = '';
-      var go = b.getAttribute('data-go'); if(go) goAssign(go);
+      var go = b.getAttribute('data-go'); if(go) goAssign(go, b.getAttribute('data-rid') || (rows.length === 1 ? rows[0].rid : null));
     });
     document.body.appendChild(ov);
     openSig = sig;

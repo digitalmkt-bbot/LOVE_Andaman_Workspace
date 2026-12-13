@@ -1815,7 +1815,7 @@ function bookingV2RenderTab2(){
       const _boatHdrRow=(bid)=>{
         const mem=alist.filter(a=>_boatId(a)===(bid||''));
         const bpax=mem.reduce((s,a)=>s+a.head,0);
-        if(!bid){ return `<tr><td colspan="${COLN}" style="background:#FFF7E6;box-shadow:inset 4px 0 0 #E6A23C;padding:6px 12px"><span style="font-weight:700;font-size:12px;color:#9A6B00">&#9888; ยังไม่จัดเรือ</span> <span style="font-size:11px;color:#9A6B00">${mem.length} ราย · ${bpax} pax — เลือกเรือในคอลัมน์ Boat</span></td></tr>`; }
+        if(!bid){ return `<tr class="t2-unbhd"><td colspan="${COLN}" style="background:#FFF7E6;box-shadow:inset 4px 0 0 #E6A23C;padding:6px 12px"><span style="font-weight:700;font-size:12px;color:#9A6B00">&#9888; ยังไม่จัดเรือ</span> <span style="font-size:11px;color:#9A6B00">${mem.length} ราย · ${bpax} pax — เลือกเรือในคอลัมน์ Boat</span></td></tr>`; }
         const c=bookingV2BoatAvatarColor(bid);
         const bo=(typeof BOATS!=='undefined'?BOATS.find(b=>b.id===bid):null)||{}; const bn=bo.name||bid; const cap=laCapOn(bo,date);
         // cap check uses the boat's TRUE day-total (across all pickup zones), not just this zone's rows
