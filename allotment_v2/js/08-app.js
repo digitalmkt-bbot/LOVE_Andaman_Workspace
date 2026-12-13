@@ -61710,7 +61710,16 @@ function pkDeckCSS(host){
   H+' .pk3-mx .pk2-ov tr.fm.sel td.rt{box-shadow:inset 3px 0 0 '+C+'}',
   H+' .pk3-mx .pk2-ov tr.fm .fn{color:'+N+'}',
   H+' .pk3-mx .pk2-ov td.n.sum.big{color:#00A9CC}',
-  H+' .pk3-in.has{color:'+N+';border-color:'+C+'}',
+  /* §pkCntAlign (2026-12-13) · owner: "ตัวที่ต้องใส่จำนวนตั๋ว ขอวัดให้มันตรงกับข้างบน"
+     The box used to sit left of its column because the faint "left on this boat" figure came after it. The faint figure now sits at the
+     left edge of the cell and the box ends where the figures above end, so the typed digits line up with the column. */
+  H+' .pk3-mx .pk2-ov td.pk3-c{position:relative;padding:3px 3px 3px 2px;text-align:right}',
+  H+' .pk3-mx .pk2-ov td.pk3-c small.rm{position:absolute;left:2px;top:50%;transform:translateY(-50%);margin:0;font-size:9.5px;line-height:1;letter-spacing:-.2px}',
+  H+' .pk3-mx .pk2-ov td.pk3-c.sum{padding-right:6px;line-height:1.05}',
+  H+' .pk3-mx .pk2-ov td.pk3-c.sum small.rm{position:static;display:block;transform:none;margin-top:1px}',
+  H+' .pk3-in{width:38px;padding:0 2px 0 3px;border-width:1px}',
+  H+' .pk3-in.has{color:'+N+';border-color:'+C+';border-width:1px;box-shadow:0 0 0 1px '+C+'}',
+  H+' .pk3-in.pull{box-shadow:0 0 0 1px #F59E0B}',
   H+' .pk3-in:focus,'+H+' .pk3-ci:focus{outline-color:'+C+'}',
   H+' .pk3-add{color:'+N+';border-color:#B8C4D6;border-radius:15px}',
   H+' .pk3-add.on,'+H+' .pk3-add:hover{background:#F1F9FC}',
