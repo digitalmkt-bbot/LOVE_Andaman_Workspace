@@ -72483,6 +72483,8 @@ function pjPrint(){
    /* §pjSecGap · owner 13 Dec: "ให้มีบรรทัดเว้นเล็กน้อยในแต่ละ Section" · ช่องขาวเหนือแถบหัวหมวด */
    +'tr.bd th,tr.bd td{background:linear-gradient(to bottom,#fff 0,#fff 10px,var(--bdc) 10px) !important;box-shadow:none !important;border-bottom-color:transparent}'
    +'tr.bd th{padding-top:17px}'
+   /* §pjCopyImg · ช่องของแถบหมวดไม่มีเส้นข้าง · บนจอมองไม่เห็นอยู่แล้ว แต่ตัวทำรูป (html2canvas) วาดเป็นเส้นขาวตัดแถบ */
+   +'tr.bd th,tr.bd td{border-left:0 !important;border-right:0 !important}'
    /* §pjSched · owner 13 Dec 20:58 "อิงแบบเดิม ที่ปรับ" · โครงเดิมของบอร์ด · เพิ่มแค่ชื่อ "ตารางวิ่งเรือ" ยอดรวม
       เวลาตัวเข้มขึ้น และเส้นคั่นระหว่างรอบเวลา */
    +'.fb.pg.sch .fb-h em{font-size:'+(fs-3)+'px;letter-spacing:0;color:#64748B;font-weight:600}'
@@ -72728,10 +72730,9 @@ function pjPrint(){
   var _sx=0;   /* §pjZone · แถวรู้ว่าตัวเองอยู่โซนไหน · สีพื้นช่องตามโซน */
   var band=function(no,en,bg,ink,th){
     _sx=+no||0;
-    return '<tr class="bd"><th style="background:'+bg+';--bdc:'+bg+';color:'+ink+'">'
-      +'<span class="no">'+no+'</span>'+en+(th?('<i>'+th+'</i>'):'')+'</th>'
-      + boats.map(function(){
-          return '<td style="background:'+bg+';--bdc:'+bg+'"></td>'; }).join('')+'</tr>'; };
+    /* §pjCopyImg · แถบหมวดเป็นช่องเดียวยาวทั้งแถว (เดิมหนึ่งช่องต่อเรือ) · ในรูปที่คัดลอกจะไม่มีรอยต่อระหว่างช่องตัดแถบ */
+    return '<tr class="bd"><th colspan="'+(boats.length+1)+'" style="background:'+bg+';--bdc:'+bg+';color:'+ink+'">'
+      +'<span class="no">'+no+'</span>'+en+(th?('<i>'+th+'</i>'):'')+'</th></tr>'; };
   var gh=function(t,cls,wcell){
     return '<tr class="gh '+cls+'"><th>'+t+'</th>'
       + boats.map(function(B){
@@ -73060,6 +73061,10 @@ function pjPrint(){
    +'<div class="tb">'
      +'<button class="pri" onclick="window.print()">&#128424; พิมพ์</button>'
      +'<button class="img" id="bimg" onclick="shot()">&#128247; บันทึกเป็นรูป PNG</button>'
+     /* §pjCopyImg · owner 13 Dec 22:13: "เพิ่มการ Copy Image และขอภาพชัดด้วย"
+        คัดลอกรูปทั้งใบลงคลิปบอร์ด (วางใน LINE / อีเมลได้เลย) · ถ่ายที่ 3 เท่าของขนาดจริง ตัวหนังสือเล็กยังคม
+        เบราว์เซอร์ที่คัดลอกรูปไม่ได้ = บันทึกเป็นไฟล์ PNG แทน · ปุ่มบันทึก PNG ของใบนี้ใช้ 3 เท่าด้วย */
+     +'<button class="img" id="bcopy" onclick="copyImg()">&#128203; Copy Image</button>'
      /* §pjZoom (2026-10-14) · owner "ขอใบงาน ให้ FIT กับหน้าจอ ตอนนี้มันใหญ่เกิน"
         ใบนี้สูงกว่าจอเสมอเมื่อเรือ ≥8 ลำ (หัวตารางลูกเรือ + 7 แถวคน) · ย่อทั้งใบบนจอให้เห็นครบ
         ใช้ zoom ไม่ใช่ transform · เนื้อหาจัดวางใหม่ตามความกว้างที่ได้ จึงไม่เหลือขอบขาวข้าง ๆ
@@ -73111,6 +73116,8 @@ function pjShotScript(fn){
   return ""
    +"var FN="+JSON.stringify(fn)+";"
    +"function bz(t,d){var b=document.getElementById('bimg');b.textContent=t;b.disabled=!!d;}"
+   /* §pjCopyImg · หน้าที่มีปุ่ม #bcopy (ใบงานเรือ) ถ่าย 3 เท่า · หน้าอื่นที่ใช้สคริปต์นี้ร่วมยัง 2 เท่าเหมือนเดิม */
+   +"var SCL=document.getElementById('bcopy')?3:2;"
    /* §pjZoom · ย่อใบให้พอดีจอ · ทำงานเฉพาะหน้าที่มีปุ่ม #bfit (ใบงานเรือ) · หน้าอื่นที่ใช้สคริปต์นี้ร่วมไม่ถูกแตะ
       FIT จำไว้ใน localStorage (หน้าต่างนี้อยู่ origin เดียวกับแอป) · ค่าเริ่มต้นเปิด */
    +"var FIT=true;try{FIT=localStorage.getItem('la_pjfit')!=='0';}catch(_){}"
@@ -73135,7 +73142,7 @@ function pjShotScript(fn){
      +"try{if(c.toBlob){c.toBlob(function(b){b?fin(URL.createObjectURL(b),1):fin(c.toDataURL('image/png'),0);},'image/png');return;}}catch(_){}"
      +"fin(c.toDataURL('image/png'),0);}"
    +"function svgShot(ok,bad){try{"
-     +"var el=document.getElementById('sheet'),w=el.offsetWidth,h=el.offsetHeight,sc=2;"
+     +"var el=document.getElementById('sheet'),w=el.offsetWidth,h=el.offsetHeight,sc=SCL;"
      +"var wr=document.createElement('div');"
      +"wr.setAttribute('xmlns','http://www.w3.org/1999/xhtml');"
      +"wr.setAttribute('style','width:'+w+'px;background:#fff');"
@@ -73155,12 +73162,34 @@ function pjShotScript(fn){
      +"var el=document.getElementById('sheet');el.style.zoom='';"   /* §pjZoom · ถ่ายที่ขนาดจริงเสมอ */
      +"var bad=function(){svgShot(save,function(){bz('\u{1F4F7} \u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e40\u0e1b\u0e47\u0e19\u0e23\u0e39\u0e1b PNG',0);"
        +"alert('\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e23\u0e39\u0e1b\u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08 \u00b7 \u0e43\u0e0a\u0e49\u0e1b\u0e38\u0e48\u0e21 \u0e1e\u0e34\u0e21\u0e1e\u0e4c \u0e41\u0e25\u0e49\u0e27\u0e40\u0e25\u0e37\u0e2d\u0e01 Save as PDF \u0e41\u0e17\u0e19\u0e44\u0e14\u0e49');});};"
-     +"var run=function(){try{html2canvas(el,{scale:2,backgroundColor:'#ffffff',logging:false})"
+     +"var run=function(){try{html2canvas(el,{scale:SCL,backgroundColor:'#ffffff',logging:false})"
        +".then(function(c){save(c);}).catch(bad);}catch(_){bad();}};"
      +"if(window.html2canvas) return run();"
      +"var s=document.createElement('script');"
      +"s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';"
-     +"s.onload=run;s.onerror=bad;document.head.appendChild(s);}";
+     +"s.onload=run;s.onerror=bad;document.head.appendChild(s);}"
+   /* §pjCopyImg · คัดลอกรูปทั้งใบ · ส่ง Promise ของรูปให้ ClipboardItem ทันทีตอนกด (ยังอยู่ในจังหวะคลิกของผู้ใช้)
+      ทำรูปไม่ได้ด้วย html2canvas = ใช้ svgShot ตัวเดียวกับปุ่มบันทึก · คัดลอกไม่ได้ = ดาวน์โหลดไฟล์แทน */
+   +"var CL='\u{1F4CB} Copy Image';"
+   +"function cz(t,d){var b=document.getElementById('bcopy');if(b){b.textContent=t;b.disabled=!!d;}}"
+   +"function canv(){return new Promise(function(ok,bad){var el=document.getElementById('sheet');el.style.zoom='';"
+     +"var alt=function(){svgShot(ok,function(){bad(new Error('img'));});};"
+     +"var run=function(){try{html2canvas(el,{scale:SCL,backgroundColor:'#ffffff',logging:false}).then(ok).catch(alt);}catch(_){alt();}};"
+     +"if(window.html2canvas) return run();"
+     +"var s=document.createElement('script');"
+     +"s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';"
+     +"s.onload=run;s.onerror=alt;document.head.appendChild(s);});}"
+   +"function copyImg(){cz('กำลังคัดลอก...',1);var SZ='';"
+     +"var p=canv().then(function(c){SZ=c.width+' x '+c.height+' px';return new Promise(function(ok,bad){"
+       +"c.toBlob(function(b){b?ok(b):bad(new Error('empty'));},'image/png');});});"
+     +"var done=function(t){cz(t,0);fit();setTimeout(function(){cz(CL,0);},3000);};"
+     +"var file=function(){p.then(function(b){var u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=FN+'.png';"
+         +"document.body.appendChild(a);a.click();a.remove();setTimeout(function(){try{URL.revokeObjectURL(u);}catch(_){}},5000);"
+         +"done('คัดลอกไม่ได้ · บันทึกเป็นไฟล์แทน');},"
+       +"function(){done('สร้างรูปไม่สำเร็จ');});};"
+     +"if(navigator.clipboard&&window.ClipboardItem){"
+       +"try{navigator.clipboard.write([new ClipboardItem({'image/png':p})]).then(function(){done('\u2713 คัดลอกแล้ว · '+SZ);},file);}catch(_){file();}"
+     +"}else file();}";
 }
 
 /* §poSign2 · สี Agent ของใบเซ็นโดยเฉพาะ · คนละชุดกับสีในหน้าจอง
