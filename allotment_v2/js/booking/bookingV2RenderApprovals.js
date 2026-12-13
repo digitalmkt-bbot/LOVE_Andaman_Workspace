@@ -62,7 +62,7 @@ function bookingV2RenderApprovals(){
     if(n<0) return `<span class="kpill a">Travelled ${-n} day${n===-1?'':'s'} ago</span>`;
     if(n===0) return `<span class="kpill r kbig">&#9888; TRAVELS TODAY</span>`;
     if(n===1) return `<span class="kpill r kbig">&#9888; TOMORROW</span>`;
-    if(n<=3) return `<span class="kpill r kbig">&#9888; ${n} days left &middot; urgent</span>`;
+    if(n<=3) return `<span class="kpill r kbig">&#9888; ${n} days left</span>`;
     if(n<=7) return `<span class="kpill a kbig">${n} days left</span>`;
     return `<span class="kpill">${n} days left</span>`; };
   /* owner 2026-12-12: programme and travel date are the emphasis of a row: big day like the Daily Report date bar, programme name beside it */
@@ -92,7 +92,8 @@ function bookingV2RenderApprovals(){
     if(k==='disc'){ const tot=+b.total||0, d=+ap.discount||0, pct=(tot+d)>0?Math.round(d*100/(tot+d)):0;
       return `<b style="color:#B7791F">Discount ${money(d)}${pct?` · ${pct}%`:''}</b><small>${money(tot+d)} &rarr; ${money(tot)}${ap.saleName?` · sales ${esc(ap.saleName)}`:''}</small>`; }
     if(k==='foc'){ const w=(fa.reason||b.focReason||'').trim();
-      return `<b style="color:#4B3FB0">FOC ${fa.count||paxOf(b).total||''} pax${fa.type?` · ${esc(fa.type)}`:''}</b><small>${w?esc(w):'<span style="color:#C7401F">No reason entered</span>'}</small>`; }
+      /* §apprReason (2026-12-13) · owner on the FOC rows: "เน้น เหตุผล" · the reason is the big line, the FOC count the small one under it */
+      return `<b class="kwhyR" style="color:${w?'#4B3FB0':'#C7401F'}">${w?esc(w):'No reason entered'}</b><small class="kwhyS"><b style="color:#4B3FB0">FOC ${fa.count||paxOf(b).total||''} pax</b>${(!w&&fa.type)?` · ${esc(fa.type)}`:''}</small>`; }
     if(k==='portal'){
       let free=null; try{ const t0=(b.trips||[])[0]; const al=(t0&&typeof getAllotment==='function')?getAllotment(t0.routeId,t0.date,b.id):null; if(al&&al.hasAllotment) free=al.seatsAvailable; }catch(_){}
       const need=paxOf(b).total;
@@ -116,7 +117,7 @@ function bookingV2RenderApprovals(){
       <td class="kact"><button class="kb ok"${lock} onclick="bookingV2ApprAsk('${id}','approve')">&#10003; Approve</button><span><button class="kb" onclick="bookingV2OpenDetail('${id}')">View</button><button class="kb no"${lock} onclick="bookingV2ApprAsk('${id}','reject')">Reject</button></span>${may?'':'<small>&#128274; view only</small>'}</td>
     </tr>`;
   };
-  const COLS=`<colgroup><col style="width:17%"><col style="width:24%"><col style="width:10.5%"><col style="width:9%"><col style="width:8.5%"><col style="width:11%"><col style="width:8%"><col style="width:12%"></colgroup>`;
+  const COLS=`<colgroup><col style="width:12.5%"><col style="width:24%"><col style="width:10.5%"><col style="width:9%"><col style="width:8%"><col style="width:15%"><col style="width:9%"><col style="width:12%"></colgroup>`;
   /* §apprGap (2026-12-13) · owner: "ให้มีบรรทัดช่องว่างระหว่าง หัวข้อหน่อย" · an empty row before every group band but the first */
   const band=(T,n,extra)=>`<tr class="kgap" aria-hidden="true"><td colspan="8"></td></tr><tr class="kband"><td colspan="8" style="border-left-color:${T.c}"><b style="color:${T.c}">${esc(T.t)}</b> <span class="kbn">${n}</span> <span class="kbw">${esc(T.who)}</span>${extra||''}</td></tr>`;
   const section=(T)=>{
@@ -156,7 +157,7 @@ function bookingV2RenderApprovals(){
       <div class="knm"><b>${oldTxt}</b><span>LONGEST WAIT</span></div>
       <div class="kpg"><span>A booking is not confirmed until it is approved.</span><span class="kmut">Over capacity holds no seats while it waits.</span></div>
     </div></div>`;
-  const TH=`<thead><tr><th>Customer</th><th>Programme · travel date</th><th>Agent</th><th>Pax · pickup</th><th class="r">Amount</th><th>Waiting for</th><th>Asked by</th><th></th></tr></thead>`;
+  const TH=`<thead><tr><th>Customer</th><th>Programme · travel date</th><th>Agent</th><th>Pax</th><th class="r">Amount</th><th>Waiting for</th><th>Asked by</th><th></th></tr></thead>`;
   const shown=TYPES.filter(T=>sel==='all'||sel===T.k).map(section).join('');
   const main=sel==='hist'
     ? `<div class="kcard"><div class="kct">Recent decisions<span>click a row to open the booking</span></div>${recent.length?`<table class="kt"><thead><tr><th>Booking</th><th>Customer</th><th>Agent</th><th>Programme</th><th>Type</th><th>Decision</th><th>By</th></tr></thead><tbody>${recent.map(histRow).join('')}</tbody></table>`:'<div class="kempty">No decisions yet</div>'}</div>`
@@ -187,6 +188,7 @@ function bookingV2RenderApprovals(){
     .pak .kband td{background:#E3F1F6;font-size:12px;padding:8px 12px;border-left:4px solid #0E7C9A;color:#5B6478}.pak .kband td b{font-size:13.5px;letter-spacing:.02em}.pak .kbn{display:inline-block;background:#fff;border-radius:999px;padding:0 8px;font-weight:800;color:#000F4C;font-size:11px;margin:0 6px}.pak .kbw{font-size:11.5px}
     /* §apprNoCode (2026-12-13) · owner on BK-26123450-AVV5: "ตัวเลขอันนี้ เอาออกได้" · the BK code is off the waiting rows (hover the cell, the sheet and View still show it) */
     .pak .kcus.kcus1{margin-top:0;font-size:13.5px}
+    .pak .kt td.kwhy{overflow:visible}.pak .kt td.kwhy .kwhyR{display:block;font-size:14.5px;line-height:1.25;font-weight:800;overflow-wrap:anywhere}.pak .kt td.kwhy .kwhyS{font-size:11.5px;margin-top:4px}
     .pak .kcode{font-family:'DM Mono',ui-monospace,monospace;font-size:12px;letter-spacing:-.2px;white-space:nowrap}.pak .ksrc{display:inline-block;padding:1px 8px;border-radius:999px;font-size:10px;font-weight:800;background:#EEF1F6;color:#5B6478}.pak .ksrc.on{background:#D9F4FA;color:#0E7C9A}
     .pak .kpr{display:flex;align-items:center;gap:9px;border-left:5px solid #C9D2DF;border-radius:3px;padding-left:10px;min-width:0}.pak .kdt{flex:none;text-align:center;min-width:52px}.pak .kt td .kdt b{display:block;font-size:27px;line-height:1;letter-spacing:-1px;color:#000F4C}.pak .kdt span{display:block;font-size:11px;font-weight:800;color:#000F4C;margin-top:2px}.pak .kdt em{display:block;font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.1em;color:#8d8880;white-space:nowrap}.pak .kprn{min-width:0}.pak .kt td .kprn b{display:block;font-size:14px;line-height:1.25}.pak .kt td .kprn small{margin-top:4px}.pak .kt td .kdt.now b,.pak .kt td .kdt.hot b,.pak .kdt.now span,.pak .kdt.hot span{color:#C7401F}.pak .kt td .kdt.near b,.pak .kdt.near span{color:#B7791F}.pak .kpill.kbig{font-size:11.5px;font-weight:800;padding:2px 10px}.pak .kt tr.ku-now td,.pak .kt tr.ku-hot td{background:#FFF5F3}.pak .kt tr.ku-now td:first-child,.pak .kt tr.ku-hot td:first-child{box-shadow:inset 4px 0 0 #C7401F}.pak .kt tr.ku-near td:first-child{box-shadow:inset 4px 0 0 #E0A63A}.pak .kagb{display:block;padding:5px 9px;border-radius:7px;font-weight:700;font-size:12px;line-height:1.25;overflow:hidden;overflow-wrap:anywhere}.pak .kag{display:flex;align-items:flex-start;gap:9px;min-width:0}.pak .kag i{display:block;width:5px;height:30px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,15,76,.12)}.pak .kag span{min-width:0}.pak .kag b{display:block;overflow:hidden;text-overflow:ellipsis}
     .pak .kpd{display:inline-block;width:5px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-2px;box-shadow:inset 0 0 0 1px rgba(0,15,76,.12)}
