@@ -15,7 +15,7 @@
 <link rel="icon" href="/allotment_v2/assets/favicon.ico">
 <link rel="apple-touch-icon" sizes="180x180" href="/allotment_v2/assets/favicon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Quicksand:wght@500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/01-base.css?v=swdeck5-20261212">
+<link rel="stylesheet" href="css/01-base.css?v=rmdeck1-20261213">
 <link rel="stylesheet" href="css/02-skins.css?v=codeverdot2">
 <!-- §dashV3 · สกิน liquid-glass ของ Dashboard เดิมถูกลบทั้งบล็อก
      มันทาทับดีไซน์เก่าที่ไม่มีอยู่แล้ว (พื้นครีมไล่สี · การ์ดขาวฝ้า ·
@@ -1563,27 +1563,29 @@
 
 
 <!-- Program Modal -->
+<!-- §rmDeck (2026-12-13) · owner: "ปรับดีไซน์ Popup นี้" · Daily Report look (navy #000F4C + cyan #00BCDF, white cards)
+     ids, onclick names and fields unchanged (04-data-core.js openRouteModal/pickLoc/saveRoute, ops/10 wraps, t_walk_fleet) -->
 <div class="modal-overlay" id="route-modal">
-  <div class="modal" style="max-width:480px">
+  <div class="modal rm-deck" style="max-width:640px">
     <div class="modal-hd">
-      <div class="modal-title" id="route-modal-title">เพิ่มโปรแกรม</div>
-      <button class="modal-close" onclick="closeModal('route-modal')">×</button>
+      <div class="rm-hdt"><i>LOVE ANDAMAN · PROGRAM</i><div class="modal-title" id="route-modal-title">เพิ่มโปรแกรม</div></div>
+      <button class="modal-close" onclick="closeModal('route-modal')" aria-label="ปิด">×</button>
     </div>
     <div class="modal-body">
-      <div class="form-row">
-        <label class="form-label">ท่าเรือ (Location)</label>
+      <div class="form-row rm-sec">
+        <label class="form-label rm-sh"><b>1</b>ท่าเรือ <i>Location</i></label>
         <div class="loc-grid">
           <div class="loc-opt sel-tl" id="loc-tublamu" onclick="pickLoc('tublamu')">
             <div class="loc-dot-big" style="background:var(--ocean-mid)"></div>
-            <div><div class="loc-opt-name">Tub Lamu</div><div class="loc-opt-sub">Pier</div></div>
+            <div><div class="loc-opt-name">Tub Lamu</div><div class="loc-opt-sub">Similan · Surin</div></div>
           </div>
           <div class="loc-opt" id="loc-panwa" onclick="pickLoc('panwa')">
             <div class="loc-dot-big" style="background:var(--green)"></div>
-            <div><div class="loc-opt-name">Visit Panwa</div><div class="loc-opt-sub">Pier</div></div>
+            <div><div class="loc-opt-name">Visit Panwa</div><div class="loc-opt-sub">Phi Phi</div></div>
           </div>
           <div class="loc-opt" id="loc-ranong" onclick="pickLoc('ranong')">
             <div class="loc-dot-big" style="background:var(--amber)"></div>
-            <div><div class="loc-opt-name">Ranong</div><div class="loc-opt-sub">Pier</div></div>
+            <div><div class="loc-opt-name">Ranong</div><div class="loc-opt-sub">Myanmar</div></div>
           </div>
           <!-- §otherPier · TEMPORARY · โปรแกรมที่ไม่ใช้เรือ · ไม่ใช้ท่าจริง -->
           <div class="loc-opt" id="loc-other" onclick="pickLoc('other')">
@@ -1592,21 +1594,28 @@
           </div>
         </div>
       </div>
-      <div class="form-row"><label class="form-label">ชื่อโปรแกรม</label><input type="text" id="fm-route-name" style="width:100%" placeholder="เช่น Similan Islands"></div>
-      <div class="form-row"><label class="form-label">เกาะ / จุดหมาย</label><input type="text" id="fm-route-islands" style="width:100%" placeholder="เช่น เกาะ 5, 6, 7, 8, 9"></div>
-      <!-- §routeCode · รหัสย่อ 3 ตัวอักษร ที่ขึ้นในตารางรถ (Transfer Fleet › ตารางเดือน) -->
-      <div class="form-row"><label class="form-label">รหัสย่อ <span style="font-weight:400;color:#8a8a82">· ขึ้นในตารางรถ · 2–4 ตัวอักษร A–Z / 0–9 · เว้นว่าง = ระบบตั้งให้</span></label><input type="text" id="fm-route-code" maxlength="4" style="width:140px;text-transform:uppercase;font-family:'DM Mono',monospace;letter-spacing:.08em" placeholder="ระบบตั้งให้จากชื่อ" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')"></div>
-      <!-- §famField · กลุ่มโปรแกรม · เดิมเดาจากชื่อโปรแกรม ตอนนี้เก็บเป็นค่าจริง -->
-      <div class="form-row"><label class="form-label">กลุ่มโปรแกรม (Family)</label><select id="fm-route-family" style="width:100%"></select></div>
-      <!-- §otherPier · โควตาที่นั่งต่อวัน · ใช้เฉพาะโปรแกรมบก (เรือนับจากการจัดเรือใน Boat Operation) -->
-      <div class="form-row" id="fm-route-cap-row" style="display:none">
-        <label class="form-label">โควตาที่นั่งต่อวัน</label>
-        <input type="number" id="fm-route-cap" min="0" step="1" style="width:100%" placeholder="เช่น 50 · ว่าง = ไม่จำกัด">
+      <div class="rm-sec rm-card">
+        <div class="form-label rm-sh"><b>2</b>ข้อมูลโปรแกรม <i>Details</i></div>
+        <div class="form-row"><label class="form-label" for="fm-route-name">ชื่อโปรแกรม</label><input type="text" id="fm-route-name" style="width:100%" placeholder="เช่น Similan Islands"></div>
+        <div class="form-row"><label class="form-label" for="fm-route-islands">เกาะ / จุดหมาย</label><input type="text" id="fm-route-islands" style="width:100%" placeholder="เช่น เกาะ 5, 6, 7, 8, 9"></div>
+        <div class="rm-g2">
+          <!-- §routeCode · รหัสย่อ 3 ตัวอักษร ที่ขึ้นในตารางรถ (Transfer Fleet › ตารางเดือน) -->
+          <div class="form-row"><label class="form-label" for="fm-route-code">รหัสย่อ</label><input type="text" id="fm-route-code" maxlength="4" style="width:100%;text-transform:uppercase;font-family:'DM Mono',monospace;letter-spacing:.08em" placeholder="ระบบตั้งให้จากชื่อ" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')"><div class="rm-hint">ขึ้นในตารางรถ · 2–4 ตัว A–Z/0–9 · ว่าง = ระบบตั้งให้</div></div>
+          <!-- §famField · กลุ่มโปรแกรม · เดิมเดาจากชื่อโปรแกรม ตอนนี้เก็บเป็นค่าจริง -->
+          <div class="form-row"><label class="form-label" for="fm-route-family">กลุ่มโปรแกรม (Family)</label><select id="fm-route-family" style="width:100%"></select><div class="rm-hint">ไม่มีกลุ่ม = ไม่ขึ้นปฏิทิน Booking</div></div>
+        </div>
+        <!-- §otherPier · โควตาที่นั่งต่อวัน · ใช้เฉพาะโปรแกรมบก (เรือนับจากการจัดเรือใน Boat Operation) -->
+        <div class="form-row" id="fm-route-cap-row" style="display:none">
+          <label class="form-label">โควตาที่นั่งต่อวัน</label>
+          <input type="number" id="fm-route-cap" min="0" step="1" style="width:100%" placeholder="เช่น 50 · ว่าง = ไม่จำกัด">
+        </div>
       </div>
-      <div class="form-row">
-        <label class="form-label">เวลาออกเรือ</label>
-        <div id="fm-times-wrap"></div>
-        <button class="add-time-lnk" onclick="addTimeRow()">+ เพิ่มเวลา</button>
+      <div class="form-row rm-sec rm-card">
+        <label class="form-label rm-sh"><b>3</b>เวลาออกเรือ <i>Departure</i></label>
+        <div class="rm-times">
+          <div id="fm-times-wrap"></div>
+          <button class="add-time-lnk" onclick="addTimeRow()">+ เพิ่มเวลา</button>
+        </div>
       </div>
     </div>
     <div class="modal-footer">
