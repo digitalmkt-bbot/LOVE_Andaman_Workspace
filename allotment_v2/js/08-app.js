@@ -72472,11 +72472,22 @@ function pjPrint(){
    /* §pjChip · ป้ายหมายเหตุเคยเป็นพื้นทึบทั้งก้อน · หลายป้ายเรียงกันกลายเป็นแถบสีพาด
       เปลี่ยนเป็นขีดสีด้านซ้าย พื้นจาง · สีบอกประเภทได้เหมือนเดิมแต่ไม่แย่งสายตา */
    /* §pjNick */
-   +'.pn1 .nk{display:none}'
+   +'.pn1 .nk,.slb{display:none}'
+   +'.sheet.nick .slt{display:none !important}'
+   +'.sheet.nick .slb{display:inline-block;margin-left:7px;font-size:.6em;font-weight:700;letter-spacing:.03em;color:#64748B;text-transform:none;vertical-align:middle}'
+   /* §pjZone · owner: "แยกสีตามโซน สีใครสีมัน" · สีอ่อนของแถบหมวดนั้น ๆ */
+   +'tr.sx0 td.v,td.v.tmc{background:#F8FAFC}'
+   +'tr.sx1 td.v{background:#EAF6EF}tr.sx2 td.v{background:#F0ECFA}'
+   +'tr.sx3 td.v,tr.pxr td.pxg,tr.pxr td.pxn:not(.tot){background:#E8F5F5}td.nt{background:#FFFBEB}'
+   /* §pjCrisp · owner: "ชื่อเรือ ชื่อโปรแกรม ให้คมชัดขึ้น" */
+   +'.bh.go .bn{font-size:'+(fs+5)+'px;font-weight:800;color:#000;letter-spacing:.06em}'
+   +'tr.rt td.trip{color:#0B1533 !important;font-size:'+(fs+1)+'px;font-weight:800}'
+   +'.brd .c-b .bpill{font-weight:800;color:#000}.brd td.c-p .pnm{color:#0B1533}'
    +'.sheet.nick .pn1 .nf{display:none}.sheet.nick .pn1 .nk{display:inline;font-weight:800;color:#0F172A}'
    +'td.v .pn1 .rl[class*=lg-]{display:inline-block;border-radius:4px;padding:0 5px;margin-left:2px;font-size:.72em;font-weight:800;line-height:1.5;vertical-align:middle}'
    +'td.v .rl.lg-en{background:#E6F1FB;color:#185FA5}td.v .rl.lg-ru{background:#FDE2E2;color:#B91C1C}'
    +'td.v .rl.lg-cn{background:#FFEDD5;color:#C2410C}td.v .rl.lg-ot{background:#EDE9FE;color:#6D28D9}'
+   +'.sheet:not(.nick) td.v .pn1 .rl[class*=lg-]{padding:0 3px;margin-left:0;border-radius:3px}'
    +'.tb button.nkb.on{background:#E0F2FE;border-color:#7DD3FC;color:#0369A1}'
    +'.pc{display:inline-flex;align-items:center;gap:4px;border-radius:0 4px 4px 0;padding:2px 8px;'
      +'border-left:3px solid currentColor;font-size:'+(fs-4.5)+'px;font-weight:600;white-space:nowrap}'
@@ -72639,14 +72650,18 @@ function pjPrint(){
     var fn2=custom ? function(B,i){
         var v=fn(B,i); if(!v) return v;
         var lb=slotLbOf(B,kind,slot,def);
+        /* §pjLbSide · owner 13 Dec: "คำอธิบาย ใช้วางข้างๆดีไหม" · ใบชื่อเล่นช่องมีที่เหลือ ป้ายช่องไปอยู่ข้างชื่อ แถวเตี้ยลง
+           ใบชื่อเต็มยังอยู่บนชื่อเหมือนเดิม (ช่องไม่พอ) */
         return (lb===def) ? v
-          : ('<span style="display:block;font-size:8.5px;font-weight:700;letter-spacing:.03em;opacity:.7">'
-             +poE(lb)+'</span>'+v);
+          : ('<span class="slt" style="display:block;font-size:8.5px;font-weight:700;letter-spacing:.03em;opacity:.7">'
+             +poE(lb)+'</span>'
+             +(/<\/span><\/span>$/.test(v) ? v.replace(/<\/span><\/span>$/,'<span class="slb">'+poE(lb)+'</span></span></span>')
+                                            : (v+'<span class="slb">'+poE(lb)+'</span>')));
       } : fn;
     return row(kk,fn2,first,wfn);
   };
   var row=function(k,fn,first,wfn){
-    return '<tr><th class="k">'+lbl(k)+'</th>'
+    return '<tr class="sx'+_sx+'"><th class="k">'+lbl(k)+'</th>'
       + boats.map(function(B){
           if(isGo(B)){ var v=fn(B, gi(B)); return v?('<td class="v">'+v+'</td>'):'<td class="mut">\u2014</td>'; }
           if(isWk(B) && wfn){ var w=wfn(B);
@@ -72662,7 +72677,9 @@ function pjPrint(){
   /* §pjBand2 · เลขหมวดเคยเป็นกล่องทึบ · บนใบที่ทุกอย่างเป็นตัวหนังสือ
      กล่องเล็ก ๆ สามกล่องกลางใบดึงสายตาแรงกว่าชื่อหมวดที่มันกำกับอยู่
      เขียนเป็น "1 \u00b7 NAUTICAL CREW" แนวเดียวกับป้ายหมวดด้านบนใบ */
+  var _sx=0;   /* §pjZone · แถวรู้ว่าตัวเองอยู่โซนไหน · สีพื้นช่องตามโซน */
   var band=function(no,en,bg,ink,th){
+    _sx=+no||0;
     return '<tr class="bd"><th style="background:'+bg+';color:'+ink+'">'
       +'<span class="no">'+no+'</span>'+en+(th?('<i>'+th+'</i>'):'')+'</th>'
       + boats.map(function(){
