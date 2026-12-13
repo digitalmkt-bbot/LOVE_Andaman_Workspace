@@ -148,3 +148,49 @@ function bookingV2ApprToast(o){
   setTimeout(function(){ if(el.isConnected) el.style.opacity='0'; }, o.dur||3200);
   setTimeout(function(){ if(el.isConnected) el.remove(); }, (o.dur||3200)+320);
 }
+
+/* §apprView (2026-12-13) · owner: "กด View เป็น Popup เด้ง VC มาให้ดูก็พอ" · View on the Pending approval tab shows the booking's voucher
+   (the same document as the booking page, bkVcDoc) in a sheet over the list instead of leaving the list; Approve / Reject and
+   "Open booking" are on the sheet. Ops mode: the booking is read again while the sheet is open, so the voucher is the server's copy. */
+function bookingV2ApprView(id){
+  var find=function(){ return (typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]).find(function(x){ return x && x.id===id; }); };
+  var b=find(); if(!b) return;
+  if(typeof bkVcDoc!=='function'){ if(typeof bookingV2OpenDetail==='function') bookingV2OpenDetail(id); return; }
+  var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+  var type=(typeof bookingV2ApprType==='function')?bookingV2ApprType(b):'cap', may=(typeof bookingV2ApprMay==='function')?bookingV2ApprMay(type):true;
+  var TN={portal:'Agent online', cap:'Over capacity', disc:'Discount', foc:'FOC', other:'Hold'}[type]||'Approval';
+  var code=(String(b.id).indexOf('booking_')===0 && b.opsCode)?b.opsCode:((typeof bookingV2DisplayCode==='function'&&bookingV2DisplayCode(b))||b.id);
+  if(!document.getElementById('apv-css')){ var st=document.createElement('style'); st.id='apv-css'; st.textContent=
+    '#apv-ov{position:fixed;inset:0;z-index:9700;background:rgba(0,15,76,.38);display:flex;padding:18px;overflow:auto;font-family:Inter,system-ui,sans-serif}'
+   +'#apv-ov .apv{margin:auto;flex:none;background:#F6F8FB;border-radius:16px;width:932px;max-width:100%;box-shadow:0 24px 60px rgba(0,15,76,.28);color:#000F4C;overflow:hidden}'
+   +'#apv-ov .apv-h{display:flex;align-items:center;gap:10px;padding:14px 18px 12px;background:#fff;border-bottom:2px solid #000F4C;position:sticky;top:0;z-index:2}'
+   +'#apv-ov .apv-h div{flex:1;min-width:0}#apv-ov .apv-h small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.16em;color:#64748B;text-transform:uppercase}#apv-ov .apv-h small u{text-decoration:none;color:#00A9CC}'
+   +'#apv-ov .apv-h b{display:block;font-size:19px;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+   +'#apv-ov .apv-h button{flex:none;border-radius:10px;padding:8px 14px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;border:1px solid #CBD5E1;background:#fff;color:#000F4C;white-space:nowrap}'
+   +'#apv-ov .apv-h button.ok{background:#0C6B4A;border-color:#0C6B4A;color:#fff}#apv-ov .apv-h button.no{color:#B42318;border-color:#F0C4BE}#apv-ov .apv-h button[disabled]{opacity:.45;cursor:not-allowed}'
+   +'#apv-ov .apv-h button.x{border:0;font-size:20px;line-height:1;padding:4px 8px;color:#64748B}'
+   +'#apv-ov .apv-b{padding:16px}#apv-ov .apv-doc{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(11,30,91,.08),0 14px 36px rgba(11,30,91,.08)}';
+    document.head.appendChild(st); }
+  var old=document.getElementById('apv-ov'); if(old) old.remove();
+  var ov=document.createElement('div'); ov.id='apv-ov';
+  var lock=may?'':' disabled title="You may not approve this type"';
+  ov.innerHTML='<div class="apv" role="dialog" aria-modal="true">'
+    +'<div class="apv-h"><div><small><u>Voucher</u> &middot; waiting for '+TN+'</small><b>'+esc(code)+' &middot; '+esc(b.leadPax||'—')+'</b></div>'
+      +'<button type="button" class="ok" id="apv-ok"'+lock+'>&#10003; Approve</button><button type="button" class="no" id="apv-no"'+lock+'>Reject</button>'
+      +'<button type="button" id="apv-open">Open booking</button><button type="button" class="x" id="apv-x" aria-label="close">&times;</button></div>'
+    +'<div class="apv-b"><div class="apv-doc" id="apv-doc"></div></div></div>';
+  var draw=function(){ var bk=find(), host=document.getElementById('apv-doc'); if(!bk||!host) return;
+    try{ host.innerHTML=bkVcDoc(bk, 'agent'); }catch(e){ host.innerHTML='<div style="padding:24px;color:#B42318">Could not draw the voucher: '+esc(e&&e.message)+'</div>'; }
+    var d=host.querySelector('.bkvc2-doc'), w=host.clientWidth; if(d) d.style.zoom=(w>0 && w<900)?(w/900):''; };
+  var close=function(){ document.removeEventListener('keydown',key,true); window.removeEventListener('resize',draw); ov.remove(); };
+  var key=function(e){ if(e.key==='Escape' && !document.getElementById('apk-ov')){ e.preventDefault(); e.stopPropagation(); close(); } };
+  ov.addEventListener('mousedown',function(e){ if(e.target===ov) close(); });
+  document.body.appendChild(ov);
+  document.getElementById('apv-x').onclick=close;
+  document.getElementById('apv-open').onclick=function(){ close(); if(typeof bookingV2OpenDetail==='function') bookingV2OpenDetail(id); };
+  document.getElementById('apv-ok').onclick=function(){ close(); bookingV2ApprAsk(id,'approve'); };
+  document.getElementById('apv-no').onclick=function(){ close(); bookingV2ApprAsk(id,'reject'); };
+  document.addEventListener('keydown',key,true); window.addEventListener('resize',draw);
+  draw();
+  try{ var B=window.laOps && window.laOps.bookings; if(B && B.reload && window.laOps.enabled && window.laOps.enabled() && b.opsId){ var p=B.reload(id); if(p && p.then) p.then(function(){ if(ov.isConnected) draw(); }, function(){}); } }catch(_){}
+}
