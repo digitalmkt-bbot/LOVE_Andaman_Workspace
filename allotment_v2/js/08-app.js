@@ -72509,7 +72509,7 @@ function pjPrint(){
    +'.sh-d span{display:inline-flex;align-items:baseline;order:0}'
    +'.sh-d{gap:0}.sh-d b{order:-1}'
    +".sh-d u{text-decoration:none;font:800 "+(fs+17)+"px 'Sarabun',sans-serif;line-height:.9;color:#000F4C;margin:0 .52em 0 .18em}"
-   +'.shead:after{content:"";flex:0 0 100%;height:3px;margin-top:8px;background:linear-gradient(90deg,transparent 0,transparent 38%,#00BCDF 38%,#00BCDF 62%,transparent 62%);border-radius:2px}'
+   +'.shead:after{content:"";flex:0 0 100%;height:3px;margin-top:8px;background:linear-gradient(90deg,transparent 0,transparent 38%,'+SK.line+' 38%,'+SK.line+' 62%,transparent 62%);border-radius:2px}'   /* owner 21:57: เส้นใต้ใช้สีประจำท่า · Panwa = กรมท่า */
    /* §pjCrisp · owner: "ชื่อเรือ ชื่อโปรแกรม ให้คมชัดขึ้น" */
    +'.bh.go .bn{font-size:'+(fs+5)+'px;font-weight:800;color:#000;letter-spacing:.06em}'
    +'tr.rt td.trip{color:#0B1533 !important;font-size:'+(fs+1)+'px;font-weight:800}'
