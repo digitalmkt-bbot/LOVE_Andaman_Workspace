@@ -72030,7 +72030,10 @@ function pjPrint(){
   var gdCell=function(i,R){
     var g=(GB[i][R.kind==='gd'?'g':'t']||[])[R.idx]; if(!g) return '';
     var L=(g.langs||[]);
-    return nm2(g.name||'', L.length?(' <span class="rl">'+e(L.join('/'))+'</span>'):''); };   /* §pjOneLine · §pjNick */
+    /* §pjLgCol · ป้ายภาษาไกด์แยกสีตามภาษา · EN ใช้ฟ้าเดียวกับป้ายภาษาบนการ์ดใบงาน (.pj-lg) */
+    return nm2(g.name||'', L.length?(' '+L.map(function(x){ var k=String(x||'').toUpperCase();
+      var c=/^RU/.test(k)?'ru':(/^(CN|CHN|ZH)/.test(k)?'cn':(/^EN/.test(k)?'en':'ot'));
+      return '<span class="rl lg-'+c+'">'+e(x)+'</span>'; }).join('')):''); };   /* §pjOneLine · §pjNick */
   var PX=GO.map(function(B){ var p=pjPax(_poDate,B.bid,_poPier); p.all=p.ad+p.chd+p.inf+p.foc; return p; });
   var totPax=0; PX.forEach(function(p){ totPax+=p.all; });
   var mx=function(a){ var m=0; a.forEach(function(v){ if(v>m) m=v; }); return m; };
@@ -72469,9 +72472,11 @@ function pjPrint(){
    /* §pjChip · ป้ายหมายเหตุเคยเป็นพื้นทึบทั้งก้อน · หลายป้ายเรียงกันกลายเป็นแถบสีพาด
       เปลี่ยนเป็นขีดสีด้านซ้าย พื้นจาง · สีบอกประเภทได้เหมือนเดิมแต่ไม่แย่งสายตา */
    /* §pjNick */
-   +'.pn1 .nk,td.v .fnm{display:none}'
+   +'.pn1 .nk{display:none}'
    +'.sheet.nick .pn1 .nf{display:none}.sheet.nick .pn1 .nk{display:inline;font-weight:800;color:#0F172A}'
-   +'.sheet.nick td.v .fnm{display:block;font-size:'+(fs-4)+'px;color:#64748B;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+   +'td.v .pn1 .rl[class*=lg-]{display:inline-block;border-radius:4px;padding:0 5px;margin-left:2px;font-size:.72em;font-weight:800;line-height:1.5;vertical-align:middle}'
+   +'td.v .rl.lg-en{background:#E6F1FB;color:#185FA5}td.v .rl.lg-ru{background:#FDE2E2;color:#B91C1C}'
+   +'td.v .rl.lg-cn{background:#FFEDD5;color:#C2410C}td.v .rl.lg-ot{background:#EDE9FE;color:#6D28D9}'
    +'.tb button.nkb.on{background:#E0F2FE;border-color:#7DD3FC;color:#0369A1}'
    +'.pc{display:inline-flex;align-items:center;gap:4px;border-radius:0 4px 4px 0;padding:2px 8px;'
      +'border-left:3px solid currentColor;font-size:'+(fs-4.5)+'px;font-weight:600;white-space:nowrap}'
@@ -72524,8 +72529,8 @@ function pjPrint(){
     var t=String(full||'').trim(); if(!t) return '';
     var m=/^(.*?)\s*\(([^()]+)\)\s*$/.exec(t), nk=m?m[2].trim():'', fn=m?m[1].trim():t;
     fn=fn.replace(/^(\u0e19\u0e32\u0e22|\u0e19\u0e32\u0e07\u0e2a\u0e32\u0e27|\u0e19\u0e32\u0e07|\u0e19\.\u0e2a\.|Mr\.?|Mrs\.?|Ms\.?|Miss)\s*/,'');
-    return '<span class="nmw"><span class="pn1"><span class="nf">'+e(t)+'</span><b class="nk">'+e(nk||fn)+'</b>'+(tail||'')+'</span></span>'
-      +(nk?('<span class="fnm">'+e(fn)+'</span>'):''); };
+    /* owner 13 Dec 20:46: "เอาแต่ชื่อเล่นเลย ไม่ต้องมีชื่อจริง" · ไม่มีชื่อเล่น = ใช้ชื่อจริงไม่มีคำนำหน้า */
+    return '<span class="nmw"><span class="pn1"><span class="nf">'+e(t)+'</span><b class="nk">'+e(nk||fn)+'</b>'+(tail||'')+'</span></span>'; };
   var who=function(sid,withLic){ if(!sid) return ''; var nm=pjStaffName(sid); if(!nm) return '';
     return nm2(nm, withLic?lic(sid):''); };
   /* ช่องของลำที่ไม่ออก · โผล่แค่แถวแรก แล้วยาวคลุมลงมาทั้งตัวตาราง */
