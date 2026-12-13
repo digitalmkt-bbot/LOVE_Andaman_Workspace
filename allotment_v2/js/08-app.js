@@ -72494,22 +72494,20 @@ function pjPrint(){
    +'.dstrip b{font-size:'+(fs+11)+'px;font-weight:800;letter-spacing:.10em;color:#1E293B}'
    +'.dstrip u{font-size:'+(fs+25)+'px}'
    +'.dstrip i{font-size:'+(fs+11)+'px;font-weight:800;letter-spacing:.10em}'
-   /* §pjHead1L · ตัวหนังสือบนแถบฟ้าใช้กรมท่าเกือบดำ เต็มสี (เดิมเขียวเข้มจาง ๆ อ่านไม่เด่น) · แถบกรมท่าใช้ขาว */
-   +'.shead{gap:24px;padding:10px 20px 11px;margin-bottom:8px;align-items:baseline}'
-   +'.sh-c{display:flex;align-items:baseline;gap:16px}'
-   +'.sh-c b,.sh-c span{display:inline;font-size:'+(fs+13)+'px;font-weight:800;letter-spacing:.08em;padding:0;margin:0;line-height:1;opacity:1;color:'+(SK.ink==='#fff'?'#fff':'#00143A')+'}'
-   +'.sh-d{display:flex;align-items:baseline;gap:13px;white-space:nowrap;border-left:3px solid '+(SK.ink==='#fff'?'#fff':'#00143A')+';padding-left:24px;color:'+(SK.ink==='#fff'?'#fff':'#00143A')+'}'
-   +'.sh-d b{font-size:'+(fs+13)+'px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1}'
-   +'.sh-d u{text-decoration:none;font-size:'+(fs+25)+'px;font-weight:800;line-height:.9}'
-   /* §pjLowVowel · owner 13 Dec 21:04: "คนไหนที่มีสระตัวล่าง มันจะหายไป เช่น บางู"
-      ชื่ออยู่ในกล่องบรรทัดเดียวที่ตัดส่วนเกิน (.pn1 overflow:hidden) · สระล่าง (อุ อู) ห้อยต่ำกว่ากล่องจึงโดนตัดตอนย่อ/พิมพ์
-      เผื่อที่ใต้ตัวอักษรในกล่องเอง ความกว้างยังตัดเหมือนเดิม */
-   +'.pn1{line-height:1.6;padding:.36em 0 .26em}'   /* บน = วรรณยุกต์ซ้อนสระบน (สั้น ปั้น) · ล่าง = สระล่าง (บางู) */
-   +'.nmw{padding-bottom:1px}'
-   /* §pjLayer · ไล่ระดับในโซนเดียวกัน · เข้มสุดคือชั้นบนสุดของทีม (ยังเป็นสีอ่อนทั้งหมด) */
-   +'tr.sx1.lv-a td.v{background:#E2F2E9}tr.sx1.lv-b td.v{background:#EEF8F2}tr.sx1.lv-c td.v{background:#F8FCFA}'
-   +'tr.sx2 td.v.gl-en{background:#E7E0F8}tr.sx2 td.v.gl-ru{background:#EFEAFA}tr.sx2 td.v.gl-cn,tr.sx2 td.v.gl-ot{background:#F4F1FC}'
-   +'tr.sx2.lv-t td.v{background:#FAF9FE}'
+   /* §pjHeadBt · owner 13 Dec 21:14: "Love Andaman Tublamu ทำเหมือนกับ By trip date"
+      หัวเดียวกับหน้า Booking > By trip (§btSnow): พื้นขาวหิมะ · เลขวันตัวใหญ่กรมท่าด้านซ้าย + ชื่อวัน/เดือนปี
+      ชื่อกลางแถวตัวเว้นระยะ มีเส้นฟ้าใต้ชื่อ · ชื่อท่าเป็นคำรองสีส้มแบบ LOVE ANDAMAN · TRANSFER */
+   +'.shead{position:relative;justify-content:flex-start;align-items:center;gap:0;background:#F6F8FB;border:1px solid #E6EAF0;border-radius:10px;padding:10px 20px 11px;margin-bottom:9px;min-height:'+(fs+47)+'px}'
+   +'.sh-d{order:-1;display:flex;align-items:center;gap:12px;white-space:nowrap;color:#000F4C}'
+   +".sh-d u{text-decoration:none;font:800 "+(fs+27)+"px 'DM Mono','Sarabun',monospace;letter-spacing:-1px;line-height:1;color:#000F4C}"
+   +'.sh-d span{display:block}'
+   +'.sh-d b{display:block;font-size:'+(fs+6)+'px;font-weight:800;line-height:1.05;color:#1F2124}'
+   +'.sh-d i{display:block;font-style:normal;font-size:'+(fs-3)+'px;font-weight:800;letter-spacing:.13em;color:#6B7280;text-transform:uppercase;margin-top:3px}'
+   +'.sh-c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block;text-align:center;white-space:nowrap;padding:0}'
+   +'.sh-c b,.sh-c span{display:inline;font-size:'+(fs+9)+'px;font-weight:800;letter-spacing:.42em;line-height:1;margin:0;padding:0;opacity:1;text-transform:uppercase}'
+   +'.sh-c b{color:#000F4C}.sh-c b:after{content:"\\00a0\\00b7";color:#000F4C}'
+   +'.sh-c span{color:#E8622A;margin-left:.42em;padding-left:0}'
+   +'.sh-c:after{content:"";display:block;height:3px;width:46%;margin:7px auto 0;background:#00BCDF;border-radius:2px}'
    /* §pjCrisp · owner: "ชื่อเรือ ชื่อโปรแกรม ให้คมชัดขึ้น" */
    +'.bh.go .bn{font-size:'+(fs+5)+'px;font-weight:800;color:#000;letter-spacing:.06em}'
    +'tr.rt td.trip{color:#0B1533 !important;font-size:'+(fs+1)+'px;font-weight:800}'
@@ -73023,7 +73021,7 @@ function pjPrint(){
       /* §pjTop3 · t เป็น "Visit Panwa \u00b7 \u0e20\u0e39\u0e40\u0e01\u0e47\u0e15" · เอาเฉพาะชื่อท่าหน้าจุดคั่น */
       +'<div class="sh-c"><b>LOVE ANDAMAN</b><span>'
         +e(SK.name||String(P.t||P.n||'').split('\u00b7')[0].trim()||(P.n||''))+'</span></div>'   /* §pjPierSkin · ชื่อท่าเป็นอังกฤษ */
-      +'<div class="sh-d"><b>'+e(_pjWd)+'</b><u>'+_pjDay+'</u><b>'+e(_pjMo)+'</b></div>'   /* §pjHead1L */
+      +'<div class="sh-d"><u>'+_pjDay+'</u><span><b>'+e(_pjWd)+'</b><i>'+e(_pjMo)+'</i></span></div>'   /* §pjHead1L · §pjHeadBt */
     +'</div>'
     /* §pjDate · แถบวันที่ · ของชิ้นเดียวที่กินเต็มความกว้างของใบ */
     /* §pjHead1L · owner 13 Dec 21:02: "Love Andaman Tub Lamu แล้วต่อวันที่ไปเลย" · วันที่ขึ้นไปอยู่ในแถบหัวใบบรรทัดเดียวกัน */
