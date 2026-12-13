@@ -49,12 +49,13 @@ const h9 = await capture(12), h5 = await capture(5);   /* ข้อมูลช�
 const a = await measure(h9, 1220);
 const sorted = (t) => t.every((v, i) => !i || t[i - 1] <= v);
 const tot = a.per.reduce((x, y) => x + y, 0), half = Math.ceil(tot / 2);
-if (tot >= 6 && a.n === 2 && a.per[0] === half && a.per[1] === tot - half && a.side && sorted(a.times)) ok(`1 ${tot} ลำ · สองตารางข้างกัน ${half}+${tot - half} · เวลาเรียง ${a.times.join(' ')}`); else fail('1 ' + JSON.stringify(a));
+/* §pjSched (13 ธ.ค. 2026): จุดแบ่งสองตารางขยับได้ไม่เกิน 1 แถว เพื่อไม่ผ่ากลุ่มเรือที่ออกเวลาเดียวกัน */
+if (tot >= 6 && a.n === 2 && Math.abs(a.per[0] - half) <= 1 && a.per[0] + a.per[1] === tot && a.side && sorted(a.times)) ok(`1 ${tot} ลำ · สองตารางข้างกัน ${half}+${tot - half} · เวลาเรียง ${a.times.join(' ')}`); else fail('1 ' + JSON.stringify(a));
 const b = await measure(h5, 1220);
 if (b.n === 1 && b.per[0] < 6) ok(`2 ${b.per[0]} ลำ · ตารางเดียว`); else fail('2 ' + JSON.stringify(b));
 if (a.rowH <= 40 && a.secB < 450) ok(`3 1220 · แถว ${a.rowH}px · Section B ที่ ${a.secB}px`); else fail('3 ' + JSON.stringify(a));
 const c = await measure(h9, 1000);
-if (c.stacked && c.head2 === 'none' && c.per[0] === half && c.per[1] === tot - half && !c.side) ok(`4 1000 · ซ้อนเป็นคอลัมน์เดียว หัวตารางล่างซ่อน · แถว ${c.rowH}px`); else fail('4 ' + JSON.stringify(c));
+if (c.stacked && c.head2 === 'none' && Math.abs(c.per[0] - half) <= 1 && c.per[0] + c.per[1] === tot && !c.side) ok(`4 1000 · ซ้อนเป็นคอลัมน์เดียว หัวตารางล่างซ่อน · แถว ${c.rowH}px`); else fail('4 ' + JSON.stringify(c));
 if (!a.clipped.length && !c.clipped.length) ok('5 ไม่มีชื่อถูกตัด ... ทั้งสองความกว้าง'); else fail('5 ' + JSON.stringify({ a: a.clipped, c: c.clipped }));
 const e1 = errors.filter(e => !/favicon|fonts\.|cdnjs|net::ERR|Failed to load resource/.test(e));
 if (!e1.length) ok('6 no page errors'); else fail('6 ' + e1.slice(0, 3).join(' | '));

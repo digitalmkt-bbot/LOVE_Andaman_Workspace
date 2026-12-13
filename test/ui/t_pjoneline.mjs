@@ -42,7 +42,9 @@ const p = await page.context().newPage(); await p.setViewportSize({ width: 1500,
 await p.setContent(html); await p.waitForTimeout(900);
 const M = () => p.evaluate(() => {
   const lh = el => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.4;
-  const one = el => el.getBoundingClientRect().height <= lh(el) * 1.25 * (parseFloat(document.getElementById('sheet').style.zoom) || 1) + 1;
+  /* §pjLowVowel (13 ธ.ค. 2026): กล่องชื่อมี padding บน-ล่างเผื่อสระล่างและวรรณยุกต์ซ้อน · วัดบรรทัดเดียวจากความสูงเนื้อใน ไม่นับ padding */
+  const pad = el => { const c = getComputedStyle(el); return (parseFloat(c.paddingTop) || 0) + (parseFloat(c.paddingBottom) || 0); };
+  const one = el => { const z = parseFloat(document.getElementById('sheet').style.zoom) || 1; return el.getBoundingClientRect().height - pad(el) * z <= lh(el) * 1.25 * z + 1; };
   const bands = [...document.querySelectorAll('.brd .bandc')];
   const names = [...document.querySelectorAll('.pn1')];
   return {
@@ -50,7 +52,7 @@ const M = () => p.evaluate(() => {
     nn: names.length, namesOne: names.filter(one).length,
     clipped: names.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent),
     fs: names.map(el => parseFloat(getComputedStyle(el).fontSize)),
-    txt: names.map(el => el.textContent), two: !!document.querySelector('.brd2'),
+    txt: names.map(el => (el.querySelector('.nf') || el).textContent), two: !!document.querySelector('.brd2'),
   };
 });
 const a = await M();

@@ -3,6 +3,7 @@
 // ที่มา (7 ต.ค. 2026) · เจ้าของ: "ใบงานนี้ของทับละมุ ใช้ภาษาอังกฤษ และสีพื้นหลังใช้สี #00bcdf เพื่อแยกความแตกต่างของสองท่าเรือ"
 //
 // กันห้าอย่าง
+//   (13 ธ.ค. 2026 §pjHeadBt: หัวใบเป็นแถบขาวนวลทุกท่า สีท่าอยู่ที่ชื่อท่าและขีดใต้ · ข้อ 1-4 ข้างล่างตรวจแบบใหม่)
 //   1 ใบของทับละมุ · ชื่อท่าในหัวใบเป็น "Tub Lamu" (CSS ทำตัวพิมพ์ใหญ่) (ไม่มีตัวไทยในหัวใบ) · .shead พื้น #00bcdf ทึบ · ตัวหนังสือสีเข้ม (ไม่ใช่ขาวบนฟ้า)
 //   2 ใบของพันวา · ยังเป็น navy เดิม ตัวขาว · ชื่อ "VISIT PANWA"
 //   3 แถบวันที่ (.dstrip) เส้นใต้ตามสีท่า · เดือน-ปีสีตามท่า
@@ -34,11 +35,11 @@ const capture = (pier) => page.evaluate(({ D, pier }) => {
   /* วาดลงใน iframe เพื่อวัดสีจริง */
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:-2000px;width:1200px;height:900px'; document.body.appendChild(f);
   f.contentDocument.open(); f.contentDocument.write(cap.replace(/<script>[\s\S]*?<\/script>/g, '').replace(/<link[^>]+fonts[^>]*>/g, '')); f.contentDocument.close();
-  const d = f.contentDocument, sh = d.querySelector('.shead'), nm = d.querySelector('.sh-c span'), br = d.querySelector('.sh-c b'), ds = d.querySelector('.dstrip'), mo = d.querySelector('.dstrip i');
+  const d = f.contentDocument, sh = d.querySelector('.shead'), nm = d.querySelector('.sh-c span'), br = d.querySelector('.sh-c b'), ds = d.querySelector('.dstrip'); let mo;
   const cs = el => f.contentWindow.getComputedStyle(el);
   const out = { pier, name: nm && nm.textContent.trim(), nameThai: /[ก-฾เ-๛]/.test((sh && sh.textContent) || ''),
     bg: sh && cs(sh).backgroundColor, bgImg: sh && cs(sh).backgroundImage, ink: nm && cs(nm).color, brand: br && cs(br).color,
-    line: ds && cs(ds).borderBottomColor, moCol: mo && cs(mo).color,
+    line: sh && f.contentWindow.getComputedStyle(sh, '::after').backgroundImage, moCol: (mo = d.querySelector('.sh-d i')) && cs(mo).color, oldStrip: ds && cs(ds).display,
     secA: /Section A/.test(cap), secB: /Section B/.test(cap), crewTbl: d.querySelectorAll('table').length, tsCol: (typeof TS_HEAD_COL !== 'undefined' && TS_HEAD_COL.tublamu) ? TS_HEAD_COL.tublamu.bg : null };
   f.remove(); return out;
 }, { D, pier });
@@ -47,25 +48,28 @@ const T = await capture('tublamu'), P = await capture('panwa');
 const rgb = (hex) => { const n = parseInt(hex.replace('#', ''), 16); return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`; };
 const lum = (c) => { const m = /rgb\((\d+), (\d+), (\d+)\)/.exec(c || ''); return m ? (0.299 * m[1] + 0.587 * m[2] + 0.114 * m[3]) : -1; };
 
+/* §pjHeadBt (13 ธ.ค. 2026) · เจ้าของ: "Love Andaman Tublamu ทำเหมือนกับ By trip date" · "TUBLAMU ใช้สีตามที่เราแยก" · "Visit ใช้ขีดสีกรม"
+   หัวใบเป็นแถบขาวนวลเหมือนกันทุกท่า · สีของท่าย้ายไปอยู่ที่ชื่อท่าและขีดใต้หัว */
+const SNOW = rgb('#F6F8FB');
 /* 1 */
-if (!T.err && /^tub lamu$/i.test(T.name) && !T.nameThai && T.bg === rgb('#00bcdf') && T.bgImg === 'none' && lum(T.ink) < 100 && lum(T.brand) < 120)
-  ok(`1 ทับละมุ · หัวใบ "${T.name}" ไม่มีตัวไทย · พื้น ${T.bg} ทึบ · ตัวหนังสือเข้ม (${T.ink})`);
+if (!T.err && /^tub lamu$/i.test(T.name) && !T.nameThai && T.bg === SNOW && T.bgImg === 'none' && T.ink === rgb('#00bcdf') && lum(T.brand) < 60)
+  ok(`1 ทับละมุ · หัวใบ "${T.name}" ไม่มีตัวไทย · พื้น ${T.bg} · ชื่อท่าสี ${T.ink}`);
 else fail('1 ' + JSON.stringify(T));
 
 /* 2 */
-if (!P.err && /^visit panwa$/i.test(P.name) && P.bgImg !== 'none' && /16265c|22, 38, 92/i.test(P.bgImg) && lum(P.ink) > 240)
-  ok(`2 พันวา · หัวใบ "${P.name}" · navy gradient เดิม ตัวขาว`);
+if (!P.err && /^visit panwa$/i.test(P.name) && P.bg === SNOW && P.bgImg === 'none' && P.ink === rgb('#16265C'))
+  ok(`2 พันวา · หัวใบ "${P.name}" · พื้นขาวนวล ชื่อท่าสีกรม`);
 else fail('2 ' + JSON.stringify(P));
 
 /* 3 */
-if (T.line === rgb('#00bcdf') && lum(T.moCol) < 150 && P.line === rgb('#16265C') && P.moCol === rgb('#16265C'))
-  ok(`3 แถบวันที่ · ทับละมุเส้นใต้ ${T.line} เดือนสี ${T.moCol} · พันวา ${P.line}`);
-else fail('3 ' + JSON.stringify({ T: { line: T.line, mo: T.moCol }, P: { line: P.line, mo: P.moCol } }));
+if (/0, 188, 223/.test(T.line || '') && /22, 38, 92/.test(P.line || '') && lum(T.moCol) < 60 && lum(P.moCol) < 60 && T.oldStrip === 'none')
+  ok('3 ขีดใต้หัวตามสีท่า (ทับละมุฟ้า · พันวากรม) · วันที่สีกรม · แถบวันที่เดิมซ่อน');
+else fail('3 ' + JSON.stringify({ T: { line: T.line, mo: T.moCol, old: T.oldStrip }, P: { line: P.line, mo: P.moCol } }));
 
 /* 4 */
-if (T.tsCol && T.tsCol.toLowerCase() === '#00bcdf' && T.bg !== P.bg + P.bgImg && (T.bg !== P.bg || T.bgImg !== P.bgImg))
-  ok(`4 สีตรงกับหัว Travel Summary (${T.tsCol}) · หัวใบสองท่าต่างกัน`);
-else fail('4 ' + JSON.stringify({ tsCol: T.tsCol, T: T.bg, P: P.bg + ' ' + P.bgImg }));
+if (T.tsCol && T.ink === rgb(T.tsCol) && T.ink !== P.ink)
+  ok(`4 สีชื่อท่าตรงกับหัว Travel Summary (${T.tsCol}) · หัวใบสองท่าต่างกัน`);
+else fail('4 ' + JSON.stringify({ tsCol: T.tsCol, T: T.ink, P: P.ink }));
 
 /* 5 */
 const R = await capture('ranong');
