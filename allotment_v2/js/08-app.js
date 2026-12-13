@@ -61978,6 +61978,7 @@ function pk2Month(m, pier){
 
 function renderPierPark(pier){
   if(pier) _poPier=pier;
+  _pkCntDirty=false;   /* §pkCntStay */
   var P=PO_PIERS.filter(function(p){ return p.k===_poPier; })[0]||PO_PIERS[0];
   var host=document.getElementById('pk-host-'+P.k); if(!host) return;
   var ro=(typeof poCanEdit==='function')?!poCanEdit():false;
@@ -62651,13 +62652,43 @@ function pkSetTab(bid, rid){
   if(_pkSetBoats.indexOf(bid)<0) _pkSetBoats.push(bid);
   renderPierPark();
 }
-function pkSetCnt(cat, v){
+/* §pkCntStay (2026-12-13) · owner "ตอนใส่ตัวเลข พอเราใส่ แล้ว ไปคลิกที่จะทำต่อ มันเด้งกลับก่อน"
+   เดิม: onchange (เกิดตอนคลิกช่องถัดไป) วาดทั้งหน้าใหม่ทันที แล้วโฟกัสกลับช่องเดิม · ช่องที่คลิกไว้ถูกแทนที่ · เคอร์เซอร์เด้งกลับ
+   (และคลิกปุ่ม "บันทึก" ทันทีหลังพิมพ์ก็หายไปด้วย เพราะปุ่มถูกวาดใหม่ระหว่างกดเมาส์)
+   ใหม่: เก็บค่า + สุ่มรายชื่อเหมือนเดิม · แก้แค่เลขในแถวนั้นทันที · วาดทั้งหน้าใหม่เมื่อออกจากช่องตัวเลขทั้งแถวแล้ว และปล่อยเมาส์แล้ว
+   Enter = วาดใหม่ทันทีแล้วอยู่ช่องเดิม */
+var _pkCntDirty=false, _pkPtrDown=false;
+(function(){ try{
+  document.addEventListener('pointerdown', function(){ _pkPtrDown=true; }, true);
+  var up=function(){ _pkPtrDown=false; if(_pkCntDirty) setTimeout(function(){ pkCntFlush(); }, 0); };
+  document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
+  document.addEventListener('focusout', function(ev){ var t=ev.target; if(_pkCntDirty && t && t.classList && t.classList.contains('pk3-in')) setTimeout(function(){ pkCntFlush(); }, 0); }, true);
+}catch(_){} })();
+function pkCntFlush(force){
+  if(!_pkCntDirty) return;
+  var a=document.activeElement, inCnt=!!(a && a.classList && a.classList.contains('pk3-in'));
+  if(!force && (_pkPtrDown || inCnt)) return;   /* ยังพิมพ์อยู่ในช่องตัวเลข / ยังกดเมาส์ค้าง → รอ */
+  var cat=(force&&inCnt)?a.getAttribute('data-cat'):'';
+  _pkCntDirty=false; renderPierPark();
+  if(cat){ try{ var el=document.querySelector('#pk-host-'+_poPier+' .pk3-in[data-cat="'+cat+'"]'); if(el){ el.focus(); el.select(); } }catch(_){} }
+}
+function pkCntRow(el){   /* แก้เลขจาง ๆ / สี / ยอดรวมของแถวทันที ไม่ต้องวาดทั้งหน้า */
+  try{ var tr=el.closest('tr'); if(!tr) return; var dT=0, dM=0;
+    tr.querySelectorAll('.pk3-in').forEach(function(i){ var v=Math.max(0,parseInt(i.value,10)||0), mx=+i.getAttribute('data-mx')||0, pull=v>mx; dT+=v; dM+=mx;
+      i.classList.toggle('has', !!v); i.classList.toggle('pull', pull);
+      var sm=i.parentNode.querySelector('small.rm'); if(sm){ sm.classList.toggle('neg', pull); sm.innerHTML=pull?('&#8722;'+(v-mx)):String(mx-v); } });
+    var sc=tr.querySelector('td.sum.big.pk3-c'); if(sc){ sc.innerHTML=dT+'<small class="rm'+(dT>dM?' neg':'')+'">'+(dT>dM?('&#8722;'+(dT-dM)):(dM-dT))+'</small>'; }
+  }catch(_){}
+}
+function pkSetCnt(cat, v, el){
   var D=pkSetDraft(); if(!D||D.locked) return;
   v=Math.max(0, parseInt(v,10)||0); D.cnt[cat]=v;
   var PL=pkSetPool(pk3Flat(),D); if(PL.x) pkSetFill(D, PL, pkSetUsed(_poDate, D.id));   /* §pkSets7 */
-  renderPierPark();
-  try{ var el=document.querySelector('#pk-host-'+_poPier+' .pk3-in[data-cat="'+cat+'"]'); if(el){ el.focus(); el.select(); } }catch(_){}
+  _pkCntDirty=true;
+  if(el){ pkCntRow(el); setTimeout(function(){ pkCntFlush(); }, 0); return; }   /* §pkCntStay */
+  pkCntFlush(true);
 }
+function pkCntKey(ev, el, cat){ if(ev.key==='Enter'){ ev.preventDefault(); pkSetCnt(cat, el.value, el); pkCntFlush(true); } }
 function pkSetQuick(mode){
   var D=pkSetDraft(); if(!D||D.locked) return;
   var flat=pk3Flat(), x=pkSetBoatX(flat,D.bid); if(!x) return;
@@ -62936,7 +62967,7 @@ function pk3Body(flat, TY, TYM, ro){
         tk+='<td class="n'+tySep(T,i)+' pk3-c">'+(ro||D.locked
           ?('<b class="'+(v?'':'z')+'">'+v+'</b>')
           :('<input class="pk3-in'+(pull?' pull':'')+(v?' has':'')+'" data-cat="'+T.k+'" type="number" min="0" inputmode="numeric" value="'+(v?v:'')+'" placeholder="0" '
-            +'title="'+e(T.n)+' · เหลือ '+mx+(pull?(' · ดึงจากลำอื่น '+(v-mx)):'')+'" onclick="event.stopPropagation()" onfocus="this.select()" onchange="pkSetCnt(\''+T.k+'\',this.value)">'))
+            +'title="'+e(T.n)+' · เหลือ '+mx+(pull?(' · ดึงจากลำอื่น '+(v-mx)):'')+'" data-mx="'+mx+'" onclick="event.stopPropagation()" onfocus="this.select()" onkeydown="pkCntKey(event,this,\''+T.k+'\')" onchange="pkSetCnt(\''+T.k+'\',this.value,this)">'))
           +'<small class="rm'+(pull?' neg':'')+'" title="'+(pull?'ไม่พอบนลำนี้ · ดึงจากลำอื่นในเส้นทางเดียวกัน':'เหลือบนลำนี้หลังหักชุดนี้')+'">'+(pull?('&#8722;'+(v-mx)):(mx-v))+'</small></td>'; });
       Sd+=dT; tk+='<td class="n sum big pk3-c">'+dT+'<small class="rm'+(dT>dM?' neg':'')+'" title="'+(dT>dM?'ดึงจากลำอื่นรวม':'เหลือบนลำนี้รวม หลังหักชุดนี้')+'">'+(dT>dM?('&#8722;'+(dT-dM)):(dM-dT))+'</small></td>'; }
     else tk='<td class="pk3-hint" colspan="'+(TY.length+1)+'">กดแถวเพื่อกำหนด'+((+B.missTot||0)?(' <u>รอชื่อ '+B.missTot+'</u>'):'')+'</td>';
