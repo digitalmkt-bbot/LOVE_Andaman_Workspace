@@ -2143,7 +2143,7 @@
   window.__laClose=function(){ var w=document.getElementById('la-uwin'); if(w) w.remove(); };
   window.__laSetTab=function(t){
     if(Object.keys(LAU.dirty).length && t!=='matrix' && t!=='list'){
-      if(!confirm('ยังมีสิทธิ์ที่แก้ในตารางแต่ยังไม่ได้บันทึก · ออกจากแท็บนี้แล้วจะหายไป')) return;
+      if(!LAU_ASKOK){ lauAsk({t:'ยังไม่ได้บันทึกสิทธิ์ที่แก้ไว้',n:'ถ้าออกจากแท็บนี้ สิ่งที่แก้ไว้แต่ยังไม่ได้บันทึกจะหายไป',ok:'ออกโดยไม่บันทึก',no:'อยู่ต่อ',warn:1},function(){ __laSetTab(t); }); return; }
       LAU.dirty={};
     }
     window.__laTab=t; __laRender();
@@ -2174,6 +2174,22 @@
     __laRender();
   };
 
+  /* §uaAsk · owner (screenshot of the browser's "ops.loveandaman.com says" box): "ดูUI นี้ ปรับ" · in-app confirm popup in the deck look instead of the native confirm() */
+  var LAU_ASKOK=0;
+  function lauAsk(o,fn){
+    var w=document.getElementById('la-uwin'); if(!w){ if(confirm(o.plain||o.t)) fn(); return; }
+    var old=document.getElementById('la-askm'); if(old) old.remove();
+    var d=document.createElement('div'); d.className='mask ask4'; d.id='la-askm';
+    d.innerHTML='<div class="dlg sm" role="alertdialog" aria-modal="true"><div class="aq">'
+      +'<i>'+esc(o.k||'USERS & ACCESS')+'</i><h3>'+esc(o.t)+'</h3>'+(o.h||'')+(o.n?('<p>'+esc(o.n)+'</p>'):'')+'</div>'
+      +'<div class="df"><button type="button" class="b" data-a="0">'+esc(o.no||'ยกเลิก')+'</button><button type="button" class="b pri'+(o.warn?' wr':'')+'" data-a="1">'+esc(o.ok||'ยืนยัน')+'</button></div></div>';
+    var done=function(yes){ d.remove(); document.removeEventListener('keydown',key,true); if(yes){ LAU_ASKOK=1; try{ fn(); } finally{ LAU_ASKOK=0; } } };
+    var key=function(e){ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); done(0); } else if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); done(1); } };
+    d.addEventListener('click',function(e){ if(e.target===d){ done(0); return; } var b=e.target.closest&&e.target.closest('button[data-a]'); if(b) done(b.getAttribute('data-a')==='1'); });
+    document.addEventListener('keydown',key,true); w.appendChild(d);
+    var ob=d.querySelector('button[data-a="1"]'); if(ob) setTimeout(function(){ try{ ob.focus(); }catch(_){} },0);
+  }
+  function lauAskMove(a,b,n){ return '<div class="am"><span>'+esc(a)+'</span><u>&#8594;</u><span class="to">'+esc(b)+'</span></div><div class="an"><b>'+n+'</b> คน · มีผลทันที</div>'; }
   function lauToast(msg,err){
     var w=document.getElementById('la-uwin'); if(!w) return;
     var t=w.querySelector('.tst'); if(t) t.remove();
@@ -2477,12 +2493,12 @@
     var hit=lauDeptFind(r[0]), us=(LAU.rows||[]).filter(function(u){ return u.dept===d.k; }), to=hit?hit.k:r[0];
     if(hit && hit.k===d.k){ LAU.dmE=null; __laRender(); return; }
     if(!us.length){ lauDeptLocalSet(lauDeptLocal().filter(function(x){ return x!==d.k; }).concat(hit?[]:[r[0]])); LAU.dmE=null; LAU.dmS=to; __laRender(); return; }
-    if(!confirm((hit?('รวมแผนก "'+d.t+'" เข้ากับ "'+hit.t+'"'):('เปลี่ยนชื่อแผนก "'+d.t+'" เป็น "'+r[0]+'"'))+' · มีผลกับ '+us.length+' คนทันที ยืนยันไหม')) return;
-    LAU.dmE=null; LAU.dmS=to; if(LAU.dept===d.k) LAU.dept=''; lauDeptWrite(us,to); };
+    lauAsk({k:'จัดการแผนก',t:hit?'รวมแผนกเข้าด้วยกัน':'เปลี่ยนชื่อแผนก',h:lauAskMove(d.t,hit?hit.t:r[0],us.length),ok:hit?'รวมแผนก':'เปลี่ยนชื่อ'},function(){
+      LAU.dmE=null; LAU.dmS=to; if(LAU.dept===d.k) LAU.dept=''; lauDeptWrite(us,to); }); };
   window.__laDmMove=function(i,sel){ var L=lauDepts(), d=L[i], t=L[parseInt(sel.value,10)]; sel.value=''; if(!d||!t||t.k===d.k) return;
     var us=(LAU.rows||[]).filter(function(u){ return u.dept===d.k; }); if(!us.length) return;
-    if(!confirm('ย้ายทั้ง '+us.length+' คนจากแผนก "'+d.t+'" ไปแผนก "'+t.t+'" ทันที ยืนยันไหม')) return;
-    if(LAU.dept===d.k) LAU.dept=''; LAU.dmS=t.k; lauDeptWrite(us,t.k); };
+    lauAsk({k:'จัดการแผนก',t:'ย้ายทั้งแผนก',h:lauAskMove(d.t,t.t,us.length),ok:'ย้ายทั้งแผนก'},function(){
+      if(LAU.dept===d.k) LAU.dept=''; LAU.dmS=t.k; lauDeptWrite(us,t.k); }); };
   window.__laDmDel=function(i){ var d=lauDepts()[i]; if(!d) return; lauDeptLocalSet(lauDeptLocal().filter(function(x){ return x!==d.k; })); __laRender(); };
   /* §uaDeptTabs · owner: "ทำเป็น Tab ซ้าย แล้วรายชื่อคนในแผนกอยู่ขวา" · departments as a left tab list, the picked department's people on the right (move one person or the whole department from there) */
   var LAU_DC=['#00A9CC','#0C8A5B','#5B4BC4','#C2660A','#B4436C','#185FA5','#0E6E7A','#7A3FA8','#8A5A00','#2E9E6B','#A8362B','#3B6D11'];
@@ -2822,6 +2838,17 @@
    +W+' .dm4 .dmp select{flex:none;width:170px;font-weight:600;color:#44506A}'+W+' .dm4 .dmp .fx{flex:none;width:170px;font-size:11px;color:#A0A7B5;text-align:right}'
    +W+' .dm4 .dme{margin:auto;padding:40px 24px;text-align:center;font-size:13.5px;font-weight:700;color:#6B7487;line-height:1.7}'+W+' .dm4 .dme span{font-size:11.5px;font-weight:500;color:#A0A7B5}'
    +'@media (max-width:900px){'+W+' .dm4 .db{grid-template-columns:200px minmax(0,1fr)}'+W+' .dm4 .dms{display:none}'+W+' .dm4 .dmp select{width:120px}}'
+   +W+' .ask4{z-index:100003}'+W+' .ask4 .dlg{max-width:440px;border-radius:16px}'
+   +W+' .ask4 .aq{padding:22px 24px 18px;border-top:4px solid '+C+'}'
+   +W+' .ask4 .aq i{display:block;font-style:normal;font-size:9px;font-weight:800;letter-spacing:.3em;color:'+C+';text-transform:uppercase}'
+   +W+' .ask4 .aq h3{margin:4px 0 0;font-size:19px;font-weight:800;color:'+N+'}'
+   +W+' .ask4 .aq p{margin:10px 0 0;font-size:13px;line-height:1.6;color:#44506A}'
+   +W+' .ask4 .am{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}'
+   +W+' .ask4 .am span{max-width:100%;border:1px solid #D9DFE8;border-radius:9px;padding:7px 12px;font-size:14px;font-weight:700;color:#6B7487;background:#F6F8FB;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+   +W+' .ask4 .am span.to{border-color:'+N+';color:'+N+';background:#fff}'+W+' .ask4 .am u{text-decoration:none;font-size:16px;color:#8A91A3}'
+   +W+' .ask4 .an{margin-top:12px;font-size:12.5px;font-weight:600;color:#6B7487}'+W+' .ask4 .an b{font-size:20px;font-weight:800;color:#00A9CC;margin-right:2px;font-variant-numeric:tabular-nums}'
+   +W+' .ask4 .df{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px}'+W+' .ask4 .df .b{border-radius:9px;height:38px;padding:0 18px;font-size:13px}'
+   +W+' .ask4 .b.pri.wr{background:#C2660A;border-color:#C2660A}'
    +'@media (max-width:1500px){'+W+' .dk .hs4 i{display:none}'+W+' .dk .hs4{gap:12px}}'
    +'@media (max-width:1400px){'+W+' .dk .ag4{grid-template-columns:repeat(2,minmax(0,1fr))}}'
    +W+' .dk .sv4{position:sticky;bottom:0;z-index:3;border-top:2px solid '+N+';padding:8px 18px;background:#fff}'
@@ -3265,7 +3292,7 @@
     if(role==='admin'){ perms=LA_NAV.map(function(n){return n.v;}); editAreas=LA_AREAS.map(function(a){return a.k;}); }
     else { perms=LAU.draft.perms.slice(); editAreas=LAU.draft.edit.slice(); }
     var _acts=(role==='admin')?[]:(LAU.draft.acts||[]).slice();   /* §actPerm · admin ได้อยู่แล้ว ไม่ต้องเก็บ */
-    if(role!=='admin' && !perms.length && !confirm('ยังไม่ได้เลือกสิทธิ์เลย · ผู้ใช้คนนี้จะล็อกอินได้แต่เปิดหน้าไหนไม่ได้ ยืนยันไหม')) return;
+    if(role!=='admin' && !perms.length && !LAU_ASKOK){ lauAsk({t:'ยังไม่ได้เลือกสิทธิ์เลย',n:'ผู้ใช้คนนี้จะล็อกอินได้ แต่เปิดหน้าไหนไม่ได้',ok:'บันทึกแบบนี้',warn:1},function(){ __laSavePerms(id); }); return; }
     perms=laPermSeal(perms.concat(_acts));   /* §permExplicit · ติ๊กมาเท่าไรได้เท่านั้น ไม่ให้ตัวยกสิทธิ์เก่าเติมกลับ */
     var r=sx('POST','/api/users/perms',JSON.stringify({id:id,role:role,dept:dept,perms:perms,
       editAreas:editAreas,salesId:salesId}),'application/json');
@@ -3326,7 +3353,7 @@
     var perms,editAreas;
     if(D.role==='admin'){ perms=LA_NAV.map(function(x){return x.v;}); editAreas=LA_AREAS.map(function(a){return a.k;}); }
     else { perms=D.perms.slice(); editAreas=D.edit.slice();
-      if(!perms.length && !confirm('ยังไม่ได้เลือกสิทธิ์เลย · บัญชีนี้จะล็อกอินได้แต่เปิดหน้าไหนไม่ได้ ยืนยันไหม')) return;
+      if(!perms.length && !LAU_ASKOK){ lauAsk({t:'ยังไม่ได้เลือกสิทธิ์เลย',n:'บัญชีนี้จะล็อกอินได้ แต่เปิดหน้าไหนไม่ได้',ok:'สร้างบัญชีแบบนี้',warn:1},function(){ __laAddUser(); }); return; }
       perms=laPermSeal(perms.concat(D.acts||[])); }   /* §permExplicit · บัญชีใหม่ระบุครบตั้งแต่ต้น · §actPerm */
     var r=sx('POST','/api/users',JSON.stringify({username:u,name:n,password:p,role:D.role||'staff',
       dept:D.dept,perms:perms,editAreas:editAreas,salesId:D.salesId||''}),'application/json');
