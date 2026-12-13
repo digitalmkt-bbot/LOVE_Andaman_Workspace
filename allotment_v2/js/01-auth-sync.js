@@ -2107,17 +2107,19 @@
     }
     if(!document.getElementById('la-uwin-css3')){ var st3=document.createElement('style'); st3.id='la-uwin-css3'; st3.textContent=lauCSS3(); document.head.appendChild(st3); }   // §laUsers3
     if(!document.getElementById('la-uwin-css3m')){ var st4=document.createElement('style'); st4.id='la-uwin-css3m'; st4.textContent=lauCSS3m(); document.head.appendChild(st4); }
+    if(!document.getElementById('la-uwin-cssdk')){ var st5=document.createElement('style'); st5.id='la-uwin-cssdk'; st5.textContent=lauCSSdk(); document.head.appendChild(st5); }   // §uaDeck
     window.__laTab='list';
     LAU={q:'',dept:'',area:'',role:'',hideOff:1,rows:null,err:'',draft:null,cur:null,add:null,dirty:{},pwd:null,del:null};
     var ov=document.createElement('div'); ov.id='la-uwin';
     ov.onclick=function(e){ if(e.target===ov) __laClose(); };
-    ov.innerHTML='<div class="shell">'
+    /* §uaDeck · Daily Report look: header bar, left list (views + departments + area colours) pinned, white number strip */
+    ov.innerHTML='<div class="shell dk">'
       +'<div class="hd"><div class="bg3"><b id="la-big">—</b><span>Users<i id="la-bigs">จัดการผู้ใช้ + สิทธิ์เข้าถึง</i></span></div>'
         +'<div class="wm"><i>LOVE ANDAMAN</i>USERS &amp; ACCESS</div>'
         +'<div class="rt"><button class="b pri" onclick="__laSetTab(\'add\')">+ เพิ่มผู้ใช้</button><button class="ic" onclick="__laClose()">&#10005;</button></div></div>'
-      +'<div class="tabs3" id="la-tabs"></div>'
+      +'<div class="dkg"><aside class="dkl" id="la-left"></aside>'
       +'<div class="body"><div class="stats" id="la-stats"></div>'
-        +'<div class="tool" id="la-tool"></div><div id="la-main"></div></div>'
+        +'<div class="tool" id="la-tool"></div><div id="la-main"></div></div></div>'
       +'<div class="ftr"><span id="la-ftl">—</span><span>ผู้ใช้ต้องออกแล้วเข้าใหม่ สิทธิ์ใหม่จึงจะมีผล</span></div>'
     +'</div>';
     document.body.appendChild(ov);
@@ -2201,13 +2203,13 @@
     return LAU_STG.map(function(s,i){
       var n=US.filter(function(u){ return lauStIs(u,s[0]); }).length, on=(LAU.st||'')===s[0];
       var sub=i===0?(LA_DEPTS.filter(function(d){ return US.some(function(u){ return u.dept===d.k; }); }).length+' แผนก'):s[2];
-      return '<button type="button" class="stg'+(on?' on':'')+(s[0]==='check'&&n&&!on?' red':'')+'" onclick="__laSt(\''+s[0]+'\')">'
+      return '<button type="button" class="stg'+(on?' on':'')+(s[0]==='check'&&n?' red':'')+'" onclick="__laSt(\''+s[0]+'\')">'
         +'<u>0'+(i+1)+'</u><span>'+esc(s[1])+'<i>'+esc(sub)+'</i></span><b>'+n+'</b></button>'; }).join('');
   }
   window.__laExp=function(k){ LAU.exp=LAU.exp||{}; LAU.exp[k]=!LAU.exp[k]; __laRender(); };
   /* §laUsers3 · กดแล้วหน้าไม่เด้ง · เก็บตำแหน่งเลื่อนของทุกกล่องที่เลื่อนได้ก่อนวาดใหม่ แล้วคืนให้หลังวาด */
   function lauScrollKeep(){ var w=document.getElementById('la-uwin'); if(!w) return function(){};
-    var sel=['.body','.g3 > .c3:nth-child(2)','.drw','.gmx .c3 > div[style*="overflow"]'], keep=sel.map(function(q){ var e=w.querySelector(q); return e?[e.scrollTop,e.scrollLeft]:null; });
+    var sel=['.body','.dkl','.g3 > .c3:nth-child(1)','.g3 > .c3:nth-child(2)','.drw','.gmx .c3 > div[style*="overflow"]'], keep=sel.map(function(q){ var e=w.querySelector(q); return e?[e.scrollTop,e.scrollLeft]:null; });
     return function(){ sel.forEach(function(q,i){ var e=w.querySelector(q); if(e&&keep[i]){ e.scrollTop=keep[i][0]; e.scrollLeft=keep[i][1]; } }); }; }
   window.__laSt=function(k){ LAU.st=(LAU.st===k||!k)?'':k; __laRender(); };
   window.__laPick=function(id){ LAU.sel=id; __laRender(); };
@@ -2232,15 +2234,6 @@
   function lauAvTxt(u){ return esc(String(u.name||u.username).trim().slice(0,2).toUpperCase()); }
   function lauList2(F){
     var US=LAU.rows||[];
-    /* แผนก · นับตามตัวกรองอื่น ๆ ทั้งหมดยกเว้นแผนก */
-    var dsave=LAU.dept; LAU.dept=''; var F0=lauFiltered(); LAU.dept=dsave;
-    var left='<div class="c3"><div class="lh"><div class="kick">แผนก</div>'
-      +'<div class="srch3"><i>&#128269;</i><input id="la-q" value="'+esc(LAU.q)+'" placeholder="ค้นหา username / ชื่อ…" oninput="__laQ(this.value)"></div></div>'
-      +[{k:'',t:'ทุกแผนก'}].concat(LA_DEPTS).map(function(d){ var n=F0.filter(function(u){ return !d.k||u.dept===d.k; }).length; if(d.k&&!n) return '';
-        return '<div class="dp'+((LAU.dept||'')===d.k?' on':'')+'" onclick="__laFld(\'dept\',\''+d.k+'\')"><span>'+esc(d.t)+'</span><b>'+n+'</b></div>'; }).join('')
-      +'<div class="lg3"><div class="kick" style="margin-bottom:6px">สีของพื้นที่</div>'
-      +LA_AREAS.map(function(a){ return '<div><i style="background:'+lauAC(a.k)+'"></i>'+esc(lauAT(a.k))+'<em>'+lauMenus(a.k).length+'</em></div>'; }).join('')
-      +'<p>แท่งทึบ = แก้ไขได้ · แท่งจาง = ดูอย่างเดียว · ความยาว = ถือกี่เมนูในพื้นที่นั้น</p></div></div>';
     if(!F.some(function(u){ return u.id===LAU.sel; })) LAU.sel=F.length?F[0].id:null;
     var by={}; F.forEach(function(u){ (by[u.dept]=by[u.dept]||[]).push(u); });
     var ab='<span class="abh">'+LA_AREAS.map(function(a){ return '<i style="color:'+lauAC(a.k)+'">'+esc(lauAT(a.k)).replace('ปฏิบัติการ','ปฏิบัติ').replace('เรือ/ช่าง','เรือ')+'</i>'; }).join('')+'</span>';
@@ -2257,7 +2250,43 @@
                 +'<div class="strip">'+lauStrip(u,D)+'</div><b class="mn3">'+(u.role==='admin'?LA_NAV.length:D.perms.length)+'</b></div>'; }).join(''); }).join('')
         :'<div style="padding:40px;text-align:center;color:#8A8F9C">ไม่พบผู้ใช้ที่ตรงเงื่อนไข</div>')+'</div>';
     var u=US.filter(function(x){ return x.id===LAU.sel; })[0];
-    return '<div class="g3">'+left+mid+(u?lauDetail(u):'<div class="c3" style="padding:40px;text-align:center;color:#8A8F9C">เลือกผู้ใช้</div>')+'</div>';
+    return '<div class="g3">'+mid+(u?lauDetail(u):'<div class="c3" style="padding:40px;text-align:center;color:#8A8F9C">เลือกผู้ใช้</div>')+'</div>';
+  }
+  /* §uaDeck (2026-12-13) · left list like the Daily Report topic list: views (were the tab pills), departments with the
+     search box (were the list tab's own left column; now they filter every view), area colour key. */
+  function lauLeft(US,T){
+    var dsave=LAU.dept; LAU.dept=''; var F0=lauFiltered(); LAU.dept=dsave;
+    var nRev=US.filter(function(u){ return u.role!=='admin' && (lauWide(u) || !u.perms.length); }).length;
+    var V=[['list','รายชื่อ','ผู้ใช้และสิทธิ์รายคน',US.length],['matrix','ตารางสิทธิ์','ทุกคน × '+LA_AREAS.length+' พื้นที่',LA_AREAS.length],
+      ['ov','ภาพรวม',nRev?(nRev+' บัญชีควรทบทวน'):'สิทธิ์แยกตามพื้นที่',nRev]].concat(T==='add'?[['add','เพิ่มผู้ใช้','บัญชีใหม่','+']]:[]);
+    var h='<div class="lh"><div class="lt"><b>Users &amp; Access</b><span>'+US.length+' บัญชี</span></div>'
+      +'<div class="srch3"><i>&#128269;</i><input id="la-q" value="'+esc(LAU.q)+'" placeholder="ค้นหา username / ชื่อ…" oninput="__laQ(this.value)"></div></div>';
+    h+='<div class="band">มุมมอง</div>'+V.map(function(v){ var on=T===v[0];
+      return '<div class="vw'+(on?' on':'')+'" onclick="__laSetTab(\''+v[0]+'\')"><span><b>'+esc(v[1])+'</b><i>'+esc(v[2])+'</i></span>'
+        +'<em class="'+(v[0]==='ov'&&nRev?'red':'')+'">'+v[3]+'</em></div>'; }).join('');
+    h+='<div class="band b2">แผนก</div>'+[{k:'',t:'ทุกแผนก'}].concat(LA_DEPTS).map(function(d){ var n=F0.filter(function(u){ return !d.k||u.dept===d.k; }).length; if(d.k&&!n) return '';
+        return '<div class="dp'+((LAU.dept||'')===d.k?' on':'')+'" onclick="__laFld(\'dept\',\''+d.k+'\')"><span>'+esc(d.t)+'</span><b>'+n+'</b></div>'; }).join('');
+    h+='<div class="band">สีของพื้นที่</div><div class="lg3">'
+      +LA_AREAS.map(function(a){ return '<div><i style="background:'+lauAC(a.k)+'"></i>'+esc(lauAT(a.k))+'<em>'+lauMenus(a.k).length+' เมนู</em></div>'; }).join('')
+      +'<p>แท่งทึบ = แก้ไขได้ · แท่งจาง = ดูอย่างเดียว · ความยาว = ถือกี่เมนูในพื้นที่นั้น</p></div>';
+    return h;
+  }
+  /* §uaDeck · special rights (act-* / lim-*) shown in the user panel, read-only; changed in the "สิทธิ์พิเศษ" dialog as before.
+     An old act-approve still held means all four approval rights (§apprSplit). */
+  function lauActsBlock(u){
+    var adm=u.role==='admin', A=u.acts||[], old=A.indexOf('act-approve')>=0;
+    var has=function(k){ return adm || A.indexOf(k)>=0 || (old && k.indexOf('act-approve-')===0); };
+    var acts=LA_ACTS.filter(function(a){ return !a.lim; }), lims=LA_ACTS.filter(function(a){ return a.lim; });
+    var ap=acts.filter(function(a){ return a.v.indexOf('act-approve-')===0; }), ot=acts.filter(function(a){ return a.v.indexOf('act-approve-')!==0; });
+    var n=acts.filter(function(a){ return has(a.v); }).length;
+    var chip=function(a){ var on=has(a.v); return '<span class="ac'+(on?' on':'')+'" title="'+esc(a.d||'')+'">'+(on?'&#10003; ':'')+esc(a.t.replace(/^อนุมัติ · /,''))+'</span>'; };
+    var lh=adm?[]:lims.filter(function(a){ return A.indexOf(a.v)>=0; });
+    return '<div class="sh3"><span class="kick">สิทธิ์พิเศษ</span><span class="cnt">'+n+'/'+acts.length+'</span>'
+      +'<span style="margin-left:auto;font-size:11.5px;color:#8A8F9C">'+(adm?'admin ทำได้ทุกอย่าง':'')+'</span>'
+      +(adm?'':'<button class="lnk" style="margin-left:8px" onclick="__laEditPerms('+u.id+')">แก้ไข</button>')+'</div>'
+      +'<div class="acx"><div class="acr"><b>อนุมัติ</b><div>'+ap.map(chip).join('')+'</div></div>'
+      +'<div class="acr"><b>การกระทำ</b><div>'+ot.map(chip).join('')+'</div></div>'
+      +'<div class="acr"><b>จำกัดการเห็น</b><div>'+(lh.length?lh.map(function(a){ return '<span class="ac lim">'+esc(a.t)+'</span>'; }).join(''):'<span class="ac none">ไม่จำกัด</span>')+'</div></div></div>';
   }
   function lauDetail(u){
     var D=lauDraftOf(u), adm=u.role==='admin', me=lauIsMe(u), en=lauEditN(u,D);
@@ -2298,6 +2327,7 @@
         +(ex?('<div class="mg mg3"><div class="mga"><button class="lnk" onclick="__laMenuAll('+u.id+',\''+a.k+'\','+(g===n?0:1)+')">'+(g===n?'เอาออกทั้งหมด':'เลือกทั้งหมด')+'</button></div>'
           +lauMenus(a.k).map(function(m){ var ck=D.perms.indexOf(m.v)>=0;
             return '<label class="mi'+(ck?' ck':'')+'"><input type="checkbox"'+(ck?' checked':'')+' onchange="__laMenu('+u.id+',\''+m.v+'\')" style="accent-color:'+C+'">'+esc(m.t)+'</label>'; }).join('')+'</div>'):''); }).join('');
+    h+=lauActsBlock(u);   // §uaDeck
     var nd=Object.keys(LAU.dirty).length;
     h+='<div class="sv3'+(nd?' on':'')+'"><span>'+(nd?('&#9888; แก้สิทธิ์ไว้ '+nd+' คน ยังไม่ได้บันทึก'):'ยังไม่มีการเปลี่ยนแปลง')+'</span>'
       +'<button class="b sm"'+(nd?'':' disabled')+' onclick="__laDirtyDrop()">ทิ้งการแก้ไข</button>'
@@ -2458,24 +2488,150 @@
    +'@media (max-width:1250px){'+W+' .gmx.open{grid-template-columns:1fr}}';
   }
 
+  /* §uaDeck (2026-12-13) · owner: "ปรับดีไซน์ อิงตามดีไซน์ Daily Report" · CSS only on top of §laUsers3 (last style wins).
+     snow #F6F8FB, navy #000F4C, cyan #00BCDF, Inter; white surfaces with coloured figures, no heavy filled tiles. */
+  function lauCSSdk(){ var W='#la-uwin', N='#000F4C', C='#00BCDF'; return ''
+   +W+'{font-family:Inter,"IBM Plex Sans Thai","Noto Sans Thai",sans-serif;color:#1F2A44;padding:14px}'
+   +W+' .shell.dk{max-width:1720px;height:calc(100vh - 28px);max-height:none;background:#F6F8FB;border-radius:16px;border:1px solid #E3E8EF}'
+   +W+' .dk .hd{background:#fff;border-bottom:1px solid #E3E8EF;padding:12px 20px;grid-template-columns:1fr auto 1fr}'
+   +W+' .dk .hd .bg3 b{font-size:30px;color:#00A9CC;font-weight:800;font-variant-numeric:tabular-nums}'
+   +W+' .dk .hd .bg3 span{font-size:13px;color:'+N+';font-weight:800}'
+   +W+' .dk .hd .bg3 span i{letter-spacing:.04em;font-size:10.5px;font-weight:600;color:#8A91A3}'
+   +W+' .dk .hd .wm{font-size:17px;letter-spacing:.34em;color:'+N+';font-weight:800}'
+   +W+' .dk .hd .wm i{color:'+C+';font-size:9.5px;letter-spacing:.42em;margin-bottom:2px}'
+   +W+' .dk .b{border-radius:10px;border-color:#D9DFE8;color:'+N+';font-weight:700;background:#fff}'
+   +W+' .dk .b:hover{border-color:'+N+'}'
+   +W+' .dk .b.pri{background:'+N+';border-color:'+N+';color:#fff}'
+   +W+' .dk .b.dl{border-color:#F0C9C2;color:#B23A2B}'
+   +W+' .dk .ic{border-radius:10px;border-color:#D9DFE8;color:'+N+'}'
+   +W+' .dkg{flex:1;min-height:0;display:flex;gap:14px;padding:14px 16px 0}'
+   /* left list */
+   +W+' .dkl{flex:none;width:284px;overflow-y:auto;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);padding:8px;margin-bottom:14px;align-self:stretch}'
+   +W+' .dkl .lh{padding:4px 4px 6px}'
+   +W+' .dkl .lt{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}'
+   +W+' .dkl .lt b{font-size:13px;color:'+N+';font-weight:800}'+W+' .dkl .lt span{font-size:11px;color:#8A91A3;font-weight:600}'
+   +W+' .dkl .srch3{margin:0}'+W+' .dkl .srch3 input{height:34px;border-radius:9px;border-color:#D9DFE8;background:#F6F8FB}'
+   +W+' .dkl .srch3 input:focus{border-color:'+N+';background:#fff}'
+   +W+' .dkl .band{background:'+N+';color:#fff;border-radius:8px;padding:6px 11px;margin:10px 0 6px;font-size:11.5px;font-weight:800;letter-spacing:.1em}'
+   +W+' .dkl .band.b2{background:'+C+';color:'+N+'}'
+   +W+' .dkl .vw,'+W+' .dkl .dp{display:flex;align-items:center;gap:8px;min-height:0;border:1px solid #E3E8EF;background:#fff;border-radius:10px;margin-bottom:4px;padding:6px 11px 6px 13px;cursor:pointer;position:relative;overflow:hidden;font-size:13px;font-weight:700;color:'+N+';border-top:1px solid #E3E8EF}'
+   +W+' .dkl .vw::before,'+W+' .dkl .dp::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#E3E8EF}'
+   +W+' .dkl .vw:hover,'+W+' .dkl .dp:hover{border-color:#B9C3D3;background:#fff}'
+   +W+' .dkl .vw.on,'+W+' .dkl .dp.on{border-color:'+N+';box-shadow:0 0 0 1px '+N+',0 6px 16px -8px rgba(0,15,76,.45);background:#F3F6FB}'
+   +W+' .dkl .vw.on::before,'+W+' .dkl .dp.on::before{background:'+C+'}'
+   +W+' .dkl .vw span{flex:1;min-width:0}'+W+' .dkl .vw b{display:block;font-size:13px}'
+   +W+' .dkl .vw i{display:block;font-style:normal;font-size:11px;color:#8A91A3;font-weight:500;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+   +W+' .dkl .vw em{font-style:normal;font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px;background:#EAF2FB;color:'+N+';font-variant-numeric:tabular-nums}'
+   +W+' .dkl .vw em.red{background:#FBE0DD;color:#A8362B}'
+   +W+' .dkl .dp span{flex:1}'+W+' .dkl .dp b{font-family:inherit;font-weight:800;color:'+N+';font-variant-numeric:tabular-nums}'
+   +W+' .dkl .dp{box-shadow:none}'
+   +W+' .dkl .lg3{border:0;padding:6px 6px 4px;font-size:12px;color:#33405C}'
+   +W+' .dkl .lg3 div i{width:18px;height:8px;border-radius:4px}'+W+' .dkl .lg3 em{font-family:inherit;font-size:11px}'
+   /* right side */
+   +W+' .dk .body{flex:1;min-width:0;padding:0 0 14px;gap:12px}'
+   +W+' .dk .stats{display:flex;gap:0;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);overflow:hidden;flex:none}'
+   +W+' .dk .stg{flex:1;height:auto;min-height:82px;border:0;border-right:1px solid #EEF1F6;border-radius:0;background:#fff;color:'+N+';padding:12px 16px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;position:relative}'
+   +W+' .dk .stg:last-child{border-right:0}'
+   +W+' .dk .stg:hover{background:#F8FAFD}'
+   +W+' .dk .stg u{display:none}'
+   +W+' .dk .stg b{order:-1;font-family:inherit;font-size:26px;font-weight:800;line-height:1.05;color:'+N+';font-variant-numeric:tabular-nums}'
+   +W+' .dk .stg span{font-size:10px;font-weight:800;letter-spacing:.1em;color:'+N+';width:100%}'
+   +W+' .dk .stg span i{font-size:11px;letter-spacing:0;font-weight:500;color:#8A91A3;opacity:1}'
+   +W+' .dk .stg:first-child{flex:1.25}'+W+' .dk .stg:first-child b{color:#00A9CC;font-size:38px}'
+   +W+' .dk .stg:nth-child(3) b{color:#0C8A5B}'
+   +W+' .dk .stg.red b{color:#C7401F}'+W+' .dk .stg.red{color:'+N+';border-color:#EEF1F6}'
+   +W+' .dk .stg.on{background:#F1FAFD}'
+   +W+' .dk .stg.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:'+C+'}'
+   +W+' .dk .tool{border:1px solid #E3E8EF;border-radius:12px;padding:9px 12px;flex:none}'
+   +W+' .dk .tool .tl{font-size:10px;font-weight:800;letter-spacing:.1em;color:#8A91A3;margin-right:2px}'
+   +W+' .dk .tool select.pill,'+W+' .dk .tool .b{border-radius:9px;border-color:#D9DFE8;background:#fff;color:'+N+'}'
+   +W+' .dk .c3,'+W+' .dk .card{border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2)}'
+   +W+' .dk .g3{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:14px}'
+   +W+' .dk .g3 > .c3:nth-child(2){position:sticky;top:0;max-height:calc(100vh - 262px);overflow-y:auto}'
+   +W+' .dk .mh{padding:13px 16px;align-items:center}'+W+' .dk .mh b{font-size:15px;color:'+N+'}'+W+' .dk .mh span{color:#8A91A3}'
+   +W+' .dk .lnk{color:#0E7C9A;font-weight:800}'
+   +W+' .dk .ur.hd3,'+W+' .dk .mx2 th{background:#F7F9FC;border-top:1px solid #EEF1F6;border-bottom:2px solid '+N+';font-size:10px;font-weight:800;letter-spacing:.08em;color:#6B7487}'
+   +W+' .dk .dg,'+W+' .dk .mx2 tr.dg2 td{background:#E3F1F6;color:#0E7C9A;border-left:4px solid #0E7C9A;border-bottom:1px solid #D3E7EF;font-size:12px;font-weight:800;letter-spacing:.02em}'
+   +W+' .dk .dg em,'+W+' .dk .mx2 tr.dg2 em{color:#0E7C9A;opacity:.75;font-weight:700}'
+   +W+' .dk .ur{border-bottom:1px solid #EEF1F6}'+W+' .dk .ur:hover{background:#F8FAFD}'
+   +W+' .dk .ur.on{background:#F1FAFD;box-shadow:inset 4px 0 0 '+C+'}'
+   +W+' .dk .u3 b{font-family:inherit;font-weight:800;color:'+N+'}'+W+' .dk .u3 span{color:#6B7487}'
+   +W+' .dk .m3{color:#8A91A3}'
+   +W+' .dk .mn3,'+W+' .dk .mx2 .r{font-family:inherit;font-weight:800;color:'+N+';font-variant-numeric:tabular-nums}'
+   +W+' .dk .strip{gap:4px}'+W+' .dk .sb{height:9px;border-radius:5px}'
+   +W+' .dk .tg.st{background:#EAF2FB;color:'+N+'}'
+   /* detail */
+   +W+' .dk .dh3{padding:16px 18px;border-bottom:1px solid #EEF1F6}'
+   +W+' .dk .dh3 .u3 b{font-size:20px}'
+   +W+' .dk .tl3{grid-template-columns:repeat(5,minmax(0,1fr));border-top:0;border-bottom:1px solid #EEF1F6}'
+   +W+' .dk .tl3 > div{padding:12px 16px;border-right:1px solid #EEF1F6}'
+   +W+' .dk .tl3 .kick{font-size:9.5px;letter-spacing:.1em;color:'+N+'}'
+   +W+' .dk .tl3 b{font-family:inherit;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}'
+   +W+' .dk .tl3 > div:first-child b{color:#00A9CC !important}'
+   +W+' .dk .tl3 i{color:#8A91A3}'
+   +W+' .dk .sh3{background:#F7F9FC;border-top:1px solid #EEF1F6;border-bottom:2px solid '+N+';padding:9px 18px}'
+   +W+' .dk .sh3 .kick{font-size:10px;letter-spacing:.1em;color:'+N+';font-weight:800}'
+   +W+' .dk .sh3 .cnt{font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;background:#EAF2FB;color:'+N+'}'
+   +W+' .dk .ar3{border-bottom:1px solid #EEF1F6;padding:10px 18px}'
+   +W+' .dk .ar3 .an b{color:'+N+'}'
+   +W+' .dk .seg3{border-radius:9px;border-color:#D9DFE8}'+W+' .dk .seg3 button{padding:6px 12px}'
+   +W+' .dk .bar3{height:9px;border-radius:5px}'
+   +W+' .dk .acx{padding:6px 18px 10px}'
+   +W+' .dk .acr{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:start;padding:6px 0;border-bottom:1px dashed #EEF1F6}'
+   +W+' .dk .acr:last-child{border-bottom:0}'
+   +W+' .dk .acr > b{font-size:11.5px;color:#6B7487;font-weight:700;padding-top:4px}'
+   +W+' .dk .acr > div{display:flex;flex-wrap:wrap;gap:5px}'
+   +W+' .dk .ac{font-size:11.5px;font-weight:600;border:1px solid #E3E8EF;color:#A0A7B5;background:#fff;border-radius:999px;padding:3px 10px;white-space:nowrap}'
+   +W+' .dk .ac.on{border-color:#9FD9C1;background:#EAF7F0;color:#0C6B47;font-weight:800}'
+   +W+' .dk .ac.lim{border-color:#F3D3A6;background:#FDF4E6;color:#9A5B00;font-weight:700}'
+   +W+' .dk .ac.none{border-style:dashed}'
+   +W+' .dk .sv3{background:#F7F9FC;border-top:1px solid #EEF1F6}'
+   +W+' .dk .sv3.on{background:#FFF7E8;color:#9A5B00}'
+   +W+' .dk .al3{padding:9px 18px}'
+   /* matrix */
+   +W+' .dk .mx2 td{border-bottom:1px solid #EEF1F6}'
+   +W+' .dk .mx2 td.nm b{font-family:inherit;font-weight:800;color:'+N+'}'
+   +W+' .dk .mx2 tr.on td{background:#F1FAFD}'+W+' .dk .mx2 tr.on td.nm{box-shadow:inset 4px 0 0 '+C+'}'
+   +W+' .dk .mc{border-radius:8px;font-family:inherit;font-variant-numeric:tabular-nums}'
+   +W+' .dk .mx2 thead th{position:sticky;top:0;z-index:2}'
+   /* overview: white cards, figures coloured, no gradient block */
+   +W+' .dk .ov{gap:14px}'
+   +W+' .dk .card h3{font-size:10.5px;font-weight:800;letter-spacing:.1em;color:'+N+';text-transform:uppercase;padding-bottom:10px;border-bottom:2px solid '+N+'}'
+   +W+' .dk .bar{background:#fff;border:1px solid #E3E8EF;border-radius:10px}'
+   +W+' .dk .bar .t .c{background:#EAF2FB;color:'+N+';font-weight:800}'
+   +W+' .dk .bar .tr{height:9px}'+W+' .dk .bar .f1{background:#0C8A5B}'+W+' .dk .bar .f2{background:#9ED8EA}'
+   +W+' .dk .note{background:#fff;color:#1F2A44;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2)}'
+   +W+' .dk .note .bl{display:none}'
+   +W+' .dk .note .kk{background:#FBE0DD;color:#A8362B}'
+   +W+' .dk .note h3{color:'+N+';font-size:17px;text-transform:none;letter-spacing:0;border:0;padding:0}'
+   +W+' .dk .note p{color:#33405C}'
+   +W+' .dk .note .nf{border-top:2px solid '+N+';color:'+N+'}'
+   +W+' .dk .note .nf b{background:none;color:#00A9CC;font-size:22px;padding:0}'
+   +W+' .dk .ftr{background:#fff;border-top:1px solid #E3E8EF;color:#6B7487}'
+   /* dialogs opened inside the window */
+   +W+' .dlg{border-radius:14px}'+W+' .dlg .dh{background:#fff;border-bottom:2px solid '+N+'}'+W+' .dlg .dh h3{color:'+N+'}'
+   +W+' .dlg .df{background:#F7F9FC}'
+   +W+' .b.pri{background:'+N+';border-color:'+N+'}'
+   +W+' .ar.open[data-acts] .mn.on{background:#EAF7F0;border-color:#9FD9C1;color:#0C6B47}'
+   +'@media (max-width:1250px){'+W+' .dkl{width:230px}'+W+' .dk .g3{grid-template-columns:1fr}'+W+' .dk .tl3{grid-template-columns:repeat(3,1fr)}}'
+   +'@media (max-width:820px){'+W+' .dkg{flex-direction:column;overflow:auto}'+W+' .dkl{width:auto;max-height:none}'+W+' .dk .stats{flex-wrap:wrap}'+W+' .dk .stg{flex:1 1 33%}}';
+  }
+
   window.__laRender=function(){
     var w=document.getElementById('la-uwin'); if(!w) return;
     var T=window.__laTab;
     var fq=document.activeElement&&document.activeElement.id==='la-q';
     var _sk=lauScrollKeep();   // §laUsers3 · ไม่ให้เด้งกลับขึ้นบนตอนกด
-    document.getElementById('la-tabs').innerHTML=[['list','รายชื่อ'],['matrix','ตารางสิทธิ์'],
-      ['ov','ภาพรวม']].concat(T==='add'?[['add','เพิ่มผู้ใช้']]:[]).map(function(p){
-        return '<button class="'+(T===p[0]?'on':'')+'" onclick="__laSetTab(\''+p[0]+'\')">'+p[1]+'</button>'; }).join('');
-
     var US=LAU.rows||[];
+    var lf=document.getElementById('la-left'); if(lf) lf.innerHTML=lauLeft(US,T);   // §uaDeck
     document.getElementById('la-stats').innerHTML=lauStages(US);
     var bg=document.getElementById('la-big'); if(bg) bg.textContent=LAU.rows?US.length:'—';
     var bgs=document.getElementById('la-bigs'); if(bgs) bgs.textContent=LA_NAV.length+' เมนู · '+LA_AREAS.length+' พื้นที่';
     document.getElementById('la-ftl').textContent = LAU.err ? LAU.err : (US.length+' บัญชี');
 
     var tool=document.getElementById('la-tool');
-    tool.style.display=(T==='add'||T==='list')?'none':'';
-    if(T!=='add'&&T!=='list') tool.innerHTML=lauTool();
+    tool.style.display=(T==='matrix')?'':'none';
+    if(T==='matrix') tool.innerHTML=lauTool();
 
     var el=document.getElementById('la-main');
     if(LAU.err){ el.innerHTML='<div class="card" style="text-align:center;padding:36px">'
@@ -2504,10 +2660,7 @@
 
   function lauTool(){
     var opt=function(v,t,cur){ return '<option value="'+esc(v)+'"'+(cur===v?' selected':'')+'>'+esc(t)+'</option>'; };
-    return '<div class="srch"><i>&#128269;</i>'
-      +'<input value="'+esc(LAU.q)+'" placeholder="ค้นหา username หรือ ชื่อ…" oninput="__laFld(\'q\',this.value)"></div>'
-      +'<select class="pill" onchange="__laFld(\'dept\',this.value)">'+opt('','ทุกแผนก',LAU.dept)
-        +LA_DEPTS.map(function(d){ return opt(d.k,d.t,LAU.dept); }).join('')+'</select>'
+    return '<span class="tl">ตัวกรอง</span>'   /* §uaDeck · search + department are in the left list */
       +'<select class="pill" onchange="__laFld(\'area\',this.value)">'+opt('','ทุกพื้นที่',LAU.area)
         +LA_AREAS.map(function(a){ return opt(a.k,lauAT(a.k),LAU.area); }).join('')+'</select>'
       +'<select class="pill" onchange="__laFld(\'role\',this.value)">'+opt('','ทุกบทบาท',LAU.role)
