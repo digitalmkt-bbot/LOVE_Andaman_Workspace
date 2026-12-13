@@ -2323,26 +2323,37 @@
     return '<div class="cp4">'+h+(nap?('<span class="bd ap">&#10003; อนุมัติ '+nap+'</span>'):'')+(pk?('<span class="bd pr">เฉพาะท่า'+esc(window.laPierName(pk))+'</span>'):'')
       +(E.salesId?('<span class="bd sl">เซลล์ '+esc(lauSalesName(E.salesId))+'</span>'):'')+'</div>';
   }
+  /* §uaFold · owner: "เพิ่มปุ่มยุบให้หน่อย" · each department band in the people list folds; kept per browser; a search opens everything */
+  var LAU_COL='la_ua_dept_fold';
+  function lauCol(){ try{ var a=JSON.parse(localStorage.getItem(LAU_COL)||'[]'); return Array.isArray(a)?a:[]; }catch(_){ return []; } }
+  function lauColSet(a){ try{ localStorage.setItem(LAU_COL,JSON.stringify(a)); }catch(_){} }
+  window.__laCol=function(k){ var a=lauCol(), i=a.indexOf(k); if(i>=0) a.splice(i,1); else a.push(k); lauColSet(a); __laRender(); };
+  window.__laColAll=function(on){ lauColSet(on?lauDepts().map(function(d){ return d.k; }):[]); __laRender(); };
   function lauList4(F){
     var US=LAU.rows||[];
     if(!F.some(function(u){ return u.id===LAU.sel; })) LAU.sel=F.length?F[0].id:null;
     var by={}; F.forEach(function(u){ (by[u.dept]=by[u.dept]||[]).push(u); });
     var dsave=LAU.dept; LAU.dept=''; var F0=lauFiltered(); LAU.dept=dsave;
+    var colA=(LAU.q||LAU.dept)?[]:lauCol(), shown=lauDepts().filter(function(d){ return by[d.k]; }), nCol=shown.filter(function(d){ return colA.indexOf(d.k)>=0; }).length;
+    var canFold=!(LAU.q||LAU.dept) && shown.length>1;
     var left='<div class="c3 pl4"><div class="plh"><div class="srch3"><i>&#128269;</i><input id="la-q" value="'+esc(LAU.q)+'" placeholder="ค้นหา username / ชื่อ…" oninput="__laQ(this.value)"></div>'
       +'<div class="plr"><select onchange="__laFld(\'dept\',this.value)"><option value="">ทุกแผนก · '+F0.length+'</option>'
         +lauDepts().map(function(d){ var n=F0.filter(function(u){ return u.dept===d.k; }).length; if(!n) return '';
           return '<option value="'+esc(d.k)+'"'+(LAU.dept===d.k?' selected':'')+'>'+esc(d.t)+' · '+n+'</option>'; }).join('')+'</select>'
         +'<button type="button" class="b sm dmb" title="เพิ่ม เปลี่ยนชื่อ รวม หรือลบแผนก" onclick="__laDm(1)">&#9881; จัดการแผนก</button></div></div>'
       +'<div class="plb">'+(F.length?lauDepts().filter(function(d){ return by[d.k]; }).map(function(d){
-          return '<div class="dg">'+esc(d.t)+'<em>'+by[d.k].length+'</em></div>'
-            +by[d.k].map(function(u){ var D=lauDraftOf(u), E=lauEff(u), adm=E.role==='admin', me=lauIsMe(u), dirty=!!LAU.dirty[u.id];
+          var cl=colA.indexOf(d.k)>=0, hasSel=cl && by[d.k].some(function(u){ return u.id===LAU.sel; });
+          return '<div class="dg'+(canFold?' fd':'')+(cl?' fo':'')+'"'+(canFold?(' role="button" tabindex="0" title="'+(cl?'ขยาย':'ยุบ')+'แผนกนี้" data-k="'+esc(d.k)+'" onclick="__laCol(this.getAttribute(\'data-k\'))" onkeydown="if(event.key===\'Enter\')__laCol(this.getAttribute(\'data-k\'))"'):'')+'>'
+              +(canFold?'<u>'+(cl?'&#9656;':'&#9662;')+'</u>':'')+esc(d.t)+'<em>'+by[d.k].length+'</em>'+(hasSel?'<small>มีคนที่เลือกอยู่</small>':'')+'</div>'
+            +(cl?'':by[d.k].map(function(u){ var D=lauDraftOf(u), E=lauEff(u), adm=E.role==='admin', me=lauIsMe(u), dirty=!!LAU.dirty[u.id];
               return '<div class="ur'+(u.id===LAU.sel?' on':'')+'" onclick="__laPick('+u.id+')"><div class="who3"><span class="av3" style="background:'+lauAvC(u)+'">'+lauAvTxt(u)+'</span>'
                 +'<div style="min-width:0"><div class="u3"><b>'+esc(u.username)+'</b> <span>'+esc(u.name||'')+'</span>'
                   +(adm?'<em class="tg adm">ADMIN</em>':'')+(me?'<em class="tg me">คุณ</em>':'')+(dirty?'<em class="tg dt">ยังไม่บันทึก</em>':'')+'</div>'
                 +lauChips(u,E,D)+'</div></div>'
-                +'<b class="mn3">'+(adm?LA_NAV.length:D.perms.length)+'<small>เมนู</small></b></div>'; }).join(''); }).join('')
+                +'<b class="mn3">'+(adm?LA_NAV.length:D.perms.length)+'<small>เมนู</small></b></div>'; }).join('')); }).join('')
         :'<div style="padding:40px 16px;text-align:center;color:#8A8F9C">ไม่พบผู้ใช้ที่ตรงเงื่อนไข</div>')+'</div>'
-      +'<div class="plf"><span>'+F.length+' คน</span><button class="lnk" onclick="__laSetTab(\'add\')">+ เพิ่มผู้ใช้</button></div></div>';
+      +'<div class="plf"><span>'+F.length+' คน</span>'+(canFold?('<button class="lnk fa" onclick="__laColAll('+(nCol<shown.length?1:0)+')">'+(nCol<shown.length?'&#9656; ยุบทุกแผนก':'&#9662; ขยายทุกแผนก')+'</button>'):'')
+        +'<button class="lnk" onclick="__laSetTab(\'add\')">+ เพิ่มผู้ใช้</button></div></div>';
     var u=US.filter(function(x){ return x.id===LAU.sel; })[0];
     return '<div class="g3 g4">'+left+(u?lauDetail4(u):'<div class="c3" style="padding:40px;text-align:center;color:#8A8F9C">เลือกผู้ใช้ทางซ้าย</div>')+'</div>'+(LAU.dm?lauDeptMgr():'');
   }
@@ -2838,6 +2849,15 @@
    +W+' .dm4 .dmp select{flex:none;width:170px;font-weight:600;color:#44506A}'+W+' .dm4 .dmp .fx{flex:none;width:170px;font-size:11px;color:#A0A7B5;text-align:right}'
    +W+' .dm4 .dme{margin:auto;padding:40px 24px;text-align:center;font-size:13.5px;font-weight:700;color:#6B7487;line-height:1.7}'+W+' .dm4 .dme span{font-size:11.5px;font-weight:500;color:#A0A7B5}'
    +'@media (max-width:900px){'+W+' .dm4 .db{grid-template-columns:200px minmax(0,1fr)}'+W+' .dm4 .dms{display:none}'+W+' .dm4 .dmp select{width:120px}}'
+   /* §uaSmooth · owner: "ตอนจัดการแผนก เวลาเลื่อนมันหน่วงๆ" · the blur behind the window and behind every popup was redrawn on each scroll step; plain dim instead, and long lists only paint the rows on screen */
+   +W+'{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:rgba(8,14,36,.66)}'
+   +W+' .mask{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:rgba(8,14,36,.55)}'
+   +W+' .pl4 .ur{content-visibility:auto;contain-intrinsic-size:auto 84px}'+W+' .dm4 .dmp{content-visibility:auto;contain-intrinsic-size:auto 48px}'
+   +W+' .pl4 .dg.fd{cursor:pointer;display:flex;align-items:center;user-select:none}'+W+' .pl4 .dg.fd:hover{filter:brightness(.97)}'
+   +W+' .pl4 .dg u{text-decoration:none;display:inline-block;width:16px;font-size:12px;color:#0E7C9A}'
+   +W+' .pl4 .dg small{margin-left:auto;font-size:10px;font-weight:600;letter-spacing:0;color:#0E7C9A;opacity:.8}'
+   +W+' .pl4 .dg.fo{border-bottom:1px solid #D5E6EC}'
+   +W+' .pl4 .plf .lnk.fa{margin-left:14px;margin-right:auto;color:#6B7487;font-weight:700}'+W+' .pl4 .plf .lnk.fa + .lnk{margin-left:0}'
    /* §uaLock · owner: "เวลาเรียกกล่อง User ขึ้นมา พื้นหลังยังเลื่อนได้" · the page behind stays still while the window is open (any way it closes, the lock goes with it) */
    +'html:has(> body > #la-uwin),body:has(> #la-uwin){overflow:hidden !important}'
    +W+','+W+' *{overscroll-behavior:contain}'
