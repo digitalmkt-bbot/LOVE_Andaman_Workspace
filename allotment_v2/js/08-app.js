@@ -72479,6 +72479,8 @@ function pjPrint(){
    +'tr.sx0 td.v,td.v.tmc{background:#F8FAFC}'
    +'tr.sx1 td.v{background:#F5FBF7}tr.sx2 td.v{background:#F8F6FD}'
    +'tr.sx3 td.v,tr.pxr td.pxg,tr.pxr td.pxn:not(.tot){background:#F3FAFA}td.nt{background:#FFFBEB}'
+   /* §pjSecGap · owner 13 Dec: "ให้มีบรรทัดเว้นเล็กน้อยในแต่ละ Section" · ช่องขาวเหนือแถบหัวหมวด */
+   +'tr.bd th,tr.bd td{border-top:9px solid #fff !important}'
    /* §pjCrisp · owner: "ชื่อเรือ ชื่อโปรแกรม ให้คมชัดขึ้น" */
    +'.bh.go .bn{font-size:'+(fs+5)+'px;font-weight:800;color:#000;letter-spacing:.06em}'
    +'tr.rt td.trip{color:#0B1533 !important;font-size:'+(fs+1)+'px;font-weight:800}'
