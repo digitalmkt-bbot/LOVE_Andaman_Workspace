@@ -72514,7 +72514,7 @@ function pjPrint(){
    +'.bh.go .bn{font-size:'+(fs+5)+'px;font-weight:800;color:#000;letter-spacing:.06em}'
    +'tr.rt td.trip{color:#0B1533 !important;font-size:'+(fs+1)+'px;font-weight:800}'
    +'.brd .c-b .bpill{font-weight:800;color:#000}.brd td.c-p .pnm{color:#0B1533}'
-   +'.sheet.nick .pn1 .nf{display:none}.sheet.nick .pn1 .nk{display:inline;font-weight:800;color:#0F172A}'
+   +'.sheet.nick .pn1 .nf{display:none}.sheet.nick .pn1 .nk{display:inline;font-weight:600;font-size:1.12em;color:#0B1220}'
    +'td.v .pn1 .rl[class*=lg-]{display:inline-block;border-radius:4px;padding:0 5px;margin-left:2px;font-size:.72em;font-weight:800;line-height:1.5;vertical-align:middle}'
    +'td.v .rl.lg-en{background:#E6F1FB;color:#185FA5}td.v .rl.lg-ru{background:#FDE2E2;color:#B91C1C}'
    +'td.v .rl.lg-cn{background:#FFEDD5;color:#C2410C}td.v .rl.lg-ot{background:#EDE9FE;color:#6D28D9}'
