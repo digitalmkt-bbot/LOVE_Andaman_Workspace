@@ -72503,7 +72503,8 @@ function pjPrint(){
    +'.sh-c,.sh-d{display:inline-flex;align-items:baseline;white-space:nowrap;padding:0}'
    +'.sh-c b,.sh-c span,.sh-d b,.sh-d i{display:inline;font-style:normal;font-size:'+(fs+8)+'px;font-weight:800;letter-spacing:.34em;line-height:1;margin:0;padding:0;opacity:1;text-transform:uppercase;color:#000F4C}'
    +'.sh-c b:after,.sh-c span:after{content:"\\00b7";color:#000F4C;letter-spacing:0;margin:0 .55em 0 .21em}'
-   +'.sh-c span{color:#E8622A}'
+   +'.sh-c span{color:'+SK.line+'}'   /* owner 21:54: ชื่อท่าใช้สีประจำท่า (ทับละมุฟ้า) · ตัดชื่อวันออก */
+   +'.sh-d b{display:none !important}'
    +'.sh-d span{display:inline-flex;align-items:baseline;order:0}'
    +'.sh-d{gap:0}.sh-d b{order:-1}'
    +".sh-d u{text-decoration:none;font:800 "+(fs+17)+"px 'Sarabun',sans-serif;line-height:.9;color:#000F4C;margin:0 .52em 0 .18em}"
