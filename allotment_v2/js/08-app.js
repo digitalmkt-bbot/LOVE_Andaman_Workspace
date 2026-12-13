@@ -72520,6 +72520,15 @@ function pjPrint(){
    +'td.v .rl.lg-cn{background:#FFEDD5;color:#C2410C}td.v .rl.lg-ot{background:#EDE9FE;color:#6D28D9}'
    +'.sheet:not(.nick) td.v .pn1 .rl[class*=lg-]{padding:0 3px;margin-left:0;border-radius:3px}'
    +'.tb button.nkb.on{background:#E0F2FE;border-color:#7DD3FC;color:#0369A1}'
+   /* §pjLowVowel · owner 13 Dec 21:04: "คนไหนที่มีสระตัวล่าง มันจะหายไป เช่น บางู"
+      ชื่ออยู่ในกล่องบรรทัดเดียวที่ตัดส่วนเกิน (.pn1 overflow:hidden) · สระล่าง (อุ อู) ห้อยต่ำกว่ากล่องจึงโดนตัดตอนย่อ/พิมพ์
+      เผื่อที่ใต้ตัวอักษรในกล่องเอง ความกว้างยังตัดเหมือนเดิม */
+   +'.pn1{line-height:1.6;padding:.36em 0 .26em}'   /* บน = วรรณยุกต์ซ้อนสระบน (สั้น ปั้น) · ล่าง = สระล่าง (บางู) */
+   +'.nmw{padding-bottom:1px}'
+   /* §pjLayer · ไล่ระดับในโซนเดียวกัน · เข้มสุดคือชั้นบนสุดของทีม (ยังเป็นสีอ่อนทั้งหมด) */
+   +'tr.sx1.lv-a td.v{background:#E2F2E9}tr.sx1.lv-b td.v{background:#EEF8F2}tr.sx1.lv-c td.v{background:#F8FCFA}'
+   +'tr.sx2 td.v.gl-en{background:#E7E0F8}tr.sx2 td.v.gl-ru{background:#EFEAFA}tr.sx2 td.v.gl-cn,tr.sx2 td.v.gl-ot{background:#F4F1FC}'
+   +'tr.sx2.lv-t td.v{background:#FAF9FE}'
    +'.pc{display:inline-flex;align-items:center;gap:4px;border-radius:0 4px 4px 0;padding:2px 8px;'
      +'border-left:3px solid currentColor;font-size:'+(fs-4.5)+'px;font-weight:600;white-space:nowrap}'
    +".pc b{font-family:'Sarabun',sans-serif;font-size:"+(fs-3)+"px;font-weight:700}"
