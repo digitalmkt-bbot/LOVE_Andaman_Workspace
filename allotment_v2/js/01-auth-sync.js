@@ -2838,6 +2838,9 @@
    +W+' .dm4 .dmp select{flex:none;width:170px;font-weight:600;color:#44506A}'+W+' .dm4 .dmp .fx{flex:none;width:170px;font-size:11px;color:#A0A7B5;text-align:right}'
    +W+' .dm4 .dme{margin:auto;padding:40px 24px;text-align:center;font-size:13.5px;font-weight:700;color:#6B7487;line-height:1.7}'+W+' .dm4 .dme span{font-size:11.5px;font-weight:500;color:#A0A7B5}'
    +'@media (max-width:900px){'+W+' .dm4 .db{grid-template-columns:200px minmax(0,1fr)}'+W+' .dm4 .dms{display:none}'+W+' .dm4 .dmp select{width:120px}}'
+   /* §uaLock · owner: "เวลาเรียกกล่อง User ขึ้นมา พื้นหลังยังเลื่อนได้" · the page behind stays still while the window is open (any way it closes, the lock goes with it) */
+   +'html:has(> body > #la-uwin),body:has(> #la-uwin){overflow:hidden !important}'
+   +W+','+W+' *{overscroll-behavior:contain}'
    +W+' .ask4{z-index:100003}'+W+' .ask4 .dlg{max-width:440px;border-radius:16px}'
    +W+' .ask4 .aq{padding:22px 24px 18px;border-top:4px solid '+C+'}'
    +W+' .ask4 .aq i{display:block;font-style:normal;font-size:9px;font-weight:800;letter-spacing:.3em;color:'+C+';text-transform:uppercase}'
