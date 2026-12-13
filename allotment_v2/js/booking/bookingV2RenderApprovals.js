@@ -106,7 +106,7 @@ function bookingV2RenderApprovals(){
     const trips=(b.trips||[]).filter(t=>t&&t.date), t0=trips[0]||{}, r0=routeOf(t0.routeId);
     const lock=may?'':' disabled title="You may not approve this type"';
     return `<tr class="ku-${urg(t0.date)}">
-      <td><b class="kcode">${esc(codeOf(b))}</b><small>${online?'<span class="ksrc on">Online</span>':'<span class="ksrc">Staff keyed</span>'}</small><b class="kcus">${esc(b.leadPax||'—')}</b><small>${esc(b.leadPhone||'')}</small></td>
+      <td title="${esc(codeOf(b))}"><b class="kcus kcus1">${esc(b.leadPax||'—')}</b><small>${esc(b.leadPhone||'')}</small><small>${online?'<span class="ksrc on">Online</span>':'<span class="ksrc">Staff keyed</span>'}</small></td>
       <td><div class="kpr" style="border-left-color:${esc((r0&&r0.color)||'#C9D2DF')}">${dateBlk(t0.date)}<div class="kprn"><b>${esc(routeNm(t0.routeId))}</b><small>${whenTag(t0.date)}${trips.length>1?` +${trips.length-1} more`:''}</small></div></div></td>
       <td>${agentCell(b)}</td>
       <td><b>${px.total}</b> <span class="kmut">pax</span><small>${esc(px.text)}</small><small>${esc(b.hotelName||b.pickupArea||'')}</small></td>
@@ -156,7 +156,7 @@ function bookingV2RenderApprovals(){
       <div class="knm"><b>${oldTxt}</b><span>LONGEST WAIT</span></div>
       <div class="kpg"><span>A booking is not confirmed until it is approved.</span><span class="kmut">Over capacity holds no seats while it waits.</span></div>
     </div></div>`;
-  const TH=`<thead><tr><th>Booking · customer</th><th>Programme · travel date</th><th>Agent</th><th>Pax · pickup</th><th class="r">Amount</th><th>Waiting for</th><th>Asked by</th><th></th></tr></thead>`;
+  const TH=`<thead><tr><th>Customer</th><th>Programme · travel date</th><th>Agent</th><th>Pax · pickup</th><th class="r">Amount</th><th>Waiting for</th><th>Asked by</th><th></th></tr></thead>`;
   const shown=TYPES.filter(T=>sel==='all'||sel===T.k).map(section).join('');
   const main=sel==='hist'
     ? `<div class="kcard"><div class="kct">Recent decisions<span>click a row to open the booking</span></div>${recent.length?`<table class="kt"><thead><tr><th>Booking</th><th>Customer</th><th>Agent</th><th>Programme</th><th>Type</th><th>Decision</th><th>By</th></tr></thead><tbody>${recent.map(histRow).join('')}</tbody></table>`:'<div class="kempty">No decisions yet</div>'}</div>`
@@ -185,6 +185,8 @@ function bookingV2RenderApprovals(){
     .pak .kt td b{color:#000F4C}.pak .kt td small{display:block;font-size:11px;color:#8A91A3;margin-top:2px;font-weight:500}.pak .kt .r{text-align:right}
     .pak tr.kgap td{height:22px;padding:0;border:0;background:#F6F8FB}.pak tbody tr.kgap:first-child{display:none}
     .pak .kband td{background:#E3F1F6;font-size:12px;padding:8px 12px;border-left:4px solid #0E7C9A;color:#5B6478}.pak .kband td b{font-size:13.5px;letter-spacing:.02em}.pak .kbn{display:inline-block;background:#fff;border-radius:999px;padding:0 8px;font-weight:800;color:#000F4C;font-size:11px;margin:0 6px}.pak .kbw{font-size:11.5px}
+    /* §apprNoCode (2026-12-13) · owner on BK-26123450-AVV5: "ตัวเลขอันนี้ เอาออกได้" · the BK code is off the waiting rows (hover the cell, the sheet and View still show it) */
+    .pak .kcus.kcus1{margin-top:0;font-size:13.5px}
     .pak .kcode{font-family:'DM Mono',ui-monospace,monospace;font-size:12px;letter-spacing:-.2px;white-space:nowrap}.pak .ksrc{display:inline-block;padding:1px 8px;border-radius:999px;font-size:10px;font-weight:800;background:#EEF1F6;color:#5B6478}.pak .ksrc.on{background:#D9F4FA;color:#0E7C9A}
     .pak .kpr{display:flex;align-items:center;gap:9px;border-left:5px solid #C9D2DF;border-radius:3px;padding-left:10px;min-width:0}.pak .kdt{flex:none;text-align:center;min-width:52px}.pak .kt td .kdt b{display:block;font-size:27px;line-height:1;letter-spacing:-1px;color:#000F4C}.pak .kdt span{display:block;font-size:11px;font-weight:800;color:#000F4C;margin-top:2px}.pak .kdt em{display:block;font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.1em;color:#8d8880;white-space:nowrap}.pak .kprn{min-width:0}.pak .kt td .kprn b{display:block;font-size:14px;line-height:1.25}.pak .kt td .kprn small{margin-top:4px}.pak .kt td .kdt.now b,.pak .kt td .kdt.hot b,.pak .kdt.now span,.pak .kdt.hot span{color:#C7401F}.pak .kt td .kdt.near b,.pak .kdt.near span{color:#B7791F}.pak .kpill.kbig{font-size:11.5px;font-weight:800;padding:2px 10px}.pak .kt tr.ku-now td,.pak .kt tr.ku-hot td{background:#FFF5F3}.pak .kt tr.ku-now td:first-child,.pak .kt tr.ku-hot td:first-child{box-shadow:inset 4px 0 0 #C7401F}.pak .kt tr.ku-near td:first-child{box-shadow:inset 4px 0 0 #E0A63A}.pak .kagb{display:block;padding:5px 9px;border-radius:7px;font-weight:700;font-size:12px;line-height:1.25;overflow:hidden;overflow-wrap:anywhere}.pak .kag{display:flex;align-items:flex-start;gap:9px;min-width:0}.pak .kag i{display:block;width:5px;height:30px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,15,76,.12)}.pak .kag span{min-width:0}.pak .kag b{display:block;overflow:hidden;text-overflow:ellipsis}
     .pak .kpd{display:inline-block;width:5px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-2px;box-shadow:inset 0 0 0 1px rgba(0,15,76,.12)}
