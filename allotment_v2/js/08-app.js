@@ -72488,6 +72488,11 @@ function pjPrint(){
    +'.fb.pg.sch .fb-h b{font-size:'+(fs)+'px}'
    +'.sch .brd .c-t{font-size:'+(fs+4)+'px;color:#000}'
    +'.sch .brd tbody tr.g1 td{border-top:2px solid #CBD5E1}.sch .brd tbody tr.g1:first-child td{border-top:0}'
+   /* §pjDateBig · owner 13 Dec 21:00: "หัววันที่ ทำให้เป็นชื่อเต็ม และใหญ่ขึ้น" · วัน เดือน ปี ตัวใหญ่เข้มทั้งบรรทัด ไม่ใช่เลขวันเด่นอยู่ตัวเดียว */
+   +'.dstrip{padding:7px 24px 8px;gap:16px;align-items:baseline}'
+   +'.dstrip b{font-size:'+(fs+11)+'px;font-weight:800;letter-spacing:.10em;color:#1E293B}'
+   +'.dstrip u{font-size:'+(fs+25)+'px}'
+   +'.dstrip i{font-size:'+(fs+11)+'px;font-weight:800;letter-spacing:.10em}'
    /* §pjCrisp · owner: "ชื่อเรือ ชื่อโปรแกรม ให้คมชัดขึ้น" */
    +'.bh.go .bn{font-size:'+(fs+5)+'px;font-weight:800;color:#000;letter-spacing:.06em}'
    +'tr.rt td.trip{color:#0B1533 !important;font-size:'+(fs+1)+'px;font-weight:800}'
