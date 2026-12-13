@@ -61674,8 +61674,12 @@ function pkDeckCSS(host){
   H+' .pk2-fc,'+H+' .pk3-fm{border-color:#DFE3E9;color:'+N+';font-size:12.5px;height:30px;border-radius:15px}',
   H+' .pk2-fc:hover,'+H+' .pk3-fm:hover{background:#fff;border-color:'+N+'}',
   H+' .pk2-fc em,'+H+' .pk3-fm em{font-weight:700;color:'+M+'}',
-  H+' .pk2-fc.on,'+H+' .pk3-fm.on,'+H+' .pk3-tab.on{background:'+N+';border-color:'+N+';color:#fff}',
-  H+' .pk2-fc.on em,'+H+' .pk3-fm.on em{color:#B9C3E0}',
+  /* §pkDeckLight · owner: "ขอเปลี่ยนเป็นสีสว่าง" · the picked chip is light cyan with a cyan edge, not a navy block */
+  H+' .pk2-fc.on,'+H+' .pk3-fm.on,'+H+' .pk3-tab.on{background:#E6F8FC;border-color:'+C+';color:'+N+';box-shadow:inset 0 0 0 1px '+C+'}',
+  H+' .pk2-fc.on em,'+H+' .pk3-fm.on em{color:#5B6478}',
+  H+' .pk3-fm.on small{color:#5B6478}',
+  H+' .pk2-fc.on .cxc,'+H+' .pk3-fm.on .cxc{color:#C0392B}',
+  H+' .pc2-todo .pkd-td>b{margin-left:6px}',
   H+' .pk2-fc u{background:#FDEBD3;color:#A8560A;border-radius:999px}',
   H+' .pk2-fc.on u{background:#FDEBD3;color:#A8560A}',
   H+' .pk3-tab svg{color:'+C+'}',
@@ -62435,11 +62439,7 @@ function renderPierPark(pier){
       +'</div>'
     +'</div>'
     +'<div class="pc2-todo">'
-      +'<span class="pc2-chips">'
-        +'<button class="on"'+(ov?' onclick="pkSetView(\'day\')"':'')+'>ตั๋วอุทยาน'+((!ov&&gMiss)?('<span class="bd w">รอชื่อ '+gMiss+'</span>'):'')+'</button>'
-        +'<button onclick="poGoView(\'po\')">เบิก-คืนอุปกรณ์</button>'
-        +'<button onclick="poGoView(\'pop\')">เงินสดย่อย</button>'
-      +'</span>'
+      /* §pkDeckLight (2026-12-13) · owner: "เอาอันนี้ออก" (ปุ่ม เบิก-คืนอุปกรณ์ / เงินสดย่อย) · ปุ่ม "ตั๋วอุทยาน" ที่เหลืออยู่อันเดียวไม่มีอะไรให้สลับ จึงออกไปด้วย · รอชื่ออยู่ในแถบสิ่งที่ค้างและแถบตัวเลขแล้ว */
       +'<span class="pkd-td"><b>สิ่งที่ค้าง'+(ov?'ของเดือนนี้':('ของ '+poE(dl)))+'</b>'
       +(todo.length?todo.join(''):'<span class="ok"><i></i>ไม่มีอะไรค้าง</span>')
       +'<span class="pk2-ro" onclick="pkHelp()" title="กดดูรายละเอียด">อ่านอย่างเดียว · ไม่กระทบใบจอง</span></span>'
