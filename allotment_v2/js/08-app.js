@@ -72031,7 +72031,8 @@ function pjPrint(){
     var g=(GB[i][R.kind==='gd'?'g':'t']||[])[R.idx]; if(!g) return '';
     var L=(g.langs||[]);
     /* §pjLgCol · ป้ายภาษาไกด์แยกสีตามภาษา · EN ใช้ฟ้าเดียวกับป้ายภาษาบนการ์ดใบงาน (.pj-lg) */
-    return nm2(g.name||'', L.length?(' '+L.map(function(x){ var k=String(x||'').toUpperCase();
+    var gk=''; if(R.kind==='gd'){ var U=L.join('/').toUpperCase(); gk=/RU/.test(U)?'ru':(/CN|CHN|ZH/.test(U)?'cn':((!L.length||/EN|TH/.test(U))?'en':'ot')); }
+    return (gk?('<!--gl:'+gk+'-->'):'')+nm2(g.name||'', L.length?(' '+L.map(function(x){ var k=String(x||'').toUpperCase();
       var c=/^RU/.test(k)?'ru':(/^(CN|CHN|ZH)/.test(k)?'cn':(/^EN/.test(k)?'en':'ot'));
       return '<span class="rl lg-'+c+'">'+e(x)+'</span>'; }).join('')):''); };   /* §pjOneLine · §pjNick */
   var PX=GO.map(function(B){ var p=pjPax(_poDate,B.bid,_poPier); p.all=p.ad+p.chd+p.inf+p.foc; return p; });
@@ -72505,6 +72506,10 @@ function pjPrint(){
       เผื่อที่ใต้ตัวอักษรในกล่องเอง ความกว้างยังตัดเหมือนเดิม */
    +'.pn1{line-height:1.6;padding:.36em 0 .26em}'   /* บน = วรรณยุกต์ซ้อนสระบน (สั้น ปั้น) · ล่าง = สระล่าง (บางู) */
    +'.nmw{padding-bottom:1px}'
+   /* §pjLayer · ไล่ระดับในโซนเดียวกัน · เข้มสุดคือชั้นบนสุดของทีม (ยังเป็นสีอ่อนทั้งหมด) */
+   +'tr.sx1.lv-a td.v{background:#E2F2E9}tr.sx1.lv-b td.v{background:#EEF8F2}tr.sx1.lv-c td.v{background:#F8FCFA}'
+   +'tr.sx2 td.v.gl-en{background:#E7E0F8}tr.sx2 td.v.gl-ru{background:#EFEAFA}tr.sx2 td.v.gl-cn,tr.sx2 td.v.gl-ot{background:#F4F1FC}'
+   +'tr.sx2.lv-t td.v{background:#FAF9FE}'
    /* §pjCrisp · owner: "ชื่อเรือ ชื่อโปรแกรม ให้คมชัดขึ้น" */
    +'.bh.go .bn{font-size:'+(fs+5)+'px;font-weight:800;color:#000;letter-spacing:.06em}'
    +'tr.rt td.trip{color:#0B1533 !important;font-size:'+(fs+1)+'px;font-weight:800}'
@@ -72686,12 +72691,18 @@ function pjPrint(){
              +(/<\/span><\/span>$/.test(v) ? v.replace(/<\/span><\/span>$/,'<span class="slb">'+poE(lb)+'</span></span></span>')
                                             : (v+'<span class="slb">'+poE(lb)+'</span>')));
       } : fn;
-    return row(kk,fn2,first,wfn);
+    /* §pjLayer · owner 13 Dec 21:10: Captain+Asst สีเดียวกัน · Crew สีเดียวกัน · Island staff สีเดียวกัน · Trainee สีเดียวกัน · ไล่ระดับสี
+       แถวรู้ระดับของตัวเองจากชื่อช่อง · ไกด์แยกรายช่องตามภาษา (ดู gdCell) */
+    var lv=(kind==='go') ? (/^(cap|asst)$/.test(slot)?'a':(/^crew/.test(slot)?'b':(/^island/.test(slot)?'c':'')))
+                         : ((kind==='gd' && /^t/.test(slot))?'t':'');
+    var out=row(kk,fn2,first,wfn);
+    return lv ? out.replace('<tr class="','<tr class="lv-'+lv+' ') : out;
   };
   var row=function(k,fn,first,wfn){
     return '<tr class="sx'+_sx+'"><th class="k">'+lbl(k)+'</th>'
       + boats.map(function(B){
-          if(isGo(B)){ var v=fn(B, gi(B)); return v?('<td class="v">'+v+'</td>'):'<td class="mut">\u2014</td>'; }
+          if(isGo(B)){ var v=fn(B, gi(B)); var gm=v?/<!--gl:([a-z]+)-->/.exec(v):null;   /* §pjLayer */
+            return v?('<td class="v'+(gm?(' gl-'+gm[1]):'')+'">'+v+'</td>'):'<td class="mut">\u2014</td>'; }
           if(isWk(B) && wfn){ var w=wfn(B);
             if(w && w!==false && String(w).slice(0,3)!=='<td') return '<td class="v">'+w+'</td>'; }
           return '<td class="mut off2">\u2014</td>';
