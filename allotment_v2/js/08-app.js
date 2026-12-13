@@ -72030,7 +72030,7 @@ function pjPrint(){
   var gdCell=function(i,R){
     var g=(GB[i][R.kind==='gd'?'g':'t']||[])[R.idx]; if(!g) return '';
     var L=(g.langs||[]);
-    return nm1(e(g.name||'')+(L.length?(' <span class="rl">'+e(L.join('/'))+'</span>'):'')); };   /* §pjOneLine */
+    return nm2(g.name||'', L.length?(' <span class="rl">'+e(L.join('/'))+'</span>'):''); };   /* §pjOneLine · §pjNick */
   var PX=GO.map(function(B){ var p=pjPax(_poDate,B.bid,_poPier); p.all=p.ad+p.chd+p.inf+p.foc; return p; });
   var totPax=0; PX.forEach(function(p){ totPax+=p.all; });
   var mx=function(a){ var m=0; a.forEach(function(v){ if(v>m) m=v; }); return m; };
@@ -72468,6 +72468,11 @@ function pjPrint(){
    +'.brd .c-r{display:flex;flex-wrap:wrap;gap:4px;align-items:center}'
    /* §pjChip · ป้ายหมายเหตุเคยเป็นพื้นทึบทั้งก้อน · หลายป้ายเรียงกันกลายเป็นแถบสีพาด
       เปลี่ยนเป็นขีดสีด้านซ้าย พื้นจาง · สีบอกประเภทได้เหมือนเดิมแต่ไม่แย่งสายตา */
+   /* §pjNick */
+   +'.pn1 .nk,td.v .fnm{display:none}'
+   +'.sheet.nick .pn1 .nf{display:none}.sheet.nick .pn1 .nk{display:inline;font-weight:800;color:#0F172A}'
+   +'.sheet.nick td.v .fnm{display:block;font-size:'+(fs-4)+'px;color:#64748B;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+   +'.tb button.nkb.on{background:#E0F2FE;border-color:#7DD3FC;color:#0369A1}'
    +'.pc{display:inline-flex;align-items:center;gap:4px;border-radius:0 4px 4px 0;padding:2px 8px;'
      +'border-left:3px solid currentColor;font-size:'+(fs-4.5)+'px;font-weight:600;white-space:nowrap}'
    +".pc b{font-family:'Sarabun',sans-serif;font-size:"+(fs-3)+"px;font-weight:700}"
@@ -72512,8 +72517,17 @@ function pjPrint(){
      ตอนนี้ชื่อหนึ่งคน = หนึ่งบรรทัดเสมอ · ช่องแคบกว่าชื่อ ตัวหนังสือย่อลงเฉพาะชื่อนั้น (ไม่ต่ำกว่า 62%)
      ขนาดเป็น px ที่สคริปต์ในใบคิดให้ทีละชื่อ (§pjOneLine2) · คิดใหม่ทุกครั้งที่ใบถูกย่อ/ขยาย (§pjOneLine3) */
   var nm1=function(h){ return h?('<span class="nmw"><span class="pn1">'+h+'</span></span>'):''; };
+  /* §pjNick (2026-12-13) · owner: "แบบเดิมก็ได้ แต่ทำ Version ชื่อเล่น เพิ่มอีกอัน"
+     ใบเดิมไม่เปลี่ยน · ปุ่ม "ชื่อเล่น" บนแถบปุ่มสลับทั้งใบเป็นชื่อเล่นตัวหนา ชื่อจริง (ไม่มีคำนำหน้า) ตัวเล็กข้างใต้
+     ทั้งสองแบบอยู่ในช่องเดียวกัน สลับด้วย class บน .sheet · พิมพ์/บันทึกรูปได้ตามแบบที่เปิดอยู่ */
+  var nm2=function(full, tail){
+    var t=String(full||'').trim(); if(!t) return '';
+    var m=/^(.*?)\s*\(([^()]+)\)\s*$/.exec(t), nk=m?m[2].trim():'', fn=m?m[1].trim():t;
+    fn=fn.replace(/^(\u0e19\u0e32\u0e22|\u0e19\u0e32\u0e07\u0e2a\u0e32\u0e27|\u0e19\u0e32\u0e07|\u0e19\.\u0e2a\.|Mr\.?|Mrs\.?|Ms\.?|Miss)\s*/,'');
+    return '<span class="nmw"><span class="pn1"><span class="nf">'+e(t)+'</span><b class="nk">'+e(nk||fn)+'</b>'+(tail||'')+'</span></span>'
+      +(nk?('<span class="fnm">'+e(fn)+'</span>'):''); };
   var who=function(sid,withLic){ if(!sid) return ''; var nm=pjStaffName(sid); if(!nm) return '';
-    return nm1(e(nm)+(withLic?lic(sid):'')); };
+    return nm2(nm, withLic?lic(sid):''); };
   /* ช่องของลำที่ไม่ออก · โผล่แค่แถวแรก แล้วยาวคลุมลงมาทั้งตัวตาราง */
   /* §pjFlat · เหตุผลที่ลำนี้ไม่ได้ออกวันนี้ · อยู่ในช่องเดียวของแถวชื่อทริป
      ของเดิมเป็นบล็อกยาวพาดทั้งคอลัมน์ · ที่นี่ย่อเหลือป้ายเดียว รายละเอียดเป็นบรรทัดเล็ก */
@@ -72969,6 +72983,7 @@ function pjPrint(){
         ใช้ zoom ไม่ใช่ transform · เนื้อหาจัดวางใหม่ตามความกว้างที่ได้ จึงไม่เหลือขอบขาวข้าง ๆ
         เฉพาะบนจอ · กระดาษและรูป PNG ยังเป็นขนาดจริง (ปุ่มรูปตั้ง zoom กลับ 1 ก่อนถ่าย) */
      +'<button class="fit on" id="bfit" onclick="fitToggle()">&#8982; พอดีจอ</button>'
+     +'<button class="nkb" id="bnick" onclick="nickToggle()">\u0e0a\u0e37\u0e48\u0e2d\u0e40\u0e25\u0e48\u0e19</button>'   /* §pjNick */
      +'<span class="hint">ปุ่มพวกนี้อยู่บนหน้าจอเท่านั้น · ไม่ติดไปกับกระดาษและไม่ติดในรูป · พอดีจอ = ย่อให้เห็นทั้งใบ ไม่มีผลกับรูปและกระดาษ</span>'
    +'</div>'
    + sheet
@@ -72995,6 +73010,10 @@ function pjPrint(){
      +"window.addEventListener('afterprint',function(){window.fit();});"
      /* ฟอนต์ Sarabun มาทีหลังได้ · คิดซ้ำเมื่อฟอนต์โหลดเสร็จ */
      +"try{if(document.fonts){if(document.fonts.ready)document.fonts.ready.then(function(){window.fit();});if(document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',function(){setTimeout(window.fit,30);});}}catch(_){}"
+     /* §pjNick · จำแบบที่เลือกไว้ในเครื่อง · สลับแล้วคิดขนาดชื่อใหม่ */
+     +"var NK=false;try{NK=localStorage.getItem('la_pjnick')==='1';}catch(_){}"
+     +"function nk(){var el=document.getElementById('sheet'),b=document.getElementById('bnick');if(el)el.classList.toggle('nick',NK);if(b)b.className='nkb'+(NK?' on':'');}"
+     +"window.nickToggle=function(){NK=!NK;try{localStorage.setItem('la_pjnick',NK?'1':'0');}catch(_){}nk();window.fit();};nk();"
      +"window.fit();window.addEventListener('load',function(){setTimeout(window.fit,300);setTimeout(window.fit,1500);});})();"
    +'<\/script></body></html>';
 
