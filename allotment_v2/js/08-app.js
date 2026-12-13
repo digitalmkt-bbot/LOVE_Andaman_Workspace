@@ -63372,12 +63372,18 @@ function pkCalcClear(){ _pkCalc={q:{}, free:[{n:'',q:'',p:''},{n:'',q:'',p:''},{
 var PKB_LH=32;
 function pkbMode(){ try{ return localStorage.getItem('la_pk_calc_mode')==='b'?'b':'t'; }catch(_){ return 't'; } }
 function pkbSetMode(m){ try{ localStorage.setItem('la_pk_calc_mode', m==='b'?'b':'t'); }catch(_){} renderPierPark(); }
-function pkbKey(){ return 'la_pk_board_'+((typeof _poDate!=='undefined'&&_poDate)||''); }
+/* §pkBoardPier (2026-12-13) · owner "ขอให้โชว์แค่ Office ไหน Office นั้น · ถ้าทำที่ Tub Lamu ก็โชว์แค่ทับละมุ"
+   เดิมบอร์ดเป็นแผ่นเดียวต่อวันของทุกท่า · ตอนนี้แยกตามท่า · บอร์ดที่พิมพ์ไว้ก่อนหน้าเป็นของ Tub Lamu (ท่าอื่นเริ่มว่าง)
+   pkbSlot = คีย์ใน PIER_CFG.parkBoard และท้ายคีย์ localStorage : Tub Lamu = วัน (เหมือนเดิม) · ท่าอื่น = วัน@ท่า */
+function pkbPier(){ return (typeof _poPier!=='undefined'&&_poPier)?String(_poPier):'tublamu'; }
+function pkbSlot(d, pier){ pier=pier||pkbPier(); return (!d||pier==='tublamu')?String(d||''):(d+'@'+pier); }
+function pkbPierLbl(){ var k=pkbPier(), p=(typeof PO_PIERS!=='undefined'&&PO_PIERS||[]).filter(function(x){return x.k===k;})[0]; return p?p.n:k; }
+function pkbKey(){ return 'la_pk_board_'+pkbSlot((typeof _poDate!=='undefined'&&_poDate)||''); }
 /* §pkBoardShare (2026-10-29) · owner "ตัวที่เป็นบอร์ด มันเห็นได้เฉพาะ User นั้นๆ เหรอ พอเราออกไปเข้าใหม่อีกที่ ก็ไม่มี"
    เดิมอยู่ใน localStorage เครื่องเดียว · ตอนนี้เก็บที่ PIER_CFG.parkBoard[วัน] = {v,by,at} (ที่เดียวกับชุดตั๋ว parkSets · pier_cfg)
    อ่าน: เซิร์ฟเวอร์ก่อน · ไม่มีแต่เครื่องมี → ย้ายขึ้นให้ · เขียน: เซิร์ฟเวอร์ + สำเนาในเครื่อง · poPersist หลังหยุดพิมพ์ 1 วิ */
 var _pkbT=0;
-function pkbRec(){ var M=(typeof PIER_CFG!=='undefined'&&PIER_CFG&&PIER_CFG.parkBoard)||null; var d=(typeof _poDate!=='undefined'&&_poDate)||''; return (M&&d&&M[d]&&typeof M[d]==='object')?M[d]:null; }
+function pkbRec(){ var M=(typeof PIER_CFG!=='undefined'&&PIER_CFG&&PIER_CFG.parkBoard)||null; var d=pkbSlot((typeof _poDate!=='undefined'&&_poDate)||''); return (M&&d&&M[d]&&typeof M[d]==='object')?M[d]:null; }
 function pkbGet(){
   var r=pkbRec(); if(r) return String(r.v||'');
   var loc=''; try{ loc=localStorage.getItem(pkbKey())||''; }catch(_){}
@@ -63385,7 +63391,7 @@ function pkbGet(){
   return loc;
 }
 function pkbPut(v, migrate){
-  var d=(typeof _poDate!=='undefined'&&_poDate)||''; if(!d) return;
+  var d=pkbSlot((typeof _poDate!=='undefined'&&_poDate)||''); if(!d) return;
   try{ if(v) localStorage.setItem(pkbKey(), v); else localStorage.removeItem(pkbKey()); }catch(_){}
   if(typeof PIER_CFG==='undefined'||!PIER_CFG) return;
   if(!PIER_CFG.parkBoard||typeof PIER_CFG.parkBoard!=='object') PIER_CFG.parkBoard={};
@@ -63558,7 +63564,7 @@ function pkBoard(flat, TY){
       +K('4')+K('5')+K('6')+K('×','o')+K('%','o')+K('\nรวม\n','w','รวม')
       +K('1')+K('2')+K('3')+K('−','o')+K(',')+K('\b','w','&#9003;')
       +K('0')+K('.')+K('+','o')+K('\n','w3','&#8629; บรรทัดใหม่')+'</div>'
-    +'<div class="pkb-ft"><span title="บอร์ดกลางของวัน · ทุกเครื่อง/ทุกคนเห็นแผ่นเดียวกัน · ใครพิมพ์ล่าสุดชนะ">&#9729; บอร์ดกลาง · '+e(dLbl)+(pkbWho()?(' · '+e(pkbWho())):'')+' · # โน้ต · รวม = ผลรวมข้างบน</span><span style="flex:1"></span>'
+    +'<div class="pkb-ft"><span title="บอร์ดของท่านี้ · ทุกเครื่อง/ทุกคนที่เปิดท่านี้เห็นแผ่นเดียวกัน · ท่าอื่นไม่เห็น · ใครพิมพ์ล่าสุดชนะ">&#9729; บอร์ด '+e(pkbPierLbl())+' · '+e(dLbl)+(pkbWho()?(' · '+e(pkbWho())):'')+' · # โน้ต · รวม = ผลรวมข้างบน</span><span style="flex:1"></span>'
     +'<button type="button" class="ol" onclick="pkbTools(this)" title="ซ่อน/แสดง ชิปตัวเลข · ราคา/ใบ · ปุ่มกด">'+(_tOn?'&#9650; ซ่อนตัวช่วย':'&#9660; แสดงตัวช่วย')+'</button>'
     +'<button type="button" class="ol" onclick="pkbCopy(this)" title="คัดลอกบอร์ดตามที่พิมพ์ · ไม่มี = ผลลัพธ์ต่อท้าย">&#10697; คัดลอก</button><button type="button" class="ol" onclick="pkbClear()">ล้างบอร์ด</button></div>'
     +'<style>'

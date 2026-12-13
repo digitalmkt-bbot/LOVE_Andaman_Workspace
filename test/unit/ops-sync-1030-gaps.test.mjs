@@ -74,13 +74,13 @@ test('scratch board: the server\'s board is shown; the device copy goes up only 
   await has.settle();
   assert.deepEqual([has.ctx.pkbGet(), has.ctx.drawn, plain(has.ctx.PIER_CFG.parkBoard['2026-10-29']).by], ['ผญ 72 × 100', 1, 'Pier.Mgr']);
   await wait(has, 300);
-  assert.deepEqual(has.requests.map((q) => q.method + ' ' + q.path), ['GET /v1/pier-office/park-board/2026-10-29'], 'the server had a board: nothing moved up');
+  assert.deepEqual(has.requests.map((q) => q.method + ' ' + q.path), ['GET /v1/pier-office/park-board/2026-10-29?pier=tublamu'], 'the server had a board: nothing moved up');
 
   const none = rt({ 'GET /v1/pier-office/park-board/2026-10-29': { body: { date: '2026-10-29', text: '', updated_at: null, updated_by: null } },
     'PUT /v1/pier-office/park-board/2026-10-29': (body) => ({ body: { date: '2026-10-29', text: body.text, updated_at: '2026-10-29T03:01:00.000Z', updated_by: 'me' } }) });
   none.ctx.localStorage.setItem('la_pk_board_2026-10-29', 'my old sheet');
   none.ctx.pkbGet(); await wait(none, 400);
-  assert.deepEqual(none.requests.map((q) => [q.method + ' ' + q.path, plain(q.body)]), [['GET /v1/pier-office/park-board/2026-10-29', null], ['PUT /v1/pier-office/park-board/2026-10-29', { text: 'my old sheet' }]]);
+  assert.deepEqual(none.requests.map((q) => [q.method + ' ' + q.path, plain(q.body)]), [['GET /v1/pier-office/park-board/2026-10-29?pier=tublamu', null], ['PUT /v1/pier-office/park-board/2026-10-29?pier=tublamu', { text: 'my old sheet' }]]);
 });
 
 test('scratch board: typing saves once, 1 s after the last key; what was typed stays even if an older save answers late', async () => {
@@ -95,6 +95,55 @@ test('scratch board: typing saves once, 1 s after the last key; what was typed s
   assert.deepEqual(puts.map((q) => plain(q.body)), [{ text: '1 + 2' }]);
   assert.equal(r.ctx.pkbGet(), '1 + 2');
   assert.equal(r.ctx.localStorage.getItem('la_pk_board_2026-10-29'), '1 + 2', 'the device copy stays as the fallback');
+});
+
+// §pkBoardPier: one board per pier. The server answers by ?pier= and names the pier it answered for.
+const BOARDS = () => { const db = { tublamu: 'tub lamu 72 × 100' }; const pierOf = (path) => new URLSearchParams(path.split('?')[1] || '').get('pier') || 'tublamu';
+  return { db, handlers: {
+    'GET /v1/pier-office/park-board/2026-10-29': (_b, path) => { const p = pierOf(path); return { body: { pier: p, date: '2026-10-29', text: db[p] || '', updated_at: db[p] ? '2026-10-29T03:00:00.000Z' : null, updated_by: db[p] ? 'AC.' + p : null } }; },
+    'PUT /v1/pier-office/park-board/2026-10-29': (body, path) => { const p = pierOf(path); db[p] = body.text; return { body: { pier: p, date: '2026-10-29', text: body.text, updated_at: '2026-10-29T03:05:00.000Z', updated_by: 'me' } }; } } }; };
+
+test('scratch board per pier: each pier office reads and saves its own sheet; the old device copy is Tub Lamu\'s only', async () => {
+  const S = BOARDS();
+  const r = rt(S.handlers, { setTimeout, clearTimeout });
+  r.ctx.localStorage.setItem('la_pk_board_2026-10-29', 'old device sheet');
+  r.ctx._poPier = 'panwa';
+  assert.equal(r.ctx.pkbGet(), '', 'Panwa: nothing of Tub Lamu\'s, not even the old device copy');
+  await r.settle();
+  assert.equal(r.ctx.pkbGet(), '');
+  r.ctx.pkbPut('panwa 5 × 400'); await wait(r);
+  assert.deepEqual(plain(S.db), { tublamu: 'tub lamu 72 × 100', panwa: 'panwa 5 × 400' }, 'Tub Lamu\'s sheet untouched');
+  assert.equal(r.ctx.localStorage.getItem('la_pk_board_2026-10-29@panwa'), 'panwa 5 × 400');
+  assert.equal(r.ctx.localStorage.getItem('la_pk_board_2026-10-29'), 'old device sheet');
+
+  r.ctx._poPier = 'tublamu';
+  r.ctx.pkbGet(); await r.settle();
+  assert.equal(r.ctx.pkbGet(), 'tub lamu 72 × 100');
+  r.ctx._poPier = 'ranong';
+  r.ctx.pkbGet(); await r.settle();
+  assert.equal(r.ctx.pkbGet(), '');
+  r.ctx._poPier = 'panwa';
+  assert.equal(r.ctx.pkbGet(), 'panwa 5 × 400');
+  assert.deepEqual(Object.keys(plain(r.ctx.PIER_CFG.parkBoard)).sort(), ['2026-10-29', '2026-10-29@panwa']);
+  assert.deepEqual(r.requests.map((q) => q.method + ' ' + q.path), ['GET /v1/pier-office/park-board/2026-10-29?pier=panwa', 'PUT /v1/pier-office/park-board/2026-10-29?pier=panwa',
+    'GET /v1/pier-office/park-board/2026-10-29?pier=tublamu', 'GET /v1/pier-office/park-board/2026-10-29?pier=ranong']);
+});
+
+test('scratch board per pier, server still with one board for all: another pier never shows it and never writes over it', async () => {
+  const shared = { text: 'tub lamu 72 × 100' };
+  const r = rt({ 'GET /v1/pier-office/park-board/2026-10-29': () => ({ body: { date: '2026-10-29', text: shared.text, updated_at: '2026-10-29T03:00:00.000Z', updated_by: 'AC.Tublamu' } }),
+    'PUT /v1/pier-office/park-board/2026-10-29': (body) => { shared.text = body.text; return { body: { date: '2026-10-29', text: body.text, updated_at: '2026-10-29T03:05:00.000Z', updated_by: 'me' } }; } },
+  { setTimeout, clearTimeout });
+  r.ctx._poPier = 'panwa';
+  r.ctx.pkbGet(); await r.settle();
+  assert.equal(r.ctx.pkbGet(), '');
+  r.ctx.pkbPut('panwa only'); await wait(r);
+  assert.equal(shared.text, 'tub lamu 72 × 100');
+  assert.equal(r.ctx.pkbGet(), 'panwa only', 'kept on this device');
+  assert.equal(r.requests.filter((q) => q.method === 'PUT').length, 0);
+  r.ctx._poPier = 'tublamu';
+  r.ctx.pkbGet(); await r.settle();
+  assert.equal(r.ctx.pkbGet(), 'tub lamu 72 × 100');
 });
 
 test('ops off: the legacy board and turn-back functions run as before', () => {
