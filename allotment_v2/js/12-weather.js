@@ -236,6 +236,7 @@ var WX_CSS = '<style>'
   + '.wx-hb.ic{width:28px;padding:0;justify-content:center}'
   + '.wx-rw{padding:10px 14px;border-top:1px solid #EEF1F5;position:relative}'
   + '.wx-rw:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--lc)}'
+  + '.wx-pb{display:none}'
   + '.wx-pl{font-size:9.5px;font-weight:800;padding:1px 7px;border-radius:999px;white-space:nowrap}'
   + '.wx-n{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums}'
   + '.wx-n span{font-size:8.5px;color:#94A3B8;white-space:nowrap}.wx-n b{font:700 14.5px "DM Mono",monospace;line-height:1.1;white-space:nowrap}.wx-n b small{font-size:9px;font-weight:500;color:#64748B}'
@@ -307,10 +308,13 @@ function wxCardBody(date, piers){
   if(!P0.length) return head+'<div class="wx-rw" style="font-size:11px;color:#64748B">ยังไม่ได้ตั้งจุดพยากรณ์ของท่านี้</div>';
   if(!WX.hrLoad[date]) wxLoadHr(date);
   var canDecide = date <= wxAddDays(wxToday(), 1);
+  var _pbSeen = {}, _pbName = { tublamu:'TUB LAMU', panwa:'VISIT PANWA', ranong:'RANONG' };
   var body = P0.map(function(pt){
     var short = wxE(pt.name.split(' · ')[0]);
+    /* §bopDeck8 · แถบท่าเรือ (ซ่อนไว้ · หน้า Boat Operation เปิดให้เห็นผ่าน bop2DeckCSS) */
+    var pb = (pt.pier && !_pbSeen[pt.pier]) ? (_pbSeen[pt.pier]=1, '<div class="wx-pb" data-pier="'+wxE(pt.pier)+'"><span>'+wxE(_pbName[pt.pier]||String(pt.pier).toUpperCase())+'</span></div>') : '';
     var b = wxBest(pt.id, date);
-    if(!b || b.S.wave == null) return '<div class="wx-rw" style="--lc:#CBD5E1;display:flex;align-items:center;gap:8px"><b style="font-size:13px">'+short+'</b><span style="margin-left:auto;font-size:10px;color:#94A3B8">ยังไม่มีข้อมูล</span></div>';
+    if(!b || b.S.wave == null) return pb+'<div class="wx-rw" style="--lc:#CBD5E1;display:flex;align-items:center;gap:8px"><b style="font-size:13px">'+short+'</b><span style="margin-left:auto;font-size:10px;color:#94A3B8">ยังไม่มีข้อมูล</span></div>';
     var S = b.S, lv = wxLevel(pt, S), hrs = wxHours(pt, date);
     var lc = lv==='risk' ? '#DC2626' : lv==='warn' ? '#F59E0B' : '#10B981';
     var pill = lv==='risk' ? ['#FEE2E2','#B91C1C','เสี่ยง'] : lv==='warn' ? ['#FEF3C7','#B45309','ระวัง'] : ['#D1FAE5','#047857','ออกได้'];
@@ -321,7 +325,7 @@ function wxCardBody(date, piers){
         + '</div><div style="display:flex;justify-content:space-between;font-size:8.5px;color:#94A3B8;margin-top:1px"><span>'+(hrs[0].h<10?'0':'')+hrs[0].h+'</span><span>'+(hrs[hrs.length-1].h<10?'0':'')+hrs[hrs.length-1].h+' น.</span></div></div>'
       : '<div style="flex:1;font-size:9px;color:#CBD5E1">…</div>';
     var decRow = wxDecChip(pt, date);
-    return '<div class="wx-rw" style="--lc:'+lc+'">'
+    return pb+'<div class="wx-rw" style="--lc:'+lc+'">'
       + '<div style="display:flex;align-items:center;gap:8px">'+wxSkySvg(sky, 28)
       +   '<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px"><b style="font-size:13.5px;white-space:nowrap" title="'+wxE(pt.name)+'">'+short+'</b><span class="wx-pl" style="background:'+pill[0]+';color:'+pill[1]+'">'+pill[2]+'</span></div>'
       +   '<div style="font-size:10px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="'+wxE(wxDayTxt(pt,S,hrs))+'">'+wxE(wxDayTxt(pt,S,hrs))+'</div></div>'
@@ -545,7 +549,7 @@ function wxDecChip(pt, date){
   var canDecide = date <= wxAddDays(wxToday(), 1);
   if(!canDecide && !m) return wxTbLines(pt, date);
   var chip = m
-    ? '<button type="button" class="wx-chip" '+(canDecide?'onclick="wxDecMenu(this,\''+pt.id+'\',\''+date+'\')"':'disabled')+' style="background:'+m[2]+';border-color:'+m[2]+';color:#fff">'+(WX_DEC_IC[m[0]]||'')+' '+m[1]+(canDecide?' ▾':'')+'</button>'
+    ? '<button type="button" class="wx-chip" '+(canDecide?'onclick="wxDecMenu(this,\''+pt.id+'\',\''+date+'\')"':'disabled')+' data-dec="'+m[0]+'" style="background:'+m[2]+';border-color:'+m[2]+';color:#fff">'+(WX_DEC_IC[m[0]]||'')+' '+m[1]+(canDecide?' ▾':'')+'</button>'
     : '<button type="button" class="wx-chip" onclick="wxDecMenu(this,\''+pt.id+'\',\''+date+'\')">ตัดสินใจ ▾</button>';
   return '<div style="display:flex;align-items:center;gap:6px;margin-top:7px;min-width:0">'+chip
     + (dec.reason ? '<span style="font-size:10px;color:#64748B;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0" title="'+wxE(dec.reason)+'">“'+wxE(dec.reason)+'”</span>' : '')
