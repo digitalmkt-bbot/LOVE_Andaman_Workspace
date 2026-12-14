@@ -11365,7 +11365,8 @@ function bop2DeckCSS(){
   +   V + ' .bop2-foot .bopd-tray li{flex:none}'
   +   V + ' .bop2-foot .bopd-tray button{flex:none;height:36px;padding:0 16px;border-radius:999px;border:1px solid #DFE3E9;background:#fff;color:#000F4C;font:700 12.5px inherit;cursor:pointer;white-space:nowrap}'
   +   V + ' .bop2-foot .bopd-tray button:hover{border-color:#000F4C}'
-  +   V + ' .bop2-foot .bopd-tray button.pri{background:#000F4C;border-color:#000F4C;color:#fff}'
+  +   V + ' .bop2-foot .bopd-tray button.pri{background:#00BCDF;border-color:#00BCDF;color:#fff}'
+  +   V + ' .bop2-foot .bopd-tray button.pri:hover{background:#00A9CC;border-color:#00A9CC}'
   +   V + ' .bop2-3col > div:last-child{max-height:calc(100vh - var(--rc-hd,115px) - 2px);overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:0 0 14px;margin-right:0}'
   /* §bopDeck9 · ซ่อนตัวเลื่อน (ยังเลื่อนได้) · แถบขวาไม่ล้นเมื่อเครื่องแสดงตัวเลื่อนตลอด */
   +   V + ' .bop2-3col > div:last-child > *{min-width:0;max-width:100%;box-sizing:border-box;flex-shrink:0}'
