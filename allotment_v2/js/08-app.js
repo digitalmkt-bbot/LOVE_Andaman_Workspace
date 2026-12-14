@@ -75699,6 +75699,25 @@ function pcDeckCSS(S){
   H+' .pcx-f4 button.on,'+H+' .pcx-f4 button.warn.on{background:#E6F8FC;border-color:'+C+';box-shadow:inset 0 0 0 1px '+C+';color:'+N+'}',
   H+' .pcx-f4 button.on small,'+H+' .pcx-f4 button.on i{color:#5B6478}',
   H+' .pcx-f4 button.bad b,'+H+' .pcx-f4 button.on.bad b{color:#C2452D}',
+  /* refunds received (claims tab, right) · day bands + compact sheet rows */
+  H+' .pcx-rfp{padding-bottom:0;overflow:hidden}',
+  H+' .pcx-rfp .ch span .pcx-rfs{font-size:12.5px;font-weight:800;color:#0C8A5B;font-variant-numeric:tabular-nums}',
+  H+' .pcx-rfp .cs{padding-bottom:10px}',
+  H+' .pcx-rfd{display:flex;align-items:baseline;gap:8px;padding:5px 12px 5px 16px;background:#EAF8FC;border-top:1px solid #B9DDE8;border-bottom:1px solid #B9DDE8;font-size:11.5px;color:#5B6478}',
+  H+' .pcx-rfd b{font-size:12.5px;font-weight:800;color:'+N+'}',
+  H+' .pcx-rfd em{margin-left:auto;font-style:normal;font-weight:800;color:'+N+';font-variant-numeric:tabular-nums}',
+  H+' .pcx-rf{padding:5px 12px 5px 16px;border-top:0;border-bottom:1px solid '+G+';gap:8px;align-items:center;font-size:12px;background:#fff;box-shadow:inset 3px 0 0 #C3C9D3}',
+  H+' .pcx-rf:nth-of-type(even){background:#FAFBFD}',
+  H+' .pcx-rf.ok{box-shadow:inset 3px 0 0 #2E9E6B}',
+  H+' .pcx-rf.q{background:#FFFBF3;box-shadow:inset 3px 0 0 #E08A1E}',
+  H+' .pcx-rf.bad{background:#FDF5F4;box-shadow:inset 3px 0 0 #C9372C}',
+  H+' .pcx-rf .t{line-height:1.35;color:#1F2A44;font-weight:600}',
+  H+' .pcx-rf .t>b{display:none}',
+  H+' .pcx-rf .t small{margin-top:0;font-size:11px;font-weight:500;color:#5B6478}',
+  H+' .pcx-rf .m{font-size:12.5px;font-weight:700;color:#0B7A4B;font-variant-numeric:tabular-nums}',
+  H+' .pcx-mt{border-radius:999px;font-size:10px;padding:0 7px}',
+  H+' .pcx-rfb button{border-radius:13px;height:24px;border-color:#DFE3E9}',
+  H+' .pcx-rfb button.k{background:'+N+';border-color:'+N+'}',
   /* ── the ledger as a sheet ── */
   E+'{overflow:hidden}',
   E+' .ch{border-bottom:0;padding:11px 14px}',
@@ -77046,18 +77065,23 @@ function pcxRefundPanel(pier){
   var M=pcRefundMatch(pier), ym=_pcYM||String(_pcDate||'').slice(0,7), man=pcxRfMan();
   var refs=Object.keys(M.res).map(function(k){ var r=M.res[k]; r.id=k; return r; })
     .filter(function(r){ return String(r.ds).slice(0,7)===ym; }).sort(function(a,b){ return b.ds.localeCompare(a.ds); });
+  /* §pcRfSheet (2026-12-14) · owner: "ฝั่งขวามันขาวมาก" · one tinted band per day (date · lumps · day total), then compact rows with a
+     status colour bar · the band and the classes ok/bad are look only, the matching and the buttons are unchanged */
+  var _rfDay={}, _rfSum=0; refs.forEach(function(r){ var d=_rfDay[r.ds]||(_rfDay[r.ds]={n:0,amt:0}); d.n++; d.amt+=(+r.amt||0); _rfSum+=(+r.amt||0); });
+  var _rfPrev='';
   var body=refs.map(function(r){
+    var _band=''; if(r.ds!==_rfPrev){ _rfPrev=r.ds; var _d=_rfDay[r.ds]; _band='<div class="pcx-rfd"><b>'+pcE(pcDS(r.ds))+'</b><span>'+_d.n+' ก้อน</span><em>'+pcMoney(_d.amt)+'</em></div>'; }
     var x=((pcDay(pier,r.ds,false)||{})['in']||[]).filter(function(y){ return y.id===r.id; })[0]||{};
     var isMan=!!man[r.id], lab=r.cov.length?pcRefundLab(M,r):'';
     var ok=r.exact, q=!ok && !isMan;
     var tag=isMan?'<em class="pcx-mt ok">ยืนยันแล้ว'+(r.diff?(' · '+(r.diff>0?'เกิน ':'ขาด ')+pcN(Math.abs(r.diff))):'')+'</em>'
       :(ok?'<em class="pcx-mt ok">ตรง</em>':(!r.cov.length?'<em class="pcx-mt bad">ไม่พบรายการ</em>':'<em class="pcx-mt q">ให้ยืนยัน'+(r.diff?(' · '+(r.diff>0?'เกิน ':'ขาด ')+pcN(Math.abs(r.diff))):'')+'</em>'));
-    return '<div class="pcx-rf'+(q?' q':'')+'"><div class="t"><b>'+pcE(pcDS(r.ds))+'</b> '+pcE(String(x.txt||'เงินคืน'))
+    return _band+'<div class="pcx-rf'+(q?' q':((ok||isMan)?' ok':''))+(!r.cov.length&&!isMan?' bad':'')+'"><div class="t"><b>'+pcE(pcDS(r.ds))+'</b> '+pcE(String(x.txt||'เงินคืน'))
       +'<small>'+(r.cov.length?('จับคู่กับ '+pcE(lab)):'ไม่พบรายการตั้งเบิกที่ค้างใน 45 วันก่อน')+' '+tag+'</small>'
       +(q?('<div class="pcx-rfb"><button type="button" class="k" onclick="pcxRfConfirm(\''+pcE(r.id)+'\')"'+(r.cov.length?'':' disabled')+'>ใช่ ตามนี้</button><button type="button" onclick="pcxRfPick(\''+pcE(r.id)+'\')">เลือกรายการเอง</button></div>')
           :(isMan?('<div class="pcx-rfb"><button type="button" onclick="pcxRfPick(\''+pcE(r.id)+'\')">แก้การจับคู่</button></div>'):''))
       +'</div><span class="m">'+pcMoney(r.amt)+'</span></div>'; }).join('');
-  return '<div class="pc2-card pc2-pend pcx-rfp"><div class="ch"><b>↩ เงินคืนที่รับเข้าสมุด</b><span>'+pcE(pc2MonthName(ym))+'</span></div>'
+  return '<div class="pc2-card pc2-pend pcx-rfp"><div class="ch"><b>↩ เงินคืนที่รับเข้าสมุด</b><span>'+pcE(pc2MonthName(ym))+(refs.length?(' · '+refs.length+' ก้อน · <b class="pcx-rfs">'+pcMoney(_rfSum)+'</b>'):'')+'</span></div>'
     +'<div class="cs">บรรทัดรับเงินที่ขึ้นต้น "รับเงินคืน…" · ก้อนที่ระบบไม่แน่ใจต้องกดยืนยันหรือเลือกรายการเอง ไม่หักเงียบ ๆ</div>'
     +(body||'<div class="pc2-mut" style="padding:8px 18px 14px">เดือนนี้ยังไม่มีเงินคืน</div>')+'</div>';
 }
