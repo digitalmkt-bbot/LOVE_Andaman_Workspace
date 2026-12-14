@@ -11353,36 +11353,19 @@ function bop2DeckCSS(){
   +   V + ' #bopd-root > .bopd-scroll{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:none}'
   +   V + ' #bopd-root .bopd-tray{margin-top:8px}'
   +   V + ' #bopd-root .bopd-in{min-width:820px}'
-  /* §bopDeck13 · กระดานลากพอดีจอ · bop2DragFit ใส่ data-fit=1/2 (แถวและชิปแน่นขึ้น) แล้วค่อยย่อส่วนถ้ายังไม่พอ */
-  +   V + ' #bopd-root[data-fit] .bopd-bar{margin:0 0 6px}'
-  +   V + ' #bopd-root[data-fit] .dh{padding:2px 3px 4px}'
-  +   V + ' #bopd-root[data-fit] .dh b{font-size:17px;margin:0}'
-  +   V + ' #bopd-root[data-fit] .pier{margin-top:8px}'
-  +   V + ' #bopd-root[data-fit] .ph .lb{padding-top:6px;padding-bottom:6px}'
-  +   V + ' #bopd-root[data-fit] .st{padding:5px 0}'
-  +   V + ' #bopd-root[data-fit] .dock{padding-top:5px;padding-bottom:5px;margin-bottom:6px;box-shadow:0 6px 0 #fff}'
-  +   V + ' #bopd-root[data-fit] .slot{min-height:34px;padding:4px;gap:4px}'
-  +   V + ' #bopd-root[data-fit] .rw .lb{padding-top:3px;padding-bottom:3px}'
-  +   V + ' #bopd-root[data-fit] .cl{padding:2px 4px;gap:2px;min-height:30px}'
-  +   V + ' #bopd-root[data-fit] .cl.cz{margin:2px 3px}'
-  +   V + ' #bopd-root[data-fit] .rw .ch{padding:3px 7px 7px 4px}'
-  +   V + ' #bopd-root[data-fit] .ch .br{bottom:3px}'
-  +   V + ' #bopd-root[data-fit="2"] .dh span{display:none}'
-  +   V + ' #bopd-root[data-fit="2"] .dh b{font-size:15px}'
-  +   V + ' #bopd-root[data-fit="2"] .pier{margin-top:5px}'
-  +   V + ' #bopd-root[data-fit="2"] .ph .lb{padding-top:3px;padding-bottom:3px}'
-  +   V + ' #bopd-root[data-fit="2"] .ph .lb b{font-size:13.5px}'
-  +   V + ' #bopd-root[data-fit="2"] .st{padding:3px 0}'
-  +   V + ' #bopd-root[data-fit="2"] .dock{padding-top:3px;padding-bottom:3px;margin-bottom:4px;box-shadow:0 4px 0 #fff}'
-  +   V + ' #bopd-root[data-fit="2"] .dock .dk{width:22px;height:22px;font-size:11px}'
-  +   V + ' #bopd-root[data-fit="2"] .dock .lb small{display:none}'
-  +   V + ' #bopd-root[data-fit="2"] .slot{min-height:28px;padding:2px 4px}'
-  +   V + ' #bopd-root[data-fit="2"] .slot .ch{padding:2px 8px}'
-  +   V + ' #bopd-root[data-fit="2"] .rw .lb{padding-top:1px;padding-bottom:1px;font-size:11.5px}'
-  +   V + ' #bopd-root[data-fit="2"] .cl{padding:1px 4px;gap:1px;min-height:25px}'
-  +   V + ' #bopd-root[data-fit="2"] .rw .ch{padding:1px 7px 5px 4px;font-size:11px;border-radius:7px}'
-  +   V + ' #bopd-root[data-fit="2"] .ch .br{bottom:2px;height:2px}'
-  +   V + ' #bopd-root[data-fit="2"] .ch .br b{height:2px}'
+  /* §bopDeck18 · แถบล่างสูงคงที่ · แถบ "ยังไม่บันทึก" อยู่ในแถบล่าง */
+  +   V + ' .bop2-foot{flex-wrap:nowrap !important;min-height:38px;box-sizing:content-box}'
+  +   V + ' .bop2-foot > span{white-space:nowrap}'
+  +   V + ' .bop2-foot.has-tray > span{display:none}'
+  +   V + ' .bop2-foot.has-tray > .bo-btn{display:none}'
+  +   V + ' .bop2-foot .bopd-tray{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;font-size:12.5px;color:#1F2A44}'
+  +   V + ' .bop2-foot .bopd-tray .n{flex:none;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;background:#000F4C;color:#fff;border-radius:999px;padding:0 7px;font-size:11.5px;font-weight:800}'
+  +   V + ' .bop2-foot .bopd-tray > b{flex:none;font-weight:800;color:#000F4C;white-space:nowrap}'
+  +   V + ' .bop2-foot .bopd-tray ul{list-style:none;margin:0;padding:0;flex:1 1 auto;min-width:0;display:flex;gap:14px;flex-wrap:nowrap;overflow:hidden;color:#5B6478;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}'
+  +   V + ' .bop2-foot .bopd-tray li{flex:none}'
+  +   V + ' .bop2-foot .bopd-tray button{flex:none;height:36px;padding:0 16px;border-radius:999px;border:1px solid #DFE3E9;background:#fff;color:#000F4C;font:700 12.5px inherit;cursor:pointer;white-space:nowrap}'
+  +   V + ' .bop2-foot .bopd-tray button:hover{border-color:#000F4C}'
+  +   V + ' .bop2-foot .bopd-tray button.pri{background:#000F4C;border-color:#000F4C;color:#fff}'
   +   V + ' .bop2-3col > div:last-child{max-height:calc(100vh - var(--rc-hd,115px) - 2px);overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:0 0 14px;margin-right:0}'
   /* §bopDeck9 · ซ่อนตัวเลื่อน (ยังเลื่อนได้) · แถบขวาไม่ล้นเมื่อเครื่องแสดงตัวเลื่อนตลอด */
   +   V + ' .bop2-3col > div:last-child > *{min-width:0;max-width:100%;box-sizing:border-box;flex-shrink:0}'
@@ -11418,52 +11401,24 @@ function renderOp(){
       if(_r && _sk.r) _r.scrollTop = _sk.r;
     }
   }catch(e){}
-  if(_bop2.dnd){ bop2DragFit(host); setTimeout(function(){ bop2DragFit(host); }, 350); setTimeout(function(){ bop2DragFit(host); }, 1300); }   /* §bopDeck13 */
+  if(_bop2.dnd) bop2TrayToFoot(host);   /* §bopDeck18 */
   try{ if(typeof wxAfterRender==='function') wxAfterRender(bop2GetDates()); }catch(e){ console.warn('[wx] after render', e.message); }   /* §wx */
   try{ if(typeof chOwnOpMark==='function') chOwnOpMark(host); }catch(e){ console.warn('[chOwnOp]', e.message); }   /* §chOwnOp · 07-charter.js */
 }
 
-/* §bopDeck13 · กระดานลาก (ลากจัดเรือ) ให้ข้อมูลพอดีจอ ไม่ต้องเลื่อน · owner 2026-12-14
-   ลำดับ: แน่นขั้น 1 → แน่นขั้น 2 → ย่อส่วน (zoom) ไม่ต่ำกว่า 0.78 · ถ้ายังไม่พอ (ทุกท่าเรือ จอเตี้ย) ยังเลื่อนได้ตามเดิม
-   แตะแค่ระยะห่าง / ขนาดตัวอักษร ไม่แตะสีหรือสถานะลากของกระดาน */
-function bop2DragFit(host){
+/* §bopDeck18 (2026-12-14) · owner: "ไปบีบทำไม แบบเดิมคือสวยอยู่แล้ว แค่ตอนลากเรือไปใส่ ไม่ต้องเด้ง ตรงรายละเอียดที่ให้กดบันทึก เอาไปไว้กับแถบล่างได้"
+   เลิกบีบ / ย่อกระดานลาก (§bopDeck13-15 ถอดออก) · กระดานขนาดเดิมเสมอ เลื่อนดูในกรอบ
+   แถบ "ยังไม่บันทึก" ย้ายไปอยู่ในแถบสรุปล่าง (.bop2-foot) · แถบล่างสูงเท่าเดิมทั้งมี / ไม่มีรายการ กระดานจึงไม่ขยับตอนวางเรือ */
+function bop2TrayToFoot(host){
   try{
     host = host || document.getElementById('bop2-host'); if(!host) return;
-    const root = host.querySelector('#bopd-root'); if(!root) return;
-    const sc = root.querySelector('.bopd-scroll'), inn = sc && sc.querySelector('.bopd-in'); if(!sc || !inn) return;
-    const keep = sc.scrollTop;
-    const clear = () => { root.removeAttribute('data-fit'); inn.style.zoom = ''; };
-    if((window.innerWidth||0) < 1001 || sc.clientHeight < 120){ clear(); return; }
-    if(typeof _bop2 !== 'undefined' && _bop2.pier === 'all'){ clear(); return; }   /* §bopDeck14 · owner: All piers ขนาดเดิม ไม่บีบ (เลื่อนดู) */
-    /* §bopDeck15 · owner "พอลากเรือแล้วมันเด้ง" · ระดับการบีบต้องนิ่งตลอดที่ดูสัปดาห์ / ท่าเดิม:
-       จำระดับไว้ต่อ (ท่า | วันแรก | ขนาดจอ) · มีแต่บีบเพิ่ม ไม่คลายกลับ · และกันที่ไว้ให้แถบ "ยังไม่บันทึก" ล่วงหน้า
-       แถบนั้นโผล่หลังวางเรือลำแรกแล้วกินที่ ถ้าไม่กันไว้กระดานจะเปลี่ยนขนาดทันทีที่วาง */
-    let d0 = ''; try{ d0 = bop2GetDates()[0]; }catch(e){}
-    const key = [_bop2.pier, d0, window.innerWidth, window.innerHeight].join('|');
-    const mem = (host.__bopFit && host.__bopFit.key === key) ? host.__bopFit : { key:key, lvl:0, zoom:0 };
-    const tray = root.querySelector('.bopd-tray');
-    const padWas = root.style.paddingBottom;
-    if(!tray) root.style.paddingBottom = '66px';
-    const setLvl = l => { if(l > 0) root.setAttribute('data-fit', String(l)); else root.removeAttribute('data-fit'); };
-    const over = () => sc.scrollHeight - sc.clientHeight > 1;
-    let lvl = mem.lvl, z = mem.zoom;
-    setLvl(lvl); inn.style.zoom = z ? String(z) : '';
-    while(lvl < 2 && !z && over()){ lvl++; setLvl(lvl); }
-    if(over()){
-      if(!z){ z = Math.max(0.78, Math.floor(sc.clientHeight / sc.scrollHeight * 100) / 100); inn.style.zoom = String(z); }
-      for(let i = 0; i < 8 && over() && z > 0.78; i++){ z = Math.max(0.78, Math.round((z - 0.01) * 100) / 100); inn.style.zoom = String(z); }
-    }
-    root.style.paddingBottom = padWas;
-    host.__bopFit = { key:key, lvl:lvl, zoom:z };
-    if(sc.scrollHeight - sc.clientHeight > 1) sc.scrollTop = keep;
+    const foot = host.querySelector('.bop2-foot'); if(!foot) return;
+    const tray = host.querySelector('#bopd-root .bopd-tray');
+    if(!tray){ foot.classList.remove('has-tray'); return; }
+    foot.classList.add('has-tray');
+    foot.insertBefore(tray, foot.firstChild);
   }catch(e){}
 }
-try{
-  if(typeof window !== 'undefined' && !window.__bop2FitBound){
-    window.__bop2FitBound = 1; let _t = 0;
-    window.addEventListener('resize', function(){ clearTimeout(_t); _t = setTimeout(function(){ bop2DragFit(); }, 150); });
-  }
-}catch(e){}
 
 function bop2RenderShell(){
   const escapeHTML = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -11870,7 +11825,7 @@ function bop2RenderShell(){
       </div>
 
       <!-- §bopMock · แถบสรุปล่าง · บอกวันที่เลือกกับยอดของวันนั้น พร้อมปุ่มลัด -->
-      <div style="display:flex;align-items:center;gap:10px;padding:10px 0 2px;border-top:1px solid rgba(0,0,0,.05);flex-wrap:wrap">
+      <div class="bop2-foot" style="display:flex;align-items:center;gap:10px;padding:10px 0 2px;border-top:1px solid rgba(0,0,0,.05);flex-wrap:wrap">
         <span style="font-size:11px;color:#9B9088;font-weight:600">วันที่เลือก · <b style="color:#2C2C2A;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums">${escapeHTML(_selDateLbl)}</b></span>
         <span style="font-size:11px;color:#9B9088;font-weight:600"><b style="color:#2C2C2A;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums">${_fleet.assigned.reduce((t,a)=>t+(+a.seats||0),0)}</b> pax · <b style="color:#2C2C2A;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums">${_fleet.assigned.length}</b> ทริป</span>
         <span style="flex:1"></span>
