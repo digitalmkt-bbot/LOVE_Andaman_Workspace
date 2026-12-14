@@ -17099,15 +17099,16 @@ function _renderPierCash(pier){
   var body=(_pcTab===1)?pcSheetLT(_pcPier):((_pcTab===2)?pcSheetPK(_pcPier):((_pcTab===3&&typeof pc2Claims==='function')?pc2Claims(_pcPier):pcSheetMain(_pcPier)));   /* §pcFlow */
   var tab=function(i,t){ return '<button class="'+(_pcTab===i?'on':'')+'" onclick="pcTab('+i+')">'+t+'</button>'; };
   var html='<style id="pc-style">'+pcCSS('#pc-host-'+_pcPier)
-     +((typeof pc2CSS==='function')?('\n'+pc2CSS('#pc-host-'+_pcPier)):'')+'</style>'
-   +((typeof pc2Head==='function')?pc2Head(P)
+     +((typeof pc2CSS==='function')?('\n'+pc2CSS('#pc-host-'+_pcPier)):'')
+     +((typeof pcDeckCSS==='function')?('\n'+pcDeckCSS('#pc-host-'+_pcPier)):'')+'</style>'   /* §pcDeck */
+   +((typeof pcDeckHead==='function')?pcDeckHead(P):(typeof pc2Head==='function')?pc2Head(P)
      :('<div class="pc-h1">เงินสดย่อย · '+pcE(P.n||_pcPier)+'</div>'
       +'<div class="pc-tabs">'+tab(0,'💵 หน้าหลัก')+tab(1,'🛶 เรือหางยาว')+tab(2,'🏝️ ค่าอุทยาน')+'<span class="sp"></span></div>'))
    +body;
   /* §pcCalm · วาดเงียบจากตัวโหลด แล้วหน้าตาเหมือนเดิมทุกตัวอักษร = ไม่แตะจอ (ไม่กระพริบ ไม่ขยับ โฟกัส/hover อยู่ที่เดิม) */
   if(_pcQuiet && !_pcJump && host._pcHtml===html && host.firstChild) return;
   try{ if(typeof pcSugClose==='function') pcSugClose(); }catch(_){}   /* §pcSug · วาดใหม่ = ช่องเดิมหาย · ช่องใหม่โฟกัสแล้วเปิดเอง */
-  host.className='pj-host sk';
+  host.className='pj-host sk'+((typeof pcDeckCSS==='function')?' pcd':'');   /* §pcDeck */
   host.innerHTML=html; host._pcHtml=html;
   pcStickHead();
   /* §pcPick · ตัวติ๊กหัวตารางเป็น checked/indeterminate ตามที่เลือกไว้ ตั้งด้วย JS เท่านั้น
@@ -75524,6 +75525,219 @@ function pc2Head(P){
     +((_pcTab===0||_pcTab===3)?'':('<div class="pc2-todo"><b>สิ่งที่ค้างของ '+pcE(pc2D(_pcDate))+'</b>'   /* §pcFlow · หน้าหลักใช้แถบงาน 4 ขั้นแทน */
       +(todo.length?todo.join(''):'<span class="ok"><i></i>ไม่มีอะไรค้าง</span>')+'</div>'))
   +'</div>';
+}
+/* ══ §pcDeck (2026-12-14) · owner: "ปรับดีไซน์นี้ ใช้ดีไซน์ Daily Report · ตัวตาราง อยากได้ฟิลลิ่งให้เหมือนตารางแบบ Excel"
+   Look only. Same vocabulary as the Daily Report deck (59c), the Equipment page (§poDeck) and Park Tickets (§pkDeck):
+   date bar left / spaced title centre / actions right, pinned · white number strip, colour only on the digits · white cards.
+   The ledger (สมุดเดินบัญชี) reads like a spreadsheet: grey header row and row-number gutter, a gridline on every cell,
+   compact rows, figures right-aligned in tabular digits, accounting double line under the totals.
+   The markup keeps every class the handlers and UI tests read (.pc2-top .pc2-bar1 .dt .dp input · .pc2-chips · .pc2-todo);
+   the look comes from pcDeckCSS, scoped to <host>.pcd (one class more specific than pc2CSS, so Park Tickets, which shares
+   that skin, is untouched). Figures, handlers and saved keys are not changed. */
+function pcDeckHead(P){
+  var T=pcTotals(_pcPier,_pcDate);
+  var bal=pcOpening(_pcPier,_pcDate)+T.net;
+  var sl=pc2StatLT(_pcPier,_pcDate), sp=pc2StatPK(_pcPier,_pcDate);
+  var waiting=Math.max(0,T.ref-T.pulled);
+  var chip=function(i,t,badge,warn){
+    return '<button class="'+(_pcTab===i?'on':'')+'" onclick="pcTab('+i+')">'+t
+      +(badge?('<span class="bd'+(warn?' w':'')+'">'+badge+'</span>'):'')+'</button>'; };
+  var ltB=sl.need?(sl.miss?('ยังไม่กรอก '+sl.miss+' ลำ'):'กรอกครบ'):'';
+  var pkB=sp.n?(sp.miss?('ยังไม่กรอก '+sp.miss+' ลำ'):'กรอกครบ'):'';
+  var _M=pcRefundMatch(_pcPier), _openN=_M.keys.filter(function(k){ return _M.urem[k]>0; }).length;
+  var todo=[];
+  if(bal<0) todo.push('<button class="r" onclick="pcTab(0)"><i></i>คงเหลือติดลบ '+pcMoney(Math.abs(bal))+'</button>');
+  if(sl.miss) todo.push('<button class="a" onclick="pcTab(1)"><i></i>เรือหางยาว · ยังไม่กรอก '+sl.miss+' ลำ</button>');
+  if(sp.miss) todo.push('<button class="a" onclick="pcTab(2)"><i></i>ค่าอุทยาน · ยังไม่กรอก '+sp.miss+' ลำ</button>');
+  var dff=Math.round(sp.diff);
+  if(sp.keyed && dff!==0) todo.push('<button class="r" onclick="pcTab(2)"><i></i>ค่าอุทยาน · ต่าง '+(dff>0?'+':'−')+pcMoney(Math.abs(dff))+'</button>');
+  if(waiting>0) todo.push('<button class="c" onclick="pcTab(0)"><i></i>รอดึงเข้าสมุด '+pcMoney(waiting)+'</button>');
+  var _dd; try{ _dd=new Date(_pcDate+'T12:00:00'); if(isNaN(_dd)) _dd=new Date(); }catch(_){ _dd=new Date(); }
+  return '<div class="pc2-top">'
+    +'<div class="pc2-bar1">'
+      +'<div class="dt">'
+        +'<button class="rb" onclick="pcShift(-1)" title="วันก่อน">&lsaquo;</button>'
+        +'<label class="dp" title="เลือกวันที่"><i class="dn">'+_dd.getDate()+'</i>'
+          +'<span class="dg"><span>'+_dd.toLocaleDateString('en-GB',{weekday:'long'})+'</span><b>'+_dd.toLocaleDateString('en-GB',{month:'short',year:'numeric'}).toUpperCase()+'</b></span>'
+          +'<input type="date" value="'+pcE(_pcDate)+'" onclick="try{this.showPicker()}catch(e){}" onchange="pcPickDay(this.value)"></label>'
+        +'<button class="rb" onclick="pcShift(1)" title="วันถัดไป">&rsaquo;</button>'
+        +(_pcDate!==pcNowDS()?'<button class="td" onclick="pcPickDay(pcNowDS())">Today</button>':'')
+      +'</div>'
+      +'<div class="br"><small>LOVE ANDAMAN · '+pcE(String(P.n||P.t||_pcPier).toUpperCase())+'</small><b>PETTY CASH</b></div>'
+      +'<div class="pcd-act">'+pcxHeadMenus()+'</div>'
+    +'</div>'
+    +'<div class="pc2-todo">'
+      +'<div class="pc2-chips">'+chip(0,'หน้าหลัก','คงเหลือ '+(bal<0?'−':'')+pcMoney(Math.abs(bal)),bal<0)
+        +chip(1,'เรือหางยาว',ltB,sl.miss>0)+chip(2,'ค่าอุทยาน',pkB,sp.miss>0)+chip(3,'ตั้งเบิก · รับคืน',_openN?('ค้างคืน '+_openN):'',_openN>0)+'</div>'
+      +((_pcTab===0||_pcTab===3)?''
+        :('<span class="pcd-td"><b>สิ่งที่ค้างของ '+pcE(pc2D(_pcDate))+'</b>'+(todo.length?todo.join(''):'<span class="ok"><i></i>ไม่มีอะไรค้าง</span>')+'</span>'))
+    +'</div>'
+  +'</div>';
+}
+function pcDeckCSS(S){
+  var H=S+'.pcd', N='#000F4C', C='#00BCDF', M='#8A91A3', L='#E3E8EF', SH='0 6px 18px -10px rgba(0,15,76,.2)';
+  var F="Inter,'IBM Plex Sans Thai','Sarabun',system-ui,sans-serif";
+  var G='#D5DAE2', GH='#F1F3F6', XG='#1D6F42';   /* sheet gridline · header / gutter grey · the green of a picked cell */
+  var E=H+' .pc2-led';
+  return [
+  H+'{background:#F6F8FB;--rc-gap:#F6F8FB;max-width:none;font-family:'+F+';color:#1F2A44}',
+  '.main:has(.view.active '+H+'){background:#F6F8FB}',
+  H+' *{font-family:inherit !important}',
+  H+' .pc2-in,'+H+' kbd{font-variant-numeric:tabular-nums}',
+  /* pinned header */
+  H+' .pc2-top{border-radius:0;overflow:visible;box-shadow:none;background:#F6F8FB;margin:-22px -22px 14px;padding:16px 22px 10px}',
+  H+' .pc2-top::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:60px;background:#F6F8FB;pointer-events:none}',
+  H+' .pc2-bar1{background:none;color:#1F2A44;min-height:0;padding:0 46px 10px 0;gap:9px;flex-wrap:nowrap}',
+  H+' .pc2-bar1 .dt{flex:1 1 0;justify-content:flex-start;gap:9px;min-width:0;margin:0}',
+  H+' .pc2-bar1 .rb{width:27px;height:27px;border:1px solid rgba(0,0,0,.13);background:#fff;border-radius:9px;color:#7d7a74;font-size:15px;line-height:1;padding:0}',
+  H+' .pc2-bar1 .rb:hover{border-color:'+N+';color:'+N+';background:#fff}',
+  H+' .pc2-bar1 .dp{height:auto;padding:0;background:none;border-radius:0;gap:9px;color:inherit}',
+  H+' .pc2-bar1 .dp .dn{font-style:normal;font-size:32px;font-weight:800;letter-spacing:-1px;color:'+N+';line-height:1;min-width:44px;text-align:center;font-variant-numeric:tabular-nums}',
+  H+' .pc2-bar1 .dp .dg{display:block}',
+  H+' .pc2-bar1 .dp .dg span{display:block;font-size:15px;font-weight:800;line-height:1.05;color:#1F2A44}',
+  H+' .pc2-bar1 .dp .dg b{display:block;font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880;margin-top:2px}',
+  H+' .pc2-bar1 .td{height:auto;padding:5px 13px;font-size:11px;font-weight:700;background:'+N+';color:#fff;border-radius:999px}',
+  H+' .pc2-bar1 .br{flex:none;display:block;text-align:center;min-width:0}',
+  H+' .pc2-bar1 .br small{display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#8d8880;white-space:nowrap}',
+  H+' .pc2-bar1 .br b{display:block;font-size:20px;font-weight:800;letter-spacing:.46em;padding-left:.46em;color:'+N+';white-space:nowrap;line-height:1.3}',
+  H+' .pc2-bar1 .br b:after{content:"";display:block;height:2px;width:46%;margin:4px auto 0;background:'+C+';border-radius:2px}',
+  H+' .pcd-act{flex:1 1 0;display:flex;justify-content:flex-end;align-items:center;gap:8px;min-width:0}',
+  H+' .pc2-bar1 .pr{height:30px;padding:0 15px;margin:0;border-radius:15px;font-size:12px;font-weight:600;background:#fff;color:#3C3B37;border:1px solid #DFE3E9}',
+  H+' .pc2-bar1 .pr.ic{width:30px;padding:0}',
+  H+' .pc2-bar1 .pr:hover{border-color:'+N+';color:'+N+';background:#fff}',
+  /* second row · the four sheets, then what is still open */
+  H+' .pc2-todo{display:flex;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid '+L+';border-radius:12px;box-shadow:'+SH+';padding:6px 8px;color:#5B6478;gap:7px;font-size:12px}',
+  H+' .pc2-chips{order:0;flex:none;display:inline-flex;gap:3px;padding:3px;background:#EEF1F6;border-radius:999px;margin:0}',
+  H+' .pc2-chips button{flex:none;height:28px;padding:0 14px;border-radius:14px;border:0;background:transparent;color:#5B6478;font-size:12.5px;font-weight:700;box-shadow:none}',
+  H+' .pc2-chips button:hover{background:#fff;color:'+N+'}',
+  H+' .pc2-chips button.on{background:#E6F8FC;color:'+N+';box-shadow:inset 0 0 0 1.5px '+C+'}',
+  H+' .pc2-chips .bd,'+H+' .pc2-chips button.on .bd{background:#fff;color:#5B6478;border-radius:999px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums}',
+  H+' .pc2-chips button:not(.on) .bd{background:#E3E7EE}',
+  H+' .pc2-chips .bd.w,'+H+' .pc2-chips button.on .bd.w,'+H+' .pc2-chips button:not(.on) .bd.w{background:#FDEBD3;color:#A8560A}',
+  H+' .pcd-td{flex:1;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px 7px;min-height:34px}',
+  H+' .pc2-todo .pcd-td>b{color:'+M+';font-size:10px;font-weight:800;letter-spacing:.06em;margin:0 2px 0 8px}',
+  H+' .pc2-todo .pcd-td button,'+H+' .pc2-todo .ok{height:28px;padding:0 11px;border-radius:14px;border:1px solid '+L+';background:#F6F8FB;color:#1F2A44;font-size:12px;font-weight:600}',
+  H+' .pc2-todo .pcd-td button:hover{background:#fff;border-color:'+N+'}',
+  H+' .pc2-todo i{background:#B8C0CF}',
+  H+' .pc2-todo .a i{background:#E08A1E} '+H+' .pc2-todo .r i{background:#C9372C} '+H+' .pc2-todo .c i{background:'+C+'} '+H+' .pc2-todo .ok i{background:#0C8A5B}',
+  H+' .pc2-todo .ok{color:#0C6B47}',
+  /* the day's four steps · quiet white cards */
+  H+' .pcx-steps{gap:10px;margin-bottom:12px}',
+  H+' .pcx-st{border:1px solid '+L+';border-radius:12px;box-shadow:'+SH+';background:#fff;padding:9px 12px}',
+  H+' .pcx-st b{color:'+N+';font-weight:800}',
+  H+' .pcx-st small{color:'+M+'}',
+  H+' .pcx-st .n{background:#EEF1F6;color:#5B6478}',
+  H+' .pcx-st.todo{background:#fff;border-color:#F3D3A4;box-shadow:inset 3px 0 0 #E08A1E,'+SH+'}',
+  H+' .pcx-st.todo .n{background:#FDEBD3;color:#A8560A}',
+  H+' .pcx-st.done .n{background:#DDF3E8;color:#0C6B47}',
+  H+' .pcx-st.none b,'+H+' .pcx-st.wait b{color:#5B6478}',
+  H+' .pcx-st .go{background:#fff;border:1px solid #DFE3E9;border-radius:12px;color:'+N+'}',
+  H+' .pcx-st.todo .go{background:'+N+';border-color:'+N+';color:#fff}',
+  /* number strip · white, colour only on the digits */
+  H+' .pc2-kpi{display:flex;gap:0;background:#fff;border:1px solid '+L+';border-radius:12px;box-shadow:'+SH+';padding:12px 6px;margin-bottom:14px;align-items:stretch}',
+  H+' .pc2-kpi.eq{display:flex !important}',
+  H+' .pc2-kpi .k,'+H+' .pc2-kpi .k.dk,'+H+' .pc2-kpi .k.in,'+H+' .pc2-kpi .k.out,'+H+' .pc2-kpi .k.warn{flex:1;background:none;box-shadow:none;border:0;border-radius:0;padding:2px 20px;display:flex;flex-direction:column;justify-content:flex-end;min-width:0}',
+  H+' .pc2-kpi .k .h,'+H+' .pc2-kpi .k.dk .h{font-size:11px;font-weight:700;color:'+M+'}',
+  H+' .pc2-kpi .k .v,'+H+' .pc2-kpi .k.dk .v{margin-top:2px;font-size:26px;font-weight:800;letter-spacing:-.5px;color:'+N+';line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}',
+  H+' .pc2-kpi .k.in .v{color:#0C8A5B} '+H+' .pc2-kpi .k.out .v{color:#C2452D}',
+  H+' .pc2-kpi .k.dk{flex:1.3}',
+  H+' .pc2-kpi .k.dk .v{font-size:40px;color:#00A9CC;line-height:1}',
+  H+' .pc2-kpi .k .s,'+H+' .pc2-kpi .k.dk .s{font-size:10.5px;color:'+M+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+  H+' .pc2-kpi.eq .op{flex:none;width:30px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;color:#C3C9D6;border-left:1px solid #EEF1F6}',
+  H+' .pc2-kpi:not(.eq) .k+.k{border-left:1px solid #EEF1F6}',
+  /* cards */
+  H+' .pc2-main{gap:16px}',
+  H+' .pc2-card{border:1px solid '+L+';border-radius:12px;box-shadow:'+SH+';margin-bottom:16px;background:#fff;border-top:1px solid '+L+'}',
+  H+' .pc2-card .ch{padding:12px 16px}',
+  H+' .pc2-card .ch b{font-size:15px;font-weight:800;color:'+N+'}',
+  H+' .pc2-card .cs,'+H+' .pc2-mut{color:'+M+'}',
+  H+' .pri{background:'+N+';border-radius:8px}',
+  H+' .ol{border-color:#DFE3E9;border-radius:8px;color:'+N+';font-weight:700}',
+  H+' .pc2-seg{background:#EEF1F6;border-radius:999px}',
+  H+' .pc2-seg button{border-radius:999px;color:#5B6478;font-weight:700}',
+  H+' .pc2-seg button.on{background:#E6F8FC;color:'+N+';box-shadow:inset 0 0 0 1.5px '+C+'}',
+  H+' .pc2-big{background:'+N+';border-radius:10px}',
+  H+' .pc2-pend .pr .t small{color:'+M+'}',
+  H+' .pc2-month .mh{font-size:10px;font-weight:800;letter-spacing:.08em;color:'+M+';border-bottom:2px solid '+N+';padding-bottom:7px;margin-bottom:4px}',
+  H+' .pc2-mr{color:#1F2A44;border-radius:0;border-bottom:1px solid #EEF1F6}',
+  H+' .pc2-mr:hover{background:#F6F8FB} '+H+' .pc2-mr.on{background:#EAF8FC;box-shadow:inset 3px 0 0 '+C+'}',
+  H+' .pc2-mr b{font-weight:700;color:'+N+'} '+H+' .pc2-mr span{font-variant-numeric:tabular-nums}',
+  H+' .pc2-mr span.z{color:#CDD3DF}',
+  H+' .pc2-month .mt{border-top:2px solid '+N+'}',
+  H+' .pc2-month .mt b{color:#00A9CC;font-weight:800}',
+  H+' .pcx-mtog{border-radius:8px;border-color:#DFE3E9;color:#5B6478}',
+  /* claims tab · the four filter tiles: white, the picked one light cyan (no navy block) */
+  H+' .pcx-f4 button{border:1px solid '+L+';border-radius:12px;background:#fff;color:'+N+'}',
+  H+' .pcx-f4 button b{font-size:22px;font-weight:800;letter-spacing:-.4px;font-variant-numeric:tabular-nums}',
+  H+' .pcx-f4 button small,'+H+' .pcx-f4 button i{color:'+M+'}',
+  H+' .pcx-f4 button.on,'+H+' .pcx-f4 button.warn.on{background:#E6F8FC;border-color:'+C+';box-shadow:inset 0 0 0 1px '+C+';color:'+N+'}',
+  H+' .pcx-f4 button.on small,'+H+' .pcx-f4 button.on i{color:#5B6478}',
+  H+' .pcx-f4 button.bad b,'+H+' .pcx-f4 button.on.bad b{color:#C2452D}',
+  /* ── the ledger as a sheet ── */
+  E+'{overflow:hidden}',
+  E+' .ch{border-bottom:0;padding:11px 14px}',
+  E+' .ch .hb button,'+E+' .ch>button.ol{height:30px;border-radius:15px;border:1px solid #DFE3E9;background:#fff;color:'+N+';font-size:12px;font-weight:700;padding:0 13px}',
+  E+' .ch .hb button:hover,'+E+' .ch>button.ol:hover{border-color:'+N+'}',
+  E+' .ch .hb button.i{border-color:#BFE3D2;color:#0B7A4B;background:#fff} '+E+' .ch .hb button.o{border-color:#F0C9C3;color:#A8362B;background:#fff}',
+  E+' .pc2-ltw{border-top:1px solid #B9C0CC;border-bottom:1px solid #B9C0CC;background:#fff}',
+  E+' .pc2-lr{min-height:27px;font-size:12.5px;border-bottom:1px solid '+G+';background:#fff;color:#1F2A44}',
+  E+' .pc2-lr>span{padding:2px 8px;border-right:1px solid '+G+'}',
+  E+' .pc2-lr>span:last-child{border-right:none}',
+  E+' .pc2-lr>span.sc{padding:0}',
+  /* header row and the row-number gutter · the grey frame of a spreadsheet */
+  E+' .pc2-lr.hd{min-height:26px;background:'+GH+';border-bottom:1px solid #9AA3B3;font-size:11.5px;font-weight:700;color:#3B4559;letter-spacing:0;text-transform:none}',
+  E+' .pc2-lr.hd>span{justify-content:center;border-right-color:#C3C9D3;color:#3B4559}',
+  E+' .pc2-lr.hd>span.m{justify-content:center}',
+  E+' .pc2-lr>span.no,'+E+' .pc2-lr>span.sc{background:rgba(20,35,70,.055);border-right-color:#C3C9D3}',   /* see-through, so the row's group colour bar still shows at the left edge */
+  E+' .pc2-lr>span.no{font-size:11.5px;font-weight:600;color:#6B7280;font-variant-numeric:tabular-nums}',
+  E+' .pc2-lr.rw:hover>span.no,'+E+' .pc2-lr.rw:hover>span.sc{background:#E2E6EC;color:#1F2A44}',
+  E+' .pc2-lr.rw.pcp-on>span.no,'+E+' .pc2-lr.rw.pcp-on>span.sc{background:#CFE5D8;color:'+XG+';font-weight:800}',
+  E+' .pc2-lr.op>span:first-child,'+E+' .pc2-lr.tot>span:first-child,'+E+' .pc2-lr.tot>span:nth-child(2){background:'+GH+';border-right-color:#C3C9D3}',
+  /* body cells */
+  E+' .pc2-lr.rw:not(.pcp-on),'+E+' .pc2-lr.rw.pcg-van:not(.pcp-on),'+E+' .pc2-lr.rw.pcg-guide:not(.pcp-on){background:#fff}',
+  E+' .pc2-lr.rw:hover:not(.pcp-on){background:#F7FAFD}',
+  E+' .pc2-lr.rw.pcp-on{background:#EDF6F0}',
+  E+' .pc2-lr.rw>span.tx:hover,'+E+' .pc2-lr.rw>span.m:hover,'+E+' .pc2-lr.rw>span.cl:hover,'+E+' .pc2-lr.rw>span.py:hover,'+E+' .pc2-lr.rw>span.ct:hover{box-shadow:inset 0 0 0 1.5px '+XG+'}',
+  E+' .pc2-lr .tx i{color:#1F2A44;font-weight:500}',
+  E+' .pc2-lr .m{font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:0}',
+  E+' .pc2-lr .m.in{color:#0B7A4B} '+E+' .pc2-lr .m.out{color:#B42318}',
+  E+' .pc2-lr.rw>span.m:last-of-type,'+E+' .pc2-lr.rw>span.m:nth-last-child(2){color:#1F2A44;font-weight:600}',
+  E+' .pc2-lr .m.neg,'+E+' .pc2-lr.rw>span.m.neg:nth-last-child(2){color:#B42318}',
+  E+' .pc2-lr em.cat{font-size:12px;font-weight:700;border:0 !important;background:none !important;padding:0}',
+  E+' .pc2-lr>span.cl em.pc-cl,'+E+' .pc2-lr>span.py em.pc-py{background:none;border:0;border-radius:0;padding:0;font-size:12px;font-weight:500;color:#1F2A44;font-style:normal;cursor:pointer}',
+  E+' .pc2-lr>span.cl em.pc-cl{color:#5B6478}',
+  E+' .pc2-lr>span.py em.pc-py.no{color:#04708A;font-weight:700}',
+  E+' .pc2-lr>span.cl em.pc-cl:hover,'+E+' .pc2-lr>span.py em.pc-py:hover{text-decoration:underline}',
+  E+' .pc2-lr.op{background:#fff;color:'+M+';font-style:italic}',
+  E+' .pc2-lr.op .m{color:#5B6478;font-style:normal}',
+  /* totals · accounting double line */
+  E+' .pc2-lr.tot{min-height:30px;background:'+GH+';border-top:1px solid #6B7280;border-bottom:3px double #3B4559;font-weight:800;color:'+N+'}',
+  E+' .pc2-lr.tot .m{font-weight:800}',
+  E+' .pc2-lr.tot>span:last-of-type{color:'+N+'}',
+  E+' .pc2-lr .pc2-ed2,'+E+' .pc2-lr .pc2-x{width:22px;height:22px}',
+  E+' .pc2-lr.rw .pc2-ed2,'+E+' .pc2-lr.rw .pc2-x{opacity:0} '+E+' .pc2-lr.rw:hover .pc2-ed2,'+E+' .pc2-lr.rw:hover .pc2-x{opacity:1}',
+  /* the row being typed · cells with a green edge, like a cell in edit */
+  E+' .pc2-lr.ed{background:#fff;box-shadow:inset 0 0 0 2px '+XG+';min-height:36px}',
+  E+' .pc2-lr.ed>span{padding:0 3px;border-right-color:'+G+'}',
+  E+' .pc2-lr.ed>span.no{color:'+XG+';background:#CFE5D8}',
+  E+' .pc2-lr.ed>span.nil{background:#F7F8FA}',
+  E+' .pc2-ei{height:28px;border:1px solid transparent;border-radius:2px;font-size:12.5px;color:#1F2A44;padding:0 6px}',
+  E+' .pc2-ei:hover{border-color:'+G+'}',
+  E+' .pc2-ei:focus{border:1.5px solid '+XG+';box-shadow:none}',
+  E+' .pc2-ei.c,'+E+' .pc2-ei.r{font-variant-numeric:tabular-nums}',
+  E+' .pc2-tg{border-radius:4px;padding:2px}',
+  E+' .pc2-tg button{border-radius:3px;height:24px}',
+  E+' .pc2-lr.ed .act .ok{background:'+XG+';border-radius:4px} '+E+' .pc2-lr.ed .act .no{border-radius:4px}',
+  E+' .pc2-lr.add{min-height:27px;background:#fff;border-top:0 !important;border-bottom:1px solid '+G+';color:#9AA3B3;font-size:12px}',
+  E+' .pc2-lr.add>span{padding-left:74px}',
+  E+' .pc2-lr.add:hover{background:#F2F9F5;color:'+XG+';box-shadow:inset 0 0 0 1.5px '+XG+'}',
+  E+' .pc2-lr.add em{color:#5B6478;font-weight:600}',
+  E+' .pc2-empty{border-bottom:1px solid '+G+';color:'+M+'}',
+  E+' .pc-selbar{border-radius:8px;background:#EDF6F0}',
+  E+' .pc2-ft{border-top:0}',
+  /* narrow screens · title goes above */
+  '@media (max-width:1180px){'+H+' .pc2-bar1{flex-wrap:wrap;padding-right:46px} '+H+' .pc2-bar1 .br{order:-1;flex:1 1 100%;margin-bottom:6px} '+H+' .pcd-act{flex-wrap:wrap} '+H+' .pc2-kpi,'+H+' .pc2-kpi.eq{flex-wrap:wrap} '+H+' .pc2-kpi .k{flex:1 1 40%}}'
+  ].join('\n');
 }
 /* รายการวันของเดือน · ใช้ทั้งแท็บหางยาวและอุทยาน */
 function pc2DayList(pier, kind){
