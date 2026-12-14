@@ -72277,11 +72277,13 @@ function pjPrint(){
    +'tr.rt td.trip{vertical-align:middle;padding:8px 10px;letter-spacing:.01em}'
    /* §pjChtr · บรรทัดเหมาลำใต้ชื่อทริป + ป้ายเล็กใต้ชื่อเรือ */
    /* §vipClean · — VIP — / CHARTER · ตัวทองเข้ม (owner เลือก) ไม่มีพื้น ไม่มีกรอบ */
-   +'tr.rt td.trip .chl{margin:7px auto 1px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#C08A00;-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1;white-space:nowrap}'
-   +'tr.rt td.trip .chl .i{display:flex;align-items:center;font-size:'+Math.max(8.5,fs-4.5)+'px;font-weight:800;letter-spacing:.24em}'   /* §vipBold · owner: "ในใบงาน ตัวอักษร หนาขึ้นได้ไหม" */
-   +'tr.rt td.trip .chl .i:before,tr.rt td.trip .chl .i:after{content:"";width:'+Math.round(fs*1.1)+'px;height:2px;background:currentColor;margin:0 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
-   +'tr.rt td.trip .chl .i:before{margin-right:calc(8px + .24em)}'
-   +'tr.rt td.trip .chl .t{font-size:'+(fs-2)+'px;font-weight:900;letter-spacing:.3em;padding-left:.3em}'
+   +'tr.rt td.trip .chl{margin:9px auto 3px;display:flex;flex-direction:column;align-items:center;gap:4px;color:#C08A00;-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1;white-space:nowrap}'
+   +'tr.rt td.trip .chl .i{display:flex;align-items:center;font-size:'+Math.max(10,fs-3)+'px;font-weight:800;letter-spacing:.28em}'   /* §vipSheetBig · owner 11:55: CHARTER ในใบงานตัวใหญ่ขึ้นแบบการ์ดเรือ */   /* §vipBold · owner: "ในใบงาน ตัวอักษร หนาขึ้นได้ไหม" */
+   +'tr.rt td.trip .chl .i:before,tr.rt td.trip .chl .i:after{content:"";width:'+Math.round(fs*1.8)+'px;height:2px;background:currentColor;margin:0 10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+   +'tr.rt td.trip .chl .i:before{margin-right:calc(10px + .28em)}'
+   +'tr.rt td.trip .chl .i{display:none}'   /* §vipNoWord · owner 11:56 "เอา VIP ออก เหลือแต่ขีดไว้" · 12:00 option 3: gold lines above and below CHARTER */
+   +'tr.rt td.trip .chl{border-top:2px solid #C08A00;border-bottom:2px solid #C08A00;padding:5px 0 6px;margin:8px 6px 0}'
+   +'tr.rt td.trip .chl .t{font-size:'+(fs+7)+'px;font-weight:900;letter-spacing:.32em;padding-left:.32em}'
    +'.bh .chh{display:table;margin:3px auto 0;background:#5B289A;color:#fff;border-radius:4px;padding:0 6px;font-size:'+(fs-3)+'px;font-weight:800;letter-spacing:.06em}'
    +".tmc{font:800 "+(fs+7)+"px 'Sarabun',sans-serif !important;color:#111;background:#F6F8FB}"
    +'td.rt2{color:#41506A;font-weight:600}'
