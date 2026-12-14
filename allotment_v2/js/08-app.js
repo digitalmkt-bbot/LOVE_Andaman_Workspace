@@ -72278,10 +72278,10 @@ function pjPrint(){
    /* §pjChtr · บรรทัดเหมาลำใต้ชื่อทริป + ป้ายเล็กใต้ชื่อเรือ */
    /* §vipClean · — VIP — / CHARTER · ตัวทองเข้ม (owner เลือก) ไม่มีพื้น ไม่มีกรอบ */
    +'tr.rt td.trip .chl{margin:7px auto 1px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#C08A00;-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1;white-space:nowrap}'
-   +'tr.rt td.trip .chl .i{display:flex;align-items:center;font-size:'+Math.max(8.5,fs-4.5)+'px;font-weight:600;letter-spacing:.24em}'
-   +'tr.rt td.trip .chl .i:before,tr.rt td.trip .chl .i:after{content:"";width:'+Math.round(fs*1.1)+'px;height:1.5px;background:currentColor;margin:0 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+   +'tr.rt td.trip .chl .i{display:flex;align-items:center;font-size:'+Math.max(8.5,fs-4.5)+'px;font-weight:800;letter-spacing:.24em}'   /* §vipBold · owner: "ในใบงาน ตัวอักษร หนาขึ้นได้ไหม" */
+   +'tr.rt td.trip .chl .i:before,tr.rt td.trip .chl .i:after{content:"";width:'+Math.round(fs*1.1)+'px;height:2px;background:currentColor;margin:0 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
    +'tr.rt td.trip .chl .i:before{margin-right:calc(8px + .24em)}'
-   +'tr.rt td.trip .chl .t{font-size:'+(fs-2)+'px;font-weight:700;letter-spacing:.3em;padding-left:.3em}'
+   +'tr.rt td.trip .chl .t{font-size:'+(fs-2)+'px;font-weight:900;letter-spacing:.3em;padding-left:.3em}'
    +'.bh .chh{display:table;margin:3px auto 0;background:#5B289A;color:#fff;border-radius:4px;padding:0 6px;font-size:'+(fs-3)+'px;font-weight:800;letter-spacing:.06em}'
    +".tmc{font:800 "+(fs+7)+"px 'Sarabun',sans-serif !important;color:#111;background:#F6F8FB}"
    +'td.rt2{color:#41506A;font-weight:600}'
