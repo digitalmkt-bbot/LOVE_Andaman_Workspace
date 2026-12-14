@@ -11430,17 +11430,30 @@ function bop2DragFit(host){
     const root = host.querySelector('#bopd-root'); if(!root) return;
     const sc = root.querySelector('.bopd-scroll'), inn = sc && sc.querySelector('.bopd-in'); if(!sc || !inn) return;
     const keep = sc.scrollTop;
-    root.removeAttribute('data-fit'); inn.style.zoom = '';
-    if((window.innerWidth||0) < 1001 || sc.clientHeight < 120) return;
-    if(typeof _bop2 !== 'undefined' && _bop2.pier === 'all') return;   /* §bopDeck14 · owner: All piers ขนาดเดิม ไม่บีบ (เลื่อนดู) */
+    const clear = () => { root.removeAttribute('data-fit'); inn.style.zoom = ''; };
+    if((window.innerWidth||0) < 1001 || sc.clientHeight < 120){ clear(); return; }
+    if(typeof _bop2 !== 'undefined' && _bop2.pier === 'all'){ clear(); return; }   /* §bopDeck14 · owner: All piers ขนาดเดิม ไม่บีบ (เลื่อนดู) */
+    /* §bopDeck15 · owner "พอลากเรือแล้วมันเด้ง" · ระดับการบีบต้องนิ่งตลอดที่ดูสัปดาห์ / ท่าเดิม:
+       จำระดับไว้ต่อ (ท่า | วันแรก | ขนาดจอ) · มีแต่บีบเพิ่ม ไม่คลายกลับ · และกันที่ไว้ให้แถบ "ยังไม่บันทึก" ล่วงหน้า
+       แถบนั้นโผล่หลังวางเรือลำแรกแล้วกินที่ ถ้าไม่กันไว้กระดานจะเปลี่ยนขนาดทันทีที่วาง */
+    let d0 = ''; try{ d0 = bop2GetDates()[0]; }catch(e){}
+    const key = [_bop2.pier, d0, window.innerWidth, window.innerHeight].join('|');
+    const mem = (host.__bopFit && host.__bopFit.key === key) ? host.__bopFit : { key:key, lvl:0, zoom:0 };
+    const tray = root.querySelector('.bopd-tray');
+    const padWas = root.style.paddingBottom;
+    if(!tray) root.style.paddingBottom = '66px';
+    const setLvl = l => { if(l > 0) root.setAttribute('data-fit', String(l)); else root.removeAttribute('data-fit'); };
     const over = () => sc.scrollHeight - sc.clientHeight > 1;
-    for(let l = 1; l <= 2 && over(); l++) root.setAttribute('data-fit', String(l));
+    let lvl = mem.lvl, z = mem.zoom;
+    setLvl(lvl); inn.style.zoom = z ? String(z) : '';
+    while(lvl < 2 && !z && over()){ lvl++; setLvl(lvl); }
     if(over()){
-      let z = Math.max(0.78, Math.floor(sc.clientHeight / sc.scrollHeight * 100) / 100);
-      inn.style.zoom = String(z);
-      for(let i = 0; i < 6 && over() && z > 0.78; i++){ z = Math.max(0.78, Math.round((z - 0.01) * 100) / 100); inn.style.zoom = String(z); }
+      if(!z){ z = Math.max(0.78, Math.floor(sc.clientHeight / sc.scrollHeight * 100) / 100); inn.style.zoom = String(z); }
+      for(let i = 0; i < 8 && over() && z > 0.78; i++){ z = Math.max(0.78, Math.round((z - 0.01) * 100) / 100); inn.style.zoom = String(z); }
     }
-    if(over()) sc.scrollTop = keep;
+    root.style.paddingBottom = padWas;
+    host.__bopFit = { key:key, lvl:lvl, zoom:z };
+    if(sc.scrollHeight - sc.clientHeight > 1) sc.scrollTop = keep;
   }catch(e){}
 }
 try{
