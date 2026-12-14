@@ -116,7 +116,14 @@
     return b;
   }
   // ask the server for the picks; the answer replaces D.picks (D.fresh marks the people newly drawn)
+  var drawing = 0, drawLast = Promise.resolve();   // §pkCntStayOps · Save waits for a draw still on its way
   function draw(D, picks, skip){
+    drawing++;
+    var p = draw0(D, picks, skip);
+    drawLast = p.then(function(){ drawing--; }, function(){ drawing--; });
+    return p;
+  }
+  function draw0(D, picks, skip){
     var my = ++drawSeq;
     var before = (D.picks || []).slice();
     return O.queue(function(){ return O.post(base(window._poPier, window._poDate) + '/draw', drawBody(D, picks, skip)); }).then(function(a){
@@ -134,10 +141,20 @@
     return (D && !D.locked) ? D : null;
   }
 
-  window.pkSetCnt = function(cat, v){
+  window.pkSetCnt = function(cat, v, el){
     if(!enabled()) return L.pkSetCnt.apply(this, arguments);
     var D = open(); if(!D) return;
     v = Math.max(0, parseInt(v, 10) || 0); D.cnt[cat] = v;
+    /* §pkCntStayOps (2026-12-14) · owner "ตรงนี้ที่เด้ง" (ช่องจำนวนในแถวเรือ, Ticket management)
+       §pkCntStay fixed only the legacy path; here the answer of the draw redrew the whole page and put the cursor back
+       in the box just changed, while the person was already typing in the next one. Now: the row's figures change at once
+       (pkCntRow); after the draw the page is redrawn only once the cursor has left the count boxes and the mouse is up
+       (pkCntFlush, as legacy); Enter (pkCntKey) still redraws at once and stays in its box. */
+    if(el && typeof window.pkCntRow === 'function' && typeof window.pkCntFlush === 'function'){
+      window.pkCntRow(el);
+      var now = !!window._pkCntNow; window._pkCntNow = false;
+      return draw(D, D.picks || [], skipKeys(D)).then(function(){ window._pkCntDirty = true; window.pkCntFlush(now); });
+    }
     return draw(D, D.picks || [], skipKeys(D)).then(function(){
       redraw();
       try{ var el = document.querySelector('#pk-host-' + window._poPier + ' .pk3-in[data-cat="' + cat + '"]'); if(el){ el.focus(); el.select(); } }catch(_){}
@@ -180,6 +197,8 @@
 
   window.pkSetSave = function(){
     if(!enabled()) return L.pkSetSave.apply(this, arguments);
+    /* §pkCntStayOps · a count typed just before the click is still being drawn: save once its picks are in */
+    if(drawing > 0) return drawLast.then(function(){ return window.pkSetSave(); });
     if(typeof window.poGuard === 'function' && !window.poGuard()) return;
     var D = open(); if(!D) return;
     var PL = window.pkSetPool(window.pk3Flat(), D), x = PL.x; if(!x){ alert('Boat not found on this date.'); return; }

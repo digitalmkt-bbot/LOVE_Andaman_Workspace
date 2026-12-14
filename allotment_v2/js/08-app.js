@@ -62891,8 +62891,27 @@ function pkCntFlush(force){
   var a=document.activeElement, inCnt=!!(a && a.classList && a.classList.contains('pk3-in'));
   if(!force && (_pkPtrDown || inCnt)) return;   /* ยังพิมพ์อยู่ในช่องตัวเลข / ยังกดเมาส์ค้าง → รอ */
   var cat=(force&&inCnt)?a.getAttribute('data-cat'):'';
+  var keep=inCnt?null:pkFocusKeep(a);   /* §pkFocusKeep */
   _pkCntDirty=false; renderPierPark();
   if(cat){ try{ var el=document.querySelector('#pk-host-'+_poPier+' .pk3-in[data-cat="'+cat+'"]'); if(el){ el.focus(); el.select(); } }catch(_){} }
+  if(keep) keep();
+}
+/* §pkFocusKeep (2026-12-14) · owner "หน้า Ticket management ตอนที่ใส่ตัวเลข แล้วยังเด้งกลับอยู่"
+   §pkCntStay รอวาดใหม่จนออกจากช่องจำนวนแล้ว · แต่ถ้าออกไปคลิกช่องอื่นของหน้า (ตารางคำนวณ จำนวน/ราคา · ชื่อชุด · บอร์ด)
+   หน้าถูกวาดใหม่ตอนปล่อยเมาส์ ช่องที่เพิ่งคลิกถูกแทนที่ เคอร์เซอร์หลุด ตัวเลขที่พิมพ์ต่อหายไป
+   ตอนนี้: จำช่องที่โฟกัสอยู่ (แถว data-k + data-f · ชื่อชุด · บอร์ด) แล้วโฟกัสกลับที่เดิมพร้อมตำแหน่งเคอร์เซอร์หลังวาดใหม่ */
+function pkFocusKeep(a){
+  try{
+    var host=document.getElementById('pk-host-'+_poPier); if(!a||!host||!host.contains(a)) return null;
+    var sel='';
+    if(a.classList.contains('pk3-ci')){ var tr=a.closest('tr[data-k]'); if(tr) sel='.pk3-calc tr[data-k="'+tr.getAttribute('data-k')+'"] .pk3-ci[data-f="'+a.getAttribute('data-f')+'"]'; }
+    else if(a.closest('.pk3-nm')) sel='.pk3-nm input';
+    else if(a.classList.contains('pkb-ta')) sel='.pkb-ta';
+    if(!sel) return null;
+    var s0=null, s1=null; try{ s0=a.selectionStart; s1=a.selectionEnd; }catch(_){}
+    return function(){ try{ var el=host.querySelector(sel)||document.querySelector('#pk-host-'+_poPier+' '+sel); if(!el||el.disabled) return;
+      el.focus(); if(s0!=null){ try{ el.setSelectionRange(s0, s1); }catch(_){} } }catch(_){} };
+  }catch(_){ return null; }
 }
 function pkCntRow(el){   /* แก้เลขจาง ๆ / สี / ยอดรวมของแถวทันที ไม่ต้องวาดทั้งหน้า */
   try{ var tr=el.closest('tr'); if(!tr) return; var dT=0, dM=0;
@@ -62910,7 +62929,7 @@ function pkSetCnt(cat, v, el){
   if(el){ pkCntRow(el); setTimeout(function(){ pkCntFlush(); }, 0); return; }   /* §pkCntStay */
   pkCntFlush(true);
 }
-function pkCntKey(ev, el, cat){ if(ev.key==='Enter'){ ev.preventDefault(); pkSetCnt(cat, el.value, el); pkCntFlush(true); } }
+function pkCntKey(ev, el, cat){ if(ev.key==='Enter'){ ev.preventDefault(); window._pkCntNow=true; pkSetCnt(cat, el.value, el); window._pkCntNow=false; pkCntFlush(true); } }   /* _pkCntNow · §pkCntStayOps */
 function pkSetQuick(mode){
   var D=pkSetDraft(); if(!D||D.locked) return;
   var flat=pk3Flat(), x=pkSetBoatX(flat,D.bid); if(!x) return;
@@ -62941,7 +62960,15 @@ function pkSetName(v){ var D=pkSetDraft(); if(!D) return; D.name=String(v||'').t
 function pkSetNew(){ _pkSetD=null; if(!_pkSetBoats.length) _pkSetMenu=true; renderPierPark(); }
 function pkSetBoatAdd(bid){ if(_pkSetBoats.indexOf(bid)<0) _pkSetBoats.push(bid); _pkSetMenu=false; renderPierPark(); }
 function pkSetBoatDel(bid){ _pkSetBoats=_pkSetBoats.filter(function(b){ return b!==bid; }); var D=pkSetDraft(); if(D&&D.bid===bid&&!D.id) _pkSetD=null; renderPierPark(); }
-function pkSetBoatAll(){ pk3Flat().forEach(function(x){ if(_pkSetFamF!=='all' && pk2FamOf(x.g.rid).id!==_pkSetFamF) return; if(_pkSetBoats.indexOf(x.B.bid)<0) _pkSetBoats.push(x.B.bid); }); _pkSetMenu=false; renderPierPark(); }
+/* §pkMenuProg (2026-12-14) · owner (ป๊อปอัป "เรือของโปรแกรมที่เลือกที่ยังไม่ได้เลือก") "อันนี้มันต้องเรียงตามโปรแกรมเหมือนใน Config นะ"
+   เรียงตามลำดับโปรแกรมของหน้า Config › Programs (ลำดับใน ROUTES · laRouteProgOrder) · ลำในโปรแกรมเดียวกันคงลำดับเดิม
+   ใช้กับรายการในป๊อปอัป และ "เลือกทุกลำ" (ลำที่เพิ่มเข้าตารางเรียงแบบเดียวกัน) · ไม่แตะข้อมูลที่เก็บ */
+function pk3ProgSort(list){
+  var idx={}; ((typeof ROUTES!=='undefined'&&ROUTES)||[]).forEach(function(r,i){ if(r && idx[r.id]==null) idx[r.id]=i; });
+  return (list||[]).map(function(x,i){ var k=idx[x.g.rid]; return { x:x, k:(k!=null?k:1e6), i:i }; })
+    .sort(function(a,b){ return (a.k-b.k)||(a.i-b.i); }).map(function(o){ return o.x; });
+}
+function pkSetBoatAll(){ pk3ProgSort(pk3Flat()).forEach(function(x){ if(_pkSetFamF!=='all' && pk2FamOf(x.g.rid).id!==_pkSetFamF) return; if(_pkSetBoats.indexOf(x.B.bid)<0) _pkSetBoats.push(x.B.bid); }); _pkSetMenu=false; renderPierPark(); }
 function pkSetMenu(){ _pkSetMenu=!_pkSetMenu; renderPierPark(); }
 function pk3Flat(){ var D=pkTkData(_poDate,_poPier), flat=[]; D.forEach(function(g){ (g.boats||[]).forEach(function(B){ flat.push({g:g,B:B}); }); }); return flat; }
 function pkSetSave(){
@@ -63126,7 +63153,7 @@ function pk3Body(flat, TY, TYM, ro){
   var chosen=_pkSetBoats.map(function(b){ return pkSetBoatX(flat,b); }).filter(Boolean);
   _pkSetBoats=chosen.map(function(x){ return x.B.bid; });   /* ลำที่ไม่ออกวันนี้แล้วหลุดเอง */
   var famOf=function(x){ return pk2FamOf(x.g.rid); };
-  var rest=flat.filter(function(x){ return _pkSetBoats.indexOf(x.B.bid)<0 && (_pkSetFamF==='all' || famOf(x).id===_pkSetFamF); });
+  var rest=pk3ProgSort(flat.filter(function(x){ return _pkSetBoats.indexOf(x.B.bid)<0 && (_pkSetFamF==='all' || famOf(x).id===_pkSetFamF); }));   /* §pkMenuProg */
   var bn=function(B){ return e((B.boat&&B.boat.name)||B.bid); };
   var n0=function(v){ return v?String(v):'<span class="z">0</span>'; };
   /* §pkSets2 · owner "ต้องแยกแบบนี้ ผญไทย เด็กไทย เด็กไทยต่ำกว่า 3 ปี FOC ไทย ต้องมียอดรวมของกลุ่มนั้น ๆ ด้วย"
