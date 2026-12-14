@@ -72581,6 +72581,12 @@ function pjPrint(){
    /* owner 11:37: รัสเซีย อังกฤษ แยกสีกัน · ภาษา = ป้ายทึบสีตามภาษา · อาหาร/เรือหางยาว = ป้ายขอบ · แพ้อาหาร = แดงทึบ */
    +'td.nt .pc.lang{background:#64748B;color:#fff}td.nt .pc.lg-en{background:#2563EB}td.nt .pc.lg-ru{background:#0D9488}td.nt .pc.lg-cn,td.nt .pc.lg-chn,td.nt .pc.lg-zh{background:#EA580C}td.nt .pc.lg-de{background:#475569}'
    +'td.nt .pc.meal{background:#fff;color:#15803D;box-shadow:inset 0 0 0 1.5px #15803D}td.nt .pc.lt{background:#fff;color:#7C3AED;box-shadow:inset 0 0 0 1.5px #7C3AED}td.nt .pc.alg{background:#C62828;color:#fff}'
+   /* §giSoft · owner 12:14: "ตัวอักษรดำได้ไหม แล้วสีป้ายให้อ่อนลง" · ป้ายพื้นสีอ่อนตามประเภท ตัวหนังสือดำ
+      ขอบเส้นบางสีเข้มกว่าพื้นนิดเดียว ใช้ border จริง (ไม่ใช้ inset box-shadow · 12:10 ป้ายอาหารเป็นสีเขียวทึบไม่เห็นตัวหนังสือในเบราว์เซอร์จริง) */
+   +'td.nt .pc,td.nt .pc.lang,td.nt .pc.meal,td.nt .pc.lt,td.nt .pc.alg{color:#111 !important;-webkit-text-fill-color:#111;box-shadow:none !important;border:1px solid rgba(15,23,42,.18) !important;padding:0 7px}'
+   +'td.nt .pc b{color:#111}'
+   +'td.nt .pc.lang{background:#EEF1F5 !important}td.nt .pc.lg-en{background:#DCE9FC !important}td.nt .pc.lg-ru{background:#D3F3EE !important}td.nt .pc.lg-cn,td.nt .pc.lg-chn,td.nt .pc.lg-zh{background:#FDE6D4 !important}td.nt .pc.lg-de{background:#E6EAF0 !important}'
+   +'td.nt .pc.meal{background:#DDF4E3 !important}td.nt .pc.lt{background:#ECE6FD !important}td.nt .pc.alg{background:#FCDCDC !important}'
    /* §pjSecbar · ป้ายหมวดของใบ · ตัวใหญ่เว้นระยะ ภาษาเดียวกับป้ายแถวในตาราง
       เส้นคั่นอยู่ "ใต้" ป้าย ไม่ใช่เหนือ · ป้ายจึงเกาะอยู่กับของที่มันกำกับ */
    +'.secbar{display:flex;align-items:baseline;gap:11px;margin:10px 0 5px;padding:0 2px 6px;'
@@ -72594,7 +72600,7 @@ function pjPrint(){
   /* §pjSect · สีพื้นจาง ๆ จากสีเส้นทาง · ผสมกับขาว 86% แล้วยังบอกได้ว่าเป็นเส้นทางไหน
      ตัวหนังสือใช้สีเดิมหมองลง จะได้ contrast พอบนพื้นจาง */
   var pjTint=function(hex){ var c=String(hex||'').replace('#',''); if(c.length!==6) return '#F4F6F9';
-    var r=parseInt(c.slice(0,2),16),g=parseInt(c.slice(2,4),16),b=parseInt(c.slice(4,6),16), k=0.78;   /* §tripTintSoft · owner 12:03: "ทำสีพื้นของโปรแกรมให้อ่อนลงอีกหน่อย" · 0.60 → 0.78 */
+    var r=parseInt(c.slice(0,2),16),g=parseInt(c.slice(2,4),16),b=parseInt(c.slice(4,6),16), k=0.86;   /* §tripTintSoft · owner 12:03: "ทำสีพื้นของโปรแกรมให้อ่อนลงอีกหน่อย" · 0.60 → 0.78 · 12:14 อ่อนลงอีก → 0.86 */
     var m=function(v){ return Math.round(v+(255-v)*k); };
     return 'rgb('+m(r)+','+m(g)+','+m(b)+')'; };
   /* §pjVivid · ผสมขาวตามระดับที่ส่งเข้ามา
