@@ -75705,6 +75705,13 @@ function pcDeckCSS(S){
   H+' .pcx-rfp .cs{padding-bottom:10px}',
   H+' .pcx-rfd{display:flex;align-items:baseline;gap:8px;padding:5px 12px 5px 16px;background:#EAF8FC;border-top:1px solid #B9DDE8;border-bottom:1px solid #B9DDE8;font-size:11.5px;color:#5B6478}',
   H+' .pcx-rfd b{font-size:12.5px;font-weight:800;color:'+N+'}',
+  H+' .pcx-rfd{cursor:pointer;align-items:center;padding-left:10px;margin-top:-1px;user-select:none}',
+  H+' .pcx-rfd:not(.op){background:#fff;border-color:'+G+'}',
+  H+' .pcx-rfd:hover{background:#DDF3FA}',
+  H+' .pcx-rfd .cv{font-style:normal;font-size:10px;color:#5B6478;width:10px;transition:transform .12s}',
+  H+' .pcx-rfd.op .cv{transform:rotate(90deg)}',
+  H+' .pcx-rfd u{text-decoration:none;font-size:10px;font-weight:800;border-radius:999px;padding:0 7px;line-height:1.7}',
+  H+' .pcx-rfd u.ok{background:#DDF3E8;color:#146C3A} '+H+' .pcx-rfd u.q{background:#FBEBD3;color:#7A4300}',
   H+' .pcx-rfd em{margin-left:auto;font-style:normal;font-weight:800;color:'+N+';font-variant-numeric:tabular-nums}',
   H+' .pcx-rf{padding:5px 12px 5px 16px;border-top:0;border-bottom:1px solid '+G+';gap:8px;align-items:center;font-size:12px;background:#fff;box-shadow:inset 3px 0 0 #C3C9D3}',
   H+' .pcx-rf:nth-of-type(even){background:#FAFBFD}',
@@ -77061,16 +77068,22 @@ function pcxRfPickSave(){
   var keys=Object.keys(_pcxRfPickSel); if(!keys.length){ alert('Tick at least one claim, or choose "let the system guess".'); return; }
   var map=pcxRfMan(); map[_pcxRfPickId]=keys; pcxRfManPut(map); ckReasonClose(); pcKeep();
 }
+var _pcxRfOpen={};
+function pcxRfFold(pier,ds,on){ _pcxRfOpen[pier+'|'+ds]=on?1:0; pcKeep(); }
 function pcxRefundPanel(pier){
   var M=pcRefundMatch(pier), ym=_pcYM||String(_pcDate||'').slice(0,7), man=pcxRfMan();
   var refs=Object.keys(M.res).map(function(k){ var r=M.res[k]; r.id=k; return r; })
     .filter(function(r){ return String(r.ds).slice(0,7)===ym; }).sort(function(a,b){ return b.ds.localeCompare(a.ds); });
   /* §pcRfSheet (2026-12-14) · owner: "ฝั่งขวามันขาวมาก" · one tinted band per day (date · lumps · day total), then compact rows with a
      status colour bar · the band and the classes ok/bad are look only, the matching and the buttons are unchanged */
-  var _rfDay={}, _rfSum=0; refs.forEach(function(r){ var d=_rfDay[r.ds]||(_rfDay[r.ds]={n:0,amt:0}); d.n++; d.amt+=(+r.amt||0); _rfSum+=(+r.amt||0); });
+  /* §pcRfFold (2026-12-14) · owner: "มันก็ยังยาวอยู่นะ" · a day whose lumps all match is folded to its band (date · lumps · total · ตรงทั้งหมด);
+     a day with a lump to confirm or with no claim found stays open · click a band to open / fold it (kept on this screen only, nothing saved) */
+  var _rfDay={}, _rfSum=0; refs.forEach(function(r){ var d=_rfDay[r.ds]||(_rfDay[r.ds]={n:0,amt:0,todo:0}); d.n++; d.amt+=(+r.amt||0); _rfSum+=(+r.amt||0); if(!man[r.id] && !r.exact) d.todo++; });
+  var _rfIsOpen=function(ds){ var o=_pcxRfOpen[pier+'|'+ds]; return (o==null)?(_rfDay[ds].todo>0):!!o; };
   var _rfPrev='';
   var body=refs.map(function(r){
-    var _band=''; if(r.ds!==_rfPrev){ _rfPrev=r.ds; var _d=_rfDay[r.ds]; _band='<div class="pcx-rfd"><b>'+pcE(pcDS(r.ds))+'</b><span>'+_d.n+' ก้อน</span><em>'+pcMoney(_d.amt)+'</em></div>'; }
+    var _band=''; if(r.ds!==_rfPrev){ _rfPrev=r.ds; var _d=_rfDay[r.ds]; _band='<div class="pcx-rfd'+(_rfIsOpen(r.ds)?' op':'')+'" onclick="pcxRfFold(\''+pcE(pier)+'\',\''+pcE(r.ds)+'\','+(_rfIsOpen(r.ds)?0:1)+')" title="กดเพื่อกาง / พับรายการของวันนี้"><i class="cv">&#9656;</i><b>'+pcE(pcDS(r.ds))+'</b><span>'+_d.n+' ก้อน</span>'+(_d.todo?('<u class="q">รอยืนยัน '+_d.todo+'</u>'):'<u class="ok">ตรงทั้งหมด</u>')+'<em>'+pcMoney(_d.amt)+'</em></div>'; }
+    if(!_rfIsOpen(r.ds)) return _band;
     var x=((pcDay(pier,r.ds,false)||{})['in']||[]).filter(function(y){ return y.id===r.id; })[0]||{};
     var isMan=!!man[r.id], lab=r.cov.length?pcRefundLab(M,r):'';
     var ok=r.exact, q=!ok && !isMan;
