@@ -72358,6 +72358,9 @@ function pjPrint(){
    +'td.nt{font-size:'+(fs-2)+'px;color:#8A5A00;line-height:1.3;vertical-align:middle;padding:5px 8px}'
    +'.ntc{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}'
    +'.ntt{display:block;margin-top:4px;color:#8A5A00;font-weight:600;text-align:center}'
+   +'tr.usn th.k{border-top:3px solid #E0A800}tr.usn td.usn{border-top:3px solid #E0A800;background:#fff;text-align:center;vertical-align:middle;padding:8px 8px}'   /* §pjNoteSec */
+   +'tr.usn .usb{display:inline;background:linear-gradient(180deg,transparent 14%,#FFE14D 14%,#FFE14D 90%,transparent 90%);-webkit-box-decoration-break:clone;box-decoration-break:clone;color:#1F1600;padding:0 5px;font-size:'+(fs+2)+'px;font-weight:800;line-height:1.65;white-space:pre-wrap;-webkit-print-color-adjust:exact;print-color-adjust:exact}'   /* owner 11:24: ตัวใหญ่ขึ้น + ไฮไลต์แบบปากกาเน้นข้อความ */
+   +'tr.usn td.usn.mut{color:#C9CFD8;font-weight:400}'
    /* §pjRead · แถวผู้โดยสารแยกประเภท · เลขตัวเดียวกลางช่อง กวาดตาข้ามลำได้ */
    +"td.pxn{text-align:center;background:#FAFBFC;font:500 "+(fs+2)+"px 'Sarabun',sans-serif;color:#2D4479;padding:0 5px;line-height:1.45}"
    +'td.pxn.z{color:#CBD5E1;font-weight:500}'
@@ -72861,6 +72864,15 @@ function pjPrint(){
                    function(B){ return WKG[B.bid] ? e(WKG[B.bid][sq]||'') : ''; });
         });
         return o; })()
+    /* §pjNoteSec · owner: โน้ตที่ user พิมพ์เอง "แยกขึ้นมา อยู่ระหว่าง Section 2 กับ 3"
+       เดิมปนอยู่ใต้ชิปภาษา/อาหารในแถว NOTE ท้ายตาราง ตัวเล็กและหาไม่เจอ · วันไหนไม่มีใครพิมพ์ ไม่ต้องพิมพ์หมวดนี้ */
+    + (function(){
+        var tx=boats.map(function(B){ return isGo(B) ? String(J[gi(B)].note||'').trim() : (isWk(B) ? String((WK[B.bid]||{}).note||'').trim() : ''); });
+        if(!tx.some(function(x){ return x; })) return '';
+        /* owner 11:22: "ไม่ต้องใส่หัวข้อ 3 แต่ทำเหมือนป้าย มีไฮไลต์" · แถวเดียว ไม่มีแถบหมวด ข้อความเป็นป้ายไฮไลต์เหลือง */
+        return '<tr class="usn"><th class="k">NOTE<i>\u0e2b\u0e21\u0e32\u0e22\u0e40\u0e2b\u0e15\u0e38</i></th>'
+          + boats.map(function(B,k){ return tx[k] ? ('<td class="usn"><span class="usb">'+e(tx[k])+'</span></td>') : '<td class="usn mut">\u2014</td>'; }).join('')
+          +'</tr>'; })()
     + band('3','PASSENGER HEADCOUNT','#E5F0F0','#12554F','\u0e22\u0e2d\u0e14\u0e1c\u0e39\u0e49\u0e42\u0e14\u0e22\u0e2a\u0e32\u0e23')
 
     /* §pjSheet4 · แถบสีจริงของสายรัดข้อมือ · คนที่ท่าเทียบสีกับข้อมือแขก ไม่ได้อ่านชื่อสี
@@ -72900,7 +72912,8 @@ function pjPrint(){
         return o; })()
     + row('CUSTOMER GROUP',function(B,i){ return e(Object.keys(PX[i].langs||{}).join(' · ')); })
     /* §pjNote · หมายเหตุอยู่ล่างสุด · เป็นของที่เขียนเพิ่มทีหลัง ไม่ใช่ข้อมูลตั้งต้น */
-    +'<tr><th class="k">NOTE<i>\u0e2b\u0e21\u0e32\u0e22\u0e40\u0e2b\u0e15\u0e38</i></th>'
+    /* §pjNoteSec · แถวนี้เหลือแค่ชิปภาษา/อาหาร · ข้อความที่พิมพ์เองย้ายไปหมวด 3 */
+    +'<tr><th class="k">GUEST INFO<i>\u0e20\u0e32\u0e29\u0e32 \u00b7 \u0e2d\u0e32\u0e2b\u0e32\u0e23</i></th>'
       + boats.map(function(B){
           if(!isGo(B) && !isWk(B)) return '<td class="mut off2">\u2014</td>';
           /* §pjCk · ของที่ต้องเตรียมของลำนี้ ย้ายมาจากบอร์ดขาออก
@@ -72920,7 +72933,7 @@ function pjPrint(){
             if(P.lt)     chips+='<span class="pc lt">\u0e40\u0e23\u0e37\u0e2d\u0e2b\u0e32\u0e07\u0e22\u0e32\u0e27 <b>'+P.lt+'</b>'+_cn+'</span>';
           }
           var _sN=pjSwInfo(_poDate,B.bid); if(_sN) chips=pjSwPrNote(_sN)+chips;   /* §pjSwapPr */
-          var txt=isGo(B) ? (J[gi(B)].note||'') : (WK[B.bid].note||'');
+          var txt='';   /* §pjNoteSec · ย้ายไปหมวด 3 */
           return '<td class="nt">'+(chips?('<span class="ntc">'+chips+'</span>'):'')
             +(txt?('<span class="ntt">'+e(txt)+'</span>'):(chips?'':'<span class="mut">\u2014</span>'))+'</td>'; }).join('')
     +'</tr>'
