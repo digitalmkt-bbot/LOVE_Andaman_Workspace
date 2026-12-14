@@ -11304,13 +11304,22 @@ function bop2DeckCSS(){
   /* 5 · ตรึงหัว: แถบบนของหน้า + แถวหัวตาราง (วัน) ทั้งตารางปกติและกระดานลาก */
   + V + ' .bop2-top.rc-chrome{position:sticky;top:var(--rc-top,0px);z-index:40;background:#F6F8FB;padding:calc(var(--rc-pull,18px) + 2px) var(--rc-side,18px) 12px;margin:calc(var(--rc-pull,18px) * -1) calc(var(--rc-side,18px) * -1) 2px}'
   + V + ' .bop2-top.rc-chrome::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:calc(var(--rc-top,0px) + 2px);background:#F6F8FB;pointer-events:none}'
+  /* §bopDeck7 (owner 20:29 "ขอตรึงถึงตรงนี้เลย ... แบ่งตัวเลื่อนเป็น 2 จุด ตารางใหญ่อัน แถบขวาอัน")
+     การ์ดตารางสูงไม่เกินจอ · แถบเครื่องมือ (และตัวเลื่อนวันของกระดานลาก) อยู่กับที่ · เลื่อนเฉพาะตัวตารางใต้แถววันที่
+     แถบขวาเลื่อนของตัวเอง · --rc-hd = ขอบล่างของแถบบน (rcSyncSticky) */
   + '@media (min-width:1001px){'
-  +   V + ' .bo-card > div[style="overflow-x:auto"]{overflow:visible !important}'
-  +   V + ' .bop2-grid > .bop2-cell-h,' + V + ' .bop2-grid > .bo-day-h{position:sticky;top:var(--rc-hd,96px);z-index:6;background:#F3F5F9;box-shadow:-3px 0 0 #fff,3px 0 0 #fff,0 -10px 0 #fff}'
-  + '}'
-  + '@media (min-width:1500px){'
-  +   V + ' #bopd-root .bopd-scroll{overflow:visible}'
-  +   V + ' #bopd-root .hd{top:var(--rc-hd,96px);z-index:6;box-shadow:0 -10px 0 #fff}'
+  +   V + '[data-bopv]{padding-bottom:10px !important}'
+  +   V + ' .bop2-3col > .bo-card{display:flex;flex-direction:column;max-height:calc(100vh - var(--rc-hd,115px) - 34px);min-height:380px;overflow:hidden}'
+  +   V + ' .bop2-3col > .bo-card > *{flex:none}'
+  +   V + ' .bop2-3col > .bo-card > .bop2-gridwrap{flex:1 1 auto;min-height:0;overflow:auto !important;scrollbar-width:thin;scrollbar-color:#C9D2DF transparent}'
+  +   V + ' .bop2-3col > .bo-card > div[style*="background:#EFF0FC"]{max-height:86px;overflow-y:auto;scrollbar-width:thin}'
+  +   V + ' .bop2-grid > .bop2-cell-h,' + V + ' .bop2-grid > .bo-day-h{position:sticky;top:0;z-index:6;background:#F3F5F9;box-shadow:-3px 0 0 #fff,3px 0 0 #fff}'
+  +   V + ' .bop2-gridwrap:has(#bopd-root){overflow:hidden !important;display:flex;flex-direction:column}'
+  +   V + ' #bopd-root{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}'
+  +   V + ' #bopd-root > *{flex:none}'
+  +   V + ' #bopd-root > .bopd-scroll{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#C9D2DF transparent}'
+  +   V + ' #bopd-root .bopd-tray{margin-top:8px}'
+  +   V + ' .bop2-3col > div:last-child{max-height:calc(100vh - var(--rc-hd,115px) - 34px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#C9D2DF transparent;padding:0 6px 14px 2px;margin-right:-6px}'
   + '}'
   + '@media (max-width:1000px){' + V + ' .bop2-top.rc-chrome{position:static}}'
   + '</style>';
@@ -11686,7 +11695,7 @@ function bop2RenderShell(){
       </div>` : ''}
       ${bop2OvfBanner(ovf30)}
       <!-- §tcxChip · the below break-even strip moved into the tab row above (red button, click for the list) -->
-      <div style="overflow-x:auto">
+      <div class="bop2-gridwrap" style="overflow-x:auto">
       <div class="bop2-grid ${isMonth?'is-month':'is-week'}${_bop2.ovfOnly?' ovf-only':''}" style="position:relative;--bop2-label:${labelCol}px;--bop2-day:${dayColMin}px;grid-template-columns:var(--bop2-label) repeat(${dates.length}, minmax(var(--bop2-day), 1fr));min-width:calc(var(--bop2-label) + ${dates.length} * (var(--bop2-day) + 5px))">
         <div class="bop2-cell bop2-cell-h">Route</div>
         ${dates.map(d => {
