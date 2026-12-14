@@ -72594,7 +72594,7 @@ function pjPrint(){
   /* §pjSect · สีพื้นจาง ๆ จากสีเส้นทาง · ผสมกับขาว 86% แล้วยังบอกได้ว่าเป็นเส้นทางไหน
      ตัวหนังสือใช้สีเดิมหมองลง จะได้ contrast พอบนพื้นจาง */
   var pjTint=function(hex){ var c=String(hex||'').replace('#',''); if(c.length!==6) return '#F4F6F9';
-    var r=parseInt(c.slice(0,2),16),g=parseInt(c.slice(2,4),16),b=parseInt(c.slice(4,6),16), k=0.60;
+    var r=parseInt(c.slice(0,2),16),g=parseInt(c.slice(2,4),16),b=parseInt(c.slice(4,6),16), k=0.78;   /* §tripTintSoft · owner 12:03: "ทำสีพื้นของโปรแกรมให้อ่อนลงอีกหน่อย" · 0.60 → 0.78 */
     var m=function(v){ return Math.round(v+(255-v)*k); };
     return 'rgb('+m(r)+','+m(g)+','+m(b)+')'; };
   /* §pjVivid · ผสมขาวตามระดับที่ส่งเข้ามา
