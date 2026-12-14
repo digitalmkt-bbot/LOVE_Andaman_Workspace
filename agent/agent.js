@@ -429,7 +429,11 @@
     if (!S.route) return;
     var sp = viewSpan(), seq = ++loadSeq;
     S.daysLoading = true; renderCal(true);
-    ensure(sp[0], sp[1], force).then(function () { if (seq !== loadSeq) return; S.daysLoading = false; renderCal(false); })
+    ensure(sp[0], sp[1], force).then(function () {
+      if (seq !== loadSeq) return;
+      if (S.date && lowSeats(S.days[S.date])) { S.date = null; renderSummary(); requote(); }
+      S.daysLoading = false; renderCal(false);
+    })
       .catch(function (err) { S.daysLoading = false; renderCal(false); toast(err.message, true); });
   }
   var CHEV = function (d) { return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + (d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7') + '"/></svg>'; };
@@ -440,9 +444,14 @@
     if (!a) return { cls: loading ? '' : 'closed', s: loading ? '' : t('d_closed') };
     if (!a.bookable) return { cls: a.seats === 0 && a.more === false ? 'full' : 'closed', s: a.seats === 0 ? t('d_full') : t('d_closed') };
     if (a.seats === null || a.more) return { cls: 'open', s: a.seats === null ? t('d_open') : t('d_more', a.seats) };
-    return { cls: a.seats <= 5 ? 'low' : 'open', s: t('d_left', a.seats) };
+    return { cls: lowSeats(a) ? 'low' : 'open', s: t('d_left', a.seats) };
   }
-  var isOpen = function (st) { return /open|low/.test(st.cls); };
+  function lowSeatHours(now) {
+    var hour = Number((now || new Date()).toLocaleString('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', hourCycle: 'h23' }));
+    return hour >= 21 || hour < 8;
+  }
+  function lowSeats(a) { return lowSeatHours() && !!a && a.seats !== null && !a.more && a.seats <= 5; }
+  var isOpen = function (st) { return st.cls === 'open'; };
   /** Short seat label under a day: 20+, 3, Full. */
   function seatTag(ds, st) {
     var a = S.days[ds];
@@ -484,7 +493,7 @@
   }
   function pickDate(ds) {
     if (S.view === 'day' && ds !== S.anchor && ds > bkkToday()) { S.anchor = ds; }
-    var a = S.days[ds]; if (!a || !a.bookable || ds <= bkkToday()) { if (S.view === 'day') renderCal(false); return; }
+    var a = S.days[ds]; if (!a || !a.bookable || lowSeats(a) || ds <= bkkToday()) { if (S.view === 'day') renderCal(false); return; }
     S.date = ds; S.anchor = ds; S.done = null; renderCal(false); renderSummary(); requote();
   }
 
@@ -501,7 +510,7 @@
   /** §agentUI · My HR roster layout: square day tiles with a chip, and day cards (date block · colour bar · chip · trip · time). */
   function chipOf(ds, st) {
     var a = S.days[ds];
-    if (isOpen(st)) return '<i class="chip c-' + st.cls + '">' + esc(a && a.seats !== null ? a.seats + (a.more ? '+' : '') : '✓') + '</i>';
+    if (isOpen(st) || st.cls === 'low') return '<i class="chip c-' + st.cls + '">' + esc(a && a.seats !== null ? a.seats + (a.more ? '+' : '') : '✓') + '</i>';
     if (st.cls === 'full') return '<i class="chip c-full">' + esc(t('chip_full')) + '</i>';
     if (st.cls === 'closed') return '<i class="chip c-off">' + esc(t('chip_off')) + '</i>';
     return '<i class="chip c-none">—</i>';
@@ -509,7 +518,7 @@
   function tile(ds, loading, today, out) {
     var st = dayState(ds, loading, today), d = parseD(ds);
     return '<button type="button" class="mt pickable ' + st.cls + (out ? ' out' : '') + (S.date === ds ? ' on' : '') + (S.view === 'day' && S.anchor === ds && S.date !== ds ? ' cur' : '') + '" data-d="' + ds + '" aria-label="' + esc(fmtDate(ds) + (st.s ? ' · ' + st.s : '')) + '"'
-      + (isOpen(st) || (S.view === 'day' && ds > today) ? '' : ' aria-disabled="true"') + '><b>' + d.getDate() + '</b>' + (loading && !S.days[ds] ? '<i class="chip c-none">·</i>' : chipOf(ds, st)) + '</button>';
+      + (st.cls === 'low' ? ' disabled aria-disabled="true"' : isOpen(st) || (S.view === 'day' && ds > today) ? '' : ' aria-disabled="true"') + '><b>' + d.getDate() + '</b>' + (loading && !S.days[ds] ? '<i class="chip c-none">·</i>' : chipOf(ds, st)) + '</button>';
   }
   function strip(loading, today) {
     var w = mondayOf(S.anchor), html = '<div class="wstrip">';
@@ -521,12 +530,12 @@
   }
   function dayCard(ds, loading, today) {
     var st = dayState(ds, loading, today), d = parseD(ds), a = S.days[ds], open = isOpen(st);
-    var chip = open ? '<i class="chip c-' + st.cls + '">' + esc(a && a.seats !== null ? t('seats_n', a.seats + (a.more ? '+' : '')) : t('d_open')) + '</i>'
+    var chip = open || st.cls === 'low' ? '<i class="chip c-' + st.cls + '">' + esc(a && a.seats !== null ? t('seats_n', a.seats + (a.more ? '+' : '')) : t('d_open')) + '</i>'
       : '<i class="chip ' + (st.cls === 'full' ? 'c-full' : 'c-off') + '">' + esc(st.cls === 'full' ? t('chip_full') : st.cls.indexOf('today') >= 0 ? t('today') : t('chip_off')) + '</i>';
-    return '<button type="button" class="dc pickable ' + st.cls + (S.date === ds ? ' on' : '') + '" data-d="' + ds + '"' + (open ? '' : ' aria-disabled="true"') + '>'
+    return '<button type="button" class="dc pickable ' + st.cls + (S.date === ds ? ' on' : '') + '" data-d="' + ds + '"' + (st.cls === 'low' ? ' disabled aria-disabled="true"' : open ? '' : ' aria-disabled="true"') + '>'
       + '<span class="dc-d"><small>' + esc(t('dows').split(',')[d.getDay()]) + '</small><b>' + d.getDate() + '</b><small>' + esc(d.toLocaleDateString(locale(), { month: 'short' })) + '</small></span>'
       + '<span class="dc-bar"></span><span class="dc-b">' + chip
-      + '<b>' + esc(open ? S.route.name : t('day_off')) + '</b>'
+      + '<b>' + esc(open || st.cls === 'low' ? S.route.name : t('day_off')) + '</b>'
       + (open && S.route.times && S.route.times.length ? '<small>' + esc(t('departs_at', S.route.times.join(' · '))) + '</small>' : '') + '</span>'
       + (S.date === ds ? '<span class="dc-ok">' + IC.check + '</span>' : '') + '</button>';
   }
@@ -1122,7 +1131,7 @@
       else {
         html += '<div class="av-rows">' + d.rows.map(function (r) {
           var p = r.price || {}, price = [p.ad != null ? t('av_adult') + ' ' + baht(p.ad) : '', p.chd != null ? t('av_child') + ' ' + baht(p.chd) : ''].filter(Boolean).join(' · ');
-          return '<button type="button" class="av-row" data-id="' + esc(r.id) + '"><span class="av-name"><b>' + esc(r.name) + '</b>' + (price ? '<small class="num">' + esc(price) + '</small>' : '') + '</span>'
+          return '<button type="button" class="av-row" data-id="' + esc(r.id) + '"' + (lowSeats(r) ? ' disabled aria-disabled="true"' : '') + '><span class="av-name"><b>' + esc(r.name) + '</b>' + (price ? '<small class="num">' + esc(price) + '</small>' : '') + '</span>'
             + '<span class="av-seats' + (r.seats !== null && !r.more && r.seats <= 5 ? ' low' : '') + '">' + esc(avSeatsText(r)) + '</span></button>';
         }).join('') + '</div><p class="av-note">' + esc(t('av_note')) + '</p>';
       }
@@ -1133,6 +1142,7 @@
   }
   /** A trip in the card: start a booking for it, tomorrow. */
   function avBook(id) {
+    if (AV.data && AV.data.rows.some(function (x) { return x.id === id && lowSeats(x); })) return;
     var r = S.routes.find(function (x) { return x.id === id; }); if (!r) return;
     var date = bkkTomorrow(), p = date.split('-');
     showTab('book');
@@ -1148,6 +1158,24 @@
     $('av').hidden = false; avLoad();
   }
   $('av-btn').addEventListener('click', function () { AV.open = !AV.open; avLoad(); });
+
+  // Refresh open pickers at the Bangkok 08:00 / 21:00 boundary, including after a sleeping tab wakes.
+  var lowSeatWindow = lowSeatHours(), lowSeatTimer;
+  function refreshLowSeatWindow() {
+    clearTimeout(lowSeatTimer);
+    var active = lowSeatHours();
+    if (active !== lowSeatWindow && S.me) {
+      if (S.date && lowSeats(S.days[S.date])) { S.date = null; renderSummary(); requote(); }
+      if (S.route) renderCal(S.daysLoading);
+      avDraw();
+    }
+    lowSeatWindow = active;
+    var hourMs = 3600000, dayMs = 24 * hourMs, localMs = (Date.now() + 7 * hourMs) % dayMs;
+    var next = localMs < 8 * hourMs ? 8 * hourMs : localMs < 21 * hourMs ? 21 * hourMs : dayMs + 8 * hourMs;
+    lowSeatTimer = setTimeout(refreshLowSeatWindow, next - localMs);
+  }
+  window.addEventListener('focus', refreshLowSeatWindow);
+  refreshLowSeatWindow();
 
   // ── §agentCharts · small SVG charts for the Dashboard: one series per chart (one hue, the current period in navy),
   //    hairline grid, ≤24px columns with a 4px rounded top, a tooltip on hover/focus, values also in the tables below. ──
