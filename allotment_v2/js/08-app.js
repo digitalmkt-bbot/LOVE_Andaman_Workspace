@@ -75750,6 +75750,11 @@ function pcDeckCSS(S){
   H+' .pc2-r .pcx-bar{height:4px;margin:5px 14px 3px}',
   H+' .pc2-r .pcx-open>.pc2-mut{padding:0 14px !important;margin:0 0 5px !important}',
   H+' .pc2-r .pcx-full{height:28px;margin:6px 14px 0;width:calc(100% - 28px);border-radius:14px;font-size:12px}',
+  /* §pcMenuIn (2026-12-14) · owner (crop: print menu cut by the screen edge): "มันล้น" · the menus now sit at the right end of the header,
+     so both open leftwards from their button's right edge, and never wider than the window */
+  H+' .pcx-pop,'+H+' .pcx-pop.r{left:auto;right:0;top:36px;max-width:calc(100vw - 24px);border:1px solid '+L+';box-shadow:0 14px 30px -10px rgba(0,15,76,.28)}',
+  H+' .pcx-pop button{font-size:12.5px;height:34px;overflow:hidden;text-overflow:ellipsis}',
+  H+' .pcx-pop button:hover{background:#F1F9FC}',
   /* ── the ledger as a sheet ── */
   E+'{overflow:hidden}',
   E+' .ch{border-bottom:0;padding:11px 14px}',
