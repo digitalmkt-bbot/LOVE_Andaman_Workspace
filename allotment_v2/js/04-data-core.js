@@ -11337,8 +11337,10 @@ function bop2DeckCSS(){
      การ์ดตารางสูงไม่เกินจอ · แถบเครื่องมือ (และตัวเลื่อนวันของกระดานลาก) อยู่กับที่ · เลื่อนเฉพาะตัวตารางใต้แถววันที่
      แถบขวาเลื่อนของตัวเอง · --rc-hd = ขอบล่างของแถบบน (rcSyncSticky) */
   + '@media (min-width:1001px){'
-  +   V + '[data-bopv]{padding-bottom:10px !important}'
-  +   V + ' .bop2-3col > .bo-card{display:flex;flex-direction:column;max-height:calc(100vh - var(--rc-hd,115px) - 34px);min-height:380px;overflow:hidden}'
+  +   '.main:has(' + V + '.active[data-bopv]){padding-top:8px !important;padding-bottom:8px !important}'
+  +   V + '[data-bopv]{padding-top:6px !important;padding-bottom:0 !important}'
+  +   V + ' .bop2-top.rc-chrome{padding-top:var(--rc-pull,6px);padding-bottom:6px}'
+  +   V + ' .bop2-3col > .bo-card{display:flex;flex-direction:column;max-height:calc(100vh - var(--rc-hd,115px) - 12px);min-height:380px;overflow:hidden}'
   +   V + ' .bop2-3col > .bo-card > *{flex:none}'
   +   V + ' .bop2-3col > .bo-card > .bop2-gridwrap{flex:1 1 auto;min-height:0;overflow:auto !important;scrollbar-width:none}'
   +   V + ' .bop2-3col > .bo-card > div[style*="background:#EFF0FC"]{max-height:86px;overflow-y:auto;scrollbar-width:none}'
@@ -11348,7 +11350,7 @@ function bop2DeckCSS(){
   +   V + ' #bopd-root > *{flex:none}'
   +   V + ' #bopd-root > .bopd-scroll{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:none}'
   +   V + ' #bopd-root .bopd-tray{margin-top:8px}'
-  +   V + ' .bop2-3col > div:last-child{max-height:calc(100vh - var(--rc-hd,115px) - 34px);overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:0 0 14px;margin-right:0}'
+  +   V + ' .bop2-3col > div:last-child{max-height:calc(100vh - var(--rc-hd,115px) - 12px);overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:0 0 14px;margin-right:0}'
   /* §bopDeck9 · ซ่อนตัวเลื่อน (ยังเลื่อนได้) · แถบขวาไม่ล้นเมื่อเครื่องแสดงตัวเลื่อนตลอด */
   +   V + ' .bop2-3col > div:last-child > *{min-width:0;max-width:100%;box-sizing:border-box}'
   +   V + ' .bop2-3col > div:last-child::-webkit-scrollbar,' + V + ' .bop2-gridwrap::-webkit-scrollbar,' + V + ' #bopd-root > .bopd-scroll::-webkit-scrollbar,' + V + ' .bop2-3col > .bo-card > div[style*="background:#EFF0FC"]::-webkit-scrollbar{display:none;width:0;height:0}'
@@ -11361,10 +11363,28 @@ function renderOp(){
   bop2Init();
   const host = document.getElementById('bop2-host');
   if(!host) return;
+  /* §bopDeck11 · หน้าวาดใหม่ (ข้อมูลเข้า / กดช่อง) ตัวเลื่อนของตารางและแถบขวาอยู่ที่เดิม · เปลี่ยนเดือน / โหมด / ท่า เริ่มบนสุด */
+  let _sk = null;
+  try{
+    const _d0 = bop2GetDates();
+    const _key = [_bop2.viewMode, _d0[0], _d0.length, _bop2.pier, _bop2.dnd ? 1 : 0].join('|');
+    const _g = host.querySelector('#bopd-root > .bopd-scroll') || host.querySelector('.bop2-gridwrap');
+    const _c3 = host.querySelector('.bop2-3col'), _r = _c3 ? _c3.lastElementChild : null;
+    _sk = { key:_key, was:host.getAttribute('data-bopsk'), g:_g ? [_g.scrollTop, _g.scrollLeft] : null, r:_r ? _r.scrollTop : 0 };
+    host.setAttribute('data-bopsk', _key);
+  }catch(e){ _sk = null; }
   host.innerHTML = bop2RenderShell() + bop2DeckCSS();   /* §bopDeck */
   try{ const _v = document.getElementById('view-operation'); if(_v) _v.setAttribute('data-bopv', 'b'); }catch(e){}
   try{ if(typeof rcSyncSticky==='function') rcSyncSticky(host); }catch(e){}   /* §bopDeck5 · pinned header */   /* §bopDeck2 · owner picked B (sheet) 2026-12-14 */
   if(_bop2.dnd && typeof bopDMount==='function') try{ bopDMount(host); }catch(e){ console.error('[bopDnd] render', e); }   /* §bopDnd */
+  try{
+    if(_sk && _sk.was === _sk.key){
+      const _g = host.querySelector('#bopd-root > .bopd-scroll') || host.querySelector('.bop2-gridwrap');
+      const _c3 = host.querySelector('.bop2-3col'), _r = _c3 ? _c3.lastElementChild : null;
+      if(_g && _sk.g){ _g.scrollTop = _sk.g[0]; _g.scrollLeft = _sk.g[1]; }
+      if(_r && _sk.r) _r.scrollTop = _sk.r;
+    }
+  }catch(e){}
   try{ if(typeof wxAfterRender==='function') wxAfterRender(bop2GetDates()); }catch(e){ console.warn('[wx] after render', e.message); }   /* §wx */
   try{ if(typeof chOwnOpMark==='function') chOwnOpMark(host); }catch(e){ console.warn('[chOwnOp]', e.message); }   /* §chOwnOp · 07-charter.js */
 }
