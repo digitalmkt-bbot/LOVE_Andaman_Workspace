@@ -70108,7 +70108,7 @@ function pjCSS(){
   /* §pjChtr · ป้ายเหมาลำ · ม่วงเดียวกับป้ายเหมาลำหน้าอื่น */
   +H+' .bc .top .pj-chp{display:inline-block;margin-left:7px;vertical-align:3px;background:#5B289A;color:#fff;border:1.5px solid rgba(255,255,255,.75);border-radius:6px;padding:0 7px;font-size:10.5px;line-height:17px;font-weight:800;letter-spacing:.02em}'
   /* §vipClean · owner: "อยากได้แบบคลีนๆ" + ตัวอย่าง — VIP — / CHARTER · ไม่มีกล่อง ไม่มีสีม่วง */
-  +H+' .pj-chc{margin:22px 12px 20px;display:flex;flex-direction:column;align-items:center;gap:6px;color:#9A6B00;line-height:1}'
+  +H+' .pj-chc{margin:22px 12px 20px;display:flex;flex-direction:column;align-items:center;gap:6px;color:#C08A00;line-height:1}'
   +H+' .pj-chc .i{display:flex;align-items:center;font-size:13px;font-weight:600;letter-spacing:.3em}'   /* §vipBig · owner เลือกแบบ A ใหญ่ขึ้น */
   +H+' .pj-chc .i:before,'+H+' .pj-chc .i:after{content:"";width:40px;height:2px;background:currentColor;margin:0 14px}'
   +H+' .pj-chc .i:before{margin-right:calc(14px + .3em)}'
@@ -72277,7 +72277,7 @@ function pjPrint(){
    +'tr.rt td.trip{vertical-align:middle;padding:8px 10px;letter-spacing:.01em}'
    /* §pjChtr · บรรทัดเหมาลำใต้ชื่อทริป + ป้ายเล็กใต้ชื่อเรือ */
    /* §vipClean · — VIP — / CHARTER · ตัวทองเข้ม (owner เลือก) ไม่มีพื้น ไม่มีกรอบ */
-   +'tr.rt td.trip .chl{margin:7px auto 1px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#9A6B00;-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1;white-space:nowrap}'
+   +'tr.rt td.trip .chl{margin:7px auto 1px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#C08A00;-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1;white-space:nowrap}'
    +'tr.rt td.trip .chl .i{display:flex;align-items:center;font-size:'+Math.max(8.5,fs-4.5)+'px;font-weight:600;letter-spacing:.24em}'
    +'tr.rt td.trip .chl .i:before,tr.rt td.trip .chl .i:after{content:"";width:'+Math.round(fs*1.1)+'px;height:1.5px;background:currentColor;margin:0 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
    +'tr.rt td.trip .chl .i:before{margin-right:calc(8px + .24em)}'
