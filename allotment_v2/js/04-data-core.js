@@ -11190,6 +11190,24 @@ function bop2DeckCSS(){
   + V + ' .wx-hb{border-color:#DFE3E9;background:#fff;color:#000F4C}' + V + ' .wx-hb:hover{border-color:#000F4C}'
   + V + ' .wx-rw{border-top-color:#EEF1F6}'
   + V + ' .wx-ft{background:#F8FAFC;border-top-color:#EEF1F6;color:#8A91A3}'
+  /* §bopDeck2 · ไม่มีแถบซ้าย · ตารางได้ที่กว้างขึ้น */
+  + V + '[data-bopv] .bop2-3col{grid-template-columns:minmax(0,1fr) 306px !important}'
+  + V + '[data-bopv] .bop2-left{display:none !important}'
+  + '@media (max-width:1500px){' + V + '[data-bopv] .bop2-3col > *:last-child{grid-column:auto}}'
+  + '@media (max-width:1000px){' + V + '[data-bopv] .bop2-3col{grid-template-columns:minmax(0,1fr) !important}}'
+  + V + '[data-bopv] .bop2-grid.is-month{--bop2-label:190px !important}'
+  + V + '[data-bopv] .bop2-cell-route span{font-size:12px !important;font-weight:700 !important}'
+  /* B · บล็อกเหลี่ยมแน่นแบบแผ่นงาน */
+  + V + '[data-bopv=b] .bop2-grid{row-gap:3px;column-gap:5px}'
+  + V + '[data-bopv=b] .bop2-cell-day{min-height:34px;font-size:14px;border-radius:3px !important}'
+  + V + '[data-bopv=b] .bop2-cell[style*="border-radius:10px"]{border-radius:3px !important}'
+  + V + '[data-bopv=b] .bo-day-h{background:#F3F5F9;border-bottom:2px solid #000F4C;padding:6px 0 5px;gap:1px}'
+  + V + '[data-bopv=b] .bop2-cell-h{background:#F3F5F9;border-bottom:2px solid #000F4C;justify-content:flex-start;padding-left:12px}'
+  + V + '[data-bopv=b] .bo-day-h .num{width:auto;height:auto;border-radius:4px;background:transparent;font-size:13px;font-weight:800;color:#000F4C;padding:1px 5px;box-shadow:none}'
+  + V + '[data-bopv=b] .bo-day-h.today .num{background:#000F4C;color:#fff}'
+  + V + '[data-bopv=b] .bo-day-h.sel .num{background:#00BCDF;color:#000F4C;box-shadow:none}'
+  + V + '[data-bopv=b] .bo-day-h.alert .num{background:transparent;color:#C7401F}'
+  + V + '[data-bopv=b] .bop2-cell-pier{border-radius:0;margin-top:6px}'
   + '</style>';
 }
 
@@ -11198,6 +11216,7 @@ function renderOp(){
   const host = document.getElementById('bop2-host');
   if(!host) return;
   host.innerHTML = bop2RenderShell() + bop2DeckCSS();   /* §bopDeck */
+  try{ const _v = document.getElementById('view-operation'); if(_v) _v.setAttribute('data-bopv', 'b'); }catch(e){}   /* §bopDeck2 · owner picked B (sheet) 2026-12-14 */
   if(_bop2.dnd && typeof bopDMount==='function') try{ bopDMount(host); }catch(e){ console.error('[bopDnd] render', e); }   /* §bopDnd */
   try{ if(typeof wxAfterRender==='function') wxAfterRender(bop2GetDates()); }catch(e){ console.warn('[wx] after render', e.message); }   /* §wx */
   try{ if(typeof chOwnOpMark==='function') chOwnOpMark(host); }catch(e){ console.warn('[chOwnOp]', e.message); }   /* §chOwnOp · 07-charter.js */
@@ -11421,7 +11440,7 @@ function bop2RenderShell(){
     <div class="bop2-3col" style="display:grid;grid-template-columns:272px minmax(0,1fr) 306px;gap:13px;align-items:start">
 
     <!-- §bopMock · Col 1 · การ์ดสรุปใบเดียว โครงเดียวกับ Boat Operating ในหน้า Dashboard -->
-    <div style="display:flex;flex-direction:column;gap:13px">
+    <div class="bop2-left" style="display:flex;flex-direction:column;gap:13px">
 
       <div class="bo-card" style="padding:0">
         <div style="display:flex;align-items:center;gap:8px;padding:11px 13px 9px">
