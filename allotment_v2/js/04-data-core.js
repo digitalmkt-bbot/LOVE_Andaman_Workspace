@@ -11157,6 +11157,8 @@ function bop2DeckCSS(){
   /* แถบเครื่องมือของตาราง */
   + V + ' .bop-tt{color:#000F4C;font-size:14px}'
   + V + ' .bop-mo{background:#E3F1F6;color:#0E7C9A}'
+  /* §bopDeck16 · ป้ายช่วงเวลากว้างคงที่ · ปุ่มท่าเรือ / Week / Month / ลากจัดเรือ ไม่ขยับเมื่อสลับโหมด (ป้ายเคยกว้าง 63-156px) */
+  + '@media (min-width:1001px){' + V + ' .bop-mo{box-sizing:border-box;min-width:164px;text-align:center}}'
   + V + ' .bop-sg{background:#EEF1F6}'
   + V + ' .bop-sg span{color:#5B6478}' + V + ' .bop-sg span:hover{color:#000F4C}'
   + V + ' .bop-sg span.on{background:#000F4C;color:#fff;box-shadow:none}'
