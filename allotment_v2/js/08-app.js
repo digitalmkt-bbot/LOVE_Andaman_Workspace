@@ -72572,6 +72572,11 @@ function pjPrint(){
    +'.pc.lt{background:#F3EEFA;color:#5B3B96}'
    +'.pc.wb{background:#F5F7FA;color:#2C3A52}'
    +'.pc.wb i{width:11px;height:11px;border-radius:3px;border:1px solid rgba(15,23,42,.2);display:inline-block}'
+   /* §giTight · GUEST INFO กระชับ · ชิปทึบ สีตามประเภท: ภาษา=น้ำเงิน อาหาร=เขียว แพ้อาหาร=แดง เรือหางยาว=ม่วง */
+   +'td.nt .ntc{gap:3px 4px}'
+   +'td.nt .pc{border-left:0;border-radius:999px;padding:1px 8px;gap:3px;font-size:'+(fs-4)+'px;font-weight:700;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+   +'td.nt .pc b{font-size:'+(fs-3)+'px;font-weight:800}'
+   +'td.nt .pc.lang{background:#2563EB;color:#fff}td.nt .pc.meal{background:#2E8B57;color:#fff}td.nt .pc.alg{background:#C62828;color:#fff}td.nt .pc.lt{background:#7C3AED;color:#fff}'
    /* §pjSecbar · ป้ายหมวดของใบ · ตัวใหญ่เว้นระยะ ภาษาเดียวกับป้ายแถวในตาราง
       เส้นคั่นอยู่ "ใต้" ป้าย ไม่ใช่เหนือ · ป้ายจึงเกาะอยู่กับของที่มันกำกับ */
    +'.secbar{display:flex;align-items:baseline;gap:11px;margin:10px 0 5px;padding:0 2px 6px;'
@@ -72925,12 +72930,12 @@ function pjPrint(){
             /* §pjNoteTH · \u0e2d\u0e48\u0e32\u0e19\u0e08\u0e1a\u0e40\u0e1b\u0e47\u0e19\u0e1b\u0e23\u0e30\u0e42\u0e22\u0e04\u0e44\u0e17\u0e22 \u0e44\u0e21\u0e48\u0e15\u0e49\u0e2d\u0e07\u0e16\u0e2d\u0e14\u0e23\u0e2b\u0e31\u0e2a */
             var _cn='\u0e04\u0e19';
             Object.keys(P.lang).sort(function(a,b){ return P.lang[b]-P.lang[a]; })
-              .forEach(function(L){ chips+='<span class="pc lang">\u0e41\u0e02\u0e01'+e(pjLangTH(L))+' <b>'+P.lang[L]+'</b>'+_cn+'</span>'; });
-            if(P.halal)  chips+='<span class="pc meal">\u0e2d\u0e32\u0e2b\u0e32\u0e23\u0e2e\u0e32\u0e25\u0e32\u0e25 <b>'+P.halal+'</b>'+_cn+'</span>';
-            if(P.veg)    chips+='<span class="pc meal">\u0e21\u0e31\u0e07\u0e2a\u0e27\u0e34\u0e23\u0e31\u0e15\u0e34 <b>'+P.veg+'</b>'+_cn+'</span>';
-            if(P.vegan)  chips+='<span class="pc meal">\u0e27\u0e35\u0e41\u0e01\u0e19 <b>'+P.vegan+'</b>'+_cn+'</span>';
-            if(P.allerg) chips+='<span class="pc alg">&#9888; \u0e41\u0e1e\u0e49\u0e2d\u0e32\u0e2b\u0e32\u0e23 <b>'+P.allerg+'</b>'+_cn+'</span>';
-            if(P.lt)     chips+='<span class="pc lt">\u0e40\u0e23\u0e37\u0e2d\u0e2b\u0e32\u0e07\u0e22\u0e32\u0e27 <b>'+P.lt+'</b>'+_cn+'</span>';
+              .forEach(function(L){ chips+='<span class="pc lang">'+e(pjLangTH(L))+' <b>'+P.lang[L]+'</b></span>';   /* §giTight · owner: ไม่ต้องเขียน แขก · ตัด คน ให้กระชับ */ });
+            if(P.halal)  chips+='<span class="pc meal">\u0e2d\u0e32\u0e2b\u0e32\u0e23\u0e2e\u0e32\u0e25\u0e32\u0e25 <b>'+P.halal+'</b>'+'</span>';
+            if(P.veg)    chips+='<span class="pc meal">\u0e21\u0e31\u0e07\u0e2a\u0e27\u0e34\u0e23\u0e31\u0e15\u0e34 <b>'+P.veg+'</b>'+'</span>';
+            if(P.vegan)  chips+='<span class="pc meal">\u0e27\u0e35\u0e41\u0e01\u0e19 <b>'+P.vegan+'</b>'+'</span>';
+            if(P.allerg) chips+='<span class="pc alg">&#9888; \u0e41\u0e1e\u0e49\u0e2d\u0e32\u0e2b\u0e32\u0e23 <b>'+P.allerg+'</b>'+'</span>';
+            if(P.lt)     chips+='<span class="pc lt">\u0e40\u0e23\u0e37\u0e2d\u0e2b\u0e32\u0e07\u0e22\u0e32\u0e27 <b>'+P.lt+'</b>'+'</span>';
           }
           var _sN=pjSwInfo(_poDate,B.bid); if(_sN) chips=pjSwPrNote(_sN)+chips;   /* §pjSwapPr */
           var txt='';   /* §pjNoteSec · ย้ายไปหมวด 3 */
