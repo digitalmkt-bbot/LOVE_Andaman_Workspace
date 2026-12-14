@@ -11337,10 +11337,10 @@ function bop2DeckCSS(){
      การ์ดตารางสูงไม่เกินจอ · แถบเครื่องมือ (และตัวเลื่อนวันของกระดานลาก) อยู่กับที่ · เลื่อนเฉพาะตัวตารางใต้แถววันที่
      แถบขวาเลื่อนของตัวเอง · --rc-hd = ขอบล่างของแถบบน (rcSyncSticky) */
   + '@media (min-width:1001px){'
-  +   '.main:has(' + V + '.active[data-bopv]){padding-top:8px !important;padding-bottom:8px !important}'
+  +   '.main:has(' + V + '.active[data-bopv]){padding-top:8px !important;padding-bottom:0 !important}'
   +   V + '[data-bopv]{padding-top:6px !important;padding-bottom:0 !important}'
   +   V + ' .bop2-top.rc-chrome{padding-top:var(--rc-pull,6px);padding-bottom:6px}'
-  +   V + ' .bop2-3col > .bo-card{display:flex;flex-direction:column;max-height:calc(100vh - var(--rc-hd,115px) - 12px);min-height:380px;overflow:hidden}'
+  +   V + ' .bop2-3col > .bo-card{display:flex;flex-direction:column;height:calc(100vh - var(--rc-hd,115px) - 2px);max-height:calc(100vh - var(--rc-hd,115px) - 2px);min-height:380px;overflow:hidden}'
   +   V + ' .bop2-3col > .bo-card > *{flex:none}'
   +   V + ' .bop2-3col > .bo-card > .bop2-gridwrap{flex:1 1 auto;min-height:0;overflow:auto !important;scrollbar-width:none}'
   +   V + ' .bop2-3col > .bo-card > div[style*="background:#EFF0FC"]{max-height:86px;overflow-y:auto;scrollbar-width:none}'
@@ -11350,7 +11350,38 @@ function bop2DeckCSS(){
   +   V + ' #bopd-root > *{flex:none}'
   +   V + ' #bopd-root > .bopd-scroll{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:none}'
   +   V + ' #bopd-root .bopd-tray{margin-top:8px}'
-  +   V + ' .bop2-3col > div:last-child{max-height:calc(100vh - var(--rc-hd,115px) - 12px);overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:0 0 14px;margin-right:0}'
+  +   V + ' #bopd-root .bopd-in{min-width:820px}'
+  /* §bopDeck13 · กระดานลากพอดีจอ · bop2DragFit ใส่ data-fit=1/2 (แถวและชิปแน่นขึ้น) แล้วค่อยย่อส่วนถ้ายังไม่พอ */
+  +   V + ' #bopd-root[data-fit] .bopd-bar{margin:0 0 6px}'
+  +   V + ' #bopd-root[data-fit] .dh{padding:2px 3px 4px}'
+  +   V + ' #bopd-root[data-fit] .dh b{font-size:17px;margin:0}'
+  +   V + ' #bopd-root[data-fit] .pier{margin-top:8px}'
+  +   V + ' #bopd-root[data-fit] .ph .lb{padding-top:6px;padding-bottom:6px}'
+  +   V + ' #bopd-root[data-fit] .st{padding:5px 0}'
+  +   V + ' #bopd-root[data-fit] .dock{padding-top:5px;padding-bottom:5px;margin-bottom:6px;box-shadow:0 6px 0 #fff}'
+  +   V + ' #bopd-root[data-fit] .slot{min-height:34px;padding:4px;gap:4px}'
+  +   V + ' #bopd-root[data-fit] .rw .lb{padding-top:3px;padding-bottom:3px}'
+  +   V + ' #bopd-root[data-fit] .cl{padding:2px 4px;gap:2px;min-height:30px}'
+  +   V + ' #bopd-root[data-fit] .cl.cz{margin:2px 3px}'
+  +   V + ' #bopd-root[data-fit] .rw .ch{padding:3px 7px 7px 4px}'
+  +   V + ' #bopd-root[data-fit] .ch .br{bottom:3px}'
+  +   V + ' #bopd-root[data-fit="2"] .dh span{display:none}'
+  +   V + ' #bopd-root[data-fit="2"] .dh b{font-size:15px}'
+  +   V + ' #bopd-root[data-fit="2"] .pier{margin-top:5px}'
+  +   V + ' #bopd-root[data-fit="2"] .ph .lb{padding-top:3px;padding-bottom:3px}'
+  +   V + ' #bopd-root[data-fit="2"] .ph .lb b{font-size:13.5px}'
+  +   V + ' #bopd-root[data-fit="2"] .st{padding:3px 0}'
+  +   V + ' #bopd-root[data-fit="2"] .dock{padding-top:3px;padding-bottom:3px;margin-bottom:4px;box-shadow:0 4px 0 #fff}'
+  +   V + ' #bopd-root[data-fit="2"] .dock .dk{width:22px;height:22px;font-size:11px}'
+  +   V + ' #bopd-root[data-fit="2"] .dock .lb small{display:none}'
+  +   V + ' #bopd-root[data-fit="2"] .slot{min-height:28px;padding:2px 4px}'
+  +   V + ' #bopd-root[data-fit="2"] .slot .ch{padding:2px 8px}'
+  +   V + ' #bopd-root[data-fit="2"] .rw .lb{padding-top:1px;padding-bottom:1px;font-size:11.5px}'
+  +   V + ' #bopd-root[data-fit="2"] .cl{padding:1px 4px;gap:1px;min-height:25px}'
+  +   V + ' #bopd-root[data-fit="2"] .rw .ch{padding:1px 7px 5px 4px;font-size:11px;border-radius:7px}'
+  +   V + ' #bopd-root[data-fit="2"] .ch .br{bottom:2px;height:2px}'
+  +   V + ' #bopd-root[data-fit="2"] .ch .br b{height:2px}'
+  +   V + ' .bop2-3col > div:last-child{max-height:calc(100vh - var(--rc-hd,115px) - 2px);overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:0 0 14px;margin-right:0}'
   /* §bopDeck9 · ซ่อนตัวเลื่อน (ยังเลื่อนได้) · แถบขวาไม่ล้นเมื่อเครื่องแสดงตัวเลื่อนตลอด */
   +   V + ' .bop2-3col > div:last-child > *{min-width:0;max-width:100%;box-sizing:border-box;flex-shrink:0}'
   +   V + ' .bop2-3col > div:last-child::-webkit-scrollbar,' + V + ' .bop2-gridwrap::-webkit-scrollbar,' + V + ' #bopd-root > .bopd-scroll::-webkit-scrollbar,' + V + ' .bop2-3col > .bo-card > div[style*="background:#EFF0FC"]::-webkit-scrollbar{display:none;width:0;height:0}'
@@ -11385,9 +11416,38 @@ function renderOp(){
       if(_r && _sk.r) _r.scrollTop = _sk.r;
     }
   }catch(e){}
+  if(_bop2.dnd){ bop2DragFit(host); setTimeout(function(){ bop2DragFit(host); }, 350); setTimeout(function(){ bop2DragFit(host); }, 1300); }   /* §bopDeck13 */
   try{ if(typeof wxAfterRender==='function') wxAfterRender(bop2GetDates()); }catch(e){ console.warn('[wx] after render', e.message); }   /* §wx */
   try{ if(typeof chOwnOpMark==='function') chOwnOpMark(host); }catch(e){ console.warn('[chOwnOp]', e.message); }   /* §chOwnOp · 07-charter.js */
 }
+
+/* §bopDeck13 · กระดานลาก (ลากจัดเรือ) ให้ข้อมูลพอดีจอ ไม่ต้องเลื่อน · owner 2026-12-14
+   ลำดับ: แน่นขั้น 1 → แน่นขั้น 2 → ย่อส่วน (zoom) ไม่ต่ำกว่า 0.78 · ถ้ายังไม่พอ (ทุกท่าเรือ จอเตี้ย) ยังเลื่อนได้ตามเดิม
+   แตะแค่ระยะห่าง / ขนาดตัวอักษร ไม่แตะสีหรือสถานะลากของกระดาน */
+function bop2DragFit(host){
+  try{
+    host = host || document.getElementById('bop2-host'); if(!host) return;
+    const root = host.querySelector('#bopd-root'); if(!root) return;
+    const sc = root.querySelector('.bopd-scroll'), inn = sc && sc.querySelector('.bopd-in'); if(!sc || !inn) return;
+    const keep = sc.scrollTop;
+    root.removeAttribute('data-fit'); inn.style.zoom = '';
+    if((window.innerWidth||0) < 1001 || sc.clientHeight < 120) return;
+    const over = () => sc.scrollHeight - sc.clientHeight > 1;
+    for(let l = 1; l <= 2 && over(); l++) root.setAttribute('data-fit', String(l));
+    if(over()){
+      let z = Math.max(0.78, Math.floor(sc.clientHeight / sc.scrollHeight * 100) / 100);
+      inn.style.zoom = String(z);
+      for(let i = 0; i < 6 && over() && z > 0.78; i++){ z = Math.max(0.78, Math.round((z - 0.01) * 100) / 100); inn.style.zoom = String(z); }
+    }
+    if(over()) sc.scrollTop = keep;
+  }catch(e){}
+}
+try{
+  if(typeof window !== 'undefined' && !window.__bop2FitBound){
+    window.__bop2FitBound = 1; let _t = 0;
+    window.addEventListener('resize', function(){ clearTimeout(_t); _t = setTimeout(function(){ bop2DragFit(); }, 150); });
+  }
+}catch(e){}
 
 function bop2RenderShell(){
   const escapeHTML = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
