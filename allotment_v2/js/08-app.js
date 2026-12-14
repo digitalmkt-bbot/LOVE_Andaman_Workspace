@@ -72587,6 +72587,8 @@ function pjPrint(){
    +'td.nt .pc b{color:#111}'
    +'td.nt .pc.lang{background:#EEF1F5 !important}td.nt .pc.lg-en{background:#DCE9FC !important}td.nt .pc.lg-ru{background:#D3F3EE !important}td.nt .pc.lg-cn,td.nt .pc.lg-chn,td.nt .pc.lg-zh{background:#FDE6D4 !important}td.nt .pc.lg-de{background:#E6EAF0 !important}'
    +'td.nt .pc.meal{background:#DDF4E3 !important}td.nt .pc.lt{background:#ECE6FD !important}td.nt .pc.alg{background:#FCDCDC !important}'
+   /* §giBig · owner 12:19: "guest info ใหญ่อีก" */
+   +'td.nt .ntc{gap:5px 6px}td.nt .pc,td.nt .pc.lang,td.nt .pc.meal,td.nt .pc.lt,td.nt .pc.alg{font-size:'+(fs+1)+'px;font-weight:700;padding:3px 11px;line-height:1.25}td.nt .pc b{font-size:'+(fs+2)+'px;font-weight:800}'
    /* §pjSecbar · ป้ายหมวดของใบ · ตัวใหญ่เว้นระยะ ภาษาเดียวกับป้ายแถวในตาราง
       เส้นคั่นอยู่ "ใต้" ป้าย ไม่ใช่เหนือ · ป้ายจึงเกาะอยู่กับของที่มันกำกับ */
    +'.secbar{display:flex;align-items:baseline;gap:11px;margin:10px 0 5px;padding:0 2px 6px;'
