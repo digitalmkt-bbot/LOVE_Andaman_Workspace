@@ -14314,7 +14314,14 @@ function laDocNo(kind){
 var _bopD = { start:'', work:{}, base:{}, map:{}, log:[] };
 function bopDOn(){ return !!(typeof _bop2!=='undefined' && _bop2.dnd); }
 function bopDToggle(){
-  if(_bop2.dnd && bopDPending() && !confirm('มีการจัดเรือที่ยังไม่บันทึก '+_bopD.log.length+' รายการ · ออกจากโหมดลากแล้วทิ้งรายการเหล่านี้?')) return;
+  if(_bop2.dnd && bopDPending() && !window.__bopDDiscardOk){   /* §bopDeck17 · แผ่นยืนยันของแอปแทน confirm ของเบราว์เซอร์ */
+    if(typeof bop2Ask==='function' && typeof document!=='undefined' && document.body){
+      bop2Ask({ kicker:'ลากจัดเรือ', title:'ออกจากโหมดลาก?', note:'มีการจัดเรือที่ยังไม่บันทึก '+_bopD.log.length+' รายการ ถ้าออกตอนนี้รายการเหล่านี้จะถูกทิ้ง', items:_bopD.log.slice(), okLabel:'ออกและทิ้งรายการ', noLabel:'อยู่ต่อ', danger:true,
+        onYes:function(){ window.__bopDDiscardOk=1; try{ bopDToggle(); }finally{ window.__bopDDiscardOk=0; } } });
+      return;
+    }
+    if(!confirm('มีการจัดเรือที่ยังไม่บันทึก '+_bopD.log.length+' รายการ · ออกจากโหมดลากแล้วทิ้งรายการเหล่านี้?')) return;
+  }
   if(_bop2.dnd) bopDReset(true);
   _bop2.dnd=!_bop2.dnd;
   if(_bop2.dnd && !_bopD.start) _bopD.start=((_bop2.selDate||TODAY_STR)<TODAY_STR)?TODAY_STR:(_bop2.selDate||TODAY_STR);
@@ -14544,6 +14551,65 @@ function bopDTip(P, x, y){
   el.style.left=L+'px'; el.style.top=T+'px';
 }
 
+/* ══ §bopDeck17 (2026-12-14) · owner (ภาพกล่อง "ops.loveandaman.com says · บันทึกการจัดเรือ 1 รายการ?"): "ปรับ UI"
+   แผ่นยืนยันของแอป หน้าตาเดียวกับ Boat Operation แทน confirm() ของเบราว์เซอร์ · ใช้ตอนกดบันทึก และตอนออกจากโหมดลากทั้งที่ยังไม่บันทึก
+   กด "บันทึก" บนแผ่น = เรียก window.bopDSave() ตัวเดิม (รวมตัวที่ ops/20-ops-deployments.js ครอบไว้) โดยตั้ง __bopDSaveOk ให้ข้ามคำถามซ้ำ
+   ลำดับงาน / ข้อความเตือนอื่น (วันผ่านแล้ว มีคนแก้ไปก่อน ที่นั่งเกิน) ยังเป็นของเดิม */
+function bop2Ask(opt){
+  opt = opt || {};
+  var e = function(x){ return String(x==null?'':x).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+  var old = document.getElementById('bop2-ask'); if(old){ try{ old.remove(); }catch(_){} }
+  var items = (opt.items || []).map(function(t){
+    t = String(t); var i = t.indexOf(' · '), day = i > 0 && i <= 12 ? t.slice(0, i) : '', rest = day ? t.slice(i + 3) : t;
+    var warn = /⚠/.test(rest);
+    return '<li'+(warn?' class="w"':'')+'>'+(day?('<span class="d">'+e(day)+'</span>'):'')+'<span class="t">'+e(rest)+'</span></li>';
+  }).join('');
+  var ov = document.createElement('div'); ov.id = 'bop2-ask';
+  ov.innerHTML = '<style>'
+    + '#bop2-ask{position:fixed;inset:0;z-index:100060;background:rgba(0,15,76,.38);display:flex;align-items:center;justify-content:center;padding:20px;font-family:Inter,"IBM Plex Sans Thai","DM Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}'
+    + '#bop2-ask .bx{width:460px;max-width:100%;max-height:100%;display:flex;flex-direction:column;background:#fff;border-radius:16px;box-shadow:0 30px 70px -20px rgba(0,15,76,.55);overflow:hidden}'
+    + '#bop2-ask .hd{padding:18px 22px 13px;border-bottom:2px solid #000F4C}'
+    + '#bop2-ask .hd i{display:block;font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.16em;color:#00A9CC;text-transform:uppercase;margin-bottom:5px}'
+    + '#bop2-ask .hd b{display:block;font-size:18px;font-weight:800;color:#000F4C;letter-spacing:-.01em;line-height:1.25}'
+    + '#bop2-ask .nt{padding:12px 22px 0;font-size:12.5px;line-height:1.6;color:#5B6478}'
+    + '#bop2-ask ul{list-style:none;margin:0;padding:12px 22px 4px;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:6px}'
+    + '#bop2-ask ul::-webkit-scrollbar{display:none}'
+    + '#bop2-ask li{display:flex;align-items:center;gap:10px;border:1px solid #E3E8EF;border-radius:10px;padding:9px 11px;font-size:12.5px;color:#1F2A44;line-height:1.4}'
+    + '#bop2-ask li .d{flex:none;background:#E3F1F6;color:#0E7C9A;font-size:10.5px;font-weight:800;letter-spacing:.04em;border-radius:6px;padding:3px 8px;white-space:nowrap}'
+    + '#bop2-ask li .t{font-weight:600;min-width:0}'
+    + '#bop2-ask li.w{border-color:#F4D4A6;background:#FFFAF2}'
+    + '#bop2-ask .ft{display:flex;justify-content:flex-end;gap:9px;padding:14px 22px 18px}'
+    + '#bop2-ask .ft button{height:40px;padding:0 18px;border-radius:999px;font:700 13px inherit;cursor:pointer;white-space:nowrap}'
+    + '#bop2-ask .ft .no{border:1px solid #DFE3E9;background:#fff;color:#000F4C}'
+    + '#bop2-ask .ft .no:hover{border-color:#000F4C}'
+    + '#bop2-ask .ft .ok{border:1px solid #000F4C;background:#000F4C;color:#fff}'
+    + '#bop2-ask .ft .ok:hover{background:#0A1F6B}'
+    + '#bop2-ask .ft .ok.dg{background:#A8362B;border-color:#A8362B}'
+    + '</style>'
+    + '<div class="bx" role="dialog" aria-modal="true">'
+    +   '<div class="hd"><i>Boat Operation'+(opt.kicker?(' · '+e(opt.kicker)):'')+'</i><b>'+e(opt.title||'ยืนยัน?')+'</b></div>'
+    +   (opt.note?('<div class="nt">'+e(opt.note)+'</div>'):'')
+    +   (items?('<ul>'+items+'</ul>'):'')
+    +   '<div class="ft"><button type="button" class="no">'+e(opt.noLabel||'ยกเลิก')+'</button><button type="button" class="ok'+(opt.danger?' dg':'')+'">'+e(opt.okLabel||'ยืนยัน')+'</button></div>'
+    + '</div>';
+  document.body.appendChild(ov);
+  var done = false;
+  var onKey = function(ev){ if(ev.key === 'Escape'){ close(); } else if(ev.key === 'Enter'){ ev.preventDefault(); yes(); } };
+  function close(){ if(done) return; done = true; try{ document.removeEventListener('keydown', onKey, true); }catch(_){} try{ ov.remove(); }catch(_){} }
+  function yes(){ if(done) return; close(); try{ if(typeof opt.onYes === 'function') opt.onYes(); }catch(err){ console.error('[bop2Ask]', err); } }
+  ov.querySelector('.no').onclick = close;
+  ov.querySelector('.ok').onclick = yes;
+  ov.onclick = function(ev){ if(ev.target === ov) close(); };
+  try{ document.addEventListener('keydown', onKey, true); ov.querySelector('.ok').focus(); }catch(_){}
+}
+function bopDSaveAsk(){
+  var run = function(){ window.__bopDSaveOk = 1; try{ return window.bopDSave(); }finally{ window.__bopDSaveOk = 0; } };
+  if(!bopDPending() || typeof document === 'undefined' || !document.body) return window.bopDSave();
+  if(typeof window.laGuardEdit==='function' && !window.laGuardEdit('operations')) return;
+  var n = _bopD.log.length;
+  bop2Ask({ kicker:'ลากจัดเรือ', title:'บันทึกการจัดเรือ '+n+' รายการ?', items:_bopD.log.slice(), okLabel:'บันทึก '+n+' รายการ', noLabel:'ยกเลิก', onYes:run });
+}
+
 /* ── บันทึก ── */
 function bopDSave(){
   if(typeof window.laGuardEdit==='function' && !window.laGuardEdit('operations')) return;
@@ -14551,7 +14617,7 @@ function bopDSave(){
   var stale=days.filter(function(d){ return JSON.stringify(TRIPS[d]||{})!==_bopD.base[d]; });
   if(stale.length){ alert('มีคนแก้การจัดเรือของ '+stale.map(bopDDayLbl).join(', ')+' ไปแล้วระหว่างที่คุณลากอยู่\nกด "ย้อนกลับ" แล้วลากใหม่บนข้อมูลล่าสุด'); return; }
   var past=days.filter(bop2IsPast); if(past.length){ alert('วันที่ผ่านมาแล้วแก้ไม่ได้: '+past.join(', ')); return; }
-  if(!confirm('บันทึกการจัดเรือ '+_bopD.log.length+' รายการ?\n\n'+_bopD.log.join('\n'))) return;
+  if(!window.__bopDSaveOk && !confirm('บันทึกการจัดเรือ '+_bopD.log.length+' รายการ?\n\n'+_bopD.log.join('\n'))) return;   /* §bopDeck17 · ถามผ่านแผ่นยืนยันของแอปแล้ว (bopDSaveAsk) */
   var nb=0; window._bop2Kept=[];
   days.forEach(function(d){
     var W=_bopD.work[d];
@@ -14665,7 +14731,7 @@ function bopDHtml(){
   if(bopDPending()){
     h+='<div class="bopd-tray"><span class="n">'+_bopD.log.length+'</span><b>ยังไม่บันทึก</b><ul>'
       +_bopD.log.map(function(t){ return '<li>'+E(t)+'</li>'; }).join('')+'</ul>'
-      +'<button onclick="bopDReset()">ย้อนกลับทั้งหมด</button><button class="pri" onclick="bopDSave()">บันทึก '+_bopD.log.length+' รายการ</button></div>';
+      +'<button onclick="bopDReset()">ย้อนกลับทั้งหมด</button><button class="pri" onclick="bopDSaveAsk()">บันทึก '+_bopD.log.length+' รายการ</button></div>';
   }
   h+='</div>';
   return h;

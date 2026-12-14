@@ -552,7 +552,7 @@
       var days = dndMoves.map(function(m){ return m.service_date; }).filter(function(d, i, a){ return a.indexOf(d) === i; }).sort();
       var past = days.filter(function(d){ return typeof window.bop2IsPast === 'function' && window.bop2IsPast(d); });
       if(past.length){ alert('วันที่ผ่านมาแล้วแก้ไม่ได้: ' + past.join(', ')); return; }
-      if(!confirm('บันทึกการจัดเรือ ' + D.log.length + ' รายการ?\n\n' + D.log.join('\n'))) return;
+      if(!window.__bopDSaveOk && !confirm('บันทึกการจัดเรือ ' + D.log.length + ' รายการ?\n\n' + D.log.join('\n'))) return;   /* §bopDeck17 · asked on the in-app sheet (bopDSaveAsk, 04-data-core.js) */
       var body = { moves: dndMoves.slice(), seen: dndSeen(days) }, n = D.log.length;
       return O.queue(function(){
         return O.anyway(function(f){ return O.post('/operations/deployments/plan', Object.assign({}, body, f)); }, PLAN_RULES);
