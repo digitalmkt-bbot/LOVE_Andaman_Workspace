@@ -11432,6 +11432,7 @@ function bop2DragFit(host){
     const keep = sc.scrollTop;
     root.removeAttribute('data-fit'); inn.style.zoom = '';
     if((window.innerWidth||0) < 1001 || sc.clientHeight < 120) return;
+    if(typeof _bop2 !== 'undefined' && _bop2.pier === 'all') return;   /* §bopDeck14 · owner: All piers ขนาดเดิม ไม่บีบ (เลื่อนดู) */
     const over = () => sc.scrollHeight - sc.clientHeight > 1;
     for(let l = 1; l <= 2 && over(); l++) root.setAttribute('data-fit', String(l));
     if(over()){
