@@ -17,6 +17,13 @@
     var me = window.LA_ME && window.LA_ME.username;
     return !!(me && change && change.changed_by && String(change.changed_by) === String(me));
   }
+  /* §sameLoginLive (2026-12-14) · owner: "แต่ทำไมต้องรีเฟรชก่อน ถึงจะหาย" (a test booking removed with the same login from another
+     tab / device stayed in the By-trip NOTICE). mine() only says the login is the same, not that THIS window saved it: the
+     booking screen held such a change and never planned the update, so it waited for a refresh. A change by this login counts
+     as this window's own only while this window wrote something in the last OWN_ECHO_MS; otherwise it came from elsewhere and
+     is taken like another desk's change (card + automatic update). */
+  var OWN_ECHO_MS = 15000;
+  function ownHere(change){ return mine(change) && Date.now() - lastOwn < OWN_ECHO_MS; }
   /* §liveNotice (2026-11-28) · another person's booking change shows bottom-left, in the sidebar lane, the way legacy's
      "มีข้อมูลใหม่จากคนอื่น" card (#la-refresh, css/01-base.css §laRfLeft) does, not as save toasts top-right.
      §liveNoticeOne (2026-11-28) · owner (screenshot: two "อัปเดต booking 94 ใบ / 9 ใบ … โดย lk_service" cards over the
@@ -333,7 +340,7 @@
   function applyHeld(auto){
     var d = document.getElementById('la-refresh'); if(d && d.parentNode) d.parentNode.removeChild(d);
     clearTimeout(autoTimer); autoTimer = null; autoWanted = false; lastAuto = Date.now();
-    var kinds = {}; held.forEach(function(c){ if(c && c.kind && !mine(c)) kinds[c.kind] = 1; });
+    var kinds = {}; held.forEach(function(c){ if(c && c.kind && !ownHere(c)) kinds[c.kind] = 1; });   /* §sameLoginLive */
     release();
     // the changed bookings are merged first (bookingV2LoadFromOpsBackend.js), so the one redraw shows them
     var merged; try{ merged = typeof window._opsRemoteBookingsFlush === 'function' ? window._opsRemoteBookingsFlush() : null; }catch(_){ merged = null; }
@@ -380,7 +387,7 @@
     bookingToast(change);
     if(!holding()){ release(); route(change); return; }
     held.push(change);
-    if(CARD_KINDS[change.kind] && !mine(change) && forShown(change)) autoPlan(change.changed_by ? String(change.changed_by) : '');   // §bookingLive · §bookingLiveCalm
+    if(CARD_KINDS[change.kind] && !ownHere(change) && forShown(change)) autoPlan(change.changed_by ? String(change.changed_by) : '');   // §bookingLive · §bookingLiveCalm · §sameLoginLive
   }
   // off the booking screen: what was held goes to the modules (their caches go stale; the next screen reads fresh)
   try{ document.addEventListener('click', function(ev){

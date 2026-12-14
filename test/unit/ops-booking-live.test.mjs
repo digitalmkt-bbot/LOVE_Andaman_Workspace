@@ -115,6 +115,7 @@ test('it waits while the mouse is held down, and right after a click or key', as
 
 test('my own change plans no update; a hidden tab waits until it is shown; the card click still loads at once', async () => {
   const s = boot(); await s.start();
+  s.writeFns.forEach((fn) => fn('booking'));   // §sameLoginLive · "my own" = this window saved it (its echo comes back)
   await s.send(bk(2, 'me')); await s.tick(60000);
   assert.equal(s.hooks.length, 0);
   s.document.hidden = true;
@@ -165,4 +166,23 @@ test('a slow redraw widens the gap to the next automatic update (at most 30 s)',
   assert.equal(s.hooks.length, 1, 'not after 10 s');
   await s.tick(12000);
   assert.equal(s.hooks.length, 2, 'after 20 s');
+});
+
+// §sameLoginLive (2026-12-14) · a change by this login made in ANOTHER tab / device is not this window's own save
+test('this login\'s change from another window is applied by itself like another desk\'s', async () => {
+  const s = boot(); await s.start();
+  await s.send(bk(2, 'me'));
+  assert.deepEqual(s.delivered, [], 'held first');
+  await s.tick(4100);
+  assert.deepEqual(s.delivered, [2], 'applied without a refresh');
+  assert.equal(s.hooks.length, 1);
+  assert.equal(s.hooks[0].kinds.booking, 1);
+});
+
+test('the echo of this window\'s own save is not redrawn again', async () => {
+  const s = boot(); await s.start();
+  s.writeFns.forEach((fn) => fn('booking'));   // this window saved
+  await s.send(bk(2, 'me'));
+  await s.tick(20000);
+  assert.equal(s.hooks.length, 0, 'no automatic redraw for its own echo');
 });
