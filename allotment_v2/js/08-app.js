@@ -70107,10 +70107,12 @@ function pjCSS(){
   +H+' .bc .top .tmL{font-size:8.5px;font-weight:700;opacity:.82;letter-spacing:.1em;text-align:right;margin-top:2px}'
   /* §pjChtr · ป้ายเหมาลำ · ม่วงเดียวกับป้ายเหมาลำหน้าอื่น */
   +H+' .bc .top .pj-chp{display:inline-block;margin-left:7px;vertical-align:3px;background:#5B289A;color:#fff;border:1.5px solid rgba(255,255,255,.75);border-radius:6px;padding:0 7px;font-size:10.5px;line-height:17px;font-weight:800;letter-spacing:.02em}'
-  +H+' .pj-chc{margin:10px 12px;display:flex;align-items:center;justify-content:center;gap:9px;height:38px;border-radius:10px;background:linear-gradient(100deg,#4C1D95,#6D28D9);color:#fff;box-shadow:0 2px 8px rgba(76,29,149,.25)}'
-  +H+' .pj-chc .i{font-size:11px;line-height:18px;font-weight:900;letter-spacing:.12em;background:#FDE68A;color:#4C1D95;border-radius:5px;padding:0 6px}'
-  +H+' .pj-chc .t{font-size:14px;font-weight:800;letter-spacing:.14em;white-space:nowrap}'   /* §pjChtr2 */
-  +H+' .pj-chc .e{font-size:9.5px;font-weight:800;letter-spacing:.18em;opacity:.7;border-left:1px solid rgba(255,255,255,.35);padding-left:9px}'
+  /* §vipClean · owner: "อยากได้แบบคลีนๆ" + ตัวอย่าง — VIP — / CHARTER · ไม่มีกล่อง ไม่มีสีม่วง */
+  +H+' .pj-chc{margin:12px 12px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#9A6B00;line-height:1}'
+  +H+' .pj-chc .i{display:flex;align-items:center;font-size:10.5px;font-weight:600;letter-spacing:.24em}'
+  +H+' .pj-chc .i:before,'+H+' .pj-chc .i:after{content:"";width:22px;height:1.5px;background:currentColor;margin:0 10px}'
+  +H+' .pj-chc .i:before{margin-right:calc(10px + .24em)}'
+  +H+' .pj-chc .t{font-size:16px;font-weight:700;letter-spacing:.3em;padding-left:.3em;white-space:nowrap}'
   +H+' .pj-chx{margin:-4px 12px 10px;background:#FBE7E5;color:#A32D2D;border:1px solid #F0C9C9;border-radius:8px;padding:4px 9px;font-size:11px;font-weight:800;text-align:center}'
   /* §pjDep · ช่องเวลาแบบแก้ได้ หน้าตาเหมือนตัวเลขใหญ่เดิม · เส้นประใต้บอกว่าแตะได้ */
   +H+' .bc .top .tm-in{background:transparent;border:none;border-bottom:1px dashed rgba(255,255,255,.55);color:inherit;'
@@ -72274,12 +72276,12 @@ function pjPrint(){
       แพ้ tr.rt td (0,1,2) ที่ตั้ง vertical-align:top ไว้ · กฎเลยไม่เคยมีผลเลย */
    +'tr.rt td.trip{vertical-align:middle;padding:8px 10px;letter-spacing:.01em}'
    /* §pjChtr · บรรทัดเหมาลำใต้ชื่อทริป + ป้ายเล็กใต้ชื่อเรือ */
-   +'tr.rt td.trip .chl{margin:6px auto 0;display:flex;align-items:center;justify-content:center;gap:8px;max-width:260px;height:26px;border-radius:8px;background:linear-gradient(100deg,#4C1D95,#6D28D9);color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
-   +'tr.rt td.trip .chl .i{font-size:'+(fs-3)+'px;line-height:16px;font-weight:900;letter-spacing:.12em;background:#FDE68A;color:#4C1D95;border-radius:4px;padding:0 5px}'
-   +'tr.rt td.trip .chl .t{font-size:'+(fs-2)+'px;font-weight:800;letter-spacing:.14em;white-space:nowrap}'   /* §pjChtr2 */
-   +'tr.rt td.trip .chl{white-space:nowrap}'
-   +'tr.rt td.trip .chl .i{white-space:nowrap;flex:0 0 auto}'
-   +'tr.rt td.trip .chl .e{font-size:'+(fs-4)+'px;font-weight:800;letter-spacing:.18em;opacity:.75;border-left:1px solid rgba(255,255,255,.4);padding-left:8px}'
+   /* §vipClean · — VIP — / CHARTER · ตัวทองเข้ม (owner เลือก) ไม่มีพื้น ไม่มีกรอบ */
+   +'tr.rt td.trip .chl{margin:7px auto 1px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#9A6B00;-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1;white-space:nowrap}'
+   +'tr.rt td.trip .chl .i{display:flex;align-items:center;font-size:'+Math.max(8.5,fs-4.5)+'px;font-weight:600;letter-spacing:.24em}'
+   +'tr.rt td.trip .chl .i:before,tr.rt td.trip .chl .i:after{content:"";width:'+Math.round(fs*1.1)+'px;height:1.5px;background:currentColor;margin:0 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+   +'tr.rt td.trip .chl .i:before{margin-right:calc(8px + .24em)}'
+   +'tr.rt td.trip .chl .t{font-size:'+(fs-2)+'px;font-weight:700;letter-spacing:.3em;padding-left:.3em}'
    +'.bh .chh{display:table;margin:3px auto 0;background:#5B289A;color:#fff;border-radius:4px;padding:0 6px;font-size:'+(fs-3)+'px;font-weight:800;letter-spacing:.06em}'
    +".tmc{font:800 "+(fs+7)+"px 'Sarabun',sans-serif !important;color:#111;background:#F6F8FB}"
    +'td.rt2{color:#41506A;font-weight:600}'
