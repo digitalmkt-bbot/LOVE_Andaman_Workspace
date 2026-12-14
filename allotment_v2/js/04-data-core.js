@@ -11352,7 +11352,7 @@ function bop2DeckCSS(){
   +   V + ' #bopd-root .bopd-tray{margin-top:8px}'
   +   V + ' .bop2-3col > div:last-child{max-height:calc(100vh - var(--rc-hd,115px) - 12px);overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:0 0 14px;margin-right:0}'
   /* §bopDeck9 · ซ่อนตัวเลื่อน (ยังเลื่อนได้) · แถบขวาไม่ล้นเมื่อเครื่องแสดงตัวเลื่อนตลอด */
-  +   V + ' .bop2-3col > div:last-child > *{min-width:0;max-width:100%;box-sizing:border-box}'
+  +   V + ' .bop2-3col > div:last-child > *{min-width:0;max-width:100%;box-sizing:border-box;flex-shrink:0}'
   +   V + ' .bop2-3col > div:last-child::-webkit-scrollbar,' + V + ' .bop2-gridwrap::-webkit-scrollbar,' + V + ' #bopd-root > .bopd-scroll::-webkit-scrollbar,' + V + ' .bop2-3col > .bo-card > div[style*="background:#EFF0FC"]::-webkit-scrollbar{display:none;width:0;height:0}'
   + '}'
   + '@media (max-width:1000px){' + V + ' .bop2-top.rc-chrome{position:static}}'
