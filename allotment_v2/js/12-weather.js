@@ -309,8 +309,10 @@ function wxCardBody(date, piers){
   if(!WX.hrLoad[date]) wxLoadHr(date);
   var canDecide = date <= wxAddDays(wxToday(), 1);
   var _pbSeen = {}, _pbName = { tublamu:'TUB LAMU', panwa:'VISIT PANWA', ranong:'RANONG' };
+  /* §bopDeck10 · ชื่อจุดบนการ์ดเป็นภาษาอังกฤษ (เฉพาะที่แสดง · ชื่อที่ไม่รู้จักใช้ชื่อเดิม) */
+  var _en = { 'สิมิลัน':'Similan', 'สุรินทร์':'Surin', 'พีพี':'Phi Phi', 'อ่าวพังงา':'Phang Nga', 'พังงา':'Phang Nga', 'ระนอง':'Ranong', 'กระบี่':'Krabi', 'ราชา':'Racha', 'ไข่':'Khai', 'เกาะรอก':'Koh Rok', 'รอก':'Koh Rok', 'เจมส์บอนด์':'James Bond' };
   var body = P0.map(function(pt){
-    var short = wxE(pt.name.split(' · ')[0]);
+    var short0 = pt.name.split(' · ')[0].trim(), short = wxE(_en[short0] || short0);
     /* §bopDeck8 · แถบท่าเรือ (ซ่อนไว้ · หน้า Boat Operation เปิดให้เห็นผ่าน bop2DeckCSS) */
     var pb = (pt.pier && !_pbSeen[pt.pier]) ? (_pbSeen[pt.pier]=1, '<div class="wx-pb" data-pier="'+wxE(pt.pier)+'"><span>'+wxE(_pbName[pt.pier]||String(pt.pier).toUpperCase())+'</span></div>') : '';
     var b = wxBest(pt.id, date);
