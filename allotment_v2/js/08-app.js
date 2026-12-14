@@ -70108,11 +70108,11 @@ function pjCSS(){
   /* §pjChtr · ป้ายเหมาลำ · ม่วงเดียวกับป้ายเหมาลำหน้าอื่น */
   +H+' .bc .top .pj-chp{display:inline-block;margin-left:7px;vertical-align:3px;background:#5B289A;color:#fff;border:1.5px solid rgba(255,255,255,.75);border-radius:6px;padding:0 7px;font-size:10.5px;line-height:17px;font-weight:800;letter-spacing:.02em}'
   /* §vipClean · owner: "อยากได้แบบคลีนๆ" + ตัวอย่าง — VIP — / CHARTER · ไม่มีกล่อง ไม่มีสีม่วง */
-  +H+' .pj-chc{margin:12px 12px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#9A6B00;line-height:1}'
-  +H+' .pj-chc .i{display:flex;align-items:center;font-size:10.5px;font-weight:600;letter-spacing:.24em}'
-  +H+' .pj-chc .i:before,'+H+' .pj-chc .i:after{content:"";width:22px;height:1.5px;background:currentColor;margin:0 10px}'
-  +H+' .pj-chc .i:before{margin-right:calc(10px + .24em)}'
-  +H+' .pj-chc .t{font-size:16px;font-weight:700;letter-spacing:.3em;padding-left:.3em;white-space:nowrap}'
+  +H+' .pj-chc{margin:22px 12px 20px;display:flex;flex-direction:column;align-items:center;gap:6px;color:#9A6B00;line-height:1}'
+  +H+' .pj-chc .i{display:flex;align-items:center;font-size:13px;font-weight:600;letter-spacing:.3em}'   /* §vipBig · owner เลือกแบบ A ใหญ่ขึ้น */
+  +H+' .pj-chc .i:before,'+H+' .pj-chc .i:after{content:"";width:40px;height:2px;background:currentColor;margin:0 14px}'
+  +H+' .pj-chc .i:before{margin-right:calc(14px + .3em)}'
+  +H+' .pj-chc .t{font-size:26px;font-weight:800;letter-spacing:.34em;padding-left:.34em;white-space:nowrap}'
   +H+' .pj-chx{margin:-4px 12px 10px;background:#FBE7E5;color:#A32D2D;border:1px solid #F0C9C9;border-radius:8px;padding:4px 9px;font-size:11px;font-weight:800;text-align:center}'
   /* §pjDep · ช่องเวลาแบบแก้ได้ หน้าตาเหมือนตัวเลขใหญ่เดิม · เส้นประใต้บอกว่าแตะได้ */
   +H+' .bc .top .tm-in{background:transparent;border:none;border-bottom:1px dashed rgba(255,255,255,.55);color:inherit;'
