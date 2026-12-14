@@ -11264,14 +11264,11 @@ function bop2DeckCSS(){
   + H + ' .pl.ok{background:#D8F4E8;color:#0C6B47}' + H + ' .pl.zero{background:#FBE0DD;color:#A8362B}' + H + ' .pl.out{background:#EEF1F6;color:#5B6478}'
   + H + ' .dock{background:#F0F8FB;border-color:#D3E8EF}'
   + H + ' .dock .dk{background:#0E7C9A;box-shadow:none}' + H + ' .dock .lb b{color:#0E7C9A}' + H + ' .dock .lb small{color:#6FA3B3}'
-  + H + ' .slot{border-color:#9CCFDD;border-radius:10px}' + H + ' .slot.empty{border-color:#DCE8EC}' + H + ' .slot .ch{border-color:#9CCFDD;box-shadow:none}'
-  + H + ' .slot.over,' + H + ' .cl.over{background:#E3F1F6}' + H + ' .slot.over{border-color:#00BCDF}' + H + ' .cl.over{box-shadow:inset 0 0 0 2px #00BCDF}'
-  + H + ' .slot.over.bad,' + H + ' .cl.over.bad{background:#FBE0DD}' + H + ' .cl.over.bad{box-shadow:inset 0 0 0 2px #C7401F}'
+  + H + ' .slot{border-radius:10px}' + H + ' .slot:not(.over){border-color:#9CCFDD}' + H + ' .slot.empty:not(.over){border-color:#DCE8EC}' + H + ' .slot .ch:not(.pend):not(.fx){border-color:#9CCFDD;box-shadow:none}'
   + H + ' .prog{border-top-color:#E3E8EF}' + H + ' .rw{border-top-color:#EEF1F6}'
   + H + ' .rw .lb{font-size:12.5px;font-weight:700;color:#000F4C}' + H + ' .rw.oos .lb{color:#8A91A3;font-weight:600}'
-  + H + ' .ch{border-color:#E3E8EF;border-radius:8px;box-shadow:none}' + H + ' .ch b{color:#000F4C}'
+  + H + ' .ch{border-radius:8px}' + H + ' .ch b{color:#000F4C}'
   + H + ' .ch[draggable=true]:hover{border-color:#000F4C;box-shadow:0 6px 14px -8px rgba(0,15,76,.45)}'
-  + H + ' .ch.over{outline-color:#00BCDF;background:#E3F1F6}'
   + H + ' .nf{color:#B9C2CF}'
   + H + ' .bopd-tray{background:#fff;border-color:#E3E8EF;box-shadow:0 -8px 20px -12px rgba(0,15,76,.35)}'
   + H + ' .bopd-tray .n{background:#000F4C}' + H + ' .bopd-tray button{border-radius:999px;color:#000F4C;border-color:#DFE3E9}'
@@ -11298,10 +11295,10 @@ function bop2DeckCSS(){
   + V + ' .bop2-cell-pier[data-pier] > span{font-size:11.5px;letter-spacing:.08em}'
   + V + ' .bop2-cell-route > div[style*="border-left:3px"]{border-left-width:4px !important;border-radius:3px !important;padding-left:10px !important}'
   + V + ' .bop2-cell-route[style*="#0E7490"]{color:#0E7C9A !important;font-size:10.5px !important;letter-spacing:.02em}'
-  /* 4 · กระดานลาก: ช่องปิด = ลายทึบเทาชัด · ช่องที่มีเรือออก = พื้นฟ้าอ่อน ชิปขอบเข้ม · ช่องเปิดแต่ยังไม่มีเรือ = ขาว */
-  + V + ' #bopd-root .cl.cz{background:repeating-linear-gradient(45deg,#E4E8EE 0 5px,#F4F6F9 5px 10px);box-shadow:inset 0 0 0 1px #D8DEE7;border-radius:8px}'
-  + V + ' #bopd-root .rw:not(.oos) .cl:has(.ch){background:#E6F4F8;box-shadow:inset 0 0 0 1px #CBE6EE;margin:3px;border-radius:9px}'
-  + V + ' #bopd-root .ch{border-color:#B9C6D8;box-shadow:0 1px 2px rgba(0,15,76,.12)}'
+  /* 4 · กระดานลาก: ช่องปิด = ลายทึบเทาชัด · ช่องเปิด = ขาว (owner 20:24 "พื้นที่ปรับ ปรับเป็นสีขาว") ชิปขอบเข้ม
+     §bopDeck6 · ห้ามใส่พื้น/เงาให้ .cl .slot .ch ด้วย selector ที่แรงกว่า .over / .adon ของ bopDCSS · รอบก่อนทำสีตอนลากหาย */
+  + V + ' #bopd-root .cl.cz:not(.over):not(.adon){background:repeating-linear-gradient(45deg,#E4E8EE 0 5px,#F4F6F9 5px 10px);box-shadow:inset 0 0 0 1px #D8DEE7;border-radius:8px}'
+  + V + ' #bopd-root .rw .ch:not(.pend):not(.fx){border-color:#B9C6D8;box-shadow:0 1px 2px rgba(0,15,76,.12)}'
   + V + ' #bopd-root .ch .br{background:#DDE3EC}'
   + V + ' #bopd-root .rw{border-top-color:#E3E8EF}'
   /* 5 · ตรึงหัว: แถบบนของหน้า + แถวหัวตาราง (วัน) ทั้งตารางปกติและกระดานลาก */
