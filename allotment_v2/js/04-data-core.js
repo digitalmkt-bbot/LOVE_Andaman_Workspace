@@ -11113,11 +11113,91 @@ function bop2ClearWeek(){
   renderOp();
 }
 
+/* §bopDeck (2026-12-14) · owner: "ปรับดีไซน์หน้านี้ ใช้ ดีไซน์ Daily report"
+   หน้าตาอย่างเดียว · พื้น snow #F6F8FB การ์ดขาวขอบบาง กรม #000F4C ฟ้า #00BCDF ฟอนต์ Inter (ชุดเดียวกับ §drDeck)
+   ไม่แตะตัวเลข ปุ่ม หรือการทำงาน · สีช่องในตาราง (เต็ม/ขายดี/ว่าง/เหมาลำ/ยกเลิก) คงเดิมเพราะเป็นความหมาย
+   วางท้าย host เพื่อให้ชนะ <style> ของ shell และ css/02-skins.css · สีที่เขียนไว้ใน inline style ทับด้วย [style*=] + !important
+   revert = ลบฟังก์ชันนี้กับจุดเรียกใน renderOp */
+function bop2DeckCSS(){
+  const V = '#view-operation';
+  return '<style>'
+  + '.main:has(' + V + '.active){background:#F6F8FB}'
+  + V + '{background:#F6F8FB !important;font-family:Inter,"IBM Plex Sans Thai","DM Sans",system-ui,sans-serif;color:#1F2A44}'
+  /* แถบบน */
+  + V + ' .bop2-top{margin:0 0 14px}'
+  + V + ' .bop2-top-d{font-size:32px;letter-spacing:-1px;color:#000F4C;min-width:43px;text-align:center}'
+  + V + ' .bop2-top-w b{font-size:15px;font-weight:800;color:#1F2A44;line-height:1.05}'
+  + V + ' .bop2-top-w i{font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880}'
+  + V + ' .bop2-top-brand i{color:#8d8880}'
+  + V + ' .bop2-top-brand b{font-size:20px;letter-spacing:.46em;padding-left:.46em;color:#000F4C}'
+  + V + ' .bop2-top-brand b:after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:#00BCDF;border-radius:2px}'
+  + V + ' .bop2-chip{background:#fff;color:#3C3B37;border:1px solid #DFE3E9;font-weight:600}'
+  + V + ' .bop2-chip b{color:#000F4C}'
+  + V + ' .bop2-chip.g{background:#D8F4E8;color:#0C6B47;border-color:transparent}' + V + ' .bop2-chip.g b{color:#0C6B47}'
+  + V + ' .bop2-chip.r{background:#FBE0DD;color:#A8362B;border-color:transparent}' + V + ' .bop2-chip.r b{color:#A8362B}'
+  + V + ' .bop2-chip[style*="#3730A3"] b{color:inherit}'
+  /* ปุ่ม */
+  + V + ' .bo-btn{background:#fff;border:1px solid rgba(0,0,0,.13);color:#000F4C;border-radius:9px}'
+  + V + ' .bo-btn:hover{background:#F3F6FB;border-color:#000F4C}'
+  + V + ' .bo-btn.icon{width:27px;height:27px;color:#7d7a74;font-size:14px}'
+  + V + ' .bo-btn.primary{background:#000F4C;color:#fff;border-color:#000F4C;border-radius:999px;font-weight:700}'
+  + V + ' .bo-btn.primary:hover{background:#0A1F6B}'
+  /* การ์ด */
+  + V + ' .bo-card,' + V + ' .bo-tile{border:1px solid #E3E8EF !important;border-radius:12px !important;box-shadow:0 6px 18px -10px rgba(0,15,76,.2) !important}'
+  + V + ' [style*="color:#12518F"]{color:#000F4C !important}'
+  + V + ' [style*="color:#3A3A36"],' + V + ' [style*="color:#2C2C2A"],' + V + ' [style*="color:#1A2A33"]{color:#000F4C !important}'
+  + V + ' [style*="color:#9B9088"],' + V + ' [style*="color:#B6B1A8"],' + V + ' [style*="color:#B0AAA0"]{color:#8A91A3 !important}'
+  + V + ' [style*="color:#0C6B47"]{color:#000F4C !important}'
+  + V + ' [style*="font-size:21px"][style*="color:#0C6B47"]{color:#00A9CC !important}'
+  + V + ' [style*="font-size:21px"]{font-size:25px !important}'
+  + V + ' [style*="border-right:1px solid rgba(0,0,0,.05)"]{border-right-color:#EEF1F6 !important}'
+  + V + ' [style*="border-top:1px solid rgba(0,0,0,.05)"]{border-top-color:#EEF1F6 !important}'
+  + V + ' [data-bopout-pier]{background:#E3F1F6 !important;color:#0E7C9A !important;border-left:4px solid #0E7C9A;padding-left:9px !important}'
+  + V + ' [data-bopout-pier] span{color:#0E7C9A !important}'
+  /* แถบเครื่องมือของตาราง */
+  + V + ' .bop-tt{color:#000F4C;font-size:14px}'
+  + V + ' .bop-mo{background:#E3F1F6;color:#0E7C9A}'
+  + V + ' .bop-sg{background:#EEF1F6}'
+  + V + ' .bop-sg span{color:#5B6478}' + V + ' .bop-sg span:hover{color:#000F4C}'
+  + V + ' .bop-sg span.on{background:#000F4C;color:#fff;box-shadow:none}'
+  + V + ' .bop-tl{border-color:#DFE3E9;color:#3C3B37}' + V + ' .bop-tl:hover{border-color:#000F4C;color:#000F4C}'
+  + V + ' .bop-tl.on{background:#F3F6FB}'
+  + V + ' .bo-legend.bop-lg{background:#F8FAFC;border-color:#E3E8EF}'
+  /* ตาราง · หัววัน แถบท่า ชื่อเส้นทาง */
+  + V + ' .bop2-cell-h{font-size:10px;font-weight:800;letter-spacing:.1em;color:#6B7285;text-transform:uppercase}'
+  + V + ' .bo-day-h .wd{color:#8A91A3;font-weight:700}'
+  + V + ' .bo-day-h .num{background:#EEF1F6;color:#5B6478}'
+  + V + ' .bo-day-h.today .wd{color:#000F4C}' + V + ' .bo-day-h.today .num{background:#000F4C;color:#fff}'
+  + V + ' .bo-day-h.sel .wd{color:#0E7C9A}' + V + ' .bo-day-h.sel .num{background:#00BCDF;color:#000F4C;box-shadow:0 0 0 3px #D9F4FA}'
+  + V + ' .bo-day-h.alert .wd{color:#A8362B}' + V + ' .bo-day-h.alert .num{background:#FBE0DD;color:#A8362B}'
+  + V + ' .bop2-cell-pier{justify-content:flex-start;background:#E3F1F6;color:#0E7C9A;border-left:4px solid #0E7C9A;border-radius:6px;padding:7px 12px;margin-top:8px;font-size:10.5px;font-weight:800;letter-spacing:.1em;min-height:0}'
+  + V + ' .bop2-cell-pier > span{background:transparent !important}'
+  + V + ' .bop2-cell-route{color:#000F4C}'
+  + V + ' .bop2-cell-day.sel{box-shadow:0 0 0 2px #000F4C}'
+  + V + ' .bop2-grid > div[style*="#E3C400"]{border-color:#00BCDF !important;box-shadow:0 0 0 3px rgba(0,188,223,.18) !important}'
+  + V + ' .bop2-grid > div[style*="rgba(214,178,0"]{border-color:rgba(0,15,76,.45) !important}'
+  /* แผงกองเรือ (ขวา) */
+  + V + ' [style*="linear-gradient(135deg,#0F6E56"]{background:#000F4C !important}'
+  + V + ' [style*="background:#FFD93D"]{background:#00BCDF !important;color:#000F4C !important;box-shadow:0 0 0 3px #D9F4FA !important}'
+  + V + ' [style*="background:#0F6E56;color:#fff;border-radius:50%"]{background:#000F4C !important}'
+  + V + ' [style*="background:#FF7560;color:#fff;border-radius:50%"]{background:#FBE0DD !important;color:#A8362B !important}'
+  + V + ' span[style*="width:3px;height:3px;background:#0F6E56"]{background:#00BCDF !important}'
+  + V + ' [style*="border-bottom:1px solid #E5EDE7"]{border-bottom:2px solid #000F4C !important;color:#6B7285 !important;font-weight:800 !important;letter-spacing:.1em !important}'
+  + V + ' [style*="color:#6B7785"]{color:#8A91A3 !important}'
+  /* สภาพทะเล · หัวการ์ดขาว ไม่ใช้บล็อกสีทึบ */
+  + V + ' .wx-hd{background:#fff;color:#000F4C;border-bottom:1px solid #E3E8EF}'
+  + V + ' .wx-hd i{color:#8A91A3;opacity:1}'
+  + V + ' .wx-hb{border-color:#DFE3E9;background:#fff;color:#000F4C}' + V + ' .wx-hb:hover{border-color:#000F4C}'
+  + V + ' .wx-rw{border-top-color:#EEF1F6}'
+  + V + ' .wx-ft{background:#F8FAFC;border-top-color:#EEF1F6;color:#8A91A3}'
+  + '</style>';
+}
+
 function renderOp(){
   bop2Init();
   const host = document.getElementById('bop2-host');
   if(!host) return;
-  host.innerHTML = bop2RenderShell();
+  host.innerHTML = bop2RenderShell() + bop2DeckCSS();   /* §bopDeck */
   if(_bop2.dnd && typeof bopDMount==='function') try{ bopDMount(host); }catch(e){ console.error('[bopDnd] render', e); }   /* §bopDnd */
   try{ if(typeof wxAfterRender==='function') wxAfterRender(bop2GetDates()); }catch(e){ console.warn('[wx] after render', e.message); }   /* §wx */
   try{ if(typeof chOwnOpMark==='function') chOwnOpMark(host); }catch(e){ console.warn('[chOwnOp]', e.message); }   /* §chOwnOp · 07-charter.js */
