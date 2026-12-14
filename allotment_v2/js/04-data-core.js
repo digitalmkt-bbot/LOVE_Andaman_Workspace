@@ -11277,6 +11277,45 @@ function bop2DeckCSS(){
   + H + ' .bopd-tray .n{background:#000F4C}' + H + ' .bopd-tray button{border-radius:999px;color:#000F4C;border-color:#DFE3E9}'
   + H + ' .bopd-tray button.pri{background:#000F4C;border-color:#000F4C;color:#fff}'
   ; })()
+  /* §bopDeck5 (2026-12-14) · owner หลังเห็นหน้าจริง 5 ข้อ */
+  /* 1 · หน้าต่างจัดเรือ: ไม่แสดงเรือไม่ว่าง (owner: "เรือไม่ว่าง ไม่ต้องขึ้น") · เตี้ยลง ปุ่มล่างไม่ถูกตัด */
+  + '#bop2-popover > div[style*="padding:7px 12px"]{display:none !important}'
+  + '#bop2-popover{max-height:min(520px,calc(100vh - 24px)) !important}'
+  + '#bop2-popover > div{padding:10px 14px !important}'
+  /* 2 · ตัวเลื่อนวันของกระดานลาก */
+  + V + ' #bopd-root .bopd-bar{gap:9px;margin:2px 0 12px}'
+  + V + ' #bopd-root .bopd-bar button{height:27px;min-width:27px;padding:0 8px;border:1px solid rgba(0,0,0,.13);border-radius:9px;color:#7d7a74;font-size:14px;line-height:1}'
+  + V + ' #bopd-root .bopd-bar button[onclick="bopDShift(0)"]{background:#000F4C;border-color:#000F4C;color:#fff;border-radius:999px;padding:0 14px;font-size:11.5px;font-weight:700}'
+  + V + ' #bopd-root .bopd-bar > b{font-size:15px;font-weight:800;color:#000F4C;letter-spacing:-.01em;padding:0 2px}'
+  + V + ' #bopd-root .bopd-bar .hint{font-size:10.5px;line-height:1.5}'
+  /* 3 · ป้ายท่าเรือแยกสีตามท่า (สีเดียวกับกระดานลาก) + คอลัมน์ชื่อเส้นทาง */
+  + V + ' .bop2-cell-pier[data-pier]{--pc:#185FA5;--ps:#E7F0F9;background:var(--ps);color:var(--pc);border-left:4px solid var(--pc);padding:6px 12px 6px 9px;gap:8px}'
+  + V + ' .bop2-cell-pier[data-pier=panwa]{--pc:#0F6E56;--ps:#E3F2EC}'
+  + V + ' .bop2-cell-pier[data-pier=ranong]{--pc:#BA7517;--ps:#F9EFDD}'
+  + V + ' .bop2-cell-pier[data-pier]:before{content:"TL";background:var(--pc);color:#fff;border-radius:6px;font-size:9.5px;font-weight:800;letter-spacing:.04em;padding:3px 7px}'
+  + V + ' .bop2-cell-pier[data-pier=panwa]:before{content:"VP"}'
+  + V + ' .bop2-cell-pier[data-pier=ranong]:before{content:"RN"}'
+  + V + ' .bop2-cell-pier[data-pier] > span{font-size:11.5px;letter-spacing:.08em}'
+  + V + ' .bop2-cell-route > div[style*="border-left:3px"]{border-left-width:4px !important;border-radius:3px !important;padding-left:10px !important}'
+  + V + ' .bop2-cell-route[style*="#0E7490"]{color:#0E7C9A !important;font-size:10.5px !important;letter-spacing:.02em}'
+  /* 4 · กระดานลาก: ช่องปิด = ลายทึบเทาชัด · ช่องที่มีเรือออก = พื้นฟ้าอ่อน ชิปขอบเข้ม · ช่องเปิดแต่ยังไม่มีเรือ = ขาว */
+  + V + ' #bopd-root .cl.cz{background:repeating-linear-gradient(45deg,#E4E8EE 0 5px,#F4F6F9 5px 10px);box-shadow:inset 0 0 0 1px #D8DEE7;border-radius:8px}'
+  + V + ' #bopd-root .rw:not(.oos) .cl:has(.ch){background:#E6F4F8;box-shadow:inset 0 0 0 1px #CBE6EE;margin:3px;border-radius:9px}'
+  + V + ' #bopd-root .ch{border-color:#B9C6D8;box-shadow:0 1px 2px rgba(0,15,76,.12)}'
+  + V + ' #bopd-root .ch .br{background:#DDE3EC}'
+  + V + ' #bopd-root .rw{border-top-color:#E3E8EF}'
+  /* 5 · ตรึงหัว: แถบบนของหน้า + แถวหัวตาราง (วัน) ทั้งตารางปกติและกระดานลาก */
+  + V + ' .bop2-top.rc-chrome{position:sticky;top:var(--rc-top,0px);z-index:40;background:#F6F8FB;padding:calc(var(--rc-pull,18px) + 2px) var(--rc-side,18px) 12px;margin:calc(var(--rc-pull,18px) * -1) calc(var(--rc-side,18px) * -1) 2px}'
+  + V + ' .bop2-top.rc-chrome::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:calc(var(--rc-top,0px) + 2px);background:#F6F8FB;pointer-events:none}'
+  + '@media (min-width:1001px){'
+  +   V + ' .bo-card > div[style="overflow-x:auto"]{overflow:visible !important}'
+  +   V + ' .bop2-grid > .bop2-cell-h,' + V + ' .bop2-grid > .bo-day-h{position:sticky;top:var(--rc-hd,96px);z-index:6;background:#F3F5F9;box-shadow:-3px 0 0 #fff,3px 0 0 #fff,0 -10px 0 #fff}'
+  + '}'
+  + '@media (min-width:1500px){'
+  +   V + ' #bopd-root .bopd-scroll{overflow:visible}'
+  +   V + ' #bopd-root .hd{top:var(--rc-hd,96px);z-index:6;box-shadow:0 -10px 0 #fff}'
+  + '}'
+  + '@media (max-width:1000px){' + V + ' .bop2-top.rc-chrome{position:static}}'
   + '</style>';
 }
 
@@ -11285,7 +11324,8 @@ function renderOp(){
   const host = document.getElementById('bop2-host');
   if(!host) return;
   host.innerHTML = bop2RenderShell() + bop2DeckCSS();   /* §bopDeck */
-  try{ const _v = document.getElementById('view-operation'); if(_v) _v.setAttribute('data-bopv', 'b'); }catch(e){}   /* §bopDeck2 · owner picked B (sheet) 2026-12-14 */
+  try{ const _v = document.getElementById('view-operation'); if(_v) _v.setAttribute('data-bopv', 'b'); }catch(e){}
+  try{ if(typeof rcSyncSticky==='function') rcSyncSticky(host); }catch(e){}   /* §bopDeck5 · pinned header */   /* §bopDeck2 · owner picked B (sheet) 2026-12-14 */
   if(_bop2.dnd && typeof bopDMount==='function') try{ bopDMount(host); }catch(e){ console.error('[bopDnd] render', e); }   /* §bopDnd */
   try{ if(typeof wxAfterRender==='function') wxAfterRender(bop2GetDates()); }catch(e){ console.warn('[wx] after render', e.message); }   /* §wx */
   try{ if(typeof chOwnOpMark==='function') chOwnOpMark(host); }catch(e){ console.warn('[chOwnOp]', e.message); }   /* §chOwnOp · 07-charter.js */
@@ -11477,7 +11517,7 @@ function bop2RenderShell(){
       }
     </style>
     <!-- §bopHdr · แถบบนตาม mockup · วันที่ซ้าย wordmark กลาง ชิปสรุปขวา -->
-    <div class="bop2-top">
+    <div class="bop2-top rc-chrome">
       <span class="bop2-dbar">
       <button class="bo-btn icon" onclick="bop2ShiftWeek(-7)" title="${isMonth?'เดือนก่อนหน้า':'สัปดาห์ก่อนหน้า'}">&lsaquo;</button>
       <span class="bop2-top-d">${(new Date(_selDate)).getDate()}</span>
@@ -11662,13 +11702,13 @@ function bop2RenderShell(){
           return `<div class="bo-day-h ${cls}" onclick="bop2SelectDate('${d}')" style="cursor:pointer" title="เลือกวันที่ ${d}"><div class="wd">${wkLbl}</div><div class="num">${dt.getDate()}</div></div>`;
         }).join('')}
         ${(() => { window._bop2FreeMemo = {}; return ''; })()}
-        ${tublamuRoutes.length ? `<div class="bop2-cell bop2-cell-pier" style="grid-column:1/-1"><span>TUB LAMU · ${tublamuRoutes.length} route${tublamuRoutes.length===1?'':'s'}</span></div>` : ''}
+        ${tublamuRoutes.length ? `<div class="bop2-cell bop2-cell-pier" data-pier="tublamu" style="grid-column:1/-1"><span>TUB LAMU · ${tublamuRoutes.length} route${tublamuRoutes.length===1?'':'s'}</span></div>` : ''}
         ${tublamuRoutes.map(r => (typeof wxRowFor==='function' ? wxRowFor(r, dates, tublamuRoutes) : '') + bop2RenderHeatmapRow(r, dates)).join('')}
         ${tublamuRoutes.length ? bop2RenderFreeRow('tublamu', dates) : ''}
-        ${panwaRoutes.length ? `<div class="bop2-cell bop2-cell-pier" style="grid-column:1/-1"><span>VISIT PANWA · ${panwaRoutes.length} route${panwaRoutes.length===1?'':'s'}</span></div>` : ''}
+        ${panwaRoutes.length ? `<div class="bop2-cell bop2-cell-pier" data-pier="panwa" style="grid-column:1/-1"><span>VISIT PANWA · ${panwaRoutes.length} route${panwaRoutes.length===1?'':'s'}</span></div>` : ''}
         ${panwaRoutes.map(r => (typeof wxRowFor==='function' ? wxRowFor(r, dates, panwaRoutes) : '') + bop2RenderHeatmapRow(r, dates)).join('')}
         ${panwaRoutes.length ? bop2RenderFreeRow('panwa', dates) : ''}
-        ${ranongRoutes.length ? `<div class="bop2-cell bop2-cell-pier" style="grid-column:1/-1"><span>RANONG · ${ranongRoutes.length} route${ranongRoutes.length===1?'':'s'}</span></div>` : ''}
+        ${ranongRoutes.length ? `<div class="bop2-cell bop2-cell-pier" data-pier="ranong" style="grid-column:1/-1"><span>RANONG · ${ranongRoutes.length} route${ranongRoutes.length===1?'':'s'}</span></div>` : ''}
         ${ranongRoutes.map(r => (typeof wxRowFor==='function' ? wxRowFor(r, dates, ranongRoutes) : '') + bop2RenderHeatmapRow(r, dates)).join('')}
         ${ranongRoutes.length ? bop2RenderFreeRow('ranong', dates) : ''}
         ${(() => {
