@@ -444,7 +444,8 @@ function bookingV2TransferVoucher(bk,mode){
   const when=bk.confirmedAt||bk.bookingDate||bk.createdAt||'',whenT=fmtTime(when);
   let paxAll=0;trips.forEach(t=>{const n=PT(t.pax,'ad')+PT(t.pax,'chd')+PT(t.pax,'inf')+PT(t.pax,'foc');if(n>paxAll)paxAll=n;});
   const leadBits=[bk.leadPhone,bk.leadEmail,bk.leadNationality,paxAll?(paxAll+' guest'+(paxAll===1?'':'s')):''].filter(x=>s(x));
-  const DIR={from_airport:{t:'Arrival'},to_airport:{t:'Departure'}};
+  /* direction + service tags keep their own colours, same tones as the form chips (§trChipColor) · owner 2026-12-15 */
+  const DIR={from_airport:{t:'\u2708 Arrival \u00b7 Airport \u2192 Hotel',bg:'#E0F2FE',fg:'#075985'},to_airport:{t:'Departure \u00b7 Hotel \u2192 Airport \u2708',bg:'#EDE9FE',fg:'#5B21B6'}};
   const dirOf=t=>{let d='';try{d=bookingV2TransferDirection(t);}catch(_){}
     if(d)return d;const tr=t.transfer||{},ap=/airport|\bHKT\b/i;
     if(ap.test(s(tr.pickup))&&!ap.test(s(tr.dropoff)))return 'from_airport';
@@ -481,8 +482,8 @@ function bookingV2TransferVoucher(bk,mode){
       +'<div style="font-size:11.5px;font-weight:800;letter-spacing:.1em;color:'+MUT+'">JOURNEY '+(i+1)+'</div>'
       +'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:2px">'
         +'<span style="font-size:23px;font-weight:800;line-height:1.2;letter-spacing:-.01em">'+esc((r&&r.name)||t.routeId||'Transfer')+'</span>'
-        +(dir?tag(dir.t,BOX,SUB):'')
-        +(svc?tag(svc.charAt(0).toUpperCase()+svc.slice(1),BOX,SUB):'')+'</div>'
+        +(dir?tag(dir.t,dir.bg,dir.fg):'')
+        +(svc?tag(svc.charAt(0).toUpperCase()+svc.slice(1),svc==='shared'?'#CCFBF1':'#E0E7FF',svc==='shared'?'#134E4A':'#1E1B4B'):'')+'</div>'
       +'<div style="display:grid;grid-template-columns:1fr 1.6fr;gap:12px;margin-top:10px;align-items:start">'
         +'<div><div style="'+LAB+'">Transfer date</div><div style="display:inline-block;margin-top:2px;padding:2px 9px;border-radius:6px;background:'+YEL+';'+MONO+'font-size:17px;font-weight:500;color:'+NAVY+'">'+esc(fmtDate(t.date)||'—')+'</div>'
           +(dow?('<div style="font-size:12px;color:'+MUT+'">'+dow+'</div>'):'')+'</div>'
@@ -527,7 +528,7 @@ function bookingV2TransferVoucher(bk,mode){
 
   return '<div class="bkvc2-doc" style="width:900px;box-sizing:border-box;background:#fff;color:'+NAVY+';font-family:\'DM Sans\',\'IBM Plex Sans Thai\',sans-serif;border-radius:14px;overflow:hidden;text-align:left;line-height:1.35">'
     +'<div style="display:flex;align-items:center;gap:14px;padding:16px 28px;background:'+ORD+';color:#fff;border-bottom:5px solid '+OR+'">'
-      +'<div><div style="font-size:21px;font-weight:800;letter-spacing:.1em;line-height:1.1">LOVE ANDAMAN</div><div style="font-size:12px;font-style:italic;color:#FFE4CC">Your experience, Our Passion</div></div>'
+      +'<div><div style="font-size:21px;font-weight:800;letter-spacing:.1em;line-height:1.1">LOVE ANDAMAN</div><div style="font-size:12px;font-style:italic;color:#fff">Your experience, Our Passion</div></div>'
       +'<div style="margin-left:auto;text-align:right"><div style="font-size:13px;font-weight:700;letter-spacing:.14em">TRANSFER CONFIRMATION</div>'
         +'<div style="margin-top:3px;display:inline-block;padding:2px 10px;border-radius:10px;background:#fff;color:'+ORD+';font-size:11px;font-weight:700;letter-spacing:.1em">'+(guest?'GUEST COPY':'AGENT COPY')+'</div></div></div>'
     +'<div style="display:grid;grid-template-columns:'+(vref?'1.25fr 1fr 1fr':'1.25fr 1fr')+';border-bottom:1px solid '+LINE+'">'
