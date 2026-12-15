@@ -424,7 +424,7 @@ async function bookingV2TransferReload(){
 function bookingV2TransferVoucher(bk,mode){
   const esc=bookingV2TransferEsc,s=v=>String(v==null?'':v).trim();
   const guest=mode==='guest';
-  const NAVY='#0B1E5B',OR='#EA580C',ORD='#C2410C',CY='#00B4E0',BOX='#EEF2F8',MUT='#6B7693',SUB='#3E4A6B',LINE='#DCE3EC',YEL='#FFE45C';
+  const NAVY='#0B1E5B',OR='#EA580C',ORD='#D66034',CY='#00B4E0',BOX='#EEF2F8',MUT='#6B7693',SUB='#3E4A6B',LINE='#DCE3EC',YEL='#FFE45C';
   const MONO="font-family:'DM Mono',monospace;";
   const LAB='font-size:10.5px;font-weight:700;letter-spacing:.09em;color:'+MUT+';text-transform:uppercase;';
   const money=n=>'฿'+Math.round(+n||0).toLocaleString('en-US');
@@ -527,10 +527,10 @@ function bookingV2TransferVoucher(bk,mode){
   }
 
   return '<div class="bkvc2-doc" style="width:900px;box-sizing:border-box;background:#fff;color:'+NAVY+';font-family:\'DM Sans\',\'IBM Plex Sans Thai\',sans-serif;border-radius:14px;overflow:hidden;text-align:left;line-height:1.35">'
-    +'<div style="display:flex;align-items:center;gap:14px;padding:16px 28px;background:'+ORD+';color:#fff;border-bottom:5px solid '+OR+'">'
-      +'<div><div style="font-size:21px;font-weight:800;letter-spacing:.1em;line-height:1.1">LOVE ANDAMAN</div><div style="font-size:12px;font-style:italic;color:#fff">Your experience, Our Passion</div></div>'
+    +'<div style="display:flex;align-items:center;gap:14px;padding:16px 28px;background:'+ORD+';color:#fff;border-bottom:5px solid '+YEL+'">'
+      +'<div><div style="font-size:21px;font-weight:800;letter-spacing:.1em;line-height:1.1">LOVE ANDAMAN</div><div style="font-size:12px;font-style:italic;font-weight:600;color:#fff">Your experience, Our Passion</div></div>'
       +'<div style="margin-left:auto;text-align:right"><div style="font-size:13px;font-weight:700;letter-spacing:.14em">TRANSFER CONFIRMATION</div>'
-        +'<div style="margin-top:3px;display:inline-block;padding:2px 10px;border-radius:10px;background:#fff;color:'+ORD+';font-size:11px;font-weight:700;letter-spacing:.1em">'+(guest?'GUEST COPY':'AGENT COPY')+'</div></div></div>'
+        +'<div style="margin-top:3px;display:inline-block;padding:2px 10px;border-radius:10px;background:'+YEL+';color:'+NAVY+';font-size:11px;font-weight:800;letter-spacing:.1em">'+(guest?'GUEST COPY':'AGENT COPY')+'</div></div></div>'
     +'<div style="display:grid;grid-template-columns:'+(vref?'1.25fr 1fr 1fr':'1.25fr 1fr')+';border-bottom:1px solid '+LINE+'">'
       +'<div style="padding:14px 28px;min-width:0"><div style="'+LAB+'">'+(vref?'Agent voucher no.':'Love Andaman booking no.')+'</div><div style="margin-top:2px;'+MONO+'font-size:25px;font-weight:500;color:#C8102E;overflow-wrap:anywhere;line-height:1.15">'+esc(vref||code||'—')+'</div></div>'
       +(!vref?'':('<div style="padding:14px 18px;border-left:1px solid '+LINE+';min-width:0"><div style="'+LAB+'">Love Andaman booking no.</div><div style="margin-top:5px;'+MONO+'font-size:18px;font-weight:500;overflow-wrap:anywhere">'+esc(code||'—')+'</div></div>'))
