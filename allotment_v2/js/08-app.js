@@ -6367,9 +6367,11 @@ function _rcRowData(r){ var bk=r.bk,t=r.t; var route=(typeof ROUTES!=='undefined
   var _d=(t&&t.date)||bk.travelDate||'', _O=(typeof bkOpsRead==='function')?bkOpsRead(bk,_d):(bk.ops||{});
   var _vid=_O.vanId||'', _rvid=_O.vanReturnId||'', van={ self:!!bk.pickupSelf, id:_vid, name:'', plate:'', retPlate:'', retName:'' };
   if(_vid){ var _vh=(typeof vehGet==='function'?vehGet(_vid):null)||{}, _vi=(typeof vanJobsDriverInfo==='function')?vanJobsDriverInfo(_vid,_d):{};
-    van.name=_vh.name||_vid; van.missing=!_vh.id; van.plate=(_vi.plate||_vh.plate||''); if(van.plate==='-') van.plate=''; }
+    van.name=_vh.name||_vid; van.missing=!_vh.id; van.plate=(_vi.plate||_vh.plate||''); if(van.plate==='-') van.plate='';
+    van.drv=String(_vi.driver||'').trim(); van.tel=String(_vi.phone||'').trim(); }   /* §rcDrv · คนขับ + เบอร์ของวันนั้น (ตัวเดียวกับใบงานรถ) */
   if(_rvid && _rvid!==_vid){ var _rh=(typeof vehGet==='function'?vehGet(_rvid):null)||{}, _ri=(typeof vanJobsDriverInfo==='function')?vanJobsDriverInfo(_rvid,_d):{};
-    van.retName=_rh.name||_rvid; van.retPlate=(_ri.plate||_rh.plate||''); if(van.retPlate==='-') van.retPlate=''; }
+    van.retName=_rh.name||_rvid; van.retPlate=(_ri.plate||_rh.plate||''); if(van.retPlate==='-') van.retPlate='';
+    van.retDrv=String(_ri.driver||'').trim(); van.retTel=String(_ri.phone||'').trim(); }
   return { bk:bk, ag:ag, prog:(route&&route.name)||r.routeId, progCol:(route&&route.color)||'', agentName:agentName, key:_rcAgentKey(bk), addon:addon.join(' · '), payLabel:payLabel, van:van,
     voucher:bk.voucherRef||bk.code||bk.id||'—', lead:bk.leadPax||bk.customerName||'—', phone:bk.leadPhone||'', pax:pax, ad:_pxt('ad'), chd:_pxt('chd'), inf:_pxt('inf'), foc:_pxt('foc'),
     time:(bk.ops&&bk.ops.pickupTimeFinal)||(t&&t.pickupTime)||bk.pickupTime||'—', hotel:bk.hotelName||bk.pickup||'', room:bk.roomNumber||'',
@@ -6398,9 +6400,9 @@ function _rcAlt(bk, date){
       var sp=SP.filter(function(x){ return x && !x.main && (x.pickAreaId||'')===(a.areaId||'') && String(x.pickHotel||'').trim()===place; })[0];
       var tm=(sp&&typeof bkSplitPickTime==='function')?bkSplitPickTime(sp):'', who=String(a.who||'').trim();
       /* §rcAlt2 · คืนเป็นก้อนข้อมูล · หน้าจอและใบ Sheet วาดเป็นแถวย่อยใต้ใบ (ชื่อ · จำนวนคน · เวลา · โรงแรม · ย่าน · ทะเบียนรถของจุดนั้น) */
-      var plate='';
-      try{ if(sp && sp.vanId){ var _vi=(typeof vanJobsDriverInfo==='function')?vanJobsDriverInfo(sp.vanId,date):{}, _vh=(typeof vehGet==='function'?vehGet(sp.vanId):null)||{}; plate=(_vi.plate||_vh.plate||''); if(plate==='-') plate=''; } }catch(_){}
-      out.push({ who:who, n:n, place:(place||an), area:an, tm:tm, plate:plate,
+      var plate='', drv='', tel='';
+      try{ if(sp && sp.vanId){ var _vi=(typeof vanJobsDriverInfo==='function')?vanJobsDriverInfo(sp.vanId,date):{}, _vh=(typeof vehGet==='function'?vehGet(sp.vanId):null)||{}; plate=(_vi.plate||_vh.plate||''); if(plate==='-') plate=''; drv=String(_vi.driver||'').trim(); tel=String(_vi.phone||'').trim(); } }catch(_){}
+      out.push({ who:who, n:n, place:(place||an), area:an, tm:tm, plate:plate, drv:drv, tel:tel,
         txt:(who?(who+': '):'')+n+' pax \u00b7 '+(place||an)+((place&&an&&an!==place)?(' ('+an+')'):'')+(tm?(' \u00b7 '+tm):'') });
     });
     return out;
@@ -6519,6 +6521,9 @@ function rcSheet(key){   // printable per-agent re-confirmation sheet
   var dObj=new Date(date+'T00:00:00'), dLabel=dObj.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
   var refCode='RC-'+date.replace(/-/g,'').slice(2)+'-'+(((ag&&ag.code)||agName.replace(/[^A-Za-z]/g,'').slice(0,4).toUpperCase())||'B2C');
   var body='', mbody='';   /* §rcMob · mbody = the same rows laid out for a phone */
+  /* §rcDrv (2026-12-15) · owner: "ขอเวอร์ชั่นที่สามารถโชว์ คนขับ เบอร์โทรได้ด้วย" · "ใช้ดีไซน์เดิม ไม่ต้องปรับ แต่ขอ Driver&phone ไว้"
+     ปุ่ม Driver & phone บนแถบเครื่องมือ · เปิด = ใต้ทะเบียนขึ้นชื่อคนขับ + เบอร์ (vanJobsDriverInfo ตัวเดียวกับใบงานรถ) · จำค่าไว้ใน la_rc_drv · ไม่มีรถในใบเลย = ไม่มีปุ่ม */
+  var hasVan=rows.some(function(r){ return r.d.van&&r.d.van.id; });
   /* §rcMob · วันที่บรรทัดเดียว "FRIDAY 16 Oct 2026" บนสีเอเย่นต์ ไม่มีกล่องขาว */
   var dWk=dObj.toLocaleDateString('en-GB',{weekday:'long'}), dDt=dObj.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
   var _gn=new Date(), _p2=function(n){ return (n<10?'0':'')+n; };
@@ -6538,6 +6543,7 @@ function rcSheet(key){   // printable per-agent re-confirmation sheet
         +'<td class="ctr mono">'+esc(d.room||'—')+'</td>'
         +'<td>'+esc(d.zone)+'</td>'
         +'<td class="nowrap">'+_rcVanSheet(d.van, esc)+'</td>'   /* §rcPlate */
+        +'<td class="drc">'+_rcDrvTd(d.van, esc)+'</td>'   /* §rcDrv */
         +'<td>'+(d.addon?'<span class="ao">'+esc(d.addon)+'</span>':'<span class="mut">—</span>')+'</td>'
         +'<td>'+(d.special?esc(d.special):'<span class="mut">—</span>')+'</td>'
         +'<td>'+(d.cot?'<span class="cot">'+esc(d.cot)+'</span>':'<span class="mut">—</span>')+'</td>'
@@ -6550,13 +6556,14 @@ function rcSheet(key){   // printable per-agent re-confirmation sheet
           +'<td>'+esc(a.place||'—')+'</td><td></td>'
           +'<td>'+esc(a.area||'')+'</td>'
           +'<td class="nowrap">'+(a.plate?('<b class="mono">'+esc(a.plate)+'</b>'):'<span class="mut">—</span>')+'</td>'
+          +'<td class="drc">'+(a.plate?_rcDrvCell(a.drv,a.tel,'',esc):'')+'</td>'
           +'<td></td><td></td><td></td></tr>'; }).join(''));
     }).join('');
     /* §rcColor · สีของเส้นทางนี้จริง ๆ ไม่ใช่เขียวฟิกซ์เหมือนกันทุกแถบ */
     var _T=_rcSecTint(route&&route.color);
     body+='<div class="sec" style="background:'+_T.bg+';color:'+_T.ink+';border-left-color:'+_T.bar+'">'
       +esc(nm)+' <span class="secpax" style="color:'+_T.dim+'">&middot; '+grp.length+' bookings &middot; '+tpax+' pax</span></div>'
-      +'<table class="gt"><thead><tr><th class="num">#</th><th>Booking #</th><th>Customer</th><th>Phone</th><th class="ctr">AD</th><th class="ctr">CHD</th><th class="ctr">INF</th><th class="ctr">FOC</th><th>Pick-up</th><th>Hotel</th><th class="ctr">Room</th><th>Zone</th><th>Plate</th><th>Add-on</th><th>Special request</th><th>Payment</th></tr></thead><tbody>'+rws+'</tbody></table>';
+      +'<table class="gt"><thead><tr><th class="num">#</th><th>Booking #</th><th>Customer</th><th>Phone</th><th class="ctr">AD</th><th class="ctr">CHD</th><th class="ctr">INF</th><th class="ctr">FOC</th><th>Pick-up</th><th>Hotel</th><th class="ctr">Room</th><th>Zone</th><th>Plate</th><th class="drc">Driver</th><th>Add-on</th><th>Special request</th><th>Payment</th></tr></thead><tbody>'+rws+'</tbody></table>';
     /* §rcMob (2026-10-17) · owner: "ขอมีแบบ 2 version Desktop กับ Mobile" · "เรียงข้อมูลให้เหมือน Version Desktop" · "จำนวนก็ต่อชื่อ ลค ไปเลย"
        ลำดับเดียวกับคอลัมน์ Desktop: # · Booking # · Customer (+คน) · Phone → Pick-up · Hotel → Room · Zone → Plate · Add-on → Special request · Payment
        ช่องว่างขึ้น — เหมือน Desktop · คนประเภทที่เป็น 0 ไม่ต่อท้ายชื่อ */
@@ -6577,6 +6584,7 @@ function rcSheet(key){   // printable per-agent re-confirmation sheet
             +cell('Add-on',d.addon?'<span class="ao">'+esc(d.addon)+'</span>':M)
             +cell('Special request',d.special?esc(d.special):M,'',1)
             +cell('Payment',d.cot?'<span class="cot">'+esc(d.cot)+'</span>':M)
+            +_rcDrvBox(d.van, esc)   /* §rcDrv · owner 18:29 "แบบ Mobile ทำเป็น Note ใหม่ด้านล่างเลย" → แถบคนขับอยู่ล่างสุดของรายการ */
           +'</dl></div>';
       }).join('');
   });
@@ -6592,6 +6600,13 @@ function rcSheet(key){   // printable per-agent re-confirmation sheet
     +'.dl1 b{font-size:23px;font-weight:800;letter-spacing:-.01em}'
     +'.meta .rf{font-size:11.5px;opacity:.85;margin-top:7px}'
     +'.wm{font-size:10px;color:#B4B2A9;margin-top:5px}'
+    /* §rcDrv · คนขับ/เบอร์ ซ่อนจนกว่าจะเปิดปุ่ม */
+    +'.drc,.drw{display:none}body.drv .gt .drc{display:table-cell}body.drv .mk dl .drw{display:block}'
+    +'.gt th.drc{background:#DCEAFB;color:#143F73}.gt td.drc{background:#F3F8FE;color:#143F73;white-space:nowrap}.gt td.drc b{display:block;font-size:12px}.gt td.drc .dp{display:block;font-family:\'DM Mono\',monospace;font-size:11.5px}.gt td.drc .rt{display:block;font-size:10px;color:#5B8FD0;margin-top:4px}'
+    +'.drw .bx{background:#E3EEFB;color:#143F73;border-left:4px solid #1683C7;border-radius:8px;padding:7px 11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+    +'.drw .lb{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5B8FD0}.drw .ln{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin-top:2px}.drw .ln+.lb{margin-top:6px}'
+    +'.mk .drw b{font-size:14px;font-weight:700;flex:none}.drw .dp{font-family:\'DM Mono\',monospace;font-size:13px;font-weight:600}.drw .pl{font-size:11px;color:#5B8FD0}'
+    +'.bar .tg.on{background:#2C2C2A;color:#fff;border-color:#2C2C2A}'
     /* §rcMob · ใบมือถือ 390px · ชุดเดียวกับ Desktop */
     +'.pgm{display:none;width:390px;margin:14px auto 24px;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.08)}'
     +'body.vm .pg{display:none}body.vm .pgm{display:block}body.vm .bar{max-width:390px}'
@@ -6642,6 +6657,7 @@ function rcSheet(key){   // printable per-agent re-confirmation sheet
     +'@media print{body{background:#fff}.bar{display:none}.pg,.pgm{box-shadow:none;margin:0 auto;border-radius:0}.pg{max-width:100%}@page{size:A4 landscape;margin:9mm}}'
     +'</style></head><body>'
     +'<div class="bar"><span class="seg"><button id="bD" onclick="vw(\'d\')">Desktop</button><button id="bM" onclick="vw(\'m\')">Mobile</button></span>'
+      +(hasVan?'<button class="tg" id="bV" onclick="drv()" title="Show the driver name and phone under each plate">Driver &amp; phone</button>':'')
       +'<span class="tst" id="tst"></span><span class="sp"></span>'
       +'<button class="cp" onclick="cpy()" title="Copy the sheet as a sharp image (3x) to paste into LINE / WhatsApp / email">Copy image</button>'
       +'<button onclick="png()">Save PNG</button>'
@@ -6696,7 +6712,8 @@ function rcSheet(key){   // printable per-agent re-confirmation sheet
     +'<script>'
     +'var FN='+JSON.stringify(refCode)+';'
     +'function vw(m){document.body.classList.toggle("vm",m==="m");document.getElementById("bD").classList.toggle("on",m!=="m");document.getElementById("bM").classList.toggle("on",m==="m");try{localStorage.setItem("la_rc_view",m);}catch(_){}}'
-    +'(function(){var m="d";try{m=localStorage.getItem("la_rc_view")==="m"?"m":"d";}catch(_){}vw(m);})();'
+    +'function drv(on){var b=document.getElementById("bV");if(!b)return;if(on==null)on=!document.body.classList.contains("drv");document.body.classList.toggle("drv",!!on);b.classList.toggle("on",!!on);try{localStorage.setItem("la_rc_drv",on?"1":"0");}catch(_){}}'
+    +'(function(){var m="d",d=false;try{m=localStorage.getItem("la_rc_view")==="m"?"m":"d";d=localStorage.getItem("la_rc_drv")==="1";}catch(_){}vw(m);drv(d);})();'
     +'function cur(){return document.getElementById(document.body.classList.contains("vm")?"sheet-m":"sheet-d");}'
     +'function tst(t){var x=document.getElementById("tst");x.textContent=t||"";x.style.display=t?"inline-flex":"none";}'
     +'function h2c(){return new Promise(function(ok,bad){if(window.html2canvas)return ok();var s=document.createElement("script");'
@@ -6705,7 +6722,7 @@ function rcSheet(key){   // printable per-agent re-confirmation sheet
     +'function blob(){var e=cur();return h2c().then(function(){return (document.fonts&&document.fonts.ready)?document.fonts.ready:null;})'
       +'.then(function(){return html2canvas(e,{scale:3,backgroundColor:"#ffffff",logging:false,useCORS:true});})'
       +'.then(function(c){SZ=c.width+" x "+c.height+" px";return new Promise(function(ok,bad){c.toBlob(function(b){b?ok(b):bad(new Error("empty"));},"image/png");});});}'
-    +'function dl(b){var u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=FN+(document.body.classList.contains("vm")?"-mobile":"")+".png";'
+    +'function dl(b){var u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=FN+(document.body.classList.contains("vm")?"-mobile":"")+(document.body.classList.contains("drv")?"-driver":"")+".png";'
       +'document.body.appendChild(a);a.click();a.remove();setTimeout(function(){try{URL.revokeObjectURL(u);}catch(_){}},5000);}'
     +'function fail(){tst("");alert("Could not make the image. Please use Print / Save PDF.");}'
     +'function cpy(){tst("Making image...");var p=blob();'
@@ -6733,6 +6750,21 @@ function _rcVanSheet(v, esc){
   var h='<span class="plate">'+esc(v.plate||'—')+'</span>';   /* §rcPlateOnly · ทะเบียนอย่างเดียว */
   if(v.retName) h+='<span class="vn">Return: '+esc(v.retPlate||v.retName)+'</span>';
   return h;
+}
+/* §rcDrv · คนขับ + เบอร์ · ใบ Desktop = คอลัมน์ Driver ของตัวเอง · ใบมือถือ = แถบสีฟ้าเต็มความกว้างล่างสุดของรายการ (ต่อจาก Payment)
+   owner 18:25 ดูแบบซ่อนใต้ทะเบียนแล้วถาม "คุณคิดว่าจะหาเจอไหม" → แยกออกมาให้เห็นทันที · โชว์เมื่อเปิดปุ่ม Driver & phone */
+function _rcDrvCell(n, t, rt, esc){
+  return (rt?'<span class="rt">'+rt+'</span>':'')+(n?'<b>'+esc(n)+'</b>':'<span class="mut">&mdash;</span>')+(t?'<span class="dp">&#9742; '+esc(t)+'</span>':'');
+}
+function _rcDrvTd(v, esc){
+  if(!v || !v.id) return '<span class="mut">&mdash;</span>';
+  return _rcDrvCell(v.drv, v.tel, '', esc)+(v.retName?_rcDrvCell(v.retDrv, v.retTel, 'Return van', esc):'');
+}
+function _rcDrvBox(v, esc){
+  if(!v || !v.id) return '';
+  var ln=function(lb,n,t,pl){ return '<div class="lb">'+lb+'</div><div class="ln"><b>'+(n?esc(n):'<span class="mut">&mdash;</span>')+'</b>'
+    +(t?'<span class="dp">&#9742; '+esc(t)+'</span>':'')+(pl?'<span class="pl">Van '+esc(pl)+'</span>':'')+'</div>'; };
+  return '<div class="w drw"><div class="bx">'+ln('Driver',v.drv,v.tel,v.plate)+(v.retName?ln('Return van driver',v.retDrv,v.retTel,v.retPlate||v.retName):'')+'</div></div>';
 }
 function _rcAgentColorOf(bk){ return (bk&&bk.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(bk.agentId):'#EDEBE4'; }
 function _rcInkOf(hex, hasAg){ if(!hasAg) return '#5F5E5A'; return (typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(hex):'#fff'; }
