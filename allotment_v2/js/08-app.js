@@ -1754,6 +1754,8 @@ function psuDate(d){
   return Number(m[3]) + ' ' + mo + ' ' + m[1];
 }
 function psuPierName(p){ return p==='tublamu'?'Tub Lamu':p==='panwa'?'Visit Panwa':p==='ranong'?'Ranong':(p||'ไม่ระบุท่า'); }
+/* §psuPierOrd (owner 2026-12-15: "เอาทับละมุ วิสิฐ ระนอง เรียงแบบนี้") · ลำดับท่าทุกที่ในหน้านี้ · ไม่ระบุท่าไว้ท้ายสุด */
+function psuPierOrd(a, b){ const O = ['tublamu','panwa','ranong']; const i = p => { const k = O.indexOf(p); return k < 0 ? (p ? 50 : 99) : k; }; return (i(a) - i(b)) || String(a||'').localeCompare(String(b||'')); }
 function psuPierCI(p){ return ({ tublamu:{bg:'#00BCDF',ink:'#000F4C'}, panwa:{bg:'#000F4C',ink:'#fff'}, ranong:{bg:'#006595',ink:'#fff'} })[p] || {bg:'#9AA3B8',ink:'#fff'}; }
 /* พื้นที่รับที่ "เกี่ยวกับโปรแกรมนี้จริง" · ตามท่าที่เรือออก (ระนองไม่รับที่ภูเก็ต) + โซนที่เคยกรอกไว้แล้วต้องไม่หาย */
 function psuRouteAreas(r, profTimes){
@@ -2593,7 +2595,7 @@ function psuMatRoutes(){
   const isOpen = r => psuRouteSeason(r).st !== 'closed';
   const q = _psuMatrixSearch.toLowerCase();
   const filtered = allRoutes.filter(r => {
-    if(_psuMatrixPier !== 'all' && r.pier !== _psuMatrixPier) return false;
+    if(_psuMatrixPier !== 'all' && (r.pier||'') !== _psuMatrixPier) return false;
     if(_psuMatrixHideClosed && !isOpen(r)) return false;
     if(q && !((r.name||'').toLowerCase().includes(q) || (r.id||'').toLowerCase().includes(q))) return false;
     return true;
@@ -2617,7 +2619,7 @@ function psuRenderMatrixTab(){
   const today = new Date().toISOString().slice(0,10);
   const R = psuMatRoutes();
   const pierCounts = {};
-  R.all.forEach(r => { pierCounts[r.pier] = (pierCounts[r.pier]||0) + 1; });
+  R.all.forEach(r => { const k = r.pier || ''; pierCounts[k] = (pierCounts[k]||0) + 1; });
   const profs = (SB_PICKUP_TIME_PROFILES||[]);
   const isActiveNow = currentProf.from && currentProf.to && currentProf.from <= today && today <= currentProf.to;
   const profPick = profs.length > 1
@@ -2633,7 +2635,7 @@ function psuRenderMatrixTab(){
       ${isActiveNow ? '' : `<span class="psu-chip y" title="ตารางนี้ไม่ได้ครอบคลุมวันนี้ · แก้ได้ แต่ยังไม่มีผลกับ booking ของวันนี้">ไม่ใช่ตารางของวันนี้</span>`}
       <span class="psu-dv"></span>
       <button class="psu-zone-pill ${_psuMatrixPier==='all'?'on':''}" onclick="psuSetMatrixPier('all')">ทุกท่า <b>${R.all.length}</b></button>
-      ${Object.keys(pierCounts).sort().map(p => `<button class="psu-zone-pill ${_psuMatrixPier===p?'on':''}" onclick="psuSetMatrixPier('${p}')">${psuPierName(p)} <b>${pierCounts[p]}</b></button>`).join('')}
+      ${Object.keys(pierCounts).sort(psuPierOrd).map(p => `<button class="psu-zone-pill ${_psuMatrixPier===p?'on':''}" onclick="psuSetMatrixPier('${p}')">${psuPierName(p)} <b>${pierCounts[p]}</b></button>`).join('')}
       <label class="psu-chk"><input type="checkbox" ${_psuMatrixHideClosed?'checked':''} onchange="psuToggleHideClosed()">ซ่อนโปรแกรมปิดฤดู${R.closedCount ? ` <b style="color:#A8362B">${R.closedCount}</b>` : ''}</label>
       <span class="psu-sp"></span>
       <input class="psu-search" type="text" placeholder="ค้นหาโปรแกรม" value="${psuEsc(_psuMatrixSearch)}" oninput="psuSetMatrixSearch(this.value)">
@@ -2649,7 +2651,7 @@ function psuRenderMatrixOne(currentProf, R){
   const profTimes = currentProf.times || (currentProf.times = {});
   const routes = R.filtered;
   if(!routes.length) return `<div class="psu-card psu-empty">ไม่พบโปรแกรมตามตัวกรอง</div>`;
-  const firstShown = routes.slice().sort((a,b) => String(a.pier||'').localeCompare(String(b.pier||'')))[0];   // ตัวบนสุดของรายการซ้าย
+  const firstShown = routes.slice().sort((a,b) => psuPierOrd(a.pier||'', b.pier||''))[0];   // ตัวบนสุดของรายการซ้าย
   if(!routes.some(r => r.id === _psuOneRoute)) _psuOneRoute = firstShown.id;
   const cur = routes.find(r => r.id === _psuOneRoute);
   const covOf = r => {
@@ -2660,7 +2662,7 @@ function psuRenderMatrixOne(currentProf, R){
   // ── ซ้าย · รายชื่อโปรแกรมแยกท่า ──
   const byPier = {};
   routes.forEach(r => { (byPier[r.pier||''] = byPier[r.pier||''] || []).push(r); });
-  const side = Object.keys(byPier).sort().map(p => {
+  const side = Object.keys(byPier).sort(psuPierOrd).map(p => {
     const ci = psuPierCI(p);
     return `<div class="psu-ph" style="background:${ci.bg};color:${ci.ink}">${psuPierName(p)}<i>${byPier[p].length}</i></div>`
       + byPier[p].map(r => {
@@ -2822,13 +2824,13 @@ function psuRenderMatrixAll(){
   const pierBg    = p => psuPierCI(p).bg;
   const pierCounts = {};
   allRoutes.forEach(r => { pierCounts[r.pier] = (pierCounts[r.pier]||0) + 1; });
-  const piersPresent = Object.keys(pierCounts).sort();
+  const piersPresent = Object.keys(pierCounts).sort(psuPierOrd);
   // Open-today helper (use existing isRouteActiveToday)
   const isOpen = r => psuRouteSeason(r).st !== 'closed';   /* §psuSoon */
   // Filter chain
   const q = _psuMatrixSearch.toLowerCase();
   const filteredRoutes = allRoutes.filter(r => {
-    if(_psuMatrixPier !== 'all' && r.pier !== _psuMatrixPier) return false;
+    if(_psuMatrixPier !== 'all' && (r.pier||'') !== _psuMatrixPier) return false;
     if(_psuMatrixHideClosed && !isOpen(r)) return false;
     if(q && !((r.name||'').toLowerCase().includes(q) || (r.id||'').toLowerCase().includes(q))) return false;
     return true;
@@ -2843,7 +2845,7 @@ function psuRenderMatrixAll(){
   const zoneBg = z => z==='PK'?'#EAF3FB':z==='KL'?'#FFF2E8':z==='RN'?'#F3EEFB':'#F0F0EC';   /* §rnZone */
   const zoneTxt = z => z==='PK'?'#185FA5':z==='KL'?'#A05A1A':z==='RN'?'#6A3FA0':'#5A5A52';
   const headers = tgs.map(tg => `<th style="background:${zoneBg(tg.zone)};color:${zoneTxt(tg.zone)}"><div class="psu-tg-head" style="color:${zoneTxt(tg.zone)}">${escapeHTML(tg.name)}<span class="psu-tg-head-sub" style="color:${zoneTxt(tg.zone)};opacity:.7">${escapeHTML(tg.region||tg.zone)}</span></div></th>`).join('');
-  const rows = filteredRoutes.map(r => {
+  const rows = filteredRoutes.slice().sort((x,y) => psuPierOrd(x.pier||'', y.pier||'')).map(r => {
     // Coverage: count filled cells for this route in current profile (per-area now)
     const filled = tgs.filter(tg => profTimes?.[r.id]?.[tg.id]).length;
     const covPct = tgs.length > 0 ? Math.round(filled/tgs.length*100) : 0;
