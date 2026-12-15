@@ -59,12 +59,14 @@ test('buildRequest: edit sends bookingId and rate, upgrade sends the sold route,
   assert.equal(r.body.trips[0].routeId, 'similan');
 });
 
-test('buildRequest: no request for B2C, empty trips, or a charter without a boat', () => {
+test('buildRequest: no request for B2C or empty trips; a charter without a boat is asked without one (§chNoBoat)', () => {
   const { ctx } = runtime({ respond: async () => QUOTE, draft: draft() });
   const B = ctx.laOpsQuote.buildRequest;
   assert.equal(B(draft({ id: 'b2c_9' }), {}), null);
   assert.equal(B(draft({ trips: [trip({ pax: {} })] }), {}), null);
-  assert.equal(B(draft({ trips: [trip({ bookingMode: 'charter' })] }), {}), null);
+  const nb = B(draft({ trips: [trip({ bookingMode: 'charter' })] }), {}).body.trips[0];
+  assert.equal(nb.bookingMode, 'charter');
+  assert.equal('charterBoatId' in nb, false);
   assert.equal(B(draft({ trips: [trip({ bookingMode: 'charter', charterBoatId: 'b1' })] }), {}).body.trips[0].charterBoatId, 'b1');
 });
 

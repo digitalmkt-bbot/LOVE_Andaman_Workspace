@@ -216,6 +216,8 @@
       if(t.charterPriceMode) o.charterPriceMode = t.charterPriceMode;
       if(t.charterPriceManual != null) o.charterPriceManual = Number(t.charterPriceManual) || 0;
       if(t.charterPriceNote != null) o.charterPriceNote = String(t.charterPriceNote);
+      var _nbp = (typeof bookingV2CharterNoBoatPrice === 'function') ? bookingV2CharterNoBoatPrice(t) : null;   // §chNoBoat · type's rate as the agreed price
+      if(_nbp){ o.charterPriceMode = _nbp.charterPriceMode; o.charterPriceManual = _nbp.charterPriceManual; o.charterPriceNote = _nbp.charterPriceNote; }
       return o;
     });
     b.passengers = (bk.passengers || []).filter(function(p){ return p && String(p.name || '').trim(); }).map(function(p){

@@ -56802,9 +56802,13 @@ function _bkV2TripSubtotalRun(trip){
 
   // ── Charter mode · per-boat pricing ──
   if(trip.bookingMode === 'charter'){
-    if(!trip.charterBoatId) return { total:0, isCharter:true, starterPrice:0, extras:0, extraRate:0 };
-    const boat = (typeof BOATS !== 'undefined') ? BOATS.find(b => b.id === trip.charterBoatId) : null;
-    const boatType = (boat?.type || '').toLowerCase();   // 'speedboat' / 'catamaran'
+    if(!trip.charterBoatId && !trip.charterBoatType){   /* §chNoBoat · no boat and no boat type yet: the agreed price, else ฿0 (as the server prices it) */
+      const _ag = Math.round(Number(trip.charterPriceManual) || 0);
+      if(trip.charterPriceMode === 'manual' && _ag > 0) return { total:_ag, isCharter:true, priceMode:'manual', noBoat:true, starterPrice:0, extras:0, extraRate:0 };
+      return { total:0, isCharter:true, noBoat:true, starterPrice:0, extras:0, extraRate:0 };
+    }
+    const boat = (trip.charterBoatId && typeof BOATS !== 'undefined') ? BOATS.find(b => b.id === trip.charterBoatId) : null;
+    const boatType = trip.charterBoatId ? (boat?.type || '').toLowerCase() : String(trip.charterBoatType||'').toLowerCase();   // 'speedboat' / 'catamaran' · §chNoBoat: the type picked before the boat
     const cr = rt.charterRates?.[trip.routeId]?.[boatType];
     /* §chManualNoRate (2026-10-04) · ราคาเหมาที่ตกลงกันเอง ต้องไม่หายเมื่อเรือไม่มีเรทเหมา
        เคสจริง BK-26091068 · สร้างใบเหมา ฿64,500 (FLEXIBLE) แล้วเปลี่ยนเรือเป็น LKC33 (Catamaran)
@@ -56833,6 +56837,7 @@ function _bkV2TripSubtotalRun(trip){
     return {
       total,
       isCharter: true,
+      noBoat: !trip.charterBoatId,
       priceMode: manual ? 'manual' : 'rate',
       rateTotal,                                  // what the rate card would charge
       manualDelta: manual ? (total - rateTotal) : 0,

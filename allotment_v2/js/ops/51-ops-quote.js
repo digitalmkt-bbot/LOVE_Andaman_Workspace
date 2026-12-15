@@ -77,10 +77,9 @@
       var t = d.trips[i];
       if(!t || !t.routeId || !t.date || paxCount(t.pax) === 0) continue;
       var charter = t.bookingMode === 'charter';
-      if(charter && !t.charterBoatId) return null;                    // server: charter needs a boat -> 400
       var o = { routeId: ctx.soldRoute ? ctx.soldRoute(t) : t.routeId, date: t.date, pax: paxClean(t.pax) };
       if(t.opsTripId) o.id = t.opsTripId;
-      if(charter){ o.bookingMode = 'charter'; o.charterBoatId = t.charterBoatId; }
+      if(charter){ o.bookingMode = 'charter'; if(t.charterBoatId) o.charterBoatId = t.charterBoatId; }   // §chNoBoat · no boat yet is fine
       var zone = O.vanZone ? O.vanZone(d, t, d.id || d.code) : t.zone;      // §opsVan (Q44) · a private van makes the seat No-Transfer
       if(zone) o.zone = zone;
       if(t.ovn){ o.ovn = t.ovn; if(t.ovn === 'return' && t.ovnReturnDate) o.ovnReturnDate = t.ovnReturnDate; }
@@ -89,6 +88,8 @@
       if(t.charterPriceMode) o.charterPriceMode = t.charterPriceMode;
       if(t.charterPriceManual != null && t.charterPriceManual !== '') o.charterPriceManual = Math.max(0, num(t.charterPriceManual));
       if(t.charterPriceNote != null && String(t.charterPriceNote).trim()) o.charterPriceNote = String(t.charterPriceNote);
+      var nbp = (charter && typeof bookingV2CharterNoBoatPrice === 'function') ? bookingV2CharterNoBoatPrice(t) : null;   // §chNoBoat
+      if(nbp){ o.charterPriceMode = nbp.charterPriceMode; o.charterPriceManual = nbp.charterPriceManual; }
       trips.push(o); map.push(i);
     }
     if(!trips.length) return null;

@@ -150,20 +150,24 @@ function bookingV2RenderTripsSection(){
       charterPickerHtml = `
         <div class="bkv2-nb-row" style="margin-top:8px">
           <div class="bkv2-nb-field" style="grid-column:1/-1">
-            <label class="bkv2-nb-label">Charter boat <em style="font-weight:500;color:#b4b2a9;font-style:normal">· pick from boats assigned in Boat Operation</em></label>
-            ${noBoats ? `<div style="padding:8px 11px;background:#FFF6E5;border:1px dashed #EAD9B0;color:#633806;font-size:11px;border-radius:var(--r-sm)">No boat assigned for this route+date yet · go to Boat Operation to assign first</div>` :
-              noAvailable ? `<div style="padding:8px 11px;background:#FDE7E7;border:1px solid #F5B7B7;color:#a32d2d;font-size:11px;border-radius:var(--r-sm)">All assigned boats are already chartered by other bookings · assign another boat in Boat Operation first</div>` :
+            <label class="bkv2-nb-label">Charter boat <em style="font-weight:500;color:#b4b2a9;font-style:normal">· optional · pick now or later on By trip</em></label>
+            ${noBoats ? `<div data-chnoboat="none" style="padding:8px 11px;background:#F4E8FB;border:1px dashed #D7B5F0;color:#6B289A;font-size:11px;border-radius:var(--r-sm)">No boat assigned for this route+date yet · <b>you can still save</b> and pick the boat later on By trip</div>` :
+              noAvailable ? `<div data-chnoboat="taken" style="padding:8px 11px;background:#F4E8FB;border:1px dashed #D7B5F0;color:#6B289A;font-size:11px;border-radius:var(--r-sm)">All assigned boats are already chartered by other bookings · <b>you can still save</b> and pick the boat later on By trip</div>` :
               `<select class="bkv2-nb-input" onchange="bookingV2SetTripCharterBoat(${idx}, this.value || null)">
-                <option value="">&mdash; pick a boat &mdash;</option>
+                <option value="">&mdash; no boat yet &middot; pick later on By trip &mdash;</option>
                 ${opts}
               </select>`}
+            ${(!t.charterBoatId && Object.keys(charterRatesByType).length) ? `<div data-chnoboat="types" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px">
+              <span style="font-size:11px;color:#6B289A;font-weight:600">No boat yet? Pick the boat type for its rate:</span>
+              ${Object.keys(charterRatesByType).map(ty => { const on = String(t.charterBoatType||'').toLowerCase()===ty; return `<button type="button" onclick="bookingV2SetTripCharterType(${idx}, '${escapeHTML(ty)}')" style="border:1px solid ${on?'#6B289A':'#D7B5F0'};background:${on?'#6B289A':'#fff'};color:${on?'#fff':'#6B289A'};border-radius:999px;padding:3px 11px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;text-transform:capitalize">${on?'&#10003; ':''}${escapeHTML(ty)}</button>`; }).join('')}
+            </div>` : ''}
           </div>
         </div>
       `;
     }
     // Charter price · Rate (auto) or Flexible (manual) · when charter mode + boat picked
     let charterBreakdownHtml = '';
-    if(isCharter && subtotal.isCharter && t.charterBoatId && !subtotal.error){
+    if(isCharter && subtotal.isCharter && (t.charterBoatId || t.charterBoatType) && !subtotal.error){   /* §chNoBoat · a boat type picked before the boat prices by its rate */
       const totPax = bookingV2PaxAllTot(t.pax);
       const manual = t.charterPriceMode === 'manual';
       const seg = `
@@ -187,11 +191,24 @@ function bookingV2RenderTripsSection(){
       `;
       charterBreakdownHtml = `
         <div style="margin-top:8px;padding:10px 12px;background:#F4E8FB;border:1px solid #D7B5F0;border-radius:12px;font-size:12.5px;color:#6B289A;line-height:1.5">
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px"><span style="font-weight:700;letter-spacing:.08em;font-size:10.5px">CHARTER PRICE</span><span style="margin-left:auto">${seg}</span></div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px"><span style="font-weight:700;letter-spacing:.08em;font-size:10.5px">CHARTER PRICE</span>${!t.charterBoatId?`<span data-chnoboat="typed" style="font-size:10.5px;font-weight:600">&middot; <span style="text-transform:capitalize">${escapeHTML(t.charterBoatType)}</span> rate &middot; boat picked later on By trip</span>`:''}<span style="margin-left:auto">${seg}</span></div>
           ${body}
         </div>
       `;
-    } else if(isCharter && t.charterBoatId && subtotal.error){
+    } else if(isCharter && !t.charterBoatId && !t.charterBoatType && t.routeId && t.date){
+      /* §chNoBoat (owner 2026-12-15 "เหมือนเมื่อก่อน สามารถจองได้ยังไม่ต้องเลือกเรือ") · ยังไม่เลือกเรือ = ไม่มีประเภทเรือให้คิดเรท
+         ใส่ราคาเหมาที่ตกลงกันตรงนี้ (FLEXIBLE) · ไม่ใส่ = ฿0 และตอนบันทึกจะถามก่อน */
+      const _agreed = t.charterPriceMode==='manual' ? (Number(t.charterPriceManual)||0) : 0;
+      charterBreakdownHtml = `<div data-chnoboat="price" style="margin-top:8px;padding:10px 12px;background:#F4E8FB;border:1px solid #D7B5F0;border-radius:12px;font-size:12.5px;color:#6B289A;line-height:1.5">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px"><span style="font-weight:700;letter-spacing:.08em;font-size:10.5px">CHARTER PRICE</span><span style="margin-left:auto;font-size:10.5px;font-weight:700;background:#fff;border:1px solid #D7B5F0;border-radius:5px;padding:2px 8px">NO BOAT YET</span></div>
+          <div style="display:flex;align-items:center;gap:7px;margin-top:6px;flex-wrap:wrap">
+            <span style="font-size:11px;font-weight:600">Agreed charter price ฿</span>
+            <input type="number" min="0" data-chnoboat-in="1" value="${_agreed||''}" onchange="bookingV2SetTripCharterManualForce(${idx}, this.value)" placeholder="0" style="width:120px;font-size:13px;font-weight:700;padding:5px 8px;text-align:right;font-family:Manrope,sans-serif;font-variant-numeric:tabular-nums;border:1px solid #D7B5F0;border-radius:5px">
+            <span style="font-size:10px;color:${_agreed?'#6B289A':'#A05A1A'}">${_agreed?'boat can be picked later on By trip':(Object.keys(rt.charterRates?.[t.routeId]||{}).length?'pick a boat type above for its rate, or enter the agreed price · otherwise it saves at ฿0':'enter the agreed price, or it saves at ฿0')}</span>
+          </div>
+          <input value="${escapeHTML(t.charterPriceNote||'')}" oninput="bookingV2SetTripCharterNote(${idx}, this.value)" placeholder="Reason / note · e.g. speedboat, boat to be confirmed" style="margin-top:6px;width:100%;box-sizing:border-box;font-size:11px;padding:5px 8px;border:1px solid #D7B5F0;border-radius:5px;color:#6B289A">
+        </div>`;
+    } else if(isCharter && (t.charterBoatId || t.charterBoatType) && subtotal.error){
       /* §chManualNoRate · เดิมมีแค่ป้ายแดง ไม่มีช่องให้กรอกราคา · ทางเดียวที่เหลือคือบันทึกยอด 0
          ให้กรอกราคาที่ตกลงกันได้ตรงนี้เลย · กรอกแล้วสลับเป็น FLEXIBLE ให้เอง */
       charterBreakdownHtml = `<div data-chnorate="ask" style="margin-top:6px;padding:8px 10px;background:#FDE7E7;color:#a32d2d;font-size:11px;border:1px solid #F5B7B7;border-radius:var(--r-sm);line-height:1.5">
