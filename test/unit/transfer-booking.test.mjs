@@ -104,5 +104,5 @@ test('journey passenger changes replace the total, not add a hidden Thai or unti
 test('voucher escapes guest facts and hides the agreed price from the guest copy',()=>{
   const c=load(),b={id:'B1',leadPax:'<script>bad()</script>',total:1800,trips:[]};
   assert.doesNotMatch(c.bookingV2TransferVoucher(b,'guest'),/<script>|Billing total|1800/);
-  assert.match(c.bookingV2TransferVoucher(b,'agent'),/Billing total.*1800/);
+  assert.match(c.bookingV2TransferVoucher(b,'agent'),/Billing total[\s\S]*1,800/);
 });
