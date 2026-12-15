@@ -1765,6 +1765,8 @@ function psuRouteAreas(r, profTimes){
     : (r.pier==='ranong' ? ['RN','NoTransfer'] : ['PK','KL','NoTransfer']);
   return all.filter(a => zones.indexOf(a.zone) >= 0);
 }
+/* §psuRouteCol · สีประจำโปรแกรม (ตั้งใน Programs) · รับเฉพาะรหัสสี hex กันข้อความแปลกปลอมเข้า style */
+function psuRouteCol(r){ const c = String((r && r.color) || ''); return /^#[0-9a-fA-F]{3,8}$/.test(c) ? c : '#C9D0DC'; }
 function psuCovTone(pct){ return pct >= 70 ? 'g' : pct >= 30 ? 'y' : 'r'; }
 
 function psuSnowCss(){
@@ -1847,7 +1849,11 @@ function psuSnowCss(){
     ${W}.psu-ph i{font-style:normal;margin-left:auto;opacity:.8;font-variant-numeric:tabular-nums}
     ${W}.psu-rt{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:none;background:#fff;border-bottom:1px solid #EEF1F6;padding:8px 12px 8px 10px;border-left:3px solid transparent}
     ${W}.psu-rt:hover{background:#F6F8FB}
-    ${W}.psu-rt.on{background:#EAF8FC;border-left-color:#00BCDF}
+    ${W}.psu-rt{border-left:5px solid var(--rc,#C9D0DC)}
+    ${W}.psu-rt.on{background:color-mix(in srgb,var(--rc,#00BCDF) 13%,#fff);box-shadow:inset 0 0 0 1.5px var(--rc,#00BCDF)}
+    ${W}.psu-rt.on .psu-rt-n{color:#000F4C}
+    ${W}.psu-rdot{width:12px;height:26px;border-radius:4px;flex:none;background:var(--rc,#C9D0DC)}
+    ${W}.psu-main>.psu-hd{border-bottom-color:var(--rc,#00BCDF);background:linear-gradient(90deg,color-mix(in srgb,var(--rc,#00BCDF) 12%,#fff),#fff 55%)}
     ${W}.psu-rt-n{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#1F2A44;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     ${W}.psu-rt-s{display:block;font-size:10px;font-weight:600;color:#8d8880;margin-top:1px}
     ${W}.psu-rt-x{font-size:8.5px;font-weight:800;color:#A8362B;background:#FBE0DD;border-radius:999px;padding:1px 6px;margin-left:5px;letter-spacing:.05em}
@@ -2660,7 +2666,7 @@ function psuRenderMatrixOne(currentProf, R){
       + byPier[p].map(r => {
         const c = covOf(r);
         const dep = Array.isArray(r.times) && r.times.length ? r.times.join(' / ') : '';
-        return `<button class="psu-rt${r.id===cur.id?' on':''}" data-rid="${psuEsc(r.id)}" onclick="psuOnePick('${r.id}')">
+        return `<button class="psu-rt${r.id===cur.id?' on':''}" style="--rc:${psuRouteCol(r)}" data-rid="${psuEsc(r.id)}" onclick="psuOnePick('${r.id}')">
           <span class="psu-rt-n" title="${psuEsc(r.name||r.id)}">${psuEsc(r.name||r.id)}
             <span class="psu-rt-s">${dep ? 'เรือออก '+psuEsc(dep) : psuEsc(r.id)}${psuSeasonBadge(r)}</span></span>
           <span class="psu-cov ${psuCovTone(c.pct)}">${c.f}/${c.n}</span>
@@ -2708,8 +2714,9 @@ function psuRenderMatrixOne(currentProf, R){
   return `
     <div class="psu-two">
       <div class="psu-card psu-side">${side}</div>
-      <div class="psu-card psu-main" id="psu-one">
+      <div class="psu-card psu-main" id="psu-one" style="--rc:${psuRouteCol(cur)}">
         <div class="psu-hd">
+          <span class="psu-rdot" title="สีประจำโปรแกรม"></span>
           <span class="psu-pier-tag" style="background:${ci.bg};color:${ci.ink}">${psuPierName(cur.pier)}</span>
           <span class="psu-hd-t" style="font-size:15px">${psuEsc(cur.name||cur.id)}</span>
           <span class="psu-hd-s">เรือออก ${psuEsc(dep)}</span>
@@ -2855,7 +2862,7 @@ function psuRenderMatrixAll(){
     const depTime = Array.isArray(r.times) && r.times.length ? r.times.join(' / ') : '—';
     const openBadge = psuSeasonBadge(r);   /* §psuSoon */
     return `<tr>
-      <td title="${rname}" style="overflow:hidden">
+      <td title="${rname}" style="overflow:hidden;box-shadow:inset 5px 0 0 ${psuRouteCol(r)};padding-left:12px">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <span class="psu-pier-tag" style="background:${pierBg(r.pier)};color:${pierColor(r.pier)}">${pierLabel(r.pier)}</span>
           <span style="font-size:9px;color:#8a8a82">${escapeHTML(r.id)}</span>
