@@ -449,7 +449,7 @@ function bookingV2TransferVoucher(bk,mode){
     if(d)return d;const tr=t.transfer||{},ap=/airport|\bHKT\b/i;
     if(ap.test(s(tr.pickup))&&!ap.test(s(tr.dropoff)))return 'from_airport';
     if(ap.test(s(tr.dropoff))&&!ap.test(s(tr.pickup)))return 'to_airport';return '';};
-  const tag=(txt,bg,fg)=>'<span style="padding:1px 8px;border-radius:6px;background:'+bg+';font-size:11.5px;font-weight:600;color:'+fg+'">'+esc(txt)+'</span>';
+  const tag=(txt,bg,fg)=>'<span style="padding:3px 10px;border-radius:6px;background:'+bg+';font-size:12.5px;font-weight:600;color:'+fg+'">'+esc(txt)+'</span>';
 
   const tripRows=trips.map((t,i)=>{
     const tr=t.transfer||{},r=typeof ROUTES!=='undefined'?ROUTES.find(x=>x.id===t.routeId):null;
@@ -477,11 +477,13 @@ function bookingV2TransferVoucher(bk,mode){
     const note=s(tr.notes)?('<div style="margin-top:7px;padding:7px 12px;border-radius:8px;background:#FFF8E0;color:#5E4300;font-size:13px;white-space:pre-wrap">'+esc(tr.notes)+'</div>'):'';
     return '<div style="display:grid;grid-template-columns:5px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid '+LINE+'">'
       +'<div style="border-radius:3px;background:'+rc+'"></div><div>'
-      +'<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font-size:12px;font-weight:800;letter-spacing:.1em;color:'+MUT+'">JOURNEY '+(i+1)+'</span>'
-        +'<span style="font-size:16px;font-weight:700">'+esc((r&&r.name)||t.routeId||'Transfer')+'</span>'
+      /* programme name is the headline of the journey: big and on its own line (owner 2026-12-15) */
+      +'<div style="font-size:11.5px;font-weight:800;letter-spacing:.1em;color:'+MUT+'">JOURNEY '+(i+1)+'</div>'
+      +'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:2px">'
+        +'<span style="font-size:23px;font-weight:800;line-height:1.2;letter-spacing:-.01em">'+esc((r&&r.name)||t.routeId||'Transfer')+'</span>'
         +(dir?tag(dir.t,BOX,SUB):'')
         +(svc?tag(svc.charAt(0).toUpperCase()+svc.slice(1),BOX,SUB):'')+'</div>'
-      +'<div style="display:grid;grid-template-columns:1fr 1.6fr;gap:12px;margin-top:8px;align-items:start">'
+      +'<div style="display:grid;grid-template-columns:1fr 1.6fr;gap:12px;margin-top:10px;align-items:start">'
         +'<div><div style="'+LAB+'">Transfer date</div><div style="display:inline-block;margin-top:2px;padding:2px 9px;border-radius:6px;background:'+YEL+';'+MONO+'font-size:17px;font-weight:500;color:'+NAVY+'">'+esc(fmtDate(t.date)||'—')+'</div>'
           +(dow?('<div style="font-size:12px;color:'+MUT+'">'+dow+'</div>'):'')+'</div>'
         +paxBox
