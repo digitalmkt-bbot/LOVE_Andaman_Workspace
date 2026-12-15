@@ -29,6 +29,7 @@ function bookingV2SetTripField(idx, key, val){
     }
   }
   t[key] = val;
+  if(key === 'routeId' && typeof bookingV2NtRepick === 'function') bookingV2NtRepick(_bkV2.newBooking);   // §ntPierFix
   // When route changes · re-resolve pickup time from new route × current area (unless user manually edited)
   if(key === 'routeId' && !t.pickupTimeEdited){
     const areaId = _bkV2.newBooking.pickupAreaId;
@@ -44,15 +45,8 @@ function bookingV2SetTripField(idx, key, val){
     // No-Transfer auto-routing based on this trip's route
     if(val === 'NoTransfer'){
       const route = (t.routeId && typeof ROUTES !== 'undefined') ? ROUTES.find(r => r.id === t.routeId) : null;
-      const targetPier = route?.pier;
-      if(typeof SB_PICKUP_AREAS !== 'undefined'){
-        const ntAreas = SB_PICKUP_AREAS.filter(a => a.zone === 'NoTransfer');
-        let targetArea = null;
-        if(targetPier === 'panwa') targetArea = ntAreas.find(a => /panwa/i.test(a.id) || /panwa/i.test(a.name));
-        else if(targetPier === 'tublamu') targetArea = ntAreas.find(a => /tublamu|tub.?lamu/i.test(a.id) || /tublamu|tub.?lamu/i.test(a.name));
-        if(!targetArea) targetArea = ntAreas[0];
-        if(targetArea) d.pickupAreaId = targetArea.id;
-      }
+      const targetArea = bookingV2NtAreaForRoute(route);   // §ntPierFix · ไม่มีโปรแกรม = ยังไม่ใส่ท่า (เดิมได้ท่าแรก = Grand Andaman)
+      d.pickupAreaId = targetArea ? targetArea.id : null;
     }
   }
   bookingV2Render();

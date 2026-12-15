@@ -27,7 +27,7 @@
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
 
   function mapArea(s){
-    return { id:s.id, name:s.name || '', zone:s.zone || '', region:s.region || '', timeGroup:s.time_group || '', active:s.active !== false };
+    return { id:s.id, name:s.name || '', zone:s.zone || '', region:s.region || '', timeGroup:s.time_group || '', active:s.active !== false, pier:s.pier || null };   // §ntPierFix · pier the No-Transfer area belongs to
   }
   /* §freeText (2026-11-28) · a cell typed as free text shows as typed (pickup_text, operation-backend migration 746). */
   function cellText(c){

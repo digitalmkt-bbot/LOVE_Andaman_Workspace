@@ -16,6 +16,7 @@ function bookingV2PickRouteByText(idx, txt){
       if(nd && nd !== t.date){ t.date = nd; t.pickupTimeEdited = false; }
     }
     try{ bookingV2PruneLtAddOns(); }catch(_){}   /* §ltStale */
+    if(typeof bookingV2NtRepick === 'function') bookingV2NtRepick(_bkV2.newBooking);   /* §ntPierFix · ท่า self-arrive ตามโปรแกรม */
     bookingV2Render();
   }
 }
