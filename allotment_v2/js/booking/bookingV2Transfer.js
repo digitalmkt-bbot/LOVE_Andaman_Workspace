@@ -527,8 +527,8 @@ function bookingV2TransferVoucher(bk,mode){
   }
 
   return '<div class="bkvc2-doc" style="width:900px;box-sizing:border-box;background:#fff;color:'+NAVY+';font-family:\'DM Sans\',\'IBM Plex Sans Thai\',sans-serif;border-radius:14px;overflow:hidden;text-align:left;line-height:1.35">'
-    +'<div style="display:flex;align-items:center;gap:14px;padding:16px 28px;background:'+ORD+';color:#fff;border-bottom:5px solid '+YEL+'">'
-      +'<div><div style="font-size:21px;font-weight:800;letter-spacing:.1em;line-height:1.1">LOVE ANDAMAN</div><div style="font-size:12px;font-style:italic;font-weight:600;color:#fff">Your experience, Our Passion</div></div>'
+    +'<div style="display:flex;align-items:center;gap:14px;padding:16px 28px;background:'+ORD+';color:'+NAVY+';border-bottom:5px solid '+YEL+'">'
+      +'<div><div style="font-size:21px;font-weight:800;letter-spacing:.1em;line-height:1.1">LOVE ANDAMAN</div><div style="font-size:12px;font-style:italic;font-weight:600;color:'+NAVY+'">Your experience, Our Passion</div></div>'
       +'<div style="margin-left:auto;text-align:right"><div style="font-size:13px;font-weight:700;letter-spacing:.14em">TRANSFER CONFIRMATION</div>'
         +'<div style="margin-top:3px;display:inline-block;padding:2px 10px;border-radius:10px;background:'+YEL+';color:'+NAVY+';font-size:11px;font-weight:800;letter-spacing:.1em">'+(guest?'GUEST COPY':'AGENT COPY')+'</div></div></div>'
     +'<div style="display:grid;grid-template-columns:'+(vref?'1.25fr 1fr 1fr':'1.25fr 1fr')+';border-bottom:1px solid '+LINE+'">'
