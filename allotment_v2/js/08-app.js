@@ -54320,7 +54320,7 @@ function bkImpStart(){
     +'<p id="bkimp-mode-description" style="margin:8px 0 20px;color:#6B7489;font-size:13px">Choose how you want to import bookings.</p>'
     +'<button type="button" data-classic style="display:block;width:100%;padding:18px;text-align:left;border:1.5px solid #1683C7;border-radius:12px;background:#F0F8FD;color:#0F1B3D;font-family:inherit;cursor:pointer">'
       +'<strong style="display:block;font-size:16px;color:#1683C7">Classic mode</strong>'
-      +'<span style="display:block;margin-top:6px;font-size:13px">Import a supported Excel customer list (.xlsx, .xls), then review each booking before saving.</span></button>'
+      +'<span style="display:block;margin-top:6px;font-size:13px">Import an agent Excel list (.xlsx, .xls): Tour Customer List or Excursion Transfer List. The form is detected automatically. Review each booking before saving.</span></button>'
     +'<button type="button" data-ai aria-describedby="bkimp-ai-description" style="display:block;width:100%;margin-top:12px;padding:18px;text-align:left;border:1px solid #E6E8EE;border-radius:12px;background:#F6F7FA;color:#0F1B3D;font-family:inherit;cursor:pointer">'
       +'<strong style="display:block;font-size:16px;color:#1683C7">AI mode &middot; Alpha</strong>'
       +'<span id="bkimp-ai-description" style="display:block;margin-top:6px;font-size:13px;color:#6B7489">Read a PDF, image or spreadsheet, then review the extracted details in the booking form.</span></button>';
@@ -54351,7 +54351,7 @@ function bkImpClassicStart(){
       if(P.err){ alert(P.err); return; }
       if(!P.tickets.length){ alert('No tickets found in this file.'); return; }
       var pref=bkImpPrefs()[_bkImpNorm(P.tour)||'_']||{};
-      _bkImp={file:f.name, tour:P.tour, date:P.date, tickets:P.tickets, remarks:P.remarks, tot:P.tot, people:P.people,
+      _bkImp={file:f.name, fmt:P.fmt||'', tour:P.tour, date:P.date, tickets:P.tickets, remarks:P.remarks, tot:P.tot, people:P.people,
               agentId:pref.agentId||'', routeId:pref.routeId||'', cur:-1, skip:{}, active:false, hix:null};
       bkImpRender();
     };
@@ -54371,27 +54371,29 @@ function bkImpRender(){
   var allow=null; if(ag){ var pp=(Array.isArray(ag.programPeriods)&&ag.programPeriods.length)?ag.programPeriods.map(function(x){ return x.routeId; }):(Array.isArray(ag.programs)&&ag.programs.length?ag.programs:null); if(pp) allow={}; (pp||[]).forEach(function(r){ allow[r]=1; }); }
   var rts=(typeof ROUTES!=='undefined'?ROUTES:[]).filter(function(r){ return r && r.active!==false && bkImpIsBoat(r); }).slice()   /* §bkImp2 · เฉพาะโปรแกรมเรือ */.sort(function(a,b){ return (allow?((allow[b.id]?1:0)-(allow[a.id]?1:0)):0) || String(a.name||'').localeCompare(String(b.name||'')); });
   var closed=''; if(D.routeId && D.date){ try{ if(typeof bookingV2IsRouteOpenOn==='function' && !bookingV2IsRouteOpenOn(D.routeId, D.date)) closed='โปรแกรมนี้ไม่ออกวันที่ '+dLbl+' · เลือกโปรแกรมอื่น หรือเปิดวันใน Boat Operation ก่อน'; }catch(_){} }
-  var nNew=0, nHave=0;
+  var nNew=0, nHave=0, nChg=0;
   var rows=D.tickets.map(function(t,i){
     var ex=bkImpExists(t.ticket), H=bkImpHotel(t.hotel), st;
-    if(ex){ nHave++; st='<span style="background:#E1F5EA;color:#136C3A;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap">&#10003; in system</span>'; }
+    var df=(ex && typeof window.bkImpDiff==='function')?window.bkImpDiff(t, ex):[];   /* §bkImpTL2 · ไฟล์อัพเดท: ใบในระบบต่างจากไฟล์ */
+    if(ex && df.length){ nHave++; nChg++; st='<span style="background:#FDE7C8;color:#8A3B00;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:800;white-space:nowrap">&#9888; changed</span> <button onclick="bkImpClose();bookingV2OpenDetail(\''+e(ex.id)+'\')" style="border:0;background:none;color:#185FA5;font-size:11px;text-decoration:underline;cursor:pointer;font-family:inherit">open</button>'; }
+    else if(ex){ nHave++; st='<span style="background:#E1F5EA;color:#136C3A;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap">&#10003; in system</span>'; }
     else if(D.skip[i]) st='<span style="background:#F1F5F9;color:#64748B;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:700">skipped</span>';
     else { nNew++; st='<span style="background:#FBF1DF;color:#7A4300;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:700">to create</span>'; }
     var lead=t.names.filter(function(n){ return _bkImpType(n)==='AD'; })[0]||t.names[0]||'';
     var nCh=t.names.filter(function(n){ return _bkImpType(n)==='CHD'; }).length, nTot=t.ad+t.chd+t.inf;
     var warn=(t.names.length!==nTot)?('ชื่อ '+t.names.length+' คน แต่ยอด '+nTot):((nCh!==t.chd)?('ชื่อเด็ก (Chd) '+nCh+' แต่ยอด CHD '+t.chd+' · ใช้ยอดตามไฟล์'):'');
     var aN=H.areaId&&typeof bookingV2GetArea==='function'?((bookingV2GetArea(H.areaId)||{}).name||H.areaId):'';
-    return '<tr style="border-bottom:1px solid #F0F1F4'+(ex?';opacity:.6':'')+'"><td style="padding:6px 8px;font-family:\'DM Mono\',monospace">'+e(t.ticket)+'</td>'
+    return '<tr style="border-bottom:1px solid #F0F1F4'+((ex&&!df.length)?';opacity:.6':'')+(t.hl?';background:#FFFBE0':'')+'"><td style="padding:6px 8px;font-family:\'DM Mono\',monospace">'+e(t.ticket)+(t.hl?'<div title="เอเยนต์ไฮไลต์แถวนี้ในไฟล์" style="font-family:inherit;font-size:10px;font-weight:800;color:#8A6D00">&#9679; highlighted</div>':'')+'</td>'
       +'<td style="padding:6px 8px"><b>'+e(lead)+'</b>'+(t.names.length>1?(' <span style="color:#8A8F9C">+'+(t.names.length-1)+'</span>'):'')+(warn?('<div style="font-size:10.5px;color:#B45309">⚠ '+e(warn)+'</div>'):'')+'</td>'
       +'<td style="padding:6px 8px;text-align:center;font-family:\'DM Mono\',monospace">'+t.ad+' / '+t.chd+' / '+t.inf+'</td>'
       +'<td style="padding:6px 8px">'+e(H.name||'—')+(t.room?(' <span style="color:#8A8F9C">· '+e(t.room)+'</span>'):'')+(t.phone?(' <span style="color:#185FA5" title="เบอร์ที่อยู่ในช่อง Room · จะลงช่องเบอร์">☎ '+e(t.phone)+'</span>'):'')
-        +'<div style="font-size:10.5px;color:'+(aN?'#0F6E56':'#B45309')+'">'+(aN?('&rarr; '+e(aN)):'ยังไม่รู้พื้นที่รับ · เลือกในฟอร์ม')+'</div></td>'
+        +'<div style="font-size:10.5px;color:'+(aN?'#0F6E56':'#B45309')+'">'+(aN?('&rarr; '+e(aN)):'ยังไม่รู้พื้นที่รับ · เลือกในฟอร์ม')+'</div>'+df.map(function(x){ return '<div style="font-size:11px;font-weight:700;color:#8A3B00">&#9888; '+e(x)+'</div>'; }).join('')+'</td>'
       +'<td style="padding:6px 8px">'+st+(!ex?(' <button onclick="bkImpSkip('+i+')" style="border:0;background:none;color:#8A8F9C;font-size:11px;text-decoration:underline;cursor:pointer;font-family:inherit">'+(D.skip[i]?'undo':'skip')+'</button>'):'')+'</td></tr>';
   }).join('');
   var sel='height:34px;border:1.5px solid #D5DAE5;border-radius:9px;padding:0 10px;font-family:inherit;font-size:13px;background:#fff;min-width:0;width:100%';
   var ready=D.agentId && D.routeId && D.date && !closed && nNew>0;
   var h='<div style="width:980px;max-width:100%;background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(2,10,30,.4);overflow:hidden;color:#0F1B3D">'
-    +'<div style="padding:14px 18px;border-bottom:1px solid #E6E8EE;display:flex;align-items:flex-start;gap:10px"><div><div style="font-size:10.5px;font-weight:800;letter-spacing:.1em;color:#185FA5">IMPORT FROM EXCEL</div>'
+    +'<div style="padding:14px 18px;border-bottom:1px solid #E6E8EE;display:flex;align-items:flex-start;gap:10px"><div><div style="font-size:10.5px;font-weight:800;letter-spacing:.1em;color:#185FA5">IMPORT FROM EXCEL'+(D.fmt==='tl'?' &middot; EXCURSION TRANSFER LIST':' &middot; TOUR CUSTOMER LIST')+'</div>'
       +'<div style="font-size:16px;font-weight:800;margin-top:2px">'+e(D.tour||'(no tour name)')+' · '+e(dLbl)+'</div>'
       +'<div style="font-size:11.5px;color:#6B7489;margin-top:2px">'+e(D.file)+' · '+D.tickets.length+' tickets · '+ad+' AD · '+chd+' CHD · '+inf+' INF'
         +(D.tot?(totOk?' <span style="color:#0F6E56;font-weight:700">· ✓ matches file total</span>':(' <span style="color:#A32D2D;font-weight:700">· ✗ file total says '+D.tot.ad+'/'+D.tot.chd+'/'+D.tot.inf+'</span>')):'')+'</div></div>'
@@ -54408,10 +54410,13 @@ function bkImpRender(){
     +'</div>'
     +(closed?('<div style="margin:0 18px 8px;background:#FBE3E0;color:#A32D2D;border-radius:9px;padding:7px 11px;font-size:12px;font-weight:700">'+e(closed)+'</div>'):'')
     +(D.remarks.length?('<div style="margin:0 18px 8px;background:#FFFBEB;border:1px solid #F3E2B3;border-radius:9px;padding:7px 11px;font-size:12px;color:#7A4300"><b>Notes in file:</b> '+D.remarks.map(e).join(' · ')+' <span style="color:#8A8F9C">(added to the notes of those tickets)</span></div>'):'')
+    +(function(){ var M=(typeof window.bkImpMissing==='function')?window.bkImpMissing(D):[]; if(!M.length) return '';
+        return '<div style="margin:0 18px 8px;background:#FBE3E0;border:1px solid #F1C0BA;border-radius:9px;padding:7px 11px;font-size:12px;color:#8A1F1F"><b>อยู่ในระบบแต่ไม่อยู่ในไฟล์นี้ ('+M.length+') · เอเยนต์อาจยกเลิกหรือย้ายวัน ตรวจก่อนยกเลิก:</b> '
+          +M.map(function(b){ return '<button onclick="bkImpClose();bookingV2OpenDetail(\''+e(b.id)+'\')" style="border:0;background:none;color:#8A1F1F;text-decoration:underline;cursor:pointer;font-family:inherit;font-size:12px;padding:0 4px">'+e(String(b.voucherRef||'').trim())+' '+e(b.leadPax||'')+'</button>'; }).join(' · ')+'</div>'; })()
     +'<div style="margin:0 18px;border:1px solid #E6E8EE;border-radius:12px;max-height:46vh;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="background:#F6F7FA;position:sticky;top:0">'
       +['Ticket','Lead / names','AD / CHD / INF','Hotel → pickup area','Status'].map(function(x){ return '<th style="text-align:left;padding:7px 8px;font-size:10.5px;letter-spacing:.06em;color:#6B7489;text-transform:uppercase">'+x+'</th>'; }).join('')
     +'</tr></thead><tbody>'+rows+'</tbody></table></div>'
-    +'<div style="padding:12px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:12px;color:#6B7489">'+nNew+' to create · '+nHave+' already in system · each opens in the New booking form, check it and press Save as usual</span>'
+    +'<div style="padding:12px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:12px;color:#6B7489">'+nNew+' to create · '+nHave+' already in system'+(nChg?(' (<b style="color:#8A3B00">'+nChg+' changed</b>)'):'')+' · each opens in the New booking form, check it and press Save as usual</span>'
       +'<span style="flex:1"></span><button onclick="bkImpClose()" style="height:34px;border:1px solid #D5DAE5;border-radius:9px;background:#fff;font-family:inherit;font-weight:700;padding:0 14px;cursor:pointer">Cancel</button>'
       +'<button '+(ready?'':'disabled ')+'onclick="bkImpGo()" style="height:34px;border:0;border-radius:9px;background:'+(ready?'#16265C':'#B9BFCC')+';color:#fff;font-family:inherit;font-weight:700;padding:0 16px;cursor:'+(ready?'pointer':'default')+'">Start · fill one by one &rarr;</button></div>'
     +'</div>';
