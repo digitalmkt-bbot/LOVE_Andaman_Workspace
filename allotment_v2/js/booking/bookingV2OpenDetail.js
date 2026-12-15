@@ -5,6 +5,21 @@ function bookingV2OpenDetail(id){
   if(bkLimProg()) return;   /* §bkLim */
   if(!id) return;
   if(typeof laPierScoped==='function' && laPierScoped()){ const _b=(SB_BOOKINGS||[]).find(x=>x&&x.id===id); if(_b && !laBkOk(_b)){ alert('This booking belongs to another pier.'); return; } }   /* §pierScope */
+  /* §bkNavMatch (2026-12-15) · owner: a boat booking opened while on "Transfer & City Tour" kept that menu lit ("สองแถบนี้ใช้อันเดียวกันเหรอ").
+     Both menus are the same Booking page with a filter. A booking opens under the menu it belongs to: Transfer only / land trips →
+     Transfer & City Tour, boat trips → Booking (laOpenBooking switches the menu, then calls back here with it matching). */
+  try{
+    const _bk=(SB_BOOKINGS||[]).find(x=>x&&x.id===id);
+    if(_bk && typeof laOpenBooking==='function' && typeof _bkV2CityTourOnly!=='undefined'){
+      const _land=_bk.bookingType==='transfer_only' || (typeof laIsLandRoute==='function' && (_bk.trips||[]).length>0 && (_bk.trips||[]).every(t=>laIsLandRoute(t.routeId)));
+      const _lim=typeof window.laLimited==='function' && window.laLimited('lim-bkct');
+      if(!_lim && _land!==!!_bkV2CityTourOnly && !bookingV2OpenDetail._switching){
+        bookingV2OpenDetail._switching=true;
+        try{ laOpenBooking({citytour:_land, detail:id}); }finally{ bookingV2OpenDetail._switching=false; }
+        return;
+      }
+    }
+  }catch(_){}
   try{ const _m=bookingV2ListMark(); if(_m) _bkV2.listMark=_m; }catch(_){}   /* §vcBack */
   _bkV2.detailId = id;
   bookingV2Render();
