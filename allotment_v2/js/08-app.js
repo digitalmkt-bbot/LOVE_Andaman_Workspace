@@ -1723,7 +1723,21 @@ let _psuProfileDraft = null;      // { id?, name, from, to, notes, startFrom: 'c
 function renderPickupSetup(){
   const host = document.getElementById('psu-host');
   if(!host) return;
+  /* §psuKeepScroll (2026-12-15) · owner: "กดชิป โปรแกรม แล้วเด้ง" · วาดใหม่ทั้งหน้าทุกครั้งที่กด รายการโปรแกรม/ตารางเลยเลื่อนกลับบนสุด
+     จำตำแหน่งเลื่อนของทุกกล่องไว้แล้ววางคืน · ยกเว้นกล่องเวลาฝั่งขวาตอนเปลี่ยนโปรแกรม (ต้องเริ่มจากบนสุด) */
+  const SEL = ['.psu-side','.psu-main-b','.psu-scroll','.psu-mat-wrap'];
+  const keep = {};
+  SEL.forEach(q => { const e = host.querySelector(q); if(e) keep[q] = [e.scrollTop, e.scrollLeft]; });
+  const key = _psuTab + '|' + _psuMatMode;
+  const sameView = (host.dataset.psuKey === key), sameRoute = (host.dataset.psuRoute === String(_psuOneRoute||''));
   host.innerHTML = psuRenderShell();
+  host.dataset.psuKey = key; host.dataset.psuRoute = String(_psuOneRoute||'');
+  if(sameView) SEL.forEach(q => {
+    if(!keep[q] || (q === '.psu-main-b' && !sameRoute)) return;
+    const e = host.querySelector(q); if(e){ e.scrollTop = keep[q][0]; e.scrollLeft = keep[q][1]; }
+  });
+  const on = host.querySelector('.psu-side .psu-rt.on');   // โปรแกรมที่เลือกต้องอยู่ในจอเสมอ
+  if(on){ const sd = on.closest('.psu-side'), a = on.getBoundingClientRect(), c = sd.getBoundingClientRect(); if(a.top < c.top + 28 || a.bottom > c.bottom) on.scrollIntoView({ block:'nearest' }); }
 }
 
 /* ══ §psuSnow (2026-12-15) · owner: "ปรับหน้านี้ อิงดีไซน์ Re-confirm และตรวจดูทุกหน้าที่ใช้ ปรับการทำงานให้ง่าย"
