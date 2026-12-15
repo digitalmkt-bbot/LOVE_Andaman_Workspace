@@ -273,20 +273,24 @@ function bookingV2TransferForm(d){
     const id='bktr-'+i+'-'+key.replace(/\./g,'-');
     const direction=bookingV2TransferDirection(d.trips[i]);
     const locked=(key==='transfer.pickup'&&direction==='from_airport')||(key==='transfer.dropoff'&&direction==='to_airport');
-    return `<div class="bkv2-nb-field"><label class="bkv2-nb-label" for="${id}">${esc(label)}</label><input id="${id}" class="bkv2-nb-input" type="${type}" ${type==='number'?'min="0" step="1"':''} ${locked?'readonly aria-readonly="true" title="Fixed by the selected programme and direction" style="background:var(--bg,#f3f4f6);cursor:not-allowed"':''} value="${esc(value)}" oninput="bookingV2TransferTripSet(${i},'${key}',this.value)">${locked?'<span class="meta">Fixed airport · change Direction to reverse the journey.</span>':''}</div>`;
+    /* §trChipColor · the fixed airport box takes the colour of its Direction (blue arrival, violet departure) */
+    const tone=direction==='from_airport'?'bktr-c-arr':'bktr-c-dep';
+    return `<div class="bkv2-nb-field"><label class="bkv2-nb-label" for="${id}">${esc(label)}</label><input id="${id}" class="bkv2-nb-input${locked?' bktr-fixed '+tone:''}" type="${type}" ${type==='number'?'min="0" step="1"':''} ${locked?'readonly aria-readonly="true" title="Fixed by the selected programme and direction"':''} value="${esc(value)}" oninput="bookingV2TransferTripSet(${i},'${key}',this.value)">${locked?`<span class="meta bktr-fixed-note ${tone}">&#9992; Fixed airport · change Direction to reverse the journey.</span>`:''}</div>`;
   };
-  const selectField=(label,id,options,change)=>`<div class="bkv2-nb-field"><label class="bkv2-nb-label" for="${id}">${esc(label)}</label><select id="${id}" class="bkv2-nb-input" onchange="${change}">${options}</select></div>`;
+  /* §trChipColor · owner 2026-12-15 "ปรับสีให้เห็นความต่างของชิป": each choice box is tinted by what is picked, empty ones are dashed */
+  const selectField=(label,id,options,change,tone='')=>`<div class="bkv2-nb-field"><label class="bkv2-nb-label" for="${id}">${esc(label)}</label><select id="${id}" class="bkv2-nb-input bktr-chip ${tone||'bktr-c-none'}" onchange="${change}">${options}</select></div>`;
+  const dirTone=t=>({from_airport:'bktr-c-arr',to_airport:'bktr-c-dep'})[bookingV2TransferDirection(t)]||'';
   const tf=(i,t)=>({
     programme:selectField('Transfer programme *','bktr-'+i+'-programme','<option value="">Select programme</option>'+
-      routes.map(r=>`<option value="${esc(r.id)}" ${t.routeId===r.id?'selected':''}>${esc(r.name)}</option>`).join(''),`bookingV2TransferTripSet(${i},'routeId',this.value)`),
+      routes.map(r=>`<option value="${esc(r.id)}" ${t.routeId===r.id?'selected':''}>${esc(r.name)}</option>`).join(''),`bookingV2TransferTripSet(${i},'routeId',this.value)`,t.routeId?'bktr-c-prog':''),
     direction:bookingV2TransferPreset(t)?selectField('Direction','bktr-'+i+'-direction',
       (bookingV2TransferDirection(t)?'':'<option value="">Choose direction to use the fixed airport</option>')+
       [['from_airport','Airport → Hotel / address'],['to_airport','Hotel / address → Airport']].map(([value,label])=>`<option value="${value}" ${bookingV2TransferDirection(t)===value?'selected':''}>${label}</option>`).join(''),
-      `bookingV2TransferTripSet(${i},'transferDirection',this.value)`):'',
+      `bookingV2TransferTripSet(${i},'transferDirection',this.value)`,dirTone(t)):'',
     service:selectField('Service','bktr-'+i+'-service',
-      ['private','shared'].map(s=>`<option ${s===t.transfer.service?'selected':''} value="${s}">${s==='private'?'Private vehicle':'Shared seats'}</option>`).join(''),`bookingV2TransferTripSet(${i},'transfer.service',this.value)`),
+      ['private','shared'].map(s=>`<option ${s===t.transfer.service?'selected':''} value="${s}">${s==='private'?'Private vehicle':'Shared seats'}</option>`).join(''),`bookingV2TransferTripSet(${i},'transfer.service',this.value)`,t.transfer.service==='shared'?'bktr-c-shared':'bktr-c-private'),
     zone:selectField('Dispatch zone','bktr-'+i+'-zone',
-      LA_PICKUP_ZONES.filter(z=>z!=='NoTransfer'&&z!=='NT').map(z=>`<option value="${esc(z)}" ${z===t.zone?'selected':''}>${esc(laZoneLabel(z))}</option>`).join(''),`bookingV2TransferTripSet(${i},'zone',this.value)`),
+      LA_PICKUP_ZONES.filter(z=>z!=='NoTransfer'&&z!=='NT').map(z=>`<option value="${esc(z)}" ${z===t.zone?'selected':''}>${esc(laZoneLabel(z))}</option>`).join(''),`bookingV2TransferTripSet(${i},'zone',this.value)`,'bktr-c-zone'),
   });
   const sub=(label,html,cls='')=>`<div class="bktr-grp"><div class="bktr-grp-h">${esc(label)}</div><div class="bkv2-nb-row bkv2-transfer-grid ${cls}">${html}</div></div>`;
   const code=_bkV2.editingId?(d.id||_bkV2.editingId):(d.code||'');

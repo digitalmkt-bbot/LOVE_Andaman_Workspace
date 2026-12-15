@@ -1391,3 +1391,18 @@ html[data-sb-theme="dark"] .sb-menu-search button{ background:rgba(255,255,255,.
 html[data-sb-pill="navy"] .sidebar .nav-item[data-citytour="1"].active .nav-tr-word{ color:#F6953F; font-weight:700; }
 html[data-sb-pill="cyan"] .sidebar .nav-item[data-citytour="1"].active .nav-tr-word,
 html:not([data-sb-pill]) .sidebar .nav-item[data-citytour="1"].active .nav-tr-word{ color:#A8380A; font-weight:700; }   /* darker orange: the light orange is unreadable on the cyan pill */
+/* §trChipColor · Transfer only form: choice boxes tinted by their value so they read apart at a glance (owner 2026-12-15)
+   programme = warm sand · arrival (Airport → Hotel) = blue · departure (Hotel → Airport) = violet
+   private = navy · shared = teal · zone = grey · not chosen yet = dashed orange */
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-input.bktr-chip{font-weight:600;border-width:1.5px;border-style:solid}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-input.bktr-c-none{background:#FFF8F2;border:1.5px dashed #F59E0B;color:#9A5B13;font-weight:500}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-input.bktr-c-prog{background:#FEF3C7;border-color:#D97706;color:#78350F}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-input.bktr-c-arr{background:#E0F2FE;border-color:#0284C7;color:#075985}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-input.bktr-c-dep{background:#EDE9FE;border-color:#7C3AED;color:#5B21B6}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-input.bktr-c-private{background:#E0E7FF;border-color:#3730A3;color:#1E1B4B}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-input.bktr-c-shared{background:#CCFBF1;border-color:#0F766E;color:#134E4A}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-input.bktr-c-zone{background:#F1F3F7;border-color:#9AA3B5;color:#1F2937}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bkv2-nb-input.bktr-fixed{cursor:not-allowed;font-weight:600;border-width:1.5px;border-style:solid}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-fixed-note{display:block;margin-top:4px;font-weight:600}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-fixed-note.bktr-c-arr{color:#0369A1}
+:is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-fixed-note.bktr-c-dep{color:#6D28D9}
