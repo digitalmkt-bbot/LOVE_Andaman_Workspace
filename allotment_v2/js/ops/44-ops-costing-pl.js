@@ -704,7 +704,9 @@
     if(enabled() && cost.loaded){
       if(quietDraw && pidAuto && window._ct) window._ct.pid = '';
       else if(!quietDraw) pidAuto = false;
-      return orig.apply(this, [].slice.call(arguments, 1));
+      var self = this, args = [].slice.call(arguments, 1);
+      /* §ctCalm · the sign-in token is read once for the whole draw (enabled() was ~25% of a draw) */
+      return typeof O.tokenHold === 'function' ? O.tokenHold(function(){ return orig.apply(self, args); }) : orig.apply(self, args);
     }
     if(!enabled()) return orig.apply(this, [].slice.call(arguments, 1));
     var host = document.getElementById('ct-body'); if(!host) return;
@@ -741,21 +743,36 @@
     delete b.name; delete b.note; delete b.tiers;      /* w4-f3 · route_key (the sheet's route name) and itinerary (its kilometres) go too: the Fact Sheet prints both from the answer */
     return b;
   }
+  /* §ctCalm (2026-12-15) · "กดแล้วเด้ง · Save แล้วหน่วง" · one draw of the plan tab asks answer()/scnOf() thousands of times
+     (ctBreakEven walks every head count of all 22 plans). Each ask built its key as plan JSON + template JSON (~30 KB) and looked it up, so
+     every lookup hashed a fresh 30 KB string: ~1 s per draw. The JSON is now turned into a short id once (sid), and keys are built from ids. */
+  var SID = new Map(), sidN = 0;
+  function sid(json){
+    var v = SID.get(json);
+    if(v === undefined){ if(SID.size > 4000) SID.clear(); v = 'j' + (++sidN); SID.set(json, v); }
+    return v;
+  }
   function planPart(pl){
     var m = sameTick(), hit = m.pl.get(pl); if(hit) return hit;
     var body = calcBody(pl), bt = pl.boatId, boat = null;
     try{ boat = bt && typeof window.getBoat === 'function' ? window.getBoat(bt) : null; }catch(_){}
     var part = { body:body, json:JSON.stringify(body) + '|' + (bt ? JSON.stringify(cost.rents[bt] || null) + '|' + (boat ? boat.cap : '') : '') };
+    part.id = sid(part.json);
     m.pl.set(pl, part); return part;
   }
   function tplPart(T){
     var src = T || cost.template; if(!src || !Array.isArray(src.lines)) return null;
     var m = sameTick(), hit = m.tpl.get(src); if(hit) return hit;
     var body = templateToServer(src), part = { body:body, json:JSON.stringify(body) };
+    part.id = sid(part.json);
     m.tpl.set(src, part); return part;
   }
   function isStored(pl, part){
     if(!pl.id) return false;
+    if(part.st !== undefined) return part.st;
+    return (part.st = isStored0(pl, part));
+  }
+  function isStored0(pl, part){
     var s = cost.plans.filter(function(x){ return x.id === pl.id; })[0];
     return !!s && JSON.stringify(calcBody(s)) === JSON.stringify(part.body);
   }
@@ -765,10 +782,10 @@
     var pp, tp;
     try{ pp = planPart(pl); tp = tplPart(T); }catch(_){ return null; }
     if(!tp) return null;
-    var key = pp.json + '#' + tp.json, a = calc.ans[key];
+    var key = pp.id + '#' + tp.id, a = calc.ans[key];
     if(a) return a;
     if(ask && !calc.busy[key] && !calc.failed[key] && !calc.wants[key] && ctVisible() && isStored(pl, pp)){
-      calc.wants[key] = { body:pp.body, tpl:tp.body, tplJson:tp.json, pax:Math.max(1, pp.body.pax || 0) };
+      calc.wants[key] = { body:pp.body, tpl:tp.body, tplJson:tp.id, pax:Math.max(1, pp.body.pax || 0) };
       clearTimeout(calc.timer); calc.timer = setTimeout(sendWants, CALC_WAIT);
     }
     return null;
@@ -884,7 +901,7 @@
     return a ? a.seats : orig(pl);
   });
   wrapCalc('ctVatR', function(orig, t){
-    var tp = tplPart(t), a = tp && calc.byTpl[tp.json];
+    var tp = tplPart(t), a = tp && calc.byTpl[tp.id];
     return a ? a.sheet.vat_share : orig(t);
   });
   wrapCalc('ctCostPerHead', function(orig, plan){
@@ -919,7 +936,7 @@
   var SCN_KEEP = 800, SCN_MAX = 150;
   function scnKey(pl, T, nn){
     var pp = planPart(pl), tp = tplPart(T); if(!tp) return null;
-    return { key:pp.json + '#' + tp.json + '#' + nn, body:pp.body, tpl:tp.body, tplJson:tp.json };
+    return { key:pp.id + '#' + tp.id + '#' + nn, body:pp.body, tpl:tp.body, tplJson:tp.id };
   }
   /* the scenario the server priced for this plan at nn heads (null: none yet); ask = true also puts the question on the list */
   function scnOf(pl, T, nn, ask){
@@ -1126,10 +1143,10 @@
     if(!enabled() || !cost.loaded || !pl || typeof pl !== 'object') return Promise.resolve(null);
     var pp, tp; try{ pp = planPart(pl); tp = tplPart(undefined); }catch(_){ return Promise.resolve(null); }
     if(!tp) return Promise.resolve(null);
-    var key = pp.json + '#' + tp.json;
+    var key = pp.id + '#' + tp.id;
     return O.queue(function(){ return O.call('POST', '/v1/costing/calc', { plan:pp.body, template:tp.body, pax:Math.max(1, pp.body.pax || 0) }); }).then(function(res){
       if(!res || !res.calc || !res.sheet) return null;
-      calc.ans[key] = res; calc.byTpl[tp.json] = res; calc.order.push(key);
+      calc.ans[key] = res; calc.byTpl[tp.id] = res; calc.order.push(key);
       while(calc.order.length > CALC_KEEP) delete calc.ans[calc.order.shift()];
       return res;
     }, function(){ return null; });

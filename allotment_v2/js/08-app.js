@@ -38894,6 +38894,7 @@ function ctRender(){
   var sT = sheet ? sheet.scrollTop : 0, sL = sheet ? sheet.scrollLeft : 0;
   var main = document.querySelector('.main');
   var mT = main ? main.scrollTop : (window.pageYOffset || 0);
+  var boxes = ctScrollKeep(host);    /* §ctCalm · รายการแผนด้านซ้าย (.ct-side) และกล่องเลื่อนอื่น ๆ ในหน้า */
   ctPaintTabs();
   host.innerHTML = (_ct.tab === 'tpl') ? ctTplHtml()
                  : (_ct.tab === 'ovr') ? ctOvrHtml()
@@ -38905,6 +38906,7 @@ function ctRender(){
     var s2 = host.querySelector('.ct-sheet');
     if(s2){ if(sT) s2.scrollTop = sT; if(sL) s2.scrollLeft = sL; }
     if(main){ if(mT) main.scrollTop = mT; } else if(mT) window.scrollTo(0, mT);
+    ctScrollPut(host, boxes);
   };
   restore();
   if(fk){ var el = host.querySelector('[data-fk="' + fk + '"]');
@@ -38912,6 +38914,35 @@ function ctRender(){
       try{ el.setSelectionRange(ss, ss); }catch(_){ }
       restore();   /* เผื่อ focus ยังขยับ · คืนอีกรอบหลังโฟกัสเสร็จ */
     } }
+}
+/* §ctCalm (2026-12-15) · "กดแล้วเด้ง" · กดเลือกแผนที่อยู่ล่าง ๆ ของรายการซ้าย แล้วรายการเด้งกลับขึ้นบนสุด
+   รายการแผน (.ct-side) เป็นกล่องเลื่อนของตัวเอง (sticky + overflow-y:auto) แต่ ctRender เก็บไว้แค่ .main กับ .ct-sheet
+   ทุกครั้งที่วาดใหม่ (กดแผน · พิมพ์ตัวเลข · คำตอบจากเซิร์ฟเวอร์มาถึง) กล่องนี้จึงกลับไปที่ 0
+   เก็บทุกกล่องที่เลื่อนอยู่ในหน้า โดยจำด้วย class + ลำดับ แล้วคืนหลังวาด */
+function ctScrollKeep(host){
+  var out = [], seen = {};
+  var all = host.querySelectorAll('aside,div,section,table,tbody,ul');
+  for(var i = 0; i < all.length; i++){
+    var el = all[i], c = el.className;
+    if(typeof c !== 'string') continue;
+    var k = el.tagName + '.' + c.replace(/\s+(on|open|sel|hi|act|active)\b/g, '');
+    var n = seen[k] = (seen[k] || 0) + 1;
+    if(el.scrollTop || el.scrollLeft) out.push({ k:k, n:n, t:el.scrollTop, l:el.scrollLeft });
+  }
+  return out;
+}
+function ctScrollPut(host, boxes){
+  if(!boxes || !boxes.length) return;
+  var seen = {}, want = {};
+  boxes.forEach(function(b){ want[b.k + '#' + b.n] = b; });
+  var all = host.querySelectorAll('aside,div,section,table,tbody,ul');
+  for(var i = 0; i < all.length; i++){
+    var el = all[i], c = el.className;
+    if(typeof c !== 'string') continue;
+    var k = el.tagName + '.' + c.replace(/\s+(on|open|sel|hi|act|active)\b/g, '');
+    var n = seen[k] = (seen[k] || 0) + 1, b = want[k + '#' + n];
+    if(b){ if(b.t) el.scrollTop = b.t; if(b.l) el.scrollLeft = b.l; }
+  }
 }
 function ctNum(v, fk, oninput, w){
   return '<input class="ct-in" data-fk="' + fk + '" value="' + (v == null ? '' : v) + '" oninput="' + oninput
@@ -40614,7 +40645,12 @@ function ctPlanSet(k, v){
   var pl = ctPlan(_ct.pid); if(!pl) return;
   pl[k] = (k === 'name' || k === 'eng' || k === 'famId' || k === 'note' || k === 'boatId')   /* §boatRent */
         ? v : ((v === '') ? 0 : (+v || 0));
-  ctPlanPut(pl); ctRender();
+  ctPlanPut(pl);
+  /* §ctCalm · พิมพ์ตัวเลขทีละตัว = วาดทั้งหน้าทุกตัวอักษร (หน้าหนึ่งใช้ ~0.2 วินาที) พิมพ์เร็วแล้วหน่วง
+     ช่องที่กำลังพิมพ์แสดงค่าเองอยู่แล้ว จึงรอให้หยุดพิมพ์ 150 ms แล้ววาดครั้งเดียว · onchange/คลิกยังวาดทันทีเหมือนเดิม */
+  var ev = window.event;
+  if(ev && ev.type === 'input'){ clearTimeout(window._ctSoonT); window._ctSoonT = setTimeout(ctRender, 150); return; }
+  clearTimeout(window._ctSoonT); ctRender();
 }
 // §ctAllKeys · ตั้งค่าของแผนที่ระบุ pid ตรงๆ ใช้จากหัวคอลัมน์ในแท็บปรับ/ปิด
 function ctPlanSetOn(pid, k, v){
