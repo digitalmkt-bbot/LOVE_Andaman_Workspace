@@ -419,13 +419,12 @@ async function bookingV2TransferReload(){
   }catch(e){window.laOps.fail('Booking could not be reloaded',e);}
 }
 /* §trVcDoc (2026-12-15) · owner: the Transfer voucher uses the same layout as the boat booking voucher (bkVcDoc)
-   - navy body text, but the Transfer orange for the header, section band and billing rule.
-   Each journey's colour bar follows its direction (arrival blue / departure violet), same tones as §trChipColor.
+   - only the header is Transfer orange; everything else keeps the booking voucher's standard colours (owner 2026-12-15).
    Inline styles only: the sheet is cloned off-screen at 900px for Copy / Save. */
 function bookingV2TransferVoucher(bk,mode){
   const esc=bookingV2TransferEsc,s=v=>String(v==null?'':v).trim();
   const guest=mode==='guest';
-  const NAVY='#0B1E5B',OR='#EA580C',ORD='#C2410C',ORL='#FFF1E6',MUT='#6B7693',SUB='#3E4A6B',LINE='#DCE3EC',YEL='#FFE45C';
+  const NAVY='#0B1E5B',OR='#EA580C',ORD='#C2410C',CY='#00B4E0',BOX='#EEF2F8',MUT='#6B7693',SUB='#3E4A6B',LINE='#DCE3EC',YEL='#FFE45C';
   const MONO="font-family:'DM Mono',monospace;";
   const LAB='font-size:10.5px;font-weight:700;letter-spacing:.09em;color:'+MUT+';text-transform:uppercase;';
   const money=n=>'฿'+Math.round(+n||0).toLocaleString('en-US');
@@ -445,7 +444,7 @@ function bookingV2TransferVoucher(bk,mode){
   const when=bk.confirmedAt||bk.bookingDate||bk.createdAt||'',whenT=fmtTime(when);
   let paxAll=0;trips.forEach(t=>{const n=PT(t.pax,'ad')+PT(t.pax,'chd')+PT(t.pax,'inf')+PT(t.pax,'foc');if(n>paxAll)paxAll=n;});
   const leadBits=[bk.leadPhone,bk.leadEmail,bk.leadNationality,paxAll?(paxAll+' guest'+(paxAll===1?'':'s')):''].filter(x=>s(x));
-  const DIR={from_airport:{t:'Arrival',bar:'#0284C7',bg:'#E0F2FE',fg:'#075985'},to_airport:{t:'Departure',bar:'#7C3AED',bg:'#EDE9FE',fg:'#5B21B6'}};
+  const DIR={from_airport:{t:'Arrival'},to_airport:{t:'Departure'}};
   const dirOf=t=>{let d='';try{d=bookingV2TransferDirection(t);}catch(_){}
     if(d)return d;const tr=t.transfer||{},ap=/airport|\bHKT\b/i;
     if(ap.test(s(tr.pickup))&&!ap.test(s(tr.dropoff)))return 'from_airport';
@@ -454,13 +453,13 @@ function bookingV2TransferVoucher(bk,mode){
 
   const tripRows=trips.map((t,i)=>{
     const tr=t.transfer||{},r=typeof ROUTES!=='undefined'?ROUTES.find(x=>x.id===t.routeId):null;
-    const dir=DIR[dirOf(t)],svc=s(tr.service);
+    const dir=DIR[dirOf(t)],svc=s(tr.service),rc=(r&&r.color)||CY;
     const ad=PT(t.pax,'ad'),ch=PT(t.pax,'chd'),inf=PT(t.pax,'inf'),foc=PT(t.pax,'foc');
     let dow='';try{const _d=new Date(t.date+'T12:00:00');if(!isNaN(_d.getTime()))dow=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][_d.getDay()];}catch(_){}
     const tm=s(t.pickupTime);
     const cell=(l,n)=>'<span style="flex:1;text-align:center"><span style="display:block;font-size:10px;font-weight:700;letter-spacing:.06em;color:'+MUT+'">'+l+'</span>'
       +'<span style="display:block;'+MONO+'font-size:15px;font-weight:500;color:'+(n?NAVY:'#B4BDCF')+'">'+(n||'·')+'</span></span>';
-    const paxBox='<div style="display:flex;align-items:center;border-radius:8px;background:'+ORL+';padding:5px 4px">'+cell('ADULT',ad)+cell('CHILD',ch)+cell('INFANT',inf)+cell('FOC',foc)+cell('TOTAL',ad+ch+inf+foc)+'</div>';
+    const paxBox='<div style="display:flex;align-items:center;border-radius:8px;background:'+BOX+';padding:5px 4px">'+cell('ADULT',ad)+cell('CHILD',ch)+cell('INFANT',inf)+cell('FOC',foc)+cell('TOTAL',ad+ch+inf+foc)+'</div>';
     const place=(lab,v,col)=>'<div style="flex:1;min-width:0"><div style="'+LAB+(col?'color:'+col+';':'')+'">'+lab+'</div>'
       +'<div style="margin-top:1px;font-size:18px;font-weight:700;line-height:1.25">'+(esc(v)||'<span style="color:#B4BDCF">not set</span>')+'</div></div>';
     const extra=[s(tr.flight_number)?'Flight '+s(tr.flight_number):'',s(tr.meeting_point)?'Meet: '+s(tr.meeting_point):'',
@@ -469,7 +468,7 @@ function bookingV2TransferVoucher(bk,mode){
     const zone=s(tr.area);
     const route='<div style="margin-top:10px;padding:10px 14px;border-radius:8px;background:#F4F6FA;display:flex;gap:14px;align-items:center">'
       +place('Pickup',tr.pickup)
-      +'<div style="flex:none;font-size:20px;font-weight:700;color:'+((dir&&dir.bar)||OR)+'">&rarr;</div>'
+      +'<div style="flex:none;font-size:20px;font-weight:700;color:'+CY+'">&rarr;</div>'
       +place('Drop-off',tr.dropoff)
       +'<div style="flex:none;text-align:center;white-space:nowrap;padding:6px 14px;border-radius:8px;background:'+YEL+'"><div style="font-size:10.5px;font-weight:700;letter-spacing:.08em;color:#5E4300">PICKUP TIME</div>'
         +'<div style="'+MONO+'font-size:18px;font-weight:500;color:'+NAVY+'">'+(esc(tm)||'to be confirmed')+'</div></div>'
@@ -477,11 +476,11 @@ function bookingV2TransferVoucher(bk,mode){
     const info=(extra.length||zone)?('<div style="margin-top:7px;font-size:13px;color:'+SUB+'">'+[zone?'Zone · '+zone:'',...extra].filter(Boolean).map(esc).join(' · ')+'</div>'):'';
     const note=s(tr.notes)?('<div style="margin-top:7px;padding:7px 12px;border-radius:8px;background:#FFF8E0;color:#5E4300;font-size:13px;white-space:pre-wrap">'+esc(tr.notes)+'</div>'):'';
     return '<div style="display:grid;grid-template-columns:5px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid '+LINE+'">'
-      +'<div style="border-radius:3px;background:'+((dir&&dir.bar)||OR)+'"></div><div>'
-      +'<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font-size:12px;font-weight:800;letter-spacing:.1em;color:'+ORD+'">JOURNEY '+(i+1)+'</span>'
+      +'<div style="border-radius:3px;background:'+rc+'"></div><div>'
+      +'<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font-size:12px;font-weight:800;letter-spacing:.1em;color:'+MUT+'">JOURNEY '+(i+1)+'</span>'
         +'<span style="font-size:16px;font-weight:700">'+esc((r&&r.name)||t.routeId||'Transfer')+'</span>'
-        +(dir?tag(dir.t,dir.bg,dir.fg):'')
-        +(svc?tag(svc.charAt(0).toUpperCase()+svc.slice(1),svc==='shared'?'#CCFBF1':'#E0E7FF',svc==='shared'?'#134E4A':'#1E1B4B'):'')+'</div>'
+        +(dir?tag(dir.t,BOX,SUB):'')
+        +(svc?tag(svc.charAt(0).toUpperCase()+svc.slice(1),BOX,SUB):'')+'</div>'
       +'<div style="display:grid;grid-template-columns:1fr 1.6fr;gap:12px;margin-top:8px;align-items:start">'
         +'<div><div style="'+LAB+'">Transfer date</div><div style="display:inline-block;margin-top:2px;padding:2px 9px;border-radius:6px;background:'+YEL+';'+MONO+'font-size:17px;font-weight:500;color:'+NAVY+'">'+esc(fmtDate(t.date)||'—')+'</div>'
           +(dow?('<div style="font-size:12px;color:'+MUT+'">'+dow+'</div>'):'')+'</div>'
@@ -492,7 +491,7 @@ function bookingV2TransferVoucher(bk,mode){
   const cot=(bk.cashOnTour&&+bk.cashOnTour.amount>0)?+bk.cashOnTour.amount:0;
   const cotCur=(bk.cashOnTour&&bk.cashOnTour.currency&&bk.cashOnTour.currency!=='THB')?(bk.cashOnTour.currency+' '):'฿';
   const cotTxt=cot?(cotCur+Math.round(cot).toLocaleString('en-US')):'';
-  const cotHtml=cot?('<div style="margin-top:12px;padding:9px 14px;border:1.5px dashed '+ORD+';border-radius:8px;background:#FFF8EC;color:#7A4300;font-size:13.5px"><b>Driver to collect · '+esc(cotTxt)+'</b> — the guest pays the driver on the day.</div>'):'';
+  const cotHtml=cot?('<div style="margin-top:12px;padding:9px 14px;border:1.5px dashed #C4611A;border-radius:8px;background:#FFF8EC;color:#7A4300;font-size:13.5px"><b>Driver to collect · '+esc(cotTxt)+'</b> — the guest pays the driver on the day.</div>'):'';
 
   const TY={AD:'Adult',CHD:'Child',INF:'Infant',FOC:'FOC'};
   const gl=[];if(s(bk.leadPax))gl.push({name:bk.leadPax,tag:'(lead)',type:'',nat:bk.leadNationality||''});
@@ -511,16 +510,16 @@ function bookingV2TransferVoucher(bk,mode){
     const total=typeof acctBookingTotal==='function'?acctBookingTotal(bk):(+bk.total||0);
     const ps=bk.paymentSnapshot||{};
     const pill=(String(ps.method||bk.payment||'').toUpperCase()+((+ps.netDays)?(' · NET '+(+ps.netDays)):'')).trim();
-    side='<div style="padding:14px 16px 16px;border-radius:12px;background:'+ORL+'">'
+    side='<div style="padding:14px 16px 16px;border-radius:12px;background:'+BOX+'">'
       +'<div style="display:flex;align-items:center;gap:8px"><span style="font-size:13px;font-weight:800;letter-spacing:.1em">BILLING</span>'
-        +(pill?('<span style="margin-left:auto;padding:2px 9px;border-radius:10px;background:'+ORD+';color:#fff;'+MONO+'font-size:10.5px;letter-spacing:.06em">'+esc(pill)+'</span>'):'')+'</div>'
-      +'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;padding:10px 0 6px;border-top:2px solid '+OR+';font-size:16px;font-weight:800"><span>Billing total</span><span style="'+MONO+'font-weight:500">'+money(total)+'</span></div>'
+        +(pill?('<span style="margin-left:auto;padding:2px 9px;border-radius:10px;background:'+NAVY+';color:#fff;'+MONO+'font-size:10.5px;letter-spacing:.06em">'+esc(pill)+'</span>'):'')+'</div>'
+      +'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;padding:10px 0 6px;border-top:2px solid '+CY+';font-size:16px;font-weight:800"><span>Billing total</span><span style="'+MONO+'font-weight:500">'+money(total)+'</span></div>'
       +(isB2C?'':('<div style="font-size:12px;color:'+SUB+';line-height:1.5">Billed to '+esc(agName)+'.</div>'))
-      +(cot?('<div style="display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px dashed #F3C9A6;font-size:13px;color:#7A4300;font-weight:600"><span>Driver to collect</span><span style="'+MONO+'">'+esc(cotTxt)+'</span></div>'):'')
+      +(cot?('<div style="display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px dashed #C9D2E0;font-size:13px;color:#7A4300;font-weight:600"><span>Driver to collect</span><span style="'+MONO+'">'+esc(cotTxt)+'</span></div>'):'')
       +'</div>';
   }else if(cot){
-    side='<div style="padding:14px 16px 16px;border-radius:12px;background:'+ORL+'"><div style="font-size:13px;font-weight:800;letter-spacing:.1em">ON THE DAY</div>'
-      +'<div style="display:flex;justify-content:space-between;margin-top:8px;padding:8px 0;border-top:2px solid '+OR+';font-size:14px;font-weight:700;color:#7A4300"><span>Pay the driver</span><span style="'+MONO+'font-weight:500">'+esc(cotTxt)+'</span></div>'
+    side='<div style="padding:14px 16px 16px;border-radius:12px;background:'+BOX+'"><div style="font-size:13px;font-weight:800;letter-spacing:.1em">ON THE DAY</div>'
+      +'<div style="display:flex;justify-content:space-between;margin-top:8px;padding:8px 0;border-top:2px solid '+CY+';font-size:14px;font-weight:700;color:#7A4300"><span>Pay the driver</span><span style="'+MONO+'font-weight:500">'+esc(cotTxt)+'</span></div>'
       +'<div style="font-size:12.5px;color:'+SUB+';line-height:1.5">Cash to the driver. Everything else is arranged through '+esc(agName)+'.</div></div>';
   }
 
@@ -539,7 +538,7 @@ function bookingV2TransferVoucher(bk,mode){
       +'<div style="padding:14px 18px 16px;border-left:1px solid '+LINE+';min-width:0"><div style="'+LAB+'">Lead guest</div><div style="margin-top:3px;font-size:18px;font-weight:700">'+(esc(bk.leadPax)||'—')+'</div>'
         +(leadBits.length?('<div style="margin-top:4px;font-size:13px;color:'+SUB+';overflow-wrap:anywhere">'+leadBits.map(esc).join(' · ')+'</div>'):'')+'</div></div>'
     +'<div style="padding:16px 28px 4px">'
-      +'<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 16px;border-radius:8px;background:'+ORL+'"><span style="width:7px;height:7px;border-radius:4px;background:'+OR+'"></span><span style="font-size:13px;font-weight:800;letter-spacing:.1em">JOURNEYS</span>'
+      +'<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 16px;border-radius:8px;background:#E3F6FB"><span style="width:7px;height:7px;border-radius:4px;background:'+CY+'"></span><span style="font-size:13px;font-weight:800;letter-spacing:.1em">JOURNEYS</span>'
         +'<span style="margin-left:auto;font-size:12.5px;color:'+SUB+'">'+trips.length+' journey'+(trips.length===1?'':'s')+(paxAll?(' · '+paxAll+' guest'+(paxAll===1?'':'s')):'')+'</span></div>'
       +tripRows+cotHtml+'</div>'
     +'<div style="display:grid;grid-template-columns:'+(side?'minmax(0,1fr) 290px':'minmax(0,1fr)')+';gap:20px;padding:16px 28px 20px;align-items:start"><div>'+guestsHtml+reqHtml+'</div>'+side+'</div>'
