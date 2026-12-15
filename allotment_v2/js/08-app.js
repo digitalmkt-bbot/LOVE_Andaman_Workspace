@@ -2552,9 +2552,25 @@ function psuRenderAreaModal(){
 
 // ─── Time Matrix Tab · §psuSnow ───
 //   แถบเครื่องมือใช้ร่วมกัน 2 มุมมอง · 'one' = ทีละโปรแกรม (ค่าเริ่มต้น) · 'all' = ตารางรวมเดิม
+/* §psuSoon (2026-12-15) · owner: Beach Day (เปิด 16 ธ.ค.) ขึ้น "No season set" แล้วตั้งเวลารับไม่ได้
+   เดิม "ซ่อนโปรแกรมปิดฤดู" ดูแค่ว่าวันนี้เปิดไหม · โปรแกรมที่ฤดูเปิดยังมาไม่ถึงเลยหายไปด้วย ทั้งที่ต้องตั้งเวลารับไว้ล่วงหน้า
+   'open' = เปิดวันนี้ · 'soon' = มีฤดูเปิดรออยู่ข้างหน้า (ไม่ซ่อน) · 'closed' = ไม่มีฤดูเปิดเหลือ/ไม่ได้ตั้งฤดู */
+function psuRouteSeason(r){
+  if(typeof isRouteActiveToday === 'function' ? isRouteActiveToday(r) : true) return { st:'open' };
+  const today = (typeof TODAY_STR !== 'undefined' && TODAY_STR) || new Date().toISOString().slice(0,10);
+  const next = ((r && r.seasons) || []).filter(x => x && x.type === 'open' && x.to >= today)
+    .sort((a,b) => String(a.from||'').localeCompare(String(b.from||'')))[0];
+  return next ? { st:'soon', from: next.from } : { st:'closed' };
+}
+function psuSeasonBadge(r){
+  const s = psuRouteSeason(r);
+  if(s.st === 'open') return '';
+  if(s.st === 'soon') return `<span class="psu-rt-x" style="color:#8A5A00;background:#FDF3E3" title="ยังไม่ถึงฤดูเปิด · ตั้งเวลารับล่วงหน้าได้">เปิด ${psuDate(s.from).replace(/ \d{4}$/, '')}</span>`;
+  return '<span class="psu-rt-x">ปิดฤดู</span>';
+}
 function psuMatRoutes(){
   const allRoutes = (typeof ROUTES!=='undefined' ? ROUTES.filter(r => r.active !== false) : []);
-  const isOpen = r => (typeof isRouteActiveToday === 'function') ? isRouteActiveToday(r) : true;
+  const isOpen = r => psuRouteSeason(r).st !== 'closed';
   const q = _psuMatrixSearch.toLowerCase();
   const filtered = allRoutes.filter(r => {
     if(_psuMatrixPier !== 'all' && r.pier !== _psuMatrixPier) return false;
@@ -2631,8 +2647,8 @@ function psuRenderMatrixOne(currentProf, R){
         const c = covOf(r);
         const dep = Array.isArray(r.times) && r.times.length ? r.times.join(' / ') : '';
         return `<button class="psu-rt${r.id===cur.id?' on':''}" data-rid="${psuEsc(r.id)}" onclick="psuOnePick('${r.id}')">
-          <span class="psu-rt-n" title="${psuEsc(r.name||r.id)}">${psuEsc(r.name||r.id)}${R.isOpen(r)?'':'<span class="psu-rt-x">ปิดฤดู</span>'}
-            <span class="psu-rt-s">${dep ? 'เรือออก '+psuEsc(dep) : psuEsc(r.id)}</span></span>
+          <span class="psu-rt-n" title="${psuEsc(r.name||r.id)}">${psuEsc(r.name||r.id)}
+            <span class="psu-rt-s">${dep ? 'เรือออก '+psuEsc(dep) : psuEsc(r.id)}${psuSeasonBadge(r)}</span></span>
           <span class="psu-cov ${psuCovTone(c.pct)}">${c.f}/${c.n}</span>
         </button>`;
       }).join('');
@@ -2787,7 +2803,7 @@ function psuRenderMatrixAll(){
   allRoutes.forEach(r => { pierCounts[r.pier] = (pierCounts[r.pier]||0) + 1; });
   const piersPresent = Object.keys(pierCounts).sort();
   // Open-today helper (use existing isRouteActiveToday)
-  const isOpen = r => (typeof isRouteActiveToday === 'function') ? isRouteActiveToday(r) : true;
+  const isOpen = r => psuRouteSeason(r).st !== 'closed';   /* §psuSoon */
   // Filter chain
   const q = _psuMatrixSearch.toLowerCase();
   const filteredRoutes = allRoutes.filter(r => {
@@ -2823,7 +2839,7 @@ function psuRenderMatrixAll(){
     }).join('');
     const rname = escapeHTML(r.name||r.id);
     const depTime = Array.isArray(r.times) && r.times.length ? r.times.join(' / ') : '—';
-    const openBadge = !isOpen(r) ? `<span style="background:#FDE7E7;color:#a32d2d;font-size:8px;padding:1px 5px;border-radius:3px;font-weight:700;letter-spacing:.06em;margin-left:4px">ปิดฤดู</span>` : '';
+    const openBadge = psuSeasonBadge(r);   /* §psuSoon */
     return `<tr>
       <td title="${rname}" style="overflow:hidden">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">

@@ -13249,7 +13249,10 @@ function renderSettings(){
       const isClosed=cur&&cur.type==='closed';
       const statusColor=isOpen?'#1D9E75':isClosed?'#A32D2D':dim.ink4;
       const pill=isOpen?['Open','#DDF1EA','#0B5A43']:isClosed?['Closed','#FBE3E0','#8E2019']:['No season','#FBEBD3','#7A4300'];
-      const subTxt=cur ? `${isOpen?'Open':'Closed'} ${fmtP(cur.from)} – ${fmtP(cur.to)}` : 'No season set';
+      /* §progSoon · มีฤดูเปิดรออยู่ข้างหน้า (วันนี้ตกช่องว่างระหว่างฤดู) ไม่ใช่ "ยังไม่ได้ตั้งฤดู" */
+      const nxt=cur?null:(r.seasons||[]).filter(x=>x&&x.type==='open'&&x.from>TODAY_STR).sort((a,b)=>String(a.from).localeCompare(String(b.from)))[0];
+      if(nxt) pill[0]='Opens soon';
+      const subTxt=cur ? `${isOpen?'Open':'Closed'} ${fmtP(cur.from)} – ${fmtP(cur.to)}` : nxt ? `Opens ${fmtP(nxt.from)} · no period covers today` : 'No season set';
       const isSel=selProgId===r.id;
       listHtml+=`<div class="route-row-item" data-rid="${r.id}" data-pstat="${isOpen?'open':isClosed?'closed':'none'}" data-q="${escP(((r.name||'')+' '+(r.islands||'')).toLowerCase())}" draggable="true" data-sort-id="${r.id}" data-sortgroup="${pier}" title="${escP(r.islands||'')}" style="display:flex;align-items:stretch;gap:9px;min-height:50px;box-sizing:border-box;padding:7px 12px 7px 6px;cursor:pointer;border-bottom:1px solid #ECEBE6;background:${isSel?'#E8F3FB':'#fff'};${isSel?'box-shadow:inset 3px 0 0 #1272B3;':''}">
         ${LA_GRIP}
@@ -13377,7 +13380,8 @@ function renderProgDetailPink(){
   // Header strip · §progRedesign · พื้นขาว · ปุ่มแยกตามหน้าที่ (แก้รายละเอียด / แก้วันเปิด-ปิด / ลบ)
   const escP=(x)=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const fmtP=s=>s?new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'—';
-  const pillLbl=isOpen?'Open':isClosed?'Closed':'No season set';
+  const _nxtOpen=(isOpen||isClosed)?null:(r.seasons||[]).filter(x=>x&&x.type==='open'&&x.from>TODAY_STR).sort((a,b)=>String(a.from).localeCompare(String(b.from)))[0];   /* §progSoon */
+  const pillLbl=isOpen?'Open':isClosed?'Closed':_nxtOpen?('Opens '+fmtP(_nxtOpen.from)+' · no period covers today'):'No season set';
   const pillBg=isOpen?'#DDF1EA':isClosed?'#FBE3E0':'#FBEBD3';
   const pillFg=isOpen?'#0B5A43':isClosed?'#8E2019':'#7A4300';
   const pierLbl=({tublamu:'Tub Lamu Pier',panwa:'Visit Panwa',ranong:'Ranong Pier'})[r.pier] || (laIsLandRoute(r)?'Other':(r.pier||'—'));
