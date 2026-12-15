@@ -23,9 +23,9 @@
         key:'ai_import_'+crypto.randomUUID(), selected:false, status:'draft', error:'', saved:null, duplicateAck:false,
         duplicateHits:b.duplicates || [], original:b,
         facts:{
-          agent_id:agentId || '', voucher_ref:b.voucher_ref || '', lead_pax:b.lead_name || '',
+          agent_id:agentId || (b.agent_suggestions || [])[0]?.id || '', voucher_ref:b.voucher_ref || '', lead_pax:b.lead_name || '',
           lead_nationality:lead ? lead.nationality : '', lead_type:lead ? lead.type : '', lead_foc:!!(lead && lead.type === 'FOC'),
-          lead_phone:b.phone || '', lead_email:b.email || '', hotel_name:b.hotel || '', room_number:b.room || '',
+          lead_phone:b.phone || '', lead_email:b.email || '', hotel_name:(b.hotel_suggestions || [])[0]?.name || b.hotel || '', room_number:b.room || '',
           pickup_area_id:'', pickup_self:false, dropoff_same:true,
           guide_english:false, guide_russian:false, guide_chinese:false, guide_other_lang:'',
           foc_reason:'', price_mode:'rate', manual_total:'', company_purpose:'',
@@ -133,8 +133,8 @@
   function tick(label,name,checked){
     return '<label class="bkimp-batch-check"><input type="checkbox" data-field="'+name+'"'+(checked ? ' checked' : '')+'> '+esc(label)+'</label>';
   }
-  function syncRouteSuggestions(trip, value){
-    trip.querySelectorAll('[data-suggest="route"]').forEach(function(btn){
+  function syncSuggestions(container, kind, value){
+    container.querySelectorAll('[data-suggest="'+kind+'"]').forEach(function(btn){
       var selected = btn.dataset.suggestionValue === String(value);
       btn.classList.toggle('is-selected',selected);
       btn.setAttribute('aria-pressed',String(selected));
@@ -146,12 +146,13 @@
     var route = kind === 'route';
     return '<div class="bkimp-batch-source'+(route ? ' bkimp-batch-route-suggestions' : '')+'">'
       +(route ? '<span>'+esc(label)+'</span><div class="bkimp-batch-suggestion-buttons">' : esc(label)+' ')+list.map(function(s,i){
-      var selected = route && String(s.id) === String(value);
+      var suggestionValue = kind === 'hotel' ? s.name : s.id;
+      var selected = String(suggestionValue) === String(value);
       return '<button type="button" data-suggest="'+kind+'" data-suggestion="'+i+'"'+(ti == null ? '' : ' data-suggestion-trip="'+ti+'"')
-        +(route ? ' data-suggestion-value="'+esc(s.id)+'" aria-pressed="'+selected+'"'+(selected ? ' class="is-selected"' : '') : '')+'>'
+        +' data-suggestion-value="'+esc(suggestionValue)+'" aria-pressed="'+selected+'"'+(selected ? ' class="is-selected"' : '')+'>'
         +esc(s.name)+(s.reason === 'approved_alias' ? ' (ชื่อเทียบที่อนุมัติไว้)' : '')
         +' · <span data-suggestion-state>'+(selected ? 'เลือกแล้ว' : 'เลือก')+'</span></button>';
-    }).join(' ')+(route ? '</div>' : '')+'<small> กรุณาตรวจสอบก่อนเลือก ไม่มีการเลือกให้อัตโนมัติ</small></div>';
+    }).join(' ')+(route ? '</div>' : '')+'<small> '+(route ? 'กรุณาตรวจสอบก่อนเลือก ไม่มีการเลือกให้อัตโนมัติ' : 'กรุณาตรวจสอบรายการที่เลือกก่อนบันทึก สามารถเปลี่ยนได้')+'</small></div>';
   }
   function render(host, rows, config){
     var modal = host.closest('dialog'), scroll = modal ? modal.scrollTop : 0;
@@ -173,8 +174,8 @@
           +'<details open><summary>คำเตือนจากเอกสาร (ก่อนแก้ไข)</summary><ul class="bkimp-batch-warnings">'
           +(config.warnings ? config.warnings(b) : b.warnings || []).map(function(w){ return '<li>'+esc(w)+'</li>'; }).join('')+'</ul></details>'
           +'<fieldset'+(saved || row.status === 'uncertain' ? ' disabled' : '')+'>'
-          +suggestions('เอเยนต์ที่อาจตรง:',b.agent_suggestions,'agent')
-          +suggestions('โรงแรมที่อาจตรง:',b.hotel_suggestions,'hotel')
+          +suggestions('เอเยนต์ที่อาจตรง:',b.agent_suggestions,'agent',null,f.agent_id)
+          +suggestions('โรงแรมที่อาจตรง:',b.hotel_suggestions,'hotel',null,f.hotel_name)
           +'<div class="bkimp-batch-grid">'
           +select('เอเยนต์','agent_id',agents(),f.agent_id)
           +field('เลข Voucher','voucher_ref',f.voucher_ref)
@@ -253,7 +254,9 @@
       var target = trip ? row.facts.trips[Number(trip.dataset.trip)] : passenger ? row.facts.passengers[Number(passenger.dataset.passenger)] : row.facts;
       if(el.hasAttribute('data-pax')) target = target.pax;
       target[el.dataset.field] = value;
-      if(el.dataset.field === 'route_id' && trip) syncRouteSuggestions(trip,value);
+      if(el.dataset.field === 'route_id' && trip) syncSuggestions(trip,'route',value);
+      if(el.dataset.field === 'agent_id') syncSuggestions(card,'agent',value);
+      if(el.dataset.field === 'hotel_name') syncSuggestions(card,'hotel',value);
       if(['cash_on_tour_amount','cash_on_tour_currency'].indexOf(el.dataset.field) >= 0){
         row.facts.cash_on_tour_confirmed = false;
         card.querySelector('[data-field="cash_on_tour_confirmed"]').checked = false;

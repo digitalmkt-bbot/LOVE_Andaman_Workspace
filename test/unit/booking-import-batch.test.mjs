@@ -34,6 +34,42 @@ test('each extracted booking gets an independent, unselected editable section an
   assert.equal(original.trips[0].pax.ad_th, 1);
 });
 
+test('first agent and hotel suggestions prefill editable facts without selecting a booking for creation', () => {
+  const B = helpers(), original = extraction();
+  original.agent_suggestions = [{ id:'a1', name:'First Agent' }, { id:'a2', name:'Second Agent' }];
+  original.hotel_suggestions = [{ id:'h1', name:'First Hotel' }, { id:'h2', name:'Second Hotel' }];
+  const row = B.createRows([original], null)[0];
+  assert.equal(row.facts.agent_id, 'a1');
+  assert.equal(row.facts.hotel_name, 'First Hotel');
+  assert.equal(row.selected, false);
+  assert.equal(B.createRows([original], 'chosen-agent')[0].facts.agent_id, 'chosen-agent');
+  assert.equal(B.payload(row).hotel_name, 'First Hotel');
+  assert.equal(B.toExtraction(row).hotel, 'First Hotel');
+  assert.equal(original.hotel, 'Source Hotel');
+
+  const host = { closest:() => null, innerHTML:'' };
+  B.render(host, [row], {});
+  assert.match(host.innerHTML, /data-suggest="agent" data-suggestion="0" data-suggestion-value="a1" aria-pressed="true" class="is-selected"/);
+  assert.match(host.innerHTML, /data-suggest="hotel" data-suggestion="0" data-suggestion-value="First Hotel" aria-pressed="true" class="is-selected"/);
+  assert.match(host.innerHTML, /data-suggest="hotel" data-suggestion="1" data-suggestion-value="Second Hotel" aria-pressed="false"/);
+
+  const card = { dataset:{ batchRow:'0' } };
+  const button = {
+    dataset:{ suggest:'hotel', suggestion:'1' },
+    hasAttribute:name => name === 'data-suggest',
+    closest:() => card,
+  };
+  host.onclick({ target:{ closest:() => button } });
+  assert.equal(row.facts.hotel_name, 'Second Hotel');
+  assert.match(host.innerHTML, /data-suggestion-value="Second Hotel" aria-pressed="true" class="is-selected"/);
+  assert.match(host.innerHTML, /data-suggestion-value="First Hotel" aria-pressed="false"/);
+
+  row.facts.hotel_name = 'Custom Hotel';
+  B.render(host, [row], {});
+  assert.equal(row.facts.hotel_name, 'Custom Hotel', 'refresh never reapplies the default');
+  assert.doesNotMatch(host.innerHTML, /data-suggest="hotel"[^>]*class="is-selected"/);
+});
+
 test('request sends edited facts, confirm intent and stable external ID, never AI prices or bypass flags', () => {
   const B = helpers(), row = B.createRows([extraction()], 'agent')[0];
   row.facts.lead_pax = 'Edited Name';
@@ -119,7 +155,7 @@ test('voucher 0177 carries reviewed money, luggage and per-trip pickup through s
   Object.assign(original.trips[0], {pickup_time:'07:00',pickup_time_end:'07:10',
     route_suggestions:[{id:'r4',name:'Similan Islands by Catamaran'}]});
   const row = B.createRows([original], null)[0];
-  assert.equal(row.facts.agent_id, '', 'suggested agent is not an assignment');
+  assert.equal(row.facts.agent_id, 'suggested-agent', 'first agent suggestion prefills the editable choice');
   assert.equal(row.facts.trips[0].route_id, '', 'suggested route is not an assignment');
   assert.equal(row.facts.cash_on_tour_confirmed, false);
   assert.throws(() => B.payload(row), /ยืนยันยอด Cash on tour/);

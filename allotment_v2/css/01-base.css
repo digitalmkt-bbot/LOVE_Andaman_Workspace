@@ -3798,7 +3798,7 @@ select:focus,input:focus{border-color:var(--ocean-mid);box-shadow:0 0 0 3px rgba
 .bkimp-batch-program>.bkimp-batch-field,.bkimp-batch-route-suggestions{flex:1 1 260px;min-width:0}
 .bkimp-batch-route-suggestions{display:flex;flex-direction:column;gap:5px}
 .bkimp-batch-suggestion-buttons{display:flex;flex-wrap:wrap;gap:6px}
-#bkimp-ai button[data-suggest="route"].is-selected,#bkimp-ai button[data-suggest="route"].is-selected:hover{background:#000F4C;color:#fff;border-color:#000F4C}
+#bkimp-ai button[data-suggest].is-selected,#bkimp-ai button[data-suggest].is-selected:hover{background:#000F4C;color:#fff;border-color:#000F4C}
 .bkimp-batch-field input,.bkimp-batch-field select,.bkimp-batch-field textarea{width:100%;min-width:0;border:1px solid #CBD2E0;border-radius:8px;padding:8px;background:#fff;color:#0F1B3D;font:inherit}
 .bkimp-batch-ticks{display:flex;flex-wrap:wrap;gap:8px 16px}
 .bkimp-batch-check{display:block;margin:10px 0}
