@@ -775,6 +775,7 @@ function bookingV2CommitBooking(status){
 
   // Close form · go to detail page if editing · else All bookings tab
   const wasEditing = !!_bkV2.editingId;
+  let _goNew = null;   /* §bkSaveGo */
   /* §dcEditBack · ฟอร์มนี้เปิดจากหน้าตรวจเอกสาร · บันทึกผ่านแล้วกลับไปตรวจต่อ (รอคำตอบจากเซิร์ฟเวอร์ก่อน · ถ้าไม่ผ่าน ฟอร์มถูกเปิดคืนและอยู่ที่เดิม) */
   const _dcBackId = (wasEditing && !_approvalReq && typeof docCheckEditFrom==='function' && docCheckEditFrom(_bkV2.editingId)) ? _bkV2.editingId : null;
   _bkV2.newBooking = null;
@@ -786,12 +787,21 @@ function bookingV2CommitBooking(status){
   } else {
     // Land on "By trip · date" at the booking's (earliest) trip date
     const firstDate = (newBk.trips||[]).map(t=>t.date).filter(Boolean).sort()[0] || '';
+    /* §bkSaveGo · …and on that trip's programme: its booking row centred + flashed (bookingV2GoBooking) */
+    const _ft = (newBk.trips||[]).filter(t=>t && t.date===firstDate)[0];
+    if(firstDate && _ft && _ft.routeId) _goNew = { date:firstDate, id:newBk.id, rid:_ft.routeId };
     _bkV2.filterDate = firstDate || null;
     _bkV2.filterRoute = null;
     _bkV2T2Cursor = firstDate ? firstDate.slice(0,7) : null;
     _bkV2.tab = 'bytrip';
   }
   bookingV2Render();
+  /* §bkSaveGo · a programme on the other Booking page (land route on the marine page, or the reverse): bookingV2B2CGo switches page first */
+  if(_goNew){ try{
+    const _land = typeof laIsLandRoute==='function' && !!laIsLandRoute(_goNew.rid);
+    if(typeof _bkV2CityTourOnly!=='undefined' && _land!==!!_bkV2CityTourOnly && typeof bookingV2B2CGo==='function') bookingV2B2CGo(_goNew.id, _goNew.date);
+    else if(typeof bookingV2GoBooking==='function') bookingV2GoBooking(_goNew.date, _goNew.id, { rid:_goNew.rid, tries:60 });
+  }catch(_e){ console.warn('[bkSaveGo]', _e); } }
   if(_dcBackId){ const _p=window._laOpsCommitSync, _go=function(){ try{ docCheckBackFromEdit(_dcBackId); }catch(_){} };
     if(_p && typeof _p.then==='function') _p.then(_go, function(){}); else _go(); }
   if(_approvalReq){
