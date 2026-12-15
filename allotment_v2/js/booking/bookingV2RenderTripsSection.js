@@ -21,9 +21,9 @@ function bookingV2RenderTripsSection(){
   // Compact pax stepper · used in 2x4 mixed grid
   const stepper = (idx, key, val) => `
     <div style="display:flex;align-items:center;width:calc(100% - 6px);max-width:96px;margin:0 auto;box-sizing:border-box;background:#fff;border:1.5px solid #C9CCD6;border-radius:9px;overflow:hidden">
-      <button onclick="bookingV2BumpPax(${idx},'${key}',-1)" style="flex:0 1 22px;min-width:15px;height:30px;border:none;background:#F7F7F5;color:#3E4658;font-weight:700;cursor:pointer;font-family:inherit;font-size:15px;line-height:1;padding:0">&minus;</button>
-      <span style="flex:1;min-width:16px;text-align:center;font-family:'DM Mono',monospace;font-weight:500;font-size:14.5px;font-variant-numeric:tabular-nums;color:${val>0?'#0F1B3D':'#A9ADB8'}">${val}</span>
-      <button onclick="bookingV2BumpPax(${idx},'${key}',1)" style="flex:0 1 22px;min-width:15px;height:30px;border:none;background:#F7F7F5;color:#3E4658;font-weight:700;cursor:pointer;font-family:inherit;font-size:15px;line-height:1;padding:0">+</button>
+      <button tabindex="-1" onclick="bookingV2BumpPax(${idx},'${key}',-1)" style="flex:0 1 22px;min-width:15px;height:30px;border:none;background:#F7F7F5;color:#3E4658;font-weight:700;cursor:pointer;font-family:inherit;font-size:15px;line-height:1;padding:0">&minus;</button>
+      <input class="bkv2-pxtype" data-bkpax="${idx}:${key}" type="text" inputmode="numeric" autocomplete="off" maxlength="3" value="${val}" aria-label="pax" onfocus="this.select()" oninput="this.value=this.value.replace(/[^0-9]/g,'')" onkeydown="bookingV2TypePaxKey(event,this)" onchange="bookingV2TypePax(${idx},'${key}',this.value)" style="color:${val>0?'#0F1B3D':'#A9ADB8'}">
+      <button tabindex="-1" onclick="bookingV2BumpPax(${idx},'${key}',1)" style="flex:0 1 22px;min-width:15px;height:30px;border:none;background:#F7F7F5;color:#3E4658;font-weight:700;cursor:pointer;font-family:inherit;font-size:15px;line-height:1;padding:0">+</button>
     </div>
   `;
 
@@ -37,9 +37,9 @@ function bookingV2RenderTripsSection(){
     const on  = bkNatHas(t);
     return `
     <div style="display:flex;align-items:center;width:calc(100% - 6px);max-width:96px;margin:0 auto;box-sizing:border-box;background:#fff;border:1.5px solid ${on?'#6FBFA0':'#9CCDB9'};border-radius:9px;overflow:hidden" title="ทั้งหมด ${all} คน${on?'':' · ยังไม่ได้ระบุ ถือตามช่อง TH ไปก่อน'}">
-      <button onclick="bookingV2BumpNat(${idx},'${k}',-1)" style="flex:0 1 22px;min-width:15px;height:30px;border:none;background:transparent;color:${val>0?'#0B5A43':'#A9ADB8'};font-weight:700;cursor:pointer;font-family:inherit;font-size:15px;line-height:1;padding:0">&minus;</button>
-      <span style="flex:1;min-width:16px;text-align:center;font-family:'DM Mono',monospace;font-weight:500;font-size:14.5px;font-variant-numeric:tabular-nums;color:${val>0?'#0B5A43':'#A9ADB8'}">${val}</span>
-      <button onclick="bookingV2BumpNat(${idx},'${k}',1)" style="flex:0 1 22px;min-width:15px;height:30px;border:none;background:transparent;color:${val<all?'#0B5A43':'#C9CCD6'};font-weight:700;cursor:${val<all?'pointer':'default'};font-family:inherit;font-size:15px;line-height:1;padding:0">+</button>
+      <button tabindex="-1" onclick="bookingV2BumpNat(${idx},'${k}',-1)" style="flex:0 1 22px;min-width:15px;height:30px;border:none;background:transparent;color:${val>0?'#0B5A43':'#A9ADB8'};font-weight:700;cursor:pointer;font-family:inherit;font-size:15px;line-height:1;padding:0">&minus;</button>
+      <input class="bkv2-pxtype" data-bkpax="${idx}:nat_${k}" type="text" inputmode="numeric" autocomplete="off" maxlength="3" value="${val}" aria-label="Thai pax" onfocus="this.select()" oninput="this.value=this.value.replace(/[^0-9]/g,'')" onkeydown="bookingV2TypePaxKey(event,this)" onchange="bookingV2TypeNat(${idx},'${k}',this.value)" style="color:${val>0?'#0B5A43':'#A9ADB8'}">
+      <button tabindex="-1" onclick="bookingV2BumpNat(${idx},'${k}',1)" style="flex:0 1 22px;min-width:15px;height:30px;border:none;background:transparent;color:${val<all?'#0B5A43':'#C9CCD6'};font-weight:700;cursor:${val<all?'pointer':'default'};font-family:inherit;font-size:15px;line-height:1;padding:0">+</button>
     </div>`;
   };
 
