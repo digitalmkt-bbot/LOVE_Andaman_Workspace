@@ -79,7 +79,7 @@
       var worst = null; if(C && C.issues) C.issues.forEach(function(i){ if(i.boat_id === id && n(i.days_left) >= -90 && (worst === null || i.days_left < worst)) worst = i.days_left; });
       b.docDays = worst;
       b.c = down ? RED : (worst !== null && worst < 0) ? RED : (worst !== null && worst <= 30) ? PINK : CY;
-      b.flag = down ? (b.shop ? 'In shop' : (st === 'fixing' ? 'Fixing' : 'Not available')) : worst !== null && worst < 0 ? 'Licence expired' : worst !== null && worst <= 30 ? ('Document ' + daysTxt(worst)) : '';
+      b.flag = down ? (b.shop ? 'In shop' : (st === 'fixing' ? 'Fixing' : 'Not available')) : worst !== null && worst < 0 ? 'Expired' : worst !== null && worst <= 30 ? ('Doc ' + daysTxt(worst)) : '';
       X.boats.push(b);
     });
     if(A && ids.length){ X.total = ids.length; X.down = X.boats.filter(function(b){ return b.down; }).length; X.ready = X.total - X.down; }
@@ -125,7 +125,7 @@
   /* ── header (Daily Report's date bar · title · chips) ── */
   function top(ds, attn){
     var d = new Date(ds + 'T00:00:00');
-    return '<div class="top"><div class="dbar"><button type="button" class="arw" onclick="flDashShift(-1)" aria-label="Previous day">‹</button>'
+    return '<div class="top rc-chrome"><div class="dbar"><button type="button" class="arw" onclick="flDashShift(-1)" aria-label="Previous day">‹</button>'
       + '<span class="dnum">' + d.getDate() + '</span><span class="dgrp"><span class="dwk">' + DOW[d.getDay()] + '</span><span class="dmo">' + MON[d.getMonth()].toUpperCase() + ' ' + d.getFullYear()
       + '<input type="date" value="' + ds + '" onchange="flDeckDate(this.value)" aria-label="Pick a date"></span></span>'
       + '<button type="button" class="arw" onclick="flDashShift(1)" aria-label="Next day">›</button>'
@@ -137,18 +137,18 @@
 
   /* ── Overview ── */
   function capsules(list, mx){
-    return '<div class="cC" style="--cap:150px">' + list.map(function(b){
-        var h = b.pax ? Math.max(40, Math.round(b.pax / mx * 150)) : 40;
-        return '<div title="' + esc(b.name) + '"><b>' + (b.pax ? int(b.pax) : '—') + '</b><u class="' + (b.pax ? '' : 'idle') + '" style="height:' + h + 'px"><i style="height:' + Math.min(100, b.load) + '%;background:' + b.c + '"></i></u><em>' + (b.pax ? Math.round(b.load) + '%' : 'no trips') + '</em></div>';
+    return '<div class="cC">' + list.map(function(b){
+        var h = b.pax ? 'max(34px,calc(var(--cap,150px) * ' + (Math.round(b.pax / mx * 1000) / 1000) + '))' : '34px';
+        return '<div title="' + esc(b.name) + '"><b>' + (b.pax ? int(b.pax) : '—') + '</b><u class="' + (b.pax ? '' : 'idle') + '" style="height:' + h + '"><i style="height:' + Math.min(100, b.load) + '%;background:' + b.c + '"></i></u><em>' + (b.pax ? Math.round(b.load) + '%' : 'no trips') + '</em></div>';
       }).join('') + '</div><div class="xA">' + list.map(function(b){
-        return '<span><i style="background:' + b.c + '"></i>' + esc(b.name) + '<small class="' + (b.flag ? (b.c === RED ? 'r' : 'p') : '') + '">' + (b.flag || (b.jobs ? b.jobs + ' open job' + (b.jobs > 1 ? 's' : '') : 'clear')) + '</small></span>';
+        return '<span><i style="background:' + b.c + '"></i>' + esc(b.name) + '<small class="' + (b.flag ? (b.c === RED ? 'r' : 'p') : '') + '">' + (b.flag || (b.jobs ? b.jobs + (b.jobs > 1 ? ' jobs' : ' job') : 'clear')) + '</small></span>';
       }).join('') + '</div>';
   }
   function overview(ds, X){
     var D = X.D, C = X.C, F = X.F, R = X.R, S = X.S, cur = (R && R.current) || {}, h = '';
     var cc = C && C.counts ? C.counts : null, inDate = cc ? n(cc.ok) + n(cc.warn90) + n(cc.warn30) : 0, dated = cc ? inDate + n(cc.exp) : 0;
     /* number strip */
-    h += '<div class="card"><div class="hd">'
+    h += '<div class="card st"><div class="hd">'
       + nm(X.total !== null ? (X.ready + '<small> / ' + X.total + '</small>') : '—', 'BOATS READY', 'hero')
       + nm(cur.availability ? (n(cur.availability.availability_pct) + '<span class="pc">%</span>') : '—', 'AVAILABILITY THIS MONTH')
       + nm(D && D.board ? int(D.board.open) : '—', 'OPEN JOBS')
@@ -156,9 +156,9 @@
       + nm(F ? K(F.cost) : '—', 'FUEL ' + MON[+ds.slice(5, 7) - 1].toUpperCase(), 'mo')
       + nm(F ? '฿' + int(F.cost_per_pax) : '—', 'FUEL PER PAX', 'mo')
       + '<div class="pg"><div class="pgt"><span>Licences in date <b>' + (cc ? inDate + '/' + dated + ' · ' + (dated ? Math.round(inDate / dated * 100) : 0) + '%' : '—') + '</b></span><span>'
-      + (cc && n(cc.exp) ? pill('Expired ' + n(cc.exp), 'sr') + ' ' : '') + (cc && n(cc.warn30) ? pk('≤30 days ' + n(cc.warn30)) : '') + '</span></div>' + bar(dated ? inDate / dated * 100 : 0, NAVY) + '</div></div>';
+      + (cc && n(cc.exp) ? pill('Expired ' + n(cc.exp), 'sr') + ' ' : '') + (cc && n(cc.warn30) ? pk('≤30 days ' + n(cc.warn30)) : '') + '</span></div>' + bar(dated ? inDate / dated * 100 : 0, NAVY) + '</div></div></div>';
     /* boats this month, by pier */
-    h += ct('Boats this month', 'Capsule height = passengers carried · filled = seats used · pink = document due within 30 days · red = expired or not available');
+    h += '<div class="card bc">' + ct('Boats this month', 'Capsule height = passengers carried · filled = seats used · pink = document due within 30 days · red = expired or not available');
     if(!X.boats.length) h += (D && X.A ? empty('No company boats') : wait());
     else {
       var mx = Math.max.apply(null, X.boats.map(function(b){ return b.pax; }).concat([1]));
@@ -179,10 +179,10 @@
       var iss = (C.issues || []).slice().sort(function(a, z){ var ra = a.days_left < -90 ? 1 : 0, rz = z.days_left < -90 ? 1 : 0; return ra - rz || a.days_left - z.days_left; });
       var merged = [];
       iss.forEach(function(i){ var m = merged.filter(function(x){ return x.boat_id === i.boat_id && x.expires_on === i.expires_on; })[0]; if(m) m.names.push(i.name); else merged.push({ boat_id: i.boat_id, expires_on: i.expires_on, days: n(i.days_left), names: [i.name] }); });
-      docs = merged.length ? '<table class="t dc">' + th([['Boat'], ['Document'], ['Left', 'right']]) + '<tbody>' + merged.slice(0, 7).map(function(m){
+      docs = merged.length ? '<div class="sc"><table class="t dc">' + th([['Boat'], ['Document'], ['Left', 'right']]) + '<tbody>' + merged.map(function(m){
         var c = m.days < 0 ? RED : PINK;
         return tr([ag(c, boatName(m.boat_id)), '<span title="' + esc(m.names.join(' + ')) + '">' + esc(m.names.join(' + ')) + '</span>', [m.days < 0 ? pill(daysTxt(m.days), 'sr') : pk(daysTxt(m.days)), 'right']]);
-      }).join('') + '</tbody></table>' : empty('Every document is in date');
+      }).join('') + '</tbody></table></div>' : empty('Every document is in date');
       docs = ct('Documents to renew', (C.issues || []).length + ' of ' + (cc ? n(cc.all) : '')) + docs;
     }
     var rep = '';
@@ -191,32 +191,31 @@
       var wl = X.boats.filter(function(b){ return b.jobs; }).sort(function(a, z){ return z.jobs - a.jobs || z.cost - a.cost; }), mj = wl.length ? wl[0].jobs : 1, lateN = 0;
       X.boats.forEach(function(b){ lateN += b.late; });
       rep = ct('Repair load by boat', n(D.board && D.board.open) + ' open' + (lateN ? ' · late ' + lateN : ''))
-        + (wl.length ? '<table class="t">' + th([['Boat'], ['Jobs', 'right'], [''], ['', 'right']]) + '<tbody>' + wl.slice(0, 7).map(function(b){
+        + (wl.length ? '<div class="sc"><table class="t fx c4">' + th([['Boat'], ['Jobs', 'right'], [''], ['', 'right']]) + '<tbody>' + wl.map(function(b){
           var note = b.down ? pill(b.shop ? 'in shop' : 'down', 'sr') : b.late ? pill('late ' + b.late, 'sr') : b.cost ? K(b.cost) : b.oldest > 60 ? pill('oldest ' + b.oldest + ' d', 'a') : '<span class="mut">—</span>';
-          return tr([ag(b.c, b.name), ['<b>' + b.jobs + '</b>', 'right'], bar(b.jobs / mj * 100, NAVY, 84), [note, 'right']]);
-        }).join('') + '</tbody></table>' : empty('No open jobs'));
+          return tr([ag(b.c, b.name), ['<b>' + b.jobs + '</b>', 'right'], bar(b.jobs / mj * 100, NAVY, 56), [note, 'right']]);
+        }).join('') + '</tbody></table></div>' : empty('No open jobs'));
     }
     var fu = '';
     if(!F) fu = wait();
     else {
       var eff = (F.efficiency || []).slice().sort(function(a, z){ return n(a.l_per_hour) - n(z.l_per_hour); }), me = eff.length ? n(eff[eff.length - 1].l_per_hour) : 1, per = {};
       (F.boats || []).forEach(function(b){ per[b.boat_id] = b; });
-      var pick = eff.length > 7 ? eff.slice(0, 3).concat(eff.slice(-4)) : eff;
-      fu = ct('Fuel · litres per engine hour', 'median ' + Math.round(n(F.efficiency_median)) + (eff.length > 7 ? ' · best 3, worst 4' : ''))
-        + (pick.length ? '<table class="t">' + th([['Boat'], ['L / h', 'right'], [''], ['L / pax', 'right']]) + '<tbody>' + pick.map(function(e){
+      var pick = eff;
+      fu = ct('Fuel · litres per engine hour', 'median ' + Math.round(n(F.efficiency_median)))
+        + (pick.length ? '<div class="sc"><table class="t fx c4">' + th([['Boat'], ['L / h', 'right'], [''], ['L / pax', 'right']]) + '<tbody>' + pick.map(function(e){
           var c = e.best ? GRN : e.thirsty ? RED : CY, p = per[e.boat_id] || {};
-          return tr([ag(c, boatName(e.boat_id, e.name), e.best ? 'best' : e.thirsty ? 'thirstiest' : ''), ['<b>' + Math.round(n(e.l_per_hour)) + '</b>', 'right'], bar(n(e.l_per_hour) / me * 100, c, 84), [p.l_per_pax != null ? n(p.l_per_pax).toFixed(1) : '—', 'right']]);
-        }).join('') + '</tbody></table>' : empty('No fuel logged this month'));
+          return tr([ag(c, boatName(e.boat_id, e.name), e.best ? 'best' : e.thirsty ? 'thirstiest' : ''), ['<b>' + Math.round(n(e.l_per_hour)) + '</b>', 'right'], bar(n(e.l_per_hour) / me * 100, c, 56), [p.l_per_pax != null ? n(p.l_per_pax).toFixed(1) : '—', 'right']]);
+        }).join('') + '</tbody></table></div>' : empty('No fuel logged this month'));
     }
-    h += '<div class="g3"><div class="card">' + docs + '</div><div class="card">' + rep + '</div><div class="card">' + fu + '</div></div>';
-
+    
     /* row 2 · cost trend · service due · stock, memos and assets */
     var cost = '';
     if(!D || !D.cost_trend) cost = wait();
     else {
       var ms = D.cost_trend.months || [], mc = Math.max.apply(null, ms.map(function(m){ return n(m.cost); }).concat([1]));
       cost = ct('Maintenance cost', '6 months · ' + K(D.cost_trend.total) + ' · ' + int(D.cost_trend.jobs) + ' jobs')
-        + '<div class="cols">' + ms.map(function(m, i){ var now = i === ms.length - 1; return '<div class="' + (now ? 'now' : '') + '">' + kk(m.cost) + '<i style="height:' + Math.max(3, Math.round(n(m.cost) / mc * 84)) + 'px"></i></div>'; }).join('') + '</div>'
+        + '<div class="cols">' + ms.map(function(m, i){ var now = i === ms.length - 1; return '<div class="' + (now ? 'now' : '') + '">' + kk(m.cost) + '<i style="height:' + Math.max(3, Math.round(n(m.cost) / mc * 56)) + 'px"></i></div>'; }).join('') + '</div>'
         + '<div class="colx">' + ms.map(function(m, i){ return '<span class="' + (i === ms.length - 1 ? 'now' : '') + '">' + MON[+m.month.slice(5, 7) - 1] + '</span>'; }).join('') + '</div>';
     }
     var sv = '';
@@ -224,10 +223,10 @@
     else {
       var en = D.service_due.engines || [];
       sv = ct('Engine service due', n(D.service_due.count) + ' engines · every ' + n(D.service_due.interval) + ' h')
-        + (en.length ? '<table class="t">' + th([['Engine'], [''], ['Hours left', 'right']]) + '<tbody>' + en.slice(0, 5).map(function(e){
+        + (en.length ? '<div class="sc"><table class="t fx c3">' + th([['Engine'], [''], ['Left h', 'right']]) + '<tbody>' + en.map(function(e){
           var c = e.overdue || n(e.pct) >= 90 ? RED : PINK;
-          return tr([ag(c, boatName(e.boat_id, e.boat_name) + ' · ' + (e.pos || '')), bar(e.pct, c, 100), ['<b>' + (e.overdue ? 'over' : Math.round(n(e.remaining))) + '</b>', 'right']]);
-        }).join('') + '</tbody></table>' : empty('No engine is close to its service'));
+          return tr([ag(c, boatName(e.boat_id, e.boat_name) + ' · ' + (e.pos || '')), bar(e.pct, c, 60), ['<b>' + (e.overdue ? 'over' : Math.round(n(e.remaining))) + '</b>', 'right']]);
+        }).join('') + '</tbody></table></div>' : empty('No engine is close to its service'));
     }
     var st = (R && R.stock) || null, rows = '';
     if(D && D.memos) rows += tr(['Memos waiting for approval', ['<b>' + int(D.memos.pending) + '</b> · ' + K(D.memos.pending_amount), 'right']]);
@@ -235,8 +234,9 @@
     if(S && S.engines) rows += tr(['Engines', ['<b>' + int(S.engines.total) + '</b> · ready ' + int(S.engines.ready) + ' · fixing ' + int(S.engines.fixing) + ' · broken ' + int(S.engines.broken), 'right']]);
     if(S && S.gearboxes && S.propellers) rows += tr(['Gearboxes / propellers', ['<b>' + int(S.gearboxes.total) + '</b> / <b>' + int(S.propellers.total) + '</b> · spare ' + int(S.gearboxes.spare) + ' / ' + int(S.propellers.spare), 'right']]);
     if(cur.projects) rows += tr(['Projects', ['<b>' + int(cur.projects.active) + '</b> active' + (n(cur.projects.late) ? ' · ' + pill('late ' + int(cur.projects.late), 'sr') : ''), 'right']]);
-    var misc = ct('Stock, memos & assets', st ? 'stock value ' + K(st.value) : '') + (rows ? '<table class="t"><tbody>' + rows + '</tbody></table>' : wait());
-    h += '<div class="g3 r2"><div class="card">' + cost + '</div><div class="card">' + sv + '</div><div class="card">' + misc + '</div></div>';
+    var misc = ct('Stock, memos & assets', st ? 'stock value ' + K(st.value) : '') + (rows ? '<table class="t"><tbody>' + rows + '</tbody></table></div>' : wait());
+    h += '<div class="rc"><div class="card">' + docs + '</div><div class="card">' + cost + '</div></div>'
+      + '<div class="card">' + rep + '</div><div class="card">' + fu + '</div><div class="card">' + sv + '</div><div class="card">' + misc + '</div>';
     return h;
   }
 
@@ -244,7 +244,7 @@
   function css(){
     return window.drDeck.css()
       + '#view-fl-dashboard:has(.fdk)>.page-hd{display:none}.main:has(#view-fl-dashboard.active .fdk){background:#F6F8FB}'
-      + '.dk.fdk{padding:6px 4px 24px}.dk.fdk .list{position:sticky;top:8px;max-height:none}'
+      + '.dk.fdk{padding:6px 4px 24px}'
       + '.dk.fdk .lib.p{background:' + PINK + ';color:' + NAVY + '}.dk.fdk .mid b:after{background:linear-gradient(90deg,' + CY + ',' + PINK + ')}'
       + '.dk.fdk .li .go{color:#8A91A3;font-weight:700}.dk.fdk .pill.pk{background:' + PINKS + ';color:' + PINKD + '}.dk.fdk .nm.pk b{color:' + PINKD + ';font-size:26px}'
       + '.dk.fdk .card{margin-bottom:12px;border-color:#D5DCE7}.dk.fdk .g3{gap:12px}.dk.fdk .g3.r2{margin-top:12px}.dk.fdk .t th{padding:7px 12px;color:#4A5268}.dk.fdk .t td{padding:5px 12px;font-size:12.5px;color:#1F2A44}'
@@ -252,15 +252,54 @@
       + '.dk.fdk .nm{padding:9px 15px}.dk.fdk .nm span{color:#5B6478}.dk.fdk .nm.hero{padding:9px 22px}.dk.fdk .nm.hero b{font-size:36px}.dk.fdk .nm.hero span{color:' + NAVY + '}.dk.fdk .nm b small{font-size:14px;color:#5B6478;font-weight:700}'
       + '.dk.fdk .fin{padding:6px 22px 0}.dk.fdk .fh{color:#3B4560}.dk.fdk .xA{padding:7px 6px 8px}.dk.fdk .xA small{display:block;font-weight:600;font-size:10.5px;color:#5B6478}.dk.fdk .xA small.p{color:' + PINKD + '}.dk.fdk .xA small.r{color:#A8362B}'
       + '.dk.fdk .cC em{color:#5B6478}.dk.fdk .cC u.idle{background:repeating-linear-gradient(135deg,#F3C4B8 0 5px,#fff 5px 8px)}'
-      + '.dk.fdk .cols{height:128px;margin-top:10px;color:#3B4560}.dk.fdk .cols .now i{background:' + PINK + '}.dk.fdk .colx{color:#5B6478}'
+      + '.dk.fdk .cols{height:84px;margin-top:8px;padding:0 14px;gap:8px;font-size:11.5px;color:#3B4560}.dk.fdk .colx{padding:5px 14px 9px;gap:8px;font-size:11px}.dk.fdk .cols .now i{background:' + PINK + '}.dk.fdk .colx{color:#5B6478}'
       + '.dk.fdk .li small{color:#5B6478}.dk.fdk .lih{color:#5B6478}.dk.fdk .dmo{color:#5B6478}.dk.fdk .mid span{color:#5B6478}.dk.fdk .mut{color:#5B6478}'
-      + '.dk.fdk .t.dc{table-layout:fixed}.dk.fdk .t.dc th:first-child{width:30%}.dk.fdk .t.dc th:last-child{width:86px}.dk.fdk .t.dc td:last-child{overflow:visible;text-overflow:clip}.dk.fdk .t.dc td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dk.fdk .ct{gap:10px}.dk.fdk .ct span{white-space:nowrap}.dk.fdk .hd+.ct span{white-space:normal}'
+      + '.dk.fdk .t.dc{table-layout:fixed}.dk.fdk .t.dc th:first-child{width:30%}.dk.fdk .t.dc th:last-child{width:86px}.dk.fdk .t.dc td:last-child{overflow:visible;text-overflow:clip}.dk.fdk .t.dc td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dk.fdk .ct{gap:10px}.dk.fdk .ct span{white-space:nowrap}'
+      + '.dk.fdk .li div{padding:6px 10px}.dk.fdk .lib{margin:8px 0 5px;padding:5px 11px}.dk.fdk .bar{flex:none}'
+      /* §flFit · owner "ตรึงหัว และให้ข้อมูลมันพอดีกับหน้าจอเลย": one screen, the cards keep their place and scroll inside */
+      + '.dk.fdk .det.ovg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-content:start}.dk.fdk .ovg>.st{grid-column:1/-1}.dk.fdk .ovg>.bc{grid-column:span 3}'
+      + '.dk.fdk .ovg .rc{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}.dk.fdk .ovg .card{margin:0;display:flex;flex-direction:column;min-height:0;min-width:0}.dk.fdk .ovg .ct{flex:none}'
+      + '.dk.fdk .ovg .sc{flex:1;min-height:0;overflow-y:auto}.dk.fdk .ovg .sc .t th{position:sticky;top:0;z-index:1}.dk.fdk .ovg .rc .card:first-child{flex:1}.dk.fdk .ovg .rc .card:last-child{flex:none}'
+      + '.dk.fdk .ovg .bc .fin{flex:1;min-height:0;align-items:flex-start}.dk.fdk .ovg .t td{padding:4px 10px}.dk.fdk .ovg .t th{padding:6px 10px}.dk.fdk .ovg .ag b{white-space:nowrap}'
+      + '.dk.fdk.fit .det.ovg{grid-template-rows:auto minmax(0,1.25fr) minmax(0,1fr)}.dk.fdk.fit{padding-bottom:0}#view-fl-dashboard:has(.fdk.fit){padding-bottom:0}'
+      + '.dk.fdk .ovg .ct{white-space:nowrap;overflow:hidden}.dk.fdk .ovg .ct span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.dk.fdk .pg{flex:1 1 190px;min-width:190px}'
+      + '.dk.fdk.n3 .det.ovg{grid-template-columns:repeat(3,minmax(0,1fr))}.dk.fdk.n3 .ovg>.bc{grid-column:1/-1}.dk.fdk.n3 .ovg .rc{display:contents}.dk.fdk.n3 .ovg .sc{max-height:236px}'
+      + '.dk.fdk .t.fx{table-layout:fixed}.dk.fdk .t.fx td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dk.fdk .t.fx .ag{min-width:0}.dk.fdk .t.fx .ag>span{min-width:0;overflow:hidden;text-overflow:ellipsis}'
+      + '.dk.fdk .t.c4 th:nth-child(2){width:46px}.dk.fdk .t.c4 th:nth-child(3){width:74px}.dk.fdk .t.c4 th:nth-child(4){width:76px}.dk.fdk .t.c3 th:nth-child(2){width:80px}.dk.fdk .t.c3 th:nth-child(3){width:62px}.dk.fdk .t.fx th{white-space:nowrap;overflow:hidden}'
+      + '.dk.fdk .ovg .xA{gap:6px}.dk.fdk .ovg .cC{gap:6px}.dk.fdk .ovg .xA span{overflow:hidden;overflow-wrap:anywhere}.dk.fdk .ovg .fin{gap:16px}.dk.fdk .ovg .fg+.fg{padding-left:16px}'
+      + '.dk.fdk.nb .t.c4 th:nth-child(3),.dk.fdk.nb .t.c4 td:nth-child(3){display:none}.dk.fdk.nb .ovg .xA span{font-size:10.5px}.dk.fdk.nb .ovg .xA small{font-size:10px}'
+      + '@media (max-width:1100px){.dk.fdk .det.ovg{display:block}.dk.fdk .ovg .card,.dk.fdk .ovg .rc{margin-bottom:12px}}'
       + '.dk.fdk .det.old{min-width:0}@media print{#view-fl-dashboard .fdk .list{display:none}}';
   }
   function frame(ds, X, inner, cls){
     var s = side(X);
-    return '<style id="fl-deck-style">' + css() + '</style><div class="dr-wrap dk fdk" data-dr-deck="fl">' + top(ds, s.attn) + '<div class="two">' + s.html + '<div class="det ' + (cls || '') + '">' + inner + '</div></div></div>';
+    return '<style id="fl-deck-style">' + css() + '</style><div class="dr-wrap dk fdk" data-dr-deck="fl">' + top(ds, s.attn) + '<div class="two">' + s.html + '<div class="det ' + (cls || 'ovg') + '">' + inner + '</div></div></div>';
   }
+
+  /* §flFit · the header is pinned the way Re-confirm and the Daily Report pin theirs (rcSyncSticky measures --rc-top / --rc-hd);
+     the Overview then ends at the bottom of the window: the capsules give up height first, the cards scroll inside themselves.
+     A window under 1100px wide or too short for that keeps the normal page scroll. */
+  function fitNow(body){
+    try{ var dk = body.querySelector('.fdk'), det = dk && dk.querySelector('.det.ovg'); if(!dk) return;
+      dk.classList.remove('fit'); dk.classList.remove('n3'); dk.classList.remove('nb'); dk.style.setProperty('--cap', '150px'); if(det) det.style.height = '';
+      if(!det || window.innerWidth <= 1100) return;
+      /* a narrow pane (a laptop with the menu open) cannot hold four cards side by side: three per row, and the page scrolls under the pinned header */
+      if(det.clientWidth < 1040){ dk.classList.add('n3'); return; }
+      dk.classList.toggle('nb', det.clientWidth < 1300);
+      var hd = parseFloat(body.style.getPropertyValue('--rc-hd')) || det.getBoundingClientRect().top, avail = Math.floor(window.innerHeight - hd - 10);
+      if(avail < 480) return;
+      dk.classList.add('fit'); det.style.height = avail + 'px'; dk.style.setProperty('--cap', '40px');
+      var bc = det.querySelector('.bc'), c = bc && bc.querySelector('.ct'), need = 0; if(!bc) return;
+      [].forEach.call(bc.querySelectorAll('.fg'), function(g){ var h = 0; [].forEach.call(g.children, function(x){ h += x.offsetHeight; }); if(h > need) need = h; });
+      var extra = bc.clientHeight - (c ? c.offsetHeight : 0) - need - 8;
+      dk.style.setProperty('--cap', Math.max(40, Math.min(210, 40 + Math.floor(extra))) + 'px');
+    }catch(_){ } }
+  function fit(body){
+    try{ var p = Math.round(parseFloat(getComputedStyle(body.closest('.view') || body).paddingTop) || 0); if(p >= 0 && p <= 80) body.style.setProperty('--dk-pull', p + 'px'); }catch(_){ }
+    if(typeof window.rcSyncSticky === 'function') window.rcSyncSticky(body);
+    fitNow(body); if(typeof requestAnimationFrame === 'function') requestAnimationFrame(function(){ requestAnimationFrame(function(){ fitNow(body); }); });
+    setTimeout(function(){ fitNow(body); }, 350); setTimeout(function(){ fitNow(body); }, 1300);
+    if(!fit.on){ fit.on = true; window.addEventListener('resize', function(){ var b = document.getElementById('fl-dash-body'); if(b && b.querySelector('.fdk')){ if(typeof window.rcSyncSticky === 'function') window.rcSyncSticky(b); fitNow(b); setTimeout(function(){ fitNow(b); }, 120); } }); } }
 
   window.flDeckGo = function(k){
     if(k === 'ov' || k === 'mj'){ tab = k; window.flRenderDashboard(); return; }
@@ -285,11 +324,13 @@
       body.innerHTML = frame(ds, X, '', 'old');
       var det = body.querySelector('.det'); if(det) det.appendChild(keep);
       try{ if(typeof flDrawPierWires === 'function') requestAnimationFrame(flDrawPierWires); }catch(_){ }
+      fit(body);
       return;
     }
     var y = body.querySelector('.list') ? body.querySelector('.list').scrollTop : 0;
     body.innerHTML = frame(ds, X, overview(ds, X));
     var l = body.querySelector('.list'); if(l && y) l.scrollTop = y;
+    fit(body);
   };
   w.__flDeck = true; w.__opsViews = true;
   window.flRenderDashboard = w;
