@@ -126,7 +126,9 @@
   function draw0(D, picks, skip){
     var my = ++drawSeq;
     var before = (D.picks || []).slice();
-    return O.queue(function(){ return O.post(base(window._poPier, window._poDate) + '/draw', drawBody(D, picks, skip)); }).then(function(a){
+    /* §pkListFast (2026-12-15) · the draw writes nothing, so it no longer waits in the one-at-a-time write queue behind other saves
+       (and no "Saving..." badge); a later draw still wins over an earlier answer (drawSeq) */
+    return O.post(base(window._poPier, window._poDate) + '/draw', drawBody(D, picks, skip)).then(function(a){
       if(my !== drawSeq) return;                                       // a later draw won
       D.picks = ((a && a.picks) || []).slice();
       D.fresh = D.fresh || {};

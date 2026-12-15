@@ -62890,7 +62890,7 @@ var _pkCntDirty=false, _pkPtrDown=false;
 function pkCntFlush(force){
   if(!_pkCntDirty) return;
   var a=document.activeElement, inCnt=!!(a && a.classList && a.classList.contains('pk3-in'));
-  if(!force && (_pkPtrDown || inCnt)) return;   /* ยังพิมพ์อยู่ในช่องตัวเลข / ยังกดเมาส์ค้าง → รอ */
+  if(!force && (_pkPtrDown || inCnt)){ if(inCnt && !_pkPtrDown) pkListPaint(); return; }   /* ยังพิมพ์อยู่ในช่องตัวเลข / ยังกดเมาส์ค้าง → รอ · §pkListFast รายชื่อขึ้นเลย */
   var cat=(force&&inCnt)?a.getAttribute('data-cat'):'';
   var keep=inCnt?null:pkFocusKeep(a);   /* §pkFocusKeep */
   _pkCntDirty=false; renderPierPark();
@@ -62930,7 +62930,22 @@ function pkSetCnt(cat, v, el){
   if(el){ pkCntRow(el); setTimeout(function(){ pkCntFlush(); }, 0); return; }   /* §pkCntStay */
   pkCntFlush(true);
 }
-function pkCntKey(ev, el, cat){ if(ev.key==='Enter'){ ev.preventDefault(); window._pkCntNow=true; pkSetCnt(cat, el.value, el); window._pkCntNow=false; pkCntFlush(true); } }   /* _pkCntNow · §pkCntStayOps */
+/* §pkListFast (2026-12-15) · owner "ใส่จำนวนแล้ว ดึงรายชื่อมาช้า ดีเลย์"
+   เดิม: รายชื่อขึ้นก็ต่อเมื่อวาดทั้งหน้าใหม่ ซึ่ง §pkCntStay รอจนเคอร์เซอร์ออกจากช่องจำนวนทั้งแถว (และการสุ่มรอ onchange = ต้องออกจากช่องก่อน)
+   ตอนนี้: พิมพ์หยุด 0.3 วิ ก็สุ่มเลย (pkCntIn) · ได้ผลแล้ววาดใหม่แค่ส่วนรายชื่อ (pkListPaint) ช่องจำนวนไม่ถูกแตะ เคอร์เซอร์อยู่ที่เดิม
+   วาดทั้งหน้ายังรอจนออกจากช่องจำนวนเหมือนเดิม */
+var _pk3Args=null;
+function pkListPaint(){
+  try{ if(!_pk3Args||_pkFam!=='sets') return; var host=document.getElementById('pk-host-'+_poPier); if(!host) return;
+    var cur=host.querySelector('.pk3-lst'); if(!cur) return;
+    var t=document.createElement('div'); t.innerHTML=pk3Body.apply(null,_pk3Args); var nw=t.querySelector('.pk3-lst'); if(!nw) return;
+    var sh=cur.querySelector('.pk-sheet'), y=sh?sh.scrollTop:0; cur.replaceWith(nw);
+    if(y){ var sh2=nw.querySelector('.pk-sheet'); if(sh2) sh2.scrollTop=y; }
+  }catch(_){}
+}
+function pkCntIn(el, cat){ clearTimeout(el._pkT); el._pkT=setTimeout(function(){ if(!el.isConnected||String(el.value)===el._pkSent) return; el._pkSent=String(el.value); pkSetCnt(cat, el.value, el); }, 300); }
+function pkCntChg(el, cat){ clearTimeout(el._pkT); if(String(el.value)===el._pkSent) return; el._pkSent=String(el.value); pkSetCnt(cat, el.value, el); }
+function pkCntKey(ev, el, cat){ if(ev.key==='Enter'){ ev.preventDefault(); clearTimeout(el._pkT); el._pkSent=String(el.value); window._pkCntNow=true; pkSetCnt(cat, el.value, el); window._pkCntNow=false; pkCntFlush(true); } }   /* _pkCntNow · §pkCntStayOps */
 function pkSetQuick(mode){
   var D=pkSetDraft(); if(!D||D.locked) return;
   var flat=pk3Flat(), x=pkSetBoatX(flat,D.bid); if(!x) return;
@@ -63149,6 +63164,7 @@ function pk3TyOrder(TY){
   return out;
 }
 function pk3Body(flat, TY, TYM, ro){
+  _pk3Args=[flat, TY, TYM, ro];   /* §pkListFast */
   TY=pk3TyOrder(TY);   /* §pkSets6 */
   var e=poE, date=_poDate, D=pkSetDraft(), used=pkSetUsed(date, D?D.id:null), usedAll=pkSetUsed(date);
   var chosen=_pkSetBoats.map(function(b){ return pkSetBoatX(flat,b); }).filter(Boolean);
@@ -63217,7 +63233,7 @@ function pk3Body(flat, TY, TYM, ro){
         tk+='<td class="n'+tySep(T,i)+' pk3-c">'+(ro||D.locked
           ?('<b class="'+(v?'':'z')+'">'+v+'</b>')
           :('<input class="pk3-in'+(pull?' pull':'')+(v?' has':'')+'" data-cat="'+T.k+'" type="number" min="0" inputmode="numeric" value="'+(v?v:'')+'" placeholder="0" '
-            +'title="'+e(T.n)+' · เหลือ '+mx+(pull?(' · ดึงจากลำอื่น '+(v-mx)):'')+'" data-mx="'+mx+'" onclick="event.stopPropagation()" onfocus="this.select()" onkeydown="pkCntKey(event,this,\''+T.k+'\')" onchange="pkSetCnt(\''+T.k+'\',this.value,this)">'))
+            +'title="'+e(T.n)+' · เหลือ '+mx+(pull?(' · ดึงจากลำอื่น '+(v-mx)):'')+'" data-mx="'+mx+'" onclick="event.stopPropagation()" onfocus="this.select()" onkeydown="pkCntKey(event,this,\''+T.k+'\')" oninput="pkCntIn(this,\''+T.k+'\')" onchange="pkCntChg(this,\''+T.k+'\')">'))
           +'<small class="rm'+(pull?' neg':'')+'" title="'+(pull?'ไม่พอบนลำนี้ · ดึงจากลำอื่นในเส้นทางเดียวกัน':'เหลือบนลำนี้หลังหักชุดนี้')+'">'+(pull?('&#8722;'+(v-mx)):(mx-v))+'</small></td>'; });
       Sd+=dT; tk+='<td class="n sum big pk3-c">'+dT+'<small class="rm'+(dT>dM?' neg':'')+'" title="'+(dT>dM?'ดึงจากลำอื่นรวม':'เหลือบนลำนี้รวม หลังหักชุดนี้')+'">'+(dT>dM?('&#8722;'+(dT-dM)):(dM-dT))+'</small></td>'; }
     else tk='<td class="pk3-hint" colspan="'+(TY.length+1)+'">กดแถวเพื่อกำหนด'+((+B.missTot||0)?(' <u>รอชื่อ '+B.missTot+'</u>'):'')+'</td>';
@@ -63306,7 +63322,7 @@ function pk3Body(flat, TY, TYM, ro){
   } else if(chosen.length){
     list='<div class="pk3-info"><span>กดแถวเรือในตารางเพื่อเริ่มชุดใหม่ · หรือเปิดชุดที่บันทึกแล้วจากการ์ดขวา</span></div>';
   }
-  return '<div class="pk2-fcs">'+pk2FamChips(flat,'sets')+'<span class="cs">Ticket Management · '+e(pc2D(date))+'</span></div>'+pick+tbl+list;
+  return '<div class="pk2-fcs">'+pk2FamChips(flat,'sets')+'<span class="cs">Ticket Management · '+e(pc2D(date))+'</span></div>'+pick+tbl+'<div class="pk3-lst" style="display:contents">'+list+'</div>';   /* §pkListFast */
 }
 /* ── การ์ดขวา · ชุดที่บันทึกแล้ว · ตั๋วตามประเภทในชุด · กติกา ── */
 function pk3Side(flat, TY, TYM, ro, part){
