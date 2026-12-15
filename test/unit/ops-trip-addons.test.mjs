@@ -27,18 +27,28 @@ function setup(addOns=[]){
   for(const f of ['booking/bookingV2AddOnFlags.js','ops/99-ops-trip-addons.js']) vm.runInContext(fs.readFileSync(root+f,'utf8'),ctx);
   return {ctx,alerts,setQuote:next=>{q=next;}};
 }
-test('ambiguous legacy service is flagged, not copied or silently deleted; saving requires a trip',()=>{
+test('old booking-wide service keeps its original counts and saves without mandatory reassignment',()=>{
   const {ctx,alerts}=setup([{type:'longtail-charter',label:'Longtail Charter × 2',qty:2}]);
   const before=JSON.stringify(ctx._bkV2.newBooking);
-  assert.match(ctx.bookingV2RenderAddOnsSection(),/Choose trip/);
-  trips.forEach(t=>assert.equal(ctx.bookingV2AddOnFlags(ctx._bkV2.newBooking,t.routeId,t.date).charter,false));
+  assert.match(ctx.bookingV2RenderAddOnsSection(),/Existing booking-wide service/);
+  assert.doesNotMatch(ctx.bookingV2RenderAddOnsSection(),/Choose trip/);
+  trips.forEach(t=>assert.equal(ctx.bookingV2AddOnFlags(ctx._bkV2.newBooking,t.routeId,t.date).charterQty,2));
   assert.equal(ctx.bookingV2PruneLtAddOns(),0);
   assert.equal(JSON.stringify(ctx._bkV2.newBooking),before);
-  assert.equal(ctx.bookingV2CommitBooking(),undefined);
-  assert.match(alerts[0],/Choose a trip/);
-  ctx.laTripAddOnAssign(0,'2');
+  assert.equal(ctx.bookingV2CommitBooking(),'saved');
+  assert.equal(alerts.length,0);
+  ctx.laTripAddOnToggle(2,0);
+  assert.equal(JSON.stringify(ctx._bkV2.newBooking),before,'a per-trip toggle cannot silently replace an old booking-wide service');
+  ctx.laTripAddOnRemove(0);
+  ctx.laTripAddOnToggle(2,0);
   assert.equal(ctx._bkV2.newBooking.addOns[0].tripRouteId,'r6');
   assert.equal(ctx.bookingV2CommitBooking(),'saved');
+});
+test('a stale explicit scope still requires a valid trip, rather than becoming booking-wide',()=>{
+  const {ctx,alerts}=setup([{...scoped(0),tripDate:'2026-12-31'}]);
+  assert.equal(ctx.bookingV2CommitBooking(),undefined);
+  assert.match(alerts[0],/Choose a trip/);
+  trips.forEach(t=>assert.equal(ctx.bookingV2AddOnFlags(ctx._bkV2.newBooking,t.routeId,t.date).charter,false));
 });
 test('select the same service on different trips with separate quantities, notes and removals',()=>{
   const {ctx}=setup();

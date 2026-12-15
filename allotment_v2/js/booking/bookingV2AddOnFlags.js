@@ -1,9 +1,7 @@
 // Compare saved trip facts only; the server owns offers, prices and operational totals.
 function bookingV2AddOnApplies(bk, a, routeId, date){
   if(a.tripRouteId || a.tripDate) return a.tripRouteId===routeId && (!date || a.tripDate===date);
-  if(!/longtail|หางยาว|^transfer-/i.test(String(a.type||'')+' '+String(a.label||''))) return true;
-  const trips=(bk.trips||[]).filter(t=>!t.ovnLeg && (!String(a.type||'').startsWith('transfer-') || a.type.startsWith('transfer-'+t.routeId+'-')));
-  return trips.length===1 && trips[0].routeId===routeId && (!date || trips[0].date===date);
+  return true; // Existing booking-wide services keep their original display and counts.
 }
 function bookingV2AddOnFlags(bk, routeId, date){
   let join=false, charter=false, transfer=false, charterQty=0, joinPax=null;

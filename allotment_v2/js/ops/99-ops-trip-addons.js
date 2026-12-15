@@ -1,5 +1,5 @@
 /* Independent trip services. Offers, ceilings and prices come from /v1/quote.
-   Ambiguous old services remain stored until staff choose a trip. */
+   Existing booking-wide services retain their original behavior. */
 (function(){
   'use strict';
   var O=window.laOps, Q=window.laOpsQuote;
@@ -14,8 +14,9 @@
   }
   function groups(){ var a=Q.answered(); return a && a.quote.trip_add_on_offers; }
   function tripGroup(t){ return (groups()||[]).find(g=>g.trip_route_id===t.routeId && g.trip_date===t.date); }
-  function matches(a,t){ return bookingV2AddOnApplies(draft(),a,t.routeId,t.date); }
-  function unresolved(a){ return !draft().trips.some(t=>!t.ovnLeg && matches(a,t)); }
+  function legacy(a){ return needsScope(a) && !a.tripRouteId && !a.tripDate; }
+  function matches(a,t){ return !legacy(a) && bookingV2AddOnApplies(draft(),a,t.routeId,t.date); }
+  function unresolved(a){ return !legacy(a) && !draft().trips.some(t=>!t.ovnLeg && matches(a,t)); }
   function needsScope(a){ return /longtail|หางยาว|^transfer-/i.test(a.type+' '+(a.label||'')) || a.tripRouteId || a.tripDate; }
   function b2c(d){ return typeof bookingV2IsB2CBk==='function' && bookingV2IsB2CBk(d); }
 
@@ -23,6 +24,7 @@
     var d=draft(), t=d&&d.trips[ti], g=t&&tripGroup(t), o=g&&g.offers[oi];
     if(!o || o.locked) return;
     var i=d.addOns.findIndex(a=>a.type===o.type && matches(a,t));
+    if(i<0 && d.addOns.some(a=>a.type===o.type&&legacy(a))) return;
     if(i>=0) d.addOns.splice(i,1);
     else {
       var a={type:o.type,qty:1,tripRouteId:t.routeId,tripDate:t.date};
@@ -60,6 +62,13 @@
     var d=draft(); if(!d) return '';
     if(!Array.isArray(d.addOns)) d.addOns=[];
     var gs=groups(), company=typeof laIsCompanyBk==='function' && laIsCompanyBk(d);
+    var kept=d.addOns.map((a,i)=>!legacy(a)?'':'<div style="padding:10px;margin-bottom:8px;background:#F3F4F6;border-radius:8px"><b>'+esc(a.label||a.type)+'</b> · qty '+esc(a.qty||1)
+      +'<div>Existing booking-wide service — unchanged / คงบริการเดิม</div>'
+      +(a.type==='longtail-join'
+        ? '<label>Adults <input aria-label="Existing add-on adults" type="number" min="0" value="'+esc(a.jAd==null?'':a.jAd)+'" onchange="laTripAddOnSet('+i+',\'jAd\',this.value)"></label> <label>Children <input aria-label="Existing add-on children" type="number" min="0" value="'+esc(a.jChd==null?'':a.jChd)+'" onchange="laTripAddOnSet('+i+',\'jChd\',this.value)"></label>'
+        : '<label>Quantity <input aria-label="Existing add-on quantity" type="number" min="1" value="'+esc(a.qty||1)+'" onchange="laTripAddOnSet('+i+',\'qty\',this.value)"></label>')
+      +'<input aria-label="Existing add-on note" placeholder="Note / หมายเหตุ" value="'+esc(a.note||'')+'" oninput="laTripAddOnSet('+i+',\'note\',this.value)">'
+      +'<small>Remove only if replacing it with trip-specific selections.</small> <button type="button" onclick="laTripAddOnRemove('+i+')">Remove</button></div>').join('');
     var pending=d.addOns.map((a,i)=>{
       if(!needsScope(a) || !unresolved(a)) return '';
       return '<div style="background:#FFF3CD;color:#805500;padding:10px;margin-bottom:8px;border-radius:8px"><b>'+esc(a.label||a.type)+' × '+esc(a.qty||1)+'</b> — Choose trip / เลือกทริป'
@@ -67,6 +76,7 @@
         +d.trips.map((t,ti)=>!t.routeId||!t.date||t.ovnLeg?'':'<option value="'+ti+'">'+esc(name(t))+'</option>').join('')
         +'</select> <button type="button" onclick="laTripAddOnRemove('+i+')">Remove</button></div>';
     }).join('');
+    pending=kept+pending;
     if(!d.trips.some(t=>t.routeId&&t.date&&!t.ovnLeg)) return pending+'<div>Pick trips first to see their add-ons.</div>';
     if(!gs) return pending+'<div>Loading trip add-ons…</div>';
     return pending+(company?'<div style="color:#805500;margin-bottom:8px">Company services only · quantities do not change the manual Total.</div>':'')
@@ -75,6 +85,7 @@
         var g=tripGroup(t); if(!g) return '';
         var cards=g.offers.map((o,oi)=>{
           var i=d.addOns.findIndex(a=>a.type===o.type && matches(a,t)), a=d.addOns[i], selected=!!a, controls='';
+          var keptType=d.addOns.some(a=>a.type===o.type&&legacy(a)), disabled=o.locked||(!selected&&keptType);
           function number(key,label,val,max){
             return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 10px 0 0">'+label+' <input aria-label="'+label+'" type="number" min="'+(key==='qty'?1:0)+'" '+(max==null?'':'max="'+max+'" ')+'value="'+val+'" style="width:72px" onchange="laTripAddOnSet('+i+',\''+key+'\',this.value)"></label>';
           }
@@ -84,7 +95,7 @@
             controls+='<input aria-label="Add-on note" placeholder="Note / หมายเหตุ" value="'+esc(a.note||'')+'" style="width:100%;box-sizing:border-box;margin-top:6px" oninput="laTripAddOnSet('+i+',\'note\',this.value)">';
           }
           var price=selected?bookingV2AddOnInfo(o.type,a).total*(a.qty||1):o.amount;
-          return '<div class="bkv2-nb-addon '+(selected?'on':'')+'" style="display:block"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" '+(selected?'checked ':'')+(o.locked?'disabled ':'')+'onchange="laTripAddOnToggle('+ti+','+oi+')"><b>'+esc(o.label)+'</b><span style="margin-left:auto">'+(o.locked?'Included / bundled':'฿'+Number(price||0).toLocaleString())+'</span></label>'+controls+'</div>';
+          return '<div class="bkv2-nb-addon '+(selected?'on':'')+'" style="display:block"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" '+(selected?'checked ':'')+(disabled?'disabled ':'')+'onchange="laTripAddOnToggle('+ti+','+oi+')"><b>'+esc(o.label)+'</b><span style="margin-left:auto">'+(keptType?'Existing service retained':o.locked?'Included / bundled':'฿'+Number(price||0).toLocaleString())+'</span></label>'+controls+'</div>';
         }).join('');
         var retained=d.addOns.map((a,i)=>matches(a,t) && !g.offers.some(o=>o.type===a.type)
           ? '<div>'+esc(a.label||a.type)+' × '+esc(a.qty||1)+' · saved service <button type="button" onclick="laTripAddOnRemove('+i+')">Remove</button></div>':'').join('');

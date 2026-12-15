@@ -1546,7 +1546,6 @@ function bookingV2RenderTab2(){
           if(/longtail|หางยาว/i.test(ty) || /longtail|หางยาว/i.test(lbl)){ _ltLabel = (lbl||'Longtail').replace(/\s*\(per boat[^)]*\)/i,''); if((a.note||'').trim()) _ltNote=(a.note||'').trim(); }
           else if(lbl) addonBadges.push(`<span class="t2-rb" title="${esc(lbl)}" style="background:#EDE7FB;color:#5B289A">${esc(lbl)}</span>`);   /* §btClip */
         });
-        if((bk.addOns||[]).some(a=>/longtail|หางยาว/i.test(String(a.type||'')+' '+String(a.label||'')) && !a.tripRouteId && (bk.trips||[]).filter(t=>!t.ovnLeg).length>1)) addonBadges.push('<span class="t2-rb" style="background:#FFF3CD;color:#805500">Add-on: choose trip</span>');
         if(!_ltLabel && _trip.bundle && _trip.bundle.type==='longtail') _ltLabel = 'Longtail'+(_trip.bundle.mode==='free'?' (incl.)':'');
         if(!_ltLabel && _trip.longtailManual) _ltLabel = 'Longtail';
         // Fallback: forced Longtail bundle defined at the Rate Type level (rt.routeBundles[route].longtail) — not materialised on the trip
