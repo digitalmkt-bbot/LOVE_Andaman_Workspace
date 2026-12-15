@@ -1218,7 +1218,7 @@ function bookingV2RenderTab2(){
     if(!boatMode || vanMode) grp.forEach(r=>{
       if(r.cxl || r.charter || r.bk.pickupSelf || r.zone==='NoTransfer' || r.zone==='NT') return;
       const _o=bkOpsRead(r.bk,date);
-      if(Array.isArray(_o.boatSplits) && _o.boatSplits.length>1) return;   // แยกลงหลายลำ · แถวเป็นต่อลำ ไม่ใช่ต่อจุดรับ
+      if(!vanMode && Array.isArray(_o.boatSplits) && _o.boatSplits.length>1) return;   // Boat rows stay together; Van mode follows pickup parts.
       const _sp=_o.vanSplits; if(!Array.isArray(_sp) || _sp.length<2) return;
       if(_sp.some(_spSelf)) _ownMoved.push(r); });
     if(_ownMoved.length && zones.indexOf(_ownZ)<0){ zones.push(_ownZ); zones.sort((a,b)=>_zord(a)-_zord(b)); }
@@ -1256,10 +1256,11 @@ function bookingV2RenderTab2(){
         /* §split rows · เดิมกางแถวเฉพาะโหมด Van หรือ split ที่มาจาก "รับหลายจุด" — split จาก "แยกคน"
            ถูกยุบเป็นแถวเดียวในหน้าปกติ คนอ่านเลยไม่เห็นว่าใครขึ้นคันไหน · ตอนนี้กางทุกแถว ยกเว้นโหมด Boat
            (เรือผูกกับบุ๊กกิ้งทั้งก้อน ไม่ได้ผูกกับ split → กางแล้วจะซ้ำเปล่าๆ) */
-        /* §boatSplit · บุคกิ้งที่แยกลงหลายลำ (กรุ๊ปใหญ่ที่ลำเดียวไม่พอ) → 1 แถวต่อลำ
-           มาก่อน vanSplits เพราะ "ลงลำไหน" สำคัญกว่า "ขึ้นรถคันไหน" เมื่อทั้งสองอย่างแยกพร้อมกัน */
+        /* Boat/normal views show one row per boat. Van mode must show the saved pickup parts instead:
+           a boat split is not a van part, and its # key cannot select an @ pickup part for grouping.
+           Voucher 76740: four saved pickup parts were hidden behind two boat rows after every split. */
         const _bsp = (Array.isArray(_o.boatSplits) && _o.boatSplits.length>1) ? _o.boatSplits : null;
-        if(_bsp){ const _g0=+_o.vanGroup||0, _s0=+_o.vanSeq||0;
+        if(_bsp && !vanMode){ const _g0=+_o.vanGroup||0, _s0=+_o.vanSeq||0;
           return _bsp.map((sp,i)=>({r,idx:i,head:bkPaxSum(bkSplitPax(sp)),bd:bkSplitPax(sp),g:_g0,seq:_s0,vanId:_o.vanId||null,
             key:b.id+'#'+i,split:true,first:i===0,boatId:sp.boatId||null,bsplit:true,bsN:_bsp.length})); }
         if((!boatMode || vanMode) && Array.isArray(_o.vanSplits) && _o.vanSplits.length){   /* §vanBoatBoth */ return _o.vanSplits.map((s,i)=>({r,idx:i,head:+s.pax||0,bd:bkSplitPax(s),g:+s.vanGroup||0,seq:+s.vanSeq||0,vanId:s.vanId||null,key:b.id+'@'+i,split:true,first:i===0,pick:{areaId:s.pickAreaId||'',hotel:s.pickHotel||'',zone:s.pickZone||'',who:s.altWho||'',main:!!s.main,dropHotel:s.dropHotel||'',dropAreaId:s.dropAreaId||'',dropZone:s.dropZone||''}}));   /* §sbOwnDrop · พกจุดส่งของแถวแยกมาด้วย (รอบแรกลืม → ช่อง Send back ยังขึ้นจุดส่งของทั้งใบ) */ } const _hasSp = Array.isArray(_o.vanSplits) && _o.vanSplits.length;
