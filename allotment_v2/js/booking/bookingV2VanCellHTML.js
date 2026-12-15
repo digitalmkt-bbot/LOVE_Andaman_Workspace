@@ -29,7 +29,10 @@ function bookingV2VanCellHTML(bk, zone, date, groupColor, routeId, allocKey, all
   const e=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   if(zone==='NoTransfer'||zone==='NT'||bookingV2ByTripVanFacts(bk,zone,date,allocKey).noVan){
     const _nr=(!isSplit||isFirst)?bookingV2NtRetSel(bk,date,routeId):'';   /* §ntRetVan */
-    return '<span style="font-size:10px;color:#8a8a82;font-style:italic">self-arrive</span>'+(_nr?('<div style="display:inline-flex;align-items:center;gap:4px;margin-left:4px">'+_nr+'</div>'):'');
+    /* §ntUnsplit (owner 2026-12-15, voucher 76741) · ใบที่เคยแยกรถ ✂ แล้วเปลี่ยนเป็นเดินทางเอง แถวแยกค้างอยู่
+       แต่ปุ่ม "รวม" ไปซ่อนอยู่ในส่วนข้างล่าง · แถวแรกของใบแยกจึงมีปุ่มรวมตรงนี้ด้วย */
+    const _mg=(isSplit&&isFirst)?`<button onclick="event.stopPropagation();bookingV2VanUnsplit('${bk.id}','${date}')" title="มาเองไม่ต้องแยกรถ · รวมกลับเป็นแถวเดียว" style="font-size:9px;color:#A32D2D;background:#fff;border:1px solid #E6C9C3;border-radius:5px;padding:1px 6px;cursor:pointer;font-family:inherit;margin-left:4px">รวม</button>`:'';
+    return '<span style="font-size:10px;color:#8a8a82;font-style:italic">self-arrive</span>'+_mg+(_nr?('<div style="display:inline-flex;align-items:center;gap:4px;margin-left:4px">'+_nr+'</div>'):'');
   }
   const _O = (typeof bkOpsRead==='function') ? bkOpsRead(bk, date) : (bk.ops||{});   // per-day van block
   const key = allocKey || bk.id;
