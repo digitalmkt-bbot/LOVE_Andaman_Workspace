@@ -1708,7 +1708,7 @@ function psuPersist(){ if(typeof window.laCanEditArea==='function' && !window.la
 })();
 
 // Module state
-let _psuTab = 'profiles';         // 'profiles' | 'areas' | 'matrix'
+let _psuTab = 'matrix';           // 'matrix' | 'areas' | 'profiles' | 'hotels' · §psuSnow: เวลารับขึ้นก่อน (งานที่ใช้บ่อยสุด)
 let _psuAreaSearch = '';
 let _psuAreaZoneFilter = 'all';   // 'all' | 'PK' | 'KL' | 'NoTransfer'
 let _psuMatrixSearch = '';
@@ -1726,9 +1726,176 @@ function renderPickupSetup(){
   host.innerHTML = psuRenderShell();
 }
 
+/* ══ §psuSnow (2026-12-15) · owner: "ปรับหน้านี้ อิงดีไซน์ Re-confirm และตรวจดูทุกหน้าที่ใช้ ปรับการทำงานให้ง่าย"
+   ชุดเดียวกับ §rcSnow / §daSnow / §ctSnow · หัวหน้า 3 ส่วน (ตารางที่ใช้วันนี้ · ชื่อหน้า · ชิป) + แท็บเม็ดยา
+   แท็บ "เวลารับ" ขึ้นก่อนและเปิดแบบ "ทีละโปรแกรม" (_psuMatMode) · ตารางรวมเดิมยังอยู่เป็นอีกมุมมอง
+   ตรรกะบันทึกเดิมทั้งหมด (psuSetTimeCell / psuSaveArea / psuSaveProfile …) ไม่ได้แตะ */
+let _psuMatMode = 'one';          // 'one' = ทีละโปรแกรม · 'all' = ตารางรวมทุกโปรแกรม
+let _psuOneRoute = null;          // โปรแกรมที่เปิดอยู่ในมุมมองทีละโปรแกรม
+function psuEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
+function psuDate(d){
+  if(!d) return '—';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d)); if(!m) return String(d);
+  const mo = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][Number(m[2])-1] || m[2];
+  return Number(m[3]) + ' ' + mo + ' ' + m[1];
+}
+function psuPierName(p){ return p==='tublamu'?'Tub Lamu':p==='panwa'?'Visit Panwa':p==='ranong'?'Ranong':(p||'ไม่ระบุท่า'); }
+function psuPierCI(p){ return ({ tublamu:{bg:'#00BCDF',ink:'#000F4C'}, panwa:{bg:'#000F4C',ink:'#fff'}, ranong:{bg:'#006595',ink:'#fff'} })[p] || {bg:'#9AA3B8',ink:'#fff'}; }
+/* พื้นที่รับที่ "เกี่ยวกับโปรแกรมนี้จริง" · ตามท่าที่เรือออก (ระนองไม่รับที่ภูเก็ต) + โซนที่เคยกรอกไว้แล้วต้องไม่หาย */
+function psuRouteAreas(r, profTimes){
+  const row = (profTimes && profTimes[r.id]) || {};
+  const all = (SB_PICKUP_AREAS||[]);
+  const had = {};
+  all.forEach(a => { if(row[a.id]) had[a.zone] = 1; });
+  const zones = (typeof rtZonesForRoute==='function') ? rtZonesForRoute(r.id, had)
+    : (r.pier==='ranong' ? ['RN','NoTransfer'] : ['PK','KL','NoTransfer']);
+  return all.filter(a => zones.indexOf(a.zone) >= 0);
+}
+function psuCovTone(pct){ return pct >= 70 ? 'g' : pct >= 30 ? 'y' : 'r'; }
+
+function psuSnowCss(){
+  const W = '#view-pickup-setup ';
+  return `<style id="psu-snow-css">
+    #view-pickup-setup{background:#F6F8FB !important;padding:18px;font-family:Inter,system-ui,sans-serif;color:#1F2A44;min-height:100%}
+    @media (min-width:821px){#view-pickup-setup{margin-top:-16px;border-radius:18px 18px 0 0}}
+    @media (max-width:820px){#view-pickup-setup{padding:12px 10px}}
+    ${W}button,${W}input,${W}select,${W}textarea{font-family:Inter,system-ui,sans-serif}
+    ${W}button{cursor:pointer}
+    ${W}.psu-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:-4px 0 10px}
+    ${W}.psu-now{flex:1 1 0;display:flex;align-items:center;gap:10px;min-width:280px}
+    ${W}.psu-now-ic{width:38px;height:38px;flex:none;border-radius:11px;background:#000F4C;color:#00BCDF;display:inline-flex;align-items:center;justify-content:center;font-size:17px}
+    ${W}.psu-now-ic.off{background:#FBE0DD;color:#A8362B}
+    ${W}.psu-now-l{display:block;font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880;text-transform:uppercase}
+    ${W}.psu-now-n{display:block;font-size:17px;font-weight:800;color:#000F4C;line-height:1.15;letter-spacing:-.2px}
+    ${W}.psu-now-d{display:block;font-size:11px;font-weight:600;color:#5B6478;font-variant-numeric:tabular-nums}
+    ${W}.psu-mid{flex:none;text-align:center;white-space:nowrap}
+    ${W}.psu-brand{display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#8d8880;margin-bottom:2px}
+    ${W}.psu-page{display:block;font-size:20px;font-weight:800;letter-spacing:.40em;padding-left:.40em;color:#000F4C}
+    ${W}.psu-page::after{content:"";display:block;height:2px;width:40%;margin:5px auto 0;background:#00BCDF;border-radius:2px}
+    ${W}.psu-chips{flex:1 1 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    ${W}.psu-chip{height:26px;padding:0 12px;border-radius:13px;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;background:#fff;color:#3C3B37;border:1px solid #DFE3E9;white-space:nowrap}
+    ${W}.psu-chip b{font-weight:800;color:#000F4C;font-variant-numeric:tabular-nums}
+    ${W}.psu-chip.g{background:#D8F4E8;color:#0C6B47;border-color:transparent}${W}.psu-chip.g b{color:#0C6B47}
+    ${W}.psu-chip.y{background:#FDF3E3;color:#8A5A00;border-color:transparent}${W}.psu-chip.y b{color:#8A5A00}
+    ${W}.psu-chip.r{background:#FBE0DD;color:#A8362B;border-color:transparent}${W}.psu-chip.r b{color:#A8362B}
+    ${W}.psu-flt{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+    ${W}.psu-fl{font-size:10px;font-weight:800;color:#8d8880;letter-spacing:.08em;text-transform:uppercase;margin-right:2px}
+    ${W}.psu-dv{width:1px;height:18px;background:#D5DAE3;margin:0 7px}
+    ${W}.psu-sp{margin-left:auto}
+    ${W}.psu-tab,${W}.psu-zone-pill{font-size:11.5px;padding:5px 13px;border-radius:999px;font-weight:700;background:#fff;color:#4A4F63;border:1px solid #DFE3E9;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+    ${W}.psu-tab b,${W}.psu-zone-pill b{font-variant-numeric:tabular-nums;font-weight:800}
+    ${W}.psu-tab:hover,${W}.psu-zone-pill:hover{background:#EEF1F6}
+    ${W}.psu-tab.on,${W}.psu-zone-pill.on{background:#000F4C;color:#fff;border-color:#000F4C}
+    ${W}.psu-tab.on b,${W}.psu-zone-pill.on b{color:#00BCDF}
+    ${W}.psu-tab{font-size:12.5px;padding:6px 16px}
+    ${W}.psu-seg{display:inline-flex;background:#E9EDF3;border-radius:999px;padding:2px}
+    ${W}.psu-seg button{border:none;background:transparent;font-size:11.5px;font-weight:700;color:#4A4F63;padding:4px 13px;border-radius:999px}
+    ${W}.psu-seg button.on{background:#fff;color:#000F4C;box-shadow:0 1px 3px rgba(0,15,76,.18)}
+    ${W}.psu-card{background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -8px rgba(0,15,76,.18);overflow:hidden}
+    ${W}.psu-hd{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:10px 14px;border-bottom:2px solid #00BCDF;background:#fff}
+    ${W}.psu-hd-t{font-size:13px;font-weight:800;color:#000F4C}
+    ${W}.psu-hd-s{font-size:11px;font-weight:600;color:#6B7285}
+    ${W}.psu-search{border:1px solid #DFE3E9;border-radius:999px;padding:6px 13px;font-size:12px;width:210px;background:#fff;color:#1F2A44}
+    ${W}.psu-search:focus,${W}.psu-sel:focus{outline:none;border-color:#00BCDF;box-shadow:0 0 0 3px rgba(0,188,223,.18)}
+    ${W}.psu-sel{border:1px solid #DFE3E9;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:700;color:#000F4C;background:#fff;max-width:260px}
+    ${W}.psu-chk{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#4A4F63;cursor:pointer;padding:4px 11px;border:1px solid #DFE3E9;border-radius:999px;background:#fff}
+    ${W}.psu-chk input{accent-color:#000F4C;margin:0}
+    ${W}.psu-btn{padding:7px 15px;font-size:12px;font-weight:700;border:none;border-radius:999px}
+    ${W}.psu-btn-pri{background:#000F4C;color:#fff}${W}.psu-btn-pri:hover{background:#0A1E6E}
+    ${W}.psu-btn-ghost{background:#fff;color:#000F4C;border:1px solid #DFE3E9}${W}.psu-btn-ghost:hover{background:#EEF1F6}
+    ${W}.psu-row-btn{padding:3px 11px;line-height:1.35;font-size:11px;font-weight:700;background:#fff;border:1px solid #DFE3E9;border-radius:999px;color:#000F4C}
+    ${W}.psu-row-btn:hover{background:#EEF1F6}
+    ${W}.psu-row-btn.pri{background:#000F4C;color:#fff;border-color:#000F4C}
+    ${W}.psu-row-btn.danger{color:#A8362B}${W}.psu-row-btn.danger:hover{background:#FBE0DD;border-color:#F1B9B2}
+    ${W}.psu-zone-tag{display:inline-block;padding:2px 8px;font-size:10px;font-weight:800;letter-spacing:.04em;border-radius:999px}
+    ${W}.psu-zone-tag.PK{background:#E3EEFB;color:#185FA5}${W}.psu-zone-tag.KL{background:#FDF0E1;color:#9A5A12}
+    ${W}.psu-zone-tag.RN{background:#EFE8FA;color:#6A3FA0}${W}.psu-zone-tag.NoTransfer{background:#ECEEF2;color:#5B6478}
+    ${W}.psu-tg-pill{display:inline-block;padding:2px 9px;font-size:10.5px;font-weight:700;background:#EEF1F6;color:#000F4C;border-radius:999px}
+    ${W}.psu-pier-tag{display:inline-block;padding:2px 8px;font-size:9.5px;font-weight:800;letter-spacing:.03em;border-radius:999px}
+    ${W}.psu-cov{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+    ${W}.psu-cov.g{background:#D8F4E8;color:#0C6B47}${W}.psu-cov.y{background:#FDF3E3;color:#8A5A00}${W}.psu-cov.r{background:#FBE0DD;color:#A8362B}
+    ${W}.psu-tip{font-size:11px;color:#6B7285;padding:9px 14px;border-top:1px solid #EEF1F6;background:#FAFBFD;line-height:1.55}
+    ${W}.psu-tip b{color:#000F4C}
+    ${W}.psu-tip code{background:#fff;border:1px solid #DFE3E9;border-radius:6px;padding:0 6px;font-family:inherit;font-weight:700;color:#000F4C;font-size:10.5px}
+    ${W}.psu-empty{text-align:center;padding:34px;color:#8d8880;font-size:12.5px}
+    /* ตาราง (พื้นที่รับ) */
+    ${W}table{width:100%;border-collapse:collapse}
+    ${W}th{background:#F6F8FB;padding:8px 12px;text-align:left;font-size:9.5px;color:#6B7285;font-weight:800;letter-spacing:.09em;text-transform:uppercase;border-bottom:1px solid #E3E8EF;position:sticky;top:0;z-index:3}
+    ${W}td{padding:4px 12px;font-size:12.5px;border-bottom:1px solid #EEF1F6;vertical-align:middle}
+    ${W}tbody tr:hover td{background:#F8FAFD}
+    ${W}tr.psu-zrow td{background:#F1F4F9;font-size:10.5px;font-weight:800;color:#000F4C;letter-spacing:.06em;padding:6px 12px}
+    ${W}.psu-scroll{overflow:auto;max-height:calc(100vh - 232px);min-height:220px}
+    /* เวลารับ · ทีละโปรแกรม */
+    ${W}.psu-two{display:grid;grid-template-columns:292px minmax(0,1fr);gap:12px;align-items:start}
+    @media (max-width:1000px){${W}.psu-two{grid-template-columns:1fr}}
+    ${W}.psu-side{max-height:calc(100vh - 232px);min-height:220px;overflow-y:auto}
+    ${W}.psu-ph{display:flex;align-items:center;gap:7px;padding:6px 12px;font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;position:sticky;top:0;z-index:2}
+    ${W}.psu-ph i{font-style:normal;margin-left:auto;opacity:.8;font-variant-numeric:tabular-nums}
+    ${W}.psu-rt{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:none;background:#fff;border-bottom:1px solid #EEF1F6;padding:8px 12px 8px 10px;border-left:3px solid transparent}
+    ${W}.psu-rt:hover{background:#F6F8FB}
+    ${W}.psu-rt.on{background:#EAF8FC;border-left-color:#00BCDF}
+    ${W}.psu-rt-n{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#1F2A44;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    ${W}.psu-rt-s{display:block;font-size:10px;font-weight:600;color:#8d8880;margin-top:1px}
+    ${W}.psu-rt-x{font-size:8.5px;font-weight:800;color:#A8362B;background:#FBE0DD;border-radius:999px;padding:1px 6px;margin-left:5px;letter-spacing:.05em}
+    ${W}.psu-main{max-height:calc(100vh - 232px);min-height:220px;display:flex;flex-direction:column}
+    ${W}.psu-main-b{overflow-y:auto;min-height:0;flex:1 1 auto;padding:4px 14px 14px}
+    ${W}.psu-z{display:flex;align-items:center;gap:8px;margin:12px 0 7px}
+    ${W}.psu-z-t{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;padding:3px 11px;border-radius:999px}
+    ${W}.psu-z-l{flex:1;height:1px;background:#E3E8EF}
+    ${W}.psu-z-c{font-size:10.5px;font-weight:700;color:#6B7285;font-variant-numeric:tabular-nums}
+    ${W}.psu-gs{columns:5 212px;column-gap:10px}
+    ${W}.psu-g{break-inside:avoid;border:1px solid #E3E8EF;border-radius:10px;margin:0 0 10px;overflow:hidden;background:#fff}
+    ${W}.psu-g-h{display:flex;align-items:center;gap:6px;padding:5px 6px 5px 10px;background:#F6F8FB;border-bottom:1px solid #EEF1F6}
+    ${W}.psu-g-n{flex:1;min-width:0;font-size:10.5px;font-weight:800;color:#000F4C;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    ${W}.psu-g-n i{font-style:normal;font-weight:600;color:#8d8880;margin-left:4px}
+    ${W}.psu-a{display:flex;align-items:center;gap:6px;padding:3px 6px 3px 10px;border-bottom:1px solid #F3F5F9}
+    ${W}.psu-a:last-child{border-bottom:none}
+    ${W}.psu-a span{flex:1;min-width:0;font-size:12px;font-weight:600;color:#1F2A44;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    ${W}.psu-t,${W}.psu-g-all{width:98px;flex:none;box-sizing:border-box;border:1px solid transparent;border-radius:7px;padding:4px 7px;font-size:11.5px;font-weight:700;text-align:center;color:#000F4C;background:#EAF3FB;font-variant-numeric:tabular-nums}
+    ${W}.psu-t.empty{background:#fff;border-color:#E3E8EF;font-weight:500}
+    ${W}.psu-t.at{width:150px}
+    ${W}.psu-g-all{background:#fff;border-color:#00BCDF;border-style:dashed}
+    ${W}.psu-g-all::placeholder{color:#0092AE;font-weight:700;font-size:10.5px}
+    ${W}.psu-t::placeholder{color:#C3C8D3}
+    ${W}.psu-t:focus,${W}.psu-g-all:focus,${W}.psu-mat-cell:focus{outline:none;background:#fff;border-color:#00BCDF;border-style:solid;box-shadow:0 0 0 3px rgba(0,188,223,.18)}
+    ${W}.psu-t.saved{animation:psuSaved 1.1s ease-out}
+    @keyframes psuSaved{0%{box-shadow:0 0 0 3px rgba(18,160,105,.55)}100%{box-shadow:0 0 0 3px rgba(18,160,105,0)}}
+    /* เวลารับ · ตารางรวม */
+    ${W}.psu-mat-wrap{overflow:auto;max-width:100%;max-height:calc(100vh - 262px);min-height:220px}
+    ${W}.psu-mat{min-width:100%;table-layout:fixed}
+    ${W}.psu-mat th,${W}.psu-mat td{border-right:1px solid #EEF1F6;padding:6px 5px}
+    ${W}.psu-mat th{width:84px;min-width:84px;font-size:9px;text-align:center;letter-spacing:.03em;text-transform:none}
+    ${W}.psu-mat th:first-child,${W}.psu-mat td:first-child{position:sticky;left:0;z-index:2;border-right:2px solid #DFE3E9;min-width:270px;width:270px;text-align:left}
+    ${W}.psu-mat th:first-child{z-index:4;background:#F6F8FB}
+    ${W}.psu-mat td:first-child{background:#fff}
+    ${W}.psu-mat td{text-align:center}
+    ${W}.psu-mat-cell{width:76px;box-sizing:border-box;padding:4px 3px;font-size:10.5px;font-weight:700;color:#000F4C;text-align:center;background:#EAF3FB;border:1px solid transparent;border-radius:6px;font-variant-numeric:tabular-nums}
+    ${W}.psu-mat-cell.empty{background:transparent;border-color:#EEF1F6;color:#C3C8D3}
+    ${W}.psu-tg-head{font-size:9.5px;font-weight:800;line-height:1.2}
+    ${W}.psu-tg-head-sub{font-size:8px;font-weight:600;margin-top:2px;display:block}
+    /* ตารางเวลา (ฤดู) */
+    ${W}.psu-prof{display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid #EEF1F6;border-left:4px solid transparent}
+    ${W}.psu-prof:last-child{border-bottom:none}
+    ${W}.psu-prof.act{border-left-color:#12A069;background:#F4FBF8}
+    ${W}.psu-prof-n{font-size:14.5px;font-weight:800;color:#000F4C}
+    ${W}.psu-prof-d{font-size:11.5px;font-weight:600;color:#5B6478;margin-top:3px;font-variant-numeric:tabular-nums}
+    ${W}.psu-prof-m{font-size:11px;color:#8d8880;margin-top:2px;max-width:640px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    ${W}.psu-st{font-size:9.5px;font-weight:800;letter-spacing:.06em;padding:2px 9px;border-radius:999px}
+    /* ป๊อปอัป */
+    ${W}.psu-modal-backdrop{position:fixed;inset:0;background:rgba(0,15,76,.38);z-index:100;display:flex;align-items:center;justify-content:center}
+    ${W}.psu-modal{background:#fff;border-radius:16px;padding:0;width:480px;max-width:92vw;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 24px 60px -12px rgba(0,15,76,.45);overflow:hidden}
+    ${W}.psu-modal-h{padding:13px 18px;border-bottom:2px solid #00BCDF;font-size:14.5px;font-weight:800;color:#000F4C;display:flex;align-items:center;justify-content:space-between}
+    ${W}.psu-modal-body{padding:16px 18px;overflow-y:auto}
+    ${W}.psu-modal-foot{padding:11px 18px;border-top:1px solid #EEF1F6;display:flex;justify-content:flex-end;gap:8px;background:#FAFBFD}
+    ${W}.psu-field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+    ${W}.psu-label{font-size:10px;font-weight:800;color:#6B7285;letter-spacing:.07em;text-transform:uppercase}
+    ${W}.psu-input{border:1px solid #DFE3E9;border-radius:9px;padding:8px 11px;font-size:13px;color:#1F2A44}
+    ${W}.psu-input:focus{outline:none;border-color:#00BCDF;box-shadow:0 0 0 3px rgba(0,188,223,.18)}
+  </style>`;
+}
+
 function psuRenderShell(){
   const totAreas = (SB_PICKUP_AREAS||[]).length;
-  const groupCnt = new Set((SB_PICKUP_AREAS||[]).map(a => a.timeGroup)).size;
   const profileCnt = (SB_PICKUP_TIME_PROFILES||[]).length;
   const activeProf = psuResolveProfile();  // today's active profile
   // Ensure _psuActiveProfileId is set · default to active profile · then first
@@ -1736,92 +1903,44 @@ function psuRenderShell(){
     _psuActiveProfileId = activeProf?.id || (SB_PICKUP_TIME_PROFILES[0]?.id) || null;
   }
   const currentProf = (SB_PICKUP_TIME_PROFILES||[]).find(p => p.id === _psuActiveProfileId);
-  // Coverage · per-route × per-area cells in current profile
-  const activeRouteIds = (typeof ROUTES!=='undefined' ? ROUTES.filter(r => r.active !== false).map(r => r.id) : []);
-  const allAreaIds = (SB_PICKUP_AREAS||[]).map(a => a.id);
-  const totCells = activeRouteIds.length * allAreaIds.length;
-  let filledCells = 0;
+  // Coverage · นับเฉพาะช่องที่เกี่ยวกับโปรแกรมนั้นจริง (ตามท่า) · เดิมนับทุกโปรแกรม × ทุกพื้นที่
+  const activeRoutes = (typeof ROUTES!=='undefined' ? ROUTES.filter(r => r.active !== false) : []);
   const curTimes = currentProf?.times || {};
-  activeRouteIds.forEach(rid => allAreaIds.forEach(aid => { if(curTimes?.[rid]?.[aid]) filledCells++; }));
+  let totCells = 0, filledCells = 0, doneRoutes = 0;
+  activeRoutes.forEach(r => {
+    const ar = psuRouteAreas(r, curTimes); let f = 0;
+    ar.forEach(a => { if(curTimes?.[r.id]?.[a.id]) f++; });
+    totCells += ar.length; filledCells += f;
+    if(ar.length && f === ar.length) doneRoutes++;
+  });
   const cov = totCells > 0 ? Math.round(filledCells / totCells * 100) : 0;
+  const tab = (id, label) => `<button class="psu-tab ${_psuTab===id?'on':''}" onclick="psuSetTab('${id}')">${label}</button>`;
 
   return `
-    <style>
-      #view-pickup-setup{font-family:'DM Sans',sans-serif;color:#1a1a1a;padding:24px 28px}
-      #view-pickup-setup .psu-h1{font-size:24px;font-weight:700;color:#1B2A55;letter-spacing:-.02em;margin:0 0 4px}
-      #view-pickup-setup .psu-sub{font-size:12px;color:#8a8a82;margin:0 0 20px}
-      #view-pickup-setup .psu-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
-      #view-pickup-setup .psu-kpi-card{background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:6px;padding:13px 16px}
-      #view-pickup-setup .psu-kpi-lab{font-size:9px;color:#8a8a82;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-      #view-pickup-setup .psu-kpi-val{font-family:'DM Mono',monospace;font-size:22px;font-weight:700;color:#1B2A55;letter-spacing:-.02em;line-height:1.1;margin-top:5px}
-      #view-pickup-setup .psu-kpi-sub{font-size:10px;color:#8a8a82;margin-top:1px;font-family:'DM Mono',monospace}
-      #view-pickup-setup .psu-tabs{display:flex;gap:2px;background:#f5f3ef;padding:3px;border-radius:6px;width:fit-content;margin-bottom:14px}
-      #view-pickup-setup .psu-tab{padding:7px 14px;font-size:12px;font-weight:600;color:#8a8a82;border:none;background:transparent;border-radius:4px;cursor:pointer;font-family:inherit}
-      #view-pickup-setup .psu-tab.on{background:#fff;color:#1B2A55;box-shadow:0 1px 2px rgba(0,0,0,.05)}
-      #view-pickup-setup .psu-card{background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:6px;padding:0;overflow:hidden}
-      #view-pickup-setup .psu-toolbar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(0,0,0,.06);background:#fafafa}
-      #view-pickup-setup .psu-search{border:1px solid rgba(0,0,0,.1);border-radius:5px;padding:6px 10px;font-size:12px;font-family:inherit;width:220px}
-      #view-pickup-setup .psu-search:focus{outline:none;border-color:#1B2A55}
-      #view-pickup-setup .psu-zone-pill{padding:5px 10px;font-size:11px;font-weight:600;background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:14px;cursor:pointer;color:#8a8a82;font-family:inherit}
-      #view-pickup-setup .psu-zone-pill.on{background:#1B2A55;color:#fff;border-color:#1B2A55}
-      #view-pickup-setup .psu-btn{padding:7px 14px;font-size:12px;font-weight:600;border:none;border-radius:5px;cursor:pointer;font-family:inherit}
-      #view-pickup-setup .psu-btn-pri{background:#1B2A55;color:#fff}
-      #view-pickup-setup .psu-btn-pri:hover{background:#0F1A3B}
-      #view-pickup-setup .psu-btn-ghost{background:transparent;color:#1B2A55;border:1px solid rgba(27,42,85,.2)}
-      #view-pickup-setup table{width:100%;border-collapse:collapse}
-      #view-pickup-setup th{background:#f5f3ef;padding:9px 12px;text-align:left;font-size:9px;color:#8a8a82;font-weight:700;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid rgba(0,0,0,.06)}
-      #view-pickup-setup td{padding:9px 12px;font-size:12px;border-bottom:1px solid #f5f3ef;vertical-align:middle}
-      #view-pickup-setup tr:hover td{background:#fafafa}
-      #view-pickup-setup .psu-zone-tag{display:inline-block;padding:2px 7px;font-size:10px;font-weight:700;letter-spacing:.04em;border-radius:3px;font-family:'DM Mono',monospace}
-      #view-pickup-setup .psu-zone-tag.PK{background:#E8F2FB;color:#185FA5}
-      #view-pickup-setup .psu-zone-tag.KL{background:#FFF2E8;color:#A05A1A}
-      #view-pickup-setup .psu-zone-tag.RN{background:#F3EEFB;color:#6A3FA0}   /* §rnZone */
-      #view-pickup-setup .psu-zone-tag.NoTransfer{background:#F0F0EC;color:#6B6B62}
-      #view-pickup-setup .psu-tg-pill{display:inline-block;padding:2px 8px;font-size:10px;font-weight:600;background:#F0EEE8;color:#5A5A52;border-radius:3px;font-family:'DM Mono',monospace}
-      #view-pickup-setup .psu-pier-tag{display:inline-block;padding:2px 7px;font-size:9px;font-weight:700;letter-spacing:.04em;border-radius:3px;font-family:'DM Sans',sans-serif}
-      #view-pickup-setup .psu-row-btn{padding:4px 9px;font-size:10px;font-weight:600;background:transparent;border:1px solid rgba(0,0,0,.1);border-radius:4px;cursor:pointer;font-family:inherit;color:#5A5A52}
-      #view-pickup-setup .psu-row-btn:hover{border-color:#1B2A55;color:#1B2A55}
-      #view-pickup-setup .psu-row-btn.danger:hover{border-color:#a32d2d;color:#a32d2d}
-      /* Matrix view */
-      #view-pickup-setup .psu-mat-wrap{overflow-x:auto;max-width:100%}
-      #view-pickup-setup .psu-mat{min-width:100%;table-layout:fixed}
-      #view-pickup-setup .psu-mat th, #view-pickup-setup .psu-mat td{border-right:1px solid #f0eee8;padding:7px 6px}
-      #view-pickup-setup .psu-mat th:first-child, #view-pickup-setup .psu-mat td:first-child{position:sticky;left:0;background:#f5f3ef;z-index:2;border-right:2px solid rgba(0,0,0,.08);min-width:240px;max-width:240px;width:240px}
-      #view-pickup-setup .psu-mat td:first-child{background:#fff;font-weight:600}
-      #view-pickup-setup .psu-mat tr:hover td:first-child{background:#fafafa}
-      #view-pickup-setup .psu-mat th{width:80px;min-width:80px;font-size:9px;text-align:center;letter-spacing:.04em}
-      #view-pickup-setup .psu-mat td{text-align:center}
-      #view-pickup-setup .psu-mat-cell{width:74px;padding:3px 4px;font-family:'DM Mono',monospace;font-size:10px;font-weight:600;color:#1B2A55;text-align:center;background:#E8F2FB;border:1px solid transparent;border-radius:3px}
-      #view-pickup-setup .psu-mat-cell:focus{outline:none;background:#fff;border-color:#1B2A55;box-shadow:0 0 0 2px rgba(27,42,85,.1)}
-      #view-pickup-setup .psu-mat-cell.empty{background:transparent;color:#c0bdb3}
-      #view-pickup-setup .psu-tg-head{font-size:9px;color:#1B2A55;font-weight:700;letter-spacing:.06em;font-family:'DM Mono',monospace;line-height:1.2}
-      #view-pickup-setup .psu-tg-head-sub{font-size:8px;color:#8a8a82;font-weight:500;margin-top:2px;font-family:'DM Sans',sans-serif;display:block;letter-spacing:0;text-transform:none}
-      /* Modal */
-      #view-pickup-setup .psu-modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;display:flex;align-items:center;justify-content:center}
-      #view-pickup-setup .psu-modal{background:#fff;border-radius:8px;padding:0;width:480px;max-width:90vw;box-shadow:0 20px 60px rgba(0,0,0,.2);overflow:hidden}
-      #view-pickup-setup .psu-modal-h{padding:14px 18px;border-bottom:1px solid rgba(0,0,0,.06);font-size:14px;font-weight:700;color:#1B2A55;display:flex;align-items:center;justify-content:space-between}
-      #view-pickup-setup .psu-modal-body{padding:18px}
-      #view-pickup-setup .psu-modal-foot{padding:12px 18px;border-top:1px solid rgba(0,0,0,.06);display:flex;justify-content:flex-end;gap:8px;background:#fafafa}
-      #view-pickup-setup .psu-field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
-      #view-pickup-setup .psu-label{font-size:10px;font-weight:700;color:#8a8a82;letter-spacing:.06em;text-transform:uppercase}
-      #view-pickup-setup .psu-input{border:1px solid rgba(0,0,0,.1);border-radius:5px;padding:8px 11px;font-size:13px;font-family:inherit;color:#1a1a1a}
-      #view-pickup-setup .psu-input:focus{outline:none;border-color:#1B2A55;box-shadow:0 0 0 2px rgba(27,42,85,.08)}
-    </style>
-    <h1 class="psu-h1">Pickup Setup</h1>
-    <p class="psu-sub">Manage pickup areas (where guests get picked up) and the route × time-group matrix (when each route picks up from each group).</p>
-
-    <div class="psu-kpi">
-      <div class="psu-kpi-card"><div class="psu-kpi-lab">Profiles</div><div class="psu-kpi-val">${profileCnt}</div><div class="psu-kpi-sub">schedule versions</div></div>
-      <div class="psu-kpi-card"><div class="psu-kpi-lab">Active Today</div><div class="psu-kpi-val" style="font-size:13px;line-height:1.3;color:${activeProf?'#0F6E56':'#a32d2d'}">${activeProf ? (activeProf.name.length > 22 ? activeProf.name.slice(0,20)+'…' : activeProf.name) : 'None'}</div><div class="psu-kpi-sub">${activeProf ? `${activeProf.from} → ${activeProf.to}` : 'no profile covers today'}</div></div>
-      <div class="psu-kpi-card"><div class="psu-kpi-lab">Pickup Areas</div><div class="psu-kpi-val">${totAreas}</div><div class="psu-kpi-sub">${groupCnt} time groups</div></div>
-      <div class="psu-kpi-card"><div class="psu-kpi-lab">Editing Coverage</div><div class="psu-kpi-val">${cov}%</div><div class="psu-kpi-sub">${filledCells} / ${totCells} cells</div></div>
+    ${psuSnowCss()}
+    <div class="psu-top">
+      <div class="psu-now">
+        <span class="psu-now-ic${activeProf?'':' off'}">${activeProf?'&#128338;':'!'}</span>
+        <div>
+          <span class="psu-now-l">ตารางเวลารับที่ใช้วันนี้</span>
+          <span class="psu-now-n" style="${activeProf?'':'color:#A8362B'}">${activeProf ? psuEsc(activeProf.name) : 'ยังไม่มีตารางที่ครอบคลุมวันนี้'}</span>
+          <span class="psu-now-d">${activeProf ? psuDate(activeProf.from)+' → '+psuDate(activeProf.to) : 'เปิดแท็บ ตารางตามฤดู เพื่อสร้าง'}</span>
+        </div>
+      </div>
+      <div class="psu-mid"><span class="psu-brand">LOVE ANDAMAN</span><span class="psu-page">PICKUP SETUP</span></div>
+      <div class="psu-chips">
+        <span class="psu-chip">พื้นที่รับ <b>${totAreas}</b></span>
+        <span class="psu-chip">ตารางตามฤดู <b>${profileCnt}</b></span>
+        <span class="psu-chip">โปรแกรมกรอกครบ <b>${doneRoutes}/${activeRoutes.length}</b></span>
+        <span class="psu-chip ${psuCovTone(cov)}" title="${filledCells} จาก ${totCells} ช่อง · ตาราง ${psuEsc(currentProf?.name||'')}">กรอกเวลาแล้ว <b>${cov}%</b></span>
+      </div>
     </div>
 
-    <div class="psu-tabs">
-      <button class="psu-tab ${_psuTab==='profiles'?'on':''}" onclick="psuSetTab('profiles')">📅 Schedule Profiles</button>
-      <button class="psu-tab ${_psuTab==='areas'?'on':''}" onclick="psuSetTab('areas')">📍 Pickup Areas</button>
-      <button class="psu-tab ${_psuTab==='matrix'?'on':''}" onclick="psuSetTab('matrix')">⏱ Time Matrix</button>
-      <button class="psu-tab ${_psuTab==='hotels'?'on':''}" onclick="psuSetTab('hotels')">🏨 ชื่อโรงแรมซ้ำ</button>
+    <div class="psu-flt">
+      ${tab('matrix','เวลารับ')}
+      ${tab('areas','พื้นที่รับ')}
+      ${tab('profiles','ตารางตามฤดู')}
+      ${tab('hotels','ชื่อโรงแรมซ้ำ')}
     </div>
 
     ${_psuTab === 'profiles' ? psuRenderProfilesTab() : _psuTab === 'areas' ? psuRenderAreasTab()
@@ -1928,45 +2047,44 @@ function psuRenderHotelsTab(){
   var G=psuHotelGroups();
   var nNames=0; G.forEach(function(g){ nNames+=g.items.length; });
   var head='<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">'
-    +'<div style="font-size:13px;color:#5a5a52">พบ <b style="color:#1B2A55">'+G.length+'</b> กลุ่มที่น่าจะเป็นโรงแรมเดียวกัน '
+    +'<div style="font-size:13px;color:#5a5a52">พบ <b style="color:#000F4C">'+G.length+'</b> กลุ่มที่น่าจะเป็นโรงแรมเดียวกัน '
       +'(รวม <b>'+nNames+'</b> ชื่อ) · เลือกชื่อที่จะเก็บไว้แล้วกดรวม</div>'
     +'<label style="margin-left:auto;font-size:12px;color:#8a8a82;display:inline-flex;align-items:center;gap:6px;cursor:pointer" '
       +'title="ปกติจะไม่รวมชื่อที่มาจากพื้นที่รับต่างกัน เพราะเชนเดียวกันคนละสาขาชื่อคล้ายกันมาก">'
-    +'<input type="checkbox"'+(_psuHotelXArea?' checked':'')+' onchange="psuToggleHotelXArea()" style="accent-color:#0F6E56">'
+    +'<input type="checkbox"'+(_psuHotelXArea?' checked':'')+' onchange="psuToggleHotelXArea()" style="accent-color:#000F4C">'
     +'รวมข้ามพื้นที่รับ</label>'
     +'<label style="font-size:12px;color:#8a8a82;display:inline-flex;align-items:center;gap:7px">ความเข้มการจับคู่'
-      +'<select onchange="psuSetHotelMin(this.value)" style="font-family:inherit;font-size:12px;border:1px solid #e0ddd5;border-radius:6px;padding:5px 8px;background:#fff">'
+      +'<select onchange="psuSetHotelMin(this.value)" style="font-family:inherit;font-size:12px;border:1px solid #DFE3E9;border-radius:999px;padding:5px 11px;font-weight:700;color:#000F4C;background:#fff">'
       +[['0.92','เข้มมาก · เฉพาะที่เกือบเหมือน'],['0.82','ปกติ'],['0.7','หลวม · จับได้เยอะแต่ต้องตรวจ']]
         .map(function(o){ return '<option value="'+o[0]+'"'+(String(_psuHotelMin)===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')
       +'</select></label></div>';
-  if(!G.length) return head+'<div style="padding:26px;text-align:center;color:#8a8a82;font-size:13px;background:#fff;border:1px solid #eceae2;border-radius:10px">ไม่พบชื่อที่ซ้ำกันในระดับนี้ &#127881;</div>';
+  if(!G.length) return head+'<div style="padding:26px;text-align:center;color:#8a8a82;font-size:13px;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.18)">ไม่พบชื่อที่ซ้ำกันในระดับนี้ &#127881;</div>';
   var body=G.map(function(g){
     var keep=_psuHotelPick[g.id]||g.keep;
     var rows=g.items.map(function(it){
       var on=(it.name===keep);
       return '<label style="display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:7px;cursor:pointer;'
-        +'background:'+(on?'#EAF4F0':'transparent')+'">'
-        +'<input type="radio" name="hg-'+g.id+'"'+(on?' checked':'')+' onchange="psuHotelPick(\''+g.id+'\',this.dataset.n)" data-n="'+esc(it.name)+'" style="accent-color:#0F6E56">'
+        +'background:'+(on?'#EAF8FC':'transparent')+'">'
+        +'<input type="radio" name="hg-'+g.id+'"'+(on?' checked':'')+' onchange="psuHotelPick(\''+g.id+'\',this.dataset.n)" data-n="'+esc(it.name)+'" style="accent-color:#000F4C">'
         +'<span style="flex:1;font-size:13px;color:#1a1a1a;'+(on?'font-weight:700':'')+'">'+esc(it.name)+'</span>'
         +'<span style="font-size:11px;color:#8a8a82;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'
           +esc(psuHotelAreaLabel(it))+'</span>'
-        +'<span style="font-size:11px;color:#8a8a82;font-family:\'DM Mono\',monospace;width:74px;text-align:right">'+it.n+' booking</span>'
+        +'<span style="font-size:11px;color:#8a8a82;width:74px;text-align:right">'+it.n+' booking</span>'
         +(it.last?'<span style="font-size:10.5px;color:#b4b2aa;width:82px;text-align:right">ล่าสุด '+esc(it.last)+'</span>':'')
         +'</label>';
     }).join('');
-    return '<div style="background:#fff;border:1px solid #eceae2;border-radius:10px;padding:11px 13px;margin-bottom:9px">'
+    return '<div style="background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.18);padding:11px 13px;margin-bottom:9px">'
       +'<div style="display:flex;align-items:center;gap:10px;margin-bottom:5px">'
         +'<span style="font-size:11px;font-weight:700;color:#8a8a82;letter-spacing:.05em;text-transform:uppercase">'+g.items.length+' ชื่อ · '+g.tot+' booking</span>'
-        +'<button onclick="psuHotelMerge(\''+g.id+'\')" style="margin-left:auto;background:#0F6E56;color:#fff;border:none;'
-          +'border-radius:8px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">รวมเป็นชื่อนี้</button></div>'
+        +'<button onclick="psuHotelMerge(\''+g.id+'\')" style="margin-left:auto;background:#000F4C;color:#fff;border:none;'
+          +'border-radius:999px;padding:6px 15px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">รวมเป็นชื่อนี้</button></div>'
       +rows+'</div>';
   }).join('');
   return head+body;
 }
 
-// ─── Schedule Profiles Tab ───
+// ─── Schedule Profiles Tab · §psuSnow ───
 function psuRenderProfilesTab(){
-  const escapeHTML = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const today = new Date().toISOString().slice(0,10);
   const profs = [...(SB_PICKUP_TIME_PROFILES||[])].sort((a,b) => (a.from||'').localeCompare(b.from||''));
   const activeProf = psuResolveProfile(today);
@@ -1981,54 +2099,51 @@ function psuRenderProfilesTab(){
     return Math.round((new Date(p.to) - new Date(p.from)) / (1000*60*60*24)) + 1;
   };
   const statusOf = p => {
-    if(!p.from || !p.to) return { label:'Invalid dates', color:'#a32d2d', bg:'#FDE7E7' };
-    if(today >= p.from && today <= p.to) return { label:'Active now', color:'#0F6E56', bg:'#E1F5EE' };
-    if(today < p.from) return { label:'Upcoming', color:'#A05A1A', bg:'#FFF2E0' };
-    return { label:'Past', color:'#8a8a82', bg:'#F0F0EC' };
+    if(!p.from || !p.to) return { label:'วันที่ไม่ครบ', color:'#A8362B', bg:'#FBE0DD' };
+    if(today >= p.from && today <= p.to) return { label:'ใช้อยู่ตอนนี้', color:'#0C6B47', bg:'#D8F4E8' };
+    if(today < p.from) return { label:'ยังไม่ถึงช่วง', color:'#8A5A00', bg:'#FDF3E3' };
+    return { label:'ผ่านไปแล้ว', color:'#5B6478', bg:'#ECEEF2' };
   };
 
   const rows = profs.map(p => {
     const st = statusOf(p);
-    const isCurrentlyEditing = p.id === _psuActiveProfileId;
+    const isAct = activeProf && activeProf.id === p.id;
+    const src = p.clonedFrom ? (SB_PICKUP_TIME_PROFILES.find(x=>x.id===p.clonedFrom)?.name || p.clonedFrom) : '';
     return `
-      <div class="psu-prof-card${isCurrentlyEditing?' editing':''}">
+      <div class="psu-prof${isAct?' act':''}">
         <div style="flex:1;min-width:0">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span style="font-size:14px;font-weight:700;color:#1B2A55">${escapeHTML(p.name)}</span>
-            <span style="background:${st.bg};color:${st.color};font-size:9px;font-weight:700;letter-spacing:.06em;padding:2px 7px;border-radius:3px">${st.label.toUpperCase()}</span>
-            ${isCurrentlyEditing?'<span style="background:#1B2A55;color:#fff;font-size:9px;font-weight:700;letter-spacing:.06em;padding:2px 7px;border-radius:3px">EDITING</span>':''}
-            ${p.clonedFrom?`<span style="font-size:9px;color:#8a8a82;font-style:italic">cloned from ${escapeHTML((SB_PICKUP_TIME_PROFILES.find(x=>x.id===p.clonedFrom)?.name)||p.clonedFrom)}</span>`:''}
+            <span class="psu-prof-n">${psuEsc(p.name)}</span>
+            <span class="psu-st" style="background:${st.bg};color:${st.color}">${st.label}</span>
+            ${src?`<span style="font-size:10.5px;color:#8d8880">คัดลอกจาก ${psuEsc(src)}</span>`:''}
           </div>
-          <div style="font-family:'DM Mono',monospace;font-size:11px;color:#5A5A52;margin-top:4px">${p.from||'—'} → ${p.to||'—'} &middot; ${dayCount(p)} days &middot; ${cellCount(p)} cells filled</div>
-          ${p.notes?`<div style="font-size:10px;color:#8a8a82;font-style:italic;margin-top:3px;max-width:600px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHTML(p.notes)}</div>`:''}
+          <div class="psu-prof-d">${psuDate(p.from)} → ${psuDate(p.to)} &middot; ${dayCount(p)} วัน &middot; กรอกเวลาแล้ว ${cellCount(p)} ช่อง</div>
+          ${p.notes?`<div class="psu-prof-m">${psuEsc(p.notes)}</div>`:''}
         </div>
-        <div style="display:flex;gap:6px;flex-shrink:0">
-          <button class="psu-row-btn" onclick="psuOpenProfileMatrix('${p.id}')">${isCurrentlyEditing?'Editing':'Open matrix'}</button>
-          <button class="psu-row-btn" onclick="psuOpenEditProfile('${p.id}')">Edit info</button>
-          <button class="psu-row-btn" onclick="psuOpenCloneProfile('${p.id}')" title="Clone this profile to create next season">Clone</button>
-          ${profs.length > 1 ? `<button class="psu-row-btn danger" onclick="psuDeleteProfile('${p.id}')">Delete</button>` : ''}
+        <div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end">
+          <button class="psu-row-btn pri" onclick="psuOpenProfileMatrix('${p.id}')">แก้เวลารับ</button>
+          <button class="psu-row-btn" onclick="psuOpenEditProfile('${p.id}')">แก้ชื่อ / ช่วงวันที่</button>
+          <button class="psu-row-btn" onclick="psuOpenCloneProfile('${p.id}')" title="คัดลอกเวลาทั้งหมดไปเป็นตารางของฤดูถัดไป">คัดลอกเป็นฤดูถัดไป</button>
+          ${profs.length > 1 ? `<button class="psu-row-btn danger" onclick="psuDeleteProfile('${p.id}')">ลบ</button>` : ''}
         </div>
       </div>
     `;
   }).join('');
 
   return `
-    <style>
-      #view-pickup-setup .psu-prof-card{background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:6px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:14px}
-      #view-pickup-setup .psu-prof-card.editing{border-color:#1B2A55;background:#F4F6FB;border-width:2px;padding:11px 13px}
-    </style>
     <div class="psu-card">
-      <div class="psu-toolbar">
-        <div style="font-size:11px;color:#5A5A52;font-weight:600">${profs.length} profile${profs.length===1?'':'s'} &middot; ${activeProf ? `Active today: <strong style="color:#0F6E56">${escapeHTML(activeProf.name)}</strong>` : '<strong style="color:#a32d2d">No profile covers today</strong>'}</div>
-        <div style="flex:1"></div>
-        <button class="psu-btn psu-btn-ghost" onclick="psuOpenNewProfile(false)">+ New blank profile</button>
-        <button class="psu-btn psu-btn-pri" onclick="psuOpenNewProfile(true)">+ Clone latest as next season</button>
+      <div class="psu-hd">
+        <span class="psu-hd-t">ตารางตามฤดู</span>
+        <span class="psu-hd-s">${profs.length} ตาราง &middot; ${activeProf ? `วันนี้ใช้ <b style="color:#0C6B47">${psuEsc(activeProf.name)}</b>` : '<b style="color:#A8362B">ยังไม่มีตารางที่ครอบคลุมวันนี้</b>'}</span>
+        <span class="psu-sp"></span>
+        <button class="psu-btn psu-btn-pri" onclick="psuOpenNewProfile(true)">+ ตารางใหม่</button>
       </div>
-      <div style="padding:14px 16px;background:#fafafa">
-        ${rows || '<div style="text-align:center;padding:30px;color:#8a8a82;font-style:italic">No profiles yet · create one to start</div>'}
+      <div>
+        ${rows || '<div class="psu-empty">ยังไม่มีตาราง · กด "+ ตารางใหม่" เพื่อเริ่ม</div>'}
       </div>
-      <div style="padding:12px 16px;border-top:1px solid rgba(0,0,0,.06);background:#FFF6E5;font-size:11px;color:#633806;line-height:1.5">
-        <strong>How it works:</strong> Each profile = one season's full pickup schedule (Active – End). Booking flow auto-picks the profile that covers each trip's date. When a season ends, <strong>Clone</strong> the previous profile and adjust only the times that changed — usually just 5-10 cells out of 168.
+      <div class="psu-tip">
+        <b>ใช้อย่างไร:</b> 1 ตาราง = เวลารับของทั้งฤดู (วันเริ่ม – วันสิ้นสุด) ระบบเลือกตารางตามวันเดินทางของ booking ให้เอง
+        พอเปลี่ยนฤดู กด <b>คัดลอกเป็นฤดูถัดไป</b> แล้วแก้เฉพาะเวลาที่เปลี่ยน ไม่ต้องกรอกใหม่ทั้งหมด
       </div>
     </div>
   `;
@@ -2168,60 +2283,60 @@ function psuRenderProfileModal(){
     <div class="psu-modal-backdrop" onclick="if(event.target===this)psuCloseProfileModal()">
       <div class="psu-modal" style="width:520px">
         <div class="psu-modal-h">
-          <span>${d.isNew ? '+ New Schedule Profile' : (d.editOnly ? 'Edit Profile Info' : 'Edit Profile')}</span>
+          <span>${d.isNew ? '+ ตารางเวลาใหม่' : 'แก้ชื่อ / ช่วงวันที่'}</span>
           <button onclick="psuCloseProfileModal()" style="background:transparent;border:none;font-size:18px;color:#8a8a82;cursor:pointer">&times;</button>
         </div>
         <div class="psu-modal-body">
           <div class="psu-field">
-            <label class="psu-label">Profile name *</label>
-            <input class="psu-input" type="text" value="${escapeHTML(d.name)}" placeholder="e.g. High Season 2026-2027" oninput="psuSetProfileDraftField('name', this.value)">
+            <label class="psu-label">ชื่อตาราง *</label>
+            <input class="psu-input" type="text" value="${escapeHTML(d.name)}" placeholder="เช่น High Season 2026-2027" oninput="psuSetProfileDraftField('name', this.value)">
           </div>
           <div class="psu-field">
-            <label class="psu-label">Validity period * <em style="font-weight:500;color:#b4b2a9;font-style:normal">· when this schedule is active</em></label>
+            <label class="psu-label">ช่วงวันที่ใช้ * <em style="font-weight:600;color:#9AA3B8;font-style:normal;text-transform:none;letter-spacing:0">· ใช้กับ booking ที่เดินทางในช่วงนี้</em></label>
             <div style="display:flex;align-items:center;gap:8px">
               <input class="psu-input" type="date" value="${escapeHTML(d.from)}" style="flex:1" oninput="psuSetProfileDraftField('from', this.value)">
               <span style="color:#8a8a82">→</span>
               <input class="psu-input" type="date" value="${escapeHTML(d.to)}" style="flex:1" oninput="psuSetProfileDraftField('to', this.value)">
             </div>
-            <div style="font-family:'DM Mono',monospace;font-size:10px;color:${dayCount>0?'#5A5A52':'#a32d2d'};margin-top:4px">
-              ${dayCount > 0 ? `${dayCount} days` : 'Start must be before End'}
-              ${overlapsWith.length > 0 ? ` · <span style="color:#A05A1A">⚠ overlaps with ${overlapsWith.map(p=>escapeHTML(p.name)).join(', ')}</span>` : ''}
+            <div style="font-size:11px;font-weight:600;color:${dayCount>0?'#5B6478':'#A8362B'};margin-top:4px">
+              ${dayCount > 0 ? `${dayCount} วัน` : 'วันเริ่มต้องมาก่อนวันสิ้นสุด'}
+              ${overlapsWith.length > 0 ? ` · <span style="color:#A05A1A">⚠ ช่วงวันที่ซ้อนกับ ${overlapsWith.map(p=>escapeHTML(p.name)).join(', ')}</span>` : ''}
             </div>
           </div>
           ${d.isNew ? `
             <div class="psu-field">
-              <label class="psu-label">Start from *</label>
+              <label class="psu-label">เริ่มจาก *</label>
               <div style="display:flex;flex-direction:column;gap:6px">
-                <label style="display:flex;align-items:flex-start;gap:8px;padding:9px 12px;background:${d.startFrom==='clone'?'#E8F2FB':'#fff'};border:1px solid ${d.startFrom==='clone'?'#1B2A55':'rgba(0,0,0,.1)'};border-radius:5px;cursor:pointer">
-                  <input type="radio" name="psu-startfrom" ${d.startFrom==='clone'?'checked':''} onchange="psuSetProfileDraftField('startFrom','clone')" style="accent-color:#1B2A55;margin-top:2px">
+                <label style="display:flex;align-items:flex-start;gap:8px;padding:9px 12px;background:${d.startFrom==='clone'?'#EAF8FC':'#fff'};border:1px solid ${d.startFrom==='clone'?'#000F4C':'rgba(0,0,0,.1)'};border-radius:10px;cursor:pointer">
+                  <input type="radio" name="psu-startfrom" ${d.startFrom==='clone'?'checked':''} onchange="psuSetProfileDraftField('startFrom','clone')" style="accent-color:#000F4C;margin-top:2px">
                   <div style="flex:1">
-                    <div style="font-size:12px;font-weight:700;color:${d.startFrom==='clone'?'#1B2A55':'#1a1a1a'}">Clone from existing profile</div>
+                    <div style="font-size:12px;font-weight:700;color:${d.startFrom==='clone'?'#000F4C':'#1a1a1a'}">คัดลอกเวลาจากตารางเดิม <span style="font-weight:600;color:#0C6B47">· แนะนำ</span></div>
                     ${profs.length > 0 ? `
-                      <select onchange="psuSetProfileDraftField('cloneSourceId', this.value)" style="margin-top:6px;font-size:11px;padding:4px 8px;border:1px solid rgba(0,0,0,.1);border-radius:4px;font-family:inherit;width:100%" ${d.startFrom!=='clone'?'disabled':''}>
+                      <select onchange="psuSetProfileDraftField('cloneSourceId', this.value)" style="margin-top:6px;font-size:11px;padding:4px 8px;border:1px solid rgba(0,0,0,.1);border-radius:8px;font-family:inherit;width:100%" ${d.startFrom!=='clone'?'disabled':''}>
                         ${profs.map(p => `<option value="${p.id}" ${d.cloneSourceId===p.id?'selected':''}>${escapeHTML(p.name)} · ${p.from} → ${p.to}</option>`).join('')}
                       </select>
-                      ${src && d.startFrom==='clone' ? `<div style="font-size:10px;color:#185FA5;margin-top:4px"><strong>${srcCellCount}</strong> cells will be prefilled · edit only what changed</div>` : ''}
-                    ` : '<div style="font-size:10px;color:#8a8a82;margin-top:4px;font-style:italic">No existing profiles to clone from</div>'}
+                      ${src && d.startFrom==='clone' ? `<div style="font-size:10px;color:#0092AE;margin-top:4px"><strong>${srcCellCount}</strong> ช่องจะถูกกรอกให้ก่อน · แก้เฉพาะที่เปลี่ยน</div>` : ''}
+                    ` : '<div style="font-size:10px;color:#8a8a82;margin-top:4px;font-style:italic">ยังไม่มีตารางให้คัดลอก</div>'}
                   </div>
                 </label>
-                <label style="display:flex;align-items:flex-start;gap:8px;padding:9px 12px;background:${d.startFrom==='blank'?'#E8F2FB':'#fff'};border:1px solid ${d.startFrom==='blank'?'#1B2A55':'rgba(0,0,0,.1)'};border-radius:5px;cursor:pointer">
-                  <input type="radio" name="psu-startfrom" ${d.startFrom==='blank'?'checked':''} onchange="psuSetProfileDraftField('startFrom','blank')" style="accent-color:#1B2A55;margin-top:2px">
+                <label style="display:flex;align-items:flex-start;gap:8px;padding:9px 12px;background:${d.startFrom==='blank'?'#EAF8FC':'#fff'};border:1px solid ${d.startFrom==='blank'?'#000F4C':'rgba(0,0,0,.1)'};border-radius:10px;cursor:pointer">
+                  <input type="radio" name="psu-startfrom" ${d.startFrom==='blank'?'checked':''} onchange="psuSetProfileDraftField('startFrom','blank')" style="accent-color:#000F4C;margin-top:2px">
                   <div>
-                    <div style="font-size:12px;font-weight:700;color:${d.startFrom==='blank'?'#1B2A55':'#1a1a1a'}">Start blank</div>
-                    <div style="font-size:10px;color:#8a8a82;margin-top:2px">Fill the matrix from scratch</div>
+                    <div style="font-size:12px;font-weight:700;color:${d.startFrom==='blank'?'#000F4C':'#1a1a1a'}">เริ่มจากตารางเปล่า</div>
+                    <div style="font-size:10px;color:#8a8a82;margin-top:2px">กรอกเวลาใหม่ทั้งหมด</div>
                   </div>
                 </label>
               </div>
             </div>
           ` : ''}
           <div class="psu-field">
-            <label class="psu-label">Notes <em style="font-weight:500;color:#b4b2a9;font-style:normal">· optional</em></label>
-            <textarea class="psu-input" rows="2" placeholder="e.g. Whale Shark starts 15min later · Surin season opens" style="width:100%;box-sizing:border-box;font-family:inherit;resize:vertical" oninput="psuSetProfileDraftField('notes', this.value)">${escapeHTML(d.notes||'')}</textarea>
+            <label class="psu-label">หมายเหตุ <em style="font-weight:600;color:#9AA3B8;font-style:normal;text-transform:none;letter-spacing:0">· ไม่ใส่ก็ได้</em></label>
+            <textarea class="psu-input" rows="2" placeholder="เช่น Whale Shark เริ่มช้าลง 15 นาที" style="width:100%;box-sizing:border-box;font-family:inherit;resize:vertical" oninput="psuSetProfileDraftField('notes', this.value)">${escapeHTML(d.notes||'')}</textarea>
           </div>
         </div>
         <div class="psu-modal-foot">
-          <button class="psu-btn psu-btn-ghost" onclick="psuCloseProfileModal()">Cancel</button>
-          <button class="psu-btn psu-btn-pri" onclick="psuSaveProfile()">${d.isNew ? 'Create &amp; edit matrix' : 'Save changes'}</button>
+          <button class="psu-btn psu-btn-ghost" onclick="psuCloseProfileModal()">ยกเลิก</button>
+          <button class="psu-btn psu-btn-pri" onclick="psuSaveProfile()">${d.isNew ? 'สร้างแล้วไปกรอกเวลา' : 'บันทึก'}</button>
         </div>
       </div>
     </div>
@@ -2229,7 +2344,7 @@ function psuRenderProfileModal(){
 }
 
 function psuRenderAreasTab(){
-  const escapeHTML = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  const escapeHTML = psuEsc;
   const zoneLabel = z => laZoneLabel(z);                  /* §rnZone */
   const zoneCounts = { PK:0, KL:0, RN:0, NoTransfer:0 };
   (SB_PICKUP_AREAS||[]).forEach(a => { if(zoneCounts[a.zone]!==undefined) zoneCounts[a.zone]++; });
@@ -2239,61 +2354,56 @@ function psuRenderAreasTab(){
     if(q && !((a.name||'').toLowerCase().includes(q) || (a.region||'').toLowerCase().includes(q) || (a.timeGroup||'').toLowerCase().includes(q) || (a.id||'').toLowerCase().includes(q))) return false;
     return true;
   });
-  // Group by zone, then by region
+  // Group by zone, then by time group (พื้นที่ที่ใช้เวลาเดียวกันอยู่ติดกัน)
   const grouped = {};
-  filtered.forEach(a => {
-    if(!grouped[a.zone]) grouped[a.zone] = {};
-    const reg = a.region || 'other';
-    if(!grouped[a.zone][reg]) grouped[a.zone][reg] = [];
-    grouped[a.zone][reg].push(a);
-  });
+  filtered.forEach(a => { (grouped[a.zone] = grouped[a.zone] || []).push(a); });
+  Object.keys(grouped).forEach(z => grouped[z].sort((a,b) =>
+    (a.region||'').localeCompare(b.region||'') || (a.timeGroup||'').localeCompare(b.timeGroup||'') || (a.name||'').localeCompare(b.name||'')));
+  const tgSize = {};
+  (SB_PICKUP_AREAS||[]).forEach(a => { tgSize[a.timeGroup] = (tgSize[a.timeGroup]||0) + 1; });
+  const zp = (z, label, n) => `<button class="psu-zone-pill ${_psuAreaZoneFilter===z?'on':''}" onclick="psuSetAreaZoneFilter('${z}')">${label}${n==null?'':` <b>${n}</b>`}</button>`;
 
   return `
     <div class="psu-card">
-      <div class="psu-toolbar">
-        <input class="psu-search" type="text" placeholder="Search by name, region, time group..." value="${escapeHTML(_psuAreaSearch)}" oninput="psuSetAreaSearch(this.value)">
-        <div style="display:flex;gap:5px;margin-left:6px">
-          <button class="psu-zone-pill ${_psuAreaZoneFilter==='all'?'on':''}" onclick="psuSetAreaZoneFilter('all')">All</button>
-          <button class="psu-zone-pill ${_psuAreaZoneFilter==='PK'?'on':''}" onclick="psuSetAreaZoneFilter('PK')">PK · ${zoneCounts.PK}</button>
-          <button class="psu-zone-pill ${_psuAreaZoneFilter==='KL'?'on':''}" onclick="psuSetAreaZoneFilter('KL')">KL · ${zoneCounts.KL}</button>
-          <button class="psu-zone-pill ${_psuAreaZoneFilter==='RN'?'on':''}" onclick="psuSetAreaZoneFilter('RN')">RN · ${zoneCounts.RN}</button>
-          <button class="psu-zone-pill ${_psuAreaZoneFilter==='NoTransfer'?'on':''}" onclick="psuSetAreaZoneFilter('NoTransfer')">NT · ${zoneCounts.NoTransfer}</button>
-        </div>
-        <div style="flex:1"></div>
-        <button class="psu-btn psu-btn-pri" onclick="psuOpenAddArea()">+ Add Area</button>
+      <div class="psu-hd">
+        <span class="psu-hd-t">พื้นที่รับ</span>
+        ${zp('all','ทั้งหมด',(SB_PICKUP_AREAS||[]).length)}
+        ${zp('PK','ภูเก็ต',zoneCounts.PK)}
+        ${zp('KL','เขาหลัก',zoneCounts.KL)}
+        ${zp('RN','ระนอง',zoneCounts.RN)}
+        ${zp('NoTransfer','มาเอง',zoneCounts.NoTransfer)}
+        <span class="psu-sp"></span>
+        <input class="psu-search" type="text" placeholder="ค้นหาชื่อ / region / กลุ่มเวลา" value="${escapeHTML(_psuAreaSearch)}" oninput="psuSetAreaSearch(this.value)">
+        <button class="psu-btn psu-btn-pri" onclick="psuOpenAddArea()">+ เพิ่มพื้นที่</button>
       </div>
-      <div style="max-height:600px;overflow-y:auto">
+      <div class="psu-scroll">
         <table>
           <thead>
             <tr>
-              <th style="width:35%">Area Name</th>
-              <th style="width:90px">Zone</th>
-              <th style="width:25%">Region</th>
-              <th style="width:18%">Time Group <em style="font-weight:500;color:#b4b2a9;font-style:normal;text-transform:none;letter-spacing:0">· legacy hint</em></th>
-              <th style="width:80px">ID</th>
-              <th style="width:120px;text-align:right">Actions</th>
+              <th style="width:34%">ชื่อพื้นที่</th>
+              <th style="width:110px">โซน</th>
+              <th style="width:22%">Region</th>
+              <th>กลุ่มเวลา <span style="font-weight:600;text-transform:none;letter-spacing:0;color:#9AA3B8">· พื้นที่กลุ่มเดียวกันกรอกเวลาพร้อมกันได้</span></th>
+              <th style="width:130px;text-align:right"></th>
             </tr>
           </thead>
           <tbody>
-            ${Object.keys(grouped).length === 0 ? '<tr><td colspan="6" style="text-align:center;padding:30px;color:#8a8a82;font-style:italic">No areas match filter</td></tr>' : ''}
+            ${Object.keys(grouped).length === 0 ? '<tr><td colspan="5" class="psu-empty">ไม่พบพื้นที่ตามที่ค้นหา</td></tr>' : ''}
             ${LA_PICKUP_ZONES.filter(z => grouped[z]).flatMap(z => {
-              const out = [`<tr style="background:#f8f7f3"><td colspan="6" style="font-size:10px;font-weight:700;color:#5A5A52;letter-spacing:.08em;text-transform:uppercase;padding:8px 12px">${zoneLabel(z)} &middot; ${(Object.values(grouped[z]).flat()).length} area(s)</td></tr>`];
-              Object.keys(grouped[z]).sort().forEach(reg => {
-                grouped[z][reg].forEach(a => {
-                  out.push(`
-                    <tr>
-                      <td style="font-weight:600">${escapeHTML(a.name)}</td>
-                      <td><span class="psu-zone-tag ${a.zone}">${a.zone}</span></td>
-                      <td style="color:#8a8a82;font-size:11px">${escapeHTML(a.region||'—')}</td>
-                      <td><span class="psu-tg-pill">${escapeHTML(a.timeGroup||'—')}</span></td>
-                      <td style="font-family:'DM Mono',monospace;font-size:10px;color:#8a8a82">${escapeHTML(a.id)}</td>
-                      <td style="text-align:right">
-                        <button class="psu-row-btn" onclick="psuOpenEditArea('${a.id}')">Edit</button>
-                        <button class="psu-row-btn danger" onclick="psuDeleteArea('${a.id}')">Delete</button>
-                      </td>
-                    </tr>
-                  `);
-                });
+              const out = [`<tr class="psu-zrow"><td colspan="5">${zoneLabel(z)} &middot; ${grouped[z].length} พื้นที่</td></tr>`];
+              grouped[z].forEach(a => {
+                out.push(`
+                  <tr title="ID: ${escapeHTML(a.id)}">
+                    <td style="font-weight:700;color:#1F2A44">${escapeHTML(a.name)}</td>
+                    <td><span class="psu-zone-tag ${a.zone}">${a.zone==='NoTransfer'?'มาเอง':a.zone}</span></td>
+                    <td style="color:#6B7285;font-size:11.5px">${escapeHTML(a.region||'—')}</td>
+                    <td><span class="psu-tg-pill">${escapeHTML(a.timeGroup||'—')}</span>${tgSize[a.timeGroup]>1?` <span style="font-size:10.5px;color:#9AA3B8">${tgSize[a.timeGroup]} พื้นที่</span>`:''}</td>
+                    <td style="text-align:right;white-space:nowrap">
+                      <button class="psu-row-btn" onclick="psuOpenEditArea('${a.id}')">แก้ไข</button>
+                      <button class="psu-row-btn danger" onclick="psuDeleteArea('${a.id}')">ลบ</button>
+                    </td>
+                  </tr>
+                `);
               });
               return out;
             }).join('')}
@@ -2398,50 +2508,253 @@ function psuRenderAreaModal(){
     <div class="psu-modal-backdrop" onclick="if(event.target===this)psuCloseAreaModal()">
       <div class="psu-modal">
         <div class="psu-modal-h">
-          <span>${d.isNew ? '+ Add Pickup Area' : 'Edit Pickup Area'}</span>
+          <span>${d.isNew ? '+ เพิ่มพื้นที่รับ' : 'แก้ไขพื้นที่รับ'}</span>
           <button onclick="psuCloseAreaModal()" style="background:transparent;border:none;font-size:18px;color:#8a8a82;cursor:pointer">&times;</button>
         </div>
         <div class="psu-modal-body">
           <div class="psu-field">
-            <label class="psu-label">Area Name *</label>
-            <input class="psu-input" type="text" value="${escapeHTML(d.name)}" placeholder="e.g. Patong Beach" oninput="psuSetDraftField('name', this.value)">
+            <label class="psu-label">ชื่อพื้นที่ *</label>
+            <input class="psu-input" type="text" value="${escapeHTML(d.name)}" placeholder="เช่น Patong Beach" oninput="psuSetDraftField('name', this.value)">
           </div>
           <div class="psu-field">
-            <label class="psu-label">Zone *</label>
+            <label class="psu-label">โซน *</label>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               ${/* §rnZone · 4 โซนแล้ว · เรียงเป็น 2 แถวไม่ให้บีบจนอ่านไม่ออก */''}
               ${LA_PICKUP_ZONES.map(z => `
-                <label style="flex:1 1 46%;display:flex;align-items:center;gap:6px;padding:8px 11px;background:${d.zone===z?'#E8F2FB':'#fff'};border:1px solid ${d.zone===z?'#1B2A55':'rgba(0,0,0,.1)'};border-radius:5px;cursor:pointer">
-                  <input type="radio" name="psu-zone" ${d.zone===z?'checked':''} onchange="psuSetDraftField('zone','${z}')" style="accent-color:#1B2A55">
-                  <span style="font-size:12px;font-weight:600;color:${d.zone===z?'#1B2A55':'#5A5A52'};white-space:nowrap">${laZoneLabel(z)}</span>
+                <label style="flex:1 1 46%;display:flex;align-items:center;gap:6px;padding:8px 11px;background:${d.zone===z?'#EAF8FC':'#fff'};border:1px solid ${d.zone===z?'#000F4C':'rgba(0,0,0,.1)'};border-radius:10px;cursor:pointer">
+                  <input type="radio" name="psu-zone" ${d.zone===z?'checked':''} onchange="psuSetDraftField('zone','${z}')" style="accent-color:#000F4C">
+                  <span style="font-size:12px;font-weight:600;color:${d.zone===z?'#000F4C':'#5A5A52'};white-space:nowrap">${laZoneLabel(z)}</span>
                 </label>
               `).join('')}
             </div>
           </div>
           <div class="psu-field">
-            <label class="psu-label">Region <em style="font-weight:500;color:#b4b2a9;font-style:normal">· grouping label · optional</em></label>
-            <input class="psu-input" type="text" list="psu-dl-regions" value="${escapeHTML(d.region)}" placeholder="e.g. phuket-west" oninput="psuSetDraftField('region', this.value)">
+            <label class="psu-label">Region <em style="font-weight:600;color:#9AA3B8;font-style:normal;text-transform:none;letter-spacing:0">· ป้ายจัดกลุ่ม · ไม่ใส่ก็ได้</em></label>
+            <input class="psu-input" type="text" list="psu-dl-regions" value="${escapeHTML(d.region)}" placeholder="เช่น phuket-west" oninput="psuSetDraftField('region', this.value)">
             <datalist id="psu-dl-regions">${regList.map(r => `<option value="${escapeHTML(r)}"></option>`).join('')}</datalist>
           </div>
           <div class="psu-field">
-            <label class="psu-label">Time Group * <em style="font-weight:500;color:#b4b2a9;font-style:normal">· areas with same time group share pickup time</em></label>
-            <input class="psu-input" type="text" list="psu-dl-tgs" value="${escapeHTML(d.timeGroup)}" placeholder="e.g. pk-w2" oninput="psuSetDraftField('timeGroup', this.value)">
+            <label class="psu-label">กลุ่มเวลา * <em style="font-weight:600;color:#9AA3B8;font-style:normal;text-transform:none;letter-spacing:0">· พื้นที่กลุ่มเดียวกันใช้เวลารับเดียวกัน</em></label>
+            <input class="psu-input" type="text" list="psu-dl-tgs" value="${escapeHTML(d.timeGroup)}" placeholder="เช่น pk-w2" oninput="psuSetDraftField('timeGroup', this.value)">
             <datalist id="psu-dl-tgs">${tgList.map(t => `<option value="${escapeHTML(t)}"></option>`).join('')}</datalist>
-            ${tgList.length > 0 ? `<div style="font-size:10px;color:#8a8a82;margin-top:4px">Existing groups in ${d.zone}: ${tgList.map(t => `<code style="background:#f5f3ef;padding:1px 5px;border-radius:3px;font-size:9px">${t}</code>`).join(' ')}</div>` : ''}
+            ${tgList.length > 0 ? `<div style="font-size:10px;color:#8a8a82;margin-top:4px">กลุ่มที่มีอยู่ (กดเพื่อเลือก): ${tgList.map(t => `<button type="button" class="psu-tg-pill" style="border:none;margin:2px 1px;cursor:pointer" onclick="var i=this.closest('.psu-field').querySelector('input');i.value=this.textContent;psuSetDraftField('timeGroup',this.textContent)">${escapeHTML(t)}</button>`).join(' ')}</div>` : ''}
           </div>
           ${!d.isNew ? `<div style="font-size:10px;color:#8a8a82;font-family:'DM Mono',monospace;margin-top:4px">ID: ${escapeHTML(d.id)}</div>` : ''}
         </div>
         <div class="psu-modal-foot">
-          <button class="psu-btn psu-btn-ghost" onclick="psuCloseAreaModal()">Cancel</button>
-          <button class="psu-btn psu-btn-pri" onclick="psuSaveArea()">${d.isNew ? 'Add Area' : 'Save Changes'}</button>
+          <button class="psu-btn psu-btn-ghost" onclick="psuCloseAreaModal()">ยกเลิก</button>
+          <button class="psu-btn psu-btn-pri" onclick="psuSaveArea()">${d.isNew ? 'เพิ่มพื้นที่' : 'บันทึก'}</button>
         </div>
       </div>
     </div>
   `;
 }
 
-// ─── Time Matrix Tab ───
+// ─── Time Matrix Tab · §psuSnow ───
+//   แถบเครื่องมือใช้ร่วมกัน 2 มุมมอง · 'one' = ทีละโปรแกรม (ค่าเริ่มต้น) · 'all' = ตารางรวมเดิม
+function psuMatRoutes(){
+  const allRoutes = (typeof ROUTES!=='undefined' ? ROUTES.filter(r => r.active !== false) : []);
+  const isOpen = r => (typeof isRouteActiveToday === 'function') ? isRouteActiveToday(r) : true;
+  const q = _psuMatrixSearch.toLowerCase();
+  const filtered = allRoutes.filter(r => {
+    if(_psuMatrixPier !== 'all' && r.pier !== _psuMatrixPier) return false;
+    if(_psuMatrixHideClosed && !isOpen(r)) return false;
+    if(q && !((r.name||'').toLowerCase().includes(q) || (r.id||'').toLowerCase().includes(q))) return false;
+    return true;
+  });
+  return { all:allRoutes, filtered, isOpen, closedCount: allRoutes.filter(r => !isOpen(r)).length };
+}
+function psuSetMatMode(m){ _psuMatMode = (m === 'all') ? 'all' : 'one'; renderPickupSetup(); }
+function psuOnePick(rid){ _psuOneRoute = rid; renderPickupSetup(); }
+
 function psuRenderMatrixTab(){
+  const currentProf = (SB_PICKUP_TIME_PROFILES||[]).find(p => p.id === _psuActiveProfileId);
+  if(!currentProf){
+    return `<div class="psu-card psu-empty">
+      <div style="margin-bottom:10px">ยังไม่ได้เลือกตารางเวลา</div>
+      <button class="psu-btn psu-btn-pri" onclick="psuSetTab('profiles')">ไปที่ ตารางตามฤดู →</button>
+    </div>`;
+  }
+  if(!(SB_PICKUP_AREAS||[]).length){
+    return `<div class="psu-card psu-empty">เพิ่มพื้นที่รับก่อน จึงจะกรอกเวลารับได้</div>`;
+  }
+  const today = new Date().toISOString().slice(0,10);
+  const R = psuMatRoutes();
+  const pierCounts = {};
+  R.all.forEach(r => { pierCounts[r.pier] = (pierCounts[r.pier]||0) + 1; });
+  const profs = (SB_PICKUP_TIME_PROFILES||[]);
+  const isActiveNow = currentProf.from && currentProf.to && currentProf.from <= today && today <= currentProf.to;
+  const profPick = profs.length > 1
+    ? `<select class="psu-sel" onchange="psuSetActiveProfile(this.value)" title="ตารางที่กำลังแก้">
+        ${profs.map(p => `<option value="${p.id}" ${p.id===_psuActiveProfileId?'selected':''}>${psuEsc(p.name)}${(p.from<=today && today<=p.to)?' · ใช้อยู่':''}</option>`).join('')}
+       </select>`
+    : `<span class="psu-chip" style="height:28px">${psuEsc(currentProf.name)}</span>`;
+
+  const bar = `
+    <div class="psu-flt" style="margin-bottom:10px">
+      <span class="psu-fl">กำลังแก้</span>
+      ${profPick}
+      ${isActiveNow ? '' : `<span class="psu-chip y" title="ตารางนี้ไม่ได้ครอบคลุมวันนี้ · แก้ได้ แต่ยังไม่มีผลกับ booking ของวันนี้">ไม่ใช่ตารางของวันนี้</span>`}
+      <span class="psu-dv"></span>
+      <button class="psu-zone-pill ${_psuMatrixPier==='all'?'on':''}" onclick="psuSetMatrixPier('all')">ทุกท่า <b>${R.all.length}</b></button>
+      ${Object.keys(pierCounts).sort().map(p => `<button class="psu-zone-pill ${_psuMatrixPier===p?'on':''}" onclick="psuSetMatrixPier('${p}')">${psuPierName(p)} <b>${pierCounts[p]}</b></button>`).join('')}
+      <label class="psu-chk"><input type="checkbox" ${_psuMatrixHideClosed?'checked':''} onchange="psuToggleHideClosed()">ซ่อนโปรแกรมปิดฤดู${R.closedCount ? ` <b style="color:#A8362B">${R.closedCount}</b>` : ''}</label>
+      <span class="psu-sp"></span>
+      <input class="psu-search" type="text" placeholder="ค้นหาโปรแกรม" value="${psuEsc(_psuMatrixSearch)}" oninput="psuSetMatrixSearch(this.value)">
+      <span class="psu-seg">
+        <button class="${_psuMatMode==='one'?'on':''}" onclick="psuSetMatMode('one')">ทีละโปรแกรม</button>
+        <button class="${_psuMatMode==='all'?'on':''}" onclick="psuSetMatMode('all')">ตารางรวม</button>
+      </span>
+    </div>`;
+  return bar + (_psuMatMode === 'all' ? psuRenderMatrixAll() : psuRenderMatrixOne(currentProf, R));
+}
+
+function psuRenderMatrixOne(currentProf, R){
+  const profTimes = currentProf.times || (currentProf.times = {});
+  const routes = R.filtered;
+  if(!routes.length) return `<div class="psu-card psu-empty">ไม่พบโปรแกรมตามตัวกรอง</div>`;
+  const firstShown = routes.slice().sort((a,b) => String(a.pier||'').localeCompare(String(b.pier||'')))[0];   // ตัวบนสุดของรายการซ้าย
+  if(!routes.some(r => r.id === _psuOneRoute)) _psuOneRoute = firstShown.id;
+  const cur = routes.find(r => r.id === _psuOneRoute);
+  const covOf = r => {
+    const ar = psuRouteAreas(r, profTimes);
+    const f = ar.filter(a => profTimes?.[r.id]?.[a.id]).length;
+    return { f, n: ar.length, pct: ar.length ? Math.round(f / ar.length * 100) : 0 };
+  };
+  // ── ซ้าย · รายชื่อโปรแกรมแยกท่า ──
+  const byPier = {};
+  routes.forEach(r => { (byPier[r.pier||''] = byPier[r.pier||''] || []).push(r); });
+  const side = Object.keys(byPier).sort().map(p => {
+    const ci = psuPierCI(p);
+    return `<div class="psu-ph" style="background:${ci.bg};color:${ci.ink}">${psuPierName(p)}<i>${byPier[p].length}</i></div>`
+      + byPier[p].map(r => {
+        const c = covOf(r);
+        const dep = Array.isArray(r.times) && r.times.length ? r.times.join(' / ') : '';
+        return `<button class="psu-rt${r.id===cur.id?' on':''}" data-rid="${psuEsc(r.id)}" onclick="psuOnePick('${r.id}')">
+          <span class="psu-rt-n" title="${psuEsc(r.name||r.id)}">${psuEsc(r.name||r.id)}${R.isOpen(r)?'':'<span class="psu-rt-x">ปิดฤดู</span>'}
+            <span class="psu-rt-s">${dep ? 'เรือออก '+psuEsc(dep) : psuEsc(r.id)}</span></span>
+          <span class="psu-cov ${psuCovTone(c.pct)}">${c.f}/${c.n}</span>
+        </button>`;
+      }).join('');
+  }).join('');
+
+  // ── ขวา · พื้นที่ของโปรแกรมที่เลือก · แยกโซน → กลุ่มเวลา ──
+  const areas = psuRouteAreas(cur, profTimes);
+  const row = profTimes[cur.id] || {};
+  const zTone = { PK:['#E3EEFB','#185FA5'], KL:['#FDF0E1','#9A5A12'], RN:['#EFE8FA','#6A3FA0'], NoTransfer:['#ECEEF2','#5B6478'] };
+  const zName = { PK:'ภูเก็ต (PK)', KL:'เขาหลัก (KL)', RN:'ระนอง (RN)', NoTransfer:'ลูกค้ามาเอง · ไม่ใช้รถรับ' };
+  const body = LA_PICKUP_ZONES.map(z => {
+    const inZ = areas.filter(a => a.zone === z);
+    if(!inZ.length) return '';
+    const groups = {}; const order = [];
+    inZ.slice().sort((a,b) => (a.region||'').localeCompare(b.region||'') || (a.timeGroup||'').localeCompare(b.timeGroup||'') || (a.name||'').localeCompare(b.name||''))
+      .forEach(a => { const k = a.timeGroup || a.id; if(!groups[k]){ groups[k] = []; order.push(k); } groups[k].push(a); });
+    const filled = inZ.filter(a => row[a.id]).length;
+    const tone = zTone[z] || zTone.NoTransfer;
+    const wide = (z === 'NoTransfer');
+    const cards = order.map(k => {
+      const g = groups[k];
+      const vals = [...new Set(g.map(a => row[a.id] || ''))];
+      const common = (vals.length === 1) ? vals[0] : '';
+      const head = `<div class="psu-g-h"><span class="psu-g-n" title="กลุ่มเวลา ${psuEsc(k)}">${psuEsc(g[0].region || k)}<i>${g[0].region ? psuEsc(k) : ''}</i></span>`
+        + (g.length > 1 ? `<input class="psu-g-all${wide?' at':''}" type="text" value="${psuEsc(common)}" data-v="${psuEsc(common)}" placeholder="${vals.length>1?'หลายเวลา':'ใส่ทั้งกลุ่ม'}" title="พิมพ์ครั้งเดียว ใส่ให้ทุกพื้นที่ในกลุ่มนี้" onchange="psuOneGroup(this)">` : '')
+        + `</div>`;
+      return `<div class="psu-g">${head}` + g.map(a => {
+        const v = row[a.id] || '';
+        return `<label class="psu-a"><span title="${psuEsc(a.name)}">${psuEsc(a.name)}</span><input class="psu-t${v?'':' empty'}${wide?' at':''}" type="text" placeholder="—" value="${psuEsc(v)}" data-a="${psuEsc(a.id)}" data-v="${psuEsc(v)}" onblur="psuOneCell(this)" onkeydown="if(event.key==='Enter'){this.blur()}"></label>`;
+      }).join('') + `</div>`;
+    }).join('');
+    return `<div class="psu-z"><span class="psu-z-t" style="background:${tone[0]};color:${tone[1]}">${zName[z]||z}</span><span class="psu-z-l"></span><span class="psu-z-c" data-zc="${z}">${filled}/${inZ.length}</span></div>
+      <div class="psu-gs" data-z="${z}">${cards}</div>`;
+  }).join('');
+
+  const c = covOf(cur), ci = psuPierCI(cur.pier);
+  const dep = Array.isArray(cur.times) && cur.times.length ? cur.times.join(' / ') : '—';
+  const cardBtns = cur.pier === 'ranong'
+    ? `<button class="psu-row-btn" onclick="psuOpenExport('${cur.id}','RN')" title="การ์ดเวลารับสำหรับส่งลูกค้า / เอเจนต์">การ์ดเวลารับ RN</button>`
+    : `<button class="psu-row-btn" onclick="psuOpenExport('${cur.id}','PK')" title="การ์ดเวลารับสำหรับส่งลูกค้า / เอเจนต์">การ์ดเวลารับ ภูเก็ต</button>
+       <button class="psu-row-btn" onclick="psuOpenExport('${cur.id}','KL')" title="การ์ดเวลารับสำหรับส่งลูกค้า / เอเจนต์">การ์ดเวลารับ เขาหลัก</button>`;
+
+  return `
+    <div class="psu-two">
+      <div class="psu-card psu-side">${side}</div>
+      <div class="psu-card psu-main" id="psu-one">
+        <div class="psu-hd">
+          <span class="psu-pier-tag" style="background:${ci.bg};color:${ci.ink}">${psuPierName(cur.pier)}</span>
+          <span class="psu-hd-t" style="font-size:15px">${psuEsc(cur.name||cur.id)}</span>
+          <span class="psu-hd-s">เรือออก ${psuEsc(dep)}</span>
+          <span class="psu-cov ${psuCovTone(c.pct)}" id="psu-one-cov">กรอกแล้ว ${c.f}/${c.n}</span>
+          <span class="psu-sp"></span>
+          ${cardBtns}
+        </div>
+        <div class="psu-main-b">${body}</div>
+        <div class="psu-tip">
+          <b>พิมพ์แล้วกด Tab หรือ Enter = บันทึกทันที</b> &middot; ช่องเส้นประ <b>ใส่ทั้งกลุ่ม</b> = พิมพ์ครั้งเดียวได้ทุกพื้นที่ในกลุ่มเวลานั้น &middot;
+          รูปแบบ <code>07:00-07:15</code> <code>07:00</code> <code>Before 08:30 at pier</code> &middot; ลบข้อความออก = ล้างเวลา
+        </div>
+      </div>
+    </div>`;
+}
+/* บันทึกทีละช่อง · ไม่วาดหน้าใหม่ (เคอร์เซอร์ไม่กระโดด) · ช่องที่ไม่ได้แก้ไม่ยิงบันทึกซ้ำ */
+function psuOneCell(inp){
+  const v = (inp.value||'').trim();
+  if(v === (inp.dataset.v||'')){ inp.value = v; return; }
+  if(typeof window.laGuardEdit==='function' && !window.laGuardEdit('operations')){ inp.value = inp.dataset.v||''; return; }
+  inp.dataset.v = v; inp.value = v;
+  inp.classList.toggle('empty', !v);
+  inp.classList.remove('saved'); void inp.offsetWidth; inp.classList.add('saved');
+  psuSetTimeCell(_psuOneRoute, inp.dataset.a, v);
+  psuOnePaint(inp.closest('.psu-g'));
+}
+/* ใส่ทั้งกลุ่มเวลา · ถามก่อนเฉพาะตอนจะทับเวลาที่ต่างกันอยู่ หรือจะล้างทั้งกลุ่ม */
+function psuOneGroup(inp){
+  const g = inp.closest('.psu-g'); if(!g) return;
+  const v = (inp.value||'').trim();
+  const cells = [...g.querySelectorAll('.psu-t')];
+  const change = cells.filter(c => (c.dataset.v||'') !== v);
+  if(!change.length){ inp.dataset.v = v; return; }
+  if(typeof window.laGuardEdit==='function' && !window.laGuardEdit('operations')){ inp.value = inp.dataset.v||''; return; }
+  const over = change.filter(c => (c.dataset.v||''));
+  if(over.length){
+    const msg = v ? 'เปลี่ยนเวลา ' + over.length + ' พื้นที่ในกลุ่มนี้ที่กรอกไว้แล้ว ให้เป็น "' + v + '" ?'
+                  : 'ล้างเวลา ' + over.length + ' พื้นที่ในกลุ่มนี้ ?';
+    if(!confirm(msg)){ inp.value = inp.dataset.v||''; return; }
+  }
+  change.forEach(c => {
+    c.value = v; c.dataset.v = v; c.classList.toggle('empty', !v);
+    c.classList.remove('saved'); void c.offsetWidth; c.classList.add('saved');
+    psuSetTimeCell(_psuOneRoute, c.dataset.a, v);
+  });
+  psuOnePaint(g);
+}
+/* อัปเดตช่อง "ใส่ทั้งกลุ่ม" + ตัวนับ หลังบันทึก โดยอ่านจากช่องบนจอ */
+function psuOnePaint(g){
+  const host = document.getElementById('psu-one'); if(!host) return;
+  if(g){
+    const all = g.querySelector('.psu-g-all');
+    if(all){
+      const vals = [...new Set([...g.querySelectorAll('.psu-t')].map(c => c.dataset.v||''))];
+      const common = vals.length === 1 ? vals[0] : '';
+      all.value = common; all.dataset.v = common;
+      all.placeholder = vals.length > 1 ? 'หลายเวลา' : 'ใส่ทั้งกลุ่ม';
+    }
+  }
+  host.querySelectorAll('.psu-gs').forEach(gs => {
+    const cs = [...gs.querySelectorAll('.psu-t')];
+    const zc = host.querySelector('[data-zc="' + gs.dataset.z + '"]');
+    if(zc) zc.textContent = cs.filter(c => c.dataset.v).length + '/' + cs.length;
+  });
+  const cs = [...host.querySelectorAll('.psu-t')];
+  const f = cs.filter(c => c.dataset.v).length, n = cs.length;
+  const tone = psuCovTone(n ? Math.round(f / n * 100) : 0);
+  const cov = document.getElementById('psu-one-cov');
+  if(cov){ cov.textContent = 'กรอกแล้ว ' + f + '/' + n; cov.className = 'psu-cov ' + tone; }
+  const li = document.querySelector('#view-pickup-setup .psu-rt.on .psu-cov');
+  if(li){ li.textContent = f + '/' + n; li.className = 'psu-cov ' + tone; }
+}
+
+// ─── ตารางรวมทุกโปรแกรม (มุมมองเดิม) ───
+function psuRenderMatrixAll(){
   const escapeHTML = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   // Profile resolution
   const currentProf = (SB_PICKUP_TIME_PROFILES||[]).find(p => p.id === _psuActiveProfileId);
@@ -2468,8 +2781,8 @@ function psuRenderMatrixTab(){
   const allRoutes = (typeof ROUTES!=='undefined' ? ROUTES.filter(r => r.active !== false) : []);
   // Pier labels + counts
   const pierLabel = p => p==='tublamu'?'Tub Lamu':p==='panwa'?'Visit Panwa':p==='ranong'?'Ranong':(p||'—');
-  const pierColor = p => p==='tublamu'?'#3B6D11':p==='panwa'?'#185FA5':p==='ranong'?'#8B4789':'#8a8a82';
-  const pierBg    = p => p==='tublamu'?'#E8F4DE':p==='panwa'?'#E8F2FB':p==='ranong'?'#F5E8F5':'#F0F0EC';
+  const pierColor = p => psuPierCI(p).ink;
+  const pierBg    = p => psuPierCI(p).bg;
   const pierCounts = {};
   allRoutes.forEach(r => { pierCounts[r.pier] = (pierCounts[r.pier]||0) + 1; });
   const piersPresent = Object.keys(pierCounts).sort();
@@ -2490,7 +2803,7 @@ function psuRenderMatrixTab(){
   }
 
   // Header per area · color band by zone
-  const zoneBg = z => z==='PK'?'#E8F2FB':z==='KL'?'#FFF2E8':z==='RN'?'#F3EEFB':'#F0F0EC';   /* §rnZone */
+  const zoneBg = z => z==='PK'?'#EAF3FB':z==='KL'?'#FFF2E8':z==='RN'?'#F3EEFB':'#F0F0EC';   /* §rnZone */
   const zoneTxt = z => z==='PK'?'#185FA5':z==='KL'?'#A05A1A':z==='RN'?'#6A3FA0':'#5A5A52';
   const headers = tgs.map(tg => `<th style="background:${zoneBg(tg.zone)};color:${zoneTxt(tg.zone)}"><div class="psu-tg-head" style="color:${zoneTxt(tg.zone)}">${escapeHTML(tg.name)}<span class="psu-tg-head-sub" style="color:${zoneTxt(tg.zone)};opacity:.7">${escapeHTML(tg.region||tg.zone)}</span></div></th>`).join('');
   const rows = filteredRoutes.map(r => {
@@ -2510,15 +2823,15 @@ function psuRenderMatrixTab(){
     }).join('');
     const rname = escapeHTML(r.name||r.id);
     const depTime = Array.isArray(r.times) && r.times.length ? r.times.join(' / ') : '—';
-    const openBadge = !isOpen(r) ? `<span style="background:#FDE7E7;color:#a32d2d;font-size:8px;padding:1px 5px;border-radius:3px;font-weight:700;letter-spacing:.06em;margin-left:4px">CLOSED</span>` : '';
+    const openBadge = !isOpen(r) ? `<span style="background:#FDE7E7;color:#a32d2d;font-size:8px;padding:1px 5px;border-radius:3px;font-weight:700;letter-spacing:.06em;margin-left:4px">ปิดฤดู</span>` : '';
     return `<tr>
       <td title="${rname}" style="overflow:hidden">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <span class="psu-pier-tag" style="background:${pierBg(r.pier)};color:${pierColor(r.pier)}">${pierLabel(r.pier)}</span>
-          <span style="font-family:'DM Mono',monospace;font-size:9px;color:#8a8a82">${escapeHTML(r.id)}</span>
-          <span style="font-family:'DM Mono',monospace;font-size:9px;font-weight:700;color:#1B2A55;background:#E8F2FB;padding:1px 5px;border-radius:3px">↗ ${escapeHTML(depTime)}</span>
+          <span style="font-size:9px;color:#8a8a82">${escapeHTML(r.id)}</span>
+          <span style="font-size:9px;font-weight:700;color:#000F4C;background:#EAF3FB;padding:1px 5px;border-radius:3px">↗ ${escapeHTML(depTime)}</span>
           ${openBadge}
-          <span style="margin-left:auto;font-family:'DM Mono',monospace;font-size:9px;font-weight:700;color:${covColor};background:${covBg};padding:1px 6px;border-radius:3px" title="${filled} of ${tgs.length} time groups filled">${filled}/${tgs.length} · ${covPct}%</span>
+          <span style="margin-left:auto;font-size:9px;font-weight:700;color:${covColor};background:${covBg};padding:1px 6px;border-radius:3px" title="${filled} of ${tgs.length} time groups filled">${filled}/${tgs.length} · ${covPct}%</span>
         </div>
         <div style="font-size:11px;color:#1a1a1a;font-weight:600;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${rname}</div>
         <div style="display:flex;align-items:center;gap:5px;margin-top:4px">
@@ -2535,54 +2848,17 @@ function psuRenderMatrixTab(){
     </tr>`;
   }).join('');
 
-  // Profile selector banner
-  const profSelectorOpts = (SB_PICKUP_TIME_PROFILES||[]).map(p => {
-    const isActiveNowOpt = p.from <= today && today >= p.from && today <= p.to;
-    return `<option value="${p.id}" ${p.id===_psuActiveProfileId?'selected':''}>${escapeHTML(p.name)} · ${p.from} → ${p.to}${isActiveNowOpt?' · ACTIVE':''}</option>`;
-  }).join('');
-  const bannerBg = isActiveNow ? '#E1F5EE' : '#FFF6E5';
-  const bannerBorder = isActiveNow ? '#B8E5D2' : '#EAD9B0';
-  const bannerColor = isActiveNow ? '#0F6E56' : '#633806';
-  const profBanner = `
-    <div style="background:${bannerBg};border:1px solid ${bannerBorder};border-radius:5px;padding:11px 14px;margin-bottom:12px;display:flex;align-items:center;gap:12px">
-      <div style="font-size:18px;color:${bannerColor}">📅</div>
-      <div style="flex:1">
-        <div style="font-size:9px;color:${bannerColor};font-weight:700;letter-spacing:.1em;text-transform:uppercase">Editing profile ${isActiveNow ? '· active now' : ''}</div>
-        <div style="font-size:13px;font-weight:700;color:${bannerColor};margin-top:2px">${escapeHTML(currentProf.name)} <span style="font-family:'DM Mono',monospace;font-size:11px;font-weight:500;margin-left:6px">${currentProf.from} → ${currentProf.to}</span></div>
-        ${cloneSrc ? `<div style="font-size:10px;color:${bannerColor};margin-top:2px;font-style:italic">Cloned from "${escapeHTML(cloneSrc.name)}" · amber cells = changed from source</div>` : ''}
-      </div>
-      <select onchange="psuSetActiveProfile(this.value)" style="font-family:'DM Mono',monospace;font-size:11px;padding:6px 10px;border:1px solid ${bannerBorder};border-radius:4px;background:#fff;color:${bannerColor};font-weight:600">
-        ${profSelectorOpts}
-      </select>
-    </div>
-  `;
-
   return `
     <div class="psu-card">
-      <div style="padding:14px 16px 0">${profBanner}</div>
-      <div class="psu-toolbar" style="flex-wrap:wrap;gap:8px">
-        <input class="psu-search" type="text" placeholder="Search routes..." value="${escapeHTML(_psuMatrixSearch)}" oninput="psuSetMatrixSearch(this.value)">
-        <div style="display:flex;gap:5px">
-          <button class="psu-zone-pill ${_psuMatrixPier==='all'?'on':''}" onclick="psuSetMatrixPier('all')">All piers</button>
-          ${piersPresent.map(p => `<button class="psu-zone-pill ${_psuMatrixPier===p?'on':''}" onclick="psuSetMatrixPier('${p}')" style="${_psuMatrixPier===p?`background:${pierColor(p)};border-color:${pierColor(p)}`:''}">${pierLabel(p)} · ${pierCounts[p]}</button>`).join('')}
-        </div>
-        <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:#5A5A52;cursor:pointer;padding:4px 9px;background:${_psuMatrixHideClosed?'#FDE7E7':'#fff'};border:1px solid ${_psuMatrixHideClosed?'#F5B7B7':'rgba(0,0,0,.1)'};border-radius:14px;font-weight:600">
-          <input type="checkbox" ${_psuMatrixHideClosed?'checked':''} onchange="psuToggleHideClosed()" style="accent-color:#a32d2d">
-          Hide closed-season ${closedCount > 0 ? `<span style="color:#a32d2d">· ${closedCount}</span>` : ''}
-        </label>
-        <div style="flex:1"></div>
-        <div style="font-size:11px;color:#8a8a82">${filteredRoutes.length} of ${allRoutes.length} routes &middot; ${tgs.length} time groups</div>
-      </div>
       <div class="psu-mat-wrap">
         <table class="psu-mat">
-          <thead><tr><th style="text-align:left">Route &middot; pier &middot; departure &middot; coverage</th>${headers}</tr></thead>
-          <tbody>${rows || `<tr><td colspan="${tgs.length+1}" style="text-align:center;padding:30px;color:#8a8a82;font-style:italic">No routes match filter</td></tr>`}</tbody>
+          <thead><tr><th style="text-align:left">โปรแกรม &middot; ท่า &middot; เวลาเรือออก &middot; กรอกแล้ว</th>${headers}</tr></thead>
+          <tbody>${rows || `<tr><td colspan="${tgs.length+1}" class="psu-empty">ไม่พบโปรแกรมตามตัวกรอง</td></tr>`}</tbody>
         </table>
       </div>
-      <div style="padding:12px 16px;border-top:1px solid rgba(0,0,0,.06);background:#fafafa;font-size:10px;color:#8a8a82;line-height:1.5">
-        <strong style="color:#5A5A52">Format:</strong> <code style="background:#fff;padding:1px 5px;border-radius:3px;border:1px solid rgba(0,0,0,.1);font-size:10px">07:00-07:15</code> · <code style="background:#fff;padding:1px 5px;border-radius:3px;border:1px solid rgba(0,0,0,.1);font-size:10px">Before 08:30 at pier</code> · empty to clear · click cell · type · Tab out to save (auto-saves to the profile above)<br>
-        <strong style="color:#5A5A52">Coverage:</strong> <span style="color:#0F6E56">green ≥70%</span> · <span style="color:#A05A1A">amber 30-69%</span> · <span style="color:#a32d2d">red &lt;30%</span> · counts cells filled in this profile
-        ${cloneSrc ? `<br><strong style="color:#A05A1A">Amber cells:</strong> changed from clone source "${escapeHTML(cloneSrc.name)}" · clear cell to revert` : ''}
+      <div class="psu-tip">
+        <b>พิมพ์แล้วกด Tab = บันทึกทันที</b> &middot; รูปแบบ <code>07:00-07:15</code> <code>Before 08:30 at pier</code> &middot; ลบข้อความออก = ล้างเวลา &middot; ${filteredRoutes.length} จาก ${allRoutes.length} โปรแกรม &middot; ${tgs.length} พื้นที่
+        ${cloneSrc ? `<br><b style="color:#8A5A00">ช่องสีส้ม</b> = เวลาที่ต่างจากตารางต้นทาง "${escapeHTML(cloneSrc.name)}"` : ''}
       </div>
     </div>
   `;
