@@ -75,12 +75,12 @@ function bookingV2RenderReviewPanel(){
     <div class="rv-section">
       <div class="rv-lab">Add-ons (${fmtNum(d.addOns.length)})</div>
       ${d.addOns.map(a => {
-        const info = bookingV2AddOnInfo(a.type);
+        const info = bookingV2AddOnInfo(a.type, a);
         const q = a.qty||1; const amt = info.total*q;
         const ql = (a.type==='longtail-charter'&&q>1)?` <span style="color:var(--bk-navy);font-weight:700">× ${q} ลำ</span>`:'';
         const _nt=(a.note||'').trim();
         return `<div style="display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--ink-soft);margin-top:2px">
-          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${escapeHTML(info.label||a.type)}${ql}${_nt?` <span style="color:#9A5B00" title="${escapeHTML(_nt)}">&#128221; ${escapeHTML(_nt)}</span>`:''}</span>
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${escapeHTML(info.label||a.type)}${ql}${a.tripDate?` · ${escapeHTML(a.tripDate)} / ${escapeHTML(a.tripRouteId)}`:''}${_nt?` <span style="color:#9A5B00" title="${escapeHTML(_nt)}">&#128221; ${escapeHTML(_nt)}</span>`:''}</span>
           <span>${fmtMoney(amt)}</span>
         </div>`;
       }).join('')}

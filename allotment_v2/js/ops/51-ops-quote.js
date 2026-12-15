@@ -111,6 +111,7 @@
     if(nats.length) body.passengers = nats;
     var addOns = (d.addOns || []).filter(function(a){ return a && a.type; }).map(function(a){
       var x = { type: String(a.type) };
+      if(a.tripRouteId && a.tripDate){ x.tripRouteId = a.tripRouteId; x.tripDate = a.tripDate; }
       if(Number.isInteger(+a.qty) && +a.qty >= 1) x.qty = +a.qty;
       if(a.jAd != null && Number.isInteger(+a.jAd) && +a.jAd >= 0) x.jAd = +a.jAd;
       if(a.jChd != null && Number.isInteger(+a.jChd) && +a.jChd >= 0) x.jChd = +a.jChd;

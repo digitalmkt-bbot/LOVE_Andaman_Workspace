@@ -1,6 +1,13 @@
-function bookingV2AddOnFlags(bk, routeId){
+// Compare saved trip facts only; the server owns offers, prices and operational totals.
+function bookingV2AddOnApplies(bk, a, routeId, date){
+  if(a.tripRouteId || a.tripDate) return a.tripRouteId===routeId && (!date || a.tripDate===date);
+  if(!/longtail|หางยาว|^transfer-/i.test(String(a.type||'')+' '+String(a.label||''))) return true;
+  const trips=(bk.trips||[]).filter(t=>!t.ovnLeg && (!String(a.type||'').startsWith('transfer-') || a.type.startsWith('transfer-'+t.routeId+'-')));
+  return trips.length===1 && trips[0].routeId===routeId && (!date || trips[0].date===date);
+}
+function bookingV2AddOnFlags(bk, routeId, date){
   let join=false, charter=false, transfer=false, charterQty=0, joinPax=null;
-  (bk.addOns||[]).forEach(a=>{ const ty=String(a.type||''); const lbl=String(a.label||'');
+  (bk.addOns||[]).forEach(a=>{ if(!bookingV2AddOnApplies(bk,a,routeId,date)) return; const ty=String(a.type||''); const lbl=String(a.label||'');
     const _k=bookingV2LtAddOnKind(ty);
     if(_k==='charter'){ charter=true; charterQty+=(+a.qty||1); }
     else if(_k==='charter-pax') charter=true;          /* §ltCode · คนเพิ่มในลำเดิม ไม่ใช่ลำใหม่ */
@@ -17,7 +24,7 @@ function bookingV2AddOnFlags(bk, routeId){
       else join=true;
     }
   });
-  const tr=(bk.trips||[]).find(t=>t.routeId===routeId)||{};
+  const tr=(bk.trips||[]).find(t=>t.routeId===routeId && (!date || t.date===date))||{};
   if(tr.bundle&&tr.bundle.type==='longtail') join=true;
   if(tr.longtailManual) join=true;
   if(!join&&!charter){   // forced Longtail bundle at the Rate Type level (not materialised on the trip)

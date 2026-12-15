@@ -227,6 +227,7 @@
     });
     b.addOns = (bk.addOns || []).filter(function(a){ return a && a.type; }).map(function(a){
       var o = { type: String(a.type) };
+      if(a.tripRouteId && a.tripDate){ o.tripRouteId = a.tripRouteId; o.tripDate = a.tripDate; }
       if(a.label) o.label = String(a.label);
       if(isFinite(+a.amount) && +a.amount >= 0) o.amount = +a.amount;
       if(Number.isInteger(+a.qty) && +a.qty >= 1) o.qty = +a.qty;
@@ -687,9 +688,11 @@
     if(ob.lead_insurance_reviewed_at !== undefined) bk.leadInsuranceReviewedAt = ob.lead_insurance_reviewed_at;
     if(ob.lead_insurance_reviewed_by !== undefined) bk.leadInsuranceReviewedBy = ob.lead_insurance_reviewed_by;
     bk.addOns = (ob.add_ons || []).map(function(a){
+      // Trip scope is a saved client fact, not a label or a rate inference.
       var o = { type: a.type, label: a.label || '', amount: +a.amount || 0, qty: a.qty != null ? a.qty : 1, note: a.note || '' };
       if(a.join_adults !== undefined) o.jAd = a.join_adults; if(a.join_children !== undefined) o.jChd = a.join_children;
       if(typeof a.fee === 'boolean') o.fee = a.fee;       // w6-d · the server's reading of a Love Kingdom fee line (b2c-ad-*), read only, never sent (toServer picks its fields) (94-ops-booking-w6.js)
+      if(a.trip_route_id && a.trip_date){ o.tripRouteId = a.trip_route_id; o.tripDate = a.trip_date; }
       return o;
     });
     /* w6-d · the add-on link of a Love Kingdom add-on-only line and its agent booking (the single read only): addon_of = the agent booking's id, addon_lines = the lines on it */

@@ -21958,7 +21958,7 @@ function bkLtUpgrade(b){
 function bkLtState(b, routeId, date){
   if(typeof bkB2CAddonTo==='function' && bkB2CAddonTo(b))            /* §b2cAddon · นับที่ใบเอเจนต์แล้ว */
     return {mode:'none', boats:0, joinBooked:false, joinExtra:0, up:0, upDue:0, fromUp:false};
-  var af=(typeof bookingV2AddOnFlags==='function')?bookingV2AddOnFlags(b,routeId):{};
+  var af=(typeof bookingV2AddOnFlags==='function')?bookingV2AddOnFlags(b,routeId,date):{};
   var xPax=(typeof bookingV2LongtailExtraPax==='function')?(bookingV2LongtailExtraPax(b.id,date)||0):0;
   var xBoat=(typeof bookingV2LongtailCharterExtraBoats==='function')?(bookingV2LongtailCharterExtraBoats(b.id,date)||0):0;
   var U=bkLtUpgrade(b);
@@ -56952,7 +56952,7 @@ function _bkV2CalcQuoteRun(){
   const anyBundled = rtCalc && d.trips.some(t => t.routeId && _rtBundleAppliesTo(rtCalc.routeBundles?.[t.routeId]?.longtail, t.bookingMode==='charter'));
   (d.addOns||[]).forEach(a => {
     if(a.type === 'longtail-join' && anyBundled) return;
-    totalAddOn += bookingV2AddOnInfo(a.type).total * (a.qty||1);   // qty>1 only for longtail-charter (N boats)
+    totalAddOn += bookingV2AddOnInfo(a.type, a).total * (a.qty||1);   // independent trip services
   });
   // ── Adjustments · discount (amount/%) + extra charge ──
   const base = totalSeat + totalAddOn;

@@ -806,7 +806,7 @@ function bookingV2RenderTab2(){
       const ol=(gd.otherLang||'').trim(); if(ol) lang[ol]=(lang[ol]||0)+t;
       veg+=+mm.veg||0; vegan+=+mm.vegan||0; halal+=+mm.halal||0;
       allerg+=(typeof bookingV2AllergyCount==='function')?bookingV2AllergyCount(mm):((mm.allergies||'').trim()?1:0);
-      const af=(typeof bookingV2AddOnFlags==='function' && !(typeof bkB2CAddonTo==='function' && bkB2CAddonTo(r.bk)))?bookingV2AddOnFlags(r.bk,rid):null;   /* §b2cAddon */
+      const af=(typeof bookingV2AddOnFlags==='function' && !(typeof bkB2CAddonTo==='function' && bkB2CAddonTo(r.bk)))?bookingV2AddOnFlags(r.bk,rid,date):null;   /* §b2cAddon */
       if(af){ if(af.charter) ltChtr+=(af.charterQty||1); else if(af.join) ltJoin+=t; }
       if(typeof bookingV2LongtailExtraPax==='function') ltJoin+=(bookingV2LongtailExtraPax(r.bk.id,date)||0);
       if(typeof bookingV2LongtailCharterExtraBoats==='function') ltChtr+=(bookingV2LongtailCharterExtraBoats(r.bk.id,date)||0);
@@ -1045,7 +1045,7 @@ function bookingV2RenderTab2(){
         let vPax=0,uTot=0;
         grp2.forEach(r=>{ const bid=r.charter?(r.charterBoatId||bkOpsRead(r.bk,date).boatId):bkOpsRead(r.bk,date).boatId; const t=P(r.pax,'ad')+P(r.pax,'chd')+P(r.pax,'inf')+P(r.pax,'foc'); vPax+=t;
           const gd=r.bk.guides||{}; const mm=r.bk.specialMeals||{};
-          const _af=(typeof bkB2CAddonTo==='function' && bkB2CAddonTo(r.bk))?{}:bookingV2AddOnFlags(r.bk, rid2);   // longtail join / charter / transfer on this variant · §b2cAddon linked B2C counted on the agent row
+          const _af=(typeof bkB2CAddonTo==='function' && bkB2CAddonTo(r.bk))?{}:bookingV2AddOnFlags(r.bk, rid2, date);   // independent trip services
           const o=(bid&&ag[bid])?ag[bid]:null;
           const _exJoin=bookingV2LongtailExtraPax(r.bk.id, date);   // day-of "+ extra" longtail join (qty = people)
           const _exChtr=bookingV2LongtailCharterExtraBoats(r.bk.id, date);   // day-of "+ extra" private/charter longtail (qty = boats)
@@ -1118,7 +1118,7 @@ function bookingV2RenderTab2(){
       if(g.chinese) langCnt['CN']=(langCnt['CN']||0)+_rp;
       const _ol=(g.otherLang||'').trim(); if(_ol) langCnt[esc(_ol)]=(langCnt[esc(_ol)]||0)+_rp;
       // ── add-on prep counts (shared detection · see bookingV2AddOnFlags) ──
-      const _af=(typeof bkB2CAddonTo==='function' && bkB2CAddonTo(r.bk))?{}:bookingV2AddOnFlags(r.bk, r.routeId);   /* §b2cAddon */
+      const _af=(typeof bkB2CAddonTo==='function' && bkB2CAddonTo(r.bk))?{}:bookingV2AddOnFlags(r.bk, r.routeId, date);   /* §b2cAddon */
       const _sl=(_srv&&typeof window.laOpsByTripRow==='function')?window.laOpsByTripRow(_srv,r.routeId,r):null;   /* §w7b · server row: join heads, charter boats, transfer heads */
       if(_sl){ ltJoinPax+=_sl.j; ltCharterBoats+=_sl.c; ptPax+=_sl.p; } else {
       if(_af.charter) ltCharterBoats += (_af.charterQty||1);          // charter = whole boat · count boats (× qty)
@@ -1537,14 +1537,16 @@ function bookingV2RenderTab2(){
         const reqBadges=[];
         // Add-on column (longtail / transfer / others) — booking add-ons + trip bundle/manual longtail
         const addonBadges=[];
-        const _trip=(bk.trips||[]).find(t=>t.routeId===r.routeId)||{};
+        const _trip=(bk.trips||[]).find(t=>t.routeId===r.routeId && t.date===date)||{};
         let _ltLabel='', _ltNote='';
         (bk.addOns||[]).forEach(a=>{
+          if(!bookingV2AddOnApplies(bk,a,r.routeId,date)) return;
           if(typeof bookingV2IsB2CFeeAddOn==='function' && bookingV2IsB2CFeeAddOn(a)) return;   // §b2cFee
           const ty=String(a.type||''); const lbl=String(a.label||a.type||'');
           if(/longtail|หางยาว/i.test(ty) || /longtail|หางยาว/i.test(lbl)){ _ltLabel = (lbl||'Longtail').replace(/\s*\(per boat[^)]*\)/i,''); if((a.note||'').trim()) _ltNote=(a.note||'').trim(); }
           else if(lbl) addonBadges.push(`<span class="t2-rb" title="${esc(lbl)}" style="background:#EDE7FB;color:#5B289A">${esc(lbl)}</span>`);   /* §btClip */
         });
+        if((bk.addOns||[]).some(a=>/longtail|หางยาว/i.test(String(a.type||'')+' '+String(a.label||'')) && !a.tripRouteId && (bk.trips||[]).filter(t=>!t.ovnLeg).length>1)) addonBadges.push('<span class="t2-rb" style="background:#FFF3CD;color:#805500">Add-on: choose trip</span>');
         if(!_ltLabel && _trip.bundle && _trip.bundle.type==='longtail') _ltLabel = 'Longtail'+(_trip.bundle.mode==='free'?' (incl.)':'');
         if(!_ltLabel && _trip.longtailManual) _ltLabel = 'Longtail';
         // Fallback: forced Longtail bundle defined at the Rate Type level (rt.routeBundles[route].longtail) — not materialised on the trip
