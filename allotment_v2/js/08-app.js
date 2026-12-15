@@ -78994,7 +78994,10 @@ function pc2CSS3(S){
       };
       var idle = (typeof BOATS !== 'undefined' && Array.isArray(BOATS) ? BOATS : []).filter(function(b){
         if(!b || !b.name || b.retired) return false;
-        var pr = (isToday && b.pierToday) ? b.pierToday : b.pier;
+        /* §btReadyPier (2026-12-15) · owner "ทำไม Tadeo ถึงมาโผล่ตรงนี้" · Tadeo ท่าประจำ = ทับละมุ แต่ย้ายไปอยู่พันวาตั้งแต่ 28 พ.ย.
+           เดิมใช้ท่าที่อยู่จริง (pier_today) เฉพาะวันนี้ → วันข้างหน้ากลับไปใช้ท่าประจำ เรือเลยไปโผล่ว่างผิดท่า
+           ตอนนี้: วันนี้ + วันข้างหน้า ใช้ท่าที่เรืออยู่จริง · วันที่ผ่านมาแล้วใช้ท่าประจำเหมือนเดิม */
+        var pr = (b.pierToday && (!today || date >= today)) ? b.pierToday : b.pier;
         if(!piers[pr]) return false;
         if(running[String(b.name).trim().toLowerCase()]) return false;
         if(dayT[b.id] && dayT[b.id].route) return false;                    // มีงานวันนั้นแล้ว (รอบอื่น / ปิดทั้งลำ)
