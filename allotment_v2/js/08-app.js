@@ -6372,15 +6372,22 @@ function _rcRowData(r){ var bk=r.bk,t=r.t; var route=(typeof ROUTES!=='undefined
   if(_rvid && _rvid!==_vid){ var _rh=(typeof vehGet==='function'?vehGet(_rvid):null)||{}, _ri=(typeof vanJobsDriverInfo==='function')?vanJobsDriverInfo(_rvid,_d):{};
     van.retName=_rh.name||_rvid; van.retPlate=(_ri.plate||_rh.plate||''); if(van.retPlate==='-') van.retPlate='';
     van.retDrv=String(_ri.driver||'').trim(); van.retTel=String(_ri.phone||'').trim(); }
+  /* §rcTrLeg (2026-12-16) · owner (BK-26124173-4Z08 ขากลับ 17 Dec): Re-confirm ขึ้นรับที่บ้าน + "Drop-off: Airport" กลับด้าน
+     Transfer only เก็บจุดรับ/ส่ง/ย่าน/หมายเหตุไว้ "รายขา" (trip.transfer) · ระดับใบ (hotelName/dropoffHotelName) คือขาแรกเท่านั้น
+     แถวของขาไหนให้อ่านจาก transfer ของขานั้น จะได้ตรงกับใบงานรถ */
+  var _tr=(bk.bookingType==='transfer_only'&&t&&t.transfer&&typeof t.transfer==='object')?t.transfer:null;
+  if(_tr){ var _trP=String(_tr.pickup||'').trim(), _trD=String(_tr.dropoff||'').trim();
+    if(_tr.flight_number) req.unshift('Flight '+String(_tr.flight_number).trim());
+    if(String(_tr.notes||'').trim() && note.indexOf(String(_tr.notes).trim())<0) req.push(String(_tr.notes).trim()); }
   return { bk:bk, ag:ag, prog:(route&&route.name)||r.routeId, progCol:(route&&route.color)||'', agentName:agentName, key:_rcAgentKey(bk), addon:addon.join(' · '), payLabel:payLabel, van:van,
     voucher:bk.voucherRef||bk.code||bk.id||'—', lead:bk.leadPax||bk.customerName||'—', phone:bk.leadPhone||'', pax:pax, ad:_pxt('ad'), chd:_pxt('chd'), inf:_pxt('inf'), foc:_pxt('foc'),
-    time:(bk.ops&&bk.ops.pickupTimeFinal)||(t&&t.pickupTime)||bk.pickupTime||'—', hotel:bk.hotelName||bk.pickup||'', room:bk.roomNumber||'',
-    drop:_rcDrop(bk),   /* §rcDrop */
+    time:(bk.ops&&bk.ops.pickupTimeFinal)||(t&&t.pickupTime)||bk.pickupTime||'—', hotel:_tr?(_trP||bk.hotelName||''):(bk.hotelName||bk.pickup||''), room:bk.roomNumber||'',
+    drop:_tr?((_trD&&_trD!==_trP)?_trD:''):_rcDrop(bk),   /* §rcDrop · §rcTrLeg */
     alt:_rcAlt(bk, (t&&t.date)||bk.travelDate||''),   /* §rcAlt */
     /* §rcArea · ย่านรับจริง เช่น Patong / Kalim / Karon
        ของเดิมใช้โซนใหญ่ PK/KL ซึ่งแปลได้แค่ "Phuket" ทั้งคอลัมน์
        ไม่มีย่านค่อยถอยไปใช้โซนใหญ่ ดีกว่าเว้นว่าง */
-    zone:_rcArea(bk,t), special:req.join(' · '), cot:cot, paid:_rcPaid(bk), payType:ag&&ag.payType }; }
+    zone:(_tr&&String(_tr.area||'').trim())?String(_tr.area).trim():_rcArea(bk,t), special:req.join(' · '), cot:cot, paid:_rcPaid(bk), payType:ag&&ag.payType }; }
 /* ══ §rcDrop (2026-10-14) · owner "กรณีที่มี Drop off ให้ขึ้นด้วย" ══════════════════════
    จุดส่งที่ไม่ใช่ที่เดิม · ระดับใบ (dropoffSame=false) และรายคน (altPickups[i].dropSame=false · §altDrop)
    อ่านผ่าน bkDropOf ตัวเดียวกับใบงานรถ จะได้ตรงกัน · ไม่มี = '' (ช่องโรงแรมเหมือนเดิม) */
