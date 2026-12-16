@@ -61,7 +61,12 @@ test('fleet profit makes one batch for the fleet and refreshes only the shown mo
   await app.flush();
   assert.match(app.body.innerHTML, /1 trips/);
   app.window.flPfMonth('2026-11');
-  assert.equal(app.requests.length, 1, 'changing the chart month does not fetch again');
+  const profitReads = () => app.requests.filter((r) => r.path === '/v1/reports/trip-pl/boat-months').length;
+  assert.equal(profitReads(), 1, 'changing the chart month does not fetch again');
+  /* §flPfPier: one light read of the deployments tells which pier each boat sailed from in a month */
+  const piers = app.requests.filter((r) => r.path === '/operations/deployments');
+  assert.equal(piers.length, 1, 'the piers are read once, not per month');
+  assert.deepEqual([piers[0].from, piers[0].to], ['2026-11-01', today]);
 
   const warm = dashboard(app.storage);
   warm.window.flDeckGo('pb');

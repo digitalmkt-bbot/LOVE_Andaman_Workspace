@@ -335,6 +335,36 @@
     Y.boats = X.boats.concat(rentals.map(function(b){ return { id: b.id, name: boatName(b.id, b.name), home: 'rent', rent: true }; }));
     return Y;
   }
+  /* §flPfPier (2026-12-16) · owner "เรือมันต้องย้ายตามท่าที่อยู่ด้วย ณ เดือนนั้นๆนะ": in a month view a boat stands under the pier it
+     sailed from that month (the pier of the programmes it was deployed on, most days wins), not under today's home pier.
+     A month with no trips keeps the pier of the nearest month before it (else after it, else home). Whole year = today's pier.
+     One light read: GET /operations/deployments {from, to} (boat, programme, day), kept 10 minutes; if it fails the home pier stays. */
+  var PP = { key: '', at: 0, by: null, busy: false };
+  function pfPiers(ds, first){
+    var from = (first || ds.slice(0, 7)) + '-01', key = from + '|' + ds;
+    if(!PP.busy && (PP.key !== key || Date.now() - PP.at > 600000)){
+      PP.busy = true;
+      O.get('/operations/deployments', { from: from, to: ds }).then(function(r){
+        var by = {};
+        ((r && r.deployments) || []).forEach(function(d){
+          var rt = null; try{ rt = typeof getRoute === 'function' ? getRoute(d.route_id) : null; }catch(_){ }
+          var p = rt && rt.pier, m = String(d.service_date || '').slice(0, 7); if(!p || !PIER[p] || !m) return;
+          var b = by[d.boat_id] || (by[d.boat_id] = {}), c = b[m] || (b[m] = {}); c[p] = (c[p] || 0) + 1;
+        });
+        PP.by = by;
+      }, function(){ PP.by = PP.by || {}; }).then(function(){ PP.busy = false; PP.key = key; PP.at = Date.now(); pfRedraw(); });
+    }
+    return PP.by;
+  }
+  function pierIn(b, m, months){
+    if(b.rent) return 'rent';
+    var home = b.home || b.pier, by = PP.by && PP.by[b.id]; if(!m || !by) return home;
+    function top(k){ var c = by[k], best = '', nn = 0; if(c) Object.keys(c).forEach(function(p){ if(c[p] > nn){ nn = c[p]; best = p; } }); return best; }
+    var i = months.indexOf(m), j, p = top(m); if(p) return p;
+    for(j = i - 1; j >= 0; j--){ p = top(months[j]); if(p) return p; }
+    for(j = i + 1; j < months.length; j++){ p = top(months[j]); if(p) return p; }
+    return home;
+  }
   function nextM(m){ var y = +m.slice(0, 4), mo = +m.slice(5, 7) + 1; if(mo > 12){ mo = 1; y++; } return y + '-' + (mo < 10 ? '0' : '') + mo; }
   function mName(m){ return MON[+m.slice(5, 7) - 1]; }
   /* §flPfFit · a piece's height is a share of the capsule room (--pc each boat, --pm each month), which the fit below sets from the window */
@@ -375,11 +405,13 @@
       /* §flPfDep · owner "ขอเพิ่ม ตัวผลรวมของ Depreciation Vs ค่าซ่อมหน่อยว่า ติดลบ หรือ +": depreciation set aside in Trip P&L − actual repairs */
       + '<div class="dv" title="Company boats: depreciation charged ' + K(FC.dep) + ' − repairs ' + K(FC.rep) + '"><b class="' + cl(FC.dep - FC.rep) + '"><small>฿</small>' + sg(FC.dep - FC.rep) + '</b><span>DEPRECIATION − REPAIRS</span></div></div>';
     /* each boat, by pier */
-    var piers = ['tublamu', 'panwa', 'ranong', 'rent'].filter(function(p){ return boats.some(function(b){ return (b.home || b.pier) === p; }); });
+    pfPiers(ds, Y.first); boats = boats.map(function(b){ var o = Object.assign({}, b); o.at = pierIn(b, M, Y.months); return o; });
+    var moved = M ? boats.filter(function(b){ return !b.rent && b.at !== (b.home || b.pier); }).length : 0;
+    var piers = ['tublamu', 'panwa', 'ranong', 'rent'].filter(function(p){ return boats.some(function(b){ return b.at === p; }); });
     var mx = 1; boats.forEach(function(b){ var r = Y.of2(b.id, M); mx = Math.max(mx, left(r) >= 0 ? r.rev : r.tc + r.rep); });
-    h += '<div class="card pfe">' + ct('Each boat · ' + (M ? mName(M) : 'whole year'), '<span class="pfl"><i style="background:' + CYC + '"></i>Trip cost (no depreciation)' + (Y.nr ? '<i style="background:' + RENTC + '"></i>Rented boat · trip cost with rent' : '') + '<i style="background:' + HATP + '"></i>Repairs<i style="background:' + GRNS + '"></i>Left<i style="background:' + HATR + '"></i>Loss</span>')
+    h += '<div class="card pfe">' + ct('Each boat · ' + (M ? mName(M) : 'whole year') + (moved ? ' <span class="pfmv">' + moved + (moved > 1 ? ' boats' : ' boat') + ' at another pier this month</span>' : ''), '<span class="pfl"><i style="background:' + CYC + '"></i>Trip cost (no depreciation)' + (Y.nr ? '<i style="background:' + RENTC + '"></i>Rented boat · trip cost with rent' : '') + '<i style="background:' + HATP + '"></i>Repairs<i style="background:' + GRNS + '"></i>Left<i style="background:' + HATR + '"></i>Loss</span>')
       + '<div class="pfp">' + piers.map(function(p){
-        var l = boats.filter(function(b){ return (b.home || b.pier) === p; }).sort(function(a, z){ return a.name.localeCompare(z.name); }), lp = 0, np = 0;
+        var l = boats.filter(function(b){ return b.at === p; }).sort(function(a, z){ return a.name.localeCompare(z.name); }), lp = 0, np = 0;
         l.forEach(function(b){ var v = left(Y.of2(b.id, M)); lp += v; if(v > 0) np++; });
         return '<div class="pfg" style="flex:' + Math.max(l.length, p === 'rent' ? 3.8 : 3) + '"><div class="fh"><span class="ptag" style="background:' + PTAG[p][0] + ';color:' + PTAG[p][1] + '">' + PIER[p] + '</span><span>' + (p === 'rent' ? '' : l.length + ' boats · ' + np + ' in profit · ') + 'left <b class="' + cl(lp) + '">' + sg(lp) + '</b></span></div>'
           + '<div class="pfC">' + l.map(function(b){ var r = Y.of2(b.id, M); return capP(r, mx, '--pc', b.name, 'rev ' + kk(r.rev), typeof window.bhOpen === 'function' ? 'bhOpen(\'' + b.id + '\')' : '', '', b.rent ? RENTC : ''); }).join('') + '</div></div>';
@@ -397,7 +429,7 @@
     piers.forEach(function(p){
       rows += '<tr class="pfb"><td colspan="' + (Y.months.length + 2) + '">' + PIER[p].toUpperCase() + '</td></tr>';
       if(dm && p === 'rent') return; /* a rented boat has no depreciation of ours */
-      boats.filter(function(b){ return (b.home || b.pier) === p; }).sort(function(a, z){ return val(Y.of2(z.id)) - val(Y.of2(a.id)); }).forEach(function(b){
+      boats.filter(function(b){ return b.at === p; }).sort(function(a, z){ return val(Y.of2(z.id)) - val(Y.of2(a.id)); }).forEach(function(b){
         var yv = val(Y.of2(b.id));
         rows += '<tr><td>' + ag(yv < 0 ? RED2 : GRN2, b.name) + '</td>' + Y.months.map(function(m){ var r = Y.of2(b.id, m), v = val(r), on = r.rev || r.rep || r.rent;
           return '<td class="' + (m === M ? 'sel ' : '') + (on ? cl(v) : 'zer') + '">' + (on ? sg(v) : '–') + '</td>'; }).join('')
@@ -444,6 +476,7 @@
       + '.dk.fdk .pfd .t td,.dk.fdk .pfz td{font-size:12.5px;color:#1F2A44;font-weight:600}.dk.fdk .pfd tfoot td,.dk.fdk .pfz tfoot td{border-top:2px solid ' + NAVY + ';border-bottom:0;font-weight:800}'
       + '.dk.fdk .pfx{overflow-x:auto}.dk.fdk .pfz td{text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}.dk.fdk .pfz td:first-child{text-align:left}.dk.fdk .pfz td.yr{background:#F1FAF5;font-weight:800}.dk.fdk .pfz td.sel{background:#EAF8FC}'
       + '.dk.fdk .pfz tr.pfb td{background:#EAF8FC;color:' + NAVY + ';font-size:10.5px;font-weight:800;letter-spacing:.12em;text-align:left;padding:5px 12px}'
+      + '.dk.fdk .pfmv{margin-left:10px;padding:2px 9px;border-radius:10px;background:#EAF8FC;color:' + NAVY + ';font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;vertical-align:1px}'
       + '.dk.fdk .pfsw{display:inline-flex;margin-left:12px;border:1px solid #D5DCE7;border-radius:14px;overflow:hidden;vertical-align:1px}.dk.fdk .pfsw button{font:inherit;font-size:11.5px;font-weight:700;padding:3px 11px;border:0;background:#fff;color:#4A5368;cursor:pointer}.dk.fdk .pfsw button.on{background:' + NAVY + ';color:#fff}.dk.fdk .pfu{color:#0E7C9A;font-weight:700}/* §flPfVivid · owner "ตัวเลข + - ใช้สีแยกหน่อย · ปรับสีให้ดูสดขึ้น": + / − cells on a light green / red ground, brighter page colours */.dk.fdk .pfz td.pos{color:' + G + ';background:#E2F6EB}.dk.fdk .pfz td.neg{color:' + R + ';background:#FDE7E2}.dk.fdk .pfz td.zer{color:#9AA3B5}.dk.fdk .pfz td.yr.pos{background:#C9EEDA}.dk.fdk .pfz td.yr.neg{background:#FBD3C9}.dk.fdk .pfz td.sel{box-shadow:inset 0 0 0 2px ' + CY + '}.dk.fdk .pfz tbody td{border-bottom:2px solid #fff}.dk.fdk .pfd td b.pos{color:#fff;background:' + G + ';padding:2px 8px;border-radius:10px}.dk.fdk .pfd td b.neg{color:#fff;background:' + R + ';padding:2px 8px;border-radius:10px}.dk.fdk .pfk>div{border-top:4px solid transparent}.dk.fdk .pfk>div:nth-child(1){border-top-color:' + NAVY + '}.dk.fdk .pfk>div:nth-child(2){border-top-color:' + CYC + '}.dk.fdk .pfk>div:nth-child(3){border-top-color:#F08DBD}.dk.fdk .pfk>div:has(b.pos):not(:nth-child(-n+3)){border-top-color:' + G + '}.dk.fdk .pfk>div:has(b.neg){border-top-color:' + R + '}.dk.fdk .pfk>div.hero:has(b.pos){background:#EFFAF4}.dk.fdk .pfk>div.hero:has(b.neg){background:#FEF1EE}.dk.fdk .pfk b.pk{color:#D6338A}.dk.fdk .pfn{font-size:11.5px;color:#4A5368;padding:9px 16px 11px;line-height:1.45}'
       + '@media (max-width:1100px){.dk.fdk .det.pfw{display:block}.dk.fdk .pfp{display:block}.dk.fdk .pfg+.pfg{border-left:0;padding-left:0;margin-top:14px}}';
   }
