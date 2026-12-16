@@ -7,12 +7,14 @@ import { createApp, type App } from 'vue';
 import { createPinia } from 'pinia';
 import BookingCalendar from './booking/calendar/BookingCalendar.vue';
 import DashboardPage from './dashboard/DashboardPage.vue';
+import FleetWorkPage from './fleet/FleetWorkPage.vue';
 
 /** data-view of the sidebar item → its host element and root component */
 const PAGES = {
   'booking-vue': { host: 'bkvue-host', root: BookingCalendar },
   /* §vueDashboardOnly · preserve the original Dashboard route and permissions; only its renderer changes. */
   'dashboard': { host: 'dashvue-host', root: DashboardPage },
+  'fl-work-vue': { host: 'fl-work-vue-host', root: FleetWorkPage },
 } as const;
 type PageId = keyof typeof PAGES;
 
@@ -29,7 +31,10 @@ export function route(view: string): void {
   if (view === 'dashboard-vue') view = 'dashboard';
   if (view === 'dashboard' && window.laPierScoped?.()) { unmount(); return; }
   const page = (PAGES as Record<string, (typeof PAGES)[PageId]>)[view];
-  if (mounted && mounted.view === view) return;      // same page again: keep its state
+  if (mounted && mounted.view === view) {
+    if (view === 'fl-work-vue') refreshFleetWork();  // language changes use the same route
+    return;
+  }
   unmount();
   if (!page) return;
   const el = document.getElementById(page.host);
@@ -44,5 +49,12 @@ export function route(view: string): void {
 
 /** which Vue page is open, if any (tests, debugging) */
 export function current(): string | null { return mounted ? mounted.view : null; }
+
+/** Fleet adapters notify the mounted board after their reads and writes complete. */
+export function refreshFleetWork(): boolean {
+  if (mounted?.view !== 'fl-work-vue') return false;
+  document.getElementById(PAGES['fl-work-vue'].host)?.dispatchEvent(new Event('fleet-work-refresh'));
+  return true;
+}
 
 export const version = '2a';

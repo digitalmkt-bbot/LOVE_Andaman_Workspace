@@ -1640,7 +1640,7 @@
      Rate Expiry (rate-admin) ไม่เคยอยู่ใน LA_NAV · laAllowed ปล่อยเมนูที่ไม่รู้จักผ่านให้ทุกคน (ครั้งที่หกของกับดักเดียวกัน)
      ใส่เข้ากลุ่ม sales · คนที่ถือ Rate Types อยู่แล้วยังเห็นเหมือนเดิม (เป็นหน้าภาพรวมของ Rate Types) ไม่ต้องไล่ติ๊กใหม่
      Booking – Transfer / City Tour ใช้ view เดียวกับ Booking (data-citytour) แยกสิทธิ์ไม่ได้ · ใช้ข้อจำกัด lim-bkct แทน */
-  function laAllowed(view){ if(view==='dashboard-vue') view='dashboard'; if(laFullAccess()) return true; var set=laExpandPerms(ME.perms); if(!set) return true; if(set[view]) return true;
+  function laAllowed(view){ if(view==='dashboard-vue') view='dashboard'; if(view==='fl-work-vue') view='fl-work'; if(laFullAccess()) return true; var set=laExpandPerms(ME.perms); if(!set) return true; if(set[view]) return true;
     if(view==='rate-admin' && set['rate-types']) return true; var managed=false; for(var i=0;i<LA_NAV.length;i++){ if(LA_NAV[i].v===view){managed=true;break;} } return managed?false:true; }
   /* §plMerge · หน้าที่ยุบเมนูมารวมกันต้องเช็คสิทธิ์ของเมนูที่ถูกยุบเองได้
      ไม่งั้นคนที่มีสิทธิ์หน้าหนึ่งจะเห็นอีกหน้าที่ admin ไม่ได้ให้สิทธิ์ไว้ */

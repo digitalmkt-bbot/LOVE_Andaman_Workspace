@@ -42,7 +42,7 @@
     (ids || []).forEach(function(i){ try{ if(A && A.remove) A.remove(i).catch(function(){}); }catch(_){} });
   }
 
-  wrap('flpAdd', function(kind, id, note){
+  wrap('flpAdd', function(kind, id, note, onSaved){
     if(!can() || !KIND[kind] || !window.flpRec(kind, id)) return null;
     if(typeof window._flProjPickFiles !== 'function' || typeof window._flProjUploadAll !== 'function'){ alert('Photo upload is not available on this page.'); return null; }
     window._flProjPickFiles('image/*,video/*', true, function(files){
@@ -57,7 +57,10 @@
       window._flProjUploadAll(files, kind + '_' + id, function(meta){ ids.push(meta.id); }, function(){
         if(!ids.length) return;
         var body = { attachment_ids: ids }; if(t) body.note = t;
-        O.queue(function(){ return O.post(base(kind, id), body); }).then(function(){ return reload(kind, id); }, function(e){
+        O.queue(function(){ return O.post(base(kind, id), body); }).then(function(){
+          if(typeof onSaved === 'function') onSaved();
+          return reload(kind, id);
+        }, function(e){
           O.fail('Photo not added', e); removeFiles(ids);   // the files went up but nothing names them
         });
       });

@@ -263,7 +263,7 @@
   function workMemos(){
     if(!O.fleetViews || !O.fleetViews.read) return null;
     var w = O.fleetViews.read('/v1/fleet/work', { boats: 'all' }, function(){
-      if(document.getElementById('view-fl-work') && document.getElementById('view-fl-work').classList.contains('active') && fn('flRenderWork')) window.flRenderWork();
+      if(fn('flwViewActive') && window.flwViewActive() && fn('flRenderWork')) window.flRenderWork();
     });
     if(!w) return null;
     var by = {};

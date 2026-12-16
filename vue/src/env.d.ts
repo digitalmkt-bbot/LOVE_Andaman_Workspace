@@ -40,6 +40,8 @@ interface LaOps {
 declare const DV_CSS: string | undefined;
 
 interface Window {
+  /** Fleet Work's server-backed read adapters and the shared fleet dialogs (05-fleet.js). */
+  laFleetWork?: import('./fleet/fleetWork').FleetWorkBridge;
   laOps?: LaOps;
   laPierScoped?: () => boolean;
   /** 04-data-core.js · the month abbreviations in the staff's language (Thai or English) · §vueD1: the Dashboard header's "ออก 3 ธ.ค." */

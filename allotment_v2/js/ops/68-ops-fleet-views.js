@@ -66,7 +66,7 @@
      flwBoats: which boats are listed (boats= / stage= filters), which are down, for how many days and
      in what order are the server's (boats[]). The legacy builder still supplies the objects the page
      draws from (the boat, the items with their jobs, memos and sub-steps). */
-  function redrawWork(){ if(viewOn('view-fl-work') && typeof window.flRenderWork === 'function') window.flRenderWork(); }
+  function redrawWork(){ if(viewOn('view-fl-work') || viewOn('view-fl-work-vue')) window.flRenderWork(); }
 
   wrap('flwItems', function(orig){
     var items = orig.apply(this, [].slice.call(arguments, 1));

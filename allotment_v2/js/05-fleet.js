@@ -28763,7 +28763,7 @@ function flpPush(kind,rec,meta,cap){
                     name:meta.name||'', cap:cap||'', stage:flpStageNow(kind,rec), addedAt:now, by:by, kind:isV?'video':'photo' });
 }
 /* เพิ่มรูปจากเครื่อง/กล้อง · note = ข้อความจากช่องโน้ต (ถ้ามี) จะลง timeline พร้อมกัน */
-function flpAdd(kind,id,note){
+function flpAdd(kind,id,note,onSaved){
   if(!flpCan()) return;
   if(!flpRec(kind,id)) return;
   if(typeof _flProjPickFiles!=='function' || typeof _flProjUploadAll!=='function'){ alert('Photo upload is not available on this page.'); return; }
@@ -28794,6 +28794,7 @@ function flpAdd(kind,id,note){
       var nv=added.filter(flpIsVideo).length;
       flpLog(kind, rec, (t?(t+' · '):'')+(nv===ok?'Video added · ':nv?'Photo/video added · ':'Photo added · ')+ok+' file'+(ok>1?'s':''));
       flSave(); flpRefresh(kind,id,true);
+      if(typeof onSaved==='function') onSaved();
     });
   });
 }
@@ -28902,7 +28903,7 @@ function flpCard(kind,id,opts){
 function flpRefresh(kind,id,full){
   var sel='[data-flp="'+kind+':'+id+'"]', done=false;
   try{ [].slice.call(document.querySelectorAll(sel)).forEach(function(el){ var o={}; try{ o=JSON.parse(el.getAttribute('data-flpo')||'{}'); }catch(_){} var w=document.createElement('div'); w.innerHTML=flpCard(kind,id,o); if(w.firstChild){ el.replaceWith(w.firstChild); done=true; } }); }catch(_){}
-  if(full){ try{ if(typeof FLW!=='undefined' && document.getElementById('fl-work-wrap') && document.getElementById('view-fl-work') && document.getElementById('view-fl-work').classList.contains('active') && typeof flRenderWork==='function') flRenderWork(); }catch(_){} }
+  if(full){ try{ if(flwViewActive()) flRenderWork(); }catch(_){} }
   if(!done){ try{ if(kind==='prj' && typeof flRenderProjects==='function') flRenderProjects(); }catch(_){} }
   if(kind==='bat'){ try{ if(typeof fbAfter==='function') fbAfter(); }catch(_){} }   /* §flBat */
   if(kind==='eq'){ try{ if(typeof feAfter==='function') feAfter(); }catch(_){} }   /* §flEquip */
@@ -29240,6 +29241,8 @@ try{ fjCSS(); }catch(_){}
                     board lane "close" (boat runs) → To close · otherwise Repairing · done + awaitingInvoice → Billing
    ═══════════════════════════════════════════════════════════════════════════════════════════════════════ */
 var FLW={boat:null,item:'',stage:-1,bf:'work'};
+FLW_TH['Could not load Fleet Work']='โหลดงานเรือไม่สำเร็จ';
+FLW_TH['Retry']='ลองอีกครั้ง';
 var FLW_ST=[
   {t:'Reported', d:'problem logged, no job yet',   c:'#5B6170', pb:'#F1F0EC', pf:'#3E4658'},
   {t:'Job open', d:'opened, not started',          c:'#1272B3', pb:'#DCEBF6', pf:'#0B4F7A'},
@@ -29436,8 +29439,8 @@ function flwGo(kind,id){
   }catch(_){ } },120);
 }
 function flwMemo(id){ try{ if(typeof flViewMemo==='function') flViewMemo(id); }catch(_){ } }
-function flwCSS(){
-  var V='#view-fl-work';
+function flwCSS(selector){
+  var V=selector||'#view-fl-work';
   return '<style>'
   +V+'{padding:18px 18px 0;background:#16265C;min-height:100%;font-family:\'DM Sans\',\'IBM Plex Sans Thai\',sans-serif;color:#0F1B3D}'
   +V+' > .page-hd{display:none}'
@@ -29819,21 +29822,24 @@ function flwDonePanel(it, E){
 }
 function flwPanel(it, E){
   if(it.done) return flwDonePanel(it, E);
-  var S=FLW_ST, st=S[it.stage], m=it.ref, proj=it.projId?flwProj(it.projId):null;
+  var S=FLW_ST, m=it.ref, proj=it.projId?flwProj(it.projId):null;
   var pill=function(i){ return '<span class="flw-pill" style="background:'+S[i].pb+';color:'+S[i].pf+'">'+flwT(S[i].t)+'</span>'; };
   var cut=function(s,n){ s=String(s||''); return s.length>n?(s.slice(0,n-1)+'…'):s; };
   var steps=[], next='', b1='', b2='', links=[];
+  var button=function(type,id,label,primary,x){
+    return {type:type,id:id,label:label,primary:!!primary,x:x==null?'':String(x)};
+  };
   var open=(it.memos||[]).filter(flwMemoOpen);
   if(it.kind==='inc'){
     steps=[['Reported', cut(m.detail||m.title,120), flwD(m.date)],['Job open',flwT('Not opened yet'),''],['Waiting','',''],['Repairing','',''],['To close','',''],['Billing','','']];
     next=flwT('Nobody has decided what to do with this report yet: open a job, do a quick fix, or dismiss it.');
-    b1='<button class="flw-btn pri" style="flex:1" data-k="inc" data-id="'+E(it.id)+'" onclick="flwGo(this.dataset.k,this.dataset.id)">'+flwT('Open in Job Assignment')+'</button>';
+    b1=button('go',it.id,flwT('Open in Job Assignment'),true,'inc');
     (m.damagedAssets||[]).slice(0,3).forEach(function(a){ if(a&&a.label) links.push(['Damage', E(a.label), '', '', '']); });
   } else if(it.kind==='prj'){
     steps=[['Reported','',''],['Job open',flwTp('Project {0}',E(it.no)+' '+E(it.title)), flwD(m.planFrom)],['Waiting','',''],['Repairing','',''],
            ['To close',flwT('Work marked done'), flwD(m.workDoneOn)],['Billing',flwT('Final invoice is not closed yet')+(m.billNote?(' · '+E(cut(m.billNote,80))):''),'now']];
     next=flwT('The work is done. Attach the final invoice and close the bill on the project.');
-    b1='<button class="flw-btn pri" style="flex:1" data-k="prj" data-id="'+E(it.id)+'" onclick="flwGo(this.dataset.k,this.dataset.id)">'+flwT('Open project')+'</button>';
+    b1=button('go',it.id,flwT('Open project'),true,'prj');
   } else {
     var inc=it.inc, subs=it.subs||[], doneN=subs.filter(function(s){ return s&&s.d; }).length, la=flwLast(m.progressLog, m.startDate);
     var memoTxt=(it.memos||[]).length ? it.memos.slice(0,2).map(function(mo){ return E((mo.no||'MO')+' '+cut(mo.title,46))+' — '+E(flwMemoLabel(mo)); }).join('<br>')+(it.memos.length>2?('<br>'+flwTp('+{0} more memos',it.memos.length-2)):'') : flwT('No memo on this job');
@@ -29852,8 +29858,8 @@ function flwPanel(it, E){
     else if(it.stage===3) next = nextSub ? flwTp('Next sub-step: {0}.',E(cut(nextSub.t,60))) : subs.length ? flwTp('All {0} sub-steps are done. Close the job with an outcome.',subs.length) : flwT('Work is in progress. Add a note when something moves so the job does not go silent.');
     else if(it.stage===4) next=flwT('The boat is running again but this job was never closed. Close it with an outcome.');
     else next=flwT('The work is closed. Record the supplier invoice.');
-    b1='<button class="flw-btn pri" style="flex:1" data-k="mj" data-id="'+E(it.id)+'" onclick="flwGo(this.dataset.k,this.dataset.id)">'+flwT(it.stage===1?'Open job to start it':it.stage===4?'Open job to close it':'Open job')+'</button>';
-    if(open[0]) b2='<button class="flw-btn" data-id="'+E(open[0].id)+'" onclick="flwMemo(this.dataset.id)">'+flwT('Open memo')+'</button>';
+    b1=button('go',it.id,flwT(it.stage===1?'Open job to start it':it.stage===4?'Open job to close it':'Open job'),true,'mj');
+    if(open[0]) b2=button('viewMemo',open[0].id,flwT('Open memo'));
     if(inc) links.push(['Incident', E((inc.no||'INC')+' · '+cut(inc.title,60)), flwTp('reported {0}',flwD(inc.date)), '', 'data-k="inc" data-id="'+E(inc.id)+'" onclick="flwGo(this.dataset.k,this.dataset.id)"']);
     (it.memos||[]).forEach(function(mo){ links.push(['Memo', E((mo.no||'MO')+' · '+cut(mo.title,54)), E(flwMemoLabel(mo)), flwMoney(mo.amount), 'data-id="'+E(mo.id)+'" onclick="flwMemo(this.dataset.id)"', mo]); });
     var parts=m.parts||[]; if(parts.length){ var pc=0; parts.forEach(function(p){ pc+=(+p.qty||0)*(+p.cost||0); });
@@ -29865,7 +29871,7 @@ function flwPanel(it, E){
   /* §flWork2 (2026-10-08) · phase 2 · the Next step buttons call the SAME dialogs/functions the old pages use.
      View-only users keep the phase-1 buttons (jump to the existing page). */
   var can=(typeof flBoardCanEdit==='function')?flBoardCanEdit():true, noteH='';
-  var act=function(a,id,label,pri,x){ return '<button type="button" class="flw-btn'+(pri?' pri':'')+'"'+(pri?' style="flex:1"':'')+' data-a="'+a+'" data-id="'+E(id)+'" data-x="'+E(x==null?'':x)+'" onclick="flwAct(this.dataset.a,this.dataset.id,this.dataset.x)">'+label+'</button>'; };
+  var act=button;
   if(can && it.kind==='inc'){ b1=act('job',it.id,flwT('Open a job'),1); b2=act('incedit',it.id,flwT('Edit report')); }
   else if(can && it.kind==='mj'){
     var blank=((m.parts||[]).length>0)?'':'1';
@@ -29882,14 +29888,16 @@ function flwPanel(it, E){
     else { var unpaid=(it.memos||[]).filter(function(mo){ return mo.status!=='paid'; })[0];
       if(unpaid){ var un=flwMemoNext(unpaid);
         b1=un?act('moadv',unpaid.id,un.t+' · '+E(unpaid.no||'memo'),1,un.ask):act('memo',unpaid.id,flwTp('View memo {0}',E(unpaid.no||'')),1);
-        b2=act('memo',unpaid.id,flwT('View memo'))+act('newmemo',it.id,flwT('Add invoice memo'),0,'1'); }
+        b2=[act('memo',unpaid.id,flwT('View memo')),act('newmemo',it.id,flwT('Add invoice memo'),0,'1')]; }
       else { b1=act('newmemo',it.id,flwT('Add invoice memo'),1,'1'); b2=''; } }
   }
   if(it.park){
     next=flwTp('This boat is parked on purpose ({0}). There is nothing to chase here. Close the job when the boat comes back into service.',E(it.park));
     if(can){ b1=act('close',it.id,flwT('Close job')); b2=''; }
   }
-  if(can && it.kind!=='prj' && it.stage<5)
+  var buttons=[b1].concat(b2).filter(Boolean);
+  var showNote=can && it.kind!=='prj' && it.stage<5;
+  if(showNote)
     noteH='<div style="display:flex;gap:8px;margin-top:8px"><span style="flex:1;min-width:0;position:relative;display:flex"><input id="flw-note" type="text" placeholder="'+flwT('Add a note: what moved today')+'" data-id="'+E(it.id)+'" '
       +'style="flex:1;min-width:0;height:36px;border:1px solid #CFCFC8;border-radius:10px;padding:0 36px 0 10px;font-family:inherit;font-size:13px;color:#0F1B3D;background:#fff" '
       +'onkeydown="if(event.key===\'Enter\')flwAct(\'note\',this.dataset.id,\'\')">'
@@ -29902,10 +29910,20 @@ function flwPanel(it, E){
   var mBtn=function(mo){ if(!mo || !can) return ''; var nx=flwMemoNext(mo); if(!nx) return '';
     return '<button type="button" class="flw-btn" style="flex:none;height:30px;padding:0 10px;font-size:12px" data-id="'+E(mo.id)+'" data-x="'+nx.ask+'" onclick="event.stopPropagation();flwAct(\'moadv\',this.dataset.id,this.dataset.x)">'+nx.t+'</button>'; };
   if(proj && it.kind!=='prj') links.unshift(['Project', E((proj.no||'PRJ')+' · '+cut(proj.name,56)), E(String(proj.status||'')), '', 'data-k="prj" data-id="'+E(proj.id)+'" onclick="flwGo(this.dataset.k,this.dataset.id)"']);
-  var stepsH=steps.map(function(s,i){
+  var timeline=steps.map(function(s,i){
     var cls=(s[2]==='now'||i===it.stage)?'now':(i<it.stage?(s[3]?'done skip':'done'):'todo'), when=(s[2]==='now')?'':s[2];
-    return '<div class="flw-step '+cls+'"><div class="dot"><b>'+(cls==='done'?'✓':cls==='done skip'?'–':'')+'</b>'+(i<5?'<u></u>':'')+'</div>'
-      +'<div class="tx"><b>'+flwT(S[i].t)+(when&&when!=='—'?('<i>'+when+'</i>'):'')+'</b>'+(cls==='todo'&&it.kind!=='mj'?'':(s[1]||''))+'</div></div>'; }).join('');
+    return {label:flwT(S[i].t), state:cls, when:when==='—'?'':when, detail:cls==='todo'&&it.kind!=='mj'?'':(s[1]||'')};
+  });
+  var linkHtml=links.map(function(l){ return '<div class="flw-link'+(l[4]?' go':'')+'" '+l[4]+'><u>'+flwT(l[0])+'</u><span class="flw-el">'+l[1]+(l[2]?('<i class="flw-el">'+l[2]+'</i>'):'')+'</span><b class="mono" style="font-weight:400;font-size:12px;color:#3E4658">'+(l[3]||'')+'</b>'+mBtn(l[5])+'</div>'; }).join('');
+  if(it._vue) return {timeline:timeline, next:next, buttons:buttons, showNote:showNote, links:linkHtml};
+  var stepsH=timeline.map(function(s,i){
+    return '<div class="flw-step '+s.state+'"><div class="dot"><b>'+(s.state==='done'?'✓':s.state==='done skip'?'–':'')+'</b>'+(i<5?'<u></u>':'')+'</div>'
+      +'<div class="tx"><b>'+s.label+(s.when?('<i>'+s.when+'</i>'):'')+'</b>'+s.detail+'</div></div>'; }).join('');
+  var buttonHtml=function(b){
+    var click=b.type==='go'?'flwGo(this.dataset.x,this.dataset.id)':b.type==='viewMemo'?'flwMemo(this.dataset.id)':'flwAct(this.dataset.a,this.dataset.id,this.dataset.x)';
+    return '<button type="button" class="flw-btn'+(b.primary?' pri':'')+'"'+(b.primary?' style="flex:1"':'')+' data-a="'+b.type+'" data-id="'+E(b.id)+'" data-x="'+E(b.x)+'" onclick="'+click+'">'+b.label+'</button>';
+  };
+  b1=b1?buttonHtml(b1):''; b2=[].concat(b2).filter(Boolean).map(buttonHtml).join('');
   if(it._core) return { stepsH:stepsH, next:next, b1:b1, b2:b2, noteH:noteH, links:links };   /* §faSkin · Job Assignment / Maintenance reuse the same stand + next step */
   var meta=[]; if(it.owner) meta.push(flwTp('Owner {0}',E(it.owner))); else if(it.kind==='mj') meta.push('<span style="color:#8E2019;font-weight:600">'+flwT('No owner')+'</span>');
   if(it.due) meta.push(flwTp('due {0}',flwD(it.due))); meta.push(flwTp(it.silent===1?'silent {0} day':'silent {0} days',it.silent));
@@ -29922,7 +29940,7 @@ function flwPanel(it, E){
       /* §flPhoto · การ์ดรูปของงาน / รายงานปัญหา · โปรเจคใช้การ์ดเดียวกันอ่านจาก docs[] */
       +'<div style="margin:14px 18px 0">'+flpCard(it.kind, it.id, {cols:3})+'</div>'
       +(links.length?('<div class="flw-kick" style="padding:12px 18px 6px">'+flwT('Everything linked to this')+'</div>'
-        +links.map(function(l){ return '<div class="flw-link'+(l[4]?' go':'')+'" '+l[4]+'><u>'+flwT(l[0])+'</u><span class="flw-el">'+l[1]+(l[2]?('<i class="flw-el">'+l[2]+'</i>'):'')+'</span><b class="mono" style="font-weight:400;font-size:12px;color:#3E4658">'+(l[3]||'')+'</b>'+mBtn(l[5])+'</div>'; }).join('')):'')
+         +linkHtml):'')
     +'</div>';
 }
 /* ══ §flwOil (2026-10-17) · owner "มันควรมีตารางภาพรวม ที่บอกว่าลำไหนใช้ไปกี่ ชม. แล้ว เหลืออีกกี่ ชม. ที่จะต้องถ่ายน้ำมันเครื่อง" · mock OSV → "ทำ"
@@ -30046,8 +30064,8 @@ function flwOilHtml(E){
   +'</div>';
 }
 function flwOilGoJob(key,bid){ FLW.oil=false; FLW.boat=bid; FLW.item=key; FLW.stage=-1; FLW.bf='work'; flRenderWork(); }
-function flwOilCSS(){
-  var V='#view-fl-work';
+function flwOilCSS(selector){
+  var V=selector||'#view-fl-work';
   return '<style>'
     +V+' .flw-oilchip{cursor:pointer;border:1px solid #DDE3EC;font-family:inherit}'+V+' .flw-oilchip u{text-decoration:none;color:#0F6CA6;font-weight:700;margin-left:4px}'
     +V+' .flo-card{padding:0;overflow:hidden}'
@@ -30095,7 +30113,107 @@ function flwOilCSS(){
     +'}'
     +'</style>';
 }
+/* Fleet Work Vue reads the same adapter-backed model and opens the shared fleet dialogs.
+   Keep the classic entry points for writes, language changes and links from other fleet views. */
+function flwViewActive(){
+  return !!document.querySelector('#view-fl-work.active, #view-fl-work-vue.active');
+}
+function flwVueBoard(){
+  var E=flBoardEsc, items=flwItems(), boats=flwBoats(items), state=Object.assign({}, FLW);
+  var all;
+  try{ FLW.bf='work'; FLW.stage=-1; all=flwBoats(items); }
+  finally{ FLW.bf=state.bf; FLW.stage=state.stage; }
+  var scan=flBoardScan(), can=flBoardCanEdit();
+  var current=boats.find(function(b){ return b.id===state.boat; })||boats[0];
+  var visible=function(b){ return state.stage<0?b.items:b.items.filter(function(it){ return it.stage===state.stage && !it.park; }); };
+  var list=current?visible(current):[], done=current&&state.stage<0?flwDoneItems(current.id):[];
+  var selected=list.concat(done).find(function(it){ return it.key===state.item; })
+    ||list.slice().sort(function(a,b){ return b.stage-a.stage; })[0];
+  var live=items.filter(function(it){ return it.kind==='mj' && it.stage<5 && !it.park; });
+  var T=flwT, statuses={fixing:'Fixing',unavailable:'Unavailable',available:'Available'};
+  var groups=[], projects=new Map();
+  function group(key,label,sub,rows,link){
+    if(!rows.length) return;
+    var cost=rows.reduce(function(sum,it){ return sum+(it.cost||0); },0);
+    groups.push({key:key,label:label,sub:sub,link:link,cost:flwSumH(rows,cost),rows:rows.map(function(it){
+      var stage=FLW_ST[it.stage];
+      return {key:it.key,no:it.no,title:it.title,sub:it.sub,owner:it.owner||(!it.park&&it.kind==='mj'?T('No owner'):'—'),
+        silent:it.done?'—':flwTp('{0} d',it.silent),stage:T(it.done?'Done':it.park?'Parked':stage.t),
+        bg:it.done?'#E4F3EC':it.park?'#F1F0EC':stage.pb, fg:it.done?'#0F6E56':it.park?'#3E4658':stage.pf,
+        engine:it.kind==='mj'?flJobEngHead(it.ref):'',chips:flpChip(it.kind,it.ref,!!it.done)+flAssetChips(it.ref,it.kind==='inc'?'inc':'mj'),
+        cost:flwCostCell(it)};
+    })});
+  }
+  list.forEach(function(it){
+    if(it.park || !it.projId) return;
+    if(!projects.has(it.projId)) projects.set(it.projId,[]);
+    projects.get(it.projId).push(it);
+  });
+  projects.forEach(function(rows,id){
+    var p=flwProj(id), status={planned:'Planned',inprogress:'In progress',on_hold:'On hold',awaiting_bill:'Awaiting bill',completed:'Completed'};
+    group('project:'+id,p?(p.no||'PRJ')+' · '+p.name:T('Project'),
+      p?[T(status[p.status]||p.status),p.vendor].filter(Boolean).join(' · '):'',rows,p?{kind:'prj',id:id,label:T('Open project')}:null);
+  });
+  group('jobs',T(projects.size?'Other jobs':'Jobs'),projects.size?T('not part of a project'):'',list.filter(function(it){ return !it.park&&!it.projId&&it.kind!=='inc'; }));
+  group('reports',T('Reported · no job yet'),T('decide: open a job, quick fix, or dismiss'),list.filter(function(it){ return !it.park&&!it.projId&&it.kind==='inc'; }));
+  group('parked',T('Parked on purpose'),T('not repair work · not counted as silent'),list.filter(function(it){ return it.park; }));
+  group('done',T('Done · last 30 days'),T('finished jobs stay here a month so photos can still be added'),done,{view:'fl-maintenance',label:T('All finished jobs')});
+  var boatMeta=[], blockers=[];
+  if(current && current.b){
+    var b=current.b, pier=getBoatCurrentPier(b,TODAY_STR), piers={panwa:'Visit Panwa',tublamu:'Tub Lamu',ranong:'Ranong',shop:'In shop'};
+    boatMeta=[b.type,(b.capacity||b.cap)?(b.capacity||b.cap)+' PAX':'',pier?T(piers[pier]||pier):''].filter(Boolean);
+    if(current.isDown){
+      var jobs=(boatJobBlock(b.id,TODAY_STR)||{}).jobs||[];
+      blockers=jobs.slice(0,3).map(function(j){
+        var it=current.items.find(function(x){ return x.no===j.no; });
+        var p=flwA('p').find(function(x){ return x&&x.no===j.no; });
+        return j.no+(it?' '+it.title:p?' '+p.name:'');
+      });
+      if(jobs.length>3) blockers.push(flwTp('+{0} more',jobs.length-3));
+    }
+  }
+  var detail=null;
+  if(selected && !state.oil){
+    var it=selected, stage=FLW_ST[it.stage], p=it.projId?flwProj(it.projId):null;
+    var panel=it.done?{timeline:[],next:T('This job is closed. Photos of the finished work can still be added here; the job itself stays closed.'),buttons:[],showNote:false,links:''}
+      :flwPanel(Object.assign({_vue:true},it),E);
+    detail=Object.assign(panel,{key:it.key,id:it.id,kind:it.kind,no:it.no,park:!!it.park,done:!!it.done,
+      stage:T(it.done?'Done':it.park?'Parked':stage.t),bg:it.done?'#E4F3EC':it.park?'#F1F0EC':stage.pb,fg:it.done?'#0F6E56':it.park?'#3E4658':stage.pf,
+      project:p&&it.kind!=='prj'?flwTp('part of {0}',(p.no||'PRJ')+' '+p.name):'',
+      titleHtml:'<span>'+(it.kind==='mj'?flJobEngHead(it.ref):'')+E(it.title)+'</span>'+(it.kind==='mj'?flJobTitleBtn(it.id):''),
+      tools:flwsBtn(it.kind,it.id,!(p&&it.kind!=='prj')),photos:flpCard(it.kind,it.id,{cols:3}),
+      owner:it.done?it.owner:it.owner?flwTp('Owner {0}',it.owner):it.kind==='mj'?T('No owner'):'',
+      noOwner:!it.owner&&!it.done&&it.kind==='mj',
+      meta:it.done?it.sub:[it.due?flwTp('due {0}',flwD(it.due)):'',flwTp(it.silent===1?'silent {0} day':'silent {0} days',it.silent)].filter(Boolean).join(' · ')});
+  }
+  var navGroup=FL_NAV_GROUPS.find(function(g){ return g.k==='work'; });
+  var tabs=navGroup?navGroup.views.map(function(view,i){ return {view:view==='fl-work'?'fl-work-vue':view,label:T(navGroup.tabs[i])}; }).filter(function(t){ return flNavOk(t.view); }):[];
+  return {requestedItem:state.item,stage:state.stage,filter:state.bf,oil:!!state.oil,oilChip:flwOilChip(),
+    oilHtml:state.oil?flwOilHtml(E):'',can:can,tabs:tabs,detail:detail,groups:groups,
+    fleet:scan.fleet||0,down:all.filter(function(b){ return b.isDown; }).length,withWork:all.length,open:items.length,
+    silent:live.filter(function(it){ return it.silent>60; }).length,noOwner:live.filter(function(it){ return !it.owner; }).length,money:flwMoney(scan.money),
+    stages:FLW_ST.map(function(s,i){ return {label:T(s.t),description:T(s.d),count:items.filter(function(it){ return !it.park&&it.stage===i; }).length}; }),
+    boats:boats.map(function(b){ return {id:b.id,name:b.name,avatar:flwAv(b.b,32),status:b.b?T(statuses[b.s]||'—'):'',
+      state:b.s,count:visible(b).length,sub:b.isDown?(b.down?flwTp(b.down===1?'Down {0} day':'Down {0} days',b.down):T('Down today')):T(b.b?'Running':'Not tied to a boat'),
+      meta:b.b?[b.b.type,(b.b.cap||'?')+' PAX'].filter(Boolean).join(' · '):''}; }),
+    current:current?{id:current.id,isBoat:!!current.b,meta:boatMeta.join(' · '),blockers:blockers}:null,
+    openOnBoat:list.length,totals:flwTotH(list.reduce(function(sum,it){ return sum+(it.cost||0); },0),Math.round(flwPendSum(list)))};
+}
+window.laFleetWork = {
+  read:flwVueBoard, styles:function(){ return flwCSS('#view-fl-work-vue')+flwOilCSS('#view-fl-work-vue'); }, t:flwT, tp:flwTp,
+  boat:function(id){ FLW.boat=id; FLW.item=''; },
+  pick:function(boat,key){ FLW.boat=boat; FLW.item=key; },
+  stage:function(i){ FLW.stage=FLW.stage===i?-1:i; FLW.item=''; },
+  filter:function(k){ FLW.bf=k; },
+  go:flwGo, nav:function(view){ flNavGo(view); }, add:function(){ flnOpen(); },
+  action:function(type,id,x){
+    if(type==='go') return flwGo(x,id);
+    if(type==='viewMemo') return flwMemo(id);
+    return flwAct(type,id,x);
+  }
+};
 function flRenderWork(){
+  if(window.laVue && window.laVue.refreshFleetWork && window.laVue.refreshFleetWork()) return;
   var wrap=document.getElementById('fl-work-wrap'); if(!wrap) return;
   var E=(typeof flBoardEsc==='function')?flBoardEsc:function(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
   var S=FLW_ST, keep={};
@@ -30216,7 +30334,7 @@ function flRenderWork(){
 /* §flWork2 · actions · every branch hands over to an existing function; this page owns no business rule.
    After any fleet save (flSave) the page redraws itself, so dialogs opened from here refresh it when they finish. */
 function flwAfter(){
-  try{ var v=document.getElementById('view-fl-work'); if(!v || !v.classList.contains('active')) return;
+  try{ if(!flwViewActive()) return;
     clearTimeout(window._flwT); window._flwT=setTimeout(function(){ try{ flRenderWork(); }catch(_){ } },80); }catch(_){ }
 }
 function flwAct(a,id,x){
@@ -30241,7 +30359,9 @@ function flwAct(a,id,x){
     else if(a==='notephoto'){
       /* §flPhoto · รูป + โน้ตในครั้งเดียว · อัปเสร็จ flpRefresh(full) วาดหน้าใหม่ ช่องโน้ตว่างเอง */
       var ne=document.getElementById('flw-note'), nt=ne?String(ne.value||'').trim():'';
-      flpAdd(String(FLW.item).indexOf('inc:')===0?'inc':'mj', id, nt); }
+      flpAdd(String(FLW.item).indexOf('inc:')===0?'inc':'mj', id, nt, function(){
+        if(ne && String(ne.value||'').trim()===nt) ne.value='';
+      }); }
     else if(a==='note'){
       var el=document.getElementById('flw-note'), t=el?String(el.value||'').trim():'';
       if(!t){ if(el) el.focus(); return; }
@@ -30256,7 +30376,7 @@ function flwAct(a,id,x){
         m2.progressLog.push({date:TODAY_STR, text:t, by:by});
         if(typeof flPushLog==='function') flPushLog(id,t,by,TODAY_STR);
       }
-      flSave(); flwAfter();
+      flSave(); flwAfter(); return t;
     }
   }catch(err){ try{ console.error('[flWork] action failed', a, err); }catch(_){ }
     alert('This action could not be completed here. Open the full page and try there.'); }

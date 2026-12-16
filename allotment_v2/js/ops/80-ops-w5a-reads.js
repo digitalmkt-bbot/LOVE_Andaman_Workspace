@@ -169,8 +169,7 @@
     if(O.busy && O.busy()) return;
     try{
       if(document.getElementById('fl-board') && typeof window.flBoardRefresh === 'function') window.flBoardRefresh();
-      var w = document.getElementById('view-fl-work');
-      if(w && w.classList.contains('active') && typeof window.flRenderWork === 'function') window.flRenderWork();
+      if(typeof window.flwViewActive === 'function' && window.flwViewActive()) window.flRenderWork();
     }catch(_){}
   }
   wrap('flBoardScan', function(orig, self){

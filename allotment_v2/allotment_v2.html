@@ -7,7 +7,7 @@
      ไม่มี ?embed=1 ใน URL = ไฟล์นี้ออกทันที ไม่แตะอะไรเลย -->
 <script src="la-config.js"></script>
 <script src="js/10-embed.js?v=127ce689"></script>
-<script src="js/01-auth-sync.js?v=uadept6-20261213"></script>
+<script src="js/01-auth-sync.js?v=fleet-work-vue-20261216"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>LOVE Andaman · Allotment</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/allotment_v2/assets/favicon-32.png">
@@ -15,7 +15,7 @@
 <link rel="icon" href="/allotment_v2/assets/favicon.ico">
 <link rel="apple-touch-icon" sizes="180x180" href="/allotment_v2/assets/favicon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Quicksand:wght@500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/01-base.css?v=paxtype-20261215">
+<link rel="stylesheet" href="css/01-base.css?v=fleet-work-vue-20261216">
 <link rel="stylesheet" href="css/02-skins.css?v=trchipcolor-20261215">
 <!-- §dashV3 · สกิน liquid-glass ของ Dashboard เดิมถูกลบทั้งบล็อก
      มันทาทับดีไซน์เก่าที่ไม่มีอยู่แล้ว (พื้นครีมไล่สี · การ์ดขาวฝ้า ·
@@ -386,6 +386,10 @@
     <div class="nav-item" data-view="fl-work" onclick="nav(this)" style="border-left:2px solid rgba(255,190,80,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h16M4 18h7"/><circle cx="18" cy="6" r="2"/><circle cx="15" cy="18" r="2"/></svg>
       Fleet Work
+    </div>
+    <div class="nav-item" data-view="fl-work-vue" onclick="nav(this)" style="border-left:2px solid rgba(255,190,80,.25);padding-left:9px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h16M4 18h7"/><circle cx="18" cy="6" r="2"/><circle cx="15" cy="18" r="2"/></svg>
+      Fleet (Vue)
     </div>
     <div class="nav-item" data-view="fl-dashboard" onclick="nav(this)" style="border-left:2px solid rgba(255,190,80,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
@@ -1200,6 +1204,10 @@
     <div id="view-fl-work" class="view">
       <div class="page-hd"><div><h1>Fleet Work</h1><p>Every open problem, job and bill, by boat</p></div></div>
       <div id="fl-work-wrap"></div>
+    </div>
+    <div id="view-fl-work-vue" class="view">
+      <div class="page-hd"><div><h1>Fleet (Vue)</h1></div></div>
+      <div id="fl-work-vue-host"></div>
     </div>
 
     <div id="view-fl-incident" class="view">
@@ -2051,7 +2059,7 @@
 .outcome-pill:hover{border-color:#bbb}
 </style>
 
-<script src="js/05-fleet.js?v=fadrive3b-20261211"></script>
+<script src="js/05-fleet.js?v=fleet-work-vue-20261216"></script>
 <!-- Assign Engine Modal -->
 <div class="modal-overlay" id="fl-modal-assign-eng">
   <div class="modal" style="max-width:420px">
@@ -4107,7 +4115,7 @@
 <script src="js/ops/25-ops-fleet-batteries.js"></script>
 <script src="js/ops/25-ops-fleet-equipment.js?v=38cb0f3c"></script>
 <script src="js/ops/26-ops-fleet-daily.js?v=62eb9c90"></script>
-<script src="js/ops/68-ops-fleet-views.js?v=e21387ad"></script>
+<script src="js/ops/68-ops-fleet-views.js?v=fleet-work-vue-20261216"></script>
 <script src="js/ops/69-ops-fleet-repairs.js"></script>
 <script src="js/ops/71-ops-boat-operation.js?v=f3c43eee"></script>
 <script src="js/ops/77-ops-ovn-hold.js"></script>
@@ -4178,7 +4186,7 @@
 <script src="js/ops/74-ops-pickup-plan.js"></script>
 <script src="js/ops/76-ops-fleet-kpis.js"></script>
 <script src="js/ops/80-ops-bop-bulk.js?v=capr95955640"></script>
-<script src="js/ops/80-ops-w5a-reads.js?v=0a204706"></script>
+<script src="js/ops/80-ops-w5a-reads.js?v=fleet-work-vue-20261216"></script>
 <script src="js/ops/63-ops-devlog.js?v=3a63556e"></script>
 <script src="js/ops/64-ops-market-data.js"></script>
 <script src="js/ops/65-ops-meals.js?v=ovnmealid1"></script>
@@ -4222,7 +4230,7 @@
 <script src="js/ops/91-ops-costing-eff.js"></script>
 <script src="js/ops/91-ops-park-month.js?v=9fed311b"></script>
 <script src="js/ops/91-ops-b2b-detail.js"></script>
-<script src="js/ops/92-ops-w6b-fleet.js"></script>
+<script src="js/ops/92-ops-w6b-fleet.js?v=fleet-work-vue-20261216"></script>
 <script src="js/ops/92-ops-w6b-sales.js?v=25c32cc1"></script>
 <script src="js/ops/93-ops-w6c-market.js?v=51199cef"></script>
 <script src="js/ops/93-ops-w6c-money.js"></script>
@@ -4248,8 +4256,8 @@
 <script src="js/ops/99-ops-eb-sales.js"></script>
 <script src="js/ops/99-ops-eb-gap.js?v=b05252f7"></script>
 <script src="js/ops/99-ops-eb-move.js?v=93ab3ed3"></script>
-<script src="js/ops/99-ops-fleet-photos.js?v=384fe106"></script>
-<script src="js/ops/99-ops-fleet-work.js?v=a8973401"></script>
+<script src="js/ops/99-ops-fleet-photos.js?v=fleet-work-vue-20261216"></script>
+<script src="js/ops/99-ops-fleet-work.js?v=fleet-work-vue-20261216"></script>
 <script src="js/ops/99-ops-pc-payees.js"></script>
 <script src="js/ops/99-ops-van-rate-sets.js"></script>
 <script src="js/ops/99-ops-dash-prog.js?v=bdd74c2f"></script>
