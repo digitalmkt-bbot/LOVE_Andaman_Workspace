@@ -291,7 +291,7 @@
           slowTimer = null; if(inQueue <= 0) return;
           slowSave = true;
           var b = document.getElementById('laops-saving');
-          if(b){ b.textContent = 'Saving... \u0e40\u0e19\u0e47\u0e15\u0e0a\u0e49\u0e32 \u0e23\u0e2d\u0e2a\u0e31\u0e01\u0e04\u0e23\u0e39\u0e48'; b.style.background = '#B45309'; }
+          if(b){ b.textContent = 'Saving... ใช้เวลานานกว่าปกติ'; b.style.background = '#B45309'; }
         }, SLOW_SAVE_MS);
       } else { if(slowTimer){ clearTimeout(slowTimer); slowTimer = null; } slowSave = false; }
     }catch(_){}

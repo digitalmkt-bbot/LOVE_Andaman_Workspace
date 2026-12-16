@@ -186,9 +186,6 @@ function bookingV2CommitBooking(status){
         }
       }
     }
-    // Train the nationality guesser from what staff entered/confirmed → future auto-detect gets smarter
-    // §natFast (lk-inbox 0de46b48) · one blob write for the whole booking, not one per passenger (§natBoot)
-    if(typeof natLearnRecordMany==='function') natLearnRecordMany(_natLearnPairs(d.leadPax, d.leadNationality, d.passengers));
     // ── Duplicate-booking guard (soft · warn, allow proceed) ──
     if(typeof bookingV2FindDuplicateBookings==='function'){
       const _dups=bookingV2FindDuplicateBookings(d, _bkV2.editingId||null, true);   /* §dupFast · ตอนบันทึกอ่านสดเสมอ */
@@ -722,9 +719,6 @@ function bookingV2CommitBooking(status){
     });
   }
 
-  // ── Train nationality learning system · record name→code from this booking ──
-  natLearnRecordMany(_natLearnPairs(d.leadPax, d.leadNationality, newBk.passengers));   // §natFast · one write
-
   // ── Wire charter → TRIPS · lock boats for chartered trips ──
   /* §ovnSpan · ของเดิมจองเรือให้ "วันของ trip" วันเดียว · ใบค้างเกาะ 16→19
      จึงจองแค่วันที่ 16 · วันที่ 17-18 เรือว่างให้จ่ายงานอื่นทับได้ทั้งที่อยู่ที่เกาะ
@@ -772,6 +766,7 @@ function bookingV2CommitBooking(status){
   // §opsSync · save to operation-backend · the promise goes to the commit wrapper in js/ops/40-ops-bookings.js,
   //   which rolls this whole save back (and reopens the form) if the server refuses it
   try{ window._laOpsCommitSync = bookingV2SyncToOpsBackend(newBk); }catch(e){ window._laOpsCommitSync = Promise.reject(e); }
+  bookingV2LearnSavedPassengers(newBk, editing, window._laOpsCommitSync);
 
   // Close form · go to detail page if editing · else All bookings tab
   const wasEditing = !!_bkV2.editingId;
@@ -815,4 +810,25 @@ function bookingV2CommitBooking(status){
       sub: tripsModified ? `🚤 ล็อกเหมาลำ · ${_n} ลำ` : ''});
   }
   try{ if(typeof bkImpAfterSave==='function') bkImpAfterSave(newBk); }catch(_e){}   /* §bkImp · ใบนำเข้า → เปิดใบถัดไป */
+}
+
+// An edit of unrelated fields gives no new nationality votes. Send new pairs once the booking has saved.
+function bookingV2LearnSavedPassengers(booking, previous, saved){
+  const pairsOf = bk => _natLearnPairs(bk.leadPax, bk.leadNationality, bk.passengers);
+  const known = new Map();
+  if(previous) pairsOf(previous).forEach(pair => {
+    const key = JSON.stringify(pair);
+    known.set(key, (known.get(key) || 0) + 1);
+  });
+  function learn(){
+    const added = pairsOf(booking).filter(pair => {
+      const key = JSON.stringify(pair), count = known.get(key);
+      if(!count) return true;
+      known.set(key, count - 1);
+      return false;
+    });
+    if(added.length) natLearnRecordMany(added);
+  }
+  if(saved && typeof saved.then === 'function') saved.then(learn, () => {}).catch(e => console.warn('[ops] nationality learning failed', e));
+  else learn();
 }

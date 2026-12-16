@@ -12,6 +12,8 @@ const from = SRC.indexOf('let _natRaw = null');
 const to = SRC.indexOf('// Trigger bootstrap once DOM is ready', from);
 assert.ok(from > 0 && to > from, 'nat-learn block not found in 08-app.js');
 const BLOCK = SRC.slice(from, to);
+const COMMIT = fs.readFileSync(new URL('../../allotment_v2/js/booking/bookingV2CommitBooking.js', import.meta.url), 'utf8');
+const learnSaved = COMMIT.slice(COMMIT.indexOf('function bookingV2LearnSavedPassengers('));
 
 function harness({ embed = false, edit = true, bookings = 200 } = {}) {
   let mem = JSON.stringify({ pad: 'x'.repeat(200000) });
@@ -31,7 +33,7 @@ function harness({ embed = false, edit = true, bookings = 200 } = {}) {
   const ctx = { localStorage, SB_BOOKINGS, JSON: J, Array, console: { log() {}, warn() {} },
     window: { __laEmbed: embed }, laCanEdit: () => edit };
   vm.createContext(ctx);
-  vm.runInContext(BLOCK + ';this.api={natLearnBootstrap,natLearnRecordMany,_natLearnPairs,_natLearnLoad}', ctx);
+  vm.runInContext(BLOCK + learnSaved + ';this.api={natLearnBootstrap,natLearnRecordMany,_natLearnPairs,_natLearnLoad,bookingV2LearnSavedPassengers}', ctx);
   return { api: ctx.api, n, ls, blob: () => JSON.parse(mem) };
 }
 
@@ -79,4 +81,29 @@ test('a booking save records lead + passengers in one write', () => {
   assert.equal(h.api.natLearnRecordMany(pairs), 2);
   assert.equal(h.n.set, 1);
   assert.equal(h.blob().nat_learn.IVAN.RU, 1);
+});
+
+test('an edit to only the voucher records no new nationality votes', async () => {
+  const h = harness();
+  const before = { voucherRef: 'VC-1', leadPax: 'Jane Doe', leadNationality: 'GB' };
+  h.api.bookingV2LearnSavedPassengers({ ...before, voucherRef: 'VC-2' }, before, Promise.resolve());
+  await Promise.resolve();
+  assert.equal(h.n.set, 0);
+});
+
+test('a changed nationality is learned once, only after the booking is saved', async () => {
+  const h = harness();
+  const before = { leadPax: 'Jane Doe', leadNationality: 'GB', passengers: [{ name: 'Bo Lee', nationality: 'TH' }] };
+  const edited = { ...before, leadNationality: 'DE' };
+  let finish;
+  const pending = new Promise((resolve) => { finish = resolve; });
+  h.api.bookingV2LearnSavedPassengers(edited, before, Promise.reject(new Error('Refused')));
+  h.api.bookingV2LearnSavedPassengers(edited, before, pending);
+  await Promise.resolve();
+  assert.equal(h.n.set, 0);
+  finish();
+  await pending;
+  assert.equal(h.n.set, 1);
+  assert.deepEqual(h.blob().nat_learn.JANE, { DE: 1 });
+  assert.equal(h.blob().nat_learn.BO, undefined);
 });

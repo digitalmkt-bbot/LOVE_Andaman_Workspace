@@ -1332,10 +1332,9 @@
   /* ── duplicate voucher · GET /v1/bookings?voucher_ref= (the whole reference, case and spaces ignored) ──
      bkV2VoucherDupHtml and bkV2FindDuplicateBookings read the loaded SB_BOOKINGS (a month window), so a voucher booked on
      another month was never found. Their logic stays legacy's; they run over the loaded list PLUS the server's hits for
-     this voucher, fetched while the user types (live check) and just before a save. The "same lead name on a shared trip"
-     test is not served by the API and stays over the loaded list. */
+     this voucher. The live check uses this lookup; Save uses it only when the full duplicate precheck is unavailable. */
   (function(){
-    var cache = {}, inflight = false;
+    var cache = {}, inflight = false, liveTimer = null, liveSeq = 0;
     function vkey(v){ return String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' '); }
     function fetchHits(v){
       var k = vkey(v); if(!k) return Promise.resolve([]);
@@ -1362,9 +1361,18 @@
     };
     var origLive = window.bookingV2VoucherLiveCheck;
     if(typeof origLive === 'function') window.bookingV2VoucherLiveCheck = function(val){
+      var seq = ++liveSeq, key = vkey(val);
+      clearTimeout(liveTimer);
       var r = origLive.apply(this, arguments);
-      if(!O.enabled() || !vkey(val)) return r;
-      fetchHits(val).then(function(){ origLive.call(null, val); }).catch(function(e){ console.warn('[ops] voucher check failed', e); });
+      var form = typeof _bkV2 !== 'undefined' && _bkV2.newBooking;
+      if(!O.enabled() || !key || !form) return r;
+      liveTimer = setTimeout(function(){
+        liveTimer = null;
+        if(_bkV2.newBooking !== form || vkey(form.voucherRef) !== key) return;
+        fetchHits(val).then(function(){
+          if(seq === liveSeq && _bkV2.newBooking === form && vkey(form.voucherRef) === key) origLive.call(null, val);
+        }).catch(function(e){ console.warn('[ops] voucher check failed', e); });
+      }, 300);
       return r;
     };
     var origFind = window.bookingV2FindDuplicateBookings;
@@ -1373,18 +1381,25 @@
       var self = this, args = arguments;
       return withHits(d && (d.voucherRef || d.code), function(){ return origFind.apply(self, args); });
     };
-    /* the save asks the server first, so the duplicate warning sees every booking with this voucher */
+    /* Fallback for Save if /bookings/check could not answer. */
     var origCommit = window.bookingV2CommitBooking;
     if(typeof origCommit === 'function') (function(){
       var c2 = function(){
         var self = this, args = arguments;
         var d = (typeof _bkV2 !== 'undefined' && _bkV2) ? _bkV2.newBooking : null;
         var v = d && (d.voucherRef || d.code);
-        if(!O.enabled() || !vkey(v)) return origCommit.apply(self, args);
+        var key = vkey(v);
+        if(!O.enabled() || !key) return origCommit.apply(self, args);
         if(inflight) return;
         inflight = true;
-        return fetchHits(v).catch(function(e){ console.warn('[ops] voucher check failed', e); }).then(function(){ inflight = false; return origCommit.apply(self, args); }, function(){ inflight = false; });
+        return fetchHits(v).catch(function(e){ console.warn('[ops] voucher check failed', e); }).then(function(){
+          inflight = false;
+          if(_bkV2.newBooking !== d) return;
+          if(vkey(d.voucherRef || d.code) !== key) return window.bookingV2CommitBooking.apply(self, args);
+          return origCommit.apply(self, args);
+        });
       };
+      c2.afterVoucherCheck = origCommit;
       c2.__ops = true; window.bookingV2CommitBooking = c2;
     })();
   })();
