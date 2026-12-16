@@ -250,22 +250,49 @@
        GET /v1/reports/trip-pl/boat/{id}?from=&to=   every trip of the boat in the year up to the day shown (one read a boat)
        GET /v1/fleet/reports/cost?period=all          repair jobs and memos with date + cost (done and in progress)
      The year starts at the first month with Trip P&L figures; repairs before it are left out. A month tab shows that month. */
-  var PF = { key: '', at: 0, by: {}, n: 0, of: 0, err: '' }, pfM = '', pfT = null;
+  var PF = { key: '', at: 0, sum: {}, n: 0, of: 0, err: '', cached: false }, pfM = '', pfT = null;
   var GRN2 = '#0A8A55', GRNS = '#8FD6B4', CYC = '#55B7DB', RED2 = '#C2381B';
   var HATP = 'repeating-linear-gradient(135deg,#E07FB3 0 6px,#F6CDE2 6px 10px)', HATR = 'repeating-linear-gradient(135deg,#C2381B 0 6px,#EDBDB0 6px 10px)';
   function pfRedraw(){ clearTimeout(pfT); pfT = setTimeout(function(){ if(tab === 'pb') redraw(); }, 200); }
+  /* §flPfFast (2026-12-16) · owner "โหลดนานมาก": the whole year was read trip by trip for every boat on each visit.
+     Now each boat's year is kept in this browser as month totals (localStorage, a few KB). A visit draws from it at once
+     and reads only the shown month again (1st of the month → the day shown); the whole year is read again in the
+     background once the kept copy is over 12 hours old. Only a read for today is kept, so a past date never overwrites it. */
+  var PFK = 'flPf:v1', PF_FULL = 12 * 3600000;
+  function pfStore(){ try{ var c = JSON.parse(localStorage.getItem(PFK) || 'null'); return c && c.by ? c : null; }catch(_){ return null; } }
+  function pfKeep(c){ try{ localStorage.setItem(PFK, JSON.stringify(c)); }catch(_){ } }
+  function sumTrips(trips){
+    var o = {};
+    (trips || []).forEach(function(t){
+      if(!t || t.no_sail || !t.date) return;
+      var m = t.date.slice(0, 7), c = o[m] || (o[m] = { rev: 0, tc: 0, dep: 0, trips: 0 }), dep = depOf(t);
+      c.rev += n(t.revenue); c.tc += n(t.cost) - dep; c.dep += dep; c.trips++;
+    });
+    return o;
+  }
   function pfLoad(ds, ids){
     var key = ds + '|' + ids.join(',');
     if(PF.key === key && (Date.now() - PF.at) < 600000) return;
-    var from = ds.slice(0, 4) + '-01-01', q = ids.slice(), my = { key: key, at: Date.now(), by: {}, n: 0, of: ids.length, err: '' };
+    var year = ds.slice(0, 4), curM = ds.slice(0, 7), c = pfStore(), base = c && c.year === year ? c.by : null;
+    var full = !base || (Date.now() - n(c.at)) > PF_FULL || ids.some(function(id){ return !base[id]; });
+    var my = { key: key, at: Date.now(), sum: base ? JSON.parse(JSON.stringify(base)) : {}, n: 0, of: ids.length, err: '', cached: !!base && !ids.some(function(id){ return !base[id]; }) };
+    var from = full ? year + '-01-01' : curM + '-01', q = ids.slice();
     PF = my;
+    function done(){
+      if(my.n < my.of || my.err || ds !== today()) return;
+      pfKeep({ year: year, at: full ? my.at : n(c && c.at), by: my.sum });
+    }
     function next(){
       var id = q.shift(); if(!id) return null;
       return O.get('/v1/reports/trip-pl/boat/' + encodeURIComponent(id), { from: from, to: ds }).then(function(r){
-        if(PF !== my) return; my.by[id] = (r && r.trips) || []; my.n++; pfRedraw(); return next();
-      }, function(e){ if(PF !== my) return; my.err = (e && e.message) || 'read failed'; my.by[id] = []; my.n++; pfRedraw(); return next(); });
+        if(PF !== my) return;
+        var s = sumTrips(r && r.trips);
+        if(full) my.sum[id] = s;
+        else { var b = my.sum[id] || (my.sum[id] = {}); if(s[curM]) b[curM] = s[curM]; else delete b[curM]; }
+        my.n++; done(); pfRedraw(); return next();
+      }, function(e){ if(PF !== my) return; my.err = (e && e.message) || 'read failed'; if(!my.sum[id]) my.sum[id] = {}; my.n++; pfRedraw(); return next(); });
     }
-    for(var i = 0; i < 4; i++) next();
+    for(var i = 0; i < 6; i++) next();
   }
   function depOf(t){ var d = 0; (t.rows || []).forEach(function(r){ if(r && r.id === 'dep') d += r.use != null ? n(r.use) : (r.actual != null ? n(r.actual) : n(r.estimate)); }); return d; }
   function zero(){ return { rev: 0, tc: 0, dep: 0, rep: 0, trips: 0, jobs: 0 }; }
@@ -278,12 +305,10 @@
     if(!ids.length) return null;
     pfLoad(ds, ids);
     var Q = read('/v1/fleet/reports/cost', { period: 'all' });
-    var Y = { ready: PF.n >= PF.of && !!Q, n: PF.n, of: PF.of, err: PF.err, months: [], by: {}, first: '' };
-    var mk = {};
-    ids.forEach(function(id){ Y.by[id] = {}; (PF.by[id] || []).forEach(function(t){
-      if(!t || t.no_sail || !t.date) return;
-      var m = t.date.slice(0, 7), c = Y.by[id][m] || (Y.by[id][m] = zero()), dep = depOf(t);
-      c.rev += n(t.revenue); c.tc += n(t.cost) - dep; c.dep += dep; c.trips++; mk[m] = 1;
+    var Y = { ready: (PF.n >= PF.of || PF.cached) && !!Q, busy: PF.n < PF.of, n: PF.n, of: PF.of, err: PF.err, months: [], by: {}, first: '' };
+    var mk = {}, curM = ds.slice(0, 7);
+    ids.forEach(function(id){ Y.by[id] = {}; var sm = PF.sum[id] || {}; Object.keys(sm).forEach(function(m){
+      if(m > curM) return; var c = sm[m]; Y.by[id][m] = { rev: n(c.rev), tc: n(c.tc), dep: n(c.dep), rep: 0, trips: n(c.trips), jobs: 0 }; mk[m] = 1;
     }); });
     var ms = Object.keys(mk).sort(); Y.first = ms[0] || '';
     if(Y.first){ for(var m = Y.first; m <= ds.slice(0, 7); m = nextM(m)) Y.months.push(m); }
@@ -312,14 +337,14 @@
   function profit(ds, X){
     var Y = pfData(ds, X);
     if(!Y) return '<div class="card">' + (X.D ? empty('No company boats') : wait()) + '</div>';
-    if(!Y.ready) return '<div class="card">' + empty('Reading each boat\'s trips… ' + Y.n + ' / ' + Y.of + ' boats') + '</div>';
+    if(!Y.ready) return '<div class="card">' + empty('Reading each boat\'s trips for the year… ' + Y.n + ' / ' + Y.of + ' boats<br><small>Only the first time: after this the page keeps the past months and opens at once</small>') + '</div>';
     if(!Y.first) return '<div class="card">' + empty('No Trip P&L figures this year yet') + '</div>';
     if(pfM && Y.months.indexOf(pfM) < 0) pfM = '';
     var M = pfM, F = Y.fleet(M), L = left(F), boats = X.boats.slice(), h = '';
     var inP = boats.filter(function(b){ return left(Y.of2(b.id, M)) > 0; }).length;
     var last = ds.slice(0, 7), lastD = +ds.slice(8, 10);
     var span = M ? (mName(M) + ' ' + M.slice(0, 4) + (M === last ? ' · 1–' + lastD : '')) : (mName(Y.first) + ' – ' + lastD + ' ' + mName(last) + ' ' + ds.slice(0, 4));
-    h += '<div class="pfh"><h2>Profit by boat<small>' + span + ' · ' + boats.length + ' company boats · ' + int(F.trips) + ' trips</small></h2><div class="pft">'
+    h += '<div class="pfh"><h2>Profit by boat<small>' + span + ' · ' + boats.length + ' company boats · ' + int(F.trips) + ' trips' + (Y.busy ? ' · <span class="pfu">updating ' + Y.n + '/' + Y.of + '</span>' : '') + '</small></h2><div class="pft">'
       + ['', ].concat(Y.months).map(function(m){ return '<button type="button" class="' + (m === M ? 'on' : '') + '" onclick="flPfMonth(\'' + m + '\')">' + (m ? mName(m) : 'Whole year') + '</button>'; }).join('') + '</div></div>';
     h += '<div class="card pfk">'
       + '<div><b><small>฿</small>' + kk(F.rev) + '</b><span>REVENUE</span></div>'
@@ -369,7 +394,7 @@
   }
   /* the left-list row: figures only once this topic has been read (the list never starts the heavy read by itself) */
   function pfSide(X){
-    var ds = curDate(), ids = X.boats.map(function(b){ return b.id; }), ok = PF.key === ds + '|' + ids.join(',') && PF.n >= PF.of && PF.of > 0;
+    var ds = curDate(), ids = X.boats.map(function(b){ return b.id; }), ok = PF.key === ds + '|' + ids.join(',') && (PF.n >= PF.of || PF.cached) && PF.of > 0;
     if(!ok || !read('/v1/fleet/reports/cost', { period: 'all' })) return ['pb', 'Profit by boat', 'Revenue − trip cost − repairs', null, GRN2];
     var Y = pfData(ds, X), F = Y.fleet(''), L = left(F), inP = ids.filter(function(id){ return left(Y.of2(id, '')) > 0; }).length;
     return ['pb', 'Profit by boat', inP + '/' + ids.length + ' in profit · year', [sg(L), L < 0 ? 'r' : ''], GRN2];
@@ -397,7 +422,7 @@
       + '.dk.fdk .pfd .t td,.dk.fdk .pfz td{font-size:12.5px;color:#1F2A44;font-weight:600}.dk.fdk .pfd tfoot td,.dk.fdk .pfz tfoot td{border-top:2px solid ' + NAVY + ';border-bottom:0;font-weight:800}'
       + '.dk.fdk .pfx{overflow-x:auto}.dk.fdk .pfz td{text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}.dk.fdk .pfz td:first-child{text-align:left}.dk.fdk .pfz td.yr{background:#F1FAF5;font-weight:800}.dk.fdk .pfz td.sel{background:#EAF8FC}'
       + '.dk.fdk .pfz tr.pfb td{background:#EAF8FC;color:' + NAVY + ';font-size:10.5px;font-weight:800;letter-spacing:.12em;text-align:left;padding:5px 12px}'
-      + '.dk.fdk .pfn{font-size:11.5px;color:#4A5368;padding:9px 16px 11px;line-height:1.45}'
+      + '.dk.fdk .pfu{color:#0E7C9A;font-weight:700}.dk.fdk .pfn{font-size:11.5px;color:#4A5368;padding:9px 16px 11px;line-height:1.45}'
       + '@media (max-width:1300px){.dk.fdk .pfr{flex-direction:column}.dk.fdk .pfd{flex:none}}@media (max-width:1100px){.dk.fdk .pfp{display:block}.dk.fdk .pfg+.pfg{border-left:0;padding-left:0;margin-top:14px}}';
   }
 
