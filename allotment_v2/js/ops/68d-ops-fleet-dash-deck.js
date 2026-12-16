@@ -352,7 +352,9 @@
       + '<div><b class="pk"><small>฿</small>' + kk(F.rep) + '</b><span>REPAIRS</span></div>'
       + '<div class="hero"><b class="' + cl(L) + '"><small>฿</small>' + sg(L) + '</b><span>LEFT</span></div>'
       + '<div><b class="' + cl(L) + '">' + (F.rev ? (Math.round(L / F.rev * 1000) / 10).toFixed(1) : '0') + '<small>%</small></b><span>MARGIN</span></div>'
-      + '<div><b class="' + (inP ? 'pos' : 'zer') + '">' + inP + '<small> / ' + boats.length + '</small></b><span>BOATS IN PROFIT</span></div></div>';
+      + '<div><b class="' + (inP ? 'pos' : 'zer') + '">' + inP + '<small> / ' + boats.length + '</small></b><span>BOATS IN PROFIT</span></div>'
+      /* §flPfDep · owner "ขอเพิ่ม ตัวผลรวมของ Depreciation Vs ค่าซ่อมหน่อยว่า ติดลบ หรือ +": depreciation set aside in Trip P&L − actual repairs */
+      + '<div class="dv" title="Depreciation charged ' + K(F.dep) + ' − repairs ' + K(F.rep) + '"><b class="' + cl(F.dep - F.rep) + '"><small>฿</small>' + sg(F.dep - F.rep) + '</b><span>DEPRECIATION − REPAIRS</span></div></div>';
     /* each boat, by pier */
     var piers = ['tublamu', 'panwa', 'ranong'].filter(function(p){ return boats.some(function(b){ return (b.home || b.pier) === p; }); });
     var mx = 1; boats.forEach(function(b){ var r = Y.of2(b.id, M); mx = Math.max(mx, left(r) >= 0 ? r.rev : r.tc + r.rep); });
@@ -406,8 +408,9 @@
       + '.dk.fdk .pos{color:' + G + '}.dk.fdk .neg{color:' + R + '}.dk.fdk .zer{color:#5B6478}.dk.fdk b.pos{color:' + G + '}.dk.fdk b.neg{color:' + R + '}'
       + '.dk.fdk .pfh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}.dk.fdk .pfh h2{margin:0;font-size:21px;font-weight:800;color:' + NAVY + '}.dk.fdk .pfh h2 small{font-size:12.5px;font-weight:600;color:#4A5368;margin-left:10px}'
       + '.dk.fdk .pft{display:flex;gap:5px;flex-wrap:wrap}.dk.fdk .pft button{font:inherit;font-size:12px;font-weight:700;padding:5px 12px;border-radius:15px;background:#fff;border:1px solid #D5DCE7;color:#4A5368;cursor:pointer}.dk.fdk .pft button.on{background:' + NAVY + ';color:#fff;border-color:' + NAVY + '}'
-      + '.dk.fdk .pfk{display:flex;flex-wrap:wrap}.dk.fdk .pfk>div{flex:1 1 150px;padding:13px 16px;text-align:center;border-right:1px solid #EEF1F6}.dk.fdk .pfk>div:last-child{border:0}'
-      + '.dk.fdk .pfk b{display:block;font-size:28px;color:' + NAVY + ';line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.dk.fdk .pfk b.pk{color:' + PINKD + '}.dk.fdk .pfk b small{font-size:15px;font-weight:700;margin:0 2px}.dk.fdk .pfk .hero b{font-size:38px}'
+      + '.dk.fdk .pfk{display:flex;flex-wrap:wrap}.dk.fdk .pfk>div{flex:1 1 150px;padding:13px 16px;text-align:center;border-right:1px solid #EEF1F6}.dk.fdk .pfk>div:last-child{border:0}.dk.fdk .pfk>div.dv{background:#F8FAFC}'
+      + '.dk.fdk .pfk b.pos{color:' + G + '}.dk.fdk .pfk b.neg{color:' + R + '}.dk.fdk .pfk b.zer{color:#5B6478}.dk.fdk .pfk b{white-space:nowrap}.dk.fdk .pfk>div{flex:1 1 140px;padding:13px 10px}'
+      + '.dk.fdk .pfk b{display:block;font-size:28px;color:' + NAVY + ';line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.dk.fdk .pfk b.pk{color:' + PINKD + '}.dk.fdk .pfk b small{font-size:15px;font-weight:700;margin:0 2px}.dk.fdk .pfk .hero b{font-size:34px}'
       + '.dk.fdk .pfk span{display:block;font-size:10px;font-weight:800;letter-spacing:.13em;color:#4A5368;margin-top:3px}'
       + '.dk.fdk .pfl{display:inline-flex;align-items:center;gap:6px;color:#4A5368;font-weight:600}.dk.fdk .pfl i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-left:8px}'
       + '.dk.fdk .pfp{display:flex;gap:22px;padding:12px 20px 4px}.dk.fdk .pfg{min-width:0}.dk.fdk .pfg+.pfg{border-left:1px dashed #C9D2DF;padding-left:22px}.dk.fdk .pfg .fh{margin-bottom:0;color:#4A5368;font-weight:600}'
