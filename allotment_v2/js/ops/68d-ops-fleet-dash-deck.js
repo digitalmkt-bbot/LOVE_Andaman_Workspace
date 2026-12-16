@@ -23,8 +23,8 @@
   'use strict';
   var O = window.laOps; if(!O) return;
   var NAVY = '#000F4C', CY = '#00BCDF', PINK = '#F08DBD', PINKD = '#C2408A', PINKS = '#FDE8F2', RED = '#C7401F', GRN = '#18A66A';
-  var PIER = { tublamu: 'Tub Lamu', panwa: 'Visit Panwa', ranong: 'Ranong' };
-  var PTAG = { tublamu: [CY, NAVY], panwa: [NAVY, '#fff'], ranong: ['#E7E5FB', '#4B3FB0'] };
+  var PIER = { tublamu: 'Tub Lamu', panwa: 'Visit Panwa', ranong: 'Ranong', rent: 'Rented monthly' };
+  var PTAG = { tublamu: [CY, NAVY], panwa: [NAVY, '#fff'], ranong: ['#E7E5FB', '#4B3FB0'], rent: ['#FDEBD3', '#9A5B00'] };
   var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var DOW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   var tab = 'ov';
@@ -258,24 +258,49 @@
      Now each boat's year is kept in this browser as month totals (localStorage, a few KB). A visit draws from it at once
      and reads only the shown month again (1st of the month → the day shown); the whole year is read again in the
      background once the kept copy is over 12 hours old. Only a read for today is kept, so a past date never overwrites it. */
-  var PFK = 'flPf:v1', PF_FULL = 12 * 3600000;
+  var PFK = 'flPf:v2', PF_FULL = 12 * 3600000;
   function pfStore(){ try{ var c = JSON.parse(localStorage.getItem(PFK) || 'null'); return c && c.by ? c : null; }catch(_){ return null; } }
   function pfKeep(c){ try{ localStorage.setItem(PFK, JSON.stringify(c)); }catch(_){ } }
-  function sumTrips(trips){
+  function sumTrips(trips, w){
     var o = {};
     (trips || []).forEach(function(t){
       if(!t || t.no_sail || !t.date) return;
-      var m = t.date.slice(0, 7), c = o[m] || (o[m] = { rev: 0, tc: 0, dep: 0, trips: 0 }), dep = depOf(t);
+      var m = t.date.slice(0, 7), c = o[m] || (o[m] = { rev: 0, tc: 0, dep: 0, trips: 0, rin: 0 }), dep = depOf(t);
       c.rev += n(t.revenue); c.tc += n(t.cost) - dep; c.dep += dep; c.trips++;
+      /* §flPfRent · the per-trip share of a monthly contract (amount / run days) — swapped below for the rent actually due */
+      if(w && w.some(function(k){ return t.date >= k.from && t.date <= k.to; })) c.rin += rowUse(t, 'rent');
     });
     return o;
   }
-  function pfLoad(ds, ids){
+  function rowUse(t, id){ var d = 0; (t.rows || []).forEach(function(r){ if(r && r.id === id) d += r.use != null ? n(r.use) : (r.actual != null ? n(r.actual) : n(r.estimate)); }); return d; }
+  function rentName(t){ var nm = ''; (t && t.rows || []).some(function(r){ if(r && r.id === 'rent' && r.label){ var p = String(r.label).split('·'); nm = (p[1] || '').trim(); } return !!nm; }); return nm; }
+  /* §flPfRent (2026-12-16) · owner "มันมีเรือเช่ารายเดือนด้วย กราฟ Profit ต้องเอาเข้าด้วย": boats on a monthly contract
+     (boat-rents mode lump with an amount, e.g. LKC66 ฿420k, LKC77 ฿520k) join the page as their own group. Their trip cost
+     counts the rent the contract makes us pay that month (per calendar day × days of the month under contract, up to the
+     day shown), in place of the per-trip share Trip P&L puts on each trip, so days the boat did not sail still cost.
+     Boats hired by the day are not here: their rent is already exact on each trip. */
+  function pfRents(ds){
+    var R = read('/v1/costing/boat-rents'); if(!R) return null;
+    var by = {};
+    (R.rents || []).forEach(function(r){
+      if(!r || r.rented === false || r.mode !== 'lump' || !(n(r.amount) > 0) || !r.from || r.from > ds) return;
+      (by[r.boat_id] || (by[r.boat_id] = [])).push({ from: r.from, to: r.to || '9999-12-31', day: n(r.per_calendar_day) || n(r.amount) / (n(r.days) || 30) });
+    });
+    return by;
+  }
+  function dnum(d){ return Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 86400000; }
+  function rentDue(w, m, ds){
+    var y = +m.slice(0, 4), mo = +m.slice(5, 7), a = m + '-01', z = m + '-' + new Date(Date.UTC(y, mo, 0)).getUTCDate(), t = 0;
+    if(z > ds) z = ds;
+    (w || []).forEach(function(k){ var f = k.from > a ? k.from : a, e = k.to < z ? k.to : z; if(e >= f) t += k.day * (dnum(e) - dnum(f) + 1); });
+    return Math.round(t);
+  }
+  function pfLoad(ds, ids, RW){
     var key = ds + '|' + ids.join(',');
     if(PF.key === key && (Date.now() - PF.at) < 600000) return;
     var year = ds.slice(0, 4), curM = ds.slice(0, 7), c = pfStore(), base = c && c.year === year ? c.by : null;
     var full = !base || (Date.now() - n(c.at)) > PF_FULL || ids.some(function(id){ return !base[id]; });
-    var my = { key: key, at: Date.now(), sum: base ? JSON.parse(JSON.stringify(base)) : {}, n: 0, of: ids.length, err: '', cached: !!base && !ids.some(function(id){ return !base[id]; }) };
+    var my = { key: key, at: Date.now(), nm: {}, sum: base ? JSON.parse(JSON.stringify(base)) : {}, n: 0, of: ids.length, err: '', cached: !!base && !ids.some(function(id){ return !base[id]; }) };
     var from = full ? year + '-01-01' : curM + '-01', q = ids.slice();
     PF = my;
     function done(){
@@ -286,7 +311,8 @@
       var id = q.shift(); if(!id) return null;
       return O.get('/v1/reports/trip-pl/boat/' + encodeURIComponent(id), { from: from, to: ds }).then(function(r){
         if(PF !== my) return;
-        var s = sumTrips(r && r.trips);
+        var s = sumTrips(r && r.trips, RW && RW[id]);
+        if(RW && RW[id]) ((r && r.trips) || []).some(function(t){ return !!(my.nm[id] = rentName(t)); });
         if(full) my.sum[id] = s;
         else { var b = my.sum[id] || (my.sum[id] = {}); if(s[curM]) b[curM] = s[curM]; else delete b[curM]; }
         my.n++; done(); pfRedraw(); return next();
@@ -295,21 +321,27 @@
     for(var i = 0; i < 6; i++) next();
   }
   function depOf(t){ var d = 0; (t.rows || []).forEach(function(r){ if(r && r.id === 'dep') d += r.use != null ? n(r.use) : (r.actual != null ? n(r.actual) : n(r.estimate)); }); return d; }
-  function zero(){ return { rev: 0, tc: 0, dep: 0, rep: 0, trips: 0, jobs: 0 }; }
-  function add(a, b){ ['rev', 'tc', 'dep', 'rep', 'trips', 'jobs'].forEach(function(k){ a[k] += b[k]; }); return a; }
+  function zero(){ return { rev: 0, tc: 0, dep: 0, rep: 0, trips: 0, jobs: 0, rent: 0 }; }
+  function add(a, b){ ['rev', 'tc', 'dep', 'rep', 'trips', 'jobs', 'rent'].forEach(function(k){ a[k] += b[k]; }); return a; }
   function left(r){ return r.rev - r.tc - r.rep; }
   function sg(v){ v = Math.round(n(v)); return (v > 0 ? '+' : v < 0 ? '−' : '') + kk(Math.abs(v)); }
   function cl(v){ return v > 0 ? 'pos' : v < 0 ? 'neg' : 'zer'; }
   function pfData(ds, X){
-    var ids = X.boats.map(function(b){ return b.id; });
-    if(!ids.length) return null;
-    pfLoad(ds, ids);
+    var cids = X.boats.map(function(b){ return b.id; });
+    if(!cids.length) return null;
+    var RW = pfRents(ds);
+    if(!RW) return { ready: false, busy: true, n: 0, of: cids.length, err: '' };
+    var rids = Object.keys(RW).filter(function(id){ return cids.indexOf(id) < 0; }).sort(), ids = cids.concat(rids);
+    pfLoad(ds, ids, RW);
     var Q = read('/v1/fleet/reports/cost', { period: 'all' });
     var Y = { ready: (PF.n >= PF.of || PF.cached) && !!Q, busy: PF.n < PF.of, n: PF.n, of: PF.of, err: PF.err, months: [], by: {}, first: '' };
     var mk = {}, curM = ds.slice(0, 7);
     ids.forEach(function(id){ Y.by[id] = {}; var sm = PF.sum[id] || {}; Object.keys(sm).forEach(function(m){
-      if(m > curM) return; var c = sm[m]; Y.by[id][m] = { rev: n(c.rev), tc: n(c.tc), dep: n(c.dep), rep: 0, trips: n(c.trips), jobs: 0 }; mk[m] = 1;
+      if(m > curM) return; var c = sm[m]; Y.by[id][m] = { rev: n(c.rev), tc: n(c.tc) - (RW[id] ? n(c.rin) : 0), dep: n(c.dep), rep: 0, trips: n(c.trips), jobs: 0, rent: 0 }; mk[m] = 1;
     }); });
+    /* rented monthly: the rent due each month of the contract this year, trips or not */
+    rids.forEach(function(id){ for(var m = ds.slice(0, 4) + '-01'; m <= curM; m = nextM(m)){ var due = rentDue(RW[id], m, ds); if(!due) continue;
+      var c = Y.by[id][m] || (Y.by[id][m] = zero()); c.rent = due; c.tc += due; mk[m] = 1; } });
     var ms = Object.keys(mk).sort(); Y.first = ms[0] || '';
     if(Y.first){ for(var m = Y.first; m <= ds.slice(0, 7); m = nextM(m)) Y.months.push(m); }
     ((Q && Q.rows) || []).forEach(function(r){
@@ -318,6 +350,9 @@
     });
     Y.of2 = function(id, m){ var o = zero(), b = Y.by[id] || {}; (m ? [m] : Y.months).forEach(function(k){ if(b[k]) add(o, b[k]); }); return o; };
     Y.fleet = function(m){ var o = zero(); ids.forEach(function(id){ add(o, Y.of2(id, m)); }); return o; };
+    Y.fleetC = function(m){ var o = zero(); cids.forEach(function(id){ add(o, Y.of2(id, m)); }); return o; };
+    Y.nc = cids.length; Y.nr = rids.length;
+    Y.boats = X.boats.concat(rids.map(function(id){ return { id: id, name: boatName(id, PF.nm && PF.nm[id]), home: 'rent', rent: true }; }));
     return Y;
   }
   function nextM(m){ var y = +m.slice(0, 4), mo = +m.slice(5, 7) + 1; if(mo > 12){ mo = 1; y++; } return y + '-' + (mo < 10 ? '0' : '') + mo; }
@@ -330,7 +365,7 @@
     if(L < 0) p += piece(-L * k, HATR, v);
     p += piece(r.rep * k, HATP, v);
     p += piece((L >= 0 ? r.tc : Math.max(0, r.rev - r.rep)) * k, CYC, v);
-    var has = r.rev || r.rep, tip = 'Revenue ' + K(r.rev) + '\nTrip cost (no depreciation) ' + K(r.tc) + '\nRepairs ' + K(r.rep) + (r.jobs ? ' (' + r.jobs + ' jobs)' : '') + '\nLeft ' + sg(L) + '\nTrips ' + r.trips + ' · depreciation in Trip P&L ' + K(r.dep);
+    var has = r.rev || r.rep, tip = 'Revenue ' + K(r.rev) + '\nTrip cost (no depreciation) ' + K(r.tc) + '\nRepairs ' + K(r.rep) + (r.jobs ? ' (' + r.jobs + ' jobs)' : '') + '\nLeft ' + sg(L) + '\nTrips ' + r.trips + ' · depreciation in Trip P&L ' + K(r.dep) + (r.rent ? '\nRent due on the monthly contract ' + K(r.rent) + ' (in trip cost)' : '');
     return '<div class="pfc ' + (cls || '') + '"' + (click ? ' onclick="' + click + '" role="button"' : '') + ' title="' + esc(tip) + '"><b class="' + cl(L) + '">' + (has ? sg(L) : '—') + '</b><div class="pfs">' + (p || '<u class="idle" style="height:34px"></u>') + '</div>'
       + '<em class="' + cl(L) + '">' + (r.rev ? (Math.round(L / r.rev * 1000) / 10).toFixed(1) + '%' : (r.rep ? 'no trips' : '&nbsp;')) + '</em>'
       + '<div class="pff"><i style="background:' + (L < 0 ? RED2 : has ? GRN2 : '#C9D2DF') + '"></i><span>' + esc(lab) + '</span><small>' + sub + '</small></div></div>';
@@ -341,11 +376,11 @@
     if(!Y.ready) return '<div class="card">' + empty('Reading each boat\'s trips for the year… ' + Y.n + ' / ' + Y.of + ' boats<br><small>Only the first time: after this the page keeps the past months and opens at once</small>') + '</div>';
     if(!Y.first) return '<div class="card">' + empty('No Trip P&L figures this year yet') + '</div>';
     if(pfM && Y.months.indexOf(pfM) < 0) pfM = '';
-    var M = pfM, F = Y.fleet(M), L = left(F), boats = X.boats.slice(), h = '';
+    var M = pfM, F = Y.fleet(M), L = left(F), FC = Y.fleetC(M), boats = Y.boats.slice(), h = '';
     var inP = boats.filter(function(b){ return left(Y.of2(b.id, M)) > 0; }).length;
     var last = ds.slice(0, 7), lastD = +ds.slice(8, 10);
     var span = M ? (mName(M) + ' ' + M.slice(0, 4) + (M === last ? ' · 1–' + lastD : '')) : (mName(Y.first) + ' – ' + lastD + ' ' + mName(last) + ' ' + ds.slice(0, 4));
-    h += '<div class="pfh"><h2>Profit by boat<small>' + span + ' · ' + boats.length + ' company boats · ' + int(F.trips) + ' trips' + (Y.busy ? ' · <span class="pfu">updating ' + Y.n + '/' + Y.of + '</span>' : '') + '</small></h2><div class="pft">'
+    h += '<div class="pfh"><h2>Profit by boat<small>' + span + ' · ' + Y.nc + ' company boats' + (Y.nr ? ' + ' + Y.nr + ' rented monthly' : '') + ' · ' + int(F.trips) + ' trips' + (Y.busy ? ' · <span class="pfu">updating ' + Y.n + '/' + Y.of + '</span>' : '') + '</small></h2><div class="pft">'
       + ['', ].concat(Y.months).map(function(m){ return '<button type="button" class="' + (m === M ? 'on' : '') + '" onclick="flPfMonth(\'' + m + '\')">' + (m ? mName(m) : 'Whole year') + '</button>'; }).join('') + '</div></div>';
     h += '<div class="card pfk">'
       + '<div><b><small>฿</small>' + kk(F.rev) + '</b><span>REVENUE</span></div>'
@@ -355,15 +390,15 @@
       + '<div><b class="' + cl(L) + '">' + (F.rev ? (Math.round(L / F.rev * 1000) / 10).toFixed(1) : '0') + '<small>%</small></b><span>MARGIN</span></div>'
       + '<div><b class="' + (inP ? 'pos' : 'zer') + '">' + inP + '<small> / ' + boats.length + '</small></b><span>BOATS IN PROFIT</span></div>'
       /* §flPfDep · owner "ขอเพิ่ม ตัวผลรวมของ Depreciation Vs ค่าซ่อมหน่อยว่า ติดลบ หรือ +": depreciation set aside in Trip P&L − actual repairs */
-      + '<div class="dv" title="Depreciation charged ' + K(F.dep) + ' − repairs ' + K(F.rep) + '"><b class="' + cl(F.dep - F.rep) + '"><small>฿</small>' + sg(F.dep - F.rep) + '</b><span>DEPRECIATION − REPAIRS</span></div></div>';
+      + '<div class="dv" title="Company boats: depreciation charged ' + K(FC.dep) + ' − repairs ' + K(FC.rep) + '"><b class="' + cl(FC.dep - FC.rep) + '"><small>฿</small>' + sg(FC.dep - FC.rep) + '</b><span>DEPRECIATION − REPAIRS</span></div></div>';
     /* each boat, by pier */
-    var piers = ['tublamu', 'panwa', 'ranong'].filter(function(p){ return boats.some(function(b){ return (b.home || b.pier) === p; }); });
+    var piers = ['tublamu', 'panwa', 'ranong', 'rent'].filter(function(p){ return boats.some(function(b){ return (b.home || b.pier) === p; }); });
     var mx = 1; boats.forEach(function(b){ var r = Y.of2(b.id, M); mx = Math.max(mx, left(r) >= 0 ? r.rev : r.tc + r.rep); });
     h += '<div class="card pfe">' + ct('Each boat · ' + (M ? mName(M) : 'whole year'), '<span class="pfl"><i style="background:' + CYC + '"></i>Trip cost (no depreciation)<i style="background:' + HATP + '"></i>Repairs<i style="background:' + GRNS + '"></i>Left<i style="background:' + HATR + '"></i>Loss</span>')
       + '<div class="pfp">' + piers.map(function(p){
         var l = boats.filter(function(b){ return (b.home || b.pier) === p; }).sort(function(a, z){ return a.name.localeCompare(z.name); }), lp = 0, np = 0;
         l.forEach(function(b){ var v = left(Y.of2(b.id, M)); lp += v; if(v > 0) np++; });
-        return '<div class="pfg" style="flex:' + Math.max(l.length, 3) + '"><div class="fh"><span class="ptag" style="background:' + PTAG[p][0] + ';color:' + PTAG[p][1] + '">' + PIER[p] + '</span><span>' + l.length + ' boats · ' + np + ' in profit · left <b class="' + cl(lp) + '">' + sg(lp) + '</b></span></div>'
+        return '<div class="pfg" style="flex:' + Math.max(l.length, p === 'rent' ? 3.8 : 3) + '"><div class="fh"><span class="ptag" style="background:' + PTAG[p][0] + ';color:' + PTAG[p][1] + '">' + PIER[p] + '</span><span>' + (p === 'rent' ? '' : l.length + ' boats · ' + np + ' in profit · ') + 'left <b class="' + cl(lp) + '">' + sg(lp) + '</b></span></div>'
           + '<div class="pfC">' + l.map(function(b){ var r = Y.of2(b.id, M); return capP(r, mx, '--pc', b.name, 'rev ' + kk(r.rev), typeof window.bhOpen === 'function' ? 'bhOpen(\'' + b.id + '\')' : ''); }).join('') + '</div></div>';
       }).join('') + '</div></div>';
     /* whole fleet by month + depreciation vs repairs */
@@ -379,27 +414,30 @@
     var rows = '';
     piers.forEach(function(p){
       rows += '<tr class="pfb"><td colspan="' + (Y.months.length + 2) + '">' + PIER[p].toUpperCase() + '</td></tr>';
+      if(dm && p === 'rent') return; /* a rented boat has no depreciation of ours */
       boats.filter(function(b){ return (b.home || b.pier) === p; }).sort(function(a, z){ return val(Y.of2(z.id)) - val(Y.of2(a.id)); }).forEach(function(b){
         var yv = val(Y.of2(b.id));
-        rows += '<tr><td>' + ag(yv < 0 ? RED2 : GRN2, b.name) + '</td>' + Y.months.map(function(m){ var r = Y.of2(b.id, m), v = val(r);
-          return '<td class="' + (m === M ? 'sel ' : '') + (r.rev || r.rep ? cl(v) : 'zer') + '">' + (r.rev || r.rep ? sg(v) : '–') + '</td>'; }).join('')
+        rows += '<tr><td>' + ag(yv < 0 ? RED2 : GRN2, b.name) + '</td>' + Y.months.map(function(m){ var r = Y.of2(b.id, m), v = val(r), on = r.rev || r.rep || r.rent;
+          return '<td class="' + (m === M ? 'sel ' : '') + (on ? cl(v) : 'zer') + '">' + (on ? sg(v) : '–') + '</td>'; }).join('')
           + '<td class="yr ' + cl(yv) + '">' + sg(yv) + '</td></tr>';
       });
     });
-    var Fy = Y.fleet('');
+    var Fy = dm ? Y.fleetC('') : Y.fleet(''), ft = dm ? Y.fleetC : Y.fleet;
     h += '<div class="card pfy">' + ct('Each boat · each month <span class="pfsw"><button type="button" class="' + (dm ? '' : 'on') + '" onclick="flPfView(\'left\')">Left</button><button type="button" class="' + (dm ? 'on' : '') + '" onclick="flPfView(\'dep\')">Depreciation − repairs</button></span>',
         dm ? 'depreciation set aside in Trip P&amp;L − actual repairs' : 'left = revenue − trip cost (no depreciation) − repairs')
       + '<div class="pfx"><table class="t pfz">' + th([['Boat']].concat(Y.months.map(function(m){ return [mName(m), 'right']; })).concat([['Year', 'right']])) + '<tbody>' + rows + '</tbody>'
-      + '<tfoot><tr><td><b>All boats</b></td>' + Y.months.map(function(m){ var v = val(Y.fleet(m)); return '<td class="' + (m === M ? 'sel ' : '') + cl(v) + '">' + sg(v) + '</td>'; }).join('') + '<td class="yr ' + cl(val(Fy)) + '">' + sg(val(Fy)) + '</td></tr></tfoot></table></div>'
-      + '<div class="pfn">Trip figures are Trip P&amp;L\'s: a cost line uses the actual once staff key it, else the estimate. Repairs = maintenance jobs and memos (done and in progress) by their date; repairs before ' + mName(Y.first) + ' are left out because Trip P&amp;L starts then. Click a boat to open its history.' + (Y.err ? ' <b class="neg">Some boats did not load: ' + esc(Y.err) + '</b>' : '') + '</div></div>';
+      + '<tfoot><tr><td><b>' + (dm && Y.nr ? 'Company boats' : 'All boats') + '</b></td>' + Y.months.map(function(m){ var v = val(ft(m)); return '<td class="' + (m === M ? 'sel ' : '') + cl(v) + '">' + sg(v) + '</td>'; }).join('') + '<td class="yr ' + cl(val(Fy)) + '">' + sg(val(Fy)) + '</td></tr></tfoot></table></div>'
+      + '<div class="pfn">Trip figures are Trip P&amp;L\'s: a cost line uses the actual once staff key it, else the estimate. Repairs = maintenance jobs and memos (done and in progress) by their date; repairs before ' + mName(Y.first) + ' are left out because Trip P&amp;L starts then.' + (Y.nr ? ' Rented monthly: trip cost carries the whole rent the contract makes us pay each month (per calendar day), not the per-trip share, so days it did not sail still cost.' : '') + ' Click a boat to open its history.' + (Y.err ? ' <b class="neg">Some boats did not load: ' + esc(Y.err) + '</b>' : '') + '</div></div>';
     return h;
   }
   /* the left-list row: figures only once this topic has been read (the list never starts the heavy read by itself) */
   function pfSide(X){
-    var ds = curDate(), ids = X.boats.map(function(b){ return b.id; }), ok = PF.key === ds + '|' + ids.join(',') && (PF.n >= PF.of || PF.cached) && PF.of > 0;
-    if(!ok || !read('/v1/fleet/reports/cost', { period: 'all' })) return ['pb', 'Profit by boat', 'Revenue − trip cost − repairs', null, GRN2];
-    var Y = pfData(ds, X), F = Y.fleet(''), L = left(F), inP = ids.filter(function(id){ return left(Y.of2(id, '')) > 0; }).length;
-    return ['pb', 'Profit by boat', inP + '/' + ids.length + ' in profit · year', [sg(L), L < 0 ? 'r' : ''], GRN2];
+    var ds = curDate(), ok = !!PF.key && PF.key.indexOf(ds + '|') === 0 && (PF.n >= PF.of || PF.cached) && PF.of > 0;
+    var none = ['pb', 'Profit by boat', 'Revenue − trip cost − repairs', null, GRN2];
+    if(!ok || !read('/v1/fleet/reports/cost', { period: 'all' })) return none;
+    var Y = pfData(ds, X); if(!Y || !Y.ready || !Y.boats) return none;
+    var F = Y.fleet(''), L = left(F), inP = Y.boats.filter(function(b){ return left(Y.of2(b.id, '')) > 0; }).length;
+    return ['pb', 'Profit by boat', inP + '/' + Y.boats.length + ' in profit · year', [sg(L), L < 0 ? 'r' : ''], GRN2];
   }
   window.flPfView = function(v){ pfV = v === 'dep' ? 'dep' : 'left'; if(tab === 'pb') window.flRenderDashboard(); };
   window.flPfMonth = function(m){ pfM = m || ''; if(tab === 'pb') window.flRenderDashboard(); };
@@ -414,7 +452,7 @@
       + '.dk.fdk .pfk b{display:block;font-size:28px;color:' + NAVY + ';line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.dk.fdk .pfk b.pk{color:' + PINKD + '}.dk.fdk .pfk b small{font-size:15px;font-weight:700;margin:0 2px}.dk.fdk .pfk .hero b{font-size:34px}'
       + '.dk.fdk .pfk span{display:block;font-size:10px;font-weight:800;letter-spacing:.13em;color:#4A5368;margin-top:3px}'
       + '.dk.fdk .pfl{display:inline-flex;align-items:center;gap:6px;color:#4A5368;font-weight:600}.dk.fdk .pfl i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-left:8px}'
-      + '.dk.fdk .pfp{display:flex;gap:22px;padding:12px 20px 4px}.dk.fdk .pfg{min-width:0}.dk.fdk .pfg+.pfg{border-left:1px dashed #C9D2DF;padding-left:22px}.dk.fdk .pfg .fh{margin-bottom:0;color:#4A5368;font-weight:600}'
+      + '.dk.fdk .pfp{display:flex;gap:22px;padding:12px 20px 4px}.dk.fdk .pfg{min-width:0}.dk.fdk .pfg+.pfg{border-left:1px dashed #C9D2DF;padding-left:22px}.dk.fdk .pfg .fh{margin-bottom:0;color:#4A5368;font-weight:600;white-space:nowrap;overflow:hidden;flex-wrap:nowrap}.dk.fdk .pfg .fh>span:last-child{overflow:hidden;text-overflow:ellipsis}'
       + '.dk.fdk .pfC{display:flex;align-items:flex-end;gap:8px;padding:0 4px}.dk.fdk .pfw{--pc:220px;--pm:200px}.dk.fdk .pfg .pfC{height:calc(var(--pc) + 180px)}.dk.fdk .pfm{display:flex;flex-direction:column}.dk.fdk .pfm .pfC{flex:1;min-height:calc(var(--pm) + 150px);padding:0 10px;gap:6px}'
       + '.dk.fdk .pfc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:pointer}.dk.fdk .pfc.dim{opacity:.35}.dk.fdk .pfc:hover .pfs u{filter:brightness(.95)}'
       + '.dk.fdk .pfc>b{font-size:19px;font-weight:800;margin-bottom:7px;white-space:nowrap;font-variant-numeric:tabular-nums}.dk.fdk .pfm .pfc>b{font-size:16px}'
