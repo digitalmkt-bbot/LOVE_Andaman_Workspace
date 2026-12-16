@@ -251,8 +251,8 @@
        GET /v1/fleet/reports/cost?period=all          repair jobs and memos with date + cost (done and in progress)
      The year starts at the first month with Trip P&L figures; repairs before it are left out. A month tab shows that month. */
   var PF = { key: '', at: 0, sum: {}, n: 0, of: 0, err: '', cached: false }, pfM = '', pfT = null;
-  var GRN2 = '#0A8A55', GRNS = '#8FD6B4', CYC = '#55B7DB', RED2 = '#C2381B';
-  var HATP = 'repeating-linear-gradient(135deg,#E07FB3 0 6px,#F6CDE2 6px 10px)', HATR = 'repeating-linear-gradient(135deg,#C2381B 0 6px,#EDBDB0 6px 10px)';
+  var GRN2 = '#0B9A5A', GRNS = '#5ECB95', CYC = '#1DAEE0', RED2 = '#DE3B22';
+  var HATP = 'repeating-linear-gradient(135deg,#EA5FA6 0 6px,#FBCFE4 6px 10px)', HATR = 'repeating-linear-gradient(135deg,#DE3B22 0 6px,#F8C2B6 6px 10px)';
   function pfRedraw(){ clearTimeout(pfT); pfT = setTimeout(function(){ if(tab === 'pb') redraw(); }, 200); }
   /* §flPfFast (2026-12-16) · owner "โหลดนานมาก": the whole year was read trip by trip for every boat on each visit.
      Now each boat's year is kept in this browser as month totals (localStorage, a few KB). A visit draws from it at once
@@ -408,7 +408,7 @@
       + '.dk.fdk .pos{color:' + G + '}.dk.fdk .neg{color:' + R + '}.dk.fdk .zer{color:#5B6478}.dk.fdk b.pos{color:' + G + '}.dk.fdk b.neg{color:' + R + '}'
       + '.dk.fdk .pfh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}.dk.fdk .pfh h2{margin:0;font-size:21px;font-weight:800;color:' + NAVY + '}.dk.fdk .pfh h2 small{font-size:12.5px;font-weight:600;color:#4A5368;margin-left:10px}'
       + '.dk.fdk .pft{display:flex;gap:5px;flex-wrap:wrap}.dk.fdk .pft button{font:inherit;font-size:12px;font-weight:700;padding:5px 12px;border-radius:15px;background:#fff;border:1px solid #D5DCE7;color:#4A5368;cursor:pointer}.dk.fdk .pft button.on{background:' + NAVY + ';color:#fff;border-color:' + NAVY + '}'
-      + '.dk.fdk .pfk{display:flex;flex-wrap:wrap}.dk.fdk .pfk>div{flex:1 1 150px;padding:13px 16px;text-align:center;border-right:1px solid #EEF1F6}.dk.fdk .pfk>div:last-child{border:0}.dk.fdk .pfk>div.dv{background:#F8FAFC}'
+      + '.dk.fdk .pfk{display:flex;flex-wrap:wrap}.dk.fdk .pfk>div{flex:1 1 150px;padding:13px 16px;text-align:center;border-right:1px solid #EEF1F6}.dk.fdk .pfk>div:last-child{border-right:0}.dk.fdk .pfk>div.dv{background:#F8FAFC}'
       + '.dk.fdk .pfk b.pos{color:' + G + '}.dk.fdk .pfk b.neg{color:' + R + '}.dk.fdk .pfk b.zer{color:#5B6478}.dk.fdk .pfk b{white-space:nowrap}.dk.fdk .pfk>div{flex:1 1 140px;padding:13px 10px}'
       + '.dk.fdk .pfk b{display:block;font-size:28px;color:' + NAVY + ';line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.dk.fdk .pfk b.pk{color:' + PINKD + '}.dk.fdk .pfk b small{font-size:15px;font-weight:700;margin:0 2px}.dk.fdk .pfk .hero b{font-size:34px}'
       + '.dk.fdk .pfk span{display:block;font-size:10px;font-weight:800;letter-spacing:.13em;color:#4A5368;margin-top:3px}'
@@ -425,7 +425,7 @@
       + '.dk.fdk .pfd .t td,.dk.fdk .pfz td{font-size:12.5px;color:#1F2A44;font-weight:600}.dk.fdk .pfd tfoot td,.dk.fdk .pfz tfoot td{border-top:2px solid ' + NAVY + ';border-bottom:0;font-weight:800}'
       + '.dk.fdk .pfx{overflow-x:auto}.dk.fdk .pfz td{text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}.dk.fdk .pfz td:first-child{text-align:left}.dk.fdk .pfz td.yr{background:#F1FAF5;font-weight:800}.dk.fdk .pfz td.sel{background:#EAF8FC}'
       + '.dk.fdk .pfz tr.pfb td{background:#EAF8FC;color:' + NAVY + ';font-size:10.5px;font-weight:800;letter-spacing:.12em;text-align:left;padding:5px 12px}'
-      + '.dk.fdk .pfu{color:#0E7C9A;font-weight:700}.dk.fdk .pfn{font-size:11.5px;color:#4A5368;padding:9px 16px 11px;line-height:1.45}'
+      + '.dk.fdk .pfu{color:#0E7C9A;font-weight:700}/* §flPfVivid · owner "ตัวเลข + - ใช้สีแยกหน่อย · ปรับสีให้ดูสดขึ้น": + / − cells on a light green / red ground, brighter page colours */.dk.fdk .pfz td.pos{color:' + G + ';background:#E2F6EB}.dk.fdk .pfz td.neg{color:' + R + ';background:#FDE7E2}.dk.fdk .pfz td.zer{color:#9AA3B5}.dk.fdk .pfz td.yr.pos{background:#C9EEDA}.dk.fdk .pfz td.yr.neg{background:#FBD3C9}.dk.fdk .pfz td.sel{box-shadow:inset 0 0 0 2px ' + CY + '}.dk.fdk .pfz tbody td{border-bottom:2px solid #fff}.dk.fdk .pfd td b.pos{color:#fff;background:' + G + ';padding:2px 8px;border-radius:10px}.dk.fdk .pfd td b.neg{color:#fff;background:' + R + ';padding:2px 8px;border-radius:10px}.dk.fdk .pfk>div{border-top:4px solid transparent}.dk.fdk .pfk>div:nth-child(1){border-top-color:' + NAVY + '}.dk.fdk .pfk>div:nth-child(2){border-top-color:' + CYC + '}.dk.fdk .pfk>div:nth-child(3){border-top-color:#EA5FA6}.dk.fdk .pfk>div:has(b.pos):not(:nth-child(-n+3)){border-top-color:' + G + '}.dk.fdk .pfk>div:has(b.neg){border-top-color:' + R + '}.dk.fdk .pfk>div.hero:has(b.pos){background:#EFFAF4}.dk.fdk .pfk>div.hero:has(b.neg){background:#FEF1EE}.dk.fdk .pfk b.pk{color:#D6338A}.dk.fdk .pfn{font-size:11.5px;color:#4A5368;padding:9px 16px 11px;line-height:1.45}'
       + '@media (max-width:1300px){.dk.fdk .pfr{flex-direction:column}.dk.fdk .pfd{flex:none}}@media (max-width:1100px){.dk.fdk .pfp{display:block}.dk.fdk .pfg+.pfg{border-left:0;padding-left:0;margin-top:14px}}';
   }
 
