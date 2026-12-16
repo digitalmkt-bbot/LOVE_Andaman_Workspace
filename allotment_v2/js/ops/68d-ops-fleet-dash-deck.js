@@ -259,7 +259,7 @@
      Now each boat's year is kept in this browser as month totals (localStorage, a few KB). A visit draws from it at once
      and reads only the shown month again (1st of the month → the day shown); the whole year is read again in the
      background once the kept copy is over 12 hours old. Only a read for today is kept, so a past date never overwrites it. */
-  var PFK = 'flPf:v2', PF_FULL = 12 * 3600000;
+  var PFK = 'flPf:v3', PF_OLD = 7 * 86400000;
   function pfStore(){ try{ var c = JSON.parse(localStorage.getItem(PFK) || 'null'); return c && c.by ? c : null; }catch(_){ return null; } }
   function pfKeep(c){ try{ localStorage.setItem(PFK, JSON.stringify(c)); }catch(_){ } }
   function sumTrips(trips, w){
@@ -303,30 +303,44 @@
     (w || []).forEach(function(k){ var f = k.from > a ? k.from : a, e = k.to < z ? k.to : z; if(e >= f) t += k.day * (dnum(e) - dnum(f) + 1); });
     return Math.round(t);
   }
+  /* §flPfLight (2026-12-16) · owner "User แจ้งว่า ระบบช้าขึ้น เป็นเพราะที่เราสร้างตัวนี้ไหม": it was. The page asked the server for
+     each boat's year (GET trip-pl/boat/{id}), 16 boats, 6 at a time, and for every one of those the server works out the Trip P&L
+     of ALL boats over that boat's whole period. Now it asks one month at a time for all boats at once (GET trip-pl/days, one
+     server pass a month), one request after the other: about 7 light passes for a year in place of 16 heavy ones, and a visit
+     re-reads only the shown month (1 request, was 16). A past month is read again only when its copy is over 7 days old. */
+  function mEnd(m){ return m + '-' + new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(); }
+  function prevM(m){ var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1; if(mo < 1){ mo = 12; y--; } return y + '-' + (mo < 10 ? '0' : '') + mo; }
   function pfLoad(ds, ids, RW){
     var key = ds + '|' + ids.join(',');
     if(PF.key === key && (Date.now() - PF.at) < 600000) return;
-    var year = ds.slice(0, 4), curM = ds.slice(0, 7), c = pfStore(), base = c && c.year === year ? c.by : null;
-    var full = !base || (Date.now() - n(c.at)) > PF_FULL || ids.some(function(id){ return !base[id]; });
-    var my = { key: key, at: Date.now(), nm: {}, sum: base ? JSON.parse(JSON.stringify(base)) : {}, n: 0, of: ids.length, err: '', cached: !!base && !ids.some(function(id){ return !base[id]; }) };
-    var from = full ? year + '-01-01' : curM + '-01', q = ids.slice();
+    var year = ds.slice(0, 4), curM = ds.slice(0, 7), c = pfStore(), now = Date.now();
+    if(!c || c.year !== year || !c.at || typeof c.at !== 'object') c = null;
+    var at = c ? JSON.parse(JSON.stringify(c.at)) : {}, floor = (c && c.floor) || '';
+    /* what to ask: the shown month always, then back through the year the months with no copy or an old one, down to the month before the first trips */
+    var q = [curM];
+    for(var m = prevM(curM); m.slice(0, 4) === year && (!floor || m > floor); m = prevM(m)) if(!at[m] || now - n(at[m]) > PF_OLD) q.push(m);
+    var my = { key: key, at: now, nm: (c && c.nm) || {}, sum: c ? JSON.parse(JSON.stringify(c.by)) : {}, n: 0, of: q.length, err: '', cached: !!c && !!at[curM] };
+    ids.forEach(function(id){ if(!my.sum[id]) my.sum[id] = {}; });
     PF = my;
-    function done(){
-      if(my.n < my.of || my.err || ds !== today()) return;
-      pfKeep({ year: year, at: full ? my.at : n(c && c.at), by: my.sum });
-    }
+    function keep(){ if(ds === today()) pfKeep({ year: year, at: at, floor: floor, by: my.sum, nm: my.nm }); }
     function next(){
-      var id = q.shift(); if(!id) return null;
-      return O.get('/v1/reports/trip-pl/boat/' + encodeURIComponent(id), { from: from, to: ds }).then(function(r){
+      var mo = q.shift(); if(!mo){ my.n = my.of; pfRedraw(); return; }
+      var to = mEnd(mo); if(to > ds) to = ds;
+      O.get('/v1/reports/trip-pl/days', { from: mo + '-01', to: to }).then(function(r){
         if(PF !== my) return;
-        var s = sumTrips(r && r.trips, RW && RW[id]);
-        if(RW && RW[id]) ((r && r.trips) || []).some(function(t){ return !!(my.nm[id] = rentName(t)); });
-        if(full) my.sum[id] = s;
-        else { var b = my.sum[id] || (my.sum[id] = {}); if(s[curM]) b[curM] = s[curM]; else delete b[curM]; }
-        my.n++; done(); pfRedraw(); return next();
-      }, function(e){ if(PF !== my) return; my.err = (e && e.message) || 'read failed'; if(!my.sum[id]) my.sum[id] = {}; my.n++; pfRedraw(); return next(); });
+        var by = {}, seen = {}, any = 0;
+        ((r && r.days) || []).forEach(function(d){ ((d && d.trips) || []).forEach(function(t){
+          if(!t || !t.boat_id || !t.date || seen[t.date + '|' + t.boat_id]) return; seen[t.date + '|' + t.boat_id] = 1; any++;
+          if(!my.sum[t.boat_id]) return;
+          (by[t.boat_id] || (by[t.boat_id] = [])).push(t); if(t.name) my.nm[t.boat_id] = t.name;
+        }); });
+        ids.forEach(function(id){ var x = sumTrips(by[id], RW && RW[id])[mo]; if(x) my.sum[id][mo] = x; else delete my.sum[id][mo]; });
+        if(mo === curM || any) at[mo] = Date.now();
+        else { floor = mo; q.length = 0; }           /* a month with no trips at all: Trip P&L starts after it, nothing earlier is asked */
+        my.n++; keep(); pfRedraw(); next();
+      }, function(e){ if(PF !== my) return; my.err = (e && e.message) || 'read failed'; my.n++; pfRedraw(); next(); });
     }
-    for(var i = 0; i < 6; i++) next();
+    next();
   }
   function depOf(t){ var d = 0; (t.rows || []).forEach(function(r){ if(r && r.id === 'dep') d += r.use != null ? n(r.use) : (r.actual != null ? n(r.actual) : n(r.estimate)); }); return d; }
   function zero(){ return { rev: 0, tc: 0, dep: 0, rep: 0, trips: 0, jobs: 0, rent: 0 }; }
@@ -381,7 +395,7 @@
   function profit(ds, X){
     var Y = pfData(ds, X);
     if(!Y) return '<div class="card">' + (X.D ? empty('No company boats') : wait()) + '</div>';
-    if(!Y.ready) return '<div class="card">' + empty('Reading each boat\'s trips for the year… ' + Y.n + ' / ' + Y.of + ' boats<br><small>Only the first time: after this the page keeps the past months and opens at once</small>') + '</div>';
+    if(!Y.ready) return '<div class="card">' + empty('Reading the year\'s trips, a month at a time… ' + Y.n + ' / ' + Y.of + '<br><small>Only the first time: after this the page keeps the past months and opens at once</small>') + '</div>';
     if(!Y.first) return '<div class="card">' + empty('No Trip P&L figures this year yet') + '</div>';
     if(pfM && Y.months.indexOf(pfM) < 0) pfM = '';
     var M = pfM, F = Y.fleet(M), L = left(F), FC = Y.fleetC(M), boats = Y.boats.slice(), h = '';
