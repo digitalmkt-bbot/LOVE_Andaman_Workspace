@@ -254,6 +254,8 @@
   var PF = {}, pfReading = false, pfBadge = null, pfM = '', pfT = null, pfV = 'left';
   /* §flPfColour (2026-12-16) · owner picked colour set B: trip cost Daily Report navy, repairs solid manta pink, left green, loss orange-red */
   var GRN2 = '#0B9A5A', GRNS = '#2DBE7E', CYC = '#2B4C9B', RED2 = '#E4572E';
+  /* §flPfRentCol · owner "เรือเช่ารายเดือนใช้อีกสี": a rented boat's trip cost (rent included) is amber like its group tag, not the company navy */
+  var RENTC = '#D9922E';
   var HATP = '#F08DBD', HATR = 'repeating-linear-gradient(135deg,#E4572E 0 6px,#F6B9A6 6px 10px)';
   function pfRedraw(){ clearTimeout(pfT); pfT = setTimeout(function(){ if(tab === 'pb') redraw(); }, 200); }
   /* Cache only today's report. A historical date may end mid-month, so it cannot use today's totals. */
@@ -337,12 +339,12 @@
   function mName(m){ return MON[+m.slice(5, 7) - 1]; }
   /* §flPfFit · a piece's height is a share of the capsule room (--pc each boat, --pm each month), which the fit below sets from the window */
   function piece(f, bg, v){ return f > 0 ? '<u style="height:max(7px,calc(var(' + v + ') * ' + (Math.round(f * 10000) / 10000) + '));background:' + bg + '"></u>' : ''; }
-  function capP(r, mx, v, lab, sub, click, cls){
+  function capP(r, mx, v, lab, sub, click, cls, col){
     var k = mx ? 1 / mx : 0, L = left(r), p = '';
     if(L > 0) p += piece(L * k, GRNS, v);
     if(L < 0) p += piece(-L * k, HATR, v);
     p += piece(r.rep * k, HATP, v);
-    p += piece((L >= 0 ? r.tc : Math.max(0, r.rev - r.rep)) * k, CYC, v);
+    p += piece((L >= 0 ? r.tc : Math.max(0, r.rev - r.rep)) * k, col || CYC, v);
     var has = r.rev || r.rep, tip = 'Revenue ' + K(r.rev) + '\nTrip cost (no depreciation) ' + K(r.tc) + '\nRepairs ' + K(r.rep) + (r.jobs ? ' (' + r.jobs + ' jobs)' : '') + '\nLeft ' + sg(L) + '\nTrips ' + r.trips + ' · depreciation in Trip P&L ' + K(r.dep) + (r.rent ? '\nRent due on the monthly contract ' + K(r.rent) + ' (in trip cost)' : '');
     return '<div class="pfc ' + (cls || '') + '"' + (click ? ' onclick="' + click + '" role="button"' : '') + ' title="' + esc(tip) + '"><b class="' + cl(L) + '">' + (has ? sg(L) : '—') + '</b><div class="pfs">' + (p || '<u class="idle" style="height:34px"></u>') + '</div>'
       + '<em class="' + cl(L) + '">' + (r.rev ? (Math.round(L / r.rev * 1000) / 10).toFixed(1) + '%' : (r.rep ? 'no trips' : '&nbsp;')) + '</em>'
@@ -375,12 +377,12 @@
     /* each boat, by pier */
     var piers = ['tublamu', 'panwa', 'ranong', 'rent'].filter(function(p){ return boats.some(function(b){ return (b.home || b.pier) === p; }); });
     var mx = 1; boats.forEach(function(b){ var r = Y.of2(b.id, M); mx = Math.max(mx, left(r) >= 0 ? r.rev : r.tc + r.rep); });
-    h += '<div class="card pfe">' + ct('Each boat · ' + (M ? mName(M) : 'whole year'), '<span class="pfl"><i style="background:' + CYC + '"></i>Trip cost (no depreciation)<i style="background:' + HATP + '"></i>Repairs<i style="background:' + GRNS + '"></i>Left<i style="background:' + HATR + '"></i>Loss</span>')
+    h += '<div class="card pfe">' + ct('Each boat · ' + (M ? mName(M) : 'whole year'), '<span class="pfl"><i style="background:' + CYC + '"></i>Trip cost (no depreciation)' + (Y.nr ? '<i style="background:' + RENTC + '"></i>Rented boat · trip cost with rent' : '') + '<i style="background:' + HATP + '"></i>Repairs<i style="background:' + GRNS + '"></i>Left<i style="background:' + HATR + '"></i>Loss</span>')
       + '<div class="pfp">' + piers.map(function(p){
         var l = boats.filter(function(b){ return (b.home || b.pier) === p; }).sort(function(a, z){ return a.name.localeCompare(z.name); }), lp = 0, np = 0;
         l.forEach(function(b){ var v = left(Y.of2(b.id, M)); lp += v; if(v > 0) np++; });
         return '<div class="pfg" style="flex:' + Math.max(l.length, p === 'rent' ? 3.8 : 3) + '"><div class="fh"><span class="ptag" style="background:' + PTAG[p][0] + ';color:' + PTAG[p][1] + '">' + PIER[p] + '</span><span>' + (p === 'rent' ? '' : l.length + ' boats · ' + np + ' in profit · ') + 'left <b class="' + cl(lp) + '">' + sg(lp) + '</b></span></div>'
-          + '<div class="pfC">' + l.map(function(b){ var r = Y.of2(b.id, M); return capP(r, mx, '--pc', b.name, 'rev ' + kk(r.rev), typeof window.bhOpen === 'function' ? 'bhOpen(\'' + b.id + '\')' : ''); }).join('') + '</div></div>';
+          + '<div class="pfC">' + l.map(function(b){ var r = Y.of2(b.id, M); return capP(r, mx, '--pc', b.name, 'rev ' + kk(r.rev), typeof window.bhOpen === 'function' ? 'bhOpen(\'' + b.id + '\')' : '', '', b.rent ? RENTC : ''); }).join('') + '</div></div>';
       }).join('') + '</div></div>';
     /* whole fleet by month + depreciation vs repairs */
     var fm = Y.months.map(function(m){ return [m, Y.fleet(m)]; }), mxm = 1;
