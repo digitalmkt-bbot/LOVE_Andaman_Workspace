@@ -31,7 +31,12 @@ function bhCompute(id, from, to){
   var D={ id:id, boat:b||{}, from:from, to:to, trips:[], G:{}, n:0, pax:0, rev:0, cost:0, profit:0,
           mRows:[], mCat:{}, mTot:0, mDone:0, mProc:0, units:{}, months:{}, ev:[], down:{}, downN:0, err:[],
           prjIn:{}, prjTot:0, proj:[], projOut:{n:0,total:0} };   /* §bhProj */
-  var mon=function(ds){ var k=String(ds).slice(0,7); return D.months[k]||(D.months[k]={k:k,n:0,pax:0,rev:0,cost:0,maint:0}); };
+  var mon=function(ds){ var k=String(ds).slice(0,7); return D.months[k]||(D.months[k]={k:k,n:0,pax:0,rev:0,cost:0,maint:0,dep:0}); };
+  D.dep=0;
+  /* §bhNoDep (2026-12-16) · owner (Zeus +595,437 here vs Fleet Dashboard → Profit by boat): "สูตรไม่เหมือนกัน ปรับให้ตรงกัน".
+     ต้นทุนทริปของ P&L มีบรรทัด "ค่าเสื่อมเรือ" (row id dep · เงินกันไว้ซ่อม) แล้วหน้านี้ยังหักค่าซ่อมจริงอีก = เรือโดนหักสองรอบ.
+     ตอนนี้ต้นทุนทริป / กำไร ของหน้านี้ไม่รวมบรรทัดนั้น (สูตรเดียวกับ Profit by boat: รายได้ − ต้นทุนทริปไม่รวมค่าเสื่อม − ค่าซ่อมจริง)
+     และโชว์ค่าเสื่อมที่กันไว้แยกให้เทียบกับค่าซ่อม. */
   /* 1 · ทริป */
   try{
     Object.keys((typeof TRIPS!=='undefined'&&TRIPS)||{}).filter(function(d){ return d>=from && d<=to; }).sort().forEach(function(d){
@@ -43,10 +48,12 @@ function bhCompute(id, from, to){
         D.ev.push({ d:d, kind:'swap', tag:'เรือกู้', text:'ออกไปรับลูกค้าแทน '+(fb.name||op.rescueFor||'เรืออีกลำ')+' (เปลี่ยนเรือกลางทาง)' }); }
       if(!t || t.noSail) return;
       var rn=(t.route&&t.route.name)||t.rid||'';
-      var row={ d:d, rn:rn, pax:(t.px&&t.px.tot)||0, rev:t.rev||0, cost:t.cost||0, profit:t.profit||0, rescue:!!t.rescue, fam:(t.fam&&t.fam.pax)||0 };
+      var dp=0; (t.rows||[]).forEach(function(r){ if(r && r.id==='dep') dp+=(+r.use||0); });
+      var row={ d:d, rn:rn, pax:(t.px&&t.px.tot)||0, rev:t.rev||0, cost:(t.cost||0)-dp, profit:(t.profit||0)+dp, dep:dp, rescue:!!t.rescue, fam:(t.fam&&t.fam.pax)||0 };
+      D.dep+=dp;
       D.trips.push(row); D.n++; D.pax+=row.pax; D.rev+=row.rev; D.cost+=row.cost; D.profit+=row.profit;
-      var M=mon(d); M.n++; M.pax+=row.pax; M.rev+=row.rev; M.cost+=row.cost;
-      (t.rows||[]).forEach(function(r){ var u=+r.use||0; if(!u) return; var g=r.g||'อื่น ๆ';
+      var M=mon(d); M.n++; M.pax+=row.pax; M.rev+=row.rev; M.cost+=row.cost; M.dep+=dp;
+      (t.rows||[]).forEach(function(r){ var u=+r.use||0; if(!u || r.id==='dep') return; var g=r.g||'อื่น ๆ';
         var o=D.G[g]||(D.G[g]={g:g,tot:0,L:{}}); o.tot+=u; var l=String(r.l||'').trim()||'—'; o.L[l]=(o.L[l]||0)+u; });
       D.ev.push({ d:d, kind:'sail', tag:row.rescue?'เรือกู้':'ออกเรือ', text:rn+' · '+row.pax+' คน'+(row.fam?(' (FAM '+row.fam+')'):''), amt:row.profit, pl:true });
     });
@@ -194,9 +201,9 @@ function bhRender(){
   h+='<div class="bh-kp">'
     +'<div class="bh-k"><small>ออกเรือ</small><b>'+D.n+' เที่ยว</b><span>'+bhN(D.pax)+' คน'+(D.n?(' · เฉลี่ย '+(D.pax/D.n).toFixed(1)+'/เที่ยว'):'')+'</span></div>'
     +'<div class="bh-k"><small>รายได้ (ไม่รวม VAT)</small><b>'+bhB(D.rev)+'</b><span>'+(D.pax?(bhB(D.rev/D.pax)+' / คน'):'—')+'</span></div>'
-    +'<div class="bh-k"><small>ต้นทุนทริป</small><b>'+bhB(D.cost)+'</b><span>'+(D.rev?(Math.round(D.cost/D.rev*100)+'% ของรายได้'):'—')+'</span></div>'
+    +'<div class="bh-k"><small>ต้นทุนทริป · ไม่รวมค่าเสื่อม</small><b>'+bhB(D.cost)+'</b><span>'+(D.rev?(Math.round(D.cost/D.rev*100)+'% ของรายได้'):'—')+'</span></div>'
     +'<div class="bh-k"><small>ค่าซ่อมบำรุง</small><b class="'+(D.mTot?'r':'mut')+'">'+bhB(D.mTot)+'</b><span>'+nM+' รายการ'+(D.prjTot?(' · ในนี้เป็น Project '+bhB(D.prjTot)):'')+(D.mProc?(' · ยังไม่ปิด '+bhB(D.mProc)):'')+'</span></div>'
-    +'<div class="bh-k"><small>กำไรหลังหักซ่อม</small><b class="'+(D.net<0?'r':'g')+'">'+bhSg(D.net)+'</b><span>'+(D.rev?(Math.round(D.net/D.rev*100)+'% ของรายได้'):'—')+'</span></div>'
+    +'<div class="bh-k"><small>กำไรหลังหักซ่อม</small><b class="'+(D.net<0?'r':'g')+'">'+bhSg(D.net)+'</b><span>'+(D.rev?(Math.round(D.net/D.rev*100)+'% ของรายได้'):'—')+(D.dep?(' · ค่าเสื่อมกันไว้ '+bhB(D.dep)+' − ซ่อม = <i class="'+((D.dep-D.mTot)<0?'r':'g')+'" style="font-style:normal;font-weight:700">'+bhSg(D.dep-D.mTot)+'</i>'):'')+'</span></div>'
     +((b.ownership==='charter')
         ? '<div class="bh-k"><small>วันที่ใช้ไม่ได้</small><b class="mut">—</b><span>เรือเช่า · นับเฉพาะช่วงที่เช่าไม่ได้</span></div></div>'
         : ('<div class="bh-k"><small>วันที่ใช้ไม่ได้</small><b'+(D.downN?'':' class="mut"')+'>'+D.downN+' วัน</b><span>'+(dn||'พร้อมใช้ตลอดช่วง')+'</span></div></div>'));
@@ -215,7 +222,7 @@ function bhRender(){
     +(MK.length?MK.map(function(k){ var M=D.months[k], p=M.rev-M.cost-M.maint;
         return '<tr><td>'+BH_MO[+k.slice(5,7)-1]+' '+k.slice(2,4)+'</td><td>'+M.n+'</td><td>'+bhN(M.pax)+'</td><td>'+bhN(M.rev)+'</td><td>'+bhN(M.cost)+'</td><td'+(M.maint?' class="r"':' class="mut"')+'>'+bhN(M.maint)+'</td><td class="'+(p<0?'r':'g')+'">'+bhSg(p)+'</td></tr>'; }).join(''):'<tr><td colspan="7" class="mut">ไม่มีข้อมูลในช่วงนี้</td></tr>')
     +'</tbody><tfoot><tr><td>รวม</td><td>'+D.n+'</td><td>'+bhN(D.pax)+'</td><td>'+bhN(D.rev)+'</td><td>'+bhN(D.cost)+'</td><td>'+bhN(D.mTot)+'</td><td class="'+(D.net<0?'r':'g')+'">'+bhSg(D.net)+'</td></tr></tfoot></table>'
-    +'<div class="bh-note">ทริปมาจาก P&amp;L รายทริป (วันที่ยังไม่ปิดยอด = ตัวเลขประมาณ) · ค่าซ่อมมาจากใบงาน Maintenance + memo ที่ระบุเรือ ลงตามวันปิดงาน/วันเริ่ม · ต้นทุนทริปมี "ค่าเสื่อมเรือ" แต่ไม่มีค่าซ่อม จึงไม่นับซ้ำ</div></div></div>';
+    +'<div class="bh-note">ทริปมาจาก P&amp;L รายทริป (วันที่ยังไม่ปิดยอด = ตัวเลขประมาณ) · ค่าซ่อมมาจากใบงาน Maintenance + memo ที่ระบุเรือ ลงตามวันปิดงาน/วันเริ่ม · ต้นทุนทริปและกำไรในหน้านี้ไม่รวม "ค่าเสื่อมเรือ" ของ P&amp;L (เงินกันไว้ซ่อม'+(D.dep?(' '+bhB(D.dep)):'')+') เพราะหักค่าซ่อมจริงแล้ว จึงไม่หักซ้ำ · สูตรเดียวกับ Fleet Dashboard → Profit by boat</div></div></div>';
   /* ค่าซ่อมแยกส่วน */
   var CK=['hull','engine','gearbox','propeller','other','memo'];
   h+='<div class="bh-sec"><h3>ค่าซ่อมบำรุง '+bhB(D.mTot)+' · แยกตามส่วนของเรือ</h3><div class="bh-stk">'
@@ -255,7 +262,7 @@ function bhRender(){
         return '<div class="bh-ev'+(x.mj?' lk':'')+'"'+(x.mj?(' onclick="bhGoMj(\''+e(x.mj)+'\')" title="เปิดใบงาน"'):'')+'><span class="d">'+bhD(x.d)+'</span><span><span class="bh-pl '+cls(x)+'">'+e(x.tag)+'</span></span><span class="t" title="'+e(x.text)+'">'+(x.prj?('<span class="bh-pl p4" style="margin-right:6px">'+e(x.prj)+'</span>'):'')+e(x.text)+'</span><span class="c">'+amt+'</span></div>'; }).join('')
       :'<div class="mut" style="padding:14px 0">ไม่มีรายการในช่วงนี้</div>')
     +(EV.length>LIM?('<div class="bh-note">แสดง '+LIM+' จาก '+EV.length+' รายการ · เลือกช่วงเวลาสั้นลงหรือ Export เพื่อดูทั้งหมด</div>'):'')
-    +'<div class="bh-note">ตัวเลขท้ายแถว: ออกเรือ = กำไร/ขาดทุนของเที่ยว · ซ่อม = ค่าใช้จ่ายของใบงาน'+(D.err.length?(' · <span class="r">คำนวณบางส่วนไม่ได้: '+e(D.err.slice(0,4).join(', '))+'</span>'):'')+'</div></div>';
+    +'<div class="bh-note">ตัวเลขท้ายแถว: ออกเรือ = กำไร/ขาดทุนของเที่ยว (ไม่หักค่าเสื่อมเรือ) · ซ่อม = ค่าใช้จ่ายของใบงาน'+(D.err.length?(' · <span class="r">คำนวณบางส่วนไม่ได้: '+e(D.err.slice(0,4).join(', '))+'</span>'):'')+'</div></div>';
   h+='</div></div>';
   var sc=ov.scrollTop; ov.innerHTML=h; ov.scrollTop=sc;
 }
@@ -265,10 +272,10 @@ function bhExport(){
   try{
     var wb=XLSX.utils.book_new(), b=D.boat, add=function(n,a){ XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(a), n); };
     var R=function(n){ return Math.round(n||0); };
-    add('สรุป',[['เรือ',b.name||D.id],['ช่วง',D.from+' ถึง '+D.to],[],['ออกเรือ (เที่ยว)',D.n],['ผู้โดยสาร',D.pax],['รายได้ (ไม่รวม VAT)',R(D.rev)],['ต้นทุนทริป',R(D.cost)],['ค่าซ่อมบำรุง',R(D.mTot)],['กำไรหลังหักซ่อม',R(D.net)],['วันที่ใช้ไม่ได้',D.downN],[],['ค่าซ่อมแยกส่วน','บาท','รายการ']]
+    add('สรุป',[['เรือ',b.name||D.id],['ช่วง',D.from+' ถึง '+D.to],[],['ออกเรือ (เที่ยว)',D.n],['ผู้โดยสาร',D.pax],['รายได้ (ไม่รวม VAT)',R(D.rev)],['ต้นทุนทริป (ไม่รวมค่าเสื่อม)',R(D.cost)],['ค่าซ่อมบำรุง',R(D.mTot)],['กำไรหลังหักซ่อม',R(D.net)],['ค่าเสื่อมเรือที่กันไว้ใน P&L (ไม่นับเป็นต้นทุน)',R(D.dep)],['วันที่ใช้ไม่ได้',D.downN],[],['ค่าซ่อมแยกส่วน','บาท','รายการ']]
       .concat(['hull','engine','gearbox','propeller','other','memo'].map(function(k){ var o=D.mCat[k]||{tot:0,n:0}; return [bhCatName(k),R(o.tot),o.n]; }))
       .concat([[],['หมวดต้นทุนทริป','บาท']]).concat(Object.keys(D.G).map(function(k){ return [k,R(D.G[k].tot)]; })));
-    add('รายเดือน',[['เดือน','เที่ยว','คน','รายได้','ต้นทุนทริป','ซ่อม','กำไร']].concat(Object.keys(D.months).sort().map(function(k){ var M=D.months[k]; return [k,M.n,M.pax,R(M.rev),R(M.cost),R(M.maint),R(M.rev-M.cost-M.maint)]; })));
+    add('รายเดือน',[['เดือน','เที่ยว','คน','รายได้','ต้นทุนทริป (ไม่รวมค่าเสื่อม)','ซ่อม','กำไร','ค่าเสื่อมที่กันไว้']].concat(Object.keys(D.months).sort().map(function(k){ var M=D.months[k]; return [k,M.n,M.pax,R(M.rev),R(M.cost),R(M.maint),R(M.rev-M.cost-M.maint),R(M.dep)]; })));
     add('ทริป',[['วันที่','โปรแกรม','คน','FAM','รายได้','ต้นทุน','กำไร','เรือกู้']].concat(D.trips.map(function(x){ return [x.d,x.rn,x.pax,x.fam,R(x.rev),R(x.cost),R(x.profit),x.rescue?'ใช่':'']; })));
     add('ซ่อม',[['วันที่','เลขที่','รายการ','ส่วน','ชิ้น','บาท','สถานะ','Project']].concat(D.mRows.map(function(x){ return [x.date,x.no,x.title,x.cats.map(bhCatName).join(' + '),x.units.join(', '),R(x.cost),x.done?'ปิดแล้ว':'ยังไม่ปิด',x.prj||'']; })));
     add('Project',[['Project','ชื่อ','เริ่ม','จบ','สถานะ','อะไหล่','ค่าแรง','อื่น ๆ','รวมทั้ง Project','อยู่ในช่วงที่เลือก']].concat(D.proj.map(function(x){ return [x.no,x.name,x.from,x.to,x.st,R(x.bd.parts),R(x.bd.labour),R(x.bd.memos),R(x.bd.total),R(x.inR)]; })));
