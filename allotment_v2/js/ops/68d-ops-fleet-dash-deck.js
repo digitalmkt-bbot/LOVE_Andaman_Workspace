@@ -257,7 +257,7 @@
   var HATP = '#F08DBD', HATR = 'repeating-linear-gradient(135deg,#E4572E 0 6px,#F6B9A6 6px 10px)';
   function pfRedraw(){ clearTimeout(pfT); pfT = setTimeout(function(){ if(tab === 'pb') redraw(); }, 200); }
   /* Cache only today's report. A historical date may end mid-month, so it cannot use today's totals. */
-  var PFK = 'flPf:v3', PF_FULL = 12 * 3600000;
+  var PFK = 'flPf:v4', PF_FULL = 7 * 86400000;
   function pfStore(){ try{ return JSON.parse(localStorage.getItem(PFK) || 'null'); }catch(_){ return null; } }
   function pfKeep(c){ try{ localStorage.setItem(PFK, JSON.stringify(c)); }catch(_){ } }
   function pfLoad(ds, ids){
