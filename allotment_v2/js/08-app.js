@@ -72601,9 +72601,11 @@ function pjPrint(){
    +'.tb .hint{font-size:11px;color:#94A3B8}'
    +'.sheet{background:#fff;margin:0 auto;padding:18px 20px;border:1px solid #CBD5E1;border-radius:12px;'
      +'max-width:1880px;box-shadow:0 2px 12px rgba(15,23,42,.07)}'
-   +'@media screen{body{padding:18px 16px 60px}}'
+   +'@media screen{body{padding:18px 16px 60px}body:has(#pj-preview.fitted){padding-bottom:12px}'
+     +'#pj-preview.fitted{width:calc(var(--pj-width) * var(--pj-scale,1));height:var(--pj-height,auto);'
+       +'margin:0 auto;overflow:hidden;overflow:clip;overflow-clip-margin:8px}'
+     +'#pj-preview.fitted>.sheet{width:var(--pj-width);margin:0;transform:scale(var(--pj-scale,1));transform-origin:top left}}'
    +'.tb button.fit{background:#fff;color:#475569}.tb button.fit.on{background:#E0F2FE;border-color:#7DD3FC;color:#0369A1}'
-   +'@media print{.sheet{zoom:1 !important}}'   /* §pjZoom · กระดาษขนาดจริงเสมอ */
    +'@media print{body{background:#fff;padding:0}.tb{display:none}'
      +'.sheet{max-width:none;border:0;border-radius:0;box-shadow:none;padding:0;margin:0}}'
    /* §pjTop · หัวใบ · โครงเดียวกับหน้า Booking แต่พื้นขาว */
@@ -73541,35 +73543,36 @@ function pjPrint(){
         คัดลอกรูปทั้งใบลงคลิปบอร์ด (วางใน LINE / อีเมลได้เลย) · ถ่ายที่ 3 เท่าของขนาดจริง ตัวหนังสือเล็กยังคม
         เบราว์เซอร์ที่คัดลอกรูปไม่ได้ = บันทึกเป็นไฟล์ PNG แทน · ปุ่มบันทึก PNG ของใบนี้ใช้ 3 เท่าด้วย */
      +'<button class="img" id="bcopy" onclick="copyImg()">&#128203; Copy Image</button>'
-     /* §pjZoom (2026-10-14) · owner "ขอใบงาน ให้ FIT กับหน้าจอ ตอนนี้มันใหญ่เกิน"
-        ใบนี้สูงกว่าจอเสมอเมื่อเรือ ≥8 ลำ (หัวตารางลูกเรือ + 7 แถวคน) · ย่อทั้งใบบนจอให้เห็นครบ
-        ใช้ zoom ไม่ใช่ transform · เนื้อหาจัดวางใหม่ตามความกว้างที่ได้ จึงไม่เหลือขอบขาวข้าง ๆ
-        เฉพาะบนจอ · กระดาษและรูป PNG ยังเป็นขนาดจริง (ปุ่มรูปตั้ง zoom กลับ 1 ก่อนถ่าย) */
-     +'<button class="fit on" id="bfit" onclick="fitToggle()">&#8982; พอดีจอ</button>'
+     +'<button class="fit on" id="bfit" aria-pressed="true" onclick="fitToggle()">&#8982; พอดีจอ</button>'
      +'<button class="nkb" id="bnick" onclick="nickToggle()">\u0e0a\u0e37\u0e48\u0e2d\u0e40\u0e25\u0e48\u0e19</button>'   /* §pjNick */
-     +'<span class="hint">ปุ่มพวกนี้อยู่บนหน้าจอเท่านั้น · ไม่ติดไปกับกระดาษและไม่ติดในรูป · พอดีจอ = ย่อให้เห็นทั้งใบ ไม่มีผลกับรูปและกระดาษ</span>'
+     +'<span class="hint">ปุ่มพวกนี้ไม่ติดในรูปหรือกระดาษ · พอดีจอ = ย่อใบงานบนหน้าจอ ถ้าจอเตี้ยให้เลื่อนอ่าน</span>'
    +'</div>'
-   + sheet
+   +'<div id="pj-preview">'+sheet+'</div>'
    +'<script>'+scr+'<\/script>'
    +'<script>'+"(function(){var MIN="+(fs*0.62).toFixed(2)+";"
-     /* §pjOneLine3 (2026-10-14) · owner "พอขยายแบบนี้ชื่อคนในตาราง ต้องขยายตามนะ"
-        รอบก่อนคิดขนาดชื่อที่ zoom 1 เสมอ · พอเปิดพอดีจอ/ขยายหน้าต่าง ช่องกว้างขึ้นแต่ชื่อยังเล็กเท่าเดิม
-        ตอนนี้วัดกับช่อง "ตามที่เห็นจริงตอนนั้น" · ทุกครั้งที่ใบถูกย่อ/ขยาย (fit) จะคิดใหม่ทันที
-        ใหญ่สุด = ขนาดปกติของใบ · เล็กสุด 62% · ถ่ายรูป/พิมพ์ คิดใหม่ที่ขนาดจริงก่อน */
-     +"function size(){var el=document.getElementById('sheet');if(!el)return;"
-     +"var L=el.querySelectorAll('.pn1'),W=[],A=[];for(var i=0;i<L.length;i++){L[i].style.fontSize='';L[i].classList.remove('wr');L[i].classList.add('ms');}"
-     /* zoom ย่อทั้งชื่อและช่องเท่ากัน · อัตราส่วนจึงถูกที่ทุก zoom */
+     +"var el=document.getElementById('sheet'),preview=document.getElementById('pj-preview');"
+     +"var button=document.getElementById('bfit'),image=document.getElementById('bimg'),copy=document.getElementById('bcopy');"
+     +"var FIT=true;try{FIT=localStorage.getItem('la_pjfit')!=='0';}catch(_){}"
+     +"function size(){var L=el.querySelectorAll('.pn1'),W=[],A=[];for(var i=0;i<L.length;i++){L[i].style.fontSize='';L[i].classList.remove('wr');L[i].classList.add('ms');}"
      +"for(var j=0;j<L.length;j++){W.push(L[j].getBoundingClientRect().width);A.push(L[j].parentNode.getBoundingClientRect().width);}"
      +"var fs=L.length?parseFloat(getComputedStyle(L[0]).fontSize):0;"
      +"for(var k=0;k<L.length;k++){L[k].classList.remove('ms');if(!(W[k]>0)||!(A[k]>0)||!fs)continue;"
        +"var f=Math.min(fs,Math.max(MIN,fs*A[k]/W[k]*0.97));if(f<fs-0.05)L[k].style.fontSize=f.toFixed(2)+'px';}"
      /* ย่อสุดแล้วยังล้น (ชื่อยาวผิดปกติ) · ยอมตกบรรทัดที่ช่องว่างดีกว่าถูกตัดเป็น ... */
      +"for(var q=0;q<L.length;q++){if(L[q].scrollWidth>L[q].clientWidth+1)L[q].classList.add('wr');}}"
-     /* ห่อ fit เดิม · ปุ่มพอดีจอ / ย่อขยายหน้าต่าง / ถ่ายรูปเสร็จ ล้วนเรียก fit · ขนาดชื่อจึงตามทุกครั้ง
-        fit สองรอบ เพราะชื่อเล็ก/ใหญ่ขึ้นทำให้แถวสูงต่างไปนิดหน่อย */
-     +"var F=window.fit;window.fit=function(){if(typeof F==='function')F();size();if(typeof F==='function'){F();size();}};"
-     +"var S=window.shot;if(typeof S==='function')window.shot=function(){var el=document.getElementById('sheet');if(el)el.style.zoom='';size();return S.apply(this,arguments);};"
-     +"window.addEventListener('beforeprint',function(){var el=document.getElementById('sheet');if(el)el.style.zoom='';size();});"
+     /* Layout the columns once at a readable width, then scale the finished sheet.
+        On short windows, allow vertical scrolling rather than crushing the text. */
+     +"function clearFit(){preview.classList.remove('fitted');preview.removeAttribute('style');}"
+     +"window.fit=function(){clearFit();button.classList.toggle('on',FIT);button.setAttribute('aria-pressed',String(FIT));"
+       +"var availableWidth=preview.clientWidth,availableHeight=window.innerHeight-preview.getBoundingClientRect().top-window.scrollY-14;"
+       +"if(!FIT||image.disabled||copy.disabled||availableWidth<=0){size();return;}"
+       +"var width=Math.max(1120,el.offsetWidth);preview.style.setProperty('--pj-width',width+'px');preview.classList.add('fitted');"
+       +"size();var height=el.offsetHeight;"
+       +"var scale=Math.min(1,availableWidth/width,Math.max(0.65,availableHeight/height));"
+       +"preview.style.setProperty('--pj-scale',scale);preview.style.setProperty('--pj-height',height*scale+'px');};"
+     +"window.fitToggle=function(){FIT=!FIT;try{localStorage.setItem('la_pjfit',FIT?'1':'0');}catch(_){}window.fit();};"
+     +"var resizeTimer;window.addEventListener('resize',function(){clearTimeout(resizeTimer);resizeTimer=setTimeout(window.fit,120);});"
+     +"window.addEventListener('beforeprint',function(){clearFit();size();});"
      +"window.addEventListener('afterprint',function(){window.fit();});"
      /* ฟอนต์ Sarabun มาทีหลังได้ · คิดซ้ำเมื่อฟอนต์โหลดเสร็จ */
      +"try{if(document.fonts){if(document.fonts.ready)document.fonts.ready.then(function(){window.fit();});if(document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',function(){setTimeout(window.fit,30);});}}catch(_){}"
@@ -73577,7 +73580,7 @@ function pjPrint(){
      +"var NK=false;try{NK=localStorage.getItem('la_pjnick')==='1';}catch(_){}"
      +"function nk(){var el=document.getElementById('sheet'),b=document.getElementById('bnick');if(el)el.classList.toggle('nick',NK);if(b)b.className='nkb'+(NK?' on':'');}"
      +"window.nickToggle=function(){NK=!NK;try{localStorage.setItem('la_pjnick',NK?'1':'0');}catch(_){}nk();window.fit();};nk();"
-     +"window.fit();window.addEventListener('load',function(){setTimeout(window.fit,300);setTimeout(window.fit,1500);});})();"
+     +"window.fit();window.addEventListener('load',window.fit);})();"
    +'<\/script></body></html>';
 
   var w=window.open('','_blank','width=1220,height=880');
@@ -73594,23 +73597,9 @@ function pjShotScript(fn){
    +"function bz(t,d){var b=document.getElementById('bimg');b.textContent=t;b.disabled=!!d;}"
    /* §pjCopyImg · หน้าที่มีปุ่ม #bcopy (ใบงานเรือ) ถ่าย 3 เท่า · หน้าอื่นที่ใช้สคริปต์นี้ร่วมยัง 2 เท่าเหมือนเดิม */
    +"var SCL=document.getElementById('bcopy')?3:2;"
-   /* §pjZoom · ย่อใบให้พอดีจอ · ทำงานเฉพาะหน้าที่มีปุ่ม #bfit (ใบงานเรือ) · หน้าอื่นที่ใช้สคริปต์นี้ร่วมไม่ถูกแตะ
-      FIT จำไว้ใน localStorage (หน้าต่างนี้อยู่ origin เดียวกับแอป) · ค่าเริ่มต้นเปิด */
-   +"var FIT=true;try{FIT=localStorage.getItem('la_pjfit')!=='0';}catch(_){}"
-   +"function fit(){var el=document.getElementById('sheet'),b=document.getElementById('bfit');if(!el||!b)return;b.className='fit'+(FIT?' on':'');"
-     +"if(!FIT){el.style.zoom='';document.body.style.paddingBottom='';return;}"
-     +"var k=1;for(var i=0;i<6;i++){el.style.zoom=String(k);"
-       +"var r=el.getBoundingClientRect(),h=r.height;"   /* ความกว้าง zoom จัดให้เองตามหน้าต่าง · คุมแค่ความสูง */
-       +"var avail=window.innerHeight-r.top-14;"
-       +"var nk=Math.min(1,k*avail/h);if(Math.abs(nk-k)<0.005)break;k=nk;}"
-     /* ย่อแล้วเนื้อหาจัดวางใหม่ ความสูงไม่ได้ลดเป็นสัดส่วนตรง ๆ · รอบสุดท้ายต้องยืนยันว่าอยู่ในจอจริง */
-     +"for(var j=0;j<4;j++){el.style.zoom=String(k);var r2=el.getBoundingClientRect();"
-       +"if(r2.height<=window.innerHeight-r2.top-14)break;k=k*(window.innerHeight-r2.top-14)/r2.height*0.995;}"
-     +"el.style.zoom=(k<0.985)?k.toFixed(3):'';document.body.style.paddingBottom=(k<0.985)?'12px':'';}"
-   +"function fitToggle(){FIT=!FIT;try{localStorage.setItem('la_pjfit',FIT?'1':'0');}catch(_){}fit();}"
-   +"var _ft;window.addEventListener('resize',function(){clearTimeout(_ft);_ft=setTimeout(fit,120);});"
-   +"window.addEventListener('load',function(){fit();setTimeout(fit,400);});"
-   +"setTimeout(fit,50);"
+   +"function fit(){}"
+   +"function captureSheet(){var el=document.getElementById('sheet');el.style.zoom='';"
+     +"if(document.getElementById('bfit'))fit();return el;}"
    +"function save(c){var fin=function(u,rv){var a=document.createElement('a');a.href=u;a.download=FN+'.png';"
      +"document.body.appendChild(a);a.click();a.remove();"
      +"if(rv)setTimeout(function(){try{URL.revokeObjectURL(u);}catch(_){}},5000);"
@@ -73635,8 +73624,9 @@ function pjShotScript(fn){
      +"im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);"
    +"}catch(_){bad();}}"
    +"function shot(){bz('\u0e01\u0e33\u0e25\u0e31\u0e07\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e23\u0e39\u0e1b...',1);"
-     +"var el=document.getElementById('sheet');el.style.zoom='';"   /* §pjZoom · ถ่ายที่ขนาดจริงเสมอ */
+     +"var el=captureSheet();"
      +"var bad=function(){svgShot(save,function(){bz('\u{1F4F7} \u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e40\u0e1b\u0e47\u0e19\u0e23\u0e39\u0e1b PNG',0);"
+       +"fit();"
        +"alert('\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e23\u0e39\u0e1b\u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08 \u00b7 \u0e43\u0e0a\u0e49\u0e1b\u0e38\u0e48\u0e21 \u0e1e\u0e34\u0e21\u0e1e\u0e4c \u0e41\u0e25\u0e49\u0e27\u0e40\u0e25\u0e37\u0e2d\u0e01 Save as PDF \u0e41\u0e17\u0e19\u0e44\u0e14\u0e49');});};"
      +"var run=function(){try{html2canvas(el,{scale:SCL,backgroundColor:'#ffffff',logging:false})"
        +".then(function(c){save(c);}).catch(bad);}catch(_){bad();}};"
@@ -73648,7 +73638,7 @@ function pjShotScript(fn){
       ทำรูปไม่ได้ด้วย html2canvas = ใช้ svgShot ตัวเดียวกับปุ่มบันทึก · คัดลอกไม่ได้ = ดาวน์โหลดไฟล์แทน */
    +"var CL='\u{1F4CB} Copy Image';"
    +"function cz(t,d){var b=document.getElementById('bcopy');if(b){b.textContent=t;b.disabled=!!d;}}"
-   +"function canv(){return new Promise(function(ok,bad){var el=document.getElementById('sheet');el.style.zoom='';"
+   +"function canv(){return new Promise(function(ok,bad){var el=captureSheet();"
      +"var alt=function(){svgShot(ok,function(){bad(new Error('img'));});};"
      +"var run=function(){try{html2canvas(el,{scale:SCL,backgroundColor:'#ffffff',logging:false}).then(ok).catch(alt);}catch(_){alt();}};"
      +"if(window.html2canvas) return run();"

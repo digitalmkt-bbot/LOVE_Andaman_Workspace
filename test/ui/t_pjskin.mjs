@@ -77,6 +77,34 @@ if (T.secA && T.secB && T.crewTbl >= 1 && P.secA && P.secB && (R.err ? /no boats
   ok(`5 เนื้อใบครบ (Section A/B · ตาราง ${T.crewTbl}) · ranong ${R.err ? 'ไม่มีเรือ/ทริปในชุดนี้ (ข้าม)' : 'หัว "' + R.name + '"'}`);
 else fail('5 ' + JSON.stringify({ T: { a: T.secA, b: T.secB, t: T.crewTbl }, P: { a: P.secA, b: P.secB }, R }));
 
+// A short Visit Panwa popup must scroll rather than squeezing the crew columns into a strip.
+try {
+  const [popup] = await Promise.all([
+    page.waitForEvent('popup', { timeout: 5000 }),
+    page.evaluate(date => {
+      _poDate = date; _poPier = 'panwa'; _pjF = 'all';
+      localStorage.removeItem('la_pjfit');
+      pjPrint();
+    }, D)
+  ]);
+  await popup.setViewportSize({ width: 1440, height: 190 });
+  await popup.waitForFunction(() => typeof window.fitToggle === 'function');
+  const fitted = await popup.evaluate(() => {
+    window.fit();
+    const sheet = document.getElementById('sheet').getBoundingClientRect();
+    return { width: sheet.width, bottom: sheet.bottom, viewportHeight: innerHeight };
+  });
+  if (fitted.width >= 720 && fitted.bottom > fitted.viewportHeight)
+    ok('6 พันวา · หน้าต่างเตี้ยยังอ่านคอลัมน์ได้ และเลื่อนลงได้');
+  else fail('6 ' + JSON.stringify(fitted));
+
+  await popup.locator('#bfit').click();
+  const normalWidth = (await popup.locator('#sheet').boundingBox()).width;
+  if (normalWidth > fitted.width) ok('7 ปิดพอดีจอแล้วกลับสู่ขนาดจริง');
+  else fail('7 ขนาดใบไม่เปลี่ยนเมื่อปิดพอดีจอ');
+  await popup.close();
+} catch (e) { fail('6/7 ' + e.message); }
+
 const e1 = errors.filter(e => !/favicon|fonts\.|cdnjs|net::ERR/.test(e));
 if (e1.length) fail('errors: ' + e1.slice(0, 3).join(' | '));
 await close();
