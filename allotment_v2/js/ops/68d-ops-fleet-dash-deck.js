@@ -280,8 +280,15 @@
      counts the rent the contract makes us pay that month (per calendar day × days of the month under contract, up to the
      day shown), in place of the per-trip share Trip P&L puts on each trip, so days the boat did not sail still cost.
      Boats hired by the day are not here: their rent is already exact on each trip. */
+  /* read here, not through the shared read(): if it fails the page goes on without rented boats instead of waiting for ever */
+  var PR = { at: 0, data: null, busy: false };
   function pfRents(ds){
-    var R = read('/v1/costing/boat-rents'); if(!R) return null;
+    if(!PR.busy && (!PR.data || Date.now() - PR.at > 600000)){
+      PR.busy = true;
+      O.get('/v1/costing/boat-rents', {}).then(function(d){ PR.data = d || { rents: [] }; }, function(e){ PR.data = PR.data || { rents: [], failed: (e && e.message) || 'read failed' }; })
+        .then(function(){ PR.busy = false; PR.at = Date.now(); pfRedraw(); });
+    }
+    var R = PR.data; if(!R) return null;
     var by = {};
     (R.rents || []).forEach(function(r){
       if(!r || r.rented === false || r.mode !== 'lump' || !(n(r.amount) > 0) || !r.from || r.from > ds) return;
