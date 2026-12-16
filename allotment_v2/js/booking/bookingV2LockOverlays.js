@@ -142,24 +142,36 @@ function bookingV2LockOverlays(){
           </div>`;
     manageModal = `
     <div onclick="bookingV2LockManageClose()" style="position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9998;display:flex;align-items:center;justify-content:center;padding:20px">
-      <div onclick="event.stopPropagation()" style="background:#fff;border-radius:14px;width:440px;max-width:94vw;max-height:88vh;overflow:auto;box-shadow:0 16px 50px rgba(0,0,0,.3)">
-        <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:10px">
+      <style>/* §lkFit · ป๊อปอัป Seat lock กว้าง แบ่ง 3 คอลัมน์ ให้เห็นครบในจอเดียว · แต่ละคอลัมน์เลื่อนเองถ้ายาวเกิน */
+      .lkfit{background:#fff;border-radius:14px;width:min(1180px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 50px rgba(0,0,0,.3)}
+      .lkfit-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(290px,1fr) minmax(340px,1.2fr) minmax(250px,.8fr)}
+      .lkfit-col{min-height:0;overflow:auto;padding:14px 18px;overscroll-behavior:contain}
+      .lkfit-col + .lkfit-col{border-left:1px solid var(--border-2)}
+      .lkfit-col.c3{background:#FAFBFC}
+      .lkfit-kids > div:first-child{margin-top:8px !important}
+      .lkfit-ttl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+      @media (max-width:980px){.lkfit{max-height:94vh}.lkfit-body{display:block;overflow:auto}.lkfit-col{overflow:visible}.lkfit-col + .lkfit-col{border-left:0;border-top:1px solid var(--border-2)}}
+    </style>
+      <div onclick="event.stopPropagation()" class="lkfit">
+        <div style="padding:12px 18px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:10px;flex-shrink:0">
           <div style="flex:1">
             <div style="font-size:9px;font-weight:700;letter-spacing:.06em;color:#C0392B;text-transform:uppercase">Seat lock</div>
             <div style="font-size:16px;font-weight:700;color:var(--ink);margin-top:2px">${esc(bookingV2LockHolderName(mL))}</div>
             <div style="font-size:11px;color:var(--ink-soft);margin-top:2px">${esc(rN(mL.routeId))} · ${esc(whenTxt)}${_mBulk?' · Bulk':''}</div>
             ${cut?`<div style="font-size:11px;color:#0F6E56;margin-top:3px">🕒 ${esc(cut)}</div>`:''}
           </div>
-          <button onclick="bookingV2LockManageClose()" style="border:none;background:transparent;font-size:20px;color:var(--ink-soft);cursor:pointer;line-height:1">&times;</button>
-        </div>
-        <div style="padding:14px 18px">
-          <div style="display:flex;gap:14px;font-family:Manrope,sans-serif;font-variant-numeric:tabular-nums">
+          <div style="display:flex;gap:18px;align-items:flex-end;font-family:Manrope,sans-serif;font-variant-numeric:tabular-nums;margin-right:14px;align-self:center">
             <div><div style="font-size:9px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em">${_mBulk?'กันไว้/รอบ':'Held'}</div><div style="font-size:20px;font-weight:700;color:#C0392B">${held}</div></div>
             <div><div style="font-size:9px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em">${_mBulk?'ดึงไปสะสม':'Used'}</div><div style="font-size:20px;font-weight:700;color:var(--ink)">${usedTot}</div></div>
             <div><div style="font-size:9px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em">Total</div><div style="font-size:20px;font-weight:700;color:var(--ink)">${mL.qty}${_mBulk?'<span style="font-size:10px;color:var(--ink-soft);font-weight:600">/รอบ</span>':''}</div></div>
-            <div style="margin-left:auto;text-align:right"><div style="font-size:9px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em">แบ่งย่อย / ยังไม่จัด</div><div style="font-size:14px;font-weight:700;color:var(--ink);margin-top:4px">${alloc} / <span style="color:${unalloc>0?'#A05A1A':'var(--ink-soft)'}">${unalloc}</span></div></div>
+            <div style="text-align:right;padding-left:16px;border-left:1px solid var(--border-2)"><div style="font-size:9px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em">แบ่งย่อย / ยังไม่จัด</div><div style="font-size:20px;font-weight:700;color:var(--ink)">${alloc} / <span style="color:${unalloc>0?'#A05A1A':'var(--ink-soft)'}">${unalloc}</span></div></div>
           </div>
-          ${ownVc?`<div style="margin-top:10px"><div style="font-size:10px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em">ดึงจากส่วนที่ยังไม่ได้แบ่ง</div>${ownVc}</div>`:''}
+          <button onclick="bookingV2LockManageClose()" style="border:none;background:transparent;font-size:20px;color:var(--ink-soft);cursor:pointer;line-height:1">&times;</button>
+        </div>
+        <div class="lkfit-body">
+         <div class="lkfit-col c1">
+          <div class="lkfit-ttl" style="color:var(--ink)">สรุปล็อก</div>
+          ${ownVc?`<div style="margin-top:8px"><div style="font-size:10px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em">ดึงจากส่วนที่ยังไม่ได้แบ่ง</div>${ownVc}</div>`:''}
           ${_overSold>0?`
           <div style="margin-top:12px;background:#FDECEA;border:1px solid #F5C9C4;border-radius:10px;padding:10px 12px">
             <div style="font-size:11.5px;font-weight:700;color:#A32D2D">จ่ายที่นั่งเกินไป ${_overSold} ที่</div>
@@ -178,16 +190,19 @@ function bookingV2LockOverlays(){
             </div>
             <button onclick="bookingV2LockFixTree('${mL.id}')" style="margin-top:8px;font-size:11.5px;font-weight:700;color:#fff;background:#B45309;border:none;border-radius:7px;padding:7px 13px;cursor:pointer;font-family:inherit">แก้ตัวเลขให้ตรงกับใบจอง</button>
           </div>`:`
-          <div style="margin-top:12px;font-size:10.5px;color:#0F6E56">✓ ตัวเลขตรงกับใบจองที่อ้างถึงจริง ${_aud.live} ที่</div>`}
+          <div style="margin-top:8px;font-size:10.5px;color:#0F6E56">✓ ตัวเลขตรงกับใบจองที่อ้างถึงจริง ${_aud.live} ที่</div>`}
           ${_covHtml}
-          <div style="margin-top:14px;display:flex;align-items:baseline;gap:8px">
-            <span style="font-size:10px;font-weight:700;color:#534AB7;text-transform:uppercase;letter-spacing:.05em">กรุ๊ปย่อย (${kids.length})</span>
+         </div>
+         <div class="lkfit-col c2">
+          <div style="display:flex;align-items:baseline;gap:8px">
+            <span class="lkfit-ttl" style="color:#534AB7">กรุ๊ปย่อย (${kids.length})</span>
             <span style="margin-left:auto;font-size:10.5px;color:var(--ink-soft)">${kFree.length?`<b style="color:#0F6E56">ว่าง ${kFree.length}</b>`:''}${kUsed.length?` · <b style="color:#3730A3">ใช้แล้ว ${kUsed.length}</b>`:''}${kRel.length?` · ปล่อยแล้ว ${kRel.length}`:''}</span>
           </div>
-          ${kidRows}
-          ${bookingV2LockHistoryHtml(mL, esc)}
+          <div class="lkfit-kids">${kidRows}</div>
+         </div>
+         <div class="lkfit-col c3">${bookingV2LockHistoryHtml(mL, esc)}</div>
         </div>
-        <div style="display:flex;gap:8px;padding:12px 18px;background:#fafafa;border-top:1px solid var(--border);flex-wrap:wrap">
+        <div style="display:flex;gap:8px;padding:10px 18px;background:#fafafa;border-top:1px solid var(--border);flex-wrap:wrap;flex-shrink:0">
           ${(mL.status==='active')?`<button onclick="bookingV2LockManageClose();bookingV2LockAddOpen('${mL.id}')" style="font-size:12px;font-weight:700;color:#fff;background:#0F6E56;border:none;border-radius:8px;padding:8px 14px;cursor:pointer;font-family:inherit">+ เพิ่มที่นั่ง</button>`:''}
           ${(mL.status==='active'&&_unallocDraw>0)?`<button onclick="bookingV2SubOpen('${mL.id}')" style="font-size:12px;font-weight:700;color:#fff;background:#534AB7;border:none;border-radius:8px;padding:8px 14px;cursor:pointer;font-family:inherit">+ กรุ๊ปย่อย</button>`:''}
           ${(mL.status==='active')?`<button onclick="bookingV2LockReleaseConfirm('${mL.id}')" style="font-size:12px;font-weight:700;color:#A32D2D;background:#FDECEA;border:1px solid #F5C9C4;border-radius:8px;padding:8px 14px;cursor:pointer;font-family:inherit">ปล่อย${kids.length?' (ยังไม่จัด)':''}</button>`:''}
