@@ -105,7 +105,7 @@
         ['fl-projects', 'Projects', cur.projects ? (n(cur.projects.active) + ' active') : '', cur.projects ? (n(cur.projects.late) ? ['Late ' + n(cur.projects.late), 'r'] : ['OK', '']) : null, PINK],
         ['fl-inventory', 'Stock & memos', D && D.memos ? (n(D.memos.pending) + ' memos ' + K(D.memos.pending_amount)) : '', D && D.memos ? (n(D.memos.pending) ? ['Pending ' + n(D.memos.pending), 'a'] : ['OK', '']) : null, PINK] ]],
       ['COST', '', [
-        ['fl-fuel', 'Fuel', F ? (K(F.cost) + ' · ฿' + int(F.cost_per_pax) + ' per pax') : '', F ? ((F.anomalies || []).length ? ['Unusual ' + F.anomalies.length, 'a'] : ['OK', '']) : null, NAVY],
+        fuSide(F),
         ['fl-cost', 'Maintenance cost', D && D.cost_trend ? (K(D.cost_trend.total) + ' in 6 months') : '', D && D.cost_trend ? ['OK', ''] : null, NAVY] ]]
     ];
     var all = 0, clear = 0, attn = 0;
@@ -116,7 +116,7 @@
     rows.forEach(function(g){
       h += '<div class="lib ' + g[1] + '">' + g[0] + '<i>' + g[2].length + (g[2].length > 1 ? ' pages' : ' page') + '</i></div>';
       g[2].forEach(function(r){
-        var here = r[0] === 'ov' || r[0] === 'mj' || r[0] === 'pb';
+        var here = r[0] === 'ov' || r[0] === 'mj' || r[0] === 'pb' || r[0] === 'fu';
         h += '<button type="button" class="li' + (r[0] === tab ? ' on' : '') + (r[0] === 'pb' ? ' pfo' : '') + '" onclick="flDeckGo(\'' + r[0] + '\')" title="' + (here ? '' : 'Opens the ' + esc(r[1]) + ' page') + '"><u style="background:' + r[4] + '"></u><div><b>' + r[1] + (here ? '' : ' <span class="go">›</span>') + '</b><small>' + (r[2] || '&nbsp;') + '</small></div>'
           + (r[3] ? '<em class="' + r[3][1] + '">' + r[3][0] + '</em>' : '') + '</button>';
       });
@@ -451,6 +451,157 @@
   window.flPfRetry = function(){ PF = {}; if(tab === 'pb') redraw(); };
   window.flPfView = function(v){ pfV = v === 'dep' ? 'dep' : 'left'; if(tab === 'pb') window.flRenderDashboard(); };
   window.flPfMonth = function(m){ pfM = m || ''; if(tab === 'pb') window.flRenderDashboard(); };
+  /* §flFuel (2026-12-16) · owner "ออกแบบ สำหรับ Fuel ต่อเลย ตอนนี้กดแล้วเด้งไปหน้า Fuel แต่ควรทำเป็นตัวสรุปเหมือนดีไซน์ของหน้านี้":
+     the Fuel topic is drawn here like Profit by boat. Every figure is the server's fuel report (GET /v1/fleet/reports/fuel?month=),
+     the same one the Fuel page reads; one read per month shown (the month in view + the months of the trend for the chart). */
+  var fuM = '', fuLg = false, fuPg = ''; /* fuPg: one programme picked on the Each boat card ('' = all, the overview) */ /* the programme colour list under the Each boat title stays folded until asked for */
+  /* §flFuelPlan: the set fuel comes from the Trip P&L (GET /v1/reports/trip-pl/fuel?month=: per company boat and programme, plan_cost =
+     the fuel line's estimate, pl_cost = what it used); it is laid onto the fuel report's boats and programmes. A programme the Trip P&L
+     has no sailed trip for (a move between piers, no route) gets trips 0 so it draws no piece. Until it arrives the report stands alone. */
+  var fuMx = {};
+  function fuRep(m){
+    var r = read('/v1/fleet/reports/fuel', { month: m }), p = read('/v1/reports/trip-pl/fuel', { month: m });
+    if(!r || !p) return r;
+    var c = fuMx[m]; if(c && c.r === r && c.p === p) return c.v;
+    var v = {}; Object.keys(r).forEach(function(k){ v[k] = r[k]; });
+    var bs = (r.boats || []).map(function(b){ var o = {}; Object.keys(b).forEach(function(k){ o[k] = b[k]; }); o.routes = (b.routes || []).map(function(x){ var y = {}; Object.keys(x).forEach(function(k){ y[k] = x[k]; }); y.trips = 0; return y; }); return o; });
+    (p.boats || []).forEach(function(pb){
+      var b = bs.filter(function(o){ return o.boat_id === pb.boat_id; })[0];
+      if(!b){ b = { boat_id: pb.boat_id, name: pb.name, cost: 0, fuel: 0, pax: 0, days: 0, routes: [] }; bs.push(b); }
+      (pb.routes || []).forEach(function(pr){
+        var x = b.routes.filter(function(o){ return o.route_id === pr.route_id; })[0];
+        if(!x){ x = { route_id: pr.route_id, name: pr.name, days: 0, fuel: 0, cost: 0, pax: 0 }; b.routes.push(x); }
+        x.trips = n(pr.trips); x.plan_cost = n(pr.plan_cost); x.pl_cost = n(pr.pl_cost);
+      });
+    });
+    v.boats = bs; v.plan_cost = n(p.plan_cost); v.pl_cost = n(p.pl_cost);
+    fuMx[m] = { r: r, p: p, v: v };
+    return v;
+  }
+  /* set vs used for a whole report: the server's month totals, else the sum of its boats' programmes; null when it has no set fuel */
+  function fuPlan(r){
+    if(!r) return null;
+    if(r.plan_cost != null) return { plan: n(r.plan_cost), used: n(r.pl_cost != null ? r.pl_cost : r.cost) };
+    var plan = 0, used = 0, any = false;
+    (r.boats || []).forEach(function(b){ (b.routes || []).forEach(function(x){ if(x.plan_cost != null){ any = true; plan += n(x.plan_cost); used += n(x.pl_cost != null ? x.pl_cost : x.cost); } }); });
+    return any ? { plan: plan, used: used } : null;
+  }
+  function fuCap(v, mx, cssv, top, em, emCls, lab, sub, col, click, cls, tip){
+    var f = mx ? v / mx : 0;
+    return '<div class="pfc ' + (cls || '') + '"' + (click ? ' onclick="' + click + '" role="button"' : '') + ' title="' + esc(tip || '') + '"><b>' + top + '</b><div class="pfs">'
+      + (f > 0 ? '<u style="height:max(7px,calc(var(' + cssv + ') * ' + (Math.round(f * 10000) / 10000) + '));background:' + col + '"></u>' : '<u class="idle" style="height:34px"></u>') + '</div>'
+      + '<em class="' + (emCls || '') + '">' + (em || '&nbsp;') + '</em><div class="pff"><i style="background:' + col + '"></i><span>' + esc(lab) + '</span><small>' + sub + '</small></div></div>';
+  }
+  function fuel(ds, X){
+    var cur = ds.slice(0, 7), F0 = X.F;
+    if(!F0) return '<div class="card">' + wait() + '</div>';
+    F0 = fuRep(cur) || F0;   /* with the Trip P&L's set fuel laid on, once it has answered */
+    var months = ((F0.trend && F0.trend[0] && F0.trend[0].months) || []).map(function(x){ return x.month; }).filter(function(m){ return m <= cur; });
+    if(months.indexOf(cur) < 0) months.push(cur);
+    if(fuM && months.indexOf(fuM) < 0) fuM = '';
+    var M = fuM || cur, F = M === cur ? F0 : fuRep(M), h = '', lastD = +ds.slice(8, 10);
+    h += '<div class="pfh"><h2>Fuel<small>' + mName(M) + ' ' + M.slice(0, 4) + (M === cur ? ' · 1–' + lastD : '') + (F ? ' · ' + (F.boats || []).length + ' boats · ' + int(F.trip_days) + ' boat-days · ' + int(F.pax) + ' pax' : '') + '</small></h2><div class="pft">'
+      + months.map(function(m){ return '<button type="button" class="' + (m === M ? 'on' : '') + '" onclick="flFuMonth(\'' + m + '\')">' + mName(m) + '</button>'; }).join('')
+      + '<button type="button" class="fugo" onclick="flDeckGo(\'fl-fuel\')">Fuel page ›</button></div></div>';
+    if(!F) return h + '<div class="card">' + wait() + '</div>';
+    var P = F.previous || {}, cpp = n(F.cost_per_pax), ch = P.cost_per_pax ? (cpp - n(P.cost_per_pax)) / n(P.cost_per_pax) * 100 : null;
+    var fam = (F.families || []).filter(function(f){ return n(f.fuel) > 0; }), frev = 0, fcost = 0; fam.forEach(function(f){ frev += n(f.revenue); fcost += n(f.cost); });
+    var lpp = n(F.pax) ? n(F.fuel) / n(F.pax) : 0, an = F.anomalies || [];
+    h += '<div class="card pfk fuk">'
+      + '<div class="hero"><b><small>฿</small>' + kk(F.cost) + '</b><span>FUEL COST</span></div>'
+      + '<div><b>' + kk(F.fuel) + '<small> L</small></b><span>LITRES</span></div>'
+      + '<div><b><small>฿</small>' + int(cpp) + '</b><span>PER PAX' + (ch !== null ? ' · <i class="' + (ch <= 0 ? 'pos' : 'neg') + '">' + (ch > 0 ? '+' : '−') + Math.abs(Math.round(ch)) + '% vs ' + mName(P.month || M) + '</i>' : '') + '</span></div>'
+      + '<div><b>' + (Math.round(lpp * 10) / 10).toFixed(1) + '<small> L</small></b><span>LITRES PER PAX</span></div>'
+      + '<div><b' + (frev ? '>' + Math.round(fcost / frev * 100) + '<small>%</small>' : ' class="zer">—') + '</b><span>OF TRIP REVENUE</span></div>'
+      + (function(){ var q = fuPlan(F); if(!q) return '<div><b class="zer">—</b><span>SAVED VS SET FUEL</span></div>'; var v = q.plan - q.used, d = q.plan ? (q.used - q.plan) / q.plan * 100 : 0; return '<div class="fusv"><b class="' + (v >= 0 ? 'pos' : 'neg') + '"><small>฿</small>' + (v >= 0 ? '+' : '−') + kk(Math.abs(v)) + '</b><span>' + (v >= 0 ? 'SAVED' : 'OVER') + ' VS SET FUEL · ' + (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(Math.round(d)) + '%</span></div>'; })()
+      + (F.budget != null ? '<div><b class="' + (F.over_budget ? 'neg' : 'pos') + '"><small>฿</small>' + kk(F.budget) + '</b><span>BUDGET · ' + (F.over_budget ? 'OVER' : 'WITHIN') + '</span></div>' : '<div><b class="zer">—</b><span>BUDGET NOT SET</span></div>')
+      + '<div><b class="' + (an.length ? 'pk' : 'pos') + '">' + an.length + '</b><span>UNUSUAL DAYS</span></div></div>';
+    /* §flFuelPlan · owner "มันควรเป็นเรือแบบเดิม … แบ่งกราฟเป็นเหมือนรายได้ ค่าใช้จ่าย แต่เป็นโปรแกรมแทน … ก้อนใหญ่คือน้ำมันที่กำหนด
+       และสีข้างในคือน้ำมัน Avg ที่ใช้": one capsule a boat (under its pier, as before), cut into one piece per programme it ran.
+       A piece's size = the fuel set for that programme (Trip P&L's estimate) per trip; the colour inside = the fuel used (Trip P&L's
+       figure) per trip, so a piece not filled to the top used less than set; a red hatch on top = used more than set.
+       routes[].plan_cost (set) / pl_cost (used) / trips come from GET /v1/reports/trip-pl/fuel (fuRep); until it has answered the card says so. */
+    var boats = F.boats || [], odd = function(b){ return n(b.l_per_hour) > 300 || (b.run_hours && n(b.l_per_hour) < 30); };
+    var rc = function(id){ var rt = null; try{ rt = typeof getRoute === 'function' ? getRoute(id) : null; }catch(_){ } return rt || {}; };
+    var progs = {}; boats.forEach(function(b){ (b.routes || []).forEach(function(r){ if(n(r.trips != null ? r.trips : r.days)) progs[r.route_id] = r.name || rc(r.route_id).name || r.route_id; }); });
+    if(fuPg && !progs[fuPg]) fuPg = '';
+    var hasPlan = boats.some(function(b){ return (b.routes || []).some(function(r){ return r.plan_cost != null; }); });
+    var B2 = boats.map(function(b){
+      var o = { id: b.boat_id, name: b.name, all: 0, trips: 0, plan: 0, used: 0, rs: [] }, c = {};
+      /* the boats and their places stay the same whatever programme is picked: pier and order come from all its trips */
+      (b.routes || []).forEach(function(r){
+        var t = n(r.trips != null ? r.trips : r.days), used = n(r.pl_cost != null ? r.pl_cost : r.cost), plan = n(r.plan_cost); if(!t) return;
+        var p = rc(r.route_id).pier; if(p && PIER[p]) c[p] = (c[p] || 0) + t; o.all += t;
+        if(fuPg && r.route_id !== fuPg) return;
+        o.trips += t; o.plan += plan; o.used += used; o.rs.push({ id: r.route_id, name: r.name || rc(r.route_id).name || r.route_id, t: t, plan: plan, used: used, col: rc(r.route_id).color || CYC });
+      });
+      var best = '', nn = 0; Object.keys(c).forEach(function(p){ if(c[p] > nn){ nn = c[p]; best = p; } }); o.at = best || 'tublamu';
+      o.rs.sort(function(a, z){ return z.plan - a.plan; });
+      return o;
+    }).filter(function(o){ return o.all; }), mx = 1, legend = {};
+    B2.forEach(function(o){ if(!o.trips) return; mx = Math.max(mx, o.plan / o.trips, o.used / o.trips); o.rs.forEach(function(r){ legend[r.id] = r; }); });
+    var piers = ['tublamu', 'panwa', 'ranong'].filter(function(p){ return B2.some(function(o){ return o.at === p; }); });
+    var OVR = 'repeating-linear-gradient(135deg,#7A1F12 0 4px,#fff 4px 6px)', sav = function(v){ v = Math.round(v); return (v > 0 ? '+' : v < 0 ? '−' : '') + kk(Math.abs(v)); }, pct = function(d){ d = Math.round(d); return (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d) + '%'; };
+    var piece = function(r, T){
+      var hp = r.plan / T / mx, f = r.plan ? Math.min(1, r.used / r.plan) : 1, over = r.plan && r.used > r.plan ? (r.used - r.plan) / T / mx : 0, q = function(v){ return Math.round(v * 10000) / 10000; };
+      return (over > 0 ? '<u class="fuO" style="height:max(9px,calc(var(--pc) * ' + q(over) + '));background:' + OVR + '"></u>' : '')
+        + '<u class="fuP" title="' + esc(r.name + '\n' + r.t + ' trips · set ' + K(r.plan / r.t) + ' · used ' + K(r.used / r.t) + ' per trip (' + (r.plan ? Math.round(r.used / r.plan * 100) : '–') + '%)') + '" style="height:max(9px,calc(var(--pc) * ' + q(hp) + '));background:' + r.col + '2E;box-shadow:inset 0 0 0 1.5px ' + r.col + '66"><i style="height:' + Math.round(f * 100) + '%;background:' + r.col + '"></i></u>';
+    };
+    h += '<div class="card pfe">' + ct('Each boat · fuel saved vs set · ' + (fuPg ? '<i class="fupn">' + esc(progs[fuPg]) + '</i> · ' : '') + mName(M), '<span class="pfl"><i style="background:#C9D8EE"></i>Pale = set (Trip P&amp;L estimate)<i style="background:' + CYC + '"></i>Solid = used<i style="background:' + OVR + '"></i>Over set</span>' + (hasPlan ? '<select class="fusel' + (fuPg ? ' on' : '') + '" onchange="flFuProg(this.value)" title="See one programme"><option value="">All programmes</option>' + Object.keys(progs).sort(function(a, z){ return (+a.slice(1) || 0) - (+z.slice(1) || 0); }).map(function(k){ return '<option value="' + esc(k) + '"' + (k === fuPg ? ' selected' : '') + '>' + esc(progs[k]) + '</option>'; }).join('') + '</select>' : '') + (hasPlan && !fuPg ? '<button type="button" class="fulgb' + (fuLg ? ' on' : '') + '" onclick="flFuLegend()">Programme colours ' + (fuLg ? '▴' : '▾') + '</button>' : ''))
+      + (hasPlan && fuLg && !fuPg ? '<div class="fulg">' + Object.keys(legend).sort(function(a, z){ return (+a.slice(1) || 0) - (+z.slice(1) || 0); }).map(function(k){ var r = legend[k]; return '<span><i style="background:' + r.col + '"></i>' + esc(r.name) + '</span>'; }).join('') + '</div>' : '')
+      + (!hasPlan ? empty('Reading the set fuel from the Trip P&L…') : '<div class="pfp">' + piers.map(function(p){
+        var l = B2.filter(function(o){ return o.at === p; }).sort(function(a, z){ return z.all - a.all || a.name.localeCompare(z.name); }), pl = 0, us = 0; l.forEach(function(o){ pl += o.plan; us += o.used; });
+        var d = pl ? (us - pl) / pl * 100 : 0;
+        return '<div class="pfg" style="flex:' + Math.max(l.length, 3) + '"><div class="fh"><span class="ptag" style="background:' + PTAG[p][0] + ';color:' + PTAG[p][1] + '">' + PIER[p] + '</span>' + (fuPg && !pl ? '<span>no trips on this programme</span></div>' : '<span>' + (fuPg ? l.filter(function(o){ return o.trips; }).length + ' of ' + l.length : l.length) + ' boats · ' + (pl - us >= 0 ? 'saved' : 'over') + ' <b class="' + (d > 0 ? 'neg' : 'pos') + '">' + K(Math.abs(pl - us)) + '</b> · ' + pct(d) + ' vs set</span></div>')
+          + '<div class="pfC">' + l.map(function(o){
+            if(!o.trips) return '<div class="pfc dim" title="' + esc(o.name + ' did not run this programme in ' + mName(M)) + '"><b class="zer">—</b><div class="pfs"><u class="idle" style="height:34px"></u></div><em class="zer">not run</em><div class="pff"><i style="background:#C9D2DF"></i><span>' + esc(String(o.name).replace(/([a-z])(\d+)$/i, '$1 $2')) + '</span><small>0 trips</small></div></div>';
+            var d = o.plan ? (o.used - o.plan) / o.plan * 100 : 0, cls = d > 0 ? 'neg' : 'pos';
+            var tip = o.name + ' · ' + o.trips + ' trips\nSet ' + K(o.plan) + ' · used ' + K(o.used) + ' · ' + (o.plan >= o.used ? 'saved ' : 'over by ') + K(Math.abs(o.plan - o.used)) + '\nPer trip: set ' + K(o.plan / o.trips) + ' · used ' + K(o.used / o.trips) + '\n\n' + o.rs.map(function(r){ return r.name + ': ' + r.t + ' trips · set ' + K(r.plan / r.t) + ' · used ' + K(r.used / r.t); }).join('\n');
+            return '<div class="pfc" onclick="flDeckGo(\'fl-fuel\')" role="button" title="' + esc(tip) + '"><b class="' + cls + '">' + sav(o.plan - o.used) + '</b><div class="pfs fuS">' + o.rs.map(function(r){ return piece(r, o.trips); }).join('') + '</div>'
+              + '<em class="' + cls + '">' + pct(d) + '<small> vs set</small></em><div class="pff"><i style="background:' + (d > 0 ? RED2 : CYC) + '"></i><span>' + esc(String(o.name).replace(/([a-z])(\d+)$/i, '$1 $2')) + '</span><small>' + o.trips + (o.trips === 1 ? ' trip' : ' trips') + '</small></div></div>';
+          }).join('') + '</div></div>';
+      }).join('') + '</div>') + '</div>';
+    /* the fleet month by month (one report a month) */
+    var mm = months.map(function(m){ return [m, m === cur ? F0 : fuRep(m)]; }), mxm = 1;
+    mm.forEach(function(x){ if(!x[1]) return; var q = fuPlan(x[1]); mxm = Math.max(mxm, q ? Math.max(q.plan, q.used) : n(x[1].cost)); });
+    h += '<div class="card pfm">' + ct('Fleet by month', '<b class="pos">+saved</b> / <b class="neg">−over</b> set · used under')
+      + '<div class="pfC">' + mm.map(function(x){ var r = x[1];
+        if(!r) return fuCap(0, 1, '--pm', '…', '', '', mName(x[0]), 'loading', '#C9D2DF', '', '', '');
+        var q = fuPlan(r);
+        if(q){ var v = q.plan - q.used, on = x[0] === M, k = function(a){ return Math.round(a / mxm * 10000) / 10000; };
+          return '<div class="pfc' + (on ? '' : ' dim') + '" onclick="flFuMonth(\'' + x[0] + '\')" role="button" title="' + esc(mName(x[0]) + ': set ' + K(q.plan) + ' · used ' + K(q.used) + ' · ' + (v >= 0 ? 'saved ' : 'over by ') + K(Math.abs(v))) + '"><b class="' + (v >= 0 ? 'pos' : 'neg') + '">' + (v >= 0 ? '+' : '−') + kk(Math.abs(v)) + '</b><div class="pfs fuS">'
+            + (v < 0 ? '<u class="fuO" style="height:max(9px,calc(var(--pm) * ' + k(-v) + '));background:repeating-linear-gradient(135deg,#7A1F12 0 4px,#fff 4px 6px)"></u>' : '')
+            + '<u class="fuP" style="height:max(9px,calc(var(--pm) * ' + k(q.plan) + '));background:#2B4C9B2E;box-shadow:inset 0 0 0 1.5px #2B4C9B66"><i style="height:' + Math.round(Math.min(1, q.plan ? q.used / q.plan : 1) * 100) + '%;background:' + (on ? NAVY : CYC) + '"></i></u></div>'
+            + '<em>' + kk(q.used) + '</em><div class="pff"><i style="background:' + (on ? NAVY : CYC) + '"></i><span>' + mName(x[0]) + '</span><small>' + int(r.trip_days) + ' days</small></div></div>'; }
+        return fuCap(n(r.cost), mxm, '--pm', kk(r.cost), '฿' + int(r.cost_per_pax) + '/pax', '', mName(x[0]), int(r.trip_days) + ' days', x[0] === M ? NAVY : CYC, 'flFuMonth(\'' + x[0] + '\')', x[0] !== M ? 'dim' : '', K(r.cost) + ' · ' + int(r.fuel) + ' L · ' + int(r.pax) + ' pax');
+      }).join('') + '</div></div>';
+    /* by programme */
+    var mxp = 0; fam.forEach(function(f){ mxp = Math.max(mxp, n(f.baht_per_pax)); });
+    h += '<div class="card pfy fup">' + ct('Fuel by programme', 'share of the programme\'s trip revenue')
+      + '<div class="pfx"><table class="t pfz">' + th([['Programme'], ['Pax', 'right'], ['L / pax', 'right'], ['฿ / pax', 'right'], ['% rev', 'left']]) + '<tbody>'
+      + fam.sort(function(a, z){ return n(z.cost) - n(a.cost); }).map(function(f){ return '<tr><td>' + ag(n(f.baht_per_pax) >= mxp && fam.length > 1 ? '#F08DBD' : CYC, f.name, K(f.cost)) + '</td><td>' + int(f.pax) + '</td><td>' + (Math.round(n(f.l_per_pax) * 10) / 10).toFixed(1) + '</td><td>฿' + int(f.baht_per_pax) + '</td><td class="fub">' + bar(n(f.pct_of_revenue) * 4, CYC, 38) + ' <b>' + n(f.pct_of_revenue) + '%</b></td></tr>'; }).join('')
+      + '</tbody></table></div></div>';
+    /* unusual days + engine hours to check */
+    var chk = boats.filter(odd);
+    h += '<div class="card pfy fua">' + ct('Unusual days', an.length ? 'litres over the boat\'s usual day' : '')
+      + '<div class="pfx"><table class="t pfz">' + th([['Boat'], ['Day', 'right'], ['Litres', 'right'], ['Usual', 'right'], ['', 'right']]) + '<tbody>'
+      + (an.length ? an.map(function(a){ return '<tr><td>' + ag('#F08DBD', a.name) + '</td><td>' + +a.date.slice(8, 10) + ' ' + mName(a.date.slice(0, 7)) + '</td><td>' + int(a.fuel) + '</td><td>' + int(a.average) + '</td><td class="neg">+' + n(a.pct) + '%</td></tr>'; }).join('') : '<tr><td colspan="5" class="zer" style="text-align:center">No unusual day</td></tr>')
+      + '</tbody></table></div>'
+      + '<div class="pfn">' + (chk.length ? '<b class="neg">Check engine hours:</b> ' + chk.map(function(b){ return esc(b.name) + ' ' + Math.round(n(b.l_per_hour)) + ' L/h'; }).join(', ') + ' · ' : '') + 'Logged ' + n(F.logged_pct) + '% of boat-days' + (F.price_missing ? ' · <b class="neg">fuel price missing</b>' : '') + '</div></div>';
+    return h;
+  }
+  function fuSide(F){ return ['fu', 'Fuel', F ? (K(F.cost) + ' · ฿' + int(F.cost_per_pax) + ' per pax') : '', F ? ((F.anomalies || []).length ? ['Unusual ' + F.anomalies.length, 'a'] : ['OK', '']) : null, NAVY]; }
+  window.flFuProg = function(v){ fuPg = v || ''; if(tab === 'fu') window.flRenderDashboard(); };
+  window.flFuLegend = function(){ fuLg = !fuLg; if(tab === 'fu') window.flRenderDashboard(); };
+  window.flFuMonth = function(m){ fuM = m || ''; if(tab === 'fu') window.flRenderDashboard(); };
+  function fuCss(){
+    return '.dk.fdk .det.pfw.fuw{grid-template-columns:minmax(0,3.2fr) minmax(0,3.6fr) minmax(0,3.2fr);grid-template-areas:"h h h" "k k k" "e e e" "m p a"}.dk.fdk .fuw>.fup{grid-area:p}.dk.fdk .fuw>.fua{grid-area:a}'
+      + '.dk.fdk.pff .det.pfw.fuw{grid-template-rows:auto auto minmax(0,1.25fr) minmax(0,1fr)}.dk.fdk.pff .fuw>.fup,.dk.fdk.pff .fuw>.fua{margin-bottom:0}'
+      + '.dk.fdk .fuw .pfc>b{color:' + NAVY + '}.dk.fdk .fuw .pfc>em{color:#4A5368}.dk.fdk .fuw .pfc>em.fuh{color:#C2408A}.dk.fdk .fuk>div.hero{background:#EEF3FB}.dk.fdk .fuk span i{font-style:normal;font-weight:800}'
+      + '.dk.fdk .fuk>div:nth-child(2),.dk.fdk .fuk>div:nth-child(3){border-top-color:' + CYC + '}.dk.fdk .fuk>div:nth-child(8):has(b.pk){border-top-color:#F08DBD}.dk.fdk .fuk b.pk{color:#C2408A}'
+      + '.dk.fdk .fuw .fub{text-align:left;white-space:nowrap}.dk.fdk .fuw .fub .bar{display:inline-block;vertical-align:middle}.dk.fdk .fuw .pfz td.neg{background:#FDE8F2;color:#C2408A}'
+      + '.dk.fdk .fuw .fulgb{font:inherit;font-size:11.5px;font-weight:700;margin-left:12px;padding:3px 11px;border-radius:13px;border:1px solid #D5DCE7;background:#fff;color:#4A5368;cursor:pointer;letter-spacing:0;text-transform:none}.dk.fdk .fuw .fusel{font:inherit;font-size:11.5px;font-weight:700;margin-left:12px;padding:3px 8px;border-radius:13px;border:1px solid #D5DCE7;background:#fff;color:' + NAVY + ';cursor:pointer;letter-spacing:0;text-transform:none;max-width:220px}.dk.fdk .fuw .fusel.on{background:#EAF8FC;border-color:' + CY + '}.dk.fdk .fuw .fupn{color:#0E7C9A;font-style:normal}.dk.fdk .fuw .fulgb.on{background:' + NAVY + ';color:#fff;border-color:' + NAVY + '}.dk.fdk .fuw .fuS{gap:4px}.dk.fdk .fuw .fuS u.fuO{border-radius:15px 15px 0 0;margin-bottom:-4px;box-shadow:inset 0 0 0 1.5px #7A1F12}.dk.fdk .fuw .fuS u.fuO+u.fuP{border-top-left-radius:0;border-top-right-radius:0}.dk.fdk .fuk>div.fusv{background:#F1FAF5}.dk.fdk .fuk>div.fusv:has(b.neg){background:#FDF1EE}.dk.fdk .fuw .fuS u.fuP{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}.dk.fdk .fuw .fuS u.fuP i{display:block;width:100%;border-radius:0 0 15px 15px}.dk.fdk .fuw .pfe em small{font-weight:600;color:#7A8499}.dk.fdk .fuw .pfm .pfc>em{font-size:11px;white-space:nowrap;color:' + NAVY + ';font-weight:700}.dk.fdk .fuw .pfm .pfc>b.pos{color:' + GRN2 + '}.dk.fdk .fuw .pfm .pfc>b.neg{color:' + RED2 + '}.dk.fdk .fuw .pfm .pfc>em.pos,.dk.fdk .fuw .pfe .pfc>em.pos{color:' + GRN2 + '}.dk.fdk .fuw .pfm .pfc>em.neg,.dk.fdk .fuw .pfe .pfc>em.neg{color:' + RED2 + '}.dk.fdk .fuw .fulg{display:flex;flex-wrap:wrap;gap:3px 14px;padding:7px 20px 0;font-size:11px;font-weight:600;color:#4A5368;flex:none}.dk.fdk .fuw .fulg span{white-space:nowrap;display:inline-flex;align-items:center;gap:5px}.dk.fdk .fuw .fulg i{width:10px;height:10px;border-radius:3px;display:inline-block}.dk.fdk .fuw .pfc>b.pos{color:' + GRN2 + '}.dk.fdk .fuw .pfc>b.neg{color:' + RED2 + '}.dk.fdk .fuw .pfe .pfp{gap:12px;padding-left:14px;padding-right:14px}.dk.fdk .fuw .pfe .pfg+.pfg{padding-left:12px}.dk.fdk .fuw .pfe .pfC{gap:3px;padding:0}.dk.fdk .fuw .pfe .pff span{font-size:10px;overflow-wrap:normal;word-break:normal;letter-spacing:-.02em}.dk.fdk .fuw .pfe .pfg .fh{flex-wrap:wrap;white-space:normal;row-gap:4px;min-height:48px;align-content:flex-start}.dk.fdk .fuw .pfe .pfc>b{font-size:16px}.dk.fdk .fuw .pfe .pfc>em{font-size:11px}.dk.fdk .fuw .pfe .pff small{white-space:normal;line-height:1.3}.dk.fdk .fuw .fup .pfz td,.dk.fdk .fuw .fup .pfz th{padding-left:7px;padding-right:7px}.dk.fdk .pft .fugo{border-style:dashed;color:' + NAVY + '}';
+  }
   function pfCss(){
     var G = GRN2, R = RED2;
     return '.dk.fdk .lib.m{background:' + G + ';color:#fff}.dk.fdk .li.on.pfo{border-color:' + G + ';box-shadow:0 0 0 1px ' + G + ',0 6px 16px -8px rgba(10,138,85,.45);background:#F1FAF5}'
@@ -510,7 +661,7 @@
       + '.dk.fdk .ovg .xA{gap:6px}.dk.fdk .ovg .cC{gap:6px}.dk.fdk .ovg .xA span{overflow:hidden;overflow-wrap:anywhere}.dk.fdk .ovg .fin{gap:16px}.dk.fdk .ovg .fg+.fg{padding-left:16px}'
       + '.dk.fdk.nb .t.c4 th:nth-child(3),.dk.fdk.nb .t.c4 td:nth-child(3){display:none}.dk.fdk.nb .ovg .xA span{font-size:10.5px}.dk.fdk.nb .ovg .xA small{font-size:10px}'
       + '@media (max-width:1100px){.dk.fdk .det.ovg{display:block}.dk.fdk .ovg .card,.dk.fdk .ovg .rc{margin-bottom:12px}}'
-      + '.dk.fdk .det.old{min-width:0}@media print{#view-fl-dashboard .fdk .list{display:none}}' + pfCss();
+      + '.dk.fdk .det.old{min-width:0}@media print{#view-fl-dashboard .fdk .list{display:none}}' + pfCss() + fuCss();
   }
   function frame(ds, X, inner, cls){
     var s = side(X);
@@ -562,7 +713,7 @@
     if(!fit.on){ fit.on = true; window.addEventListener('resize', function(){ var b = document.getElementById('fl-dash-body'); if(b && b.querySelector('.fdk')){ if(typeof window.rcSyncSticky === 'function') window.rcSyncSticky(b); fitNow(b); setTimeout(function(){ fitNow(b); }, 120); } }); } }
 
   window.flDeckGo = function(k){
-    if(k === 'ov' || k === 'mj' || k === 'pb'){ tab = k; window.flRenderDashboard(); return; }
+    if(k === 'ov' || k === 'mj' || k === 'pb' || k === 'fu'){ tab = k; window.flRenderDashboard(); return; }
     var p = k.split(':'), el = document.querySelector('.nav-item[data-view="' + p[0] + '"]') || document.querySelector('[data-view="' + p[0] + '"]');
     if(!el || typeof nav !== 'function') return;
     nav(el);
@@ -588,7 +739,7 @@
       return;
     }
     var y = body.querySelector('.list') ? body.querySelector('.list').scrollTop : 0;
-    body.innerHTML = tab === 'pb' ? frame(ds, X, profit(ds, X), 'pfw') : frame(ds, X, overview(ds, X));
+    body.innerHTML = tab === 'pb' ? frame(ds, X, profit(ds, X), 'pfw') : tab === 'fu' ? frame(ds, X, fuel(ds, X), 'pfw fuw') : frame(ds, X, overview(ds, X));
     var l = body.querySelector('.list'); if(l && y) l.scrollTop = y;
     fit(body);
   };
