@@ -64,6 +64,7 @@ function rowHtml(r) {
     var VANS = ${JSON.stringify(VANS)};
     function vanName(id){ return (VANS[id] || {}).name || id; }
     function clientId(id){ return id; } function localBooking(){ return null; } function checkinTag(){ return ''; }
+    function voucherOf(r){ return r.voucher; }
     function vjHlKey(){ return 'k'; } function vjHlColor(){ return ''; } function vjHlOf(){ return ''; }
     var _VJ_HL_ON = false, PX_C = '', PX_SPLIT = '';
     function bookingRowHtml(r, ctx){${body[1]}
@@ -87,4 +88,21 @@ test('van job sheet: an older server (no merged[]) draws the row exactly as befo
   assert.doesNotMatch(before, /LEE SANGA/);
   assert.match(before, /รับจุดเดียวกัน 2 กลุ่ม/);
   assert.equal(rowHtml({ ...ROW, merged: undefined }), before);
+});
+
+// §vjVoucher: the sheet never prints the server's raw booking id as the voucher
+test('van job sheet: voucher column shows the booking number, not booking_<uuid>', () => {
+  const body = /\n  function voucherOf\(r\)\{([\s\S]*?)\n  \}\n/.exec(SHEET);
+  assert.ok(body, 'voucherOf');
+  const ctx = { String };
+  vm.createContext(ctx);
+  vm.runInContext(`var LOC = { 'booking_412e7240-fb5e-430e-9611-7aa8570465ad': { code: 'LOV-2903311' } };
+    function localBooking(id){ return LOC[id] || null; }
+    function voucherOf(r){${body[1]}
+    }`, ctx);
+  const raw = 'booking_412e7240-fb5e-430e-9611-7aa8570465ad';
+  assert.equal(ctx.voucherOf({ voucher: raw, booking_id: raw }), 'LOV-2903311');
+  assert.equal(ctx.voucherOf({ voucher: 'booking_99999999-aaaa-bbbb-cccc-dddddddddddd', booking_id: 'booking_99999999-aaaa-bbbb-cccc-dddddddddddd' }), '#99999999');
+  assert.equal(ctx.voucherOf({ voucher: 'lg_BK-26114616-EL00', booking_id: 'lg_BK-26114616-EL00' }), 'lg_BK-26114616-EL00');
+  assert.equal(ctx.voucherOf({ voucher: 'AQ-1', booking_id: 'x' }), 'AQ-1');
 });

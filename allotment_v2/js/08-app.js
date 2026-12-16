@@ -12336,6 +12336,13 @@ function vjTplCss(){
    +'.vjt-f .k{background:#0F6E56;border:none;color:#fff}'
    +'</style>';
 }
+/* ══ §vjRouteBand (2026-12-16) · แถบโปรแกรมใช้สีประจำโปรแกรม (สีเดียวกับใน By trip / ปฏิทิน)
+   ใบงานรถกับใบงานเรือจะได้ดูต่างกัน และคนขับเห็นสีโปรแกรมที่ตัวเองวิ่งทันที · ไม่มีสี = แถบเดิม ── */
+function vjRouteBand(routeId){
+  var r=(routeId&&typeof getRoute==='function')?getRoute(routeId):null;
+  var c=r&&r.color; if(!c||!/^#[0-9a-f]{6}$/i.test(c)) return '';
+  return '--vjr:'+c+';background:'+vjTint(c,0.86)+';border-color:'+vjTint(c,0.6)+';border-left:8px solid '+c+';--vjr-ink:'+vjShade(c,-45)+';--vjr-date:'+vjShade(c,-22)+';';
+}
 function vanJobsOrderCss(scoped){ const p=scoped?'.vjo ':'';
   return '<style>'
     +(scoped?".vjo{font-family:'DM Sans',Arial,sans-serif;color:#1B2A55}":"*{box-sizing:border-box} body{font-family:'DM Sans',Arial,sans-serif;color:#1B2A55;margin:0;padding:22px}")
@@ -12345,11 +12352,11 @@ function vanJobsOrderCss(scoped){ const p=scoped?'.vjo ':'';
     +(scoped?'.vjo{':'body{')+vjTplVars(null)+'}'
     +p+'.meta{text-align:right;font-size:13px;color:#444;line-height:1.5}'+p+'.meta b{font-size:16px;color:#185FA5}'
     +p+'.bighd{background:var(--vjt-thbg,#F4F8FC);border:1px solid var(--vjt-thbd,#d8e6f3);border-radius:10px;padding:13px 20px;margin-bottom:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
-    +p+'.bh-lbl{font-size:10px;color:var(--vjt-think,#5b86a3);opacity:.75;letter-spacing:.07em;text-transform:uppercase}'
+    +p+'.bh-lbl{font-size:10px;color:var(--vjr-ink,var(--vjt-think,#5b86a3));opacity:.75;letter-spacing:.07em;text-transform:uppercase}'
     +p+'.bh-line{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:4px 0 2px}'
-    +p+'.bh-route{font-size:var(--vjt-route,24px);font-weight:800;color:var(--vjt-ink2,#15396B);line-height:1.15}'
+    +p+'.bh-route{font-size:var(--vjt-route,24px);font-weight:800;color:var(--vjr-ink,var(--vjt-ink2,#15396B));line-height:1.15}'
     +p+'.bh-sep{font-size:20px;color:#9db6cc;font-weight:400}'
-    +p+'.bh-date{font-size:var(--vjt-route,24px);font-weight:800;color:var(--vjt-think,#185FA5);line-height:1.15;white-space:nowrap}'
+    +p+'.bh-date{font-size:var(--vjt-route,24px);font-weight:800;color:var(--vjr-date,var(--vjt-think,#185FA5));line-height:1.15;white-space:nowrap}'
     +p+'table{width:100%;border-collapse:collapse;font-size:var(--vjt-td,15px)}'
     +p+'th{background:var(--vjt-thbg,#EAF3FB);color:var(--vjt-think,#185FA5);text-align:left;padding:9px 10px;border:var(--vjt-lw,1px) solid var(--vjt-thbd,#cfe0ef);font-size:var(--vjt-th,12.5px);text-transform:uppercase;letter-spacing:.03em;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
     +p+'th small{display:block;font-weight:400;color:var(--vjt-think,#5b86a3);opacity:.78;text-transform:none;font-size:.86em}'
@@ -12731,7 +12738,7 @@ function vanJobsOrderInner(date, vanId, routeId, legIgnored, grp){
       </div>
       <div class="meta" style="flex:1;color:rgba(255,255,255,.92)">${e(v.ownership==='partner'?('รถร่วม '+(v.partnerName||'')):'รถบริษัท')} · ${e(v.zoneBase||'')}<br>${e(dlabel)}<br>${metaCounts}${_RND?`<br><span style="display:inline-block;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.5);border-radius:7px;padding:2px 10px;font-size:14px;font-weight:800;color:#fff;margin-top:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact">&#8635; ${e(vjRoundLbl(_RND))}</span>`:''}</div>
     </div>
-    <div class="bighd">
+    <div class="bighd" style="${vjRouteBand(routeId)}">
       <div class="bh-lbl">Route / โปรแกรม</div>
       <div class="bh-line"><span class="bh-route">${routesStr}</span><span class="bh-sep">·</span><span class="bh-date">${e(dlabel)}</span>${_RND?`<span class="bh-sep">·</span><span class="bh-route" style="color:#5B289A">&#8635; ${e(vjRoundLbl(_RND))}${_RND.tm?(' · ออก '+e(_RND.tm)):''}</span>`:''}</div>
     </div>

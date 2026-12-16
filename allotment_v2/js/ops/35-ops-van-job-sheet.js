@@ -45,6 +45,16 @@
   /* a server booking id → the screen's booking (only for ids in buttons, highlight keys and two text lookups) */
   function localBooking(serverId){ return allBookings().find(function(b){ return b && (b.opsId === serverId || b.id === serverId); }) || null; }
   function clientId(serverId){ var b = localBooking(serverId); return b && b.id ? b.id : serverId; }
+  /* §vjVoucher (2026-12-16) · the server sends the booking's own id as `voucher` when the booking has no voucher:
+     show the number staff know (voucher ref, else booking code) instead of booking_<uuid> */
+  function voucherOf(r){
+    var raw = /^booking_[0-9a-f-]{20,}$/i, v = String(r.voucher || '');
+    if(!raw.test(v)) return v || '-';
+    var b = localBooking(r.booking_id);
+    var k = b && (b.voucherRef || b.code);
+    if(k && !raw.test(String(k))) return String(k);
+    return v ? ('#' + v.replace(/^booking_/i, '').slice(0, 8).toUpperCase()) : '-';
+  }
   function vanName(id){ var v = (typeof vehGet === 'function' ? vehGet(id) : null) || {}; return v.name || id; }
 
   /* ════ the sheets in hand ════ */
@@ -142,6 +152,7 @@
     var sx = !!r.struck, sxMv = r.struck === 'moved';
     var no = sx ? '&#10007;' : r.no;
     var cid = clientId(r.booking_id);
+    var vref = voucherOf(r);
     var ovnOut = r.ovn === 'out', ovnRet = r.ovn === 'leg';
     var isSplit = !!r.split;
     var splitWho = (r.split && r.split.who) || '';
@@ -183,7 +194,7 @@
     var splitHtml = '';
     if(isSplit){
       var sk = r.split.kind;
-      splitHtml = '<div class="ag" style="color:#5B289A">' + (sk === 'main' ? '&#128652; จุดหลัก' : ((sk === 'pickup' ? '&#128652; แยกรับ' : '&#9986; แยกส่ง') + (splitWho ? (' · ' + e(splitWho)) : ''))) + ' · เดียวกัน ' + e(r.voucher) + '</div>';
+      splitHtml = '<div class="ag" style="color:#5B289A">' + (sk === 'main' ? '&#128652; จุดหลัก' : ((sk === 'pickup' ? '&#128652; แยกรับ' : '&#9986; แยกส่ง') + (splitWho ? (' · ' + e(splitWho)) : ''))) + ' · เดียวกัน ' + e(vref) + '</div>';
     }
     var mergedHtml = (r.merged_parts > 1) ? '<div class="ag" style="color:#0C6B47">&#128652; รับจุดเดียวกัน ' + r.merged_parts + ' กลุ่ม · ขากลับแยกส่ง</div>' : '';
     /* §partOwn (2026-12-01) · the server's merged[] (operation-backend): each merged part's own name, heads, drop-off and return
@@ -221,7 +232,7 @@
     var sreq = (r.special_request && String(r.special_request).trim()) ? e(r.special_request) : '<span style="color:#bbb">-</span>';
     return '<tr' + rowBg + hlClick + '>'
       + '<td style="text-align:center;' + (sx ? 'color:#B5271F;font-weight:700' : '') + '">' + no + '</td>'
-      + '<td style="font-size:12.5px;word-break:break-all;font-variant-numeric:tabular-nums;color:#444">' + e(r.voucher) + '</td>'
+      + '<td style="font-size:12.5px;word-break:break-all;font-variant-numeric:tabular-nums;color:#444">' + e(vref) + '</td>'
       + '<td style="font-size:var(--vjt-name,15.5px);font-weight:700;color:' + (sx ? '#8f8e88' : '#1B2A55') + (sx ? ';text-decoration:line-through;text-decoration-thickness:1.5px' : '') + '">' + e(r.lead_pax || '-') + sxTag + ckTag + ovnTag + otherHtml + splitHtml + mergedHtml + '</td>'
       + paxCells
       + '<td style="text-align:center;font-variant-numeric:tabular-nums;font-weight:800;font-size:var(--vjt-time,17px);color:var(--vjt-hi,#C0271C);white-space:nowrap">' + (isRet ? '<span style="color:#aaa;font-weight:400;font-size:14px">—</span>' : (e(r.pickup_time || '') || '-')) + '</td>'
@@ -305,7 +316,7 @@
       + '<div class="meta" style="flex:1;color:rgba(255,255,255,.92)">' + e(van.ownership === 'partner' ? ('รถร่วม ' + (van.partner_name || '')) : 'รถบริษัท') + ' · ' + e(van.zone_base || '') + '<br>' + e(dlabel) + '<br>' + metaCounts
       + (rnd ? '<br><span style="display:inline-block;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.5);border-radius:7px;padding:2px 10px;font-size:14px;font-weight:800;color:#fff;margin-top:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact">&#8635; ' + e(rndLbl) + '</span>' : '') + '</div>'
       + '</div>'
-      + '<div class="bighd"><div class="bh-lbl">Route / โปรแกรม</div>'
+      + '<div class="bighd" style="' + (typeof vjRouteBand === 'function' ? vjRouteBand(routeId) : '') + '"><div class="bh-lbl">Route / โปรแกรม</div>'
       + '<div class="bh-line"><span class="bh-route">' + routesStr + '</span><span class="bh-sep">·</span><span class="bh-date">' + e(dlabel) + '</span>'
       + (rnd ? '<span class="bh-sep">·</span><span class="bh-route" style="color:#5B289A">&#8635; ' + e(rndLbl) + (rnd.tm ? (' · ออก ' + e(rnd.tm)) : '') + '</span>' : '') + '</div></div>'
       + (rnd ? '<div style="background:#F4F2FB;border:2px solid #C9BCEA;border-radius:9px;padding:9px 15px;margin:0 0 13px;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="font-size:14px;font-weight:800;color:#4A2E86">&#8635; ใบนี้คือ' + e(rndLbl) + ' ของรถคันนี้ในโปรแกรมนี้' + (rnd.tm ? (' · ออก ' + e(rnd.tm)) : '') + '</div><div style="font-size:12px;color:#5B4A8A;margin-top:3px">วันนี้รถคันนี้วิ่งโปรแกรมนี้ ' + rnd.tot + ' รอบ คนละเวลา — ' + (rnd.tot > 1 ? ('อีก ' + (rnd.tot - 1) + ' รอบอยู่คนละใบ ดูใบของรอบนั้นแยกต่างหาก') : '') + '</div></div>' : '')
