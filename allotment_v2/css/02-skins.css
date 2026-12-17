@@ -1406,3 +1406,15 @@ html:not([data-sb-pill]) .sidebar .nav-item[data-citytour="1"].active .nav-tr-wo
 :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-fixed-note{display:block;margin-top:4px;font-weight:600}
 :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-fixed-note.bktr-c-arr{color:#0369A1}
 :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-fixed-note.bktr-c-dep{color:#6D28D9}
+
+/* ══ §salesNavGrp (2026-12-17) · small sub-headings inside a menu section (Sales: Performance · Agents · Pricing & Contracts · Other)
+   A label only: not clickable, no extra click to reach a page. Hidden with its items (laApplyPerms / laSbSecItems / search / icon rail). */
+.sidebar .nav-sub-hd{ display:flex; align-items:center; gap:7px; font-size:9.5px; font-weight:600; letter-spacing:.07em; text-transform:uppercase;
+  color:#8a93a3; padding:9px 11px 3px 13px; pointer-events:none; user-select:none; }
+.sidebar .nav-sub-hd::after{ content:""; flex:1; height:1px; background:currentColor; opacity:.22; }
+html[data-sb-theme="light"] .sidebar .nav-sub-hd{ color:#8792AD; }
+html[data-sb-theme="dark"] .sidebar .nav-sub-hd{ color:rgba(195,210,236,.55); }
+.sidebar .nav-sub-hd.acc-hidden,
+.sidebar.sb-search-filtering .nav-sub-hd{ display:none !important; }
+.sidebar.sb-collapsed .nav-sub-hd{ display:none; }
+@media (max-width:820px){ .sidebar.sb-collapsed .nav-sub-hd:not(.acc-hidden){ display:flex; } }

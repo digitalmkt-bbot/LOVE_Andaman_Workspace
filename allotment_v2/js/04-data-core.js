@@ -1084,7 +1084,7 @@ var LA_T_EN={
 // ── collapsible groups (accordion) · coexists with permission auto-hide (inline display:none wins) ──
 function laSbCollapsed(){ try{ return JSON.parse(localStorage.getItem('la_sbacc_'+laSbUser())||'[]'); }catch(e){ return []; } }
 function laSbSetCollapsed(a){ try{ localStorage.setItem('la_sbacc_'+laSbUser(), JSON.stringify(a)); }catch(e){} }
-function laSbSecItems(sec){ const out=[]; let n=sec.nextElementSibling; while(n && !n.classList.contains('nav-section')){ if(n.classList.contains('nav-item')) out.push(n); n=n.nextElementSibling; } return out; }
+function laSbSecItems(sec){ const out=[]; let n=sec.nextElementSibling; while(n && !n.classList.contains('nav-section')){ if(n.classList.contains('nav-item')||n.classList.contains('nav-sub-hd')) out.push(n);   /* §salesNavGrp · sub-headings fold with their section */ n=n.nextElementSibling; } return out; }
 function laSbToggleSection(sec){ const lbl=sec.dataset.acclbl||''; if(!lbl) return; let col=laSbCollapsed(); const items=laSbSecItems(sec);
   if(col.indexOf(lbl)>=0){ col=col.filter(x=>x!==lbl); items.forEach(it=>it.classList.remove('acc-hidden')); sec.classList.remove('acc-collapsed'); }
   else { col.push(lbl); items.forEach(it=>it.classList.add('acc-hidden')); sec.classList.add('acc-collapsed'); }

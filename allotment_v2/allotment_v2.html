@@ -7,7 +7,7 @@
      ไม่มี ?embed=1 ใน URL = ไฟล์นี้ออกทันที ไม่แตะอะไรเลย -->
 <script src="la-config.js"></script>
 <script src="js/10-embed.js?v=127ce689"></script>
-<script src="js/01-auth-sync.js?v=fleet-work-vue-20261216"></script>
+<script src="js/01-auth-sync.js?v=salesnavgrp-20261217"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>LOVE Andaman · Allotment</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/allotment_v2/assets/favicon-32.png">
@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/allotment_v2/assets/favicon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Quicksand:wght@500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/01-base.css?v=fleet-work-vue-20261216">
-<link rel="stylesheet" href="css/02-skins.css?v=trchipcolor-20261215">
+<link rel="stylesheet" href="css/02-skins.css?v=salesnavgrp-20261217">
 <!-- §dashV3 · สกิน liquid-glass ของ Dashboard เดิมถูกลบทั้งบล็อก
      มันทาทับดีไซน์เก่าที่ไม่มีอยู่แล้ว (พื้นครีมไล่สี · การ์ดขาวฝ้า ·
      แผ่นเขียว Bookings overview · แผ่นน้ำตาล Bookings/day)
@@ -261,11 +261,10 @@
     </div>
     <div style="height:1px;background:rgba(255,255,255,.07);margin:8px 6px 2px"></div>
     <div class="nav-section" style="color:rgba(255,170,200,.5)">Sales</div>
-    <!-- §chPrice (2026-12-11) · เครื่องคำนวณราคาเหมาลำ · js/17-charter-price.js -->
-    <div class="nav-item" data-view="charterprice" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h3.5M15.5 18h.01"/></svg>
-      Charter Price
-    </div>
+    <!-- §salesNavGrp (2026-12-17) · owner: "จัดหมวดหมู่นี่หน่อย · เอา B2C Channels Direct Sales ออก"
+         Sales menu in 4 small sub-headings (labels only, no extra click) · B2C Channels (page title "Direct Sales") left the menu;
+         its page code stays. Sub-headings hide with their items: permissions (laApplyPerms), section fold (laSbSecItems), menu search, icon rail. -->
+    <div class="nav-sub-hd" data-subgrp="perf">Performance</div>
     <div class="nav-item" data-view="sales-board" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10"/><path d="M12 20V4"/><path d="M20 20v-6"/></svg>
       Sales Board
@@ -274,6 +273,11 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg>
       B2B Dashboard
     </div>
+    <div class="nav-item" data-view="marketdata" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
+      Demand
+    </div>
+    <div class="nav-sub-hd" data-subgrp="agent">Agents</div>
     <div class="nav-item" data-view="agents" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
       Agent List
@@ -285,6 +289,12 @@
     <div class="nav-item" data-view="pos-keys" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">   <!-- §posKeys -->
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="3.5"/><path d="M10 13l9-9M15 8l3 3M17 6l2 2"/></svg>
       POS Keys
+    </div>
+    <div class="nav-sub-hd" data-subgrp="price">Pricing &amp; Contracts</div>
+    <!-- §chPrice (2026-12-11) · เครื่องคำนวณราคาเหมาลำ · js/17-charter-price.js -->
+    <div class="nav-item" data-view="charterprice" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h3.5M15.5 18h.01"/></svg>
+      Charter Price
     </div>
     <div class="nav-item" data-view="rate-types" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7L9.5 17.5 4 12"/><path d="M20 12v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h10"/></svg>
@@ -298,18 +308,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
       Contract Templates
     </div>
-    <div class="nav-item" data-view="b2c" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10H3M21 6H3M21 14H3M21 18H3"/><circle cx="6" cy="6" r="1" fill="currentColor"/><circle cx="6" cy="14" r="1" fill="currentColor"/></svg>
-      B2C Channels
-    </div>
-    <div class="nav-item" data-view="staff" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
-      Staff &amp; Welfare
-    </div>
-    <div class="nav-item" data-view="marketdata" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
-      Demand
-    </div>
+    <div class="nav-sub-hd" data-subgrp="other">Other</div>
     <div class="nav-item" data-view="focdetail" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
       FOC Detail
@@ -317,6 +316,10 @@
     <div class="nav-item" data-view="pickupmap" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.5-7-11a7 7 0 0 1 14 0c0 4.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
       แผนที่จุดรับ
+    </div>
+    <div class="nav-item" data-view="staff" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+      Staff &amp; Welfare
     </div>
     <div style="height:1px;background:rgba(255,255,255,.07);margin:8px 6px 2px"></div>
     <div class="nav-section" style="color:rgba(120,200,230,.5)">Accounting &amp; Finance</div>
@@ -1636,7 +1639,7 @@
 <!-- Dropdown portal — fixed to body, floats above everything -->
 <div id="dd-portal"></div>
 
-<script src="js/04-data-core.js?v=progsoon1-20261215"></script>
+<script src="js/04-data-core.js?v=salesnavgrp-20261217"></script>
 
 <!-- ══ FLEET MODALS ══ -->
 <div class="modal-overlay" id="fl-modal-equip">
