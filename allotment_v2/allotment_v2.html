@@ -261,9 +261,10 @@
     </div>
     <div style="height:1px;background:rgba(255,255,255,.07);margin:8px 6px 2px"></div>
     <div class="nav-section" style="color:rgba(255,170,200,.5)">Sales</div>
-    <!-- §salesNavGrp (2026-12-17) · owner: "จัดหมวดหมู่นี่หน่อย · เอา B2C Channels Direct Sales ออก"
-         Sales menu in 4 small sub-headings (labels only, no extra click) · B2C Channels (page title "Direct Sales") left the menu;
-         its page code stays. Sub-headings hide with their items: permissions (laApplyPerms), section fold (laSbSecItems), menu search, icon rail. -->
+    <!-- §salesNavGrp (2026-12-17) · owner: "จัดหมวดหมู่นี่หน่อย · เอา B2C Channels Direct Sales ออก", then
+         "Agent / Rate type / Template อยู่ด้วยกัน · Agent login, POS, Rate expire, Demand เอาไปรวมกับ Other ที่ยุบได้ · Staff Welfare แยกออกมาโดดๆ"
+         Small sub-headings (labels, no extra click) · "Other" folds (salesFold*, 04-data-core.js, folded by default, remembered per device)
+         B2C Channels (page title "Direct Sales") left the menu; its page code stays. -->
     <div class="nav-sub-hd" data-subgrp="perf">Performance</div>
     <div class="nav-item" data-view="sales-board" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10"/><path d="M12 20V4"/><path d="M20 20v-6"/></svg>
@@ -273,50 +274,50 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg>
       B2B Dashboard
     </div>
-    <div class="nav-item" data-view="marketdata" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
-      Demand
-    </div>
-    <div class="nav-sub-hd" data-subgrp="agent">Agents</div>
-    <div class="nav-item" data-view="agents" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
-      Agent List
-    </div>
-    <div class="nav-item" data-view="agent-logins" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">   <!-- §agentLogins -->
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
-      Agent Logins
-    </div>
-    <div class="nav-item" data-view="pos-keys" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">   <!-- §posKeys -->
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="3.5"/><path d="M10 13l9-9M15 8l3 3M17 6l2 2"/></svg>
-      POS Keys
-    </div>
-    <div class="nav-sub-hd" data-subgrp="price">Pricing &amp; Contracts</div>
     <!-- §chPrice (2026-12-11) · เครื่องคำนวณราคาเหมาลำ · js/17-charter-price.js -->
     <div class="nav-item" data-view="charterprice" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h3.5M15.5 18h.01"/></svg>
       Charter Price
     </div>
+    <div class="nav-sub-hd" data-subgrp="agent">Agents &amp; Rates</div>
+    <div class="nav-item" data-view="agents" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+      Agent List
+    </div>
     <div class="nav-item" data-view="rate-types" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7L9.5 17.5 4 12"/><path d="M20 12v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h10"/></svg>
       Rate Types
-    </div>
-    <div class="nav-item" data-view="rate-admin" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
-      Rate Expiry
     </div>
     <div class="nav-item" data-view="contract-tmpl" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
       Contract Templates
     </div>
-    <div class="nav-sub-hd" data-subgrp="other">Other</div>
-    <div class="nav-item" data-view="focdetail" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
+    <div class="nav-sub-hd nav-sub-fold" data-subgrp="other" onclick="salesFoldToggle(this)">Other <span class="nav-sub-ch">&#8964;</span></div>
+    <div class="nav-item nav-sub-kid" data-subkid="other" data-view="agent-logins" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">   <!-- §agentLogins -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+      Agent Logins
+    </div>
+    <div class="nav-item nav-sub-kid" data-subkid="other" data-view="pos-keys" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">   <!-- §posKeys -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="3.5"/><path d="M10 13l9-9M15 8l3 3M17 6l2 2"/></svg>
+      POS Keys
+    </div>
+    <div class="nav-item nav-sub-kid" data-subkid="other" data-view="rate-admin" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
+      Rate Expiry
+    </div>
+    <div class="nav-item nav-sub-kid" data-subkid="other" data-view="marketdata" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
+      Demand
+    </div>
+    <div class="nav-item nav-sub-kid" data-subkid="other" data-view="focdetail" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
       FOC Detail
     </div>
-    <div class="nav-item" data-view="pickupmap" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
+    <div class="nav-item nav-sub-kid" data-subkid="other" data-view="pickupmap" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.5-7-11a7 7 0 0 1 14 0c0 4.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
       แผนที่จุดรับ
     </div>
+    <div class="nav-sub-hd nav-sub-solo" data-subgrp="solo"></div>
     <div class="nav-item" data-view="staff" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
       Staff &amp; Welfare

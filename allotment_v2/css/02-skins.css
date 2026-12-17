@@ -1407,14 +1407,25 @@ html:not([data-sb-pill]) .sidebar .nav-item[data-citytour="1"].active .nav-tr-wo
 :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-fixed-note.bktr-c-arr{color:#0369A1}
 :is(#view-booking,#view-booking-vue) .bkv2-nbf.bkv2-transfer-form .bktr-fixed-note.bktr-c-dep{color:#6D28D9}
 
-/* ══ §salesNavGrp (2026-12-17) · small sub-headings inside a menu section (Sales: Performance · Agents · Pricing & Contracts · Other)
-   A label only: not clickable, no extra click to reach a page. Hidden with its items (laApplyPerms / laSbSecItems / search / icon rail). */
+/* ══ §salesNavGrp (2026-12-17) · small sub-headings inside a menu section (Sales: Performance · Agents & Rates · Other (folds) · Staff & Welfare alone)
+   A label only, no extra click to reach a page, except "Other" which folds (salesFold* in 04-data-core.js).
+   Hidden with its items (laApplyPerms / laSbSecItems / search / icon rail). */
 .sidebar .nav-sub-hd{ display:flex; align-items:center; gap:7px; font-size:9.5px; font-weight:600; letter-spacing:.07em; text-transform:uppercase;
   color:#8a93a3; padding:9px 11px 3px 13px; pointer-events:none; user-select:none; }
-.sidebar .nav-sub-hd::after{ content:""; flex:1; height:1px; background:currentColor; opacity:.22; }
+.sidebar .nav-sub-hd::after{ content:""; flex:1; height:1px; background:currentColor; opacity:.22; order:1; }
+.sidebar .nav-sub-hd.nav-sub-solo{ padding-top:8px; padding-bottom:2px; }
+.sidebar .nav-sub-hd.nav-sub-fold{ pointer-events:auto; cursor:pointer; border-radius:8px; }
+.sidebar .nav-sub-hd.nav-sub-fold:hover{ color:#3a4453; }
+.sidebar .nav-sub-hd .nav-sub-ch{ order:2; font-size:12px; line-height:1; margin-top:-4px; transition:transform .2s; }
+.sidebar .nav-sub-hd.sub-collapsed .nav-sub-ch{ transform:rotate(-90deg); margin-top:0; }
 html[data-sb-theme="light"] .sidebar .nav-sub-hd{ color:#8792AD; }
+html[data-sb-theme="light"] .sidebar .nav-sub-hd.nav-sub-fold:hover{ color:var(--ci-navy); }
 html[data-sb-theme="dark"] .sidebar .nav-sub-hd{ color:rgba(195,210,236,.55); }
+html[data-sb-theme="dark"] .sidebar .nav-sub-hd.nav-sub-fold:hover{ color:#fff; }
+.sidebar .nav-item.sub-hide{ display:none !important; }
 .sidebar .nav-sub-hd.acc-hidden,
 .sidebar.sb-search-filtering .nav-sub-hd{ display:none !important; }
+.sidebar.sb-search-filtering .nav-item.sub-hide:not(.sb-search-hidden):not(.acc-hidden):not([style*="none"]){ display:flex !important; }
 .sidebar.sb-collapsed .nav-sub-hd{ display:none; }
+@media (min-width:821px){ .sidebar.sb-collapsed .nav-item.sub-hide:not(.acc-hidden):not([style*="none"]){ display:flex !important; } }
 @media (max-width:820px){ .sidebar.sb-collapsed .nav-sub-hd:not(.acc-hidden){ display:flex; } }

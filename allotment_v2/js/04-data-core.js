@@ -1132,12 +1132,35 @@ function poNavGroupInit(){
     kids.forEach(function(k){ k.classList.add('po-hide'); });
   });
 }
+/* §salesNavGrp · the folding "Other" sub-group in Sales · folded by default, remembered per device (la_subfold)
+   The page that is open never hides: opening one of its pages (search, a link) unfolds it. */
+function salesFoldKids(g){ return [].slice.call(document.querySelectorAll('.sidebar .nav-item.nav-sub-kid[data-subkid="'+g+'"]')); }
+function salesFoldSet(g,col){
+  var h=document.querySelector('.sidebar .nav-sub-fold[data-subgrp="'+g+'"]'); if(!h) return;
+  h.classList.toggle('sub-collapsed',col);
+  salesFoldKids(g).forEach(function(k){ k.classList.toggle('sub-hide',col); });
+  try{ var st=JSON.parse(localStorage.getItem('la_subfold')||'{}'); st[g]=col?1:0; localStorage.setItem('la_subfold',JSON.stringify(st)); }catch(_){}
+}
+function salesFoldToggle(el){ var g=el.dataset.subgrp; if(g) salesFoldSet(g,!el.classList.contains('sub-collapsed')); }
+function salesFoldInit(){
+  var st={}; try{ st=JSON.parse(localStorage.getItem('la_subfold')||'{}'); }catch(_){}
+  document.querySelectorAll('.sidebar .nav-sub-fold[data-subgrp]').forEach(function(h){
+    var g=h.dataset.subgrp, kids=salesFoldKids(g);
+    var col=(st[g]!==0) && !kids.some(function(k){ return k.classList.contains('active'); });
+    h.classList.toggle('sub-collapsed',col);
+    kids.forEach(function(k){ k.classList.toggle('sub-hide',col); });
+  });
+}
+function salesFoldReveal(el){
+  try{ if(el && el.classList && el.classList.contains('nav-sub-kid') && el.classList.contains('sub-hide')) salesFoldSet(el.dataset.subkid,false); }catch(_){}
+}
 function laSbInit(){
   if(!document.getElementById('la-sb-base')){ const s=document.createElement('style'); s.id='la-sb-base';
     s.textContent='.sidebar .nav-item.acc-hidden{display:none !important}.sidebar .nav-section{display:flex;align-items:center}.sidebar .nav-section.acc-collapsed .acc-ch{transform:rotate(-90deg)}';
     document.head.appendChild(s); }
   try{ laSbInitAccordion(); }catch(e){}
   try{ poNavGroupInit(); }catch(e){}
+  try{ salesFoldInit(); }catch(e){}   /* §salesNavGrp */
   try{ flNavMergeSync(); }catch(e){}   /* §flNavMerge */
 }
 /* §flNavMerge (2026-10-08) · owner: "Fleet has too many menu items" → 13 down to 10.
@@ -1189,6 +1212,7 @@ function nav(el){
      ใช้ data-acc ของหัวกลุ่ม (ตัวพับ/กาง) · วาดใหม่ทีไรก็หายไปพร้อมกัน
      ถ้าเช็คด้วยของที่อยู่ใน <head> จะไม่มีวันหาย แล้วตัวพับกลุ่มจะตายหลังวาดใหม่ */
   try{ if(typeof laSbInit==='function' && !document.querySelector('.sidebar .nav-section[data-acc]')) laSbInit(); }catch(e){}
+  salesFoldReveal(el);   /* §salesNavGrp · the open page's sub-group unfolds */
   const view=el.dataset.view;
   // fl-boatstatus → unified view-boats
   const scopedDashboard=view==='dashboard' && typeof laPierScoped==='function' && laPierScoped();
