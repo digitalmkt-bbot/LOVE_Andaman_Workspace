@@ -10,7 +10,7 @@
    GET    /v1/fleet/suppliers
    GET|POST /v1/fleet/stock-items
    GET|PATCH|DELETE /v1/fleet/stock-items/:id
-   POST   /v1/fleet/stock-items/:id/receive|transfer|adjust|merge
+   POST   /v1/fleet/stock-items/:id/receive|withdraw|transfer|adjust|merge
    POST|DELETE /v1/fleet/jobs/:id/parts[/:idx]
    GET|POST|DELETE /v1/fleet/consumables[/:id]
    GET|POST /v1/fleet/memos
@@ -1093,6 +1093,16 @@
     createStockItem: function(body){ return O.queue(function(){ return O.post('/v1/fleet/stock-items', toStockCreateBody(body)); }).then(function(r){ upsertInventory(r); return r; }); },
     patchStockItem: function(id, body, anyway){ return O.queue(function(){ return O.patch('/v1/fleet/stock-items/' + enc(id), toStockPatchBody(body, anyway)); }).then(function(r){ upsertInventory(r); return r; }); },
     receiveStock: function(id, wh, qty, date, note){ return O.queue(function(){ return O.post('/v1/fleet/stock-items/' + enc(id) + '/receive', toStockReceiveBody(wh, qty, date, note)); }).then(function(r){ upsertInventory(r); return r; }); },
+    withdrawStock: function(id, body){
+      return O.queue(function(){
+        return O.post('/v1/fleet/stock-items/' + enc(id) + '/withdraw', body).then(function(res){
+          var item = upsertInventory(res);
+          O.wrote('fleet-stock-withdraw');
+          redrawStock();
+          return item;
+        });
+      });
+    },
     transferStock: function(id, from, to, qty, date, note){ return O.queue(function(){ return O.post('/v1/fleet/stock-items/' + enc(id) + '/transfer', toStockTransferBody(from, to, qty, date, note)); }).then(function(r){ upsertInventory(r); return r; }); },
     adjustStock: function(id, wh, qty, date, note){ return O.queue(function(){ return O.post('/v1/fleet/stock-items/' + enc(id) + '/adjust', toStockAdjustBody(wh, qty, date, note)); }).then(function(r){ upsertInventory(r); return r; }); },
     mergeStock: function(keepId, fromIds){ return O.queue(function(){ return O.post('/v1/fleet/stock-items/' + enc(keepId) + '/merge', { from_ids: fromIds }); }).then(function(r){ return refetchStockAndMemos().then(function(){ return r; }); }); },

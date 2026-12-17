@@ -24041,6 +24041,7 @@ function flRenderInventory(){
         +'<button class="iv-ab tr" onclick="event.stopPropagation();flOpenTransfer(\''+item.id+'\')" title="Transfer · ย้ายระหว่างคลัง"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15"/><path d="m15 4 4 4-4 4"/><path d="M20 16H5"/><path d="m9 12-4 4 4 4"/></svg></button>'
         +'<button class="iv-ab ed" onclick="event.stopPropagation();flOpenInvEdit(\''+item.id+'\')" title="Edit · แก้ไขรายการ"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>'
         +(showOrder?'<button class="iv-ab od" onclick="flOrderItem&&flOrderItem(\''+item.id+'\')" title="Order · สั่งซื้อ (ต่ำกว่าขั้นต่ำ)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.7 12.5h11L21 7H6.2"/></svg></button>':'<i class="iv-ab ph"></i>')
+        +'<button type="button" class="iv-ab wd" data-stock-id="'+ivmE(item.id)+'" onclick="flOpenStockWithdrawal(this.dataset.stockId)" title="เบิกออกจากสต็อก · งานทั่วไป"'+(flStockWithdrawalWarehouses(item).length?'':' disabled')+'>เบิกออก</button>'
         +'</div></td></tr>';
     };
 
@@ -24079,7 +24080,9 @@ function flRenderInventory(){
     const headerCbBorder = (allVisibleSelected||someVisibleSelected) ? SVG_PINK.accent : 'rgba(0,0,0,.18)';
     const headerCbCell = '<th style="padding:6px 8px 6px 12px;width:30px;text-align:center;border-bottom:1px solid rgba(0,0,0,.06);background:#FBFAF7" onclick="invSelectAllVisible('+JSON.stringify(visibleIds).replace(/"/g,'&quot;')+')"><div style="width:16px;height:16px;border-radius:4px;border:1.5px solid '+headerCbBorder+';background:'+headerCbBg+';display:inline-flex;align-items:center;justify-content:center;cursor:pointer;vertical-align:middle">'+(headerCbState?'<span style="color:white;font-size:11px;font-weight:700;line-height:1">'+headerCbState+'</span>':'')+'</div></th>';
 
-    const tablePanel='<div style="background:white;border-radius:14px;border:1px solid '+dim.line+';overflow:hidden"><table class="iv-stbl" style="width:100%;border-collapse:separate;border-spacing:0;font-size:11px"><colgroup><col style="width:38px"><col style="width:158px"><col><col style="width:108px"><col style="width:160px"><col style="width:96px"><col style="width:108px"><col style="width:190px"><col style="width:96px"><col style="width:170px"></colgroup><thead><tr style="background:#FBFAF7">'+headerCbCell+'<th style="padding:7px 12px;text-align:left;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Part No</th><th style="padding:7px 12px;text-align:left;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Item</th><th style="padding:7px 12px;text-align:left;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Category</th><th style="padding:7px 12px;text-align:left;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Supplier</th><th style="padding:7px 12px;text-align:center;white-space:nowrap;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Tub Lamu</th><th style="padding:7px 12px;text-align:center;white-space:nowrap;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Visit Panwa</th><th style="padding:7px 12px;text-align:center;white-space:nowrap;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Total</th><th style="padding:7px 12px;text-align:right;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Cost</th><th style="padding:7px 12px;text-align:center;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Action</th></tr></thead><tbody>'+groupedRows+'</tbody></table></div>';
+    const tablePanel='<div style="background:white;border-radius:14px;border:1px solid '+dim.line+';overflow:hidden"><table class="iv-stbl" style="width:100%;border-collapse:separate;border-spacing:0;font-size:11px"><colgroup>'
+      +'<col style="width:38px"><col style="width:120px"><col><col style="width:94px"><col style="width:103px"><col style="width:90px"><col style="width:100px"><col style="width:130px"><col style="width:84px"><col style="width:224px">'
+      +'</colgroup><thead><tr style="background:#FBFAF7">'+headerCbCell+'<th style="padding:7px 12px;text-align:left;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Part No</th><th style="padding:7px 12px;text-align:left;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Item</th><th style="padding:7px 12px;text-align:left;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Category</th><th style="padding:7px 12px;text-align:left;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Supplier</th><th style="padding:7px 12px;text-align:center;white-space:nowrap;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Tub Lamu</th><th style="padding:7px 12px;text-align:center;white-space:nowrap;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Visit Panwa</th><th style="padding:7px 12px;text-align:center;white-space:nowrap;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Total</th><th style="padding:7px 12px;text-align:right;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Cost</th><th style="padding:7px 12px;text-align:center;font-weight:500;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;font-size:10px;border-bottom:1px solid rgba(0,0,0,.06)">Action</th></tr></thead><tbody>'+groupedRows+'</tbody></table></div>';
 
     // Floating action bar (only when something is selected)
     let floatBar = '';
@@ -24124,10 +24127,11 @@ function flRenderInventory(){
         mainText='แก้ไข: '+(fieldsList||'รายการ');
         rightText='<span style="font-size:10px;font-weight:500;color:'+dim.ink3+';font-family:\'DM Mono\',monospace">'+chCount+' field'+(chCount>1?'s':'')+'</span>';
       } else {
-        mainText=h.note||h.desc||'\u2014';
+        mainText=(flIsGeneralWithdrawal(h)?'เบิกทั่วไป · ':'')+(h.note||h.desc||'\u2014');
         rightText='<span style="font-size:11px;font-weight:600;color:'+dotColor+';font-family:\'DM Mono\',monospace">'+(isIn?'+':'\u2212')+(h.qty||0)+' '+(item.unit||'')+'</span>';
       }
-      return '<div style="display:flex;gap:10px;padding:8px 0;'+(isLast?'':'border-bottom:0.5px solid rgba(0,0,0,.06)')+'"><div style="position:relative;flex-shrink:0"><div style="width:8px;height:8px;border-radius:50%;background:'+dotColor+';margin-top:4px"></div>'+(!isLast?'<div style="position:absolute;left:3.5px;top:13px;bottom:-9px;width:1px;background:rgba(0,0,0,.08)"></div>':'')+'</div><div style="font-size:10px;font-family:\'DM Mono\',monospace;color:'+dim.ink3+';flex-shrink:0;min-width:55px">'+fmtD(h.date)+'</div><div style="flex:1;min-width:0"><div style="font-size:11px;color:'+dim.ink+'">'+mainText+'</div>'+(h.by?'<div style="font-size:9px;color:'+dim.ink3+'">'+h.by+'</div>':'')+'</div>'+rightText+'</div>';
+      const movementDetails=flIsGeneralWithdrawal(h)?[h.location,h.by].filter(Boolean).join(' · '):h.by;
+      return '<div style="display:flex;gap:10px;padding:8px 0;'+(isLast?'':'border-bottom:0.5px solid rgba(0,0,0,.06)')+'"><div style="position:relative;flex-shrink:0"><div style="width:8px;height:8px;border-radius:50%;background:'+dotColor+';margin-top:4px"></div>'+(!isLast?'<div style="position:absolute;left:3.5px;top:13px;bottom:-9px;width:1px;background:rgba(0,0,0,.08)"></div>':'')+'</div><div style="font-size:10px;font-family:\'DM Mono\',monospace;color:'+dim.ink3+';flex-shrink:0;min-width:55px">'+fmtD(h.date)+'</div><div style="flex:1;min-width:0"><div style="font-size:11px;color:'+dim.ink+';overflow-wrap:anywhere">'+ivmE(mainText)+'</div>'+(movementDetails?'<div style="font-size:9px;color:'+dim.ink3+'">'+ivmE(movementDetails)+'</div>':'')+'</div>'+rightText+'</div>';
     }).join(''):'<div style="font-size:11px;color:'+dim.ink3+';text-align:center;padding:20px">No movement history</div>';
 
     return '<div style="background:white;border-radius:14px;border:1px solid '+dim.line+';overflow:hidden;position:sticky;top:0"><div style="padding:14px 18px;border-bottom:1px solid rgba(0,0,0,.06);background:linear-gradient(to right,#FFF5EC 0%,#FBEAF0 60%,#F5DDE6 100%)"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px"><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700">'+(item.name||'\u2014')+'</div><div style="font-size:10px;color:'+dim.ink2+';margin-top:2px;font-family:\'DM Mono\',monospace">'+(item.partNo||'')+(item.supplier?' \u00b7 '+item.supplier:'')+(item.location?' \u00b7 '+item.location:'')+'</div></div>'+(typeof ivmReportOpen==='function'?'<button onclick="ivmReportOpen(\''+item.id+'\')" title="Stock card" style="background:white;border:1px solid rgba(0,0,0,.12);border-radius:8px;color:'+dim.ink+';font-size:11px;font-weight:700;cursor:pointer;padding:4px 9px;white-space:nowrap;flex-shrink:0">📄 Stock card</button>':'')/* §invMove */+'<button onclick="flCloseInvPanel()" style="background:transparent;border:none;color:'+dim.ink2+';font-size:18px;cursor:pointer;line-height:1;padding:0">\u00d7</button></div></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:12px 14px;border-bottom:1px solid rgba(0,0,0,.06)"><div style="background:'+(isLow?SVG_PINK.soft:dim.bg)+';border-radius:8px;padding:8px;text-align:center"><div style="font-size:20px;font-weight:700;font-family:\'DM Mono\',monospace;color:'+(isLow?'#A32D2D':dim.ink)+'">'+(item.qty||0)+'</div><div style="font-size:9px;color:'+(isLow?SVG_PINK.text:dim.ink3)+'">in stock</div></div><div style="background:'+dim.bg+';border-radius:8px;padding:8px;text-align:center"><div style="font-size:20px;font-weight:700;font-family:\'DM Mono\',monospace;color:'+dim.ink2+'">'+(item.minQty||0)+'</div><div style="font-size:9px;color:'+dim.ink3+'">min qty</div></div><div style="background:'+dim.bg+';border-radius:8px;padding:8px;text-align:center"><div style="font-size:14px;font-weight:700;font-family:\'DM Mono\',monospace;color:'+dim.ink+'">\u0e3f'+(item.cost||0).toLocaleString()+'</div><div style="font-size:9px;color:'+dim.ink3+'">per unit</div></div></div><div style="padding:12px 14px;max-height:380px;overflow-y:auto"><div style="font-size:11px;font-weight:600;color:'+dim.ink3+';text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px">Movement history</div>'+histHtml+'</div><div style="padding:10px 14px;border-top:1px solid rgba(0,0,0,.06);background:#FBFAF7;display:flex;justify-content:space-between;align-items:center"><span style="font-size:10px;color:'+dim.ink3+'">Current balance</span><span style="font-size:14px;font-weight:700;color:'+(isLow?'#A32D2D':dim.ink)+';font-family:\'DM Mono\',monospace">'+(item.qty||0)+' '+(item.unit||'')+(isLow?' \u00b7 \u26a0 low':'')+'</span></div></div>';
@@ -24516,6 +24520,63 @@ function flOpenReceiveOne(id){
   openModal('fl-modal-receive');
 }
 let _receiveItemId=null;
+
+function flStockWithdrawalWarehouses(item){
+  return (item.stocks||[]).filter(s=>s.warehouse && s.qty>0);
+}
+
+function flIsGeneralWithdrawal(movement){
+  return movement.type==='withdraw' && String(movement.id||'').startsWith('mv_general_');
+}
+
+function flOpenStockWithdrawal(id){
+  const form=document.getElementById('stock-withdraw-form');
+  const submit=document.getElementById('stock-withdraw-submit');
+  const item=_invAll().find(x=>x.id===id);
+  if(!item || submit.disabled || !window.laOps?.enabled()) return;
+  const warehouses=flStockWithdrawalWarehouses(item);
+  if(!warehouses.length) return;
+  form.reset();
+  form.dataset.stockId=id;
+  document.getElementById('stock-withdraw-item').textContent=[item.name,item.partNo].filter(Boolean).join(' · ');
+  const select=form.elements.warehouse;
+  select.replaceChildren(new Option('— เลือกคลัง —',''));
+  warehouses.forEach(s=>select.add(new Option(`${s.location} · คงเหลือ ${s.qty} ${item.unit}`,s.warehouse)));
+  if(warehouses.length===1) select.value=warehouses[0].warehouse;
+  openModal('fl-modal-stock-withdraw');
+  (select.value?form.elements.qty:select).focus();
+}
+
+async function flSaveStockWithdrawal(form){
+  const submit=document.getElementById('stock-withdraw-submit');
+  const purposeInput=form.elements.purpose;
+  const purpose=purposeInput.value.trim();
+  if(submit.disabled) return;
+  if(!purpose){
+    purposeInput.value='';
+    purposeInput.reportValidity();
+    return;
+  }
+  const body={warehouse:form.elements.warehouse.value,qty:form.elements.qty.valueAsNumber,purpose};
+  const signature=JSON.stringify([form.dataset.stockId,body]);
+  if(form.dataset.withdrawalSignature!==signature){
+    form.dataset.withdrawalSignature=signature;
+    form.dataset.withdrawalRequestId=crypto.randomUUID();
+  }
+  body.request_id=form.dataset.withdrawalRequestId;
+  submit.disabled=true;
+  try{
+    const item=await window.laOps.fleetStock.withdrawStock(form.dataset.stockId,body);
+    delete form.dataset.withdrawalSignature;
+    delete form.dataset.withdrawalRequestId;
+    closeModal('fl-modal-stock-withdraw');
+    flShowToast(`เบิก ${item.name} ${body.qty} ${item.unit} แล้ว`);
+  }catch(e){
+    window.laOps.fail('Could not withdraw stock',e);
+  }finally{
+    submit.disabled=false;
+  }
+}
 
 // ── Edit Inventory Item — opens modal pre-filled with item data ──
 function flOpenInvEdit(id){
@@ -32245,6 +32306,7 @@ function ivmShortTitle(t){
 /* อ้างอิงของบรรทัดประวัติ → {ref, boat, spare, mentioned[], title, memo, job} */
 function ivmRef(h, item){
   var note=String(h.note||h.desc||''), R={ref:'', boat:'', spare:false, mentioned:[], title:'', memo:null, job:null};
+  if(flIsGeneralWithdrawal(h)){ R.title=note; return R; }
   var memos=(typeof FL_MEMOS!=='undefined'?FL_MEMOS:[]), jobs=(typeof FL_MAINT!=='undefined'?FL_MAINT:[]);
   var mo=null, mj=null;
   if(h.memoId) mo=memos.find(function(x){ return x.id===h.memoId; })||null;
@@ -32270,6 +32332,7 @@ function ivmKindLabel(h, R){
   var t=h.type, note=String(h.note||'');
   if(t==='register') return 'ลงทะเบียน'+(R.memo?' จาก Memo':'')+(R.memo&&['created','pending_approval'].indexOf(R.memo.status)>=0?' (ยังไม่อนุมัติ)':'');
   if(t==='receive'||t==='in') return /คืนสต็อก/.test(note)?'คืนสต็อก':'รับเข้า';
+  if(flIsGeneralWithdrawal(h)) return 'เบิกทั่วไป';
   if(t==='withdraw') return R.job?'เบิกใช้':(h.consumeId||/เบิกของใช้/.test(note)?'เบิกของใช้':'เบิก');
   if(t==='transfer-out') return 'โอนออก';
   if(t==='transfer-in') return 'โอนเข้า';
@@ -32511,7 +32574,7 @@ function ivmReportRender(){
   var cat=(typeof IVO_CAT!=='undefined'?IVO_CAT:[]).find(function(c){ return c.k===item.category; });
   var meta=[pn?('<span style="font-family:\'DM Mono\',monospace">'+ivmE(pn)+'</span>'):'', cat?cat.t:(item.category?ivmE(item.category):''), item.supplier?ivmE(item.supplier):'', '฿'+ivmN(item.cost||0)+' / '+ivmE(unit)].filter(Boolean).join(' · ');
   var rows=L.rows.map(function(r){
-    var ttl=ivmShortTitle(r.R.title), desc=ivmE(r.label)+(ttl?(' · '+ivmE(ttl)):'');
+    var ttl=r.label==='เบิกทั่วไป'?r.R.title:ivmShortTitle(r.R.title), desc=ivmE(r.label)+(ttl?(' · '+ivmE(ttl)):'');
     if((r.type==='transfer-out'||r.type==='transfer-in'||r.type==='adjust'||r.type==='adjust_out') && r.note) desc=ivmE(r.label)+' · '+ivmE(String(r.note).slice(0,60));
     var isIn=r.delta>0, isOut=r.delta<0;
     return '<tr class="'+(r.delta===0?'z':'')+'"><td class="d">'+ivmD(r.date)+'</td><td>'+desc+'</td><td class="m">'+ivmE(r.R.ref||'—')+'</td><td>'+ivmBoatCell(r.R)+'</td><td class="w">'+ivmE(ivmWhName(r.wh))+'</td>'
@@ -32558,7 +32621,7 @@ function ivmText(){
             : (r.delta>0 ? ((r.type==='transfer-in'?'โอนเข้า':(r.label==='คืนสต็อก'?'คืน':'รับ'))+' +'+ivmN(r.delta))
             : (r.delta<0 ? ((r.type==='transfer-out'?'โอนออก':(r.label==='ปรับยอด'?'ปรับ':'เบิก'))+' −'+ivmN(-r.delta)) : r.label));
     var bt = r.R.boat || (r.R.spare?'สแปร์':'');
-    out.push(ivmD(r.date)+' '+act+(r.R.ref?(' '+r.R.ref):'')+(bt?(' · '+bt):'')+(L.wh==='all'&&r.wh!=='?'?(' @'+r.wh):'')+' → '+ivmN(r.bal));
+    out.push(ivmD(r.date)+' '+act+(r.R.ref?(' '+r.R.ref):'')+(bt?(' · '+bt):'')+(r.label==='เบิกทั่วไป'?(' · '+r.R.title):'')+(L.wh==='all'&&r.wh!=='?'?(' @'+r.wh):'')+' → '+ivmN(r.bal));
   });
   var bl=function(M){ return Object.keys(M).sort(function(a,b){ return (M[a].spare?1:0)-(M[b].spare?1:0) || M[b].q-M[a].q; }).map(function(k){ return k+' '+ivmN(M[k].q); }).join(' · '); };
   if(Object.keys(L.bought).length || Object.keys(L.used).length) out.push('');
@@ -32583,7 +32646,7 @@ function ivmAoa(){
   A.push([]);
   A.push(['วันที่','รายการ','อ้างอิง','เรือ','คลัง','รับ','เบิก','คงเหลือ']);
   A.push([L.from||'', 'ยอดยกมา', '', '', ivmWhTxt(L.wh), '', '', L.opening]);
-  L.rows.forEach(function(r){ var ttl=ivmShortTitle(r.R.title);
+  L.rows.forEach(function(r){ var ttl=r.label==='เบิกทั่วไป'?r.R.title:ivmShortTitle(r.R.title);
     A.push([r.date, r.label+(ttl?(' · '+ttl):''), r.R.ref||'', r.R.boat||(r.R.spare?('สแปร์'+(r.R.mentioned.length?(' · '+r.R.mentioned.join(' ')):'')):''), ivmWhName(r.wh), r.delta>0?r.delta:'', r.delta<0?-r.delta:'', r.bal]); });
   A.push(['', 'รวมช่วงนี้', '', '', '', L.tin, L.tout, L.closing]);
   A.push([]);
@@ -33149,9 +33212,10 @@ function invSnowCSS(){
     +W+'.ivo-tag{font-weight:700;font-size:11.5px}'+W+'.ivo-seg button{color:#2F3850;font-weight:600}'+W+'.ivo-sh span{color:#2F3850}'
     +W+'.ivo-chip{color:#2F3850;font-weight:600}'
     /* ── §invIcon / §invDrawer · ปุ่มไอคอนช่องเท่ากัน · ตารางคอลัมน์ตายตัว · แผงประวัติลอย ── */
-    +W+'.iv-stbl{table-layout:fixed;min-width:1040px}'
+    +W+'.iv-stbl{table-layout:fixed;min-width:1140px}'
     +W+'.iv-stbl td{overflow:hidden;text-overflow:ellipsis}'
-    +W+'.iv-acts4{display:grid;grid-template-columns:repeat(4,30px);gap:6px;justify-content:center}'
+    +W+'.iv-acts4{display:grid;grid-template-columns:repeat(4,30px) 55px;gap:6px;justify-content:center}'
+    +W+'.iv-ab.wd{width:auto;font-size:10px;font-weight:700;white-space:nowrap;color:#185FA5}'+W+'.iv-ab.wd:disabled{opacity:.4;cursor:default}'
     +W+'.iv-ab{width:30px;height:28px;border-radius:8px;border:1px solid #B9C2D0;background:#fff;color:#000F4C;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}'
     +W+'.iv-ab.rc{background:#D8F4E8;border-color:#8FD3B5;color:#07583A}'+W+'.iv-ab.tr{background:#E4F6FB;border-color:#8FD6E8;color:#075E77}'
     +W+'.iv-ab.od{background:#A32D2D;border-color:#A32D2D;color:#fff}'+W+'.iv-ab.ph{border:0;background:transparent;cursor:default}'

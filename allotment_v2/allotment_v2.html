@@ -2063,7 +2063,7 @@
 .outcome-pill:hover{border-color:#bbb}
 </style>
 
-<script src="js/05-fleet.js?v=fleet-work-vue-20261216"></script>
+<script src="js/05-fleet.js?v=stock-withdrawal-20261217"></script>
 <!-- Assign Engine Modal -->
 <div class="modal-overlay" id="fl-modal-assign-eng">
   <div class="modal" style="max-width:420px">
@@ -2339,6 +2339,35 @@
     </div>
     <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('fl-modal-transfer')">ยกเลิก</button><button class="btn btn-primary" onclick="flSaveTransfer()">บันทึกการย้าย</button></div>
   </div>
+</div>
+
+<div class="modal-overlay" id="fl-modal-stock-withdraw">
+  <form class="modal" id="stock-withdraw-form" style="max-width:440px" onsubmit="event.preventDefault();flSaveStockWithdrawal(this)">
+    <div class="modal-hd">
+      <div class="modal-title">เบิกออกจากสต็อก</div>
+      <button type="button" class="modal-close" aria-label="ปิด" onclick="closeModal('fl-modal-stock-withdraw')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row"><label class="form-label">รายการ</label>
+        <div id="stock-withdraw-item" style="font-size:13px;font-weight:600;padding:8px 10px;background:var(--sand);border-radius:var(--r-sm)"></div>
+      </div>
+      <div class="form-2">
+        <div class="form-row"><label class="form-label" for="stock-withdraw-warehouse">คลังที่เบิก *</label>
+          <select id="stock-withdraw-warehouse" name="warehouse" required style="width:100%"></select>
+        </div>
+        <div class="form-row"><label class="form-label" for="stock-withdraw-qty">จำนวนที่เบิก *</label>
+          <input type="number" id="stock-withdraw-qty" name="qty" min="0.01" step="0.01" required style="width:100%">
+        </div>
+      </div>
+      <div class="form-row"><label class="form-label" for="stock-withdraw-purpose">เอาไปใช้ทำอะไร *</label>
+        <textarea id="stock-withdraw-purpose" name="purpose" rows="3" maxlength="500" required placeholder="เช่น เปลี่ยนก๊อกน้ำห้องน้ำออฟฟิศภูเก็ต" style="width:100%"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" onclick="closeModal('fl-modal-stock-withdraw')">ยกเลิก</button>
+      <button type="submit" class="btn btn-primary" id="stock-withdraw-submit">ยืนยันเบิกออก</button>
+    </div>
+  </form>
 </div>
 
 <div class="modal-overlay" id="fl-modal-receive">
@@ -4115,7 +4144,7 @@
 <script src="js/ops/23-ops-seat-ranges.js?v=44a7387b"></script>
 <script src="js/ops/23-ops-fleet-assets.js"></script>
 <script src="js/ops/24-ops-fleet-jobs.js?v=mjmove1"></script>
-<script src="js/ops/25-ops-fleet-stock.js?v=moreject1"></script>
+<script src="js/ops/25-ops-fleet-stock.js?v=stock-withdrawal-20261217"></script>
 <script src="js/ops/25-ops-fleet-batteries.js"></script>
 <script src="js/ops/25-ops-fleet-equipment.js?v=38cb0f3c"></script>
 <script src="js/ops/26-ops-fleet-daily.js?v=62eb9c90"></script>
