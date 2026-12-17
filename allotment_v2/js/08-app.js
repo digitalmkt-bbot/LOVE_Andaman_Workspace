@@ -40307,6 +40307,7 @@ function ctRealHtml(){
   var vHead = '<div class="ct-cath"><span>' + ctIcon('folder', 15) + '<b>กลุ่มรถ</b></span>'
       + '<span class="ct-cnt">' + GS.length + ' กลุ่ม · ' + nVan + ' คัน</span>'
       + (nDef ? ('<span class="ct-vst def" style="margin-left:8px">' + nDef + ' กลุ่มยังใช้ default</span>') : '<span class="ct-vst ok" style="margin-left:8px">ตั้งครบทุกกลุ่ม</span>') + '</div>';
+  if(!_ct.vfull){ var nEC = vgEmptyCount(GS); vHead = vHead.replace(/<span class="ct-vst (ok|def)" style="margin-left:8px">[^<]*<\/span>/, nEC ? ('<span class="ct-vst def" style="margin-left:8px">' + nEC + ' ช่องยังไม่ตั้งราคา</span>') : '<span class="ct-vst ok" style="margin-left:8px">ตั้งครบทุกช่อง</span>'); }
   if(_ct.vfull) return bar + '<div class="ct-card ct-catcard">' + vHead
       + '<div class="ct-scroll"><table class="ct-mtbl"><colgroup><col><col style="width:26%"><col style="width:330px"></colgroup><tbody>' + vanRows + '</tbody></table></div>' + vHint + '</div>';
   return bar + '<div class="ct-vwrap">'
@@ -40315,9 +40316,7 @@ function ctRealHtml(){
     + '<div class="ct-vmain">'
       + (tplEdit ? ('<div class="ct-card ct-catcard ct-vedc">' + tplEdit + '</div>') : '')
       + '<div class="ct-card ct-catcard">' + vHead + bulk
-      + '<div class="ct-scroll"><table class="ct-mtbl"><colgroup><col><col style="width:30%"><col style="width:150px"><col style="width:120px"></colgroup>'
-      + '<thead><tr><th>กลุ่มรถ</th><th>ชุดเรตที่ใช้</th><th>สถานะ</th><th></th></tr></thead><tbody>'
-      + (vanRowsT || '<tr><td colspan="4" class="ct-u" style="padding:14px">ยังไม่มีรถในระบบ</td></tr>') + '</tbody></table></div>' + vHint + '</div>'
+      + vgGridHtml(GS, e, tplOpt, vsel) + vHint + '</div>'   /* §vanGrid · ตารางกลุ่ม × ท่า × โซน แทนรายการชุดเรต (vanRowsT เดิมยังคำนวณไว้ ไม่ได้วาด) */
     + '</div></div>';
 }
 function ctRealSub(k){ _ct.rsub = (k === 'van') ? 'van' : 'meal'; ctRender(); }
@@ -40341,6 +40340,177 @@ function mvRouteSet(rid, vid){
 }
 function ctOdFold(){ _ct.odOpen = !_ct.odOpen; ctRender(); }
 function ctVanOpen(k){ _ct.vg = _ct.vg || {}; if(_ct.vg[k]) delete _ct.vg[k]; else _ct.vg[k] = 1; ctRender(); }
+/* ══ §vanGrid (2026-12-17) · owner: "ปรับหน้าตา ให้กรอกง่ายๆหน่อย" (การ์ดกลุ่มรถ · ค่ารถ คิดตามกลุ่ม)
+   เดิมต่อกลุ่มเห็นแค่ชื่อชุดเรต · จะรู้ว่าทับละมุ PK เท่าไหร่ต้องกด "ปรับรายเส้น" ทีละกลุ่ม · กลุ่มที่ไม่มีเรตเลยหลุดไปใช้ default 1,800 โดยไม่มีใครเห็น
+   → ตารางเดียว: กลุ่มละแถว · คอลัมน์ = ท่า × โซนรับ (PK / KL) · พิมพ์ในช่อง = ใส่ทุกเส้นของท่านั้นให้กลุ่มนั้น (เหมือน "กรอกทั้งท่า")
+   ช่องบอกสถานะด้วยสี: ตั้งแล้ว = ขาว · ต่างกันรายเส้น = เหลือง (บอกช่วงราคา) · ยังไม่ตั้ง = แดง พร้อมราคาที่จะถูกใช้แทน
+   Enter = ลงแถวถัดไปช่องเดิม · ข้อมูลเดิม van_rates ทุกอย่าง ไม่มีโครงใหม่ · Trip P&L / Van Bill อ่านเหมือนเดิม ══ */
+/* ท่าที่โชว์ · ระนองรับแค่โซนเดียว (RN = ฟิลด์ PK ใน van_rates) และยังไม่มีใครใช้รถร่วมไป จึงโชว์เมื่อมีกลุ่มตั้งราคาไว้แล้วเท่านั้น */
+function vgPiers(){
+  var R = vanRates();
+  return ctRoutesByPier().filter(function(g){ return g.pier; }).map(function(g){
+    var rs = g.routes.filter(function(r){ return !(typeof laIsLandRoute === 'function' && laIsLandRoute(r)); });
+    return { pier:g.pier, name:g.name, routes:rs, zones:(g.pier === 'ranong') ? ['PK'] : ['PK', 'KL'] };
+  }).filter(function(g){
+    if(!g.routes.length) return false;
+    if(g.pier !== 'ranong') return true;
+    return Object.keys(R).some(function(k){ var rt = (R[k] || {}).rt || {}; return g.routes.some(function(r){ return rt[r.id]; }); });
+  });
+}
+/* ใส่ราคาเดียวกันให้ทุกเส้นของท่า · เขียนครั้งเดียว (ops: ส่งเฉพาะช่องที่เปลี่ยน) */
+function vgWrite(gks, pg, z, s){
+  var R = vanRates(), v = (s === '') ? null : (+s || 0);
+  gks.forEach(function(gk){
+    var G = R[gk] = R[gk] || {}; G.rt = G.rt || {};
+    pg.routes.forEach(function(r){
+      var T = G.rt[r.id] = G.rt[r.id] || {};
+      if(v == null) delete T[z]; else T[z] = v;
+      if(!Object.keys(T).length) delete G.rt[r.id];
+    });
+  });
+  vanRatesSave(R);
+}
+/* ช่องหนึ่ง = กลุ่ม × ท่า × โซน · ดูทุกเส้นของท่านั้น */
+function vgCell(gk, pg, z){
+  var G = vanRates()[gk] || {}, rt = G.rt || {}, vals = [], nSet = 0;
+  pg.routes.forEach(function(r){
+    var T = rt[r.id] || {}, x = (T[z] != null) ? T[z] : T.base;
+    if(x != null){ nSet++; vals.push(+x || 0); }
+  });
+  var eff = (G.base != null) ? (+G.base || 0) : ((gk === 'own') ? MV_VAN_DEF.own : MV_VAN_DEF.partner);
+  var uniq = vals.filter(function(v, i){ return vals.indexOf(v) === i; }).sort(function(a, b){ return a - b; });
+  if(!nSet) return { k:'def', fb:eff, fbBase:(G.base != null) };
+  if(nSet === pg.routes.length && uniq.length === 1) return { k:'set', v:uniq[0] };
+  if(nSet < pg.routes.length && uniq.indexOf(eff) < 0) uniq.push(eff), uniq.sort(function(a, b){ return a - b; });
+  return { k:'mix', lo:uniq[0], hi:uniq[uniq.length - 1], n:nSet, of:pg.routes.length };
+}
+function vgSet(gk, pier, z, val, el){
+  var s = String(val == null ? '' : val).replace(/[,\s฿]/g, '');
+  if(s !== '' && !(+s >= 0)){ if(el) el.value = ''; return; }
+  var pg = vgPiers().filter(function(x){ return x.pier === pier; })[0]; if(!pg) return;
+  vgWrite([gk], pg, z, s);
+  setTimeout(vgRender, 0);   /* ให้ Tab ย้ายโฟกัสไปช่องถัดไปก่อน · ctRender จำโฟกัสด้วย data-fk */
+}
+function vgBaseSet(gk, val){ vanRateSet(gk, '', '', String(val || '').replace(/[,\s฿]/g, '')); setTimeout(vgRender, 0); }
+/* วาดใหม่แล้วเลือกตัวเลขในช่องที่โฟกัสอยู่ · พิมพ์ทับได้ทันที ไม่ต่อท้ายเลขเดิม */
+function vgRender(){ ctRender(); var a = document.activeElement; if(a && a.getAttribute && a.getAttribute('data-vc') != null && a.select) a.select(); }
+/* Enter = ลงแถวล่าง · Shift+Enter = ขึ้น · เหมือน Excel */
+function vgKey(ev, el){
+  if(ev.key !== 'Enter') return;
+  ev.preventDefault();
+  var c = el.getAttribute('data-vc'), r = +el.getAttribute('data-vr') + (ev.shiftKey ? -1 : 1);
+  var nx = document.querySelector('#view-costing input[data-vc="' + c + '"][data-vr="' + r + '"]');
+  if(nx){ nx.focus(); nx.select(); } else el.blur();
+}
+/* เติมทั้งคอลัมน์ · เฉพาะช่องที่ยังว่าง (แดง) · ไม่ทับช่องที่ตั้งไว้แล้ว */
+function vgFillCol(pier, z){
+  var el = document.getElementById('vgf-' + pier + '-' + z), s = String(el ? el.value : '').replace(/[,\s฿]/g, '');
+  if(s === '' || !(+s >= 0)){ alert('Type a price in the box first.'); return; }
+  var pg = vgPiers().filter(function(x){ return x.pier === pier; })[0]; if(!pg) return;
+  var GS = vanGroups().filter(function(g){ return !g.own && vgCell(g.key, pg, z).k === 'def'; });
+  if(!GS.length){ alert('No empty boxes in this column.'); return; }
+  if(!confirm('Put ' + (+s).toLocaleString() + ' into ' + GS.length + ' empty partner group(s)? Boxes already set stay as they are.')) return;
+  vgWrite(GS.map(function(g){ return g.key; }), pg, z, s);
+  ctRender();
+}
+function vgEmptyCount(GS){ var PG = vgPiers(), n = 0; GS.forEach(function(g){ PG.forEach(function(pg){ pg.zones.forEach(function(z){ if(vgCell(g.key, pg, z).k === 'def') n++; }); }); }); return n; }
+function vgFilt(k){ _ct.vgf = k; ctRender(); }
+function vgGridHtml(GS, e, tplOpt, vsel){
+  var PG = vgPiers(), f = _ct.vgf || 'all', R = vanRates();
+  var fmt = function(n){ return (+n || 0).toLocaleString(); };
+  var cellsOf = function(g){ var o = []; PG.forEach(function(pg){ pg.zones.forEach(function(z){ o.push(vgCell(g.key, pg, z)); }); }); return o; };
+  var nEmptyAll = 0, rows = [];
+  GS.forEach(function(g){ var cs = cellsOf(g), nE = cs.filter(function(c){ return c.k === 'def'; }).length; nEmptyAll += nE; rows.push({ g:g, cs:cs, nE:nE }); });
+  var vis = rows.filter(function(x){ return f !== 'empty' || x.nE; });
+  var head1 = '<tr><th rowspan="2" class="vg-gh">กลุ่มรถ</th>'
+    + PG.map(function(pg){ return '<th colspan="' + pg.zones.length + '" class="vg-ph" style="border-top-color:' + ctPierCol(pg.pier) + '"><span><i style="background:' + ctPierCol(pg.pier) + '"></i>' + e(pg.name) + '</span><small>' + pg.routes.length + ' เส้นทาง</small></th>'; }).join('')
+    + '<th rowspan="2" class="vg-bh" title="ใช้กับเส้นทางที่ไม่ได้ตั้งราคาไว้">ฐาน<small>เส้นอื่น</small></th><th rowspan="2" class="vg-th">ชุดเรต</th><th rowspan="2"></th></tr>';
+  var head2 = '<tr>' + PG.map(function(pg){ return pg.zones.length < 2 ? '<th class="vg-zh vg-z1">ทุกจุดรับ</th>' : '<th class="vg-zh vg-z1">รับภูเก็ต <b>PK</b></th><th class="vg-zh">รับเขาหลัก <b>KL</b></th>'; }).join('') + '</tr>';
+  var nCol = PG.reduce(function(a, pg){ return a + pg.zones.length; }, 0) + 4;
+  var fill = '<tr class="vg-fill"><td><b>เติมช่องว่าง</b><small>ใส่ราคา กด ↓ ลงช่องแดง</small></td>'
+    + PG.map(function(pg){ return pg.zones.map(function(z){
+        return '<td><span class="vg-fbox"><input class="ct-in" id="vgf-' + e(pg.pier) + '-' + z + '" placeholder="' + z + '" inputmode="numeric"><button class="ct-mini" title="ใส่ในช่องว่างทั้งคอลัมน์" onclick="vgFillCol(\'' + e(pg.pier) + '\',\'' + z + '\')">&darr;</button></span></td>'; }).join(''); }).join('')
+    + '<td></td><td></td><td></td></tr>';
+  var body = vis.map(function(x, ri){
+    var g = x.g, G = R[g.key] || {}, opened = !!(_ct.vg || {})[g.key], st = vanGroupState(g.key), ci = 0;
+    var cells = PG.map(function(pg){ return pg.zones.map(function(z, zi){
+      var c = x.cs[ci], col = ci++, fk = 'vg|' + g.key + '|' + pg.pier + '|' + z;
+      var val = c.k === 'set' ? c.v : '', ph = c.k === 'def' ? fmt(c.fb) : (c.k === 'mix' ? (fmt(c.lo) + '–' + fmt(c.hi)) : '');
+      var tip = c.k === 'def' ? ('ยังไม่ตั้ง · ตอนนี้คิด ' + fmt(c.fb) + (c.fbBase ? ' (ฐานของกลุ่ม)' : ' (default)'))
+              : c.k === 'mix' ? ('ราคาต่างกันรายเส้น ' + fmt(c.lo) + '–' + fmt(c.hi) + ' · พิมพ์ตรงนี้ = ทุกเส้นเท่ากัน · ดูรายเส้นกด ▸') : ('ทุกเส้นของ ' + pg.name + ' · ' + z);
+      return '<td class="vg-c ' + c.k + (zi ? '' : ' vg-z1') + '" title="' + e(tip) + '"><input class="ct-in" data-fk="' + e(fk) + '" data-vc="' + col + '" data-vr="' + ri + '" value="' + val + '" placeholder="' + e(ph) + '" inputmode="numeric"'
+        + ' onfocus="this.select()" onkeydown="vgKey(event,this)" onchange="vgSet(\'' + e(g.key) + '\',\'' + e(pg.pier) + '\',\'' + z + '\',this.value,this)">'
+        + (c.k === 'def' ? '<em>' + (c.fbBase ? 'ฐาน' : 'default') + '</em>' : c.k === 'mix' ? '<em>ต่างรายเส้น</em>' : '') + '</td>'; }).join(''); }).join('');
+    var nmT = g.vans.slice(0, 3).map(function(v){ return v.name || v.id; }).join(' · ') + (g.vans.length > 3 ? (' +' + (g.vans.length - 3)) : '');
+    var row = '<tr class="vg-r' + (x.nE ? ' hasdef' : '') + (opened ? ' open' : '') + '"><td class="vg-n"><div class="vg-nin"><input type="checkbox" class="ct-vck"' + (vsel[g.key] ? ' checked' : '') + ' onchange="vanTplSel(\'' + e(g.key) + '\')">'
+      + '<div><b>' + e(g.name) + '</b><span class="ct-tag ' + (g.own ? 'fix' : 'step') + '">' + (g.own ? 'บริษัท' : 'ร่วม') + '</span>' + (x.nE ? '<u title="ช่องที่ยังไม่ตั้งราคา">ว่าง ' + x.nE + '</u>' : '')
+      + '<small>' + g.vans.length + ' คัน · ' + e(nmT) + '</small></div></div></td>'
+      + cells
+      + '<td class="vg-c vg-b ' + (G.base != null ? 'set' : 'none') + '"><input class="ct-in" data-fk="vgb|' + e(g.key) + '" data-vc="b" data-vr="' + ri + '" value="' + (G.base != null ? G.base : '') + '" placeholder="' + fmt(g.own ? MV_VAN_DEF.own : MV_VAN_DEF.partner) + '" inputmode="numeric" onfocus="this.select()" onkeydown="vgKey(event,this)" onchange="vgBaseSet(\'' + e(g.key) + '\',this.value)"></td>'
+      + '<td class="vg-t"><select class="ct-in" onchange="vanTplPick(\'' + e(g.key) + '\',this.value)" title="เลือกชุด = แทนราคาทุกช่องของกลุ่มนี้">' + tplOpt(G.tpl || '') + '</select>'
+        + (st.k === 'tpl' && st.d ? '<small>+ แก้ ' + st.d + ' เส้น</small>' : '') + '</td>'
+      + '<td class="vg-o"><button class="ct-mini" title="ดู/แก้ราคารายเส้นทาง" onclick="ctVanOpen(\'' + e(g.key) + '\')">' + (opened ? '&#9662;' : 'รายเส้น') + '</button></td></tr>';
+    if(!opened) return row;
+    return row + '<tr class="ct-vgb vg-det"><td colspan="' + nCol + '">' + vanRouteTable('grp', g.key, e) + '</td></tr>';
+  }).join('');
+  if(!body) body = '<tr><td colspan="' + nCol + '" class="ct-u" style="padding:22px;text-align:center">' + (f === 'empty' ? 'ทุกกลุ่มตั้งราคาครบแล้ว' : 'ยังไม่มีรถในระบบ') + '</td></tr>';
+  var tools = '<div class="vg-tools"><span class="ct-seg"><button class="' + (f !== 'empty' ? 'on' : '') + '" onclick="vgFilt(\'all\')">ทุกกลุ่ม ' + rows.length + '</button>'
+      + '<button class="' + (f === 'empty' ? 'on' : '') + '" onclick="vgFilt(\'empty\')">ยังมีช่องว่าง ' + rows.filter(function(x){ return x.nE; }).length + '</button></span>'
+      + '<span class="vg-leg"><i class="set"></i>ตั้งแล้ว <i class="mix"></i>ต่างรายเส้น <i class="def"></i>ยังไม่ตั้ง (ใช้ราคาสีเทา)</span>'
+      + '<span class="ct-u vg-tip">พิมพ์ในช่อง = ทุกเส้นของท่านั้น · Enter ลงแถวถัดไป</span></div>';
+  var cg = '<colgroup><col style="width:205px">' + new Array(nCol - 3).join('<col>') + '<col style="width:76px"><col style="width:160px"><col style="width:74px"></colgroup>';
+  return tools + '<div class="ct-scroll vg-scroll"><table class="ct-mtbl vg-tbl">' + cg + '<thead>' + head1 + head2 + '</thead><tbody>' + fill + body + '</tbody></table></div>';
+}
+(function(){ if(document.getElementById('ct-vgrid-css')) return; var st = document.createElement('style'); st.id = 'ct-vgrid-css';
+  var V = '#view-costing ';
+  st.textContent = ''
+    + V + '.vg-tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid #E6E9F0}'
+    + V + '.vg-leg{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#5B6170}'
+    + V + '.vg-leg i{width:14px;height:12px;border-radius:3px;display:inline-block;border:1px solid #D5DAE5;margin-left:6px}'
+    + V + '.vg-leg i.set{background:#fff}' + V + '.vg-leg i.mix{background:#FFF4D6;border-color:#EBC560}' + V + '.vg-leg i.def{background:#FDECEA;border-color:#EBA6A0}'
+    + V + '.vg-tip{margin-left:auto;font-size:11.5px}'
+    + V + '.vg-scroll{max-height:calc(100vh - 290px);overflow:auto}'
+    + V + '.vg-tbl{border-collapse:separate;border-spacing:0;width:100%;min-width:880px;table-layout:fixed}'
+    + V + '.vg-tbl thead th{position:sticky;background:#F6F7FA;z-index:2;font-size:11px;color:#3E4658;font-weight:700;padding:6px 6px;border-bottom:1px solid #E2E6EE;text-align:center;white-space:nowrap}'
+    + V + '.vg-tbl thead tr:first-child th{top:0}' + V + '.vg-tbl thead tr:nth-child(2) th{top:41px}'
+    + V + '.vg-tbl th.vg-gh{text-align:left;padding-left:12px;left:0;z-index:3}'
+    + V + '.vg-tbl th.vg-ph{border-top:3px solid var(--pc,#9AA3B8);border-left:1px solid #E2E6EE;height:41px;box-sizing:border-box}'
+    + V + '.vg-tbl th.vg-ph span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#0F1B3D}' + V + '.vg-tbl th.vg-ph i{width:9px;height:9px;border-radius:5px}'
+    + V + '.vg-tbl th small{display:block;font-weight:500;color:#8A8F9C;font-size:10px}'
+    + V + '.vg-tbl th.vg-zh{font-weight:500;font-size:10.5px;color:#6B7489}' + V + '.vg-tbl th.vg-zh b{color:#0F1B3D;font-size:11.5px}'
+    + V + '.vg-tbl th.vg-zh.vg-z1{border-left:1px solid #E2E6EE}'
+    + V + '.vg-tbl th.vg-bh{border-left:2px solid #D5DAE5}'
+    + V + '.vg-tbl td{padding:5px 6px;border-bottom:1px solid #EEF0F4;vertical-align:middle}'
+    + V + '.vg-tbl td.vg-n{padding-left:10px;position:sticky;left:0;background:#fff;z-index:1;min-width:250px}'
+    + V + '.vg-tbl td.vg-n b{font-size:13px;color:#0F1B3D;margin-right:6px}' + V + '.vg-tbl td.vg-n .ct-tag{font-size:10px;height:17px;line-height:15px;padding:0 6px}'
+    + V + '.vg-tbl td.vg-n u{text-decoration:none;margin-left:6px;white-space:nowrap;background:#FBE3E0;color:#A32D2D;font-size:10px;font-weight:700;border-radius:9px;padding:1px 7px}'
+    + V + '.vg-tbl td.vg-n small{display:block;font-size:11px;color:#6B7489;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}'
+    + V + '.vg-tbl td.vg-c{text-align:center;position:relative;padding:5px 4px}'
+    + V + '.vg-tbl td.vg-c.vg-z1{border-left:1px solid #E2E6EE}'
+    + V + '.vg-tbl td.vg-c input{width:100%;max-width:104px;padding:0 4px;height:32px;text-align:center;font:600 14px inherit;font-family:inherit;font-variant-numeric:tabular-nums;border-radius:7px}'
+    + V + '.vg-tbl td.vg-c.set input{background:#fff;border:1px solid #CBD3E1;color:#0F1B3D}'
+    + V + '.vg-tbl td.vg-c.mix input{background:#FFF4D6;border:1px solid #EBC560}' + V + '.vg-tbl td.vg-c.mix input::placeholder{color:#8A6A10;font-size:11.5px;font-weight:600;letter-spacing:-.2px}'
+    + V + '.vg-tbl td.vg-c.def input{background:#FDECEA;border:1px dashed #E39A93}' + V + '.vg-tbl td.vg-c.def input::placeholder{color:#B4A9A8;font-weight:500}'
+    + V + '.vg-tbl td.vg-c input:focus{outline:2px solid #185FA5;outline-offset:0;background:#fff}'
+    + V + '.vg-tbl td.vg-c em{display:block;font-style:normal;font-size:9.5px;line-height:1;margin-top:2px;color:#A32D2D}' + V + '.vg-tbl td.vg-c.mix em{color:#8A6A10}'
+    + V + '.vg-tbl td.vg-b{border-left:2px solid #D5DAE5}' + V + '.vg-tbl td.vg-b.none input{background:#F6F7FA;border:1px dashed #CBD3E1}' + V + '.vg-tbl td.vg-b.none input::placeholder{color:#A7ADBA}'
+    + V + '.vg-tbl td.vg-t select{height:30px;font-size:12px;width:100%;text-align:left;text-align-last:left;padding:0 6px}' + V + '.vg-tbl td.vg-t small{display:block;font-size:10.5px;color:#8A6A10;margin-top:2px}'
+    + V + '.vg-tbl td.vg-o{text-align:right;padding-right:8px;white-space:nowrap}'
+    + V + '.vg-tbl tr.vg-r:hover td{background:#F8FAFD}' + V + '.vg-tbl tr.vg-r.open td{background:#F2F6FC}'
+    + V + '.vg-tbl tr.vg-fill td{background:#F4F8FC;border-bottom:2px solid #D5DAE5;text-align:center}'
+    + V + '.vg-tbl tr.vg-fill td:first-child{text-align:left;padding-left:14px;position:sticky;left:0;z-index:1}' + V + '.vg-tbl tr.vg-fill b{font-size:12px;color:#0B4F7A}' + V + '.vg-tbl tr.vg-fill small{display:block;font-size:10.5px;color:#6B7489}'
+    + V + '.vg-fbox{display:inline-flex;gap:3px;align-items:center}' + V + '.vg-fbox input{width:52px;height:28px;text-align:center;font-size:12.5px}' + V + '.vg-fbox .ct-mini{height:28px;padding:0 7px}'
+    + V + '.vg-nin{display:flex;align-items:flex-start;gap:2px}'
+    /* ชุดเรตย้ายขึ้นเป็นแถบบน · ตารางได้ความกว้างเต็ม */
+    + '#view-costing .ct-vwrap.vg-on{grid-template-columns:1fr;gap:10px}'
+    + '#view-costing .ct-vwrap.vg-on .ct-vside{display:flex;align-items:center;gap:12px;padding:8px 12px}'
+    + '#view-costing .ct-vwrap.vg-on .ct-vside .ct-cath{padding:0;border:0;min-width:110px;flex-direction:column;align-items:flex-start;gap:0}'
+    + '#view-costing .ct-vwrap.vg-on .ct-vside .ct-vtpls{padding:0;flex:1}' + '#view-costing .ct-vwrap.vg-on .ct-vside .ct-vtpls>.ct-u{display:none}'
+    + '#view-costing .ct-vwrap.vg-on .ct-vside .ct-vtcs{flex-direction:row;flex-wrap:wrap;gap:8px}'
+    + '#view-costing .ct-vwrap.vg-on .ct-vside .ct-vtc{padding:6px 10px;min-width:180px;max-width:330px}'
+    + '#view-costing .ct-vwrap.vg-on .ct-vside .ct-vtc.add{min-width:120px;padding:6px 10px}'
+    + V + '.vg-tbl tr.vg-det>td{padding:8px 14px 12px 40px;background:#FAFBFD}';
+  (document.head || document.documentElement).appendChild(st); })();
 /* §vanTpl · CSS */
 (function(){ if(document.getElementById('ct-vantpl-css')) return; var st = document.createElement('style'); st.id = 'ct-vantpl-css';
   st.textContent = '#view-costing .ct-vtcs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}'
