@@ -2020,6 +2020,43 @@ function bookingV2RenderTab2(){
        แถบของทริปที่ไม่ออก: พื้นแดงอ่อน ขอบแดง จุดเป็นเครื่องหมายห้าม ชื่อขีดฆ่า ป้ายทึบ "ไม่ออกวันนี้" นำหน้าตัวเลข
        และป้ายที่นั่งไม่เขียนว่า full (ไม่ได้เต็ม · ไม่ได้เปิดขาย) */
     const _pbOffChip = _notRun ? `<span class="poff" data-pboff="1" title="${esc(_notRunWhy)}">&#8856; ${laT('ไม่ออกวันนี้')}</span>` : '';
+    /* ══ §pbUpgSplit (2026-12-17) · owner "ตรงนี้ขอเพิ่มต่อ ว่า ลค Catamaran จริงเท่าไหร่ Upgrade ย้ายไม่ได้เท่าไร ย้ายได้เท่าไหร่ ขอภาษาสวยๆ" ══
+       แถบโปรแกรมบอกแค่ยอดรวม (71/117) · ไม่รู้ว่ากี่คนจองโปรแกรมนี้มาเอง กี่คนอัปเกรดมาจากโปรแกรมอื่น
+       จริง = ลูกค้าจอย (ไม่รวมเหมาลำ) ที่ไม่มี Upgrade ที่ใช้อยู่วันนี้ · อัปเกรดมา = ทริปที่ bkUpgActive บนโปรแกรมนี้
+       ย้ายไม่ได้ = ★ สัญญาลูกค้าไว้ (kind promise) · มีค่า Upgrade (charge > 0) · หรือโปรแกรมเดิมไม่มีที่ว่างพอ / ไม่ออกวันนี้
+       ย้ายได้ = เติมที่นั่ง ฟรี และยังลงโปรแกรมเดิมได้ · นับใบเล็กก่อนจนเต็มที่ว่างของโปรแกรมเดิม (ทั้งใบต้องย้ายด้วยกัน)
+       ตัวเลขชุดเดียวกับสี่ช่อง AD CHD INF FOC (แถวไม่ยกเลิก ไม่ใช่เหมาลำ) จริง + Upgrade จึงเท่ากับยอดในช่องเสมอ */
+    const _pbUpg = (()=>{
+      if(typeof bkUpgActive!=='function') return null;
+      const byBk = {};
+      grp.forEach(r=>{ if(r.cxl || r.charter || !r.bk) return;
+        const t=((r.bk.trips)||[]).find(x=>x && x.routeId===rid && (x.date||'')===date && bkUpgActive(x)); if(!t) return;
+        const n=P(r.pax,'ad')+P(r.pax,'chd')+P(r.pax,'inf')+P(r.pax,'foc');
+        const k=r.bk.id; if(!byBk[k]) byBk[k]={u:t.upg, pax:0}; byBk[k].pax+=n; });
+      const L=Object.values(byBk).filter(x=>x.pax>0); if(!L.length) return null;
+      const out={up:0, ok:0, prom:0, paid:0, full:0, from:{}};
+      const room={};
+      const freeOf=fr=>{ if(fr in room) return room[fr];
+        if(typeof bookingV2IsRouteOpenOn==='function' && !bookingV2IsRouteOpenOn(fr,date)) return (room[fr]=0);
+        const al=(typeof getAllotment==='function')?getAllotment(fr,date):null;
+        return (room[fr]=(al && al.hasAllotment)?Math.max(0,+al.seatsAvailable||0):Infinity); };
+      L.sort((a,b)=>a.pax-b.pax).forEach(x=>{ const u=x.u||{}; out.up+=x.pax;
+        const fn=(typeof bkUpgRouteName==='function')?bkUpgRouteName(u.fromRouteId):(u.fromRouteId||''); out.from[fn]=(out.from[fn]||0)+x.pax;
+        if(u.kind==='promise'){ out.prom+=x.pax; return; }
+        if((+u.charge||0)>0){ out.paid+=x.pax; return; }
+        const f=freeOf(u.fromRouteId); if(x.pax<=f){ room[u.fromRouteId]=f-x.pax; out.ok+=x.pax; } else out.full+=x.pax; });
+      out.no=out.prom+out.paid+out.full; out.own=Math.max(0,_seatPax-out.up);
+      return out; })();
+    const _pbUpgHtml = _pbUpg ? (()=>{
+      const U=_pbUpg, fromK=Object.keys(U.from), fromTxt=fromK.map(k=>k+' '+U.from[k]).join(' · ');
+      const noWhy=[U.prom?laTp('สัญญาลูกค้าไว้ {0}',U.prom):'', U.paid?laTp('มีค่าอัปเกรด {0}',U.paid):'', U.full?laTp('โปรแกรมเดิมที่ไม่พอ {0}',U.full):''].filter(Boolean).join(' · ');
+      /* owner เลือกแบบ B (16:51 BKK) · ป้ายเดียว ไม่มีคำว่า "จริง" · สีตามป้าย Upgrade บนแถว: ม่วง = เติมที่นั่ง (ย้ายได้) · เขียวน้ำทะเล = ย้ายไม่ได้ */
+      return `<span class="pupg" data-pbupg="1">`
+        + `<span class="own" title="${esc(laT('ลูกค้าที่จองโปรแกรมนี้มาเอง ไม่นับที่อัปเกรดมา · ไม่รวมเหมาลำ'))}"><b>${U.own}</b></span><i>&middot;</i>`
+        + `<span class="up" title="${esc(laT('อัปเกรดมาจาก')+' '+fromTxt)}">&#10548; <b>${U.up}</b></span><i>&middot;</i>`
+        + `<span class="ok${U.ok?'':' z'}" title="${esc(laT('เติมที่นั่ง ไม่มีค่าอัปเกรด และโปรแกรมเดิมยังมีที่ว่างพอ'))}">${laT('ย้ายได้')} <b>${U.ok}</b></span><i>/</i>`
+        + `<span class="no${U.no?'':' z'}" title="${esc(noWhy||laT('ไม่มี'))}">${laT('ไม่ได้')} <b>${U.no}</b></span>`
+        + `</span>`; })() : '';
     const _pband = `<tr class="t2-pband${_notRun?' off':''}" style="--pc:${_notRun?'#A32D2D':_pbCol}"><td colspan="3" class="pl"><div class="pw">`
       + `<span class="pd"></span><span class="pn" title="${_pbNm}${_notRun?(' · '+laT('ไม่ออกวันนี้')):''}">${_pbNm}</span>`
       + `<span class="pt">${esc(dep)}${_pbPier?(' &middot; '+esc(_pbPier)):''}</span>`
@@ -2036,6 +2073,7 @@ function bookingV2RenderTab2(){
          สี่ช่องคือยอดของแถวลูกค้าจอยที่ยืนยันแล้ว (ไม่รวมเหมาลำ ทั้งสองฝั่ง) */
       + (_seatPax!==_pbBk?`<span class="pb ptot" title="${laTp('ลูกค้าจอยที่ยืนยันแล้ว {0} คน', _seatPax)} · ${laT('ที่นั่งที่ใช้ไป: หัก No-show/CXL หน้าท่า · รวมใบรออนุมัติที่กันที่ไว้')}">${laT('รวม')} ${_seatPax} pax</span>`:'')
       + (_pbNB?`<span class="pb">${_pbNB} boat${_pbNB===1?'':'s'}</span>`:'')
+      + _pbUpgHtml   /* §pbUpgSplit */
       + btSwChip(rid, date)
       /* §pbLock · ป้าย 🔒 ย้ายไปอยู่ติดยอดจองใน .ps แล้ว */
       + (trPendTotal>0?`<span class="plk ppd" title="${laT('ล็อกที่รอที่ว่าง · ยังไม่คอนเฟิร์ม ไม่กันที่นั่ง')}">&#9203; Pending ${trPendTotal}</span>`:'')
@@ -2926,6 +2964,15 @@ function bookingV2Tab2Style(){
     .t2-pband .pt{font-size:11px;color:#7a746d;font-weight:600;font-family:'DM Mono',monospace}
     .t2-pband .pb{font-size:10px;font-weight:800;color:#5b5b55;background:#fff;
       border:1px solid #E2DBD4;border-radius:6px;padding:2px 8px}
+    /* §pbUpgSplit · 53 · ⤴18 · ย้ายได้ 2 / ไม่ได้ 16 · ป้ายเดียว สีตามป้าย Upgrade บนแถว */
+    .t2-pband .pupg{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:#1F3A5F;background:#fff;
+      border:1px solid #E2DBD4;border-radius:6px;padding:3px 8px;white-space:nowrap;line-height:1.2}
+    .t2-pband .pupg b{font-family:'DM Mono',monospace;font-size:12px;font-weight:800}
+    .t2-pband .pupg>i{font-style:normal;color:#B5AEA6}
+    .t2-pband .pupg .up{color:#5b5b55}
+    .t2-pband .pupg .ok{color:#6B289A;background:#F4E8FB;border-radius:4px;padding:1px 5px}
+    .t2-pband .pupg .no{color:#115E59;background:#CCFBF1;border-radius:4px;padding:1px 5px}
+    .t2-pband .pupg .z{color:#A9A39C;background:#F3F1EE}
     .t2-pband .ps{margin-left:auto;font-family:'DM Mono',monospace;font-size:12px;font-weight:700;
       color:#5b5b55;white-space:nowrap}
     .t2-pband .ps em{font-style:normal;font-family:inherit;border-radius:6px;padding:2px 8px;
