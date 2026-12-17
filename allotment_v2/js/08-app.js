@@ -45440,6 +45440,31 @@ function laRouteProgOrder(list){
   return (list||[]).map(function(x,i){ var id=(x&&typeof x==='object')?x.id:x; return { x:x, k:(idx[id]!=null?idx[id]:1e6+i) }; })
     .sort(function(a,b){ return a.k-b.k; }).map(function(o){ return o.x; });
 }
+/* §rtPierGroup (2026-12-17) · owner ดู § 1 Seat rates: "หน้านี้ ควรแยกท่าเรือ แล้วโปรแกรมเรียงตามใน Config"
+   ลำดับกลางของทั้งแอป laRouteOrdCmp (ท่า → เลขลำดับหน้า Program Config → ตำแหน่งใน ROUTES) แทนลำดับ ROUTES ดิบ
+   คืน [[pier, [ids...]], ...] ตาม LA_PIER_ORDER · โปรแกรมบก = 'other' · ไม่แตะข้อมูลที่เก็บ */
+function laRoutesByPier(list){
+  var ids=laRouteProgOrder(list||[]).map(function(x){ return (x&&typeof x==='object')?x.id:x; });
+  var pos={}; ids.forEach(function(id,i){ pos[id]=i; });
+  if(typeof laRouteOrdCmp==='function') ids.sort(function(a,b){ return laRouteOrdCmp(a,b) || (pos[a]-pos[b]); });
+  var out=[], at={};
+  ids.forEach(function(id){
+    var r=(typeof getRoute==='function')?getRoute(id):null;
+    var p=!r?'zz':((typeof laIsLandRoute==='function'&&laIsLandRoute(r))?'other':(r.pier||'other'));
+    if(at[p]==null){ at[p]=out.length; out.push([p,[]]); }
+    out[at[p]][1].push(id);
+  });
+  return out;
+}
+/* แถวหัวท่าในตารางเรต · สีป้ายเดียวกับ Fleet Dashboard (Tub Lamu ฟ้า · Visit Panwa กรม · Ranong ม่วง) */
+function laRatePierRow(p, n, cols, unit){
+  var T={tublamu:['#00BCDF','#000F4C'], panwa:['#000F4C','#fff'], ranong:['#E7E5FB','#4B3FB0'], other:['#EEF1F6','#4A5368'], zz:['#FBE4E0','#C44A36']};
+  var t=T[p]||T.other;
+  var nm=p==='zz'?'Not in Config':((typeof LA_PIER_NAME!=='undefined'&&LA_PIER_NAME[p])?LA_PIER_NAME[p].en:((typeof laPierName==='function')?laPierName(p):p));
+  return '<tr class="rt-pier"><td colspan="'+cols+'" style="padding:16px 0 7px;border-bottom:1.5px solid '+(p==='tublamu'?'#00BCDF':p==='panwa'?'#000F4C':t[1])+'">'
+    +'<span style="display:inline-block;background:'+t[0]+';color:'+t[1]+';font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 11px;border-radius:999px">'+nm+'</span>'
+    +'<span style="margin-left:9px;font-size:10.5px;color:#7a7770">'+n+' '+unit+(n!==1?'s':'')+'</span></td></tr>';
+}
 function rtBuildDetailBody(rt){
   // Pure builder · returns § 1 Seat / § 2 Charter / § 3 Add-on detail HTML for a Rate Type.
   // Shared by rtRenderDetail (Rate Type page) and agTabPrices (Agent · Pricing Matrix).
@@ -45461,7 +45486,10 @@ function rtBuildDetailBody(rt){
   const SUPER = ['¹','²','³','⁴','⁵','⁶','⁷','⁸','⁹'];
   let seatRows = '';
   const bundleFootnotes = [];   // [{n, rId, text}]
-  laRouteProgOrder(rt.routes||[]).forEach(rId => {   /* §rtProgOrder */
+  const _seatCols = 2 + PAX.length + 2;
+  laRoutesByPier((rt.routes||[]).filter(rId => rt.seatRates && rt.seatRates[rId])).forEach(([pier, ids]) => {   /* §rtPierGroup */
+  seatRows += laRatePierRow(pier, ids.length, _seatCols, 'route');
+  ids.forEach(rId => {
     const rr = rt.seatRates && rt.seatRates[rId];
     if(!rr) return;
     const rv = _rv[rId] || {};
@@ -45501,6 +45529,7 @@ function rtBuildDetailBody(rt){
       </tr>`;
     });
   });
+  });
 
   // Build footnote block (rendered just under the seat rates table)
   const bundleFootnotesHtml = bundleFootnotes.length
@@ -45512,7 +45541,9 @@ function rtBuildDetailBody(rt){
   // Charter rates — Balance Sheet style · validity INHERITED from § 1 routeValidity
   let charterRows = '';
   const dash = '<span style="color:#9b9590">—</span>';
-  laRouteProgOrder(Object.keys(rt.charterRates||{})).forEach(rId => {   /* §rtProgOrder */
+  laRoutesByPier(Object.keys(rt.charterRates||{})).forEach(([pier, ids]) => {   /* §rtPierGroup */
+  charterRows += laRatePierRow(pier, ids.length, 7, 'route');
+  ids.forEach(rId => {
     const cr = rt.charterRates[rId];
     Object.keys(cr).forEach(bt => {
       const ch = cr[bt];
@@ -45530,6 +45561,7 @@ function rtBuildDetailBody(rt){
         <td style="padding:9px 0 9px 12px;text-align:right;font-size:10.5px;font-variant-numeric:tabular-nums;color:#9b9590" title="Inherited from § 1 Seat rates">${vTo}</td>
       </tr>`;
     });
+  });
   });
 
   // Add-ons — Balance Sheet style · ruled sub-sections, no cards/chrome
