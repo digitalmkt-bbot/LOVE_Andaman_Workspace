@@ -35384,6 +35384,16 @@ function pxCSS(){ return ''
    +'font-size:10.5px;color:#92400E;line-height:1.65}'
  +'#trippl-host .csd .why b{font-weight:800}'
  +'#trippl-host .csd .why div+div{margin-top:4px}'
+ +'#trippl-host .csd .why .vz-row{display:flex;align-items:flex-start;gap:8px;padding:5px 0;border-top:1px dashed #FDE68A}'
+ +'#trippl-host .csd .why .vz-h+.vz-row{border-top:0;padding-top:3px}'
+ +'#trippl-host .csd .why .vz-tag{flex:0 0 auto;min-width:28px;text-align:center;border-radius:5px;padding:1px 6px;font-weight:800;font-size:10px;letter-spacing:.4px}'
+ +'#trippl-host .csd .why .vz-tag.z-PK{background:#000F4C;color:#fff}'
+ +'#trippl-host .csd .why .vz-tag.z-KL{background:#00BCDF;color:#fff}'
+ +'#trippl-host .csd .why .vz-tag.z-RN{background:#B8A9E0;color:#2E1065}'
+ +'#trippl-host .csd .why .vz-sum{flex:0 0 112px;font-weight:800;color:#78350F;white-space:nowrap}'
+ +'#trippl-host .csd .why .vz-list{flex:1;display:flex;flex-wrap:wrap;gap:3px 10px}'
+ +'#trippl-host .csd .why .vz-v{white-space:nowrap}'
+ +'#trippl-host .csd .why .vz-v i{font-style:normal;color:#B45309}'
  +'#trippl-host .src{display:inline-block;border-radius:5px;padding:1px 5px;font-size:8.5px;font-weight:700;white-space:nowrap;line-height:1.5}'
  +'#trippl-host .src.f{background:#F1F5F9;color:#475569}'
  +'#trippl-host .src.p{background:#DBEAFE;color:#1D4ED8}'
@@ -35615,6 +35625,20 @@ function pxCostTog(g){
   renderTripPL();
 }
 /* แผงรายละเอียดหนึ่งหมวด · ของที่เคยซ่อนอยู่ใน title ตอน hover ย้ายมาอยู่ตรงนี้ทั้งหมด */
+/* §pxVanZone (owner 2026-12-17 "ควรแบ่งให้เห็นชัดเจน PK KL"): รถรับส่งโรงแรม แยกแถวตามโซน · PK ก่อน KL · ยอดรวมต่อโซน */
+function pxVanZones(vans, e){
+  var Z={}, order=[];
+  vans.forEach(function(v){ var z=v.zone||'PK'; if(!Z[z]){ Z[z]={ list:[], sum:0, n:0 }; order.push(z); } var sh=(+v.share||0)||1, amt=(+v.day||0)*sh;
+    Z[z].list.push(v); Z[z].sum+=amt; Z[z].n+=sh; });
+  order.sort(function(a, b){ var k={ PK:0, KL:1, RN:2 }; return (k[a]==null?9:k[a])-(k[b]==null?9:k[b]); });
+  return '<div class="vz-h"><b>รถรับส่งโรงแรม</b></div>'+order.map(function(z){
+    var G=Z[z], nTxt=(Math.abs(G.n-Math.round(G.n))<0.01)?String(Math.round(G.n)):G.n.toFixed(1);
+    return '<div class="vz-row"><span class="vz-tag z-'+e(z)+'">'+e(z)+'</span>'
+      +'<span class="vz-sum">'+nTxt+' คัน \u00b7 \u0e3f'+pxN(G.sum)+'</span>'
+      +'<span class="vz-list">'+G.list.map(function(v){ var sh=+v.share||1;
+        return '<span class="vz-v">'+e(v.name||v.van_id)+' <i>\u0e3f'+pxN(v.day)+(sh<0.999?(' \u00d7'+Math.round(sh*100)+'%'):'')+'</i></span>'; }).join('')+'</span></div>';
+  }).join('');
+}
 function pxCostPane(t, g, lines, e){
   var pax=Math.max(1, t.px.tot), tot=0, est=0, whys=[];
   lines.forEach(function(r){ tot+=r.use; est+=(+r.est||0); });
@@ -35624,7 +35648,8 @@ function pxCostPane(t, g, lines, e){
       ? '<span class="mut">\u2014</span>'
       : ('<span class="estv n'+(d?' old':'')+'">'+pxN(r.est)+'</span>'
          +(d?('<span class="dlt '+(d>0?'up':'dn')+' n">'+(d>0?'+':'\u2212')+pxN(Math.abs(d))+'</span>'):''));
-    if(r.why) whys.push('<div><b>'+e(r.l)+'</b> \u00b7 '+e(r.why)+'</div>');
+    if(r.id==='van' && r.src!=='o' && (t.vans||[]).length) whys.push(pxVanZones(t.vans, e));   /* §pxVanZone */
+    else if(r.why) whys.push('<div><b>'+e(r.l)+'</b> \u00b7 '+e(r.why)+'</div>');
     return '<tr><td class="l"><span class="ln">'+e(r.l)+'</span></td>'
       +'<td>'+ec+'</td>'
       /* §pxOvr · คลิกตัวเลข = แก้ของวันนี้ · ปิดยอดแล้ว / ไม่ได้ออก แก้ไม่ได้ */
