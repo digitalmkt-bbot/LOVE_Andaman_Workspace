@@ -1263,7 +1263,13 @@ function bookingV2RenderTab2(){
         if(_bsp && !vanMode){ const _g0=+_o.vanGroup||0, _s0=+_o.vanSeq||0;
           return _bsp.map((sp,i)=>({r,idx:i,head:bkPaxSum(bkSplitPax(sp)),bd:bkSplitPax(sp),g:_g0,seq:_s0,vanId:_o.vanId||null,
             key:b.id+'#'+i,split:true,first:i===0,boatId:sp.boatId||null,bsplit:true,bsN:_bsp.length})); }
-        if((!boatMode || vanMode) && Array.isArray(_o.vanSplits) && _o.vanSplits.length){   /* §vanBoatBoth */ return _o.vanSplits.map((s,i)=>({r,idx:i,head:+s.pax||0,bd:bkSplitPax(s),g:+s.vanGroup||0,seq:+s.vanSeq||0,vanId:s.vanId||null,key:b.id+'@'+i,split:true,first:i===0,pick:{areaId:s.pickAreaId||'',hotel:s.pickHotel||'',zone:s.pickZone||'',who:s.altWho||'',main:!!s.main,dropHotel:s.dropHotel||'',dropAreaId:s.dropAreaId||'',dropZone:s.dropZone||''}}));   /* §sbOwnDrop · พกจุดส่งของแถวแยกมาด้วย (รอบแรกลืม → ช่อง Send back ยังขึ้นจุดส่งของทั้งใบ) */ } const _hasSp = Array.isArray(_o.vanSplits) && _o.vanSplits.length;
+        /* §spOwnFlag (2026-12-17) · owner: "อันนี้เป็น เดินทางเอง ทำไมขึ้นให้จัดรถ" (BK-26100122-7VGF · FOC 2 คนมาเองที่ Tub Lamu)
+           แถวแยกที่จุดรับเป็นโซนมาเอง (bookingV2SplitIsSelf) ย้ายไป Own transportation แล้ว แต่ไม่ได้ติดป้าย own
+           → การ์ดแดง "ยังไม่จัดรถ" นับคนนั้น · ถ้าแถวนั้นเคยถูกจับเข้ากลุ่มรถ ก็ขึ้นกลุ่ม "ยังไม่เลือกรถ" ในโซนมาเอง
+           ตอนนี้ · แถวแยกมาเอง = own (ไม่นับว่ายังไม่จัดรถ) · นอกโหมด Van ไม่แสดงกลุ่มรถของแถวนั้น · ในโหมด Van ยังเห็นกลุ่มเพื่อเอาออกได้
+           ตรงกับ backend needsVan() ที่ไม่นับแถวแยกมาเองในยอดยังไม่จัดรถอยู่แล้ว · แสดงผลอย่างเดียว ไม่แก้ใบจอง */
+        const _spSelfOk=s=>(typeof bookingV2SplitIsSelf==='function') && bookingV2SplitIsSelf(s);
+        if((!boatMode || vanMode) && Array.isArray(_o.vanSplits) && _o.vanSplits.length){   /* §vanBoatBoth */ return _o.vanSplits.map((s,i)=>({r,idx:i,head:+s.pax||0,bd:bkSplitPax(s),g:((!vanMode && _spSelfOk(s))?0:(+s.vanGroup||0)),own:_spSelfOk(s),seq:+s.vanSeq||0,vanId:s.vanId||null,key:b.id+'@'+i,split:true,first:i===0,pick:{areaId:s.pickAreaId||'',hotel:s.pickHotel||'',zone:s.pickZone||'',who:s.altWho||'',main:!!s.main,dropHotel:s.dropHotel||'',dropAreaId:s.dropAreaId||'',dropZone:s.dropZone||''}}));   /* §sbOwnDrop · พกจุดส่งของแถวแยกมาด้วย (รอบแรกลืม → ช่อง Send back ยังขึ้นจุดส่งของทั้งใบ) */ } const _hasSp = Array.isArray(_o.vanSplits) && _o.vanSplits.length;
         const g  = _hasSp ? (+_o.vanSplits[0].vanGroup||0) : (+_o.vanGroup||0);
         const sq = _hasSp ? (+_o.vanSplits[0].vanSeq||0)   : (+_o.vanSeq||0);
         return [{r,idx:-1,head:_pHead(r),g,seq:sq,vanId:_o.vanId||null,key:b.id,split:false,first:true,own:(!_hasSp && _bkOwnRow(r)),ovnBack:_ovnBackRow(r),gone:(!g && !_hasSp && _btGone(b,_pHead(r)))}]; };   /* §nsGone */
