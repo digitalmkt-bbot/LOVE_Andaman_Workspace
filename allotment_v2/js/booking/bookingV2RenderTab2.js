@@ -2023,8 +2023,9 @@ function bookingV2RenderTab2(){
     /* ══ §pbUpgSplit (2026-12-17) · owner "ตรงนี้ขอเพิ่มต่อ ว่า ลค Catamaran จริงเท่าไหร่ Upgrade ย้ายไม่ได้เท่าไร ย้ายได้เท่าไหร่ ขอภาษาสวยๆ" ══
        แถบโปรแกรมบอกแค่ยอดรวม (71/117) · ไม่รู้ว่ากี่คนจองโปรแกรมนี้มาเอง กี่คนอัปเกรดมาจากโปรแกรมอื่น
        จริง = ลูกค้าจอย (ไม่รวมเหมาลำ) ที่ไม่มี Upgrade ที่ใช้อยู่วันนี้ · อัปเกรดมา = ทริปที่ bkUpgActive บนโปรแกรมนี้
-       ย้ายไม่ได้ = ★ สัญญาลูกค้าไว้ (kind promise) · มีค่า Upgrade (charge > 0) · หรือโปรแกรมเดิมไม่มีที่ว่างพอ / ไม่ออกวันนี้
-       ย้ายได้ = เติมที่นั่ง ฟรี และยังลงโปรแกรมเดิมได้ · นับใบเล็กก่อนจนเต็มที่ว่างของโปรแกรมเดิม (ทั้งใบต้องย้ายด้วยกัน)
+       owner "บางคนอัพขึ้นแล้ว ย้ายกลับไม่ได้ กับ อัพแล้วย้ายได้" · เป็นเรื่องของใบ ไม่ใช่เรื่องที่ว่างของโปรแกรมเดิม
+       ย้ายไม่ได้ = ★ สัญญาลูกค้าไว้ (kind promise) · เกณฑ์เดียวกับสีป้าย Upgrade บนแถว
+       ย้ายได้ = เติมที่นั่ง · ใบที่มีค่า Upgrade และ โปรแกรมเดิมเหลือกี่ที่ / ไม่ออกวันนี้ บอกไว้ใน tooltip เท่านั้น ไม่เปลี่ยนตัวเลข
        ตัวเลขชุดเดียวกับสี่ช่อง AD CHD INF FOC (แถวไม่ยกเลิก ไม่ใช่เหมาลำ) จริง + Upgrade จึงเท่ากับยอดในช่องเสมอ */
     const _pbUpg = (()=>{
       if(typeof bkUpgActive!=='function') return null;
@@ -2034,27 +2035,26 @@ function bookingV2RenderTab2(){
         const n=P(r.pax,'ad')+P(r.pax,'chd')+P(r.pax,'inf')+P(r.pax,'foc');
         const k=r.bk.id; if(!byBk[k]) byBk[k]={u:t.upg, pax:0}; byBk[k].pax+=n; });
       const L=Object.values(byBk).filter(x=>x.pax>0); if(!L.length) return null;
-      const out={up:0, ok:0, prom:0, paid:0, full:0, from:{}};
-      const room={};
-      const freeOf=fr=>{ if(fr in room) return room[fr];
-        if(typeof bookingV2IsRouteOpenOn==='function' && !bookingV2IsRouteOpenOn(fr,date)) return (room[fr]=0);
+      const out={up:0, ok:0, prom:0, paid:0, from:{}, okFrom:{}};
+      const roomTxt=fr=>{
+        if(typeof bookingV2IsRouteOpenOn==='function' && !bookingV2IsRouteOpenOn(fr,date)) return laT('ไม่ออกวันนี้');
         const al=(typeof getAllotment==='function')?getAllotment(fr,date):null;
-        return (room[fr]=(al && al.hasAllotment)?Math.max(0,+al.seatsAvailable||0):Infinity); };
-      L.sort((a,b)=>a.pax-b.pax).forEach(x=>{ const u=x.u||{}; out.up+=x.pax;
+        return (al && al.hasAllotment)?laTp('เหลือ {0} ที่',Math.max(0,+al.seatsAvailable||0)):laT('ยังไม่จัดเรือ'); };
+      L.forEach(x=>{ const u=x.u||{}; out.up+=x.pax;
         const fn=(typeof bkUpgRouteName==='function')?bkUpgRouteName(u.fromRouteId):(u.fromRouteId||''); out.from[fn]=(out.from[fn]||0)+x.pax;
         if(u.kind==='promise'){ out.prom+=x.pax; return; }
-        if((+u.charge||0)>0){ out.paid+=x.pax; return; }
-        const f=freeOf(u.fromRouteId); if(x.pax<=f){ room[u.fromRouteId]=f-x.pax; out.ok+=x.pax; } else out.full+=x.pax; });
-      out.no=out.prom+out.paid+out.full; out.own=Math.max(0,_seatPax-out.up);
+        if((+u.charge||0)>0) out.paid+=x.pax;
+        out.ok+=x.pax; out.okFrom[fn]=roomTxt(u.fromRouteId); });
+      out.no=out.prom; out.own=Math.max(0,_seatPax-out.up);
       return out; })();
     const _pbUpgHtml = _pbUpg ? (()=>{
       const U=_pbUpg, fromK=Object.keys(U.from), fromTxt=fromK.map(k=>k+' '+U.from[k]).join(' · ');
-      const noWhy=[U.prom?laTp('สัญญาลูกค้าไว้ {0}',U.prom):'', U.paid?laTp('มีค่าอัปเกรด {0}',U.paid):'', U.full?laTp('โปรแกรมเดิมที่ไม่พอ {0}',U.full):''].filter(Boolean).join(' · ');
+      const noWhy=U.prom?laTp('สัญญาลูกค้าไว้ {0}',U.prom):'';
       /* owner เลือกแบบ B (16:51 BKK) · ป้ายเดียว ไม่มีคำว่า "จริง" · สีตามป้าย Upgrade บนแถว: ม่วง = เติมที่นั่ง (ย้ายได้) · เขียวน้ำทะเล = ย้ายไม่ได้ */
       return `<span class="pupg" data-pbupg="1">`
         + `<span class="own" title="${esc(laT('ลูกค้าที่จองโปรแกรมนี้มาเอง ไม่นับที่อัปเกรดมา · ไม่รวมเหมาลำ'))}"><b>${U.own}</b></span><i>&middot;</i>`
         + `<span class="up" title="${esc(laT('อัปเกรดมาจาก')+' '+fromTxt)}">&#10548; <b>${U.up}</b></span><i>&middot;</i>`
-        + `<span class="ok${U.ok?'':' z'}" title="${esc(laT('เติมที่นั่ง ไม่มีค่าอัปเกรด และโปรแกรมเดิมยังมีที่ว่างพอ'))}">${laT('ย้ายได้')} <b>${U.ok}</b></span><i>/</i>`
+        + `<span class="ok${U.ok?'':' z'}" title="${esc([laT('เติมที่นั่ง · ย้ายกลับได้')].concat(U.paid?[laTp('มีค่าอัปเกรด {0}',U.paid)]:[], Object.keys(U.okFrom).map(k=>k+' '+U.okFrom[k])).join(' · '))}">${laT('ย้ายได้')} <b>${U.ok}</b></span><i>/</i>`
         + `<span class="no${U.no?'':' z'}" title="${esc(noWhy||laT('ไม่มี'))}">${laT('ไม่ได้')} <b>${U.no}</b></span>`
         + `</span>`; })() : '';
     const _pband = `<tr class="t2-pband${_notRun?' off':''}" style="--pc:${_notRun?'#A32D2D':_pbCol}"><td colspan="3" class="pl"><div class="pw">`
