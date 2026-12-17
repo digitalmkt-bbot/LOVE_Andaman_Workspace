@@ -37702,6 +37702,9 @@ function pxFcSet(ym, k, raw){
   renderTripPL();
 }
 function pxFcEdit(){ _px.fcEd=!_px.fcEd; renderTripPL(); }
+function pxFcOpen(tr){ var k=tr.getAttribute('data-fk'), o=_px.fcOpen||(_px.fcOpen={}); o[k]=!o[k];   /* §pxFcByProg · สลับในที่ ไม่วาดหน้าใหม่ */
+  tr.classList.toggle('op', o[k]);
+  var n=tr.nextElementSibling; while(n && n.getAttribute('data-fp')===k){ n.style.display=o[k]?'':'none'; n=n.nextElementSibling; } }
 /* §pxFcMaint (2026-11-14) · owner: "Boat maintenance เรามีตัวเลขในระบบอยู่แล้ว เอามาช่วยประเมิน"
    + "อิงเมโม่ที่เกิดในเดือนนั้น ๆ เป็นของเดือนนั้น ๆ เลย"
    ยอดซ่อมของเดือน = Memo ฝั่ง Fleet ที่อนุมัติแล้ว (approved / received / paid) นับตามวันที่สร้าง Memo
@@ -37960,8 +37963,22 @@ function pxForecast(e){
     return { k:k, X:X, s:famK[k] }; }).sort(function(a,b){ return (b.X.c+b.X.p)-(a.X.c+a.X.p); })
     .filter(function(r){ return Math.round(r.X.c)||Math.round(r.X.p); })
     .map(function(r){ return line(e(r.s.name), r.X, 'rv', r.s.color); }).join('');
-  function lines(DEF){ return DEF.map(function(dn){ var X=Vln(dn[0]);
-    if(!Math.round(X.c) && !Math.round(X.p)) return ''; return line(e(dn[1]), X, 'cs'); }).join(''); }
+  /* §pxFcByProg (2026-12-17) · owner: "หน้านี้ขอเพิ่ม กดแล้วแยกตามโปรแกรมออกมา"
+     กดบรรทัดต้นทุน (ขั้น 1 และ 2) → แถวย่อยแยกตามโปรแกรม ใช้ M.fam[k].ln ชุดเดียวกับยอดรวม · ผลรวมแถวย่อย = บรรทัดแม่ */
+  var _fo=_px.fcOpen||(_px.fcOpen={});
+  function lines(DEF){ return DEF.map(function(dn){ var k=dn[0], X=Vln(k);
+    if(!Math.round(X.c) && !Math.round(X.p)) return '';
+    var kids=Object.keys(famK).map(function(fk){ var Y=V(function(T,M){ return (((M.fam[fk]||{}).ln)||{})[k]||0; });
+        return { s:famK[fk], X:Y }; })
+      .filter(function(r){ return Math.round(r.X.c)||Math.round(r.X.p); })
+      .sort(function(a,b){ return (b.X.c+b.X.p)-(a.X.c+a.X.p); });
+    var op=!!_fo[k], hd='display:'+(op?'':'none');
+    return '<tr class="cs fcx1'+(op?' op':'')+'" data-fk="'+k+'" onclick="pxFcOpen(this)" title="กดเพื่อแยกตามโปรแกรม">'
+        +'<td class="l"><i class="fcar"></i>'+e(dn[1])+'<small class="fcnp">'+kids.length+' โปรแกรม</small></td>'
+        +num(X.a)+num(X.b)+num(X.c,'mc')+num(X.p,'pv')+'</tr>'
+      +kids.map(function(r){ return '<tr class="fcsub" data-fp="'+k+'" style="'+hd+'"><td class="l"><i class="stdot" style="background:'+e(r.s.color)+'"></i>'+e(r.s.name)
+          +'<small class="fcsh">'+pxPc(r.X.c,X.c)+'</small></td>'
+          +num(r.X.a)+num(r.X.b)+num(r.X.c,'mc')+num(r.X.p,'pv')+'</tr>'; }).join(''); }).join(''); }
   var ed=!!_px.fcEd && !_px.pier;
   var cenRows='';
   if(!_px.pier){
@@ -38108,6 +38125,7 @@ function pxFcCSS(){ var H='#trippl-host '; return ''
  +H+'table.fct tr.fin td{background:#0F1B3D;color:#fff;font-size:13px;font-weight:800;padding:9px 12px;border-bottom:0}'
  +H+'.fced{float:right;border:1px solid #C7D2FE;background:#fff;color:#3730A3;border-radius:8px;padding:3px 10px;font:700 11px inherit;cursor:pointer}'
  +H+'.fced:hover{background:#EEF2FF}'
+ +H+'table.fct tr.fcx1{cursor:pointer}'+H+'table.fct tr.fcx1:hover td{background:#FFF7E8}'+H+'table.fct .fcar{display:inline-block;width:0;height:0;border-left:5px solid #94A3B8;border-top:4px solid transparent;border-bottom:4px solid transparent;margin:0 8px 1px 1px;vertical-align:middle;transition:transform .15s}'+H+'table.fct tr.fcx1.op .fcar{transform:rotate(90deg);border-left-color:#B45309}'+H+'table.fct tr.fcx1.op td{background:#FFF7E8;border-bottom-color:#F6D9A8}'+H+'table.fct .fcnp{display:inline;font-size:9.5px;font-weight:600;color:#94A3B8;margin-left:8px}'+H+'table.fct tr.fcx1:not(:hover):not(.op) .fcnp{visibility:hidden}'+H+'table.fct tr.fcsub td{background:#FFFCF5;font-size:11px;font-weight:600;padding:4px 12px;color:#5B6679}'+H+'table.fct tr.fcsub td.l{padding-left:34px;color:#0F1B3D}'+H+'table.fct tr.fcsub td.mc{background:#FBF6EC;color:#92400E}'+H+'table.fct .fcsh{display:inline;font-size:9.5px;font-weight:700;color:#B45309;margin-left:8px}'
  +H+'.fcin{width:130px;border:1px solid #C7D2FE;border-radius:7px;padding:4px 8px;text-align:right;font:700 12px inherit;color:#0F1B3D;background:#fff}'
  +H+'.fcsys{display:block;font-size:10px;font-weight:500;color:#5B6679}'
  +H+'table.fct tr.sub td{text-align:left;background:#fff;padding:8px 12px 3px;font-size:10px;font-weight:800;letter-spacing:.4px;color:#3D4A63;border-bottom:1px solid #E3E8F0}'
