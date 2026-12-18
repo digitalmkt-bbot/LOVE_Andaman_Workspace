@@ -123,6 +123,11 @@ function bookingV2RenderTab2(){
   const _btWx = rid => { if(!rid) return false; const s=_btWxSrv(rid); if(s!==null) return !!s; return (typeof bookingV2IsWeatherClosed==='function') && bookingV2IsWeatherClosed(rid,date); };
   const _btWxLbl = rid => { const s=_btWxSrv(rid); const k=(s&&s.reason)||((typeof tcxReason==='function')?tcxReason(rid,date):'weather'); const R=(typeof TCX_R!=='undefined'&&TCX_R[k])||{}; return laT('ยกเลิก')+(R.th?(' · '+R.th):''); };
   const _btSkip = r => !!(r.cxl || _btWx(r.routeId));
+  // A partner boat can still need our van. Only exclude pickup delegated on this trip.
+  const _partnerPickup = r => {
+    const p = typeof tcxPtOf==='function' && tcxPtOf(r.bk,date);
+    return !!p && p.ev===r.routeId+'|'+date && p.van==='partner';
+  };
   /* §bkLockMf (2026-10-02) · เรือที่กันไว้ทั้งลำของวันนี้ แยกตามเส้นทาง
      ที่มา · ผู้ใช้แจ้งว่าล็อกเรือ "ในหน้า Manifest ก็ไม่โชว์" · ลองทำตามแล้วเจอว่า
      แถวในตารางมีอยู่จริง แต่การ์ดหัวหน้าทั้งสามใบพูดคนละเรื่องกับตาราง
@@ -1695,7 +1700,7 @@ function bookingV2RenderTab2(){
         const _rowStyle=_rgc?(vanMode?` style="background:${_rgc[0]};box-shadow:inset 4px 0 0 ${_rgc[1]}"`:` style="background:${_bkV2Soft(_rgc[0])}"`):(_selRow?' style="background:#EEF5FC"':(_bSelRow?' style="background:#E8F1FB;box-shadow:inset 5px 0 0 #185FA5"':(_boatRowStyle||_splitAccent)));
         const _ckLost=(!r.cxl && typeof ckLostByType==='function')?ckLostByType(bk,date):null;
         const _ckNsCls=(_ckLost && _ckLost.total>0)?' t2-cklost':'';   // §check-in · มีคนไม่ได้เดินทาง → ไฮไลต์แดง
-        const _unassignedCls=(_hasGroups && !a.g && !r.cxl && !a.own && !a.gone)?' t2-unassigned':'';   /* §chOwn · มาเองไม่ใช่ยังไม่จัดรถ */   // frame newly-added / not-yet-assigned bookings
+        const _unassignedCls=(_hasGroups && !a.g && !r.cxl && !a.own && !a.gone && !_partnerPickup(r))?' t2-unassigned':'';
         const _novanCls=(vanMode && a.g>0 && !_grpVan[a.g] && !r.cxl)?(' t2-novan'+(_novanLast[a.g]===a.key?' t2-novan-last':'')):'';   // red frame · group has no van picked yet (bottom border only on the last member → one big box, no internal lines)
         const _tbBadge=(typeof tbOf==='function' && tbOf(bk,date))?('<div class="t2-movedin" style="background:#FFF1DE;color:#7A4300;border-color:#F0C37A;cursor:pointer" onclick="event.stopPropagation();tbOpen(\''+esc(bk.id)+'\',\''+date+'\')" title="'+esc('ออกเรือแล้วกลับเข้าท่า · '+(TB_REASON[tbOf(bk,date).reason]||'')+(tbOf(bk,date).note?(' · '+tbOf(bk,date).note):'')+' · เงิน: '+tbMoneyLbl(tbOf(bk,date)))+'">&#9973; กลับเข้าท่า · '+esc(tbMoneyLbl(tbOf(bk,date)))+'</div>'):'';   /* §turnBack */
         const _movedBadge=(bk.rebook && bk.rebook.to===date)?`<div class="t2-movedin" title="Rescheduled from ${esc(bk.rebook.from)}${bk.rebook.reason==='weather'?' due to weather':(bk.reschedule&&bk.reschedule.reason?(' · '+esc(bk.reschedule.reason)):'')}">&#8617; Moved from ${esc(String(bk.rebook.from).slice(5))}${bk.rebook.reason==='weather'?' · weather':''}</div>`:'';   // shown in the Special-request column (its own line)
@@ -1814,7 +1819,9 @@ function bookingV2RenderTab2(){
       let body='';
       /* §unBlock (2026-10-29) · owner "ปรับตัวที่ไม่ได้จัดรถให้เห็นชัดกว่านี้ ทั้ง Classic และ Compact · แถวแบบมุมโค้ง · เว้นช่องว่างบน-ล่าง · สีสดกว่านี้"
          หัว + แถวใบที่ยังไม่มีรถ = การ์ดเดียวกัน (มุมโค้ง 12px ขอบแดง ขีดซ้าย 6px) · spacer 16px ก่อนและหลัง · ปุ่มเข้าโหมดจัดรถ */
-      const _unassignedHdr=()=>{ const n=alist.filter(a=>!a.g&&!a.own&&!a.ovnBack&&!a.gone).length; const px=alist.filter(a=>!a.g&&!a.own&&!a.ovnBack&&!a.gone).reduce((s,a)=>s+a.head,0);   /* §nsGone */
+      const _unassignedHdr=()=>{
+        const waiting=alist.filter(a=>!a.g&&!a.own&&!a.ovnBack&&!a.gone&&!_partnerPickup(a.r));
+        const n=waiting.length, px=waiting.reduce((s,a)=>s+a.head,0);
    /* §ovnBackBlk · ขากลับค้างคืนมีหัวของตัวเอง */
         if(!n){ const on=alist.filter(a=>!a.g&&a.own), op=on.reduce((s,a)=>s+a.head,0); if(!on.length) return '';   /* §chOwn · เหลือแต่ใบมาเอง = หัวสีกลาง ไม่ใช่การ์ดแดง */
           return `<tr class="t2-ownhd"><td colspan="${COLN}" style="background:#F5F2FB;box-shadow:inset 4px 0 0 #5B289A;padding:6px 12px;font-size:12px;color:#5B289A"><b>&#128694; ${laT('เดินทางเองที่ท่า')}</b> <span style="font-size:11px;opacity:.85">${on.length} booking · ${op} pax · ${laT('ไม่ต้องจัดรถ')}</span></td></tr>`; }
@@ -2430,9 +2437,10 @@ function bookingV2RenderTab2(){
     // ── Van summary strip + job-order buttons (Van Assign mode) ──
     let vanStrip='';
     if(vanMode){
-      const vagg={}; let unTot=0, selfTot=0;
+      const vagg={}; let unTot=0, selfTot=0, partnerTot=0;
       grp.filter(r=>!r.cxl).forEach(r=>{ const b=r.bk; const z=r.zone; const full=P(r.pax,'ad')+P(r.pax,'chd')+P(r.pax,'inf')+P(r.pax,'foc');
         if(z==='NoTransfer'||z==='NT'){ selfTot+=full; return; }
+        if(_partnerPickup(r)){ partnerTot+=full; return; }
         const _amn = b.pickupArea || ((b.pickupAreaId && typeof bookingV2GetArea==='function') ? ((bookingV2GetArea(b.pickupAreaId)||{}).name||'') : '');
         const _bo=(typeof bkOpsRead==='function')?bkOpsRead(b,date):(b.ops||{});   /* §per-trip ops · แถบสรุปรถต้องนับของวันนั้น */
         if(_bo&&Array.isArray(_bo.vanSplits)&&_bo.vanSplits.length){ _bo.vanSplits.forEach(s=>{ const hp=+s.pax||0; if(s.vanId){ (vagg[s.vanId]=vagg[s.vanId]||{pax:0,bk:0,grp:{},area:{},gpax:{}}); vagg[s.vanId].pax+=hp; vagg[s.vanId].bk++; const _gg=+s.vanGroup||0; if(_gg>0){ vagg[s.vanId].grp[_gg]=1; vagg[s.vanId].gpax[_gg]=(vagg[s.vanId].gpax[_gg]||0)+hp; } const _a=s.pickAreaId?(((typeof bookingV2GetArea==='function'?(bookingV2GetArea(s.pickAreaId)||{}).name:'')||s.pickZone||'')):_amn; if(_a) vagg[s.vanId].area[_a]=1; } else unTot+=hp; }); }
@@ -2461,6 +2469,7 @@ function bookingV2RenderTab2(){
         </div>`; }).join('');
       const extra=[]; if(unTot>0) extra.push(`<span style="font-size:11px;font-weight:700;color:#9A5B00;background:#FFF9F0;border:1px solid #E6B97A;border-radius:8px;padding:6px 10px">&#9888; ยังไม่จัดรถ ${unTot} pax</span>`);
       if(selfTot>0) extra.push(`<span style="font-size:11px;color:#5F5E5A;background:#F1EFE8;border-radius:8px;padding:6px 10px">self-arrive ${selfTot} pax</span>`);
+      if(partnerTot>0) extra.push(`<span style="font-size:11px;color:#0F6E56;background:#E1F5EE;border-radius:8px;padding:6px 10px">Partner pickup ${partnerTot} pax</span>`);
       const vanBtns=Object.keys(vagg).length?`<button onclick="event.stopPropagation();bookingV2VanClearRoute('${date}','${rid}')" title="ล้างการจัดรถของโปรแกรมนี้" style="background:#fff;border:1px solid #E6C9C3;color:#A32D2D;border-radius:6px;padding:5px 9px;font-size:10.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;flex:none">ล้าง</button>`:'';
       // Two stacked rows — Van summary + Grouping bar — both shown from the start of Van Assign mode, pinned together as one sticky unit (total 96px)
       const _selKeys=Object.keys(window._bkV2VanSel||{}).filter(k=>window._bkV2VanSel[k]);
