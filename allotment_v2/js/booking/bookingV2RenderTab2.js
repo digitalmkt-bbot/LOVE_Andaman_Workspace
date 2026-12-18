@@ -2600,7 +2600,12 @@ function bookingV2RenderTab2(){
 
   /* §btOther · คำนวณก่อน mainBody · ข้อความ "ไม่มีทริป" ต้องรู้ว่าข้างล่างมีใบหรือไม่ */
   const _btOther = _btOtherSection(date, rowsF, _otherRids);
-  const mainBody = emptyMain
+  /* §trNoBoatMsg (2026-12-18) · owner: "อยากให้หน้า Transfer & City Tour ไม่ขึ้นข้อความนี้"
+     หน้านี้ไม่มีเรืออยู่แล้ว · "No boat trips" ทำให้งง · มีใบข้างล่างเมื่อไหร่ ให้แถบนั้นขึ้นมาแทนเลย
+     ไม่มีใบเลยยังขึ้น "No trips" เหมือนเดิม */
+  const _trHideEmpty = emptyMain && !!_btOther && (typeof _bkV2CityTourOnly!=='undefined' && _bkV2CityTourOnly);
+  const mainBody = _trHideEmpty ? ''
+    : emptyMain
     ? `<div class="bkv2-empty"><div class="ttl">${(_btOther?'No boat trips':'No trips')}${(pierF!=='all'||routeF)?' match this filter':` on ${bookingV2FmtDate(date)}`}</div><div class="sub">${(pierF!=='all'||routeF)?'Clear the filter or':'Pick another day in the calendar or use the arrows'}${(pierF!=='all'||routeF)?' pick another day':''}</div></div>`
     /* §btOther · อยู่ ข้างใน .t2-wrap ไม่ใช่ต่อท้าย · §btScroll ทำให้กล่องนี้เป็นตัวเลื่อนเดียวของหน้า
        แล้วดึงส่วนที่เกินจอกลับด้วย margin-bottom ติดลบเท่ากับส่วนที่เกิน

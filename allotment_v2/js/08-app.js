@@ -54395,6 +54395,33 @@ function _btOtherSection(date, rows, rids){
   const cell = (r,k) => { const n = P(r.pax,k);
     return `<td class="t2-c t2-mono">${n ? (k==='foc'?`<span style="color:#A32D2D">${n}</span>`:n) : '<span class="t2-dim">0</span>'}</td>`; };
 
+  /* §btOtherVan (2026-12-18) · owner: "อันนี้ User กดจัดรถไม่ได้" (LOV-1802694 · 19 Dec)
+     ใบ Transfer จากเว็บเป็นใบจองธรรมดาบนโปรแกรมบก · ไม่เข้าตาราง Transfer only และโหมดจัดรถฝั่งเรือก็ข้ามโปรแกรมบก
+     จึงไม่มีที่ให้จัดรถเลย · ใส่ช่องเลือก "รถไป / รถกลับ" ไว้ในแถวของแถบนี้ เขียนผ่านตัวเดียวกับโหมดจัดรถ
+     (bookingV2AssignVan / bookingV2AssignVanReturn → /operations/van-groups) · เซิร์ฟเวอร์รับเฉพาะรถที่ติ๊กโปรแกรมนี้ไว้
+     ในตารางรถของวันนั้น (van_not_in_pool) จึงเสนอแค่รถชุดนั้น ไม่มีก็บอกให้ไปติ๊กก่อน แทนการปล่อยให้กดแล้วโดนปฏิเสธ */
+  const vanCell = r => {
+    const b = r.bk || {};
+    const zone = (typeof bookingV2EffZone==='function') ? (bookingV2EffZone(b, (b.trips||[]).find(t=>t && t.date===date && t.routeId===r.routeId) || {}) || '') : (r.zone || b.pickupZone || '');
+    if(b.pickupSelf===true || !zone || zone==='NoTransfer' || zone==='NT') return '<span class="bto-vnone">มาเอง · ไม่ใช้รถ</span>';
+    const o = ((typeof bkOpsRead==='function') ? bkOpsRead(b, date) : b.ops) || {};
+    const out = (typeof vanVehiclesForRoute==='function') ? vanVehiclesForRoute(date, r.routeId, zone) : [];
+    const back = (typeof vanVehiclesForZone==='function') ? vanVehiclesForZone(zone, date) : [];
+    const nm = v => esc(v.name || v.id) + (v.capacity ? (' · ' + v.capacity) : '');
+    const opts = (list, cur) => {
+      let h = '<option value="">— เลือกรถ —</option>';
+      list.forEach(v => { h += `<option value="${esc(v.id)}"${v.id===cur?' selected':''}>${nm(v)}</option>`; });
+      if(cur && !list.some(v=>v.id===cur)){ const cv=(SB_VEHICLES||[]).find(v=>v.id===cur); h += `<option value="${esc(cur)}" selected>${cv?nm(cv):esc(cur)}</option>`; }
+      return h;
+    };
+    const bid = esc(b.id);
+    const outSel = out.length || o.vanId
+      ? `<select class="bto-vsel${o.vanId?' on':''}" onchange="bookingV2AssignVan('${bid}',this.value,'${date}')">${opts(out, o.vanId||'')}</select>`
+      : `<span class="bto-vhint" title="ติ๊กรถให้โปรแกรมนี้ในตารางรถ (Transfer Fleet) ของวันนั้นก่อน แล้วค่อยเลือกที่นี่">ยังไม่มีรถในโปรแกรมนี้</span>`;
+    const backSel = `<select class="bto-vsel${o.vanReturnId?' on':''}" onchange="bookingV2AssignVanReturn('${bid}',this.value,'${date}')">${opts(back, o.vanReturnId||'')}</select>`;
+    return `<div class="bto-vrow"><span class="bto-vlbl">ไป</span>${outSel}</div><div class="bto-vrow"><span class="bto-vlbl">กลับ</span>${backSel}</div>`;
+  };
+
   const rowHTML = r => {
     const b = r.bk || {};
     const b2c = isB2C(b);
@@ -54434,6 +54461,7 @@ function _btOtherSection(date, rows, rids){
       <td>${esc(b.hotelName||'')}</td>
       <td>${esc(zone)}</td>
       <td>${vehLine?`<span class="bto-veh">${esc(vehLine)}</span>`:''}${sreq?`<div class="bto-sreq">${esc(sreq)}</div>`:''}</td>
+      <td class="bto-vancell" onclick="event.stopPropagation()">${vanCell(r)}</td>
       <td class="t2-c">${esc(pay)}</td>
       <td class="t2-c t2-mono">${tot?('&#3647;'+tot.toLocaleString()):''}</td>
     </tr>`;
@@ -54463,7 +54491,7 @@ function _btOtherSection(date, rows, rids){
         <thead><tr>
           <th class="t2-vc">Voucher</th><th>Agency</th><th class="t2-cu">Customer (lead)</th>
           <th class="t2-c">AD</th><th class="t2-c">CHD</th><th class="t2-c">INF</th><th class="t2-c">FOC</th>
-          <th>Time</th><th>Pickup</th><th>Zone</th><th>รถ &middot; special request</th>
+          <th>Time</th><th>Pickup</th><th>Zone</th><th>รถ &middot; special request</th><th>จัดรถ</th>
           <th class="t2-c">Pay</th><th class="t2-c">Total</th>
         </tr></thead>
         <tbody>${shown.map(rowHTML).join('')}</tbody>
