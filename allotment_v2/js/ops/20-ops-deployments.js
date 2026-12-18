@@ -645,7 +645,20 @@
     if(m) out.push(m[1]);
     return out;
   }
+  /* §chBoatOff3 (2026-12-18) · owner "ปกติมันต้องอัพเดทไหม ทำไมต้องรีเฟรชใหม่": Tadeo stayed ⚓ on Boat Operation after its charter
+     booking's boat was taken off By trip. The cell's charter mark (type 'charter' + charterBookingId) comes from the deployment read,
+     and a booking write is no 'deployment' change, so nothing read the day again. A charter booking's change reads its days again. */
+  function liveDaysAdd(ds){
+    (ds || []).forEach(function(d){ if(/^\d{4}-\d{2}-\d{2}$/.test(d || '')) liveDays[d] = 1; });
+    if(Object.keys(liveDays).length && !liveT) liveT = setTimeout(liveRead, 300);
+  }
+  function charterBooking(opsId){
+    var list = (typeof SB_BOOKINGS !== 'undefined' && Array.isArray(SB_BOOKINGS)) ? SB_BOOKINGS : [];
+    var b = list.find(function(x){ return x && (x.opsId === opsId || x.id === opsId); });
+    return !!(b && (b.trips || []).some(function(t){ return t && t.bookingMode === 'charter'; }));
+  }
   if(O.onChange) O.onChange(function(change){
+    if(change && change.kind === 'booking' && charterBooking(change.entity_id)){ liveDaysAdd(liveDayOf(change)); return; }
     if(!change || change.kind !== 'deployment') return;
     var me = window.LA_ME && window.LA_ME.username;
     if(me && change.changed_by && String(change.changed_by) === String(me)) return;
@@ -654,6 +667,6 @@
     days.forEach(function(d){ liveDays[d] = 1; });
     if(!liveT) liveT = setTimeout(liveRead, 300);
   });
-  O.deployments.live = { read: liveRead, pending: function(){ return Object.keys(liveDays); } };
+  O.deployments.live = { read: liveRead, days: liveDaysAdd, pending: function(){ return Object.keys(liveDays); } };
 
 })();

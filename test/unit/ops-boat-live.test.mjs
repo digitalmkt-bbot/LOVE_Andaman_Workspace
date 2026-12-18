@@ -110,3 +110,22 @@ test('an unsaved drag draft is left alone: a note, and the read happens once the
   assert.equal(rt.ctx.TRIPS[D].B.route, 'r2');
   assert.deepEqual(rt.draws, ['renderOp']);
 });
+
+test('§chBoatOff3: a charter booking\'s change reads its days again, so its boat loses (or gets) the charter mark without a reload', async () => {
+  // Tadeo (LOV-7492784, 23 Dec 2026) kept its ⚓ on Boat Operation after its charter boat was taken off By trip.
+  const rt = runtime();
+  await loaded(rt, [{ ...rt.row('A', 'r1'), charter_booking_id: 'bk-ch' }]);
+  assert.equal(rt.ctx.TRIPS[D].A.type, 'charter');
+  rt.ctx.SB_BOOKINGS.push({ id: 'b2c_X', opsId: 'bk-ch', trips: [{ date: D, routeId: 'r1', bookingMode: 'charter', charterBoatId: null }] },
+    { id: 'seat1', opsId: 'bk-seat', trips: [{ date: D, routeId: 'r1', bookingMode: 'seat' }] });
+  rt.O.changed({ kind: 'booking', changed_by: 'other', entity_id: 'bk-seat', route_days: [{ route_id: 'r1', service_date: D }] });
+  await rt.run();
+  assert.deepEqual(rt.requests, [], 'a seat booking\'s change reads nothing');
+  rt.setServer([rt.row('A', 'r1')]);
+  rt.O.changed({ kind: 'booking', changed_by: 'me', entity_id: 'bk-ch', route_days: [{ route_id: 'r1', service_date: D }] });
+  await rt.run();
+  assert.deepEqual(rt.requests, ['GET /operations/deployments?from=' + D + '&to=' + D]);
+  assert.equal(rt.ctx.TRIPS[D].A.type, 'normal');
+  assert.equal(rt.ctx.TRIPS[D].A.charterBookingId, undefined);
+  assert.deepEqual(rt.draws, ['renderOp']);
+});

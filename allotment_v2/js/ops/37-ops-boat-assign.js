@@ -97,7 +97,12 @@
     /* §chBoatOff · a charter's boat is its charter boat: the server changed or took it off with the dispatch boat (trip-ops PATCH),
        so the trip follows, or the charter heal would put the old boat back on ops.boatId */
     var ct = tripOn(b, d);
-    if(ct && ct.bookingMode === 'charter' && !splits.length) ct.charterBoatId = ops.boat_id || null;
+    if(ct && ct.bookingMode === 'charter' && !splits.length){
+      var was = ct.charterBoatId || null;
+      ct.charterBoatId = ops.boat_id || null;
+      /* §chBoatOff3 · Boat Operation's ⚓ on the old / new boat comes from the day's deployments: read that day again */
+      if(was !== ct.charterBoatId){ try{ if(O.deployments && O.deployments.live && O.deployments.live.days) O.deployments.live.days([d]); }catch(_){} }
+    }
     /* §upgPromise · a promise broken with a reason followed the booking, or went back to seat-fill */
     var t = tripOn(b, d);
     if(t && t.upg && ops.upgrade){
