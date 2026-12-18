@@ -54420,8 +54420,15 @@ function _btOtherSection(date, rows, rids){
     const outSel = out.length || o.vanId
       ? pick(o.vanId, out, 'bookingV2AssignVan', 'ยังไม่จัดรถ · เลือกรถ')
       : `<span class="bto-vhint" title="ติ๊กรถให้โปรแกรมนี้ในตารางรถ (Transfer Fleet) ของวันนั้นก่อน แล้วค่อยเลือกที่นี่">&#9888; ยังไม่มีรถในโปรแกรมนี้</span>`;
-    const backSel = pick(o.vanReturnId, back, 'bookingV2AssignVanReturn', 'ยังไม่จัดรถกลับ · เลือกรถ');
-    return `<div class="bto-vrow"><span class="bto-vlbl">ไป</span>${outSel}</div><div class="bto-vrow"><span class="bto-vlbl">กลับ</span>${backSel}</div>`;
+    /* §btoRetBtn (2026-12-18) · owner: "สับสน ทำไมบุคกิ้งจาก B2C ถึงมีรถกลับด้วย" → เลือกปุ่ม "+ ขากลับ"
+       เว็บแยกขาไป/ขากลับเป็นคนละใบเป็นปกติ · ช่องรถกลับขึ้นเองเฉพาะใบที่บอกว่าไป-กลับ (round trip ในวงเล็บหลัง "Van × 1")
+       หรือมีรถกลับอยู่แล้ว · ใบอื่นมีปุ่มเล็กให้เปิดเมื่อลูกค้าเขียนขอไว้ในหมายเหตุ (เช่น LOV-1802694 รับกลับ 20.00) */
+    const _round = /round[\s-]*trip|ไป\s*-?\s*กลับ/i.test(String(b.notes||'').split('\n')[0]||'');
+    const _retOpen = (window._btoRetOpen||{})[b.id];
+    const backSel = (_round || o.vanReturnId || _retOpen)
+      ? `<div class="bto-vrow"><span class="bto-vlbl">กลับ</span>${pick(o.vanReturnId, back, 'bookingV2AssignVanReturn', 'ยังไม่จัดรถกลับ · เลือกรถ')}</div>`
+      : `<div class="bto-vrow"><span class="bto-vlbl"></span><button type="button" class="bto-retadd" onclick="event.stopPropagation();(window._btoRetOpen=window._btoRetOpen||{})['${bid}']=1;bookingV2RenderKeep()" title="เปิดช่องรถกลับ · ใช้เมื่อลูกค้าขอรถกลับไว้ในหมายเหตุ">+ ขากลับ</button></div>`;
+    return `<div class="bto-vrow"><span class="bto-vlbl">ไป</span>${outSel}</div>${backSel}`;
   };
 
   const rowHTML = r => {

@@ -4206,3 +4206,5 @@ ul.bkimp-batch-warnings{padding-left:20px}
 :is(#view-booking,#view-booking-vue) .bto-vancell .bktr-vpick{width:200px}
 /* §btOtherVan · แถบนี้ไม่ใช่กระดานเรือ · คอลัมน์ปักหมุดของกระดาน (left คงที่ตามความกว้างคอลัมน์เรือ) ทำให้ช่องเหลื่อม/ทับกันเมื่ออยู่ใต้ตาราง Transfer */
 :is(#view-booking,#view-booking-vue) table.bto-tbl>thead>tr>th,:is(#view-booking,#view-booking-vue) table.bto-tbl>tbody>tr>td{position:static!important;left:auto!important}
+:is(#view-booking,#view-booking-vue) .bto-retadd{border:1px dashed #B9A3D6;background:#fff;color:#5B289A;border-radius:7px;padding:3px 10px;font:700 11px inherit;font-family:inherit;cursor:pointer}
+:is(#view-booking,#view-booking-vue) .bto-retadd:hover{background:#F3EAFB;border-style:solid}
