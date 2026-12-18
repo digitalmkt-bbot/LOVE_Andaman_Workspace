@@ -54373,6 +54373,28 @@ function bookingV2BtoAssignOut(bkId, vanId, date, rid){
       return bookingV2AssignVan(bkId, vanId, date);
     }, e => { if(typeof O.fail === 'function') O.fail('Van route not saved', e); if(typeof bookingV2RenderKeep === 'function') bookingV2RenderKeep(); });
 }
+/* §btoTime · เวลารับของใบ Transfer จากเว็บ = เวลาของกรุ๊ปรถ (ใบงานรถอ่านจากตรงนี้) · โหลดกรุ๊ปของโปรแกรมนั้นก่อนถ้ายังไม่มีในมือ */
+function bookingV2BtoSetTime(bkId, val, date, rid){
+  const O = window.laOps;
+  const b = (typeof SB_BOOKINGS!=='undefined' ? SB_BOOKINGS : []).find(x => x && x.id === bkId);
+  if(!b) return null;
+  const t = (b.trips||[]).find(x => x && x.date === date && x.routeId === rid) || {};
+  const zone = (typeof bookingV2EffZone==='function') ? (bookingV2EffZone(b, t) || '') : (t.zone || b.pickupZone || '');
+  const o = ((typeof bkOpsRead==='function') ? bkOpsRead(b, date) : b.ops) || {};
+  const gid = +o.vanGroup || 0;
+  const v = String(val||'').trim();
+  const fail = msg => { if(O && typeof O.toast==='function') O.toast({ kind:'err', title:'เวลารับไม่ได้บันทึก · ' + msg, dur:6000 }); else alert(msg); if(typeof bookingV2RenderKeep==='function') bookingV2RenderKeep(); return null; };
+  if(!gid) return fail('จัดรถไปก่อน');
+  if(v && O && O.pickupWindow && !O.pickupWindow(v)) return fail('พิมพ์เป็นเวลา เช่น 09:30 หรือ 09:30-09:45');
+  const go = () => Promise.resolve(bookingV2VanGroupSetTime(date, rid, zone, gid, v)).then(g => {
+    if(g && O && typeof O.toast==='function') O.toast({ kind:'ok', title:'เวลารับ ' + v + ' · ขึ้นในใบงานรถแล้ว', dur:4000 });
+    if(typeof bookingV2RenderKeep==='function') bookingV2RenderKeep();
+    return g;
+  });
+  if(O && O.vans && typeof O.vans.serverIdOf==='function' && !O.vans.serverIdOf(date, rid, gid) && typeof O.vans.load==='function')
+    return O.vans.load(date, rid).then(go);
+  return go();
+}
 /* ══ §btOther · แถบล่างของหน้า By trip · date · โปรแกรมที่ไม่ใช้เรือ ═══════════════
    โปรแกรมกลุ่ม Other (City Tour / Dedicated Transfer / …) ไม่มีเรือให้จัด จึงไม่ควรอยู่ใน
    การ์ดเรือด้านบนซึ่งเป็นกระดานจ่ายงานเรือล้วน ๆ · ดึงลงมาไว้ตรงนี้แทน
@@ -54453,6 +54475,17 @@ function _btOtherSection(date, rows, rids){
     return `<div class="bto-vrow"><span class="bto-vlbl">ไป</span>${outSel}</div>${backSel}`;
   };
 
+  /* §btoTime (2026-12-18) · owner: "จัดรถได้แล้ว แต่ระบุเวลาไม่ได้ และใบงานรถก็ไม่ขึ้นเวลา"
+     ใบจากเว็บไม่มีเวลารับ (โปรแกรมบกไม่มี Pickup Setup) · ใบงานรถอ่านเวลาจากกรุ๊ปรถบนเซิร์ฟเวอร์ (pickup_time)
+     → ช่อง Time ของแถวที่จัดรถแล้วเป็นช่องพิมพ์ เขียนเวลาของกรุ๊ปผ่าน bookingV2VanGroupSetTime ตัวเดียวกับโหมดจัดรถ
+     ยังไม่จัดรถ = ยังไม่มีกรุ๊ปให้เก็บเวลา จึงบอกให้จัดรถก่อน */
+  const timeCell = (b, o, pt, rid) => {
+    if(b.pickupSelf===true) return esc(pt);
+    const cur = String(o.pickupTimeFinal || '').trim();
+    if(!o.vanId || !+o.vanGroup) return cur || pt ? esc(cur || pt) : '<span class="bto-tneed" title="จัดรถไปก่อน แล้วค่อยใส่เวลารับ">จัดรถก่อน</span>';
+    return `<input type="text" class="bto-tin${cur?'':' need'}" value="${esc(cur)}" placeholder="${esc(pt||'เวลารับ')}" title="เวลารับลูกค้า · ขึ้นในใบงานรถ (พิมพ์ 09:30 หรือ 09:30-09:45)" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter')this.blur()" onchange="bookingV2BtoSetTime('${esc(b.id)}',this.value,'${date}','${esc(rid)}')">`;
+  };
+
   const rowHTML = r => {
     const b = r.bk || {};
     const b2c = isB2C(b);
@@ -54490,7 +54523,7 @@ function _btOtherSection(date, rows, rids){
       <td class="t2-ag" style="padding:0">${agCell}</td>
       <td class="t2-cu">${esc(b.leadPax||b.customerName||'—')} ${pend}</td>
       ${cell(r,'ad')}${cell(r,'chd')}${cell(r,'inf')}${cell(r,'foc')}
-      <td class="t2-mono">${esc(pt)}</td>
+      <td class="t2-mono bto-tcell" onclick="event.stopPropagation()">${timeCell(b, _o, pt, r.routeId)}</td>
       <td class="bto-vancell" onclick="event.stopPropagation()">${vanCell(r)}</td>
       <td>${esc(b.hotelName||'')}</td>
       <td>${esc(zone)}</td>
