@@ -54357,6 +54357,22 @@ function bkB2CAddonLt(bkId, date){
 }
 // ── Per-agent colour · auto from id (stable) · agent.color overrides (saved) ──
 const BKV2_AGENT_PALETTE=['#9b59b6','#27ae60','#e08283','#f1c40f','#2e86de','#7B3FA0','#16a085','#e67e22','#C0563B','#2c7a45','#d35400','#8e44ad','#BA8A2C','#185FA5','#0F6E56','#7f8c8d'];
+/* §btoAddRoute · รถไปของใบ Transfer จากเว็บ · รถที่ยังไม่ได้ติ๊กโปรแกรมนี้ในวันนั้น → ติ๊กให้ก่อน แล้วค่อยจัด */
+function bookingV2BtoAssignOut(bkId, vanId, date, rid){
+  const O = window.laOps;
+  const v = vanId ? (SB_VEHICLES||[]).find(x => x.id === vanId) : null;
+  const routes = (v && typeof _vehDayRoutes === 'function') ? _vehDayRoutes(v, date).slice() : [];
+  if(!v || routes.includes(rid) || !O || typeof O.enabled !== 'function' || !O.enabled()) return bookingV2AssignVan(bkId, vanId, date);
+  const next = routes.concat([rid]);
+  return O.queue(() => O.call('PUT', '/operations/van-days/' + encodeURIComponent(date) + '/' + encodeURIComponent(vanId), { route_ids: next }))
+    .then(c => {
+      v.dayRoute = v.dayRoute || {}; v.dayRoute[date] = (c && Array.isArray(c.route_ids) && c.route_ids.length) ? c.route_ids.slice() : next;
+      if(O.vanJobs && typeof O.vanJobs.putCell === 'function' && c) O.vanJobs.putCell(c);
+      const rt = (typeof ROUTES !== 'undefined' ? ROUTES : []).find(x => x.id === rid);
+      if(typeof O.toast === 'function') O.toast({ kind: 'ok', title: (v.name || vanId) + ' · เพิ่มโปรแกรม ' + ((rt && rt.name) || rid) + ' ในตารางรถวันนี้แล้ว', dur: 5000 });
+      return bookingV2AssignVan(bkId, vanId, date);
+    }, e => { if(typeof O.fail === 'function') O.fail('Van route not saved', e); if(typeof bookingV2RenderKeep === 'function') bookingV2RenderKeep(); });
+}
 /* ══ §btOther · แถบล่างของหน้า By trip · date · โปรแกรมที่ไม่ใช้เรือ ═══════════════
    โปรแกรมกลุ่ม Other (City Tour / Dedicated Transfer / …) ไม่มีเรือให้จัด จึงไม่ควรอยู่ใน
    การ์ดเรือด้านบนซึ่งเป็นกระดานจ่ายงานเรือล้วน ๆ · ดึงลงมาไว้ตรงนี้แทน
@@ -54417,9 +54433,15 @@ function _btOtherSection(date, rows, rids){
     const bid = esc(b.id);
     const vcol = id => esc(((SB_VEHICLES||[]).find(v=>v.id===id)||{}).color || '#1E6B3A');
     const pick = (id, list, fn, empty) => `<span class="bktr-vpick ${id?'sel':'need'}" style="--vc:${vcol(id)}">${id?'<i class="d"></i>':'<b class="w">&#9888;</b>'}<select onchange="${fn}('${bid}',this.value,'${date}')">${opts(list, id||'').replace('— เลือกรถ —', empty)}</select></span>`;
-    const outSel = out.length || o.vanId
-      ? pick(o.vanId, out, 'bookingV2AssignVan', 'ยังไม่จัดรถ · เลือกรถ')
-      : `<span class="bto-vhint" title="ติ๊กรถให้โปรแกรมนี้ในตารางรถ (Transfer Fleet) ของวันนั้นก่อน แล้วค่อยเลือกที่นี่">&#9888; ยังไม่มีรถในโปรแกรมนี้</span>`;
+    /* §btoAddRoute (2026-12-18) · owner: "จัดไม่ได้" (19 Dec · ไม่มีรถคันไหนติ๊ก Other transfer ในตารางรถ)
+       เซิร์ฟเวอร์รับเฉพาะรถที่ติ๊กโปรแกรมนี้ในวันนั้น · ช่องรถไปจึงเสนอรถอื่นในโซนด้วย (กลุ่ม "รถอื่นในโซน")
+       เลือกแล้วระบบติ๊กโปรแกรมนี้ให้รถคันนั้นในตารางรถก่อน (PUT van-days) แล้วค่อยจัด · bookingV2BtoAssignOut */
+    const extra = back.filter(v => !out.some(x => x.id === v.id));
+    const outOpts = opts(out, o.vanId||'').replace('— เลือกรถ —', 'ยังไม่จัดรถ · เลือกรถ')
+      + (extra.length ? `<optgroup label="รถอื่นในโซน · ระบบติ๊กโปรแกรมนี้ให้">${extra.map(v=>`<option value="${esc(v.id)}">${nm(v)}</option>`).join('')}</optgroup>` : '');
+    const outSel = (out.length || extra.length || o.vanId)
+      ? `<span class="bktr-vpick ${o.vanId?'sel':'need'}" style="--vc:${vcol(o.vanId)}">${o.vanId?'<i class="d"></i>':'<b class="w">&#9888;</b>'}<select onchange="bookingV2BtoAssignOut('${bid}',this.value,'${date}','${esc(r.routeId)}')">${outOpts}</select></span>`
+      : `<span class="bto-vhint" title="ไม่มีรถที่ใช้งานได้ในโซนนี้วันนั้น">&#9888; ไม่มีรถว่างในโซนนี้</span>`;
     /* §btoRetBtn (2026-12-18) · owner: "สับสน ทำไมบุคกิ้งจาก B2C ถึงมีรถกลับด้วย" → เลือกปุ่ม "+ ขากลับ"
        เว็บแยกขาไป/ขากลับเป็นคนละใบเป็นปกติ · ช่องรถกลับขึ้นเองเฉพาะใบที่บอกว่าไป-กลับ (round trip ในวงเล็บหลัง "Van × 1")
        หรือมีรถกลับอยู่แล้ว · ใบอื่นมีปุ่มเล็กให้เปิดเมื่อลูกค้าเขียนขอไว้ในหมายเหตุ (เช่น LOV-1802694 รับกลับ 20.00) */
