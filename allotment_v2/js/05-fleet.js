@@ -9205,6 +9205,38 @@ function flReqDelBtn(){
 /* ── ชิปกรองท่า · '' = ทุกท่า ── */
 var _FL_DR_PIER='';
 function flDRSetPier(k){ _FL_DR_PIER=(k===_FL_DR_PIER&&k!=='')?'':k; flRenderDR(); }
+/* ══ §flLogCols (2026-12-18) · ซ่อนคอลัมน์ของแต่ละท่า · เก็บในเครื่องนี้ ══ */
+function flDrHideAll(){ try{ return JSON.parse(localStorage.getItem('flDrHide:v1')||'{}')||{}; }catch(_){ return {}; } }
+function flDrHideGet(pk){ const a=flDrHideAll(); return (a[pk]&&typeof a[pk]==='object')?a[pk]:{}; }
+function flDrHideSet(pk,key,hide){
+  const a=flDrHideAll(); const h=a[pk]||{};
+  if(key==='*'){ a[pk]={}; } else { if(hide) h[key]=1; else delete h[key]; a[pk]=h; }
+  try{ localStorage.setItem('flDrHide:v1',JSON.stringify(a)); }catch(_){}
+  flRenderDR(); const b=document.querySelector('.drh-colb[data-pk="'+pk+'"]'); if(b) flDrColsOpen(pk,b,true);
+}
+function flDrColsOpen(pk,btn,keep){
+  let pop=document.getElementById('fldr-cols');
+  if(pop && pop.dataset.pk===pk && !keep){ pop.remove(); return; }
+  if(!pop){ pop=document.createElement('div'); pop.id='fldr-cols'; document.body.appendChild(pop);
+    setTimeout(()=>document.addEventListener('mousedown',function _c(e){ const p=document.getElementById('fldr-cols');
+      if(!p){ document.removeEventListener('mousedown',_c); return; }
+      if(!p.contains(e.target) && !e.target.closest('.drh-colb')){ p.remove(); document.removeEventListener('mousedown',_c); } }),0); }
+  pop.dataset.pk=pk;
+  const M=(window._flDrColsMeta||{})[pk]||{eng:[],iss:[]}, H=flDrHideGet(pk);
+  const E=x=>String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  const ck=(key,lbl)=>`<label class="${H[key]?'off':''}"><input type="checkbox" ${H[key]?'':'checked'} onchange="flDrHideSet('${pk}','${E(key)}',!this.checked)"><span>${lbl}</span></label>`;
+  const nH=Object.keys(H).filter(k=>H[k]).length;
+  pop.innerHTML=`<div class="fc-h"><b>คอลัมน์ · ${E(M.label||pk)}</b>${nH?`<button onclick="flDrHideSet('${pk}','*')">โชว์ทั้งหมด</button>`:''}</div>
+    <div class="fc-g"><i>ลูกค้า</i>${ck('pax','PAX จอง')}</div>
+    <div class="fc-g"><i>น้ำมัน</i>${ck('fuel','Fuel (ลิตร)')}${ck('price','฿/L')}</div>
+    ${M.eng.length?`<div class="fc-g"><i>ชั่วโมงเครื่อง</i>${M.eng.map(L=>ck('eng:'+L,E(L))).join('')}</div>`:''}
+    <div class="fc-g"><i>มิเตอร์น้ำ</i>${ck('water','เปิด / ปิด')}</div>
+    ${M.iss.length?`<div class="fc-g"><i>เบิกของลงเรือ</i>${M.iss.map(it=>ck('iss:'+it.id,E(it.name))).join('')}</div>`:''}
+    <div class="fc-n">ซ่อนเฉพาะในเครื่องนี้ · ข้อมูลไม่หาย ยอดรวมยังนับครบ</div>`;
+  const r=btn.getBoundingClientRect(), W=300;
+  pop.style.left=Math.max(8,Math.min(window.innerWidth-W-8,r.right-W))+'px';
+  pop.style.top=(r.bottom+6)+'px';
+}
 /* ══ §drPos (2026-10-25) · ตีเรือย้ายท่า · บันทึกน้ำมันของเที่ยวที่ไม่มีลูกค้า ═════════════════
    owner "มันมีบางช่วงที่เราตีเรือสลับไปมา · ต้องมีบันทึกค่าน้ำมันด้วยไหม" → "เพิ่ม + ตีเรือ ใน Daily Fleet ด้วยก็ได้"
    ของเดิม แถวเรือที่ไม่มีลูกค้ายุบเป็น "ไม่ออก" ไม่มีช่องใส่น้ำมัน · น้ำมันที่ใช้ตีเรือจึงไม่ถูกบันทึก
@@ -9783,6 +9815,33 @@ function _flRenderDRInner(){
 /* §flLogSolid · owner "อันไหนไม่มีให้คีย์ จะขึ้นทึบไหม" · ช่องที่ไม่มีช่องกรอก (ไม่มีเครื่องตำแหน่งนั้น · PAX จากยอดจอง · แถวผู้เบิก) = พื้นเทาทึบ */
 #fl-dr-body table.fs tbody td.fs-n:not(.fs-ro):not(:has(input,select,textarea)),#fl-dr-body table.fs tbody td.fs-na{background:#EDF0F5!important;box-shadow:none!important}
 #fl-dr-body table.fs tbody td.fs-ro{color:#0E7C9A}
+/* §flLogCols · การ์ดท่าซ่อนคอลัมน์ด้วย class (colspan คิดตอนวาดแล้ว) */
+.drh-card.fsh-pax .fs-ro,.drh-card.fsh-pax th.fsg1{display:none}
+.drh-card.fsh-fuel .fs-f{display:none}
+.drh-card.fsh-price .fs-p{display:none}
+.drh-card.fsh-water .fs-w,.drh-card.fsh-water th.fsg3{display:none}
+.drh-card.fsh-iss .fs-i,.drh-card.fsh-iss th.fsg5{display:none}
+.drh-colb{margin-left:12px;border:1px solid #CBD5E1;background:#fff;color:#000F4C;border-radius:8px;padding:5px 11px;font:700 10.5px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+.drh-colb:hover{border-color:#000F4C}.drh-colb.on{background:#FDE8F2;border-color:#F08DBD;color:#C2408A}
+#fldr-cols{position:fixed;z-index:9999;width:300px;max-height:70vh;overflow-y:auto;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 18px 40px -12px rgba(0,15,76,.35);padding:10px 12px 10px;font-family:Inter,'IBM Plex Sans Thai',system-ui,sans-serif;color:#1F2A44}
+#fldr-cols .fc-h{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 8px;border-bottom:1px solid #EEF1F6;margin-bottom:6px}
+#fldr-cols .fc-h b{font-size:13px;color:#000F4C}
+#fldr-cols .fc-h button{border:1px solid #CBD5E1;background:#fff;color:#1583C9;border-radius:8px;padding:3px 10px;font:700 11px inherit;font-family:inherit;cursor:pointer}
+#fldr-cols .fc-g{padding:5px 0 4px;border-bottom:1px solid #F1F4F8;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+#fldr-cols .fc-g i{display:block;width:100%;font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.1em;color:#8A91A3;text-transform:uppercase}
+#fldr-cols label{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 6px;border:1px solid #DFE3E9;border-radius:999px;font-size:12px;font-weight:600;color:#000F4C;cursor:pointer;user-select:none}
+#fldr-cols label input{margin:0;accent-color:#00A9CC}
+#fldr-cols label.off{color:#9AA3B5;background:#F6F8FB;text-decoration:line-through}
+#fldr-cols .fc-n{font-size:10.5px;color:#8A91A3;padding-top:8px}
+/* §flLogPin · owner "เวลาเลื่อนไปขวา หัวข้อ ควรตรึงได้" · คอลัมน์ชื่อเรือตรึงซ้ายตอนเลื่อนตาราง */
+#fl-dr-body table.fs .fs-bt,#fl-dr-body table.fs th.fs-pin,#fl-dr-body table.fs td.fs-xb{position:sticky;left:0;z-index:3;width:210px;min-width:210px;max-width:210px;box-sizing:border-box;box-shadow:inset -2px 0 0 #7F8CA6}
+#fl-dr-body table.fs thead th.fs-bt,#fl-dr-body table.fs th.fs-pin{z-index:4}
+#fl-dr-body table.fs tbody tr:nth-child(n) td.fs-bt{background-color:#fff}
+#fl-dr-body table.fs tbody tr:nth-child(n):hover td.fs-bt{background-color:#F2F7FD}
+#fl-dr-body table.fs tfoot td.fs-bt{background-color:#F3F5F9}
+#fl-dr-body table.fs tbody td.fs-xb{background:#FCFDFC}
+#fl-dr-body table.fs .fs-bt{overflow:hidden;text-overflow:ellipsis}
+#fl-dr-body tr.fs-grp th.fsg0b{border-left:0!important}
 #fl-dr-body table.fs tbody tr:nth-child(n) td.fs-ro{background-color:#EAF8FC}
 #fl-dr-body table.fs tbody tr:nth-child(n):hover td.fs-ro{background-color:#DDF3FA}
 </style>`;
@@ -9831,6 +9890,9 @@ function _flRenderDRInner(){
     return p.slice(0,4);
   };
 
+  /* §flLogCols · ช่องที่ซ่อนอยู่ของท่าที่กำลังวาด (ตั้งใน sectionCard ก่อนวาดแถว) */
+  let _HV={pax:1,fuel:1,price:1,water:1};
+  const _dimSpan=(n)=>_HV.pax+_HV.fuel+_HV.price+n+_HV.water*2;
   // Build a boat row
   const buildBoatRow=(b,maxEng,locked,ENG_COLS,ISS)=>{
     const _DIS = locked ? 'disabled' : '';   // read-only once the pier is saved
@@ -9982,7 +10044,8 @@ function _flRenderDRInner(){
 
     if(noEntry){
       /* ลำที่ไม่ออกวันนี้ · ยุบช่วงการเดินเรือ แต่คงช่องเบิกของไว้ */
-      return `<tr>${_btCell}${_rtCell}<td class="fs-dim" colspan="${3+ENG_COLS.length+2}">${isNotAvail?'ไม่ต้องกรอก':'ไม่ออก'}</td>${_issTd}</tr>`;
+      const _dsp=_dimSpan(ENG_COLS.length);   /* §flLogCols · เท่าจำนวนช่องที่ยังโชว์ */
+      return `<tr>${_btCell}${_rtCell}${_dsp?`<td class="fs-dim" colspan="${_dsp}">${isNotAvail?'ไม่ต้องกรอก':'ไม่ออก'}</td>`:''}${_issTd}</tr>`;
     }
     /* เครื่องเรียงตามตำแหน่งมาตรฐานของท่านั้น · ลำที่ไม่มีตำแหน่งนั้นเว้นว่าง คอลัมน์จึงตรงกันทุกแถว */
     const _engTd=ENG_COLS.map(pos=>{
@@ -10023,7 +10086,7 @@ function _flRenderDRInner(){
       <td class="fs-n fs-ro">${r.pax!=null?r.pax:'—'}</td>
       <td class="fs-n fs-f">${r.fuel!=null?r.fuel:'—'}</td>
       <td class="fs-n fs-p">${r.price!=null?r.price:'—'}${fp!=null?`<em>฿${fp.toLocaleString()}</em>`:''}</td>
-      <td class="fs-n fs-e" colspan="${ENG_COLS.length}">${r.eng!=null?r.eng:'—'}</td>
+      ${ENG_COLS.length?`<td class="fs-n fs-e" colspan="${ENG_COLS.length}">${r.eng!=null?r.eng:'—'}</td>`:''}
       <td class="fs-n fs-w">${r.wo!=null?r.wo:'—'}</td>
       <td class="fs-n fs-w">${r.wc!=null?r.wc:'—'}${wu!=null?`<em>${wu>=0?'+':''}${wu}</em>`:''}</td>
       ${issTds}</tr>`;
@@ -10094,11 +10157,24 @@ function _flRenderDRInner(){
         || String(a).localeCompare(String(b)));
       return seen.length?seen:['EN'];
     })();
-    const ISS=flIssueFor(pierKey);
+    const ISS_ALL=flIssueFor(pierKey);
+    /* ══ §flLogCols (2026-12-18) · owner "ขอให้สามารถซ่อนบางคอลัมน์ ของแต่ละท่าเรือได้"
+       ตั้งที่ปุ่ม "คอลัมน์" บนหัวการ์ดท่า · เก็บในเครื่องนี้ (localStorage flDrHide:v1 · {pier:{key:1}})
+       เครื่อง / ของเบิก = กรองออกจากชุดคอลัมน์ตอนวาด · PAX / น้ำมัน / ฿/L / มิเตอร์น้ำ = ซ่อนด้วย class บนการ์ด
+       colspan ของแถว "ไม่ออก" · หัวหมวด · แถวอื่นๆ คิดจากช่องที่ยังโชว์ ตารางจึงไม่เหลื่อม · ข้อมูลไม่ถูกแตะ */
+    const _H=flDrHideGet(pierKey);
+    const ENG_ALL=ENG_COLS.slice();
+    ENG_COLS.splice(0,ENG_COLS.length,...ENG_ALL.filter(L=>!_H['eng:'+L]));
+    const ISS=ISS_ALL.filter(it=>!_H['iss:'+it.id]);
+    const _issOff=ISS_ALL.length>0 && !ISS.length;
+    _HV={pax:_H.pax?0:1, fuel:_H.fuel?0:1, price:_H.price?0:1, water:_H.water?0:1};
+    const _nHid=Object.keys(_H).filter(k=>_H[k]).length;
+    (window._flDrColsMeta=window._flDrColsMeta||{})[pierKey]={label, eng:ENG_ALL, iss:ISS_ALL.map(it=>({id:it.id,name:it.name}))};
+    const _fshCls=['pax','fuel','price','water'].filter(k=>_H[k]).map(k=>' fsh-'+k).join('')+(_issOff?' fsh-iss':'');
     /* §drExtra3 · จำนวนคอลัมน์จริงของตารางนี้ · ใช้ทำแถว "อื่นๆ" ที่กินเต็มความกว้าง */
-    const NCOL=7+ENG_COLS.length+Math.max(1,ISS.length);
+    const NCOL=2+_dimSpan(ENG_COLS.length)+(_issOff?0:Math.max(1,ISS.length));
 
-    return`<div class="drh-card" style="background:white;border-radius:14px;border:1px solid ${dim.line};margin-bottom:10px;overflow:hidden">
+    return`<div class="drh-card${_fshCls}" style="background:white;border-radius:14px;border:1px solid ${dim.line};margin-bottom:10px;overflow:hidden">
       <div class="drh-ph" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #EEF1F5;background:#fff;flex-wrap:wrap">
         <div style="width:36px;height:36px;border-radius:10px;background:${color};color:white;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex:none">${label.slice(0,2)}</div>
         <span style="font-size:20px;font-weight:800;color:#0F1B3D;letter-spacing:-.01em;white-space:nowrap">${label}</span>
@@ -10112,6 +10188,7 @@ function _flRenderDRInner(){
         <span style="margin-left:auto"></span>
         ${locked?'':`<button onclick="event.stopPropagation();flPosOpen('${ds}','${pierKey}','')" title="บันทึกเรือที่ตีย้ายท่า · ใส่น้ำมันที่ใช้ (ไม่มีลูกค้า)" style="margin-left:12px;border:1.5px solid #B5D4F4;background:#fff;color:#185FA5;border-radius:8px;padding:4px 11px;font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit">+ ตีเรือ</button>`}
         <button onclick="event.stopPropagation();flIssueQuickOpen('${pierKey}')" title="เพิ่มรายการเบิกของ · พิมพ์ชื่อเอง ชื่อที่เคยใช้ขึ้นให้เลือก" style="margin-left:12px;border:1.5px solid #9FCBB4;background:#F1FBF6;color:#0B5C46;border-radius:8px;padding:5px 12px;font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap">+ อื่นๆ</button>
+        <button class="drh-colb${_nHid?' on':''}" data-pk="${pierKey}" onclick="event.stopPropagation();flDrColsOpen('${pierKey}',this)" title="เลือกคอลัมน์ที่จะโชว์ของท่านี้">&#9638; คอลัมน์${_nHid?` · ซ่อน ${_nHid}`:''}</button>
         <button onclick="event.stopPropagation();flIssueManageOpen('${pierKey}')" title="จัดการรายการเบิกของทั้งหมด" style="border:1px solid ${dim.line};background:#fff;color:${dim.ink2};border-radius:8px;padding:5px 11px;font-size:10.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap">&#9881; จัดการรายการ</button>
         ${locked
           ? `<span style="display:inline-flex;align-items:center;gap:4px;background:#E1F5EE;color:#0F6E56;border-radius:7px;padding:4px 10px;font-size:10.5px;font-weight:700;white-space:nowrap"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>บันทึกแล้ว</span>
@@ -10121,10 +10198,10 @@ function _flRenderDRInner(){
       <div class="fs-wrap"><table class="fs">
         <thead>
           <tr class="fs-grp">
-            <th class="fsg0" colspan="2">เรือ / ทริป</th>
+            <th class="fsg0 fs-pin">เรือ</th><th class="fsg0 fsg0b">ทริป</th>
             <th class="fsg1">ลูกค้า</th>
-            <th class="fsg2" colspan="2">น้ำมัน</th>
-            <th class="fsg4" colspan="${ENG_COLS.length}">&#9881; ชั่วโมงเครื่อง</th>
+            ${(_HV.fuel+_HV.price)?`<th class="fsg2" colspan="${_HV.fuel+_HV.price}">น้ำมัน</th>`:''}
+            ${ENG_COLS.length?`<th class="fsg4" colspan="${ENG_COLS.length}">&#9881; ชั่วโมงเครื่อง</th>`:''}
             <th class="fsg3" colspan="2">&#128167; มิเตอร์น้ำ</th>
             <th class="fsg5" colspan="${Math.max(1,ISS.length)}">&#128230; เบิกของลงเรือ
               <span class="fs-addc" onclick="event.stopPropagation();flIssueQuickOpen('${pierKey}')" title="เพิ่มรายการอื่นๆ">+</span></th>
