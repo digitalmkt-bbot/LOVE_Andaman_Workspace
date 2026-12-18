@@ -54462,10 +54462,10 @@ function _btOtherSection(date, rows, rids){
       <td class="t2-cu">${esc(b.leadPax||b.customerName||'—')} ${pend}</td>
       ${cell(r,'ad')}${cell(r,'chd')}${cell(r,'inf')}${cell(r,'foc')}
       <td class="t2-mono">${esc(pt)}</td>
+      <td class="bto-vancell" onclick="event.stopPropagation()">${vanCell(r)}</td>
       <td>${esc(b.hotelName||'')}</td>
       <td>${esc(zone)}</td>
       <td>${vehLine?`<span class="bto-veh">${esc(vehLine)}</span>`:''}${sreq?`<div class="bto-sreq">${esc(sreq)}</div>`:''}</td>
-      <td class="bto-vancell" onclick="event.stopPropagation()">${vanCell(r)}</td>
       <td class="t2-c">${esc(pay)}</td>
       <td class="t2-c t2-mono">${tot?('&#3647;'+tot.toLocaleString()):''}</td>
     </tr>`;
@@ -54495,7 +54495,7 @@ function _btOtherSection(date, rows, rids){
         <thead><tr>
           <th class="t2-vc">Voucher</th><th>Agency</th><th class="t2-cu">Customer (lead)</th>
           <th class="t2-c">AD</th><th class="t2-c">CHD</th><th class="t2-c">INF</th><th class="t2-c">FOC</th>
-          <th>Time</th><th>Pickup</th><th>Zone</th><th>รถ &middot; special request</th><th>จัดรถ</th>
+          <th>Time</th><th>Group / vehicle</th><th>Pickup</th><th>Zone</th><th>รถ &middot; special request</th>
           <th class="t2-c">Pay</th><th class="t2-c">Total</th>
         </tr></thead>
         <tbody>${shown.map(rowHTML).join('')}</tbody>
