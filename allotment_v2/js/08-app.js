@@ -54415,10 +54415,12 @@ function _btOtherSection(date, rows, rids){
       return h;
     };
     const bid = esc(b.id);
+    const vcol = id => esc(((SB_VEHICLES||[]).find(v=>v.id===id)||{}).color || '#1E6B3A');
+    const pick = (id, list, fn, empty) => `<span class="bktr-vpick ${id?'sel':'need'}" style="--vc:${vcol(id)}">${id?'<i class="d"></i>':'<b class="w">&#9888;</b>'}<select onchange="${fn}('${bid}',this.value,'${date}')">${opts(list, id||'').replace('— เลือกรถ —', empty)}</select></span>`;
     const outSel = out.length || o.vanId
-      ? `<select class="bto-vsel${o.vanId?' on':''}" onchange="bookingV2AssignVan('${bid}',this.value,'${date}')">${opts(out, o.vanId||'')}</select>`
-      : `<span class="bto-vhint" title="ติ๊กรถให้โปรแกรมนี้ในตารางรถ (Transfer Fleet) ของวันนั้นก่อน แล้วค่อยเลือกที่นี่">ยังไม่มีรถในโปรแกรมนี้</span>`;
-    const backSel = `<select class="bto-vsel${o.vanReturnId?' on':''}" onchange="bookingV2AssignVanReturn('${bid}',this.value,'${date}')">${opts(back, o.vanReturnId||'')}</select>`;
+      ? pick(o.vanId, out, 'bookingV2AssignVan', 'ยังไม่จัดรถ · เลือกรถ')
+      : `<span class="bto-vhint" title="ติ๊กรถให้โปรแกรมนี้ในตารางรถ (Transfer Fleet) ของวันนั้นก่อน แล้วค่อยเลือกที่นี่">&#9888; ยังไม่มีรถในโปรแกรมนี้</span>`;
+    const backSel = pick(o.vanReturnId, back, 'bookingV2AssignVanReturn', 'ยังไม่จัดรถกลับ · เลือกรถ');
     return `<div class="bto-vrow"><span class="bto-vlbl">ไป</span>${outSel}</div><div class="bto-vrow"><span class="bto-vlbl">กลับ</span>${backSel}</div>`;
   };
 
@@ -54452,7 +54454,9 @@ function _btOtherSection(date, rows, rids){
     const pay = (typeof bookingV2PayLabel==='function' && b.paymentStatus) ? bookingV2PayLabel(b.paymentStatus) : (b.paymentStatus||'');
     const tot = Number(r.subtotal || b.total || 0);
     /* §b2cGo (2026-11-29) · data-al = the booking id, so "go to booking" (bookingV2GoBooking, B2C changes) finds transfer / city-tour rows too */
-    return `<tr class="t2-row" data-al="${esc(b.id)}" onclick="bookingV2OpenDetail('${esc(b.id)}')">
+    const _o = ((typeof bkOpsRead==='function') ? bkOpsRead(b, date) : b.ops) || {};
+    const _un = b.pickupSelf!==true && !_o.vanId ? ' t2-unassigned t2-un-last' : '';   /* §btOtherVan · ยังไม่มีรถไป = แถวแดงแบบหน้า Booking เรือ */
+    return `<tr class="t2-row${_un}" data-al="${esc(b.id)}" onclick="bookingV2OpenDetail('${esc(b.id)}')">
       <td><span class="t2-mono t2-vch">${esc(b.voucherRef||b.id)}</span></td>
       <td class="t2-ag" style="padding:0">${agCell}</td>
       <td class="t2-cu">${esc(b.leadPax||b.customerName||'—')} ${pend}</td>

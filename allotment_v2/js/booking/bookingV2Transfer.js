@@ -651,11 +651,14 @@ function bookingV2TransferTripGroup(date,rid,rows,{vanMode,rcMode,agencyTh,zoneT
     const {b,t}=r,group=t.operations?.van_parts?.[0]?.group;
     const van=(data.vans||[]).find(v=>v.id===group?.van_id);
     if(!vanMode||!live(r)||['quote','draft','completed'].includes(b.status))return esc(van?.name||'Unassigned');
-    return `<select class="bkv2-nb-input" style="width:100%;min-width:0" aria-label="Assign vehicle to journey" onchange="bookingV2TransferAssign('${esc(date)}',decodeURIComponent('${bookingV2TransferArg(t.id)}'),this.value)">
-      <option value="">${van?esc(van.name)+' · change vehicle':'Unassigned · choose vehicle'}</option>
+    /* §trVanPick (2026-12-18) · owner: "ปรับสีการเลือกให้โดดเด่นขึ้น" · ช่องเลือกรถเป็นปุ่มสี: มีรถ = สีของรถ ตัวหนา
+       ยังไม่มีรถ = กรอบแดง ⚠ "เลือกรถ" (เหมือนช่องรถของกรุ๊ปบนหน้า Booking เรือ · vgb-f v need) */
+    const vc=van?.color||'#1E6B3A';
+    return `<span class="bktr-vpick ${van?'sel':'need'}" style="--vc:${esc(vc)}">${van?'<i class="d"></i>':'<b class="w">&#9888;</b>'}<select aria-label="Assign vehicle to journey" onchange="bookingV2TransferAssign('${esc(date)}',decodeURIComponent('${bookingV2TransferArg(t.id)}'),this.value)">
+      <option value="">${van?esc(van.name)+' · เปลี่ยนรถ':'ยังไม่จัดรถ · เลือกรถ'}</option>
       ${group?.van_id?'<option value="__clear__">Clear vehicle assignment</option>':''}
       ${(data.vans||[]).filter(v=>(data.vehicle_pool||[]).some(p=>p.van_id===v.id&&p.usable&&p.route_ids.includes(rid))).map(v=>`<option value="${esc(v.id)}">${esc(v.name)} · ${v.capacity} seats</option>`).join('')}
-      ${t.transfer?.service==='shared'?(data.groups||[]).filter(g=>g.route_id===rid&&g.zone===t.zone&&g.id!==group?.id).map(g=>`<option value="group:${esc(g.id)}">Join shared run ${g.number}</option>`).join(''):''}</select>`;
+      ${t.transfer?.service==='shared'?(data.groups||[]).filter(g=>g.route_id===rid&&g.zone===t.zone&&g.id!==group?.id).map(g=>`<option value="group:${esc(g.id)}">Join shared run ${g.number}</option>`).join(''):''}</select></span>`;
   };
   let body=`<tr class="t2-pband" style="--pc:${esc(color)}"><td colspan="3" class="pl"><div class="pw"><span class="pd"></span><span class="pn">LOVE Andaman · Transfer</span><span class="pt">${esc(route?.name||rid)}</span></div></td>
     ${['ad','chd','inf','foc'].map(k=>`<td class="pp">${total(rows,k)}</td>`).join('')}<td colspan="${cols-7}" class="pr"><div class="pw">${pax(rows)} pax · ${rows.length} journeys</div></td></tr>`;
@@ -673,12 +676,23 @@ function bookingV2TransferTripGroup(date,rid,rows,{vanMode,rcMode,agencyTh,zoneT
       const group=members[0].t.operations?.van_parts?.[0]?.group;
       const van=(data.vans||[]).find(v=>v.id===group?.van_id);
       const vd=(data.van_days||[]).find(v=>v.van_id===van?.id);
-      body+=`<tr class="${key?'vgb '+(van?'on':'off'):'t2-unhd'}"><td colspan="${cols}"><b>${group?'Group '+esc(group.number)+' · '+esc(van?.name||'Unassigned vehicle'):'Unassigned'}</b> · ${members.length} journeys · ${pax(members)} pax ${van?' · '+esc(vd?.driver||van.driver||'')+' '+esc(vd?.driver_phone||van.driver_phone||''):''}</td></tr>`;
+      /* §trUnBlock (2026-12-18) · owner: "ควรทำให้เห็นว่าอันไหนยังไม่จัดรถ ให้เหมือนกับของบุคกิ้งเรือ"
+         ใช้การ์ดแดงชุดเดียวกับหน้า Booking เรือ (§unBlock: t2-unsp / t2-unhd / t2-unassigned / t2-un-last)
+         นับเฉพาะใบที่ต้องจัดจริง (ไม่นับใบยกเลิก / quote / draft / completed) · กรุ๊ปที่ยังไม่มีรถก็นับว่ายังไม่จัด */
+      const need=r=>live(r)&&!['quote','draft','completed'].includes(r.b.status);
+      const noVan=!van, waiting=noVan?members.filter(need):[];
+      if(noVan&&waiting.length){
+        body+=`<tr class="t2-unsp"><td colspan="${cols}"></td></tr><tr class="t2-unhd"><td colspan="${cols}"><span class="t">&#9888; ${group?'Group '+esc(group.number)+' · ยังไม่มีรถ':'ยังไม่จัดรถ'}</span><span class="n">${waiting.length} journeys · ${pax(waiting)} pax</span><span class="m">ลูกค้าจะไม่มีรถไปรับ — เลือกรถก่อนปิดวัน</span>${vanMode?'<span class="h">เลือกรถในช่อง Group / vehicle ของแถวด้านล่าง</span>':'<button type="button" class="b" onclick="event.stopPropagation();if(!_bkV2.vanAssignMode)bookingV2ToggleVanMode()">จัดรถ</button>'}</td></tr>`;
+      } else {
+        body+=`<tr class="${key?'vgb '+(van?'on':'off'):'t2-unhd'}"><td colspan="${cols}"><b>${group?'Group '+esc(group.number)+' · '+esc(van?.name||'Unassigned vehicle'):'Unassigned'}</b> · ${members.length} journeys · ${pax(members)} pax ${van?' · '+esc(vd?.driver||van.driver||'')+' '+esc(vd?.driver_phone||van.driver_phone||''):''}</td></tr>`;
+      }
+      const lastWait=waiting[waiting.length-1];
       members.forEach(r=>{
         const {b,bk,t}=r,id=b.external_id||b.id,open=`bookingV2OpenDetail(decodeURIComponent('${bookingV2TransferArg(id)}'))`;
         const agent=SB_AGENTS.find(a=>a.id===bk.agentId);
         const td=(value,cls='')=>`<td class="${cls}">${value||dash}</td>`;
-        body+=`<tr class="t2-row t2-transfer-row" data-trip-id="${esc(t.id)}" data-rid="${esc(rid)}"${live(r)?'':' style="opacity:.5;text-decoration:line-through"'}>
+        const unCls=waiting.includes(r)?(' t2-unassigned'+(r===lastWait?' t2-un-last':'')):'';
+        body+=`<tr class="t2-row t2-transfer-row${unCls}" data-trip-id="${esc(t.id)}" data-rid="${esc(rid)}"${live(r)?'':' style="opacity:.5;text-decoration:line-through"'}>
           ${td(`<button class="bkv2-nb-btn" title="${esc(b.voucher_ref||b.code||id)}" onclick="${open}">${esc(b.voucher_ref||b.code||id)}</button>`,'t2-vc')}
           ${td(esc(agent?.name||bk.agentName),'t2-ag')}${td(`<span class="t2-lead">${esc(b.lead_pax)}</span><div class="meta">${esc(t.transfer?.service)} · ${esc(b.status)}</div>`,'t2-cu')}
           ${['ad','chd','inf','foc'].map(k=>td(String(px(r,k)),'t2-c t2-mono')).join('')}
@@ -689,9 +703,10 @@ function bookingV2TransferTripGroup(date,rid,rows,{vanMode,rcMode,agencyTh,zoneT
           ${vanMode?'':td(esc(bk.paymentStatus))+td(esc(t.subtotal?.toLocaleString?.()??''),'t2-r')+td(`<button class="bkv2-nb-btn" onclick="${open}">VC</button>`,'t2-c')}
           ${td(vanMode?dash:vehicle(r))}${rcMode?td('','t2-c'):''}</tr>`;
       });
+      if(waiting.length)body+=`<tr class="t2-unsp"><td colspan="${cols}"></td></tr>`;
     });
   });
-  const widths=[146,170,174,38,40,38,40,70,...(vanMode?[150]:[]),170,44,80,130,...(vanMode?[]:[60]),164,...(vanMode?[]:[70,70,48]),100,...(rcMode?[106]:[])];   // §trFit · voucher, special request, VC and vehicle were cut
+  const widths=[146,170,174,38,40,38,40,70,...(vanMode?[196]:[]),170,44,80,130,...(vanMode?[]:[60]),164,...(vanMode?[]:[70,70,48]),100,...(rcMode?[106]:[])];   // §trFit · voucher, special request, VC and vehicle were cut
   return `<div class="t2-trip t2-trip-variant t2-transfer-group" style="--fam:${esc(color)}"><div class="t2-listcard"><div class="t2-tblscroll"><table class="t2-mtbl t2-fixed btc-cw t2-trtbl${vanMode?' t2-van':''}">
     <colgroup>${widths.map(w=>`<col style="width:${w}px">`).join('')}</colgroup>
     <thead><tr><th>Voucher</th>${agencyTh}<th>Customer (lead)</th><th>AD</th><th>CHD</th><th>INF</th><th>FOC</th><th>Time</th>${vanMode?'<th>Group / vehicle</th>':''}<th>Pickup</th><th>Room</th>${zoneTh}<th>Send back</th>${vanMode?'':'<th>Add-on</th>'}<th>Special request</th>${vanMode?'':'<th>Pay</th><th>Total</th><th></th>'}<th>${vanMode?'':'Vehicle'}</th>${rcMode?'<th>Re-confirm</th>':''}</tr></thead><tbody>${body}</tbody></table></div></div></div>`;

@@ -3018,11 +3018,11 @@ select:focus,input:focus{border-color:var(--ocean-mid);box-shadow:0 0 0 3px rgba
 :is(#view-booking,#view-booking-vue) .bto-veh{display:inline-block;background:#F3EAFB;color:#5B289A;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:600}
 :is(#view-booking,#view-booking-vue) .bto-sreq{font-size:10px;color:#6b7280;margin-top:2px;line-height:1.3}
 :is(#view-booking,#view-booking-vue) .bto-vancell{white-space:nowrap;cursor:default}
-:is(#view-booking,#view-booking-vue) .bto-vrow{display:flex;align-items:center;gap:6px;margin:2px 0}
+:is(#view-booking,#view-booking-vue) .bto-vrow{display:flex;align-items:center;gap:6px;margin:3px 0}
 :is(#view-booking,#view-booking-vue) .bto-vlbl{font-size:10px;font-weight:700;color:#5B289A;width:26px}
 :is(#view-booking,#view-booking-vue) .bto-vsel{border:1px solid #D7B5F0;border-radius:6px;padding:3px 6px;font:600 11px inherit;font-family:inherit;color:#5B289A;background:#fff;min-width:130px;cursor:pointer}
 :is(#view-booking,#view-booking-vue) .bto-vsel.on{background:#EAF7EF;border-color:#7FC79A;color:#1E6B3A}
-:is(#view-booking,#view-booking-vue) .bto-vhint{font-size:10px;color:#A05A1A;background:#FFF6E5;border-radius:4px;padding:2px 6px}
+:is(#view-booking,#view-booking-vue) .bto-vhint{display:inline-block;font-size:11px;font-weight:700;color:#B4392B;background:#FFF1EC;border-radius:8px;padding:5px 8px;box-shadow:0 0 0 2px #D9534A}
 :is(#view-booking,#view-booking-vue) .bto-vnone{font-size:10px;color:#8a8f98}
 :is(#view-booking,#view-booking-vue) .bto-hid{padding:5px 13px;font-size:10px;color:#8a8f98;font-style:italic;background:#FCFCFD;border-top:1px dashed #EFEAF5}
 
@@ -4190,3 +4190,19 @@ ul.bkimp-batch-warnings{padding-left:20px}
   #view-fl-work-vue .flwv .flw-next { margin-inline: 10px; padding: 10px; }
   .flwv-photos { margin-inline: 10px; }
 }
+
+/* §trVanPick · ช่องเลือกรถของตาราง Transfer only + แถบ Transfer จากเว็บ · มีรถ = สีรถ ตัวหนา · ยังไม่มี = กรอบแดง */
+.bktr-vpick{display:flex;align-items:center;gap:6px;height:30px;box-sizing:border-box;border-radius:8px;padding:0 8px;background:#fff;width:100%;min-width:0}
+.bktr-vpick select{-webkit-appearance:none;appearance:none;border:0!important;outline:0;background:transparent!important;box-shadow:none!important;flex:1 1 auto;min-width:0;width:100%;font:700 12.5px inherit;font-family:inherit;cursor:pointer;text-overflow:ellipsis;padding:0 14px 0 0!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 2px center!important}
+.bktr-vpick option{color:#1B2A55;font-weight:400}
+.bktr-vpick.sel{background:color-mix(in srgb,var(--vc) 14%,#fff);box-shadow:0 0 0 1.5px var(--vc)}
+.bktr-vpick.sel select{color:#1B2A55}
+.bktr-vpick .d{flex:none;width:10px;height:10px;border-radius:50%;background:var(--vc)}
+.bktr-vpick.need{background:#FFF1EC;box-shadow:0 0 0 2px #D9534A}
+.bktr-vpick.need select{color:#B4392B}
+.bktr-vpick .w{flex:none;color:#D92D20;font-size:13px}
+.bktr-vpick:focus-within{box-shadow:0 0 0 2.5px #00BCDF}
+:is(#view-booking,#view-booking-vue) .bto-vancell .bktr-vpick{width:200px}
+/* §btOtherVan · แถบนี้ไม่ใช่กระดานเรือ · คอลัมน์ปักหมุดของกระดาน (left คงที่ตามความกว้างคอลัมน์เรือ) ทำให้ช่องเหลื่อม/ทับกันเมื่ออยู่ใต้ตาราง Transfer */
+:is(#view-booking,#view-booking-vue) table.bto-tbl>thead>tr>th,:is(#view-booking,#view-booking-vue) table.bto-tbl>tbody>tr>td{position:static!important;left:auto!important}
