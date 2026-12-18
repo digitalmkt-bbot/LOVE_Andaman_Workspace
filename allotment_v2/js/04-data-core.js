@@ -7022,6 +7022,7 @@ function renderBoats(){
     _kt('rd'+(unavCount?' has':''),boatSt==='unavailable',"bsChipSt('unavailable')",unavCount,'Unavail.'),
     _kt('vi',false,"var h=document.querySelector('#bs-list-panel [data-chhd]');if(h)h.scrollIntoView({block:'start',behavior:'smooth'})",allCharter.length,'Charter',_partners+' partner'+(_partners===1?'':'s'))
   ].filter(Boolean);
+  /* §bsNoKpi (2026-12-18) · owner "เอาอันนี้ออกเลย" · แถวตัวเลขไม่วาดแล้ว (เก็บโค้ดไว้) */
   const kpiStrip=`<div class="bs-kpi" style="--n:${_kTiles.length-1}">${_kTiles.join('')}</div>`;
 
   // §bsRedesign · ตัวกรองย้ายเข้าไปอยู่หัวการ์ดรายการ · ยังเรียก setBoatPier / setBoatSt / setBoatLocType ตัวเดิม
@@ -7199,7 +7200,7 @@ function renderBoats(){
     ${headerBar}
     <div class="bs-2col" style="display:grid;grid-template-columns:396px minmax(0,1fr);gap:14px;align-items:start">
       ${listPanel}
-      <div class="bs-right" style="min-width:0">${kpiStrip}${detailPanel}</div>
+      <div class="bs-right" style="min-width:0">${detailPanel}</div>
     </div>`;   /* §bsColTop · รายการซ้ายขึ้นชิดใต้หัวหน้า · แถวตัวเลขบีบอยู่บนแผงขวา (แบบ Fleet Dashboard) */
 
   /* §bsKeepScroll · คืนตำแหน่งเลื่อนของรายการ · ทำก่อนวาดแผงขวา
