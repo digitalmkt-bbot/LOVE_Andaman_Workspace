@@ -9603,13 +9603,17 @@ function _flRenderDRInner(){
     const y=dt.getFullYear(), m=dt.getMonth(), nd=new Date(y,m+1,0).getDate();
     const pad=n=>String(n).padStart(2,'0');
     // ค่าน้ำมันทั้งวัน · ลิตร × ราคาต่อลำ (เหมือนหัวการ์ดท่า)
-    let fuelCost=0, costMiss=false, noHours=0;
+    let fuelCost=0, costMiss=false, noHours=0, hrsDue=0, runH=0, runFuel=0, runBoats=0;
     companyBoats.forEach(b=>{
       const fl=((FL_DAILY[ds]||{})[b.id]?.fuel||0)+((typeof flPosFuelOf==='function')?flPosFuelOf(ds,b):0);
       if(fl){ const pr=(typeof flFuelPriceForBoat==='function')?flFuelPriceForBoat(ds,b):null; if(pr!=null) fuelCost+=fl*pr; else costMiss=true; }
       const bp=boatPax[b.id]||{};
-      if(bp.eff>0){ const engs=FL_ENGINES.filter(e=>e.boatId===b.id); const hrs=(FL_DAILY[ds]||{})[b.id]?.hours||{};
-        if(engs.length && !engs.some(e=>hrs[e.id]!=null && hrs[e.id]!=='')) noHours++; }
+      if(bp.eff>0){ const engs=FL_ENGINES.filter(e=>e.boatId===b.id); const _dd=(FL_DAILY[ds]||{})[b.id]||{}, hrs=_dd.hours||{};
+        /* §flLogKpiMore · เลขมิเตอร์จริงเก็บที่ trips.normal.engines (ตัวเดียวกับช่องในตาราง) · .hours เดิมว่างเสมอ เลยนับ "ยังไม่กรอก" ทุกลำ */
+        const _me=((_dd.trips||{}).normal||{}).engines||{}, _has=e=>(_me[e.id]!=null&&_me[e.id]!=='')||(hrs[e.id]!=null&&hrs[e.id]!=='');
+        if(engs.length){ hrsDue++; if(!engs.some(_has)) noHours++;
+          let _bh=0; engs.forEach(e=>{ const c=_me[e.id]; const pv=(c!=null&&c!==''&&typeof flPrevMeter==='function')?flPrevMeter(e.id,ds):null; if(pv!=null){ const d=+c-pv; if(d>0&&d<24&&d>_bh) _bh=d; } });
+          if(_bh>0){ runH+=_bh; runFuel+=fl; runBoats++; } } }
     });
     ['tublamu','panwa','ranong'].forEach(pk=>{ try{ flReqGet(ds,pk).forEach(r=>{ if(r.fuel){ if(r.price!=null) fuelCost+=r.fuel*r.price; else costMiss=true; } }); }catch(_){} });
     /* ══ §flLogDeck (2026-12-18) · owner "ขอปรับรูปแบบอิงดีไซน์ Fleet Dashboard"
@@ -9636,11 +9640,13 @@ function _flRenderDRInner(){
     const kpi=`<div class="drh-kpi">
       <div class="hero"><b>${totalPAX?totalPAX.toLocaleString():'—'}</b><span>PAX · ลูกค้า</span></div>
       <div><b>${_nOut}<small>/ ${_nFleet}</small></b><span>BOATS OUT · ลำออก</span></div>
-      <div class="cy"><b>${totalFuel?Math.round(totalFuel).toLocaleString():'—'}<small>L</small></b><span>LITRES · น้ำมัน</span></div>
-      <div class="cy"><b>${_lpp!=null?_lpp.toFixed(1):'—'}<small>L</small></b><span>LITRES PER PAX</span></div>
-      <div class="nv"><b>${_fc>0?'<small class="th">฿</small>'+_fc.toLocaleString():'—'}</b><span>FUEL COST${costMiss?' · <em>บางลำยังไม่ใส่ราคา</em>':''}</span></div>
-      <div class="${noHours?'pk':'ok'}"><b>${noHours}</b><span>NO ENGINE HOURS · ลำ</span></div>
-      <div class="${anomalies.length?'rd':'ok'}"><b>${anomalies.length}</b><span>FUEL TOO HIGH · ลำ</span></div>
+      <div><b>${totalFuel?Math.round(totalFuel).toLocaleString():'—'}<small>L</small></b><span>LITRES · น้ำมัน</span></div>
+      <div><b>${_lpp!=null?_lpp.toFixed(1):'—'}<small>L</small></b><span>LITRES PER PAX</span></div>
+      <div class="mo"><b>${_fc>0?'<small class="th">฿</small>'+_fc.toLocaleString():'—'}</b><span>FUEL COST${costMiss?' · <em>บางลำยังไม่ใส่ราคา</em>':''}</span></div>
+      <div class="mo"><b>${_fc>0&&totalPAX?'<small class="th">฿</small>'+Math.round(_fc/totalPAX).toLocaleString():'—'}</b><span>FUEL PER PAX</span></div>
+      <div><b>${runH?(Math.round(runH*10)/10).toLocaleString():'—'}<small>h</small></b><span title="ชั่วโมงเครื่องที่วิ่งวันนี้ (มิเตอร์วันนี้ − ครั้งก่อน · ลำละเครื่องที่วิ่งนานสุด) · ${runBoats} ลำ">RUN HOURS</span></div>
+      <div><b>${runH&&runFuel?Math.round(runFuel/runH).toLocaleString():'—'}<small>L/h</small></b><span title="ลิตรต่อชั่วโมงวิ่ง ของลำที่กรอกทั้งน้ำมันและชั่วโมง">FUEL PER HOUR</span></div>
+      <div class="pg"><div class="pgt"><span>Engine hours keyed <b>${hrsDue?(hrsDue-noHours)+'/'+hrsDue+' · '+Math.round((hrsDue-noHours)/hrsDue*100)+'%':'—'}</b></span><span>${noHours?`<i class="pl pk">ยังไม่กรอก ${noHours} ลำ</i>`:''}${anomalies.length?`<i class="pl rd">Fuel too high ${anomalies.length}</i>`:''}</span></div><u class="bar"><i style="width:${hrsDue?Math.round((hrsDue-noHours)/hrsDue*100):0}%"></i></u></div>
     </div>`;
     const tabs=`<div class="drh-tabs">${_pierMeta.map(pm=>{
         const on=_FL_DR_PIER===pm.k, closed=pm.k&&_drPierClosed(pm.k);
@@ -9732,18 +9738,22 @@ function _flRenderDRInner(){
 .drh-chip.red{background:#FBE0DD;color:#A8362B}
 .drh-chip.wh{background:#fff;color:#000F4C;border:1px solid #CBD5E1}
 .drh-chip.wh:hover{border-color:#000F4C}
-.drh-kpi{display:grid;grid-template-columns:1.35fr repeat(6,1fr);background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);overflow:hidden;margin-bottom:14px}
-.drh-kpi>div{padding:13px 14px 12px;text-align:center;border-right:1px solid #EEF1F6;border-top:4px solid #000F4C;display:flex;flex-direction:column;justify-content:center;min-width:0}
-.drh-kpi>div:last-child{border-right:0}
-.drh-kpi b{font-size:30px;font-weight:800;color:#000F4C;line-height:1.08;font-variant-numeric:tabular-nums;white-space:nowrap}
-.drh-kpi b small{font-size:14px;font-weight:700;color:#8A91A3;margin-left:3px}.drh-kpi b small.th{margin:0 2px 0 0;color:#000F4C;font-size:18px}
-.drh-kpi span{font-size:10px;font-weight:800;letter-spacing:.11em;color:#5B6478;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* §flLogKpiSlim (owner 18 Dec 20:05 "ปรับให้เล็กพอๆกับของ Fleet dashboard และให้คลีนๆ") = .dk.fdk .card.st .nm */
+.drh-kpi{display:flex;align-items:stretch;flex-wrap:wrap;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);overflow:hidden;margin-bottom:14px}
+.drh-kpi>div{padding:9px 15px;text-align:center;border-right:1px solid #EEF1F6;display:flex;flex-direction:column;justify-content:center;min-width:92px}
+.drh-kpi b{font-size:27px;font-weight:800;color:#000F4C;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.drh-kpi b small{font-size:14px;font-weight:700;color:#5B6478;margin-left:3px}.drh-kpi b small.th{margin:0 1px 0 0;font-size:15px}
+.drh-kpi span{font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#5B6478;margin-top:3px;white-space:nowrap}
 .drh-kpi span em{font-style:normal;color:#B7791F;letter-spacing:0;font-weight:700}
-.drh-kpi>div.hero{background:#EEF3FB;border-top-color:#00BCDF}.drh-kpi>div.hero b{font-size:40px;color:#00A9CC}.drh-kpi>div.hero span{color:#000F4C}
-.drh-kpi>div.cy{border-top-color:#00BCDF}
-.drh-kpi>div.pk{border-top-color:#F08DBD;background:#FFF6FA}.drh-kpi>div.pk b{color:#C2408A}
-.drh-kpi>div.rd{border-top-color:#E4572E;background:#FFF4F1}.drh-kpi>div.rd b{color:#C7401F}
-.drh-kpi>div.ok{border-top-color:#2DBE7E}.drh-kpi>div.ok b{color:#0C8A5B}
+.drh-kpi>div.hero{padding:9px 22px;min-width:150px}.drh-kpi>div.hero b{font-size:36px;color:#00A9CC}.drh-kpi>div.hero span{color:#000F4C}
+.drh-kpi>div.mo b{color:#0C8A5B;font-size:26px}
+.drh-kpi>div.pg{flex:1 1 280px;min-width:280px;border-right:0;padding:9px 22px;text-align:left;gap:8px}
+.drh-kpi .pgt{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:#5B6478;flex-wrap:wrap;row-gap:4px}
+.drh-kpi .pgt>span{display:flex;gap:6px;margin:0;font-size:13px;font-weight:400;letter-spacing:0;color:#5B6478;white-space:nowrap}
+.drh-kpi .pgt b{font-size:15px}
+.drh-kpi .pl{font-style:normal;display:inline-block;padding:3px 11px;border-radius:999px;font-size:11px;font-weight:700;line-height:1.5}
+.drh-kpi .pl.pk{background:#FDE8F2;color:#C2408A}.drh-kpi .pl.rd{background:#FBE0DD;color:#A8362B}
+.drh-kpi .bar{display:block;height:6px;background:#E9EDF3;border-radius:6px;overflow:hidden;text-decoration:none}.drh-kpi .bar i{display:block;height:100%;background:#000F4C;border-radius:6px}
 .drh-tabs{margin-top:0}
 .drh-tabs>button{height:32px;border:1px solid #DFE3E9;background:#fff;color:#3C4459;font-weight:700}
 .drh-tabs>button:hover{border-color:#000F4C}
