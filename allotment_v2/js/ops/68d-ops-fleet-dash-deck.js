@@ -664,7 +664,7 @@
     var G = GRN2, R = RED2;
     return '.dk.fdk .lib.m{background:' + G + ';color:#fff}.dk.fdk .li.on.pfo{border-color:' + G + ';box-shadow:0 0 0 1px ' + G + ',0 6px 16px -8px rgba(10,138,85,.45);background:#F1FAF5}'
       + '.dk.fdk .pos{color:' + G + '}.dk.fdk .neg{color:' + R + '}.dk.fdk .zer{color:#5B6478}.dk.fdk b.pos{color:' + G + '}.dk.fdk b.neg{color:' + R + '}'
-      + '.dk.fdk .pfh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}.dk.fdk .pfh h2{margin:0;font-size:21px;font-weight:800;color:' + NAVY + '}.dk.fdk .pfh h2 small{font-size:12.5px;font-weight:600;color:#4A5368;margin-left:10px}'
+      + '@media (min-width:1101px){.main:has(>#view-fl-dashboard.active .fdk){padding-top:6px!important}}.dk.fdk .pfh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}.dk.fdk .pfh h2{margin:0;font-size:21px;font-weight:800;color:' + NAVY + '}.dk.fdk .pfh h2 small{font-size:12.5px;font-weight:600;color:#4A5368;margin-left:10px}'
       + '.dk.fdk .pft{display:flex;gap:5px;flex-wrap:wrap}.dk.fdk .pft button{font:inherit;font-size:12px;font-weight:700;padding:5px 12px;border-radius:15px;background:#fff;border:1px solid #D5DCE7;color:#4A5368;cursor:pointer}.dk.fdk .pft button.on{background:' + NAVY + ';color:#fff;border-color:' + NAVY + '}'
       + '.dk.fdk .pfk{display:flex;flex-wrap:wrap}.dk.fdk .pfk>div{flex:1 1 150px;padding:13px 16px;text-align:center;border-right:1px solid #EEF1F6}.dk.fdk .pfk>div:last-child{border-right:0}.dk.fdk .pfk>div.dv{background:#F8FAFC}'
       + '.dk.fdk .pfk b.pos{color:' + G + '}.dk.fdk .pfk b.neg{color:' + R + '}.dk.fdk .pfk b.zer{color:#5B6478}.dk.fdk .pfk b{white-space:nowrap}.dk.fdk .pfk>div{flex:1 1 140px;padding:13px 10px}'
@@ -731,6 +731,9 @@
      A window under 1100px wide or too short for that keeps the normal page scroll. */
   function fitPf(body, dk, det){
     dk.classList.remove('pff'); dk.classList.remove('pfn1'); det.style.height = ''; det.style.removeProperty('--pc'); det.style.removeProperty('--pm');
+    /* §fuTop · the topic list starts level with the first card, not with the page title above it */
+    var li = dk.querySelector('.two>.list'), c1 = det.querySelector('.pfh~.card');
+    if(li){ li.style.marginTop = ''; var lr = li.getBoundingClientRect(); if(c1 && lr.right <= det.getBoundingClientRect().left){ var d = Math.round(c1.getBoundingClientRect().top - lr.top); if(d > 0) li.style.marginTop = d + 'px'; } }
     if(window.innerWidth <= 1100) return;
     if(det.clientWidth < 1040){ dk.classList.add('pfn1'); return; }
     var hd = parseFloat(body.style.getPropertyValue('--rc-hd')) || det.getBoundingClientRect().top, avail = Math.floor(window.innerHeight - hd - 10);
