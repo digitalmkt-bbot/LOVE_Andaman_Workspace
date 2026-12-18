@@ -210,7 +210,11 @@
       reason: r.reason || '',
       createdBy: r.created_by || null,
       createdAt: r.created_at || '',
-      payout: r.payout ? clone(r.payout) : null
+      payout: r.payout ? clone(r.payout) : null,
+      /* §cxRefund · request number (RF-YYMM-NNNN), where the money goes, and its documents */
+      number: r.number || null,
+      details: r.details ? clone(r.details) : null,
+      docs: Array.isArray(r.docs) ? clone(r.docs) : []
     };
   }
 
@@ -880,6 +884,11 @@
 
   wrap('acctVoidInvoice', function(orig, invoiceId, reason){
     if(!invoiceId) return null;
+    /* §cxRefund · POST /v1/bookings/:id/cancel already voided the booking's invoices on the server; the legacy cancel step
+       that follows would void again and, on a paid invoice, get 409 invoice_has_payments as an alert. Read it back instead. */
+    if(window._laOpsCancelVoided){
+      return O.get('/v1/invoices/' + enc(invoiceId)).then(function(row){ var m = upsertInvoice(row); redrawAccounting(); return m; }, function(){ return null; });
+    }
     if(state.failed){ O.fail('Invoices not loaded', new Error('Reload before voiding an invoice')); return null; }
     return voidInvoiceServer(invoiceId, reason).catch(function(){ return null; });
   });
@@ -990,6 +999,24 @@
     if(!enabled()) return null;
     return payoutRefundServer(refundId, opt);
   };
+  /* §cxRefund · where a refund goes (PATCH /v1/refunds/:id) · answers the refund as the list shows it */
+  function patchRefundServer(refundId, body){
+    return O.queue(function(){
+      return O.patch('/v1/refunds/' + enc(refundId), body || {});
+    }).then(function(res){
+      var mapped = upsertRefund(res);
+      O.wrote('refund');
+      redrawAccounting();
+      return mapped;
+    }, function(e){
+      O.fail('Could not save the refund details', e);
+      throw e;
+    });
+  }
+  window.acctRefundPatch = function(refundId, body){
+    if(!enabled()) return null;
+    return patchRefundServer(refundId, body);
+  };
   window.acctUndoRefundPayout = function(refundId){
     if(!enabled()) return null;
     return undoRefundPayoutServer(refundId);
@@ -1018,6 +1045,7 @@
     voidDeposit: voidDepositServer,
     payoutRefund: payoutRefundServer,
     undoRefundPayout: undoRefundPayoutServer,
+    patchRefund: patchRefundServer,
     refunds: function(){ return state.refunds.slice(); }
   };
 

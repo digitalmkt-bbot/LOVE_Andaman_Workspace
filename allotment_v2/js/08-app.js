@@ -41729,7 +41729,7 @@ function renderAccounting(){
       <th></th></tr></thead><tbody>${rows}</tbody></table>`
     : `<div style="padding:30px;text-align:center;color:var(--fd-ink-soft);font-size:12px">${_voidCount>0&&!_acctShowVoid?`ไม่มีใบแจ้งหนี้ที่ใช้งานอยู่ · มี ${_voidCount} ใบที่ยกเลิก (กด "ดูใบที่ยกเลิก" ด้านบน)`:'ยังไม่มีใบแจ้งหนี้ — กด "+ New invoice" เพื่อออกจาก booking'}</div>`}
   </div>`;
-  host.innerHTML=kpis+acctDashboardHtml()+table;
+  host.innerHTML=kpis+acctDashboardHtml()+((typeof acctRefundsCardHtml==='function')?acctRefundsCardHtml():'')+table;   /* §cxRefund */
 }
 
 function acctModal(html){
