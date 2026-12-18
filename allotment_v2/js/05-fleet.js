@@ -9580,23 +9580,42 @@ function _flRenderDRInner(){
         if(engs.length && !engs.some(e=>hrs[e.id]!=null && hrs[e.id]!=='')) noHours++; }
     });
     ['tublamu','panwa','ranong'].forEach(pk=>{ try{ flReqGet(ds,pk).forEach(r=>{ if(r.fuel){ if(r.price!=null) fuelCost+=r.fuel*r.price; else costMiss=true; } }); }catch(_){} });
-    const chip=(cls,h)=>`<span class="drh-chip ${cls}">${h}</span>`;
+    /* ══ §flLogDeck (2026-12-18) · owner "ขอปรับรูปแบบอิงดีไซน์ Fleet Dashboard"
+       หัวหน้าแบบ Fleet Dashboard (§flDeck): พื้นขาวอมฟ้า #F6F8FB · ซ้าย = แถบวันที่ (‹ เลขวันใหญ่ วัน/เดือน › Today)
+       กลาง = LOVE ANDAMAN / DAILY FLEET LOG ตัวห่าง เส้นใต้ชมพู · ขวา = ชิป · แถวตัวเลข (strip) แบบการ์ด KPI ของ Fuel
+       ตารางของแต่ละท่า: การ์ดขาว หัวตารางเทา เส้นกรมใต้หัว แถบหมวดสีกรม/ฟ้า/ชมพู · ตัวเลข ช่องกรอก ปุ่ม การบันทึก ไม่แตะ */
+    const _ENW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], _ENM=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    const _nOut=operatingBoats, _nFleet=companyBoats.length;
+    const _lpp=(totalPAX>0&&totalFuel>0)?(totalFuel/totalPAX):null;
+    const _anB=anomalies.length?E(BOATS.find(x=>x.id===anomalies[0].bid)?.name||''):'';
+    const chip=(cls,h,t)=>`<span class="drh-chip ${cls}"${t?` title="${t}"`:''}>${h}</span>`;
     const chips=[
-      chip('', `&#9981; <b>${totalFuel?totalFuel.toLocaleString():'—'} L</b> · ${avgLPP} L/คน`),
-      fuelCost>0?chip('', `฿ <b>${Math.round(fuelCost).toLocaleString()}</b>${costMiss?' <i>+ยังไม่ใส่ราคาบางลำ</i>':''}`):'',
-      noHours?chip('amb', `&#9201; <b>${noHours} ลำ</b> ยังไม่กรอกชั่วโมง`):'',
-      anomalies.length?chip('red', `&#9888; <b>${anomalies.length}</b> ${E(BOATS.find(x=>x.id===anomalies[0].bid)?.name||'')} น้ำมันสูง`):'',
+      noHours?chip('pk', `&#9201; <b>${noHours}</b> ลำ ยังไม่กรอกชั่วโมง`):chip('g','&#10003; กรอกชั่วโมงครบ'),
+      anomalies.length?chip('red', `&#9888; <b>${anomalies.length}</b> ${_anB} น้ำมันสูง`):'',
       `<button type="button" class="drh-chip wh" onclick="nav(document.querySelector('[data-view=fl-boatstatus]'))" title="สถานะเรือ">+ Report</button>`
     ].join('');
-    const top=`<div class="drh-top"><div class="drh-l"><b>${totalPAX||'—'}</b><span>PAX · ${operatingBoats} ลำออก<i>${_WDL[dt.getDay()]} ${dt.getDate()} ${laMonAbbrTH()[m]} ${y+543} · ${operatingBoats} / ${companyBoats.length} fleet</i></span></div>
+    const top=`<div class="drh-top">
+      <div class="drh-db"><button type="button" class="drh-arw" onclick="flShiftDRDay(-1)" title="วันก่อน">&#8249;</button>
+        <span class="drh-dn">${dt.getDate()}</span><span class="drh-dw"><b>${_ENW[dt.getDay()]}</b><i>${_ENM[m]} ${y}</i></span>
+        <button type="button" class="drh-arw" onclick="flShiftDRDay(1)" title="วันถัดไป">&#8250;</button>
+        ${ds===TODAY_STR?'':`<button type="button" class="drh-today" onclick="document.getElementById('fl-dr-date').value=TODAY_STR;flRenderDR()">Today</button>`}</div>
       <div class="drh-wm"><i>LOVE ANDAMAN</i>DAILY FLEET LOG</div><div class="drh-chips">${chips}</div></div>`;
+    const _fc=Math.round(fuelCost);
+    const kpi=`<div class="drh-kpi">
+      <div class="hero"><b>${totalPAX?totalPAX.toLocaleString():'—'}</b><span>PAX · ลูกค้า</span></div>
+      <div><b>${_nOut}<small>/ ${_nFleet}</small></b><span>BOATS OUT · ลำออก</span></div>
+      <div class="cy"><b>${totalFuel?Math.round(totalFuel).toLocaleString():'—'}<small>L</small></b><span>LITRES · น้ำมัน</span></div>
+      <div class="cy"><b>${_lpp!=null?_lpp.toFixed(1):'—'}<small>L</small></b><span>LITRES PER PAX</span></div>
+      <div class="nv"><b>${_fc>0?'<small class="th">฿</small>'+_fc.toLocaleString():'—'}</b><span>FUEL COST${costMiss?' · <em>บางลำยังไม่ใส่ราคา</em>':''}</span></div>
+      <div class="${noHours?'pk':'ok'}"><b>${noHours}</b><span>NO ENGINE HOURS · ลำ</span></div>
+      <div class="${anomalies.length?'rd':'ok'}"><b>${anomalies.length}</b><span>FUEL TOO HIGH · ลำ</span></div>
+    </div>`;
     const tabs=`<div class="drh-tabs">${_pierMeta.map(pm=>{
         const on=_FL_DR_PIER===pm.k, closed=pm.k&&_drPierClosed(pm.k);
         const opr=pm.boats.filter(b=>(boatPax[b.id]||{}).eff>0).length;
         const sub=pm.k?(closed?'ปิด':(opr+' ออก')):(companyBoats.length+' ลำ');
         return `<button type="button" class="${on?'on':''}${closed?' dim':''}" onclick="flDRSetPier('${pm.k}')">${pm.k?`<i class="dt" style="background:${pm.col}"></i>`:''}${E(pm.lbl)} · ${sub}</button>`; }).join('')}
-      <div class="drh-mon"><button type="button" class="ar" onclick="flDRShiftMonth(-1)" title="เดือนก่อน">&#8249;</button><span class="mn">${_THL[m]} ${y+543}</span><button type="button" class="ar" onclick="flDRShiftMonth(1)" title="เดือนถัดไป">&#8250;</button>
-        <button type="button" class="drh-chip wh" style="margin-left:8px;height:32px" onclick="document.getElementById('fl-dr-date').value=TODAY_STR;flRenderDR()">วันนี้</button></div></div>`;
+      <div class="drh-mon"><button type="button" class="ar" onclick="flDRShiftMonth(-1)" title="เดือนก่อน">&#8249;</button><span class="mn">${_THL[m]} ${y+543}</span><button type="button" class="ar" onclick="flDRShiftMonth(1)" title="เดือนถัดไป">&#8250;</button></div></div>`;
     let cells='';
     for(let d=1; d<=nd; d++){
       const ds2=`${y}-${pad(m+1)}-${pad(d)}`, dow=new Date(y,m,d).getDay();
@@ -9659,8 +9678,115 @@ function _flRenderDRInner(){
 #fl-dr-body td.fs-xb{font-size:12.5px}#fl-dr-body .fs-xt{font-size:13px}#fl-dr-body .fs-xq{font-size:14px}
 #fl-dr-body table.fs tbody tr:nth-child(even) td{background-color:rgba(15,27,61,.015)}
 @media(max-width:1180px){.drh-top{grid-template-columns:1fr}.drh-wm{display:none}.drh-chips{justify-content:flex-start}}
+/* §flLogDeck · Fleet Dashboard skin (navy #000F4C · cyan #00BCDF · pink #F08DBD/#C2408A · bg #F6F8FB) */
+#view-fl-dailyreport{background:#F6F8FB}
+@media(min-width:1101px){.main:has(>#view-fl-dailyreport.active){padding-top:6px!important;background:#F6F8FB}}
+.drh-page{font-family:Inter,'IBM Plex Sans Thai',system-ui,sans-serif;color:#1F2A44}
+.drh-top{grid-template-columns:1fr auto 1fr;gap:16px;min-height:58px;margin-bottom:12px}
+.drh-db{display:flex;align-items:center;gap:10px}
+.drh-arw{width:30px;height:30px;border:1px solid rgba(0,0,0,.13);background:#fff;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;color:#5B6478;font-size:17px;cursor:pointer;font-family:inherit;padding:0}
+.drh-arw:hover{border-color:#000F4C;color:#000F4C}
+.drh-dn{font-size:38px;font-weight:800;letter-spacing:-1px;color:#000F4C;line-height:1;min-width:46px;text-align:center}
+.drh-dw{line-height:1.05}.drh-dw b{display:block;font-size:17px;font-weight:800;color:#000F4C}.drh-dw i{display:block;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.14em;color:#8A91A3;margin-top:2px}
+.drh-today{padding:6px 15px;font-size:12px;font-weight:700;background:#000F4C;color:#fff;border-radius:999px;border:none;cursor:pointer;font-family:inherit}
+.drh-wm{color:#000F4C;font-size:22px;letter-spacing:.42em;padding-left:.42em}
+.drh-wm i{color:#8A91A3;font-size:9.5px;letter-spacing:.34em;margin-bottom:3px}
+.drh-wm:after{content:"";display:block;height:3px;width:40%;margin:7px auto 0;border-radius:2px;background:linear-gradient(90deg,#00BCDF,#F08DBD)}
+.drh-chips{gap:8px;padding-right:46px}
+.drh-chip{height:30px;padding:0 13px;border-radius:15px;font-size:12px;background:#fff;color:#3C4459;border:1px solid #DFE3E9}
+.drh-chip i{color:#8A91A3}
+.drh-chip.pk{background:#FDE8F2;color:#C2408A;border-color:transparent}
+.drh-chip.g{background:#D8F4E8;color:#0C6B47;border-color:transparent}
+.drh-chip.red{background:#FBE0DD;color:#A8362B}
+.drh-chip.wh{background:#fff;color:#000F4C;border:1px solid #CBD5E1}
+.drh-chip.wh:hover{border-color:#000F4C}
+.drh-kpi{display:grid;grid-template-columns:1.35fr repeat(6,1fr);background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);overflow:hidden;margin-bottom:14px}
+.drh-kpi>div{padding:13px 14px 12px;text-align:center;border-right:1px solid #EEF1F6;border-top:4px solid #000F4C;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.drh-kpi>div:last-child{border-right:0}
+.drh-kpi b{font-size:30px;font-weight:800;color:#000F4C;line-height:1.08;font-variant-numeric:tabular-nums;white-space:nowrap}
+.drh-kpi b small{font-size:14px;font-weight:700;color:#8A91A3;margin-left:3px}.drh-kpi b small.th{margin:0 2px 0 0;color:#000F4C;font-size:18px}
+.drh-kpi span{font-size:10px;font-weight:800;letter-spacing:.11em;color:#5B6478;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drh-kpi span em{font-style:normal;color:#B7791F;letter-spacing:0;font-weight:700}
+.drh-kpi>div.hero{background:#EEF3FB;border-top-color:#00BCDF}.drh-kpi>div.hero b{font-size:40px;color:#00A9CC}.drh-kpi>div.hero span{color:#000F4C}
+.drh-kpi>div.cy{border-top-color:#00BCDF}
+.drh-kpi>div.pk{border-top-color:#F08DBD;background:#FFF6FA}.drh-kpi>div.pk b{color:#C2408A}
+.drh-kpi>div.rd{border-top-color:#E4572E;background:#FFF4F1}.drh-kpi>div.rd b{color:#C7401F}
+.drh-kpi>div.ok{border-top-color:#2DBE7E}.drh-kpi>div.ok b{color:#0C8A5B}
+.drh-tabs{margin-top:0}
+.drh-tabs>button{height:32px;border:1px solid #DFE3E9;background:#fff;color:#3C4459;font-weight:700}
+.drh-tabs>button:hover{border-color:#000F4C}
+.drh-tabs>button.on{background:#000F4C;border-color:#000F4C;color:#fff}
+.drh-tabs>button.dim{color:#9AA3B5;border-color:#E3E8EF;background:#F8FAFC}
+.drh-tabs i.dt{box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.drh-mon .ar{border:1px solid rgba(0,0,0,.13);background:#fff;color:#5B6478}
+.drh-mon .ar:hover{border-color:#000F4C;color:#000F4C}
+.drh-mon .mn{color:#000F4C}
+.drh-dc{height:50px;border:1px solid #E3E8EF;background:#fff;color:#000F4C;box-shadow:0 2px 6px -4px rgba(0,15,76,.25)}
+.drh-dc:hover{border-color:#000F4C}
+.drh-dc i{color:#8A91A3}.drh-dc.we i{color:#C2408A}
+.drh-dc.on{background:#00BCDF;border-color:#00BCDF;color:#000F4C;box-shadow:0 6px 14px -6px rgba(0,169,204,.7)}.drh-dc.on i,.drh-dc.on.we i{color:#000F4C}
+.drh-dc.td{border:2px solid #000F4C}.drh-dc.fut{opacity:1;background:#F8FAFC;color:#9AA3B5;box-shadow:none}.drh-dc.fut i{color:#B8BFCC}
+.drh-card{border:1px solid #E3E8EF!important;border-radius:12px!important;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);margin-bottom:14px!important}
+.drh-ph{padding:12px 18px!important}
+.drh-ps>div{border-right-color:#EEF1F6;color:#8A91A3;font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:800}
+.drh-ps b{font-family:Inter,system-ui,sans-serif;color:#000F4C;font-size:18px;font-weight:800;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
+#fl-dr-body table.fs{font-family:Inter,'IBM Plex Sans Thai',system-ui,sans-serif}
+#fl-dr-body table.fs th{background:#F3F5F9;color:#6B7285;border-color:#E3E8EF;font-size:10px;letter-spacing:.1em}
+#fl-dr-body table.fs thead tr:last-child th{border-bottom:2px solid #000F4C}
+#fl-dr-body table.fs th em{color:#9AA3B5}
+#fl-dr-body tr.fs-grp th{font-size:11px;letter-spacing:.12em;font-weight:800;border-color:#fff!important}
+#fl-dr-body tr.fs-grp th.fsg0{background:#F3F5F9;color:#5B6478}
+#fl-dr-body tr.fs-grp th.fsg1{background:#00BCDF;color:#000F4C}
+#fl-dr-body tr.fs-grp th.fsg2{background:#000F4C;color:#fff}
+#fl-dr-body tr.fs-grp th.fsg4{background:#E4E9F2;color:#000F4C}
+#fl-dr-body tr.fs-grp th.fsg3{background:#D9F3FA;color:#0E7C9A}
+#fl-dr-body tr.fs-grp th.fsg5{background:#F08DBD;color:#fff}
+#fl-dr-body tr.fs-grp th.fsg5 .fs-addc{background:#fff;color:#C2408A}
+#fl-dr-body table.fs td{border-color:#EEF1F6}
+#fl-dr-body table.fs tbody tr:nth-child(even) td{background-color:transparent}
+#fl-dr-body table.fs tbody tr:hover td{background-color:#F8FAFD}
+#fl-dr-body .fs-nm b{color:#000F4C;font-weight:800}
+#fl-dr-body .fs-nm em{color:#8A91A3}
+#fl-dr-body td.fs-ro{background:#EAF8FC;color:#0E7C9A}
+#fl-dr-body td.fs-f{background:#F2F4FA;color:#000F4C}#fl-dr-body td.fs-f em{color:#5B6478}
+#fl-dr-body td.fs-p{background:#F7F8FC;color:#000F4C}
+#fl-dr-body td.fs-e{background:#fff;color:#1F2A44}
+#fl-dr-body td.fs-n:focus-within{box-shadow:inset 0 0 0 2px #00BCDF}
+#fl-dr-body table.fs tfoot td{background:#F3F5F9;border-top:2px solid #000F4C;color:#000F4C;font-weight:800}
+/* §flLogGrid · owner "ตารางกรอก อยากให้เป็นตารางมากขึ้น" · เส้นช่องชัดทุกด้านแบบ Excel
+   ช่องที่กรอกได้ = ขาว · ช่องที่ระบบคิดให้ = เทาอ่อน · ช่องที่เลือก = กรอบฟ้าหนา · แถวไม่ออก = ลายทางจาง */
+#fl-dr-body .fs-wrap{border-top:1px solid #B9C3D3}
+#fl-dr-body table.fs th,#fl-dr-body table.fs td{border:1px solid #BCC6D5}
+#fl-dr-body table.fs thead th{border-color:#C3CCDA}
+#fl-dr-body tr.fs-grp th{border-color:#fff #fff #C3CCDA!important}
+#fl-dr-body table.fs tbody td{padding:3px 8px;height:44px}
+#fl-dr-body table.fs tbody td.fs-n{background:#fff;padding:2px 7px}
+#fl-dr-body table.fs tbody td.fs-n:not(.fs-ro):hover{box-shadow:inset 0 0 0 1px #8FB7DE}
+#fl-dr-body table.fs tbody td.fs-n:focus-within{box-shadow:inset 0 0 0 2px #1583C9!important;background:#fff!important}
+#fl-dr-body table.fs tbody td.fs-ro{background:#EAF8FC}
+#fl-dr-body table.fs tbody td.fs-f.fs-bad{background:#FDECEA;color:#A8362B}
+#fl-dr-body table.fs tbody td.fs-p.fs-need{background:#FFFBF0;box-shadow:inset 0 0 0 1px #E9B85C}
+#fl-dr-body table.fs tbody td.fs-dim{background:repeating-linear-gradient(135deg,#F6F8FB 0 6px,#EEF1F6 6px 12px);color:#8A91A3}
+#fl-dr-body table.fs tbody td.fs-bt,#fl-dr-body table.fs tbody td.fs-rt{background:#fff}
+#fl-dr-body table.fs tbody tr:hover td.fs-bt,#fl-dr-body table.fs tbody tr:hover td.fs-rt{background:#F2F7FD}
+#fl-dr-body table.fs tbody tr:hover td.fs-n:not(:focus-within){background-color:#F7FAFE}
+#fl-dr-body table.fs tbody tr:hover td.fs-ro{background:#DDF3FA}
+#fl-dr-body td.fs-n .fs-in{font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#000F4C}
+#fl-dr-body td.fs-n .fs-in::placeholder{color:#C3CAD6;font-weight:500;font-style:normal}
+#fl-dr-body tr.fs-grp th.fsg1,#fl-dr-body tr.fs-grp th.fsg2,#fl-dr-body tr.fs-grp th.fsg3,
+#fl-dr-body tr.fs-grp th.fsg4,#fl-dr-body tr.fs-grp th.fsg5,
+#fl-dr-body th.fs-ro,#fl-dr-body th.fs-f,#fl-dr-body th.fs-e:first-of-type,
+#fl-dr-body th.fs-w:first-of-type,#fl-dr-body th.fs-i:first-of-type,
+#fl-dr-body td.fs-ro,#fl-dr-body td.fs-f,#fl-dr-body td.fs-e:first-of-type,
+#fl-dr-body td.fs-w:first-of-type,#fl-dr-body td.fs-i:first-of-type{border-left:2px solid #7F8CA6}
+#fl-dr-body table.fs tfoot td{border-color:#C3CCDA;height:40px}
+/* §flLogSolid · owner "อันไหนไม่มีให้คีย์ จะขึ้นทึบไหม" · ช่องที่ไม่มีช่องกรอก (ไม่มีเครื่องตำแหน่งนั้น · PAX จากยอดจอง · แถวผู้เบิก) = พื้นเทาทึบ */
+#fl-dr-body table.fs tbody td.fs-n:not(.fs-ro):not(:has(input,select,textarea)),#fl-dr-body table.fs tbody td.fs-na{background:#EDF0F5!important;box-shadow:none!important}
+#fl-dr-body table.fs tbody td.fs-ro{color:#0E7C9A}
+#fl-dr-body table.fs tbody tr:nth-child(n) td.fs-ro{background-color:#EAF8FC}
+#fl-dr-body table.fs tbody tr:nth-child(n):hover td.fs-ro{background-color:#DDF3FA}
 </style>`;
-    return css+top+tabs+mon;
+    return css+top+kpi+tabs+mon;
   })();
 
   // Boat row builder
@@ -9972,7 +10098,7 @@ function _flRenderDRInner(){
     /* §drExtra3 · จำนวนคอลัมน์จริงของตารางนี้ · ใช้ทำแถว "อื่นๆ" ที่กินเต็มความกว้าง */
     const NCOL=7+ENG_COLS.length+Math.max(1,ISS.length);
 
-    return`<div style="background:white;border-radius:14px;border:1px solid ${dim.line};margin-bottom:10px;overflow:hidden">
+    return`<div class="drh-card" style="background:white;border-radius:14px;border:1px solid ${dim.line};margin-bottom:10px;overflow:hidden">
       <div class="drh-ph" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #EEF1F5;background:#fff;flex-wrap:wrap">
         <div style="width:36px;height:36px;border-radius:10px;background:${color};color:white;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex:none">${label.slice(0,2)}</div>
         <span style="font-size:20px;font-weight:800;color:#0F1B3D;letter-spacing:-.01em;white-space:nowrap">${label}</span>
@@ -10202,7 +10328,7 @@ function _flRenderDRInner(){
 .flx-r.gone input{background:#F7F6F2;color:#a3a29a}
 .flx-hz{font-size:9.5px;color:#a3a29a;margin:11px 0 6px;border-top:1px solid #F0EEE8;padding-top:8px}
 .flx-n{font-size:9.5px;color:#a3a29a;line-height:1.6;margin-top:10px;border-top:1px solid #F0EEE8;padding-top:9px}
-</style><div class="drh-page" style="background:#16265C;margin:14px -16px -16px;padding:18px 20px 22px">
+</style><div class="drh-page" style="background:#F6F8FB;margin:14px -16px -16px;padding:18px 20px 22px">
     ${drHead}
     ${tlSection}
     ${vpSection}
