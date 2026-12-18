@@ -322,6 +322,12 @@ function chpSet(k, v){
 function chpVanAuto(){ _chp.vn = ''; _chp.vr = ''; _chp.vedit = false; chpRender(); }
 function chpStep(k, d){ chpSet(k, (+_chp[k] || 0) + d); }
 function chpAddon(id, on){ _chp.off[id] = on ? 0 : 1; chpRender(); }
+/* §chpClear (2026-12-18) · owner "มีตัวล้างให้ใหม่" · เริ่มใบเสนอราคาใหม่: ลูกค้า 0, เรือ/ลำที่เลือก, ของเสริม, รถ, ค่าคอม, กำไรเป้า, ราคาที่ลูกค้าต่อ กลับค่าตั้งต้น · ท่า โปรแกรม วันที่ ภาษา มุมมอง คงเดิม */
+function chpReset(){
+  ['pick','boatId','own','bcls','fuel','vz','vn','vr','thb','offer'].forEach(function(k){ _chp[k] = ''; });
+  _chp.off = {}; _chp.comm = 0; _chp.mode = 'pct'; _chp.target = 25; _chp.vedit = false; _chp.touched = false;
+  chpSeed(true); chpRender();
+}
 function chpPier(k){ _chp.pier = k || ''; _chp.pid = ''; _chp.pick = ''; _chp.bcls = ''; _chp.vr = ''; _chp.boatId = ''; _chp.own = ''; _chp.off = {}; _chp.fuel = ''; chpSeed(true); chpRender(); }
 function chpMenu(on){ _chp.popen = (on == null) ? !_chp.popen : !!on; chpRender(); }
 function chpDay(d){
@@ -335,6 +341,11 @@ function chpSeed(force){
   if(_chp.touched && !force) return;
   var pl = chpPlan(); if(!pl) return;
   if(_chp.touched) return;
+  /* owner 2026-12-18 "เวลาขึ้น ให้ขึ้น 0 ก่อน User ไปใส่คนเอง" · เปิดหน้า / เปลี่ยนโปรแกรม = ลูกค้า 0 ทุกช่อง (chpSeedPlan ยังเติมตามแผนได้ ใช้ในเทสต์) */
+  _chp.adTH = 0; _chp.chTH = 0; _chp.chFR = 0; _chp.adFR = 0;
+}
+function chpSeedPlan(){
+  var pl = chpPlan(); if(!pl) return;
   var n = Math.max(1, Math.round(+pl.pax || 20)), ch = (typeof ctChdAt === 'function') ? ctChdAt(pl, n) : 0;
   var th = Math.min(n, Math.max(0, Math.round(+pl.paxTH || 0)));
   var chTH = n ? Math.round(ch * th / n) : 0;
@@ -406,6 +417,9 @@ function chpCSS(){
     + H + '.chp-wrap{display:grid;grid-template-columns:minmax(340px,440px) 1fr;gap:16px;padding:8px 14px 0;align-items:start}'
     + H + '.chp-card{background:#fff;border:1px solid #CBD3E0;border-radius:14px;padding:16px 18px}'
     + H + '.chp-sec{font-size:12px;letter-spacing:.14em;font-weight:700;color:#4D5A73;margin:2px 0 9px}'
+    + H + '.chp-sech{display:flex;align-items:center;justify-content:space-between;gap:8px}'
+    + H + '.chp-clr{height:26px;padding:0 11px;border:1px solid #D5DCE6;border-radius:999px;background:#fff;font:600 12px inherit;font-family:inherit;letter-spacing:0;color:#27344F;cursor:pointer}'
+    + H + '.chp-clr:hover{border-color:#00A9CC;color:#00708A}'
     + H + '.chp-sec.gap{margin-top:16px}'
     + H + '.chp-lb{font-size:13px;color:#27344F;margin-bottom:4px;font-weight:500}'
     + H + '.chp-fld{margin-bottom:11px}'
@@ -609,7 +623,7 @@ function chpInputsHtml(X, full){
   if(rent && !(rent.perTrip > 0)) rent = null;
   var over = px.n > X.cap, pct = Math.min(100, X.cap ? Math.round(px.n / X.cap * 100) : 0);
   var h = '<div class="chp-card chp-inp">';
-  h += '<div class="chp-sec">' + chpL('1 · โปรแกรมและเรือ', '1 · Programme & boat') + '</div>';
+  h += '<div class="chp-sec chp-sech"><span>' + chpL('1 · โปรแกรมและเรือ', '1 · Programme & boat') + '</span><button type="button" class="chp-clr" id="chp-clr" onclick="chpReset()" title="' + chpL('ล้างค่าทั้งหมด เริ่มใบเสนอราคาใหม่ (โปรแกรมและวันที่คงเดิม)', 'Clear everything for a new quote (programme and date stay)') + '">↺ ' + chpL('ล้าง', 'Clear') + '</button></div>';
   /* §chpPierPick · owner: "ฝั่งโปรแกรม ควรมีให้เลือกท่าเรือแยกด้วยไหม" · ปุ่มท่าเรือย้ายจากหัวหน้ามาอยู่เหนือช่องโปรแกรม */
   var pOrd = (typeof PO_PIERS !== 'undefined') ? PO_PIERS.map(function(p){ return p.k; }) : ['panwa','tublamu','ranong'];
   var pPill = function(k, t){ return '<button type="button" data-p="' + k + '" class="chp-pill' + (_chp.pier === k ? ' on' : '') + '" onclick="chpPier(\'' + k + '\')">' + e(t) + '</button>'; };

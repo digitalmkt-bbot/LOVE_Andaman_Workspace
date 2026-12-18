@@ -31,6 +31,11 @@ const R = await page.evaluate(async () => {
   const out = {};
   // 1 · same heads as the plan, no boat picked
   _chp.touched = false; _chp.boatId = ''; _chp.date = ''; _chp.vz = 'plan'; chpSeed(true);
+  out.zero = [_chp.adFR, _chp.chFR, _chp.adTH, _chp.chTH].every(v => v === 0) && chpCompute().px.n === 0;   // 1b · page opens with 0 guests
+  { const pid0 = _chp.pid; _chp.adFR = 5; _chp.offer = 1000; _chp.comm = 10; _chp.off = { van: 1 }; _chp.touched = true; chpRender(); await W(30);   // 1c · clear button
+    document.getElementById('chp-clr').click(); await W(30);
+    out.clear = _chp.adFR === 0 && _chp.offer === '' && _chp.comm === 0 && !Object.keys(_chp.off).length && _chp.pid === pid0 && !!document.getElementById('chp-clr'); }
+  _chp.vz = 'plan'; chpSeedPlan(); _chp.touched = true;
   let X = chpCompute();
   const pl = ctPlan(p0.id), ref = ctCalc(pl, Object.assign(ctCtxAt(pl, 30), { paxChTH: X.px.chTH }), ctTpl());
   out.same = { mine: X.cost, ref: ref.net, pax: X.px.n, ch: X.px.ch, th: X.px.th };
@@ -189,6 +194,8 @@ if (pk.tabs === 2 && pk.first && pk.cols === 3 && R.free.ok && R.free.busy && R.
   && pk.rentPick.row && pk.rentPick.cap === pk.rentPick.max && pk.rentPick.on === pk.rentKeys[0] && /เรือ: (Catamaran|Speedboat|ประเภทอื่น) [34] เครื่องยนต์/.test(pk.rentPick.line) && pk.cleared && near(pk.clsCost, pk.maxCost)) ok('5b เรือเป็นชิป 3 อัน ' + pk.love.join(' | ') + ' · กดแล้วขึ้นเฉพาะลำที่ว่างของวันนั้น · ไม่มีบรรทัดนับเรือและแถบที่นั่ง · วันเดินทางอยู่ใต้โปรแกรม · ต้นทุน = ลำที่แพงสุดของประเภท');
 else fail('5b ' + JSON.stringify([pk, R.free]));
 const at = R.at;
+if (R.clear) ok('1c ปุ่มล้าง · ลูกค้า 0 ราคาที่ต่อ ค่าคอม ของเสริม กลับค่าเริ่ม · โปรแกรมคงเดิม'); else fail('1c ปุ่มล้าง');
+if (R.zero) ok('1b เปิดหน้ามาลูกค้าเป็น 0 ทุกช่อง'); else fail('1b ไม่เป็น 0');
 const pbx = R.pickBoat;
 if (pbx && pbx.isBz && pbx.picked && Math.abs(pbx.cost - pbx.want) < 1 && pbx.on && pbx.warn && pbx.back && pbx.reset) ok('5i กดชื่อลำ (รวมลำที่วางทริปแล้ว) = คิดราคาจากลำนั้น · กดซ้ำกลับไปลำที่แพงสุด · เปลี่ยนประเภทแล้วล้าง');
 else fail('5i ' + JSON.stringify(pbx));
