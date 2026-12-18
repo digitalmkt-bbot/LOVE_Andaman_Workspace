@@ -31745,7 +31745,10 @@ function faRenderBoats(){
   var faMk=function(b){ var docs=faBoatDocs(b); var engs=(FL_ENGINES||[]).filter(function(e){ return e.boatId===b.id; });
     return {b:b, s:b.retired?'retired':faBoatSt(b), pier:b.retired?'retired':faBoatPier(b), docs:docs, engs:engs,
       dExp:docs.filter(function(x){ return x.st==='exp'||x.st==='na'; }).length, dW30:docs.filter(function(x){ return x.st==='warn30'; }).length, dW90:docs.filter(function(x){ return x.st==='warn90'; }).length}; };
-  var boats=faCompanyBoats().map(faMk);
+  /* §svcGrp (2026-12-18) · owner "Dinghy ควรแยกออกมาเป็นอีกจำพวก" · เรือบริการ (serviceBoat) ไม่นับในตัวเลข/ไทล์ของกองเรือ
+     แต่อยู่เป็นกลุ่ม SERVICE ท้ายรายการ (ก่อนกลุ่มปลดระวาง) · คลิกดูรายละเอียดได้ตามปกติ */
+  var svcB=faCompanyBoats().filter(function(b){ return b && b.serviceBoat; }).map(faMk);
+  var boats=faCompanyBoats().filter(function(b){ return !(b && b.serviceBoat); }).map(faMk);
   /* §faRetired (2026-12-11) · owner: "ในหน้า Company Asset ต้องขึ้นไว้ด้วย ว่าเรือ ปลดระวาง" (Juliet b14)
      เรือที่ปลดแล้วไม่นับในตัวเลข/ไทล์ แต่ยังอยู่ท้ายรายการเป็นกลุ่ม RETIRED · คลิกดูรายละเอียดได้ · กู้คืนได้จากหน้ารายละเอียด */
   var retiredB=(typeof BOATS!=='undefined'?BOATS:[]).filter(function(b){ return b && b.ownership!=='charter' && b.retired; }).map(faMk);
@@ -31760,11 +31763,12 @@ function faRenderBoats(){
     {t:'Doc alerts',s:'หมดแล้ว / ภายใน 30 วัน',v:n(function(o){ return o.dExp+o.dW30>0; }),f:function(o){ return o.dExp+o.dW30>0; },red:true}];
   var st=(FA.st.boats==null?-1:FA.st.boats), flt=st>=0&&stages[st]?stages[st].f:null;
   var shown=boats.filter(function(o){ return !flt||flt(o); });
-  if(!flSelBoatId||!boats.concat(retiredB).some(function(o){ return o.b.id===flSelBoatId; })) flSelBoatId=shown.length?shown[0].b.id:(boats[0]?boats[0].b.id:null);
+  if(!flSelBoatId||!boats.concat(svcB,retiredB).some(function(o){ return o.b.id===flSelBoatId; })) flSelBoatId=shown.length?shown[0].b.id:(boats[0]?boats[0].b.id:null);
   var brands={}; boats.forEach(function(o){ var br=o.engs[0]?o.engs[0].brand:''; if(br) brands[br]=(brands[br]||0)+1; });
   var brandSel=FA.brand.boats||null; if(brandSel) shown=shown.filter(function(o){ return o.engs[0]&&o.engs[0].brand===brandSel; });
   var grp=FA_PIERS.map(function(p){ return {p:p, rows:shown.filter(function(o){ return o.pier===p[0]; })}; });
   var other=shown.filter(function(o){ return !FA_PIERS.some(function(p){ return p[0]===o.pier; }); }); if(other.length) grp.push({p:['other','อื่น ๆ','—','#F1F0EC','#3E4658'],rows:other});
+  if(!flt && !brandSel && svcB.length) grp.push({p:['service','SERVICE · เรือบริการ · ไม่รับลูกค้า','⚓','#EFECFB','#4A3C9E'],rows:svcB});   /* §svcGrp */
   if(!flt && retiredB.length) grp.push({p:['retired','RETIRED · ปลดระวาง','✕','#1A1A1A','#fff'],rows:retiredB});   /* §faRetired */
   var bl='<div class="fa-card"><div style="padding:12px 14px 10px"><div class="fa-kick">Boats · อยู่ที่ไหนวันนี้</div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'
     +'<button type="button" class="fa-fc'+(!brandSel?' on':'')+'" onclick="faPickBrand(\'boats\',null)">All '+boats.length+'</button>'
@@ -31776,11 +31780,11 @@ function faRenderBoats(){
           var dtxt=o.dExp?(o.dExp+' ✕'):(o.dW30||o.dW90)?((o.dW30+o.dW90)+' ⚠'):'ok', dc=o.dExp?'#A32D2D':o.dW30?'#A32D2D':o.dW90?'#854F0B':'#0B5A43';
           var rt=o.s==='retired';   /* §faRetired · ชื่อขีดฆ่า จางลง */
           return '<div class="fa-boat'+(on?' on':'')+'" style="min-height:52px'+(rt&&!on?';opacity:.72':'')+'" onclick="faBoatPick(\''+b.id+'\')">'+faAv(b,32)
-            +'<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px"><b class="fa-el" style="font-size:13.5px'+(rt?';text-decoration:line-through;color:#5B6170':'')+'">'+faE(b.name)+'</b><span class="flw-pill" style="padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:600;background:'+S[1]+';color:'+S[2]+'">'+S[0]+'</span>'+(b.serviceBoat?'<span title="เรือบริการ · ไม่รับลูกค้า (§svcBoat)" style="padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:600;background:#EFECFB;color:#4A3C9E">ไม่รับลูกค้า</span>':'')+'</div>'
+            +'<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px"><b class="fa-el" style="font-size:13.5px'+(rt?';text-decoration:line-through;color:#5B6170':'')+'">'+faE(b.name)+'</b><span class="flw-pill" style="padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:600;background:'+S[1]+';color:'+S[2]+'">'+S[0]+'</span></div>'
             +'<div class="fa-el" style="font-size:11.5px;color:#5B6170">'+(br?('<b style="font-weight:600;color:'+faBrandC(br)+'">'+faE(br)+'</b> · '):'')+faE((b.type||'')+' · '+(b.cap||'?')+' PAX · '+o.engs.length+' EN')+'</div></div>'
             +'<div style="flex:none;width:44px;text-align:right;line-height:1.1"><b class="mono" style="font-size:12.5px;font-weight:500;color:'+dc+'">'+dtxt+'</b><div style="font-size:10px;color:#8A8F9C">เอกสาร</div></div></div>'; }).join(''); }).join('')
     +'</div></div>';
-  var sel=boats.concat(retiredB).filter(function(o){ return o.b.id===flSelBoatId; })[0];
+  var sel=boats.concat(svcB,retiredB).filter(function(o){ return o.b.id===flSelBoatId; })[0];
   var mid='<div class="fa-card">'+(sel?faBoatDetail(sel):'<div style="padding:40px;text-align:center;color:#8A8F9C">เลือกเรือทางซ้าย</div>')+'</div>';
   var right='<div class="fa-card">'+(sel?faBoatSide(sel):'')+'</div>';
   var nAv=n(function(o){ return o.s==='available'; }), nFx=n(function(o){ return o.s==='fixing'; });
@@ -31936,7 +31940,9 @@ function faGoStage(tab,i){ FA.st[tab]=i; faGo(tab); }
 function faRenderOverview(){
   var wrap=document.getElementById('fl-asset-tree'); if(!wrap) return;
   faPartsCSS(); faBoatsCSS(); wrap.classList.add('fa-pad');
-  var boats=faCompanyBoats().slice().sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); });
+  var _byName=function(a,b){ return String(a.name).localeCompare(String(b.name)); };
+  var svcBoats=faCompanyBoats().filter(function(b){ return b && b.serviceBoat; }).sort(_byName);   /* §svcGrp · เรือบริการแยกกลุ่ม ไม่นับเป็นเรือพร้อม */
+  var boats=faCompanyBoats().filter(function(b){ return !(b && b.serviceBoat); }).sort(_byName);
   var P=faAllParts(), E=P.filter(function(r){ return r.kind==='eng'; }), G=P.filter(function(r){ return r.kind==='gb'; }), R=P.filter(function(r){ return r.kind==='prop'; });
   var spares=P.filter(function(r){ return !r.onBoat && r.st!=='broken' && r.st!=='damaged' && !(r.o.retired===true); });
   var flags={}; P.forEach(function(r){ r.flags.forEach(function(f){ if(f==='retired') return; (flags[f]=flags[f]||[]).push(r); }); });
@@ -31954,11 +31960,12 @@ function faRenderOverview(){
     chips:(nFlag?('<span class="fa-chip red"><b>'+nFlag+'</b>data to fix</span>'):'')+((typeof fbAlertChips==='function')?fbAlertChips():'') });   /* §flBat */
   if(st===4){ wrap.innerHTML=faSparesView(boats,P); return; }
   if(st===5){ wrap.innerHTML=faFixView(flags); return; }
-  if(!FA.ov||!boats.some(function(b){ return b.id===FA.ov; })) FA.ov=boats[0]?boats[0].id:null;
-  var bl='<div class="fa-card"><div style="padding:12px 14px 10px"><div class="fa-kick">Boats · '+boats.length+'</div></div><div class="fa-sc">'
-    +boats.map(function(b){ var s=faBoatSt(b), S=FA_BST[s]||FA_BST.available, en=(FL_ENGINES||[]).filter(function(e){ return e.boatId===b.id; }), br=en[0]?en[0].brand:'';
-      return '<div class="fa-boat'+(FA.ov===b.id?' on':'')+'" style="min-height:50px" onclick="faOvPick(\''+b.id+'\')">'+faAv(b,30)+'<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px"><b class="fa-el" style="font-size:13px">'+faE(b.name)+'</b><span style="padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:600;background:'+S[1]+';color:'+S[2]+'">'+S[0]+'</span>'+(b.serviceBoat?'<span title="เรือบริการ · ไม่รับลูกค้า (§svcBoat)" style="padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:600;background:#EFECFB;color:#4A3C9E">ไม่รับลูกค้า</span>':'')+'</div>'
-        +'<div class="fa-el" style="font-size:11px;color:#5B6170">'+(br?('<i style="display:inline-block;width:6px;height:6px;border-radius:3px;background:'+faBrandC(br)+';margin-right:4px;vertical-align:1px"></i>'+faE(br)+' · '):'')+faE((b.cap||'?')+' PAX · '+en.length+' EN')+'</div></div></div>'; }).join('')
+  if(!FA.ov||!boats.concat(svcBoats).some(function(b){ return b.id===FA.ov; })) FA.ov=boats[0]?boats[0].id:null;
+  var _ovRow=function(b){ var s=faBoatSt(b), S=FA_BST[s]||FA_BST.available, en=(FL_ENGINES||[]).filter(function(e){ return e.boatId===b.id; }), br=en[0]?en[0].brand:'';
+      return '<div class="fa-boat'+(FA.ov===b.id?' on':'')+'" style="min-height:50px" onclick="faOvPick(\''+b.id+'\')">'+faAv(b,30)+'<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px"><b class="fa-el" style="font-size:13px">'+faE(b.name)+'</b><span style="padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:600;background:'+S[1]+';color:'+S[2]+'">'+S[0]+'</span></div>'
+        +'<div class="fa-el" style="font-size:11px;color:#5B6170">'+(br?('<i style="display:inline-block;width:6px;height:6px;border-radius:3px;background:'+faBrandC(br)+';margin-right:4px;vertical-align:1px"></i>'+faE(br)+' · '):'')+faE((b.cap||'?')+' PAX · '+en.length+' EN')+'</div></div></div>'; };
+  var bl='<div class="fa-card"><div style="padding:12px 14px 10px"><div class="fa-kick">Boats · '+boats.length+'</div></div><div class="fa-sc">'+boats.map(_ovRow).join('')
+    +(svcBoats.length?('<div class="fa-grp"><i style="width:18px;height:18px;border-radius:5px;background:#EFECFB;color:#4A3C9E;font-size:10px;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center">⚓</i><span class="fa-kick">Service · เรือบริการ · '+svcBoats.length+'</span></div>'+svcBoats.map(_ovRow).join('')):'')   /* §svcGrp */
     +'</div></div>';
   var b=getBoat(FA.ov);
   var engs=(FL_ENGINES||[]).filter(function(e){ return e.boatId===FA.ov; }).sort(function(a,z){ return flPosRank(a.pos)-flPosRank(z.pos); });
