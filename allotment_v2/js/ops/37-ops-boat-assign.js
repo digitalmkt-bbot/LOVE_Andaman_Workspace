@@ -94,6 +94,10 @@
       o.boatId = ops.boat_id || null;
     }
     o.boatPulled = !!ops.boat_pulled;
+    /* §chBoatOff · a charter's boat is its charter boat: the server changed or took it off with the dispatch boat (trip-ops PATCH),
+       so the trip follows, or the charter heal would put the old boat back on ops.boatId */
+    var ct = tripOn(b, d);
+    if(ct && ct.bookingMode === 'charter' && !splits.length) ct.charterBoatId = ops.boat_id || null;
     /* §upgPromise · a promise broken with a reason followed the booking, or went back to seat-fill */
     var t = tripOn(b, d);
     if(t && t.upg && ops.upgrade){

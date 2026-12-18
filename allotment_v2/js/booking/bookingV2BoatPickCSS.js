@@ -35,6 +35,17 @@ function bookingV2BoatPickCSS(){
     '#bkv2-boatpick .bpk-act button.on{background:#F3EEFE;border-color:#C7B8E8;color:#5B289A}',
     '#bkv2-boatpick .bpk-act button.un{flex:0 0 auto;color:#A32D2D;border-color:#F0CFCB;padding:3px 7px}',
     '#bkv2-boatpick .bpk-act button.un:hover{background:#FDECEA}',
+    /* §chBoatOff · ใบเหมาลำ: ป้ายในหัว · ปุ่มถอดเต็มแถบ · คำถามยืนยันในตัวเลือก */
+    '#bkv2-boatpick .bpk-who>span.chl{align-self:flex-start;margin-top:3px;background:#F3E8FB;color:#6B289A;font-weight:700;border-radius:5px;padding:0 6px}',
+    '#bkv2-boatpick .bpk-act[data-choff] button.un{flex:1 1 0;padding:4px 7px;font-size:11px}',
+    '#bkv2-boatpick .bpk-choff{flex-direction:column;gap:4px;padding:8px 10px;border-top:1px solid #F0CFCB;background:#FDF3F2}',
+    '#bkv2-boatpick .bpk-choff .t{font-size:12px;color:#7A1F1F}',
+    '#bkv2-boatpick .bpk-choff .s{font-size:10.5px;line-height:1.45;color:#8a5a55}',
+    '#bkv2-boatpick .bpk-choff .b{display:flex;gap:6px;margin-top:2px}',
+    '#bkv2-boatpick .bpk-choff button{flex:1;border-radius:6px;padding:5px 6px;font:700 11px "DM Sans",sans-serif;cursor:pointer}',
+    '#bkv2-boatpick .bpk-choff .no{background:#fff;border:1px solid #D5DCE8;color:#1B2A55}',
+    '#bkv2-boatpick .bpk-choff .go{background:#C62828;border:1px solid #C62828;color:#fff}',
+    '#bkv2-boatpick .bpk-choff .go:hover{background:#A51F1F}',
     /* ช่องเรือที่กำลังเลือก */
     'td.bpk-cell{background:#FFF6D6!important;box-shadow:inset 0 0 0 2px #F2B705!important}'
   ].join('\n');

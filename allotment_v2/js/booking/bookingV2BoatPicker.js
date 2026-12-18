@@ -34,6 +34,9 @@ function bookingV2BoatPicker(el, bkId, routeId){
   const _sp=(typeof bkBoatSplits==='function')?bkBoatSplits(bk,date):null;
   const _poolN=(typeof bkBoatPoolOn==='function' && typeof bkPaxSum==='function')?bkPaxSum(bkBoatPoolOn(bk,date)):myPax;
   const _canSplit=!!_sp || _poolN>=2;
+  /* §chBoatOff · ใบเหมาลำ · เลือกลำอื่น = เปลี่ยนเรือเหมาทั้งลำ · ถอด = ถามในตัวเลือกก่อน (เรือกลับเป็นที่นั่งว่าง) · ไม่มี Upgrade */
+  const _isCh=!!(_tOnDate && _tOnDate.bookingMode==='charter');
+  const _curNm=cur?((((typeof BOATS!=='undefined'?BOATS:[]).find(b0=>b0&&b0.id===cur))||{}).name||cur):'';
   const TOL=(typeof BA_CAP_TOL!=='undefined')?BA_CAP_TOL:2;
   const rowsH = pool.length ? pool.map(x=>{
     const cap=(typeof boatCapFor==='function')?boatCapFor(x.boatId,date):(x.boat.cap||0);
@@ -55,7 +58,18 @@ function bookingV2BoatPicker(el, bkId, routeId){
              : 'เส้นทางนี้ยังไม่มีเรือในวันนี้<br><span>ไปผูกเรือกับเส้นทางที่ Boat Operation ก่อน</span>')
       +'</div>';
   const _cls='event.stopPropagation();bookingV2BoatPickClose();';
-  const actH = `<div class="bpk-act">
+  /* §chBoatOff · แถบล่างของใบเหมาลำ: แยกลงหลายลำ (เดิม) + ถอดเรือ · กดถอดแล้วแถบเปลี่ยนเป็นคำถามยืนยันในตัวเลือกเอง (ไม่ใช้ confirm ของเบราว์เซอร์) */
+  const _chAct = `<div class="bpk-act" data-choff="bar">
+      ${_canSplit?`<button type="button" class="${_sp?'on':''}" onclick="${_cls}bookingV2BoatSplit('${q(bkId)}','${q(date)}')" title="${q(laT('แยกคนลงหลายลำ (กรุ๊ปใหญ่ที่ลำเดียวไม่พอ)'))}">&#8646; ${_sp?laTp('แยก {0} ลำ',_sp.length):laT('แยกลงหลายลำ')}</button>`:''}
+      ${cur?`<button type="button" class="un" onclick="event.stopPropagation();var p=this.closest('.bpk');p.querySelector('[data-choff=bar]').style.display='none';p.querySelector('[data-choff=ask]').style.display='flex'" title="${q(laT('ถอดเรือเหมาออกจากใบนี้'))}">&times; ${laT('ถอดเรือออก')}</button>`:''}
+    </div>
+    ${cur?`<div class="bpk-choff" data-choff="ask" style="display:none">
+      <div class="t">${laT('ถอด')} <b>${q(_curNm)}</b> ${laT('ออกจากใบเหมาลำนี้?')}</div>
+      <div class="s">${laT('เรือกลับไปเป็นที่นั่งว่างของวันนั้น · ใบนี้เป็นเหมาลำที่ยังไม่มีเรือ ราคาเดิม · เลือกเรือใหม่ได้ที่ปุ่ม +')}</div>
+      <div class="b"><button type="button" class="no" onclick="event.stopPropagation();var p=this.closest('.bpk');p.querySelector('[data-choff=ask]').style.display='none';p.querySelector('[data-choff=bar]').style.display=''">${laT('ไม่ถอด')}</button>
+        <button type="button" class="go" onclick="event.stopPropagation();bookingV2BoatPickSet('${q(bkId)}','','${q(date)}')">&times; ${laT('ยืนยันถอดเรือ')}</button></div>
+    </div>`:''}`;
+  const actH = _isCh ? _chAct : `<div class="bpk-act">
       <button type="button" class="${_up?'on':''}" onclick="${_cls}bookingV2BoatUpgrade('${q(bkId)}','${q(routeId)}','${q(date)}')" title="${q(_up?('Upgrade · '+((typeof bkUpgRouteName==='function')?bkUpgRouteName(_upT.upg.fromRouteId):'')+' · '+laT('กดเพื่อยกเลิก')):laT('ย้ายใบนี้ไปโปรแกรมอื่น (Upgrade)'))}">&#10548; ${_up?laT('ยกเลิก'):'Upgrade'}</button>
       ${_canSplit?`<button type="button" class="${_sp?'on':''}" onclick="${_cls}bookingV2BoatSplit('${q(bkId)}','${q(date)}')" title="${q(laT('แยกคนลงหลายลำ (กรุ๊ปใหญ่ที่ลำเดียวไม่พอ)'))}">&#8646; ${_sp?laTp('แยก {0} ลำ', _sp.length):laT('แยกลำ')}</button>`:''}
       ${cur?`<button type="button" class="un" onclick="event.stopPropagation();bookingV2BoatPickSet('${q(bkId)}','','${q(date)}')" title="${q(laT('ถอดเรือออกจากใบนี้'))}">&times; ${laT('ถอด')}</button>`:''}
@@ -65,7 +79,7 @@ function bookingV2BoatPicker(el, bkId, routeId){
   ov.style.cssText='position:fixed;inset:0;z-index:600;background:transparent';
   ov.innerHTML=`<div id="bkv2-boatpick-panel" class="bpk">
     <div class="bpk-h">
-      <div class="bpk-who"><b>${q(bk.leadPax||bk.customerName||'—')}</b><span>&#128676; ${myPax} ${laT('คน')}${_code?(' · '+q(_code)):''} · ${q(_rn)}${_up?' · ⤴':''}${_sp?(' · ⇆ '+_sp.length+' '+laT('ลำ')):''}${wide?(' · <em>'+(_ovnFallback?laT('ขากลับ · ทุกลำของวัน'):'all routes')+'</em>'):''}</span></div>
+      <div class="bpk-who"><b>${q(bk.leadPax||bk.customerName||'—')}</b><span>&#128676; ${myPax} ${laT('คน')}${_code?(' · '+q(_code)):''} · ${q(_rn)}${_up?' · ⤴':''}${_sp?(' · ⇆ '+_sp.length+' '+laT('ลำ')):''}${wide?(' · <em>'+(_ovnFallback?laT('ขากลับ · ทุกลำของวัน'):'all routes')+'</em>'):''}</span>${_isCh?('<span class="chl">'+laT('เหมาลำ · กดลำอื่น = เปลี่ยนเรือเหมาทั้งลำ')+'</span>'):''}</div>
       <button type="button" class="x" onclick="bookingV2BoatPickClose()" title="${laT('ปิด')}">&times;</button>
     </div>
     <div class="bpk-l">${rowsH}</div>

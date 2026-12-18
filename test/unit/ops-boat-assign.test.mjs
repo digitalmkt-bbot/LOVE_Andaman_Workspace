@@ -106,6 +106,21 @@ test('clearing the boat sends null', async () => {
   assert.equal(byId(rt, 'b1').ops.boatId, null);
 });
 
+test('§chBoatOff: a charter\'s boat taken off or changed By trip follows on the trip, so the charter heal does not put it back', async () => {
+  const bks = [{ id: 'c1', opsId: 'b2c_1', status: 'confirmed', leadPax: 'Adam', trips: [{ date: D, routeId: R, opsTripId: 'tc', bookingMode: 'charter', charterBoatId: 'boatA' }], ops: { boatId: 'boatA' } }];
+  let next = { boat_id: 'boatB' };
+  const rt = runtime({ bks, handlers: { 'PATCH /operations/trip-ops/tc': () => tripRes('tc', next) } });
+  rt.ctx.bookingV2AssignBoat('c1', 'boatB', D);
+  await rt.settle();
+  assert.equal(byId(rt, 'c1').trips[0].charterBoatId, 'boatB', 'changed');
+  next = {};
+  rt.ctx.bookingV2AssignBoat('c1', '', D);
+  await rt.settle();
+  assert.deepEqual(rt.requests.at(-1).body, { boat_id: null });
+  assert.equal(byId(rt, 'c1').ops.boatId, null);
+  assert.equal(byId(rt, 'c1').trips[0].charterBoatId, null, 'taken off');
+});
+
 test('a refused boat leaves the booking as it was and shows the server\'s message', async () => {
   const rt = runtime({ handlers: { 'PATCH /operations/trip-ops/t1': { status: 409, body: { message: 'Boat boatB is chartered', code: 'boat_chartered' } } } });
   rt.ctx.bookingV2AssignBoat('b1', 'boatB', D);

@@ -1,4 +1,4 @@
-// §chB2cPick · By trip boat cell: a charter with no boat yet (B2C) opens the boat picker; a charter with its boat stays locked
+// §chB2cPick · By trip boat cell: a charter with no boat yet (B2C) opens the boat picker; a charter with its boat opens it too (§chBoatOff: change or take the boat off)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,10 +16,14 @@ test('boatless charter row gets the + button', () => {
   const h = c.bookingV2BoatPickWrap(bk, 'r6', {}, { charter: true, charterBoatId: null }, false, '<span>—</span>');
   assert.match(h, /t2-bpk add/);
 });
-test('charter with its boat stays as it is', () => {
+test('§chBoatOff: charter with its boat opens the picker to change or take the boat off (LOV-7492784)', () => {
   const c = load();
+  assert.match(c.bookingV2BoatPickWrap(bk, 'r6', {}, { charter: true, charterBoatId: 'b7' }, true, 'X'), /t2-bpk".*bookingV2BoatPicker\(this,'b2c_LOV-9911319_1','r6'\).*>X<\/button>/);
+  assert.match(c.bookingV2BoatPickWrap(bk, 'r6', {}, { charter: true, charterBoatId: null }, true, 'Y'), /t2-bpk"/);
+});
+test('§chBoatOff: no edit right, still locked', () => {
+  const c = load(); c.acctCanEditBookings = () => false;
   assert.equal(c.bookingV2BoatPickWrap(bk, 'r6', {}, { charter: true, charterBoatId: 'b7' }, true, 'X'), 'X');
-  assert.equal(c.bookingV2BoatPickWrap(bk, 'r6', {}, { charter: true, charterBoatId: null }, true, 'Y'), 'Y');
 });
 test('overnight hold and cancelled rows stay locked', () => {
   const c = load();

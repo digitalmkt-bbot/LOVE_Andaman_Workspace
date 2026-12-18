@@ -2,7 +2,7 @@
    ที่มา · owner "สามารถให้เลือกเรือในหน้า By trip date ได้โดยไม่ต้องเปิดโหมดเรือแล้วได้ไหม"
    ช่อง Boat ของแถวกลายเป็นปุ่ม · กดแล้วเปิดตัวเลือกเรือตัวเดียวกับโหมดเรือ (bookingV2BoatPicker)
    บันทึกผ่าน bookingV2AssignBoat ตัวเดิม · ด่าน cap / เรือเหมาลำ / บุคกิ้งแยกลำ ทำงานเหมือนเดิมทุกอย่าง
-   ไม่เปิดให้กด: ไม่มีสิทธิ์แก้ใบจอง · ใบยกเลิก · เหมาลำที่ผูกเรือแล้ว (§chB2cPick · เหมาลำที่ยังไม่มีเรือกดได้)
+   ไม่เปิดให้กด: ไม่มีสิทธิ์แก้ใบจอง · ใบยกเลิก · แถวพักค้างเกาะ (§chBoatOff · เหมาลำกดได้แล้วทั้งมีและไม่มีเรือ)
    §bpk2 · Upgrade / แยกลงหลายลำ อยู่ท้ายตัวเลือกเรือแล้ว · ติ๊กหลายแถวแล้วจัดทีเดียวยังอยู่ในโหมดเรือ */
 function bookingV2BoatPickWrap(bk, rid, a, r, has, inner){
   try{
@@ -11,7 +11,9 @@ function bookingV2BoatPickWrap(bk, rid, a, r, has, inner){
        ใบเหมาลำจาก B2C เข้ามาโดยยังไม่มีเรือ (ops เลือกเรือในแอป) · ช่องนี้เคยปิดให้กดทุกใบเหมาลำ จึงต้องเปิดโหมด Boat ก่อน
        ตอนนี้ใบเหมาลำที่ยังไม่มีเรือกด + ได้เลย · เลือกแล้ว server ตั้งเป็นเรือเหมาของใบ (PATCH trip-ops → setCharterBoat)
        ใบเหมาลำที่มีเรือแล้วยังล็อกเหมือนเดิม (เปลี่ยนเรือเหมาที่ Edit booking) */
-    if((r.charter || r.charterBoatId) && (has || r.charterBoatId)) return inner;
+    /* §chBoatOff (2026-12-18) · owner "ทำไมถึงถอดเรือออกไม่ได้" (LOV-7492784 · Tadeo) · ใบเหมาลำที่มีเรือแล้วเคยล็อกไว้
+       ให้ไปเปลี่ยนที่ Edit booking · แต่ใบ B2C ส่วน Trips แก้ไม่ได้ (แก้ที่ B2C) เลยไม่เหลือที่ไหนให้ถอด/เปลี่ยน
+       ตอนนี้กดได้ทุกใบเหมาลำ · เลือกลำอื่น = เปลี่ยนเรือเหมา · ถอด = กลับเป็นเหมาลำที่ยังไม่มีเรือ (server ตรวจเหมือนฟอร์มจอง) */
     if(typeof acctCanEditBookings === 'function' && !acctCanEditBookings()) return inner;
     if(typeof bookingV2BoatPicker !== 'function') return inner;
     var q = function(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;'); };
