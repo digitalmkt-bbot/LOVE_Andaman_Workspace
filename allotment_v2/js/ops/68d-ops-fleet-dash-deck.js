@@ -61,7 +61,7 @@
     var month = ds.slice(0, 7);
     var D = read('/v1/fleet/dashboard', { date: ds }), A = read('/v1/fleet/availability', { date: ds }), C = read('/v1/fleet/certificates'),
         F = read('/v1/fleet/reports/fuel', { month: month }), R = read('/v1/fleet/reports/fleet', { from: month + '-01', to: ds }), S = read('/v1/fleet/assets/summary');
-    var X = { D: D, A: A, C: C, F: F, R: R, S: S, boats: [], ready: null, total: null, down: 0 };
+    var X = { D: D, A: A, C: C, F: F, R: R, S: S, boats: [], svc: [], ready: null, total: null, down: 0 };
     /* company boats = the ones the dashboard counts work for (pending_work.boats + clear) */
     var ids = [], seen = {};
     if(D && D.pending_work){ (D.pending_work.boats || []).concat(D.pending_work.clear || []).forEach(function(b){ if(!seen[b.boat_id]){ seen[b.boat_id] = 1; ids.push(b.boat_id); } }); }
@@ -81,9 +81,14 @@
       b.docDays = worst;
       b.c = down ? RED : (worst !== null && worst < 0) ? RED : (worst !== null && worst <= 30) ? PINK : CY;
       b.flag = down ? (b.shop ? 'In shop' : (st === 'fixing' ? 'Fixing' : 'Not available')) : worst !== null && worst < 0 ? 'Expired' : worst !== null && worst <= 30 ? ('Doc ' + daysTxt(worst)) : '';
+      /* §fdSvc (2026-12-18) · owner "มี Dinghy โผล่มา อาจจะต้องแยกออกไว้" · a service boat (serviceBoat, §svcBoat: the Visit Panwa
+         dinghy) carries no customers: it stays out of the boat counts, the passenger capsules and Profit by boat, and is shown
+         on its own line under "Boats this month"; its repair jobs still count in Repair load */
+      var bo = (typeof window.getBoat === 'function') ? window.getBoat(id) : null;
+      if(bo && bo.serviceBoat){ b.svc = true; X.svc.push(b); return; }
       X.boats.push(b);
     });
-    if(A && ids.length){ X.total = ids.length; X.down = X.boats.filter(function(b){ return b.down; }).length; X.ready = X.total - X.down; }
+    if(A && X.boats.length){ X.total = X.boats.length; X.down = X.boats.filter(function(b){ return b.down; }).length; X.ready = X.total - X.down; }
     return X;
   }
 
@@ -172,6 +177,10 @@
           + (l.length - rd ? ' · ' + (l.length - rd) + ' down' : '') + ' · ' + int(px) + ' pax</span></div>' + capsules(l, mx) + '</div>';
       }).join('') + '</div>';
     }
+    if(X.svc.length) h += '<div class="fdsvc"><span class="fdsvc-t">⚓ Service boats · เรือบริการ ไม่รับลูกค้า</span>'
+      + X.svc.map(function(b){ return '<span class="fdsvc-b"><b>' + esc(b.name) + '</b> · ' + esc(PIER[b.pier] || b.pier) + ' · '
+        + (b.flag ? '<em style="color:' + b.c + '">' + esc(b.flag) + '</em>' : 'ready') + (b.jobs ? ' · ' + b.jobs + (b.jobs > 1 ? ' jobs' : ' job') : '') + '</span>'; }).join('')
+      + '<span class="fdsvc-n">not counted in boats, seats or profit by boat</span></div>';   /* §fdSvc */
     h += '</div>';
 
     /* row 1 · documents · repair load · fuel */
@@ -190,7 +199,7 @@
     var rep = '';
     if(!D) rep = wait();
     else {
-      var wl = X.boats.filter(function(b){ return b.jobs; }).sort(function(a, z){ return z.jobs - a.jobs || z.cost - a.cost; }), mj = wl.length ? wl[0].jobs : 1, lateN = 0;
+      var wl = X.boats.concat(X.svc).filter(function(b){ return b.jobs; }).sort(function(a, z){ return z.jobs - a.jobs || z.cost - a.cost; }), mj = wl.length ? wl[0].jobs : 1, lateN = 0;
       X.boats.forEach(function(b){ lateN += b.late; });
       rep = ct('Repair load by boat', n(D.board && D.board.open) + ' open' + (lateN ? ' · late ' + lateN : ''))
         + (wl.length ? '<div class="sc"><table class="t fx c4">' + th([['Boat'], ['Jobs', 'right'], [''], ['', 'right']]) + '<tbody>' + wl.map(function(b){
@@ -552,7 +561,7 @@
       return h + '</span>';
     };
     var hasPlan = boats.some(function(b){ return (b.routes || []).some(function(r){ return r.plan_cost != null; }); });
-    var B2 = boats.map(function(b){
+    var B2 = boats.filter(function(b){ var bo = (typeof window.getBoat === 'function') ? window.getBoat(b.boat_id) : null; return !(bo && bo.serviceBoat); }).map(function(b){   /* §fdSvc · no service boat (dinghy) in the fuel capsules */
       var o = { id: b.boat_id, name: b.rented ? boatName(b.boat_id, b.name) : b.name, rent: !!b.rented, all: 0, trips: 0, plan: 0, used: 0, rs: [] }, c = {};
       /* the boats and their places stay the same whatever programme is picked: pier and order come from all its trips */
       (b.routes || []).forEach(function(r){
@@ -700,6 +709,7 @@
       + '.dk.fdk .card{margin-bottom:12px;border-color:#D5DCE7}.dk.fdk .g3{gap:12px}.dk.fdk .g3.r2{margin-top:12px}.dk.fdk .t th{padding:7px 12px;color:#4A5268}.dk.fdk .t td{padding:5px 12px;font-size:12.5px;color:#1F2A44}'
       + '.dk.fdk .ct{padding:9px 16px}.dk.fdk .ct span{color:#5B6478;text-align:right}.dk.fdk .ag i{height:18px}.dk.fdk .ag small{display:block;font-size:10.5px;color:#5B6478}'
       + '.dk.fdk .nm{padding:9px 15px}.dk.fdk .nm span{color:#5B6478}.dk.fdk .nm.hero{padding:9px 22px}.dk.fdk .nm.hero b{font-size:36px}.dk.fdk .nm.hero span{color:' + NAVY + '}.dk.fdk .nm b small{font-size:14px;color:#5B6478;font-weight:700}'
+      + '.dk.fdk .fdsvc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 22px 4px;padding:8px 12px;border:1px dashed #CFC8F0;border-radius:10px;background:#F7F5FE;font-size:12px;color:#3B4560}.dk.fdk .fdsvc-t{font-weight:800;color:#4A3C9E}.dk.fdk .fdsvc-b em{font-style:normal;font-weight:700}.dk.fdk .fdsvc-n{margin-left:auto;color:#8A8F9C;font-size:11px}'
       + '.dk.fdk .fin{padding:6px 22px 0}.dk.fdk .fh{color:#3B4560}.dk.fdk .xA{padding:7px 6px 8px}.dk.fdk .xA small{display:block;font-weight:600;font-size:10.5px;color:#5B6478}.dk.fdk .xA small.p{color:' + PINKD + '}.dk.fdk .xA small.r{color:#A8362B}'
       + '.dk.fdk .cC em{color:#5B6478}.dk.fdk .cC u.idle{background:repeating-linear-gradient(135deg,#F3C4B8 0 5px,#fff 5px 8px)}'
       + '.dk.fdk .cols{height:84px;margin-top:8px;padding:0 14px;gap:8px;font-size:11.5px;color:#3B4560}.dk.fdk .colx{padding:5px 14px 9px;gap:8px;font-size:11px}.dk.fdk .cols .now i{background:' + PINK + '}.dk.fdk .colx{color:#5B6478}'
