@@ -9815,6 +9815,8 @@ function _flRenderDRInner(){
 /* §flLogSolid · owner "อันไหนไม่มีให้คีย์ จะขึ้นทึบไหม" · ช่องที่ไม่มีช่องกรอก (ไม่มีเครื่องตำแหน่งนั้น · PAX จากยอดจอง · แถวผู้เบิก) = พื้นเทาทึบ */
 #fl-dr-body table.fs tbody td.fs-n:not(.fs-ro):not(:has(input,select,textarea)),#fl-dr-body table.fs tbody td.fs-na{background:#EDF0F5!important;box-shadow:none!important}
 #fl-dr-body table.fs tbody td.fs-ro{color:#0E7C9A}
+/* §flLogTop · owner "ขอตรึงหัวนี้ไว้" · แถบวันที่ / ชื่อหน้า / ชิป ค้างอยู่บนสุดตอนเลื่อนหน้า (พื้นทึบเต็มความกว้างของหน้า) */
+.drh-top{position:sticky;top:var(--topbar,0px);z-index:60;background:#F6F8FB;margin:-18px -20px 12px;padding:14px 20px 12px;box-shadow:0 1px 0 #E3E8EF}
 /* §flLogCols · การ์ดท่าซ่อนคอลัมน์ด้วย class (colspan คิดตอนวาดแล้ว) */
 .drh-card.fsh-pax .fs-ro,.drh-card.fsh-pax th.fsg1{display:none}
 .drh-card.fsh-fuel .fs-f{display:none}
