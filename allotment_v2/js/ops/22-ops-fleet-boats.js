@@ -104,6 +104,7 @@
       statusEffective: s.status_effective || null,
       blockedBy: Array.isArray(s.blocked_by) ? clone(s.blocked_by) : [],
       ownership: s.ownership || local.ownership || 'own',
+      serviceBoat: s.service_boat != null ? !!s.service_boat : !!local.serviceBoat,   // §svcBoat · ไม่รับลูกค้า
       retired: s.retired != null ? !!s.retired : !!local.retired,
       retiredOn: s.retired_on || null,
       retiredReason: s.retired_reason || null,
@@ -933,6 +934,7 @@
       draft: measure('fm-boat-draft'), lbp: measure('fm-boat-lbp'), bhp: measure('fm-boat-bhp'),
       owner: g('fm-boat-owner') || null, homeport: g('fm-boat-homeport') || null, owner_addr: g('fm-boat-owneraddr') || null,
       ownership: (typeof fmBoatOwn !== 'undefined' && fmBoatOwn === 1) ? 'charter' : 'own',
+      service_boat: (typeof fmBoatSvc !== 'undefined' && fmBoatSvc === 1),
       note: g('fm-boat-note') || null, documents: docs,
       status: stMap[typeof fmBoatSt !== 'undefined' ? fmBoatSt : 0] || 'available'
     };

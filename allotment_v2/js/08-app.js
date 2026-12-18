@@ -39648,7 +39648,7 @@ function ctPlanHtml(){
   var fld = function(t, inner, hot){ return '<label class="ct-f' + (hot ? ' hot' : '') + '"><span>' + t + '</span>' + inner + '</label>'; };
   var inp = function(k, hot){ return '<input class="ct-in wide' + (hot ? ' hot' : '') + '" data-fk="pl.' + k + '" value="' + ctE(pl[k]) + '" oninput="ctPlanSet(\'' + k + '\',this.value)">'; };
   /* §ctSkin · ช่องเลือกเรือย้ายมาอยู่ท้ายแถวพารามิเตอร์ · การ์ดเรือ&ค่าเช่าโผล่เฉพาะตอนปักลำ */
-  var _BL = (typeof BOATS !== 'undefined' ? BOATS : []).filter(function(b){ return !b.retired; });
+  var _BL = (typeof BOATS !== 'undefined' ? BOATS : []).filter(function(b){ return !b.retired && !(typeof boatIsService==='function' && boatIsService(b)); });
   var boatPick = '<select class="ct-in wide" onchange="ctPlanSet(\'boatId\',this.value)">'
       + '<option value="">— ไม่ปักลำ · ใช้ความจุที่พิมพ์เอง —</option>'
       + _BL.map(function(b){ var rr = ctRentRaw(b.id);
@@ -39693,7 +39693,7 @@ function ctPlanHtml(){
      (ต่อที่นั่งอิงที่นั่งของลำที่ปักไว้ ไม่ใช่เลขที่พิมพ์เอง) */
   var RN = ctRentOf(pl.boatId);
   var rentHtml = (function(){
-    var BL = (typeof BOATS !== 'undefined' ? BOATS : []).filter(function(b){ return !b.retired; });
+    var BL = (typeof BOATS !== 'undefined' ? BOATS : []).filter(function(b){ return !b.retired && !(typeof boatIsService==='function' && boatIsService(b)); });
     var bid = pl.boatId || '';
     var pick = '<select class="ct-in wide" onchange="ctPlanSet(\'boatId\',this.value)">'
       + '<option value="">— ไม่ปักลำ · ใช้ความจุที่พิมพ์เอง —</option>'
@@ -61191,7 +61191,7 @@ function repFleetGather(from,to){
      มีใบเปิดค้างตั้งแต่ปลายปีก่อน) และใบซ้ำของลำเดียวกันจะถูกนับทับกันอีกชั้น
      ใช้ getCurStatus(เรือ, วัน) ตัวเดียวกับที่ Dashboard ใช้ตัดสิน "พร้อม/ไม่พร้อม"
      ไล่ทีละลำทีละวัน · นับซ้ำไม่ได้โดยธรรมชาติ และตอบตรงกับหน้าอื่นเสมอ */
-  var _act=BO.filter(function(b){ return b && !b.retired; });
+  var _act=BO.filter(function(b){ return b && !b.retired && !(typeof boatIsService==='function' && boatIsService(b)); });   /* §svcBoat */
   O.boatsAll=_act.length;
   /* ลำที่ "ไม่ว่างเลยสักวัน" ทั้งช่วง = จอดทิ้ง/เลิกใช้ แต่ยังไม่ถูกทำเครื่องหมายปลดระวาง
      ถ้าเอามาหารรวมด้วย อัตราพร้อมใช้จะเพี้ยนไปทั้งกอง (วัดได้ 25% ทั้งที่ลำที่ใช้จริง ~95%)
@@ -79319,7 +79319,7 @@ function pc2CSS3(S){
         return (b.ownership && b.ownership !== 'own') ? 'unavailable' : 'available';   // เรือเช่า: นอกช่วงที่เปิดไว้ = ไม่ว่าง
       };
       var idle = (typeof BOATS !== 'undefined' && Array.isArray(BOATS) ? BOATS : []).filter(function(b){
-        if(!b || !b.name || b.retired) return false;
+        if(!b || !b.name || b.retired || (typeof boatIsService==='function' && boatIsService(b))) return false;   /* §svcBoat */
         /* §btReadyPier (2026-12-15) · owner "ทำไม Tadeo ถึงมาโผล่ตรงนี้" · Tadeo ท่าประจำ = ทับละมุ แต่ย้ายไปอยู่พันวาตั้งแต่ 28 พ.ย.
            เดิมใช้ท่าที่อยู่จริง (pier_today) เฉพาะวันนี้ → วันข้างหน้ากลับไปใช้ท่าประจำ เรือเลยไปโผล่ว่างผิดท่า
            ตอนนี้: วันนี้ + วันข้างหน้า ใช้ท่าที่เรืออยู่จริง · วันที่ผ่านมาแล้วใช้ท่าประจำเหมือนเดิม */

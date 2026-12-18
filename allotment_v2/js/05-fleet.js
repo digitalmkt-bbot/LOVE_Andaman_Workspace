@@ -31750,7 +31750,7 @@ function faRenderBoats(){
      เรือที่ปลดแล้วไม่นับในตัวเลข/ไทล์ แต่ยังอยู่ท้ายรายการเป็นกลุ่ม RETIRED · คลิกดูรายละเอียดได้ · กู้คืนได้จากหน้ารายละเอียด */
   var retiredB=(typeof BOATS!=='undefined'?BOATS:[]).filter(function(b){ return b && b.ownership!=='charter' && b.retired; }).map(faMk);
   var n=function(f){ return boats.filter(f).length; };
-  var pax=boats.reduce(function(s,o){ return s+(+o.b.cap||0); },0);
+  var pax=boats.reduce(function(s,o){ return s+(o.b.serviceBoat?0:(+o.b.cap||0)); },0);   /* §svcBoat · ที่นั่งไม่นับเรือบริการ */
   var types={}; boats.forEach(function(o){ var t=o.b.type||'—'; types[t]=(types[t]||0)+1; });
   var stages=[{t:'All boats',s:Object.keys(types).map(function(k){ return types[k]+' '+k; }).join(' · '),v:boats.length,f:null},
     {t:'Available',s:'พร้อมออก',v:n(function(o){ return o.s==='available'; }),f:function(o){ return o.s==='available'; }},
@@ -31776,7 +31776,7 @@ function faRenderBoats(){
           var dtxt=o.dExp?(o.dExp+' ✕'):(o.dW30||o.dW90)?((o.dW30+o.dW90)+' ⚠'):'ok', dc=o.dExp?'#A32D2D':o.dW30?'#A32D2D':o.dW90?'#854F0B':'#0B5A43';
           var rt=o.s==='retired';   /* §faRetired · ชื่อขีดฆ่า จางลง */
           return '<div class="fa-boat'+(on?' on':'')+'" style="min-height:52px'+(rt&&!on?';opacity:.72':'')+'" onclick="faBoatPick(\''+b.id+'\')">'+faAv(b,32)
-            +'<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px"><b class="fa-el" style="font-size:13.5px'+(rt?';text-decoration:line-through;color:#5B6170':'')+'">'+faE(b.name)+'</b><span class="flw-pill" style="padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:600;background:'+S[1]+';color:'+S[2]+'">'+S[0]+'</span></div>'
+            +'<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px"><b class="fa-el" style="font-size:13.5px'+(rt?';text-decoration:line-through;color:#5B6170':'')+'">'+faE(b.name)+'</b><span class="flw-pill" style="padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:600;background:'+S[1]+';color:'+S[2]+'">'+S[0]+'</span>'+(b.serviceBoat?'<span title="เรือบริการ · ไม่รับลูกค้า (§svcBoat)" style="padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:600;background:#EFECFB;color:#4A3C9E">ไม่รับลูกค้า</span>':'')+'</div>'
             +'<div class="fa-el" style="font-size:11.5px;color:#5B6170">'+(br?('<b style="font-weight:600;color:'+faBrandC(br)+'">'+faE(br)+'</b> · '):'')+faE((b.type||'')+' · '+(b.cap||'?')+' PAX · '+o.engs.length+' EN')+'</div></div>'
             +'<div style="flex:none;width:44px;text-align:right;line-height:1.1"><b class="mono" style="font-size:12.5px;font-weight:500;color:'+dc+'">'+dtxt+'</b><div style="font-size:10px;color:#8A8F9C">เอกสาร</div></div></div>'; }).join(''); }).join('')
     +'</div></div>';
@@ -31795,7 +31795,7 @@ function faBoatDetail(o){
   var b=o.b, S=FA_BST[o.s]||FA_BST.available, br=o.engs[0]?o.engs[0].brand:'', mdl=o.engs[0]?o.engs[0].model:'';
   var pierTxt=({tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong',shop:'อู่'})[o.pier]||o.pier||'—';
   var head='<div style="display:flex;align-items:center;gap:12px;padding:14px 18px;flex-wrap:wrap">'+faAv(b,44)
-    +'<div style="flex:1;min-width:240px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:21px;font-weight:800">'+faE(b.name)+'</b><span style="padding:2px 8px;border-radius:6px;background:'+S[1]+';color:'+S[2]+';font-size:11.5px;font-weight:600">'+S[0]+'</span><span style="font-size:12px;color:#5B6170">'+(b.retired?'ไม่อยู่ในกองเรือแล้ว':('อยู่ที่ '+faE(String(pierTxt).replace(' · อยู่อู่',''))))+'</span></div>'
+    +'<div style="flex:1;min-width:240px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:21px;font-weight:800">'+faE(b.name)+'</b><span style="padding:2px 8px;border-radius:6px;background:'+S[1]+';color:'+S[2]+';font-size:11.5px;font-weight:600">'+S[0]+'</span>'+(b.serviceBoat?'<span style="padding:2px 8px;border-radius:6px;background:#EFECFB;color:#4A3C9E;font-size:11.5px;font-weight:600">ไม่รับลูกค้า · เรือบริการ</span>':'')+'<span style="font-size:12px;color:#5B6170">'+(b.retired?'ไม่อยู่ในกองเรือแล้ว':('อยู่ที่ '+faE(String(pierTxt).replace(' · อยู่อู่',''))))+'</span></div>'
     +'<div style="font-size:12.5px;color:#5B6170">'+faE([b.type,b.material].filter(Boolean).join(' · '))+(br?(' · <b style="color:'+faBrandC(br)+'">'+faE(br)+'</b> '+faE(mdl)+' × '+o.engs.length):'')+(b.reg?(' · ทะเบียน '+faE(b.reg)):'')+(b.callsign?(' · '+faE(b.callsign)):'')+'</div></div>'
     +'<button type="button" class="fa-btn" onclick="if(typeof bhOpen===\'function\')bhOpen(\''+b.id+'\')" title="ทริป · รายได้ · ต้นทุน · ค่าซ่อมแยก ตัวเรือ/เครื่องยนต์/เกียร์/ใบจักร · เหตุการณ์ ของเรือลำนี้">&#128202; ประวัติ &amp; ค่าใช้จ่าย</button>'   /* §boatHist2 */
     +'<button type="button" class="fa-btn" onclick="if(typeof capMgrOpen===\'function\')capMgrOpen(\''+b.id+'\')" title="ที่นั่งตามช่วงวันที่ · ที่นั่งตามทะเบียน">💺 ที่นั่ง</button>'   /* §capHist2 */
@@ -31957,7 +31957,7 @@ function faRenderOverview(){
   if(!FA.ov||!boats.some(function(b){ return b.id===FA.ov; })) FA.ov=boats[0]?boats[0].id:null;
   var bl='<div class="fa-card"><div style="padding:12px 14px 10px"><div class="fa-kick">Boats · '+boats.length+'</div></div><div class="fa-sc">'
     +boats.map(function(b){ var s=faBoatSt(b), S=FA_BST[s]||FA_BST.available, en=(FL_ENGINES||[]).filter(function(e){ return e.boatId===b.id; }), br=en[0]?en[0].brand:'';
-      return '<div class="fa-boat'+(FA.ov===b.id?' on':'')+'" style="min-height:50px" onclick="faOvPick(\''+b.id+'\')">'+faAv(b,30)+'<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px"><b class="fa-el" style="font-size:13px">'+faE(b.name)+'</b><span style="padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:600;background:'+S[1]+';color:'+S[2]+'">'+S[0]+'</span></div>'
+      return '<div class="fa-boat'+(FA.ov===b.id?' on':'')+'" style="min-height:50px" onclick="faOvPick(\''+b.id+'\')">'+faAv(b,30)+'<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px"><b class="fa-el" style="font-size:13px">'+faE(b.name)+'</b><span style="padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:600;background:'+S[1]+';color:'+S[2]+'">'+S[0]+'</span>'+(b.serviceBoat?'<span title="เรือบริการ · ไม่รับลูกค้า (§svcBoat)" style="padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:600;background:#EFECFB;color:#4A3C9E">ไม่รับลูกค้า</span>':'')+'</div>'
         +'<div class="fa-el" style="font-size:11px;color:#5B6170">'+(br?('<i style="display:inline-block;width:6px;height:6px;border-radius:3px;background:'+faBrandC(br)+';margin-right:4px;vertical-align:1px"></i>'+faE(br)+' · '):'')+faE((b.cap||'?')+' PAX · '+en.length+' EN')+'</div></div></div>'; }).join('')
     +'</div></div>';
   var b=getBoat(FA.ov);

@@ -77,7 +77,7 @@ function chpBoatSet(b){
 }
 function chpBoats(pl){
   var pier = pl ? ctPlanPier(pl) : null, st = { pier: pier || '', shop: 0, other: 0 };
-  var L = (typeof BOATS !== 'undefined' ? BOATS : []).filter(function(b){ return b && b.id && b.active !== false && !b.retired && +b.cap > 0; });
+  var L = (typeof BOATS !== 'undefined' ? BOATS : []).filter(function(b){ return b && b.id && b.active !== false && !b.retired && !b.serviceBoat && +b.cap > 0; });
   L = L.filter(function(b){
     if(b.id === _chp.boatId) return true;                 /* ลำที่เลือกอยู่ไม่หายจากรายการ */
     var at = chpBoatPier(b);

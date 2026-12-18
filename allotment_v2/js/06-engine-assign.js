@@ -157,6 +157,7 @@ function flOpenEditBoatModal(bid){
   const st=getStoredStatus(b,TODAY_STR);   /* §boatEff3 · ตัวเลือกต้องตั้งต้นจากค่าในตาราง */
   fmBoatSt={available:0,fixing:1,unavailable:2}[st.s]||0;
   fmBoatOwn=(b.ownership==='charter')?1:0; fmRenderBoatOwn(fmBoatOwn);
+  fmBoatSvc=b.serviceBoat?1:0; if(typeof fmRenderBoatSvc==='function') fmRenderBoatSvc(fmBoatSvc);   /* §svcBoat */
   fmRenderBoatSt(fmBoatSt);
   fmRenderDocs();
   document.getElementById('boat-modal-title').textContent='แก้ไขข้อมูลเรือ';

@@ -1457,9 +1457,9 @@
         </div>
         <div class="bm-g bm-g3">
           <div class="form-row"><label class="form-label">ประเภทเรือ <span style="color:var(--red)">*</span></label>
-            <select id="fm-boat-type"><option>Catamaran</option><option>Speedboat</option><option>Big Boat</option><option>Longtail</option></select></div>
+            <select id="fm-boat-type"><option>Catamaran</option><option>Speedboat</option><option>Big Boat</option><option>Longtail</option><option value="Dinghy">Dinghy · ดิงกี้</option></select></div>
           <div class="form-row"><label class="form-label">ประเภทการใช้</label>
-            <select id="fm-boat-use"><option>บรรทุกคนโดยสาร (เร็ว)</option><option>บรรทุกคนโดยสาร</option><option>บรรทุกสินค้า</option><option>ประมง</option><option>ท่องเที่ยว</option></select></div>
+            <select id="fm-boat-use"><option>บรรทุกคนโดยสาร (เร็ว)</option><option>บรรทุกคนโดยสาร</option><option>บรรทุกสินค้า</option><option>ประมง</option><option>ท่องเที่ยว</option><option>เรือบริการ (ไม่รับลูกค้า)</option></select></div>
           <div class="form-row"><label class="form-label">วัสดุตัวเรือ</label>
             <select id="fm-boat-material"><option>อลูมิเนียม</option><option>ไฟเบอร์กลาส</option><option>เหล็กกล้า</option><option>ไม้</option></select></div>
         </div>
@@ -1543,6 +1543,13 @@
             </div>
             <div id="fm-boat-own-hint" class="bm-hint"></div></div>
         </div>
+        <!-- §svcBoat · เรือบริการ ไม่รับลูกค้า (เช่น ดิงกี้) -->
+        <div><div class="bm-sub">การรับลูกค้า</div>
+          <div style="display:flex;gap:6px" id="fm-boat-svc-grid">
+            <div class="fl-st-opt" onclick="fmPickBoatSvc(0)" style="flex:1;border-radius:var(--r-sm);padding:6px;text-align:center;cursor:pointer;border:1px solid #0F6E56;background:#E6F4EE"><div style="font-size:11px;font-weight:500;color:#0F6E56">รับลูกค้า · ลงโปรแกรมได้</div></div>
+            <div class="fl-st-opt" onclick="fmPickBoatSvc(1)" style="flex:1;border-radius:var(--r-sm);padding:6px;text-align:center;cursor:pointer;border:1px solid var(--border);background:var(--white)"><div style="font-size:11px;font-weight:500;color:var(--ink-soft)">ไม่รับลูกค้า · เรือบริการ</div></div>
+          </div>
+          <div id="fm-boat-svc-hint" class="bm-hint"></div></div>
       </div>
 
       <div class="bm-card" id="bm-s6">
@@ -1640,7 +1647,7 @@
 <!-- Dropdown portal — fixed to body, floats above everything -->
 <div id="dd-portal"></div>
 
-<script src="js/04-data-core.js?v=bknavlist-20261218"></script>
+<script src="js/04-data-core.js?v=svcboat1-20261218"></script>
 
 <!-- ══ FLEET MODALS ══ -->
 <div class="modal-overlay" id="fl-modal-equip">
@@ -2063,7 +2070,7 @@
 .outcome-pill:hover{border-color:#bbb}
 </style>
 
-<script src="js/05-fleet.js?v=fleet-work-vue-20261216"></script>
+<script src="js/05-fleet.js?v=svcboat1-20261218"></script>
 <!-- Assign Engine Modal -->
 <div class="modal-overlay" id="fl-modal-assign-eng">
   <div class="modal" style="max-width:420px">
@@ -2099,7 +2106,7 @@
   </div>
 </div>
 
-<script src="js/06-engine-assign.js?v=b31a9dd7"></script>
+<script src="js/06-engine-assign.js?v=svcboat1-20261218"></script>
 
 <!-- Approve Memo Modal -->
 <!-- §moSnow · popup อนุมัติ / ไม่อนุมัติ Memo · ดีไซน์ชุด Re-Confirm (กรมท่า #000F4C · ฟ้า #00BCDF) -->
@@ -3339,8 +3346,8 @@
 <script src="js/shared/bookingV2AgentColor.js"></script>
 <script src="js/shared/bookingV2AddHistory.js"></script>
 <script src="js/shared/laOpenBooking.js?v=dceditback-20261210"></script>
-<script src="js/08-app.js?v=cxvoid-20261218"></script>
-<script src="js/17-charter-price.js?v=chprice17-20261218"></script>   <!-- §chPrice · ต้องอยู่หลัง 08-app.js (ใช้ ctCalc / ctPlans) -->
+<script src="js/08-app.js?v=svcboat1-20261218"></script>
+<script src="js/17-charter-price.js?v=svcboat1-20261218"></script>   <!-- §chPrice · ต้องอยู่หลัง 08-app.js (ใช้ ctCalc / ctPlans) -->
 <script src="js/18-rsfee-edit.js?v=rsfee1-20261211"></script>   <!-- §rsFeeEdit · แก้ค่าเลื่อนวันที่บันทึกแล้ว (เปิดจากการ์ด For staff only) -->
 <script src="js/booking/bookingV2SplitArea.js"></script>
 <script src="js/booking/bookingV2GetPickupTime.js"></script>
@@ -4112,7 +4119,7 @@
 <script src="js/ops/17-ops-rate-types.js?v=e4957f20"></script>
 <script src="js/ops/18-ops-contracts.js?v=be9f4c7f"></script>
 <script src="js/ops/19-ops-addon-services.js"></script>
-<script src="js/ops/22-ops-fleet-boats.js?v=chcxl1-20261211"></script>
+<script src="js/ops/22-ops-fleet-boats.js?v=svcboat1-20261218"></script>
 <script src="js/ops/23-ops-seat-ranges.js?v=44a7387b"></script>
 <script src="js/ops/23-ops-fleet-assets.js"></script>
 <script src="js/ops/24-ops-fleet-jobs.js?v=mjmove1"></script>

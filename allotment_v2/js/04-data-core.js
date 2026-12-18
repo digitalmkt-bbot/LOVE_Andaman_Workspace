@@ -651,6 +651,10 @@ function boatJobBlock(boatId, ds, raw){
      getStoredStatus · ค่าดิบที่เก็บในตาราง ใช้เฉพาะตอนแก้/เทียบก่อนเขียนแถวใหม่
      getCurStatus    · คิดสดจากใบงานด้วย · ทุกจุดที่ถามว่า "เรือวิ่งได้ไหม" ใช้ตัวนี้ */
 function getCurStatus(boat, ds){ return boatEffStatus(boat, ds); }
+/* §svcBoat (2026-12-18) · เรือบริการที่ไม่รับลูกค้า (เช่น ดิงกี้ท่าวิสิฐ รับส่งคนงานระหว่างเรือที่จอดกับท่า)
+   ยังอยู่ในทะเบียนเรือ · บันทึกน้ำมัน ใบงานซ่อม เครื่องยนต์ได้ตามปกติ
+   แต่ไม่ขึ้นในที่จัดเรือลงโปรแกรม ที่นั่ง เรือพร้อมแทน และจำนวนกองเรือรับลูกค้า (หลังบ้านก็ไม่ให้ลงโปรแกรม: 409 service_boat) */
+function boatIsService(b){ return !!(b && b.serviceBoat); }
 function boatEffStatus(boat, ds){
   var base=getStoredStatus(boat, ds);
   if(!boat || boat.retired) return base;
@@ -3788,7 +3792,7 @@ function _renderDashRaw(){
   _seatRoutesD.forEach(rid=>{ const sc=(typeof getSeatsConsumed==='function')?getSeatsConsumed(rid,_ds):0; totBooked+=sc; if(routeData[rid]) routeData[rid].booked+=sc; });
   let totFree=totAllot-totBooked;
   let fillPct=totAllot>0?Math.round(totBooked/totAllot*100):0;
-  const companyBoats=BOATS.filter(b=>!b.retired);
+  const companyBoats=BOATS.filter(b=>!b.retired&&!boatIsService(b));
   let activeBoats=Object.entries(ops).filter(([bid,op])=>{
     if(!op.route) return false;
     const b=getBoat(bid); if(!b) return false;
@@ -5372,7 +5376,7 @@ function renderCal(){
       }); } }
 
   // Boats per pier — separate ready (available TODAY) from total fleet at that pier
-  const _pierBoatsAll = (pier)=>BOATS.filter(b=>!b.retired && (typeof getBoatCurrentPier==='function'?getBoatCurrentPier(b):b.pier)===pier);
+  const _pierBoatsAll = (pier)=>BOATS.filter(b=>!b.retired && !boatIsService(b) && (typeof getBoatCurrentPier==='function'?getBoatCurrentPier(b):b.pier)===pier);
   const tlAll=_pierBoatsAll('tublamu'), vpAll=_pierBoatsAll('panwa'), rnAll=_pierBoatsAll('ranong');
   const tlReady=tlAll.filter(b=>getCurStatus(b,TODAY_STR).s==='available');
   const vpReady=vpAll.filter(b=>getCurStatus(b,TODAY_STR).s==='available');
@@ -8226,7 +8230,7 @@ function getEngPositions(n){
 let fmBoatSt=0;
 let fmBoatDocs=[];
 function openBoatModal(){
-  fmBoatSt=0; fmBoatDocs=[]; fmBoatOwn=0;
+  fmBoatSt=0; fmBoatDocs=[]; fmBoatOwn=0; fmBoatSvc=0;
   const ids=['fm-boat-name','fm-boat-brand','fm-boat-model','fm-boat-reg','fm-boat-callsign',
     'fm-boat-imo','fm-boat-year','fm-boat-port','fm-boat-gt','fm-boat-nt','fm-boat-dwt',
     'fm-boat-loa','fm-boat-beam','fm-boat-depth','fm-boat-draft','fm-boat-lbp','fm-boat-bhp',
@@ -8239,6 +8243,7 @@ function openBoatModal(){
   document.querySelectorAll('#fm-boat-pier-pills .loc-pill').forEach((el,i)=>el.classList.toggle('on',i===0));
   fmRenderBoatSt(0);
   fmRenderBoatOwn(0);
+  fmRenderBoatSvc(0);
   fmRenderDocs();
   document.getElementById('boat-modal-title').textContent='เพิ่มเรือใหม่';
   window._editBoatId=null;
@@ -8277,6 +8282,21 @@ function fmRenderBoatOwn(idx){
   if(h) h.textContent = idx===1
     ? 'เช่ามา / เรือร่วม · ไม่ขึ้นในทะเบียนเครื่องยนต์ เอกสารเรือ และต้นทุนกองเรือ เพราะไม่ใช่ทรัพย์สินของเรา'
     : 'เรือของบริษัท · นับเป็นทรัพย์สิน ติดเครื่องยนต์ เก็บเอกสาร และคิดต้นทุนกองเรือได้';
+}
+/* §svcBoat · 0 = รับลูกค้า · 1 = เรือบริการ ไม่รับลูกค้า (serviceBoat) */
+let fmBoatSvc=0;
+function fmPickBoatSvc(idx){ fmBoatSvc=idx; fmRenderBoatSvc(idx); }
+function fmRenderBoatSvc(idx){
+  const opts=document.querySelectorAll('#fm-boat-svc-grid .fl-st-opt');
+  const cfg=[{border:'#0F6E56',bg:'#E6F4EE',txt:'#0F6E56'},{border:'#5B4BB7',bg:'#EFECFB',txt:'#4A3C9E'}];
+  opts.forEach((el,i)=>{
+    if(i===idx){el.style.border=`1px solid ${cfg[i].border}`;el.style.background=cfg[i].bg;el.querySelector('div').style.color=cfg[i].txt;}
+    else{el.style.border='1px solid var(--border)';el.style.background='var(--white)';el.querySelector('div').style.color='var(--ink-soft)';}
+  });
+  const h=document.getElementById('fm-boat-svc-hint');
+  if(h) h.textContent = idx===1
+    ? 'เรือใช้งานภายใน เช่น ดิงกี้รับส่งคนงานระหว่างเรือกับท่า · บันทึกน้ำมัน งานซ่อม เครื่องยนต์ได้ แต่ไม่ขึ้นในหน้าจัดเรือ ที่นั่ง และเรือพร้อมแทน'
+    : 'เรือรับลูกค้า · ลงโปรแกรมใน Boat Operation และนับที่นั่งขาย';
 }
 function fmPickBoatSt(idx){
   fmBoatSt=idx;fmRenderBoatSt(idx);
@@ -8338,7 +8358,7 @@ function saveBoat(){
     loa:n('fm-boat-loa'), beam:n('fm-boat-beam'), depth:n('fm-boat-depth'),
     draft:n('fm-boat-draft'), lbp:n('fm-boat-lbp'), bhp:n('fm-boat-bhp'),
     owner:g('fm-boat-owner'), homeport:g('fm-boat-homeport'), ownerAddr:g('fm-boat-owneraddr'),
-    ownership:(fmBoatOwn===1?'charter':'own'),
+    ownership:(fmBoatOwn===1?'charter':'own'), serviceBoat:(fmBoatSvc===1),
     note:g('fm-boat-note'), docs:[...fmBoatDocs],
   };
   if(window._editBoatId){
@@ -9402,7 +9422,7 @@ function fcCell(b, ds, load, memo){
   }
   c.k='free'; return memo[key]=c;
 }
-function fcBoats(){ return (typeof BOATS!=='undefined'?BOATS:[]).filter(function(b){ return b && !b.retired; }); }
+function fcBoats(){ return (typeof BOATS!=='undefined'?BOATS:[]).filter(function(b){ return b && !b.retired && !boatIsService(b); }); }
 /* ตัวย่อโปรแกรมสำหรับช่องแคบ · อักษรแรกของคำที่มีความหมาย สูงสุด 3 ตัว */
 var FC_SKIP={by:1,the:1,and:1,island:1,islands:1,speedboat:1,catamaran:1,trip:1,day:1};
 var _fcAb={};
@@ -9776,7 +9796,7 @@ function bop2FleetStatus(dateStr){
   const out = { assigned: [], available: [], unavailable: [] };
   if(typeof BOATS === 'undefined') return out;
   BOATS.forEach(b => {
-    if(b.retired) return;
+    if(b.retired || boatIsService(b)) return;   /* §svcBoat */
     if(_bop2.pier !== 'all' && getBoatCurrentPier(b, dateStr) !== _bop2.pier) return;   // §boatPierDate
     /* §boatEff · อ่านสด · เรือที่ยังมีใบงานค้างจะไม่หลุดเข้ามาให้เลือก
        แม้ตารางสถานะจะถูกตั้งเป็น available ไว้ก็ตาม */
@@ -9927,7 +9947,7 @@ function bop2SwapOpen(d, fromId){
   const capA=(typeof boatCapFor==='function' && boatCapFor(fromId, d)) || (+A.cap||0);
   const bks=bop2SwBookings(d, routeId, fromId), tot=bks.reduce((n,x)=>n+x.pax,0);
   window._bop2Sw={ d:d, from:fromId, route:routeId, bks:bks };
-  const cands=(typeof BOATS!=='undefined'?BOATS:[]).filter(b=>b && !b.retired && b.id!==fromId).map(b=>{
+  const cands=(typeof BOATS!=='undefined'?BOATS:[]).filter(b=>b && !b.retired && !boatIsService(b) && b.id!==fromId).map(b=>{
     const j=bop2SwJob(b.id, d, routeId), pierOk=!rt.pier || (typeof getBoatCurrentPier!=='function') || getBoatCurrentPier(b, d)===rt.pier;
     return { b:b, j:j, pierOk:pierOk, cap:(typeof boatCapFor==='function' && boatCapFor(b.id, d)) || (+b.cap||0), rank:(j.block?9:0)+(j.free?0:j.same?1:j.busy?3:5)+(pierOk?0:2) };
   }).sort((a,z)=>a.rank-z.rank || String(a.b.name).localeCompare(String(z.b.name)));
@@ -10485,7 +10505,7 @@ function bop2PierName(p){ return p==='tublamu'?'ท่าทับละมุ':
 //   ทั้งท่าเลยว่าง แล้วขึ้น "no boats at this pier" ทั้งที่แผงขวาบอกว่ามีเรือพร้อม
 function bop2AssignBoatOptsFor(pier, ds){
   ds = ds || (typeof _bop2 !== 'undefined' && _bop2.selDate) || TODAY_STR;
-  const boats = BOATS.filter(b => !b.retired && getBoatCurrentPier(b, ds) === pier);
+  const boats = BOATS.filter(b => !b.retired && !boatIsService(b) && getBoatCurrentPier(b, ds) === pier);
   if(boats.length === 0){
     return '<option value="" disabled>— ไม่มีเรือที่' + bop2PierName(pier) + ' ในวันที่ ' + ds + ' —</option>';
   }
@@ -10862,7 +10882,7 @@ function bop2ReplaceForm(){
   const inCell=Object.keys(day).filter(bid=>!_bop2.selRoute || (day[bid] && day[bid].route===_bop2.selRoute));
   const bad=inCell.find(bid=>{ const b=(BOATS||[]).find(x=>x.id===bid); return b && typeof getCurStatus==='function' && getCurStatus(b, sel).s!=='available'; });
   pre=bad || inCell[0] || '';
-  const boats=(BOATS||[]).filter(b=>b && !b.retired).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const boats=(BOATS||[]).filter(b=>b && !b.retired && !boatIsService(b)).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   const opt=(b, on)=>'<option value="'+esc(b.id)+'"'+(on?' selected':'')+'>'+esc(b.name)+' · '+bop2PierAbbr(b.pier)+(bop2Cap(b, sel)?(' · '+bop2Cap(b, sel)+' pax'):'')+'</option>';
   const L='display:block;font-size:11px;font-weight:700;color:var(--ink-soft);letter-spacing:.06em';
   const I='display:block;width:100%;padding:8px;font-size:13px;border:1px solid var(--border);border-radius:4px;margin-top:4px;font-family:inherit';
@@ -11654,7 +11674,7 @@ function bop2RenderShell(){
 
       <span class="bop2-chips">
       <span class="bop2-chip">${isMonth?'ทริปเดือนนี้':'ทริปสัปดาห์นี้'}<b>${totalSlots}</b></span>
-      <span class="bop2-chip g">เรือออกงาน<b>${deployedBoats.size}/${BOATS.filter(b=>!b.retired).length}</b></span>
+      <span class="bop2-chip g">เรือออกงาน<b>${deployedBoats.size}/${BOATS.filter(b=>!b.retired&&!boatIsService(b)).length}</b></span>
       <span class="bop2-chip">pax<b>${totalPax}</b></span>
       ${needsBoats.length
         ? `<span class="bop2-chip r" onclick="bop2ShowNeedsList()" style="cursor:pointer">&#9888; ยังไม่มีเรือ<b>${needsBoats.length}</b> &rsaquo;</span>`
@@ -11674,7 +11694,7 @@ function bop2RenderShell(){
         <div style="display:flex;align-items:center;gap:8px;padding:11px 13px 9px">
           <span style="font-size:13.5px;font-weight:800;color:#12518F;letter-spacing:-.01em">Boat Operation</span>
           <span style="flex:1"></span>
-          <span style="font-size:9.5px;font-weight:800;padding:3px 9px;border-radius:8px;background:#E6F4EE;color:#0F6E56">${deployedBoats.size} / ${BOATS.filter(b=>!b.retired).length} พร้อม</span>
+          <span style="font-size:9.5px;font-weight:800;padding:3px 9px;border-radius:8px;background:#E6F4EE;color:#0F6E56">${deployedBoats.size} / ${BOATS.filter(b=>!b.retired&&!boatIsService(b)).length} พร้อม</span>
         </div>
         <div style="display:flex;padding:2px 4px 12px">
           <div style="flex:1;text-align:center;padding:0 4px;border-right:1px solid rgba(0,0,0,.05)">
@@ -11699,7 +11719,7 @@ function bop2RenderShell(){
            ['ranong','RN','Ranong','#BA7517',ranongRoutes.length]]
           .filter(p => p[4] > 0 || p[0] === _bop2.pier)
           .map(p => {
-            const nB = BOATS.filter(b => !b.retired && (typeof getBoatCurrentPier==='function' ? getBoatCurrentPier(b,_selDate) : b.pier) === p[0]).length;
+            const nB = BOATS.filter(b => !b.retired && !boatIsService(b) && (typeof getBoatCurrentPier==='function' ? getBoatCurrentPier(b,_selDate) : b.pier) === p[0]).length;
             return `<div style="display:flex;align-items:center;gap:9px;padding:7px 13px;border-top:1px solid rgba(0,0,0,.05);cursor:pointer" onclick="bop2SetPier('${p[0]}')">
               <span style="width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font:800 9px/1 'DM Sans';color:#fff;flex-shrink:0;background:${p[3]}">${p[1]}</span>
               <span style="flex:1;min-width:0">
@@ -14659,7 +14679,7 @@ function bopDHtml(){
   var FS={};
   days.forEach(function(d){ var keep=_bop2.pier; try{ _bop2.pier='all'; FS[d]=bop2FleetStatus(d); } finally{ _bop2.pier=keep; } });
   var freeOf=function(d, pk){ var ops=bopDOps(d);
-    return (BOATS||[]).filter(function(b){ return b && !b.retired && !ops[b.id] && getBoatCurrentPier(b,d)===pk && bopDStatusOk(b,d); })
+    return (BOATS||[]).filter(function(b){ return b && !b.retired && !boatIsService(b) && !ops[b.id] && getBoatCurrentPier(b,d)===pk && bopDStatusOk(b,d); })
       .sort(function(a,b){ return bop2Cap(b,d)-bop2Cap(a,d); }); };
   var cols='grid-template-columns:232px repeat(7,minmax(118px,1fr))';
   var h='<div id="bopd-root" ondragover="bopDOver(event)" ondrop="bopDDrop(event)">';
