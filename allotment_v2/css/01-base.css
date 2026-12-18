@@ -4221,3 +4221,5 @@ ul.bkimp-batch-warnings{padding-left:20px}
 :is(#view-booking,#view-booking-vue) .bto-tin.need{border-color:#D9534A;background:#FFF6F3}
 :is(#view-booking,#view-booking-vue) .bto-tin.need::placeholder{color:#C0392B;font-weight:600}
 :is(#view-booking,#view-booking-vue) .bto-tneed{font-size:11px;color:#8A94A8;font-style:italic}
+/* §retTime · ช่องเวลารับขากลับข้างช่องรถกลับ */
+:is(#view-booking,#view-booking-vue) .bto-rtin{margin-left:6px;width:80px;font-size:13px;padding:4px 6px}

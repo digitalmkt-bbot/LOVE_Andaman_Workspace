@@ -235,7 +235,7 @@
       + '<td style="font-size:12.5px;word-break:break-all;font-variant-numeric:tabular-nums;color:#444">' + e(vref) + '</td>'
       + '<td style="font-size:var(--vjt-name,15.5px);font-weight:700;color:' + (sx ? '#8f8e88' : '#1B2A55') + (sx ? ';text-decoration:line-through;text-decoration-thickness:1.5px' : '') + '">' + e(r.lead_pax || '-') + sxTag + ckTag + ovnTag + otherHtml + splitHtml + mergedHtml + '</td>'
       + paxCells
-      + '<td style="text-align:center;font-variant-numeric:tabular-nums;font-weight:800;font-size:var(--vjt-time,17px);color:var(--vjt-hi,#C0271C);white-space:nowrap">' + (isRet ? '<span style="color:#aaa;font-weight:400;font-size:14px">—</span>' : (e(r.pickup_time || '') || '-')) + '</td>'
+      + '<td style="text-align:center;font-variant-numeric:tabular-nums;font-weight:800;font-size:var(--vjt-time,17px);color:var(--vjt-hi,#C0271C);white-space:nowrap">' + (isRet ? (r.return_time ? e(r.return_time) : '<span style="color:#aaa;font-weight:400;font-size:14px">—</span>') : (e(r.pickup_time || '') || '-')) + '</td>'
       + '<td style="font-size:var(--vjt-loc,14.5px);font-weight:600;color:#1B2A55">' + (e(r.pickup || '') || '<span style="color:#b00">— no pickup —</span>') + (r.pickup_th ? '<div class="ag pkth" style="color:var(--vjt-think,#185FA5);font-weight:600;line-height:1.3;margin-top:1px">' + e(r.pickup_th) + '</div>' : '') + altHtml + '</td>'
       + '<td style="text-align:center">' + (e(r.room || '') || '-') + '</td>'
       + '<td>' + zoneCell + '</td>'

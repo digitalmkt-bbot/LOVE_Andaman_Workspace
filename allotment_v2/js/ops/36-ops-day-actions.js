@@ -976,6 +976,25 @@
   function opsBlock(b, date){
     return typeof bkOpsFor === 'function' ? bkOpsFor(b, typeof bkOpsDate === 'function' ? bkOpsDate(b, date) : date) : (b.ops = b.ops || {});
   }
+  /* §retTime (2026-12-18) · owner: "พอเลือกให้มีรถกลับ เวลากลับระบุไม่ได้" · the return pickup of a web transfer
+     (PATCH trip-ops { return_pickup_time }, migration 775): '20:00' / '20.00' / '20:00-20:15', '' clears. The van job
+     sheet prints it on the return row. Saves on change (Enter / leaving the box), so the text is final: a refusal is said. */
+  window.bookingV2SetReturnTime = function(bkId, val, date){
+    var b = findBooking(bkId); if(!b) return null;
+    var d = typeof bkOpsDate === 'function' ? bkOpsDate(b, date) : date;
+    var v = text(val).trim();
+    return patchTripOps(b, d, { return_pickup_time: v || null }).then(function(res){
+      var op = res && res.trip && res.trip.operations;
+      opsBlock(b, d).returnPickupTime = op ? (op.return_pickup_time || '') : v;
+      if(O.toast) O.toast({ kind: 'ok', title: v ? ('เวลารับขากลับ ' + (opsBlock(b, d).returnPickupTime || v) + ' · ขึ้นในใบงานรถแล้ว') : 'ลบเวลารับขากลับแล้ว', dur: 4000 });
+      if(typeof window.bookingV2RenderKeep === 'function') window.bookingV2RenderKeep();
+      return res;
+    }, function(e){
+      O.fail('เวลารับขากลับไม่ได้บันทึก', e);
+      if(typeof window.bookingV2RenderKeep === 'function') window.bookingV2RenderKeep();
+      return null;
+    });
+  };
   // bookingV2SetPickupFinal (booking/bookingV2SetPickupFinal.js): the final pickup time typed on the By-trip row
   // §pickupOneParser: read and joined by the one pickup reader (00-ops-pickup.js, through laOps).
   wrap('bookingV2SetPickupFinal', function(orig, bkId, val, date){

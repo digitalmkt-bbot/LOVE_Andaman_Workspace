@@ -54467,10 +54467,16 @@ function _btOtherSection(date, rows, rids){
     /* §btoRetBtn (2026-12-18) · owner: "สับสน ทำไมบุคกิ้งจาก B2C ถึงมีรถกลับด้วย" → เลือกปุ่ม "+ ขากลับ"
        เว็บแยกขาไป/ขากลับเป็นคนละใบเป็นปกติ · ช่องรถกลับขึ้นเองเฉพาะใบที่บอกว่าไป-กลับ (round trip ในวงเล็บหลัง "Van × 1")
        หรือมีรถกลับอยู่แล้ว · ใบอื่นมีปุ่มเล็กให้เปิดเมื่อลูกค้าเขียนขอไว้ในหมายเหตุ (เช่น LOV-1802694 รับกลับ 20.00) */
+    /* §retTime (2026-12-18) · owner: "พอเลือกให้มีรถกลับ เวลากลับระบุไม่ได้" · once a return van is set, a time box beside it
+       (trip-ops return_pickup_time, migration 775) · the van job sheet prints it on the return row */
+    const _rt = String(o.returnPickupTime || '').trim();
+    const retTime = o.vanReturnId
+      ? `<input type="text" class="bto-tin bto-rtin${_rt?'':' need'}" value="${esc(_rt)}" placeholder="เวลากลับ" title="เวลารถรับขากลับ · ขึ้นในใบงานรถ (พิมพ์ 20:00 หรือ 20:00-20:15 · ลบให้ว่างเพื่อล้าง)" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter')this.blur()" onchange="bookingV2SetReturnTime('${bid}',this.value,'${date}')">`
+      : '';
     const _round = /round[\s-]*trip|ไป\s*-?\s*กลับ/i.test(String(b.notes||'').split('\n')[0]||'');
     const _retOpen = (window._btoRetOpen||{})[b.id];
     const backSel = (_round || o.vanReturnId || _retOpen)
-      ? `<div class="bto-vrow"><span class="bto-vlbl">กลับ</span>${pick(o.vanReturnId, back, 'bookingV2AssignVanReturn', 'ยังไม่จัดรถกลับ · เลือกรถ')}</div>`
+      ? `<div class="bto-vrow"><span class="bto-vlbl">กลับ</span>${pick(o.vanReturnId, back, 'bookingV2AssignVanReturn', 'ยังไม่จัดรถกลับ · เลือกรถ')}${retTime}</div>`
       : `<div class="bto-vrow"><span class="bto-vlbl"></span><button type="button" class="bto-retadd" onclick="event.stopPropagation();(window._btoRetOpen=window._btoRetOpen||{})['${bid}']=1;bookingV2RenderKeep()" title="เปิดช่องรถกลับ · ใช้เมื่อลูกค้าขอรถกลับไว้ในหมายเหตุ">+ ขากลับ</button></div>`;
     return `<div class="bto-vrow"><span class="bto-vlbl">ไป</span>${outSel}</div>${backSel}`;
   };
