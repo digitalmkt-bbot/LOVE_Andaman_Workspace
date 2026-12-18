@@ -6877,9 +6877,12 @@ function renderBoats(){
     return t&&t.type===boatLocType;
   });
 
-  const companyBoats=boats.filter(b=>b.ownership!=='charter'&&!b.retired);
+  /* §bsSvc (2026-12-18) · owner "ดิงกี้นี้ไปอยู่อีกประเภทนึง ไม่เอามารวมกัน": a service boat (§svcBoat, the Visit Panwa dinghy)
+     is out of the pier groups and every count on this page; it is listed in its own SERVICE group after the company piers */
+  const companyBoats=boats.filter(b=>b.ownership!=='charter'&&!b.retired&&!boatIsService(b));
+  const svcBoats=boats.filter(b=>b.ownership!=='charter'&&!b.retired&&boatIsService(b));
   const charterBoats=boats.filter(b=>b.ownership==='charter');
-  const allCompany=BOATS.filter(b=>b.ownership!=='charter'&&!b.retired);
+  const allCompany=BOATS.filter(b=>b.ownership!=='charter'&&!b.retired&&!boatIsService(b));
   const allCharter=BOATS.filter(b=>b.ownership==='charter');
 
   // Counts (always from BOATS, ignore filter for KPI)
@@ -6974,7 +6977,7 @@ function renderBoats(){
     #view-boats .bs-kpi>.vi{border-top-color:#7C6FE0}#view-boats .bs-kpi>.vi b{color:#4B3FB0}
     #view-boats .bs-band{display:flex;align-items:baseline;gap:8px;border-radius:8px;padding:6px 11px;margin:10px 10px 6px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;background:#000F4C;color:#fff}
     #view-boats .bs-band i{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:600;letter-spacing:0;opacity:.85;text-transform:none}
-    #view-boats .bs-band.b{background:#00BCDF;color:#000F4C}#view-boats .bs-band.p{background:#F08DBD;color:#000F4C}#view-boats .bs-band.o{background:#F2A541;color:#000F4C}#view-boats .bs-band.v{background:#E7E5FB;color:#4B3FB0}
+    #view-boats .bs-band.b{background:#00BCDF;color:#000F4C}#view-boats .bs-band.p{background:#F08DBD;color:#000F4C}#view-boats .bs-band.o{background:#F2A541;color:#000F4C}#view-boats .bs-band.v{background:#E7E5FB;color:#4B3FB0}#view-boats .bs-band.s{background:#E4E8EF;color:#3C4459}
     #view-boats #bs-list-panel [data-bid]{margin:0 10px 5px;border:1px solid #E3E8EF !important;border-radius:10px;min-height:52px !important}
     #view-boats #bs-list-panel [data-bid]:hover{border-color:#C9D2DF !important}
     #view-boats #bs-list-panel [data-bid].on{border-color:#000F4C !important;box-shadow:0 0 0 1px #000F4C,0 6px 16px -8px rgba(0,15,76,.45) !important;background:#F3F6FB !important}
@@ -7125,6 +7128,7 @@ function renderBoats(){
   if(vpList.length){listHtml+=sectionHd('Visit Panwa','#185FA5','#E6F1FB',vpList.length,'b')+vpList.map(b=>buildBoatRow(b,false)).join('');}
   if(rnList.length){listHtml+=sectionHd('Ranong','#BA7517','#FAEEDA',rnList.length,'o')+rnList.map(b=>buildBoatRow(b,false)).join('');}
   if(shopList.length){listHtml+=sectionHd('🔧 In Shop','#854F0B','#FAEEDA',shopList.length,'p')+shopList.map(b=>buildBoatRow(b,false)).join('');}
+  if(svcBoats.length){listHtml+=`<div class="bs-band s">Service · ไม่รับลูกค้า<i>${svcBoats.length} boat${svcBoats.length===1?'':'s'} · not counted</i></div>`+svcBoats.map(b=>buildBoatRow(b,false)).join('');}   /* §bsSvc */
 
   /* ══ §chByPier · เรือเช่าแยกย่อยตามท่าเหมือนเรือบริษัท ═══════════════════════════
      ของเดิมเรือเช่ากองรวมกันเป็นก้อนเดียว · ตอนนี้มี 7 ลำ กระจายอยู่หลายท่า
@@ -7164,7 +7168,7 @@ function renderBoats(){
     </div>`+chGroupedRows(charterBoats,buildBoatRow,dim);
   }
 
-  if(!companyBoats.length&&!charterBoats.length){
+  if(!companyBoats.length&&!charterBoats.length&&!svcBoats.length){
     listHtml=`<div style="font-size:12px;color:${dim.ink3};text-align:center;padding:30px 0">ไม่พบเรือตามตัวกรอง</div>`;
   }
 
