@@ -6978,6 +6978,19 @@ function renderBoats(){
     #view-boats #bs-list-panel [data-bid]{margin:0 10px 5px;border:1px solid #E3E8EF !important;border-radius:10px;min-height:52px !important}
     #view-boats #bs-list-panel [data-bid]:hover{border-color:#C9D2DF !important}
     #view-boats #bs-list-panel [data-bid].on{border-color:#000F4C !important;box-shadow:0 0 0 1px #000F4C,0 6px 16px -8px rgba(0,15,76,.45) !important;background:#F3F6FB !important}
+    /* §bsSharp (2026-12-18) · owner "เพิ่มความคมชัดของแต่ละการ์ด" · ขอบการ์ดเข้มขึ้น เงาชัดขึ้น ตัวหนังสือเทาเข้มขึ้น */
+    #view-boats #bs-list-panel,#view-boats #bs-detail-mount,#view-boats .bs-kpi{border-color:#C9D2DF !important;box-shadow:0 1px 2px rgba(0,15,76,.06),0 8px 20px -10px rgba(0,15,76,.28) !important}
+    #view-boats #bs-list-panel [data-bid]{border-color:#D3DAE5 !important;box-shadow:0 1px 2px rgba(0,15,76,.05)}
+    #view-boats #bs-list-panel [data-bid]:hover{border-color:#9AA7BC !important}
+    #view-boats .bs-kpi>button{border-right-color:#DDE3EB}
+    #view-boats .bs-kpi span{color:#3C4459}
+    #view-boats #bs-list-panel [data-bid] span[style*="color:#5B6478"]{color:#3C4459 !important}
+    #view-boats #bs-list-panel [data-bid] span[style*="color:#999"]{color:#5B6478 !important}
+    #view-boats #bs-detail-mount [style*="color:#5B6170"]{color:#3C4459 !important}
+    #view-boats #bs-detail-mount [style*="color:#0F1B3D"]{color:#000F4C !important}
+    #view-boats #bs-detail-mount [style*="color:#999"],#view-boats #bs-detail-mount [style*="color:#9A9A92"]{color:#5B6478 !important}
+    #view-boats #bs-detail-mount [style*="color:#666"]{color:#3C4459 !important}
+    #view-boats #bs-detail-mount [style*="#ECEBE6"]{border-color:#D3DAE5 !important}
     @media (max-width:1100px){ #view-boats .bs-brand{display:none} #view-boats #bs-top{grid-template-columns:1fr auto} #view-boats .bs-kpi{grid-template-columns:repeat(4,1fr)} }
     @media (max-width:820px){ #view-boats{padding:12px 10px 64px} #view-boats .bs-2col{grid-template-columns:1fr !important}
       #view-boats #bs-top{position:static;margin:-12px -10px 10px;padding:12px 10px 10px;grid-template-columns:1fr} #view-boats .bs-chips{justify-content:flex-start;padding-right:0} #view-boats .bs-kpi{grid-template-columns:repeat(2,1fr)} }
@@ -7140,10 +7153,10 @@ function renderBoats(){
   let charterHtml='';
   if(allCharter.length){
     charterHtml=`<div data-chhd="1" style="display:flex;align-items:center;gap:8px;padding:6px 8px 6px 11px;margin:14px 10px 6px;border-radius:8px;background:#E7E5FB">
-      <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:#4B3FB0">เรือเช่า · Charter</span>
-      <span style="font-size:10.5px;color:#4B3FB0;opacity:.85">${charterBoats.length} boat${charterBoats.length===1?'':'s'}</span>
-      ${_chOwnN?`<span title="เปิดขายแล้วแต่ยังไม่ได้จองกับเจ้าของเรือ" style="display:inline-flex;align-items:center;gap:3px;padding:1px 8px;border-radius:9px;font-size:10.5px;font-weight:700;background:#FBE8FA;color:#86198F;border:1px dashed #C026D3">${_chOwnN} ลำยังไม่จองเจ้าของ</span>`:''}
-      <button onclick="openCharterModal()" style="margin-left:auto;height:26px;background:#fff;color:#4B3FB0;border:1px solid #C9C2F2;border-radius:13px;padding:0 11px;font:700 11.5px inherit;font-family:inherit;cursor:pointer">+ เพิ่ม</button>
+      <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:#4B3FB0;white-space:nowrap">เรือเช่า · Charter</span>
+      <span style="font-size:11px;font-weight:700;color:#4B3FB0;white-space:nowrap">${charterBoats.length}</span>
+      ${_chOwnN?`<span title="${_chOwnN} ลำ เปิดขายแล้วแต่ยังไม่ได้จองกับเจ้าของเรือ" style="display:inline-flex;align-items:center;gap:3px;padding:1px 8px;border-radius:9px;font-size:10.5px;font-weight:700;background:#FBE8FA;color:#86198F;border:1px dashed #C026D3;white-space:nowrap">${_chOwnN} ยังไม่จอง</span>`:''}
+      <button onclick="openCharterModal()" style="margin-left:auto;flex:none;white-space:nowrap;height:26px;background:#fff;color:#4B3FB0;border:1px solid #C9C2F2;border-radius:13px;padding:0 11px;font:700 11.5px inherit;font-family:inherit;cursor:pointer">+ เพิ่ม</button>
     </div>`+chGroupedRows(charterBoats,buildBoatRow,dim);
   }
 
@@ -7581,10 +7594,12 @@ function renderBoatDetailPink(){
   const allLocTypesH=Object.values(LOCATION_TYPES).flat();
   const LOC_PILL_STYLE_H={pier:{bg:'#E1F5EE',color:'#0F6E56'},shop:{bg:'#FAEEDA',color:'#854F0B'},dock:{bg:'#FCEBEB',color:'#A32D2D'}};
 
-  const eventsHtml=events.length?events.map((ev,idx)=>{
+  /* §bsHistFold (2026-12-18) · owner "ดูการซ่อนประวัติ" · โชว์ล่าสุด 5 แถว · ปุ่มดูทั้งหมด/ย่อ (เปิดค้างไว้จนรีโหลดหน้า) */
+  const _hAll=!!window._bsHistAll, _hN=events.length, _hShow=_hAll?events:events.slice(0,5);
+  const eventsHtml=events.length?_hShow.map((ev,idx)=>{
     const evSt=ev.cxl?{bg:CH_CXL_COL.chip,color:CH_CXL_COL.tx,label:'ยกเลิกเช่า'}:(STATUS_STYLE[ev.status]||STATUS_STYLE.available);   /* §chCxl */
     if(ev.cxl){ ev.outcome='ยกเลิก'; ev.title=chCxlWhy({note:ev.title})||'ยกเลิกเรือเช่า'; }
-    const isLast=idx===events.length-1;
+    const isLast=idx===_hShow.length-1;
     const outcomeColor=ev.cxl?CH_CXL_COL.tx:(ev.status==='available'?'#0F6E56':(ev.status==='fixing'?'#854F0B':'#A32D2D'));
     const dur=fmtDuration(ev.date,ev.endDate);
     const clickHandler=ev.logId?`onclick="editStatus('${b.id}','${ev.logId}')"`:'';
@@ -7742,6 +7757,7 @@ function renderBoatDetailPink(){
       <span style="font-size:11.5px;color:#5B6170">คลิกแถวเพื่อแก้ไข</span>
     </div>
     <div style="border:1px solid #ECEBE6;border-radius:10px;overflow:hidden">${eventsHtml}</div>
+    ${_hN>5?`<button onclick="window._bsHistAll=!window._bsHistAll;renderBoatDetailPink()" style="display:block;margin:8px auto 0;height:30px;padding:0 16px;border-radius:15px;border:1px solid #C9D2DF;background:#fff;color:#000F4C;font:700 12px inherit;font-family:inherit;cursor:pointer">${_hAll?'ย่อ · โชว์ล่าสุด 5 แถว':'ดูทั้งหมด '+_hN+' แถว'}</button>`:''}
   </div>`;
 }
 
