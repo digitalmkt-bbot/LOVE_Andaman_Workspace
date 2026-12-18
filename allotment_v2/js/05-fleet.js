@@ -9817,6 +9817,18 @@ function _flRenderDRInner(){
 #fl-dr-body table.fs tbody td.fs-ro{color:#0E7C9A}
 /* §flLogTop · owner "ขอตรึงหัวนี้ไว้" · แถบวันที่ / ชื่อหน้า / ชิป ค้างอยู่บนสุดตอนเลื่อนหน้า (พื้นทึบเต็มความกว้างของหน้า) */
 .drh-top{position:sticky;top:var(--topbar,0px);z-index:60;background:#F6F8FB;margin:-18px -20px 12px;padding:14px 20px 12px;box-shadow:0 1px 0 #E3E8EF}
+/* §flLogTopSize · owner "ตรงนี้ปรับไซส์ให้ตรงกับของ Fleet Dashboard" · ขนาดเท่า .dk .top ของ Fleet Dashboard */
+.drh-db{gap:9px}
+.drh-arw{width:27px;height:27px;font-size:14px}
+.drh-dn{font-size:32px;min-width:43px}
+.drh-dw b{font-size:15px}.drh-dw i{font-size:9px;letter-spacing:.13em;color:#5B6478;margin-top:1px}
+.drh-today{padding:5px 13px;font-size:11px}
+.drh-wm{font-size:20px;letter-spacing:.46em;padding-left:.46em;line-height:1.2}
+.drh-wm i{font-size:9px;letter-spacing:.34em;color:#5B6478;margin-bottom:2px}
+.drh-wm:after{height:2px;width:46%;margin-top:5px}
+.drh-chips{gap:8px}
+.drh-chip{height:26px;padding:0 12px;border-radius:13px;font-size:11.5px}
+.drh-top{min-height:0;padding-top:0}
 /* §flLogCols · การ์ดท่าซ่อนคอลัมน์ด้วย class (colspan คิดตอนวาดแล้ว) */
 .drh-card.fsh-pax .fs-ro,.drh-card.fsh-pax th.fsg1{display:none}
 .drh-card.fsh-fuel .fs-f{display:none}
