@@ -172,7 +172,7 @@
       ? '<div style="margin-top:3px"><span style="display:inline-block;background:#EDE7FB;color:#5B289A;font-weight:700;font-size:11px;border-radius:7px;padding:2px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">&#9986; แยกส่ง' + (splitWho ? (' · ' + e(splitWho)) : '') + '</span></div>'
       : '';
     var dropCell = r.transfer_only ? '<b>Destination / จุดส่ง:</b> ' + e(dropoff || '—') : ovnDrop ? ovnDrop : (dropoff
-      ? (isRet ? ('<b>' + e(dropoff) + '</b>' + retTag + dTag) : ((dropoff ? '<b style="color:#9A5B00">&#8617; กลับ:</b> ' : '') + e(dropoff) + dTag))
+      ? (isRet ? ('<b>' + e(dropoff) + '</b>' + retTag + dTag) : ((dropoff ? (r.web_transfer ? '<b style="color:#0F6E56">&#8594; ส่ง:</b> ' : '<b style="color:#9A5B00">&#8617; กลับ:</b> ') : '') + e(dropoff) + dTag))
       : (isRet ? '<span style="color:#888">—</span>' : '<span style="color:#5a6b80">&#8594; ท่าเรือ</span>'));
     var ckTag = isRet ? checkinTag(r, date) : '';
     var hlKey = vjHlKey(date, ctx.vanId, ctx.routeId, isRet, cid);
@@ -250,8 +250,10 @@
     if(!sec || !sec.rows || !sec.rows.length) return '';
     var isRet = ctx.isRet, T = sec.totals || {};
     var transferOnly = sec.rows.some(function(r){ return r.transfer_only; }) && sec.rows.every(function(r){ return r.kind === 'stop' || r.transfer_only; });
+    /* §webTrDir · a web transfer on a land programme has no pier: out = hotel → destination, back = destination → hotel */
+    var webOnly = !transferOnly && sec.rows.some(function(r){ return r.web_transfer; }) && sec.rows.every(function(r){ return r.kind === 'stop' || r.web_transfer; });
     var tr = sec.rows.map(function(r){ return r.kind === 'stop' ? stopRowHtml(r) : bookingRowHtml(r, ctx); }).join('');
-    var secHd = '<div style="display:flex;align-items:center;gap:9px;margin:0 0 7px"><span style="background:' + (isRet ? 'var(--vjt-secret,#B07A1F)' : 'var(--vjt-secout,#0F6E56)') + ';color:#fff;font-size:12.5px;font-weight:700;border-radius:7px;padding:4px 13px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' + (transferOnly ? 'TRANSFER ONLY' : isRet ? '② ขากลับ · RETURN' : '① ขาไป · OUTBOUND') + '</span><span style="font-size:11.5px;color:#6b7280">' + (transferOnly ? 'จุดรับ → จุดส่ง / Pickup → destination' : isRet ? 'รับจากท่าเรือ → ส่งจุดหมาย' : 'รับจากโรงแรม → ส่งท่าเรือ') + '</span></div>';
+    var secHd = '<div style="display:flex;align-items:center;gap:9px;margin:0 0 7px"><span style="background:' + (isRet ? 'var(--vjt-secret,#B07A1F)' : 'var(--vjt-secout,#0F6E56)') + ';color:#fff;font-size:12.5px;font-weight:700;border-radius:7px;padding:4px 13px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' + (transferOnly ? 'TRANSFER ONLY' : isRet ? '② ขากลับ · RETURN' : '① ขาไป · OUTBOUND') + '</span><span style="font-size:11.5px;color:#6b7280">' + (transferOnly ? 'จุดรับ → จุดส่ง / Pickup → destination' : webOnly ? (isRet ? 'รับจากจุดหมาย → ส่งกลับโรงแรม' : 'รับจากโรงแรม → ส่งจุดหมาย') : isRet ? 'รับจากท่าเรือ → ส่งจุดหมาย' : 'รับจากโรงแรม → ส่งท่าเรือ') + '</span></div>';
     var table = '<table style="table-layout:fixed;width:100%">' + COLG + '<thead>'
       + '<tr><th rowspan="2">#</th><th rowspan="2">Voucher<small>VC</small></th><th rowspan="2">Lead name<small>ชื่อลูกค้า</small></th>'
       + '<th colspan="4" style="text-align:center">Pax<small>จำนวน (คน)</small></th>'
