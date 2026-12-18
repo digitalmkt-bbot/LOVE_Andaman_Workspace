@@ -333,13 +333,25 @@
     }); });
     var ms = Object.keys(mk).sort(); Y.first = ms[0] || '';
     if(Y.first){ for(var m = Y.first; m <= ds.slice(0, 7); m = nextM(m)) Y.months.push(m); }
+    /* §pfSvc (2026-12-18) · owner "มันเป็นค่าใช้จ่าย": a service boat (the Visit Panwa dinghy) earns nothing, so its fuel (fleet fuel
+       report, by month) and repairs are a cost of the pier it works at: no capsule of its own, taken off that pier's left, the
+       fleet's left and All boats. It is not counted as a boat in profit. */
+    var sids = X.svc.map(function(b){ return b.id; });
+    Y.svc = X.svc.map(function(b){ return { id: b.id, name: b.name, home: b.pier, svc: true }; });
+    sids.forEach(function(id){ Y.by[id] = {}; ids.push(id); });
+    if(sids.length) Y.months.forEach(function(m){
+      var fr = read('/v1/fleet/reports/fuel', { month: m });
+      ((fr && fr.boats) || []).forEach(function(r){ if(sids.indexOf(r.boat_id) < 0 || !n(r.cost)) return;
+        var c = Y.by[r.boat_id][m] || (Y.by[r.boat_id][m] = zero()); c.tc += n(r.cost); c.fuel = (c.fuel || 0) + n(r.cost); });
+    });
     ((Q && Q.rows) || []).forEach(function(r){
       var dt = String(r.date || '').slice(0, 10), m = dt.slice(0, 7); if(!Y.by[r.boat_id] || !Y.first || m < Y.first || dt > ds) return;
       var c = Y.by[r.boat_id][m] || (Y.by[r.boat_id][m] = zero()); c.rep += n(r.cost); c.jobs++;
     });
     Y.of2 = function(id, m){ var o = zero(), b = Y.by[id] || {}; (m ? [m] : Y.months).forEach(function(k){ if(b[k]) add(o, b[k]); }); return o; };
     Y.fleet = function(m){ var o = zero(); ids.forEach(function(id){ add(o, Y.of2(id, m)); }); return o; };
-    Y.fleetC = function(m){ var o = zero(); cids.forEach(function(id){ add(o, Y.of2(id, m)); }); return o; };
+    Y.fleetC = function(m){ var o = zero(); cids.concat(sids).forEach(function(id){ add(o, Y.of2(id, m)); }); return o; };
+    Y.fuel = function(id, m){ var t = 0, b = Y.by[id] || {}; (m ? [m] : Y.months).forEach(function(k){ if(b[k]) t += b[k].fuel || 0; }); return t; };
     Y.nc = cids.length; Y.nr = rentals.length;
     Y.boats = X.boats.concat(rentals.map(function(b){ return { id: b.id, name: boatName(b.id, b.name), home: 'rent', rent: true }; }));
     return Y;
@@ -419,10 +431,13 @@
     var piers = ['tublamu', 'panwa', 'ranong', 'rent'].filter(function(p){ return boats.some(function(b){ return b.at === p; }); });
     var mx = 1; boats.forEach(function(b){ var r = Y.of2(b.id, M); mx = Math.max(mx, left(r) >= 0 ? r.rev : r.tc + r.rep); });
     h += '<div class="card pfe">' + ct('Each boat · ' + (M ? mName(M) : 'whole year') + (moved ? ' <span class="pfmv">' + moved + (moved > 1 ? ' boats' : ' boat') + ' at another pier this month</span>' : ''), '<span class="pfl"><i style="background:' + CYC + '"></i>Trip cost (no depreciation)' + (Y.nr ? '<i style="background:' + RENTC + '"></i>Rented boat · trip cost with rent' : '') + '<i style="background:' + HATP + '"></i>Repairs<i style="background:' + GRNS + '"></i>Left<i style="background:' + HATR + '"></i>Loss</span>')
-      + '<div class="pfp">' + piers.map(function(p){
+      + '<div class="pfp' + ((Y.svc || []).length ? ' hasv' : '') + '">' + piers.map(function(p){
         var l = boats.filter(function(b){ return b.at === p; }).sort(function(a, z){ return a.name.localeCompare(z.name); }), lp = 0, np = 0;
         l.forEach(function(b){ var v = left(Y.of2(b.id, M)); lp += v; if(v > 0) np++; });
-        return '<div class="pfg" style="flex:' + Math.max(l.length, p === 'rent' ? 3.8 : 3) + '"><div class="fh"><span class="ptag" style="background:' + PTAG[p][0] + ';color:' + PTAG[p][1] + '">' + PIER[p] + '</span><span>' + (p === 'rent' ? '' : l.length + ' boats · ' + np + ' in profit · ') + 'left <b class="' + cl(lp) + '">' + sg(lp) + '</b></span></div>'
+        var sv = (Y.svc || []).filter(function(b){ return b.home === p; }), svH = '';
+        sv.forEach(function(b){ var r = Y.of2(b.id, M), f = Y.fuel(b.id, M), v = left(r); lp += v;
+          svH += '<span class="pfsv" title="' + esc(b.name + ' · service boat, carries no customers\nFuel ' + K(f) + '\nRepairs ' + K(r.rep) + (r.jobs ? ' (' + r.jobs + ' jobs)' : '')) + '">⚓ ' + esc(b.name) + ' <em class="' + cl(v) + '">' + sg(v) + '</em></span>'; });
+        return '<div class="pfg" style="flex:' + Math.max(l.length, p === 'rent' ? 3.8 : 3) + '"><div class="fh"><span class="ptag" style="background:' + PTAG[p][0] + ';color:' + PTAG[p][1] + '">' + PIER[p] + '</span><span>' + (p === 'rent' ? '' : l.length + ' boats · ' + np + ' in profit · ') + 'left <b class="' + cl(lp) + '">' + sg(lp) + '</b></span>' + svH + '</div>'
           + '<div class="pfC">' + l.map(function(b){ var r = Y.of2(b.id, M); return capP(r, mx, '--pc', b.name, 'rev ' + kk(r.rev), typeof window.bhOpen === 'function' ? 'bhOpen(\'' + b.id + '\')' : '', '', b.rent ? RENTC : ''); }).join('') + '</div></div>';
       }).join('') + '</div></div>';
     /* whole fleet by month + depreciation vs repairs */
@@ -444,13 +459,19 @@
           return '<td class="' + (m === M ? 'sel ' : '') + (on ? cl(v) : 'zer') + '">' + (on ? sg(v) : '–') + '</td>'; }).join('')
           + '<td class="yr ' + cl(yv) + '">' + sg(yv) + '</td></tr>';
       });
+      (Y.svc || []).filter(function(b){ return b.home === p; }).forEach(function(b){
+        var yv = val(Y.of2(b.id));
+        rows += '<tr class="pfsr"><td>' + ag('#8F86C9', '⚓ ' + b.name, 'เรือบริการ · fuel + repairs') + '</td>' + Y.months.map(function(m){ var r = Y.of2(b.id, m), v = val(r), on = r.tc || r.rep;
+          return '<td class="' + (m === M ? 'sel ' : '') + (on ? cl(v) : 'zer') + '">' + (on ? sg(v) : '–') + '</td>'; }).join('')
+          + '<td class="yr ' + cl(yv) + '">' + sg(yv) + '</td></tr>';
+      });
     });
     var Fy = dm ? Y.fleetC('') : Y.fleet(''), ft = dm ? Y.fleetC : Y.fleet;
     h += '<div class="card pfy">' + ct('Each boat · each month <span class="pfsw"><button type="button" class="' + (dm ? '' : 'on') + '" onclick="flPfView(\'left\')">Left</button><button type="button" class="' + (dm ? 'on' : '') + '" onclick="flPfView(\'dep\')">Depreciation − repairs</button></span>',
         dm ? 'depreciation set aside in Trip P&amp;L − actual repairs' : 'left = revenue − trip cost (no depreciation) − repairs')
       + '<div class="pfx"><table class="t pfz">' + th([['Boat']].concat(Y.months.map(function(m){ return [mName(m), 'right']; })).concat([['Year', 'right']])) + '<tbody>' + rows + '</tbody>'
       + '<tfoot><tr><td><b>' + (dm && Y.nr ? 'Company boats' : 'All boats') + '</b></td>' + Y.months.map(function(m){ var v = val(ft(m)); return '<td class="' + (m === M ? 'sel ' : '') + cl(v) + '">' + sg(v) + '</td>'; }).join('') + '<td class="yr ' + cl(val(Fy)) + '">' + sg(val(Fy)) + '</td></tr></tfoot></table></div>'
-      + '<div class="pfn">' + (error ? error + ' · Showing saved figures. ' : '') + 'Trip figures are Trip P&amp;L\'s: a cost line uses the actual once staff key it, else the estimate. Repairs = maintenance jobs and memos (done and in progress) by their date; repairs before ' + mName(Y.first) + ' are left out because Trip P&amp;L starts then.' + (Y.nr ? ' Rented monthly: trip cost carries the whole rent the contract makes us pay each month (per calendar day), not the per-trip share, so days it did not sail still cost.' : '') + ' Click a boat to open its history.</div></div>';
+      + '<div class="pfn">' + (error ? error + ' · Showing saved figures. ' : '') + 'Trip figures are Trip P&amp;L\'s: a cost line uses the actual once staff key it, else the estimate. Repairs = maintenance jobs and memos (done and in progress) by their date; repairs before ' + mName(Y.first) + ' are left out because Trip P&amp;L starts then.' + ((Y.svc || []).length ? ' ⚓ Service boats carry no customers: their fuel and repairs are taken off the pier\'s left and All boats (no capsule, not counted as a boat in profit).' : '') + (Y.nr ? ' Rented monthly: trip cost carries the whole rent the contract makes us pay each month (per calendar day), not the per-trip share, so days it did not sail still cost.' : '') + ' Click a boat to open its history.</div></div>';
     return h;
   }
   /* the left-list row: figures only once this topic has been read (the list never starts the heavy read by itself) */
@@ -709,6 +730,7 @@
       + '.dk.fdk .card{margin-bottom:12px;border-color:#D5DCE7}.dk.fdk .g3{gap:12px}.dk.fdk .g3.r2{margin-top:12px}.dk.fdk .t th{padding:7px 12px;color:#4A5268}.dk.fdk .t td{padding:5px 12px;font-size:12.5px;color:#1F2A44}'
       + '.dk.fdk .ct{padding:9px 16px}.dk.fdk .ct span{color:#5B6478;text-align:right}.dk.fdk .ag i{height:18px}.dk.fdk .ag small{display:block;font-size:10.5px;color:#5B6478}'
       + '.dk.fdk .nm{padding:9px 15px}.dk.fdk .nm span{color:#5B6478}.dk.fdk .nm.hero{padding:9px 22px}.dk.fdk .nm.hero b{font-size:36px}.dk.fdk .nm.hero span{color:' + NAVY + '}.dk.fdk .nm b small{font-size:14px;color:#5B6478;font-weight:700}'
+      + '.dk.fdk .pfsv{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border:1px dashed #B9AEEA;border-radius:11px;background:#F7F5FE;font-size:11px;font-weight:700;color:#4A3C9E;white-space:nowrap;cursor:help}.dk.fdk .pfsv em{font-style:normal;font-weight:800}.dk.fdk tr.pfsr td{background:#FAF9FE}.dk.fdk .pfp.hasv .pfg .fh{flex-wrap:wrap;white-space:normal;row-gap:5px;min-height:52px;align-content:flex-start}'
       + '.dk.fdk .fdsvc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 22px 4px;padding:8px 12px;border:1px dashed #CFC8F0;border-radius:10px;background:#F7F5FE;font-size:12px;color:#3B4560}.dk.fdk .fdsvc-t{font-weight:800;color:#4A3C9E}.dk.fdk .fdsvc-b em{font-style:normal;font-weight:700}.dk.fdk .fdsvc-n{margin-left:auto;color:#8A8F9C;font-size:11px}'
       + '.dk.fdk .fin{padding:6px 22px 0}.dk.fdk .fh{color:#3B4560}.dk.fdk .xA{padding:7px 6px 8px}.dk.fdk .xA small{display:block;font-weight:600;font-size:10.5px;color:#5B6478}.dk.fdk .xA small.p{color:' + PINKD + '}.dk.fdk .xA small.r{color:#A8362B}'
       + '.dk.fdk .cC em{color:#5B6478}.dk.fdk .cC u.idle{background:repeating-linear-gradient(135deg,#F3C4B8 0 5px,#fff 5px 8px)}'
