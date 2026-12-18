@@ -75817,7 +75817,10 @@ function bkVcDoc(bk, mode){
       +'<div style="font-size:12.5px;color:'+SUB+';line-height:1.5">Cash on tour. Everything else is arranged through '+esc(agName)+'.</div></div>';
   }
 
-  return '<div class="bkvc2-doc" style="width:900px;box-sizing:border-box;background:#fff;color:'+NAVY+';font-family:\'DM Sans\',\'IBM Plex Sans Thai\',sans-serif;border-radius:14px;overflow:hidden;text-align:left;line-height:1.35">'
+  /* §vcCxlMark (2026-12-18) · owner: a cancelled booking's sheet carries CANCELLED across it, on screen and on every copy / print */
+  var cxlMark=/cancel/.test(st)?('<div style="position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;z-index:5">'
+    +'<div style="transform:rotate(-22deg);border:9px solid rgba(200,16,46,.5);color:rgba(200,16,46,.5);border-radius:22px;padding:4px 44px;font-size:112px;font-weight:800;letter-spacing:.12em;line-height:1.15;font-family:\'DM Sans\',sans-serif;white-space:nowrap">CANCELLED</div></div>'):'';
+  return '<div class="bkvc2-doc" style="position:relative;width:900px;box-sizing:border-box;background:#fff;color:'+NAVY+';font-family:\'DM Sans\',\'IBM Plex Sans Thai\',sans-serif;border-radius:14px;overflow:hidden;text-align:left;line-height:1.35">'
     +'<div style="display:flex;align-items:center;gap:14px;padding:16px 28px;background:'+NAVY+';color:#fff;border-bottom:5px solid '+CY+'">'
       +'<div><div style="font-size:21px;font-weight:800;letter-spacing:.1em;line-height:1.1">LOVE ANDAMAN</div><div style="font-size:12px;font-style:italic;color:#B9C6E8">Your experience, Our Passion</div></div>'
       +'<div style="margin-left:auto;text-align:right"><div style="font-size:13px;font-weight:700;letter-spacing:.14em">BOOKING CONFIRMATION</div>'
@@ -75838,6 +75841,7 @@ function bkVcDoc(bk, mode){
     +'<div style="display:grid;grid-template-columns:'+(side?'minmax(0,1fr) 290px':'minmax(0,1fr)')+';gap:20px;padding:16px 28px 20px;align-items:start"><div>'+guestsHtml+reqHtml+'</div>'+side+'</div>'
     +'<div style="padding:10px 28px 12px;background:#F4F6FA;border-top:1px solid '+LINE+';font-size:11.5px;color:'+SUB+';display:flex;gap:16px"><span>LOVE ISLAND CO.,LTD. · T.TALAD NUEA, A.MUENG, PHUKET 83000 · MOBILE +66 (0)887654678</span>'
       +'<span style="margin-left:auto;white-space:nowrap">'+(vref?'Please quote the voucher no. on the day of travel':'')+'</span></div>'
+    +cxlMark
   +'</div>';
 }
 function bkVcLoad(id, src, ready){

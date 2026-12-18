@@ -132,6 +132,20 @@ s = await ev(() => (document.querySelector('[data-acct-refunds]') || {}).innerTe
 ok('moves to โอนแล้ว', s.includes('โอนแล้ว') && s.includes(rf.number), s.slice(0, 300));
 await shot('5-done.png', '[data-acct-refunds]');
 
+console.log('\n[3b] cancelled booking detail: CANCELLED across the sheet + refund request button');
+await ev((id) => { const el = document.querySelector('.nav-item[data-view="booking"]') || { dataset: { view: 'booking' } }; nav(el); bookingV2OpenDetail(id); }, bkId);
+await settle(1500);
+s = await ev(() => { const d = document.querySelector('#view-booking .bkvc2-doc'); const b = [...document.querySelectorAll('#view-booking button')].find((x) => /ใบขอคืนเงิน/.test(x.textContent));
+  return { mark: !!d && /CANCELLED/.test(d.lastElementChild ? d.lastElementChild.textContent : ''), btn: b ? b.textContent : '' }; });
+ok('sheet carries CANCELLED', s.mark, s);
+ok('refund request button with number', s.btn.includes(rf.number), s);
+await shot('6-detail.png');
+const pop2 = ctx.waitForEvent('page', { timeout: 10000 }).catch(() => null);
+await ev(() => [...document.querySelectorAll('#view-booking button')].find((x) => /ใบขอคืนเงิน/.test(x.textContent)).click());
+const p2 = await pop2; ok('button opens the refund request', !!p2 && (await p2.evaluate(() => document.body.innerText)).includes(rf.number));
+if (p2) await p2.close();
+await ev(() => { _bkV2.detailId = null; if (typeof bookingV2Render === 'function') bookingV2Render(); }); await settle(500);
+
 console.log('\n[4] unpaid booking: dialog shows no refund box, cancel sends no refund');
 const c2 = await (await fetch(OPS + '/v1/bookings', { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
   body: JSON.stringify({ external_id: 'zz-cxrefund2', intent: 'confirm', guides: { english: true }, leadNationality: 'TH', agentId: 'a01', leadPax: 'ZZ UNPAID', pickupSelf: true, trips: [{ routeId: 'r5', date: D2, pax: { ad_fr: 1 }, zone: 'NoTransfer' }] }) })).json();

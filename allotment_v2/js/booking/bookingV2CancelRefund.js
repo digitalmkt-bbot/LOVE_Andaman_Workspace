@@ -298,3 +298,23 @@ function acctRefundEditSave(){
   if(!p){ alert('Not available offline'); return; }
   p.then(function(){ _acctRfEdit=null; acctModalClose(); if(typeof renderAccounting==='function') renderAccounting(); },function(){ if(go){ go.disabled=false; go.textContent='บันทึก'; } });
 }
+
+/* ── 4 · booking detail · the refund requests of this booking (§cxRefundLink, 2026-12-18) ──────────────
+   owner: "กดดูเอกสารขอเงินคืนได้" from the cancelled booking. One button per refund / credit row (the fee row is not a request). */
+var _bkRfLoadAsked=false;
+function bookingV2RefundDocsHTML(bk){
+  var M=window.laOps&&window.laOps.money; if(!M || !bk || !(window.laOps.enabled&&window.laOps.enabled())) return '';
+  if(!M.loaded()){
+    if(!_bkRfLoadAsked){ _bkRfLoadAsked=true; M.load().then(function(){ if(typeof bookingV2Render==='function') bookingV2Render(); }, function(){}); }
+    return '';
+  }
+  var rows=M.refunds().filter(function(r){ return r.reason!=='cancel_fee' && (r.bookingId===bk.id || (bk.opsId && r.serverBookingId===bk.opsId)); })
+    .sort(function(a,b){ return (a.createdAt||'').localeCompare(b.createdAt||''); });
+  if(!rows.length) return '';
+  return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px">'+rows.map(function(r){
+    var st=r.kind==='credit'?['#EDE7FB','#5B289A','เก็บเป็นเครดิต']:r.payout?['#E1F5EE','#0F6E56','\u2713 โอนแล้ว']:['#FBF0DD','#7A4A00','รอโอนคืน'];
+    return '<button type="button" onclick="acctRefundDocOpen(\''+_rfE(r.id)+'\')" title="เปิดใบขอคืนเงิน" style="display:inline-flex;align-items:center;gap:8px;font-family:inherit;font-size:11.5px;font-weight:600;color:#0B1E5B;background:#fff;border:1px solid #E89A92;border-radius:8px;padding:6px 10px;cursor:pointer">'
+      +'&#128424; ใบขอคืนเงิน <span style="font-family:\'DM Mono\',monospace">'+_rfE(r.number||'')+'</span> · '+_rfM(r.amount)
+      +'<span style="font-size:10px;font-weight:700;border-radius:6px;padding:2px 7px;background:'+st[0]+';color:'+st[1]+'">'+st[2]+'</span></button>';
+  }).join('')+'</div>';
+}

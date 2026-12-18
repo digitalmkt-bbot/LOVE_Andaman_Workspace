@@ -120,6 +120,7 @@ function bookingV2RenderBookingDetail(){
                 <div style="font-size:12.5px;font-weight:800;color:#A32D2D">Cancelled · ${bk.cancellation.chargeType==='full'?('Full charge ฿'+Math.round(bk.cancellation.chargeAmount||0).toLocaleString()):bk.cancellation.chargeType==='partial'?('Charge ฿'+Math.round(bk.cancellation.chargeAmount||0).toLocaleString()):'No charge'}</div>
                 <div style="font-size:11.5px;color:#8a3a30;line-height:1.5;margin-top:1px">${escapeHTML(bk.cancellation.reason||'(no reason)')}</div>
                 <div style="font-size:10px;color:#9a6a62;margin-top:3px">${bookingV2FmtDateTime(bk.cancellation.at)}${bk.cancellation.by?' · by '+escapeHTML(bk.cancellation.by):''}${(bk.cancellation.chargeAmount>0)?' · billed as a cancellation-fee invoice':''}</div>
+                ${(typeof bookingV2RefundDocsHTML==='function')?bookingV2RefundDocsHTML(bk):''}
               </div>
             </div>
           </div>`:''}
