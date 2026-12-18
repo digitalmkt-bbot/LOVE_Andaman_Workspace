@@ -1266,7 +1266,12 @@ function nav(el){
     else if(view==='b2b-dash') renderB2BDash();
     else if(view==='contract-tmpl') renderContractTemplates();
     else if(view==='b2c') renderB2C();
-    else if(view==='booking'){ var _ctWas = _bkV2CityTourOnly; _bkV2CityTourOnly = (el.dataset.citytour==='1') && !(typeof window.laLimited==='function' && window.laLimited('lim-bkct'));
+    else if(view==='booking'){
+      /* §bkNavList (2026-12-18) · owner: "กดแถบสองอัน ขึ้นหน้าเดียวกัน" · with a booking's detail open, a click on Booking or on
+         Transfer & City Tour in the menu kept showing that same detail. A click on the menu itself now goes to that page's list;
+         programmatic opens (laOpenBooking with a detail) are not a click on the menu item, so they keep working. */
+      try{ var _ev=window.event; if(_ev && _ev.type==='click' && _ev.currentTarget===el && typeof _bkV2!=='undefined' && _bkV2.detailId) _bkV2.detailId=null; }catch(_){}
+      var _ctWas = _bkV2CityTourOnly; _bkV2CityTourOnly = (el.dataset.citytour==='1') && !(typeof window.laLimited==='function' && window.laLimited('lim-bkct'));
       /* §bkPageFilter (2026-12-09) · owner: a programme picked on Booking stayed on Booking – Transfer / City Tour ("No trips match this filter", title Similan Islands).
          Switching between the two pages drops the programme family and pier picks; a route filter stays only when it belongs to the page opened (laOpenBooking's route). */
       if(_ctWas !== _bkV2CityTourOnly){ try{ _bkV2T2Family = ''; _bkV2T2Pier = 'all'; if(_bkV2.filterRoute && !(!!(typeof laIsLandRoute==='function' && laIsLandRoute(_bkV2.filterRoute)) === !!_bkV2CityTourOnly)) _bkV2.filterRoute = null; }catch(_){} }

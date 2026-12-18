@@ -144,6 +144,13 @@ const pop2 = ctx.waitForEvent('page', { timeout: 10000 }).catch(() => null);
 await ev(() => [...document.querySelectorAll('#view-booking button')].find((x) => /ใบขอคืนเงิน/.test(x.textContent)).click());
 const p2 = await pop2; ok('button opens the refund request', !!p2 && (await p2.evaluate(() => document.body.innerText)).includes(rf.number));
 if (p2) await p2.close();
+await page.locator('.nav-item[data-view="booking"][data-citytour="1"]').click(); await settle(900);
+s = await ev(() => ({ detail: _bkV2.detailId, ct: _bkV2CityTourOnly, doc: !!document.querySelector('#view-booking .bkvc2-doc') }));
+ok('menu click on Transfer & City Tour leaves the detail for its list', !s.detail && s.ct && !s.doc, s);
+await ev((id) => bookingV2OpenDetail(id), bkId); await settle(900);
+await page.locator('.nav-item[data-view="booking"]:not([data-citytour])').click(); await settle(900);
+s = await ev(() => ({ detail: _bkV2.detailId, ct: _bkV2CityTourOnly }));
+ok('menu click on Booking leaves the detail for its list', !s.detail && !s.ct, s);
 await ev(() => { _bkV2.detailId = null; if (typeof bookingV2Render === 'function') bookingV2Render(); }); await settle(500);
 
 console.log('\n[4] unpaid booking: dialog shows no refund box, cancel sends no refund');
