@@ -177,7 +177,7 @@
           + (l.length - rd ? ' · ' + (l.length - rd) + ' down' : '') + ' · ' + int(px) + ' pax</span></div>' + capsules(l, mx) + '</div>';
       }).join('') + '</div>';
     }
-    if(X.svc.length) h += '<div class="fdsvc"><span class="fdsvc-t">⚓ Service boats · เรือบริการ ไม่รับลูกค้า</span>'
+    if(X.svc.length) h += '<div class="fdsvc"><span class="fdsvc-t">Service boats · เรือบริการ ไม่รับลูกค้า</span>'
       + X.svc.map(function(b){ return '<span class="fdsvc-b"><b>' + esc(b.name) + '</b> · ' + esc(PIER[b.pier] || b.pier) + ' · '
         + (b.flag ? '<em style="color:' + b.c + '">' + esc(b.flag) + '</em>' : 'ready') + (b.jobs ? ' · ' + b.jobs + (b.jobs > 1 ? ' jobs' : ' job') : '') + '</span>'; }).join('')
       + '<span class="fdsvc-n">not counted in boats, seats or profit by boat</span></div>';   /* §fdSvc */
@@ -436,7 +436,7 @@
         l.forEach(function(b){ var v = left(Y.of2(b.id, M)); lp += v; if(v > 0) np++; });
         var sv = (Y.svc || []).filter(function(b){ return b.home === p; }), svH = '';
         sv.forEach(function(b){ var r = Y.of2(b.id, M), f = Y.fuel(b.id, M), v = left(r); lp += v;
-          svH += '<span class="pfsv" title="' + esc(b.name + ' · service boat, carries no customers\nFuel ' + K(f) + '\nRepairs ' + K(r.rep) + (r.jobs ? ' (' + r.jobs + ' jobs)' : '')) + '">⚓ ' + esc(b.name) + ' <em class="' + cl(v) + '">' + sg(v) + '</em></span>'; });
+          svH += '<span class="pfsv" title="' + esc(b.name + ' · service boat, carries no customers\nFuel ' + K(f) + '\nRepairs ' + K(r.rep) + (r.jobs ? ' (' + r.jobs + ' jobs)' : '')) + '"><i>SERVICE</i>' + esc(b.name) + ' <em class="' + cl(v) + '">' + sg(v) + '</em></span>'; });
         return '<div class="pfg" style="flex:' + Math.max(l.length, p === 'rent' ? 3.8 : 3) + '"><div class="fh"><span class="ptag" style="background:' + PTAG[p][0] + ';color:' + PTAG[p][1] + '">' + PIER[p] + '</span><span>' + (p === 'rent' ? '' : l.length + ' boats · ' + np + ' in profit · ') + 'left <b class="' + cl(lp) + '">' + sg(lp) + '</b></span>' + svH + '</div>'
           + '<div class="pfC">' + l.map(function(b){ var r = Y.of2(b.id, M); return capP(r, mx, '--pc', b.name, 'rev ' + kk(r.rev), typeof window.bhOpen === 'function' ? 'bhOpen(\'' + b.id + '\')' : '', '', b.rent ? RENTC : ''); }).join('') + '</div></div>';
       }).join('') + '</div></div>';
@@ -461,7 +461,7 @@
       });
       (Y.svc || []).filter(function(b){ return b.home === p; }).forEach(function(b){
         var yv = val(Y.of2(b.id));
-        rows += '<tr class="pfsr"><td>' + ag('#8F86C9', '⚓ ' + b.name, 'เรือบริการ · fuel + repairs') + '</td>' + Y.months.map(function(m){ var r = Y.of2(b.id, m), v = val(r), on = r.tc || r.rep;
+        rows += '<tr class="pfsr"><td>' + ag('#8A93A6', b.name, 'Service boat · fuel + repairs') + '</td>' + Y.months.map(function(m){ var r = Y.of2(b.id, m), v = val(r), on = r.tc || r.rep;
           return '<td class="' + (m === M ? 'sel ' : '') + (on ? cl(v) : 'zer') + '">' + (on ? sg(v) : '–') + '</td>'; }).join('')
           + '<td class="yr ' + cl(yv) + '">' + sg(yv) + '</td></tr>';
       });
@@ -471,7 +471,7 @@
         dm ? 'depreciation set aside in Trip P&amp;L − actual repairs' : 'left = revenue − trip cost (no depreciation) − repairs')
       + '<div class="pfx"><table class="t pfz">' + th([['Boat']].concat(Y.months.map(function(m){ return [mName(m), 'right']; })).concat([['Year', 'right']])) + '<tbody>' + rows + '</tbody>'
       + '<tfoot><tr><td><b>' + (dm && Y.nr ? 'Company boats' : 'All boats') + '</b></td>' + Y.months.map(function(m){ var v = val(ft(m)); return '<td class="' + (m === M ? 'sel ' : '') + cl(v) + '">' + sg(v) + '</td>'; }).join('') + '<td class="yr ' + cl(val(Fy)) + '">' + sg(val(Fy)) + '</td></tr></tfoot></table></div>'
-      + '<div class="pfn">' + (error ? error + ' · Showing saved figures. ' : '') + 'Trip figures are Trip P&amp;L\'s: a cost line uses the actual once staff key it, else the estimate. Repairs = maintenance jobs and memos (done and in progress) by their date; repairs before ' + mName(Y.first) + ' are left out because Trip P&amp;L starts then.' + ((Y.svc || []).length ? ' ⚓ Service boats carry no customers: their fuel and repairs are taken off the pier\'s left and All boats (no capsule, not counted as a boat in profit).' : '') + (Y.nr ? ' Rented monthly: trip cost carries the whole rent the contract makes us pay each month (per calendar day), not the per-trip share, so days it did not sail still cost.' : '') + ' Click a boat to open its history.</div></div>';
+      + '<div class="pfn">' + (error ? error + ' · Showing saved figures. ' : '') + 'Trip figures are Trip P&amp;L\'s: a cost line uses the actual once staff key it, else the estimate. Repairs = maintenance jobs and memos (done and in progress) by their date; repairs before ' + mName(Y.first) + ' are left out because Trip P&amp;L starts then.' + ((Y.svc || []).length ? ' Service boats carry no customers: their fuel and repairs are taken off the pier\'s left and All boats (no capsule, not counted as a boat in profit).' : '') + (Y.nr ? ' Rented monthly: trip cost carries the whole rent the contract makes us pay each month (per calendar day), not the per-trip share, so days it did not sail still cost.' : '') + ' Click a boat to open its history.</div></div>';
     return h;
   }
   /* the left-list row: figures only once this topic has been read (the list never starts the heavy read by itself) */
@@ -730,8 +730,8 @@
       + '.dk.fdk .card{margin-bottom:12px;border-color:#D5DCE7}.dk.fdk .g3{gap:12px}.dk.fdk .g3.r2{margin-top:12px}.dk.fdk .t th{padding:7px 12px;color:#4A5268}.dk.fdk .t td{padding:5px 12px;font-size:12.5px;color:#1F2A44}'
       + '.dk.fdk .ct{padding:9px 16px}.dk.fdk .ct span{color:#5B6478;text-align:right}.dk.fdk .ag i{height:18px}.dk.fdk .ag small{display:block;font-size:10.5px;color:#5B6478}'
       + '.dk.fdk .nm{padding:9px 15px}.dk.fdk .nm span{color:#5B6478}.dk.fdk .nm.hero{padding:9px 22px}.dk.fdk .nm.hero b{font-size:36px}.dk.fdk .nm.hero span{color:' + NAVY + '}.dk.fdk .nm b small{font-size:14px;color:#5B6478;font-weight:700}'
-      + '.dk.fdk .pfsv{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border:1px dashed #B9AEEA;border-radius:11px;background:#F7F5FE;font-size:11px;font-weight:700;color:#4A3C9E;white-space:nowrap;cursor:help}.dk.fdk .pfsv em{font-style:normal;font-weight:800}.dk.fdk tr.pfsr td{background:#FAF9FE}.dk.fdk .pfp.hasv .pfg .fh{flex-wrap:wrap;white-space:normal;row-gap:5px;min-height:52px;align-content:flex-start}'
-      + '.dk.fdk .fdsvc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 22px 4px;padding:8px 12px;border:1px dashed #CFC8F0;border-radius:10px;background:#F7F5FE;font-size:12px;color:#3B4560}.dk.fdk .fdsvc-t{font-weight:800;color:#4A3C9E}.dk.fdk .fdsvc-b em{font-style:normal;font-weight:700}.dk.fdk .fdsvc-n{margin-left:auto;color:#8A8F9C;font-size:11px}'
+      + '.dk.fdk .pfsv{display:inline-flex;align-items:center;gap:7px;padding:3px 10px 3px 3px;border:1px solid #DDE3EC;border-radius:13px;background:#F7F9FC;font-size:11.5px;font-weight:700;color:' + NAVY + ';white-space:nowrap;cursor:help}.dk.fdk .pfsv i{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.08em;color:#fff;background:#5B6478;border-radius:10px;padding:2px 8px}.dk.fdk .pfsv em{font-style:normal;font-weight:800}.dk.fdk .pfp.hasv .pfg .fh{flex-wrap:wrap;white-space:normal;row-gap:5px;min-height:52px;align-content:flex-start}'
+      + '.dk.fdk .fdsvc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 22px 4px;padding:8px 12px;border:1px solid #DDE3EC;border-radius:10px;background:#F7F9FC;font-size:12px;color:#3B4560}.dk.fdk .fdsvc-t{font-weight:800;color:' + NAVY + '}.dk.fdk .fdsvc-b em{font-style:normal;font-weight:700}.dk.fdk .fdsvc-n{margin-left:auto;color:#8A8F9C;font-size:11px}'
       + '.dk.fdk .fin{padding:6px 22px 0}.dk.fdk .fh{color:#3B4560}.dk.fdk .xA{padding:7px 6px 8px}.dk.fdk .xA small{display:block;font-weight:600;font-size:10.5px;color:#5B6478}.dk.fdk .xA small.p{color:' + PINKD + '}.dk.fdk .xA small.r{color:#A8362B}'
       + '.dk.fdk .cC em{color:#5B6478}.dk.fdk .cC u.idle{background:repeating-linear-gradient(135deg,#F3C4B8 0 5px,#fff 5px 8px)}'
       + '.dk.fdk .cols{height:84px;margin-top:8px;padding:0 14px;gap:8px;font-size:11.5px;color:#3B4560}.dk.fdk .colx{padding:5px 14px 9px;gap:8px;font-size:11px}.dk.fdk .cols .now i{background:' + PINK + '}.dk.fdk .colx{color:#5B6478}'
