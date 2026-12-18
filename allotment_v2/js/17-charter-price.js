@@ -18,7 +18,7 @@
    ═════════════════════════════════════════════════════════════════════════════════════════ */
 var CHP_MIN = 15;                 /* กำไรขั้นต่ำ % ที่ขายได้โดยไม่ต้องขออนุมัติ */
 var CHP_TIERS = [15, 25, 35];
-var _chp = { pid:'', boatId:'', date:'', adFR:0, chFR:0, adTH:0, chTH:0, off:{}, comm:0, fuel:'',
+var _chp = { pid:'', boatId:'', pick:'', date:'', adFR:0, chFR:0, adTH:0, chTH:0, off:{}, comm:0, fuel:'',
              own:'', bcls:'', vz:'', vn:'', vr:'', mode:'pct', target:25, thb:'', offer:'', view:'', pier:'', mtab:'in', ready:false, touched:false };
 
 function chpE(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -237,13 +237,20 @@ function chpCtx(w, boat, px, n){
 function chpCompute(){
   var T = ctTpl(), pl = chpPlan(); if(!pl) return null;
   var boat = chpBoat(pl), px = chpPax(), cls = _chp.boatId ? null : chpClass(pl), bid = _chp.boatId || '';
+  /* §chpPickBoat (2026-12-18) · owner: "ค่าเช่าเรือ 52000 เอามาจากไหน และเรือที่เราเช่ารายเดือนมา ทำไมไม่มี" → เลือก "กดชื่อลำเพื่อคิดราคาลำนั้น"
+     ไม่ได้กด = ลำที่ต้นทุนสูงสุดของประเภท (เหมือนเดิม) · กดแล้ว (_chp.pick) = คิดจากลำนั้น ทั้งลำว่างและลำที่วางทริปแล้ว */
+  var picked = null;
   if(cls){
     var top = -1;
-    cls.boats.forEach(function(b){ var wb = chpWorkPlan(pl, T, null, b.id), cb = ctCalc(wb, chpCtx(wb, b, px), T).net; if(cb > top){ top = cb; boat = b; } });
+    cls.cost = {};
+    cls.boats.forEach(function(b){ var wb = chpWorkPlan(pl, T, null, b.id), cb = ctCalc(wb, chpCtx(wb, b, px), T).net; cls.cost[b.id] = cb; if(cb > top){ top = cb; boat = b; } });
+    cls.top = boat.id;
+    picked = _chp.pick ? cls.boats.filter(function(b){ return b.id === _chp.pick; })[0] || null : null;
+    if(picked) boat = picked;
     bid = boat.id;
   }
   var w = chpWorkPlan(pl, T, null, bid);
-  var cap = cls ? cls.max : ((boat && +boat.cap > 0) ? +boat.cap : Math.max(1, +pl.cap || 0));
+  var cap = picked ? Math.max(1, +picked.cap || 0) : cls ? cls.max : ((boat && +boat.cap > 0) ? +boat.cap : Math.max(1, +pl.cap || 0));
   var ctx = chpCtx(w, boat, px);
   var C = ctCalc(w, ctx, T), R = ctVatR(T);
   /* ของเสริมที่เปิดแล้วไม่มีเงิน · คิดอีกรอบโดยเปิดทุกตัว แล้วดูว่าตัวไหนยังเป็น 0 */
@@ -285,7 +292,7 @@ function chpCompute(){
   }
   var refFuel = (typeof ctRefFuel === 'function') ? ctRefFuel() : 0;
   return { T:T, pl:pl, w:w, boat:boat, px:px, cap:cap, ctx:ctx, C:C, R:R, comm:comm, keep:keep, cost:cost,
-           groups:groups, step:step, refFuel:refFuel, zero:zero, van:chpVan(pl, T, px.n), cls:cls,
+           groups:groups, step:step, refFuel:refFuel, zero:zero, van:chpVan(pl, T, px.n), cls:cls, picked:picked,
            be:at(chpUp10(cost / keep)), min:at(priceAt(CHP_MIN)), tgt:at(tgtPrice),
            tiers:CHP_TIERS.map(function(m){ var x = at(priceAt(m)); x.m = m; return x; }),
            offer:(+_chp.offer > 0 ? at(+_chp.offer) : null), at:at };
@@ -293,15 +300,17 @@ function chpCompute(){
 
 /* ── คำสั่งจากหน้าจอ ───────────────────────────────────────────────────────────────────────── */
 function chpSet(k, v){
-  if(k === 'pid'){ _chp.popen = false; _chp.vr = ''; _chp.bcls = ''; _chp.pid = v; _chp.boatId = ''; _chp.own = ''; _chp.off = {}; _chp.fuel = ''; chpSeed(true); }
-  else if(k === 'own'){ if(v !== chpOwn(chpPlan())){ _chp.boatId = ''; _chp.bcls = ''; } _chp.own = v; }
-  else if(k === 'bcls'){ _chp.bcls = v || ''; _chp.boatId = ''; }   /* §chpBoatPick · เปลี่ยนแท็บ = เลือกเรือใหม่ */
+  if(k === 'pid'){ _chp.popen = false; _chp.vr = ''; _chp.bcls = ''; _chp.pid = v; _chp.boatId = ''; _chp.pick = ''; _chp.own = ''; _chp.off = {}; _chp.fuel = ''; chpSeed(true); }
+  else if(k === 'own'){ if(v !== chpOwn(chpPlan())){ _chp.boatId = ''; _chp.bcls = ''; _chp.pick = ''; } _chp.own = v; }
+  else if(k === 'bcls'){ _chp.bcls = v || ''; _chp.boatId = ''; _chp.pick = ''; }
+  /* §chpPickBoat · กดชื่อลำซ้ำ = กลับไปคิดจากลำที่แพงสุด */
+  else if(k === 'pick'){ _chp.pick = (v && v !== _chp.pick) ? v : ''; }   /* §chpBoatPick · เปลี่ยนแท็บ = เลือกเรือใหม่ */
   else if(k === 'adFR' || k === 'chFR' || k === 'adTH' || k === 'chTH'){ _chp[k] = Math.max(0, Math.min(999, Math.round(+v || 0))); _chp.touched = true; }
   else if(k === 'target'){ _chp.target = Math.max(0, Math.min(95, +v || 0)); _chp.mode = 'pct'; }
   else if(k === 'thb'){ _chp.thb = Math.max(0, +String(v).replace(/,/g, '') || 0); _chp.mode = 'thb'; }
   else if(k === 'offer'){ var o = +String(v).replace(/,/g, '') || 0; _chp.offer = o > 0 ? o : ''; }
   else if(k === 'comm'){ _chp.comm = Math.max(0, Math.min(90, +v || 0)); }
-  else if(k === 'date'){ _chp.date = /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : chpToday(); }
+  else if(k === 'date'){ _chp.date = /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : chpToday(); _chp.pick = ''; }
   else if(k === 'vz'){ _chp.vz = v; _chp.vr = ''; }
   else if(k === 'vedit'){ _chp.vedit = !!+v; }
   else if(k === 'vn'){ _chp.vn = (String(v).trim() === '' || !(+v >= 0)) ? '' : Math.min(99, Math.round(+v)); }
@@ -313,7 +322,7 @@ function chpSet(k, v){
 function chpVanAuto(){ _chp.vn = ''; _chp.vr = ''; _chp.vedit = false; chpRender(); }
 function chpStep(k, d){ chpSet(k, (+_chp[k] || 0) + d); }
 function chpAddon(id, on){ _chp.off[id] = on ? 0 : 1; chpRender(); }
-function chpPier(k){ _chp.pier = k || ''; _chp.pid = ''; _chp.bcls = ''; _chp.vr = ''; _chp.boatId = ''; _chp.own = ''; _chp.off = {}; _chp.fuel = ''; chpSeed(true); chpRender(); }
+function chpPier(k){ _chp.pier = k || ''; _chp.pid = ''; _chp.pick = ''; _chp.bcls = ''; _chp.vr = ''; _chp.boatId = ''; _chp.own = ''; _chp.off = {}; _chp.fuel = ''; chpSeed(true); chpRender(); }
 function chpMenu(on){ _chp.popen = (on == null) ? !_chp.popen : !!on; chpRender(); }
 function chpDay(d){
   var o = new Date((_chp.date || chpToday()) + 'T00:00:00'); if(isNaN(o)) o = new Date();
@@ -421,6 +430,12 @@ function chpCSS(){
     + H + '.chp-free .v{display:flex;flex-wrap:wrap;gap:4px}'
     + H + '.chp-free .v i{font-style:normal;font-size:12px;font-weight:600;color:#000F4C;background:#fff;border:1px solid #CFE3D9;border-radius:999px;padding:2px 9px}'
     + H + '.chp-free .v i.bz{border-color:#F0D9C6;color:#6B4A2E}'
+    + H + '.chp-free .v button{font:600 12px inherit;font-family:inherit;color:#000F4C;background:#fff;border:1px solid #CFE3D9;border-radius:999px;padding:2px 9px;cursor:pointer;white-space:nowrap}'
+    + H + '.chp-free .v button:hover{border-color:#00A9CC}'
+    + H + '.chp-free .v button.bz{border-color:#F0D9C6;color:#6B4A2E;background:#FFFBF7}'
+    + H + '.chp-free .v button.on{background:#00A9CC;border-color:#00A9CC;color:#fff}' + H + '.chp-free .v button.on small{color:#E6F7FB}'
+    + H + '.chp-free .hd.bz{color:#8A4A1E;margin:6px 0 4px}'
+    + H + '.chp-free .ft{margin-top:5px;font-size:11px;color:#5B6780}'
     + H + '.chp-free .v small{font-weight:500;color:#5B6780}' + H + '.chp-free .v em{font-size:12px;color:#5B6780;font-style:normal}'
     + H + '.chp-pills.in{display:flex;flex-wrap:wrap;gap:6px}' + H + '.chp-pills.in .chp-pill{height:30px;padding:0 13px;font-size:12.5px}'
     + H + '.chp-sel option.chp-oh{font-weight:700;color:#00546A}'
@@ -639,10 +654,20 @@ function chpInputsHtml(X, full){
           + chpL('จุ ', 'cap ') + (c.min === c.max ? c.max : c.min + '–' + c.max) + ' · ' + chpL('ว่าง ', 'free ') + c.free.length + chpL(' ลำ', '') + '</small></button>';
       }).join('') + '</div>';
   if(X.cls){
-    var st = X.cls.free;
+    /* §chpPickBoat · ลำว่างก่อน แล้วลำที่วางทริปแล้ว · กดลำไหน คิดราคาจากลำนั้น */
+    var st = X.cls.free, bz = X.cls.boats.filter(function(b){ return st.indexOf(b) < 0; }), useId = X.boat ? X.boat.id : '';
+    var pb = function(b, busy){
+      var r = ctRentFor(b.id, _chp.date || '', pl.famId || ''), t = busy ? chpBoatTrip(b) : null, on = b.id === useId;
+      /* owner 2026-12-18 "ให้กระชับหน่อย" · ลำละบรรทัดเดียว: ชื่อ · จุ · ค่าเช่า (เดือน = รายเดือนต่อทริป, วัน = เหมารายวัน) · ทริปที่วางอยู่ไปอยู่ใน title */
+      var rt = (full && r && r.perTrip > 0) ? ' · ' + chpN(r.perTrip) + (r.mode === 'day' ? chpL('/วัน', '/day') : chpL('/ทริป', '/trip')) : '';
+      return '<button type="button" data-b="' + e(b.id) + '" class="' + (busy ? 'bz' : '') + (on ? ' on' : '') + '"' + (t ? ' title="' + e(chpL('วางแล้ว: ', 'On: ') + t.name) + '"' : '') + ' onclick="chpSet(\'pick\',\'' + e(b.id) + '\')">'
+        + (on ? '✓ ' : '') + e(b.name) + ' <small>' + (+b.cap) + rt + '</small></button>';
+    };
     h += '<div class="chp-free" id="chp-free"><div class="hd">' + chpL('เรือที่ว่าง ', 'Free boats on ') + e(chpDateTH(_chp.date)) + ' · ' + e(X.cls.label) + '</div>'
-      + '<div class="v">' + (st.length ? st.map(function(b){ return '<i>' + e(b.name) + ' <small>' + chpL('จุ ', 'cap ') + (+b.cap) + '</small></i>'; }).join('')
-          : '<em>' + chpL('วันนี้ไม่มีลำว่างในประเภทนี้', 'No free boat of this type on this date') + '</em>') + '</div></div>';
+      + '<div class="v">' + (st.length ? st.map(function(b){ return pb(b, false); }).join('')
+          : '<em>' + chpL('วันนี้ไม่มีลำว่างในประเภทนี้', 'No free boat of this type on this date') + '</em>') + '</div>'
+      + (bz.length ? '<div class="hd bz">' + chpL('วางทริปแล้ว', 'On a trip') + '</div><div class="v">' + bz.map(function(b){ return pb(b, true); }).join('') + '</div>' : '')
+      + '<div class="ft">' + (X.picked ? chpL('กดซ้ำ = กลับไปลำที่แพงสุด', 'Tap again = back to highest-cost boat') : chpL('กดชื่อลำเพื่อคิดราคาลำนั้น · ยังไม่กด = ลำที่แพงสุด', 'Tap a boat to price with it · none = highest-cost boat')) + '</div></div>';
   }
   h += ''
     + (CL.length ? '' : '<div class="chp-sub"><span>' + ((BS.pier && !_chp.allPier)
@@ -690,7 +715,7 @@ function chpNotesHtml(X, full){
   var W = [], px = X.px, e = chpE, L = chpL, day = e(chpDateTH(_chp.date));
   if(px.n > X.cap) W.push(['w3', '✕', L('<b>เกินความจุเรือ ' + (px.n - X.cap) + ' คน</b> · ' + (X.boat ? e(X.boat.name) + ' ' : 'แผนนี้') + 'จุ ' + X.cap + ' คน ต้องเปลี่ยนเรือหรือแบ่งเป็น 2 ลำ',
     '<b>Over boat capacity by ' + (px.n - X.cap) + ' pax</b> · ' + (X.boat ? e(X.boat.name) : 'this plan') + ' takes ' + X.cap + ' pax. Change the boat or split into 2 boats.')]);
-  if(X.boat && !X.cls && _chp.boatId){
+  if(X.boat && ((!X.cls && _chp.boatId) || X.picked)){
     var bt = chpBoatTrip(X.boat), bp = chpBoatPier(X.boat), pp = ctPlanPier(X.pl);
     if(bt) W.push(['w1', '⚠︎', L('<b>' + e(X.boat.name) + ' ถูกวางทริปไว้แล้ว</b>ในวันที่ ' + day + ' · ' + (bt.charter ? 'Charter ' : '') + e(bt.name) + ' · เช็กกับ Operation ก่อนยืนยันลูกค้า',
       '<b>' + e(X.boat.name) + ' is already assigned</b> on ' + day + ' · ' + (bt.charter ? 'Charter ' : '') + e(bt.name) + ' · check with Operation before confirming.')]);
@@ -698,7 +723,7 @@ function chpNotesHtml(X, full){
     else if(pp && bp && bp !== pp) W.push(['w1', '⚠︎', L('<b>' + e(X.boat.name) + ' อยู่ท่า ' + e(chpPN(bp)) + '</b>ในวันนั้น ไม่ใช่ท่า ' + e(chpPN(pp)) + ' ของโปรแกรม',
       '<b>' + e(X.boat.name) + ' is at ' + e(chpPN(bp)) + '</b> that day, not at ' + e(chpPN(pp)) + ' where this programme departs.')]);
   }
-  if(X.cls){ var c = X.cls;
+  if(X.cls && !X.picked){ var c = X.cls;
     if(px.n > c.min && px.n <= c.max){ var fit = c.boats.filter(function(b){ return +b.cap >= px.n; }).map(function(b){ return b.name; });
       W.push(['w1', '⚠︎', L('<b>' + px.n + ' คน ลงได้เฉพาะบางลำ</b>ของ ' + e(c.label) + ' · ลำที่จุถึง: ' + e(fit.join(', ')), '<b>' + px.n + ' pax fit only some</b> ' + e(c.label) + ' boats: ' + e(fit.join(', ')))]); }
   }
@@ -707,8 +732,8 @@ function chpNotesHtml(X, full){
       'At <b>' + X.step.n + ' pax</b> you need more: ' + sl + (full ? ' (+' + chpN(X.step.add) + ' ฿)' : '') + '. The price will go up.')]); }
   if(full){
     var rent = X.C.rent;
-    if(rent && rent.perTrip > 0) W.push(['w2', 'ⓘ', L('<b>' + e(rent.name) + ' เป็นเรือเช่า</b> · คิดค่าเช่า ' + chpN(rent.perTrip) + ' ฿/ทริป' + (rent.inc && rent.inc.length ? ' (รวม ' + e(rent.inc.join(', ')) + ' แล้ว)' : ' แทนค่าเสื่อม กัปตัน และเด็กเรือ') + (X.cls ? ' · คิดจากลำที่ต้นทุนสูงสุดของประเภทนี้' : ''),
-      '<b>' + e(rent.name) + ' is a rented boat</b> · rent ' + chpN(rent.perTrip) + ' ฿/trip' + (rent.inc && rent.inc.length ? ' (includes ' + e(rent.inc.join(', ')) + ')' : ' instead of depreciation, captain and crew') + (X.cls ? ' · highest-cost boat of this type' : ''))]);
+    if(rent && rent.perTrip > 0) W.push(['w2', 'ⓘ', L('<b>' + e(rent.name) + ' เป็นเรือเช่า</b> · คิดค่าเช่า ' + chpN(rent.perTrip) + ' ฿/ทริป' + (rent.inc && rent.inc.length ? ' (รวม ' + e(rent.inc.join(', ')) + ' แล้ว)' : ' แทนค่าเสื่อม กัปตัน และเด็กเรือ') + (X.cls ? (X.picked ? ' · ลำที่เลือก' : ' · คิดจากลำที่ต้นทุนสูงสุดของประเภทนี้') : ''),
+      '<b>' + e(rent.name) + ' is a rented boat</b> · rent ' + chpN(rent.perTrip) + ' ฿/trip' + (rent.inc && rent.inc.length ? ' (includes ' + e(rent.inc.join(', ')) + ')' : ' instead of depreciation, captain and crew') + (X.cls ? (X.picked ? ' · picked boat' : ' · highest-cost boat of this type') : ''))]);
     if(X.refFuel > 0 && X.ctx.fuel > 0 && Math.abs(X.refFuel - X.ctx.fuel) / X.refFuel > 0.05)
       W.push(['w1', '⚠︎', L('<b>ราคาน้ำมันที่ใช้คิด ' + X.ctx.fuel + ' ฿/ลิตร</b> ต่างจากราคาล่าสุดที่บันทึกไว้ (' + X.refFuel + ' ฿/ลิตร) · แก้ได้ในช่องราคาน้ำมัน',
         '<b>Fuel price used: ' + X.ctx.fuel + ' ฿/litre</b>, different from the latest recorded price (' + X.refFuel + ' ฿/litre). Change it in the fuel price box.')]);
@@ -723,7 +748,7 @@ function chpSumHtml(X){
   var row = function(k, v){ R.push('<div class="chp-sr"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'); };
   row(chpL('โปรแกรม', 'Programme'), '<b>' + chpE(X.pl.name || '') + '</b>' + (pk ? '<small>' + chpE(chpPN(pk)) + '</small>' : ''));
   row(chpL('วันเดินทาง', 'Travel date'), '<b>' + chpE(chpDateTH(_chp.date || chpToday())) + '</b>');
-  if(X.cls) row(chpL('เรือ', 'Boat'), '<b>' + chpE(X.cls.type) + ' · ' + X.cls.eng + ' EN</b><small>' + chpL('จุได้ถึง ', 'up to ') + X.cap + chpL(' คน', ' pax') + ' · ' + (chpOwn(X.pl) === 'rent' ? chpL('เรือเช่า', 'rented boat') : chpL('เรือ Love', 'Love boat')) + '</small>');
+  if(X.cls) row(chpL('เรือ', 'Boat'), '<b>' + chpE(X.cls.type) + ' · ' + X.cls.eng + ' EN' + (X.picked ? ' · ' + chpE(X.picked.name) : '') + '</b><small>' + chpL('จุได้ถึง ', 'up to ') + X.cap + chpL(' คน', ' pax') + ' · ' + (chpOwn(X.pl) === 'rent' ? chpL('เรือเช่า', 'rented boat') : chpL('เรือ Love', 'Love boat')) + '</small>');
   else if(X.boat) row(chpL('เรือ', 'Boat'), '<b>' + chpE(X.boat.name) + '</b><small>' + chpL('จุ ', 'capacity ') + X.cap + chpL(' คน', ' pax') + '</small>');
   var parts = [];
   if(px.fr) parts.push(chpL('ต่างชาติ ', 'Foreign ') + px.adFR + (px.chFR ? ' + ' + chpL('เด็ก ', 'child ') + px.chFR : ''));

@@ -102,8 +102,18 @@ const R = await page.evaluate(async () => {
   // free boats of the picked type on the travel date are listed under the chips
   const dayF = _chp.date; (TRIPS[dayF] = TRIPS[dayF] || {}); const busyB = c0.boats[0], keepF = TRIPS[dayF][busyB.id];
   TRIPS[dayF][busyB.id] = { route: rt.id, type: 'normal', booked: 0 }; chpSet('bcls', c0.key); await W(30);
-  const boxTxt = document.getElementById('chp-free').innerText;
-  out.free = { ok: !boxTxt.includes(busyB.name) && c0.boats.filter(b => b.id !== busyB.id && !(TRIPS[dayF][b.id] || {}).route).every(b => boxTxt.includes(b.name)), busy: /เรือที่ว่าง/.test(boxTxt), date: !!(document.getElementById('chp-pid').compareDocumentPosition(document.getElementById('chp-date')) & 4) && !!(document.getElementById('chp-date').compareDocumentPosition(document.getElementById('chp-boat')) & 4), arrows: document.querySelectorAll('#chp-host .chp-arw').length, gone: !document.querySelector('#chp-host .chp-at') && !document.querySelector('#chp-host .chp-cap') };
+  const boxTxt = document.querySelector('#chp-free .v').innerText, bzTxt = (document.querySelectorAll('#chp-free .v')[1] || {}).innerText || '';
+  // 5i · §chpPickBoat · placed boats are listed separately; tapping a boat prices with it, tapping again goes back to the most expensive
+  const costOf = id => { const k = _chp.bcls; _chp.bcls = ''; _chp.boatId = id; const v = chpCompute().cost; _chp.boatId = ''; _chp.bcls = k; return v; };
+  const bBtn = document.querySelector('#chp-free button[data-b="' + busyB.id + '"]'); const isBz = !!(bBtn && bBtn.classList.contains('bz'));
+  if (bBtn) bBtn.click(); await W(30);
+  const XP = chpCompute(), onBtn = document.querySelector('#chp-free button.on');
+  out.pickBoat = { isBz, picked: XP.picked && XP.picked.id === busyB.id, cost: XP.cost, want: costOf(busyB.id), on: onBtn && onBtn.getAttribute('data-b') === busyB.id,
+    warn: /ถูกวางทริปไว้แล้ว/.test(document.getElementById('chp-host').innerText) };
+  document.querySelector('#chp-free button[data-b="' + busyB.id + '"]').click(); await W(30);
+  out.pickBoat.back = !_chp.pick && Math.abs(chpCompute().cost - Math.max(...c0.boats.map(b => costOf(b.id)))) < 1;
+  chpSet('pick', busyB.id); chpSet('bcls', c0.key); out.pickBoat.reset = _chp.pick === '';
+  out.free = { ok: bzTxt.includes(busyB.name) && !boxTxt.includes(busyB.name) && c0.boats.filter(b => b.id !== busyB.id && !(TRIPS[dayF][b.id] || {}).route).every(b => boxTxt.includes(b.name)), busy: /เรือที่ว่าง/.test(document.getElementById('chp-free').innerText), date: !!(document.getElementById('chp-pid').compareDocumentPosition(document.getElementById('chp-date')) & 4) && !!(document.getElementById('chp-date').compareDocumentPosition(document.getElementById('chp-boat')) & 4), arrows: document.querySelectorAll('#chp-host .chp-arw').length, gone: !document.querySelector('#chp-host .chp-at') && !document.querySelector('#chp-host .chp-cap') };
   if (keepF) TRIPS[dayF][busyB.id] = keepF; else delete TRIPS[dayF][busyB.id];
   chpSet('bcls', '');
   // 5c · §chpBoatAt · only boats at the programme's pier on the travel date are counted; placed boats are not free
@@ -179,6 +189,9 @@ if (pk.tabs === 2 && pk.first && pk.cols === 3 && R.free.ok && R.free.busy && R.
   && pk.rentPick.row && pk.rentPick.cap === pk.rentPick.max && pk.rentPick.on === pk.rentKeys[0] && /เรือ: (Catamaran|Speedboat|ประเภทอื่น) [34] เครื่องยนต์/.test(pk.rentPick.line) && pk.cleared && near(pk.clsCost, pk.maxCost)) ok('5b เรือเป็นชิป 3 อัน ' + pk.love.join(' | ') + ' · กดแล้วขึ้นเฉพาะลำที่ว่างของวันนั้น · ไม่มีบรรทัดนับเรือและแถบที่นั่ง · วันเดินทางอยู่ใต้โปรแกรม · ต้นทุน = ลำที่แพงสุดของประเภท');
 else fail('5b ' + JSON.stringify([pk, R.free]));
 const at = R.at;
+const pbx = R.pickBoat;
+if (pbx && pbx.isBz && pbx.picked && Math.abs(pbx.cost - pbx.want) < 1 && pbx.on && pbx.warn && pbx.back && pbx.reset) ok('5i กดชื่อลำ (รวมลำที่วางทริปแล้ว) = คิดราคาจากลำนั้น · กดซ้ำกลับไปลำที่แพงสุด · เปลี่ยนประเภทแล้วล้าง');
+else fail('5i ' + JSON.stringify(pbx));
 if (at.want >= 1 && at.same && at.all && R.pierPills.join(',') === ',panwa,tublamu,ranong') ok('5c ชิปเรือนับเฉพาะเรือที่อยู่ท่า ' + at.pier + ' ในวันเดินทาง (' + at.want + ' ลำ จาก ' + (at.want + at.more) + ') · ปุ่มท่าเรืออยู่เหนือช่องโปรแกรม');
 else fail('5c ' + JSON.stringify(at));
 const pg = R.prog;
