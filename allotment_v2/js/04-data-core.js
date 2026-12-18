@@ -6978,6 +6978,9 @@ function renderBoats(){
     #view-boats #bs-list-panel [data-bid]{margin:0 10px 5px;border:1px solid #E3E8EF !important;border-radius:10px;min-height:52px !important}
     #view-boats #bs-list-panel [data-bid]:hover{border-color:#C9D2DF !important}
     #view-boats #bs-list-panel [data-bid].on{border-color:#000F4C !important;box-shadow:0 0 0 1px #000F4C,0 6px 16px -8px rgba(0,15,76,.45) !important;background:#F3F6FB !important}
+    /* §bsNoBar (2026-12-18) · owner "เอา Scroll ออก แต่ให้เลื่อนได้เหมือนเดิม" · ซ่อนแถบเลื่อนของรายการและแผงขวา ล้อเมาส์/ทัชแพดยังเลื่อนได้ */
+    #view-boats #bs-list-panel,#view-boats #bs-detail-mount{scrollbar-width:none !important;-ms-overflow-style:none}
+    #view-boats #bs-list-panel::-webkit-scrollbar,#view-boats #bs-detail-mount::-webkit-scrollbar{display:none;width:0;height:0}
     /* §bsSharp (2026-12-18) · owner "เพิ่มความคมชัดของแต่ละการ์ด" · ขอบการ์ดเข้มขึ้น เงาชัดขึ้น ตัวหนังสือเทาเข้มขึ้น */
     #view-boats #bs-list-panel,#view-boats #bs-detail-mount,#view-boats .bs-kpi{border-color:#C9D2DF !important;box-shadow:0 1px 2px rgba(0,15,76,.06),0 8px 20px -10px rgba(0,15,76,.28) !important}
     #view-boats #bs-list-panel [data-bid]{border-color:#D3DAE5 !important;box-shadow:0 1px 2px rgba(0,15,76,.05)}
