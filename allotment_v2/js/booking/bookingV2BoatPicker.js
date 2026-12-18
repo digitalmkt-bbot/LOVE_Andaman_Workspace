@@ -61,7 +61,7 @@ function bookingV2BoatPicker(el, bkId, routeId){
   /* §chBoatOff · แถบล่างของใบเหมาลำ: แยกลงหลายลำ (เดิม) + ถอดเรือ · กดถอดแล้วแถบเปลี่ยนเป็นคำถามยืนยันในตัวเลือกเอง (ไม่ใช้ confirm ของเบราว์เซอร์) */
   const _chAct = `<div class="bpk-act" data-choff="bar">
       ${_canSplit?`<button type="button" class="${_sp?'on':''}" onclick="${_cls}bookingV2BoatSplit('${q(bkId)}','${q(date)}')" title="${q(laT('แยกคนลงหลายลำ (กรุ๊ปใหญ่ที่ลำเดียวไม่พอ)'))}">&#8646; ${_sp?laTp('แยก {0} ลำ',_sp.length):laT('แยกลงหลายลำ')}</button>`:''}
-      ${cur?`<button type="button" class="un" onclick="event.stopPropagation();var p=this.closest('.bpk');p.querySelector('[data-choff=bar]').style.display='none';p.querySelector('[data-choff=ask]').style.display='flex'" title="${q(laT('ถอดเรือเหมาออกจากใบนี้'))}">&times; ${laT('ถอดเรือออก')}</button>`:''}
+      ${cur?`<button type="button" class="un" onclick="event.stopPropagation();var p=this.closest('.bpk');p.querySelector('[data-choff=bar]').style.display='none';p.querySelector('[data-choff=ask]').style.display='flex';bookingV2BoatPickFit()" title="${q(laT('ถอดเรือเหมาออกจากใบนี้'))}">&times; ${laT('ถอดเรือออก')}</button>`:''}
     </div>
     ${cur?`<div class="bpk-choff" data-choff="ask" style="display:none">
       <div class="t">${laT('ถอด')} <b>${q(_curNm)}</b> ${laT('ออกจากใบเหมาลำนี้?')}</div>
@@ -98,4 +98,13 @@ function bookingV2BoatPicker(el, bkId, routeId){
     panel.style.left=left+'px'; panel.style.top=Math.max(8,top)+'px';
   }catch(_){}
   try{ document.addEventListener('keydown', _bkV2BpkEsc); }catch(_){}
+}
+/* §chBoatOff fit (2026-12-18) · owner ส่งภาพ: กด "ถอดเรือออก" แล้วคำถามยืนยันโผล่ล้นขอบล่างจอ มองไม่เห็นปุ่มยืนยัน
+   ตัวเลือกวางตำแหน่งตอนเปิดเท่านั้น · พอแถบยืนยันยืดตัวเลือกสูงขึ้น ให้ดันขึ้นกลับเข้าจอ (ไม่ย้ายซ้าย/ขวา) */
+function bookingV2BoatPickFit(){
+  try{
+    const panel=document.getElementById('bkv2-boatpick-panel'); if(!panel) return;
+    const r=panel.getBoundingClientRect(); const lim=window.innerHeight-8;
+    if(r.bottom>lim) panel.style.top=Math.max(8, r.top-(r.bottom-lim))+'px';
+  }catch(_){}
 }

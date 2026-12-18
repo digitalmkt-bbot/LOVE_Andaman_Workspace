@@ -3,7 +3,7 @@ function bookingV2BoatPickCSS(){
   const st=document.createElement('style'); st.id='bpk2-css';
   st.textContent=[
     /* §bpk3 · owner "ให้ดูกระชับกว่านี้" · กว้าง 260 · หัวสองบรรทัดเล็ก · เรือแถวละบรรทัด 30px · ปุ่มท้ายเล็ก */
-    '#bkv2-boatpick .bpk{position:fixed;width:260px;max-width:92vw;background:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(15,27,61,.22),0 0 0 1px rgba(15,27,61,.08);overflow:hidden;font-family:"DM Sans",sans-serif;color:#0F1B3D}',
+    '#bkv2-boatpick .bpk{position:fixed;width:260px;max-width:92vw;background:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(15,27,61,.22),0 0 0 1px rgba(15,27,61,.08);max-height:calc(100vh - 16px);overflow-x:hidden;overflow-y:auto;font-family:"DM Sans",sans-serif;color:#0F1B3D}',
     '#bkv2-boatpick .bpk-h{display:flex;align-items:flex-start;gap:6px;background:#0B1E5B;color:#fff;padding:6px 6px 6px 10px}',
     '#bkv2-boatpick .bpk-h .x{flex:none;background:transparent;border:0;color:#B9C6E8;font-size:16px;line-height:1;cursor:pointer;padding:0 3px}',
     '#bkv2-boatpick .bpk-h .x:hover{color:#fff}',
