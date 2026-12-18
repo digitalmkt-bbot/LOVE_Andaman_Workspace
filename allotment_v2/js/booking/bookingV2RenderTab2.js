@@ -883,7 +883,27 @@ function bookingV2RenderTab2(){
   /* ปุ่มโหมดยังกดได้ทุกกรณีเหมือนเดิม · ของเดิมไม่เคยล็อกไว้ตามการเลือกโปรแกรม */
   // §cityTourView · land trips never need a boat · hide the Boat pill on the City Tour page
   /* §trOffByTrip · Transfer only bookings are on the Transfer / City Tour page · here only a chip that opens it */
-  const _btTr = (!_bkV2CityTourOnly && typeof bookingV2TransferDayCount==='function') ? bookingV2TransferDayCount(date, pierF) : null;
+  const _btTr0 = (!_bkV2CityTourOnly && typeof bookingV2TransferDayCount==='function') ? bookingV2TransferDayCount(date, pierF) : null;
+  /* §trChipWeb (2026-12-18) · owner: "ปกติ ถ้ามีงานรถรับ มันต้องขึ้นในนี้ด้วยนะ" · ชิปนับแค่ใบ Transfer only
+     ใบ Transfer / City Tour จากเว็บเป็นใบธรรมดาบนโปรแกรมบก (laIsLandRoute) ซึ่งอยู่หน้า Transfer & City Tour เหมือนกัน
+     จึงนับรวมที่นี่ด้วย: ใบที่ยังมีผล ไม่ใช่มาเอง และยังไม่มีรถไป · ไม่ยุ่งกับยอดการ์ด Van ของหน้าเรือ (ของเซิร์ฟเวอร์) */
+  const _btLand = { n:0, un:0 };
+  if(!_bkV2CityTourOnly && typeof laIsLandRoute==='function'){
+    const _dead=['cancelled','rejected','cancelled_weather'], _seen=new Set();
+    (SB_BOOKINGS||[]).forEach(b=>{
+      if(!b || b.bookingType==='transfer_only' || _dead.includes(b.status) || ['quote','draft','completed'].includes(b.status)) return;
+      (b.trips||[]).forEach(t=>{
+        if(!t || t.date!==date || !laIsLandRoute(t.routeId)) return;
+        if(pierF && pierF!=='all'){ const rt=ROUTES.find(x=>x.id===t.routeId); if(rt && rt.pier!==pierF && rt.pier!=='other') return; }
+        if(!_seen.has(b.id)){ _seen.add(b.id); _btLand.n++; }
+        const z=(typeof bookingV2EffZone==='function')?(bookingV2EffZone(b,t)||''):(t.zone||b.pickupZone||'');
+        if(b.pickupSelf===true || !z || z==='NoTransfer' || z==='NT') return;
+        const o=((typeof bkOpsRead==='function')?bkOpsRead(b,date):b.ops)||{};
+        if(!o.vanId) _btLand.un++;
+      });
+    });
+  }
+  const _btTr = (_btTr0 || _btLand.n) ? { n:((_btTr0&&_btTr0.n)||0)+_btLand.n, un:((_btTr0&&_btTr0.un)||0)+_btLand.un } : null;
   const _btTrChip = (_btTr && _btTr.n>0)
     ? `<button class="bt-mc bt-trchip ${_btTr.un>0?'warn':'ok'}" style="--mc:#5B289A" onclick="bookingV2TransferOpenPage('${esc(date)}')" title="Open Booking – Transfer / City Tour">
          <span class="tx"><span class="t">Transfer ${_btTr.n} ใบ &rarr;</span><span class="s">${_btTr.un>0?'ยังไม่จัดรถ':'จัดรถครบ'}</span></span>
