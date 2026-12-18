@@ -2475,6 +2475,42 @@
   /* §uaFit · the pages of one area in a popup (was an inline panel that pushed the rest of the page down: owner "เลื่อนต่อๆกัน งง").
      It writes the same draft; "เสร็จ" only closes it, saving is still the one save bar. */
   window.__laPP=function(k){ LAU.pp=k||''; __laRender(); };
+  /* §uaPageSync (2026-12-18) · owner: "บางแท็บที่มีในระบบ ไม่มีในนี้" · the page popup listed LA_NAV with its own old names and order,
+     so Fleet tabs (Job Assignment, Stock, Analytics…) read differently from the menu, Transfer & City Tour was not there at all (it is the
+     Booking view, held back by lim-bkct) and the merged ใบอนุญาต pages looked like menus of their own. The list now follows the left menu:
+     same order, same names, the menu's own groups as headings (piers, Sales sub-groups, the Fleet tab groups), Transfer & City Tour as a
+     tick bound to lim-bkct (ticked = sees it), pages that live inside another page say where. The rights saved are the same keys as before. */
+  function lauNavTxt(el){ if(!el) return ''; var c=el.cloneNode(true);
+    Array.prototype.forEach.call(c.querySelectorAll('svg,.po-gch,.acc-ch,[class*="badge"],[class*="cnt"],[class*="count"]'),function(x){ x.remove(); });
+    return String(c.textContent||'').replace(/[\u2304\u2228\u02C5\u25BE\u25B8\u203A\u276F]/g,'').replace(/\s+/g,' ').trim(); }
+  function lauPageRows(k){
+    var M=lauMenus(k), inA={}, done={}, out=[], hd=null, lastH=null, sec='';
+    M.forEach(function(m){ inA[m.v]=m; });
+    var G={}; try{ (typeof FL_NAV_GROUPS!=='undefined'?FL_NAV_GROUPS:[]).forEach(function(g){ g.views.forEach(function(v,i){ G[v]={g:g,t:g.tabs[i]}; }); }); }catch(_){}
+    var head=function(t){ if(t && t!==lastH){ out.push({h:t}); lastH=t; } };
+    var row=function(v,t,note){ if(done[v]||!inA[v]) return; done[v]=1; out.push({v:v,t:t||inA[v].t,n:note||''}); };
+    var sb=document.querySelector('.sidebar')||document;
+    Array.prototype.forEach.call(sb.querySelectorAll('.nav-section,.nav-sub-hd,.nav-item'),function(el){
+      var cl=el.classList;
+      if(cl.contains('nav-section')){ hd=null; lastH=null; sec=lauNavTxt(el); return; }
+      if(cl.contains('nav-sub-hd')){ hd=lauNavTxt(el)||null; return; }
+      if(cl.contains('po-grp')){ hd=lauNavTxt(el)||null; return; }
+      var v=el.dataset&&el.dataset.view; if(!v || el.hasAttribute('data-adminonly')) return;
+      if(el.dataset.citytour){ if(k==='operations' && inA.booking && !done.ct){ done.ct=1; out.push({ct:1,t:lauNavTxt(el)||'Transfer & City Tour'}); } return; }
+      if(!inA[v] || done[v]) return;
+      var g=G[v];
+      if(g){ head(g.g.label); g.g.views.forEach(function(x,i){ row(x,g.g.tabs[i]); }); lastH=null; return; }
+      /* after a heading, a page with no sub-group of its own takes its menu section's name, so it does not read as part of the group above */
+      head(hd || (out.some(function(x){ return x.h; }) ? sec : null)); row(v,lauNavTxt(el));
+      /* §plMerge · ใบอนุญาต lives inside ตารางการทำงาน of the same pier */
+      var pm=/^poa-(.+)$/.exec(v); if(pm) row('pol-'+pm[1],'ใบอนุญาต','อยู่ในตารางการทำงาน');
+    });
+    var left=M.filter(function(m){ return !done[m.v]; });
+    if(left.length){ out.push({h:'ไม่มีในเมนูซ้าย'}); left.forEach(function(m){ row(m.v,m.t); }); }
+    return out; }
+  window.__laCtTog=function(id){ var u=lauFind(id); if(!u||lauEff(u).role==='admin') return; var D=lauDraftW(u), A=lauActsOpen(D.acts||u.acts||[]), i=A.indexOf('lim-bkct');
+    if(i>=0){ A.splice(i,1); if(D.perms.indexOf('booking')<0) D.perms.push('booking'); } else A.push('lim-bkct');
+    D.acts=A; lauCleanDirty(u); __laRender(); };
   function lauPagePop(u,E,D){
     var a=LA_AREAS.filter(function(x){ return x.k===LAU.pp; })[0]; if(!a) return '';
     var C=lauAC(a.k), M=lauMenus(a.k), n=M.length, g=lauGot(D.perms,a.k), L=lauLvl('staff',D.perms,D.edit,a.k);
@@ -2484,8 +2520,12 @@
         +'<p>'+esc(u.username)+' · เลือกหน้าที่เข้าได้ '+g+' จาก '+n+' หน้า</p></div><button class="ic" onclick="__laPP(\'\')">&#10005;</button></div>'
       +'<div class="ppt"><span class="seg3">'+seg+'</span>'
         +'<button class="lnk" onclick="__laMenuAll('+u.id+',\''+a.k+'\',1)">เลือกทั้งหมด</button><button class="lnk" style="margin-left:12px" onclick="__laMenuAll('+u.id+',\''+a.k+'\',0)">เอาออกทั้งหมด</button></div>'
-      +'<div class="db"><div class="mg mg4">'+M.map(function(m){ var ck=D.perms.indexOf(m.v)>=0;
-          return '<label class="mi'+(ck?' ck':'')+'"><input type="checkbox"'+(ck?' checked':'')+' onchange="__laMenu('+u.id+',\''+m.v+'\')" style="accent-color:'+C+'">'+esc(m.t)+'</label>'; }).join('')+'</div></div>'
+      +'<div class="db"><div class="mg mg4">'+lauPageRows(a.k).map(function(m){
+          if(m.h) return '<div class="mh">'+esc(m.h)+'</div>';
+          if(m.ct){ var A=E.acts||[], on=D.perms.indexOf('booking')>=0 && A.indexOf('lim-bkct')<0;
+            return '<label class="mi sub'+(on?' ck':'')+'"><input type="checkbox"'+(on?' checked':'')+' onchange="__laCtTog('+u.id+')" style="accent-color:'+C+'">'+esc(m.t)+'<small>อยู่ใต้ Booking</small></label>'; }
+          var ck=D.perms.indexOf(m.v)>=0;
+          return '<label class="mi'+(ck?' ck':'')+'"><input type="checkbox"'+(ck?' checked':'')+' onchange="__laMenu('+u.id+',\''+m.v+'\')" style="accent-color:'+C+'">'+esc(m.t)+(m.n?'<small>'+esc(m.n)+'</small>':'')+'</label>'; }).join('')+'</div></div>'
       +'<div class="df"><span style="font-size:11.5px;color:#8A91A3">ยังไม่บันทึกจนกว่าจะกด "บันทึกสิทธิ์" ที่แถบล่าง</span><button class="b pri" onclick="__laPP(\'\')">เสร็จ</button></div></div></div>';
   }
   /* §uaDept · department manager. A department is the text on its people, so: rename / merge = write the new text to everyone in it
@@ -2650,7 +2690,9 @@
     var D=lauDraftW(u), i=D.perms.indexOf(v); if(i>=0) D.perms.splice(i,1); else D.perms.push(v); lauCleanDirty(u); __laRender(); };
   window.__laMenuAll=function(id,k,on){ var u=(LAU.rows||[]).filter(function(x){return x.id===id;})[0]; if(!u||lauEff(u).role==='admin') return;
     var D=lauDraftW(u), M=lauMenus(k).map(function(m){ return m.v; });
-    D.perms=D.perms.filter(function(v){ return M.indexOf(v)<0; }); if(on) D.perms=D.perms.concat(M); lauCleanDirty(u); __laRender(); };
+    D.perms=D.perms.filter(function(v){ return M.indexOf(v)<0; }); if(on) D.perms=D.perms.concat(M);
+    if(on && k==='operations'){ var A=lauActsOpen(D.acts||u.acts||[]), j=A.indexOf('lim-bkct'); if(j>=0){ A.splice(j,1); D.acts=A; } }   /* §uaPageSync · ทั้งหมด includes Transfer & City Tour */
+    lauCleanDirty(u); __laRender(); };
   window.__laAreaEd=function(id,k,ed){ var u=(LAU.rows||[]).filter(function(x){return x.id===id;})[0]; if(!u||u.role==='admin') return;
     var D=lauDraftW(u); D.edit=D.edit.filter(function(x){ return x!==k; }); if(ed) D.edit.push(k); lauCleanDirty(u); __laRender(); };
   function lauCell2(u,D,a){
@@ -2820,7 +2862,7 @@
    +W+' .pl4 .plr{display:flex;gap:6px}'+W+' .pl4 .plr select{flex:1;min-width:0}'+W+' .pl4 .dmb{flex:none;height:34px;padding:0 10px;border-radius:9px;white-space:nowrap}'
    +W+' .pp4{max-width:640px;border-top:4px solid var(--c)}'+W+' .pp4 .dh h3 span{font-size:12px;font-weight:500;color:#8A91A3;margin-left:6px}'
    +W+' .pp4 .ppt{display:flex;align-items:center;gap:6px;padding:12px 20px;border-bottom:1px solid #EEF1F6;flex:none}'+W+' .pp4 .ppt .seg3{margin-right:auto;border-radius:9px;border-color:#D9DFE8}'+W+' .pp4 .ppt .seg3 button{padding:7px 14px;font-size:12.5px}'
-   +W+' .pp4 .mg4{grid-template-columns:repeat(2,minmax(0,1fr));border:0;margin:0;padding:0;gap:2px 16px}'+W+' .pp4 .mi{font-size:13px;padding:6px 0}'
+   +W+' .pp4 .mg4{grid-template-columns:repeat(2,minmax(0,1fr));border:0;margin:0;padding:0;gap:2px 16px}'+W+' .pp4 .mg4 .mh{grid-column:1/-1;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8A91A3;padding:10px 0 2px;border-bottom:1px solid #EEF1F6;margin-bottom:2px}'+W+' .pp4 .mg4 .mh:first-child{padding-top:0}'+W+' .pp4 .mg4 .mi small{margin-left:6px;font-size:10.5px;color:#9AA1B2;font-weight:500}'+W+' .pp4 .mg4 .mi.sub{padding-left:14px}'+W+' .pp4 .mi{font-size:13px;padding:6px 0}'
    +W+' .dm4{max-width:1040px;width:94vw;height:min(88vh,760px);display:flex;flex-direction:column;background:#F6F8FB}'
    +W+' .dm4 .dh{background:#fff;gap:18px;justify-content:flex-start;flex:none}'+W+' .dm4 .df{flex:none}'
    +W+' .dm4 .dmh i{display:block;font-style:normal;font-size:9px;font-weight:800;letter-spacing:.34em;color:'+C+'}'+W+' .dm4 .dmh h3{font-size:18px;margin-top:2px}'
