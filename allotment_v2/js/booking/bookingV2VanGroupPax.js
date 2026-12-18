@@ -4,7 +4,7 @@ function bookingV2VanGroupPax(date, routeId, zone, gid){
   _bkV2GrpApply(date,routeId,zone,gid,(b,s)=>{
     if(s){ tot += (+s.pax||0); return; }
     let n=0;
-    (b.trips||[]).forEach(t=>{ if((t.date||'')!==date||(t.routeId||'')!==routeId) return; const z=(t.bookingMode==='charter')?'__CHARTER__':(t.zone||b.pickupZone||''); if(z!==zone) return; const p=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0; if(p>n)n=p; });
+    (b.trips||[]).forEach(t=>{ if((t.date||'')!==date||(t.routeId||'')!==routeId) return; const z=(t.bookingMode==='charter')?'__CHARTER__':bookingV2EffZone(b,t); if(z!==zone) return; const p=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0; if(p>n)n=p; });
     tot += n;
   });
   /* §vanStop · คนที่ติดรถไปด้วย (ไกด์ · สตาฟ) กินที่นั่งจริง ต้องนับที่นี่ตัวเดียว

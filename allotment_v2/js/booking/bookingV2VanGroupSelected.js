@@ -27,7 +27,7 @@ function bookingV2VanGroupSelected(date, routeId, zone, groupId, _selfOk){
     const v=(typeof vehGet==='function')?vehGet(_gVan):null; const cap=(v&&v.capacity)||0;
     if(cap){
       let addPax=0;
-      ordered.forEach(key=>{ const p=String(key).split('@'); const b=SB_BOOKINGS.find(x=>x.id===p[0]); if(!b)return; const _o=bkOpsRead(b,date); if(p.length>1&&Array.isArray(_o.vanSplits)&&_o.vanSplits[+p[1]]){ addPax+=(+_o.vanSplits[+p[1]].pax||0); } else { let n=0;(b.trips||[]).forEach(t=>{ if((t.date||'')!==date||(t.routeId||'')!==routeId)return; const z=(t.bookingMode==='charter')?'__CHARTER__':(t.zone||b.pickupZone||''); if(z!==zone)return; const px=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0; if(px>n)n=px; }); addPax+=n; } });
+      ordered.forEach(key=>{ const p=String(key).split('@'); const b=SB_BOOKINGS.find(x=>x.id===p[0]); if(!b)return; const _o=bkOpsRead(b,date); if(p.length>1&&Array.isArray(_o.vanSplits)&&_o.vanSplits[+p[1]]){ addPax+=(+_o.vanSplits[+p[1]].pax||0); } else { let n=0;(b.trips||[]).forEach(t=>{ if((t.date||'')!==date||(t.routeId||'')!==routeId)return; const z=(t.bookingMode==='charter')?'__CHARTER__':bookingV2EffZone(b,t); if(z!==zone)return; const px=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0; if(px>n)n=px; }); addPax+=n; } });
       const cur=bookingV2VanGroupPax(date,routeId,zone,gid);
       if(cur+addPax>cap){ alert('ที่นั่งไม่พอ · กรุ๊ป '+gid+' ใช้รถ '+((v&&v.name)||_gVan)+' ('+cap+' ที่นั่ง)\nมีอยู่ '+cur+' + เพิ่ม '+addPax+' = '+(cur+addPax)+' คน\n\nสร้างกรุ๊ปใหม่ · แยกคน (✂) · หรือเลือกรถใหญ่กว่า'); return; }
     }
