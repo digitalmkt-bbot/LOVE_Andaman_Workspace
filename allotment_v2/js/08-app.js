@@ -54472,7 +54472,7 @@ function _btOtherSection(date, rows, rids){
       <td class="bto-vancell" onclick="event.stopPropagation()">${vanCell(r)}</td>
       <td>${esc(b.hotelName||'')}</td>
       <td>${esc(zone)}</td>
-      <td>${vehLine?`<span class="bto-veh">${esc(vehLine)}</span>`:''}${sreq?`<div class="bto-sreq">${esc(sreq)}</div>`:''}</td>
+      <td class="bto-reqcell">${vehLine?`<span class="bto-veh">${esc(vehLine)}</span>`:''}${sreq?`<div class="bto-sreq${/ขากลับ|รับกลับ|กลับ|return/i.test(sreq)?' bto-sreq-ret':''}">${/ขากลับ|รับกลับ|กลับ|return/i.test(sreq)?'&#8617; ':''}${esc(sreq)}</div>`:''}</td>
       <td class="t2-c">${esc(pay)}</td>
       <td class="t2-c t2-mono">${tot?('&#3647;'+tot.toLocaleString()):''}</td>
     </tr>`;

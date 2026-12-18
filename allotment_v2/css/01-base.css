@@ -4208,3 +4208,9 @@ ul.bkimp-batch-warnings{padding-left:20px}
 :is(#view-booking,#view-booking-vue) table.bto-tbl>thead>tr>th,:is(#view-booking,#view-booking-vue) table.bto-tbl>tbody>tr>td{position:static!important;left:auto!important}
 :is(#view-booking,#view-booking-vue) .bto-retadd{border:1px dashed #B9A3D6;background:#fff;color:#5B289A;border-radius:7px;padding:3px 10px;font:700 11px inherit;font-family:inherit;cursor:pointer}
 :is(#view-booking,#view-booking-vue) .bto-retadd:hover{background:#F3EAFB;border-style:solid}
+/* §btoNoteBig (2026-12-18) · owner: "ที่บอกว่าขากลับ หรือโน้ตที่บอก ทำให้ตัวใหญ่ขึ้น User จะได้เห็น" */
+:is(#view-booking,#view-booking-vue) .bto-tbl .bto-veh{font-size:12px;padding:2px 8px;border-radius:5px}
+:is(#view-booking,#view-booking-vue) .bto-tbl .bto-sreq{font-size:13px;color:#1B2A55;font-weight:600;margin-top:5px;line-height:1.4;white-space:normal}
+:is(#view-booking,#view-booking-vue) .bto-tbl .bto-sreq-ret{display:block;background:#FFF1C9;color:#7A4B00;border:1.5px solid #F0B429;border-radius:7px;padding:4px 9px;font-weight:700}
+:is(#view-booking,#view-booking-vue) .bto-tbl td.bto-reqcell{white-space:normal!important;min-width:340px;max-width:460px}
+:is(#view-booking,#view-booking-vue) .bto-tbl td.bto-reqcell .bto-veh{white-space:normal}
