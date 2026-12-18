@@ -6858,7 +6858,9 @@ function bsFit(){
   const tail=Math.max(14, mn ? (parseFloat(getComputedStyle(mn).paddingBottom)||0) : 0)+2;
   const h=Math.max(320, Math.round(window.innerHeight-absTop-tail))+'px';
   if(lb.style.maxHeight!==h) lb.style.maxHeight=h;
-  if(dm){ if(dm.style.maxHeight!==h) dm.style.maxHeight=h; dm.style.overflowY='auto'; dm.style.overflowX='hidden';
+  /* §bsColTop · แผงขวาเริ่มต่ำกว่ารายการ (มีแถวตัวเลขอยู่บน) · สูงเท่าที่เหลือถึงขอบล่างจอ */
+  const hd=dm ? Math.max(260, Math.round(window.innerHeight-(dm.getBoundingClientRect().top+(window.scrollY||0))-tail))+'px' : h;
+  if(dm){ if(dm.style.maxHeight!==hd) dm.style.maxHeight=hd; dm.style.overflowY='auto'; dm.style.overflowX='hidden';
     dm.style.overscrollBehavior='contain'; dm.style.scrollbarWidth='thin'; }
 }
 if(!window._bsFitOn){ window._bsFitOn=1; window.addEventListener('resize', function(){ try{ bsFit(); }catch(_){} }, {passive:true}); }
@@ -6924,61 +6926,104 @@ function renderBoats(){
   const _partners=new Set(allCharter.map(c=>c.charter_co||c.owner||'')).size||0;
   const _chOwnN=(typeof chOwnPeriod==='function')?allCharter.filter(c=>!c.retired&&chOwnPeriod(c)).length:0;   /* §chOwn · เรือเช่าที่ยังไม่จองกับเจ้าของ */
   const _retired=BOATS.filter(b=>b.retired).length;
+  /* ══ §bsDeck (2026-12-18) · owner "ปรับดีไซน์ อิงดีไซน์ Dashboard" (Fleet Dashboard §flDeck / Daily Fleet Log §flLogDeck)
+     พื้นขาวอมฟ้า #F6F8FB · ซ้าย = วันที่ตัวใหญ่ + ช่องค้นหา · กลาง = LOVE ANDAMAN / BOAT STATUS ตัวห่าง เส้นใต้ฟ้า→ชมพู
+     ขวา = ชิปสถานะ (กดกรองเหมือนเดิม) · แถวตัวเลข (strip) แบบการ์ด KPI · การ์ดรายการ/แผงขวาเป็นการ์ดขาวขอบ #E3E8EF
+     หัวกลุ่มท่าเป็นแถบสีแบบรายการ TOPICS (Tub Lamu กรม · Visit Panwa ฟ้า · In shop ชมพู · เรือเช่า ม่วง)
+     ตัวกรอง ตัวเลข การเลือกเรือ ปฏิทิน ปุ่มต่าง ๆ ไม่เปลี่ยน · แตะแค่หน้าตา */
+  const _wdEN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][_bd.getDay()];
+  const _monEN=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][_bd.getMonth()];
   const headerBar=`<style>
-    #view-boats{padding:18px 18px 0;background:#16265C;min-height:100%;font-family:'DM Sans','IBM Plex Sans Thai',sans-serif}
+    #view-boats{padding:18px 18px 0;background:#F6F8FB;min-height:100%;font-family:Inter,'IBM Plex Sans Thai',system-ui,sans-serif;color:#1F2A44}
+    @media(min-width:1101px){.main:has(>#view-boats.active){padding-top:6px!important;background:#F6F8FB}}
     #view-boats > .page-hd{display:none}
     #view-boats #bs-pink-wrap{background:transparent !important;margin:0 !important;padding:0 !important}
-    #view-boats #bs-q::placeholder{color:#B4BCDD}
-    #view-boats #bs-top{position:sticky;top:0;z-index:6;margin:-18px -18px 11px;padding:13px 18px 11px;background:#16265C;box-shadow:0 6px 14px -8px rgba(2,10,30,.55)}
-    @media (max-width:1100px){ #view-boats .bs-brand{display:none} }
+    #view-boats #bs-q::placeholder{color:#8A91A3}
+    #view-boats #bs-top{position:sticky;top:0;z-index:6;margin:-18px -18px 12px;padding:14px 18px 12px;background:#F6F8FB;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px 16px}
+    #view-boats .bs-db{display:flex;align-items:center;gap:10px;min-width:0}
+    #view-boats .bs-dn{font-size:38px;font-weight:800;letter-spacing:-1px;color:#000F4C;line-height:1;min-width:46px;text-align:center;font-variant-numeric:tabular-nums}
+    #view-boats .bs-dw{line-height:1.05;white-space:nowrap}#view-boats .bs-dw b{display:block;font-size:17px;font-weight:800;color:#000F4C}
+    #view-boats .bs-dw i{display:block;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.14em;color:#8A91A3;margin-top:2px}
+    #view-boats #bs-q{margin-left:6px;flex:0 1 210px;width:auto;min-width:90px;margin-right:12px;height:36px;box-sizing:border-box;padding:0 14px;border:1px solid #DFE3E9;border-radius:18px;background:#fff;font:500 12.5px inherit;font-family:inherit;color:#000F4C;outline-color:#00BCDF}
+    #view-boats .bs-brand{text-align:center;white-space:nowrap;line-height:1.25;font-size:22px;font-weight:800;letter-spacing:.42em;padding-left:.42em;color:#000F4C}
+    #view-boats .bs-brand i{display:block;font-style:normal;font-size:9.5px;font-weight:700;letter-spacing:.34em;color:#8A91A3;margin-bottom:3px}
+    #view-boats .bs-brand:after{content:"";display:block;height:3px;width:40%;margin:7px auto 0;border-radius:2px;background:linear-gradient(90deg,#00BCDF,#F08DBD)}
+    #view-boats .bs-chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;justify-content:flex-end;padding-right:46px}
+    #view-boats .bs-chip{height:30px;padding:0 13px;border-radius:15px;display:inline-flex;align-items:center;gap:6px;font:700 12px inherit;font-family:inherit;border:1px solid #DFE3E9;background:#fff;color:#3C4459;cursor:pointer;white-space:nowrap}
+    #view-boats .bs-chip b{font-weight:800}
+    #view-boats .bs-chip.g{background:#D8F4E8;color:#0C6B47;border-color:transparent}
+    #view-boats .bs-chip.a{background:#FDEBD3;color:#9A5B00;border-color:transparent}
+    #view-boats .bs-chip.r{background:#FBE0DD;color:#A8362B;border-color:transparent}
+    #view-boats .bs-chip.pk{background:#FDE8F2;color:#C2408A;border:1px dashed #F08DBD}
+    #view-boats .bs-chip.on{box-shadow:0 0 0 2px #000F4C}
+    #view-boats .bs-chip.st{cursor:default}
+    #view-boats .bs-add{height:34px;padding:0 16px;border:none;border-radius:17px;background:#000F4C;color:#fff;font:700 12px inherit;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+    #view-boats .bs-kpi{display:grid;grid-template-columns:1.35fr repeat(var(--n,6),1fr);background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);overflow:hidden;margin-bottom:12px}
+    #view-boats .bs-kpi>button{all:unset;box-sizing:border-box;padding:9px 8px 8px;text-align:center;border-right:1px solid #EEF1F6;border-top:4px solid #000F4C;display:flex;flex-direction:column;justify-content:center;min-width:0;cursor:pointer;font-family:inherit}
+    #view-boats .bs-kpi>button:hover{background:#F8FAFC}
+    #view-boats .bs-kpi>button:last-child{border-right:0}
+    #view-boats .bs-kpi>button.on{background:#EEF3FB;box-shadow:inset 0 -3px 0 #000F4C}
+    #view-boats .bs-kpi b{font-size:28px;font-weight:800;color:#000F4C;line-height:1.08;font-variant-numeric:tabular-nums;white-space:nowrap}
+    #view-boats .bs-kpi b small{font-size:14px;font-weight:700;color:#8A91A3;margin-left:3px}
+    #view-boats .bs-kpi span{font-size:9.5px;font-weight:800;letter-spacing:.09em;color:#5B6478;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+    #view-boats .bs-kpi>.hero{background:#EEF3FB;border-top-color:#00BCDF}#view-boats .bs-kpi>.hero b{font-size:36px;color:#00A9CC}#view-boats .bs-kpi>.hero span{color:#000F4C}
+    #view-boats .bs-kpi>.cy{border-top-color:#00BCDF}
+    #view-boats .bs-kpi>.pk{border-top-color:#F08DBD}#view-boats .bs-kpi>.pk.has{background:#FFF6FA}#view-boats .bs-kpi>.pk.has b{color:#C2408A}
+    #view-boats .bs-kpi>.am{border-top-color:#F2A541}#view-boats .bs-kpi>.am.has{background:#FFF9F0}#view-boats .bs-kpi>.am.has b{color:#B7791F}
+    #view-boats .bs-kpi>.rd{border-top-color:#E4572E}#view-boats .bs-kpi>.rd.has{background:#FFF4F1}#view-boats .bs-kpi>.rd.has b{color:#C7401F}
+    #view-boats .bs-kpi>.vi{border-top-color:#7C6FE0}#view-boats .bs-kpi>.vi b{color:#4B3FB0}
+    #view-boats .bs-band{display:flex;align-items:baseline;gap:8px;border-radius:8px;padding:6px 11px;margin:10px 10px 6px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;background:#000F4C;color:#fff}
+    #view-boats .bs-band i{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:600;letter-spacing:0;opacity:.85;text-transform:none}
+    #view-boats .bs-band.b{background:#00BCDF;color:#000F4C}#view-boats .bs-band.p{background:#F08DBD;color:#000F4C}#view-boats .bs-band.o{background:#F2A541;color:#000F4C}#view-boats .bs-band.v{background:#E7E5FB;color:#4B3FB0}
+    #view-boats #bs-list-panel [data-bid]{margin:0 10px 5px;border:1px solid #E3E8EF !important;border-radius:10px;min-height:52px !important}
+    #view-boats #bs-list-panel [data-bid]:hover{border-color:#C9D2DF !important}
+    #view-boats #bs-list-panel [data-bid].on{border-color:#000F4C !important;box-shadow:0 0 0 1px #000F4C,0 6px 16px -8px rgba(0,15,76,.45) !important;background:#F3F6FB !important}
+    @media (max-width:1100px){ #view-boats .bs-brand{display:none} #view-boats #bs-top{grid-template-columns:1fr auto} #view-boats .bs-kpi{grid-template-columns:repeat(4,1fr)} }
     @media (max-width:820px){ #view-boats{padding:12px 10px 64px} #view-boats .bs-2col{grid-template-columns:1fr !important}
-      #view-boats #bs-top{position:static;margin:-12px -10px 10px;padding:12px 10px 10px} }
+      #view-boats #bs-top{position:static;margin:-12px -10px 10px;padding:12px 10px 10px;grid-template-columns:1fr} #view-boats .bs-chips{justify-content:flex-start;padding-right:0} #view-boats .bs-kpi{grid-template-columns:repeat(2,1fr)} }
   </style>
-  <div id="bs-top" style="display:flex;align-items:center;gap:9px 12px;flex-wrap:wrap">
-    <span style="flex:1 1 0;min-width:270px;display:flex;align-items:center;gap:9px">
-      <span style="font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1;color:#fff;font-variant-numeric:tabular-nums">${_bd.getDate()}</span>
-      <span style="line-height:1.15;display:inline-block">
-        <b style="display:block;font-size:13px;font-weight:700;color:#fff">${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][_bd.getDay()]}</b>
-        <i style="display:block;font-size:9.5px;font-weight:700;letter-spacing:.14em;color:#B4BCDD;text-transform:uppercase;font-style:normal">${MONTHS_EN[_bd.getMonth()]} ${_bd.getFullYear()} · status today</i>
-      </span>
-      <input id="bs-q" type="search" aria-label="Search boats" placeholder="Search ${allCompany.length+allCharter.length} boats" value="${escB(window._bsQ||'')}" oninput="bsSetQ(this.value)"
-        style="margin-left:8px;width:200px;max-width:100%;height:36px;box-sizing:border-box;padding:0 14px;border:1px solid rgba(255,255,255,.30);border-radius:18px;background:rgba(255,255,255,.10);font:500 12.5px inherit;font-family:inherit;color:#fff;outline-color:#fff">
+  <div id="bs-top">
+    <span class="bs-db">
+      <span class="bs-dn">${_bd.getDate()}</span>
+      <span class="bs-dw"><b>${_wdEN}</b><i>${_monEN} ${_bd.getFullYear()} · STATUS TODAY</i></span>
+      <input id="bs-q" type="search" aria-label="Search boats" placeholder="Search ${allCompany.length+allCharter.length} boats" value="${escB(window._bsQ||'')}" oninput="bsSetQ(this.value)">
     </span>
-    <span class="bs-brand" style="flex:none;text-align:center;white-space:nowrap">
-      <i style="display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#B4BCDD;font-style:normal;margin-bottom:2px">LOVE ANDAMAN</i>
-      <b style="display:block;font-size:16px;font-weight:800;letter-spacing:.30em;color:#fff">BOAT STATUS</b>
-    </span>
-    <span style="flex:1 1 0;min-width:270px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
-      <button onclick="bsChipSt('available')" title="Show only available boats" style="${_chip};background:#D8F4E8;color:#0A5C3D;${_ring('available')}">Available<b style="font-weight:800;margin-left:6px">${availCount}/${allCompany.length}</b></button>
-      <button onclick="bsChipSt('fixing')" title="Show only boats being fixed${inShop?' · '+inShop+' in shop':''}" style="${_chip};background:#FBEBD3;color:#7A4300;${_ring('fixing')}">Fixing<b style="font-weight:800;margin-left:6px">${fixCount}</b></button>
-      <button onclick="bsChipSt('unavailable')" title="Show only unavailable boats" style="${_chip};background:#FBE0DD;color:#8E2A20;${_ring('unavailable')}">Unavailable<b style="font-weight:800;margin-left:6px">${unavCount}</b></button>
-      <span title="${_partners} partner${_partners===1?'':'s'}${_retired?' · '+_retired+' retired':''}" style="${_chip};cursor:default;background:rgba(255,255,255,.10);color:#E8EBF7;border-color:rgba(255,255,255,.14)">Charter<b style="font-weight:800;margin-left:6px">${allCharter.length}</b></span>
-      ${_chOwnN?`<button onclick="var h=document.querySelector('#bs-list-panel [data-chhd]');if(h)h.scrollIntoView({block:'start',behavior:'smooth'})" title="เรือเช่าที่เปิดขายแล้วแต่ยังไม่ได้จองกับเจ้าของเรือ · กดเพื่อไปที่รายการเรือเช่า" style="${_chip};background:#FBE8FA;color:#86198F;border:1px dashed #C026D3">ยังไม่จองเจ้าของ<b style="font-weight:800;margin-left:6px">${_chOwnN}</b></button>`:''}
-      <button onclick="openCharterModal()" style="height:36px;padding:0 16px;border:none;border-radius:18px;background:#fff;color:#16265C;font:700 12px inherit;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+    <span class="bs-brand"><i>LOVE ANDAMAN</i>BOAT STATUS</span>
+    <span class="bs-chips">
+      <span class="bs-chip st" title="${_partners} partner${_partners===1?'':'s'}${_retired?' · '+_retired+' retired':''}">${allCompany.length} company boats · ${allCharter.length} charter</span>
+      ${_chOwnN?`<button class="bs-chip pk" onclick="var h=document.querySelector('#bs-list-panel [data-chhd]');if(h)h.scrollIntoView({block:'start',behavior:'smooth'})" title="เรือเช่าที่เปิดขายแล้วแต่ยังไม่ได้จองกับเจ้าของเรือ · กดเพื่อไปที่รายการเรือเช่า">ยังไม่จองเจ้าของ<b>${_chOwnN}</b></button>`:''}
+      <button class="bs-add" onclick="openCharterModal()">
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>เรือเช่า
       </button>
     </span>
   </div>`;
-  const kpiStrip='';
+  /* §bsDeck · แถวตัวเลข · กดช่องท่า = กรองท่า · กดช่องสถานะ = กรองสถานะ (ฟังก์ชันเดิม) */
+  const _kt=(cls,on,click,val,lbl,title)=>`<button type="button" class="${cls}${on?' on':''}" onclick="${click}"${title?` title="${title}"`:''}><b>${val}</b><span>${lbl}</span></button>`;
+  const _kTiles=[
+    _kt('hero',boatSt==='available',"bsChipSt('available')",`${availCount}<small>/ ${allCompany.length}</small>`,'Ready today'),
+    _kt('cy',boatPier==='tublamu',"setBoatPier(boatPier==='tublamu'?'all':'tublamu',null)",tlCount,'Tub Lamu'),
+    _kt('',boatPier==='panwa',"setBoatPier(boatPier==='panwa'?'all':'panwa',null)",vpCount,'Visit Panwa'),
+    rnCount?_kt('',boatPier==='ranong',"setBoatPier(boatPier==='ranong'?'all':'ranong',null)",rnCount,'Ranong'):'',
+    _kt('pk'+(shopCount?' has':''),boatPier==='shop',"setBoatPier(boatPier==='shop'?'all':'shop',null)",shopCount,'In shop'),
+    _kt('am'+(fixCount?' has':''),boatSt==='fixing',"bsChipSt('fixing')",fixCount,'Fixing'),
+    _kt('rd'+(unavCount?' has':''),boatSt==='unavailable',"bsChipSt('unavailable')",unavCount,'Unavail.'),
+    _kt('vi',false,"var h=document.querySelector('#bs-list-panel [data-chhd]');if(h)h.scrollIntoView({block:'start',behavior:'smooth'})",allCharter.length,'Charter',_partners+' partner'+(_partners===1?'':'s'))
+  ].filter(Boolean);
+  const kpiStrip=`<div class="bs-kpi" style="--n:${_kTiles.length-1}">${_kTiles.join('')}</div>`;
 
   // §bsRedesign · ตัวกรองย้ายเข้าไปอยู่หัวการ์ดรายการ · ยังเรียก setBoatPier / setBoatSt / setBoatLocType ตัวเดิม
-  const _tabCss=(on)=>`min-height:32px;padding:0 11px;border-radius:16px;border:1px solid ${on?'#0F1B3D':'#CFCFC8'};background:${on?'#0F1B3D':'#fff'};color:${on?'#fff':'#0F1B3D'};font:600 12px inherit;font-family:inherit;cursor:pointer`;
-  const _segCss=(on)=>`min-height:28px;padding:0 10px;border-radius:14px;border:1px solid ${on?'#0F1B3D':'#CFCFC8'};background:${on?'#EEF1F8':'#fff'};color:#0F1B3D;font:600 11.5px inherit;font-family:inherit;cursor:pointer`;
-  const pierBtn=(val,label,n)=>((typeof laPierScoped==='function')&&laPierScoped()&&val!==boatPier) ? '' : `<button onclick="setBoatPier('${val}',null)" style="${_tabCss(boatPier===val)}">${label}${n==null?'':` <span style="font:400 11.5px 'DM Mono',monospace;opacity:.75">${n}</span>`}</button>`;
-  const stBtn=(val,label)=>`<button onclick="setBoatSt('${val}',null)" style="${_segCss(boatSt===val)}">${label}</button>`;
-  const locBtn=(val,label)=>`<button onclick="setBoatLocType('${val}',null)" style="${_segCss(boatLocType===val)}">${label}</button>`;
-  const filterBar=`<div style="position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #ECEBE6;padding:10px 12px 9px">
-    <div style="display:flex;flex-wrap:wrap;gap:6px">
-      ${pierBtn('all','All',allCompany.length+allCharter.length)}${pierBtn('tublamu','Tub Lamu',tlCount)}${pierBtn('panwa','Visit Panwa',vpCount)}${rnCount?pierBtn('ranong','Ranong',rnCount):''}${shopCount?pierBtn('shop','In shop',shopCount):''}
-    </div>
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px">
-      <span style="font-size:11px;color:#5B6170;width:46px">Status</span>
-      ${stBtn('all','Any')}${stBtn('available','Available')}${stBtn('fixing','Fixing')}${stBtn('unavailable','Unavailable')}
-    </div>
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px">
-      <span style="font-size:11px;color:#5B6170;width:46px">Where</span>
-      ${locBtn('all','Anywhere')}${locBtn('pier','At pier')}${locBtn('shop','In shop')}${locBtn('dock','On dock')}
-    </div>
+  /* §bsSlim (2026-12-18) · owner "ปรับแถบให้กระชับหน่อย" · ตัวกรองเป็นแถบแบ่งช่อง (segmented) บรรทัดละชุด ไม่ขึ้นบรรทัดใหม่
+     ท่า = แถบกรม · สถานะ/ที่อยู่ = แถบเล็กสีฟ้า · ฟังก์ชันกรองเดิมทุกตัว */
+  const _sb=(on,dark)=>`flex:${dark?'1 1 auto':'1 0 auto'};min-width:${dark?0:'auto'};height:${dark?28:26}px;padding:0 ${dark?7:5}px;border:0;border-left:1px solid #E3E8EF;background:${on?(dark?'#000F4C':'#00BCDF'):'transparent'};color:${on?(dark?'#fff':'#000F4C'):'#3C4459'};font:${on?800:600} ${dark?12:11}px inherit;font-family:inherit;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis`;
+  const _grp=(dark,inner)=>`<div class="bs-seg" style="flex:1 1 auto;min-width:0;display:flex;border:1px solid ${dark?'#C9D2DF':'#DFE3E9'};border-radius:${dark?9:8}px;overflow:hidden;background:#fff">${inner}</div>`;
+  const pierBtn=(val,label,n)=>((typeof laPierScoped==='function')&&laPierScoped()&&val!==boatPier) ? '' : `<button onclick="setBoatPier('${val}',null)" style="${_sb(boatPier===val,1)}">${label}${n==null?'':` <span style="font-weight:600;opacity:.7">${n}</span>`}</button>`;
+  const stBtn=(val,label)=>`<button onclick="setBoatSt(boatSt==='${val}'?'all':'${val}',null)" title="${boatSt===val?'กดอีกครั้งเพื่อดูทุกสถานะ':'Status · '+label}" style="${_sb(boatSt===val,0)}">${label}</button>`;   /* §bsSlim2 · ไม่มีปุ่ม Any · กดซ้ำ = ทุกสถานะ */
+  const locBtn=(val,label)=>`<button onclick="setBoatLocType(boatLocType==='${val}'?'all':'${val}',null)" title="${boatLocType===val?'กดอีกครั้งเพื่อดูทุกที่':'Where · '+label}" style="${_sb(boatLocType===val,0)}">${label}</button>`;
+  const _gl='flex:none;display:flex;align-items:center;padding:0 6px;background:#F3F5F9;font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8A91A3';
+  const _lbl=t=>`<span style="flex:none;font-size:9.5px;font-weight:800;letter-spacing:.1em;color:#8A91A3;width:46px">${t}</span>`;
+  const filterBar=`<style>#bs-list-panel .bs-seg>:first-child{border-left:0 !important}</style><div style="position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #E3E8EF;padding:8px 10px 8px">
+    <div style="display:flex">${_grp(1,`${pierBtn('all','All',allCompany.length+allCharter.length)}${pierBtn('tublamu','Tub Lamu',tlCount)}${pierBtn('panwa','Panwa',vpCount)}${rnCount?pierBtn('ranong','Ranong',rnCount):''}${shopCount?pierBtn('shop','Shop',shopCount):''}`)}</div>
+    <div style="display:flex;align-items:center;gap:6px;margin-top:6px">${_grp(0,`${stBtn('available','Available')}${stBtn('fixing','Fixing')}${stBtn('unavailable','Unavailable')}`)}${_grp(0,`${locBtn('pier','At pier')}${locBtn('shop','In shop')}${locBtn('dock','On dock')}`)}</div>
   </div>`;
 
   // Boat list section grouped by pier
@@ -7037,23 +7082,21 @@ function renderBoats(){
       : '';
     /* §bsRedesign · แถวกระชับ · ป้ายสถานะชิดขวาตำแหน่งเดียวกันทุกแถว · เลิกหรี่ตัวหนังสือของเรือที่ซ่อม/หยุดใช้
        (10 จาก 15 ลำกำลังซ่อม = หรี่เกือบทั้งรายการ อ่านยาก · ป้ายสถานะบอกอยู่แล้ว) เหลือแค่วงกลมชื่อเป็นขาวดำ */
-    return`<div data-bid="${b.id}" data-q="${escB(((b.name||'')+' '+(b.type||'')).toLowerCase())}" onclick="selectBoat('${b.id}')" style="display:flex;align-items:center;gap:10px;min-height:54px;box-sizing:border-box;padding:7px 12px;cursor:pointer;border-bottom:1px solid #ECEBE6;background:${isSel?'#E8F3FB':'#fff'};${isSel?'box-shadow:inset 3px 0 0 #1272B3;':''}${isCharterInactive?'opacity:.65;':''}">
+    return`<div data-bid="${b.id}" data-q="${escB(((b.name||'')+' '+(b.type||'')).toLowerCase())}" ${isSel?'class="on" ':''}onclick="selectBoat('${b.id}')" style="display:flex;align-items:center;gap:10px;min-height:54px;box-sizing:border-box;padding:7px 12px;cursor:pointer;border-bottom:1px solid #ECEBE6;background:${isSel?'#F3F6FB':'#fff'};${isCharterInactive?'opacity:.65;':''}">
       <div style="width:32px;height:32px;border-radius:50%;background:${c};color:white;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;${avatarFilter}">${init}</div>
       <div style="flex:1;min-width:0">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font-size:13px;font-weight:600;color:#0F1B3D">${b.name}</span>${asnBadge}${projChip}${isCharter&&typeof chOwnChip==='function'?chOwnChip(b):''}</div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font-size:13.5px;font-weight:800;color:#000F4C">${b.name}</span>${asnBadge}${projChip}${isCharter&&typeof chOwnChip==='function'?chOwnChip(b):''}</div>
         <div style="display:flex;align-items:center;gap:5px;margin-top:2px;flex-wrap:wrap;overflow:hidden">
-          <span style="font-size:11px;color:#5B6170">${metaLeft}</span>
+          <span style="font-size:11px;color:#5B6478">${metaLeft}</span>
           ${locPill?'<span style="color:#9A9A92;font-size:10px">·</span>'+locPill:''}
         </div>
       </div>
-      ${editBtn}<span style="flex:none;background:${ss.bg};color:${ss.color};padding:3px 9px;border-radius:6px;font-size:11px;font-weight:600">${ss.label}</span>
+      ${editBtn}<span style="flex:none;background:${ss.bg};color:${ss.color};padding:2px 10px;border-radius:999px;font-size:10.5px;font-weight:800">${ss.label}</span>
     </div>`;
   };
 
-  const sectionHd=(label,color,bg,count)=>`<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:9px 14px 6px;background:#FAFAF7;border-bottom:1px solid #ECEBE6">
-    <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#3E4658">${String(label).replace(/^[^A-Za-z฀-๿]+/,'')}</span>
-    <span style="font-size:11px;color:#5B6170">${count} boat${count===1?'':'s'}</span>
-  </div>`;
+  /* §bsDeck · หัวกลุ่มท่า = แถบสีแบบรายการ TOPICS ของ Fleet Dashboard */
+  const sectionHd=(label,color,bg,count,cls)=>`<div class="bs-band ${cls||''}">${String(label).replace(/^[^A-Za-z฀-๿]+/,'')}<i>${count} boat${count===1?'':'s'}</i></div>`;
 
   const tlList=companyBoats.filter(b=>(typeof getBoatCurrentPier==='function'?getBoatCurrentPier(b):b.pier)==='tublamu');
   const vpList=companyBoats.filter(b=>(typeof getBoatCurrentPier==='function'?getBoatCurrentPier(b):b.pier)==='panwa');
@@ -7061,10 +7104,10 @@ function renderBoats(){
   const shopList=companyBoats.filter(b=>(typeof getBoatCurrentPier==='function'?getBoatCurrentPier(b):b.pier)==='shop');
 
   let listHtml='';
-  if(tlList.length){listHtml+=sectionHd('Tub Lamu','#0F6E56','#E1F5EE',tlList.length)+tlList.map(b=>buildBoatRow(b,false)).join('');}
-  if(vpList.length){listHtml+=sectionHd('Visit Panwa','#185FA5','#E6F1FB',vpList.length)+vpList.map(b=>buildBoatRow(b,false)).join('');}
-  if(rnList.length){listHtml+=sectionHd('Ranong','#BA7517','#FAEEDA',rnList.length)+rnList.map(b=>buildBoatRow(b,false)).join('');}
-  if(shopList.length){listHtml+=sectionHd('🔧 In Shop','#854F0B','#FAEEDA',shopList.length)+shopList.map(b=>buildBoatRow(b,false)).join('');}
+  if(tlList.length){listHtml+=sectionHd('Tub Lamu','#0F6E56','#E1F5EE',tlList.length,'')+tlList.map(b=>buildBoatRow(b,false)).join('');}
+  if(vpList.length){listHtml+=sectionHd('Visit Panwa','#185FA5','#E6F1FB',vpList.length,'b')+vpList.map(b=>buildBoatRow(b,false)).join('');}
+  if(rnList.length){listHtml+=sectionHd('Ranong','#BA7517','#FAEEDA',rnList.length,'o')+rnList.map(b=>buildBoatRow(b,false)).join('');}
+  if(shopList.length){listHtml+=sectionHd('🔧 In Shop','#854F0B','#FAEEDA',shopList.length,'p')+shopList.map(b=>buildBoatRow(b,false)).join('');}
 
   /* ══ §chByPier · เรือเช่าแยกย่อยตามท่าเหมือนเรือบริษัท ═══════════════════════════
      ของเดิมเรือเช่ากองรวมกันเป็นก้อนเดียว · ตอนนี้มี 7 ลำ กระจายอยู่หลายท่า
@@ -7074,7 +7117,7 @@ function renderBoats(){
      ลำที่ไม่รู้ท่า ไม่ทิ้ง · กองไว้ท้ายสุดใต้หัวข้อ "ยังไม่ระบุท่า" ให้เห็นว่าต้องไปเติม */
   const CH_PIER_GROUPS=[['tublamu','Tub Lamu','#0F6E56'],['panwa','Visit Panwa','#185FA5'],
                         ['ranong','Ranong','#BA7517'],['shop','🔧 In Shop','#854F0B']];
-  const chSubHd=(val,label,color,count)=>`<div data-chpier="${val}" style="display:flex;align-items:center;gap:6px;margin:10px 0 4px;padding:0 4px 5px 10px;border-left:2px solid ${color};border-bottom:0.5px solid rgba(0,0,0,.05)">
+  const chSubHd=(val,label,color,count)=>`<div data-chpier="${val}" style="display:flex;align-items:center;gap:6px;margin:10px 10px 4px;padding:0 4px 5px 10px;border-left:2px solid ${color};border-bottom:0.5px solid rgba(0,0,0,.05)">
     <span style="font-size:10px;font-weight:600;color:${color}">${label}</span>
     <span style="background:rgba(0,0,0,.04);color:${color};padding:0 6px;border-radius:8px;font-size:9px;font-weight:600">${count}</span>
   </div>`;
@@ -7096,11 +7139,11 @@ function renderBoats(){
   // Charter section
   let charterHtml='';
   if(allCharter.length){
-    charterHtml=`<div data-chhd="1" style="display:flex;align-items:center;gap:8px;padding:8px 14px;background:#F1EEF9;border-bottom:1px solid #ECEBE6">
-      <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#3E2A78">เรือเช่า</span>
-      <span style="font-size:11px;color:#5B6170">${charterBoats.length} boat${charterBoats.length===1?'':'s'}</span>
+    charterHtml=`<div data-chhd="1" style="display:flex;align-items:center;gap:8px;padding:6px 8px 6px 11px;margin:14px 10px 6px;border-radius:8px;background:#E7E5FB">
+      <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:#4B3FB0">เรือเช่า · Charter</span>
+      <span style="font-size:10.5px;color:#4B3FB0;opacity:.85">${charterBoats.length} boat${charterBoats.length===1?'':'s'}</span>
       ${_chOwnN?`<span title="เปิดขายแล้วแต่ยังไม่ได้จองกับเจ้าของเรือ" style="display:inline-flex;align-items:center;gap:3px;padding:1px 8px;border-radius:9px;font-size:10.5px;font-weight:700;background:#FBE8FA;color:#86198F;border:1px dashed #C026D3">${_chOwnN} ลำยังไม่จองเจ้าของ</span>`:''}
-      <button onclick="openCharterModal()" style="margin-left:auto;height:28px;background:#fff;color:#0F1B3D;border:1px solid #CFCFC8;border-radius:14px;padding:0 11px;font:600 11.5px inherit;font-family:inherit;cursor:pointer">+ เพิ่ม</button>
+      <button onclick="openCharterModal()" style="margin-left:auto;height:26px;background:#fff;color:#4B3FB0;border:1px solid #C9C2F2;border-radius:13px;padding:0 11px;font:700 11.5px inherit;font-family:inherit;cursor:pointer">+ เพิ่ม</button>
     </div>`+chGroupedRows(charterBoats,buildBoatRow,dim);
   }
 
@@ -7109,14 +7152,14 @@ function renderBoats(){
   }
 
   /* §bsKeepScroll · id คงที่ เพื่อจำตำแหน่งเลื่อนข้ามการวาดใหม่ (ดูท้ายฟังก์ชัน) */
-  const listPanel=`<div id="bs-list-panel" style="background:#fff;border-radius:12px;border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 40px rgba(2,10,30,.34);max-height:calc(100vh - 110px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin">
+  const listPanel=`<div id="bs-list-panel" style="background:#fff;border-radius:12px;border:1px solid #E3E8EF;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);padding-bottom:6px;max-height:calc(100vh - 110px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin">
     ${filterBar}
     ${listHtml}
     ${charterHtml}
   </div>`;
 
   // Detail panel placeholder — actual content handled by selectBoat() in the original `bdp` element
-  const detailPanel=`<div id="bs-detail-mount" style="background:white;border-radius:12px;padding:0;border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 40px rgba(2,10,30,.34);min-height:400px;overflow:hidden"></div>`;
+  const detailPanel=`<div id="bs-detail-mount" style="background:white;border-radius:12px;padding:0;border:1px solid #E3E8EF;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);min-height:400px;overflow:hidden"></div>`;
 
   // Detach bdp before resetting innerHTML to avoid losing it
   const bdp=document.getElementById('bdp');
@@ -7141,11 +7184,10 @@ function renderBoats(){
   // Wrap
   document.getElementById('bs-pink-wrap').innerHTML=`
     ${headerBar}
-    ${kpiStrip}
-    <div class="bs-2col" style="display:grid;grid-template-columns:380px minmax(0,1fr);gap:13px;align-items:start">
+    <div class="bs-2col" style="display:grid;grid-template-columns:396px minmax(0,1fr);gap:14px;align-items:start">
       ${listPanel}
-      ${detailPanel}
-    </div>`;
+      <div class="bs-right" style="min-width:0">${kpiStrip}${detailPanel}</div>
+    </div>`;   /* §bsColTop · รายการซ้ายขึ้นชิดใต้หัวหน้า · แถวตัวเลขบีบอยู่บนแผงขวา (แบบ Fleet Dashboard) */
 
   /* §bsKeepScroll · คืนตำแหน่งเลื่อนของรายการ · ทำก่อนวาดแผงขวา
      แผงขวาสูงไม่เท่ากันแต่ละลำ · ถ้าคืนทีหลังเบราว์เซอร์อาจหนีบค่าไว้ตามความสูงเก่า */
@@ -13337,7 +13379,7 @@ function renderSettings(){
   const _keepList=(document.getElementById('prog-list-box')||{}).scrollTop||0;
   /* §progFit · แผงขวาเลื่อนในตัวเองแล้ว · กดสลับวันในเดือนท้าย ๆ = วาดใหม่ทั้งหน้า ต้องคืนตำแหน่งเลื่อน ไม่งั้นเด้งกลับบนสุดทุกคลิก */
   const _keepDet=(window._progDetFor===selProgId) ? ((document.getElementById('prog-detail-mount')||{}).scrollTop||0) : 0;
-  wrap.innerHTML=`${headerBar}${kpiStrip}<div class="prog-2col" style="display:grid;grid-template-columns:380px minmax(0,1fr);gap:13px;align-items:start">${listPanel}${detailPanel}</div>`;
+  wrap.innerHTML=`${headerBar}${kpiStrip}<div class="prog-2col" style="display:grid;grid-template-columns:396px minmax(0,1fr);gap:14px;align-items:start">${listPanel}${detailPanel}</div>`;
   progApplyFilter();   // §progRedesign · วาดใหม่ทั้งหน้าทุกครั้งที่เลือกโปรแกรม · ตัวกรองที่ค้างไว้ต้องกลับมาเหมือนเดิม
 
   /* §progScroll · กล่องรายการต้องจบในจอเสมอ · ตอนหน้ายังไม่เลื่อน กล่องเริ่มใต้หัวหน้า+แถบ KPI (~250px)
@@ -13364,7 +13406,9 @@ function renderSettings(){
     const tail=Math.max(14, _mn ? (parseFloat(getComputedStyle(_mn).paddingBottom)||0) : 0)+2;
     const h=Math.max(320, Math.round(window.innerHeight-absTop-tail))+'px';
     if(lb.style.maxHeight!==h) lb.style.maxHeight=h;
-    if(dm){ if(dm.style.maxHeight!==h) dm.style.maxHeight=h; dm.style.overflowY='auto'; dm.style.overflowX='hidden';
+    /* §bsColTop · แผงขวาเริ่มต่ำกว่ารายการ (มีแถวตัวเลขอยู่บน) · สูงเท่าที่เหลือถึงขอบล่างจอ */
+  const hd=dm ? Math.max(260, Math.round(window.innerHeight-(dm.getBoundingClientRect().top+(window.scrollY||0))-tail))+'px' : h;
+  if(dm){ if(dm.style.maxHeight!==hd) dm.style.maxHeight=hd; dm.style.overflowY='auto'; dm.style.overflowX='hidden';
       dm.style.overscrollBehavior='contain'; dm.style.scrollbarWidth='thin'; } };
   if(!window._progListFitOn){ window._progListFitOn=1; let _q=0;
     const _f=()=>{ if(_q) return; _q=requestAnimationFrame(()=>{ _q=0; window._progListFit&&window._progListFit(); }); };
