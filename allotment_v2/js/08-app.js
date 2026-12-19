@@ -7966,17 +7966,17 @@ function pfmDeckCss(){
     ${W}.pfd-btn:hover{border-color:#000F4C}
     ${W}.pfd-btn.pri{background:#000F4C;border-color:#000F4C;color:#fff}
     ${W}.pfd-strip{display:flex;align-items:stretch;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);overflow:hidden;margin:0 0 12px;flex-wrap:wrap}
-    ${W}.pfd-nm{padding:10px 18px;border-right:1px solid #EEF1F6;text-align:center;display:flex;flex-direction:column;justify-content:center;min-width:112px}
+    ${W}.pfd-nm{padding:10px 18px;border-right:1px solid #EEF1F6;text-align:center;display:flex;flex-direction:column;justify-content:center;min-width:112px;flex:1 1 112px}
     ${W}.pfd-nm b{font-size:22px;font-weight:800;color:#000F4C;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
     ${W}.pfd-nm span{font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#5B6478;margin-top:3px;text-transform:uppercase}
     ${W}.pfd-nm em{font-style:normal;font-size:10.5px;color:#8A91A3;margin-top:1px}
     ${W}.pfd-nm em.g{color:var(--pf-g-ink);font-weight:700}
-    ${W}.pfd-nm.hero{min-width:190px;padding:10px 24px}
+    ${W}.pfd-nm.hero{min-width:190px;padding:10px 24px;flex:1.4 1 190px}
     ${W}.pfd-nm.hero span{color:#000F4C;margin:0 0 1px;text-transform:none;letter-spacing:.04em;font-size:10.5px}
     ${W}.pfd-nm.g{box-shadow:inset 0 3px 0 var(--pf-g)}
     ${W}.pfd-nm.g b{color:var(--pf-g-ink)}
     ${W}.pfd-nm.r b{color:#A8362B}
-    ${W}.pfd-pg{flex:1;padding:10px 16px;display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0;flex-wrap:wrap}
+    ${W}.pfd-pg{flex:0 1 auto;margin-left:auto;padding:10px 16px;display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0;flex-wrap:wrap}
     ${W}.pfd-fl{font-size:10px;font-weight:800;color:#8d8880;letter-spacing:.1em;text-transform:uppercase;margin-right:2px}
     ${W}.pfd-tab{height:28px;padding:0 13px;border-radius:14px;border:1px solid #DFE3E9;background:#fff;color:#4A4F63;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
     ${W}.pfd-tab:hover{border-color:#000F4C}
