@@ -41950,138 +41950,176 @@ function acctInvRecalc(inv){
   else { inv.netAmount=sub; inv.vatAmount=0; inv.total=sub; }
   return inv;
 }
+/* §invLikeQO (2026-12-19) · ใบแจ้งหนี้ / Pro Forma วางแบบเดียวกับใบของระบบเก่า (QO-20261219001 ที่เจ้าของส่งมาเป็นตัวอย่าง)
+   ฟอนต์ Kanit · โลโก้ซ้อนเล็กมุมซ้าย · Seller / Customer มีคอลัมน์ โทร-อีเมล-เว็บ · กล่องเลขที่เอกสารสีม่วงอ่อน
+   แถบหัวตาราง Description มนสีม่วงอ่อน · Summary / Payment / Remark / Certified ชิดล่างกระดาษ
+   CSS ของแอป (td/th มีเส้น ตัวพิมพ์ใหญ่ ช่องห่าง) ถูกล้างเฉพาะในใบนี้ (.qo) · ยอดเงินคิดเหมือนเดิมทุกตัว */
+function _acctQoFont(){
+  if(document.getElementById('acct-qo-font')) return;
+  var l=document.createElement('link'); l.id='acct-qo-font'; l.rel='stylesheet';
+  l.href='https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap';
+  document.head.appendChild(l);
+}
+function _acctDocIssuer(inv){
+  var u=String(inv.createdBy||'');
+  var me=window.LA_ME||{};
+  if(u && me.username && me.username===u && me.name) return me.name;
+  var L=(typeof SB_USERS!=='undefined'&&Array.isArray(SB_USERS))?SB_USERS:[];
+  var hit=L.find(function(x){ return x && (x.username===u || x.id===u); });
+  return (hit && (hit.name||hit.fullName)) || '';
+}
 function acctInvoiceDocHtml(inv){
+  _acctQoFont();
   const a=sbGetAgent(inv.agentId); const ci=(a&&a.companyInfo)||{};
   const isPF=(a&&a.payType==='proforma');
   const items=acctDocLineItems(inv);
   const rate=inv.vatRate||0.07; const hasVat=(inv.vatAmount||0)>0;
   const f2=n=>Number(Math.round((+n||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const dmy=s=>{ if(!s)return'-'; try{ const d=new Date(s); const p=x=>String(x).padStart(2,'0'); return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear(); }catch(e){return s;} };
+  const dmy=s=>{ if(!s)return'-'; try{ const d=new Date(s); if(isNaN(d)) return s; const p=x=>String(x).padStart(2,'0'); return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear(); }catch(e){return s;} };
   const wht=(+inv.whtAmount||0); const payAmt=(inv.total||0)-wht;
   const linePre=amt=>!hasVat?amt:(inv.vatMode==='include'?amt/(1+rate):amt);
-  /* §invEdit · โลโก้เคยอ้าง assets/logo.png ซึ่งไม่มีไฟล์อยู่จริง (โฟลเดอร์มีแต่ bg.jpg / template_blank.jpg)
-     ใบแจ้งหนี้ทุกใบจึงรูปแตกสองจุด — หัวใบ กับช่อง Stamp (Seller)
-     ในไฟล์มีโลโก้ตัวจริงฝังเป็น data URI อยู่แล้ว (LA_LOGO_FULL) พร้อมหมายเหตุว่า
-     "ใบที่ถูก export เป็นไฟล์เดี่ยว อ้าง path แล้วรูปแตก" · ใช้ตัวนั้น */
-  const logo=(typeof LA_LOGO_FULL!=='undefined')
-    ? `<img src="${LA_LOGO_FULL}" alt="LOVE andaman" style="height:48px;width:auto;display:block">`
-    : `<div style="font-size:15px;font-weight:800;color:#0E6AA8">LOVE andaman</div>`;
+  const LOGO_M=(typeof LA_LOGO_MARK!=='undefined')?LA_LOGO_MARK:'';
+  const logoStack=(h)=>LOGO_M
+    ? `<div style="display:inline-flex;flex-direction:column;align-items:center;line-height:1"><img src="${LOGO_M}" alt="" style="height:${h}px;width:auto;display:block"><div style="font-weight:600;font-size:${Math.round(h*0.42)}px;color:#1d1d1f;margin-top:3px;letter-spacing:.02em">LOVE</div><div style="font-size:${Math.round(h*0.2)}px;color:#555;letter-spacing:.12em">andaman</div></div>`
+    : `<div style="font-weight:600;color:#0E6AA8">LOVE andaman</div>`;
   const _CFG=acctInvCfg(), SELL=_CFG.seller, CONTACT=_CFG.contact, BANK=_CFG.bank;
   const ED=!!_acctInvEdit;
   const EIN=(fn,v,ph,w)=>ED
     ? `<input value="${String(v==null?'':v).replace(/"/g,'&quot;')}" placeholder="${ph||''}" onchange="${fn}"
-        style="width:${w||'100%'};border:1px dashed #9EC4E4;background:#F8FCFF;border-radius:5px;padding:2px 6px;font:inherit;font-size:11px;color:#0B4F7E">`
-    : String(v==null?'':v);
-  const ic=(p,col,sz)=>`<svg width="${sz||11}" height="${sz||11}" viewBox="0 0 24 24" fill="none" stroke="${col||'#666'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:6px">${p}</svg>`;
-  const IPH='<path d="M5 4h4l2 5-3 2a14 14 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A18 18 0 0 1 3 6a2 2 0 0 1 2-2"/>',IML='<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',IWB='<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18"/>',ISUM='<path d="M9 5h6M9 9h6M9 13h4"/><rect x="4" y="3" width="16" height="18" rx="2"/>',ICARD='<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',ICHAT='<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',ISHIELD='<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>';
-  const lab='font-size:11px;color:#1a1a1a;font-weight:700;white-space:nowrap;vertical-align:top';
-  const val='font-size:11px;color:#333';
-  const boxShade='#EEF0FB';
-  /* §invLayout (2026-12-19) · phone / e-mail / web in their own column beside Seller and Customer, as on the old system's Pro Forma */
-  const CCOL=(t,m,w)=>`<div style="width:165px;flex:none;font-size:11px;color:#333;line-height:1.9">
-      <div>${ic(IPH)}${t||'-'}</div><div>${ic(IML)}${m||'-'}</div><div>${ic(IWB)}${w||'-'}</div></div>`;
+        style="width:${w||'100%'};border:1px dashed #9EC4E4;background:#F8FCFF;border-radius:5px;padding:1px 6px;font:inherit;color:#0B4F7E">`
+    : String(v==null||v===''?'-':v);
+  const CF=(g,k,ph,w)=>EIN(`acctInvCfgSet('${g}','${k}',this.value);acctOpenDoc('${inv.id}','invoice')`, ({seller:SELL,contact:CONTACT,bank:BANK})[g][k], ph||'', w);
+  /* ไอคอนทึบเล็ก แบบใบตัวอย่าง */
+  const IC={
+    tel:'<path fill="#222" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/>',
+    mail:'<path fill="#222" d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm9 7.2L4 7.3V8l8 5 8-5v-.7z"/>',
+    web:'<path fill="#222" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-3a15.7 15.7 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8zM12 4c.8 1.2 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.8 1.9-4zM4.3 14a8 8 0 0 1 0-4h3.4a16.5 16.5 0 0 0 0 4zm.8 2h3a15.7 15.7 0 0 0 1.4 3.6A8 8 0 0 1 5.1 16zm3-8h-3a8 8 0 0 1 4.3-3.6C8.9 5.5 8.4 6.7 8.1 8zM12 20c-.8-1.2-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.8-1.9 4zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4zm.3 5.6c.6-1.1 1.1-2.3 1.4-3.6h3a8 8 0 0 1-4.4 3.6zm1.7-5.6a16.5 16.5 0 0 0 0-4h3.4a8 8 0 0 1 0 4z"/>',
+    user:'<path fill="#222" d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-9 2.2-9 5v3h18v-3c0-2.8-4.6-5-9-5z"/>',
+    sum:'<path fill="#222" d="M16 2H8v2H5v18h14V4h-3zm-6 2h4v2h-4zm-2 6h8v2H8zm0 4h8v2H8z"/>',
+    cash:'<path fill="#222" d="M2 6h20v12H2zm10 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5 9a2 2 0 0 0 2-2H5zm0 6v2h2a2 2 0 0 0-2-2zm14-8h-2a2 2 0 0 0 2 2zm0 8a2 2 0 0 0-2 2h2z"/>',
+    chat:'<path fill="#222" d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.5 3.4 6L4 21l4.6-2.3c1.1.3 2.2.4 3.4.4 5.5 0 10-3.6 10-8s-4.5-8.1-10-8.1z"/>',
+    pen:'<path fill="#222" d="M3 17.3V21h3.8L17.8 9.9 14 6.2zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.8z"/>'
+  };
+  const I=(k,sz)=>`<svg width="${sz||11}" height="${sz||11}" viewBox="0 0 24 24" style="flex:none;vertical-align:-1px">${IC[k]}</svg>`;
+  const lavender='#E4E5FA';
+  const cust=ci.legalName||(a?a.name:inv.agentId)||'-';
+  const issuer=_acctDocIssuer(inv);
+  const contactName=issuer||CONTACT.name;
   const DIS=inv.discounts||{};
   const rowsH=items.map((it,i)=>{ const qty=(it.pax&&+it.pax)||1; const gross=it.amount||0; const price=qty?gross/qty:gross;
-    /* §invEdit · Pre-VAT ต้องหักส่วนลดของบรรทัดนั้นด้วย · ไม่งั้นเอกสารบวกเลขไม่ตรงกับ Total */
     const dcut=+DIS[acctInvDiscKey(it,i)]||0; const pre=linePre(Math.max(0,gross-dcut));
-    return `<tr style="border-bottom:1px solid #eef0f3">
-      <td style="padding:10px 8px;vertical-align:top;font-size:11.5px"><div style="font-weight:600">${i+1}.&nbsp; ${it.desc}</div>${it.code&&!it.hideCode?`<div style="font-size:10px;color:#8a8a8a;margin-top:1px">VC: ${it.code}${it.date?(' · '+dmy(it.date)):''}</div>`:''}</td>
-      <td style="padding:10px 8px;text-align:right;font-variant-numeric:tabular-nums;font-size:11.5px;vertical-align:top">${f2(qty)}</td>
-      <td style="padding:10px 8px;text-align:right;font-variant-numeric:tabular-nums;font-size:11.5px;vertical-align:top">${f2(price)}</td>
-      <td style="padding:10px 8px;text-align:right;font-variant-numeric:tabular-nums;font-size:11.5px;vertical-align:top">${ED?EIN(`acctInvDisc('${inv.id}','${acctInvDiscKey(it,i).replace(/'/g,"")}',this.value)`, dcut||'', '0', '64px'):f2(dcut)}</td>
-      <td style="padding:10px 8px;text-align:right;font-size:11.5px;vertical-align:top">${hasVat?Math.round(rate*100)+'%':'-'}</td>
-      <td style="padding:10px 8px;text-align:right;font-variant-numeric:tabular-nums;font-size:11.5px;vertical-align:top">${f2(pre)}</td></tr>`; }).join('');
-  const thr='padding:9px 8px;text-align:right;font-size:10.5px;font-weight:700;color:#1a1a1a';
-  return `<div style="font-family:'DM Sans',sans-serif;color:#1a1a1a;font-size:12px;line-height:1.5">
-    <div style="text-align:right;font-size:10px;color:#555">(Original)</div>
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin:2px 0 14px">
-      <div>${logo}</div>
-      <div style="font-size:30px;font-weight:800;color:#6C6FE0;letter-spacing:-.01em">${isPF?'Pro Forma-Invoice':'Invoice'}</div>
+    return `<tr>
+      <td style="padding:6px 8px 6px 10px">${i+1}.&nbsp; ${it.desc}${it.code&&!it.hideCode?`<div style="font-size:9px;color:#8a8a8a;margin:1px 0 0 14px">VC: ${it.code}${it.date?(' · '+dmy(it.date)):''}</div>`:''}</td>
+      <td class="n">${f2(qty)}</td><td class="n">${f2(price)}</td>
+      <td class="n">${ED?EIN(`acctInvDisc('${inv.id}','${acctInvDiscKey(it,i).replace(/'/g,"")}',this.value)`, dcut||'', '0', '56px'):f2(dcut)}</td>
+      <td class="n">${hasVat?Math.round(rate*100)+'%':'-'}</td><td class="n" style="padding-right:6px">${f2(pre)}</td></tr>`; }).join('');
+  const ccol=(t,m,w)=>`<div style="width:150px;flex:none;display:flex;flex-direction:column;gap:5px;padding-top:1px">
+      <div style="display:flex;gap:9px;align-items:center">${I('tel')}<span>${t||'-'}</span></div>
+      <div style="display:flex;gap:9px;align-items:center">${I('mail')}<span>${m||'-'}</span></div>
+      <div style="display:flex;gap:9px;align-items:center">${I('web')}<span>${w||'-'}</span></div></div>`;
+  const kv=(k,v,bold)=>`<tr><td style="font-weight:500;white-space:nowrap;padding:0 10px 3px 0;vertical-align:top">${k}</td><td style="padding:0 0 3px;vertical-align:top;${bold?'font-weight:500':''}">${v}</td></tr>`;
+  const secHd=(k,t)=>`<div style="width:86px;flex:none;font-weight:500;display:flex;gap:5px;align-items:center;white-space:nowrap">${I(k,12)}${t}</div>`;
+  const line='border-top:1px solid #c9c9c9';
+  return `<style>
+    #acct-doc-sheet .qo, #acct-doc-sheet .qo *{font-family:'Kanit','IBM Plex Sans Thai',sans-serif;box-sizing:border-box}
+    #acct-doc-sheet .qo table{border-collapse:collapse;border:0;margin:0;width:auto;background:none}
+    #acct-doc-sheet .qo th, #acct-doc-sheet .qo td{border:0;background:none;text-transform:none;letter-spacing:0;color:#1d1d1f;font-size:inherit;font-weight:inherit;padding:0;text-align:left;height:auto}
+    #acct-doc-sheet .qo .it th{font-weight:500;padding:9px 8px;white-space:nowrap}
+    #acct-doc-sheet .qo .it td{vertical-align:top}
+    #acct-doc-sheet .qo .it .n{text-align:right;font-variant-numeric:tabular-nums;padding:6px 8px;white-space:nowrap}
+  </style>
+  <div class="qo" style="color:#1d1d1f;font-size:10.5px;font-weight:300;line-height:1.45;min-height:269mm;display:flex;flex-direction:column">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px">
+      <div style="padding:2px 0 0 10px">${logoStack(36)}</div>
+      <div style="text-align:right"><div style="font-size:10px;font-weight:500">(Original)</div>
+        <div style="font-size:30px;font-weight:500;color:#6F6DE8;line-height:1.15">${isPF?'Pro Forma-Invoice':'Invoice'}</div></div>
     </div>
 
-    <div style="display:flex;gap:24px;align-items:flex-start;margin-bottom:12px">
-      <div style="flex:1;display:flex;gap:14px;align-items:flex-start;border-bottom:1px solid #d7d9de;padding-bottom:12px">
-        <table style="font-size:11px;border-collapse:collapse;flex:1"><tbody>
-          <tr><td style="${lab};padding:1px 12px 1px 0">Seller :</td><td style="${val};font-weight:600">${EIN(`acctInvCfgSet('seller','name',this.value);acctOpenDoc('${inv.id}','invoice')`, SELL.name)}</td></tr>
-          <tr><td style="${lab};padding:1px 12px 1px 0">Address :</td><td style="${val}">${EIN(`acctInvCfgSet('seller','addr',this.value);acctOpenDoc('${inv.id}','invoice')`, SELL.addr)}</td></tr>
-          <tr><td style="${lab};padding:1px 12px 1px 0">Tax No. :</td><td style="${val}">${EIN(`acctInvCfgSet('seller','tax',this.value);acctOpenDoc('${inv.id}','invoice')`, SELL.tax)}</td></tr>
-        </tbody></table>
-        ${CCOL(
-          EIN(`acctInvCfgSet('seller','tel',this.value);acctOpenDoc('${inv.id}','invoice')`, SELL.tel, '', '120px'),
-          EIN(`acctInvCfgSet('seller','email',this.value);acctOpenDoc('${inv.id}','invoice')`, SELL.email, '', '150px'),
-          EIN(`acctInvCfgSet('seller','web',this.value);acctOpenDoc('${inv.id}','invoice')`, SELL.web||'', 'เว็บไซต์', '150px'))}
+    <div style="display:flex;gap:12px;align-items:flex-start">
+      <div style="flex:1">
+        <div style="display:flex;gap:14px;padding-bottom:12px;border-bottom:1px solid #c9c9c9">
+          <table style="flex:1"><tbody>
+            ${kv('Seller :',CF('seller','name'),true)}
+            ${kv('Address :',CF('seller','addr'))}
+            ${kv('Tax No. :',CF('seller','tax'))}
+          </tbody></table>
+          ${ccol(CF('seller','tel','','110px'),CF('seller','email','','140px'),CF('seller','web','เว็บไซต์','140px'))}
+        </div>
+        <div style="display:flex;gap:14px;padding-top:12px">
+          <table style="flex:1"><tbody>
+            ${kv('Customer :',cust,true)}
+            ${kv('Address :',ci.address||'-')}
+            ${kv('Tax No. :',ci.taxId?(ci.taxId+' (Head Office)'):'-')}
+            ${kv('Dear :',ED?EIN(`acctInvSet('${inv.id}','dear',this.value)`, inv.dear||'', 'ชื่อผู้รับ', '180px'):(inv.dear||'-'))}
+          </tbody></table>
+          ${ccol((a&&a.phone)||ci.tel||'', (a&&a.email)||'', ci.website||'')}
+        </div>
       </div>
-      <div style="width:236px;flex:none;background:${boxShade};border-radius:6px;padding:12px 14px">
-        <table style="font-size:11px;border-collapse:collapse;width:100%"><tbody>
-          <tr><td style="font-weight:700;padding:2px 8px 2px 0;white-space:nowrap">Doc. No. :</td><td style="text-align:right;font-family:'DM Mono',monospace">${inv.number}</td></tr>
-          <tr><td style="font-weight:700;padding:2px 8px 2px 0">Issue Date :</td><td style="text-align:right">${dmy(inv.issuedAt)}</td></tr>
-          <tr><td style="font-weight:700;padding:2px 8px 2px 0">Accept Date :</td><td style="text-align:right">${ED?EIN(`acctInvSet('${inv.id}','acceptAt',this.value)`, inv.acceptAt||'', 'dd/mm/yyyy', '110px'):(inv.acceptAt||'-')}</td></tr>
-          <tr><td style="font-weight:700;padding:2px 8px 2px 0">Due Date :</td><td style="text-align:right">${dmy(inv.dueAt)}</td></tr>
-          <tr><td style="font-weight:700;padding:2px 8px 2px 0">Ref. :</td><td style="text-align:right">${ED?EIN(`acctInvSet('${inv.id}','ref',this.value)`, inv.ref||'', 'เลขอ้างอิงของลูกค้า', '110px'):(inv.ref||'-')}</td></tr>
-        </tbody></table>
+      <div style="width:284px;flex:none">
+        <div style="background:${lavender};border-radius:4px;padding:11px 12px 9px">
+          <table style="width:100%"><tbody>
+            <tr><td style="font-weight:500;width:114px;padding-bottom:4px">Doc. No. :</td><td style="padding-bottom:4px">${inv.number}</td></tr>
+            <tr><td style="font-weight:500;padding-bottom:4px">Issue Date :</td><td style="padding-bottom:4px">${dmy(inv.issuedAt)}</td></tr>
+            <tr><td style="font-weight:500;padding-bottom:4px">Accept Date :</td><td style="padding-bottom:4px">${ED?EIN(`acctInvSet('${inv.id}','acceptAt',this.value)`, inv.acceptAt||'', 'dd/mm/yyyy', '100px'):(inv.acceptAt||'-')}</td></tr>
+            <tr><td style="font-weight:500;padding-bottom:4px">Due Date :</td><td style="padding-bottom:4px">${dmy(inv.dueAt)}</td></tr>
+            <tr><td style="font-weight:500">Ref. :</td><td>${ED?EIN(`acctInvSet('${inv.id}','ref',this.value)`, inv.ref||'', 'เลขอ้างอิงของลูกค้า', '120px'):(inv.ref||'-')}</td></tr>
+          </tbody></table>
+        </div>
+        <div style="padding:22px 0 0 0">
+          <div style="font-weight:500;margin-bottom:8px">Contact Person :</div>
+          <div style="display:flex;flex-direction:column;gap:7px">
+            <div style="display:flex;gap:12px;align-items:center">${I('user')}<span>${ED&&!issuer?CF('contact','name','','160px'):contactName}</span></div>
+            <div style="display:flex;gap:12px;align-items:center">${I('tel')}<span>${CF('contact','tel','','160px')}</span></div>
+            <div style="display:flex;gap:12px;align-items:center">${I('mail')}<span>${CF('contact','email','','160px')}</span></div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div style="display:flex;gap:24px;align-items:flex-start;margin:0 0 14px">
-      <div style="flex:1;display:flex;gap:14px;align-items:flex-start">
-      <table style="flex:1;font-size:11px;border-collapse:collapse"><tbody>
-        <tr><td style="${lab};padding:1px 12px 1px 0">Customer :</td><td style="${val};font-weight:600">${ci.legalName||(a?a.name:inv.agentId)}</td></tr>
-        <tr><td style="${lab};padding:1px 12px 1px 0">Address :</td><td style="${val}">${ci.address||'-'}</td></tr>
-        <tr><td style="${lab};padding:1px 12px 1px 0">Tax No. :</td><td style="${val}">${ci.taxId?(ci.taxId+' (Head Office)'):'-'}</td></tr>
-        <tr><td style="${lab};padding:1px 12px 1px 0">Dear :</td><td style="${val}">${ED?EIN(`acctInvSet('${inv.id}','dear',this.value)`, inv.dear||'', 'ชื่อผู้รับ', '200px'):(inv.dear||'-')}</td></tr>
-      </tbody></table>
-      ${CCOL((a&&a.phone)||ci.tel||'', (a&&a.email)||'', ci.website||'')}
-      </div>
-      <div style="width:236px;flex:none;font-size:11px;color:#333">
-        <div style="font-weight:700;margin-bottom:5px">Contact Person :</div>
-        <div style="margin-bottom:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2" style="vertical-align:-1px;margin-right:6px"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>${EIN(`acctInvCfgSet('contact','name',this.value);acctOpenDoc('${inv.id}','invoice')`, CONTACT.name, '', '160px')}</div>
-        <div style="margin-bottom:3px">${ic(IPH)}${EIN(`acctInvCfgSet('contact','tel',this.value);acctOpenDoc('${inv.id}','invoice')`, CONTACT.tel, '', '160px')}</div>
-        <div>${ic(IML)}${EIN(`acctInvCfgSet('contact','email',this.value);acctOpenDoc('${inv.id}','invoice')`, CONTACT.email, '', '160px')}</div>
-      </div>
-    </div>
-
-    <div style="min-height:104px">
-    <table style="width:100%;border-collapse:collapse;margin-bottom:4px">
-      <thead><tr style="background:${boxShade}">
-        <th style="padding:9px 8px;text-align:left;font-size:10.5px;font-weight:700;border-radius:4px 0 0 4px">Description</th>
-        <th style="${thr}">Quantity</th><th style="${thr}">Price</th><th style="${thr}">Discount</th><th style="${thr}">VAT</th><th style="${thr};border-radius:0 4px 4px 0">Pre-VAT</th>
+    <table class="it" style="width:100%;margin-top:16px">
+      <thead><tr style="background:${lavender}">
+        <th style="border-radius:4px 0 0 4px;width:100%">Description</th>
+        <th style="text-align:right">Quantity</th><th style="text-align:right">Price</th><th style="text-align:right">Discount</th><th style="text-align:right">VAT</th><th style="text-align:right;border-radius:0 4px 4px 0">Pre-VAT</th>
       </tr></thead>
       <tbody>${rowsH||'<tr><td colspan="6" style="padding:18px;text-align:center;color:#999">No items</td></tr>'}</tbody>
     </table>
-    </div>
+    <div style="flex:1;min-height:24px"></div>
 
-    <div style="display:flex;justify-content:space-between;gap:20px;align-items:flex-start;border-top:1px solid #d7d9de;margin-top:13px;padding-top:12px">
-      <div style="font-weight:700;font-size:12px;white-space:nowrap">${ic(ISUM,'#1a1a1a',14)}Summary</div>
-      <div style="flex:1;font-size:11.5px;max-width:430px">
-        <div style="display:flex;justify-content:space-between;padding:3px 0"><span style="font-weight:700">VAT ${Math.round(rate*100)}% Amount</span><span style="font-variant-numeric:tabular-nums">${f2(inv.netAmount||inv.subtotal)} Baht</span></div>
-        <div style="display:flex;justify-content:space-between;padding:3px 0"><span style="font-weight:700">VAT Amount</span><span style="font-variant-numeric:tabular-nums">${f2(inv.vatAmount||0)} Baht</span></div>
-        <div style="display:flex;justify-content:space-between;padding:3px 0;gap:20px"><span style="font-weight:700">Total Amount</span><span style="text-align:right;color:#333">${_acctBahtText(inv.total)}</span></div>
-      </div>
-      <div style="width:235px;background:${boxShade};border-radius:7px;padding:13px 15px;display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:12px;font-weight:600;color:#444">Total Amount</span><span style="font-size:20px;font-weight:800">${f2(inv.total)} <span style="font-size:11px;font-weight:500">Baht</span></span></div>
-    </div>
-    <div style="display:flex;justify-content:flex-end;margin-top:8px"><table style="font-size:11.5px"><tbody>
-      <tr><td style="padding:2px 14px 2px 0;font-weight:700;text-align:right">WHT Amount</td><td style="text-align:right;font-variant-numeric:tabular-nums;min-width:90px">${ED?EIN(`acctInvSet('${inv.id}','whtAmount',this.value)`, wht||'', '0', '78px'):f2(wht)} Baht</td></tr>
-      <tr><td style="padding:2px 14px 2px 0;font-weight:700;text-align:right">Payment Amount</td><td style="text-align:right;font-variant-numeric:tabular-nums">${f2(payAmt)} Baht</td></tr>
-    </tbody></table></div>
-
-    <div style="border-top:1px solid #d7d9de;margin-top:11px;padding-top:11px;display:flex;align-items:center;gap:16px">
-      <div style="font-weight:700;font-size:12px;white-space:nowrap">${ic(ICARD,'#1a1a1a',14)}Payment</div>
-      <div style="display:flex;align-items:center;gap:11px">
-        <span style="width:30px;height:30px;border-radius:50%;background:${BANK.color||'#13a538'};display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:14px">${(BANK.mark||'K').slice(0,2)}</span>
-        <div style="font-size:11px;color:#333"><div>${EIN(`acctInvCfgSet('bank','bank',this.value);acctOpenDoc('${inv.id}','invoice')`, BANK.bank, 'ธนาคาร · สาขา', '230px')}</div>
-          <div style="font-weight:700">${EIN(`acctInvCfgSet('bank','acc',this.value);acctOpenDoc('${inv.id}','invoice')`, BANK.acc, 'ประเภท · เลขบัญชี', '230px')}</div>
-          <div>${EIN(`acctInvCfgSet('bank','name',this.value);acctOpenDoc('${inv.id}','invoice')`, BANK.name, 'ชื่อบัญชี', '230px')}</div></div>
+    <div style="${line};padding-top:12px;display:flex;gap:16px;align-items:flex-start">
+      ${secHd('sum','Summary')}
+      <table style="flex:1;width:100%"><tbody>
+        <tr><td style="font-weight:500;padding-bottom:5px;white-space:nowrap">VAT ${Math.round(rate*100)}% Amount</td><td style="text-align:right;padding-bottom:5px">${f2(inv.netAmount||inv.subtotal)} Baht</td></tr>
+        <tr><td style="font-weight:500;padding-bottom:5px;white-space:nowrap">VAT Amount</td><td style="text-align:right;padding-bottom:5px">${f2(inv.vatAmount||0)} Baht</td></tr>
+        <tr><td style="font-weight:500;white-space:nowrap">Total Amount</td><td style="text-align:right;padding-left:16px">${_acctBahtText(inv.total)}</td></tr>
+      </tbody></table>
+      <div style="width:308px;flex:none">
+        <div style="background:${lavender};border-radius:4px;padding:9px 11px;display:flex;justify-content:space-between;align-items:center"><span style="font-weight:500">Total Amount</span><span style="font-size:18px;font-weight:500;color:#3b3a7a">${f2(inv.total)} <span style="font-size:11px">Baht</span></span></div>
+        <table style="width:100%;margin-top:9px"><tbody>
+          <tr><td style="font-weight:500;text-align:right;padding:0 0 5px 0;width:62%">WHT Amount</td><td style="text-align:right;padding-bottom:5px">${ED?EIN(`acctInvSet('${inv.id}','whtAmount',this.value)`, wht||'', '0', '70px'):f2(wht)} Baht</td></tr>
+          <tr><td style="font-weight:500;text-align:right">Payment Amount</td><td style="text-align:right">${f2(payAmt)} Baht</td></tr>
+        </tbody></table>
       </div>
     </div>
 
-    <div style="border-top:1px solid #d7d9de;margin-top:11px;padding-top:11px"><div style="display:flex;gap:16px;align-items:baseline"><div style="font-weight:700;font-size:12px;white-space:nowrap">${ic(ICHAT,'#1a1a1a',14)}Remark</div><div style="flex:1;min-height:16px;font-size:11px;color:#333">${ED?EIN(`acctInvSet('${inv.id}','remark',this.value)`, inv.remark||'', 'หมายเหตุบนใบ', '100%'):(inv.remark||(isPF?'กรุณาชำระก่อนเดินทาง':''))}</div></div></div>
+    <div style="${line};margin-top:12px;padding:12px 0;display:flex;gap:16px;align-items:flex-start">
+      ${secHd('cash','Payment')}
+      <div style="display:flex;gap:12px;align-items:flex-start">
+        <span style="width:30px;height:30px;border-radius:50%;border:2px solid ${BANK.color||'#13a538'};display:inline-flex;align-items:center;justify-content:center;color:${BANK.color||'#13a538'};font-weight:600;font-size:13px">${(BANK.mark||'K').slice(0,2)}</span>
+        <div><div>${CF('bank','bank','ธนาคาร · สาขา','230px')}</div><div style="font-weight:500">${CF('bank','acc','ประเภท · เลขบัญชี','230px')}</div><div>${CF('bank','name','ชื่อบัญชี','230px')}</div></div>
+      </div>
+    </div>
 
-    <div style="border-top:1px solid #d7d9de;margin-top:11px;padding-top:11px;display:flex;gap:16px;align-items:flex-start">
-      <div style="font-weight:700;font-size:12px;white-space:nowrap">${ic(ISHIELD,'#1a1a1a',14)}Certified</div>
-      <div style="flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:center;font-size:10.5px;color:#444">
-        <div><div style="margin-bottom:30px">Created by (Seller)</div><div style="font-weight:600;color:#1a1a1a">${CONTACT.name}</div><div>${dmy(inv.issuedAt)}</div></div>
-        <div><div style="margin-bottom:8px">Stamp (Seller)</div><div style="display:flex;justify-content:center;opacity:.9">${logo}</div></div>
-        <div><div style="margin-bottom:30px">Received by (Customer)</div><div style="border-top:1px dashed #aaa;padding-top:5px">${ci.legalName||(a?a.name:'')}</div></div>
+    <div style="${line};padding:12px 0;display:flex;gap:16px;align-items:baseline">
+      ${secHd('chat','Remark')}
+      <div style="flex:1">${ED?EIN(`acctInvSet('${inv.id}','remark',this.value)`, inv.remark||'', 'หมายเหตุบนใบ', '100%'):(inv.remark||(isPF?'กรุณาชำระก่อนเดินทาง':''))}</div>
+    </div>
+
+    <div style="${line};padding-top:12px;display:flex;gap:16px;align-items:flex-start">
+      ${secHd('pen','Certified')}
+      <div style="flex:1;display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;text-align:center">
+        <div><div style="font-weight:500">Created by (Seller)</div><div style="height:46px"></div><div style="font-weight:500">${contactName}</div><div>${dmy(inv.issuedAt)}</div></div>
+        <div><div style="font-weight:500">Stamp (Seller)</div><div style="margin-top:10px">${logoStack(40)}</div></div>
+        <div><div style="font-weight:500">Received by<br>(Customer)</div><div style="height:44px"></div><div style="border-top:1px dashed #aaa;padding-top:6px;font-weight:500;font-size:9.5px">${cust}</div></div>
       </div>
     </div>
   </div>`;
