@@ -728,10 +728,13 @@
         // Keep the original tour/date snapshot and the code used for discounts.
         var id = li.serverBookingId || li.bookingId;
         var desc = li.label || '';
-        if(/^booking_/.test(id) && (desc === id || desc.startsWith(id + ' · '))){
+        // §invLgRef (2026-12-19) · bookings moved over from the old system have ids "lg_BK-…": strip those too,
+        // and when the booking isn't loaded show its BK code (the part after "lg_") as the VC line.
+        if(/^(booking_|lg_)/.test(id) && (desc === id || desc.startsWith(id + ' · '))){
           desc = desc.slice(id.length).replace(/^ · /, '');
         }
         var code = (b && (b.voucherRef || b.code || b.id)) || li.bookingId || (inv.feeType ? 'FEE' : '');
+        if(/^lg_/.test(code)) code = code.slice(3);
         return {
           seq: li.seq,
           code: code,

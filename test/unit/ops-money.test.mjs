@@ -161,6 +161,19 @@ test('invoice reprints hide internal booking IDs while keeping the issued trip a
   assert.equal(custom.desc, `Partial cancel · ${trip}`);
 });
 
+test('invoice reprints hide the lg_ prefix of bookings moved from the old system', () => {
+  const { window } = createRuntime();
+  const id = 'lg_BK-26113430-PEFP';
+  const trip = 'Phi Phi Bamboo by Speedboat · 2026-12-02';
+  const inv = window.__laOpsMoneyCompat.fromServerInvoice({
+    lines: [{ booking_id: id, label: `${id} · ${trip}`, amount: 64500 }]
+  });
+  const [item] = window.acctDocLineItems(inv);
+  assert.equal(item.desc, trip);
+  assert.equal(item.code, 'BK-26113430-PEFP');
+  assert.equal(item.hideCode, false);
+});
+
 function createRuntime(){
   const calls = [];
   let nextResolver = null;
