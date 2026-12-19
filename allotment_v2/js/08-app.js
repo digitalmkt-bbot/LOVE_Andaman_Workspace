@@ -48130,6 +48130,14 @@ function agSnowCss(){
     ${W}.ag-ed{margin-left:auto;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;color:#000F4C;background:#fff;border:1px solid #B9C4DA;border-radius:8px;padding:1px 9px;cursor:pointer;white-space:nowrap}
     ${W}.ag-ed:hover{border-color:#000F4C}
     ${W}.ag-box .bh em + .ag-ed{margin-left:8px}
+    /* §agInactive */
+    ${W}.sb-ag-row.ag-off .sb-ag-row-name-wrap{flex-direction:row !important;align-items:center;gap:7px !important}
+    ${W}.sb-ag-row.ag-off .sb-ag-row-name-wrap > :first-child{color:#9AA1B2 !important;font-weight:500 !important}
+    ${W}.sb-ag-row.ag-off .sb-ag-row-name-wrap::after{content:"INACTIVE";flex:none;font-size:8.5px;font-weight:800;letter-spacing:.08em;color:#6B7285;background:#E9ECF2;border-radius:6px;padding:1px 6px}
+    ${W}.sb-ag-row.ag-off::before{opacity:.35}
+    ${W}.sb-main-hd.ag-off{background:#8A91A3 !important}
+    ${W}.sb-main-hd.ag-off .sb-main-ttl{color:#fff !important}
+    ${W}.ag-off-tag{display:inline-block;vertical-align:middle;margin-left:12px;font-size:11px;font-weight:800;letter-spacing:.12em;background:#fff;color:#4A4F63;border-radius:999px;padding:3px 12px}
     /* §agHub · หน้าแก้ไขใหญ่ */
     ${W}.ag-edit-modal.ag-hub .ag-edit-card{width:min(1240px,96vw) !important;max-width:none !important;height:92vh;max-height:92vh !important;display:grid !important;grid-template-columns:300px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
     ${W}.ag-edit-modal.ag-hub .ag-edit-hd{grid-column:1/-1}
@@ -48486,7 +48494,7 @@ function agRenderList(){
       const _miss = agIncompleteFields(a);
       const incBadge = _miss.length ? `<span title="ข้อมูลไม่ครบ — ขาด: ${_miss.join(', ')}" style="font-size:9px;font-weight:700;color:#A05A1A;background:#FBF0DD;border:1px solid #EAD9B0;padding:0 6px;border-radius:8px;line-height:1.6;white-space:nowrap">⚠ ${_miss.length}</span>` : '';
       html += `
-        <div class="sb-ag-row ${_agSelected===a.id?'sel':''}" onclick="agSelect('${a.id}')">
+        <div class="sb-ag-row ${_agSelected===a.id?'sel':''}${a.active===false?' ag-off':''}" onclick="agSelect('${a.id}')">
           <span class="sb-ag-dot" style="background:${mktColor}">${initials}</span>
           <div class="sb-ag-row-name-wrap" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
             <div style="display:flex;align-items:center;gap:6px"><span style="font-weight:600">${a.name}</span>${ctDot}${incBadge}</div>
@@ -49688,9 +49696,9 @@ function agRenderDetail(aId){
 
   host.innerHTML = `
     ${bannerHtml}
-    <div class="sb-main-hd" style="${(function(){ const c=(typeof bookingV2AgentColor==='function'&&bookingV2AgentColor(a.id))||a.color||'#000F4C'; const i=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(c):'#fff'; return '--ag-hc:'+c+';--ag-hi:'+i+';'; })()}${mkt?`--ag-mk:${mkt.color};border-left:6px solid ${mkt.color}`:''}">
+    <div class="sb-main-hd${a.active===false?' ag-off':''}" style="${(function(){ const c=(typeof bookingV2AgentColor==='function'&&bookingV2AgentColor(a.id))||a.color||'#000F4C'; const i=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(c):'#fff'; return '--ag-hc:'+c+';--ag-hi:'+i+';'; })()}${mkt?`--ag-mk:${mkt.color};border-left:6px solid ${mkt.color}`:''}">
       <div>
-        <div class="sb-main-ttl">${a.name}</div>
+        <div class="sb-main-ttl">${a.name}${a.active===false?'<span class="ag-off-tag">INACTIVE</span>':''}</div>
         ${agFormerNamesHtml(a)}
       </div>
       <div style="display:flex;gap:6px;align-items:center">
@@ -49701,6 +49709,8 @@ function agRenderDetail(aId){
         </button>
         <button onclick="agEdit('${a.id}')" title="แก้ไขข้อมูล Agent"
           style="background:#F1F2EF;color:#2b3a34;border:1px solid #e0dcd3;font-family:inherit;font-size:11.5px;font-weight:600;padding:7px 15px;border-radius:18px;cursor:pointer">Edit</button>
+        <button class="ag-act-btn" onclick="agSetActive('${a.id}',${a.active===false?'true':'false'})" title="${a.active===false?'เปิดใช้ Agent นี้อีกครั้ง':'ปิดใช้ Agent นี้ · ไม่ขึ้นให้เลือกในหน้าจอง · บุคกิ้งเดิมไม่เปลี่ยน'}"
+          style="font-family:inherit;cursor:pointer">${a.active===false?'Activate':'Set inactive'}</button>
         ${(typeof window.laIsAdmin==='function' && window.laIsAdmin())?`<button onclick="agDelete('${a.id}')" title="ลบโปรไฟล์ Agent (เฉพาะ admin)"
           style="background:#FCEBEB;color:#A32D2D;border:1px solid #E4A0A0;font-family:inherit;font-size:11.5px;font-weight:700;padding:7px 15px;border-radius:18px;cursor:pointer;display:inline-flex;align-items:center;gap:5px">🗑 ลบ Agent</button>`:''}
       </div>
@@ -52504,6 +52514,25 @@ function agCreateSubmit(){
   agEditClose();
   agRenderList();
   agRenderDetail(a.id);
+}
+/* §agInactive · ปิด/เปิดใช้ Agent (POST /v1/agents/:id/deactivate|activate ผ่าน agDeactivate/agActivate ของ 16-ops-agents.js)
+   ปิดใช้ = ไม่ขึ้นในตัวเลือก Agent ของหน้าจอง (ตัวเลือกกรอง active!==false อยู่แล้ว) · บุคกิ้งและประวัติเดิมไม่ถูกแตะ */
+function agSetActive(id, on){
+  const a = sbGetAgent(id); if(!a) return;
+  if(typeof laGuardEdit==='function' && !laGuardEdit('sales')) return;
+  const msg = on ? ('เปิดใช้ "'+a.name+'" อีกครั้ง?\n\nจะกลับมาขึ้นให้เลือกในหน้าจอง')
+                 : ('ปิดใช้ "'+a.name+'" (Inactive)?\n\n• ไม่ขึ้นให้เลือกในหน้าจองอีก\n• บุคกิ้ง ใบแจ้งหนี้ และประวัติเดิมยังอยู่ครบ\n• เปิดใช้กลับได้ทุกเมื่อ');
+  if(!confirm(msg)) return;
+  const done = function(){ agRenderList(); if(typeof renderAgKPI==='function') renderAgKPI(); agRenderDetail(id); };
+  const fn = on ? window.agActivate : window.agDeactivate;
+  if(typeof fn === 'function'){
+    let r; try{ r = fn(id); }catch(e){ r = Promise.reject(e); }
+    if(r && typeof r.then === 'function'){ r.then(done, function(){ /* the adapter already showed the error */ }); return; }
+  }
+  a.active = !!on;
+  if(typeof agLog==='function') agLog(a.id, 'company', on ? 'Agent activated' : 'Agent set inactive');
+  if(typeof sbAgentsPersist==='function') sbAgentsPersist();
+  done();
 }
 /* §agHub · ปุ่ม Edit บนแถบชื่อ = เปิดหน้าแก้ไขใหญ่ เริ่มที่ Company */
 function agEdit(id){ agEditOpen('company', id); }
