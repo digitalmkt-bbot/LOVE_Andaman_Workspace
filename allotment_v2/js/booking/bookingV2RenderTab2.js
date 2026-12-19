@@ -108,10 +108,10 @@ function bookingV2RenderTab2(){
   });
   // ── Filters: pier + program family (+ optional route from calendar drill) ──
   const pierF = ((typeof laMyPier==='function') && laMyPier()) || _bkV2T2Pier || 'all';   /* §pierScope · ผูกกับท่า = ล็อกตัวกรองท่า */
-  if(typeof laPierScoped==='function' && laPierScoped()){ for(let _i=rows.length-1;_i>=0;_i--){ if(!laRouteIdOk(rows[_i].routeId)) rows.splice(_i,1); } }   /* §pierScope2 · ยอดรวมทั้งวันของคนท่า = เฉพาะท่าตัวเอง */
+  if(typeof laPierScoped==='function' && laPierScoped()){ for(let _i=rows.length-1;_i>=0;_i--){ if(!laRouteIdOk(rows[_i].routeId) && !(typeof laLandBkOk==='function' && laLandBkOk(rows[_i].bk))) rows.splice(_i,1); } }   /* §pierScope2 · §pierLandRn: a land booking of this pier's zone/order stays · ยอดรวมทั้งวันของคนท่า = เฉพาะท่าตัวเอง */
   const famF = _bkV2T2Family || '';
   const routeF = _bkV2.filterRoute;
-  const rowsPier = rows.filter(r=>{ if(pierF==='all') return true; const rt=ROUTES.find(x=>x.id===r.routeId); return rt?.pier===pierF; });
+  const rowsPier = rows.filter(r=>{ if(pierF==='all') return true; const rt=ROUTES.find(x=>x.id===r.routeId); return rt?.pier===pierF || (typeof laLandBkOk==='function' && laLandBkOk(r.bk, pierF)); });   /* §pierLandRn */
   const transferCandidates = typeof bookingV2TransferGroups==='function'
     ? bookingV2TransferGroups(date,{pierF,famF:'',routeF:'',hit:()=>true,sales:false}) : {};
   /* §btCxlTrip (2026-10-28) · owner "Early 05.30 ถูกตี CXL จำนวนไม่น่าจะต้องเอามานับ และ Notice น่าจะต้องแยกออกมาจากไม่ใส่เรือ"

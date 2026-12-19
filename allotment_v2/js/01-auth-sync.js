@@ -1584,7 +1584,21 @@
   window.laPierOk=function(pier){ var my=window.laMyPier(); if(!my) return true; return (pier||'')===my; };
   window.laRouteOk=function(r){ return window.laPierOk(r&&r.pier); };
   window.laRouteIdOk=function(rid){ if(!window.laMyPier()) return true; var r=(typeof getRoute==='function')?getRoute(rid):null; return !!r && window.laRouteOk(r); };
+  /* §pierLandRn (2026-12-19) · owner: "RNG01 ยังไม่เห็นแถบนี้" · a pier login saw no land programme at all, so Ranong staff never saw
+     the web transfer band (Other transfer has no pier). A land booking (land programme, no pier of its own) is that pier's when its pickup zone is
+     the pier's zone (ranong = RN), or, with no zone yet, when the same order (voucher) has a trip on that pier. Other zones stay hidden. */
+  window.LA_PIER_ZONES={ranong:['RN']};
+  window.laLandBkOk=function(bk, pier){ pier=pier||window.laMyPier(); if(!pier || !bk || !Array.isArray(bk.trips)) return false;
+    var land=bk.trips.filter(function(t){ var r=t&&(typeof getRoute==='function')?getRoute(t.routeId):null; return r && typeof laIsLandRoute==='function' && laIsLandRoute(r); });
+    if(!land.length) return false;
+    var z=bk.pickupZone||''; land.forEach(function(t){ if(!z && t.zone) z=t.zone; });
+    if(z==='NT') z='NoTransfer';
+    if(z && z!=='NoTransfer') return (window.LA_PIER_ZONES[pier]||[]).indexOf(z)>=0;
+    var v=String(bk.voucherRef||'').trim(); if(!v || typeof SB_BOOKINGS==='undefined' || !Array.isArray(SB_BOOKINGS)) return false;
+    return SB_BOOKINGS.some(function(o){ return o && o!==bk && String(o.voucherRef||'').trim()===v && (o.trips||[]).some(function(t){ var r=t&&(typeof getRoute==='function')?getRoute(t.routeId):null; return r && r.pier===pier; }); });
+  };
   window.laBkOk=function(bk){ if(!window.laMyPier()) return true; if(!bk) return false;
+    if(window.laLandBkOk(bk)) return true;
     if(Array.isArray(bk.trips) && bk.trips.length) return bk.trips.some(function(t){ return t && window.laRouteIdOk(t.routeId); });
     return window.laRouteIdOk(bk.programId); };
   window.laPermPierOf=function(perms){ if(!Array.isArray(perms)) return ''; for(var i=0;i<LA_PIERS.length;i++){ if(perms.indexOf('lim-pier-'+LA_PIERS[i][0])>=0) return LA_PIERS[i][0]; } return ''; };
