@@ -27,7 +27,7 @@ await page.waitForTimeout(1000);
 const A = await page.evaluate(() => {
   const before = SB_RATE_TYPES.length;
   const beforeIds = SB_RATE_TYPES.map(r => r.id);
-  const mk = name => { rtOpenNew(); _rtDraft.name = name; _rtDraft.routes = ['r10'];
+  const mk = name => { rtOpenNew(); _rtDraft.name = name; _rtDraft.routes = ['r10']; _rtDraft.validTo = '2099-12-31';   /* §rtModalReq · วันหมดบังคับ */
     _rtDraft.seatRates = {r10:{PK:{'adult-fr':1000}}}; const id = _rtDraft.id; rtSaveDraft(); return _rtSelected || id; };
   const ids = ['ZZ Probe One','ZZ Probe Two','ZZ Probe One'].map(mk);   /* ตัวที่ 1 กับ 3 ชื่อซ้ำกันตั้งใจ */
   const found = ids.map(i => SB_RATE_TYPES.find(x => x.id === i));

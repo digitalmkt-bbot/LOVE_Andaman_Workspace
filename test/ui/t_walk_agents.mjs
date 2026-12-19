@@ -256,7 +256,7 @@ await idle(); await settle(500);
 ok('delete of a custom type (✕) → DELETE /v1/addon-types/{key}; gone on the server and in the dialog', !(await api('/v1/addon-types')).addon_types.some((t) => t.key === t3.key) && !(await ev(() => document.getElementById('rt-addon-types-body').innerText)).includes('ZZ Temp Type') && sentTo('DELETE', /\/v1\/addon-types\//).length === 1, null);
 await page.click('#rt-addon-types-modal button[onclick="rtAddonTypesClose()"]');
 // --- custom add-on prices on rt002 through the edit modal ---
-const editRt = async (id) => { await ev((i) => rtOpenEdit(i), id); await waitFor(() => !!document.querySelector('button[onclick="rtSaveDraft()"]'), null, 8000); await settle(500); };
+const editRt = async (id) => { await ev((i) => { rtOpenEdit(i); if(!_rtDraft.validTo) _rtDraft.validTo = '2099-12-31'; /* §rtModalReq · วันหมดบังคับ */ }, id); await waitFor(() => !!document.querySelector('button[onclick="rtSaveDraft()"]'), null, 8000); await settle(500); };
 const priceCall = (m, key) => bodies.filter((x) => x.m === m && x.p === `/v1/rate-types/rt002/addons/${key}`);
 await editRt('rt002');
 await page.locator(`input[onchange="rtToggleAddOn('${t1.key}',this.checked)"]`).check();

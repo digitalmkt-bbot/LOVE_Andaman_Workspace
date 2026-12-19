@@ -45005,6 +45005,9 @@ function rtSnowCss(){
     #rt-modal .rtm-ph:first-of-type{margin-top:2px}
     #rt-modal .rtm-ph span{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 11px;border-radius:999px}
     #rt-modal .rtm-ph em{font-style:normal;font-size:10.5px;color:#6B7285}
+    #rt-modal input.rtm-req{box-shadow:inset 5px 0 0 #E5484D;border-color:#F1A9AB !important;background:#FFF8F8 !important;padding-left:13px !important}
+    #rt-modal .rtm-l > div.rtm-req{box-shadow:inset 5px 0 0 #E5484D;border-color:#F1A9AB !important}
+    #rt-modal .rtm-rqt{color:#C8343A;font-size:10.5px;font-weight:600;margin-left:8px;text-transform:none;letter-spacing:0}
     #rt-modal .rtm-rt:hover{background:#F3F9FC;border-color:#BFE7F1}
     #rt-modal .rtm-rt.on{background:#E6F8FC;border-color:#00BCDF;font-weight:600}
     #rt-modal .rtm-ck{width:16px;height:16px;border-radius:5px;border:1.5px solid #C3C9D4;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;background:#fff}
@@ -47512,13 +47515,13 @@ function rtModalRender(){
         <div style="font-size:10px;color:var(--fd-ink-soft);text-transform:uppercase;letter-spacing:.06em;font-weight:700">Basic info</div>
         <div class="rtm-cs" title="Color" style="display:flex;gap:5px">${colorSwatches}</div>
       </div>
-      <input type="text" value="${(d.name||'').replace(/"/g,'&quot;')}" oninput="rtDraftSet('name',this.value)" placeholder="ชื่อเรท · e.g. Russian Standard" title="${_rtDraftIsNew?'Code · สร้างอัตโนมัติจากชื่อเซลล์ + ชื่อเรท':('Code: '+String(d.code||'—').replace(/"/g,'&quot;'))}" style="width:100%;height:30px;font-size:12px;font-family:inherit;border:1px solid var(--fd-line);border-radius:6px;padding:2px 8px;background:#fff;font-weight:600;margin-bottom:6px">
+      <input type="text" class="${String(d.name||'').trim()?'':'rtm-req'}" value="${(d.name||'').replace(/"/g,'&quot;')}" oninput="rtDraftSet('name',this.value);this.classList.toggle('rtm-req',!this.value.trim())" placeholder="ชื่อเรท (ต้องกรอก) · e.g. Russian Standard" title="${_rtDraftIsNew?'Code · สร้างอัตโนมัติจากชื่อเซลล์ + ชื่อเรท':('Code: '+String(d.code||'—').replace(/"/g,'&quot;'))}" style="width:100%;height:30px;font-size:12px;font-family:inherit;border:1px solid var(--fd-line);border-radius:6px;padding:2px 8px;background:#fff;font-weight:600;margin-bottom:6px">
       <input type="text" value="${(d.note||'').replace(/"/g,'&quot;')}" oninput="rtDraftSet('note',this.value)" placeholder="Note · description / segment / payment terms" style="width:100%;height:30px;font-size:12px;font-family:inherit;border:1px solid var(--fd-line);border-radius:6px;padding:2px 8px;background:#fff;margin-bottom:6px">
       <div style="display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px;align-items:center">
         <label style="font-size:10.5px;color:var(--fd-ink-soft)">ใช้ได้</label>
-        <input type="date" value="${d.validFrom||''}" oninput="rtDraftSet('validFrom',this.value)" title="Valid from (optional) · เว้น = ใช้ได้ตลอดเวลา" style="width:100%;height:30px;font-size:12px;font-family:inherit;border:1px solid var(--fd-line);border-radius:6px;padding:2px 8px;background:#fff;font-size:11.5px;font-variant-numeric:tabular-nums;padding:2px 6px;min-width:0">
+        <input type="date" value="${d.validFrom||''}" oninput="rtDraftSet('validFrom',this.value)" title="วันเริ่มใช้ · เว้นได้ = ใช้ได้ตั้งแต่วันนี้" style="width:100%;height:30px;font-size:12px;font-family:inherit;border:1px solid var(--fd-line);border-radius:6px;padding:2px 8px;background:#fff;font-size:11.5px;font-variant-numeric:tabular-nums;padding:2px 6px;min-width:0">
         <label style="font-size:10.5px;color:var(--fd-ink-soft)">ถึง</label>
-        <input type="date" value="${d.validTo||''}" oninput="rtDraftSet('validTo',this.value)" title="Valid to (optional) · เว้น = ใช้ได้ตลอดเวลา" style="width:100%;height:30px;font-size:12px;font-family:inherit;border:1px solid var(--fd-line);border-radius:6px;padding:2px 8px;background:#fff;font-size:11.5px;font-variant-numeric:tabular-nums;padding:2px 6px;min-width:0">
+        <input type="date" class="${d.validTo?'':'rtm-req'}" value="${d.validTo||''}" oninput="rtDraftSet('validTo',this.value);this.classList.toggle('rtm-req',!this.value)" title="วันหมดอายุ · ต้องกรอก" style="width:100%;height:30px;font-size:12px;font-family:inherit;border:1px solid var(--fd-line);border-radius:6px;padding:2px 8px;background:#fff;font-size:11.5px;font-variant-numeric:tabular-nums;padding:2px 6px;min-width:0">
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px">
         <label title="เมื่อ Inactive: ไม่ปรากฏใน dropdown ตอนเลือก rate type ให้ agent · agent ที่ผูกอยู่แล้วจะมี warning" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--fd-ink);cursor:pointer">
@@ -47526,7 +47529,7 @@ function rtModalRender(){
           <span><strong>Active</strong> · ผูกกับ agent ได้</span>
           ${d.active===false?'<span style="background:#F1EFE8;color:#5F5E5A;font-size:9.5px;font-weight:600;padding:2px 7px;border-radius:6px;text-transform:uppercase;letter-spacing:.04em">Inactive</span>':''}
         </label>
-        <span style="font-size:10px;color:var(--fd-ink-soft)">${_rtDraftIsNew?'เว้นวันที่ = ใช้ได้ตลอด':('Code: '+String(d.code||'—').replace(/</g,'&lt;'))}</span>
+        <span style="font-size:10px;color:var(--fd-ink-soft)">${_rtDraftIsNew?'ต้องใส่วันหมด · วันเริ่มเว้นได้':('Code: '+String(d.code||'—').replace(/</g,'&lt;'))}</span>
       </div>
     </div>
 
@@ -47542,9 +47545,9 @@ function rtModalRender(){
     </div>
 
     <!-- Routes covered · แยกท่าเรือ เรียงตาม Config -->
-    <div class="rtm-routes" style="padding:14px 18px">
+    <div class="rtm-routes${(d.routes||[]).length?'':' rtm-req'}" style="padding:14px 18px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-        <div style="font-size:10px;color:var(--fd-ink-soft);text-transform:uppercase;letter-spacing:.06em;font-weight:700">Routes covered</div>
+        <div style="font-size:10px;color:var(--fd-ink-soft);text-transform:uppercase;letter-spacing:.06em;font-weight:700">Routes covered${(d.routes||[]).length?'':'<span class="rtm-rqt">เลือกอย่างน้อย 1 โปรแกรม</span>'}</div>
         <span style="font-size:11px;color:var(--fd-ink-soft)"><b style="color:#000F4C">${(d.routes||[]).length}</b> / ${_rtmAvail.length}</span>
       </div>
       <div class="rtm-rq"><input id="rtm-rq" type="text" placeholder="${laT('ค้นหาโปรแกรม…')}" value="${rtmE(_rtmQ)}" oninput="rtmRouteFilter(this.value)">
@@ -47631,6 +47634,8 @@ function rtSaveDraft(){
   if(!_rtDraft) return;
   const d = _rtDraft;
   if(!d.name || !d.name.trim()){ alert('Please enter a Name'); return; }   // §Code สร้างอัตโนมัติ (เอาออกจากฟอร์ม) → ไม่ต้องกรอก
+  /* §rtModalReq · ทุกเรทต้องมีวันหมด เพื่อให้เข้าระบบเตือนใกล้หมดอายุ (วันเริ่มเว้นได้) */
+  if(!d.validTo){ alert('กรุณาใส่วันหมดอายุของเรท (ช่อง "ถึง")'); try{ const _e=document.querySelector('#rt-modal .rtm-bi input[type=date].rtm-req'); if(_e) _e.focus(); }catch(_){} return; }
   if(d.validFrom && d.validTo && d.validFrom > d.validTo){ alert('Valid from must be earlier than Valid to'); return; }
   // Cleanup: keep seatRates only for selected routes
   const routes = d.routes || [];
