@@ -48411,6 +48411,11 @@ function agSnowCss(){
     ${W}.agi-prog-header{background:#DCE3F1 !important;color:#000F4C !important;border-bottom:1px solid #C5CFE2 !important}
     ${W}.agi-prog-header > *{color:#000F4C !important;font-weight:800 !important}
     ${W}.agi-prog-row:hover{background:#F3F9FC}
+    ${W}.agi-prog-band{display:flex;align-items:center;gap:10px;padding:9px 13px 7px;background:#F6F8FB;border-bottom:1px solid #D5DBE6}
+    ${W}.agi-prog-band + .agi-prog-row{border-top:0}
+    ${W}.agi-prog-row + .agi-prog-band{border-top:1px solid #C5CFE2;margin-top:-1px}
+    ${W}.agi-prog-band span{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 11px;border-radius:999px;white-space:nowrap}
+    ${W}.agi-prog-band i{font-style:normal;font-size:11px;color:#7A8296}
     ${W}.agi-prog-name{color:#000F4C;font-weight:600}
     ${W}.agi-period-val,${W}.agi-prog-row .mono{font-family:Inter,system-ui,sans-serif !important;font-variant-numeric:tabular-nums}
     @media (max-width:900px){${W}.sb-tabs{flex-wrap:nowrap;overflow-x:auto;padding:7px 12px;scrollbar-width:none}${W}.sb-tabs::-webkit-scrollbar{display:none}${W}.sb-tab{flex:none}${W}.sb-main-hd{padding:12px 14px !important}${W}.sb-main-body{padding:12px}${W}.ags-strip{flex-wrap:wrap}${W}.ags-nm{flex:1 1 30%}${W}.ags-pg{flex:1 1 100%;justify-content:flex-start}}
@@ -50756,9 +50761,25 @@ function agTabInfo(a){
       </div>
 
       <div class="agi-prog-list">
-        ${periods.map(p=>{
+        ${(()=>{
+          /* §agProgPier · แยกท่าเรือ + เรียงโปรแกรมตาม Program Config (กติกาเดียวกับตารางราคาและสรุปรายเดือน) */
+          const _grp = (typeof laRoutesByPier==='function') ? laRoutesByPier(periods.map(p=>p.routeId)) : [];
+          const _ord = {}, _pierOf = {}; let _k = 0;
+          _grp.forEach(g => g[1].forEach(id => { if(_ord[id]==null){ _ord[id]=_k++; _pierOf[id]=g[0]; } }));
+          const _cnt = {}; periods.forEach(p => { if(ROUTES.find(rt=>rt.id===p.routeId)){ const k=_pierOf[p.routeId]||'zz'; _cnt[k]=(_cnt[k]||0)+1; } });
+          const _T = {tublamu:['#00BCDF','#000F4C'], panwa:['#000F4C','#fff'], ranong:['#E7E5FB','#4B3FB0'], other:['#EEF1F6','#4A5368'], zz:['#FBE4E0','#C44A36']};
+          let _last = null;
+          return periods.map((p,i)=>[p,i]).sort((x,y)=>((_ord[x[0].routeId]??1e6)-(_ord[y[0].routeId]??1e6)) || (x[1]-y[1])).map(x=>x[0]).map(p=>{
           const r = ROUTES.find(rt=>rt.id===p.routeId);
           if(!r) return '';
+          const _pk = _pierOf[p.routeId] || 'zz';
+          let _band = '';
+          if(_grp.length && _pk !== _last){
+            _last = _pk;
+            const t = _T[_pk] || _T.other;
+            const nm = _pk==='zz' ? 'Not in Config' : ((typeof LA_PIER_NAME!=='undefined' && LA_PIER_NAME[_pk]) ? LA_PIER_NAME[_pk].en : ((typeof laPierName==='function') ? laPierName(_pk) : _pk));
+            _band = `<div class="agi-prog-band" data-pier="${E(_pk)}"><span style="background:${t[0]};color:${t[1]}">${E(nm)}</span><i>${_cnt[_pk]||0} โปรแกรม</i></div>`;
+          }
           const pierTag = (r.pier||'').toUpperCase().replace('TUBLAMU','TUB LAMU').replace('PANWA','VISIT PANWA');
           const noteSuffix = p.note ? ` · ${p.note}` : '';
           const rv = rtForPeriods && _rvMap[p.routeId];
@@ -50779,7 +50800,7 @@ function agTabInfo(a){
           else if(p.travelTo && p.travelTo < TODAY_STR) st = tag('Ended');
           else if(p.travelFrom && p.travelFrom > TODAY_STR) st = tag('Future');
           else if(p.travelFrom || p.travelTo) st = tag('Selling','grn');
-          return `
+          return _band + `
             <div class="agi-prog-row">
               <div class="agi-prog-name-wrap">
                 <div class="agi-prog-name" title="${E(r.name)}${pierTag?(' · '+E(pierTag)):''}${E(noteSuffix)}">${r.name}</div>
@@ -50805,7 +50826,8 @@ function agTabInfo(a){
               </div>
             </div>
           `;
-        }).join('')}
+        }).join('');
+        })()}
         <div class="agi-prog-add" onclick="agEditOpen('programs','${a.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Add a program to this contract</div>
       </div>
       </div>
