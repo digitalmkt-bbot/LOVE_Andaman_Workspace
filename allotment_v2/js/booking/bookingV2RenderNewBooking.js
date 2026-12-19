@@ -110,7 +110,7 @@ function bookingV2RenderNewBooking(){
           <div class="bkv2-nb-field">
             <label class="bkv2-nb-label">Agent * <em style="font-weight:500;color:#b4b2a9;font-style:normal">· type to search</em></label>
             <div class="bkv2-nb-ddwrap">
-              <input id="bkv2-agent-input" class="bkv2-nb-input" type="text" placeholder="Type code, name, or market..." value="${escapeHTML(currentAgentLabel)}" autocomplete="off" oninput="bookingV2AgentDDFilter(this.value)" onfocus="bookingV2AgentDDShow()" onkeydown="bookingV2AgentDDKey(event)" style="text-overflow:ellipsis">
+              <input id="bkv2-agent-input" class="bkv2-nb-input" type="text" placeholder="Type code, name, or market..." value="${escapeHTML(currentAgentLabel)}" autocomplete="off" oninput="bookingV2AgentDDFilter(this.value)" onfocus="bookingV2AgentDDShow()" onkeydown="bookingV2AgentDDKey(event)" style="${bookingV2AgentColBarPad(d.agentId)}text-overflow:ellipsis">${bookingV2AgentColBar(d.agentId)}
               <div id="bkv2-agent-dd" class="bkv2-nb-dd"></div>
               <button type="button" id="bkv2-agent-clear" title="Clear and pick another agent" aria-label="Clear agent" onmousedown="event.preventDefault()" onclick="bkNbfAgentClear()">&times;</button>
             </div>

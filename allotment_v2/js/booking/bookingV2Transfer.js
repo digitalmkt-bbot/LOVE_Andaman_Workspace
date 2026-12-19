@@ -54,7 +54,7 @@ function bookingV2TransferAgentField(d){
   /* §trAgentDD · the same white agent picker as Normal booking (recent, top, all agents · arrows + Enter), not the browser's own list */
   return `<div class="bkv2-nb-field"><label class="bkv2-nb-label" for="bkv2-agent-input">Agent *</label>`
     +`<div class="bkv2-nb-ddwrap"><input id="bkv2-agent-input" class="bkv2-nb-input" type="text" autocomplete="off" placeholder="Type code, name or market…" value="${esc(typed)}"`
-    +` oninput="bookingV2AgentDDFilter(this.value)" onfocus="bookingV2AgentDDShow()" onkeydown="bookingV2AgentDDKey(event)" onchange="bookingV2TransferAgentPick(this.value)">`
+    +` oninput="bookingV2AgentDDFilter(this.value)" onfocus="bookingV2AgentDDShow()" onkeydown="bookingV2AgentDDKey(event)" onchange="bookingV2TransferAgentPick(this.value)"${cur?` style="${bookingV2AgentColBarPad(d.agentId)}"`:''}>${cur?bookingV2AgentColBar(d.agentId):''}`
     +`<div class="bkv2-nb-dd bktr-agent-dd" id="bkv2-agent-dd"></div></div>`
     +(miss?'<span class="meta" style="color:#B42318">No agent matches. Pick one from the list.</span>':'')+`</div>`;
 }
