@@ -2509,7 +2509,10 @@
     if(left.length){ out.push({h:'ไม่มีในเมนูซ้าย'}); left.forEach(function(m){ row(m.v,m.t); }); }
     return out; }
   window.__laCtTog=function(id){ var u=lauFind(id); if(!u||lauEff(u).role==='admin') return; var D=lauDraftW(u), A=lauActsOpen(D.acts||u.acts||[]), i=A.indexOf('lim-bkct');
-    if(i>=0){ A.splice(i,1); if(D.perms.indexOf('booking')<0) D.perms.push('booking'); } else A.push('lim-bkct');
+    /* §uaCtFix · the tick reads "has Booking and no lim-bkct"; decide from that, not from lim-bkct alone,
+       or a box unticked only because Booking was off would add the restriction and stay unticked */
+    var on=D.perms.indexOf('booking')>=0 && i<0;
+    if(!on){ if(i>=0) A.splice(i,1); if(D.perms.indexOf('booking')<0) D.perms.push('booking'); } else A.push('lim-bkct');
     D.acts=A; lauCleanDirty(u); __laRender(); };
   function lauPagePop(u,E,D){
     var a=LA_AREAS.filter(function(x){ return x.k===LAU.pp; })[0]; if(!a) return '';
