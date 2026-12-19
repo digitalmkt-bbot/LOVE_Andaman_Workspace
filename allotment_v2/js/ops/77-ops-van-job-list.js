@@ -44,7 +44,8 @@
     var sideOk = function(rid){ return typeof window.laFleetRouteOk !== 'function' || window.laFleetRouteOk(rid || ''); };
     var agg = {}, aggRet = {};
     day.jobs.forEach(function(job){
-      if(!sideOk(job.route_id)) return;
+      /* §vjLandRn · a land programme's job takes its side from its zones / van, not the (missing) pier */
+      if(typeof window.laFleetJobOk === 'function' ? !window.laFleetJobOk(job.route_id || '', job.zones || [], job.van && job.van.zone_base) : !sideOk(job.route_id)) return;
       var k = keyOf(job);
       var zones = {}; (job.zones || []).forEach(function(z){ zones[z] = 1; });
       var routes = {}; if(job.route_id) routes[job.route_id] = 1;

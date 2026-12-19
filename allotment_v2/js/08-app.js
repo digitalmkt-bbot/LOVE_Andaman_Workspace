@@ -307,6 +307,15 @@ function laRouteIsRN(rid){ var r=(rid&&typeof rid==='object')?rid:((typeof getRo
 function laFleetScope(){ var my=(typeof laMyPier==='function')?laMyPier():''; if(my) return my==='ranong'?'rn':'main'; return window._laFleetScope==='rn'?'rn':'main'; }
 function laFleetSetScope(sc, fn){ if(typeof laMyPier==='function' && laMyPier()) return; window._laFleetScope=(sc==='rn')?'rn':'main'; try{ if(typeof window[fn]==='function') window[fn](); }catch(_){ } }
 function laFleetRouteOk(rid){ return laRouteIsRN(rid)===(laFleetScope()==='rn'); }
+/* §vjLandRn (2026-12-19) · owner: "User RNG01 จัดรถแล้ว แต่ทำไมใบงานไม่เข้า" · a land programme (Other transfer) has no pier, so its van
+   jobs always fell on the Phuket·Khao Lak side, even a Ranong job on a Ranong van. A job on a land programme takes its side from
+   the job itself: RN zone or a RN-based van = Ranong side. Marine programmes keep the pier rule. */
+function laFleetJobOk(rid, zones, vanZone){
+  var r=(typeof getRoute==='function')?getRoute(rid):null;
+  if(!(r && typeof laIsLandRoute==='function' && laIsLandRoute(r))) return laFleetRouteOk(rid);
+  var rn=(Array.isArray(zones) && zones.indexOf('RN')>=0) || vanZone==='RN';
+  return rn===(laFleetScope()==='rn');
+}
 /* ปุ่มสลับฝั่ง · คนผูกท่าไม่มีปุ่ม (ล็อกอยู่แล้ว) */
 function laFleetScopeSeg(fn){
   if(typeof laMyPier==='function' && laMyPier()) return '';

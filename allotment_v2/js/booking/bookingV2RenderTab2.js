@@ -894,7 +894,7 @@ function bookingV2RenderTab2(){
       if(!b || b.bookingType==='transfer_only' || _dead.includes(b.status) || ['quote','draft','completed'].includes(b.status)) return;
       (b.trips||[]).forEach(t=>{
         if(!t || t.date!==date || !laIsLandRoute(t.routeId)) return;
-        if(pierF && pierF!=='all'){ const rt=ROUTES.find(x=>x.id===t.routeId); if(rt && rt.pier!==pierF && rt.pier!=='other') return; }
+        if(pierF && pierF!=='all'){ const rt=ROUTES.find(x=>x.id===t.routeId); if(rt && rt.pier!==pierF && !(typeof laLandBkOk==='function' && laLandBkOk(b, pierF))) return; }   /* §trChipRn · a land programme has no pier (null, legacy 'other'): count it for a pier only when it is that pier's (§pierLandRn) */
         if(!_seen.has(b.id)){ _seen.add(b.id); _btLand.n++; }
         const z=(typeof bookingV2EffZone==='function')?(bookingV2EffZone(b,t)||''):(t.zone||b.pickupZone||'');
         if(b.pickupSelf===true || !z || z==='NoTransfer' || z==='NT') return;
