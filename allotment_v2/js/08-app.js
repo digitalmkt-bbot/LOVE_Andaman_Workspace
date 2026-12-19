@@ -42278,11 +42278,41 @@ function acctOpenDoc(invId, mode){
       <button onclick="acctDocClose()" style="background:#fff;border:1px solid #d9d9d9;color:#333;font-family:inherit;font-size:12px;padding:8px 14px;border-radius:9px;cursor:pointer">ปิด</button>
       ${mode==='receipt'?'':`<button onclick="acctDocEdit('${inv.id}')" style="background:${_acctInvEdit?'#0F6E56':'#fff'};border:1px solid ${_acctInvEdit?'#0F6E56':'#d9d9d9'};color:${_acctInvEdit?'#fff':'#333'};font-family:inherit;font-size:12px;font-weight:${_acctInvEdit?'700':'400'};padding:8px 14px;border-radius:9px;cursor:pointer">${_acctInvEdit?'&#10003; แก้เสร็จแล้ว':'&#9998; แก้ไขใบ'}</button>`}
       ${mode==='receipt'?`<button onclick="acctOpenDoc('${inv.id}','invoice')" style="background:#fff;border:1px solid #d9d9d9;color:#333;font-family:inherit;font-size:12px;padding:8px 14px;border-radius:9px;cursor:pointer">ดูใบแจ้งหนี้</button>`:(hasPay?`<button onclick="acctOpenDoc('${inv.id}','receipt')" style="background:#fff;border:1px solid #d9d9d9;color:#333;font-family:inherit;font-size:12px;padding:8px 14px;border-radius:9px;cursor:pointer">ดูใบเสร็จ</button>`:'')}
+      <button onclick="acctCopyDocImage(this)" style="background:#fff;border:1px solid #d9d9d9;color:#333;font-family:inherit;font-size:12px;padding:8px 14px;border-radius:9px;cursor:pointer">Copy image</button>
       <button onclick="acctPrintDoc()" style="background:#1683C7;color:#fff;border:none;font-family:inherit;font-size:12px;font-weight:600;padding:8px 16px;border-radius:9px;cursor:pointer">พิมพ์ / PDF</button>
     </div>
     <div id="acct-doc-sheet" style="width:210mm;min-height:297mm;box-sizing:border-box;margin:0 auto;background:#fff;border-radius:6px;padding:14mm;box-shadow:0 10px 40px rgba(0,0,0,.25)">${doc}</div>
   </div>`;
   ov.onclick=(e)=>{ if(e.target===ov) acctDocClose(); };
+}
+/* §invCopyImg (2026-12-19) · owner: "เพิ่มปุ่ม Copy image" บนหน้าต่างใบ Invoice / ใบเสร็จ
+   คัดลอกใบที่เปิดอยู่เป็นรูป PNG คม 2 เท่า ลงคลิปบอร์ด เพื่อวางในไลน์ · โหมดแก้ไขวาดใหม่เป็นโหมดอ่านก่อน (ไม่เอากรอบเส้นประ)
+   เขียนคลิปบอร์ดทันทีตอนกด แล้วส่งรูปตามเป็น promise (Safari) · คัดลอกไม่ได้ = ดาวน์โหลดไฟล์ PNG แทน */
+function acctCopyDocImage(btn){
+  if(_acctInvEdit && _acctDocId){ _acctInvEdit=false; acctOpenDoc(_acctDocId,'invoice'); btn=null; }
+  var lbl=btn?btn.innerHTML:''; var busy=function(on){ if(!btn) return; btn.disabled=!!on; btn.style.opacity=on?'.6':''; btn.innerHTML=on?'Copying...':lbl; };
+  var docId=_acctDocId;
+  var blobP=new Promise(function(ok,bad){
+    _vjEnsureH2C(function(){
+      var el=document.getElementById('acct-doc-sheet'); if(!el){ bad(new Error('no document')); return; }
+      var sh=el.style.boxShadow, rd=el.style.borderRadius; el.style.boxShadow='none'; el.style.borderRadius='0';
+      window.html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false}).then(function(c){
+        el.style.boxShadow=sh; el.style.borderRadius=rd;
+        c.toBlob(function(b){ b?ok(b):bad(new Error('no image')); },'image/png');
+      }).catch(function(e){ el.style.boxShadow=sh; el.style.borderRadius=rd; bad(e); });
+    });
+  });
+  var file=function(){ return blobP.then(function(b){ var u=URL.createObjectURL(b); var a=document.createElement('a'); a.href=u; a.download=String(docId||'invoice')+'.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },4000); }); };
+  busy(true);
+  var w;
+  if(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem){
+    try{ w=navigator.clipboard.write([new ClipboardItem({'image/png':blobP})]).then(function(){ vjCopyToast('คัดลอกรูปแล้ว · วาง (Ctrl/⌘+V) ในไลน์ได้เลย'); }); }
+    catch(_){ w=Promise.reject(_); }
+    w=w.catch(function(){ return file().then(function(){ vjCopyToast('คัดลอกรูปไม่ได้ · บันทึกเป็นไฟล์ให้แทน',1); }); });
+  } else {
+    w=file().then(function(){ vjCopyToast('เบราว์เซอร์นี้คัดลอกรูปไม่ได้ · บันทึกเป็นไฟล์ให้แทน',1); });
+  }
+  w.catch(function(e){ vjCopyToast('Image failed: '+((e&&e.message)||e),1); }).then(function(){ busy(false); });
 }
 function acctDocClose(){ _acctInvEdit=false; const ov=document.getElementById('acct-doc-modal'); if(ov) ov.remove(); }
 function acctPrintDoc(){
