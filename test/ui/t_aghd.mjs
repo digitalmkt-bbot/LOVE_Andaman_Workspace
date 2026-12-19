@@ -51,8 +51,9 @@ const H = await page.evaluate(`(function(){
   var n = q('.ag-hd-n'), g = q('.ag-hd-g'), br = q('.ag-hd-brand');
   var chips = Array.from(document.querySelectorAll('#view-agents .ag-hd-kpi .ag-chip')).map(function(e){ return e.textContent.trim(); });
   var s = ${COUNT};
-  var hdBox = q('.ag-hd') ? q('.ag-hd').getBoundingClientRect() : null;
-  var kpiBox = q('.ag-hd-kpi') ? q('.ag-hd-kpi').getBoundingClientRect() : null;
+  /* §agSnow · หัวหน้าเป็นสองชั้นแบบ Rate Types: แถวบน (.ag-hd-top) + แถบตัวเลข · วัดแถวบน และวัดชื่อหน้าเทียบกลุ่มปุ่มขวา (.ags-chips) */
+  var hdBox = q('.ag-hd-top') ? q('.ag-hd-top').getBoundingClientRect() : null;
+  var kpiBox = q('.ags-chips') ? q('.ags-chips').getBoundingClientRect() : null;
   var brBox = (br && getComputedStyle(br).display!=='none') ? br.getBoundingClientRect() : null;
   return {
     num: n ? n.textContent.trim() : '',

@@ -44130,7 +44130,7 @@ function agRenderTable(){
   const cols=agCols(), rows=agTblRows(), G=agGapCounts();
   const chip=(k,label,n,danger)=>{
     const on=_agGap===k;
-    return '<button onclick="agTblSetGap(\''+k+'\')" style="border:1px solid '+(on?'#15396B':'#e0dcd3')+';background:'+(on?'#E6F1FB':'#fff')+';color:'+(on?'#15396B':(danger&&n?'#A32D2D':'#5F5E5A'))+';border-radius:8px;padding:5px 11px;font-size:12px;font-weight:'+(on?'700':'500')+';cursor:pointer;font-family:inherit;white-space:nowrap">'+e(label)+' <b>'+n+'</b></button>';
+    return '<button class="agt-chip'+(on?' on':'')+((danger&&n)?' dg':'')+'" onclick="agTblSetGap(\''+k+'\')" style="border:1px solid '+(on?'#15396B':'#e0dcd3')+';background:'+(on?'#E6F1FB':'#fff')+';color:'+(on?'#15396B':(danger&&n?'#A32D2D':'#5F5E5A'))+';border-radius:8px;padding:5px 11px;font-size:12px;font-weight:'+(on?'700':'500')+';cursor:pointer;font-family:inherit;white-space:nowrap">'+e(label)+' <b>'+n+'</b></button>';
   };
   const allOn = rows.length>0 && rows.every(a=>_agSel.has(a.id));
 
@@ -44212,19 +44212,19 @@ function agRenderTable(){
     +'</div>'
     +'<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">'
       +'<input id="agtbl-q" value="'+e(document.getElementById('agtbl-q')?.value||'')+'" oninput="agRenderTable()" placeholder="ค้นหาชื่อ / code" style="height:31px;border:1px solid #d7d3ca;border-radius:8px;font-size:12px;padding:0 10px;width:150px;font-family:inherit">'
-      +'<select onchange="agTblSetMkt(this.value)" style="height:31px;border:1px solid '+((_agMktFilter&&_agMktFilter!=='all')?'#15396B':'#d7d3ca')+';border-radius:8px;font-size:12px;padding:0 6px;font-family:inherit;background:'+((_agMktFilter&&_agMktFilter!=='all')?'#E6F1FB':'#fff')+';color:'+((_agMktFilter&&_agMktFilter!=='all')?'#15396B':'#5F5E5A')+'">'
+      +'<select class="agt-sel'+((_agMktFilter&&_agMktFilter!=='all')?' on':'')+'" onchange="agTblSetMkt(this.value)" style="height:31px;border:1px solid '+((_agMktFilter&&_agMktFilter!=='all')?'#15396B':'#d7d3ca')+';border-radius:8px;font-size:12px;padding:0 6px;font-family:inherit;background:'+((_agMktFilter&&_agMktFilter!=='all')?'#E6F1FB':'#fff')+';color:'+((_agMktFilter&&_agMktFilter!=='all')?'#15396B':'#5F5E5A')+'">'
         +'<option value="all">ทุกตลาด</option>'
         + (SB_MARKETS||[]).map(m=>'<option value="'+e(m.id)+'"'+(m.id===_agMktFilter?' selected':'')+'>'+e(m.name)+'</option>').join('')
       +'</select>'
-      +'<select onchange="agTblSetSales(this.value)" style="height:31px;border:1px solid '+((_agSalesFilter&&_agSalesFilter!=='all')?'#15396B':'#d7d3ca')+';border-radius:8px;font-size:12px;padding:0 6px;font-family:inherit;background:'+((_agSalesFilter&&_agSalesFilter!=='all')?'#E6F1FB':'#fff')+';color:'+((_agSalesFilter&&_agSalesFilter!=='all')?'#15396B':'#5F5E5A')+'">'
+      +'<select class="agt-sel'+((_agSalesFilter&&_agSalesFilter!=='all')?' on':'')+'" onchange="agTblSetSales(this.value)" style="height:31px;border:1px solid '+((_agSalesFilter&&_agSalesFilter!=='all')?'#15396B':'#d7d3ca')+';border-radius:8px;font-size:12px;padding:0 6px;font-family:inherit;background:'+((_agSalesFilter&&_agSalesFilter!=='all')?'#E6F1FB':'#fff')+';color:'+((_agSalesFilter&&_agSalesFilter!=='all')?'#15396B':'#5F5E5A')+'">'
         +'<option value="all">ทุกเซลล์</option>'
         + sbSalesOpts(_agSalesFilter).map(x=>'<option value="'+e(x.id)+'"'+(x.id===_agSalesFilter?' selected':'')+'>'+e(x.name)+sbSalesLabel(x)+'</option>').join('')
         +'<option value="__none">— ไม่มีเซลล์ —</option>'
       +'</select>'
-      + (agTblFiltersOn() ? '<button onclick="agTblClearFilters()" title="ล้างตัวกรองทั้งหมด" style="border:1px solid #d99;background:#fff;color:#A32D2D;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap">✕ ล้างตัวกรอง</button>' : '')
-      +'<button onclick="agTblToggleDocs()" style="border:1px solid '+(_agDocCols?'#15396B':'#d7d3ca')+';background:'+(_agDocCols?'#E6F1FB':'#fff')+';color:'+(_agDocCols?'#15396B':'#5F5E5A')+';border-radius:8px;padding:6px 11px;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap">'+(_agDocCols?'ซ่อน':'แสดง')+'คอลัมน์เอกสาร</button>'
+      + (agTblFiltersOn() ? '<button class="agt-clr" onclick="agTblClearFilters()" title="ล้างตัวกรองทั้งหมด" style="border:1px solid #d99;background:#fff;color:#A32D2D;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap">✕ ล้างตัวกรอง</button>' : '')
+      +'<button class="agt-sel'+(_agDocCols?' on':'')+'" onclick="agTblToggleDocs()" style="border:1px solid '+(_agDocCols?'#15396B':'#d7d3ca')+';background:'+(_agDocCols?'#E6F1FB':'#fff')+';color:'+(_agDocCols?'#15396B':'#5F5E5A')+';border-radius:8px;padding:6px 11px;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap">'+(_agDocCols?'ซ่อน':'แสดง')+'คอลัมน์เอกสาร</button>'
     +'</div></div>'
-    +'<div style="border:1px solid #e0dcd3;border-radius:11px;overflow:hidden;background:#fff">'
+    +'<div class="agt-box" style="border:1px solid #e0dcd3;border-radius:11px;overflow:hidden;background:#fff">'
       +'<div id="ag-tbl-scroll" style="overflow:auto;max-height:60vh"><table style="border-collapse:collapse;width:100%"><thead>'+head+'</thead><tbody id="ag-tbody">'+body+'</tbody></table></div>'
       +'<div style="padding:6px 10px;background:#faf9f6;border-top:1px solid #e0dcd3;display:flex;justify-content:space-between;align-items:center">'
         +'<span style="font-size:11px;color:#98a29c">คลิกช่องเพื่อแก้ · <b>Tab</b> ช่องถัดไป · <b>Enter</b> แถวถัดไป · <b>Esc</b> ยกเลิก · ช่องเหลือง = ยังว่าง</span>'
@@ -44904,6 +44904,26 @@ function rtMatrixHint(a){
    → ใช้ภาษาเดียวกับ Fleet Dashboard / Daily Report deck (§flDeck · .dk): แถบหัว 3 ส่วน · แถบตัวเลข · ลิสต์ซ้ายเป็นแถบสีทึบ + การ์ดแถว
      navy #000F4C + cyan #00BCDF เป็นสีหลัก · สีเซลล์ --rt-sales เป็นสีเสริมแบบเดียวกับที่ Fleet ใช้ชมพู (แถบกลุ่ม "เซลล์: …" · เส้นใต้ชื่อหน้าไล่สี · ป้าย SALES · ชิปเจ้าของ)
    ตารางราคา (rtBuildDetailBody) ไม่ได้แตะ · ตรรกะเดิมทั้งหมดคงเดิม เปลี่ยนเฉพาะหน้าตา */
+/* §agSnow · สีตารางราคา (ไทยฟ้า / ต่างชาติทอง) ใช้ร่วมกัน: หน้า Rate Types และแท็บ Pricing Matrix ของ Agent List */
+function rtTbCss(W){ return `
+    ${W}.rt-tb table{border:1px solid #D5DBE6 !important;background:#fff}
+    ${W}.rt-tb table th{border:1px solid #D5DBE6 !important;padding:7px 10px !important;background:#F3F6FB !important;color:#000F4C !important;font-size:10px !important}
+    ${W}.rt-tb table thead tr:first-child th{background:#DCE3F1 !important;color:#000F4C !important;border-color:#C5CFE2 !important;vertical-align:middle !important}
+    ${W}.rt-tb table thead tr:first-child th span{color:#5B6478 !important}
+    ${W}.rt-tb table td{border:1px solid #E3E8EF !important;padding:7px 10px !important;vertical-align:middle !important}
+    ${W}.rt-tb table tbody tr:hover td:not([rowspan]){background:#F3F9FC}
+    ${W}.rt-tb table td[rowspan]:first-child{background:#FAFBFD;font-size:12.5px !important}
+    ${W}.rt-tb table tr.rt-pier td{background:#F3F6FB !important;padding:7px 10px !important;border-bottom:1px solid #D5DBE6 !important}
+    ${W}.rt-tb .rt-z{color:#C3C9D4}
+    ${W}.rt-tb table thead tr:first-child th.rt-c-th,${W}.rt-tb table thead th.rt-c-th{background:#CDEFF7 !important;color:#005E73 !important;border-color:#A9DDEA !important}
+    ${W}.rt-tb table thead tr + tr:nth-child(n) th.rt-c-th{background:#E4F6FA !important}
+    ${W}.rt-tb table td.rt-c-th{background:#F5FCFD}
+    ${W}.rt-tb table thead tr:first-child th.rt-c-fr,${W}.rt-tb table thead th.rt-c-fr{background:#FCE3B0 !important;color:#7A4A00 !important;border-color:#EFCF8E !important}
+    ${W}.rt-tb table thead tr + tr:nth-child(n) th.rt-c-fr{background:#FDF0D2 !important}
+    ${W}.rt-tb table td.rt-c-fr{background:#FFFBF1}
+    ${W}.rt-tb table tbody tr:hover td.rt-c-th{background:#E4F6FA}${W}.rt-tb table tbody tr:hover td.rt-c-fr{background:#FDF0D2}
+    ${W}.rt-tb table tbody td[style*="text-transform:uppercase"]:not([colspan]){letter-spacing:.02em !important;white-space:nowrap;font-size:9.5px !important;background:#FAFBFD}
+  `; }
 var RT_SALES_COL = '#F7B538';
 function rtSnowCss(){
   if(document.getElementById('rt-snow-css')) return;
@@ -45062,23 +45082,7 @@ function rtSnowCss(){
     ${W}.rt-sm.c b{color:#006E86}${W}.rt-sm.y b{color:#9A5B00}${W}.rt-sm.r b,${W}.rt-sm.r i{color:#A8362B}${W}.rt-sm.g b{color:#0F6E56}
     ${W}.rt-sm.y{background:#FFFBF3}${W}.rt-sm.r{background:#FDF4F2}
     ${W}.rt-wbox[hidden]{display:none}
-    ${W}.rt-tb table{border:1px solid #D5DBE6 !important;background:#fff}
-    ${W}.rt-tb table th{border:1px solid #D5DBE6 !important;padding:7px 10px !important;background:#F3F6FB !important;color:#000F4C !important;font-size:10px !important}
-    ${W}.rt-tb table thead tr:first-child th{background:#DCE3F1 !important;color:#000F4C !important;border-color:#C5CFE2 !important;vertical-align:middle !important}
-    ${W}.rt-tb table thead tr:first-child th span{color:#5B6478 !important}
-    ${W}.rt-tb table td{border:1px solid #E3E8EF !important;padding:7px 10px !important;vertical-align:middle !important}
-    ${W}.rt-tb table tbody tr:hover td:not([rowspan]){background:#F3F9FC}
-    ${W}.rt-tb table td[rowspan]:first-child{background:#FAFBFD;font-size:12.5px !important}
-    ${W}.rt-tb table tr.rt-pier td{background:#F3F6FB !important;padding:7px 10px !important;border-bottom:1px solid #D5DBE6 !important}
-    ${W}.rt-tb .rt-z{color:#C3C9D4}
-    ${W}.rt-tb table thead tr:first-child th.rt-c-th,${W}.rt-tb table thead th.rt-c-th{background:#CDEFF7 !important;color:#005E73 !important;border-color:#A9DDEA !important}
-    ${W}.rt-tb table thead tr + tr:nth-child(n) th.rt-c-th{background:#E4F6FA !important}
-    ${W}.rt-tb table td.rt-c-th{background:#F5FCFD}
-    ${W}.rt-tb table thead tr:first-child th.rt-c-fr,${W}.rt-tb table thead th.rt-c-fr{background:#FCE3B0 !important;color:#7A4A00 !important;border-color:#EFCF8E !important}
-    ${W}.rt-tb table thead tr + tr:nth-child(n) th.rt-c-fr{background:#FDF0D2 !important}
-    ${W}.rt-tb table td.rt-c-fr{background:#FFFBF1}
-    ${W}.rt-tb table tbody tr:hover td.rt-c-th{background:#E4F6FA}${W}.rt-tb table tbody tr:hover td.rt-c-fr{background:#FDF0D2}
-    ${W}.rt-tb table tbody td[style*="text-transform:uppercase"]:not([colspan]){letter-spacing:.02em !important;white-space:nowrap;font-size:9.5px !important;background:#FAFBFD}
+    ${rtTbCss(W)}
     ${W}.rts-strip .rts-wx ~ .rts-pg{flex:0 0 auto}
     ${W}.rts-wx{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:9px 16px;border-right:1px solid #EEF1F6;background:#FDF1EE;box-shadow:inset 0 3px 0 #C7401F;cursor:pointer;text-align:left}
     ${W}.rts-wx b{font-size:12px;font-weight:800;color:#A8362B;white-space:nowrap}
@@ -47947,6 +47951,155 @@ function agHdScan(){
   });
   return s;
 }
+/* ══ §agSnow (2026-12-19) · owner: "ปรับดีไซน์ Agent list โดยอิงดีไซน์ของหน้า Rate type"
+   ใช้ภาษาเดียวกับ §rtSnow: พื้น #F6F8FB · navy #000F4C + cyan #00BCDF · สีเสริมของส่วนงานเซลล์ = ทองตัวเดียวกับ Rate Types (RT_SALES_COL)
+   แถบหัว 3 ส่วน + แถบตัวเลข · ลิสต์ซ้ายเป็นแถบตัวอักษร + การ์ดแถวมีแถบสีตลาด · แท็บเป็นเม็ดยา · หน้าต่างแก้ไขหัวขาวมีเส้นไล่สี
+   เปลี่ยนเฉพาะหน้าตา · ตรรกะเดิมทั้งหมดคงเดิม */
+function agSnowCss(){
+  if(document.getElementById('ag-snow-css')) return;
+  var W = '#view-agents ';
+  var SC = (typeof RT_SALES_COL!=='undefined' && RT_SALES_COL) || '#F7B538';
+  var st = document.createElement('style'); st.id = 'ag-snow-css';
+  st.textContent = `
+    #view-agents{--rt-sales:${SC};--rt-sales-soft:color-mix(in srgb,var(--rt-sales) 22%,#fff);--rt-sales-line:color-mix(in srgb,var(--rt-sales) 55%,#fff);
+      --fd-ink:#1F2A44;--fd-ink-mid:#3A4560;--fd-ink-soft:#5B6478;--fd-ink-faint:#8A91A3;--fd-line:#DFE3E9;--fd-line-soft:#EEF1F6;--fd-bg:#F6F8FB;--fd-card:#fff;--fd-coral:#00BCDF;--fd-coral-soft:#E6F8FC;--fd-coral-deep:#006E86;--sand:#F6F8FB;--sand-mid:#F3F6FB;--border:#E3E8EF;
+      background:#F6F8FB !important;padding:18px;font-family:Inter,system-ui,sans-serif !important;color:#1F2A44;min-height:100%}
+    @media (min-width:821px){#view-agents{margin-top:-16px;border-radius:18px 18px 0 0}}
+    @media (max-width:820px){#view-agents{padding:12px 10px}}
+    ${W}.sb-main,${W}.sb-side,${W}button,${W}input,${W}select,${W}textarea,${W}table,${W}th,${W}td,${W}.sb-az-hd,${W}.sb-main-sub,${W}.mono{font-family:Inter,system-ui,sans-serif !important}
+    ${W}#ag-kpi.ag-hd{position:sticky;top:var(--rc-top,22px);z-index:40;background:#F6F8FB;box-shadow:none;border-radius:0;padding:var(--rc-pull,18px) var(--rc-side,18px) 1px;margin:calc(var(--rc-pull,18px) * -1) calc(var(--rc-side,18px) * -1) 0}
+    ${W}#ag-kpi.ag-hd::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--rc-top,22px);background:var(--rc-gap,#F5F2ED);pointer-events:none}
+    ${W}#ag-kpi.ag-hd::after{content:"";position:absolute;left:0;right:0;top:100%;height:10px;background:linear-gradient(#F6F8FB,rgba(246,248,251,0));pointer-events:none}
+    @media (min-width:901px){${W}.sb-side{top:calc(var(--rc-hd,170px) + 4px) !important;max-height:calc(100vh - var(--rc-hd,170px) - 16px) !important}}
+    @media (max-width:900px){${W}#ag-kpi.ag-hd{position:static}}
+    ${W}.ags-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:-4px 0 12px;position:relative}
+    ${W}.ags-now{flex:1 1 0;display:flex;align-items:center;gap:10px;min-width:240px}
+    ${W}.ag-hd-n{font-family:Inter,system-ui,sans-serif;font-size:32px;font-weight:800;letter-spacing:-1px;color:#000F4C;line-height:1;min-width:43px;text-align:center;font-variant-numeric:tabular-nums}
+    ${W}.ag-hd-g{min-width:0}
+    ${W}.ag-hd-g b{display:block;font-size:15px;font-weight:800;line-height:1.05;color:#1F2A44}
+    ${W}.ag-hd-g i{display:block;font-style:normal;font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880;margin-top:3px;text-transform:uppercase}
+    ${W}.ags-l{display:inline-flex;align-items:center;font-size:10px;font-weight:800;letter-spacing:.12em;color:#000F4C;background:var(--rt-sales);border-radius:999px;padding:4px 12px;margin-left:6px;text-transform:uppercase}
+    ${W}.ags-mid{flex:none;text-align:center;white-space:nowrap}
+    ${W}.ags-brand{display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#8d8880;margin-bottom:2px}
+    ${W}.ag-hd-brand{display:block !important;margin:0;font-size:20px;font-weight:800;letter-spacing:.46em;padding-left:.46em;color:#000F4C}
+    ${W}.ag-hd-brand::after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:linear-gradient(90deg,#00BCDF,var(--rt-sales));border-radius:2px}
+    @media (max-width:1180px){${W}.ags-mid{display:none}}
+    ${W}.ags-chips{flex:1 1 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    ${W}.ag-hd-btn,${W}.ag-hd-add{height:28px;padding:0 13px;border-radius:14px;border:1px solid #DFE3E9;background:#fff;color:#3C3B37;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;box-shadow:none}
+    ${W}.ag-hd-btn:hover{border-color:#000F4C;background:#fff}
+    ${W}.ag-hd-add{background:#000F4C;border-color:#000F4C;color:#fff}
+    ${W}.ag-hd-add:hover{background:#0B1E6B}
+    ${W}.ag-hd-btn svg,${W}.ag-hd-add svg{width:13px;height:13px}
+    ${W}.ags-strip{display:flex;align-items:stretch;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);margin:0 0 12px;position:relative}
+    ${W}.ags-strip > :first-child{border-radius:12px 0 0 12px}
+    ${W}.ags-nm{padding:11px 18px;border-right:1px solid #EEF1F6;text-align:center;display:flex;flex-direction:column;justify-content:center;min-width:104px}
+    ${W}.ags-nm b{font-size:25px;font-weight:800;color:#000F4C;line-height:1.1;font-variant-numeric:tabular-nums;font-family:Inter,system-ui,sans-serif}
+    ${W}.ags-nm b small{font-size:13px;font-weight:700;color:#8A91A3;margin-left:2px}
+    ${W}.ags-nm span{font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#5B6478;margin-top:3px;text-transform:uppercase;white-space:nowrap}
+    ${W}.ags-nm.hero{min-width:150px;padding:11px 24px}
+    ${W}.ags-nm.hero b{color:#00A9CC;font-size:36px}
+    ${W}.ags-nm.hero span{color:#000F4C}
+    ${W}.ags-nm.y b{color:#9A5B00}${W}.ags-nm.r b{color:#A8362B}
+    ${W}.ags-nm.s{box-shadow:inset 0 3px 0 var(--rt-sales)}
+    ${W}.ag-chip.warn{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:9px 16px;border:0;border-right:1px solid #EEF1F6;border-radius:0;background:#FDF1EE;box-shadow:inset 0 3px 0 #C7401F;cursor:pointer;text-align:left;white-space:normal}
+    ${W}.ag-chip.warn:hover{background:#FBE6E1}
+    ${W}.ag-chip.warn > em{font-style:normal;font-size:12px;font-weight:800;color:#A8362B;white-space:nowrap}
+    ${W}.ag-chip.warn > em b{font-family:Inter,system-ui,sans-serif;font-size:12px;font-weight:800;color:#A8362B}
+    ${W}.ag-chip.warn > span{font-size:11px;font-weight:400;color:#4A5360;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    ${W}.ag-chip.warn > a{font-size:10.5px;font-weight:600;color:#000F4C;text-decoration:underline;align-self:flex-start}
+    ${W}.ag-chip.ok{flex:1 1 260px;display:flex;align-items:center;padding:9px 16px;border:0;border-right:1px solid #EEF1F6;border-radius:0;background:#F1FAF5;color:#0C6B47;font-size:12px;font-weight:700}
+    @media (max-width:1560px){${W}.ags-nm{padding:11px 12px;min-width:84px}${W}.ags-nm.hero{min-width:118px;padding:11px 14px}${W}.ags-nm.nr{display:none}${W}.ag-chip.warn{flex-basis:170px}${W}.ags-pg{padding:11px 12px}}
+    ${W}.ags-pg{flex:0 0 auto;padding:11px 18px;display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:0}
+    ${W}.ags-fl{font-size:10px;font-weight:800;color:#8d8880;letter-spacing:.1em;text-transform:uppercase;margin-right:2px}
+    ${W}.ag-seg{display:inline-flex;gap:7px}
+    ${W}.ag-seg b{height:30px;padding:0 16px;border-radius:15px;border:1px solid #DFE3E9;background:#fff;color:#4A4F63;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;box-shadow:none}
+    ${W}.ag-seg b:hover{border-color:#000F4C}
+    ${W}.ag-seg b.on{background:#000F4C;border-color:#000F4C;color:#fff;box-shadow:none}
+    ${W}.ag-hd-pop{top:calc(100% + 6px);right:auto;left:var(--ags-pop-x,40%);width:360px;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 18px 44px -14px rgba(0,15,76,.45);padding:12px 14px}
+    ${W}.ag-hd-pop .ph{color:#8d8880;font-size:9.5px}
+    ${W}.ag-hd-pr{border-top:1px solid #EEF1F6;padding:7px 2px}
+    ${W}.ag-hd-pr .t b{color:#000F4C;font-size:12px}
+    ${W}.ag-hd-pr .t i{color:#6B7285;font-size:10.5px}
+    ${W}.ag-hd-pr .n{font-family:Inter,system-ui,sans-serif;font-size:16px;color:#A8362B;font-variant-numeric:tabular-nums}
+    ${W}.ag-hd-pr.dim{border-top:1px solid #DFE3E9}
+    ${W}.ag-hd-pr.dim .t b{color:#5B6478}
+    ${W}.sb-wrap{gap:16px;grid-template-columns:330px 1fr}
+    ${W}.sb-side,${W}.sb-main{border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2)}
+    ${W}.sb-side-hd{padding:10px 12px 8px;background:#fff;border-bottom:0}
+    ${W}.sb-side-hd-ttl{font-size:10px;font-weight:800;letter-spacing:.1em;color:#8d8880;text-transform:uppercase;white-space:nowrap}
+    ${W}#ag-list-count{background:transparent !important;color:#000F4C !important;font-weight:800 !important;font-size:12px !important;letter-spacing:0;padding:0 !important}
+    ${W}#ag-search{background:#F6F8FB !important;border:1px solid #DFE3E9 !important;border-radius:14px !important;height:28px;padding:0 12px !important;width:130px !important;font-size:11.5px !important}
+    ${W}#ag-search:focus{background:#fff !important;border-color:#00BCDF !important;box-shadow:0 0 0 3px rgba(0,188,223,.15)}
+    ${W}.ag-filter-btn{height:28px;border-radius:8px;border:1px solid #DFE3E9;background:#fff;color:#5B6478}
+    ${W}.ag-filter-btn.on{background:#000F4C;border-color:#000F4C;color:#fff}
+    ${W}.sb-side-body{padding:0 8px 8px}
+    ${W}.sb-az-hd{display:flex;align-items:baseline;gap:7px;background:#E4E8F2;color:#000F4C;border:0;border-radius:8px;padding:5px 11px;margin:8px 0 6px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;position:static}
+    ${W}.sb-az-hd::before{display:none}
+    ${W}.sb-az-hd i{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:600;letter-spacing:0;opacity:.75;font-variant-numeric:tabular-nums}
+    ${W}.sb-ag-row{align-items:stretch;gap:0;padding:0;border:1px solid #E3E8EF;background:#fff;border-radius:10px;margin:0 0 5px;overflow:hidden}
+    ${W}.sb-ag-row:hover{background:#F8FAFC}
+    ${W}.sb-ag-row.sel{border-color:#000F4C;box-shadow:0 0 0 1px #000F4C,0 6px 16px -8px rgba(0,15,76,.45);background:#F3F6FB}
+    ${W}.sb-ag-row::after{display:none}
+    ${W}.sb-ag-row .sb-ag-dot{width:5px !important;height:auto !important;min-width:0;flex:none;border-radius:0 !important;font-size:0 !important;align-self:stretch;box-shadow:none !important}
+    ${W}.sb-ag-row .sb-ag-row-name-wrap{padding:7px 8px 7px 11px;gap:2px !important}
+    ${W}.sb-ag-row .sb-ag-row-name-wrap > div:first-child > span:first-child{font-size:14px;line-height:1.25;font-weight:500 !important;color:#000F4C;letter-spacing:-.1px}
+    ${W}.sb-ag-row .ag-row-meta,${W}.sb-ag-row.sel .ag-row-meta{font-size:10.5px;color:#6B7285}
+    ${W}.sb-ag-row .sb-sales-badge{align-self:center;margin-right:9px;border-radius:999px !important;font-size:9.5px !important;font-weight:700 !important;padding:2px 8px !important;font-family:Inter,system-ui,sans-serif !important}
+    ${W}.sb-main-hd{padding:14px 22px !important;background:#fff !important;border-left:0 !important;border-bottom:1px solid #EEF1F6;position:relative}
+    ${W}.sb-main-hd::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:5px;border-radius:0 4px 4px 0;background:var(--ag-mk,#C9D0DC)}
+    ${W}.sb-main-ttl{font-size:19px;font-weight:800;letter-spacing:-.2px;color:#000F4C;flex-wrap:wrap}
+    ${W}.sb-main-sub{font-size:12px;color:#6B7285;font-family:Inter,system-ui,sans-serif !important}
+    ${W}.sb-main-hd > div:last-child > button{font-size:11.5px !important;font-weight:700 !important;padding:6px 14px !important;border-radius:9px !important;border:1px solid #CBD5E1 !important;background:#fff !important;color:#000F4C !important}
+    ${W}.sb-main-hd > div:last-child > button:first-child{background:#000F4C !important;border-color:#000F4C !important;color:#fff !important}
+    ${W}.sb-main-hd > div:last-child > button[onclick^="agDelete"]{background:#FDF1EE !important;border-color:#F0C4BA !important;color:#A8362B !important}
+    ${W}.sb-tabs{padding:10px 22px;gap:7px;border-bottom:1px solid #EEF1F6;flex-wrap:wrap;background:#fff}
+    ${W}.sb-tab{height:30px;padding:0 15px;border-radius:15px;border:1px solid #DFE3E9;background:#fff;color:#4A4F63;font-size:12px;font-weight:700;white-space:nowrap}
+    ${W}.sb-tab:hover{border-color:#000F4C;color:#000F4C}
+    ${W}.sb-tab.on{background:#000F4C;border-color:#000F4C;color:#fff;font-weight:700}
+    ${W}.sb-main-body{padding:16px 22px}
+    @media (max-width:900px){${W}.sb-tabs{flex-wrap:nowrap;overflow-x:auto;padding:7px 12px;scrollbar-width:none}${W}.sb-tabs::-webkit-scrollbar{display:none}${W}.sb-tab{flex:none}${W}.sb-main-hd{padding:12px 14px !important}${W}.sb-main-body{padding:12px}${W}.ags-strip{flex-wrap:wrap}${W}.ags-nm{flex:1 1 30%}${W}.ags-pg{flex:1 1 100%;justify-content:flex-start}}
+    ${rtTbCss(W)}
+    ${W}#ag-table-wrap{margin-top:0}
+    ${W}.agt-chip{height:30px;padding:0 14px !important;border-radius:15px !important;border:1px solid #DFE3E9 !important;background:#fff !important;color:#4A4F63 !important;font-size:12px !important;font-weight:700 !important;display:inline-flex;align-items:center;gap:6px}
+    ${W}.agt-chip b{font-variant-numeric:tabular-nums;color:#000F4C}
+    ${W}.agt-chip.dg b{color:#A8362B}
+    ${W}.agt-chip:hover{border-color:#000F4C !important}
+    ${W}.agt-chip.on{background:#000F4C !important;border-color:#000F4C !important;color:#fff !important}
+    ${W}.agt-chip.on b{color:#fff}
+    ${W}#agtbl-q,${W}.agt-sel{height:30px !important;border:1px solid #DFE3E9 !important;border-radius:9px !important;background:#fff !important;color:#000F4C !important;font-size:12px !important;font-weight:600}
+    ${W}#agtbl-q{background:#fff !important;font-weight:400;border-radius:15px !important;padding:0 13px !important}
+    ${W}#agtbl-q:focus{border-color:#00BCDF !important;box-shadow:0 0 0 3px rgba(0,188,223,.15);outline:0}
+    ${W}.agt-sel.on{background:#E6F8FC !important;border-color:#00BCDF !important;color:#006E86 !important}
+    ${W}button.agt-sel{padding:0 13px !important;cursor:pointer}
+    ${W}.agt-clr{height:30px;border-radius:9px !important;border:1px solid #F0C4BA !important;background:#FDF1EE !important;color:#A8362B !important;font-weight:700;padding:0 12px !important}
+    ${W}.agt-box{border:1px solid #E3E8EF !important;border-radius:12px !important;box-shadow:0 6px 18px -10px rgba(0,15,76,.2)}
+    ${W}#ag-tbl-scroll{max-height:calc(100vh - var(--rc-hd,170px) - 120px) !important}
+    ${W}#ag-tbl-scroll thead th{background:#DCE3F1 !important;color:#000F4C !important;font-size:10px !important;font-weight:800 !important;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid #C5CFE2 !important;border-right:1px solid #C5CFE2;padding:8px 9px !important}
+    ${W}#ag-tbl-scroll tbody td{border-color:#E9EDF3 !important}
+    ${W}#ag-tbl-scroll tbody tr:hover td{background-image:linear-gradient(rgba(0,188,223,.06),rgba(0,188,223,.06))}
+    ${W}.agt-box > div:last-child{background:#F6F8FB !important;border-top:1px solid #E3E8EF !important}
+    ${W}.ag-edit-modal .ag-edit-backdrop{background:rgba(0,15,76,.42) !important}
+    ${W}.ag-edit-card{border-radius:14px;background:#F6F8FB;box-shadow:0 24px 60px -18px rgba(0,15,76,.55)}
+    ${W}.ag-edit-hd{padding:13px 20px;background:#fff;border-bottom:1px solid #E3E8EF;position:relative;gap:12px}
+    ${W}.ag-edit-hd::before{content:"";width:10px;height:34px;border-radius:4px;background:#000F4C;flex:none}
+    ${W}.ag-edit-hd::after{content:"";position:absolute;left:20px;bottom:-1px;width:120px;height:3px;background:linear-gradient(90deg,#00BCDF,var(--rt-sales));border-radius:2px}
+    ${W}.ag-edit-ttl{flex:1;font-size:17px;font-weight:800;color:#000F4C;letter-spacing:-.2px;display:flex;align-items:center;gap:10px}
+    ${W}.ag-edit-ttl::after{content:"SALES";margin-left:auto;background:var(--rt-sales);color:#000F4C;font-size:10px;font-weight:800;letter-spacing:.12em;border-radius:999px;padding:3px 11px}
+    ${W}.ag-edit-x{background:#fff;border:1px solid #DFE3E9;border-radius:9px;width:32px;height:32px;color:#5B6478}
+    ${W}.ag-edit-body{padding:14px;gap:10px;background:#F6F8FB}
+    ${W}.ag-edit-body input:not([type=checkbox]):not([type=radio]):not([type=color]),${W}.ag-edit-body select,${W}.ag-edit-body textarea{border-radius:8px !important;border-color:#DFE3E9;font-size:12.5px;color:#000F4C}
+    ${W}.ag-edit-body input:focus,${W}.ag-edit-body select:focus,${W}.ag-edit-body textarea:focus{border-color:#00BCDF !important;box-shadow:0 0 0 3px rgba(0,188,223,.15);outline:0}
+    ${W}.ag-fld-lbl{color:#5B6478;font-weight:700;letter-spacing:.08em}
+    ${W}.ag-filter-pop{border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 18px 44px -14px rgba(0,15,76,.45)}
+    ${W}.ag-filter-pop .fp.on{background:#000F4C;border-color:#000F4C;color:#fff}
+    ${W}.ag-edit-actions{padding:12px 20px;background:#fff;border-top:1px solid #E3E8EF}
+    ${W}.ag-edit-btn{border-radius:9px;font-weight:700;padding:8px 18px}
+    ${W}.ag-edit-btn.primary{background:#000F4C;padding:8px 22px}
+    ${W}.ag-edit-btn.primary:hover{background:#0B1E6B}
+    ${W}.ag-edit-btn.ghost{border:1px solid #CBD5E1;color:#000F4C}
+  `;
+  document.head.appendChild(st);
+}
 function renderAgKPI(){
   const host = document.getElementById('ag-kpi'); if(!host) return;
   const s = agHdScan();
@@ -47963,24 +48116,41 @@ function renderAgKPI(){
       ${row('No rate bound','selling programs with no Rate Type at all', s.norate)}
       <div class="ag-hd-pr dim"><span class="t"><b>${s.ctSoon} contracts end within 30 days</b><i>annual cycle — kept out of the red count</i></span></div>
     </div>`;
+  /* §agSnow · หัวหน้าแบบเดียวกับ Rate Types: แถบหัว 3 ส่วน + แถบตัวเลข (ชื่อ class เดิมคงไว้ให้ที่อื่นอ้างได้) */
+  agSnowCss(); host.classList.add('rc-chrome');   /* ตรึงหัวหน้า วัดด้วย rcSyncSticky ชุดเดียวกับ Re-confirm / Rate Types */
+  const nm = (v, l, c, tip) => `<div class="ags-nm${c?' '+c:''}"${tip?` title="${e(tip)}"`:''}><b>${v}</b><span>${l}</span></div>`;
+  const parts = [[s.exp,'rate expiring'],[s.drift,'contract ≠ rate'],[s.orph,'route with no price'],[s.norate,'no rate bound']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]).join(' · ');
+  const warn = s.need
+    ? `<span class="ag-chip warn" onclick="agHdPopToggle(event)" title="${laT('เรื่องที่ทำให้ราคาเพี้ยน · กดเพื่อดูรายการ')}"><em>&#9888; Needs action <b>${s.need}</b></em> <span>${e(parts)}</span> <a>${laT('ดูรายการ')} &rsaquo;</a></span>`
+    : `<span class="ag-chip ok">&#10003; ${laT('ไม่มีเรื่องราคาค้าง')}</span>`;
   host.innerHTML = `
-    <div class="ag-hd-top">
-      <span class="ag-hd-n">${s.total}</span>
-      <span class="ag-hd-g"><b>Agents</b><i>${s.selling} selling now</i></span>
-      <span class="ag-hd-brand">AGENT DIRECTORY</span>
-      <span class="ag-hd-kpi">
-        <span class="ag-chip" title="เอเย่นต์ที่จ่ายแบบเครดิต · วงเงินรวมทั้งหมด">Credit <b>${s.credit}</b> · <b>${money(s.limit)}</b></span>
-        <span class="ag-chip warn" onclick="agHdPopToggle(event)" title="เรื่องที่ทำให้ราคาเพี้ยน · กดเพื่อดูรายการ">&#9888; Needs action <b>${s.need}</b> &rsaquo;</span>
+    <div class="ags-top ag-hd-top">
+      <div class="ags-now"><span class="ag-hd-n">${s.total}</span>
+        <span class="ag-hd-g"><b>Agents</b><i>${s.selling} selling now</i></span>
+        <span class="ags-l" title="${laT('หน้านี้เป็นส่วนงานของเซลล์')}">Sales</span></div>
+      <div class="ags-mid"><span class="ags-brand">LOVE ANDAMAN</span><span class="ag-hd-brand">AGENT LIST</span></div>
+      <div class="ags-chips">
+        <button class="ag-hd-btn" onclick="agImportTemplate()" title="ดาวน์โหลดฟอร์ม Excel เปล่า · กรอกแล้วเอากลับมานำเข้า"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Excel form</button>
+        <button class="ag-hd-btn" onclick="agImportPick()" title="นำเข้า Agent จากไฟล์ Excel · จับคู่ของเดิมให้อัตโนมัติ (อัปเดต ไม่สร้างซ้ำ)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3M7 8l5-5 5 5M4 21h16"/></svg>Import</button>
+        <button class="ag-hd-add" onclick="agNew()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>New Agent</button>
+      </div>
+    </div>
+    <div class="ags-strip ag-hd-kpi">
+      ${nm(s.selling+'<small>/ '+s.total+'</small>', 'Selling now', 'hero', 'เอเย่นต์ที่มีโปรแกรมขายอยู่ / ทั้งหมด')}
+      ${nm(s.credit, 'Credit agents', '', 'เอเย่นต์ที่จ่ายแบบเครดิต')}
+      ${nm(money(s.limit), 'Credit limit', 's', 'วงเงินเครดิตรวมทั้งหมด')}
+      ${nm(s.ctSoon, 'Contracts end ≤ 30 d', s.ctSoon?'y':'', 'สัญญาที่จะหมดภายใน 30 วัน')}
+      ${nm(s.norate, 'No rate bound', s.norate?'r nr':'nr', 'ขายโปรแกรมอยู่แต่ยังไม่ได้ผูก Rate Type')}
+      ${warn}
+      <div class="ags-pg"><span class="ags-fl">View</span>
         <span class="ag-seg">
           <b id="agv-card"  class="${_agView==='table'?'':'on'}" onclick="agSetView('card')">Card</b>
           <b id="agv-table" class="${_agView==='table'?'on':''}" onclick="agSetView('table')">Table</b>
-        </span>
-        <button class="ag-hd-btn" onclick="agImportTemplate()" title="ดาวน์โหลดฟอร์ม Excel เปล่า · กรอกแล้วเอากลับมานำเข้า">Excel form</button>
-        <button class="ag-hd-btn" onclick="agImportPick()" title="นำเข้า Agent จากไฟล์ Excel · จับคู่ของเดิมให้อัตโนมัติ (อัปเดต ไม่สร้างซ้ำ)">Import</button>
-        <button class="ag-hd-add" onclick="agNew()">+ New Agent</button>
-      </span>
+        </span></div>
       ${pop}
     </div>`;
+  try{ const w = host.querySelector('.ag-chip.warn'), st = host.querySelector('.ags-strip'); if(w && st) st.style.setProperty('--ags-pop-x', Math.max(0, w.offsetLeft)+'px'); }catch(_){}
+  try{ const v = document.getElementById('view-agents'); if(v && typeof rcSyncSticky==='function') rcSyncSticky(v); }catch(_){}
 }
 /* ป๊อปปิดเมื่อกดที่อื่น · ผูกครั้งเดียวพอ ไม่ผูกซ้ำทุกครั้งที่วาดแถบใหม่ */
 function agHdPopToggle(ev){
@@ -48043,7 +48213,7 @@ function agRenderList(){
   const letters = Object.keys(groups).sort();
   let html = '';
   letters.forEach(L=>{
-    html += `<div class="sb-az-hd">${L}</div>`;
+    html += `<div class="sb-az-hd">${L}<i>${groups[L].length}</i></div>`;
     groups[L].forEach(a=>{
       const mkt = sbGetMarket(a.market);
       const sales = sbGetSales(a.sales);
@@ -49197,7 +49367,7 @@ function agRenderDetail(aId){
 
   host.innerHTML = `
     ${bannerHtml}
-    <div class="sb-main-hd" style="${mkt?`border-left:6px solid ${mkt.color};background:linear-gradient(90deg, ${mkt.color}1a 0%, transparent 45%)`:''}">
+    <div class="sb-main-hd" style="${mkt?`--ag-mk:${mkt.color};border-left:6px solid ${mkt.color};background:linear-gradient(90deg, ${mkt.color}1a 0%, transparent 45%)`:''}">
       <div>
         <div class="sb-main-ttl">
           ${a.name}
@@ -50352,7 +50522,7 @@ function agTabPrices(a){
 
   // Full Rate Type detail form — seat rates (with Active period + Not-Offered),
   // charter, and add-ons. Same renderer as the Rate Type page (single source of truth).
-  html += rtBuildDetailBody(rt);
+  html += '<div class="rt-tb">' + rtBuildDetailBody(rt) + '</div>';   /* §agSnow · สีตารางเดียวกับหน้า Rate Types */
 
   // Mismatch warnings
   if(inAgentNotRT.length > 0){
