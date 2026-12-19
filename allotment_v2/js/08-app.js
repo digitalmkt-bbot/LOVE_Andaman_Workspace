@@ -74156,7 +74156,7 @@ function renderPierJob(pier){
       +(dot?('<i style="background:'+dot+'"></i>'):'')+lb+'<span class="n">'+n+'</span></button>';
   };
   /* §pjSkin · ธงบอกว่า host ตัวนี้ใช้สกินใหม่ · อีกสองหน้าที่ใช้ pjCSS() ร่วมกันไม่ได้ธงนี้ */
-  try{ host.classList.add('sk'); }catch(_){}
+  try{ host.classList.add('sk'); host.classList.add('pjd'); }catch(_){}   /* §pjDeck */
   /* §pjDateCard · การ์ด KPI สี่ใบถูกตัดออก · ตัวเลขรอบวันอ่านได้จากชิปตัวกรองด้านล่างอยู่แล้ว */
   var DW=pjDateWords(_poDate);
   /* §pjHd2 · หัวหน้ากับการ์ดวันที่รวมเป็นแถบเดียว · ข้อมูลเท่าเดิม (ชื่อท่า · คำอธิบาย · วันที่ไทย/อังกฤษ · 4 แท็บ · เลือกวัน)
@@ -74167,55 +74167,12 @@ function renderPierJob(pier){
   var _kAt=_poPier+'|'+_poDate, _kSame=(host.__pjAt===_kAt), _kS=host.querySelector('.pj-strip');
   var _kX=(_kSame&&_kS)?_kS.scrollLeft:0, _kY=window.scrollY;
   host.__pjAt=_kAt;
-  host.innerHTML='<style id="pj-style">'+pjCSS()+(typeof plCSS==='function'?plCSS():'')+'</style>'
-    +'<div class="pj-hd2">'
-      /* §pjHd3 · ป้ายท่าใช้สีเดียวกับหัวใบงานที่พิมพ์ (PJ_SKIN) · VP navy · TL ฟ้า */
-      +'<div class="l"><div class="pj-badge" style="background:'+pjSkin(P.k).bg+';color:'+pjSkin(P.k).ink+'">'+poE(P.s||String(P.n||'').slice(0,2).toUpperCase())+'</div><div class="tt">'
-        +'<h1 title="'+poE(P.t+' — จ่ายคนลงเรือของวันนี้ · ตัวเลข ลค · โปรแกรม · เวลาออก · ไกด์ ดึงจากระบบทั้งหมด')+'">'+poE(P.n||P.t)+' · ใบงานเรือ <small>'+poE(P.t)+'</small></h1>'
-        /* §pjHd3 · ชิปตัวกรองอยู่ใต้ชื่อ ในแถบหัวเดียวกัน · แบบกระชับ */
-        +'<div class="fl"><div class="pj-chips">'
-          + chip('all','ทั้งหมด',all.length,'')
-          + chip('go','เรือที่วิ่ง',cnt.go,'#0F6E56')
-          + chip('ready','เรือที่พร้อม',cnt.ready,'#4A5D7A')
-          + chip('work','ซ่อมบำรุง · ใช้คน',cnt.work,'#8A5A00')
-          + chip('down','ไม่พร้อม',cnt.down,'#8B93A1')
-        +'</div>'
-        /* §pjHideIdle · ปุ่มสลับ · โชว์จำนวนที่ซ่อนอยู่เสมอ ไม่ให้หายเงียบ · ไม่มีลำไหนเข้าข่ายก็ไม่ต้องมีปุ่ม */
-        +((_idleN||!_pjHideIdle)
-          ? ('<button class="pj-idlebtn'+(_pjHideIdle?' on':'')+'" onclick="pjToggleIdle()"'
-             +' title="'+poE((_pjHideIdle?'ซ่อนลำที่ยังไม่วางอยู่':'แสดงทุกลำอยู่')
-               +' · ลำที่ยังไม่ได้ใส่อะไรลงไปเลยในวันนี้ — ไม่มีทริป ไม่มีคน ไม่มีหมายเหตุ'
-               +' · ลำที่จอดแต่จ่ายช่างไว้แล้วไม่นับ ยังเห็นตามปกติ'
-               +' · บนใบที่พิมพ์ ปุ่มนี้ย่อกล่อง "Not available" ให้เหลือแค่จำนวน')+'">'
-             +(_pjHideIdle?'&#128065; ซ่อน':'&#128065; แสดงทุกลำ')
-             +(_idleN?('<span class="n">'+_idleN+'</span>'):'')+'</button>')
-          : '')
-        +'</div></div></div>'
-      +'<div class="c"><div class="big">'+poE(DW.big)+'</div>'
-        +'<div class="sm">'+poE(DW.sm)+' · <b>'+poE(P.n||P.t)+'</b></div></div>'
-      +'<div class="r">'
-        +'<div class="tabs">'
-          +'<button class="on">ใบงานเรือ</button>'
-          +'<button onclick="pjGo(\'poa\')">ตารางการทำงาน</button>'
-          +'<button onclick="pjGo(\'pol\')">ใบอนุญาต</button>'
-          +'<button onclick="pjGo(\'po\')">เบิก-คืนอุปกรณ์</button>'
-        +'</div>'
-        +'<div class="dt">'
-          +'<button class="nav" onclick="pjShift(-1)" title="วันก่อนหน้า">&#8249;</button>'
-          +'<input type="date" value="'+_poDate+'" onchange="pjDate(this.value)">'
-          +'<button class="nav" onclick="pjShift(1)" title="วันถัดไป">&#8250;</button>'
-          +'<button class="now" onclick="pjToday()">วันนี้</button>'
-          +'<i class="sep"></i>'
-          +'<button class="cp" onclick="pjCopyYday(\''+P.k+'\')"'+(ro?' disabled':'')+' title="คัดลอกคนจากเมื่อวาน">&#8634;<span class="tx"> คัดลอกเมื่อวาน</span></button>'
-          /* §pjWbAll · ใส่สีสายรัดล่าสุดของทุกลำที่ออกเรือวันนี้ (ที่ยังไม่มีสี) */
-          +'<button class="cp wb" onclick="pjWbCarryAll(\''+P.k+'\')"'+(ro?' disabled':'')+' title="ใส่สีสายรัดข้อมือล่าสุดของแต่ละลำ (ย้อนหลังไม่เกิน 90 วัน) ลงใบวันนี้ · เฉพาะลำที่ออกเรือและยังไม่ได้ตั้งสี · ไม่ทับลำที่ตั้งแล้วหรือล็อกแล้ว">&#9673;<span class="tx"> สีสายรัดล่าสุด</span></button>'
-          +'<div class="pj-wsw" title="จำนวนลำที่เห็นพร้อมกันต่อหนึ่งหน้าจอ">'
-            +[3,4,5].map(function(n){ return '<button class="'+(_pjW===n?'on':'')+'" onclick="pjWide('+n+')">'+n+(_pjW===n?' ลำ':'')+'</button>'; }).join('')
-          +'</div>'
-          +'<button class="pr" onclick="pjPrint()" title="พิมพ์ใบงาน">&#128424; พิมพ์</button>'
-        +'</div>'
-      +'</div>'
-    +'</div>'
+  host.innerHTML='<style id="pj-style">'+pjCSS()+(typeof plCSS==='function'?plCSS():'')+pjDeckCSS()+'</style>'
+    /* §pjDeck (2026-12-19) · owner "ปรับ Header อันนี้ ใช้ ดีไซน์แบบ Petty Cash" · หน้าตาเหมือนหัว §pcDeck
+       แถว 1: วันที่ตัวใหญ่ซ้าย · LOVE ANDAMAN · <ท่า> / BOAT JOB SHEET กลาง · ปุ่มงาน (คัดลอก · สายรัด · 3-4-5 · พิมพ์) ขวา
+       แถว 2: การ์ดขาว · ชิปตัวกรอง (เลือกแล้ว = ฟ้าอ่อน) + ปุ่มซ่อน · ลิงก์ไปหน้าอื่นของท่าอยู่ขวาสุด
+       ปุ่ม/handler/ตัวเลขเดิมทั้งหมด · เปลี่ยนแค่หน้าตา · CSS อยู่ใน pjDeckCSS() */
+    +pjDeckHead(P, all, cnt, chip, _idleN, ro)
     /* §pjHd3 · แถวล่างเหลือแค่คำเตือน · ขึ้นเฉพาะวันที่มี */
     +(function(){ var w=''
       /* §pjDupCrew · คนเดียวอยู่หลายลำวันนี้ (ทุกท่า) · ขึ้นที่หัวหน้าให้เห็นก่อนพิมพ์ */
@@ -74254,6 +74211,112 @@ function renderPierJob(pier){
     try{ var _kS2=host.querySelector('.pj-strip'); if(_kS2 && _kX) _kS2.scrollLeft=_kX; }catch(_){}
     try{ if(Math.abs((window.scrollY||0)-_kY)>1) window.scrollTo(window.scrollX||0,_kY); }catch(_){}
   }
+}
+/* ══ §pjDeck (2026-12-19) · หัวหน้าใบงานเรือแบบ Petty Cash (§pcDeck) ══
+   ทุกปุ่มเรียก handler เดิม (pjShift · pjDate · pjToday · pjCopyYday · pjWbCarryAll · pjWide · pjPrint · pjFilter · pjToggleIdle · pjGo)
+   วันที่ภาษาไทยเต็มย้ายไปอยู่ใน title ของวันที่ตัวใหญ่ · ป้ายตัวย่อท่า (TL) เอาออก ชื่อท่าอยู่ในบรรทัดเล็กเหนือ BOAT JOB SHEET */
+function pjDeckHead(P, all, cnt, chip, idleN, ro){
+  var dd; try{ dd=new Date(_poDate+'T12:00:00'); if(isNaN(dd)) dd=new Date(); }catch(_){ dd=new Date(); }
+  var DW=pjDateWords(_poDate), today=poYMD(new Date());
+  var pierN=String(P.n||P.t||_poPier).toUpperCase();
+  return '<div class="pj-dk">'
+    +'<div class="r1">'
+      +'<div class="dt">'
+        +'<button class="rb" onclick="pjShift(-1)" title="วันก่อนหน้า">&lsaquo;</button>'
+        +'<label class="dp" title="'+poE(DW.big+' · เลือกวันที่')+'"><i class="dn">'+dd.getDate()+'</i>'
+          +'<span class="dg"><span>'+dd.toLocaleDateString('en-GB',{weekday:'long'})+'</span><b>'+dd.toLocaleDateString('en-GB',{month:'short',year:'numeric'}).toUpperCase()+'</b></span>'
+          +'<input type="date" value="'+poE(_poDate)+'" onclick="try{this.showPicker()}catch(e){}" onchange="pjDate(this.value)"></label>'
+        +'<button class="rb" onclick="pjShift(1)" title="วันถัดไป">&rsaquo;</button>'
+        +(_poDate!==today?'<button class="td" onclick="pjToday()">Today</button>':'')
+      +'</div>'
+      +'<div class="br" title="'+poE(P.t+' — จ่ายคนลงเรือของวันนี้ · ตัวเลข ลค · โปรแกรม · เวลาออก · ไกด์ ดึงจากระบบทั้งหมด')+'"><small>LOVE ANDAMAN · '+poE(pierN)+'</small><b>BOAT JOB SHEET</b></div>'
+      +'<div class="act">'
+        +'<button class="pb" onclick="pjCopyYday(\''+P.k+'\')"'+(ro?' disabled':'')+' title="คัดลอกคนจากเมื่อวาน">&#8634;<span class="tx"> คัดลอกเมื่อวาน</span></button>'
+        +'<button class="pb" onclick="pjWbCarryAll(\''+P.k+'\')"'+(ro?' disabled':'')+' title="ใส่สีสายรัดข้อมือล่าสุดของแต่ละลำ (ย้อนหลังไม่เกิน 90 วัน) ลงใบวันนี้ · เฉพาะลำที่ออกเรือและยังไม่ได้ตั้งสี · ไม่ทับลำที่ตั้งแล้วหรือล็อกแล้ว">&#9673;<span class="tx"> สีสายรัดล่าสุด</span></button>'
+        +'<div class="pj-wsw" title="จำนวนลำที่เห็นพร้อมกันต่อหนึ่งหน้าจอ">'
+          +[3,4,5].map(function(n){ return '<button class="'+(_pjW===n?'on':'')+'" onclick="pjWide('+n+')">'+n+(_pjW===n?' ลำ':'')+'</button>'; }).join('')
+        +'</div>'
+        +'<button class="pb pr" onclick="pjPrint()" title="พิมพ์ใบงาน">&#128424; พิมพ์</button>'
+      +'</div>'
+    +'</div>'
+    +'<div class="r2">'
+      +'<div class="pj-chips">'
+        + chip('all','ทั้งหมด',all.length,'')
+        + chip('go','เรือที่วิ่ง',cnt.go,'#0F6E56')
+        + chip('ready','เรือที่พร้อม',cnt.ready,'#4A5D7A')
+        + chip('work','ซ่อมบำรุง · ใช้คน',cnt.work,'#8A5A00')
+        + chip('down','ไม่พร้อม',cnt.down,'#8B93A1')
+      +'</div>'
+      +((idleN||!_pjHideIdle)
+        ? ('<button class="pj-idlebtn'+(_pjHideIdle?' on':'')+'" onclick="pjToggleIdle()"'
+           +' title="'+poE((_pjHideIdle?'ซ่อนลำที่ยังไม่วางอยู่':'แสดงทุกลำอยู่')
+             +' · ลำที่ยังไม่ได้ใส่อะไรลงไปเลยในวันนี้ — ไม่มีทริป ไม่มีคน ไม่มีหมายเหตุ'
+             +' · ลำที่จอดแต่จ่ายช่างไว้แล้วไม่นับ ยังเห็นตามปกติ'
+             +' · บนใบที่พิมพ์ ปุ่มนี้ย่อกล่อง "Not available" ให้เหลือแค่จำนวน')+'">'
+           +(_pjHideIdle?'&#128065; ซ่อน':'&#128065; แสดงทุกลำ')
+           +(idleN?('<span class="n">'+idleN+'</span>'):'')+'</button>')
+        : '')
+      +'<span class="sp"></span>'
+      +'<div class="pg">'
+        +'<button class="on">ใบงานเรือ</button>'
+        +'<button onclick="pjGo(\'poa\')">ตารางการทำงาน</button>'
+        +'<button onclick="pjGo(\'pol\')">ใบอนุญาต</button>'
+        +'<button onclick="pjGo(\'po\')">เบิก-คืนอุปกรณ์</button>'
+      +'</div>'
+    +'</div>'
+  +'</div>';
+}
+function pjDeckCSS(){
+  var H='.pj-host.pjd', K=H+' .pj-dk', N='#000F4C', C='#00BCDF', M='#8A91A3', L='#E3E8EF', SH='0 6px 18px -10px rgba(0,15,76,.2)';
+  var F="Inter,'IBM Plex Sans Thai','Sarabun',system-ui,sans-serif";
+  return [
+  '.main:has(.view.active '+H+'){background:#F6F8FB}',
+  K+'{font-family:'+F+';color:#1F2A44;margin:-6px 0 12px}',
+  K+' *{font-family:inherit}',
+  K+' button{cursor:pointer;font-family:inherit}',
+  /* แถว 1 */
+  K+' .r1{display:flex;align-items:center;gap:9px;padding:0 46px 12px 0}',
+  K+' .dt{flex:1 1 0;display:flex;align-items:center;gap:9px;min-width:0}',
+  K+' .rb{width:27px;height:27px;border:1px solid rgba(0,0,0,.13);background:#fff;border-radius:9px;color:#7d7a74;font-size:15px;line-height:1;padding:0}',
+  K+' .rb:hover{border-color:'+N+';color:'+N+'}',
+  K+' .dp{position:relative;display:flex;align-items:center;gap:9px;cursor:pointer}',
+  K+' .dp .dn{font-style:normal;font-size:32px;font-weight:800;letter-spacing:-1px;color:'+N+';line-height:1;min-width:44px;text-align:center;font-variant-numeric:tabular-nums}',
+  K+' .dp .dg span{display:block;font-size:15px;font-weight:800;line-height:1.05;color:#1F2A44}',
+  K+' .dp .dg b{display:block;font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880;margin-top:2px}',
+  K+' .dp input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;border:0;padding:0}',
+  K+' .td{height:auto;padding:5px 13px;font-size:11px;font-weight:700;background:'+N+';color:#fff;border:0;border-radius:999px}',
+  K+' .br{flex:none;text-align:center;min-width:0;cursor:default}',
+  K+' .br small{display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#8d8880;white-space:nowrap}',
+  K+' .br b{display:block;font-size:20px;font-weight:800;letter-spacing:.46em;padding-left:.46em;color:'+N+';white-space:nowrap;line-height:1.3}',
+  K+' .br b:after{content:"";display:block;height:2px;width:46%;margin:4px auto 0;background:'+C+';border-radius:2px}',
+  K+' .act{flex:1 1 0;display:flex;justify-content:flex-end;align-items:center;gap:8px;min-width:0}',
+  K+' .pb{height:30px;padding:0 14px;border-radius:15px;font-size:12px;font-weight:600;background:#fff;color:#3C3B37;border:1px solid #DFE3E9;white-space:nowrap}',
+  K+' .pb:hover:not(:disabled){border-color:'+N+';color:'+N+'}',
+  K+' .pb:disabled{opacity:.45;cursor:default}',
+  K+' .pj-wsw{display:flex;gap:2px;padding:2px;height:30px;box-sizing:border-box;align-items:center;background:#fff;border:1px solid #DFE3E9;border-radius:15px}',
+  K+' .pj-wsw button{border:0;background:none;height:24px;padding:0 9px;border-radius:12px;font-size:12px;font-weight:600;color:'+M+';white-space:nowrap}',
+  K+' .pj-wsw button.on{background:#E6F8FC;color:'+N+';box-shadow:inset 0 0 0 1.5px '+C+';font-weight:700}',
+  /* แถว 2 · การ์ดขาว */
+  K+' .r2{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid '+L+';border-radius:12px;box-shadow:'+SH+';padding:6px 10px;min-height:34px}',
+  K+' .pj-chips{display:flex;flex-wrap:nowrap;gap:2px;padding:3px;background:#F1F3F7;border:0;border-radius:11px;box-shadow:none}',
+  K+' .pj-chips button{display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:0;background:none;border-radius:8px;font-size:12.5px;font-weight:600;color:#3E4A6B;white-space:nowrap}',
+  K+' .pj-chips button i{width:6px;height:6px;border-radius:50%;display:inline-block}',
+  K+' .pj-chips button:hover{background:#E8ECF3}',
+  K+' .pj-chips button.on{background:#E6F8FC;color:'+N+';font-weight:800;box-shadow:inset 0 0 0 1.5px '+C+'}',
+  K+' .pj-chips .n{background:#E3E7EE;color:#5B6478;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums}',
+  K+' .pj-chips button.on .n{background:#fff}',
+  K+' .pj-idlebtn{height:30px;padding:0 11px;border-radius:15px;border:1px solid '+L+';background:#F6F8FB;color:#1F2A44;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap}',
+  K+' .pj-idlebtn:hover{background:#fff;border-color:'+N+'}',
+  K+' .pj-idlebtn .n{background:#E3E7EE;color:#5B6478;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:700}',
+  K+' .sp{flex:1}',
+  K+' .pg{display:flex;gap:2px}',
+  K+' .pg button{border:0;background:none;height:30px;padding:0 11px;border-radius:8px;font-size:12px;font-weight:600;color:'+M+';white-space:nowrap}',
+  K+' .pg button:hover{color:'+N+';background:#F1F3F7}',
+  K+' .pg button.on{color:'+N+';font-weight:800;cursor:default;box-shadow:inset 0 -2px 0 '+C+';border-radius:0}',
+  /* จอแคบ · ปุ่มคัดลอก/สายรัดเหลือแค่ไอคอน · แถว 2 ตัดบรรทัดได้ */
+  '@media(max-width:1500px){'+K+' .pb .tx{display:none} '+K+' .r2{flex-wrap:wrap}}',
+  '@media(max-width:1100px){'+K+' .r1{flex-wrap:wrap} '+K+' .br{order:-1;flex-basis:100%;margin-bottom:6px}}'
+  ].join('\n');
 }
 /* §pjAlign · การ์ดวางเรียงกันเป็นแถบ · หัวข้อของแต่ละใบต้องอยู่ระดับเดียวกัน
    ถึงจำนวนแถวข้างในจะไม่เท่ากัน · ไม่งั้นสายตาต้องไล่หาหัวข้อใหม่ทุกใบ
