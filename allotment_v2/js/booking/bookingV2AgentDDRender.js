@@ -7,9 +7,13 @@ function bookingV2AgentDDRender(filterText){
   let st = { recent:[], recentAt:{}, top:[], cnt:{} };
   try{ st = bookingV2AgentDDStats(); }catch(_){ }
   const q = String(filterText||'').trim().toLowerCase();
+  /* §ddAgCol · แท่งสีของเอเจ้นหน้าแถว (สีเดียวกับป้ายเอเจ้นใน By trip / Van check-in · แบบ Agent List) */
+  const _col = {};
+  const agCol = id => _col[id] || (_col[id] = (typeof bookingV2AgentColor === 'function' ? bookingV2AgentColor(id) : '') || '#64748B');
   let n = 0;   /* running index over selectable rows · keyboard nav counts .bkv2-nb-dd-item in this same order */
   const row = (o, meta, metaCol) => { const i = n++; return `<div class="bkv2-nb-dd-item${i === _bkV2AgentDDActive ? ' active' : ''}" data-label="${esc(o.label)}" onmousedown="event.preventDefault();bookingV2AgentDDPick(this.dataset.label)" style="display:flex;align-items:center;gap:10px;min-height:38px;padding:0 14px;border-radius:0;border-top:1px solid #F1F0EC">
         <span style="flex:none;width:92px;font-family:'DM Mono',monospace;font-size:11.5px;color:#5B6170;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.code)}</span>
+        <span title="สีเอเจ้น" style="flex:none;width:6px;margin-right:-2px;height:20px;border-radius:3px;background:${agCol(o.id)};box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"></span>
         <span style="flex:1;min-width:0;font-size:13.5px;font-weight:600;color:#0F1B3D;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(o.name)}</span>
         ${o.market?`<span style="flex:none;padding:1px 7px;border-radius:5px;background:#F1F0EC;color:#3E4658;font-size:11px;font-weight:600;white-space:nowrap">${esc(o.market)}</span>`:''}
         <span style="flex:none;width:132px;text-align:right;font-size:12px;color:${metaCol||'#5B6170'};white-space:nowrap">${meta||''}</span>
