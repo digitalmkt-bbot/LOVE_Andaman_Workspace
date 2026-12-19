@@ -48083,6 +48083,155 @@ function agSnowCss(){
     ${W}.sb-tab:hover{border-color:#000F4C;color:#000F4C}
     ${W}.sb-tab.on{background:#000F4C;border-color:#000F4C;color:#fff;font-weight:700}
     ${W}.sb-main-body{padding:16px 22px}
+    /* §agSearchX */
+    ${W}.ag-search-w{position:relative;display:inline-flex;align-items:center}
+    ${W}.ag-search-w #ag-search{padding-right:26px !important}
+    ${W}#ag-search-x{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;border:0;background:#C9D0DC;color:#fff;font-size:9px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+    ${W}#ag-search-x:hover{background:#000F4C}
+    /* §agDeck · แผงรายละเอียด */
+    #view-agents{--ag-ink:#000F4C;--ag-ink2:#3A4560;--ag-ink3:#5B6478;--ag-ink4:#8A91A3;--ag-line:#E3E8EF;--ag-line2:#EEF1F6;--ag-soft:#F6F8FB;--ag-navy:#000F4C}
+    ${W}.sb-main-hd{border-bottom:0 !important;padding-bottom:10px !important}
+    /* §agHdName · แถบชื่อ = สีของ Agent (ชื่ออย่างเดียว) · ใต้ชื่อ = รายละเอียดสำคัญ 8 ช่อง บรรทัดเดียว */
+    ${W}.sb-main-hd{align-items:center !important;padding:15px 22px 15px 24px !important;background:var(--ag-hc,#000F4C) !important;border-radius:14px 14px 0 0;border-bottom:0 !important}
+    ${W}.sb-main-hd::before{display:none}
+    ${W}.sb-main-ttl{display:block !important;font-size:28px !important;font-weight:800 !important;letter-spacing:-.5px !important;line-height:1.15 !important;color:var(--ag-hi,#fff) !important}
+    ${W}.sb-main-hd > div:last-child > button{background:rgba(255,255,255,.88) !important;border-color:rgba(0,15,76,.25) !important;color:#000F4C !important}
+    ${W}.sb-main-hd > div:last-child > button:first-child{background:#000F4C !important;border-color:#000F4C !important;color:#fff !important}
+    ${W}.sb-main-hd > div:last-child > button[onclick^="agDelete"]{background:#FDF1EE !important;border-color:#F0C4BA !important;color:#A8362B !important}
+    /* §agPf · แท็บ Information แบบแผ่นโปรไฟล์: หนึ่งหัวข้อ = หนึ่งการ์ด · หนึ่งกลุ่ม = หนึ่งแถว (ชื่อกลุ่มซ้าย · ช่องข้อมูลขวา ป้ายอยู่บนค่า) */
+    ${W}.ag-grp.ag-pf{display:block !important;border:1px solid #D5DBE6;border-radius:12px;overflow:hidden;background:#fff}
+    ${W}.ag-pf .ag-box{display:grid !important;grid-template-columns:176px minmax(0,1fr);border:0 !important;border-radius:0 !important;border-bottom:1px solid #E3E8EF !important;background:#fff}
+    ${W}.ag-pf .ag-box:last-child{border-bottom:0 !important}
+    ${W}.ag-pf .ag-box .bh{display:flex;flex-direction:column;align-items:flex-start;gap:7px;background:#F6F8FB !important;border:0 !important;border-right:1px solid #E3E8EF !important;padding:13px 14px !important;font-size:12.5px !important;font-weight:800 !important;letter-spacing:0 !important;text-transform:none !important;color:#000F4C !important;position:relative}
+    ${W}.ag-pf .ag-box .bh::before{content:"";position:absolute;left:0;top:13px;width:4px;height:16px;border-radius:0 3px 3px 0;background:var(--rt-sales,#F7B538)}
+    ${W}.ag-pf .ag-box .bh em{margin:0 !important;font-size:11px !important}
+    ${W}.ag-pf .ag-box .ag-sh{display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:4px 6px !important}
+    ${W}.ag-pf .ag-sh .r{display:flex !important;flex-direction:column !important;align-items:stretch;gap:2px !important;padding:9px 12px !important;border-bottom:0 !important;min-width:0}
+    ${W}.ag-pf .ag-sh .r.w2{grid-column:span 2}
+    ${W}.ag-pf .ag-sh .r .k{flex:none !important;font-size:9.5px !important;font-weight:800 !important;letter-spacing:.09em;text-transform:uppercase;color:#8A91A3 !important}
+    ${W}.ag-pf .ag-sh .r .v{font-size:13.5px !important;font-weight:600 !important;color:#000F4C;line-height:1.4;overflow-wrap:anywhere}
+    ${W}.ag-pf .ag-sh .r .v .sub{font-size:11.5px;font-weight:400;color:#6B7285}
+    ${W}.ag-nil{color:#B4BAC8;font-weight:400;font-style:italic;font-size:12.5px}
+    @media (max-width:1560px){${W}.ag-pf .ag-box{grid-template-columns:132px minmax(0,1fr)}${W}.ag-pf .ag-box .ag-sh{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media (max-width:900px){${W}.ag-pf .ag-box{grid-template-columns:minmax(0,1fr)}${W}.ag-pf .ag-box .bh{flex-direction:row;align-items:center;border-right:0 !important;border-bottom:1px solid #E3E8EF !important;padding:9px 14px !important}}
+    /* §agNaSlim */
+    ${W}#ag-tabbody > .ag-ok{padding:5px 12px !important;font-size:11.5px !important;border-radius:10px;margin:0 0 2px}
+    ${W}.ag-na{display:flex;align-items:stretch;border:1px solid #F0C4BA;background:#FDF6F4;border-radius:10px;overflow:hidden;margin:0 0 2px}
+    ${W}.ag-na-h{flex:0 0 132px;display:flex;align-items:center;gap:6px;padding:6px 12px;font-size:11.5px;font-weight:800;color:#C7401F;border-right:1px solid #F0C4BA;white-space:nowrap}
+    ${W}.ag-na-h b{background:#C7401F;color:#fff;border-radius:9px;padding:0 6px;font-size:10.5px;line-height:17px}
+    ${W}.ag-na .ag-als{flex:1;min-width:0;border:0 !important;border-radius:0 !important;box-shadow:none !important;background:transparent !important}
+    ${W}.ag-na .ag-al{padding:4px 10px 4px 12px !important;font-size:12px !important;gap:10px;background:transparent !important;border-color:#F5DAD3 !important}
+    ${W}.ag-na .ag-al .sev{flex:0 0 84px;font-size:10px !important}
+    ${W}.ag-na .ag-al .t{flex:0 0 128px;font-size:12px !important}
+    ${W}.ag-na .ag-al .d{font-size:11.5px !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    ${W}.ag-na .ag-al .go{padding:2px 9px !important;font-size:11px !important;border-radius:8px}
+    @media (max-width:900px){${W}.ag-na{flex-direction:column}${W}.ag-na-h{flex:none;border-right:0;border-bottom:1px solid #F0C4BA}}
+    /* §agPf แบบที่เลือก (C) · ตารางสองคอลัมน์ ป้ายซ้าย ค่าขวา · ปุ่ม Edit อยู่บนแถบของแต่ละกลุ่ม */
+    ${W}.ag-ed{margin-left:auto;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;color:#000F4C;background:#fff;border:1px solid #B9C4DA;border-radius:8px;padding:1px 9px;cursor:pointer;white-space:nowrap}
+    ${W}.ag-ed:hover{border-color:#000F4C}
+    ${W}.ag-box .bh em + .ag-ed{margin-left:8px}
+    #ag-edit-menu{position:fixed;z-index:9000;min-width:230px;background:#fff;border:1px solid #D5DBE6;border-radius:12px;box-shadow:0 12px 32px rgba(0,15,76,.18);padding:6px;font-family:Inter,system-ui,sans-serif}
+    #ag-edit-menu div{padding:8px 12px;border-radius:8px;font-size:12.5px;font-weight:600;color:#000F4C;cursor:pointer;display:flex;justify-content:space-between;gap:14px}
+    #ag-edit-menu div:hover{background:#F3F5F9}
+    #ag-edit-menu div span{font-weight:400;color:#8A91A3;font-size:11px}
+    ${W}.ag-grp.ag-pf.ag-pfC{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+    ${W}.ag-pf.ag-pfC .ag-box{display:block !important;grid-column:auto !important;border-bottom:1px solid #E3E8EF !important;border-right:1px solid #E3E8EF !important}
+    ${W}.ag-pf.ag-pfC .ag-box:nth-child(2n){border-right:0 !important}
+    ${W}.ag-pf.ag-pfC .ag-box .bh{flex-direction:row;align-items:center;background:#DCE3F1 !important;border-right:0 !important;padding:6px 14px !important;font-size:10.5px !important;letter-spacing:.09em !important;text-transform:uppercase !important}
+    ${W}.ag-pf.ag-pfC .ag-box .bh::before{display:none}
+    ${W}.ag-pf.ag-pfC .ag-box .bh em{margin-left:auto !important;text-transform:none;letter-spacing:0}
+    ${W}.ag-pf.ag-pfC .ag-box .ag-sh{grid-template-columns:minmax(0,1fr);padding:2px 14px 4px !important}
+    ${W}.ag-pf.ag-pfC .ag-sh .r{flex-direction:row !important;align-items:baseline;gap:12px !important;padding:6px 0 !important;border-bottom:1px dashed #E3E8EF !important}
+    ${W}.ag-pf.ag-pfC .ag-sh .r:last-child{border-bottom:0 !important}
+    ${W}.ag-pf.ag-pfC .ag-sh .r.w2{grid-column:auto}
+    ${W}.ag-pf.ag-pfC .ag-sh .r .k{flex:0 0 118px !important;font-size:11.5px !important;font-weight:500 !important;letter-spacing:0;text-transform:none;color:#6B7285 !important}
+    ${W}.ag-pf.ag-pfC .ag-sh .r .v{flex:1;font-size:13px !important}
+    @media (max-width:1560px){${W}.ag-grp.ag-pf.ag-pfC{grid-template-columns:minmax(0,1fr)}${W}.ag-pf.ag-pfC .ag-box{border-right:0 !important}}
+    /* §agGold · ปุ่ม Generate Contract = ไอคอนอย่างเดียว สีทอง · แท็บที่เลือก = สีทอง */
+    ${W}.sb-main-hd > div:last-child > button[onclick^="ctDocOpen"]{font-size:0 !important;gap:0 !important;width:34px;height:34px;padding:0 !important;justify-content:center;border-radius:50% !important;background:var(--rt-sales,#F7B538) !important;border-color:var(--rt-sales,#F7B538) !important;color:#000F4C !important;box-shadow:0 1px 3px rgba(0,15,76,.25)}
+    ${W}.sb-main-hd > div:last-child > button[onclick^="ctDocOpen"] svg{width:17px !important;height:17px !important}
+    ${W}.sb-tab:hover{border-color:var(--rt-sales,#F7B538);color:#000F4C}
+    ${W}.sb-tab.on{background:var(--rt-sales,#F7B538) !important;border-color:var(--rt-sales,#F7B538) !important;color:#000F4C !important;font-weight:800}
+    ${W}.ag-sum{display:flex;flex-wrap:nowrap;margin:0;border-bottom:1px solid #E3E8EF;background:#fff;overflow:hidden}
+    ${W}.ag-sm{flex:1 1 auto;min-width:0;padding:6px 12px 7px;border-right:1px solid #EEF1F6;display:flex;flex-direction:column;gap:0;position:relative}
+    ${W}.ag-sm:last-child{border-right:0}
+    ${W}.ag-sm.tg{cursor:pointer}${W}.ag-sm.tg:hover{background:#F3F9FC}
+    ${W}.ag-sm span{font-size:8.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8A91A3;white-space:nowrap}
+    ${W}.ag-sm > div{display:flex;align-items:baseline;gap:5px;min-width:0}
+    ${W}.ag-sm b{font-size:13px;font-weight:700;color:#000F4C;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:5px}
+    ${W}.ag-sm b u{width:8px;height:8px;border-radius:50%;flex:none;text-decoration:none}
+    ${W}.ag-sm b small{font-size:10.5px;font-weight:600;color:#8A91A3}
+    ${W}.ag-sm i{font-style:normal;font-size:10.5px;color:#6B7285;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+    ${W}.ag-sm.c b{color:#006E86}${W}.ag-sm.y b{color:#9A5B00}${W}.ag-sm.r b,${W}.ag-sm.r i,${W}.ag-sm.r span{color:#C7401F}${W}.ag-sm.g b{color:#0F6E56}
+    @media (max-width:1560px){${W}.ag-sm{padding:6px 9px 7px}${W}.ag-sm i{display:none}}
+    @media (max-width:900px){${W}.ag-sum{flex-wrap:wrap}${W}.ag-sm{flex:1 1 30%;border-bottom:1px solid #EEF1F6}${W}.sb-main-ttl{font-size:21px !important}}
+    ${W}.sb-tabs{border-top:1px solid #EEF1F6;background:#FAFBFD}
+    ${W}#ag-tabbody{counter-reset:agsec}
+    ${W}.ag-band{margin:20px 0 10px;padding-top:11px;border-top:2px solid #000F4C;gap:10px}
+    ${W}.ag-band:first-child{margin-top:2px}
+    ${W}.ag-band .ttl{font-size:15px;font-weight:800;letter-spacing:-.1px;text-transform:none;color:#000F4C;display:inline-flex;align-items:center;gap:10px}
+    ${W}.ag-band .ttl::before{counter-increment:agsec;content:"§ " counter(agsec);background:#000F4C;color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.04em;border-radius:5px;padding:3px 8px}
+    ${W}.ag-band.alert{border-top-color:#C7401F}
+    ${W}.ag-band.alert .ttl{color:#A8362B}
+    ${W}.ag-band.alert .ttl::before{background:#C7401F}
+    ${W}.ag-band .rule{background:transparent}
+    ${W}.ag-band .note{font-size:11.5px;color:#6B7285}
+    ${W}.ag-band .act{font-size:11.5px;font-weight:700;color:#000F4C;border:1px solid #CBD5E1;border-radius:9px;padding:5px 12px;background:#fff}
+    ${W}.ag-band .act:hover{border-color:#000F4C;text-decoration:none;background:#fff}
+    ${W}.ag-als,${W}.ag-ok{border-color:#E3E8EF;border-radius:10px}
+    ${W}.ag-als{box-shadow:inset 4px 0 0 #C7401F}
+    ${W}.ag-al{padding:9px 14px 9px 16px}
+    ${W}.ag-al .go{font-weight:700;border:1px solid #CBD5E1;border-radius:9px;padding:4px 11px;background:#fff;font-size:11.5px}
+    ${W}.ag-al .go:hover{border-color:#000F4C;text-decoration:none;background:#fff}
+    ${W}.ag-box{border-color:#D5DBE6;border-radius:10px;overflow:hidden}
+    ${W}.ag-box .bh{background:#DCE3F1;color:#000F4C;font-size:10.5px;font-weight:800;letter-spacing:.08em;border-bottom:1px solid #C5CFE2;padding:8px 13px}
+    ${W}.ag-sh .r .k{font-size:11px;color:#5B6478}
+    ${W}.ag-sh .r .v{font-weight:600}
+    ${W}.ag-stat .v{font-family:Inter,system-ui,sans-serif;font-weight:800;font-size:19px}
+    ${W}.ag-rcard{border:1px solid #D5DBE6 !important;border-radius:10px !important;box-shadow:inset 0 3px 0 #000F4C;padding:16px 16px 14px !important}
+    ${W}.ag-rh{font-size:14px !important;font-weight:800 !important;letter-spacing:-.1px !important;text-transform:none !important;color:#000F4C !important}
+    ${W}.sb-main .sb-empty{margin:18px 22px;padding:44px 22px;background:#F6F8FB;border:1px dashed #D5DBE6;border-radius:10px;color:#6B7285}
+    ${W}.agp-sect-ttl::before,${W}.ag-cth::before{content:"";width:5px;height:18px;border-radius:3px;background:#00BCDF;display:inline-block;position:static}
+    ${W}.ag-act{border:1px solid #D5DBE6;border-radius:10px;background:#fff;padding:2px 16px}
+    ${W}.ag-act > div:last-child{border-bottom:0 !important}
+    ${W}#ag-tabbody [style*="#fafaf8"]{background:#F6F8FB !important;border-color:#D5DBE6 !important;border-radius:10px !important}
+    ${W}.agi-sect-hd,${W}.agp-sect-hd{align-items:center;border-bottom:0;border-top:2px solid #000F4C;padding:11px 0 0;margin:2px 0 12px}
+    ${W}.agi-sect-ttl,${W}.agp-sect-ttl{font-size:15px !important;font-weight:800 !important;letter-spacing:-.1px;color:#000F4C !important;display:flex;align-items:center;gap:10px;border-left:0 !important;padding-left:0 !important}
+    ${W}.agi-sect-ttl::before{counter-increment:agsec;content:"§ " counter(agsec);background:#000F4C;color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.04em;border-radius:5px;padding:3px 8px;width:auto;height:auto;position:static;display:inline-block}
+    ${W}.agi-sect-desc,${W}.agp-sect-desc{font-size:11.5px;color:#6B7285;margin-top:4px}
+    ${W}.agi-sect-cnt{font-size:11px;font-weight:600;color:#6B7285;background:#EEF1F6;border-radius:999px;padding:2px 9px}
+    ${W}.agi-sect-act{font-size:11.5px;font-weight:700;color:#fff;background:#000F4C;border:1px solid #000F4C;border-radius:9px;padding:6px 13px}
+    ${W}.ag-doc{border-color:#D5DBE6 !important;border-radius:10px !important;box-shadow:inset 5px 0 0 #C9D0DC;padding-left:20px !important}
+    ${W}.ag-doc.on{box-shadow:inset 5px 0 0 #00BCDF}
+    ${W}.ag-doc > div:first-child{display:none !important}
+    ${W}.ag-doc button{border-radius:9px !important;border-color:#CBD5E1 !important;font-weight:700 !important;color:#000F4C}
+    ${W}.ag-ctbox{background:#fff !important;border:1px solid #D5DBE6 !important;border-radius:10px !important;border-top:2px solid #000F4C !important;border-top-left-radius:0 !important;border-top-right-radius:0 !important;border-left:0 !important;border-right:0 !important;border-bottom:0 !important;padding:11px 0 0 !important;margin-bottom:18px !important}
+    ${W}.ag-cth{font-size:15px !important;font-weight:800 !important;color:#000F4C;display:flex;align-items:center;gap:10px}
+    ${W}.ag-ctbox button[onclick^="ctOpenRenewal"]{color:#000F4C !important;border-color:#CBD5E1 !important;border-radius:9px !important;font-weight:700 !important}
+    ${W}.ag-ctbox button[onclick^="ctOpenPromo"],${W}.ag-ctbox > div:first-child > div:last-child > button:last-child{background:#000F4C !important;border-color:#000F4C !important;color:#fff !important;border-radius:9px !important;font-weight:700 !important}
+    ${W}.agsum{border-color:#D5DBE6;border-radius:10px;border-top:2px solid #000F4C}
+    ${W}.agsum-hd b{font-size:15px;font-weight:800;color:#000F4C}
+    ${W}.agsum-md{height:28px;border-radius:14px;border-color:#DFE3E9;color:#4A4F63;font-weight:700}
+    ${W}.agsum-md.on{background:#000F4C;border-color:#000F4C}
+    ${W}.agsum-t thead th,${W}.agsum-t thead th.m{background:#DCE3F1;color:#000F4C;font-weight:800;letter-spacing:.06em;border-bottom:1px solid #C5CFE2}
+    ${W}.agsum-t td b,${W}.agsum-t td i{font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+    ${W}.agsum-t td b{color:#000F4C;font-weight:800}
+    ${W}.agsum-t td.m{color:#000F4C;font-weight:600}
+    ${W}.agsum-t tfoot td,${W}.agsum-t tfoot td.m{background:#000F4C}
+    ${W}.agsum-t tfoot td.sum{background:#0B1E6B}
+    ${W}.agsum-t tfoot td b{color:#fff}
+    ${W}.agsum-t th.sum,${W}.agsum-t tbody td.sum{background:#F3F6FB}
+    ${W}.bk-recent-tbl{border:1px solid #D5DBE6;font-size:12px}
+    ${W}.bk-recent-tbl th{background:#DCE3F1;color:#000F4C;font-size:10px;font-weight:800;letter-spacing:.08em;border-bottom:1px solid #C5CFE2;padding:8px 11px}
+    ${W}.bk-recent-tbl td{border-bottom:1px solid #EEF1F6;padding:8px 11px}
+    ${W}.bk-recent-tbl th.num,${W}.bk-recent-tbl td.num,${W}.bk-recent-tbl .bk-id{font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+    ${W}.bk-recent-tbl tr:hover td{background:#F3F9FC}
+    ${W}.agi-prog-wrap{border:1px solid #D5DBE6 !important;border-radius:10px !important;overflow:hidden}
+    ${W}.agi-prog-header{background:#DCE3F1 !important;color:#000F4C !important;border-bottom:1px solid #C5CFE2 !important}
+    ${W}.agi-prog-header > *{color:#000F4C !important;font-weight:800 !important}
+    ${W}.agi-prog-row:hover{background:#F3F9FC}
+    ${W}.agi-prog-name{color:#000F4C;font-weight:600}
+    ${W}.agi-period-val,${W}.agi-prog-row .mono{font-family:Inter,system-ui,sans-serif !important;font-variant-numeric:tabular-nums}
     @media (max-width:900px){${W}.sb-tabs{flex-wrap:nowrap;overflow-x:auto;padding:7px 12px;scrollbar-width:none}${W}.sb-tabs::-webkit-scrollbar{display:none}${W}.sb-tab{flex:none}${W}.sb-main-hd{padding:12px 14px !important}${W}.sb-main-body{padding:12px}${W}.ags-strip{flex-wrap:wrap}${W}.ags-nm{flex:1 1 30%}${W}.ags-pg{flex:1 1 100%;justify-content:flex-start}}
     ${rtTbCss(W)}
     ${W}#ag-table-wrap{margin-top:0}
@@ -48191,6 +48340,43 @@ function agHdPopToggle(ev){
   }
 }
 /* §agPhone · ลิสต์เอเย่นต์บนจอโทรศัพท์ · ยุบ/กาง · จอใหญ่ไม่เคยเห็นปุ่มนี้ */
+/* §agSearchX (2026-12-19) · owner: "เพิ่มปุ่ม X จะได้เคลียร์" → ปุ่ม ✕ ในช่องค้นหา โผล่เมื่อมีคำค้น กดแล้วล้างและกลับไปที่ช่องเดิม */
+function agSearchClear(){
+  const i = document.getElementById('ag-search'); if(!i) return;
+  i.value = ''; agRenderList(); try{ i.focus(); }catch(_){}
+}
+/* §agDeck (2026-12-19) · owner: "ขอปรับหน้านี้ใหม่ทั้งหมด ของแต่ละหน้าเลย" → แผงรายละเอียดของเอเย่นต์ ใช้ภาษาเดียวกับแผงรายละเอียดของ Rate Types
+   แถบสรุปใต้ชื่อ (เซลล์ · สัญญา · เครดิต · เรท · โปรแกรม · เรื่องค้าง) เห็นทุกแท็บ · หัวข้อเป็น "§ n" + เส้นกรมท่า · การ์ดหัวพื้นฟ้าเทา
+   อ่านจากตัวนับชุดเดิมทั้งหมด (agCreditState · ctDaysUntilExpiry · agHdRateOf · agAlerts) ไม่มีตรรกะใหม่ */
+function agSumStrip(a){
+  const e = t => String(t==null?'':t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const fd = iso => { const d = new Date(iso); return (!iso || isNaN(d)) ? '' : d.getDate()+' '+M[d.getMonth()]+' '+String(d.getFullYear()).slice(2); };
+  const money = n => { n = Math.round(n||0); return n>=1000000 ? '฿'+(n/1000000).toFixed(2)+'M' : n>=10000 ? '฿'+Math.round(n/1000)+'K' : '฿'+n.toLocaleString('en-US'); };
+  const tile = (l, v, sub, c, on) => '<div class="ag-sm'+(c?' '+c:'')+(on?' tg':'')+'"'+(on?' onclick="'+on+'"':'')+(sub?' title="'+String(sub).replace(/<[^>]*>/g,'')+'"':'')+'><span>'+l+'</span><div><b>'+v+'</b>'+(sub?'<i>'+sub+'</i>':'')+'</div></div>';
+  const id = String(a.id).replace(/'/g, "\\'");
+  const sales = (typeof sbGetSales==='function') ? sbGetSales(a.sales) : null;
+  const mk = (typeof sbGetMarket==='function') ? sbGetMarket(a.market) : null;
+  let out = tile('Market', (mk?'<u style="background:'+e(mk.color)+'"></u>':'')+e(mk?mk.name:'—'), '', '', "agEditOpen('profile','"+id+"')");
+  out += tile('Type', e(a.sub||'—'), '', '', "agEditOpen('profile','"+id+"')");
+  out += tile('Sales', sales ? e(sales.name||sales.code) : '—', sales ? '' : laT('ยังไม่มีเซลล์ดูแล'), sales ? 's' : 'y', "agEditOpen('sales','"+id+"')");
+  const cd = (typeof ctDaysUntilExpiry==='function') ? ctDaysUntilExpiry(a) : null;
+  if(cd===null || cd===undefined) out += tile('Contract', '—', laT('ยังไม่มีสัญญา'), '', "agSwitchTab('contracts','"+id+"')");
+  else if(cd < 0) out += tile('Contract', 'Expired', Math.abs(cd)+' d ago · '+e(a.contractVersion||''), 'r', "agSwitchTab('contracts','"+id+"')");
+  else out += tile('Contract', cd+'<small> d left</small>', e(a.contractVersion||'')+(a.contractEnd?' · '+fd(a.contractEnd):''), cd<=60?'y':'g', "agSwitchTab('contracts','"+id+"')");
+  const cs = (typeof agCreditState==='function') ? agCreditState(a.id) : null;
+  if(a.payType==='invoice' && cs && cs.limit>0) out += tile('Credit used', cs.pct+'%', money(cs.used)+' / '+money(cs.limit), cs.pct>100?'r':cs.pct>=80?'y':'', "agEditOpen('profile','"+id+"')");
+  else { const pay = (typeof sbGetPayment==='function') ? sbGetPayment(a.payType) : null; out += tile('Payment', e((pay&&(pay.short||pay.name))||a.payType||'—'), e((pay&&pay.name)||''), '', "agEditOpen('profile','"+id+"')"); }
+  const rt = (typeof agHdRateOf==='function') ? agHdRateOf(a) : null;
+  if(!rt) out += tile('Rate', 'No rate', laT('ยังไม่ได้ผูก Rate Type'), (a.programs||[]).length?'r':'', "agSwitchTab('ratemgmt','"+id+"')");
+  else { const dd = (rt.validTo && typeof rtExpDaysTo==='function') ? rtExpDaysTo(rt.validTo) : null;
+    out += tile('Rate', e(rt.code||rt.name), e(rt.name)+(rt.validTo?' · '+(dd!==null&&dd<0?'expired ':'to ')+fd(rt.validTo):''), (dd!==null&&dd<0)?'r':(dd!==null&&dd<=60)?'y':'c', "agSwitchTab('ratemgmt','"+id+"')"); }
+  const np = (a.programs||[]).length;
+  out += tile('Programs', np, np ? 'routes sold' : laT('ยังไม่มีโปรแกรม'), np?'':'y', "agSwitchTab('info','"+id+"')");
+  let al = []; try{ al = (typeof agAlerts==='function') ? (agAlerts(a)||[]) : []; }catch(_){}
+  out += tile('Needs action', al.length, al.length ? e(al[0].t||al[0].title||'') : laT('ไม่มีเรื่องค้าง'), al.length?'r':'g', "agSwitchTab('info','"+id+"')");
+  return '<div class="ag-sum">'+out+'</div>';
+}
 function agSideToggle(){
   const side = document.querySelector('#view-agents .sb-side'); if(!side) return;
   const on = side.classList.toggle('open');
@@ -48283,6 +48469,7 @@ function agRenderList(){
 
   host.innerHTML = html || '<div class="sb-empty" style="padding:30px 16px">ไม่พบ Agent ที่ตรงเงื่อนไข</div>';
 
+  { const _sx = document.getElementById('ag-search-x'); if(_sx) _sx.style.display = q ? '' : 'none'; }   /* §agSearchX */
   // Update count in sidebar header
   const countEl = document.getElementById('ag-list-count');
   if(countEl) countEl.textContent = `${filtered.length} / ${SB_AGENTS.length}`;
@@ -49393,29 +49580,9 @@ function agRenderDetail(aId){
 
   host.innerHTML = `
     ${bannerHtml}
-    <div class="sb-main-hd" style="${mkt?`--ag-mk:${mkt.color};border-left:6px solid ${mkt.color};background:linear-gradient(90deg, ${mkt.color}1a 0%, transparent 45%)`:''}">
+    <div class="sb-main-hd" style="${(function(){ const c=(typeof bookingV2AgentColor==='function'&&bookingV2AgentColor(a.id))||a.color||'#000F4C'; const i=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(c):'#fff'; return '--ag-hc:'+c+';--ag-hi:'+i+';'; })()}${mkt?`--ag-mk:${mkt.color};border-left:6px solid ${mkt.color}`:''}">
       <div>
-        <div class="sb-main-ttl">
-          ${a.name}
-          ${mkt?`<span class="sb-chip" style="background:${mkt.color}26;color:${mkt.color};font-weight:700;letter-spacing:.04em;font-variant-numeric:tabular-nums;font-size:10px;padding:3px 9px;border-radius:10px">${mkt.name.split(' ').slice(0,2).join(' ').toUpperCase()}</span>`:''}
-          ${(function(){
-            const arts = (typeof ctArtifactsFor === 'function') ? ctArtifactsFor(a.id) : [];
-            if(!arts.length) return '';
-            const latest = arts[0];
-            const outdated = latest.version !== a.contractVersion;
-            const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-            const d = new Date(latest.generatedAt);
-            const dateStr = isNaN(d) ? '—' : `${String(d.getDate()).padStart(2,'0')} ${M[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`;
-            const bg = outdated ? '#FFF5EB' : '#E1F5EE';
-            const fg = outdated ? '#854F0B' : '#0F6E56';
-            const icon = outdated ? '⚠' : '✓';
-            const label = outdated
-              ? `${icon} Contract outdated · last ${latest.version}`
-              : `${icon} Contract · ${dateStr}`;
-            return `<span title="Last contract generated · ${arts.length} document${arts.length===1?'':'s'} in history" style="background:${bg};color:${fg};font-size:10px;font-weight:700;letter-spacing:.03em;padding:3px 9px;border-radius:10px;display:inline-flex;align-items:center;gap:4px">${label}</span>`;
-          })()}
-        </div>
-        <div class="sb-main-sub">${mkt?.name||''} · ${a.sub||''}</div>
+        <div class="sb-main-ttl">${a.name}</div>
         ${agFormerNamesHtml(a)}
       </div>
       <div style="display:flex;gap:6px;align-items:center">
@@ -49424,12 +49591,13 @@ function agRenderDetail(aId){
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
           Generate Contract
         </button>
-        <button onclick="agEdit('${a.id}')" title="แก้ไขข้อมูล Agent"
+        <button onclick="agEdit('${a.id}',event)" title="แก้ไขข้อมูล Agent"
           style="background:#F1F2EF;color:#2b3a34;border:1px solid #e0dcd3;font-family:inherit;font-size:11.5px;font-weight:600;padding:7px 15px;border-radius:18px;cursor:pointer">Edit</button>
         ${(typeof window.laIsAdmin==='function' && window.laIsAdmin())?`<button onclick="agDelete('${a.id}')" title="ลบโปรไฟล์ Agent (เฉพาะ admin)"
           style="background:#FCEBEB;color:#A32D2D;border:1px solid #E4A0A0;font-family:inherit;font-size:11.5px;font-weight:700;padding:7px 15px;border-radius:18px;cursor:pointer;display:inline-flex;align-items:center;gap:5px">🗑 ลบ Agent</button>`:''}
       </div>
     </div>
+    ${agSumStrip(a)}
     <div class="sb-tabs">
       <div class="sb-tab on" data-tab="info" onclick="agSwitchTab('info','${a.id}')">Information</div>
       <div class="sb-tab" data-tab="prices" onclick="agSwitchTab('prices','${a.id}')">Pricing Matrix</div>
@@ -49583,9 +49751,9 @@ function ctContractsPanelHTML(agentId){
       ${bonusBar?'</div>':''}${bonusBar}
     </div>`;
   };
-  return `<div style="margin-bottom:14px;background:var(--sand,#faf9f6);border:1px solid var(--border,#eee);border-radius:14px;padding:14px 16px">
+  return `<div class="ag-ctbox" style="margin-bottom:14px;background:var(--sand,#faf9f6);border:1px solid var(--border,#eee);border-radius:14px;padding:14px 16px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-      <div style="font-size:13px;font-weight:700">สัญญา (Contracts) <span style="color:#aaa;font-weight:400">${cons.length}</span></div>
+      <div class="ag-cth" style="font-size:13px;font-weight:700">สัญญา (Contracts) <span style="color:#aaa;font-weight:400">${cons.length}</span></div>
       ${canEdit?`<div style="display:flex;gap:8px">
         <button onclick="ctOpenRenewal('${agentId}')" title="ต่อสัญญาได้ทุกเมื่อ · ไม่ต้องรอใกล้หมด" style="background:#fff;color:#1683C7;border:1px solid #9FCBE8;border-radius:10px;padding:6px 12px;font-size:11px;font-weight:600;cursor:pointer">↻ ต่อสัญญา</button>
         <button onclick="ctOpenAddPromo('${agentId}')" style="background:#1683C7;color:#fff;border:none;border-radius:10px;padding:6px 13px;font-size:11px;font-weight:600;cursor:pointer">+ เพิ่ม Promotion</button>
@@ -50117,18 +50285,19 @@ function agTabInfo(a){
       + acts.map(x=>`<button class="act" onclick="${x.on}">${E(x.txt)}</button>`).join('')
       + `</div>`;
   };
-  const rowS = (k, v, cls) =>
-    `<div class="r"><span class="k">${E(k)}</span><span class="v ${cls||''}">${v||'<span style="color:var(--ag-ink4)">—</span>'}</span></div>`;
-  const box = (ttl, rows, meta, cls) =>
-    `<div class="ag-box ${cls||''}"><div class="bh">${E(ttl)}${meta?`<em>${meta}</em>`:''}</div>`
+  /* §agPf · ช่องว่างขึ้น "ยังไม่ได้กรอก" · rc = คลาสของช่อง (w2 = กว้างสองช่อง) */
+  const rowS = (k, v, cls, rc) =>
+    `<div class="r ${rc||''}"><span class="k">${E(k)}</span><span class="v ${cls||''}">${v||('<span class="ag-nil">'+laT('ยังไม่ได้กรอก')+'</span>')}</span></div>`;
+  /* ed = [ข้อความปุ่ม, onclick] · ปุ่มแก้ไขของกลุ่มนั้นเอง (§agEdLink) */
+  const box = (ttl, rows, meta, cls, ed) =>
+    `<div class="ag-box ${cls||''}"><div class="bh">${E(ttl)}${meta?`<em>${meta}</em>`:''}${ed?`<span class="ag-ed" onclick="${ed[1]}">${E(ed[0])}</span>`:''}</div>`
     + `<div class="ag-sh one">${rows}</div></div>`;
 
   /* ── บล็อก 1 · เรื่องที่ต้องจัดการ ── */
   const _AL = (typeof agAlerts==='function') ? agAlerts(a) : [];
-  const sect1 = sec('Needs action',
-      _AL.length ? (_AL.length + ' item' + (_AL.length===1?'':'s') + ' · most urgent first') : 'nothing outstanding',
-      null, _AL.length ? 'alert' : 'clear')
-    + ((typeof agAlertsHTML==='function') ? agAlertsHTML(a) : '');
+  /* §agNaSlim · Needs action เป็นแถบเตี้ยๆ ไม่มีหัวข้อใหญ่ */
+  const sect1 = !_AL.length ? ((typeof agAlertsHTML==='function') ? agAlertsHTML(a) : '') : '<div class="ag-na"><div class="ag-na-h">&#9888; Needs action <b>' + _AL.length + '</b></div>'
+    + ((typeof agAlertsHTML==='function') ? agAlertsHTML(a) : '') + '</div>';
 
   /* ── บล็อก 2 · เงื่อนไขการค้า · สัญญา เครดิต ช่องทางจอง ── */
   const _cs = (typeof agCreditState==='function') ? agCreditState(a.id) : null;
@@ -50164,25 +50333,23 @@ function agTabInfo(a){
     : (_ctDays<0 ? tag('Expired '+Math.abs(_ctDays)+'d', 'red')
                  : (_ctDays<=30 ? tag(_ctDays+' days left', 'red')
                                 : (_ctDays<=60 ? tag(_ctDays+' days left', 'amb') : tag(_ctDays+' days left'))));
-  const sect2 = sec('Commercial', null,
-      [{txt:'Edit payment', on:`agEditOpen('profile','${a.id}')`},
-       {txt:'Edit booking channel', on:`agEditOpen('booking','${a.id}')`}])
-    + `<div class="ag-grp">`
+  const sect2 = sec('Commercial', null, null)
+    + `<div class="ag-grp ag-pf ag-pfC">`
       /* ประวัติสัญญาเป็นชิปของตัวเอง ไม่ใช้ .ct-history เดิม
          คอมโพเนนต์นั้นถูกออกแบบมาสำหรับแถบเต็มความกว้าง · ยัดลงกล่อง 280px แล้วตัวอักษรบีบเป็นแนวตั้ง */
       + box('Contract',
           rowS('Current', `${E(a.contractVersion||'—')}`
             + `<span class="sub mono">${fmtD(a.contractStart)} → ${fmtD(a.contractEnd)}</span>`)
           + rowS('Versions', _ctVerChips + `<span class="sub">${_nCt} kept</span>`),
-          _ctTag)
+          _ctTag, '', ['Renew', `agSwitchTab('prices','${a.id}')`])
       + box('Credit & payment',
           rowS('Payment', `${E(pay?.name||'—')}${a.payType==='invoice'?` · ${a.creditDays} days`:''}${a.vatMode&&a.vatMode!=='none'?` · VAT ${a.vatMode==='include'?'incl':'excl'}`:''}`)
           + creditRows,
-          _credOver ? tag(_cs.pct+'%','red') : (_credNear ? tag(_cs.pct+'%','amb') : ''))
+          _credOver ? tag(_cs.pct+'%','red') : (_credNear ? tag(_cs.pct+'%','amb') : ''), '', ['Edit', `agEditOpen('profile','${a.id}')`])
       + box('Booking channel',
           rowS('Method', `${E(bc.method||'—')}${bc.cutoff?` · ${E(bc.cutoff)}`:''}`)
           + rowS('Cancellation', E(bc.cancelPolicy||''))
-          + rowS('Send to', `${E(bc.email||'')}${bc.phone?(`<span class="sub mono">${E(bc.phone)}</span>`):''}`))
+          + rowS('Send to', `${E(bc.email||'')}${bc.phone?(`<span class="sub mono">${E(bc.phone)}</span>`):''}`), '', '', ['Edit', `agEditOpen('booking','${a.id}')`])
     + `</div>`;
 
   /* ── บล็อก 3 · เรทที่ใช้คิดราคา ─────────────────────────────────────────
@@ -50201,7 +50368,7 @@ function agTabInfo(a){
     boxBound = box('Bound rate',
       rowS('Rate', `<span style="color:var(--ag-red)">No rate type assigned</span>`
         + `<span class="sub">every price on this agent comes from a rate type · without one, booking Save is blocked</span>`),
-      tag('Blocked','red'), 'c8');
+      tag('Blocked','red'), 'c8', ['Pick a rate', `agEditOpen('ratetype','${a.id}')`]);
   } else {
     const vf = String(_rtNow.validFrom||''), vt = String(_rtNow.validTo||'');
     const dvf = (vf && typeof rtExpDaysTo==='function') ? rtExpDaysTo(vf) : null;
@@ -50222,7 +50389,7 @@ function agTabInfo(a){
       rowS('Rate', `<a onclick="agGoRateType('${E(_rtNow.id||'')}',event)" style="cursor:pointer;color:var(--ag-navy,#16265C);text-decoration:underline dotted;text-underline-offset:3px" title="เปิด Rate Type นี้">${E(_rtNow.name||'')} ↗</a><span class="sub mono">${E(_rtNow.code||'')}</span>`)   /* §agRtLink */
       + rowS('Active', `<span class="mono">${E(_rtFmtDate(vf)||vf||'—')} → ${E(_rtFmtDate(vt)||vt||'no end date')}</span>`)
       + rowS('In effect today', today),
-      tag(_rtCover.length + ' route' + (_rtCover.length===1?'':'s')), 'c5');
+      tag(_rtCover.length + ' route' + (_rtCover.length===1?'':'s')), 'c5', ['Change rate', `agEditOpen('ratetype','${a.id}')`]);
     boxSeason = box('Contract & season',
       rowS('Named in contract', _conRt
         ? (_conRtId===a.rateTypeId
@@ -50234,18 +50401,18 @@ function agTabInfo(a){
           + `<span class="sub">${_seasons.map(x=>E((_rtFmtDate(x.from)||x.from)+' → '+(x.to?(_rtFmtDate(x.to)||x.to):'open'))).join(' · ')}</span>`
         : `<span style="color:var(--ag-ink3);font-weight:400" title="ตั้งล่วงหน้าได้ · ราคาก่อนวันแบ่งไม่ขยับ">Not set</span>`
           + `<span class="sub">set it in the Rate Type tab</span>`),
-      (_conRt && _conRtId!==a.rateTypeId) ? tag('Mismatch','blu') : '', 'c4');
+      (_conRt && _conRtId!==a.rateTypeId) ? tag('Mismatch','blu') : '', 'c4', ['Season schedule', `agSwitchTab('ratemgmt','${a.id}')`]);
     const _nCharter = Object.keys(_rtNow.charterRates||{}).length;
     const _nAdd = Object.keys(_rtNow.addOns||{}).length;
     boxToday = box('Coverage',
       rowS('Routes priced', `<span class="mono">${_rtCover.filter(r=>periods.some(p=>p.routeId===r)).length}</span>`
         + `<span style="color:var(--ag-ink4);font-weight:400"> / ${periods.length} sold</span>`)
       + rowS('Extras', [_nCharter?'Charter':'', _nAdd?(_nAdd+' add-on'+(_nAdd>1?'s':'')):''].filter(Boolean).join(' · ')),
-      '', 'c3');
+      '', 'c3', ['View prices', `agSwitchTab('prices','${a.id}')`]);
   }
   const sect3 = sec('Rate used for pricing', 'read from the bound rate, not the contract',
-      {txt:_rtNow?'Change rate':'Pick a rate', on:`agEditOpen('ratetype','${a.id}')`})
-    + `<div class="ag-grp">` + boxBound + boxSeason + boxToday + `</div>`;
+      null)
+    + `<div class="ag-grp ag-pf ag-pfC">` + boxBound + boxSeason + boxToday + `</div>`;
 
   /* ── บล็อก 4 · โปรแกรมที่ขาย ── */
   /* §agTight · สามค่าสรุป (จำนวนเส้น · ช่วงสัญญา · เส้นที่ปิดก่อนเพื่อน) เคยเป็นแถบของตัวเองสูงราว 60px
@@ -50257,13 +50424,43 @@ function agTabInfo(a){
                 [{txt:'Edit programs', on:`agEditOpen('programs','${a.id}')`}]));
 
   /* ── บล็อก 5 · บริษัทและผู้ติดต่อ · ของที่ไปโผล่บนเอกสารสัญญา ── */
-  const sect5 = sec('Company & Contact', 'printed onto contract documents',
-      [{txt:'Company', on:`agEditOpen('company','${a.id}')`},
-       {txt:'Signatory', on:`agEditOpen('signatory','${a.id}')`},
-       {txt:'Notes', on:`agEditOpen('notes','${a.id}')`}]);
+  const sect5 = sec('Company & Contact', 'printed onto contract documents', null);
+  const sect6 = sec('Notes & contract template', 'internal only · not printed', null);
 
   return `
     ${sect1}
+    ${sect5}
+    <div class="ag-grp ag-pf ag-pfC">
+      ${/* §agStd · "Name in system" กับ "Market" ถูกถอดออกจากกล่องนี้
+            ทั้งคู่อยู่บนหัวแผงไปแล้ว (ชื่อเอเย่นต์ + บรรทัดตลาดใต้ชื่อ)
+            ซ้ำสองที่แล้ววันหนึ่งจะไม่ตรงกัน และกินความสูงไปสองแถวเปล่า ๆ */''}
+      ${box('Company',
+          rowS('Legal name', E(ci.legalName||a.name), '', 'w2')
+        + rowS('Market', E(mkt ? mkt.name : ''))
+        + rowS('Type', E(a.sub||''))
+        + rowS('Tax ID', ci.taxId?`<span class="mono">${E(ci.taxId)}</span>`:'')
+        + rowS('TAT license', ci.tatLicense?`<span class="mono">${E(ci.tatLicense)}</span>`:'')
+        + rowS('Address', E(ci.address||''), '', 'w2'), '', '', ['Edit', `agEditOpen('company','${a.id}')`])}
+      ${box('Contact',
+          rowS('Person', E(a.contact||''))
+        + rowS('Telephone', ci.tel?`<span class="mono">${E(ci.tel)}</span>`:'')
+        + rowS('Hotline', ci.hotline?`<span class="mono">${E(ci.hotline)}</span>`:'')
+        + rowS('Fax', ci.fax?`<span class="mono">${E(ci.fax)}</span>`:'')
+        + rowS('Email', E(a.email||''))
+        + rowS('Website', ci.website?`<a href="https://${E(ci.website)}" target="_blank" style="color:var(--ag-blu);text-decoration:none">${E(ci.website)}</a>`:''), '', '', ['Edit', `agEditOpen('company','${a.id}')`])}
+      ${box('Sales owner',
+          rowS('Owner', sales
+            ? `${E(sales.name||'')}${sales.fullName?`<span class="sub">${E(sales.fullName)}</span>`:''}`
+            : '')
+        + rowS('Role', E(sales?.designation||''))
+        + rowS('Reach at', `${E(sales?.email||'')}${sales?.tel?(`<span class="sub mono">${E(sales.tel)}</span>`):''}`),
+        '', '', ['Change', `agEditOpen('sales','${a.id}')`])}
+      ${box('Agent signatory',
+          rowS('Signs for', E(ci.legalName||a.name))
+        + rowS('Name', E(sig.name||''))
+        + rowS('Designation', E(sig.designation||'Authorized Signatory'))
+        + rowS('Signed', sig.signedDate ? E(fmtD(sig.signedDate)) : tag('Not signed','amb')), '', '', ['Edit', `agEditOpen('signatory','${a.id}')`])}
+    </div>
     ${sect2}
     ${sect3}
     ${(function(){
@@ -50351,34 +50548,8 @@ function agTabInfo(a){
         <span><b>Booking period</b> = when the booking may be taken · <b>Travel period</b> = when the trip may run, read from the rate type</span>
       </div>
 
-    ${sect5}
-    <div class="ag-grp">
-      ${/* §agStd · "Name in system" กับ "Market" ถูกถอดออกจากกล่องนี้
-            ทั้งคู่อยู่บนหัวแผงไปแล้ว (ชื่อเอเย่นต์ + บรรทัดตลาดใต้ชื่อ)
-            ซ้ำสองที่แล้ววันหนึ่งจะไม่ตรงกัน และกินความสูงไปสองแถวเปล่า ๆ */''}
-      ${box('Company',
-          rowS('Legal name', E(ci.legalName||a.name))
-        + rowS('Tax ID', ci.taxId?`<span class="mono">${E(ci.taxId)}</span>`:'')
-        + rowS('TAT license', ci.tatLicense?`<span class="mono">${E(ci.tatLicense)}</span>`:'')
-        + rowS('Address', E(ci.address||'')))}
-      ${box('Contact',
-          rowS('Person', E(a.contact||''))
-        + rowS('Telephone', ci.tel?`<span class="mono">${E(ci.tel)}</span>`:'')
-        + rowS('Hotline', ci.hotline?`<span class="mono">${E(ci.hotline)}</span>`:'')
-        + rowS('Email', E(a.email||''))
-        + rowS('Website', ci.website?`<a href="https://${E(ci.website)}" target="_blank" style="color:var(--ag-blu);text-decoration:none">${E(ci.website)}</a>`:''))}
-      ${box('Sales owner',
-          rowS('Owner', sales
-            ? `${E(sales.name||'')}${sales.fullName?`<span class="sub">${E(sales.fullName)}</span>`:''}`
-            : '')
-        + rowS('Role', E(sales?.designation||''))
-        + rowS('Reach at', `${E(sales?.email||'')}${sales?.tel?(`<span class="sub mono">${E(sales.tel)}</span>`):''}`),
-        `<span onclick="agEditOpen('sales','${a.id}')" style="cursor:pointer;color:var(--ag-navy);font-weight:500">Change</span>`)}
-      ${box('Agent signatory',
-          rowS('Signs for', E(ci.legalName||a.name))
-        + rowS('Name', E(sig.name||''))
-        + rowS('Designation', E(sig.designation||'Authorized Signatory'))
-        + rowS('Signed', sig.signedDate ? E(fmtD(sig.signedDate)) : tag('Not signed','amb')))}
+    ${sect6}
+    <div class="ag-grp ag-pf ag-pfC">
       ${(()=>{
         const _t  = (typeof ctTmplForAgent==='function') ? ctTmplForAgent(a) : null;
         const _bound = !!a.contractTemplateId;
@@ -50388,13 +50559,13 @@ function agTabInfo(a){
               ? `${E(_t.name||'')}<span class="sub mono">${E(_t.code||_t.id)}</span>`
               : `<span style="color:var(--ag-red)">No contract template in the system</span>`)
           + rowS('Sections', _t ? `${_nSec} enabled<span class="sub" title="${_bound?'ผูกกับเอเยนต์รายนี้โดยตรง':'เปลี่ยน default ส่วนกลางแล้วเอเยนต์นี้เปลี่ยนตาม'}">${_bound?'bound to this agent':'workspace default'}</span>` : ''),
-          `<span onclick="agEditOpen('contracttmpl','${a.id}')" style="cursor:pointer;color:var(--ag-navy);font-weight:500">Change</span>`);
+          '', '', ['Change', `agEditOpen('contracttmpl','${a.id}')`]);
       })()}
       ${box('Internal notes',
           a.note
             ? `<div class="r" style="border-bottom:none"><span class="v" style="font-weight:400">${a.note.replace(/\n/g,'<br>').replace(/(•|·)/g,'•')}</span></div>`
             : `<div class="r" style="border-bottom:none"><span class="v" style="font-weight:400;color:var(--ag-ink4)">No notes yet.</span></div>`,
-          `<span onclick="agEditOpen('notes','${a.id}')" style="cursor:pointer;color:var(--ag-navy);font-weight:500">${a.note?'Edit':'Add'}</span>`)}
+          '', '', [a.note?'Edit':'Add', `agEditOpen('notes','${a.id}')`])}
     </div>
   `;
 }
@@ -51356,7 +51527,7 @@ function agTabContracts(a){
             const isLatest = i === 0;
             const langFlag = art.lang === 'th' ? '🇹🇭' : '🇬🇧';
             return `
-              <div style="background:#fff;border:1px solid var(--fd-line);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px">
+              <div class="ag-doc${isLatest?' on':''}" style="background:#fff;border:1px solid var(--fd-line);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px">
                 <div style="width:40px;height:40px;border-radius:50%;background:${isLatest?'#0F6E56':'#9b9590'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">📄</div>
                 <div style="flex:1;min-width:0">
                   <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap">
@@ -51667,8 +51838,8 @@ function agTabRate(a){
 
   /* ① เรทที่ใช้อยู่ */
   var X=(typeof rtExpForAgent==='function')?rtExpForAgent(a):null;
-  h+='<div style="'+card+'">'
-    +'<div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;'
+  h+='<div class="ag-rcard" style="'+card+'">'
+    +'<div class="ag-rh" style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;'
       +'color:#9AA3AE;margin-bottom:9px">1 · เรทที่ผูกไว้</div>';
   if(!rt){
     h+='<div style="font-size:12.5px;color:#A32D2D;font-weight:600">ยังไม่ได้ผูก Rate Type — '
@@ -51707,9 +51878,9 @@ function agTabRate(a){
   var inp='border:1px solid #D6DCE5;border-radius:7px;padding:6px 9px;font:inherit;font-size:12px;'
     +'font-family:inherit;box-sizing:border-box;background:#fff';
   var sug=rtmSuggest(a);
-  h+='<div style="'+card+'">'
+  h+='<div class="ag-rcard" style="'+card+'">'
     +'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px">'
-      +'<span style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9AA3AE">'
+      +'<span class="ag-rh" style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9AA3AE">'
       +'2 · ตารางฤดูกาล</span>'
       +(D.length?('<span style="background:#EDF2F8;border:1px solid #D6DEE8;color:#33506F;font-size:10px;'
         +'font-weight:800;border-radius:999px;padding:2px 9px">'+D.length+' ช่วง</span>'):'')
@@ -51782,8 +51953,8 @@ function agTabRate(a){
   h+='</div>';
 
   /* ③ ผลลัพธ์ · วันไหนใช้ชุดไหน · อ่านจากร่างที่กำลังแก้อยู่ จะได้เห็นผลก่อนกดบันทึก */
-  h+='<div style="'+card+';margin-bottom:0">'
-    +'<div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;'
+  h+='<div class="ag-rcard" style="'+card+';margin-bottom:0">'
+    +'<div class="ag-rh" style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;'
       +'color:#9AA3AE;margin-bottom:3px">3 · สรุป · วันไหนใช้ชุดไหน</div>'
     +'<div style="font-size:11px;color:#8A929E;margin-bottom:9px">'
       +(dirty?'ดูจากที่กำลังแก้อยู่ (ยังไม่บันทึก)':'ดูจากที่บันทึกไว้')+'</div>';
@@ -51843,12 +52014,10 @@ function agTabActivity(a){
         <div style="font-size:10.5px;color:var(--fd-ink-faint);margin-top:3px;font-variant-numeric:tabular-nums">${fmt(it.at)}${it.by?(' · '+esc(it.by)):''}</div>
       </div>
     </div>`; }).join('');
-  return `<div style="padding:18px 22px">
-    <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:8px">
-      <h3 style="font-size:13px;font-weight:700;color:var(--fd-ink);margin:0">Activity log</h3>
-      <span style="font-size:11px;color:var(--fd-ink-soft)">${items.length} รายการ · ใหม่สุดอยู่บน</span>
-    </div>
-    ${rows}
+  /* §agDeck · หัวข้อแบบเดียวกับแท็บ Information + รายการอยู่ในการ์ด */
+  return `<div class="sb-main-body">
+    <div class="ag-band"><span class="ttl">Activity log</span><span class="rule"></span><span class="note">${items.length} รายการ · ใหม่สุดอยู่บน</span></div>
+    <div class="ag-act">${rows}</div>
   </div>`;
 }
 
@@ -52228,7 +52397,22 @@ function agCreateSubmit(){
   agRenderList();
   agRenderDetail(a.id);
 }
-function agEdit(id){ alert('Edit Agent — UI พร้อมเชื่อมในเฟสถัดไป'); }
+/* §agEdMenu · ปุ่ม Edit บนแถบชื่อ = เมนูเลือกส่วนที่จะแก้ (เดิมเป็นแค่ alert ยังไม่ได้เชื่อม) */
+function agEditMenuClose(){ const m=document.getElementById('ag-edit-menu'); if(m) m.remove(); document.removeEventListener('mousedown', agEditMenuOut, true); }
+function agEditMenuOut(ev){ const m=document.getElementById('ag-edit-menu'); if(m && !m.contains(ev.target)) agEditMenuClose(); }
+function agEdit(id, ev){
+  if(document.getElementById('ag-edit-menu')){ agEditMenuClose(); return; }
+  const items=[['company','Company & contact','ชื่อ ตลาด สี ที่อยู่ เบอร์'],['sales','Sales owner','เซลล์ที่ดูแล'],['profile','Payment & credit','วิธีจ่าย วงเงิน VAT'],
+    ['booking','Booking channel','ช่องทางจอง cutoff ยกเลิก'],['ratetype','Rate type','เรทที่ผูก'],['programs','Programs sold','โปรแกรมและช่วงจอง'],
+    ['signatory','Agent signatory','ผู้ลงนาม'],['contracttmpl','Contract template','แบบสัญญา'],['notes','Internal notes','โน้ตภายใน']];
+  const m=document.createElement('div'); m.id='ag-edit-menu';
+  items.forEach(function(x){ const d=document.createElement('div'); const b=document.createElement('b'); b.textContent=x[1]; b.style.fontWeight='600'; const sp=document.createElement('span'); sp.textContent=(typeof laT==='function')?laT(x[2]):x[2];
+    d.appendChild(b); d.appendChild(sp); d.addEventListener('click', function(){ agEditMenuClose(); agEditOpen(x[0], id); }); m.appendChild(d); });
+  document.body.appendChild(m);
+  const btn=ev && (ev.currentTarget||ev.target), r=btn && btn.getBoundingClientRect ? btn.getBoundingClientRect() : {bottom:120,right:window.innerWidth-40};
+  m.style.top=(r.bottom+6)+'px'; m.style.left=Math.max(8, r.right-m.offsetWidth)+'px';
+  setTimeout(function(){ document.addEventListener('mousedown', agEditMenuOut, true); }, 0);
+}
 function agDelete(id){
   if(!(typeof window.laIsAdmin==='function' && window.laIsAdmin())){ alert('Only an admin can delete an agent profile.'); return; }   /* §admin-only · ลบโปรไฟล์ Agent ได้เฉพาะ admin */
   const a = sbGetAgent(id); if(!a){ return; }

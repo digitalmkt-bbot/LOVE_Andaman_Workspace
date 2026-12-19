@@ -140,6 +140,8 @@ const D = await page.evaluate(() => {
   return {
     agent: a.code,
     nameTop: top('.sb-main-ttl'), tabsTop: top('.sb-tabs'), bodyTop: top('#ag-tabbody'),
+    /* §agHdName · ใต้ชื่อมีแถบรายละเอียดสำคัญ (.ag-sum) หนึ่งบรรทัด · วัดช่องว่างจากขอบล่างของแถบนี้ */
+    sumH: (function(){ const e = document.querySelector('#view-agents .ag-sum'); return e ? Math.round(e.getBoundingClientRect().height) : 0; })(),
     bands, als,
     alCount: (typeof agAlerts === 'function') ? agAlerts(a).length : -1,
     oldBanner: document.querySelectorAll('#view-agents .ct-banner').length,
@@ -160,7 +162,7 @@ console.log('Agent · ' + D.agent);
 
 if (D.nameTop === null || D.tabsTop === null) fail('หาชื่อเอเย่นต์หรือแถวแท็บไม่เจอ');
 else if (!(D.nameTop < D.tabsTop)) fail('ชื่อเอเย่นต์ไม่ได้อยู่เหนือแถวแท็บ');
-else if (D.tabsTop - D.nameTop > 150)
+else if (D.tabsTop - D.nameTop - (D.sumH || 0) > 150)
   fail('แท็บอยู่ห่างจากชื่อ ' + (D.tabsTop - D.nameTop) + 'px · มีของคั่นกลางอีกแล้ว');
 else ok('ชื่อก่อน แล้วแท็บ · ห่างกัน ' + (D.tabsTop - D.nameTop) + 'px');
 
@@ -171,7 +173,8 @@ else ok('แถวชิปสัญญาย้ายไปอยู่ใน�
 if (D.oldBanner) fail('แบนเนอร์สัญญาชุดเก่ายังอยู่ ' + D.oldBanner + ' ใบ · ควรรวมอยู่ในแถบ Needs action แล้ว');
 else ok('แบนเนอร์ชุดเก่าไม่เหลือ');
 
-const wantBands = ['Needs action', 'Commercial', 'Rate used for pricing', 'Programs sold', 'Company & Contact'];
+/* §agPf · ลำดับใหม่ · Needs action เป็นแถบเตี้ย (.ag-na) เหนือหัวข้อแรก ไม่ใช่หัวข้อแล้ว */
+const wantBands = ['Company & Contact', 'Commercial', 'Rate used for pricing', 'Programs sold', 'Notes & contract template'];
 if (D.bands.join(' | ') !== wantBands.join(' | '))
   fail('หัวข้อไม่ครบหรือสลับลำดับ · ได้ ' + D.bands.join(' | '));
 else ok('หัวข้อ 5 บล็อกครบตามลำดับ');

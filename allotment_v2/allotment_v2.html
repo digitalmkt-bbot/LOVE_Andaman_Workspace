@@ -651,7 +651,7 @@
           <div class="sb-side-hd">
             <div class="sb-side-hd-ttl">Agents <span id="ag-list-count" style="font-weight:400;color:var(--ink-soft);margin-left:4px;font-variant-numeric:tabular-nums;font-size:10px"></span></div>
             <div style="display:flex;align-items:center;gap:6px;position:relative">
-              <input id="ag-search" placeholder="ค้นหา…" style="width:100px;padding:3px 7px;font-size:11px;border:1px solid var(--border);border-radius:4px;background:#fff;outline:none" oninput="agRenderList()">
+              <span class="ag-search-w"><input id="ag-search" placeholder="ค้นหา…" style="width:100px;padding:3px 7px;font-size:11px;border:1px solid var(--border);border-radius:4px;background:#fff;outline:none" oninput="agRenderList()"><button id="ag-search-x" type="button" title="ล้างคำค้น" onclick="agSearchClear()" style="display:none">&#10005;</button></span>
               <button id="ag-filter-btn" class="ag-filter-btn" onclick="agToggleFilterPop(event)" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
                 <span id="ag-filter-active-cnt"></span>
@@ -3346,7 +3346,7 @@
 <script src="js/shared/bookingV2AgentColor.js"></script>
 <script src="js/shared/bookingV2AddHistory.js"></script>
 <script src="js/shared/laOpenBooking.js?v=dceditback-20261210"></script>
-<script src="js/08-app.js?v=tsbillpart1-20261219"></script>
+<script src="js/08-app.js?v=agdeck10-20261219"></script>
 <script src="js/17-charter-price.js?v=svcboat1-20261218"></script>   <!-- §chPrice · ต้องอยู่หลัง 08-app.js (ใช้ ctCalc / ctPlans) -->
 <script src="js/18-rsfee-edit.js?v=rsfee1-20261211"></script>   <!-- §rsFeeEdit · แก้ค่าเลื่อนวันที่บันทึกแล้ว (เปิดจากการ์ด For staff only) -->
 <script src="js/booking/bookingV2SplitArea.js"></script>
