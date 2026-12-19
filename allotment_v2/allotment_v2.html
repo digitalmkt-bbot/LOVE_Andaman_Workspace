@@ -692,16 +692,16 @@
 
       <!-- Agent Edit Modal -->
       <div id="ag-edit-modal" class="ag-edit-modal" style="display:none">
-        <div class="ag-edit-backdrop" onclick="agEditClose()"></div>
+        <div class="ag-edit-backdrop" onclick="agEditClose(1)"></div>
         <div class="ag-edit-card">
           <div class="ag-edit-hd">
             <div class="ag-edit-ttl" id="ag-edit-ttl">แก้ไข</div>
-            <button class="ag-edit-x" onclick="agEditClose()" type="button">✕</button>
+            <button class="ag-edit-x" onclick="agEditClose(1)" type="button">✕</button>
           </div>
           <div class="ag-edit-body" id="ag-edit-body"></div>
           <div class="ag-edit-actions">
-            <button class="ag-edit-btn ghost" onclick="agEditClose()" type="button">ยกเลิก</button>
-            <button class="ag-edit-btn primary" onclick="agEditSave()" type="button">บันทึก</button>
+            <button class="ag-edit-btn ghost" onclick="agEditClose(1)" type="button">ปิด</button>
+            <button class="ag-edit-btn primary" onclick="agHubSave()" type="button">บันทึก</button>
           </div>
         </div>
       </div>
@@ -3346,7 +3346,7 @@
 <script src="js/shared/bookingV2AgentColor.js"></script>
 <script src="js/shared/bookingV2AddHistory.js"></script>
 <script src="js/shared/laOpenBooking.js?v=dceditback-20261210"></script>
-<script src="js/08-app.js?v=agdeck10-20261219"></script>
+<script src="js/08-app.js?v=aghub4-20261219"></script>
 <script src="js/17-charter-price.js?v=svcboat1-20261218"></script>   <!-- §chPrice · ต้องอยู่หลัง 08-app.js (ใช้ ctCalc / ctPlans) -->
 <script src="js/18-rsfee-edit.js?v=rsfee1-20261211"></script>   <!-- §rsFeeEdit · แก้ค่าเลื่อนวันที่บันทึกแล้ว (เปิดจากการ์ด For staff only) -->
 <script src="js/booking/bookingV2SplitArea.js"></script>
