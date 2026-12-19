@@ -14722,16 +14722,26 @@ function bopDChip(d, bid, op, pierKey){
   var bc=!pax?'#CBD5E1':(r<.5?'#0891B2':(r<.9?'#D97706':(r<=1?'#EA580C':'#DC2626')));
   var orig=(TRIPS[d]||{})[bid], changed=_bopD.work[d] && (JSON.stringify(orig||null)!==JSON.stringify(op||null) || (op && bopDPax(d,bid)!==(bopDOrigPax(d)[bid]||0)));
   var drag=!past && !fixed;
+  /* §bopDCap (2026-12-19) · owner: "ขอให้สามารถจัดการ Cap ในรายการใบเรือนี้ได้ด้วย"
+     กดตัวเลขที่นั่งบนชิป = เปิดหน้าต่างปรับที่นั่งเฉพาะวันนั้น (boatCapModalOpen ตัวเดียวกับปุ่ม cap ในหน้าต่างของช่อง)
+     วันผ่านมาแล้วกดไม่ได้ · ปรับไว้แล้ว = ขีดเส้นประสีฟ้าใต้ตัวเลข */
+  var ci=(typeof boatCapInfo==='function')?boatCapInfo(bid,d):null, capOv=!!(ci&&ci.overridden);
+  var capCls=(!past?' cap-ed':'')+(capOv?' cap-ov':'');
+  var capAt=!past?(' draggable="false" onclick="event.stopPropagation();bopDCap(\''+d+'\',\''+E(bid)+'\')" title="'+E('ปรับที่นั่งของ '+b.name+' เฉพาะวันนี้'+(capOv?(' · ตอนนี้ '+ci.cap+' (ปกติ '+ci.base+')'+(ci.reason?(' · '+ci.reason):'')):(' · ตอนนี้ '+cap)))+'"'):'';
   var tip=b.name+' · '+(op?(bopDRouteName(op.route)+' · '+pax+'/'+cap+' คน'):('ว่าง · '+cap+' ที่นั่ง'))
     +(fixed?(' · '+((op.charterBookingId||held)?'เหมาลำ':op.boatLockId?'ล็อคทั้งลำ':'บันทึกเปลี่ยนเรือ')+' · ลากไม่ได้'):'')+(past?' · วันผ่านมาแล้ว':'');
   return '<div class="ch'+(op?'':' fr')+(fixed?' fx':'')+(changed?' pend':'')+'" data-bopd="chip" data-d="'+d+'" data-bid="'+E(bid)+'"'
     +(drag?(' draggable="true" ondragstart="bopDDragStart(event,\''+d+'\',\''+E(bid)+'\')" ondragend="bopDDragEnd(event)"'):'')
     +' title="'+E(tip)+'">'
     +(drag?'<span class="gr">⋮⋮</span>':'')+'<i class="dt" style="background:'+col+'"></i><b>'+E(b.name)+'</b>'
-    +(op?('<span class="pc" style="color:'+(r>1?'#DC2626':'#B45309')+'">'+pax+'/'+cap+'</span><i class="br"><b style="width:'+Math.min(100,Math.round(r*100))+'%;background:'+bc+'"></b></i>')
-        :('<span class="pc fr">'+cap+'</span>'))
+    +(op?('<span class="pc'+capCls+'" style="color:'+(r>1?'#DC2626':'#B45309')+'"'+capAt+'>'+pax+'/'+cap+'</span><i class="br"><b style="width:'+Math.min(100,Math.round(r*100))+'%;background:'+bc+'"></b></i>')
+        :('<span class="pc fr'+capCls+'"'+capAt+'>'+cap+'</span>'))
     +(fixed?'<span class="lk">'+((op.charterBookingId||held)?'⚓':op.swap||op.type==='rescue'?'🔁':'🔒')+'</span>':'')
     +'</div>';
+}
+function bopDCap(d, bid){   /* §bopDCap */
+  if(bop2IsPast(d) || typeof boatCapModalOpen!=='function') return;
+  boatCapModalOpen(bid, d, function(){ _bopDPaxMemo={}; _bopDLostMemo={}; if(typeof renderOp==='function') renderOp(); });
 }
 function bopDHtml(){
   var E=function(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
@@ -14865,7 +14875,9 @@ function bopDCSS(){ var H='#bopd-root'; return '<style id="bopd-css">'
  +H+' .ch{position:relative;display:flex;align-items:center;gap:5px;background:#fff;border:1px solid #E1E6EE;border-radius:9px;padding:5px 7px 9px 4px;font-size:11.5px;box-shadow:0 1px 2px rgba(15,27,61,.05);min-width:0}'
  +H+' .ch[draggable=true]{cursor:grab}'+H+' .ch[draggable=true]:hover{border-color:#B9C6D8;box-shadow:0 4px 10px -4px rgba(15,27,61,.25)}'
  +H+' .ch.fr{padding:5px 9px 5px 4px}'+H+' .ch b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}'
- +H+' .ch .pc{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}'+H+' .ch .pc.fr{color:#0A6B49}'
+ +H+' .ch .pc{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}'
+ +H+' .ch .pc.cap-ed{cursor:pointer;border-radius:5px;padding:1px 4px;margin-right:-4px;transition:background .12s}'+H+' .ch .pc.cap-ed:hover{background:#E0F6FB;color:#000F4C!important;box-shadow:inset 0 0 0 1px #00BCDF}'
+ +H+' .ch .pc.cap-ov{text-decoration:underline dashed #00BCDF;text-decoration-thickness:1.5px;text-underline-offset:3px}'+H+' .ch .pc.fr{color:#0A6B49}'
  +H+' .ch .gr{color:#C3CAD5;font-size:9px;letter-spacing:-2px;width:7px;flex:none}'
  +H+' .ch .br{position:absolute;left:14px;right:7px;bottom:4px;height:3px;border-radius:2px;background:#EEF1F6}'+H+' .ch .br b{display:block;height:3px;border-radius:2px}'
  +H+' .ch.fx{background:#F7F5FF;border-color:#E2DBFB}'+H+' .ch .lk{font-size:10px}'
