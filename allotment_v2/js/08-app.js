@@ -7967,12 +7967,12 @@ function pfmDeckCss(){
     ${W}.pfd-btn.pri{background:#000F4C;border-color:#000F4C;color:#fff}
     ${W}.pfd-strip{display:flex;align-items:stretch;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);overflow:hidden;margin:0 0 12px;flex-wrap:wrap}
     ${W}.pfd-nm{padding:10px 18px;border-right:1px solid #EEF1F6;text-align:center;display:flex;flex-direction:column;justify-content:center;min-width:112px;flex:1 1 112px}
-    ${W}.pfd-nm b{font-size:22px;font-weight:800;color:#000F4C;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
-    ${W}.pfd-nm span{font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#5B6478;margin-top:3px;text-transform:uppercase}
-    ${W}.pfd-nm em{font-style:normal;font-size:10.5px;color:#8A91A3;margin-top:1px}
+    ${W}.pfd-nm b{font-size:22px;font-weight:800;color:#000F4C;line-height:34px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+    ${W}.pfd-nm span{order:-1;font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#5B6478;line-height:14px;text-transform:uppercase}
+    ${W}.pfd-nm em{font-style:normal;font-size:10.5px;color:#8A91A3;line-height:14px}
     ${W}.pfd-nm em.g{color:var(--pf-g-ink);font-weight:700}
     ${W}.pfd-nm.hero{min-width:190px;padding:10px 24px;flex:1.4 1 190px}
-    ${W}.pfd-nm.hero span{color:#000F4C;margin:0 0 1px;text-transform:none;letter-spacing:.04em;font-size:10.5px}
+    ${W}.pfd-nm.hero span{color:#000F4C;text-transform:none;letter-spacing:.04em;font-size:10.5px}
     ${W}.pfd-nm.g{box-shadow:inset 0 3px 0 var(--pf-g)}
     ${W}.pfd-nm.g b{color:var(--pf-g-ink)}
     ${W}.pfd-nm.r b{color:#A8362B}
@@ -8243,7 +8243,7 @@ function renderDailyPFM(){
       <div class="pfd-strip">
         <div class="pfd-nm hero">
           <span>Total PFM value</span>
-          <div style="font-size:28px;font-weight:800;color:#00A9CC;line-height:1.15;letter-spacing:-.5px;font-variant-numeric:tabular-nums">&#3647;${sbFmtTHB(totAmt)}</div>
+          <div style="font-size:28px;font-weight:800;color:#00A9CC;line-height:34px;letter-spacing:-.5px;font-variant-numeric:tabular-nums">&#3647;${sbFmtTHB(totAmt)}</div>
           <em>${list.length} bookings · ${esc(dlabel.split(',')[0])}</em>
         </div>
         <div class="pfd-nm g"><b>&#3647;${sbFmtTHB(paidAmt)}</b><span>Collected</span><em class="g">${collPct}% collected</em></div>
