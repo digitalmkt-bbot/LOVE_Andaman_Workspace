@@ -42121,7 +42121,10 @@ function acctInvoiceDocHtml(inv){
 
     <div style="${line};padding:12px 0;display:flex;gap:16px;align-items:baseline">
       ${secHd('chat','Remark')}
-      <div style="flex:1">${ED?EIN(`acctInvSet('${inv.id}','remark',this.value)`, inv.remark||'', 'หมายเหตุบนใบ', '100%'):(inv.remark||(isPF?'กรุณาชำระก่อนเดินทาง':''))}</div>
+      ${/* §invPayBy (2026-12-19) · owner: "ปรับให้ใหญ่ขึ้น และไฮไลต์สีแดง เป็น ก่อน 18.00 ของวันที่นั้นๆ"
+            ใบ PFM ที่ไม่ได้พิมพ์หมายเหตุเอง → แถบแดง "กรุณาชำระก่อน 18.00 น. ของวันที่ <Due Date>" */''}
+      <div style="flex:1">${ED?EIN(`acctInvSet('${inv.id}','remark',this.value)`, inv.remark||'', isPF?'ว่างไว้ = กรุณาชำระก่อน 18.00 น. ของวันที่ Due Date':'หมายเหตุบนใบ', '100%')
+        :(inv.remark||(isPF?`<span style="display:inline-block;background:#FDE8E8;color:#C8102E;border-left:4px solid #C8102E;border-radius:4px;padding:5px 12px;font-size:14px;font-weight:600;-webkit-print-color-adjust:exact;print-color-adjust:exact">กรุณาชำระก่อน 18.00 น. ของวันที่ ${dmy(inv.dueAt||inv.issuedAt)}</span>`:''))}</div>
     </div>
 
     <div style="${line};padding-top:12px;display:flex;gap:16px;align-items:flex-start">
