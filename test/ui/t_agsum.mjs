@@ -104,7 +104,8 @@ const R0 = await page.evaluate(() => {
   });
   const months = [...new Set(Object.keys(live).map(k => k.split('|')[0])
                     .concat(Object.keys(dead)))].sort();
-  const cols = Object.keys(prog).sort((x, y) => prog[y] - prog[x]);
+  /* §agHist 2026-12-19 · คอลัมน์เรียงตามท่า → ลำดับ Program Config (laRoutesByPier) · ไม่ใช่ตามหัวคนแล้ว และไม่ยุบ "อื่น ๆ" */
+  const cols = laRoutesByPier(Object.keys(prog)).reduce((o, g) => o.concat(g[1]), []);
   return { aid, n: cnt[aid], months, cols, colNames: cols.map(rName), live, dead,
            nMulti, nDeadBk, progPax: prog };
 });
@@ -127,7 +128,7 @@ if (!R0.err) {
 
   /* ══ 2 · คอลัมน์ = โปรแกรมที่ขายได้ เรียงตามหัวคน ══════════════════ */
   if (S.has) {
-    const want = R0.colNames.slice(0, 6);
+    const want = R0.colNames;
     const got = S.head.slice(1, 1 + want.length);
     if (JSON.stringify(got) !== JSON.stringify(want))
       fail('คอลัมน์โปรแกรมไม่ตรง · ได้ [' + got.join(' | ') + '] · คิดเองได้ [' + want.join(' | ') + ']');
@@ -135,13 +136,13 @@ if (!R0.err) {
       fail('คอลัมน์สุดท้ายควรเป็น "ยกเลิก" · ได้ "' + S.head[S.head.length - 1] + '"');
     else if (S.head[S.head.length - 2] !== 'รวม')
       fail('คอลัมน์ก่อนสุดท้ายควรเป็น "รวม" · ได้ "' + S.head[S.head.length - 2] + '"');
-    else ok('คอลัมน์เป็นโปรแกรมที่ขายได้ เรียงตามหัวคนมาก→น้อย (' + got.join(' · ') +
+    else ok('คอลัมน์เป็นโปรแกรมที่ขายได้ เรียงตามท่า → ลำดับ Config (' + got.join(' · ') +
             ') ปิดท้ายด้วย รวม + ยกเลิก');
   }
 
   /* ══ 3 · ทุกช่องตรงกับที่นับเองจากใบจองดิบ ═══════════════════════ */
   if (S.has) {
-    const nCol = Math.min(6, R0.cols.length);
+    const nCol = R0.cols.length;
     const off = [];
     S.rows.forEach(r => {
       for (let i = 0; i < nCol; i++) {
@@ -359,43 +360,25 @@ if (!R0.err) {
   await page.waitForTimeout(450);
   const S10 = await readSum();
   {
+    /* §agHist 2026-12-19 · ไม่ยุบเป็น "อื่น ๆ" แล้ว · ทุกโปรแกรมที่ขายได้ต้องมีคอลัมน์ของตัวเอง เรียงตามท่า → Config */
     const etcIx = S10.head.findIndex(h => /^อื่น ๆ/.test(h));
-    if (etcIx < 0)
-      fail('ใส่โปรแกรมจนเกินหกแล้ว (' + R10.added + ' ใบ) แต่ไม่มีคอลัมน์ "อื่น ๆ" · ' +
-           'ตารางจะกว้างจนอ่านไม่ได้เมื่อเอเย่นต์ขายหลายโปรแกรม');
-    else {
-      /* ตัวเลขต้องครบ · รวมทุกคอลัมน์ในแถว ต้องเท่ากับช่องรวมของแถวนั้น */
-      const offs = [];
-      S10.rows.forEach(r => {
-        const parts = r.cells.slice(0, r.cells.length - 2);
-        const p = parts.reduce((s, c) => s + c.pax, 0);
-        if (r.cells[r.cells.length - 2].pax !== p)
-          offs.push(r.m + ' · รวม ' + r.cells[r.cells.length - 2].pax + ' · บวกเอง ' + p);
-      });
-      /* ตอนนี้มีหลายคอลัมน์แล้ว · เป็นจังหวะเดียวที่พิสูจน์ลำดับคอลัมน์ได้จริง
-         ตอนเอเย่นต์ขายโปรแกรมเดียว จะเรียงยังไงก็เหมือนกันหมด ข้อ 2 จึงพิสูจน์อะไรไม่ได้
-         วัดจากตัวเลขที่วาดออกมาเอง · หัวคนของคอลัมน์โปรแกรมต้องไล่จากมากไปน้อย */
-      const fc = S10.foot ? S10.foot.cells : [];
-      const progPax = fc.slice(0, etcIx - 1).map(c => c.pax);   /* ตัด อื่นๆ / รวม / ยกเลิก ออก */
-      const desc = progPax.every((v, i) => i === 0 || progPax[i - 1] >= v);
-      const etcPax = fc[etcIx - 1] ? fc[etcIx - 1].pax : 0;
-      const etcN = +((S10.head[etcIx] || '').replace(/[^0-9]/g, '') || 0);
-      if (offs.length)
-        fail('ยุบเป็น "อื่น ๆ" แล้วตัวเลขหาย · ' + offs.slice(0, 3).join(' | '));
-      else if (progPax.length < 3)
-        fail('มีคอลัมน์โปรแกรมแค่ ' + progPax.length + ' หลังใส่ของทดสอบ · ตรวจลำดับคอลัมน์ไม่ได้');
-      else if (!desc)
-        fail('คอลัมน์โปรแกรมไม่ได้เรียงจากหัวคนมากไปน้อย · ได้ [' + progPax.join(' > ') + '] · ' +
-             'โปรแกรมหลักของเอเย่นต์จะไม่ได้อยู่ซ้ายสุด');
-      /* ยุบไปกี่โปรแกรม + ที่โชว์ไว้ ต้องเท่ากับโปรแกรมที่เอเย่นต์ขายจริงทั้งหมด
-         ไม่งั้นโปรแกรมที่หายไปก็คือของที่ไม่มีใครเห็นและไม่มีใครรู้ว่าหาย */
-      else if (progPax.length + etcN !== R10.nProg)
-        fail('โชว์ ' + progPax.length + ' คอลัมน์ + ยุบไป ' + etcN + ' = ' + (progPax.length + etcN) +
-             ' · เอเย่นต์รายนี้ขายจริง ' + R10.nProg + ' โปรแกรม · มีโปรแกรมหายไปเงียบ ๆ');
-      else ok('ขายเกินหกโปรแกรม · ยุบเป็นคอลัมน์ "' + S10.head[etcIx] + '" ตัวเลขยังครบ · ' +
-              'คอลัมน์เรียงจากหัวคนมากไปน้อย [' + progPax.join(' > ') + '] · ' +
-              'ยุบไป ' + etcN + ' โปรแกรม (' + etcPax + ' คน) รวมแล้วครบ ' + R10.nProg + ' โปรแกรม');
-    }
+    const nProgCol = S10.head.length - 3;                     /* ตัด เดือน / รวม / ยกเลิก */
+    const offs = [];
+    S10.rows.forEach(r => {
+      const parts = r.cells.slice(0, r.cells.length - 2);
+      const p = parts.reduce((s, c) => s + c.pax, 0);
+      if (r.cells[r.cells.length - 2].pax !== p)
+        offs.push(r.m + ' · รวม ' + r.cells[r.cells.length - 2].pax + ' · บวกเอง ' + p);
+    });
+    const piers = await page.evaluate(() => [].slice.call(document.querySelectorAll('.agsum-t thead tr.pr td.pier'))
+      .map(td => ({ t: (td.textContent || '').trim(), n: +td.getAttribute('colspan') || 0 })));
+    if (etcIx >= 0) fail('ยังมีคอลัมน์ "อื่น ๆ" · ควรโชว์ครบทุกโปรแกรมแล้ว');
+    else if (offs.length) fail('ตัวเลขในแถวไม่ครบ · ' + offs.slice(0, 3).join(' | '));
+    else if (nProgCol !== R10.nProg)
+      fail('โชว์ ' + nProgCol + ' คอลัมน์ · เอเย่นต์รายนี้ขายจริง ' + R10.nProg + ' โปรแกรม · มีโปรแกรมหายไปเงียบ ๆ');
+    else if (!piers.length || piers.reduce((s, x) => s + x.n, 0) !== nProgCol)
+      fail('แถวหัวท่าเรือไม่ครอบทุกคอลัมน์โปรแกรม · ' + JSON.stringify(piers));
+    else ok('ขายหลายโปรแกรม · โชว์ครบ ' + nProgCol + ' คอลัมน์ แยกท่า [' + piers.map(x => x.t + ' ' + x.n).join(' · ') + '] ตัวเลขครบ');
   }
   /* เก็บกวาดใบทดสอบทั้งหมด */
   await page.evaluate((aid) => {

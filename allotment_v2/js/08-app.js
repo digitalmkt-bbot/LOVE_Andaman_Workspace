@@ -48270,6 +48270,57 @@ function agSnowCss(){
     ${W}.agpm > .rt-tb > div:first-child{padding-top:0 !important}
     ${W}.agpm > .rt-tb > div:first-child > div:first-child{border-top:0 !important;padding-top:4px !important}
     ${W}.agpm-ct{margin:12px 0 0}
+    /* §agHist · Recent Bookings tab */
+    ${W}.agh{margin:0}
+    ${W}.agh-hd{margin-bottom:10px}
+    ${W}.agh-tot{display:flex;align-items:baseline;gap:8px;font-size:12px;color:#6B7285;white-space:nowrap}
+    ${W}.agh-tot b{font-size:17px;font-weight:800;color:#000F4C;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+    ${W}.agh-tot i{font-style:normal;color:#B6BECC}
+    ${W}.agh-bar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+    ${W}.agh-chip{font-family:inherit;font-size:12px;font-weight:700;color:#3C4660;background:#fff;border:1px solid #CBD5E1;border-radius:999px;padding:5px 12px;cursor:pointer}
+    ${W}.agh-chip b{font-weight:800;margin-left:3px;color:#000F4C}
+    ${W}.agh-chip.on{background:#000F4C;border-color:#000F4C;color:#fff}
+    ${W}.agh-chip.on b{color:#fff}
+    ${W}.agh-chip:disabled{opacity:.45;cursor:default}
+    ${W}.agh-chip.k-ok:not(.on) b{color:#0F6E56}${W}.agh-chip.k-wait:not(.on) b{color:#9A5B00}${W}.agh-chip.k-dead:not(.on) b{color:#B03A2E}
+    ${W}.agh-tbl{border:1px solid #D5DBE6;border-radius:12px;background:#fff}
+    ${W}.agh-tbl .bk-recent-tbl{font-size:13px}
+    ${W}.agh-tbl .bk-recent-tbl th{background:#DCE3F1 !important;color:#000F4C !important;font-size:10.5px !important;font-weight:800 !important;letter-spacing:.06em;text-transform:none;padding:7px 14px !important;border:0 !important;white-space:nowrap}
+    ${W}.agh-tbl .bk-recent-tbl td{padding:8px 14px !important;border-bottom:0 !important;border-top:1px solid #E9EDF3;color:#1B2440;white-space:nowrap}
+    ${W}.agh-tbl .bk-recent-tbl tbody tr:first-child td{border-top:0}
+    ${W}.agh-tbl .bk-recent-tbl td:first-child{border-left:5px solid #1F9D6B}
+    ${W}.agh-tbl .bk-recent-tbl tr.g-wait td:first-child{border-left-color:#E8A317}
+    ${W}.agh-tbl .bk-recent-tbl tr.g-dead td:first-child{border-left-color:#CBD2DE}
+    ${W}.agh-tbl .bk-recent-tbl tr.g-dead td{color:#8A91A3;background:#FAFBFD}
+    ${W}.agh-tbl .bk-recent-tbl th:first-child{border-left:5px solid #DCE3F1 !important}
+    ${W}.agh-tbl .bk-recent-tbl .bk-id{font-size:12px !important;font-weight:700;color:#000F4C !important;letter-spacing:.02em;font-family:inherit}
+    ${W}.agh-tbl .bk-recent-tbl td.d{font-weight:600;font-variant-numeric:tabular-nums}
+    ${W}.agh-tbl .bk-recent-tbl th.num,${W}.agh-tbl .bk-recent-tbl td.num{font-family:inherit !important;font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
+    ${W}.agh-tbl .pill{font-size:11.5px !important;font-weight:800 !important;border-radius:999px !important;padding:3px 11px !important;text-transform:none !important;letter-spacing:0 !important}
+    ${W}.agh-tbl .pill::before{display:none !important}
+    ${W}.agh-tbl .pill-green{background:#E7F5EE !important;color:#0F6E56 !important}
+    ${W}.agh-tbl .pill-amber{background:#FFF1D6 !important;color:#9A5B00 !important}
+    ${W}.agh-tbl .pill-red{background:#ECEFF4 !important;color:#6B7285 !important}
+    ${W}.agh-nav{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:10px 2px 0;font-size:12px;color:#6B7285}
+    ${W}.agh-nav span{margin-right:6px}
+    ${W}.agh-pg{font-family:inherit;border:1px solid #CBD5E1;background:#fff;color:#000F4C;border-radius:999px;min-width:30px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer}
+    ${W}.agh-pg.on{background:#000F4C;border-color:#000F4C;color:#fff}
+    ${W}.agh-pg:disabled{color:#C3C9D4;cursor:default}
+    ${W}.agsum{border:1px solid #D5DBE6 !important;border-radius:12px !important;border-top:2px solid #000F4C !important;margin:0 0 22px !important}
+    ${W}.agsum-hd b{font-size:15px !important;font-weight:800;color:#000F4C !important}
+    ${W}.agsum-t{font-size:13px !important}
+    ${W}.agsum-t td{padding:7px 14px !important}
+    ${W}.agsum-t td b{display:block !important;font-family:inherit !important;font-size:14.5px !important;line-height:1.25;font-variant-numeric:tabular-nums}
+    ${W}.agsum-t td i{display:block !important;font-family:inherit !important;font-style:normal;font-size:11.5px !important;line-height:1.3;font-variant-numeric:tabular-nums;color:#5B6478}
+    ${W}.agsum-t tfoot td i{color:#C9D2EA !important}
+    ${W}.agsum-t td.m[data-lb]{font-size:0 !important}
+    ${W}.agsum-t td.m[data-lb]::before{content:attr(data-lb);font-size:13px;font-weight:700}
+    ${W}.agsum-ft{font-size:11px !important;color:#8A91A3 !important}
+    ${W}.agsum-t thead tr.pr td{background:#fff;padding:8px 14px 6px !important;border-bottom:0 !important;text-align:left}
+    ${W}.agsum-t thead tr.pr td.pier span{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 11px;border-radius:999px;white-space:nowrap}
+    ${W}.agsum-t th.pb,${W}.agsum-t td.pb{border-left:2px solid #C5CFE2 !important}
+    ${W}.agsum-t tfoot td.pb{border-left-color:#3A4A86 !important}
+    ${W}.agsum-t th.n{white-space:normal;min-width:128px;line-height:1.25;vertical-align:bottom}
     /* §agCt · Contracts tab · one contract = one line */
     ${W}.agc .agi-sect{margin-bottom:22px}
     ${W}.agc-hbtn{display:flex;gap:8px}
@@ -51879,6 +51930,10 @@ function agSumRows(all){
   });
   return out;
 }
+function agSumMonLb(m){   /* '2026-10' → 'Oct 2026' · ตัวหนังสือในช่องยังเป็น YYYY-MM (เทสอ่านค่านั้น) · ป้ายนี้โชว์ผ่าน CSS */
+  var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], k=String(m||'').split('-');
+  return (k.length===2 && M[+k[1]-1]) ? (M[+k[1]-1]+' '+k[0]) : String(m||'');
+}
 function agSumSetMode(aId, m){
   _agSumMode = (m==='booked') ? 'booked' : 'travel';
   var a=(typeof sbGetAgent==='function')?sbGetAgent(aId):null; if(!a) return;
@@ -51899,8 +51954,13 @@ function agSumBlock(a, all){
      เอเย่นต์ที่ขายสิบกว่าโปรแกรมจะได้ไม่ทำให้ตารางกว้างจนอ่านไม่ได้ */
   var byRt={};
   rows.forEach(function(r){ if(r.dead) return; byRt[r.rid]=(byRt[r.rid]||0)+r.pax; });
-  var cols=Object.keys(byRt).sort(function(x,y){ return byRt[y]-byRt[x]; });
-  var shown=cols.slice(0,AG_SUM_MAXCOL), rest=cols.slice(AG_SUM_MAXCOL);
+  /* §agHist (2026-12-19) · owner: "ตารางรายเดือน แยกท่าเรือ แล้วก็เรียงโปรแกรม ลำดับเหมือน Config เรียงจากซ้ายไปขวา"
+     คอลัมน์ = ทุกโปรแกรมที่ขายได้ เรียงตามท่า → ลำดับหน้า Program Config (laRoutesByPier) · ไม่ยุบเป็น "อื่น ๆ" แล้ว ตารางเลื่อนซ้ายขวาได้ */
+  var piers=(typeof laRoutesByPier==='function') ? laRoutesByPier(Object.keys(byRt)) : [['other', Object.keys(byRt).sort(function(x,y){ return byRt[y]-byRt[x]; })]];
+  var cols=[], pierStart={};
+  piers.forEach(function(g){ g[1].forEach(function(id,i){ if(i===0) pierStart[id]=1; cols.push(id); }); });
+  var pb=function(c){ return pierStart[c]?' pb':''; };
+  var shown=cols, rest=[];
   var restSet={}; rest.forEach(function(x){ restSet[x]=1; });
 
   var months=[];
@@ -51925,15 +51985,21 @@ function agSumBlock(a, all){
     TOT.pax+=r.pax; TOT.baht+=r.baht;
   });
 
-  var head='<tr><th class="m">เดือน</th>'
-    + shown.map(function(c){ return '<th class="n" title="'+sbEsc(rName(c))+'">'+sbEsc(rName(c))+'</th>'; }).join('')
+  /* แถวหัวท่า · ใช้ td (ไม่ใช่ th) · แถวหัวคอลัมน์จริงยังเป็น th ชุดเดิม */
+  var PT={tublamu:['#00BCDF','#000F4C'], panwa:['#000F4C','#fff'], ranong:['#E7E5FB','#4B3FB0'], other:['#EEF1F6','#4A5368'], zz:['#FBE4E0','#C44A36']};
+  var pName=function(p){ return p==='zz'?'Not in Config':((typeof LA_PIER_NAME!=='undefined'&&LA_PIER_NAME[p])?LA_PIER_NAME[p].en:((typeof laPierName==='function')?laPierName(p):p)); };
+  var pierRow='<tr class="pr"><td class="m"></td>'
+    + piers.map(function(g){ var t=PT[g[0]]||PT.other; return '<td class="pier pb" colspan="'+g[1].length+'"><span style="background:'+t[0]+';color:'+t[1]+'">'+sbEsc(pName(g[0]))+'</span></td>'; }).join('')
+    + '<td class="sum" colspan="2"></td></tr>';
+  var head=pierRow+'<tr><th class="m">เดือน</th>'
+    + shown.map(function(c){ return '<th class="n'+pb(c)+'" title="'+sbEsc(rName(c))+'">'+sbEsc(rName(c))+'</th>'; }).join('')
     + (rest.length?('<th class="n" title="'+sbEsc(rest.map(rName).join(' · '))+'">อื่น ๆ '+rest.length+'</th>'):'')
     + '<th class="n sum">รวม</th><th class="n dead" title="ใบที่ยกเลิก/ถูกปฏิเสธ · ไม่ถูกนับในยอดที่ขายได้">ยกเลิก</th></tr>';
 
   var body=months.map(function(m){
     var g=G[m];
-    return '<tr><td class="m">'+sbEsc(m)+'</td>'
-      + shown.map(function(c){ var v=g.c[c]||Z(); return agSumCell(v.pax, v.baht, 'n'); }).join('')
+    return '<tr><td class="m" data-lb="'+sbEsc(agSumMonLb(m))+'">'+sbEsc(m)+'</td>'
+      + shown.map(function(c){ var v=g.c[c]||Z(); return agSumCell(v.pax, v.baht, 'n'+pb(c)); }).join('')
       + (rest.length?(function(){ var v=g.c['__etc']||Z(); return agSumCell(v.pax, v.baht, 'n'); })():'')
       + agSumCell(g.tot.pax, g.tot.baht, 'n sum')
       + agSumCell(g.dead.pax, g.dead.baht, 'n dead')
@@ -51941,7 +52007,7 @@ function agSumBlock(a, all){
   }).join('');
 
   var foot='<tr><td class="m">รวม '+months.length+' เดือน</td>'
-    + shown.map(function(c){ var v=T[c]||Z(); return agSumCell(v.pax, v.baht, 'n'); }).join('')
+    + shown.map(function(c){ var v=T[c]||Z(); return agSumCell(v.pax, v.baht, 'n'+pb(c)); }).join('')
     + (rest.length?agSumCell(T['__etc'].pax, T['__etc'].baht, 'n'):'')
     + agSumCell(TOT.pax, TOT.baht, 'n sum')
     + agSumCell(DEAD.pax, DEAD.baht, 'n dead')
@@ -51955,66 +52021,89 @@ function agSumBlock(a, all){
       +(dis?'':(' onclick="agSumSetMode(\''+a.id+'\',\''+mk+'\')"'))+'>'+lb+'</button>';
   };
   return '<div class="agsum">'
-    +'<div class="agsum-hd"><b>สรุป · แยกเดือน × ทริป</b>'
-      +'<span class="agsum-sub">นับรายทริป · ใบที่มีหลายทริปถูกกางออกมาแล้ว</span>'
+    +'<div class="agsum-hd"><b title="นับรายทริป · ใบที่มีหลายทริปถูกกางออกมาแล้ว">สรุปรายเดือน · แยกโปรแกรม</b>'
+      +'<span class="agsum-sub">คน · ยอดเงิน</span>'
       +'<span class="sp"></span>'
       + btn('travel','วันเดินทาง',false,'')
       + btn('booked','วันที่จอง',!hasBooked,'ใบจองชุดนี้ไม่มีวันที่จองติดมา · ดูได้เฉพาะวันเดินทาง')
     +'</div>'
     +'<div class="agsum-sc"><table class="agsum-t"><thead>'+head+'</thead>'
       +'<tbody>'+body+'</tbody><tfoot>'+foot+'</tfoot></table></div>'
-    +'<div class="agsum-ft">ตัวเลขบนคือหัวคน ตัวเลขล่างคือยอดเงิน · '
+    +'<div class="agsum-ft">ตัวเลขบนคือจำนวนคน ตัวเลขล่างคือยอดเงิน · '
       +'ใบทริปเดียวใช้ยอดรวมของใบ (รวมส่วนลดแล้ว) ใบหลายทริปใช้ยอดรายทริป · '
       +'คอลัมน์ยกเลิกแยกไว้ ไม่ถูกนับในช่องอื่นและในแถวรวม</div>'
   +'</div>';
 }
 function sbEsc(x){ return (typeof ckEsc==='function')?ckEsc(x):String(x==null?'':x); }
 
+/* §agHist (2026-12-19) · owner: "ปรับหน้า Recent Booking ต่อ" (แนวเดียวกับ Contracts: 1 รายการ = 1 บรรทัด อ่านแล้วเข้าใจเลย)
+   owner 17:18 "เอารายเดือนขึ้นก่อน" → บน = สรุปรายเดือน × โปรแกรม (agSumBlock) · ล่าง = ตัวกรองสถานะ + รายการใบจอง */
+var _agHistF = 'all';
+function agHistFilter(aId, f){ _agHistF = f || 'all'; _agHistPage = 0; agHistGo(aId, 0); }
 function agTabHist(a){
   // Match by agentId (bookings link to agent via .agentId) · handle v2 (trips[]) + legacy v1 schema
   // Paginated: 15 per page, newest first · page tabs below
   const all = SB_BOOKINGS.filter(b=>b.agentId===a.id).slice().reverse();
   if(all.length===0) return '<div class="sb-empty">ยังไม่มีการจองจาก Agent นี้</div>';
-  const PER=15; const pages=Math.max(1,Math.ceil(all.length/PER));
-  const page=Math.min(Math.max(0,_agHistPage||0),pages-1);
-  const list=all.slice(page*PER, page*PER+PER);
+  const DEAD = (typeof AG_SUM_DEAD!=='undefined') ? AG_SUM_DEAD : ['cancelled','rejected','cancelled_weather'];
+  const grp = bk => DEAD.indexOf(bk.status)>=0 ? 'dead' : (bk.status==='confirmed' ? 'ok' : 'wait');
+  const ST_TXT = { confirmed:'ยืนยันแล้ว', pending:'รอยืนยัน', cancelled:'ยกเลิก', rejected:'ถูกปฏิเสธ', cancelled_weather:'ยกเลิก · อากาศ', quote:'ใบเสนอราคา', hold:'Hold' };
   const rName = id => (ROUTES.find(x=>x.id===id)||{}).name || '—';
-  let html = agSumBlock(a, all) + `<div style="overflow-x:auto"><table class="bk-recent-tbl">
-    <thead><tr><th>BK-ID</th><th>วันเดินทาง</th><th>Customer</th><th>Program</th><th class="num">PAX</th><th class="num">Total</th><th>สถานะ</th></tr></thead>
-    <tbody>`;
-  list.forEach(bk=>{
+  const fdY = x => x ? ((typeof _rtFmtDate==='function' && _rtFmtDate(x)) || sbFmtDate(x)) : '—';
+  const info = bk => {
     let dateStr='—', prog='—', totPax=0;
     if(bk.schemaVer===2 || Array.isArray(bk.trips)){
       const trips = bk.trips || [];
       const dates = trips.map(t=>t.date).filter(Boolean).sort();
-      dateStr = dates.length ? (sbFmtDate(dates[0]) + (dates.length>1?` +${dates.length-1}`:'')) : '—';
+      dateStr = dates.length ? (fdY(dates[0]) + (dates.length>1?` +${dates.length-1}`:'')) : '—';
       prog = trips.length ? (rName(trips[0].routeId) + (trips.length>1?` +${trips.length-1}`:'')) : '—';
       totPax = trips.reduce((s,t)=> s + (typeof bookingV2PaxAllTot==='function'?bookingV2PaxAllTot(t.pax):0), 0);
     } else {
-      dateStr = sbFmtDate(bk.travelDate);
+      dateStr = fdY(bk.travelDate);
       prog = rName(bk.programId);
       totPax = ((bk.pax||{}).adult||0)+((bk.pax||{}).child||0)+((bk.pax||{}).infant||0);
     }
+    return { dateStr, prog, totPax };
+  };
+  const N = { all: all.length, ok:0, wait:0, dead:0 }, SUM = { pax:0, baht:0 };
+  all.forEach(bk => { const g=grp(bk); N[g]++; if(g!=='dead'){ SUM.pax += info(bk).totPax; SUM.baht += (+bk.total||0); } });
+  const F = N[_agHistF] ? _agHistF : 'all';
+  const shown = F==='all' ? all : all.filter(bk => grp(bk)===F);
+  const PER=15; const pages=Math.max(1,Math.ceil(shown.length/PER));
+  const page=Math.min(Math.max(0,_agHistPage||0),pages-1);
+  const list=shown.slice(page*PER, page*PER+PER);
+  const chip = (k, lb) => `<button class="agh-chip k-${k}${F===k?' on':''}" ${N[k]?`onclick="agHistFilter('${a.id}','${k}')"`:'disabled'}>${lb} <b>${N[k]}</b></button>`;
+  let html = agSumBlock(a, all) + `<div class="agh">
+    <div class="agi-sect-hd agh-hd">
+      <div><div class="agi-sect-ttl">ใบจองล่าสุด <span class="agi-sect-cnt">${all.length} ใบ</span></div></div>
+      <div class="agh-tot" title="ไม่นับใบที่ยกเลิก"><span>ขายได้</span><b>${SUM.pax.toLocaleString()} คน</b><i>·</i><b>฿${sbFmtTHB(SUM.baht)}</b></div>
+    </div>
+    <div class="agh-bar">${chip('all','ทั้งหมด')}${chip('ok','ยืนยันแล้ว')}${chip('wait','รอยืนยัน')}${chip('dead','ยกเลิก')}</div>
+    <div class="agh-tbl" style="overflow-x:auto"><table class="bk-recent-tbl">
+    <thead><tr><th>เลขที่ใบจอง</th><th>วันเดินทาง</th><th>ลูกค้า</th><th>โปรแกรม</th><th class="num">คน</th><th class="num">ยอดเงิน</th><th>สถานะ</th></tr></thead>
+    <tbody>`;
+  list.forEach(bk=>{
+    const I = info(bk), g = grp(bk);
     const cust = bk.leadPax || bk.customerName || '—';
     const st = bk.status || '—';
-    html += `<tr>
+    html += `<tr class="g-${g}">
       <td class="bk-id">${bk.code||bk.id}</td>
-      <td>${dateStr}</td>
+      <td class="d">${I.dateStr}</td>
       <td>${cust}</td>
-      <td>${prog}</td>
-      <td class="num">${totPax}</td>
+      <td>${I.prog}</td>
+      <td class="num">${I.totPax}</td>
       <td class="num">฿${sbFmtTHB(bk.total)}</td>
-      <td><span class="pill ${st==='confirmed'?'pill-green':'pill-amber'}">${st}</span></td>
+      <td><span class="pill ${g==='ok'?'pill-green':(g==='dead'?'pill-red':'pill-amber')}" title="${st}">${ST_TXT[st]||st}</span></td>
     </tr>`;
   });
   html += `</tbody></table></div>`;
   // ── pagination nav ──
   const start=page*PER+1, end=page*PER+list.length;
-  const btn=(p,label,dis,on)=>`<button ${dis?'disabled':''} ${dis?'':`onclick="agHistGo('${a.id}',${p})"`} style="border:1px solid var(--fd-line);background:${on?'var(--fd-ink)':'#fff'};color:${on?'#fff':(dis?'#c7c5bb':'var(--fd-ink)')};border-radius:7px;min-width:28px;padding:4px 9px;font-size:11px;font-weight:${on?700:500};cursor:${dis?'default':'pointer'};font-family:inherit">${label}</button>`;
-  let nav=`<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:11px 2px 2px"><span style="font-size:11.5px;color:var(--fd-ink-soft);margin-right:6px">${all.length} bookings${pages>1?` · แสดง ${start}–${end}`:''}</span>`;
+  const btn=(p,label,dis,on)=>`<button class="agh-pg${on?' on':''}" ${dis?'disabled':''} ${dis?'':`onclick="agHistGo('${a.id}',${p})"`}>${label}</button>`;
+  let nav=`<div class="agh-nav"><span>${shown.length} ใบ${pages>1?` · แสดง ${start}–${end}`:''}</span>`;
   if(pages>1){ nav+=btn(page-1,'‹',page===0,false); for(let i=0;i<pages;i++) nav+=btn(i,String(i+1),false,i===page); nav+=btn(page+1,'›',page===pages-1,false); }
   nav+=`</div>`;
-  html+=nav;
+  html+=nav+`</div>`;
   return html;
 }
 
