@@ -41990,9 +41990,10 @@ var INV_HEAD_DEF={
 };
 function acctInvCfg(){
   var c=(typeof ctRead==='function')?ctRead('inv_cfg'):null; c=(c&&typeof c==='object')?c:{};
-  return { seller:Object.assign({}, INV_HEAD_DEF.seller,  c.seller||{}),
-           contact:Object.assign({}, INV_HEAD_DEF.contact, c.contact||{}),
-           bank:Object.assign({}, INV_HEAD_DEF.bank,    c.bank||{}) };
+  /* §invCfgBlank (2026-12-19) · owner: ช่อง Payment ขึ้น "-" สามบรรทัด "ให้มัน Auto มาใช้ได้เลย"
+     มีคนเคยลบช่องในโหมดแก้ไขใบ → ค่าว่าง '' ถูกเก็บและทับค่าเริ่มต้น · ช่องที่เก็บไว้ว่าง = ใช้ค่าเริ่มต้น */
+  var mg=function(def, sv){ var o=Object.assign({}, def); Object.keys(sv||{}).forEach(function(k){ if(String(sv[k]==null?'':sv[k]).trim()!=='') o[k]=sv[k]; }); return o; };
+  return { seller:mg(INV_HEAD_DEF.seller, c.seller), contact:mg(INV_HEAD_DEF.contact, c.contact), bank:mg(INV_HEAD_DEF.bank, c.bank) };
 }
 function acctInvCfgSet(grp, field, val){
   if(typeof laGuardEdit==='function' && !laGuardEdit('accounting')) return;
