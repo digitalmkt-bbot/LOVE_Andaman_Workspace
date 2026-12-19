@@ -8111,7 +8111,7 @@ function renderDailyPFM(){
     if(!_byDate[_btDate]){ _byDate[_btDate]=[]; _dateOrder.push(_btDate); }
     _byDate[_btDate].push({tr:_trHtml, total:(_pre?_got:total), paid:(_pre?_got:paid), bal:(_pre?0:bal), alert});
     if(unpaid && !approved && !held && !_pre){   // outstanding → surface at top, ordered by nearest travel date
-      _prio.push({ btDate:_btDate, bal, alert, act, cotDed:(_cw?_cw.deduct:0), hasInv:!!inv,
+      _prio.push({ btDate:_btDate, bal, alert, act, cotDed:(_cw?_cw.deduct:0), hasInv:!!inv, invTot:(inv?(+inv.total||0):total), got:(inv?Math.max(0,(+inv.total||0)-bal):0),
         voucher:esc(b.voucherRef||b.code||b.id), agentName:esc(a?a.name:b.agentId), agentId:b.agentId,
         vc:((b.voucherRef&&b.voucherRef!==b.code&&b.voucherRef!==b.id&&!/^(BK-|LOV-|booking_|lg_)/i.test(b.voucherRef))?esc(b.voucherRef):''),
         routeName:esc(route?route.name:trip.routeId), pax });
@@ -8156,6 +8156,7 @@ function renderDailyPFM(){
         <div title="${x.routeName}${x.vc?' · VC '+x.vc:''}" style="font-size:11px;color:#4A5268;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.routeName}${x.vc?` <span style="color:#8A91A3;font-variant-numeric:tabular-nums">· VC ${x.vc}</span>`:''}</div></td>
       <td style="${ptd};text-align:center;font-size:11.5px;color:#4A5268;white-space:nowrap">${x.pax||''} pax</td>
       <td style="${ptd};text-align:right;white-space:nowrap"><span style="font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:800;color:#A32D2D">&#3647;${sbFmtTHB(x.bal)}</span>
+      ${(x.hasInv&&x.got>0)?`<div title="รับเงินแล้ว ${Math.round(x.got).toLocaleString()} จากยอดใบ ${Math.round(x.invTot).toLocaleString()} บาท · ตัวเลขสีแดงคือยอดที่ยังขาด" style="font-size:10px;font-weight:600;color:#0F6E56;margin-top:1px;font-variant-numeric:tabular-nums">รับแล้ว &#3647;${sbFmtTHB(x.got)} / ${sbFmtTHB(x.invTot)}</div>`:''}
       ${x.cotDed>0?`<div style="margin-top:2px"><span title="เก็บเงินสดหน้าท่าแล้ว ${Math.round(x.cotDed).toLocaleString()} บาท และตัดสินว่าหักจากบิล agent · ${x.hasInv?'ยอดค้างข้างซ้ายยังไม่ได้หักก้อนนี้ออก':'ยอดค้างข้างซ้ายหักก้อนนี้ออกแล้ว'}" style="font-size:10px;font-weight:600;${x.hasInv?'color:#A32D2D;background:#FCEBEB;border:0.5px solid #E6C9C3':'color:#4A5268;background:#F1EFE8;border:0.5px solid #E1DED5'};border-radius:7px;padding:2px 7px;white-space:nowrap">&#9888; หักที่ท่า &#3647;${sbFmtTHB(x.cotDed)}</span></div>`:''}</td>
       <td style="${ptd};padding-right:14px;text-align:right;line-height:2.1">${x.act}</td>
     </tr>`; };
@@ -56858,12 +56859,38 @@ function pfmSlipsRender(){
           <button onclick="pfmSlipDelete('${e(s.id)}')" title="ลบสลิปนี้ทิ้ง (แนบผิด)" style="flex:none;border:0.5px solid #E6C9C3;background:#fff;color:#A32D2D;border-radius:7px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">ลบ</button>
         </div>
       </div></div>`; }).join('');
+  /* §pfmSlipSum (2026-12-19) · owner: "สลิป 1800 ยอด 7000 แล้วจะรู้ได้ยังไงว่าจ่ายครบ"
+     แถบสรุปเหนือรูปสลิป: ยอดใบแจ้งหนี้ / รับแล้ว / ยังขาด + ป้ายสถานะ (จ่ายครบแล้ว · จ่ายบางส่วน · ยังไม่ได้บันทึกรับเงิน)
+     ตัวเลขมาจากใบแจ้งหนี้กับรายการรับเงินที่บันทึก (acctInvoicePaid) ไม่ได้อ่านจากรูปสลิป */
+  const paySum = (function(){
+    const inv = (typeof acctBookingInvoice==='function') ? acctBookingInvoice(b.id) : null;
+    const f = n => '&#3647;'+Math.round(+n||0).toLocaleString();
+    const box = (l,v,c) => `<div style="flex:1 1 120px;min-width:0"><div style="font-size:10px;font-weight:700;letter-spacing:.05em;color:#6B7285;text-transform:uppercase">${l}</div><div style="font-size:19px;font-weight:800;color:${c};font-variant-numeric:tabular-nums;line-height:1.3">${v}</div></div>`;
+    const wrap = (bg,bd,inner) => `<div data-pfmslipsum="1" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;background:${bg};border:1px solid ${bd};border-radius:11px;padding:10px 14px;margin-bottom:12px">${inner}</div>`;
+    if(!inv) return wrap('#F3F5F9','#DFE3E9',`<div style="font-size:12px;color:#4A5268"><b style="color:#000F4C">ยังไม่ได้ออกใบแจ้งหนี้</b> · จึงยังไม่มียอดให้เทียบว่าจ่ายครบหรือยัง</div>`);
+    const total = +inv.total||0, bal = acctInvoiceBalance(inv), got = Math.max(0, total-bal);
+    const full = bal<=0 && total>0;
+    const cot = (b.cashOnTour && +b.cashOnTour.amount>0) ? +b.cashOnTour.amount : 0;
+    const pill = full
+      ? `<span data-pfmslipst="paid" style="font-size:12.5px;font-weight:800;color:#0B5A44;background:#D8F4E8;border-radius:999px;padding:6px 14px;white-space:nowrap">&#10003; จ่ายครบแล้ว</span>`
+      : (got>0
+        ? `<span data-pfmslipst="partial" style="font-size:12.5px;font-weight:800;color:#7A4A00;background:#FDEBD3;border-radius:999px;padding:6px 14px;white-space:nowrap">จ่ายบางส่วน · ยังขาด ${f(bal)}</span>`
+        : `<span data-pfmslipst="none" style="font-size:12.5px;font-weight:800;color:#A32D2D;background:#FCEBEB;border-radius:999px;padding:6px 14px;white-space:nowrap">ยังไม่ได้บันทึกรับเงิน</span>`);
+    const notes = [];
+    if(!full && cot>0) notes.push(`บุคกิ้งนี้มี Cash on tour ${f(cot)} เก็บเงินสดวันเดินทาง`);
+    if(tot>0 && Math.round(tot)!==Math.round(got)) notes.push(`ยอดบนสลิปรวม ${f(tot)} ไม่เท่ากับยอดที่บันทึกรับ ${f(got)}`);
+    if(!full && got<=0 && ss.length) notes.push('มีสลิปแนบแล้ว แต่ยังไม่ได้กด Record บันทึกรับเงิน');
+    return wrap(full?'#F1FBF6':'#FFFBF3', full?'#BFE8D4':'#F1DDB8',
+      box('ยอดใบแจ้งหนี้', f(total), '#000F4C') + box('รับแล้ว', f(got), '#0F6E56') + box('ยังขาด', f(bal), bal>0?'#A32D2D':'#0F6E56') + pill
+      + (notes.length?`<div style="flex:1 1 100%;font-size:11.5px;color:#7A4A00">${notes.map(n=>'&#9888; '+n).join('<br>')}</div>`:''));
+  })();
   ov.innerHTML = `<div onclick="event.stopPropagation()" style="background:#fff;border-radius:14px;width:${_one?'760px':'1040px'};max-width:95vw;max-height:92vh;overflow:auto;padding:18px 20px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:12px">
       <div><div style="font-size:15px;font-weight:800;color:#15396B">สลิปการชำระเงิน${ss.length?(' · '+ss.length+' ไฟล์'):''}</div>
       <div style="font-size:11.5px;color:#8b9a94;margin-top:2px">${e(b.leadPax||'')} · ${e(b.voucherRef||b.id)}${tot>0?(' · รวม ฿'+tot.toLocaleString()):''}</div></div>
       ${bar}
     </div>
+    ${paySum}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px">${ss.length?cards:empty}</div>
   </div>`;
 }
