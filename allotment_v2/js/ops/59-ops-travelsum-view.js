@@ -739,6 +739,16 @@
     else if(!b.agent_id) L.push('<span class="ts-chip n">Walk-in</span>');
     if(B2C && b.payment_paid_status !== 'paid') L.push('<span class="ts-chip ' + B2C[1] + '">' + B2C[0] + '</span>');
     if(b.invoice && b.invoice.status === 'paid') L.push('<span class="ts-chip g">&#10003; จ่ายผ่านบิลแล้ว</span>');
+    /* §tsBillPart (2026-12-19) · owner: "รับมาแบบโอน 1800 ในนี้ก็ควรบอกด้วยนะ" (BK-26124821-EPHN: invoice 8,800, 1,800 received by transfer,
+       7,000 cash on tour) · a part-paid invoice showed nothing here, only the money taken at the pier. The amount is the invoice's own
+       paid figure; the way it was paid comes from the invoice's payments once read (same GET as §tsInvSlip), and is left out when mixed. */
+    else if(b.invoice && n(b.invoice.paid) > 0 && b.invoice.status !== 'void'){
+      var bpM = {}, bpL = { transfer: 'โอน', cash: 'เงินสด', card: 'บัตร', credit: 'เครดิต', qr: 'QR', cheque: 'เช็ค' };
+      invPays(invDetail(b)).forEach(function(p){ bpM[text(p.method).toLowerCase() || 'transfer'] = 1; });
+      var bpK = Object.keys(bpM), bpW = bpK.length === 1 ? (bpL[bpK[0]] || '') : '';
+      L.push('<span class="ts-chip b" data-tsbillpart="1" title="' + e('ใบแจ้งหนี้ ' + text(b.invoice.number) + ' ยอด ' + money(b.invoice.total) + ' · รับแล้ว ' + money(b.invoice.paid) + ' · ยังขาด ' + money(b.invoice.balance)) + '">'
+        + (bpW ? 'รับ' + bpW + 'ผ่านบิลแล้ว ' : 'รับผ่านบิลแล้ว ') + money(b.invoice.paid) + '</span>');
+    }
     var isc = invSlipChip(b); if(isc) L.push(isc);   // §tsInvSlip
     if(r.cxlRow){
       var cc = b.cancellation || {};
