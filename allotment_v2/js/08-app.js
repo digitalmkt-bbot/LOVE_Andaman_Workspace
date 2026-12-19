@@ -42002,6 +42002,8 @@ function acctInvoiceDocHtml(inv){
   };
   const I=(k,sz)=>`<svg width="${sz||11}" height="${sz||11}" viewBox="0 0 24 24" style="flex:none;vertical-align:-1px">${IC[k]}</svg>`;
   const lavender='#E4E5FA';
+  const HE=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  const HD=(typeof ACCT_DOC_HD!=='undefined'&&ACCT_DOC_HD)||{bg:'#6F6DE8',title:'#fff',line:''};
   const cust=ci.legalName||(a?a.name:inv.agentId)||'-';
   const issuer=_acctDocIssuer(inv);
   const contactName=issuer||CONTACT.name;
@@ -42021,7 +42023,7 @@ function acctInvoiceDocHtml(inv){
   const secHd=(k,t)=>`<div style="width:86px;flex:none;font-weight:500;display:flex;gap:5px;align-items:center;white-space:nowrap">${I(k,12)}${t}</div>`;
   const line='border-top:1px solid #c9c9c9';
   return `<style>
-    #acct-doc-sheet .qo, #acct-doc-sheet .qo *{font-family:'Kanit','IBM Plex Sans Thai',sans-serif;box-sizing:border-box}
+    #acct-doc-sheet .qo, #acct-doc-sheet .qo *{font-family:'Kanit','IBM Plex Sans Thai',sans-serif;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     #acct-doc-sheet .qo table{border-collapse:collapse;border:0;margin:0;width:auto;background:none}
     #acct-doc-sheet .qo th, #acct-doc-sheet .qo td{border:0;background:none;text-transform:none;letter-spacing:0;color:#1d1d1f;font-size:inherit;font-weight:inherit;padding:0;text-align:left;height:auto}
     #acct-doc-sheet .qo .it th{font-weight:500;padding:9px 8px;white-space:nowrap}
@@ -42029,10 +42031,18 @@ function acctInvoiceDocHtml(inv){
     #acct-doc-sheet .qo .it .n{text-align:right;font-variant-numeric:tabular-nums;padding:6px 8px;white-space:nowrap}
   </style>
   <div class="qo" style="color:#1d1d1f;font-size:10.5px;font-weight:300;line-height:1.45;min-height:269mm;display:flex;flex-direction:column">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px">
-      <div style="padding:2px 0 0 10px">${logoStack(36)}</div>
-      <div style="text-align:right"><div style="font-size:10px;font-weight:500">(Original)</div>
-        <div style="font-size:30px;font-weight:500;color:#6F6DE8;line-height:1.15">${isPF?'Pro Forma-Invoice':'Invoice'}</div></div>
+    ${/* §invHdBand (2026-12-19) · owner: "ตัวใบ PFM ขอเพิ่ม Header หน่อย อยากได้ แถบ Header"
+          แถบสีเต็มความกว้างกระดาษ (ล้นขอบ padding 14mm) · โลโก้อยู่บนป้ายขาวเพราะเครื่องหมายเป็นน้ำเงินเข้ม
+          print-color-adjust:exact ไม่งั้นเบราว์เซอร์ตัดพื้นหลังทิ้งตอนพิมพ์ */''}
+    <div style="margin:-14mm -14mm 20px;padding:7mm 14mm 6.5mm;background:${HD.bg};${HD.line?`border-bottom:4px solid ${HD.line};`:''}display:flex;justify-content:space-between;align-items:center;gap:16px">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="background:#fff;border-radius:8px;padding:7px 10px 5px">${logoStack(30)}</div>
+        <div style="color:#fff;line-height:1.3"><div style="font-size:14px;font-weight:500">${HE(SELL.name||'')}</div>
+          <div style="font-size:9.5px;opacity:.85">${HE([SELL.tel,SELL.email].filter(Boolean).join(' · '))}</div></div>
+      </div>
+      <div style="text-align:right;color:#fff"><div style="font-size:10px;font-weight:500;opacity:.9">(Original)</div>
+        <div style="font-size:27px;font-weight:500;line-height:1.15;color:${HD.title}">${isPF?'Pro Forma-Invoice':'Invoice'}</div>
+        <div style="font-size:10.5px;opacity:.9">${inv.number||''}</div></div>
     </div>
 
     <div style="display:flex;gap:12px;align-items:flex-start">
