@@ -74170,7 +74170,8 @@ function renderPierJob(pier){
   host.innerHTML='<style id="pj-style">'+pjCSS()+(typeof plCSS==='function'?plCSS():'')+pjDeckCSS()+'</style>'
     /* §pjDeck (2026-12-19) · owner "ปรับ Header อันนี้ ใช้ ดีไซน์แบบ Petty Cash" · หน้าตาเหมือนหัว §pcDeck
        แถว 1: วันที่ตัวใหญ่ซ้าย · BOAT JOB SHEET (เล็ก) / LOVE ANDAMAN · <ท่า> (ใหญ่) กลาง · owner สลับเอง · ปุ่มงาน (คัดลอก · สายรัด · 3-4-5 · พิมพ์) ขวา
-       แถว 2: การ์ดขาว · ชิปตัวกรอง (เลือกแล้ว = ฟ้าอ่อน) + ปุ่มซ่อน · ลิงก์ไปหน้าอื่นของท่าอยู่ขวาสุด
+       แถว 2 (§pjDeckTight · owner "เอาอันนี้ออก · ให้กระชับดี"): ไม่มีการ์ดขาว · ชิปตัวกรอง + ปุ่มซ่อนซ้าย · ปุ่มงานขวา
+       แท็บไปหน้าอื่นของท่าเอาออก (ไปจากเมนูซ้ายแทน)
        ปุ่ม/handler/ตัวเลขเดิมทั้งหมด · เปลี่ยนแค่หน้าตา · CSS อยู่ใน pjDeckCSS() */
     +pjDeckHead(P, all, cnt, chip, _idleN, ro)
     /* §pjHd3 · แถวล่างเหลือแค่คำเตือน · ขึ้นเฉพาะวันที่มี */
@@ -74230,14 +74231,6 @@ function pjDeckHead(P, all, cnt, chip, idleN, ro){
         +(_poDate!==today?'<button class="td" onclick="pjToday()">Today</button>':'')
       +'</div>'
       +'<div class="br" title="'+poE(P.t+' — จ่ายคนลงเรือของวันนี้ · ตัวเลข ลค · โปรแกรม · เวลาออก · ไกด์ ดึงจากระบบทั้งหมด')+'"><small>BOAT JOB SHEET</small><b>LOVE ANDAMAN · '+poE(pierN)+'</b></div>'
-      +'<div class="act">'
-        +'<button class="pb" onclick="pjCopyYday(\''+P.k+'\')"'+(ro?' disabled':'')+' title="คัดลอกคนจากเมื่อวาน">&#8634;<span class="tx"> คัดลอกเมื่อวาน</span></button>'
-        +'<button class="pb" onclick="pjWbCarryAll(\''+P.k+'\')"'+(ro?' disabled':'')+' title="ใส่สีสายรัดข้อมือล่าสุดของแต่ละลำ (ย้อนหลังไม่เกิน 90 วัน) ลงใบวันนี้ · เฉพาะลำที่ออกเรือและยังไม่ได้ตั้งสี · ไม่ทับลำที่ตั้งแล้วหรือล็อกแล้ว">&#9673;<span class="tx"> สีสายรัดล่าสุด</span></button>'
-        +'<div class="pj-wsw" title="จำนวนลำที่เห็นพร้อมกันต่อหนึ่งหน้าจอ">'
-          +[3,4,5].map(function(n){ return '<button class="'+(_pjW===n?'on':'')+'" onclick="pjWide('+n+')">'+n+(_pjW===n?' ลำ':'')+'</button>'; }).join('')
-        +'</div>'
-        +'<button class="pb pr" onclick="pjPrint()" title="พิมพ์ใบงาน">&#128424; พิมพ์</button>'
-      +'</div>'
     +'</div>'
     +'<div class="r2">'
       +'<div class="pj-chips">'
@@ -74257,12 +74250,14 @@ function pjDeckHead(P, all, cnt, chip, idleN, ro){
            +(idleN?('<span class="n">'+idleN+'</span>'):'')+'</button>')
         : '')
       +'<span class="sp"></span>'
-      +'<div class="pg">'
-        +'<button class="on">ใบงานเรือ</button>'
-        +'<button onclick="pjGo(\'poa\')">ตารางการทำงาน</button>'
-        +'<button onclick="pjGo(\'pol\')">ใบอนุญาต</button>'
-        +'<button onclick="pjGo(\'po\')">เบิก-คืนอุปกรณ์</button>'
-      +'</div>'
+      +'<div class="act">'
+        +'<button class="pb" onclick="pjCopyYday(\''+P.k+'\')"'+(ro?' disabled':'')+' title="คัดลอกคนจากเมื่อวาน">&#8634;<span class="tx"> คัดลอกเมื่อวาน</span></button>'
+        +'<button class="pb" onclick="pjWbCarryAll(\''+P.k+'\')"'+(ro?' disabled':'')+' title="ใส่สีสายรัดข้อมือล่าสุดของแต่ละลำ (ย้อนหลังไม่เกิน 90 วัน) ลงใบวันนี้ · เฉพาะลำที่ออกเรือและยังไม่ได้ตั้งสี · ไม่ทับลำที่ตั้งแล้วหรือล็อกแล้ว">&#9673;<span class="tx"> สีสายรัดล่าสุด</span></button>'
+        +'<div class="pj-wsw" title="จำนวนลำที่เห็นพร้อมกันต่อหนึ่งหน้าจอ">'
+          +[3,4,5].map(function(n){ return '<button class="'+(_pjW===n?'on':'')+'" onclick="pjWide('+n+')">'+n+(_pjW===n?' ลำ':'')+'</button>'; }).join('')
+        +'</div>'
+        +'<button class="pb pr" onclick="pjPrint()" title="พิมพ์ใบงาน">&#128424; พิมพ์</button>'
+        +'</div>'
     +'</div>'
   +'</div>';
 }
@@ -74275,7 +74270,8 @@ function pjDeckCSS(){
   K+' *{font-family:inherit}',
   K+' button{cursor:pointer;font-family:inherit}',
   /* แถว 1 */
-  K+' .r1{display:flex;align-items:center;gap:9px;padding:0 46px 12px 0}',
+  K+' .r1{display:flex;align-items:center;gap:9px;padding:0 46px 8px 0}',
+  K+' .r1 .dt{flex:1 1 0} '+K+' .r1:after{content:"";flex:1 1 0}',
   K+' .dt{flex:1 1 0;display:flex;align-items:center;gap:9px;min-width:0}',
   K+' .rb{width:27px;height:27px;border:1px solid rgba(0,0,0,.13);background:#fff;border-radius:9px;color:#7d7a74;font-size:15px;line-height:1;padding:0}',
   K+' .rb:hover{border-color:'+N+';color:'+N+'}',
@@ -74297,8 +74293,8 @@ function pjDeckCSS(){
   K+' .pj-wsw button{border:0;background:none;height:24px;padding:0 9px;border-radius:12px;font-size:12px;font-weight:600;color:'+M+';white-space:nowrap}',
   K+' .pj-wsw button.on{background:#E6F8FC;color:'+N+';box-shadow:inset 0 0 0 1.5px '+C+';font-weight:700}',
   /* แถว 2 · การ์ดขาว */
-  K+' .r2{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid '+L+';border-radius:12px;box-shadow:'+SH+';padding:6px 10px;min-height:34px}',
-  K+' .pj-chips{display:flex;flex-wrap:nowrap;gap:2px;padding:3px;background:#F1F3F7;border:0;border-radius:11px;box-shadow:none}',
+  K+' .r2{display:flex;align-items:center;gap:8px;min-height:34px}',   /* §pjDeckTight · ไม่มีการ์ดขาว · ตัวกรองซ้าย ปุ่มงานขวา */
+  K+' .pj-chips{display:flex;flex-wrap:nowrap;gap:2px;padding:3px;background:#E9EDF3;border:0;border-radius:11px;box-shadow:none}',
   K+' .pj-chips button{display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:0;background:none;border-radius:8px;font-size:12.5px;font-weight:600;color:#3E4A6B;white-space:nowrap}',
   K+' .pj-chips button i{width:6px;height:6px;border-radius:50%;display:inline-block}',
   K+' .pj-chips button:hover{background:#E8ECF3}',
@@ -74309,6 +74305,7 @@ function pjDeckCSS(){
   K+' .pj-idlebtn:hover{background:#fff;border-color:'+N+'}',
   K+' .pj-idlebtn .n{background:#E3E7EE;color:#5B6478;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:700}',
   K+' .sp{flex:1}',
+  K+' .r2 .act{flex:none}',
   K+' .pg{display:flex;gap:2px}',
   K+' .pg button{border:0;background:none;height:30px;padding:0 11px;border-radius:8px;font-size:12px;font-weight:600;color:'+M+';white-space:nowrap}',
   K+' .pg button:hover{color:'+N+';background:#F1F3F7}',
