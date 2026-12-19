@@ -47805,6 +47805,12 @@ function agEditRender(){
           <input type="text" value="${d.tatLicense||''}" oninput="agEditSetField('tatLicense',this.value)" placeholder="เช่น 31/00986">
         </div>
       </div>
+      ${/* §agTaxId (2026-12-19) · เลขผู้เสียภาษีเคยแก้ได้แค่ในมุมมอง Table · ใบ Pro Forma / Invoice พิมพ์ค่านี้เป็น Tax No. ของลูกค้า */''}
+      <div class="ag-fld">
+        <label class="ag-fld-lbl">เลขผู้เสียภาษี · Tax ID</label>
+        <input type="text" value="${d.taxId||''}" oninput="agEditSetField('taxId',this.value)" placeholder="13 หลัก" inputmode="numeric" maxlength="20">
+        <div class="ag-fld-hint">ขึ้นในใบ Pro Forma / Invoice เป็น Tax No. ของลูกค้า · ระบบเติม (Head Office) ต่อท้ายให้เอง</div>
+      </div>
 
       <div class="ag-edit-subhd">Classification</div>
       <div class="ag-fld-row">
@@ -48286,7 +48292,7 @@ function agEditSave(){
     if('color' in d) a.color = d.color || null;   // per-agent colour · null = auto
     if(typeof agSubMarketRemember==='function') agSubMarketRemember(a.market, a.sub);  // persist custom sub-market for reuse + analysis
     // Separate companyInfo (only contract fields, not identity)
-    a.companyInfo = { legalName:d.legalName, tatLicense:d.tatLicense, address:d.address, tel:d.tel, hotline:d.hotline, fax:d.fax, website:d.website };
+    a.companyInfo = { legalName:d.legalName, taxId:d.taxId, tatLicense:d.tatLicense, address:d.address, tel:d.tel, hotline:d.hotline, fax:d.fax, website:d.website };
     const ch=[];
     if(_b.name!==a.name) ch.push('name "'+_b.name+'"→"'+a.name+'"');
     if(_b.market!==a.market) ch.push('market '+_b.market+'→'+a.market);
@@ -49556,6 +49562,7 @@ function agTabInfo(a){
             ซ้ำสองที่แล้ววันหนึ่งจะไม่ตรงกัน และกินความสูงไปสองแถวเปล่า ๆ */''}
       ${box('Company',
           rowS('Legal name', E(ci.legalName||a.name))
+        + rowS('Tax ID', ci.taxId?`<span class="mono">${E(ci.taxId)}</span>`:'')
         + rowS('TAT license', ci.tatLicense?`<span class="mono">${E(ci.tatLicense)}</span>`:'')
         + rowS('Address', E(ci.address||'')))}
       ${box('Contact',
