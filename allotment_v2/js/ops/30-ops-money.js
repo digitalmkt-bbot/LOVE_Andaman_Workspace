@@ -724,10 +724,19 @@
         var t = (b && b.trips && b.trips[0]) || {};
         var pax = (typeof window.bookingV2PaxAllTot === 'function' && t.pax) ? window.bookingV2PaxAllTot(t.pax) : '';
         var date = t.date || (b && b.travelDate) || li.cotDate || '';
+        // Issued labels can start with the server ID when there was no voucher.
+        // Keep the original tour/date snapshot and the code used for discounts.
+        var id = li.serverBookingId || li.bookingId;
+        var desc = li.label || '';
+        if(/^booking_/.test(id) && (desc === id || desc.startsWith(id + ' · '))){
+          desc = desc.slice(id.length).replace(/^ · /, '');
+        }
+        var code = (b && (b.voucherRef || b.code || b.id)) || li.bookingId || (inv.feeType ? 'FEE' : '');
         return {
           seq: li.seq,
-          code: (b && (b.voucherRef || b.code || b.id)) || li.bookingId || (inv.feeType ? 'FEE' : ''),
-          desc: li.label || (b ? (t.routeId || 'Booking') : 'Item'),
+          code: code,
+          hideCode: code === id && /^booking_/.test(id),
+          desc: desc || (b ? (t.routeId || 'Booking') : 'Item'),
           date: date,
           pax: pax,
           lead: (b && (b.leadPax || b.customerName)) || '',

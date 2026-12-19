@@ -137,6 +137,30 @@ test('request builders emit exact documented endpoints and payloads without gene
   });
 });
 
+test('invoice reprints hide internal booking IDs while keeping the issued trip and public reference', () => {
+  const { window, SB_BOOKINGS } = createRuntime();
+  const id = 'booking_ec87919a-cd8b-494d-93af-09038f56ecf9';
+  const trip = 'Similan Islands by Catamaran · 2026-12-19';
+  const inv = window.__laOpsMoneyCompat.fromServerInvoice({
+    lines: [id, 'VC123', 'Partial cancel'].map(prefix => ({
+      booking_id: id, label: `${prefix} · ${trip}`, amount: 4600
+    }))
+  });
+  const [unloaded] = window.acctDocLineItems(inv);
+  assert.equal(unloaded.desc, trip);
+  assert.equal(unloaded.hideCode, true);
+  assert.equal(unloaded.code, id);
+  SB_BOOKINGS.push({ id: 'BK-26125102-Z7DM', opsId: id });
+  inv.lineItems.forEach(line => { line.bookingId = SB_BOOKINGS.at(-1).id; });
+  const [item, voucher, custom] = window.acctDocLineItems(inv);
+  assert.equal(item.desc, trip);
+  assert.equal(item.code, 'BK-26125102-Z7DM');
+  assert.equal(item.hideCode, false);
+  assert.equal(item.amount, 4600);
+  assert.equal(voucher.desc, `VC123 · ${trip}`);
+  assert.equal(custom.desc, `Partial cancel · ${trip}`);
+});
+
 function createRuntime(){
   const calls = [];
   let nextResolver = null;

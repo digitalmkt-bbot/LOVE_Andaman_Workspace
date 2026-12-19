@@ -41982,7 +41982,7 @@ function acctInvoiceDocHtml(inv){
     /* §invEdit · Pre-VAT ต้องหักส่วนลดของบรรทัดนั้นด้วย · ไม่งั้นเอกสารบวกเลขไม่ตรงกับ Total */
     const dcut=+DIS[acctInvDiscKey(it,i)]||0; const pre=linePre(Math.max(0,gross-dcut));
     return `<tr style="border-bottom:1px solid #eef0f3">
-      <td style="padding:10px 8px;vertical-align:top;font-size:11.5px"><div style="font-weight:600">${i+1}.&nbsp; ${it.desc}</div>${it.code?`<div style="font-size:10px;color:#8a8a8a;margin-top:1px">VC: ${it.code}${it.date?(' · '+dmy(it.date)):''}</div>`:''}</td>
+      <td style="padding:10px 8px;vertical-align:top;font-size:11.5px"><div style="font-weight:600">${i+1}.&nbsp; ${it.desc}</div>${it.code&&!it.hideCode?`<div style="font-size:10px;color:#8a8a8a;margin-top:1px">VC: ${it.code}${it.date?(' · '+dmy(it.date)):''}</div>`:''}</td>
       <td style="padding:10px 8px;text-align:right;font-variant-numeric:tabular-nums;font-size:11.5px;vertical-align:top">${f2(qty)}</td>
       <td style="padding:10px 8px;text-align:right;font-variant-numeric:tabular-nums;font-size:11.5px;vertical-align:top">${f2(price)}</td>
       <td style="padding:10px 8px;text-align:right;font-variant-numeric:tabular-nums;font-size:11.5px;vertical-align:top">${ED?EIN(`acctInvDisc('${inv.id}','${acctInvDiscKey(it,i).replace(/'/g,"")}',this.value)`, dcut||'', '0', '64px'):f2(dcut)}</td>
