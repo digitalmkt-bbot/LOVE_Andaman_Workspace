@@ -104,7 +104,7 @@ function bookingV2SalesHead(c){
   const my=(typeof laMySalesId==='function')?laMySalesId():null;
   const lks=[]; let othLk=0;
   (c.routeIds||[]).forEach(rid=>{ ((typeof bookingV2LocksFor==='function')?bookingV2LocksFor(rid,date):[]).forEach(l=>{
-    if(l.parentId) return;
+    if(l.parentId || l.completedState) return;
     const a=(l.holderType==='agent' && typeof sbGetAgent==='function')?sbGetAgent(l.holderId):null;
     if(!(a && my && a.sales===my)){ othLk++; return; }
     const left=(typeof bookingV2LockHeldRemaining==='function')?bookingV2LockHeldRemaining(l,date):((typeof bookingV2LockRemaining==='function')?bookingV2LockRemaining(l,date):0);

@@ -11,6 +11,22 @@ const J = (v) => JSON.parse(JSON.stringify(v));
 const between = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i + a.length); assert.ok(i >= 0 && j > i, `${a} .. ${b}`); return s.slice(i, j); };
 const file = src('allotment_v2/js/ops/30-ops-locks.js');
 
+test('daily parents: display completion without closing the editable lock or hiding child availability', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(between(file, 'function sortBy(', 'var sweepData = null;'), ctx);
+  const row = { id:'parent', state:'active', service_date:'2026-12-20', pax:13, released_pax:8,
+    held_pax:0, pending_pax:0, remaining_pax:0, drawn_pax:0 };
+  const child = { ...row, id:'child', parent_id:'parent', pax:5, released_pax:0, drawn_pax:5, state:'depleted' };
+  const parent = overrides => ctx.build([{ ...row, ...overrides }, child], [])[0];
+  assert.equal(parent().status, 'active');
+  assert.equal(parent().completedState, 'depleted');
+  assert.equal(ctx.build([{ ...row, released_pax:13 }, { ...child, released_pax:5, drawn_pax:0, state:'released' }], [])[0].completedState, 'released');
+  for(const change of [{held_pax:1}, {held_pax:null}, {pending_pax:1}, {state:'expired'}, {boat_id:'boat'}]){
+    assert.equal(parent(change).completedState, undefined);
+  }
+  assert.equal(ctx.build([row], [])[0].completedState, undefined);
+});
+
 test('the sweep in legacy\'s shape: names from legacy\'s helpers, the server\'s counts', () => {
   const block = between(file, "defO('bookingV2LockSweep'", "/* seats held off sale on a route-day");
   const A = [{ id: 'lock_1', holderType: 'agent', holderId: 'a1' }, { id: 'lock_k', parentId: 'lock_1', subName: 'A' }, { id: 'lg_g', holderType: 'office' }];

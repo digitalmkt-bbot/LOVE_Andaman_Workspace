@@ -91,6 +91,13 @@
         out.push(h); return;
       }
       var L = one(r); out.push(L);
+      // A daily parent can stay editable after the last seat is used or released.
+      // held_pax covers the whole tree; remaining_pax alone misses seats in children.
+      // Keep status intact for writes, draws and booking edits. Re-evaluate on each load.
+      if(subsOf[r.id] && L.status === 'active' && r.held_pax === 0 && r.pending_pax === 0 && r.remaining_pax === 0){
+        if(L.qty > 0) L.completedState = 'depleted';
+        else if(L.qty === 0 && r.released_pax > 0) L.completedState = 'released';
+      }
       sortBy(subsOf[r.id] || [], 'created_at').forEach(function(c){
         var k = one(c); k.parentId = L.id; k.subName = c.sub_name || ''; k.holderType = L.holderType; k.holderId = L.holderId;
         k.expiry = L.expiry; k.expiryTime = L.expiryTime; out.push(k);

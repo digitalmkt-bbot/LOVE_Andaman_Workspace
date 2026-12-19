@@ -14,7 +14,7 @@ function bookingV2RenderLocks(){
   /* §bkLock · ยอดรวมของหน้านี้เป็นเรื่องของ "ที่นั่ง" · ใบชนิดเรือทั้งลำนับแยก
      ถ้าบวกรวมกัน ตัวเลข seats held จะโตขึ้นทั้งที่ไม่มีที่นั่งไหนถูกกันเพิ่มเลย */
   const all = SB_SEAT_LOCKS.filter(l=>!l.parentId && !bookingV2IsBoatLock(l) && _lkOk(l.routeId));
-  const act = all.filter(l=>l.status==='active');
+  const act = all.filter(l=>l.status==='active' && !l.completedState);
   const boatAll = bookingV2BoatLocks().filter(l=>_lkOk(l.routeId));
   const boatAct = boatAll.filter(l=>l.status==='active');
   const boatSeats = boatAct.reduce((s,l)=>s+bookingV2BoatCapOn(l.boatId,l.date),0);
@@ -56,7 +56,7 @@ function bookingV2RenderLocks(){
   // §lkTomorrow · การ์ดนี้ดูของพรุ่งนี้ · ของวันนี้ถูกจัดการไปหมดแล้วตั้งแต่เมื่อวาน
   const _tmr=(function(){ const d=new Date(_today+'T00:00:00'); d.setDate(d.getDate()+1);
     return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); })();
-  const todLocks=bookingV2LocksOnDate(_tmr).filter(l=>_lkOk(l.routeId));
+  const todLocks=bookingV2LocksOnDate(_tmr).filter(l=>!l.completedState && _lkOk(l.routeId));
   const todHeld=todLocks.reduce((a,l)=>a + (bookingV2LockHoldsOn(l,_tmr)?bookingV2LockPoolHold(l,_tmr):0), 0);
   const todRoutes=new Set(todLocks.map(l=>l.routeId)).size;
   const card=(cls,lab,val,unit,foot)=>`<div style="background:${cls.bg};border:1px solid ${cls.bd};border-radius:12px;padding:11px 14px;overflow:hidden">
@@ -83,7 +83,7 @@ function bookingV2RenderLocks(){
   const _dObj=new Date(_dayStr+'T00:00:00');
   const _dLbl=_dObj.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
   const _dTag=(_dayStr===_today)?'วันนี้':((_bkV2LockUI.dayOff===1)?'พรุ่งนี้':'');
-  const dayLocks=bookingV2LocksOnDate(_dayStr).filter(l=>_lkOk(l.routeId)).sort((a,b)=>
+  const dayLocks=bookingV2LocksOnDate(_dayStr).filter(l=>!l.completedState && _lkOk(l.routeId)).sort((a,b)=>
     bookingV2LockHolderName(a).localeCompare(bookingV2LockHolderName(b)) || routeName(a.routeId).localeCompare(routeName(b.routeId)));
   const dQty=dayLocks.reduce((a,l)=>a+(l.qty||0)-bookingV2LockPendOn(l,_dayStr),0);   /* §lkPend · ที่รออยู่ไม่ใช่ที่กันไว้ */
   const dPend=dayLocks.reduce((a,l)=>a+bookingV2LockPendOn(l,_dayStr),0);
@@ -250,7 +250,7 @@ function bookingV2RenderLocks(){
     if(bookingV2IsBoatLock(l)) return false;
     if(l.parentId) return false;
     if(!_lkOk(l.routeId)) return false;
-    if(U.st==='active' && l.status!=='active') return false;
+    if(U.st==='active' && (l.status!=='active' || l.completedState)) return false;
     if(U.route && l.routeId!==U.route) return false;
     if(U.holder && bookingV2LockHolderName(l)!==U.holder) return false;
     if(U.scope==='day' && bookingV2LockSpansDays(l)) return false;
@@ -276,10 +276,12 @@ function bookingV2RenderLocks(){
     </div>`;
 
   // ── ชิ้นส่วนของแถว ──
-  const stChip = st => {
+  const stChip = l => {
+    const st = l.completedState || l.status;
+    const label = st==='depleted' ? 'ใช้ครบแล้ว' : st==='released' ? 'ปล่อยแล้ว' : st;
     const m = { active:['#0F6E56','#E1F5EE'], depleted:['#64748B','#F1F5F9'], released:['#A05A1A','#FBEFD9'], expired:['#A32D2D','#FDECEA'] };
     const c = m[st]||['#64748B','#F1F5F9'];
-    return `<span style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:${c[0]};background:${c[1]};padding:2px 6px;border-radius:5px">${st}</span>`;
+    return `<span style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:${c[0]};background:${c[1]};padding:2px 6px;border-radius:5px">${label}</span>`;
   };
   const dowChips = l => {
     if(!bookingV2LockSpansDays(l)) return '';
@@ -335,7 +337,7 @@ function bookingV2RenderLocks(){
       + (_pd1Can>0 ? btn(`bookingV2LockPendConfirmGo('${l.id}','${_pd1.date}')`,'ยืนยัน '+_pd1Can+' ที่','#fff','#0F6E56','#0F6E56') : '')
       + (l.status==='active'? btn(`bookingV2LockAddOpen('${l.id}')`,'+ ที่นั่ง','#0F6E56','#E1F5EE','#B7E2D2') : '')
       + (l.status==='active' && (isBulk ? bookingV2LockSubRoom(l) : bookingV2LockUnalloc(l))>0 ? btn(`bookingV2SubOpen('${l.id}')`,'+ ย่อย','#534AB7','#EEEDFE','#CECBF6') : '')
-      + (l.status==='active'? btn(`bookingV2LockReleaseConfirm('${l.id}')`,'คืน','#A32D2D','#FDECEA','#F5C9C4') : '')
+      + (l.status==='active' && !l.completedState? btn(`bookingV2LockReleaseConfirm('${l.id}')`,'คืน','#A32D2D','#FDECEA','#F5C9C4') : '')
       /* §lkEdit · ปุ่มแก้ไข · เคสจริงคือตั้งช่วงวันผิดแล้วไม่มีทางแก้นอกจากลบทิ้งสร้างใหม่ */
       + (l.status==='active'? btn(`bookingV2LockEditOpen('${l.id}')`,'แก้ไข','#2A5EA8','#EAF1FB','#C3D8F2') : '')
       + btn(`bookingV2LockManageOpen('${l.id}')`,'ประวัติ','var(--ink-soft)','#fff','var(--border)')
@@ -344,11 +346,11 @@ function bookingV2RenderLocks(){
     const td = 'border-bottom:1px solid var(--border-2);padding:8px 10px;vertical-align:middle';
     let h = `<tr>
       <td style="${td};width:26px">${hasKids?`<button onclick="bookingV2LockUIToggle('${l.id}')" style="border:none;background:transparent;cursor:pointer;color:var(--ink-faint);font-size:11px;width:18px">${open?'&#9662;':'&#9656;'}</button>`:''}</td>
-      ${showHolder?`<td style="${td}"><div style="font-size:12.5px;font-weight:700;color:var(--ink)"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${bookingV2LockHolderColor(l)};margin-right:7px;vertical-align:0"></span>${esc(bookingV2LockHolderName(l))}</div><div style="font-size:10px;margin-top:2px">${stChip(l.status)} ${subChip}</div></td>`:''}
+      ${showHolder?`<td style="${td}"><div style="font-size:12.5px;font-weight:700;color:var(--ink)"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${bookingV2LockHolderColor(l)};margin-right:7px;vertical-align:0"></span>${esc(bookingV2LockHolderName(l))}</div><div style="font-size:10px;margin-top:2px">${stChip(l)} ${subChip}</div></td>`:''}
       <td style="${td}"><div style="display:flex;align-items:center;gap:8px;min-width:0">
         <span style="width:3px;height:26px;border-radius:2px;flex:none;background:${routeColor(l.routeId)}"></span>
         <div style="min-width:0"><div style="font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(routeName(l.routeId))}</div>
-        <div style="font-size:10px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${showHolder?'':stChip(l.status)+' '+subChip+' '}${esc(l.reason||'')}</div></div></div></td>
+        <div style="font-size:10px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${showHolder?'':stChip(l)+' '+subChip+' '}${esc(l.reason||'')}</div></div></div></td>
       <td style="${td};white-space:nowrap">${whenCell(l)}</td>
       <td style="${td};width:92px">${qtyCell}</td>
       <td style="${td};width:170px">${usedCell}</td>

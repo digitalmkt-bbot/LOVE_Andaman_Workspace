@@ -5,7 +5,7 @@ function bookingV2LockKpiByAgent(agentId){
   const usedQty   = ls.reduce((s,l)=>s+(l.used||0),0);
   return { lockCount:ls.length, lockedQty, usedQty,
     conversion: lockedQty ? Math.round(usedQty/lockedQty*100) : 0,
-    active: ls.filter(l=>l.status==='active').length,
-    released: ls.filter(l=>l.status==='released').length,
+    active: ls.filter(l=>l.status==='active' && !l.completedState).length,
+    released: ls.filter(l=>(l.completedState || l.status)==='released').length,
     expired: ls.filter(l=>l.status==='expired').length };
 }

@@ -923,8 +923,13 @@ function bookingV2RenderTab2(){
   /* Seat Lock · 1 แถว = 1 เอเยนต์ (วันหนักจริงมี 15-24 รายการ แต่ยุบแล้วเหลือ 6-8 แถว)
      เจ้าที่ยังเหลือที่ลอยขึ้นบนสุดเสมอ · ข้อมูลจริงบอกว่ามีไม่เกิน 2 เจ้าต่อวัน */
   const _lkBy={};
+  let completedUsed=0;
   routeIds.forEach(rid=>{ ((typeof bookingV2LocksFor==='function')?bookingV2LocksFor(rid,date):[]).forEach(l=>{
     if(l.parentId) return;
+    if(l.completedState){
+      if(l.completedState==='depleted') completedUsed += +l.qty||0;
+      return;
+    }
     const nm=(typeof bookingV2LockHolderName==='function')?bookingV2LockHolderName(l):(l.holderId||'—');
     const a=_lkBy[nm]=_lkBy[nm]||{nm,qty:0,left:0,kids:0,id:l.id};
     a.qty += (+l.qty||0);
@@ -934,7 +939,7 @@ function bookingV2RenderTab2(){
   }); });
   const _lkList=Object.values(_lkBy).sort((a,b)=>(b.left-a.left)||(b.qty-a.qty));
   const _lkTot=_lkList.reduce((n,a)=>n+a.qty,0), _lkLeft=_lkList.reduce((n,a)=>n+a.left,0);
-  const _lkN=routeIds.reduce((n,rid)=>n+((typeof bookingV2LocksFor==='function')?bookingV2LocksFor(rid,date):[]).length,0);
+  const _lkN=routeIds.reduce((n,rid)=>n+((typeof bookingV2LocksFor==='function')?bookingV2LocksFor(rid,date):[]).filter(l=>!l.completedState).length,0);
   /* §bkLockMf · เรือที่กันไว้ทั้งลำ ขึ้นในการ์ดเดียวกัน แต่ไม่บวกเข้ายอดที่นั่ง (คนละหน่วย) */
   const _blCard = _btHoldsAll.filter(l=>routeIds.indexOf(l.routeId)>=0);
   const _blCardHtml = _blCard.map(l=>{
@@ -963,7 +968,7 @@ function bookingV2RenderTab2(){
       const _on=(_btLkSel===a.nm);
       return `<span class="bt-lkr ${cls}${_on?' on':''}" onclick="bookingV2Tab2SetLk('${a.id}')" title="Highlight bookings drawn from ${esc(a.nm)}'s lock"><i></i><span class="nm">${esc(a.nm)}</span><span class="q">${num}</span>${a.kids?`<span class="sub">${a.kids} sub</span>`:''}<button class="mg" onclick="event.stopPropagation();bookingV2LockManageOpen('${a.id}')" title="Manage lock · add sub-group / release">&#9881;</button></span>`;
     }).join(''):(_blCard.length?'':'<span class="bt-none2">No seat lock on this day</span>')}${_blCardHtml}</div>
-    ${_lkList.length?`<div class="bt-lkfoot"><b>${_lkTot}</b> held &middot; <b>${_lkTot-_lkLeft}</b> used &middot; <b>${_lkList.length}</b> holder${_lkList.length===1?'':'s'} &middot; <b>${_lkN}</b> lock${_lkN===1?'':'s'}${_lkList.length>3?`<span class="scr">&#9662; ${_lkList.length-3} more</span>`:''}<span class="hint">${_btLkSel?'Click again to clear highlight':'Click a row to highlight its bookings &middot; &#9881; to manage'}</span></div>`:''}</div>`;
+    ${_lkList.length?`<div class="bt-lkfoot"><b>${_lkLeft}</b> locked &middot; <b>${completedUsed+_lkTot-_lkLeft}</b> used &middot; <b>${_lkList.length}</b> holder${_lkList.length===1?'':'s'} &middot; <b>${_lkN}</b> lock${_lkN===1?'':'s'}${_lkList.length>3?`<span class="scr">&#9662; ${_lkList.length-3} more</span>`:''}<span class="hint">${_btLkSel?'Click again to clear highlight':'Click a row to highlight its bookings &middot; &#9881; to manage'}</span></div>`:''}</div>`;
 
   const _btPendN = (_srv && !_srv.__pier && _srv.day && _srv.day.pending_approval) ? _srv.day.pending_approval.bookings : Object.keys(pendGroups).reduce((n,k)=>n+pendGroups[k].length,0);   /* §opsByTrip (Q47) */
   const _btNotice = `<div class="bt-c bt-notice"><div class="bt-ct">Notice<span class="sp"></span><span class="bt-cnt">today</span></div>
