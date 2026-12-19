@@ -8105,20 +8105,24 @@ function renderDailyPFM(){
     const tdc='padding:9px 10px;font-size:12px;border-top:1px solid #EEF1F6;vertical-align:middle';
     const _stKey = held?'hold':approved?'approved':(!unpaid&&inv)?'paid':alert?'alert':inv?'awaiting':'noinv';
     const _srch = String((b.voucherRef||b.code||b.id)+' '+(a?a.name:b.agentId)+' '+(route?route.name:trip.routeId)+' '+pfmSalesName(b)).toLowerCase();
+    /* §pfmDayTbl (2026-12-19) · owner: "ปรับหน้านี้ให้แต่ละคอลัมน์ตรงกัน · ใส่สีเอเจ้น · ในแต่ละวัน ควรกรุ๊ปเอเจ้นเดียวกันอยู่ใกล้กัน"
+       ตารางรายวันทุกใบใช้ความกว้างคอลัมน์ชุดเดียวกัน (table-layout:fixed + colgroup) · ชื่อเอเยนต์เป็นป้ายสีประจำ · แถวในวันเดียวกันเรียงตามเอเยนต์ */
+    const _dCol=(b.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'#5B6478';
+    const _dInk=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_dCol):'#fff';
     const _trHtml = `<tr data-pfmrow="${esc(_srch)}" data-pfmst="${_stKey}"${_pre?' data-pfmpre="1"':''} style="${alert?'background:#FEF6F5':''}">
       <td style="${tdc};text-align:center;width:30px"><span style="width:15px;height:15px;border-radius:4px;border:1.5px solid #C5CCDA;display:inline-block;vertical-align:middle"></span></td>
-      <td style="${tdc};font-variant-numeric:tabular-nums;color:#4A5268">${esc(b.voucherRef||b.code||b.id)}</td>
-      <td style="${tdc};color:#000F4C;font-weight:700">${esc(a?a.name:b.agentId)}${_pre?`<div style="margin-top:3px"><span class="pfm-pretag" title="เอเยนต์ Invoice (เครดิต) ที่โอนเงินเข้ามาก่อน · ใบนี้มีใบแจ้งหนี้ของตัวเอง ไม่รวมในบิลสิ้นเดือน" style="font-size:10px;font-weight:600;color:#12518F;background:#E9F1FB;border:0.5px solid #C3D8F2;border-radius:7px;padding:2px 7px;white-space:nowrap">Invoice · จ่ายล่วงหน้า</span></div>`:''}</td>
+      <td title="${esc(b.voucherRef||b.code||b.id)}" style="${tdc};font-variant-numeric:tabular-nums;color:#4A5268;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b.voucherRef||b.code||b.id)}</td>
+      <td style="${tdc};overflow:hidden"><span title="${esc(a?a.name:b.agentId)}" style="display:inline-block;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:11.5px;font-weight:700;color:${_dInk};background:${_dCol};border-radius:6px;padding:2px 9px">${esc(a?a.name:b.agentId)}</span>${_pre?`<div style="margin-top:3px"><span class="pfm-pretag" title="เอเยนต์ Invoice (เครดิต) ที่โอนเงินเข้ามาก่อน · ใบนี้มีใบแจ้งหนี้ของตัวเอง ไม่รวมในบิลสิ้นเดือน" style="font-size:10px;font-weight:600;color:#12518F;background:#E9F1FB;border:0.5px solid #C3D8F2;border-radius:7px;padding:2px 7px;white-space:nowrap">Invoice · จ่ายล่วงหน้า</span></div>`:''}</td>
       <td style="${tdc};color:#4A5268">${esc(pfmSalesName(b))}</td>
       <td style="${tdc};color:#4A5268">${esc(route?route.name:trip.routeId)}</td>
       <td style="${tdc};text-align:center;font-variant-numeric:tabular-nums">${pax}</td>
       <td style="${tdc};text-align:right;font-variant-numeric:tabular-nums;color:#4A5268">&#3647;${sbFmtTHB(total)}</td>
       <td style="${tdc};text-align:right;font-variant-numeric:tabular-nums;color:${bal>0?'#A32D2D':'#0F6E56'}">&#3647;${sbFmtTHB(bal)}</td>
       <td style="${tdc}">${chip}</td>
-      <td style="${tdc};text-align:right;white-space:nowrap">${act||'<span style="color:#c7c5bb">—</span>'}</td>
+      <td style="${tdc};text-align:right;line-height:2.1">${act||'<span style="color:#c7c5bb">—</span>'}</td>
     </tr>`;
     if(!_byDate[_btDate]){ _byDate[_btDate]=[]; _dateOrder.push(_btDate); }
-    _byDate[_btDate].push({tr:_trHtml, total:(_pre?_got:total), paid:(_pre?_got:paid), bal:(_pre?0:bal), alert});
+    _byDate[_btDate].push({tr:_trHtml, ag:String(a?a.name:(b.agentId||'')).toLowerCase(), total:(_pre?_got:total), paid:(_pre?_got:paid), bal:(_pre?0:bal), alert});
     if(unpaid && !approved && !held && !_pre){   // outstanding → surface at top, ordered by nearest travel date
       _prio.push({ btDate:_btDate, bal, alert, act, cotDed:(_cw?_cw.deduct:0), hasInv:!!inv, invTot:(inv?(+inv.total||0):total), got:(inv?Math.max(0,(+inv.total||0)-bal):0),
         voucher:esc(b.voucherRef||b.code||b.id), agentName:esc(a?a.name:b.agentId), agentId:b.agentId,
@@ -8133,7 +8137,7 @@ function renderDailyPFM(){
   // group bookings into a CARD per date (newest date first)
   const _thd='padding:7px 10px;text-align:left;font-size:9.5px;color:#5B6478;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:#F3F5F9;border-bottom:1px solid #DFE3E9';
   const dayCardsHtml = _dateOrder.map(dd=>{
-    const items=_byDate[dd];
+    const items=_byDate[dd].map((x,i)=>({x,i})).sort((p,q)=> p.x.ag.localeCompare(q.x.ag) || (p.i-q.i)).map(o=>o.x);   /* §pfmDayTbl · เอเยนต์เดียวกันอยู่ติดกัน (ลำดับเดิมภายในเอเยนต์คงไว้) */
     const dtot=items.reduce((s,x)=>s+x.total,0), dpaid=items.reduce((s,x)=>s+x.paid,0), dbal=items.reduce((s,x)=>s+x.bal,0), dAlertN=items.filter(x=>x.alert).length;
     const dl=(function(){ try{ return new Date(dd+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}); }catch(e){ return dd; } })();
     return `<div data-pfmcard="${dd}" class="pfd-card" style="margin-bottom:11px">
@@ -8141,7 +8145,7 @@ function renderDailyPFM(){
         <div style="display:flex;align-items:center;gap:9px"><span class="pfd-band-d">${dl}</span><span class="pfd-band-n">${items.length} booking${items.length>1?'s':''}</span>${dAlertN?`<span style="font-size:10px;font-weight:700;color:#A32D2D;background:#FCEBEB;border-radius:8px;padding:2px 8px">&#9888; ${dAlertN} เลย cutoff</span>`:''}</div>
         <div class="pfd-band-r">&#3647;${sbFmtTHB(dtot)} · <span class="g">paid &#3647;${sbFmtTHB(dpaid)}</span>${dbal>0?` · <span class="r">due &#3647;${sbFmtTHB(dbal)}</span>`:''}</div>
       </div>
-      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:660px">
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:1340px;table-layout:fixed"><colgroup><col style="width:30px"><col style="width:170px"><col style="width:17%"><col style="width:90px"><col><col style="width:48px"><col style="width:88px"><col style="width:88px"><col style="width:140px"><col style="width:22%"></colgroup>
         <thead><tr><th style="${_thd};width:30px"></th><th style="${_thd}">Voucher</th><th style="${_thd}">Agent</th><th style="${_thd}">Sales</th><th style="${_thd}">Route</th><th style="${_thd};text-align:center">Pax</th><th style="${_thd};text-align:right">Total</th><th style="${_thd};text-align:right">Balance</th><th style="${_thd}">Status</th><th style="${_thd};text-align:right">Action</th></tr></thead>
         <tbody>${items.map(x=>x.tr).join('')}</tbody>
       </table></div>
