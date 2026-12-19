@@ -48055,6 +48055,17 @@ function agSnowCss(){
     ${W}.sb-ag-row .sb-ag-row-name-wrap > div:first-child > span:first-child{font-size:14px;line-height:1.25;font-weight:500 !important;color:#000F4C;letter-spacing:-.1px}
     ${W}.sb-ag-row .ag-row-meta,${W}.sb-ag-row.sel .ag-row-meta{font-size:10.5px;color:#6B7285}
     ${W}.sb-ag-row .sb-sales-badge{align-self:center;margin-right:9px;border-radius:999px !important;font-size:9.5px !important;font-weight:700 !important;padding:2px 8px !important;font-family:Inter,system-ui,sans-serif !important}
+    /* §agSlim (2026-12-19) · owner: "ปรับตรงนี้ให้กระชับ เห็นแค่ชื่อเอเจ้นพอ" → แถวในลิสต์เหลือชื่ออย่างเดียว (แถบสีตลาดยังอยู่) · บรรทัดตลาด/วิธีจ่าย/จำนวนโปรแกรม จุดสัญญา ป้ายเตือน และป้ายเซลล์ ซ่อนไว้ ดูได้จากหน้ารายละเอียด */
+    ${W}.sb-ag-row{margin:0 0 3px;border-radius:8px}
+    ${W}.sb-ag-row .sb-ag-row-name-wrap{padding:5px 10px 5px 10px}
+    ${W}.sb-ag-row .sb-ag-row-name-wrap > div:first-child > span:first-child{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+    ${W}.sb-ag-row .sb-ag-row-name-wrap > div:first-child > *:not(:first-child),${W}.sb-ag-row .ag-row-meta,${W}.sb-ag-row .sb-sales-badge{display:none !important}
+    /* รอบ 2 · "ต้องแบ่ง layer A B C อันนี้ไม่ต้องเด่นมาก เราต้องเน้นชื่อ Agent" → หัวตัวอักษรเป็นป้ายเล็ก + เส้นบาง (แบบหัวข้อย่อยของ Rate Types) · ชื่อ Agent ตัวเข้มขึ้น */
+    ${W}.sb-az-hd{background:transparent;border-radius:0;padding:0;margin:9px 2px 4px 3px;gap:8px;align-items:center;font-size:10px;font-weight:700;letter-spacing:.14em;color:#8A91A3}
+    ${W}.sb-az-hd::after{content:"";flex:1;height:1px;background:#DCE1EA;order:2}
+    ${W}.sb-az-hd i{order:3;margin-left:0;font-size:10px;font-weight:600;color:#A3A9B8;opacity:1}
+    ${W}.sb-side-body > .sb-az-hd:first-child{margin-top:4px}
+    ${W}.sb-ag-row .sb-ag-row-name-wrap > div:first-child > span:first-child{font-size:13.5px;font-weight:600 !important;color:#000F4C}
     ${W}.sb-main-hd{padding:14px 22px !important;background:#fff !important;border-left:0 !important;border-bottom:1px solid #EEF1F6;position:relative}
     ${W}.sb-main-hd::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:5px;border-radius:0 4px 4px 0;background:var(--ag-mk,#C9D0DC)}
     ${W}.sb-main-ttl{font-size:19px;font-weight:800;letter-spacing:-.2px;color:#000F4C;flex-wrap:wrap}
