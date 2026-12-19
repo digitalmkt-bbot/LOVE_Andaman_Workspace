@@ -44841,7 +44841,10 @@ function rtSnowCss(){
     ${W}.sb-az-hd::before{display:none}
     ${W}.sb-az-hd > span:first-child:not(.rt-own-n){display:none !important}
     ${W}.sb-az-hd .rt-own-n{color:inherit !important;font-weight:600 !important;font-size:10.5px !important;letter-spacing:0;opacity:.85}
-    ${W}.sb-az-hd.rt-own{background:var(--rt-sales);color:#000F4C}
+    ${W}.sb-az-hd.rt-own{background:#FDF1D6;color:#000F4C}
+    ${W}.sb-az-hd.rt-own.rt-cur{background:var(--rt-sales)}
+    ${W}.sb-az-hd.rt-shr{background:#E4E8F2;color:#000F4C}
+    ${W}.sb-az-hd.rt-shr.rt-cur{background:#000F4C;color:#fff}
     ${W}.sb-rt-row{align-items:stretch;gap:0;padding:0;border:1px solid #E3E8EF;background:#fff;border-radius:10px;margin:0 0 5px;overflow:hidden}
     ${W}.sb-rt-row:hover{background:#F8FAFC}
     ${W}.sb-rt-row.sel{border-color:#000F4C;box-shadow:0 0 0 1px #000F4C,0 6px 16px -8px rgba(0,15,76,.45);background:#F3F6FB}
@@ -45368,7 +45371,8 @@ function rtRenderList(){
     const ordered = [...ownerIds]; if(byOwner['']) ordered.push('');
     ordered.forEach(o => { const list=byOwner[o]; const s=o&&(typeof sbGetSales==='function')?sbGetSales(o):null;
       const key = 'o:'+o, open = isOpen(key, openAll || selOwner === o || ordered.length === 1);
-      html += hd(o?(laT('เซลล์: ')+E(s?(s.name||o):o)):laT('Shared · กลาง'), list.length, !!o, key, open);
+      /* owner 12:38 "ชื่อเซลล์ ตัด เซลล์ ออกเลย · สีอ่อนลง · ของคนที่เลือกเรทอยู่สีสดกว่าเพื่อน" */
+      html += hd(o?E(s?(s.name||o):o):laT('Shared · กลาง'), list.length, (o?'rt-own':'rt-shr')+(selOwner===o?' rt-cur':''), key, open);
       if(open) html += kindLayers(list, o); });
   }
   if(deadL.length){ const op = isOpen('x:dead', !!q); html += hd(laT('หมดอายุ / ปิดใช้ · ไม่มีเอเย่นต์ใช้'), deadL.length, 'rt-dead', 'x:dead', op); if(op) deadL.forEach(rt => { html += renderRow(rt); }); }
