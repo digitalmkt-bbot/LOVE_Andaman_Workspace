@@ -44866,6 +44866,62 @@ function rtSnowCss(){
     ${W}.rts-dbtn.navy{background:#000F4C;border-color:#000F4C;color:#fff}
     ${W}.rts-dbtn.sales i{font-style:normal;background:var(--rt-sales);color:#000F4C;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums;margin-left:2px}
     ${W}.rts-dbtn.on{background:#D8F4E8;border-color:transparent;color:#0C6B47}
+    ${W}#rt-kinds{display:flex;flex-wrap:wrap;gap:5px;padding:0 10px 8px;flex-shrink:0}
+    ${W}.rt-kc{height:24px;padding:0 10px;border-radius:12px;border:1px solid #DFE3E9;background:#fff;color:#4A4F63;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
+    ${W}.rt-kc b{font-weight:700;color:#8A91A3;margin-left:2px;font-variant-numeric:tabular-nums}
+    ${W}.rt-kc:hover{border-color:#000F4C}
+    ${W}.rt-kc.on{background:#000F4C;border-color:#000F4C;color:#fff}${W}.rt-kc.on b{color:#00BCDF}
+    ${W}.sb-az-hd.rt-alert{background:#C7401F;color:#fff}
+    ${W}.sb-az-hd.rt-dead{background:#EEF1F6;color:#5B6478}
+    ${W}.rt-kind{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.03em;color:#000F4C;background:#EEF1F6;border-radius:5px;padding:0 5px;margin-right:5px}
+    ${W}.rt-agn{color:#000F4C;font-weight:500}
+    ${W}.rt-noag{color:#A8362B}
+    ${W}.sb-az-hd.rt-l1,${W}.rt-sub.rt-l2{cursor:pointer;user-select:none}
+    ${W}.rt-car{display:inline-block;width:10px;font-size:11px;line-height:1;font-style:normal;order:0 !important;color:inherit !important;align-self:center;text-align:center;transition:transform .12s;opacity:.8;flex:none}
+    ${W}.rt-car.on{transform:rotate(90deg)}
+    ${W}.rt-sub.rt-l2{margin-left:12px;padding:3px 0}
+    ${W}.rt-sub.rt-l2:hover b{text-decoration:underline}
+    ${W}.sb-rt-row.rt-l3{margin-left:26px}
+    ${W}.sb-rt-row.rt-l3 .sb-rt-name-wrap{padding:7px 10px 7px 11px}
+    ${W}.rt-ic{background:#EEF1F6;padding:4px 11px;border-radius:999px;font-size:10.5px;color:#000F4C;font-weight:600}
+    ${W}.rt-ic.no{background:#FDECEA;color:#A8362B}
+    ${W}.rt-ic.ag{background:#E6F7FB}
+    ${W}.rt-st{align-self:center;flex:none;width:8px;height:8px;border-radius:50%;margin-right:11px}
+    ${W}.rt-sub{display:flex;align-items:center;gap:8px;margin:10px 2px 6px 4px;font:700 10.5px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#000F4C}
+    ${W}.rt-sub::after{content:'';flex:1;height:1px;background:#DCE1EA;order:2}
+    ${W}.rt-sub i{order:3;font-style:normal;font-weight:600;color:#6B7285;letter-spacing:0}
+    ${W}.rt-agl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    ${W}.rt-warn{align-self:center;margin-right:5px;font-size:10px;font-weight:700;color:#8A5A00;background:#FDF3E3;border-radius:999px;padding:2px 7px;white-space:nowrap}
+    ${W}.rt-easy{padding:10px 22px 0}
+    ${W}.rt-cmp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#F3F6FB;border:1px solid #E3E8EF;border-radius:10px;padding:7px 10px;font-size:11.5px;color:#4A4F63}
+    ${W}.rt-cmp-l{font-size:10px;font-weight:800;letter-spacing:.1em;color:#8d8880;text-transform:uppercase}
+    ${W}.rt-cmp select{height:28px;max-width:280px;border:1px solid #CBD5E1;border-radius:8px;background:#fff;color:#000F4C;font-size:11.5px;font-weight:600;padding:0 8px}
+    ${W}.rt-cmp b{color:#000F4C;font-weight:800}
+    ${W}.rt-cmp .rt-eq{color:#0C6B47}
+    ${W}.rt-dl{border-radius:999px;padding:2px 9px;font-weight:700;font-size:11px;white-space:nowrap}
+    ${W}.rt-dl.dn,${W}.rt-dx.dn{background:#E6F8FC;color:#006E86}
+    ${W}.rt-dl.up,${W}.rt-dx.up{background:#FDEBD3;color:#9A5B00}
+    ${W}.rt-dl.nw,${W}.rt-dx.nw{background:#EEF1F6;color:#5B6478}
+    ${W}.rt-adj-b{margin-left:auto}
+    ${W}.rt-dx{font-style:normal;display:inline-block;margin-left:5px;font-size:9.5px;font-weight:700;border-radius:999px;padding:1px 6px;vertical-align:1px;font-variant-numeric:tabular-nums}
+    ${W}.rt-dx.wr{background:#FDF3E3;color:#8A5A00}
+    ${W}.rt-wbox{margin-top:8px;background:#FFFBF3;border:1px solid #F3DDB5;border-radius:10px;padding:7px 11px;font-size:11.5px;color:#6B4A00}
+    ${W}.rt-wbox summary{cursor:pointer;font-weight:700;color:#8A5A00}
+    ${W}.rt-wbox summary b{font-weight:800}
+    ${W}.rt-wbox > div{margin-top:5px;display:grid;gap:3px}
+    ${W}.rt-wbox > div b{color:#000F4C;font-variant-numeric:tabular-nums}
+    ${W}.rt-wbox i{font-style:normal;color:#8A5A00;margin-left:6px}
+    ${W}#rt-adj{position:fixed;inset:0;z-index:2100;background:rgba(0,15,76,.35);display:flex;align-items:center;justify-content:center;padding:16px}
+    ${W}.rt-adj-card{width:100%;max-width:420px;background:#fff;border-radius:14px;box-shadow:0 18px 50px -12px rgba(0,15,76,.45);padding:18px 18px 14px;font-size:12.5px;color:#1F2A44}
+    ${W}.rt-adj-h b{display:block;font-size:15px;font-weight:800;color:#000F4C}
+    ${W}.rt-adj-h span{display:block;font-size:11.5px;color:#5B6478;margin:2px 0 12px}
+    ${W}.rt-adj-r{display:flex;align-items:center;gap:7px;margin-bottom:9px}
+    ${W}.rt-adj-r label{width:74px;flex:none;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#8d8880;text-transform:uppercase}
+    ${W}.rt-adj-r select,${W}.rt-adj-r input{height:34px;border:1px solid #CBD5E1;border-radius:9px;padding:0 10px;font-size:13px;color:#000F4C;font-weight:600;background:#fff;min-width:0}
+    ${W}.rt-adj-r input{width:96px;text-align:right;font-variant-numeric:tabular-nums}
+    ${W}.rt-adj-r select{flex:1}
+    ${W}.rt-adj-n{font-size:11px;color:#5B6478;line-height:1.5;background:#F6F8FB;border-radius:9px;padding:8px 10px;margin:4px 0 12px}
+    ${W}.rt-adj-f{display:flex;justify-content:flex-end;gap:8px}
   `;
   document.head.appendChild(st);
 }
@@ -45192,13 +45248,18 @@ function rtRenderList(){
   const host = document.getElementById('rt-list');
   if(!host) return;
   const q = (document.getElementById('rt-search')?.value || '').toLowerCase().trim();
+  const U = rtUseMap();   /* §rtEasy · เอเย่นต์ที่ผูกแต่ละเรท นับรอบเดียว */
 
-  let filtered = (SB_RATE_TYPES||[]).filter(_rtInScope);   // §scope · เซลล์เห็นของตัวเอง + Shared · admin เห็นหมด
+  const scopedAll = (SB_RATE_TYPES||[]).filter(_rtInScope);   // §scope · เซลล์เห็นของตัวเอง + Shared · admin เห็นหมด
+  let filtered = scopedAll;
   if(q) filtered = filtered.filter(rt =>
     (rt.name||'').toLowerCase().includes(q) ||
     (rt.code||'').toLowerCase().includes(q) ||
-    (rt.note||'').toLowerCase().includes(q)
+    (rt.note||'').toLowerCase().includes(q) ||
+    (U[rt.id]||[]).some(a => (a.name||'').toLowerCase().includes(q) || (a.code||'').toLowerCase().includes(q))   /* §rtEasy · ค้นด้วยชื่อเอเย่นต์ */
   );
+  rtKindChips(filtered, U);
+  if(_rtKindFilter !== 'all') filtered = filtered.filter(rt => rtKindOf(rt, U) === _rtKindFilter);
 
   // Sort: enabled before disabled, then by validity state so the rate types in force today sit at
   // the top of every group — Active · Expiring · Always · Upcoming · Expired — then by name.
@@ -45214,10 +45275,13 @@ function rtRenderList(){
     return (a.name||'').localeCompare(b.name||'','en',{sensitivity:'base'});
   });
 
+  const scoped = (typeof laSalesScoped==='function' && laSalesScoped());
+  const E = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const renderRow = (rt) => {
     const isSel = rt.id === _rtSelected;
     const isInactive = rt.active === false;
-    const nUsing = (SB_AGENTS||[]).filter(a => a.rateTypeId === rt.id).length;
+    const ags = U[rt.id] || [];
+    const nUsing = ags.length;
     const nRoutes = (rt.routes||[]).length;
     const vs = _rtValidityStatus(rt);
     const vBg = {active:'#E1F5EE',expiring:'#FFF5EB',expired:'#FDECEA',upcoming:'#E6F1FB',always:'#F1EFE8'}[vs.state];
@@ -45228,41 +45292,249 @@ function rtRenderList(){
     const validTxt = (rt.validFrom || rt.validTo)
       ? ((rt.validFrom?_rtFmtDate(rt.validFrom):'…')+' – '+(rt.validTo?_rtFmtDate(rt.validTo):'…'))
       : '';
+    /* §rtEasy · เรทที่ใช้กับ 1-2 เจ้า บอกชื่อเอเย่นต์เลย (เรทรายเอเย่นต์อ่านจบในบรรทัดเดียว) */
+    const agTxt = nUsing === 0 ? '<span class="rt-noag">'+laT('ยังไม่มีเอเย่นต์ใช้')+'</span>'
+      : nUsing <= 2 ? '<span class="rt-agn">'+ags.map(a => E(a.name||a.code||'')).join(', ')+'</span>'
+      : nUsing+' agents';
+    const k = rtKindOf(rt, U), K = RT_KINDS[k];
+    const nWarn = rtPriceWarnings(rt).length;
+    /* owner 12:12 "ชื่อเรทก็ขอมีแค่ชื่อเรทพอ รายละเอียดอื่นๆ ไปขึ้นในข้อมูลขวา" → แถว = ชื่อเรทอย่างเดียว + จุดสถานะเล็ก (ใกล้หมด / หมดอายุ) */
+    const stDot = (vs.state === 'expired' || vs.state === 'expiring') ? `<span class="rt-st" style="background:${vs.state==='expired'?'#C7401F':'#E8A317'}" title="${vs.label}${validTxt?' · '+validTxt:''}"></span>` : '';
     return `
-      <div class="sb-rt-row ${isSel?'sel':''} ${isInactive?'inactive':''}" onclick="rtSelectCard('${rt.id}')">
+      <div class="sb-rt-row rt-l3 ${isSel?'sel':''} ${isInactive?'inactive':''}" onclick="rtSelectCard('${rt.id}')" title="${E(rt.code||'')}">
         <span class="sb-rt-dot" style="background:${dotBg}">${codeShort}</span>
         <div class="sb-rt-name-wrap">
           <div><span class="rt-name">${rt.name}</span></div>
-          <div>${rt.code} · ${nRoutes} routes · ${nUsing} agent${nUsing!==1?'s':''}</div>
-          ${validTxt?`<div class="sb-rt-valid" style="color:${vFg}" title="Valid ${validTxt}">${validTxt}</div>`:''}
         </div>
-        <span class="sb-rt-vchip" style="background:${vBg};color:${vFg}" title="Validity: ${vs.label}">${vs.label}</span>
+        ${stDot}
       </div>
     `;
   };
 
-  const hd = (label,count,accent,own) => `<div class="sb-az-hd${own?' rt-own':''}">${accent?`<span style="width:8px;height:8px;border-radius:50%;background:${accent};display:inline-block;margin-right:6px;vertical-align:middle"></span>`:''}${label} <span style="font-variant-numeric:tabular-nums;color:var(--fd-ink-faint);font-weight:600;margin-left:auto;font-size:10px" class="rt-own-n">${count}</span></div>`;
-  const scoped = (typeof laSalesScoped==='function' && laSalesScoped());
+  /* owner 12:12 "ควรมีแบ่ง Layer" → 3 ชั้น: เซลล์ ▸ ประเภท ▸ เรท · กดหัวชั้นเพื่อพับ/กาง
+     ค่าเริ่ม: เซลล์ที่เห็นเฉพาะของตัว = กางหมด · admin = กางเฉพาะเซลล์ของเรทที่เลือกอยู่ (116 ชุดกางหมดยาวเกิน) · ค้นหา/กรองอยู่ = กางหมด */
+  const selRt = (SB_RATE_TYPES||[]).find(r => r.id === _rtSelected);
+  const selOwner = selRt ? _rtOwnerId(selRt) : null;
+  const openAll = scoped || !!q || _rtKindFilter !== 'all';
+  const isOpen = (key, dflt) => (key in _rtFold) ? !_rtFold[key] : dflt;
+  const car = open => `<i class="rt-car${open?' on':''}">&#9656;</i>`;
+  const hd = (label,count,own,key,open) => `<div class="sb-az-hd rt-l1${own?(own===true?' rt-own':' '+own):''}" onclick="rtFold('${key}',${open?1:0})">${car(open)}${label} <span style="font-variant-numeric:tabular-nums;margin-left:auto" class="rt-own-n">${count}</span></div>`;
   let html = '';
-  if(scoped){
-    // เซลล์เห็นเฉพาะของตัว + Shared → จัดกลุ่ม Active / Inactive แบบเดิม
-    const groups = {Active:[], Inactive:[]};
-    filtered.forEach(rt => { (rt.active===false?groups.Inactive:groups.Active).push(rt); });
-    ['Active','Inactive'].forEach(g => { if(!groups[g].length) return; html += hd(g, groups[g].length); groups[g].forEach(rt => { html += renderRow(rt); }); });
-  } else {
-    // admin / เห็นหมด → จัดกลุ่มตาม "เจ้าของ" (เซลล์) · Shared ไว้ท้ายสุด
+  const kindLayers = (list, okey) => { let h = '';
+    RT_KIND_ORDER.forEach(k => { const sub = list.filter(rt => rtKindOf(rt, U) === k); if(!sub.length) return;
+      const key = 'k:'+okey+':'+k, open = isOpen(key, true);
+      h += `<div class="rt-sub rt-l2" onclick="rtFold('${key}',${open?1:0})">${car(open)}<b>${RT_KINDS[k].t}</b><i>${sub.length}</i></div>`;
+      if(open) sub.forEach(rt => { h += renderRow(rt); }); });
+    return h; };
+  /* สองกลุ่มพิเศษ: บนสุด = หมดอายุแต่ยังมีเอเย่นต์ผูกอยู่ (ต้องย้ายเอเย่นต์) · ล่างสุด = หมดอายุ/ปิดใช้ที่ไม่มีใครใช้แล้ว (พับไว้ก่อน) */
+  const isDead = rt => rt.active === false || _rtValidityStatus(rt).state === 'expired';
+  const alertL = filtered.filter(rt => rt.active !== false && _rtValidityStatus(rt).state === 'expired' && (U[rt.id]||[]).length);
+  const deadL  = filtered.filter(rt => isDead(rt) && alertL.indexOf(rt) < 0);
+  const live   = filtered.filter(rt => !isDead(rt));
+  if(alertL.length){ const op = isOpen('x:alert', true); html += hd(laT('หมดอายุ · ยังมีเอเย่นต์ใช้'), alertL.length, 'rt-alert', 'x:alert', op); if(op) alertL.forEach(rt => { html += renderRow(rt); }); }
+  {
+    // owner 12:08 "แยกตามเซลล์ ถูกแล้ว แต่ในแต่ละเซลล์ค่อยไปแยกรายละเอียดอีกที" → ชั้น 1 = เจ้าของ (เซลล์) เสมอ · Shared ไว้ท้ายสุด
     const byOwner = {};
-    filtered.forEach(rt => { const o=_rtOwnerId(rt); (byOwner[o]=byOwner[o]||[]).push(rt); });   // filtered ถูก sort active-first + name มาแล้ว → ลำดับในกลุ่มคงเดิม
+    live.forEach(rt => { const o=_rtOwnerId(rt); (byOwner[o]=byOwner[o]||[]).push(rt); });
     const ownerIds = Object.keys(byOwner).filter(o=>o).sort((a,b)=>_rtOwnerLabel({owner:a}).localeCompare(_rtOwnerLabel({owner:b}),'en',{sensitivity:'base'}));
-    const ordered = [...ownerIds]; if(byOwner['']) ordered.push('');   // Shared/กลาง ท้ายสุด
-    ordered.forEach(o => { const list=byOwner[o]; const s=o&&(typeof sbGetSales==='function')?sbGetSales(o):null; html += hd(o?(laT('เซลล์: ')+(s?(s.name||o):o)):laT('Shared · กลาง'), list.length, s?(s.color||'#7a8fa3'):(o?'#7a8fa3':'#B0AEA6'), !!o); list.forEach(rt => { html += renderRow(rt); }); });
+    const ordered = [...ownerIds]; if(byOwner['']) ordered.push('');
+    ordered.forEach(o => { const list=byOwner[o]; const s=o&&(typeof sbGetSales==='function')?sbGetSales(o):null;
+      const key = 'o:'+o, open = isOpen(key, openAll || selOwner === o || ordered.length === 1);
+      html += hd(o?(laT('เซลล์: ')+E(s?(s.name||o):o)):laT('Shared · กลาง'), list.length, !!o, key, open);
+      if(open) html += kindLayers(list, o); });
   }
+  if(deadL.length){ const op = isOpen('x:dead', !!q); html += hd(laT('หมดอายุ / ปิดใช้ · ไม่มีเอเย่นต์ใช้'), deadL.length, 'rt-dead', 'x:dead', op); if(op) deadL.forEach(rt => { html += renderRow(rt); }); }
 
-  host.innerHTML = html || '<div class="sb-empty" style="padding:30px 16px;color:var(--fd-ink-soft);font-size:12px">ยังไม่มี Rate Type — กดปุ่ม "+ New Rate Type" เพื่อสร้าง</div>';
+  host.innerHTML = html || (scopedAll.length
+    ? '<div class="sb-empty" style="padding:30px 16px;color:var(--fd-ink-soft);font-size:12px">'+laT('ไม่พบเรทที่ตรงกับคำค้นหรือประเภทที่เลือก')+'</div>'
+    : '<div class="sb-empty" style="padding:30px 16px;color:var(--fd-ink-soft);font-size:12px">ยังไม่มี Rate Type — กดปุ่ม "+ New Rate Type" เพื่อสร้าง</div>');
 
   // Update count chip in sidebar header
   const cnt = document.getElementById('rt-list-count');
   if(cnt) cnt.textContent = `${filtered.length} / ${(SB_RATE_TYPES||[]).length}`;
+}
+
+/* ══ §rtEasy (2026-12-19) · owner: "ลองไปดูการสร้างเรทของแต่ล่ะเซลล์ที่ทำ ทีนี้จะช่วยให้เซลล์ ดูง่ายขึ้นได้ยังไง" → "ทำตามเสนอ และจริงๆ Sale นั้นๆ จะเห็นเฉพาะเรทของตัวเอง"
+   ข้อมูลจริง 116 ชุด: ชื่อไม่มีแบบแผน · เรทแบบเดียวกันสร้างซ้ำ · เรทรายเอเย่นต์ = เรทหลัก ±100 · ตัวเลขพิมพ์ผิด · เรทหมดอายุยังผูกเอเย่นต์
+   ทั้งหมดเป็นหน้าจออย่างเดียว ไม่แตะการบันทึก/คิดเงิน:
+   1 ประเภทเรท (เดาจากชื่อ + จำนวนเอเย่นต์ · ยังไม่มีช่องเก็บที่ server) + ปุ่มกรอง + ค้นด้วยชื่อเอเย่นต์
+   2 เทียบกับเรทหลัก: ช่องที่ต่างมีป้าย ±  · 3 สร้างจากเรทนี้ ± บาท/% (ใช้ทาง rtClone เดิม แล้วให้ตรวจในหน้าต่างแก้ไขก่อนบันทึก)
+   4 เตือนตัวเลขที่ควรตรวจ · 5 กลุ่ม "หมดอายุ · ยังมีเอเย่นต์ใช้" บนสุด */
+var RT_KINDS = { main:{t:'Main'}, hotel:{t:'Hotel'}, counter:{t:'Counter'}, market:{t:'Market'}, ota:{t:'OTA'}, agent:{t:'Per agent'}, promo:{t:'Promotion'}, other:{t:'Other'} };
+var RT_KIND_ORDER = ['main','hotel','counter','market','ota','agent','promo','other'];
+var _rtKindFilter = 'all';
+var _rtFold = {};           // 'o:<owner>' / 'k:<owner>:<kind>' / 'x:alert' / 'x:dead' → true = พับ · false = กาง (ที่ผู้ใช้กดเอง)
+function rtFold(key, wasOpen){ _rtFold[key] = !!wasOpen; rtRenderList(); }
+var _rtCmpPick = {};        // rt.id → base rt id | 'none' (ที่ผู้ใช้เลือกเอง) · ไม่มี = เลือกให้อัตโนมัติ
+var _rtCellX = null;        // ตัวเสริมช่องราคา · ตั้งเฉพาะตอนวาดหน้า Rate Types (rtBuildDetailBody ใช้ร่วมกับ Agent Pricing Matrix)
+function rtUseMap(){
+  var U = {};
+  (SB_AGENTS||[]).forEach(function(a){ if(a && a.rateTypeId) (U[a.rateTypeId] = U[a.rateTypeId] || []).push(a); });
+  return U;
+}
+function rtKindOf(rt, U){
+  var n = ((rt.name||'')+' '+(rt.code||'')).toLowerCase();
+  if(/promo|โปร|low\s*season|\blow\b/.test(n)) return 'promo';
+  if(/\bota\b|klook|trip\.com|website|rack rate/.test(n)) return 'ota';
+  var ags = (U && U[rt.id]) || [];
+  if(ags.length === 1){   // ผูกเจ้าเดียว และชื่อเรทมีชื่อเจ้านั้น = เรทรายเอเย่นต์
+    var w = String(ags[0].name||'').toLowerCase().split(/[^a-z0-9ก-๙]+/).filter(function(x){ return x.length >= 4; })[0];
+    if(w && n.indexOf(w) >= 0) return 'agent';
+  }
+  if(/hotel|\bht\b|resort|โรงแรม/.test(n)) return 'hotel';
+  if(/counter|\bct(pk|kl)?\b|cash on/.test(n)) return 'counter';
+  if(/korea|chinese|china|russia|india|market|myanmar|japan/.test(n)) return 'market';
+  if(/main|standard|\bt\.?\s?[12]\b|tier/.test(n)) return 'main';
+  return ags.length === 1 ? 'agent' : 'other';
+}
+function rtKindSet(k){ _rtKindFilter = k || 'all'; rtRenderList(); }
+function rtKindChips(list, U){
+  var side = document.querySelector('#view-rate-types .sb-side'); if(!side) return;
+  var host = document.getElementById('rt-kinds');
+  if(!host){ host = document.createElement('div'); host.id = 'rt-kinds'; var body = document.getElementById('rt-list'); if(!body || !body.parentNode) return; body.parentNode.insertBefore(host, body); }
+  var c = {}; list.forEach(function(rt){ var k = rtKindOf(rt, U); c[k] = (c[k]||0) + 1; });
+  if(_rtKindFilter !== 'all' && !c[_rtKindFilter]) _rtKindFilter = 'all';
+  var chip = function(k, t, n){ return '<button type="button" class="rt-kc'+(_rtKindFilter===k?' on':'')+'" onclick="rtKindSet(\''+k+'\')">'+t+' <b>'+n+'</b></button>'; };
+  host.innerHTML = chip('all', laT('ทั้งหมด'), list.length) + RT_KIND_ORDER.filter(function(k){ return c[k]; }).map(function(k){ return chip(k, RT_KINDS[k].t, c[k]); }).join('');
+}
+/* 4 · ตัวเลขที่ควรตรวจ · ไม่ได้ห้ามบันทึก แค่ชี้ให้เซลล์ดู */
+function rtPriceWarnings(rt){
+  var out = [], SR = (rt && rt.seatRates) || {};
+  var PX = [['adult-thai','child-thai','TH'],['adult-fr','child-fr','FR']];
+  Object.keys(SR).forEach(function(rId){
+    var rr = SR[rId] || {};
+    Object.keys(rr).forEach(function(z){
+      var c = rr[z]; if(!c || typeof c !== 'object') return;
+      ['adult-thai','child-thai','adult-fr','child-fr'].forEach(function(p){
+        var v = Number(c[p])||0;
+        if(v > 0 && v % 10 !== 0) out.push({rId:rId, z:z, p:p, v:v, m:laT('ราคาไม่ลงตัว อาจพิมพ์ผิด')});
+      });
+      PX.forEach(function(x){
+        var a = Number(c[x[0]])||0, k = Number(c[x[1]])||0;
+        if(a > 0 && k > a) out.push({rId:rId, z:z, p:x[1], v:k, m:laT('ราคาเด็กสูงกว่าผู้ใหญ่')});
+      });
+    });
+    var pk = rr.PK, nt = rr.NoTransfer;
+    if(pk && nt && typeof pk === 'object' && typeof nt === 'object') ['adult-thai','child-thai','adult-fr','child-fr'].forEach(function(p){
+      var a = Number(pk[p])||0, b = Number(nt[p])||0;
+      if(a > 0 && b > a) out.push({rId:rId, z:'NoTransfer', p:p, v:b, m:laT('ไม่รับส่งแพงกว่ารับส่ง PK')});
+    });
+  });
+  try{
+    var lt = (typeof _rtNormalizeLongtail === 'function') ? _rtNormalizeLongtail((rt.addOns||{}).longtail) : null;
+    if(lt && lt.byRoute) Object.keys(lt.byRoute).forEach(function(rId){ var cap = Number(((lt.byRoute[rId]||{}).charter||{}).capacity)||0;
+      if(cap > 30) out.push({rId:rId, z:'Longtail', p:'capacity', v:cap, m:laT('ความจุเรือหางยาวผิดปกติ')}); });
+  }catch(_){}
+  return out;
+}
+/* 2 · เรทหลักที่ใช้เทียบ · เลือกเองได้ ไม่เลือก = เรท Main ของเจ้าของเดียวกันที่มีเอเย่นต์มากสุด */
+function rtCmpCands(rt){
+  return (SB_RATE_TYPES||[]).filter(_rtInScope).filter(function(x){ return x.id !== rt.id && x.active !== false && _rtValidityStatus(x).state !== 'expired'; });
+}
+function rtCmpBase(rt){
+  var pick = _rtCmpPick[rt.id];
+  if(pick === 'none') return null;
+  if(pick){ var p = getRateType(pick); if(p) return p; }
+  var U = rtUseMap(), me = _rtOwnerId(rt), best = null, bs = -1;
+  rtCmpCands(rt).forEach(function(x){
+    if(_rtOwnerId(x) !== me) return;
+    if(rtKindOf(x, U) !== 'main') return;
+    var sc = (U[x.id]||[]).length;
+    if(sc > bs){ bs = sc; best = x; }
+  });
+  return best;
+}
+function rtCmpSet(rtId, v){ if(v) _rtCmpPick[rtId] = v; else delete _rtCmpPick[rtId]; rtRenderDetail(rtId); }
+function rtCmpStats(rt, base){
+  var st = {same:0, diff:0, add:0, d:{}}, A = rt.seatRates||{}, B = (base && base.seatRates)||{};
+  Object.keys(A).forEach(function(rId){ var rr = A[rId]||{}; Object.keys(rr).forEach(function(z){ var c = rr[z]; if(!c || typeof c !== 'object') return;
+    ['adult-thai','child-thai','adult-fr','child-fr'].forEach(function(p){ var v = Number(c[p])||0; if(!v) return;
+      var b = Number((((B[rId]||{})[z])||{})[p])||0;
+      if(!b){ st.add++; return; }
+      if(b === v){ st.same++; return; }
+      st.diff++; var k = v - b; st.d[k] = (st.d[k]||0) + 1; }); }); });
+  var top = null; Object.keys(st.d).forEach(function(k){ if(top === null || st.d[k] > st.d[top]) top = k; });
+  st.top = top === null ? null : Number(top); st.topN = top === null ? 0 : st.d[top];
+  return st;
+}
+function rtEasyBar(rt){
+  var E = function(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
+  var base = rtCmpBase(rt), pick = _rtCmpPick[rt.id] || '';
+  var ROUTES_ARR = (typeof ROUTES !== 'undefined' && ROUTES) || [];
+  var rn = function(id){ return (ROUTES_ARR.find(function(r){ return r.id === id; })||{}).name || id; };
+  var sg = function(n){ return (n > 0 ? '+' : '−') + Math.abs(n).toLocaleString(); };
+  var opts = '<option value=""'+(pick===''?' selected':'')+'>'+laT('เลือกให้อัตโนมัติ')+(pick===''&&base?' · '+E(base.name):'')+'</option>'
+    + '<option value="none"'+(pick==='none'?' selected':'')+'>'+laT('ไม่เทียบ')+'</option>'
+    + rtCmpCands(rt).sort(function(a,b){ return (a.name||'').localeCompare(b.name||''); }).map(function(x){ return '<option value="'+E(x.id)+'"'+(pick===x.id?' selected':'')+'>'+E(x.name)+'</option>'; }).join('');
+  var sum = '';
+  if(base){
+    var st = rtCmpStats(rt, base), tot = st.same + st.diff + st.add;
+    sum = st.diff + st.add === 0 ? '<b class="rt-eq">'+laT('ราคาเท่ากันทุกช่อง')+'</b>'
+      : '<span>'+laT('ต่าง')+' <b>'+(st.diff + st.add)+'</b> '+laT('จาก')+' '+tot+' '+laT('ช่อง')+'</span>'
+        + (st.top !== null ? '<span class="rt-dl '+(st.top<0?'dn':'up')+'">'+laT('ส่วนใหญ่')+' '+sg(st.top)+(st.topN < st.diff ? ' · '+st.topN+' '+laT('ช่อง') : '')+'</span>' : '')
+        + (st.add ? '<span class="rt-dl nw">'+laT('มีเฉพาะเรทนี้')+' '+st.add+' '+laT('ช่อง')+'</span>' : '');
+  } else if(pick !== 'none') sum = '<span style="color:#8A91A3">'+laT('ยังไม่พบเรท Main ของเซลล์คนนี้ เลือกเรทที่จะเทียบได้')+'</span>';
+  var W = rtPriceWarnings(rt), ZN = {NoTransfer:'No transfer'}, PN = {'adult-thai':'TH adult','child-thai':'TH child','adult-fr':'FR adult','child-fr':'FR child',capacity:'capacity'};
+  var warn = W.length ? '<details class="rt-wbox"'+(W.length<=4?' open':'')+'><summary>&#9888; '+laT('ตัวเลขที่ควรตรวจ')+' <b>'+W.length+'</b> '+laT('จุด')+'</summary><div>'
+      + W.slice(0, 20).map(function(w){ return '<div><b>'+Number(w.v).toLocaleString()+'</b> · '+E(rn(w.rId))+' · '+E(ZN[w.z]||w.z)+' · '+(PN[w.p]||w.p)+' <i>'+E(w.m)+'</i></div>'; }).join('')
+      + (W.length > 20 ? '<div>… +'+(W.length-20)+'</div>' : '') + '</div></details>' : '';
+  return '<div class="rt-easy"><div class="rt-cmp"><span class="rt-cmp-l">'+laT('เทียบกับ')+'</span><select onchange="rtCmpSet(\''+rt.id+'\',this.value)">'+opts+'</select>'+sum
+    + '<button type="button" class="rts-dbtn rt-adj-b" onclick="rtAdjOpen(\''+rt.id+'\')" title="'+laT('สร้างเรทใหม่จากเรทนี้ โดยบวกหรือลบราคาทั้งตาราง')+'">'+laT('สร้างจากเรทนี้')+' ±</button></div>'+warn+'</div>';
+}
+/* ตัวเสริมช่องราคา: ป้าย ± เทียบเรทหลัก + กรอบเตือน */
+function rtCellXFor(rt){
+  var base = rtCmpBase(rt), B = (base && base.seatRates) || {}, W = {};
+  /* ถ้าเกือบทุกช่องต่างเท่ากัน (เช่น −100 ทั้งตาราง) ไม่ต้องติดป้ายทุกช่อง · ติดเฉพาะช่องที่ต่างจากส่วนใหญ่ */
+  var st = base ? rtCmpStats(rt, base) : null, dom = (st && st.top !== null && st.topN >= 6 && st.topN >= (st.diff + st.same) * 0.6) ? st.top : null;
+  rtPriceWarnings(rt).forEach(function(w){ W[w.rId+'|'+w.z+'|'+w.p] = w.m; });
+  return function(rId, z, p, v){
+    var out = '', n = Number(v)||0, w = W[rId+'|'+z+'|'+p];
+    if(base && n){ var b = Number((((B[rId]||{})[z])||{})[p])||0;
+      if(!b) out += '<i class="rt-dx nw">new</i>';
+      else if(b !== n && (n - b) !== dom){ var d = n - b; out += '<i class="rt-dx '+(d<0?'dn':'up')+'" title="'+laT('เรทที่เทียบ')+' '+b.toLocaleString()+'">'+(d>0?'+':'−')+Math.abs(d).toLocaleString()+'</i>'; } }
+    if(w) out += '<i class="rt-dx wr" title="'+String(w).replace(/"/g,'&quot;')+'">&#9888;</i>';
+    return out;
+  };
+}
+/* 3 · สร้างจากเรทนี้ ± · เปิดแผ่นถาม แล้วส่งต่อให้ rtClone เดิม (ร่างใหม่ · ต้องกดบันทึกเองในหน้าต่างแก้ไข) */
+function rtAdjClose(){ var el = document.getElementById('rt-adj'); if(el) el.remove(); }
+function rtAdjOpen(rtId){
+  var rt = getRateType(rtId); if(!rt) return;
+  rtAdjClose();
+  var E = function(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
+  var el = document.createElement('div'); el.id = 'rt-adj';
+  el.innerHTML = '<div class="rt-adj-card" role="dialog" aria-modal="true">'
+    + '<div class="rt-adj-h"><b>'+laT('สร้างเรทใหม่จากเรทนี้')+'</b><span>'+E(rt.name)+'</span></div>'
+    + '<div class="rt-adj-r"><label>'+laT('ปรับราคา')+'</label><select id="rt-adj-sign"><option value="-1">'+laT('ลด')+' −</option><option value="1">'+laT('เพิ่ม')+' +</option></select>'
+    +   '<input id="rt-adj-amt" type="number" min="0" step="1" value="100" inputmode="numeric"><select id="rt-adj-unit"><option value="b">'+laT('บาท')+'</option><option value="p">%</option></select></div>'
+    + '<div class="rt-adj-r"><label>'+laT('ใช้กับ')+'</label><select id="rt-adj-nat"><option value="all">'+laT('ไทยและต่างชาติ')+'</option><option value="fr">'+laT('ต่างชาติอย่างเดียว')+'</option><option value="th">'+laT('ไทยอย่างเดียว')+'</option></select></div>'
+    + '<div class="rt-adj-r"><label>'+laT('ปัดเศษ')+'</label><select id="rt-adj-rnd"><option value="0">'+laT('ไม่ปัด')+'</option><option value="50" selected>'+laT('ลง 50')+'</option><option value="100">'+laT('ลง 100')+'</option></select></div>'
+    + '<div class="rt-adj-n">'+laT('ปรับเฉพาะราคา seat (net) ทุกโปรแกรมทุกโซน · ราคา charter และ add-on คงเดิม · ระบบจะเปิดหน้าต่างแก้ไขให้ตรวจก่อนบันทึก')+'</div>'
+    + '<div class="rt-adj-f"><button type="button" class="rts-dbtn" onclick="rtAdjClose()">'+laT('ยกเลิก')+'</button><button type="button" class="rts-dbtn navy" onclick="rtAdjGo(\''+rt.id+'\')">'+laT('สร้างร่างเรทใหม่')+'</button></div></div>';
+  el.addEventListener('click', function(ev){ if(ev.target === el) rtAdjClose(); });
+  document.getElementById('view-rate-types').appendChild(el);
+  var a = document.getElementById('rt-adj-amt'); if(a){ a.focus(); a.select(); }
+}
+function rtAdjApply(seatRates, o){
+  var keys = o.nat === 'fr' ? ['adult-fr','child-fr'] : o.nat === 'th' ? ['adult-thai','child-thai'] : ['adult-thai','child-thai','adult-fr','child-fr'];
+  Object.keys(seatRates||{}).forEach(function(rId){ var rr = seatRates[rId]||{}; Object.keys(rr).forEach(function(z){ var c = rr[z]; if(!c || typeof c !== 'object') return;
+    keys.forEach(function(p){ var v = Number(c[p])||0; if(v <= 0) return;
+      var n = o.unit === 'p' ? v * (1 + o.sign * o.amt / 100) : v + o.sign * o.amt;
+      if(o.rnd > 0) n = Math.round(n / o.rnd) * o.rnd; else n = Math.round(n);
+      c[p] = Math.max(0, n); }); }); });
+  return seatRates;
+}
+function rtAdjGo(rtId){
+  var g = function(id){ var e = document.getElementById(id); return e ? e.value : ''; };
+  var o = { sign: Number(g('rt-adj-sign')) < 0 ? -1 : 1, amt: Math.abs(Number(g('rt-adj-amt'))||0), unit: g('rt-adj-unit') === 'p' ? 'p' : 'b', nat: g('rt-adj-nat') || 'all', rnd: Number(g('rt-adj-rnd'))||0 };
+  var rt = getRateType(rtId); if(!rt) return;
+  rtAdjClose();
+  rtClone(rtId);                                   // ร่างใหม่ + เปิดหน้าต่างแก้ไข (ทางเดิม)
+  if(!_rtDraft) return;
+  rtAdjApply(_rtDraft.seatRates, o);
+  var tag = (o.sign < 0 ? '−' : '+') + o.amt.toLocaleString() + (o.unit === 'p' ? '%' : '');
+  _rtDraft.name = (rt.name || 'Rate Type') + ' (' + tag + ')';
+  rtModalRender();
 }
 
 // ════════════ Add-on Type Registry (single source of truth) ════════════
@@ -45933,7 +46205,7 @@ function rtBuildDetailBody(rt){
           : ''}
         <td style="padding:6px 12px;font-size:10px;color:${(isNotOffered||isMissing)?'#C44A36':'#5F5E5A'};text-transform:uppercase;letter-spacing:.06em;font-weight:600">${z==='NoTransfer'?'No transfer':z}</td>
         ${isOffered
-          ? PAX.map((p,pi) => `<td style="padding:6px 12px;text-align:right;font-size:11.5px;font-variant-numeric:tabular-nums;color:#0F1419;${pi===NC.lastTh?'padding-right:24px;':''}${pi===NC.firstFr&&NC.th.length?'border-left:1px solid #F2F0EA;':''}">${fmt(cell[p])}</td>`).join('')
+          ? PAX.map((p,pi) => `<td style="padding:6px 12px;text-align:right;font-size:11.5px;font-variant-numeric:tabular-nums;color:#0F1419;${pi===NC.lastTh?'padding-right:24px;':''}${pi===NC.firstFr&&NC.th.length?'border-left:1px solid #F2F0EA;':''}">${fmt(cell[p])}${_rtCellX?_rtCellX(rId,z,p,cell[p]):''}</td>`).join('')
           : `<td colspan="${PAX.length}" style="padding:6px 12px;text-align:center;font-size:10px;color:#C44A36;font-weight:700;letter-spacing:.06em;text-transform:uppercase"><span style="background:#FBE4E0;color:#C44A36;padding:2px 9px;border-radius:3px;font-size:9px;letter-spacing:.05em">${isNotOffered?'No Offer':'Not Set'}</span></td>`}
         ${zi===0
           ? `<td rowspan="${_ZR.length}" style="padding:10px 12px;vertical-align:top;text-align:right;font-size:10.5px;font-variant-numeric:tabular-nums;color:#5F5E5A;border-left:1px solid #F2F0EA">${vFrom}</td>
@@ -46139,6 +46411,9 @@ function rtRenderDetail(rtId){
             return `<span class="rts-own" style="padding:3px 10px">เจ้าของ <select onchange="rtSetOwner('${rt.id}',this.value)">${opts}</select></span>`; }
           return `<span class="rts-own" style="padding:4px 11px">เจ้าของ: ${olbl}</span>`;
         })()}
+        ${(function(){ const U=rtUseMap(), ags=U[rt.id]||[], E=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+          const ag = !ags.length ? `<span class="rt-ic no">${laT('ยังไม่มีเอเย่นต์ใช้')}</span>` : `<span class="rt-ic ag">${ags.length<=3 ? ags.map(a=>E(a.name||a.code||'')).join(', ') : ags.length+' agents'}</span>`;
+          return `<span class="rt-ic">${laT('ประเภท')} · ${RT_KINDS[rtKindOf(rt,U)].t}</span>${ag}`; })()}
         <span style="background:#fafaf8;padding:4px 11px;border-radius:999px;font-size:10.5px;color:var(--fd-ink);font-weight:500">Seat rates · ${nRoutes} routes</span>
         ${nCharter>0?`<span style="background:${tint};color:${rt.color};padding:4px 11px;border-radius:999px;font-size:10.5px;font-weight:600">Charter · ${nCharter} routes</span>`:''}
         ${nAddOns>0?`<span style="background:#fafaf8;padding:4px 11px;border-radius:999px;font-size:10.5px;color:var(--fd-ink);font-weight:500">Add-ons · ${nAddOns}</span>`:''}
@@ -46150,7 +46425,8 @@ function rtRenderDetail(rtId){
       </details>
     </div>
 
-    ${rtBuildDetailBody(rt)}
+    ${rtEasyBar(rt)}
+    ${(function(){ _rtCellX = rtCellXFor(rt); try{ return rtBuildDetailBody(rt); } finally { _rtCellX = null; } })()}
 
     <div style="padding:0 22px 14px"></div>
   `;
