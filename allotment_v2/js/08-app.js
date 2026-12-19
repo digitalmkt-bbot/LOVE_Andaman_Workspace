@@ -41977,6 +41977,9 @@ function acctInvoiceDocHtml(inv){
   const lab='font-size:11px;color:#1a1a1a;font-weight:700;white-space:nowrap;vertical-align:top';
   const val='font-size:11px;color:#333';
   const boxShade='#EEF0FB';
+  /* §invLayout (2026-12-19) · phone / e-mail / web in their own column beside Seller and Customer, as on the old system's Pro Forma */
+  const CCOL=(t,m,w)=>`<div style="width:165px;flex:none;font-size:11px;color:#333;line-height:1.9">
+      <div>${ic(IPH)}${t||'-'}</div><div>${ic(IML)}${m||'-'}</div><div>${ic(IWB)}${w||'-'}</div></div>`;
   const DIS=inv.discounts||{};
   const rowsH=items.map((it,i)=>{ const qty=(it.pax&&+it.pax)||1; const gross=it.amount||0; const price=qty?gross/qty:gross;
     /* §invEdit · Pre-VAT ต้องหักส่วนลดของบรรทัดนั้นด้วย · ไม่งั้นเอกสารบวกเลขไม่ตรงกับ Total */
@@ -41997,16 +42000,16 @@ function acctInvoiceDocHtml(inv){
     </div>
 
     <div style="display:flex;gap:24px;align-items:flex-start;margin-bottom:12px">
-      <div style="flex:1">
-        <table style="font-size:11px;border-collapse:collapse;width:100%"><tbody>
+      <div style="flex:1;display:flex;gap:14px;align-items:flex-start;border-bottom:1px solid #d7d9de;padding-bottom:12px">
+        <table style="font-size:11px;border-collapse:collapse;flex:1"><tbody>
           <tr><td style="${lab};padding:1px 12px 1px 0">Seller :</td><td style="${val};font-weight:600">${EIN(`acctInvCfgSet('seller','name',this.value);acctOpenDoc('${inv.id}','invoice')`, SELL.name)}</td></tr>
           <tr><td style="${lab};padding:1px 12px 1px 0">Address :</td><td style="${val}">${EIN(`acctInvCfgSet('seller','addr',this.value);acctOpenDoc('${inv.id}','invoice')`, SELL.addr)}</td></tr>
           <tr><td style="${lab};padding:1px 12px 1px 0">Tax No. :</td><td style="${val}">${EIN(`acctInvCfgSet('seller','tax',this.value);acctOpenDoc('${inv.id}','invoice')`, SELL.tax)}</td></tr>
         </tbody></table>
-        <div style="display:flex;gap:20px;font-size:11px;color:#333;margin-top:8px;flex-wrap:wrap">
-          <span>${ic(IPH)}${EIN(`acctInvCfgSet('seller','tel',this.value);acctOpenDoc('${inv.id}','invoice')`, SELL.tel, '', '120px')}</span>
-          <span>${ic(IML)}${EIN(`acctInvCfgSet('seller','email',this.value);acctOpenDoc('${inv.id}','invoice')`, SELL.email, '', '170px')}</span>
-        </div>
+        ${CCOL(
+          EIN(`acctInvCfgSet('seller','tel',this.value);acctOpenDoc('${inv.id}','invoice')`, SELL.tel, '', '120px'),
+          EIN(`acctInvCfgSet('seller','email',this.value);acctOpenDoc('${inv.id}','invoice')`, SELL.email, '', '150px'),
+          EIN(`acctInvCfgSet('seller','web',this.value);acctOpenDoc('${inv.id}','invoice')`, SELL.web||'', 'เว็บไซต์', '150px'))}
       </div>
       <div style="width:236px;flex:none;background:${boxShade};border-radius:6px;padding:12px 14px">
         <table style="font-size:11px;border-collapse:collapse;width:100%"><tbody>
@@ -42020,12 +42023,15 @@ function acctInvoiceDocHtml(inv){
     </div>
 
     <div style="display:flex;gap:24px;align-items:flex-start;margin:0 0 14px">
+      <div style="flex:1;display:flex;gap:14px;align-items:flex-start">
       <table style="flex:1;font-size:11px;border-collapse:collapse"><tbody>
         <tr><td style="${lab};padding:1px 12px 1px 0">Customer :</td><td style="${val};font-weight:600">${ci.legalName||(a?a.name:inv.agentId)}</td></tr>
         <tr><td style="${lab};padding:1px 12px 1px 0">Address :</td><td style="${val}">${ci.address||'-'}</td></tr>
         <tr><td style="${lab};padding:1px 12px 1px 0">Tax No. :</td><td style="${val}">${ci.taxId?(ci.taxId+' (Head Office)'):'-'}</td></tr>
         <tr><td style="${lab};padding:1px 12px 1px 0">Dear :</td><td style="${val}">${ED?EIN(`acctInvSet('${inv.id}','dear',this.value)`, inv.dear||'', 'ชื่อผู้รับ', '200px'):(inv.dear||'-')}</td></tr>
       </tbody></table>
+      ${CCOL((a&&a.phone)||ci.tel||'', (a&&a.email)||'', ci.website||'')}
+      </div>
       <div style="width:236px;flex:none;font-size:11px;color:#333">
         <div style="font-weight:700;margin-bottom:5px">Contact Person :</div>
         <div style="margin-bottom:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2" style="vertical-align:-1px;margin-right:6px"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>${EIN(`acctInvCfgSet('contact','name',this.value);acctOpenDoc('${inv.id}','invoice')`, CONTACT.name, '', '160px')}</div>
@@ -42068,7 +42074,7 @@ function acctInvoiceDocHtml(inv){
       </div>
     </div>
 
-    <div style="border-top:1px solid #d7d9de;margin-top:11px;padding-top:11px"><div style="font-weight:700;font-size:12px">${ic(ICHAT,'#1a1a1a',14)}Remark</div><div style="min-height:16px;font-size:11px;color:#666">${ED?EIN(`acctInvSet('${inv.id}','remark',this.value)`, inv.remark||'', 'หมายเหตุบนใบ', '100%'):(inv.remark||'')}</div></div>
+    <div style="border-top:1px solid #d7d9de;margin-top:11px;padding-top:11px"><div style="display:flex;gap:16px;align-items:baseline"><div style="font-weight:700;font-size:12px;white-space:nowrap">${ic(ICHAT,'#1a1a1a',14)}Remark</div><div style="flex:1;min-height:16px;font-size:11px;color:#333">${ED?EIN(`acctInvSet('${inv.id}','remark',this.value)`, inv.remark||'', 'หมายเหตุบนใบ', '100%'):(inv.remark||(isPF?'กรุณาชำระก่อนเดินทาง':''))}</div></div></div>
 
     <div style="border-top:1px solid #d7d9de;margin-top:11px;padding-top:11px;display:flex;gap:16px;align-items:flex-start">
       <div style="font-weight:700;font-size:12px;white-space:nowrap">${ic(ISHIELD,'#1a1a1a',14)}Certified</div>

@@ -806,11 +806,29 @@
   /* §pfmViewOpen (2026-12-04) · Daily PFM "View" did nothing on an invoice issued after this window read /v1/invoices (another desk,
      or a tab left open): the row knows the invoice from the booking (ops/83 stand-in) but acctOpenDoc looks only in SB_INVOICES and
      returned silently. Not in the list = read that one invoice from the server, add it, then open it. */
+  /* §invAgentFull (2026-12-19) · the agents list (GET /v1/agents) carries no company block, so a Pro Forma opened before anyone
+     opened that agent printed Customer Address / Tax No. as "-" (INV-2612-0517, ORIENTAL TOURS). Read the agent's full record once
+     per page load, then draw the document again. */
+  var agentFull = {};
+  function withFullAgent(invId){
+    var inv = listInvoices().find(function(i){ return i && i.id === invId; });
+    var aid = inv && inv.agentId;
+    if(!aid || agentFull[aid] || typeof window.laOpsAgentFetch !== 'function') return null;
+    agentFull[aid] = 1;
+    return window.laOpsAgentFetch(aid).then(function(){ return true; }, function(){ agentFull[aid] = 0; return false; });
+  }
   wrap('acctOpenDoc', function(orig, invId, mode){
-    if(!invId || listInvoices().some(function(i){ return i && i.id === invId; })) return orig.call(this, invId, mode);
+    function openFull(){
+      var r = orig.call(null, invId, mode);
+      var p = withFullAgent(invId);
+      if(p) p.then(function(ok){ if(ok && document.getElementById('acct-doc-modal') && window._acctDocId === invId) orig.call(null, invId, mode); });
+      return r;
+    }
+    if(invId && listInvoices().some(function(i){ return i && i.id === invId; })) return openFull();
+    if(!invId) return orig.call(this, invId, mode);
     return O.get('/v1/invoices/' + enc(invId)).then(function(row){
       upsertInvoice(row);
-      return orig.call(null, invId, mode);
+      return openFull();
     }).catch(function(e){ O.fail('Could not open invoice', e); return null; });
   });
 
