@@ -44866,11 +44866,19 @@ function rtSnowCss(){
     ${W}.rts-dbtn.navy{background:#000F4C;border-color:#000F4C;color:#fff}
     ${W}.rts-dbtn.sales i{font-style:normal;background:var(--rt-sales);color:#000F4C;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums;margin-left:2px}
     ${W}.rts-dbtn.on{background:#D8F4E8;border-color:transparent;color:#0C6B47}
-    ${W}#rt-kinds{display:flex;flex-wrap:wrap;gap:5px;padding:0 10px 8px;flex-shrink:0}
-    ${W}.rt-kc{height:24px;padding:0 10px;border-radius:12px;border:1px solid #DFE3E9;background:#fff;color:#4A4F63;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
-    ${W}.rt-kc b{font-weight:700;color:#8A91A3;margin-left:2px;font-variant-numeric:tabular-nums}
-    ${W}.rt-kc:hover{border-color:#000F4C}
-    ${W}.rt-kc.on{background:#000F4C;border-color:#000F4C;color:#fff}${W}.rt-kc.on b{color:#00BCDF}
+    ${W}#rt-kinds{display:flex;align-items:center;gap:7px;margin:0 10px 8px;flex-shrink:0}
+    ${W}#rt-kinds label{font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#5B6478;white-space:nowrap}
+    ${W}#rt-kinds select{flex:1;min-width:0;height:28px;border:1px solid #DFE3E9;border-radius:8px;background:#fff;color:#000F4C;font-size:12px;font-weight:600;padding:0 8px;cursor:pointer}
+    ${W}#rt-kinds.on select{background:#000F4C;border-color:#000F4C;color:#fff}
+    ${W}#rt-kinds button{flex:none;width:28px;height:28px;border:1px solid #DFE3E9;border-radius:8px;background:#fff;color:#5B6478;font-size:11px;cursor:pointer}
+    ${W}#rt-expiry{display:none !important}
+    ${W}.rts-strip .rts-wx ~ .rts-pg{flex:0 0 auto}
+    ${W}.rts-wx{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:9px 16px;border-right:1px solid #EEF1F6;background:#FDF1EE;box-shadow:inset 0 3px 0 #C7401F;cursor:pointer;text-align:left}
+    ${W}.rts-wx b{font-size:12px;font-weight:800;color:#A8362B;white-space:nowrap}
+    ${W}.rts-wx span{font-size:11px;color:#4A5360;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    ${W}.rts-wx a{font-size:10.5px;font-weight:600;color:#000F4C;text-decoration:underline;cursor:pointer;align-self:flex-start}
+    ${W}.rts-wx:hover{background:#FBE6E1}
+    ${W}.rts-wx.on{background:#C7401F;box-shadow:none}${W}.rts-wx.on b,${W}.rts-wx.on span,${W}.rts-wx.on a{color:#fff}
     ${W}.sb-az-hd.rt-alert{background:#C7401F;color:#fff}
     ${W}.sb-az-hd.rt-dead{background:#EEF1F6;color:#5B6478}
     ${W}.rt-kind{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.03em;color:#000F4C;background:#EEF1F6;border-radius:5px;padding:0 5px;margin-right:5px}
@@ -44962,9 +44970,27 @@ function rtSnowTop(){
     +   nm(n.exp, 'Expiring ≤ 30 d', n.exp ? 'y' : '')
     +   nm(n.dead, 'Expired', n.dead ? 'r' : '')
     +   nm(nOwn, 'Sales owners', 's')
+    +   rtTopWarn()
     +   '<div class="rts-pg"><span class="rts-fl">View</span>'+tab('detail', 'Rates')+tab('agents', 'Agents')+'</div>'
     + '</div>';
   if(typeof rcSyncSticky==='function') rcSyncSticky(view);
+}
+
+/* §rtEasy2 · owner 12:30 "ย้ายตัวที่เป็นเตือน ไปอยู่กับการ์ดบน" → แถบชมพู "เรทกำลังจะหมดอายุ" + แถบแดงในรายการ รวมเป็นช่องเดียวในการ์ดตัวเลขบน
+   กดช่อง = กรองรายการซ้ายให้เหลือเฉพาะเรทที่ต้องจัดการ · ลิงก์ขวา = ไปหน้า Rate Expiry เดิม */
+function rtAlertIds(){
+  var ids = {};
+  try{ if(typeof rtExpScan === 'function') rtExpScan().forEach(function(r){ if(r && r.rt && _rtInScope(r.rt)) ids[r.rt.id] = r; }); }catch(_){}
+  return ids;
+}
+function rtTopWarn(){
+  var ids = rtAlertIds(), keys = Object.keys(ids); if(!keys.length) return '';
+  var nAg = 0, soon = null; keys.forEach(function(k){ var r = ids[k]; nAg += (r.agents||[]).length; if(soon === null || r.days < soon) soon = r.days; });
+  var t = ''; try{ t = _rtExpE(rtExpTone(soon).t); }catch(_){}
+  return '<div class="rts-wx'+(_rtKindFilter==='alert'?' on':'')+'" onclick="rtKindSet(_rtKindFilter===\'alert\'?\'all\':\'alert\')" title="'+laT('กดเพื่อดูเฉพาะเรทเหล่านี้ในรายการ')+'">'
+    + '<b>&#9888; '+laT('เรทกำลังจะหมดอายุ')+'</b>'
+    + '<span>'+keys.length+' '+laT('ชุด')+' · '+nAg+' '+laT('เอเย่นต์')+(t?' · '+laT('ชุดที่ใกล้ที่สุด')+t:'')+'</span>'
+    + '<a onclick="event.stopPropagation();rtAdminGo()">'+laT('เปิดภาพรวม Rate Expiry')+'</a></div>';
 }
 
 function renderRateTypes(){
@@ -45259,7 +45285,10 @@ function rtRenderList(){
     (U[rt.id]||[]).some(a => (a.name||'').toLowerCase().includes(q) || (a.code||'').toLowerCase().includes(q))   /* §rtEasy · ค้นด้วยชื่อเอเย่นต์ */
   );
   rtKindChips(filtered, U);
-  if(_rtKindFilter !== 'all') filtered = filtered.filter(rt => rtKindOf(rt, U) === _rtKindFilter);
+  const AL = rtAlertIds();
+  if(_rtKindFilter === 'alert') filtered = filtered.filter(rt => AL[rt.id]);
+  else if(_rtKindFilter !== 'all') filtered = filtered.filter(rt => rtKindOf(rt, U) === _rtKindFilter);
+  { const wx = document.querySelector('#rt-snow-top .rts-wx'); if(wx) wx.classList.toggle('on', _rtKindFilter === 'alert'); }
 
   // Sort: enabled before disabled, then by validity state so the rate types in force today sit at
   // the top of every group — Active · Expiring · Always · Upcoming · Expired — then by name.
@@ -45328,10 +45357,9 @@ function rtRenderList(){
     return h; };
   /* สองกลุ่มพิเศษ: บนสุด = หมดอายุแต่ยังมีเอเย่นต์ผูกอยู่ (ต้องย้ายเอเย่นต์) · ล่างสุด = หมดอายุ/ปิดใช้ที่ไม่มีใครใช้แล้ว (พับไว้ก่อน) */
   const isDead = rt => rt.active === false || _rtValidityStatus(rt).state === 'expired';
-  const alertL = filtered.filter(rt => rt.active !== false && _rtValidityStatus(rt).state === 'expired' && (U[rt.id]||[]).length);
-  const deadL  = filtered.filter(rt => isDead(rt) && alertL.indexOf(rt) < 0);
-  const live   = filtered.filter(rt => !isDead(rt));
-  if(alertL.length){ const op = isOpen('x:alert', true); html += hd(laT('หมดอายุ · ยังมีเอเย่นต์ใช้'), alertL.length, 'rt-alert', 'x:alert', op); if(op) alertL.forEach(rt => { html += renderRow(rt); }); }
+  /* เรทที่ต้องจัดการ (หมดอายุ/ใกล้หมด ยังมีเอเย่นต์ใช้) อยู่ใต้เซลล์เจ้าของตามปกติ มีจุดสีบอก · ดูรวมได้จากช่องเตือนในการ์ดบน */
+  const deadL  = filtered.filter(rt => isDead(rt) && !AL[rt.id]);
+  const live   = filtered.filter(rt => !isDead(rt) || AL[rt.id]);
   {
     // owner 12:08 "แยกตามเซลล์ ถูกแล้ว แต่ในแต่ละเซลล์ค่อยไปแยกรายละเอียดอีกที" → ชั้น 1 = เจ้าของ (เซลล์) เสมอ · Shared ไว้ท้ายสุด
     const byOwner = {};
@@ -45393,9 +45421,14 @@ function rtKindChips(list, U){
   var host = document.getElementById('rt-kinds');
   if(!host){ host = document.createElement('div'); host.id = 'rt-kinds'; var body = document.getElementById('rt-list'); if(!body || !body.parentNode) return; body.parentNode.insertBefore(host, body); }
   var c = {}; list.forEach(function(rt){ var k = rtKindOf(rt, U); c[k] = (c[k]||0) + 1; });
-  if(_rtKindFilter !== 'all' && !c[_rtKindFilter]) _rtKindFilter = 'all';
-  var chip = function(k, t, n){ return '<button type="button" class="rt-kc'+(_rtKindFilter===k?' on':'')+'" onclick="rtKindSet(\''+k+'\')">'+t+' <b>'+n+'</b></button>'; };
-  host.innerHTML = chip('all', laT('ทั้งหมด'), list.length) + RT_KIND_ORDER.filter(function(k){ return c[k]; }).map(function(k){ return chip(k, RT_KINDS[k].t, c[k]); }).join('');
+  if(_rtKindFilter !== 'all' && _rtKindFilter !== 'alert' && !c[_rtKindFilter]) _rtKindFilter = 'all';
+  /* owner 12:33 "มันกินพื้นที่ไป" → ตัวกรองประเภทเหลือบรรทัดเดียว เป็นช่องเลือก (เดิมเป็นชิป 3 แถว) */
+  var opt = function(k, t, n){ return '<option value="'+k+'"'+(_rtKindFilter===k?' selected':'')+'>'+t+' · '+n+'</option>'; };
+  host.className = _rtKindFilter !== 'all' ? 'on' : '';
+  host.innerHTML = '<label>'+laT('ประเภท')+'</label><select onchange="rtKindSet(this.value)">'
+    + opt('all', laT('ทั้งหมด'), list.length) + RT_KIND_ORDER.filter(function(k){ return c[k]; }).map(function(k){ return opt(k, RT_KINDS[k].t, c[k]); }).join('')
+    + (_rtKindFilter === 'alert' ? '<option value="alert" selected>'+laT('เรทกำลังจะหมดอายุ')+'</option>' : '')
+    + '</select>' + (_rtKindFilter !== 'all' ? '<button type="button" onclick="rtKindSet(\'all\')" title="'+laT('ล้างตัวกรอง')+'">&#10005;</button>' : '');
 }
 /* 4 · ตัวเลขที่ควรตรวจ · ไม่ได้ห้ามบันทึก แค่ชี้ให้เซลล์ดู */
 function rtPriceWarnings(rt){
@@ -45488,11 +45521,14 @@ function rtCellXFor(rt){
   var st = base ? rtCmpStats(rt, base) : null, dom = (st && st.top !== null && st.topN >= 6 && st.topN >= (st.diff + st.same) * 0.6) ? st.top : null;
   rtPriceWarnings(rt).forEach(function(w){ W[w.rId+'|'+w.z+'|'+w.p] = w.m; });
   return function(rId, z, p, v){
-    var out = '', n = Number(v)||0, w = W[rId+'|'+z+'|'+p];
+    var out = '', n = Number(v)||0, w = W[rId+'|'+z+'|'+p], wt = w ? String(w).replace(/"/g,'&quot;') : '';
     if(base && n){ var b = Number((((B[rId]||{})[z])||{})[p])||0;
       if(!b) out += '<i class="rt-dx nw">new</i>';
-      else if(b !== n && (n - b) !== dom){ var d = n - b; out += '<i class="rt-dx '+(d<0?'dn':'up')+'" title="'+laT('เรทที่เทียบ')+' '+b.toLocaleString()+'">'+(d>0?'+':'−')+Math.abs(d).toLocaleString()+'</i>'; } }
-    if(w) out += '<i class="rt-dx wr" title="'+String(w).replace(/"/g,'&quot;')+'">&#9888;</i>';
+      else if(b !== n && (n - b) !== dom){ var d = n - b, dt = (d>0?'+':'−')+Math.abs(d).toLocaleString();
+        /* ช่องแคบ: ป้าย ± กับ ⚠ รวมเป็นป้ายเดียว ไม่ให้ล้นไปทับตัวเลขช่องถัดไป */
+        if(w){ out += '<i class="rt-dx wr" title="'+wt+' · '+laT('เรทที่เทียบ')+' '+b.toLocaleString()+'">&#9888; '+dt+'</i>'; w = null; }
+        else out += '<i class="rt-dx '+(d<0?'dn':'up')+'" title="'+laT('เรทที่เทียบ')+' '+b.toLocaleString()+'">'+dt+'</i>'; } }
+    if(w) out += '<i class="rt-dx wr" title="'+wt+'">&#9888;</i>';
     return out;
   };
 }
