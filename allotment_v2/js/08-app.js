@@ -74169,7 +74169,7 @@ function renderPierJob(pier){
   host.__pjAt=_kAt;
   host.innerHTML='<style id="pj-style">'+pjCSS()+(typeof plCSS==='function'?plCSS():'')+pjDeckCSS()+'</style>'
     /* §pjDeck (2026-12-19) · owner "ปรับ Header อันนี้ ใช้ ดีไซน์แบบ Petty Cash" · หน้าตาเหมือนหัว §pcDeck
-       แถว 1: วันที่ตัวใหญ่ซ้าย · LOVE ANDAMAN · <ท่า> / BOAT JOB SHEET กลาง · ปุ่มงาน (คัดลอก · สายรัด · 3-4-5 · พิมพ์) ขวา
+       แถว 1: วันที่ตัวใหญ่ซ้าย · BOAT JOB SHEET (เล็ก) / LOVE ANDAMAN · <ท่า> (ใหญ่) กลาง · owner สลับเอง · ปุ่มงาน (คัดลอก · สายรัด · 3-4-5 · พิมพ์) ขวา
        แถว 2: การ์ดขาว · ชิปตัวกรอง (เลือกแล้ว = ฟ้าอ่อน) + ปุ่มซ่อน · ลิงก์ไปหน้าอื่นของท่าอยู่ขวาสุด
        ปุ่ม/handler/ตัวเลขเดิมทั้งหมด · เปลี่ยนแค่หน้าตา · CSS อยู่ใน pjDeckCSS() */
     +pjDeckHead(P, all, cnt, chip, _idleN, ro)
@@ -74229,7 +74229,7 @@ function pjDeckHead(P, all, cnt, chip, idleN, ro){
         +'<button class="rb" onclick="pjShift(1)" title="วันถัดไป">&rsaquo;</button>'
         +(_poDate!==today?'<button class="td" onclick="pjToday()">Today</button>':'')
       +'</div>'
-      +'<div class="br" title="'+poE(P.t+' — จ่ายคนลงเรือของวันนี้ · ตัวเลข ลค · โปรแกรม · เวลาออก · ไกด์ ดึงจากระบบทั้งหมด')+'"><small>LOVE ANDAMAN · '+poE(pierN)+'</small><b>BOAT JOB SHEET</b></div>'
+      +'<div class="br" title="'+poE(P.t+' — จ่ายคนลงเรือของวันนี้ · ตัวเลข ลค · โปรแกรม · เวลาออก · ไกด์ ดึงจากระบบทั้งหมด')+'"><small>BOAT JOB SHEET</small><b>LOVE ANDAMAN · '+poE(pierN)+'</b></div>'
       +'<div class="act">'
         +'<button class="pb" onclick="pjCopyYday(\''+P.k+'\')"'+(ro?' disabled':'')+' title="คัดลอกคนจากเมื่อวาน">&#8634;<span class="tx"> คัดลอกเมื่อวาน</span></button>'
         +'<button class="pb" onclick="pjWbCarryAll(\''+P.k+'\')"'+(ro?' disabled':'')+' title="ใส่สีสายรัดข้อมือล่าสุดของแต่ละลำ (ย้อนหลังไม่เกิน 90 วัน) ลงใบวันนี้ · เฉพาะลำที่ออกเรือและยังไม่ได้ตั้งสี · ไม่ทับลำที่ตั้งแล้วหรือล็อกแล้ว">&#9673;<span class="tx"> สีสายรัดล่าสุด</span></button>'
