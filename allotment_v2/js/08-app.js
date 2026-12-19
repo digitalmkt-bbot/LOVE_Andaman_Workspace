@@ -8155,14 +8155,15 @@ function renderDailyPFM(){
      VC ขึ้นเฉพาะเลขที่เอเยนต์ให้มา (voucherRef) · รหัสของเราเอง BK-/LOV-/booking_/lg_ ไม่ขึ้น */
   /* §pfmChipInk (2026-12-19) · owner: "ปรับตัวอักษรดำ" · ตัวอักษรบนป้ายเอเยนต์ = ดำ/ขาว ตามความสว่างของสีป้าย (bookingV2ContrastInk ตัวเดียวกับ By trip date) */
   const pfmInk=c=>(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(c):'#141821';
+  /* §pfmProgCol (2026-12-19) · owner: "ขยายโปรแกรมออกมา" · โปรแกรมมีคอลัมน์ของตัวเอง (เดิมเป็นบรรทัดเล็กใต้ป้ายเอเยนต์) ชื่อยาวขึ้นบรรทัดใหม่ ไม่ตัด ... */
   const prioRow=(x,inAg)=>{ let dl=x.btDate; try{ dl=new Date(x.btDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}); }catch(e){}
     const upcoming = x.btDate>=_todayY;
     const ptd='padding:7px 8px;border-top:1px solid #EEF1F6;vertical-align:middle';
     const acol=(x.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(x.agentId):'#5B6478';
     return `<tr>
       <td style="${ptd};padding-left:14px;white-space:nowrap"><span style="display:inline-block;font-size:10px;font-weight:700;color:${x.alert?'#A32D2D':(upcoming?'#7A4A00':'#4A5268')};background:${x.alert?'#FCEBEB':(upcoming?'#FDF3E2':'#F1EFE8')};border-radius:7px;padding:3px 8px;min-width:92px;text-align:center">${dl}${x.alert?' · เลย':''}</span></td>
-      <td style="${ptd};overflow:hidden">${inAg?'':`<span title="${x.agentName}" style="display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:11.5px;font-weight:700;color:${pfmInk(acol)};background:${acol};border-radius:6px;padding:2px 9px">${x.agentName}</span>`}
-        <div title="${x.routeName}${x.vc?' · VC '+x.vc:''}" style="font-size:11px;color:#4A5268;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.routeName}${x.vc?` <span style="color:#8A91A3;font-variant-numeric:tabular-nums">· VC ${x.vc}</span>`:''}</div></td>
+      ${inAg?'':`<td style="${ptd};overflow:hidden"><span title="${x.agentName}" style="display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:11.5px;font-weight:700;color:${pfmInk(acol)};background:${acol};border-radius:6px;padding:2px 9px">${x.agentName}</span></td>`}
+      <td ${inAg?'colspan="2" ':''}data-pfmprog="1" style="${ptd};font-size:12.5px;font-weight:600;color:#000F4C;line-height:1.35">${x.routeName}${x.vc?` <span style="font-size:11px;font-weight:500;color:#8A91A3;font-variant-numeric:tabular-nums;white-space:nowrap">· VC ${x.vc}</span>`:''}</td>
       <td style="${ptd};text-align:center;font-size:11.5px;color:#4A5268;white-space:nowrap">${x.pax||''} pax</td>
       <td style="${ptd};text-align:right;white-space:nowrap"><span style="font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:800;color:#A32D2D">&#3647;${sbFmtTHB(x.bal)}</span>
       ${(x.hasInv&&x.got>0)?`<div title="รับเงินแล้ว ${Math.round(x.got).toLocaleString()} จากยอดใบ ${Math.round(x.invTot).toLocaleString()} บาท · ตัวเลขสีแดงคือยอดที่ยังขาด" style="font-size:10px;font-weight:600;color:#0F6E56;margin-top:1px;font-variant-numeric:tabular-nums">รับแล้ว &#3647;${sbFmtTHB(x.got)} / ${sbFmtTHB(x.invTot)}</div>`:''}
@@ -8181,7 +8182,7 @@ function renderDailyPFM(){
     const agRows=byAg?(function(){ const g={}, ord=[]; items.forEach(x=>{ const k=x.agentId||x.agentName; if(!g[k]){ g[k]={name:x.agentName,id:x.agentId,list:[],due:0,nAl:0}; ord.push(g[k]); } g[k].list.push(x); g[k].due+=x.bal; if(x.alert) g[k].nAl++; });
       ord.sort((a,b)=>b.due-a.due);
       return ord.map(G=>{ const col=(G.id&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(G.id):'#5B6478';
-        return `<tr><td colspan="5" style="padding:7px 14px;background:#F3F5F9;border-top:1px solid #DFE3E9"><div style="display:flex;align-items:center;gap:9px">
+        return `<tr><td colspan="6" style="padding:7px 14px;background:#F3F5F9;border-top:1px solid #DFE3E9"><div style="display:flex;align-items:center;gap:9px">
           <span style="font-size:12px;font-weight:700;color:${pfmInk(col)};background:${col};border-radius:6px;padding:3px 10px">${G.name}</span>
           <span style="font-size:11px;color:#5B6478">${G.list.length} ใบ</span>${G.nAl?`<span style="font-size:10px;font-weight:700;color:#A32D2D;background:#FCEBEB;border-radius:8px;padding:2px 8px">${G.nAl} เลย cutoff</span>`:''}
           <span style="margin-left:auto;font-size:12.5px;font-weight:800;color:#A32D2D;font-variant-numeric:tabular-nums">ค้าง &#3647;${sbFmtTHB(G.due)}</span></div></td></tr>`
@@ -8194,7 +8195,7 @@ function renderDailyPFM(){
         <div style="display:flex;align-items:center;gap:10px"><span class="pfd-by"><button class="${byAg?'':'on'}" onclick="pfmPrioBy('date')">ตามวัน</button><button class="${byAg?'on':''}" onclick="pfmPrioBy('agent')">ตามเอเยนต์</button></span>
         <span style="font-size:12px;color:#A32D2D;font-weight:700;font-variant-numeric:tabular-nums">ค้าง &#3647;${sbFmtTHB(due)}</span></div>
       </div>
-      <div style="overflow-x:auto"><table style="width:100%;min-width:760px;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:122px"><col><col style="width:54px"><col style="width:92px"><col style="width:412px"></colgroup><tbody>${byAg?agRows:items.slice(0,_prioCap).map(x=>prioRow(x)).join('')}</tbody></table></div>
+      <div style="overflow-x:auto"><table style="width:100%;min-width:900px;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:122px"><col style="width:20%"><col style="width:27%"><col style="width:54px"><col style="width:104px"><col></colgroup><tbody>${byAg?agRows:items.slice(0,_prioCap).map(x=>prioRow(x)).join('')}</tbody></table></div>
       ${(!byAg&&items.length>_prioCap)?`<div style="padding:8px 15px;font-size:11px;color:#9a988f;background:#fcfbf9">+${items.length-_prioCap} รายการเพิ่มเติม · ดูในรายการด้านล่าง</div>`:''}
     </div>`;
   };
