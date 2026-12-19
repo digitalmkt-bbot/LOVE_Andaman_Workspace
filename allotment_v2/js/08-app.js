@@ -55197,7 +55197,11 @@ function _btOtherSection(date, rows, rids){
   const vanCell = r => {
     const b = r.bk || {};
     const zone = (typeof bookingV2EffZone==='function') ? (bookingV2EffZone(b, (b.trips||[]).find(t=>t && t.date===date && t.routeId===r.routeId) || {}) || '') : (r.zone || b.pickupZone || '');
-    if(b.pickupSelf===true || !zone || zone==='NoTransfer' || zone==='NT') return '<span class="bto-vnone">มาเอง · ไม่ใช้รถ</span>';
+    if(b.pickupSelf===true || zone==='NoTransfer' || zone==='NT') return '<span class="bto-vnone">มาเอง · ไม่ใช้รถ</span>';
+    /* §btoNoZone (2026-12-19) · owner: "ทำไมยังจัดรถไม่ได้อีกแล้ว" (LOV-7364086 · 20 Dec) · the web sync could not match the
+       pickup place to an area, so the booking has no pickup zone: it is NOT self-arrive, but a van needs a zone (vans are per
+       PK/KL/RN). Say so in red and open the booking to pick the pickup area, instead of "มาเอง". */
+    if(!zone) return `<span class="bto-vhint" title="ระบบเว็บจับพื้นที่รับไม่ได้ · เลือก Pickup area ในใบจองก่อน แล้วค่อยจัดรถ">&#9888; ยังไม่มีโซนรับ</span> <button type="button" class="bto-retadd" onclick="event.stopPropagation();bookingV2OpenDetail('${esc(b.id)}')">เลือกพื้นที่รับ</button>`;
     const o = ((typeof bkOpsRead==='function') ? bkOpsRead(b, date) : b.ops) || {};
     const out = (typeof vanVehiclesForRoute==='function') ? vanVehiclesForRoute(date, r.routeId, zone) : [];
     const back = (typeof vanVehiclesForZone==='function') ? vanVehiclesForZone(zone, date) : [];
