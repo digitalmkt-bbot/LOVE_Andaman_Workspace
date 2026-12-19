@@ -8144,13 +8144,15 @@ function renderDailyPFM(){
   /* §pfmPrioTbl (2026-12-19) · owner: "เลข Vc ที่ออกจากทางเราไม่ต้องเอาขึ้น · ชื่อเอเจ้น ดึงสีประจำมาใช้ · ปรับ Layout"
      แถวเป็นตารางจริง คอลัมน์ตรงกันทุกแถว · ป้ายเอเยนต์ใช้สีประจำ (bookingV2AgentColor ตัวเดียวกับ By trip date)
      VC ขึ้นเฉพาะเลขที่เอเยนต์ให้มา (voucherRef) · รหัสของเราเอง BK-/LOV-/booking_/lg_ ไม่ขึ้น */
+  /* §pfmChipInk (2026-12-19) · owner: "ปรับตัวอักษรดำ" · ตัวอักษรบนป้ายเอเยนต์ = ดำ/ขาว ตามความสว่างของสีป้าย (bookingV2ContrastInk ตัวเดียวกับ By trip date) */
+  const pfmInk=c=>(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(c):'#141821';
   const prioRow=(x,inAg)=>{ let dl=x.btDate; try{ dl=new Date(x.btDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}); }catch(e){}
     const upcoming = x.btDate>=_todayY;
     const ptd='padding:7px 8px;border-top:1px solid #EEF1F6;vertical-align:middle';
     const acol=(x.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(x.agentId):'#5B6478';
     return `<tr>
       <td style="${ptd};padding-left:14px;white-space:nowrap"><span style="display:inline-block;font-size:10px;font-weight:700;color:${x.alert?'#A32D2D':(upcoming?'#7A4A00':'#4A5268')};background:${x.alert?'#FCEBEB':(upcoming?'#FDF3E2':'#F1EFE8')};border-radius:7px;padding:3px 8px;min-width:92px;text-align:center">${dl}${x.alert?' · เลย':''}</span></td>
-      <td style="${ptd};overflow:hidden">${inAg?'':`<span title="${x.agentName}" style="display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:11.5px;font-weight:700;color:#fff;background:${acol};border-radius:6px;padding:2px 9px">${x.agentName}</span>`}
+      <td style="${ptd};overflow:hidden">${inAg?'':`<span title="${x.agentName}" style="display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:11.5px;font-weight:700;color:${pfmInk(acol)};background:${acol};border-radius:6px;padding:2px 9px">${x.agentName}</span>`}
         <div title="${x.routeName}${x.vc?' · VC '+x.vc:''}" style="font-size:11px;color:#4A5268;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.routeName}${x.vc?` <span style="color:#8A91A3;font-variant-numeric:tabular-nums">· VC ${x.vc}</span>`:''}</div></td>
       <td style="${ptd};text-align:center;font-size:11.5px;color:#4A5268;white-space:nowrap">${x.pax||''} pax</td>
       <td style="${ptd};text-align:right;white-space:nowrap"><span style="font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:800;color:#A32D2D">&#3647;${sbFmtTHB(x.bal)}</span>
@@ -8170,7 +8172,7 @@ function renderDailyPFM(){
       ord.sort((a,b)=>b.due-a.due);
       return ord.map(G=>{ const col=(G.id&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(G.id):'#5B6478';
         return `<tr><td colspan="5" style="padding:7px 14px;background:#F3F5F9;border-top:1px solid #DFE3E9"><div style="display:flex;align-items:center;gap:9px">
-          <span style="font-size:12px;font-weight:700;color:#fff;background:${col};border-radius:6px;padding:3px 10px">${G.name}</span>
+          <span style="font-size:12px;font-weight:700;color:${pfmInk(col)};background:${col};border-radius:6px;padding:3px 10px">${G.name}</span>
           <span style="font-size:11px;color:#5B6478">${G.list.length} ใบ</span>${G.nAl?`<span style="font-size:10px;font-weight:700;color:#A32D2D;background:#FCEBEB;border-radius:8px;padding:2px 8px">${G.nAl} เลย cutoff</span>`:''}
           <span style="margin-left:auto;font-size:12.5px;font-weight:800;color:#A32D2D;font-variant-numeric:tabular-nums">ค้าง &#3647;${sbFmtTHB(G.due)}</span></div></td></tr>`
           + G.list.map(x=>prioRow(x,true)).join(''); }).join(''); })():'';
