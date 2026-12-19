@@ -167,7 +167,7 @@
     delete body.__editId;
     return writePromo(agentId,editId,body).then(function(){
       if(typeof ctCloseAddPromo==='function') ctCloseAddPromo();
-      if(typeof agSwitchTab==='function') agSwitchTab('prices',agentId); else redraw();
+      if(typeof agSwitchTab==='function') agSwitchTab('contracts',agentId); else redraw();
       if(O.wrote) O.wrote('contract-save');
     }).catch(function(e){O.fail('Could not save promotion',e);});
   }
@@ -176,7 +176,7 @@
     var c=listContracts().find(function(x){return x&&x.id===id;}); if(!c) return;
     if(!confirm('Void this promotion? Pricing will return to the main contract.')) return;
     return O.queue(function(){return O.post('/v1/contracts/'+enc(id)+'/void',{});}).then(function(row){
-      replaceContract(row); if(typeof agSwitchTab==='function') agSwitchTab('prices',agentId); else redraw(); if(O.wrote) O.wrote('contract-void');
+      replaceContract(row); if(typeof agSwitchTab==='function') agSwitchTab('contracts',agentId); else redraw(); if(O.wrote) O.wrote('contract-void');
     }).catch(function(e){O.fail('Could not void promotion',e);});
   }
 

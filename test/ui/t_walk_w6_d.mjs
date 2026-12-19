@@ -527,10 +527,10 @@ section('6', async () => {
   await ev(() => { _agSumMode = 'travel'; });
 
   // ── Pricing Matrix: promotions over the standard rate
-  const pricesOf = () => ev(() => agTabPrices(sbGetAgent('a01')));
+  const pricesOf = () => ev(() => agTabContracts(sbGetAgent('a01')));   // §agPm: the block lives on the Contracts tab now
   const n1 = calls.length;
   await pricesOf();
-  ok('the Pricing Matrix tab asks GET /v1/agents/{id}/promo-coverage', await waitCalls(/^GET \/v1\/agents\/a01\/promo-coverage 200/, 8000), callsMatch(/promo-coverage/, n1));
+  ok('the Contracts tab asks GET /v1/agents/{id}/promo-coverage', await waitCalls(/^GET \/v1\/agents\/a01\/promo-coverage 200/, 8000), callsMatch(/promo-coverage/, n1));
   await settle(400);
   const p1 = await pricesOf();
   ok('(no promotion in the seed) the block says 0 ใบ and lists no route row', /โปรโมชั่นที่ทับเรทมาตรฐาน<span[^>]*>0 ใบ<\/span>/.test(p1) && !/border-radius:6px[^>]*>PROMO /.test(p1), p1.match(/โปรโมชั่นที่ทับ[^]{0,200}/));
@@ -543,7 +543,7 @@ section('6', async () => {
   await ev(() => laOps.srv.clear()); await pricesOf(); await settle(1500);
   const p2 = await pricesOf();
   ok('tampered coverage: the covering promo shows as a PROMO tag with its dates, and the skipped one as the red warning naming its rate', /PROMO W6-PROMO/.test(p2) && /2 ใบ/.test(p2) && /1 route โปรไม่มีราคา/.test(p2) && /RT009/.test(p2) && /ไม่มีราคาของ route นี้/.test(p2), p2.match(/โปรโมชั่นที่ทับ[^]{0,600}/));
-  ok('...and the rest of the page is untouched (the rate type table still follows)', /Pricing Matrix/.test(p2) && p2.length > p1.length - 3000, [p1.length, p2.length]);
+  ok('...and the rest of the page is untouched (the generated documents still follow)', /Generated documents/.test(p2) && p2.length > p1.length - 3000, [p1.length, p2.length]);
   tamper = [];
   await ev(() => laOps.srv.clear());
 

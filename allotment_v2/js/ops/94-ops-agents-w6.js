@@ -4,7 +4,7 @@
    The backend built the fields the w5-e walk asked for (README "Fields the new frontend asked for", "Agents, quote, calendar ..."):
 
      GET  /v1/agents/{id}/booking-summary?by=travel|booked   agSumRows / agSumBlock       the month x programme table of the Recent Bookings tab
-     GET  /v1/agents/{id}/promo-coverage                     agTabPrices                  "โปรโมชั่นที่ทับเรทมาตรฐาน" block of the Pricing Matrix tab
+     GET  /v1/agents/{id}/promo-coverage                     agTabContracts               "โปรโมชั่นที่ทับเรทมาตรฐาน" block of the Contracts tab
      GET  /v1/agents/programs-fill-plan                      agProgBulkPlan               the empty / partial / mismatch heaps of the rate admin panel
      POST /v1/agents/programs-fill {scope}                   agProgBulkApply              fills the programmes (one command; the server re-reads the plan)
      GET  /v1/agents  rows[].gaps, gap_counts                agGapCounts, agTblRows       the chips programs / rate / vat / docs of the agent list
@@ -131,10 +131,10 @@
     }
     return -1;
   }
-  wrap('agTabPrices', function(orig, a){
+  wrap('agTabContracts', function(orig, a){   /* §agPm: the block moved from the Pricing Matrix tab to the Contracts tab */
     var ag = a[0]; if(!ag || !ag.id) return undefined;
     var html = orig.apply(this, a);
-    var j = O.srv.read('agpromo|' + ag.id, '/v1/agents/' + enc(ag.id) + '/promo-coverage', undefined, redrawTab('prices', ag.id, 'agTabPrices'));
+    var j = O.srv.read('agpromo|' + ag.id, '/v1/agents/' + enc(ag.id) + '/promo-coverage', undefined, redrawTab('contracts', ag.id, 'agTabContracts'));
     if(!j || !Array.isArray(j.routes)) return html;
     var at = html.indexOf(COV_START);
     if(at < 0){

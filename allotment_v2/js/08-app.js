@@ -46504,7 +46504,7 @@ function rtBuildDetailBody(rt){
       const rowTop = zi===0 ? 'border-top:1px solid #E0DED8' : 'border-top:1px solid #F2F0EA';
       seatRows += `<tr style="${rowTop}${(isNotOffered||isMissing)?';background:#FBE4E018':''}">
         ${zi===0
-          ? `<td rowspan="${_ZR.length}" style="padding:10px 14px 10px 0;vertical-align:top;font-size:12px;font-weight:600;color:#0F1419;line-height:1.3">${rName(rId)}${footMark}</td>`
+          ? `<td rowspan="${_ZR.length}" style="padding:10px 14px 10px 0;vertical-align:top;font-size:12px;font-weight:600;color:#0F1419;line-height:1.3">${rName(rId)}${footMark}${(_agPmPromo&&_agPmPromo[rId])?('<div class="agpm-promos">'+_agPmPromo[rId]+'</div>'):''}</td>`
           : ''}
         <td style="padding:6px 12px;font-size:10px;color:${(isNotOffered||isMissing)?'#C44A36':'#5F5E5A'};text-transform:uppercase;letter-spacing:.06em;font-weight:600">${z==='NoTransfer'?'No transfer':z}</td>
         ${isOffered
@@ -48253,6 +48253,89 @@ function agSnowCss(){
     ${W}.ag-doc > div:first-child{display:none !important}
     ${W}.ag-doc button{border-radius:9px !important;border-color:#CBD5E1 !important;font-weight:700 !important;color:#000F4C}
     ${W}.ag-ctbox{background:#fff !important;border:1px solid #D5DBE6 !important;border-radius:10px !important;border-top:2px solid #000F4C !important;border-top-left-radius:0 !important;border-top-right-radius:0 !important;border-left:0 !important;border-right:0 !important;border-bottom:0 !important;padding:11px 0 0 !important;margin-bottom:18px !important}
+    /* §agPm · Pricing Matrix tab */
+    ${W}.agpm-line{--rc:#000F4C;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:2px solid #000F4C;padding:12px 0 12px;margin:2px 0 0}
+    ${W}.agpm-lb{font-size:15px;font-weight:800;letter-spacing:-.1px;color:#000F4C;display:flex;align-items:center;gap:10px;margin-right:6px}
+    ${W}.agpm-lb::before{content:"";width:5px;height:18px;border-radius:3px;background:#00BCDF}
+    ${W}.agpm-code{cursor:pointer;background:var(--rc);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.04em;padding:3px 9px;border-radius:7px;font-variant-numeric:tabular-nums}
+    ${W}.agpm-nm{cursor:pointer;font-size:13.5px;font-weight:700;color:#000F4C}
+    ${W}.agpm-nm:hover{text-decoration:underline}
+    ${W}.agpm-off{background:#F1EFE8;color:#5F5E5A;font-size:9.5px;font-weight:800;padding:2px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.06em}
+    ${W}.agpm-per{font-size:11.5px;font-weight:600;color:#5B6478;font-variant-numeric:tabular-nums;cursor:help}
+    ${W}.agpm-exp{font-size:11.5px;font-weight:700}
+    ${W}.agpm-go{margin-left:auto;cursor:pointer;font-size:12px;font-weight:700;color:#000F4C;border:1px solid #CBD5E1;border-radius:999px;padding:5px 13px;background:#fff;white-space:nowrap}
+    ${W}.agpm-go:hover{background:#F3F6FB}
+    ${W}.agpm-promos{margin-top:5px;display:flex;flex-wrap:wrap;gap:4px}
+    ${W}.agpm-promo{cursor:pointer;background:#FBF0DD;color:#7A4A00;border:1px solid #EAD9B0;border-radius:6px;padding:1px 7px;font-size:9.5px;font-weight:800;white-space:nowrap;letter-spacing:.02em}
+    ${W}.agpm > .rt-tb > div:first-child{padding-top:0 !important}
+    ${W}.agpm > .rt-tb > div:first-child > div:first-child{border-top:0 !important;padding-top:4px !important}
+    ${W}.agpm-ct{margin:12px 0 0}
+    /* §agCt · Contracts tab · one contract = one line */
+    ${W}.agc .agi-sect{margin-bottom:22px}
+    ${W}.agc-hbtn{display:flex;gap:8px}
+    ${W}.agi-sect-act.alt{background:#fff;color:#000F4C;border-color:#CBD5E1}
+    ${W}.agc-tbl{border:1px solid #D5DBE6;border-radius:12px;overflow:hidden;background:#fff}
+    ${W}.agc-row{display:grid;grid-template-columns:92px minmax(0,1fr) 150px 142px 282px;align-items:center;gap:0 14px;padding:9px 14px;border-top:1px solid #E9EDF3;font-size:13px;color:#1B2440;border-left:5px solid #000F4C}
+    ${W}.agc-row.k-promo{border-left-color:var(--rt-sales,#F7B538)}
+    ${W}.agc-row.agc-head{border-top:0;border-left-color:#DCE3F1;background:#DCE3F1;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#000F4C;padding:7px 14px}
+    ${W}.agc-row.dead{background:#FAFBFD;border-left-color:#CBD2DE}
+    ${W}.agc-row.dead .c-name b,${W}.agc-row.dead .c-per{color:#8A91A3}
+    ${W}.agc-kind{font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:6px;background:#000F4C;color:#fff;white-space:nowrap}
+    ${W}.k-promo .agc-kind{background:var(--rt-sales,#F7B538);color:#000F4C}
+    ${W}.dead .agc-kind{background:#E3E7EE;color:#6B7285}
+    ${W}.agc-row .c-name{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden}
+    ${W}.agc-row .c-name b{font-size:14px;font-weight:700;color:#000F4C;overflow:hidden;text-overflow:ellipsis;min-width:70px}
+    ${W}.agc-row .c-name small{font-size:11px;font-weight:600;color:#8A91A3;flex:none}
+    ${W}.agc-mode{font-size:10px;font-weight:700;background:#F1EFE8;color:#5F5E5A;border-radius:999px;padding:2px 9px;flex:none}
+    ${W}.agc-row .c-per{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+    ${W}.agc-st{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 11px;background:#E7F5EE;color:#0F6E56;white-space:nowrap}
+    ${W}.t-warn .agc-st{background:#FFF1D6;color:#9A5B00}
+    ${W}.t-bad .agc-st{background:#FCE8E6;color:#B03A2E}
+    ${W}.t-wait .agc-st{background:#EEEDF8;color:#534AB7}
+    ${W}.t-off .agc-st{background:#ECEFF4;color:#6B7285}
+    ${W}.agc-row .c-rt{cursor:help;color:#6B7285;font-size:11.5px;flex:none;white-space:nowrap;text-decoration:underline dotted #B6BECC;text-underline-offset:3px}
+    ${W}.agc-row .c-doc{font-weight:700;white-space:nowrap}
+    ${W}.agc-row .c-doc.ok{color:#0F6E56}${W}.agc-row .c-doc.no{color:#B03A2E}
+    ${W}.agc-row .c-act{display:flex;gap:6px;justify-content:flex-end;white-space:nowrap}
+    ${W}.agc-row .c-act button{font-family:inherit;font-size:11.5px;font-weight:700;color:#000F4C;background:#fff;border:1px solid #CBD5E1;border-radius:999px;padding:4px 10px;cursor:pointer}
+    ${W}.agc-row .c-act button:hover{background:#F3F6FB}
+    ${W}.agc-row .c-act button.del{color:#B03A2E;border-color:#E9C4BF}
+    ${W}.agc-row .c-bonus{grid-column:2 / -1}
+    ${W}.agc-row.agc-docrow{grid-template-columns:150px 150px 170px minmax(0,1fr) 160px;border-left-color:#CBD2DE}
+    ${W}.agc-row.agc-docrow.on{border-left-color:#00BCDF}
+    ${W}.agc-row.agc-docrow.agc-head{border-left-color:#DCE3F1}
+    ${W}.agc-docrow .c-kind{display:flex;align-items:center;gap:8px}
+    ${W}.agc-docrow .c-kind b{font-size:14px;color:#000F4C}
+    ${W}.agc-latest{font-size:10px;font-weight:800;background:#E1F5EE;color:#0F6E56;border-radius:999px;padding:2px 8px}
+    ${W}.agc-fold > summary{cursor:pointer;font-size:12px;font-weight:700;color:#5B6478;padding:8px 14px;list-style:none;border-top:1px solid #E9EDF3;background:#FAFBFD}
+    ${W}.agc-fold > summary::-webkit-details-marker{display:none}
+    ${W}.agc-fold > summary::before{content:"▸ ";color:#9AA1B2}
+    ${W}.agc-fold[open] > summary::before{content:"▾ "}
+    ${W}.agc-fold > summary b{background:#ECEFF4;border-radius:999px;padding:1px 8px;font-size:11px;color:#3C4660;margin-left:4px}
+    ${W}.agc-empty{padding:16px;text-align:center;font-size:12.5px;color:#6B7285;border-top:1px solid #E9EDF3}
+    ${W}.agc .agpm-how{margin:10px 0 0}
+    ${W}.agc .agpm-how .agpm-ct{margin:0 14px !important;padding:10px 0 0 !important;border-top:1px solid #E3E8EF !important}
+    @media (max-width:1750px){ ${W}.agc-row .agc-mode,${W}.agc-row .c-name .c-rt{display:none} }
+    @media (max-width:1100px){ ${W}.agc-row:not(.agc-docrow){grid-template-columns:92px minmax(0,1fr) 150px 142px;row-gap:6px} ${W}.agc-row:not(.agc-docrow) .c-act{grid-column:1 / -1;justify-content:flex-start} }
+    ${W}.agpm-none{background:#FCEBEB;border:1px solid rgba(163,45,45,.2);border-left:6px solid #A32D2D;border-radius:12px;padding:16px 18px;margin:0 0 14px;color:#A32D2D}
+    ${W}.agpm-none-t{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800}
+    ${W}.agpm-none-d{font-size:12px;margin-top:5px;opacity:.9}
+    ${W}.agpm-none button{margin-top:11px;background:#A32D2D;color:#fff;border:0;font-family:inherit;font-size:12px;font-weight:700;padding:8px 16px;border-radius:999px;cursor:pointer}
+    ${W}.agpm .ag-ctbox{border:1px solid #D5DBE6 !important;border-radius:12px !important;padding:12px 14px !important;margin-bottom:10px !important}
+    ${W}.agpm .ag-ctbox .ag-cth{font-size:13px !important}
+    ${W}.agpm .ag-ctbox .ag-cth::before{height:14px;width:4px}
+    ${W}.agpm-how{border:1px solid #E3E8EF;border-radius:10px;background:#F8FAFC;margin:0 0 10px;font-size:11.5px;color:#4A5464}
+    ${W}.agpm-how > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 14px}
+    ${W}.agpm-how > summary::-webkit-details-marker{display:none}
+    ${W}.agpm-how > summary b{color:#000F4C;font-weight:800;margin-right:4px}
+    ${W}.agpm-how > summary span{background:#fff;border:1px solid #E3E8EF;border-radius:999px;padding:2px 10px;font-weight:600;color:#3C4660}
+    ${W}.agpm-how > summary i{font-style:normal;color:#9AA1B2}
+    ${W}.agpm-how > summary u{margin-left:auto;color:#000F4C;font-weight:700;text-decoration:underline;white-space:nowrap}
+    ${W}.agpm-how[open] > summary u{visibility:hidden}
+    ${W}.agpm-how > div{margin:0 14px !important;padding:10px 0 !important;border-top:1px solid #E3E8EF !important}
+    ${W}.agpm-note{line-height:1.6}
+    ${W}.agpm > div[style*="background:#FBFAF8"]{background:#fff !important;border-color:#E3E8EF !important;border-radius:10px !important;padding:8px 14px !important;margin-bottom:14px !important}
+    ${W}.agpm > .rt-tb > div{padding-left:0 !important;padding-right:0 !important}
     ${W}.ag-cth{font-size:15px !important;font-weight:800 !important;color:#000F4C;display:flex;align-items:center;gap:10px}
     ${W}.ag-ctbox button[onclick^="ctOpenRenewal"]{color:#000F4C !important;border-color:#CBD5E1 !important;border-radius:9px !important;font-weight:700 !important}
     ${W}.ag-ctbox button[onclick^="ctOpenPromo"],${W}.ag-ctbox > div:first-child > div:last-child > button:last-child{background:#000F4C !important;border-color:#000F4C !important;color:#fff !important;border-radius:9px !important;font-weight:700 !important}
@@ -49724,7 +49807,7 @@ function agRenderDetail(aId){
       <div class="sb-tab on" data-tab="info" onclick="agSwitchTab('info','${a.id}')">Information</div>
       <div class="sb-tab" data-tab="prices" onclick="agSwitchTab('prices','${a.id}')">Pricing Matrix</div>
       <div class="sb-tab" data-tab="hist" onclick="agSwitchTab('hist','${a.id}')">Recent Bookings</div>
-      <div class="sb-tab" data-tab="contracts" onclick="agSwitchTab('contracts','${a.id}')">Generated Contracts${(function(){
+      <div class="sb-tab" data-tab="contracts" onclick="agSwitchTab('contracts','${a.id}')">Contracts${(function(){
         const n = (typeof ctArtifactsFor==='function') ? ctArtifactsFor(a.id).length : 0;
         return n ? ` <span style="background:var(--fd-coral-soft);color:var(--fd-coral-deep);font-size:9.5px;font-weight:700;padding:1px 7px;border-radius:8px;margin-left:4px;font-variant-numeric:tabular-nums">${n}</span>` : '';
       })()}</div>
@@ -49813,22 +49896,9 @@ function _ctSyncMainRate(agentId, rtId, why){
     return n;
   }catch(e){ try{ console.warn('ctRateSync failed', e); }catch(_){} return 0; }
 }
-function ctContractsPanelHTML(agentId){
-  const a=(typeof sbGetAgent==='function')?sbGetAgent(agentId):null; if(!a) return '';
-  const cons=((typeof SB_CONTRACTS!=='undefined'&&Array.isArray(SB_CONTRACTS))?SB_CONTRACTS:[]).filter(c=>c&&c.agentId===agentId);
-  cons.sort((x,y)=> (x.kind==='main'?0:1)-(y.kind==='main'?0:1) || String(x.activeFrom||'').localeCompare(String(y.activeFrom||'')));
-  /* §b2bPromo · ต้องรู้สิทธิ์แก้ก่อนวาดแถว · ปุ่มแก้/ยกเลิกไม่ควรขึ้นให้คนที่แก้ไม่ได้ */
-  const canEdit=(typeof laCanEditArea!=='function')||laCanEditArea('sales');
-  const row=c=>{
-    const st=_ctContractStatus(c);
-    const isPromo=c.kind==='promo';
-    const routes=(c.programPeriods||[]).map(p=>_ctRouteName(p.routeId));
-    /* §b2bPromo · ป้ายบอกที่มาของราคา · ใบเก่าไม่มี priceMode = ตาม Rate Type เหมือนเดิม */
-    const pm=isPromo?((c.priceMode||'rate')):'';
-    const pmTag=isPromo?`<span style="background:#F1EFE8;color:#5F5E5A;font-size:9px;font-weight:700;padding:2px 7px;border-radius:7px;white-space:nowrap">${_ctEsc(LA_PROMO_MODE_TXT[pm]||pm)}${pm==='discount'?(' · '+_ctEsc(laPromoDiscTxt(c))):''}</span>`:'';
-    /* §b2bPromo · ซื้อ N แถม 1 · แถบความคืบหน้า
-       ผู้ใช้ถามว่า "จะโชว์ตัวเลขยังไงว่า Performance ถึงไหนแล้ว" — ก้อนนี้คือคำตอบ
-       ระบบไม่เติมหัว FOC ให้ · บอกแค่ว่าขายไปเท่าไหร่ ได้สิทธิ์กี่ที่ ใช้ไปแล้วกี่ที่ */
+/* §agPm · แถบ ซื้อ N แถม 1 ของใบโปร · ใช้ร่วมกันระหว่างกล่องสัญญาเดิมกับการ์ดในแท็บ Contracts */
+function ctBonusBarHTML(c, st){
+  const isPromo=c.kind==='promo';
     let bonusBar='';
     if(isPromo && st.key!=='void'){
       const S=laPromoStat(c);
@@ -49857,6 +49927,25 @@ function ctContractsPanelHTML(agentId){
         </div>`;
       }
     }
+    return bonusBar;
+}
+function ctContractsPanelHTML(agentId, noRule){   /* §agPm · noRule = caller shows ctPriceRuleHTML() itself */
+  const a=(typeof sbGetAgent==='function')?sbGetAgent(agentId):null; if(!a) return '';
+  const cons=((typeof SB_CONTRACTS!=='undefined'&&Array.isArray(SB_CONTRACTS))?SB_CONTRACTS:[]).filter(c=>c&&c.agentId===agentId);
+  cons.sort((x,y)=> (x.kind==='main'?0:1)-(y.kind==='main'?0:1) || String(x.activeFrom||'').localeCompare(String(y.activeFrom||'')));
+  /* §b2bPromo · ต้องรู้สิทธิ์แก้ก่อนวาดแถว · ปุ่มแก้/ยกเลิกไม่ควรขึ้นให้คนที่แก้ไม่ได้ */
+  const canEdit=(typeof laCanEditArea!=='function')||laCanEditArea('sales');
+  const row=c=>{
+    const st=_ctContractStatus(c);
+    const isPromo=c.kind==='promo';
+    const routes=(c.programPeriods||[]).map(p=>_ctRouteName(p.routeId));
+    /* §b2bPromo · ป้ายบอกที่มาของราคา · ใบเก่าไม่มี priceMode = ตาม Rate Type เหมือนเดิม */
+    const pm=isPromo?((c.priceMode||'rate')):'';
+    const pmTag=isPromo?`<span style="background:#F1EFE8;color:#5F5E5A;font-size:9px;font-weight:700;padding:2px 7px;border-radius:7px;white-space:nowrap">${_ctEsc(LA_PROMO_MODE_TXT[pm]||pm)}${pm==='discount'?(' · '+_ctEsc(laPromoDiscTxt(c))):''}</span>`:'';
+    /* §b2bPromo · ซื้อ N แถม 1 · แถบความคืบหน้า
+       ผู้ใช้ถามว่า "จะโชว์ตัวเลขยังไงว่า Performance ถึงไหนแล้ว" — ก้อนนี้คือคำตอบ
+       ระบบไม่เติมหัว FOC ให้ · บอกแค่ว่าขายไปเท่าไหร่ ได้สิทธิ์กี่ที่ ใช้ไปแล้วกี่ที่ */
+    const bonusBar=ctBonusBarHTML(c, st);
     return `<div style="display:${bonusBar?'block':'flex'};align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--border,#eee);border-radius:10px;background:#fff;${st.key==='void'?'opacity:.6;':''}">
       ${bonusBar?'<div style="display:flex;align-items:center;gap:10px">':''}
       <span style="background:${isPromo?'#FCE9D6':'#E6EEF6'};color:${isPromo?'#9A5410':'#1F5C8F'};font-size:9px;font-weight:700;padding:2px 8px;border-radius:8px;letter-spacing:.04em">${isPromo?'PROMO':'MAIN'}</span>
@@ -49882,7 +49971,12 @@ function ctContractsPanelHTML(agentId){
       </div>`:''}
     </div>
     <div style="display:flex;flex-direction:column;gap:7px">${cons.length?cons.map(row).join(''):`<div style="font-size:11px;color:#aaa;text-align:center;padding:10px">ยังไม่มีสัญญา</div>`}</div>
-    <div style="margin-top:11px;padding-top:10px;border-top:1px solid var(--border,#eee)">
+    ${noRule?'':ctPriceRuleHTML()}
+  </div>`;
+}
+/* §agPm · the "which price wins" explanation, pulled out so the Pricing Matrix tab can fold it away */
+function ctPriceRuleHTML(){
+  return `    <div style="margin-top:11px;padding-top:10px;border-top:1px solid var(--border,#eee)">
       <div style="font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#8A929E;margin-bottom:7px">\u0e25\u0e33\u0e14\u0e31\u0e1a\u0e01\u0e32\u0e23\u0e43\u0e0a\u0e49\u0e23\u0e32\u0e04\u0e32 \u00b7 \u0e23\u0e30\u0e1a\u0e1a\u0e44\u0e25\u0e48\u0e08\u0e32\u0e01\u0e1a\u0e19\u0e25\u0e07\u0e25\u0e48\u0e32\u0e07</div>
       <div style="display:flex;gap:9px;align-items:flex-start;font-size:11px;line-height:1.6;color:#4A5464">
         <span style="background:#FCE9D6;color:#9A5410;font-size:9px;font-weight:700;padding:2px 7px;border-radius:7px;margin-top:1px;white-space:nowrap">1 PROMO</span>
@@ -49898,8 +49992,7 @@ function ctContractsPanelHTML(agentId){
         <span style="background:#E6EEF6;color:#1F5C8F;font-size:9px;font-weight:700;padding:2px 7px;border-radius:7px;margin-top:1px;white-space:nowrap">3 MAIN</span>
         <div style="flex:1">\u0e23\u0e32\u0e04\u0e32\u0e21\u0e32\u0e15\u0e23\u0e10\u0e32\u0e19 \u00b7 \u0e43\u0e0a\u0e49\u0e17\u0e38\u0e01\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48\u0e44\u0e21\u0e48\u0e21\u0e35\u0e42\u0e1b\u0e23\u0e17\u0e31\u0e1a \u00b7 \u0e19\u0e35\u0e48\u0e04\u0e37\u0e2d\u0e15\u0e32\u0e23\u0e32\u0e07\u0e02\u0e49\u0e32\u0e07\u0e25\u0e48\u0e32\u0e07</div>
       </div>
-    </div>
-  </div>`;
+    </div>`;
 }
 function ctDocForContract(contractId, agentId){
   const c=((typeof SB_CONTRACTS!=='undefined'&&Array.isArray(SB_CONTRACTS))?SB_CONTRACTS:[]).find(x=>x&&x.id===contractId);
@@ -49914,7 +50007,7 @@ function ctVoidContract(contractId, agentId){
   if(!confirm('ยกเลิก Promotion นี้? ราคาจะกลับไปใช้ Main')) return;
   c.status='void'; c.voidedBy=(typeof laBy==='function'?laBy():'user'); c.voidedDate=new Date().toISOString();
   if(typeof sbContractsPersist==='function') sbContractsPersist();
-  if(typeof agSwitchTab==='function') agSwitchTab('prices', agentId);   /* §promoMx */
+  if(typeof agSwitchTab==='function') agSwitchTab('contracts', agentId);   /* §agPm · กล่องสัญญาอยู่แท็บ Contracts */
   else if(typeof agRenderDetail==='function') agRenderDetail(agentId);
 }
 /* ══ §b2bPromo ก้อน 2 · โมดัลเพิ่ม Promotion ════════════════════════════════════════════════════
@@ -50347,7 +50440,7 @@ function ctSaveAddPromo(agentId, editId){
   if(typeof flShowToast==='function') flShowToast((editId?'แก้ไข Promotion แล้ว · ':'เพิ่ม Promotion แล้ว · ')+(LA_PROMO_MODE_TXT[mode]||mode)
     +(bonus?(' · ซื้อ '+bonus.buy+' แถม 1'):''));
   /* §promoMx · กล่องสัญญาอยู่หน้าราคาแล้ว · เด้งกลับไปที่เดิมที่กดมา */
-  if(typeof agSwitchTab==='function') agSwitchTab('prices', agentId);
+  if(typeof agSwitchTab==='function') agSwitchTab('contracts', agentId);   /* §agPm */
   else if(typeof agRenderDetail==='function') agRenderDetail(agentId);
 }
 
@@ -50463,7 +50556,7 @@ function agTabInfo(a){
           rowS('Current', `${E(a.contractVersion||'—')}`
             + `<span class="sub mono">${fmtD(a.contractStart)} → ${fmtD(a.contractEnd)}</span>`)
           + rowS('Versions', _ctVerChips + `<span class="sub">${_nCt} kept</span>`),
-          _ctTag, '', ['Renew', `agSwitchTab('prices','${a.id}')`])
+          _ctTag, '', ['Renew', `agSwitchTab('contracts','${a.id}')`])
       + box('Credit & payment',
           rowS('Payment', `${E(pay?.name||'—')}${a.payType==='invoice'?` · ${a.creditDays} days`:''}${a.vatMode&&a.vatMode!=='none'?` · VAT ${a.vatMode==='include'?'incl':'excl'}`:''}`)
           + creditRows,
@@ -50692,81 +50785,13 @@ function agTabInfo(a){
   `;
 }
 
-function agTabPrices(a){
+/* §agPm · โปรที่ทับเรทมาตรฐานของ agent · ใช้ที่แท็บ Contracts (กล่องสรุป) */
+function agPromoCovHTML(a){
   let html = '';
-
-  /* §promoMx · สัญญา + Promotion อยู่บนสุดของหน้าราคา
-     ตารางข้างล่างคือราคาของ "เรตมาตรฐาน" ใบเดียว · ถ้ามีโปรทับอยู่
-     ราคาที่ระบบคิดจริงในช่วงนั้นจะไม่ใช่ตัวเลขในตาราง — ต้องเห็นพร้อมกัน */
-  html += (typeof ctContractsPanelHTML==='function') ? ctContractsPanelHTML(a.id) : '';
-
-  // Resolve rate type — Rate Type is the source of truth for prices
-  const rt = a.rateTypeId && typeof getRateType==='function' ? getRateType(a.rateTypeId) : null;
-
-  // ════ SECTION 1: PRICING MATRIX ════
-  html += `
-    <div class="agp-sect">
-      <div class="agp-sect-hd">
-        <div>
-          <div class="agp-sect-ttl">Pricing Matrix</div>
-          <div class="agp-sect-desc">ราคาดึงจาก Rate Type ที่ผูกกับ Agent · Program × Transfer Zone × Pax Type</div>
-        </div>
-      </div>
-  `;
-
-  if(!rt){
-    // No rate type — empty state, CTA to assign
-    html += `<div style="background:#FCEBEB;border:1px solid rgba(163,45,45,.2);border-radius:10px;padding:18px 20px;margin:6px 0">
-      <div style="display:flex;align-items:center;gap:8px;color:#A32D2D;font-size:13px;font-weight:600">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
-        No rate type assigned
-      </div>
-      <div style="font-size:11.5px;color:#A32D2D;margin-top:6px;line-height:1.55;opacity:.88">Agent นี้ยังไม่มี Rate Type ผูกไว้ — ราคาในระบบจึงยังไม่ถูก resolve · จองให้ agent นี้ต้องใส่ราคาเองทุก booking</div>
-      <div style="margin-top:12px"><button onclick="agEditOpen('ratetype','${a.id}')" style="background:#A32D2D;color:#fff;border:none;font-family:inherit;font-size:11.5px;font-weight:600;padding:7px 14px;border-radius:7px;cursor:pointer">เลือก Rate Type</button></div>
-    </div>`;
-    html += `</div>`;
-    // Skip add-on section (also depends on rate type's addOns)
-    return html;
-  }
-
-  // Rate type found — show source chip + render from rt.seatRates
-  const tint = rt.color + '14';
-  const isInactive = rt.active === false;
-  const validHint = (rt.validFrom||rt.validTo) ? ((typeof _rtFmtDate==='function'?_rtFmtDate(rt.validFrom):rt.validFrom)||'—')+' → '+((typeof _rtFmtDate==='function'?_rtFmtDate(rt.validTo):rt.validTo)||'—') : 'always valid';
-  html += `<div style="background:${isInactive?'#FFF5EB':tint};border:1px solid ${isInactive?'#F0997B':rt.color+'33'};border-radius:10px;padding:9px 13px;margin:4px 0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-    <div style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:${isInactive?'#854F0B':rt.color};flex-wrap:wrap">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
-      <span style="font-weight:500">Source: Rate Type</span>
-      <span onclick="agGoRateType('${rt.id}',event)" title="เปิด Rate Type นี้" style="cursor:pointer;background:#fff;color:${rt.color};font-size:9.5px;font-weight:700;padding:2px 8px;border-radius:6px;font-variant-numeric:tabular-nums;letter-spacing:.02em">${rt.code}</span>
-      <span onclick="agGoRateType('${rt.id}',event)" title="เปิด Rate Type นี้" style="cursor:pointer;font-weight:600;text-decoration:underline dotted;text-underline-offset:3px">${rt.name} ↗</span>   <!-- §agRtLink -->
-      ${isInactive?'<span style="background:#F1EFE8;color:#5F5E5A;font-size:9px;font-weight:700;padding:2px 7px;border-radius:5px;text-transform:uppercase;letter-spacing:.04em">Inactive</span>':''}
-      <span style="font-size:10px;color:${isInactive?'#854F0B':rt.color};opacity:.7;font-variant-numeric:tabular-nums" title="ช่วงที่ตกลงราคากันไว้ · ไม่ได้กั้นการคิดเงิน — จองนอกช่วงก็ยังคิดราคาชุดนี้">${validHint}</span>
-      <span style="font-size:9.5px;color:#8A929E;font-weight:500">(ช่วงที่ตกลงราคา &middot; ไม่ได้กั้นการคิดเงิน)</span>
-    </div>
-    <button onclick="agEditOpen('ratetype','${a.id}')" style="background:#fff;color:${rt.color};border:1px solid ${rt.color}55;font-family:inherit;font-size:10.5px;font-weight:600;padding:4px 11px;border-radius:6px;cursor:pointer">เปลี่ยน Rate Type</button>
-  </div>`;
-  /* §rtTab · งานจัดการเรท (วันหมด · ตารางฤดูกาล) ย้ายไปแท็บ Rate Type แล้ว
-     หน้านี้ชื่อ Pricing Matrix · หน้าที่เดียวคือโชว์ตารางราคา ไม่ต้องมีของให้ตั้ง
-     เหลือบรรทัดชี้ทางไว้บรรทัดเดียว เพราะคนที่สงสัยเรื่องเรทมักสงสัยตอนมองราคาอยู่ */
-  html += (typeof rtMatrixHint==='function') ? rtMatrixHint(a) : '';
-
-  /* §promoMx · ACTIVE PERIOD ในตารางดูเหมือนประตูกั้นราคา แต่วัดแล้วไม่ใช่
-     จองนอกช่วงก็ยังคิดราคาเดิม · และตามที่ตกลงกันไว้ก็ควรเป็นแบบนั้น
-     ราคามาตรฐานคือตัวสำรองที่ต้องมีเสมอ ตัวที่สลับราคาตามวันคือ Promotion
-     อยู่เหนือตาราง เพราะต้องอ่านก่อนเห็นตัวเลข ไม่ใช่หลังอ่านจบไปสามหน้าจอ */
-  html += `<div style="margin:0 0 12px;background:#F7F8FA;border:1px solid #E7EAEF;border-radius:8px;padding:9px 13px;font-size:11px;color:#5A6270;line-height:1.6">
-    <b style="color:#3C4553">\u0e04\u0e2d\u0e25\u0e31\u0e21\u0e19\u0e4c ACTIVE PERIOD</b> \u0e04\u0e37\u0e2d\u0e24\u0e14\u0e39\u0e01\u0e32\u0e25\u0e17\u0e35\u0e48\u0e15\u0e01\u0e25\u0e07\u0e23\u0e32\u0e04\u0e32\u0e01\u0e31\u0e19\u0e44\u0e27\u0e49 \u00b7 \u0e43\u0e0a\u0e49\u0e2d\u0e49\u0e32\u0e07\u0e2d\u0e34\u0e07\u0e41\u0e25\u0e30\u0e1e\u0e34\u0e21\u0e1e\u0e4c\u0e25\u0e07\u0e2a\u0e31\u0e0d\u0e0d\u0e32
-    <span style="color:#8A929E">\u2014 \u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\u0e1b\u0e34\u0e14\u0e01\u0e31\u0e49\u0e19\u0e01\u0e32\u0e23\u0e04\u0e34\u0e14\u0e40\u0e07\u0e34\u0e19 \u0e08\u0e2d\u0e07\u0e19\u0e2d\u0e01\u0e0a\u0e48\u0e27\u0e07\u0e01\u0e47\u0e22\u0e31\u0e07\u0e44\u0e14\u0e49\u0e23\u0e32\u0e04\u0e32\u0e19\u0e35\u0e49</span><br>
-    \u0e15\u0e31\u0e27\u0e17\u0e35\u0e48\u0e2a\u0e25\u0e31\u0e1a\u0e23\u0e32\u0e04\u0e32\u0e15\u0e32\u0e21\u0e27\u0e31\u0e19\u0e08\u0e23\u0e34\u0e07 \u0e04\u0e37\u0e2d <b style="color:#9A5410">Promotion</b> \u0e14\u0e49\u0e32\u0e19\u0e1a\u0e19 \u00b7 \u0e2d\u0e22\u0e32\u0e01\u0e43\u0e2b\u0e49\u0e0a\u0e48\u0e27\u0e07\u0e44\u0e2b\u0e19\u0e04\u0e34\u0e14\u0e2d\u0e35\u0e01\u0e23\u0e32\u0e04\u0e32 \u0e43\u0e2b\u0e49\u0e40\u0e1e\u0e34\u0e48\u0e21 Promotion \u0e04\u0e23\u0e2d\u0e1a\u0e0a\u0e48\u0e27\u0e07\u0e19\u0e31\u0e49\u0e19
-  </div>`;
-
-  // Intersection of agent.programs and rt.routes (used for mismatch warnings below)
-  const agentProgRouteIds = a.programs || [];
+  const rt = a && a.rateTypeId && typeof getRateType==='function' ? getRateType(a.rateTypeId) : null;
+  if(!rt) return '';
   const rtRouteIds = rt.routes || [];
-  const inBoth = agentProgRouteIds.filter(rId => rtRouteIds.includes(rId)).map(rId => ROUTES.find(x => x.id === rId)).filter(Boolean);
-  const inAgentNotRT = agentProgRouteIds.filter(rId => !rtRouteIds.includes(rId)).map(rId => ROUTES.find(x => x.id === rId)).filter(Boolean);
-  const inRTNotAgent = rtRouteIds.filter(rId => !agentProgRouteIds.includes(rId)).map(rId => ROUTES.find(x => x.id === rId)).filter(Boolean);
-
+  const inBoth = (a.programs||[]).filter(rId => rtRouteIds.includes(rId)).map(rId => ROUTES.find(x => x.id === rId)).filter(Boolean);
   /* §agPromoCov (2026-09-12) · "Rate type ที่เลือกไว้จะเป็น Rate มาตรฐาน · หลังจากนั้น
      เพิ่ม Promotion ระบุวันที่แอคทีฟ · ราคาอันไหนมีสำหรับโปรโมชั่นใช้อันนั้น
      อันไหนไม่มี เตือนว่าไม่มีโปรโมชั่น ใช้เรทมาตรฐาน"
@@ -50839,9 +50864,80 @@ function agTabPrices(a){
       + (_PR.length ? rows : '') + '</div>';
   })();
 
+  return html;
+}
+/* §agPm · routeId → ป้าย PROMO เล็ก ๆ สำหรับแถวในตารางราคา (เฉพาะใบโปรที่มีราคาของ route นั้นจริง) */
+var _agPmPromo = null;
+function agPmPromoTags(a){
+  var out = {};
+  var fd=function(x){ return x?((typeof _rtFmtDate==='function')?(_rtFmtDate(x)||x):x):'…'; };
+  ((typeof SB_CONTRACTS!=='undefined'&&Array.isArray(SB_CONTRACTS))?SB_CONTRACTS:[]).forEach(function(c){
+    if(!c || c.agentId!==a.id || c.kind!=='promo' || c.status==='void' || c.status==='cancelled' || c.status==='expired') return;
+    (c.programPeriods||[]).forEach(function(p){
+      if(!p || !p.routeId) return;
+      if(typeof laPromoHasRate==='function' && !laPromoHasRate(c, p.routeId)) return;
+      var f=p.travelFrom||c.activeFrom||'', t=p.travelTo||c.activeTo||'';
+      out[p.routeId]=(out[p.routeId]||'')+'<span class="agpm-promo" onclick="agSwitchTab(\'contracts\',\''+a.id+'\')" title="ช่วงนี้มี Promotion ทับ · ราคาที่คิดจริงไม่ใช่ตัวเลขในแถวนี้ · กดเพื่อดูที่แท็บ Contracts">PROMO '+_ctEsc(fd(f))+' → '+_ctEsc(fd(t))+'</span>';
+    });
+  });
+  return out;
+}
+function agTabPrices(a){
+  let html = '';
+
+  // Resolve rate type — Rate Type is the source of truth for prices
+  const rt = a.rateTypeId && typeof getRateType==='function' ? getRateType(a.rateTypeId) : null;
+
+  /* §agPm (2026-12-19) · owner: "จริงๆหน้า Price Matrix ก็ควรเป็นไปตามชื่อ"
+     หน้านี้เหลือ: บรรทัดบอกชุดราคา 1 บรรทัด + ตารางราคา
+     สัญญา / Promotion / ลำดับการใช้ราคา / โปรที่ทับเรท → แท็บ Contracts (agTabContracts)
+     เรื่องเรท (เปลี่ยนชุด · วันหมด · ฤดูกาล) → แท็บ Rate Type
+     ในตารางติดป้าย PROMO เฉพาะแถวที่มีโปรทับ จะได้ไม่อ่านราคามาตรฐานผิดช่วง */
+  html += `<div class="agp-sect agpm">`;
+
+  if(!rt){
+    // No rate type — empty state, CTA to assign
+    html += `<div class="agpm-none">
+      <div class="agpm-none-t">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+        No rate type assigned
+      </div>
+      <div class="agpm-none-d">Agent นี้ยังไม่มี Rate Type ผูกไว้ · จองให้ agent นี้ต้องใส่ราคาเองทุกครั้ง</div>
+      <button onclick="agEditOpen('ratetype','${a.id}')">เลือก Rate Type</button>
+    </div>`;
+    html += `</div>`;
+    // Skip add-on section (also depends on rate type's addOns)
+    return html;
+  }
+
+
+  const isInactive = rt.active === false;
+  const validHint = (rt.validFrom||rt.validTo) ? ((typeof _rtFmtDate==='function'?_rtFmtDate(rt.validFrom):rt.validFrom)||'—')+' → '+((typeof _rtFmtDate==='function'?_rtFmtDate(rt.validTo):rt.validTo)||'—') : 'always valid';
+  const _X = (typeof rtExpForAgent==='function') ? rtExpForAgent(a) : null;
+  const _xt = (_X && typeof rtExpTone==='function') ? rtExpTone(_X.days) : null;
+  html += `<div class="agpm-line" style="--rc:${rt.color||'#000F4C'}">
+    <span class="agpm-lb">Pricing Matrix</span>
+    <span class="agpm-code" onclick="agGoRateType('${rt.id}',event)" title="เปิด Rate Type นี้">${rt.code}</span>
+    <span class="agpm-nm" onclick="agGoRateType('${rt.id}',event)" title="เปิด Rate Type นี้">${rt.name} ↗</span>   <!-- §agRtLink -->
+    ${isInactive?'<span class="agpm-off">Inactive</span>':''}
+    <span class="agpm-per" title="ช่วงที่ตกลงราคากันไว้ · ไม่ได้กั้นการคิดเงิน — จองนอกช่วงก็ยังคิดราคาชุดนี้">${validHint}</span>
+    ${_xt?`<span class="agpm-exp" style="color:${_xt.fg}">&#9888; ${_ctEsc(_xt.t)}</span>`:''}
+    <a class="agpm-go" onclick="agSwitchTab('ratemgmt','${a.id}')" title="เปลี่ยนชุดราคา · วันหมด · ตารางฤดูกาล">Rate Type ›</a>
+  </div>`;
+
+  // Intersection of agent.programs and rt.routes (used for mismatch warnings below)
+  const agentProgRouteIds = a.programs || [];
+  const rtRouteIds = rt.routes || [];
+  const inAgentNotRT = agentProgRouteIds.filter(rId => !rtRouteIds.includes(rId)).map(rId => ROUTES.find(x => x.id === rId)).filter(Boolean);
+  const inRTNotAgent = rtRouteIds.filter(rId => !agentProgRouteIds.includes(rId)).map(rId => ROUTES.find(x => x.id === rId)).filter(Boolean);
+
   // Full Rate Type detail form — seat rates (with Active period + Not-Offered),
   // charter, and add-ons. Same renderer as the Rate Type page (single source of truth).
-  html += '<div class="rt-tb">' + rtBuildDetailBody(rt) + '</div>';   /* §agSnow · สีตารางเดียวกับหน้า Rate Types */
+  let _tb = '';
+  _agPmPromo = agPmPromoTags(a);            /* ป้าย PROMO ต่อ route · rtBuildDetailBody อ่านตอนวาดชื่อ route */
+  try{ _tb = rtBuildDetailBody(rt); } finally { _agPmPromo = null; }
+  _tb = _tb.replace(/>Active period</g, ' title="ฤดูกาลที่ตกลงราคากันไว้ · ใช้อ้างอิงและพิมพ์ลงสัญญา · ไม่ได้ปิดกั้นการคิดเงิน จองนอกช่วงก็ยังได้ราคานี้ · ตัวที่สลับราคาตามวันจริงคือ Promotion (แท็บ Contracts)" style="cursor:help">Active period ⓘ<');
+  html += '<div class="rt-tb">' + _tb + '</div>';   /* §agSnow · สีตารางเดียวกับหน้า Rate Types */
 
   // Mismatch warnings
   if(inAgentNotRT.length > 0){
@@ -51622,15 +51718,80 @@ function agTabContracts(a){
     const MM = String(d.getMinutes()).padStart(2,'0');
     return `${String(d.getDate()).padStart(2,'0')} ${M[d.getMonth()]} ${String(d.getFullYear()).slice(2)} · ${HH}:${MM}`;
   };
-  /* §promoMx · กล่องสัญญา + Promotion ย้ายไปอยู่แท็บ Pricing Matrix แล้ว
-     Promotion คือของที่เปลี่ยนราคา · ที่ของมันคือหน้าราคา ไม่ใช่หน้าเก็บ PDF
-     แท็บนี้เหลือแค่เอกสารที่ generate ไปแล้ว ตรงตามชื่อแท็บ */
+  /* §agPm (2026-12-19) · owner: หน้า Pricing Matrix ต้องเป็นไปตามชื่อ → สัญญา + Promotion + ลำดับการใช้ราคา + โปรที่ทับเรท กลับมาอยู่แท็บนี้
+     บน = สัญญาและโปรที่มีผล · ล่าง = เอกสารที่ generate ไปแล้ว */
+  const E = (typeof _ctEsc==='function') ? _ctEsc : (x=>String(x==null?'':x));
+  const canEdit = (typeof laCanEditArea!=='function') || laCanEditArea('sales');
+  const today = (typeof TODAY_STR!=='undefined'&&TODAY_STR) ? TODAY_STR : new Date().toISOString().slice(0,10);
+  const dd = (x,y) => Math.round((new Date(y+'T00:00:00') - new Date(x+'T00:00:00'))/86400000);
+  const fd = x => x ? ((typeof _rtFmtDate==='function' && _rtFmtDate(x)) || x) : '—';
+  const cons = ((typeof SB_CONTRACTS!=='undefined'&&Array.isArray(SB_CONTRACTS))?SB_CONTRACTS:[]).filter(c=>c&&c.agentId===a.id);
+  const stOf = c => _ctContractStatus(c);
+  const rank = c => ({active:0, scheduled:1, expired:2, void:3})[stOf(c).key];
+  const byNew = (x,y) => rank(x)-rank(y) || String(y.activeTo||'').localeCompare(String(x.activeTo||''));
+  const mains = cons.filter(c=>c.kind!=='promo').sort(byNew);
+  const promos = cons.filter(c=>c.kind==='promo').sort(byNew);
+  const mainNow = mains[0] || null, mainOld = mains.slice(1);
+  const prLive = promos.filter(c=>rank(c)<2), prPast = promos.filter(c=>rank(c)>=2);
+  /* ข้อความเวลา + แถบเวลาของสัญญา 1 ใบ */
+  const timeOf = c => {
+    const st = stOf(c), f = c.activeFrom, t = c.activeTo;
+    if(st.key==='void') return { tone:'off', txt:'ยกเลิกแล้ว', pct:0 };
+    if(st.key==='expired') return { tone:'bad', txt:'หมดแล้ว ' + (t?dd(t,today):0) + ' วัน', pct:100 };
+    if(st.key==='scheduled') return { tone:'wait', txt:'เริ่มอีก ' + (f?dd(today,f):0) + ' วัน', pct:0 };
+    if(!t) return { tone:'ok', txt:'ใช้งานอยู่', pct:0 };
+    const left = dd(today,t), all = f ? Math.max(1, dd(f,t)) : 0;
+    return { tone: left<=30?'warn':'ok', txt:'ใช้อยู่ · เหลือ ' + left + ' วัน', pct: all ? Math.min(100, Math.max(0, Math.round((all-left)/all*100))) : 0 };
+  };
+  /* §agCt v2 · owner: "มันสวยแต่มันเข้าใจยาก · ควรเป็นบรรทัดเดียว" → ตาราง 1 ใบ = 1 บรรทัด มีหัวคอลัมน์ */
+  const row = (c) => {
+    const st = stOf(c), isPromo = c.kind==='promo', T = timeOf(c);
+    const pm = isPromo ? (c.priceMode||'rate') : '';
+    const name = isPromo && pm!=='rate' ? (c.note||'Promotion') : _ctRateName(c.rateTypeId);
+    const rts = (c.programPeriods||[]).map(p=>_ctRouteName(p.routeId));
+    const uniq = rts.filter((x,i)=>rts.indexOf(x)===i);
+    const pmTxt = isPromo ? (E(LA_PROMO_MODE_TXT[pm]||pm) + (pm==='discount'?(' · '+E(laPromoDiscTxt(c))):'')) : '';
+    const bonus = (isPromo && typeof ctBonusBarHTML==='function') ? ctBonusBarHTML(c, st) : '';
+    const dead = st.key==='void' || (st.key==='expired' && c!==mainNow);
+    return `<div class="agc-row ${isPromo?'k-promo':'k-main'} t-${T.tone}${dead?' dead':''}">
+      <div class="c-kind"><span class="agc-kind">${isPromo?'โปรโมชั่น':'สัญญาหลัก'}</span></div>
+      <div class="c-name" title="${E(name)}${c.version?(' · '+E(c.version)):''}${pmTxt?(' · '+pmTxt):''}"><b>${E(name)}</b>${c.version?`<small>${E(c.version)}</small>`:''}${pmTxt?`<span class="agc-mode">${pmTxt}</span>`:''}<span class="c-rt" title="${E(uniq.join(' · '))}">${uniq.length} โปรแกรม</span></div>
+      <div class="c-per">${fd(c.activeFrom)} → ${fd(c.activeTo)}</div>
+      <div class="c-st"><span class="agc-st">${T.txt}</span></div>
+      <div class="c-act">
+        <button onclick="ctPromoView('${c.id}','${a.id}')" title="ดูราคาและเงื่อนไขทั้งใบ">ดูราคา</button>
+        <button onclick="ctDocForContract('${c.id}','${a.id}')" title="${c.docId?'เปิดเอกสารสัญญาของใบนี้':'ยังไม่ได้ออกเอกสารของใบนี้ · กดเพื่อออก'}">${c.docId?'เอกสาร ✓':'ออกเอกสาร'}</button>
+        ${isPromo&&st.key!=='void'&&canEdit?`<button onclick="ctOpenAddPromo('${a.id}','${c.id}')">แก้ไข</button><button class="del" onclick="ctVoidContract('${c.id}','${a.id}')" title="ยกเลิกใบโปรนี้ · ราคากลับไปใช้สัญญาหลัก">ยกเลิก</button>`:''}
+      </div>
+      ${bonus?`<div class="c-bonus">${bonus}</div>`:''}
+    </div>`;
+  };
+  const live = [].concat(mainNow?[mainNow]:[], prLive);
+  const past = [].concat(mainOld, prPast);
+  const head = `<div class="agc-row agc-head"><div>ประเภท</div><div>ชุดราคา / ชื่อโปร</div><div>ช่วงวันที่</div><div>สถานะ</div><div></div></div>`;
   return `
+    <div class="agc">
+    <div class="agi-sect">
+      <div class="agi-sect-hd">
+        <div><div class="agi-sect-ttl">สัญญาและโปรโมชั่น <span class="agi-sect-cnt">${live.length} ใบที่มีผล</span></div></div>
+        ${canEdit?`<div class="agc-hbtn">
+          <button class="agi-sect-act alt" onclick="ctOpenRenewal('${a.id}')" title="ต่อสัญญาได้ทุกเมื่อ · ไม่ต้องรอใกล้หมด">↻ ต่อสัญญา</button>
+          <button class="agi-sect-act" onclick="ctOpenAddPromo('${a.id}')">+ เพิ่ม Promotion</button></div>`:''}
+      </div>
+      <div class="agc-tbl">${head}
+        ${live.length ? live.map(row).join('') : `<div class="agc-empty">ยังไม่มีสัญญา</div>`}
+        ${past.length ? `<details class="agc-fold"><summary>หมดอายุ / ยกเลิกแล้ว <b>${past.length}</b></summary>${past.map(row).join('')}</details>` : ''}
+      </div>
+      <details class="agpm-how">
+        <summary><b>ระบบเลือกราคาอย่างไร</b><span>โปรโมชั่นทับก่อน</span><i>→</i><span>โปรไม่มีราคาของโปรแกรมนั้น = ข้าม</span><i>→</i><span>สัญญาหลัก (Pricing Matrix)</span><u>ดูว่าโปรทับโปรแกรมไหน</u></summary>
+        <div class="agpm agpm-ct">${agPromoCovHTML(a)}</div>
+        ${(typeof ctPriceRuleHTML==='function')?ctPriceRuleHTML():''}
+      </details>
+    </div>
     <div class="agi-sect" style="margin:0">
       <div class="agi-sect-hd">
         <div>
-          <div class="agi-sect-ttl">Generated Contracts <span class="agi-sect-cnt">${artifacts.length} document${artifacts.length===1?'':'s'}</span></div>
-          <div class="agi-sect-desc">เอกสารสัญญาที่ generate ไปแล้ว · เปิดดู · พิมพ์ซ้ำ · แก้แล้วบันทึกเป็น version ใหม่</div>
+          <div class="agi-sect-ttl">เอกสารสัญญาที่ออกแล้ว <span class="agi-sect-cnt">${artifacts.length} ฉบับ</span></div>
         </div>
         <button class="agi-sect-act" onclick="ctDocOpen('${a.id}')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
@@ -51644,36 +51805,26 @@ function agTabContracts(a){
           <div style="font-size:11px;color:var(--fd-ink-soft);max-width:340px;margin:0 auto;line-height:1.55">คลิก <strong>Generate New</strong> ด้านบน หรือปุ่ม <strong>Generate Contract</strong> สีกรมท่าที่ header เพื่อสร้างเอกสาร PDF ฉบับใหม่</div>
         </div>
       ` : `
-        <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="agc-tbl"><div class="agc-row agc-docrow agc-head"><div>เวอร์ชัน</div><div>ภาษา</div><div>ออกเมื่อ</div><div>อ้างอิงชุดราคา</div><div></div></div>
           ${artifacts.map((art, i) => {
             const isLatest = i === 0;
             const langFlag = art.lang === 'th' ? '🇹🇭' : '🇬🇧';
             return `
-              <div class="ag-doc${isLatest?' on':''}" style="background:#fff;border:1px solid var(--fd-line);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px">
-                <div style="width:40px;height:40px;border-radius:50%;background:${isLatest?'#0F6E56':'#9b9590'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">📄</div>
-                <div style="flex:1;min-width:0">
-                  <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap">
-                    <span style="font-size:14px;font-weight:700;color:var(--fd-ink)">${art.version}</span>
-                    <span style="font-size:11.5px;color:var(--fd-ink-soft)">${langFlag} ${art.lang === 'th' ? 'Thai' : 'English'}</span>
-                    <span style="font-size:10.5px;color:var(--fd-ink-soft);font-variant-numeric:tabular-nums">· ${art.pageCount} page${art.pageCount===1?'':'s'}</span>
-                    ${isLatest ? '<span style="background:#E1F5EE;color:#0F6E56;font-size:9.5px;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:7px;text-transform:uppercase">Latest</span>' : ''}
-                  </div>
-                  <div style="font-size:11px;color:var(--fd-ink-soft);font-variant-numeric:tabular-nums;line-height:1.45">Generated ${fmtDateTime(art.generatedAt)}${art.rateTypeRef ? ` · based on RT <strong style="color:var(--fd-ink-mid)">${art.rateTypeRef}</strong>` : ''}${(art.customClauses||[]).length ? ` · ${art.customClauses.length} custom clause${art.customClauses.length===1?'':'s'}` : ''}</div>
-                </div>
-                <div style="display:flex;gap:6px;flex-shrink:0">
-                  <button onclick="ctArtifactReopen('${a.id}','${art.id}')" title="Reopen in wizard · view or edit + reprint"
-                    style="background:#fff;border:1px solid var(--fd-line);font-family:inherit;font-size:11px;font-weight:600;color:var(--fd-ink);padding:7px 13px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                    View / Edit
-                  </button>
-                  <button onclick="ctArtifactRemove('${a.id}','${art.id}')" title="Remove from history"
-                    style="background:transparent;border:1px solid var(--fd-line);font-family:inherit;font-size:14px;color:#A32D2D;padding:7px 11px;border-radius:8px;cursor:pointer">✕</button>
+              <div class="agc-row agc-docrow${isLatest?' on':''}">
+                <div class="c-kind"><b>${art.version}</b>${isLatest ? '<span class="agc-latest">ล่าสุด</span>' : ''}</div>
+                <div>${langFlag} ${art.lang === 'th' ? 'Thai' : 'English'} · ${art.pageCount} หน้า</div>
+                <div>${fmtDateTime(art.generatedAt)}</div>
+                <div class="c-name">${art.rateTypeRef ? `<b>${art.rateTypeRef}</b>` : '—'}</div>
+                <div class="c-act">
+                  <button onclick="ctArtifactReopen('${a.id}','${art.id}')" title="เปิดดู · แก้ไข · พิมพ์ซ้ำ">เปิด / แก้ไข</button>
+                  <button class="del" onclick="ctArtifactRemove('${a.id}','${art.id}')" title="ลบออกจากรายการ">ลบ</button>
                 </div>
               </div>
             `;
           }).join('')}
         </div>
       `}
+    </div>
     </div>
   `;
 }
