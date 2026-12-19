@@ -44719,6 +44719,141 @@ function rtMatrixHint(a){
     +'จัดการที่แท็บ Rate Type</span></div>';
 }
 
+/* ══ §rtSnow (2026-12-19) · owner: "ปรับหน้านี้ โดยอิงดีไซน์จาก Re-confirm แต่อยากได้แทรกสีอีก 1 สี เพื่อได้แยกว่าส่วนนี้เป็นพาทของเซลล์"
+   รอบ 2-3: "ต้องอิงสีของดีไซน์เดิมด้วย แล้วเอาสีอื่นมาเสริม" · "คุณไปดูดีไซน์ของหน้า Fleet Dashboard"
+   → ใช้ภาษาเดียวกับ Fleet Dashboard / Daily Report deck (§flDeck · .dk): แถบหัว 3 ส่วน · แถบตัวเลข · ลิสต์ซ้ายเป็นแถบสีทึบ + การ์ดแถว
+     navy #000F4C + cyan #00BCDF เป็นสีหลัก · สีเซลล์ --rt-sales เป็นสีเสริมแบบเดียวกับที่ Fleet ใช้ชมพู (แถบกลุ่ม "เซลล์: …" · เส้นใต้ชื่อหน้าไล่สี · ป้าย SALES · ชิปเจ้าของ)
+   ตารางราคา (rtBuildDetailBody) ไม่ได้แตะ · ตรรกะเดิมทั้งหมดคงเดิม เปลี่ยนเฉพาะหน้าตา */
+var RT_SALES_COL = '#F7B538';
+function rtSnowCss(){
+  if(document.getElementById('rt-snow-css')) return;
+  var W = '#view-rate-types ';
+  var st = document.createElement('style'); st.id = 'rt-snow-css';
+  st.textContent = `
+    #view-rate-types{--rt-sales:${RT_SALES_COL};--rt-sales-soft:color-mix(in srgb,var(--rt-sales) 22%,#fff);--rt-sales-line:color-mix(in srgb,var(--rt-sales) 55%,#fff);--rt-sales-ink:color-mix(in srgb,var(--rt-sales) 45%,#000F4C);
+      --fd-ink:#1F2A44;--fd-ink-soft:#5B6478;--fd-ink-faint:#8A91A3;--fd-line:#DFE3E9;--fd-line-soft:#EEF1F6;--fd-bg:#F6F8FB;--fd-card:#fff;--fd-coral-soft:#E6F8FC;--fd-coral-deep:#006E86;
+      background:#F6F8FB !important;padding:18px;font-family:Inter,system-ui,sans-serif !important;color:#1F2A44;min-height:100%}
+    @media (min-width:821px){#view-rate-types{margin-top:-16px;border-radius:18px 18px 0 0}}
+    @media (max-width:820px){#view-rate-types{padding:12px 10px}}
+    ${W}.page-hd h1,${W}.sb-side-hd-ttl,${W}.sb-main,${W}.sb-side,${W}.sb-third,${W}button,${W}input,${W}select,${W}table,${W}th,${W}td,${W}.sb-rt-dot,${W}.sb-rt-vchip,${W}.sb-az-hd,${W}#rt-list-count{font-family:Inter,system-ui,sans-serif !important}
+    ${W}> .page-hd{display:none !important}
+    ${W}.rts-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:-4px 0 12px}
+    ${W}.rts-now{flex:1 1 0;display:flex;align-items:center;gap:10px;min-width:240px}
+    ${W}.rts-num{font-size:32px;font-weight:800;letter-spacing:-1px;color:#000F4C;line-height:1;min-width:43px;text-align:center;font-variant-numeric:tabular-nums}
+    ${W}.rts-n{display:block;font-size:15px;font-weight:800;line-height:1.05;color:#1F2A44}
+    ${W}.rts-d{display:block;font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880;margin-top:3px}
+    ${W}.rts-l{display:inline-flex;align-items:center;font-size:10px;font-weight:800;letter-spacing:.12em;color:#000F4C;background:var(--rt-sales);border-radius:999px;padding:4px 12px;margin-left:6px;text-transform:uppercase}
+    ${W}.rts-mid{flex:none;text-align:center;white-space:nowrap}
+    ${W}.rts-brand{display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#8d8880;margin-bottom:2px}
+    ${W}.rts-page{display:block;font-size:20px;font-weight:800;letter-spacing:.46em;padding-left:.46em;color:#000F4C}
+    ${W}.rts-page::after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:linear-gradient(90deg,#00BCDF,var(--rt-sales));border-radius:2px}
+    ${W}.rts-chips{flex:1 1 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    ${W}.rts-btn{height:28px;padding:0 13px;border-radius:14px;border:1px solid #DFE3E9;background:#fff;color:#3C3B37;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+    ${W}.rts-btn:hover{border-color:#000F4C}
+    ${W}.rts-btn.pri{background:#000F4C;border-color:#000F4C;color:#fff}
+    ${W}.rts-btn.pri:hover{background:#0B1E6B}
+    ${W}.rts-btn svg{width:13px;height:13px}
+    ${W}.rts-strip{display:flex;align-items:stretch;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);overflow:hidden;margin:0 0 12px}
+    ${W}.rts-nm{padding:11px 18px;border-right:1px solid #EEF1F6;text-align:center;display:flex;flex-direction:column;justify-content:center;min-width:104px}
+    ${W}.rts-nm b{font-size:25px;font-weight:800;color:#000F4C;line-height:1.1;font-variant-numeric:tabular-nums}
+    ${W}.rts-nm b small{font-size:13px;font-weight:700;color:#8A91A3;margin-left:2px}
+    ${W}.rts-nm span{font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#5B6478;margin-top:3px;text-transform:uppercase}
+    ${W}.rts-nm.hero{min-width:150px;padding:11px 24px}
+    ${W}.rts-nm.hero b{color:#00A9CC;font-size:36px}
+    ${W}.rts-nm.hero span{color:#000F4C}
+    ${W}.rts-nm.y b{color:#9A5B00}${W}.rts-nm.r b{color:#A8362B}
+    ${W}.rts-nm.s{box-shadow:inset 0 3px 0 var(--rt-sales)}
+    ${W}.rts-pg{flex:1;padding:11px 18px;display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:0;flex-wrap:wrap}
+    ${W}.rts-fl{font-size:10px;font-weight:800;color:#8d8880;letter-spacing:.1em;text-transform:uppercase;margin-right:2px}
+    ${W}.rts-tab{height:30px;padding:0 16px;border-radius:15px;border:1px solid #DFE3E9;background:#fff;color:#4A4F63;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+    ${W}.rts-tab:hover{border-color:#000F4C}
+    ${W}.rts-tab.on{background:#000F4C;border-color:#000F4C;color:#fff}
+    ${W}.sb-wrap{gap:16px}
+    ${W}.sb-wrap:not(.three-col){grid-template-columns:320px 1fr}
+    ${W}.sb-wrap.three-col{grid-template-columns:284px 1fr 330px}
+    ${W}.sb-side,${W}.sb-main,${W}.sb-third{border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2)}
+    ${W}.sb-side{top:10px;max-height:calc(100vh - 30px);box-shadow:0 6px 18px -8px rgba(0,15,76,.18)}
+    ${W}.sb-side-hd{padding:10px 12px 8px;background:#fff;border-bottom:0}
+    ${W}.sb-side-hd-ttl{font-size:10px;font-weight:800;letter-spacing:.1em;color:#8d8880;text-transform:uppercase}
+    ${W}#rt-list-count{background:transparent;color:#000F4C;font-weight:800;font-size:12px;letter-spacing:0;padding:0}
+    ${W}#rt-search{background:#F6F8FB;border:1px solid #DFE3E9;height:28px;padding:0 12px;width:140px;font-size:11.5px}
+    ${W}#rt-search:focus{background:#fff;border-color:#00BCDF;box-shadow:0 0 0 3px rgba(0,188,223,.15)}
+    ${W}.sb-side-body{padding:0 8px 8px}
+    ${W}.sb-side-hd-ttl{white-space:nowrap}
+    ${W}.three-col #rt-search{width:100px}
+    ${W}.sb-az-hd{display:flex;align-items:baseline;gap:7px;background:#000F4C;color:#fff;border:0;border-radius:8px;padding:6px 11px;margin:8px 0 6px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+    ${W}.sb-az-hd::before{display:none}
+    ${W}.sb-az-hd > span:first-child:not(.rt-own-n){display:none !important}
+    ${W}.sb-az-hd .rt-own-n{color:inherit !important;font-weight:600 !important;font-size:10.5px !important;letter-spacing:0;opacity:.85}
+    ${W}.sb-az-hd.rt-own{background:var(--rt-sales);color:#000F4C}
+    ${W}.sb-rt-row{align-items:stretch;gap:0;padding:0;border:1px solid #E3E8EF;background:#fff;border-radius:10px;margin:0 0 5px;overflow:hidden}
+    ${W}.sb-rt-row:hover{background:#F8FAFC}
+    ${W}.sb-rt-row.sel{border-color:#000F4C;box-shadow:0 0 0 1px #000F4C,0 6px 16px -8px rgba(0,15,76,.45);background:#F3F6FB}
+    ${W}.sb-rt-row::after{display:none}
+    ${W}.sb-rt-dot{width:5px;height:auto;flex:none;border-radius:0;font-size:0;align-self:stretch}
+    ${W}.sb-rt-row .sb-rt-name-wrap{padding:7px 10px;gap:1px}
+    ${W}.sb-rt-row .sb-rt-name-wrap > div:first-child > span.rt-name{font-size:13px;font-weight:800;color:#000F4C}
+    ${W}.sb-rt-row .sb-rt-name-wrap > div:nth-child(2),${W}.sb-rt-row.sel .sb-rt-name-wrap > div:nth-child(2){font-size:11px;color:#8A91A3;font-variant-numeric:tabular-nums;letter-spacing:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    ${W}.sb-rt-row .sb-rt-valid{font-size:10.5px;font-weight:700}
+    ${W}.sb-rt-vchip{align-self:center;margin-right:9px;font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;letter-spacing:.02em}
+    ${W}.rt-ag-card.sel{background:#F3F6FB;border-color:#000F4C}
+    ${W}.sb-wrap:not(.three-col) #rt-detail table td{white-space:nowrap}
+    ${W}.sb-wrap:not(.three-col) #rt-detail table td[rowspan]:first-child{white-space:normal}
+    ${W}#rt-detail > div:first-child > div:first-child{flex-wrap:wrap}
+    ${W}#rt-detail > div:first-child > div:first-child > div:first-child{flex:1 1 440px !important}
+    ${W}#rt-detail > div:first-child > div:first-child > div:first-child > span:first-child{white-space:nowrap}
+    ${W}.rts-dname{font-size:19px;font-weight:800;letter-spacing:-.2px;color:#000F4C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+    ${W}.rts-own{background:var(--rt-sales-soft);color:#000F4C;border-radius:999px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px}
+    ${W}.rts-own select{border:1px solid var(--rt-sales-line);border-radius:6px;padding:2px 6px;font-size:10.5px;background:#fff;color:#000F4C;font-weight:700}
+    ${W}.rts-own::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--rt-sales)}
+    ${W}.rts-dbtn{font-size:11.5px;font-weight:700;padding:6px 14px;border-radius:9px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;border:1px solid #CBD5E1;background:#fff;color:#000F4C}
+    ${W}.rts-dbtn.navy{background:#000F4C;border-color:#000F4C;color:#fff}
+    ${W}.rts-dbtn.sales i{font-style:normal;background:var(--rt-sales);color:#000F4C;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums;margin-left:2px}
+    ${W}.rts-dbtn.on{background:#D8F4E8;border-color:transparent;color:#0C6B47}
+  `;
+  document.head.appendChild(st);
+}
+function rtSnowTop(){
+  rtSnowCss();
+  var view = document.getElementById('view-rate-types'); if(!view) return;
+  var host = document.getElementById('rt-snow-top');
+  if(!host){
+    host = document.createElement('div'); host.id = 'rt-snow-top';
+    var before = document.getElementById('rt-dupcode') || document.getElementById('rt-wrap');
+    if(before && before.parentNode) before.parentNode.insertBefore(host, before); else view.insertBefore(host, view.firstChild);
+  }
+  var list = (SB_RATE_TYPES||[]).filter(_rtInScope);
+  var n = {use:0, exp:0, dead:0, off:0}, owners = {}, ids = {};
+  list.forEach(function(rt){
+    var o = _rtOwnerId(rt); if(o) owners[o] = 1; ids[rt.id] = 1;
+    if(rt.active === false){ n.off++; return; }
+    var st = _rtValidityStatus(rt).state;
+    if(st === 'expired') n.dead++; else if(st === 'expiring') n.exp++; else if(st !== 'upcoming') n.use++;
+  });
+  var nOwn = Object.keys(owners).length;
+  var nAg = (SB_AGENTS||[]).filter(function(a){ return a.rateTypeId && ids[a.rateTypeId]; }).length;
+  var tab = function(id, label){ return '<button type="button" class="rts-tab'+(_rtViewMode===id?' on':'')+'" data-vm="'+id+'" onclick="rtSetViewMode(\''+id+'\')">'+label+'</button>'; };
+  var nm = function(v, l, c){ return '<div class="rts-nm'+(c?' '+c:'')+'"><b>'+v+'</b><span>'+l+'</span></div>'; };
+  host.innerHTML =
+    '<div class="rts-top">'
+    + '<div class="rts-now"><span class="rts-num">'+list.length+'</span>'
+    +   '<div><span class="rts-n">Rate Types</span><span class="rts-d">PRICING PACKAGES</span></div>'
+    +   '<span class="rts-l" title="'+laT('หน้านี้เป็นส่วนงานของเซลล์')+'">Sales</span></div>'
+    + '<div class="rts-mid"><span class="rts-brand">LOVE ANDAMAN</span><span class="rts-page">RATE TYPES</span></div>'
+    + '<div class="rts-chips">'
+    +   '<button type="button" class="rts-btn" onclick="rtAddonTypesOpen()" title="'+laT('เพิ่ม/จัดการชนิด add-on ที่ใช้ในทุก Rate Type')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>'+laT('ชนิด Add-on')+'</button>'
+    +   '<button type="button" class="rts-btn pri" onclick="rtOpenNew()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>New Rate Type</button>'
+    + '</div></div>'
+    + '<div class="rts-strip">'
+    +   nm(n.use+'<small>/ '+list.length+'</small>', 'In use today', 'hero')
+    +   nm(nAg, 'Agents linked')
+    +   nm(n.exp, 'Expiring ≤ 30 d', n.exp ? 'y' : '')
+    +   nm(n.dead, 'Expired', n.dead ? 'r' : '')
+    +   nm(nOwn, 'Sales owners', 's')
+    +   '<div class="rts-pg"><span class="rts-fl">View</span>'+tab('detail', 'Rates')+tab('agents', 'Agents')+'</div>'
+    + '</div>';
+}
+
 function renderRateTypes(){
   _rtBackfillOwners();   // §one-time seed เจ้าของ rate type เดิม (idempotent · เฉพาะอันที่ owner ยังว่าง)
   // Auto-select first rate type if nothing selected (after refresh / first visit)
@@ -44727,6 +44862,7 @@ function renderRateTypes(){
   }
   rtDupCodeBanner();             /* §rtDupCode · โค้ดซ้ำทำให้การนำเข้า Agent ผูกเรทผิดชุด */
   rtExpBanner();                 /* §rtAdmin · หน้านี้เอาไว้ทำเรท · แผงเตือนย้ายไปหน้ารวม เหลือบรรทัดเดียวชี้ทาง */
+  rtSnowTop();                   /* §rtSnow · หัวหน้าแบบ Re-confirm + สีส่วนงานเซลล์ */
   rtApplyViewMode();
   rtSideEnsure();   /* §mobSales */
   rtRenderList();
@@ -44794,6 +44930,7 @@ function rtApplyViewMode(){
     wrap.classList.remove('three-col');
     if(col3) col3.style.display = 'none';
   }
+  document.querySelectorAll('#rt-snow-top .rts-tab').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-vm')===_rtViewMode); });   /* §rtSnow */
   // Toggle pill states
   if(btnD && btnA){
     const on  = {background:'#eeece6', color:'var(--fd-ink)',     fontWeight:'700'};
@@ -45047,7 +45184,7 @@ function rtRenderList(){
     `;
   };
 
-  const hd = (label,count,accent) => `<div class="sb-az-hd">${accent?`<span style="width:8px;height:8px;border-radius:50%;background:${accent};display:inline-block;margin-right:6px;vertical-align:middle"></span>`:''}${label} <span style="font-variant-numeric:tabular-nums;color:var(--fd-ink-faint);font-weight:600;margin-left:auto;font-size:10px">${count}</span></div>`;
+  const hd = (label,count,accent,own) => `<div class="sb-az-hd${own?' rt-own':''}">${accent?`<span style="width:8px;height:8px;border-radius:50%;background:${accent};display:inline-block;margin-right:6px;vertical-align:middle"></span>`:''}${label} <span style="font-variant-numeric:tabular-nums;color:var(--fd-ink-faint);font-weight:600;margin-left:auto;font-size:10px" class="rt-own-n">${count}</span></div>`;
   const scoped = (typeof laSalesScoped==='function' && laSalesScoped());
   let html = '';
   if(scoped){
@@ -45061,7 +45198,7 @@ function rtRenderList(){
     filtered.forEach(rt => { const o=_rtOwnerId(rt); (byOwner[o]=byOwner[o]||[]).push(rt); });   // filtered ถูก sort active-first + name มาแล้ว → ลำดับในกลุ่มคงเดิม
     const ownerIds = Object.keys(byOwner).filter(o=>o).sort((a,b)=>_rtOwnerLabel({owner:a}).localeCompare(_rtOwnerLabel({owner:b}),'en',{sensitivity:'base'}));
     const ordered = [...ownerIds]; if(byOwner['']) ordered.push('');   // Shared/กลาง ท้ายสุด
-    ordered.forEach(o => { const list=byOwner[o]; const s=o&&(typeof sbGetSales==='function')?sbGetSales(o):null; html += hd(o?(laT('เซลล์: ')+(s?(s.name||o):o)):laT('Shared · กลาง'), list.length, s?(s.color||'#7a8fa3'):(o?'#7a8fa3':'#B0AEA6')); list.forEach(rt => { html += renderRow(rt); }); });
+    ordered.forEach(o => { const list=byOwner[o]; const s=o&&(typeof sbGetSales==='function')?sbGetSales(o):null; html += hd(o?(laT('เซลล์: ')+(s?(s.name||o):o)):laT('Shared · กลาง'), list.length, s?(s.color||'#7a8fa3'):(o?'#7a8fa3':'#B0AEA6'), !!o); list.forEach(rt => { html += renderRow(rt); }); });
   }
 
   host.innerHTML = html || '<div class="sb-empty" style="padding:30px 16px;color:var(--fd-ink-soft);font-size:12px">ยังไม่มี Rate Type — กดปุ่ม "+ New Rate Type" เพื่อสร้าง</div>';
@@ -45918,22 +46055,22 @@ function rtRenderDetail(rtId){
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">
         <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0">
           <span style="background:${tint};color:${rt.color};font-size:10px;font-weight:700;padding:4px 10px;border-radius:8px;font-variant-numeric:tabular-nums;letter-spacing:.02em">${rt.code}</span>
-          <div style="font-size:17px;font-weight:600;letter-spacing:-.015em;color:var(--fd-ink);${rt.active===false?'opacity:.6':''}">${rt.name}</div>
+          <div class="rts-dname" style="${rt.active===false?'opacity:.6':''}">${rt.name}</div>
           ${rt.active===false?'<span style="background:#F1EFE8;color:#5F5E5A;font-size:9.5px;font-weight:700;padding:3px 9px;border-radius:7px;letter-spacing:.06em;text-transform:uppercase">Inactive</span>':''}
         </div>
         <div style="display:flex;gap:6px;flex-shrink:0">
-          <button onclick="rtToggleActive('${rt.id}', event)" title="${rt.active===false?'Activate':'Deactivate'}" style="background:${rt.active===false?'#fff':'#E1F5EE'};color:${rt.active===false?'#5F5E5A':'#0F6E56'};border:1px solid ${rt.active===false?'var(--fd-line)':'#9FE1CB'};font-family:inherit;font-size:10.5px;font-weight:600;padding:5px 11px;border-radius:8px;cursor:pointer">${rt.active===false?'Activate':'Deactivate'}</button>
-          <button onclick="rtOpenEdit('${rt.id}')" style="background:${rt.color};color:#fff;border:none;font-family:inherit;font-size:11px;font-weight:600;padding:5px 13px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px">
+          <button onclick="rtToggleActive('${rt.id}', event)" title="${rt.active===false?'Activate':'Deactivate'}" class="rts-dbtn${rt.active===false?'':' on'}">${rt.active===false?'Activate':'Deactivate'}</button>
+          <button onclick="rtOpenEdit('${rt.id}')" class="rts-dbtn navy">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             Edit
           </button>
-          <button onclick="rtClone('${rt.id}')" title="Clone this rate type into a new one" style="background:#fff;border:1px solid var(--fd-line);color:var(--fd-ink);font-family:inherit;font-size:11px;font-weight:600;padding:5px 13px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px">
+          <button onclick="rtClone('${rt.id}')" title="Clone this rate type into a new one" class="rts-dbtn">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
             Clone
           </button>
-          <button onclick="rtOpenAgentPicker('${rt.id}')" title="Manage agents bound to this rate type" style="background:#fff;border:1px solid ${rt.color};color:${rt.color};font-family:inherit;font-size:11px;font-weight:600;padding:5px 13px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px">
+          <button onclick="rtOpenAgentPicker('${rt.id}')" title="Manage agents bound to this rate type" class="rts-dbtn sales">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
-            Manage agents <span style="background:${tint};color:${rt.color};padding:1px 6px;border-radius:6px;font-size:9.5px;font-weight:700;font-variant-numeric:tabular-nums;margin-left:2px">${nUsing}</span>
+            Manage agents <i>${nUsing}</i>
           </button>
         </div>
       </div>
@@ -45942,8 +46079,8 @@ function rtRenderDetail(rtId){
         ${validityChip}
         ${(function(){ const oid=_rtOwnerId(rt); const olbl=_rtOwnerLabel(rt); const isAdmin=(typeof laIsAdmin==='function'&&laIsAdmin());
           if(isAdmin){ const opts=['<option value="">Shared · กลาง</option>'].concat(sbSalesOpts(oid).map(s=>`<option value="${s.id}" ${oid===s.id?'selected':''}>${s.name||s.id}${sbSalesLabel(s)}</option>`)).join('');
-            return `<span style="background:#F3F0FB;color:#5B289A;padding:3px 10px;border-radius:999px;font-size:10.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px">เจ้าของ <select onchange="rtSetOwner('${rt.id}',this.value)" style="border:1px solid #D8CBEF;border-radius:6px;padding:2px 6px;font-size:10.5px;font-family:inherit;background:#fff;color:#5B289A;font-weight:600">${opts}</select></span>`; }
-          return `<span style="background:#F3F0FB;color:#5B289A;padding:4px 11px;border-radius:999px;font-size:10.5px;font-weight:600">เจ้าของ: ${olbl}</span>`;
+            return `<span class="rts-own" style="padding:3px 10px">เจ้าของ <select onchange="rtSetOwner('${rt.id}',this.value)">${opts}</select></span>`; }
+          return `<span class="rts-own" style="padding:4px 11px">เจ้าของ: ${olbl}</span>`;
         })()}
         <span style="background:#fafaf8;padding:4px 11px;border-radius:999px;font-size:10.5px;color:var(--fd-ink);font-weight:500">Seat rates · ${nRoutes} routes</span>
         ${nCharter>0?`<span style="background:${tint};color:${rt.color};padding:4px 11px;border-radius:999px;font-size:10.5px;font-weight:600">Charter · ${nCharter} routes</span>`:''}
