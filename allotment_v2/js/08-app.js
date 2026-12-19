@@ -44875,6 +44875,36 @@ function rtSnowCss(){
     ${W}#rt-kinds.on select{background:#000F4C;border-color:#000F4C;color:#fff}
     ${W}#rt-kinds button{flex:none;width:28px;height:28px;border:1px solid #DFE3E9;border-radius:8px;background:#fff;color:#5B6478;font-size:11px;cursor:pointer}
     ${W}#rt-expiry{display:none !important}
+    ${W}.rt-sum{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.35fr) minmax(0,.8fr) minmax(0,1.9fr) minmax(0,1.3fr) minmax(0,.95fr);margin-top:10px;border:1px solid #E3E8EF;border-radius:10px;overflow:hidden;background:#fff}
+    ${W}.rt-sm{flex:1 1 120px;min-width:0;padding:6px 12px 7px;border-right:1px solid #EEF1F6;border-bottom:1px solid #EEF1F6;margin:0 -1px -1px 0;display:flex;flex-direction:column;gap:0}
+    @media (max-width:1250px){${W}.rt-sum{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    ${W}.rt-sm.tg{cursor:pointer}${W}.rt-sm.tg:hover{background:#F3F9FC}
+    ${W}.rt-sm span{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#5B6478;white-space:nowrap}
+    ${W}.rt-sm > div{display:flex;align-items:baseline;gap:7px;min-width:0}
+    ${W}.rt-sm b{font-size:16px;font-weight:800;color:#000F4C;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.2px;flex:none}
+    ${W}.rt-sm i{font-style:normal;font-size:10.5px;color:#6B7285;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+    ${W}.rt-sm i u{text-decoration:none;color:#9A5B00;font-weight:700}
+    ${W}.rt-sm.hero b{color:#00A9CC}
+    ${W}.rt-sm.c b{color:#006E86}${W}.rt-sm.y b{color:#9A5B00}${W}.rt-sm.r b,${W}.rt-sm.r i{color:#A8362B}${W}.rt-sm.g b{color:#0F6E56}
+    ${W}.rt-sm.y{background:#FFFBF3}${W}.rt-sm.r{background:#FDF4F2}
+    ${W}.rt-wbox[hidden]{display:none}
+    ${W}.rt-tb table{border:1px solid #D5DBE6 !important;background:#fff}
+    ${W}.rt-tb table th{border:1px solid #D5DBE6 !important;padding:7px 10px !important;background:#F3F6FB !important;color:#000F4C !important;font-size:10px !important}
+    ${W}.rt-tb table thead tr:first-child th{background:#DCE3F1 !important;color:#000F4C !important;border-color:#C5CFE2 !important;vertical-align:middle !important}
+    ${W}.rt-tb table thead tr:first-child th span{color:#5B6478 !important}
+    ${W}.rt-tb table td{border:1px solid #E3E8EF !important;padding:7px 10px !important;vertical-align:middle !important}
+    ${W}.rt-tb table tbody tr:hover td:not([rowspan]){background:#F3F9FC}
+    ${W}.rt-tb table td[rowspan]:first-child{background:#FAFBFD;font-size:12.5px !important}
+    ${W}.rt-tb table tr.rt-pier td{background:#F3F6FB !important;padding:7px 10px !important;border-bottom:1px solid #D5DBE6 !important}
+    ${W}.rt-tb .rt-z{color:#C3C9D4}
+    ${W}.rt-tb table thead tr:first-child th.rt-c-th,${W}.rt-tb table thead th.rt-c-th{background:#CDEFF7 !important;color:#005E73 !important;border-color:#A9DDEA !important}
+    ${W}.rt-tb table thead tr + tr:nth-child(n) th.rt-c-th{background:#E4F6FA !important}
+    ${W}.rt-tb table td.rt-c-th{background:#F5FCFD}
+    ${W}.rt-tb table thead tr:first-child th.rt-c-fr,${W}.rt-tb table thead th.rt-c-fr{background:#FCE3B0 !important;color:#7A4A00 !important;border-color:#EFCF8E !important}
+    ${W}.rt-tb table thead tr + tr:nth-child(n) th.rt-c-fr{background:#FDF0D2 !important}
+    ${W}.rt-tb table td.rt-c-fr{background:#FFFBF1}
+    ${W}.rt-tb table tbody tr:hover td.rt-c-th{background:#E4F6FA}${W}.rt-tb table tbody tr:hover td.rt-c-fr{background:#FDF0D2}
+    ${W}.rt-tb table tbody td[style*="text-transform:uppercase"]:not([colspan]){letter-spacing:.02em !important;white-space:nowrap;font-size:9.5px !important;background:#FAFBFD}
     ${W}.rts-strip .rts-wx ~ .rts-pg{flex:0 0 auto}
     ${W}.rts-wx{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:9px 16px;border-right:1px solid #EEF1F6;background:#FDF1EE;box-shadow:inset 0 3px 0 #C7401F;cursor:pointer;text-align:left}
     ${W}.rts-wx b{font-size:12px;font-weight:800;color:#A8362B;white-space:nowrap}
@@ -45512,11 +45542,51 @@ function rtEasyBar(rt){
         + (st.add ? '<span class="rt-dl nw">'+laT('มีเฉพาะเรทนี้')+' '+st.add+' '+laT('ช่อง')+'</span>' : '');
   } else if(pick !== 'none') sum = '<span style="color:#8A91A3">'+laT('ยังไม่พบเรท Main ของเซลล์คนนี้ เลือกเรทที่จะเทียบได้')+'</span>';
   var W = rtPriceWarnings(rt), ZN = {NoTransfer:'No transfer'}, PN = {'adult-thai':'TH adult','child-thai':'TH child','adult-fr':'FR adult','child-fr':'FR child',capacity:'capacity'};
-  var warn = W.length ? '<details class="rt-wbox"'+(W.length<=4?' open':'')+'><summary>&#9888; '+laT('ตัวเลขที่ควรตรวจ')+' <b>'+W.length+'</b> '+laT('จุด')+'</summary><div>'
+  var warn = W.length ? '<details class="rt-wbox" id="rt-wbox" open hidden><summary>&#9888; '+laT('ตัวเลขที่ควรตรวจ')+' <b>'+W.length+'</b> '+laT('จุด')+'</summary><div>'
       + W.slice(0, 20).map(function(w){ return '<div><b>'+Number(w.v).toLocaleString()+'</b> · '+E(rn(w.rId))+' · '+E(ZN[w.z]||w.z)+' · '+(PN[w.p]||w.p)+' <i>'+E(w.m)+'</i></div>'; }).join('')
       + (W.length > 20 ? '<div>… +'+(W.length-20)+'</div>' : '') + '</div></details>' : '';
-  return '<div class="rt-easy"><div class="rt-cmp"><span class="rt-cmp-l">'+laT('เทียบกับ')+'</span><select onchange="rtCmpSet(\''+rt.id+'\',this.value)">'+opts+'</select>'+sum
+  return '<div class="rt-easy"><div class="rt-cmp">'+rtOwnerChip(rt)+'<span class="rt-ic">'+laT('ประเภท')+' · '+RT_KINDS[rtKindOf(rt, rtUseMap())].t+'</span><span class="rt-cmp-l" style="margin-left:6px">'+laT('เทียบกับ')+'</span><select onchange="rtCmpSet(\''+rt.id+'\',this.value)">'+opts+'</select>'+(base?'':sum)
     + '<button type="button" class="rts-dbtn rt-adj-b" onclick="rtAdjOpen(\''+rt.id+'\')" title="'+laT('สร้างเรทใหม่จากเรทนี้ โดยบวกหรือลบราคาทั้งตาราง')+'">'+laT('สร้างจากเรทนี้')+' ±</button></div>'+warn+'</div>';
+}
+/* §rtEasy4 · owner 13:03 "การ์ดบน ควรมีเป็นเหมือนข้อสรุปของเรทนี้" → แถบสรุป 6 ช่องของเรทที่เลือก (แทนแถวชิป) */
+/* owner 13:10 "แถบนี้เราต้องการให้กระชับกว่านี้" → แถบสรุปบรรทัดเดียว · เจ้าของ/ประเภท/เทียบเรท รวมแถวเดียว · รายชื่อเอเย่นต์และรายการเตือน กดเปิดจากช่องสรุป */
+function rtOwnerChip(rt){
+  var oid = _rtOwnerId(rt), isAdmin = (typeof laIsAdmin === 'function' && laIsAdmin());
+  if(isAdmin){ var opts = ['<option value="">Shared · กลาง</option>'].concat(sbSalesOpts(oid).map(function(s){ return '<option value="'+s.id+'"'+(oid===s.id?' selected':'')+'>'+(s.name||s.id)+sbSalesLabel(s)+'</option>'; })).join('');
+    return '<span class="rts-own" style="padding:3px 10px">เจ้าของ <select onchange="rtSetOwner(\''+rt.id+'\',this.value)">'+opts+'</select></span>'; }
+  return '<span class="rts-own" style="padding:4px 11px">เจ้าของ: '+_rtOwnerLabel(rt)+'</span>';
+}
+function rtSumToggle(id){ var el = document.getElementById(id); if(!el) return; el.hidden = !el.hidden; if(id === 'rt-ag-list') el.style.display = el.hidden ? 'none' : 'flex'; }
+function rtSumStrip(rt){
+  var E = function(x){ return String(x==null?'':x).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
+  var N = function(n){ return Number(n).toLocaleString(); };
+  var ags = rtUseMap()[rt.id] || [];
+  var vs = _rtValidityStatus(rt), dLeft = null;
+  if(rt.validTo){ var t = new Date(rt.validTo+'T00:00:00'), now = new Date(); now.setHours(0,0,0,0); if(!isNaN(t)) dLeft = Math.round((t - now)/86400000); }
+  var SR = rt.seatRates || {}, nR = 0, nEmpty = 0, fr = [], th = [];
+  Object.keys(SR).forEach(function(rId){ var rr = SR[rId] || {}, any = false; nR++;
+    Object.keys(rr).forEach(function(z){ var c = rr[z]; if(!c || typeof c !== 'object') return;
+      var a = Number(c['adult-fr'])||0, b = Number(c['adult-thai'])||0; if(a){ fr.push(a); any = true; } if(b){ th.push(b); any = true; }
+      if((Number(c['child-fr'])||0) || (Number(c['child-thai'])||0)) any = true; });
+    if(!any) nEmpty++; });
+  var rng = function(a){ if(!a.length) return '—'; var lo = Math.min.apply(null,a), hi = Math.max.apply(null,a); return lo === hi ? N(lo) : N(lo)+' – '+N(hi); };
+  var nCh = Object.keys(rt.charterRates||{}).length, nAo = Object.keys(rt.addOns||{}).length;
+  var base = rtCmpBase(rt), st = base ? rtCmpStats(rt, base) : null, W = rtPriceWarnings(rt);
+  var cmpV = '—', cmpS = laT('ไม่มีเรทหลักให้เทียบ'), cmpC = '';
+  if(st){ var tot = st.same + st.diff + st.add;
+    if(st.diff + st.add === 0){ cmpV = laT('เท่ากัน'); cmpS = E(base.name); }
+    else { cmpV = st.top !== null ? ((st.top>0?'+':'−')+N(Math.abs(st.top))) : laT('ต่าง'); cmpC = st.top !== null && st.top < 0 ? ' c' : ' y'; cmpS = E(base.name); } }
+  var cell = function(l, v, sub, c, tg){ return '<div class="rt-sm'+(c||'')+(tg?' tg':'')+'"'+(tg?' onclick="rtSumToggle(\''+tg+'\')" title="'+laT('กดเพื่อเปิดหรือปิดรายการ')+'"':'')+'><span>'+l+'</span><div><b>'+v+'</b><i>'+sub+'</i></div></div>'; };
+  return '<div class="rt-sum">'
+    + cell(laT('เอเย่นต์ที่ใช้'), ags.length, ags.length ? (ags.length <= 2 ? ags.map(function(a){ return E(a.name||a.code||''); }).join(', ') : laT('กดดูรายชื่อ')) : laT('ยังไม่มีเอเย่นต์ใช้'), ags.length ? ' hero' : ' r', ags.length ? 'rt-ag-list' : '')
+    + cell(laT('ใช้ได้ถึง'), rt.validTo ? E(_rtFmtDate(rt.validTo)) : laT('ตลอด'),
+        rt.validTo ? (dLeft < 0 ? laT('หมดอายุแล้ว')+' '+N(-dLeft)+' '+laT('วัน') : laT('อีก')+' '+N(dLeft)+' '+laT('วัน')) : laT('ไม่มีวันหมด'),
+        vs.state === 'expired' ? ' r' : vs.state === 'expiring' ? ' y' : '')
+    + cell(laT('โปรแกรม'), nR, nEmpty ? '<u>'+laT('ยังไม่ใส่ราคา')+' '+nEmpty+'</u>' : 'Charter '+nCh, nEmpty ? ' y2' : '')
+    + cell(laT('ราคาผู้ใหญ่ ต่างชาติ'), rng(fr), laT('ไทย')+' '+rng(th), ' w')
+    + cell(laT('เทียบเรทหลัก'), cmpV, cmpS, cmpC)
+    + cell(laT('ตัวเลขควรตรวจ'), W.length, W.length ? laT('กดดูรายการ') : laT('ไม่พบ'), W.length ? ' y' : ' g', W.length ? 'rt-wbox' : '')
+    + '</div>';
 }
 /* ตัวเสริมช่องราคา: ป้าย ± เทียบเรทหลัก + กรอบเตือน */
 function rtCellXFor(rt){
@@ -46245,7 +46315,7 @@ function rtBuildDetailBody(rt){
           : ''}
         <td style="padding:6px 12px;font-size:10px;color:${(isNotOffered||isMissing)?'#C44A36':'#5F5E5A'};text-transform:uppercase;letter-spacing:.06em;font-weight:600">${z==='NoTransfer'?'No transfer':z}</td>
         ${isOffered
-          ? PAX.map((p,pi) => `<td style="padding:6px 12px;text-align:right;font-size:11.5px;font-variant-numeric:tabular-nums;color:#0F1419;${pi===NC.lastTh?'padding-right:24px;':''}${pi===NC.firstFr&&NC.th.length?'border-left:1px solid #F2F0EA;':''}">${fmt(cell[p])}${_rtCellX?_rtCellX(rId,z,p,cell[p]):''}</td>`).join('')
+          ? PAX.map((p,pi) => `<td class="${String(p).indexOf('thai')>=0?'rt-c-th':'rt-c-fr'}" style="padding:6px 12px;text-align:right;font-size:11.5px;font-variant-numeric:tabular-nums;color:#0F1419;${pi===NC.lastTh?'padding-right:24px;':''}${pi===NC.firstFr&&NC.th.length?'border-left:1px solid #F2F0EA;':''}">${(_rtCellX&&!(Number(cell[p])||0))?'<span class="rt-z">0</span>':fmt(cell[p])}${_rtCellX?_rtCellX(rId,z,p,cell[p]):''}</td>`).join('')
           : `<td colspan="${PAX.length}" style="padding:6px 12px;text-align:center;font-size:10px;color:#C44A36;font-weight:700;letter-spacing:.06em;text-transform:uppercase"><span style="background:#FBE4E0;color:#C44A36;padding:2px 9px;border-radius:3px;font-size:9px;letter-spacing:.05em">${isNotOffered?'No Offer':'Not Set'}</span></td>`}
         ${zi===0
           ? `<td rowspan="${_ZR.length}" style="padding:10px 12px;vertical-align:top;text-align:right;font-size:10.5px;font-variant-numeric:tabular-nums;color:#5F5E5A;border-left:1px solid #F2F0EA">${vFrom}</td>
@@ -46314,12 +46384,12 @@ function rtBuildDetailBody(rt){
           <tr>
             <th rowspan="2" style="padding:8px 0;text-align:left;font-size:9.5px;font-weight:700;color:#5F5E5A;letter-spacing:.06em;text-transform:uppercase;vertical-align:bottom">Route</th>
             <th rowspan="2" style="padding:8px 12px;text-align:left;font-size:9.5px;font-weight:700;color:#5F5E5A;letter-spacing:.06em;text-transform:uppercase;vertical-align:bottom">Zone</th>
-            ${NC.th.length?`<th colspan="${NC.th.length}" style="padding:6px 12px;text-align:center;font-size:10px;font-weight:700;color:${TH_FG};letter-spacing:.06em;text-transform:uppercase;border-bottom:1.5px solid ${TH_FG}">Thai</th>`:''}
-            ${NC.fr.length?`<th colspan="${NC.fr.length}" style="padding:6px 12px;text-align:center;font-size:10px;font-weight:700;color:${FR_FG};letter-spacing:.06em;text-transform:uppercase;border-bottom:1.5px solid ${FR_FG};${NC.th.length?'border-left:1px solid #F2F0EA;':''}">Foreigner</th>`:''}
+            ${NC.th.length?`<th class="rt-c-th" colspan="${NC.th.length}" style="padding:6px 12px;text-align:center;font-size:10px;font-weight:700;color:${TH_FG};letter-spacing:.06em;text-transform:uppercase;border-bottom:1.5px solid ${TH_FG}">Thai</th>`:''}
+            ${NC.fr.length?`<th class="rt-c-fr" colspan="${NC.fr.length}" style="padding:6px 12px;text-align:center;font-size:10px;font-weight:700;color:${FR_FG};letter-spacing:.06em;text-transform:uppercase;border-bottom:1.5px solid ${FR_FG};${NC.th.length?'border-left:1px solid #F2F0EA;':''}">Foreigner</th>`:''}
             <th colspan="2" style="padding:6px 12px;text-align:center;font-size:10px;font-weight:700;color:#5F5E5A;letter-spacing:.06em;text-transform:uppercase;border-bottom:1.5px solid #C8C6BF;border-left:1px solid #F2F0EA">Active period</th>
           </tr>
           <tr>
-            ${PAX.map((p,pi)=>`<th style="padding:5px ${pi===NC.lastTh?'24px':'12px'} 5px 12px;text-align:right;font-size:9px;font-weight:600;color:#5F5E5A;letter-spacing:.04em;${pi===NC.firstFr&&NC.th.length?'border-left:1px solid #F2F0EA;':''}">${NC.lbl(p)}</th>`).join('')}
+            ${PAX.map((p,pi)=>`<th class="${String(p).indexOf('thai')>=0?'rt-c-th':'rt-c-fr'}" style="padding:5px ${pi===NC.lastTh?'24px':'12px'} 5px 12px;text-align:right;font-size:9px;font-weight:600;color:#5F5E5A;letter-spacing:.04em;${pi===NC.firstFr&&NC.th.length?'border-left:1px solid #F2F0EA;':''}">${NC.lbl(p)}</th>`).join('')}
             <th style="padding:5px 12px;text-align:right;font-size:9px;font-weight:600;color:#5F5E5A;letter-spacing:.04em;border-left:1px solid #F2F0EA">Start</th>
             <th style="padding:5px 0 5px 12px;text-align:right;font-size:9px;font-weight:600;color:#5F5E5A;letter-spacing:.04em">End</th>
           </tr>
@@ -46444,29 +46514,12 @@ function rtRenderDetail(rtId){
         </div>
       </div>
       <div style="font-size:11.5px;color:var(--fd-ink-soft);line-height:1.55">${rt.note||''}</div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
-        ${validityChip}
-        ${(function(){ const oid=_rtOwnerId(rt); const olbl=_rtOwnerLabel(rt); const isAdmin=(typeof laIsAdmin==='function'&&laIsAdmin());
-          if(isAdmin){ const opts=['<option value="">Shared · กลาง</option>'].concat(sbSalesOpts(oid).map(s=>`<option value="${s.id}" ${oid===s.id?'selected':''}>${s.name||s.id}${sbSalesLabel(s)}</option>`)).join('');
-            return `<span class="rts-own" style="padding:3px 10px">เจ้าของ <select onchange="rtSetOwner('${rt.id}',this.value)">${opts}</select></span>`; }
-          return `<span class="rts-own" style="padding:4px 11px">เจ้าของ: ${olbl}</span>`;
-        })()}
-        ${(function(){ const U=rtUseMap(), ags=U[rt.id]||[], E=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-          const ag = !ags.length ? `<span class="rt-ic no">${laT('ยังไม่มีเอเย่นต์ใช้')}</span>` : `<span class="rt-ic ag">${ags.length<=3 ? ags.map(a=>E(a.name||a.code||'')).join(', ') : ags.length+' agents'}</span>`;
-          return `<span class="rt-ic">${laT('ประเภท')} · ${RT_KINDS[rtKindOf(rt,U)].t}</span>${ag}`; })()}
-        <span style="background:#fafaf8;padding:4px 11px;border-radius:999px;font-size:10.5px;color:var(--fd-ink);font-weight:500">Seat rates · ${nRoutes} routes</span>
-        ${nCharter>0?`<span style="background:${tint};color:${rt.color};padding:4px 11px;border-radius:999px;font-size:10.5px;font-weight:600">Charter · ${nCharter} routes</span>`:''}
-        ${nAddOns>0?`<span style="background:#fafaf8;padding:4px 11px;border-radius:999px;font-size:10.5px;color:var(--fd-ink);font-weight:500">Add-ons · ${nAddOns}</span>`:''}
-      </div>
-      <!-- Agent name strip — collapsed by default (long lists were taking over the header) · click to expand -->
-      <details style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--fd-line-soft)">
-        <summary style="cursor:pointer;font-size:9.5px;color:var(--fd-ink-faint);text-transform:uppercase;letter-spacing:.06em;font-weight:700;user-select:none">Agents · ${usingAgents.length} <span style="color:var(--fd-ink-soft);font-weight:600;text-transform:none;letter-spacing:0">(click to show / hide)</span></summary>
-        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px">${agentsHtml}</div>
-      </details>
+      ${rtSumStrip(rt)}
+      <div id="rt-ag-list" hidden style="flex-wrap:wrap;gap:5px;margin-top:8px">${agentsHtml}</div>
     </div>
 
     ${rtEasyBar(rt)}
-    ${(function(){ _rtCellX = rtCellXFor(rt); try{ return rtBuildDetailBody(rt); } finally { _rtCellX = null; } })()}
+    <div class="rt-tb">${(function(){ _rtCellX = rtCellXFor(rt); try{ return rtBuildDetailBody(rt); } finally { _rtCellX = null; } })()}</div>
 
     <div style="padding:0 22px 14px"></div>
   `;
@@ -53869,8 +53922,8 @@ function ctDocRenderPricing(a, rt, lang, fmt){
         <tr>
           <th rowspan="2" style="padding:6px 0;text-align:left;font-size:9px;font-weight:700;color:#5F5E5A;letter-spacing:.06em;text-transform:uppercase;vertical-align:bottom">${T('route')}</th>
           <th rowspan="2" style="padding:6px 10px;text-align:left;font-size:9px;font-weight:700;color:#5F5E5A;letter-spacing:.06em;text-transform:uppercase;vertical-align:bottom">${T('zone')}</th>
-          ${NC.th.length?`<th colspan="${NC.th.length}" style="padding:5px 10px;text-align:center;font-size:9.5px;font-weight:700;color:${TH_FG};letter-spacing:.05em;text-transform:uppercase;border-bottom:1.5px solid ${TH_FG}">${T('thai')}</th>`:''}
-          ${NC.fr.length?`<th colspan="${NC.fr.length}" style="padding:5px 10px;text-align:center;font-size:9.5px;font-weight:700;color:${FR_FG};letter-spacing:.05em;text-transform:uppercase;border-bottom:1.5px solid ${FR_FG};${NC.th.length?'border-left:1px solid #F2F0EA;':''}">${T('foreigner')}</th>`:''}
+          ${NC.th.length?`<th class="rt-c-th" colspan="${NC.th.length}" style="padding:5px 10px;text-align:center;font-size:9.5px;font-weight:700;color:${TH_FG};letter-spacing:.05em;text-transform:uppercase;border-bottom:1.5px solid ${TH_FG}">${T('thai')}</th>`:''}
+          ${NC.fr.length?`<th class="rt-c-fr" colspan="${NC.fr.length}" style="padding:5px 10px;text-align:center;font-size:9.5px;font-weight:700;color:${FR_FG};letter-spacing:.05em;text-transform:uppercase;border-bottom:1.5px solid ${FR_FG};${NC.th.length?'border-left:1px solid #F2F0EA;':''}">${T('foreigner')}</th>`:''}
         </tr>
         <tr>
           ${PAX.map((p,pi)=>`<th style="padding:4px ${pi===NC.lastTh?'18px':'10px'} 4px 10px;text-align:right;font-size:8.5px;font-weight:600;color:#5F5E5A;${pi===NC.firstFr&&NC.th.length?'border-left:1px solid #F2F0EA;':''}">${T(/^adult/.test(p)?'adult':'child')}</th>`).join('')}
