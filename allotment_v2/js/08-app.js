@@ -7439,6 +7439,9 @@ let _pfmMode = 'month';   // daily | week | month | year — scopes the chart + 
 let _pfmSearch='';        // bookings text filter (voucher/agent/route/sales)
 let _pfmFilter='all';     // bookings status filter
 function pfmSetMode(m){ _pfmMode=m; renderDailyPFM(); }
+/* §pfmPrioByAg · กล่องค้างชำระ: เรียงตามวัน (เดิม) หรือรวมตามเอเยนต์ */
+let _pfmPrioBy='date';
+function pfmPrioBy(v){ _pfmPrioBy=(v==='agent')?'agent':'date'; renderDailyPFM(); }
 // Live filter the day-cards' rows by search text + status (no re-render → keeps input focus)
 function pfmFilterRows(){
   const host=document.getElementById('dailypfm-host'); if(!host) return;
@@ -7935,6 +7938,81 @@ function pfmRemindAll(){
   alert('Logged a payment reminder on '+n+' unpaid booking(s).');
   renderDailyPFM();
 }
+/* §pfmDeck · สกินหน้า Daily PFM แบบ Fleet Dashboard · สีเสริม = เขียว (ตัวแปรเดียว --pf-g) */
+const PFM_DECK_GREEN='#3ECF8E';
+function pfmDeckCss(){
+  if(document.getElementById('pfm-deck-css')) return;
+  const W='#view-dailypfm ';
+  const st=document.createElement('style'); st.id='pfm-deck-css';
+  st.textContent=`
+    #view-dailypfm{--pf-g:${PFM_DECK_GREEN};--pf-g-soft:color-mix(in srgb,var(--pf-g) 20%,#fff);--pf-g-ink:color-mix(in srgb,var(--pf-g) 52%,#04331F);background:#F6F8FB;font-family:Inter,system-ui,sans-serif;color:#1F2A44}
+    @media (min-width:821px){#view-dailypfm{margin-top:-16px;border-radius:18px 18px 0 0}}
+    ${W}.pfd{padding:18px;min-height:100%}
+    ${W}.pfd, ${W}.pfd button, ${W}.pfd input, ${W}.pfd select, ${W}.pfd table{font-family:Inter,system-ui,sans-serif}
+    ${W}.pfd-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:-4px 0 12px}
+    ${W}.pfd-now{flex:1 1 0;display:flex;align-items:center;gap:9px;min-width:250px}
+    ${W}.pfd-arr{width:26px;height:26px;border-radius:50%;border:1px solid #DFE3E9;background:#fff;color:#000F4C;font-size:17px;line-height:1;cursor:pointer;padding:0 0 2px}
+    ${W}.pfd-arr:hover{border-color:#000F4C}
+    ${W}.pfd-num{font-size:32px;font-weight:800;letter-spacing:-1px;color:#000F4C;line-height:1;min-width:43px;text-align:center;font-variant-numeric:tabular-nums}
+    ${W}.pfd-n{display:block;font-size:15px;font-weight:800;line-height:1.05;color:#1F2A44}
+    ${W}.pfd-d{display:block;font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880;margin-top:3px}
+    ${W}.pfd-l{display:inline-flex;align-items:center;font-size:10px;font-weight:800;letter-spacing:.12em;color:#063B25;background:var(--pf-g);border-radius:999px;padding:4px 12px;margin-left:4px;text-transform:uppercase}
+    ${W}.pfd-mid{flex:none;text-align:center;white-space:nowrap}
+    ${W}.pfd-brand{display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#8d8880;margin-bottom:2px}
+    ${W}.pfd-page{display:block;font-size:20px;font-weight:800;letter-spacing:.46em;padding-left:.46em;color:#000F4C}
+    ${W}.pfd-page::after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:linear-gradient(90deg,#00BCDF,var(--pf-g));border-radius:2px}
+    ${W}.pfd-chips{flex:1 1 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    ${W}.pfd-btn{height:30px;padding:0 13px;border-radius:15px;border:1px solid #DFE3E9;background:#fff;color:#1F2A44;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+    ${W}.pfd-btn:hover{border-color:#000F4C}
+    ${W}.pfd-btn.pri{background:#000F4C;border-color:#000F4C;color:#fff}
+    ${W}.pfd-strip{display:flex;align-items:stretch;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);overflow:hidden;margin:0 0 12px;flex-wrap:wrap}
+    ${W}.pfd-nm{padding:10px 18px;border-right:1px solid #EEF1F6;text-align:center;display:flex;flex-direction:column;justify-content:center;min-width:112px}
+    ${W}.pfd-nm b{font-size:22px;font-weight:800;color:#000F4C;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+    ${W}.pfd-nm span{font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#5B6478;margin-top:3px;text-transform:uppercase}
+    ${W}.pfd-nm em{font-style:normal;font-size:10.5px;color:#8A91A3;margin-top:1px}
+    ${W}.pfd-nm em.g{color:var(--pf-g-ink);font-weight:700}
+    ${W}.pfd-nm.hero{min-width:190px;padding:10px 24px}
+    ${W}.pfd-nm.hero span{color:#000F4C;margin:0 0 1px;text-transform:none;letter-spacing:.04em;font-size:10.5px}
+    ${W}.pfd-nm.g{box-shadow:inset 0 3px 0 var(--pf-g)}
+    ${W}.pfd-nm.g b{color:var(--pf-g-ink)}
+    ${W}.pfd-nm.r b{color:#A8362B}
+    ${W}.pfd-pg{flex:1;padding:10px 16px;display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0;flex-wrap:wrap}
+    ${W}.pfd-fl{font-size:10px;font-weight:800;color:#8d8880;letter-spacing:.1em;text-transform:uppercase;margin-right:2px}
+    ${W}.pfd-tab{height:28px;padding:0 13px;border-radius:14px;border:1px solid #DFE3E9;background:#fff;color:#4A4F63;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+    ${W}.pfd-tab:hover{border-color:#000F4C}
+    ${W}.pfd-tab.on{background:#000F4C;border-color:#000F4C;color:#fff}
+    ${W}.pfd-sep{width:1px;height:24px;background:#E3E8EF;margin:0 6px}
+    ${W}.pfd-act{height:30px;padding:0 14px;border-radius:15px;border:1px solid #DFE3E9;background:#fff;color:#4A5268;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+    ${W}.pfd-act.g{background:var(--pf-g);border-color:var(--pf-g);color:#063B25}
+    ${W}.pfd-act:hover{filter:brightness(.97)}
+    ${W}.pfd-grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;align-items:start}
+    @media (max-width:1000px){${W}.pfd-grid{grid-template-columns:1fr}}
+    ${W}.pfd-card{background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);overflow:hidden}
+    ${W}.pfd-hd{font-size:10px;font-weight:800;letter-spacing:.1em;color:#000F4C;text-transform:uppercase;margin-bottom:10px}
+    ${W}.pfd-mini{flex:1;border:1px solid #EEF1F6;border-radius:9px;padding:7px 9px;min-width:0}
+    ${W}.pfd-mini .k{font-size:10px;color:#5B6478;font-weight:600}
+    ${W}.pfd-mini .v{font-size:14px;font-weight:800;color:#000F4C;font-variant-numeric:tabular-nums}
+    ${W}.pfd-mini .s{font-size:9.5px;color:#8A91A3}
+    ${W}.pfd-lhd{display:flex;align-items:center;justify-content:space-between;padding:0 2px 10px;flex-wrap:wrap;gap:10px}
+    ${W}.pfd-lhd-t{font-size:10px;font-weight:800;letter-spacing:.1em;color:#8d8880;text-transform:uppercase}
+    ${W}.pfd-lhd-n{font-size:15px;font-weight:800;color:#000F4C;margin-left:8px}
+    ${W}.pfd-in{display:inline-flex;align-items:center;gap:6px;border:1px solid #DFE3E9;border-radius:15px;padding:0 11px;background:#fff;height:30px}
+    ${W}.pfd-in:focus-within{border-color:#00BCDF;box-shadow:0 0 0 3px rgba(0,188,223,.15)}
+    ${W}.pfd-in input, ${W}.pfd-in select{border:none;outline:none;background:transparent;font-size:12px;color:#1F2A44;padding:0;height:26px}
+    ${W}.pfd-in select{cursor:pointer}
+    ${W}.pfd-band{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 14px;background:var(--pf-g-soft);color:#000F4C;border-bottom:1px solid color-mix(in srgb,var(--pf-g) 45%,#fff);flex-wrap:wrap}
+    ${W}.pfd-band-d{font-size:12.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+    ${W}.pfd-band-n{font-size:11px;color:#4A5268}
+    ${W}.pfd-band-r{font-size:11.5px;color:#1F2A44;font-variant-numeric:tabular-nums}
+    ${W}.pfd-band-r .g{color:var(--pf-g-ink);font-weight:700}
+    ${W}.pfd-band-r .r{color:#A8362B;font-weight:700}
+    ${W}.pfd-card tbody tr:hover{background:#F8FAFC}
+    ${W}.pfd-by{display:inline-flex;background:#fff;border:1px solid #DFE3E9;border-radius:13px;padding:2px}
+    ${W}.pfd-by button{border:0;background:transparent;border-radius:11px;height:21px;padding:0 10px;font-size:10.5px;font-weight:700;color:#4A5268;cursor:pointer}
+    ${W}.pfd-by button.on{background:#000F4C;color:#fff}
+  `;
+  document.head.appendChild(st);
+}
 function renderDailyPFM(){
   const host=document.getElementById('dailypfm-host'); if(!host) return;
   const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -7986,7 +8064,7 @@ function renderDailyPFM(){
     else if(_pre) chip=_dot('#EF9F27')+`<span style="font-size:11px;color:#7A4A00" title="รับล่วงหน้าแล้ว ฿${sbFmtTHB(paid)} · ส่วนที่เหลือค้างบนใบแจ้งหนี้ใบนี้ ไม่นับเป็นยอดค้างของ PFM">จ่ายล่วงหน้าบางส่วน</span>`;
     else if(alert) chip=_dot('#E24B4A')+`<span style="font-size:11px;color:#A32D2D;font-weight:500">Unpaid · เลย cutoff</span>`;
     else if(inv) chip=_dot('#EF9F27')+`<span style="font-size:11px;color:#7A4A00">Awaiting payment</span>`;
-    else chip=_dot('#B4B2A9')+`<span style="font-size:11px;color:#5F5E5A">No invoice yet</span>`;
+    else chip=_dot('#B4B2A9')+`<span style="font-size:11px;color:#4A5268">No invoice yet</span>`;
     /* §pfmCotWarn · หักที่ท่าไปแล้วเท่าไร · แดงเมื่อยังมียอดค้างอยู่ = จุดที่เก็บซ้ำได้ */
     const _cw=pfmCotWarn(b);
     if(_cw){
@@ -7994,12 +8072,12 @@ function renderDailyPFM(){
       chip+=`<div style="margin-top:3px"><span title="${esc('เก็บเงินสดหน้าท่าแล้ว '+Math.round(_cw.deduct).toLocaleString()+' บาท และตัดสินว่าหักจากบิล agent'
         +(!inv?' · ยังไม่ออก PFM · ยอดค้างที่แสดงหักก้อนนี้ออกแล้ว ใบแจ้งหนี้ที่ออกจะหักให้เอง':_risk?' · ยอดค้างที่แสดงยังไม่ได้หักก้อนนี้ออก ตรวจก่อนออกบิลหรือรับเงิน':' · บิลนี้ไม่มียอดค้างแล้ว'))}"
         style="font-size:10px;font-weight:600;border-radius:7px;padding:2px 7px;white-space:nowrap;`
-        +(_risk?'color:#A32D2D;background:#FCEBEB;border:0.5px solid #E6C9C3"':'color:#5F5E5A;background:#F1EFE8;border:0.5px solid #E1DED5"')
+        +(_risk?'color:#A32D2D;background:#FCEBEB;border:0.5px solid #E6C9C3"':'color:#4A5268;background:#F1EFE8;border:0.5px solid #E1DED5"')
         +`>&#9888; หักที่ท่าแล้ว &#3647;${sbFmtTHB(_cw.deduct)}</span></div>`;
     }
     // actions — Finexy green
-    const _gbtn='background:#163d2b;color:#eafbe0;border:none;border-radius:7px;padding:5px 11px;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit';
-    const _obtn='background:#fff;border:0.5px solid #cfcabf;border-radius:7px;padding:5px 10px;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit';
+    const _gbtn='background:#000F4C;color:#fff;border:none;border-radius:13px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit';
+    const _obtn='background:#fff;border:1px solid #DFE3E9;border-radius:13px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit';
     let act='';
     if(!inv) act=`<button onclick="pfmIssueInvoice('${b.id}')" style="${_gbtn}">Issue PFM</button>`;
     else {
@@ -8015,18 +8093,18 @@ function renderDailyPFM(){
       /* §pfmEdit · บันทึกรับเงินผิด (ยอด/วันที่/ช่องทาง) หรือกด Issue PFM ผิดใบ → เดิมไม่มีทางแก้จากหน้านี้ */
       if(pfmEditCan()) act+=` <button onclick="pfmEditOpen('${b.id}')" title="แก้ไขยอดที่บันทึกรับ / ลบรายการ / ยกเลิกใบ PFM" style="${_obtn};color:#185FA5">&#9998; แก้ไข</button>`;
     }
-    const tdc='padding:11px 10px;font-size:12px;border-top:0.5px solid rgba(0,0,0,.06);vertical-align:middle';
+    const tdc='padding:9px 10px;font-size:12px;border-top:1px solid #EEF1F6;vertical-align:middle';
     const _stKey = held?'hold':approved?'approved':(!unpaid&&inv)?'paid':alert?'alert':inv?'awaiting':'noinv';
     const _srch = String((b.voucherRef||b.code||b.id)+' '+(a?a.name:b.agentId)+' '+(route?route.name:trip.routeId)+' '+pfmSalesName(b)).toLowerCase();
     const _trHtml = `<tr data-pfmrow="${esc(_srch)}" data-pfmst="${_stKey}"${_pre?' data-pfmpre="1"':''} style="${alert?'background:#FEF6F5':''}">
-      <td style="${tdc};text-align:center;width:30px"><span style="width:15px;height:15px;border-radius:4px;border:1.5px solid #cfcabf;display:inline-block;vertical-align:middle"></span></td>
-      <td style="${tdc};font-family:'DM Mono',monospace;color:#5F5E5A">${esc(b.voucherRef||b.code||b.id)}</td>
-      <td style="${tdc};color:#1B2A55;font-weight:500">${esc(a?a.name:b.agentId)}${_pre?`<div style="margin-top:3px"><span class="pfm-pretag" title="เอเยนต์ Invoice (เครดิต) ที่โอนเงินเข้ามาก่อน · ใบนี้มีใบแจ้งหนี้ของตัวเอง ไม่รวมในบิลสิ้นเดือน" style="font-size:10px;font-weight:600;color:#12518F;background:#E9F1FB;border:0.5px solid #C3D8F2;border-radius:7px;padding:2px 7px;white-space:nowrap">Invoice · จ่ายล่วงหน้า</span></div>`:''}</td>
-      <td style="${tdc};color:#5F5E5A">${esc(pfmSalesName(b))}</td>
-      <td style="${tdc};color:#5F5E5A">${esc(route?route.name:trip.routeId)}</td>
-      <td style="${tdc};text-align:center;font-family:'DM Mono',monospace">${pax}</td>
-      <td style="${tdc};text-align:right;font-family:'DM Mono',monospace;color:#5F5E5A">&#3647;${sbFmtTHB(total)}</td>
-      <td style="${tdc};text-align:right;font-family:'DM Mono',monospace;color:${bal>0?'#A32D2D':'#0F6E56'}">&#3647;${sbFmtTHB(bal)}</td>
+      <td style="${tdc};text-align:center;width:30px"><span style="width:15px;height:15px;border-radius:4px;border:1.5px solid #C5CCDA;display:inline-block;vertical-align:middle"></span></td>
+      <td style="${tdc};font-variant-numeric:tabular-nums;color:#4A5268">${esc(b.voucherRef||b.code||b.id)}</td>
+      <td style="${tdc};color:#000F4C;font-weight:700">${esc(a?a.name:b.agentId)}${_pre?`<div style="margin-top:3px"><span class="pfm-pretag" title="เอเยนต์ Invoice (เครดิต) ที่โอนเงินเข้ามาก่อน · ใบนี้มีใบแจ้งหนี้ของตัวเอง ไม่รวมในบิลสิ้นเดือน" style="font-size:10px;font-weight:600;color:#12518F;background:#E9F1FB;border:0.5px solid #C3D8F2;border-radius:7px;padding:2px 7px;white-space:nowrap">Invoice · จ่ายล่วงหน้า</span></div>`:''}</td>
+      <td style="${tdc};color:#4A5268">${esc(pfmSalesName(b))}</td>
+      <td style="${tdc};color:#4A5268">${esc(route?route.name:trip.routeId)}</td>
+      <td style="${tdc};text-align:center;font-variant-numeric:tabular-nums">${pax}</td>
+      <td style="${tdc};text-align:right;font-variant-numeric:tabular-nums;color:#4A5268">&#3647;${sbFmtTHB(total)}</td>
+      <td style="${tdc};text-align:right;font-variant-numeric:tabular-nums;color:${bal>0?'#A32D2D':'#0F6E56'}">&#3647;${sbFmtTHB(bal)}</td>
       <td style="${tdc}">${chip}</td>
       <td style="${tdc};text-align:right;white-space:nowrap">${act||'<span style="color:#c7c5bb">—</span>'}</td>
     </tr>`;
@@ -8034,7 +8112,8 @@ function renderDailyPFM(){
     _byDate[_btDate].push({tr:_trHtml, total:(_pre?_got:total), paid:(_pre?_got:paid), bal:(_pre?0:bal), alert});
     if(unpaid && !approved && !held && !_pre){   // outstanding → surface at top, ordered by nearest travel date
       _prio.push({ btDate:_btDate, bal, alert, act, cotDed:(_cw?_cw.deduct:0), hasInv:!!inv,
-        voucher:esc(b.voucherRef||b.code||b.id), agentName:esc(a?a.name:b.agentId),
+        voucher:esc(b.voucherRef||b.code||b.id), agentName:esc(a?a.name:b.agentId), agentId:b.agentId,
+        vc:((b.voucherRef&&b.voucherRef!==b.code&&b.voucherRef!==b.id&&!/^(BK-|LOV-|booking_|lg_)/i.test(b.voucherRef))?esc(b.voucherRef):''),
         routeName:esc(route?route.name:trip.routeId), pax });
     }
   });
@@ -8043,15 +8122,15 @@ function renderDailyPFM(){
   if(_srvT){ totAmt=_srvT.total; paidAmt=_srvT.received; if(_srvT.unpaid!=null){ unpaidAmt=_srvT.unpaid; nUnpaid=_srvT.nUnpaid; } }
   const collPct = totAmt>0 ? Math.round(paidAmt/totAmt*100) : 0;
   // group bookings into a CARD per date (newest date first)
-  const _thd='padding:8px 10px;text-align:left;font-size:10px;color:#9a988f;font-weight:500;background:#fbfcfa';
+  const _thd='padding:7px 10px;text-align:left;font-size:9.5px;color:#5B6478;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:#F3F5F9;border-bottom:1px solid #DFE3E9';
   const dayCardsHtml = _dateOrder.map(dd=>{
     const items=_byDate[dd];
     const dtot=items.reduce((s,x)=>s+x.total,0), dpaid=items.reduce((s,x)=>s+x.paid,0), dbal=items.reduce((s,x)=>s+x.bal,0), dAlertN=items.filter(x=>x.alert).length;
     const dl=(function(){ try{ return new Date(dd+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}); }catch(e){ return dd; } })();
-    return `<div data-pfmcard="${dd}" style="background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(20,45,28,.06);overflow:hidden;margin-bottom:11px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 15px;background:#f4f7f3;border-bottom:0.5px solid #eef0ea;flex-wrap:wrap">
-        <div style="display:flex;align-items:center;gap:9px"><span style="font-size:13px;font-weight:700;color:#15201a">${dl}</span><span style="font-size:11px;color:#8a8a82">${items.length} booking${items.length>1?'s':''}</span>${dAlertN?`<span style="font-size:10px;color:#A32D2D;background:#FCEBEB;border-radius:8px;padding:2px 8px">&#9888; ${dAlertN} เลย cutoff</span>`:''}</div>
-        <div style="font-size:11px;color:#7d7d74">&#3647;${sbFmtTHB(dtot)} · <span style="color:#0F6E56">paid &#3647;${sbFmtTHB(dpaid)}</span>${dbal>0?` · <span style="color:#A32D2D">due &#3647;${sbFmtTHB(dbal)}</span>`:''}</div>
+    return `<div data-pfmcard="${dd}" class="pfd-card" style="margin-bottom:11px">
+      <div class="pfd-band">
+        <div style="display:flex;align-items:center;gap:9px"><span class="pfd-band-d">${dl}</span><span class="pfd-band-n">${items.length} booking${items.length>1?'s':''}</span>${dAlertN?`<span style="font-size:10px;font-weight:700;color:#A32D2D;background:#FCEBEB;border-radius:8px;padding:2px 8px">&#9888; ${dAlertN} เลย cutoff</span>`:''}</div>
+        <div class="pfd-band-r">&#3647;${sbFmtTHB(dtot)} · <span class="g">paid &#3647;${sbFmtTHB(dpaid)}</span>${dbal>0?` · <span class="r">due &#3647;${sbFmtTHB(dbal)}</span>`:''}</div>
       </div>
       <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:660px">
         <thead><tr><th style="${_thd};width:30px"></th><th style="${_thd}">Voucher</th><th style="${_thd}">Agent</th><th style="${_thd}">Sales</th><th style="${_thd}">Route</th><th style="${_thd};text-align:center">Pax</th><th style="${_thd};text-align:right">Total</th><th style="${_thd};text-align:right">Balance</th><th style="${_thd}">Status</th><th style="${_thd};text-align:right">Action</th></tr></thead>
@@ -8062,33 +8141,49 @@ function renderDailyPFM(){
   // ── Priority queue: outstanding items surfaced at top · nearest travel date first (must collect before departure) ──
   const _todayY=(typeof bookingV2LocalYMD==='function')?bookingV2LocalYMD(now):now.toISOString().slice(0,10);
   _prio.sort((x,y)=> (x.btDate||'').localeCompare(y.btDate||'') || (y.bal-x.bal));
-  const prioRow=x=>{ let dl=x.btDate; try{ dl=new Date(x.btDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}); }catch(e){}
+  /* §pfmPrioTbl (2026-12-19) · owner: "เลข Vc ที่ออกจากทางเราไม่ต้องเอาขึ้น · ชื่อเอเจ้น ดึงสีประจำมาใช้ · ปรับ Layout"
+     แถวเป็นตารางจริง คอลัมน์ตรงกันทุกแถว · ป้ายเอเยนต์ใช้สีประจำ (bookingV2AgentColor ตัวเดียวกับ By trip date)
+     VC ขึ้นเฉพาะเลขที่เอเยนต์ให้มา (voucherRef) · รหัสของเราเอง BK-/LOV-/booking_/lg_ ไม่ขึ้น */
+  const prioRow=(x,inAg)=>{ let dl=x.btDate; try{ dl=new Date(x.btDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}); }catch(e){}
     const upcoming = x.btDate>=_todayY;
-    return `<div style="display:flex;align-items:center;gap:10px;padding:9px 15px;border-top:0.5px solid rgba(0,0,0,.05)">
-      <span style="font-size:10px;font-weight:700;color:${x.alert?'#A32D2D':(upcoming?'#7A4A00':'#5F5E5A')};background:${x.alert?'#FCEBEB':(upcoming?'#FDF3E2':'#F1EFE8')};border-radius:7px;padding:3px 8px;white-space:nowrap;min-width:96px;text-align:center">${dl}${x.alert?' · เลย':''}</span>
-      <span style="font-family:'DM Mono',monospace;font-size:11px;color:#5F5E5A;min-width:120px">${x.voucher}</span>
-      <span style="font-size:12px;color:#1B2A55;font-weight:500;flex:1;min-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.agentName}</span>
-      <span style="font-size:11px;color:#8a8a82;flex:1;min-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.routeName}</span>
-      <span style="font-family:'DM Mono',monospace;font-size:12px;font-weight:700;color:#A32D2D;text-align:right;min-width:80px">&#3647;${sbFmtTHB(x.bal)}</span>
-      ${x.cotDed>0?`<span title="เก็บเงินสดหน้าท่าแล้ว ${Math.round(x.cotDed).toLocaleString()} บาท และตัดสินว่าหักจากบิล agent · ${x.hasInv?'ยอดค้างข้างซ้ายยังไม่ได้หักก้อนนี้ออก':'ยอดค้างข้างซ้ายหักก้อนนี้ออกแล้ว'}" style="font-size:10px;font-weight:600;${x.hasInv?'color:#A32D2D;background:#FCEBEB;border:0.5px solid #E6C9C3':'color:#5F5E5A;background:#F1EFE8;border:0.5px solid #E1DED5'};border-radius:7px;padding:2px 7px;white-space:nowrap">&#9888; หักที่ท่า &#3647;${sbFmtTHB(x.cotDed)}</span>`:''}
-      <span style="white-space:nowrap">${x.act}</span>
-    </div>`; };
+    const ptd='padding:7px 8px;border-top:1px solid #EEF1F6;vertical-align:middle';
+    const acol=(x.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(x.agentId):'#5B6478';
+    return `<tr>
+      <td style="${ptd};padding-left:14px;white-space:nowrap"><span style="display:inline-block;font-size:10px;font-weight:700;color:${x.alert?'#A32D2D':(upcoming?'#7A4A00':'#4A5268')};background:${x.alert?'#FCEBEB':(upcoming?'#FDF3E2':'#F1EFE8')};border-radius:7px;padding:3px 8px;min-width:92px;text-align:center">${dl}${x.alert?' · เลย':''}</span></td>
+      <td style="${ptd};overflow:hidden">${inAg?'':`<span title="${x.agentName}" style="display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:11.5px;font-weight:700;color:#fff;background:${acol};border-radius:6px;padding:2px 9px">${x.agentName}</span>`}
+        <div title="${x.routeName}${x.vc?' · VC '+x.vc:''}" style="font-size:11px;color:#4A5268;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.routeName}${x.vc?` <span style="color:#8A91A3;font-variant-numeric:tabular-nums">· VC ${x.vc}</span>`:''}</div></td>
+      <td style="${ptd};text-align:center;font-size:11.5px;color:#4A5268;white-space:nowrap">${x.pax||''} pax</td>
+      <td style="${ptd};text-align:right;white-space:nowrap"><span style="font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:800;color:#A32D2D">&#3647;${sbFmtTHB(x.bal)}</span>
+      ${x.cotDed>0?`<div style="margin-top:2px"><span title="เก็บเงินสดหน้าท่าแล้ว ${Math.round(x.cotDed).toLocaleString()} บาท และตัดสินว่าหักจากบิล agent · ${x.hasInv?'ยอดค้างข้างซ้ายยังไม่ได้หักก้อนนี้ออก':'ยอดค้างข้างซ้ายหักก้อนนี้ออกแล้ว'}" style="font-size:10px;font-weight:600;${x.hasInv?'color:#A32D2D;background:#FCEBEB;border:0.5px solid #E6C9C3':'color:#4A5268;background:#F1EFE8;border:0.5px solid #E1DED5'};border-radius:7px;padding:2px 7px;white-space:nowrap">&#9888; หักที่ท่า &#3647;${sbFmtTHB(x.cotDed)}</span></div>`:''}</td>
+      <td style="${ptd};padding-right:14px;text-align:right;line-height:2.1">${x.act}</td>
+    </tr>`; };
   /* §pfmPrioSplit (2026-12-04 · เจ้าของเลือก) · ทริปที่เดินทางไปแล้วเคยอยู่กล่องเดียวกันและเรียงขึ้นก่อน กล่องโชว์ 12 แถว
      ใบที่ต้องเก็บก่อนเดินทางพรุ่งนี้จริงๆ เลยตกไปอยู่ใน "+N รายการ" · แยก: บน = ยังไม่เดินทาง (วันนี้เป็นต้นไป) · ล่าง = เดินทางแล้ว ยังไม่ได้รับเงิน */
   const _prioCap=12;
   const _prioBox=(items, title, sub, past)=>{
     if(mode==='daily' || !items.length) return '';
     const due=items.reduce((s,x)=>s+x.bal,0);
-    const bd=past?'#E1DED5':'#F0D7BE', hb=past?'#F4F2EC':'#FBF1E4', tc=past?'#5F5E5A':'#7A4A00', sc=past?'#8a8a82':'#9a7b4a';
+    const bd=past?'#DFE3E9':'#F3D9A8', hb=past?'#E4E8F2':'#FDEBC8', tc='#000F4C', sc=past?'#5B6478':'#7A5A14';
+    /* §pfmPrioByAg (2026-12-19) · owner: "ดึงบายเอเจ้นได้ไหม" · รวมใบค้างเป็นกลุ่มต่อเอเยนต์ ยอดค้างมากสุดขึ้นก่อน · โชว์ครบทุกใบ ไม่ตัด 12 แถว */
+    const byAg=_pfmPrioBy==='agent';
+    const agRows=byAg?(function(){ const g={}, ord=[]; items.forEach(x=>{ const k=x.agentId||x.agentName; if(!g[k]){ g[k]={name:x.agentName,id:x.agentId,list:[],due:0,nAl:0}; ord.push(g[k]); } g[k].list.push(x); g[k].due+=x.bal; if(x.alert) g[k].nAl++; });
+      ord.sort((a,b)=>b.due-a.due);
+      return ord.map(G=>{ const col=(G.id&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(G.id):'#5B6478';
+        return `<tr><td colspan="5" style="padding:7px 14px;background:#F3F5F9;border-top:1px solid #DFE3E9"><div style="display:flex;align-items:center;gap:9px">
+          <span style="font-size:12px;font-weight:700;color:#fff;background:${col};border-radius:6px;padding:3px 10px">${G.name}</span>
+          <span style="font-size:11px;color:#5B6478">${G.list.length} ใบ</span>${G.nAl?`<span style="font-size:10px;font-weight:700;color:#A32D2D;background:#FCEBEB;border-radius:8px;padding:2px 8px">${G.nAl} เลย cutoff</span>`:''}
+          <span style="margin-left:auto;font-size:12.5px;font-weight:800;color:#A32D2D;font-variant-numeric:tabular-nums">ค้าง &#3647;${sbFmtTHB(G.due)}</span></div></td></tr>`
+          + G.list.map(x=>prioRow(x,true)).join(''); }).join(''); })():'';
     const cw=(function(){var n=items.filter(x=>x.cotDed>0&&x.hasInv),t=n.reduce((s,x)=>s+x.cotDed,0);return n.length?`<span title="ตรวจก่อนออกบิลหรือรับเงิน · ยอดค้างที่แสดงยังไม่ได้หักเงินที่เก็บหน้าท่าออก" style="font-size:10px;font-weight:700;color:#A32D2D;background:#FCEBEB;border:0.5px solid #E6C9C3;border-radius:8px;padding:2px 8px">&#9888; ${n.length} ใบหักที่ท่าแล้ว &#3647;${sbFmtTHB(t)}</span>`:'';})();
     return `
-    <div style="background:#fff;border:1px solid ${bd};border-radius:14px;box-shadow:0 1px 3px rgba(20,45,28,.06);overflow:hidden;margin-bottom:13px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 15px;background:${hb};border-bottom:0.5px solid ${bd};flex-wrap:wrap">
-        <div style="display:flex;align-items:center;gap:9px"><span style="font-size:13px;font-weight:700;color:${tc}">${title}</span><span style="font-size:11px;color:${sc}">${items.length} รายการ · ${sub}</span>${cw}</div>
-        <div style="font-size:12px;color:#A32D2D;font-weight:700;font-family:'DM Mono',monospace">ค้าง &#3647;${sbFmtTHB(due)}</div>
+    <div class="pfd-card" style="border-color:${bd};margin-bottom:13px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:${hb};flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:9px"><span style="font-size:12px;font-weight:800;letter-spacing:.04em;color:${tc}">${title}</span><span style="font-size:11px;color:${sc}">${items.length} รายการ · ${byAg?'รวมตามเอเยนต์ · ค้างมากสุดก่อน':sub}</span>${cw}</div>
+        <div style="display:flex;align-items:center;gap:10px"><span class="pfd-by"><button class="${byAg?'':'on'}" onclick="pfmPrioBy('date')">ตามวัน</button><button class="${byAg?'on':''}" onclick="pfmPrioBy('agent')">ตามเอเยนต์</button></span>
+        <span style="font-size:12px;color:#A32D2D;font-weight:700;font-variant-numeric:tabular-nums">ค้าง &#3647;${sbFmtTHB(due)}</span></div>
       </div>
-      ${items.slice(0,_prioCap).map(prioRow).join('')}
-      ${items.length>_prioCap?`<div style="padding:8px 15px;font-size:11px;color:#9a988f;background:#fcfbf9">+${items.length-_prioCap} รายการเพิ่มเติม · ดูในรายการด้านล่าง</div>`:''}
+      <div style="overflow-x:auto"><table style="width:100%;min-width:760px;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:122px"><col><col style="width:54px"><col style="width:92px"><col style="width:412px"></colgroup><tbody>${byAg?agRows:items.slice(0,_prioCap).map(x=>prioRow(x)).join('')}</tbody></table></div>
+      ${(!byAg&&items.length>_prioCap)?`<div style="padding:8px 15px;font-size:11px;color:#9a988f;background:#fcfbf9">+${items.length-_prioCap} รายการเพิ่มเติม · ดูในรายการด้านล่าง</div>`:''}
     </div>`;
   };
   const prioCard = _prioBox(_prio.filter(x=>(x.btDate||'')>=_todayY), '&#9888; ต้องเก็บก่อนเดินทาง · ค้างชำระ', 'เรียงตามใกล้วันเดินทาง', false)
@@ -8102,11 +8197,11 @@ function renderDailyPFM(){
   const _cwlab = mode==='week'?'weeks':mode==='month'?'months':mode==='year'?'years':'days';
   const cw=400,chh=212,pL=30,pR=10,pB=26,pT=10,plotW=cw-pL-pR,plotH=chh-pT-pB,bx0=pL,by0=pT,slot=plotW/cdays.length,bw=Math.min(22,slot*0.46);
   let cbars='',clabs='',cgrid='';
-  [0,0.5,1].forEach(f=>{ const yy=by0+plotH-plotH*f; cgrid+=`<line x1="${bx0}" y1="${yy.toFixed(1)}" x2="${(bx0+plotW).toFixed(1)}" y2="${yy.toFixed(1)}" stroke="#e7eae5" stroke-width="1" stroke-dasharray="3 4"/><text x="${(bx0-6)}" y="${(yy+3).toFixed(1)}" font-size="8.5" fill="#a8a69c" text-anchor="end" font-family="DM Mono,monospace">${fmtK(cmax*f)}</text>`; });
+  [0,0.5,1].forEach(f=>{ const yy=by0+plotH-plotH*f; cgrid+=`<line x1="${bx0}" y1="${yy.toFixed(1)}" x2="${(bx0+plotW).toFixed(1)}" y2="${yy.toFixed(1)}" stroke="#E3E8EF" stroke-width="1" stroke-dasharray="3 4"/><text x="${(bx0-6)}" y="${(yy+3).toFixed(1)}" font-size="8.5" fill="#a8a69c" text-anchor="end" font-family="Inter,system-ui,sans-serif">${fmtK(cmax*f)}</text>`; });
   cdays.forEach((d,i)=>{ const cx=bx0+slot*i+slot/2, baseY=by0+plotH, upH=cmax?d.unpaid/cmax*plotH:0, pdH=cmax?d.paid/cmax*plotH:0;
-    cbars+=`<rect x="${(cx-bw/2).toFixed(1)}" y="${(baseY-upH).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,upH).toFixed(1)}" fill="#16241c" rx="3"/>`;
-    cbars+=`<rect x="${(cx-bw/2).toFixed(1)}" y="${(baseY-upH-pdH).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,pdH).toFixed(1)}" fill="url(#pfmhl)" rx="3"/>`;
-    clabs+=`<text x="${cx.toFixed(1)}" y="${(baseY+15).toFixed(1)}" font-size="9" fill="${d.cur?'#163d2b':'#9a988f'}" font-weight="${d.cur?'700':'400'}" text-anchor="middle" font-family="DM Mono,monospace">${d.lab}</text>`; });
+    cbars+=`<rect x="${(cx-bw/2).toFixed(1)}" y="${(baseY-upH).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,upH).toFixed(1)}" fill="#000F4C" rx="3"/>`;
+    cbars+=`<rect x="${(cx-bw/2).toFixed(1)}" y="${(baseY-upH-pdH).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,pdH).toFixed(1)}" fill="var(--pf-g,#3ECF8E)" rx="3"/>`;
+    clabs+=`<text x="${cx.toFixed(1)}" y="${(baseY+15).toFixed(1)}" font-size="9" fill="${d.cur?'#000F4C':'#8A91A3'}" font-weight="${d.cur?'700':'400'}" text-anchor="middle" font-family="Inter,system-ui,sans-serif">${d.lab}</text>`; });
   const chartSvg=`<svg viewBox="0 0 ${cw} ${chh}" width="100%" style="display:block"><defs><pattern id="pfmhl" width="5" height="5" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#b6e84f"/><line x1="0" y1="0" x2="0" y2="5" stroke="#d5f283" stroke-width="2.5"/></pattern></defs>${cgrid}${cbars}${clabs}</svg>`;
   // KPI card (icon-circle top-right · bold sans number · Finexy)
   const kc=(lab,val,sub,icon,col,subcol)=>`<div style="background:#fff;border-radius:18px;box-shadow:0 1px 3px rgba(20,45,28,.06);padding:14px 16px;display:flex;flex-direction:column;gap:5px"><div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:12px;color:#7d7d74">${lab}</span><span style="width:26px;height:26px;border-radius:50%;border:1px solid #e6e9e3;display:flex;align-items:center;justify-content:center">${_ic(_P[icon]||'',col&&col!=='#1b1b18'?col:'#8a978c',14)}</span></div><div style="font-size:24px;font-weight:700;letter-spacing:-.5px;color:${col||'#1b1b18'}">${val}</div><div style="font-size:11px;color:${subcol||'#8a8a82'}">${sub||''}</div></div>`;
@@ -8114,98 +8209,99 @@ function renderDailyPFM(){
   // status breakdown counts (left-column card)
   let nPaid=0,nAwait=0,nNoInv=0,nHold=0,nPrePart=0;
   list.forEach(b=>{ const inv2=acctBookingInvoice(b.id); const tt2=acctBookingTotal(b); const bal2=inv2?acctInvoiceBalance(inv2):pfmOwedNoInv(b,tt2); const up2=bal2>0; const pf2=(b.ops&&b.ops.pfm)||null; const hd2=pf2&&pf2.decision==='hold'; if(hd2)nHold++; else if(!up2&&inv2)nPaid++; else if(!inv2)nNoInv++; else if(pfmIsProforma(b))nAwait++; else nPrePart++; });
-  const brow=(c,lab,n)=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-top:0.5px solid #f0f1ed"><span style="font-size:12px;color:#5f5e5a"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:8px;vertical-align:middle"></span>${lab}</span><span style="font-size:13px;font-weight:700;color:#1b1b18;font-family:'DM Mono',monospace">${n}</span></div>`;
+  const brow=(c,lab,n)=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid #EEF1F6"><span style="font-size:12px;color:#3C4459"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:8px;vertical-align:middle"></span>${lab}</span><span style="font-size:14px;font-weight:800;color:#000F4C;font-variant-numeric:tabular-nums">${n}</span></div>`;
   // period segmented toggle (scopes chart + bookings list)
-  const _seg=(m,lab)=>`<button onclick="pfmSetMode('${m}')" style="border:none;background:${mode===m?'#163d2b':'transparent'};color:${mode===m?'#eafbe0':'#5f5e5a'};border-radius:14px;padding:6px 13px;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit">${lab}</button>`;
-  const segBar=`<div style="display:inline-flex;align-items:center;gap:2px;background:#fff;border:1px solid #e7eae5;border-radius:18px;padding:3px">${_seg('year','Year')}${_seg('month','Month')}${_seg('week','Week')}${_seg('daily','Daily')}</div>`;
+  const _seg=(m,lab)=>`<button onclick="pfmSetMode('${m}')" class="pfd-tab${mode===m?' on':''}">${lab}</button>`;
+  const segBar=`<span class="pfd-fl">View</span>${_seg('year','Year')}${_seg('month','Month')}${_seg('week','Week')}${_seg('daily','Daily')}`;
+  pfmDeckCss();
+  /* §pfmDeck (2026-12-19) · owner: "ปรับดีไซน์หน้า Daily PFM ใหม่ อิงดีไซน์แบบ Fleet Dashboard โดยเอาสีเขียวมาเสริมแทนสีชมพู"
+     หน้าตาอย่างเดียว · ตัวเลข ปุ่ม และ id เดิมครบ (pfm-search / pfm-filter / data-pfmrow / data-pfmcard)
+     t_walk_aboard อ่านยอดรวมจาก div ที่มี inline font-size:28px และ div "Paid" ที่ตามด้วยยอด → สองจุดนี้คง inline ไว้ */
+  const _dBig=(function(){ try{ const D=new Date(date+'T12:00:00');
+    if(mode==='daily') return {n:String(D.getDate()).padStart(2,'0'), a:D.toLocaleDateString('en-GB',{weekday:'long'}), b:D.toLocaleDateString('en-GB',{month:'short',year:'numeric'}).toUpperCase()};
+    if(mode==='month') return {n:D.toLocaleDateString('en-GB',{month:'short'}), a:'Month', b:String(D.getFullYear())};
+    if(mode==='year') return {n:String(D.getFullYear()), a:'Year', b:'JAN – DEC'};
+    return {n:String(new Date(range.from+'T12:00:00').getDate()).padStart(2,'0'), a:'Week', b:dlabel.toUpperCase()};
+  }catch(e){ return {n:'', a:dlabel, b:''}; } })();
   host.innerHTML=`
-    <div style="padding:22px 26px;background:#f6f7f5;min-height:100%;font-family:'DM Sans',sans-serif">
-      <div style="display:flex;align-items:flex-start;gap:13px;margin-bottom:18px;flex-wrap:wrap">
-        <div>
-          <div style="font-size:23px;font-weight:700;color:#15201a;line-height:1.05">Daily PFM</div>
-          <div style="font-size:13px;color:#8a8a82">Stay on top of pro-forma payments before each operation day.</div>
+    <div class="pfd">
+      <div class="pfd-top">
+        <div class="pfd-now">
+          <button class="pfd-arr" onclick="pfmSetDate(-1)" title="ก่อนหน้า">&lsaquo;</button>
+          <span class="pfd-num">${esc(_dBig.n)}</span>
+          <span><span class="pfd-n">${esc(_dBig.a)}</span><span class="pfd-d">${esc(_dBig.b)}</span></span>
+          <button class="pfd-arr" onclick="pfmSetDate(1)" title="ถัดไป">&rsaquo;</button>
+          <span class="pfd-l">Accounting</span>
         </div>
-        <div style="margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <button onclick="pfmPrepayOpen()" title="เอเยนต์ Invoice (เครดิต) โอนเงินเข้ามาก่อน · บันทึกรับเงินผูกกับใบจอง" style="background:#fff;color:#12518F;border:1px solid #C3D8F2;border-radius:9px;padding:8px 13px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">+ รับเงินล่วงหน้า · เอเยนต์ Invoice</button>
-          <button onclick="pfmPrintReport()" title="พิมพ์รายงาน PFM + สลิปที่แนบ" style="background:#163d2b;color:#eafbe0;border:none;border-radius:9px;padding:8px 13px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">🖨 พิมพ์รายงาน</button>
+        <div class="pfd-mid"><span class="pfd-brand">LOVE ANDAMAN</span><span class="pfd-page">DAILY PFM</span></div>
+        <div class="pfd-chips">
+          <button onclick="pfmPrepayOpen()" class="pfd-btn" title="เอเยนต์ Invoice (เครดิต) โอนเงินเข้ามาก่อน · บันทึกรับเงินผูกกับใบจอง">+ รับเงินล่วงหน้า · เอเยนต์ Invoice</button>
+          <button onclick="pfmPrintReport()" class="pfd-btn pri" title="พิมพ์รายงาน PFM + สลิปที่แนบ">${_ic('<path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/>','#fff',13)} พิมพ์รายงาน</button>
+        </div>
+      </div>
+
+      <div class="pfd-strip">
+        <div class="pfd-nm hero">
+          <span>Total PFM value</span>
+          <div style="font-size:28px;font-weight:800;color:#00A9CC;line-height:1.15;letter-spacing:-.5px;font-variant-numeric:tabular-nums">&#3647;${sbFmtTHB(totAmt)}</div>
+          <em>${list.length} bookings · ${esc(dlabel.split(',')[0])}</em>
+        </div>
+        <div class="pfd-nm g"><b>&#3647;${sbFmtTHB(paidAmt)}</b><span>Collected</span><em class="g">${collPct}% collected</em></div>
+        <div class="pfd-nm${unpaidAmt>0?' r':''}"><b>&#3647;${sbFmtTHB(unpaidAmt)}</b><span>Unpaid</span><em>${nUnpaid} unpaid${pastCutoff?' · เลย cutoff':''}</em></div>
+        <div class="pfd-nm${nAlert>0?' r':''}"><b>${nAlert}</b><span>Past-cutoff</span><em>${nAlert>0?'need approval':'all clear'}</em></div>
+        <div class="pfd-nm"><b>${nApproved}</b><span>Extended</span><em>approved to travel</em></div>
+        <div class="pfd-pg">
           ${segBar}
-          <div style="display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #e7eae5;border-radius:22px;padding:6px 9px">
-            <button onclick="pfmSetDate(-1)" style="border:none;background:transparent;cursor:pointer;font-size:17px;color:#666;padding:0 5px;line-height:1">&lsaquo;</button>
-            <b style="font-family:'DM Mono',monospace;font-size:13px;color:#1B2A55">${dlabel}</b>
-            <button onclick="pfmSetDate(1)" style="border:none;background:transparent;cursor:pointer;font-size:17px;color:#666;padding:0 5px;line-height:1">&rsaquo;</button>
-          </div>
+          <span class="pfd-sep"></span>
+          <button onclick="pfmIssueAll()" class="pfd-act g">${_ic(_P.file,'#063B25',13)}Issue all</button>
+          <button onclick="pfmRemindAll()" class="pfd-act">${_ic(_P.bell,'#4A5268',13)}Remind</button>
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1.3fr 1.15fr 1.15fr;gap:13px;align-items:stretch;margin-bottom:13px">
-
-        <div style="background:#fff;border-radius:18px;box-shadow:0 1px 3px rgba(20,45,28,.06);padding:16px 17px;display:flex;flex-direction:column">
-          <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;color:#7d7d74">Total PFM value</span><span style="display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #e7eae5;border-radius:14px;padding:3px 9px;font-size:11px;color:#5f5e5a">${_ic(_P.clock,'#8a978c',12)}${dlabel.split(',')[0]}</span></div>
-          <div style="font-size:28px;font-weight:700;color:#15201a;margin:5px 0 2px;letter-spacing:-.5px">&#3647;${sbFmtTHB(totAmt)}</div>
-          <div style="font-size:11px;color:#3b8a4e">&#9650; ${collPct}% collected · ${list.length} bookings</div>
-          <div style="display:flex;gap:8px;margin:14px 0 15px">
-            <button onclick="pfmIssueAll()" style="flex:1;border:none;border-radius:22px;padding:9px;background:linear-gradient(90deg,#9fdb4a,#7ec24a);color:#10341d;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px">${_ic(_P.file,'#10341d',14)}Issue all</button>
-            <button onclick="pfmRemindAll()" style="flex:1;border:1px solid #e0e2dc;border-radius:22px;padding:9px;background:#fff;color:#5f5e5a;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px">${_ic(_P.bell,'#5f5e5a',14)}Remind</button>
+      <div class="pfd-grid">
+        <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+          <div class="pfd-card" style="padding:13px 15px">
+            <div class="pfd-hd">Collection progress</div>
+            <div style="height:10px;border-radius:6px;background:#E9EDF3;overflow:hidden"><div style="width:${collPct}%;height:100%;background:var(--pf-g);border-radius:6px"></div></div>
+            <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:9px"><span style="font-size:12px;color:#5B6478"><b style="color:var(--pf-g-ink);font-size:16px;font-variant-numeric:tabular-nums">&#3647;${sbFmtTHB(paidAmt)}</b> collected</span><span style="font-size:11.5px;color:#8A91A3">of &#3647;${sbFmtTHB(totAmt)} · ${collPct}%</span></div>
+            <div style="display:flex;gap:7px;margin-top:11px">
+              <div class="pfd-mini"><div class="k">Paid</div><div class="v">&#3647;${sbFmtTHB(paidAmt)}</div><div class="s" style="color:var(--pf-g-ink)">${nPaid} bk</div></div>
+              <div class="pfd-mini"><div class="k">Unpaid</div><div class="v">&#3647;${sbFmtTHB(unpaidAmt)}</div><div class="s" style="color:#C0392B">${nUnpaid} bk</div></div>
+              <div class="pfd-mini"><div class="k">PFM bookings</div><div class="v">${list.length}</div><div class="s">on ${esc(dlabel.split(',')[0])}</div></div>
+            </div>
           </div>
-          <div style="font-size:11px;color:#9a988f;margin-bottom:7px">Breakdown</div>
-          <div style="margin-top:auto;display:flex;gap:8px">
-            <div style="flex:1;border:1px solid #eef0ea;border-radius:11px;padding:9px 10px"><div style="font-size:10px;color:#8a8a82">Paid</div><div style="font-size:14px;font-weight:700;color:#15201a">&#3647;${sbFmtTHB(paidAmt)}</div><div style="font-size:9px;color:#1D9E75">${nPaid} bk</div></div>
-            <div style="flex:1;border:1px solid #eef0ea;border-radius:11px;padding:9px 10px"><div style="font-size:10px;color:#8a8a82">Unpaid</div><div style="font-size:14px;font-weight:700;color:#15201a">&#3647;${sbFmtTHB(unpaidAmt)}</div><div style="font-size:9px;color:#E24B4A">${nUnpaid} bk</div></div>
-            <div style="flex:1;border:1px solid #eef0ea;border-radius:11px;padding:9px 10px"><div style="font-size:10px;color:#8a8a82">Approved</div><div style="font-size:14px;font-weight:700;color:#15201a">${nApproved}</div><div style="font-size:9px;color:#0F6E56">extended</div></div>
+          <div class="pfd-card" style="padding:13px 15px">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px">
+              <div><div class="pfd-hd" style="margin:0">Collection</div><div style="font-size:11px;color:#8A91A3">Last ${cdays.length} ${_cwlab}</div></div>
+              <div style="display:flex;gap:11px;font-size:10px;font-weight:600;color:#5B6478"><span style="display:inline-flex;align-items:center;gap:5px"><span style="width:9px;height:9px;border-radius:3px;background:var(--pf-g)"></span>Collected</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="width:9px;height:9px;border-radius:3px;background:#000F4C"></span>Unpaid</span></div>
+            </div>
+            ${chartSvg}
           </div>
-        </div>
-
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
-          <div style="background:linear-gradient(150deg,#3f9e57 0%,#1f6b3c 60%,#123c25 100%);border-radius:18px;padding:13px 14px;color:#eafff0;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 3px 12px rgba(20,60,35,.16)">
-            <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;color:#cdeecf">Unpaid</span><span style="width:24px;height:24px;border-radius:50%;background:rgba(199,240,107,.22);display:flex;align-items:center;justify-content:center">${_ic(_P.wallet,'#c7f06b',13)}</span></div>
-            <div><div style="font-size:21px;font-weight:700;letter-spacing:-.3px;margin-top:6px">&#3647;${sbFmtTHB(unpaidAmt)}</div><div style="font-size:10px;color:#cdeecf">&#9660; ${nUnpaid} unpaid${pastCutoff?' · เลย cutoff':''}</div></div>
-          </div>
-          <div style="background:#fff;border-radius:18px;box-shadow:0 1px 3px rgba(20,45,28,.06);padding:13px 14px;display:flex;flex-direction:column;justify-content:space-between"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;color:#7d7d74">Collected</span><span style="width:24px;height:24px;border-radius:50%;border:1px solid #e6e9e3;display:flex;align-items:center;justify-content:center">${_ic(_P.coins,'#8a978c',13)}</span></div><div><div style="font-size:21px;font-weight:700;letter-spacing:-.3px;margin-top:6px;color:#15201a">&#3647;${sbFmtTHB(paidAmt)}</div><div style="font-size:10px;color:#3b8a4e">&#9650; ${collPct}% this day</div></div></div>
-          <div style="background:#fff;border-radius:18px;box-shadow:0 1px 3px rgba(20,45,28,.06);padding:13px 14px;display:flex;flex-direction:column;justify-content:space-between"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;color:#7d7d74">Past-cutoff</span><span style="width:24px;height:24px;border-radius:50%;border:1px solid #e6e9e3;display:flex;align-items:center;justify-content:center">${_ic(_P.alert,nAlert>0?'#A32D2D':'#8a978c',13)}</span></div><div><div style="font-size:21px;font-weight:700;letter-spacing:-.3px;margin-top:6px;color:${nAlert>0?'#A32D2D':'#15201a'}">${nAlert}</div><div style="font-size:10px;color:${nAlert>0?'#A32D2D':'#8a8a82'}">${nAlert>0?'&#9660; need approval':'all clear'}</div></div></div>
-          <div style="background:#fff;border-radius:18px;box-shadow:0 1px 3px rgba(20,45,28,.06);padding:13px 14px;display:flex;flex-direction:column;justify-content:space-between"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;color:#7d7d74">PFM bookings</span><span style="width:24px;height:24px;border-radius:50%;border:1px solid #e6e9e3;display:flex;align-items:center;justify-content:center">${_ic(_P.file,'#8a978c',13)}</span></div><div><div style="font-size:21px;font-weight:700;letter-spacing:-.3px;margin-top:6px;color:#15201a">${list.length}</div><div style="font-size:10px;color:#8a8a82">on ${dlabel.split(',')[0]}</div></div></div>
-        </div>
-
-        <div style="background:#fff;border-radius:18px;box-shadow:0 1px 3px rgba(20,45,28,.06);padding:14px 16px;display:flex;flex-direction:column">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px">
-            <div><div style="font-size:14px;font-weight:700;color:#15201a">Collection</div><div style="font-size:11px;color:#9a988f">Last ${cdays.length} ${_cwlab} · profit &amp; loss</div></div>
-            <div style="display:flex;gap:11px;font-size:10px;color:#7d7d74"><span style="display:inline-flex;align-items:center;gap:5px"><span style="width:9px;height:9px;border-radius:3px;background:#b6e84f"></span>Collected</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="width:9px;height:9px;border-radius:3px;background:#16241c"></span>Unpaid</span></div>
-          </div>
-          <div style="margin-top:auto">${chartSvg}</div>
-        </div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:0.82fr 1.9fr;gap:14px;align-items:start">
-        <div style="display:flex;flex-direction:column;gap:14px">
-          <div style="background:#fff;border-radius:18px;box-shadow:0 1px 3px rgba(20,45,28,.06);padding:16px 18px">
-            <div style="font-size:13px;font-weight:700;color:#1b1b18;margin-bottom:11px">Collection progress</div>
-            <div style="height:10px;border-radius:6px;background:#eef0ea;overflow:hidden"><div style="width:${collPct}%;height:100%;background:#1f7d45;border-radius:6px"></div></div>
-            <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:11px"><span style="font-size:12px;color:#7d7d74"><b style="color:#163d2b;font-size:16px">&#3647;${sbFmtTHB(paidAmt)}</b> collected</span><span style="font-size:12px;color:#a8a69c">of &#3647;${sbFmtTHB(totAmt)} · ${collPct}%</span></div>
-          </div>
-          <div style="background:#fff;border-radius:18px;box-shadow:0 1px 3px rgba(20,45,28,.06);padding:16px 18px">
-            <div style="font-size:13px;font-weight:700;color:#1b1b18;margin-bottom:4px">Status breakdown</div>
-            ${brow('#1D9E75','Paid',nPaid)}
+          <div class="pfd-card" style="padding:13px 15px 8px">
+            <div class="pfd-hd" style="margin-bottom:4px">Status breakdown</div>
+            ${brow('#1FA971','Paid',nPaid)}
             ${brow('#EF9F27','Awaiting payment',nAwait)}
             ${brow('#E24B4A','Unpaid · past cutoff',nAlert)}
-            ${brow('#B4B2A9','No invoice yet',nNoInv)}
-            ${brow('#0F6E56','Approved · extended',nApproved)}
+            ${brow('#B4BBC9','No invoice yet',nNoInv)}
+            ${brow('#0E8A57','Approved · extended',nApproved)}
             ${nPrePart?brow('#2A78D6','Invoice · จ่ายล่วงหน้าบางส่วน',nPrePart):''}
             ${nHold?brow('#A32D2D','On hold',nHold):''}
           </div>
         </div>
 
-        <div>
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:0 2px 12px;flex-wrap:wrap;gap:10px">
-            <div><div style="font-size:15px;font-weight:700;color:#1b1b18">Bookings · ${list.length}</div><div style="font-size:11px;color:${pastCutoff?'#A32D2D':'#9a988f'};margin-top:1px">${mode==='daily'?('Operation day '+esc(date)+' · cutoff '+clabel+(pastCutoff?' · past cutoff':'')):(esc(range.from)+' → '+esc(range.to)+' · แยกการ์ดตามวัน · ล่าสุดก่อน')}</div></div>
+        <div style="min-width:0">
+          <div class="pfd-lhd">
+            <div><span class="pfd-lhd-t">Bookings</span><span class="pfd-lhd-n">${list.length}</span><div style="font-size:11px;color:${pastCutoff?'#A32D2D':'#8A91A3'};margin-top:1px">${mode==='daily'?('Operation day '+esc(date)+' · cutoff '+clabel+(pastCutoff?' · past cutoff':'')):(esc(range.from)+' → '+esc(range.to)+' · แยกการ์ดตามวัน · ล่าสุดก่อน')}</div></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <span style="display:inline-flex;align-items:center;gap:6px;border:1px solid #e7eae5;border-radius:11px;padding:0 11px;background:#fff">${_ic(_P.search,'#9a988f',14)}<input id="pfm-search" value="${esc(_pfmSearch)}" oninput="pfmFilterRows()" placeholder="Search voucher / agent / route" style="border:none;outline:none;background:transparent;font-size:12px;color:#1b1b18;font-family:inherit;padding:7px 0;width:170px"></span>
-              <span style="display:inline-flex;align-items:center;gap:6px;border:1px solid #e7eae5;border-radius:11px;padding:0 9px 0 11px;background:#fff;color:#5f5e5a">${_ic(_P.filter,'#5f5e5a',14)}<select id="pfm-filter" onchange="pfmFilterRows()" style="border:none;outline:none;background:transparent;font-size:12px;color:#5f5e5a;font-family:inherit;padding:7px 4px;cursor:pointer">${[['all','All status'],['paid','Paid'],['awaiting','Awaiting payment'],['alert','Unpaid · past cutoff'],['noinv','No invoice'],['approved','Approved'],['hold','On hold']].map(o=>`<option value="${o[0]}" ${_pfmFilter===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></span>
+              <span class="pfd-in">${_ic(_P.search,'#8A91A3',14)}<input id="pfm-search" value="${esc(_pfmSearch)}" oninput="pfmFilterRows()" placeholder="Search voucher / agent / route" style="width:180px"></span>
+              <span class="pfd-in">${_ic(_P.filter,'#5B6478',14)}<select id="pfm-filter" onchange="pfmFilterRows()">${[['all','All status'],['paid','Paid'],['awaiting','Awaiting payment'],['alert','Unpaid · past cutoff'],['noinv','No invoice'],['approved','Approved'],['hold','On hold']].map(o=>`<option value="${o[0]}" ${_pfmFilter===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></span>
             </div>
           </div>
           ${prioCard}
-          ${dayCardsHtml||`<div style="background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(20,45,28,.06);padding:40px;text-align:center;color:#8a8a82;font-size:13px">ไม่มี booking แบบ Pro-forma ใน ${esc(mode==='daily'?date:dlabel)}</div>`}
+          ${dayCardsHtml||`<div class="pfd-card" style="padding:40px;text-align:center;color:#8A91A3;font-size:13px">ไม่มี booking แบบ Pro-forma ใน ${esc(mode==='daily'?date:dlabel)}</div>`}
         </div>
       </div>
-      <div style="font-size:11px;color:#9a988f;margin-top:12px">เอเยนต์ Invoice ที่จ่ายล่วงหน้าขึ้นด้วย (ป้ายฟ้า) นับเฉพาะยอดที่รับแล้ว · PFM = agent payType "proforma" · ออกใบแจ้งหนี้ + ติดตามชำระก่อน ${clabel} · หลัง cutoff ที่ยังไม่จ่าย ต้องให้ salesperson กด Extend หรือ Hold</div>
+      <div style="font-size:11px;color:#8A91A3;margin-top:12px">เอเยนต์ Invoice ที่จ่ายล่วงหน้าขึ้นด้วย (ป้ายฟ้า) นับเฉพาะยอดที่รับแล้ว · PFM = agent payType "proforma" · ออกใบแจ้งหนี้ + ติดตามชำระก่อน ${clabel} · หลัง cutoff ที่ยังไม่จ่าย ต้องให้ salesperson กด Extend หรือ Hold</div>
     </div>${pfmPrepayModalHTML()}${pfmRecModalHTML()}${pfmEditModalHTML()}`;
   if(_pfmSearch||_pfmFilter!=='all') pfmFilterRows();   // re-apply active search/filter to the fresh DOM
 }
