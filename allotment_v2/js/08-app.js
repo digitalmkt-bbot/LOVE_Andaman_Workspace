@@ -44875,6 +44875,48 @@ function rtSnowCss(){
     ${W}#rt-kinds.on select{background:#000F4C;border-color:#000F4C;color:#fff}
     ${W}#rt-kinds button{flex:none;width:28px;height:28px;border:1px solid #DFE3E9;border-radius:8px;background:#fff;color:#5B6478;font-size:11px;cursor:pointer}
     ${W}#rt-expiry{display:none !important}
+    #rt-modal{padding:18px 16px !important;overflow:hidden !important;align-items:stretch !important;background:rgba(0,15,76,.42) !important}
+    #rt-modal > div{max-width:1280px !important;display:flex;flex-direction:column;min-height:0;border-radius:14px !important;font-family:Inter,system-ui,sans-serif !important;background:#F6F8FB !important}
+    #rt-modal-body{display:flex;flex-direction:column;min-height:0;flex:1}
+    #rt-modal-body input,#rt-modal-body select,#rt-modal-body button,#rt-modal-body table{font-family:Inter,system-ui,sans-serif}
+    #rt-modal .rtm-hd{display:flex;align-items:center;gap:12px;padding:12px 20px;background:#fff;border-bottom:1px solid #E3E8EF;flex:none;position:relative}
+    #rt-modal .rtm-hd::after{content:'';position:absolute;left:20px;bottom:-1px;width:120px;height:3px;background:linear-gradient(90deg,#00BCDF,#F7B538);border-radius:2px}
+    #rt-modal .rtm-sw{width:10px;height:34px;border-radius:4px;flex:none}
+    #rt-modal .rtm-t{display:flex;flex-direction:column;min-width:0;flex:1}
+    #rt-modal .rtm-t b{font-size:17px;font-weight:800;color:#000F4C;letter-spacing:-.2px}
+    #rt-modal .rtm-t span{font-size:11.5px;color:#6B7285;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #rt-modal .rtm-pill{background:#F7B538;color:#000F4C;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 11px}
+    #rt-modal .rtm-x{background:#fff;border:1px solid #DFE3E9;border-radius:9px;width:32px;height:32px;font-size:14px;color:#5B6478;cursor:pointer}
+    #rt-modal .rtm-body{display:grid;grid-template-columns:372px minmax(0,1fr);gap:12px;padding:12px;min-height:0;flex:1}
+    #rt-modal .rtm-l,#rt-modal .rtm-r{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px}
+    #rt-modal .rtm-l > div,#rt-modal .rtm-r > div{background:#fff;border:1px solid #E3E8EF !important;border-radius:12px;padding:14px 16px !important;flex:none}
+    #rt-modal .rtm-l > div.rtm-bi{padding:11px 14px !important}
+    #rt-modal .rtm-cs > span{width:18px !important;height:18px !important;border-radius:5px !important}
+    #rt-modal .rtm-l > div > div:first-child,#rt-modal .rtm-r > div > div:first-child{color:#000F4C}
+    #rt-modal .rtm-rq{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+    #rt-modal .rtm-rq input[type=text]{flex:1;min-width:0;height:30px;border:1px solid #DFE3E9;border-radius:8px;padding:0 10px;font-size:12px;background:#F6F8FB}
+    #rt-modal .rtm-rq label{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#4A4F63;white-space:nowrap;cursor:pointer}
+    #rt-modal .rtm-pier{display:flex;align-items:center;gap:8px;margin:10px 0 5px}
+    #rt-modal .rtm-pier span{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 10px}
+    #rt-modal .rtm-pier i{font-style:normal;font-size:10.5px;color:#6B7285;margin-left:auto;font-variant-numeric:tabular-nums}
+    #rt-modal .rtm-rt{display:flex;align-items:center;gap:9px;padding:6px 9px;border:1px solid #E9EDF3;border-radius:8px;margin-bottom:3px;font-size:12.5px;color:#000F4C;cursor:pointer;background:#fff}
+    #rt-modal .rtm-rt{box-shadow:inset 4px 0 0 var(--rc,#C9D0DC)}
+    #rt-modal .rtm-sc{box-shadow:inset 5px 0 0 var(--rc,#C9D0DC);border-color:color-mix(in srgb,var(--rc,#C9D0DC) 45%,#E3E8EF) !important}
+    #rt-modal .rtm-sch{background:color-mix(in srgb,var(--rc,#C9D0DC) 13%,#fff);padding-left:16px !important;border-bottom-color:color-mix(in srgb,var(--rc,#C9D0DC) 35%,#E3E8EF) !important}
+    #rt-modal .rtm-sc table td:first-child,#rt-modal .rtm-sc table th:first-child{padding-left:16px !important}
+    #rt-modal .rtm-dot{width:11px;height:11px;border-radius:3px;background:var(--rc,#C9D0DC);flex:none}
+    #rt-modal .rtm-ph{display:flex;align-items:center;gap:9px;margin:12px 0 7px}
+    #rt-modal .rtm-ph:first-of-type{margin-top:2px}
+    #rt-modal .rtm-ph span{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 11px;border-radius:999px}
+    #rt-modal .rtm-ph em{font-style:normal;font-size:10.5px;color:#6B7285}
+    #rt-modal .rtm-rt:hover{background:#F3F9FC;border-color:#BFE7F1}
+    #rt-modal .rtm-rt.on{background:#E6F8FC;border-color:#00BCDF;font-weight:600}
+    #rt-modal .rtm-ck{width:16px;height:16px;border-radius:5px;border:1.5px solid #C3C9D4;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;background:#fff}
+    #rt-modal .rtm-rt.on .rtm-ck{background:#00A9CC;border-color:#00A9CC}
+    #rt-modal .rtm-ft{flex:none;background:#fff !important;border-top:1px solid #E3E8EF}
+    #rt-modal .rtm-ft button{border-radius:9px !important;font-weight:700 !important}
+    #rt-modal .rtm-ft button:last-child{background:#000F4C !important;padding:8px 22px !important}
+    @media (max-width:980px){#rt-modal{overflow-y:auto !important}#rt-modal > div{min-height:auto}#rt-modal .rtm-body{grid-template-columns:1fr}#rt-modal .rtm-l,#rt-modal .rtm-r{overflow:visible}}
     ${W}.rt-sum{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.35fr) minmax(0,.8fr) minmax(0,1.9fr) minmax(0,1.3fr) minmax(0,.95fr);margin-top:10px;border:1px solid #E3E8EF;border-radius:10px;overflow:hidden;background:#fff}
     ${W}.rt-sm{flex:1 1 120px;min-width:0;padding:6px 12px 7px;border-right:1px solid #EEF1F6;border-bottom:1px solid #EEF1F6;margin:0 -1px -1px 0;display:flex;flex-direction:column;gap:0}
     @media (max-width:1250px){${W}.rt-sum{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -46769,6 +46811,7 @@ const RT_BOAT_TYPES = ['speedboat','catamaran','longtail'];
 function _rtCloneDeep(o){ return JSON.parse(JSON.stringify(o)); }
 
 function rtOpenEdit(rtId){
+  _rtmQ = ''; _rtmOnly = false;
   const rt = getRateType(rtId);
   if(!rt) return;
   _rtDraft = _rtCloneDeep(rt);
@@ -46793,6 +46836,7 @@ function rtClone(rtId){
 }
 
 function rtOpenNew(){
+  _rtmQ = ''; _rtmOnly = false;
   _rtDraft = {
     id: (typeof LA_UID==='function' ? LA_UID('rt') : 'rt'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),   // §multi-user unique · เดิม 'rt'+timestamp 6 หลัก → ชนกันได้ (ทับ rate เดิม เช่น Standard Tier 1)
     code: '', name: '', note: '',
@@ -47132,6 +47176,9 @@ function rtModalRender(){
   if(!host || !_rtDraft) return;
   const d = _rtDraft;
   const ROUTES_ARR = (typeof ROUTES !== 'undefined' && ROUTES) || [];
+  /* §rtModalDeck · หน้าต่างวาดใหม่ทั้งก้อนทุกครั้งที่ติ๊ก · จำตำแหน่งเลื่อนของสองคอลัมน์ไว้ ไม่ให้เด้งกลับบน */
+  if(typeof rtSnowCss === 'function') rtSnowCss();
+  const _rtmSc = ['.rtm-l','.rtm-r'].map(q => { const e = host.querySelector(q); return e ? e.scrollTop : 0; });
   /* §rnZone2 · รายชื่อโซนย้ายไปคิดรายเส้นทางแล้ว (rtZonesForRoute)
      ของเดิมฝังไว้ตรงนี้ตายตัว เส้นระนองเลยได้คอลัมน์ภูเก็ต/เขาหลักมาแทน
      TRANSFER_ZONES ที่เคยประกาศไว้ตรงนี้ไม่มีใครเรียกเลย จึงเอาออก */
@@ -47164,13 +47211,32 @@ function rtModalRender(){
     </span>`;
   }).join('');
 
+  /* §rtModalDeck · รายการโปรแกรมแยกท่าเรือ เรียงตาม Config (เดิมเป็นชิป 62 อันปนกัน มีรหัส r179… นำหน้า) */
+  const _rtmAvail = ROUTES_ARR.filter(r => !r.extId || (d.routes||[]).includes(r.id));
+  const _rtmNm = {}; _rtmAvail.forEach(r => { _rtmNm[r.id] = r.name || r.id; });
+  const _rtmPT = {tublamu:['#00BCDF','#000F4C'], panwa:['#000F4C','#fff'], ranong:['#E7E5FB','#4B3FB0'], other:['#EEF1F6','#4A5368'], zz:['#FBE4E0','#C44A36']};
+  const routesList = laRoutesByPier(_rtmAvail.map(r => r.id)).map(([pier, ids]) => {
+    const pt = _rtmPT[pier] || _rtmPT.other;
+    const pn = pier==='zz' ? 'Not in Config' : pier==='other' ? 'Other' : ((typeof LA_PIER_NAME!=='undefined'&&LA_PIER_NAME[pier]) ? LA_PIER_NAME[pier].en : ((typeof laPierName==='function') ? laPierName(pier) : pier));
+    const nOn = ids.filter(id => (d.routes||[]).includes(id)).length;
+    return `<div class="rtm-pier"><span style="background:${pt[0]};color:${pt[1]}">${rtmE(pn)}</span><i>${nOn} / ${ids.length}</i></div>`
+      + ids.map(id => { const on = (d.routes||[]).includes(id);
+          return `<div class="rtm-rt${on?' on':''}" data-n="${rtmE(String(_rtmNm[id]||id).toLowerCase())}" onclick="rtDraftToggleRoute('${id}')" title="${id}" style="--rc:${rtmCol(ROUTES_ARR.find(x=>x.id===id))}"><span class="rtm-ck">${on?'✓':''}</span><span>${rtmE(_rtmNm[id]||id)}</span></div>`; }).join('');
+  }).join('');
+
   // Seat rates per route (accordion-like — always visible since drafts are small)
   let seatRatesHtml = '';
   if((d.routes||[]).length===0){
     seatRatesHtml = '<div style="padding:18px;text-align:center;color:var(--fd-ink-soft);font-size:11.5px;border:1px dashed var(--fd-line);border-radius:10px">เลือก Routes ก่อน เพื่อกรอกราคา</div>';
   } else {
-    seatRatesHtml = (d.routes||[]).map(rId => {
+    /* §rtModalDeck · การ์ดราคาเรียงตามท่า → ลำดับใน Program Config · ใช้สีประจำโปรแกรม */
+    const _rtmPierAt = {};
+    try{ laRoutesByPier(d.routes||[]).forEach(g => { if(g[1].length) _rtmPierAt[g[1][0]] = g; }); }catch(_){}
+    seatRatesHtml = rtmOrdered(d.routes||[]).map(rId => {
       const r = ROUTES_ARR.find(x=>x.id===rId);
+      const rCol = rtmCol(r);
+      const pg = _rtmPierAt[rId], pt = pg ? (_rtmPT[pg[0]] || _rtmPT.other) : null;
+      const pierHd = pg ? `<div class="rtm-ph"><span style="background:${pt[0]};color:${pt[1]}">${rtmE(rtmPierNm(pg[0]))}</span><em>${pg[1].length} โปรแกรม</em></div>` : '';
       const rName = r ? r.name : rId;
       const rr = d.seatRates[rId] || {};
       const ZONES = rtZonesForRoute(rId, rr);      /* §rnZone2 · โซนตามท่าของเส้นนี้ */
@@ -47180,10 +47246,10 @@ function rtModalRender(){
       const bundleMode = bundle ? (bundle.mode || 'free') : 'free';
       const bundleA = bundle ? (bundle.adult||0) : 0;
       const bundleC = bundle ? (bundle.child||0) : 0;
-      return `<div style="border:1px solid var(--fd-line);border-radius:10px;margin-bottom:8px;overflow:hidden">
-        <div style="padding:9px 12px;background:${bundleOn?'#FFF7E8':'#fafaf8'};border-bottom:1px solid var(--fd-line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      return `${pierHd}<div class="rtm-sc" style="--rc:${rCol};border:1px solid var(--fd-line);border-radius:10px;margin-bottom:8px;overflow:hidden">
+        <div class="rtm-sch" style="padding:9px 12px;border-bottom:1px solid var(--fd-line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div style="flex:1;min-width:180px">
-            <div style="font-size:12px;font-weight:600;color:var(--fd-ink)">${rName}</div>
+            <div style="font-size:12.5px;font-weight:700;color:var(--fd-ink);display:flex;align-items:center;gap:7px"><i class="rtm-dot"></i>${rName}</div>
             <div style="font-size:9.5px;color:var(--fd-ink-soft);font-variant-numeric:tabular-nums;margin-top:1px">${rId} · ${ZONES.length} zones × ${PAX.length} pax types</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--fd-line);border-radius:8px;padding:4px 10px">
@@ -47282,7 +47348,8 @@ function rtModalRender(){
 
   // Charter rates table — starter price + starterIncludes + extra/pax
   let charterRowsHtml = '';
-  Object.keys(d.charterRates||{}).forEach(rId => {
+  rtmOrdered(Object.keys(d.charterRates||{})).forEach(rId => {
+    const _chCol = rtmCol(ROUTES_ARR.find(x=>x.id===rId));
     Object.keys(d.charterRates[rId]).forEach(bt => {
       const ch = d.charterRates[rId][bt];
       const routeOpts = ROUTES_ARR.filter(r=>(d.routes||[]).includes(r.id)).map(r => `<option value="${r.id}" ${r.id===rId?'selected':''}>${r.name}</option>`).join('');
@@ -47291,7 +47358,7 @@ function rtModalRender(){
       const rv = (d.routeValidity && d.routeValidity[rId]) || {};
       const inh = (v) => v ? _rtFmtDate(v) : '<span style="color:var(--fd-ink-faint)">—</span>';
       charterRowsHtml += `<tr style="border-top:1px solid var(--fd-line-soft)">
-        <td style="padding:4px 6px"><select onchange="rtChangeCharterRoute('${rId}','${bt}',this.value)" style="width:100%;height:30px;font-size:11px;font-family:inherit;border:1px solid var(--fd-line);border-radius:5px;padding:2px 4px;background:#fff">${routeOpts}</select></td>
+        <td style="padding:4px 6px 4px 11px;box-shadow:inset 5px 0 0 ${_chCol}"><select onchange="rtChangeCharterRoute('${rId}','${bt}',this.value)" style="width:100%;height:30px;font-size:11px;font-family:inherit;border:1px solid var(--fd-line);border-radius:5px;padding:2px 4px;background:#fff">${routeOpts}</select></td>
         <td style="padding:4px 6px"><select onchange="rtChangeCharterBoatType('${rId}','${bt}',this.value)" style="width:100%;height:30px;font-size:11px;font-family:inherit;border:1px solid var(--fd-line);border-radius:5px;padding:2px 4px;background:#fff;text-transform:capitalize">${btOpts}</select></td>
         <td style="padding:4px 6px;text-align:right"><input type="number" value="${ch.starterPrice||0}" min="0" oninput="rtDraftSet('charterRates.${rId}.${bt}.starterPrice',+this.value||0)" style="width:100%;max-width:110px;height:30px;font-size:11px;text-align:right;font-variant-numeric:tabular-nums;border:1px solid var(--fd-line);border-radius:5px;padding:2px 6px;background:#fff"></td>
         <td style="padding:4px 6px;text-align:right"><input type="number" value="${ch.starterIncludes||4}" min="1" max="50" oninput="rtDraftSet('charterRates.${rId}.${bt}.starterIncludes',+this.value||1)" style="width:100%;max-width:60px;height:30px;font-size:11px;text-align:right;font-variant-numeric:tabular-nums;border:1px solid var(--fd-line);border-radius:5px;padding:2px 6px;background:#fff"></td>
@@ -47334,59 +47401,37 @@ function rtModalRender(){
     : '';
 
   host.innerHTML = `
-    <!-- Header -->
-    <div style="padding:16px 22px;border-bottom:1px solid var(--fd-line);display:flex;align-items:center;justify-content:space-between;background:${tint}">
-      <div>
-        <div style="font-size:16px;font-weight:600;color:var(--fd-ink)">${_rtDraftIsNew?'New Rate Type':'Edit Rate Type'}</div>
-        <div style="font-size:11px;color:var(--fd-ink-soft);margin-top:2px">ตั้งชื่อ · เลือก routes · กำหนดราคา · validity</div>
-      </div>
-      <button onclick="rtModalClose()" aria-label="close" style="background:transparent;border:none;font-size:20px;color:var(--fd-ink-soft);cursor:pointer;padding:4px 8px;line-height:1">✕</button>
+    <!-- Header · §rtModalDeck -->
+    <div class="rtm-hd">
+      <span class="rtm-sw" style="background:${sel}"></span>
+      <div class="rtm-t"><b>${_rtDraftIsNew?'New Rate Type':'Edit Rate Type'}</b><span>${d.name ? rtmE(d.name) : laT('ตั้งชื่อ · เลือกโปรแกรม · ใส่ราคา')}</span></div>
+      <span class="rtm-pill">Sales</span>
+      <button onclick="rtModalClose()" aria-label="close" class="rtm-x">✕</button>
     </div>
-
-    <!-- Basic info -->
-    <div style="padding:16px 22px;border-bottom:1px solid var(--fd-line-soft)">
-      <div style="font-size:10px;color:var(--fd-ink-soft);text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin-bottom:10px">Basic info</div>
-      <div style="margin-bottom:10px">
-        <label style="font-size:10.5px;color:var(--fd-ink-soft);display:block;margin-bottom:4px">Name</label>
-        <input type="text" value="${d.name||''}" oninput="rtDraftSet('name',this.value)" placeholder="e.g. Russian Standard" style="width:100%;height:32px;font-size:12px;font-family:inherit;border:1px solid var(--fd-line);border-radius:6px;padding:2px 8px;background:#fff">
-        <div style="font-size:10px;color:var(--fd-ink-soft);margin-top:4px;font-style:italic">${_rtDraftIsNew?'Code · สร้างอัตโนมัติจากชื่อเซลล์ + ชื่อเรท':('Code: '+(d.code||'—'))}</div>
+    <div class="rtm-body">
+    <div class="rtm-l">
+    <!-- Basic info · §rtModalDeck compact -->
+    <div class="rtm-bi" style="padding:12px 16px;border-bottom:1px solid var(--fd-line-soft)">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+        <div style="font-size:10px;color:var(--fd-ink-soft);text-transform:uppercase;letter-spacing:.06em;font-weight:700">Basic info</div>
+        <div class="rtm-cs" title="Color" style="display:flex;gap:5px">${colorSwatches}</div>
       </div>
-      <div style="margin-bottom:10px">
-        <label style="font-size:10.5px;color:var(--fd-ink-soft);display:block;margin-bottom:4px">Color</label>
-        <div style="display:flex;gap:6px">${colorSwatches}</div>
+      <input type="text" value="${(d.name||'').replace(/"/g,'&quot;')}" oninput="rtDraftSet('name',this.value)" placeholder="ชื่อเรท · e.g. Russian Standard" title="${_rtDraftIsNew?'Code · สร้างอัตโนมัติจากชื่อเซลล์ + ชื่อเรท':('Code: '+String(d.code||'—').replace(/"/g,'&quot;'))}" style="width:100%;height:30px;font-size:12px;font-family:inherit;border:1px solid var(--fd-line);border-radius:6px;padding:2px 8px;background:#fff;font-weight:600;margin-bottom:6px">
+      <input type="text" value="${(d.note||'').replace(/"/g,'&quot;')}" oninput="rtDraftSet('note',this.value)" placeholder="Note · description / segment / payment terms" style="width:100%;height:30px;font-size:12px;font-family:inherit;border:1px solid var(--fd-line);border-radius:6px;padding:2px 8px;background:#fff;margin-bottom:6px">
+      <div style="display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px;align-items:center">
+        <label style="font-size:10.5px;color:var(--fd-ink-soft)">ใช้ได้</label>
+        <input type="date" value="${d.validFrom||''}" oninput="rtDraftSet('validFrom',this.value)" title="Valid from (optional) · เว้น = ใช้ได้ตลอดเวลา" style="width:100%;height:30px;font-size:12px;font-family:inherit;border:1px solid var(--fd-line);border-radius:6px;padding:2px 8px;background:#fff;font-size:11.5px;font-variant-numeric:tabular-nums;padding:2px 6px;min-width:0">
+        <label style="font-size:10.5px;color:var(--fd-ink-soft)">ถึง</label>
+        <input type="date" value="${d.validTo||''}" oninput="rtDraftSet('validTo',this.value)" title="Valid to (optional) · เว้น = ใช้ได้ตลอดเวลา" style="width:100%;height:30px;font-size:12px;font-family:inherit;border:1px solid var(--fd-line);border-radius:6px;padding:2px 8px;background:#fff;font-size:11.5px;font-variant-numeric:tabular-nums;padding:2px 6px;min-width:0">
       </div>
-      <div style="margin-bottom:10px">
-        <label style="font-size:10.5px;color:var(--fd-ink-soft);display:block;margin-bottom:4px">Note</label>
-        <input type="text" value="${(d.note||'').replace(/"/g,'&quot;')}" oninput="rtDraftSet('note',this.value)" placeholder="Description / segment / payment terms" style="width:100%;height:32px;font-size:12px;font-family:inherit;border:1px solid var(--fd-line);border-radius:6px;padding:2px 8px;background:#fff">
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div>
-          <label style="font-size:10.5px;color:var(--fd-ink-soft);display:block;margin-bottom:4px">Valid from <span style="color:var(--fd-ink-soft);font-weight:400">(optional)</span></label>
-          <input type="date" value="${d.validFrom||''}" oninput="rtDraftSet('validFrom',this.value)" style="width:100%;height:32px;font-size:11.5px;font-variant-numeric:tabular-nums;border:1px solid var(--fd-line);border-radius:6px;padding:2px 8px;background:#fff">
-        </div>
-        <div>
-          <label style="font-size:10.5px;color:var(--fd-ink-soft);display:block;margin-bottom:4px">Valid to <span style="color:var(--fd-ink-soft);font-weight:400">(optional)</span></label>
-          <input type="date" value="${d.validTo||''}" oninput="rtDraftSet('validTo',this.value)" style="width:100%;height:32px;font-size:11.5px;font-variant-numeric:tabular-nums;border:1px solid var(--fd-line);border-radius:6px;padding:2px 8px;background:#fff">
-        </div>
-      </div>
-      <div style="font-size:10px;color:var(--fd-ink-soft);margin-top:4px">เว้น = ใช้ได้ตลอดเวลา</div>
-      <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--fd-line)">
-        <label style="display:inline-flex;align-items:center;gap:8px;font-size:11.5px;color:var(--fd-ink);cursor:pointer">
-          <input type="checkbox" ${d.active===false?'':'checked'} onchange="rtDraftSet('active',this.checked);rtModalRender()" style="width:16px;height:16px;margin:0">
-          <span><strong>Active</strong> · ใช้ผูกกับ agent ได้</span>
-          ${d.active===false?'<span style="background:#F1EFE8;color:#5F5E5A;font-size:9.5px;font-weight:600;padding:2px 7px;border-radius:6px;text-transform:uppercase;letter-spacing:.04em;margin-left:4px">Inactive</span>':''}
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px">
+        <label title="เมื่อ Inactive: ไม่ปรากฏใน dropdown ตอนเลือก rate type ให้ agent · agent ที่ผูกอยู่แล้วจะมี warning" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--fd-ink);cursor:pointer">
+          <input type="checkbox" ${d.active===false?'':'checked'} onchange="rtDraftSet('active',this.checked);rtModalRender()" style="width:15px;height:15px;margin:0">
+          <span><strong>Active</strong> · ผูกกับ agent ได้</span>
+          ${d.active===false?'<span style="background:#F1EFE8;color:#5F5E5A;font-size:9.5px;font-weight:600;padding:2px 7px;border-radius:6px;text-transform:uppercase;letter-spacing:.04em">Inactive</span>':''}
         </label>
-        <div style="font-size:10px;color:var(--fd-ink-soft);margin-top:4px;padding-left:24px">เมื่อ Inactive: ไม่ปรากฏใน dropdown ตอนเลือก rate type ให้ agent · agent ที่ผูกอยู่แล้วจะมี warning</div>
+        <span style="font-size:10px;color:var(--fd-ink-soft)">${_rtDraftIsNew?'เว้นวันที่ = ใช้ได้ตลอด':('Code: '+String(d.code||'—').replace(/</g,'&lt;'))}</span>
       </div>
-    </div>
-
-    <!-- Routes covered -->
-    <div style="padding:16px 22px;border-bottom:1px solid var(--fd-line-soft)">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-        <div style="font-size:10px;color:var(--fd-ink-soft);text-transform:uppercase;letter-spacing:.06em;font-weight:700">Routes covered</div>
-        <span style="font-size:11px;color:var(--fd-ink-soft)">${(d.routes||[]).length} of ${ROUTES_ARR.length} selected</span>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px">${routesChips}</div>
     </div>
 
     <!-- Nationality scope · per rate type -->
@@ -47400,6 +47445,18 @@ function rtModalRender(){
       </div>
     </div>
 
+    <!-- Routes covered · แยกท่าเรือ เรียงตาม Config -->
+    <div class="rtm-routes" style="padding:14px 18px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div style="font-size:10px;color:var(--fd-ink-soft);text-transform:uppercase;letter-spacing:.06em;font-weight:700">Routes covered</div>
+        <span style="font-size:11px;color:var(--fd-ink-soft)"><b style="color:#000F4C">${(d.routes||[]).length}</b> / ${_rtmAvail.length}</span>
+      </div>
+      <div class="rtm-rq"><input id="rtm-rq" type="text" placeholder="${laT('ค้นหาโปรแกรม…')}" value="${rtmE(_rtmQ)}" oninput="rtmRouteFilter(this.value)">
+        <label><input type="checkbox" ${_rtmOnly?'checked':''} onchange="_rtmOnly=this.checked;rtmRouteFilter(_rtmQ)"> ${laT('เฉพาะที่เลือก')}</label></div>
+      <div id="rtm-rlist">${routesList}</div>
+    </div>
+    </div>
+    <div class="rtm-r">
     <!-- Seat rates -->
     <div style="padding:16px 22px;border-bottom:1px solid var(--fd-line-soft)">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:12px;flex-wrap:wrap">
@@ -47434,8 +47491,11 @@ function rtModalRender(){
       ${(typeof RT_ADDON_DEFS!=='undefined'?RT_ADDON_DEFS:[]).map(def=>def.edit?def.edit(d):'').join('')}
     </div>
 
+    </div>
+    </div>
+
     <!-- Footer -->
-    <div style="padding:13px 22px;display:flex;align-items:center;justify-content:space-between;background:#fafaf8">
+    <div class="rtm-ft" style="padding:11px 22px;display:flex;align-items:center;justify-content:space-between;background:#fafaf8">
       <div style="font-size:11px;color:var(--fd-ink-soft)" id="rt-draft-summary"></div>
       <div style="display:flex;gap:8px">
         ${_rtDraftIsNew ? '' : `<button onclick="rtDeleteRT('${d.id}')" style="font-family:inherit;font-size:11.5px;font-weight:500;background:transparent;border:1px solid #FBD3D3;color:#A32D2D;padding:7px 13px;border-radius:8px;cursor:pointer">Delete</button>`}
@@ -47445,6 +47505,30 @@ function rtModalRender(){
     </div>
   `;
   rtModalUpdateSummary();
+  ['.rtm-l','.rtm-r'].forEach((q,i) => { const el = host.querySelector(q); if(el && _rtmSc[i]) el.scrollTop = _rtmSc[i]; });
+  if(_rtmQ || _rtmOnly) rtmRouteFilter(_rtmQ);
+}
+/* §rtModalDeck (2026-12-19) · owner 13:21 (ภาพหน้าต่าง New Rate Type): "ปรับหน้าต่างนี้ใหม่"
+   หน้าต่างกว้างขึ้น สูงเท่าจอ หัว/ท้ายตรึง · ซ้าย = ข้อมูลเรท + สัญชาติ + โปรแกรม (แยกท่า · ค้นหา · เฉพาะที่เลือก) · ขวา = ราคา (เรียงตามท่า/Config)
+   ตัวกรอกราคา ชั้นราคา Bundle Charter Add-on ใช้ของเดิมทั้งหมด · เปลี่ยนแค่การจัดวางและหน้าตา */
+var _rtmQ = '', _rtmOnly = false;
+function rtmE(x){ return String(x==null?'':x).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+function rtmCol(r){ var c = String((r && r.color) || ''); return /^#[0-9a-fA-F]{6}$/.test(c) ? c : '#C9D0DC'; }
+function rtmPierNm(p){ return p==='zz' ? 'Not in Config' : ((typeof LA_PIER_NAME!=='undefined' && LA_PIER_NAME[p]) ? LA_PIER_NAME[p].en : ((typeof laPierName==='function') ? laPierName(p) : p)); }
+function rtmOrdered(ids){
+  var out = []; try{ laRoutesByPier(ids||[]).forEach(function(g){ out = out.concat(g[1]); }); }catch(_){ return (ids||[]).slice(); }
+  (ids||[]).forEach(function(id){ if(out.indexOf(id) < 0) out.push(id); });
+  return out;
+}
+function rtmRouteFilter(q){
+  _rtmQ = String(q||''); var k = _rtmQ.toLowerCase().trim(), host = document.getElementById('rtm-rlist'); if(!host) return;
+  var kids = host.children, head = null, seen = 0;
+  var done = function(){ if(head) head.style.display = seen ? '' : 'none'; };
+  for(var i = 0; i < kids.length; i++){ var el = kids[i];
+    if(el.classList.contains('rtm-pier')){ done(); head = el; seen = 0; continue; }
+    var ok = (!k || (el.getAttribute('data-n')||'').indexOf(k) >= 0) && (!_rtmOnly || el.classList.contains('on'));
+    el.style.display = ok ? '' : 'none'; if(ok) seen++; }
+  done();
 }
 
 function rtSaveDraft(){
