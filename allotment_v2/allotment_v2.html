@@ -7,7 +7,7 @@
      ไม่มี ?embed=1 ใน URL = ไฟล์นี้ออกทันที ไม่แตะอะไรเลย -->
 <script src="la-config.js"></script>
 <script src="js/10-embed.js?v=127ce689"></script>
-<script src="js/01-auth-sync.js?v=pierLandRn-20261219"></script>
+<script src="js/01-auth-sync.js?v=lycmp6-20261220"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>LOVE Andaman · Allotment</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/allotment_v2/assets/favicon-32.png">
@@ -274,6 +274,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg>
       B2B Dashboard
     </div>
+    <div class="nav-item" data-view="lycompare" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">   <!-- §lyCmp -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/><path d="M7 18l4-3 3 1 5-4" stroke-dasharray="2 2"/></svg>
+      Year vs Last Year
+    </div>
     <!-- §chPrice (2026-12-11) · เครื่องคำนวณราคาเหมาลำ · js/17-charter-price.js -->
     <div class="nav-item" data-view="charterprice" onclick="nav(this)" style="border-left:2px solid rgba(255,170,200,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h3.5M15.5 18h.01"/></svg>
@@ -481,6 +485,7 @@
     <!-- ══════════ ACTION BOARD (§abBoard) ══════════ -->
     <div id="view-execboard" class="view"><div id="eb-wrap"></div></div>   <!-- §execBoard -->
     <div id="view-guestins" class="view"><div id="guestins-host"></div></div>   <!-- §guestIns -->
+    <div id="view-lycompare" class="view"><div id="lycompare-host"></div></div>   <!-- §lyCmp -->
     <div id="view-actionboard" class="view"><div id="ab-wrap" style="background:#00BCDF;margin:-22px;padding:0;min-height:calc(100dvh - var(--topbar, 44px));color:#1A1A1A"></div></div>
 
     <!-- ══════════ CALENDAR (redesigned · Fleet Insights style) ══════════ -->
@@ -1647,7 +1652,7 @@
 <!-- Dropdown portal — fixed to body, floats above everything -->
 <div id="dd-portal"></div>
 
-<script src="js/04-data-core.js?v=bopdcap1-20261219"></script>
+<script src="js/04-data-core.js?v=lycmp6-20261220"></script>
 
 <!-- ══ FLEET MODALS ══ -->
 <div class="modal-overlay" id="fl-modal-equip">
@@ -3349,6 +3354,7 @@
 <script src="js/08-app.js?v=pjdeck3-20261219"></script>
 <script src="js/17-charter-price.js?v=svcboat1-20261218"></script>   <!-- §chPrice · ต้องอยู่หลัง 08-app.js (ใช้ ctCalc / ctPlans) -->
 <script src="js/18-rsfee-edit.js?v=rsfee1-20261211"></script>   <!-- §rsFeeEdit · แก้ค่าเลื่อนวันที่บันทึกแล้ว (เปิดจากการ์ด For staff only) -->
+<script src="js/19-ly-compare.js?v=lycmp6-20261220"></script>   <!-- §lyCmp · Sales › เทียบปีที่แล้ว (ชีทปีที่แล้ว vs บุคกิ้งปีนี้) -->
 <script src="js/booking/bookingV2SplitArea.js"></script>
 <script src="js/booking/bookingV2GetPickupTime.js"></script>
 <script src="js/booking/bookingV2LockSpansDays.js"></script>

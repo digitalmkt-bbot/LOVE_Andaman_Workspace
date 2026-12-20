@@ -1315,6 +1315,7 @@ function nav(el){
     else if(view==='boatassign') renderBoatAssign();
     else if(view==='accounting') renderAccounting();
     else if(view==='marketdata') renderMarketData();
+    else if(view==='lycompare' && typeof renderLyCompare==='function') renderLyCompare();   /* §lyCmp */
     else if(view==='focdetail') renderFocDetail();
     else if(view==='insurance') renderInsurance();
     else if(view==='guestins' && typeof renderGuestInsights==='function') renderGuestInsights();   /* §guestIns */
