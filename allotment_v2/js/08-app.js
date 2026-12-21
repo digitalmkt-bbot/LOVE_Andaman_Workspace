@@ -8013,6 +8013,16 @@ function pfmDeckCss(){
     ${W}.pfd-act:hover{filter:brightness(.97)}
     ${W}.pfd-grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;align-items:start}
     @media (max-width:1000px){${W}.pfd-grid{grid-template-columns:1fr}}
+    /* §pfmPin (2026-12-21) · owner: "ขอตรึงทั้งหมด เลื่อนได้แต่ในตาราง" · หัว แถบตัวเลข คอลัมน์ซ้าย และหัว Bookings อยู่กับที่ · เลื่อนเฉพาะกล่องตาราง (จอกว้างกว่า 1000px) */
+    @media (min-width:1001px){
+      ${W}.pfd.pin{display:flex;flex-direction:column;overflow:hidden;min-height:0;padding-bottom:10px}
+      ${W}.pfd.pin .pfd-top, ${W}.pfd.pin .pfd-strip{flex:none}
+      ${W}.pfd.pin .pfd-grid{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+      ${W}.pfd.pin .pfd-left{min-height:0;overflow-y:auto;scrollbar-width:thin;padding-bottom:2px}
+      ${W}.pfd.pin .pfd-right{display:flex;flex-direction:column;min-height:0}
+      ${W}.pfd.pin .pfd-lhd{flex:none}
+      ${W}.pfd.pin .pfd-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:3px}
+    }
     ${W}.pfd-card{background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);overflow:hidden}
     ${W}.pfd-hd{font-size:10px;font-weight:800;letter-spacing:.1em;color:#000F4C;text-transform:uppercase;margin-bottom:10px}
     ${W}.pfd-mini{flex:1;border:1px solid #EEF1F6;border-radius:9px;padding:7px 9px;min-width:0}
@@ -8257,6 +8267,7 @@ function renderDailyPFM(){
     if(mode==='year') return {n:String(D.getFullYear()), a:'Year', b:'JAN – DEC'};
     return {n:String(new Date(range.from+'T12:00:00').getDate()).padStart(2,'0'), a:'Week', b:dlabel.toUpperCase()};
   }catch(e){ return {n:'', a:dlabel, b:''}; } })();
+  const _pfmOldSc=host.querySelector('.pfd-scroll'); const _pfmScTop=_pfmOldSc?_pfmOldSc.scrollTop:0;
   host.innerHTML=`
     <div class="pfd">
       <div class="pfd-top">
@@ -8293,7 +8304,7 @@ function renderDailyPFM(){
       </div>
 
       <div class="pfd-grid">
-        <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+        <div class="pfd-left" style="display:flex;flex-direction:column;gap:12px;min-width:0">
           <div class="pfd-card" style="padding:13px 15px">
             <div class="pfd-hd">Collection progress</div>
             <div style="height:10px;border-radius:6px;background:#E9EDF3;overflow:hidden"><div style="width:${collPct}%;height:100%;background:var(--pf-g);border-radius:6px"></div></div>
@@ -8323,7 +8334,7 @@ function renderDailyPFM(){
           </div>
         </div>
 
-        <div style="min-width:0">
+        <div class="pfd-right" style="min-width:0">
           <div class="pfd-lhd">
             <div><span class="pfd-lhd-t">Bookings</span><span class="pfd-lhd-n">${list.length}</span><div style="font-size:11px;color:${pastCutoff?'#A32D2D':'#8A91A3'};margin-top:1px">${mode==='daily'?('Operation day '+esc(date)+' · cutoff '+clabel+(pastCutoff?' · past cutoff':'')):(esc(range.from)+' → '+esc(range.to)+' · แยกการ์ดตามวัน · ล่าสุดก่อน')}</div></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -8331,14 +8342,28 @@ function renderDailyPFM(){
               <span class="pfd-in">${_ic(_P.filter,'#5B6478',14)}<select id="pfm-filter" onchange="pfmFilterRows()">${[['all','All status'],['paid','Paid'],['awaiting','Awaiting payment'],['alert','Unpaid · past cutoff'],['noinv','No invoice'],['approved','Approved'],['hold','On hold']].map(o=>`<option value="${o[0]}" ${_pfmFilter===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></span>
             </div>
           </div>
+          <div class="pfd-scroll">
           ${prioCard}
           ${dayCardsHtml||`<div class="pfd-card" style="padding:40px;text-align:center;color:#8A91A3;font-size:13px">ไม่มี booking แบบ Pro-forma ใน ${esc(mode==='daily'?date:dlabel)}</div>`}
+          <div style="font-size:11px;color:#8A91A3;margin-top:12px">เอเยนต์ Invoice ที่จ่ายล่วงหน้าขึ้นด้วย (ป้ายฟ้า) นับเฉพาะยอดที่รับแล้ว · PFM = agent payType "proforma" · ออกใบแจ้งหนี้ + ติดตามชำระก่อน ${clabel} · หลัง cutoff ที่ยังไม่จ่าย ต้องให้ salesperson กด Extend หรือ Hold</div>
+          </div>
         </div>
       </div>
-      <div style="font-size:11px;color:#8A91A3;margin-top:12px">เอเยนต์ Invoice ที่จ่ายล่วงหน้าขึ้นด้วย (ป้ายฟ้า) นับเฉพาะยอดที่รับแล้ว · PFM = agent payType "proforma" · ออกใบแจ้งหนี้ + ติดตามชำระก่อน ${clabel} · หลัง cutoff ที่ยังไม่จ่าย ต้องให้ salesperson กด Extend หรือ Hold</div>
     </div>${pfmPrepayModalHTML()}${pfmRecModalHTML()}${pfmEditModalHTML()}`;
   if(_pfmSearch||_pfmFilter!=='all') pfmFilterRows();   // re-apply active search/filter to the fresh DOM
+  pfmPinFit(); const _sc=host.querySelector('.pfd-scroll'); if(_sc&&_pfmScTop) _sc.scrollTop=_pfmScTop;
 }
+/* §pfmPin · ความสูงหน้า = ความสูงจอที่เหลือ เพื่อให้เลื่อนเฉพาะในกล่องตาราง · จอแคบ (≤1000px) เลื่อนทั้งหน้าเหมือนเดิม */
+function pfmPinFit(){
+  const host=document.getElementById('dailypfm-host'); const el=host&&host.querySelector('.pfd'); if(!el) return;
+  if(window.innerWidth<=1000 || !el.offsetParent){ el.classList.remove('pin'); el.style.height=''; return; }
+  const top=Math.max(0, el.getBoundingClientRect().top);
+  let h=Math.max(460, window.innerHeight-top); el.style.height=h+'px'; el.classList.add('pin');
+  // ที่ว่างใต้หน้า (padding ของกรอบนอก) ยังทำให้ทั้งหน้าเลื่อนได้นิดหน่อย · หักส่วนเกินออก
+  let over=0; for(let e=el.parentElement; e; e=e.parentElement){ const sc=(e===document.scrollingElement)||/(auto|scroll)/.test(getComputedStyle(e).overflowY); if(sc) over=Math.max(over, e.scrollHeight-e.clientHeight); }
+  if(over>0){ h=Math.max(460, h-over); el.style.height=h+'px'; }
+}
+if(!window.__pfmPinRs){ window.__pfmPinRs=1; window.addEventListener('resize', ()=>{ clearTimeout(window.__pfmPinT); window.__pfmPinT=setTimeout(pfmPinFit,80); }); }
 // ════════════════════════════════════════════════════════════════════
 // Boat Assign — which booking rides which boat (boats come from Boat Op TRIPS[date])
 // + emergency upgrade (move guest to another boat/route)
