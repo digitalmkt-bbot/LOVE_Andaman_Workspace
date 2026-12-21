@@ -152,6 +152,8 @@
       + W + '.up{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #EEF1F6}' + W + '.up:last-child{border-bottom:0}'
       + W + '.agn{display:inline-block;border-radius:6px;padding:1px 7px;line-height:1.35}' + W + '.cap .ft span .agn{padding:1px 4px;font-size:11px;letter-spacing:-.02em}' + W + '.cap.pick{background:#F1F5FB;border-radius:12px;box-shadow:0 0 0 2px ' + NAVY + ' inset}' + W + 'table.t tr.pick td{background:#F1F5FB}'
       + W + '.grp.col.fill .cap{min-width:72px}' + W + '.gh .ghs{font-weight:600;color:#5B6478;font-size:12px}' + W + '.cap .pc.soft{font-size:10.5px;font-weight:700;white-space:nowrap}'
+      + W + '.grp.col.fill .cap.tot{flex:none;width:120px;cursor:default;margin-right:8px;padding-right:14px;border-right:1px dashed #C9D2DF}' + W + '.cap.tot .ft span{font-size:13.5px;height:28.8px}' + W + '.cap.tot .pc{margin:5px 0 6px}' + W + '.cap.tot .ft small{font-size:12px}'
+      + W + '.cap.ch .ft span{color:#7A4A00}' + W + '.cap.ch .ft{border-top-color:' + GOLD + '}'
       + W + '.cap .ft a.tw{margin-top:4px;font-size:10.5px;font-weight:800;color:#7A4A00;background:#FDF1D6;border-radius:999px;padding:1px 7px;text-decoration:none;white-space:nowrap}' + W + '.cap .ft a.tw:hover{background:' + GOLD + '}' + W + '.fh .agn{letter-spacing:0;text-transform:none;font-size:13px}'
       + W + '.chips .lbl{font-size:10px;font-weight:800;letter-spacing:.14em;color:#6B7285;margin-right:4px}' + W + '.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:12px 18px 4px}'
       + W + '.chip{height:28px;padding:0 13px;border-radius:14px;border:1px solid #DFE3E9;background:#fff;color:#3C3B37;font-size:11.5px;font-weight:700;cursor:pointer}' + W + '.chip.on{background:' + NAVY + ';border-color:' + NAVY + ';color:#fff}'
@@ -421,24 +423,31 @@
       var isIn = function(a){ return a.kind === kind && (chan == null || !!a.chan === chan); };
       /* staff and company channels share one scale, so a channel's bar is not drawn bigger than a staff bar of the same size */
       var max = Math.max.apply(null, all.filter(function(a){ return a.kind === kind; }).map(function(a){ return Math.max(a.ly_final, a.ty); }).concat([1]));
-      var anyTw = kind === 'b2c' && !chan && all.some(function(a){ return isIn(a) && twinOf(a, all); });
-      var L = all.filter(isIn).sort(function(a, b){ return Math.max(b.ty, b.ly_final) - Math.max(a.ty, a.ly_final); }).slice(0, 16);
+      var anyTw = kind === 'b2c' && all.some(function(a){ return isIn(a) && twinOf(a, all); });
+      /* §lyB2COne · B2C is one lump again: staff first, the company's channels after them, and a total capsule in front */
+      var L = all.filter(isIn).sort(function(a, b){ return (kind === 'b2c' ? (a.chan ? 1 : 0) - (b.chan ? 1 : 0) : 0) || Math.max(b.ty, b.ly_final) - Math.max(a.ty, a.ly_final); }).slice(0, 16);
       if(!L.length) return '';
-      var a0 = all.filter(isIn), ty = a0.reduce(function(n, a){ return n + a.ty; }, 0), lo = a0.reduce(function(n, a){ return n + a.ly_otb; }, 0);
-      return '<div class="g"><div class="gh"><span class="pp" style="background:' + pc[0] + ';color:' + pc[1] + '">' + title + '</span><span class="ghs">ปีนี้</span> ' + fmt(ty) + ' <span class="ghs">· ปีที่แล้ว ณ วันเดียวกัน</span> ' + fmt(lo) + ' · <b style="color:' + (ty >= lo ? GRN : RED) + '">' + pctTxt(ty, lo) + '</b></div><div class="caps" style="height:' + (H + 150) + 'px">'
+      var a0 = all.filter(isIn), ty = a0.reduce(function(n, a){ return n + a.ty; }, 0), lo = a0.reduce(function(n, a){ return n + a.ly_otb; }, 0), lf = a0.reduce(function(n, a){ return n + a.ly_final; }, 0);
+      var totCap = kind !== 'b2c' ? '' : '<div class="cap tot" title="B2C รวมทุกชื่อ · ปีนี้ ' + fmt(ty) + ' · ปีที่แล้ว ณ วันเดียวกัน ' + fmt(lo) + ' · ปีที่แล้วจบ ' + fmt(lf) + '">'
+        + '<div class="top" style="font-size:22px;color:' + (ty >= lo ? GRN : RED) + '">' + dif(ty, lo) + '</div>' + stack(ty, lo, lf, H / (Math.max(ty, lf) || 1), 46, false, NAVY)
+        + '<div class="pc" style="font-size:14px;color:' + (ty >= lo ? GRN : RED) + '">' + (lo ? pctTxt(ty, lo) : 'new') + '</div>'
+        + '<div class="ft"><i style="background:' + GOLD + '"></i><span>B2C รวม</span><small>' + fmt(ty) + ' vs ' + fmt(lo) + '</small>' + (anyTw ? '<a class="tw" style="visibility:hidden">·</a>' : '') + '</div></div>';
+      var SHORT = { 'a_walkin': 'Walk-in', 'a_staff': 'Staff / Welfare', 'a_company': 'LA · Company' };
+      var capName = function(a){ return a.chan ? esc(SHORT[a.key] || 'LA เว็บ / ขายตรง') : agName(a, true); };
+      return '<div class="g"><div class="gh"><span class="pp" style="background:' + pc[0] + ';color:' + pc[1] + '">' + title + '</span><span class="ghs">ปีนี้</span> ' + fmt(ty) + ' <span class="ghs">· ปีที่แล้ว ณ วันเดียวกัน</span> ' + fmt(lo) + ' · <b style="color:' + (ty >= lo ? GRN : RED) + '">' + pctTxt(ty, lo) + '</b></div><div class="caps" style="height:' + (H + 150) + 'px">' + totCap
         + L.map(function(a){
           var gone = a.ty === 0 && a.ly_final > 0, fresh = a.ly_final === 0 && a.ty > 0, tw = kind === 'b2c' ? twinOf(a, all) : null;
           var pcTxt = kind === 'b2c' && !a.chan && gone ? 'ปีนี้ไม่มีชื่อนี้' : kind === 'b2c' && !a.chan && fresh ? 'ปีที่แล้วไม่มีชื่อนี้' : a.ly_otb ? pctTxt(a.ty, a.ly_otb) : 'new';
           var soft = kind === 'b2c' && !a.chan && (gone || fresh);
           var twin = tw ? '<a href="#" class="tw" data-lyc="tab" data-v="data" title="ชื่อสะกดคล้ายกัน น่าจะเป็นคนเดียวกัน · ถ้าใช่ ให้ไปที่ ข้อมูลปีที่แล้ว › จับคู่ชื่อ แล้วเลือกพนักงานให้ตรงกับชื่อปีนี้">≈ ' + esc(String(tw.label).replace(/^B2C · /, '')) + ' ?</a>' : anyTw ? '<a class="tw" style="visibility:hidden">·</a>' : '';
-          return '<div class="cap' + (S.agent === a.key ? ' pick' : '') + '" data-lyc="agsel" data-v="' + esc(a.key) + '" title=""' + esc(a.label) + ' · ปีนี้ ' + fmt(a.ty) + ' · ปีที่แล้ว ณ วันเดียวกัน ' + fmt(a.ly_otb) + ' · ปีที่แล้วจบ ' + fmt(a.ly_final) + '">'
+          return '<div class="cap' + (a.chan ? ' ch' : '') + (S.agent === a.key ? ' pick' : '') + '" data-lyc="agsel" data-v="' + esc(a.key) + '" title=""' + esc(a.label) + ' · ปีนี้ ' + fmt(a.ty) + ' · ปีที่แล้ว ณ วันเดียวกัน ' + fmt(a.ly_otb) + ' · ปีที่แล้วจบ ' + fmt(a.ly_final) + '">'
             + '<div class="top" style="font-size:17px;color:' + (soft ? '#7A879F' : a.ty >= a.ly_otb ? GRN : RED) + '">' + dif(a.ty, a.ly_otb) + '</div>' + stack(a.ty, a.ly_otb, a.ly_final, H / max, 30, false, agCol(a))
             + '<div class="pc' + (soft ? ' soft' : '') + '" style="color:' + (soft ? '#7A879F' : a.ty >= a.ly_otb ? GRN : RED) + '">' + pcTxt + '</div>'
-            + '<div class="ft"><i style="background:' + (agCol(a) || (kind === 'b2c' ? GOLD : NAVY)) + '"></i><span>' + agName(a, true) + '</span><small>' + fmt(a.ty) + ' vs ' + fmt(a.ly_otb) + '</small>' + twin + '</div></div>'; }).join('') + '</div></div>';
+            + '<div class="ft"><i style="background:' + (agCol(a) || (kind === 'b2c' ? GOLD : NAVY)) + '"></i><span>' + capName(a) + '</span><small>' + fmt(a.ty) + ' vs ' + fmt(a.ly_otb) + '</small>' + twin + '</div></div>'; }).join('') + '</div></div>';
     };
     return '<div class="card"><div class="fh"><span class="k">1</span>Top agents<span class="s">ปีนี้จองแล้ว เทียบปีที่แล้ว ณ วันเดียวกัน</span>'
       + lgd() + '</div>' + (head || '')
-      + '<div class="grp col fill" style="padding-bottom:10px">' + grp('b2b', 'B2B', [NAVY, '#fff']) + grp('b2c', 'B2C · พนักงานขาย', [GOLD, NAVY], false) + grp('b2c', 'B2C · ช่องทางบริษัท', ['#FDF1D6', '#7A4A00'], true) + '</div></div>';
+      + '<div class="grp col fill" style="padding-bottom:10px">' + grp('b2b', 'B2B', [NAVY, '#fff']) + grp('b2c', 'B2C · รวมพนักงานขายและช่องทางบริษัท', [GOLD, NAVY]) + '</div></div>';
   }
 
   /* ───────── data: sheets, upload, name matching ───────── */
