@@ -233,7 +233,7 @@
       + lgd(S.prog ? famCol(S.prog, BLUE) : '') + '</div>'
       + '<div class="cb">' + dayCaps(s.days || [], cut) + '</div></div>';
     html += '<div class="card"><div class="fh"><span class="k">' + (S.prog ? '2' : '3') + '</span>Booking pace<span class="s">ยอดสะสมของคนที่จองไว้สำหรับเดือนนี้ ณ แต่ละวัน</span>'
-      + '<span class="lg"><span><i style="background:' + CYAN + '"></i>ปีนี้</span><span><i style="background:#5D6B87"></i>ปีที่แล้ว</span></span></div><div class="cb">' + curveSvg(s.pace || [], d.as_of) + '</div></div>';
+      + '<span class="lg"><span><i style="background:' + CYAN + '"></i>ปีนี้</span><span><i style="background:#5D6B87"></i>ปีที่แล้ว ณ วันเดียวกัน</span><span><i style="background:' + GOLD + '"></i>ปีที่แล้วเข้าเพิ่มจนจบเดือน</span><span><i style="background:' + GRNS + ';opacity:.5"></i>ส่วนที่มากกว่า</span><span><i style="background:#BDEFF8"></i>คาดว่าจบ</span></span></div><div class="cb">' + curveSvg(s.pace || [], d.as_of) + '</div></div>';
     if(!S.prog) html += '<div class="card"><div class="fh"><span class="k">4</span>By programme</div><div class="cb">' + progTable(d) + '</div></div>';
     if(d.total && d.total.undated) html += '<div class="note">* ปีที่แล้วมี ' + fmt(d.total.undated) + ' คนที่ชีทไม่มีวันที่จอง นับว่าจองวันเดินทาง</div>';
     return html;
@@ -272,24 +272,57 @@
   function legend(){ return ''; }
   function curveSvg(pts, asOf){
     if(!pts.length) return '';
-    var W = 1180, H = 230, L = 50, R = 70, T = 14, B = 26;
-    var m = Math.max.apply(null, pts.map(function(p){ return Math.max(p.ly, p.ty || 0); })) * 1.08 || 1;
-    var X = function(i){ return L + i * (W - L - R) / (pts.length - 1); }, Y = function(v){ return T + (H - T - B) * (1 - v / m); };
-    var ly = pts.map(function(p, i){ return X(i).toFixed(1)+','+Y(p.ly).toFixed(1); }).join(' ');
-    var tyPts = pts.map(function(p, i){ return p.ty == null ? null : [X(i), Y(p.ty), p.ty, i]; }).filter(Boolean);
-    var ty = tyPts.map(function(p){ return p[0].toFixed(1)+','+p[1].toFixed(1); }).join(' ');
-    var s = '';
-    for(var g = 0; g <= 4; g++){ var v = m / 1.08 * g / 4; s += '<line x1="'+L+'" x2="'+(W - R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#D3DAE6"/><text x="'+(L - 6)+'" y="'+(Y(v) + 4)+'" text-anchor="end" font-size="11" font-weight="600" fill="#4A5368">'+fmt(Math.round(v))+'</text>'; }
-    pts.forEach(function(p, i){ if(p.date.slice(8) === '01' || i === pts.length - 1) s += '<text x="'+X(i)+'" y="'+(H - 6)+'" font-size="11" font-weight="600" fill="#4A5368" text-anchor="middle">'+dShort(p.date)+'</text>'; });
-    if(tyPts.length){ var a = tyPts[tyPts.length - 1];
-      s += '<polygon points="'+L+','+Y(0)+' '+ty+' '+a[0]+','+Y(0)+'" fill="'+CYAN+'" opacity=".16"/><line x1="'+a[0]+'" x2="'+a[0]+'" y1="'+T+'" y2="'+Y(0)+'" stroke="'+NAVY+'" stroke-dasharray="2 3"/>'; }
-    s += '<polyline points="'+ly+'" fill="none" stroke="#5D6B87" stroke-width="2.5" stroke-dasharray="7 5"/>';
-    if(tyPts.length){ var b = tyPts[tyPts.length - 1], lyAt = pts[b[3]].ly;
-      s += '<polyline points="'+ty+'" fill="none" stroke="'+CYAN+'" stroke-width="3.5"/><circle cx="'+b[0]+'" cy="'+b[1]+'" r="5" fill="'+CYAN+'"/><circle cx="'+b[0]+'" cy="'+Y(lyAt)+'" r="4.5" fill="#5D6B87"/>'
-        + '<text x="'+(b[0] - 10)+'" y="'+(Math.min(b[1], Y(lyAt)) - 10)+'" text-anchor="end" font-size="12" font-weight="800" fill="#0089A6">ปีนี้ '+fmt(b[2])+'</text>'
-        + '<text x="'+(b[0] + 10)+'" y="'+(Math.max(b[1], Y(lyAt)) + 16)+'" font-size="12.5" font-weight="700" fill="#3D4760">ปีที่แล้ว '+fmt(lyAt)+'</text>'; }
-    var last = pts[pts.length - 1];
-    s += '<text x="'+(W - R + 4)+'" y="'+(Y(last.ly) + 4)+'" font-size="11.5" font-weight="700" fill="#3D4760">จบ '+fmt(last.ly)+'</text>';
+    var W = 1180, H = 330, L = 56, R = 172, T = 40, B = 30, n = pts.length;
+    var tyI = []; pts.forEach(function(p, i){ if(p.ty != null) tyI.push(i); });
+    var ai = tyI.length ? tyI[tyI.length - 1] : -1, tyNow = ai >= 0 ? pts[ai].ty : 0, lyNow = ai >= 0 ? pts[ai].ly : 0, last = pts[n - 1];
+    var proj = ai >= 0 && ai < n - 1 ? tyNow + (last.ly - lyNow) : 0;
+    var top = Math.max.apply(null, pts.map(function(p){ return Math.max(p.ly, p.ty || 0); }).concat([proj])) || 1;
+    /* round steps on the scale: 1 / 2 / 2.5 / 5 x 10^n, four to six lines */
+    var raw = top / 5, pw = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), st = [1, 2, 2.5, 5, 10].map(function(x){ return x * pw; }).filter(function(x){ return x >= raw; })[0] || raw;
+    var m = Math.ceil(top / st) * st;
+    var X = function(i){ return L + i * (W - L - R) / Math.max(1, n - 1); }, Y = function(v){ return T + (H - T - B) * (1 - v / m); };
+    var P = function(i, v){ return X(i).toFixed(1) + ',' + Y(v).toFixed(1); };
+    var s = '<defs><linearGradient id="lyc-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + CYAN + '" stop-opacity=".30"/><stop offset="1" stop-color="' + CYAN + '" stop-opacity=".02"/></linearGradient></defs>';
+    for(var v = 0; v <= m + 1e-6; v += st)
+      s += '<line x1="'+L+'" x2="'+(W - R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="'+(v ? '#E1E6EF' : '#8894AB')+'" stroke-width="'+(v ? 1 : 1.5)+'"/><text x="'+(L - 8)+'" y="'+(Y(v) + 4)+'" text-anchor="end" font-size="11" font-weight="600" fill="#4A5368">'+fmt(Math.round(v))+'</text>';
+    pts.forEach(function(p, i){
+      var first = p.date.slice(8) === '01';
+      if(first && i) s += '<line x1="'+X(i)+'" x2="'+X(i)+'" y1="'+T+'" y2="'+Y(0)+'" stroke="#EEF1F6"/>';
+      if(first || i === n - 1) s += '<text x="'+X(i)+'" y="'+(H - 8)+'" font-size="11" font-weight="700" fill="#4A5368" text-anchor="middle">'+dShort(p.date)+'</text>';
+    });
+    var J = ' stroke-linejoin="round" stroke-linecap="round"';
+    if(ai >= 0){
+      var tyL = tyI.map(function(i){ return P(i, pts[i].ty); }).join(' ');
+      /* soft cyan under this year, then the gap to last year: green when ahead, red when behind */
+      s += '<polygon points="'+X(tyI[0])+','+Y(0)+' '+tyL+' '+X(ai)+','+Y(0)+'" fill="url(#lyc-g)"/>';
+      s += '<polygon points="'+tyL+' '+tyI.slice().reverse().map(function(i){ return P(i, pts[i].ly); }).join(' ')+'" fill="'+(tyNow >= lyNow ? GRNS : RED)+'" opacity=".22"/>';
+    }
+    /* last year: grey up to the same day, gold for what it still added until the month closed */
+    var cut = ai >= 0 ? ai : n - 1;
+    s += '<polyline points="'+pts.slice(0, cut + 1).map(function(p, i){ return P(i, p.ly); }).join(' ')+'" fill="none" stroke="#5D6B87" stroke-width="2.5" stroke-dasharray="2 6"'+J+'/>';
+    if(cut < n - 1) s += '<polyline points="'+pts.slice(cut).map(function(p, i){ return P(cut + i, p.ly); }).join(' ')+'" fill="none" stroke="'+REST+'" stroke-width="3.5"'+J+'/>';
+    var pill = function(x, y, txt, bg, ink, anchor){
+      var w = txt.length * 7.3 + 20, x0 = anchor === 'end' ? x - w : anchor === 'mid' ? x - w / 2 : x;
+      return '<rect x="'+x0.toFixed(1)+'" y="'+(y - 11)+'" width="'+w.toFixed(1)+'" height="22" rx="11" fill="'+bg+'"/><text x="'+(x0 + w / 2).toFixed(1)+'" y="'+(y + 4.5)+'" text-anchor="middle" font-size="12" font-weight="800" fill="'+ink+'">'+txt+'</text>';
+    };
+    var yEnd = Y(last.ly);
+    if(ai >= 0){
+      var x = X(ai), yT = Y(tyNow), yL = Y(lyNow), yP = Y(proj), df = tyNow - lyNow;
+      if(proj){
+        /* where this year lands if the rest of the month fills like last year */
+        s += '<polyline points="'+pts.slice(ai).map(function(p, i){ return P(ai + i, tyNow + (p.ly - lyNow)); }).join(' ')+'" fill="none" stroke="'+CYAN+'" stroke-width="2.5" stroke-dasharray="2 6"'+J+'/>';
+        if(Math.abs(yP - yEnd) < 24){ var mid = (yP + yEnd) / 2; yP = mid + (yP <= yEnd ? -12 : 12); yEnd = mid + (yP <= yEnd ? 12 : -12); }
+        s += '<circle cx="'+X(n - 1)+'" cy="'+Y(proj)+'" r="4.5" fill="#fff" stroke="'+CYAN+'" stroke-width="2.5"/>' + pill(X(n - 1) + 10, yP, 'คาดว่า ' + fmt(proj), '#E3F8FC', '#006E86');
+      }
+      s += '<line x1="'+x+'" x2="'+x+'" y1="'+(T - 6)+'" y2="'+Y(0)+'" stroke="'+NAVY+'" stroke-width="1.5" stroke-dasharray="3 4" opacity=".7"/>' + pill(x, T - 20, 'ณ ' + dShort(pts[ai].date), NAVY, '#fff', 'mid');
+      s += '<polyline points="'+tyL+'" fill="none" stroke="'+CYAN+'" stroke-width="4"'+J+'/>';
+      s += '<circle cx="'+x+'" cy="'+yL+'" r="5" fill="#fff" stroke="#5D6B87" stroke-width="2.5"/><circle cx="'+x+'" cy="'+yT+'" r="6.5" fill="'+CYAN+'" stroke="#fff" stroke-width="2.5"/>';
+      var up = yT <= yL, yA = up ? yT - 8 : yT + 8, yB = up ? yL + 8 : yL - 8;
+      if(Math.abs(yA - yB) < 26){ var c = (yA + yB) / 2; yA = c + (up ? -13 : 13); yB = c + (up ? 13 : -13); }
+      s += pill(x - 12, yA, 'ปีนี้ ' + fmt(tyNow), '#0089A6', '#fff', 'end') + pill(x + 12, yL + (up ? 20 : -20), 'ปีที่แล้ว ' + fmt(lyNow), '#EEF1F6', '#2F3A52');
+      if(lyNow) s += pill(x - 12, up ? yA - 26 : yA + 26, (df >= 0 ? '+' : '−') + fmt(Math.abs(df)) + ' · ' + pctTxt(tyNow, lyNow), df >= 0 ? '#E6F6EE' : '#FDE9E4', df >= 0 ? GRN : RED, 'end');
+    }
+    s += '<circle cx="'+X(n - 1)+'" cy="'+Y(last.ly)+'" r="4.5" fill="'+REST+'" stroke="#fff" stroke-width="2"/>' + pill(X(n - 1) + 10, yEnd, 'ปีที่แล้วจบ ' + fmt(last.ly), '#FDF1D6', '#7A4A00');
     return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block">'+s+'</svg>';
   }
   function progTable(d){
