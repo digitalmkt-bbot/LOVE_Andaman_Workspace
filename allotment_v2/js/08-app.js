@@ -56090,9 +56090,12 @@ function _btOtherSection(date, rows, rids, serverDay){
       : '';
     const _round = /round[\s-]*trip|ไป\s*-?\s*กลับ/i.test(String(b.notes||'').split('\n')[0]||'');
     const _retOpen = (window._btoRetOpen||{})[b.id];
+    /* §btoRetWarn (2026-12-21) · owner: "ไม่เปิดขากลับ ในใบงานก็จะเป็นขาเดียว" (backend §webTrOneWay) · a transfer whose note
+       speaks of a way back (ขากลับ / รับกลับ / return / pick up back) with no return box opened says so in red, so it is not missed */
+    const _retAsk = /ขากลับ|รับกลับ|ไป\s*-?\s*กลับ|\breturn\b|round[\s-]*trip|pick\s*-?\s*up\s+back|way\s+back|bring\s+(us\s+)?back/i.test(String(b.notes||''));
     const backSel = (_round || o.vanReturnId || _retOpen)
       ? `<div class="bto-vrow"><span class="bto-vlbl">กลับ</span>${pick(o.vanReturnId, back, 'bookingV2AssignVanReturn', 'ยังไม่จัดรถกลับ · เลือกรถ')}${retTime}${o.vanReturnId && o.vanReturnId!==o.vanId ? vjGo(o.vanReturnId) : ''}</div>`
-      : `<div class="bto-vrow"><span class="bto-vlbl"></span><button type="button" class="bto-retadd" onclick="event.stopPropagation();(window._btoRetOpen=window._btoRetOpen||{})['${bid}']=1;bookingV2RenderKeep()" title="เปิดช่องรถกลับ · ใช้เมื่อลูกค้าขอรถกลับไว้ในหมายเหตุ">+ ขากลับ</button></div>`;
+      : `<div class="bto-vrow"><span class="bto-vlbl"></span><button type="button" class="bto-retadd" onclick="event.stopPropagation();(window._btoRetOpen=window._btoRetOpen||{})['${bid}']=1;bookingV2RenderKeep()" title="เปิดช่องรถกลับ · ใช้เมื่อลูกค้าขอรถกลับไว้ในหมายเหตุ">+ ขากลับ</button>${_retAsk ? '<span class="bto-vhint bto-retwarn" title="หมายเหตุของลูกค้าพูดถึงขากลับ แต่ยังไม่ได้เปิดช่องรถกลับ · ใบงานรถจะมีแค่ขาไป">&#9888; หมายเหตุมีขากลับ · ยังไม่จัดรถกลับ</span>' : ''}</div>`;
     const vjGo = id => id ? `<button type="button" class="bto-vjgo" onclick="event.stopPropagation();bookingV2GoVanJob('${esc(id)}','${esc(r.routeId)}','${date}')" title="เปิดใบงานรถของคันนี้ในหน้า Van Jobs">ใบงานรถ &#8599;</button>` : '';
     const outbound = sharedNames ? `<span class="bto-veh">จัดรถไปในใบเรือแล้ว · ${sharedNames}</span>` : outSel + vjGo(o.vanId);
     return `<div class="bto-vrow"><span class="bto-vlbl">ไป</span>${outbound}</div>${backSel}`;
