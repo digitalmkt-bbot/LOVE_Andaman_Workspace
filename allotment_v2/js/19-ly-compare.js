@@ -158,6 +158,7 @@
       + W + '.tag{font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px}'
       + W + '.note{font-size:11.5px;color:#6B7285;margin:2px 4px}'
       + W + '.warn{background:#FDF1D6;border:1px solid #F3D9A0;border-radius:10px;padding:9px 14px;margin:0 0 12px;font-size:12.5px;color:' + NAVY + '}'
+      + W + '.chips.one{padding:10px 18px;gap:6px;row-gap:8px}' + W + '.chips.one .sep{width:1px;height:20px;background:#D5DCE7;margin:0 6px}' + W + '.chips.one .chip{height:26px;padding:0 11px}' + W + '.chips.one .lbl{margin-right:2px}' + W + '.chips.one .srch{width:170px}' + W + '.chips.one .btn{height:28px;padding:0 12px;font-size:11.5px}'
       + W + '.card.nmc{overflow:visible}' + W + '.nmhd{position:sticky;top:0;z-index:3;background:#fff;border-radius:12px 12px 0 0;border-bottom:1px solid #E3E8EF;box-shadow:0 6px 10px -8px rgba(0,15,76,.25)}'
       + W + '.ly.pin{display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;padding-top:4px;padding-bottom:0;min-height:0}' + W + '.ly.pin>*{flex:none}'
       + W + '.ly.pin>.wrap{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}'
@@ -528,9 +529,9 @@
     var open = n.names.filter(function(x){ return !x.saved; });
     var sugg = open.filter(function(x){ return x.suggested; });
     return '<div class="card nmc"><div class="nmhd"><div class="fh"><span class="k">2</span>Match agent names<span class="s">เอเจนต์เลือกชื่อในระบบ · B2C เลือกช่องทางของบริษัท (Love Andaman / Walk-in / Staff / Company) หรือพนักงาน · จับคู่ครั้งเดียว ระบบจำไว้ใช้ทุกเดือน</span></div>'
-      + '<div class="chips" style="padding-bottom:0"><span class="lbl">เดือน</span>' + [''].concat(Object.keys((S.sheets || []).reduce(function(o, x){ o[x.month] = 1; return o; }, {})).sort().reverse()).map(function(m){ return '<button class="chip' + ((S.nameMonth || '') === m ? ' on' : '') + '" data-lyc="nmon" data-v="' + m + '">' + (m ? monthTh(m) : 'ทุกเดือน') + '</button>'; }).join('') + '</div>'
-      + '<div class="chips" style="padding-bottom:0">' + kchips + '</div>'
-      + '<div class="chips" style="padding-bottom:10px">' + (edit && sugg.length ? '<button class="btn cyan" data-lyc="acceptall">ยืนยันที่ระบบเดาให้ทั้งหมด ('+sugg.length+')</button>' : '')
+      + '<div class="chips one"><span class="lbl">เดือน</span>' + [''].concat(Object.keys((S.sheets || []).reduce(function(o, x){ o[x.month] = 1; return o; }, {})).sort().reverse()).map(function(m){ return '<button class="chip' + ((S.nameMonth || '') === m ? ' on' : '') + '" data-lyc="nmon" data-v="' + m + '">' + (m ? monthTh(m) : 'ทุกเดือน') + '</button>'; }).join('')
+      + '<i class="sep"></i>' + kchips + '<i class="sep"></i>'
+      + (edit && sugg.length ? '<button class="btn cyan" data-lyc="acceptall">ยืนยันที่ระบบเดาให้ทั้งหมด ('+sugg.length+')</button>' : '')
       + '<label class="chip" style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" data-lyc-in="onlyopen" '+(S.nameOnlyOpen ? 'checked' : '')+'> ซ่อนที่บันทึกแล้ว</label>'
       + '<input class="srch" data-lyc-in="nameq" value="'+esc(S.nameQ)+'" placeholder="ค้นหาชื่อ"></div></div>'
       + '<div class="cb">' + dl + '<table class="t nmt"><tr><th class="l">Name in sheet</th><th>Heads</th><th class="l">Count as</th><th class="l">In the system</th><th class="l">Status</th></tr>' + rows + '</table>'
