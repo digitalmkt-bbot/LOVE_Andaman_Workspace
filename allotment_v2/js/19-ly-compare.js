@@ -159,6 +159,7 @@
       + W + '.note{font-size:11.5px;color:#6B7285;margin:2px 4px}'
       + W + '.warn{background:#FDF1D6;border:1px solid #F3D9A0;border-radius:10px;padding:9px 14px;margin:0 0 12px;font-size:12.5px;color:' + NAVY + '}'
       + W + '.chips.one{padding:10px 18px;gap:6px;row-gap:8px}' + W + '.chips.one .sep{width:1px;height:20px;background:#D5DCE7;margin:0 6px}' + W + '.chips.one .chip{height:26px;padding:0 11px}' + W + '.chips.one .lbl{margin-right:2px}' + W + '.chips.one .srch{width:170px}' + W + '.chips.one .btn{height:28px;padding:0 12px;font-size:11.5px}'
+      + W + '.fh .lg a.unm{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 11px;border-radius:12px;background:#FDF1D6;color:#7A4A00;font-size:11.5px;font-weight:700;text-decoration:none;white-space:nowrap}' + W + '.fh .lg a.unm:hover{background:#FBE6B5}'
       + W + '.card.nmc{overflow:visible}' + W + '.nmhd{position:sticky;top:0;z-index:3;background:#fff;border-radius:12px 12px 0 0;border-bottom:1px solid #E3E8EF;box-shadow:0 6px 10px -8px rgba(0,15,76,.25)}'
       + W + '.ly.pin{display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;padding-top:4px;padding-bottom:0;min-height:0}' + W + '.ly.pin>*{flex:none}'
       + W + '.ly.pin>.wrap{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}'
@@ -378,7 +379,8 @@
     list.sort(function(a, b){ return key(b) - key(a) || String(a.label).localeCompare(String(b.label)); });
     var unmatched = d.agents.filter(function(a){ return a.kind === 'unmatched'; });
     var html = '';
-    if(unmatched.length) html += '<div class="warn">มีชื่อในชีทปีที่แล้ว <b>' + unmatched.length + '</b> ชื่อที่ยังไม่ได้จับคู่กับเอเจนต์ในระบบ (' + fmt(unmatched.reduce(function(n, a){ return n + a.ly_final; }, 0)) + ' คน) · <a href="#" data-lyc="tab" data-v="data" style="color:#9A5B00;font-weight:800">ไปจับคู่ชื่อ ›</a></div>';
+    /* §lyUnmTag · the unmatched-names notice is a small tag in the table's header, not a band across the page */
+    var unmTag = unmatched.length ? '<span class="lg"><a href="#" class="unm" data-lyc="tab" data-v="data" title="ชื่อในชีทปีที่แล้วที่ยังไม่ได้จับคู่กับเอเจนต์ในระบบ">ยังไม่จับคู่ <b>' + unmatched.length + '</b> ชื่อ · ' + fmt(unmatched.reduce(function(n, a){ return n + a.ly_final; }, 0)) + ' คน ›</a></span>' : '';
     var sel = S.agent ? d.agents.filter(function(a){ return a.key === S.agent; })[0] : null;
     var pickList = d.agents.slice().sort(function(a, b){ return Math.max(b.ty, b.ly_final) - Math.max(a.ty, a.ly_final); });
     var picker = '<div class="chips" style="padding-top:10px"><span class="lbl">ดูตามเอเจนต์</span><select class="in" data-lyc-in="agpick" style="height:30px;min-width:260px"><option value="">ทุกเอเจนต์ (เลือกเพื่อดูรายโปรแกรม)</option>'
@@ -405,7 +407,7 @@
       if(open) r += Object.keys(a.by_program || {}).map(function(p){ var c = a.by_program[p];
         return '<tr style="font-size:12.5px"><td style="padding-left:30px;color:#5B6478"><i style="display:inline-block;width:4px;height:12px;border-radius:2px;background:' + famCol(p) + ';margin-right:7px;vertical-align:-1px"></i>' + esc(names[p] || p) + '</td><td>' + fmt(c.ty) + '</td><td>' + fmt(c.ly_otb) + '</td><td class="' + cls(c.ty, c.ly_otb) + '">' + pctTxt(c.ty, c.ly_otb) + '</td><td style="color:#7A879F">' + fmt(c.ly_final) + '</td></tr>'; }).join('');
       return r; }).join('');
-    html += '<div class="card"><div class="fh"><span class="k">2</span>Agents<span class="s">' + list.length + ' รายการ · กดชื่อเพื่อดูรายโปรแกรม</span></div>'
+    html += '<div class="card"><div class="fh"><span class="k">2</span>Agents<span class="s">' + list.length + ' รายการ · กดชื่อเพื่อดูรายโปรแกรม</span>' + unmTag + '</div>'
       + '<div class="chips">' + chip('all', 'ทั้งหมด') + chip('b2b', 'B2B') + chip('b2c', 'B2C ตามพนักงาน') + chip('new', 'ใหม่ปีนี้') + chip('lost', 'ปีนี้ยังไม่มา') + (unmatched.length ? chip('unmatched', 'ยังไม่จับคู่') : '')
       + '<input class="srch" data-lyc-in="agq" value="' + esc(S.agQ) + '" placeholder="ค้นหาเอเจนต์"></div>'
       + '<div class="cb"><table class="t"><tr><th>Agent</th>' + th('Booked now', 'ty') + th('Last year same day', '') + th('Change', 'diff') + th('Last year final', 'ly') + '</tr>' + rows + '</table>'
