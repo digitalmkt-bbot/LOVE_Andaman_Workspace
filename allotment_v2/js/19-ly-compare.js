@@ -158,6 +158,10 @@
       + W + '.tag{font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px}'
       + W + '.note{font-size:11.5px;color:#6B7285;margin:2px 4px}'
       + W + '.warn{background:#FDF1D6;border:1px solid #F3D9A0;border-radius:10px;padding:9px 14px;margin:0 0 12px;font-size:12.5px;color:' + NAVY + '}'
+      + W + '.ly.pin{display:flex;flex-direction:column;overflow:hidden}' + W + '.ly.pin>*{flex:none}'
+      + W + '.ly.pin>.wrap{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}'
+      + W + '.ly.pin .side{position:static;align-self:start;max-height:100%;overflow-y:auto;box-sizing:border-box}'
+      + W + '.ly.pin .pane{min-height:0;overflow-y:auto;padding:0 2px 18px 0}'
       + '@media (max-width:1100px){' + W + '.wrap{display:block}' + W + '.side{position:static;margin-bottom:12px}}';
     document.head.appendChild(st);
   }
@@ -178,10 +182,26 @@
     else if(S.tab === 'data') html += dataTab();
     else if(S.loading && !d) html += '<div class="card"><div class="cb" style="padding:30px;text-align:center;color:#6B7285">กำลังโหลด…</div></div>';
     else if(!d || !d.programs || !d.programs.length) html += '<div class="card"><div class="cb" style="padding:26px"><b>ยังไม่มีข้อมูลของ ' + monthTh(base) + '</b><div class="note">ไปที่แท็บ "ข้อมูลปีที่แล้ว" แล้วอัปโหลด Excel ของชีทแต่ละโปรแกรม</div></div></div>';
-    else html += strip(s, d) + '<div class="wrap">' + side(d) + '<div>' + (S.tab === 'agents' ? agentsTab() : overview()) + '</div></div>';
+    else html += strip(s, d) + '<div class="wrap">' + side(d) + '<div class="pane">' + (S.tab === 'agents' ? agentsTab() : overview()) + '</div></div>';
     html += '</div>';
+    /* §lyPin · keep where the reader was inside the two scrolling columns, unless the view itself changed */
+    var vk = [S.tab, S.prog, S.month, S.agent || ''].join('|'), po = h.querySelector('.pane'), so = h.querySelector('.side');
+    var pt = po && vk === S.pinKey ? po.scrollTop : 0, sd = so ? so.scrollTop : 0; S.pinKey = vk;
     h.innerHTML = html;
+    pinFit();
+    var pn = h.querySelector('.pane'), sn = h.querySelector('.side'); if(pn && pt) pn.scrollTop = pt; if(sn && sd) sn.scrollTop = sd;
   }
+  /* §lyPin · on a wide screen the page takes exactly the window: title, number strip and the left list stay put,
+     only the right column (charts and tables) scrolls. Narrow screens keep the plain scrolling page. */
+  function pinFit(){
+    var h = host(), el = h && h.querySelector('.ly'); if(!el) return;
+    if(window.innerWidth <= 1100 || !el.offsetParent){ el.classList.remove('pin'); el.style.height = ''; return; }
+    var top = Math.max(0, el.getBoundingClientRect().top), ht = Math.max(460, window.innerHeight - top);
+    el.style.height = ht + 'px'; el.classList.add('pin');
+    var over = 0; for(var e = el.parentElement; e; e = e.parentElement){ var sc = e === document.scrollingElement || /(auto|scroll)/.test(getComputedStyle(e).overflowY); if(sc) over = Math.max(over, e.scrollHeight - e.clientHeight); }
+    if(over > 0) el.style.height = Math.max(460, ht - over) + 'px';
+  }
+  if(!window.__lycPinRs){ window.__lycPinRs = 1; window.addEventListener('resize', function(){ clearTimeout(window.__lycPinT); window.__lycPinT = setTimeout(pinFit, 80); }); }
   function box(inner, extra){ return '<div class="card"><div class="cb" style="padding:14px 18px;' + (extra || '') + '">' + inner + '</div></div>'; }
   function scope(){
     var d = S.data; if(!d) return null;
@@ -436,7 +456,7 @@
     side += '<div class="note" style="padding:8px 12px 4px">ข้อมูลนี้ใช้เทียบอย่างเดียว ไม่สร้างบุคกิ้ง</div></div>';
     var main = '<div class="card"><div class="fh"><span class="k">1</span>Upload last year\'s sheet<span class="s">ใน Google Sheet กด ไฟล์ › ดาวน์โหลด › Microsoft Excel (.xlsx) แล้วเลือกไฟล์ · อัปโหลดซ้ำได้ ระบบแทนที่ของเดิม ไม่นับซ้ำ</span></div>'
       + '<div class="cb">' + (S.up ? upPreview() + '<div style="margin-top:10px">' + up + '</div>' : '<label class="drop">' + (edit ? '<b>⬆ เลือกไฟล์ Excel</b><span>เลือกได้หลายไฟล์พร้อมกัน · ระบบเดาโปรแกรมและเดือนจากชื่อไฟล์ให้</span><input type="file" accept=".xlsx,.xls" multiple data-lyc-file="1" style="display:none">' : '<span>ต้องมีสิทธิ์แก้ฝ่ายขาย</span>') + '</label>') + '</div></div>';
-    return html + '<div class="wrap">' + side + '<div>' + main + namesBox(edit) + '</div></div>';
+    return html + '<div class="wrap">' + side + '<div class="pane">' + main + namesBox(edit) + '</div></div>';
   }
   function famName(id){
     var f = (typeof _BKV2_FAMILIES !== 'undefined' ? _BKV2_FAMILIES : []).filter(function(x){ return x.id === id; })[0];
@@ -607,7 +627,7 @@
     else if(a === 'nmon'){ S.nameMonth = v; loadData(); draw(); }
     else if(a === 'ags'){ if(v) { S.agSort = v; draw(); } }
     else if(a === 'agopen'){ S.open[v] = !S.open[v]; draw(); }
-    else if(a === 'agsel'){ S.agent = S.agent === v ? '' : v; draw(); var hh = host(); if(hh && hh.scrollIntoView && S.agent) hh.scrollIntoView({ block: 'start' }); }
+    else if(a === 'agsel'){ S.agent = S.agent === v ? '' : v; draw(); var hh = host(); if(hh && hh.scrollIntoView && S.agent && !hh.querySelector('.ly.pin')) hh.scrollIntoView({ block: 'start' }); }
     else if(a === 'upsave') saveUpload(+v);
     else if(a === 'delsheet'){
       var pm = v.split('|'); if(!confirm('ลบชีท ' + famName(pm[0]) + ' ' + monthTh(pm[1]) + ' ? (ลบเฉพาะข้อมูลเทียบ ไม่กระทบบุคกิ้ง)')) return;
