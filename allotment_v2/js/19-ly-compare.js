@@ -386,11 +386,12 @@
   function namesBox(edit){
     var n = S.names; if(!n) return '';
     var q = S.nameQ.toLowerCase();
-    var list = n.names.filter(function(x){ return (!S.nameOnlyOpen || !x.saved) && (!q || x.name.toLowerCase().indexOf(q) >= 0); });
+    var keep = S.nameKeep = S.nameKeep || {}, pick = S.namePick = S.namePick || {};
+    var list = n.names.filter(function(x){ return (!S.nameOnlyOpen || !x.saved || keep[x.key]) && (!q || x.name.toLowerCase().indexOf(q) >= 0); });
     var dl = '<datalist id="lyc-agents">' + (S.agents || []).map(function(a){ return '<option value="'+esc(a.name)+'">'; }).join('') + '</datalist>';
     var rows = list.slice(0, 300).map(function(x){
-      var cur = x.saved || x.suggested, kind = cur ? cur.kind : '';
-      var st = x.saved ? '<span class="st ok">✓ บันทึกแล้ว</span>' : x.suggested ? '<span class="st gs">ระบบเดาให้</span>' : '<span class="st no">ยังไม่จับคู่</span>';
+      var pk = pick[x.key], cur = pk ? { kind: 'b2b', agent_name: '' } : (x.saved || x.suggested), kind = cur ? cur.kind : '';
+      var st = pk ? '<span class="st gs">เลือกชื่อในระบบก่อน แล้วระบบจะบันทึก</span>' : x.saved ? '<span class="st ok">✓ บันทึกแล้ว</span>' : x.suggested ? '<span class="st gs">ระบบเดาให้</span>' : '<span class="st no">ยังไม่จับคู่</span>';
       var k = esc(x.key);
       var kb = function(v, label){ return '<button '+(edit ? '' : 'disabled ')+'class="' + (kind === v ? 'on' : '') + '" data-lyc="nk" data-v="'+k+'|'+v+'">'+label+'</button>'; };
       var field = kind === 'b2c' ? '<input class="in" data-lyc-in="staff" data-k="'+k+'" value="'+esc(cur && cur.staff || '')+'" placeholder="ชื่อพนักงาน" '+(edit ? '' : 'disabled ')+'style="width:180px">'
@@ -526,10 +527,13 @@
     }
     else if(a === 'nk'){
       var kv = v.split('|'), x = S.names.names.filter(function(n){ return n.key === kv[0]; })[0]; if(!x) return;
+      if(kv[1] !== 'b2b'){ (S.nameKeep = S.nameKeep || {})[x.key] = 1; if(S.namePick) delete S.namePick[x.key]; }
       if(kv[1] === 'b2c') saveMap([{ key: x.key, kind: 'b2c', staff: (x.saved || x.suggested || {}).staff || (/^\s*love\s+(.+)$/i.exec(x.name) || [])[1] || null }]);
       else if(kv[1] === 'skip') saveMap([{ key: x.key, kind: 'skip' }]);
-      else { var cur = x.saved || x.suggested; if(cur && cur.kind === 'b2b' && cur.agent_id) saveMap([{ key: x.key, kind: 'b2b', agent_id: cur.agent_id }]);
-             else { x.saved = { kind: 'b2b', agent_id: null, agent_name: '', staff: null }; draw(); } }
+      else { var cur = x.saved || x.suggested; (S.nameKeep = S.nameKeep || {})[x.key] = 1;
+             if(cur && cur.kind === 'b2b' && cur.agent_id){ if(!x.saved) saveMap([{ key: x.key, kind: 'b2b', agent_id: cur.agent_id }]); }
+             else { (S.namePick = S.namePick || {})[x.key] = 1; draw(); var inp = host().querySelector('input[data-lyc-in="agent"][data-k="' + x.key + '"]'); if(inp) inp.focus(); }  /* nothing is saved until a system agent is picked */
+             return; }
     }
     else if(a === 'acceptall'){
       var es = S.names.names.filter(function(n){ return !n.saved && n.suggested; }).map(function(n){ return { key: n.key, kind: n.suggested.kind, agent_id: n.suggested.agent_id, staff: n.suggested.staff }; });
@@ -542,8 +546,8 @@
     var k = t.getAttribute && t.getAttribute('data-lyc-in'); if(!k) return;
     if(k === 'upprog'){ S.up.files[+t.getAttribute('data-i')].program = t.value; draw(); }
     else if(k === 'upmonth'){ var it = S.up.files[+t.getAttribute('data-i')]; it.month = t.value; if(it.wb && it.month) it.parsed = parseWorkbook(it.wb, it.month); draw(); }
-    else if(k === 'onlyopen'){ S.nameOnlyOpen = t.checked; draw(); }
-    else if(k === 'agent'){ var ag = agentByName(t.value); if(!ag){ if(t.value.trim()) alert('ไม่พบเอเจนต์ชื่อ "' + t.value + '" ในระบบ เลือกจากรายการ'); return; } saveMap([{ key: t.getAttribute('data-k'), kind: 'b2b', agent_id: ag.id }]); }
+    else if(k === 'onlyopen'){ S.nameOnlyOpen = t.checked; S.nameKeep = {}; draw(); }
+    else if(k === 'agent'){ var ag = agentByName(t.value); if(!ag){ if(t.value.trim()) alert('ไม่พบเอเจนต์ชื่อ "' + t.value + '" ในระบบ เลือกจากรายการ'); return; } (S.nameKeep = S.nameKeep || {})[t.getAttribute('data-k')] = 1; if(S.namePick) delete S.namePick[t.getAttribute('data-k')]; saveMap([{ key: t.getAttribute('data-k'), kind: 'b2b', agent_id: ag.id }], function(){ toast('บันทึกแล้ว', ag.name); }); }
     else if(k === 'staff'){ saveMap([{ key: t.getAttribute('data-k'), kind: 'b2c', staff: t.value.trim() || null }]); }
   }
   var typing = null;
