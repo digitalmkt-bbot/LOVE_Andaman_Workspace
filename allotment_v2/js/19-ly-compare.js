@@ -158,7 +158,7 @@
       + W + '.tag{font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px}'
       + W + '.note{font-size:11.5px;color:#6B7285;margin:2px 4px}'
       + W + '.warn{background:#FDF1D6;border:1px solid #F3D9A0;border-radius:10px;padding:9px 14px;margin:0 0 12px;font-size:12.5px;color:' + NAVY + '}'
-      + W + '.ly.pin{display:flex;flex-direction:column;overflow:hidden}' + W + '.ly.pin>*{flex:none}'
+      + W + '.ly.pin{display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;padding-top:4px;padding-bottom:0;min-height:0}' + W + '.ly.pin>*{flex:none}'
       + W + '.ly.pin>.wrap{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}'
       + W + '.ly.pin .side{position:static;align-self:start;max-height:100%;overflow-y:auto;box-sizing:border-box}'
       + W + '.ly.pin .pane{min-height:0;overflow-y:auto;padding:0 2px 18px 0}'
@@ -188,18 +188,23 @@
     var vk = [S.tab, S.prog, S.month, S.agent || ''].join('|'), po = h.querySelector('.pane'), so = h.querySelector('.side');
     var pt = po && vk === S.pinKey ? po.scrollTop : 0, sd = so ? so.scrollTop : 0; S.pinKey = vk;
     h.innerHTML = html;
-    pinFit();
+    pinFit(); clearTimeout(window.__lycPinT); window.__lycPinT = setTimeout(pinFit, 120);   /* once more when the frame has settled */
     var pn = h.querySelector('.pane'), sn = h.querySelector('.side'); if(pn && pt) pn.scrollTop = pt; if(sn && sd) sn.scrollTop = sd;
   }
   /* §lyPin · on a wide screen the page takes exactly the window: title, number strip and the left list stay put,
      only the right column (charts and tables) scrolls. Narrow screens keep the plain scrolling page. */
   function pinFit(){
     var h = host(), el = h && h.querySelector('.ly'); if(!el) return;
+    el.style.marginTop = ''; el.style.marginBottom = '';
     if(window.innerWidth <= 1100 || !el.offsetParent){ el.classList.remove('pin'); el.style.height = ''; return; }
-    var top = Math.max(0, el.getBoundingClientRect().top), ht = Math.max(460, window.innerHeight - top);
-    el.style.height = ht + 'px'; el.classList.add('pin');
+    /* the page frame keeps some air above and a lot below; pull the block up level with the app menu (8px from the
+       window's top) and let it run to 8px above the window's bottom, taking the frame's spare padding back */
+    var GAP = 8, top = el.getBoundingClientRect().top, lift = top > GAP && top < 80 ? top - GAP : 0;
+    if(lift){ el.style.marginTop = -lift + 'px'; top -= lift; }
+    top = Math.max(0, top);
+    el.style.height = Math.max(460, window.innerHeight - top - GAP) + 'px'; el.classList.add('pin');
     var over = 0; for(var e = el.parentElement; e; e = e.parentElement){ var sc = e === document.scrollingElement || /(auto|scroll)/.test(getComputedStyle(e).overflowY); if(sc) over = Math.max(over, e.scrollHeight - e.clientHeight); }
-    if(over > 0) el.style.height = Math.max(460, ht - over) + 'px';
+    if(over > 0) el.style.marginBottom = -over + 'px';
   }
   if(!window.__lycPinRs){ window.__lycPinRs = 1; window.addEventListener('resize', function(){ clearTimeout(window.__lycPinT); window.__lycPinT = setTimeout(pinFit, 80); }); }
   function box(inner, extra){ return '<div class="card"><div class="cb" style="padding:14px 18px;' + (extra || '') + '">' + inner + '</div></div>'; }
