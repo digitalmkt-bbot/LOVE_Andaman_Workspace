@@ -37,7 +37,7 @@
     var o = O(); if(!o || !o.enabled || !o.enabled()){ S.err = 'หน้านี้ใช้ได้เมื่อเชื่อมกับระบบใหม่ (operation backend) เท่านั้น'; draw(); return; }
     S.loading = true; S.err = ''; draw();
     var q = { month: S.month }; if(S.prog) q.program = S.prog;
-    o.get('/v1/history/compare', q).then(function(j){ S.data = j; S.loading = false; if(!S.prog) noteStaff(j); if(!S.prog || !S.progList || S.progMonth !== S.month){ if(!S.prog){ S.progList = (j.programs || []).map(function(p){ return { program: p.program, name: p.name }; }); S.progMonth = S.month; } } if(isOpen()) draw(); },
+    o.get('/v1/history/compare', q).then(function(j){ houseAsB2C(j); S.data = j; S.loading = false; if(!S.prog) noteStaff(j); if(!S.prog || !S.progList || S.progMonth !== S.month){ if(!S.prog){ S.progList = (j.programs || []).map(function(p){ return { program: p.program, name: p.name }; }); S.progMonth = S.month; } } if(isOpen()) draw(); },
       function(e){ S.loading = false; S.err = (e && e.message) || 'โหลดไม่สำเร็จ'; if(isOpen()) draw(); });
   }
   function loadData(){
@@ -474,7 +474,7 @@
      counted by the staff member who keyed them, so a sheet name only lines up with this year when it is given that same name. */
   function foldName(v){ var t = String(v || '').toLowerCase(); try{ t = t.normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, ''); }catch(e){ t = t.replace(/[^a-z0-9\u0E00-\u0E7F]+/g, ''); } return t; }
   function noteStaff(j){
-    var m = {}; (j.agents || []).forEach(function(a){ if(a.kind === 'b2c' && a.ty > 0 && a.key !== 'b2c:') m[foldName(String(a.label || '').replace(/^B2C\s*·\s*/, ''))] = { name: String(a.label || '').replace(/^B2C\s*·\s*/, ''), ty: a.ty }; });
+    var m = {}; (j.agents || []).forEach(function(a){ if(a.kind === 'b2c' && a.ty > 0 && a.key !== 'b2c:' && a.key.indexOf('b2c:') === 0) m[foldName(String(a.label || '').replace(/^B2C\s*·\s*/, ''))] = { name: String(a.label || '').replace(/^B2C\s*·\s*/, ''), ty: a.ty }; });
     S.staffTY = m;
   }
   function staffLists(){
@@ -483,32 +483,39 @@
     ((S.names && S.names.names) || []).forEach(function(x){ var c = x.saved || x.suggested, k = c && c.kind === 'b2c' && c.staff ? foldName(c.staff) : ''; if(k && !seen[k]){ seen[k] = 1; old.push(c.staff); } });
     return { now: now, old: old.sort() };
   }
+  /* §lyHouse · the company's own selling channels are agents of the system too (Walk-in, Staff, Company guest) next to
+     "Love Andaman" (web / direct, counted by staff). On this page they belong with B2C, not with the trade agents. */
+  var HOUSE = { a_walkin: 'Walk-in / Direct', a_staff: 'Staff / Welfare', a_company: 'Love Andaman · Company' };
+  function isHouse(c){ return !!(c && c.kind === 'b2b' && c.agent_id && HOUSE[c.agent_id]); }
+  function houseAsB2C(j){ (j && j.agents || []).forEach(function(a){ if(HOUSE[a.key]){ a.kind = 'b2c'; a.label = 'B2C · ' + HOUSE[a.key]; } }); }
   function staffField(x, cur, edit){
-    var k = esc(x.key), val = (cur && cur.staff) || '', dis = edit ? '' : 'disabled ';
+    var k = esc(x.key), hs = isHouse(cur) ? cur.agent_id : '', val = hs ? '' : (cur && cur.staff) || '', dis = edit ? '' : 'disabled ';
     if(S.staffType && S.staffType[x.key]) return '<input class="in" data-lyc-in="staff" data-k="'+k+'" value="'+esc(val)+'" placeholder="พิมพ์ชื่อพนักงาน แล้วกด Enter" '+dis+'style="width:200px"> <button class="lnk" data-lyc="stlist" data-v="'+k+'">เลือกจากรายการ</button>';
     var L = staffLists(), fv = foldName(val), hit = !!(S.staffTY || {})[fv];
     var op = function(v, label){ return '<option value="'+esc(v)+'"'+(foldName(v) === fv ? ' selected' : '')+'>'+esc(label)+'</option>'; };
     var known = !val || L.now.some(function(o){ return foldName(o.name) === fv; }) || L.old.some(function(o){ return foldName(o) === fv; });
     return '<select class="in" data-lyc-in="staffsel" data-k="'+k+'" '+dis+'style="width:200px">'
       + (known ? '' : op(val, val))
-      + (L.now.length ? '<optgroup label="พนักงานที่มีบุคกิ้ง B2C ปีนี้">' + L.now.map(function(o){ return op(o.name, o.name + ' · ' + fmt(o.ty) + ' คน'); }).join('') + '</optgroup>' : '')
+      + '<optgroup label="ช่องทางของบริษัทในระบบ">' + '<option value=""'+(!val && !hs ? ' selected' : '')+'>Love Andaman · เว็บไซต์ / ขายตรง</option>'
+      + Object.keys(HOUSE).map(function(id){ return '<option value="@'+id+'"'+(hs === id ? ' selected' : '')+'>'+esc(HOUSE[id])+'</option>'; }).join('') + '</optgroup>'
+      + (L.now.length ? '<optgroup label="Love Andaman · แยกตามพนักงาน (มีบุคกิ้งปีนี้)">' + L.now.map(function(o){ return op(o.name, o.name + ' · ' + fmt(o.ty) + ' คน'); }).join('') + '</optgroup>' : '')
       + (L.old.length ? '<optgroup label="ชื่อจากชีทปีที่แล้ว (ปีนี้ไม่มีบุคกิ้ง)">' + L.old.map(function(o){ return op(o, o); }).join('') + '</optgroup>' : '')
-      + '<optgroup label="อื่นๆ"><option value=""'+(val ? '' : ' selected')+'>Love Andaman · เว็บไซต์ / บริษัท</option><option value="__new">พิมพ์ชื่อใหม่…</option></optgroup></select>'
-      + (val ? (hit ? ' <span class="st ok">ตรงกับปีนี้</span>' : ' <span class="st no">ปีนี้ไม่มีชื่อนี้</span>') : '');
+      + '<optgroup label="อื่นๆ"><option value="__new">พิมพ์ชื่อพนักงานใหม่…</option></optgroup></select>'
+      + (hs ? ' <span class="st ok">ช่องทางในระบบ</span>' : '') + (val ? (hit ? ' <span class="st ok">ตรงกับปีนี้</span>' : ' <span class="st no">ปีนี้ไม่มีชื่อนี้</span>') : '');
   }
   function namesBox(edit){
     var n = S.names; if(!n) return '';
     var q = S.nameQ.toLowerCase();
     var keep = S.nameKeep = S.nameKeep || {}, pick = S.namePick = S.namePick || {};
     /* §lyNameKind · filter by what a name is counted as; a row just touched stays in view until the filter changes */
-    var kindOf = function(x){ if(pick[x.key]) return 'b2b'; var c = x.saved || x.suggested; return c ? c.kind : 'open'; };
+    var kindOf = function(x){ if(pick[x.key]) return 'b2b'; var c = x.saved || x.suggested; return c ? (isHouse(c) ? 'b2c' : c.kind) : 'open'; };
     var nk = S.nameKind || '', cnt = { '': n.names.length, b2b: 0, b2c: 0, skip: 0, open: 0 };
     n.names.forEach(function(x){ var kd = kindOf(x); if(cnt[kd] != null) cnt[kd]++; });
     var list = n.names.filter(function(x){ return (!S.nameOnlyOpen || !x.saved || keep[x.key]) && (!nk || kindOf(x) === nk || keep[x.key]) && (!q || x.name.toLowerCase().indexOf(q) >= 0); });
     var kchips = '<span class="lbl">ประเภท</span>' + [['', 'ทั้งหมด'], ['b2b', 'เอเจนต์'], ['b2c', 'B2C'], ['open', 'ยังไม่จับคู่'], ['skip', 'ไม่นับ']].map(function(o){ return '<button class="chip' + (nk === o[0] ? ' on' : '') + '" data-lyc="nkind" data-v="' + o[0] + '">' + o[1] + ' <b style="font-weight:800;opacity:.7">' + fmt(cnt[o[0]]) + '</b></button>'; }).join('');
     var dl = '<datalist id="lyc-agents">' + (S.agents || []).map(function(a){ return '<option value="'+esc(a.name)+'">'; }).join('') + '</datalist>';
     var rows = list.slice(0, 300).map(function(x){
-      var pk = pick[x.key], cur = pk ? { kind: 'b2b', agent_name: '' } : (x.saved || x.suggested), kind = cur ? cur.kind : '';
+      var pk = pick[x.key], cur = pk ? { kind: 'b2b', agent_name: '' } : (x.saved || x.suggested), kind = cur ? (isHouse(cur) ? 'b2c' : cur.kind) : '';
       var st = pk ? '<span class="st gs">เลือกชื่อในระบบก่อน แล้วระบบจะบันทึก</span>' : x.saved ? '<span class="st ok">✓ บันทึกแล้ว</span>' : x.suggested ? '<span class="st gs">ระบบเดาให้</span>' : '<span class="st no">ยังไม่จับคู่</span>';
       var k = esc(x.key);
       var kb = function(v, label){ return '<button '+(edit ? '' : 'disabled ')+'class="' + (kind === v ? 'on' : '') + '" data-lyc="nk" data-v="'+k+'|'+v+'">'+label+'</button>'; };
@@ -520,7 +527,7 @@
     }).join('');
     var open = n.names.filter(function(x){ return !x.saved; });
     var sugg = open.filter(function(x){ return x.suggested; });
-    return '<div class="card nmc"><div class="nmhd"><div class="fh"><span class="k">2</span>Match agent names<span class="s">เอเจนต์เลือกชื่อในระบบ · B2C เลือกพนักงาน (ชื่อเดียวกับที่คีย์บุคกิ้งปีนี้) · จับคู่ครั้งเดียว ระบบจำไว้ใช้ทุกเดือน</span></div>'
+    return '<div class="card nmc"><div class="nmhd"><div class="fh"><span class="k">2</span>Match agent names<span class="s">เอเจนต์เลือกชื่อในระบบ · B2C เลือกช่องทางของบริษัท (Love Andaman / Walk-in / Staff / Company) หรือพนักงาน · จับคู่ครั้งเดียว ระบบจำไว้ใช้ทุกเดือน</span></div>'
       + '<div class="chips" style="padding-bottom:0"><span class="lbl">เดือน</span>' + [''].concat(Object.keys((S.sheets || []).reduce(function(o, x){ o[x.month] = 1; return o; }, {})).sort().reverse()).map(function(m){ return '<button class="chip' + ((S.nameMonth || '') === m ? ' on' : '') + '" data-lyc="nmon" data-v="' + m + '">' + (m ? monthTh(m) : 'ทุกเดือน') + '</button>'; }).join('') + '</div>'
       + '<div class="chips" style="padding-bottom:0">' + kchips + '</div>'
       + '<div class="chips" style="padding-bottom:10px">' + (edit && sugg.length ? '<button class="btn cyan" data-lyc="acceptall">ยืนยันที่ระบบเดาให้ทั้งหมด ('+sugg.length+')</button>' : '')
@@ -674,6 +681,7 @@
     else if(k === 'staff'){ var sk = t.getAttribute('data-k'); if(S.staffType) delete S.staffType[sk]; (S.nameKeep = S.nameKeep || {})[sk] = 1; saveMap([{ key: sk, kind: 'b2c', staff: t.value.trim() || null }]); }
     else if(k === 'staffsel'){ var ky = t.getAttribute('data-k'); (S.nameKeep = S.nameKeep || {})[ky] = 1;
       if(t.value === '__new'){ (S.staffType = S.staffType || {})[ky] = 1; draw(); var si = host().querySelector('input[data-lyc-in="staff"][data-k="' + ky + '"]'); if(si) si.focus(); }
+      else if(t.value.charAt(0) === '@') saveMap([{ key: ky, kind: 'b2b', agent_id: t.value.slice(1) }], function(){ toast('บันทึกแล้ว', 'B2C · ' + (HOUSE[t.value.slice(1)] || '')); });
       else saveMap([{ key: ky, kind: 'b2c', staff: t.value || null }], function(){ toast('บันทึกแล้ว', t.value ? 'B2C · ' + t.value : 'B2C · Love Andaman'); }); }
   }
   var typing = null;
