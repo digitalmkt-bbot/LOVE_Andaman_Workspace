@@ -151,7 +151,8 @@
       + W + 'table.t th.l,' + W + 'table.t td.l{text-align:left}' + W + 'table.nmt td{padding:6px 10px;vertical-align:middle}' + W + 'table.nmt .bar{display:inline-block;width:4px;height:16px;border-radius:2px;margin-right:8px;vertical-align:-3px}' + W + 'table.nmt .alt{font-size:11px;color:#6B7285;margin-left:12px}'
       + W + '.up{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #EEF1F6}' + W + '.up:last-child{border-bottom:0}'
       + W + '.agn{display:inline-block;border-radius:6px;padding:1px 7px;line-height:1.35}' + W + '.cap .ft span .agn{padding:1px 4px;font-size:11px;letter-spacing:-.02em}' + W + '.cap.pick{background:#F1F5FB;border-radius:12px;box-shadow:0 0 0 2px ' + NAVY + ' inset}' + W + 'table.t tr.pick td{background:#F1F5FB}'
-      + W + '.grp.col.fill .cap{min-width:72px}' + W + '.fh .agn{letter-spacing:0;text-transform:none;font-size:13px}'
+      + W + '.grp.col.fill .cap{min-width:72px}' + W + '.gh .ghs{font-weight:600;color:#5B6478;font-size:12px}' + W + '.cap .pc.soft{font-size:10.5px;font-weight:700;white-space:nowrap}'
+      + W + '.cap .ft a.tw{margin-top:4px;font-size:10.5px;font-weight:800;color:#7A4A00;background:#FDF1D6;border-radius:999px;padding:1px 7px;text-decoration:none;white-space:nowrap}' + W + '.cap .ft a.tw:hover{background:' + GOLD + '}' + W + '.fh .agn{letter-spacing:0;text-transform:none;font-size:13px}'
       + W + '.chips .lbl{font-size:10px;font-weight:800;letter-spacing:.14em;color:#6B7285;margin-right:4px}' + W + '.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:12px 18px 4px}'
       + W + '.chip{height:28px;padding:0 13px;border-radius:14px;border:1px solid #DFE3E9;background:#fff;color:#3C3B37;font-size:11.5px;font-weight:700;cursor:pointer}' + W + '.chip.on{background:' + NAVY + ';border-color:' + NAVY + ';color:#fff}'
       + W + '.srch{margin-left:auto;background:#F6F8FB;border:1px solid #DFE3E9;height:28px;padding:0 12px;width:200px;font-size:11.5px;border-radius:14px}'
@@ -416,21 +417,28 @@
   }
   /* แคปซูลเอเจนต์ใหญ่ 12 รายแรก แยก B2B / B2C */
   function agentCaps(all, head){
-    var H = 150, grp = function(kind, title, pc){
-      var L = all.filter(function(a){ return a.kind === kind; }).sort(function(a, b){ return Math.max(b.ty, b.ly_final) - Math.max(a.ty, a.ly_final); }).slice(0, 16);
+    var H = 150, grp = function(kind, title, pc, chan){
+      var isIn = function(a){ return a.kind === kind && (chan == null || !!a.chan === chan); };
+      /* staff and company channels share one scale, so a channel's bar is not drawn bigger than a staff bar of the same size */
+      var max = Math.max.apply(null, all.filter(function(a){ return a.kind === kind; }).map(function(a){ return Math.max(a.ly_final, a.ty); }).concat([1]));
+      var anyTw = kind === 'b2c' && !chan && all.some(function(a){ return isIn(a) && twinOf(a, all); });
+      var L = all.filter(isIn).sort(function(a, b){ return Math.max(b.ty, b.ly_final) - Math.max(a.ty, a.ly_final); }).slice(0, 16);
       if(!L.length) return '';
-      var max = Math.max.apply(null, L.map(function(a){ return Math.max(a.ly_final, a.ty); })) || 1;
-      var a0 = all.filter(function(a){ return a.kind === kind; }), ty = a0.reduce(function(n, a){ return n + a.ty; }, 0), lo = a0.reduce(function(n, a){ return n + a.ly_otb; }, 0);
-      return '<div class="g"><div class="gh"><span class="pp" style="background:' + pc[0] + ';color:' + pc[1] + '">' + title + '</span>' + fmt(ty) + ' vs ' + fmt(lo) + ' · <b style="color:' + (ty >= lo ? GRN : RED) + '">' + pctTxt(ty, lo) + '</b></div><div class="caps" style="height:' + (H + 150) + 'px">'
+      var a0 = all.filter(isIn), ty = a0.reduce(function(n, a){ return n + a.ty; }, 0), lo = a0.reduce(function(n, a){ return n + a.ly_otb; }, 0);
+      return '<div class="g"><div class="gh"><span class="pp" style="background:' + pc[0] + ';color:' + pc[1] + '">' + title + '</span><span class="ghs">ปีนี้</span> ' + fmt(ty) + ' <span class="ghs">· ปีที่แล้ว ณ วันเดียวกัน</span> ' + fmt(lo) + ' · <b style="color:' + (ty >= lo ? GRN : RED) + '">' + pctTxt(ty, lo) + '</b></div><div class="caps" style="height:' + (H + 150) + 'px">'
         + L.map(function(a){
+          var gone = a.ty === 0 && a.ly_final > 0, fresh = a.ly_final === 0 && a.ty > 0, tw = kind === 'b2c' ? twinOf(a, all) : null;
+          var pcTxt = kind === 'b2c' && !a.chan && gone ? 'ปีนี้ไม่มีชื่อนี้' : kind === 'b2c' && !a.chan && fresh ? 'ปีที่แล้วไม่มีชื่อนี้' : a.ly_otb ? pctTxt(a.ty, a.ly_otb) : 'new';
+          var soft = kind === 'b2c' && !a.chan && (gone || fresh);
+          var twin = tw ? '<a href="#" class="tw" data-lyc="tab" data-v="data" title="ชื่อสะกดคล้ายกัน น่าจะเป็นคนเดียวกัน · ถ้าใช่ ให้ไปที่ ข้อมูลปีที่แล้ว › จับคู่ชื่อ แล้วเลือกพนักงานให้ตรงกับชื่อปีนี้">≈ ' + esc(String(tw.label).replace(/^B2C · /, '')) + ' ?</a>' : anyTw ? '<a class="tw" style="visibility:hidden">·</a>' : '';
           return '<div class="cap' + (S.agent === a.key ? ' pick' : '') + '" data-lyc="agsel" data-v="' + esc(a.key) + '" title=""' + esc(a.label) + ' · ปีนี้ ' + fmt(a.ty) + ' · ปีที่แล้ว ณ วันเดียวกัน ' + fmt(a.ly_otb) + ' · ปีที่แล้วจบ ' + fmt(a.ly_final) + '">'
-            + '<div class="top" style="font-size:17px;color:' + (a.ty >= a.ly_otb ? GRN : RED) + '">' + dif(a.ty, a.ly_otb) + '</div>' + stack(a.ty, a.ly_otb, a.ly_final, H / max, 30, false, agCol(a))
-            + '<div class="pc" style="color:' + (a.ty >= a.ly_otb ? GRN : RED) + '">' + (a.ly_otb ? pctTxt(a.ty, a.ly_otb) : 'new') + '</div>'
-            + '<div class="ft"><i style="background:' + (agCol(a) || (kind === 'b2c' ? GOLD : NAVY)) + '"></i><span>' + agName(a, true) + '</span><small>' + fmt(a.ty) + ' vs ' + fmt(a.ly_otb) + '</small></div></div>'; }).join('') + '</div></div>';
+            + '<div class="top" style="font-size:17px;color:' + (soft ? '#7A879F' : a.ty >= a.ly_otb ? GRN : RED) + '">' + dif(a.ty, a.ly_otb) + '</div>' + stack(a.ty, a.ly_otb, a.ly_final, H / max, 30, false, agCol(a))
+            + '<div class="pc' + (soft ? ' soft' : '') + '" style="color:' + (soft ? '#7A879F' : a.ty >= a.ly_otb ? GRN : RED) + '">' + pcTxt + '</div>'
+            + '<div class="ft"><i style="background:' + (agCol(a) || (kind === 'b2c' ? GOLD : NAVY)) + '"></i><span>' + agName(a, true) + '</span><small>' + fmt(a.ty) + ' vs ' + fmt(a.ly_otb) + '</small>' + twin + '</div></div>'; }).join('') + '</div></div>';
     };
     return '<div class="card"><div class="fh"><span class="k">1</span>Top agents<span class="s">ปีนี้จองแล้ว เทียบปีที่แล้ว ณ วันเดียวกัน</span>'
       + lgd() + '</div>' + (head || '')
-      + '<div class="grp col fill" style="padding-bottom:10px">' + grp('b2b', 'B2B', [NAVY, '#fff']) + grp('b2c', 'B2C · staff', [GOLD, NAVY]) + '</div></div>';
+      + '<div class="grp col fill" style="padding-bottom:10px">' + grp('b2b', 'B2B', [NAVY, '#fff']) + grp('b2c', 'B2C · พนักงานขาย', [GOLD, NAVY], false) + grp('b2c', 'B2C · ช่องทางบริษัท', ['#FDF1D6', '#7A4A00'], true) + '</div></div>';
   }
 
   /* ───────── data: sheets, upload, name matching ───────── */
@@ -490,7 +498,19 @@
      "Love Andaman" (web / direct, counted by staff). On this page they belong with B2C, not with the trade agents. */
   var HOUSE = { a_walkin: 'Walk-in / Direct', a_staff: 'Staff / Welfare', a_company: 'Love Andaman · Company' };
   function isHouse(c){ return !!(c && c.kind === 'b2b' && c.agent_id && HOUSE[c.agent_id]); }
-  function houseAsB2C(j){ (j && j.agents || []).forEach(function(a){ if(HOUSE[a.key]){ a.kind = 'b2c'; a.label = 'B2C · ' + HOUSE[a.key]; } }); }
+  function houseAsB2C(j){ (j && j.agents || []).forEach(function(a){ if(HOUSE[a.key]){ a.kind = 'b2c'; a.label = 'B2C · ' + HOUSE[a.key]; a.chan = 1; }
+    /* §lyB2CClear · the company's own web / direct sales (no staff name) is a channel too, not a person */
+    else if(a.kind === 'b2c' && (a.key === 'b2c:' || /^B2C · Love Andaman$/i.test(String(a.label)))){ a.chan = 1; a.label = 'B2C · Love Andaman (เว็บ / ขายตรง)'; } }); }
+  /* §lyB2CClear · two spellings of one staff name (Nun / Noon, Powpiao / Paopiao) show as one name that vanished and one
+     that is new. Same first letter + same consonants = "probably the same person": a hint only, nothing is merged. */
+  function skel(a){ return String(a.label).replace(/^B2C · /, '').toLowerCase().replace(/[^a-z]/g, '').replace(/(?!^)[aeiouwyh]/g, ''); }
+  function twinOf(a, all){
+    if(a.kind !== 'b2c' || a.chan) return null;
+    var one = function(x){ return (x.ty === 0 && x.ly_final > 0) || (x.ly_final === 0 && x.ty > 0); }, k = skel(a); if(k.length < 2) return null;
+    var c = all.filter(function(x){ return x !== a && x.kind === 'b2c' && !x.chan && skel(x) === k && (one(a) || one(x)); });
+    c.sort(function(x, y){ return Math.max(y.ty, y.ly_final) - Math.max(x.ty, x.ly_final); });
+    return c[0] || null;
+  }
   function staffField(x, cur, edit){
     var k = esc(x.key), hs = isHouse(cur) ? cur.agent_id : '', val = hs ? '' : (cur && cur.staff) || '', dis = edit ? '' : 'disabled ';
     if(S.staffType && S.staffType[x.key]) return '<input class="in" data-lyc-in="staff" data-k="'+k+'" value="'+esc(val)+'" placeholder="พิมพ์ชื่อพนักงาน แล้วกด Enter" '+dis+'style="width:200px"> <button class="lnk" data-lyc="stlist" data-v="'+k+'">เลือกจากรายการ</button>';
