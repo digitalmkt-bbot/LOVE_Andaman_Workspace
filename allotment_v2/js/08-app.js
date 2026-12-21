@@ -8358,10 +8358,11 @@ function pfmPinFit(){
   const host=document.getElementById('dailypfm-host'); const el=host&&host.querySelector('.pfd'); if(!el) return;
   if(window.innerWidth<=1000 || !el.offsetParent){ el.classList.remove('pin'); el.style.height=''; return; }
   const top=Math.max(0, el.getBoundingClientRect().top);
-  let h=Math.max(460, window.innerHeight-top); el.style.height=h+'px'; el.classList.add('pin');
-  // ที่ว่างใต้หน้า (padding ของกรอบนอก) ยังทำให้ทั้งหน้าเลื่อนได้นิดหน่อย · หักส่วนเกินออก
-  let over=0; for(let e=el.parentElement; e; e=e.parentElement){ const sc=(e===document.scrollingElement)||/(auto|scroll)/.test(getComputedStyle(e).overflowY); if(sc) over=Math.max(over, e.scrollHeight-e.clientHeight); }
-  if(over>0){ h=Math.max(460, h-over); el.style.height=h+'px'; }
+  let h=Math.max(460, window.innerHeight-top); el.style.height=h+'px'; el.style.marginBottom=''; el.classList.add('pin');
+  /* §pfmPin2 (2026-12-21) · owner: "ขยายข้างล่าง ลงไปอีกได้" · เดิมหักความสูงเท่าที่ว่างใต้หน้า (padding กรอบนอก) ตารางเลยจบก่อนขอบจอ
+     ตอนนี้ให้หน้าสูงถึงขอบล่างจอ แล้วดึง margin ล่างติดลบเท่าที่ว่างนั้น ทั้งหน้าจึงไม่เลื่อน · ถ้ายังเกินอยู่ค่อยหักความสูง */
+  const over=()=>{ let o=0; for(let e=el.parentElement; e; e=e.parentElement){ const sc=(e===document.scrollingElement)||/(auto|scroll)/.test(getComputedStyle(e).overflowY); if(sc) o=Math.max(o, e.scrollHeight-e.clientHeight); } return o; };
+  const o1=over(); if(o1>0){ el.style.marginBottom=(-o1)+'px'; const o2=over(); if(o2>0){ h=Math.max(460, h-o2); el.style.height=h+'px'; } }
 }
 if(!window.__pfmPinRs){ window.__pfmPinRs=1; window.addEventListener('resize', ()=>{ clearTimeout(window.__pfmPinT); window.__pfmPinT=setTimeout(pfmPinFit,80); }); }
 // ════════════════════════════════════════════════════════════════════
