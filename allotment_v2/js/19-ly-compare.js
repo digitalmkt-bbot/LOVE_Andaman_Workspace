@@ -158,6 +158,7 @@
       + W + '.tag{font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px}'
       + W + '.note{font-size:11.5px;color:#6B7285;margin:2px 4px}'
       + W + '.warn{background:#FDF1D6;border:1px solid #F3D9A0;border-radius:10px;padding:9px 14px;margin:0 0 12px;font-size:12.5px;color:' + NAVY + '}'
+      + W + '.card.nmc{overflow:visible}' + W + '.nmhd{position:sticky;top:0;z-index:3;background:#fff;border-radius:12px 12px 0 0;border-bottom:1px solid #E3E8EF;box-shadow:0 6px 10px -8px rgba(0,15,76,.25)}'
       + W + '.ly.pin{display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;padding-top:4px;padding-bottom:0;min-height:0}' + W + '.ly.pin>*{flex:none}'
       + W + '.ly.pin>.wrap{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}'
       + W + '.ly.pin .side{position:static;align-self:start;max-height:100%;overflow-y:auto;box-sizing:border-box}'
@@ -499,7 +500,12 @@
     var n = S.names; if(!n) return '';
     var q = S.nameQ.toLowerCase();
     var keep = S.nameKeep = S.nameKeep || {}, pick = S.namePick = S.namePick || {};
-    var list = n.names.filter(function(x){ return (!S.nameOnlyOpen || !x.saved || keep[x.key]) && (!q || x.name.toLowerCase().indexOf(q) >= 0); });
+    /* §lyNameKind · filter by what a name is counted as; a row just touched stays in view until the filter changes */
+    var kindOf = function(x){ if(pick[x.key]) return 'b2b'; var c = x.saved || x.suggested; return c ? c.kind : 'open'; };
+    var nk = S.nameKind || '', cnt = { '': n.names.length, b2b: 0, b2c: 0, skip: 0, open: 0 };
+    n.names.forEach(function(x){ var kd = kindOf(x); if(cnt[kd] != null) cnt[kd]++; });
+    var list = n.names.filter(function(x){ return (!S.nameOnlyOpen || !x.saved || keep[x.key]) && (!nk || kindOf(x) === nk || keep[x.key]) && (!q || x.name.toLowerCase().indexOf(q) >= 0); });
+    var kchips = '<span class="lbl">ประเภท</span>' + [['', 'ทั้งหมด'], ['b2b', 'เอเจนต์'], ['b2c', 'B2C'], ['open', 'ยังไม่จับคู่'], ['skip', 'ไม่นับ']].map(function(o){ return '<button class="chip' + (nk === o[0] ? ' on' : '') + '" data-lyc="nkind" data-v="' + o[0] + '">' + o[1] + ' <b style="font-weight:800;opacity:.7">' + fmt(cnt[o[0]]) + '</b></button>'; }).join('');
     var dl = '<datalist id="lyc-agents">' + (S.agents || []).map(function(a){ return '<option value="'+esc(a.name)+'">'; }).join('') + '</datalist>';
     var rows = list.slice(0, 300).map(function(x){
       var pk = pick[x.key], cur = pk ? { kind: 'b2b', agent_name: '' } : (x.saved || x.suggested), kind = cur ? cur.kind : '';
@@ -514,11 +520,12 @@
     }).join('');
     var open = n.names.filter(function(x){ return !x.saved; });
     var sugg = open.filter(function(x){ return x.suggested; });
-    return '<div class="card"><div class="fh"><span class="k">2</span>Match agent names<span class="s">เอเจนต์เลือกชื่อในระบบ · B2C เลือกพนักงาน (ชื่อเดียวกับที่คีย์บุคกิ้งปีนี้) · จับคู่ครั้งเดียว ระบบจำไว้ใช้ทุกเดือน</span></div>'
+    return '<div class="card nmc"><div class="nmhd"><div class="fh"><span class="k">2</span>Match agent names<span class="s">เอเจนต์เลือกชื่อในระบบ · B2C เลือกพนักงาน (ชื่อเดียวกับที่คีย์บุคกิ้งปีนี้) · จับคู่ครั้งเดียว ระบบจำไว้ใช้ทุกเดือน</span></div>'
       + '<div class="chips" style="padding-bottom:0"><span class="lbl">เดือน</span>' + [''].concat(Object.keys((S.sheets || []).reduce(function(o, x){ o[x.month] = 1; return o; }, {})).sort().reverse()).map(function(m){ return '<button class="chip' + ((S.nameMonth || '') === m ? ' on' : '') + '" data-lyc="nmon" data-v="' + m + '">' + (m ? monthTh(m) : 'ทุกเดือน') + '</button>'; }).join('') + '</div>'
-      + '<div class="chips">' + (edit && sugg.length ? '<button class="btn cyan" data-lyc="acceptall">ยืนยันที่ระบบเดาให้ทั้งหมด ('+sugg.length+')</button>' : '')
+      + '<div class="chips" style="padding-bottom:0">' + kchips + '</div>'
+      + '<div class="chips" style="padding-bottom:10px">' + (edit && sugg.length ? '<button class="btn cyan" data-lyc="acceptall">ยืนยันที่ระบบเดาให้ทั้งหมด ('+sugg.length+')</button>' : '')
       + '<label class="chip" style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" data-lyc-in="onlyopen" '+(S.nameOnlyOpen ? 'checked' : '')+'> ซ่อนที่บันทึกแล้ว</label>'
-      + '<input class="srch" data-lyc-in="nameq" value="'+esc(S.nameQ)+'" placeholder="ค้นหาชื่อ"></div>'
+      + '<input class="srch" data-lyc-in="nameq" value="'+esc(S.nameQ)+'" placeholder="ค้นหาชื่อ"></div></div>'
       + '<div class="cb">' + dl + '<table class="t nmt"><tr><th class="l">Name in sheet</th><th>Heads</th><th class="l">Count as</th><th class="l">In the system</th><th class="l">Status</th></tr>' + rows + '</table>'
       + (list.length > 300 ? '<div class="note">แสดง 300 ชื่อแรก (คนมากสุดก่อน)</div>' : '') + '</div></div>';
   }
@@ -629,6 +636,7 @@
     else if(a === 'mon'){ S.month = shiftMonth(S.month, +v); S.prog = ''; S.data = null; loadCompare(); }
     else if(a === 'prog'){ S.prog = v; S.data = null; loadCompare(); }
     else if(a === 'agk'){ S.agKind = v; draw(); }
+    else if(a === 'nkind'){ S.nameKind = v; S.nameKeep = {}; draw(); }
     else if(a === 'nmon'){ S.nameMonth = v; loadData(); draw(); }
     else if(a === 'ags'){ if(v) { S.agSort = v; draw(); } }
     else if(a === 'agopen'){ S.open[v] = !S.open[v]; draw(); }
