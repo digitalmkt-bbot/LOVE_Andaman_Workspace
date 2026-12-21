@@ -55968,7 +55968,7 @@ function bookingV2BtoSetTime(bkId, val, date, rid){
    ทั้งหน้า เพราะข้างบนก็ไม่แสดงแล้ว — ยอด pax ของวันจะโกหก
 
    §esc · ประกาศ esc ของตัวเองเสมอ · ตัวข้างนอกเป็น local ของฟังก์ชันอื่น */
-function _btOtherSection(date, rows, rids){
+function _btOtherSection(date, rows, rids, serverDay){
   if(!Array.isArray(rids) || !rids.length) return '';
   const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const isB2C = b => (typeof laIsB2C==='function') ? laIsB2C(b) : /^b2c_/.test(String((b&&b.id)||''));
@@ -55979,6 +55979,12 @@ function _btOtherSection(date, rows, rids){
   if(!live.length) return '';
 
   const showAll = !!window._btOtherShowAll;
+  const charterVans = new Map();
+  for(const route of serverDay?.routes || []){
+    for(const row of route.rows || []){
+      if(row.charter_van_ids?.length) charterVans.set(row.booking_id, row.charter_van_ids);
+    }
+  }
   let totB2C = 0, totOther = 0, nOther = 0;
   live.forEach(r => { const p = paxOf(r); if(isB2C(r.bk)) totB2C += p; else { totOther += p; nOther++; } });
 
@@ -56001,7 +56007,7 @@ function _btOtherSection(date, rows, rids){
      จึงไม่มีที่ให้จัดรถเลย · ใส่ช่องเลือก "รถไป / รถกลับ" ไว้ในแถวของแถบนี้ เขียนผ่านตัวเดียวกับโหมดจัดรถ
      (bookingV2AssignVan / bookingV2AssignVanReturn → /operations/van-groups) · เซิร์ฟเวอร์รับเฉพาะรถที่ติ๊กโปรแกรมนี้ไว้
      ในตารางรถของวันนั้น (van_not_in_pool) จึงเสนอแค่รถชุดนั้น ไม่มีก็บอกให้ไปติ๊กก่อน แทนการปล่อยให้กดแล้วโดนปฏิเสธ */
-  const vanCell = r => {
+  const vanCell = (r, sharedNames) => {
     const b = r.bk || {};
     const zone = (typeof bookingV2EffZone==='function') ? (bookingV2EffZone(b, (b.trips||[]).find(t=>t && t.date===date && t.routeId===r.routeId) || {}) || '') : (r.zone || b.pickupZone || '');
     if(b.pickupSelf===true || zone==='NoTransfer' || zone==='NT') return '<span class="bto-vnone">มาเอง · ไม่ใช้รถ</span>';
@@ -56045,7 +56051,8 @@ function _btOtherSection(date, rows, rids){
     const backSel = (_round || o.vanReturnId || _retOpen)
       ? `<div class="bto-vrow"><span class="bto-vlbl">กลับ</span>${pick(o.vanReturnId, back, 'bookingV2AssignVanReturn', 'ยังไม่จัดรถกลับ · เลือกรถ')}${retTime}</div>`
       : `<div class="bto-vrow"><span class="bto-vlbl"></span><button type="button" class="bto-retadd" onclick="event.stopPropagation();(window._btoRetOpen=window._btoRetOpen||{})['${bid}']=1;bookingV2RenderKeep()" title="เปิดช่องรถกลับ · ใช้เมื่อลูกค้าขอรถกลับไว้ในหมายเหตุ">+ ขากลับ</button></div>`;
-    return `<div class="bto-vrow"><span class="bto-vlbl">ไป</span>${outSel}</div>${backSel}`;
+    const outbound = sharedNames ? `<span class="bto-veh">จัดรถไปในใบเรือแล้ว · ${sharedNames}</span>` : outSel;
+    return `<div class="bto-vrow"><span class="bto-vlbl">ไป</span>${outbound}</div>${backSel}`;
   };
 
   /* §btoTime (2026-12-18) · owner: "จัดรถได้แล้ว แต่ระบุเวลาไม่ได้ และใบงานรถก็ไม่ขึ้นเวลา"
@@ -56090,14 +56097,16 @@ function _btOtherSection(date, rows, rids){
     const tot = Number(r.subtotal || b.total || 0);
     /* §b2cGo (2026-11-29) · data-al = the booking id, so "go to booking" (bookingV2GoBooking, B2C changes) finds transfer / city-tour rows too */
     const _o = ((typeof bkOpsRead==='function') ? bkOpsRead(b, date) : b.ops) || {};
-    const _un = b.pickupSelf!==true && !_o.vanId ? ' t2-unassigned t2-un-last' : '';   /* §btOtherVan · ยังไม่มีรถไป = แถวแดงแบบหน้า Booking เรือ */
+    const shared = b.pickupSelf!==true && !_o.vanId && charterVans.get(b.opsId || b.id);
+    const sharedNames = shared && shared.map(id => esc((SB_VEHICLES||[]).find(v=>v.id===id)?.name || id)).join(', ');
+    const _un = b.pickupSelf!==true && !_o.vanId && !shared ? ' t2-unassigned t2-un-last' : '';
     return `<tr class="t2-row${_un}" data-al="${esc(b.id)}" onclick="bookingV2OpenDetail('${esc(b.id)}')">
       <td><span class="t2-mono t2-vch">${esc(b.voucherRef||b.id)}</span></td>
       <td class="t2-ag" style="padding:0">${agCell}</td>
       <td class="t2-cu">${esc(b.leadPax||b.customerName||'—')} ${pend}</td>
       ${cell(r,'ad')}${cell(r,'chd')}${cell(r,'inf')}${cell(r,'foc')}
-      <td class="t2-mono bto-tcell" onclick="event.stopPropagation()">${timeCell(b, _o, pt, r.routeId)}</td>
-      <td class="bto-vancell" onclick="event.stopPropagation()">${vanCell(r)}</td>
+      <td class="t2-mono bto-tcell" onclick="event.stopPropagation()">${shared ? 'ดูใบเรือ' : timeCell(b, _o, pt, r.routeId)}</td>
+      <td class="bto-vancell" onclick="event.stopPropagation()">${vanCell(r, sharedNames)}</td>
       <td>${esc(b.hotelName||'')}</td>
       <td>${esc(zone)}</td>
       <td class="bto-reqcell">${vehLine?`<span class="bto-veh">${esc(vehLine)}</span>`:''}${sreq?`<div class="bto-sreq${/ขากลับ|รับกลับ|กลับ|return/i.test(sreq)?' bto-sreq-ret':''}">${/ขากลับ|รับกลับ|กลับ|return/i.test(sreq)?'&#8617; ':''}${esc(sreq)}</div>`:''}</td>

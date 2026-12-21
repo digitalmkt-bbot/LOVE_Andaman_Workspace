@@ -2624,7 +2624,7 @@ function bookingV2RenderTab2(){
   const style = bookingV2Tab2Style();   /* §pkFl · ย้ายไปฟังก์ชันของตัวเอง ให้หน้าอื่นยืมแถว By trip ได้ */
 
   /* §btOther · คำนวณก่อน mainBody · ข้อความ "ไม่มีทริป" ต้องรู้ว่าข้างล่างมีใบหรือไม่ */
-  const _btOther = _btOtherSection(date, rowsF, _otherRids);
+  const _btOther = _btOtherSection(date, rowsF, _otherRids, _srv);
   /* §trNoBoatMsg (2026-12-18) · owner: "อยากให้หน้า Transfer & City Tour ไม่ขึ้นข้อความนี้"
      หน้านี้ไม่มีเรืออยู่แล้ว · "No boat trips" ทำให้งง · มีใบข้างล่างเมื่อไหร่ ให้แถบนั้นขึ้นมาแทนเลย
      ไม่มีใบเลยยังขึ้น "No trips" เหมือนเดิม */
