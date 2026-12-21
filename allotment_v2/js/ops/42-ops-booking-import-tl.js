@@ -22,14 +22,35 @@
     var m=T(birth).match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})$/), d=String(ymd||'').split('-'); if(!m||d.length!==3) return null;
     var a=(+d[0])-(+m[3]); if((+d[1])<(+m[2]) || ((+d[1])===(+m[2]) && (+d[2])<(+m[1]))) a--; return a;
   }
-  function parseTL(R, h, HL){
+  /* วันที่จากข้อความหรือช่องวันที่ของ Excel · ปี 2 หลัก = 20xx · รับเฉพาะปี 2020-2099 */
+  var MO={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+  function tlDate(s, raw){
+    if(typeof raw==='number' && raw>43831 && raw<80000 && Math.floor(raw)===raw) return _bkImpYMD(raw);
+    if(raw instanceof Date && !isNaN(raw)) return _bkImpYMD(raw);
+    s=String(s||''); var m, y, mo, d;
+    if((m=s.match(/(^|[^\d])(\d{1,2})\s*[.\/-]\s*(\d{1,2})\s*[.\/-]\s*(\d{4}|\d{2})(?!\d)/))){ d=+m[2]; mo=+m[3]; y=+m[4]; if(y<100) y+=2000; }
+    else if((m=s.match(/(\d{1,2})\s*[- ]?\s*([A-Za-z]{3})[A-Za-z]*\.?\s*[- ,]?\s*(\d{4})/)) && MO[m[2].toLowerCase()]){ d=+m[1]; mo=MO[m[2].toLowerCase()]; y=+m[3]; }
+    else if((m=s.match(/([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/)) && MO[m[1].toLowerCase()]){ d=+m[2]; mo=MO[m[1].toLowerCase()]; y=+m[3]; }
+    if(!y || y<2020 || y>2099 || mo<1 || mo>12 || d<1 || d>31) return '';
+    return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+  }
+  function parseTL(R, h, HL, RAW){
     var out={tour:'', date:'', tickets:[], remarks:[], tot:null, people:{}, fmt:'tl', market:''};
-    /* ช่องหัว (หลายบรรทัด) · ตลาด = ช่องตัวพิมพ์ใหญ่ 2 ตัวในแถวบน */
-    for(var i=0;i<h;i++){ (R[i]||[]).forEach(function(v){ var s=T(v);
-      if(!out.date && /\d{1,2}\/\d{1,2}\/\d{4}/.test(s)){ var L=s.split(/\n+/).map(T).filter(Boolean);
-        out.tour=(L[0]||'').replace(/^\((phuket|krabi|khao lak)\)\s*/i,'').trim();
-        var dl=L.find(function(x){ return /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(x); }); out.date=_bkImpYMD(dl||''); }
-      if(!out.market && /^[A-Z]{2}$/.test(s)) out.market=s; }); }
+    /* ช่องหัว (หลายบรรทัด) · ตลาด = ช่องตัวพิมพ์ใหญ่ 2 ตัวในแถวบน
+       §bkImpTL3 (2026-12-21) ไฟล์ 21 Dec ขึ้น "(no tour name) · (no date)" · หัวไฟล์ไม่ได้อยู่ในรูป "ชื่อทัวร์\n16/12/2026" ช่องเดียวเสมอ
+       → หาชื่อทัวร์กับวันที่แยกกัน จากทุกช่องเหนือหัวตาราง · วันที่รับหลายแบบ (16/12/2026 · 16.12.2026 · 16-12-2026 · 16/12/26 · 16 Dec 2026 · ช่องวันที่ของ Excel) */
+    var lines=[];
+    for(var i=0;i<h;i++){ (R[i]||[]).forEach(function(v,ci){ var s=T(v); if(!s) return;
+      if(!out.market && /^[A-Z]{2}$/.test(s)) out.market=s;
+      var rv=(RAW&&RAW[i])?RAW[i][ci]:null;
+      s.split(/[\r\n]+/).map(T).filter(Boolean).forEach(function(x){ lines.push({s:x, raw:rv}); }); }); }
+    lines.forEach(function(L){ if(!out.date) out.date=tlDate(L.s, L.raw); });
+    var CITY=/^\((phuket|krabi|khao\s*lak|phang\s*nga)\)\s*/i;
+    var tl=lines.find(function(L){ return CITY.test(L.s); });
+    var clean=function(x){ return T(String(x).replace(CITY,'').replace(/\d{1,2}\s*[.\/-]\s*\d{1,2}\s*[.\/-]\s*\d{2,4}/,'').replace(/\b\d{1,2}\s+[A-Za-z]{3,9}\.?\s+\d{4}\b/,'').replace(/\b(phuket\s+)?transfer\s+list\b/i,'').replace(/\s+phuket$/i,'')); };
+    if(!tl){   /* ไม่มีวงเล็บเมือง · ใช้บรรทัดแรกที่ตัดวันที่ / PHUKET / TRANSFER LIST ออกแล้วยังเหลือชื่อ */
+      tl=lines.find(function(L){ var x=clean(L.s); return x.length>3 && /[a-z]/i.test(x) && !/^[A-Z]{2}$/.test(L.s) && !/^(phuket|krabi|khao\s*lak|phang\s*nga)$/i.test(x) && !/^final\b|^page\s*\d/i.test(x); }); }
+    if(tl) out.tour=clean(tl.s);
     var H=R[h], C={rep:findCol(H,/^cooperate/i), v:findCol(H,/^voucher$/i), name:findCol(H,/^tourist\s*name/i), ad:findCol(H,/^adl/i), chd:findCol(H,/^chd/i), inf:findCol(H,/^inf/i),
       hotel:findCol(H,/^hotel/i), room:findCol(H,/^room/i), time:findCol(H,/^time/i), op:findCol(H,/^tour\s*operator|^touroperator/i), res:findCol(H,/^res\.?\s*no/i)};
     var num=function(v){ var n=parseInt(v,10); return isFinite(n)?n:0; };
@@ -47,7 +68,7 @@
         var rep=T(row[C.rep]).replace(/\s+T\.\s*/,' · ').replace(/(\d{9,10})\s+\1$/,'$1');
         cur={ticket:vc, seller:'', names:[], ad:num(row[C.ad]), chd:C.chd>=0?num(row[C.chd]):0, inf:C.inf>=0?num(row[C.inf]):0, trf:'',
              hotel:T(row[C.hotel]), room:room, phone:'', lead:T(row[C.name]), time:C.time>=0?T(row[C.time]):'',
-             hl:!!(HL&&HL[ri]), op:C.op>=0?T(row[C.op]):'', resNo:C.res>=0?T(row[C.res]):'', rep:rep, vnotes:[], kinds:{}};
+             hl:!!(HL&&HL[ri]), op:C.op>=0?T(row[C.op]):'', resNo:C.res>=0?T(row[C.res]):'', rep:rep, vnotes:[], kinds:{}, births:{}};
         out.tickets.push(cur); sub=null; continue;
       }
       if(!cur) continue;
@@ -58,6 +79,7 @@
       if(sub){ var nm=T(row[sub.name]); if(!nm) continue;
         var a=sub.birth>=0?ageOn(row[sub.birth], out.date):null;
         cur.kinds[nm]=(a!=null && a<2)?'INF':((a!=null && a<12)?'CHD':'AD');
+        if(sub.birth>=0) cur.births[nm]=T(row[sub.birth]);
         cur.names.push(nm);
         (out.people[cur.ticket]=out.people[cur.ticket]||[]).push({key:_bkImpNameKey(nm), name:nm, country:out.market}); }
     }
@@ -111,11 +133,21 @@
   window.bkImpParse=function(wb){
     try{
       var R=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1, raw:false, defval:null, blankrows:true});
-      var h=isTL(R); if(h>=0) return parseTL(R, h, hlRows(wb.Sheets[wb.SheetNames[0]]));
+      var h=isTL(R); if(h>=0) return parseTL(R, h, hlRows(wb.Sheets[wb.SheetNames[0]]), XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1, raw:true, defval:null, blankrows:true}));
     }catch(_){}
     return origParse(wb);
   };
-  window.bkImpParseTL=function(wb){ var R=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1, raw:false, defval:null, blankrows:true}); var h=isTL(R); return h>=0?parseTL(R,h):null; };
+  window.bkImpParseTL=function(wb){ var R=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1, raw:false, defval:null, blankrows:true}); var h=isTL(R); return h>=0?parseTL(R,h,null,XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1, raw:true, defval:null, blankrows:true})):null; };
+
+  /* §bkImpTL3 · ไฟล์ไม่มีวันที่ที่อ่านได้ → พนักงานเลือกวันเองในหน้าตรวจ · คิดเด็ก/ทารกจากวันเกิดใหม่ตามวันนั้น */
+  window.bkImpSetDate=function(ymd){
+    var D=_bkImp; if(!D || !/^\d{4}-\d{2}-\d{2}$/.test(ymd||'')) return;
+    D.date=ymd; D.dateSet=1;
+    if(D.fmt==='tl') D.tickets.forEach(function(t){ if(!t.births) return;
+      t.names=t.names.map(function(n){ var nm=String(n).replace(/^(CHD|INF)\s+/,''), b=t.births[nm]; if(b==null) return n;
+        var a=ageOn(b, ymd), k=(a!=null && a<2)?'INF':((a!=null && a<12)?'CHD':'AD'); t.kinds[nm]=k; return k==='AD'?nm:(k+' '+nm); }); });
+    bkImpRender();
+  };
 
   /* เปิดฟอร์ม: ตัดคำนำหน้า CHD/INF ที่ใส่ไว้ · หมายเหตุ = Res No / Tour operator / เวลารับ / Voucher notes / เจ้าหน้าที่เอเยนต์ */
   var origOpen=bkImpOpen;

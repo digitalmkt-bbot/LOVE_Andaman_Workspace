@@ -56443,7 +56443,10 @@ function bkImpRender(){
   var ready=D.agentId && D.routeId && D.date && !closed && nNew>0;
   var h='<div style="width:980px;max-width:100%;background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(2,10,30,.4);overflow:hidden;color:#0F1B3D">'
     +'<div style="padding:14px 18px;border-bottom:1px solid #E6E8EE;display:flex;align-items:flex-start;gap:10px"><div><div style="font-size:10.5px;font-weight:800;letter-spacing:.1em;color:#185FA5">IMPORT FROM EXCEL'+(D.fmt==='tl'?' &middot; EXCURSION TRANSFER LIST':' &middot; TOUR CUSTOMER LIST')+'</div>'
-      +'<div style="font-size:16px;font-weight:800;margin-top:2px">'+e(D.tour||'(no tour name)')+' · '+e(dLbl)+'</div>'
+      +'<div style="font-size:16px;font-weight:800;margin-top:2px">'+e(D.tour||'(no tour name)')+' · '+((!D.date||D.dateSet)?'':e(dLbl))
+        /* §bkImpTL3 · ไฟล์ไม่มีวันที่ที่อ่านได้ → เลือกวันเที่ยวเองที่นี่ (ปุ่ม Start รอวันนี้) */
+        +((!D.date||D.dateSet)?('<label style="font-size:12px;font-weight:700;color:'+(D.date?'#0F6E56':'#A32D2D')+';margin-left:4px">'+(D.date?'วันเที่ยว ':'ไฟล์ไม่บอกวันเที่ยว · เลือกวัน ')
+          +'<input type="date" value="'+e(D.date||'')+'" onchange="bkImpSetDate(this.value)" style="height:28px;border:1.5px solid '+(D.date?'#D5DAE5':'#E8A39B')+';border-radius:8px;padding:0 6px;font-family:inherit;font-size:13px;font-weight:700;color:#0F1B3D"></label>'):'')+'</div>'
       +'<div style="font-size:11.5px;color:#6B7489;margin-top:2px">'+e(D.file)+' · '+D.tickets.length+' tickets · '+ad+' AD · '+chd+' CHD · '+inf+' INF'
         +(D.tot?(totOk?' <span style="color:#0F6E56;font-weight:700">· ✓ matches file total</span>':(' <span style="color:#A32D2D;font-weight:700">· ✗ file total says '+D.tot.ad+'/'+D.tot.chd+'/'+D.tot.inf+'</span>')):'')+'</div></div>'
       +'<button onclick="bkImpClose()" style="margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:#8A8F9C">&times;</button></div>'
