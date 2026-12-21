@@ -7466,6 +7466,23 @@ function pfmFilterRows(){
     });
     card.style.display=vis?'':'none';
   });
+  /* §pfmSearchPrio (2026-12-21) · owner: "ปุ่มค้นหา ยังไม่หาไม่เจอ" · ช่องค้นหา/สถานะเดิมกรองแค่ตารางรายวันด้านล่าง
+     กล่องค้างชำระด้านบน (ต้องเก็บก่อนเดินทาง / เดินทางแล้ว) ไม่ถูกกรอง จึงดูเหมือนค้นไม่เจอ
+     ตอนนี้กรองกล่องบนด้วย · ไม่มีคำค้น = โชว์ 12 แถวแรกเหมือนเดิม · มีคำค้น = โชว์ทุกแถวที่ตรง ไม่ตัด 12 · กล่องที่ไม่มีแถวตรงเลยซ่อน */
+  const _cap=12, _on=!!q||f!=='all';
+  host.querySelectorAll('[data-pfmbox]').forEach(box=>{
+    const byAg=box.getAttribute('data-pfmbox')==='agent'; let i=0, vis=0; const agVis={};
+    box.querySelectorAll('tr[data-pfmprow]').forEach(tr=>{
+      const txt=tr.getAttribute('data-pfmprow')||''; const st=tr.getAttribute('data-pfmst')||'';
+      const ok=(!q||txt.indexOf(q)>=0) && (f==='all'||st===f);
+      const show=_on?ok:(byAg||i<_cap); i++;
+      tr.style.display=show?'':'none';
+      if(show){ vis++; agVis[tr.getAttribute('data-pfmagk')||'']=1; }
+    });
+    box.querySelectorAll('tr[data-pfmaghd]').forEach(tr=>{ tr.style.display=agVis[tr.getAttribute('data-pfmaghd')||'']?'':'none'; });
+    const more=box.querySelector('[data-pfmmore]'); if(more) more.style.display=_on?'none':'';
+    box.style.display=vis?'':'none';
+  });
 }
 function pfmSetDate(delta){ const d=new Date(_pfmDate+'T12:00:00'); const m=_pfmMode||'daily'; if(m==='week') d.setDate(d.getDate()+delta*7); else if(m==='month') d.setMonth(d.getMonth()+delta); else if(m==='year') d.setFullYear(d.getFullYear()+delta); else d.setDate(d.getDate()+delta); _pfmDate=bookingV2LocalYMD(d); renderDailyPFM(); }
 function pfmIsProforma(bk){ const a=sbGetAgentFor(bk); return !!(a && a.payType==='proforma'); }
@@ -8127,7 +8144,7 @@ function renderDailyPFM(){
       _prio.push({ btDate:_btDate, bal, alert, act, cotDed:(_cw?_cw.deduct:0), hasInv:!!inv, invTot:(inv?(+inv.total||0):total), got:(inv?Math.max(0,(+inv.total||0)-bal):0),
         voucher:esc(b.voucherRef||b.code||b.id), agentName:esc(a?a.name:b.agentId), agentId:b.agentId,
         vc:((b.voucherRef&&b.voucherRef!==b.code&&b.voucherRef!==b.id&&!/^(BK-|LOV-|booking_|lg_)/i.test(b.voucherRef))?esc(b.voucherRef):''),
-        routeName:esc(route?route.name:trip.routeId), pax });
+        routeName:esc(route?route.name:trip.routeId), pax, srch:_srch, st:_stKey });
     }
   });
   /* Q24 · ops mode: the cards show the amount actually received (the server's totals.total / totals.received); the rows keep their own figures */
@@ -8160,11 +8177,11 @@ function renderDailyPFM(){
   /* §pfmChipInk (2026-12-19) · owner: "ปรับตัวอักษรดำ" · ตัวอักษรบนป้ายเอเยนต์ = ดำ/ขาว ตามความสว่างของสีป้าย (bookingV2ContrastInk ตัวเดียวกับ By trip date) */
   const pfmInk=c=>(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(c):'#141821';
   /* §pfmProgCol (2026-12-19) · owner: "ขยายโปรแกรมออกมา" · โปรแกรมมีคอลัมน์ของตัวเอง (เดิมเป็นบรรทัดเล็กใต้ป้ายเอเยนต์) ชื่อยาวขึ้นบรรทัดใหม่ ไม่ตัด ... */
-  const prioRow=(x,inAg)=>{ let dl=x.btDate; try{ dl=new Date(x.btDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}); }catch(e){}
+  const prioRow=(x,inAg,hid)=>{ let dl=x.btDate; try{ dl=new Date(x.btDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}); }catch(e){}
     const upcoming = x.btDate>=_todayY;
     const ptd='padding:7px 8px;border-top:1px solid #EEF1F6;vertical-align:middle';
     const acol=(x.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(x.agentId):'#5B6478';
-    return `<tr>
+    return `<tr data-pfmprow="${esc(x.srch||'')}" data-pfmst="${x.st||''}" data-pfmagk="${esc(String(x.agentId||x.agentName))}"${hid?' style="display:none"':''}>
       <td style="${ptd};padding-left:14px;white-space:nowrap"><span style="display:inline-block;font-size:10px;font-weight:700;color:${x.alert?'#A32D2D':(upcoming?'#7A4A00':'#4A5268')};background:${x.alert?'#FCEBEB':(upcoming?'#FDF3E2':'#F1EFE8')};border-radius:7px;padding:3px 8px;min-width:92px;text-align:center">${dl}${x.alert?' · เลย':''}</span></td>
       ${inAg?'':`<td style="${ptd};overflow:hidden"><span title="${x.agentName}" style="display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:11.5px;font-weight:700;color:${pfmInk(acol)};background:${acol};border-radius:6px;padding:2px 9px">${x.agentName}</span></td>`}
       <td ${inAg?'colspan="2" ':''}data-pfmprog="1" style="${ptd};font-size:12.5px;font-weight:600;color:#000F4C;line-height:1.35">${x.routeName}${x.vc?` <span style="font-size:11px;font-weight:500;color:#8A91A3;font-variant-numeric:tabular-nums;white-space:nowrap">· VC ${x.vc}</span>`:''}</td>
@@ -8186,21 +8203,21 @@ function renderDailyPFM(){
     const agRows=byAg?(function(){ const g={}, ord=[]; items.forEach(x=>{ const k=x.agentId||x.agentName; if(!g[k]){ g[k]={name:x.agentName,id:x.agentId,list:[],due:0,nAl:0}; ord.push(g[k]); } g[k].list.push(x); g[k].due+=x.bal; if(x.alert) g[k].nAl++; });
       ord.sort((a,b)=>b.due-a.due);
       return ord.map(G=>{ const col=(G.id&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(G.id):'#5B6478';
-        return `<tr><td colspan="6" style="padding:7px 14px;background:#F3F5F9;border-top:1px solid #DFE3E9"><div style="display:flex;align-items:center;gap:9px">
+        return `<tr data-pfmaghd="${esc(String(G.id||G.name))}"><td colspan="6" style="padding:7px 14px;background:#F3F5F9;border-top:1px solid #DFE3E9"><div style="display:flex;align-items:center;gap:9px">
           <span style="font-size:12px;font-weight:700;color:${pfmInk(col)};background:${col};border-radius:6px;padding:3px 10px">${G.name}</span>
           <span style="font-size:11px;color:#5B6478">${G.list.length} ใบ</span>${G.nAl?`<span style="font-size:10px;font-weight:700;color:#A32D2D;background:#FCEBEB;border-radius:8px;padding:2px 8px">${G.nAl} เลย cutoff</span>`:''}
           <span style="margin-left:auto;font-size:12.5px;font-weight:800;color:#A32D2D;font-variant-numeric:tabular-nums">ค้าง &#3647;${sbFmtTHB(G.due)}</span></div></td></tr>`
           + G.list.map(x=>prioRow(x,true)).join(''); }).join(''); })():'';
     const cw=(function(){var n=items.filter(x=>x.cotDed>0&&x.hasInv),t=n.reduce((s,x)=>s+x.cotDed,0);return n.length?`<span title="ตรวจก่อนออกบิลหรือรับเงิน · ยอดค้างที่แสดงยังไม่ได้หักเงินที่เก็บหน้าท่าออก" style="font-size:10px;font-weight:700;color:#A32D2D;background:#FCEBEB;border:0.5px solid #E6C9C3;border-radius:8px;padding:2px 8px">&#9888; ${n.length} ใบหักที่ท่าแล้ว &#3647;${sbFmtTHB(t)}</span>`:'';})();
     return `
-    <div class="pfd-card" style="border-color:${bd};margin-bottom:13px">
+    <div class="pfd-card" data-pfmbox="${byAg?'agent':'date'}" style="border-color:${bd};margin-bottom:13px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:${hb};flex-wrap:wrap">
         <div style="display:flex;align-items:center;gap:9px"><span style="font-size:12px;font-weight:800;letter-spacing:.04em;color:${tc}">${title}</span><span style="font-size:11px;color:${sc}">${items.length} รายการ · ${byAg?'รวมตามเอเยนต์ · ค้างมากสุดก่อน':sub}</span>${cw}</div>
         <div style="display:flex;align-items:center;gap:10px"><span class="pfd-by"><button class="${byAg?'':'on'}" onclick="pfmPrioBy('date')">ตามวัน</button><button class="${byAg?'on':''}" onclick="pfmPrioBy('agent')">ตามเอเยนต์</button></span>
         <span style="font-size:12px;color:#A32D2D;font-weight:700;font-variant-numeric:tabular-nums">ค้าง &#3647;${sbFmtTHB(due)}</span></div>
       </div>
-      <div style="overflow-x:auto"><table style="width:100%;min-width:900px;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:122px"><col style="width:20%"><col style="width:27%"><col style="width:54px"><col style="width:104px"><col></colgroup><tbody>${byAg?agRows:items.slice(0,_prioCap).map(x=>prioRow(x)).join('')}</tbody></table></div>
-      ${(!byAg&&items.length>_prioCap)?`<div style="padding:8px 15px;font-size:11px;color:#9a988f;background:#fcfbf9">+${items.length-_prioCap} รายการเพิ่มเติม · ดูในรายการด้านล่าง</div>`:''}
+      <div style="overflow-x:auto"><table style="width:100%;min-width:900px;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:122px"><col style="width:20%"><col style="width:27%"><col style="width:54px"><col style="width:104px"><col></colgroup><tbody>${byAg?agRows:items.map((x,i)=>prioRow(x,false,i>=_prioCap)).join('')}</tbody></table></div>
+      ${(!byAg&&items.length>_prioCap)?`<div data-pfmmore="1" style="padding:8px 15px;font-size:11px;color:#9a988f;background:#fcfbf9">+${items.length-_prioCap} รายการเพิ่มเติม · ดูในรายการด้านล่าง</div>`:''}
     </div>`;
   };
   const prioCard = _prioBox(_prio.filter(x=>(x.btDate||'')>=_todayY), '&#9888; ต้องเก็บก่อนเดินทาง · ค้างชำระ', 'เรียงตามใกล้วันเดินทาง', false)
