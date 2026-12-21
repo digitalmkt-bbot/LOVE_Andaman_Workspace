@@ -45,7 +45,7 @@
     Promise.all([o.get('/v1/history/sheets'), o.get('/v1/history/agent-names', S.nameMonth ? { month: S.nameMonth } : undefined), S.agents ? Promise.resolve(null) : o.get('/v1/agents', { active: 'all' })]).then(function(r){
       S.sheets = r[0].sheets || []; S.names = r[1];
       if(S.nameMonth && !S.sheets.some(function(x){ return x.month === S.nameMonth; })){ S.nameMonth = ''; return loadData(); }
-      if(r[2]){ var list = r[2].agents || r[2].items || r[2] || []; S.agents = (Array.isArray(list) ? list : []).map(function(a){ return { id: a.id, name: a.name || a.id }; }).sort(function(a, b){ return a.name.localeCompare(b.name); }); }
+      if(r[2]){ var list = r[2].agents || r[2].items || r[2] || []; S.agents = (Array.isArray(list) ? list : []).map(function(a){ return { id: a.id, name: a.name || a.id, color: a.color || '' }; }).sort(function(a, b){ return a.name.localeCompare(b.name); }); }
       if(isOpen()) draw();
     }, function(e){ fail('โหลดข้อมูลปีที่แล้วไม่สำเร็จ', e); });
   }
@@ -54,18 +54,28 @@
      หัวแบบ Rate Types (§rtSnow): เลขใหญ่ซ้าย + ชื่อหน้าแบบเว้นตัวอักษรตรงกลาง + ป้าย SALES สีทอง · แถบตัวเลข (ช่องแรกฟ้า)
      ซ้าย = รายการแบบ Rate Types (แถบสีตามท่า + การ์ดโปรแกรมมีแถบสีโปรแกรม) · ขวา = การ์ดกราฟแท่งแคปซูลแบบ Fleet Dashboard (Profit by boat) */
   var GOLD = '#F7B538', NAVY = '#000F4C', CYAN = '#00BCDF', GRN = '#0B9A5A', RED = '#DE3B22';
-  var BLUE = '#2B4C9B', GRNS = '#2DBE7E', HATR = 'repeating-linear-gradient(135deg,#E4572E 0 6px,#F6B9A6 6px 10px)', REST = '#F7B538';
+  var BLUE = '#2B4C9B', GRNS = '#2DBE7E', HATR = 'repeating-linear-gradient(135deg,#D9431A 0 6px,#F3A48C 6px 10px)', REST = '#F7B538';
   /* Fleet Dashboard capsule: stacked pieces. blue = as many as last year had by the same day, green = ahead of it,
      red hatch = behind it, grey = what last year still added before the month closed. k = px per head. */
-  function stack(ty, lo, lf, k, w, dim){
+  function stack(ty, lo, lf, k, w, dim, baseCol){
     var base = Math.min(ty, lo), up = Math.max(0, ty - lo), dn = Math.max(0, lo - ty), rest = Math.max(0, lf - Math.max(ty, lo));
     var pc = function(v, bg){ return v > 0 ? '<u style="height:' + Math.max(w > 20 ? 8 : 4, v * k).toFixed(0) + 'px;background:' + bg + '"></u>' : ''; };
-    return '<div class="stk' + (dim ? ' dim' : '') + '" style="--w:' + w + 'px">' + pc(rest, REST) + pc(up, GRNS) + pc(dn, HATR) + pc(base, BLUE) + (ty + lo + lf ? '' : '<u style="height:8px;background:' + REST + '"></u>') + '</div>';
+    return '<div class="stk' + (dim ? ' dim' : '') + '" style="--w:' + w + 'px">' + pc(rest, REST) + pc(up, GRNS) + pc(dn, HATR) + pc(base, baseCol || BLUE) + (ty + lo + lf ? '' : '<u style="height:8px;background:' + REST + '"></u>') + '</div>';
   }
+  /* an agent's own colour (the one the booking screens show); B2C staff and sheet-only names have none */
+  function agCol(a){
+    if(!a || a.kind !== 'b2b') return '';
+    var c = ''; try{ if(typeof bookingV2AgentColor === 'function') c = bookingV2AgentColor(a.key) || ''; }catch(e){}
+    if(!c){ var g = (S.agents || []).filter(function(x){ return x.id === a.key; })[0]; c = (g && g.color) || ''; }
+    return /^#[0-9a-f]{3,8}$/i.test(c) ? c : '';
+  }
+  function inkOn(c){ try{ if(typeof bookingV2ContrastInk === 'function') return bookingV2ContrastInk(c); }catch(e){}
+    var h = c.replace('#', ''); if(h.length === 3) h = h.replace(/./g, '$&$&'); var r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16); return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? NAVY : '#fff'; }
+  function agName(a, short){ var c = agCol(a), t = esc(short ? String(a.label).replace(/^B2C · /, '') : a.label); return c ? '<span class="agn" style="background:' + c + ';color:' + inkOn(c) + '">' + t + '</span>' : t; }
   function dif(a, b){ var v = a - b; return (v >= 0 ? '+' : '−') + fmt(Math.abs(v)); }
-  function lgd(){ return '<span class="lg"><span><i style="background:' + BLUE + '"></i>เท่ากับปีที่แล้ว ณ วันเดียวกัน</span><span><i style="background:' + GRNS + '"></i>มากกว่าปีที่แล้ว</span><span><i style="background:' + HATR + '"></i>น้อยกว่าปีที่แล้ว</span><span><i style="background:' + REST + '"></i>ปีที่แล้วเข้าเพิ่มจนจบเดือน</span></span>'; }
+  function lgd(col){ return '<span class="lg"><span><i style="background:' + (col === 'prog' ? 'linear-gradient(90deg,#00BCDF 0 33%,#2B4C9B 33% 66%,#8E5BD9 66%)' : (col || BLUE)) + '"></i>' + (col === 'prog' ? 'สีของโปรแกรม = ' : '') + 'เท่ากับปีที่แล้ว ณ วันเดียวกัน</span><span><i style="background:' + GRNS + '"></i>มากกว่าปีที่แล้ว</span><span><i style="background:' + HATR + '"></i>น้อยกว่าปีที่แล้ว</span><span><i style="background:' + REST + '"></i>ปีที่แล้วเข้าเพิ่มจนจบเดือน</span></span>'; }
   var PIER_PILL = { tublamu: ['#E6F8FC', '#006E86'], panwa: [NAVY, '#fff'], ranong: ['#EDEAFB', '#4B3FB0'] };
-  function famCol(id){ var f = (typeof _BKV2_FAMILIES !== 'undefined' ? _BKV2_FAMILIES : []).filter(function(x){ return x.id === id; })[0]; return (f && f.color) || '#8A91A3'; }
+  function famCol(id, dflt){ var f = (typeof _BKV2_FAMILIES !== 'undefined' ? _BKV2_FAMILIES : []).filter(function(x){ return x.id === id; })[0]; return (f && f.color) || dflt || '#8A91A3'; }
   function css(){
     if(document.getElementById('lyc-css')) return;
     var W = '#lycompare-host ', st = document.createElement('style'); st.id = 'lyc-css';
@@ -107,26 +117,26 @@
       + W + '.card{background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);margin-bottom:12px;overflow:hidden}'
       + W + '.fh{display:flex;align-items:center;gap:10px;padding:12px 18px 0;font-size:11px;font-weight:800;letter-spacing:.14em;color:' + NAVY + ';text-transform:uppercase;flex-wrap:wrap}'
       + W + '.fh .k{display:inline-flex;width:22px;height:22px;border-radius:6px;background:' + GOLD + ';color:' + NAVY + ';align-items:center;justify-content:center;font-size:11px;letter-spacing:0}'
-      + W + '.fh .s{font-size:11.5px;font-weight:600;letter-spacing:0;text-transform:none;color:#4A5368}'
-      + W + '.fh .lg{margin-left:auto;display:flex;gap:12px;font-size:11px;font-weight:600;letter-spacing:0;text-transform:none;color:#4A5368}'
+      + W + '.fh .s{font-size:12px;font-weight:700;letter-spacing:0;text-transform:none;color:#2F3A52}'
+      + W + '.fh .lg{margin-left:auto;display:flex;gap:12px;font-size:11.5px;font-weight:700;letter-spacing:0;text-transform:none;color:#2F3A52}'
       + W + '.lg i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:5px;vertical-align:-1px}'
       + W + '.cb{padding:8px 18px 14px}'
       + W + '.grp{display:flex;gap:22px;padding:10px 18px 2px;overflow-x:auto}' + W + '.g{flex:none}' + W + '.grp.fill .cap{flex:1;width:auto;min-width:86px}' + W + '.grp.col{flex-direction:column;gap:12px}' + W + '.grp.col .g+.g{border-left:0;padding-left:0;border-top:1px dashed #C9D2DF;padding-top:12px}' + W + '.g+.g{border-left:1px dashed #C9D2DF;padding-left:22px}'
-      + W + '.gh{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;color:#4A5368;white-space:nowrap;margin-bottom:4px}'
+      + W + '.gh{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#2F3A52;white-space:nowrap;margin-bottom:4px}'
       + W + '.pp{font-size:10.5px;font-weight:800;letter-spacing:.08em;border-radius:999px;padding:3px 10px;text-transform:uppercase}'
       + W + '.caps{display:flex;align-items:flex-end;gap:10px}'
       + W + '.cap{width:92px;display:flex;flex-direction:column;align-items:center;cursor:pointer}' + W + '.cap.sm{width:auto;flex:1;min-width:16px;cursor:default}'
-      + W + '.cap .top{font-size:22px;font-weight:800;line-height:1;margin:0 0 6px;font-variant-numeric:tabular-nums;white-space:nowrap}' + W + '.cap .top small{display:block;font-size:10.5px;font-weight:600;color:#6B7285;margin-top:2px}'
-      + W + '.stk{display:flex;flex-direction:column;align-items:center;gap:4px}' + W + '.stk u{display:block;width:var(--w);border-radius:calc(var(--w) / 2);text-decoration:none}' + W + '.stk.dim{opacity:.4}'
-      + W + '.cap .pc{font-size:12px;font-weight:800;margin:7px 0 6px;font-variant-numeric:tabular-nums}' + W + '.lg i{width:14px;border-radius:3px}'
+      + W + '.cap .top{font-size:22px;font-weight:800;line-height:1;margin:0 0 6px;font-variant-numeric:tabular-nums;white-space:nowrap}' + W + '.cap .top small{display:block;font-size:11px;font-weight:700;color:#3D4760;margin-top:2px}'
+      + W + '.stk{display:flex;flex-direction:column;align-items:center;gap:4px}' + W + '.stk u{display:block;width:var(--w);border-radius:calc(var(--w) / 2);text-decoration:none;box-shadow:inset 0 0 0 1px rgba(0,15,76,.22)}' + W + '.stk.dim{opacity:.72}'
+      + W + '.cap .pc{font-size:12.5px;font-weight:800;margin:7px 0 6px;font-variant-numeric:tabular-nums}' + W + '.lg i{width:14px;border-radius:3px}'
       + W + '.strip .view{margin-left:auto;display:flex;align-items:center;gap:8px;padding:0 20px;border-left:1px solid #EEF1F6}' + W + '.strip .view>span{font-size:10px;font-weight:800;letter-spacing:.16em;color:#6B7285}'
       + W + '.cap .tube{position:relative;width:30px;border-radius:15px;background:#E3E8EF;overflow:hidden}' + W + '.cap.sm .tube{width:100%;max-width:16px;border-radius:8px}'
       + W + '.cap .fill{position:absolute;left:0;right:0;bottom:0;border-radius:15px;background:' + CYAN + '}' + W + '.cap.sm .fill{border-radius:8px}'
       + W + '.cap .mk{position:absolute;left:-3px;right:-3px;height:3px;border-radius:2px;background:' + NAVY + ';opacity:.55}'
-      + W + '.cap .ft{align-self:stretch;border-top:1px solid #C9D2DF;padding:8px 0 4px;display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:0}'
+      + W + '.cap .ft{align-self:stretch;border-top:1.5px solid #8894AB;padding:8px 0 4px;display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:0}'
       + W + '.cap .ft i{width:20px;height:4px;border-radius:2px;margin-bottom:6px}' + W + '.cap .ft span{font-size:12px;font-weight:800;color:' + NAVY + ';line-height:1.2;height:2.4em;overflow:hidden}'
-      + W + '.cap .ft small{font-size:11px;font-weight:600;color:#4A5368;white-space:nowrap}' + W + '.cap.sm .ft{padding:5px 0 0;border-top:0}' + W + '.cap.sm .ft small{font-size:10px;color:#8A91A3}' + W + '.cap.sm .ft small.b{color:' + NAVY + ';font-weight:800}'
-      + W + '.days{display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid #C9D2DF;padding-bottom:0;position:relative}' + W + '.cut{position:absolute;top:0;bottom:-18px;border-left:1.5px dashed ' + NAVY + ';opacity:.6}'
+      + W + '.cap .ft small{font-size:11px;font-weight:700;color:#2F3A52;white-space:nowrap}' + W + '.cap.sm .ft{padding:5px 0 0;border-top:0}' + W + '.cap.sm .ft small{font-size:10.5px;color:#4A5368}' + W + '.cap.sm .ft small.b{color:' + NAVY + ';font-weight:800}'
+      + W + '.days{display:flex;align-items:flex-end;gap:4px;border-bottom:1.5px solid #8894AB;padding-bottom:0;position:relative}' + W + '.cut{position:absolute;top:0;bottom:-18px;border-left:1.5px dashed ' + NAVY + ';opacity:.85}'
       + W + 'table.t{width:100%;border-collapse:collapse;font-size:13px}' + W + 'table.t th{text-align:right;font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#5B6478;padding:8px 10px;border-bottom:1px solid #E3E8EF;text-transform:uppercase;background:#F8FAFC;white-space:nowrap}'
       + W + 'table.t td{text-align:right;padding:8px 10px;border-bottom:1px solid #EEF1F6;font-variant-numeric:tabular-nums}' + W + 'table.t th:first-child,' + W + 'table.t td:first-child{text-align:left}'
       + W + 'table.t td.pos{background:#E2F6EB;color:' + GRN + ';font-weight:800}' + W + 'table.t td.neg{background:#FDE7E2;color:' + RED + ';font-weight:800}' + W + 'table.t tr.tot td{font-weight:800;background:#F8FAFC}'
@@ -139,6 +149,8 @@
       + W + '.st{display:inline-block;border-radius:10px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap}' + W + '.st.ok{background:#E6F6EE;color:' + GRN + '}' + W + '.st.gs{background:#E6F8FC;color:#006E86}' + W + '.st.no{background:#FDF1D6;color:#8A5A00}'
       + W + 'table.t th.l,' + W + 'table.t td.l{text-align:left}' + W + 'table.nmt td{padding:6px 10px;vertical-align:middle}' + W + 'table.nmt .bar{display:inline-block;width:4px;height:16px;border-radius:2px;margin-right:8px;vertical-align:-3px}' + W + 'table.nmt .alt{font-size:11px;color:#6B7285;margin-left:12px}'
       + W + '.up{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #EEF1F6}' + W + '.up:last-child{border-bottom:0}'
+      + W + '.agn{display:inline-block;border-radius:6px;padding:1px 7px;line-height:1.35}' + W + '.cap .ft span .agn{padding:1px 4px;font-size:11px;letter-spacing:-.02em}' + W + '.cap.pick{background:#F1F5FB;border-radius:12px;box-shadow:0 0 0 2px ' + NAVY + ' inset}' + W + 'table.t tr.pick td{background:#F1F5FB}'
+      + W + '.grp.col.fill .cap{min-width:72px}' + W + '.fh .agn{letter-spacing:0;text-transform:none;font-size:13px}'
       + W + '.chips .lbl{font-size:10px;font-weight:800;letter-spacing:.14em;color:#6B7285;margin-right:4px}' + W + '.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:12px 18px 4px}'
       + W + '.chip{height:28px;padding:0 13px;border-radius:14px;border:1px solid #DFE3E9;background:#fff;color:#3C3B37;font-size:11.5px;font-weight:700;cursor:pointer}' + W + '.chip.on{background:' + NAVY + ';border-color:' + NAVY + ';color:#fff}'
       + W + '.srch{margin-left:auto;background:#F6F8FB;border:1px solid #DFE3E9;height:28px;padding:0 12px;width:200px;font-size:11.5px;border-radius:14px}'
@@ -218,30 +230,31 @@
     var d = S.data, s = scope(), cut = cutOf(d), html = '';
     if(!S.prog) html += progCaps(d);
     html += '<div class="card"><div class="fh"><span class="k">' + (S.prog ? '1' : '2') + '</span>Travel days<span class="s">' + monthTh(S.month) + '</span>'
-      + lgd() + '</div>'
+      + lgd(S.prog ? famCol(S.prog, BLUE) : '') + '</div>'
       + '<div class="cb">' + dayCaps(s.days || [], cut) + '</div></div>';
     html += '<div class="card"><div class="fh"><span class="k">' + (S.prog ? '2' : '3') + '</span>Booking pace<span class="s">ยอดสะสมของคนที่จองไว้สำหรับเดือนนี้ ณ แต่ละวัน</span>'
-      + '<span class="lg"><span><i style="background:' + CYAN + '"></i>ปีนี้</span><span><i style="background:#9AA6BD"></i>ปีที่แล้ว</span></span></div><div class="cb">' + curveSvg(s.pace || [], d.as_of) + '</div></div>';
+      + '<span class="lg"><span><i style="background:' + CYAN + '"></i>ปีนี้</span><span><i style="background:#5D6B87"></i>ปีที่แล้ว</span></span></div><div class="cb">' + curveSvg(s.pace || [], d.as_of) + '</div></div>';
     if(!S.prog) html += '<div class="card"><div class="fh"><span class="k">4</span>By programme</div><div class="cb">' + progTable(d) + '</div></div>';
     if(d.total && d.total.undated) html += '<div class="note">* ปีที่แล้วมี ' + fmt(d.total.undated) + ' คนที่ชีทไม่มีวันที่จอง นับว่าจองวันเดินทาง</div>';
     return html;
   }
   /* แคปซูลต่อโปรแกรม แยกท่า (แบบ Fleet Dashboard · Profit by boat): หลอดเทา = ปีที่แล้วจบที่ · ฟ้า = ปีนี้จองแล้ว · ขีดกรม = ปีที่แล้ว ณ วันเดียวกัน */
-  function progCaps(d){
+  function progCaps(d, o){
+    o = o || {};
     var max = Math.max.apply(null, d.programs.map(function(p){ return Math.max(p.ly_final, p.ty); })) || 1, H = 190;
     var byPier = {}; d.programs.forEach(function(p){ (byPier[p.pier || ''] = byPier[p.pier || ''] || []).push(p); });
     var groups = Object.keys(byPier).sort().reverse().map(function(pr){
       var L = byPier[pr], a = L.reduce(function(n, p){ return n + p.ty; }, 0), b = L.reduce(function(n, p){ return n + p.ly_otb; }, 0), pc = PIER_PILL[pr] || ['#EEF1F6', NAVY];
       return '<div class="g" style="flex:' + L.length + ' 1 0"><div class="gh"><span class="pp" style="background:' + pc[0] + ';color:' + pc[1] + '">' + esc(PIER[pr] || pr || 'Other') + '</span>' + L.length + ' programmes · <b style="color:' + (a >= b ? GRN : RED) + '">' + pctTxt(a, b) + '</b> vs last year</div><div class="caps" style="height:' + (H + 150) + 'px">'
         + L.map(function(p){
-          return '<div class="cap" data-lyc="prog" data-v="' + esc(p.program) + '" title="' + esc(p.name) + ' · ปีนี้ ' + fmt(p.ty) + ' · ปีที่แล้ว ณ วันเดียวกัน ' + fmt(p.ly_otb) + ' · ปีที่แล้วจบ ' + fmt(p.ly_final) + '">'
-            + '<div class="top" style="color:' + (p.ty >= p.ly_otb ? GRN : RED) + '">' + dif(p.ty, p.ly_otb) + '</div>' + stack(p.ty, p.ly_otb, p.ly_final, H / max, 34)
+          return '<div class="cap"' + (o.agent ? ' style="cursor:default"' : ' data-lyc="prog" data-v="' + esc(p.program) + '"') + ' title="' + esc(p.name) + ' · ปีนี้ ' + fmt(p.ty) + ' · ปีที่แล้ว ณ วันเดียวกัน ' + fmt(p.ly_otb) + ' · ปีที่แล้วจบ ' + fmt(p.ly_final) + '">'
+            + '<div class="top" style="color:' + (p.ty >= p.ly_otb ? GRN : RED) + '">' + dif(p.ty, p.ly_otb) + '</div>' + stack(p.ty, p.ly_otb, p.ly_final, H / max, 34, false, famCol(p.program, o.col || BLUE))
             + '<div class="pc" style="color:' + (p.ty >= p.ly_otb ? GRN : RED) + '">' + pctTxt(p.ty, p.ly_otb) + '</div>'
             + '<div class="ft"><i style="background:' + famCol(p.program) + '"></i><span>' + esc(p.name) + '</span><small>' + fmt(p.ty) + ' vs ' + fmt(p.ly_otb) + '</small></div></div>';
         }).join('') + '</div></div>';
     }).join('');
-    return '<div class="card"><div class="fh"><span class="k">1</span>Each programme<span class="s">ปีนี้จองแล้ว เทียบปีที่แล้ว ณ วันเดียวกัน</span>'
-      + lgd() + '</div>'
+    return '<div class="card"><div class="fh"><span class="k">' + (o.agent ? '★' : '1') + '</span>' + (o.title || 'Each programme') + '<span class="s">' + (o.sub || 'ปีนี้จองแล้ว เทียบปีที่แล้ว ณ วันเดียวกัน') + '</span>'
+      + lgd('prog') + '</div>' + (o.head || '')
       + '<div class="grp fill" style="padding-bottom:10px">' + groups + '</div></div>';
   }
   function dayCaps(days, cut){
@@ -250,7 +263,7 @@
     var cols = days.map(function(x){
       var past = x.day < cut;
       return '<div class="cap sm" title="' + x.day + ' · ปีนี้ ' + fmt(x.ty) + ' · ปีที่แล้ว ณ วันเดียวกัน ' + fmt(x.ly_otb) + ' · ปีที่แล้วจบ ' + fmt(x.ly_final) + '">'
-        + stack(x.ty, past ? x.ly_final : x.ly_otb, x.ly_final, H / max, 16, past)
+        + stack(x.ty, past ? x.ly_final : x.ly_otb, x.ly_final, H / max, 16, past, S.prog ? famCol(S.prog, BLUE) : '')
         + '<div class="ft"><small class="' + (x.day === cut ? 'b' : '') + '">' + x.day + '</small></div></div>';
     }).join('');
     var cx = cut > 0 && cut <= days.length ? '<div class="cut" style="left:calc(' + ((cut - 1) / days.length * 100).toFixed(2) + '% - 2px)"></div>' : '';
@@ -266,17 +279,17 @@
     var tyPts = pts.map(function(p, i){ return p.ty == null ? null : [X(i), Y(p.ty), p.ty, i]; }).filter(Boolean);
     var ty = tyPts.map(function(p){ return p[0].toFixed(1)+','+p[1].toFixed(1); }).join(' ');
     var s = '';
-    for(var g = 0; g <= 4; g++){ var v = m / 1.08 * g / 4; s += '<line x1="'+L+'" x2="'+(W - R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#EEF1F6"/><text x="'+(L - 6)+'" y="'+(Y(v) + 4)+'" text-anchor="end" font-size="10" fill="#8A91A3">'+fmt(Math.round(v))+'</text>'; }
-    pts.forEach(function(p, i){ if(p.date.slice(8) === '01' || i === pts.length - 1) s += '<text x="'+X(i)+'" y="'+(H - 6)+'" font-size="10" fill="#8A91A3" text-anchor="middle">'+dShort(p.date)+'</text>'; });
+    for(var g = 0; g <= 4; g++){ var v = m / 1.08 * g / 4; s += '<line x1="'+L+'" x2="'+(W - R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#D3DAE6"/><text x="'+(L - 6)+'" y="'+(Y(v) + 4)+'" text-anchor="end" font-size="11" font-weight="600" fill="#4A5368">'+fmt(Math.round(v))+'</text>'; }
+    pts.forEach(function(p, i){ if(p.date.slice(8) === '01' || i === pts.length - 1) s += '<text x="'+X(i)+'" y="'+(H - 6)+'" font-size="11" font-weight="600" fill="#4A5368" text-anchor="middle">'+dShort(p.date)+'</text>'; });
     if(tyPts.length){ var a = tyPts[tyPts.length - 1];
-      s += '<polygon points="'+L+','+Y(0)+' '+ty+' '+a[0]+','+Y(0)+'" fill="'+CYAN+'" opacity=".10"/><line x1="'+a[0]+'" x2="'+a[0]+'" y1="'+T+'" y2="'+Y(0)+'" stroke="'+NAVY+'" stroke-dasharray="2 3"/>'; }
-    s += '<polyline points="'+ly+'" fill="none" stroke="#9AA6BD" stroke-width="2" stroke-dasharray="6 5"/>';
+      s += '<polygon points="'+L+','+Y(0)+' '+ty+' '+a[0]+','+Y(0)+'" fill="'+CYAN+'" opacity=".16"/><line x1="'+a[0]+'" x2="'+a[0]+'" y1="'+T+'" y2="'+Y(0)+'" stroke="'+NAVY+'" stroke-dasharray="2 3"/>'; }
+    s += '<polyline points="'+ly+'" fill="none" stroke="#5D6B87" stroke-width="2.5" stroke-dasharray="7 5"/>';
     if(tyPts.length){ var b = tyPts[tyPts.length - 1], lyAt = pts[b[3]].ly;
-      s += '<polyline points="'+ty+'" fill="none" stroke="'+CYAN+'" stroke-width="3"/><circle cx="'+b[0]+'" cy="'+b[1]+'" r="5" fill="'+CYAN+'"/><circle cx="'+b[0]+'" cy="'+Y(lyAt)+'" r="4" fill="#9AA6BD"/>'
+      s += '<polyline points="'+ty+'" fill="none" stroke="'+CYAN+'" stroke-width="3.5"/><circle cx="'+b[0]+'" cy="'+b[1]+'" r="5" fill="'+CYAN+'"/><circle cx="'+b[0]+'" cy="'+Y(lyAt)+'" r="4.5" fill="#5D6B87"/>'
         + '<text x="'+(b[0] - 10)+'" y="'+(Math.min(b[1], Y(lyAt)) - 10)+'" text-anchor="end" font-size="12" font-weight="800" fill="#0089A6">ปีนี้ '+fmt(b[2])+'</text>'
-        + '<text x="'+(b[0] + 10)+'" y="'+(Math.max(b[1], Y(lyAt)) + 16)+'" font-size="12" font-weight="700" fill="#7A879F">ปีที่แล้ว '+fmt(lyAt)+'</text>'; }
+        + '<text x="'+(b[0] + 10)+'" y="'+(Math.max(b[1], Y(lyAt)) + 16)+'" font-size="12.5" font-weight="700" fill="#3D4760">ปีที่แล้ว '+fmt(lyAt)+'</text>'; }
     var last = pts[pts.length - 1];
-    s += '<text x="'+(W - R + 4)+'" y="'+(Y(last.ly) + 4)+'" font-size="11" fill="#7A879F">จบ '+fmt(last.ly)+'</text>';
+    s += '<text x="'+(W - R + 4)+'" y="'+(Y(last.ly) + 4)+'" font-size="11.5" font-weight="700" fill="#3D4760">จบ '+fmt(last.ly)+'</text>';
     return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block">'+s+'</svg>';
   }
   function progTable(d){
@@ -305,7 +318,21 @@
     var unmatched = d.agents.filter(function(a){ return a.kind === 'unmatched'; });
     var html = '';
     if(unmatched.length) html += '<div class="warn">มีชื่อในชีทปีที่แล้ว <b>' + unmatched.length + '</b> ชื่อที่ยังไม่ได้จับคู่กับเอเจนต์ในระบบ (' + fmt(unmatched.reduce(function(n, a){ return n + a.ly_final; }, 0)) + ' คน) · <a href="#" data-lyc="tab" data-v="data" style="color:#9A5B00;font-weight:800">ไปจับคู่ชื่อ ›</a></div>';
-    html += agentCaps(d.agents);
+    var sel = S.agent ? d.agents.filter(function(a){ return a.key === S.agent; })[0] : null;
+    var pickList = d.agents.slice().sort(function(a, b){ return Math.max(b.ty, b.ly_final) - Math.max(a.ty, a.ly_final); });
+    var picker = '<div class="chips" style="padding-top:10px"><span class="lbl">ดูตามเอเจนต์</span><select class="in" data-lyc-in="agpick" style="height:30px;min-width:260px"><option value="">ทุกเอเจนต์ (เลือกเพื่อดูรายโปรแกรม)</option>'
+      + pickList.map(function(a){ return '<option value="' + esc(a.key) + '"' + (a.key === S.agent ? ' selected' : '') + '>' + esc(a.label) + ' · ' + fmt(a.ty) + ' vs ' + fmt(a.ly_otb) + '</option>'; }).join('') + '</select>'
+      + (sel ? '<button class="chip" data-lyc="agsel" data-v="">✕ กลับไปดูทุกเอเจนต์</button>' : '<span class="note" style="margin:0">หรือกดที่แท่งกราฟ / ชื่อในตาราง</span>') + '</div>';
+    if(sel){
+      var meta = {}; (S.full || d.programs || []).forEach(function(p){ meta[p.program] = p; });
+      var progs = Object.keys(sel.by_program || {}).map(function(p){ var c = sel.by_program[p], m = meta[p] || {}; return { program: p, name: m.name || p, pier: m.pier || '', ty: c.ty || 0, ly_otb: c.ly_otb || 0, ly_final: c.ly_final || 0 }; })
+        .sort(function(a, b){ return String(a.name).localeCompare(String(b.name)); });
+      var ac = agCol(sel);
+      html += progs.length ? progCaps({ programs: progs }, { agent: true, col: ac, title: agName(sel) + ' <span style="margin-left:8px">by programme</span>',
+        sub: fmt(sel.ty) + ' vs ' + fmt(sel.ly_otb) + ' · <b style="color:' + (sel.ty >= sel.ly_otb ? GRN : RED) + '">' + (sel.ly_otb ? pctTxt(sel.ty, sel.ly_otb) : 'new') + '</b> · ปีที่แล้วจบ ' + fmt(sel.ly_final), head: picker })
+        : '<div class="card">' + picker + '<div class="cb note">เอเจนต์นี้ยังไม่มียอดในเดือนนี้</div></div>';
+    }
+    html += agentCaps(d.agents, sel ? '' : picker);
     var chip = function(v, label){ return '<button class="chip' + (S.agKind === v ? ' on' : '') + '" data-lyc="agk" data-v="' + v + '">' + label + '</button>'; };
     var th = function(label, k){ var on = S.agSort === k; return '<th' + (k ? ' data-lyc="ags" data-v="' + k + '" style="cursor:pointer;' + (on ? 'color:' + NAVY : '') + '"' : '') + '>' + label + (on ? ' ▾' : '') + '</th>'; };
     var names = {}; (S.full || d.programs || []).forEach(function(p){ names[p.program] = p.name; });
@@ -313,7 +340,7 @@
       var badge = a.kind === 'b2c' ? '<span class="tag" style="background:#FDF1D6;color:#9A5B00">B2C</span>' : a.kind === 'unmatched' ? '<span class="tag" style="background:#EEF1F6;color:#5B6478">ชื่อจากชีท</span>' : '';
       var tag = a.ly_final === 0 && a.ty > 0 ? '<span class="tag" style="background:#E2F6EB;color:' + GRN + '">ใหม่</span>' : a.ty === 0 && a.ly_final > 0 ? '<span class="tag" style="background:#FDE7E2;color:' + RED + '">ปีนี้ยังไม่มา</span>' : '';
       var open = S.open[a.key];
-      var r = '<tr class="click" data-lyc="agopen" data-v="' + esc(a.key) + '"><td>' + (open ? '▾ ' : '▸ ') + '<b>' + esc(a.label) + '</b>' + badge + tag + '</td><td><b>' + fmt(a.ty) + '</b></td><td>' + fmt(a.ly_otb) + '</td><td class="' + cls(a.ty, a.ly_otb) + '">' + pctTxt(a.ty, a.ly_otb) + '</td><td style="color:#7A879F">' + fmt(a.ly_final) + '</td></tr>';
+      var r = '<tr class="click' + (S.agent === a.key ? ' pick' : '') + '" data-lyc="agopen" data-v="' + esc(a.key) + '"><td>' + (open ? '▾ ' : '▸ ') + '<b>' + agName(a) + '</b>' + badge + tag + '</td><td><b>' + fmt(a.ty) + '</b></td><td>' + fmt(a.ly_otb) + '</td><td class="' + cls(a.ty, a.ly_otb) + '">' + pctTxt(a.ty, a.ly_otb) + '</td><td style="color:#7A879F">' + fmt(a.ly_final) + '</td></tr>';
       if(open) r += Object.keys(a.by_program || {}).map(function(p){ var c = a.by_program[p];
         return '<tr style="font-size:12.5px"><td style="padding-left:30px;color:#5B6478"><i style="display:inline-block;width:4px;height:12px;border-radius:2px;background:' + famCol(p) + ';margin-right:7px;vertical-align:-1px"></i>' + esc(names[p] || p) + '</td><td>' + fmt(c.ty) + '</td><td>' + fmt(c.ly_otb) + '</td><td class="' + cls(c.ty, c.ly_otb) + '">' + pctTxt(c.ty, c.ly_otb) + '</td><td style="color:#7A879F">' + fmt(c.ly_final) + '</td></tr>'; }).join('');
       return r; }).join('');
@@ -325,22 +352,22 @@
     return html;
   }
   /* แคปซูลเอเจนต์ใหญ่ 12 รายแรก แยก B2B / B2C */
-  function agentCaps(all){
+  function agentCaps(all, head){
     var H = 150, grp = function(kind, title, pc){
-      var L = all.filter(function(a){ return a.kind === kind; }).sort(function(a, b){ return Math.max(b.ty, b.ly_final) - Math.max(a.ty, a.ly_final); }).slice(0, 11);
+      var L = all.filter(function(a){ return a.kind === kind; }).sort(function(a, b){ return Math.max(b.ty, b.ly_final) - Math.max(a.ty, a.ly_final); }).slice(0, 16);
       if(!L.length) return '';
       var max = Math.max.apply(null, L.map(function(a){ return Math.max(a.ly_final, a.ty); })) || 1;
       var a0 = all.filter(function(a){ return a.kind === kind; }), ty = a0.reduce(function(n, a){ return n + a.ty; }, 0), lo = a0.reduce(function(n, a){ return n + a.ly_otb; }, 0);
       return '<div class="g"><div class="gh"><span class="pp" style="background:' + pc[0] + ';color:' + pc[1] + '">' + title + '</span>' + fmt(ty) + ' vs ' + fmt(lo) + ' · <b style="color:' + (ty >= lo ? GRN : RED) + '">' + pctTxt(ty, lo) + '</b></div><div class="caps" style="height:' + (H + 150) + 'px">'
         + L.map(function(a){
-          return '<div class="cap" style="width:78px" data-lyc="agopen" data-v="' + esc(a.key) + '" title="' + esc(a.label) + ' · ปีนี้ ' + fmt(a.ty) + ' · ปีที่แล้ว ณ วันเดียวกัน ' + fmt(a.ly_otb) + ' · ปีที่แล้วจบ ' + fmt(a.ly_final) + '">'
-            + '<div class="top" style="font-size:17px;color:' + (a.ty >= a.ly_otb ? GRN : RED) + '">' + dif(a.ty, a.ly_otb) + '</div>' + stack(a.ty, a.ly_otb, a.ly_final, H / max, 30)
+          return '<div class="cap' + (S.agent === a.key ? ' pick' : '') + '" data-lyc="agsel" data-v="' + esc(a.key) + '" title=""' + esc(a.label) + ' · ปีนี้ ' + fmt(a.ty) + ' · ปีที่แล้ว ณ วันเดียวกัน ' + fmt(a.ly_otb) + ' · ปีที่แล้วจบ ' + fmt(a.ly_final) + '">'
+            + '<div class="top" style="font-size:17px;color:' + (a.ty >= a.ly_otb ? GRN : RED) + '">' + dif(a.ty, a.ly_otb) + '</div>' + stack(a.ty, a.ly_otb, a.ly_final, H / max, 30, false, agCol(a))
             + '<div class="pc" style="color:' + (a.ty >= a.ly_otb ? GRN : RED) + '">' + (a.ly_otb ? pctTxt(a.ty, a.ly_otb) : 'new') + '</div>'
-            + '<div class="ft"><i style="background:' + (kind === 'b2c' ? GOLD : NAVY) + '"></i><span>' + esc(String(a.label).replace(/^B2C · /, '')) + '</span><small>' + fmt(a.ty) + ' vs ' + fmt(a.ly_otb) + '</small></div></div>'; }).join('') + '</div></div>';
+            + '<div class="ft"><i style="background:' + (agCol(a) || (kind === 'b2c' ? GOLD : NAVY)) + '"></i><span>' + agName(a, true) + '</span><small>' + fmt(a.ty) + ' vs ' + fmt(a.ly_otb) + '</small></div></div>'; }).join('') + '</div></div>';
     };
     return '<div class="card"><div class="fh"><span class="k">1</span>Top agents<span class="s">ปีนี้จองแล้ว เทียบปีที่แล้ว ณ วันเดียวกัน</span>'
-      + lgd() + '</div>'
-      + '<div class="grp col" style="padding-bottom:10px">' + grp('b2b', 'B2B', [NAVY, '#fff']) + grp('b2c', 'B2C · staff', [GOLD, NAVY]) + '</div></div>';
+      + lgd() + '</div>' + (head || '')
+      + '<div class="grp col fill" style="padding-bottom:10px">' + grp('b2b', 'B2B', [NAVY, '#fff']) + grp('b2c', 'B2C · staff', [GOLD, NAVY]) + '</div></div>';
   }
 
   /* ───────── data: sheets, upload, name matching ───────── */
@@ -520,6 +547,7 @@
     else if(a === 'nmon'){ S.nameMonth = v; loadData(); draw(); }
     else if(a === 'ags'){ if(v) { S.agSort = v; draw(); } }
     else if(a === 'agopen'){ S.open[v] = !S.open[v]; draw(); }
+    else if(a === 'agsel'){ S.agent = S.agent === v ? '' : v; draw(); var hh = host(); if(hh && hh.scrollIntoView && S.agent) hh.scrollIntoView({ block: 'start' }); }
     else if(a === 'upsave') saveUpload(+v);
     else if(a === 'delsheet'){
       var pm = v.split('|'); if(!confirm('ลบชีท ' + famName(pm[0]) + ' ' + monthTh(pm[1]) + ' ? (ลบเฉพาะข้อมูลเทียบ ไม่กระทบบุคกิ้ง)')) return;
@@ -546,6 +574,7 @@
     var k = t.getAttribute && t.getAttribute('data-lyc-in'); if(!k) return;
     if(k === 'upprog'){ S.up.files[+t.getAttribute('data-i')].program = t.value; draw(); }
     else if(k === 'upmonth'){ var it = S.up.files[+t.getAttribute('data-i')]; it.month = t.value; if(it.wb && it.month) it.parsed = parseWorkbook(it.wb, it.month); draw(); }
+    else if(k === 'agpick'){ S.agent = t.value; draw(); }
     else if(k === 'onlyopen'){ S.nameOnlyOpen = t.checked; S.nameKeep = {}; draw(); }
     else if(k === 'agent'){ var ag = agentByName(t.value); if(!ag){ if(t.value.trim()) alert('ไม่พบเอเจนต์ชื่อ "' + t.value + '" ในระบบ เลือกจากรายการ'); return; } (S.nameKeep = S.nameKeep || {})[t.getAttribute('data-k')] = 1; if(S.namePick) delete S.namePick[t.getAttribute('data-k')]; saveMap([{ key: t.getAttribute('data-k'), kind: 'b2b', agent_id: ag.id }], function(){ toast('บันทึกแล้ว', ag.name); }); }
     else if(k === 'staff'){ saveMap([{ key: t.getAttribute('data-k'), kind: 'b2c', staff: t.value.trim() || null }]); }
