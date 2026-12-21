@@ -6865,6 +6865,31 @@ function bsFit(){
     dm.style.overscrollBehavior='contain'; dm.style.scrollbarWidth='thin'; }
 }
 if(!window._bsFitOn){ window._bsFitOn=1; window.addEventListener('resize', function(){ try{ bsFit(); }catch(_){} }, {passive:true}); }
+/* §boatSw (2026-12-21) · owner: "ทำปุ่มที่สามารถสวิชระหว่าง Boat operation และ Boat status · ปกติเราใช้งานระหว่างสองหน้านี้บ่อย"
+   ปุ่มสลับสองช่องชุดเดียวกันบนแถบบนของทั้งสองหน้า · ช่องที่อยู่ = กรมท่า · กดอีกช่อง = nav() ไปเมนูของหน้านั้นตามปกติ
+   ไม่มีสิทธิ์หน้าอีกฝั่ง (เมนูถูกซ่อน) = ไม่วาดปุ่มเลย */
+function boatSwHTML(cur){
+  var other=cur==='operation'?'fl-boatstatus':'operation';
+  var el=document.querySelector('.nav-item[data-view="'+other+'"]');
+  if(!el || el.style.display==='none') return '';
+  if(!document.getElementById('boatsw-css')){
+    var st=document.createElement('style'); st.id='boatsw-css';
+    /* อยู่แทนบรรทัดเล็ก "LOVE ANDAMAN" เหนือชื่อหน้า · แถบบนไม่กว้างขึ้น ไม่ดันชิปซ้าย/ขวาให้ตกบรรทัด
+       (ลองวางซ้าย/ขวาแล้ว ที่ 1512px ชิปตกบรรทัด / ทับชื่อหน้า) · letter-spacing:0 กันค่าตัวห่างของชื่อหน้าไหลมา */
+    st.textContent='.boatsw{display:flex;width:max-content;margin:0 auto 5px;align-items:center;height:24px;padding:2px;border-radius:13px;background:#fff;border:1px solid #DFE3E9;box-shadow:0 1px 2px rgba(0,15,76,.06);font-family:inherit;letter-spacing:0;line-height:1;text-transform:none}'
+      +'.boatsw button{height:20px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:#3C4459;font:700 10.5px inherit;font-family:inherit;letter-spacing:.02em;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}'
+      +'.boatsw button:hover:not(.on){background:#E6F8FC;color:#000F4C}'
+      +'.boatsw button.on{background:#000F4C;color:#fff;cursor:default}'
+      +'.boatsw svg{flex:none}';
+    document.head.appendChild(st);
+  }
+  var ic={operation:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>',
+          status:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h18l-2 4H5z"/><path d="M12 3v14M12 4l6 9h-6"/></svg>'};
+  var b=function(v,key,lbl){ var on=cur===key;
+    return '<button type="button" class="'+(on?'on':'')+'"'+(on?' aria-current="page"':' onclick="boatSwGo(\''+v+'\')"')+' title="'+(on?'หน้าที่เปิดอยู่':'ไปหน้า '+lbl)+'">'+ic[key]+lbl+'</button>'; };
+  return '<span class="boatsw" role="group" aria-label="สลับหน้า Boat Operation / Boat Status">'+b('operation','operation','Boat Operation')+b('fl-boatstatus','status','Boat Status')+'</span>';
+}
+function boatSwGo(v){ var el=document.querySelector('.nav-item[data-view="'+v+'"]'); if(el && typeof nav==='function') nav(el); }
 function renderBoats(){
   if(typeof laMyPier==='function' && laMyPier()) boatPier=laMyPier();   /* §pierScope3 · ล็อกท่า */
   let boats=BOATS;
@@ -7008,7 +7033,7 @@ function renderBoats(){
       <span class="bs-dw"><b>${_wdEN}</b><i>${_monEN} ${_bd.getFullYear()} · STATUS TODAY</i></span>
       <input id="bs-q" type="search" aria-label="Search boats" placeholder="Search ${allCompany.length+allCharter.length} boats" value="${escB(window._bsQ||'')}" oninput="bsSetQ(this.value)">
     </span>
-    <span class="bs-brand"><i>LOVE ANDAMAN</i>BOAT STATUS</span>
+    <span class="bs-brand">${boatSwHTML('status')||'<i>LOVE ANDAMAN</i>'}BOAT STATUS</span>
     <span class="bs-chips">
       <span class="bs-chip st" title="${_partners} partner${_partners===1?'':'s'}${_retired?' · '+_retired+' retired':''}">${allCompany.length} company boats · ${allCharter.length} charter</span>
       ${_chOwnN?`<button class="bs-chip pk" onclick="var h=document.querySelector('#bs-list-panel [data-chhd]');if(h)h.scrollIntoView({block:'start',behavior:'smooth'})" title="เรือเช่าที่เปิดขายแล้วแต่ยังไม่ได้จองกับเจ้าของเรือ · กดเพื่อไปที่รายการเรือเช่า">ยังไม่จองเจ้าของ<b>${_chOwnN}</b></button>`:''}
@@ -11737,7 +11762,7 @@ function bop2RenderShell(){
 
       <!-- §rcSkin · ช่องกลาง = "คุณอยู่หน้าไหน" · แบรนด์เป็นตัวเล็กคร่อมบน
            ต้องเปลี่ยนพร้อมหน้า Re-confirm ไม่งั้นสองหน้าใช้กติกาคนละอย่าง -->
-      <span class="bop2-top-brand"><i>LOVE ANDAMAN</i><b>BOAT OPERATION</b></span>
+      <span class="bop2-top-brand">${boatSwHTML('operation')||'<i>LOVE ANDAMAN</i>'}<b>BOAT OPERATION</b></span>
 
       <span class="bop2-chips">
       <span class="bop2-chip">${isMonth?'ทริปเดือนนี้':'ทริปสัปดาห์นี้'}<b>${totalSlots}</b></span>
