@@ -18,12 +18,31 @@
   function on(){ try{ return localStorage.getItem(KEY)==='1'; }catch(_){ return false; } }
   if(window.__laEmbed || !small()){ window.laDeskView=function(){}; return; }
   var desk=on();
-  if(desk){
+  /* §deskViewLand (2026-12-22) · owner (iPhone จริง แนวนอน): "ปรับป๊อปอัพ ปรับหน้าจอ ให้เล็กลงหน่อย"
+     แนวนอนจอกว้าง 926 แต่สูงแค่ 428 · ถ้ายังบอกว่าหน้ากว้าง 1280 ทุกอย่างถูกขยาย 0.72 เท่า
+     เห็นหน้าได้สูงแค่ราว 590px → แถบหัวซ้อนกัน ปุ่มลอยใหญ่คับจอ
+     → แนวนอนใช้ความกว้างที่ทำให้เห็นสูงราว 800px (iPhone ≈ 1700) · แนวตั้ง 1280 เท่าเดิม
+     --la-dv-k = หน้าถูกย่อกี่เท่า · ปุ่มลอยคูณค่านี้ ขนาดที่ตาเห็นจึงเท่ากันทั้งสองแนว */
+  var curW=0;
+  function apply(){
     try{
+      var s=window.screen||{}, lo=Math.max(s.width||0,s.height||0), sh=Math.min(s.width||0,s.height||0);
+      var land=false;
+      try{ land = window.matchMedia ? window.matchMedia('(orientation: landscape)').matches : (window.innerWidth>window.innerHeight); }catch(_){}
+      var w = land ? Math.max(W, Math.min(1920, Math.round(800*lo/(sh||1)/20)*20)) : W;
+      var k = w/((land?lo:sh)||w);
+      document.documentElement.style.setProperty('--la-dv-k', String(Math.round(k*100)/100));
+      if(w===curW) return;
+      curW=w;
       var mt=document.querySelector('meta[name="viewport"]');
-      if(mt) mt.setAttribute('content','width='+W+', viewport-fit=cover');
-      document.documentElement.classList.add('la-deskview');
+      if(mt) mt.setAttribute('content','width='+w+', viewport-fit=cover');
     }catch(_){}
+  }
+  if(desk){
+    try{ document.documentElement.classList.add('la-deskview'); }catch(_){}
+    apply();
+    window.addEventListener('orientationchange', function(){ apply(); setTimeout(apply,250); });
+    window.addEventListener('resize', apply);
   }
   window.laDeskView=function(want){
     try{ if(want) localStorage.setItem(KEY,'1'); else localStorage.removeItem(KEY); }catch(_){}
@@ -42,14 +61,15 @@
       '.la-dv-btn svg{width:18px;height:18px;flex:none;color:#00A5C4}'+
       '.la-dv-btn small{display:block;font-weight:500;font-size:10.5px;color:#5A6685;margin-top:2px}'+
       '.la-dv-btn:active{transform:scale(.98)}'+
-      /* ปุ่มลอย "กลับหน้ามือถือ" (โหมดเดสก์ท็อปบนมือถือ) · หน้าถูกย่อราว 3 เท่า จึงต้องตัวใหญ่ */
-      '.la-dv-back{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9000;'+
-        'display:flex;align-items:center;gap:12px;padding:16px 28px;border-radius:999px;cursor:pointer;border:none;'+
-        'font:800 28px/1 Inter,"IBM Plex Sans Thai",sans-serif;color:#fff;background:#000F4C;'+
-        'box-shadow:0 10px 30px rgba(0,15,76,.35);-webkit-tap-highlight-color:transparent;opacity:.94}'+
-      '.la-dv-back svg{width:34px;height:34px;color:#00BCDF}'+
-      '.la-dv-back .x{margin-left:8px;padding-left:16px;border-left:2px solid rgba(255,255,255,.25);font-weight:600;font-size:30px;line-height:1;opacity:.8}'+
-      '.la-dv-back.min{padding:16px 18px;opacity:.75}.la-dv-back.min b,.la-dv-back.min .x{display:none}'+
+      /* ปุ่มลอย "กลับหน้ามือถือ" (โหมดเดสก์ท็อปบนมือถือ) · มุมขวาล่าง ไม่ทับกลางจอ
+         ทุกขนาดคูณ --la-dv-k (หน้าถูกย่อกี่เท่า) → ที่ตาเห็นราวตัวหนังสือ 10px ทั้งแนวตั้งและแนวนอน */
+      '.la-dv-back{--k:var(--la-dv-k,3);position:fixed;right:calc(10px*var(--k));bottom:calc(10px*var(--k) + env(safe-area-inset-bottom));z-index:9000;'+
+        'display:flex;align-items:center;gap:calc(5px*var(--k));padding:calc(6px*var(--k)) calc(10px*var(--k));border-radius:999px;cursor:pointer;border:none;'+
+        'font:700 calc(10px*var(--k))/1 Inter,"IBM Plex Sans Thai",sans-serif;color:#fff;background:#000F4C;'+
+        'box-shadow:0 calc(3px*var(--k)) calc(10px*var(--k)) rgba(0,15,76,.3);-webkit-tap-highlight-color:transparent;opacity:.88}'+
+      '.la-dv-back svg{width:calc(13px*var(--k));height:calc(13px*var(--k));color:#00BCDF}'+
+      '.la-dv-back .x{margin-left:calc(3px*var(--k));padding-left:calc(7px*var(--k));border-left:calc(1px*var(--k)) solid rgba(255,255,255,.25);font-weight:600;font-size:calc(13px*var(--k));line-height:.8;opacity:.8}'+
+      '.la-dv-back.min{padding:calc(7px*var(--k));opacity:.6}.la-dv-back.min b,.la-dv-back.min .x{display:none}'+
       '@media print{.la-dv-back,.la-dv-btn{display:none !important}}';
     document.head.appendChild(st);
   }
