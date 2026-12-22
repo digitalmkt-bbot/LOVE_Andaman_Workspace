@@ -1,4 +1,12 @@
-function bookingV2RenderKeep(){ if(typeof bookingV2Render==='function'){ _bkV2OwnScrollUntil = Date.now() + 150; bookingV2KeepScroll(bookingV2Render); } }
+function bookingV2RenderKeep(){
+  if(typeof bookingV2Render!=='function') return;
+  /* §btQWait · this draw already uses the text typed so far, and the By-trip search box keeps its cursor: the box is a new
+     element after a draw, so a redraw for data while somebody typed in it dropped the letters that followed */
+  if(typeof _bkV2QTimer!=='undefined' && _bkV2QTimer){ clearTimeout(_bkV2QTimer); _bkV2QTimer = null; }
+  var a = document.activeElement, q = (a && a.id==='bt-q') ? [a.selectionStart, a.selectionEnd] : null;
+  _bkV2OwnScrollUntil = Date.now() + 150; bookingV2KeepScroll(bookingV2Render);
+  if(q){ try{ var el = document.getElementById('bt-q'); if(el && el!==document.activeElement){ el.focus({ preventScroll:true }); el.setSelectionRange(q[0], q[1]); } }catch(_){} }
+}
 
 /* ══ §btLoadJump (2026-11-28) · "By trip date เลื่อนไปวันถัดไป แล้ว scroll down เลย จะค้างและเด้งใหม่" ══
    Moving to another day starts several reads for that day (its bookings, /operations/by-trip, the van board,

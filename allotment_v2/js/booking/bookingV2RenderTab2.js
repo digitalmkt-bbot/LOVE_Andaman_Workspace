@@ -916,7 +916,7 @@ function bookingV2RenderTab2(){
     </div></div>`;
   const _btSearch = `<div class="bt-c"><div class="bt-srow">
       <span class="bt-sbox"><span class="ic">&#128269;</span>
-        <input id="bt-q" value="${esc(_bkV2T2Q)}" placeholder="Search · voucher · name · phone · hotel" oninput="bookingV2Tab2SetQ(this.value)">
+        <input id="bt-q" value="${esc(_bkV2T2Q)}" placeholder="Search · voucher · name · phone · hotel" oninput="bookingV2Tab2SetQ(this.value,1)">
         ${_btQ?`<button class="clr" onclick="bookingV2Tab2SetQ('')" title="Clear search">&times;</button>`:''}</span>
       ${_btQ?`<span class="bt-shit">${rowsF.filter(r=>!r.cxl).length} rows</span>`:''}</div></div>`;
 
