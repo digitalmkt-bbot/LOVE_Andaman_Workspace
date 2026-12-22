@@ -125,6 +125,20 @@ s = await ev(() => (document.querySelector('[data-rsp]') || {}).innerText);
 ok('and the original links to the new one', /เลื่อน 4 คนไป/.test(s || '') && s.includes(n1.code), s);
 await shot('4-original');
 
+console.log('[1b] a booking with its guests typed in');
+const b3 = await make({ voucher_ref: 'V-3', trips: [{ routeId: 'r5', date: D3, zone: 'PK', pax: { ad_fr: 4 } }], passengers: ['Guest A', 'Guest B', 'Guest C', 'Guest D'].map((name) => ({ name, type: 'AD' })) });
+await open(b3); await btn('Reschedule'); await settle(300);
+await page.click('#rsp-some'); await page.click('[data-k="ad_fr"][data-d="1"]'); await page.click('[data-k="ad_fr"][data-d="1"]'); await page.fill('#bkr-newdate', D2); await page.fill('#rsp-reason', 'x'); await settle(700);
+const tick = (n) => page.click(`.rsp-nm:has-text("${n}")`);
+await tick('Guest B'); await tick('Guest C'); await tick('Guest D'); await settle(100);
+s = await ev(() => ({ go: document.querySelector('#rsp-go').disabled, c: document.querySelector('#rsp-nc').textContent }));
+ok('3 names for 2 guests is stopped', s.go && /เกิน/.test(s.c), s);
+await tick('Guest D'); await settle(100); await page.evaluate(() => document.querySelector('#rsp-names').scrollIntoView({ block: 'center' })); await shot('6-names');
+ok('the first ticked name is the new lead', (await page.inputValue('#rsp-lead')) === 'Guest B');
+await page.click('#rsp-go'); await page.waitForSelector('#rsp-close', { timeout: 8000 }); await page.click('#rsp-close'); await settle(500);
+const o3 = await api('/v1/bookings/' + b3.id), n3 = await api('/v1/bookings/' + (await api(`/v1/bookings/${b3.id}/splits`)).splits[0].booking_id);
+ok('server: the ticked names moved, the others stayed', o3.passengers.map((p) => p.name).join() === 'Guest A,Guest D' && n3.passengers.map((p) => p.name).join() === 'Guest B,Guest C' && n3.lead_pax === 'Guest B', { o: o3.passengers, n: n3.passengers });
+
 console.log('[2] the whole booking, as before');
 await open(b2); await btn('Reschedule'); await settle(300);
 s = await ev(() => ({ part: getComputedStyle(document.querySelector('#rsp-part')).display, whole: getComputedStyle(document.querySelector('#rsp-whole')).display, on: document.querySelector('#rsp-all').className }));

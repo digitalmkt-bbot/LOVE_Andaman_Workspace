@@ -84,6 +84,7 @@
       + '.rsp-f{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}#rsp-part .rsp-f{position:sticky;bottom:0;background:#fff;margin:14px -20px -16px;padding:12px 20px;border-top:1px solid var(--fd-line,#e4e8ee)}'
       + '.rsp-b{border-radius:9px;padding:10px 16px;font-size:13px;font-weight:600;border:1px solid var(--fd-line,#cfd7e1);background:#fff;font-family:inherit;cursor:pointer;color:inherit}'
       + '.rsp-b.g{background:#185FA5;color:#fff;border-color:#185FA5}.rsp-b.g:disabled{background:#A9BFD6;border-color:#A9BFD6;cursor:not-allowed}'
+      + '.rsp-nm{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid #EDF0F4;font-size:13.5px;cursor:pointer}.rsp-nm input{accent-color:#185FA5;width:16px;height:16px}'
       + '.rsp-chip{display:inline-block;font-size:12.5px;font-weight:600;border:0;border-radius:8px;padding:6px 11px;margin:0 8px 10px 0;background:#E8F1FA;color:#185FA5;cursor:pointer;font-family:inherit}'
       + '@media(max-width:560px){.rsp-two{grid-template-columns:1fr}}';
     document.head.appendChild(s);
@@ -95,7 +96,7 @@
     var trip = (bk.trips || []).find(function(t){ return t && t.date; }); if(!trip) return;
     css();
     var why = blocked(bk), lost = why ? null : lostPax(trip);
-    S = { bk: bk, trip: trip, part: false, pax: lost ? lost.pax : {}, lost: lost, seq: 0, plan: null, busy: false };
+    S = { bk: bk, trip: trip, part: false, pax: lost ? lost.pax : {}, lost: lost, seq: 0, plan: null, busy: false, names: null, ticks: {}, leadTyped: false };
     var dateRow = date.parentNode.parentNode, body = dateRow.parentNode;
     var seat = document.createElement('span'); seat.id = 'rsp-seat'; seat.style.cssText = 'align-self:flex-end;padding-bottom:7px;font-size:12.5px;font-weight:600'; dateRow.appendChild(seat);
     var who = document.createElement('div'); who.id = 'rsp-who';
@@ -114,6 +115,7 @@
       S.pax[k] = Math.max(0, Math.min(max, (+S.pax[k] || 0) + (+b.getAttribute('data-d')))); counts(); preview();
     });
     el('rsp-fee').onchange = fee; el('rsp-back').onclick = function(){ acctModalClose(); }; el('rsp-go').onclick = submit;
+    el('rsp-lead').addEventListener('input', function(){ S.leadTyped = true; });
     ['rsp-reason', 'rsp-amt'].forEach(function(id){ el(id).addEventListener('input', button); });
     counts(); mode(!!lost);
   }
@@ -129,6 +131,7 @@
           + '<button type="button" data-k="' + k.key + '" data-d="1" aria-label="เพิ่ม ' + k.label + '">+</button></span></div>';
       }).join('')
       + (foc > 0 ? '<div class="rsp-why" style="margin:7px 0 0">FOC ' + foc + ' คน อยู่ใบเดิม เลื่อนแบบนี้ไม่ได้</div>' : '')
+      + '<div id="rsp-names" class="rsp-s" style="display:none"></div>'
       + '<div class="rsp-s"><p class="rsp-l">ชื่อผู้จองของใบใหม่</p><input id="rsp-lead" class="rsp-in" value="' + esc(S.bk.leadPax || '') + '"></div>'
       + '<div class="rsp-s"><p class="rsp-l">หลังแยกแล้ว</p><div id="rsp-plan"></div></div>'
       + '<div class="rsp-s rsp-two"><div><p class="rsp-l">ค่าเลื่อนวัน</p><select id="rsp-fee" class="rsp-in"><option value="none">ไม่คิดค่าเลื่อน</option><option value="partial">คิดบางส่วน</option><option value="full">คิดเต็มจำนวน</option></select>'
@@ -142,6 +145,28 @@
     el('rsp-all').className = some ? '' : 'on'; el('rsp-some').className = some ? 'on' : '';
     el('rsp-whole').style.display = some ? 'none' : ''; el('rsp-part').style.display = some ? '' : 'none';
     if(some) preview(); else el('rsp-seat').textContent = '';
+  }
+  /* The guests typed on the booking: ticked ones go with the new booking, the rest stay. Nobody is guessed from a no-show, which has no names. */
+  function namesHtml(list){
+    if(S.names) return ticked();
+    S.names = list || []; var box = el('rsp-names'); if(!S.names.length) return;
+    box.style.display = '';
+    box.innerHTML = '<p class="rsp-l">ติ๊กชื่อคนที่เลื่อน <span id="rsp-nc" style="font-weight:600"></span></p>' + S.names.map(function(p){
+      return '<label class="rsp-nm"><input type="checkbox" data-seq="' + (+p.seq) + '"><span>' + esc(p.name) + '</span></label>';
+    }).join('');
+    box.addEventListener('change', function(e){
+      var q = e.target.getAttribute('data-seq'); if(q == null || !S) return;
+      if(e.target.checked) S.ticks[q] = true; else delete S.ticks[q];
+      var first = S.names.filter(function(p){ return S.ticks[p.seq]; })[0];
+      if(!S.leadTyped) el('rsp-lead').value = first ? first.name : (S.bk.leadPax || '');       // follows the ticks until someone types a name
+      ticked(); button();
+    });
+    ticked();
+  }
+  function tickN(){ return Object.keys(S.ticks).length; }
+  function ticked(){
+    var c = el('rsp-nc'); if(!c) return; var n = tickN(), m = sum(S.pax);
+    c.textContent = n + ' / ' + m + ' คน' + (n > m ? ' · ติ๊กเกินจำนวนที่เลื่อน' : n < m ? ' · ชื่อที่ไม่ติ๊กอยู่ใบเดิม' : ''); c.style.color = n > m ? '#A32D2D' : '';
   }
   function fee(){
     var v = el('rsp-fee').value;
@@ -163,7 +188,8 @@
     go.textContent = S.busy ? 'กำลังบันทึก…' : 'เลื่อน ' + (n ? n + ' คน' : '') + (to ? 'ไป ' + day(to) : '');
     if(!S.busy && S.plan && feeOk && !el('rsp-reason').value.trim()) go.textContent = 'ใส่เหตุผลก่อน';
     if(!S.busy && S.plan && !feeOk) go.textContent = 'ใส่ค่าเลื่อนก่อน';
-    go.disabled = S.busy || !S.plan || !feeOk || !el('rsp-reason').value.trim();
+    var over = tickN() > n; if(!S.busy && S.plan && over) go.textContent = 'ติ๊กชื่อเกินจำนวน';
+    go.disabled = S.busy || over || !S.plan || !feeOk || !el('rsp-reason').value.trim();
   }
   function note(text, err){ S.plan = null; el('rsp-seat').textContent = ''; el('rsp-plan').innerHTML = '<div class="rsp-hint' + (err ? ' rsp-err' : '') + '" style="margin:0">' + esc(text) + '</div>'; button(); }
   function preview(){
@@ -177,7 +203,7 @@
     s.timer = setTimeout(function(){
       O.post('/v1/bookings/' + encodeURIComponent(s.bk.opsId) + '/reschedule-part/preview', { from_date: s.trip.date, to_date: to, pax: picked() }).then(function(j){
         if(S !== s || mine !== s.seq || !el('rsp-plan')) return;
-        s.plan = j; planHtml(j); button();
+        s.plan = j; planHtml(j); namesHtml(j.passengers); button();
       }, function(e){
         if(S !== s || mine !== s.seq || !el('rsp-plan')) return;
         note((e && e.message) || 'คำนวณไม่ได้ ลองใหม่อีกครั้ง', true);
@@ -201,6 +227,7 @@
     var plan = s.plan, ct = el('rsp-fee').value, to = el('bkr-newdate').value;
     var body = { from_date: s.trip.date, to_date: to, pax: picked(), reason: el('rsp-reason').value.trim(), charge_type: ct, charge_amount: ct === 'partial' ? +el('rsp-amt').value : 0, collect: el('rsp-collect').value };
     var lead = el('rsp-lead').value.trim(); if(lead) body.lead_pax = lead;
+    var seqs = Object.keys(s.ticks).map(Number); if(seqs.length) body.passenger_seqs = seqs;
     s.busy = true; button();
     window.laOpsBookingAction(s.bk.id, 'reschedule-part', body, function(){}, 'เลื่อนเฉพาะบางคน', true).then(function(j){
       s.busy = false;
