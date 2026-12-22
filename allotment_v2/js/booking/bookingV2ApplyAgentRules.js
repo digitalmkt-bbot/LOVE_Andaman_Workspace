@@ -10,7 +10,7 @@ function bookingV2ApplyAgentRules(a){
   // House accounts: walk-in keeps manual option · staff → free/manual; real agent → lock Rate type
   const isWk = a && (a.code==='WALKIN' || a.id==='a_walkin');
   const isSt = a && (a.code==='STAFF'  || a.id==='a_staff');
-  if(isSt){ d.soldBy=''; const insp=d.staffPurpose==='inspection'; d.priceMode = insp?'manual':'rate'; if(insp) d.manualTotal=0; }   // welfare → Staff Welfare rate (FOC free, over-quota priced) · inspection → ฿0
+  if(isSt){ d.soldBy=''; const insp=d.staffPurpose==='inspection'; d.priceMode = insp?'manual':'rate'; if(insp) d.manualTotal=0; if(bookingV2IsStaffFriend(d)) d.rateTypeRef=LA_STAFF_FRIEND_RT; /* §staffFriend */ }   // welfare → Staff Welfare rate (FOC free, over-quota priced) · inspection → ฿0
   else if(isWk){ d.staffId=''; }
   /* §internal · ใบบริษัทตั้งราคาเองเสมอ · ไม่มี rate type ให้อ้าง (ฟรีก็ได้ พิเศษก็ได้) */
   else if(a && (a.code==='COMPANY' || a.id==='a_company')){

@@ -13,6 +13,7 @@ function bookingV2SetBookingField(key, val){
   if(key === 'staffPurpose'){
     if(val === 'inspection'){ _bkV2.newBooking.priceMode='manual'; _bkV2.newBooking.manualTotal=0; }
     else { _bkV2.newBooking.priceMode='rate'; }
+    bookingV2StaffPurposeRate(_bkV2.newBooking);   /* §staffFriend · friend = ชุดราคาของเพื่อนพนักงาน */
   }
   // Auto-guess lead nationality from lead pax name (only if not already set)
   if(key === 'leadPax' && !_bkV2.newBooking.leadNationality){

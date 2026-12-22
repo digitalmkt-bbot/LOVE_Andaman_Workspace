@@ -5,6 +5,6 @@ function bookingV2RtKeepPair(){
   const t = (d.trips||[]).find(function(x){ return x && x.routeId && x.date; });
   if(!t) return null;
   const kept = bookingV2RtKeptFor(t, true);
-  let cur = null; try{ cur = (typeof laMainRtFor==='function') ? laMainRtFor(d.agentId, t.date) : null; }catch(_){}
+  let cur = null; try{ cur = bookingV2FormMainRt(d, t.date); }catch(_){}
   return { kept:kept, cur:cur, differ:!!(kept && cur && kept.id!==cur.id) };
 }

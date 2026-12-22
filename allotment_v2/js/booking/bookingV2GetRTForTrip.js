@@ -7,7 +7,7 @@ function bookingV2GetRTForTrip(trip){
      ไม่ได้ตั้งตารางฤดูกาล = ได้ base ตัวเดิมกลับมา ไม่มีอะไรเปลี่ยน */
   /* §rtKeep · ใบที่กำลังแก้ และทริปนี้ยังเป็นเส้นทาง+วันเดิม = ยึดชุดราคาเดิมของทริป */
   const kept = bookingV2RtKeptFor(trip);
-  const seas = kept ? null : ((typeof laMainRtFor === 'function') ? laMainRtFor(d.agentId, trip.date) : null);
+  const seas = kept ? null : bookingV2FormMainRt(d, trip.date);
   const B = kept || seas || base;
   /* §b2bPromo · ทางเข้าเดียว · รองรับทั้งใบโปรที่ดึงจาก Rate Type และใบที่กรอกราคาเอง
      วันจองส่งเข้าไปด้วย · ใบที่ไม่ได้ตั้งช่วงวันจองไว้จะไม่สนใจค่านี้ (laPromoCovers) */

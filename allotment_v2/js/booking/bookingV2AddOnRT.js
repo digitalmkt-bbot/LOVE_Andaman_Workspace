@@ -18,5 +18,5 @@ function bookingV2AddOnRT(){
   if(!t || typeof laMainRtFor!=='function') return base;
   const kept = bookingV2RtKeptFor(t);            /* §rtKeep · ใบที่ยึดเรทเดิม add-on ก็ต้องมาจากชุดเดิมด้วย */
   if(kept) return kept;
-  try{ return laMainRtFor(d.agentId, t.date) || base; }catch(_){ return base; }
+  try{ return bookingV2FormMainRt(d, t.date) || base; }catch(_){ return base; }
 }

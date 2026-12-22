@@ -70,7 +70,7 @@ function bookingV2CommitBooking(status){
     if(_ag && (_ag.code==='COMPANY' || _ag.id==='a_company') && !d.companyPurpose){
       alert('Please choose a reason for this company booking (guest / PR / special price)'); return;
     }
-    if(_isStaff && (d.staffPurpose||'welfare')==='welfare'){
+    if(_isStaff && (d.staffPurpose||'welfare')!=='inspection'){   /* §staffFriend · FOC บนใบ friend ก็ยังหักโควต้าของพนักงาน */
       const exclId = _bkV2.editingId || null;
       const usedExcl = (year)=>{ let n=0; (SB_BOOKINGS||[]).forEach(b=>{ if(b.id===exclId||b.staffId!==d.staffId) return; if(['cancelled','rejected','cancelled_weather'].includes(b.status)) return; (b.trips||[]).forEach(t=>{ if((t.date||'').slice(0,4)===String(year)) n += bookingV2PaxTot(t.pax||{},'foc'); }); }); return n; };
       const reqByYear={}; (d.trips||[]).forEach(t=>{ const y=(t.date||'').slice(0,4); if(!y) return; reqByYear[y]=(reqByYear[y]||0)+bookingV2PaxTot(t.pax||{},'foc'); });

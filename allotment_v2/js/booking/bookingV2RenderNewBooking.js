@@ -130,17 +130,18 @@ function bookingV2RenderNewBooking(){
             <label class="bkv2-nb-label">Sold by <em style="font-weight:500;color:#b4b2a9;font-style:normal">· sales credit</em></label>
             <select class="bkv2-nb-input" onchange="bookingV2SetBookingField('soldBy', this.value)"><option value="">— select sales —</option>${sbSalesOpts(d.soldBy).map(s=>`<option value="${s.id}" ${d.soldBy===s.id?'selected':''}>${escapeHTML(s.name)}${sbSalesLabel(s)}</option>`).join('')}</select>
           </div>` : ''}
-          ${isStaff ? (function(){ const yr=(d.bookingDate||'').slice(0,4)||String(new Date().getFullYear()); const sp=d.staffPurpose||'welfare'; const rem=d.staffId?staffRemaining(d.staffId,yr):null;
+          ${isStaff ? (function(){ const yr=(d.bookingDate||'').slice(0,4)||String(new Date().getFullYear()); const sp=d.staffPurpose||'welfare'; const frRt=bookingV2StaffFriendRT(); const rem=d.staffId?staffRemaining(d.staffId,yr):null;
             return `<div class="bkv2-nb-field">
             <label class="bkv2-nb-label">Purpose <em style="font-weight:500;color:#b4b2a9;font-style:normal">· staff trip</em></label>
-            <select class="bkv2-nb-input" onchange="bookingV2SetBookingField('staffPurpose', this.value)"><option value="welfare" ${sp==='welfare'?'selected':''}>สวัสดิการ · Welfare (ใช้โควต้า)</option><option value="inspection" ${sp==='inspection'?'selected':''}>ตรวจงาน · Inspection (ไม่ใช้โควต้า)</option></select>
+            <select class="bkv2-nb-input" onchange="bookingV2SetBookingField('staffPurpose', this.value)"><option value="welfare" ${sp==='welfare'?'selected':''}>สวัสดิการ · Welfare (ใช้โควต้า)</option><option value="inspection" ${sp==='inspection'?'selected':''}>ตรวจงาน · Inspection (ไม่ใช้โควต้า)</option><option value="friend" ${sp==='friend'?'selected':''} ${frRt||sp==='friend'?'':'disabled'}>Friend Rate · เพื่อนพนักงาน ${frRt?'(ไม่ใช้โควต้า)':'(ยังไม่ได้ตั้งเรท)'}</option></select>
           </div>
           <div class="bkv2-nb-field">
-            <label class="bkv2-nb-label">Staff member <em style="font-weight:500;color:#b4b2a9;font-style:normal">· ${sp==='inspection'?'inspection':'welfare'}</em></label>
+            <label class="bkv2-nb-label">Staff member <em style="font-weight:500;color:#b4b2a9;font-style:normal">· ${sp==='inspection'?'inspection':sp==='friend'?'เจ้าของสิทธิ์':'welfare'}</em></label>
             <select class="bkv2-nb-input" onchange="bookingV2SetBookingField('staffId', this.value)"><option value="">— select staff —</option>${(typeof SB_STAFF!=='undefined'?SB_STAFF:[]).filter(s=>s.active).map(s=>`<option value="${s.id}" ${d.staffId===s.id?'selected':''}>${escapeHTML(s.name||s.code)}</option>`).join('')}</select>
             ${d.staffId&&sp==='welfare'?`<div style="font-size:10.5px;margin-top:3px;color:${rem<=0?'#A32D2D':'#0F6E56'}">โควต้าฟรีเหลือ ${rem} ที่นั่ง (ปี ${yr})</div>`:''}
             ${sp==='welfare'?`<div style="font-size:10px;margin-top:3px;color:#8a8a82;line-height:1.4">ใช้สิทธิ์ฟรี → ใส่เป็น <b>FOC</b> (หักโควต้า) · เกินโควต้า/จ่ายเงิน → ใส่เป็น <b>ผู้ใหญ่/เด็ก</b> คิดตามเรท <b>Staff Welfare</b></div>`:''}
             ${sp==='inspection'?`<div style="font-size:10.5px;margin-top:3px;color:#6c5ce7">ตรวจงาน · นับที่นั่งใน manifest · ไม่หักโควต้า</div>`:''}
+            ${sp==='friend'?`<div style="font-size:10px;margin-top:3px;color:#8a8a82;line-height:1.4">ใส่เพื่อนเป็น <b>ผู้ใหญ่/เด็ก</b> คิดตามเรท <b>Staff Friend Rate</b> · ไม่หักโควต้า · ไม่ต้องบวก Extra charge · ถ้าพนักงานไปด้วยแบบฟรี ใส่เป็น <b>FOC</b> (หักโควต้า)</div>`:''}
           </div>`; })() : ''}
           ${isCompany ? (function(){ const cp=d.companyPurpose||'';
             /* §internal · ต้องเลือกเหตุผลทุกครั้ง · ค่าเริ่มต้นเป็นว่าง ไม่ใช่ค่าใดค่าหนึ่ง

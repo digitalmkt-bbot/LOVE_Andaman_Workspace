@@ -530,12 +530,12 @@ function staffTripsReport(yr){
   const insTrips=trips.filter(x=>x.purpose==='inspection').length;
   const wTrips=trips.filter(x=>x.purpose==='welfare').length;
   const nm=(v,l,cls)=>`<div class="knm ${cls||''}"><b>${v}</b><span>${l}</span></div>`;
-  const badge=p=>p==='inspection'?`<span class="kpill v">Inspection</span>`:`<span class="kpill sg">Welfare</span>`;
+  const badge=(p,bk)=>p==='inspection'?`<span class="kpill v">Inspection</span>`:(bk&&bk.staffPurpose==='friend')?`<span class="kpill sg">Friend</span>`:`<span class="kpill sg">Welfare</span>`;
   const dmy=d=>{ const dt=new Date(String(d||'').slice(0,10)+'T00:00'); return isNaN(dt)?esc(d):dt.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); };
   const rows=trips.map(x=>`<tr>
     <td class="mono">${dmy(x.t.date)}</td>
     <td><b>${esc(x.staff?(x.staff.name||x.staff.code):'—')}</b></td>
-    <td>${badge(x.purpose)}</td>
+    <td>${badge(x.purpose, x.bk)}</td>
     <td>${esc(x.route?x.route.name:x.t.routeId)}</td>
     <td class="num"><span class="sw-num rem${x.foc?'':' zero'}">${x.foc||0}</span></td>
     <td class="num"><span class="sw-num u${x.paid?'':' zero'}">${x.paid||0}</span></td>
