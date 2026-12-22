@@ -1097,15 +1097,13 @@
     if(v == null) return Promise.resolve();
     return T().nsPick(bkId, 'partial', Math.max(0, Math.round(parseFloat(String(v).replace(/[^0-9.]/g, '')) || 0)));
   });
-  wrap('tsPostpone', function(orig, bkId){
-    return T().nsPick(bkId, 'postpone').then(function(){
-      // The new date is set through the booking's own reschedule flow (client ids are the server's external id).
-      var row = (last[dateOf()] && last[dateOf()]._roster && last[dateOf()]._roster.rows || []).filter(function(r){ return r.id === bkId; })[0];
-      var cid = row ? (row.b.external_id || row.id) : bkId;
-      var have = (typeof SB_BOOKINGS !== 'undefined' && Array.isArray(SB_BOOKINGS) ? SB_BOOKINGS : []).some(function(b){ return b && (b.id === cid || b.opsId === bkId); });
-      if(have && g('bookingV2RescheduleModal')) window.bookingV2RescheduleModal(cid);
-      else if(O.toast) O.toast({ kind: 'info', title: 'Saved as postponed', sub: 'Set the new date on the booking page.', dur: 6000 });
-    });
+  wrap('tsPostpone', function(orig, bkId, day){
+    var date = day || dateOf(), note = (document.getElementById('ts-note-' + bkId) || {}).value || null;
+    // Refresh check-in and version first. The command saves the decision only on confirmation.
+    return O.openBooking(bkId).then(function(bk){
+      if(!bk) throw new Error('Booking not found');
+      window.bookingV2RescheduleModal(bk.id, { date: date, note: note, saved: redraw });
+    }).catch(function(e){ O.fail('Could not open reschedule', e); });
   });
   wrap('tsSlipPick', function(orig, kind, bkId, itemId, inp){ return slipPick(kind, bkId, itemId, inp); });
   /* legacy tsExDupFix (lk 960339db): a duplicate extra goes back to "collected at the pier"; the money and slips stay on the pier row */
