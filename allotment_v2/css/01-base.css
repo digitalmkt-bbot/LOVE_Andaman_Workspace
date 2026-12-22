@@ -4226,3 +4226,8 @@ ul.bkimp-batch-warnings{padding-left:20px}
 /* §btoGoVj (2026-12-21) · "ใบงานรถ ↗" beside a set van on the Transfer-from-web band */
 :is(#view-booking,#view-booking-vue) .bto-vjgo{flex:none;height:30px;border:0;border-radius:8px;padding:0 10px;background:#000F4C;color:#fff;font:700 11.5px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
 :is(#view-booking,#view-booking-vue) .bto-vjgo:hover{background:#00BCDF;color:#000F4C}
+/* §btoFromTo · Transfer-from-web row: รับ → ส่ง in the place column */
+:is(#view-booking,#view-booking-vue) .bto-ft{display:flex;align-items:baseline;gap:6px;line-height:1.45}
+:is(#view-booking,#view-booking-vue) .bto-ftl{flex:none;font-size:10px;font-weight:800;letter-spacing:.02em;color:#fff;background:#00BCDF;border-radius:4px;padding:0 5px}
+:is(#view-booking,#view-booking-vue) .bto-ftl.bto-ftd{background:#000F4C}
+:is(#view-booking,#view-booking-vue) .bto-ftcell{min-width:230px}

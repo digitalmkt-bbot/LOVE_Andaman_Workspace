@@ -56169,6 +56169,21 @@ function _btOtherSection(date, rows, rids, serverDay){
     const noteLines = String(b.notes||'').split('\n').map(s=>s.trim()).filter(Boolean);
     const vehLine = noteLines.length && /\u00d7\s*\d/.test(noteLines[0]) ? noteLines[0] : '';
     const sreq = (vehLine ? noteLines.slice(1) : noteLines).join(' · ');
+    /* §btoFromTo (2026-12-22) · owner: "ทำไมขึ้นเป็น Thavorn มันต้องขึ้นเป็นสนามบินไหม และส่ง Thavorn" (LOV-0720999 · 23 Dec)
+       a web transfer keeps the customer's hotel in hotelName whichever way it runs, so the Pickup column showed the DESTINATION
+       on the way in from the airport. The column now reads รับ → ส่ง: a separate drop-off = hotel → drop-off; a vehicle line
+       "A → hotel" (the same rule the van job sheet uses · backend §webTrIn) = A → hotel; anything else stays the hotel alone. */
+    const _pn = v => String(v||'').toLowerCase().replace(/\s+/g,' ').trim();
+    let _from = '', _to = '';
+    if(b.dropoffSame===false && b.dropoffHotelName && _pn(b.dropoffHotelName)!==_pn(b.hotelName)){ _from = b.hotelName || b.pickupArea || ''; _to = b.dropoffHotelName; }
+    else if(vehLine && vehLine.includes('\u2192') && b.hotelName){
+      const _ar = vehLine.indexOf('\u2192');
+      const _a = vehLine.slice(0,_ar).split('\u00b7').pop().trim(), _b = vehLine.slice(_ar+1).trim();
+      if(_a && _pn(_b)===_pn(b.hotelName) && _pn(_a)!==_pn(_b)){ _from = _a; _to = b.hotelName; }
+    }
+    const placeCell = (_from && _to)
+      ? `<div class="bto-ft"><span class="bto-ftl">รับ</span><span>${esc(_from)}</span></div><div class="bto-ft"><span class="bto-ftl bto-ftd">ส่ง</span><span>${esc(_to)}</span></div>`
+      : esc(b.hotelName||'');
     /* §btOtherTbl · ใช้การ์ดเอเยนต์ชุดเดียวกับตารางฝั่งเรือ · ใบจากเว็บแขวนไว้ใต้เอเยนต์บ้าน
        ชื่อ 'Love Andaman' จึงขึ้นเป็นโลโก้แทนตัวหนังสือ เหมือนกัน · เอเยนต์อื่นใช้ชิปสีประจำเอเยนต์
        คลิกเปลี่ยนสีได้เหมือนกัน จึงต้อง stopPropagation ไม่งั้นจะเปิดใบแทน */
@@ -56197,7 +56212,7 @@ function _btOtherSection(date, rows, rids, serverDay){
       ${cell(r,'ad')}${cell(r,'chd')}${cell(r,'inf')}${cell(r,'foc')}
       <td class="t2-mono bto-tcell" onclick="event.stopPropagation()">${shared ? 'ดูใบเรือ' : timeCell(b, _o, pt, r.routeId)}</td>
       <td class="bto-vancell" onclick="event.stopPropagation()">${vanCell(r, sharedNames)}</td>
-      <td>${esc(b.hotelName||'')}</td>
+      <td class="bto-ftcell">${placeCell}</td>
       <td>${esc(zone)}</td>
       <td class="bto-reqcell">${vehLine?`<span class="bto-veh">${esc(vehLine)}</span>`:''}${sreq?`<div class="bto-sreq${/ขากลับ|รับกลับ|กลับ|return/i.test(sreq)?' bto-sreq-ret':''}">${/ขากลับ|รับกลับ|กลับ|return/i.test(sreq)?'&#8617; ':''}${esc(sreq)}</div>`:''}</td>
       <td class="t2-c">${esc(pay)}</td>
@@ -56229,7 +56244,7 @@ function _btOtherSection(date, rows, rids, serverDay){
         <thead><tr>
           <th class="t2-vc">Voucher</th><th>Agency</th><th class="t2-cu">Customer (lead)</th>
           <th class="t2-c">AD</th><th class="t2-c">CHD</th><th class="t2-c">INF</th><th class="t2-c">FOC</th>
-          <th>Time</th><th>Group / vehicle</th><th>Pickup</th><th>Zone</th><th>รถ &middot; special request</th>
+          <th>Time</th><th>Group / vehicle</th><th>Pickup &rarr; Drop-off</th><th>Zone</th><th>รถ &middot; special request</th>
           <th class="t2-c">Pay</th><th class="t2-c">Total</th>
         </tr></thead>
         <tbody>${shown.map(rowHTML).join('')}</tbody>
