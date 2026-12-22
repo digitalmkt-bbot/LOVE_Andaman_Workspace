@@ -316,3 +316,34 @@ test('§plQuiet: a write by anyone keeps the open Trip P&L on screen, reads agai
   await other;
   assert.equal(host.innerHTML, 'page 3');
 });
+
+/* §pxVatView · the "ยังไม่หัก VAT" view of the Trip P&L page */
+test('the before-VAT view puts VAT back on revenue and on vat cost lines, only while the page draws', () => {
+  const { window, c } = load();
+  window.ctTpl = () => ({ vatRate: 7 });
+  window.ctVatR = (t) => t.vatRate / (100 + t.vatRate);
+  let on = false;
+  window.pxVatGross = () => on;
+  const net = c.legacyTrip(serverTrip);
+  assert.equal(net.rev, 24300); assert.equal(net.cost, 20000); assert.equal(net.rows[0].vg, false);
+  on = true;
+  const g = c.legacyTrip(serverTrip);
+  assert.equal(g.rev, Math.round(24300 * 1.07));
+  assert.equal(Math.round(g.rows[0].use), 9095);          // fuel 8,500 after VAT = 9,095 with VAT
+  assert.equal(g.rows[0].vg, true);
+  assert.equal(g.rows[1].use, 3000);                       // a line with no VAT stays
+  assert.equal(g.rows[1].vg, false);
+  assert.equal(g.cost, 20595);
+  assert.equal(g.profit, g.rev - g.cost);
+  assert.equal(serverTrip.revenue, 24300);                 // the server's answer is not touched
+  assert.equal(serverTrip.rows[0].use, 8500);
+});
+
+test('the before-VAT view changes nothing when the template has no VAT', () => {
+  const { window, c } = load();
+  window.ctTpl = () => ({ vatRate: 0 });
+  window.ctVatR = () => 0;
+  window.pxVatGross = () => true;
+  const t = c.legacyTrip(serverTrip);
+  assert.equal(t.rev, 24300); assert.equal(t.cost, 20000); assert.equal(t.profit, 4300);
+});

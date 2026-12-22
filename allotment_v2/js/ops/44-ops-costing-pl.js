@@ -62,13 +62,34 @@
 
   /* ── server trip → the legacy trip object the renderers read ─────────────── */
   var SRC = { actual:'r', plan:'p', formula:'f', pending:'w', override:'o' };
+  /* §pxVatView (2026-12-22) · the Trip P&L page's "ยังไม่หัก VAT" view (owner: figures comparable with last year's sheets, which take
+     no VAT off). The server's figures are after VAT: revenue = (gross + what the company keeps of on-tour sales) × (1 − R), and a cost
+     line flagged `vat` is net of the input VAT (R = rate / (100 + rate), the cost template's). In this view every trip handed to the
+     renderers has both put back: revenue ÷ (1 − R), each `vat` line ÷ (1 − R), cost and profit worked out again from them. It is a
+     view only and holds only while renderTripPL draws (window._pxVatScope): other pages reading pxTrip / pxDay keep the server's figures. */
+  function vatOn(){ return typeof window.pxVatGross === 'function' && window.pxVatGross(); }
+  function vatK(){ var R = 0; try{ R = window.ctVatR(window.ctTpl()); }catch(_){} return (R > 0 && R < 1) ? 1 / (1 - R) : 1; }
+  function grossTrip(t){
+    var K = vatK(); if(!t || K === 1) return t;
+    var add = 0;
+    var rows = (t.rows || []).map(function(r){
+      if(!r.vat) return r;
+      var use = n(r.use) * K; add += use - n(r.use);
+      return Object.assign({}, r, { estimate:n(r.estimate) * K, actual:r.actual == null ? null : n(r.actual) * K, use:use, vat_gross:true });
+    });
+    var rev = Math.round(n(t.revenue) * K), cst = Math.round(n(t.cost) + add), profit = rev - cst;
+    var o = Object.assign({}, t, { rows:rows, revenue:rev, cost:cst, profit:profit });
+    if(t.sale_profit != null) o.sale_profit = n(t.sale_profit) + (profit - n(t.profit));
+    return o;
+  }
   function legacyTrip(t){
     t = t || {};
+    if(vatOn()) t = grossTrip(t);
     var px = t.pax || {}, up = t.upsell || {}, lt = t.longtail || {};
     var fp = t.fuel_price || {};
     var rows = (t.rows || []).map(function(r){
       return { id:r.id, g:r.group, l:r.label, vat:!!r.vat, est:n(r.estimate), real:r.actual == null ? null : n(r.actual),
-               why:r.why || '', src:SRC[r.source] || 'f', gross:r.gross == null ? null : n(r.gross), use:n(r.use) };
+               why:r.why || '', src:SRC[r.source] || 'f', gross:r.gross == null ? null : n(r.gross), use:n(r.use), vg:!!r.vat_gross };
     });
     return {
       bid:t.boat_id, boat:{ id:t.boat_id, name:t.name, cap:t.capacity }, name:t.name || t.boat_id,
@@ -215,6 +236,12 @@
     if(miss.length) out.push(function(){ return loadDays(miss, pier); });
     if(days.length && !fresh(S.rent[ym])) out.push(function(){ return loadMonthTotals(ym, ''); });   // w5-d: pxRentIdle reads the server's rent_idle
     var pym = prevMonth(ym);
+    /* §pxVatView · the month before is read as server totals (after VAT) and they do not say which costs carry VAT: in the
+       "ยังไม่หัก VAT" view its days are read in full, like the shown month's, so both columns stand on the same footing */
+    if(days.length && typeof window.pxVatPref === 'function' && window.pxVatPref()){
+      var pdays = (typeof window.pxDaysOf === 'function' ? window.pxDaysOf(pym) : []).filter(function(d){ return !fresh(S.day[dayKey(d, pier)]); });
+      if(pdays.length) out.push(function(){ return loadDays(pdays, pier); });
+    }
     var pmiss = days.some(function(d){ return !fresh(S.mday[dayKey(pym + '-' + d.slice(8, 10), pier)]); });
     if(days.length && pmiss) out.push(function(){ return loadMonthTotals(pym, pier); });
     return out;
@@ -232,7 +259,8 @@
     ['n', 'pax', 'rev', 'cost', 'exp', 'expAmt', 'expPax', 'expMiss'].forEach(function(k){ to[k] += from[k]; });
     [['zn'], ['rtn']].forEach(function(m){ Object.keys(from[m[0]]).forEach(function(k){ to[m[0]][k] = (to[m[0]][k] || 0) + from[m[0]][k]; }); });
   }
-  function serverAggregates(a, d){
+  function serverAggregates(a, d, G){
+    if(G) return grossAggregates(a, d, G);
     if(Array.isArray(d.bands)) d.bands.forEach(function(b){ var i = BAND_AT[b.band]; if(i == null) return; a.bandN[i] = n(b.n); a.bandNet[i] = n(b.net); a.bandPax[i] = n(b.pax); });
     if(d.best) a.best = { name:d.best.name, profit:n(d.best.profit) };
     (d.agents || []).forEach(function(g){
@@ -245,11 +273,25 @@
     });
     return a;
   }
+  /* §pxVatView · the server's day sums in the "ยังไม่หัก VAT" view: each band's net moves by what its trips moved (G.band), the best
+     boat is the one found from the grossed-up trips, an agent's revenue and rate-card sums are ÷ (1 − R) and its cost share moves with
+     the day's cost (G.kc) */
+  function grossAggregates(a, d, G){
+    var best = a.best;
+    serverAggregates(a, d);
+    a.best = best;
+    for(var i = 0; i < 4; i++) a.bandNet[i] += G.band[i];
+    var up = function(c){ c.rev *= G.K; c.exp *= G.K; c.expAmt *= G.K; c.cost *= G.kc; };
+    Object.keys(a.agents).forEach(function(k){ var c = a.agents[k]; up(c); Object.keys(c.routes || {}).forEach(function(r){ up(c.routes[r]); }); });
+    return a;
+  }
   function aggFromTrips(date, trips, dayData){
     var a = { date:date, trips:trips.length, rev:0, cost:0, profit:0, pax:0, bk:0, loss:0, cap:0, routes:{}, agents:{}, groups:{}, gdet:{},
               bandN:[0,0,0,0], bandNet:[0,0,0,0], bandPax:[0,0,0,0], best:null, boats:[], tr:[], famCost:0, famPax:0, famTrips:0, famAg:{}, saleLoss:0, zeroN:0 };
+    var G = vatOn() ? { K:vatK(), kc:1, band:[0,0,0,0], net:0 } : null;
     trips.forEach(function(t){
       var lt = legacyTrip(t), cap = n(t.capacity);
+      if(G){ var lf = cap > 0 ? lt.px.tot / cap : 0; G.band[lf < 0.4 ? 0 : lf < 0.6 ? 1 : lf < 0.8 ? 2 : 3] += lt.profit - n(t.profit); G.net += n(t.cost); }
       a.rev += lt.rev; a.cost += lt.cost; a.profit += lt.profit; a.pax += lt.px.tot; a.bk += lt.px.bk; a.cap += cap;
       if(lt.profit < 0) a.loss++;
       if(!a.best || lt.profit > a.best.profit) a.best = { name:lt.name, profit:lt.profit };
@@ -284,7 +326,8 @@
          server's cost lines (each row's id, group and use), as legacy pxDayAgg does with its own trips */
       if(typeof window.pxStAdd === 'function') window.pxStAdd(a, lt);
     });
-    return dayData ? serverAggregates(a, dayData) : a;
+    if(G) G.kc = G.net > 0 ? a.cost / G.net : 1;
+    return dayData ? serverAggregates(a, dayData, G) : a;
   }
   function aggFromTotals(date, x){
     x = x || {};
@@ -349,7 +392,7 @@
     if(!P.mon) P.mon = String(P.date).slice(0, 7);
     if(!P.an) P.an = 47;
     var key = viewKey(P);
-    var draw = function(){ orig(); shownKey = key; };
+    var draw = function(){ window._pxVatScope = true; try{ orig(); } finally{ window._pxVatScope = false; } shownKey = key; };   /* §pxVatView */
     var jobs = needs();
     if(!jobs.length){ ++paintSeq; laterDraw = null; return draw(); }
     var token = ++paintSeq;

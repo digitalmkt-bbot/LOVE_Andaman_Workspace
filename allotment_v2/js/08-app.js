@@ -35234,6 +35234,9 @@ function pxCSS(){ return ''
  +'#trippl-host .pnav button:hover{color:#fff}'
  +'#trippl-host .pnav button.on{background:#fff;color:#0F172A;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.18)}'
  +'#trippl-host .pctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:1 1 0;justify-content:flex-end;min-width:0}'
+ +'#trippl-host .pvat{display:inline-flex;gap:2px;background:#F1F5F9;padding:3px;border-radius:10px;flex:0 0 auto}'
+ +'#trippl-host .pvat button{border:0;background:transparent;color:#64748B;font:600 11.5px inherit;padding:5px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}'
+ +'#trippl-host .pvat button.on{background:#0F172A;color:#fff;font-weight:700}'
  +'#trippl-host .pbtn{border:0;background:#F1F5F9;border-radius:10px;padding:6px 11px;font:600 12px inherit;'
    +'color:#334155;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}'
  +'#trippl-host .pbtn:hover{background:#E2E8F0}'
@@ -35810,8 +35813,8 @@ function pxCostPane(t, g, lines, e){
     return '<tr><td class="l"><span class="ln">'+e(r.l)+'</span></td>'
       +'<td>'+ec+'</td>'
       /* §pxOvr · คลิกตัวเลข = แก้ของวันนี้ · ปิดยอดแล้ว / ไม่ได้ออก แก้ไม่ได้ */
-      +'<td>'+((t.closed||t.noSail)
-          ? '<span class="amt n">'+pxN(r.use)+'</span>'
+      +'<td>'+((t.closed||t.noSail||r.vg)   /* §pxVatView · บรรทัดที่บวก VAT กลับ แก้ได้ในมุมมองหลังหัก VAT เท่านั้น (ช่องนี้เก็บยอดหลังหัก VAT) */
+          ? '<span class="amt n"'+(r.vg?' title="ยอดรวม VAT · สลับเป็น หลังหัก VAT เพื่อแก้ตัวเลขบรรทัดนี้"':'')+'>'+pxN(r.use)+'</span>'
           : '<span class="amt n pxov" title="Click to override this line for this day only" onclick="pxOvEdit(event,this,\''+pxQ(t.bid)+'\',\''+pxQ(r.id)+'\')">'+pxN(r.use)+'</span>'
             +(r.src==='o'?'<button class="pxov-x" title="Remove override" onclick="pxOvSave(\''+pxQ(t.bid)+'\',\''+pxQ(r.id)+'\',\'\')">\u21BA</button>':''))
         +' <span class="src '+e(r.src)+'">'
@@ -35851,6 +35854,21 @@ function pxScroll(dir){
   try{ var sc=document.getElementById('px-dscroll'); if(sc) sc.scrollBy({left:dir*486, behavior:'smooth'}); }catch(_){}
 }
 function pxTab(k){ _px.tab=k||'d'; renderTripPL(); }
+/* §pxVatView (2026-12-22) · เจ้าของ: "ในระบบ ทำแบบยังไม่หัก Vat" (เทียบกับชีทปีที่แล้วที่ไม่หัก VAT) · สวิตช์เฉพาะหน้า Trip P&L
+   ยังไม่หัก VAT = รายได้เต็มที่เก็บจากลูกค้า และต้นทุนบรรทัดที่ขอคืน VAT ได้ (เช่น น้ำมัน) กลับเป็นยอดรวม VAT · เป็นแค่มุมมอง ไม่แตะข้อมูล
+   ตัวแปลงตัวเลขอยู่ที่ ops/44-ops-costing-pl.js (grossTrip) และทำงานเฉพาะตอนวาดหน้านี้ (_pxVatScope) · หน้าอื่นที่อ่าน pxTrip / pxDay ได้ยอดหลังหัก VAT เหมือนเดิม
+   เปิดมาเป็น "ยังไม่หัก VAT" · จำตัวเลือกไว้ที่เครื่อง (la_px_vat) */
+function pxVatPref(){ if(!(window.laOps && typeof laOps.enabled==='function' && laOps.enabled())) return false;
+  if(_px.vatG==null){ try{ _px.vatG=(localStorage.getItem('la_px_vat')!=='net'); }catch(_){ _px.vatG=true; } } return !!_px.vatG; }
+function pxVatGross(){ return !!window._pxVatScope && pxVatPref(); }
+function pxVatR(){ return pxVatGross()?0:((typeof ctVatR==='function')?ctVatR(ctTpl()):0); }
+function pxVatSet(v){ _px.vatG=(v!=='net'); try{ localStorage.setItem('la_px_vat', _px.vatG?'gross':'net'); }catch(_){}
+  if(typeof pxAggReset==='function') pxAggReset(); renderTripPL(); }
+function pxVatSw(){ if(!(window.laOps && typeof laOps.enabled==='function' && laOps.enabled())) return '';
+  var g=pxVatPref();
+  return '<span class="pvat" title="ยังไม่หัก VAT = รายได้เต็มที่เก็บจากลูกค้า และต้นทุนรวม VAT (เทียบกับชีทได้) · หลังหัก VAT = หัก VAT ขายและ VAT ซื้อที่ขอคืนได้แล้ว">'
+    +'<button class="'+(g?'on':'')+'" onclick="pxVatSet(\'gross\')">ยังไม่หัก VAT</button>'
+    +'<button class="'+(g?'':'on')+'" onclick="pxVatSet(\'net\')">หลังหัก VAT</button></span>'; }
 function pxMonPick(v){ if(v) _px.mon=v; renderTripPL(); }
 function pxMonShift(n){
   var m=_px.mon||String(_px.date||'').slice(0,7), y=+m.slice(0,4), mm=+m.slice(5,7)-1+n;
@@ -35893,7 +35911,7 @@ function pxFamBox(t, e){
   return h;
 }
 function pxDetail(t, e, GORD, DAVG){
-  var pax=Math.max(1, t.px.tot), R=(typeof ctVatR==='function')?ctVatR(ctTpl()):0;
+  var pax=Math.max(1, t.px.tot), R=pxVatR(), VL=pxVatGross()?'incl. VAT':'ex-VAT';   /* §pxVatView */
   var cph=t.cost/pax, loss=t.profit<0, L=loss?' ls':'';
   var col=(typeof pckBoatColor==='function'?pckBoatColor(t.bid):'')||t.route.color||'#64748B';
   var O=[];
@@ -35956,7 +35974,7 @@ function pxDetail(t, e, GORD, DAVG){
     +'<div class="h"><i'+(loss?' style="background:#E11D48"':'')+'></i>Per-head economics · '+t.px.tot+' pax</div>'
     +'<div class="s">Revenue/pax − Cost/pax = Net/pax</div>'
     +'<div class="row">'
-    +'<div class="cell"><small>Revenue</small><b class="n" style="color:#0F172A">'+pxN(t.rev/pax)+'</b><u>ex-VAT</u></div>'
+    +'<div class="cell"><small>Revenue</small><b class="n" style="color:#0F172A">'+pxN(t.rev/pax)+'</b><u>'+VL+'</u></div>'
     +'<span class="op">−</span>'
     +'<div class="cell"><small>Cost</small><b class="n" style="color:#D97706">'+pxN(cph)+'</b><u>'
       +(t.rev?(Math.round(t.cost/t.rev*100)+'%'):'—')+'</u></div>'
@@ -35971,7 +35989,7 @@ function pxDetail(t, e, GORD, DAVG){
   /* 4 · หัวข้อรายได้ */
   O.push('<div class="'+(L?'ls':'')+'"><div class="sech"><h4><i style="background:#10B981"></i> Revenue by agent</h4>'
     +'<span class="rt">'+AG.length+' agent'+(AG.length===1?'':'s')+'</span>'
-    +'<b class="agt n" title="Total revenue (ex-VAT)">'+pxN(t.rev)+'</b></div></div>');
+    +'<b class="agt n" title="Total revenue ('+VL+')">'+pxN(t.rev)+'</b></div></div>');
 
   /* 5 · รายเอเจนต์ · 5 อันดับ + รวมที่เหลือ */
   var agOpen=!!(_px.agx&&_px.agx[t.bid]);
@@ -35996,7 +36014,7 @@ function pxDetail(t, e, GORD, DAVG){
   O.push('<div class="agw'+L+'"><div class="agl">'
     +(agRows||'<div style="font-size:11.5px;color:#94A3B8;padding:10px 2px">No bookings on this trip</div>')
     +agMore+'</div>'+pxFamBox(t, e)
-    +'<div class="agtot"><span class="nm">Total revenue (ex-VAT)</span><b class="n">'+pxN(t.rev)+' ฿</b></div></div>');
+    +'<div class="agtot"><span class="nm">Total revenue ('+VL+')</span><b class="n">'+pxN(t.rev)+' ฿</b></div></div>');
 
   /* 6 · หัวข้อต้นทุน */
   var srcSeen={}; t.rows.forEach(function(r){ if(Math.round(r.use)!==0||r.real!=null) srcSeen[r.src]=1; });
@@ -36062,7 +36080,7 @@ function pxBar(e){
       +'<button class="'+(T==='m'?'on':'')+'" onclick="pxTab(\'m\')">Monthly</button>'
       +'<button class="'+(T==='a'?'on':'')+'" onclick="pxTab(\'a\')">Analysis</button>'
       +'<button class="'+(T==='f'?'on':'')+'" onclick="pxTab(\'f\')">Forecast</button>'   /* §pxForecast */
-    +'</nav><div class="pctl">'+ctl+'</div></div>';
+    +'</nav><div class="pctl">'+pxVatSw()+ctl+'</div></div>';
 }
 
 /* ══ DAILY ══════════════════════════════════════════════════════════════════ */
@@ -36110,10 +36128,11 @@ function pxDaily(e){
     +'<b class="n">'+(tP<0?'−':'+')+pxN(Math.abs(tP))+' ฿</b></div></div></div>';
 
   var kpi='<div class="pk4">'
-    +'<div class="kc"><div class="k1"><div><p class="lb">Revenue (ex-VAT)</p>'
+    +'<div class="kc"><div class="k1"><div><p class="lb">Revenue ('+(pxVatGross()?'incl. VAT':'ex-VAT')+')</p>'
       +'<h3 class="n">'+pxN(tR)+'<u>฿</u></h3></div><div class="pxico blue">'+pxIcoSvg(PX_SVG.rev)+'</div></div>'
       +'<div class="kft"><span><b class="n">'+pxN(tR/Math.max(1,tPax))+'</b> ฿/pax · '+tBk+' bookings</span>'
-      +'<span class="pill g n">VAT out '+pxN(tGross-tR)+'</span></div></div>'
+      +(pxVatGross()?('<span class="pill am n" title="VAT ขายที่ยังรวมอยู่ในรายได้นี้ · ต้องนำส่งสรรพากร">VAT ยังไม่หัก '+pxN(tR*((typeof ctVatR==='function')?ctVatR(ctTpl()):0))+'</span>')
+        :('<span class="pill g n">VAT out '+pxN(tGross-tR)+'</span>'))+'</div></div>'
     +'<div class="kc" title="Costs use the same formula as the Costing &amp; Break-even page"><div class="k1"><div><p class="lb">Total cost <span class="pill '+(pct>=100?'ro':'am')+'">'+pct+'%</span></p>'
       +'<h3 class="n">'+pxN(tC)+'<u>฿</u></h3></div><div class="pxico or">'+pxIcoSvg(PX_SVG.cost)+'</div></div>'
       +'<div class="kft"><span><b class="n">'+pxN(tC/Math.max(1,tPax))+'</b> ฿/pax</span>'
@@ -37005,7 +37024,7 @@ function pxAnalysis(e){
          +'carried a bigger share of the fuel and crew. Fill the boat, not the rate card.' };
     /* จ่ายครบตามสัญญา แต่ยังต่ำกว่าค่าเฉลี่ยเส้นทาง · ตัวปัญหาคือสัญญาที่เราตั้งเอง ไม่ใช่เอเจนต์ */
     if(eph>0 && rAvg>0 && rph<rAvg*0.85) return { tag:'contract < cost', cls:'ct',
-      txt:'Pays the rate card in full \u2014 '+ctx+' = '+pxN(eph)+' \u0e3f per head after VAT'
+      txt:'Pays the rate card in full \u2014 '+ctx+' = '+pxN(eph)+' \u0e3f per head '+(pxVatGross()?'incl. VAT':'after VAT')
          +(miss?(' ('+miss+' booking'+(miss===1?'':'s')+' here carry no rate card and are left '
            +'out of this check)'):'')
          +'. It reads '+Math.round((rph/rAvg-1)*100)+'% under the route average of '+pxN(rAvg)
