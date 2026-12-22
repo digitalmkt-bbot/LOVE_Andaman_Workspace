@@ -14754,10 +14754,12 @@ function bopDChip(d, bid, op, pierKey){
   var capAt=!past?(' draggable="false" onclick="event.stopPropagation();bopDCap(\''+d+'\',\''+E(bid)+'\')" title="'+E('ปรับที่นั่งของ '+b.name+' เฉพาะวันนี้'+(capOv?(' · ตอนนี้ '+ci.cap+' (ปกติ '+ci.base+')'+(ci.reason?(' · '+ci.reason):'')):(' · ตอนนี้ '+cap)))+'"'):'';
   var tip=b.name+' · '+(op?(bopDRouteName(op.route)+' · '+pax+'/'+cap+' คน'):('ว่าง · '+cap+' ที่นั่ง'))
     +(fixed?(' · '+((op.charterBookingId||held)?'เหมาลำ':op.boatLockId?'ล็อคทั้งลำ':'บันทึกเปลี่ยนเรือ')+' · ลากไม่ได้'):'')+(past?' · วันผ่านมาแล้ว':'');
-  return '<div class="ch'+(op?'':' fr')+(fixed?' fx':'')+(changed?' pend':'')+'" data-bopd="chip" data-d="'+d+'" data-bid="'+E(bid)+'"'
+  var rent=(typeof chOwnDrag==='function')?chOwnDrag(b,d,past):null;   /* §bopRent · 07-charter.js · null = เรือบริษัท */
+  if(rent) tip+=rent.tip;
+  return '<div class="ch'+(op?'':' fr')+(rent?rent.cls:'')+(fixed?' fx':'')+(changed?' pend':'')+'" data-bopd="chip" data-d="'+d+'" data-bid="'+E(bid)+'"'
     +(drag?(' draggable="true" ondragstart="bopDDragStart(event,\''+d+'\',\''+E(bid)+'\')" ondragend="bopDDragEnd(event)"'):'')
     +' title="'+E(tip)+'">'
-    +(drag?'<span class="gr">⋮⋮</span>':'')+'<i class="dt" style="background:'+col+'"></i><b>'+E(b.name)+'</b>'
+    +(drag?'<span class="gr">⋮⋮</span>':'')+'<i class="dt" style="background:'+col+'"></i><b>'+E(b.name)+'</b>'+(rent?rent.mark:'')
     +(op?('<span class="pc'+capCls+'" style="color:'+(r>1?'#DC2626':'#B45309')+'"'+capAt+'>'+pax+'/'+cap+'</span><i class="br"><b style="width:'+Math.min(100,Math.round(r*100))+'%;background:'+bc+'"></b></i>')
         :('<span class="pc fr'+capCls+'"'+capAt+'>'+cap+'</span>'))
     +(fixed?'<span class="lk">'+((op.charterBookingId||held)?'⚓':op.swap||op.type==='rescue'?'🔁':'🔒')+'</span>':'')
@@ -14789,7 +14791,7 @@ function bopDHtml(){
     +'<button onclick="bopDShift(7)" title="7 วันถัดไป">›</button><button onclick="bopDShift(0)">Today</button>'
     +'<span class="hint"><b>ลากชื่อเรือ</b> · วางบนเรืออีกลำ = สลับ (ลูกค้าตามโปรแกรม) · เรือว่างวางทับ = เปลี่ยนแทน · วางช่องว่าง หรือปุ่ม "+" ที่ขอบช่อง = จัดลงโปรแกรมเพิ่ม · ลากกลับลานจอด = ถอด · ลากได้ในวันเดียวกัน</span></div>';
   h+='<div class="bopd-scroll"><div class="bopd-in">';
-  h+='<div class="hd" style="'+cols+'"><div class="lb">PIER · PROGRAM</div>';
+  h+='<div class="hd" style="'+cols+'"><div class="lb">PIER · PROGRAM'+(typeof chOwnDragLegend==='function'?chOwnDragLegend():'')+'</div>';   /* §bopRent */
   days.forEach(function(d){ var t=new Date(d+'T12:00:00'), ops=bopDOps(d), nb=Object.keys(ops).length, px=0;
     Object.keys(ops).forEach(function(id){ px+=bopDPax(d,id); });
     h+='<div class="dh'+(d===TODAY_STR?' on':'')+(bop2IsPast(d)?' past':'')+'"><small>'+WD[t.getDay()]+'</small><b>'+t.getDate()+'</b><span>'+nb+' boats · '+px+' pax</span></div>'; });
@@ -14906,6 +14908,7 @@ function bopDCSS(){ var H='#bopd-root'; return '<style id="bopd-css">'
  +H+' .ch .br{position:absolute;left:14px;right:7px;bottom:4px;height:3px;border-radius:2px;background:#EEF1F6}'+H+' .ch .br b{display:block;height:3px;border-radius:2px}'
  +H+' .ch.fx{background:#F7F5FF;border-color:#E2DBFB}'+H+' .ch .lk{font-size:10px}'
  +H+' .ch.pend{border:1.5px dashed #D97706;background:#FFF8EB}'
+ +(typeof chOwnDragCSS==='function'?chOwnDragCSS(H):'')   /* §bopRent */
  +H+' .ch.src{opacity:.35}'+H+' .ch.over{outline:2.5px solid #1D4ED8;outline-offset:1px;background:#EEF4FF}'+H+' .ch.over.bad{outline-color:#DC2626;background:#FDECEC}'
  +H+' .nf{font-size:10.5px;color:#B6C4BD}'
  +H+' .oo{font-size:10px;color:#6B7689;border:1px solid #E6EAF0;border-radius:7px;padding:2px 7px;background:#fff;white-space:nowrap}'

@@ -454,7 +454,7 @@ function chSaveCharter(){
    บันทึก = PATCH …/status-log/{id} ส่งวันเดิม + หมายเหตุใหม่ (ทางเดียวกับหน้าต่างแก้ไขเรือเช่า) */
 function chOwnPopClose(){ var o=document.getElementById('chown-pop'); if(o) o.remove(); document.removeEventListener('mousedown', chOwnPopOut, true); }
 function chOwnPopOut(e){ var o=document.getElementById('chown-pop'); if(o && !o.contains(e.target)) chOwnPopClose(); }
-function chOwnPop(boatId, logId, ds, anchor){
+function chOwnPop(boatId, logId, ds, anchor, markOnly){   /* markOnly · §bopRent เปิดจากกระดานลาก ไม่มีลิงก์ไปฟอร์มของหน้า Boat Status */
   var b=(typeof getBoat==='function')?getBoat(boatId):null; if(!b) return false;
   var e=(b.log||[]).find(function(x){ return x && x.id===logId; }); if(!e) return false;
   chOwnPopClose();
@@ -473,7 +473,7 @@ function chOwnPop(boatId, logId, ds, anchor){
       +btn(!pend,0,'✓ จองแล้ว','#EAF6F1','#0F6E56','#0F6E56')
     +'</div>'
     +'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:11.5px">'
-      +'<a href="javascript:void(0)" onclick="chOwnPopClose();bsCellClick(\''+chCapE(ds)+'\',\''+chCapE(logId)+'\',1)" style="color:#185FA5;font-weight:600;text-decoration:none">+ เพิ่ม / แก้สถานะวันที่ '+chCapE(chCapD(ds))+'</a>'
+      +(markOnly?'<span style="color:#8A8F9C">มีผลทั้งช่วงเช่านี้</span>':'<a href="javascript:void(0)" onclick="chOwnPopClose();bsCellClick(\''+chCapE(ds)+'\',\''+chCapE(logId)+'\',1)" style="color:#185FA5;font-weight:600;text-decoration:none">+ เพิ่ม / แก้สถานะวันที่ '+chCapE(chCapD(ds))+'</a>')
       +'<button type="button" onclick="chOwnPopClose()" style="border:none;background:none;color:#8A8F9C;cursor:pointer;font-size:16px;line-height:1">×</button></div>';
   document.body.appendChild(o);
   var r=anchor&&anchor.getBoundingClientRect?anchor.getBoundingClientRect():{left:innerWidth/2-135,right:innerWidth/2+135,top:innerHeight/2,bottom:innerHeight/2};
@@ -490,7 +490,8 @@ function chOwnMark(boatId, logId, pending){
   chOwnPopClose();
   if(chOwnPending(e)===!!pending) return;
   var note=chOwnNote(e.note, !!pending);
-  var done=function(){ e.note=note||null; if(typeof flAudMark==='function') flAudMark([e.id],'u'); if(typeof renderBoats==='function') renderBoats(); };
+  var done=function(){ e.note=note||null; if(typeof flAudMark==='function') flAudMark([e.id],'u'); if(typeof renderBoats==='function') renderBoats();
+    var op=document.getElementById('view-operation'); if(op && op.classList.contains('active') && typeof renderOp==='function') renderOp();   /* §bopRent */ };
   var O=window.laOps;
   if(!(O && O.enabled && O.enabled())){ done(); if(typeof save==='function') save('config'); return; }
   var path='/v1/boats/'+encodeURIComponent(boatId)+'/status-log/'+encodeURIComponent(logId);
@@ -572,6 +573,42 @@ function chOwnOpMark(host){
     var lg=host.querySelector('.bo-legend-chip'); 
     if(lg && !host.querySelector('.chown-op-lg')) lg.parentElement.insertAdjacentHTML('beforeend','<span class="bo-legend-chip chown-op-lg" style="color:'+CH_OWN_AMB.tx+'"><span class="box" style="background:'+CH_OWN_AMB.bg+';border:1.5px dashed '+CH_OWN_AMB.bd+'"></span>เรือเช่ายังไม่จองเจ้าของ</span>');
   }
+}
+
+/* ══ §bopRent (2026-12-22) · owner (ภาพกระดานลากจัดเรือ): "อันไหนเป็น เรือเช่า ใส่สีกรอบแยกให้ด้วย และทำสัญลักษณ์ ให้รู้ว่าอันนี้จองแล้ว กับยังไม่จอง"
+   ใบเรือเช่าทุกใบ = กรอบสีบานเย็น (สีเดียวกับป้ายเรือเช่าที่อื่น)
+     จองกับเจ้าของแล้ว = กรอบทึบ + วงกลมเขียว ✓ · ยังไม่จอง (หมายเหตุมี CH_OWN_TAG) = กรอบประ พื้นชมพู + วงกลมชมพู !
+     ไม่มีช่วงเช่าคลุมวันนั้น = กรอบอย่างเดียว ไม่เดาสถานะ
+   กดสัญลักษณ์ = กล่องเดิมของหน้า Boat Status (chOwnPop) สลับสถานะได้เลย · วันผ่านมาแล้วกดไม่ได้ */
+function chOwnDrag(b, ds, past){
+  if(!b || b.ownership!=='charter') return null;
+  var e=(typeof getStoredStatus==='function')?getStoredStatus(b,ds):null;
+  if(!e || !e.id || !e.from || e.s!=='available') return { cls:' rent', mark:'', tip:' · เรือเช่า · วันนี้ไม่มีช่วงเช่าในระบบ' };
+  var pend=chOwnPending(e), txt=pend?'ยังไม่ได้จองกับเจ้าของเรือ':'จองกับเจ้าของเรือแล้ว';
+  return { cls:' rent'+(pend?' rent-no':''), tip:' · เรือเช่า · '+txt,
+    mark:'<span class="ow '+(pend?'no':'ok')+'"'+(past?'':' role="button" draggable="false" data-b="'+chCapE(b.id)+'" data-l="'+chCapE(e.id)+'" data-day="'+chCapE(ds)+'" onclick="event.stopPropagation();chOwnDragPop(this)"')
+      +' title="'+txt+(past?'':' · กดเพื่อเปลี่ยน')+'">'+(pend?'!':'✓')+'</span>' };
+}
+function chOwnDragPop(el){
+  if(typeof window.laGuardEdit==='function' && !window.laGuardEdit('operations')) return;
+  chOwnPop(el.getAttribute('data-b'), el.getAttribute('data-l'), el.getAttribute('data-day'), el, true);
+}
+function chOwnDragLegend(){
+  return '<span class="rlg"><span><i class="bx"></i>เรือเช่า</span><span><i class="ow ok">✓</i>จองแล้ว</span><span><i class="ow no">!</i>ยังไม่จอง</span></span>';
+}
+function chOwnDragCSS(H){   /* ไม่ทับสีตอนลาก (.over) และตอนรอบันทึก (.pend) */
+  var C='#view-operation '+H, A=CH_OWN_AMB;
+  return C+' .ch.rent.rent.rent:not(.pend){border:1.5px solid '+A.bd+'}'
+    +C+' .ch.rent-no.rent-no.rent-no:not(.pend){border-style:dashed}'
+    +C+' .ch.rent-no:not(.pend):not(.over){background:'+A.bg+'}'
+    +H+' .ow{flex:none;width:14px;height:14px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:800;font-style:normal;line-height:1;color:#fff}'
+    +H+' .ow.ok{background:#0F6E56}'+H+' .ow.no{background:'+A.bd+'}'
+    +H+' .ch .ow{position:absolute;top:-6px;right:-5px;z-index:3;width:16px;height:16px;box-sizing:border-box;border:1.5px solid #fff}'   /* เกาะมุมใบ ไม่กินที่ชื่อเรือ */
+    +H+' .ow[role=button]{cursor:pointer}'+H+' .ow[role=button]:hover{box-shadow:0 0 0 3px rgba(0,188,223,.35)}'
+    +C+' .hd .lb{flex-direction:column;align-items:flex-start;justify-content:center;gap:7px}'
+    +H+' .rlg{display:inline-flex;align-items:center;gap:9px;font-size:10.5px;font-weight:600;letter-spacing:0;color:#3E4658;white-space:nowrap}'
+    +H+' .rlg>span{display:inline-flex;align-items:center;gap:4px}'
+    +H+' .rlg .bx{width:18px;height:12px;border-radius:4px;border:1.5px solid '+A.bd+';background:#fff}';
 }
 
 /* ══ §chCxl (2026-12-11) · ปุ่ม "ยกเลิกเรือเช่า" ในหน้า Boat Status ═══════════════════════════════
