@@ -617,7 +617,10 @@
         if(booked){ var bp = booked.split('-'), yr = +month.slice(0, 4);
           if(+bp[0] !== yr && +bp[0] !== yr - 1){ booked = (bp[1] > month.slice(5) ? yr - 1 : yr) + '-' + bp[1] + '-' + bp[2]; fixed++; }  /* ปีพิมพ์ผิด (2026, 2028, 202, 55…) */
         }
-        if(!booked){ if(!voucher || heads > 80 || /^[\d.,\s-]*$/.test(agent)) skipped.total++; else skipped.nodate++; continue; }  /* no day booked = the sheets' own summary blocks and rows their Summary tab does not count */
+        /* §lyNoDate · no day booked: a row with a voucher is a real traveller whose date box was left empty or mistyped (15/12/52025):
+           kept with no booked day (the server counts it as booked on its travel day, so it is in the month's final total).
+           No voucher / a huge count / a number as agency = the sheets' own summary and cost blocks: still left out. */
+        if(!booked){ if(!voucher || heads > 80 || /^[\d.,\s-]*$/.test(agent)){ skipped.total++; continue; } skipped.nodate++; }
         rows.push({ travel: travel, booked: booked, voucher: voucher.slice(0, 80) || null, agent: (agent || '(ไม่ระบุเอเจนต์)').slice(0, 120), ad: ad || 0, chd: chd || 0, inf: inf || 0, foc: foc || 0 });
       }
     });
@@ -652,7 +655,7 @@
         + progs.map(function(id){ return '<option value="'+id+'"'+(it.program === id ? ' selected' : '')+'>'+esc(famName(id))+'</option>'; }).join('') + '</select>';
       var mon = '<input type="month" data-lyc-in="upmonth" data-i="'+i+'" value="'+esc(it.month)+'" style="border:1px solid '+C.line+';border-radius:8px;padding:4px 8px;font:13px Inter,Sarabun">';
       var info = it.err ? '<span style="color:'+C.dn+'">'+esc(it.err)+'</span>' : !it.wb ? 'กำลังอ่าน…' : !p ? 'เลือกเดือนก่อน'
-        : '<b>'+fmt(p.rows.length)+'</b> แถว · <b>'+fmt(heads)+'</b> คน · '+p.tabs+' วัน · '+agents+' เอเจนต์'+(p.skipped.nodate ? ' · ข้ามแถวที่ไม่มีวันที่จอง '+p.skipped.nodate : '')+(p.skipped.total ? ' · ข้ามแถวรวมยอด '+p.skipped.total : '')+(p.fixed ? ' · แก้ปีที่พิมพ์ผิด '+p.fixed : '');
+        : '<b>'+fmt(p.rows.length)+'</b> แถว · <b>'+fmt(heads)+'</b> คน · '+p.tabs+' วัน · '+agents+' เอเจนต์'+(p.skipped.nodate ? ' · ไม่มีวันที่จอง '+p.skipped.nodate+' แถว (นับว่าจองวันเดินทาง)' : '')+(p.skipped.total ? ' · ข้ามแถวรวมยอด '+p.skipped.total : '')+(p.fixed ? ' · แก้ปีที่พิมพ์ผิด '+p.fixed : '');
       var exists = (S.sheets || []).some(function(s){ return s.program === it.program && s.month === it.month; });
       var btn = it.done ? '<span style="color:'+C.up+';font-weight:700">✓ บันทึกแล้ว</span>' : p && it.program && p.rows.length ? '<button data-lyc="upsave" data-v="'+i+'" '+(it.saving ? 'disabled ' : '')+'style="background:'+C.ink+';color:#fff;border:0;border-radius:9px;padding:7px 14px;font:700 12.5px Inter,Sarabun;cursor:pointer">'+(it.saving ? 'กำลังบันทึก…' : exists ? 'บันทึกแทนของเดิม' : 'บันทึก')+'</button>' : '';
       return '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0"><div style="min-width:240px;font-weight:600;font-size:13px">'+esc(it.name)+'</div>'+sel+mon+'<div style="flex:1;font-size:12.5px;color:'+C.sub+'">'+info+'</div>'+btn+'</div>';
