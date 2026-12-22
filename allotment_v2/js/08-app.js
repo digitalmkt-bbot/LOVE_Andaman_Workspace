@@ -35234,9 +35234,14 @@ function pxCSS(){ return ''
  +'#trippl-host .pnav button:hover{color:#fff}'
  +'#trippl-host .pnav button.on{background:#fff;color:#0F172A;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.18)}'
  +'#trippl-host .pctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:1 1 0;justify-content:flex-end;min-width:0}'
- +'#trippl-host .pvat{display:inline-flex;gap:2px;background:#F1F5F9;padding:3px;border-radius:10px;flex:0 0 auto}'
- +'#trippl-host .pvat button{border:0;background:transparent;color:#64748B;font:600 11.5px inherit;padding:5px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}'
- +'#trippl-host .pvat button.on{background:#0F172A;color:#fff;font-weight:700}'
+ +'#trippl-host .pvat{display:inline-flex;align-items:center;gap:2px;background:#fff;border:1px solid #E2E8F0;padding:3px;border-radius:999px;flex:0 0 auto;box-shadow:0 1px 2px rgba(15,23,42,.05)}'
+ +'#trippl-host .pvat em{font:700 9.5px inherit;font-style:normal;letter-spacing:.9px;color:#94A3B8;padding:0 6px 0 9px}'
+ +'#trippl-host .pvat button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:#64748B;font:600 12px inherit;padding:5px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}'
+ +'#trippl-host .pvat button i{width:6px;height:6px;border-radius:50%;background:#CBD5E1;flex:0 0 auto}'
+ +'#trippl-host .pvat button:hover{color:#0F172A;background:#F1F5F9}'
+ +'#trippl-host .pvat button.on{background:#0F172A;color:#fff;font-weight:700;box-shadow:0 1px 3px rgba(15,23,42,.25)}'
+ +'#trippl-host .pvat button.on i{background:#34D399}'
+ +'#trippl-host .pvat button.on:last-child i{background:#FBBF24}'
  +'#trippl-host .pbtn{border:0;background:#F1F5F9;border-radius:10px;padding:6px 11px;font:600 12px inherit;'
    +'color:#334155;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}'
  +'#trippl-host .pbtn:hover{background:#E2E8F0}'
@@ -35814,7 +35819,7 @@ function pxCostPane(t, g, lines, e){
       +'<td>'+ec+'</td>'
       /* §pxOvr · คลิกตัวเลข = แก้ของวันนี้ · ปิดยอดแล้ว / ไม่ได้ออก แก้ไม่ได้ */
       +'<td>'+((t.closed||t.noSail||r.vg)   /* §pxVatView · บรรทัดที่บวก VAT กลับ แก้ได้ในมุมมองหลังหัก VAT เท่านั้น (ช่องนี้เก็บยอดหลังหัก VAT) */
-          ? '<span class="amt n"'+(r.vg?' title="ยอดรวม VAT · สลับเป็น หลังหัก VAT เพื่อแก้ตัวเลขบรรทัดนี้"':'')+'>'+pxN(r.use)+'</span>'
+          ? '<span class="amt n"'+(r.vg?' title="Shown with VAT · switch to Ex-VAT to edit this line"':'')+'>'+pxN(r.use)+'</span>'
           : '<span class="amt n pxov" title="Click to override this line for this day only" onclick="pxOvEdit(event,this,\''+pxQ(t.bid)+'\',\''+pxQ(r.id)+'\')">'+pxN(r.use)+'</span>'
             +(r.src==='o'?'<button class="pxov-x" title="Remove override" onclick="pxOvSave(\''+pxQ(t.bid)+'\',\''+pxQ(r.id)+'\',\'\')">\u21BA</button>':''))
         +' <span class="src '+e(r.src)+'">'
@@ -35866,9 +35871,11 @@ function pxVatSet(v){ _px.vatG=(v!=='net'); try{ localStorage.setItem('la_px_vat
   if(typeof pxAggReset==='function') pxAggReset(); renderTripPL(); }
 function pxVatSw(){ if(!(window.laOps && typeof laOps.enabled==='function' && laOps.enabled())) return '';
   var g=pxVatPref();
-  return '<span class="pvat" title="ยังไม่หัก VAT = รายได้เต็มที่เก็บจากลูกค้า และต้นทุนรวม VAT (เทียบกับชีทได้) · หลังหัก VAT = หัก VAT ขายและ VAT ซื้อที่ขอคืนได้แล้ว">'
-    +'<button class="'+(g?'on':'')+'" onclick="pxVatSet(\'gross\')">ยังไม่หัก VAT</button>'
-    +'<button class="'+(g?'':'on')+'" onclick="pxVatSet(\'net\')">หลังหัก VAT</button></span>'; }
+  /* §pxVatSw2 (2026-12-22) · เจ้าของ: "ปรับให้สวยกว่านี้ ใช้ภาษาอังกฤษ" · ป้าย VAT นำหน้า + ปุ่มแคปซูลแบบเดียวกับแท็บ Daily / Monthly */
+  return '<span class="pvat" role="group" aria-label="VAT view" title="Incl. VAT = full revenue collected from customers, and costs with their VAT (comparable with the sales sheets) · Ex-VAT = after sales VAT and reclaimable input VAT are taken off">'
+    +'<em>VAT</em>'
+    +'<button class="'+(g?'on':'')+'" onclick="pxVatSet(\'gross\')"><i></i>Incl. VAT</button>'
+    +'<button class="'+(g?'':'on')+'" onclick="pxVatSet(\'net\')"><i></i>Ex-VAT</button></span>'; }
 function pxMonPick(v){ if(v) _px.mon=v; renderTripPL(); }
 function pxMonShift(n){
   var m=_px.mon||String(_px.date||'').slice(0,7), y=+m.slice(0,4), mm=+m.slice(5,7)-1+n;
@@ -36131,7 +36138,7 @@ function pxDaily(e){
     +'<div class="kc"><div class="k1"><div><p class="lb">Revenue ('+(pxVatGross()?'incl. VAT':'ex-VAT')+')</p>'
       +'<h3 class="n">'+pxN(tR)+'<u>฿</u></h3></div><div class="pxico blue">'+pxIcoSvg(PX_SVG.rev)+'</div></div>'
       +'<div class="kft"><span><b class="n">'+pxN(tR/Math.max(1,tPax))+'</b> ฿/pax · '+tBk+' bookings</span>'
-      +(pxVatGross()?('<span class="pill am n" title="VAT ขายที่ยังรวมอยู่ในรายได้นี้ · ต้องนำส่งสรรพากร">VAT ยังไม่หัก '+pxN(tR*((typeof ctVatR==='function')?ctVatR(ctTpl()):0))+'</span>')
+      +(pxVatGross()?('<span class="pill am n" title="Sales VAT still inside this revenue · payable to the Revenue Department">VAT included '+pxN(tR*((typeof ctVatR==='function')?ctVatR(ctTpl()):0))+'</span>')
         :('<span class="pill g n">VAT out '+pxN(tGross-tR)+'</span>'))+'</div></div>'
     +'<div class="kc" title="Costs use the same formula as the Costing &amp; Break-even page"><div class="k1"><div><p class="lb">Total cost <span class="pill '+(pct>=100?'ro':'am')+'">'+pct+'%</span></p>'
       +'<h3 class="n">'+pxN(tC)+'<u>฿</u></h3></div><div class="pxico or">'+pxIcoSvg(PX_SVG.cost)+'</div></div>'
