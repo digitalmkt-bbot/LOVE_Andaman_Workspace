@@ -226,7 +226,7 @@ function bookingV2RenderTab2(){
   /* §btLkHit · นับเฉพาะแถวที่โผล่อยู่บนหน้านี้จริง ๆ · ป้ายบนการ์ดต้องตรงกับที่ตาเห็น */
   const _btLkHitN = _btLkSel ? new Set(rowsF.filter(r=>r.bk && _btLkIds.has(String(r.bk.id))).map(r=>r.bk.id)).size : 0;
   const agencyTh = `<th class="t2-ag" onclick="bookingV2Tab2SetSort('agency')" style="cursor:pointer;user-select:none" title="Sort by agency">Agency${_sortArrow('agency')}</th>`;
-  const zoneTh = `<th class="t2-zn" onclick="bookingV2Tab2SetSort('zone')" style="cursor:pointer;user-select:none" title="Sort by pickup area">Zone${_sortArrow('zone')}</th>`;
+  const zoneTh = `<th class="t2-zn" onclick="bookingV2Tab2SetSort('zone')" style="cursor:pointer;user-select:none" title="${laT('ปกติเรียงโซนตามเส้นทางรถเข้าท่า · กดเพื่อเรียง A-Z')}">Zone${_sortArrow('zone')}</th>`;
 
   // Group by route
   // §pendSeat · แถว "รออนุมัติ" ถูกแยกออกตั้งแต่ตรงนี้ ไม่ใส่ลง groups
@@ -1258,7 +1258,6 @@ function bookingV2RenderTab2(){
 
     const zoneBlocks = zones.map(z=>{
       const list = (zg[z]||[]).filter(r=>!r.cxl);   // active only · cancelled go to their own block below
-      if(sortCol) list.sort(_rowCmp);
       const _inRows = (z===_ownZ) ? _ownMoved : [];   // §splitOwn · บุคกิ้งจากโซนอื่นที่มีแถวมาเอง
       if(!list.length && !_inRows.length) return '';
       /* §splitOwn · ยอดคนของโซน · ย้ายคนที่มาเองออกจากโซนแม่ แล้วนับเข้าโซน Own transportation */
@@ -1269,6 +1268,9 @@ function bookingV2RenderTab2(){
       // ── Van grouping: cluster rows by bk.ops.vanGroup · ungrouped last · color per group ──
       //    shown in Van-Assign mode (editable) AND in the normal manifest (read-only · soft pastel)
       const _rowTime=r=>((bkOpsRead(r.bk,date).pickupTimeFinal||r.pickupTime||r.bk.pickupTime||'').trim());
+      /* §zoneRoad · no column sort picked → rows not in a van yet follow the road to the pier (area, hotel, time) */
+      const _roadCmp=bookingV2AreaCmpFor(list.concat(_inRows),((typeof getRoute==='function'&&getRoute(rid))||{}).pier||'',_rowTime);
+      list.sort(sortCol ? _rowCmp : _roadCmp);
       const _pHead=r=>(P(r.pax,'ad')+P(r.pax,'chd')+P(r.pax,'inf')+P(r.pax,'foc'));
       // Allocations · a split booking (bk.ops.vanSplits) becomes multiple alloc rows (van mode) · each can join a different group/van
       // Split a booking into one allocation row per van-split. Van Assign mode splits ALL splits; the
@@ -1334,7 +1336,7 @@ function bookingV2RenderTab2(){
       const _gKey=g=>{ if(!(g>0)) return -1;
         const i=_gOrd.indexOf(g); return i>=0 ? i : (1e6 + g); };
       if(_boatCluster){
-        alist.sort((x,y)=>{ const bx=_boatId(x), by=_boatId(y); const ua=bx?0:-1, ub=by?0:-1; if(ua!==ub) return ua-ub; const ka=_boatIdx(bx), kb=_boatIdx(by); if(ka!==kb) return ka-kb; const ta=_rowTime(x.r)||'~~', tb=_rowTime(y.r)||'~~'; return ta<tb?-1:ta>tb?1:0; });
+        alist.sort((x,y)=>{ const bx=_boatId(x), by=_boatId(y); const ua=bx?0:-1, ub=by?0:-1; if(ua!==ub) return ua-ub; const ka=_boatIdx(bx), kb=_boatIdx(by); if(ka!==kb) return ka-kb; if(!bx && !sortCol) return _roadCmp(x.r,y.r); /* §zoneRoad */ const ta=_rowTime(x.r)||'~~', tb=_rowTime(y.r)||'~~'; return ta<tb?-1:ta>tb?1:0; });
       }
       // ungrouped (g=0) → sort key -1 so newly-added / not-yet-assigned bookings pop to the TOP (was: last)
       else if(_grouped){ alist.sort((x,y)=>{ const ka=(x.ovnBack&&!x.g)?5e6:((x.gone&&!x.g)?4e6:_gKey(x.g)), kb=(y.ovnBack&&!y.g)?5e6:((y.gone&&!y.g)?4e6:_gKey(y.g));   /* §nsGone · ใบที่ไม่มาครบ ลงท้ายโซน */ if(ka!==kb) return ka-kb;   /* §ovnBackBlk */
@@ -1342,6 +1344,7 @@ function bookingV2RenderTab2(){
         if(ka>0){ const sa=x.seq||0, sb=y.seq||0; if(sa||sb){ const da=sa||9999, db=sb||9999; if(da!==db) return da-db; } }
         // tiebreak: honor an active column Sort (Agency/Zone) if the user clicked one, else by pickup time
         if(sortCol){ const c=_rowCmp(x.r,y.r); if(c) return c; }
+        else if(!(x.g>0)) return _roadCmp(x.r,y.r);   /* §zoneRoad */
         const ta=_rowTime(x.r)||'~~', tb=_rowTime(y.r)||'~~'; return ta<tb?-1:ta>tb?1:0; }); }
       if(!_boatCluster && !_grouped){ const _ob=alist.filter(a=>a.ovnBack); if(_ob.length && _ob.length<alist.length) alist=alist.filter(a=>!a.ovnBack).concat(_ob); }   /* §ovnBackBlk */
       /* §b2cAddon · แถวใบ B2C ที่เป็นบริการเสริมของใบเอเจนต์ ต่อท้ายแถวของใบนั้นทันที
