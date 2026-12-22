@@ -126,7 +126,7 @@ ok('and the original links to the new one', /เลื่อน 4 คนไป/.
 await shot('4-original');
 
 console.log('[1b] a booking with its guests typed in');
-const b3 = await make({ voucher_ref: 'V-3', trips: [{ routeId: 'r5', date: D3, zone: 'PK', pax: { ad_fr: 4 } }], passengers: ['Guest A', 'Guest B', 'Guest C', 'Guest D'].map((name) => ({ name, type: 'AD' })) });
+const b3 = await make({ voucher_ref: 'V-3', lead_pax: 'Third Party', trips: [{ routeId: 'r5', date: D3, zone: 'PK', pax: { ad_fr: 4 } }], passengers: ['Guest A', 'Guest B', 'Guest C', 'Guest D'].map((name) => ({ name, type: 'AD' })) });
 await open(b3); await btn('Reschedule'); await settle(300);
 await page.click('#rsp-some'); await page.click('[data-k="ad_fr"][data-d="1"]'); await page.click('[data-k="ad_fr"][data-d="1"]'); await page.fill('#bkr-newdate', D2); await page.fill('#rsp-reason', 'x'); await settle(700);
 const tick = (n) => page.click(`.rsp-nm:has-text("${n}")`);
@@ -138,6 +138,20 @@ ok('the first ticked name is the new lead', (await page.inputValue('#rsp-lead'))
 await page.click('#rsp-go'); await page.waitForSelector('#rsp-close', { timeout: 8000 }); await page.click('#rsp-close'); await settle(500);
 const o3 = await api('/v1/bookings/' + b3.id), n3 = await api('/v1/bookings/' + (await api(`/v1/bookings/${b3.id}/splits`)).splits[0].booking_id);
 ok('server: the ticked names moved, the others stayed', o3.passengers.map((p) => p.name).join() === 'Guest A,Guest D' && n3.passengers.map((p) => p.name).join() === 'Guest B,Guest C' && n3.lead_pax === 'Guest B', { o: o3.passengers, n: n3.passengers });
+
+console.log('[1c] By trip: the two parts share a voucher and are not "maybe a duplicate"');
+const badges = async (d, name) => { await ev((x) => { _bkV2.detailId = null; _bkV2.tab = 'bytrip'; _bkV2.filterDate = x; bookingV2Render(); }, d); await settle(1800); if (name) await shot(name);
+  return ev(() => [...document.querySelectorAll('#bkv2-host span')].filter((e) => /^⚠ อาจซ้ำ$/.test(e.textContent.trim())).length); };
+ok('no badge on the day they left', (await badges(day(0))) === 0);
+ok('no badge on the new day', (await badges(D2, '7-by-trip')) === 0);
+const kept = await ev(() => SB_BOOKINGS.filter((b) => b.splitRoot).map((b) => { const r = [b.id, b.splitRoot]; delete b.splitRoot; return r; }));
+ok('(the badge is there without the link, so the checks above mean something)', (await badges(D2, '7b-before')) > 0);
+await ev((k) => k.forEach(([id, r]) => { SB_BOOKINGS.find((b) => b.id === id).splitRoot = r; }), kept);
+ok('the old screens still hold both', await ev((v) => SB_BOOKINGS.filter((b) => b.voucherRef === v).length === 2, 'V-1'));
+const twice = await make({ voucher_ref: 'V-1', lead_pax: 'Typed Twice', trips: [{ routeId: 'r5', date: D2, zone: 'PK', pax: { ad_fr: 1 } }] });
+await ev((id) => laOps.openBooking(id), twice.id);
+s = await badges(D2, '8-by-trip-real-duplicate');
+ok('a booking really entered again is flagged, and so is the part', s === 2, s);
 
 console.log('[2] the whole booking, as before');
 await open(b2); await btn('Reschedule'); await settle(300);

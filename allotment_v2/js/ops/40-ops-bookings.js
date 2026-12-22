@@ -675,6 +675,9 @@
                      possibleDuplicate: !!ob.possible_duplicate, duplicates: Array.isArray(ob.duplicates) ? ob.duplicates : [],
                      pendingFoc: ob.pending_foc === undefined || ob.pending_foc === null ? null : !!ob.pending_foc };   // w6-a: the server's Pending-FOC flag of the row
     }
+    /* §rsDup · the booking this one was first split from (some guests moved to another day); never sent. The parts keep one voucher on
+       purpose: bookingV2FindDuplicateBookings skips bookings that share it. */
+    if(ob.split_root) bk.splitRoot = String(ob.split_root);
     /* §w7b · the separate drop-off the server reads on the row (drop {separate, name, self_return}); read only, never sent.
        96-ops-w7b-drop.js hands it to bookingV2RetInfo (sep, drop, selfRet). */
     if(ob.drop && typeof ob.drop === 'object') bk.srvDrop = { separate: !!ob.drop.separate, name: ob.drop.name || '', selfReturn: !!ob.drop.self_return };

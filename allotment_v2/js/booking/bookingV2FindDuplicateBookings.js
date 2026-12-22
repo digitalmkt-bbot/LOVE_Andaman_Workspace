@@ -17,6 +17,7 @@ function bookingV2FindDuplicateBookings(d, excludeId, fresh){
   const out=[];
   list.forEach(b=>{
     if(b.id===excludeId) return;
+    if(d.splitRoot && d.splitRoot===b.splitRoot) return;   /* §rsDup · แยกมาจากใบเดียวกัน (เลื่อนเฉพาะบางคน) ใช้ voucher เดียวกันอยู่แล้ว ไม่ใช่ลงซ้ำ */
     if(['cancelled','rejected','cancelled_weather'].includes(b.status)) return;
     const reasons=[];
     const bv=norm(b.voucherRef||b.code);
