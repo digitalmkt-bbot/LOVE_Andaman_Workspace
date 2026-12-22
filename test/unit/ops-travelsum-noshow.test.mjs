@@ -57,16 +57,16 @@ test('50% and a typed amount are partial charges with their amount', async () =>
   assert.deepEqual(JSON.parse(JSON.stringify(h.writes.map((w) => w.body))), [{ decision: 'partial', note: null, amount: 2300 }, { decision: 'partial', note: null, amount: 1250 }]);
 });
 
-test('clear deletes the decision; postpone opens the correct date without writing before confirmation', async () => {
+test('clear deletes the decision; postpone saves it and points to the booking page', async () => {
+  const toasts = [];
   const h = await run();
-  let opened;
-  h.ctx.laOps.openBooking = async id => ({ id: 'local-' + id });
-  h.ctx.bookingV2RescheduleModal = (id, options) => { opened = [id, options.date]; };
+  h.ctx.laOps.toast = (t) => toasts.push(t.title);
   await h.ctx.tsClear('b2', DATE);
   await h.ctx.tsPostpone('b1', DATE);
   assert.deepEqual(JSON.parse(JSON.stringify(h.writes.map((w) => [w.m, w.p, w.version]))), [
-    ['DELETE', '/v1/bookings/b2/noshow-charges/' + DATE, 6]]);
-  assert.deepEqual(opened, ['local-b1', DATE]);
+    ['DELETE', '/v1/bookings/b2/noshow-charges/' + DATE, 6], ['PUT', '/v1/bookings/b1/noshow-charges/' + DATE, 4]]);
+  assert.equal(h.writes[1].body.decision, 'postpone');
+  assert.deepEqual(toasts, ['Saved as postponed']);
 });
 
 test('a refused decision only toasts: nothing is redrawn from a guess', async () => {
