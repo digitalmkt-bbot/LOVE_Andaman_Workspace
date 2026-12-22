@@ -87,6 +87,10 @@
     // null = no licence on file · keep it absent rather than 0 (a missing licence is not zero seats)
     if(s.license_pax != null) o.licensePax = s.license_pax; else if(local) delete local.licensePax;
     o.charterCeiling = s.charter_ceiling;
+    /* §svcCat (2026-12-22) · owner "ทำไม Dinghy มาโผล่ได้ไง": this read fills BOATS on every page load, and a boat seen for the
+       first time (no local copy) came in without serviceBoat until a Fleet page re-read it (22-ops-fleet-boats.js), so the
+       Visit Panwa dinghy was offered in Boat Operation's "+ ADD AVAILABLE" and every other passenger picker that day */
+    if(s.service_boat != null) o.serviceBoat = !!s.service_boat;
     if(!local){ o.log = [{ s: 'available', from: O.today(), to: null }]; o.docs = []; }
     return o;
   }
