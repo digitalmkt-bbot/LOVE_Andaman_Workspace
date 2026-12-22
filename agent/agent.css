@@ -880,3 +880,10 @@ button.rep-tr:disabled{cursor:default}
 .rep-range .dfield::before{left:12px;width:18px;height:18px}
 .rep-pre{margin:-6px 0 18px}
 @media (max-width:640px){.rep-range{width:100%}.rep-range .dfield{flex:1;min-width:0;padding:7px 10px 7px 34px}.rep-range .dfield::before{left:10px;width:16px;height:16px}}
+#read-dialog { width:min(440px,92vw); border:0; border-radius:18px; padding:24px; color:inherit; margin:auto; }
+#read-dialog::backdrop { background:rgba(10,35,60,.45); }
+#read-dialog .reader-consent { display:flex; gap:10px; align-items:flex-start; white-space:normal; }
+#read-ok { width:18px; height:18px; flex:none; }
+#read-file { max-width:100%; margin:16px 0; }
+#read-status, #read-hint { white-space:pre-line; overflow-wrap:anywhere; margin:12px 0; }
+#read-hint:empty { display:none; }

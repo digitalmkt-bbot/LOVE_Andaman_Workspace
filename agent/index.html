@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=DM+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="agent.css?v=low-seats-picker2">
+<link rel="stylesheet" href="agent.css?v=voucher-pilot1">
 </head>
 <body>
 <!-- §agentPortal · the agent booking page. Apart from the staff app: it loads nothing of allotment_v2 and talks only to /v1/portal/*.
@@ -90,6 +90,19 @@
       </div>
       <div class="book-grid">
         <div class="book-main">
+          <div class="card step-card" id="voucher-pilot" hidden>
+            <button class="btn primary" type="button" id="read-open" data-t="ai_title"></button>
+            <p id="read-hint" role="status"></p>
+            <dialog id="read-dialog" aria-labelledby="read-title">
+              <h2 id="read-title" data-t="ai_title"></h2>
+              <p data-t="ai_help"></p>
+              <input id="read-file" type="file" accept="image/jpeg,image/png,application/pdf" aria-labelledby="read-title">
+              <label class="reader-consent"><input type="checkbox" id="read-ok"><span data-t="ai_ok"></span></label>
+              <p role="status" id="read-status"></p>
+              <button class="btn ghost" type="button" id="read-cancel" data-t="ai_cancel"></button>
+              <button class="btn primary" type="button" id="read-go" data-t="ai_read" disabled></button>
+            </dialog>
+          </div>
           <div class="card step-card" id="step-1">
             <h2><span class="step"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M5 14l1-5h12l1 5M12 4v5"/></svg></span><span class="h-txt"><span data-t="s_trip">Trip &amp; date</span><small data-t="s_trip_sub">Choose a trip, then a day with seats.</small></span></h2>
             <div id="routes" class="routes"></div>
@@ -189,6 +202,6 @@
 <datalist id="nat-list"></datalist>
 <script src="voucher.js?v=1"></script>
 <script src="booking-tools.js?v=edit-availability1"></script>
-<script src="agent.js?v=low-seats-picker2"></script>
+<script src="agent.js?v=voucher-pilot1"></script>
 </body>
 </html>

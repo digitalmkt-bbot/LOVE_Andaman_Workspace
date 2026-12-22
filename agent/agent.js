@@ -17,6 +17,14 @@
   // ── language ──
   var L = {
     en: {
+      ai_title: 'Autofill from voucher', ai_cancel: 'Cancel', ai_read: 'Read voucher', ai_apply: 'Replace draft',
+      ai_help: 'One day trip per file. PDF, JPG or PNG up to 5 MB. Upload only the voucher, without passports or payment details.',
+      ai_ok: 'I have permission to send this voucher to OpenRouter and its AI provider for processing. Their retention policies apply.',
+      ai_wait: 'Reading…', ai_error: 'Could not read this voucher. Enter the details manually.',
+      ai_limit: 'Reader busy or hourly limit reached. Try later or enter manually.', ai_dup: 'This reference already exists. Check My bookings.',
+      ai_review: 'Check the date, guest counts, nationalities and requests against the voucher. Select pickup and guide language. Missing details need manual entry.',
+      ai_replace: 'This replaces the form and clears any attached passports. Nothing will be booked yet.',
+      ai_check: 'I checked the booking against the original voucher. Submit now?',
       brand_sub: 'Agent booking', username: 'Email', password: 'Password', login: 'Log in',
       hero_kicker: 'Agent partner portal', tagline: 'Your experience, Our passion',
       perk_rate: 'Your own contract rates, priced as you book', perk_seats: 'Live seats for every trip and date', perk_track: 'Follow each booking until it is confirmed',
@@ -88,6 +96,14 @@
       vc_err: 'Could not make the voucher image: {0}', vc_popup: 'The browser blocked the print window. Allow pop-ups for this site and try again.',
     },
     th: {
+      ai_title: 'กรอกข้อมูลจากวอเชอร์', ai_cancel: 'ยกเลิก', ai_read: 'อ่านวอเชอร์', ai_apply: 'แทนที่ข้อมูลในฟอร์ม',
+      ai_help: 'หนึ่งทริปแบบไปเช้าเย็นกลับต่อไฟล์ PDF, JPG หรือ PNG ไม่เกิน 5 MB ส่งเฉพาะวอเชอร์ ไม่มีพาสปอร์ตหรือข้อมูลการชำระเงิน',
+      ai_ok: 'ฉันได้รับอนุญาตให้ส่งวอเชอร์ไปยัง OpenRouter และผู้ให้บริการ AI เพื่อประมวลผลตามนโยบายการเก็บข้อมูลของผู้ให้บริการ',
+      ai_wait: 'กำลังอ่าน…', ai_error: 'อ่านวอเชอร์ไม่ได้ กรุณากรอกข้อมูลเอง',
+      ai_limit: 'ระบบไม่ว่างหรือครบจำนวนครั้งต่อชั่วโมง ลองใหม่ภายหลังหรือกรอกเอง', ai_dup: 'เลขอ้างอิงซ้ำ กรุณาตรวจสอบรายการจองของฉัน',
+      ai_review: 'ตรวจสอบวันที่ จำนวนผู้เดินทาง สัญชาติ และคำขอพิเศษกับวอเชอร์ เลือกจุดรับและภาษาไกด์ แล้วเติมข้อมูลที่ขาด',
+      ai_replace: 'ข้อมูลในฟอร์มจะถูกแทนที่และล้างไฟล์พาสปอร์ตที่แนบไว้ ยังไม่มีการส่งจอง',
+      ai_check: 'ตรวจสอบข้อมูลการจองกับวอเชอร์ต้นฉบับแล้ว ส่งจองเลยหรือไม่?',
       brand_sub: 'ระบบจองสำหรับเอเจนต์', username: 'อีเมล', password: 'รหัสผ่าน', login: 'เข้าสู่ระบบ',
       hero_kicker: 'พอร์ทัลสำหรับเอเจนต์', tagline: 'Your experience, Our passion',
       perk_rate: 'ราคาตามสัญญาของคุณ คำนวณให้ทันทีขณะจอง', perk_seats: 'ดูที่นั่งว่างของทุกทริปแบบเรียลไทม์', perk_track: 'ติดตามทุกการจองจนได้รับการยืนยัน',
@@ -311,6 +327,8 @@
   /** `key` is a dictionary key (redrawn on a language switch); `raw` a server message as it came. */
   function showLogin(key, raw) { $('av').hidden = true; $('app').hidden = true; $('login').hidden = false; S.loginMsg = key || ''; $('login-err').textContent = key ? t(key) : (raw || ''); }
   function logout(expired) {
+    resetReader();
+    $('voucher-pilot').hidden = true;
     closeModal();
     $('modal').hidden = true; S.openId = null;
     if (typeof VC !== 'undefined') closeVoucher();
@@ -354,11 +372,82 @@
       $('login').hidden = true; $('app').hidden = false; S.loginMsg = '';
       showTab('book');
       return api('/v1/portal/routes');
-    }).then(function (r) { S.routes = r.routes || []; renderRoutes(); renderPax(); renderSummary(); avStart(); })
+    }).then(function (r) { S.routes = r.routes || []; $('voucher-pilot').hidden = S.me.voucher_autofill !== true; renderRoutes(); renderPax(); renderSummary(); avStart(); })
       .catch(function (err) {
         if (err.status === 403) { sessionStorage.removeItem(TOKEN_KEY); showLogin('err_not_agent'); }
         else if (err.status !== 401) showLogin('', err.message);
       });
+  }
+
+  // A review-only suggestion. Reuse the normal form, availability, quote and submit.
+  var readSeq = 0, suggestion = null, imported = false;
+  var readerDialog = $('read-dialog');
+  function closeReader() {
+    readSeq++; suggestion = null;
+    readerDialog.close();
+    $('read-file').value = ''; $('read-ok').checked = false;
+    $('read-file').disabled = $('read-ok').disabled = false;
+    $('read-go').disabled = true; $('read-go').textContent = t('ai_read');
+    $('read-status').textContent = '';
+  }
+  function resetReader() { closeReader(); imported = false; $('read-hint').textContent = ''; }
+  $('read-open').onclick = function () {
+    if (!S.busy && !S.done && S.me.voucher_autofill) readerDialog.showModal();
+  };
+  $('read-cancel').onclick = closeReader;
+  readerDialog.oncancel = function (e) { e.preventDefault(); closeReader(); };
+  $('read-file').onchange = $('read-ok').onchange = function () {
+    $('read-go').disabled = !$('read-file').files.length || !$('read-ok').checked;
+  };
+  $('read-go').onclick = async function () {
+    if (suggestion) { applyVoucher(suggestion); closeReader(); return; }
+    var file = $('read-file').files[0], seq = ++readSeq;
+    if (!file || !$('read-ok').checked) return;
+    if (!file.size || file.size > 5242880 || !['application/pdf','image/jpeg','image/png'].includes(file.type)) {
+      $('read-status').textContent = t('ai_help'); return;
+    }
+    $('read-file').disabled = $('read-ok').disabled = $('read-go').disabled = true;
+    $('read-status').textContent = t('ai_wait');
+    try {
+      var encoded = await new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onerror = reject; reader.onload = function () { resolve(reader.result.split(',')[1]); };
+        reader.readAsDataURL(file);
+      });
+      if (seq !== readSeq) return;
+      var d = await api('/v1/portal/booking-import/extract', { method: 'POST', body: {
+        consent: true, document: { filename: file.name, mime: file.type, data_b64: encoded }
+      } });
+      if (seq !== readSeq) return;
+      var fields = { 'f-voucher': d.voucher_ref, 'f-lead': d.lead_pax, 'f-nat': d.lead_nationality,
+        'f-hotel': d.hotel_name, 'f-room': d.room_number, 'f-phone': d.lead_phone, 'f-email': d.lead_email, 'f-notes': d.notes };
+      if (Object.keys(fields).some(function (id) { return (fields[id] || '').length > $(id).maxLength; })) throw new Error();
+      var hint = [d.route_text, d.service_date, d.pax && paxText(d.pax), t('ai_review')].filter(Boolean).join('\n');
+      suggestion = { data: d, fields: fields, hint: hint };
+      $('read-status').textContent = [d.voucher_ref, d.lead_pax, d.hotel_name, d.notes, hint, t('ai_replace')].filter(Boolean).join('\n');
+      $('read-go').textContent = t('ai_apply'); $('read-go').disabled = false;
+    } catch (err) {
+      if (seq !== readSeq) return;
+      $('read-status').textContent = t(err.status === 409 ? 'ai_dup' : err.status === 429 ? 'ai_limit' : 'ai_error');
+      $('read-file').disabled = $('read-ok').disabled = false;
+      $('read-ok').checked = false;
+    }
+  };
+  function applyVoucher(review) {
+    var d = review.data;
+    imported = true; $('read-hint').textContent = review.hint;
+    bookingTools.reset(); cotReset();
+    Object.keys(review.fields).forEach(function (id) { $(id).value = review.fields[id] || ''; });
+    PAX.forEach(function (p) { S.pax[p.key] = d.pax && d.pax[p.key] || 0; });
+    document.querySelectorAll('[name="guide-language"]').forEach(function (el) { el.checked = false; });
+    $('g-other').value = ''; $('g-other').disabled = true;
+    $('f-area').value = ''; $('f-area-q').value = '';
+    S.route = null; S.date = null; S.days = {}; S.loaded = {}; loadSeq++;
+    S.view = 'month'; S.anchor = d.service_date || tomorrow(); S.month = parseD(S.anchor.slice(0, 8) + '01');
+    $('cal').hidden = true;
+    document.querySelector('#pickup-mode [data-mode="hotel"]').click();
+    renderPax(); renderRoutes();
+    if (d.route_id && S.routes.some(function (r) { return r.id === d.route_id; })) pickRoute(d.route_id, d.service_date);
   }
 
   // ── tabs ──
@@ -393,13 +482,13 @@
   var RANGE_MAX = 183;
   function tomorrow() { return addDays(bkkToday(), 1); }
 
-  function pickRoute(id) {
+  function pickRoute(id, suggestedDate) {
     S.route = S.routes.find(function (r) { return r.id === id; }) || null;
     S.date = null; S.days = {}; S.loaded = {}; S.done = null;
     if (!S.month) { var td = bkkToday().split('-'); S.month = new Date(+td[0], +td[1] - 1, 1); }
     if (!S.anchor) S.anchor = tomorrow();
     if (!S.rFrom) { S.rFrom = tomorrow(); S.rTo = addDays(S.rFrom, 29); }
-    renderRoutes(); loadMonth(); loadAreas(); renderSummary(); requote();
+    renderRoutes(); loadMonth(false, suggestedDate); loadAreas(); renderSummary(); requote();
   }
   /** The dates the current view shows. */
   function viewSpan() {
@@ -425,12 +514,13 @@
     return Promise.all(jobs);
   }
   var loadSeq = 0;
-  function loadMonth(force) {
+  function loadMonth(force, suggestedDate) {
     if (!S.route) return;
     var sp = viewSpan(), seq = ++loadSeq;
     S.daysLoading = true; renderCal(true);
     ensure(sp[0], sp[1], force).then(function () {
       if (seq !== loadSeq) return;
+      if (suggestedDate && imported && !S.date) pickDate(suggestedDate);
       if (S.date && lowSeats(S.days[S.date])) { S.date = null; renderSummary(); requote(); }
       S.daysLoading = false; renderCal(false);
     })
@@ -875,10 +965,11 @@
 
   function submit() {
     if (S.busy || missing().length) return;
+    if (imported && !window.confirm(t('ai_check'))) return;
     S.busy = true; renderSummary();
     var body = draft();
     bookingTools.upload().then(function (ids) { body.passport_documents = ids; return api('/v1/portal/bookings', { method: 'POST', body: body }); })
-      .then(function (b) { bookingTools.committed(); bookingTools.reset(); S.done = b; toast(t('toast_sent', b.code)); loadMonth(true); })
+      .then(function (b) { resetReader(); bookingTools.committed(); bookingTools.reset(); S.done = b; toast(t('toast_sent', b.code)); loadMonth(true); })
       .catch(function (err) {
         var list = err.data && err.data.incomplete;
         toast(list && list.length ? t('complete') + list.map(function (i) { return i.message; }).join('; ') : err.message, true);
