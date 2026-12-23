@@ -1,5 +1,6 @@
 function bookingV2ApproveBooking(id, opts){
   const sheet = !!(opts && opts.ok);   // §apprAsk (2026-12-12) · confirmed in the app's own sheet (bookingV2ApprAsk): no browser confirm / prompt, approver = the login
+  if(!sheet && typeof bookingV2PortalDupOpen==='function' && bookingV2PortalDupOpen(id)) return;   // §portalDup · compare first
   const b=(SB_BOOKINGS||[]).find(x=>x.id===id); if(!b) return;
   bookingV2EnsureApproval(b);
   const _r=b.approval.reason||''; const _isDisc=/discount/.test(_r);

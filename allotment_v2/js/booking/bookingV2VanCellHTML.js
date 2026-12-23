@@ -42,6 +42,7 @@ function bookingV2VanCellHTML(bk, zone, date, groupColor, routeId, allocKey, all
   const gc=g&&groupColor?groupColor[g]:null;
   const myVan = isSplit ? ((_O.vanSplits&&_O.vanSplits[ai]&&_O.vanSplits[ai].vanId)||'') : (_O.vanId||'');
   const vn = myVan ? ((vehGet(myVan)||{}).name||'') : '';
+  if(zone==='__NOZONE__' && !g && !myVan) return `<button type="button" onclick="event.stopPropagation();bookingV2OpenDetail('${e(bk.id)}')" style="font:inherit;font-size:11px;font-weight:700;color:#B42318;background:#fff;border:1px solid #EBC1BC;border-radius:6px;padding:3px 8px;cursor:pointer;white-space:nowrap">${(typeof laT==='function')?laT('เลือกพื้นที่รับ'):'เลือกพื้นที่รับ'}</button>`;   /* §noPickZone · the server groups by zone, so the area comes first */
   const chk=`<span onclick="event.stopPropagation();bookingV2VanSelToggle('${key}',this)" title="เลือกเพื่อจับกลุ่ม" style="display:inline-flex;width:16px;height:16px;border-radius:4px;cursor:pointer;align-items:center;justify-content:center;font-size:11px;flex:none;${sel?'background:#185FA5;color:#fff':'border:1.5px solid #C9CDD4;color:transparent'}">&#10003;</span>`;
   const gchip=g
     ? `<span title="กรุ๊ป ${g}${vn?' · '+e(vn):''}" style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:5px;background:${gc?gc[0]:'#E6F1FB'};color:${gc?gc[1]:'#185FA5'};white-space:nowrap;max-width:88px;overflow:hidden;text-overflow:ellipsis">${g}${vn?' · '+e(vn):''}</span>`

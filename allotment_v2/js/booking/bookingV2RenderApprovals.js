@@ -95,6 +95,8 @@ function bookingV2RenderApprovals(){
       /* §apprReason (2026-12-13) · owner on the FOC rows: "เน้น เหตุผล" · the reason is the big line, the FOC count the small one under it */
       return `<b class="kwhyR" style="color:${w?'#4B3FB0':'#C7401F'}">${w?esc(w):'No reason entered'}</b><small class="kwhyS"><b style="color:#4B3FB0">FOC ${fa.count||paxOf(b).total||''} pax</b>${(!w&&fa.type)?` · ${esc(fa.type)}`:''}</small>`; }
     if(k==='portal'){
+      const _pd=(typeof bookingV2PortalDup==='function')?bookingV2PortalDup(b):[];   /* §portalDup */
+      if(_pd.length) return `<b style="color:#B42318">&#9888; Duplicate of ${esc(_pd[0].code)}</b><small>Already in the system · compare, then close this copy</small>`;
       let free=null; try{ const t0=(b.trips||[])[0]; const al=(t0&&typeof getAllotment==='function')?getAllotment(t0.routeId,t0.date,b.id):null; if(al&&al.hasAllotment) free=al.seatsAvailable; }catch(_){}
       const need=paxOf(b).total;
       return `<b style="color:#0E7C9A">Booked online by the agent</b><small>Not checked by staff yet${free!=null?` · seats free <b style="color:${free>=need?'#0C8A5B':'#C7401F'}">${free}</b>`:''}</small>`; }
@@ -106,6 +108,7 @@ function bookingV2RenderApprovals(){
     const px=paxOf(b), may=bookingV2ApprMay(k), id=esc(b.id), online=(k==='portal'||/^b2c_/.test(String(b.id||'')));
     const trips=(b.trips||[]).filter(t=>t&&t.date), t0=trips[0]||{}, r0=routeOf(t0.routeId);
     const lock=may?'':' disabled title="You may not approve this type"';
+    const _dup=k==='portal'&&typeof bookingV2PortalDup==='function'&&bookingV2PortalDup(b).length>0;   /* §portalDup */
     return `<tr class="ku-${urg(t0.date)}">
       <td title="${esc(codeOf(b))}"><b class="kcus kcus1">${esc(b.leadPax||'—')}</b><small>${esc(b.leadPhone||'')}</small><small>${online?'<span class="ksrc on">Online</span>':'<span class="ksrc">Staff keyed</span>'}</small></td>
       <td><div class="kpr" style="border-left-color:${esc((r0&&r0.color)||'#C9D2DF')}">${dateBlk(t0.date)}<div class="kprn"><b>${esc(routeNm(t0.routeId))}</b><small>${whenTag(t0.date)}${trips.length>1?` +${trips.length-1} more`:''}</small></div></div></td>
@@ -114,7 +117,7 @@ function bookingV2RenderApprovals(){
       <td class="r"><b class="kamt">${money(b.total)}</b><small>${payPill(b)}</small></td>
       <td class="kwhy">${why(b,k)}</td>
       <td title="${esc(ap.requestedBy||'')}"><span class="kell kaskby">${esc(ap.requestedBy||'—')}</span><small>${ap.requestedAt?(stamp(ap.requestedAt)+' · <span class="kwait">'+ago(ap.requestedAt)+'</span>'):''}</small></td>
-      <td class="kact"><button class="kb ok"${lock} onclick="bookingV2ApprAsk('${id}','approve')">&#10003; Approve</button><span><button class="kb" onclick="bookingV2ApprView('${id}')">View</button><button class="kb no"${lock} onclick="bookingV2ApprAsk('${id}','reject')">Reject</button></span>${may?'':'<small>&#128274; view only</small>'}</td>
+      <td class="kact"><button class="kb${_dup?'':' ok'}"${lock} onclick="bookingV2ApprAsk('${id}','approve')">${_dup?'Compare':'&#10003; Approve'}</button><span><button class="kb" onclick="bookingV2ApprView('${id}')">View</button><button class="kb no"${lock} onclick="bookingV2ApprAsk('${id}','reject')">Reject</button></span>${may?'':'<small>&#128274; view only</small>'}</td>
     </tr>`;
   };
   const COLS=`<colgroup><col style="width:12.5%"><col style="width:24%"><col style="width:10.5%"><col style="width:9%"><col style="width:8.5%"><col style="width:14.5%"><col style="width:9%"><col style="width:12%"></colgroup>`;

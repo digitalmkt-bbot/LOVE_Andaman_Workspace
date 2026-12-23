@@ -109,6 +109,8 @@
     + '#agol-ov .agol-gh b{font-size:17px;color:#B45309}'
     + '#agol-ov .agol-gh small{display:block;font-size:12.5px;font-weight:600;color:#A16207;margin-top:2px}'
     + '#agol-ov .agol-acts{display:flex;justify-content:flex-end;padding:0 14px 12px;background:#fff}'
+    + '#agol-ov .agol-acts.dup{align-items:center;justify-content:space-between;gap:12px;background:#FDECEA;padding:10px 14px;font-size:14px;font-weight:700;color:#B42318}'
+    + '#agol-ov .agol-ap.dup{background:#B42318!important;box-shadow:none;white-space:nowrap}'
     + '#agol-ov .agol-ap{border:0;border-radius:10px;background:#0C8A5B;color:#fff;font-weight:800;font-size:14.5px;font-family:inherit;padding:9px 18px;cursor:pointer;box-shadow:0 3px 10px rgba(12,138,91,.3)}'
     + '#agol-ov .agol-ap:hover{filter:brightness(1.07)}'
     + '#agol-ov .agol-f{display:flex;gap:10px;padding:14px 18px 18px;border-top:1px solid #E6EEF5;background:#F6F8FB}'
@@ -132,6 +134,10 @@
     var firstAt = {}; list.forEach(function(x, i){ var k = gkey(x); if(firstAt[k] == null) firstAt[k] = i; });
     list = list.slice().sort(function(a, b){ var ka = gkey(a), kb = gkey(b); return (firstAt[ka] - firstAt[kb]) || String(a.date).localeCompare(String(b.date)); });
     var gI = {};
+    /* §portalDup · a booking staff keyed already: the card names it and its button opens the comparison (bookingV2ApprAsk does that by itself) */
+    var dupOf = {};
+    list.forEach(function(x){ if(!x.raw || !x.raw.possible_duplicate || typeof bookingV2PortalDup !== 'function') return;
+      try{ var d = bookingV2PortalDup(localOf(x)); if(d.length) dupOf[x.id] = d[0]; }catch(_){} });
     var card = function(x){
       var ac = agentColor(x.agentId), rc = routeColor(x.routeId), d = x.date ? new Date(x.date + 'T00:00:00') : null;
       var dd = d ? d.getDate() : '', mm = d ? d.toLocaleDateString('en-GB', { month: 'short' }).toUpperCase() : '', wd = d ? d.toLocaleDateString('en-GB', { weekday: 'short' }) : '', yy = d ? d.getFullYear() : '';
@@ -145,7 +151,9 @@
         +     '<div class="agol-m">' + (x.bk ? esc(x.bk) + ' · ' : '') + (x.vc ? 'VC ' + esc(x.vc) : '') + (x.at ? ' · ' + esc(ago(x.at)) : '') + '</div></div>'
         +   '<div class="agol-px"><b>' + (x.pax || 0) + '</b><small>pax</small>' + (x.total ? '<em>฿' + x.total.toLocaleString() + '</em>' : '') + '</div>'
         + '</div>'
-        + '<div class="agol-acts"><button type="button" class="agol-ap" data-ap="' + esc(x.id) + '">&#10003; อนุมัติใบนี้</button></div>'
+        + (dupOf[x.id]
+            ? '<div class="agol-acts dup"><span>&#9888; ซ้ำกับใบ <b>' + esc(dupOf[x.id].code) + '</b> ที่ลงไว้แล้ว</span><button type="button" class="agol-ap dup" data-ap="' + esc(x.id) + '">เทียบ / ปิดใบซ้ำ</button></div>'
+            : '<div class="agol-acts"><button type="button" class="agol-ap" data-ap="' + esc(x.id) + '">&#10003; อนุมัติใบนี้</button></div>')
         + '</div>';
     };
     var rows = '', done = {};

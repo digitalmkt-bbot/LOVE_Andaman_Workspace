@@ -5,7 +5,8 @@
 //   - the sheet opens at once; the seat check of an over-capacity booking is read into it while it is open
 //   - on confirm the sheet closes and the row leaves the list before the server answers (a refusal puts it back, 40-ops-bookings tx)
 //   The legacy functions keep their browser dialogs when called without {ok:true} (booking detail page, UI tests).
-function bookingV2ApprAsk(id, kind){
+function bookingV2ApprAsk(id, kind, notDup){
+  if(kind==='approve' && !notDup && typeof bookingV2PortalDupOpen==='function' && bookingV2PortalDupOpen(id)) return;   // §portalDup · a repeated portal booking is compared first
   var b=(typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]).find(function(x){ return x && x.id===id; }); if(!b) return;
   var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
   var type=(typeof bookingV2ApprType==='function')?bookingV2ApprType(b):'cap', foc=type==='foc', rej=kind==='reject';

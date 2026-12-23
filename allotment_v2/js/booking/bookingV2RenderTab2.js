@@ -88,7 +88,7 @@ function bookingV2RenderTab2(){
           cxl:['cancelled','rejected','cancelled_weather'].includes(bk.status),
           ovnHoldRow:{from:t.date, to:t.ovnReturnDate, day:_d1, days:_dn, pax:_all}});
       });
-      (bk.trips||[]).forEach(t=>{ if(t.date!==date) return; const _isLand=typeof laIsLandRoute==='function' && laIsLandRoute(t.routeId); if(_isLand!==_bkV2CityTourOnly) return; rows.push({bk, t, routeId:t.routeId, zone:(typeof bookingV2EffZone==='function'?bookingV2EffZone(bk,t):(t.zone||bk.pickupZone))||'NoTransfer', pax:t.pax||{}, charter:t.bookingMode==='charter', charterBoatId:t.charterBoatId||null, pickupTime:t.pickupTime||'', subtotal:(typeof tsTripAmount==='function' ? tsTripAmount(bk,t)
+      (bk.trips||[]).forEach(t=>{ if(t.date!==date) return; const _isLand=typeof laIsLandRoute==='function' && laIsLandRoute(t.routeId); if(_isLand!==_bkV2CityTourOnly) return; rows.push({bk, t, routeId:t.routeId, zone:(typeof bookingV2EffZone==='function'?bookingV2EffZone(bk,t):(t.zone||bk.pickupZone))||(bookingV2NoPickZone(bk)?'__NOZONE__':'NoTransfer'), pax:t.pax||{}, charter:t.bookingMode==='charter', charterBoatId:t.charterBoatId||null, pickupTime:t.pickupTime||'', subtotal:(typeof tsTripAmount==='function' ? tsTripAmount(bk,t)
    /* §btAmt · ของเดิมเขียน (t.subtotal || bk.total || 0) · "||" ทำให้ขาที่ราคา 0
       (ขากลับค้างคืน · วันที่เพิ่มเข้ามาแล้วยังไม่มีเรต) ตกไปหยิบยอดเต็มของทั้งใบมาแสดง
       ใบ 12 คน 3 วันจึงขึ้น ฿121,800 ทุกแถว = นับซ้ำ 3 รอบในยอดรวมหัวตาราง
@@ -1244,7 +1244,7 @@ function bookingV2RenderTab2(){
         (r.bk.pickupSelf && !hasGroup ? 'NoTransfer' : r.zone);
       (zg[zk]=zg[zk]||[]).push(r);
     });
-    const _zord=z=> z==='__CHARTER__'? -100 : bookingV2ZoneOrder(z);
+    const _zord=z=> z==='__CHARTER__'? -100 : z==='__NOZONE__' ? -50 : bookingV2ZoneOrder(z);   /* §noPickZone */
     const zones = Object.keys(zg).sort((a,b)=>_zord(a)-_zord(b));
     /* ══ §splitOwn (2026-10-13) · แถวแยกที่เดินทางมาเอง ย้ายไปอยู่โซน Own transportation ══
        ที่มา · owner: บุคกิ้งเดียวแยกรับ · กลุ่มขึ้นรถที่ Khao Lak อีกคน (ไกด์) มาเองที่ท่า
@@ -1958,7 +1958,7 @@ function bookingV2RenderTab2(){
           + `</div></td></tr>`
         : `<tr class="t2-zband"><td colspan="${COLN}" style="--zc:${bookingV2ZoneColor(z)}"><div class="zw">`
           + `<span class="zkind">${laT('โซน')}</span><span class="znm">${bookingV2ZoneLabel(z)}</span>`
-          + `<span class="zsub">${_zbkN} booking &middot; ${zpax} pax</span></div></td></tr>`;
+          + `<span class="zsub">${_zbkN} booking &middot; ${zpax} pax</span>${z==='__NOZONE__'?`<span class="zsub" style="color:#B42318;font-weight:700">${laT('เลือก Pickup area ในใบจองก่อน แล้วค่อยจัดรถ')}</span>`:''}</div></td></tr>`;
       /* §btGap · เหมาลำกับลูกค้าจอยเป็นคนละเรื่องกัน · ติดกันแล้วอ่านเหมือนกลุ่มเดียว
          เว้นช่องว่างสองบรรทัดคั่นไว้ · ใส่เป็นแถวเปล่า เพราะทั้งหมดอยู่ในตารางเดียว
          margin บน <tr> ไม่มีผล */
@@ -2019,11 +2019,13 @@ function bookingV2RenderTab2(){
     const _paxOfRows = L => L.reduce((s,r)=> s + P(r.pax,'ad')+P(r.pax,'chd')+P(r.pax,'inf')+P(r.pax,'foc'), 0);
     const _onPax = _paxOfRows(_onRows), _pnPax = _paxOfRows(_pnRows);
     const _onLast = _onRows[_onRows.length-1];
+    /* §portalDup · ใบจาก Agent ที่ซ้ำกับใบที่ลงไว้แล้ว: ป้ายแดงบอกเลขใบที่ซ้ำ + ปุ่ม "ปิดใบซ้ำ" แทนปุ่มอนุมัติ */
+    const _pdOf = new Map(); if(typeof bookingV2PortalDup==='function') _onRows.forEach(r=>{ const d=bookingV2PortalDup(r.bk); if(d.length) _pdOf.set(r.bk.id,d); });
     const _onBlock = _onRows.length ? (
       `<tr class="t2-unsp"><td colspan="${COLN}"></td></tr>`
       + `<tr class="t2-onhd"><td colspan="${COLN}"><span class="t">&#127760; ${laT('Agent จองเอง (Online)')}</span>`
       + `<span class="n">${_onRows.length} booking · ${_onPax} pax</span>`
-      + `<span class="m">${laT('ยังไม่มีพนักงานเช็ค — เช็คแล้วกดอนุมัติ')}</span>`
+      + (_pdOf.size?`<span class="pd">&#9888; ${laTp('ซ้ำกับใบที่ลงไว้แล้ว {0} ใบ', _pdOf.size)}</span>`:`<span class="m">${laT('ยังไม่มีพนักงานเช็ค — เช็คแล้วกดอนุมัติ')}</span>`)
       + (_onRows.length===1?`<button type="button" class="b" onclick="event.stopPropagation();bookingV2OpenDetail('${esc(_onRows[0].bk.id)}')">${laT('เปิดดูใบนี้')} &rarr;</button>`:'')
       + `</td></tr>`) : '';
     const _pendRowHtml = r=>{
@@ -2041,7 +2043,8 @@ function bookingV2RenderTab2(){
             + `<td class="t2-vc"><span class="pnvc">${esc(bk.voucherRef||bk.code||bk.id)}</span></td>`
             + `<td><span class="pnag">${esc(norm.agentName)}</span></td>`
             + `<td class="t2-cu"><span class="pncu">${esc(lead)}</span>`
-              + (_isAgOnline(r) ? `<span class="pnonl-tag">&#127760; AGENT ${laT('จองเอง')} · ONLINE</span>`
+              + (_pdOf.has(bk.id) ? `<span class="pnpd" title="${esc(laTp('ซ้ำกับ {0}', _pdOf.get(bk.id)[0].code))}">&#9888; ${esc(laTp('ซ้ำกับ {0}', _pdOf.get(bk.id)[0].code))}</span>`
+                 : _isAgOnline(r) ? `<span class="pnonl-tag">&#127760; AGENT ${laT('จองเอง')} · ONLINE</span>`
                  : `<span class="pnwhy" title="${esc(String(why).replace(/&#3647;/g,'฿'))}">${why}</span>`) + `</td>`
             + _cell('ad')+_cell('chd')+_cell('inf')+_cell('foc')
             + `<td class="t2-mono">${r.pickupTime?esc(r.pickupTime):_pdash}</td>`
@@ -2060,8 +2063,9 @@ function bookingV2RenderTab2(){
                            (§btAlign ตรึงความกว้าง + td overflow:hidden) ปุ่มเลยล้นออกสองข้างและโดนตัด เห็นแค่ "✓ App"
                            แยกกัน · ช่อง VC ใช้ปุ่ม VC แบบเดียวกับแถวคนจริง · ปุ่มอนุมัติไปอยู่ช่อง Boat (96px) ซึ่งใบรออนุมัติยังไม่มีเรือ */
                         + `<td class="t2-c"><button class="t2-vcbtn" onclick="event.stopPropagation();bookingV2OpenDetail('${esc(bk.id)}')" title="Voucher · ${laT('ดูรายละเอียด')}" aria-label="Voucher">VC</button></td>`)
-            + `<td class="t2-c">${vanMode?`<div class="pnacts"><button class="pnbtn" onclick="event.stopPropagation();bookingV2OpenDetail('${esc(bk.id)}')" title="${laT('ดูรายละเอียด')}">View</button><button class="pnbtn ok" onclick="event.stopPropagation();bookingV2ApproveBooking('${esc(bk.id)}')" title="${laT('อนุมัติ')}">&#10003;</button></div>`
-                : `<div class="pnacts"><button class="pnbtn ok pnapp" onclick="event.stopPropagation();bookingV2ApproveBooking('${esc(bk.id)}')" title="${laT('อนุมัติ · แถวจะย้ายลงไปอยู่ใน manifest')}">&#10003; ${laT('อนุมัติ')}</button></div>`}</td>`
+            + (_pdOf.has(bk.id) ? `<td class="t2-c"><div class="pnacts"><button class="pnbtn pd" onclick="event.stopPropagation();bookingV2PortalDupOpen('${esc(bk.id)}')" title="${laT('เทียบสองใบ แล้วปิดใบที่ซ้ำ')}">${laT('ปิดใบซ้ำ')}</button></div></td>` :
+              `<td class="t2-c">${vanMode?`<div class="pnacts"><button class="pnbtn" onclick="event.stopPropagation();bookingV2OpenDetail('${esc(bk.id)}')" title="${laT('ดูรายละเอียด')}">View</button><button class="pnbtn ok" onclick="event.stopPropagation();bookingV2ApproveBooking('${esc(bk.id)}')" title="${laT('อนุมัติ')}">&#10003;</button></div>`
+                : `<div class="pnacts"><button class="pnbtn ok pnapp" onclick="event.stopPropagation();bookingV2ApproveBooking('${esc(bk.id)}')" title="${laT('อนุมัติ · แถวจะย้ายลงไปอยู่ใน manifest')}">&#10003; ${laT('อนุมัติ')}</button></div>`}</td>`)
             + (rcMode?`<td class="t2-c">${_pdash}</td>`:'')
             + (wxClosed?`<td class="t2-c">${_pdash}</td>`:'')
             + `</tr>`;
@@ -3123,6 +3127,9 @@ function bookingV2Tab2Style(){
       border:1px solid #EAD9B0;border-radius:6px;padding:3px 8px;cursor:pointer;
       font-family:inherit;white-space:nowrap}
     .t2-pnrow .pnbtn.ok{color:#0F6E56;border-color:#9FE1CB}
+    .t2-pnrow .pnbtn.pd{color:#fff;background:#B42318;border-color:#B42318;white-space:nowrap}.t2-pnrow .pnbtn.pd:hover{background:#8F1B12;border-color:#8F1B12}
+    .t2-pnrow .pnpd{display:block;margin-top:1px;font-size:11px;font-weight:800;color:#B42318;white-space:nowrap}
+    .t2-mtbl tr.t2-onhd .pd{font-size:12.5px;font-weight:800;color:#B42318;margin-left:4px}
     .t2-pnrow .pnbtn:hover{background:#FFFDF6;border-color:#D8BE7E}
     /* ══ §btLkOne · ป้ายบนแถบโปรแกรม · ที่นั่งที่ล็อกไว้รวม + เตือนล็อกเกินความจุ
        ย้ายมาจากแถบล็อกเดิมที่ถูกยุบทิ้ง · เป็นเรื่องของทั้งทริป ไม่ใช่ของล็อกใบเดียว */
