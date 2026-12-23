@@ -163,6 +163,7 @@ function bookingV2RenderTab3(){
         : edited ? `<span class="bkv2-tag upd">แก้ไข ${bookingV2FmtDate(act.at)}</span>`
         : `<span>created ${bookingV2FmtDate(b.createdAt)}</span>`)
       + (b.id.startsWith('b2c_') ? '<span class="bkv2-tag b2c">'+bookingV2B2CMark(10)+'B2C</span>' : '')
+      + ((typeof bookingV2MadeChip==='function')?bookingV2MadeChip(rawById.get(b.id)):'')   /* §agentMade */
       + (function(){ /* ป้าย "อาจซ้ำ" ของเดิม · คงไว้ */
           const _o=rawById.get(b.id); if(!_o||_CXL.includes(_o.status)||typeof bookingV2FindDuplicateBookings!=='function') return '';
           /* §opsBookingList · ops mode: the server's duplicates for this row (same rule, its reasons in legacy's Thai) */

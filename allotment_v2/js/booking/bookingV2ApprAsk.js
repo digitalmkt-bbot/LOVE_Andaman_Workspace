@@ -66,11 +66,13 @@ function bookingV2ApprAsk(id, kind, notDup){
    +'#apk-ov .apk-x{display:flex;justify-content:flex-end;gap:8px;padding:12px 22px 18px}'
    +'#apk-ov .apk-x button{border-radius:10px;padding:9px 18px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;border:1px solid #CBD5E1;background:#fff;color:#000F4C}'
    +'#apk-ov .apk-x button.ok{background:#0C6B4A;border-color:#0C6B4A;color:#fff;min-width:150px}#apk-ov .apk-x button.no{background:#B42318;border-color:#B42318;color:#fff;min-width:150px}'
+   +'#apk-ov .apk-x button[disabled]{opacity:.45;cursor:not-allowed}'
    +'#apk-ov .apk-x small{flex:1;align-self:center;font-size:11px;color:#64748B}';
     document.head.appendChild(st); }
   var agHTML=ag ? (function(){ var c=(typeof bookingV2AgentColor==='function'&&bookingV2AgentColor(ag.id))||ag.color||'#E2E8F0', ink=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(c):'#0F172A';
     return '<span class="apk-ag" style="background:'+esc(c)+';color:'+esc(ink)+'">'+esc(ag.name||ag.id)+'</span>'+(b.voucherRef?' <small style="color:#64748B">'+esc(b.voucherRef)+'</small>':''); })() : esc(b.agentId||'—');
   var seats=(!foc && !rej) ? row('Seats','<div class="apk-s" id="apk-seats"></div>') : '';
+  var fill = (!rej && type==='portal' && typeof bookingV2PortalFill==='function') ? bookingV2PortalFill(b) : null;   // §portalFill · area, price and time the agent did not send
   var field = rej ? '<div class="apk-f"><label>Reason for rejecting (optional)</label><textarea id="apk-note" placeholder="Shown in the booking history"></textarea></div>'
     : needReason ? '<div class="apk-f"><label>FOC reason (required)</label><textarea id="apk-note" placeholder="Why are these passengers free of charge?"></textarea></div>' : '';
   var ov=document.createElement('div'); ov.id='apk-ov';
@@ -80,15 +82,25 @@ function bookingV2ApprAsk(id, kind, notDup){
     +'<div class="apk-b">'
       +row('Programme',tripsHTML)
       +row('Agent',agHTML)
-      +row('Pax &middot; amount','<b>'+pax+' pax</b> &middot; &#3647;'+(+b.total||0).toLocaleString()+(ap.requestedBy||fa.requestedBy?' <small style="color:#64748B">&middot; asked by '+esc(ap.requestedBy||fa.requestedBy)+'</small>':''))
-      +seats+field
+      +(fill?row('Hotel','<b>'+esc(b.hotelName||'—')+'</b>'+(b.roomNumber?' &middot; room '+esc(b.roomNumber):'')):'')
+      +row(fill?'Pax':'Pax &middot; amount','<b>'+pax+' pax</b>'+(fill?'':' &middot; &#3647;'+(+b.total||0).toLocaleString())+(ap.requestedBy||fa.requestedBy?' <small style="color:#64748B">&middot; asked by '+esc(ap.requestedBy||fa.requestedBy)+'</small>':''))
+      +(fill?fill.html:'')+seats+field
     +'</div>'
     +'<div class="apk-x"><small>'+(rej?'The booking becomes Rejected.':'The booking becomes Confirmed.')+'</small><button type="button" id="apk-c">Cancel</button><button type="button" id="apk-go" class="'+(rej?'no':'ok')+'">'+(rej?'Reject':'&#10003; Approve')+'</button></div>'
   +'</div>';
   var close=function(){ document.removeEventListener('keydown',key,true); ov.remove(); };
+  var filled=false;
   var go=function(){
     var ta=document.getElementById('apk-note'), note=ta?String(ta.value||'').trim():'';
     if(needReason && !note){ ta.classList.add('miss'); ta.focus(); return; }
+    if(fill && !filled){   // §portalFill · the sheet stays open until the area and price are saved, then approves
+      var bt=document.getElementById('apk-go'); if(bt.disabled) return;
+      bt.disabled=true; bt.textContent='Saving…';
+      fill.save().then(function(){ filled=true; if(ov.isConnected) go(); }, function(e){
+        if(ov.isConnected){ bt.disabled=false; bt.innerHTML='&#10003; Approve'; }
+        if(window.laOps && window.laOps.fail) window.laOps.fail('Not approved: area and price were not saved', e); });
+      return;
+    }
     close();
     var fn = foc ? (rej?'bookingV2FocReject':'bookingV2FocApprove') : (rej?'bookingV2RejectBooking':'bookingV2ApproveBooking');
     if(typeof window[fn]!=='function') return;
@@ -105,6 +117,7 @@ function bookingV2ApprAsk(id, kind, notDup){
   document.body.appendChild(ov);
   document.getElementById('apk-c').onclick=close; document.getElementById('apk-go').onclick=go;
   document.addEventListener('keydown',key,true);
+  if(fill) fill.mount(ov, function(ok){ document.getElementById('apk-go').disabled=!ok; });
   var ta0=document.getElementById('apk-note'); if(ta0 && (needReason||rej)) ta0.focus(); else document.getElementById('apk-go').focus();
   // seats after approval: the browser's own figures at once, the server's when they arrive (sheet still open on this booking)
   var seatsDraw=function(imp, src){

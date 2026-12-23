@@ -1078,7 +1078,7 @@ var LA_T_EN={
   'ประวัติล่าสุด':'Recent decisions',
   /* §paSnow */
   'Agent จองเอง (Online)':'Agent booked online',
-  'ซ้ำกับใบที่ลงไว้แล้ว {0} ใบ':'{0} already in the system', 'ซ้ำกับ {0}':'Copy of {0}', 'ปิดใบซ้ำ':'Close copy', 'ยังไม่มีโซนรับ':'No pickup zone', 'เลือกพื้นที่รับ':'Choose area', 'เลือก Pickup area ในใบจองก่อน แล้วค่อยจัดรถ':'Choose the Pickup area in the booking first, then arrange a van', 'เทียบสองใบ แล้วปิดใบที่ซ้ำ':'Compare both bookings, then close the copy',   /* §portalDup */
+  'ซ้ำกับใบที่ลงไว้แล้ว {0} ใบ':'{0} already in the system', 'ซ้ำกับ {0}':'Copy of {0}', 'ปิดใบซ้ำ':'Close copy', 'Agent จองเอง':'Agent booked', 'พนักงานลงเอง':'Staff keyed', 'Agent ลงใบนี้เองผ่านระบบออนไลน์':'The agent made this booking online', 'ยังไม่มีโซนรับ':'No pickup zone', 'เลือกพื้นที่รับ':'Choose area', 'เลือก Pickup area ในใบจองก่อน แล้วค่อยจัดรถ':'Choose the Pickup area in the booking first, then arrange a van', 'เทียบสองใบ แล้วปิดใบที่ซ้ำ':'Compare both bookings, then close the copy',   /* §portalDup */
   'เกิน cap +{0} ที่นั่ง':'over cap by {0} seats',
   'ขายเข้ามาบนวันที่เส้นทางไม่ออก':'sold on a date the route does not run',
   'ระบบพักไว้อัตโนมัติตอน B2C sync':'held automatically during the B2C sync',

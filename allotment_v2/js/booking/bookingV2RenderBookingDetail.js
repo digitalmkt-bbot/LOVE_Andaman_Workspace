@@ -50,7 +50,7 @@ function bookingV2RenderBookingDetail(){
       <div class="bkv2-nb-topbar" style="margin-right:0">
         <button class="bkv2-nb-back" onclick="bookingV2CloseDetail()">${bookingV2DetailIcon('back',13)} Back to list</button>
         <div class="bkv2-nb-title">${escapeHTML(bookingV2DisplayCode(bk))}</div>
-        <span class="bkv2-chip ${bk.status}" style="font-size:11px"><span class="dot"></span>${statusLbl}</span>
+        <span class="bkv2-chip ${bk.status}" style="font-size:11px"><span class="dot"></span>${statusLbl}</span>${(typeof bookingV2MadeChip==='function')?bookingV2MadeChip(bk,true):''}
         ${bk.bookingType==='transfer_only'?'<span class="bkv2-chip">Transfer only</span>':''}
         ${n.focCount>0?`<span class="bkv2-foc-flag">FOC ${n.focCount}${focWaitConfirm?' · รอ Confirm':foc?.status?` · ${foc.status}`:''}</span>`:''}
         <div style="margin-left:auto;display:flex;gap:8px">

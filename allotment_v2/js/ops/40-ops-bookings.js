@@ -574,6 +574,7 @@
   function approvalsInto(bk, ob, old){
     if(!ob || !Array.isArray(ob.approvals)) return;
     old = old || {};
+    bk.agentMade = ob.approvals.some(function(a){ return a && a.reason === 'agent_portal'; });   // §agentMade · stays after the approval; read only, never sent
     var ap = latestOf(ob.approvals, 'approval'), fa = latestOf(ob.approvals, 'foc');
     if(ap) bk.approval = approvalFrom(ap, bk.id, old.approval);
     if(fa) bk.focApproval = focFrom(fa, bk, old.focApproval);
