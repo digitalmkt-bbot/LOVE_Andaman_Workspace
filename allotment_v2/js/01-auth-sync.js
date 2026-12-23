@@ -2179,7 +2179,9 @@
 
   window.__laLoadUsers=function(){
     var m=document.getElementById('la-main');
-    if(m) m.innerHTML='<div class="card" style="text-align:center;padding:40px;color:#94A3B8">กำลังโหลดรายชื่อ…</div>';
+    /* §uaSaveStay (2026-12-23) · owner: "กดบันทึกแล้วเด้ง" · every save reloads this list, and the "loading" card wiped the people list first,
+       so __laRender had no scroll position left to keep and the list went back to the top. The card is for the first load only. */
+    if(m && !LAU.rows) m.innerHTML='<div class="card" style="text-align:center;padding:40px;color:#94A3B8">กำลังโหลดรายชื่อ…</div>';
     var r=sx('GET','/api/users');
     if(r.status!==200||!r.json){ LAU.rows=null; LAU.err=(r.json&&r.json.error)||('โหลดรายชื่อไม่ได้ (HTTP '+r.status+')'); }
     else { LAU.err=''; LAU.rows=(r.json.users||[]).map(function(u){
@@ -2917,7 +2919,8 @@
    /* §uaSmooth · owner: "ตอนจัดการแผนก เวลาเลื่อนมันหน่วงๆ" · the blur behind the window and behind every popup was redrawn on each scroll step; plain dim instead, and long lists only paint the rows on screen */
    +W+'{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:rgba(8,14,36,.66)}'
    +W+' .mask{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:rgba(8,14,36,.55)}'
-   +W+' .pl4 .ur{content-visibility:auto;contain-intrinsic-size:auto 84px}'+W+' .dm4 .dmp{content-visibility:auto;contain-intrinsic-size:auto 48px}'
+   /* §uaSaveStay · not on .pl4 .ur: its rows are 1-3 chip lines tall, so the guessed height moved the list by hundreds of px on every redraw */
+   +W+' .dm4 .dmp{content-visibility:auto;contain-intrinsic-size:auto 48px}'
    +W+' .pl4 .dg.fd{cursor:pointer;display:flex;align-items:center;user-select:none}'+W+' .pl4 .dg.fd:hover{filter:brightness(.97)}'
    +W+' .pl4 .dg u{text-decoration:none;display:inline-block;width:16px;font-size:12px;color:#0E7C9A}'
    +W+' .pl4 .dg small{margin-left:auto;font-size:10px;font-weight:600;letter-spacing:0;color:#0E7C9A;opacity:.8}'
