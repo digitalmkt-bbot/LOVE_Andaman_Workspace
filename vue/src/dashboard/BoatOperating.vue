@@ -34,6 +34,7 @@ function openBoatOp() { window.nav?.(document.querySelector('[data-view=op]')); 
       </div>
       <template v-if="boats.length">
         <div class="dv-sec">{{ isToday ? t('เรือที่ออกวันนี้') : t('เรือที่ออก') + ' ' + dayLbl }}</div>
+        <div class="dk-bth" aria-hidden="true"><span></span><span><span>Boat</span><span>Programme</span></span><span>Free / seats</span><span>Fill</span></div>
         <div v-for="b in boats" :key="b.id" class="dv-pr2 bt" :class="{ full: b.free <= 0, low: b.free > 0 && b.free <= 5 }" @click="openBoatOp">
           <span class="pm" :style="{ background: b.color }">{{ b.badge }}</span>
           <span class="tx"><span class="n">{{ b.name }}</span><span class="s">{{ b.pier }} · {{ b.route }}</span></span>

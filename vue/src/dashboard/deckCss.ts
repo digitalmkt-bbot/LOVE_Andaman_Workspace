@@ -148,23 +148,41 @@ html[data-sb-theme="dark"] %H .dk .dk-fb i{background:#5B7CFF}
 %H .dk .dv-more{background:var(--k-soft);color:var(--k-ink2)}
 %H .dk .dv-more b{color:var(--k-ink);font-family:inherit}
 
-/* Boat Operating, compact (§dashDeck4): the three figures are in the strip above, so the card is the piers side by side and the boats as two columns of tiles */
+/* Boat Operating as a boat table (§dashDeck4, owner 2026-12-23): its three figures are in the strip above, so the card is the two piers
+   side by side and one table of the boats out: boat · programme · free / seats · fill */
 @media (min-width:1366px){
   %H .dk .dv-col:first-child>.dv-c:first-child>.dv-avrow{height:0;min-height:0;padding:0;margin:0;overflow:hidden;flex:none}
   %H .dk .dv-col:first-child>.dv-c:first-child>.dv-more{display:none}
-  %H .dk .dv-blist{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:2px 10px 10px;align-content:start}
-  %H .dk .dv-blist .dv-sec{grid-column:1/-1;position:static;border-top:0;padding:4px 2px 0;margin:0;font-size:9px}
-  %H .dk .dv-blist .dv-pr2{position:relative;border:1px solid var(--k-line2);border-radius:10px;padding:6px 8px 9px;gap:7px;min-width:0;overflow:hidden}
-  %H .dk .dv-blist .dv-pr2:not(.bt){background:var(--k-soft);border-color:var(--k-line)}
-  %H .dk .dv-blist .dv-pr2 .pm{width:24px;height:24px;border-radius:7px;font-size:8.5px}
-  %H .dk .dv-blist .dv-pr2 .tx .n{font-size:12px;line-height:1.2}
-  %H .dk .dv-blist .dv-pr2 .tx .s{font-size:9px}
-  %H .dk .dv-blist .dv-pr2 .rt{min-width:0}
-  %H .dk .dv-blist .dv-pr2 .rt b{font-size:14px}
-  %H .dk .dv-blist .dv-pr2 .rt i{font-size:8.5px;white-space:nowrap}
-  %H .dk .dv-blist .dk-fb{position:absolute;left:0;right:0;bottom:0;width:auto;height:4px;border-radius:0}
-  %H .dk .dv-blist .dk-fb i{border-radius:0 999px 999px 0}
+  %H .dk .dv-blist{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:6px;row-gap:0;padding:6px 10px 8px;align-content:start;grid-auto-rows:max-content}
+  %H .dk .dv-blist .dv-sec{display:none}
+  %H .dk .dv-blist .dv-pr2:not(.bt){position:relative;border:1px solid var(--k-line);border-radius:10px;background:var(--k-soft);padding:5px 8px 8px;gap:7px;
+    min-width:0;overflow:hidden;margin-bottom:7px}
+  %H .dk .dv-blist .dv-pr2:not(.bt) .pm{width:24px;height:24px;border-radius:7px;font-size:8.5px}
+  %H .dk .dv-blist .dv-pr2:not(.bt) .tx .n{font-size:12px;line-height:1.2}
+  %H .dk .dv-blist .dv-pr2:not(.bt) .tx .s{font-size:9px}
+  %H .dk .dv-blist .dv-pr2:not(.bt) .rt{min-width:0}
+  %H .dk .dv-blist .dv-pr2:not(.bt) .rt b{font-size:14px}
+  %H .dk .dv-blist .dv-pr2:not(.bt) .rt i{font-size:8.5px;white-space:nowrap}
+  %H .dk .dv-blist .dv-pr2:not(.bt) .dk-fb{position:absolute;left:0;right:0;bottom:0;width:auto;height:4px;border-radius:0}
+  %H .dk .dv-blist .dv-pr2:not(.bt) .dk-fb i{border-radius:0 999px 999px 0}
+  %H .dk .dk-bth,%H .dk .dv-blist .dv-pr2.bt{grid-column:1/-1;display:grid;grid-template-columns:20px minmax(0,1fr) 74px 54px;column-gap:8px;align-items:center}
+  %H .dk .dk-bth{position:sticky;top:-6px;z-index:2;background:var(--k-bar);color:#fff;border-radius:7px 7px 0 0;padding:5px 8px;font-size:8.5px;font-weight:800;
+    letter-spacing:.09em;text-transform:uppercase}
+  %H .dk .dk-bth span:nth-child(2){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);column-gap:8px}
+  %H .dk .dk-bth span:nth-child(3){text-align:right}
+  %H .dk .dv-blist .dv-pr2.bt{padding:4px 8px;border:0;border-bottom:1px solid var(--k-line2);border-left:1px solid var(--k-line2);border-right:1px solid var(--k-line2);border-radius:0}
+  %H .dk .dv-blist .dv-pr2.bt:nth-of-type(even){background:var(--k-soft)}
+  %H .dk .dv-blist .dv-pr2.bt.full{background:var(--k-fullbg)}
+  %H .dk .dv-blist .dv-pr2.bt .pm{width:20px;height:20px;border-radius:6px;font-size:7.5px}
+  %H .dk .dv-blist .dv-pr2.bt .tx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);column-gap:8px;align-items:center}
+  %H .dk .dv-blist .dv-pr2.bt .tx .n{font-size:12px}
+  %H .dk .dv-blist .dv-pr2.bt .tx .s{font-size:10px;color:var(--k-ink2)}
+  %H .dk .dv-blist .dv-pr2.bt .rt{display:flex;align-items:baseline;justify-content:flex-end;gap:4px;min-width:0;white-space:nowrap}
+  %H .dk .dv-blist .dv-pr2.bt .rt b{display:inline-block;font-size:13px}
+  %H .dk .dv-blist .dv-pr2.bt .rt i{display:inline;font-size:9px}
+  %H .dk .dv-blist .dv-pr2.bt .dk-fb{width:54px;height:6px}
 }
+@media (max-width:1365px){ %H .dk .dk-bth{display:none} }
 
 /* ── Live bookings ── */
 %H .dk .dv-lvhd{border-bottom:1px solid var(--k-line2);padding:3px 0 10px}
@@ -182,16 +200,23 @@ html[data-sb-theme="dark"] %H .dk .dv-lvtx .rt{color:color-mix(in srgb,var(--rc,
 %H .dk .dv-lvrt .m{color:var(--k-ink);font-family:inherit;font-size:12.5px}
 %H .dk .dv-lvrt .t{color:var(--k-mut)}
 %H .dk .dv-lvrt .t b{background:var(--k-acc);color:#04113A;letter-spacing:.05em}
-/* who booked, as one square icon (§dashDeck4): Love Andaman's own mark for B2C, the agent's initials on the agent's colour for B2B,
-   and the agent's full name in front of the second line */
-%H .dk .dv-lvm{width:32px}
-%H .dk .dv-lv .la-agtab{background:#000F4C;width:32px;height:32px;padding:0 !important;gap:0 !important;border-radius:9px !important;border:0 !important;justify-content:center;
-  box-shadow:inset 0 -3px 0 #00BCDF !important}
-%H .dk .dv-lv .la-agtab>span:first-child{width:22px !important;height:22px !important;border-radius:5px}
-%H .dk .dv-lv .la-agtab>span:last-child{width:0;flex:0 0 0;overflow:hidden}
-%H .dk .dv-lvmk{width:32px;max-width:32px;height:32px;line-height:32px;padding:0;border-radius:9px;font-size:0;letter-spacing:0;text-overflow:clip;
-  box-shadow:inset 0 0 0 1px rgba(0,0,0,.10)}
-%H .dk .dv-lvmk::before{content:attr(data-ini);font-size:12px;font-weight:800;letter-spacing:.02em}
+/* who booked, as a two-layer glass icon (§dashDeck4, owner's reference 2026-12-23): a solid shape in the booker's colour with a pane of
+   frosted grey glass laid over its corner. B2C: Love Andaman's mark on navy; B2B: the agent's colour, its initials on the glass;
+   the agent's full name leads the second line. The chip's own text stays in the page (font-size 0) for search and parity. */
+%H .dk .dv-lvm{width:36px;height:34px;position:relative;align-items:flex-start}
+%H .dk .dv-lv .la-agtab,%H .dk .dv-lvmk{position:relative;display:block !important;width:25px;max-width:25px;height:25px;line-height:25px;padding:0 !important;margin:0;
+  border:0 !important;border-radius:8px !important;overflow:visible !important;font-size:0;letter-spacing:0;text-overflow:clip;box-shadow:none !important}
+%H .dk .dv-lv .la-agtab{background:#000F4C}
+%H .dk .dv-lv .la-agtab>span:first-child{position:absolute;left:3px;top:3px;width:19px !important;height:19px !important;border-radius:5px}
+%H .dk .dv-lv .la-agtab>span:last-child{position:absolute;width:0;height:0;overflow:hidden}
+%H .dk .dv-lv .la-agtab::after,%H .dk .dv-lvmk::after{content:attr(data-ini);position:absolute;left:11px;top:10px;width:24px;height:23px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;font:800 9.5px/1 'DM Sans',system-ui,sans-serif;letter-spacing:.02em;color:#0B1437;
+  background:linear-gradient(140deg,rgba(255,255,255,.66),rgba(206,212,226,.58));
+  -webkit-backdrop-filter:blur(3px) saturate(150%);backdrop-filter:blur(3px) saturate(150%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.70),0 2px 6px rgba(11,20,55,.20)}
+%H .dk .dv-lv .la-agtab::after{content:'';left:13px;top:12px;width:21px;height:20px;background:linear-gradient(140deg,rgba(255,214,234,.62),rgba(240,141,189,.58))}
+html[data-sb-theme="dark"] %H .dk .dv-lv .la-agtab::after,html[data-sb-theme="dark"] %H .dk .dv-lvmk::after{box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 2px 6px rgba(0,0,0,.45)}
+html[data-sb-theme="dark"] %H .dk .dv-lv .la-agtab{background:#1B3A8C}
 %H .dk .dv-lvtx .dt[data-ag]::before{content:attr(data-ag) ' · ';font-weight:800;color:var(--k-ink2)}
 %H .dk .dv-lv[data-new]{background:var(--k-hero);border-color:var(--k-acc);box-shadow:inset 4px 0 0 var(--k-acc);animation:dkNew 2.4s ease-in-out infinite}
 @keyframes dkNew{0%,100%{box-shadow:inset 4px 0 0 var(--k-acc),0 0 0 0 rgba(0,188,223,0)}50%{box-shadow:inset 4px 0 0 var(--k-acc),0 0 0 3px rgba(0,188,223,.28)}}
