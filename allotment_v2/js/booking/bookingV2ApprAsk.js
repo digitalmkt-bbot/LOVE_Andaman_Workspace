@@ -93,7 +93,7 @@ function bookingV2ApprAsk(id, kind){
     if(typeof window[fn]!=='function') return;
     window[fn](id, rej ? {ok:true, note:note} : {ok:true, reason:note});
     var t0=trips[0]||{}, dm=String(t0.date||'').match(/^(\d{4})-(\d{2})-(\d{2})/);
-    bookingV2ApprToast({ok:!rej, title:(foc?'FOC ':TN+' ')+(rej?'rejected':'approved'), code:code,
+    bookingV2ApprToast({ok:!rej, title:(foc?'FOC ':TN+' ')+(rej?'rejected':'approved'), code:code, goId:rej?'':b.id,
       sub:[foc?(+fa.count||0)+' FOC pax':pax+' pax', t0.routeId?rName(t0.routeId):'', dm?(+dm[3])+' '+MON[+dm[2]-1]:''].filter(Boolean).join(' \u00b7 ')});
   };
   var key=function(e){
@@ -126,7 +126,11 @@ function bookingV2ApprAsk(id, kind){
 }
 
 /* §apprToast (2026-12-12) · owner (screenshot of the green "FOC approved" card lying over the next rows' Approve / Reject buttons): "ปรับตัว Popup นี้หน่อย"
-   One slim line at the bottom centre in the deck look, never over the action column, clicks pass through it, a newer one replaces the older. */
+   One slim line at the bottom centre in the deck look, never over the action column, clicks pass through it, a newer one replaces the older.
+   §apprGo (2026-12-23) · owner: "ตอนกด Approve เสร็จ น่าจะต้องมีแบบ ไปหน้าวันที่บุคกิ้งนั้นลงด้วย ซึ่ง User สามารถไป ไม่ไปหน้านั้นได้"
+   o.goId = the booking just approved → the notice also carries "Go to <travel date>" (one per travel date, up to 3) and "Stay here".
+   Nothing moves unless the person presses Go: the bar stays 10 s (longer while the pointer is on it), then leaves on its own.
+   It also leaves when the server refuses the approval (the booking is waiting again) or a booking form is opened. */
 function bookingV2ApprToast(o){
   o=o||{};
   var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
@@ -139,14 +143,56 @@ function bookingV2ApprToast(o){
    +'#apt i{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;font-weight:800;color:#0C8A5B;border:1.5px solid #0C8A5B}#apt.no i{color:#B42318;border-color:#B42318}'
    +'#apt small{font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#0C8A5B;white-space:nowrap}#apt.no small{color:#B42318}'
    +'#apt b{font-size:14px;font-weight:800;letter-spacing:.01em;white-space:nowrap}'
-   +'#apt span{font-size:12.5px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}';
+   +'#apt span{font-size:12.5px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}'
+   +'#la-savetoast-mid>#apt.go,#apt.go{max-width:min(980px,calc(100vw - 28px));padding:10px 12px 9px 12px}'
+   +'#apt .apt-x{flex:none;display:flex;gap:8px;margin-left:6px;pointer-events:auto}'
+   +'#apt .apt-x button{border-radius:9px;padding:8px 14px;font:inherit;font-size:12.5px;font-weight:800;line-height:1.2;cursor:pointer;white-space:nowrap;border:1px solid #CBD5E1;background:#fff;color:#475569}'
+   +'#apt .apt-x button.g{background:#000F4C;border-color:#000F4C;color:#fff}#apt .apt-x button.g:hover{background:#0B2279}#apt .apt-x button:focus-visible{outline:3px solid rgba(0,188,223,.45);outline-offset:1px}'
+   /* a must-acknowledge popup lies over the page: going to a date behind it would show nothing */
+   +'body:has(#agol-ov) #apt .apt-x,body:has(#tdun-ov) #apt .apt-x{display:none}'
+   +'@media(max-width:760px){#apt.go{flex-wrap:wrap;row-gap:6px}#apt.go .apt-x{width:100%;margin-left:0}#apt.go .apt-x button{flex:1}}';
     document.head.appendChild(st); }
   var old=document.getElementById('apt'); if(old) old.remove();
-  var el=document.createElement('div'); el.id='apt'; el.className=o.ok===false?'no':''; el.setAttribute('role','status');
-  el.innerHTML='<i>'+(o.ok===false?'&#10005;':'&#10003;')+'</i><small>'+esc(o.title||'Saved')+'</small><b>'+esc(o.code||'')+'</b>'+(o.sub?'<span>'+esc(o.sub)+'</span>':'');
+  var bk=function(){ return o.goId ? (typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]).find(function(x){ return x && x.id===o.goId; }) : null; };
+  var b=bk(), days=[], waiting=function(x){ return /^pending/.test(String(x&&x.status||'')); };
+  if(b && !waiting(b)) (b.trips||[]).forEach(function(t){ if(t && /^\d{4}-\d{2}-\d{2}/.test(String(t.date||'')) && !days.some(function(d){ return d.date===t.date; })) days.push({date:t.date, rid:t.routeId||''}); });
+  days.sort(function(x,y){ return x.date<y.date?-1:1; }); days=days.slice(0,3);
+  var dTxt=function(iso){ var d=new Date(+iso.slice(0,4), +iso.slice(5,7)-1, +iso.slice(8,10));
+    return (days.length>1?'':['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' ')+d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]; };
+  var el=document.createElement('div'); el.id='apt'; el.className=(o.ok===false?'no':'')+(days.length?' go':''); el.setAttribute('role','status');
+  el.innerHTML='<i>'+(o.ok===false?'&#10005;':'&#10003;')+'</i><small>'+esc(o.title||'Saved')+'</small><b>'+esc(o.code||'')+'</b>'+(o.sub?'<span>'+esc(o.sub)+'</span>':'')
+    +(days.length?'<div class="apt-x">'+days.map(function(d,n){ return '<button type="button" class="g" data-n="'+n+'">Go to '+dTxt(d.date)+' &rarr;</button>'; }).join('')+'<button type="button" data-stay="1">Stay here</button></div>':'');
   (typeof laToastMid==='function' ? laToastMid() : document.body).appendChild(el);   // §toastMid · same lane as the save cards, so the two never lie on each other
-  setTimeout(function(){ if(el.isConnected) el.style.opacity='0'; }, o.dur||3200);
-  setTimeout(function(){ if(el.isConnected) el.remove(); }, (o.dur||3200)+320);
+  var hide=function(){ if(!el.isConnected) return; el.style.opacity='0'; setTimeout(function(){ el.remove(); }, 320); };
+  if(!days.length){ setTimeout(hide, o.dur||3200); return; }
+  var over=false, left=o.dur||10000;
+  el.addEventListener('mouseenter',function(){ over=true; }); el.addEventListener('mouseleave',function(){ over=false; });
+  el.addEventListener('click',function(e){ var t=e.target.closest && e.target.closest('button'); if(!t) return;
+    var d=days[+t.getAttribute('data-n')]; el.remove(); if(!t.getAttribute('data-stay') && d) bookingV2ApprGo(o.goId, d.date, d.rid); });
+  (function tick(){
+    if(!el.isConnected) return;
+    var x=bk(); if((x && waiting(x)) || (typeof _bkV2!=='undefined' && _bkV2 && _bkV2.newBooking)){ el.remove(); return; }
+    if(left<=0){ hide(); return; }
+    if(!over) left-=250;
+    setTimeout(tick, 250);
+  })();
+}
+
+/* §apprGo · By trip on that travel date, on the booking's programme, its row centred + flashed (bookingV2GoBooking, as after a new booking is saved).
+   Opens the Booking page that holds the route first: marine or Transfer / City Tour, also from another page (the agent-online popup approves anywhere). */
+function bookingV2ApprGo(id, date, rid){
+  var land=!!(rid && typeof laIsLandRoute==='function' && laIsLandRoute(rid));
+  try{ _bkV2.tab='bytrip'; _bkV2.detailId=null; _bkV2.filterDate=date; }catch(_){}
+  if(land && String(id).indexOf('b2c_')!==0) window._btOtherShowAll=true;   // that page folds away bookings not made on the web · unfold, or the row is not there to show
+  var vw=document.getElementById('view-booking'), here=!!(vw && vw.classList.contains('active'));
+  if(!here || (typeof _bkV2CityTourOnly!=='undefined' && land!==!!_bkV2CityTourOnly)){
+    var n=document.querySelector(land?'.nav-item[data-view="booking"][data-citytour="1"]':'.nav-item[data-view="booking"]:not([data-citytour])');
+    if(land && (!n || n.style.display==='none' || (typeof window.laLimited==='function' && window.laLimited('lim-bkct')))){   // this login has no Transfer / City Tour page · show the booking itself
+      if(typeof bookingV2OpenDetail==='function') bookingV2OpenDetail(id); return; }
+    if(n && typeof nav==='function') nav(n);
+    try{ _bkV2.tab='bytrip'; }catch(_){}
+  }
+  if(typeof bookingV2GoBooking==='function') bookingV2GoBooking(date, id, {rid:rid, tries:60});
 }
 
 /* §apprView (2026-12-13) · owner: "กด View เป็น Popup เด้ง VC มาให้ดูก็พอ" · View on the Pending approval tab shows the booking's voucher
