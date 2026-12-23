@@ -2,6 +2,7 @@ function bookingV2SaveDraft(){
   if(!_bkV2.newBooking) return;
   const d = _bkV2.newBooking;
   if(!d.agentId){ alert('Please pick an agent first'); return; }
+  if(bookingV2CotStop()) return;   /* §cotNeed */
   // §down · แก้ใบที่ยืนยันแล้วแล้วกด Save Draft = ลดสถานะกลับเป็นใบเสนอราคา
   //   ใบจะหลุดจากใบงานรถ ใบงานเรือ และยอดของทริปทันทีโดยไม่มีอะไรเตือน
   //   เคยเกิดกับใบ B2C เพราะปุ่ม Update ถูกปิดอยู่ (ดู §rate) เหลือปุ่มนี้ปุ่มเดียว

@@ -1,9 +1,34 @@
 // ── Cash on Tour ──
+/* §cotNeed (2026-12-23) · owner "ติ๊ก Cash on tour ช่องที่ใส่เงินให้ ขึ้นแดงก็ได้ และบันทึกไม่ได้ก่อน"
+   BK-26126400-RYGG was saved with Cash on tour ticked and the amount empty: it went in as THB 0 and nobody was asked to collect.
+   true = ticked with no amount. B2C bookings are left out: their money belongs to the B2C system. */
+function bookingV2CotNeed(d){
+  if(!d || !d.cashOnTour || +d.cashOnTour.amount>0) return false;
+  return !(typeof bookingV2IsB2CBk==='function' && bookingV2IsB2CBk(d));
+}
+/* red box + line under it, repainted while typing (the section itself is not re-rendered, so focus stays) */
+function bookingV2CotPaint(){
+  const el=document.getElementById('bkv2-cot-amt'), msg=document.getElementById('bkv2-cot-amt-err');
+  if(!el) return;
+  const bad=bookingV2CotNeed(_bkV2.newBooking);
+  el.classList.toggle('cot-need', bad); el.setAttribute('aria-invalid', bad?'true':'false');
+  if(msg) msg.style.display=bad?'block':'none';
+}
+/* save guard · true = stopped, and the amount box is brought into view */
+function bookingV2CotStop(){
+  if(!bookingV2CotNeed(_bkV2.newBooking)) return false;
+  bookingV2CotPaint();
+  const el=document.getElementById('bkv2-cot-amt');
+  if(el){ el.scrollIntoView({block:'center'}); el.focus({preventScroll:true}); }
+  return true;
+}
 function bookingV2RenderCashOnTourSection(){
   const d = _bkV2.newBooking;
   const cot = d.cashOnTour;
   const escapeHTML = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  const need = bookingV2CotNeed(d);
   return `
+    <style>#view-booking input#bkv2-cot-amt.cot-need{border-color:#C62828!important;background:#FDECEC!important;box-shadow:0 0 0 1px #C62828!important}</style>
     <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:${cot?'#E8F3FB':'#fff'};border:1.5px solid ${cot?'#1272B3':'#C9CCD6'};border-radius:10px;cursor:pointer">
       <input type="checkbox" ${cot?'checked':''} onchange="bookingV2ToggleCashOnTour(this.checked)" style="accent-color:#16265C;width:16px;height:16px;margin:0;flex:none">
       <span style="font-size:13px;color:${cot?'#0B4F7A':'var(--ink)'};font-weight:600">💰 Collect cash on tour</span>
@@ -13,7 +38,8 @@ function bookingV2RenderCashOnTourSection(){
       <div class="bkv2-nb-row" style="margin-top:10px">
         <div class="bkv2-nb-field">
           <label class="bkv2-nb-label">Amount to collect</label>
-          <input class="bkv2-nb-input" type="number" min="0" step="100" placeholder="0" value="${cot.amount||''}" oninput="bookingV2SetCashOnTour('amount', Number(this.value)||0)">
+          <input id="bkv2-cot-amt" class="bkv2-nb-input${need?' cot-need':''}" type="number" min="0" step="100" placeholder="0" value="${cot.amount||''}" aria-invalid="${need}" aria-describedby="bkv2-cot-amt-err" oninput="bookingV2SetCashOnTour('amount', Number(this.value)||0)">
+          <div id="bkv2-cot-amt-err" style="display:${need?'block':'none'};margin-top:5px;font-size:12px;font-weight:600;color:#C62828">ใส่จำนวนเงินก่อน จึงจะบันทึกได้</div>
         </div>
         <div class="bkv2-nb-field">
           <label class="bkv2-nb-label">Currency</label>

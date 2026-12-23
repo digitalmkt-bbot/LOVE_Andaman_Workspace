@@ -77378,6 +77378,7 @@ function bkNbfChecks(){
     var fr=!!d.focType && (!bookingV2FocNeedNote(d.focType) || String(d.focReason||'').trim().length>0);   /* §focType */
     add('pay', fr, true, fr?('FOC: '+focTypeLabel(d.focType)):(d.focType?'ระบุเหตุผล FOC ในหมายเหตุ':('เลือกประเภท FOC · '+q.totalFoc+' FOC pax')));
   }
+  if(typeof bookingV2CotNeed==='function' && bookingV2CotNeed(d)) add('pay', false, true, 'ใส่จำนวนเงิน Cash on tour');   /* §cotNeed */
   add('guests', !!d.leadPax, true, d.leadPax?'Lead guest named':'Enter the lead guest name');
   var needVan=withRoute.some(function(t){ return !t.ovnLeg && t.zone!=='NoTransfer' && t.zone!=='NT'; }) && !d.pickupSelf;
   if(needVan){ var pa=!!(d.pickupAreaId||d.pickupArea); add('pickup', pa, false, pa?'Pickup area chosen':'Pickup area not chosen yet'); }

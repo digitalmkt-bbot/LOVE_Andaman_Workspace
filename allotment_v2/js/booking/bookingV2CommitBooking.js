@@ -2,6 +2,7 @@ function bookingV2CommitBooking(status){
   if(typeof window.laGuardEdit==='function' && !window.laGuardEdit('operations')) return;
   if(!_bkV2.newBooking) return;
   const d = _bkV2.newBooking;
+  if(typeof bookingV2CotStop==='function' && bookingV2CotStop()) return;   /* §cotNeed */
   /* §bkAlFlush (2026-09-14) · "โน๊ตรายละเอียดไว้ แต่รายละเอียดหาย · เรื่องอาหาร"
 
      ช่อง "เพิ่มสิ่งที่แพ้" เป็นช่องพิมพ์ที่ต้องกด + เพิ่ม (หรือ Enter) ถึงจะเข้า allergyList

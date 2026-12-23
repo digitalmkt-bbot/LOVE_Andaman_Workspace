@@ -16,6 +16,10 @@ function bookingV2RenderSubmitButton(){
   if(!ratesOk){
     return `<button class="bkv2-nb-btn" disabled title="Some trips have no rate · fix Rate Type or change route/zone" style="cursor:not-allowed;color:#A32D2D;border-color:#F5B5B5;background:#FDECEA">⚠ No rate · ${noRateTrips.length} trip${noRateTrips.length===1?'':'s'} · cannot save</button>`;
   }
+  /* §cotNeed · cannot save yet · pressing it goes to the red amount box */
+  if(typeof bookingV2CotNeed==='function' && bookingV2CotNeed(d)){
+    return `<button type="button" class="bkv2-nb-btn" data-cotneed="1" onclick="bookingV2CotStop()" style="color:#A32D2D;border-color:#F5B5B5;background:#FDECEA">ใส่ยอด Cash on tour ก่อนบันทึก</button>`;
+  }
   const isEdit = !!_bkV2.editingId;
   if(hasFoc){
     return `<button class="bkv2-nb-btn ${ready?'pri':''}" ${!ready?'disabled':''} onclick="bookingV2SubmitBooking()" style="${ready?'background:#BA7517;border-color:#BA7517':''}">${isEdit?'Update · FOC review':'Submit · FOC review'}</button>`;

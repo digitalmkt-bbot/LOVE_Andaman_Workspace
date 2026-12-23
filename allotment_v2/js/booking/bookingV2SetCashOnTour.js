@@ -7,6 +7,7 @@ function bookingV2SetCashOnTour(key, val){
     if(el){ const c=_bkV2.newBooking.cashOnTour; el.textContent=(c.currency||'THB')+' '+(Number(c.amount)||0).toLocaleString(); }
     const ne=document.getElementById('bkv2-cot-rv-note');
     if(ne){ const t=(_bkV2.newBooking.cashOnTour.note||'').trim(); ne.textContent=t?('📝 '+t):''; ne.style.display=t?'block':'none'; }
+    if(key === 'amount'){ bookingV2CotPaint(); bookingV2NbRefreshSide(); }   /* §cotNeed */
     return;
   }
   bookingV2Render();
