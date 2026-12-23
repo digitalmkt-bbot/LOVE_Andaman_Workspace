@@ -64475,12 +64475,22 @@ function pk2BoatCol(bid){
   try{ if(typeof bookingV2BoatAvatarColor==='function') return bookingV2BoatAvatarColor(bid); }catch(_){}
   return '#3E4A6B';
 }
+/* §pkFamCfg (2026-12-23) · owner (ภาพ Tub Lamu 23 Dec) "ทำไมจู่ๆหน้านี้ Surin ถึงขึ้นก่อน"
+   เดิมชิปเส้นทางเรียงตามลำที่ออกเช้าสุดของวัน · วันที่เรือเช่าเหมาลำสุรินทร์ตั้งเวลาออก 06:00 ในใบงาน Surin จึงขึ้นก่อน Similan (06:30)
+   ตอนนี้ชิปเส้นทางเรียงตามลำดับโปรแกรมของ Config › Programs (ลำดับใน ROUTES) ทุกวัน · แถวเรือในตารางเรียงตามโปรแกรมแบบเดียวกัน (pk3ProgSort) ลำในโปรแกรมเดียวกันเรียงตามเวลาออกเหมือนเดิม · ไม่แตะข้อมูลที่เก็บ */
+function pk2FamCfgSort(fams, flat){
+  var idx={}; ((typeof ROUTES!=='undefined'&&ROUTES)||[]).forEach(function(r,i){ if(r && idx[r.id]==null) idx[r.id]=i; });
+  var at={}; (flat||[]).forEach(function(x){ var id=pk2FamOf(x.g.rid).id, k=idx[x.g.rid]; if(k==null) k=1e6; if(at[id]==null || k<at[id]) at[id]=k; });
+  return (fams||[]).map(function(F,i){ return { F:F, k:(at[F.f.id]!=null?at[F.f.id]:1e6), i:i }; })
+    .sort(function(a,b){ return (a.k-b.k)||(a.i-b.i); }).map(function(o){ return o.F; });
+}
 /* §pkSets · ชิปโปรแกรม + ชิป Ticket Management ท้ายแถว · ใช้ทั้งตาราง Matrix และโหมดจัดชุด */
 function pk2FamChips(flat, fid){
   var fams=[], fm={};
   flat.forEach(function(x){ var f=pk2FamOf(x.g.rid);
     if(!fm[f.id]){ fm[f.id]={f:f, n:0, miss:0}; fams.push(fm[f.id]); }
     fm[f.id].n+=(+x.B.totPc||0); fm[f.id].miss+=(+x.B.missTot||0); });
+  fams=pk2FamCfgSort(fams,flat);   /* §pkFamCfg */
   var allN=0, allM=0; fams.forEach(function(F){ allN+=F.n; allM+=F.miss; });
   var chip=function(id,n,c,cnt,miss){
     return '<button class="pk2-fc'+(fid===id?' on':'')+'" onclick="pkSetFam(\''+id+'\')"><i style="background:'+c+'"></i>'+poE(n)
@@ -64849,6 +64859,7 @@ function renderPierPark(pier){
      · แผงขวา · รอชื่อ (กดไปที่แถว) · ตั๋วตามประเภททั้งวัน · วันใกล้ ๆ ของเดือน
      ตาราง sheetOf / กระทบยอด recOf / ปุ่มทุกตัวเป็นของเดิม · หน้านี้ยังเขียนได้แค่ parkTypes/parkFix/parkName */
   var flat=[]; D.forEach(function(g){ (g.boats||[]).forEach(function(B){ flat.push({g:g,B:B}); }); });
+  flat=pk3ProgSort(flat);   /* §pkFamCfg · แถวเรือเรียงตามโปรแกรมของ Config · ลำในโปรแกรมเดียวกันคงลำดับเวลาออก */
   var sel=flat.filter(function(x){ return (x.g.rid+'|'+x.B.bid)===_pkSel; })[0];
   if(!sel && window._pkTab && typeof window._pkTab==='object')
     sel=flat.filter(function(x){ return window._pkTab[x.g.rid]===x.B.bid; })[0];
@@ -65474,7 +65485,7 @@ function pk3ProgSort(list){
 }
 function pkSetBoatAll(){ pk3ProgSort(pk3Flat()).forEach(function(x){ if(_pkSetFamF!=='all' && pk2FamOf(x.g.rid).id!==_pkSetFamF) return; if(_pkSetBoats.indexOf(x.B.bid)<0) _pkSetBoats.push(x.B.bid); }); _pkSetMenu=false; renderPierPark(); }
 function pkSetMenu(){ _pkSetMenu=!_pkSetMenu; renderPierPark(); }
-function pk3Flat(){ var D=pkTkData(_poDate,_poPier), flat=[]; D.forEach(function(g){ (g.boats||[]).forEach(function(B){ flat.push({g:g,B:B}); }); }); return flat; }
+function pk3Flat(){ var D=pkTkData(_poDate,_poPier), flat=[]; D.forEach(function(g){ (g.boats||[]).forEach(function(B){ flat.push({g:g,B:B}); }); }); return pk3ProgSort(flat);   /* §pkFamCfg */ }
 function pkSetSave(){
   if(!poGuard()) return;
   var D=pkSetDraft(); if(!D||D.locked) return;
@@ -65674,6 +65685,7 @@ function pk3Body(flat, TY, TYM, ro){
   var FM={}, FL=[]; flat.forEach(function(x){ var f=famOf(x); var F=FM[f.id]; if(!F){ F=FM[f.id]={f:f, s:{}, t:0, u:0, l:0, n:0, by:[]}; FL.push(F); }
     var p8=g8(x.B.pax8||{}); GO.forEach(function(k){ F.s[k]=(F.s[k]||0)+p8[k]; }); F.by.push({x:x, p8:p8});   /* §pkFocTip */ F.t+=(+x.B.totPc||0); F.n++; pkCxAdd(F,x.B.cx);
     F.u+=(x.B.people||[]).filter(function(p){ return !p.over && usedAll[pkSetKey(p)]; }).length; F.l+=pkSetAvail(x.B,usedAll).length; });
+  FL=pk2FamCfgSort(FL,flat);   /* §pkFamCfg */
   var FA={f:{id:'all',n:'ทั้งหมด',c:'#0B1E5B'}, s:{}, t:0, u:0, l:0, n:0, by:[]}; FL.forEach(function(F){ GO.forEach(function(k){ FA.s[k]=(FA.s[k]||0)+(F.s[k]||0); }); FA.by=FA.by.concat(F.by||[]); FA.t+=F.t; FA.u+=F.u; FA.l+=F.l; FA.n+=F.n; pkCxAdd(FA,F.cx); });
   if(_pkSetFamF!=='all' && !FM[_pkSetFamF]) _pkSetFamF='all';
   var FSEL=(_pkSetFamF==='all')?FA:FM[_pkSetFamF];
