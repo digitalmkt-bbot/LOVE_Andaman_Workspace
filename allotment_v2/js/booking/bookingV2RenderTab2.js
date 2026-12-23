@@ -1905,10 +1905,28 @@ function bookingV2RenderTab2(){
          เหมาลำหลายใบในโปรแกรมเดียวเคยเรียงติดกันใต้แถบ CHARTER อ่านเป็นคณะเดียว
          แถวของใบจองเดียวกัน (แยกลำ / แยกรถ / แถวเสริม B2C ของใบนั้น) อยู่ติดกัน · คนละใบเว้นช่อง 12px
          โหมดจัดเรือ (_boatCluster) มีหัวเรือคั่นอยู่แล้ว ไม่แตะ · ใบเดียวก็ไม่แตะ */
+      const _isChtrZ = z==='__CHARTER__';
       const _chGap = (z==='__CHARTER__' && !_boatCluster) ? (()=>{ const ord=[], by={}; let _lastK=null;
           _rowObjs.forEach(o=>{ const k=(o.sub && _lastK!=null) ? _lastK : (o.bkid||''); _lastK=k; if(!by[k]){ by[k]=[]; ord.push(k); } by[k].push(o); });
           return ord.length>1 ? {ord, by} : null; })() : null;
-      if(_chGap){
+      /* §rawaiPier (2026-12-23) · owner: "ในตาราง แบ่ง Layer ของรอบเรือ · ชื่อโปรแกรม / เวลารอบที่เรือออก / ตาราง"
+         โปรแกรมที่ออกตามเวลาลูกค้า · แถวเรียงตามเวลาออก แล้วคั่นด้วยแถบรอบเรือ (เวลา · เรือ · คน · คำเตือน)
+         แถบโซนของโปรแกรมแบบนี้ถูกซ่อน (ชื่อโซนไปอยู่ท้ายแถบรอบ) · โหมดจัดรถ/จัดเรือ ใช้หน้าตาเดิม */
+      const _rwLayer = _rwFlex.on && !vanMode && !_boatCluster;
+      if(_rwLayer){
+        const _bkOf={}; list.concat(_inRows).forEach(r=>{ _bkOf[r.bk.id]=r.bk; });
+        const _slots=bookingV2DepartSlots(grp, date, _rwFlex), ord=[], by={}; let _lk='';
+        _rowObjs.forEach(o=>{ const b=_bkOf[o.bkid]; const k=(o.sub||!b)?_lk:laBkDepartTime(b,date); _lk=k; if(!by[k]){ by[k]=[]; ord.push(k); } by[k].push(o); });
+        ord.sort((a,b)=> a===''?1 : b===''?-1 : a.localeCompare(b));
+        ord.forEach(k=>{ const sl=_slots.filter(x=>x.time===k)[0]||{pax:0,bookings:0,boats:[],warns:[]};
+          const bn=sl.boats.map(id=>esc(((typeof getBoat==='function'&&getBoat(id))||{}).name||id)).join(', ');
+          body+=`<tr class="t2-rwband${sl.warns.length?' warn':''}${k?'':' none'}"><td colspan="${COLN}"><div class="zw">`
+            + `<span class="zkind">รอบเรือ</span><span class="rwt">${k?esc(k):'ยังไม่ระบุเวลาออก'}</span>`
+            + `<span class="rwb">${bn?('&#9973; '+bn):'ยังไม่จัดเรือ'}</span>`
+            + `<span class="zsub">${sl.bookings} booking &middot; ${sl.pax} pax${_isChtrZ?' &middot; เหมาลำ':''} &middot; ${bookingV2ZoneLabel(z==='__CHARTER__'?'':z)||''}</span>`
+            + (sl.warns.length?`<span class="rww">${sl.warns.map(w=>'&#9888; '+esc(w)).join(' &nbsp; ')}</span>`:(k?`<span class="rwok">&#10003; พร้อมออก</span>`:''))
+            + `</div></td></tr>` + _emitRows(by[k]); });
+      } else if(_chGap){
         _chGap.ord.forEach((k,i)=>{
           if(i) body+=`<tr class="t2-chgap"><td colspan="${COLN}"></td></tr>`;
           body+=_emitRows(_chGap.by[k]);
@@ -1942,7 +1960,7 @@ function bookingV2RenderTab2(){
       /* §btGap · เหมาลำกับลูกค้าจอยเป็นคนละเรื่องกัน · ติดกันแล้วอ่านเหมือนกลุ่มเดียว
          เว้นช่องว่างสองบรรทัดคั่นไว้ · ใส่เป็นแถวเปล่า เพราะทั้งหมดอยู่ในตารางเดียว
          margin บน <tr> ไม่มีผล */
-      return _zband + body + (_isChtr ? `<tr class="t2-zgap"><td colspan="${COLN}"></td></tr>` : '');
+      return ((_rwLayer && !_isChtr) ? '' : _zband) + body + (_isChtr ? `<tr class="t2-zgap"><td colspan="${COLN}"></td></tr>` : '');
     }).join('');
     /* ══ §btBand (2026-09-04) · ชื่อทริปกลายเป็นแถบคาดในตาราง ════════════════
        ของเดิมเป็นการ์ดใหญ่คร่อมตาราง: หัวตระกูลโปรแกรม + หัวทริป + แถบเรือ +

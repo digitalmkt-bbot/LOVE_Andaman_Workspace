@@ -4240,3 +4240,11 @@ ul.bkimp-batch-warnings{padding-left:20px}
 .bt-dep{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;color:#0F6E56;background:#E6F5EF;border-radius:6px;padding:1px 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .bt-dep.warn{color:#A32D2D;background:#FCEBEB}
 .bt-depx{color:#A32D2D!important;border-color:#EFC5BD!important;background:#FDF4F2!important;font-weight:700}
+.t2-rwband td{padding:0!important;background:#FFF3F7;border-top:2px solid #E7B3C5;border-bottom:1px solid #F0CAD7}
+.t2-rwband .zw{display:flex;align-items:center;gap:12px;padding:7px 14px;font-size:12px;color:#6b5560}
+.t2-rwband .zkind{font-size:10px;font-weight:700;letter-spacing:.06em;color:#8E2A4D;text-transform:uppercase}
+.t2-rwband .rwt{font-size:17px;font-weight:800;color:#8E2A4D;font-variant-numeric:tabular-nums}
+.t2-rwband .rwb{font-weight:700;color:#333}
+.t2-rwband .rww{margin-left:auto;font-weight:700;color:#A32D2D;background:#FCEBEB;border-radius:6px;padding:2px 8px}
+.t2-rwband .rwok{margin-left:auto;font-weight:700;color:#0F6E56;background:#E6F5EF;border-radius:6px;padding:2px 8px}
+.t2-rwband.none .rwt{font-size:13px;color:#9A5B00}
