@@ -74,7 +74,10 @@
     window.nav = function(el){
       var view = el && el.dataset ? el.dataset.view : '';
       if(!selfNav){
-        var ticket = ++navTicket;
+        /* §apprGoWait · nav() on the page already open is a redraw (_laRerender after a read or a save), not a person going elsewhere:
+           it must not cancel an opening that waits for the seat locks, nor take its loading screen away */
+        var again = !!(el && el.classList && el.classList.contains('active'));
+        var ticket = again ? navTicket : ++navTicket;
         // Dashboard owns its server summaries. Legacy screens still share the
         // full locks/whole-boat holds: do not render seed/empty data while loading.
         if(O.state.loaded && view && !dashboard(view) && O.locks && !O.locks.isReady()){
@@ -85,7 +88,7 @@
             if(window.laOpsBootScreen) window.laOpsBootScreen.hide();
           });
         }
-        if(dashboard(view) && window.laOpsBootScreen && O.state.loaded) window.laOpsBootScreen.hide();
+        if(!again && dashboard(view) && window.laOpsBootScreen && O.state.loaded) window.laOpsBootScreen.hide();
       }
       if(O.state.loaded && !selfNav) openLoads(el && el.dataset ? el.dataset.view : '');
       return orig.apply(this, arguments);

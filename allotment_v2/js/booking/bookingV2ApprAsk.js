@@ -195,6 +195,15 @@ function bookingV2ApprToast(o){
 /* §apprGo · By trip on that travel date, on the booking's programme, its row centred + flashed (bookingV2GoBooking, as after a new booking is saved).
    Opens the Booking page that holds the route first: marine or Transfer / City Tour, also from another page (the agent-online popup approves anywhere). */
 function bookingV2ApprGo(id, date, rid){
+  /* §apprGoWait (2026-12-23) · owner: "กดอนุมัติ แล้วมีให้เลือกไปหน้านั้น มันไม่ไป มันไปหน้า Dash board แทน" · the Dashboard does not load seat
+     locks, so opening Booking from there (approve in the agent-online popup) waits for them; the redraw that follows the approval's save
+     cancelled that opening. Wait here first (as laOpenBooking does), then open the page and look for the row. */
+  var O=window.laOps, L=O && O.enabled && O.enabled() && O.locks;
+  if(L && L.ensureReady && L.isReady && !L.isReady()){
+    var scr=window.laOpsBootScreen; if(scr) scr.show('Loading seat locks…');
+    L.ensureReady().then(function(){ if(scr) scr.hide(); bookingV2ApprGo(id, date, rid); }, function(e){ if(scr) scr.hide(); if(O.fail) O.fail('Seat locks did not load', e); });
+    return;
+  }
   var land=!!(rid && typeof laIsLandRoute==='function' && laIsLandRoute(rid));
   try{ _bkV2.tab='bytrip'; _bkV2.detailId=null; _bkV2.filterDate=date; }catch(_){}
   if(land && String(id).indexOf('b2c_')!==0) window._btOtherShowAll=true;   // that page folds away bookings not made on the web · unfold, or the row is not there to show
