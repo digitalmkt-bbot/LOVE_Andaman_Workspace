@@ -72,6 +72,22 @@ const writes = (rt) => rt.calls.filter((c) => c.method !== 'GET');
 const open = async (rt) => { rt.w.renderPierJob(); await rt.flush(); };
 const K1 = DATE + '::b1', K2 = DATE + '::b2';
 
+test('job refresh preserves a later note and sends it on the next flush', async () => {
+  const rt = runtime({ answers: { ['PATCH ' + JOB('b1')]: ({ note }) => {
+    rt.state.b1.note = note;
+    if (note === 'first') rt.w.PIER_JOB[K1].note = 'second';
+  } } });
+  await open(rt);
+  const P = rt.w.laOps.pier;
+  rt.w.PIER_JOB[K1].note = 'first';
+  await P.flush();
+  assert.equal(rt.w.PIER_JOB[K1].note, 'second');
+  await P.flush();
+  await P.flush();
+  assert.deepEqual(writes(rt).map(c => c.body), [{ note: 'first' }, { note: 'second' }]);
+  assert.equal(rt.state.b1.note, 'second');
+});
+
 test('legacy mode: pjLockMiss, pjWbOf and pjSubList are legacy\'s and nothing is called', async () => {
   const rt = runtime({ enabled: false });
   assert.deepEqual(rt.w.pjLockMiss(DATE, 'b1'), ['legacy-miss']);

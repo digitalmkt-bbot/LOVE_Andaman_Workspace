@@ -359,6 +359,8 @@
   function frameField(el){ try{ return !!(el.closest && el.closest('.sidebar, .topbar')); }catch(_){ return false; } }
   function busy(){
     var a = typeof document !== 'undefined' ? document.activeElement : null;
+    // Boat notes and slot labels are editable divs/spans saved on blur.
+    if(a && a.isContentEditable && shown(a) && !frameField(a)) return true;
     if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(checkbox|radio|button|submit|reset)$/i.test(a.type || '') && shown(a) && !frameField(a)) return true;
     try{ if(typeof _bkV2 !== 'undefined' && _bkV2 && _bkV2.newBooking && typeof document !== 'undefined' && shown(document.getElementById('bkv2-host'))) return true; }catch(_){}
     return false;

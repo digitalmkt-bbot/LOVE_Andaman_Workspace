@@ -46,16 +46,18 @@
   });
 
   /* ── cycle notes ────────────────────────────────────────────────────── */
-  var notes = {}, noteLoading = {};
+  var notes = {}, noteLoading = {}, pendingNotes = {}, noteVersion = {};
   function nkey(pier, cycle){ return pier + '|' + cycle; }
   function cycleOf(from){ return String(from || '').slice(0, 7); }
   O.onWrite(function(kind){ if(kind === 'pier') Object.keys(notes).forEach(function(k){ notes[k].old = true; }); });
   function loadNotes(pier, cycle){
     var k = nkey(pier, cycle); if(noteLoading[k]) return; noteLoading[k] = true;
+    var version = noteVersion[k];
     O.get('/v1/pier-office/' + enc(pier) + '/roster/notes', { cycle: cycle }).then(function(j){
       var was = notes[k] ? JSON.stringify(notes[k].map) : null;
-      notes[k] = { map: (j && j.notes) || {}, old: false };
       delete noteLoading[k];
+      if(version !== noteVersion[k]){ loadNotes(pier, cycle); return; }
+      notes[k] = { map: (j && j.notes) || {}, old: false };
       if(was !== JSON.stringify(notes[k].map) && !P.busy() && typeof window.renderPierAtt === 'function' && window._poPier === pier){ if(P.drawSoon) P.drawSoon('renderPierAtt'); else window.renderPierAtt(); }   // §paDrawFast
     }, function(e){
       delete noteLoading[k]; notes[k] = notes[k] || { map: null, old: false };
@@ -71,7 +73,8 @@
     return r;
   });
   wrap('paCycNote', function(orig, from, sid){
-    var n = notes[nkey(window._poPier, cycleOf(from))];
+    var k = nkey(window._poPier, cycleOf(from)), n = notes[k], pending = pendingNotes[k + '|' + sid];
+    if(pending) return pending.value;
     if(n && n.map && !n.old) return n.map[sid] != null ? String(n.map[sid]) : '';
     if(n && n.map) return n.map[sid] != null ? String(n.map[sid]) : '';     // an old answer stays until the new one lands
     return orig.apply(this, [].slice.call(arguments, 1));
@@ -79,15 +82,20 @@
   wrap('paNote', function(orig, sid, txt){
     if(typeof window.poGuard === 'function' && !window.poGuard()) return;
     var pier = window._poPier, from = window.paCycle(window._paDate).from, cycle = cycleOf(from), v = String(txt == null ? '' : txt).trim();
+    var k = nkey(pier, cycle), id = k + '|' + sid, draft = pendingNotes[id] = { value: v };
     return P.flush().then(function(){
       return O.queue(function(){ return O.call('PUT', '/v1/pier-office/' + enc(pier) + '/roster/notes/' + enc(cycle) + '/' + enc(sid), { note: v || null }); });
     }).then(function(r){
-      var n = notes[nkey(pier, cycle)] || (notes[nkey(pier, cycle)] = { map: {}, old: false });
+      noteVersion[k] = (noteVersion[k] || 0) + 1;
+      if(pendingNotes[id] === draft) delete pendingNotes[id];
+      var n = notes[k] || (notes[k] = { map: {}, old: false });
       n.map = n.map || {};
       if(r && r.note) n.map[sid] = r.note; else delete n.map[sid];
     }, function(e){
+      if(pendingNotes[id] === draft) delete pendingNotes[id];
       O.fail('Note not saved' + (e && e.code ? ' · ' + e.code : ''), e);
-      if(typeof window.renderPierAtt === 'function') window.renderPierAtt();     // the box goes back to the saved note
+      if(P.drawSoon) P.drawSoon('renderPierAtt');
+      else if(typeof window.renderPierAtt === 'function') window.renderPierAtt();
     });
   });
 

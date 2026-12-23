@@ -27,6 +27,16 @@ test('a text field on the page holding focus still defers the repaint', () => {
   assert.equal(ran, 0);
 });
 
+test('boat notes and slot labels defer redraw while visibly editable', () => {
+  for (const tag of ['DIV', 'SPAN']) {
+    const el = { ...field({ tag }), isContentEditable: true };
+    const { O } = boot(el);
+    assert.equal(O.busy(), true);
+    el.isConnected = false;
+    assert.equal(O.busy(), false);
+  }
+});
+
 test('loadingOver: placeholder in an empty host, one loading line over old content', () => {
   const { O, ctx } = boot(null);
   ctx.document.createElement = () => ({ attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; } });

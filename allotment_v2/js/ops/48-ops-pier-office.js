@@ -83,7 +83,8 @@
       return;
     }
     inflight[key] = 1;
-    load().then(function(){ fresh[key] = true; }, function(e){
+    var requested = fresh;
+    load().then(function(){ requested[key] = true; }, function(e){
       fresh[key] = true;   // do not ask again until something is written
       if(!(e && e.status === 403)) O.fail('Pier office not read', e);
     }).then(function(){
@@ -298,7 +299,9 @@
   }
   function shifts(){ var s = window.PIER_SHIFT; if(!s || typeof s !== 'object'){ s = window.PIER_SHIFT = {}; } return s; }
   function loadRoster(pier, from, to){
+    var requested = fresh;
     return O.get('/v1/pier-office/' + enc(pier) + '/roster', { from: from, to: to }).then(function(j){
+      if(requested !== fresh) return;
       var S = shifts(), seen = {};
       var daysMap = {};
       (j.days || []).forEach(function(d){
@@ -309,7 +312,9 @@
       (j.rows || []).forEach(function(r){
         if(r.totals) totals[r.staff_id] = r.totals;   // w5-f: by_code, work, row_total, nights per person (the server's counts)
         (r.cells || []).forEach(function(c){
-          var k = sKey(c.date, r.staff_id); seen[k] = 1; cells[k] = c;
+          var k = sKey(c.date, r.staff_id);
+          if(cells[k] && rsig(S[k]) !== rsig(rbase[k])) return;
+          seen[k] = 1; cells[k] = c;
           if(c.hand_code != null || c.night_code){
             var rec = {};
             if(c.hand_code != null){ rec.c = c.hand_code; rec.by = ''; rec.at = ''; if(c.is_plan) rec.plan = 1; }
@@ -392,7 +397,7 @@
         var cur = S[k] || null, was = rbase[k] || null;
         if(rsig(cur) === rsig(was)) return;
         jobs.push({ phase: 2, label: 'roster cell', run: function(){
-          var c2 = S[k] || null, w2 = rbase[k] || null, body = {};
+          var c2 = clone(S[k] || null), w2 = rbase[k] || null, body = {};
           var cc = (c2 && c2.c) || '', wc = (w2 && w2.c) || '', cn = (c2 && c2.n) || '', wn = (w2 && w2.n) || '';
           if(cc !== wc || (cc && !!(c2 && c2.plan) !== !!(w2 && w2.plan))){ body.code = cc || null; if(cc) body.is_plan = !!(c2 && c2.plan); }
           if(cn !== wn) body.night_code = cn || null;
@@ -410,13 +415,6 @@
       Object.keys(S).forEach(function(k){
         var p = k.split('::'), pier = staffPier(p[1]);
         if(pier && rcover[p[0] + '|' + pier] && !rbase[k]) delete S[k];
-      });
-    },
-    commit: function(){
-      var S = shifts();
-      Object.keys(S).forEach(function(k){
-        var p = k.split('::'), pier = staffPier(p[1]);
-        if(pier && rcover[p[0] + '|' + pier]) rbase[k] = clone(S[k]);
       });
     }
   });

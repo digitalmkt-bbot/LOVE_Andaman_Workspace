@@ -138,13 +138,15 @@
     st.base.team[bid] = clone(TEAM[bid]);
     st.base.duty[key] = (v.duty_staff_ids || []).slice();
   }
-  function snapshot(){
-    var JOB = obj('PIER_JOB'), TEAM = obj('PIER_TEAM'), DUTY = obj('PIER_DUTY');
-    Object.keys(st.keys).forEach(function(key){
-      var c = JOB[key], bid = key.split('::')[1], was = st.base.job[key];
-      st.base.job[key] = c ? { rec: true, J: clone(c), proj: proj(c), lock: c.lock ? 1 : 0, mv: c.mv || '' } : was;
-      st.base.duty[key] = (DUTY[key] || []).slice();
-      if(TEAM[bid]) st.base.team[bid] = clone(TEAM[bid]);
+  // apply() sets the saved baseline. Replay only fields edited since planning
+  // over the server's normalized values, leaving them dirty for the next batch.
+  function replay(rows, key, planned, current){
+    if(same(planned, current)) return;
+    if(!current){ delete rows[key]; return; }
+    if(!planned || !rows[key] || Array.isArray(current)){ rows[key] = current; return; }
+    Object.keys(Object.assign({}, planned, current)).forEach(function(field){
+      if(same(planned[field], current[field])) return;
+      if(field in current) rows[key][field] = current[field]; else delete rows[key][field];
     });
   }
   function restoreAll(){
@@ -225,9 +227,12 @@
   var failedKey = '';
   function holdFields(pier){
     var host = document.getElementById('pj-host-' + pier); if(!host || !host.querySelectorAll) return;
-    [].slice.call(host.querySelectorAll('select, input, textarea')).forEach(function(el){
+    [].slice.call(host.querySelectorAll('select, input, textarea, [contenteditable="true"]')).forEach(function(el){
       var h = el.getAttribute('onchange') || el.getAttribute('oninput') || el.getAttribute('onblur') || el.getAttribute('onclick') || '';
-      if(/^\s*pj[A-Z]/.test(h) && !el.disabled && el !== document.activeElement){ el.disabled = true; el.setAttribute('data-pj-wait', '1'); el.title = 'Loading the job sheet…'; }
+      if(/^\s*pj[A-Z]/.test(h) && !el.disabled && el !== document.activeElement){
+        if(el.isContentEditable) el.contentEditable = 'false'; else el.disabled = true;
+        el.setAttribute('data-pj-wait', '1'); el.title = 'Loading the job sheet…';
+      }
     });
   }
   window.renderPierJob = function(){
@@ -239,10 +244,19 @@
     }
     return r;
   };
-  function reloadKeys(keys){
+  function reloadKeys(keys, planned){
     return pool(keys, function(key){
       var p = key.split('::'), date = p[0], bid = p[1];
-      return O.get(jobPath(window._poPier, date, bid)).then(function(v){ apply(date, bid, v); });
+      return O.get(jobPath(window._poPier, date, bid)).then(function(v){
+        var JOB = obj('PIER_JOB'), TEAM = obj('PIER_TEAM'), DUTY = obj('PIER_DUTY');
+        var job = JOB[key], team = TEAM[bid], duty = DUTY[key];
+        apply(date, bid, v);
+        if(planned){
+          replay(JOB, key, planned.job[key], job);
+          replay(TEAM, bid, planned.team[bid], team);
+          replay(DUTY, key, planned.duty[key], duty);
+        }
+      });
     });
   }
 
@@ -415,7 +429,6 @@
       var keys = Object.keys(st.keys);
       if(keys.length) reloadKeys(keys).then(function(){ P.redraw(); }, function(){});
     },
-    commit: function(){ snapshot(); },
     plan: function(){
       var jobs = [], JOB = obj('PIER_JOB'), TEAM = obj('PIER_TEAM'), DUTY = obj('PIER_DUTY'), touched = [];
       var pier = window._poPier;
@@ -453,12 +466,24 @@
       Object.keys(st.bids).forEach(function(bid){
         var cur = TEAM[bid], was = st.base.team[bid];
         if(!cur || !was || same(projTeam(cur), projTeam(was))) return;
+        var t = projTeam(cur);
+        Object.keys(st.keys).forEach(function(key){
+          if(key.split('::')[1] === bid && touched.indexOf(key) < 0) touched.push(key);
+        });
         jobs.push({ phase: 2, label: 'team ' + bid, run: function(){
-          var t = projTeam(cur);
           return O.call('PUT', '/v1/pier-office/boats/' + enc(bid) + '/team', t);
         } });
       });
-      if(jobs.length) jobs.push({ phase: 9, label: 'jobs refresh', run: function(){ return reloadKeys(touched.length ? touched : Object.keys(st.keys)); } });
+      if(jobs.length){
+        var planned = { job: {}, team: {}, duty: {} };
+        (touched.length ? touched : Object.keys(st.keys)).forEach(function(key){
+          var bid = key.split('::')[1];
+          planned.job[key] = clone(JOB[key]);
+          planned.team[bid] = clone(TEAM[bid]);
+          planned.duty[key] = clone(DUTY[key]);
+        });
+        jobs.push({ phase: 9, label: 'jobs refresh', run: function(){ return reloadKeys(Object.keys(planned.job), planned); } });
+      }
       return jobs;
     }
   });

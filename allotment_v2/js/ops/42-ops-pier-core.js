@@ -42,7 +42,7 @@
   var L = { poPersist: window.poPersist, poModalClose: window.poModalClose };
   var P = O.pier = { specs: [], loaded: false, loadedAt: 0, view: '', lastModal: null };
   var remapFns = [], afterLoadFns = [];
-  var timer = null, inflight = 0, loading = null;
+  var timer = null, inflight = 0, loading = null, editRevision = 0;
 
   function enabled(){ return !!(O.enabled && O.enabled()); }
   function clone(x){ return x == null ? x : JSON.parse(JSON.stringify(x)); }
@@ -67,7 +67,9 @@
   P.load = function(){
     if(!enabled()) return Promise.resolve(null);
     if(loading) return loading;
+    var revision = editRevision;
     loading = O.get('/v1/pier-office').then(function(j){
+      if(P.loaded && revision !== editRevision) return null;
       P.specs.forEach(function(s){ if(s.fill) s.fill(j || {}); });
       return afterLoadFns.reduce(function(p, fn){ return p.then(function(){ return fn(j || {}); }); }, Promise.resolve()).then(function(){
         P.loaded = true; P.loadedAt = Date.now();
@@ -109,7 +111,11 @@
     });
   }
   P.keepPops = { open: openPops, reopen: reopenPops };   // for tests
+  // Replacing the host destroys the next field before its change handler can save it.
   P.redraw = function(){
+    if(O.whenFree) O.whenFree(drawPage); else drawPage();
+  };
+  function drawPage(){
     try{
       var fn = P.view && window[P.view];
       if(typeof fn === 'function') fn();
@@ -117,7 +123,7 @@
     try{
       if(P.lastModal && document.getElementById('po-modal')) P.lastModal();
     }catch(_){}
-  };
+  }
   /* §pjDrawOnce (2026-11-29) · "ใส่ใบงานเรือช้า" · after one crew/guide pick the server's answers land one by one (7 licence checks,
      the licence covers per person, crew flags, the day's boats …) and each one redrew the whole job sheet: ~18 full draws per pick
      (Railway http log 2026-11-29 14:36, Tub Lamu b10), ~115 ms each on a desktop with 150 staff and 9 boats (6,800 <option>s),
@@ -220,7 +226,7 @@
 
   window.poPersist = function(){
     var r = L.poPersist ? L.poPersist.apply(this, arguments) : undefined;   // legacy's local copy (view prefs that have no server home)
-    if(enabled() && P.loaded) schedule();
+    if(enabled() && P.loaded){ editRevision++; schedule(); }
     return r;
   };
 
@@ -229,6 +235,9 @@
              remove: 'delete'|'none', path, refs: [{ kind, apply(old, nw) }], key, orderBy }
      The rows keep legacy's shape; the server's id replaces legacy's after a create. */
   P.listSpec = function(cfg){
+    // Inline roster edits can arrive during any batch. Keep the staff values
+    // actually submitted, including ids assigned in the create phase.
+    var plannedStaff;
     var base = null;
     var spec = {
       name: cfg.name, order: cfg.order || 0,
@@ -241,7 +250,7 @@
         if(cfg.after) try{ cfg.after(); }catch(_){}
       },
       restore: function(){ if(base){ window[cfg.global] = clone(base); if(cfg.after) try{ cfg.after(); }catch(_){} } },
-      commit: function(){ if(base) base = clone(spec.rows()); if(cfg.onCommit) try{ cfg.onCommit(); }catch(_){} },
+      commit: function(){ if(base) base = plannedStaff || clone(spec.rows()); if(cfg.onCommit) try{ cfg.onCommit(); }catch(_){} },
       baseIds: function(){ return (base || []).map(function(r){ return r.id; }); },
       setRows: function(rows){ window[cfg.global] = rows; base = clone(rows); if(cfg.after) try{ cfg.after(); }catch(_){} },
       // rows the server made or changed itself (a transfer's receipt makes the receiver's item): into the list and its
@@ -261,21 +270,24 @@
       plan: function(){
         if(!base) return [];
         var cur = spec.rows(), was = {}, now = {}, jobs = [];
+        if(cfg.name === 'staff') plannedStaff = clone(cur);
         base.forEach(function(r){ was[r.id] = r; });
         cur.forEach(function(r){ now[r.id] = r; });
         // creates · phase 1
-        cur.forEach(function(r){
+        cur.forEach(function(r, i){
           if(was[r.id] || !cfg.canCreate(r)) return;
           jobs.push({ phase: 1, label: cfg.name + ' add', run: function(){
+            if(plannedStaff) plannedStaff[i] = clone(r);
             return O.call('POST', cfg.createPath ? cfg.createPath(r) : '/v1/pier-office/' + cfg.list, cfg.toServer(r, true)).then(function(sv){
               var old = r.id; r.id = sv.id;
+              if(plannedStaff) plannedStaff[i].id = sv.id;
               if(cfg.refs) cfg.refs.forEach(function(f){ f(old, sv.id); });
               P.remapped(cfg.name, old, sv.id);
             });
           } });
         });
         // changes · phase 2 (only the keys that differ)
-        cur.forEach(function(r){
+        cur.forEach(function(r, i){
           var w = was[r.id]; if(!w) return;
           var changed = function(){
             var a = cfg.toServer(r), b = cfg.toServer(w), diff = {}, any = false;
@@ -285,6 +297,7 @@
           if(!changed()) return;
           jobs.push({ phase: 2, label: cfg.name + ' change', run: function(){
             var diff = changed();   // again at run time: a group made a moment ago has its own id by now
+            if(plannedStaff) plannedStaff[i] = clone(r);
             return diff ? O.call('PATCH', cfg.patchPath ? cfg.patchPath(r) : '/v1/pier-office/' + cfg.list + '/' + encodeURIComponent(r.id), diff) : null;
           } });
         });

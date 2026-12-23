@@ -159,6 +159,52 @@ test('licence check: the server answers, and the job screen is drawn again', asy
 });
 
 const ROSTER = '/v1/pier-office/panwa/roster?from=2026-09-26&to=2026-10-25';
+test('roster edits during a PUT remain dirty; save redraw waits for focus to leave', async () => {
+  const key = '2026-10-05::ps_1';
+  const rt = runtime({ answers: {
+    ['GET ' + ROSTER]: rosterAnswer('PP'),
+    'PUT /v1/pier-office/panwa/roster/2026-10-05/ps_1': body => {
+      if (body.code === 'OFF') {
+        rt.w.PIER_SHIFT[key].n = 'N';
+        rt.w.PIER_STAFF[0].phone = '12345';
+      }
+      return body;
+    },
+    'PATCH /v1/pier-office/staff/ps_1': {}
+  } });
+  await boot(rt);
+  rt.w.renderPierAtt(); await rt.flush();
+  const pending = new Set();
+  rt.w.laOps.whenFree = fn => pending.add(fn);
+  const renders = () => rt.legacy.filter(x => x === 'renderPierAtt').length;
+  const before = renders();
+  rt.w.PIER_SHIFT[key].c = 'OFF';
+  await rt.w.laOps.pier.flush();
+  await rt.w.laOps.pier.flush();
+  assert.deepEqual(writes(rt).map(c => c.body), [{ code: 'OFF', is_plan: false }, { phone: '12345' }, { night_code: 'N' }]);
+  assert.equal(renders(), before);
+  pending.forEach(fn => fn());
+  assert.equal(renders(), before + 1);
+});
+
+test('cycle note stays visible while the PUT waits and after an older read returns', async () => {
+  const stale = Promise.withResolvers();
+  const rt = runtime({ over: () => ({ paNote() {}, paCycNote() { return 'old'; } }), answers: {
+    'GET /v1/pier-office/panwa/roster/notes?cycle=2026-09': () => stale.promise,
+    'PUT /v1/pier-office/panwa/roster/notes/2026-09/ps_1': { note: 'new' },
+    ['GET ' + ROSTER]: rosterAnswer('PP')
+  } });
+  await boot(rt);
+  vm.runInNewContext(fs.readFileSync('allotment_v2/js/ops/85-ops-pier-roster-w5.js', 'utf8'), { window: rt.w });
+  rt.w.renderPierAtt();
+  const saving = rt.w.paNote('ps_1', 'new');
+  assert.equal(rt.w.paCycNote('2026-09-26', 'ps_1'), 'new');
+  await saving;
+  rt.answers['GET /v1/pier-office/panwa/roster/notes?cycle=2026-09'] = { notes: { ps_1: 'new' } };
+  stale.resolve({ notes: { ps_1: 'old' } });
+  await rt.flush();
+  assert.equal(rt.w.paCycNote('2026-09-26', 'ps_1'), 'new');
+});
 const rosterAnswer = (hand) => ({ pier: PIER, from: '2026-09-26', to: '2026-10-25', days: [{ date: '2026-10-05', has_job: true }], rows: [{ staff_id: 'ps_1', cells: [
   { date: '2026-10-05', code: hand || 'PP', layer: hand ? 'manual' : 'boat', boat_id: 'b1', at_pier: PIER, slot: 'cap', hand_code: hand || null, is_plan: false, night_code: null }] }] });
 
