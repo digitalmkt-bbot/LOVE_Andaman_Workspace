@@ -6918,6 +6918,8 @@ function renderBoats(){
   const tlCount=allCompany.filter(b=>(typeof getBoatCurrentPier==='function'?getBoatCurrentPier(b):b.pier)==='tublamu').length;
   const vpCount=allCompany.filter(b=>(typeof getBoatCurrentPier==='function'?getBoatCurrentPier(b):b.pier)==='panwa').length;
   const rnCount=allCompany.filter(b=>(typeof getBoatCurrentPier==='function'?getBoatCurrentPier(b):b.pier)==='ranong').length;
+  /* §rawaiPier · ท่า Rawai มีแต่เรือเช่า (เรือหางยาว) · นับเรือเช่าด้วย ไม่อย่างนั้นปุ่มท่าไม่ขึ้นเลย */
+  const rwCount=allCompany.concat(allCharter).filter(b=>(typeof getBoatCurrentPier==='function'?getBoatCurrentPier(b):b.pier)==='rawai').length;
   const shopCount=allCompany.filter(b=>(typeof getBoatCurrentPier==='function'?getBoatCurrentPier(b):b.pier)==='shop').length;
 
   // In-shop count (boats with active MJ at shop · derived from getBoatCurrentPier)
@@ -7049,6 +7051,7 @@ function renderBoats(){
     _kt('cy',boatPier==='tublamu',"setBoatPier(boatPier==='tublamu'?'all':'tublamu',null)",tlCount,'Tub Lamu'),
     _kt('',boatPier==='panwa',"setBoatPier(boatPier==='panwa'?'all':'panwa',null)",vpCount,'Visit Panwa'),
     rnCount?_kt('',boatPier==='ranong',"setBoatPier(boatPier==='ranong'?'all':'ranong',null)",rnCount,'Ranong'):'',
+    rwCount?_kt('',boatPier==='rawai',"setBoatPier(boatPier==='rawai'?'all':'rawai',null)",rwCount,'Rawai'):'',
     _kt('pk'+(shopCount?' has':''),boatPier==='shop',"setBoatPier(boatPier==='shop'?'all':'shop',null)",shopCount,'In shop'),
     _kt('am'+(fixCount?' has':''),boatSt==='fixing',"bsChipSt('fixing')",fixCount,'Fixing'),
     _kt('rd'+(unavCount?' has':''),boatSt==='unavailable',"bsChipSt('unavailable')",unavCount,'Unavail.'),
@@ -7068,7 +7071,7 @@ function renderBoats(){
   const _gl='flex:none;display:flex;align-items:center;padding:0 6px;background:#F3F5F9;font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8A91A3';
   const _lbl=t=>`<span style="flex:none;font-size:9.5px;font-weight:800;letter-spacing:.1em;color:#8A91A3;width:46px">${t}</span>`;
   const filterBar=`<style>#bs-list-panel .bs-seg>:first-child{border-left:0 !important}</style><div style="position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #E3E8EF;padding:8px 10px 8px">
-    <div style="display:flex">${_grp(1,`${pierBtn('all','All',allCompany.length+allCharter.length)}${pierBtn('tublamu','Tub Lamu',tlCount)}${pierBtn('panwa','Panwa',vpCount)}${rnCount?pierBtn('ranong','Ranong',rnCount):''}${shopCount?pierBtn('shop','Shop',shopCount):''}`)}</div>
+    <div style="display:flex">${_grp(1,`${pierBtn('all','All',allCompany.length+allCharter.length)}${pierBtn('tublamu','Tub Lamu',tlCount)}${pierBtn('panwa','Panwa',vpCount)}${rnCount?pierBtn('ranong','Ranong',rnCount):''}${rwCount?pierBtn('rawai','Rawai',rwCount):''}${shopCount?pierBtn('shop','Shop',shopCount):''}`)}</div>
     <div style="display:flex;align-items:center;gap:6px;margin-top:6px">${_grp(0,`${stBtn('available','Available')}${stBtn('fixing','Fixing')}${stBtn('unavailable','Unavailable')}`)}${_grp(0,`${locBtn('pier','At pier')}${locBtn('shop','In shop')}${locBtn('dock','On dock')}`)}</div>
   </div>`;
 
