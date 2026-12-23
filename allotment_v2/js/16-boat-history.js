@@ -189,7 +189,7 @@ function bhRender(){
   var D=_bh.data, e=bhEsc;
   if(!D){ ov.innerHTML='<div class="bh"><div class="bh-h"><div><h2>ประวัติ &amp; ค่าใช้จ่าย</h2></div><button class="bh-x" onclick="bhClose()">&#10005;</button></div><div class="bh-load">คำนวณไม่สำเร็จ · ลองปิดแล้วเปิดใหม่</div></div>'; return; }
   var b=D.boat, t=bhToday(), y=+t.slice(0,4), m=+t.slice(5,7), sy=(m>=10)?y:(y-1);
-  var pier=({tublamu:'ท่าทับละมุ',panwa:'Visit Panwa',ranong:'ระนอง'})[b.pier]||b.pier||'';
+  var pier=({tublamu:'ท่าทับละมุ',panwa:'Visit Panwa',ranong:'ระนอง',rawai:'ราไวย์'})[b.pier]||b.pier||'';
   var per=function(k,l){ return '<button class="bh-pb'+(_bh.per===k?' on':'')+'" onclick="bhPer(\''+k+'\')">'+l+'</button>'; };
   var h='<div class="bh"><div class="bh-h"><div><h2>'+e(b.name||D.id)+'</h2><p>'+e([b.type, (b.cap?(b.cap+' ที่นั่ง'):''), pier].filter(Boolean).join(' · '))+' · ประวัติ &amp; ค่าใช้จ่าย '+bhDY(D.from)+' – '+bhDY(D.to)+'</p></div><button class="bh-x" onclick="bhClose()" title="ปิด">&#10005;</button></div><div class="bh-b">';
   h+='<div class="bh-per"><span class="mut" style="font-weight:600;margin-right:2px">ช่วงเวลา</span>'+per('month','เดือนนี้')+per('season','ซีซั่นนี้ (ต.ค. '+String(sy).slice(2)+' – วันนี้)')+per('year','ปีนี้')+per('custom','เลือกเอง')

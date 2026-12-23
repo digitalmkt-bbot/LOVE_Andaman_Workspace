@@ -19,7 +19,8 @@ window._BKV2_FAMILIES = window._BKV2_FAMILIES || [
   {id:'nyaung',name:'Day Trip - Nyaung Oo Phee Island',color:'#0F6E56'},
   {id:'transfer',name:'Transfer',color:'#5B289A'},
   {id:'citytour',name:'City Tour',color:'#7B4BB7'},
-  {id:'activity',name:'Activities',color:'#C77D1E'}
+  {id:'activity',name:'Activities',color:'#C77D1E'},
+  {id:'lavoya',name:'Lavoya Island',color:'#C43D6B'}   /* §rawaiPier · ต่อท้ายเสมอ · bookingV2RouteFamilyGuess อ้างตำแหน่ง 0-6 */
 ];
 
 // Main entry (called from renderBooking)

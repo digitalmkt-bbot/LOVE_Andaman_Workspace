@@ -15,7 +15,7 @@
 var _chEditId = '';                       // '' = โหมดเพิ่ม · มีค่า = กำลังแก้ลำนั้น
 var _chEditLogId = '';                    // ช่วงเช่าที่กล่องนี้กำลังแก้อยู่ · '' = สร้างช่วงใหม่
 
-const CH_PIER_LOC = { tublamu:'Tub Lamu Pier', panwa:'Visit Panwa', ranong:'Ranong Pier' };
+const CH_PIER_LOC = { tublamu:'Tub Lamu Pier', panwa:'Visit Panwa', ranong:'Ranong Pier',rawai:'Rawai Pier' };
 
 /* ช่วงเช่าที่ควรเอาขึ้นมาให้แก้ · ไล่จากที่คนถามถึงบ่อยที่สุด
    ช่วงที่คลุมวันนี้ → ช่วงถัดไปที่ใกล้ที่สุด → ช่วงล่าสุดที่ผ่านมาแล้ว

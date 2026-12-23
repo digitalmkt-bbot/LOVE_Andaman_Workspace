@@ -23,7 +23,7 @@
   'use strict';
   var O = window.laOps; if(!O) return;
   var NAVY = '#000F4C', CY = '#00BCDF', PINK = '#F08DBD', PINKD = '#C2408A', PINKS = '#FDE8F2', RED = '#C7401F', GRN = '#18A66A';
-  var PIER = { tublamu: 'Tub Lamu', panwa: 'Visit Panwa', ranong: 'Ranong', rent: 'Rented monthly' };
+  var PIER = { tublamu: 'Tub Lamu', panwa: 'Visit Panwa', ranong: 'Ranong',rawai: 'Rawai', rent: 'Rented monthly' };
   var PTAG = { tublamu: [CY, NAVY], panwa: [NAVY, '#fff'], ranong: ['#E7E5FB', '#4B3FB0'], rent: ['#FDEBD3', '#9A5B00'] };
   var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var DOW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];

@@ -12,7 +12,7 @@
   'use strict';
   var C = { bg:'#F6F8FB', ink:'#000F4C', cyan:'#00BCDF', sub:'#5B6B8C', line:'#E3E8F1', grey:'#9AA6BD', up:'#11A36A', dn:'#E0445A' };
   var TH_M = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
-  var PIER = { panwa: 'Panwa', tublamu: 'Tub Lamu', ranong: 'Ranong' };
+  var PIER = { panwa: 'Panwa', tublamu: 'Tub Lamu', ranong: 'Ranong',rawai: 'Rawai' };
   var TH_MS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
   var S = window._lyc = window._lyc || { month: '', prog: '', tab: 'overview', data: null, loading: false, err: '', agKind: 'all', agQ: '', agSort: 'ly',
     sheets: null, names: null, agents: null, up: null, nameQ: '', nameOnlyOpen: true, open: {} };

@@ -1256,7 +1256,7 @@
      รอบแรกที่เห็นข้อมูล จำเฉย ๆ ไม่เด้ง
      ไม่งั้นเปิดแอปครั้งแรกจะเด้งว่ามีของใหม่เท่าจำนวนใบ b2c ทั้งกอง */
   var _laB2CSeen=null;
-  var _B2C_PIER={tublamu:'Tub Lamu', panwa:'Visit Panwa', ranong:'Ranong'};
+  var _B2C_PIER={tublamu:'Tub Lamu', panwa:'Visit Panwa', ranong:'Ranong',rawai:'Rawai'};
   function _laB2CScan(obj){
     var out=[], arr=obj&&obj.sb_bookings;
     if(!Array.isArray(arr)) return out;

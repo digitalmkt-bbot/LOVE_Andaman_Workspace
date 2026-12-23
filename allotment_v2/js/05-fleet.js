@@ -9244,7 +9244,7 @@ function flDrColsOpen(pk,btn,keep){
    เก็บที่ FL_DAILY[วัน][เรือ].pos = {from,to,rt,fuel,note,by,at,manual} · off:1 = รายการอัตโนมัติที่บอกว่าไม่ได้ตีเรือ
    น้ำมันตีเรือแยกจากน้ำมันเที่ยวลูกค้า (pos.fuel ไม่ใช่ .fuel) · นับเข้ายอดน้ำมันของท่า/ลำ และหน้า Fuel
    แต่ไม่เข้า L/คน และไม่เข้าต้นทุนเที่ยวของโปรแกรม (Trip P&L อ่าน .fuel) */
-var FL_PIER_TH={tublamu:'ทับละมุ', panwa:'พันวา', ranong:'ระนอง'};
+var FL_PIER_TH={tublamu:'ทับละมุ', panwa:'พันวา', ranong:'ระนอง',rawai:'ราไวย์'};
 function flPosPrevDay(ds){ var d=new Date(ds+'T12:00:00'); d.setDate(d.getDate()-1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function flPosPierOn(b,ds){ if(!b) return ''; if(typeof getBoatCurrentPier!=='function') return b.pier||''; var p=getBoatCurrentPier(b,ds); return (p==='shop')?'':(p||''); }
 function flPosAuto(ds,b){ var a=flPosPierOn(b,flPosPrevDay(ds)), c=flPosPierOn(b,ds); return (a&&c&&a!==c)?{from:a,to:c,auto:1}:null; }
@@ -11993,7 +11993,7 @@ function flRenderBoatDetailPink(){
   };
   const ss=STATUS_STYLE[cur.s||'available']||STATUS_STYLE.available;
 
-  const PIER_LBL={tublamu:'Tub Lamu Pier',panwa:'Visit Panwa',ranong:'Ranong'};
+  const PIER_LBL={tublamu:'Tub Lamu Pier',panwa:'Visit Panwa',ranong:'Ranong',rawai:'Rawai'};
   const pierName=PIER_LBL[b.pier]||b.pier||'—';
 
   // Engines
@@ -20875,7 +20875,7 @@ function flRenderMaintDetailPink(){
 
   const cost=typeof flMaintCalcCost==='function'?flMaintCalcCost(m.id):0;
   const days=m.startDate&&m.endDate?Math.max(1,Math.ceil((new Date(m.endDate)-new Date(m.startDate))/86400000)):null;
-  const PIER_LBL={tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong'};
+  const PIER_LBL={tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong',rawai:'Rawai'};
   const statCards=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
     <div style="background:${dim.bg};border-radius:10px;padding:10px 12px">
       <div style="font-size:10px;color:${dim.ink3};text-transform:uppercase;letter-spacing:.05em">Boat</div>
@@ -23085,7 +23085,7 @@ function flRenderIncDetailPink(){
 
   // 4 stat cards
   const prio=inc.priority||0;
-  const PIER_LBL={tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong'};
+  const PIER_LBL={tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong',rawai:'Rawai'};
   const dueD=inc.dueDate?new Date(inc.dueDate):null;
   const today=new Date(TODAY_STR);
   const daysLeft=dueD?Math.ceil((dueD-today)/86400000):null;
@@ -30242,7 +30242,7 @@ function flwOilJob(bid){
 function flwOilHtml(E){
   var all=flwOilRows(), c=flwOilCounts(all), F=FLW.oilF||'all', PF=FLW.oilP||'all', O=FLW.oilOpen||{};
   var piers={}; all.forEach(function(r){ if(r.pier) piers[r.pier]=1; });
-  var PN={panwa:'Visit Panwa',tublamu:'Tub Lamu',ranong:'Ranong',shop:'In shop'};
+  var PN={panwa:'Visit Panwa',tublamu:'Tub Lamu',ranong:'Ranong',rawai:'Rawai',shop:'In shop'};
   var rows=all.filter(function(r){ return (F==='all'||r.st===F) && (PF==='all'||r.pier===PF); });
   var col={over:'#C0392B',soon:'#E08A1E',ok:'#2E9B6A',nodata:'#9AA3B8'};
   var lt=function(ss){ return ss.left<0?('over '+Math.abs(Math.round(ss.left))):(Math.round(ss.left)+' h'); };
@@ -30387,7 +30387,7 @@ function flwVueBoard(){
   group('done',T('Done · last 30 days'),T('finished jobs stay here a month so photos can still be added'),done,{view:'fl-maintenance',label:T('All finished jobs')});
   var boatMeta=[], blockers=[];
   if(current && current.b){
-    var b=current.b, pier=getBoatCurrentPier(b,TODAY_STR), piers={panwa:'Visit Panwa',tublamu:'Tub Lamu',ranong:'Ranong',shop:'In shop'};
+    var b=current.b, pier=getBoatCurrentPier(b,TODAY_STR), piers={panwa:'Visit Panwa',tublamu:'Tub Lamu',ranong:'Ranong',rawai:'Rawai',shop:'In shop'};
     boatMeta=[b.type,(b.capacity||b.cap)?(b.capacity||b.cap)+' PAX':'',pier?T(piers[pier]||pier):''].filter(Boolean);
     if(current.isDown){
       var jobs=(boatJobBlock(b.id,TODAY_STR)||{}).jobs||[];
@@ -30499,7 +30499,7 @@ function flRenderWork(){
     /* §flPhoto · งานที่ปิดใน 30 วัน · อยู่ท้ายรายการ ไม่นับเป็นงานค้าง · เลือกได้เพื่อแนบรูปย้อนหลัง */
     var doneL=[]; try{ doneL=(FLW.stage>=0)?[]:flwDoneItems(cur.id); }catch(_){ doneL=[]; }
     if(!list.concat(doneL).some(function(x){ return x.key===FLW.item; })) FLW.item=list.length?list.slice().sort(function(a,b){ return b.stage-a.stage; })[0].key:'';
-    var p=sp(cur.s), b=cur.b, pierEn={panwa:'Visit Panwa',tublamu:'Tub Lamu',ranong:'Ranong',shop:'In shop'}, bsub=[];
+    var p=sp(cur.s), b=cur.b, pierEn={panwa:'Visit Panwa',tublamu:'Tub Lamu',ranong:'Ranong',rawai:'Rawai',shop:'In shop'}, bsub=[];
     if(b){ if(b.type) bsub.push(E(b.type)); if(b.capacity||b.cap) bsub.push((b.capacity||b.cap)+' PAX');
       try{ var pr=(typeof getBoatCurrentPier==='function')?getBoatCurrentPier(b,TODAY_STR):(b.pier||''); if(pr) bsub.push(E(flwT(pierEn[pr]||pr))); }catch(_){} }
     var blk=''; if(b && cur.isDown){ try{ var jb=(boatJobBlock(b.id,TODAY_STR)||{}).jobs||[];
@@ -31819,7 +31819,7 @@ function faRenderBoats(){
 }
 function faBoatDetail(o){
   var b=o.b, S=FA_BST[o.s]||FA_BST.available, br=o.engs[0]?o.engs[0].brand:'', mdl=o.engs[0]?o.engs[0].model:'';
-  var pierTxt=({tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong',shop:'อู่'})[o.pier]||o.pier||'—';
+  var pierTxt=({tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong',rawai:'Rawai',shop:'อู่'})[o.pier]||o.pier||'—';
   var head='<div style="display:flex;align-items:center;gap:12px;padding:14px 18px;flex-wrap:wrap">'+faAv(b,44)
     +'<div style="flex:1;min-width:240px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:21px;font-weight:800">'+faE(b.name)+'</b><span style="padding:2px 8px;border-radius:6px;background:'+S[1]+';color:'+S[2]+';font-size:11.5px;font-weight:600">'+S[0]+'</span>'+(b.serviceBoat?'<span style="padding:2px 8px;border-radius:6px;background:#EFECFB;color:#4A3C9E;font-size:11.5px;font-weight:600">ไม่รับลูกค้า · เรือบริการ</span>':'')+'<span style="font-size:12px;color:#5B6170">'+(b.retired?'ไม่อยู่ในกองเรือแล้ว':('อยู่ที่ '+faE(String(pierTxt).replace(' · อยู่อู่',''))))+'</span></div>'
     +'<div style="font-size:12.5px;color:#5B6170">'+faE([b.type,b.material].filter(Boolean).join(' · '))+(br?(' · <b style="color:'+faBrandC(br)+'">'+faE(br)+'</b> '+faE(mdl)+' × '+o.engs.length):'')+(b.reg?(' · ทะเบียน '+faE(b.reg)):'')+(b.callsign?(' · '+faE(b.callsign)):'')+'</div></div>'
@@ -31929,7 +31929,7 @@ function faBoatSide(o){
       return '<div class="fa-prow" onclick="flGoToMaint(\''+m.id+'\')"><div style="flex:1;min-width:0"><div class="fa-el" style="font-size:12.5px;font-weight:600">'+faE(m.title||m.detail||'Repair')+'</div><div style="font-size:10.5px;color:#8A8F9C">'+faE(m.no||'')+' · '+faFmtD(m.startDate,1)+'</div></div><b class="mono" style="font-weight:500;font-size:12.5px">'+(c?faMoney(c):'—')+'</b></div>'; }).join(''):'<div style="padding:14px 18px;color:#8A8F9C;font-size:12px">ยังไม่มีงานที่ปิดแล้ว</div>');
   var asg=(b.assignments||[]).filter(function(a){ return a.status!=='cancelled'; });
   var pa='<div class="fa-sec fa-kick">Pier assignments · '+asg.length+'<span style="margin-left:auto;letter-spacing:0;text-transform:none"><button type="button" class="fa-btn" style="height:26px;font-size:11.5px" onclick="flOpenNewAssignment(\''+b.id+'\')">+ New</button></span></div>'
-    +(asg.length?asg.slice(0,4).map(function(a){ var PN={tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong'}; return '<div class="fa-kv"><span>'+faE(faFmtD(a.startDate,1))+(a.endDate?(' → '+faFmtD(a.endDate,1)):' → ยังไม่กำหนดวันกลับ')+'</span><b>'+faE((PN[a.fromPier]||a.fromPier||'')+' → '+(PN[a.toPier]||a.toPier||''))+'<i style="font-style:normal;font-weight:400;color:#8A8F9C"> · '+faE(a.status||'')+'</i></b></div>'; }).join(''):'<div style="padding:12px 18px;color:#8A8F9C;font-size:12px">ยังไม่มีใบย้ายท่า</div>');
+    +(asg.length?asg.slice(0,4).map(function(a){ var PN={tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong',rawai:'Rawai'}; return '<div class="fa-kv"><span>'+faE(faFmtD(a.startDate,1))+(a.endDate?(' → '+faFmtD(a.endDate,1)):' → ยังไม่กำหนดวันกลับ')+'</span><b>'+faE((PN[a.fromPier]||a.fromPier||'')+' → '+(PN[a.toPier]||a.toPier||''))+'<i style="font-style:normal;font-weight:400;color:#8A8F9C"> · '+faE(a.status||'')+'</i></b></div>'; }).join(''):'<div style="padding:12px 18px;color:#8A8F9C;font-size:12px">ยังไม่มีใบย้ายท่า</div>');
   return docs+inc+rep+pa;
 }
 

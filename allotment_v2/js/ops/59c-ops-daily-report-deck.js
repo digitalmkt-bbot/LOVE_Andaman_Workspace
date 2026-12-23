@@ -12,7 +12,7 @@
 (function(){
   'use strict';
   var NAVY = '#000F4C', CYAN = '#00BCDF', TEAL = '#0E7C9A', AMB = '#E0A82E', RED = '#C7401F', GRN = '#0F6E56';
-  var PIER = { tublamu: 'Tub Lamu', panwa: 'Visit Panwa', ranong: 'Ranong' };
+  var PIER = { tublamu: 'Tub Lamu', panwa: 'Visit Panwa', ranong: 'Ranong',rawai: 'Rawai' };
   var PCI = { tublamu: [CYAN, NAVY], panwa: [NAVY, '#fff'], ranong: ['#006595', '#fff'] };
   var MK = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#A7AEBD'];
   var TABS = [['ov','Overview'],['bt','Boats & Seats'],['pg','Programmes'],['px','Passengers'],['vn','Van Transfers'],['ag','Market · Agent'],['fi','Finance'],['tr','Trend']];

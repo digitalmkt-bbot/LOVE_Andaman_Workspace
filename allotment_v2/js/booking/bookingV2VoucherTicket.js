@@ -2,7 +2,7 @@ function bookingV2VoucherTicket(bk, esc, part){
   esc = esc || (s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]));
   const NAVY='#16265C', CYAN='#4FA9DC', ROW='#F2F3F5', MUT='#7C8091', RED='#E0232A';
   const trips=(bk.trips||[]), t0=trips[0]||{}, dsFirst=t0.date||'';
-  const PIER={tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong'};
+  const PIER={tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong',rawai:'Rawai'};
   const money=n=>'\u0e3f'+Math.round(+n||0).toLocaleString('en-US');
   const Z='<span style="color:#B9BCC6">\u2014</span>';
 

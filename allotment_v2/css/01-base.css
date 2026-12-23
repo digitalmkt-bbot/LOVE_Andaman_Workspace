@@ -1115,6 +1115,7 @@ select:focus,input:focus{border-color:var(--ocean-mid);box-shadow:0 0 0 3px rgba
 .loc-opt.sel-pn{background:var(--green-light);border-color:var(--green)}
 .loc-opt.sel-rn{background:var(--amber-light);border-color:var(--amber)}
 .loc-opt.sel-ot{background:#F3EAFB;border-color:#5B289A}   /* §otherPier */
+.loc-opt.sel-rw{background:#FCE8EF;border-color:#C43D6B}   /* §rawaiPier */
 .loc-opt.sel-pn{background:var(--green-light);border-color:var(--green)}
 .loc-dot-big{width:9px;height:9px;border-radius:50%;flex-shrink:0}
 .loc-opt-name{font-size:11px;font-weight:500;color:var(--ink)}
@@ -4026,14 +4027,14 @@ ul.bkimp-batch-warnings{padding-left:20px}
 #route-modal .rm-g2{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px}
 #route-modal .rm-hint{font-size:10.5px;color:#8A91A3;margin-top:5px;line-height:1.35}
 /* pier cards: one row of four */
-#route-modal .loc-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+#route-modal .loc-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0}   /* §rawaiPier · 5 ช่อง */
 #route-modal .loc-opt{position:relative;flex-direction:column;align-items:flex-start;gap:9px;padding:12px 12px 11px;border-radius:12px;border:1.5px solid #E3E8EF;background:#fff;box-shadow:0 4px 12px -10px rgba(0,15,76,.3)}
 #route-modal .loc-opt:hover{background:#fff;border-color:#9AA6C4}
 #route-modal .loc-dot-big{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 3px rgba(0,15,76,.05)}
 #route-modal .loc-opt-name{font-size:13.5px;font-weight:800;color:#000F4C;line-height:1.15}
 #route-modal .loc-opt-sub{font-size:10.5px;font-weight:600;color:#8A91A3;margin-top:2px}
-#route-modal .loc-opt:is(.sel-tl,.sel-pn,.sel-rn,.sel-ot){background:#F1FAFD;border-color:#000F4C;box-shadow:0 0 0 3px rgba(0,188,223,.22)}
-#route-modal .loc-opt:is(.sel-tl,.sel-pn,.sel-rn,.sel-ot)::after{content:"✓";position:absolute;top:9px;right:9px;width:18px;height:18px;border-radius:50%;background:#000F4C;color:#fff;font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
+#route-modal .loc-opt:is(.sel-tl,.sel-pn,.sel-rn,.sel-rw,.sel-ot){background:#F1FAFD;border-color:#000F4C;box-shadow:0 0 0 3px rgba(0,188,223,.22)}
+#route-modal .loc-opt:is(.sel-tl,.sel-pn,.sel-rn,.sel-rw,.sel-ot)::after{content:"✓";position:absolute;top:9px;right:9px;width:18px;height:18px;border-radius:50%;background:#000F4C;color:#fff;font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
 /* departure times as chips, "+ เพิ่มเวลา" on the same line */
 #route-modal .rm-times{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 #route-modal #fm-times-wrap{display:contents}

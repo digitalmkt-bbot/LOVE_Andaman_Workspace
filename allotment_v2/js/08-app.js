@@ -15652,7 +15652,7 @@ function vckLineData(b,date,kind,gk){
   var arr=null; try{ if(gk) arr=vckArrGet(date,gk); }catch(_){}
   var arrAt=(arr&&arr.at)||ck.flowAt||'';
   var dead=''; var mm=String(arrAt).match(/(\d{1,2}):(\d{2})/); if(mm){ var mins=(+mm[1])*60+(+mm[2])+15; dead=String(Math.floor(mins/60)%24).padStart(2,'0')+':'+String(mins%60).padStart(2,'0'); }
-  var PIER_EN={tublamu:'Tub Lamu',panwa:'Panwa',ranong:'Ranong'};
+  var PIER_EN={tublamu:'Tub Lamu',panwa:'Panwa',ranong:'Ranong',rawai:'Rawai'};
   var pk=rt.pier||''; var pax=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0;
   var dEn=''; try{ dEn=new Date(date+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}); }catch(_){ dEn=date; }
   var nth=((Array.isArray(ck.lineSent)?ck.lineSent.length:0)+1);
@@ -20434,7 +20434,7 @@ function pckAddonCell(r, date){
 
 /* ── ท่าเรือ · ออฟฟิศหน้าท่าทำงานอยู่ท่าเดียว การเห็นของท่าอื่นปนมาคือเสียงรบกวน ──
    กรองที่นี่ตัดทั้งรายการโปรแกรมและแถวในตาราง จะได้ไม่ขัดกันเอง */
-var PCK_PIER_LBL={panwa:'พันวา', tublamu:'ทับละมุ', ranong:'ระนอง'};
+var PCK_PIER_LBL={panwa:'พันวา', tublamu:'ทับละมุ', ranong:'ระนอง',rawai:'ราไวย์'};
 var _pckPier=null;
 /* §landCk · หน้าเช็คอินมีสองหน้า ใช้ renderer ตัวเดียวกัน
      หน้าท่า (piercheckin-host) = เฉพาะทริปเรือ · หน้ารถ (landcheckin-host) = เฉพาะ City Tour / Transfer
@@ -27919,7 +27919,7 @@ function tsV6Theme(p){ return TS_HEAD_COL[p||''] || TS_HEAD_COL.other; }
 function tsPierName(p){
   if(!p || p==='other') return 'Other';
   /* ชื่อท่าแบบเดียวกับที่หน้า Dashboard / Boat Operation ใช้เรียก · ไม่สลับตามภาษา จะได้ตรงกับที่ทีมพูดกัน */
-  var n=({tublamu:'Tub Lamu', panwa:'Visit Panwa', ranong:'Ranong'})[p];
+  var n=({tublamu:'Tub Lamu', panwa:'Visit Panwa', ranong:'Ranong',rawai:'Rawai'})[p];
   if(!n){ try{ n=(typeof laPierName==='function')?laPierName(p):''; }catch(_){} }
   return n || p;
 }
@@ -29463,7 +29463,7 @@ function drPanePx(D){
 }
 
 // §drBoatPier · ข้อความท่าเรือของวันนั้น · หลายท่าโชว์ครบ · ย้ายท่าบอกท่าเดิมด้วย
-var DR_PIER_NM={tublamu:'Tub Lamu', panwa:'Visit Panwa', ranong:'Ranong'};
+var DR_PIER_NM={tublamu:'Tub Lamu', panwa:'Visit Panwa', ranong:'Ranong',rawai:'Rawai'};
 function drPierNm(p){ return DR_PIER_NM[p] || p || ''; }
 function drPierTxt(b){
   if(!b) return '';
@@ -29478,7 +29478,7 @@ function drPierTxt(b){
 function drPaneBt(D){
   var e=ckEsc;
   var piers={}; D.bOrder.forEach(function(id){ var b=D.boats[id]; var p=b.pier||'—'; piers[p]=1; });
-  var PIER={tublamu:'Tub Lamu Pier', panwa:'Visit Panwa', ranong:'Ranong Pier'};
+  var PIER={tublamu:'Tub Lamu Pier', panwa:'Visit Panwa', ranong:'Ranong Pier',rawai:'Rawai Pier'};
   var kp=''
    + drK('pu','&#128676;','เรือที่ออกวันนี้', D.bOrder.length, 'ลำ','g',
        Object.keys(piers).length+' ท่า · '+D.bOrder.map(function(id){ return e(D.boats[id].name); }).slice(0,3).join(' · '),'',
@@ -37575,7 +37575,7 @@ function pxFlow(e, sp){
   return pxFlow2(e, sp, note, C, loss);   /* §pxFlow2 · แบบใหม่ พื้นขาว ทั้ง Profit by step และ Forecast · โค้ดวาดเดิมด้านล่างไม่ถูกเรียกแล้ว */
   var G='#2E9B63', GD='#1E7A4C', R='#C8473C', RD='#A8362D', K='#0F172A', A='#E0A21A', AD='#8A5A00', MU='#475569',
       PC={ panwa:'#0F7F71', tublamu:'#2460B0', ranong:'#7C4DBD', other:'#5B6472' }, PT={ panwa:'#0B6557', tublamu:'#2460B0', ranong:'#6B3FAE', other:'#475569' },
-      PN={ panwa:'Visit Panwa', tublamu:'Tub Lamu', ranong:'Ranong', other:'Other' };
+      PN={ panwa:'Visit Panwa', tublamu:'Tub Lamu', ranong:'Ranong',rawai:'Rawai', other:'Other' };
   var S=440/rev, NW=36, X=[230,430,640,850,1040,loss?1330:1230,loss?1500:1410], W=loss?1760:1640, bot=0,
       svg='<defs><pattern id="pxhx" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#C8473C" fill-opacity=".10"/><rect width="3" height="8" fill="#C8473C" fill-opacity=".45"/></pattern></defs>';
   var hOf=function(v){ return Math.max(v*S, 3); }, f1=function(n){ return Math.round(n*10)/10; };
@@ -37712,7 +37712,7 @@ function pxFlow(e, sp){
      แถวล่างใต้ทุกขั้น: หักออกกี่ % ของรายได้ · เส้นประแบ่งขั้น · ตัวเลขหลัก 3 ตัวด้านบน · พื้นขาว ══ */
 function pxFlow2(e, sp, note, C, loss){
   var rev=+sp.rev||0, a3=rev-sp.op-sp.wage-sp.dep;
-  var PC={ panwa:'#0F7F71', tublamu:'#2460B0', ranong:'#7C4DBD', other:'#5B6472' }, PN={ panwa:'Visit Panwa', tublamu:'Tub Lamu', ranong:'Ranong', other:'Other' };
+  var PC={ panwa:'#0F7F71', tublamu:'#2460B0', ranong:'#7C4DBD', other:'#5B6472' }, PN={ panwa:'Visit Panwa', tublamu:'Tub Lamu', ranong:'Ranong',rawai:'Rawai', other:'Other' };
   var G='#2E9B63', GD='#1E7A4C', R='#C8473C', K='#0F172A', MU='#5B6478', GU='#B4BECF', A='#E0A21A', AD='#8A5A00';
   var H=330, S=H/rev, BW=14, xp=176, xq=318, xr=452, G0=84, rb='', nd='', tt='', bot=0, gid={}, gx=[], feet=[];
   function f1(n){ return Math.round(n*10)/10; }
@@ -38492,7 +38492,7 @@ function vanTplSeed(){
 /* สรุปชุดเป็นข้อความสั้น · "Phi Phi/Whale Shark/Krabi: PK 1,700 · Similan/Surin: PK 3,000 · KL 1,600" */
 function vanTplDesc(t){
   if(!t) return '';
-  var byPier = {}, PN = {panwa:'ภูเก็ต', tublamu:'ทับละมุ', ranong:'ระนอง'};
+  var byPier = {}, PN = {panwa:'ภูเก็ต', tublamu:'ทับละมุ', ranong:'ระนอง',rawai:'ราไวย์'};
   (typeof ROUTES !== 'undefined' ? ROUTES : []).forEach(function(r){
     var x = (t.rt || {})[r.id]; if(!x) return;
     var k = PN[r.pier] || 'อื่น', sig = ['base','PK','KL'].filter(function(f){ return x[f] != null; }).map(function(f){ return (f === 'base' ? 'ทุกโซน ' : (f + ' ')) + (+x[f]).toLocaleString(); }).join(' · ');
@@ -40914,7 +40914,7 @@ function ctMatchHtml(){
   var RTS = (typeof ROUTES !== 'undefined' ? ROUTES : []);
   var base = ctCostPerHead(null), fuel = ctRefFuel();
   var nLinked = RTS.filter(function(r){ return !!ctPlanOfFam(r.id); }).length;
-  var PIERTH = { panwa:'วิสิษฐ์พันวา', tublamu:'ทับละมุ', ranong:'ระนอง' };
+  var PIERTH = { panwa:'วิสิษฐ์พันวา', tublamu:'ทับละมุ', ranong:'ระนอง',rawai:'ราไวย์' };
 
   /* §ctRoute · หนึ่งแถวหนึ่งเส้นทางจริง · จัดกลุ่มตามท่าไว้ให้กวาดตาหาง่ายเท่านั้น
      ไม่ได้แปลว่าเส้นในท่าเดียวกันต้องใช้แผนเดียวกัน */
@@ -55677,7 +55677,9 @@ const _BKV2_FAMILIES = [
   /* §famActivity (2026-09-11) · โปรแกรมบกกลุ่มที่ 3 · สวนสนุก/แหล่งท่องเที่ยวที่ไม่ใช่ city tour
      หรือรถรับส่ง (Carnival Magic, Andamanda ฯลฯ) · มาจาก B2C เหมือนกัน แสดงในหน้า
      "Booking – Transfer / City Tour" เหมือนกัน (laIsLandRoute ครอบทุก family บก) */
-  { id:'activity',   name:'Activities',                 color:'#C77D1E' }
+  { id:'activity',   name:'Activities',                 color:'#C77D1E' },
+  /* §rawaiPier (2026-12-23) · Lavoya Island · เรือหางยาวจากท่าราไวย์ · โปรแกรมเรือ ไม่ใช่โปรแกรมบก */
+  { id:'lavoya',     name:'Lavoya Island',              color:'#C43D6B' }
 ];
 
 
@@ -62157,7 +62159,7 @@ function repOpsSlides(st){
   /* ── 6b · ตารางเดินเรือรายโปรแกรม ──
      ตารางจริง ๆ ที่ใช้เทียบได้ทีละคอลัมน์ · ยุบเป็นรายโปรแกรมเพราะช่วงรายงาน
      มักยาวหลายสิบวัน การลงทุกเที่ยวจะกลายเป็นหลายร้อยแถวที่ไม่มีใครอ่าน */
-  var PIERN={panwa:'Panwa', tublamu:'Tab Lamu', ranong:'Ranong'};
+  var PIERN={panwa:'Panwa', tublamu:'Tab Lamu', ranong:'Ranong',rawai:'Rawai'};
   var sched=Object.keys(D.byRoute).map(function(id){
     var r=D.byRoute[id];
     var rt=(typeof getRoute==='function')?getRoute(id):null;
@@ -62236,7 +62238,7 @@ function repOpsSlides(st){
                     repN(b.avg), b.fill?(b.fill+'%'):'—']; })) }) ])}));
 
   /* ── 8 · ท่าเรือ · ข้ามถ้ามีท่าเดียว ── */
-  var PN={panwa:'Phuket · Panwa', tublamu:'Tab Lamu', ranong:'Ranong'};
+  var PN={panwa:'Phuket · Panwa', tublamu:'Tab Lamu', ranong:'Ranong',rawai:'Rawai'};
   var pr=Object.keys(D.byPier).map(function(k){
     var p=D.byPier[k], pp=P.byPier[k]||{pax:0};
     return {k:k, n:PN[k]||k, v:p.pax, c:'#7C5CF2',
@@ -77578,7 +77580,7 @@ function bkVcDoc(bk, mode){
   var money=function(n){ return '฿'+Math.round(+n||0).toLocaleString('en-US'); };
   var PT=function(px,k){ return (typeof bookingV2PaxTot==='function')?(bookingV2PaxTot(px||{},k)||0):0; };
   var trips=(bk.trips||[]);
-  var PIER={tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong'};
+  var PIER={tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong',rawai:'Rawai'};
   var st=String(bk.status||'');
   var stLbl=(typeof bookingV2StatusLabel==='function')?bookingV2StatusLabel(st):st;
   var stBad=/cancel|reject/.test(st), stWait=/pending|quote/.test(st);

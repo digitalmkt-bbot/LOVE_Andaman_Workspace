@@ -67,7 +67,7 @@ function laRouteKind(r){
 function laIsLandRoute(r){ return laRouteKind(r) === KIND_LAND; }
 /* §pierOne · ลำดับท่าเรือของทั้งระบบ · ตารางเดียว
    เดิมพิมพ์ไว้ในหน้ารายการโปรแกรมที่เดียว · พอมีที่สองก็จะเริ่มเพี้ยนกัน */
-const LA_PIER_ORDER = ['tublamu','panwa','ranong', LAND_PIER];
+const LA_PIER_ORDER = ['tublamu','panwa','ranong','rawai', LAND_PIER];   /* §rawaiPier */
 /* §pierName · ชื่อท่าเรือสำหรับแสดงผล · ตามภาษาที่เลือกอยู่
    ⚠ นี่คือตารางใหม่ ยังไม่ได้เก็บของเก่า · วัดแล้วมีที่พิมพ์ชื่อท่าเองอยู่ 350 บรรทัดทั้งระบบ
    เขียนไม่เหมือนกันด้วย (Tub Lamu / Tuplamu Pier / ทับละมุ) · กวาดทั้งหมดมาใช้ตัวนี้เป็นงานของมันเอง
@@ -76,6 +76,7 @@ const LA_PIER_NAME = {
   tublamu:{ en:'Tub Lamu',    th:'ทับละมุ' },
   panwa:  { en:'Visit Panwa', th:'พันวา' },
   ranong: { en:'Ranong',      th:'ระนอง' },
+  rawai:  { en:'Rawai',       th:'ราไวย์' },   /* §rawaiPier · เรือหางยาว Lavoya Island */
   other:  { en:'Land programs', th:'โปรแกรมบก' }
 };
 function laPierName(p){
@@ -1398,7 +1399,7 @@ function _dashProgHtml(dx,F){
   var lkHtml=function(n){ return n>0?('<span class="dp-lk" title="'+laT('ล็อก')+' '+n+'">'+_DP_LOCK+'<b>'+n+'</b></span>'):''; };
   var frHtml=function(cap,av,bk){ if(!(cap>0)) return '<span class="dp-fr none">'+(bk>0?laT('ไม่จำกัด'):'&mdash;')+'</span>';
     return av<=0?'<span class="dp-fr full">'+laT('เต็ม')+'</span>':('<span class="dp-fr'+(av/cap<0.2?' low':'')+'">'+laT('ว่าง')+' '+av+'</span>'); };
-  var pierAb=function(p){ return p==='tublamu'?'TL':p==='panwa'?'VP':p==='ranong'?'RN':(p||''); };
+  var pierAb=function(p){ return p==='tublamu'?'TL':p==='panwa'?'VP':p==='ranong'?'RN':p==='rawai'?'RW':(p||''); };
   var subOf=function(r,f){ var x=String(r.name||r.id).replace((f&&f.name)||'','').replace(/^[\s·\-]*by[\s·\-]*/i,'').replace(/^[\s·\-]+/,'').trim();
     return x||((typeof bookingV2RouteShort==='function'&&bookingV2RouteShort(r.id))||r.name||r.id); };
   /* รอบที่ขึ้นกระดาน: เปิดวันนั้นและมีที่นั่ง/คนจอง/ล็อก · หรือปิดแต่ยังมีคนจองค้าง */
@@ -2473,7 +2474,7 @@ function _ddExecRow2Html(X,rg,esc){
     +'<div class="lg"><span><i style="background:#1272B3"></i>B2B</span><span><i style="background:#C2416B"></i>B2C</span><span style="margin-left:auto">grey rows = within 7 days · click a month to fold</span></div></div>';
   var head='<tr><th class="l">Route</th>'+X.days.map(function(d,i){ var dd=new Date(d+'T00:00:00');
     return '<th'+(i===0?' class="first"':'')+'>'+_DD_WD[dd.getDay()]+'<span class="dd">'+dd.getDate()+'</span></th>'; }).join('')+'</tr>';
-  var pierEn={panwa:'Visit Panwa',tublamu:'Tub Lamu',ranong:'Ranong'};
+  var pierEn={panwa:'Visit Panwa',tublamu:'Tub Lamu',ranong:'Ranong',rawai:'Rawai'};
   var body=X.routes.map(function(r){
     return '<tr data-rid="'+esc(r.rid)+'"><td class="l"><div class="rn"><i style="background:'+esc(r.color)+'"></i>'+esc(r.name)+'<small>'+esc(pierEn[r.pier]||r.pier||'')+(r.be!=null?(' · break-even ~'+N(r.be)+' pax'):(r.never?' · won\'t break even at current price':' · no cost plan'))+'</small></div></td>'
       +X.days.map(function(d){ var c=X.cells[d+'|'+r.rid];
@@ -4232,7 +4233,7 @@ function _renderDashRaw(){
     return `<div class="dv-pr2 bt" onclick="nav(document.querySelector('[data-view=op]'))">
       <span class="pm" style="background:${ob.r.color||'#7d7a74'}">${ob.b.name.slice(0,2).toUpperCase()}</span>
       <span class="tx"><span class="n">${ob.b.name}</span>
-        <span class="s">${({panwa:'VP',tublamu:'TL',ranong:'RN',other:'OT'})[ob.r.pier]||''} · ${ob.r.name}</span></span>
+        <span class="s">${({panwa:'VP',tublamu:'TL',ranong:'RN',rawai:'RW',other:'OT'})[ob.r.pier]||''} · ${ob.r.name}</span></span>
       <span class="rt"><b style="color:${fillColor}">${ob.free}</b><i>${laT('ว่าง')} / ${ob.cap}</i></span>
     </div>`;
   }).join('');
@@ -5035,10 +5036,10 @@ function renderCal(){
 
   // ── Theme ──
   const FOREST='#1F4D2C', LIME='#C8F47C', LIME_SOFT='#E8F5D8', LIME_DARK='#3B6D11';
-  const PIER_COL={tublamu:'#185FA5', panwa:'#0F6E56', ranong:'#BA7517', other:'#5B289A'};   // §otherPier
-  const PIER_LBL={tublamu:'TL', panwa:'VP', ranong:'RN', other:'OT'};   // §otherPier
-  const PIER_NAME={tublamu:'Tub Lamu', panwa:'Visit Panwa', ranong:'Ranong', other:'Other'};   // §otherPier
-  const CAL_PIERS=['tublamu','panwa','ranong','other'];   // §otherPier
+  const PIER_COL={tublamu:'#185FA5', panwa:'#0F6E56', ranong:'#BA7517', rawai:'#C43D6B', other:'#5B289A'};   // §otherPier
+  const PIER_LBL={tublamu:'TL', panwa:'VP', ranong:'RN',rawai:'RW', other:'OT'};   // §otherPier
+  const PIER_NAME={tublamu:'Tub Lamu', panwa:'Visit Panwa', ranong:'Ranong',rawai:'Rawai', other:'Other'};   // §otherPier
+  const CAL_PIERS=['tublamu','panwa','ranong','rawai','other'];   // §otherPier
   const ink={1:'#1A1A1A',2:'#666',3:'#999',4:'#bbb',line:'rgba(0,0,0,.09)',line2:'rgba(0,0,0,.07)'};
   // INVERTED + 5-TIER (2026-07-08): pct = % full (sold). Higher occupancy = greener (selling well); many free = red (aware).
   // Bands: >=80 deep green · >=60 green · >=40 yellow · >=20 orange · <20 red.
@@ -5328,10 +5329,10 @@ function renderCal(){
   const routeStat={};  // rid -> {r, trips, free, days:Set}
   const dayStat={};    // ds -> {trips, free, closed{tublamu, panwa, ranong}}
   const routeDay={};   // rid -> { ds -> {free, cap, booked, hasTrip, routeClosed} }
-  const closedDaysPier={tublamu:0, panwa:0, ranong:0, other:0};   // §otherPier · ต้องมีทุกคีย์ใน CAL_PIERS ไม่งั้น ++ ได้ NaN
+  const closedDaysPier={tublamu:0, panwa:0, ranong:0, rawai:0, other:0};   // §otherPier · ต้องมีทุกคีย์ใน CAL_PIERS ไม่งั้น ++ ได้ NaN
   for(let d=1;d<=daysInMonth;d++){
     const ds=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-    dayStat[ds]={trips:0,free:0,closed:{tublamu:false,panwa:false,ranong:false,other:false}};   // §otherPier
+    dayStat[ds]={trips:0,free:0,closed:{tublamu:false,panwa:false,ranong:false,rawai:false,other:false}};   // §otherPier
     CAL_PIERS.forEach(pier=>{
       if(_calPierClosed(pier,ds)){ closedDaysPier[pier]++; dayStat[ds].closed[pier]=true; }
     });
@@ -5408,7 +5409,7 @@ function renderCal(){
     <input type="date" value="${_dv(_rng.t)}" min="${_mn}" max="${_mx}" onchange="calSetRange('t',this.value)" style="font-family:'DM Mono',monospace;font-size:11px;border:1px solid ${ink.line2};border-radius:9px;padding:3px 6px;color:${ink[1]};background:#FBFAF7">
     ${_pbtn(7,'7 days')}${_pbtn(14,'14 days')}${_pbtn(0,'Full month')}
   </div>`;
-  const filterPills=[['all','All'],['tublamu','Tub Lamu'],['panwa','Visit Panwa'],['ranong','Ranong']].map(([v,l])=>{
+  const filterPills=[['all','All'],['tublamu','Tub Lamu'],['panwa','Visit Panwa'],['ranong','Ranong']].concat(ROUTES.some(r=>r.pier==='rawai')?[['rawai','Rawai']]:[])   /* §rawaiPier */.map(([v,l])=>{
     const on=calPier===v;
     return `<button onclick="setCalPier('${v}')" style="background:${on?FOREST:'transparent'};color:${on?LIME:ink[2]};border:none;border-radius:14px;padding:4px 12px;font-size:11px;font-weight:${on?600:500};cursor:pointer">${l}</button>`;
   }).join('');
@@ -6943,7 +6944,7 @@ function renderBoats(){
     fixing:{bg:'#FBEBD3',color:'#7A4300',label:'Fixing'},
     unavailable:{bg:'#FBE3E0',color:'#8E2019',label:'Unavailable'}
   };
-  const PIER_LBL={tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong'};
+  const PIER_LBL={tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong',rawai:'Rawai'};
 
   // §bsRedesign · แถบบน · โครงและค่าสีชุดเดียวกับ .bop2-top ของหน้า Boat Operation
   const escB=(x)=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -7451,7 +7452,7 @@ function renderBoatDetailPink(){
   })();
 
   const cur=getCurStatus(b,TODAY_STR);
-  const PIER_LBL={tublamu:'Tub Lamu Pier',panwa:'Visit Panwa',ranong:'Ranong Pier'};
+  const PIER_LBL={tublamu:'Tub Lamu Pier',panwa:'Visit Panwa',ranong:'Ranong Pier',rawai:'Rawai Pier'};
   const curPier=typeof getBoatCurrentPier==='function'?getBoatCurrentPier(b):b.pier;
   const pierDisplay=cur.loc||PIER_LBL[curPier]||curPier;
 
@@ -7507,7 +7508,7 @@ function renderBoatDetailPink(){
   const yr=calRef.getFullYear();
   const MONTHS_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   if(window.bsDebug)console.log('[BoatStatus]',b.name,'log:',JSON.parse(JSON.stringify(b.log||[])));
-  const _bsPierShort={tublamu:'TL',panwa:'VP',ranong:'RN',shop:'SH'};
+  const _bsPierShort={tublamu:'TL',panwa:'VP',ranong:'RN',rawai:'RW',shop:'SH'};
   /* สีตัวอักษรของท่า · เลี่ยงเขียว/ส้ม/แดงที่เป็นสีพื้นของสถานะ · วางบนป้ายขาวจึงอ่านออกบนพื้นทุกสี */
   const _bsPierInk={tublamu:'#0B4FA8',panwa:'#6B21A8',ranong:'#00646E',shop:'#1F1F1F'};
   const _bsPierFull=p=>p==='shop'?'In shop':((typeof PIER_LABELS!=='undefined'&&PIER_LABELS[p])||((typeof laPierName==='function')?laPierName(p):p)||p);
@@ -7809,7 +7810,7 @@ function selectBoat(id){
   if(nameText)nameText.textContent=b.name;
   const st=getCurStatus(b,TODAY_STR);
   const curLoc=st.loc||'';
-  const pl={tublamu:'Tub Lamu Pier',panwa:'Visit Panwa',ranong:'Ranong Pier'};
+  const pl={tublamu:'Tub Lamu Pier',panwa:'Visit Panwa',ranong:'Ranong Pier',rawai:'Rawai Pier'};
   const curPier=getBoatCurrentPier(b);
   const pierDisplay=curLoc?curLoc:(pl[b.pier]||b.pier);
   const mt=document.getElementById('bdp-meta-type');if(mt)mt.textContent=b.type;
@@ -8427,7 +8428,7 @@ function saveBoat(){
   const name=document.getElementById('fm-boat-name').value.trim();if(!name)return;
   const pier=document.getElementById('fm-boat-pier').value;
   const stMap=['available','fixing','unavailable'];
-  const locMap={tublamu:'Tub Lamu Pier',panwa:'Visit Panwa',ranong:'Ranong Pier'};
+  const locMap={tublamu:'Tub Lamu Pier',panwa:'Visit Panwa',ranong:'Ranong Pier',rawai:'Rawai Pier'};
   const g=id=>document.getElementById(id)?.value.trim()||'';
   const n=id=>{const v=parseFloat(document.getElementById(id)?.value);return isNaN(v)?null:v;};
   const fields={
@@ -8546,6 +8547,7 @@ function getBoatCurrentPier(b, ds){
   // 3. Fall back to status location keyword
   const st=_stD;
   const loc=(st.loc||'').toLowerCase();
+  if(loc.includes('rawai')) return 'rawai';   /* §rawaiPier */
   if(loc.includes('panwa')) return 'panwa';
   if(loc.includes('ranong')||loc.includes('grand andaman')||loc.includes('se la va')) return 'ranong';   // §Ranong pier locations (Grand Andaman Pier) → group under Ranong, not the tublamu fallback
   if(loc.includes('tub')||loc.includes('tublamu')||loc.includes('tab lamu')) return 'tublamu';
@@ -8618,7 +8620,8 @@ function getPastAssignments(b){
 const PIER_LABELS = {
   'tublamu': 'Tub Lamu',
   'panwa': 'Visit Panwa',
-  'ranong': 'Ranong'
+  'ranong': 'Ranong',
+  'rawai': 'Rawai'   /* §rawaiPier */
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -8731,6 +8734,7 @@ function bop2OpenCellPopover(routeId, dateStr, anchorEl){
   const _pierName = p => p === 'tublamu' ? 'ท่าทับละมุ'
                        : p === 'panwa'   ? 'ท่าวิสิษฐ์พันวา'
                        : p === 'ranong'  ? 'ท่าระนอง'
+                       : p === 'rawai'   ? 'ท่าราไวย์'
                        : p === 'shop'    ? 'อยู่ที่อู่'
                        : (p || '—');
   let availList = fleet.available, unavailList = fleet.unavailable;
@@ -8814,7 +8818,7 @@ function bop2OpenCellPopover(routeId, dateStr, anchorEl){
     availHTML = availList.map(a => {
       const c = bop2BoatColor(a.boat.id);
       const _bp = _pierOn(a.boat);   // §boatPierDate
-      const pierLbl = _bp === 'tublamu' ? 'TL' : (_bp === 'panwa' ? 'VP' : (_bp === 'ranong' ? 'RN' : ''));
+      const pierLbl = _bp === 'tublamu' ? 'TL' : (_bp === 'panwa' ? 'VP' : (_bp === 'ranong' ? 'RN' : (_bp === 'rawai' ? 'RW' : '')));
       return '<button onclick="bop2AssignBoat(\''+routeId+'\',\''+dateStr+'\',\''+a.boat.id+'\');bop2CloseCellPopover();" '
         + 'style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:#fff;border:1px solid #eee;border-radius:4px;font-size:11px;cursor:pointer;text-align:left;font-family:inherit;width:100%;margin-bottom:3px;color:var(--ink)" '
         + 'onmouseover="this.style.background=\'#E1F5EE\';this.style.borderColor=\'#9FE1CB\'" '
@@ -8920,7 +8924,7 @@ function bop2GuardPast(ds, silent){
    แก้ · ทุกทางที่เขียน TRIPS ในหน้านี้ถาม bop2PierIssue ก่อน
         ช่องเดิมที่ขัดกันขึ้นป้าย "อยู่อีกท่า" ในตาราง แผง drill ป๊อปอัป และ Fleet pool
    ไม่แก้ข้อมูลเดิมให้เอง · คนต้องเลือกว่าจะเปลี่ยนเรือ หรือไปแก้ท่าใน Boat Status */
-function bop2PierEn(p){ return p==='tublamu'?'Tub Lamu':p==='panwa'?'Visit Panwa':p==='ranong'?'Ranong':p==='shop'?'the shop':(p||'?'); }
+function bop2PierEn(p){ return p==='tublamu'?'Tub Lamu':p==='panwa'?'Visit Panwa':p==='ranong'?'Ranong':p==='rawai'?'Rawai':p==='shop'?'the shop':(p||'?'); }
 /* '' = ใช้ได้ · ไม่งั้นคืนรหัสท่าที่เรืออยู่วันนั้น (tublamu / panwa / ranong / shop) */
 function bop2PierIssue(boat, routeId, ds){
   if(!boat || !routeId || typeof ROUTES==='undefined' || typeof getBoatCurrentPier!=='function') return '';
@@ -10673,8 +10677,8 @@ function bop2CloseModal(){
 
 // ─── #1 ASSIGN BOAT TO RANGE ────────────────────────────────────
 // §bopBulkDate · ป้ายท่าแบบย่อ · เดิมเขียน TL/VP อย่างเดียว ระนองเลยขึ้น VP ผิด
-function bop2PierAbbr(p){ return p==='tublamu'?'TL':p==='panwa'?'VP':p==='ranong'?'RN':p==='shop'?'อู่':(p||'?'); }
-function bop2PierName(p){ return p==='tublamu'?'ท่าทับละมุ':p==='panwa'?'ท่าวิสิษฐ์พันวา':p==='ranong'?'ท่าระนอง':(p||'—'); }
+function bop2PierAbbr(p){ return p==='tublamu'?'TL':p==='panwa'?'VP':p==='ranong'?'RN':p==='rawai'?'RW':p==='shop'?'อู่':(p||'?'); }
+function bop2PierName(p){ return p==='tublamu'?'ท่าทับละมุ':p==='panwa'?'ท่าวิสิษฐ์พันวา':p==='ranong'?'ท่าระนอง':p==='rawai'?'ท่าราไวย์':(p||'—'); }
 // Build boat options filtered by pier · with status indicator
 // §bopBulkDate · ทั้ง "ท่า" และ "สถานะ" ต้องอ่าน ณ วันที่ที่จะ assign ไม่ใช่วันนี้
 //   ไม่ส่ง ds มา = ใช้วันที่ที่เลือกบนปฏิทิน แล้วค่อยตกไปที่วันนี้
@@ -11442,9 +11446,11 @@ function bop2DeckCSS(){
   + V + ' .wx-pb{display:flex;align-items:center;gap:8px;--pc:#185FA5;--ps:#E7F0F9;background:var(--ps);color:var(--pc);border-left:4px solid var(--pc);padding:6px 12px 6px 9px;font:800 11px Inter,system-ui,sans-serif;letter-spacing:.08em;border-top:1px solid #E3E8EF}'
   + V + ' .wx-pb[data-pier=panwa]{--pc:#0F6E56;--ps:#E3F2EC}'
   + V + ' .wx-pb[data-pier=ranong]{--pc:#BA7517;--ps:#F9EFDD}'
+  + V + ' .wx-pb[data-pier=rawai]{--pc:#C43D6B;--ps:#FCE8EF}'
   + V + ' .wx-pb:before{content:"TL";background:var(--pc);color:#fff;border-radius:6px;font-size:9.5px;font-weight:800;letter-spacing:.04em;padding:3px 7px}'
   + V + ' .wx-pb[data-pier=panwa]:before{content:"VP"}'
   + V + ' .wx-pb[data-pier=ranong]:before{content:"RN"}'
+  + V + ' .wx-pb[data-pier=rawai]:before{content:"RW"}'
   + V + ' .wx-rw:before{width:4px}'
   + V + ' .wx-rw .wx-pl{flex:none}'
   + V + ' .wx-rw b[style*="font-size:13.5px"]{font-size:13px !important;letter-spacing:-.01em}'
@@ -11546,9 +11552,11 @@ function bop2DeckCSS(){
   + V + ' .bop2-cell-pier[data-pier]{--pc:#185FA5;--ps:#E7F0F9;background:var(--ps);color:var(--pc);border-left:4px solid var(--pc);padding:6px 12px 6px 9px;gap:8px}'
   + V + ' .bop2-cell-pier[data-pier=panwa]{--pc:#0F6E56;--ps:#E3F2EC}'
   + V + ' .bop2-cell-pier[data-pier=ranong]{--pc:#BA7517;--ps:#F9EFDD}'
+  + V + ' .bop2-cell-pier[data-pier=rawai]{--pc:#C43D6B;--ps:#FCE8EF}'
   + V + ' .bop2-cell-pier[data-pier]:before{content:"TL";background:var(--pc);color:#fff;border-radius:6px;font-size:9.5px;font-weight:800;letter-spacing:.04em;padding:3px 7px}'
   + V + ' .bop2-cell-pier[data-pier=panwa]:before{content:"VP"}'
   + V + ' .bop2-cell-pier[data-pier=ranong]:before{content:"RN"}'
+  + V + ' .bop2-cell-pier[data-pier=rawai]:before{content:"RW"}'
   + V + ' .bop2-cell-pier[data-pier] > span{font-size:11.5px;letter-spacing:.08em}'
   + V + ' .bop2-cell-route > div[style*="border-left:3px"]{border-left-width:4px !important;border-radius:3px !important;padding-left:10px !important}'
   + V + ' .bop2-cell-route[style*="#0E7490"]{color:#0E7C9A !important;font-size:10.5px !important;letter-spacing:.02em}'
@@ -11678,6 +11686,8 @@ function bop2RenderShell(){
   const panwaRoutes = routes.filter(r => r.pier === 'panwa');
   const ranongRoutes = routes.filter(r => r.pier === 'ranong');
   const hasRanongRoutes = allRoutes.some(r => r.pier === 'ranong');
+  const rawaiRoutes = routes.filter(r => r.pier === 'rawai');   /* §rawaiPier */
+  const hasRawaiRoutes = allRoutes.some(r => r.pier === 'rawai');
   // KPI · totals
   let totalPax = 0, totalSlots = 0, deployedBoats = new Set();
   dates.forEach(d => {
@@ -11893,7 +11903,8 @@ function bop2RenderShell(){
         <div style="font-size:9.5px;font-weight:800;color:#B0AAA0;letter-spacing:.07em;padding:0 13px 5px;text-transform:uppercase">ท่าเรือ</div>
         ${[['tublamu','TL','Tub Lamu','#185FA5',tublamuRoutes.length],
            ['panwa','VP','Visit Panwa','#0F6E56',panwaRoutes.length],
-           ['ranong','RN','Ranong','#BA7517',ranongRoutes.length]]
+           ['ranong','RN','Ranong','#BA7517',ranongRoutes.length],
+           ['rawai','RW','Rawai','#C43D6B',rawaiRoutes.length]]
           .filter(p => p[4] > 0 || p[0] === _bop2.pier)
           .map(p => {
             const nB = BOATS.filter(b => !b.retired && !boatIsService(b) && (typeof getBoatCurrentPier==='function' ? getBoatCurrentPier(b,_selDate) : b.pier) === p[0]).length;
@@ -11968,11 +11979,12 @@ function bop2RenderShell(){
       <div class="bop-tb">
         <span class="bop-tt">ตารางจัดเรือ</span>
         <span class="bop-mo">${_bop2.dnd ? '7 DAYS' : escapeHTML(gridPeriodLbl)}</span>
-        <span class="bop-sg">${((typeof laPierScoped==='function')&&laPierScoped()) ? `<span class="on">${_bop2.pier==='tublamu'?'Tub Lamu':_bop2.pier==='panwa'?'Visit Panwa':'Ranong'}</span>` : `
+        <span class="bop-sg">${((typeof laPierScoped==='function')&&laPierScoped()) ? `<span class="on">${_bop2.pier==='tublamu'?'Tub Lamu':_bop2.pier==='panwa'?'Visit Panwa':_bop2.pier==='rawai'?'Rawai':'Ranong'}</span>` : `
           <span class="${_bop2.pier==='all'?'on':''}" onclick="bop2SetPier('all')">All piers</span>
           <span class="${_bop2.pier==='tublamu'?'on':''}" onclick="bop2SetPier('tublamu')">Tub Lamu</span>
           <span class="${_bop2.pier==='panwa'?'on':''}" onclick="bop2SetPier('panwa')">Visit Panwa</span>
-          ${hasRanongRoutes || _bop2.pier==='ranong' ? `<span class="${_bop2.pier==='ranong'?'on':''}" onclick="bop2SetPier('ranong')">Ranong</span>` : ''}`}</span>
+          ${hasRanongRoutes || _bop2.pier==='ranong' ? `<span class="${_bop2.pier==='ranong'?'on':''}" onclick="bop2SetPier('ranong')">Ranong</span>` : ''}
+          ${hasRawaiRoutes || _bop2.pier==='rawai' ? `<span class="${_bop2.pier==='rawai'?'on':''}" onclick="bop2SetPier('rawai')">Rawai</span>` : ''}`}</span>
         <span class="bop-sg">
           <span class="${(!isMonth&&!_bop2.dnd)?'on':''}" onclick="bop2SetViewMode('week')">Week</span>
           <span class="${(isMonth&&!_bop2.dnd)?'on':''}" onclick="bop2SetViewMode('month')">Month</span>
@@ -11980,7 +11992,7 @@ function bop2RenderShell(){
         </span>
         ${ovfView.length ? `<span class="bo-legend-chip bop-ovf" onclick="bop2OvfToggle()" title="กดเพื่อจางช่องอื่น ดูเฉพาะวันที่ที่นั่งไม่พอ" style="cursor:pointer;border-radius:8px;padding:2px 7px;${_bop2.ovfOnly?'background:#3730A3;color:#fff':'background:#EFF0FC;color:#3730A3'}"><span class="box" style="background:#EFF0FC;border:2px solid #3730A3"></span>ที่นั่งไม่พอ · ${_bop2.ovfOnly?'ดูทั้งหมด':('ดูเฉพาะ '+ovfView.length)}</span>` : ''}
         <span style="flex:1"></span>
-        ${typeof tcxBelowChipLazy==='function'?tcxBelowChipLazy(tublamuRoutes.concat(panwaRoutes, ranongRoutes)):''}
+        ${typeof tcxBelowChipLazy==='function'?tcxBelowChipLazy(tublamuRoutes.concat(panwaRoutes, ranongRoutes, rawaiRoutes)):''}
         <span class="bop-tl" onclick="bop2ShowBulkMenu(event)">+ Bulk</span>
         ${typeof tcxHistOpen==='function'?'<span class="bop-tl" onclick="tcxHistOpen()" title="Cancelled trips · reasons and history">Cancelled trips</span>':''}
         ${_bop2.dnd ? '' : `<span class="bop-tl ${bop2LgOpen()?'on':''}" onclick="bop2LgTog()">สัญลักษณ์ ${bop2LgOpen()?'▴':'▾'}</span>`}
@@ -12027,6 +12039,9 @@ function bop2RenderShell(){
         ${ranongRoutes.length ? `<div class="bop2-cell bop2-cell-pier" data-pier="ranong" style="grid-column:1/-1"><span>RANONG · ${ranongRoutes.length} route${ranongRoutes.length===1?'':'s'}</span></div>` : ''}
         ${ranongRoutes.map(r => (typeof wxRowFor==='function' ? wxRowFor(r, dates, ranongRoutes) : '') + bop2RenderHeatmapRow(r, dates)).join('')}
         ${ranongRoutes.length ? bop2RenderFreeRow('ranong', dates) : ''}
+        ${rawaiRoutes.length ? `<div class="bop2-cell bop2-cell-pier" data-pier="rawai" style="grid-column:1/-1"><span>RAWAI · ${rawaiRoutes.length} route${rawaiRoutes.length===1?'':'s'}</span></div>` : ''}
+        ${rawaiRoutes.map(r => (typeof wxRowFor==='function' ? wxRowFor(r, dates, rawaiRoutes) : '') + bop2RenderHeatmapRow(r, dates)).join('')}
+        ${rawaiRoutes.length ? bop2RenderFreeRow('rawai', dates) : ''}
         ${(() => {
           /* §bopColMark · กรอบครอบทั้งคอลัมน์ ตั้งแต่หัววันที่ถึงแถวสุดท้าย
              ของเดิมทำเครื่องหมายไว้ที่หัวคอลัมน์อย่างเดียว · ไล่สายตาลงมาสองสามแถว
@@ -12070,7 +12085,7 @@ function bop2RenderShell(){
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
         <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#0F6E56,#1D9E75);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;font-family:Manrope,sans-serif">${_bop2.pier==='tublamu'?'TL':_bop2.pier==='panwa'?'VP':_bop2.pier==='ranong'?'RN':'AL'}</div>
         <div style="flex:1;min-width:0">
-          <div style="font-size:12px;font-weight:700;color:#1A2A33">${_bop2.pier==='tublamu'?'Tub Lamu Fleet':_bop2.pier==='panwa'?'Visit Panwa Fleet':_bop2.pier==='ranong'?'Ranong Fleet':'All Piers Fleet'}</div>
+          <div style="font-size:12px;font-weight:700;color:#1A2A33">${_bop2.pier==='tublamu'?'Tub Lamu Fleet':_bop2.pier==='panwa'?'Visit Panwa Fleet':_bop2.pier==='ranong'?'Ranong Fleet':_bop2.pier==='rawai'?'Rawai Longtails':'All Piers Fleet'}</div>
           <div style="font-size:10px;color:#6B7785">${_fleet.assigned.length+_fleet.available.length+_fleet.unavailable.length} boats · ${_fleet.available.length} ready</div>
         </div>
       </div>
@@ -12491,7 +12506,7 @@ function bop2RenderFleetPool(){
             <div style="width:8px;height:8px;border-radius:50%;background:#9FE1CB;border:1.5px solid #0F6E56;flex-shrink:0"></div>
             <div style="flex:1;min-width:0">
               <div style="font-weight:600;font-size:11px">${escapeHTML(a.boat.name)}</div>
-              <div style="font-size:9px;color:var(--ink-soft)">${escapeHTML((p=>p==='tublamu'?'Tub Lamu':p==='panwa'?'Visit Panwa':p==='ranong'?'Ranong':(p||'—'))(getBoatCurrentPier(a.boat)))} · ${a.boat.cap} cap · ready</div>
+              <div style="font-size:9px;color:var(--ink-soft)">${escapeHTML((p=>p==='tublamu'?'Tub Lamu':p==='panwa'?'Visit Panwa':p==='ranong'?'Ranong':p==='rawai'?'Rawai':(p||'—'))(getBoatCurrentPier(a.boat)))} · ${a.boat.cap} cap · ready</div>
             </div>
             ${_bop2.selRoute ? `<button class="bop2-add-btn" onclick="bop2AssignBoat('${_bop2.selRoute}','${_bop2.selDate}','${a.boat.id}')" title="Assign to selected route">+</button>` : ''}
           </div>
@@ -13449,6 +13464,7 @@ function renderSettings(){
     tublamu:{label:'Tub Lamu Pier',accent:'#0F6E56',bg:'#E1F5EE',color:'#0F6E56'},
     panwa:{label:'Visit Panwa',accent:'#185FA5',bg:'#E6F1FB',color:'#185FA5'},
     ranong:{label:'Ranong Pier',accent:'#BA7517',bg:'#FAEEDA',color:'#854F0B'},
+    rawai:{label:'Rawai Pier',accent:'#C43D6B',bg:'#FCE8EF',color:'#9A2B51'},   // §rawaiPier
     other:{label:'Other · ไม่ใช้ท่าเรือ',accent:'#5B289A',bg:'#F3EAFB',color:'#5B289A'}   // §otherPier
   };
 
@@ -13612,7 +13628,7 @@ function renderProgDetailPink(){
   const pillLbl=isOpen?'Open':isClosed?'Closed':_nxtOpen?('Opens '+fmtP(_nxtOpen.from)+' · no period covers today'):'No season set';
   const pillBg=isOpen?'#DDF1EA':isClosed?'#FBE3E0':'#FBEBD3';
   const pillFg=isOpen?'#0B5A43':isClosed?'#8E2019':'#7A4300';
-  const pierLbl=({tublamu:'Tub Lamu Pier',panwa:'Visit Panwa',ranong:'Ranong Pier'})[r.pier] || (laIsLandRoute(r)?'Other':(r.pier||'—'));
+  const pierLbl=({tublamu:'Tub Lamu Pier',panwa:'Visit Panwa',ranong:'Ranong Pier',rawai:'Rawai Pier'})[r.pier] || (laIsLandRoute(r)?'Other':(r.pier||'—'));
   const _hdYear=(calMonthStr?new Date(calMonthStr+'-01'):new Date()).getFullYear();
   const _hdOv=Object.keys(r.overrides||{}).filter(d=>d.startsWith(`${_hdYear}-`)).length;
   const _btn='height:36px;padding:0 15px;border-radius:18px;font:600 12px inherit;font-family:inherit;cursor:pointer';
@@ -13779,7 +13795,7 @@ function renderProgDetailPink(){
 function renderSettingsLegacy(){
   laEnsureSorted(ROUTES);   /* §laSortSync */
   ROUTES.forEach(r=>{ if(groups[r.pier]) groups[r.pier].push(r); });
-  const pm={tublamu:{label:'Tub Lamu Pier',dot:'var(--ocean-mid)'},panwa:{label:'Visit Panwa',dot:'var(--green)'},ranong:{label:'Ranong Pier',dot:'var(--amber)'}};
+  const pm={tublamu:{label:'Tub Lamu Pier',dot:'var(--ocean-mid)'},panwa:{label:'Visit Panwa',dot:'var(--green)'},ranong:{label:'Ranong Pier',dot:'var(--amber)'},rawai:{label:'Rawai Pier',dot:'#C43D6B'}};
   const fmtD=s=>s?new Date(s).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'}):'—';
   let html='';
   ['tublamu','panwa'].forEach(pier=>{
@@ -14219,6 +14235,7 @@ function pickLoc(v){
   document.getElementById('loc-tublamu').className='loc-opt'+(selLoc==='tublamu'?' sel-tl':'');
   document.getElementById('loc-panwa').className='loc-opt'+(selLoc==='panwa'?' sel-pn':'');
   document.getElementById('loc-ranong').className='loc-opt'+(selLoc==='ranong'?' sel-rn':'');
+  var _rw=document.getElementById('loc-rawai'); if(_rw) _rw.className='loc-opt'+(selLoc==='rawai'?' sel-rw':'');   /* §rawaiPier */
   var _ct=document.getElementById('loc-other');
   if(_ct) _ct.className='loc-opt'+(isLand?' sel-ot':'');
   var _cr=document.getElementById('fm-route-cap-row');
@@ -14861,11 +14878,11 @@ function bopDHtml(){
   var days=bopDDays();
   var allR=ROUTES.filter(function(r){ return r && r.active!==false && !(typeof laIsLandRoute==='function' && laIsLandRoute(r)); });
   if(typeof laMyPier==='function' && laMyPier()) _bop2.pier=laMyPier();
-  var piers=_bop2.pier==='all'?['tublamu','panwa','ranong']:[_bop2.pier];
+  var piers=_bop2.pier==='all'?['tublamu','panwa','ranong','rawai']:[_bop2.pier];   /* §rawaiPier */
   /* §bopDnd2 (2026-11-16) · owner: "แยกท่าเรือให้เห็นชัดเจนขึ้น" → "เพิ่มระยะห่างของ Free boat" → "ทำให้สวยหน่อย" → mockup v3
      ท่าเป็นกล่องของตัวเอง (แถบสีท่าขอบซ้าย · หัวไล่สีอ่อน · ป้าย ว่าง/ออก ต่อวัน)
      Free at pier เป็นลานจอดเต็มความกว้าง แยกจากตารางโปรแกรม · แต่ละวันเป็นช่องจอดเส้นประ */
-  var PN={ tublamu:['TL','Tub Lamu','#185FA5','#EAF2FB'], panwa:['VP','Visit Panwa','#7C3AED','#F4EEFE'], ranong:['RN','Ranong','#00646E','#E2F3F3'] };
+  var PN={ tublamu:['TL','Tub Lamu','#185FA5','#EAF2FB'], panwa:['VP','Visit Panwa','#7C3AED','#F4EEFE'], ranong:['RN','Ranong','#00646E','#E2F3F3'], rawai:['RW','Rawai','#C43D6B','#FCE8EF'] };
   var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], WD=['SUN','MON','TUE','WED','THU','FRI','SAT'];
   var FS={};
   days.forEach(function(d){ var keep=_bop2.pier; try{ _bop2.pier='all'; FS[d]=bop2FleetStatus(d); } finally{ _bop2.pier=keep; } });

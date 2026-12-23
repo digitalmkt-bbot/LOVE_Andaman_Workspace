@@ -198,7 +198,7 @@
     + '#tdun-ov .td-n4{grid-row:1;grid-column:2;grid-template-columns:repeat(4,30px)}#tdun-ov .td-n4 span::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:700;color:#6B7690;line-height:1.2}'
     + '#tdun-ov .td-st{grid-row:3}#tdun-ov .td-st::before{content:attr(data-l) " ";font-weight:400;color:#6B7690}}';
 
-  var PIER = { panwa: 'Panwa', tublamu: 'Tub Lamu', ranong: 'Ranong' };
+  var PIER = { panwa: 'Panwa', tublamu: 'Tub Lamu', ranong: 'Ranong',rawai: 'Rawai' };
   var acked = {};    // 'rid|van' / 'rid|boat' -> pax when acknowledged · this page only
   var openHtml = '', cur = null;
   /* §tdunGo (2026-12-14) · owner "พอกดหน้าจัด มันไม่พาไปที่บุคกิ้งเลย": the buttons now open By trip on today, filtered to that

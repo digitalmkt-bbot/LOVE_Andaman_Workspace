@@ -150,7 +150,8 @@ function flOpenEditBoatModal(bid){
     el.classList.toggle('on',
       (bPier==='tublamu'&&el.textContent.includes('Tub'))||
       (bPier==='panwa'&&el.textContent.includes('Panwa'))||
-      (bPier==='ranong'&&el.textContent.includes('Ranong'))
+      (bPier==='ranong'&&el.textContent.includes('Ranong'))||
+      (bPier==='rawai'&&el.textContent.includes('Rawai'))   /* §rawaiPier */
     );
   });
   // status
@@ -335,7 +336,7 @@ function flRenderSafetyList(){
   </div>`;
 
   // ── Build matrix table ──
-  const PIER_LBL={tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong'};
+  const PIER_LBL={tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong',rawai:'Rawai'};
   // Shared boat-avatar helpers (same as Boats tab)
   const _boatPalette=['#185FA5','#534AB7','#1D9E75','#BA7517','#A32D2D','#0F6E56','#7F77DD','#D85A30','#993556','#185FA5'];
   const _boatAvatarColor=(b)=>{if(typeof getBoatColor==='function'){const _g=getBoatColor(b.id);if(_g&&_g.text&&_g.text!=='#666')return _g.fill||_g.text;}const i=companyBoats.findIndex(x=>x.id===b.id);return _boatPalette[i%_boatPalette.length>=0?(i%_boatPalette.length):0];};
@@ -1816,7 +1817,7 @@ function flRenderDocsList(){
       const stickyBg=stCur.s==='fixing'?'rgba(186,117,23,.04)':stCur.s==='unavailable'?'rgba(163,45,45,.04)':'white';
       const ac=boatColor(b,bi);
       const init=boatInit(b.name);
-      const PIER_LBL={tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong'};
+      const PIER_LBL={tublamu:'Tub Lamu',panwa:'Visit Panwa',ranong:'Ranong',rawai:'Rawai'};
       tableHtml+=`<tr style="${rowBg}"><td style="padding:8px 12px;border-left:3px solid ${dotColor};border-bottom:0.5px solid rgba(0,0,0,.04);position:sticky;left:0;background:${stickyBg};z-index:1;border-right:1px solid rgba(0,0,0,.06)">
         <div style="display:flex;align-items:center;gap:6px">
           <div style="width:24px;height:24px;border-radius:50%;background:${ac};color:white;font-size:9px;display:flex;align-items:center;justify-content:center;font-weight:700">${init}</div>

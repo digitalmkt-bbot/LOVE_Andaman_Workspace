@@ -308,7 +308,7 @@ function wxCardBody(date, piers){
   if(!P0.length) return head+'<div class="wx-rw" style="font-size:11px;color:#64748B">ยังไม่ได้ตั้งจุดพยากรณ์ของท่านี้</div>';
   if(!WX.hrLoad[date]) wxLoadHr(date);
   var canDecide = date <= wxAddDays(wxToday(), 1);
-  var _pbSeen = {}, _pbName = { tublamu:'TUB LAMU', panwa:'VISIT PANWA', ranong:'RANONG' };
+  var _pbSeen = {}, _pbName = { tublamu:'TUB LAMU', panwa:'VISIT PANWA', ranong:'RANONG',rawai:'RAWAI' };
   /* §bopDeck10 · ชื่อจุดบนการ์ดเป็นภาษาอังกฤษ (เฉพาะที่แสดง · ชื่อที่ไม่รู้จักใช้ชื่อเดิม) */
   var _en = { 'สิมิลัน':'Similan', 'สุรินทร์':'Surin', 'พีพี':'Phi Phi', 'อ่าวพังงา':'Phang Nga', 'พังงา':'Phang Nga', 'ระนอง':'Ranong', 'กระบี่':'Krabi', 'ราชา':'Racha', 'ไข่':'Khai', 'เกาะรอก':'Koh Rok', 'รอก':'Koh Rok', 'เจมส์บอนด์':'James Bond' };
   var body = P0.map(function(pt){
@@ -842,7 +842,7 @@ function wxPopRender(){
   var dt = new Date(date+'T12:00:00'), MON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'], WD=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัส','ศุกร์','เสาร์'];
   var dPrev = new Date(wxAddDays(date,-1)+'T12:00:00'), dNext = new Date(wxAddDays(date,1)+'T12:00:00');
   var piers = []; (WX.pts||[]).forEach(function(p){ if(piers.indexOf(p.pier)<0) piers.push(p.pier); });
-  var PN = { tublamu:'Tub Lamu', panwa:'Visit Panwa', ranong:'Ranong' };
+  var PN = { tublamu:'Tub Lamu', panwa:'Visit Panwa', ranong:'Ranong',rawai:'Rawai' };
   var seg = function(on, label, js){ return '<button type="button" class="wx-pseg'+(on?' on':'')+'" onclick="'+js+'">'+label+'</button>'; };
   var head = '<div class="wx-hd" style="padding:14px 18px;gap:12px;flex-wrap:wrap">'
     + '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M2 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/></svg>'
