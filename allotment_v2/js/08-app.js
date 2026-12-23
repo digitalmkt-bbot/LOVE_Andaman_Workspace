@@ -70169,24 +70169,20 @@ function paCSS(){
      +'text-align:left;font-size:11.5px;color:#5A6270;white-space:nowrap;border-right:2px solid #97A0AE !important}'
   +H+" .pa-rl i{font-style:normal;font-size:9.5px;font-weight:700;color:#8B93A1;background:#F2F4F7;border-radius:4px;padding:1px 6px;margin-left:6px}"
   +H+' .pa-away{font-size:9.5px;font-weight:800;color:#20477E;background:#E9EFF7;border-radius:4px;padding:1px 6px;margin-left:5px}'
-  /* §paStick · ช่องชื่อรอบคร่อมสี่คอลัมน์แรกซึ่งตรึงซ้ายอยู่แล้ว แต่ตัวมันเองตรึงแค่ด้านบน
-     พอเลื่อนไปดูปลายรอบ ข้อความ "CREW DUTY ROSTER · ..." จึงไหลไปซ้ายจนถูกตัดครึ่ง
-     ต้องสูงกว่าชื่อเดือน (z 5) ไม่งั้นเดือนเลื่อนมาทับ */
-  +H+' th.pa-h0{position:sticky;top:0;left:0;z-index:7;background:#1F3C88;color:#fff;text-align:left;padding:7px 11px !important;'
+  /* Pin both rows together so dates stay below the month at any font size.
+     Only the title and staff headers also stick horizontally. */
+  +H+' table.pa>thead{position:sticky;top:0;z-index:7;background:#fff}'
+  +H+' th.pa-h0{position:sticky;left:0;z-index:7;background:#1F3C88;color:#fff;text-align:left;padding:7px 11px !important;'
      +'font-size:11.5px;font-weight:700;letter-spacing:.05em;white-space:nowrap}'
-  +H+' th.pa-h0.nt{position:sticky;left:auto;text-align:center;font-size:10px;letter-spacing:.08em}'
-  +H+' th.pa-mo{position:sticky;top:0;z-index:5;background:#DFE5EE;color:#1F3C88;'
+  +H+' th.pa-h0.nt{position:static;left:auto;text-align:center;font-size:10px;letter-spacing:.08em}'
+  +H+' th.pa-mo{background:#DFE5EE;color:#1F3C88;'
      +'font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;padding:6px 0 !important}'
   +H+' th.pa-mo.sum{background:#E8E2D3;color:#6B4B12}'
-  /* §paStick · หัวสี่คอลัมน์แรกตรึงสองแกน ต้องสูงกว่าหัววันที่ (z 4) ที่ตรึงแกนบนอย่างเดียว */
-  /* §paStick · ต้องเติม H ให้ทุกตัวในลิสต์ · ไม่งั้นสามตัวหลังหลุดขอบเขตแล้วแพ้ .pa-nm2 ที่ scope ไว้
-     z ต้องสูงกว่าหัววันที่ (4) และหัวคอลัมน์สรุป (4) แต่ต่ำกว่าช่องชื่อรอบ (7) */
-  +H+' th.pa-no,'+H+' th.pa-nm2,'+H+' th.pa-nk,'+H+' th.pa-rl{position:sticky;top:27px;z-index:6;background:#F2F4F7;'
+  +H+' th.pa-no,'+H+' th.pa-nm2,'+H+' th.pa-nk,'+H+' th.pa-rl{position:sticky;z-index:6;background:#F2F4F7;'
      +'font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5A6472;padding:5px 9px !important;text-align:left}'
   +H+' th.pa-no{text-align:center}'
-  +H+' th.pa-d,'+H+' th.pa-sh{top:27px}'
   +H+' .pa-nt{width:158px;min-width:158px;padding:3px 8px !important;text-align:left}'
-  +H+' th.pa-nt{position:sticky;top:27px;z-index:4;background:#F7F8FA}'
+  +H+' th.pa-nt{background:#F7F8FA}'
   +H+" .pa-nti{width:100%;border:1px solid transparent;background:transparent;border-radius:6px;padding:4px 7px;font:600 11px inherit;color:#8A5A00}"
   +H+' .pa-nti:hover{border-color:#E1E4EA;background:#fff}'
   +H+' .pa-nti:focus{border-color:#16265C;background:#fff;outline:none}'
@@ -70219,7 +70215,7 @@ function paCSS(){
   +H+' td.pa-c.we::before{content:"";position:absolute;inset:0;background:rgba(20,30,50,.05);pointer-events:none}'
   +H+' tr.pa-tot .pa-no,'+H+' tr.pa-tot .pa-nm2{background:#F2F5F9;font-size:11px;font-weight:800;color:#20477E}'
   /* §paSum · คอลัมน์สรุปท้ายรอบ · พื้นครีมแยกออกจากช่องวันให้ชัด */
-  +H+' th.pa-sh{width:34px;min-width:34px;text-align:center;padding:5px 0 !important;background:#F4F1E8;position:sticky;top:27px;z-index:4;'
+  +H+' th.pa-sh{width:34px;min-width:34px;text-align:center;padding:5px 0 !important;background:#F4F1E8;'
      +'font-size:9px;font-weight:700;color:#6B4B12}'
   +H+' th.pa-sh.rt{color:#1F3C88;background:#EDF1F7}'
   +H+' th.pa-sh.tot{width:46px;min-width:46px;background:#E8E2D3;color:#5A3A00}'
@@ -70248,7 +70244,7 @@ function paCSS(){
   +H+' tr.pa-tot td.pa-sc{background:#EDEFF3;color:#16233a;font-weight:700}'
   +H+' .pa-nm .a{font-size:12px;font-weight:700;color:#242730;line-height:1.3}'
   +H+' .pa-nm .b{font-size:10.5px;color:#8B93A1;margin-top:1px}'
-  +H+' th.pa-d{width:34px;min-width:34px;text-align:center;padding:4px 0 !important;background:#fff;position:sticky;top:0;z-index:4;border-bottom:1px solid #E1E4EA}'
+  +H+' th.pa-d{width:34px;min-width:34px;text-align:center;padding:4px 0 !important;background:#fff;border-bottom:1px solid #E1E4EA}'
   +H+' th.pa-d .dd{font-size:12px;font-weight:800;color:#3C4E6B;line-height:1.15}'
   +H+' th.pa-d .dw{font-size:9px;font-weight:600;color:#9BA3B0}'
   +H+' th.pa-d.we{background:#FFF7F2}'
