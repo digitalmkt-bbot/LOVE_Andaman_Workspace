@@ -8,7 +8,8 @@
    a badge on the avatar, a holiday greeting instead of "Good day", one runner above OVERVIEW.
    - On only on the dates in FESTS (Bangkok date). Any other day this file adds nothing.
    - Motion plays about 35 s, then everything is still (no CPU while people work). Click the scene = once more.
-   - Nothing here takes clicks except the one button, which turns it off / on for this computer.
+   - Nothing here takes clicks except the one button, which turns it off / on for this computer,
+     for that holiday only: the next holiday starts on again.
    - Not printed. No motion when the computer asks for reduced motion.
    - Preview any holiday: add ?festive=<id> to the address, e.g. ?festive=songkran
    Next year: update the moon-calendar dates in FESTS (cny, veg, loy) and Children's Day.
@@ -40,7 +41,12 @@
   if(window.__laEmbed) return;
   var forced=null;
   try{ var q=new URLSearchParams(location.search).get('festive'); if(q) forced=FESTS.filter(function(f){return f.id===q;})[0]||null; }catch(_){}
-  function off(){ try{ return localStorage.getItem(OFF)==='1'; }catch(_){ return false; } }
+  /* §festiveOffOne (2026-12-23) · owner: "เปิดใหม่เองทุกเทศกาล" · turning it off lasts for THAT holiday only.
+     Stored as "<id>|<time>" · counts only for the same holiday within 20 days, so the next holiday
+     (and the same one next year) starts on again. */
+  function off(){
+    try{ var v=String(localStorage.getItem(OFF)||'').split('|'); return !!cur && v[0]===cur.id && Date.now()-(+v[1]||0) < 20*864e5; }catch(_){ return false; }
+  }
   function lang(){ try{ return window.laLangGet && window.laLangGet()==='en' ? 'en':'th'; }catch(_){ return 'th'; } }
   var HAT='<svg viewBox="0 0 32 26"><path d="M4 20C6 8 14 2 22 4c5 1 7 6 7 11l-3 1c0-4-2-6-4-6 2 3 3 6 3 10z" fill="#E5484D"/><rect x="1" y="18" width="26" height="7" rx="3.5" fill="#fff" stroke="#DDE3EE" stroke-width=".8"/><circle cx="28" cy="16" r="3.6" fill="#fff" stroke="#DDE3EE" stroke-width=".8"/></svg>';
   var cur=null, still=0;
@@ -153,7 +159,7 @@
     if(!cur){ if(b) b.remove(); return; }
     if(!b){
       b=document.createElement('button'); b.id='la-fz-btn'; b.type='button';
-      b.onclick=function(){ try{ if(off()) localStorage.removeItem(OFF); else localStorage.setItem(OFF,'1'); }catch(_){} show(); };
+      b.onclick=function(){ try{ if(off()) localStorage.removeItem(OFF); else localStorage.setItem(OFF, cur.id+'|'+Date.now()); }catch(_){} show(); };
       th.parentNode.insertBefore(b, th.nextSibling);
     }
     b.textContent=cur.btn; b.classList.toggle('off',off());

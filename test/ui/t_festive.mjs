@@ -37,6 +37,14 @@ try {
   assert.equal(await page.evaluate(() => document.querySelectorAll('.la-fz,#la-fz-sky,#la-fz-scene').length + (document.querySelector('.sb-greet').dataset.fz ? 1 : 0)), 0, 'off');
   await go('?festive=xmas');
   assert.equal(await page.evaluate(() => document.querySelectorAll('.la-fz').length), 0, 'stays off after reload');
+  await go('?festive=newyear');
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.la-fz').length), 3, 'the next holiday starts on again');
+  await page.evaluate(() => localStorage.setItem('la_festive_off', 'xmas|' + (Date.now() - 300 * 864e5)));
+  await go('?festive=xmas');
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.la-fz').length), 3, 'same holiday next year starts on again');
+  await page.click('#la-fz-btn');
+  await go('?festive=xmas');
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.la-fz').length), 0, 'off again for this one');
   await page.click('#la-fz-btn');
   assert.equal(await page.evaluate(() => document.querySelectorAll('.la-fz').length), 3, 'on again');
   // the user badge sits on the foot of the bar: the scene moves up above it
