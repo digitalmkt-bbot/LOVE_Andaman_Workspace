@@ -36,7 +36,7 @@ const go = {
         <input type="date" :value="date" @change="emit('date', ($event.target as HTMLInputElement).value)"></span></span>
     <button class="dv-arw" :title="t('วันถัดไป')" @click="emit('shift', 1)">&rsaquo;</button>
     <button v-if="!isToday" class="dv-today" @click="emit('date', today)">TODAY</button>
-    <span class="dv-brand"><i class="dk-brs">LOVE ANDAMAN</i><i class="dk-brb">DASHBOARD</i></span>
+    <span class="dv-brand"><i class="dk-brb">LOVE ANDAMAN</i></span>
     <span class="dv-kpi" :class="{ 'dk-open': chipsOpen }">
       <button type="button" class="dk-sumbt" :class="{ warn: !pending && todo.total > 0 }" :aria-expanded="chipsOpen" :title="t('ดูตัวเลขของวันและเรื่องที่ต้องจัดการ')"
         @click="chipsOpen = !chipsOpen; if (!chipsOpen) popOpen = false"><template v-if="!pending && todo.total > 0">&#9888; <em>{{ todo.total }}</em></template><template v-else>&#9432;</template> {{ chipsOpen ? '›' : '‹' }}</button>

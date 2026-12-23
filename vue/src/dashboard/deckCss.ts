@@ -38,6 +38,15 @@ html[data-sb-theme="dark"] %H{--k-bg:#050B26;--k-card:#101B4A;--k-line:#27367E;-
 %H .dk .dk-brs{font-size:8.5px;font-weight:800;letter-spacing:.42em;padding-left:.42em;color:var(--k-mut)}
 %H .dk .dk-brb{font-size:22px;font-weight:800;letter-spacing:.46em;padding-left:.46em;line-height:1.15;border-bottom:3px solid var(--k-acc);padding-bottom:2px}
 @media (max-width:1599px){ %H .dk .dv-brand{display:none} }
+/* §dashHeadFont (owner 2026-12-23: "ปรับ Header ใช้ฟร้อนแบบนี้" + crop of Fleet Dashboard's header) · the header is set in Inter with
+   Fleet Dashboard's sizes and its cyan-to-pink rule under the wordmark; cards below keep their own face */
+%H .dk .dv-hd{font-family:Inter,'IBM Plex Sans Thai',system-ui,sans-serif}
+%H .dk .dv-dnum{font-size:38px;letter-spacing:-1px;line-height:1}
+%H .dk .dv-dwk{font-size:17px;font-weight:800}
+%H .dk .dv-dmo{font-size:10px;font-weight:800;letter-spacing:.14em}
+%H .dk .dk-brs{font-size:9.5px;font-weight:700;letter-spacing:.34em;padding-left:.34em;margin-bottom:3px}
+%H .dk .dk-brb{font-size:22px;font-weight:800;letter-spacing:.42em;padding-left:.42em;line-height:1.25;border-bottom:0;padding-bottom:0}
+%H .dk .dk-brb::after{content:'';display:block;height:3px;width:40%;margin:7px auto 0;border-radius:2px;background:linear-gradient(90deg,#00BCDF,#F08DBD)}
 %H .dk .dv-chip{background:var(--k-chip);border:1px solid var(--k-line);color:var(--k-ink2);font-size:11.5px;padding:5px 12px}
 %H .dk .dv-chip b{color:var(--k-ink);font-family:inherit;font-size:13px}
 %H .dk .dv-chip.ok{background:color-mix(in srgb,var(--k-good) 14%,var(--k-chip));border-color:color-mix(in srgb,var(--k-good) 40%,var(--k-chip));color:var(--k-good)}
