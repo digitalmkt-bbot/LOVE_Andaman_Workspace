@@ -60933,13 +60933,16 @@ function pjDepSet(bid, val){
   pjSet(_poDate, bid, {dep:v});
   renderPierJob();
 }
+/* §rawaiPier (2026-12-23) · owner: "ใบงานเรือของ Lavoya ไม่ขึ้น · สามารถขึ้นกับของท่าเรือ Phuket ได้"
+   ท่า Rawai ไม่มีหน้าท่าของตัวเอง · เรือกับโปรแกรมของ Rawai ให้หน้าท่า Visit Panwa ดูแล (ตรงกับ officePier ฝั่ง server) */
+function laOfficePier(p){ return p==='rawai' ? 'panwa' : (p||''); }
 function poBoats(date, pier){
   var out=[], seen={};
   var day=(typeof TRIPS!=='undefined' && TRIPS[date])?TRIPS[date]:{};
   Object.keys(day).forEach(function(bid){
     var op=day[bid]; if(!op||!op.route) return;
     var rt=(typeof getRoute==='function')?getRoute(op.route):null; if(!rt) return;
-    if((rt.pier||'')!==pier) return;
+    if(laOfficePier(rt.pier)!==pier) return;
     var boat=(typeof getBoat==='function')?getBoat(bid):null;
     seen[bid]=1;
     out.push({bid:bid, boat:boat||{id:bid,name:bid}, rid:op.route, route:rt,
@@ -60949,7 +60952,7 @@ function poBoats(date, pier){
   ckBksOn(date).forEach(function(b){   /* §pcFast */
     if(['cancelled','rejected','cancelled_weather'].indexOf(b.status)>=0) return;
     var t=(typeof ckTripOn==='function')?ckTripOn(b,date):null; if(!t) return;
-    var rt=(typeof getRoute==='function')?getRoute(t.routeId):null; if(!rt||(rt.pier||'')!==pier) return;
+    var rt=(typeof getRoute==='function')?getRoute(t.routeId):null; if(!rt||laOfficePier(rt.pier)!==pier) return;
     var O=(typeof bkOpsRead==='function')?bkOpsRead(b,date):(b.ops||{});
     var bid=O.boatId||t.charterBoatId||'';
     var pax=(typeof ckBookedPax==='function')?ckBookedPax(t):0;
@@ -72408,9 +72411,9 @@ function pjAllBoats(date, pier){
     out.push(B); });
   (typeof BOATS!=='undefined'?BOATS:[]).forEach(function(b){
     // §pjPierNow · ถามตัวตัดสินเดียวกับ Boat Status · ไม่ใช่ b.pier ที่เป็นค่าคงที่
-    if(pjPierOf(b,date)!==pier || seen[b.id]) return;
+    if(laOfficePier(pjPierOf(b,date))!==pier || seen[b.id]) return;   /* §rawaiPier */
     var D=pjDayOp(date,b.id);
-    var away=(D && (D.route.pier||'')!==pier) ? D : null;   // ย้ายไปวิ่งท่าอื่นวันนี้
+    var away=(D && laOfficePier(D.route.pier)!==pier) ? D : null;   // ย้ายไปวิ่งท่าอื่นวันนี้
     var st=pjBoatSt(date,b,false);
     // ไปวิ่งท่าอื่น ≠ ว่าง · ท่านี้ไม่มีงานให้ แต่เรือไม่ได้จอดเฉยๆ ต้องบอกให้ตรง
     if(away && st.k==='idle') st.k='away';
