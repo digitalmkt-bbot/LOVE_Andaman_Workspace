@@ -112,6 +112,12 @@ await ev((d) => { _bkV2.tab = 'bytrip'; _bkV2.filterDate = d; _bkV2.filterRoute 
 s = await ev(() => { const m = document.querySelector('.t2-made'); return { t: m && m.innerText, td: m && m.closest('td').cellIndex, nozone: /ยังไม่มีโซนรับ/.test(document.body.innerText) }; });
 ok('By trip: the mark is under the voucher number', /Agent/.test(s.t || '') && s.td === 0 && !s.nozone, s);
 await shot('3-bytrip');
+// Compact and Layer clip the voucher cell to one line; the mark was lost there once (owner, 2026-12-23)
+for (const v of ['compact', 'layer', 'classic']) {
+  await ev((m) => btcSet(m), v); await settle(1200);
+  s = await ev(() => { const m = document.querySelector('.t2-made'); if (!m) return null; const r = m.getBoundingClientRect(), c = m.closest('td').getBoundingClientRect(), n = m.closest('td').querySelector('.t2-vch').getBoundingClientRect(); return { top: r.top - c.top, below: r.top >= n.bottom - 3, inside: r.bottom <= c.bottom && r.left >= c.left && r.left + 20 <= c.right, h: r.height }; });
+  ok('By trip ' + v + ': the mark is seen in full, under the number', !!s && s.inside && s.below && s.h > 8, s);
+}
 
 ok('the server refused nothing', !refusals.length, refusals);
 ok('no page errors', !errors.length, errors);
