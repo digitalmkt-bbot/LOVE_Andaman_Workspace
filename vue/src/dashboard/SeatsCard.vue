@@ -8,6 +8,7 @@ import { t } from '../core/i18n';
 import { openBookingVue } from '../core/handoff';
 import { bdChips, calGrid, famChips, frChip, progLabel, progView, shiftMonth, todayFoot } from './seats';
 import { shiftDay } from './dashboard';
+import { vivid } from './deck';
 import { useDashboard } from './useDashboard';
 
 const F = 'font-family:Manrope,-apple-system,system-ui,sans-serif;';
@@ -66,14 +67,14 @@ function openDay(ds: string, route: string | null = null) { openBookingVue({ dat
     <div v-if="seatState === 'failed'" role="status" style="padding:12px">Programme data could not load. <button @click="dash.loadSeats(true)">Retry</button></div>
     <div v-if="!pd" role="status" style="padding:32px;text-align:center">{{ seatState === 'failed' ? 'Programme data unavailable.' : 'Loading programmes…' }}</div>
     <div v-else class="dp-body">
-      <div v-for="g in prog.fams" :key="g.id" class="dp-fm" :style="{ '--c': g.color }">
+      <div v-for="g in prog.fams" :key="g.id" class="dp-fm" :style="{ '--c': g.color, '--cv': vivid(g.color, g.color) }">
         <div class="dp-r dp-h" :title="g.open ? t('พับ') : t('กางดูรอบ')" @click="tog(g.id, g.open)">
           <span class="ar">{{ g.open ? '▾' : '▸' }}</span>
           <span class="nm"><i></i>{{ g.id === '_' ? t(g.name) : g.name }}</span>
           <span class="px"><b>{{ g.pax }}</b> pax</span>
           <span class="bd"><span v-for="q in bdChips(g.bd)" :key="q.k" class="q" :class="{ f: q.foc }">{{ q.n }}<s>{{ q.k }}</s></span></span>
           <span class="lkc"><span v-if="g.lk > 0" class="dp-lk" :title="t('ล็อก') + ' ' + g.lk"><svg width="11" height="12" viewBox="0 0 12 13" aria-hidden="true"><rect x="1.5" y="5.5" width="9" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 5.5V3.8a2.5 2.5 0 0 1 5 0v1.7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>{{ g.lk }}</b></span></span>
-          <span class="tt"><template v-if="g.capN">Total <b>{{ g.bk + g.lk }}</b>/{{ g.cap }}</template><template v-else-if="g.bk + g.lk"><b>{{ g.bk + g.lk }}</b> booked</template></span>
+          <span class="tt"><i v-if="g.capN" class="dk-fill" aria-hidden="true" :style="{ '--f': Math.min(100, Math.round((g.bk + g.lk) / Math.max(1, g.cap) * 100)) + '%' }"></i><template v-if="g.capN">Total <b>{{ g.bk + g.lk }}</b>/{{ g.cap }}</template><template v-else-if="g.bk + g.lk"><b>{{ g.bk + g.lk }}</b> booked</template></span>
           <span class="frc"><span v-if="g.capN" class="dp-fr" :class="frChip(g.cap, g.av, g.bk + g.lk).cls">{{ frText(frChip(g.cap, g.av, g.bk + g.lk)) }}</span></span>
           <span class="rn">{{ g.run }} running<template v-if="g.off > 0"> &middot; {{ g.off }} off</template></span>
         </div>
@@ -86,7 +87,7 @@ function openDay(ds: string, route: string | null = null) { openBookingVue({ dat
               <span class="ar"></span><span class="nm">{{ x.name }}</span><span class="tm">{{ x.time }}</span>
               <span class="bd"><span v-for="q in bdChips(x.bd)" :key="q.k" class="q" :class="{ f: q.foc }">{{ q.n }}<s>{{ q.k }}</s></span></span>
               <span class="lkc"><span v-if="x.lk > 0" class="dp-lk" :title="t('ล็อก') + ' ' + x.lk"><svg width="11" height="12" viewBox="0 0 12 13" aria-hidden="true"><rect x="1.5" y="5.5" width="9" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 5.5V3.8a2.5 2.5 0 0 1 5 0v1.7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>{{ x.lk }}</b></span></span>
-              <span class="tt"><template v-if="x.has"><b>{{ x.bk }}</b>/{{ x.cap }}</template><template v-else><b>{{ x.bk }}</b> booked</template></span>
+              <span class="tt"><i v-if="x.has" class="dk-fill" aria-hidden="true" :style="{ '--f': Math.min(100, Math.round(x.bk / Math.max(1, x.cap) * 100)) + '%' }"></i><template v-if="x.has"><b>{{ x.bk }}</b>/{{ x.cap }}</template><template v-else><b>{{ x.bk }}</b> booked</template></span>
               <span class="frc"><span class="dp-fr" :class="frChip(x.has ? x.cap : 0, x.av, x.bk).cls">{{ frText(frChip(x.has ? x.cap : 0, x.av, x.bk)) }}</span></span><span class="rn"></span></div>
           </template>
         </template>

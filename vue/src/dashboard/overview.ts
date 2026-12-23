@@ -41,7 +41,7 @@ export const CHARTER_COLOR = '#7A5BC4';
 const DAY_PAL = ['#5AA86E', '#D9A520', '#C86A3E', '#3E7FB0', '#7A5BC4', '#2E9B72', '#C4577F', '#A87F1E', '#2E8C9B'];
 const CH_PAL = ['#7A5BC4', '#9B7FD6', '#5E43A6', '#B49BE2', '#4A3489'];
 
-export interface DayBar { label: string; val: number; color: string; h: number; charter?: string }
+export interface DayBar { label: string; val: number; color: string; h: number; charter?: string; rid?: string }
 export interface OvStat { val: string; key: string; sub: string; color: string }
 export interface DayView { bars: DayBar[]; total: number; cap: number; fill: number; stats: OvStat[]; weather: number }
 
@@ -58,7 +58,7 @@ export function dayView(a: DayWithSeries, cat: readonly CatRoute[], boatName: (i
   if (capB) capacity = num(capB.capacity);
   const weather = rb && rb.weather_routes != null ? num(rb.weather_routes) : 0;
   const rows = routeBooked.filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]);
-  const bars: DayBar[] = rows.map(([id, v], i) => ({ label: catName.get(id) ? shortName(catName.get(id)!) : id, val: v, color: DAY_PAL[i % DAY_PAL.length], h: 0 }));
+  const bars: DayBar[] = rows.map(([id, v], i) => ({ label: catName.get(id) ? shortName(catName.get(id)!) : id, val: v, color: DAY_PAL[i % DAY_PAL.length], h: 0, rid: id }));
   if (charter > 0) {
     const by = new Map<string, number>();
     for (const c of rb?.charter_boats ?? []) { const n = num(c.pax); if (n > 0) by.set(c.boat_id || '', (by.get(c.boat_id || '') ?? 0) + n); }

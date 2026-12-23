@@ -48,7 +48,7 @@ const b2c = computed(() => props.side === 'b2c');
       <span class="s"><b>{{ head.last }}</b><i>{{ b2c ? t('เฉลี่ย / ใบ') : t('เอเย่นต์') }}</i></span>
     </div>
     <div class="dv-lvlist">
-      <div v-for="r in rows" :key="r.id" class="dv-lv" :class="{ cx: r.cx }" @click="openBookingVue({ id: r.id })">
+      <div v-for="r in rows" :key="r.id" class="dv-lv" :class="{ cx: r.cx }" :data-new="r.ts > 0 && now - r.ts < 300000 ? '1' : undefined" :data-side="side" @click="openBookingVue({ id: r.id })">
         <span class="dv-lvm">
           <div v-if="r.loveAndaman" class="la-agtab" :title="'Love Andaman · ' + t('ขายเอง (B2C)')" style="display:inline-flex;vertical-align:middle;align-items:center;gap:8px;overflow:hidden;box-sizing:border-box;border:1px solid #E6E8EE;border-radius:7px;padding:0 8px 0 0;box-shadow:0 1px 2px rgba(11,30,91,.08)">
             <span aria-hidden="true" :style="'flex:none;width:19px;height:19px;background:url(' + LOGO + ') left center/cover no-repeat'"></span>
@@ -57,7 +57,7 @@ const b2c = computed(() => props.side === 'b2c');
           <span v-else class="dv-lvmk" :style="{ background: r.mark.bg, color: r.mark.ink }" :title="r.mark.title ?? undefined">{{ r.mark.text }}</span>
         </span>
         <span class="dv-lvtx">
-          <span class="rt" :style="{ color: r.routeInk }">{{ r.route }}<template v-if="r.cx">{{ ' ' }}<em>&middot; {{ t('ยกเลิก') }}</em></template></span>
+          <span class="rt" :style="{ color: r.routeInk, '--rc': r.routeCol }">{{ r.route }}<template v-if="r.cx">{{ ' ' }}<em>&middot; {{ t('ยกเลิก') }}</em></template></span>
           <span class="dt">{{ r.date }}<template v-if="r.more"> +{{ r.more }}</template> &middot; {{ r.pax }} pax<template v-if="r.vc"> &middot; <b :title="r.vcFull">{{ r.vc }}</b></template></span>
         </span>
         <span class="dv-lvrt"><span class="m">{{ r.money }}</span><span class="t"><template v-if="r.isNew"><b>NEW</b>{{ ' ' }}</template>{{ r.ago }}</span></span>

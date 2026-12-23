@@ -5,7 +5,9 @@
 import { computed } from 'vue';
 import { t } from '../core/i18n';
 import type { CatRoute } from './dashboard';
-import { CHARTER_COLOR, SEG_PAL, dayView, windowView, type DayWithSeries, type OvMode } from './overview';
+import { CHARTER_COLOR, SEG_PAL, dayView, windowView, type DayBar, type DayWithSeries, type OvMode } from './overview';
+import { CHARTER_VIVID, VIVID_PAL, vivid } from './deck';
+import { useDashboard } from './useDashboard';
 
 const props = defineProps<{ answer: DayWithSeries; mode: OvMode; state?: string; cat: CatRoute[]; boats: Record<string, string>; today: string; dayLbl: string; isToday: boolean; mon: string[]; deltaSeats: number | null }>();
 const emit = defineEmits<{ (e: 'mode', m: OvMode): void; (e: 'retry'): void }>();
@@ -28,6 +30,27 @@ const delta = computed(() => props.deltaSeats ?? 0);
 const seg = (m: OvMode, l: string) => ({ m, l });
 const segs = [seg('day', 'วัน'), seg('month', 'เดือน'), seg('year', 'ปี')];
 const glass = 'box-shadow:inset 0 1px 0 rgba(255,255,255,.42)';
+/* §dashDeck · the day's bars as the deck draws them: each programme in its own colour made vivid (its family's, else its own, else the
+   palette in turn), and two or more charter boats as one "Charter · n" bar so the small bars do not crowd the programmes. */
+const dash = useDashboard();
+interface DeckBar extends DayBar { boats?: number }
+const dayBars = computed<DeckBar[]>(() => {
+  const fams = dash.families ?? [];
+  const col = (b: DayBar, i: number): string => {
+    const r = b.rid ? props.cat.find((x) => x.id === b.rid) : null;
+    const f = r?.family_id ? fams.find((x) => x.id === r.family_id) : null;
+    const c = f?.color || r?.color;
+    return c ? vivid(c) : VIVID_PAL[i % VIVID_PAL.length];
+  };
+  const routes: DeckBar[] = day.value.bars.filter((b) => b.charter === undefined).map((b, i) => ({ ...b, color: col(b, i) }));
+  const ch = day.value.bars.filter((b) => b.charter !== undefined);
+  if (ch.length < 2) return routes.concat(ch.map((b) => ({ ...b, color: CHARTER_VIVID })));
+  const val = ch.reduce((a, b) => a + b.val, 0);
+  const all: DeckBar[] = routes.concat([{ label: t('เหมา') + ' · ' + ch.length + ' ' + t('ลำ'), val, color: CHARTER_VIVID, h: 0, charter: '*', boats: ch.length }]);
+  const max = Math.max(1, ...all.map((b) => b.val));
+  return all.map((b) => ({ ...b, h: Math.max(b.val / max * 100, 3) }));
+});
+const chTitle = computed(() => day.value.bars.filter((b) => b.charter !== undefined).map((b) => b.label + ' ' + b.val).join('\n'));
 </script>
 
 <template>
@@ -45,12 +68,12 @@ const glass = 'box-shadow:inset 0 1px 0 rgba(255,255,255,.42)';
     <div class="dv-ovsub">{{ t('รวม') }} <b>{{ total.toLocaleString() }}</b> {{ t('ที่นั่ง') }}<template v-if="cap > 0"> / <b>{{ cap.toLocaleString() }}</b> {{ t('ความจุ') }} · <b style="color:#0C6B47">{{ fill }}%</b> fill</template> · {{ period }} · <span class="dvvue-delta">{{ delta >= 0 ? '+' : '' }}{{ delta }} {{ t('เทียบเมื่อวาน') }}</span></div>
     <div class="dv-plot">
       <!-- day: one bar per route, then the charter boats -->
-      <div v-if="!win" :style="{ display: 'grid', gridTemplateColumns: 'repeat(' + Math.max(day.bars.length, 1) + ',1fr)', gap: '12px', alignItems: 'end' }">
-        <template v-if="day.bars.length">
-          <div v-for="(b, i) in day.bars" :key="i" :data-chbar="b.charter !== undefined ? b.charter : undefined" :data-chval="b.charter !== undefined ? b.val : undefined"
+      <div v-if="!win" class="dk-day" :style="{ display: 'grid', gridTemplateColumns: 'repeat(' + Math.max(dayBars.length, 1) + ',1fr)', gap: '12px', alignItems: 'end' }">
+        <template v-if="dayBars.length">
+          <div v-for="(b, i) in dayBars" :key="i" class="dk-bcol" :data-tip="b.boats ? chTitle : undefined" :data-chbar="b.charter !== undefined ? b.charter : undefined" :data-chval="b.charter !== undefined ? b.val : undefined"
             style="display:flex;flex-direction:column;align-items:center;min-width:0">
             <div class="dv-barbox">
-              <div :style="'position:relative;width:62%;max-width:48px;height:' + b.h + '%;background:' + b.color + ';border-radius:7px 7px 3px 3px;' + glass">
+              <div class="dk-cap" :style="'position:relative;width:62%;max-width:48px;height:' + b.h + '%;background:' + b.color + ';border-radius:7px 7px 3px 3px;' + glass">
                 <div style="position:absolute;left:50%;transform:translateX(-50%);top:-19px;font-family:'DM Mono',ui-monospace,monospace;font-size:13px;font-weight:800;color:#2c2c2a">{{ b.val }}</div>
               </div>
             </div>

@@ -133,7 +133,14 @@ for (const [mode, range] of [['day', 7], ['month', 30], ['year', 7]]) {
   same(V.ov.on, L.ov.on, 'period button on');
   same(V.ov.chip, L.ov.chip, 'weather chip: ' + (V.ov.chip || 'none'));
   same(V.ov.sub, L.ov.sub, 'subtitle: ' + V.ov.sub);
-  same(V.ov.cols, L.ov.cols, 'bars, labels and segments (' + V.ov.cols.length + ')');
+  // §dashDeck: the Vue Dashboard draws two or more charter boats as one "เหมา · n ลำ" bar; fold legacy's the same way before comparing
+  const foldCharter = (cols) => {
+    const ch = cols.filter((c) => /^\d+ เหมา/.test(c.t));
+    if (ch.length < 2) return cols;
+    const sum = ch.reduce((a, c) => a + (+c.t.split(' ')[0] || 0), 0);
+    return cols.filter((c) => !ch.includes(c)).concat([{ t: sum + ' เหมา · ' + ch.length + ' ลำ', segs: '' }]);
+  };
+  same(V.ov.cols, mode === 'day' ? foldCharter(L.ov.cols) : L.ov.cols, 'bars, labels and segments (' + V.ov.cols.length + ')');
   same(V.ov.legend, L.ov.legend, 'legend: ' + (V.ov.legend || 'none'));
   same(V.ov.stats, L.ov.stats, 'figures: ' + V.ov.stats.join(' | '));
   same(V.bd.hd, L.bd.hd, 'Bookings / day head: ' + V.bd.hd);

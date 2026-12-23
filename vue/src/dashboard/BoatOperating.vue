@@ -5,6 +5,7 @@
 import { computed } from 'vue';
 import { t, tp } from '../core/i18n';
 import type { BoatRow, DayKpi, PierRow } from './dashboard';
+import { vivid } from './deck';
 
 const props = defineProps<{ kpi: DayKpi; piers: PierRow[]; boats: BoatRow[]; isToday: boolean; dayLbl: string }>();
 const outLbl = computed(() => (props.isToday ? t('ออกวันนี้') : t('ออก') + ' ' + props.dayLbl));
@@ -29,13 +30,15 @@ function openBoatOp() { window.nav?.(document.querySelector('[data-view=op]')); 
         <span class="pm" :style="{ background: p.color }">{{ p.short }}</span>
         <span class="tx"><span class="n">{{ p.name }}</span><span class="s">{{ p.boats }} ลำ · {{ p.pct }}% fill</span></span>
         <span class="rt"><b>{{ p.free }}</b><i>ว่าง / {{ p.cap }}</i></span>
+        <span class="dk-fb" aria-hidden="true"><i :style="{ width: Math.min(100, p.pct) + '%' }"></i></span>
       </div>
       <template v-if="boats.length">
         <div class="dv-sec">{{ isToday ? t('เรือที่ออกวันนี้') : t('เรือที่ออก') + ' ' + dayLbl }}</div>
-        <div v-for="b in boats" :key="b.id" class="dv-pr2 bt" @click="openBoatOp">
+        <div v-for="b in boats" :key="b.id" class="dv-pr2 bt" :class="{ full: b.free <= 0, low: b.free > 0 && b.free <= 5 }" @click="openBoatOp">
           <span class="pm" :style="{ background: b.color }">{{ b.badge }}</span>
           <span class="tx"><span class="n">{{ b.name }}</span><span class="s">{{ b.pier }} · {{ b.route }}</span></span>
           <span class="rt"><b :style="{ color: b.tone }">{{ b.free }}</b><i>{{ t('ว่าง') }} / {{ b.cap }}</i></span>
+          <span class="dk-fb" aria-hidden="true"><i :style="{ width: Math.min(100, b.pct) + '%', background: vivid(b.color) }"></i></span>
         </div>
       </template>
     </div>
