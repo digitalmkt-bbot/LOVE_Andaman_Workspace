@@ -3427,8 +3427,8 @@ function bookingV2Tab2Style(){
     /* §rtFt · ป้ายรถกลับลอยใต้ชื่อโรงแรม · ไม่ดันแถว · ยาวเกินตัด … ชี้กางเต็ม */
     /* §rtFt2/§rtFt3 · เม็ดป้ายรถกลับ (z 20: อยู่เหนือแถบกรุ๊ปถัดไป · ใต้หัวตารางที่ตรึง) ลอยใต้ชื่อจุดส่งในช่อง Send back · ทึบ ตัวขาว เงาเบา เหมือนป้ายล็อก */
     .t2-mtbl td.t2-sbk{position:relative;overflow:visible}
-    .t2-mtbl td.t2-sbk .t2-rtft{position:absolute;left:9px;top:calc(100% - 10px);z-index:20;display:inline-flex;align-items:center;gap:4px;font-size:9.5px;line-height:15px;font-weight:700;color:#fff;border-radius:8px;padding:0 7px;white-space:nowrap;max-width:calc(100% - 18px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 5px rgba(15,27,61,.22)}
-    .t2-mtbl td.t2-sbk .t2-rtft:hover{max-width:none;z-index:30;box-shadow:0 4px 14px rgba(2,10,30,.25)}
+    .t2-mtbl td.t2-sbk .t2-rtft{position:absolute;left:9px;top:calc(100% - 10px);z-index:5;display:inline-flex;align-items:center;gap:4px;font-size:9.5px;line-height:15px;font-weight:700;color:#fff;border-radius:8px;padding:0 7px;white-space:nowrap;max-width:calc(100% - 18px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 5px rgba(15,27,61,.22)}
+    .t2-mtbl td.t2-sbk .t2-rtft:hover{max-width:none;z-index:5;box-shadow:0 4px 14px rgba(2,10,30,.25)}
     /* §rtFtClassic (2026-11-10) · owner "ดู" (Classic · ป้าย กลับคันเดิม ✓ / กลับ ลมใต้2 โดนตัดครึ่งที่ขอบล่างของแถว)
        มุมมอง Classic แถวสูง ~80px และช่องถูกตัด overflow · ป้ายที่ห้อยขอบล่างเลยเหลือครึ่งบน
        Classic มีที่พอ วางป้ายต่อใต้ชื่อจุดส่งในช่องเลย แบบเดียวกับป้าย ⚠ ยังไม่จัดรถกลับ · Layer/Compact (body.btc) ยังลอยเหมือนเดิม */
@@ -3463,8 +3463,11 @@ function bookingV2Tab2Style(){
     .t2-note.t2-upgnote{color:#4A1D6E;font-weight:700}
     /* §upgPayFt · เม็ด Free Upgrade ลอยขอบล่างช่อง Pay (แบบ §rtFt) */
     .t2-mtbl tr.t2-row>td.t2-pyc,body.btc #view-booking tr.t2-row>td.t2-pyc{position:relative;overflow:visible!important}
-    .t2-upgpay.fl{position:absolute;left:8px;top:calc(100% - 10px);z-index:20;display:inline-flex;align-items:center;gap:3px;font-size:9.5px;line-height:15px;font-weight:700;color:#fff;border-radius:8px;padding:0 7px;white-space:nowrap;box-shadow:0 2px 5px rgba(15,27,61,.22);cursor:help}
-    .t2-upgpay.fl:hover{z-index:30;box-shadow:0 4px 14px rgba(2,10,30,.25)}
+    /* §upgMulti · 5 = ต่ำกว่าช่อง Boat ที่ตรึงขวา (t2-bst 6) · เดิม 20 ป้ายจึงลอยทะลุไปโผล่ใต้ช่อง Boat ตอนช่อง Pay ถูกเลื่อนไปอยู่ข้างหลัง */
+    .t2-upgpay.fl{position:absolute;left:8px;top:calc(100% - 10px);z-index:5;display:inline-flex;align-items:center;gap:3px;font-size:9.5px;line-height:15px;font-weight:700;color:#fff;border-radius:8px;padding:0 7px;white-space:nowrap;box-shadow:0 2px 5px rgba(15,27,61,.22);cursor:help}
+    /* แถวสุดท้ายของกลุ่ม · ไม่มีช่อง Boat ของแถวถัดไปมาบัง ป้ายจึงต้องอยู่ในช่องตัวเอง */
+    .t2-mtbl:has(td.t2-bst) tr.t2-row:not(:has(+ tr.t2-row)) .t2-upgpay.fl{top:auto;bottom:1px;box-shadow:none}
+    .t2-upgpay.fl:hover{z-index:5;box-shadow:0 4px 14px rgba(2,10,30,.25)}
     .t2-lead{font-weight:700;white-space:nowrap;display:inline-block;max-width:190px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
     .t2-made{margin-top:3px;line-height:1}
     .t2-made .bk-made{margin-left:0!important;font-size:9.5px!important;padding:1px 5px!important}   /* §agentMade · ใต้เลข Voucher (owner 2026-12-23) */
