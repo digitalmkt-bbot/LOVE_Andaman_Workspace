@@ -2246,7 +2246,7 @@ select:focus,input:focus{border-color:var(--ocean-mid);box-shadow:0 0 0 3px rgba
 /* Custom autocomplete dropdown · replaces native datalist (browser styling can't be controlled) */
 :is(#view-booking,#view-booking-vue) .bkv2-nb-ddwrap{position:relative;width:100%}
 :is(#view-booking,#view-booking-vue) .bkv2-nb-ddwrap > input{width:100%;box-sizing:border-box}
-:is(#view-booking,#view-booking-vue) .bkv2-nb-dd{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid rgba(26,35,50,.1);border-radius:10px;box-shadow:0 8px 24px rgba(26,35,50,.12),0 2px 6px rgba(26,35,50,.04);padding:5px;max-height:280px;overflow-y:auto;z-index:200;display:none}
+:is(#view-booking,#view-booking-vue) .bkv2-nb-dd{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid rgba(26,35,50,.1);border-radius:10px;box-shadow:0 8px 24px rgba(26,35,50,.12),0 2px 6px rgba(26,35,50,.04);padding:5px;max-height:280px;overflow-y:auto;overscroll-behavior:contain;z-index:200;display:none} /* §ddWheel · เลื่อนรายการสุดแล้ว หน้าจอข้างหลังไม่เลื่อนตาม */
 :is(#view-booking,#view-booking-vue) .bkv2-nb-ddwrap:focus-within{z-index:201;position:relative}
 /* Fixed Booking Review · positioned to viewport · always visible during scroll */
 :is(#view-booking,#view-booking-vue) .bkv2-review-cell{align-self:start;display:block;min-width:0;width:340px}
