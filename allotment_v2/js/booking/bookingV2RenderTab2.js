@@ -898,6 +898,19 @@ function bookingV2RenderTab2(){
      ใบ Transfer / City Tour จากเว็บเป็นใบธรรมดาบนโปรแกรมบก (laIsLandRoute) ซึ่งอยู่หน้า Transfer & City Tour เหมือนกัน
      จึงนับรวมที่นี่ด้วย: ใบที่ยังมีผล ไม่ใช่มาเอง และยังไม่มีรถไป · ไม่ยุ่งกับยอดการ์ด Van ของหน้าเรือ (ของเซิร์ฟเวอร์) */
   const _btLand = { n:0, un:0 };
+  /* §trChipShared (2026-12-23) · owner: "อันนี้ขึ้นผิดไหม ว่ามีค้างอยู่ 2 งาน" (24 Dec · LOV-2190913-2) · a web transfer bought together with
+     a private boat rides the van already set on the boat booking: the server says so (rows[].charter_van_ids) and the Transfer page shows
+     "จัดรถไปในใบเรือแล้ว", so it is not waiting for a van here either. The land answer is asked for only when a booking would be counted;
+     until it arrives (or if it fails) the chip keeps its own count. */
+  let _btShared = null;
+  const _btSharedVan = b => {
+    if(!_btShared){
+      _btShared = new Set();
+      const s = (typeof window.laOpsByTripFor==='function') ? window.laOpsByTripFor(date, true) : null;
+      ((s && s.routes) || []).forEach(rt => (rt.rows||[]).forEach(x => { if(x.charter_van_ids && x.charter_van_ids.length) _btShared.add(x.booking_id); }));
+    }
+    return _btShared.has(b.opsId || b.id);
+  };
   if(!_bkV2CityTourOnly && typeof laIsLandRoute==='function'){
     const _dead=['cancelled','rejected','cancelled_weather'], _seen=new Set();
     (SB_BOOKINGS||[]).forEach(b=>{
@@ -909,7 +922,7 @@ function bookingV2RenderTab2(){
         const z=(typeof bookingV2EffZone==='function')?(bookingV2EffZone(b,t)||''):(t.zone||b.pickupZone||'');
         if(b.pickupSelf===true || !z || z==='NoTransfer' || z==='NT') return;
         const o=((typeof bkOpsRead==='function')?bkOpsRead(b,date):b.ops)||{};
-        if(!o.vanId) _btLand.un++;
+        if(!o.vanId && !_btSharedVan(b)) _btLand.un++;
       });
     });
   }
