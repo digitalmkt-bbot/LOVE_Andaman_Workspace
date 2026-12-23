@@ -56,19 +56,32 @@ html[data-sb-theme="dark"] %H .dk .dk-monbt{color:var(--k-acc)}
 %H .dk .dk-sumbt.warn{border-color:color-mix(in srgb,var(--k-bad) 45%,var(--k-chip));color:var(--k-bad)}
 %H .dk .dk-sumbt em{font-style:normal;background:var(--k-bad);color:#fff;border-radius:999px;padding:2px 6px;font-size:10px}
 %H .dk .dv-col:nth-child(3) .dv-sync{padding-right:58px}
+/* the two Live cards carry their side's colour (owner 2026-12-23: B2C pink, B2B blue, as on the figure strip) */
+%H .dk .dv-grid .dk-live[data-side="b2c"]>.dv-ct{background:#B0276B;border-bottom-color:#F08DBD}
+%H .dk .dv-grid .dk-live[data-side="b2b"]>.dv-ct{background:#0B3FA8;border-bottom-color:#00BCDF}
+%H .dk .dk-live[data-side="b2c"] .dv-lvhd .s:nth-of-type(5) b{color:#C2337A}
+%H .dk .dk-live[data-side="b2b"] .dv-lvhd .s:nth-of-type(5) b{color:#1557D6}
+html[data-sb-theme="dark"] %H .dk .dk-live[data-side="b2c"] .dv-lvhd .s:nth-of-type(5) b{color:#F7A3CB}
+html[data-sb-theme="dark"] %H .dk .dk-live[data-side="b2b"] .dv-lvhd .s:nth-of-type(5) b{color:#6FA4FF}
+/* the two Live bookings cards start level: Boat Operating and Bookings / day take the same height */
+@media (min-width:1366px){
+  %H .dk .dv-col:first-child>.dv-c:first-child,%H .dk .dv-col:nth-child(3)>.dv-bd{flex:0 0 auto;height:clamp(262px,31vh,340px)}
+  %H .dk .dv-col:first-child>.dv-c:first-child .dv-blist{flex:1 1 auto;min-height:0;max-height:none}
+  %H .dk .dv-col:nth-child(3)>.dv-bd .dv-bdchart{flex:1 1 auto;height:auto;min-height:0}
+}
 
 /* ── figure strip ── */
 %H .dk-strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));background:var(--k-card);border:1px solid var(--k-line);border-radius:12px;
   overflow:hidden;margin-bottom:10px;box-shadow:var(--k-shadow)}
-%H .dk-t{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:8px 6px 7px;
+%H .dk-t{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:5px 6px 6px;
   border-top:3px solid var(--tb,var(--k-acc));border-left:1px solid var(--k-line2)}
 %H .dk-t:first-child{border-left:0}
-%H .dk-t b{font-size:25px;font-weight:800;line-height:1;letter-spacing:-.5px;color:var(--k-ink);white-space:nowrap}
-%H .dk-t b s{text-decoration:none;font-size:12px;font-weight:800;margin-left:2px;letter-spacing:0}
+%H .dk-t b{font-size:34px;font-weight:800;line-height:.98;letter-spacing:-.5px;color:var(--k-ink);white-space:nowrap}
+%H .dk-t b s{text-decoration:none;font-size:15px;font-weight:800;margin-left:2px;letter-spacing:0}
 %H .dk-t i{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--k-ink2);white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis;max-width:100%}
 %H .dk-t.hero{background:var(--k-hero)}
-%H .dk-t.hero b{font-size:29px;color:var(--k-accink)}
+%H .dk-t.hero b{font-size:40px;color:var(--k-accink)}
 %H .dk-t.good b{color:var(--k-good)}
 %H .dk-t.bad b{color:var(--k-bad)}
 

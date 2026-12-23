@@ -31,7 +31,7 @@ const b2c = computed(() => props.side === 'b2c');
 </script>
 
 <template>
-  <div class="dv-c" :style="F + 'padding:0 12px 12px'">
+  <div class="dv-c dk-live" :data-side="side" :style="F + 'padding:0 12px 12px'">
     <div class="dv-ct"><span class="big" :style="{ color: b2c ? '#8C2D52' : '#12518F' }">Live bookings</span>
       <span v-if="!b2c" class="dv-cnt" style="background:#E6F1FB;color:#12518F">B2B &middot; {{ t('เอเย่นต์') }}</span>
       <span v-else class="dv-cnt" style="background:#FDE6EE;color:#8C2D52">B2C &middot; {{ t('ขายเอง') }}</span>
