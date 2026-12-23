@@ -325,7 +325,7 @@ function chpAddon(id, on){ _chp.off[id] = on ? 0 : 1; chpRender(); }
 /* §chpClear (2026-12-18) · owner "มีตัวล้างให้ใหม่" · เริ่มใบเสนอราคาใหม่: ลูกค้า 0, เรือ/ลำที่เลือก, ของเสริม, รถ, ค่าคอม, กำไรเป้า, ราคาที่ลูกค้าต่อ กลับค่าตั้งต้น · ท่า โปรแกรม วันที่ ภาษา มุมมอง คงเดิม */
 function chpReset(){
   ['pick','boatId','own','bcls','fuel','vz','vn','vr','thb','offer'].forEach(function(k){ _chp[k] = ''; });
-  _chp.off = {}; _chp.comm = 0; _chp.mode = 'pct'; _chp.target = 25; _chp.vedit = false; _chp.touched = false;
+  _chp.off = {}; _chp.comm = 0; _chp.mode = 'pct'; _chp.target = 25; _chp.vedit = false; _chp.touched = false; _chpH.from = null;
   chpSeed(true); chpRender();
 }
 function chpPier(k){ _chp.pier = k || ''; _chp.pid = ''; _chp.pick = ''; _chp.bcls = ''; _chp.vr = ''; _chp.boatId = ''; _chp.own = ''; _chp.off = {}; _chp.fuel = ''; chpSeed(true); chpRender(); }
@@ -368,6 +368,7 @@ function chpLineText(X){
 function chpCopy(){
   var X = chpCompute(); if(!X) return;
   var txt = chpLineText(X);
+  chpHCopied();   /* §chpHist · ราคาที่ส่งลูกค้า = เก็บในประวัติให้เอง */
   var done = function(){ if(typeof showToast === 'function') showToast(chpL('คัดลอกสรุปราคาแล้ว · วางใน LINE ได้เลย', 'Price summary copied. Paste it in LINE.')); };
   try{
     if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done, function(){ chpCopyOld(txt); done(); }); return; }
@@ -782,7 +783,7 @@ function chpSumHtml(X){
     + (px.n ? '<small>' + chpL('เฉลี่ย ', 'Average ') + chpN(X.tgt.head) + chpL(' ฿/คน', ' ฿/pax') + '</small>' : '') + '</div></div>';
 }
 function chpOutHtml(X, full){
-  var px = X.px, h = '<div class="chp-out">';
+  var px = X.px, h = '<div class="chp-out">' + chpHFromHtml(X);
   var head = function(x){ return px.n ? chpL('ต่อหัว ', 'Per head ') + chpN(x.head) + ' ฿' : ''; };
   var pf = function(x){ return chpL('กำไร ', 'Profit ') + chpN(x.profit) + ' ฿'; };
   var tgtLabel = (_chp.mode === 'thb') ? chpL('กำไร ', 'Profit ') + chpN(+_chp.thb || 0) + ' ฿' : chpL('กำไร ', 'Profit ') + (+_chp.target || 0) + '%';
@@ -842,7 +843,7 @@ function chpOutHtml(X, full){
   }
   h += '</div>';
   _price = h;
-  var _foot = '<div class="chp-foot chp-priceonly"><button type="button" class="chp-btn l" onclick="chpCopy()">' + chpL('คัดลอกสรุปราคาไป LINE', 'Copy price summary for LINE') + '</button></div>';
+  var _foot = '<div class="chp-foot chp-priceonly">' + chpHSaveHtml() + '<button type="button" class="chp-btn l" onclick="chpCopy()">' + chpL('คัดลอกสรุปราคาไป LINE', 'Copy price summary for LINE') + '</button></div>';
   h = _base + '<div class="chp-row2">'
     + '<div class="chp-col">' + (full ? _cost : _price) + chpNotesHtml(X, full) + '</div>'
     + '<div class="chp-col">' + (full ? _price : '') + chpSumHtml(X) + _foot + '</div></div>';
@@ -885,7 +886,7 @@ function chpDraw(){
     + '<span class="chp-dmo">' + dO.toLocaleDateString('en-GB', { month:'short', year:'numeric' }) + '<input id="chp-hdate" type="date" value="' + chpE(_chp.date) + '" onchange="chpSet(\'date\',this.value)"></span></span>'
     + '<button type="button" class="chp-today" onclick="chpSet(\'date\',chpToday())">Today</button></span>'
     + '<div class="chp-mid"><span class="chp-brand">LOVE ANDAMAN</span><span class="chp-page">CHARTER PRICE</span></div>'
-    + '<div class="chp-chips">'
+    + '<div class="chp-chips">' + chpHBtnHtml()   /* §chpHist */
     + '<span class="chp-seg" id="chp-lang"><button type="button" class="' + (chpEn() ? '' : 'on') + '" onclick="if(chpEn())chpLang()">TH</button><button type="button" class="' + (chpEn() ? 'on' : '') + '" onclick="if(!chpEn())chpLang()">EN</button></span>'
     + (canFull ? '<span class="chp-seg"><button type="button" class="' + (full ? '' : 'on') + '" onclick="chpSet(\'view\',\'sales\')">Sales</button><button type="button" class="' + (full ? 'on' : '') + '" onclick="chpSet(\'view\',\'\')">' + chpL('ผู้จัดการ', 'Manager') + '</button></span>' : '')
     + '</div></div>';
