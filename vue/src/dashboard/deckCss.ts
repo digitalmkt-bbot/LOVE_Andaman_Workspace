@@ -83,6 +83,21 @@ html[data-sb-theme="dark"] %H .dk .dk-live[data-side="b2b"] .dv-lvhd .s:nth-of-t
 %H .dk-t.hero{background:var(--k-hero)}
 %H .dk-t.hero b{font-size:40px;color:var(--k-accink)}
 %H .dk-t.good b{color:var(--k-good)}
+/* the two sales tiles wear their side's colour, glossy (owner 2026-12-23): B2B blue, B2C pink, as the Live bookings title bars */
+%H .dk-t.b2b,%H .dk-t.b2c{border-top-color:transparent;border-left-color:transparent;overflow:hidden;isolation:isolate}
+%H .dk-t.b2b{background:linear-gradient(165deg,#2F7BFF 0%,#0B3FA8 58%,#072C7A 100%)}
+%H .dk-t.b2c{background:linear-gradient(165deg,#F06AAE 0%,#B0276B 58%,#861A50 100%)}
+%H .dk-t.b2b::before,%H .dk-t.b2c::before{content:'';position:absolute;inset:0 0 52% 0;z-index:-1;border-radius:0 0 60% 60%/0 0 100% 100%;
+  background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.04))}
+%H .dk-t.b2b::after,%H .dk-t.b2c::after{content:'';position:absolute;top:-40%;bottom:-40%;left:-30%;width:22%;z-index:-1;transform:rotate(18deg);
+  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.42),rgba(255,255,255,0));animation:dkShine 6s ease-in-out infinite}
+%H .dk-t.b2c::after{animation-delay:.9s}
+@keyframes dkShine{0%,62%{left:-30%}100%{left:125%}}
+@media (prefers-reduced-motion:reduce){ %H .dk-t.b2b::after,%H .dk-t.b2c::after{animation:none;left:68%} }
+%H .dk-t.b2b b,%H .dk-t.b2c b{color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.22)}
+%H .dk-t.b2b i,%H .dk-t.b2c i{color:rgba(255,255,255,.92)}
+%H .dk-t.b2b{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+%H .dk-t.b2c{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 %H .dk-t.bad b{color:var(--k-bad)}
 
 /* ── cards ── */
@@ -135,6 +150,24 @@ html[data-sb-theme="dark"] %H .dk .dk-fb i{background:#5B7CFF}
 %H .dk .dv-more{background:var(--k-soft);color:var(--k-ink2)}
 %H .dk .dv-more b{color:var(--k-ink);font-family:inherit}
 
+/* Boat Operating, compact (§dashDeck4): the three figures are in the strip above, so the card is the piers side by side and the boats as two columns of tiles */
+@media (min-width:1366px){
+  %H .dk .dv-col:first-child>.dv-c:first-child>.dv-avrow{height:0;min-height:0;padding:0;margin:0;overflow:hidden;flex:none}
+  %H .dk .dv-col:first-child>.dv-c:first-child>.dv-more{display:none}
+  %H .dk .dv-blist{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:2px 10px 10px;align-content:start}
+  %H .dk .dv-blist .dv-sec{grid-column:1/-1;position:static;border-top:0;padding:4px 2px 0;margin:0;font-size:9px}
+  %H .dk .dv-blist .dv-pr2{position:relative;border:1px solid var(--k-line2);border-radius:10px;padding:6px 8px 9px;gap:7px;min-width:0;overflow:hidden}
+  %H .dk .dv-blist .dv-pr2:not(.bt){background:var(--k-soft);border-color:var(--k-line)}
+  %H .dk .dv-blist .dv-pr2 .pm{width:24px;height:24px;border-radius:7px;font-size:8.5px}
+  %H .dk .dv-blist .dv-pr2 .tx .n{font-size:12px;line-height:1.2}
+  %H .dk .dv-blist .dv-pr2 .tx .s{font-size:9px}
+  %H .dk .dv-blist .dv-pr2 .rt{min-width:0}
+  %H .dk .dv-blist .dv-pr2 .rt b{font-size:14px}
+  %H .dk .dv-blist .dv-pr2 .rt i{font-size:8.5px;white-space:nowrap}
+  %H .dk .dv-blist .dk-fb{position:absolute;left:0;right:0;bottom:0;width:auto;height:4px;border-radius:0}
+  %H .dk .dv-blist .dk-fb i{border-radius:0 999px 999px 0}
+}
+
 /* ── Live bookings ── */
 %H .dk .dv-lvhd{border-bottom:1px solid var(--k-line2);padding:3px 0 10px}
 %H .dk .dv-lvhd .s b{color:var(--k-ink);font-family:inherit;font-size:22px}
@@ -151,7 +184,17 @@ html[data-sb-theme="dark"] %H .dk .dv-lvtx .rt{color:color-mix(in srgb,var(--rc,
 %H .dk .dv-lvrt .m{color:var(--k-ink);font-family:inherit;font-size:12.5px}
 %H .dk .dv-lvrt .t{color:var(--k-mut)}
 %H .dk .dv-lvrt .t b{background:var(--k-acc);color:#04113A;letter-spacing:.05em}
-%H .dk .dv-lv .la-agtab{background:#fff}
+/* who booked, as one square icon (§dashDeck4): Love Andaman's own mark for B2C, the agent's initials on the agent's colour for B2B,
+   and the agent's full name in front of the second line */
+%H .dk .dv-lvm{width:32px}
+%H .dk .dv-lv .la-agtab{background:#000F4C;width:32px;height:32px;padding:0 !important;gap:0 !important;border-radius:9px !important;border:0 !important;justify-content:center;
+  box-shadow:inset 0 -3px 0 #00BCDF !important}
+%H .dk .dv-lv .la-agtab>span:first-child{width:22px !important;height:22px !important;border-radius:5px}
+%H .dk .dv-lv .la-agtab>span:last-child{width:0;flex:0 0 0;overflow:hidden}
+%H .dk .dv-lvmk{width:32px;max-width:32px;height:32px;line-height:32px;padding:0;border-radius:9px;font-size:0;letter-spacing:0;text-overflow:clip;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.10)}
+%H .dk .dv-lvmk::before{content:attr(data-ini);font-size:12px;font-weight:800;letter-spacing:.02em}
+%H .dk .dv-lvtx .dt[data-ag]::before{content:attr(data-ag) ' · ';font-weight:800;color:var(--k-ink2)}
 %H .dk .dv-lv[data-new]{background:var(--k-hero);border-color:var(--k-acc);box-shadow:inset 4px 0 0 var(--k-acc);animation:dkNew 2.4s ease-in-out infinite}
 @keyframes dkNew{0%,100%{box-shadow:inset 4px 0 0 var(--k-acc),0 0 0 0 rgba(0,188,223,0)}50%{box-shadow:inset 4px 0 0 var(--k-acc),0 0 0 3px rgba(0,188,223,.28)}}
 @media (prefers-reduced-motion:reduce){ %H .dk .dv-lv[data-new]{animation:none} }

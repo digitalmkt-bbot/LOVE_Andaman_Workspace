@@ -28,6 +28,13 @@ const rows = computed(() => feedRows(dash.feedPool,
   props.side, dash.agents ?? {}, dash.routes ?? [], dash.families ?? [], agentInk, now.value));
 const head = computed(() => feedHead(day.value?.summary, day.value?.rows ?? [], props.side, dash.date, t));
 const b2c = computed(() => props.side === 'b2c');
+/* §dashDeck4 · the agent's icon: the first letters of its first two words (one word: its first two letters) */
+function ini(name: string): string {
+  const w = String(name || '').replace(/[()·.,/&+-]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  if (!w.length) return '—';
+  const two = w.length > 1 ? [...w[0]][0] + [...w[1]][0] : [...w[0]].slice(0, 2).join('');
+  return two.toUpperCase();
+}
 </script>
 
 <template>
@@ -54,11 +61,11 @@ const b2c = computed(() => props.side === 'b2c');
             <span aria-hidden="true" :style="'flex:none;width:19px;height:19px;background:url(' + LOGO + ') left center/cover no-repeat'"></span>
             <span style="display:flex;flex-direction:column;justify-content:center;min-width:0;text-align:left;overflow:hidden"><b style="font:900 10px/1.1 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:.06em;color:#03114E;white-space:nowrap">LOVE ANDAMAN</b></span>
           </div>
-          <span v-else class="dv-lvmk" :style="{ background: r.mark.bg, color: r.mark.ink }" :title="r.mark.title ?? undefined">{{ r.mark.text }}</span>
+          <span v-else class="dv-lvmk" :data-ini="ini(r.mark.text)" :style="{ background: r.mark.bg, color: r.mark.ink }" :title="r.mark.title ?? undefined">{{ r.mark.text }}</span>
         </span>
         <span class="dv-lvtx">
           <span class="rt" :style="{ color: r.routeInk, '--rc': r.routeCol }">{{ r.route }}<template v-if="r.cx">{{ ' ' }}<em>&middot; {{ t('ยกเลิก') }}</em></template></span>
-          <span class="dt">{{ r.date }}<template v-if="r.more"> +{{ r.more }}</template> &middot; {{ r.pax }} pax<template v-if="r.vc"> &middot; <b :title="r.vcFull">{{ r.vc }}</b></template></span>
+          <span class="dt" :data-ag="!b2c && r.mark.text && r.mark.text !== '—' ? r.mark.text : undefined">{{ r.date }}<template v-if="r.more"> +{{ r.more }}</template> &middot; {{ r.pax }} pax<template v-if="r.vc"> &middot; <b :title="r.vcFull">{{ r.vc }}</b></template></span>
         </span>
         <span class="dv-lvrt"><span class="m">{{ r.money }}</span><span class="t"><template v-if="r.isNew"><b>NEW</b>{{ ' ' }}</template>{{ r.ago }}</span></span>
       </div>

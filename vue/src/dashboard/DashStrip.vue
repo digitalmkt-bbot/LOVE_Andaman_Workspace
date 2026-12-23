@@ -34,8 +34,8 @@ const dash = '…';
     <div class="dk-t good" style="--tb:var(--k-good)"><b>{{ pending ? dash : kpi.free.toLocaleString() }}</b><i>{{ t('ที่นั่งว่าง') }} &middot; {{ t('ทั้งวัน') }}</i></div>
     <div class="dk-t" style="--tb:var(--k-acc)"><b>{{ pending ? dash : kpi.operating }}<s>/ {{ pending ? dash : kpi.ready }}</s></b><i>{{ t('เรือออก') }} &middot; {{ t('พร้อม') }}</i></div>
     <div class="dk-t" style="--tb:var(--k-bar2)"><b>{{ made ? made.bk.toLocaleString() : dash }}</b><i>{{ t('จองเข้า') }} {{ when }} &middot; {{ t('ใบ') }}</i></div>
-    <div class="dk-t" style="--tb:#2F7BFF"><b><template v-if="b2bM">&#3647;{{ b2bM[0] }}<s>{{ b2bM[1] }}</s></template><template v-else>{{ dash }}</template></b><i>B2B {{ when }} &middot; {{ b2b ? num(b2b.bookings) : dash }} {{ t('ใบ') }}</i></div>
-    <div class="dk-t" style="--tb:#F08DBD"><b><template v-if="b2cM">&#3647;{{ b2cM[0] }}<s>{{ b2cM[1] }}</s></template><template v-else>{{ dash }}</template></b><i>B2C {{ when }} &middot; {{ b2c ? num(b2c.bookings) : dash }} {{ t('ใบ') }}</i></div>
+    <div class="dk-t b2b"><b><template v-if="b2bM">&#3647;{{ b2bM[0] }}<s>{{ b2bM[1] }}</s></template><template v-else>{{ dash }}</template></b><i>B2B {{ when }} &middot; {{ b2b ? num(b2b.bookings) : dash }} {{ t('ใบ') }}</i></div>
+    <div class="dk-t b2c"><b><template v-if="b2cM">&#3647;{{ b2cM[0] }}<s>{{ b2cM[1] }}</s></template><template v-else>{{ dash }}</template></b><i>B2C {{ when }} &middot; {{ b2c ? num(b2c.bookings) : dash }} {{ t('ใบ') }}</i></div>
     <div class="dk-t" :class="trend ? (trend.delta >= 0 ? 'good' : 'bad') : ''" :style="{ '--tb': trend && trend.delta < 0 ? 'var(--k-bad)' : 'var(--k-good)' }">
       <b><template v-if="trend">{{ trend.delta === 0 ? '0' : (trend.delta > 0 ? '+' : '−') + trend.pct }}<s>%</s></template><template v-else>{{ dash }}</template></b>
       <i>pax / {{ t('วัน') }} &middot; {{ t('เทียบ 7 วันก่อนหน้า') }}</i></div>
