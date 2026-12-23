@@ -7163,7 +7163,7 @@ function renderBoats(){
      หัวข้อย่อยทำให้เล็กและเยื้องเข้ามา · จะได้อ่านออกว่าอยู่ในก้อนเรือเช่า ไม่ใช่ก้อนใหม่
      ลำที่ไม่รู้ท่า ไม่ทิ้ง · กองไว้ท้ายสุดใต้หัวข้อ "ยังไม่ระบุท่า" ให้เห็นว่าต้องไปเติม */
   const CH_PIER_GROUPS=[['tublamu','Tub Lamu','#0F6E56'],['panwa','Visit Panwa','#185FA5'],
-                        ['ranong','Ranong','#BA7517'],['shop','🔧 In Shop','#854F0B']];
+                        ['ranong','Ranong','#BA7517'],['rawai','Rawai','#C43D6B'],['shop','🔧 In Shop','#854F0B']];   /* §rawaiPier */
   const chSubHd=(val,label,color,count)=>`<div data-chpier="${val}" style="display:flex;align-items:center;gap:6px;margin:10px 10px 4px;padding:0 4px 5px 10px;border-left:2px solid ${color};border-bottom:0.5px solid rgba(0,0,0,.05)">
     <span style="font-size:10px;font-weight:600;color:${color}">${label}</span>
     <span style="background:rgba(0,0,0,.04);color:${color};padding:0 6px;border-radius:8px;font-size:9px;font-weight:600">${count}</span>
@@ -7511,7 +7511,7 @@ function renderBoatDetailPink(){
   if(window.bsDebug)console.log('[BoatStatus]',b.name,'log:',JSON.parse(JSON.stringify(b.log||[])));
   const _bsPierShort={tublamu:'TL',panwa:'VP',ranong:'RN',rawai:'RW',shop:'SH'};
   /* สีตัวอักษรของท่า · เลี่ยงเขียว/ส้ม/แดงที่เป็นสีพื้นของสถานะ · วางบนป้ายขาวจึงอ่านออกบนพื้นทุกสี */
-  const _bsPierInk={tublamu:'#0B4FA8',panwa:'#6B21A8',ranong:'#00646E',shop:'#1F1F1F'};
+  const _bsPierInk={tublamu:'#0B4FA8',panwa:'#6B21A8',ranong:'#00646E',rawai:'#8E2A4D',shop:'#1F1F1F'};
   const _bsPierFull=p=>p==='shop'?'In shop':((typeof PIER_LABELS!=='undefined'&&PIER_LABELS[p])||((typeof laPierName==='function')?laPierName(p):p)||p);
   /* [พื้นวันที่ผ่านมา/วันนี้, ตัวหนังสือ, พื้นวันข้างหน้าที่มี log, ตัวหนังสือวันข้างหน้า] */
   const _bsFill={available:['#DDF1EA','#0B3D2E','#EEF8F4','#0B3D2E'],fixing:['#E0A040','#3D2A05','#F5DDB2','#5C4310'],unavailable:['#A1271F','#FFFFFF','#EDB5AF','#5A120D'],retired:['#3A3A3A','#FFFFFF','#CFCFCA','#2A2A2A']};   /* §bsRetire · retired = เทาเข้ม */
