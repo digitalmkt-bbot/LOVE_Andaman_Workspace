@@ -48,19 +48,27 @@ html[data-sb-theme="dark"] %H{--k-bg:#050B26;--k-card:#101B4A;--k-line:#27367E;-
   padding:6px 13px;font:800 11.5px/1 inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
 html[data-sb-theme="dark"] %H .dk .dk-monbt{color:var(--k-acc)}
 %H .dk .dk-monbt:hover{filter:brightness(1.25)}
+/* the day's chips fold into one small button; the figures are in the strip below, the button opens them and the "ต้องจัดการ" list */
+%H .dk .dv-kpi:not(.dk-open) .dv-chip{display:none}
+%H .dk .dk-sumbt{position:relative;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--k-line);background:var(--k-chip);color:var(--k-ink2);
+  border-radius:999px;padding:6px 11px;font:800 11px/1 inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+%H .dk .dk-sumbt:hover{background:var(--k-soft)}
+%H .dk .dk-sumbt.warn{border-color:color-mix(in srgb,var(--k-bad) 45%,var(--k-chip));color:var(--k-bad)}
+%H .dk .dk-sumbt em{font-style:normal;background:var(--k-bad);color:#fff;border-radius:999px;padding:2px 6px;font-size:10px}
+%H .dk .dv-col:nth-child(3) .dv-sync{padding-right:58px}
 
 /* ── figure strip ── */
 %H .dk-strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));background:var(--k-card);border:1px solid var(--k-line);border-radius:12px;
-  overflow:hidden;margin-bottom:12px;box-shadow:var(--k-shadow)}
-%H .dk-t{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;padding:15px 6px 12px;
-  border-top:4px solid var(--tb,var(--k-acc));border-left:1px solid var(--k-line2)}
+  overflow:hidden;margin-bottom:10px;box-shadow:var(--k-shadow)}
+%H .dk-t{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:8px 6px 7px;
+  border-top:3px solid var(--tb,var(--k-acc));border-left:1px solid var(--k-line2)}
 %H .dk-t:first-child{border-left:0}
-%H .dk-t b{font-size:34px;font-weight:800;line-height:1;letter-spacing:-.5px;color:var(--k-ink);white-space:nowrap}
-%H .dk-t b s{text-decoration:none;font-size:15px;font-weight:800;margin-left:2px;letter-spacing:0}
-%H .dk-t i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--k-ink2);white-space:nowrap;
+%H .dk-t b{font-size:25px;font-weight:800;line-height:1;letter-spacing:-.5px;color:var(--k-ink);white-space:nowrap}
+%H .dk-t b s{text-decoration:none;font-size:12px;font-weight:800;margin-left:2px;letter-spacing:0}
+%H .dk-t i{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--k-ink2);white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis;max-width:100%}
 %H .dk-t.hero{background:var(--k-hero)}
-%H .dk-t.hero b{font-size:42px;color:var(--k-accink)}
+%H .dk-t.hero b{font-size:29px;color:var(--k-accink)}
 %H .dk-t.good b{color:var(--k-good)}
 %H .dk-t.bad b{color:var(--k-bad)}
 
@@ -99,7 +107,7 @@ html[data-sb-theme="dark"] %H .dk .dv-av .v{color:var(--k-ink) !important}
 %H .dk .dv-pr2 .tx .n{color:var(--k-ink);font-size:12.5px}
 %H .dk .dv-pr2 .tx .s{color:var(--k-mut)}
 %H .dk .dv-pr2 .rt{min-width:46px}
-%H .dk .dv-blist{max-height:clamp(248px,36vh,460px)}
+%H .dk .dv-blist{max-height:clamp(180px,23vh,262px)}
 %H .dk .dv-pr2 .rt b{color:var(--k-good) !important;font-family:inherit;font-size:15px}
 %H .dk .dv-pr2 .rt i{color:var(--k-mut)}
 %H .dk .dv-pr2.bt:hover{background:var(--k-soft)}
@@ -191,7 +199,8 @@ html[data-sb-theme="dark"] %H .dk .dv-cell{color:#0B1437}
   border-radius:999px;background:var(--k-track)}
 %H .dk .dk-cap{position:static !important;z-index:1;max-width:46px !important;min-height:30px;border-radius:999px !important;box-shadow:none !important}
 %H .dk .dk-cap>div{top:-25px !important;color:var(--k-ink) !important;font-family:inherit !important;font-size:18px !important}
-%H .dk .dk-bcol>div:last-child{color:var(--k-ink2) !important;font-size:10.5px !important;min-height:27px}
+%H .dk .dk-bcol>div:last-child{color:var(--k-ink2) !important;font-size:10px !important;line-height:1.2 !important;height:24px;margin-top:7px !important;overflow:hidden;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-break:normal !important;overflow-wrap:anywhere;max-width:100%}
 %H .dk .dk-bcol[data-tip]{cursor:help}
 %H .dk .dv-ovlg{color:var(--k-mut)}
 %H .dk .dv-ovlg b{color:var(--k-ink)}
@@ -199,14 +208,14 @@ html[data-sb-theme="dark"] %H .dk .dv-plot>div:not(.dk-day) div[style*="color"]{
 
 /* ── Bookings / day ── */
 %H .dk .dv-bdup{font-style:italic}
-%H .dk .dv-bdfoot{order:1;margin:0 0 6px;padding:2px 0 10px;border-top:0;border-bottom:1px solid var(--k-line2)}
-%H .dk .dv-bdfoot .s b{color:var(--k-ink);font-family:inherit;font-size:24px}
+%H .dk .dv-bdfoot{order:1;margin:0 0 4px;padding:0 0 7px;border-top:0;border-bottom:1px solid var(--k-line2)}
+%H .dk .dv-bdfoot .s b{color:var(--k-ink);font-family:inherit;font-size:20px}
 %H .dk .dv-bdfoot .s:nth-of-type(3) b{color:var(--k-accink)}
 %H .dk .dv-bdfoot .s b.dim{color:var(--k-mut)}
 %H .dk .dv-bdfoot .s i{color:var(--k-ink2);font-size:9px;font-weight:800;letter-spacing:.04em;margin-top:3px}
 %H .dk .dv-bdfoot .s u{color:var(--k-mut)}
 %H .dk .dv-bdfoot .sep{background:var(--k-line2)}
-%H .dk .dv-bdchart{order:2;height:clamp(176px,25vh,270px);margin:6px 0 0}
+%H .dk .dv-bdchart{order:2;height:clamp(124px,15vh,168px);margin:6px 0 0}
 %H .dk .dv-bdchart svg{display:none}
 %H .dk .dv-bdcol,%H .dk .dv-bdcol.now,%H .dk .dv-bdcol.tdy{background:none;box-shadow:none}
 %H .dk .dv-bdv{color:var(--k-ink);font-family:inherit;font-size:17px;margin-bottom:6px}
@@ -246,6 +255,7 @@ html.dk-monitor #la-userbadge{display:none !important}
 %H .dk-mon .dv-calarw,%H .dk-mon .dv-ovseg,%H .dk-mon .dv-bdseg,%H .dk-mon .dv-more,%H .dk-mon .dv-ddbt,%H .dk-mon .dv-calft button,%H .dk-mon .dp-v,
 %H .dk-mon .dv-cal .dv-ct .dv-cnt,%H .dk-mon .dv-bdbk{display:none !important}
 %H .dk-mon .dv-brand{display:flex}
+%H .dk-mon .dk-sumbt{display:none}
 %H .dk-mon .dp-r .ar{visibility:hidden}
 %H .dk-mon .dp-r .bd,%H .dk-mon .dp-r .lkc{visibility:hidden}
 %H .dk-mon .dp-r{grid-template-columns:2px minmax(0,1fr) 96px 0 0 190px 86px 84px}

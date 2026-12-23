@@ -13,6 +13,8 @@ const isToday = computed(() => props.date === props.today);
 const monAbbr = (): string[] => { try { const m = window.laMonAbbr?.(); if (m && m.length === 12) return m; } catch { /* fall back */ } return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; };
 const outLbl = computed(() => (isToday.value ? t('ออกวันนี้') : t('ออก') + ' ' + parts.value.day + ' ' + monAbbr()[parts.value.monthIdx]));
 const popOpen = ref(false);
+/* §dashDeck · the chips sit folded behind one small button (the strip below already shows the figures) */
+const chipsOpen = ref(false);
 const crSub = computed(() => props.todo.crNames.slice(0, 2).join(' · ') || 'ไม่มี');
 
 function navTo(view: string) { window.nav?.(document.querySelector('[data-view=' + view + ']')); }
@@ -35,7 +37,9 @@ const go = {
     <button class="dv-arw" :title="t('วันถัดไป')" @click="emit('shift', 1)">&rsaquo;</button>
     <button v-if="!isToday" class="dv-today" @click="emit('date', today)">TODAY</button>
     <span class="dv-brand"><i class="dk-brs">LOVE ANDAMAN</i><i class="dk-brb">DASHBOARD</i></span>
-    <span class="dv-kpi">
+    <span class="dv-kpi" :class="{ 'dk-open': chipsOpen }">
+      <button type="button" class="dk-sumbt" :class="{ warn: !pending && todo.total > 0 }" :aria-expanded="chipsOpen" :title="t('ดูตัวเลขของวันและเรื่องที่ต้องจัดการ')"
+        @click="chipsOpen = !chipsOpen; if (!chipsOpen) popOpen = false"><template v-if="!pending && todo.total > 0">&#9888; <em>{{ todo.total }}</em></template><template v-else>&#9432;</template> {{ chipsOpen ? '›' : '‹' }}</button>
       <span class="dv-chip">{{ outLbl }} <b>{{ pending ? '…' : kpi.pax }}</b> pax</span>
       <span class="dv-chip ok">fill <b>{{ pending ? '…' : kpi.fill + '%' }}</b></span>
       <span class="dv-chip">{{ t('ว่าง') }} <b>{{ pending ? '…' : kpi.free }}</b></span>
