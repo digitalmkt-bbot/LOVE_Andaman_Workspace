@@ -437,6 +437,7 @@
       /* §pickupTyped2 · legacy prints what was typed: the server's pickup_final_text while it fits the window, else the window joined */
       pickupTimeFinal: x.pickup_final_text || pickupJoin(x.pickup_time_final || x.pickupTimeFinal, x.pickup_time_final_end || x.pickupTimeFinalEnd, x.pickup_final_at_pier != null ? x.pickup_final_at_pier : x.pickupFinalAtPier),
       returnSameVan: !!(x.return_same_van != null ? x.return_same_van : x.returnSameVan),
+      departTime: x.depart_time || '',   // §rawaiPier (migration 780): this booking's own boat departure, a Lavoya longtail's
       returnPickupTime: x.return_pickup_time || '',   // §retTime (migration 775): the van's pickup for the way back, a web transfer's
       pierNote: pierNoteFrom(x.pier_note || x.pierNote), checkins: x.checkins || {}, vanParts: x.van_parts || x.vanParts || [] };
     var tb = turnBackFrom(x.turn_back);

@@ -12083,7 +12083,7 @@ function bop2RenderShell(){
     <!-- Right: fleet calendar panel -->
     <div class="bo-card" style="padding:16px;align-self:start">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
-        <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#0F6E56,#1D9E75);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;font-family:Manrope,sans-serif">${_bop2.pier==='tublamu'?'TL':_bop2.pier==='panwa'?'VP':_bop2.pier==='ranong'?'RN':'AL'}</div>
+        <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#0F6E56,#1D9E75);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;font-family:Manrope,sans-serif">${_bop2.pier==='tublamu'?'TL':_bop2.pier==='panwa'?'VP':_bop2.pier==='ranong'?'RN':_bop2.pier==='rawai'?'RW':'AL'}</div>
         <div style="flex:1;min-width:0">
           <div style="font-size:12px;font-weight:700;color:#1A2A33">${_bop2.pier==='tublamu'?'Tub Lamu Fleet':_bop2.pier==='panwa'?'Visit Panwa Fleet':_bop2.pier==='ranong'?'Ranong Fleet':_bop2.pier==='rawai'?'Rawai Longtails':'All Piers Fleet'}</div>
           <div style="font-size:10px;color:#6B7785">${_fleet.assigned.length+_fleet.available.length+_fleet.unavailable.length} boats · ${_fleet.available.length} ready</div>
@@ -14219,6 +14219,8 @@ function openRouteModal(id){
   timeRows=r?[...r.times]:['08:00'];
   _famFillRouteSelect(r);   // §famField · ต้องมาก่อน pickLoc · ตั้งค่าให้ select ที่ยังไม่มี option ไม่มีผล
   pickLoc(r ? (laIsLandRoute(r) ? KIND_LAND : (r.pier||'tublamu')) : 'tublamu');   /* §routeKind */
+  var _jmEl=document.getElementById('fm-route-joinmin');   // §rawaiPier
+  if(_jmEl) _jmEl.value=(r && typeof laRouteFlex==='function') ? laRouteFlex(r.id).joinMin : 4;
   var _capEl=document.getElementById('fm-route-cap');   // §otherPier
   if(_capEl) _capEl.value=(r && r.dailyCap!=null && r.dailyCap!=='') ? r.dailyCap : '';
   renderTimeRows();
@@ -14240,6 +14242,7 @@ function pickLoc(v){
   if(_ct) _ct.className='loc-opt'+(isLand?' sel-ot':'');
   var _cr=document.getElementById('fm-route-cap-row');
   if(_cr) _cr.style.display=isLand?'':'none';   /* โควตาใช้กับโปรแกรมบกเท่านั้น */
+  var _jr=document.getElementById('fm-route-joinmin-row'); if(_jr) _jr.style.display=(selLoc==='rawai'&&!isLand)?'':'none';   /* §rawaiPier */
   /* §famDefault · เลือกโปรแกรมบกแล้วยังไม่ได้เลือกกลุ่ม → ตั้ง Transfer ให้
      ค่าตั้งต้นเดิมคือ "ไม่มีกลุ่ม" ซึ่งแปลว่าเส้นทางจะไม่โผล่ในปฏิทิน · เคยเกิดมาแล้ว
      ไม่ทับค่าที่เลือกไว้แล้ว · City Tour ต้องเลือกเอง เพราะเดาแทนไม่ได้ว่าจะเอาอันไหน */
@@ -14276,6 +14279,9 @@ function saveRoute(){
   /* §routeCode · รหัสย่อที่ตั้งเอง */
   try{ var _ce=document.getElementById('fm-route-code');
     if(_ce && typeof laRouteCodeSave==='function'){ var _cw=laRouteCodeSave(editRouteId||_nid, _ce.value); if(_cw) alert(_cw); } }catch(_){ }
+  /* §rawaiPier · Join ขั้นต่ำของโปรแกรมที่ออกตามเวลาลูกค้า */
+  try{ var _je=document.getElementById('fm-route-joinmin');
+    if(_je && selLoc==='rawai' && selKind!==KIND_LAND && typeof laRouteFlexSave==='function') laRouteFlexSave(editRouteId||_nid, _je.value); }catch(_){ }
   closeModal('route-modal');renderSettings();save('config');
 }
 function delRoute(id){

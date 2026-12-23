@@ -21,6 +21,7 @@
    pck_svc_rules          GET|PUT /v1/config/pck_svc_rules     (Pier check-in service rules)
    pck_guide_colors       GET|PUT /v1/config/pck_guide_colors  (Pier check-in guide colours)
    tm_boats               GET|PUT /v1/config/tm_boats          (Ranong immigration boats and crews; tmBoatsRead, tmBoatsWrite)
+   route_flex             GET|PUT /v1/config/route_flex        (§rawaiPier: join minimum of a customer-time programme; laRouteFlex / laRouteFlexSave)
    route_codes            GET|PUT /v1/config/route_codes       (§routeCode: hand-set programme codes; laRouteCodeMap / laRouteCodeSave)
    pos_products           GET /v1/config/pos_products · one product: POST|PATCH|DELETE …/pos_products/items[/{key}] (§pslProd; pslProdMap / pslProdSave)
    px_central             GET|PUT /v1/config/px_central        (§pxForecast: Trip P&L Forecast's monthly central costs; pxFcSaved / pxFcSet)
@@ -130,6 +131,7 @@
     vck_line_extras: { title: 'Van check-in LINE extra lines', wait: 0 },
     vck_line_office: { title: 'Van check-in LINE office', wait: 0 },
     tm_boats: { title: 'Ranong immigration boats', wait: DEBOUNCE_MS },
+    route_flex: { title: 'Customer-time programmes', wait: 0 },     // §rawaiPier: ctRead/ctWrite('route_flex') · {route id: {join_min}}
     route_codes: { title: 'Programme codes', wait: 0 },             // §routeCode: ctRead/ctWrite('route_codes') answer from the store
     pos_products: { title: 'Shop product registry', wait: 0 },      // §pslProd: ctRead/ctWrite('pos_products'); the photo itself is ops/38's
     px_central: { title: 'Trip P&L Forecast central costs', wait: DEBOUNCE_MS },   // §pxForecast (sync 11-16): ctRead/ctWrite('px_central'); a field is saved on change, several at once

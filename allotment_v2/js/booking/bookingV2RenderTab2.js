@@ -307,10 +307,11 @@ function bookingV2RenderTab2(){
   const totalPax = rowsF.reduce((s,r)=> s + (_btSkip(r)?0:(P(r.pax,'ad')+P(r.pax,'chd')+P(r.pax,'inf')+P(r.pax,'foc'))), 0);
 
   // ── Filter bar (pier segmented + program dropdown) · original ──
+  const _hasRw = (typeof ROUTES!=='undefined'?ROUTES:[]).some(x=>x&&x.pier==='rawai');   /* §rawaiPier · ชิปท่า Rawai ขึ้นเมื่อมีโปรแกรมท่านี้ */
   const pierBtn = (val,lbl)=>((typeof laPierScoped==='function')&&laPierScoped()) ? '' : `<button class="${pierF===val?'on':''}" onclick="bookingV2Tab2SetPier('${val}')">${lbl}</button>`;   /* §pierScope */
   const filterBar = `
     <div class="t2-filterbar">
-      <div class="t2-seg">${pierBtn('all','All')}${pierBtn('tublamu','Tub Lamu')}${pierBtn('panwa','Visit Panwa')}${pierBtn('ranong','Ranong')}</div>
+      <div class="t2-seg">${pierBtn('all','All')}${pierBtn('tublamu','Tub Lamu')}${pierBtn('panwa','Visit Panwa')}${pierBtn('ranong','Ranong')}${_hasRw?pierBtn('rawai','Rawai'):''}</div>
       <select class="t2-routesel" onchange="bookingV2Tab2SetFamily(this.value)">
         <option value="">All programs</option>
         ${famOpts.map(f=>`<option value="${f.id}" ${famF===f.id?'selected':''}>${esc(f.name)}</option>`).join('')}
@@ -599,7 +600,7 @@ function bookingV2RenderTab2(){
   };
   const _btDep = rid => (((typeof getRoute==='function'&&getRoute(rid))||{}).times||[])[0]||'';
   const _btPier= rid => { const p=(((typeof getRoute==='function'&&getRoute(rid))||{}).pier)||'';
-    return p==='tublamu'?'Tub Lamu':p==='panwa'?'Visit Panwa':p==='ranong'?'Ranong':p; };
+    return p==='tublamu'?'Tub Lamu':p==='panwa'?'Visit Panwa':p==='ranong'?'Ranong':p==='rawai'?'Rawai':p; };
   /* เรือของทริปหนึ่ง · ลำที่ Boat Operation จัดไว้ + ลำที่มี booking เกาะอยู่จริง */
   /* w6-d · the figures of a boat on a route that day are the server's (GET /operations/by-trip routes[].boats: pax, capacity, over, over_by) */
   const _btSrvBoat = (rid,bid)=>{ const sr=(_srv&&Array.isArray(_srv.routes))?_srv.routes.find(x=>x.route_id===rid):null; return (sr&&Array.isArray(sr.boats))?(sr.boats.find(x=>x.boat_id===bid)||null):null; };
@@ -789,7 +790,7 @@ function bookingV2RenderTab2(){
      การ์ด คืนที่ให้รายการโปรแกรมอีกหนึ่งบรรทัดเต็ม ๆ */
   const _btProg = `<div class="bt-c bt-prog"><div class="bt-ct"><span class="big">Programmes</span>
       <span class="bt-cntw"><span class="bt-cnt">${_famList.length+_btTrProg.length} route${(_famList.length+_btTrProg.length)===1?'':'s'}</span>${/* §btClrSlot (2026-12-09) · owner "ปรับไม่ให้มันเด้งลงได้ไหม" · Clear used to be one more item after the pier chips: on a card ~540-570px wide it pushed the day total onto a second line and the list jumped down · it now sits on top of the "N routes" pill (same slot, pill hidden while it shows), so the header never changes width */(pierF!=='all'||famF||routeF)?`<button class="bt-clear" onclick="bookingV2Tab2ClearFilters()">Clear</button>`:''}</span>
-      <span class="bt-seg">${_btPierBtn('all','All')}${_btPierBtn('panwa','Panwa')}${_btPierBtn('tublamu','Tub Lamu')}${_btPierBtn('ranong','Ranong')}</span>
+      <span class="bt-seg">${_btPierBtn('all','All')}${_btPierBtn('panwa','Panwa')}${_btPierBtn('tublamu','Tub Lamu')}${_btPierBtn('ranong','Ranong')}${_hasRw?_btPierBtn('rawai','Rawai'):''}</span>
       <span class="sp"></span>
       <span class="bt-daytot"><b>${_srvD ? _srvD.day.bookings : rows.filter(r=>!_btSkip(r)).length}</b> booking &middot; <b>${_dPax}</b> pax<i>${_dAD}A&middot;${_dCHD}C&middot;${_dINF}I&middot;${_dFOC}F</i></span></div>
     <div class="bt-pgbody">${_btProgBody}</div></div>`;
@@ -1023,7 +1024,7 @@ function bookingV2RenderTab2(){
   const _btEmptyTrip = rid => {
     const rt=(typeof ROUTES!=='undefined'?ROUTES:[]).find(x=>x.id===rid)||{};
     const col=(bookingV2RouteFamily(rid)||{}).color||'#8b909c';
-    const pr=rt.pier==='tublamu'?'Tub Lamu':rt.pier==='panwa'?'Visit Panwa':rt.pier==='ranong'?'Ranong':(rt.pier||'');
+    const pr=rt.pier==='tublamu'?'Tub Lamu':rt.pier==='panwa'?'Visit Panwa':rt.pier==='ranong'?'Ranong':rt.pier==='rawai'?'Rawai':(rt.pier||'');
     const bts=bookingV2Tab2Boats(rid, date, []).map(b=>{ const bo=(typeof BOATS!=='undefined'?BOATS:[]).find(x=>x.id===b.id)||{};
       const cap=(typeof boatCapFor==='function')?boatCapFor(b.id,date):(+bo.cap||0);
       return '<span class="t2-depb">'+esc(b.name)+(cap?' <b>0/'+cap+'</b>':'')+'</span>'; }).join('');
@@ -1036,6 +1037,7 @@ function bookingV2RenderTab2(){
     const transferBlock=transferGroups[rid]?bookingV2TransferTripGroup(date,rid,transferGroups[rid],{vanMode,rcMode,agencyTh,zoneTh,compare:_rowCmp}):'';
     if(transferBlock&&!routeIds.includes(rid))return transferBlock;
     const grp = groups[rid] || [];
+    const _rwFlex = (typeof laRouteFlex==='function') ? laRouteFlex(rid) : {on:false, joinMin:0};   /* §rawaiPier */
     // Per-boat color map for this route · shared by the row Boat chip + the summary cards (distinguish boats)
     const _baBoatsRoute = (typeof baBoatsForRoute==='function') ? baBoatsForRoute(date, rid) : [];
     const PAL_BOAT=[['#E6F1FB','#185FA5'],['#E1F5EE','#0F6E56'],['#EEEDFE','#534AB7'],['#FAEEDA','#854F0B'],['#FAECE7','#993C1D'],['#FBEAF0','#993556'],['#EAF3DE','#3B6D11']];
@@ -1097,7 +1099,7 @@ function bookingV2RenderTab2(){
           return `<div class="t2-vbrow${over?' t2-vbrow-over':''}"><div class="t2-vbtop"><span class="t2-mav" style="background:${over?'#C0392B':o.col[1]};flex:none">${_fIni(bnm)}</span><span class="t2-vbnm">${esc(bnm)}</span><span class="t2-vbcap"${over?' style="color:#A32D2D"':''}>${o.tot}/${cap}</span></div>${ch.length?`<div class="t2-vbchips">${ch.join('')}</div>`:''}</div>`;
         }).join('');
         const unRow=uTot>0?`<div class="t2-vbrow" style="background:#FFF9F0"><div class="t2-vbtop"><span class="t2-mav" style="background:#9A5B00;flex:none">&#9888;</span><span class="t2-vbnm" style="color:#9A5B00">ยังไม่ assign</span><span class="t2-vbcap" style="color:#9A5B00">${uTot}</span></div></div>`:'';
-        const _pierLbl=route2?.pier?(' · '+(route2.pier==='tublamu'?'Tub Lamu':route2.pier==='panwa'?'Visit Panwa':esc(route2.pier))):'';
+        const _pierLbl=route2?.pier?(' · '+(route2.pier==='tublamu'?'Tub Lamu':route2.pier==='panwa'?'Visit Panwa':esc(LA_PIER_NAME[route2.pier]||route2.pier))):'';
         return `<div class="t2-vcard"><div class="t2-vcard-hd" style="border-top-color:${_vacc[1]};background:${_vacc[0]}"><div class="t2-vcard-nm" style="color:${_vacc[1]}">${esc(route2?.name||rid2)}</div><div class="t2-vcard-sub"><span>${esc(dep2)}${_pierLbl}</span>${bookingV2IsRouteOpenOn(rid2,date)?`<span class="t2-vcard-px" style="color:${_vacc[1]}">${vPax} · ${_bOrder.length} เรือ</span>`:`<span class="t2-vcard-px" style="color:#A32D2D">not running</span>`}</div></div><div class="t2-vcard-body">${rows}${unRow}</div></div>`;
       }).join('');
       const _famGuide=Object.keys(_famLang).map(code=>{ const lc=bookingV2LangColors(code); return `<span class="t2-dchip" style="background:${lc[0]};color:${lc[1]}">${esc(code)} ${_famLang[code]}</span>`; });
@@ -1105,7 +1107,7 @@ function bookingV2RenderTab2(){
       const _famAdd=[]; if(_fLtJoin)_famAdd.push(`<span class="t2-dchip" style="background:#E6F1FB;color:#1565A8">Longtail Join ${_fLtJoin} คน</span>`); if(_fLtChtr)_famAdd.push(`<span class="t2-dchip" style="background:#EFEAFB;color:#5B289A">Longtail เหมา ${_fLtChtr} ลำ</span>`); if(_fPt)_famAdd.push(`<span class="t2-dchip" style="background:#E1F5EE;color:#0F6E56">Transfer ${_fPt} คน</span>`);
       const _famSum=[].concat(_famGuide,_famFood,_famAdd);
       // closed/off-season variants → muted "not running" cards (fill the grid for balanced layout)
-      const _closedCards = _closedV.map(rr=>{ const _cd=rr.times?.[0]||''; const _cp=rr.pier?(' · '+(rr.pier==='tublamu'?'Tub Lamu':rr.pier==='panwa'?'Visit Panwa':esc(rr.pier))):'';
+      const _closedCards = _closedV.map(rr=>{ const _cd=rr.times?.[0]||''; const _cp=rr.pier?(' · '+(rr.pier==='tublamu'?'Tub Lamu':rr.pier==='panwa'?'Visit Panwa':esc(LA_PIER_NAME[rr.pier]||rr.pier))):'';
         return `<div class="t2-vcard t2-vcard-closed"><div class="t2-vcard-hd" style="border-top-color:#D98C82;background:#FCEBEB"><div class="t2-vcard-nm" style="color:#A32D2D">${esc(rr.name)}</div><div class="t2-vcard-sub"><span>${esc(_cd)}${_cp}</span><span class="t2-vcard-px" style="color:#A32D2D">not running</span></div></div><div class="t2-vcard-body"><div class="t2-vclosed-note">ไม่ออกวันนี้</div></div></div>`; }).join('');
       _famHead = `<details class="t2-famcard" style="border-left-color:${fam?.color||'#8b909c'}">`
         + `<summary class="t2-famcard-hd"><span class="t2-famnm">${esc(fam?.name||route?.name||'ไม่ทราบโปรแกรม')}</span><span class="t2-fampill t2-fampill-run">${_runCount} running</span>${(_closedV.length+_famShut.length)?`<span class="t2-fampill t2-fampill-closed">${_closedV.length+_famShut.length} not running</span>`:''}<span class="t2-fam-tot">รวม <b>${_famPax}</b> pax · ${_famBoatN} เรือ</span><span class="t2-famcaret">&#9662;</span></summary>`
@@ -1708,6 +1710,9 @@ function bookingV2RenderTab2(){
         const _tmFallback = (_spOwn ? _bkFin : '') || r.pickupTime || bk.pickupTime || '';
         const _tmSet = _spOwn ? `bookingV2SetSplitPickTime('${esc(bk.id)}',${+a.idx},this.value,'${esc(date)}')` : `bookingV2SetPickupFinal('${esc(bk.id)}',this.value,'${esc(date)}')`;
         // Van indicator · shown in Boat Assign mode (under TIME) so you can see which van each booking is on while assigning boats · color per van
+        /* §rawaiPier · โปรแกรมที่ออกตามเวลาลูกค้า · เวลาออกเรือของบุคกิ้งนี้ อยู่ใต้เวลารับ */
+        const _depHtml = (_rwFlex.on && !r.cxl && !r.ovnHoldRow && (!a.split || !a.idx)) ? (function(){ const v=laBkDepartTime(bk,date);
+          return `<div class="t2-dep${v?'':' need'}" onclick="event.stopPropagation()" title="เวลาออกเรือที่ลูกค้าเลือก · ขึ้นในใบงานรถและใบงานไกด์"><span>ออกเรือ</span><input type="time" value="${esc(v)}" onchange="bookingV2SetDepartTime('${esc(bk.id)}',this.value,'${esc(date)}')"></div>`; })() : '';
         let _vanChipHtml='';
         if(boatMode && !vanMode && bk.ops){   /* §vanBoatBoth · มีคอลัมน์ Van อยู่แล้ว */
           const _mkVanChip=(vid,grp,pax)=>{ const vn=vid?(((typeof vehGet==='function'?vehGet(vid):null)||{}).name||vid):(grp?('กรุ๊ป '+grp+' · ยังไม่เลือกรถ'):''); if(!vn) return ''; const c=(vid&&vanColor[vid])?vanColor[vid]:['#EFEDE6','#8a877e']; const lbl=vn+(pax!=null?(' ·'+pax):''); return `<span style="display:inline-flex;align-items:center;gap:3px;background:${c[0]};color:${c[1]};font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:5px;white-space:nowrap;${vid?'':'border:1px dashed #cfc8c0'}">&#128656; ${esc(lbl)}</span>`; };
@@ -1778,7 +1783,7 @@ function bookingV2RenderTab2(){
                   return _cell('ad')+_cell('chd')+_cell('inf')+_cell('foc');
                 })()}
             <td class="t2-mono t2-tm">${r.ovnHoldRow?`<span class="t2-ovnh">&#127765; \u0e04\u0e49\u0e32\u0e07\u0e40\u0e01\u0e32\u0e30 \u00b7 \u0e27\u0e31\u0e19\u0e17\u0e35\u0e48 ${r.ovnHoldRow.day}/${r.ovnHoldRow.days}</span><span class="t2-ovnh2">${r.ovnHoldRow.pax} \u0e04\u0e19\u0e2d\u0e22\u0e39\u0e48\u0e1a\u0e19\u0e40\u0e01\u0e32\u0e30</span>`:(_ovTrip&&_ovTrip.ovnLeg)?'<span style="color:#8a5500;font-weight:600">&#8617; ไม่มีขารับ</span>':bk.pickupSelf?'<span style="color:#5B289A;font-weight:700" title="ขาไปลูกค้ามาเองที่ท่าเรือ · ไม่มีรถไปรับ">&#128694; มาเอง</span>':vanMode?`<input type="text" value="${esc(_spOwn?_tmVal:(_tmVal||_tmFallback))}" placeholder="${esc(_tmFallback||'เวลา')}" onclick="event.stopPropagation()" oninput="${_tmSet}" title="${_spOwn?'เวลารับของจุดแยกรับนี้ · ไม่กระทบจุดหลัก':'เวลารับของโรงแรมนี้'}" style="border:1px solid var(--border);border-radius:6px;padding:2px 5px;font-size:10px;font-family:'DM Mono',monospace;width:98px;box-sizing:border-box">`:(function(){const orig=r.pickupTime||bk.pickupTime||''; const fin=_spOwn?(_tmVal||_bkFin):_bkFin; if(fin && fin!==orig){ /* §เวลารับที่แก้แล้ว · เดิมต่อท้ายบรรทัดเดียวกัน "06.30 (07:30-07:45)" อ่านแวบเดียวแยกไม่ออกว่าอันไหนคือเวลาจริง → เวลาใหม่บรรทัดบน เวลาเดิมบรรทัดล่าง ตัวเล็กจางๆ */
-                 return `<div style="font-weight:700;color:#0F6E56;line-height:1.25">${esc(fin)}</div>${orig?`<div style="font-size:9px;color:#b0b0a8;line-height:1.25;text-decoration:line-through" title="เวลารับเดิมก่อนแก้">${esc(orig)}</div>`:''}`; } return esc(orig||'—'); })()}${_vanChipHtml}</td>
+                 return `<div style="font-weight:700;color:#0F6E56;line-height:1.25">${esc(fin)}</div>${orig?`<div style="font-size:9px;color:#b0b0a8;line-height:1.25;text-decoration:line-through" title="เวลารับเดิมก่อนแก้">${esc(orig)}</div>`:''}`; } return esc(orig||'—'); })()}${_depHtml}${_vanChipHtml}</td>
             ${vanMode?`<td class="t2-c t2-gwrap" style="background:#F3FBF7">${(typeof bookingV2VanCellHTML==='function')?bookingV2VanCellHTML(bk, r.zone, date, groupColor, rid, a.key, a.g, a.split, a.first):''}</td>`:''}
             <td class="t2-pk">${(function(){ if(a.split && a.pick && !a.pick.main && (a.pick.hotel||a.pick.areaId)){ const _pa=a.pick.areaId&&typeof bookingV2GetArea==='function'?bookingV2GetArea(a.pick.areaId):null; const _pl=a.pick.hotel||(_pa?_pa.name:'')||'—'; return `<span class="t2-pickcell" title="แยกรับ${a.pick.who?(' · '+esc(a.pick.who)):''} @ ${esc(_pl)}" style="color:#5B289A;font-weight:600">${esc(_pl)}</span>`; } if(_ovTrip && _ovTrip.ovnLeg) return '<span class="t2-pickcell" title="ขากลับ OVN · ลูกค้ากลับจากเกาะโดยเรือ · ไม่มีรถไปรับ" style="color:#8a5500;font-weight:600">&#8617; ไม่มีขารับ · มาจากเกาะ</span>';
               const _rtFt='';   /* §rtFt2 · ป้ายย้ายไปช่อง Send back */
@@ -1941,7 +1946,7 @@ function bookingV2RenderTab2(){
     const _pbFr  = _pbCap>0?_pbAv/_pbCap:0;
     const _pbCls = _pbAv<=0?'full':(_pbFr<0.20?'low':'ok');
     const _pbCol = (bookingV2RouteFamily(rid)||{}).color || '#8b909c';
-    const _pbPier= route?.pier ? (route.pier==='tublamu'?'Tub Lamu':route.pier==='panwa'?'Visit Panwa':route.pier==='ranong'?'Ranong':route.pier) : '';
+    const _pbPier= route?.pier ? (route.pier==='tublamu'?'Tub Lamu':route.pier==='panwa'?'Visit Panwa':route.pier==='ranong'?'Ranong':route.pier==='rawai'?'Rawai':route.pier) : '';
     const _pbNB  = ((typeof baBoatsForRoute==='function')?baBoatsForRoute(date,rid):[]).filter(x=>(btSwOp(date,x.boatId)||{}).type!=='rescue').length;   /* §btSwap · เรือกู้ไม่ใช่ลำที่ขายที่นั่ง */
     /* ══ §btLkBand (2026-09-25) · ที่นั่งที่ล็อกไว้ ลงมาอยู่ใน manifest ════════
        ของเดิมล็อกอยู่แต่ในการ์ด Seat Lock มุมขวาบน · manifest ของทริปที่ยังไม่มี
@@ -2552,7 +2557,7 @@ function bookingV2RenderTab2(){
         <div class="t2-triphead" hidden>
           <div class="t2-tt">
             <div class="t2-tnm">${esc(route?.name || rid)}</div>
-            <div class="t2-tmeta">${esc(dep)} departure${route?.pier?` · ${route.pier==='tublamu'?'Tub Lamu':route.pier==='panwa'?'Visit Panwa':esc(route.pier)}`:''}</div>
+            <div class="t2-tmeta">${esc(dep)} departure${route?.pier?` · ${route.pier==='tublamu'?'Tub Lamu':route.pier==='panwa'?'Visit Panwa':esc(LA_PIER_NAME[route.pier]||route.pier)}`:''}</div>
           </div>
           <div class="t2-sum">
             ${wxClosed && _wxc ? `
@@ -2580,6 +2585,7 @@ function bookingV2RenderTab2(){
         <div class="t2-listcard">
         ${/* §btFix · โหมดจัดเรือ · เรือทุกลำกับความจุอยู่ในกรอบแดง "เรือที่วิ่ง" บนหัวแล้ว
               ตัวที่ใช้ทำงานจริงคือคอลัมน์ BOAT รายแถว + ปุ่ม auto บนหัวคอลัมน์ */''}
+        ${_rwFlex.on ? bookingV2DepartStrip(rid, date, grp, _rwFlex) : ''}
         ${vanStrip}
         ${rcStrip}
         ${/* §btSlim · แถบล็อคที่นั่งรายทริปถูกยกไปอยู่การ์ด Seat Lock บนหัวหน้าแล้ว
@@ -4091,3 +4097,54 @@ function bookingV2Tab2Style(){
        เป็นตัวเลื่อน/ซูมดูเอง แทนการยุบคอลัมน์ให้อ่านลำบากลง */
   </style>`
 }
+
+/* §rawaiPier (2026-12-23) · แถบ "รอบออกเรือ" ของโปรแกรมที่ออกตามเวลาลูกค้า (Lavoya Island · ท่า Rawai)
+   จัดบุคกิ้งของวันนั้นตามเวลาออก · 1 เวลา = เรือหางยาว 1 ลำ · เตือนเมื่อ
+     - Join ยังไม่ถึงขั้นต่ำของโปรแกรม (ตั้งในฟอร์มโปรแกรม)
+     - คนเกินความจุเรือ 1 ลำ (ความจุของเรือที่จัดไว้ · ยังไม่จัด = 6)
+     - เหมาลำกับใบอื่นอยู่เวลาเดียวกัน
+     - ยังไม่ระบุเวลาออก / ยังไม่จัดเรือ
+   อ่านอย่างเดียว · แก้เวลาที่ช่อง "ออกเรือ" ในแถวบุคกิ้ง */
+function bookingV2DepartStrip(rid, date, grp, flex){
+  const esc = (typeof bkV2Esc==='function') ? bkV2Esc : (x=>String(x==null?'':x).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
+  const slots = bookingV2DepartSlots(grp, date, flex);
+  if(!slots.length) return '';
+  const cells = slots.map(sl=>{
+    const warn = sl.warns.length>0;
+    const boats = sl.boats.map(id=>{ const b=(typeof getBoat==='function')?getBoat(id):null; return esc((b&&b.name)||id); }).join(', ');
+    return `<div class="t2-dps${warn?' warn':''}${sl.time?'':' none'}">`
+      + `<div class="t2-dps-t">${sl.time?esc(sl.time):'ยังไม่ระบุเวลา'}</div>`
+      + `<div class="t2-dps-p"><b>${sl.pax}</b> pax · ${sl.bookings} booking${sl.charter?` · <span class="t2-dps-ch">เหมาลำ ${sl.charter}</span>`:''}</div>`
+      + `<div class="t2-dps-b">${boats?('&#9973; '+boats):'ยังไม่จัดเรือ'}</div>`
+      + (warn?`<div class="t2-dps-w">${sl.warns.map(w=>'&#9888; '+esc(w)).join('<br>')}</div>`:`<div class="t2-dps-ok">&#10003; พร้อมออก</div>`)
+      + `</div>`;
+  }).join('');
+  const timed = slots.filter(x=>x.time).length;
+  return `<div class="t2-dpstrip"><div class="t2-dpstrip-h"><b>รอบออกเรือ</b><span>${timed} รอบ · 1 เวลา = เรือ 1 ลำ · Join ขั้นต่ำ ${flex.joinMin} คน</span></div><div class="t2-dpstrip-g">${cells}</div></div>`;
+}
+/* แยกออกมาให้ทดสอบได้ · grp = แถวของโปรแกรมในวันนั้น ({bk, pax, cxl, charter}) */
+function bookingV2DepartSlots(grp, date, flex){
+  const tot = (typeof bookingV2PaxTot==='function') ? bookingV2PaxTot : ((p,k)=>Number((p||{})[k])||0);
+  const by = {}, seen = {};
+  (grp||[]).forEach(r=>{
+    if(!r || r.cxl || !r.bk || r.ovnHoldRow) return;
+    const o = (typeof bkOpsRead==='function') ? (bkOpsRead(r.bk, date)||{}) : (r.bk.ops||{});
+    const tm = String(o.departTime||'').trim();
+    const sl = by[tm] || (by[tm] = { time:tm, pax:0, join:0, bookings:0, charter:0, boats:[], warns:[] });
+    const n = tot(r.pax,'ad')+tot(r.pax,'chd')+tot(r.pax,'inf')+tot(r.pax,'foc');
+    sl.pax += n; if(!r.charter) sl.join += n;
+    if(!seen[r.bk.id]){ seen[r.bk.id]=1; sl.bookings++; if(r.charter) sl.charter++; }
+    const bid = r.charterBoatId || o.boatId; if(bid && sl.boats.indexOf(bid)<0) sl.boats.push(bid);
+  });
+  const out = Object.keys(by).sort((a,b)=> a===''?1 : b===''?-1 : a.localeCompare(b)).map(k=>by[k]);
+  out.forEach(sl=>{
+    if(!sl.time){ sl.warns.push('ยังไม่ระบุเวลาออก ' + sl.bookings + ' booking'); return; }
+    const cap = sl.boats.reduce((t,id)=>{ const b=(typeof getBoat==='function')?getBoat(id):null; return t + (Number(b&&b.cap)||6); }, 0) || 6;
+    if(sl.charter && (sl.join>0 || sl.charter>1)) sl.warns.push('เหมาลำอยู่เวลาเดียวกับใบอื่น · ต้องแยกลำ');
+    if(sl.join>0 && flex && flex.joinMin>0 && sl.join<flex.joinMin) sl.warns.push('Join ' + sl.join + '/' + flex.joinMin + ' คน · ยังไม่ถึงขั้นต่ำ');
+    if(sl.pax>cap) sl.warns.push(sl.pax + ' คน เกินความจุ ' + cap + ' · ต้องเพิ่มเรือหรือแยกเวลา');
+    if(!sl.boats.length) sl.warns.push('ยังไม่จัดเรือ');
+  });
+  return out;
+}
+if(typeof window!=='undefined'){ window.bookingV2DepartStrip=bookingV2DepartStrip; window.bookingV2DepartSlots=bookingV2DepartSlots; }

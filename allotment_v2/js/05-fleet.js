@@ -8931,8 +8931,8 @@ function flExtraNames(){
   return Object.keys(m).map(function(k){ return m[k]; }).sort(function(a,b){ return b.c-a.c; });
 }
 /* ══ กล่องจัดการรายการเบิกของ ══════════════════════════════════════════ */
-function _flPierLbl(k){ return k==='tublamu'?'Tub Lamu':k==='panwa'?'Visit Panwa':k==='ranong'?'Ranong':'ทุกท่า'; }
-function _flPierAb(k){ return k==='tublamu'?'TL':k==='panwa'?'VP':k==='ranong'?'RN':'ทุกท่า'; }
+function _flPierLbl(k){ return k==='tublamu'?'Tub Lamu':k==='panwa'?'Visit Panwa':k==='ranong'?'Ranong':k==='rawai'?'Rawai':'ทุกท่า'; }
+function _flPierAb(k){ return k==='tublamu'?'TL':k==='panwa'?'VP':k==='ranong'?'RN':k==='rawai'?'RW':'ทุกท่า'; }
 function _flEsc(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function flxClose(){ var h=document.getElementById('flx-host'); if(h) h.innerHTML=''; }
 function _flxHost(){
@@ -10827,7 +10827,7 @@ function flRenderEquip(){
   const boats=all.filter(b=>b.id===_flEquipBoat||(FL_ENGINES||[]).some(e=>e.boatId===b.id)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   if(!_flEquipBoat && boats.length) _flEquipBoat=boats[0].id;
   const boat=getBoat(_flEquipBoat)||boats[0]||{};
-  const bid=boat.id, pierLbl=boat.pier==='tublamu'?'Tub Lamu':boat.pier==='panwa'?'Visit Panwa':boat.pier==='ranong'?'Ranong':(boat.pier||'');
+  const bid=boat.id, pierLbl=boat.pier==='tublamu'?'Tub Lamu':boat.pier==='panwa'?'Visit Panwa':boat.pier==='ranong'?'Ranong':boat.pier==='rawai'?'Rawai':(boat.pier||'');
   const engs=(FL_ENGINES||[]).filter(e=>e.boatId===bid).sort((a,b)=>flPosRank(a.pos)-flPosRank(b.pos));
   const waitPos=[]; _flEqLoose(bid).forEach(g=>{ if(g.onBoatId===bid && g.onBoatPos && !engs.some(e=>flPosRank(e.pos)===flPosRank(g.onBoatPos)) && !waitPos.some(v=>flPosRank(v.pos)===flPosRank(g.onBoatPos))) waitPos.push(_flEqVirt('pos:'+bid+':'+g.onBoatPos)); });
   const rowsE=engs.concat(waitPos.filter(Boolean)).sort((a,b)=>flPosRank(a.pos)-flPosRank(b.pos));
@@ -19525,7 +19525,7 @@ function flRenderInsights(){
       <div style="flex:1;min-width:0">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
           <span style="font-size:13px;font-weight:600;color:${dim.ink}">${s.name}</span>
-          <span style="font-size:10px;color:${dim.ink3};font-family:'DM Mono',monospace">${s.pier==='tublamu'?'Tub Lamu':s.pier==='panwa'?'Visit Panwa':s.pier==='ranong'?'Ranong':'—'}</span>
+          <span style="font-size:10px;color:${dim.ink3};font-family:'DM Mono',monospace">${s.pier==='tublamu'?'Tub Lamu':s.pier==='panwa'?'Visit Panwa':s.pier==='ranong'?'Ranong':s.pier==='rawai'?'Rawai':'—'}</span>
         </div>
         <div style="display:flex;gap:12px;align-items:center">
           <span style="font-size:10px;color:${dim.ink2}"><strong style="font-family:'DM Mono',monospace;color:${dim.ink};font-size:12px">${s.jobs}</strong> jobs</span>

@@ -1762,7 +1762,7 @@ function psuDate(d){
   const mo = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][Number(m[2])-1] || m[2];
   return Number(m[3]) + ' ' + mo + ' ' + m[1];
 }
-function psuPierName(p){ return p==='tublamu'?'Tub Lamu':p==='panwa'?'Visit Panwa':p==='ranong'?'Ranong':(p||'ไม่ระบุท่า'); }
+function psuPierName(p){ return p==='tublamu'?'Tub Lamu':p==='panwa'?'Visit Panwa':p==='ranong'?'Ranong':p==='rawai'?'Rawai':(p||'ไม่ระบุท่า'); }
 /* §psuPierOrd (owner 2026-12-15: "เอาทับละมุ วิสิฐ ระนอง เรียงแบบนี้") · ลำดับท่าทุกที่ในหน้านี้ · ไม่ระบุท่าไว้ท้ายสุด */
 function psuPierOrd(a, b){ const O = ['tublamu','panwa','ranong']; const i = p => { const k = O.indexOf(p); return k < 0 ? (p ? 50 : 99) : k; }; return (i(a) - i(b)) || String(a||'').localeCompare(String(b||'')); }
 function psuPierCI(p){ return ({ tublamu:{bg:'#00BCDF',ink:'#000F4C'}, panwa:{bg:'#000F4C',ink:'#fff'}, ranong:{bg:'#006595',ink:'#fff'} })[p] || {bg:'#9AA3B8',ink:'#fff'}; }
@@ -2828,7 +2828,7 @@ function psuRenderMatrixAll(){
   // Routes from ROUTES (active only)
   const allRoutes = (typeof ROUTES!=='undefined' ? ROUTES.filter(r => r.active !== false) : []);
   // Pier labels + counts
-  const pierLabel = p => p==='tublamu'?'Tub Lamu':p==='panwa'?'Visit Panwa':p==='ranong'?'Ranong':(p||'—');
+  const pierLabel = p => p==='tublamu'?'Tub Lamu':p==='panwa'?'Visit Panwa':p==='ranong'?'Ranong':p==='rawai'?'Rawai':(p||'—');
   const pierColor = p => psuPierCI(p).ink;
   const pierBg    = p => psuPierCI(p).bg;
   const pierCounts = {};
@@ -8780,7 +8780,7 @@ const BA_CAP_TOL = 2;
 window._bkV2BoatSel = window._bkV2BoatSel || {};
 // Boat-assign cell (select + upgrade) reused by the By-trip-date manifest "Boat Assign mode"
 // short pier label for the boat picker (e.g. Visit Panwa → VP)
-function _baPierShort(p){ return p==='panwa'?'VP':p==='tublamu'?'TL':p==='ranong'?'RN':(p?String(p).slice(0,2).toUpperCase():'—'); }
+function _baPierShort(p){ return p==='panwa'?'VP':p==='tublamu'?'TL':p==='ranong'?'RN':p==='rawai'?'RW':(p?String(p).slice(0,2).toUpperCase():'—'); }
 // Boat cell · button that opens the boat-picker popup (+ upgrade toggle)
 function baBoatCellHTML(bk, routeId, date, alloc){
   const e=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -32971,11 +32971,11 @@ function vehDaySetZone(id,date,z){ const v=vehGet(id); if(!v)return; v.dayZone=v
 const VEH_FAM_ABBR={similan:'SM',surin:'SR',phiphi:'PP',krabi:'KB',whaleshark:'WS'};
 function _vehFam(fid){ return (typeof _BKV2_FAMILIES!=='undefined'?_BKV2_FAMILIES:[]).find(f=>f.id===fid)||null; }
 function _vehFamPier(fid){ if(typeof ROUTES==='undefined')return null; const r=ROUTES.find(rr=>{ const f=bookingV2RouteFamily(rr.id); return f&&f.id===fid; }); return r?r.pier:null; }
-function _vehFamZone(fid){ const p=_vehFamPier(fid); return p==='panwa'?'PK':p==='tublamu'?'KL':p==='ranong'?'RN':null; }   /* §rnVan */
+function _vehFamZone(fid){ const p=_vehFamPier(fid); return p==='panwa'?'PK':p==='tublamu'?'KL':p==='ranong'?'RN':p==='rawai'?'RW':null; }   /* §rnVan */
 function _vehFamsOpenOn(date){ if(typeof ROUTES==='undefined') return (typeof _BKV2_FAMILIES!=='undefined'?_BKV2_FAMILIES:[]); const set={}; ROUTES.forEach(r=>{ if(typeof bookingV2IsRouteOpenOn==='function' && !bookingV2IsRouteOpenOn(r.id,date)) return; const f=bookingV2RouteFamily(r.id); if(f) set[f.id]=f; }); const arr=Object.values(set); return arr.length?arr:(typeof _BKV2_FAMILIES!=='undefined'?_BKV2_FAMILIES:[]); }
 // ── Real-program (route) helpers · matrix assigns actual ROUTES, not grouped families ──
 function _vehRoute(rid){ return (typeof ROUTES!=='undefined'?ROUTES:[]).find(r=>r.id===rid)||null; }
-function _vehRouteZone(rid){ const r=_vehRoute(rid); if(!r)return null; return r.pier==='panwa'?'PK':r.pier==='tublamu'?'KL':r.pier==='ranong'?'RN':null; }   /* §rnVan */
+function _vehRouteZone(rid){ const r=_vehRoute(rid); if(!r)return null; return r.pier==='panwa'?'PK':r.pier==='tublamu'?'KL':r.pier==='ranong'?'RN':r.pier==='rawai'?'RW':null; }   /* §rnVan */
 /* ══ §routeCode (2026-11-13) · รหัสย่อของโปรแกรม ═══════════════════════════════════════
    เจ้าของ: "ตอนนี้เราใช้ รหัส ปรับอะไรได้บ้างไหม … ที่จะขึ้นทุกโปรแกรม"
    ของเดิม = เลข id ตัด r ออก · โปรแกรมรุ่นแรกได้ 1–12 แต่ที่สร้างทีหลัง (ระนองทั้งหมด · โปรแกรมบก) id เป็นเลขเวลา 13 หลัก
@@ -33001,6 +33001,32 @@ function laRouteCodeGuess(name){
   t=t.filter(function(w){ return !stop[w]; });
   var c=!t.length?'':(t.length>=3?(t[0][0]+t[1][0]+t[2][0]):(t.length===2?(t[0][0]+t[1].slice(0,2)):t[0].slice(0,3)));
   return String(c).toUpperCase();
+}
+/* §rawaiPier (2026-12-23) · โปรแกรมที่ออกตามเวลาลูกค้า (Lavoya Island · เรือหางยาวท่า Rawai)
+   โปรแกรมทางเรือที่ตั้งท่า Rawai ทุกตัวเป็นแบบนี้ · 1 เวลาออก = เรือ 1 ลำ
+   joinMin = Join ต้องมีกี่คนต่อรอบถึงจะออก (ตั้งในฟอร์มโปรแกรม · เก็บรวมที่ route_flex · ค่าเริ่ม 4) */
+var LA_FLEX_JOIN_MIN = 4;
+function laRouteFlex(rid){
+  var r=(typeof getRoute==='function')?getRoute(rid):null;
+  var on=!!(r && r.pier==='rawai' && !(typeof laIsLandRoute==='function' && laIsLandRoute(r)));
+  var m=null; try{ m=(typeof ctRead==='function')?ctRead('route_flex'):null; }catch(_){ }
+  var e=(m && typeof m==='object' && !Array.isArray(m)) ? m[rid] : null;
+  var n=(e && typeof e.join_min==='number' && e.join_min>=0) ? e.join_min : LA_FLEX_JOIN_MIN;
+  return { on:on, joinMin:n };
+}
+function laRouteFlexSave(rid, val){
+  if(!rid) return;
+  var n=Math.round(Number(val)); if(String(val==null?'':val).trim()==='' || !isFinite(n) || n<0) n=LA_FLEX_JOIN_MIN; if(n>99) n=99;
+  var m=null; try{ m=(typeof ctRead==='function')?ctRead('route_flex'):null; }catch(_){ }
+  var cur=(m && typeof m==='object' && !Array.isArray(m)) ? Object.assign({}, m) : {};
+  if(cur[rid] && cur[rid].join_min===n) return;
+  if(!cur[rid] && n===LA_FLEX_JOIN_MIN) return;   /* ค่าเริ่ม ไม่ต้องเก็บ */
+  cur[rid]={ join_min:n };
+  if(typeof ctWrite==='function') ctWrite('route_flex', cur);
+}
+/* เวลาออกของบุคกิ้งหนึ่งใบในวันนั้น · '' = ยังไม่ระบุ */
+function laBkDepartTime(bk, date){
+  try{ var o=(typeof bkOpsRead==='function')?bkOpsRead(bk,date):(bk.ops||{}); return String((o&&o.departTime)||'').trim(); }catch(_){ return ''; }
 }
 function laRouteCodeMap(){
   var now=Date.now(); if(_laRouteCodeC && now-_laRouteCodeC.at<1500) return _laRouteCodeC;

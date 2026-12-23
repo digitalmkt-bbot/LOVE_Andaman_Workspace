@@ -979,6 +979,24 @@
   /* §retTime (2026-12-18) · owner: "พอเลือกให้มีรถกลับ เวลากลับระบุไม่ได้" · the return pickup of a web transfer
      (PATCH trip-ops { return_pickup_time }, migration 775): '20:00' / '20.00' / '20:00-20:15', '' clears. The van job
      sheet prints it on the return row. Saves on change (Enter / leaving the box), so the text is final: a refusal is said. */
+  /* §rawaiPier (2026-12-23) · owner: Lavoya Island "ออกตามเวลาของ ลค ได้" · the boat's departure for this booking
+     (PATCH trip-ops { depart_time }, migration 780): one time '09:30' / '9.30' / '2 pm', '' clears. */
+  window.bookingV2SetDepartTime = function(bkId, val, date){
+    var b = findBooking(bkId); if(!b) return null;
+    var d = typeof bkOpsDate === 'function' ? bkOpsDate(b, date) : date;
+    var v = text(val).trim();
+    return patchTripOps(b, d, { depart_time: v || null }).then(function(res){
+      var op = res && res.trip && res.trip.operations;
+      opsBlock(b, d).departTime = op ? (op.depart_time || '') : v;
+      if(O.toast) O.toast({ kind: 'ok', title: v ? ('เวลาออกเรือ ' + (opsBlock(b, d).departTime || v)) : 'ลบเวลาออกเรือแล้ว' });
+      if(typeof window.bookingV2RenderKeep === 'function') window.bookingV2RenderKeep();
+      return res;
+    }, function(e){
+      O.fail('เวลาออกเรือไม่ได้บันทึก', e);
+      if(typeof window.bookingV2RenderKeep === 'function') window.bookingV2RenderKeep();
+      return null;
+    });
+  };
   window.bookingV2SetReturnTime = function(bkId, val, date){
     var b = findBooking(bkId); if(!b) return null;
     var d = typeof bkOpsDate === 'function' ? bkOpsDate(b, date) : date;

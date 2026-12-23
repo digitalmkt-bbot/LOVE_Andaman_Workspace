@@ -42,7 +42,7 @@
     var lkHtml=function(n){ return n>0?('<span class="dp-lk" title="'+laT('ล็อก')+' '+n+'">'+_DP_LOCK+'<b>'+n+'</b></span>'):''; };
     var frHtml=function(cap,av,bk){ if(!(cap>0)) return '<span class="dp-fr none">'+(bk>0?laT('ไม่จำกัด'):'&mdash;')+'</span>';
       return av<=0?'<span class="dp-fr full">'+laT('เต็ม')+'</span>':('<span class="dp-fr'+(av/cap<0.2?' low':'')+'">'+laT('ว่าง')+' '+av+'</span>'); };
-    var pierAb=function(p){ return p==='tublamu'?'TL':p==='panwa'?'VP':p==='ranong'?'RN':(p||''); };
+    var pierAb=function(p){ return p==='tublamu'?'TL':p==='panwa'?'VP':p==='ranong'?'RN':p==='rawai'?'RW':(p||''); };
     var subOf=function(r,f){ var x=String(r.name||r.id).replace((f&&f.name)||'','').replace(/^[\s·\-]*by[\s·\-]*/i,'').replace(/^[\s·\-]+/,'').trim();
       return x||((typeof bookingV2RouteShort==='function'&&bookingV2RouteShort(r.id))||r.name||r.id); };
     /* รอบที่ขึ้นกระดาน: เปิดวันนั้นและมีที่นั่ง/คนจอง/ล็อก · หรือปิดแต่ยังมีคนจองค้าง */
