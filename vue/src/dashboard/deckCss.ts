@@ -83,21 +83,19 @@ html[data-sb-theme="dark"] %H .dk .dk-live[data-side="b2b"] .dv-lvhd .s:nth-of-t
 %H .dk-t.hero{background:var(--k-hero)}
 %H .dk-t.hero b{font-size:40px;color:var(--k-accink)}
 %H .dk-t.good b{color:var(--k-good)}
-/* the two sales tiles wear their side's colour, glossy (owner 2026-12-23): B2B blue, B2C pink, as the Live bookings title bars */
-%H .dk-t.b2b,%H .dk-t.b2c{border-top-color:transparent;border-left-color:transparent;overflow:hidden;isolation:isolate}
-%H .dk-t.b2b{background:linear-gradient(165deg,#2F7BFF 0%,#0B3FA8 58%,#072C7A 100%)}
-%H .dk-t.b2c{background:linear-gradient(165deg,#F06AAE 0%,#B0276B 58%,#861A50 100%)}
-%H .dk-t.b2b::before,%H .dk-t.b2c::before{content:'';position:absolute;inset:0 0 52% 0;z-index:-1;border-radius:0 0 60% 60%/0 0 100% 100%;
-  background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.04))}
-%H .dk-t.b2b::after,%H .dk-t.b2c::after{content:'';position:absolute;top:-40%;bottom:-40%;left:-30%;width:22%;z-index:-1;transform:rotate(18deg);
-  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.42),rgba(255,255,255,0));animation:dkShine 6s ease-in-out infinite}
-%H .dk-t.b2c::after{animation-delay:.9s}
-@keyframes dkShine{0%,62%{left:-30%}100%{left:125%}}
-@media (prefers-reduced-motion:reduce){ %H .dk-t.b2b::after,%H .dk-t.b2c::after{animation:none;left:68%} }
-%H .dk-t.b2b b,%H .dk-t.b2c b{color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.22)}
-%H .dk-t.b2b i,%H .dk-t.b2c i{color:rgba(255,255,255,.92)}
-%H .dk-t.b2b{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
-%H .dk-t.b2c{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+/* the two sales figures wear their side's colour with a gloss (owner 2026-12-23: colour on the number, not the tile): B2B blue, B2C pink */
+%H .dk-t.b2b{--tb:#0B3FA8;--g1:#5C9BFF;--g2:#0B3FA8;--g3:#1557D6}
+%H .dk-t.b2c{--tb:#B0276B;--g1:#FF8CC6;--g2:#B0276B;--g3:#D83C8C}
+html[data-sb-theme="dark"] %H .dk-t.b2b{--tb:#2F7BFF;--g1:#B9D4FF;--g2:#3D86FF;--g3:#7FB0FF}
+html[data-sb-theme="dark"] %H .dk-t.b2c{--tb:#F08DBD;--g1:#FFD3E8;--g2:#F25FA6;--g3:#FF9CCB}
+%H .dk-t.b2b b,%H .dk-t.b2c b{color:var(--g2);
+  background:linear-gradient(100deg,var(--g2) 0%,var(--g3) 30%,var(--g1) 46%,#fff 50%,var(--g1) 54%,var(--g3) 70%,var(--g2) 100%) 100% 0/260% 100%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:dkShine 5.5s ease-in-out infinite;
+  filter:drop-shadow(0 1px 0 rgba(0,15,76,.10))}
+%H .dk-t.b2c b{animation-delay:.8s}
+%H .dk-t.b2b b s,%H .dk-t.b2c b s{-webkit-text-fill-color:transparent}
+@keyframes dkShine{0%,55%{background-position:100% 0}100%{background-position:0% 0}}
+@media (prefers-reduced-motion:reduce){ %H .dk-t.b2b b,%H .dk-t.b2c b{animation:none;background-position:62% 0} }
 %H .dk-t.bad b{color:var(--k-bad)}
 
 /* ── cards ── */
