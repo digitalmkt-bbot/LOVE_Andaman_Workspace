@@ -2,7 +2,8 @@
      the last 30 days / 12 months stacked by the top 3 routes over a capacity outline. Every count from GET /v1/dashboard (the day answer
      and its rolling_month / rolling_year windows); the bars and labels are legacy's, same markup and inline styles. -->
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { api } from '../core/api';
 import { t } from '../core/i18n';
 import type { CatRoute } from './dashboard';
 import { CHARTER_COLOR, SEG_PAL, dayView, windowView, type DayBar, type DayWithSeries, type OvMode } from './overview';
@@ -50,13 +51,36 @@ const dayBars = computed<DeckBar[]>(() => {
   const max = Math.max(1, ...all.map((b) => b.val));
   return all.map((b) => ({ ...b, h: Math.max(b.val / max * 100, 3) }));
 });
+/* §dashCxlWhy · the day's red chip counts every closed trip (the day answer's weather_routes), whatever the reason; legacy wrote
+   "ยกเลิกจากอากาศ" on all of them. Read the day's closures (GET /v1/weather-closures) and say the real reason: weather keeps the old
+   words, anything else reads "ทริปยกเลิก · <reason>". Until the read answers, or if it fails, the old words stay. */
+interface Closure { route_id: string; service_date: string; reason?: string | null; reopened_at?: string | null }
+const closures = ref<Record<string, Closure[]>>({});
+watch(() => [props.answer.date, day.value.weather] as const, ([ds, n]) => {
+  if (!ds || !(n > 0) || !api.enabled()) return;
+  api.get<{ weather_closures?: Closure[] }>('/v1/weather-closures', { from: ds, to: ds })
+    .then((j) => { closures.value = { ...closures.value, [ds]: (j?.weather_closures ?? []).filter((c) => c && c.service_date === ds && !c.reopened_at) }; })
+    .catch(() => { /* the chip keeps its old words */ });
+}, { immediate: true });
+const REASON: Record<string, [string, string]> = { weather: ['อากาศ', 'Weather'], minpax: ['ไม่ถึงคุ้มทุน', 'Below break-even'], boat: ['เรือเสีย / ไม่มีเรือ', 'No boat'], other: ['อื่นๆ', 'Other'] };
+const cxlChip = computed(() => {
+  const old = { icon: '\u26C8', text: t('ยกเลิกจากอากาศ'), title: '' };
+  const list = closures.value[props.answer.date];
+  if (!list || !list.length) return old;
+  const en = t('วันนี้') !== 'วันนี้';
+  const why = (c: Closure): string => { const r = REASON[c.reason || 'weather'] ?? REASON.other; return en ? r[1] : r[0]; };
+  const title = list.map((c) => (props.cat.find((r) => r.id === c.route_id)?.name || c.route_id) + ' · ' + why(c)).join('\n');
+  if (list.every((c) => (c.reason || 'weather') === 'weather')) return { ...old, title };
+  const kinds = [...new Set(list.map(why))];
+  return { icon: '\u2298', text: (en ? 'Trip cancelled' : 'ทริปยกเลิก') + (kinds.length === 1 ? ' · ' + kinds[0] : ''), title };
+});
 const chTitle = computed(() => day.value.bars.filter((b) => b.charter !== undefined).map((b) => b.label + ' ' + b.val).join('\n'));
 </script>
 
 <template>
   <div class="dv-ov">
     <div class="dv-ct"><span class="big">{{ 'Bookings overview · ' + period }}</span>
-      <span v-if="mode === 'day' && day.weather > 0" class="dv-cnt" style="background:#FCEBEB;color:#A32D2D">&#9928; {{ t('ยกเลิกจากอากาศ') }} {{ day.weather }}</span>
+      <span v-if="mode === 'day' && day.weather > 0" class="dv-cnt" style="background:#FCEBEB;color:#A32D2D" :title="cxlChip.title || undefined">{{ cxlChip.icon }} {{ cxlChip.text }} {{ day.weather }}</span>
       <span class="sp"></span>
       <span class="dv-ovseg"><button v-for="s in segs" :key="s.m" :class="{ on: mode === s.m }" @click="emit('mode', s.m)">{{ t(s.l) }}</button></span></div>
     <div v-if="state === 'failed'" role="status" style="padding:12px">Booking chart could not load. <span v-if="win">Showing the previous result.</span> <button @click="emit('retry')">Retry</button></div>
