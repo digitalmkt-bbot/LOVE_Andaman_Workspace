@@ -4240,14 +4240,7 @@ ul.bkimp-batch-warnings{padding-left:20px}
 .bt-dep{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;color:#0F6E56;background:#E6F5EF;border-radius:6px;padding:1px 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .bt-dep.warn{color:#A32D2D;background:#FCEBEB}
 .bt-depx{color:#A32D2D!important;border-color:#EFC5BD!important;background:#FDF4F2!important;font-weight:700}
-/* owner 2026-12-23 "ใช้สีแบบไล่ระดับ User จะเห็นชัด" · ชั้น 1 โปรแกรม = เข้มสุด · ชั้น 2 รอบเรือ = กลาง · ชั้น 3 แถวบุคกิ้ง = อ่อน */
-.t2-mtbl tr.t2-pband.rw>td{background:#B2305C!important;border-bottom:0!important;color:#fff}
-.t2-mtbl tr.t2-pband.rw>td *{color:#fff!important}
-.t2-mtbl tr.t2-pband.rw>td.pp{color:#fff!important}
-.t2-mtbl tr.t2-pband.rw>td.pp.z{color:rgba(255,255,255,.55)!important}
-.t2-mtbl tr.t2-pband.rw .pb,.t2-mtbl tr.t2-pband.rw .pb *{color:#7A1F40!important;background:#fff!important}
-.t2-mtbl tr.t2-pband.rw .pd{background:#fff!important}
-.t2-mtbl tr.t2-pband.rw em,.t2-mtbl tr.t2-pband.rw .pbt{background:rgba(255,255,255,.2)!important;border-color:rgba(255,255,255,.45)!important}
+/* §rawaiPier · แถบรอบเรือ ไล่เฉดตามลำดับรอบของวัน lv0 อ่อนสุด → lv4 เข้มสุด */
 .t2-mtbl tr.t2-rwband>td{padding:0!important;background:#F3B4C8!important;border-top:3px solid #fff;border-bottom:1px solid #E08FAB}
 .t2-rwband .zw{display:flex;align-items:center;gap:12px;padding:7px 14px 7px 28px;font-size:12px;color:#5c2338}
 .t2-rwband .zkind{font-size:10px;font-weight:800;letter-spacing:.06em;color:#7A1F40;text-transform:uppercase}
@@ -4258,4 +4251,9 @@ ul.bkimp-batch-warnings{padding-left:20px}
 .t2-rwband .rwok{font-weight:800;color:#0B5A46;background:#fff;border-radius:6px;padding:2px 9px}
 .t2-rwband.none>td{background:#F6DDB5!important;border-bottom-color:#E2B873}
 .t2-rwband.none .rwt{font-size:13px;color:#7A4A00}
-.t2-mtbl tr.t2-rwband~tr:not(.t2-rwband):not(.t2-pband)>td{background-color:#FFF7FA}
+.t2-mtbl tr.t2-rwband.lv0>td{background:#FBE1EA!important}
+.t2-mtbl tr.t2-rwband.lv1>td{background:#F5C2D3!important}
+.t2-mtbl tr.t2-rwband.lv2>td{background:#EDA2BC!important}
+.t2-mtbl tr.t2-rwband.lv3>td{background:#E383A5!important}
+.t2-mtbl tr.t2-rwband.lv4>td{background:#D6658F!important}
+.t2-mtbl tr.t2-rwband.none>td{background:#F6DDB5!important}
