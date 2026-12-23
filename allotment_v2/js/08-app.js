@@ -19298,6 +19298,15 @@ function pckFoldIcon(bid, cls, px, folded){
     +'<svg width="'+Math.round(px*.47)+'" height="'+Math.round(px*.47)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(folded?'M6 9l6 6 6-6':'M6 15l6-6 6 6')+'"/></svg></button>';
 }
 /* บรรทัดเดียวแทนรายชื่อของลำที่พับ · มุมมองตารางใช้บรรทัดนี้ทั้งบรรทัด มุมมองการ์ดใช้ใต้หัวเรือ */
+/* §swAlso · ป้ายที่หัวเรือ · ลำที่เสีย = ลูกค้ากลับลำไหนกี่คน · ลำที่รับเพิ่ม = +N จากลำไหน · กดเปิดใบรายชื่อขากลับ */
+function pckSwBoatTag(bid, date){
+  try{
+    var op=btSwOp(date, bid)||{}, ev=op.swap; if(!ev) return btSwBoatTag({ id:bid, pax:(+baAssignedPax(date, bid)||0) }, date);
+    var L=[{ to:ev.to, pax:+ev.pax||0 }].concat(btSwAlso(ev));
+    return ' <span style="'+BT_SW_PILL+';color:#A32D2D;background:#FFF5F4;border-color:#F3B7B2" onclick="event.stopPropagation();bop2SwapView(\''+date+'\',\''+bid+'\')" title="เสียกลางทาง · กดดูใบรายชื่อขากลับ">&#128295; ขากลับ &rarr; '
+      +L.map(function(x){ return btSwE(btSwNm(x.to))+' '+(+x.pax||0); }).join(' · ')+'</span>';
+  }catch(_){ return ''; }
+}
 function pckFoldLine(B, date, withHead){
   var e=ckEsc, a=pckAgg(B.rows), bid=B.bid, col=pckBoatColor(bid), dep=pckDepOf(B.torder[0]);
   var done=a.pax>0 && a.onP>=a.pax;
@@ -19307,7 +19316,7 @@ function pckFoldLine(B, date, withHead){
     return '<button onclick="event.stopPropagation();'+fn+'(\''+id+'\''+extra+')" style="cursor:pointer;border-radius:16px;padding:5px 12px;font:700 12px system-ui,sans-serif;'
       +(main?('background:'+col+';color:'+ink+';border:1px solid '+(ink==='#fff'?col:'#B9B6AC')):'background:#fff;color:#2f2f2b;border:1px solid #D9D6CC')+'">'+lbl+'</button>'; };
   return '<div class="pck-foldline" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:#fff;border:1px solid #E7E4DC;border-left:6px solid '+col+';border-radius:12px;margin:'+(withHead?'0 0 8px':'8px 0 0')+';font-size:13px">'
-    +(withHead?('<b style="font-size:14px">'+e(pckBoatName(bid))+'</b>'+(dep?('<span style="color:#6b6a63">ออก '+e(dep)+'</span>'):'')):'')
+    +(withHead?('<b style="font-size:14px">'+e(pckBoatName(bid))+'</b>'+pckSwBoatTag(bid,date)+(dep?('<span style="color:#6b6a63">ออก '+e(dep)+'</span>'):'')):'')
     +'<span style="font-weight:800;color:'+(done?'#0F6E56':'#7A4A00')+'">'+(done?'&#10003; ขึ้นเรือครบ':'พับไว้ · ขึ้นเรือ')+' '+a.onP+'/'+a.pax+' pax</span>'
     +'<span style="color:#8a8a82">'+a.n+' booking · ไม่แสดงรายชื่อ</span>'
     +(a.due>0?('<span style="color:#7A4A00;font-weight:700">ค้างเก็บ &#3647;'+Math.round(a.due).toLocaleString()+'</span>'):'')
@@ -21993,7 +22002,7 @@ function pckRowHtml(r, date, sheet){
   }
   return '<tr class="'+cls+'">'
    +headCells
-   +'<td class="pcs-nm"'+pckNameTdAttr(r, sheet)+'>'+((typeof bkUpgTagHtml==='function')?bkUpgTagHtml(b, date):'')+pckNameCell(r, sheet)+'</td>'   /* §upgTagPck · ป้ายอยู่บรรทัดของตัวเอง เหนือชื่อ */
+   +'<td class="pcs-nm"'+pckNameTdAttr(r, sheet)+'>'+((typeof bkUpgTagHtml==='function')?bkUpgTagHtml(b, date):'')+pckNameCell(r, sheet)+(function(){ var w=(typeof bkSwTag==='function')?bkSwTag(b, date):''; return w?'<div style="margin-top:2px;white-space:nowrap;font-size:10px;font-weight:700;color:#6B7785">ขากลับ'+w+'</div>':''; })()+'</td>'   /* §swAlso · ขากลับลำไหน (แถวยังอยู่ใต้เรือขาไป) */   /* §upgTagPck · ป้ายอยู่บรรทัดของตัวเอง เหนือชื่อ */
    +px('ad')+px('chd')+px('inf')+px('foc')
    +(sheet
      ? ('<td class="pcs-tm">'+(r._ovnBack
@@ -24976,7 +24985,7 @@ function pckSheetBand(kind, key, rows, date, lvl){
     +'<span class="pcs-kind">'+(isBoat?'เรือ':'รถ')+'</span>'
     +'<span class="pcs-pill" style="background:'+e(col)+';color:'
       +((typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(col):'#fff')+'">'+e(nm)+'</span>'
-    +extra
+    +(isBoat?pckSwBoatTag(key,date):'')+extra
     +'<span class="pcs-sm">ถึงท่า <b>'+a.arr+'/'+a.n+'</b> &middot; ขึ้นเรือ <b>'+a.on+'</b> &middot; '+a.pax+' pax</span>'
     +(a.due>0?('<span class="pcs-due">ค้างเก็บ &#3647;'+Math.round(a.due).toLocaleString()+'</span>'):'')
     +(a.on===a.n&&a.n?'<span class="pcs-ok">&#10003; ขึ้นเรือครบ</span>':'')
@@ -26077,7 +26086,7 @@ function _renderPierCheckinBody(host, date, _pf0){
       var live=(B.rows||[]).some(function(r){ return r && !r.strand && !r._vd; });
       cardsHtml+='<div class="pck-boat pck-folded pck-f2" id="pckg-'+bid.replace(/[^A-Za-z0-9_-]/g,'_')+'" style="background:'+col+';color:'+ink+'">'
         +'<div class="pf-id"><div class="pck-bmark" style="background:rgba('+tr+',.16);border:1px solid rgba('+tr+',.32)">'+e(pckBoatMark(boat.name||bid))+'</div>'
-          +'<div class="pck-bname" title="'+e(boat.name||bid)+'">'+e(boat.name||bid)+'</div></div>'
+          +'<div class="pck-bname" title="'+e(boat.name||bid)+'">'+e(boat.name||bid)+'</div>'+pckSwBoatTag(bid,date)+'</div>'
         +'<div class="pf-rt"><span class="pck-rchip" style="color:'+rCol+'" title="'+e(multi?B.torder.map(function(k){ var R=(typeof getRoute==='function'?getRoute(k):null)||{}; return R.name||k; }).join(' · '):rTxt)+'">'+e(rTxt)+'</span>'
           +((!multi&&dep0)?'<span class="pck-rdep" style="background:'+(rt0.color||'#5F5E5A')+'">ออก '+e(dep0)+'</span>':'')+'</div>'
         +'<div class="pf-ch">'
@@ -26101,7 +26110,7 @@ function _renderPierCheckinBody(host, date, _pf0){
     cardsHtml+='<div class="pck-boat" id="pckg-'+bid.replace(/[^A-Za-z0-9_-]/g,'_')+'" style="background:'+col+'">'
       +'<div class="pck-bband" style="color:'+ink+'">'
       +'<div class="pck-bmark" style="background:rgba('+tr+',.16);border:1px solid rgba('+tr+',.32)">'+e(pckBoatMark(boat.name||bid))+'</div>'
-      +'<div><div class="pck-bname">'+e(boat.name||bid)+'</div><div class="pck-brt">'
+      +'<div><div class="pck-bname">'+e(boat.name||bid)+pckSwBoatTag(bid,date)+'</div><div class="pck-brt">'
       +(multi
         ? '<span class="pck-rchip" style="color:#2f2f2b">'+B.torder.length+' ทริปในวันนี้ · ดูชื่อทริปด้านล่าง</span>'
         : (B.torder.length
