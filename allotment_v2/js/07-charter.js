@@ -36,7 +36,8 @@ function chSetPierPill(val){
   document.querySelectorAll('#ch-pier-pills .loc-pill').forEach(p=>{
     p.classList.toggle('on', /tublamu/.test(p.getAttribute('onclick'))?val==='tublamu'
       : /panwa/.test(p.getAttribute('onclick'))?val==='panwa'
-      : /ranong/.test(p.getAttribute('onclick'))?val==='ranong' : false);
+      : /ranong/.test(p.getAttribute('onclick'))?val==='ranong'
+      : /rawai/.test(p.getAttribute('onclick'))?val==='rawai' : false);   /* §rawaiPier */
   });
 }
 

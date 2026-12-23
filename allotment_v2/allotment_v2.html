@@ -3204,7 +3204,7 @@
       <div class="form-row"><label class="form-label">ชื่อเรือ <span style="color:var(--red)">*</span></label><input type="text" id="ch-name" placeholder="เช่น Charter Boat 1"></div>
       <div class="form-2">
         <div class="form-row"><label class="form-label">ประเภท</label>
-          <select id="ch-type"><option>Speedboat</option><option>Catamaran</option><option>Big Boat</option></select>
+          <select id="ch-type"><option>Speedboat</option><option>Catamaran</option><option>Big Boat</option><option>Longtail</option></select>
         </div>
         <div class="form-row"><label class="form-label">Capacity (PAX) <span style="color:var(--red)">*</span></label>
           <input type="number" id="ch-cap" value="40">
@@ -3213,6 +3213,7 @@
       <!-- §chEng (2026-12-11) · จำนวนเครื่องยนต์ของเรือเช่า · เดิมฟอร์มนี้ไม่ส่งค่า backend จึงตั้งเป็น 4 ให้เอง (ต้นทุน 4 EN / 3 EN ใช้ค่านี้) -->
       <div class="form-row" id="ch-eng-row"><label class="form-label">จำนวนเครื่องยนต์ <span id="ch-eng-req" style="color:var(--red)">*</span></label>
         <div style="display:flex;gap:6px;flex-wrap:wrap" id="ch-eng-pills">
+          <span class="loc-pill" data-e="1" onclick="chSetEng(1)">1 เครื่อง</span>
           <span class="loc-pill" data-e="2" onclick="chSetEng(2)">2 เครื่อง</span>
           <span class="loc-pill" data-e="3" onclick="chSetEng(3)">3 เครื่อง</span>
           <span class="loc-pill" data-e="4" onclick="chSetEng(4)">4 เครื่อง</span>
@@ -3227,6 +3228,7 @@
           <div class="loc-pill on" onclick="chSelPier('tublamu',this)">Tub Lamu Pier</div>
           <div class="loc-pill" onclick="chSelPier('panwa',this)">Visit Panwa</div>
           <div class="loc-pill" onclick="chSelPier('ranong',this)">Ranong Pier</div>
+          <div class="loc-pill" onclick="chSelPier('rawai',this)">Rawai Pier</div>
         </div>
         <input type="hidden" id="ch-pier" value="tublamu">
       </div>
@@ -3332,7 +3334,7 @@
   </div>
 </div>
 
-<script src="js/07-charter.js?v=rawai5-20261223"></script>
+<script src="js/07-charter.js?v=rawai6-20261223"></script>
 <!-- Doc Inline Edit Popup -->
 <div class="doc-edit-popup" id="doc-edit-popup">
   <div class="dep-title" id="dep-title">แก้ไขเอกสาร</div>
