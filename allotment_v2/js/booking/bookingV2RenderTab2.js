@@ -2130,7 +2130,7 @@ function bookingV2RenderTab2(){
         + `<span class="ok${U.ok?'':' z'}" title="${esc([laT('เติมที่นั่ง · ย้ายกลับได้')].concat(U.paid?[laTp('มีค่าอัปเกรด {0}',U.paid)]:[], Object.keys(U.okFrom).map(k=>k+' '+U.okFrom[k])).join(' · '))}">${laT('ย้ายได้')} <b>${U.ok}</b></span><i>/</i>`
         + `<span class="no${U.no?'':' z'}" title="${esc(noWhy||laT('ไม่มี'))}">${laT('ไม่ได้')} <b>${U.no}</b></span>`
         + `</span>`; })() : '';
-    const _pband = `<tr class="t2-pband${_notRun?' off':''}" style="--pc:${_notRun?'#A32D2D':_pbCol}"><td colspan="3" class="pl"><div class="pw">`
+    const _pband = `<tr class="t2-pband${_notRun?' off':''}${(_rwFlex.on&&!_notRun)?' rw':''}" style="--pc:${_notRun?'#A32D2D':_pbCol}"><td colspan="3" class="pl"><div class="pw">`
       + `<span class="pd"></span><span class="pn" title="${_pbNm}${_notRun?(' · '+laT('ไม่ออกวันนี้')):''}">${_pbNm}</span>`
       + `<span class="pt">${esc(dep)}${_pbPier?(' &middot; '+esc(_pbPier)):''}</span>`
       + `</div></td>`
