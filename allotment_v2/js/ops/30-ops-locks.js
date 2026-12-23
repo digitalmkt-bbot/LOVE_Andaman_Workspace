@@ -162,22 +162,36 @@
   /* ── read ─────────────────────────────────────────────────────────────── */
   /* K1: legacy's sweep (§lkSweep) as the server works it out · GET /v1/seat-locks/sweep, read with the list */
   var sweepData = null;
-  function load(){
-    if(loading){ again = true; return loading; }
+  /* §lkPart (2026-12-23) · owner "โหลดช้ามาก ก่อนหน้านั้นไม่เป็น". Measured on production 23 Dec: the whole list is 5,914 locks with
+     21,926 history lines = 9.4 MB (6.9 MB on 29 Nov), and every open window read it again each time any desk wrote a lock (6 times in
+     75 s in one idle window); a 0.1 s read then took up to 7 s. Only 740 locks are for today on (0.7 MB).
+     A quiet re-read (another desk's change, a booking saved here, opening the booking screen) now asks for the locks from yesterday on
+     (GET /v1/seat-locks?from=) and puts them over the rows it kept; the older rows stay as the last whole read left them. The whole
+     list is read at the start, after a lock written in this window, and again when the kept rows are older than FULL_MS. */
+  var FULL_MS = 10 * 60 * 1000, raw = null, fullAt = 0, wantFull = false;
+  function partFrom(){ try{ var d = new Date(O.today() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }catch(_){ return ''; } }
+  function load(part){
+    if(loading){ again = true; if(!part) wantFull = true; return loading; }
     lastLoadAt = Date.now();
     // w5-a: CS's embed token may read /v1/seat-locks but not the groups; the page then shows single locks only
     var embed = !!window.__laEmbedToken;
-    loading = Promise.all([O.get('/v1/seat-locks', { include: 'log' }), embed ? Promise.resolve(null) : O.get('/v1/seat-lock-groups'),
+    var from = (part && raw && Date.now() - fullAt < FULL_MS) ? partFrom() : '';
+    var q = { include: 'log' }; if(from) q.from = from;
+    loading = Promise.all([O.get('/v1/seat-locks', q), embed ? Promise.resolve(null) : O.get('/v1/seat-lock-groups'),
       embed ? Promise.resolve(null) : O.get('/v1/seat-locks/sweep').catch(function(e){ try{ console.warn('[ops] seat-lock sweep · ' + (e && e.message)); }catch(_){} return null; })]).then(function(a){
       var A = locks(); if(!A) return;
-      var next = build((a[0] && a[0].seat_locks) || [], (a[1] && a[1].seat_lock_groups) || []);
+      var rows = (a[0] && a[0].seat_locks) || [];
+      if(from && raw) rows = raw.filter(function(r){ return String(r.service_date || '') < from; }).concat(rows);
+      else fullAt = Date.now();
+      raw = rows;
+      var next = build(rows, (a[1] && a[1].seat_lock_groups) || []);
       A.length = 0; Array.prototype.push.apply(A, next);
       sweepData = a[2] || null;
       ready = true;
       markHolds();
       if(holdSig === null) holdSig = holdsSig();
-      try{ console.log('[ops] seat locks · ' + next.length); }catch(_){}
-    }).then(function(){ loading = null; if(again){ again = false; return load(); } }, function(e){ loading = null; again = false; throw e; });
+      try{ console.log('[ops] seat locks · ' + next.length + (from ? ' · from ' + from : '')); }catch(_){}
+    }).then(function(){ loading = null; if(again){ var full = wantFull; again = false; wantFull = false; return load(!full); } }, function(e){ loading = null; again = false; wantFull = false; throw e; });
     return loading;
   }
   /* a whole-boat hold shows on Boat Operation as legacy's charter-looking cell with boatLockId */
@@ -204,7 +218,7 @@
   /* §saveFreeze (2026-11-28) · quiet = a re-read after someone else's save (a booking save, the "โหลดเลย" click), not a lock write:
      it does not say O.wrote('locks'). Saying it told every cache on the page that something was saved, so the redraw after each
      booking save read the whole day again a second time (owner: "it still jump/freeze when i save"). A lock write still says it. */
-  function reload(quiet){ clearTimeout(soon); soon = null; return load().then(refreshBoard).then(function(){ if(!quiet) O.wrote('locks'); render(); }, function(e){ try{ console.warn('[ops] seat locks reload · ' + (e && e.message)); }catch(_){} }); }
+  function reload(quiet){ clearTimeout(soon); soon = null; return load(!!quiet).then(refreshBoard).then(function(){ if(!quiet) O.wrote('locks'); render(); }, function(e){ try{ console.warn('[ops] seat locks reload · ' + (e && e.message)); }catch(_){} }); }
   var soon = null;
   function reloadSoon(){ clearTimeout(soon); clearTimeout(later); later = null; soon = setTimeout(function(){ soon = null; if(O.enabled() && ready) reload(true); }, 400); }
   /* §locksLazy (2026-11-29) · another desk's booking save re-read every lock (4,400 locks + their history, 6.9 MB) in every open
