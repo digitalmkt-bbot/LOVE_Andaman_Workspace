@@ -91,6 +91,8 @@
        first time (no local copy) came in without serviceBoat until a Fleet page re-read it (22-ops-fleet-boats.js), so the
        Visit Panwa dinghy was offered in Boat Operation's "+ ADD AVAILABLE" and every other passenger picker that day */
     if(s.service_boat != null) o.serviceBoat = !!s.service_boat;
+    // §pjOffSheet (2026-12-23) · same gap for a retired boat (Juliet): the flag only arrived once a Fleet page was opened
+    if(s.retired != null){ o.retired = !!s.retired; o.retiredOn = s.retired_on || null; }
     if(!local){ o.log = [{ s: 'available', from: O.today(), to: null }]; o.docs = []; }
     return o;
   }

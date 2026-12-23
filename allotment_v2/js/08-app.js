@@ -72385,6 +72385,18 @@ function pjPierOf(boat, date){
   var a=pjAsnAt(boat, date);
   return (a && a.toPier) || (boat && boat.pier) || '';
 }
+/* §pjOffSheet (2026-12-23) · owner "Dinghy ไม่ใช่เรือรับ ลค ไม่ควรขึ้น · Juliet Retire แล้ว ควรหายไป"
+   ลำที่ไม่ต้องมีการ์ดในใบงานเรือ (จอ + ใบพิมพ์ + ตัวเลขบนตัวกรอง)
+     · เรือบริการ (serviceBoat) · ทุกวัน
+     · เรือปลดระวาง · ตั้งแต่วันปลดระวางเป็นต้นไป · วันก่อนหน้านั้นยังขึ้นตามจริง
+   ลำที่มีโปรแกรมหรือใบจองผูกอยู่วันนั้น ไม่ซ่อนเด็ดขาด · ลูกค้าจะหายไปกับการ์ด
+   ops/85-ops-pier-w5.js จัดรายการใหม่ตามเซิร์ฟเวอร์ แล้วกรองด้วยตัวเดียวกันนี้ */
+function pjOffSheet(B, date){
+  var b=B && B.boat; if(!b) return false;
+  if(B.rid || (B.bks||[]).length || B._away || pjDayOp(date, B.bid)) return false;
+  if(typeof boatIsService==='function' && boatIsService(b)) return true;
+  return !!(b.retired && (!b.retiredOn || String(b.retiredOn).slice(0,10)<=date));
+}
 /* ทุกลำของท่านี้ · ลำที่มีโปรแกรมมาก่อน แล้วเรียงตามสถานะ */
 function pjAllBoats(date, pier){
   var run=(typeof poBoats==='function')?poBoats(date,pier):[], out=[], seen={};
@@ -72417,6 +72429,7 @@ function pjAllBoats(date, pier){
      (หน้า Boat Operation ใช้เส้นทางของตัวเองใน 04-data-core ไม่กระทบ
       หน้านั้นตั้งใจไล่เรือทุกลำพร้อมเหตุผลอยู่แล้ว) */
   out=out.filter(function(B){ return !(B._st && B._st.noCharter); });
+  out=out.filter(function(B){ return !pjOffSheet(B, date); });   /* §pjOffSheet */
 
   out.sort(function(a,b){
     // ord ของ clash เป็น 0 · ใช้ ||9 ไม่ได้ เพราะ 0 เป็นค่าเท็จ แล้วจะเด้งไปท้ายสุด

@@ -97,6 +97,8 @@
         var rt = f.route_id && typeof window.getRoute === 'function' ? window.getRoute(f.route_id) : null;
         B._away = { op: { route: f.route_id }, rid: f.route_id, route: rt || {} };
       }
+      // §pjOffSheet · the server's list still carries service boats and retired boats: no card for them here either
+      if(typeof window.pjOffSheet === 'function' && window.pjOffSheet(B, date)) return;
       res.push(B);
     });
     return rescueAfterSource(date, res);
