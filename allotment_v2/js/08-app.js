@@ -60936,6 +60936,14 @@ function pjDepSet(bid, val){
 /* §rawaiPier (2026-12-23) · owner: "ใบงานเรือของ Lavoya ไม่ขึ้น · สามารถขึ้นกับของท่าเรือ Phuket ได้"
    ท่า Rawai ไม่มีหน้าท่าของตัวเอง · เรือกับโปรแกรมของ Rawai ให้หน้าท่า Visit Panwa ดูแล (ตรงกับ officePier ฝั่ง server) */
 function laOfficePier(p){ return p==='rawai' ? 'panwa' : (p||''); }
+/* §rawaiPier · owner 23/12: "ชื่อโปรแกรม ขึ้นก่อน · ท่าเรือราไวย์ อยู่ล่าง ไฮไลต์ไว้" · เรือที่ออกจากท่าอื่นแต่อยู่ในใบงานของท่านี้
+   ป้ายบอกท่าที่เรือออกจริง · scr = การ์ดบนจอ (ตัวหนังสือเข้มบนพื้นเหลือง) · ไม่ใช่ = ป้ายเล็กในใบพิมพ์ */
+function laPierMark(rt, pier, scr){
+  var p=(rt&&rt.pier)||''; if(!p || p===pier || laOfficePier(p)!==pier) return '';
+  var n=(p==='rawai')?'\u0e17\u0e48\u0e32\u0e40\u0e23\u0e37\u0e2d\u0e23\u0e32\u0e44\u0e27\u0e22\u0e4c':p;
+  return scr ? '<div class="pj-pier-mark"><span>\u2693 \u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01'+n+'</span></div>'
+             : '<div style="margin-top:2px"><span style="display:inline-block;padding:1px 7px;border-radius:5px;background:#FFE680;color:#5B4300;font-size:10px;font-weight:800;letter-spacing:.2px">'+n+'</span></div>';
+}
 function poBoats(date, pier){
   var out=[], seen={};
   var day=(typeof TRIPS!=='undefined' && TRIPS[date])?TRIPS[date]:{};
@@ -72706,6 +72714,9 @@ function pjCSS(){
   +H+' .bc .pg{height:58px;display:flex;flex-direction:column;justify-content:center}'
   +H+' .bc .pg .pn{font-size:15px;font-weight:800;line-height:1.2;padding-right:34px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
   +H+' .bc .pg .pr{font-size:11.5px;font-weight:500;opacity:.93;margin-top:3px}'
+  +H+' .bc .pg.pm{height:auto;min-height:58px}'
+  +H+' .bc .pg .pj-pier-mark{margin-top:5px}'
+  +H+' .bc .pg .pj-pier-mark span{display:inline-block;padding:3px 10px;border-radius:7px;background:#FFE680;color:#5B4300;font-size:12.5px;font-weight:800;box-shadow:0 0 0 1.5px rgba(91,67,0,.25)}'
   /* §pjItin · ช่องเส้นทางเกาะบนแถบโปรแกรม · ดูเหมือนตัวหนังสือเดิม แตะแล้วเป็นช่องกรอก */
   +H+' .bc .pg .pj-itin{width:calc(100% - 60px);font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px dashed rgba(255,255,255,.45);padding:0 0 1px;outline:none}'
   +H+' .bc .pg .pj-itin::placeholder{color:inherit;opacity:.9}'
@@ -74049,13 +74060,14 @@ function pjCard(B, pier, ro){
      /* §pjDocs · ใบอนุญาตใช้เรือ + ใบเข้าเกาะของโปรแกรมวันนี้ */
      + pjDocsHtml(B.boat, rt, _poDate)
    +'</div>'
-   +'<div class="pg" style="background:'+(rt.id?pcol:pjBand(ST.k))+'">'
+   +'<div class="pg'+((rt.id&&laPierMark(rt,_poPier,1))?' pm':'')+'" style="background:'+(rt.id?pcol:pjBand(ST.k))+'">'
      /* §pjSame · ของเดิมบรรทัดล่างถอยไปใช้ SM.t เป็นค่าสำรอง · ลำที่ไม่มี loc/note
         จึงขึ้นชื่อสถานะซ้ำกันสองบรรทัด · เปลี่ยนเป็นชื่อเรือบน สถานะล่าง
         อ่านคู่กับใบที่ออกทริป (ชื่อโปรแกรมบน เกาะล่าง) ได้เป็นแบบเดียวกัน */
      +'<div class="pn">'+(rt.id?poE(rt.name||B.rid)
         :(B._away?('วันนี้ไปวิ่งที่ '+poE(((PO_PIERS.filter(function(x){ return x.k===(B._away.route.pier||''); })[0])||{}).n||B._away.route.pier||'ท่าอื่น'))
                  :poE(B.boat.name||bid)))+'</div>'
+     +(rt.id?laPierMark(rt,_poPier,1):'')
      +'<div class="pr">'+(rt.id?(function(){ var I=pjItinOf(_poDate,bid,rt);   /* §pjItin · แก้ได้ตรงนี้ */
          if(lro) return poE(I.t);
          var _fr=I.from?(' · ติดมาจากใบวันที่ '+I.from.split('-').reverse().slice(0,2).join('/')+' (แก้ทับได้)'):'';   /* §pjItinCarry */
@@ -75468,7 +75480,7 @@ function pjPrint(){
           var rt=B.route||{};
           var C=pjChtrOf(B);   /* §pjChtr */
           return '<td class="v ctr trip" style="background:'+pjTint(rt.color||'#64748B')
-            +';color:'+pjInk(rt.color||'#64748B')+'">'+e(rt.name||'\u2014')
+            +';color:'+pjInk(rt.color||'#64748B')+'">'+e(rt.name||'\u2014')+laPierMark(rt,_poPier,0)
             +(C?('<div class="chl"><span class="i">VIP</span><span class="t">CHARTER</span></div>'):'')+pjSwPrTag(pjSwInfo(_poDate,B.bid),1)+'</td>'; }).join('')
       +'</tr>'; };
   var timeRow=function(){
@@ -75684,7 +75696,7 @@ function pjPrint(){
         +'<td class="c-b"><span class="bpill" style="background:'+pjTint2(_pjC6(B.bid),0.68)
           +';border-left:5px solid '+e(_pjC6(B.bid))+'">'
           +e(B.boat.name||B.bid)+'</span>'+pjSwPrTag(_SWI)+'</td>'
-        +'<td class="c-p"><span class="pnm">'+e(rt.name||'\u2014')+'</span></td>'
+        +'<td class="c-p"><span class="pnm">'+e(rt.name||'\u2014')+'</span>'+laPierMark(rt,_poPier,0)+'</td>'
         +'<td class="c-i">'+_itH+'</td>'
         +'<td class="c-x'+(over?' over':'')+'"><b'+((_SWI&&_SWI.rsc)?' style="color:#3730A3"':'')+'>'+pax+'</b><s>'+((_SWI&&_SWI.rsc)?' ขากลับ':('/'+cap))+'</s>'
           +(over?('<em>เกิน '+over+'</em>'):'')
