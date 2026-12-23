@@ -3,7 +3,7 @@ function bookingV2UpgModal(){
   var e=function(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
   var q=function(x){ return e(String(x).replace(/\\/g,'\\\\').replace(/'/g,"\\'")); };
   var b=SB_BOOKINGS.find(function(x){ return x.id===U.bkId; }), t=bkUpgTripOn(b, U.date, U.from);
-  var pax=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot((t&&t.pax)||{}):0;
+  var many=(U.ids&&U.ids.length)||0, pax=bkUpgPax(U);   /* §upgMulti · หลายใบ = คนรวมทุกใบ */
   var T=bookingV2UpgTargets(U.date, U.from, U.bkId);
   if(U.chargeOn==null) U.chargeOn=(parseFloat(U.charge)||0)>0;
   var old=document.getElementById('bkv2-upg-ov');
@@ -90,7 +90,8 @@ function bookingV2UpgModal(){
     /* §upgHead (2026-12-06) · owner: "ชื่อลูกค้า ทริปเดิม ต้องเห็นชัด" */
     +'<div data-upg-head="1" style="display:flex;flex-direction:column;gap:6px">'
       +'<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-size:15px;color:'+MUT+'">&#10548; Upgrade</b>'
-      +'<b data-upg-cust="1" style="font-size:19px;color:'+INK+';line-height:1.25">'+e((b&&(b.leadPax||b.customerName))||U.bkId)+'</b><span style="font-size:13px;font-weight:700;color:'+INK+'">'+pax+' pax</span></div>'
+      +'<b data-upg-cust="1" style="font-size:19px;color:'+INK+';line-height:1.25">'+e(many?(many+' '+laT('ใบ')):((b&&(b.leadPax||b.customerName))||U.bkId))+'</b><span style="font-size:13px;font-weight:700;color:'+INK+'">'+pax+' pax</span></div>'
+      +(many?bkUpgMultiListHtml(U):'')
       +'<div data-upg-from="1" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid '+LINE+';border-left:6px solid '+_upgRc(U.from)+';border-radius:10px;padding:7px 12px;background:#FAFAF7">'
         +'<span style="font-size:11px;font-weight:700;color:'+MUT+';letter-spacing:.02em">'+e(laT('ทริปเดิม'))+'</span>'+dot(_upgRc(U.from),11)
         +'<b style="font-size:15px;color:'+INK+'">'+e(bkUpgRouteName(U.from))+'</b>'
@@ -117,7 +118,7 @@ function bookingV2UpgModal(){
         +'<div data-upg-bar="1" style="background:'+_upgRc(dst.rid)+';height:6px"></div>'
         +'<div style="padding:12px 14px 10px;display:flex;flex-direction:column;gap:3px">'
           +(stamp?'<span style="position:absolute;top:14px;right:12px;transform:rotate(5deg);border:2px solid '+C[0]+';color:'+C[0]+';border-radius:6px;padding:2px 8px;font-size:11px;font-weight:800;background:#fff;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+stamp+'</span>':'')
-          +'<span style="font-size:11.5px;color:'+MUT+';padding-right:'+(stamp?'118px':'0')+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+e((b&&(b.leadPax||b.customerName))||'')+' · '+pax+' pax</span>'
+          +'<span style="font-size:11.5px;color:'+MUT+';padding-right:'+(stamp?'118px':'0')+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+e(many?(many+' '+laT('ใบ')):((b&&(b.leadPax||b.customerName))||''))+' · '+pax+' pax</span>'
           +'<b style="display:block;font-size:15.5px;color:'+INK+';line-height:1.3;padding-right:'+(stamp?'118px':'0')+'">'+dot(_upgRc(dst.rid),11).replace('display:inline-block;','display:inline-block;vertical-align:1px;margin-right:7px;')+e(dst.name)+'</b>'
           +'<span style="font-size:12.5px;color:'+INK+'">'+e(U.date)+(dep(dst.rid)?(' · '+e(dep(dst.rid))):'')+' · <b style="color:'+(diff?'#B45309':'#0F766E')+'">'+e(pnm(dst.pier))+'</b></span></div>'
         +'<div style="border-top:2px dashed '+LINE+';margin:0 12px"></div>'
@@ -125,7 +126,7 @@ function bookingV2UpgModal(){
           +lines.map(function(l){ return '<div data-upg-line="'+l[3]+'" style="display:flex;gap:8px;font-size:12.5px;line-height:1.45;color:'+l[2]+'"><span style="width:14px;flex:none;text-align:center;font-weight:800">'+l[0]+'</span><span>'+e(l[1])+'</span></div>'; }).join('')
           +'<div style="display:flex;gap:8px;font-size:12.5px;line-height:1.45;color:'+INK+'"><span style="width:14px;flex:none;text-align:center;font-weight:800">&#3647;</span><span id="bkupg-tkm"></span></div>'
         +'</div></div>'
-      +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12px;color:'+MUT+'">'+e(laT('ค่าอัพเกรด'))+'</span>'
+      +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12px;color:'+MUT+'">'+e(many?laT('ค่าอัพเกรดต่อใบ'):laT('ค่าอัพเกรด'))+'</span>'
         +'<div style="display:inline-flex;border:1px solid #CFD3DA;border-radius:8px;overflow:hidden">'
         +'<button type="button" data-upg-chg="0" onclick="bookingV2UpgPick(\'chg\',0)" style="border:0;padding:6px 11px;font-family:inherit;font-size:12px;cursor:pointer;'+(!U.chargeOn?('background:'+INK+';color:#fff;font-weight:700'):('background:#fff;color:'+MUT))+'">'+e(laT('ไม่เก็บ'))+'</button>'
         +'<button type="button" data-upg-chg="1" onclick="bookingV2UpgPick(\'chg\',1)" style="border:0;border-left:1px solid #CFD3DA;padding:6px 11px;font-family:inherit;font-size:12px;cursor:pointer;'+(U.chargeOn?('background:'+INK+';color:#fff;font-weight:700'):('background:#fff;color:'+MUT))+'">'+e(laT('เก็บเพิ่ม'))+'</button></div>'
@@ -134,7 +135,7 @@ function bookingV2UpgModal(){
       +'<div style="font-size:11.5px;color:'+MUT+'">'+e(laT('ทีมจะเห็นบนใบ'))+' <span style="background:'+C[1]+';color:'+C[2]+';border-radius:6px;padding:1px 8px;font-weight:700">&#10548; Upgrade'+(K==='promise'?' <span style="color:#EAB308">&#9733;</span>':'')+'</span></div>'
       +'</div>';
   }
-  var btnT=!U.to?laT('เลือกทริปก่อน'):(!K?laT('เลือกว่าใครขอให้ย้าย'):((K==='promise'&&!U.boat)?laT('เลือกลำที่สัญญา'):(K==='promise'?(laT('ยืนยัน')+' · '+laT('สัญญาลำ')+' '+bkUpgBoatNm(U.boat)):(laT('ยืนยัน')+' · '+laT('เติมที่นั่ง')))));
+  var btnT=!U.to?laT('เลือกทริปก่อน'):(!K?laT('เลือกว่าใครขอให้ย้าย'):((K==='promise'&&!U.boat)?laT('เลือกลำที่สัญญา'):(K==='promise'?(laT('ยืนยัน')+(many?(' '+many+' '+laT('ใบ')):'')+' · '+laT('สัญญาลำ')+' '+bkUpgBoatNm(U.boat)):(laT('ยืนยัน')+(many?(' '+many+' '+laT('ใบ')):'')+' · '+laT('เติมที่นั่ง')))));
   var rightW='<div style="flex:0 1 300px;min-width:260px;background:#FAFAF7;border-left:1px solid '+LINE+';padding:12px 16px 14px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box">'
     +'<div style="display:flex;justify-content:flex-end;margin-bottom:-6px"><button type="button" aria-label="'+e(laT('ปิด'))+'" onclick="bookingV2UpgModalClose()" style="border:0;background:transparent;font-size:20px;color:'+MUT+';width:32px;height:32px;cursor:pointer">&times;</button></div>'
     +right+'<div style="flex:1"></div>'

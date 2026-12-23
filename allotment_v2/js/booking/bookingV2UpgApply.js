@@ -1,5 +1,6 @@
 function bookingV2UpgApply(go){
   var U=_bkUpg; if(!U) return;
+  if(U.ids) return bookingV2UpgMultiApply();   /* §upgMulti · หลายใบ → เรียกตัวนี้ทีละใบ */
   var b=SB_BOOKINGS.find(function(x){ return x.id===U.bkId; }); if(!b) return;
   var t=bkUpgTripOn(b, U.date, U.from); if(!t){ alert('Trip not found.'); return; }
   if(!U.to){ alert('Pick the destination programme.'); return; }
@@ -59,9 +60,8 @@ function bookingV2UpgApply(go){
     if(!b.opsId || !t.opsTripId){ alert('Save this booking to operation-backend first, then upgrade.'); return; }
     var upgBody={trip_id:t.opsTripId, to_route_id:U.to, reason:reason, charge:charge};
     if(kind==='promise'){ upgBody.kind='promise'; upgBody.boat_id=U.boat; }   /* §upgPromise · the server checks the boat and lands the booking on it */
-    window.laOpsBookingAction(b.id,'upgrade',upgBody,
+    return window.laOpsBookingAction(b.id,'upgrade',upgBody,
       function(){ applyLocal(true); }, 'Upgrade route', true);
-    return;
   }
   applyLocal(false);
 }

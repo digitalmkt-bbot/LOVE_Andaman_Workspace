@@ -32508,8 +32508,7 @@ var _bkUpg=null;
    ข้อมูลที่เขียนลงใบเหมือนเดิมทุกอย่าง (bookingV2UpgApply ตัวเดิม ตรวจที่นั่ง/ลำซ้ำตอนกด) · สีตามป้ายบนใบ: ม่วง = เติมที่นั่ง · เขียวน้ำทะเล + ดาวเหลือง = สัญญา */
 var _UPG_C={ fill:['#6B289A','#F7F1FC','#4A1D6E'], promise:['#0F766E','#E6F6F2','#115E59'] };
 /* ลำที่ยังรับคนใบนี้ได้ · ลำเดียวพอดี = เลือกให้เลย */
-function _bkUpgRoomBoats(U){ var b=SB_BOOKINGS.find(function(x){ return x.id===U.bkId; }), t=bkUpgTripOn(b,U.date,U.from);
-  var pax=(typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot((t&&t.pax)||{}):0;
+function _bkUpgRoomBoats(U){ var pax=bkUpgPax(U);   /* §upgMulti */
   return ((typeof baBoatsForRoute==='function')?baBoatsForRoute(U.date,U.to):[]).filter(function(x){ var cap=(typeof boatCapFor==='function')?boatCapFor(x.boatId,U.date):0;
     return !(cap>0 && cap-((typeof baAssignedPax==='function')?baAssignedPax(U.date,x.boatId):0)<pax); }); }
 /* ══ §upgUndoUi (2026-11-19) · owner: "ปรับ ui หน่อย" (กล่อง alert ดำของเบราว์เซอร์ตอนยกเลิก Upgrade ไม่ได้) ══════════

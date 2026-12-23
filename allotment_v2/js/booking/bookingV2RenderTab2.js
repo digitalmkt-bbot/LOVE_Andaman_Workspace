@@ -2497,6 +2497,7 @@ function bookingV2RenderTab2(){
           <span style="display:inline-flex;align-items:baseline;gap:8px;flex:none"><span class="bkv2-selcount" style="background:#185FA5;color:#fff;font-family:'DM Mono',monospace;font-size:22px;font-weight:700;line-height:1;border-radius:10px;padding:6px 14px;box-shadow:0 2px 6px rgba(24,95,165,.3)">${_selPax}</span><span style="color:#0C447C;font-size:13px;font-weight:700">pax</span><span style="color:#5a7290;font-size:11px;font-family:'DM Mono',monospace">· ${_selRows.length} ราย</span></span>
           <span style="color:#0C447C;font-size:12px;font-weight:700;flex:none">&#128676; จัดลงเรือ:</span>
           <select onchange="if(this.value){bookingV2BoatAssignSelected('${date}','${rid}',this.value)}" style="border:1px solid #9FC5EC;border-radius:7px;padding:6px 9px;font-size:12px;font-family:inherit;background:#fff;font-weight:600;color:#0C447C;flex:none">${_bopts}</select>
+          ${/* §upgMulti · ย้ายทุกแถวที่ติ๊กไปอีกโปรแกรมในครั้งเดียว */''}<button type="button" data-babtn="upsel" onclick="event.stopPropagation();bookingV2BoatUpgradeSelected('${date}','${rid}')" title="${laT('ย้ายทุกแถวที่ติ๊กไปอีกโปรแกรม')}" style="border:none;border-radius:7px;padding:7px 13px;font-size:12px;font-family:inherit;font-weight:700;background:#6B289A;color:#fff;cursor:pointer;white-space:nowrap;flex:none">&#10548; Upgrade ${_selRows.length} ${laT('ราย')}</button>
         </div>`;
       }
     }
