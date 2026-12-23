@@ -80787,6 +80787,7 @@ function pc2CSS3(S){
     'body.btl #view-booking .ly-zr{margin-left:auto;display:inline-flex;gap:6px}',
     'body.btl #view-booking .ly-zr span{background:#fff;border:1px solid var(--lyb);border-radius:999px;padding:2px 10px;font-size:10.5px;font-weight:700;color:var(--lyc);white-space:nowrap}',
     'body.btl #view-booking .ly-zr span.w{background:#FFF1DE;color:#7A4300;border-color:#E6A23C}',
+    'body.btl #view-booking .ly-zr span.w.r{background:#D92D20;color:#fff;border-color:#D92D20}',   /* §novanRed */
     'body.btl #view-booking .t2-mtbl tr.ly-in>td:first-child{border-left:1.5px solid var(--lyb)}',
     'body.btl #view-booking .t2-mtbl tr.ly-in>td:last-child{border-right:1.5px solid var(--lyb)}',
     'body.btl #view-booking .t2-mtbl tr.ly-last>td{border-bottom:1.5px solid var(--lyb)!important}',
@@ -81755,7 +81756,7 @@ function pc2CSS3(S){
           var h = '';
           if(k === 'own') h += '<span>ไม่ต้องจัดรถ</span><span>เช็คที่ท่า</span>';
           else { if(grp) h += '<span>' + grp + ' กรุ๊ป</span><span>รถ ' + (grp - novan) + '/' + grp + ' คัน</span>';
-                 if(novan) h += '<span class="w">ยังไม่เลือกรถ ' + novan + '</span>';
+                 if(novan) h += '<span class="w r">ยังไม่เลือกรถ ' + novan + '</span>';
                  if(unN) h += '<span class="w">ยังไม่จัดรถ ' + unN + ' ใบ</span>'; }
           zr.innerHTML = h; zw.appendChild(zr);
         }
