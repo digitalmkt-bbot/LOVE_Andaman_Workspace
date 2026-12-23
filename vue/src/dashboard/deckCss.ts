@@ -165,11 +165,14 @@ html[data-sb-theme="dark"] %H .dk .dk-fb i{background:#5B7CFF}
   %H .dk .dv-blist .dv-pr2:not(.bt) .rt i{font-size:8.5px;white-space:nowrap}
   %H .dk .dv-blist .dv-pr2:not(.bt) .dk-fb{position:absolute;left:0;right:0;bottom:0;width:auto;height:4px;border-radius:0}
   %H .dk .dv-blist .dv-pr2:not(.bt) .dk-fb i{border-radius:0 999px 999px 0}
-  %H .dk .dk-bth,%H .dk .dv-blist .dv-pr2.bt{grid-column:1/-1;display:grid;grid-template-columns:20px minmax(0,1fr) 74px 54px;column-gap:8px;align-items:center}
+  %H .dk .dk-bth>span:first-child{display:none}
+  %H .dk .dv-blist .dv-pr2.bt{position:relative}
+  %H .dk .dv-blist .dv-pr2.bt .pm{position:absolute;left:0;top:0;width:0;height:0;min-width:0;overflow:hidden;opacity:0}
+  %H .dk .dk-bth,%H .dk .dv-blist .dv-pr2.bt{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 74px 54px;column-gap:8px;align-items:center}
   %H .dk .dk-bth{position:sticky;top:-6px;z-index:2;background:var(--k-bar);color:#fff;border-radius:7px 7px 0 0;padding:5px 8px;font-size:8.5px;font-weight:800;
     letter-spacing:.09em;text-transform:uppercase}
-  %H .dk .dk-bth span:nth-child(2){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);column-gap:8px}
-  %H .dk .dk-bth span:nth-child(3){text-align:right}
+  %H .dk .dk-bth>span:nth-child(2){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);column-gap:8px}
+  %H .dk .dk-bth>span:nth-child(3){text-align:right}
   %H .dk .dv-blist .dv-pr2.bt{padding:4px 8px;border:0;border-bottom:1px solid var(--k-line2);border-left:1px solid var(--k-line2);border-right:1px solid var(--k-line2);border-radius:0}
   %H .dk .dv-blist .dv-pr2.bt:nth-of-type(even){background:var(--k-soft)}
   %H .dk .dv-blist .dv-pr2.bt.full{background:var(--k-fullbg)}
@@ -206,17 +209,18 @@ html[data-sb-theme="dark"] %H .dk .dv-lvtx .rt{color:color-mix(in srgb,var(--rc,
 %H .dk .dv-lvm{width:36px;height:34px;position:relative;align-items:flex-start}
 %H .dk .dv-lv .la-agtab,%H .dk .dv-lvmk{position:relative;display:block !important;width:25px;max-width:25px;height:25px;line-height:25px;padding:0 !important;margin:0;
   border:0 !important;border-radius:8px !important;overflow:visible !important;font-size:0;letter-spacing:0;text-overflow:clip;box-shadow:none !important}
-%H .dk .dv-lv .la-agtab{background:#000F4C}
-%H .dk .dv-lv .la-agtab>span:first-child{position:absolute;left:3px;top:3px;width:19px !important;height:19px !important;border-radius:5px}
-%H .dk .dv-lv .la-agtab>span:last-child{position:absolute;width:0;height:0;overflow:hidden}
-%H .dk .dv-lv .la-agtab::after,%H .dk .dv-lvmk::after{content:attr(data-ini);position:absolute;left:11px;top:10px;width:24px;height:23px;border-radius:8px;
+/* Love Andaman: the heart mark itself, sharp, on a white tile with a cyan edge (owner 2026-12-23: logo clear, as an icon) */
+%H .dk .dv-lv .la-agtab{width:34px;max-width:34px;height:34px;background:#fff;border-radius:10px !important;
+  box-shadow:inset 0 0 0 1.5px #00BCDF,0 2px 6px rgba(0,15,76,.14) !important}
+%H .dk .dv-lv .la-agtab .dk-lamark{display:block;position:absolute;inset:5px 4px 4px;background:center/contain no-repeat;image-rendering:auto}
+%H .dk .dv-lv .la-agtab>span{position:absolute !important;width:0 !important;height:0 !important;overflow:hidden}
+%H .dk .dv-lvmk::after{content:attr(data-ini);position:absolute;left:11px;top:10px;width:24px;height:23px;border-radius:8px;
   display:flex;align-items:center;justify-content:center;font:800 9.5px/1 'DM Sans',system-ui,sans-serif;letter-spacing:.02em;color:#0B1437;
   background:linear-gradient(140deg,rgba(255,255,255,.66),rgba(206,212,226,.58));
   -webkit-backdrop-filter:blur(3px) saturate(150%);backdrop-filter:blur(3px) saturate(150%);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.70),0 2px 6px rgba(11,20,55,.20)}
-%H .dk .dv-lv .la-agtab::after{content:'';left:13px;top:12px;width:21px;height:20px;background:linear-gradient(140deg,rgba(255,214,234,.62),rgba(240,141,189,.58))}
-html[data-sb-theme="dark"] %H .dk .dv-lv .la-agtab::after,html[data-sb-theme="dark"] %H .dk .dv-lvmk::after{box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 2px 6px rgba(0,0,0,.45)}
-html[data-sb-theme="dark"] %H .dk .dv-lv .la-agtab{background:#1B3A8C}
+html[data-sb-theme="dark"] %H .dk .dv-lvmk::after{box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 2px 6px rgba(0,0,0,.45)}
+
 %H .dk .dv-lvtx .dt[data-ag]::before{content:attr(data-ag) ' · ';font-weight:800;color:var(--k-ink2)}
 %H .dk .dv-lv[data-new]{background:var(--k-hero);border-color:var(--k-acc);box-shadow:inset 4px 0 0 var(--k-acc);animation:dkNew 2.4s ease-in-out infinite}
 @keyframes dkNew{0%,100%{box-shadow:inset 4px 0 0 var(--k-acc),0 0 0 0 rgba(0,188,223,0)}50%{box-shadow:inset 4px 0 0 var(--k-acc),0 0 0 3px rgba(0,188,223,.28)}}

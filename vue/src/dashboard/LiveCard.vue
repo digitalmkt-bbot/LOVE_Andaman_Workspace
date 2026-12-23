@@ -12,6 +12,8 @@ import { useDashboard } from './useDashboard';
 const F = 'font-family:Manrope,-apple-system,system-ui,sans-serif;';
 // Same asset and 19px tile as legacy laAgencyMark(b, 13, { inline: true, margin: false, radius: '7px' }).
 const LOGO = String(window.LA_LOGO_TAB || '');
+// §dashDeck4 · the heart mark alone (08-app.js LA_LOGO_MARK), drawn sharp as the B2C icon of the deck look
+const MARK = String((window as unknown as { LA_LOGO_MARK?: string }).LA_LOGO_MARK || '');
 const props = defineProps<{ side: Side }>();
 const emit = defineEmits<{ (e: 'detail', side: Side): void }>();
 const dash = useDashboard();
@@ -60,6 +62,7 @@ function ini(name: string): string {
           <div v-if="r.loveAndaman" class="la-agtab" :title="'Love Andaman · ' + t('ขายเอง (B2C)')" style="display:inline-flex;vertical-align:middle;align-items:center;gap:8px;overflow:hidden;box-sizing:border-box;border:1px solid #E6E8EE;border-radius:7px;padding:0 8px 0 0;box-shadow:0 1px 2px rgba(11,30,91,.08)">
             <span aria-hidden="true" :style="'flex:none;width:19px;height:19px;background:url(' + LOGO + ') left center/cover no-repeat'"></span>
             <span style="display:flex;flex-direction:column;justify-content:center;min-width:0;text-align:left;overflow:hidden"><b style="font:900 10px/1.1 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:.06em;color:#03114E;white-space:nowrap">LOVE ANDAMAN</b></span>
+            <i v-if="MARK" class="dk-lamark" aria-hidden="true" :style="{ backgroundImage: 'url(' + MARK + ')' }"></i>
           </div>
           <span v-else class="dv-lvmk" :data-ini="ini(r.mark.text)" :style="{ background: r.mark.bg, color: r.mark.ink }" :title="r.mark.title ?? undefined">{{ r.mark.text }}</span>
         </span>
