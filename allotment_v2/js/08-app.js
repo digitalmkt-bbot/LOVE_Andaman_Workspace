@@ -72351,12 +72351,7 @@ function pjDayOp(date, bid){
 }
 /* §pjPierNow · ใบย้ายท่าที่ครอบคลุมวันนั้น · ไม่ใช่ "ที่ active วันนี้" */
 function pjAsnAt(boat, date){
-  var a=(boat && boat.assignments)||[];
-  for(var i=0;i<a.length;i++){
-    var x=a[i];
-    if(x && x.status!=='cancelled' && x.startDate && x.startDate<=date && (!x.endDate || x.endDate>=date)) return x;   /* §asnOpen · ไม่มีวันจบ = ยังอยู่ */
-  }
-  return null;
+  return asnOn(boat, date);   /* §asnLatest · ใบที่เริ่มทีหลังชนะ */
 }
 /* ท่าที่รับผิดชอบเรือลำนี้ในวันนั้น
    ใช้ตัวตัดสินตัวเดียวกับหน้า Boat Status · 'shop' ไม่ใช่ท่า จึงถอยไปหาคนรับผิดชอบ */

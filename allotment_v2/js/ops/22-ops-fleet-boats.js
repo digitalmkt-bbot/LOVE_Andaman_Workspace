@@ -86,6 +86,7 @@
       cancelled: !!a.cancelled,
       cancelledAt: a.cancelled_at || null,
       cancelledBy: a.cancelled_by || null,
+      createdAt: a.created_at || a.createdAt || '',          // which of two moves from one day was saved later (asnTakesOver)
       createdDate: a.created_date || a.createdDate || ''
     };
   }

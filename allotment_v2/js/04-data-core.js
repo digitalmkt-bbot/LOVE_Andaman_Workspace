@@ -8540,12 +8540,9 @@ function getBoatCurrentPier(b, ds){
   }
   // 2. Check active pier assignments (only if not at shop)
   //    §boatPierDate · ใบย้ายท่าที่ครอบคลุม "วันที่ถาม" ไม่ใช่วันนี้
-  if(b.assignments && Array.isArray(b.assignments)){
-    const active = b.assignments.find(a =>
-      a.status !== 'cancelled' && a.startDate <= ds && asnEndOf(a) >= ds   /* §asnOpen */
-    );
-    if(active) return active.toPier;
-  }
+  //    §asnLatest · หลายใบครอบวันเดียวกัน = ใบที่เริ่มทีหลังชนะ
+  const _asn = asnOn(b, ds);
+  if(_asn) return _asn.toPier;
   // 3. Fall back to status location keyword
   const st=_stD;
   const loc=(st.loc||'').toLowerCase();
@@ -8575,21 +8572,36 @@ function getBoatShopLocation(b){
 function asnEndOf(a){ return (a && a.endDate) ? a.endDate : '9999-12-31'; }
 function asnIsOpen(a){ return !!(a && !a.endDate && a.status!=='cancelled'); }
 function asnEndLabel(a, fmt){ return (a && a.endDate) ? (fmt?fmt(a.endDate):a.endDate) : 'ยังไม่กำหนดวันกลับ'; }
+/* ══ §asnLatest (2026-12-23) · ตั้งย้ายเรืออีกรอบ ปฏิทินต้องขึ้น ══════════════════════
+   owner (Tadeo): ใบ 9 พ.ย. ไป Panwa ยังไม่มีวันกลับ แล้วตั้งใบ 26 ธ.ค. ไป Tub Lamu · ปฏิทินยังขึ้น VP
+   เดิมหยิบใบแรกที่ครอบวันนั้น ใบที่ไม่มีวันกลับจึงกันใบถัดไปตลอด
+   ตอนนี้ · หลายใบครอบวันเดียวกัน = ใบที่เริ่มทีหลังชนะ (เริ่มวันเดียวกัน = ใบที่บันทึกทีหลัง)
+   กติกาเดียวกับหลังบ้าน (fleet-assignments.ts coveringAssignment) */
+function asnTakesOver(a, b){
+  if(a.startDate !== b.startDate) return a.startDate > b.startDate;
+  return String(a.createdAt||a.createdDate||'') >= String(b.createdAt||b.createdDate||'');
+}
+function asnOn(b, ds){
+  return ((b && Array.isArray(b.assignments)) ? b.assignments : []).reduce((held, a) =>
+    (a && a.status !== 'cancelled' && a.startDate <= ds && asnEndOf(a) >= ds && (!held || asnTakesOver(a, held))) ? a : held, null);
+}
+/* ใบที่จบแล้ว · เลยวันกลับ หรือมีใบใหม่ที่เริ่มแล้วและอยู่นานเท่ากันหรือนานกว่ามาแทน */
+function asnIsOver(b, a, today){
+  if(asnEndOf(a) < today) return true;
+  return a.startDate <= today && a !== asnOn(b, today) && b.assignments.some(x => x && x !== a && x.status !== 'cancelled'
+    && x.startDate <= today && asnEndOf(x) >= asnEndOf(a) && asnTakesOver(x, a));
+}
 // Get active assignment for a boat (if any)
 function getActiveAssignment(b){
-  if(!b.assignments || !Array.isArray(b.assignments)) return null;
-  const today = TODAY_STR;
-  return b.assignments.find(a => 
-    a.status !== 'cancelled' && a.startDate <= today && asnEndOf(a) >= today   /* §asnOpen */
-  );
+  return asnOn(b, TODAY_STR);
 }
 
 // Get planned assignments (future)
 function getPlannedAssignments(b){
   if(!b.assignments || !Array.isArray(b.assignments)) return [];
-  const today = TODAY_STR;
+  const today = TODAY_STR, active = asnOn(b, today);
   return b.assignments.filter(a => 
-    a.status !== 'cancelled' && a.startDate > today
+    a.status !== 'cancelled' && a !== active && !asnIsOver(b, a, today)   /* §asnLatest */
   ).sort((a,b)=>a.startDate.localeCompare(b.startDate));
 }
 
@@ -8598,8 +8610,8 @@ function getPastAssignments(b){
   if(!b.assignments || !Array.isArray(b.assignments)) return [];
   const today = TODAY_STR;
   return b.assignments.filter(a => 
-    a.status !== 'cancelled' && a.endDate && a.endDate < today   /* §asnOpen · ใบที่ยังไม่มีวันจบไม่มีทางเป็นใบที่จบแล้ว */
-  ).sort((a,b)=>b.endDate.localeCompare(a.endDate));
+    a.status !== 'cancelled' && asnIsOver(b, a, today)   /* §asnLatest */
+  ).sort((x,y)=>asnEndOf(y).localeCompare(asnEndOf(x)));
 }
 
 // Pier display names
