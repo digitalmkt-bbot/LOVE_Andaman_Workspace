@@ -8653,6 +8653,21 @@ function bkIsOvnOutbound(t){ return !!(t && t.ovn==='return' && t.ovnReturnDate)
    ไม่แก้เรือที่จัดไว้ในบุคกิ้ง · แถวรถ/กรุ๊ปเป็นขาไป ไม่เปลี่ยน */
 function btSwE(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function btSwNm(id){ var b=(typeof BOATS!=='undefined'?BOATS:[]).find(function(x){ return x && x.id===id; }); return (b && b.name) || id || '-'; }
+/* §swAlso (2026-12-23) · เรือที่ออกทริปอยู่แล้วและรับลูกค้ากลับเพิ่ม (swap.also) */
+function btSwAlso(ev){ return (ev && Array.isArray(ev.also)) ? ev.also.filter(function(a){ return a && a.to; }) : []; }
+function btSwToNm(ev){ return [ev.to].concat(btSwAlso(ev).map(function(a){ return a.to; })).map(btSwNm).join(' + '); }
+function btSwAllPax(ev){ return btSwAlso(ev).reduce(function(n,a){ return n+(+a.pax||0); }, +ev.pax||0); }
+function btSwAlsoOn(bid, date){
+  var day=((typeof TRIPS!=='undefined' && TRIPS[date]) || {}), out=[]; if(!bid) return out;
+  Object.keys(day).forEach(function(k){ btSwAlso(day[k] && day[k].swap).forEach(function(a){ if(a.to===bid) out.push({ from:k, pax:+a.pax||0 }); }); });
+  return out;
+}
+/* ขากลับของใบนี้ทุกลำ · [{to,pax}] */
+function btSwLegs(ev, id){
+  var out=[], m=+((ev.moved||{})[id])||0; if(m) out.push({ to:ev.to, pax:m });
+  btSwAlso(ev).forEach(function(a){ var n=+((a.moved||{})[id])||0; if(n) out.push({ to:a.to, pax:n }); });
+  return out;
+}
 function btSwOp(date, bid){ return ((typeof TRIPS!=='undefined' && TRIPS[date]) || {})[bid] || null; }
 var BT_SW_PILL='display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:800;color:#3730A3;background:#EFF0FC;border:1px solid #BEC2EE;border-radius:6px;padding:0 5px;white-space:nowrap;cursor:pointer;line-height:16px';
 /* ป้ายต่อท้ายชื่อเรือในการ์ด Boats running */
@@ -8661,7 +8676,9 @@ function btSwBoatTag(b, date){
     if(b && b.rescue){ var ev=(btSwOp(date, b.rescue.for)||{}).swap||{};
       return ' <span style="'+BT_SW_PILL+'" onclick="event.stopPropagation();bop2SwapView(\''+date+'\',\''+b.rescue.for+'\')" title="'+btSwE('เรือกู้ของ '+btSwNm(b.rescue.for)+(ev.t2?(' · ถึง '+ev.t2):'')+' · ขากลับ '+(+ev.pax||0)+' คน · ไม่นับเป็นที่นั่ง'+((b.rescue.prev)?(' · ดึงมาจาก '+b.rescue.prev):''))+'">&#128735; เรือกู้ · ขากลับ</span>'; }
     if(b && b.swap){ var e=b.swap;
-      return ' <span style="'+BT_SW_PILL+';color:#A32D2D;background:#FFF5F4;border-color:#F3B7B2" onclick="event.stopPropagation();bop2SwapView(\''+date+'\',\''+b.id+'\')" title="'+btSwE('เสียกลางทาง'+(e.t1?(' '+e.t1):'')+' · '+(e.cause||'')+(e.engine?(' · '+e.engine):'')+(e.place?(' · '+e.place):'')+' · ส่ง '+btSwNm(e.to)+' ไปเปลี่ยน · ขากลับเหลือ '+Math.max(0,(+b.pax||0)-(+e.pax||0))+' คน')+'">&#128295; เสีย'+(e.t1?(' '+btSwE(e.t1)):'')+' &rarr; '+btSwE(btSwNm(e.to))+'</span>'; }
+      return ' <span style="'+BT_SW_PILL+';color:#A32D2D;background:#FFF5F4;border-color:#F3B7B2" onclick="event.stopPropagation();bop2SwapView(\''+date+'\',\''+b.id+'\')" title="'+btSwE('เสียกลางทาง'+(e.t1?(' '+e.t1):'')+' · '+(e.cause||'')+(e.engine?(' · '+e.engine):'')+(e.place?(' · '+e.place):'')+' · ส่ง '+btSwNm(e.to)+' ไปเปลี่ยน · ขากลับเหลือ '+Math.max(0,(+b.pax||0)-btSwAllPax(e))+' คน')+'">&#128295; เสีย'+(e.t1?(' '+btSwE(e.t1)):'')+' &rarr; '+btSwE(btSwToNm(e))+'</span>'; }
+    var ax=btSwAlsoOn(b && b.id, date); if(ax.length) return ax.map(function(x){   /* §swAlso */
+      return ' <span style="'+BT_SW_PILL+';color:#0F6E56;background:#E9F7F2;border-color:#9FD3C2" onclick="event.stopPropagation();bop2SwapView(\''+date+'\',\''+x.from+'\')" title="'+btSwE('ขากลับรับลูกค้าของ '+btSwNm(x.from)+' เพิ่ม '+x.pax+' คน · รวมขากลับ '+((+b.pax||0)+x.pax)+' คน')+'">+'+x.pax+' จาก '+btSwE(btSwNm(x.from))+' · ขากลับ</span>'; }).join('');
   }catch(_){}
   return '';
 }
@@ -8669,7 +8686,7 @@ function btSwBoatTag(b, date){
 function btSwChip(rid, date){
   try{ if(typeof bop2SwapOn!=='function') return '';
     return bop2SwapOn(rid, date).map(function(x){
-      return '<span class="pb" style="'+BT_SW_PILL+';font-size:11px;padding:1px 8px" onclick="event.stopPropagation();bop2SwapView(\''+date+'\',\''+x.from+'\')" title="เปลี่ยนเรือกลางทาง · กดดูใบรายชื่อขากลับ">&#128257; '+btSwE(btSwNm(x.from))+' &rarr; '+btSwE(btSwNm(x.ev.to))+' &middot; ขากลับ &rsaquo;</span>';
+      return '<span class="pb" style="'+BT_SW_PILL+';font-size:11px;padding:1px 8px" onclick="event.stopPropagation();bop2SwapView(\''+date+'\',\''+x.from+'\')" title="เปลี่ยนเรือกลางทาง · กดดูใบรายชื่อขากลับ">&#128257; '+btSwE(btSwNm(x.from))+' &rarr; '+btSwE(btSwToNm(x.ev))+' &middot; ขากลับ &rsaquo;</span>';
     }).join(' ');
   }catch(_){ return ''; }
 }
@@ -8678,8 +8695,8 @@ function bkSwFind(bk, date){
   if(!bk || !date) return null;
   var day=((typeof TRIPS!=='undefined' && TRIPS[date]) || {});
   for(var bid in day){ var op=day[bid], ev=op && op.swap; if(!ev) continue;
-    var mv=+((ev.moved||{})[bk.id])||0, st=+((ev.stay||{})[bk.id])||0;
-    if(mv || st) return { from:bid, to:ev.to, pax:mv, stay:st, ev:ev }; }
+    var legs=btSwLegs(ev, bk.id), mv=legs.reduce(function(n,l){ return n+l.pax; }, 0), st=+((ev.stay||{})[bk.id])||0;   /* §swAlso */
+    if(mv || st) return { from:bid, to:ev.to, pax:mv, stay:st, ev:ev, legs:legs }; }
   return null;
 }
 /* ช่อง BOAT รายบุคกิ้ง */
@@ -8687,8 +8704,8 @@ function bkSwTag(bk, date){
   try{
     var f=bkSwFind(bk, date); if(!f) return '';
     var ev=f.ev, mv=f.pax, st=f.stay;
-    var tip='ขาไป '+btSwNm(f.from)+' · '+(mv?('ขากลับ '+btSwNm(f.to)+' '+mv+' คน'):'ไม่ได้ย้าย')+(st?(' · อยู่ '+btSwNm(f.from)+' '+st+' คน'):'')+' · '+(ev.cause||'')+(ev.t2?(' · เปลี่ยน '+ev.t2):'')+(ev.place?(' '+ev.place):'')+' · กดดูบันทึก';
-    var txt = !mv ? 'อยู่ลำที่เสีย' : (st ? ('&rarr; '+btSwE(btSwNm(f.to))+' '+mv+' · '+btSwE(btSwNm(f.from))+' '+st) : ('&rarr; '+btSwE(btSwNm(f.to))));
+    var tip='ขาไป '+btSwNm(f.from)+' · '+(mv?('ขากลับ '+f.legs.map(function(l){ return btSwNm(l.to)+' '+l.pax+' คน'; }).join(' + ')):'ไม่ได้ย้าย')+(st?(' · อยู่ '+btSwNm(f.from)+' '+st+' คน'):'')+' · '+(ev.cause||'')+(ev.t2?(' · เปลี่ยน '+ev.t2):'')+(ev.place?(' '+ev.place):'')+' · กดดูบันทึก';
+    var txt = !mv ? 'อยู่ลำที่เสีย' : ((st || f.legs.length>1) ? ('&rarr; '+f.legs.map(function(l){ return btSwE(btSwNm(l.to))+' '+l.pax; }).join(' · ')+(st?(' · '+btSwE(btSwNm(f.from))+' '+st):'')) : ('&rarr; '+btSwE(btSwNm(f.legs[0].to))));
     var sty = !mv ? (BT_SW_PILL+';color:#A32D2D;background:#FFF5F4;border-color:#F3B7B2') : BT_SW_PILL;
     return ' <span style="'+sty+'" onclick="event.stopPropagation();bop2SwapView(\''+date+'\',\''+f.from+'\')" title="'+btSwE(tip)+'">'+txt+'</span>';
   }catch(_){ return ''; }
@@ -8702,7 +8719,7 @@ function bkSwBanner(bk){
       var w=null; if(ev.t1 && ev.t2){ var a=ev.t1.split(':').map(Number), b=ev.t2.split(':').map(Number); var m=(b[0]*60+b[1])-(a[0]*60+a[1]); if(m>=0) w=m; }
       out.push('<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px;background:#EFF0FC;border:1px solid #BEC2EE;border-radius:10px;padding:9px 13px;color:#3730A3;margin-bottom:12px">'
         +'<b>&#128257; มีเหตุเปลี่ยนเรือ '+btSwE(d)+'</b><span>'+btSwE(btSwNm(f.from))+' เสียกลางทาง'+(ev.cause?(' ('+btSwE(ev.cause)+')'):'')
-        +' · '+(+f.pax ? ('ลูกค้ากลับด้วย '+btSwE(btSwNm(f.to))+' '+f.pax+' คน') : ('ลูกค้าอยู่กับ '+btSwE(btSwNm(f.from))))
+        +' · '+(+f.pax ? ('ลูกค้ากลับด้วย '+f.legs.map(function(l){ return btSwE(btSwNm(l.to))+' '+l.pax+' คน'; }).join(' + ')) : ('ลูกค้าอยู่กับ '+btSwE(btSwNm(f.from))))
         +(w!=null?(' · รอเรือ '+w+' นาที'):'')+(ev.note?(' · '+btSwE(ev.note)):'')+'</span>'
         +'<span onclick="bop2SwapView(\''+d+'\',\''+f.from+'\')" style="margin-left:auto;text-decoration:underline;cursor:pointer">ดูบันทึก</span></div>');
     });
@@ -73817,6 +73834,8 @@ function pjSwInfo(date, bid){
   var day=(typeof TRIPS!=='undefined' && TRIPS[date]) || {}, op=day[bid] || {};
   if(op.type==='rescue'){ var src=day[op.rescueFor]||{}; return { rsc:true, from:op.rescueFor, ev:src.swap||{}, prev:op.prev||null }; }
   if(op.swap) return { sw:true, to:op.swap.to, ev:op.swap };
+  var ax=(typeof btSwAlsoOn==='function') ? btSwAlsoOn(bid, date) : [];
+  if(ax.length) return { also:true, from:ax[0].from, pax:ax.reduce(function(n,x){ return n+x.pax; }, 0), names:ax.map(function(x){ return pjSwNm(x.from); }).join(' + '), ev:(day[ax[0].from]||{}).swap||{} };   /* §swAlso */
   return null;
 }
 function pjSwNm(id){ var b=(typeof BOATS!=='undefined'?BOATS:[]).find(function(x){ return x && x.id===id; }); return (b && b.name) || id || '-'; }
@@ -73825,6 +73844,7 @@ function pjSwBanner(date, bid){
   var P='display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 9px;white-space:nowrap';
   var IND=P+';background:#EFF0FC;color:#3730A3;border:1px solid #BEC2EE;cursor:pointer';
   var e=I.ev||{};
+  if(I.also) return '<div style="padding:6px 15px;background:#F3FBF8;border-bottom:1px solid #CFE9E0"><span style="'+P+';background:#E9F7F2;color:#0F6E56;border:1px solid #9FD3C2;cursor:pointer" onclick="bop2SwapView(\''+date+'\',\''+I.from+'\')" title="เปิดบันทึก + ใบรายชื่อขากลับ">ขากลับรับลูกค้าของ '+poE(I.names)+' เพิ่ม '+I.pax+' คน &rsaquo;</span></div>';
   if(I.rsc){
     var pr=(I.prev && I.prev.route) ? (((typeof getRoute==='function' && getRoute(I.prev.route))||{}).name || I.prev.route) : '';
     return '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 15px;background:#F7F7FE;border-bottom:1px solid #DEE0F7">'
@@ -73836,7 +73856,7 @@ function pjSwBanner(date, bid){
   var mv=+e.pax||0;
   return '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 15px;background:#FFF5F4;border-bottom:1px solid #F3D3CF">'
     +'<span style="'+P+';background:#FFF1F0;color:#A32D2D;border:1px solid #F3B7B2">&#128295; เสียกลางทาง'+(e.t1?(' '+poE(e.t1)):'')+(e.cause?(' · '+poE(e.cause)):'')+'</span>'
-    +'<span style="'+IND+'" onclick="bop2SwapView(\''+date+'\',\''+bid+'\')" title="เปิดบันทึก + ใบรายชื่อขากลับ">&rarr; '+poE(pjSwNm(I.to))+' รับลูกค้า '+mv+' คน &rsaquo;</span>'
+    +'<span style="'+IND+'" onclick="bop2SwapView(\''+date+'\',\''+bid+'\')" title="เปิดบันทึก + ใบรายชื่อขากลับ">&rarr; '+poE(pjSwNm(I.to))+' รับลูกค้า '+mv+' คน'+btSwAlso(e).map(function(a){ return ' · '+poE(pjSwNm(a.to))+' '+(+a.pax||0)+' คน'; }).join('')+' &rsaquo;</span>'
     +(nG?('<span style="font-size:10.5px;color:#3730A3;font-weight:700">ไกด์ '+nG+' คน ไปกับลูกค้าที่ '+poE(pjSwNm(I.to))+'</span>'):'')
     +'</div>';
 }
@@ -73846,6 +73866,7 @@ function pjSwPrTag(I, block){
   var E=function(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
   var st=block ? 'display:block;margin-top:3px;font-size:10.5px;font-weight:800;' : 'display:inline-block;margin-left:6px;font-size:10px;font-weight:800;vertical-align:middle;';
   if(I.rsc) return '<span style="'+st+'color:#3730A3;background:#EFF0FC;border:1px solid #BEC2EE;border-radius:5px;padding:0 6px;white-space:nowrap">&#128735; เรือกู้ของ '+E(pjSwNm(I.from))+'</span>';
+  if(I.also) return '<span style="'+st+'color:#0F6E56;background:#E9F7F2;border:1px solid #9FD3C2;border-radius:5px;padding:0 6px;white-space:nowrap">ขากลับ +'+I.pax+' จาก '+E(I.names)+'</span>';
   var e=I.ev||{};
   return '<span style="'+st+'color:#A32D2D;background:#FFF1F0;border:1px solid #F3B7B2;border-radius:5px;padding:0 6px;white-space:nowrap">&#128295; เสีย'+(e.t1?(' '+E(e.t1)):'')+' &rarr; '+E(pjSwNm(I.to))+'</span>';
 }
@@ -73853,13 +73874,14 @@ function pjSwPrNote(I){
   if(!I) return '';
   var E=function(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
   var e=I.ev||{}, sty=' style="background:#EFF0FC;color:#3730A3;white-space:normal"';
+  if(I.also) return '<span class="pc" style="background:#E9F7F2;color:#0F6E56;white-space:normal">ขากลับรับลูกค้าของ '+E(I.names)+' เพิ่ม <b>'+I.pax+'</b> คน'+(e.place?(' · รับที่ '+E(e.place)):'')+'</span>';   /* §swAlso */
   if(I.rsc){
     var pr=(I.prev && I.prev.route) ? (((typeof getRoute==='function' && getRoute(I.prev.route))||{}).name || I.prev.route) : '';
     return '<span class="pc"'+sty+'>เรือกู้ของ '+E(pjSwNm(I.from))+' · รับลูกค้า <b>'+(+e.pax||0)+'</b> คน'+(e.place?(' · เปลี่ยนที่ '+E(e.place)):'')+(pr?(' · ดึงมาจาก '+E(pr)):'')+' · ลูกเรือ = งานกู้</span>';
   }
   var G2=(typeof pjGuidesFull==='function')?pjGuidesFull(_poDate, I.to):[], nG=(G2.length||0)+(+G2.other||0);
   return '<span class="pc" style="background:#FFF1F0;color:#A32D2D;white-space:normal">เสียกลางทาง'+(e.t1?(' '+E(e.t1)):'')+(e.cause?(' · '+E(e.cause)):'')
-    +' · ลูกค้า <b>'+(+e.pax||0)+'</b> คนกลับด้วย '+E(pjSwNm(I.to))+(nG?(' · ไกด์ '+nG+' คนไปกับลูกค้า'):'')+'</span>';
+    +' · ลูกค้า <b>'+(+e.pax||0)+'</b> คนกลับด้วย '+E(pjSwNm(I.to))+btSwAlso(e).map(function(a){ return ' · <b>'+(+a.pax||0)+'</b> คนกลับด้วย '+E(pjSwNm(a.to)); }).join('')+(nG?(' · ไกด์ '+nG+' คนไปกับลูกค้า'):'')+'</span>';
 }
 function pjCard(B, pier, ro){
   var bid=B.bid, rt=B.route||{}, J=pjOf(_poDate,bid), SUB=pjSubList(_poDate,bid), n=Object.keys(SUB).length;

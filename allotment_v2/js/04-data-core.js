@@ -9975,6 +9975,9 @@ function bop2BoatColor(boatId){
      TRIPS[d][เรือเดิม].swap = { id, to, t1, t2, place, cause, engine, mode:'all'|'part', moved:{bkId:pax}, stay:{bkId:pax}, by, note, at, logId }
      TRIPS[d][เรือกู้]      = { route, type:'rescue', rescueFor:เรือเดิม, prev:<งานเดิมของเรือกู้วันนั้น หรือ null> }
      booking ทุกใบบนเรือเดิม · ops(วันนั้น).swapEv = { id, from, to, pax:<ที่ย้าย> }   (ธงไว้ดูตอนร้องเรียน/ชดเชย · ไม่แตะ boatId)
+     §swAlso (2026-12-23) · owner "ใส่ Romeo ทั้งหมดไม่ได้ ต้องแบ่งอีก 5 คนไปลำ Alu1"
+       swap.also = [{ to, moved:{bkId:pax}, pax }]  เรือที่ออกทริปของตัวเองอยู่แล้ว แค่รับลูกค้ากลับเพิ่ม
+       ไม่แตะแผนเรือของลำนั้น (ทริปและที่นั่งเดิมอยู่ครบ) · moved/pax = ของเรือกู้หลักเท่านั้น · stay = ที่เหลือจริง
    เรือกู้ไม่นับเป็นที่นั่ง (getAssignedBoatsForRouteDate ข้าม type rescue) · เรือเดิมตั้งเป็น "ซ่อม" ตั้งแต่วันถัดไป (ถ้าติ๊ก)
    ยกเลิกบันทึกได้ (ผิด/กดพลาด) · คืนงานเดิมของเรือกู้ ลบธง และลบแถวสถานะที่บันทึกนี้เพิ่ม */
 const BOP2_SW_CAUSE=['เครื่องยนต์','ตัวเรือ','ทริม / ไฮดรอลิก','ใบพัด / เพลา','ระบบไฟฟ้า','น้ำมัน / เชื้อเพลิง','อื่นๆ'];
@@ -10036,7 +10039,7 @@ function bop2SwapOpen(d, fromId){
   const A=bop2SwBoat(fromId) || {name:fromId};
   const capA=(typeof boatCapFor==='function' && boatCapFor(fromId, d)) || (+A.cap||0);
   const bks=bop2SwBookings(d, routeId, fromId), tot=bks.reduce((n,x)=>n+x.pax,0);
-  window._bop2Sw={ d:d, from:fromId, route:routeId, bks:bks };
+  window._bop2Sw={ d:d, from:fromId, route:routeId, bks:bks, pier:rt.pier||'', also:[] };
   const cands=(typeof BOATS!=='undefined'?BOATS:[]).filter(b=>b && !b.retired && !boatIsService(b) && b.id!==fromId).map(b=>{
     const j=bop2SwJob(b.id, d, routeId), pierOk=!rt.pier || (typeof getBoatCurrentPier!=='function') || getBoatCurrentPier(b, d)===rt.pier;
     return { b:b, j:j, pierOk:pierOk, cap:(typeof boatCapFor==='function' && boatCapFor(b.id, d)) || (+b.cap||0), rank:(j.block?9:0)+(j.free?0:j.same?1:j.busy?3:5)+(pierOk?0:2) };
@@ -10047,7 +10050,7 @@ function bop2SwapOpen(d, fromId){
       +'<td style="padding:5px 4px;font-family:\'DM Mono\',monospace;font-size:11.5px">'+E(bop2SwRef(x.b))+'</td>'
       +'<td style="padding:5px 4px;font-size:11.5px">'+E(bop2SwAgent(x.b))+'<div style="font-size:10px;color:#9B9088">'+E(x.b.customerName||'')+'</div></td>'
       +'<td style="padding:5px 4px;text-align:right">'+x.pax+'</td>'
-      +'<td style="padding:5px 4px;text-align:right"><input type="number" min="0" max="'+x.pax+'" value="'+x.pax+'" data-swpx="'+i+'" oninput="bop2SwCalc()" style="width:58px;padding:3px 5px;border:1px solid #D9DDE4;border-radius:6px;text-align:right;font-family:inherit"></td></tr>').join('');
+      +'<td style="padding:5px 4px;text-align:right"><input type="number" min="0" max="'+x.pax+'" value="'+x.pax+'" data-swpx="'+i+'" oninput="bop2SwCalc()" style="width:58px;padding:3px 5px;border:1px solid #D9DDE4;border-radius:6px;text-align:right;font-family:inherit"></td></tr>').join('');   /* §swAlso เติมคอลัมน์เรือที่รับเพิ่มทีหลัง (bop2SwAlsoDraw) */
   const html='<div style="padding:16px 20px 10px;border-bottom:1px solid #EEE">'
       +'<div style="font-size:17px;font-weight:800;color:#3730A3">&#128257; เปลี่ยนเรือกลางทาง</div>'
       +'<div style="font-size:12px;color:#6B7785;margin-top:2px">'+E(rt.name)+' · '+E(typeof bop2OvfD==='function'?bop2OvfD(d):d)+' · บันทึกเหตุที่เกิดแล้ว · ไม่แตะเรือของ booking (ขาไปยังเป็นเรือเดิม)</div></div>'
@@ -10069,9 +10072,10 @@ function bop2SwapOpen(d, fromId){
       +'<span style="'+BOP2_SW_L+'">ลูกค้าย้ายไปเรือใหม่</span>'
       +'<div id="bop2sw-mode" style="display:flex;border:1px solid #D9DDE4;border-radius:9px;overflow:hidden;font-size:12px;font-weight:700">'
         +'<span data-m="all" onclick="bop2SwMode(\'all\')" style="flex:1;text-align:center;padding:7px;cursor:pointer;background:#3730A3;color:#fff">ทั้งลำ</span>'
-        +'<span data-m="part" onclick="bop2SwMode(\'part\')" style="flex:1;text-align:center;padding:7px;cursor:pointer">บางส่วน</span></div>'
+        +'<span data-m="part" onclick="bop2SwMode(\'part\')" style="flex:1;text-align:center;padding:7px;cursor:pointer">บางส่วน / แบ่งหลายลำ</span></div>'
+      +'<div id="bop2sw-also"></div>'
       +(bks.length
-        ? '<table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:12px"><tr style="font-size:10px;color:#6B7785;text-align:left"><th></th><th>Booking</th><th>Agent · ลูกค้า</th><th style="text-align:right">pax</th><th style="text-align:right">ย้าย</th></tr>'+rows+'</table>'
+        ? '<table id="bop2sw-tb" style="width:100%;border-collapse:collapse;margin-top:6px;font-size:12px"><tr style="font-size:10px;color:#6B7785;text-align:left"><th></th><th>Booking</th><th>Agent · ลูกค้า</th><th style="text-align:right">pax</th><th id="bop2sw-hmain" style="text-align:right">ย้าย</th></tr>'+rows+'</table>'
         : '<div style="font-size:11.5px;color:#9B6B00;margin-top:6px">ไม่พบ booking ที่ผูกกับเรือลำนี้ / เส้นทางนี้วันนั้น · บันทึกเหตุการณ์ได้ แต่จะไม่มีใบรายชื่อขากลับ</div>')
       +'<div id="bop2sw-sum" style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-top:6px"></div>'
       +'<div style="display:flex;gap:10px">'
@@ -10105,8 +10109,65 @@ function bop2SwOptsRedo(){
   if(keep && Array.from(sel.options).some(o=>o.value===keep && !o.disabled)) sel.value=keep;
   bop2SwCalc();
 }
+/* ══ §swAlso (2026-12-23) · แบ่งลูกค้ากลับกับเรือที่ออกทริปอยู่แล้ว ══
+   เลือกได้เฉพาะลำที่มีงานวันนั้น (ท่าเดียวกัน) · เรือว่างที่ส่งออกไปรับ = เรือกู้หลัก ใช้ช่อง "เรือที่ส่งไปแทน" */
+function bop2SwAlsoFree(id, d){
+  const cap=(typeof boatCapFor==='function' && boatCapFor(id, d)) || (+((bop2SwBoat(id)||{}).cap)||0);
+  const on=(typeof baAssignedBookings==='function') ? (+baAssignedBookings(d, id).pax||0) : 0;
+  return { cap:cap, on:on, free:cap-on };
+}
+function bop2SwAlsoCands(){
+  const S=window._bop2Sw||{}, to=(document.getElementById('bop2sw-to')||{}).value||'';
+  return (S.cands||[]).filter(c=>!c.j.block && c.pierOk && (c.j.busy||c.j.same) && c.b.id!==to && !(S.also||[]).includes(c.b.id));
+}
+function bop2SwAlsoAdd(id){
+  const S=window._bop2Sw; if(!S || !id || S.also.includes(id)) return;
+  if(((document.getElementById('bop2sw-to')||{}).value||'')===id) return;
+  S.also.push(id); bop2SwAlsoDraw(); bop2SwMode('part');
+}
+function bop2SwAlsoDel(id){
+  const S=window._bop2Sw; if(!S) return;
+  S.also=S.also.filter(x=>x!==id); bop2SwAlsoDraw(); bop2SwMode(S.mode);
+}
+/* ใส่จำนวนในช่องเรือที่รับเพิ่ม → ช่องเรือกู้หลักลดลงให้เอง รวมไม่เกินจำนวนในใบ */
+function bop2SwAlsoIn(el){
+  const S=window._bop2Sw; if(!S) return;
+  const i=+el.getAttribute('data-swax'), x=S.bks[i]; if(!x) return;
+  let oth=0; document.querySelectorAll('[data-swax="'+i+'"]').forEach(e=>{ if(e!==el) oth+=parseInt(e.value,10)||0; });
+  const n=Math.max(0, Math.min(x.pax-oth, parseInt(el.value,10)||0));
+  if(el.value!=='' && String(n)!==el.value) el.value=n;
+  const px=document.querySelector('[data-swpx="'+i+'"]'), ck=document.querySelector('[data-swck="'+i+'"]');
+  if(px && ck && ck.checked) px.value=x.pax-oth-n;
+  bop2SwCalc();
+}
+function bop2SwAlsoDraw(){
+  const S=window._bop2Sw, tb=document.getElementById('bop2sw-tb'); if(!S || !tb) return;
+  const E=bop2SwE, keep={}; tb.querySelectorAll('[data-swax]').forEach(e=>{ keep[e.getAttribute('data-swax')+'|'+e.getAttribute('data-bid')]=e.value; });
+  tb.querySelectorAll('.swax').forEach(e=>e.remove());
+  Array.from(tb.rows).forEach((tr,ri)=>{ S.also.forEach(id=>{
+    const c=document.createElement(ri?'td':'th'); c.className='swax'; c.style.cssText='text-align:right;'+(ri?'padding:5px 4px':'color:#0F6E56');
+    if(!ri) c.textContent=bop2SwName(id);
+    else c.innerHTML='<input type="number" min="0" max="'+S.bks[ri-1].pax+'" placeholder="0" value="'+E(keep[(ri-1)+'|'+id]||'')+'" data-swax="'+(ri-1)+'" data-bid="'+E(id)+'" oninput="bop2SwAlsoIn(this)" style="width:58px;padding:3px 5px;border:1px solid #9FD3C2;background:#F3FBF8;border-radius:6px;text-align:right;font-family:inherit">';
+    tr.appendChild(c); }); });
+  /* จำนวนของลำที่เพิ่งเอาออก คืนให้เรือกู้หลัก */
+  S.bks.forEach((x,i)=>{ const px=document.querySelector('[data-swpx="'+i+'"]'), ck=document.querySelector('[data-swck="'+i+'"]'); let a=0, had=0;
+    Object.keys(keep).forEach(k=>{ if(k.split('|')[0]===String(i)) had+=parseInt(keep[k],10)||0; });
+    tb.querySelectorAll('[data-swax="'+i+'"]').forEach(e=>{ a+=parseInt(e.value,10)||0; });
+    if(had>a && px && ck && ck.checked) px.value=Math.min(x.pax-a, (parseInt(px.value,10)||0)+had-a); });
+}
+function bop2SwAlsoBar(){
+  const S=window._bop2Sw, h=document.getElementById('bop2sw-also'); if(!S || !h) return;
+  if(S.mode!=='part' || !(S.bks||[]).length){ h.innerHTML=''; return; }
+  const E=bop2SwE, C=bop2SwAlsoCands();
+  h.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:12px">'
+    +S.also.map(id=>'<span style="display:inline-flex;gap:6px;align-items:center;background:#E9F7F2;border:1px solid #9FD3C2;color:#0F6E56;border-radius:8px;padding:4px 9px;font-weight:700">'+E(bop2SwName(id))+' รับเพิ่ม<span onclick="bop2SwAlsoDel(\''+E(id)+'\')" title="เอาออก" style="cursor:pointer;font-weight:800">&times;</span></span>').join('')
+    +(C.length?'<select onchange="bop2SwAlsoAdd(this.value)" style="padding:6px 9px;border:1px dashed #0F6E56;border-radius:8px;background:#fff;color:#0F6E56;font-weight:700;font-size:12px;font-family:inherit;cursor:pointer;max-width:100%"><option value="">+ แบ่งไปกับเรือที่ออกทริปอยู่แล้ว</option>'
+      +C.map(c=>{ const f=bop2SwAlsoFree(c.b.id, S.d), r=(ROUTES||[]).find(x=>x && x.id===(c.j.route||S.route)); return '<option value="'+E(c.b.id)+'">'+E(c.b.name)+' · '+(f.free>0?('เหลือ '+f.free+' ที่'):'เต็ม')+' ('+f.on+'/'+f.cap+') · '+E((r&&r.name)||'')+'</option>'; }).join('')+'</select>':'')
+    +'<span style="font-size:10.5px;color:#6B7785">ทริปเดิมของลำที่รับเพิ่มไม่ถูกแตะ</span></div>';
+}
 function bop2SwMode(m){
   const S=window._bop2Sw; if(!S) return; S.mode=m;
+  if(m==='all' && S.also && S.also.length){ S.also=[]; bop2SwAlsoDraw(); }
   document.querySelectorAll('#bop2sw-mode [data-m]').forEach(el=>{ const on=el.getAttribute('data-m')===m; el.style.background=on?'#3730A3':'#fff'; el.style.color=on?'#fff':'#1A2A33'; });
   (S.bks||[]).forEach((x,i)=>{ const ck=document.querySelector('[data-swck="'+i+'"]'), px=document.querySelector('[data-swpx="'+i+'"]');
     if(m==='all'){ if(ck){ ck.checked=true; ck.disabled=true; } if(px){ px.value=x.pax; px.disabled=true; } }
@@ -10115,26 +10176,36 @@ function bop2SwMode(m){
 }
 function bop2SwMoved(){
   const S=window._bop2Sw||{}, moved={}, stay={}; let nm=0, ns=0;
+  const also=(S.mode==='part'?(S.also||[]):[]).map(id=>({ to:id, moved:{}, pax:0 }));   /* §swAlso */
   (S.bks||[]).forEach((x,i)=>{
     const ck=document.querySelector('[data-swck="'+i+'"]'), px=document.querySelector('[data-swpx="'+i+'"]');
     let n=(S.mode==='all') ? x.pax : ((ck && ck.checked) ? Math.max(0, Math.min(x.pax, parseInt(px && px.value,10)||0)) : 0);
-    if(n>0){ moved[x.b.id]=n; nm+=n; } if(x.pax-n>0){ stay[x.b.id]=x.pax-n; ns+=x.pax-n; }
+    let left=x.pax;
+    also.forEach(a=>{ const e=document.querySelector('[data-swax="'+i+'"][data-bid="'+a.to+'"]'), k=Math.max(0, Math.min(left, parseInt(e && e.value,10)||0));
+      if(k>0){ a.moved[x.b.id]=k; a.pax+=k; left-=k; } });
+    n=Math.min(n, left); left-=n;
+    if(n>0){ moved[x.b.id]=n; nm+=n; } if(left>0){ stay[x.b.id]=left; ns+=left; }
   });
-  return { moved:moved, stay:stay, nm:nm, ns:ns };
+  return { moved:moved, stay:stay, nm:nm, ns:ns, also:also.filter(a=>a.pax>0) };
 }
 function bop2SwCalc(){
   const S=window._bop2Sw; if(!S) return;
-  const to=(document.getElementById('bop2sw-to')||{}).value||'', M=bop2SwMoved();
+  const to=(document.getElementById('bop2sw-to')||{}).value||'';
+  if(to && (S.also||[]).includes(to)){ S.also=S.also.filter(x=>x!==to); bop2SwAlsoDraw(); }   /* §swAlso · ลำเดียวเป็นทั้งสองแบบไม่ได้ */
+  bop2SwAlsoBar();
+  const hm=document.getElementById('bop2sw-hmain'); if(hm) hm.textContent=(S.also||[]).length ? (to?bop2SwName(to):'เรือกู้') : 'ย้าย';
+  const M=bop2SwMoved();
   const sum=document.getElementById('bop2sw-sum');
-  if(sum) sum.innerHTML='<span style="color:#3730A3">ขึ้น '+bop2SwE(to?bop2SwName(to):'เรือใหม่')+' '+M.nm+' คน</span><span style="color:#6B7785">อยู่กับ '+bop2SwE(bop2SwName(S.from))+' '+M.ns+' คน</span>';
+  if(sum) sum.innerHTML='<span style="color:#3730A3">ขึ้น '+bop2SwE(to?bop2SwName(to):'เรือใหม่')+' '+M.nm+' คน</span>'+M.also.map(a=>'<span style="color:#0F6E56">ขึ้น '+bop2SwE(bop2SwName(a.to))+' '+a.pax+' คน</span>').join('')+'<span style="color:'+(M.also.length&&M.ns?'#A32D2D':'#6B7785')+'">อยู่กับ '+bop2SwE(bop2SwName(S.from))+' '+M.ns+' คน</span>';
   const w=document.getElementById('bop2sw-warn'); if(!w) return;
   let h='';
   if(to){
     const j=bop2SwJob(to, S.d, S.route), cap=(typeof boatCapFor==='function' && boatCapFor(to, S.d)) || (+((bop2SwBoat(to)||{}).cap)||0);
-    if(j.busy) h+='<div style="margin-top:8px;background:#FEF6E7;border:1px solid #E8C77A;border-radius:9px;padding:7px 10px;font-size:11.5px;color:#7A4A00">&#9888; '+bop2SwE(bop2SwName(to))+' '+bop2SwE(j.txt)+' วันนี้ · ส่งไปแล้วรอบนั้นจะ<b>ไม่มีเรือ</b> → ขึ้นในการ์ด "ต้องจัดเรือ"'+(j.pax?' · booking ที่จัดลงลำนี้ยังผูกกับลำนี้ ต้องจัดใหม่เอง':'')+'</div>';
+    if(j.busy) h+='<div style="margin-top:8px;background:#FEF6E7;border:1px solid #E8C77A;border-radius:9px;padding:7px 10px;font-size:11.5px;color:#7A4A00">&#9888; '+bop2SwE(bop2SwName(to))+' '+bop2SwE(j.txt)+' วันนี้ · ส่งไปแล้วรอบนั้นจะ<b>ไม่มีเรือ</b> → ขึ้นในการ์ด "ต้องจัดเรือ"'+(j.pax?' · booking ที่จัดลงลำนี้ยังผูกกับลำนี้ ต้องจัดใหม่เอง':'')+'<br>ถ้าลำนี้แค่รับลูกค้ากลับเพิ่ม ให้เลือกเรือกู้ลำอื่นตรงนี้ แล้วใช้ <b>"บางส่วน / แบ่งหลายลำ"</b></div>';
     if(j.warn) h+='<div style="margin-top:8px;background:#FEF6E7;border:1px solid #E8C77A;border-radius:9px;padding:7px 10px;font-size:11.5px;color:#7A4A00">&#9888; สถานะของ '+bop2SwE(bop2SwName(to))+' วันนั้นไม่ใช่ "พร้อม" · ตรวจอีกครั้ง</div>';
     if(cap && M.nm>cap) h+='<div style="margin-top:8px;background:#EFF0FC;border:1px solid #BEC2EE;border-radius:9px;padding:7px 10px;font-size:11.5px;color:#3730A3">ย้าย '+M.nm+' คน แต่ '+bop2SwE(bop2SwName(to))+' มี '+cap+' ที่</div>';
   }
+  M.also.forEach(a=>{ const f=bop2SwAlsoFree(a.to, S.d); if(f.cap && a.pax>f.free) h+='<div style="margin-top:8px;background:#FEF6E7;border:1px solid #E8C77A;border-radius:9px;padding:7px 10px;font-size:11.5px;color:#7A4A00">&#9888; '+bop2SwE(bop2SwName(a.to))+' มีคนอยู่แล้ว '+f.on+' + รับเพิ่ม '+a.pax+' = '+(f.on+a.pax)+' คน แต่ตั้งไว้ '+f.cap+' ที่</div>'; });
   w.innerHTML=h;
 }
 /* เรือกู้ที่ถูกดึงมาจากเส้นทางนี้วันนั้น (งานเดิม prev.route) */
@@ -10178,7 +10249,7 @@ function bop2SwLogOpen(){
       +'</table>'
       +'<div style="font-size:12.5px;font-weight:800;color:#12518F;margin:14px 0 4px">ทุกครั้ง</div>'
       +'<table style="width:100%;border-collapse:collapse"><tr><th style="'+th+'">วันที่</th><th style="'+th+'">เส้นทาง</th><th style="'+th+'">เรือ</th><th style="'+th+'">สาเหตุ</th><th style="'+th+';text-align:right">ย้าย</th><th style="'+th+';text-align:right">รอเรือ</th><th style="'+th+';text-align:right">ค่าเรือกู้</th></tr>'
-      +L.map(x=>'<tr style="cursor:pointer" onclick="bop2SwapView(\''+x.d+'\',\''+x.from+'\')"><td style="'+td+';white-space:nowrap">'+E(bop2OvfD(x.d))+'</td><td style="'+td+'">'+E(x.route)+'</td><td style="'+td+';white-space:nowrap">'+E(bop2SwName(x.from))+' &rarr; <b style="color:#3730A3">'+E(bop2SwName(x.to))+'</b></td><td style="'+td+'">'+E((x.ev.cause||'')+(x.ev.engine?(' · '+x.ev.engine):''))+'</td><td style="'+td+';text-align:right">'+(+x.ev.pax||0)+'</td><td style="'+td+';text-align:right">'+(x.wait!=null?(x.wait+' นาที'):'—')+'</td><td style="'+td+';text-align:right">'+(x.cost!=null?('฿'+Math.round(x.cost).toLocaleString()):'—')+'</td></tr>').join('')
+      +L.map(x=>'<tr style="cursor:pointer" onclick="bop2SwapView(\''+x.d+'\',\''+x.from+'\')"><td style="'+td+';white-space:nowrap">'+E(bop2OvfD(x.d))+'</td><td style="'+td+'">'+E(x.route)+'</td><td style="'+td+';white-space:nowrap">'+E(bop2SwName(x.from))+' &rarr; <b style="color:#3730A3">'+E(bop2SwToNames(x.ev))+'</b></td><td style="'+td+'">'+E((x.ev.cause||'')+(x.ev.engine?(' · '+x.ev.engine):''))+'</td><td style="'+td+';text-align:right">'+bop2SwAlso(x.ev).reduce((n,a)=>n+(+a.pax||0), +x.ev.pax||0)+'</td><td style="'+td+';text-align:right">'+(x.wait!=null?(x.wait+' นาที'):'—')+'</td><td style="'+td+';text-align:right">'+(x.cost!=null?('฿'+Math.round(x.cost).toLocaleString()):'—')+'</td></tr>').join('')
       +'</table>'
       +'<div style="font-size:10.5px;color:#9B9088;margin-top:8px">ค่าเรือกู้ = น้ำมัน + กัปตัน + เด็กเรือ (+ ค่าเช่า ถ้าเป็นเรือเช่า) ของเรือกู้ ตามหน้า Trip P&L · มีน้ำมันจริงในใบงานเรือ = ใช้ของจริง</div>'
     +'</div>'
@@ -10213,6 +10284,7 @@ function bop2SwapSave(){
   const M=bop2SwMoved();
   const ev={ id:'sw'+Date.now(), to:to, t1:g('bop2sw-t1'), t0:g('bop2sw-t0'), t2:g('bop2sw-t2'), place:g('bop2sw-place'), cause:g('bop2sw-cause'), engine:g('bop2sw-engine'),
     mode:S.mode||'all', moved:M.moved, stay:M.stay, pax:M.nm, by:g('bop2sw-by'), note:g('bop2sw-note'), at:new Date().toISOString(), logId:null };
+  if(M.also.length) ev.also=M.also;   /* §swAlso */
   /* เรือกู้ · จำงานเดิมไว้คืนตอนยกเลิกบันทึก */
   const prev=day[to] ? JSON.parse(JSON.stringify(day[to])) : null;
   day[to]={ route:S.route, type:'rescue', rescueFor:S.from, booked:0, prev:prev };
@@ -10233,12 +10305,14 @@ function bop2SwapSave(){
   bop2SwClose(); renderOp();
   setTimeout(()=>bop2SwapView(S.d, S.from), 50);
 }
+function bop2SwAlso(ev){ return (ev && Array.isArray(ev.also)) ? ev.also.filter(a=>a && a.to) : []; }   /* §swAlso */
+function bop2SwToNames(ev){ return [ev.to].concat(bop2SwAlso(ev).map(a=>a.to)).map(bop2SwName).join(' + '); }
 /* ── ดูเหตุการณ์ + ใบรายชื่อขากลับ ── */
 function bop2SwManifest(d, fromId){
   const op=(TRIPS[d]||{})[fromId], ev=op && op.swap; if(!ev) return null;
   const by=id=>(typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]).find(b=>b && b.id===id);
   const L=m=>Object.keys(m||{}).map(id=>({ b:by(id), id:id, pax:m[id] })).filter(x=>x.pax>0);
-  return { ev:ev, on:L(ev.moved), stay:L(ev.stay) };
+  return { ev:ev, on:L(ev.moved), stay:L(ev.stay), also:bop2SwAlso(ev).map(a=>({ to:a.to, L:L(a.moved) })) };
 }
 function bop2SwListHtml(list, title, color){
   const E=bop2SwE, n=list.reduce((a,x)=>a+x.pax,0);
@@ -10251,7 +10325,7 @@ function bop2SwapView(d, fromId){
   const op=(TRIPS[d]||{})[fromId]; if(!op || !op.swap){ alert('ไม่พบบันทึกเปลี่ยนเรือของลำนี้'); return; }
   const E=bop2SwE, ev=op.swap, M=bop2SwManifest(d, fromId), rt=(ROUTES||[]).find(x=>x && x.id===op.route) || {name:op.route};
   const kv=(k,v)=>v?('<div style="display:flex;gap:8px;font-size:12px;padding:3px 0"><span style="width:110px;color:#6B7785;flex-shrink:0">'+k+'</span><span>'+E(v)+'</span></div>'):'';
-  const html='<div style="padding:16px 20px 8px;border-bottom:1px solid #EEE"><div style="font-size:17px;font-weight:800;color:#3730A3">&#128257; '+E(bop2SwName(fromId))+' &rarr; '+E(bop2SwName(ev.to))+'</div>'
+  const html='<div style="padding:16px 20px 8px;border-bottom:1px solid #EEE"><div style="font-size:17px;font-weight:800;color:#3730A3">&#128257; '+E(bop2SwName(fromId))+' &rarr; '+E(bop2SwToNames(ev))+'</div>'
       +'<div style="font-size:12px;color:#6B7785;margin-top:2px">'+E(rt.name)+' · '+E(typeof bop2OvfD==='function'?bop2OvfD(d):d)+' · เปลี่ยนเรือกลางทาง</div></div>'
     +'<div id="bop2sw-print" style="padding:8px 20px 14px">'
       +kv('เวลา', 'แจ้งเสีย '+(ev.t1||'?')+(ev.t0?(' · เรือกู้ออก '+ev.t0):'')+(ev.t2?(' · เปลี่ยนเสร็จ '+ev.t2):''))+kv('จุดที่เปลี่ยน', ev.place)+kv('สาเหตุ', ev.cause+(ev.engine?(' · '+ev.engine):''))
@@ -10259,6 +10333,7 @@ function bop2SwapView(d, fromId){
       +kv('สถานะเรือเดิม', ev.logId?('ซ่อม ตั้งแต่ '+bop2SwNext(d)):'ไม่ได้เปลี่ยน')
       +'<div style="margin-top:8px;font-size:13px;font-weight:800;color:#12518F">ใบรายชื่อขากลับ</div>'
       +bop2SwListHtml(M.on, 'ขึ้น '+bop2SwName(ev.to), '#3730A3')
+      +M.also.map(a=>bop2SwListHtml(a.L, 'ขึ้น '+bop2SwName(a.to)+' (รับเพิ่ม · ทริปเดิมของลำนี้ไม่เปลี่ยน)', '#0F6E56')).join('')
       +bop2SwListHtml(M.stay, 'อยู่กับ '+bop2SwName(fromId), '#6B7785')
     +'</div>'
     +'<div style="padding:12px 20px;background:#FAFAF8;border-top:1px solid #EEE;display:flex;gap:8px;flex-wrap:wrap">'
