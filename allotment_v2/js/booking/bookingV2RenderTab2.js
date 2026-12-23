@@ -1459,7 +1459,7 @@ function bookingV2RenderTab2(){
              คนที่เปิดดูเฉย ๆ คือคนที่ต้องรู้ว่าทำไมรถคันเดียวโผล่สองแถบ */
           const _rndR=vid?((typeof vjRoundOfC==='function')?vjRoundOfC(date,vid,rid,g):null):null;
           const _rndRC=_rndR?`<span title="รถคันนี้วิ่งโปรแกรมนี้ ${_rndR.tot} รอบวันนี้ · แถวนี้คือรอบที่ ${_rndR.no}${_rndR.tm?(' · ออก '+esc(_rndR.tm)):''}" style="display:inline-flex;align-items:center;gap:5px;background:#fff;color:${c[1]};border:1.5px solid ${c[1]};border-radius:999px;padding:2px 10px;font-size:10.5px;font-weight:800;white-space:nowrap">&#8635; รอบ ${_rndR.no} / ${_rndR.tot}</span>`:'';
-          return `<tr${_needVan?' class="t2-nvh"':''} data-grp="${g}" data-gk="${_gk}" ${_gDrag}><td colspan="${COLN}" style="background:${_bkV2Soft(c[0],(_rndR&&_rndR.no>1)?0.965:0.92)};padding:7px 12px${(_rndR&&_rndR.no>1)?(';border-top:1px dashed '+c[1]+'66'):''}">
+          return `<tr data-grp="${g}" data-gk="${_gk}" ${_gDrag}><td colspan="${COLN}" style="background:${_bkV2Soft(c[0],(_rndR&&_rndR.no>1)?0.965:0.92)};padding:7px 12px${(_rndR&&_rndR.no>1)?(';border-top:1px dashed '+c[1]+'66'):''}">
             <div style="display:flex;align-items:center;gap:11px;flex-wrap:wrap">
               ${_gHandle}${_legTag}${vanPill}${_rndRC}${_gConfChip}${_retChip}${_boatChips}
               ${infoHtml}
@@ -1761,7 +1761,7 @@ function bookingV2RenderTab2(){
         const _ckLost=(!r.cxl && typeof ckLostByType==='function')?ckLostByType(bk,date):null;
         const _ckNsCls=(_ckLost && _ckLost.total>0)?' t2-cklost':'';   // §check-in · มีคนไม่ได้เดินทาง → ไฮไลต์แดง
         const _unassignedCls=(_hasGroups && !a.g && !r.cxl && !a.own && !a.gone && !_partnerPickup(r))?' t2-unassigned':'';
-        const _novanCls=(a.g>0 && !_grpVan[a.g] && !r.cxl && (vanMode || !a.own))?(' t2-novan'+(vanMode?'':' t2-novan-ro')+(_novanLast[a.g]===a.key?' t2-novan-last':'')):'';   // red frame · group has no van picked yet (bottom border only on the last member → one big box, no internal lines)
+        const _novanCls=(vanMode && a.g>0 && !_grpVan[a.g] && !r.cxl)?(' t2-novan'+(_novanLast[a.g]===a.key?' t2-novan-last':'')):'';   // red frame · group has no van picked yet (bottom border only on the last member → one big box, no internal lines)
         const _tbBadge=(typeof tbOf==='function' && tbOf(bk,date))?('<div class="t2-movedin" style="background:#FFF1DE;color:#7A4300;border-color:#F0C37A;cursor:pointer" onclick="event.stopPropagation();tbOpen(\''+esc(bk.id)+'\',\''+date+'\')" title="'+esc('ออกเรือแล้วกลับเข้าท่า · '+(TB_REASON[tbOf(bk,date).reason]||'')+(tbOf(bk,date).note?(' · '+tbOf(bk,date).note):'')+' · เงิน: '+tbMoneyLbl(tbOf(bk,date)))+'">&#9973; กลับเข้าท่า · '+esc(tbMoneyLbl(tbOf(bk,date)))+'</div>'):'';   /* §turnBack */
         const _movedBadge=(bk.rebook && bk.rebook.to===date)?`<div class="t2-movedin" title="Rescheduled from ${esc(bk.rebook.from)}${bk.rebook.reason==='weather'?' due to weather':(bk.reschedule&&bk.reschedule.reason?(' · '+esc(bk.reschedule.reason)):'')}">&#8617; Moved from ${esc(String(bk.rebook.from).slice(5))}${bk.rebook.reason==='weather'?' · weather':''}</div>`:'';   // shown in the Special-request column (its own line)
         const _altPicks=(Array.isArray(bk.altPickups)?bk.altPickups.filter(a=>(a.who||'').trim()||(a.place||'').trim()||a.area||a.areaId):[]);   // §altPickups · รับหลายจุด
@@ -3695,13 +3695,9 @@ function bookingV2Tab2Style(){
     .t2-mtbl tr.t2-novan td:first-child{border-left:2px solid #E05B5B}
     .t2-mtbl tr.t2-novan td:last-child{border-right:2px solid #E05B5B}
     .t2-mtbl tr.t2-novan-last td{border-bottom:2px solid #E05B5B}
-    /* §novanRed · same red box outside Van mode · !important + doubled class: the Layer skin forces grey header cells and its own card edges */
+    /* §novanRed · outside Van mode only the pill is red (owner: "เอาขึ้นแค่ตรงนี้ดีกว่า") · no frame, no tinted row */
     .t2-nvpill{display:inline-flex;align-items:center;gap:7px;background:#D92D20;color:#fff;border-radius:999px;padding:4px 13px 4px 5px;font-size:12px;font-weight:800;white-space:nowrap}
     .t2-nvpill .n{width:19px;height:19px;border-radius:50%;background:rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;font-size:10px;font-family:'DM Mono',monospace}
-    body #view-booking .t2-mtbl tr.t2-nvh.t2-nvh[data-grp]>td{background:#FBE9E6!important;border-top:2px solid #E05B5B!important;border-left:2px solid #E05B5B!important;border-right:2px solid #E05B5B!important}
-    body #view-booking .t2-mtbl tr.t2-novan-ro.t2-novan-ro>td:first-child{border-left:2px solid #E05B5B!important}
-    body #view-booking .t2-mtbl tr.t2-novan-ro.t2-novan-ro>td:last-child{border-right:2px solid #E05B5B!important}
-    body #view-booking .t2-mtbl tr.t2-novan-ro.t2-novan-last>td{border-bottom:2px solid #E05B5B!important}
     /* ══ §btVCell2 · บีบช่องจัดการกลุ่มรถให้แคบที่สุดเท่าที่ยังกดได้ ═══════════
        และในโหมดจัดรถไม่ต้องกางดูชื่อผู้โดยสารคนอื่น · คนจัดรถดูชื่อหัวใบกับ
        จำนวนคนพอ · ตัดปุ่มกางออก ช่องชื่อเหลือบรรทัดเดียว แถวเตี้ยลงอีก        */
