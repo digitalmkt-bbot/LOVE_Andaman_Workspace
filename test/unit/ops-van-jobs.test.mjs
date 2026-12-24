@@ -323,3 +323,40 @@ test('the day load waits for the day\'s bookings before applying van groups', as
   const b3 = rt.ctx.SB_BOOKINGS.find((b) => b.id === 'b3');
   assert.deepEqual(plain({ g: b3.ops.vanGroup, v: b3.ops.vanId }), { g: 1, v: 'veh01' });
 });
+
+// ── §btStops · By trip outside Van mode (2026-12-24, a saved stop was gone after a reload) ──
+
+test('By trip reads the day\'s stops itself, once, with the van of their group', async () => {
+  const rt = runtime();
+  const draws = []; rt.ctx.bookingV2RedrawForData = () => draws.push(1);
+  rt.O.activeView = () => 'booking';
+  rt.O.vanJobs.ensureStops(D);
+  await rt.settle();
+  const s = rt.ctx.VAN_STOPS[`${D}::${R}::vs_1`];
+  assert.equal(s.vanId, 'veh01'); assert.equal(s.vanGroup, 1);
+  assert.ok(draws.length, 'drawn again with the stops');
+  assert.ok(!rt.requests.some((r) => /van-days|van-jobs/.test(r.path)), 'not the van screens\' heavy day load');
+  const n = rt.requests.length;
+  rt.O.vanJobs.ensureStops(D); await rt.settle();
+  assert.equal(rt.requests.length, n, 'the next draw asks nothing');
+  rt.O.vans.groupInfo('vgrp_1').vanId = 'veh02';
+  rt.O.vanJobs.ensureStops(D);
+  assert.equal(s.vanId, 'veh02', 'a stop follows its group to another van');
+});
+
+test('a stop saved before the day\'s groups are here reads them first, then saves', async () => {
+  const rt = runtime({ handlers: handlersBase({ 'POST /operations/van-stops': (b) => ({ status: 201, body: stop({ id: 'vs_9', group_id: b.group_id }) }) }) });
+  rt.ctx.vsSave(rec());
+  await rt.settle();
+  assert.equal(rt.requests.at(-1).body.group_id, 'vgrp_1');
+  assert.equal(rt.ctx.VAN_STOPS[`${D}::${R}::vs_9`].vanId, 'veh01');
+  assert.ok(!rt.toasts.some((t) => t.status === 'REFUSED'));
+});
+
+test('a stop on a group the server does not have is still refused, after one read', async () => {
+  const rt = runtime();
+  rt.ctx.vsSave(rec({ vanGroup: 7 }));
+  await rt.settle();
+  assert.equal(rt.requests.length, 1);
+  assert.equal(rt.toasts.at(-1).status, 'REFUSED');
+});

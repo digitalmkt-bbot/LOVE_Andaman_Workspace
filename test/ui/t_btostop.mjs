@@ -46,5 +46,6 @@ check(await page.evaluate(() => document.getElementById('vs-label').value === '�
 await page.evaluate(() => vsDelGo()); s = await st();
 check(s.order.length === 4 && s.btn[1] === 'BUTTON:+ จุดแวะ (1)', '3b deleted', s);
 check(await page.evaluate(() => { vsOpen('2026-12-25', 'rtC', {}); const e = document.getElementById('vs-time'); e.value = '930'; e.oninput(); e.onchange(); return e.value; }) === '09:30', '5 930 → 09:30', null);
+check(await page.evaluate(() => { const V = window.laOps.vanJobs, seen = []; V.ensureStops = d => seen.push(d); _bkV2.vanAssignMode = false; bookingV2Render(); return seen.length > 0 && seen[0] === bookingV2Tab2ActiveDate(); }), '6 the page reads the day\'s stops outside Van mode (a reload keeps them)', null);
 check(!errors.some(e => e.startsWith('pageerror')), 'no page errors', errors);
 await close(); process.exit(bad ? 1 : 0);

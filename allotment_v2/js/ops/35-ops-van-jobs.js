@@ -329,7 +329,7 @@
       srvSeats: s.seats != null ? (+s.seats || 0) : null,      // w6-c · the seats the stop takes (server-computed, never sent; vsSeats in 93-ops-w6c-vans.js)
       // §vsPay · the charge collected at the stop, in legacy's shape (Travel Summary and the stop form read it)
       pay: s.pay ? { amt: +s.pay.amount || 0, who: s.pay.who || 'pier', method: s.pay.method || 'cash', got: !!s.pay.got_at, gotBy: s.pay.got_by || '', gotAt: s.pay.got_at || '' } : null,
-      _opsId: s.id
+      _opsId: s.id, _grpId: s.group_id || ''
     };
   }
   function putStop(s){ var vs = store('VAN_STOPS'); if(vs && s && s.id) vs[stopKey(s)] = localStop(s); }
@@ -369,6 +369,11 @@
     if(!rec || !rec.date || !rec.routeId || !canEdit()) return null;
     var num = +rec.vanGroup || 0;
     var groupId = num && O.vans && O.vans.serverIdOf ? O.vans.serverIdOf(rec.date, rec.routeId, num) : null;
+    /* §btStops · outside Van mode the day's groups may not be here yet: read them once, then save (the form is closed already) */
+    if(!groupId && num && !rec._again && O.vans && O.vans.load){
+      O.vans.load(rec.date, rec.routeId).then(function(){ window.vsSave(Object.assign({}, rec, { _again: true })); });
+      return null;
+    }
     if(!groupId) return refuse('Stop not saved', 'Pick the van group first: a stop rides a group\'s van');
     var body = stopBody(rec); body.group_id = groupId;
     var id = rec.id || '';
@@ -482,6 +487,42 @@
     Object.keys(dayAt).concat(Object.keys(dayBusy)).forEach(function(d){ if(O.touches(change, O.VAN_DAY_KINDS, d)) dropDay(d); });
   });
   O.onWrite(function(kind){ if(O.ownWrite(kind)) Object.keys(dayAt).concat(Object.keys(dayBusy)).forEach(dropDay); });
+  /* §btStops (2026-12-24) · owner: "เหมือนที่เพิ่ม ไม่บันทึก" · a saved stop left the By trip page on a reload: only Van mode and the
+     van screens read the stops. By trip now reads them itself: the groups (each stop's van), then the stops, once per day shown,
+     again when somebody else changes a stop or a group. This tab's own saves are put on the page as they are answered. */
+  var btStops = {}, BT_STOP_KINDS = { van_stop: 1, van_group: 1 };   // date -> { at, busy, stale }
+  O.onChange(function(change){
+    Object.keys(btStops).forEach(function(d){ if(O.touches(change, BT_STOP_KINDS, d)) btStops[d].stale = true; });
+  });
+  /* a group whose van was changed on this page carries its stops along: their van is read off the group again at each draw */
+  function stopsOnTheirVan(date){
+    var vs = store('VAN_STOPS'), out = [];
+    if(vs) Object.keys(vs).forEach(function(k){
+      var v = vs[k]; if(k.indexOf(date + '::') !== 0 || !v) return;
+      var g = (v._grpId && O.vans && O.vans.groupInfo) ? O.vans.groupInfo(v._grpId) : null;
+      if(g){ v.vanId = g.vanId; v.vanGroup = g.number; }
+      out.push([k, v]);
+    });
+    return out;
+  }
+  function ensureStops(date){
+    if(!O.enabled() || !date) return;
+    stopsOnTheirVan(date);
+    if(dayBusy[date]) return;
+    var r = btStops[date] || (btStops[date] = { at: 0, busy: false, stale: true });
+    if(r.busy || !r.stale || Date.now() - r.at < 5000) return;
+    r.busy = true; r.stale = false;
+    var books = (typeof bookingV2OpsEnsureDay === 'function') ? bookingV2OpsEnsureDay(date) : null;
+    Promise.resolve(books).catch(function(){}).then(function(){
+      return (O.vans && O.vans.loadDay) ? O.vans.loadDay(date) : null;
+    }).then(function(){ return loadStops(date); }).then(function(){
+      r.busy = false; r.at = Date.now();
+      if(!seenSame(date + '|btstops', stopsOnTheirVan(date))) redrawData();
+    }, function(e){
+      r.busy = false; r.at = Date.now(); r.stale = true;       // asked again by a later draw
+      console.warn('[ops] van stops did not load · ' + (e && e.message));
+    });
+  }
   var seenSig = {};   // §boatPick2 · key -> JSON of the last answer
   function seenSame(key, v){
     var sig = ''; try{ sig = JSON.stringify(v == null ? null : v); }catch(_){ return false; }
@@ -623,6 +664,7 @@
     /* §boatPick1 · redraw here is called when van data lands (82-ops-w5c-vans rounds, 77-ops-ovn-hold): on Booking it joins the
        page's other answers in one draw (redrawData) instead of a whole-page draw of its own · other screens draw as before */
     loadJobs: loadJobs, redraw: redrawData,
+    ensureStops: ensureStops,   // §btStops · By trip outside Van mode
     loadStops: loadStops,   // §vsPay · Travel Summary reads the day's stops (and their charges) without the van screens' whole day load
     jobKey: function(date, legacyKey){ return jobKeys[date + '::' + legacyKey] || null; },
     dayRead: function(date){ return dayRead[date] || null; },

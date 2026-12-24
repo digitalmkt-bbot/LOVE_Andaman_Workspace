@@ -54,6 +54,7 @@ function bookingV2RenderTab2(){
   if(typeof bookingV2HealAltSplits==='function') bookingV2HealAltSplits(date);   // §altPickups · ALWAYS ensure auto van-splits exist for รับหลายจุด bookings (so they render as separate rows here too, not only in Van Assign)
   if(typeof bookingV2HealSelfArrivePickup==='function') bookingV2HealSelfArrivePickup(date);   // §self-arrive · ล้างเวลารับรถที่ค้างเมื่อสลับเป็น No-Transfer (เหลือ default "…at pier")
   if(vanMode && typeof bookingV2OpsVansDay==='function') bookingV2OpsVansDay(date);   // §opsHandoff · server van groups for the day (ops mode only; no-op otherwise)
+  else { const _VS=window.laOps&&window.laOps.vanJobs; if(_VS&&typeof _VS.ensureStops==='function') _VS.ensureStops(date); }   // §btStops · จุดแวะของวันต้องขึ้นในโหมดปกติด้วย ไม่ใช่เฉพาะโหมดจัดรถ
   /* §roVanNames (2026-11-28) · โหมดอ่านอย่างเดียวไม่เคยโหลดรายชื่อรถ (โหลดเฉพาะตอนเปิดโหมดจัดรถ หรือหน้ารถอื่น ๆ)
      หัวกรุ๊ปที่มีรถแล้วจึงหาชื่อรถไม่เจอ และขึ้น "ยังไม่เลือกรถ" ทั้งที่การ์ด Van บอก all assigned (เจอใน login sales)
      ดึง GET /operations/vans (~30 ms) ครั้งเดียว แล้ววาดใหม่ตอนรายชื่อมาถึง */
