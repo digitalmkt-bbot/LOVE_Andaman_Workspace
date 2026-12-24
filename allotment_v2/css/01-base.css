@@ -4209,19 +4209,21 @@ ul.bkimp-batch-warnings{padding-left:20px}
 :is(#view-booking,#view-booking-vue) table.bto-tbl>thead>tr>th,:is(#view-booking,#view-booking-vue) table.bto-tbl>tbody>tr>td{position:static!important;left:auto!important}
 :is(#view-booking,#view-booking-vue) .bto-retadd{border:1px dashed #B9A3D6;background:#fff;color:#5B289A;border-radius:7px;padding:3px 10px;font:700 11px inherit;font-family:inherit;cursor:pointer}
 :is(#view-booking,#view-booking-vue) .bto-retadd:hover{background:#F3EAFB;border-style:solid}
-:is(#view-booking,#view-booking-vue) .bto-stopadd{display:inline-block;border:1px dashed #7FBFD0;background:#fff;color:#0E7490;border-radius:7px;padding:3px 10px;font-weight:500;font-size:13px;font-family:inherit;cursor:pointer;white-space:nowrap}   /* §btoStop */
-:is(#view-booking,#view-booking-vue) button.bto-stopadd:hover{background:#E9F6FA;border-style:solid}
+:is(#view-booking,#view-booking-vue) .bto-stopadd{display:inline-block;border:1px dashed #B9A3D6;background:#fff;color:#5B289A;border-radius:7px;padding:3px 10px;font-weight:500;font-size:13px;font-family:inherit;cursor:pointer;white-space:nowrap}   /* §btoStop */
+:is(#view-booking,#view-booking-vue) button.bto-stopadd:hover{background:#F3EAFB;border-style:solid}
 :is(#view-booking,#view-booking-vue) .bto-stopadd.dis{background:#FAFAF8;border-color:#D9D7D0;color:#A9A7A0;cursor:not-allowed}
-:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow>td{background:#F4FBFD;border-bottom:1px dashed #B3DAE6;cursor:default}
-:is(#view-booking,#view-booking-vue) table.bto-tbl tr:is(.t2-vsrow,.bto-hasstop)>td:first-child{box-shadow:inset 4px 0 0 #0E7490}
-:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow .vstag{display:inline-block;font-size:10px;font-weight:800;background:#0E7490;color:#fff;border-radius:5px;padding:2px 7px;white-space:nowrap}
-:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow .vswho{font-weight:700;color:#0A5468}
-:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow :is(.vskind,.vsseat,.vsleg){display:inline-block;font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 7px;margin-left:6px;white-space:nowrap}
-:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow .vskind{background:#fff;border:1px solid #B3DAE6;color:#0E7490}
-:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow .vsseat{background:#E3F2F6;color:#0A5468}
-:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow .vsnote{font-size:12.5px;font-style:italic;color:#57807F;white-space:normal}
-:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow .vsbtn{font-size:11px;font-weight:700;color:#0A5468;background:#fff;border:1px solid #B3DAE6;border-radius:6px;padding:3px 10px;margin-left:4px;cursor:pointer;font-family:inherit}
-:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow .vsbtn:hover{border-color:#0E7490;background:#E9F6FA}
+/* §btoStopFit · the stop row wears the table's own row · only a thin purple line ties it to its booking */
+:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow.t2-row>td{background:#fff;border-bottom:1px solid #F0EAF7;padding-top:9px;padding-bottom:9px}
+:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow.t2-row:hover>td{background:#FCFAFE;cursor:pointer}
+:is(#view-booking,#view-booking-vue) table.bto-tbl tr:is(.t2-vsrow,.bto-hasstop).t2-row>td:first-child{box-shadow:inset 3px 0 0 #B9A3D6}
+:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow .vswho{font-weight:inherit;color:inherit}
+:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow .vskind{display:inline;background:none;border:0;padding:0;margin:0;font-size:12.5px;font-weight:500;color:#6B5B7E}
+:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow .vstime{display:inline-block;width:84px;text-align:center;font:700 14px/1.2 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#000F4C}
+:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow .vsleg{display:inline-block;background:none;padding:0;margin:0;border-radius:0;width:auto;min-width:26px;color:#5B289A}
+:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow .vsvan{display:inline-flex;align-items:center;gap:7px;font-size:13px}
+:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow .vsvan i{width:9px;height:9px;border-radius:50%}
+:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow .vsbtn{font-size:13px;font-weight:500;color:#5B289A;border:1px dashed #B9A3D6;border-radius:7px;padding:3px 10px;margin-left:4px;background:#fff}
+:is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow .vsbtn:hover{background:#F3EAFB;border-color:#B9A3D6;border-style:solid}
 /* §btoNoteBig (2026-12-18) · owner: "ที่บอกว่าขากลับ หรือโน้ตที่บอก ทำให้ตัวใหญ่ขึ้น User จะได้เห็น" */
 :is(#view-booking,#view-booking-vue) .bto-tbl .bto-veh{font-size:12px;padding:2px 8px;border-radius:5px}
 :is(#view-booking,#view-booking-vue) .bto-tbl .bto-sreq{font-size:13px;color:#1B2A55;font-weight:600;margin-top:5px;line-height:1.4;white-space:normal}

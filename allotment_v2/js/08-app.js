@@ -56342,15 +56342,19 @@ function _btOtherSection(date, rows, rids, serverDay){
   const stopRows = (rid, key) => {
     const D = '<span class="t2-dim">&mdash;</span>';
     return vsFor(date, rid).filter(s => (s.vanId + '|' + (+s.vanGroup||0)) === key).map(s => {   // → [{t, h}]
-      const K = VS_KIND[s.kind] || VS_KIND.staff, seats = vsSeats(s), lk = vsLegOf(s), L = VS_LEG[lk], ar = vsAreaName(s);
-      return { t: _tk(s.time), h: `<tr class="t2-row t2-vsrow" data-rid="${esc(rid)}" data-vs="${esc(s._k)}">
-        <td class="t2-vc"><span class="vstag">${K.ic} ${laT('จุดแวะ')}</span></td><td>${D}</td>
-        <td class="t2-cu"><span class="vswho">${esc(s.label||'')}</span><span class="vskind">${esc(K.t)}</span>${seats?`<span class="vsseat">${laTp('{0} ที่นั่ง', seats)}</span>`:''}</td>
+      const K = VS_KIND[s.kind] || VS_KIND.staff, seats = vsSeats(s), L = VS_LEG[vsLegOf(s)], ar = vsAreaName(s);
+      const v = (SB_VEHICLES||[]).find(x => x.id === s.vanId) || {};
+      /* §btoStopFit (2026-12-24) · owner: "ปรับให้มันเข้ากับตารางนี้หน่อย" · a stop reads as one more row of this table: the kind sits in
+         the Agency column, the leg in the ไป / กลับ label's place, the van beside it, text and buttons in the row's own style */
+      return { t: _tk(s.time), h: `<tr class="t2-row t2-vsrow" data-rid="${esc(rid)}" data-vs="${esc(s._k)}" onclick="vsEditOpen('${esc(s._k)}')">
+        <td><span class="bto-veh">${laT('จุดแวะ')}</span></td>
+        <td class="t2-ag"><span class="vskind">${esc(K.t)}${seats?` · ${laTp('{0} ที่นั่ง', seats)}`:''}</span></td>
+        <td class="t2-cu"><span class="vswho">${esc(s.label||'')}</span></td>
         <td class="t2-c">${D}</td><td class="t2-c">${D}</td><td class="t2-c">${D}</td><td class="t2-c">${D}</td>
-        <td class="t2-mono">${esc(s.time||'')||D}</td>
-        <td><span class="vsleg" style="margin-left:0;background:${L.bg};color:${L.c}">${L.ic} ${esc(L.t)}</span> <button type="button" class="vsbtn" onclick="event.stopPropagation();vsEditOpen('${esc(s._k)}')" title="${laT('แก้ไขจุดแวะ')}">${laT('แก้')}</button></td>
+        <td class="t2-mono bto-tcell"><span class="vstime">${esc(s.time||'')||D}</span></td>
+        <td class="bto-vancell"><div class="bto-vrow"><span class="bto-vlbl vsleg">${esc(L.t.replace(/^ขา/,''))}</span><span class="vsvan"><i style="background:${esc(v.color||'#1E6B3A')}"></i>${esc(v.name||'')}</span><button type="button" class="bto-retadd vsbtn" onclick="event.stopPropagation();vsEditOpen('${esc(s._k)}')" title="${laT('แก้ไขจุดแวะ')}">${laT('แก้')}</button></div></td>
         <td class="bto-ftcell">${esc(s.place||'')}</td><td>${ar?esc(ar):D}</td>
-        <td class="bto-reqcell">${s.note?`<span class="vsnote">${esc(s.note)}</span>`:D}</td><td class="t2-c">${D}</td><td class="t2-c">${D}</td>
+        <td class="bto-reqcell">${s.note?`<div class="bto-sreq">${esc(s.note)}</div>`:D}</td><td class="t2-c">${D}</td><td class="t2-c">${D}</td>
       </tr>` }; });
   };
   const bodyRows = (rid, shown) => {

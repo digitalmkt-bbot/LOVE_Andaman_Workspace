@@ -21,8 +21,8 @@ await page.evaluate(() => {
     mk('b2c_LOV-1000002', 'rtC', 'Sample Guest B', { ad: 4, chd: 1 }, { total: 3514, pickupZone: 'PK', pickupArea: 'Karon', hotelName: 'Sample Hotel Karon', notes: 'Van × 1 · Karon → Sample Hotel Karon · Karon\nWat Chalong · Big Buddha · Promthep Cape', ops: { vanId: 'v8', vanGroup: 1, pickupTimeFinal: '11:00' } }),
   ];
   /* the whole-page styles of By trip carry the stop row's look */
-  const el = document.querySelector('.nav-item[data-view="booking"]'); nav(el);
-  window.draw = () => { let h = document.getElementById('bto-host'); if (!h) { h = document.createElement('div'); h.id = 'bto-host'; h.style.cssText = 'position:fixed;inset:0;z-index:5;background:#F2F1EC;padding:24px;overflow:auto'; document.getElementById('view-booking').appendChild(h); }
+  const el = document.querySelector('.nav-item[data-view="booking"]'); nav(el); bookingV2SwitchTab('bytrip');
+  window.draw = () => { let h = document.getElementById('bto-host'); if (!h) { h = document.createElement('div'); h.id = 'bto-host'; h.style.cssText = 'position:fixed;inset:0;z-index:60;background:#F2F1EC;padding:24px;overflow:auto'; document.getElementById('view-booking').appendChild(h); }
     h.innerHTML = _btOtherSection(D, window._rows, ['rtA', 'rtC'], null); };
   window.bookingV2RenderKeep = window.draw; draw();
 });
@@ -32,7 +32,7 @@ let s = await st();
 check(s.btn[0] === 'SPAN:+ จุดแวะ' && s.btn[1] === 'BUTTON:+ จุดแวะ', '1 greyed without a van, live with one', s);
 const shot = n => process.env.SHOT ? page.screenshot({ path: process.env.SHOT + '/' + n + '.png' }) : null;
 const add = async (kind, label, place, time) => { await page.evaluate(() => [...document.querySelectorAll('#bto-host button.bto-stopadd')].pop().click());
-  await page.evaluate(([k, l, p, t]) => { vsPickKind(k, _vsKindPillEl(k)); const v = (i, x) => { document.getElementById(i).value = x; }; v('vs-label', l); v('vs-place', p); v('vs-time', t); document.getElementById('vs-time').oninput(); document.getElementById('vs-time').onchange(); if (k === 'staff') v('vs-note', 'ให้ไกด์นั่งหน้า'); }, [kind, label, place, time]);
+  await page.evaluate(([k, l, p, t]) => { vsPickKind(k, _vsKindPillEl(k)); const v = (i, x) => { document.getElementById(i).value = x; }; v('vs-label', l); v('vs-place', p); v('vs-time', t); document.getElementById('vs-time').oninput(); document.getElementById('vs-time').onchange(); if (k === 'staff') vsPickLeg('both', _vsLegPillEl('both')); if (k === 'staff') v('vs-note', 'ให้ไกด์นั่งหน้า'); }, [kind, label, place, time]);
   await page.waitForTimeout(350); if (label.startsWith('ไกด์')) await shot('form'); await page.evaluate(() => vsSubmit()); await page.waitForTimeout(150); };
 await add('staff', 'ไกด์ ตัวอย่าง', 'ออฟฟิศ ถลาง', '1030');
 await add('cargo', 'รับน้ำดื่ม 1 ลัง', 'ร้านค้า ฉลอง', '11:20');
