@@ -69035,13 +69035,16 @@ function poShipBoatOpen(bid){
     +'<div>'+(has.length?(head+grp(has,rowOn,1)):'<div style="font-size:12px;color:#94A3B8;margin-bottom:6px">ลำนี้ยังไม่มีของประจำเรือ</div>')+'</div>'
     +(rest.length?('<div><div style="font-size:11px;font-weight:800;color:#475569;padding:0 0 6px;border-bottom:1px solid #E2E8F0">ยกรายการอื่นจากคลังขึ้นเรือ</div>'
         +'<div class="po-cols" style="column-count:'+(rest.length>12?2:1)+';column-gap:18px">'+grp(rest,rowAdd,0)+'</div></div>'):'')
-    +'</div>'
-    +'<div style="font-size:11px;font-weight:700;color:#475569;margin:12px 0 4px">รายละเอียด · ต้องใส่ถ้ามีของขาด</div>'
-    +'<input id="psn" placeholder="เช่น ตรวจเรือเช้านี้ หน้ากากแตก 2 ท่อหาย 1 ไม่ทราบสาเหตุ" style="border:1px solid #D8D4CA;border-radius:8px;padding:7px 10px;font:500 12.5px inherit;width:100%;box-sizing:border-box;font-family:inherit">'
-    +'<div id="pserr" style="color:#B91C1C;font-size:12px;font-weight:700;margin-top:8px;line-height:1.5"></div>';
+    +'</div>';
+  /* §psFoot (2026-12-24) · หน้าท่าแจ้ง "กดบันทึกแล้วไม่บันทึก" · ช่องรายละเอียด (บังคับเมื่อมีของขาด) กับข้อความเตือน
+     เคยอยู่ท้ายเนื้อหาที่ต้องเลื่อนลงไป คนกดจึงไม่เห็นว่าติดอะไร · ย้ายมาแถบล่างข้างปุ่มบันทึก เห็นตลอดไม่ต้องเลื่อน */
+  var foot='<div style="flex:1 1 300px;min-width:0">'
+    +'<div id="pserr" role="alert" style="color:#B91C1C;font-size:12px;font-weight:700;line-height:1.5;max-height:92px;overflow:auto"></div>'
+    +'<label id="psnl" for="psn" style="display:block;font-size:11px;font-weight:700;color:#475569;margin:0 0 4px">รายละเอียด · ต้องใส่ถ้ามีของขาด</label>'
+    +'<input id="psn" oninput="poShipNoteNeed()" placeholder="เช่น ตรวจเรือเช้านี้ หน้ากากแตก 2 ท่อหาย 1 ไม่ทราบสาเหตุ" style="border:1px solid #D8D4CA;border-radius:8px;padding:7px 10px;font:500 12.5px inherit;width:100%;box-sizing:border-box;font-family:inherit"></div>';
   _poMH={k:'ON-BOAT KITS · '+poPopPier(), t:poLdgBoatNm(bid), s:'ตรวจ / เติม / ถอด ของประจำเรือ', tall:1};
   poModal('ของประจำเรือ · '+poE(poLdgBoatNm(bid)), body,
-    poBtn('ยกเลิก','poModalClose()')+poBtn('บันทึก',"poShipBoatSave('"+poE(bid)+"')",1), rest.length?1240:760);
+    foot+poBtn('ยกเลิก','poModalClose()')+poBtn('บันทึก',"poShipBoatSave('"+poE(bid)+"')",1), rest.length?1240:760);
 }
 /* §poShipFollow · ของบนลำที่เป็นของท่าอื่น (เรือย้ายท่ามา) */
 function poShipForeign(on){
@@ -69049,10 +69052,17 @@ function poShipForeign(on){
     .filter(function(it){ return it && it.pier!==_poPier; })
     .sort(function(a,b){ return String(a.label).localeCompare(String(b.label)); });
 }
+/* §psFoot · มีแถวที่ขาด (ช่องเหตุผลเปิดอยู่) แต่ยังไม่ใส่รายละเอียด = ช่องรายละเอียดเป็นสีแดงตั้งแต่ก่อนกดบันทึก */
+function poShipNoteNeed(){
+  var n=document.getElementById('psn'), l=document.getElementById('psnl'); if(!n) return;
+  var need=!String(n.value||'').trim() && !!document.querySelector('#po-modal select[id^="psr_"]:not([disabled])');
+  n.style.borderColor=need?'#DC2626':'#D8D4CA'; n.style.background=need?'#FEF2F2':'#fff';
+  if(l) l.style.color=need?'#B91C1C':'#475569';
+}
 function poShipBoatDiff(bid, id){
   var el=document.getElementById('psd_'+id), sel=document.getElementById('psr_'+id); if(!el) return;
   var raw=String(poV('psc_'+id)||'').trim(), has=poShipOn(bid)[id]||0;
-  if(!raw){ el.textContent=''; if(sel){ sel.disabled=true; sel.value=''; } return; }
+  if(!raw){ el.textContent=''; if(sel){ sel.disabled=true; sel.value=''; poShipFineTgl(id); } return; }
   var d=poNum(raw)-has;
   el.textContent=d===0?'ครบ':(d<0?('ขาด '+(-d)):('+'+d+' ?'));
   el.style.color=d===0?'#047857':'#B91C1C';
@@ -69063,6 +69073,7 @@ function poShipFineTgl(id){
   var sel=document.getElementById('psr_'+id), f=document.getElementById('psf_'+id); if(!sel||!f) return;
   var show=(!sel.disabled && sel.value==='ship_lost');
   f.style.display=show?'':'none'; if(!show) f.value='';
+  poShipNoteNeed();   /* §psFoot */
 }
 function poShipBoatSave(bid){
   if(!poGuard()) return false;
@@ -69087,8 +69098,11 @@ function poShipBoatSave(bid){
     if(fx){ add=0; back=0; }
     if(short||add||back) lines.push({id:id, has:has, c:c, short:short, why:why, add:add, back:back, fine:fine, pier:it.pier, fx:fx});
   });
-  if(lines.some(function(l){ return l.short>0; }) && !note) errs.push('มีของขาด · ใส่รายละเอียดว่าขาด/หายเพราะอะไร');
-  if(errs.length) return err(errs.join('<br>'));
+  if(lines.some(function(l){ return l.short>0; }) && !note){
+    errs.push('มีของขาด · ใส่รายละเอียดว่าขาด/หายเพราะอะไร');
+    if(errs.length===1){ var nEl=document.getElementById('psn'); if(nEl) nEl.focus(); }   /* §psFoot */
+  }
+  if(errs.length) return err('ยังไม่ได้บันทึก · '+errs.join('<br>'));
   if(!lines.length) return err('ยังไม่มีอะไรให้บันทึก · ถ้านับแล้วครบทุกรายการ ไม่ต้องบันทึก');
   lines.forEach(function(l){
     /* §poShipFollow · ของท่าอื่นที่ขาด ลงบัญชีท่าเจ้าของ (ยอดหายสะสมอยู่ที่นั่น) · บอกไว้ว่าตรวจที่ท่าไหน */
