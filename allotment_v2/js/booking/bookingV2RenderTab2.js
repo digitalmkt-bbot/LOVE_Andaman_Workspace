@@ -738,9 +738,17 @@ function bookingV2RenderTab2(){
         <span class="vn">${esc(x.name)}</span><span>${x.first?('first pickup '+esc(x.first)):''}</span>
         <span class="sp"><span class="bt-seat"><b>${x.pax}</b> pax</span><span class="bt-free ${x.un>0?'low':'ok'}">${x.un>0?(x.un+' ยังไม่จัดรถ'):'จัดรถครบ'}</span></span></div>`; }).join('');
   })() : '';
-  const _btProgBody = _famList.map(a=>{
+  /* §pgHideOff (2026-12-24) · owner "Not running ไม่ต้องขึ้นก็ได้"
+     A programme that does not run that day is left out of this card and of its counts, also when only a seat lock or a placed boat brought it in
+     (the lock stays in the Seat Lock card and in the table). It is still listed while a live or pending booking sits on it, so those guests are not lost.
+     A cancelled trip is not "not running": it keeps its row. */
+  const _btPgShow = rid => _btWx(rid) || (typeof bookingV2IsRouteOpenOn!=='function') || bookingV2IsRouteOpenOn(rid,date)
+    || rowsPier.some(r=>r.routeId===rid && !r.cxl)
+    || !!(_srv && _srv.routes.some(x=>x.route_id===rid && x.pax && x.pax.total>0));
+  const _btPgFams = _famList.filter(a=>[...a.rids].some(_btPgShow));
+  const _btProgBody = _btPgFams.map(a=>{
     const on=(famF===a.fam.id), col=a.fam.color||'#8b909c';
-    const rids=[...a.rids].filter(x=>{ if(pierF==='all') return true;
+    const rids=[...a.rids].filter(_btPgShow).filter(x=>{ if(pierF==='all') return true;
         const rt=(typeof ROUTES!=='undefined'?ROUTES:[]).find(z=>z.id===x); return rt && rt.pier===pierF; })
       .sort((x,y)=>String(_btDep(x)).localeCompare(String(_btDep(y))) || _btOrdCmp(x,y));   /* §btOrder · เวลาเดียวกัน → ลำดับที่ตั้งไว้ (Program Config) */
     const nRun=rids.filter(r=>!_btWx(r) && ((typeof bookingV2IsRouteOpenOn!=='function')||bookingV2IsRouteOpenOn(r,date))).length;
@@ -798,7 +806,7 @@ function bookingV2RenderTab2(){
   /* §btTune · ชิปท่าเคยกินแถวของตัวเองใต้หัวการ์ด · ย้ายขึ้นไปอยู่แถวเดียวกับชื่อ
      การ์ด คืนที่ให้รายการโปรแกรมอีกหนึ่งบรรทัดเต็ม ๆ */
   const _btProg = `<div class="bt-c bt-prog"><div class="bt-ct"><span class="big">Programmes</span>
-      <span class="bt-cntw"><span class="bt-cnt">${_famList.length+_btTrProg.length} route${(_famList.length+_btTrProg.length)===1?'':'s'}</span>${/* §btClrSlot (2026-12-09) · owner "ปรับไม่ให้มันเด้งลงได้ไหม" · Clear used to be one more item after the pier chips: on a card ~540-570px wide it pushed the day total onto a second line and the list jumped down · it now sits on top of the "N routes" pill (same slot, pill hidden while it shows), so the header never changes width */(pierF!=='all'||famF||routeF)?`<button class="bt-clear" onclick="bookingV2Tab2ClearFilters()">Clear</button>`:''}</span>
+      <span class="bt-cntw"><span class="bt-cnt">${_btPgFams.length+_btTrProg.length} route${(_btPgFams.length+_btTrProg.length)===1?'':'s'}</span>${/* §btClrSlot (2026-12-09) · owner "ปรับไม่ให้มันเด้งลงได้ไหม" · Clear used to be one more item after the pier chips: on a card ~540-570px wide it pushed the day total onto a second line and the list jumped down · it now sits on top of the "N routes" pill (same slot, pill hidden while it shows), so the header never changes width */(pierF!=='all'||famF||routeF)?`<button class="bt-clear" onclick="bookingV2Tab2ClearFilters()">Clear</button>`:''}</span>
       <span class="bt-seg">${_btPierBtn('all','All')}${_btPierBtn('panwa','Panwa')}${_btPierBtn('tublamu','Tub Lamu')}${_btPierBtn('ranong','Ranong')}${_hasRw?_btPierBtn('rawai','Rawai'):''}</span>
       <span class="sp"></span>
       <span class="bt-daytot"><b>${_srvD ? _srvD.day.bookings : rows.filter(r=>!_btSkip(r)).length}</b> booking &middot; <b>${_dPax}</b> pax<i>${_dAD}A&middot;${_dCHD}C&middot;${_dINF}I&middot;${_dFOC}F</i></span></div>
