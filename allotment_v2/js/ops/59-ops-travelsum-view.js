@@ -713,7 +713,8 @@
       + '<div class="ts-sect"><span class="ts-sn">03</span>เงินที่เก็บหน้างาน &middot; แยกตามวิธีรับเงิน</div>'
       + '<div class="ts-secd">รวมทุกยอดที่ต้องเก็บวันนี้ — Cash on Tour · ยอดค้าง · upgrade — และของที่ขายเพิ่มหน้างาน · จัดการเงินรวมยอดรับหน้าท่า B2C</div></div>'
       + '<div class="ts-scr ts-noprint s5-hd"><span class="s5-cnt">ต้องเก็บวันนี้ ' + money(F.target) + '</span>'
-        + (F.nSale ? '<span class="s5-cnt">ขายเพิ่ม ' + money(F.sales) + ' · ' + F.nSale + ' รายการ</span>' : '') + '</div></div>'
+        + (F.nSale ? '<span class="s5-cnt">ขายเพิ่ม ' + money(F.sales) + ' · ' + F.nSale + ' รายการ</span>' : '')
+        + (O.cashMail ? O.cashMail.button(S) : '') + '</div></div>'   // §cashMail
       + call('tsV6Money', [M, money], '')
       + (closed ? '<div class="ts-tel" data-ops-ts-closed="1">ปิดยอดรับหน้าท่าแล้ว ' + closed + ' ใบ · ไม่แสดงในรายการรับเงิน · ยอดเงินจริงและประวัติยังอยู่ครบ</div>' : '')
       + '<div class="ts-card"><div class="ts-scroll"><table class="ts-tbl"><thead><tr>'
