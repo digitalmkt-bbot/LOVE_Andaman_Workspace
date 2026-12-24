@@ -136,7 +136,7 @@
       + '<div class="rsp-s"><p class="rsp-l">หลังแยกแล้ว</p><div id="rsp-plan"></div></div>'
       + '<div class="rsp-s rsp-two"><div><p class="rsp-l">ค่าเลื่อนวัน</p><select id="rsp-fee" class="rsp-in"><option value="none">ไม่คิดค่าเลื่อน</option><option value="partial">คิดบางส่วน</option><option value="full">คิดเต็มจำนวน</option></select>'
       + '<div id="rsp-feebox" style="display:none;margin-top:8px"><input id="rsp-amt" class="rsp-in" type="number" min="0" placeholder="จำนวนเงิน (บาท)" style="margin-bottom:8px">'
-      + '<select id="rsp-collect" class="rsp-in"><option value="invoice">รวมในใบแจ้งหนี้ของใบใหม่</option><option value="separate">จ่ายแยก / เงินสด</option></select></div></div>'
+      + '<select id="rsp-collect" class="rsp-in"><option value="invoice">รวมในใบแจ้งหนี้ของใบใหม่</option><option value="separate">Cash on tour · เก็บเงินวันเดินทาง</option></select></div></div>'
       + '<div><p class="rsp-l">เหตุผล <span style="color:#A32D2D">*</span></p><input id="rsp-reason" class="rsp-in" placeholder="เช่น ลูกค้าไม่สบาย ขอเลื่อน"></div></div>'
       + '<div class="rsp-f"><button type="button" id="rsp-back" class="rsp-b">ยกเลิก</button><button type="button" id="rsp-go" class="rsp-b g" disabled>เลื่อน</button></div>';
   }
@@ -242,8 +242,9 @@
   }
   function done(s, plan, made){
     var wait = made.status === 'pending_approval' ? '<div style="color:#8A5B00;font-weight:600">รออนุมัติ</div>' : '';
+    var cot = +made.cash_on_tour_amount > 0 ? '<div style="color:#0F6E56;font-weight:700">Cash on tour ' + baht(made.cash_on_tour_amount) + ' · เก็บวันเดินทาง</div>' : '';      // §rsCot: the fee the guest pays
     acctModal('<div style="padding:16px 20px;border-bottom:1px solid var(--fd-line);font-size:15px;font-weight:700;color:#185FA5">แยกเป็นสองใบแล้ว</div><div style="padding:16px 20px"><div class="rsp-two">'
-      + card('ใบเดิม', plan.stays, '', '<div>' + esc(codeOf(s.bk)) + '</div>') + card('ใบใหม่', { service_date: plan.moves.service_date, pax: plan.moves.pax, pax_total: plan.moves.pax_total, total: made.total }, ' n', '<div>' + esc(made.code || '') + '</div>' + wait)
+      + card('ใบเดิม', plan.stays, '', '<div>' + esc(codeOf(s.bk)) + '</div>') + card('ใบใหม่', { service_date: plan.moves.service_date, pax: plan.moves.pax, pax_total: plan.moves.pax_total, total: made.total }, ' n', '<div>' + esc(made.code || '') + '</div>' + cot + wait)
       + '</div><div class="rsp-hint" style="margin:12px 0 0">ใบใหม่ยังไม่ได้จัดรถและเรือของวันที่ ' + day(plan.moves.service_date) + '</div>'
       + '<div class="rsp-f"><button type="button" id="rsp-close" class="rsp-b">ปิด</button><button type="button" id="rsp-open" class="rsp-b g">เปิดใบใหม่</button></div></div>');
     el('rsp-close').onclick = function(){ acctModalClose(); };

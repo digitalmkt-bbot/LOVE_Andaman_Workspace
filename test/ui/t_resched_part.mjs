@@ -139,6 +139,29 @@ await page.click('#rsp-go'); await page.waitForSelector('#rsp-close', { timeout:
 const o3 = await api('/v1/bookings/' + b3.id), n3 = await api('/v1/bookings/' + (await api(`/v1/bookings/${b3.id}/splits`)).splits[0].booking_id);
 ok('server: the ticked names moved, the others stayed', o3.passengers.map((p) => p.name).join() === 'Guest A,Guest D' && n3.passengers.map((p) => p.name).join() === 'Guest B,Guest C' && n3.lead_pax === 'Guest B', { o: o3.passengers, n: n3.passengers });
 
+console.log('[1d] §rsCot: a fee the guest pays is Cash on tour');
+const b5 = await make({ voucher_ref: 'V-5', lead_pax: 'Stays Guest', trips: [{ routeId: 'r5', date: D3, zone: 'PK', pax: { ad_fr: 2 } }] });
+await open(b5); await btn('Reschedule'); await settle(300);
+await page.click('#rsp-some'); await page.click('[data-k="ad_fr"][data-d="1"]'); await page.fill('#bkr-newdate', D2); await page.fill('#rsp-lead', 'Moves Guest'); await page.fill('#rsp-reason', 'No show');
+await page.selectOption('#rsp-fee', 'partial'); await page.fill('#rsp-amt', '1000'); await page.selectOption('#rsp-collect', 'separate'); await settle(700);
+await page.evaluate(() => document.querySelector('#rsp-collect').scrollIntoView({ block: 'center' })); await shot('c1-dialog');
+await page.click('#rsp-go'); await page.waitForSelector('#rsp-open', { timeout: 8000 }); await settle(600);
+s = await ev(() => document.querySelector('#rsp-open').closest('.rsp-f').parentNode.innerText);
+ok('the result says how much to collect', /Cash on tour .*1,000/.test(s), s); await shot('c2-result');
+const n5 = await api('/v1/bookings/' + (await api(`/v1/bookings/${b5.id}/splits`)).splits[0].booking_id);
+ok('server: 1,000 Cash on tour on the new booking', n5.cash_on_tour_amount === 1000 && n5.cash_on_tour_handling === 'separate', n5);
+await page.click('#rsp-open'); await settle(1200); await shot('c3-new');
+const b6 = await make({ voucher_ref: 'V-6', lead_pax: 'Whole Booking', trips: [{ routeId: 'r5', date: D3, zone: 'PK', pax: { ad_fr: 1 } }] });
+await open(b6); await btn('Reschedule'); await settle(300);
+await page.fill('#bkr-newdate', D2); await page.check('input[name="bkr-charge"][value="partial"]'); await page.fill('#bkr-amt', '800'); await page.check('input[name="bkr-collect"][value="separate"]'); await page.fill('#bkr-reason', 'No show'); await shot('c4-whole');
+await page.click('button:has-text("Confirm reschedule")'); await settle(1500);
+const n6 = await api('/v1/bookings/' + b6.id);
+ok('server: a whole-booking fee too', n6.cash_on_tour_amount === 800 && n6.trips[0].service_date === D2, n6);
+await ev((x) => { _bkV2.detailId = null; _bkV2.tab = 'bytrip'; _bkV2.filterDate = x; bookingV2Render(); }, D2); await settle(1800);
+s = await ev(() => [...document.querySelectorAll('#bkv2-host tr')].filter((r) => /V-[56]/.test(r.innerText)).map((r) => r.innerText.replace(/\s+/g, ' ')));
+ok('By trip shows each once, as COT', s.some((x) => /COT ฿1,000/.test(x)) && s.some((x) => /COT ฿800/.test(x)) && !s.some((x) => /เก็บสด/.test(x)), s);
+await page.evaluate(() => [...document.querySelectorAll('.t2-cot')].pop().scrollIntoView({ block: 'center' })); await shot('c5-by-trip');
+
 console.log('[1c] By trip: the two parts share a voucher and are not "maybe a duplicate"');
 const badges = async (d, name) => { await ev((x) => { _bkV2.detailId = null; _bkV2.tab = 'bytrip'; _bkV2.filterDate = x; bookingV2Render(); }, d); await settle(1800); if (name) await shot(name);
   return ev(() => [...document.querySelectorAll('#bkv2-host span')].filter((e) => /^⚠ อาจซ้ำ$/.test(e.textContent.trim())).length); };
