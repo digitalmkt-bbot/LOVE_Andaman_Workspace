@@ -38644,7 +38644,14 @@ var _ct = { tab:'plan', pid:'' };   // สถานะหน้าจอ · แ�
 /* §ctSkin · ตัวกรองท่าเรือ · '' = ทุกท่า · จำข้ามครั้ง */
 try{ _ct.pier = localStorage.getItem('la_ct_pier') || ''; }catch(_){ _ct.pier = ''; }
 function ctPierSet(k){ _ct.pier = k || ''; try{ localStorage.setItem('la_ct_pier', _ct.pier); }catch(_){ } ctRender(); }
-function ctPierCol(pk){ return { panwa:'#000F4C', tublamu:'#00BCDF', ranong:'#006595' }[pk] || '#9AA3B8'; }   /* §ctSnow · สี CI ชุดเดียวกับหัวท่า */
+/* §rawaiPier (2026-12-24) · owner: "LAVOYA ไม่มีท่าเรือให้ ไม่มีแผนว่าจะ Match กับอะไร" · หน้านี้ไล่ท่าจาก PO_PIERS (ท่าที่มีหน้าท่า 3 ท่า)
+   แผนที่ผูกโปรแกรมของท่า Rawai จึงไม่ตกกลุ่มไหนเลยและหายจากรายการ · ท่าของหน้านี้ = ท่าที่มีหน้าท่า + Rawai */
+function ctPierOrd(){
+  var o = (typeof PO_PIERS !== 'undefined') ? PO_PIERS.map(function(p){ return p.k; }) : ['panwa','tublamu','ranong'];
+  if(o.indexOf('rawai') < 0) o = o.concat(['rawai']);
+  return o;
+}
+function ctPierCol(pk){ return { panwa:'#000F4C', tublamu:'#00BCDF', ranong:'#006595', rawai:'#C43D6B' }[pk] || '#9AA3B8'; }   /* §ctSnow · สี CI ชุดเดียวกับหัวท่า */
 function ctPierName(pk){ if(!pk) return 'ยังไม่ระบุท่า'; return (typeof PIER_LABELS !== 'undefined' && PIER_LABELS[pk]) || pk; }
 function ctPlanPier(p){
   if(!p || !p.famId) return null;                      /* null = ยังไม่ผูกเส้นทาง */
@@ -38654,7 +38661,7 @@ function ctPlanPier(p){
 function ctPiersView(){ var g = ctRoutesByPier(); if(!_ct.pier) return g; return g.filter(function(x){ return x.pier === _ct.pier; }); }
 function ctPlansView(){ var P = ctPlans(); if(!_ct.pier) return P; return P.filter(function(p){ return ctPlanPier(p) === _ct.pier; }); }
 function ctPierSeg(){
-  var ord = (typeof PO_PIERS !== 'undefined') ? PO_PIERS.map(function(p){ return p.k; }) : ['panwa','tublamu','ranong'];
+  var ord = ctPierOrd();
   var b = function(k, t){ return '<button class="' + (_ct.pier === k ? 'on' : '') + '" onclick="ctPierSet(\'' + k + '\')"><i style="background:' + ctPierCol(k || 'all') + (k ? '' : ';background:#16265C') + '"></i>' + t + '</button>'; };
   return b('', 'ทุกท่า') + ord.map(function(k){ return b(k, ctPierName(k)); }).join('');
 }
@@ -38963,7 +38970,7 @@ function ctV2Head(bar){
    แถว 2 = แท็บเป็นเม็ดยา + ท่า · แถบ "สิ่งที่ค้าง" กลายเป็นชิปบนหัว (กล่อง .ct-todo เดิมยังวาดอยู่แต่ซ่อนไว้)
    หัวท่าใช้สี CI (ทับละมุ ฟ้า · พันวา กรมท่า · ระนอง #006595) · การ์ดแผนมีแถบสีเส้นทางทางซ้าย · รายการแผนเลื่อนในตัวเอง
    สีการ์ดตัวเลข (เขียว/ส้ม/แดง) กราฟ ช่องกรอก ตัวเลขทุกตัว · ของเดิมทั้งหมด เปลี่ยนแค่หน้าตา */
-var CT_PIER_CI = { tublamu:{ bg:'#00BCDF', ink:'#000F4C' }, panwa:{ bg:'#000F4C', ink:'#fff' }, ranong:{ bg:'#006595', ink:'#fff' } };
+var CT_PIER_CI = { tublamu:{ bg:'#00BCDF', ink:'#000F4C' }, panwa:{ bg:'#000F4C', ink:'#fff' }, ranong:{ bg:'#006595', ink:'#fff' }, rawai:{ bg:'#C43D6B', ink:'#fff' } };
 function ctPierCIvar(pk){
   var c = CT_PIER_CI[pk];
   if(c) return '--pb:' + c.bg + ';--pi:' + c.ink;
@@ -39823,7 +39830,7 @@ function ctPlanSide(P, T){
       + '<span class="ct-rt-badge' + (b ? '' : ' warn') + '">' + (b ? ('คุ้มทุน ' + b + ' คน') : 'เต็มลำยังไม่คุ้ม') + '</span></span></button>';
   };
   /* §ctSkin · จัดกลุ่มตามท่า · ท่าของแผน = ท่าของเส้นทางที่ผูก · ไม่ผูก = กลุ่มล่าง */
-  var ord = (typeof PO_PIERS !== 'undefined') ? PO_PIERS.map(function(p){ return p.k; }) : ['panwa','tublamu','ranong'];
+  var ord = ctPierOrd();
   var RS0 = (typeof ROUTES !== 'undefined' ? ROUTES : []);
   var groups = ord.map(function(pk){ return { k:pk, name:ctPierName(pk), items:P.filter(function(x){ return ctPlanPier(x) === pk; }) }; });
   var unspec = P.filter(function(x){ var pp = ctPlanPier(x); return pp === ''; });
@@ -40409,7 +40416,7 @@ function ctPlanHtml(){
 /* §plCost2 · เส้นทางแยกตามท่า · 14 เส้นทางเรียงรวดเดียวหาไม่เจอว่าอันไหนของท่าไหน */
 function ctRoutesByPier(){
   var out = [], seen = {};
-  var ord = (typeof PO_PIERS !== 'undefined') ? PO_PIERS.map(function(p){ return p.k; }) : ['panwa','tublamu','ranong'];
+  var ord = ctPierOrd();
   var RS = (typeof ROUTES !== 'undefined') ? ROUTES : [];
   ord.forEach(function(pk){
     var rs = RS.filter(function(r){ return (r.pier || '') === pk; });
