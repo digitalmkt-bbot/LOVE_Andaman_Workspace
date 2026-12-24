@@ -6644,6 +6644,10 @@ function daCss(){
   +W+'.da-chip.g{background:#D8F4E8;color:#0C6B47;border-color:transparent}'+W+'.da-chip.g b{color:#0C6B47}'
   +W+'.da-chip.y{background:#FDF3E3;color:#8A5A00;border-color:transparent}'+W+'.da-chip.y b{color:#8A5A00}'
   +W+'.da-chip.r{background:#FBE0DD;color:#A8362B;border-color:transparent}'+W+'.da-chip.r b{color:#A8362B}'
+  /* §daPin (2026-12-24) · owner: "ตรึง Header ให้หน่อย" · วันที่/ชื่อหน้า/ชิปสรุป + แถว 7 วัน/ท่า/มุมมอง อยู่กับที่ตอนเลื่อน
+     ใช้ตัววัดเดียวกับ Re-confirm (rcSyncSticky ให้ --rc-top / --rc-pull / --rc-side) · มือถือ (≤820px) เลื่อนตามปกติ หัวสูงเกินจอ (§mobUnstick) */
+  +'@media (min-width:821px){'+W+'.da-pin{position:sticky;top:var(--rc-top,6px);z-index:40;background:#F6F8FB;border-radius:18px 18px 0 0;padding:var(--rc-pull,18px) var(--rc-side,18px) .1px;margin:calc(var(--rc-pull,18px) * -1) calc(var(--rc-side,18px) * -1) 0}'
+  +W+'.da-pin::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--rc-top,6px);background:var(--rc-gap,#F5F2ED);pointer-events:none}}'
   /* แถวตัวกรอง: 7 วัน + แท็บมุมมอง + ท่า */
   +W+'.da-flt{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}'
   +W+'.da-fl{font-size:10px;font-weight:800;color:#8d8880;letter-spacing:.08em;text-transform:uppercase;margin-right:2px}'
@@ -6723,7 +6727,8 @@ function daFit(){
   var narrow=window.innerWidth<=1100;
   host.querySelectorAll('.da-card.fit').forEach(function(c){
     if(narrow){ c.style.maxHeight=''; return; }
-    var top=c.getBoundingClientRect().top; c.style.maxHeight=Math.max(320, window.innerHeight-top-40)+'px'; });
+    /* §daPin · วัดจากต้นหน้า ไม่ใช่จากจอ · เดิมถ้าเปิดหน้านี้ตอนหน้าก่อนเลื่อนค้างอยู่ การ์ดจะสูงเกินจอ แล้วทั้งหน้าเลื่อนได้ */
+    var top=c.getBoundingClientRect().top+(window.pageYOffset||0); c.style.maxHeight=Math.max(320, window.innerHeight-top-40)+'px'; });
 }
 if(typeof window!=='undefined' && !window._daFitOn){ window._daFitOn=1; window.addEventListener('resize', function(){ var v=document.getElementById('view-daily'); if(v && v.classList.contains('active')) daFit(); }); }
 function renderDA(){
@@ -6822,10 +6827,11 @@ function renderDA(){
     +'<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span style="font-size:10.5px;color:#8a8880;flex:1"><b>{date}</b> = วันที่ · <b>{availability}</b> = รายการที่นั่งว่าง (โปรแกรมเต็มขึ้น ❌ FULL)</span><button class="da-bt sm" onclick="daResetTemplate()">&#8634; ค่าเริ่มต้น</button><button class="da-bt sm p" id="da-tmpl-save" onclick="daSaveTemplate()">&#128190; บันทึก</button></div></div></details></div>';
   var oldCss=document.getElementById('da2-css'); if(oldCss && !oldCss.hasAttribute('data-snow')) oldCss.remove();
   if(!document.getElementById('da2-css')){ var _st=document.createElement('div'); _st.innerHTML=daCss(); var _el=_st.firstChild; _el.setAttribute('data-snow','1'); document.head.appendChild(_el); }   /* ใส่ใน head ครั้งเดียว */
-  host.innerHTML=top+flt+'<div class="da-two">'+(_daView==='week'?weekCard:dayCard)+right+'</div>';
+  host.innerHTML='<div class="da-pin rc-chrome">'+top+flt+'</div><div class="da-two">'+(_daView==='week'?weekCard:dayCard)+right+'</div>';
   document.getElementById('da-preview').textContent=msg;
   var tEl=document.getElementById('da-tmpl-input'); if(tEl) tEl.value=(DA_TEMPLATE && DA_TEMPLATE.trim()) ? DA_TEMPLATE : DA_DEFAULT_TEMPLATE;
   daFit(); if(typeof requestAnimationFrame==='function') requestAnimationFrame(daFit);
+  if(typeof rcSyncSticky==='function') rcSyncSticky(host);   /* §daPin */
 }
 
 // ══════════════════════════════════════
