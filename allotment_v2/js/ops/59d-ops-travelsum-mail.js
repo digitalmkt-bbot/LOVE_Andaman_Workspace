@@ -135,15 +135,15 @@
       else { sum[0] += v; stop += v; S += line(t, num(v), top); }
     });
     if(S){ k++; h += (h ? gap() : '') + head('<b>' + k + '. เงินสดจากจุดแวะ</b> (ไม่ใช่ลูกค้า)', TINT.stop) + S + line('รวมเงินสดจุดแวะ', num(stop), sub(TINT.stop)); }
-    var all = sum[0] + sum[1] + sum[2], net = all - out, cash = sum[0] - cashOut, name = pierName(o.pier), navy = 'background:#000F4C;color:#ffffff;', grey = 'background:#e9edf4;color:#3b4458;';
+    var all = sum[0] + sum[1] + sum[2], net = all - out, cash = sum[0] - cashOut, name = pierName(o.pier), soft = 'background:#dbe4f6;color:#000F4C;', grey = 'background:#e9edf4;color:#3b4458;';
     var p = function(t, s){ return '<p style="' + FONT + 'font-size:15px;color:#111111;margin:0 0 14px;' + (s || '') + '">' + t + '</p>'; };
     var bits = ['เงินสด ' + num(sum[0])]; if(sum[1]) bits.push('โอน ' + num(sum[1])); if(sum[2]) bits.push('บัตร ' + num(sum[2]));
     return {
       subject: 'สรุปเงินหน้าท่า ' + name + ' ' + shortDate(o.date) + ' เงินสด ' + num(cash) + ' บาท', cash: cash, net: net, empty: !h && !x,
       html: p('เรียน') + p('สรุปเงินหน้าท่า (Cash on Tour) <b>ท่า' + esc(name) + '</b> ' + longDate(o.date) + (h ? ' มีรายการดังนี้' : x ? ' ไม่มีเงินสด' : ' ไม่มีรายการรับเงิน'))
-        + (h ? table('<tr>' + th('เงินสด', 'left', navy) + th('บาท', 'right', navy + 'width:150px;') + '</tr>' + h + gap()
+        + (h ? table('<tr>' + th('เงินสด', 'left', soft) + th('บาท', 'right', soft + 'width:150px;') + '</tr>' + h + gap()
           + (cashOut ? line('รวมเงินสดรับ', num(sum[0]), 'font-weight:bold;' + top) + line('หัก โอนคืนเอเจนต์', '-' + num(cashOut), RED) : '')
-          + line(cashOut ? 'เงินสดสุทธิ (หลังหักโอนคืน)' : 'รวมเงินสดนำส่ง', num(cash) + ' บาท', navy + 'font-weight:bold;font-size:17px;padding-top:9px;padding-bottom:9px;border-color:#000F4C;')) : '')
+          + line(cashOut ? 'เงินสดสุทธิ (หลังหักโอนคืน)' : 'รวมเงินสดนำส่ง', num(cash) + ' บาท', soft + 'font-weight:bold;font-size:17px;padding-top:9px;padding-bottom:9px;border-top:2px solid #8fa6d6;')) : '')
         + (x ? p('<b>ไม่ใช่เงินสด</b> (แจ้งเพื่อทราบ)', 'margin:22px 0 6px;color:#3b4458;')
           + table('<tr>' + th('รายการ', 'left', grey) + th('ประเภท', 'left', grey) + th('บาท', 'right', grey) + '</tr>' + x)
           + p('รับทั้งหมด ' + num(all) + (bits.length > 1 ? ' = ' + bits.join(' + ') : '') + (out ? ' &nbsp;·&nbsp; หลังหักโอนคืนเอเจนต์ ' + num(net) : '') + ' บาท', 'margin:10px 0 0;font-size:14px;color:#3b4458;') : '')
