@@ -171,7 +171,11 @@
     var dTag = r.drop_own
       ? '<div style="margin-top:3px"><span style="display:inline-block;background:#EDE7FB;color:#5B289A;font-weight:700;font-size:11px;border-radius:7px;padding:2px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">&#9986; แยกส่ง' + (splitWho ? (' · ' + e(splitWho)) : '') + '</span></div>'
       : '';
-    var dropCell = r.transfer_only ? '<b>Destination / จุดส่ง:</b> ' + e(dropoff || '—') : ovnDrop ? ovnDrop : (dropoff
+    /* §ctSheet (2026-12-24) · a city tour (server `tour` = programme name) starts and ends at the hotel: out = hotel → the tour,
+       with a separate drop-off, if any, under it */
+    var tourOut = !isRet && r.tour ? '<b style="color:#0F6E56">&#8594; ' + e(r.tour) + '</b>'
+      + (dropoff && dropoff !== r.tour ? '<div style="margin-top:2px"><b style="color:#9A5B00">&#8617; กลับ:</b> ' + e(dropoff) + '</div>' : '') + dTag : '';
+    var dropCell = tourOut ? tourOut : r.transfer_only ? '<b>Destination / จุดส่ง:</b> ' + e(dropoff || '—') : ovnDrop ? ovnDrop : (dropoff
       ? (isRet ? ('<b>' + e(dropoff) + '</b>' + retTag + dTag) : ((dropoff ? (r.web_transfer ? '<b style="color:#0F6E56">&#8594; ส่ง:</b> ' : '<b style="color:#9A5B00">&#8617; กลับ:</b> ') : '') + e(dropoff) + dTag))
       : (isRet ? '<span style="color:#888">—</span>' : '<span style="color:#5a6b80">&#8594; ท่าเรือ</span>'));
     var ckTag = isRet ? checkinTag(r, date) : '';
@@ -252,8 +256,9 @@
     var transferOnly = sec.rows.some(function(r){ return r.transfer_only; }) && sec.rows.every(function(r){ return r.kind === 'stop' || r.transfer_only; });
     /* §webTrDir · a web transfer on a land programme has no pier: out = hotel → destination, back = destination → hotel */
     var webOnly = !transferOnly && sec.rows.some(function(r){ return r.web_transfer; }) && sec.rows.every(function(r){ return r.kind === 'stop' || r.web_transfer; });
+    var tourOnly = webOnly && sec.rows.every(function(r){ return r.kind === 'stop' || r.tour; });   // §ctSheet
     var tr = sec.rows.map(function(r){ return r.kind === 'stop' ? stopRowHtml(r) : bookingRowHtml(r, ctx); }).join('');
-    var secHd = '<div style="display:flex;align-items:center;gap:9px;margin:0 0 7px"><span style="background:' + (isRet ? 'var(--vjt-secret,#B07A1F)' : 'var(--vjt-secout,#0F6E56)') + ';color:#fff;font-size:12.5px;font-weight:700;border-radius:7px;padding:4px 13px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' + (transferOnly ? 'TRANSFER ONLY' : isRet ? '② ขากลับ · RETURN' : '① ขาไป · OUTBOUND') + '</span><span style="font-size:11.5px;color:#6b7280">' + (transferOnly ? 'จุดรับ → จุดส่ง / Pickup → destination' : webOnly ? (isRet ? 'รับจากจุดหมาย → ส่งกลับโรงแรม' : 'รับจากโรงแรม → ส่งจุดหมาย') : isRet ? 'รับจากท่าเรือ → ส่งจุดหมาย' : 'รับจากโรงแรม → ส่งท่าเรือ') + '</span></div>';
+    var secHd = '<div style="display:flex;align-items:center;gap:9px;margin:0 0 7px"><span style="background:' + (isRet ? 'var(--vjt-secret,#B07A1F)' : 'var(--vjt-secout,#0F6E56)') + ';color:#fff;font-size:12.5px;font-weight:700;border-radius:7px;padding:4px 13px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' + (transferOnly ? 'TRANSFER ONLY' : isRet ? '② ขากลับ · RETURN' : '① ขาไป · OUTBOUND') + '</span><span style="font-size:11.5px;color:#6b7280">' + (transferOnly ? 'จุดรับ → จุดส่ง / Pickup → destination' : tourOnly ? (isRet ? 'จบโปรแกรม → ส่งกลับโรงแรม' : 'รับจากโรงแรม → เที่ยวตามโปรแกรม') : webOnly ? (isRet ? 'รับจากจุดหมาย → ส่งกลับโรงแรม' : 'รับจากโรงแรม → ส่งจุดหมาย') : isRet ? 'รับจากท่าเรือ → ส่งจุดหมาย' : 'รับจากโรงแรม → ส่งท่าเรือ') + '</span></div>';
     var table = '<table style="table-layout:fixed;width:100%">' + COLG + '<thead>'
       + '<tr><th rowspan="2">#</th><th rowspan="2">Voucher<small>VC</small></th><th rowspan="2">Lead name<small>ชื่อลูกค้า</small></th>'
       + '<th colspan="4" style="text-align:center">Pax<small>จำนวน (คน)</small></th>'
@@ -305,6 +310,13 @@
     var retNote = (retSkip && S.ret_on_round_1)
       ? '<div style="background:#FBF3E6;border:2px solid #E3C489;border-radius:9px;padding:10px 15px;margin-top:16px;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="font-size:14px;font-weight:800;color:#7A5200">&#8617; ขากลับไม่ได้อยู่ในใบนี้ — อยู่ในใบรอบ 1</div><div style="font-size:12px;color:#8A6200;margin-top:3px">ขากลับทุกคนลงเรือลำเดียวกลับมาพร้อมกัน รถวิ่งส่งเที่ยวเดียว (' + round1Ret + ' คน) จึงพิมพ์ไว้ใบเดียว ไม่ซ้ำทุกรอบ</div></div>'
       : '';
+    /* §ctSheet · the note says "ท่าเรือ" only where the programme has a pier */
+    var bookRows = [out, ret].reduce(function(a, x){ return a.concat(x ? x.rows.filter(function(r){ return r.kind !== 'stop'; }) : []); }, []);
+    var landOnly = bookRows.length > 0 && bookRows.every(function(r){ return r.web_transfer; });
+    var tourSheet = landOnly && bookRows.every(function(r){ return r.tour; });
+    var legsNote = tourSheet ? '① ขาไป = รับลูกค้าที่โรงแรม แล้วพาเที่ยวตามโปรแกรม · ② ขากลับ = จบโปรแกรมแล้วส่งลูกค้ากลับโรงแรม'
+      : landOnly ? '① ขาไป = รถคันนี้รับจากจุดรับส่งจุดหมาย · ② ขากลับ = รถคันนี้รับจากจุดหมายส่งกลับ'
+      : '① ขาไป = รถคันนี้รับจากโรงแรมส่งท่าเรือ · ② ขากลับ = รถคันนี้รับจากท่าเรือส่งจุดหมาย';
     var body = (outHtml || '') + (retHtml ? ((outHtml ? '<div style="height:16px"></div>' : '') + retHtml) : '') + retNote
       + ((!outHtml && !retHtml && !retNote) ? '<div style="text-align:center;padding:24px;color:#888">No bookings assigned to this van</div>' : '');
     var rndLbl = rnd ? vjRoundLbl(rnd) : '';
@@ -324,7 +336,7 @@
       + (rnd ? '<div style="background:#F4F2FB;border:2px solid #C9BCEA;border-radius:9px;padding:9px 15px;margin:0 0 13px;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="font-size:14px;font-weight:800;color:#4A2E86">&#8635; ใบนี้คือ' + e(rndLbl) + ' ของรถคันนี้ในโปรแกรมนี้' + (rnd.tm ? (' · ออก ' + e(rnd.tm)) : '') + '</div><div style="font-size:12px;color:#5B4A8A;margin-top:3px">วันนี้รถคันนี้วิ่งโปรแกรมนี้ ' + rnd.tot + ' รอบ คนละเวลา — ' + (rnd.tot > 1 ? ('อีก ' + (rnd.tot - 1) + ' รอบอยู่คนละใบ ดูใบของรอบนั้นแยกต่างหาก') : '') + '</div></div>' : '')
       + unaBanner
       + body
-      + '<div class="note">' + (transferOnly ? 'Transfer only: รับจากจุดรับ → ส่งจุดหมายตามแต่ละแถว / Follow each journey\'s pickup and destination. A return is a separate journey.' : 'หมายเหตุ / Notes: ① ขาไป = รถคันนี้รับจากโรงแรมส่งท่าเรือ · ② ขากลับ = รถคันนี้รับจากท่าเรือส่งจุดหมาย · รายที่ป้าย "↩ ขากลับ โดย ‹รถ›" = ขากลับใช้รถคันอื่น (ดูใบงานของรถคันนั้น)') + '</div>'
+      + '<div class="note">' + (transferOnly ? 'Transfer only: รับจากจุดรับ → ส่งจุดหมายตามแต่ละแถว / Follow each journey\'s pickup and destination. A return is a separate journey.' : 'หมายเหตุ / Notes: ' + legsNote + ' · รายที่ป้าย "↩ ขากลับ โดย ‹รถ›" = ขากลับใช้รถคันอื่น (ดูใบงานของรถคันนั้น)') + '</div>'
       + '<div class="callnote">&#9742; หาลูกค้าไม่เจอ ให้รอไม่เกิน <b>5 นาที</b> · มีปัญหาในการรับลูกค้า ติดต่อ <b>088-765-4678</b> · <b>081-970-9977</b> · <b>093-583-7962</b></div>';
   }
 

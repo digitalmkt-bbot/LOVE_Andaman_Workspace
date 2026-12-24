@@ -106,3 +106,12 @@ test('van job sheet: voucher column shows the booking number, not booking_<uuid>
   assert.equal(ctx.voucherOf({ voucher: 'lg_BK-26114616-EL00', booking_id: 'lg_BK-26114616-EL00' }), 'lg_BK-26114616-EL00');
   assert.equal(ctx.voucherOf({ voucher: 'AQ-1', booking_id: 'x' }), 'AQ-1');
 });
+
+// §ctSheet: a city tour (server `tour`) goes to the programme, never to a pier or an area
+test('van job sheet: a city tour row prints the programme as its drop-off, with a separate way back under it', () => {
+  const T = { ...ROW, parts: [0], merged_parts: 1, split: null, drop_own: false, return_van_id: null, extra: false, web_transfer: true, tour: 'City Tour 8 hrs' };
+  const html = rowHtml({ ...T, pickup: 'Thavorn Palm Beach Resort', drop_off: 'City Tour 8 hrs' });
+  assert.match(html, /&#8594; City Tour 8 hrs/);
+  assert.doesNotMatch(html, /ท่าเรือ|กลับ:/);
+  assert.match(rowHtml({ ...T, drop_off: 'Old Town Hostel' }), /&#8594; City Tour 8 hrs[\s\S]*กลับ:<\/b> Old Town Hostel/);
+});
