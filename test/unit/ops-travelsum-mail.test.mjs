@@ -52,6 +52,7 @@ test('cash first: money going back stands under its cash voucher and lowers the 
   const [first, second] = mail(back).html.split('ไม่ใช่เงินสด');
   assert.doesNotMatch(first, /Bob/); assert.match(first, /Cat.*หัก โอนคืนเอเจนต์.*-100/); assert.match(first, /เงินสดสุทธิ.*1,400 บาท/);
   assert.match(second, /Bob/); assert.doesNotMatch(second, /Cat/); assert.match(second, /รับทั้งหมด 1,700 = เงินสด 1,500 \+ โอน 200/);
+  assert.match(first, /Route r10<\/b><\/td><td[^>]*><\/td>/, 'a programme is a heading without a sum');
   const loose = mail({}); assert.match(loose.html, /โอนคืนเอเจนต์ \(COT\)/); assert.equal(loose.net, 1600); assert.equal(loose.cash, 1400);
   const other = mail({ 2: 100 }); assert.equal(other.cash, 1500, 'paid by transfer: the cash is not touched'); assert.match(other.html.split('ไม่ใช่เงินสด')[1], /โอนคืนเอเจนต์/);
 });

@@ -79,7 +79,10 @@
   /* Column lines only (owner 2026-12-24): every cell draws its left and right edge, and switches off the row line the app's own table CSS adds. */
   function td(h, s, a){ return '<td ' + (a || '') + ' style="' + FONT + 'padding:6px 10px;border-top:0;border-bottom:0;border-left:1px solid #c3cbdb;border-right:1px solid #c3cbdb;' + (s || '') + '">' + h + '</td>'; }
   function line(h, v, s, sv){ return '<tr>' + td(h, s) + td(v, 'text-align:right;white-space:nowrap;' + (s || '') + (sv || '')) + '</tr>'; }
-  function head(h){ return '<tr>' + td(h, 'background:#e6f7fb;color:#000F4C;padding-top:9px;padding-bottom:9px;', 'colspan="2"') + '</tr>'; }
+  /* Each heading has its own colour, its sum row the light shade of it, and an empty row stands before the next one (owner 2026-12-24). */
+  var TINT = { vat: ['#cdeef7', '#000F4C', '#eef9fc'], novat: ['#fde3c0', '#6b3a00', '#fef6ea'], stop: ['#e4dff5', '#38276b', '#f6f4fc'] };
+  function head(h, t){ return '<tr>' + td(h, 'background:' + t[0] + ';color:' + t[1] + ';padding-top:10px;padding-bottom:10px;', 'colspan="2"') + '</tr>'; }
+  function gap(){ return '<tr>' + td('&nbsp;', 'background:#ffffff;height:18px;line-height:18px;font-size:10px;padding-top:0;padding-bottom:0;', 'colspan="2"') + '</tr>'; }
   function card(a){ return '<span style="' + FONT + 'display:inline-block;background-color:' + a.color + ';color:' + esc(a.ink) + ';font-size:13px;font-weight:bold;padding:3px 10px;border-radius:6px">' + esc(a.name) + '</span>'; }
   function whoOf(r){ return (r.vc ? '<b>' + esc(r.vc) + '</b> &nbsp;' : '') + esc(r.lead || (r.vc ? '' : '—')); }
   function table(h){ return '<table cellpadding="0" cellspacing="0" width="720" style="border-collapse:collapse;width:720px;font-size:15px;color:#111111;border:1px solid #c3cbdb">' + h + '</table>'; }
@@ -89,7 +92,7 @@
      is then transferred out (owner), so it stands under its voucher there and lowers the cash. Transfers and cards are a small table under
      it, then one line ties both to the whole. A payout on a booking that paid no cash stays in the small table and leaves the cash alone. Tables and inline styles only: a mail program drops everything else. */
   function build(o){
-    var h = '', x = '', k = 0, sum = [0, 0, 0], out = 0, cashOut = 0, RED = 'color:#c0392b;', top = 'border-top:1px solid #e3e7ef;', sub = 'background:#f6f8fb;font-weight:bold;';
+    var h = '', x = '', k = 0, sum = [0, 0, 0], out = 0, cashOut = 0, RED = 'color:#c0392b;', top = 'border-top:1px solid #e3e7ef;', sub = function(t){ return 'background:' + t[2] + ';font-weight:bold;'; };
     function other(t, kind, v, red){
       var s = 'font-size:14px;' + top, c = red ? RED : '';
       x += '<tr>' + td(t, s) + td(kind, s + c + 'white-space:nowrap;') + td(num(v), s + c + 'text-align:right;white-space:nowrap;') + '</tr>';
@@ -100,10 +103,11 @@
       var gOut = 0;
       if(g.got[0]){
         k++;
-        h += head('<b>' + k + '. ' + g.label + '</b>' + (g.acc ? ' &nbsp;เข้าบัญชี <b>' + esc(g.acc) + '</b>' : ''));
+        var t = TINT[g.key] || TINT.vat;
+        h += (h ? gap() : '') + head('<b>' + k + '. ' + g.label + '</b>' + (g.acc ? ' &nbsp;เข้าบัญชี <b>' + esc(g.acc) + '</b>' : ''), t);
         g.progs.forEach(function(P){
           if(!P.sum[0]) return;
-          h += line('<b>' + esc(P.name) + '</b>', num(P.sum[0]), top, 'font-weight:bold;');
+          h += line('<b>' + esc(P.name) + '</b>', '', top);   // a heading only: a third level of sums confused the reader (owner 2026-12-24)
           P.agents.forEach(function(A){
             var L = A.rows.filter(function(r){ return r.amt[0]; }); if(!L.length) return;
             h += line(card(A.a), num(L.reduce(function(t, r){ return t + r.amt[0]; }, 0)), 'padding-left:20px;', 'font-weight:bold;color:#3b4458;');
@@ -111,9 +115,9 @@
               if(r.back){ gOut += r.back; h += line('หัก โอนคืนเอเจนต์', '-' + num(r.back), 'padding:2px 10px 4px 32px;font-size:14px;' + RED, 'padding-right:90px;padding-left:10px;'); } });
           });
         });
-        h += line('รวมเงินสด ' + g.label, num(g.got[0]), sub);
+        h += line('รวมเงินสด ' + g.label, num(g.got[0]), sub(t));
         if(g.outRest){ gOut += g.outRest; h += line('หัก โอนคืนเอเจนต์ (COT)', num(-g.outRest), RED); }
-        if(gOut) h += line('เหลือเข้าบัญชี (หลังหักโอนคืน ' + num(gOut) + ')', num(g.got[0] - gOut), sub);
+        if(gOut) h += line('เหลือเข้าบัญชี (หลังหักโอนคืน ' + num(gOut) + ')', num(g.got[0] - gOut), sub(t));
         cashOut += gOut;
       }
       g.progs.forEach(function(P){ P.agents.forEach(function(A){ A.rows.forEach(function(r){
@@ -130,14 +134,14 @@
       if(q.method === 'transfer'){ sum[1] += v; other(t, 'โอน · จุดแวะ', v); }
       else { sum[0] += v; stop += v; S += line(t, num(v), top); }
     });
-    if(S){ k++; h += head('<b>' + k + '. เงินสดจากจุดแวะ</b> (ไม่ใช่ลูกค้า)') + S + line('รวมเงินสดจุดแวะ', num(stop), sub); }
+    if(S){ k++; h += (h ? gap() : '') + head('<b>' + k + '. เงินสดจากจุดแวะ</b> (ไม่ใช่ลูกค้า)', TINT.stop) + S + line('รวมเงินสดจุดแวะ', num(stop), sub(TINT.stop)); }
     var all = sum[0] + sum[1] + sum[2], net = all - out, cash = sum[0] - cashOut, name = pierName(o.pier), navy = 'background:#000F4C;color:#ffffff;', grey = 'background:#e9edf4;color:#3b4458;';
     var p = function(t, s){ return '<p style="' + FONT + 'font-size:15px;color:#111111;margin:0 0 14px;' + (s || '') + '">' + t + '</p>'; };
     var bits = ['เงินสด ' + num(sum[0])]; if(sum[1]) bits.push('โอน ' + num(sum[1])); if(sum[2]) bits.push('บัตร ' + num(sum[2]));
     return {
       subject: 'สรุปเงินหน้าท่า ' + name + ' ' + shortDate(o.date) + ' เงินสด ' + num(cash) + ' บาท', cash: cash, net: net, empty: !h && !x,
       html: p('เรียน') + p('สรุปเงินหน้าท่า (Cash on Tour) <b>ท่า' + esc(name) + '</b> ' + longDate(o.date) + (h ? ' มีรายการดังนี้' : x ? ' ไม่มีเงินสด' : ' ไม่มีรายการรับเงิน'))
-        + (h ? table('<tr>' + th('เงินสด', 'left', navy) + th('บาท', 'right', navy + 'width:150px;') + '</tr>' + h
+        + (h ? table('<tr>' + th('เงินสด', 'left', navy) + th('บาท', 'right', navy + 'width:150px;') + '</tr>' + h + gap()
           + (cashOut ? line('รวมเงินสดรับ', num(sum[0]), 'font-weight:bold;' + top) + line('หัก โอนคืนเอเจนต์', '-' + num(cashOut), RED) : '')
           + line(cashOut ? 'เงินสดสุทธิ (หลังหักโอนคืน)' : 'รวมเงินสดนำส่ง', num(cash) + ' บาท', navy + 'font-weight:bold;font-size:17px;padding-top:9px;padding-bottom:9px;border-color:#000F4C;')) : '')
         + (x ? p('<b>ไม่ใช่เงินสด</b> (แจ้งเพื่อทราบ)', 'margin:22px 0 6px;color:#3b4458;')
@@ -197,7 +201,7 @@
   }
   function compose(){
     var G = W.data, o = { date: W.date, pier: W.pier, stops: stopsOf(W.date, W.pier), groups: [
-      Object.assign({}, G[0], { label: 'มี VAT', acc: VAT_ACC }), Object.assign({}, G[1], { label: 'ไม่มี VAT', acc: savedAcc().trim() })] };
+      Object.assign({}, G[0], { key: 'vat', label: 'มี VAT', acc: VAT_ACC }), Object.assign({}, G[1], { key: 'novat', label: 'ไม่มี VAT', acc: savedAcc().trim() })] };
     W.mail = build(o); W.warn = warnings(o);
   }
   function draw(){
