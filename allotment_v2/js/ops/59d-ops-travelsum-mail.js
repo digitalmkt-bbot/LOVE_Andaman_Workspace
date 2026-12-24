@@ -17,7 +17,6 @@
   function esc(v){ return text(v).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
   function n(v){ return Number.isFinite(+v) ? +v : 0; }
   function num(v){ return n(v).toLocaleString('en-US'); }
-  function dash(v){ return n(v) ? num(v) : '-'; }
   function call(name, args, dflt){ var f = window[name]; try{ return typeof f === 'function' ? f.apply(null, args || []) : dflt; }catch(_){ return dflt; } }
   function sortAZ(a, b){ return text(a).localeCompare(text(b), 'en', { numeric: true, sensitivity: 'base' }); }
   function pierName(p){ return PIER[p] || call('tsPierName', [p], p); }
@@ -33,9 +32,16 @@
     return { name: a ? (a.name || a.code || id) : (id || 'Walk-in'), color: col, ink: call('bookingV2ContrastInk', [col], '#fff') };
   }
 
-  /* One VAT group out of the server's answer for that pier and VAT choice. */
-  function groupOf(S){
-    var who = {}, prog = {}, m = S.money || {}, sum = [0, 0, 0], due = 0;
+  /* §cashMailBack (2026-12-24) · what goes back to the agent, per booking: the COT decisions of the day (GET /v1/after-trip). */
+  function paybacks(res){
+    var m = {};
+    ((res && res.rows) || []).forEach(function(x){ var d = x && x.cot && x.cot.decision; if(d && d.mode !== 'nocol' && n(d.payout) > 0) m[x.booking_id] = n(d.payout); });
+    return m;
+  }
+  /* One VAT group out of the server's answer for that pier and VAT choice. back = paybacks(): each is written under its own voucher;
+     what the server's payout total has beyond those (outRest) stays a line of its own, so no money goes missing from the mail. */
+  function groupOf(S, back){
+    var who = {}, prog = {}, m = S.money || {}, sum = [0, 0, 0], due = 0, placed = 0;
     (S.cancelled_rows || []).concat(S.rows || []).forEach(function(r){ if(r && r.booking_id) who[r.booking_id] = r; });
     (S.collect_rows || []).forEach(function(c){
       if(c.management_closed === true) return;                       // settled outside this summary, as section 03
@@ -47,7 +53,8 @@
       var A = P.agents[ag] = P.agents[ag] || { a: agentOf(ag), sum: 0, rows: [] };
       var vc = text(c.voucher_ref || w.voucher_ref).trim(), lead = text(w.lead_pax).trim();
       if(vc && vc === lead) vc = '';                                 // walk-in keyed with the name as the voucher: once is enough
-      A.rows.push({ vc: vc, lead: lead, amt: amt });
+      var bk = n(back && back[c.booking_id]); placed += bk;
+      A.rows.push({ vc: vc, lead: lead, amt: amt, back: bk });
       amt.forEach(function(v, i){ sum[i] += v; P.sum[i] += v; A.sum += v; });
     });
     var progs = Object.keys(prog).map(function(k){
@@ -57,7 +64,7 @@
       return P;
     }).sort(function(p, q){ return sortAZ(p.name, q.name); });
     var got = [n(m.cash), n(m.transfer), n(m.card)], cot = S.management || S.cot || {};
-    return { progs: progs, got: got, total: got[0] + got[1] + got[2], lines: sum[0] + sum[1] + sum[2], out: n(cot.payout), due: due, undecided: n(cot.undecided_bookings) };
+    return { progs: progs, got: got, total: got[0] + got[1] + got[2], lines: sum[0] + sum[1] + sum[2], out: n(cot.payout), outRest: n(cot.payout) - placed, due: due, undecided: n(cot.undecided_bookings) };
   }
 
   /* Stop charges the pier collected (§vsPay): counted in section 03, not part of any booking. tsStopPays follows the screen's
@@ -69,54 +76,74 @@
     return (Array.isArray(L) ? L : []).filter(function(x){ return x.who === 'pier'; });
   }
 
-  function td(h, s, a){ return '<td ' + (a || '') + ' style="' + FONT + 'padding:7px 10px;border-bottom:1px solid #e3e7ef;' + (s || '') + '">' + h + '</td>'; }
-  function nums(v, s){ return v.concat([v[0] + v[1] + v[2]]).map(function(x){ return td(dash(x), 'text-align:right;white-space:nowrap;' + (s || '')); }).join(''); }
-  function head(h){ return '<tr>' + td(h, 'background:#e6f7fb;color:#000F4C;padding-top:9px;padding-bottom:9px;', 'colspan="5"') + '</tr>'; }
+  /* Column lines only (owner 2026-12-24): every cell draws its left and right edge, and switches off the row line the app's own table CSS adds. */
+  function td(h, s, a){ return '<td ' + (a || '') + ' style="' + FONT + 'padding:6px 10px;border-top:0;border-bottom:0;border-left:1px solid #c3cbdb;border-right:1px solid #c3cbdb;' + (s || '') + '">' + h + '</td>'; }
+  function line(h, v, s, sv){ return '<tr>' + td(h, s) + td(v, 'text-align:right;white-space:nowrap;' + (s || '') + (sv || '')) + '</tr>'; }
+  function head(h){ return '<tr>' + td(h, 'background:#e6f7fb;color:#000F4C;padding-top:9px;padding-bottom:9px;', 'colspan="2"') + '</tr>'; }
+  function card(a){ return '<span style="' + FONT + 'display:inline-block;background-color:' + a.color + ';color:' + esc(a.ink) + ';font-size:13px;font-weight:bold;padding:3px 10px;border-radius:6px">' + esc(a.name) + '</span>'; }
+  function whoOf(r){ return (r.vc ? '<b>' + esc(r.vc) + '</b> &nbsp;' : '') + esc(r.lead || (r.vc ? '' : '—')); }
+  function table(h){ return '<table cellpadding="0" cellspacing="0" width="720" style="border-collapse:collapse;width:720px;font-size:15px;color:#111111;border:1px solid #c3cbdb">' + h + '</table>'; }
+  function th(t, a, s){ return '<th style="' + FONT + 'padding:8px 10px;font-size:14px;text-align:' + a + ';white-space:nowrap;' + s + '">' + t + '</th>'; }
 
-  /* The e-mail · tables and inline styles only: a mail program drops everything else. */
+  /* §cashMailCash (owner 2026-12-24: the mail is about the cash) · first table = cash only. Money going back to an agent came in as cash and
+     is then transferred out (owner), so it stands under its voucher there and lowers the cash. Transfers and cards are a small table under
+     it, then one line ties both to the whole. A payout on a booking that paid no cash stays in the small table and leaves the cash alone. Tables and inline styles only: a mail program drops everything else. */
   function build(o){
-    var h = '', total = 0, out = 0, k = 0, stop = [0, 0, 0];
+    var h = '', x = '', k = 0, sum = [0, 0, 0], out = 0, cashOut = 0, RED = 'color:#c0392b;', top = 'border-top:1px solid #e3e7ef;', sub = 'background:#f6f8fb;font-weight:bold;';
+    function other(t, kind, v, red){
+      var s = 'font-size:14px;' + top, c = red ? RED : '';
+      x += '<tr>' + td(t, s) + td(kind, s + c + 'white-space:nowrap;') + td(num(v), s + c + 'text-align:right;white-space:nowrap;') + '</tr>';
+    }
     o.groups.forEach(function(g){
-      if(!g.total && !g.out) return;
-      total += g.total; out += g.out; k++;
-      h += head('<b>' + k + '. ' + g.label + '</b>' + (g.acc ? ' &nbsp;เข้าบัญชี <b>' + esc(g.acc) + '</b>' : ''));
-      g.progs.forEach(function(P){
-        var s0 = 'border-bottom:0;padding-bottom:2px;';
-        h += '<tr>' + td('<b>' + esc(P.name) + '</b>', s0) + nums(P.sum, s0 + 'font-weight:bold;') + '</tr>';
-        P.agents.forEach(function(A, ai){
-          h += '<tr>' + td('<span style="' + FONT + 'display:inline-block;background-color:' + A.a.color + ';color:' + esc(A.a.ink) + ';font-size:13px;font-weight:bold;padding:3px 10px;border-radius:6px">' + esc(A.a.name) + '</span>',
-              'border-bottom:0;padding:7px 10px 3px 20px;', 'colspan="4"')
-            + td(num(A.sum), 'border-bottom:0;text-align:right;font-weight:bold;color:#3b4458;padding-top:7px;padding-bottom:3px;') + '</tr>';
-          A.rows.forEach(function(r, ri){
-            var c = 'font-size:14px;color:#3b4458;padding-top:2px;' + (ai === P.agents.length - 1 && ri === A.rows.length - 1 ? 'padding-bottom:10px;' : 'padding-bottom:2px;border-bottom:0;');
-            h += '<tr>' + td((r.vc ? '<b>' + esc(r.vc) + '</b> &nbsp;' : '') + esc(r.lead || (r.vc ? '' : '—')), c + 'padding-left:32px;')
-              + r.amt.map(function(v){ return td(v ? num(v) : '', c + 'text-align:right;'); }).join('') + td('', c) + '</tr>';
+      g.got.forEach(function(v, i){ sum[i] += v; }); out += g.out;
+      var into = g.label + (g.acc ? '<br><span style="font-size:12.5px;color:#5a6479">' + esc(g.acc) + '</span>' : '');
+      var gOut = 0;
+      if(g.got[0]){
+        k++;
+        h += head('<b>' + k + '. ' + g.label + '</b>' + (g.acc ? ' &nbsp;เข้าบัญชี <b>' + esc(g.acc) + '</b>' : ''));
+        g.progs.forEach(function(P){
+          if(!P.sum[0]) return;
+          h += line('<b>' + esc(P.name) + '</b>', num(P.sum[0]), top, 'font-weight:bold;');
+          P.agents.forEach(function(A){
+            var L = A.rows.filter(function(r){ return r.amt[0]; }); if(!L.length) return;
+            h += line(card(A.a), num(L.reduce(function(t, r){ return t + r.amt[0]; }, 0)), 'padding-left:20px;', 'font-weight:bold;color:#3b4458;');
+            L.forEach(function(r){ h += line(whoOf(r), num(r.amt[0]), 'padding:2px 10px 4px 32px;font-size:14px;color:#3b4458;', 'padding-right:90px;padding-left:10px;');
+              if(r.back){ gOut += r.back; h += line('หัก โอนคืนเอเจนต์', '-' + num(r.back), 'padding:2px 10px 4px 32px;font-size:14px;' + RED, 'padding-right:90px;padding-left:10px;'); } });
           });
         });
-      });
-      h += '<tr>' + td('รวม' + g.label, 'font-weight:bold;background:#f6f8fb;') + nums(g.got, 'font-weight:bold;background:#f6f8fb;') + '</tr>';
-      if(g.out) h += '<tr>' + td('หัก โอนคืนเอเจนต์ (COT)', 'color:#c0392b;', 'colspan="4"') + td('-' + num(g.out), 'color:#c0392b;text-align:right;') + '</tr>'
-        + '<tr>' + td('เหลือเข้าบัญชี', 'font-weight:bold;', 'colspan="4"') + td(num(g.total - g.out), 'font-weight:bold;text-align:right;') + '</tr>';
+        h += line('รวมเงินสด ' + g.label, num(g.got[0]), sub);
+        if(g.outRest){ gOut += g.outRest; h += line('หัก โอนคืนเอเจนต์ (COT)', num(-g.outRest), RED); }
+        if(gOut) h += line('เหลือเข้าบัญชี (หลังหักโอนคืน ' + num(gOut) + ')', num(g.got[0] - gOut), sub);
+        cashOut += gOut;
+      }
+      g.progs.forEach(function(P){ P.agents.forEach(function(A){ A.rows.forEach(function(r){
+        var t = card(A.a) + ' &nbsp;' + whoOf(r);
+        if(r.amt[1]) other(t, 'โอน · ' + into, r.amt[1]);
+        if(r.amt[2]) other(t, 'บัตร · ' + into, r.amt[2]);
+        if(r.back && !r.amt[0]) other(t, 'โอนคืนเอเจนต์', -r.back, true);
+      }); }); });
+      if(g.outRest && !g.got[0]) other('โอนคืนเอเจนต์ (COT) · ' + g.label, 'โอนคืนเอเจนต์', -g.outRest, true);
     });
-    var got = o.stops.filter(function(x){ return x.got; });
-    if(got.length){
-      k++; h += head('<b>' + k + '. เงินจากจุดแวะ</b> (ไม่ใช่ลูกค้า)');
-      got.forEach(function(x){
-        var a = x.method === 'transfer' ? [0, x.amt, 0] : [x.amt, 0, 0]; a.forEach(function(v, i){ stop[i] += v; });
-        h += '<tr>' + td(esc((x.s && x.s.label) || 'จุดแวะ')) + nums(a) + '</tr>';
-      });
-      total += stop[0] + stop[1];
-    }
-    var net = total - out, name = pierName(o.pier), th = function(t, a){ return '<th style="' + FONT + 'background:#000F4C;color:#ffffff;padding:8px 10px;font-size:14px;text-align:' + a + ';white-space:nowrap">' + t + '</th>'; };
-    var p = function(t){ return '<p style="' + FONT + 'font-size:15px;color:#111111;margin:0 0 14px">' + t + '</p>'; };
-    var T = 'font-weight:bold;font-size:17px;background:#000F4C;color:#ffffff;';
+    var stop = 0, S = '';
+    o.stops.filter(function(q){ return q.got; }).forEach(function(q){
+      var t = esc((q.s && q.s.label) || 'จุดแวะ'), v = n(q.amt);
+      if(q.method === 'transfer'){ sum[1] += v; other(t, 'โอน · จุดแวะ', v); }
+      else { sum[0] += v; stop += v; S += line(t, num(v), top); }
+    });
+    if(S){ k++; h += head('<b>' + k + '. เงินสดจากจุดแวะ</b> (ไม่ใช่ลูกค้า)') + S + line('รวมเงินสดจุดแวะ', num(stop), sub); }
+    var all = sum[0] + sum[1] + sum[2], net = all - out, cash = sum[0] - cashOut, name = pierName(o.pier), navy = 'background:#000F4C;color:#ffffff;', grey = 'background:#e9edf4;color:#3b4458;';
+    var p = function(t, s){ return '<p style="' + FONT + 'font-size:15px;color:#111111;margin:0 0 14px;' + (s || '') + '">' + t + '</p>'; };
+    var bits = ['เงินสด ' + num(sum[0])]; if(sum[1]) bits.push('โอน ' + num(sum[1])); if(sum[2]) bits.push('บัตร ' + num(sum[2]));
     return {
-      subject: 'สรุปเงินหน้าท่า ' + name + ' ' + shortDate(o.date) + ' ยอดรวม ' + num(net) + ' บาท', net: net, empty: !k,
-      html: p('เรียน') + p('สรุปเงินหน้าท่า (Cash on Tour) <b>ท่า' + esc(name) + '</b> ' + longDate(o.date) + (k ? ' มีรายการดังนี้' : ' ไม่มีรายการรับเงิน'))
-        + (k ? '<table cellpadding="0" cellspacing="0" width="720" style="border-collapse:collapse;width:720px;font-size:15px;color:#111111;border:1px solid #cfd6e4"><tr>'
-          + th('รายการ', 'left') + th('เงินสด', 'right') + th('โอน', 'right') + th('บัตร', 'right') + th('รวม (บาท)', 'right') + '</tr>' + h
-          + '<tr>' + td(out ? 'ยอดรวมเข้าบริษัท (หลังหักโอนคืน)' : 'ยอดรวมทั้งหมด', T, 'colspan="3"') + td(num(net) + ' บาท', T + 'text-align:right;white-space:nowrap;', 'colspan="2"') + '</tr></table>' : '')
-        + '<p style="' + FONT + 'font-size:14px;color:#111111;margin:22px 0 0"><i>Love Island Co.,Ltd. (Love Andaman)</i></p>'
+      subject: 'สรุปเงินหน้าท่า ' + name + ' ' + shortDate(o.date) + ' เงินสด ' + num(cash) + ' บาท', cash: cash, net: net, empty: !h && !x,
+      html: p('เรียน') + p('สรุปเงินหน้าท่า (Cash on Tour) <b>ท่า' + esc(name) + '</b> ' + longDate(o.date) + (h ? ' มีรายการดังนี้' : x ? ' ไม่มีเงินสด' : ' ไม่มีรายการรับเงิน'))
+        + (h ? table('<tr>' + th('เงินสด', 'left', navy) + th('บาท', 'right', navy + 'width:150px;') + '</tr>' + h
+          + (cashOut ? line('รวมเงินสดรับ', num(sum[0]), 'font-weight:bold;' + top) + line('หัก โอนคืนเอเจนต์', '-' + num(cashOut), RED) : '')
+          + line(cashOut ? 'เงินสดสุทธิ (หลังหักโอนคืน)' : 'รวมเงินสดนำส่ง', num(cash) + ' บาท', navy + 'font-weight:bold;font-size:17px;padding-top:9px;padding-bottom:9px;border-color:#000F4C;')) : '')
+        + (x ? p('<b>ไม่ใช่เงินสด</b> (แจ้งเพื่อทราบ)', 'margin:22px 0 6px;color:#3b4458;')
+          + table('<tr>' + th('รายการ', 'left', grey) + th('ประเภท', 'left', grey) + th('บาท', 'right', grey) + '</tr>' + x)
+          + p('รับทั้งหมด ' + num(all) + (bits.length > 1 ? ' = ' + bits.join(' + ') : '') + (out ? ' &nbsp;·&nbsp; หลังหักโอนคืนเอเจนต์ ' + num(net) : '') + ' บาท', 'margin:10px 0 0;font-size:14px;color:#3b4458;') : '')
+        + p('<i>Love Island Co.,Ltd. (Love Andaman)</i>', 'margin:22px 0 0;font-size:14px;')
     };
   }
   /* What the person should settle before sending. */
@@ -162,9 +189,10 @@
   function read(){
     var mine = ++seq, w = W; w.data = null; w.error = ''; draw();
     var ask = function(v){ return O.get('/v1/reports/travel-summary', { date: w.date, pier: w.pier, vat: v }); };
-    return Promise.all([ask('vat'), ask('novat')]).then(function(x){
+    var back = O.get('/v1/after-trip', { date: w.date }).then(paybacks, function(){ return {}; });   // without it the payout stays one line per group
+    return Promise.all([ask('vat'), ask('novat'), back]).then(function(x){
       if(mine !== seq) return;
-      w.data = x.map(groupOf); draw();
+      w.data = [groupOf(x[0], x[2]), groupOf(x[1], x[2])]; draw();
     }).then(null, function(e){ if(mine !== seq) return; w.error = (e && e.message) || 'error'; draw(); });
   }
   function compose(){
@@ -210,5 +238,5 @@
     return '<button type="button" class="ts-scr ts-noprint" data-ops-cashmail="1" onclick="laOps.cashMail.open(\'' + q(S.date) + '\',\'' + q(L.join(',')) + '\')" title="อีเมลสรุปเงินหน้าท่า พร้อมคัดลอกไปวางในเมล"'
       + ' style="border:0;border-radius:999px;background:#000F4C;color:#fff;font-family:inherit;font-size:12px;font-weight:700;padding:6px 14px;cursor:pointer;white-space:nowrap">✉ คัดลอกอีเมล</button>';
   }
-  O.cashMail = { open: open, close: close, pick: pick, copy: copy, acc: acc, button: button, build: build, groupOf: groupOf, warnings: warnings };
+  O.cashMail = { open: open, close: close, pick: pick, copy: copy, acc: acc, button: button, build: build, groupOf: groupOf, paybacks: paybacks, warnings: warnings };
 })();

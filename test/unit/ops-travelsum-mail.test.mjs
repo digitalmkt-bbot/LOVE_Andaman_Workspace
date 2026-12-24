@@ -26,10 +26,11 @@ test('one agent is one card with its sum; a line is voucher and name; closed and
   assert.doesNotMatch(mail.html, /V4|V5/);
   assert.doesNotMatch(mail.html, /ไม่มี VAT/, 'an empty group is not written');
 });
-test('the total is the server\'s received less the payout', () => {
+test('the cash is the server\'s; the whole is its received less the payout', () => {
   const { mail, warn } = mailOf(boot());
   assert.equal(mail.net, 1600);
-  assert.equal(mail.subject, 'สรุปเงินหน้าท่า พันวา 20/12/26 ยอดรวม 1,600 บาท');
+  assert.equal(mail.cash, 1400, 'cash 1,500 less the 100 transferred back');
+  assert.equal(mail.subject, 'สรุปเงินหน้าท่า พันวา 20/12/26 เงินสด 1,400 บาท');
   assert.match(mail.html, /วันอาทิตย์ที่ 20 ธันวาคม 2569/);
   assert.equal(warn.length, 2); assert.match(warn[0], /700/);
 });
@@ -39,8 +40,23 @@ test('lines that do not add up to the server total are said', () => {
 });
 test('collected stop money is its own group in the total', () => {
   const { mail } = mailOf(boot(), S, [{ who: 'pier', got: true, method: 'cash', amt: 300, s: { label: 'Stop A' } }]);
-  assert.equal(mail.net, 1900); assert.match(mail.html, /เงินจากจุดแวะ/);
+  assert.equal(mail.net, 1900); assert.equal(mail.cash, 1700); assert.match(mail.html, /เงินสดจากจุดแวะ/);
 });
 test('no money: the mail says so and has no table', () => {
   const { mail } = mailOf(boot(), {}); assert.ok(mail.empty); assert.doesNotMatch(mail.html, /<table/);
+});
+test('cash first: money going back stands under its cash voucher and lowers the cash; a transfer is only in the second table', () => {
+  const m = boot(), back = m.paybacks({ rows: [{ booking_id: '3', cot: { decision: { mode: 'part', payout: 100 } } }, { booking_id: '1', cot: { decision: { mode: 'nocol', payout: 40 } } }, { booking_id: '2', cot: { decision: null } }] });
+  assert.equal(JSON.stringify(back), '{"3":100}');
+  const mail = (b) => m.build({ date: '2026-12-20', pier: 'panwa', stops: [], groups: [{ ...m.groupOf(S, b), label: 'มี VAT', acc: '' }] });
+  const [first, second] = mail(back).html.split('ไม่ใช่เงินสด');
+  assert.doesNotMatch(first, /Bob/); assert.match(first, /Cat.*หัก โอนคืนเอเจนต์.*-100/); assert.match(first, /เงินสดสุทธิ.*1,400 บาท/);
+  assert.match(second, /Bob/); assert.doesNotMatch(second, /Cat/); assert.match(second, /รับทั้งหมด 1,700 = เงินสด 1,500 \+ โอน 200/);
+  const loose = mail({}); assert.match(loose.html, /โอนคืนเอเจนต์ \(COT\)/); assert.equal(loose.net, 1600); assert.equal(loose.cash, 1400);
+  const other = mail({ 2: 100 }); assert.equal(other.cash, 1500, 'paid by transfer: the cash is not touched'); assert.match(other.html.split('ไม่ใช่เงินสด')[1], /โอนคืนเอเจนต์/);
+});
+test('a day with no cash has no cash table', () => {
+  const m = boot(), g = m.groupOf({ money: { transfer: 200 }, rows: S.rows, collect_rows: [row('2', 'r10', 0, 200)] });
+  const mail = m.build({ date: '2026-12-20', pier: 'panwa', stops: [], groups: [{ ...g, label: 'มี VAT', acc: '' }] });
+  assert.match(mail.html, /ไม่มีเงินสด/); assert.doesNotMatch(mail.html, /รวมเงินสดนำส่ง/); assert.equal(mail.empty, false);
 });
