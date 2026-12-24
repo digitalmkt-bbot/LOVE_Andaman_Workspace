@@ -12,6 +12,7 @@
    GET  /v1/boats/:id/assignments
    POST /v1/boats/:id/assignments
    POST /v1/boats/:id/assignments/:asn_id/cancel
+   PATCH /v1/boats/:id/assignments/:asn_id
    GET  /v1/fleet/certificates
    GET  /v1/boats/:id/documents
    POST /v1/boats/:id/documents/renew
@@ -468,6 +469,17 @@
         return res;
       });
     }).catch(function(e){ O.fail('Could not set the return date', e); return null; });
+  });
+
+  /* §asnEdit · the inline date editor (05-fleet.js flAsnEditSave) hands over only what changed: {start_date, end_date | open_end}.
+     The server judges the dates; the boat is read again before the row closes. A refusal goes back to the row as its message. */
+  wrap('flAsnEditWrite', function(orig, boatId, asnId, dates){
+    return O.queue(function(){
+      return O.patch('/v1/boats/' + enc(boatId) + '/assignments/' + enc(asnId), dates);
+    }).then(function(){
+      /* saved: a failed re-read must not look like a failed save */
+      return fetchBoatDetail(boatId).catch(function(e){ O.fail('Saved, but could not reload the boat', e); }).then(function(){ O.wrote('boat-assignment-dates'); });
+    });
   });
 
   wrap('depSave', function(){

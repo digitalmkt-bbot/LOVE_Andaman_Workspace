@@ -25182,6 +25182,63 @@ function flAsnSetEnd(boatId, asnId){
   if(typeof renderBoats==='function') renderBoats();
   if(typeof flShowToast==='function') flShowToast('ตั้งวันกลับ '+d+' · '+b.name);
 }
+/* ══ §asnEdit (2026-12-24) · แก้วันของใบย้ายท่าในแถวเดิม (Boat Status › Pier assignments) ══════════════
+   owner (Tadeo): แผนเปลี่ยนจาก 26 เป็น 25 ธ.ค. · Cancel แล้วเพิ่มใบใหม่ "มันจะงงนะ" · ขอแก้ในแถวนั้นเลย
+   _asnEd = แถวที่เปิดแก้อยู่ (ค่าที่กรอกเก็บไว้ที่นี่ จอวาดใหม่ระหว่างกรอกค่าไม่หาย)
+   ฟอร์มวาดใน 04-data-core.js renderAsnCard · flAsnEditWrite ถูกห่อใน ops/22 ให้ยิง PATCH ไปหลังบ้าน */
+var _asnEd = null;
+function flAsnEditDraw(){ if(typeof renderBoatDetailPink === 'function') renderBoatDetailPink(); }
+function flAsnEditOpen(boatId, asnId){
+  const b=BOATS.find(x=>x.id===boatId), a=b&&(b.assignments||[]).find(x=>x.id===asnId); if(!a) return;
+  _asnEd={ boatId, asnId, start:a.startDate, end:a.endDate||'', open:!a.endDate, busy:false, err:'' };
+  flAsnEditDraw();
+}
+function flAsnEditClose(){ _asnEd=null; flAsnEditDraw(); }
+function flAsnEditSet(k, v){
+  if(!_asnEd) return;
+  _asnEd[k]=v; _asnEd.err='';
+  flAsnEditDraw();
+}
+/* สิ่งที่เปลี่ยนจากใบเดิม · null = ไม่มีอะไรเปลี่ยน · {err} = กรอกยังไม่ครบ */
+function flAsnEditDiff(a, ed){
+  const perm=a.type==='permanent';
+  if(!ed.start) return {err:'ใส่วันเริ่มก่อน'};
+  if(!perm && !ed.open && !ed.end) return {err:'ใส่วันสุดท้าย หรือติ๊ก "ยังไม่รู้วันกลับ"'};
+  if(!perm && !ed.open && ed.end < ed.start) return {err:'วันสุดท้ายต้องไม่ก่อนวันเริ่ม'};
+  const d={};
+  if(ed.start!==a.startDate) d.start_date=ed.start;
+  if(!perm){ if(ed.open){ if(a.endDate) d.open_end=true; } else if(ed.end!==(a.endDate||'')) d.end_date=ed.end; }
+  return Object.keys(d).length ? d : null;
+}
+/* บันทึกในเครื่อง (ไม่มีหลังบ้าน) · คืน promise เหมือนตัวที่ห่อ */
+function flAsnEditWrite(boatId, asnId, d){
+  const b=BOATS.find(x=>x.id===boatId), a=b.assignments.find(x=>x.id===asnId);
+  if(d.start_date) a.startDate=d.start_date;
+  if(d.open_end) a.endDate=''; else if(d.end_date) a.endDate=d.end_date;
+  a.status=(a.startDate<=TODAY_STR && asnEndOf(a)>=TODAY_STR) ? 'active' : (asnEndOf(a)<TODAY_STR ? 'completed' : 'planned');
+  if(a.type==='permanent' && a.status==='active') b.pier=a.toPier;
+  const ls=JSON.parse(localStorage.getItem(LS_KEY)||'{}');
+  if(ls.boats){ const bls=ls.boats.find(x=>x.id===boatId); if(bls){ bls.assignments=b.assignments; bls.pier=b.pier; localStorage.setItem(LS_KEY, JSON.stringify(ls)); } }
+  try{ if(typeof save==='function') save('config'); }catch(_){}
+  return Promise.resolve();
+}
+function flAsnEditSave(){
+  const ed=_asnEd; if(!ed||ed.busy) return Promise.resolve();
+  const b=BOATS.find(x=>x.id===ed.boatId), a=b&&(b.assignments||[]).find(x=>x.id===ed.asnId);
+  if(!a){ flAsnEditClose(); return Promise.resolve(); }
+  const d=flAsnEditDiff(a, ed);
+  if(!d){ flAsnEditClose(); return Promise.resolve(); }
+  if(d.err){ ed.err=d.err; flAsnEditDraw(); return Promise.resolve(); }
+  ed.busy=true; ed.err=''; flAsnEditDraw();
+  return Promise.resolve(window.flAsnEditWrite(ed.boatId, ed.asnId, d)).then(function(){
+    if(_asnEd===ed) _asnEd=null;
+    if(typeof renderBoats==='function') renderBoats();
+    flAsnEditDraw();
+    flShowToast('แก้วันแล้ว · '+b.name+' อยู่ '+(PIER_LABELS[a.toPier]||a.toPier)+' '+ed.start+' – '+(a.type==='permanent'?'ถาวร':ed.open?'ยังไม่กำหนดวันกลับ':ed.end));
+  }, function(e){
+    ed.busy=false; ed.err='บันทึกไม่ได้ · '+((e&&e.message)||'ลองใหม่อีกครั้ง'); flAsnEditDraw();
+  });
+}
 function flCancelAssignment(boatId, asnId){
   if(!confirm('ยกเลิก assignment นี้?')) return;
   const b = BOATS.find(x=>x.id===boatId);

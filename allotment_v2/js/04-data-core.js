@@ -7766,13 +7766,32 @@ function renderBoatDetailPink(){
       const renderAsnCard=(a,statusLabel,pillBg,pillFg)=>{
         const fromLbl=PIER_LABELS[a.fromPier]||a.fromPier;
         const toLbl=PIER_LABELS[a.toPier]||a.toPier;
+        /* §asnEdit (2026-12-24) · owner: "แก้ในนั้นดีกว่า" · แผนย้ายเรือเปลี่ยน แก้วันเริ่ม/วันกลับในแถวเดิม ไม่ต้อง Cancel แล้วเพิ่มใหม่ */
+        const ed=(typeof _asnEd!=='undefined'&&_asnEd&&_asnEd.boatId===b.id&&_asnEd.asnId===a.id)?_asnEd:null;
+        const canEd=a.status!=='cancelled'&&!(a.type==='permanent'&&a.startDate<=TODAY_STR);
+        const edIn="height:36px;box-sizing:border-box;padding:0 10px;border:1.5px solid #C9CCD6;border-radius:9px;background:#fff;color:#0F1B3D;font:500 13px 'DM Mono',monospace;outline-color:#000F4C";
+        const edLb='display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:600;color:#3E4658';
+        const edBtn='height:36px;padding:0 16px;border-radius:18px;font-size:12.5px;font-weight:700;font-family:inherit;cursor:pointer';
+        if(ed) return `<div data-asned="${escA(a.id)}" onclick="event.stopPropagation()" style="padding:12px 14px;border-bottom:1px solid #ECEBE6;background:#F2F8FC;box-shadow:inset 4px 0 0 #00BCDF">
+          <div style="display:flex;align-items:center;gap:10px"><div style="flex:1;font-size:13px;font-weight:600;color:#0F1B3D">${escA(fromLbl)} → ${escA(toLbl)}${a.reason?`<span style="font-weight:400;font-size:11.5px;color:#5B6170"> · ${escA(a.reason)}</span>`:''}</div>
+            <span style="flex:none;background:${pillBg};color:${pillFg};padding:3px 9px;border-radius:6px;font-size:11px;font-weight:600">${statusLabel}</span></div>
+          <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px;margin-top:10px">
+            <label style="${edLb}">วันเริ่มอยู่ ${escA(toLbl)}<input type="date" id="asned-start" value="${escA(ed.start)}" onchange="flAsnEditSet('start',this.value)" style="${edIn}"></label>
+            ${a.type==='permanent'?'':`<label style="${edLb}">วันสุดท้ายที่ ${escA(toLbl)}<input type="date" id="asned-end" value="${escA(ed.open?'':ed.end)}" min="${escA(ed.start)}" ${ed.open?'disabled':''} onchange="flAsnEditSet('end',this.value)" style="${edIn}${ed.open?';opacity:.45':''}"></label>
+            <label style="display:flex;align-items:center;gap:7px;height:36px;font-size:12.5px;color:#0F1B3D;cursor:pointer"><input type="checkbox" id="asned-open" ${ed.open?'checked':''} onchange="flAsnEditSet('open',this.checked)"> ยังไม่รู้วันกลับ</label>`}
+            <span style="flex:1"></span>
+            <button type="button" onclick="flAsnEditClose()" ${ed.busy?'disabled':''} style="${edBtn};background:#fff;border:1px solid #CFCFC8;color:#3E4658">ปิด</button>
+            <button type="button" id="asned-save" onclick="flAsnEditSave()" ${ed.busy?'disabled':''} style="${edBtn};background:#000F4C;border:1px solid #000F4C;color:#fff${ed.busy?';opacity:.6':''}">${ed.busy?'กำลังบันทึก…':'บันทึก'}</button>
+          </div>
+          ${ed.err?`<div role="alert" style="margin-top:8px;font-size:12px;font-weight:600;color:#8E2019">${escA(ed.err)}</div>`:''}
+        </div>`;
         return `<div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-height:50px;box-sizing:border-box;padding:8px 14px;border-bottom:1px solid #ECEBE6">
           <div style="flex:1;min-width:200px">
             <div style="font-size:13px;font-weight:600;color:#0F1B3D">${escA(fromLbl)} → ${escA(toLbl)}</div>
             <div style="font-size:11.5px;color:#5B6170;margin-top:1px">${fmtA(a.startDate)} – ${a.endDate?fmtA(a.endDate):'<b style="color:#9A5B00">ยังไม่กำหนดวันกลับ</b>'} · ${a.type==='permanent'?'Permanent':'Temporary'}${a.reason?' · '+escA(a.reason):''}${a.cost?` · <span style="font-family:'DM Mono',monospace">฿${a.cost.toLocaleString()}</span>`:''}</div>
           </div>
           <span style="flex:none;background:${pillBg};color:${pillFg};padding:3px 9px;border-radius:6px;font-size:11px;font-weight:600">${statusLabel}</span>
-          ${(a.status!=='cancelled'&&!a.endDate&&a.type!=='permanent')?`<button onclick="event.stopPropagation();flAsnSetEnd('${b.id}','${a.id}')" title="ใส่วันที่เรือกลับท่าเดิม" style="flex:none;height:28px;padding:0 10px;border-radius:14px;background:#0B1E5B;border:1px solid #0B1E5B;color:#fff;font-size:11.5px;font-weight:600;cursor:pointer;font-family:inherit">ตั้งวันกลับ</button>`:''}
+          ${canEd?`<button onclick="event.stopPropagation();flAsnEditOpen('${b.id}','${a.id}')" title="แก้วันเริ่มและวันกลับของใบนี้" style="flex:none;height:28px;padding:0 12px;border-radius:14px;background:#000F4C;border:1px solid #000F4C;color:#fff;font-size:11.5px;font-weight:600;cursor:pointer;font-family:inherit">แก้วัน</button>`:''}
           ${a.status!=='cancelled'&&a.status!=='completed'?`<button onclick="event.stopPropagation();flCancelAssignment('${b.id}','${a.id}')" style="flex:none;height:28px;padding:0 10px;border-radius:14px;background:#fff;border:1px solid #CFCFC8;color:#8E2019;font:600 11.5px inherit;font-family:inherit;cursor:pointer">Cancel</button>`:''}
         </div>`;
       };

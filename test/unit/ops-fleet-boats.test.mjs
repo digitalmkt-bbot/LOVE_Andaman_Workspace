@@ -118,6 +118,10 @@ function createRuntime(){
       calls.push({ method: 'POST', path, body });
       nextResolver = { resolve, reject };
     }),
+    patch: (path, body) => new Promise((resolve, reject) => {
+      calls.push({ method: 'PATCH', path, body });
+      nextResolver = { resolve, reject };
+    }),
     queue: fn => Promise.resolve().then(fn),
     fail: (title, err) => calls.push({ fail: title, message: err && err.message }),
     wrote: kind => calls.push({ wrote: kind }),
@@ -128,6 +132,7 @@ function createRuntime(){
   window.getBoatCurrentPier = b => b.pier || 'tublamu';
   window.flSaveAssignment = () => 'legacy-asn';
   window.flCancelAssignment = () => 'legacy-cancel';
+  window.flAsnEditWrite = () => 'legacy-dates';
   window.depSave = () => 'legacy-dep';
   window.flRenderDocsList = () => calls.push({ render: 'docs' });
   window.renderBoats = () => calls.push({ render: 'boats' });
@@ -289,4 +294,23 @@ test('legacy mode delegates to original functions without API requests', () => {
   assert.equal(window.flCancelAssignment('b1', 'a1'), 'legacy');
   assert.equal(window.depSave(), 'legacy');
   assert.equal(calls.includes('api'), false);
+});
+
+test('§asnEdit: the dates of a pier move are PATCHed, then the boat is read again; a refusal comes back to the row', async () => {
+  const rt = createRuntime();
+  const done = rt.window.flAsnEditWrite('b1', 'asn_1', { start_date: '2026-12-25' });
+  await rt.tick();
+  const call = rt.calls.find(x => x.method === 'PATCH');
+  assert.equal(call.path, '/v1/boats/b1/assignments/asn_1');
+  assert.deepEqual(call.body, { start_date: '2026-12-25' });
+  rt.setAsnResponse({ assignments: [{ id: 'asn_1', from_pier: 'panwa', to_pier: 'tublamu', start_date: '2026-12-25', end_date: null, open_end: true, status: 'planned' }], pier_today: 'panwa' });
+  rt.resolveNext({ assignment: { id: 'asn_1' }, boat_pier: 'tublamu' });
+  await done;
+  assert.equal(rt.BOATS[0].assignments[0].startDate, '2026-12-25');
+  assert.ok(rt.calls.some(x => x.wrote === 'boat-assignment-dates'));
+
+  const refused = rt.window.flAsnEditWrite('b1', 'asn_1', { end_date: '2026-12-01' });
+  await rt.tick();
+  rt.rejectNext(new Error('no'));
+  await assert.rejects(refused, /no/);
 });
