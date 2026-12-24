@@ -587,8 +587,20 @@
     }).join('');
     var by = dec ? ' <span class="ts-by"><span style="color:var(--zn400)">&middot; ' + e(dec.by || '') + (dec.at ? ' ' + e(text(dec.at).slice(5, 10)) : '') + '</span>'
       + ' <a onclick="laOps.travelRows.cotClear(\'' + id + '\')" style="color:var(--rs700);cursor:pointer;margin-left:5px">ล้าง</a></span>' : '';
-    if(mode === 'part') h += '<div class="ts-cotp"><span>' + (receipt ? 'จัดสรร' : 'หัก') + '</span><input id="ts-cotd-' + e(r.id) + '" class="ts-cotamt" value="' + n(dec.deduct) + '" onchange="laOps.travelRows.cotAmt(\'' + id + '\')">'
-      + '<span>โอนออก</span><input id="ts-cotp-' + e(r.id) + '" class="ts-cotamt" value="' + n(dec.payout) + '" onchange="laOps.travelRows.cotAmt(\'' + id + '\')"></div>';
+    /* §cotSplit · the split of a "part" decision: in the row while it is not split yet (just picked, typed but not saved, or still deduct-all),
+       in the list behind "แก้ไข" once it is saved */
+    var splitRow = '';
+    if(mode === 'part'){
+      var TR = O.travelRows, draft = TR.cotSplitOf(dateOf(), r.id);
+      var dv = draft && draft.d != null ? draft.d : n(dec.deduct), pv = draft && draft.p != null ? draft.p : n(dec.payout);
+      var on2 = ' style="border:1px solid #AEB6CC !important;border-radius:6px;background:#fff !important;padding:2px 6px !important" inputmode="numeric" oninput="laOps.travelRows.cotSplitType(\'' + id + '\',' + cot + ')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();laOps.travelRows.cotSplitSave(\'' + id + '\',' + cot + ')}"';
+      var form = '<span>' + (receipt ? 'จัดสรร' : 'หัก') + '</span><input id="ts-cotd-' + e(r.id) + '" class="ts-cotamt" value="' + e(dv) + '"' + on2 + '>'
+        + '<span>โอนออก</span><input id="ts-cotp-' + e(r.id) + '" class="ts-cotamt" value="' + e(pv) + '"' + on2 + '>'
+        + '<button type="button" id="ts-cotsv-' + e(r.id) + '" onclick="laOps.travelRows.cotSplitSave(\'' + id + '\',' + cot + ')" style="border:0;background:#000F4C;color:#fff;border-radius:999px;padding:3px 11px;font-size:11px !important;line-height:1.4;font-weight:700;font-family:inherit;cursor:pointer">บันทึก</button>'
+        + '<span id="ts-cotl-' + e(r.id) + '" style="flex-basis:100%">' + TR.cotSplitLeft(cot, String(dv).replace(/[^0-9.]/g, ''), String(pv).replace(/[^0-9.]/g, '')) + '</span>';
+      if(draft || (n(dec.deduct) >= cot && !(n(dec.payout) > 0))) splitRow = '<div class="ts-noprint" data-ops-ts-split="1" style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:10.5px;color:var(--zn500)">' + form + '</div>';
+      else h += '<div class="ts-cotp">' + form + '</div>';
+    }
     if(mode === 'nocol' || (!mode && sug === 'nocol')){
       var why = mode === 'nocol' ? text(dec.ref) : (O.travelRows ? O.travelRows.whySuggestion(r) : '');
       h += '<input id="ts-cotr-' + e(r.id) + '" data-ops-ts-cotreason="1" class="ts-note" type="text" value="' + e(why) + '" placeholder="เก็บไม่ได้เพราะอะไร"'
@@ -607,13 +619,13 @@
       if(n(dec.deduct) > 0) L.push('<b style="color:var(--bl700)">' + (receipt ? 'จัดสรร ' : 'หักบิล ') + money(dec.deduct) + '</b>');
       if(n(dec.payout) > 0) L.push('<b style="color:var(--pu700)">โอนออก ' + money(dec.payout) + '</b>');
       if(keep > 0) L.push('บริษัทรับไว้ ' + money(keep));
-      sum = '<div class="ts-cotsum">' + (dec.over ? '<span style="color:var(--rs700);font-weight:800">&#9888; หัก+โอนออก เกินยอด COT</span>' + by : (L.join(' &middot; ') || 'ไม่หักจากบิล') + by) + '</div>';
+      sum = '<div class="ts-cotsum">' + (dec.over ? '<span style="color:var(--rs700);font-weight:800">&#9888; หัก+โอนออก เกินยอด COT</span>' + by : (splitRow ? '<b style="color:var(--am700)">บางส่วน</b> &middot; ' : '') + (L.join(' &middot; ') || 'ไม่หักจากบิล') + by) + '</div>';
     } else sum = '<div class="ts-cotsum' + (c.not_counted ? '' : ' ts-cotwait') + '" style="color:var(--am700);font-weight:700">&#9888; ' + (c.not_counted ? 'ลูกค้าไม่ได้เดินทาง · ต้องระบุว่าเก็บไม่ได้เพราะอะไร' : 'ยังไม่ตัดสิน') + '</div>';
     if(mode) h += cotSlipRow(r, dec) + '<a class="ts-ddclr ts-noprint" onclick="laOps.travelRows.cotClear(\'' + id + '\')">ล้างคำตัดสิน</a>';
     /* §tsRedo · the choices, amounts, reference and slip live in one drop-down; the cell itself shows the outcome and "แก้ไข" */
     var head = mode ? sum + '<a class="ts-dde ts-noprint" data-ops-ts-edit="1" onclick="tsDdToggle(this)">แก้ไข</a>'
       : '<button type="button" class="ts-ddb ts-noprint" data-ops-ts-edit="1" onclick="tsDdToggle(this)">เลือกวิธีจัดการ <i>&#9662;</i></button>' + sum;
-    return '<div class="ts-dd' + (mode ? '' : ' todo') + '">' + head + '<div class="ts-ddm">' + h + '</div></div>';
+    return '<div class="ts-dd' + (mode ? '' : ' todo') + '">' + head + splitRow + '<div class="ts-ddm">' + h + '</div></div>';
     return h;
   }
   /* ── §vsPay (2026-11-29) · เงินจากจุดแวะ (+ จุดแวะ ที่ตั้งเก็บเงินไว้) ──
@@ -1010,13 +1022,27 @@
   var shownOn = { host: null, date: '' };          // §tsKeep · the host and day the sheet on screen was painted for
   function isShown(host, date){ return shownOn.host === host && shownOn.date === date && !!host.firstChild; }
   function busy(host, on){ var st = host.style; if(!st) return; st.opacity = on ? '0.6' : ''; st.transition = on ? 'opacity .15s' : ''; }
+  /* §cotSplit · "บางส่วน" just picked: the cursor goes to its first box; a redraw while an amount is being typed keeps the cursor there */
+  function splitBox(){
+    var a = document.activeElement; if(!a || !/^ts-cot[dp]-/.test(a.id || '')) return null;
+    var at = null; try{ at = [a.selectionStart, a.selectionEnd]; }catch(_){}
+    return { id: a.id, at: at };
+  }
+  function splitBoxBack(was){
+    var T = O.travelRows, want = T && T.cotSplitWantsFocus ? T.cotSplitWantsFocus() : '';
+    var el = want ? document.getElementById('ts-cotd-' + want) : was ? document.getElementById(was.id) : null;
+    if(!el || !el.focus) return;
+    try{ el.focus({ preventScroll: true }); if(want) el.select(); else if(was.at) el.setSelectionRange(was.at[0], was.at[1]); }catch(_){}
+  }
   function paint(host, d){
     var P = pierMoney(), date = d && d.date;
     var keep = shownOn.host === host && shownOn.date === date ? scrollBoxes(host) : [];
+    var typing = splitBox();
     host.innerHTML = html(d);
     shownOn = { host: host, date: date || '' };
     busy(host, false);
     keep.forEach(function(k){ k[0].scrollTop = k[1]; });
+    splitBoxBack(typing);
     if(P && P.loadDay && P.sigOf && date){
       pmSeen[date] = P.sigOf(date);
       Promise.resolve(P.loadDay(date, false)).then(function(){

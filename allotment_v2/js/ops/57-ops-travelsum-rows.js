@@ -363,8 +363,44 @@
       if(!why){ O.fail('Cash on tour not saved', new Error('Write why it was not collected')); return Promise.resolve(); }
       body.ref = why;
     }
-    var undo = cotShowNow(bookingId, mode);
-    return afterWrite('Cash on tour not saved', 'cot-decision', bookingId, 'PUT', cotPath(bookingId), body).then(function(ok){ if(!ok) undo(); return ok; });
+    var undo = cotShowNow(bookingId, mode), key = date + '|' + bookingId, had = split[key];
+    if(mode === 'part'){ split[key] = had || {}; splitFocus = bookingId; } else delete split[key];
+    return afterWrite('Cash on tour not saved', 'cot-decision', bookingId, 'PUT', cotPath(bookingId), body).then(function(ok){
+      if(!ok){ undo(); if(had) split[key] = had; else delete split[key]; if(splitFocus === bookingId) splitFocus = ''; }
+      return ok;
+    });
+  }
+  /* §cotSplit (2026-12-24) · owner: "กดบางส่วนทำไมไม่เปลี่ยน" — "part" starts as deduct-all, so the row read exactly like "full" and the two
+     amount boxes sat hidden behind "แก้ไข". The boxes now stand in the row until the split is saved, both amounts in one save.
+     split: date|booking -> what is typed and not saved yet ({} = just picked), so a redraw loses nothing. */
+  var split = {}, splitFocus = '';
+  function baht(v){ return Math.max(0, Math.round(parseFloat(text(v).replace(/[^0-9.]/g, '')) || 0)); }
+  function cotSplitOf(date, bookingId){ return split[date + '|' + bookingId] || null; }
+  function cotSplitWantsFocus(){ var id = splitFocus; splitFocus = ''; return id; }
+  function cotSplitLeft(cot, deduct, payout){
+    var left = n(cot) - n(deduct) - n(payout);
+    return left < 0 ? '<b style="color:var(--rs700)">&#9888; เกินยอด COT ' + money(-left) + '</b>' : 'บริษัทรับไว้ ' + money(left);
+  }
+  function cotSplitType(bookingId, cot){
+    var date = lastView && lastView.date; if(!date) return;
+    var d = inputVal('ts-cotd-' + bookingId), p = inputVal('ts-cotp-' + bookingId), el = document.getElementById('ts-cotl-' + bookingId);
+    split[date + '|' + bookingId] = { d: d, p: p };
+    if(el) el.innerHTML = cotSplitLeft(cot, baht(d), baht(p));
+  }
+  function cotSplitSave(bookingId, cot){
+    if(!guard()) return Promise.resolve();
+    var date = lastView && lastView.date; if(!date) return Promise.resolve();
+    var key = date + '|' + bookingId, d = baht(inputVal('ts-cotd-' + bookingId)), p = baht(inputVal('ts-cotp-' + bookingId));
+    var btn = document.getElementById('ts-cotsv-' + bookingId);
+    if(btn){ if(btn.disabled) return Promise.resolve(); btn.disabled = true; btn.textContent = 'กำลังบันทึก…'; }
+    var typed = { d: String(d), p: String(p) };
+    delete split[key];   // the redraw after the save shows the saved split
+    // everything deducted and nothing paid out is not a split: it is kept as "full", the same money
+    var body = d === Math.round(n(cot)) && p === 0 ? { mode: 'full' } : { mode: 'part', deduct: d, payout: p };
+    return afterWrite('Cash on tour not saved', 'cot-decision', bookingId, 'PUT', cotPath(bookingId), body).then(function(ok){
+      if(!ok){ split[key] = typed; if(btn){ btn.disabled = false; btn.textContent = 'บันทึก'; } }
+      return ok;
+    });
   }
   /* §cotNow (2026-11-30) · ผู้ใช้: "ตอนบันทึกยังช้า" — the save itself is ~0.1 s, but nothing on screen moved until the day had
      been read again and redrawn (~1-1.5 s). The clicked button now shows as picked at once, with "กำลังบันทึก…" under it; the redraw
@@ -417,6 +453,7 @@
   }
   function cotClear(bookingId){
     if(!guard()) return Promise.resolve();
+    if(lastView) delete split[lastView.date + '|' + bookingId];
     return afterWrite('Cash on tour not cleared', 'cot-decision', bookingId, 'DELETE', cotPath(bookingId));
   }
   /* No-show decision (legacy tsPick / tsCustom / tsPostpone): the note comes from the row's input. */
@@ -506,7 +543,7 @@
   window.laOps.travelRows = {
     load: load, model: model, rosterOf: rosterOf, cancelledOf: cancelledOf, docNo: docNo, hasVat: hasVat, pierOf: pierOf, scopeKeep: scopeKeep,
     whySuggestion: whySuggestion, slipsLoad: slipsLoad, openFile: openFile, printPack: printPack, penPackList: penPackList, refPackList: refPackList, slipPackList: slipPackList,
-    afterRow: afterRow, cotPick: cotPick, cotAmt: cotAmt, cotRef: cotRef, cotClear: cotClear, nsPick: nsPick, nsClear: nsClear,
+    afterRow: afterRow, cotPick: cotPick, cotAmt: cotAmt, cotSplitOf: cotSplitOf, cotSplitWantsFocus: cotSplitWantsFocus, cotSplitLeft: cotSplitLeft, cotSplitType: cotSplitType, cotSplitSave: cotSplitSave, cotRef: cotRef, cotClear: cotClear, nsPick: nsPick, nsClear: nsClear,
     clear: function(){ cache = {}; loading = {}; slipCache = {}; slipBusy = {}; }
   };
 })();

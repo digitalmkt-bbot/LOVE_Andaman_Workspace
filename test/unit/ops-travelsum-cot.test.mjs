@@ -161,6 +161,48 @@ test('a part decision shows its split inputs; the split is sent as whole baht wi
   assert.deepEqual(JSON.parse(JSON.stringify(h.writes[0])), { m: 'PUT', p: '/v1/bookings/b6/cot-decisions/' + DATE, version: 2, body: { mode: 'part', deduct: 450, payout: 250 } });
 });
 
+// §cotSplit · "part" just picked is deduct-all on the server: the row must not read like "full"
+const PART0 = { mode: 'part', deduct: 500, payout: 0, kept: 0, ref: null, by: 'ops', at: '2026-10-14T09:00:00Z' };
+const cellOf = (row) => row.split('class="ts-dd"')[1].split('class="ts-ddm"');
+async function runPart0() {
+  const h = await run();
+  const a = await h.ctx.laOps.travelRows.afterRow(DATE, 'b6');
+  const was = a.cot.decision;            // the sample answer is shared by the tests of this file: put back after the draw
+  a.cot.decision = { ...PART0, deduct: a.cot.management_amount || a.cot.amount };
+  await h.ctx.window.renderTravelSum();
+  a.cot.decision = was;
+  return { h, cot: a.cot.management_amount || a.cot.amount };
+}
+
+test('part not split yet: the row says บางส่วน and shows the two boxes, not only behind แก้ไข', async () => {
+  const { h, cot } = await runPart0();
+  const [cell, menu] = cellOf(rowOf(h.host.innerHTML, 'b6'));
+  assert.match(cell, /บางส่วน/);
+  assert.match(cell, new RegExp('id="ts-cotd-b6" class="ts-cotamt" value="' + cot + '"'));
+  assert.doesNotMatch(menu, /id="ts-cotd-b6"/, 'one box per id');
+});
+
+test('a saved split keeps its boxes behind แก้ไข', async () => {
+  const h = await run();
+  const [cell, menu] = cellOf(rowOf(h.host.innerHTML, 'b6'));
+  assert.doesNotMatch(cell, /ts-cotd-b6/);
+  assert.match(menu, /ts-cotd-b6/);
+});
+
+test('one save sends both amounts; the whole amount with no payout is saved as full; a redraw keeps what is typed', async () => {
+  const { h, cot } = await runPart0();
+  const T = h.ctx.laOps.travelRows, box = { d: { value: '300' }, p: { value: '฿150' }, l: { innerHTML: '' } };
+  h.ctx.document.getElementById = (id) => ({ 'ts-cotd-b6': box.d, 'ts-cotp-b6': box.p, 'ts-cotl-b6': box.l })[id] || (id === 'travelsum-host' ? h.host : null);
+  T.cotSplitType('b6', cot);
+  assert.equal(T.cotSplitOf(DATE, 'b6').d, '300');
+  await T.cotSplitSave('b6', cot);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.writes[0].body)), { mode: 'part', deduct: 300, payout: 150 });
+  assert.equal(T.cotSplitOf(DATE, 'b6'), null);
+  box.d.value = String(cot); box.p.value = '0';
+  await T.cotSplitSave('b6', cot);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.writes[1].body)), { mode: 'full' });
+});
+
 test('clear deletes the decision with the booking version', async () => {
   const h = await run();
   await h.ctx.laOps.travelRows.cotClear('b2');
