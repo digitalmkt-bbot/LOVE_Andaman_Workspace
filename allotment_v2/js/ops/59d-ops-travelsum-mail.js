@@ -110,12 +110,12 @@
           h += line('<b>' + esc(P.name) + '</b>', '', top);   // a heading only: a third level of sums confused the reader (owner 2026-12-24)
           P.agents.forEach(function(A){
             var L = A.rows.filter(function(r){ return r.amt[0]; }); if(!L.length) return;
-            h += line(card(A.a), num(L.reduce(function(t, r){ return t + r.amt[0]; }, 0)), 'padding-left:20px;', 'font-weight:bold;color:#3b4458;');
+            h += line(card(A.a), num(L.reduce(function(t, r){ return t + r.amt[0] - n(r.back); }, 0)), 'padding-left:20px;', 'font-weight:bold;color:#3b4458;');   // what is left of the agent's cash after the payout (owner 2026-12-24)
             L.forEach(function(r){ h += line(whoOf(r), num(r.amt[0]), 'padding:2px 10px 4px 32px;font-size:14px;color:#3b4458;', 'padding-right:90px;padding-left:10px;');
               if(r.back){ gOut += r.back; h += line('หัก โอนคืนเอเจนต์', '-' + num(r.back), 'padding:2px 10px 4px 32px;font-size:14px;' + RED, 'padding-right:90px;padding-left:10px;'); } });
           });
         });
-        h += line('รวมเงินสด ' + g.label, num(g.got[0]), sub(t));
+        h += line('รวมเงินสด ' + g.label + (gOut || g.outRest ? ' (ก่อนหักโอนคืน)' : ''), num(g.got[0]), sub(t));
         if(g.outRest){ gOut += g.outRest; h += line('หัก โอนคืนเอเจนต์ (COT)', num(-g.outRest), RED); }
         if(gOut) h += line('เหลือเข้าบัญชี (หลังหักโอนคืน ' + num(gOut) + ')', num(g.got[0] - gOut), sub(t));
         cashOut += gOut;
