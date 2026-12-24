@@ -186,6 +186,10 @@
     var sel = (typeof _bop2 !== 'undefined' && _bop2) ? _bop2.pier : 'all';
     return !sel || sel === 'all' || p === sel;
   }
+  /* §svcDay (2026-12-24) · owner, Availability 25 Dec: "Dinghy ไม่ได้ถูกว่าเป็นเรือที่ใช้" · the server's day list still names a
+     service boat (serviceBoat, §svcBoat: the Visit Panwa dinghy) as free, so it came back as "เรือว่าง เหมาลำได้" and in the LINE
+     text "Private charter available", and in every other reader of these two lists. Legacy's own walk already leaves it out. */
+  function svc(b){ return typeof boatIsService === 'function' && boatIsService(b); }
   wrapGlobal('bop2FleetStatus', function(orig, self, dateStr){
     var day = enabled() ? dayOf(dateStr) : null;
     if(!day) return sc(orig, self, [dateStr]);
@@ -193,17 +197,20 @@
     (day.assigned || []).forEach(function(a){
       if(!pierOk(a.pier)) return;
       var b = boatOf(a.boat_id), route = routeOf(a.route_id); if(!b || !route){ ok = false; return; }
+      if(svc(b)) return;
       out.assigned.push({ boat: b, route: route, type: a.type, charterBookingId: clientBookingId(a.charter_booking_id) || undefined,
         seats: +a.seats || 0, capacity: +a.capacity > 0 ? +a.capacity : b.cap, isCharter: !!a.is_charter });
     });
     (day.available || []).forEach(function(a){
       if(!pierOk(a.pier)) return;
       var b = boatOf(a.boat_id); if(!b){ ok = false; return; }
+      if(svc(b)) return;
       out.available.push({ boat: b });
     });
     (day.unavailable || []).forEach(function(u){
       if(!pierOk(u.pier)) return;
       var b = boatOf(u.boat_id); if(!b){ ok = false; return; }
+      if(svc(b)) return;
       if(u.reason_code === 'not_chartered') out.unavailable.push({ boat: b, reason: u.reason });
       else if(u.reason_code === 'ovn_hold' && u.ovn_hold) out.unavailable.push({ boat: b, reason: u.reason,
         ovnHold: { bkId: clientBookingId(u.ovn_hold.booking_id), from: u.ovn_hold.from, to: u.ovn_hold.to, routeId: u.ovn_hold.route_id || '' } });
@@ -222,7 +229,7 @@
     var out = {}, ok = true;
     Object.keys(day.free_by_pier).forEach(function(p){
       var list = [];
-      (day.free_by_pier[p] || []).forEach(function(x){ var b = boatOf(x.boat_id); if(b) list.push(b); else ok = false; });
+      (day.free_by_pier[p] || []).forEach(function(x){ var b = boatOf(x.boat_id); if(!b) ok = false; else if(!svc(b)) list.push(b); });
       if(list.length) out[p] = list;
     });
     return ok ? out : sc(orig, self, [dateStr]);
