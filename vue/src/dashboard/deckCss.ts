@@ -64,7 +64,6 @@ html[data-sb-theme="dark"] %H .dk .dk-monbt{color:var(--k-acc)}
 %H .dk .dk-sumbt:hover{background:var(--k-soft)}
 %H .dk .dk-sumbt.warn{border-color:color-mix(in srgb,var(--k-bad) 45%,var(--k-chip));color:var(--k-bad)}
 %H .dk .dk-sumbt em{font-style:normal;background:var(--k-bad);color:#fff;border-radius:999px;padding:2px 6px;font-size:10px}
-%H .dk .dv-col:nth-child(3) .dv-sync{padding-right:58px}
 /* the two Live cards carry their side's colour (owner 2026-12-23: B2C pink, B2B blue, as on the figure strip) */
 %H .dk .dv-grid .dk-live[data-side="b2c"]>.dv-ct{background:#B0276B;border-bottom-color:#F08DBD}
 %H .dk .dv-grid .dk-live[data-side="b2b"]>.dv-ct{background:#0B3FA8;border-bottom-color:#00BCDF}
@@ -235,6 +234,14 @@ html[data-sb-theme="dark"] %H .dk .dv-lvmk::after{box-shadow:inset 0 0 0 1px rgb
 @keyframes dkNew{0%,100%{box-shadow:inset 4px 0 0 var(--k-acc),0 0 0 0 rgba(0,188,223,0)}50%{box-shadow:inset 4px 0 0 var(--k-acc),0 0 0 3px rgba(0,188,223,.28)}}
 @media (prefers-reduced-motion:reduce){ %H .dk .dv-lv[data-new]{animation:none} }
 %H .dk .dv-sync{color:var(--k-mut)}
+/* §dashFootSlim (owner 2026-12-24: "แถบนี้ ทำเล็กๆหน่อย" then "ทำเป็นแค่สัญลักษณ์ของทั้งสอง") · the Live cards' foot strip is two small
+   symbols: the self-updating mark and a list button for the full day. The words stay in the markup (tooltip, screen readers, the
+   parity checks read them) at font-size 0. */
+%H .dk .dv-sync{padding-top:3px;padding-bottom:3px;margin-top:3px;min-height:0;font-size:0;line-height:1}
+%H .dk .dv-sync .sy{gap:0;font-size:0;cursor:default}
+%H .dk .dv-sync .sy svg{width:12px;height:12px}
+%H .dk .dv-sync .dv-ddbt{display:inline-flex;align-items:center;justify-content:center;width:26px;height:20px;padding:0;font-size:0;line-height:1;min-height:0;border-radius:999px}
+%H .dk .dv-sync .dv-ddbt::before{content:'';width:12px;height:12px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01'/%3E%3C/svg%3E") center/contain no-repeat}
 %H .dk .dv-ddbt{background:var(--k-chip);border:1px solid var(--k-line);color:var(--k-ink);padding:5px 12px;font-size:10.5px}
 %H .dk .dv-ddbt:hover{background:var(--k-soft)}
 %H .dk .dv-lvlist,%H .dk .dv-blist,%H .dk .dp-body{scrollbar-color:var(--k-line) transparent}

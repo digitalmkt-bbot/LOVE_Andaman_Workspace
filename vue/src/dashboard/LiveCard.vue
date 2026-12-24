@@ -78,7 +78,7 @@ function ini(name: string): string {
         <template v-else>{{ t('ยังไม่มี booking') }}</template>
       </div>
     </div>
-    <div class="dv-sync"><span class="sy"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M20 11a8 8 0 0 0-14-4.5L4 9"/><path d="M4 13a8 8 0 0 0 14 4.5L20 15"/><path d="M4 5v4h4M20 19v-4h-4"/></svg>{{ t('อัปเดตเองไม่ต้องรีเฟรช') }}</span>
+    <div class="dv-sync"><span class="sy" :title="t('อัปเดตเองไม่ต้องรีเฟรช')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M20 11a8 8 0 0 0-14-4.5L4 9"/><path d="M4 13a8 8 0 0 0 14 4.5L20 15"/><path d="M4 5v4h4M20 19v-4h-4"/></svg>{{ t('อัปเดตเองไม่ต้องรีเฟรช') }}</span>
       <span class="dv-ddbt" :title="t('ดูใบจองทั้งหมดของวันนี้ แยก B2C / B2B')" @click="emit('detail', side)">{{ t('รายละเอียดทั้งวัน') }} &rsaquo;</span></div>
   </div>
 </template>
