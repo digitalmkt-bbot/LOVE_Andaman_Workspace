@@ -1,5 +1,9 @@
 function bookingV2RenderKeep(){
   if(typeof bookingV2Render!=='function') return;
+  /* §btScrollCalm (2026-12-24) · a draw replaces the table, which cuts off a scroll under way (the table stops, or springs back
+     to where the draw began). Several modules call this straight when their data lands. While the person is scrolling, and did
+     not click or type in the last ACT ms, the draw is for data: it waits with the others until the scroll stops. */
+  if(!_bkV2LoadRedraw.drawing && Date.now()-_bkV2WheelAt<350 && Date.now()-_bkV2ActAt>1500){ bookingV2RedrawForData(); return; }
   /* §btQWait · this draw already uses the text typed so far, and the By-trip search box keeps its cursor: the box is a new
      element after a draw, so a redraw for data while somebody typed in it dropped the letters that followed */
   if(typeof _bkV2QTimer!=='undefined' && _bkV2QTimer){ clearTimeout(_bkV2QTimer); _bkV2QTimer = null; }
@@ -15,12 +19,15 @@ function bookingV2RenderKeep(){
    back at the top (the page jumped) while the person was already scrolling down.
    A redraw that follows a load now goes through bookingV2RedrawAfterLoad(still):
      · answers that land together are drawn once (one redraw per burst, not one per answer)
-     · it waits while the person is scrolling (wheel / touch / scroll in the last 350 ms), at most 3 s
+     · it waits while the person is scrolling (wheel / touch / scroll in the last 350 ms), at most 15 s (§btScrollCalm · was 3 s: a long scroll was cut)
      · it keeps every scroll position (bookingV2KeepScroll)
      · still() is asked again when it draws: an answer for a day no longer on screen draws nothing */
 var _bkV2LastScrollAt = 0, _bkV2OwnScrollUntil = 0;   // the scroll events bookingV2KeepScroll itself causes are not the person's
+var _bkV2WheelAt = 0, _bkV2ActAt = 0;   // §btScrollCalm · last real scroll input · last click or key
 (function(){
   try{
+    ['wheel','touchmove'].forEach(function(ev){ document.addEventListener(ev, function(){ _bkV2WheelAt = Date.now(); }, { capture:true, passive:true }); });
+    ['click','change','keydown','drop'].forEach(function(ev){ document.addEventListener(ev, function(){ _bkV2ActAt = Date.now(); }, true); });
     var mark = function(){ _bkV2LastScrollAt = Date.now(); };
     ['wheel','touchmove'].forEach(function(ev){ document.addEventListener(ev, mark, { capture:true, passive:true }); });
     document.addEventListener('scroll', function(){ if(Date.now() > _bkV2OwnScrollUntil) mark(); }, { capture:true, passive:true });   // scrollbar drag, momentum
@@ -46,7 +53,7 @@ function bookingV2RedrawAfterLoad(still){
      for the day and the next, by-trip, after-trip, manifests) answered 0.4-4 s apart, so a 0.9 s SETTLE drew several times, and
      the van loaders drew on their own. SETTLE is now 2.5 s and two redraws for data are at least GAP ms apart; what the person
      did is drawn at once by its own caller, so only the follow-up data waits. */
-  var IDLE = 350, MAX_WAIT = 3000, SETTLE = 2500, GAP = 1500;
+  var IDLE = 350, MAX_WAIT = 15000, SETTLE = 2500, GAP = 1500;
   var run = function(){
     q.timer = null;
     var quietFor = Date.now() - _bkV2LastScrollAt;
@@ -72,7 +79,9 @@ function bookingV2RedrawAfterLoad(still){
     stills.forEach(function(fn){ try{ if(fn()) go = true; }catch(_){} });
     if(!go || !document.getElementById('bkv2-host')) return;
     q.lastAt = Date.now();
+    q.drawing = true;
     try{ bookingV2RenderKeep(); }catch(e){ console.warn('[bookingV2RedrawAfterLoad] redraw failed', e); }
+    finally{ q.drawing = false; }
   };
   q.timer = setTimeout(run, 30);
 }
