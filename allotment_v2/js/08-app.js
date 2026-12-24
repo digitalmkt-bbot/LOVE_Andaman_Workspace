@@ -11501,7 +11501,7 @@ function vbxCss(){
   +'.vbx-sb button{height:30px;padding:0 10px;border-radius:9px;border:1px solid #DCDFE6;background:#fff;font:700 12px inherit;font-family:inherit;display:inline-flex;align-items:center;gap:6px;color:#3E4658;cursor:pointer}'
   +'.vbx-sb button em{font-style:normal;font-size:11px;font-weight:600;color:#8A8F9C}.vbx-sb button .d{width:7px;height:7px;border-radius:4px}'
   +'.vbx-sb button.on{background:#16265C;border-color:#16265C;color:#fff}.vbx-sb button.on em{color:#AEB8DA}'
-  +'.vbx-oth{height:30px;border-radius:9px;border:1px dashed #C9CED8;background:#fff;font-size:12px;font-weight:600;font-family:inherit;color:#5B6170;padding:0 8px}'
+  +'.vbx-oth{height:30px;border-radius:9px;border:1px dashed #C9CED8;background:#fff;font:600 12px inherit;font-family:inherit;color:#5B6170;padding:0 8px}'
   +'.vbx-hd{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 14px;border:1px solid;border-radius:14px}'
   +'.vbx-hd .av{min-width:40px;height:40px;padding:0 5px;border-radius:12px;color:#fff;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}'
   +'.vbx-hd .n{font-size:16px;font-weight:800}.vbx-hd .by{font-size:11.5px;color:#8A8F9C;font-weight:600}'
@@ -11514,7 +11514,7 @@ function vbxCss(){
   +'.vbx-rc{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 4px;border-radius:9px;border:1px solid #DCDFE6;background:#F7F8FA}'
   +'.vbx-zn{font-size:11px;font-weight:700;color:#0E7490;background:#E6F6F9;border-radius:7px;padding:3px 8px}'
   +'.vbx-in{border:1px dashed #9EC4E4;background:#F8FCFF;border-radius:6px;padding:3px 6px;width:100%;min-width:44px;text-align:right;font:700 12.5px "DM Mono",monospace;color:#0B4F7E;outline:none}'
-  +'.vbx-in.box{width:70px}.vbx-in.t{text-align:left;font-size:12px;font-weight:600;font-family:inherit}.vbx-in.neg{color:#B42318;border-color:#E8B4B4;background:#FFF8F8}'
+  +'.vbx-in.box{width:70px}.vbx-in.t{text-align:left;font:600 12px inherit;font-family:inherit}.vbx-in.neg{color:#B42318;border-color:#E8B4B4;background:#FFF8F8}'
   +'.vbx-ro{display:inline-block;min-width:44px;text-align:right;font:700 12.5px "DM Mono",monospace;color:#3E4658;padding:3px 6px}'
   +'.vbx-ro.neg{color:#B42318}.vbx-ro.box{min-width:60px}'
   +'.vbx-fx{display:flex;align-items:center;margin-top:10px;background:#fff;border:1px solid #CFD4DC;border-radius:10px 10px 0 0;height:32px;font-size:12px;overflow:hidden}'
@@ -11545,7 +11545,7 @@ function vbxCss(){
   +'.vbx-tg.ret{background:#FFF1D6;color:#9A5B00}'
   +'.vbx-sub{font-size:10px;color:#8A8F9C;font-weight:500;white-space:nowrap}'
   +'.vbx-sheets{display:flex;gap:2px;background:#E9ECF0;border:1px solid #CFD4DC;border-top:0;border-radius:0 0 10px 10px;padding:3px 6px}'
-  +'.vbx-sheets button{height:26px;padding:0 14px;border:0;background:transparent;font-size:12px;font-weight:600;font-family:inherit;color:#5B6170;border-radius:0 0 6px 6px;cursor:pointer}'
+  +'.vbx-sheets button{height:26px;padding:0 14px;border:0;background:transparent;font:600 12px inherit;font-family:inherit;color:#5B6170;border-radius:0 0 6px 6px;cursor:pointer}'
   +'.vbx-sheets button.on{background:#fff;color:#16265C;font-weight:800;box-shadow:inset 0 2px 0 #16265C}'
   +'.vbx-leg{display:flex;gap:14px;font-size:11px;color:#5B6170;margin-top:7px;flex-wrap:wrap}'
   +'.vbx-leg i{display:inline-block;width:14px;height:12px;border:1px solid #DDE1E6;background:#F6F8FB;vertical-align:-2px;margin-right:4px}'
@@ -12510,7 +12510,7 @@ function vjTplCss(){
    +'.vjt-p .cg button:last-child{border-right:0}'
    +'.vjt-p .cg button.on{background:#0F6E56;color:#fff;font-weight:700}'
    +'.vjt-f{display:flex;align-items:center;gap:8px;padding:8px 13px;border-top:1px solid #EEF0EC;background:#FCFDFC}'
-   +'.vjt-f button{border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer}'
+   +'.vjt-f button{border-radius:8px;padding:7px 14px;font:600 12px inherit;font-family:inherit;cursor:pointer}'
    +'.vjt-f .r{background:#fff;border:1px solid #d7dbe2;color:#8a8a82}'
    +'.vjt-f .c{background:#fff;border:1px solid #d7dbe2;color:#5F5E5A}'
    +'.vjt-f .k{background:#0F6E56;border:none;color:#fff}'
@@ -16990,7 +16990,7 @@ function pcCSS(scope){
   +scope+' .pc-sub{font-size:11.5px;color:#7C8091;margin-bottom:12px}'
   +scope+' .pc-tabs{display:flex;gap:3px;align-items:flex-end;border-bottom:2px solid #16265C;padding-left:4px}'
   +scope+' .pc-tabs button{border:1.5px solid #D5DAE5;border-bottom:none;background:#E9ECF2;color:#5A6B8C;'
-    +'border-radius:10px 10px 0 0;padding:9px 18px 8px;font-size:12.5px;font-weight:700;font-family:inherit;'
+    +'border-radius:10px 10px 0 0;padding:9px 18px 8px;font:700 12.5px inherit;font-family:inherit;'
     +'cursor:pointer;position:relative;top:2px}'
   +scope+' .pc-tabs button.on{background:#fff;color:#16265C;border-color:#16265C;border-width:2px 2px 0;'
     +'font-weight:800;top:0;padding-bottom:10px;z-index:2}'
@@ -17059,7 +17059,7 @@ function pcCSS(scope){
   +scope+' .pc-t td.cy:hover{background:#FFF3D6}'
   +scope+' .pc-t td.cb:hover{background:#E4F0FB}'
   +scope+' .pc-t td.cy input,'+scope+' .pc-t td.cb input{border:none;background:transparent;width:100%;'
-    +'font-size:12.5px;font-weight:700;font-family:inherit;padding:7px 9px;font-variant-numeric:tabular-nums}'
+    +'font:700 12.5px inherit;font-family:inherit;padding:7px 9px;font-variant-numeric:tabular-nums}'
   +scope+' .pc-t td.cy input{color:#7A4A00;text-align:right}'
   +scope+' .pc-t td.cy.ct input{text-align:center;padding:7px 2px}'
   +scope+' .pc-t td.cb input{color:#16265C;text-align:center}'
@@ -20888,7 +20888,7 @@ function pckMoveOpen(bkId){
     +'#pck-move .warnbox{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:10px;padding:8px 10px;font-size:11.5px;margin-top:10px}'
     +'#pck-move .err{color:#B91C1C;font-size:12px;font-weight:700;margin-top:8px;min-height:1px}'
     +'#pck-move .ft{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}'
-    +'#pck-move .ft button{border:1px solid #D8D4CA;background:#fff;border-radius:9px;padding:8px 14px;font-size:12.5px;font-weight:700;font-family:inherit;cursor:pointer}'
+    +'#pck-move .ft button{border:1px solid #D8D4CA;background:#fff;border-radius:9px;padding:8px 14px;font:700 12.5px inherit;font-family:inherit;cursor:pointer}'
     +'#pck-move .ft button.pri{background:#15396B;border-color:#15396B;color:#fff}</style>'
     +'<div class="pmv-bg" onclick="pckMoveClose()"></div><div class="pmv">'
     +'<h3>&#8644; ย้ายลำ · '+e(C.b.voucherRef||C.b.code||C.b.id)+'</h3>'
@@ -69347,7 +69347,7 @@ function poFixCostLine(cost){
   return '<b>ต้นทุนอะไหล่ ฿'+Math.round(cost).toLocaleString()+'</b> · ลงบันทึกเข้า <b>'+poE(poRpBoatNm(_poFix.boat))+'</b> · ขึ้นในหน้าเบิกของใช้และต้นทุนเรือฝั่ง Fleet ด้วย'; }
 function poFixRender(){
   var S=_poFix; if(!S) return; var it=poItem(S.itemId); if(!it) return; var b=poBal(S.itemId), u=(PO_KIND[it.kind]||{u:'ชิ้น'}).u, e=poE;
-  var chip=function(id,lbl,on,dash){ return '<button type="button" onclick="poFixBoat(\''+id+'\')" style="height:30px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;'
+  var chip=function(id,lbl,on,dash){ return '<button type="button" onclick="poFixBoat(\''+id+'\')" style="height:30px;padding:0 12px;border-radius:999px;font:600 12px inherit;font-family:inherit;cursor:pointer;'
     +(on?'border:1.5px solid #16265C;background:#16265C;color:#fff':'border:1px '+(dash?'dashed #B8BFCC':'solid #D6DAE2')+';background:#fff;color:'+(dash?'#6B7280':'#16265C'))+'">'+e(lbl)+'</button>'; };
   var boats=poPierBoats(_poPier);
   if(S.boat && !boats.some(function(x){ return x.id===S.boat; })){ var xb=(BOATS||[]).filter(function(x){ return x.id===S.boat; })[0]; if(xb) boats.unshift(xb); }
@@ -71447,13 +71447,13 @@ function paCodesOpen(){
       +'(แยกเมื่อค่าแรงหรือเบี้ยเลี้ยงต่างกัน)</div>'
     +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:11px">'
     +'<div><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A1;margin-bottom:5px">ลงเรือ</div>'
-      +'<input id="pa_onboat" value="'+poE(paOnBoatCode())+'" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:700;font-family:inherit"'+(ro?' disabled':'')+'></div>'
+      +'<input id="pa_onboat" value="'+poE(paOnBoatCode())+'" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font:700 12.5px inherit;font-family:inherit"'+(ro?' disabled':'')+'></div>'
     +'<div><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A1;margin-bottom:5px">งานซ่อม</div>'
-      +'<input id="pa_mt" value="'+poE(PIER_CFG.mtCode||'')+'" placeholder="'+poE(paMtCode())+'" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:700;font-family:inherit"'+(ro?' disabled':'')+'></div>'
+      +'<input id="pa_mt" value="'+poE(PIER_CFG.mtCode||'')+'" placeholder="'+poE(paMtCode())+'" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font:700 12.5px inherit;font-family:inherit"'+(ro?' disabled':'')+'></div>'
     +'<div><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A1;margin-bottom:5px">ขึ้นคาน</div>'
-      +'<input id="pa_dd" value="'+poE(PIER_CFG.ddCode||'')+'" placeholder="ใช้รหัสงานซ่อม" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:700;font-family:inherit"'+(ro?' disabled':'')+'></div>'
+      +'<input id="pa_dd" value="'+poE(PIER_CFG.ddCode||'')+'" placeholder="ใช้รหัสงานซ่อม" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font:700 12.5px inherit;font-family:inherit"'+(ro?' disabled':'')+'></div>'
     +'<div><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A1;margin-bottom:5px">วันเริ่มรอบเดือน</div>'
-      +'<input id="pa_cyc" type="number" min="1" max="28" value="'+paCycleStart()+'" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:700;font-family:inherit"'+(ro?' disabled':'')+'></div>'
+      +'<input id="pa_cyc" type="number" min="1" max="28" value="'+paCycleStart()+'" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font:700 12.5px inherit;font-family:inherit"'+(ro?' disabled':'')+'></div>'
     +'</div></div>';
   poModal('ทะเบียนรหัสตารางการทำงาน', body, poBtn('ปิด','paCodesClose()',1), 780);
 }
@@ -71512,7 +71512,7 @@ function paRangeOpen(){
     +'</div>'
     +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:12px">'
       +'<div><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A1;margin-bottom:5px">ลงรหัส</div>'
-        +'<select id="pa_code" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:700;font-family:inherit">'
+        +'<select id="pa_code" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font:700 12.5px inherit;font-family:inherit">'
         + paCodes().map(function(c){ return '<option value="'+poE(c.code)+'">'+poE(c.code+(c.label?(' · '+c.label):' · (ยังไม่ใส่ความหมาย)'))+'</option>'; }).join('')
         +'</select></div>'
       +'<div><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A1;margin-bottom:5px">เฉพาะวัน</div>'
@@ -72835,7 +72835,7 @@ function pjCSS(){
   +H+' .pj-addn{font-size:10.5px;color:#9BA3B0}'
   +H+' .pj-pop.pj-addp{width:186px;left:15px;right:auto;top:38px;padding:6px}'
   +H+' .pj-pop.pj-addp button{display:block;width:100%;text-align:left;border:none;background:none;'
-     +'font-size:12px;font-weight:600;font-family:inherit;color:#242730;padding:6px 8px;border-radius:6px;cursor:pointer}'
+     +'font:600 12px inherit;font-family:inherit;color:#242730;padding:6px 8px;border-radius:6px;cursor:pointer}'
   +H+' .pj-pop.pj-addp button:hover{background:#EEF3FB;color:#20477E}'
   /* §pjRowFit · เว้นขวาให้ลูกศรของ select · ไม่งั้นชื่อยาววิ่งไปทับ */
   /* ══ §pjName · ชื่อวาดเอง · select โปร่งใสทับอยู่ข้างบน ═══════════════════
@@ -79181,7 +79181,7 @@ function pc2CSS(S){
   S+' .pcc-h{flex-wrap:wrap;gap:10px 18px;align-items:center} '+S+' .pcc-t{min-width:200px}',
   S+' .pcc-k{display:flex;gap:8px;flex-wrap:wrap} '+S+' .pcc-k>div{border:1px solid #DCE2E8;border-radius:9px;padding:5px 11px;min-width:112px} '+S+' .pcc-k>div.wn{border-color:#F0C98C;background:#FFF8EC}',
   S+' .pcc-k span{display:block;font-size:11px;color:'+M+'} '+S+' .pcc-k>div.wn span{color:#8A5A0B} '+S+' .pcc-k b{display:block;font-family:"DM Mono",monospace;font-weight:500;font-size:15px} '+S+' .pcc-k b.ok{color:#0B6E4F} '+S+' .pcc-k>div.wn b{color:#8A5A0B} '+S+' .pcc-k b.bad{color:#A3321D} '+S+' .pcc-k b i{font-style:normal;font-family:inherit;font-size:12px}',
-  S+' .pcc-f{display:flex;gap:2px;background:#EEF2F8;border-radius:10px;padding:3px;margin-left:auto} '+S+' .pcc-f button{border:none;background:transparent;color:'+SUB+';border-radius:8px;padding:6px 11px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap} '+S+' .pcc-f button span{opacity:.7} '+S+' .pcc-f button.on{background:'+N+';color:#fff}',
+  S+' .pcc-f{display:flex;gap:2px;background:#EEF2F8;border-radius:10px;padding:3px;margin-left:auto} '+S+' .pcc-f button{border:none;background:transparent;color:'+SUB+';border-radius:8px;padding:6px 11px;font:600 12px inherit;font-family:inherit;cursor:pointer;white-space:nowrap} '+S+' .pcc-f button span{opacity:.7} '+S+' .pcc-f button.on{background:'+N+';color:#fff}',
   S+' .pcc-w{overflow-x:auto} '+S+' table.pcc-t{width:100%;min-width:700px;border-collapse:collapse;font-size:12.5px}',
   S+' table.pcc-t th{text-align:left;padding:8px 10px;font-size:11px;font-weight:600;color:'+M+';text-transform:uppercase;letter-spacing:.04em;background:#F8FAFB;border-bottom:1px solid #DCE2E8;white-space:nowrap} '+S+' table.pcc-t th:first-child{padding-left:12px;width:30%}',
   S+' table.pcc-t td{padding:6px 7px;vertical-align:middle;border-bottom:1px solid #EEF1F4} '+S+' table.pcc-t .r{text-align:right} '+S+' table.pcc-t .m{font-family:"DM Mono",monospace;font-weight:500;white-space:nowrap} '+S+' table.pcc-t .mut{color:#8A97A8} '+S+' table.pcc-t .wn{color:#8A5A0B}',
