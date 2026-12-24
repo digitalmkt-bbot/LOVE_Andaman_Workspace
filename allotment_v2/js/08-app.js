@@ -11501,7 +11501,7 @@ function vbxCss(){
   +'.vbx-sb button{height:30px;padding:0 10px;border-radius:9px;border:1px solid #DCDFE6;background:#fff;font:700 12px inherit;font-family:inherit;display:inline-flex;align-items:center;gap:6px;color:#3E4658;cursor:pointer}'
   +'.vbx-sb button em{font-style:normal;font-size:11px;font-weight:600;color:#8A8F9C}.vbx-sb button .d{width:7px;height:7px;border-radius:4px}'
   +'.vbx-sb button.on{background:#16265C;border-color:#16265C;color:#fff}.vbx-sb button.on em{color:#AEB8DA}'
-  +'.vbx-oth{height:30px;border-radius:9px;border:1px dashed #C9CED8;background:#fff;font:600 12px inherit;font-family:inherit;color:#5B6170;padding:0 8px}'
+  +'.vbx-oth{height:30px;border-radius:9px;border:1px dashed #C9CED8;background:#fff;font-size:12px;font-weight:600;font-family:inherit;color:#5B6170;padding:0 8px}'
   +'.vbx-hd{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 14px;border:1px solid;border-radius:14px}'
   +'.vbx-hd .av{min-width:40px;height:40px;padding:0 5px;border-radius:12px;color:#fff;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}'
   +'.vbx-hd .n{font-size:16px;font-weight:800}.vbx-hd .by{font-size:11.5px;color:#8A8F9C;font-weight:600}'
@@ -11514,7 +11514,7 @@ function vbxCss(){
   +'.vbx-rc{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 4px;border-radius:9px;border:1px solid #DCDFE6;background:#F7F8FA}'
   +'.vbx-zn{font-size:11px;font-weight:700;color:#0E7490;background:#E6F6F9;border-radius:7px;padding:3px 8px}'
   +'.vbx-in{border:1px dashed #9EC4E4;background:#F8FCFF;border-radius:6px;padding:3px 6px;width:100%;min-width:44px;text-align:right;font:700 12.5px "DM Mono",monospace;color:#0B4F7E;outline:none}'
-  +'.vbx-in.box{width:70px}.vbx-in.t{text-align:left;font:600 12px inherit;font-family:inherit}.vbx-in.neg{color:#B42318;border-color:#E8B4B4;background:#FFF8F8}'
+  +'.vbx-in.box{width:70px}.vbx-in.t{text-align:left;font-size:12px;font-weight:600;font-family:inherit}.vbx-in.neg{color:#B42318;border-color:#E8B4B4;background:#FFF8F8}'
   +'.vbx-ro{display:inline-block;min-width:44px;text-align:right;font:700 12.5px "DM Mono",monospace;color:#3E4658;padding:3px 6px}'
   +'.vbx-ro.neg{color:#B42318}.vbx-ro.box{min-width:60px}'
   +'.vbx-fx{display:flex;align-items:center;margin-top:10px;background:#fff;border:1px solid #CFD4DC;border-radius:10px 10px 0 0;height:32px;font-size:12px;overflow:hidden}'
@@ -11545,7 +11545,7 @@ function vbxCss(){
   +'.vbx-tg.ret{background:#FFF1D6;color:#9A5B00}'
   +'.vbx-sub{font-size:10px;color:#8A8F9C;font-weight:500;white-space:nowrap}'
   +'.vbx-sheets{display:flex;gap:2px;background:#E9ECF0;border:1px solid #CFD4DC;border-top:0;border-radius:0 0 10px 10px;padding:3px 6px}'
-  +'.vbx-sheets button{height:26px;padding:0 14px;border:0;background:transparent;font:600 12px inherit;font-family:inherit;color:#5B6170;border-radius:0 0 6px 6px;cursor:pointer}'
+  +'.vbx-sheets button{height:26px;padding:0 14px;border:0;background:transparent;font-size:12px;font-weight:600;font-family:inherit;color:#5B6170;border-radius:0 0 6px 6px;cursor:pointer}'
   +'.vbx-sheets button.on{background:#fff;color:#16265C;font-weight:800;box-shadow:inset 0 2px 0 #16265C}'
   +'.vbx-leg{display:flex;gap:14px;font-size:11px;color:#5B6170;margin-top:7px;flex-wrap:wrap}'
   +'.vbx-leg i{display:inline-block;width:14px;height:12px;border:1px solid #DDE1E6;background:#F6F8FB;vertical-align:-2px;margin-right:4px}'
@@ -12510,7 +12510,7 @@ function vjTplCss(){
    +'.vjt-p .cg button:last-child{border-right:0}'
    +'.vjt-p .cg button.on{background:#0F6E56;color:#fff;font-weight:700}'
    +'.vjt-f{display:flex;align-items:center;gap:8px;padding:8px 13px;border-top:1px solid #EEF0EC;background:#FCFDFC}'
-   +'.vjt-f button{border-radius:8px;padding:7px 14px;font:600 12px inherit;font-family:inherit;cursor:pointer}'
+   +'.vjt-f button{border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer}'
    +'.vjt-f .r{background:#fff;border:1px solid #d7dbe2;color:#8a8a82}'
    +'.vjt-f .c{background:#fff;border:1px solid #d7dbe2;color:#5F5E5A}'
    +'.vjt-f .k{background:#0F6E56;border:none;color:#fff}'
@@ -16990,7 +16990,7 @@ function pcCSS(scope){
   +scope+' .pc-sub{font-size:11.5px;color:#7C8091;margin-bottom:12px}'
   +scope+' .pc-tabs{display:flex;gap:3px;align-items:flex-end;border-bottom:2px solid #16265C;padding-left:4px}'
   +scope+' .pc-tabs button{border:1.5px solid #D5DAE5;border-bottom:none;background:#E9ECF2;color:#5A6B8C;'
-    +'border-radius:10px 10px 0 0;padding:9px 18px 8px;font:700 12.5px inherit;font-family:inherit;'
+    +'border-radius:10px 10px 0 0;padding:9px 18px 8px;font-size:12.5px;font-weight:700;font-family:inherit;'
     +'cursor:pointer;position:relative;top:2px}'
   +scope+' .pc-tabs button.on{background:#fff;color:#16265C;border-color:#16265C;border-width:2px 2px 0;'
     +'font-weight:800;top:0;padding-bottom:10px;z-index:2}'
@@ -17059,7 +17059,7 @@ function pcCSS(scope){
   +scope+' .pc-t td.cy:hover{background:#FFF3D6}'
   +scope+' .pc-t td.cb:hover{background:#E4F0FB}'
   +scope+' .pc-t td.cy input,'+scope+' .pc-t td.cb input{border:none;background:transparent;width:100%;'
-    +'font:700 12.5px inherit;font-family:inherit;padding:7px 9px;font-variant-numeric:tabular-nums}'
+    +'font-size:12.5px;font-weight:700;font-family:inherit;padding:7px 9px;font-variant-numeric:tabular-nums}'
   +scope+' .pc-t td.cy input{color:#7A4A00;text-align:right}'
   +scope+' .pc-t td.cy.ct input{text-align:center;padding:7px 2px}'
   +scope+' .pc-t td.cb input{color:#16265C;text-align:center}'
@@ -20888,7 +20888,7 @@ function pckMoveOpen(bkId){
     +'#pck-move .warnbox{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:10px;padding:8px 10px;font-size:11.5px;margin-top:10px}'
     +'#pck-move .err{color:#B91C1C;font-size:12px;font-weight:700;margin-top:8px;min-height:1px}'
     +'#pck-move .ft{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}'
-    +'#pck-move .ft button{border:1px solid #D8D4CA;background:#fff;border-radius:9px;padding:8px 14px;font:700 12.5px inherit;font-family:inherit;cursor:pointer}'
+    +'#pck-move .ft button{border:1px solid #D8D4CA;background:#fff;border-radius:9px;padding:8px 14px;font-size:12.5px;font-weight:700;font-family:inherit;cursor:pointer}'
     +'#pck-move .ft button.pri{background:#15396B;border-color:#15396B;color:#fff}</style>'
     +'<div class="pmv-bg" onclick="pckMoveClose()"></div><div class="pmv">'
     +'<h3>&#8644; ย้ายลำ · '+e(C.b.voucherRef||C.b.code||C.b.id)+'</h3>'
@@ -48301,6 +48301,43 @@ function agSnowCss(){
     ${W}.ag-hub .ag-edit-body .ag-fld input[disabled]{background:#F1F3F7 !important;color:#8A91A3 !important;border-style:dashed !important}
     ${W}.ag-hub .ag-fld-hint{font-size:11.5px !important;font-style:normal !important;color:#6B7285 !important;margin-top:0 !important}
     ${W}.ag-hub .ag-edit-subhd{margin-top:6px;padding:7px 12px !important;background:#DCE3F1;border:0 !important;border-radius:8px;font-size:11px !important;font-weight:800 !important;letter-spacing:.09em !important;color:#000F4C !important}
+    /* §agRtGrp · ตัวเลือก Rate Type แบบจัดกลุ่ม */
+    ${W}.ag-rtp{gap:10px !important}
+    ${W}.ag-rtp-cur{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:10px 14px;border:1.5px solid #000F4C;border-radius:10px;background:#fff}
+    ${W}.ag-rtp-cur small{font-size:11.5px;color:#6B7285}
+    ${W}.ag-rtp-cur i{flex:none;width:10px;height:10px;border-radius:3px}
+    ${W}.ag-rtp-cur b{font-size:14.5px;font-weight:700;color:#000F4C}
+    ${W}.ag-rtp-cur span{font-size:12px;color:#5B6478}
+    ${W}.ag-rtp-cur button{margin-left:auto;border:0;background:none;color:#A32D2D;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;padding:4px 6px}
+    ${W}.ag-rtp-cur.none{border-color:#E5484D}
+    ${W}.ag-rtp-cur.none b{color:#A32D2D}
+    ${W}.ag-rtp-ns{font-size:12.5px;color:#854F0B;background:#FFF5EB;border-radius:8px;padding:7px 12px}
+    ${W}.ag-rtp-ns button{border:0;background:none;color:#000F4C;font-size:12.5px;font-weight:700;font-family:inherit;text-decoration:underline;cursor:pointer}
+    ${W}#ag-rtp-list{border:1px solid #D5DBE7;border-radius:10px;overflow:hidden;background:#fff}
+    ${W}.ag-rtp-o{display:flex;align-items:center;gap:8px;padding:9px 14px;background:#FDF6E6;color:#000F4C;font-size:13px;font-weight:700;cursor:pointer;border-top:1px solid #fff}
+    ${W}.ag-rtp-o:first-child{border-top:0}
+    ${W}.ag-rtp-o.mine{background:var(--rt-sales,#F7B538)}
+    ${W}.ag-rtp-o.shr{background:#E4E8F2}
+    ${W}.ag-rtp-o i{font-style:normal;font-size:11px;transition:transform .12s}
+    ${W}.ag-rtp-o i.on{transform:rotate(90deg)}
+    ${W}.ag-rtp-o span{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums}
+    ${W}.ag-rtp-k{display:flex;gap:7px;padding:9px 14px 4px 34px;font-size:11.5px;font-weight:700;color:#6B7285;background:#fff}
+    ${W}.ag-rtp-k span{font-weight:500;color:#9AA2B5}
+    ${W}.ag-rtp-r{display:flex;align-items:center;gap:9px;padding:7px 14px 7px 34px;cursor:pointer;border-bottom:1px solid #EFF2F7;color:#5B6478;font-size:12px}
+    ${W}.ag-rtp-r:hover{background:#F6F8FB}
+    ${W}.ag-rtp-r.on{background:#E8F7FB;box-shadow:inset 4px 0 0 #00BCDF}
+    ${W}.ag-rtp-r > i{flex:none;width:9px;height:9px;border-radius:3px}
+    ${W}.ag-rtp-r > b{min-width:0;font-size:13.5px;font-weight:600;color:#000F4C}
+    ${W}.ag-rtp-r.dead > b{color:#8A91A3;font-weight:500}
+    ${W}.ag-rtp-r .n{margin-left:auto;flex:none;width:88px;text-align:right;font-variant-numeric:tabular-nums}
+    ${W}.ag-rtp-r .d{flex:none;width:118px;text-align:right;font-variant-numeric:tabular-nums}
+    ${W}.ag-rtp-r > u{flex:none;width:16px;text-align:right;text-decoration:none;font-weight:800;color:#000F4C}
+    ${W}.ag-rtp em{flex:none;font-style:normal;font-size:11px;font-weight:600;border-radius:6px;padding:1px 7px;background:#E6F1FB;color:#0C447C}
+    ${W}.ag-rtp em.bad{background:#FDECEA;color:#A32D2D}
+    ${W}.ag-rtp em.warn{background:#FFF5EB;color:#854F0B}
+    ${W}.ag-rtp em.off{background:#F1EFE8;color:#5F5E5A}
+    ${W}.ag-rtp-nil{padding:22px;text-align:center;font-size:12.5px;color:#6B7285}
+    @media (max-width:640px){${W}.ag-rtp-r .n{display:none}${W}.ag-rtp-r .d{width:auto;margin-left:auto}${W}.ag-rtp-r,${W}.ag-rtp-k{padding-left:18px}}
     @media (max-width:900px){${W}.ag-edit-modal.ag-hub .ag-edit-card{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;height:96vh;max-height:96vh !important}${W}#ag-hub-rail{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid #E3E8EF;padding:8px}${W}.ag-hub-nm{display:none}${W}.ag-hub-it{flex:none;max-width:170px}${W}.ag-hub-it span{display:none}}
     ${W}.ag-grp.ag-pf.ag-pfC{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
     ${W}.ag-pf.ag-pfC .ag-box{display:block !important;grid-column:auto !important;border-bottom:1px solid #E3E8EF !important;border-right:1px solid #E3E8EF !important}
@@ -49335,102 +49372,75 @@ function agEditBuildTmplPicker(){
   </div>`;
 }
 
-// Build a clickable list of Rate Type options
-var _agEditRTAll=false;
-function agEditRTToggleAll(){ _agEditRTAll=!_agEditRTAll; agEditRender(); }
-function agEditBuildRateTypePicker(){
-  const d = _agEditDraft;
-  const esc = s => String(s||'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const currentId = d.rateTypeId;
-  // §rtBySales · เห็นเฉพาะเรทของเซลล์เจ้าของ + ส่วนกลาง · เรทของเซลล์อื่นซ่อนไว้ กดดูได้
-  const _G = rtForSales(d.sales||'', currentId);
-  const _salesNm = (d.sales && typeof sbGetSales==='function') ? ((sbGetSales(d.sales)||{}).name||'') : '';
-  // §rtLoginScope · ทั้งปุ่ม "แสดงเรทของเซลล์อื่น" และกรณี agent ยังไม่ได้ตั้งเซลล์ ต้องอยู่ในสิทธิ์ของคน login
-  const _rtPool = (typeof rtScopeList==='function') ? rtScopeList((SB_RATE_TYPES||[]).slice(), currentId) : (SB_RATE_TYPES||[]).slice();
-  const _hidden = _G.noSales ? 0 : _rtPool.filter(r=>r.active!==false && _rtOwnerId(r) && _rtOwnerId(r)!==d.sales && r.id!==currentId).length;
-  const items = (_G.noSales || _agEditRTAll)
-    ? _rtPool.slice().sort((a,b) => {
-        if((a.active!==false) !== (b.active!==false)) return (a.active!==false) ? -1 : 1;
-        return (a.code||'').localeCompare(b.code||'');
-      })
-    : _G.all;
-  const rows = items.map(rt => {
-    const isInactive = rt.active === false;
-    const isSel = rt.id === currentId;
-    const tint = (rt.color||'#666') + '14';
-    const nRoutes = (rt.routes||[]).length;
-    const hasCharter = Object.keys(rt.charterRates||{}).length > 0;
-    const nAddOns = Object.keys(rt.addOns||{}).length;
-    const validHint = (rt.validFrom||rt.validTo)
-      ? `${_rtFmtDate(rt.validFrom)||'—'} → ${_rtFmtDate(rt.validTo)||'—'}`
-      : 'always valid';
-    if(isInactive && !isSel){
-      // Inactive option: greyed out, cannot click
-      return `<div title="Rate Type ถูก Deactivate · ไปที่ Rate Types page เพื่อ Activate ก่อน" style="padding:10px 13px;border-top:1px solid var(--fd-line-soft);background:#fafaf8;cursor:not-allowed;opacity:.6">
-        <div style="display:flex;align-items:center;gap:8px">
-          <span style="background:#fff;color:#5F5E5A;font-size:9.5px;padding:2px 7px;border-radius:6px;font-weight:600;font-variant-numeric:tabular-nums">${rt.code||''}</span>
-          <span style="font-size:12px;font-weight:600;color:var(--fd-ink-soft);text-decoration:line-through">${rt.name||''}</span>
-          <span style="background:#F1EFE8;color:#5F5E5A;font-size:9px;padding:1px 6px;border-radius:5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">Inactive</span>
-        </div>
-        <div style="font-size:10px;color:var(--fd-ink-soft);margin-top:3px">Cannot be assigned · ${nRoutes} routes${hasCharter?' · charter':''} · ${validHint}</div>
-      </div>`;
-    }
-    // Inactive but currently selected: show with warning
-    if(isInactive && isSel){
-      return `<div onclick="agEditSetField('rateTypeId',null);agEditRender()" style="padding:10px 13px;border-top:1px solid var(--fd-line-soft);background:#FFF5EB;cursor:pointer">
-        <div style="display:flex;align-items:center;gap:8px;justify-content:space-between">
-          <div style="display:flex;align-items:center;gap:8px">
-            <span style="background:${tint};color:${rt.color};font-size:9.5px;padding:2px 7px;border-radius:6px;font-weight:600;font-variant-numeric:tabular-nums">${rt.code||''}</span>
-            <span style="font-size:12px;font-weight:600;color:#854F0B">${rt.name||''}</span>
-            <span style="background:#FFF5EB;color:#854F0B;font-size:9px;padding:1px 6px;border-radius:5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">Inactive · Selected</span>
-          </div>
-          <span style="font-size:10px;color:#854F0B;font-weight:600">⚠ Click to unbind</span>
-        </div>
-        <div style="font-size:10px;color:var(--fd-ink-soft);margin-top:3px">Rate Type นี้ถูก Deactivate · agent ยังผูกอยู่ — แนะนำให้เปลี่ยน หรือ activate ใน Rate Types page</div>
-      </div>`;
-    }
-    return `<div onclick="agEditSetField('rateTypeId','${rt.id}');agEditRender()" style="padding:10px 13px;border-top:1px solid var(--fd-line-soft);background:${isSel?tint:'#fff'};cursor:pointer">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-        <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0">
-          <span style="background:${isSel?'#fff':tint};color:${rt.color};font-size:9.5px;padding:2px 7px;border-radius:6px;font-weight:700;font-variant-numeric:tabular-nums">${rt.code||''}</span>
-          <span style="font-size:12.5px;font-weight:600;color:${isSel?rt.color:'var(--fd-ink)'}">${rt.name||''}</span>
-          <span style="background:#E1F5EE;color:#0F6E56;font-size:9px;padding:1px 6px;border-radius:5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">Active</span>
-        </div>
-        ${isSel?`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${rt.color}" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`:''}
-      </div>
-      <div style="font-size:10.5px;color:${isSel?rt.color:'var(--fd-ink-soft)'};margin-top:3px;${isSel?'opacity:.85':''}">${nRoutes} routes${hasCharter?' · charter':''}${nAddOns>0?' · '+nAddOns+' add-on'+(nAddOns>1?'s':''):''} · ${validHint}</div>
-    </div>`;
+/* ══ §agRtGrp · ตัวเลือก Rate Type ของเอเจนท์ จัดกลุ่มแบบเดียวกับหน้า Rate Types
+   ชั้น 1 = เซลส์เจ้าของเรท (เซลส์ของเอเจนท์นี้ขึ้นก่อน แล้วส่วนกลาง · เซลส์อื่นพับไว้) · ชั้น 2 = ประเภทเรท
+   เซลส์อ่านจากตัวเอเจนท์: draft ของส่วนนี้มีแค่ rateTypeId ถ้าอ่านเซลส์จาก draft จะได้ค่าว่างเสมอ */
+var _agRtpFold = {}, _agRtpQ = '', _agRtpFor = null;
+function agRtpFold(key, wasOpen){ _agRtpFold[key] = !!wasOpen; agRtpRedraw(); }
+function agRtpSearch(v){ _agRtpQ = String(v||''); agRtpRedraw(); }
+function agRtpRedraw(){ const h = document.getElementById('ag-rtp-list'); if(h) h.innerHTML = agRtpListHTML(); }
+function agRtpPick(id){
+  const body = document.getElementById('ag-edit-body'), top = body ? body.scrollTop : 0;
+  agEditSetField('rateTypeId', id || null);
+  agEditRender();
+  if(body) body.scrollTop = top;
+}
+function agRtpEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function agRtpUntil(rt){
+  return rt.validTo ? laT('ถึง')+' '+_rtFmtDate(rt.validTo) : laT('ไม่มีวันหมด');
+}
+function agRtpTag(rt){
+  if(rt.active === false) return '<em class="off">'+laT('ปิดใช้')+'</em>';
+  const st = _rtValidityStatus(rt).state;
+  if(st === 'expired')  return '<em class="bad">'+laT('หมดอายุ')+'</em>';
+  if(st === 'expiring') return '<em class="warn">'+laT('ใกล้หมด')+'</em>';
+  if(st === 'upcoming') return '<em class="soon">'+laT('ยังไม่เริ่ม')+'</em>';
+  return '';
+}
+function agRtpListHTML(){
+  const E = agRtpEsc, cur = _agEditDraft ? _agEditDraft.rateTypeId : null;
+  const a = sbGetAgent(_agEditAgentId) || {}, mine = a.sales || '';
+  const q = _agRtpQ.toLowerCase().trim(), U = rtUseMap();
+  /* ในสิทธิ์ของคน login · เรทที่ปิดใช้ผูกใหม่ไม่ได้จึงไม่แสดง ยกเว้นตัวที่ผูกอยู่ */
+  const list = rtScopeList((SB_RATE_TYPES||[]).slice(), cur)
+    .filter(r => r.active !== false || r.id === cur)
+    .filter(r => !q || ((r.name||'')+' '+(r.code||'')+' '+_rtOwnerLabel(r)).toLowerCase().includes(q));
+  const by = {};
+  list.forEach(r => { const o = _rtOwnerId(r); (by[o] = by[o] || []).push(r); });
+  const rank = o => o && o === mine ? 0 : (o ? 2 : 1);
+  const owners = Object.keys(by).sort((x,y) => rank(x)-rank(y) || _rtOwnerLabel({owner:x}).localeCompare(_rtOwnerLabel({owner:y}),'en',{sensitivity:'base'}));
+  const dead = r => _rtValidityStatus(r).state === 'expired' ? 1 : 0;
+  const row = r => `<div class="ag-rtp-r${r.id===cur?' on':''}${dead(r)?' dead':''}" onclick="agRtpPick('${E(r.id)}')" title="${E(r.code||'')}">
+      <i style="background:${E(r.color||'#7a8fa3')}"></i><b>${E(r.name||r.code||'')}</b>${agRtpTag(r)}
+      <span class="n">${(r.routes||[]).length} ${laT('โปรแกรม')}</span><span class="d">${agRtpUntil(r)}</span><u>${r.id===cur?'&#10003;':''}</u></div>`;
+  const html = owners.map(o => {
+    const L = by[o], key = 'o:'+o;
+    const dflt = !!q || (!!o && o === mine) || (!!mine && !o) || L.some(r => r.id === cur);
+    const open = q ? true : (key in _agRtpFold) ? !_agRtpFold[key] : dflt;
+    let h = `<div class="ag-rtp-o${o && o===mine?' mine':(o?'':' shr')}" onclick="agRtpFold('${E(key)}',${open?1:0})"><i class="${open?'on':''}">&#9656;</i>${E(_rtOwnerLabel({owner:o}))}<span>${L.length}</span></div>`;
+    if(open) RT_KIND_ORDER.forEach(k => {
+      const sub = L.filter(r => rtKindOf(r, U) === k); if(!sub.length) return;
+      sub.sort((x,y) => dead(x)-dead(y) || String(x.name||'').localeCompare(String(y.name||''),'en',{sensitivity:'base'}));
+      h += `<div class="ag-rtp-k">${RT_KINDS[k].t}<span>${sub.length}</span></div>` + sub.map(row).join('');
+    });
+    return h;
   }).join('');
-  // "No rate type" option at bottom
-  const isNone = !currentId;
-  const noneRow = `<div onclick="agEditSetField('rateTypeId',null);agEditRender()" style="padding:10px 13px;border-top:1px solid var(--fd-line-soft);background:${isNone?'#FCEBEB':'#fff'};cursor:pointer">
-    <div style="display:flex;align-items:center;gap:8px;justify-content:space-between">
-      <div style="display:flex;align-items:center;gap:8px">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A32D2D" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
-        <span style="font-size:12px;font-weight:600;color:#A32D2D">No rate type</span>
-      </div>
-      ${isNone?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A32D2D" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>':''}
-    </div>
-    <div style="font-size:10.5px;color:#A32D2D;margin-top:3px;opacity:.85">Agent นี้จะไม่มีราคา default — ต้องใส่ราคาเองทุก booking</div>
-  </div>`;
-  // Preview section
-  const previewHtml = currentId ? agEditBuildRTPreview(getRateType(currentId)) : '';
-  return `
-    <div class="ag-fld">
-      <label class="ag-fld-lbl">Rate Type · Pricing Package</label>
-      <div style="border:1px solid var(--fd-line);border-radius:8px;overflow:hidden;background:#fff">
-        ${rows}${noneRow}
-      </div>
-      <div class="ag-fld-hint">${_G.noSales
-        ? '<b style="color:#854F0B">&#9888; Agent นี้ยังไม่ได้ระบุเซลล์ผู้ดูแล</b> — เลยกรองให้ไม่ได้ กำลังแสดงเรททั้งหมด ตั้งเซลล์ก่อนแล้วลิสต์จะสั้นลงเอง'
-        : ('แสดงเฉพาะ <b>เรทของ '+esc(_salesNm||'เซลล์ผู้ดูแล')+'</b> ('+_G.own.length+') และ <b>ส่วนกลาง</b> ('+_G.shared.length+')'
-           + (_G.other.length?' · รวมเรทของเซลล์อื่นที่ผูกไว้อยู่แล้ว '+_G.other.length:'')
-           + (_hidden?(' · ซ่อนเรทของเซลล์อื่นอยู่ '+_hidden+' รายการ'):''))}
-        <br>ราคาทั้งหมด (seat/charter/add-ons) จะ resolve จาก rate type นี้</div>
-      ${(!_G.noSales && (_hidden||_agEditRTAll))?`<div style="margin-top:7px"><button onclick="agEditRTToggleAll()" style="border:1px solid var(--fd-line);background:#fff;color:var(--fd-ink-soft);border-radius:8px;padding:6px 12px;font-size:11.5px;font-weight:600;cursor:pointer;font-family:inherit">${_agEditRTAll?'ซ่อนเรทของเซลล์อื่น':('แสดงเรทของเซลล์อื่นด้วย ('+_hidden+')')}</button></div>`:''}
-    </div>
-    ${previewHtml}
-  `;
+  return html || '<div class="ag-rtp-nil">'+laT('ไม่พบเรทที่ค้นหา')+'</div>';
+}
+function agEditBuildRateTypePicker(){
+  const E = agRtpEsc, a = sbGetAgent(_agEditAgentId) || {}, cur = _agEditDraft.rateTypeId;
+  if(_agRtpFor !== _agEditAgentId){ _agRtpFor = _agEditAgentId; _agRtpFold = {}; _agRtpQ = ''; }
+  const rt = cur ? getRateType(cur) : null;
+  const top = rt
+    ? `<div class="ag-rtp-cur"><small>${laT('เรทที่เลือก')}</small><i style="background:${E(rt.color||'#7a8fa3')}"></i><b>${E(rt.name||rt.code||'')}</b>${agRtpTag(rt)}
+        <span>${E(_rtOwnerLabel(rt))} · ${(rt.routes||[]).length} ${laT('โปรแกรม')} · ${agRtpUntil(rt)}</span>
+        <button type="button" onclick="agRtpPick('')" title="${laT('เอเจนท์จะไม่มีราคาตั้งต้น ต้องใส่ราคาเองทุกใบจอง')}">${laT('เอาเรทออก')}</button></div>`
+    : `<div class="ag-rtp-cur none"><b>${laT('ยังไม่ได้เลือกเรท')}</b><span>${laT('เอเจนท์จะไม่มีราคาตั้งต้น ต้องใส่ราคาเองทุกใบจอง')}</span></div>`;
+  const noSales = a.sales ? '' : `<div class="ag-rtp-ns">${laT('เอเจนท์นี้ยังไม่มีเซลส์ผู้ดูแล')} <button type="button" onclick="agHubGo('sales')">${laT('ตั้งเซลส์')}</button></div>`;
+  return `<div class="ag-fld ag-rtp">${top}${noSales}
+      <input type="search" class="ag-rtp-q" value="${E(_agRtpQ)}" placeholder="${laT('ค้นหาชื่อเรท รหัส หรือชื่อเซลส์')}" oninput="agRtpSearch(this.value)">
+      <div id="ag-rtp-list">${agRtpListHTML()}</div>
+    </div>${rt ? agEditBuildRTPreview(rt) : ''}`;
 }
 
 function agEditBuildRTPreview(rt){
@@ -69337,7 +69347,7 @@ function poFixCostLine(cost){
   return '<b>ต้นทุนอะไหล่ ฿'+Math.round(cost).toLocaleString()+'</b> · ลงบันทึกเข้า <b>'+poE(poRpBoatNm(_poFix.boat))+'</b> · ขึ้นในหน้าเบิกของใช้และต้นทุนเรือฝั่ง Fleet ด้วย'; }
 function poFixRender(){
   var S=_poFix; if(!S) return; var it=poItem(S.itemId); if(!it) return; var b=poBal(S.itemId), u=(PO_KIND[it.kind]||{u:'ชิ้น'}).u, e=poE;
-  var chip=function(id,lbl,on,dash){ return '<button type="button" onclick="poFixBoat(\''+id+'\')" style="height:30px;padding:0 12px;border-radius:999px;font:600 12px inherit;font-family:inherit;cursor:pointer;'
+  var chip=function(id,lbl,on,dash){ return '<button type="button" onclick="poFixBoat(\''+id+'\')" style="height:30px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;'
     +(on?'border:1.5px solid #16265C;background:#16265C;color:#fff':'border:1px '+(dash?'dashed #B8BFCC':'solid #D6DAE2')+';background:#fff;color:'+(dash?'#6B7280':'#16265C'))+'">'+e(lbl)+'</button>'; };
   var boats=poPierBoats(_poPier);
   if(S.boat && !boats.some(function(x){ return x.id===S.boat; })){ var xb=(BOATS||[]).filter(function(x){ return x.id===S.boat; })[0]; if(xb) boats.unshift(xb); }
@@ -71437,13 +71447,13 @@ function paCodesOpen(){
       +'(แยกเมื่อค่าแรงหรือเบี้ยเลี้ยงต่างกัน)</div>'
     +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:11px">'
     +'<div><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A1;margin-bottom:5px">ลงเรือ</div>'
-      +'<input id="pa_onboat" value="'+poE(paOnBoatCode())+'" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font:700 12.5px inherit;font-family:inherit"'+(ro?' disabled':'')+'></div>'
+      +'<input id="pa_onboat" value="'+poE(paOnBoatCode())+'" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:700;font-family:inherit"'+(ro?' disabled':'')+'></div>'
     +'<div><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A1;margin-bottom:5px">งานซ่อม</div>'
-      +'<input id="pa_mt" value="'+poE(PIER_CFG.mtCode||'')+'" placeholder="'+poE(paMtCode())+'" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font:700 12.5px inherit;font-family:inherit"'+(ro?' disabled':'')+'></div>'
+      +'<input id="pa_mt" value="'+poE(PIER_CFG.mtCode||'')+'" placeholder="'+poE(paMtCode())+'" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:700;font-family:inherit"'+(ro?' disabled':'')+'></div>'
     +'<div><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A1;margin-bottom:5px">ขึ้นคาน</div>'
-      +'<input id="pa_dd" value="'+poE(PIER_CFG.ddCode||'')+'" placeholder="ใช้รหัสงานซ่อม" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font:700 12.5px inherit;font-family:inherit"'+(ro?' disabled':'')+'></div>'
+      +'<input id="pa_dd" value="'+poE(PIER_CFG.ddCode||'')+'" placeholder="ใช้รหัสงานซ่อม" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:700;font-family:inherit"'+(ro?' disabled':'')+'></div>'
     +'<div><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A1;margin-bottom:5px">วันเริ่มรอบเดือน</div>'
-      +'<input id="pa_cyc" type="number" min="1" max="28" value="'+paCycleStart()+'" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font:700 12.5px inherit;font-family:inherit"'+(ro?' disabled':'')+'></div>'
+      +'<input id="pa_cyc" type="number" min="1" max="28" value="'+paCycleStart()+'" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:700;font-family:inherit"'+(ro?' disabled':'')+'></div>'
     +'</div></div>';
   poModal('ทะเบียนรหัสตารางการทำงาน', body, poBtn('ปิด','paCodesClose()',1), 780);
 }
@@ -71502,7 +71512,7 @@ function paRangeOpen(){
     +'</div>'
     +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:12px">'
       +'<div><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A1;margin-bottom:5px">ลงรหัส</div>'
-        +'<select id="pa_code" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font:700 12.5px inherit;font-family:inherit">'
+        +'<select id="pa_code" style="width:100%;border:1px solid #D9DDE4;border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:700;font-family:inherit">'
         + paCodes().map(function(c){ return '<option value="'+poE(c.code)+'">'+poE(c.code+(c.label?(' · '+c.label):' · (ยังไม่ใส่ความหมาย)'))+'</option>'; }).join('')
         +'</select></div>'
       +'<div><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A1;margin-bottom:5px">เฉพาะวัน</div>'
@@ -72825,7 +72835,7 @@ function pjCSS(){
   +H+' .pj-addn{font-size:10.5px;color:#9BA3B0}'
   +H+' .pj-pop.pj-addp{width:186px;left:15px;right:auto;top:38px;padding:6px}'
   +H+' .pj-pop.pj-addp button{display:block;width:100%;text-align:left;border:none;background:none;'
-     +'font:600 12px inherit;font-family:inherit;color:#242730;padding:6px 8px;border-radius:6px;cursor:pointer}'
+     +'font-size:12px;font-weight:600;font-family:inherit;color:#242730;padding:6px 8px;border-radius:6px;cursor:pointer}'
   +H+' .pj-pop.pj-addp button:hover{background:#EEF3FB;color:#20477E}'
   /* §pjRowFit · เว้นขวาให้ลูกศรของ select · ไม่งั้นชื่อยาววิ่งไปทับ */
   /* ══ §pjName · ชื่อวาดเอง · select โปร่งใสทับอยู่ข้างบน ═══════════════════
@@ -79171,7 +79181,7 @@ function pc2CSS(S){
   S+' .pcc-h{flex-wrap:wrap;gap:10px 18px;align-items:center} '+S+' .pcc-t{min-width:200px}',
   S+' .pcc-k{display:flex;gap:8px;flex-wrap:wrap} '+S+' .pcc-k>div{border:1px solid #DCE2E8;border-radius:9px;padding:5px 11px;min-width:112px} '+S+' .pcc-k>div.wn{border-color:#F0C98C;background:#FFF8EC}',
   S+' .pcc-k span{display:block;font-size:11px;color:'+M+'} '+S+' .pcc-k>div.wn span{color:#8A5A0B} '+S+' .pcc-k b{display:block;font-family:"DM Mono",monospace;font-weight:500;font-size:15px} '+S+' .pcc-k b.ok{color:#0B6E4F} '+S+' .pcc-k>div.wn b{color:#8A5A0B} '+S+' .pcc-k b.bad{color:#A3321D} '+S+' .pcc-k b i{font-style:normal;font-family:inherit;font-size:12px}',
-  S+' .pcc-f{display:flex;gap:2px;background:#EEF2F8;border-radius:10px;padding:3px;margin-left:auto} '+S+' .pcc-f button{border:none;background:transparent;color:'+SUB+';border-radius:8px;padding:6px 11px;font:600 12px inherit;font-family:inherit;cursor:pointer;white-space:nowrap} '+S+' .pcc-f button span{opacity:.7} '+S+' .pcc-f button.on{background:'+N+';color:#fff}',
+  S+' .pcc-f{display:flex;gap:2px;background:#EEF2F8;border-radius:10px;padding:3px;margin-left:auto} '+S+' .pcc-f button{border:none;background:transparent;color:'+SUB+';border-radius:8px;padding:6px 11px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap} '+S+' .pcc-f button span{opacity:.7} '+S+' .pcc-f button.on{background:'+N+';color:#fff}',
   S+' .pcc-w{overflow-x:auto} '+S+' table.pcc-t{width:100%;min-width:700px;border-collapse:collapse;font-size:12.5px}',
   S+' table.pcc-t th{text-align:left;padding:8px 10px;font-size:11px;font-weight:600;color:'+M+';text-transform:uppercase;letter-spacing:.04em;background:#F8FAFB;border-bottom:1px solid #DCE2E8;white-space:nowrap} '+S+' table.pcc-t th:first-child{padding-left:12px;width:30%}',
   S+' table.pcc-t td{padding:6px 7px;vertical-align:middle;border-bottom:1px solid #EEF1F4} '+S+' table.pcc-t .r{text-align:right} '+S+' table.pcc-t .m{font-family:"DM Mono",monospace;font-weight:500;white-space:nowrap} '+S+' table.pcc-t .mut{color:#8A97A8} '+S+' table.pcc-t .wn{color:#8A5A0B}',
