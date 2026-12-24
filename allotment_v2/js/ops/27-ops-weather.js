@@ -1101,6 +1101,36 @@
   });
   if(typeof O.onWrite === 'function') O.onWrite(function(){ tg.cache = {}; reopenedAsked = {}; hist.cache = {}; below.at = 0; });
 
+  /* §wxLive (2026-12-24) · owner, on Boat Operation: "ทำไมของเราไม่ขึ้น" (Nyaung Oo Phee 26 + 27 Dec, cancelled at 21:18 on another desk,
+     still showed as running at 21:35). The closures were read once, at boot, and nothing listened to the feed's weather_closure rows,
+     so a trip cancelled or re-opened elsewhere stayed as it was until a reload. Now such a row reads the closures of the days it names
+     again and the open board draws once. Only those days are replaced. A run of rows (each booking resolved sends one) is one read. */
+  var liveDays = {}, liveT = null, LIVE_WAIT_MS = 400;
+  function liveSig(days){
+    return closures().filter(function(c){ return c && days.indexOf(c.date) >= 0; })
+      .map(function(c){ return [c.routeId, c.date, c.reason, c.note].join('|'); }).sort().join('\n');
+  }
+  function liveRead(){
+    liveT = null;
+    var days = Object.keys(liveDays).sort();
+    if(!days.length || !O.enabled()) return Promise.resolve(false);
+    liveDays = {};
+    return O.get('/v1/weather-closures', { from: days[0], to: days[days.length - 1] }).then(function(j){
+      var rows = listRows(j), was = liveSig(days);
+      days.forEach(function(d){ setClosures(rows.filter(function(r){ return r && r.service_date === d; }), d, d); });
+      if(liveSig(days) === was) return false;             // only a follow-up moved: the board looks the same
+      var v = O.activeView ? O.activeView() : '';
+      if(v === 'operation' && O.redrawLater) O.redrawLater('renderOp', 'operation');
+      else if(v === 'booking' && typeof window.bookingV2RedrawForData === 'function' && !(O.busy && O.busy())) window.bookingV2RedrawForData();
+      return true;
+    }, function(e){ try{ console.warn('[ops] weather closures live read · ' + (e && e.message)); }catch(_){} return false; });
+  }
+  if(typeof O.onChange === 'function') O.onChange(function(change){
+    if(!change || change.kind !== 'weather_closure') return;
+    (Array.isArray(change.route_days) ? change.route_days : []).forEach(function(x){ if(x && /^\d{4}-\d{2}-\d{2}$/.test(x.service_date || '')) liveDays[x.service_date] = 1; });
+    if(Object.keys(liveDays).length && !liveT) liveT = setTimeout(liveRead, LIVE_WAIT_MS);
+  });
+
   O.weather = { load: load, refreshDetail: refreshDetail, mapClosure: mapClosure, listRows: listRows,
                 syncFollowUps: syncFollowUps, followUpOf: followUpOf, closureIdFor: closureIdFor, emailPartner: emailAgain, mailRowHtml: mailRowHtml };
 })();

@@ -12313,7 +12313,9 @@ function bop2RenderHeatmapRow(route, dates){
     const _fxMark = _fxBoats.length ? `<span title="${escapeHTML(_fxBoats.map(b=>b.boat.name).join(', '))} · วิ่งทริปวันนี้แล้ว เริ่มซ่อมหลังวิ่ง" style="font-size:8px;margin-left:2px;vertical-align:1px">&#128295;</span>` : '';
 
     // ─── ALERT STATE · boat WAS assigned but is now broken/unavailable → must reassign (flag even with 0 pax — the schedule is invalid) ───
-    if(boats.length > 0 && usableBoats.length === 0){
+    /* §wxLive · รอบที่ยกเลิกแล้ว ไม่ต้องหาเรือแทน → ข้ามช่องเตือนสองแบบนี้ ไปขึ้นป้ายยกเลิก (เดิมเรือเสีย/ถอดเรือออก บังป้ายยกเลิก) */
+    const _cxlDay = (typeof bookingV2IsWeatherClosed==='function') && bookingV2IsWeatherClosed(route.id, d);
+    if(!_cxlDay && boats.length > 0 && usableBoats.length === 0){
       const stripes = 'repeating-linear-gradient(45deg,#FBE3BE,#FBE3BE 5px,#fff 5px,#fff 10px)';
       const brokenNm = boats.map(b=>{ const _wp=bop2PierIssue(b.boat, route.id, d); return b.boat.name + (_wp ? (' (at '+bop2PierEn(_wp)+')') : ''); }).join(', ');   /* §bopPier */
       const cellContent = isMonth
@@ -12327,7 +12329,7 @@ function bop2RenderHeatmapRow(route, dates){
     // ─── ALERT STATE · pax exist but no boat assigned ───
     const _rtk = (boats.length === 0) ? bop2SwTakenFrom(route.id, d) : [];   /* §bopSwap */
     const _nbPax = al.seatsConsumed || (_rtk.length ? getSeatsConsumed(route.id, d) : (boats.length === 0 ? bop2NbPax(route, d) : 0));   /* §bopNoBoat */
-    if(_nbPax > 0 && boats.length === 0){
+    if(!_cxlDay && _nbPax > 0 && boats.length === 0){
       const stripes = 'repeating-linear-gradient(45deg,#FFE2DC,#FFE2DC 5px,#fff 5px,#fff 10px)';
       const cellContent = isMonth
         ? `<div style="font-family:Manrope,sans-serif;font-size:11px;color:#C44A36;font-weight:700">${_nbPax}</div><div style="font-size:11px;color:#C44A36;line-height:1;margin-top:1px">⚠</div>`
