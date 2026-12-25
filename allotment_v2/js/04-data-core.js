@@ -5112,6 +5112,28 @@ function calSheetImage(copy, btn){
   img.then(b=>{ busy(0); save(b); if(copy) _csToast('This browser cannot copy images · saved as a file instead',1); },
            e=>{ busy(0); _csToast('Could not make the image: '+((e&&e.message)||e),1); });
 }
+/* §calPin2 · สูงพอดีจอ: หน้าไม่เลื่อน Saved sets กับตารางเลื่อนแยกกัน · จอแคบ (≤1100px) หรือจอเตี้ยมาก = เลื่อนทั้งหน้าตามเดิม */
+function _csFit(wrap){
+  const run=()=>{ try{
+    const cs=wrap.querySelector('.cs'), row=wrap.querySelector('.cs-row'); if(!cs||!row) return;
+    const lb=wrap.querySelector('.cs-lb'), sr=wrap.querySelector('.cs-scr'), k1=lb?lb.scrollTop:0, k2=sr?sr.scrollTop:0;
+    const back=()=>{ if(lb&&k1) lb.scrollTop=k1; if(sr&&k2) sr.scrollTop=k2; };
+    cs.classList.remove('cs-fit');
+    if((window.innerWidth||0)<1101) return;
+    let sc=wrap.parentElement;
+    while(sc && sc!==document.body && !(sc.scrollHeight>sc.clientHeight+1 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc=sc.parentElement;
+    const doc=(!sc||sc===document.body), se=doc?(document.scrollingElement||document.documentElement):sc;
+    const vh=doc?(window.innerHeight||0):se.clientHeight, base=doc?0:se.getBoundingClientRect().top;
+    const r=row.getBoundingClientRect(), top=r.top-base+se.scrollTop, below=Math.max(0,se.scrollHeight-(top+r.height));
+    const hd=wrap.querySelector('.cs-hd'), hh=hd?hd.getBoundingClientRect().height:0;
+    const h=Math.floor(vh-Math.max(top,hh)-Math.min(below,240)-1);
+    if(h<340) return;
+    cs.style.setProperty('--cs-h',h+'px'); cs.classList.add('cs-fit'); back();
+  }catch(_){} };
+  run(); try{ requestAnimationFrame(run); }catch(_){}
+  setTimeout(run,350);
+  if(!window._csFitRz){ window._csFitRz=1; window.addEventListener('resize',()=>{ const w=document.getElementById('cal-wrap'); if(w&&window._calViewMode==='sheet'&&w.querySelector('.cs')) _csFit(w); }); }
+}
 function renderCalSheet(wrap){
   const E=_calSetEsc, style=_csStyle(), rows=(style==='rows');
   const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -5189,7 +5211,7 @@ function renderCalSheet(wrap){
   const off=(window._csOff||0);
   const wd=today.toLocaleDateString('en-GB',{weekday:'long'}), mo=today.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
 
-  const _lbTop=((wrap.querySelector('.cs-lb')||{}).scrollTop)||0;   /* §calPin · ติ๊กแล้วรายการไม่เด้งกลับบน */
+  const _lbTop=((wrap.querySelector('.cs-lb')||{}).scrollTop)||0; const _scTop=((wrap.querySelector('.cs-scr')||{}).scrollTop)||0;   /* §calPin · ติ๊กแล้วรายการไม่เด้งกลับบน */
   wrap.innerHTML=`<style>
   #view-calendar .page-hd{display:none}
   #cal-wrap{background:#F6F8FB !important;margin-top:-16px !important}
@@ -5316,9 +5338,13 @@ function renderCalSheet(wrap){
   @media (min-width:1101px){
     .cs-hd{position:sticky;top:var(--rc-top,6px);z-index:40;background:#F6F8FB;padding:10px 0 10px;margin:-10px 0 -10px}
     .cs-hd::before{content:"";position:absolute;left:-18px;right:-18px;top:-30px;bottom:0;background:#F6F8FB;z-index:-1;pointer-events:none}
-    .cs-row{align-items:flex-start}
-    .cs-left{position:sticky;top:calc(var(--rc-hd,84px) + 2px);max-height:calc(100vh - var(--rc-hd,84px) - 14px);display:flex;flex-direction:column;overflow:hidden}
-    .cs-left .cs-lb{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+    /* §calPin2 · owner: "ทำไมมันยังโยกล่ะ เลื่อนลง ขอเลื่อนแยกเลย แถบเลื่อนไม่ต้องให้เห็น" · หน้าไม่เลื่อน · สองฝั่งสูงพอดีจอ (--cs-h จาก _csFit) เลื่อนแยกกัน ซ่อนแถบเลื่อน */
+    .cs-fit .cs-row{height:var(--cs-h);align-items:stretch}
+    .cs-fit .cs-left,.cs-fit .cs-right{display:flex;flex-direction:column;overflow:hidden}
+    .cs-fit .cs-bt{flex:none}
+    .cs-fit .cs-lb,.cs-fit .cs-scr{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none}
+    .cs-fit .cs-lb>*{flex:none}
+    .cs-fit .cs-lb::-webkit-scrollbar,.cs-fit .cs-scr::-webkit-scrollbar{display:none;width:0;height:0}
   }
   @media (max-width:1100px){ .cs-row{flex-direction:column}.cs-left{width:100%}.cs-right{width:100%}.cs-mid{display:none} }
   </style>
@@ -5340,12 +5366,13 @@ function renderCalSheet(wrap){
           <button class="cs-btn" onclick="calSheetImage(false,this)">Download</button>
           <button class="cs-btn" onclick="setCalViewMode('month')" title="Month / Matrix / Routes views">Classic</button>
         </div>
-        <div class="cs-cap"><span class="cs-tag">Image area</span><div class="cs-capin">${sheet}</div></div>
-        ${dead.length?`<div class="cs-dead"><b>No trips in this period:</b> ${dead.map(r=>E(nm(r))).join(' · ')}</div>`:''}
+        <div class="cs-scr"><div class="cs-cap"><span class="cs-tag">Image area</span><div class="cs-capin">${sheet}</div></div>
+        ${dead.length?`<div class="cs-dead"><b>No trips in this period:</b> ${dead.map(r=>E(nm(r))).join(' · ')}</div>`:''}</div>
       </div>
     </div>
   </div>`;
-  try{ const lb=wrap.querySelector('.cs-lb'); if(lb&&_lbTop) lb.scrollTop=_lbTop; }catch(_){}
+  _csFit(wrap);
+  try{ const lb=wrap.querySelector('.cs-lb'); if(lb&&_lbTop) lb.scrollTop=_lbTop; const sc=wrap.querySelector('.cs-scr'); if(sc&&_scTop) sc.scrollTop=_scTop; }catch(_){}
   try{ if(typeof rcSyncSticky==='function') rcSyncSticky(wrap); }catch(_){}   /* §calPin */
 }
 
