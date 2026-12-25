@@ -106,6 +106,11 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 21h20"/><rect x="3" y="10" width="5" height="11"/><rect x="9" y="4" width="6" height="17"/><rect x="16" y="13" width="5" height="8"/><path d="M11 8h2M11 12h2M11 16h2"/></svg>
       <span><span class="nav-tr-word">Transfer</span> &amp; City Tour</span>
     </div>
+    <!-- §lavoyaPage (2026-12-25) · owner: Lavoya gets its own entry under Booking, the same way as Transfer & City Tour -->
+    <div class="nav-item" data-view="booking" data-lavoya="1" onclick="nav(this)" title="Booking – Lavoya Island" style="border-left:2px solid rgba(196,61,107,.35);padding-left:9px;margin-left:16px;font-size:.95em">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17h18l-2.5 4h-13z"/><path d="M12 3v11"/><path d="M12 4l6 8h-6"/></svg>
+      <span>Lavoya Island</span>
+    </div>
     <!-- §vue0 (2026-11-30) · Booking v2 → Vue preview · admins only until Phase 2 · mounted by js/vue/booking-vue.js -->
     <div class="nav-item" data-view="booking-vue" data-adminonly="1" onclick="nav(this)" style="border-left:2px solid rgba(130,210,170,.25);padding-left:9px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4h4l6 10 6-10h4L12 21z"/></svg>
@@ -1666,7 +1671,7 @@
 <!-- Dropdown portal — fixed to body, floats above everything -->
 <div id="dd-portal"></div>
 
-<script src="js/04-data-core.js?v=calsheet12-20261225"></script>
+<script src="js/04-data-core.js?v=lavnav1-20261225"></script>
 
 <!-- ══ FLEET MODALS ══ -->
 <div class="modal-overlay" id="fl-modal-equip">
@@ -3367,7 +3372,7 @@
 <script src="js/shared/bookingV2AgentColor.js"></script>
 <script src="js/shared/bookingV2AddHistory.js"></script>
 <script src="js/shared/laOpenBooking.js?v=dceditback-20261210"></script>
-<script src="js/08-app.js?v=rsPier-20261225"></script>
+<script src="js/08-app.js?v=lavnav1-20261225"></script>
 <script src="js/17-charter-price.js?v=capday1-20261225"></script>   <!-- §chPrice · ต้องอยู่หลัง 08-app.js (ใช้ ctCalc / ctPlans) -->
 <script src="js/17b-charter-history.js?v=chphist1-20261223"></script>   <!-- §chpHist · ประวัติการคิดราคา · หลัง 17-charter-price.js -->
 <script src="js/18-rsfee-edit.js?v=rsfee1-20261211"></script>   <!-- §rsFeeEdit · แก้ค่าเลื่อนวันที่บันทึกแล้ว (เปิดจากการ์ด For staff only) -->
@@ -3498,7 +3503,7 @@
 <script src="js/booking/bookingV2ReleaseModalCancel.js"></script>
 <script src="js/booking/bookingV2ReleaseModalCommit.js"></script>
 <script src="js/booking/bookingV2LockHolderName.js"></script>
-<script src="js/booking/bookingV2RenderLocks.js?v=lockstate-1219"></script>
+<script src="js/booking/bookingV2RenderLocks.js?v=lavnav1-20261225"></script>
 <script src="js/booking/bookingV2LockHolderColor.js"></script>
 <script src="js/booking/bookingV2LockDayStr.js"></script>
 <script src="js/booking/bookingV2LockDayShift.js"></script>
@@ -3663,7 +3668,7 @@
 <script src="js/booking/bookingV2Route.js"></script>
 <script src="js/booking/bookingV2RouteShort.js"></script>
 <script src="js/booking/bookingV2InferZone.js"></script>
-<script src="js/booking/bookingV2Aggregate.js?v=pier1"></script>
+<script src="js/booking/bookingV2Aggregate.js?v=lavnav1-20261225"></script>
 <script src="js/booking/bookingV2Mix.js"></script>
 <script src="js/booking/bookingV2MxHeat.js"></script>
 <script src="js/booking/bookingV2ToggleEmptyVars.js"></script>
@@ -3696,7 +3701,7 @@
 <script src="js/booking/bookingV2RenderTopbar.js?v=importmode1"></script>
 <script src="js/booking/bookingV2TopbarMeta.js?v=pier1"></script>
 <script src="js/booking/bookingV2RenderTabBody.js?v=transfer-groups-20261209"></script>
-<script src="js/booking/bookingV2RenderApprovals.js?v=pdup1-20261223"></script>
+<script src="js/booking/bookingV2RenderApprovals.js?v=lavnav1-20261225"></script>
 <script src="js/booking/bookingV2PendReason.js"></script>
 <script src="js/booking/bookingV2PendLabel.js?v=pasnow-20261212"></script>
 <script src="js/booking/bookingV2EnsureApproval.js"></script>
@@ -3707,8 +3712,8 @@
 <script src="js/booking/bookingV2PortalFill.js?v=pdup1"></script>
 <script src="js/booking/bookingV2ApprAsk.js?v=saveappr-20261225"></script>
 <script src="js/booking/bookingV2RejectBooking.js?v=apprtoast-20261212"></script>
-<script src="js/booking/bookingV2RenderCancelReport.js?v=a3f1bd79"></script>
-<script src="js/booking/bookingV2RenderCalendar.js?v=c46b05f2"></script>
+<script src="js/booking/bookingV2RenderCancelReport.js?v=lavnav1-20261225"></script>
+<script src="js/booking/bookingV2RenderCalendar.js?v=lavnav1-20261225"></script>
 <script src="js/booking/bookingV2CalToggleFamily.js"></script>
 <script src="js/booking/bookingV2CalAllFamilies.js"></script>
 <script src="js/booking/bookingV2RenderStats.js"></script>
@@ -3751,9 +3756,9 @@
 <script src="js/booking/bookingV2AgentColorEdit.js"></script>
 <script src="js/booking/bookingV2AgentColorSet.js"></script>
 <script src="js/booking/bookingV2OtherToggleAll.js"></script>
-<script src="js/booking/bookingV2RenderTab2.js?v=lksince2-20261225"></script>
+<script src="js/booking/bookingV2RenderTab2.js?v=lavnav1-20261225"></script>
 <script src="js/booking/bookingV2SalesHead.js?v=lockstate-1219"></script>
-<script src="js/booking/bookingV2RenderTab3.js?v=pdup1-20261223"></script>
+<script src="js/booking/bookingV2RenderTab3.js?v=lavnav1-20261225"></script>
 <script src="js/booking/bookingV2MonthKey.js"></script>
 <script src="js/booking/bookingV2MonthLabel.js"></script>
 <script src="js/booking/bookingV2MonthShift.js"></script>
@@ -4322,6 +4327,6 @@
 <script src="js/ops/89-ops-backup.js?v=2824901d"></script>
 <script src="js/ops/90-ops-boot.js?v=apprgo2-20261223"></script>
 <script src="js/vue/booking-vue.js"></script>
-<script src="js/11-router.js?v=vueDashboardOnly1"></script>
+<script src="js/11-router.js?v=lavnav1-20261225"></script>
 </body>
 </html>

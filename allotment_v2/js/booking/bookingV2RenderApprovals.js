@@ -32,7 +32,7 @@ function bookingV2RenderApprovals(){
   }).catch(function(e){ if(window.laOps&&window.laOps.fail) window.laOps.fail('Pending approvals did not load',e); });
   const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   // §cityTourView · a booking that mixes trip types is shown on BOTH pages (marine page: any trip is marine · land page: any trip is land) — intentional simplification, not a bug. No trips at all → treated as marine (matches this booking's behavior before this filter existed).
-  const _ctLandBk=b=>(typeof laIsLandRoute!=='function') ? true : ((b.trips&&b.trips.length) ? b.trips.some(t=>laIsLandRoute(t&&t.routeId)===_bkV2CityTourOnly) : !_bkV2CityTourOnly);
+  const _ctLandBk=b=>(typeof laIsLandRoute!=='function') ? true : ((b.trips&&b.trips.length) ? b.trips.some(t=>laBkPgLand(t&&t.routeId)===_bkV2CityTourOnly) : !_bkV2CityTourOnly);
   const _pOk=b=>(typeof laBkOk!=='function')||laBkOk(b);   /* §pierScope */
   const today=(function(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); })();
   const firstDate=b=>((b.trips||[]).map(t=>t&&t.date).filter(Boolean).sort()[0])||'';

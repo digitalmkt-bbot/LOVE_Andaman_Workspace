@@ -80,6 +80,7 @@
     var r = { view: el.dataset.view, params: {} };
     if(r.view === 'booking'){
       if(el.dataset.citytour === '1') r.params.citytour = '1';
+      if(el.dataset.lavoya === '1') r.params.lavoya = '1';   /* §lavoyaPage */
       var b = bk();
       if(b){
         if(b.tab && b.tab !== 'cal') r.params.tab = b.tab;
@@ -105,9 +106,9 @@
   function findNav(r){
     var sel = '.nav-item[data-view="' + r.view.replace(/"/g, '') + '"]';
     if(r.view === 'booking'){
-      var want = r.params.citytour === '1';
+      var want = r.params.citytour === '1', wantLv = r.params.lavoya === '1';
       var all = document.querySelectorAll(sel);
-      for(var i = 0; i < all.length; i++){ if((all[i].dataset.citytour === '1') === want) return all[i]; }
+      for(var i = 0; i < all.length; i++){ if((all[i].dataset.citytour === '1') === want && (all[i].dataset.lavoya === '1') === wantLv) return all[i]; }
     }
     return document.querySelector(sel);
   }

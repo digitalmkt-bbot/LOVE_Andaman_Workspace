@@ -6,7 +6,7 @@ function bookingV2RenderTab3(){
   /* §bkListPage (2026-11-28) · in operation-backend mode the list asks the server for the page on screen
      (laOpsListPage, 75-ops-booking-list.js) instead of loading the whole month; the month loads below run only
      when that read failed (_bkLoadOwn, set further down), as the fallback. */
-  const _srvList = typeof window.laOpsListPage==='function' && !!(window.laOps && window.laOps.enabled && window.laOps.enabled());
+  const _srvList = typeof window.laOpsListPage==='function' && !!(window.laOps && window.laOps.enabled && window.laOps.enabled()) && !(typeof _bkV2LavoyaOnly!=='undefined' && _bkV2LavoyaOnly);   /* §lavoyaPage · the server pages by marine / land only: the Lavoya page filters in the browser */
   const _loadOwn = function(m){
     if(m!=='all' && typeof bookingV2OpsEnsureMonth==='function'){
       const _monthLoad=bookingV2OpsEnsureMonth(m);
@@ -32,7 +32,7 @@ function bookingV2RenderTab3(){
   }
   const escapeHTML = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   // §cityTourView · a booking that mixes trip types is shown on BOTH pages (marine page: any trip is marine · land page: any trip is land) — intentional simplification, not a bug. No trips at all → treated as marine (matches this booking's behavior before this filter existed).
-  const _srcBookings = ((typeof laBkOk==='function') ? SB_BOOKINGS.filter(laBkOk) : SB_BOOKINGS).filter(bk => bk.bookingType==='transfer_only' || (typeof laIsLandRoute!=='function') ? true : ((bk.schemaVer===2 ? ((bk.trips&&bk.trips.length) ? bk.trips.some(t=>laIsLandRoute(t&&t.routeId)===_bkV2CityTourOnly) : !_bkV2CityTourOnly) : (laIsLandRoute(bk.programId)===_bkV2CityTourOnly))));
+  const _srcBookings = ((typeof laBkOk==='function') ? SB_BOOKINGS.filter(laBkOk) : SB_BOOKINGS).filter(bk => bk.bookingType==='transfer_only' || (typeof laIsLandRoute!=='function') ? true : ((bk.schemaVer===2 ? ((bk.trips&&bk.trips.length) ? bk.trips.some(t=>laBkPgLand(t&&t.routeId)===_bkV2CityTourOnly) : !_bkV2CityTourOnly) : (laBkPgLand(bk.programId)===_bkV2CityTourOnly))));
   let all = _srcBookings.map(bookingV2Norm).sort((a,b) => (b.createdAt||'').localeCompare(a.createdAt||'') || String(b.id||'').localeCompare(String(a.id||'')));   // newest first · tiebreak by BK number (running counter) so same-day bookings show latest on top
 
   // In ops mode, all-time aggregate stats come from /v1/bookings/stats.

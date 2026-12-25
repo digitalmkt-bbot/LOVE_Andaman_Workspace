@@ -74,7 +74,7 @@ function bookingV2RenderSelDay(){
   // §cityTourView · Transfer/City Tour are real families (§routeKind) · marine page (flag off)
   //   excludes them · land page (flag on) shows only them
   const famsWithData = bookingV2Families()
-    .filter(fam => (typeof laIsLandRoute!=='function') || (bookingV2FamilyRoutes(fam.id)||[]).some(rd => laIsLandRoute(rd.id)) === _bkV2CityTourOnly)
+    .filter(fam => (typeof laIsLandRoute!=='function') || (bookingV2FamilyRoutes(fam.id)||[]).some(rd => laBkPgLand(rd.id)) === _bkV2CityTourOnly)
     .map(fam => ({ fam, agg: bookingV2FamilyAggregate(fam.id, sel.date, agg) }))
     .filter(o => o.agg.total > 0 || ((typeof bookingV2IsWeatherClosed==='function') && bookingV2FamilyRoutes(o.fam.id).some(rd => bookingV2IsWeatherClosed(rd.id, sel.date))))
     .sort((a, b) => b.agg.total - a.agg.total);

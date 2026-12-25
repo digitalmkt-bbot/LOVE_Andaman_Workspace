@@ -4,7 +4,7 @@ function bookingV2RenderCancelReport(){
   const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const fmt=n=>'฿'+Math.round(n||0).toLocaleString();
   // §cityTourView · a booking that mixes trip types is shown on BOTH pages (marine page: any trip is marine · land page: any trip is land) — intentional simplification, not a bug. No trips at all → treated as marine (matches this booking's behavior before this filter existed).
-  const _ctLandBk=b=>(typeof laIsLandRoute!=='function') ? true : ((b.trips&&b.trips.length) ? b.trips.some(t=>laIsLandRoute(t&&t.routeId)===_bkV2CityTourOnly) : !_bkV2CityTourOnly);
+  const _ctLandBk=b=>(typeof laIsLandRoute!=='function') ? true : ((b.trips&&b.trips.length) ? b.trips.some(t=>laBkPgLand(t&&t.routeId)===_bkV2CityTourOnly) : !_bkV2CityTourOnly);
   const ops=!!window.LA_LEGACY_UNAVAILABLE;
   const month=(_bkV2.month && /^\d{4}-\d{2}$/.test(_bkV2.month)) ? _bkV2.month : bookingV2LocalYMD(new Date()).slice(0,7);
   const range=ops ? _opsBookingMonthRange(month) : null;

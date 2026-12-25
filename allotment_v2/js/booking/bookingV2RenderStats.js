@@ -17,8 +17,8 @@ function bookingV2RenderStats(){
     // §cityTourView · marine page (flag off) excludes land bookings · land page (flag on) excludes marine
     if(typeof laIsLandRoute==='function'){
       const _isLandBk = bk.schemaVer===2
-        ? ((bk.trips&&bk.trips.length) ? bk.trips.some(t=>laIsLandRoute(t&&t.routeId)) : false)
-        : laIsLandRoute(bk.programId);
+        ? ((bk.trips&&bk.trips.length) ? bk.trips.some(t=>laBkPgLand(t&&t.routeId)) : false)
+        : laBkPgLand(bk.programId);   /* §lavoyaPage */
       if(_isLandBk !== _bkV2CityTourOnly) return;
     }
     const norm = bookingV2Norm(bk);

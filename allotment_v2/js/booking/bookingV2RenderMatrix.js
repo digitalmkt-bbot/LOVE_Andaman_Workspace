@@ -33,7 +33,7 @@ function bookingV2RenderMatrix(){
   //   excludes them · land page (flag on) shows only them
   const fams = bookingV2Families().filter(fam => {
     if(typeof laIsLandRoute!=='function') return true;
-    const _famIsLand = (bookingV2FamilyRoutes(fam.id)||[]).some(rd => laIsLandRoute(rd.id));
+    const _famIsLand = (r0 => r0.length>0 && r0.every(rd => laBkPgLand(rd.id)))(bookingV2FamilyRoutes(fam.id)||[]);   /* §lavoyaPage · a family is off this page only when every route of it is */
     return _famIsLand === _bkV2CityTourOnly;
   });
   /* §mxBrk · ผลรวมต้องบอกด้วยว่าเป็นผู้ใหญ่/เด็ก/ทารก/FOC กี่คน

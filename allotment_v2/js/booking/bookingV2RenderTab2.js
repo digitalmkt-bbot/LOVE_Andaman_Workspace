@@ -77,7 +77,7 @@ function bookingV2RenderTab2(){
         if(_srv && Array.isArray(_srv.ovn_holds)) return;   /* §opsByTripExtras · the server lists the held nights (ovn_holds) · rows are added after this loop */
         if(!t || t.bookingMode!=='charter' || t.ovn!=='return') return;
         if(typeof bkOvnBoatBack==='function' && bkOvnBoatBack(t)) return;   /* §ovnBoatBack4 · เรือกลับท่า · วันระหว่างกลางไม่มีแถว */
-        { const _isLand = typeof laIsLandRoute==='function' && laIsLandRoute(t.routeId); if(_isLand !== _bkV2CityTourOnly) return; }   // §cityTourView · marine page (flag off) excludes land · land page (flag on) excludes marine
+        { const _isLand = typeof laIsLandRoute==='function' && laBkPgLand(t.routeId); if(_isLand !== _bkV2CityTourOnly) return; }   // §cityTourView · marine page (flag off) excludes land · land page (flag on) excludes marine
         if(t.date===date || !t.ovnReturnDate || t.ovnReturnDate<=t.date) return;
         if(date<=t.date || date>=t.ovnReturnDate) return;
         if((bk.trips||[]).some(x=>x && x.date===date)) return;   /* วันนั้นมี trip จริงอยู่แล้ว */
@@ -89,7 +89,7 @@ function bookingV2RenderTab2(){
           cxl:['cancelled','rejected','cancelled_weather'].includes(bk.status),
           ovnHoldRow:{from:t.date, to:t.ovnReturnDate, day:_d1, days:_dn, pax:_all}});
       });
-      (bk.trips||[]).forEach(t=>{ if(t.date!==date) return; const _isLand=typeof laIsLandRoute==='function' && laIsLandRoute(t.routeId); if(_isLand!==_bkV2CityTourOnly) return; rows.push({bk, t, routeId:t.routeId, zone:(typeof bookingV2EffZone==='function'?bookingV2EffZone(bk,t):(t.zone||bk.pickupZone))||(bookingV2NoPickZone(bk)?'__NOZONE__':'NoTransfer'), pax:t.pax||{}, charter:t.bookingMode==='charter', charterBoatId:t.charterBoatId||null, pickupTime:t.pickupTime||'', subtotal:(typeof tsTripAmount==='function' ? tsTripAmount(bk,t)
+      (bk.trips||[]).forEach(t=>{ if(t.date!==date) return; const _isLand=typeof laIsLandRoute==='function' && laBkPgLand(t.routeId); if(_isLand!==_bkV2CityTourOnly) return; rows.push({bk, t, routeId:t.routeId, zone:(typeof bookingV2EffZone==='function'?bookingV2EffZone(bk,t):(t.zone||bk.pickupZone))||(bookingV2NoPickZone(bk)?'__NOZONE__':'NoTransfer'), pax:t.pax||{}, charter:t.bookingMode==='charter', charterBoatId:t.charterBoatId||null, pickupTime:t.pickupTime||'', subtotal:(typeof tsTripAmount==='function' ? tsTripAmount(bk,t)
    /* §btAmt · ของเดิมเขียน (t.subtotal || bk.total || 0) · "||" ทำให้ขาที่ราคา 0
       (ขากลับค้างคืน · วันที่เพิ่มเข้ามาแล้วยังไม่มีเรต) ตกไปหยิบยอดเต็มของทั้งใบมาแสดง
       ใบ 12 คน 3 วันจึงขึ้น ฿121,800 ทุกแถว = นับซ้ำ 3 รอบในยอดรวมหัวตาราง
@@ -97,7 +97,7 @@ function bookingV2RenderTab2(){
       ที่นี่จึงเรียกใช้ ไม่เขียนกติกาที่สองขึ้นมาอีก */
    : ((bk.trips||[]).length<=1 ? (typeof bk.total==='number'?bk.total:(t.subtotal||0)) : (t.subtotal||0))), cxl:['cancelled','rejected','cancelled_weather'].includes(bk.status)}); });
     } else if(bk.travelDate===date){
-      { const _isLand = typeof laIsLandRoute==='function' && laIsLandRoute(bk.programId); if(_isLand !== _bkV2CityTourOnly) return; }   // §cityTourView · marine page (flag off) excludes land · land page (flag on) excludes marine
+      { const _isLand = typeof laIsLandRoute==='function' && laBkPgLand(bk.programId); if(_isLand !== _bkV2CityTourOnly) return; }   // §cityTourView · marine page (flag off) excludes land · land page (flag on) excludes marine
       rows.push({bk, t:null, routeId:bk.programId, zone:bk.transfer||'NoTransfer', pax:{ad:bk.pax?.adult||0, chd:bk.pax?.child||0, inf:bk.pax?.infant||0, foc:0}, charter:false, charterBoatId:null, pickupTime:'', subtotal:bk.total||0, cxl:['cancelled','rejected','cancelled_weather'].includes(bk.status)});
     }
   });
@@ -247,7 +247,7 @@ function bookingV2RenderTab2(){
         || (typeof bookingV2BoatLocksOn==='function' && bookingV2BoatLocksOn(date).some(l=>l.routeId===rid))))]
         .filter(rid => {
           // §cityTourView · marine page (flag off) excludes land locks · land page (flag on) excludes marine locks
-          if((typeof laIsLandRoute==='function' && laIsLandRoute(rid)) !== _bkV2CityTourOnly) return false;
+          if((typeof laIsLandRoute==='function' && laBkPgLand(rid)) !== _bkV2CityTourOnly) return false;
           if(famF && (bookingV2RouteFamily(rid)?.id)!==famF) return false;
           if(routeF && rid!==routeF) return false;
           if(pierF!=='all'){ const rt=ROUTES.find(x=>x.id===rid); if(rt?.pier!==pierF) return false; }
@@ -262,7 +262,7 @@ function bookingV2RenderTab2(){
       .map(op => op && op.route).filter(Boolean))]
     .filter(rid => {
       if(!(typeof ROUTES!=='undefined' && ROUTES.some(x=>x.id===rid))) return false;
-      if((typeof laIsLandRoute==='function' && laIsLandRoute(rid)) !== _bkV2CityTourOnly) return false;
+      if((typeof laIsLandRoute==='function' && laBkPgLand(rid)) !== _bkV2CityTourOnly) return false;
       if(famF && (bookingV2RouteFamily(rid)?.id)!==famF) return false;
       if(routeF && rid!==routeF) return false;
       if(pierF!=='all'){ const rt=ROUTES.find(x=>x.id===rid); if(rt?.pier!==pierF) return false; }
@@ -274,7 +274,7 @@ function bookingV2RenderTab2(){
       .flatMap(b=> (b.trips||[]).map(t=>t.routeId)).filter(Boolean))]
     .filter(rid => {
       // §cityTourView · marine page (flag off) excludes land reschedules · land page (flag on) excludes marine
-      if((typeof laIsLandRoute==='function' && laIsLandRoute(rid)) !== _bkV2CityTourOnly) return false;
+      if((typeof laIsLandRoute==='function' && laBkPgLand(rid)) !== _bkV2CityTourOnly) return false;
       if(famF && (bookingV2RouteFamily(rid)?.id)!==famF) return false;
       if(routeF && rid!==routeF) return false;
       if(pierF!=='all'){ const rt=ROUTES.find(x=>x.id===rid); if(rt?.pier!==pierF) return false; }
@@ -322,7 +322,7 @@ function bookingV2RenderTab2(){
 
   // ── Left sidebar · mini calendar + previous/upcoming ──
   // §cityTourView · marine page (flag off) excludes land trips · land page (flag on) excludes marine trips
-  const allTrips = bookingV2Tab2AllTrips().filter(t=>(typeof laIsLandRoute==='function' && laIsLandRoute(t.routeId))===_bkV2CityTourOnly);
+  const allTrips = bookingV2Tab2AllTrips().filter(t=>(typeof laIsLandRoute==='function' && laBkPgLand(t.routeId))===_bkV2CityTourOnly);
   const tripDates = new Set(allTrips.map(t=>t.date));
   const pad2 = n => String(n).padStart(2,'0');
   const curYM = _bkV2T2Cursor || date.slice(0,7);
@@ -384,9 +384,9 @@ function bookingV2RenderTab2(){
      กดชิป "ทับละมุ" แล้วโปรแกรมของภูเก็ตยังโผล่อยู่ · ต้องอ่านจาก rowsPier */
   const _famAgg = {};
   rowsPier.forEach(r => { if(r.cxl) return; const f=bookingV2RouteFamily(r.routeId); if(!f) return; const a=_famAgg[f.id]=_famAgg[f.id]||{fam:f,pax:0,rids:new Set(),locked:0}; if(_btWx(r.routeId)){ a.rids.add(r.routeId); return; } a.pax += P(r.pax,'ad')+P(r.pax,'chd')+P(r.pax,'inf')+P(r.pax,'foc'); a.bd=a.bd||{ad:0,chd:0,inf:0,foc:0}; ['ad','chd','inf','foc'].forEach(k=>{ a.bd[k]+=P(r.pax,k); }); a.rids.add(r.routeId); a.lost=(a.lost||0)+_btLostOf(r); });
-  (typeof ROUTES!=='undefined'?ROUTES:[]).forEach(rr => { if((typeof laIsLandRoute==='function' && laIsLandRoute(rr.id))!==_bkV2CityTourOnly) return; if(pierF!=='all' && rr.pier!==pierF) return; const lk=(typeof bookingV2LockedTotal==='function')?bookingV2LockedTotal(rr.id,date):0; const _bh=_btHoldsOf(rr.id).length; if(lk<=0 && !_bh) return; const f=bookingV2RouteFamily(rr.id); if(!f) return; const a=_famAgg[f.id]=_famAgg[f.id]||{fam:f,pax:0,rids:new Set(),locked:0}; a.locked+=lk; a.rids.add(rr.id); });
+  (typeof ROUTES!=='undefined'?ROUTES:[]).forEach(rr => { if((typeof laIsLandRoute==='function' && laBkPgLand(rr.id))!==_bkV2CityTourOnly) return; if(pierF!=='all' && rr.pier!==pierF) return; const lk=(typeof bookingV2LockedTotal==='function')?bookingV2LockedTotal(rr.id,date):0; const _bh=_btHoldsOf(rr.id).length; if(lk<=0 && !_bh) return; const f=bookingV2RouteFamily(rr.id); if(!f) return; const a=_famAgg[f.id]=_famAgg[f.id]||{fam:f,pax:0,rids:new Set(),locked:0}; a.locked+=lk; a.rids.add(rr.id); });
   /* §btDeploy · ทริปที่วางเรือไว้แล้วแต่ยังไม่มีใบจอง ต้องนับในการ์ดโปรแกรมด้วย ไม่งั้นขึ้น "No programme on this day" */
-  Object.values((typeof TRIPS!=='undefined' && TRIPS[date]) || {}).forEach(op => { const rid=op&&op.route; if(!rid) return; const rr=(typeof ROUTES!=='undefined'?ROUTES:[]).find(x=>x.id===rid); if(!rr) return; if((typeof laIsLandRoute==='function' && laIsLandRoute(rid))!==_bkV2CityTourOnly) return; if(pierF!=='all' && rr.pier!==pierF) return; const f=bookingV2RouteFamily(rid); if(!f) return; const a=_famAgg[f.id]=_famAgg[f.id]||{fam:f,pax:0,rids:new Set(),locked:0}; a.rids.add(rid); });
+  Object.values((typeof TRIPS!=='undefined' && TRIPS[date]) || {}).forEach(op => { const rid=op&&op.route; if(!rid) return; const rr=(typeof ROUTES!=='undefined'?ROUTES:[]).find(x=>x.id===rid); if(!rr) return; if((typeof laIsLandRoute==='function' && laBkPgLand(rid))!==_bkV2CityTourOnly) return; if(pierF!=='all' && rr.pier!==pierF) return; const f=bookingV2RouteFamily(rid); if(!f) return; const a=_famAgg[f.id]=_famAgg[f.id]||{fam:f,pax:0,rids:new Set(),locked:0}; a.rids.add(rid); });
   /* §btOrder (2026-10-15) · การ์ด Programmes เดิมเรียงโปรแกรมตาม pax มากไปน้อย (ไม่นับล็อก) · ลำดับเลยเปลี่ยนทุกวัน
      (19 ต.ค. Surin 29 > Phi Phi 15 · 20 ต.ค. Phi Phi 35 > Surin 12) · owner: "ตายตัวทุกวัน (Similan → Surin → Phi Phi → …)"
      = ลำดับใน _BKV2_FAMILIES: Similan · Surin · Phi Phi · Krabi + Phang Nga · Whale Shark · Se La Va · Nyaung Oo Phee · Transfer · City Tour · Activities */
@@ -408,7 +408,7 @@ function bookingV2RenderTab2(){
   (typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]).forEach(b=>{
     if(['cancelled','rejected','cancelled_weather'].includes(b.status)) return;
     // §cityTourView · marine page (flag off) excludes land trips · land page (flag on) excludes marine trips
-    const dts=(b.trips||[]).filter(t=>(t.date||'')===date && (typeof laIsLandRoute==='function' && laIsLandRoute(t.routeId))===_bkV2CityTourOnly && _pfOk(t.routeId)); if(!dts.length) return;   /* §pierScope2 · §pierNotice2 */
+    const dts=(b.trips||[]).filter(t=>(t.date||'')===date && (typeof laIsLandRoute==='function' && laBkPgLand(t.routeId))===_bkV2CityTourOnly && _pfOk(t.routeId)); if(!dts.length) return;   /* §pierScope2 · §pierNotice2 */
     const pax=dts.reduce((s,t)=>s+((typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0),0);
     const _lbl=_unRn(dts[0].routeId);
     // §cityTourView · land trips never need a boat · skip the check entirely on the City Tour page
@@ -448,7 +448,7 @@ function bookingV2RenderTab2(){
   const _vboard = (typeof window.laOpsVanBoardFor==='function') ? window.laOpsVanBoardFor(date) : null;
   if(_vboard && Array.isArray(_vboard.routes)){
     _unRetN=0; _unRetPax=0; Object.keys(_unRetR).forEach(k=>delete _unRetR[k]);
-    _vboard.routes.forEach(r=>{ if((typeof laIsLandRoute==='function' && laIsLandRoute(r.route_id))!==_bkV2CityTourOnly) return;
+    _vboard.routes.forEach(r=>{ if((typeof laIsLandRoute==='function' && laBkPgLand(r.route_id))!==_bkV2CityTourOnly) return;
       if(!_pfOk(r.route_id)) return;   /* §pierNotice · §pierNotice2 */
       if(_btWx(r.route_id)) return;   /* §btCxlTrip · a cancelled trip needs no return van */
       (r.return_unarranged||[]).forEach(x=>{ _unRetN++; _unRetPax+=(+x.pax||0); const l=_unRn(r.route_id); _unRetR[l]=(_unRetR[l]||0)+(+x.pax||0); }); });
@@ -496,7 +496,7 @@ function bookingV2RenderTab2(){
     const _grp={}, _day={};
     (typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]).forEach(b=>{
       if(['cancelled','rejected','cancelled_weather'].includes(b.status)) return;
-      const dts=(b.trips||[]).filter(t=>(t.date||'')===date && (typeof laIsLandRoute==='function' && laIsLandRoute(t.routeId))===_bkV2CityTourOnly && _pfOk(t.routeId)); if(!dts.length) return;
+      const dts=(b.trips||[]).filter(t=>(t.date||'')===date && (typeof laIsLandRoute==='function' && laBkPgLand(t.routeId))===_bkV2CityTourOnly && _pfOk(t.routeId)); if(!dts.length) return;
       if(dts.every(t=>_btWx(t.routeId))) return;
       const rid=dts[0].routeId, O=bkOpsRead(b,date)||{};
       const pax=dts.reduce((s,t)=>s+((typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(t.pax||{}):0),0);
@@ -556,7 +556,7 @@ function bookingV2RenderTab2(){
       if(['cancelled','rejected','cancelled_weather'].includes(b.status)) return;
       // §cityTourView · marine page (flag off) excludes land trips · land page (flag on) excludes marine trips
       const _dts=(b.trips||[]).filter(t=>(t.date||'')===date && _pfOk(t.routeId)); if(!_dts.length) return;   /* §pierScope2 · §pierNotice2 */
-      if(!_dts.some(t=>(typeof laIsLandRoute==='function' && laIsLandRoute(t.routeId))===_bkV2CityTourOnly)) return;
+      if(!_dts.some(t=>(typeof laIsLandRoute==='function' && laBkPgLand(t.routeId))===_bkV2CityTourOnly)) return;
       const s=ckSummary(b,date); if(!s) return;
       const _o=(typeof bkOpsRead==='function')?bkOpsRead(b,date):(b.ops||{});
       if(_o.vanId){ vT++; if(s.van&&s.van.at){ vD++; vN+=s.vanNoShow; } }
@@ -1026,7 +1026,7 @@ function bookingV2RenderTab2(){
         <button class="bt-arw" onclick="bookingV2Tab2DateShift(1)" title="Next day">&rsaquo;</button>
         ${_dayLoading?'<span class="bt-dayload" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#1683C7;background:#E6F1FB;border-radius:10px;padding:3px 10px">กำลังโหลดข้อมูลวันนี้…</span>':''}
         ${(!_bkV2CityTourOnly && typeof bookingV2B2CHeadChip==='function')?bookingV2B2CHeadChip():'' /* §trNoB2C · owner 2026-12-09: no B2C changes chip on the Transfer / City Tour page */}
-        <span class="bt-brand${(!_btSelFam&&_bkV2CityTourOnly)?' bt-brand-tr':''}">${_btSelFam?esc(_btSelFam.name):(_bkV2CityTourOnly?'<span class="bt-brand-main">LOVE ANDAMAN<span class="bt-brand-dot"> ·</span></span><span class="bt-brand-sub">TRANSFER</span>':'LOVE ANDAMAN')}</span>
+        <span class="bt-brand${(!_btSelFam&&(_bkV2CityTourOnly||(typeof _bkV2LavoyaOnly!=='undefined'&&_bkV2LavoyaOnly)))?' bt-brand-tr':''}">${_btSelFam?esc(_btSelFam.name):(_bkV2CityTourOnly?'<span class="bt-brand-main">LOVE ANDAMAN<span class="bt-brand-dot"> ·</span></span><span class="bt-brand-sub">TRANSFER</span>':((typeof _bkV2LavoyaOnly!=='undefined'&&_bkV2LavoyaOnly)?'<span class="bt-brand-main">LOVE ANDAMAN<span class="bt-brand-dot"> ·</span></span><span class="bt-brand-sub">LAVOYA</span>':'LOVE ANDAMAN'))}</span>
       </div>
       <div class="bt-hgrid${_bkV2CityTourOnly?' bt-hgrid-noboat':''}">
         <div>${_btProg}</div>

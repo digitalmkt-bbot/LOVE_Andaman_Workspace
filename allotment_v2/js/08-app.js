@@ -41564,7 +41564,7 @@ function ctBtPinFitLater(){ clearTimeout(_ctPinT);
      ตารางจึงขยับขึ้นลงทุกครั้งที่วาด และหน้าเลื่อนได้เกิน 6px อยู่ 300ms
      แปลงให้เสร็จก่อนวัด · btcPass เรียกซ้ำได้ (แปลงเฉพาะของที่ยังไม่แปลง)          */
   var _key = function(){ try{ var b = (typeof _bkV2 !== 'undefined' && _bkV2) || {};   /* _bkV2 เป็น const ระดับไฟล์ ไม่ได้อยู่บน window */
-    return [b.tab, b.filterDate, b.filterRoute, (typeof _bkV2CityTourOnly !== 'undefined' && _bkV2CityTourOnly) ? 1 : 0].join('|'); }catch(_){ return ''; } };
+    return [b.tab, b.filterDate, b.filterRoute, (typeof _bkV2CityTourOnly !== 'undefined' && _bkV2CityTourOnly) ? 1 : ((typeof _bkV2LavoyaOnly !== 'undefined' && _bkV2LavoyaOnly) ? 2 : 0)].join('|'); }catch(_){ return ''; } };
   var _wrap = function(){ var h = document.getElementById('bkv2-host'); return h ? h.querySelector('.t2-wrap') : null; };
   /* หน้าที่วาดไว้ครั้งก่อน · คนเรียกมักตั้งวันที่ใหม่ก่อนแล้วค่อยเรียกวาด จึงเทียบกับรอบก่อน ไม่ใช่ค่าตอนเข้า */
   var _lastK = null;
@@ -42750,7 +42750,7 @@ function bkB2cOvrDay(date){
   return (typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]).filter(function(b){
     return b && !['cancelled','cancelled_weather','rejected'].includes(b.status) && (b.trips||[]).some(function(t){ return t && t.date===date
       && (typeof laRouteIdOk!=='function' || laRouteIdOk(t.routeId))   /* §pierNotice · a pier login: its own pier's trips only */
-      && (typeof laIsLandRoute!=='function' || !!laIsLandRoute(t.routeId)===!!window._bkV2CityTourOnly); })   /* §cityTourView · marine page = marine trips, City Tour page = land trips */
+      && (typeof laIsLandRoute!=='function' || !!laBkPgLand(t.routeId)===!!window._bkV2CityTourOnly); })   /* §cityTourView · marine page = marine trips, City Tour page = land trips */
     && bkB2cOvrPending(b).length; });
 }
 function bkB2cOvrCss(){
@@ -55709,6 +55709,21 @@ function bkRenderRecent(){
 // BOOKING v2 — Linear list page (Phase 1)
 // ═══════════════════════════════════════════════════════════════
 // State (P1 rework · 3-tab + P2 New Booking form)
+/* §lavoyaPage (2026-12-25) · owner: "ย้าย Lavoya มาเป็นอีกแถบตรง Sidebar เหมือน Transfer & City Tour · ทำให้เหมือนกันเลย"
+   หน้า Booking มี 3 หน้า: Booking (เรือ ไม่รวม Lavoya) · Transfer & City Tour (บก) · Lavoya (โปรแกรมของท่า Rawai)
+   ทุกจุดที่แยกหน้าเทียบ "เป็นของหน้าบกไหม" กับธง _bkV2CityTourOnly · laBkPgLand ตอบคำถามนั้นแบบรู้ว่าอยู่หน้าไหน:
+   โปรแกรมที่ไม่ใช่ของหน้าที่เปิดอยู่ = ตอบค่าที่ทำให้ถูกกรองออก · laIsLandRoute ตัวจริงไม่ถูกแตะ (เรือ ที่นั่ง ราคา ยังเหมือนเดิม) */
+var _bkV2LavoyaOnly = false;
+function laIsLavoyaRoute(r){
+  try{ var id = (r && typeof r === 'object') ? r.id : r; var R = (r && typeof r === 'object' && r.pier !== undefined) ? r : ((typeof getRoute === 'function') ? getRoute(id) : null);
+       return !!(R && R.pier === 'rawai'); }catch(_){ return false; }
+}
+function laBkPgLand(r){
+  var land = (typeof laIsLandRoute === 'function') ? !!laIsLandRoute(r) : false;
+  if(land) return true;                                   /* บก: หน้าบกเท่านั้น (ธง true) */
+  if(laIsLavoyaRoute(r)) return _bkV2LavoyaOnly ? false : !_bkV2CityTourOnly;   /* Lavoya: ผ่านเฉพาะหน้า Lavoya */
+  return !!_bkV2LavoyaOnly;                               /* เรืออื่น: หน้า Lavoya กรองออก */
+}
 var _bkV2CityTourOnly = false;   // §cityTourView · false = "Booking" (marine-only) · true = "Booking – Transfer / City Tour" (land-only, laIsLandRoute) — symmetric split, not just an added filter
 // Keep the booking state on window as well as in the classic-script global scope.
 // The bookingV2* functions are split into separately loaded classic scripts; an
