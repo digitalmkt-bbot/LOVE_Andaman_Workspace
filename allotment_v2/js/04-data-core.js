@@ -5173,7 +5173,9 @@ function renderCalSheet(wrap){
   const PIER_NAME={tublamu:'Tub Lamu', panwa:'Visit Panwa', ranong:'Ranong', rawai:'Rawai', other:'Other'};
   const grp=[]; live.forEach(r=>{ let g=grp.find(x=>x.p===r.pier); if(!g){ g={p:r.pier,rs:[]}; grp.push(g); } g.rs.push(r); });
   const split=grp.length>1;
-  const pHead=(g)=>`<div class="cs-ph"><b>${E(PIER_NAME[g.p]||g.p||'Other')}</b><span>${g.rs.length} programme${g.rs.length===1?'':'s'}</span><i></i></div>`;
+  /* §calPierColor (2026-12-25) · owner: "ทับละมุ กับ วิสฐ ใช้คนล่ะสีด้วย" · สี CI ชุดเดียวกับหน้าอื่น (CT_PIER_CI) · [พื้น, ตัวอักษร] */
+  const PIER_CI={tublamu:['#00BCDF','#000F4C'], panwa:['#000F4C','#fff'], ranong:['#006595','#fff'], rawai:['#C43D6B','#fff']};
+  const pHead=(g)=>`<div class="cs-ph" style="--pb:${(PIER_CI[g.p]||['#5B6472','#fff'])[0]};--pi:${(PIER_CI[g.p]||['#5B6472','#fff'])[1]}"><b>${E(PIER_NAME[g.p]||g.p||'Other')}</b><span>${g.rs.length} programme${g.rs.length===1?'':'s'}</span><i></i></div>`;
   /* ── ตาราง ── */
   let body='';
   if(!live.length){
@@ -5251,9 +5253,9 @@ function renderCalSheet(wrap){
   .cs-nav{display:inline-flex;align-items:center;gap:3px}.cs-nav .cs-btn{padding:7px 11px}
   .cs-ph{display:flex;align-items:center;gap:10px;margin:16px 0 10px}
   .cs-ph:first-of-type{margin-top:2px}
-  .cs-ph b{font-size:13px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#fff;background:#000F4C;border-radius:7px;padding:5px 12px 5px 14px}
+  .cs-ph b{font-size:13px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--pi);background:var(--pb);border-radius:7px;padding:5px 12px 5px 14px}
   .cs-ph span{font-size:12px;font-weight:600;color:#4A5675}
-  .cs-ph i{flex:1;height:2px;background:#C6D1E3;border-radius:2px}
+  .cs-ph i{flex:1;height:2px;background:var(--pb);border-radius:2px}
   .cs-rt .cs-ph{grid-column:1/-1;margin:10px 0 2px}
   .cs-left{width:284px;flex:none}
   .cs-lb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
