@@ -506,6 +506,7 @@ function bookingV2CommitBooking(status){
     }
   })();
 
+  let _askAppr = false;
   newBk.incomplete = _bkV2._missSoft || [];   // soft-missing fields (e.g. pickup) · ⚠ in manifest
   _bkV2._b2cClosedWarn = null;   // §eat · ผู้ใช้ตัดสินใจแล้วและกำลังบันทึกจริง · ล้างได้ตรงนี้
   // ── Over-capacity → Pending manager approval (saved + holds seats, but NOT confirmed until a manager approves) ──
@@ -520,6 +521,10 @@ function bookingV2CommitBooking(status){
     };
   } else if(editing && editing.approval && editing.approval.status!=='pending'){
     newBk.approval = editing.approval;   // keep resolved approval record on later edits (audit)
+  } else if(editing && status==='confirmed' && editing.status==='pending_approval' && editing.approval && editing.approval.reason==='agent_portal'){
+    /* §portalSaveAppr (2026-12-25) · owner: "User แจ้งว่า กดแล้วนะ" · an edit never approves an agent's own booking, yet the save said CONFIRMED;
+       it stays waiting here, says so, and the Approve sheet opens once the server has the edit */
+    newBk.status = 'pending_approval'; newBk.approval = editing.approval; _askAppr = true;
   }
   // ── Booking-date record + market snapshot · for future demand/market forecasting (stable even if agent changes market later) ──
   newBk.bookedAt    = (editing && editing.bookedAt) || new Date().toISOString();                              // exact create timestamp
@@ -807,9 +812,16 @@ function bookingV2CommitBooking(status){
     const _st = (newBk.status||status).toUpperCase();
     const _k = _st.indexOf('PENDING')>=0 ? 'pending' : (_st.indexOf('REJECT')>=0 ? 'error' : 'success');
     const _n = (newBk.trips||[]).filter(t=>t.bookingMode==='charter').length;
-    laSaveToast({kind:_k, title:(wasEditing?'อัปเดต booking แล้ว':'บันทึก booking แล้ว'), id:newBk.id, status:_st,
+    if(_askAppr) laSaveToast({kind:'pending', title:'บันทึกแล้ว · ยังไม่อนุมัติ', id:editing.opsCode||newBk.id, status:'PENDING APPROVAL', sub:'ต้องกด Approve อีกครั้ง ใบถึงจะ Confirmed', dur:9000});
+    else laSaveToast({kind:_k, title:(wasEditing?'อัปเดต booking แล้ว':'บันทึก booking แล้ว'), id:newBk.id, status:_st,
       sub: tripsModified ? `🚤 ล็อกเหมาลำ · ${_n} ลำ` : ''});
   }
+  if(_askAppr && window._laOpsCommitSync && typeof window._laOpsCommitSync.then==='function') window._laOpsCommitSync.then(function(){
+    const b=(SB_BOOKINGS||[]).find(function(x){ return x && x.id===newBk.id; });
+    if(!b || b.status!=='pending_approval' || document.getElementById('apk-ov') || _bkV2.newBooking) return;   // decided meanwhile, or the person is already on something else
+    if(typeof bookingV2ApprMay==='function' && !bookingV2ApprMay('portal')) return;
+    bookingV2ApprAsk(b.id, 'approve', false, true);
+  }, function(){});
   try{ if(typeof bkImpAfterSave==='function') bkImpAfterSave(newBk); }catch(_e){}   /* §bkImp · ใบนำเข้า → เปิดใบถัดไป */
 }
 

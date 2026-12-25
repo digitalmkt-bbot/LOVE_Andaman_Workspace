@@ -5,7 +5,7 @@
 //   - the sheet opens at once; the seat check of an over-capacity booking is read into it while it is open
 //   - on confirm the sheet closes and the row leaves the list before the server answers (a refusal puts it back, 40-ops-bookings tx)
 //   The legacy functions keep their browser dialogs when called without {ok:true} (booking detail page, UI tests).
-function bookingV2ApprAsk(id, kind, notDup){
+function bookingV2ApprAsk(id, kind, notDup, saved){   // saved: §portalSaveAppr · opened right after an edit of an agent's own booking was saved
   if(kind==='approve' && !notDup && typeof bookingV2PortalDupOpen==='function' && bookingV2PortalDupOpen(id)) return;   // §portalDup · a repeated portal booking is compared first
   var b=(typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]).find(function(x){ return x && x.id===id; }); if(!b) return;
   var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
@@ -32,7 +32,7 @@ function bookingV2ApprAsk(id, kind, notDup){
     : ((+ap.totOver||0)>0?'+'+(+ap.totOver)+' seats over the company quota':'Over the company quota');
   var why = foc ? (focReason ? esc(focReason)+(focTypeName && focReason.toLowerCase().indexOf(focTypeName.toLowerCase())<0?' <small>&middot; '+esc(focTypeName)+'</small>':'') : '<span class="miss">No reason entered'+(rej?'':' &middot; type one below')+'</span>')
     : type==='disc' ? ('&#3647;'+(tot+dsc).toLocaleString()+' &rarr; <b>&#3647;'+tot.toLocaleString()+'</b>'+(ap.saleName?' <small>&middot; sales '+esc(ap.saleName)+'</small>':''))
-    : type==='portal' ? 'Not checked by staff yet &middot; approving confirms the booking'
+    : type==='portal' ? (saved ? 'บันทึกการแก้ไขแล้ว &middot; ใบนี้ยังไม่ Confirmed จนกว่าจะกด Approve' : 'Not checked by staff yet &middot; approving confirms the booking')
     : ((ap.over||[]).map(function(o){ return esc(o.name||'')+' '+esc(o.date||'')+' &middot; asks '+(+o.need||0)+(o.licFree!=null?' &middot; real seats left '+(+o.licFree):''); }).join('<br>')||'Approving sells past the allotment');
   var hero='<div class="apk-hero '+type+'"><small>'+(rej?'You are rejecting':'You are approving')+'</small><b>'+what+'</b><p>'+(foc?'<em>Reason</em>':'')+why+'</p></div>';
   var row=function(l,v){ return '<div class="apk-r"><span>'+l+'</span><div>'+v+'</div></div>'; };
@@ -86,7 +86,7 @@ function bookingV2ApprAsk(id, kind, notDup){
       +row(fill?'Pax':'Pax &middot; amount','<b>'+pax+' pax</b>'+(fill?'':' &middot; &#3647;'+(+b.total||0).toLocaleString())+(ap.requestedBy||fa.requestedBy?' <small style="color:#64748B">&middot; asked by '+esc(ap.requestedBy||fa.requestedBy)+'</small>':''))
       +(fill?fill.html:'')+seats+field
     +'</div>'
-    +'<div class="apk-x"><small>'+(rej?'The booking becomes Rejected.':'The booking becomes Confirmed.')+'</small><button type="button" id="apk-c">Cancel</button><button type="button" id="apk-go" class="'+(rej?'no':'ok')+'">'+(rej?'Reject':'&#10003; Approve')+'</button></div>'
+    +'<div class="apk-x"><small>'+(rej?'The booking becomes Rejected.':'The booking becomes Confirmed.')+'</small><button type="button" id="apk-c">'+(saved?'ไว้ทีหลัง':'Cancel')+'</button><button type="button" id="apk-go" class="'+(rej?'no':'ok')+'">'+(rej?'Reject':'&#10003; Approve')+'</button></div>'
   +'</div>';
   var close=function(){ document.removeEventListener('keydown',key,true); ov.remove(); };
   var filled=false;

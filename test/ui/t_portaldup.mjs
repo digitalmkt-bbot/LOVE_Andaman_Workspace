@@ -144,6 +144,22 @@ for (const v of ['compact', 'layer', 'classic']) {
   ok('By trip ' + v + ': the mark is seen in full, under the number', !!s && s.inside && s.below && s.h > 8, s);
 }
 
+console.log('[3] §portalSaveAppr: an edit is not an approval, and the page says so');
+const ed = await full(await mk(agentTk, { voucher_ref: 'AS-4', lead_pax: 'Rayan Kobayssi', trips: [{ route_id: 'r5', date: D3, pax: { ad_fr: 4 } }] }));
+await ev((i) => laOps.openBooking(i), ed.id);
+const eid = await local(ed.id);
+await ev(() => { window.__toasts = []; const f = window.laSaveToast; window.laSaveToast = (o) => { window.__toasts.push((o.title || '') + '|' + (o.status || '')); return f(o); }; });
+await ev((i) => bookingV2EditBooking(i), eid); await settle(1500);
+await ev((a) => { const d = _bkV2.newBooking; d.pickupAreaId = a.id; d.pickupArea = 'Patong'; d.pickupZone = 'PK'; d.trips.forEach((t) => { t.zone = 'PK'; }); d.leadNationality = 'US'; bookingV2CommitBooking('confirmed'); }, pa); await settle(2000);
+const e1 = await api('/v1/bookings/' + ed.id);
+s = await ev(() => ({ toasts: window.__toasts, sheet: (document.querySelector('#apk-ov') || {}).innerText, off: (document.getElementById('apk-go') || {}).disabled }));
+ok('server: the edit is saved, the booking still waits', e1.status === 'pending_approval' && e1.lead_nationality === 'US' && e1.pickup_area_id === pa.id, [e1.status, e1.lead_nationality, e1.pickup_area_id]);
+ok('no notice says CONFIRMED', s.toasts.length && !s.toasts.some((t) => /\|CONFIRMED|SERVER/.test(t)), s.toasts);
+ok('the Approve sheet opens by itself, ready to press', /ยังไม่ Confirmed/.test(s.sheet || '') && s.off === false, s);
+await shot('5-after-edit');
+await page.click('#apk-go'); await settle(1200);
+ok('server: approved from that sheet', (await api('/v1/bookings/' + ed.id)).status === 'confirmed');
+
 ok('the server refused nothing', !refusals.length, refusals);
 ok('no page errors', !errors.length, errors);
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall ok');
