@@ -2232,10 +2232,17 @@ function bookingV2RenderTab2(){
          ที่เดียว ไม่ใช่สถานะ · ล็อกแบบช่วงที่หมดเฉพาะรอบนี้ สถานะยังเป็น active อยู่
          (bookingV2DrawLock ไม่ตีตรา depleted ให้ล็อกแบบช่วง เพราะรอบอื่นยังมีที่)
          ร่องรอยว่าที่นั่งมาจากโควตาใคร ยังอยู่ที่ป้าย "จากล็อก" บนใบจอง        */
+      /* §lkSince (2026-12-25) · owner "ควรขึ้นให้หน่อย ว่าล็อคไว้ตั้งแต่วันที่เท่าไหร่ … ขอให้กระชับ"
+         the day the lock was made takes the place of the words "Seat lock" (the row already shows 🔒 twice)
+         then "ใส่เวลาด้วย ใส่สีให้เห็นชัดหน่อย" · day and time in a coloured tag · year and who in the title */
+      const _since = bookingV2LockSince(l);
+      const _sinceHtml = _since
+        ? `<span class="lkwait" title="${esc(laTp('ล็อกไว้ตั้งแต่ {0}', _since.full) + (l.createdBy ? ' · ' + l.createdBy : ''))}"><b class="lksince">${laTp('ล็อก {0}', _since.day + (_since.time ? ' ' + _since.time : ''))}</b> ${laT('ยังไม่ส่งชื่อ')}</span>`
+        : `<span class="lkwait">${laT('ล็อกที่นั่ง · ยังไม่ส่งชื่อ')}</span>`;
       const _row = (_held>0 || _pd>0) ? `<tr class="t2-row t2-lrow${_held>0?'':' t2-lpend'}" data-rid="${esc(rid)}" data-lk="${esc(l.id)}" style="--lc:${_c};--lci:${_ci}">`
         + `<td class="t2-vc"><span class="lkcode">&#128274; ${esc(_code)}</span></td>`
         + `<td><span class="lkwho" style="background:${_c};color:${_ink}">${esc(_nm)}</span></td>`
-        + `<td class="t2-cu"><span class="lkwait">${_held>0?laT('ล็อกที่นั่ง · ยังไม่ส่งชื่อ'):laT('รอที่ว่าง · ยังไม่คอนเฟิร์ม')}</span>`
+        + `<td class="t2-cu">${_held>0?_sinceHtml:`<span class="lkwait">${laT('รอที่ว่าง · ยังไม่คอนเฟิร์ม')}</span>`}`
           + (_pd?`<span class="lkpd" data-lkpd="${esc(l.id)}" title="${laTp('ขอไว้ {0} ที่ · ยังไม่ได้ที่ {1}', _qty, _pd)} · ${laT('ไม่กันที่นั่ง ดึงไปจองไม่ได้')}">&#9203; Pending ${_pd}</span>`:'')
           + (_kids.length?`<span class="lkkid${(_kidPd===_kids.length)?' pd':''}" title="${laT('กรุ๊ปย่อย')} · ${esc(_kidTip)}">&#8627; ${laTp('{0} กรุ๊ป', _kids.length)}${_kidPd?(' &middot; &#9203;'+_kidPd):''}</span>`:'')
           + `</td>`
@@ -3313,6 +3320,8 @@ function bookingV2Tab2Style(){
       padding:3px 8px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
       vertical-align:middle}
     .t2-lrow .lkwait{font-size:11.5px;font-style:italic;color:#9a8b78}
+    .t2-mtbl .t2-lrow .lkwait .lksince{display:inline-block;margin-right:2px;padding:2px 6px;border-radius:5px;background:#FFD5C2;
+      color:#7F1D1D;font-size:11px;font-weight:700;font-style:normal;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}
     /* เหตุผลของล็อกยาวได้ไม่จำกัด · ช่อง Special request กว้าง 118px ตัดท้ายด้วยจุดสามจุด
        ไม่งั้นข้อความถูกตัดกลางคำเฉย ๆ อ่านไม่รู้ว่ามีต่อ (ตัวเต็มอยู่ใน title) */
     /* ข้อความยาวได้ไม่จำกัด · ตัดท้ายตามความกว้างของช่องที่มันอยู่
@@ -4217,3 +4226,13 @@ function bookingV2DepartSlots(grp, date, flex){
   return out;
 }
 if(typeof window!=='undefined'){ window.bookingV2DepartSlots=bookingV2DepartSlots; }
+
+/* §lkSince · the day a seat lock was made, Thai time whatever the desk's clock zone · null when the lock carries no date
+   a bare yyyy-mm-dd (old rows) has no time to show */
+function bookingV2LockSince(l){
+  const raw = String((l && l.createdAt) || ''), t = Date.parse(raw);
+  if(!raw || isNaN(t)) return null;
+  const d = new Date(t + 7*3600*1000), day = d.getUTCDate() + ' ' + laMonAbbr()[d.getUTCMonth()];
+  const time = raw.length > 10 ? d.toISOString().slice(11,16) : '';
+  return { day, time, full: day + ' ' + d.getUTCFullYear() + (time ? ' ' + time : '') };
+}
