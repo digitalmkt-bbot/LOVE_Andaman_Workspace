@@ -5169,6 +5169,11 @@ function renderCalSheet(wrap){
   let hasWx=false, hasCh=false;
   live.forEach(r=>Object.values(data[r.id].days).forEach(g=>{ const k=kind(g); if(k==='wx') hasWx=true; if(k==='ch') hasCh=true; }));
 
+  /* §calPierSplit (2026-12-25) · owner: "ถ้ามันโผล่ 2 ท่าเรือ แยกให้ด้วยได้ไหม" · ชุดที่มีโปรแกรมมากกว่า 1 ท่า = แบ่งช่วงตามท่า มีหัวชื่อท่า · ท่าเดียว = เหมือนเดิม */
+  const PIER_NAME={tublamu:'Tub Lamu', panwa:'Visit Panwa', ranong:'Ranong', rawai:'Rawai', other:'Other'};
+  const grp=[]; live.forEach(r=>{ let g=grp.find(x=>x.p===r.pier); if(!g){ g={p:r.pier,rs:[]}; grp.push(g); } g.rs.push(r); });
+  const split=grp.length>1;
+  const pHead=(g)=>`<div class="cs-ph"><b>${E(PIER_NAME[g.p]||g.p||'Other')}</b><span>${g.rs.length} programme${g.rs.length===1?'':'s'}</span><i></i></div>`;
   /* ── ตาราง ── */
   let body='';
   if(!live.length){
@@ -5176,13 +5181,13 @@ function renderCalSheet(wrap){
   } else if(rows){
     body=`<div class="cs-rt"><div></div>`+dates.map(d=>{ const we=(d.getDay()===0||d.getDay()===6), td=(_csDs(d)===TODAY_STR);
         return `<div class="cs-rh${we?' we':''}${td?' td':''}">${DOW[d.getDay()]}<b>${d.getDate()}</b><i>${(d.getDate()===1||d===dates[0])?MON[d.getMonth()]:'&nbsp;'}</i></div>`; }).join('')
-      +live.map(r=>{ const v=_calVivid(r.color), o=data[r.id];
+      +grp.map(g=>(split?pHead(g):'')+g.rs.map(r=>{ const v=_calVivid(r.color), o=data[r.id];
         return `<div class="cs-rn" style="background:linear-gradient(90deg,${v},${_csMix(v,'#000F4C',.25)})"><b>${E(nm(r))}</b></div>`
-          +dates.map(d=>{ const g=o.days[_csDs(d)], k=kind(g); return g ? `<div class="cs-rc ${k}"${tip(r,d,g,k)}>${txt(g,k)}</div>` : `<div class="cs-rc no"></div>`; }).join(''); }).join('')
+          +dates.map(d=>{ const g=o.days[_csDs(d)], k=kind(g); return g ? `<div class="cs-rc ${k}"${tip(r,d,g,k)}>${txt(g,k)}</div>` : `<div class="cs-rc no"></div>`; }).join(''); }).join('')).join('')
       +`</div>`;
   } else {
     const dow=`<div class="cs-dw">${DOW.map((x,i)=>`<span class="${(i===0||i===6)?'we':''}">${x}</span>`).join('')}</div>`;
-    body=`<div class="cs-cg">`+live.map(r=>{ const v=_calVivid(r.color), o=data[r.id];
+    body=grp.map(g=>(split?pHead(g):'')+`<div class="cs-cg">`+g.rs.map(r=>{ const v=_calVivid(r.color), o=data[r.id];
       const cells=dates.map(d=>{ const ds=_csDs(d);
         if(ds<startDs) return `<div class="cs-c gone"></div>`;
         const g=o.days[ds], k=kind(g), td=(ds===TODAY_STR);
@@ -5190,7 +5195,7 @@ function renderCalSheet(wrap){
         if(!g) return `<div class="cs-c no${td?' td':''}">${dn}<b></b>${style==='bars'?'<i class="cs-bar off"></i>':''}</div>`;
         const bar=(style==='bars') ? `<i class="cs-bar"><u style="width:${(k==='full'||k==='ch')?100:k==='wx'?0:Math.max(0,Math.min(100,g.pct==null?0:g.pct))}%;background:${k==='full'?'#D92D20':k==='low'?'#FF6B3D':v}"></u></i>` : '';
         return `<div class="cs-c ${k}${td?' td':''}"${tip(r,d,g,k)}>${dn}<b>${txt(g,k)}</b>${bar}</div>`; }).join('');
-      return `<div class="cs-card" style="--c:${v}"><div class="cs-cn" style="border-top-color:${v}"><i style="background:${v}"></i><b style="color:${_csMix(v,'#000F4C',.38)}">${E(nm(r))}</b></div>${dow}<div class="cs-cd">${cells}</div></div>`; }).join('')+`</div>`;
+      return `<div class="cs-card" style="--c:${v}"><div class="cs-cn" style="border-top-color:${v}"><i style="background:${v}"></i><b style="color:${_csMix(v,'#000F4C',.38)}">${E(nm(r))}</b></div>${dow}<div class="cs-cd">${cells}</div></div>`; }).join('')+`</div>`).join('');
   }
   const lg=(cls,t,l)=>`<span><b class="${cls}">${t}</b>${l}</span>`;
   const legend=lg('ok','24','Available')+lg('low','6','Low')+lg('full','FULL','Sold out')
@@ -5208,7 +5213,6 @@ function renderCalSheet(wrap){
   const sets=setRow(allOn,'All programmes',pool.length,'calSetAll()','')
     +(CAL_ROUTE_SETS||[]).map(st=>{ const n=(st.routes||[]).filter(i=>poolIds.has(i)).length;
         return setRow(st.id===actId, st.name, n, `calSetApply('${E(st.id)}')`, canEd?`<u title="Delete this set" onclick="event.stopPropagation();calSetDelete('${E(st.id)}')">&times;</u>`:''); }).join('');
-  const PIER_NAME={tublamu:'Tub Lamu', panwa:'Visit Panwa', ranong:'Ranong', rawai:'Rawai', other:'Other'};
   const piers=[]; pool.slice().sort((a,b)=>key(a)-key(b)).forEach(r=>{ let p=piers.find(x=>x.p===r.pier); if(!p){ p={p:r.pier,rs:[]}; piers.push(p); } p.rs.push(r); });
   const ticks=piers.map(p=>`<div class="cs-pg">${E(PIER_NAME[p.p]||p.p||'')}</div>`+p.rs.map(r=>{ const on=!hid.has(r.id);
       return `<label class="cs-ck${on?' on':''}" onclick="${on?'calHideRoute':'calUnhideRoute'}('${E(r.id)}')"><u>${on?'✓':''}</u><i style="background:${_calVivid(r.color)}"></i>${E(nm(r))}</label>`; }).join('')).join('');
@@ -5245,6 +5249,12 @@ function renderCalSheet(wrap){
   .cs-seg button{font-size:11.5px;font-weight:800;padding:5px 13px;border:0;border-radius:999px;background:transparent;color:#C9D4F2}
   .cs-seg button.on{background:#fff;color:#000F4C}
   .cs-nav{display:inline-flex;align-items:center;gap:3px}.cs-nav .cs-btn{padding:7px 11px}
+  .cs-ph{display:flex;align-items:center;gap:10px;margin:16px 0 10px}
+  .cs-ph:first-of-type{margin-top:2px}
+  .cs-ph b{font-size:13px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#fff;background:#000F4C;border-radius:7px;padding:5px 12px 5px 14px}
+  .cs-ph span{font-size:12px;font-weight:600;color:#4A5675}
+  .cs-ph i{flex:1;height:2px;background:#C6D1E3;border-radius:2px}
+  .cs-rt .cs-ph{grid-column:1/-1;margin:10px 0 2px}
   .cs-left{width:284px;flex:none}
   .cs-lb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
   .cs-set{border:1px solid #C6D1E3;border-radius:10px;padding:8px 9px 8px 11px;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;row-gap:3px;align-items:start;font-size:12.5px;cursor:pointer;background:#fff}
