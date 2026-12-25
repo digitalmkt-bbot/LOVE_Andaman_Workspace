@@ -245,6 +245,9 @@ html[data-sb-theme="dark"] %H .dk .dv-lvmk::after{box-shadow:inset 0 0 0 1px rgb
 %H .dk .dv-ddbt{background:var(--k-chip);border:1px solid var(--k-line);color:var(--k-ink);padding:5px 12px;font-size:10.5px}
 %H .dk .dv-ddbt:hover{background:var(--k-soft)}
 %H .dk .dv-lvlist,%H .dk .dv-blist,%H .dk .dp-body{scrollbar-color:var(--k-line) transparent}
+/* §dashNoBar (owner 2026-12-25: "เอา Scroll ออกหน่อย") · no scrollbar drawn anywhere in the deck; every list still scrolls by wheel, touch and keys */
+%H .dk,%H .dk *{scrollbar-width:none;-ms-overflow-style:none}
+%H .dk::-webkit-scrollbar,%H .dk *::-webkit-scrollbar{display:none;width:0;height:0}
 
 /* ── Seats available ── */
 %H .dk .dv-chips span{background:var(--k-chip);border:1px solid var(--k-line);color:var(--k-ink2)}
