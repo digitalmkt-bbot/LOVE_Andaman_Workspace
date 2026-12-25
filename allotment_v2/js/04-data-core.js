@@ -5189,6 +5189,7 @@ function renderCalSheet(wrap){
   const off=(window._csOff||0);
   const wd=today.toLocaleDateString('en-GB',{weekday:'long'}), mo=today.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
 
+  const _lbTop=((wrap.querySelector('.cs-lb')||{}).scrollTop)||0;   /* §calPin · ติ๊กแล้วรายการไม่เด้งกลับบน */
   wrap.innerHTML=`<style>
   #view-calendar .page-hd{display:none}
   #cal-wrap{background:#F6F8FB !important;margin-top:-16px !important}
@@ -5311,10 +5312,18 @@ function renderCalSheet(wrap){
   .s-bars .cs-c.low b{color:#B93A0E}
   .s-bars .cs-c.full b,.s-bars .cs-c.ch b,.s-bars .cs-c.wx b{font-size:10.5px;letter-spacing:.05em;line-height:1.85}
   .s-bars .cs-c.full b{color:#D92D20}.s-bars .cs-c.ch b{color:#00566B}.s-bars .cs-c.wx b{color:#475569}
+  /* §calPin (2026-12-25) · owner: "เพิ่มการตรึง Header บน ให้เลื่อนได้ของ Saved set" · หัวหน้าอยู่กับที่ · แถบ Saved sets ตรึงใต้หัวและเลื่อนในตัวเอง */
+  @media (min-width:1101px){
+    .cs-hd{position:sticky;top:var(--rc-top,6px);z-index:40;background:#F6F8FB;padding:10px 0 10px;margin:-10px 0 -10px}
+    .cs-hd::before{content:"";position:absolute;left:-18px;right:-18px;top:-30px;bottom:0;background:#F6F8FB;z-index:-1;pointer-events:none}
+    .cs-row{align-items:flex-start}
+    .cs-left{position:sticky;top:calc(var(--rc-hd,84px) + 2px);max-height:calc(100vh - var(--rc-hd,84px) - 14px);display:flex;flex-direction:column;overflow:hidden}
+    .cs-left .cs-lb{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  }
   @media (max-width:1100px){ .cs-row{flex-direction:column}.cs-left{width:100%}.cs-right{width:100%}.cs-mid{display:none} }
   </style>
   <div class="cs">
-    <div class="cs-hd">
+    <div class="cs-hd rc-chrome">
       <span class="cs-date"><span class="cs-dn">${today.getDate()}</span><span class="cs-dg"><b>${wd}</b><span>${mo}</span></span></span>
       <span class="cs-mid"><span class="cs-brand">LOVE ANDAMAN</span><span class="cs-page">CALENDAR</span></span>
       <span class="cs-rt0"><span class="cs-live">Updated ${hhmm}</span></span>
@@ -5336,6 +5345,8 @@ function renderCalSheet(wrap){
       </div>
     </div>
   </div>`;
+  try{ const lb=wrap.querySelector('.cs-lb'); if(lb&&_lbTop) lb.scrollTop=_lbTop; }catch(_){}
+  try{ if(typeof rcSyncSticky==='function') rcSyncSticky(wrap); }catch(_){}   /* §calPin */
 }
 
 function renderCal(){
