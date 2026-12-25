@@ -97,6 +97,31 @@ let c1 = await api('/v1/bookings/' + copy.id), s1 = await api('/v1/bookings/' + 
 ok('server: the copy is closed, the staff booking untouched', c1.status === 'rejected' && s1.status === staff.status && s1.total === staff.total, [c1.status, s1.status]);
 ok('server: the note names the kept booking', JSON.stringify(c1.approvals).includes('Duplicate of ' + staff.code), c1.approvals);
 
+console.log('[1b] §portalDupFill: what the kept booking lacks is filled in from the copy');
+const thin = await mk(token, { external_id: 'BK-T-3', voucher_ref: 'AS-3', lead_pax: 'Ilieva Slavcheva', lead_nationality: 'BG', hotel_name: 'Thavorn Beach Village', ...area, trips: [{ route_id: 'r5', date: D2, zone: 'PK', pax: { ad_fr: 2 } }] });
+const rich = await full(await mk(agentTk, { voucher_ref: 'AS-3', lead_pax: 'Ms.Slavena Vativa', hotel_name: 'Pick up time 08.20-08.30', room_number: '402', lead_phone: '359898857771', lead_email: 'Vatova slavena@@gmail.com', notes: '-\nPickup location: Pick up time 08.20-08.30', trips: [{ route_id: 'r5', date: D2, pax: { ad_fr: 2 } }] }));
+await ev(([a, b]) => Promise.all([a, b].map((i) => laOps.openBooking(i))), [thin.id, rich.id]);
+const rid = await local(rich.id), before = await api('/v1/bookings/' + thin.id);
+await ev((i) => bookingV2PortalDupOpen(i), rid); await settle(600);
+s = await ev(() => ({ box: Object.fromEntries([...document.querySelectorAll('#apk-ov [data-f]')].map((x) => [x.dataset.f, x.value])), go: document.getElementById('bkpd-go').innerText, hotel: [...document.querySelectorAll('#apk-ov tr.d')].map((x) => x.innerText).join('|') }));
+ok('only the blanks are boxes; a broken e-mail and a time as hotel are not taken', JSON.stringify(s.box) === JSON.stringify({ room_number: '402', lead_phone: '359898857771', lead_email: '' }) && /เติม/.test(s.go) && !/Pick up/.test(s.hotel), s);
+await shot('4-gaps');
+await page.fill('#apk-ov [data-f=lead_email]', 'a@@b.com');
+ok('a broken e-mail typed in holds the button', await ev(() => document.getElementById('bkpd-go').disabled));
+await page.fill('#apk-ov [data-f=lead_email]', '');
+// a refused save closes nothing
+await ev(() => { window.__bw = laOps.bookingWrite; laOps.bookingWrite = () => Promise.reject(Object.assign(new Error('refused'), { code: 'x' })); });
+await page.click('#bkpd-go'); await settle(700);
+s = await ev(() => { laOps.bookingWrite = window.__bw; const g = document.getElementById('bkpd-go'); return { open: !!g, on: g && !g.disabled }; });
+ok('a refused save: sheet stays, the copy still waits', s.open && s.on && (await api('/v1/bookings/' + rich.id)).status === 'pending_approval', s);
+await ev(() => document.querySelectorAll('#la-fail-ov,.la-fail').forEach((x) => x.remove()));
+writes.length = 0;
+await ev(() => document.getElementById('bkpd-go').click()); await settle(1500);
+const t1 = await api('/v1/bookings/' + thin.id), r1 = await api('/v1/bookings/' + rich.id);
+ok('one PATCH, then the copy closed', writes.join() === 'PATCH /v1/bookings/:id,POST /v1/bookings/:id/reject' && r1.status === 'rejected', [writes, r1.status]);
+ok('server: room and phone filled, the rest as before', t1.room_number === '402' && t1.lead_phone === '359898857771' && !t1.lead_email && ['status', 'total', 'hotel_name', 'lead_nationality', 'lead_pax', 'pickup_area_id'].every((f) => t1[f] === before[f]) && JSON.stringify(t1.trips.map((t) => [t.route_id, t.service_date, t.pax, t.zone])) === JSON.stringify(before.trips.map((t) => [t.route_id, t.service_date, t.pax, t.zone])), t1);
+ok('the page shows the filled room', await ev((i) => { const b = SB_BOOKINGS.find((x) => x.opsId === i || x.id === i); return b.roomNumber === '402' && b.leadPhone === '359898857771'; }, thin.id));
+
 console.log('[2] a new portal booking: area and price on the Approve sheet');
 await ev((i) => bookingV2ApprAsk(i, 'approve'), lid); await settle(1200);
 s = await ev(() => { const g = document.getElementById('apk-go'), a = document.getElementById('pf-area'); return { area: a && a.value, off: g && g.disabled, text: (document.querySelector('#apk-ov') || {}).innerText }; });

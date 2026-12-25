@@ -5,6 +5,9 @@
                                name on the same day and programme. One voucher on another day is another trip, not a repeat.
    bookingV2PortalDupOpen(id)  the two bookings side by side, differences marked · "ปิดใบซ้ำ" = POST /reject of the portal copy with the
                                kept booking's code as the reason (seats go back; Restore brings it back) · "ไม่ซ้ำ" goes on to Approve.
+   §portalDupFill (2026-12-25) · owner: "มันมีบ้างข้อมูลที่ขาด สามารถเติมได้ไหม" · what the kept booking has blank (room, phone, …) is
+   a box on this sheet, filled in from the agent's copy, and saved into the kept booking before the copy is closed. Only blanks are ever
+   written; "-", "Pick up time 08.20", a broken e-mail are not taken over. Trip, pax and price are never filled.
    Every Approve on a repeated portal booking opens this sheet first (bookingV2ApprAsk, bookingV2ApproveBooking). */
 var _BKPD_GONE = ['cancelled', 'cancelled_weather', 'rejected'];
 function bookingV2PortalDup(b){
@@ -37,6 +40,19 @@ function bookingV2PortalDup(b){
   }
   return out;
 }
+/* what each box may take: the value to save, or '' when it is no real value */
+var _BKPD_FIELDS = {
+  lead_nationality: function(v){ return (typeof insNatCode === 'function') ? insNatCode(v) : v; },
+  hotel_name: function(v){ return /pick\s*-?\s*up\s*time|^\d{1,2}[.:]\d{2}/i.test(v) ? '' : v; },
+  room_number: function(v){ return v; },
+  lead_phone: function(v){ return v.replace(/\D/g, '').length >= 7 ? v : ''; },
+  lead_email: function(v){ return /^[^\s@]+@[^\s@]+\.[^\s@.]+$/.test(v) ? v : ''; },
+  notes: function(v){ return v.split('\n').filter(function(l){ return /[^\s\-.]/.test(l) && !/^\s*pickup location\s*:/i.test(l); }).join('\n').trim(); }
+};
+function bookingV2PortalDupVal(f, v){
+  v = String(v == null ? '' : v).trim();
+  return /^([-–—_.]*|n\/?a|tb[ac]|none)$/i.test(v) ? '' : _BKPD_FIELDS[f](v);
+}
 function bookingV2PortalDupOpen(id){
   var O = window.laOps, b = ((typeof SB_BOOKINGS !== 'undefined' && SB_BOOKINGS) || []).find(function(x){ return x && x.id === id; });
   var dups = bookingV2PortalDup(b); if(!dups.length) return false;
@@ -52,6 +68,10 @@ function bookingV2PortalDupOpen(id){
    +'.bkpd thead th{padding-top:14px;text-transform:none;letter-spacing:0;font-size:14.5px;font-weight:800}.bkpd thead small{display:block;font-size:12px;font-weight:600;color:#64748B;margin-top:1px}'
    +'.bkpd .k{background:#F0FAF5}.bkpd thead .k{color:#0C6B4A}.bkpd thead .p{color:#B42318}'
    +'.bkpd td b{font-weight:700;color:#0F172A}.bkpd tr.d td b{background:#FFE9B8;border-radius:4px;padding:1px 6px;margin-left:-6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}'
+   +'.bkpd td i{font-style:normal;color:#94A3B8}'
+   +'.bkpd td input,.bkpd td textarea{box-sizing:border-box;width:100%;margin:-3px 0;padding:6px 9px;border:1.5px dashed #94A3B8;border-radius:8px;background:#fff;font:inherit;font-weight:700;color:#0F172A;resize:vertical}'
+   +'.bkpd td input::placeholder{font-weight:500;color:#94A3B8}.bkpd td .on{border:1.5px solid #12805C;color:#0C6B4A}.bkpd td .bad{border:1.5px solid #B42318;color:#B42318}'
+   +'.bkpd .pd-n.g{color:#0C6B4A}'
    +'.bkpd .pd-n{margin:14px 24px 0;font-size:13px;line-height:1.5;color:#7A4A00}.bkpd .pd-n.r{color:#B42318;font-weight:700}'
    +'.bkpd .pd-w{padding:28px 24px;color:#64748B;font-size:14px}'
    +'.bkpd .pd-x{display:flex;align-items:center;gap:8px;padding:16px 24px 20px}.bkpd .pd-x small{flex:1;font-size:12px;line-height:1.45;color:#64748B}'
@@ -94,30 +114,63 @@ function bookingV2PortalDupOpen(id){
     if(!ov.isConnected) return;
     var k = R[0], p = R[1];
     if(gone(k)){ $('bkpd-b').innerHTML = says('r', 'ใบ ' + esc(D.code) + ' ถูกยกเลิกไปแล้ว ใบนี้จึงไม่ซ้ำ'); return; }
+    var edit = may && (typeof laCanEditArea !== 'function' || laCanEditArea('operations') || laCanEditArea('sales'));
     var paxDiff = pax(k) !== pax(p), nd = 0;
     var line = function(label, a, c, cmp){ var d = cmp && c !== '—' && c !== '' && tight(a) !== tight(c); if(d) nd++;
       return '<tr' + (d ? ' class="d"' : '') + '><td>' + label + '</td><td class="k"><b>' + esc(a || '—') + '</b></td><td><b>' + esc(c || '—') + '</b></td></tr>'; };
+    /* a detail: blank in the kept booking = a box, already holding the agent's value when that is a real one */
+    var det = function(label, f){
+      var a = String(k[f] == null ? '' : k[f]).trim(), c = String(p[f] == null ? '' : p[f]).trim(), v = bookingV2PortalDupVal(f, c);
+      if(f === 'lead_nationality'){ a = nat(k); c = nat(p); }
+      if(!edit || bookingV2PortalDupVal(f, a)) return line(label, a, v ? c : '', true).replace('<td><b>—</b></td>', '<td>' + (c ? '<i>' + esc(c) + '</i>' : '<b>—</b>') + '</td>');
+      var at = ' data-f="' + f + '" aria-label="' + label + '" placeholder="ยังไม่มี พิมพ์เติมได้"';
+      return '<tr><td>' + label + '</td><td class="k">' + (f === 'notes' ? '<textarea rows="2"' + at + '>' + esc(v) + '</textarea>' : '<input' + at + ' value="' + esc(v) + '">')
+        + '</td><td>' + (v ? '<b>' + esc(c) + '</b>' : c ? '<i>' + esc(c) + '</i>' : '<b>—</b>') + '</td></tr>'; };
     var tt = function(r){ var t = trip(r); return rName(t.route_id) + ' · ' + when(t.service_date + 'T12:00:00+07:00').split(',')[0]; };
-    var body = line('ทริป', tt(k), tt(p), true) + line('จำนวน', pax(k), pax(p), true) + line('สัญชาติ', nat(k), nat(p), true)
-      + line('โรงแรม', k.hotel_name, p.hotel_name, true) + line('ห้อง', k.room_number, p.room_number, true)
+    var body = line('ทริป', tt(k), tt(p), true) + line('จำนวน', pax(k), pax(p), true) + det('สัญชาติ', 'lead_nationality')
+      + det('โรงแรม', 'hotel_name') + det('ห้อง', 'room_number') + det('เบอร์โทร', 'lead_phone') + det('อีเมล', 'lead_email')
+      + (bookingV2PortalDupVal('notes', p.notes) ? det('หมายเหตุ', 'notes') : '')
       + line('ยอดเงิน', '฿' + (+k.total || 0).toLocaleString(), '฿' + (+p.total || 0).toLocaleString(), +p.total > 0)
       + line('งานที่ทำแล้ว', ready(k), ready(p));
     $('bkpd-b').innerHTML = '<table><thead><tr><th></th><th class="k">ใบที่เก็บไว้<small>' + esc(k.code) + ' · ลง ' + esc(when(k.created_at)) + '</small></th>'
       + '<th class="p">ใบซ้ำจาก Agent<small>' + esc(p.code) + ' · เข้ามา ' + esc(when(p.created_at)) + '</small></th></tr></thead><tbody>' + body + '</tbody></table>'
-      + (paxDiff ? says('r', 'จำนวนคนไม่ตรงกัน เช็คกับ Agent ก่อนปิด') : nd ? says('', 'ช่องสีเหลืองคือข้อมูลที่ไม่ตรงกัน ถ้าใบจาก Agent ถูกกว่า ให้แก้ในใบที่เก็บไว้') : '');
-    if(may) $('bkpd-go').disabled = false;
+      + (paxDiff ? says('r', 'จำนวนคนไม่ตรงกัน เช็คกับ Agent ก่อนปิด') : nd ? says('', 'ช่องสีเหลืองคือข้อมูลที่ไม่ตรงกัน ถ้าใบจาก Agent ถูกกว่า ให้แก้ในใบที่เก็บไว้') : '')
+      + '<div id="bkpd-f"></div>';
+    ov.querySelectorAll('[data-f]').forEach(function(x){ x.oninput = look; });
+    look();
   }, function(e){ if(ov.isConnected) $('bkpd-b').innerHTML = says('r', 'โหลดใบไม่ได้ ลองเปิดใหม่อีกครั้ง') + says('', esc(e && e.message)); });
 
+  /* what the boxes hold now: the button and the line under the table say what will be saved */
+  var boxes = function(){ var o = { send: {}, names: [], bad: [] };
+    ov.querySelectorAll('[data-f]').forEach(function(x){ var f = x.dataset.f, raw = x.value.trim(), v = bookingV2PortalDupVal(f, raw), n = x.getAttribute('aria-label');
+      x.className = !raw ? '' : v ? 'on' : 'bad';
+      if(v){ o.send[f] = v; o.names.push(n); } else if(raw) o.bad.push(n); });
+    return o; };
+  var look = function(){ var o = boxes(), g = $('bkpd-go');
+    g.textContent = o.names.length ? 'เติมแล้วปิดใบซ้ำ' : 'ปิดใบซ้ำ'; g.disabled = !may || !!o.bad.length;
+    $('bkpd-f').innerHTML = (o.bad.length ? says('r', esc(o.bad.join(', ')) + ' ไม่ถูกรูปแบบ แก้หรือลบออกก่อน') : '')
+      + (o.names.length ? says('g', 'จะเติม ' + esc(o.names.join(', ')) + ' ลงใบ ' + esc(D.code) + ' · ไม่ต้องการช่องไหน ลบออกได้') : ''); };
+
   $('bkpd-go').onclick = function(){
-    var btn = this; btn.disabled = true;
+    var btn = this, want = boxes(), filled = []; if(want.bad.length) return;
+    btn.disabled = true;
     /* the kept booking is read once more: a copy is never closed when the other one is already gone */
     get(D.id).then(function(k){
       if(!ov.isConnected) return;
       if(gone(k)){ $('bkpd-b').innerHTML = says('r', 'ใบ ' + esc(D.code) + ' เพิ่งถูกยกเลิก จึงยังไม่ปิดใบนี้'); return; }
+      /* only what is still blank is written; a refused save closes nothing */
+      var send = {}; Object.keys(want.send).forEach(function(f, i){ if(!bookingV2PortalDupVal(f, k[f])){ send[f] = want.send[f]; filled.push(want.names[i]); } });
+      if(!filled.length) return k;
+      btn.textContent = 'กำลังเติม…'; ov.querySelectorAll('[data-f],#bkpd-a').forEach(function(x){ x.disabled = true; });
+      var kept = ((typeof SB_BOOKINGS !== 'undefined' && SB_BOOKINGS) || []).find(function(x){ return x && (x.opsId === k.id || x.id === k.id); });
+      return O.queue(function(){ return O.bookingWrite('PATCH', '/v1/bookings/' + encodeURIComponent(k.id), { id: kept ? kept.id : k.id, opsId: k.id, opsVersion: k.version }, send); })
+        .then(function(j){ if(j && j.id) O.bookings.upsert(j); return k; });
+    }).then(function(k){
+      if(!k) return;
       close();
       bookingV2RejectBooking(id, { ok: true, note: 'Duplicate of ' + k.code });
-      if(typeof bookingV2ApprToast === 'function') bookingV2ApprToast({ ok: true, title: 'ปิดใบซ้ำแล้ว', code: myCode, sub: 'เก็บใบ ' + k.code + ' ไว้' });
-    }, function(e){ btn.disabled = false; if(O && O.fail) O.fail('Duplicate not closed', e); });
+      if(typeof bookingV2ApprToast === 'function') bookingV2ApprToast({ ok: true, title: 'ปิดใบซ้ำแล้ว', code: myCode, sub: 'เก็บใบ ' + k.code + ' ไว้' + (filled.length ? ' · เติม ' + filled.join(', ') + ' แล้ว' : '') });
+    }).catch(function(e){ ov.querySelectorAll('[data-f],#bkpd-a').forEach(function(x){ x.disabled = false; }); if(ov.isConnected && $('bkpd-f')) look(); if(O && O.fail) O.fail('Duplicate not closed', e); });
   };
   return true;
 }
