@@ -5039,12 +5039,14 @@ function calCloseDay(){ window._calDrawer=false; renderCal(); }
    ตาราง 4 แบบ สลับได้ (จำต่อเครื่อง) · Rows 14 วัน · Grid / Clean / Bars 4 สัปดาห์ · เริ่มที่วันนี้เสมอ ข้ามเดือนได้
    ตัวเลข · อ่านอย่างเดียว · ใช้คำตอบของเซิร์ฟเวอร์ (laOpsCalGrid) ถ้ามี ไม่งั้นใช้ _calTripsFor ชุดเดียวกับมุมมอง Routes
    ชุด · ใช้ของ §calSets เดิมทั้งหมด (CAL_ROUTE_SETS / calSetApply / calSetSave / calSetDelete) ไม่มีที่เก็บใหม่
+   สี FULL · แดง #D92D20 (owner 2026-12-25 เดิมกรมท่า)
    รูป · html2canvas 2 เท่า ของ #cs-sheet เท่านั้น (ส่วนในกรอบเส้นประ) · คัดลอกไม่ได้ = ดาวน์โหลดแทน
    มุมมองเดิม Month / Matrix / Routes ยังอยู่ครบ · ปุ่ม Classic ในแถบหัวการ์ด และปุ่ม Sheet ในแถบมุมมองเดิม
    เอาออก · ลบบล็อกนี้ + 2 บรรทัดที่ติดป้าย §calSheet ใน renderCal = กลับไปหน้าเดิม */
 const CS_LOW=10;
 function _csStyle(){ try{ const s=localStorage.getItem('_cal_sheet_style'); return ['rows','grid','clean','bars'].includes(s)?s:'grid'; }catch(e){ return 'grid'; } }
 function calSheetStyle(s){ try{ localStorage.setItem('_cal_sheet_style', s); }catch(e){} renderCal(); }
+function calSheetClear(){ _calSaveHiddenRoutes(new Set(_calSetPool().map(r=>r.id))); renderCal(); }   // เคลียร์ติ๊กทุกโปรแกรม · เริ่มเลือกใหม่
 function calSheetShift(n){ window._csOff = n ? Math.max(0,(window._csOff||0)+n*7) : 0; renderCal(); }
 function _csHx(c){ const m=/^#?([0-9a-f]{6})$/i.exec(String(c||'').trim()); const h=m?m[1]:'185FA5'; return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)); }
 function _csMix(a,b,t){ const x=_csHx(a), y=_csHx(b); return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join(''); }
@@ -5130,7 +5132,7 @@ function renderCalSheet(wrap){
   const canEd=(typeof window.laCanEdit==='function') ? !!window.laCanEdit() : true;
   const actId=_calSetActiveId(), actSet=actId ? (CAL_ROUTE_SETS||[]).find(x=>x.id===actId) : null;
   const poolIds=new Set(pool.map(r=>r.id)), allOn=!pool.some(r=>hid.has(r.id));
-  const title=actSet ? actSet.name : (allOn ? 'All programmes' : 'Custom selection');
+  const title=actSet ? actSet.name : (allOn ? 'All programmes' : (shown.length ? 'Custom selection' : 'No programmes'));
   const dTxt=(d,y)=>d.getDate()+' '+MON[d.getMonth()]+(y?' '+d.getFullYear():'');
   const rng=dTxt(start, start.getFullYear()!==end.getFullYear())+' – '+dTxt(end,true);
   const now=new Date(), hhmm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
@@ -5143,7 +5145,7 @@ function renderCalSheet(wrap){
   /* ── ตาราง ── */
   let body='';
   if(!live.length){
-    body=`<div class="cs-none">No trips in this period for the programmes selected</div>`;
+    body=`<div class="cs-none">${shown.length?'No trips in this period for the programmes selected':'Tick the programmes to show, or pick a saved set'}</div>`;
   } else if(rows){
     body=`<div class="cs-rt"><div></div>`+dates.map(d=>{ const we=(d.getDay()===0||d.getDay()===6), td=(_csDs(d)===TODAY_STR);
         return `<div class="cs-rh${we?' we':''}${td?' td':''}">${DOW[d.getDay()]}<b>${d.getDate()}</b><i>${(d.getDate()===1||d===dates[0])?MON[d.getMonth()]:'&nbsp;'}</i></div>`; }).join('')
@@ -5159,14 +5161,14 @@ function renderCalSheet(wrap){
         const g=o.days[ds], k=kind(g), td=(ds===TODAY_STR);
         const dn=`<s>${d.getDate()}${d.getDate()===1?' '+MON[d.getMonth()]:''}</s>`;
         if(!g) return `<div class="cs-c no${td?' td':''}">${dn}<b></b>${style==='bars'?'<i class="cs-bar off"></i>':''}</div>`;
-        const bar=(style==='bars') ? `<i class="cs-bar"><u style="width:${(k==='full'||k==='ch')?100:k==='wx'?0:Math.max(0,Math.min(100,g.pct==null?0:g.pct))}%;background:${k==='full'?'#000F4C':k==='low'?'#FF6B3D':v}"></u></i>` : '';
+        const bar=(style==='bars') ? `<i class="cs-bar"><u style="width:${(k==='full'||k==='ch')?100:k==='wx'?0:Math.max(0,Math.min(100,g.pct==null?0:g.pct))}%;background:${k==='full'?'#D92D20':k==='low'?'#FF6B3D':v}"></u></i>` : '';
         return `<div class="cs-c ${k}${td?' td':''}"${tip(r,d,g,k)}>${dn}<b>${txt(g,k)}</b>${bar}</div>`; }).join('');
       return `<div class="cs-card" style="--c:${v}"><div class="cs-cn" style="border-top-color:${v}"><i style="background:${v}"></i><b style="color:${_csMix(v,'#000F4C',.38)}">${E(nm(r))}</b></div>${dow}<div class="cs-cd">${cells}</div></div>`; }).join('')+`</div>`;
   }
   const lg=(cls,t,l)=>`<span><b class="${cls}">${t}</b>${l}</span>`;
   const legend=lg('ok','24','Available')+lg('low','6','Low')+lg('full','FULL','Sold out')
     +(hasCh?lg('ch','CH','Charter'):'')+(hasWx?lg('wx','WX','Weather'):'')
-    +(rows?'':lg('td','25','Today'))+(style==='bars'?`<span><i class="cs-bar lgd"><u style="width:65%;background:#1F6BFF"></u></i>Sold</span>`:'');
+    +(rows?'':lg('td','25','Today'))+(style==='bars'?`<span><b style="min-width:0;width:34px;height:6px;padding:0;border-radius:3px;background:linear-gradient(90deg,#1F6BFF 65%,#D5DCE9 65%);vertical-align:middle"></b>Sold</span>`:'');
   const sheet=`<div id="cs-sheet" class="cs-sheet s-${style}" data-name="${E(title)}">
       <div class="cs-top"><div><div class="cs-w">LOVE ANDAMAN · SEATS AVAILABLE</div><h2>${E(title)}<small>${rng}</small></h2></div>
         <div class="cs-lg">${legend}<span class="cs-up">${dTxt(now)} · ${hhmm}</span></div></div>
@@ -5175,7 +5177,7 @@ function renderCalSheet(wrap){
     </div>`;
 
   /* ── ซ้าย · ชุด + ติ๊กโปรแกรม ── */
-  const setRow=(on,name,n,click,del)=>`<div class="cs-set${on?' on':''}" onclick="${click}"><b>${E(name)}</b><span>${n} programme${n===1?'':'s'}</span>${on?'<em>Viewing</em>':''}${del||''}</div>`;
+  const setRow=(on,name,n,click,del)=>`<div class="cs-set${on?' on':''}" onclick="${click}" title="${E(name)}"><b>${E(name)}</b>${del||''}<span>${n} programme${n===1?'':'s'}${on?'<em>Viewing</em>':''}</span></div>`;
   const sets=setRow(allOn,'All programmes',pool.length,'calSetAll()','')
     +(CAL_ROUTE_SETS||[]).map(st=>{ const n=(st.routes||[]).filter(i=>poolIds.has(i)).length;
         return setRow(st.id===actId, st.name, n, `calSetApply('${E(st.id)}')`, canEd?`<u title="Delete this set" onclick="event.stopPropagation();calSetDelete('${E(st.id)}')">&times;</u>`:''); }).join('');
@@ -5217,17 +5219,17 @@ function renderCalSheet(wrap){
   .cs-nav{display:inline-flex;align-items:center;gap:3px}.cs-nav .cs-btn{padding:7px 11px}
   .cs-left{width:284px;flex:none}
   .cs-lb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
-  .cs-set{border:1px solid #C6D1E3;border-radius:10px;padding:8px 11px;display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;background:#fff}
+  .cs-set{border:1px solid #C6D1E3;border-radius:10px;padding:8px 9px 8px 11px;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;row-gap:3px;align-items:start;font-size:12.5px;cursor:pointer;background:#fff}
   .cs-set:hover{border-color:#00BCDF}
-  .cs-set b{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .cs-set span{color:#4A5675;font-size:11px;margin-left:auto;white-space:nowrap}
+  .cs-set b{grid-column:1;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+  .cs-set span{grid-column:1 / -1;color:#4A5675;font-size:11px;display:flex;align-items:center;gap:7px}
   .cs-set.on{border-color:#00BCDF;background:#E3F7FC;box-shadow:inset 3px 0 0 #00BCDF}
-  .cs-set.on span{display:none}.cs-set.on em{margin-left:auto}
   .cs-set em{font-style:normal;font-size:9.5px;font-weight:800;background:#00BCDF;color:#04113A;border-radius:999px;padding:2px 7px}
-  .cs-set u{text-decoration:none;color:#8A93AA;font-size:16px;line-height:1;padding:0 2px}.cs-set u:hover{color:#A8362B}
+  .cs-set u{grid-column:2;grid-row:1;text-decoration:none;color:#8A93AA;font-size:16px;line-height:1.1;padding:0 2px}.cs-set u:hover{color:#A8362B}
   .cs-add{border:1.5px dashed #AEBBD2;border-radius:10px;padding:8px;text-align:center;font-size:12px;font-weight:700;color:#36415F;background:#fff}
   .cs-add:hover{border-color:#00BCDF;color:#000F4C}
-  .cs-lh{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#4A5675;margin:8px 0 0}
+  .cs-lh{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#4A5675;margin:8px 0 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .cs-lh button{font-size:10.5px;font-weight:800;letter-spacing:0;text-transform:none;border:1px solid #AEBBD2;background:#fff;color:#36415F;border-radius:999px;padding:3px 10px}.cs-lh button:hover{border-color:#A8362B;color:#A8362B}
   .cs-pg{font-size:9.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#4A5675;margin-top:6px}
   .cs-ck{display:flex;align-items:center;gap:7px;font-size:12px;color:#4A5675;line-height:1.5;cursor:pointer;padding:1px 0}
   .cs-ck u{text-decoration:none;width:15px;height:15px;border-radius:4px;border:1.5px solid #AEBBD2;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#04113A;flex:none;background:#fff}
@@ -5240,14 +5242,14 @@ function renderCalSheet(wrap){
   .cs-dead{margin:0 14px 12px;font-size:11.5px;color:#4A5675}
   /* ── แผ่นที่ออกเป็นรูป ── */
   .cs-sheet{background:#fff;padding:16px 18px 12px;border-radius:10px;min-width:860px;color:#04103A}
-  .cs-top{display:flex;align-items:flex-end;gap:16px;padding-bottom:10px;border-bottom:2px solid #04103A;margin-bottom:12px}
-  .cs-w{font-size:11px;font-weight:800;letter-spacing:.32em;color:#4A5675}
+  .cs-top{display:flex;align-items:flex-end;gap:16px;padding-bottom:12px;border-bottom:2px solid #04103A;margin-bottom:12px}
+  .cs-w{font-size:11px;font-weight:800;letter-spacing:.32em;color:#4A5675;margin-bottom:8px}
   .cs-top h2{font-size:25px;font-weight:800;letter-spacing:-.01em;margin:0;line-height:1.2}
   .cs-top h2 small{font-size:13.5px;font-weight:700;color:#4A5675;margin-left:8px;white-space:nowrap}
   .cs-lg{margin-left:auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:flex-end;font-size:11.5px}
   .cs-lg span{white-space:nowrap}
   .cs-lg b{display:inline-block;min-width:30px;text-align:center;border-radius:6px;padding:1px 6px;font-size:11.5px;font-weight:800;margin-right:5px}
-  .cs-lg b.ok{border:1px solid #C3CDDF}.cs-lg b.low{background:#FFEBE0;color:#B93A0E}.cs-lg b.full{background:#000F4C;color:#fff}
+  .cs-lg b.ok{border:1px solid #C3CDDF}.cs-lg b.low{background:#FFEBE0;color:#B93A0E}.cs-lg b.full{background:#D92D20;color:#fff}
   .cs-lg b.ch{background:#D6F3FA;color:#00566B}.cs-lg b.wx{background:#E6E9F0;color:#475569}.cs-lg b.td{background:#00BCDF;color:#04113A}
   .cs-up{font-weight:700}
   .cs-ft{display:flex;justify-content:space-between;font-size:11px;color:#4A5675;margin-top:10px}
@@ -5264,7 +5266,7 @@ function renderCalSheet(wrap){
   .cs-rn b{font-size:16.5px;font-weight:800;line-height:1.2}
   .cs-rc{border-radius:10px;height:54px;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800;background:#EAF1FB;color:#04103A}
   .cs-rc.low{background:#FFE1D2;color:#B93A0E;border:1.5px solid #F4A27F}
-  .cs-rc.full{background:#000F4C;color:#fff;font-size:12px;letter-spacing:.04em}
+  .cs-rc.full{background:#D92D20;color:#fff;font-size:12px;letter-spacing:.04em}
   .cs-rc.ch{background:#D6F3FA;color:#00566B;font-size:13px}.cs-rc.wx{background:#E6E9F0;color:#475569;font-size:13px}
   .cs-rc.no{background:#F6F8FB}
   /* Grid / Clean / Bars */
@@ -5287,7 +5289,7 @@ function renderCalSheet(wrap){
   .s-grid .cs-c b{font-size:19px}
   .s-grid .cs-c.gone{background:transparent}.s-grid .cs-c.no{background:#F6F8FB}
   .s-grid .cs-c.low{background:#FFE1D2;border:1.5px solid #F4A27F;padding:1.5px 3.5px .5px}.s-grid .cs-c.low b,.s-grid .cs-c.low s{color:#B93A0E}
-  .s-grid .cs-c.full{background:#000F4C}.s-grid .cs-c.full b{color:#fff;font-size:11px;letter-spacing:.06em}.s-grid .cs-c.full s{color:#AEBBE4}
+  .s-grid .cs-c.full{background:#D92D20}.s-grid .cs-c.full b{color:#fff;font-size:11px;letter-spacing:.06em}.s-grid .cs-c.full s{color:#FFD5D0}
   .s-grid .cs-c.td.full s,.s-grid .cs-c.td.low s{color:#04113A}
   .s-grid .cs-c.ch{background:#D6F3FA}.s-grid .cs-c.ch b{color:#00566B;font-size:12px}
   .s-grid .cs-c.wx{background:#E6E9F0}.s-grid .cs-c.wx b{color:#475569;font-size:12px}
@@ -5299,7 +5301,7 @@ function renderCalSheet(wrap){
   .s-clean .cs-c s{align-self:center;font-size:9.5px}
   .s-clean .cs-c b{flex:none;min-width:36px;height:27px;border-radius:999px}
   .s-clean .cs-c.low b{background:#FF6B3D;color:#fff}
-  .s-clean .cs-c.full b{background:#000F4C;color:#fff;font-size:9.5px;letter-spacing:.04em}
+  .s-clean .cs-c.full b{background:#D92D20;color:#fff;font-size:9.5px;letter-spacing:.04em}
   .s-clean .cs-c.ch b{background:#D6F3FA;color:#00566B;font-size:11px}.s-clean .cs-c.wx b{background:#E6E9F0;color:#475569;font-size:11px}
   /* Bars · ตัวเลข + แถบว่าขายไปแล้วเท่าไร */
   .s-bars .cs-dw{border:0;padding:0 10px}.s-bars .cs-cd{padding:0 10px 10px;column-gap:5px}
@@ -5308,7 +5310,7 @@ function renderCalSheet(wrap){
   .s-bars .cs-c b{flex:none;font-size:17px;line-height:1.15}
   .s-bars .cs-c.low b{color:#B93A0E}
   .s-bars .cs-c.full b,.s-bars .cs-c.ch b,.s-bars .cs-c.wx b{font-size:10.5px;letter-spacing:.05em;line-height:1.85}
-  .s-bars .cs-c.full b{color:#000F4C}.s-bars .cs-c.ch b{color:#00566B}.s-bars .cs-c.wx b{color:#475569}
+  .s-bars .cs-c.full b{color:#D92D20}.s-bars .cs-c.ch b{color:#00566B}.s-bars .cs-c.wx b{color:#475569}
   @media (max-width:1100px){ .cs-row{flex-direction:column}.cs-left{width:100%}.cs-right{width:100%}.cs-mid{display:none} }
   </style>
   <div class="cs">
@@ -5320,7 +5322,7 @@ function renderCalSheet(wrap){
     <div class="cs-row">
       <div class="cs-box cs-left"><div class="cs-bt">Saved sets</div>
         <div class="cs-lb">${sets}${canEd?`<button class="cs-add" onclick="calSetSave()" title="Save the programmes ticked below as a set">+ New set</button>`:''}
-          <div class="cs-lh">In this view</div>${ticks}</div></div>
+          <div class="cs-lh"><span>In this view</span>${pool.some(r=>!hid.has(r.id))?`<button onclick="calSheetClear()" title="Untick every programme">Clear ticks</button>`:''}</div>${ticks}</div></div>
       <div class="cs-box cs-right">
         <div class="cs-bt">Seats available <em>${E(title)}</em><span class="sp"></span>
           <span class="cs-seg">${seg}</span>
