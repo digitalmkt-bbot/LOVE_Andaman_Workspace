@@ -5381,7 +5381,6 @@ function renderCalSheet(wrap){
           <span class="cs-nav"><button class="cs-btn" onclick="calSheetShift(-1)" ${off<=0?'disabled':''} title="One week earlier">&lsaquo;</button><button class="cs-btn" onclick="calSheetShift(0)" ${off<=0?'disabled':''}>From today</button><button class="cs-btn" onclick="calSheetShift(1)" title="One week later">&rsaquo;</button></span>
           <button class="cs-btn p" onclick="calSheetImage(true,this)">Copy as image</button>
           <button class="cs-btn" onclick="calSheetImage(false,this)">Download</button>
-          <button class="cs-btn" onclick="setCalViewMode('month')" title="Month / Matrix / Routes views">Classic</button>
         </div>
         <div class="cs-scr"><div class="cs-cap"><span class="cs-tag">Image area</span><div class="cs-capin">${sheet}</div></div>
         ${dead.length?`<div class="cs-dead"><b>No trips in this period:</b> ${dead.map(r=>E(nm(r))).join(' · ')}</div>`:''}</div>
