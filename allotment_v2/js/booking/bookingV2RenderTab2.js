@@ -308,11 +308,13 @@ function bookingV2RenderTab2(){
   const totalPax = rowsF.reduce((s,r)=> s + (_btSkip(r)?0:(P(r.pax,'ad')+P(r.pax,'chd')+P(r.pax,'inf')+P(r.pax,'foc'))), 0);
 
   // ── Filter bar (pier segmented + program dropdown) · original ──
-  const _hasRw = (typeof ROUTES!=='undefined'?ROUTES:[]).some(x=>x&&x.pier==='rawai');   /* §rawaiPier · ชิปท่า Rawai ขึ้นเมื่อมีโปรแกรมท่านี้ */
+  const _hasRw = (typeof ROUTES!=='undefined'?ROUTES:[]).some(x=>x&&x.pier==='rawai');
+  /* §lavoyaPage (2026-12-25) · owner: "ในหน้าโปรแกรม ให้เหลือแต่ท่าเรือราไวย์ · ในหน้าของ Booking เอาท่าเรือราไวย์ออก" · Lavoya page = one Rawai chip, the other pages have no Rawai chip */
+  const _lvPg = (typeof _bkV2LavoyaOnly!=='undefined' && !!_bkV2LavoyaOnly);   /* §rawaiPier · ชิปท่า Rawai ขึ้นเมื่อมีโปรแกรมท่านี้ */
   const pierBtn = (val,lbl)=>((typeof laPierScoped==='function')&&laPierScoped()) ? '' : `<button class="${pierF===val?'on':''}" onclick="bookingV2Tab2SetPier('${val}')">${lbl}</button>`;   /* §pierScope */
   const filterBar = `
     <div class="t2-filterbar">
-      <div class="t2-seg">${pierBtn('all','All')}${pierBtn('tublamu','Tub Lamu')}${pierBtn('panwa','Visit Panwa')}${pierBtn('ranong','Ranong')}${_hasRw?pierBtn('rawai','Rawai'):''}</div>
+      <div class="t2-seg">${_lvPg ? '<button class="on">Rawai</button>' : (pierBtn('all','All')+pierBtn('tublamu','Tub Lamu')+pierBtn('panwa','Visit Panwa')+pierBtn('ranong','Ranong'))}</div>
       <select class="t2-routesel" onchange="bookingV2Tab2SetFamily(this.value)">
         <option value="">All programs</option>
         ${famOpts.map(f=>`<option value="${f.id}" ${famF===f.id?'selected':''}>${esc(f.name)}</option>`).join('')}
@@ -808,7 +810,7 @@ function bookingV2RenderTab2(){
      การ์ด คืนที่ให้รายการโปรแกรมอีกหนึ่งบรรทัดเต็ม ๆ */
   const _btProg = `<div class="bt-c bt-prog"><div class="bt-ct"><span class="big">Programmes</span>
       <span class="bt-cntw"><span class="bt-cnt">${_btPgFams.length+_btTrProg.length} route${(_btPgFams.length+_btTrProg.length)===1?'':'s'}</span>${/* §btClrSlot (2026-12-09) · owner "ปรับไม่ให้มันเด้งลงได้ไหม" · Clear used to be one more item after the pier chips: on a card ~540-570px wide it pushed the day total onto a second line and the list jumped down · it now sits on top of the "N routes" pill (same slot, pill hidden while it shows), so the header never changes width */(pierF!=='all'||famF||routeF)?`<button class="bt-clear" onclick="bookingV2Tab2ClearFilters()">Clear</button>`:''}</span>
-      <span class="bt-seg">${_btPierBtn('all','All')}${_btPierBtn('panwa','Panwa')}${_btPierBtn('tublamu','Tub Lamu')}${_btPierBtn('ranong','Ranong')}${_hasRw?_btPierBtn('rawai','Rawai'):''}</span>
+      <span class="bt-seg">${_lvPg ? '<button class="bt-seg-b on">Rawai</button>' : (_btPierBtn('all','All')+_btPierBtn('panwa','Panwa')+_btPierBtn('tublamu','Tub Lamu')+_btPierBtn('ranong','Ranong'))}</span>
       <span class="sp"></span>
       <span class="bt-daytot"><b>${_srvD ? _srvD.day.bookings : rows.filter(r=>!_btSkip(r)).length}</b> booking &middot; <b>${_dPax}</b> pax<i>${_dAD}A&middot;${_dCHD}C&middot;${_dINF}I&middot;${_dFOC}F</i></span></div>
     <div class="bt-pgbody">${_btProgBody}</div></div>`;
