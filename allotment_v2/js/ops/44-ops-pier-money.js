@@ -111,6 +111,7 @@
        guard in pckPayOpen ("ใบนี้จ่ายผ่านบิลแล้ว") read these */
     m.cotBill = n(r.cot_bill); m.cotBillNo = r.cot_bill_no || '';
     m.upDue = n(r.upgrades_due); m.upGot = n(r.upgrades_got); m.balance = n(r.b2c_balance);
+    m.rescheduleDue = n(r.reschedule_due);
     m.exDue = n(r.tour_sales_due); m.exGot = n(r.tour_sales_got); m.extrasTot = m.exGot + m.exDue + exCov;
     m.gross = n(r.gross); m.pierPaid = n(r.paid); m.pierFee = n(r.fees); m.due = n(r.due); m.got = n(r.got);
     m.noSlip = n(r.no_slip);

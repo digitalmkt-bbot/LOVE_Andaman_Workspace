@@ -696,6 +696,7 @@
       var chips = (mrow ? rowChips(mrow, items, S.date, b) : payChips(c)) || (n(c.billed) > 0 ? '<span class="ts-chip g">&#10003; จ่ายผ่านบิล</span>' : '<span class="ts-chip n">ยังไม่เก็บ</span>');
       if(n(c.no_slip) > 0) chips += '<span class="ts-chip a" title="โอน/บัตรที่ยังไม่แนบสลิป · รวมของที่ขายเพิ่ม">ขาดสลิป ' + n(c.no_slip) + '</span>';
       var parts = []; if(n(c.cot) > 0) parts.push('COT ' + money(c.cot)); if(n(c.b2c_balance) > 0) parts.push('ค้าง ' + money(c.b2c_balance)); if(n(c.upgrades_due) > 0) parts.push('upgrade ' + money(c.upgrades_due));
+      if(n(c.reschedule_due) > 0) parts.push('ค่าเลื่อนวัน ' + money(c.reschedule_due));
       var sl = c.sales || {}, sale = shown.length ? saleCellHtml(shown) + (!mrow && n(sl.count) > shown.length ? '<span class="ts-ao ao-ex">ขายเพิ่ม ' + (n(sl.count) - shown.length) + ' รายการ</span>' : '') : n(sl.total) > 0 ? '<span class="ts-ao ao-ex">ขายเพิ่ม ' + n(sl.count) + ' รายการ <b>+' + money(sl.total) + '</b></span>' + (n(sl.due) > 0 ? '<div class="ts-tel">รอเก็บ ' + money(sl.due) + '</div>' : '') : '<span style="color:var(--zn400)">&mdash;</span>';
       var cx = !!c.not_counted;
       mbody += '<tr class="' + (cx ? 'ts-cxl' : (n(c.due) > 0 ? 'need' : '')) + '" data-ops-ts-collect="' + e(r.id) + '">'
@@ -776,6 +777,7 @@
     if(c && n(c.due) > 0){
       var parts = [];
       if(n(c.cot) > 0) parts.push('COT ' + money(c.cot)); if(n(c.b2c_balance) > 0) parts.push('ค้าง ' + money(c.b2c_balance));
+      if(n(c.reschedule_due) > 0) parts.push('ค่าเลื่อนวัน ' + money(c.reschedule_due));
       if(n(c.upgrades_due) > 0) parts.push('upgrade ' + money(c.upgrades_due)); if(n(c.billed) > 0) parts.push('จ่ายผ่านบิล ' + money(c.billed)); if(n(c.paid) > 0) parts.push('เก็บแล้ว ' + money(c.paid));
       L.push('<span class="ts-pyd">ต้องเก็บ ' + money(c.due) + '</span>'); if(parts.length) L.push('<span class="ts-pyn">' + e(parts.join(' · ')) + '</span>');
     } else if(c && n(c.paid) > 0) L.push('<span class="ts-pyg">&#10003; เก็บครบ ' + money(c.paid) + '</span>');

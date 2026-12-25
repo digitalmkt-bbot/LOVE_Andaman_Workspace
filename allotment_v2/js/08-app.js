@@ -19651,9 +19651,14 @@ function pckCotChip(b, M, e){
           got:['#DCF4E8','#A6DEC4','#0B5A43','#0F6E56','#fff','&#10003; เก็บแล้ว'],
           bill:['#DCF4E8','#A6DEC4','#0B5A43','#0F6E56','#fff','&#10003; ไม่ต้องเก็บ'] }[st];
   var amt=(st==='due')?M.cot:orig;
+  if(st==='due' && M.rescheduleDue>0){
+    amt=M.due;
+    l2='COT '+m(M.cot)+' · ค่าเลื่อนวัน '+m(M.rescheduleDue);
+    tip=l2+' · คงเหลือ '+m(amt);
+  }
   return '<div class="pck-cotc" title="'+e(tip)+'" style="display:inline-flex;flex-direction:column;gap:1px;max-width:100%;box-sizing:border-box;background:'+C[0]+';border:1.5px solid '+C[1]+';color:'+C[2]+';border-radius:8px;padding:4px 8px;text-align:left">'
     +'<span style="display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;font-size:11.5px;font-weight:800;line-height:1.3">'
-      +'<span style="white-space:nowrap">COT <span style="font-variant-numeric:tabular-nums'+(st==='bill'?';text-decoration:line-through;text-decoration-thickness:1.5px;opacity:.7':'')+'">'+m(amt)+'</span></span>'
+      +'<span style="white-space:nowrap">'+(st==='due' && M.rescheduleDue>0?'คงเหลือ':'COT')+' <span style="font-variant-numeric:tabular-nums'+(st==='bill'?';text-decoration:line-through;text-decoration-thickness:1.5px;opacity:.7':'')+'">'+m(amt)+'</span></span>'
       +'<span style="white-space:nowrap;background:'+C[3]+';color:'+C[4]+';border-radius:4px;padding:0 5px;font-size:10px">'+C[5]+'</span></span>'
     +(l2?('<span style="font-size:9.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">'+e(l2)+'</span>'):'')
     +'</div>';
@@ -19678,6 +19683,7 @@ function pckMoneyCell(b, date, sheet){
   var parts=[];
   if(M.due>0){
     if(M.cot>0) parts.push('COT '+m(M.cot));
+    if(M.rescheduleDue>0) parts.push('ค่าเลื่อนวัน '+m(M.rescheduleDue));
     if(M.balance>0) parts.push('ค้าง '+m(M.balance));
     if(M.upDue>0) parts.push('upgrade '+m(M.upDue));
     if(M.pierPaid>0) parts.push('เก็บแล้ว '+m(M.pierPaid));
@@ -19816,6 +19822,7 @@ function pckPayWarn(bkId, date){
   if(M.cot>0)     rows.push(['Cash on Tour (ระบุตอนจอง)', M.cot]);
   if(M.balance>0) rows.push(['ยอดค้างจาก B2C', M.balance]);
   if(M.upDue>0)   rows.push(['Upgrade หน้างาน ยังไม่เก็บ', M.upDue]);
+  if(M.rescheduleDue>0) rows.push(['ค่าเลื่อนวัน', M.rescheduleDue]);
   if(M.pierPaid>0)rows.push(['เก็บไปแล้วหน้าท่า', -M.pierPaid]);
   acctModal(''
    +'<div class="pckp-hd"><div><div class="pckp-tt">ยังเก็บเงินไม่ครบ</div>'
@@ -20002,6 +20009,7 @@ function pckPayRender(){
   if(M.cot>0)     rows.push(['Cash on Tour (ระบุตอนจอง)', M.cot]);
   if(M.balance>0) rows.push(['ยอดค้างจาก B2C', M.balance]);
   if(M.upDue>0)   rows.push(['Upgrade หน้างาน', M.upDue]);
+  if(M.rescheduleDue>0) rows.push(['ค่าเลื่อนวัน', M.rescheduleDue]);
 
   var brk='<div class="pckp-brk">'
     + rows.map(function(r){ return '<div class="r"><span class="k">'+e(r[0])+'</span><span class="v">'+pckB(r[1])+'</span></div>'; }).join('')
@@ -21064,6 +21072,7 @@ function pckDetailOpen(bkId){
     +sec('เงิน',
         (M.cot>0?row('Cash on Tour','<b style="font-family:\'DM Mono\',monospace;font-size:14px;color:#7A4A00">'+m(M.cot)+'</b>'+(M.handling==='deduct'?'<span style="font-size:10.5px;color:#8a8a82;margin-left:8px">หักจากบิล</span>':'')+(M.note?('<div style="font-size:10.5px;color:#8a8a82;margin-top:2px">'+e(M.note)+'</div>'):'')):'')
        +(M.balance>0?row('ยอดค้าง (B2C)','<b style="font-family:\'DM Mono\',monospace;color:#7A4A00">'+m(M.balance)+'</b>'):'')
+       +(M.rescheduleDue>0?row('ค่าเลื่อนวัน',m(M.rescheduleDue)):'')
        +upHtml+exHtml
        +'<div class="pd-r" style="border-top:1px solid #EDEAE2;margin-top:6px;padding-top:8px"><span class="pd-k" style="font-weight:800">ต้องเก็บหน้าท่า</span><span class="pd-v"><b style="font-family:\'DM Mono\',monospace;font-size:16px;color:'+(M.due>0?'#7A4A00':'#0F6E56')+'">'+m(M.due)+'</b></span></div>'
        +(M.got>0?'<div class="pd-r"><span class="pd-k">เก็บไปแล้วหน้างาน</span><span class="pd-v" style="color:#0F6E56;font-family:\'DM Mono\',monospace;font-weight:700">'+m(M.got)+'</span></div>':''))

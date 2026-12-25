@@ -67,6 +67,15 @@ const pierRow = (over = {}) => ({ booking_id: 'lg_1', version: 4, route_id: 'r1'
   cot: 500, cot_currency: 'THB', cot_handling: null, cot_note: null, upgrades_due: 100, upgrades_got: 0, b2c_balance: 0,
   tour_sales_due: 50, tour_sales_got: 0, gross: 650, paid: 200, fees: 6, due: 450, got: 200, no_slip: 1, payments: [], ...over });
 
+test('pier: guest reschedule fee is separate from deductible COT', async () => {
+  const row = pierRow({ cot: 4300, cot_handling: 'deduct', reschedule_due: 2500, upgrades_due: 0, tour_sales_due: 0, gross: 6800, paid: 0, due: 6800 });
+  const rt = runtime({ handlers: { 'GET /v1/pier-money': { body: { service_date: D, rows: [row] } } } });
+  rt.ctx.renderPierCheckin();
+  await rt.settle();
+  const m = rt.ctx.pckMoney(rt.ctx.SB_BOOKINGS[0], D);
+  assert.deepEqual([m.cot, m.rescheduleDue, m.due], [4300, 2500, 6800]);
+});
+
 test('pier: pckMoney takes its numbers from the server row; the day loads once', async () => {
   const rt = runtime({ handlers: { 'GET /v1/pier-money': { body: { service_date: D, rows: [pierRow()] } } } });
   rt.ctx.renderPierCheckin();
