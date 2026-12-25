@@ -132,11 +132,11 @@ const readCal = (host) => page.evaluate((h) => {
   return {
     prog: c.classList.contains('dv-prog'),
     head: txt(c.querySelector('.dv-ct')), seg: txt(c.querySelector('.dv-vseg .on')),
-    chips: [...c.querySelectorAll('.dv-chips > span')].map((s) => txt(s) + (s.classList.contains('on') ? '*' : '')),
+    chips: [...c.querySelectorAll('.dv-chips > span')].map((s) => (s.title || txt(s)) + (s.classList.contains('on') ? '*' : '')), // §dashChipLine: Vue shows a code, the full name is the title
     legend: txt(c.querySelector('.dv-lg')),
     cells: [...c.querySelectorAll('.dv-calg > div')].map((d) => d.classList.contains('dv-cell') ? [txt(d), d.style.background, d.style.boxShadow, d.style.cursor, [...d.querySelectorAll('[style]')].map((x) => x.style.color).join(',')] : (d.classList.contains('dw') ? 'dw:' + txt(d) : 'pad')),
-    top: txt(c.querySelector('.dp-top')),
-    pier: [...c.querySelectorAll('.dp-pier > span')].map((s) => txt(s) + (s.classList.contains('on') ? '*' : '')),
+    top: [...c.querySelectorAll('.dp-pier > span')].map((s) => s.title || txt(s)).concat([...c.querySelectorAll('.dp-top > .dp-today, .dp-top > .dp-sum')].map(txt)).join(' '),
+    pier: [...c.querySelectorAll('.dp-pier > span')].map((s) => (s.title || txt(s)) + (s.classList.contains('on') ? '*' : '')),
     rows: [...c.querySelectorAll('.dp-body .dp-r')].map((r) => [r.className, txt(r), r.getAttribute('title') || '', [...r.querySelectorAll('.dp-fr')].map((x) => x.className).join(',')]),
     fams: [...c.querySelectorAll('.dp-fm')].map((f) => f.style.getPropertyValue('--c')),
     none: txt(c.querySelector('.dp-none')),

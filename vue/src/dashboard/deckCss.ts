@@ -247,9 +247,24 @@ html[data-sb-theme="dark"] %H .dk .dv-lvmk::after{box-shadow:inset 0 0 0 1px rgb
 %H .dk .dv-lvlist,%H .dk .dv-blist,%H .dk .dp-body{scrollbar-color:var(--k-line) transparent}
 
 /* ── Seats available ── */
-%H .dk .dv-chips span,%H .dk .dp-pier span{background:var(--k-chip);border:1px solid var(--k-line);color:var(--k-ink2)}
-%H .dk .dp-pier{border:0;gap:5px;overflow:visible}
-%H .dk .dp-pier span{border-radius:999px}
+%H .dk .dv-chips span{background:var(--k-chip);border:1px solid var(--k-line);color:var(--k-ink2)}
+%H .dk .dp-pier span{color:var(--k-ink2)}
+/* §dashChipLine · one line, the rest behind "+N" (FamChips.vue) */
+%H .dk .dv-chips.dk-fams{position:relative;flex-wrap:nowrap;gap:3px;overflow:visible}
+%H .dk .dk-fams>span{flex:none;white-space:nowrap;padding:3px 5px;font-size:10px}
+%H .dk .dk-more{flex:none;margin-left:auto;border:1px solid var(--k-accink);border-radius:999px;background:var(--k-hero);color:var(--k-ink);font-size:10px;font-weight:700;line-height:1.5;font-family:inherit;padding:2px 7px;cursor:pointer;white-space:nowrap}
+%H .dk .dk-moremenu{position:absolute;right:0;top:calc(100% - 5px);z-index:30;display:flex;flex-direction:column;min-width:170px;padding:5px;background:var(--k-card);border:1px solid var(--k-line);border-radius:10px;box-shadow:0 10px 26px rgba(0,15,76,.24)}
+%H .dk .dk-moremenu button{border:0;background:none;color:var(--k-ink);font-size:12px;font-weight:600;line-height:1.3;font-family:inherit;text-align:left;padding:7px 10px;border-radius:7px;cursor:pointer;white-space:nowrap}
+%H .dk .dk-moremenu button:hover{background:var(--k-soft)}
+%H .dk .dk-frow{container-type:inline-size;position:relative;z-index:5}
+%H .dk .dk-frow .dp-top{flex-wrap:nowrap;gap:7px}
+%H .dk .dk-frow .dv-chips{flex:1 1 0;min-width:0;padding:0}
+%H .dk .dk-frow .dk-moremenu{top:calc(100% + 4px)}
+%H .dk .dk-frow .dp-today{flex:none;padding:3px 8px}
+%H .dk .dk-frow .dp-sum{flex:none;white-space:nowrap}
+@container (max-width:660px){ %H .dk .dk-frow .dp-top{flex-wrap:wrap;row-gap:4px} %H .dk .dk-frow .dp-sum{flex:1 0 100%;order:9} %H .dk .dk-frow .dp-sum i{display:inline;margin-left:8px} }
+%H .dk .dp-pier{flex:none;border:0;gap:0;overflow:visible;background:var(--k-track);border-radius:7px;padding:2px}
+%H .dk .dp-pier span{border:0;background:none;border-radius:5px;padding:2px 6px;font-size:10px;white-space:nowrap}
 %H .dk .dv-chips span.on,%H .dk .dp-pier span.on{background:var(--k-on);border-color:var(--k-on);color:var(--k-onink)}
 %H .dk .dp-today{background:color-mix(in srgb,var(--k-good) 12%,var(--k-chip));border-color:color-mix(in srgb,var(--k-good) 40%,var(--k-chip));color:var(--k-good)}
 %H .dk .dp-sum{color:var(--k-ink2)}

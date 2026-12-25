@@ -70,6 +70,37 @@ export function famChips(routes: { family_id?: string | null }[], families: Fami
   return out;
 }
 
+/** §dashChipLine · the programmes' three-letter codes on the chips, in the style of the route codes (js/08-app.js LA_ROUTE_CODE_PRESET: SLV, NOP
+    and CTR are the same there). A programme not in the list gets a code made from its name. */
+const FAM_CODE: Record<string, string> = { similan: 'SIM', surin: 'SUR', phiphi: 'PPB', krabi: 'KPN', whaleshark: 'WSM', selava: 'SLV', nyaung: 'NOP',
+  transfer: 'TRF', citytour: 'CTR', activity: 'ACT', lavoya: 'LAV' };
+export function famCodes(fams: { id: string; name: string }[]): string[] {
+  const used = new Set(fams.map((f) => FAM_CODE[f.id]).filter(Boolean));
+  return fams.map((f) => {
+    if (FAM_CODE[f.id]) return FAM_CODE[f.id];
+    const w = f.name.replace(/^Day Trip\s*[-–]\s*/i, '').replace(/\bIslands?\b/gi, '').split(/[^\p{L}\p{N}\p{M}]+/u).filter(Boolean);
+    const base = (!w.length ? f.name.slice(0, 3) : w.length >= 3 ? w[0][0] + w[1][0] + w[2][0] : w.length === 2 ? w[0][0] + w[1].slice(0, 2) : w[0].slice(0, 3)).toUpperCase();
+    let c = base;
+    for (let n = 2; used.has(c); n++) c = base.slice(0, 2) + n;
+    used.add(c);
+    return c;
+  });
+}
+
+/** §dashChipLine · which chips stay on one line of `width`. The first (All) and the chosen one (`on`) always stay; `more` is the room of "+N". */
+export function chipsThatFit(widths: number[], width: number, gap: number, more: number, on: number): boolean[] {
+  const total = widths.reduce((a, w) => a + w, 0) + gap * Math.max(0, widths.length - 1);
+  if (total <= width + 0.5) return widths.map(() => true);
+  const must = (i: number): boolean => i === 0 || i === on;
+  let left = width - more - widths.reduce((a, w, i) => a + (must(i) ? w + gap : 0), 0), full = false;
+  return widths.map((w, i) => {
+    if (must(i)) return true;
+    if (full || w + gap > left) { full = true; return false; }
+    left -= w + gap;
+    return true;
+  });
+}
+
 export function shiftMonth(month: string, by: number): string {
   const yy = parseInt(month.slice(0, 4), 10), mm = parseInt(month.slice(5, 7), 10);
   const d = new Date(Date.UTC(yy, mm - 1 + by, 1));

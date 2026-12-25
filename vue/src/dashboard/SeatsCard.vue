@@ -8,6 +8,7 @@ import { t } from '../core/i18n';
 import { openBookingVue } from '../core/handoff';
 import { bdChips, calGrid, famChips, frChip, progLabel, progView, shiftMonth, todayFoot } from './seats';
 import { shiftDay } from './dashboard';
+import FamChips from './FamChips.vue';
 import { vivid } from './deck';
 import { useDashboard } from './useDashboard';
 
@@ -35,7 +36,8 @@ const prog = computed(() => {
 });
 const pLbl = computed(() => progLabel(dash.pDate));
 const pIsToday = computed(() => dash.pDate === props.today);
-const PIERS: [string, string][] = [['all', 'All'], ['panwa', 'Panwa'], ['tublamu', 'Tub Lamu'], ['ranong', 'Ranong']];
+/** id, full name (the title), code as the rows below write it */
+const PIERS: [string, string, string][] = [['all', 'All', 'ทุกท่า'], ['panwa', 'Panwa', 'VP'], ['tublamu', 'Tub Lamu', 'TL'], ['ranong', 'Ranong', 'RN']];
 
 function setFam(id: string) { dash.calFam = id; void dash.loadSeats(); }
 function monthShift(by: number) { dash.calMonth = shiftMonth(dash.month, by); void dash.loadSeats(); }
@@ -60,10 +62,11 @@ function openDay(ds: string, route: string | null = null) { openBookingVue({ dat
       <span class="sp"></span>
       <span class="dv-cnt">{{ t('ที่ว่าง / ความจุ') }}</span>
     </div>
-    <div class="dv-chips"><span :class="{ on: !dash.calFam }" @click="setFam('')">All</span><span v-for="c in chips" :key="c.id" :class="{ on: dash.calFam === c.id }" @click="setFam(c.id)">{{ c.name }}</span></div>
-    <div class="dp-top"><span class="dp-pier"><span v-for="p in PIERS" :key="p[0]" :class="{ on: dash.progPier === p[0] }" @click="setPier(p[0])">{{ p[1] }}</span></span>
+    <!-- §dashChipLine · piers, programmes and the day's total on one line; on a narrow card the total goes under them -->
+    <div class="dk-frow"><div class="dp-top"><span class="dp-pier"><span v-for="p in PIERS" :key="p[0]" :class="{ on: dash.progPier === p[0] }" :title="p[1]" @click="setPier(p[0])">{{ t(p[2]) }}</span></span>
+      <FamChips :chips="chips" :model-value="dash.calFam" @update:model-value="setFam" />
       <span v-if="!pIsToday" class="dp-today" @click="progToday">{{ t('วันนี้') }}</span>
-      <span v-if="pd" class="dp-sum"><b>{{ prog.bookings }}</b> booking &middot; <b>{{ prog.pax }}</b> pax<i>{{ prog.bd.ad }}A &middot; {{ prog.bd.chd }}C &middot; {{ prog.bd.inf }}I &middot; {{ prog.bd.foc }}F</i></span></div>
+      <span v-if="pd" class="dp-sum"><b>{{ prog.bookings }}</b> booking &middot; <b>{{ prog.pax }}</b> pax{{ ' ' }}<i>{{ prog.bd.ad }}A &middot; {{ prog.bd.chd }}C &middot; {{ prog.bd.inf }}I &middot; {{ prog.bd.foc }}F</i></span></div></div>
     <div v-if="seatState === 'failed'" role="status" style="padding:12px">Programme data could not load. <button @click="dash.loadSeats(true)">Retry</button></div>
     <div v-if="!pd" role="status" style="padding:32px;text-align:center">{{ seatState === 'failed' ? 'Programme data unavailable.' : 'Loading programmes…' }}</div>
     <div v-else class="dp-body">
@@ -109,7 +112,7 @@ function openDay(ds: string, route: string | null = null) { openBookingVue({ dat
       <span class="sp"></span>
       <span class="dv-cnt">{{ t('ที่ว่าง / ความจุ') }}</span>
     </div>
-    <div class="dv-chips"><span :class="{ on: !dash.calFam }" @click="setFam('')">All</span><span v-for="c in chips" :key="c.id" :class="{ on: dash.calFam === c.id }" @click="setFam(c.id)">{{ c.name }}</span></div>
+    <FamChips :chips="chips" :model-value="dash.calFam" @update:model-value="setFam" />
     <div class="dv-lg"><span v-for="l in LEGEND" :key="l[0]"><i :style="{ background: l[0] }"></i>{{ t(l[1]) }}</span></div>
     <div v-if="seatState === 'failed'" role="status" style="padding:12px">Seat calendar could not load. <button @click="dash.loadSeats(true)">Retry</button></div>
     <div v-if="!monthData" role="status" data-dashboard-widget="calendar" style="padding:48px;text-align:center">{{ seatState === 'failed' ? 'Seat data unavailable.' : 'Loading seat calendar…' }}</div>

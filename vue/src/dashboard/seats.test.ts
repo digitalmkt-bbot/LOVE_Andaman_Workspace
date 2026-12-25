@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bdChips, calGrid, famChips, frChip, progLabel, progView, shiftMonth, todayFoot, type ProgDayInput, type SeatMonth } from './seats';
+import { bdChips, calGrid, famChips, frChip, progLabel, progView, shiftMonth, todayFoot, type ProgDayInput, type SeatMonth, chipsThatFit, famCodes } from './seats';
 
 const month: SeatMonth = { days: [
   { date: '2026-12-01', cap: 220, free: 99, booked: 121, weather_closed: 0, state: 't4' },
@@ -94,5 +94,17 @@ describe('progView', () => {
     expect(progView(base({ pier: 'panwa' })).fams.map((f) => f.id)).toEqual(['pp']);
     expect(progView(base({ fam: 'sim' })).fams.map((f) => f.id)).toEqual(['sim']);
     expect(progView(base({ open: { sim: false, pp: true } })).fams.map((f) => f.open)).toEqual([true, false, false]);
+  });
+});
+
+describe('§dashChipLine · programme chips on one line', () => {
+  it('gives each programme its code, a new one a code of its own', () => {
+    expect(famCodes([{ id: 'similan', name: 'Similan Islands' }, { id: 'nyaung', name: 'Day Trip - Nyaung Oo Phee Island' }, { id: 'x1', name: 'Simba Island' }, { id: 'x2', name: 'Coral Bay' }]))
+      .toEqual(['SIM', 'NOP', 'SI2', 'CBA']);
+  });
+  it('keeps All and the chosen chip, and takes the rest off from the end', () => {
+    expect(chipsThatFit([10, 10, 10], 40, 4, 20, 0)).toEqual([true, true, true]);
+    expect(chipsThatFit([10, 20, 20, 20, 20], 80, 4, 20, 0)).toEqual([true, true, false, false, false]);
+    expect(chipsThatFit([10, 20, 20, 20, 20], 80, 4, 20, 4)).toEqual([true, false, false, false, true]);
   });
 });
