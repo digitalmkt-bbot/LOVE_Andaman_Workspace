@@ -5033,9 +5033,315 @@ function calOpenDay(ds){ window._calSel=ds; window._calDrawer=true; renderCal();
 function calSelDay(ds){ window._calSel=ds; window._calDrawer=false; renderCal(); }
 function calCloseDay(){ window._calDrawer=false; renderCal(); }
 
+/* ══ §calSheet (2026-12-25) · หน้า Calendar แบบ "ตารางที่นั่งว่างสำหรับแคปส่ง" ═══════════════════════════
+   owner: "อันนี้มันเป็นตารางที่นั่งว่างในแต่ละวัน ซึ่งมันจะอัพเดทเรื่อยๆ เราจะใช้แคปส่ง และสามารถจัดเป็นชุดได้"
+   หน้าตา · หัวแบบหน้า Availability (LOVE ANDAMAN / CALENDAR) · ซ้าย = ชุดที่บันทึกไว้ + ติ๊กโปรแกรม · ขวา = ตาราง
+   ตาราง 4 แบบ สลับได้ (จำต่อเครื่อง) · Rows 14 วัน · Grid / Clean / Bars 4 สัปดาห์ · เริ่มที่วันนี้เสมอ ข้ามเดือนได้
+   ตัวเลข · อ่านอย่างเดียว · ใช้คำตอบของเซิร์ฟเวอร์ (laOpsCalGrid) ถ้ามี ไม่งั้นใช้ _calTripsFor ชุดเดียวกับมุมมอง Routes
+   ชุด · ใช้ของ §calSets เดิมทั้งหมด (CAL_ROUTE_SETS / calSetApply / calSetSave / calSetDelete) ไม่มีที่เก็บใหม่
+   รูป · html2canvas 2 เท่า ของ #cs-sheet เท่านั้น (ส่วนในกรอบเส้นประ) · คัดลอกไม่ได้ = ดาวน์โหลดแทน
+   มุมมองเดิม Month / Matrix / Routes ยังอยู่ครบ · ปุ่ม Classic ในแถบหัวการ์ด และปุ่ม Sheet ในแถบมุมมองเดิม
+   เอาออก · ลบบล็อกนี้ + 2 บรรทัดที่ติดป้าย §calSheet ใน renderCal = กลับไปหน้าเดิม */
+const CS_LOW=10;
+function _csStyle(){ try{ const s=localStorage.getItem('_cal_sheet_style'); return ['rows','grid','clean','bars'].includes(s)?s:'grid'; }catch(e){ return 'grid'; } }
+function calSheetStyle(s){ try{ localStorage.setItem('_cal_sheet_style', s); }catch(e){} renderCal(); }
+function calSheetShift(n){ window._csOff = n ? Math.max(0,(window._csOff||0)+n*7) : 0; renderCal(); }
+function _csHx(c){ const m=/^#?([0-9a-f]{6})$/i.exec(String(c||'').trim()); const h=m?m[1]:'185FA5'; return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)); }
+function _csMix(a,b,t){ const x=_csHx(a), y=_csHx(b); return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join(''); }
+function _csDs(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+/* {routeId:{r, days:{ds:{free,pct,full,wx,ch}}}} ของช่วงวันที่ขอ · เดือนไหนเซิร์ฟเวอร์ตอบแล้วใช้ของเซิร์ฟเวอร์ */
+function _csData(dates){
+  const out={}, put=(r,ds,g)=>{ (out[r.id]||(out[r.id]={r:r,days:{}})).days[ds]=g; };
+  const byMonth={};
+  dates.forEach(d=>{ const k=d.getFullYear()+'-'+d.getMonth(); (byMonth[k]||(byMonth[k]={y:d.getFullYear(),m:d.getMonth(),ds:[]})).ds.push(_csDs(d)); });
+  Object.values(byMonth).forEach(mo=>{
+    let grid=null;
+    try{ grid=(typeof window.laOpsCalGrid==='function') ? window.laOpsCalGrid(mo.y, mo.m, 'all') : null; }catch(e){ grid=null; }
+    mo.ds.forEach(ds=>{
+      if(grid){
+        (grid[ds]||[]).forEach(c=>{ if(!c || !c.r) return;
+          put(c.r, ds, {free:Math.max(0,+c.free||0), pct:(c.pct==null?null:+c.pct), full:!!c.full||(+c.free||0)<=0, wx:!!c.wx, ch:!!c.ch}); });
+        return;
+      }
+      const acc={};
+      LA_PIER_ORDER.concat(['other']).filter((p,i,a)=>a.indexOf(p)===i).forEach(pier=>{
+        let closed=false; try{ closed=_calPierClosed(pier, ds); }catch(e){}
+        if(closed) return;
+        let rows=[]; try{ rows=_calTripsFor(ds, pier)||[]; }catch(e){ rows=[]; }
+        rows.forEach(t=>{ if(!t || !t.r) return;
+          const g=acc[t.r.id]||(acc[t.r.id]={r:t.r,free:0,cap:0,wx:false,ch:false});
+          g.free+=(t.weatherClosed?0:(+t.free||0)); g.cap+=(+t.cap||0); if(t.weatherClosed) g.wx=true; if(t.isCharter) g.ch=true; });
+      });
+      Object.values(acc).forEach(g=>put(g.r, ds, {free:Math.max(0,g.free), pct:g.cap>0?Math.round((g.cap-Math.max(0,g.free))/g.cap*100):null, full:g.free<=0, wx:g.wx, ch:g.ch}));
+    });
+  });
+  return out;
+}
+function _csToast(msg, bad){
+  let h=document.getElementById('cs-toast'); if(h) h.remove();
+  h=document.createElement('div'); h.id='cs-toast'; h.textContent=msg;
+  h.style.cssText='position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:99999;background:'+(bad?'#A8362B':'#000F4C')+';color:#fff;font:700 13px Inter,system-ui,sans-serif;padding:11px 20px;border-radius:999px;box-shadow:0 10px 28px -8px rgba(0,15,76,.5)';
+  document.body.appendChild(h); setTimeout(()=>{ try{ h.remove(); }catch(e){} }, bad?4500:2800);
+}
+function _csH2C(){
+  return new Promise((ok,no)=>{
+    if(window.html2canvas) return ok();
+    let s=document.getElementById('cs-h2c');
+    if(!s){ s=document.createElement('script'); s.id='cs-h2c'; s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; document.head.appendChild(s); }
+    s.addEventListener('load',()=>ok()); s.addEventListener('error',()=>{ s.remove(); no(new Error('image tool did not load')); });
+  });
+}
+/* รูปของส่วนในกรอบเส้นประ · copy=true ลงคลิปบอร์ด (สั่งเขียนทันทีตอนกด ส่งรูปตามเป็น promise · Safari ไม่ยอมให้เขียนหลังรอ) */
+function calSheetImage(copy, btn){
+  const el=document.getElementById('cs-sheet'); if(!el) return;
+  const lbl=btn?btn.textContent:''; const busy=(on)=>{ if(!btn) return; btn.disabled=!!on; btn.style.opacity=on?'.6':''; btn.textContent=on?'Working…':lbl; };
+  const name='seats-'+String(el.getAttribute('data-name')||'calendar').replace(/[^\w฀-๿]+/g,'-').replace(/^-+|-+$/g,'')+'-'+TODAY_STR+'.png';
+  const make=()=>_csH2C().then(()=>window.html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false}))
+    .then(cv=>new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('no image')),'image/png')));
+  const save=(b)=>{ const u=URL.createObjectURL(b), a=document.createElement('a'); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); };
+  busy(1);
+  const img=make();
+  if(copy && navigator.clipboard && navigator.clipboard.write && window.ClipboardItem){
+    let w; try{ w=navigator.clipboard.write([new ClipboardItem({'image/png':img})]); }catch(e){ w=img.then(b=>navigator.clipboard.write([new ClipboardItem({'image/png':b})])); }
+    w.then(()=>{ busy(0); _csToast('✓ Image copied · paste it in LINE'); },
+           ()=>{ busy(0); img.then(b=>{ save(b); _csToast('Could not copy · saved as a file instead',1); }, e=>_csToast('Could not make the image: '+((e&&e.message)||e),1)); });
+    return;
+  }
+  img.then(b=>{ busy(0); save(b); if(copy) _csToast('This browser cannot copy images · saved as a file instead',1); },
+           e=>{ busy(0); _csToast('Could not make the image: '+((e&&e.message)||e),1); });
+}
+function renderCalSheet(wrap){
+  const E=_calSetEsc, style=_csStyle(), rows=(style==='rows');
+  const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const today=new Date(+TODAY_STR.slice(0,4), +TODAY_STR.slice(5,7)-1, +TODAY_STR.slice(8,10));
+  const start=new Date(today); start.setDate(start.getDate()+(window._csOff||0));
+  const startDs=_csDs(start);
+  const first=new Date(start); if(!rows) first.setDate(first.getDate()-first.getDay());
+  const N=rows?14:28, dates=[];
+  for(let i=0;i<N;i++){ const d=new Date(first); d.setDate(first.getDate()+i); dates.push(d); }
+  const end=dates[N-1];
+  if(calPier!=='all') calPier='all';                       // หน้านี้เลือกโปรแกรมด้วยชุด/ติ๊ก ไม่ใช้ตัวกรองท่า
+  const hid=_calGetHiddenRoutes(), pool=_calSetPool();
+  const pOrd=LA_PIER_ORDER, key=(r)=>{ const pi=pOrd.indexOf(r.pier), ri=ROUTES.findIndex(x=>x.id===r.id); return (pi<0?999:pi)*100000+(ri<0?99999:ri); };
+  const nm=(r)=>((CAL_ROUTE_NAMES[r.id]||'').trim()) || r.name || '';
+  const data=_csData(dates.filter(d=>_csDs(d)>=startDs));
+  const shown=pool.filter(r=>!hid.has(r.id)).sort((a,b)=>key(a)-key(b));
+  const live=shown.filter(r=>data[r.id]), dead=shown.filter(r=>!data[r.id]);
+  const canEd=(typeof window.laCanEdit==='function') ? !!window.laCanEdit() : true;
+  const actId=_calSetActiveId(), actSet=actId ? (CAL_ROUTE_SETS||[]).find(x=>x.id===actId) : null;
+  const poolIds=new Set(pool.map(r=>r.id)), allOn=!pool.some(r=>hid.has(r.id));
+  const title=actSet ? actSet.name : (allOn ? 'All programmes' : 'Custom selection');
+  const dTxt=(d,y)=>d.getDate()+' '+MON[d.getMonth()]+(y?' '+d.getFullYear():'');
+  const rng=dTxt(start, start.getFullYear()!==end.getFullYear())+' – '+dTxt(end,true);
+  const now=new Date(), hhmm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const kind=(g)=>!g?'':g.wx?'wx':(g.ch&&g.free<=0)?'ch':(g.full||g.free<=0)?'full':g.free<CS_LOW?'low':'ok';
+  const txt=(g,k)=>k==='wx'?'WX':k==='ch'?'CH':k==='full'?'FULL':String(g.free);
+  const tip=(r,d,g,k)=>` title="${E(nm(r))} · ${dTxt(d)} · ${k==='wx'?'weather cancelled':k==='ch'?'charter':k==='full'?'sold out':g.free+' seats left'}"`;
+  let hasWx=false, hasCh=false;
+  live.forEach(r=>Object.values(data[r.id].days).forEach(g=>{ const k=kind(g); if(k==='wx') hasWx=true; if(k==='ch') hasCh=true; }));
+
+  /* ── ตาราง ── */
+  let body='';
+  if(!live.length){
+    body=`<div class="cs-none">No trips in this period for the programmes selected</div>`;
+  } else if(rows){
+    body=`<div class="cs-rt"><div></div>`+dates.map(d=>{ const we=(d.getDay()===0||d.getDay()===6), td=(_csDs(d)===TODAY_STR);
+        return `<div class="cs-rh${we?' we':''}${td?' td':''}">${DOW[d.getDay()]}<b>${d.getDate()}</b><i>${(d.getDate()===1||d===dates[0])?MON[d.getMonth()]:'&nbsp;'}</i></div>`; }).join('')
+      +live.map(r=>{ const v=_calVivid(r.color), o=data[r.id];
+        return `<div class="cs-rn" style="background:linear-gradient(90deg,${v},${_csMix(v,'#000F4C',.25)})"><b>${E(nm(r))}</b></div>`
+          +dates.map(d=>{ const g=o.days[_csDs(d)], k=kind(g); return g ? `<div class="cs-rc ${k}"${tip(r,d,g,k)}>${txt(g,k)}</div>` : `<div class="cs-rc no"></div>`; }).join(''); }).join('')
+      +`</div>`;
+  } else {
+    const dow=`<div class="cs-dw">${DOW.map((x,i)=>`<span class="${(i===0||i===6)?'we':''}">${x}</span>`).join('')}</div>`;
+    body=`<div class="cs-cg">`+live.map(r=>{ const v=_calVivid(r.color), o=data[r.id];
+      const cells=dates.map(d=>{ const ds=_csDs(d);
+        if(ds<startDs) return `<div class="cs-c gone"></div>`;
+        const g=o.days[ds], k=kind(g), td=(ds===TODAY_STR);
+        const dn=`<s>${d.getDate()}${d.getDate()===1?' '+MON[d.getMonth()]:''}</s>`;
+        if(!g) return `<div class="cs-c no${td?' td':''}">${dn}<b></b>${style==='bars'?'<i class="cs-bar off"></i>':''}</div>`;
+        const bar=(style==='bars') ? `<i class="cs-bar"><u style="width:${(k==='full'||k==='ch')?100:k==='wx'?0:Math.max(0,Math.min(100,g.pct==null?0:g.pct))}%;background:${k==='full'?'#000F4C':k==='low'?'#FF6B3D':v}"></u></i>` : '';
+        return `<div class="cs-c ${k}${td?' td':''}"${tip(r,d,g,k)}>${dn}<b>${txt(g,k)}</b>${bar}</div>`; }).join('');
+      return `<div class="cs-card" style="--c:${v}"><div class="cs-cn" style="border-top-color:${v}"><i style="background:${v}"></i><b style="color:${_csMix(v,'#000F4C',.38)}">${E(nm(r))}</b></div>${dow}<div class="cs-cd">${cells}</div></div>`; }).join('')+`</div>`;
+  }
+  const lg=(cls,t,l)=>`<span><b class="${cls}">${t}</b>${l}</span>`;
+  const legend=lg('ok','24','Available')+lg('low','6','Low')+lg('full','FULL','Sold out')
+    +(hasCh?lg('ch','CH','Charter'):'')+(hasWx?lg('wx','WX','Weather'):'')
+    +(rows?'':lg('td','25','Today'))+(style==='bars'?`<span><i class="cs-bar lgd"><u style="width:65%;background:#1F6BFF"></u></i>Sold</span>`:'');
+  const sheet=`<div id="cs-sheet" class="cs-sheet s-${style}" data-name="${E(title)}">
+      <div class="cs-top"><div><div class="cs-w">LOVE ANDAMAN · SEATS AVAILABLE</div><h2>${E(title)}<small>${rng}</small></h2></div>
+        <div class="cs-lg">${legend}<span class="cs-up">${dTxt(now)} · ${hhmm}</span></div></div>
+      ${body}
+      <div class="cs-ft"><span>Seats left per day · please reconfirm</span><span>loveandaman.com</span></div>
+    </div>`;
+
+  /* ── ซ้าย · ชุด + ติ๊กโปรแกรม ── */
+  const setRow=(on,name,n,click,del)=>`<div class="cs-set${on?' on':''}" onclick="${click}"><b>${E(name)}</b><span>${n} programme${n===1?'':'s'}</span>${on?'<em>Viewing</em>':''}${del||''}</div>`;
+  const sets=setRow(allOn,'All programmes',pool.length,'calSetAll()','')
+    +(CAL_ROUTE_SETS||[]).map(st=>{ const n=(st.routes||[]).filter(i=>poolIds.has(i)).length;
+        return setRow(st.id===actId, st.name, n, `calSetApply('${E(st.id)}')`, canEd?`<u title="Delete this set" onclick="event.stopPropagation();calSetDelete('${E(st.id)}')">&times;</u>`:''); }).join('');
+  const PIER_NAME={tublamu:'Tub Lamu', panwa:'Visit Panwa', ranong:'Ranong', rawai:'Rawai', other:'Other'};
+  const piers=[]; pool.slice().sort((a,b)=>key(a)-key(b)).forEach(r=>{ let p=piers.find(x=>x.p===r.pier); if(!p){ p={p:r.pier,rs:[]}; piers.push(p); } p.rs.push(r); });
+  const ticks=piers.map(p=>`<div class="cs-pg">${E(PIER_NAME[p.p]||p.p||'')}</div>`+p.rs.map(r=>{ const on=!hid.has(r.id);
+      return `<label class="cs-ck${on?' on':''}" onclick="${on?'calHideRoute':'calUnhideRoute'}('${E(r.id)}')"><u>${on?'✓':''}</u><i style="background:${_calVivid(r.color)}"></i>${E(nm(r))}</label>`; }).join('')).join('');
+  const seg=[['rows','Rows'],['grid','Grid'],['clean','Clean'],['bars','Bars']].map(([k,l])=>`<button class="${k===style?'on':''}" onclick="calSheetStyle('${k}')">${l}</button>`).join('');
+  const off=(window._csOff||0);
+  const wd=today.toLocaleDateString('en-GB',{weekday:'long'}), mo=today.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+
+  wrap.innerHTML=`<style>
+  #view-calendar .page-hd{display:none}
+  #cal-wrap{background:#F6F8FB !important;margin-top:-16px !important}
+  .cs{font-family:Inter,'IBM Plex Sans Thai',system-ui,sans-serif;color:#04103A;display:flex;flex-direction:column;gap:12px}
+  .cs button{font-family:inherit;cursor:pointer}
+  .cs-hd{display:flex;align-items:center;gap:12px}
+  .cs-date{flex:1 1 0;display:flex;align-items:center;gap:9px;min-width:0}
+  .cs-dn{font-size:32px;font-weight:800;letter-spacing:-1px;line-height:1;color:#000F4C}
+  .cs-dg{line-height:1.15}.cs-dg b{display:block;font-size:15px;font-weight:800;color:#1F2A44;line-height:1.05}
+  .cs-dg span{display:block;font-size:9px;font-weight:800;letter-spacing:.13em;color:#6F6A62;text-transform:uppercase}
+  .cs-mid{flex:none;text-align:center;white-space:nowrap}
+  .cs-brand{display:block;font-size:9px;font-weight:700;letter-spacing:.34em;color:#6F6A62;margin-bottom:2px}
+  .cs-page{display:block;font-size:20px;font-weight:800;letter-spacing:.40em;padding-left:.40em;color:#000F4C}
+  .cs-page::after{content:"";display:block;height:2px;width:40%;margin:5px auto 0;background:#00BCDF;border-radius:2px}
+  .cs-rt0{flex:1 1 0;display:flex;justify-content:flex-end;min-width:0}
+  .cs-live{display:inline-flex;align-items:center;gap:7px;border:1px solid #C6D1E3;background:#fff;border-radius:999px;padding:6px 13px;font-size:11.5px;font-weight:700;color:#36415F;white-space:nowrap}
+  .cs-live::before{content:'';width:8px;height:8px;border-radius:9px;background:#19C37D}
+  .cs-row{display:flex;gap:12px;align-items:flex-start}
+  .cs-box{background:#fff;border:1px solid #C6D1E3;border-radius:12px;box-shadow:0 2px 10px rgba(0,15,76,.09);overflow:hidden}
+  .cs-bt{background:#000F4C;border-bottom:3px solid #00BCDF;color:#fff;padding:9px 14px;min-height:46px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px;font-weight:800}
+  .cs-bt em{font-style:normal;color:#00D4F5}.cs-bt .sp{flex:1}
+  .cs-btn{font-size:11.5px;font-weight:800;border:0;border-radius:999px;padding:7px 14px;background:rgba(255,255,255,.14);color:#fff;white-space:nowrap}
+  .cs-btn:hover{background:rgba(255,255,255,.24)}.cs-btn.p{background:#00BCDF;color:#04113A}.cs-btn.p:hover{background:#2CCDEB}
+  .cs-btn[disabled]{opacity:.35;cursor:default}
+  .cs-seg{display:inline-flex;background:rgba(255,255,255,.12);border-radius:999px;padding:3px;gap:2px}
+  .cs-seg button{font-size:11.5px;font-weight:800;padding:5px 13px;border:0;border-radius:999px;background:transparent;color:#C9D4F2}
+  .cs-seg button.on{background:#fff;color:#000F4C}
+  .cs-nav{display:inline-flex;align-items:center;gap:3px}.cs-nav .cs-btn{padding:7px 11px}
+  .cs-left{width:284px;flex:none}
+  .cs-lb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
+  .cs-set{border:1px solid #C6D1E3;border-radius:10px;padding:8px 11px;display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;background:#fff}
+  .cs-set:hover{border-color:#00BCDF}
+  .cs-set b{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cs-set span{color:#4A5675;font-size:11px;margin-left:auto;white-space:nowrap}
+  .cs-set.on{border-color:#00BCDF;background:#E3F7FC;box-shadow:inset 3px 0 0 #00BCDF}
+  .cs-set.on span{display:none}.cs-set.on em{margin-left:auto}
+  .cs-set em{font-style:normal;font-size:9.5px;font-weight:800;background:#00BCDF;color:#04113A;border-radius:999px;padding:2px 7px}
+  .cs-set u{text-decoration:none;color:#8A93AA;font-size:16px;line-height:1;padding:0 2px}.cs-set u:hover{color:#A8362B}
+  .cs-add{border:1.5px dashed #AEBBD2;border-radius:10px;padding:8px;text-align:center;font-size:12px;font-weight:700;color:#36415F;background:#fff}
+  .cs-add:hover{border-color:#00BCDF;color:#000F4C}
+  .cs-lh{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#4A5675;margin:8px 0 0}
+  .cs-pg{font-size:9.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#4A5675;margin-top:6px}
+  .cs-ck{display:flex;align-items:center;gap:7px;font-size:12px;color:#4A5675;line-height:1.5;cursor:pointer;padding:1px 0}
+  .cs-ck u{text-decoration:none;width:15px;height:15px;border-radius:4px;border:1.5px solid #AEBBD2;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#04113A;flex:none;background:#fff}
+  .cs-ck.on{color:#04103A;font-weight:700}.cs-ck.on u{background:#00BCDF;border-color:#00BCDF}
+  .cs-ck i{width:4px;height:13px;border-radius:2px;flex:none}
+  .cs-right{flex:1;min-width:0}
+  .cs-cap{margin:14px 12px 12px;border:2px dashed #7FDDEF;border-radius:12px;position:relative}
+  .cs-capin{overflow-x:auto;border-radius:10px}
+  .cs-tag{position:absolute;top:-10px;right:16px;background:#00BCDF;color:#04113A;font-size:10px;font-weight:800;border-radius:999px;padding:3px 10px;z-index:1}
+  .cs-dead{margin:0 14px 12px;font-size:11.5px;color:#4A5675}
+  /* ── แผ่นที่ออกเป็นรูป ── */
+  .cs-sheet{background:#fff;padding:16px 18px 12px;border-radius:10px;min-width:860px;color:#04103A}
+  .cs-top{display:flex;align-items:flex-end;gap:16px;padding-bottom:10px;border-bottom:2px solid #04103A;margin-bottom:12px}
+  .cs-w{font-size:11px;font-weight:800;letter-spacing:.32em;color:#4A5675}
+  .cs-top h2{font-size:25px;font-weight:800;letter-spacing:-.01em;margin:0;line-height:1.2}
+  .cs-top h2 small{font-size:13.5px;font-weight:700;color:#4A5675;margin-left:8px;white-space:nowrap}
+  .cs-lg{margin-left:auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:flex-end;font-size:11.5px}
+  .cs-lg span{white-space:nowrap}
+  .cs-lg b{display:inline-block;min-width:30px;text-align:center;border-radius:6px;padding:1px 6px;font-size:11.5px;font-weight:800;margin-right:5px}
+  .cs-lg b.ok{border:1px solid #C3CDDF}.cs-lg b.low{background:#FFEBE0;color:#B93A0E}.cs-lg b.full{background:#000F4C;color:#fff}
+  .cs-lg b.ch{background:#D6F3FA;color:#00566B}.cs-lg b.wx{background:#E6E9F0;color:#475569}.cs-lg b.td{background:#00BCDF;color:#04113A}
+  .cs-up{font-weight:700}
+  .cs-ft{display:flex;justify-content:space-between;font-size:11px;color:#4A5675;margin-top:10px}
+  .cs-none{padding:46px 0;text-align:center;font-size:14px;color:#4A5675}
+  .cs-bar{display:block;width:100%;height:6px;border-radius:3px;background:#D5DCE9;overflow:hidden}
+  .cs-bar u{display:block;height:100%;border-radius:3px;text-decoration:none}.cs-bar.off{background:transparent}
+  .cs-bar.lgd{display:inline-flex;width:34px;vertical-align:middle;margin-right:5px}.cs-bar.lgd u{flex:none;height:6px}
+  /* Rows */
+  .cs-rt{display:grid;grid-template-columns:minmax(170px,270px) repeat(14,minmax(0,1fr));gap:5px;align-items:stretch}
+  .cs-rh{text-align:center;font-size:11px;font-weight:800;color:#36415F;line-height:1.25;padding-bottom:2px}
+  .cs-rh b{display:block;font-size:17px;color:#04103A}.cs-rh i{display:block;font-style:normal}
+  .cs-rh.we,.cs-rh.we b{color:#C2410C}.cs-rh.td b{background:#00BCDF;color:#04113A;border-radius:7px}
+  .cs-rn{display:flex;align-items:center;border-radius:10px;padding:7px 12px;color:#fff;min-width:0}
+  .cs-rn b{font-size:16.5px;font-weight:800;line-height:1.2}
+  .cs-rc{border-radius:10px;height:54px;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800;background:#EAF1FB;color:#04103A}
+  .cs-rc.low{background:#FFE1D2;color:#B93A0E;border:1.5px solid #F4A27F}
+  .cs-rc.full{background:#000F4C;color:#fff;font-size:12px;letter-spacing:.04em}
+  .cs-rc.ch{background:#D6F3FA;color:#00566B;font-size:13px}.cs-rc.wx{background:#E6E9F0;color:#475569;font-size:13px}
+  .cs-rc.no{background:#F6F8FB}
+  /* Grid / Clean / Bars */
+  .cs-cg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  .cs-card{border:1px solid #AEBBD2;border-radius:12px;overflow:hidden;background:#fff}
+  .cs-cn{display:flex;align-items:center;gap:9px;padding:11px 14px 10px;border-top:5px solid #185FA5}
+  .cs-cn b{font-size:18px;font-weight:800;line-height:1.15}.cs-cn i{display:none}
+  .cs-dw,.cs-cd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+  .cs-dw{font-size:10.5px;font-weight:700;color:#36415F;border-top:1px solid #C3CDDF;border-bottom:1px solid #C3CDDF}
+  .cs-dw span{padding:5px 0}.cs-dw .we{color:#C2410C}
+  .cs-c{height:48px;display:flex;flex-direction:column;border-left:1px solid #D3DAE7;border-top:1px solid #D3DAE7;padding:3px 5px 2px;min-width:0}
+  .cs-c:nth-child(7n+1){border-left:0}.cs-c:nth-child(-n+7){border-top:0}
+  .cs-c s{text-decoration:none;font-size:10px;font-weight:700;color:#5B6785;text-align:left;align-self:flex-start;white-space:nowrap}
+  .cs-c b{flex:1;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;letter-spacing:-.02em;color:#04103A}
+  .cs-c.td s{background:#00BCDF;color:#04113A;border-radius:4px;padding:0 4px;font-weight:800}
+  /* Grid · ช่องมนแยกกันแบบเดียวกับ Rows (owner 2026-12-25) */
+  .s-grid .cs-dw{border:0;padding:0 9px}
+  .s-grid .cs-cd{gap:5px;padding:2px 9px 10px}
+  .s-grid .cs-c{border:0;border-radius:10px;background:#EAF1FB;height:50px}
+  .s-grid .cs-c b{font-size:19px}
+  .s-grid .cs-c.gone{background:transparent}.s-grid .cs-c.no{background:#F6F8FB}
+  .s-grid .cs-c.low{background:#FFE1D2;border:1.5px solid #F4A27F;padding:1.5px 3.5px .5px}.s-grid .cs-c.low b,.s-grid .cs-c.low s{color:#B93A0E}
+  .s-grid .cs-c.full{background:#000F4C}.s-grid .cs-c.full b{color:#fff;font-size:11px;letter-spacing:.06em}.s-grid .cs-c.full s{color:#AEBBE4}
+  .s-grid .cs-c.td.full s,.s-grid .cs-c.td.low s{color:#04113A}
+  .s-grid .cs-c.ch{background:#D6F3FA}.s-grid .cs-c.ch b{color:#00566B;font-size:12px}
+  .s-grid .cs-c.wx{background:#E6E9F0}.s-grid .cs-c.wx b{color:#475569;font-size:12px}
+  /* Clean · ไม่มีเส้น ตัวเลขล้วน เม็ดสีเฉพาะวันที่ต้องระวัง */
+  .s-clean .cs-card{padding:3px 4px 8px}
+  .s-clean .cs-cn{border-top:0;padding:11px 12px 6px}.s-clean .cs-cn i{display:block;width:6px;height:22px;border-radius:3px;flex:none}
+  .s-clean .cs-dw{border:0}.s-clean .cs-dw span{padding:2px 0 4px}
+  .s-clean .cs-c{border:0;height:50px;align-items:center;justify-content:center;gap:2px;padding:0}
+  .s-clean .cs-c s{align-self:center;font-size:9.5px}
+  .s-clean .cs-c b{flex:none;min-width:36px;height:27px;border-radius:999px}
+  .s-clean .cs-c.low b{background:#FF6B3D;color:#fff}
+  .s-clean .cs-c.full b{background:#000F4C;color:#fff;font-size:9.5px;letter-spacing:.04em}
+  .s-clean .cs-c.ch b{background:#D6F3FA;color:#00566B;font-size:11px}.s-clean .cs-c.wx b{background:#E6E9F0;color:#475569;font-size:11px}
+  /* Bars · ตัวเลข + แถบว่าขายไปแล้วเท่าไร */
+  .s-bars .cs-dw{border:0;padding:0 10px}.s-bars .cs-cd{padding:0 10px 10px;column-gap:5px}
+  .s-bars .cs-c{border:0;height:52px;align-items:center;justify-content:center;gap:1px;padding:0}
+  .s-bars .cs-c s{align-self:center;font-size:9.5px}
+  .s-bars .cs-c b{flex:none;font-size:17px;line-height:1.15}
+  .s-bars .cs-c.low b{color:#B93A0E}
+  .s-bars .cs-c.full b,.s-bars .cs-c.ch b,.s-bars .cs-c.wx b{font-size:10.5px;letter-spacing:.05em;line-height:1.85}
+  .s-bars .cs-c.full b{color:#000F4C}.s-bars .cs-c.ch b{color:#00566B}.s-bars .cs-c.wx b{color:#475569}
+  @media (max-width:1100px){ .cs-row{flex-direction:column}.cs-left{width:100%}.cs-right{width:100%}.cs-mid{display:none} }
+  </style>
+  <div class="cs">
+    <div class="cs-hd">
+      <span class="cs-date"><span class="cs-dn">${today.getDate()}</span><span class="cs-dg"><b>${wd}</b><span>${mo}</span></span></span>
+      <span class="cs-mid"><span class="cs-brand">LOVE ANDAMAN</span><span class="cs-page">CALENDAR</span></span>
+      <span class="cs-rt0"><span class="cs-live">Updated ${hhmm}</span></span>
+    </div>
+    <div class="cs-row">
+      <div class="cs-box cs-left"><div class="cs-bt">Saved sets</div>
+        <div class="cs-lb">${sets}${canEd?`<button class="cs-add" onclick="calSetSave()" title="Save the programmes ticked below as a set">+ New set</button>`:''}
+          <div class="cs-lh">In this view</div>${ticks}</div></div>
+      <div class="cs-box cs-right">
+        <div class="cs-bt">Seats available <em>${E(title)}</em><span class="sp"></span>
+          <span class="cs-seg">${seg}</span>
+          <span class="cs-nav"><button class="cs-btn" onclick="calSheetShift(-1)" ${off<=0?'disabled':''} title="One week earlier">&lsaquo;</button><button class="cs-btn" onclick="calSheetShift(0)" ${off<=0?'disabled':''}>From today</button><button class="cs-btn" onclick="calSheetShift(1)" title="One week later">&rsaquo;</button></span>
+          <button class="cs-btn p" onclick="calSheetImage(true,this)">Copy as image</button>
+          <button class="cs-btn" onclick="calSheetImage(false,this)">Download</button>
+          <button class="cs-btn" onclick="setCalViewMode('month')" title="Month / Matrix / Routes views">Classic</button>
+        </div>
+        <div class="cs-cap"><span class="cs-tag">Image area</span><div class="cs-capin">${sheet}</div></div>
+        ${dead.length?`<div class="cs-dead"><b>No trips in this period:</b> ${dead.map(r=>E(nm(r))).join(' · ')}</div>`:''}
+      </div>
+    </div>
+  </div>`;
+}
+
 function renderCal(){
   const wrap=document.getElementById('cal-wrap');
   if(!wrap) return;
+  /* §calSheet · หน้าเริ่มต้นของ Calendar = ตารางที่นั่งว่างสำหรับแคปส่ง · เครื่องที่เคยจำมุมมองเดิมไว้ถูกพามาหน้านี้ครั้งเดียว */
+  if(!window._calViewMode){ let m=null; try{ m=localStorage.getItem('_cal_view_mode'); if(localStorage.getItem('_cal_sheet_seen')!=='1'){ localStorage.setItem('_cal_sheet_seen','1'); m='sheet'; localStorage.setItem('_cal_view_mode',m); } }catch(e){} window._calViewMode=m||'sheet'; }
+  if(window._calViewMode==='sheet'){ window._calDrawer=false; renderCalSheet(wrap); return; }
 
   // ── Theme ──
   const FOREST='#1F4D2C', LIME='#C8F47C', LIME_SOFT='#E8F5D8', LIME_DARK='#3B6D11';
@@ -5435,6 +5741,7 @@ function renderCal(){
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="7" rx="1"/><rect x="3" y="14" width="18" height="7" rx="1"/></svg>
           Routes
         </button>
+        <button onclick="setCalViewMode('sheet')" title="Seats sheet to capture and send" style="background:transparent;color:${ink[2]};border:none;border-radius:14px;padding:4px 12px;font-size:11px;font-weight:500;cursor:pointer">Sheet</button>
       </div>
       ${viewMode==='month'?rangeCtl:''}
     </div>
