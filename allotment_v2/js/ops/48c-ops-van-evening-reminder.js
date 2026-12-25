@@ -4,8 +4,10 @@
    ───────────────────────────────────────────────────────────────────────────
    Reads: GET /operations/van-jobs?date=tomorrow   only while a round is due and not acknowledged. No writes.
      ยังไม่จัดรถ     unassigned.by_route
+     ↻ ใบงานเปลี่ยน  jobs[].sent.resend [{code, text}] (§vjEdited): ticked, then changed in a way the driver must know. The server's rule,
+                     the same one the Van Jobs page marks "↻ n"; ticking the sheet again clears it
      ยังไม่ส่งใบงาน   jobs with no "ส่งคนขับ" tick, counted like the Van Jobs page (one sheet per van + programme, or per round), by van team
-   Both follow the Van Jobs side rule (§rnVan2: Phuket · Khao Lak or Ranong), so the figures equal that page's.
+   All follow the Van Jobs side rule (§rnVan2: Phuket · Khao Lak or Ranong), so the figures equal that page's.
    When: 20:58, 21:28, 21:50 Bangkok time whatever the device's clock zone, until 22:00. A page opened between two rounds shows the
    round that is due. Nothing left = no popup, and an open one closes. "รับทราบ" (or a button that goes to the work) quiets that
    round for this login on this browser, also after a refresh; the next round asks again.
@@ -55,7 +57,7 @@
     if(fn('laFleetJobOk')) return window.laFleetJobOk(j.route_id || '', j.zones || [], j.van && j.van.zone_base);
     return fn('laFleetRouteOk') ? window.laFleetRouteOk(j.route_id || '') : true;
   }
-  /* the day read -> { van: [{rid, name, color, pax}], sheets: [{k, name, n}], pax, unsent } */
+  /* the day read -> { van: [{rid, name, color, pax}], sheets: [{k, name, n}], edited: [{van, k, team, text}], pax, unsent } */
   function workOf(day){
     var van = ((day.unassigned && day.unassigned.by_route) || []).filter(function(x){
       return +x.pax > 0 && (!fn('laFleetRouteOk') || window.laFleetRouteOk(x.route_id || ''));
@@ -65,14 +67,17 @@
     (day.jobs || []).forEach(function(j){
       if(!jobOk(j)) return;
       var k = j.van_id + '~' + (j.route_id || '') + (j.round && j.round.of > 1 ? '~' + j.group_number : '');
-      var s = sheet[k] = sheet[k] || { team: teamOf(j), sent: false };
+      var s = sheet[k] = sheet[k] || { team: teamOf(j), van: (j.van && j.van.name) || j.van_id, sent: false, resend: [] };
       if(j.sent && j.sent.at) s.sent = true;
+      ((j.sent && j.sent.resend) || []).forEach(function(x){ if(x && x.text && s.resend.indexOf(x.text) < 0) s.resend.push(x.text); });
     });
     var teams = {};
     Object.keys(sheet).forEach(function(k){ var s = sheet[k]; if(s.sent) return; (teams[s.team.k] = teams[s.team.k] || { k: s.team.k, name: s.team.name, n: 0 }).n++; });
     var sheets = Object.keys(teams).map(function(k){ return teams[k]; }).sort(function(a, b){ return b.n - a.n || String(a.name).localeCompare(String(b.name), 'th'); });
+    var edited = Object.keys(sheet).map(function(k){ return sheet[k]; }).filter(function(s){ return s.sent && s.resend.length; })
+      .map(function(s){ return { van: s.van, k: s.team.k, team: s.team.name, text: s.resend.join(' · ') }; });
     var add = function(f){ return function(n, x){ return n + x[f]; }; };
-    return { van: van, sheets: sheets, pax: van.reduce(add('pax'), 0), unsent: sheets.reduce(add('n'), 0) };
+    return { van: van, sheets: sheets, edited: edited, pax: van.reduce(add('pax'), 0), unsent: sheets.reduce(add('n'), 0) };
   }
 
   var CSS = '#vev-ov{position:fixed;inset:0;z-index:99989;background:rgba(0,15,76,.45);display:flex;align-items:center;justify-content:center;padding:20px;font-family:Inter,"Noto Sans Thai",system-ui,sans-serif;color:#1F2A44}'
@@ -86,6 +91,7 @@
     + '#vev-ov button{font-family:inherit;cursor:pointer}'
     + '#vev-ov .ve-r{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:7px 0;font-size:14px;color:inherit;text-align:left;border-radius:8px}#vev-ov .ve-r:hover{background:#F6F8FB}'
     + '#vev-ov .ve-r i{width:10px;height:10px;border-radius:3px;flex:none}#vev-ov .ve-r b{margin-left:auto;font-weight:700;white-space:nowrap}'
+    + '#vev-ov .ve-m{background:#D9730D;color:#fff;border-radius:99px;padding:2px 10px;font-size:13px}#vev-ov .ve-e strong{flex:none;min-width:58px;font-weight:800;color:#000F4C}#vev-ov .ve-e span{flex:none;color:#5A6680}#vev-ov .ve-e b{white-space:normal;text-align:right;overflow-wrap:anywhere}'
     + '#vev-ov .ve-ps{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}#vev-ov .ve-p{border:1px solid #CFE0F0;background:#EEF6FD;color:#0B3A66;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600}#vev-ov .ve-p:hover{border-color:#0F5FA8}'
     + '#vev-ov .ve-f{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px 18px;border-top:1px solid #E6EBF2}'
     + '#vev-ov .ve-b{flex:0 1 170px;min-width:0;border-radius:11px;padding:12px 8px;font-weight:700;font-size:14.5px;border:1px solid #C9D2DF;background:#fff;color:#000F4C}#vev-ov .ve-b.go{background:#000F4C;border-color:#000F4C;color:#fff}'
@@ -101,9 +107,11 @@
           return '<button type="button" class="ve-r" data-go="van" data-rid="' + esc(x.rid) + '"><i style="background:' + esc(x.color) + '"></i>' + esc(x.name) + '<b>' + x.pax + ' คน</b></button>'; }).join('') + '</div>' : '')
       + (w.sheets.length ? '<div class="ve-s"><div class="ve-sh" style="color:#0B3A66">ยังไม่ส่งใบงาน<b>' + w.unsent + ' ใบ</b></div><div class="ve-ps">' + w.sheets.map(function(x){
           return '<button type="button" class="ve-p" data-go="jobs" data-team="' + esc(x.k) + '">' + esc(x.name) + ' ' + x.n + '</button>'; }).join('') + '</div></div>' : '')
+      + (w.edited.length ? '<div class="ve-s"><div class="ve-sh" style="color:#A8540A">ใบงานเปลี่ยน ต้องส่งคนขับใหม่<b><span class="ve-m">↻ ' + w.edited.length + '</span></b></div>' + w.edited.map(function(x){
+          return '<button type="button" class="ve-r ve-e" data-go="jobs" data-team="' + esc(x.k) + '"><strong>' + esc(x.van) + '</strong><span>' + esc(x.team) + '</span><b>' + esc(x.text) + '</b></button>'; }).join('') + '</div>' : '')
       + '</div><div class="ve-f"><button type="button" class="ve-b" data-ok="1">รับทราบ</button>'
       + (w.van.length ? '<button type="button" class="ve-b go" data-go="van">ไปจัดรถ</button>' : '')
-      + (w.sheets.length ? '<button type="button" class="ve-b go" data-go="jobs">ไปใบงานรถ</button>' : '') + '</div></div>';
+      + (w.sheets.length || w.edited.length ? '<button type="button" class="ve-b go" data-go="jobs">ไปใบงานรถ</button>' : '') + '</div></div>';
   }
 
   function goVan(date, rid){
@@ -175,7 +183,7 @@
     /* a new round asks with new figures, not with the ones the last round read */
     if(!shown && !fresh) return;
     var w = workOf(held.day);
-    if(!w.pax && !w.unsent){ if(shown) close(); return; }
+    if(!w.pax && !w.unsent && !w.edited.length){ if(shown) close(); return; }
     if(!shown && otherPopup()) return;
     show(w, date, round, now);
   }

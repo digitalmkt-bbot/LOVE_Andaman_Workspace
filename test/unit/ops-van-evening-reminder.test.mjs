@@ -95,3 +95,17 @@ test('waits for today\'s popup, and a failed read is tried again', async () => {
   await q.at('20:58:00'); await q.at('20:58:10'); assert.equal(q.reads.length, 1);
   q.fail = false; await q.at('20:58:20'); assert.notEqual(q.html(), '');
 });
+
+test('↻ a ticked sheet the server says must be sent again: named with what changed, once per sheet, and enough on its own to ask', async () => {
+  const at = '2026-12-25T12:00:00Z', re = (...t) => ({ at, resend: t.map((text) => ({ code: 'pax', text })) });
+  const p = page('20:58', { day: { unassigned: { by_route: [] }, jobs: [
+    { van_id: 'v5', route_id: 'r1', van: van('VAN5', 'GM'), sent: re('เพิ่มลูกค้า 2 คน', 'เวลารับ <05:40>') },
+    { van_id: 'v6', route_id: 'r1', van: van('V6'), sent: { at, resend: null } },
+    { van_id: 'v7', route_id: 'rRN', van: van('RN7', 'R'), sent: re('x') },
+  ] } });
+  await p.at('20:58:05');
+  assert.match(p.html(), /↻ 1</); assert.match(p.html(), /VAN5/); assert.match(p.html(), /เพิ่มลูกค้า 2 คน · เวลารับ &lt;05:40&gt;/);
+  assert.doesNotMatch(p.html(), /V6|RN7|ยังไม่ส่งใบงาน|ไปจัดรถ/); assert.match(p.html(), /ไปใบงานรถ/);
+  p.day = { unassigned: { by_route: [] }, jobs: [{ van_id: 'v5', route_id: 'r1', van: van('VAN5', 'GM'), sent: { at, resend: null } }] };
+  p.onChange({}); await p.at('20:58:15'); assert.equal(p.html(), '', 'sent again: closes');
+});
