@@ -288,6 +288,10 @@ html[data-sb-theme="dark"] %H .dk .dv-lvmk::after{box-shadow:inset 0 0 0 1px rgb
 %H .dk .dp-none{color:var(--k-mut)}
 %H .dk .dk-fill{display:inline-block;width:64px;height:7px;border-radius:999px;margin-right:10px;vertical-align:1px;
   background:linear-gradient(to right,var(--cv,var(--c,var(--k-acc))) var(--f,0%),var(--k-track) var(--f,0%))}
+/* §dashFillCol (owner 2026-12-25: "ทำไมเส้นๆไม่เท่ากัน") · the fill bar used to sit right before the right-aligned figure, so it moved with the
+   figure's width ("56/57" vs "Total 325/355"). It now starts at the cell's left edge on every row: one straight column of bars. */
+%H .dk .dp-r .tt{position:relative}
+%H .dk .dp-r .tt>.dk-fill{position:absolute;left:0;top:50%;transform:translateY(-50%);width:60px;margin:0}
 %H .dk .dp-fr{font-style:italic;border-radius:999px;padding:3px 10px;background:color-mix(in srgb,var(--k-good) 15%,var(--k-card));color:var(--k-good)}
 %H .dk .dp-fr.low{background:color-mix(in srgb,var(--k-warn) 18%,var(--k-card));color:var(--k-warn)}
 %H .dk .dp-fr.full{background:var(--k-bad);color:#fff}
