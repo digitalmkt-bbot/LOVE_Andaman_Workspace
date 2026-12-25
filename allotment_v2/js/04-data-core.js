@@ -5175,7 +5175,7 @@ function renderCalSheet(wrap){
   const grp=[]; live.forEach(r=>{ let g=grp.find(x=>x.p===r.pier); if(!g){ g={p:r.pier,rs:[]}; grp.push(g); } g.rs.push(r); });
   const split=grp.length>1;
   /* §calPierColor (2026-12-25) · owner: "ทับละมุ กับ วิสฐ ใช้คนล่ะสีด้วย" · สี CI ชุดเดียวกับหน้าอื่น (CT_PIER_CI) · [พื้น, ตัวอักษร] */
-  const PIER_CI={tublamu:['#00BCDF','#000F4C'], panwa:['#000F4C','#fff'], ranong:['#006595','#fff'], rawai:['#C43D6B','#fff']};
+  const PIER_CI={tublamu:['#00BCDF','#000F4C'], panwa:['#000F4C','#fff'], ranong:['#006595','#fff'], rawai:['#C90900','#fff']};
   const pHead=(g)=>`<div class="cs-ph" style="--pb:${(PIER_CI[g.p]||['#5B6472','#fff'])[0]};--pi:${(PIER_CI[g.p]||['#5B6472','#fff'])[1]}"><b>${E(PIER_NAME[g.p]||g.p||'Other')}</b><span>${g.rs.length} programme${g.rs.length===1?'':'s'}</span><i></i></div>`;
   /* ── ตาราง ── */
   let body='';
@@ -5402,7 +5402,7 @@ function renderCal(){
 
   // ── Theme ──
   const FOREST='#1F4D2C', LIME='#C8F47C', LIME_SOFT='#E8F5D8', LIME_DARK='#3B6D11';
-  const PIER_COL={tublamu:'#185FA5', panwa:'#0F6E56', ranong:'#BA7517', rawai:'#C43D6B', other:'#5B289A'};   // §otherPier
+  const PIER_COL={tublamu:'#185FA5', panwa:'#0F6E56', ranong:'#BA7517', rawai:'#C90900', other:'#5B289A'};   // §otherPier
   const PIER_LBL={tublamu:'TL', panwa:'VP', ranong:'RN',rawai:'RW', other:'OT'};   // §otherPier
   const PIER_NAME={tublamu:'Tub Lamu', panwa:'Visit Panwa', ranong:'Ranong',rawai:'Rawai', other:'Other'};   // §otherPier
   const CAL_PIERS=['tublamu','panwa','ranong','rawai','other'];   // §otherPier
@@ -7538,7 +7538,7 @@ function renderBoats(){
      หัวข้อย่อยทำให้เล็กและเยื้องเข้ามา · จะได้อ่านออกว่าอยู่ในก้อนเรือเช่า ไม่ใช่ก้อนใหม่
      ลำที่ไม่รู้ท่า ไม่ทิ้ง · กองไว้ท้ายสุดใต้หัวข้อ "ยังไม่ระบุท่า" ให้เห็นว่าต้องไปเติม */
   const CH_PIER_GROUPS=[['tublamu','Tub Lamu','#0F6E56'],['panwa','Visit Panwa','#185FA5'],
-                        ['ranong','Ranong','#BA7517'],['rawai','Rawai','#C43D6B'],['shop','🔧 In Shop','#854F0B']];   /* §rawaiPier */
+                        ['ranong','Ranong','#BA7517'],['rawai','Rawai','#C90900'],['shop','🔧 In Shop','#854F0B']];   /* §rawaiPier */
   const chSubHd=(val,label,color,count)=>`<div data-chpier="${val}" style="display:flex;align-items:center;gap:6px;margin:10px 10px 4px;padding:0 4px 5px 10px;border-left:2px solid ${color};border-bottom:0.5px solid rgba(0,0,0,.05)">
     <span style="font-size:10px;font-weight:600;color:${color}">${label}</span>
     <span style="background:rgba(0,0,0,.04);color:${color};padding:0 6px;border-radius:8px;font-size:9px;font-weight:600">${count}</span>
@@ -11841,7 +11841,7 @@ function bop2DeckCSS(){
   + V + ' .wx-pb{display:flex;align-items:center;gap:8px;--pc:#185FA5;--ps:#E7F0F9;background:var(--ps);color:var(--pc);border-left:4px solid var(--pc);padding:6px 12px 6px 9px;font:800 11px Inter,system-ui,sans-serif;letter-spacing:.08em;border-top:1px solid #E3E8EF}'
   + V + ' .wx-pb[data-pier=panwa]{--pc:#0F6E56;--ps:#E3F2EC}'
   + V + ' .wx-pb[data-pier=ranong]{--pc:#BA7517;--ps:#F9EFDD}'
-  + V + ' .wx-pb[data-pier=rawai]{--pc:#C43D6B;--ps:#FCE8EF}'
+  + V + ' .wx-pb[data-pier=rawai]{--pc:#C90900;--ps:#FBE9E4}'
   + V + ' .wx-pb:before{content:"TL";background:var(--pc);color:#fff;border-radius:6px;font-size:9.5px;font-weight:800;letter-spacing:.04em;padding:3px 7px}'
   + V + ' .wx-pb[data-pier=panwa]:before{content:"VP"}'
   + V + ' .wx-pb[data-pier=ranong]:before{content:"RN"}'
@@ -11947,7 +11947,7 @@ function bop2DeckCSS(){
   + V + ' .bop2-cell-pier[data-pier]{--pc:#185FA5;--ps:#E7F0F9;background:var(--ps);color:var(--pc);border-left:4px solid var(--pc);padding:6px 12px 6px 9px;gap:8px}'
   + V + ' .bop2-cell-pier[data-pier=panwa]{--pc:#0F6E56;--ps:#E3F2EC}'
   + V + ' .bop2-cell-pier[data-pier=ranong]{--pc:#BA7517;--ps:#F9EFDD}'
-  + V + ' .bop2-cell-pier[data-pier=rawai]{--pc:#C43D6B;--ps:#FCE8EF}'
+  + V + ' .bop2-cell-pier[data-pier=rawai]{--pc:#C90900;--ps:#FBE9E4}'
   + V + ' .bop2-cell-pier[data-pier]:before{content:"TL";background:var(--pc);color:#fff;border-radius:6px;font-size:9.5px;font-weight:800;letter-spacing:.04em;padding:3px 7px}'
   + V + ' .bop2-cell-pier[data-pier=panwa]:before{content:"VP"}'
   + V + ' .bop2-cell-pier[data-pier=ranong]:before{content:"RN"}'
@@ -12299,7 +12299,7 @@ function bop2RenderShell(){
         ${[['tublamu','TL','Tub Lamu','#185FA5',tublamuRoutes.length],
            ['panwa','VP','Visit Panwa','#0F6E56',panwaRoutes.length],
            ['ranong','RN','Ranong','#BA7517',ranongRoutes.length],
-           ['rawai','RW','Rawai','#C43D6B',rawaiRoutes.length]]
+           ['rawai','RW','Rawai','#C90900',rawaiRoutes.length]]
           .filter(p => p[4] > 0 || p[0] === _bop2.pier)
           .map(p => {
             const nB = BOATS.filter(b => !b.retired && !boatIsService(b) && (typeof getBoatCurrentPier==='function' ? getBoatCurrentPier(b,_selDate) : b.pier) === p[0]).length;
@@ -13861,7 +13861,7 @@ function renderSettings(){
     tublamu:{label:'Tub Lamu Pier',accent:'#0F6E56',bg:'#E1F5EE',color:'#0F6E56'},
     panwa:{label:'Visit Panwa',accent:'#185FA5',bg:'#E6F1FB',color:'#185FA5'},
     ranong:{label:'Ranong Pier',accent:'#BA7517',bg:'#FAEEDA',color:'#854F0B'},
-    rawai:{label:'Rawai Pier',accent:'#C43D6B',bg:'#FCE8EF',color:'#9A2B51'},   // §rawaiPier
+    rawai:{label:'Rawai Pier',accent:'#C90900',bg:'#FBE9E4',color:'#9A2B51'},   // §rawaiPier
     other:{label:'Other · ไม่ใช้ท่าเรือ',accent:'#5B289A',bg:'#F3EAFB',color:'#5B289A'}   // §otherPier
   };
 
@@ -14192,7 +14192,7 @@ function renderProgDetailPink(){
 function renderSettingsLegacy(){
   laEnsureSorted(ROUTES);   /* §laSortSync */
   ROUTES.forEach(r=>{ if(groups[r.pier]) groups[r.pier].push(r); });
-  const pm={tublamu:{label:'Tub Lamu Pier',dot:'var(--ocean-mid)'},panwa:{label:'Visit Panwa',dot:'var(--green)'},ranong:{label:'Ranong Pier',dot:'var(--amber)'},rawai:{label:'Rawai Pier',dot:'#C43D6B'}};
+  const pm={tublamu:{label:'Tub Lamu Pier',dot:'var(--ocean-mid)'},panwa:{label:'Visit Panwa',dot:'var(--green)'},ranong:{label:'Ranong Pier',dot:'var(--amber)'},rawai:{label:'Rawai Pier',dot:'#C90900'}};
   const fmtD=s=>s?new Date(s).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'}):'—';
   let html='';
   ['tublamu','panwa'].forEach(pier=>{
@@ -15285,7 +15285,7 @@ function bopDHtml(){
   /* §bopDnd2 (2026-11-16) · owner: "แยกท่าเรือให้เห็นชัดเจนขึ้น" → "เพิ่มระยะห่างของ Free boat" → "ทำให้สวยหน่อย" → mockup v3
      ท่าเป็นกล่องของตัวเอง (แถบสีท่าขอบซ้าย · หัวไล่สีอ่อน · ป้าย ว่าง/ออก ต่อวัน)
      Free at pier เป็นลานจอดเต็มความกว้าง แยกจากตารางโปรแกรม · แต่ละวันเป็นช่องจอดเส้นประ */
-  var PN={ tublamu:['TL','Tub Lamu','#185FA5','#EAF2FB'], panwa:['VP','Visit Panwa','#7C3AED','#F4EEFE'], ranong:['RN','Ranong','#00646E','#E2F3F3'], rawai:['RW','Rawai','#C43D6B','#FCE8EF'] };
+  var PN={ tublamu:['TL','Tub Lamu','#185FA5','#EAF2FB'], panwa:['VP','Visit Panwa','#7C3AED','#F4EEFE'], ranong:['RN','Ranong','#00646E','#E2F3F3'], rawai:['RW','Rawai','#C90900','#FBE9E4'] };
   var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], WD=['SUN','MON','TUE','WED','THU','FRI','SAT'];
   var FS={};
   days.forEach(function(d){ var keep=_bop2.pier; try{ _bop2.pier='all'; FS[d]=bop2FleetStatus(d); } finally{ _bop2.pier=keep; } });

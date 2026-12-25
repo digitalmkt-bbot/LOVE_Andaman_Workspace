@@ -1115,7 +1115,7 @@ select:focus,input:focus{border-color:var(--ocean-mid);box-shadow:0 0 0 3px rgba
 .loc-opt.sel-pn{background:var(--green-light);border-color:var(--green)}
 .loc-opt.sel-rn{background:var(--amber-light);border-color:var(--amber)}
 .loc-opt.sel-ot{background:#F3EAFB;border-color:#5B289A}   /* §otherPier */
-.loc-opt.sel-rw{background:#FCE8EF;border-color:#C43D6B}   /* §rawaiPier */
+.loc-opt.sel-rw{background:#FBE9E4;border-color:#C90900}   /* §rawaiPier */
 .loc-opt.sel-pn{background:var(--green-light);border-color:var(--green)}
 .loc-dot-big{width:9px;height:9px;border-radius:50%;flex-shrink:0}
 .loc-opt-name{font-size:11px;font-weight:500;color:var(--ink)}
@@ -4253,25 +4253,32 @@ ul.bkimp-batch-warnings{padding-left:20px}
 
 /* §rawaiPier · เวลาออกเรือในแถว By trip + แถบรอบออกเรือของโปรแกรมที่ออกตามเวลาลูกค้า */
 .t2-dep{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:10px;font-weight:700;color:#8E2A4D;white-space:nowrap}
-.t2-dep input{font:inherit;font-size:11px;font-weight:700;color:#8E2A4D;border:1px solid #E7B3C5;background:#FCE8EF;border-radius:6px;padding:1px 4px;width:104px}
+.t2-dep input{font:inherit;font-size:11px;font-weight:700;color:#8E2A4D;border:1px solid #E7B3C5;background:#FBE9E4;border-radius:6px;padding:1px 4px;width:104px}
 .t2-dep.need input{border-color:#C0392B;background:#FFF4F2;color:#A32D2D}
 .bt-dep{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;color:#0F6E56;background:#E6F5EF;border-radius:6px;padding:1px 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .bt-dep.warn{color:#A32D2D;background:#FCEBEB}
 .bt-depx{color:#A32D2D!important;border-color:#EFC5BD!important;background:#FDF4F2!important;font-weight:700}
 /* §rawaiPier · แถบรอบเรือ ไล่เฉดตามลำดับรอบของวัน lv0 อ่อนสุด → lv4 เข้มสุด */
-.t2-mtbl tr.t2-rwband>td{padding:0!important;background:#F3B4C8!important;border-top:3px solid #fff;border-bottom:1px solid #E08FAB}
-.t2-rwband .zw{display:flex;align-items:center;gap:12px;padding:7px 14px 7px 28px;font-size:12px;color:#5c2338}
-.t2-rwband .zkind{font-size:10px;font-weight:800;letter-spacing:.06em;color:#7A1F40;text-transform:uppercase}
-.t2-rwband .rwt{font-size:18px;font-weight:800;color:#7A1F40;font-variant-numeric:tabular-nums}
-.t2-rwband .rwb{font-weight:700;color:#3a1524}
-.t2-rwband .zsub{color:#5c2338}
+.t2-mtbl tr.t2-rwband>td{padding:0!important;background:#FDDD9E!important;border-top:3px solid #fff;border-bottom:1px solid #E9B45A}
+.t2-rwband .zw{display:flex;align-items:center;gap:12px;padding:7px 14px 7px 28px;font-size:12px;color:#2F1409}
+.t2-rwband .zkind{font-size:10px;font-weight:800;letter-spacing:.06em;color:#6F0000;text-transform:uppercase}
+.t2-rwband .rwt{font-size:18px;font-weight:800;color:#6F0000;font-variant-numeric:tabular-nums}
+.t2-rwband .rwb{font-weight:700;color:#2F1409}
+.t2-rwband .zsub{color:#2F1409}
 .t2-rwband .rww{font-weight:800;color:#fff;background:#C0392B;border-radius:6px;padding:2px 9px}
 .t2-rwband .rwok{font-weight:800;color:#0B5A46;background:#fff;border-radius:6px;padding:2px 9px}
 .t2-rwband.none>td{background:#F6DDB5!important;border-bottom-color:#E2B873}
 .t2-rwband.none .rwt{font-size:13px;color:#7A4A00}
-.t2-mtbl tr.t2-rwband.lv0>td{background:#FBE1EA!important}
-.t2-mtbl tr.t2-rwband.lv1>td{background:#F5C2D3!important}
-.t2-mtbl tr.t2-rwband.lv2>td{background:#EDA2BC!important}
-.t2-mtbl tr.t2-rwband.lv3>td{background:#E383A5!important}
-.t2-mtbl tr.t2-rwband.lv4>td{background:#D6658F!important}
+.t2-mtbl tr.t2-rwband.lv0>td{background:#FFF0D0!important}
+.t2-mtbl tr.t2-rwband.lv1>td{background:#FDDD9E!important}
+.t2-mtbl tr.t2-rwband.lv2>td{background:#FBC766!important}
+.t2-mtbl tr.t2-rwband.lv3>td{background:#F6A24B!important}
+.t2-mtbl tr.t2-rwband.lv4>td{background:#EE7F4A!important}
 .t2-mtbl tr.t2-rwband.none>td{background:#F6DDB5!important}
+
+/* §lavoyaCI (2026-12-25) · owner sent the Lavoya Island CI (#2F1409 #6F0000 #C90900 #FBA100 #009DA7 #003E5D): the product's own colours instead of the pink
+   · sidebar entry: CI red line and icon, CI red fill when it is the open page */
+.sidebar .nav-item[data-lavoya="1"]{border-left-color:#C90900 !important}
+html .sidebar .nav-item[data-lavoya="1"]:not(#_) svg{color:#C90900 !important;opacity:1 !important}
+html .sidebar .nav-item[data-lavoya="1"].active:not(#_){background:#C90900 !important;color:#fff !important;box-shadow:0 8px 18px -4px rgba(201,9,0,.45) !important}
+html .sidebar .nav-item[data-lavoya="1"].active:not(#_) svg{color:#FBA100 !important}

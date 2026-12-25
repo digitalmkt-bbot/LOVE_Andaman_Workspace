@@ -38688,7 +38688,7 @@ function ctPierOrd(){
   if(o.indexOf('rawai') < 0) o = o.concat(['rawai']);
   return o;
 }
-function ctPierCol(pk){ return { panwa:'#000F4C', tublamu:'#00BCDF', ranong:'#006595', rawai:'#C43D6B' }[pk] || '#9AA3B8'; }   /* §ctSnow · สี CI ชุดเดียวกับหัวท่า */
+function ctPierCol(pk){ return { panwa:'#000F4C', tublamu:'#00BCDF', ranong:'#006595', rawai:'#C90900' }[pk] || '#9AA3B8'; }   /* §ctSnow · สี CI ชุดเดียวกับหัวท่า */
 function ctPierName(pk){ if(!pk) return 'ยังไม่ระบุท่า'; return (typeof PIER_LABELS !== 'undefined' && PIER_LABELS[pk]) || pk; }
 function ctPlanPier(p){
   if(!p || !p.famId) return null;                      /* null = ยังไม่ผูกเส้นทาง */
@@ -39007,7 +39007,7 @@ function ctV2Head(bar){
    แถว 2 = แท็บเป็นเม็ดยา + ท่า · แถบ "สิ่งที่ค้าง" กลายเป็นชิปบนหัว (กล่อง .ct-todo เดิมยังวาดอยู่แต่ซ่อนไว้)
    หัวท่าใช้สี CI (ทับละมุ ฟ้า · พันวา กรมท่า · ระนอง #006595) · การ์ดแผนมีแถบสีเส้นทางทางซ้าย · รายการแผนเลื่อนในตัวเอง
    สีการ์ดตัวเลข (เขียว/ส้ม/แดง) กราฟ ช่องกรอก ตัวเลขทุกตัว · ของเดิมทั้งหมด เปลี่ยนแค่หน้าตา */
-var CT_PIER_CI = { tublamu:{ bg:'#00BCDF', ink:'#000F4C' }, panwa:{ bg:'#000F4C', ink:'#fff' }, ranong:{ bg:'#006595', ink:'#fff' }, rawai:{ bg:'#C43D6B', ink:'#fff' } };
+var CT_PIER_CI = { tublamu:{ bg:'#00BCDF', ink:'#000F4C' }, panwa:{ bg:'#000F4C', ink:'#fff' }, ranong:{ bg:'#006595', ink:'#fff' }, rawai:{ bg:'#C90900', ink:'#fff' } };
 function ctPierCIvar(pk){
   var c = CT_PIER_CI[pk];
   if(c) return '--pb:' + c.bg + ';--pi:' + c.ink;
@@ -55773,7 +55773,7 @@ const _BKV2_FAMILIES = [
      "Booking – Transfer / City Tour" เหมือนกัน (laIsLandRoute ครอบทุก family บก) */
   { id:'activity',   name:'Activities',                 color:'#C77D1E' },
   /* §rawaiPier (2026-12-23) · Lavoya Island · เรือหางยาวจากท่าราไวย์ · โปรแกรมเรือ ไม่ใช่โปรแกรมบก */
-  { id:'lavoya',     name:'Lavoya Island',              color:'#C43D6B' }
+  { id:'lavoya',     name:'Lavoya Island',              color:'#C90900' }
 ];
 
 
