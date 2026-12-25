@@ -12,7 +12,7 @@ const R = 'r1';
 const plain = (x) => JSON.parse(JSON.stringify(x === undefined ? null : x));
 
 const LEGACY = ['renderVanJobs', 'renderVanCheckin', 'bookingV2OpsVansDay', 'vanJobsGetPickupTh',
-  'vanJobsSetDriver', 'vanJobsResetDriver', 'vanJobsToggleSent', 'vanJobsSetSreq', 'vanJobsResetSreq',
+  'vanJobsSetDriver', 'vanJobsResetDriver', 'vanJobsToggleSent', 'vanJobsResent', 'vanJobsSetSreq', 'vanJobsResetSreq',
   'vanJobsSetPickupTh', 'vsSave', 'vsDel', 'vsSetVan', 'vsCheck'];
 
 const van = (id, over = {}) => ({ id, name: 'Van ' + id, plate: 'P-' + id, type: 'van', capacity: 9, ownership: 'own',
@@ -65,6 +65,7 @@ function runtime({ enabled = true, handlers = handlersBase(), bks, confirmAnswer
     VAN_STOPS: { [`${D}::${R}::old`]: { label: 'stale' }, [`2026-10-03::${R}::keep`]: { label: 'other day' } },
     VANJOB_DRIVER: { [`${D}::veh09`]: { driver: 'stale' } },
     VANJOB_SENT: { [`${D}::veh09~r1`]: 'stale' },
+    VANJOB_EDITED: { [`${D}::veh09~r1`]: ['stale'], ['2026-10-03::veh01~r1']: ['other day'] },
     VANJOB_SREQ: { gone: 'stale' },
     VANJOB_PICKUP_TH: { Old: 'เก่า' },
     _vanJobsDate: D, _vanCkDate: D,
@@ -359,4 +360,28 @@ test('a stop on a group the server does not have is still refused, after one rea
   await rt.settle();
   assert.equal(rt.requests.length, 1);
   assert.equal(rt.toasts.at(-1).status, 'REFUSED');
+});
+
+test('§vjEdited: sent.resend fills the marks of the day by the row\'s key; "ส่งใหม่แล้ว" ticks the sheet again', async () => {
+  let resend = [{ code: 'guest_added', text: 'เพิ่มลูกค้า 2 คน' }, { code: 'pickup_time', text: 'เวลารับ 06:00 → 05:50 (ANN)' }];
+  const day = () => ({ body: { date: D, jobs: [
+    job({ sent: { at: '2026-10-01T10:00:00Z', by: 'ops', changed_since_sent: true, resend } }),
+    job({ key: 'vgrp_2', group_id: 'vgrp_2', group_number: 2, van_id: 'veh02', sent: { at: '2026-10-01T10:00:00Z', by: 'ops', changed_since_sent: true } }),
+  ] } });
+  const rt = runtime({ handlers: handlersBase({ 'GET /operations/van-jobs': day,
+    'PUT /operations/van-jobs/2026-10-02/vgrp_1/sent': () => { resend = null; return { body: {} }; } }) });
+  rt.ctx.renderVanJobs();
+  await rt.settle();
+  const edited = plain(rt.ctx.VANJOB_EDITED);
+  assert.deepEqual(edited[`${D}::veh01~r1`], ['เพิ่มลูกค้า 2 คน', 'เวลารับ 06:00 → 05:50 (ANN)']);
+  assert.equal(edited[`${D}::veh02~r1`], undefined, 'changed, but nothing the team needs (or an older server): no mark');
+  assert.equal(edited[`${D}::veh09~r1`], undefined, 'the day is replaced');
+  assert.deepEqual(edited['2026-10-03::veh01~r1'], ['other day']);
+
+  await rt.ctx.vanJobsResent(D, 'veh01~r1');
+  await rt.settle();
+  const put = rt.requests.filter((r) => r.method === 'PUT');
+  assert.deepEqual(put.map((r) => [r.path, r.body]), [['/operations/van-jobs/2026-10-02/vgrp_1/sent', undefined]]);
+  assert.equal(rt.ctx.VANJOB_EDITED[`${D}::veh01~r1`], undefined);
+  assert.equal(rt.ctx.VANJOB_SENT[`${D}::veh01~r1`], '2026-10-01T10:00:00Z', 'still ticked');
 });

@@ -6,13 +6,14 @@
                                                 + VANJOB_DRIVER (driver / phone / plate of the day)
    GET  /operations/van-groups (34-ops-vans)  → the day's groups, so a stop finds its group
    GET  /operations/van-stops?service_date=   → VAN_STOPS for that date
-   GET  /operations/van-jobs?date=            → VANJOB_SENT for that date
+   GET  /operations/van-jobs?date=            → VANJOB_SENT + VANJOB_EDITED (sent.resend, §vjEdited) for that date
    GET  /operations/pickup-names-th           → VANJOB_PICKUP_TH
    booking.jobNote (from GET /v1/bookings)    → VANJOB_SREQ
 
    Writes (server first: local state changes from the server's answer; typing is debounced):
    vanJobsSetDriver / vanJobsResetDriver → PUT    /operations/van-days/{date}/{van}
    vanJobsToggleSent                     → PUT|DELETE /operations/van-jobs/{date}/{key}/sent
+   vanJobsResent (§vjEdited)             → PUT …/sent again: stamped now, the server clears sent.resend
    vanJobsSetSreq / vanJobsResetSreq     → PATCH  /v1/bookings/{id} {job_note} (versioned)
    vanJobsSetPickupTh                    → PUT    /operations/pickup-names-th
    vsSave (new / edit stop)              → POST   /operations/van-stops · PATCH /operations/van-stops/{id}
@@ -35,7 +36,7 @@
   var DEBOUNCE_MS = 700;
   var originals = {};
   var WRAPPED = ['renderVanJobs', 'renderVanCheckin', 'bookingV2OpsVansDay', 'vanJobsGetPickupTh',
-    'vanJobsSetDriver', 'vanJobsResetDriver', 'vanJobsToggleSent', 'vanJobsSetSreq', 'vanJobsResetSreq',
+    'vanJobsSetDriver', 'vanJobsResetDriver', 'vanJobsToggleSent', 'vanJobsResent', 'vanJobsSetSreq', 'vanJobsResetSreq',
     'vanJobsSetPickupTh', 'vckArrWait', 'vsSave', 'vsDel', 'vsSetVan', 'vsCheck', 'vckArrAll', 'vckArrSave', 'vckArrToggle', 'tsStopGot'];
   WRAPPED.forEach(function(n){ if(typeof window[n] === 'function') originals[n] = window[n]; });
   function wrap(name, opsFn){
@@ -59,6 +60,7 @@
         case 'SB_VEHICLES': return typeof SB_VEHICLES !== 'undefined' ? SB_VEHICLES : null;
         case 'VAN_STOPS': return typeof VAN_STOPS !== 'undefined' ? VAN_STOPS : null;
         case 'VANJOB_DRIVER': return typeof VANJOB_DRIVER !== 'undefined' ? VANJOB_DRIVER : null;
+        case 'VANJOB_EDITED': return typeof VANJOB_EDITED !== 'undefined' ? VANJOB_EDITED : null;
         case 'VANJOB_SENT': return typeof VANJOB_SENT !== 'undefined' ? VANJOB_SENT : null;
         case 'VANJOB_SREQ': return typeof VANJOB_SREQ !== 'undefined' ? VANJOB_SREQ : null;
         case 'VANJOB_PICKUP_TH': return typeof VANJOB_PICKUP_TH !== 'undefined' ? VANJOB_PICKUP_TH : null;
@@ -257,14 +259,18 @@
   }
   function applyJobs(date, j){
     dayRead[date] = j || { date: date, jobs: [] };
-    var sent = store('VANJOB_SENT');
+    var sent = store('VANJOB_SENT'), edited = store('VANJOB_EDITED');
     var prefix = date + '::';
     Object.keys(jobKeys).forEach(function(k){ if(k.indexOf(prefix) === 0) delete jobKeys[k]; });
     if(sent) Object.keys(sent).forEach(function(k){ if(k.indexOf(prefix) === 0) delete sent[k]; });
+    if(edited) Object.keys(edited).forEach(function(k){ if(k.indexOf(prefix) === 0) delete edited[k]; });
     ((j && j.jobs) || []).forEach(function(job){
       legacyKeysOf(job).forEach(function(lk){
         jobKeys[prefix + lk] = job.key;
         if(sent && job.sent && job.sent.at) sent[prefix + lk] = job.sent.at;
+        /* §vjEdited · why the team needs a new sheet; a server without the field answers none */
+        var why = (job.sent && Array.isArray(job.sent.resend)) ? job.sent.resend.map(function(r){ return str(r && r.text); }).filter(Boolean) : [];
+        if(edited && why.length) edited[prefix + lk] = why;
       });
     });
   }
@@ -283,6 +289,17 @@
         .then(function(){ return loadJobs(date); })
         .then(function(){ var sy = window.scrollY; redraw(); try{ window.scrollTo(0, sy); }catch(_){} });
     }).catch(function(e){ O.fail('Sent mark not saved · ' + failCode(e), e); redraw(); });
+  });
+
+  /* §vjEdited · "ส่งใหม่แล้ว": ticked again, so the server stamps now and keeps the sheet as it is now */
+  wrap('vanJobsResent', function(date, key){
+    if(!date || !key || !canEdit()) return null;
+    var sk = jobKeys[date + '::' + key];
+    if(!sk){ redraw(); return refuse('Not marked sent', 'The server has no job for this van on ' + date + ' · reload the page'); }
+    return O.queue(function(){ return O.call('PUT', '/operations/van-jobs/' + enc(date) + '/' + enc(sk) + '/sent'); })
+      .then(function(){ return loadJobs(date); })
+      .then(function(){ var sy = window.scrollY; redraw(); try{ window.scrollTo(0, sy); }catch(_){} })
+      .catch(function(e){ O.fail('Sent mark not saved · ' + failCode(e), e); redraw(); });
   });
 
   /* ════ Special request → booking job_note ════ */
