@@ -5120,6 +5120,7 @@ function _csFit(wrap){
     const lb=wrap.querySelector('.cs-lb'), sr=wrap.querySelector('.cs-scr'), k1=lb?lb.scrollTop:0, k2=sr?sr.scrollTop:0;
     const back=()=>{ if(lb&&k1) lb.scrollTop=k1; if(sr&&k2) sr.scrollTop=k2; };
     cs.classList.remove('cs-fit');
+    cs.style.marginBottom='';
     if((window.innerWidth||0)<1101) return;
     let sc=wrap.parentElement;
     while(sc && sc!==document.body && !(sc.scrollHeight>sc.clientHeight+1 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc=sc.parentElement;
@@ -5127,8 +5128,11 @@ function _csFit(wrap){
     const vh=doc?(window.innerHeight||0):se.clientHeight, base=doc?0:se.getBoundingClientRect().top;
     const r=row.getBoundingClientRect(), top=r.top-base+se.scrollTop, below=Math.max(0,se.scrollHeight-(top+r.height));
     const hd=wrap.querySelector('.cs-hd'), hh=hd?hd.getBoundingClientRect().height:0;
-    const h=Math.floor(vh-Math.max(top,hh)-Math.min(below,240)-1);
+    /* §calFull (2026-12-25) · owner: "ขอแบบเต็มจอหน่อย" · ยืดสองกรอบลงถึงขอบล่างจอ (เหลือ 10px) · ที่ว่างใต้หน้า (padding ของหน้า) ถูกดึงกลับด้วย margin ลบ หน้าจึงยังไม่เลื่อน */
+    const pull=Math.max(0,Math.min(below,240)-10);
+    const h=Math.floor(vh-Math.max(top,hh)-Math.min(below,240)-1)+pull;
     if(h<340) return;
+    cs.style.marginBottom=(-pull)+'px';
     cs.style.setProperty('--cs-h',h+'px'); cs.classList.add('cs-fit'); back();
   }catch(_){} };
   run(); try{ requestAnimationFrame(run); }catch(_){}
