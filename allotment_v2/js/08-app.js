@@ -80887,6 +80887,11 @@ function pc2CSS3(S){
     /* §btLayer2 · ตารางเยื้อง 10px ให้การ์ดลอยจากขอบ · หัวคอลัมน์บนสุดซ่อน (มีในการ์ดแล้ว) · แถวหัวทริป/ล็อก กินเต็มเหมือนเดิม */
     'body.btl #view-booking table.t2-mtbl{width:calc(100% - 20px)!important;margin:0 10px}',
     'body.btl #view-booking table.t2-mtbl>thead{display:none}',
+    /* §lyColsMore (2026-12-25) · owner "ของ Transfer and Lavoya อันนี้หายไปไหม": the column heading is cloned into each zone card, but the
+       Transfer table and a Lavoya (departure-round) programme have no zone card, so Layer showed no heading at all.
+       Transfer table keeps its own heading row; a Lavoya programme gets one heading row above its first round band. */
+    'body.btl #view-booking table.t2-mtbl.t2-trtbl>thead{display:table-header-group}',
+    'body.btl #view-booking .t2-mtbl tr.ly-cols.ly-rw td{border-top:1px solid #E6E8EE}',
     'body.btl #view-booking .t2-mtbl tr.t2-pband>td{border-bottom:2px solid #E6E8EE!important}',
     /* §btLayer3 · หัวทริปใน Layer สูงขึ้น (≈68px) ตัวหนังสือ/ตัวเลขใหญ่ขึ้น สีเดิม */
     'body.btl #view-booking .t2-mtbl tr.t2-pband>td{padding-top:16px!important;padding-bottom:16px!important;height:68px;box-sizing:border-box}',
@@ -81863,7 +81868,7 @@ function pc2CSS3(S){
       var tb = tbs[ti]; tb.classList.add('ly-done');
       var tbody = tb.tBodies[0]; if(!tbody) continue;
       var headTr = tb.tHead && tb.tHead.rows[0];
-      var rows = Array.prototype.slice.call(tbody.rows), zone = null, zrows = [], first = true;
+      var rows = Array.prototype.slice.call(tbody.rows), zone = null, zrows = [], first = true, needCols = false;
       var flush = function(){
         if(!zone) return;
         var k = zone.k, C = zone.C || ZC[k] || ZC.oth, grp = 0, novan = 0, unN = 0;
@@ -81903,9 +81908,16 @@ function pc2CSS3(S){
           tr.classList.add('ly-zh', 'ly-z-' + k); tr.style.setProperty('--lyc', C[0]); tr.style.setProperty('--lyb', C[1]); tr.style.setProperty('--lybg', C[2]);
           var zk = tr.querySelector('.zkind'); if(zk) zk.style.display = 'none';   /* owner "ตัดคำว่า โซน ออก" */
           if(!first){ var sp0 = document.createElement('tr'); sp0.className = 'ly-sp'; sp0.innerHTML = '<td colspan="' + (headTr ? headTr.cells.length : 20) + '"></td>'; tr.parentNode.insertBefore(sp0, tr); }
-          first = false; zone = {tr:tr, k:k, C:C}; zrows = []; continue;
+          first = false; zone = {tr:tr, k:k, C:C}; zrows = []; needCols = false; continue;
         }
-        if(tr.classList.contains('t2-pband')){ flush(); zone = null; zrows = []; continue; }
+        if(tr.classList.contains('t2-pband')){ flush(); zone = null; zrows = []; needCols = true; continue; }
+        /* §lyColsMore · rounds of a Lavoya programme sit straight under the trip band (no zone card): one heading row above the first */
+        if(tr.classList.contains('t2-rwband') && !zone && needCols && headTr){
+          needCols = false;
+          var hr2 = document.createElement('tr'); hr2.className = 'ly-cols ly-rw';
+          for(var c2 = 0; c2 < headTr.cells.length; c2++){ var td2 = document.createElement('td'); td2.innerHTML = headTr.cells[c2].innerHTML; td2.className = headTr.cells[c2].className; hr2.appendChild(td2); }
+          tr.parentNode.insertBefore(hr2, tr);
+        }
         if(zone) zrows.push(tr);
       }
       flush();
