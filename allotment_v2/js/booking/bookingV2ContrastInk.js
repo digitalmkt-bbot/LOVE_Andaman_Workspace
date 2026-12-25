@@ -6,8 +6,11 @@
    (สีน้ำเงิน/ชมพูบางเจ้ายังไม่ถึง 4.5 ไม่ว่าจะเลือกตัวไหน · ต้องแก้ที่สีพื้น
     ซึ่งเป็นสีแบรนด์ของเอเยนต์ ไม่ควรเปลี่ยนให้เอง)                        */
 function bookingV2ContrastInk(hex){
-  const m=String(hex||'').replace('#',''); if(m.length<6) return '#fff';
-  const r=parseInt(m.slice(0,2),16), g=parseInt(m.slice(2,4),16), b=parseInt(m.slice(4,6),16);
+  /* §inkRgb (2026-12-25) · owner (ป้ายชื่อเรือในแผง FOC ตช) "อ่านชื่อเรือไม่ออก"
+     สีเรือที่ตั้งเองมาเป็น "rgb(r,g,b)" (_boatColorFromHex) · อ่านแบบ hex ได้ NaN → ได้ตัวหนังสือเข้มเสมอ แม้พื้นดำ */
+  const q=/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(String(hex||'').trim());
+  const m=String(hex||'').replace('#',''); if(!q && m.length<6) return '#fff';
+  const r=q?+q[1]:parseInt(m.slice(0,2),16), g=q?+q[2]:parseInt(m.slice(2,4),16), b=q?+q[3]:parseInt(m.slice(4,6),16);
   if(typeof _calLum!=='function' || typeof _calRatio!=='function')
     return (0.299*r+0.587*g+0.114*b)>150?'#2c2c2a':'#fff';
   const L=_calLum(r,g,b);
