@@ -9,6 +9,7 @@
    o.date      'YYYY-MM-DD' · By Trip day; also moves the By Trip month strip there · absent = keep
    o.route     route id, or null to clear the programme filter · absent = keep
    o.citytour  true = the "Transfer / City Tour" Booking page (laOpenBooking only)
+   o.lavoya    true = the "Lavoya Island" Booking page (laOpenBooking only)
    o.detail    a booking's legacy id: open its detail page (laOpenBooking only)
    Any open booking detail / new-booking form / edit is closed, as every jump-in did.
 
@@ -44,10 +45,10 @@ function laOpenBooking(o){
     return true;
   }
   if(!laBookingState(o)) return false;
-  var want = !!o.citytour, el = null;
+  var want = !!o.citytour, wantLv = !!o.lavoya, el = null;   /* §lavoyaPage · o.lavoya true = the Lavoya Island Booking page */
   try{
     var all = document.querySelectorAll('.nav-item[data-view="booking"]');
-    for(var i = 0; i < all.length; i++){ if((all[i].dataset.citytour === '1') === want){ el = all[i]; break; } }
+    for(var i = 0; i < all.length; i++){ if((all[i].dataset.citytour === '1') === want && (all[i].dataset.lavoya === '1') === wantLv){ el = all[i]; break; } }
   }catch(_){}
   // a different page (or the other Booking page) → nav() switches and draws; already there → draw in place
   if(el && !el.classList.contains('active') && typeof nav === 'function') nav(el);
