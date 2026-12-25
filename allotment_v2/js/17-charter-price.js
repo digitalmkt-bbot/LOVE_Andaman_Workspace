@@ -60,6 +60,9 @@ function chpBoat(pl){
 /* §chpBoatAt (2026-12-11) · owner: "จะกรองตามเรือที่อยู่ที่ท่าเรือไหม และดึงตามเรือที่วาง ที่ถูกเซ็ตไว้ด้วยไหม"
    เรือที่เลือกได้ = ลำที่ "' + chpL('วันเดินทาง', 'Travel date') + '" อยู่ท่าเดียวกับโปรแกรม (getBoatCurrentPier: ใบย้ายท่า / ' + chpL('สถานะ', 'Status') + ' / ท่าประจำ) · ลำที่อยู่อู่ไม่ขึ้น
    _chp.allPier = ดูเรือทุกท่า · เรือที่เลิกใช้ไม่ขึ้น · แผนที่ยังไม่ผูกเส้นทาง (ไม่รู้ท่า) = ขึ้นทุกลำ */
+/* §chpCapDay (2026-12-25) · owner: "ความจุของ ALu2 ไม่อัพเดท ในหน้า Charter Price ด้วย"
+   ความจุ = ที่นั่งของวันเดินทาง (ปรับเฉพาะวัน › ช่วงวันที่ › ค่าตั้งต้น) ตัวเดียวกับ Boat Operation · ไม่อ่าน b.cap ตรง ๆ */
+function chpCap(b){ return (typeof laCapOn === 'function') ? laCapOn(b, _chp.date || chpToday()) : (+(b && b.cap) || 0); }
 function chpBoatPier(b){ return (typeof getBoatCurrentPier === 'function') ? getBoatCurrentPier(b, _chp.date || chpToday()) : (b.pier || ''); }
 /* §chpBoatAt · ทริปที่ลำนี้ถูกวางไว้แล้วในวันเดินทาง (หน้า Boats running) · null = ยังว่าง */
 function chpBoatTrip(b){
@@ -77,7 +80,7 @@ function chpBoatSet(b){
 }
 function chpBoats(pl){
   var pier = pl ? ctPlanPier(pl) : null, st = { pier: pier || '', shop: 0, other: 0 };
-  var L = (typeof BOATS !== 'undefined' ? BOATS : []).filter(function(b){ return b && b.id && b.active !== false && !b.retired && !b.serviceBoat && +b.cap > 0; });
+  var L = (typeof BOATS !== 'undefined' ? BOATS : []).filter(function(b){ return b && b.id && b.active !== false && !b.retired && !b.serviceBoat && chpCap(b) > 0; });
   L = L.filter(function(b){
     if(b.id === _chp.boatId) return true;                 /* ลำที่เลือกอยู่ไม่หายจากรายการ */
     var at = chpBoatPier(b);
@@ -135,7 +138,7 @@ function chpBoatGroups(pl, own){
 function chpClasses(pl, own){
   var out = [];
   chpBoatGroups(pl, own).forEach(function(g){ g.engs.forEach(function(x){
-    var caps = x.boats.map(function(b){ return +b.cap; });
+    var caps = x.boats.map(chpCap);
     out.push({ key:g.k + x.k, label:g.label + ' · ' + x.label, type:g.label, eng:x.k, boats:x.boats, min:Math.min.apply(null, caps), max:Math.max.apply(null, caps),
                /* owner 2026-12-11 15:11: "ให้ขึ้นเรือที่ว่างหรือเปล่า" · ว่าง = อยู่ท่าของโปรแกรมในวันเดินทาง และยังไม่ถูกวางทริป (ไม่มีโปรแกรมใน TRIPS ของวันนั้น) */
                free:x.boats.filter(function(b){ return !chpBoatTrip(b); }) });
@@ -250,7 +253,7 @@ function chpCompute(){
     bid = boat.id;
   }
   var w = chpWorkPlan(pl, T, null, bid);
-  var cap = picked ? Math.max(1, +picked.cap || 0) : cls ? cls.max : ((boat && +boat.cap > 0) ? +boat.cap : Math.max(1, +pl.cap || 0));
+  var cap = picked ? Math.max(1, chpCap(picked)) : cls ? cls.max : ((boat && chpCap(boat) > 0) ? chpCap(boat) : Math.max(1, +pl.cap || 0));
   var ctx = chpCtx(w, boat, px);
   var C = ctCalc(w, ctx, T), R = ctVatR(T);
   /* ของเสริมที่เปิดแล้วไม่มีเงิน · คิดอีกรอบโดยเปิดทุกตัว แล้วดูว่าตัวไหนยังเป็น 0 */
@@ -676,7 +679,7 @@ function chpInputsHtml(X, full){
       /* owner 2026-12-18 "ให้กระชับหน่อย" · ลำละบรรทัดเดียว: ชื่อ · จุ · ค่าเช่า (เดือน = รายเดือนต่อทริป, วัน = เหมารายวัน) · ทริปที่วางอยู่ไปอยู่ใน title */
       var rt = (full && r && r.perTrip > 0) ? ' · ' + chpN(r.perTrip) + (r.mode === 'day' ? chpL('/วัน', '/day') : chpL('/ทริป', '/trip')) : '';
       return '<button type="button" data-b="' + e(b.id) + '" class="' + (busy ? 'bz' : '') + (on ? ' on' : '') + '"' + (t ? ' title="' + e(chpL('วางแล้ว: ', 'On: ') + t.name) + '"' : '') + ' onclick="chpSet(\'pick\',\'' + e(b.id) + '\')">'
-        + (on ? '✓ ' : '') + e(b.name) + ' <small>' + (+b.cap) + rt + '</small></button>';
+        + (on ? '✓ ' : '') + e(b.name) + ' <small>' + chpCap(b) + rt + '</small></button>';
     };
     h += '<div class="chp-free" id="chp-free"><div class="hd">' + chpL('เรือที่ว่าง ', 'Free boats on ') + e(chpDateTH(_chp.date)) + ' · ' + e(X.cls.label) + '</div>'
       + '<div class="v">' + (st.length ? st.map(function(b){ return pb(b, false); }).join('')
@@ -739,7 +742,7 @@ function chpNotesHtml(X, full){
       '<b>' + e(X.boat.name) + ' is at ' + e(chpPN(bp)) + '</b> that day, not at ' + e(chpPN(pp)) + ' where this programme departs.')]);
   }
   if(X.cls && !X.picked){ var c = X.cls;
-    if(px.n > c.min && px.n <= c.max){ var fit = c.boats.filter(function(b){ return +b.cap >= px.n; }).map(function(b){ return b.name; });
+    if(px.n > c.min && px.n <= c.max){ var fit = c.boats.filter(function(b){ return chpCap(b) >= px.n; }).map(function(b){ return b.name; });
       W.push(['w1', '⚠︎', L('<b>' + px.n + ' คน ลงได้เฉพาะบางลำ</b>ของ ' + e(c.label) + ' · ลำที่จุถึง: ' + e(fit.join(', ')), '<b>' + px.n + ' pax fit only some</b> ' + e(c.label) + ' boats: ' + e(fit.join(', ')))]); }
   }
   if(X.step){ var sl = e(X.step.lines.map(chpD).join(', '));

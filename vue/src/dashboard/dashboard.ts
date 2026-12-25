@@ -2,7 +2,7 @@
    GET /v1/dashboard?date=D&mode=day          summary, routes[], boats[], unbilled, needs_action (operation-backend domain/dashboard.ts)
    GET /v1/routes                             the catalogue: each route's pier and colour (the pier block and boat rows)
    GET /operations/deployments?from=D&to=D    the boats out, in Boat Operation's order (the boat list, §vueD1b)
-   GET /v1/boats                              each boat's name and own seats
+   GET /v1/boats                              each boat's name, and its own seats when the day answer has none
    GET /v1/bookings/daily-counts?from=D&to=D  bookings made on D (the header's "จองเข้า N ใบ")
    Every figure is the server's. Here only: which field each legacy number reads (the same mapping as ops/60-ops-dashboard.js),
    adding the server's route rows up per pier, and the labels. */
@@ -73,7 +73,8 @@ export interface BoatRow { id: string; name: string; badge: string; color: strin
  * in the server's deployment order (legacy TRIPS[ds], filled from GET /operations/deployments in that order), each ready (its status in
  * the day answer) on a route that runs. A seat boat takes its share of the route's sold seats (the day answer's routes[].booked_pax)
  * in that order, filling one boat before the next (min of its own seats and what is left); a charter boat counts 0, as legacy's ops
- * cell (op.booked is always 0 there). Seats are the boat's own (GET /v1/boats capacity, legacy b.cap). Fullest first; ties keep the order.
+ * cell (op.booked is always 0 there). Seats are the day's (the day answer's boats[].capacity: a day override, else the date range, else
+ * the boat's own); a boat the day answer lacks shows its own (GET /v1/boats). Fullest first; ties keep the order.
  */
 export function boatRows(a: DashAnswer, cat: readonly CatRoute[], deps: readonly DashDeployment[], boats: Readonly<Record<string, { name: string; cap: number }>>): BoatRow[] {
   const byId = new Map(cat.map((r) => [r.id, r] as const));
@@ -90,7 +91,7 @@ export function boatRows(a: DashAnswer, cat: readonly CatRoute[], deps: readonly
     if (!r && !rd) continue;                                     // legacy getRoute
     if (rd?.state === 'closed') continue;                        // legacy getDayStatus closed
     const charter = d.rescue_for ? !!d.charter_booking_id : !!(d.charter_booking_id || d.charter);
-    const cap = own ? num(own.cap) : num(dash?.capacity);
+    const cap = num(dash?.capacity) || num(own?.cap);           // §dashCapDay: the day's seats (day override, date range), else the boat's own
     let booked = 0;
     if (!charter) {
       if (!pool.has(d.route_id)) pool.set(d.route_id, num(rd?.booked_pax));

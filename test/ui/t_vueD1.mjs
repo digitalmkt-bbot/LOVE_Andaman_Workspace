@@ -29,6 +29,8 @@ await page.evaluate(() => {
   const rt = (pier) => ROUTES.find((r) => r.pier === pier && !(typeof laIsLandRoute === 'function' && laIsLandRoute(r.id)));
   const R = { pp: rt('panwa'), sm: rt('tublamu'), rn: rt('ranong') || ROUTES.filter((r) => r.pier === 'tublamu')[1] };
   const B = BOATS.filter((b) => !b.retired).slice(0, 5);
+  B[1].capHist = [{ id: 'sr1', from: '2026-01-01', to: '', cap: (+B[1].cap || 0) + 6, reason: 'test' }];   // §dashCapDay: a date range; both pages show the day's seats, not b.cap
+  const capDay = (b) => boatCapFor(b.id, TODAY_STR);
   window.__ids = { R: { pp: R.pp.id, sm: R.sm.id, rn: R.rn.id, rnPier: R.rn.pier }, B: B.map((b) => b.name) };
   window.__answer = (date) => ({
     version: 1, date, mode: 'day', generated_at: new Date().toISOString(),
@@ -36,9 +38,9 @@ await page.evaluate(() => {
       active_boats: 9, available_boats: 8, fixing_boats: 1, unavailable_boats: 0, operating_percent: 88.9, ready_boats: 13, seats_left: 740 - window.__booked },
     routes: [route(R.pp.id, R.pp.name, 500, 100), route(R.sm.id, R.sm.name, 240, 30), route(R.rn.id, R.rn.name, 60, 0, 'closed')],
     boats: [
-      { boat_id: B[0].id, name: B[0].name, status: 'available', route_id: R.pp.id, capacity: 250, booked_pax: 90 },
-      { boat_id: B[1].id, name: B[1].name, status: 'available', route_id: R.pp.id, capacity: 250, booked_pax: 10 },
-      { boat_id: B[2].id, name: B[2].name, status: 'available', route_id: R.sm.id, capacity: 240, booked_pax: 30 },
+      { boat_id: B[0].id, name: B[0].name, status: 'available', route_id: R.pp.id, capacity: capDay(B[0]), booked_pax: 90 },
+      { boat_id: B[1].id, name: B[1].name, status: 'available', route_id: R.pp.id, capacity: capDay(B[1]), booked_pax: 10 },
+      { boat_id: B[2].id, name: B[2].name, status: 'available', route_id: R.sm.id, capacity: capDay(B[2]), booked_pax: 30 },
       { boat_id: B[3].id, name: B[3].name, status: 'fixing', route_id: R.sm.id, capacity: 40, booked_pax: 0 },
       { boat_id: B[4].id, name: B[4].name, status: 'available', route_id: R.rn.id, capacity: 60, booked_pax: 0 },
     ],

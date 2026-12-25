@@ -121,6 +121,14 @@ const R = await page.evaluate(async () => {
   out.free = { ok: bzTxt.includes(busyB.name) && !boxTxt.includes(busyB.name) && c0.boats.filter(b => b.id !== busyB.id && !(TRIPS[dayF][b.id] || {}).route).every(b => boxTxt.includes(b.name)), busy: /เรือที่ว่าง/.test(document.getElementById('chp-free').innerText), date: !!(document.getElementById('chp-pid').compareDocumentPosition(document.getElementById('chp-date')) & 4) && !!(document.getElementById('chp-date').compareDocumentPosition(document.getElementById('chp-boat')) & 4), arrows: document.querySelectorAll('#chp-host .chp-arw').length, gone: !document.querySelector('#chp-host .chp-at') && !document.querySelector('#chp-host .chp-cap') };
   if (keepF) TRIPS[dayF][busyB.id] = keepF; else delete TRIPS[dayF][busyB.id];
   chpSet('bcls', '');
+  // 5j · §chpCapDay · a seat range covering the travel date is the capacity on the page; a day outside the range = the boat's own seats
+  { const cb = busyB, keepH = cb.capHist, d0 = _chp.date, own = +cb.cap, top = Math.max(...c0.boats.map(b => +b.cap)) + 6;
+    cb.capHist = [{ id: 'sr1', from: d0, to: d0, cap: top, reason: 'test' }];
+    chpSet('bcls', c0.key); chpSet('pick', cb.id); await W(30);
+    const inn = { cap: chpCompute().cap, max: chpCompute().cls.max, btn: document.querySelector('#chp-free button[data-b="' + cb.id + '"] small').innerText };
+    const d1 = new Date(d0 + 'T12:00:00'); d1.setDate(d1.getDate() + 1); _chp.date = d1.toISOString().slice(0, 10); const out1 = chpCap(cb); _chp.date = d0;
+    out.capDay = { ok: inn.cap === top && inn.max === top && inn.btn.startsWith(String(top)) && out1 === own, inn, out1, own, top };
+    cb.capHist = keepH; chpSet('pick', ''); chpSet('bcls', ''); }
   // 5c · §chpBoatAt · only boats at the programme's pier on the travel date are counted; placed boats are not free
   chpSet('pid', p1.id); chpSet('allPier', false); await W(30);
   const day = _chp.date, usable = BOATS.filter(b => b && b.id && b.active !== false && !b.retired && +b.cap > 0);
@@ -199,6 +207,8 @@ if (R.zero) ok('1b เปิดหน้ามาลูกค้าเป็น 
 const pbx = R.pickBoat;
 if (pbx && pbx.isBz && pbx.picked && Math.abs(pbx.cost - pbx.want) < 1 && pbx.on && pbx.warn && pbx.back && pbx.reset) ok('5i กดชื่อลำ (รวมลำที่วางทริปแล้ว) = คิดราคาจากลำนั้น · กดซ้ำกลับไปลำที่แพงสุด · เปลี่ยนประเภทแล้วล้าง');
 else fail('5i ' + JSON.stringify(pbx));
+if (R.capDay && R.capDay.ok) ok('5j ความจุ = ที่นั่งของวันเดินทาง (ช่วงวันที่) · วันนอกช่วง = ค่าตั้งต้น');
+else fail('5j ' + JSON.stringify(R.capDay));
 if (at.want >= 1 && at.same && at.all && R.pierPills.join(',') === ',panwa,tublamu,ranong') ok('5c ชิปเรือนับเฉพาะเรือที่อยู่ท่า ' + at.pier + ' ในวันเดินทาง (' + at.want + ' ลำ จาก ' + (at.want + at.more) + ') · ปุ่มท่าเรืออยู่เหนือช่องโปรแกรม');
 else fail('5c ' + JSON.stringify(at));
 const pg = R.prog;

@@ -51,11 +51,11 @@ describe('boatRows · legacy spread (parity round 9)', () => {
   const deps = [dep('b1', 'pp'), dep('b2', 'pp'), dep('b4', 'sm'), dep('b3', 'sm'), dep('b6', 'sm', { charter_booking_id: 'bk1' }), dep('b5', 'rn'),
     dep('b7', 'sm', { rescue_for: 'b4' }), dep('zz', 'pp'), dep('b2', 'pp', { service_date: '2026-12-04' })];
   const rows = boatRows(a, cat, deps, own);
-  it('fills the sold seats of each route into its boats in deployment order, own seats; charter 0; fixing, closed and unknown boats out', () => {
+  it('fills the sold seats of each route into its boats in deployment order, seats of the day; charter 0; fixing, closed and unknown boats out', () => {
     expect(rows.map((r) => [r.name, r.cap, r.booked, r.free, r.pct])).toEqual([
-      ['Bravo', 30, 30, 0, 100],           // pp: 70 sold → Bravo 30 (its own 30 seats, not the day's 31) …
+      ['Bravo', 31, 31, 0, 100],           // pp: 70 sold → Bravo 31 (the day's 31 seats, not its own 30: §dashCapDay) …
       ['Okeanos', 40, 40, 0, 100],         // sm: 45 sold → Okeanos 40 (Fix is in the shop) …
-      ['Alpha', 50, 40, 10, 80],           // … then Alpha the 40 left
+      ['Alpha', 50, 39, 11, 78],           // … then Alpha the 39 left
       ['Rescue', 10, 5, 5, 50],            // … a rescue boat takes the rest, as legacy's 'rescue' cell does
       ['Charter', 20, 0, 20, 0],           // a charter cell counts 0
     ]);
@@ -64,7 +64,7 @@ describe('boatRows · legacy spread (parity round 9)', () => {
   it('the pier block adds the boats out up', () => {
     expect(pierRows(rows).map((p) => [p.id, p.boats, p.cap, p.booked, p.free, p.pct])).toEqual([
       ['tublamu', 3, 70, 45, 25, 64],
-      ['panwa', 2, 80, 70, 10, 88],
+      ['panwa', 2, 81, 70, 11, 86],
     ]);
   });
   it('ties keep deployment order', () => {

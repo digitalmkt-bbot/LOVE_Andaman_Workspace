@@ -3769,9 +3769,10 @@ function _renderDashRaw(){
     const r=getRoute(op.route); if(!r) return;
     const _s=(typeof getDayStatus==='function')?getDayStatus(r,_ds):null;
     if(_s && _s.type==='closed') return;
-    totAllot+=b.cap; _capBoatsD.add(bid);
+    const _dc=laCapOn(b,_ds);   /* §dashCapDay (2026-12-25) · ที่นั่งของวันนั้น (ช่วงวันที่ / ปรับเฉพาะวัน) ไม่ใช่ค่าตั้งต้นของเรือ */
+    totAllot+=_dc; _capBoatsD.add(bid);
     if(!routeData[op.route]) routeData[op.route]={allot:0,booked:0,r};
-    routeData[op.route].allot+=b.cap;
+    routeData[op.route].allot+=_dc;
     const _isCharter = op.type==='charter' || op.charterBookingId;
     if(_isCharter){ const _bk=op.booked||0; totBooked+=_bk; routeData[op.route].booked+=_bk; }
     else { _seatRoutesD.add(op.route); }
@@ -3924,7 +3925,7 @@ function _renderDashRaw(){
       const r=getRoute(op.route); if(!r) return;
       const _s=(typeof getDayStatus==='function')?getDayStatus(r,ds):null;
       if(_s && _s.type==='closed') return;
-      capacity+=(b.cap||0); _capBoats.add(bid);
+      capacity+=laCapOn(b,ds); _capBoats.add(bid);   /* §dashCapDay */
       const isCharter = op.type==='charter' || op.charterBookingId;
       // ⚠ Boat-Op charter ops carry pax on the sales booking (op.booked is usually 0). A LINKED charter
       // (has charterBookingId) is counted from SB_BOOKINGS below (real pax) — only an UNLINKED manual
@@ -4109,15 +4110,16 @@ function _renderDashRaw(){
   }).map(([bid,op])=>{
     const b=getBoat(bid); const r=getRoute(op.route);
     const _isCharter = op.type==='charter' || op.charterBookingId;
+    const cap=laCapOn(b,_ds);   /* §dashCapDay */
     let bk;
     if(_isCharter){ bk=op.booked||0; }
     else {
       if(_routePool[op.route]==null) _routePool[op.route]=(typeof getSeatsConsumed==='function')?getSeatsConsumed(op.route,_ds):0;
-      bk=Math.min(b.cap, _routePool[op.route]); _routePool[op.route]-=bk;   // allocate this boat's share
+      bk=Math.min(cap, _routePool[op.route]); _routePool[op.route]-=bk;   // allocate this boat's share
     }
-    const free=b.cap-bk;
-    const pct=b.cap>0?Math.round(bk/b.cap*100):0;
-    return {bid,b,r,booked:bk,cap:b.cap,free,pct};
+    const free=cap-bk;
+    const pct=cap>0?Math.round(bk/cap*100):0;
+    return {bid,b,r,booked:bk,cap,free,pct};
   }).sort((a,b)=>b.pct-a.pct);
   const opBoats=opBoatsAll;
 
