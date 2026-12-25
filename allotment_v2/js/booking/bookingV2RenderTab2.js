@@ -18,7 +18,10 @@ function bookingV2RenderTab2(){
   const bookingV2SelfLegTip=(bk,d)=>bookingV2ByTripVanFacts(bk,'',d).selfReturn
     ? 'ลูกค้ามาเองและกลับเอง · ไม่ต้องจัดรถทั้งสองขา' : window.bookingV2SelfLegTip(bk,d);
   /* §opsByTrip (Q47) · the day's counts, prep and not-yet-arranged boat/van figures come from the server (js/ops/72-ops-by-trip.js); null = legacy counts them */
-  const _srvRaw = (typeof window.laOpsByTripFor==='function') ? window.laOpsByTripFor(date, !!_bkV2CityTourOnly) : null;
+  const _srvRaw0 = (typeof window.laOpsByTripFor==='function') ? window.laOpsByTripFor(date, !!_bkV2CityTourOnly) : null;
+  /* §lavoyaPage · the server's marine day holds Lavoya too: each page gets its own part (figures in Programmes / Notice were both pages' together) */
+  const _srvRaw = (_srvRaw0 && !_bkV2CityTourOnly && typeof window.laOpsByTripPage==='function')
+    ? window.laOpsByTripPage(_srvRaw0, (typeof _bkV2LavoyaOnly!=='undefined' && _bkV2LavoyaOnly) ? 'rawai' : 'norawai') : _srvRaw0;
   /* §pierNotice2 (2026-12-03) · the pier filter (admin chose Ranong …) cuts the Notice and the Van / Boat / Re-confirm counts too;
      the day header stays the whole day (_srvRaw). A pier login's answer is already cut (§pierNotice). */
   /* §noticePhuket · Panwa / Tub Lamu filter → Notice shows both Phuket piers (no Ranong); All = all piers; Ranong = Ranong only; pier login = own pier */

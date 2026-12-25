@@ -102,11 +102,25 @@
      answer the same way (Notice, Van / Boat / Re-confirm). Remembered per answer and pier, so the page gets the same object back. */
   var cutMemo = { src: null, pier: '', out: null };
   window.laOpsByTripCut = function(srv, pier){
-    if(!srv || !pier || pier === 'all' || srv.__pier) return srv;
+    if(!srv || !pier || pier === 'all' || (srv.__pier && String(srv.__pier).indexOf('pg:') !== 0)) return srv;   /* §lavoyaPage: a page cut (pg:…) can still be cut to a pier */
     if(cutMemo.src === srv && cutMemo.pier === pier) return cutMemo.out;
     var pierOf = function(rid){ var r = (typeof window.getRoute === 'function') ? window.getRoute(rid) : null; return r ? (r.pier || '') : ''; };
     var out = cutTo(srv, pier === 'phuket' ? function(rid){ var pp = pierOf(rid); return !!pp && pp !== 'ranong'; } : function(rid){ return pierOf(rid) === pier; }, pier);   /* §noticePhuket: 'phuket' = every pier but Ranong */
     cutMemo = { src: srv, pier: pier, out: out };
+    return out;
+  };
+
+  /* §lavoyaPage (2026-12-25) · the server answers marine / land only, so its marine day holds the Lavoya (pier Rawai) routes too.
+     The Lavoya page gets the answer cut to the Rawai routes, the Booking page the answer without them: Notice, Van / Boat
+     figures and the cancelled-trip line are summed from the routes left, and the day header is the page's own rows (as for a
+     pier login, __pier). mode: 'rawai' | 'norawai'. Remembered per answer and mode. */
+  var pageMemo = { src: null, mode: '', out: null };
+  window.laOpsByTripPage = function(srv, mode){
+    if(!srv || !mode) return srv;
+    if(pageMemo.src === srv && pageMemo.mode === mode) return pageMemo.out;
+    var isRw = function(rid){ var r = (typeof window.getRoute === 'function') ? window.getRoute(rid) : null; return !!(r && r.pier === 'rawai'); };
+    var out = cutTo(srv, mode === 'rawai' ? isRw : function(rid){ return !isRw(rid); }, srv.__pier || ('pg:' + mode));
+    pageMemo = { src: srv, mode: mode, out: out };
     return out;
   };
 
