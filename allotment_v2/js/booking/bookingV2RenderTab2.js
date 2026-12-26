@@ -387,11 +387,17 @@ function bookingV2RenderTab2(){
   };
   /* §btFix · การ์ด "โปรแกรมวันนี้" เคยอ่านจาก rows (ทั้งวัน) ไม่ผ่านตัวกรองท่าเลย
      กดชิป "ทับละมุ" แล้วโปรแกรมของภูเก็ตยังโผล่อยู่ · ต้องอ่านจาก rowsPier */
+  /* §pgNoFam (2026-12-26) · owner "ในนี้ไม่ขึ้น" · Day Trip - SALI had 11 guests on 27 Dec but no programme group (family_id empty),
+     and this card is built by group, so the trip was left out without a word. A boat programme with no group now stands as a group of its own,
+     under its own name and colour, after the groups. Its header picks the trip (SetRoute): there is no group to filter by. */
+  const _btFam = rid => { const f=bookingV2RouteFamily(rid); if(f || _bkV2CityTourOnly) return f;
+    const rt=(typeof ROUTES!=='undefined'?ROUTES:[]).find(x=>x.id===rid);
+    return rt ? {id:'_r:'+rt.id, name:rt.name||rt.id, color:rt.color||'#8b909c', solo:rt.id} : null; };
   const _famAgg = {};
-  rowsPier.forEach(r => { if(r.cxl) return; const f=bookingV2RouteFamily(r.routeId); if(!f) return; const a=_famAgg[f.id]=_famAgg[f.id]||{fam:f,pax:0,rids:new Set(),locked:0}; if(_btWx(r.routeId)){ a.rids.add(r.routeId); return; } a.pax += P(r.pax,'ad')+P(r.pax,'chd')+P(r.pax,'inf')+P(r.pax,'foc'); a.bd=a.bd||{ad:0,chd:0,inf:0,foc:0}; ['ad','chd','inf','foc'].forEach(k=>{ a.bd[k]+=P(r.pax,k); }); a.rids.add(r.routeId); a.lost=(a.lost||0)+_btLostOf(r); });
-  (typeof ROUTES!=='undefined'?ROUTES:[]).forEach(rr => { if((typeof laIsLandRoute==='function' && laBkPgLand(rr.id))!==_bkV2CityTourOnly) return; if(pierF!=='all' && rr.pier!==pierF) return; const lk=(typeof bookingV2LockedTotal==='function')?bookingV2LockedTotal(rr.id,date):0; const _bh=_btHoldsOf(rr.id).length; if(lk<=0 && !_bh) return; const f=bookingV2RouteFamily(rr.id); if(!f) return; const a=_famAgg[f.id]=_famAgg[f.id]||{fam:f,pax:0,rids:new Set(),locked:0}; a.locked+=lk; a.rids.add(rr.id); });
+  rowsPier.forEach(r => { if(r.cxl) return; const f=_btFam(r.routeId); if(!f) return; const a=_famAgg[f.id]=_famAgg[f.id]||{fam:f,pax:0,rids:new Set(),locked:0}; if(_btWx(r.routeId)){ a.rids.add(r.routeId); return; } a.pax += P(r.pax,'ad')+P(r.pax,'chd')+P(r.pax,'inf')+P(r.pax,'foc'); a.bd=a.bd||{ad:0,chd:0,inf:0,foc:0}; ['ad','chd','inf','foc'].forEach(k=>{ a.bd[k]+=P(r.pax,k); }); a.rids.add(r.routeId); a.lost=(a.lost||0)+_btLostOf(r); });
+  (typeof ROUTES!=='undefined'?ROUTES:[]).forEach(rr => { if((typeof laIsLandRoute==='function' && laBkPgLand(rr.id))!==_bkV2CityTourOnly) return; if(pierF!=='all' && rr.pier!==pierF) return; const lk=(typeof bookingV2LockedTotal==='function')?bookingV2LockedTotal(rr.id,date):0; const _bh=_btHoldsOf(rr.id).length; if(lk<=0 && !_bh) return; const f=_btFam(rr.id); if(!f) return; const a=_famAgg[f.id]=_famAgg[f.id]||{fam:f,pax:0,rids:new Set(),locked:0}; a.locked+=lk; a.rids.add(rr.id); });
   /* §btDeploy · ทริปที่วางเรือไว้แล้วแต่ยังไม่มีใบจอง ต้องนับในการ์ดโปรแกรมด้วย ไม่งั้นขึ้น "No programme on this day" */
-  Object.values((typeof TRIPS!=='undefined' && TRIPS[date]) || {}).forEach(op => { const rid=op&&op.route; if(!rid) return; const rr=(typeof ROUTES!=='undefined'?ROUTES:[]).find(x=>x.id===rid); if(!rr) return; if((typeof laIsLandRoute==='function' && laBkPgLand(rid))!==_bkV2CityTourOnly) return; if(pierF!=='all' && rr.pier!==pierF) return; const f=bookingV2RouteFamily(rid); if(!f) return; const a=_famAgg[f.id]=_famAgg[f.id]||{fam:f,pax:0,rids:new Set(),locked:0}; a.rids.add(rid); });
+  Object.values((typeof TRIPS!=='undefined' && TRIPS[date]) || {}).forEach(op => { const rid=op&&op.route; if(!rid) return; const rr=(typeof ROUTES!=='undefined'?ROUTES:[]).find(x=>x.id===rid); if(!rr) return; if((typeof laIsLandRoute==='function' && laBkPgLand(rid))!==_bkV2CityTourOnly) return; if(pierF!=='all' && rr.pier!==pierF) return; const f=_btFam(rid); if(!f) return; const a=_famAgg[f.id]=_famAgg[f.id]||{fam:f,pax:0,rids:new Set(),locked:0}; a.rids.add(rid); });
   /* §btOrder (2026-10-15) · การ์ด Programmes เดิมเรียงโปรแกรมตาม pax มากไปน้อย (ไม่นับล็อก) · ลำดับเลยเปลี่ยนทุกวัน
      (19 ต.ค. Surin 29 > Phi Phi 15 · 20 ต.ค. Phi Phi 35 > Surin 12) · owner: "ตายตัวทุกวัน (Similan → Surin → Phi Phi → …)"
      = ลำดับใน _BKV2_FAMILIES: Similan · Surin · Phi Phi · Krabi + Phang Nga · Whale Shark · Se La Va · Nyaung Oo Phee · Transfer · City Tour · Activities */
@@ -632,7 +638,7 @@ function bookingV2RenderTab2(){
      (bookingV2Tab2SetPier / SetFamily / SetRoute / ToggleVanMode / ToggleBoatMode /
       ToggleReconfirmMode / LockManageOpen / LockFromCalendar)                     */
   const _btSelRid = routeF || null;
-  const _btSelFam = _btSelRid ? bookingV2RouteFamily(_btSelRid)
+  const _btSelFam = _btSelRid ? _btFam(_btSelRid)
                   : (famF ? (((_famList.find(a=>a.fam.id===famF))||{}).fam||null) : null);
   const _btCol  = (_btSelFam && _btSelFam.color) || '';
   const _btTint = t => _btCol && typeof pckTint==='function' ? pckTint(_btCol,t)
@@ -813,7 +819,7 @@ function bookingV2RenderTab2(){
     || !!(_srv && _srv.routes.some(x=>x.route_id===rid && x.pax && x.pax.total>0));
   const _btPgFams = _famList.filter(a=>[...a.rids].some(_btPgShow));
   const _btProgBody = _btPgFams.map(a=>{
-    const on=(famF===a.fam.id), col=a.fam.color||'#8b909c';
+    const on=a.fam.solo?(routeF===a.fam.solo):(famF===a.fam.id), col=a.fam.color||'#8b909c';
     const rids=[...a.rids].filter(_btPgShow).filter(x=>{ if(pierF==='all') return true;
         const rt=(typeof ROUTES!=='undefined'?ROUTES:[]).find(z=>z.id===x); return rt && rt.pier===pierF; })
       .sort((x,y)=>String(_btDep(x)).localeCompare(String(_btDep(y))) || _btOrdCmp(x,y));   /* §btOrder · เวลาเดียวกัน → ลำดับที่ตั้งไว้ (Program Config) */
@@ -853,7 +859,7 @@ function bookingV2RenderTab2(){
         <span class="vn">${nm}</span><span>${esc(dep)}${pr?' · '+esc(pr):''}</span>${/* §opsByTripBd MARKED EDIT */_btBdHtml((_srv&&typeof window.laOpsByTripBd==='function')?window.laOpsByTripBd(_srv,[rid]):_btBdOf(rowsPier.filter(r=>r.routeId===rid)),'v')}
         <span class="sp">${_btHoldsOf(rid).length?`<span class="bt-lk bt-bhold" style="background:#F3EBFA;color:#53207A;border-color:#DCC7EE" title="${laT('เรือที่กันไว้ทั้งลำให้เอเยนต์ · ไม่อยู่ในพูลขายที่นั่งแล้ว')}">&#9973; ${_btHoldsOf(rid).length}</span>`:''}${lk>0?`<span class="bt-lk">&#128274; ${lk}</span>`:''}${_seatHtml}</span></div>`;
     }).join('');
-    return `<div class="bt-pgf${on?' on':''}" style="--e:${col};--ink:${col};background:${(typeof pckTint==='function')?pckTint(col,0.90):'#F5F3F0'}" onclick="bookingV2Tab2SetFamily('${on&&!routeF?'':a.fam.id}')" title="Filter ${esc(a.fam.name)}">
+    return `<div class="bt-pgf${on?' on':''}" style="--e:${col};--ink:${col};background:${(typeof pckTint==='function')?pckTint(col,0.90):'#F5F3F0'}" onclick="${a.fam.solo?`bookingV2Tab2SetRoute('${on?'':a.fam.solo}')`:`bookingV2Tab2SetFamily('${on&&!routeF?'':a.fam.id}')`}" title="Filter ${esc(a.fam.name)}">
       <span class="ar">&#9662;</span><span class="dot"></span>
       <span class="nm">${esc(a.fam.name)}</span><span class="n">${a.pax}</span>${_sh?_sh.famChip(a.fam.id):''}${nRun>1?/* §opsByTripBd MARKED EDIT */_btBdHtml((_srv&&typeof window.laOpsByTripBd==='function')?window.laOpsByTripBd(_srv,rids):a.bd,'f'):''}
       ${(function(){ /* §famSum */
