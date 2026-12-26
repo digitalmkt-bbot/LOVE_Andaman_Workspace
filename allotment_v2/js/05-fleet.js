@@ -28794,7 +28794,7 @@ var FLW_TH={
   'Licence':'ทะเบียน','Inspect':'ตรวจเรือ','Insur.':'ประกัน','Park':'อุทยาน','Open this boat\'s work':'เปิดงานของเรือลำนี้','rented':'เรือเช่า','Reported · no job yet':'แจ้งแล้ว · ยังไม่เปิดงาน',
   '{0} oil overdue':'เกินรอบ {0}','{0} documents due':'เอกสารใกล้หมด {0}','No boats to show.':'ไม่มีเรือให้แสดง','Oil change / documents:':'รอบถ่ายน้ำมัน / เอกสาร:',
   'more than {0} h / 30 days left':'เหลือมากกว่า {0} ชม. / 30 วัน','due soon':'ใกล้ถึง','overdue · 7 days or expired':'เกินรอบ · เหลือ 7 วันหรือหมดแล้ว','Spares:':'สแปร์:',
-  'drag a chip onto another boat\'s row to move it there · every move is logged':'ลากป้ายไปวางที่แถวเรืออีกลำเพื่อย้าย · ทุกครั้งลงประวัติ','Spare stock':'สแปร์ในคลัง','{0} pcs not on a boat':'{0} ชิ้น ยังไม่อยู่บนเรือ','drag onto a boat · drag back here to return':'ลากขึ้นเรือ · ลากกลับมาวางเพื่อคืนคลัง','No location':'ไม่ระบุที่เก็บ','Move {0} from {1} to {2}?':'ย้าย {0} จาก {1} ไป {2} ?',
+  'drag a chip onto another boat\'s row to move it there · every move is logged':'ลากป้ายไปวางที่แถวเรืออีกลำเพื่อย้าย · ทุกครั้งลงประวัติ','Pier':'ท่าเรือ','All piers':'ทุกท่า','Spare stock':'สแปร์ในคลัง','{0} pcs not on a boat':'{0} ชิ้น ยังไม่อยู่บนเรือ','drag onto a boat · drag back here to return':'ลากขึ้นเรือ · ลากกลับมาวางเพื่อคืนคลัง','No location':'ไม่ระบุที่เก็บ','Move {0} from {1} to {2}?':'ย้าย {0} จาก {1} ไป {2} ?',
   /* สเตจ */
   'Reported':'แจ้งปัญหา', 'problem logged, no job yet':'บันทึกปัญหาแล้ว ยังไม่เปิดงาน',
   'Job open':'เปิดงานแล้ว', 'opened, not started':'เปิดแล้ว ยังไม่เริ่มซ่อม',
@@ -30532,6 +30532,8 @@ function flwdShift(n){ var d=new Date(flwdDate()+'T00:00:00'); d.setDate(d.getDa
   if(FLW.dDate===TODAY_STR) FLW.dDate=''; flwdRefresh(true); flRenderWork(); }
 function flwdToday(){ FLW.dDate=''; flRenderWork(); }
 function flwTab(k){ FLW.tab=k; FLW.oil=false; flRenderWork(); try{ window.scrollTo(0,0); }catch(_){} }
+/* §flwdPierPick (2026-12-26) · owner "ต้องมีปุ่มให้เลือก แยกท่าเรือด้วย ไม่งั้น Panwa อยู่ล่างเลย" · ปุ่มเลือกท่า · เห็นเฉพาะเรือของท่านั้นใต้แถบสแปร์ · คลังของท่านั้นขึ้นก่อน */
+function flwdPier(k){ FLW.dPier=(k==='*')?null:k; flRenderWork(); }
 function flwdFold(k){ var O=FLW.dOff||(FLW.dOff={}); O[k]=!O[k]; flRenderWork(); }
 function flwdGoBoat(id){ FLW.tab='ov'; FLW.boat=id; FLW.item=''; FLW.stage=-1; FLW.bf='all'; flRenderWork(); }
 /* ใบจักร/เกียร์สแปร์ที่เก็บประจำเรือ */
@@ -30549,6 +30551,7 @@ function flwdStock(){ var by={}, ord=[];
   ['pier:tublamu','pier:panwa','pier:central'].forEach(function(k){ if(!by[k]){ by[k]=[]; ord.push(k); } });   /* คลังหลัก · มีไว้ให้วางคืนเสมอ */
   var rk=function(k){ var t=k?flParseSpareLoc(k).type:'zz'; return ({pier:0,other:1,shop:2}[t]==null?3:{pier:0,other:1,shop:2}[t]); };
   ord.sort(function(a,b){ return rk(a)-rk(b) || String(a).localeCompare(String(b)); });
+  var mine=(FLW.dPier!=null&&FLW.dPier)?('pier:'+FLW.dPier):''; if(mine && ord.indexOf(mine)>0){ ord.splice(ord.indexOf(mine),1); ord.unshift(mine); }
   return ord.map(function(k){ return {loc:k, P:flParseSpareLoc(k), items:by[k]}; }); }
 function flwdChip(s,can,E){ return '<span class="fwd-chip'+(s.t==='gearbox'?' g':'')+(can?'':' ro')+'"'+(can?' draggable="true" ondragstart="flwdDragStart(event,this)" ondragend="flwdDragEnd()"':'')+' data-t="'+s.t+'" data-id="'+E(s.o.id)+'" data-loc="'+E(s.loc)+'" title="'+E(s.sub)+'">'+E(s.label)+(s.o.serial?('<small>'+E(String(s.o.serial).slice(-9))+'</small>'):'')+'</span>'; }
 function flwdStockHtml(E,can){ var G=flwdStock(), n=0; G.forEach(function(g){ n+=g.items.length; });
@@ -30632,6 +30635,11 @@ function flwdCSS(V){
   +V+' .fwd-sp{display:flex;gap:4px;flex-wrap:wrap;min-height:26px;align-items:center}'
   +V+' .fwd-chip{border:1px solid #AEB9CB;border-left:4px solid #00BCDF;border-radius:7px;padding:2px 7px;font-size:12px;font-weight:700;background:#fff;white-space:nowrap;box-shadow:0 2px 5px -3px rgba(0,15,76,.35);cursor:grab;user-select:none;-webkit-user-select:none}'
   +V+' .fwd-chip.g{border-left-color:#7A4AB8}'+V+' .fwd-chip.drag{opacity:.35;border-style:dashed}'+V+' .fwd-chip.ro{cursor:default}'
+  +V+' .fwd-pick{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px}'+V+' .fwd-pick>span{font-size:10.5px;font-weight:800;letter-spacing:.12em;color:#3C4459;text-transform:uppercase;margin-right:3px}'
+  +V+' .fwd-pick button{display:inline-flex;align-items:center;gap:7px;border:1px solid #B9C3D3;background:#fff;color:'+N+';border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}'
+  +V+' .fwd-pick button em{font-style:normal;font-size:11px;font-weight:800;background:#EEF1F6;color:#3C4459;border-radius:999px;padding:0 7px}'
+  +V+' .fwd-pick button u{width:10px;height:10px;border-radius:3px;background:'+N+'}'+V+' .fwd-pick button.b u{background:#00BCDF}'+V+' .fwd-pick button.p u{background:#F08DBD}'+V+' .fwd-pick button.o u{background:#F2A541}'+V+' .fwd-pick button.v u{background:#8E84E8}'+V+' .fwd-pick button.s u{background:#9AA3B5}'
+  +V+' .fwd-pick button.on{background:'+N+';color:#fff;border-color:'+N+'}'+V+' .fwd-pick button.on em{background:rgba(255,255,255,.22);color:#fff}'
   +V+' .fwd-chip small{font-weight:600;color:#5B6478;margin-left:5px;font-size:10px}'
   +V+' .fwd-stk{display:flex;flex-wrap:wrap;gap:0;max-height:168px;overflow-y:auto}'
   +V+' .fwd-loc{flex:1 1 300px;padding:8px 12px;border-right:1px solid #E3E8EF;border-bottom:1px solid #E3E8EF;min-width:0}'
@@ -30703,9 +30711,12 @@ function flwdHtml(E){
       +'<td>'+oilH+'</td><td class="r sep">'+gH+'</td><td class="sep"><div class="fwd-sp">'+spH+'</div></td><td class="sep">'+docH+'</td>'
       +'<td class="r"><b>'+r.open+'</b>'+(r.rep?(' <span class="flw-pill" style="background:#FDE8F2;color:#C2408A;padding:1px 7px" title="'+flwT('Reported · no job yet')+'">'+r.rep+'</span>'):'')+'</td></tr>'; };
   var by={}; rows.forEach(function(r){ var k=flwPierOf({b:r.b}); if(isToday===false){ k=FLW_PIERS.some(function(p){ return p[0]===r.pier; })?r.pier:''; } (by[k]||(by[k]=[])).push(r); });
-  var first=true, layers=FLW_PIERS.map(function(p){ var L=by[p[0]]||[]; if(!L.length) return '';
+  var pk=(FLW.dPier!=null && by[FLW.dPier])?FLW.dPier:null;
+  var pick='<div class="fwd-pick"><span>'+flwT('Pier')+'</span><button type="button" class="'+(pk==null?'on':'')+'" onclick="flwdPier(\'*\')">'+flwT('All piers')+' <em>'+rows.length+'</em></button>'
+    +FLW_PIERS.map(function(p){ var n=(by[p[0]]||[]).length; return n?('<button type="button" class="'+(pk===p[0]?'on ':'')+p[2]+'" data-p="'+p[0]+'" onclick="flwdPier(this.dataset.p)"><u></u>'+flwT(p[1])+' <em>'+n+'</em></button>'):''; }).join('')+'</div>';
+  var first=true, layers=FLW_PIERS.map(function(p){ var L=by[p[0]]||[]; if(!L.length || (pk!=null && pk!==p[0])) return '';
     L.sort(function(a,c){ return (c.pax>0)-(a.pax>0) || String(a.b.name).localeCompare(String(c.b.name)); });
-    var off=!!(FLW.dOff&&FLW.dOff[p[0]]), px=0, fl=0, ov=0, dx=0;
+    var off=pk==null && !!(FLW.dOff&&FLW.dOff[p[0]]), px=0, fl=0, ov=0, dx=0;
     L.forEach(function(r){ px+=r.pax; fl+=r.fuel; r.engs.forEach(function(x){ if(!x.noData && x.ss.left<0) ov++; });
       r.docs.forEach(function(x){ var dd=x.doc?flwdDays(x.doc.exp):null; if(dd!=null && dd<=30 && flDocStatus(x.doc)!=='processing') dx++; }); });
     var h='<div class="fwd-lay"><button type="button" class="fwd-band '+p[2]+'" data-p="'+p[0]+'" aria-expanded="'+(off?'false':'true')+'" onclick="flwdFold(this.dataset.p)"><u>'+(off?'&#9656;':'&#9662;')+'</u>'+flwT(p[1])
@@ -30716,7 +30727,7 @@ function flwdHtml(E){
   if(!rows.length) layers='<div class="flw-card" style="margin-top:12px"><div class="flw-empty">'+flwT('No boats to show.')+'</div></div>';
   var lg='<div class="fwd-lg"><span><b>'+flwT('Oil change / documents:')+'</b></span><span><i style="background:#D8F4E8"></i>'+flwTp('more than {0} h / 30 days left',FLW_OIL_SOON)+'</span><span><i style="background:#FDEBD3"></i>'+flwT('due soon')+'</span><span><i style="background:#FBE0DD"></i>'+flwT('overdue · 7 days or expired')+'</span>'
     +'<span style="margin-left:auto"><b>'+flwT('Spares:')+'</b> '+flwT('drag a chip onto another boat\'s row to move it there · every move is logged')+'</span></div>';
-  return {top:top, body:kpi+flwdStockHtml(E,can)+layers+lg};
+  return {top:top, body:kpi+pick+flwdStockHtml(E,can)+layers+lg};
 }
 /* ── ลากย้ายสแปร์ ── */
 var FLWD_DRAG=null;
