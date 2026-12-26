@@ -365,7 +365,7 @@ function chpReset(){
   _chp.off = {}; _chp.au = {}; _chp.aed = ''; _chp.comm = 0; _chp.mode = 'pct'; _chp.target = 25; _chp.vedit = false; _chp.touched = false; _chpH.from = null;
   chpSeed(true); chpRender();
 }
-function chpPier(k){ _chp.pier = k || ''; _chp.pid = ''; _chp.pick = ''; _chp.bcls = ''; _chp.vr = ''; _chp.boatId = ''; _chp.own = ''; _chp.off = {}; _chp.fuel = ''; chpSeed(true); chpRender(); }
+function chpPier(k){ _chp.pier = k || ''; _chp.pid = ''; _chp.pick = ''; _chp.bcls = ''; _chp.vr = ''; _chp.boatId = ''; _chp.own = ''; _chp.off = {}; _chp.au = {}; _chp.aed = ''; _chp.fuel = ''; chpSeed(true); chpRender(); }
 function chpMenu(on){ _chp.popen = (on == null) ? !_chp.popen : !!on; chpRender(); }
 function chpDay(d){
   var o = new Date((_chp.date || chpToday()) + 'T00:00:00'); if(isNaN(o)) o = new Date();
