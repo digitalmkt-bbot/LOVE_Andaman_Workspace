@@ -24,6 +24,7 @@ function chpHInputs(X){
   var I = { pid:X.pl.id, date:_chp.date, adFR:X.px.adFR, chFR:X.px.chFR, adTH:X.px.adTH, chTH:X.px.chTH, off:off, comm:+_chp.comm || 0, fuel:_chp.fuel,
     own:chpOwn(X.pl), bcls:X.cls ? X.cls.key : '', pick:X.picked ? X.picked.id : '', vz:chpVanZone(), vn:_chp.vn, vr:_chp.vr,
     mode:_chp.mode, target:_chp.target, thb:_chp.thb, offer:_chp.offer };
+  if(Object.keys(_chp.au || {}).length) I.au = Object.assign({}, _chp.au);   /* §chpAddPrice · ราคาของเสริมที่แก้เอง */
   if(X.pl.custom) I.cr = JSON.parse(JSON.stringify(chrSt()));   /* §chpRoute · เส้นทางที่จัดเอง */
   return I;
 }
@@ -106,7 +107,7 @@ function chpHUse(id){
   var I = r.inputs || {};
   ['date','adFR','chFR','adTH','chTH','comm','fuel','own','bcls','pick','vz','vn','vr','mode','target','thb','offer'].forEach(function(k){ if(I[k] !== undefined) _chp[k] = I[k]; });
   _chp.cm = String(r.plan_id) === '_custom'; if(_chp.cm) _chp.cr = JSON.parse(JSON.stringify(I.cr)); else _chp.cr = null;   /* §chpRoute */
-  _chp.pid = _chp.cm ? '' : r.plan_id; _chp.off = Object.assign({}, I.off || {}); _chp.boatId = ''; _chp.pier = ''; _chp.popen = false; _chp.vedit = false; _chp.touched = true; _chp.mtab = 'price';
+  _chp.pid = _chp.cm ? '' : r.plan_id; _chp.off = Object.assign({}, I.off || {}); _chp.au = Object.assign({}, I.au || {}); _chp.aed = ''; _chp.boatId = ''; _chp.pier = ''; _chp.popen = false; _chp.vedit = false; _chp.touched = true; _chp.mtab = 'price';
   var X = chpCompute();
   _chpH.from = { id:r.id, at:r.made_at, by:r.made_by, customer:r.customer, price:r.price, sig:X ? JSON.stringify(chpHInputs(X)) : '' };
   chpHClose(); chpRender();

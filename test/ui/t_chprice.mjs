@@ -229,6 +229,25 @@ if (R.en.on && !R.en.keys.length && !R.en.thai.length && /Private charter price:
 else fail('6b ' + JSON.stringify(R.en));
 if (R.untouched && /ราคาเหมาลำ: [\d,]+ บาท/.test(R.line)) ok('7 แผนต้นทุนที่บันทึกไว้ไม่ถูกแก้ · ข้อความสำหรับ LINE มีราคา');
 else fail('7 ' + JSON.stringify({ untouched: R.untouched, line: R.line }));
+/* §chpAddPrice · ของเสริมบอกกี่คน × ราคา และแก้ราคาต่อหัวได้ · ไม่แตะสูตรกลาง */
+const ap = await page.evaluate(() => {
+  const keep = JSON.stringify({ a: _chp.adFR, b: _chp.chFR, c: _chp.adTH, d: _chp.chTH, off: _chp.off, view: _chp.view }), tpl0 = JSON.stringify(ctTpl());
+  _chp.view = ''; _chp.adFR = 7; _chp.chFR = 0; _chp.adTH = 0; _chp.chTH = 0; _chp.off = Object.assign({}, _chp.off, { meal: 0 }); _chp.au = {}; _chp.aed = '';
+  chpRender(); let X = chpCompute();
+  const row = () => X.C.rows.find(r => r.id === 'meal'), u0 = chpAddUnit(X.pl, X.T, 'meal');
+  const amt0 = row() ? row().amt : -1, cost0 = X.cost;
+  const btn = document.querySelector('#view-charterprice [data-ae="meal"]'), txt0 = btn ? btn.parentElement.textContent : '';
+  if (btn) btn.click();
+  const inp = document.querySelector('#view-charterprice [data-au="meal"]'), has = !!inp;
+  chpAddPrice('meal', '350'); X = chpCompute();
+  const amt1 = row() ? row().amt : -1, cost1 = X.cost, txt1 = (document.querySelector('#view-charterprice [data-ae="meal"]') || { parentElement: { textContent: '' } }).parentElement.textContent;
+  chpAddAuto('meal'); X = chpCompute();
+  const amt2 = row() ? row().amt : -1, same = JSON.stringify(ctTpl()) === tpl0;
+  const K = JSON.parse(keep); _chp.adFR = K.a; _chp.chFR = K.b; _chp.adTH = K.c; _chp.chTH = K.d; _chp.off = K.off; _chp.view = K.view; _chp.au = {}; _chp.aed = ''; chpRender();
+  return { base: u0 && u0.base, amt0, amt1, amt2, d: Math.round(cost1 - cost0), txt0, txt1, has, same };
+});
+if (ap.base > 0 && ap.amt0 === 7 * ap.base && ap.amt1 === 2450 && ap.amt2 === ap.amt0 && ap.d === 2450 - ap.amt0 && ap.has && ap.txt0.includes('7 คน × ' + ap.base) && ap.txt1.includes('7 คน × 350') && ap.same) ok('7b ของเสริมบอก 7 คน × ' + ap.base + ' · แก้เป็น 350 ต่อคน ต้นทุนเปลี่ยนตาม · กลับค่าตั้งต้นได้ · สูตรกลางไม่ถูกแก้');
+else fail('7b ' + JSON.stringify(ap));
 const e1 = errors.filter(e => !/Failed to load resource/.test(e));
 if (!e1.length) ok('8 ไม่มี error บนหน้า'); else fail('8 ' + e1.slice(0, 3).join(' | '));
 await close();

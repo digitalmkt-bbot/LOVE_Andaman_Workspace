@@ -18,7 +18,7 @@
    ═════════════════════════════════════════════════════════════════════════════════════════ */
 var CHP_MIN = 15;                 /* กำไรขั้นต่ำ % ที่ขายได้โดยไม่ต้องขออนุมัติ */
 var CHP_TIERS = [15, 25, 35];
-var _chp = { pid:'', boatId:'', pick:'', date:'', adFR:0, chFR:0, adTH:0, chTH:0, off:{}, comm:0, fuel:'',
+var _chp = { pid:'', boatId:'', pick:'', date:'', adFR:0, chFR:0, adTH:0, chTH:0, off:{}, au:{}, aed:'', comm:0, fuel:'',
              own:'', bcls:'', vz:'', vn:'', vr:'', mode:'pct', target:25, thb:'', offer:'', view:'', pier:'', mtab:'in', ready:false, touched:false };
 
 function chpE(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -180,6 +180,26 @@ function chpAddons(pl, T, zero){
   });
   return out;
 }
+/* §chpAddPrice (2026-12-26) · owner (ภาพของเสริม): "ต้องมี ปรับ ให้ด้วย · Lunch ควรเห็นราคา ว่าเท่าไหร่ คนละเท่าไหร่ ต้องสามารถแก้ราคาได้ด้วย"
+   ของเสริมที่คิดจากราคาต่อหน่วยตัวเดียว (ต่อคน / ต่อครั้ง / ต่อไกด์) · โชว์ "กี่หน่วย × ราคา" และแก้ราคาต่อหน่วยของใบนี้ได้ (_chp.au[id]) · ไม่แตะแผนหรือสูตรกลาง
+   บรรทัดที่มีหลายส่วนประกอบ หรือคิดจากน้ำมัน = ไม่ให้แก้ที่นี่ · รถรับส่งมีปุ่มแก้ของตัวเองอยู่แล้ว (§chpVanRow) */
+function chpAddUnit(pl, T, id){
+  if(id === 'van' && chpVanZone() !== 'plan') return null;
+  var ln = (T.lines || []).filter(function(l){ return l.id === id; })[0]; if(!ln) return null;
+  var L = ctEffLine(ln, pl); if(L.parts.length !== 1) return null;
+  var p = L.parts[0]; if(p.fuel || !/^(var|fix|step)$/.test(p.k || '')) return null;
+  var base = +p.u || 0, kind = ln.od ? 'od' : p.k;
+  var mixed = (kind === 'var') && ['uTH','uCh','uChTH'].some(function(k){ return p[k] != null && p[k] !== '' && (+p[k] || 0) !== base; });
+  var man = (_chp.au[id] != null && _chp.au[id] !== '');
+  return { kind:kind, base:base, u:man ? +_chp.au[id] : base, man:man, mixed:mixed && !man };
+}
+function chpAddPrice(id, v){
+  var t = String(v == null ? '' : v).replace(/,/g, '').trim();
+  if(t === '' || !(+t >= 0)) delete _chp.au[id]; else _chp.au[id] = Math.round(+t * 100) / 100;
+  chpRender();
+}
+function chpAddEdit(id){ _chp.aed = (_chp.aed === id) ? '' : id; chpRender(); }
+function chpAddAuto(id){ delete _chp.au[id]; _chp.aed = ''; chpRender(); }
 /* แผนโคลนสำหรับคิดครั้งนี้ · ไม่ถูกบันทึก */
 /* §chpVanZone (2026-12-11) · owner: "รถต้องมีระบุ Phuket Khaolak ด้วย เพราะราคาต่างกันนะ"
    ค่ารถของหน้านี้คิดเป็น "จำนวนคัน × ราคาต่อคันของโซน" จากตารางราคารถของหน้า ราคาจริง (vanRate · PK = ภูเก็ต, KL = เขาหลัก)
@@ -221,6 +241,12 @@ function chpWorkPlan(pl, T, n, bid){
   chpAddons(pl, T).forEach(function(a){
     var o = w.ovr[a.id] = w.ovr[a.id] || {};
     o.off = a.on ? 0 : 1;
+    var U = a.on ? chpAddUnit(pl, T, a.id) : null;   /* §chpAddPrice */
+    if(U && U.man){
+      var q = { u:U.u, u4:U.u };
+      if(U.kind === 'var'){ q.uTH = U.u; q.uCh = U.u; q.uChTH = U.u; }
+      o.p = (o.p || []).slice(); o.p[0] = Object.assign({}, o.p[0] || {}, q);
+    }
   });
   var V = chpVan(pl, T, (n == null) ? chpPax().n : n);
   if(V){ var ov = w.ovr.van = w.ovr.van || {}; ov.p = [{ k:'fix', per:'', q:V.vans, q4:V.vans, u:V.rate, u4:V.rate, uTH:'', uCh:'', uChTH:'' }]; }
@@ -311,7 +337,7 @@ function chpCompute(){
 
 /* ── คำสั่งจากหน้าจอ ───────────────────────────────────────────────────────────────────────── */
 function chpSet(k, v){
-  if(k === 'pid'){ _chp.popen = false; _chp.vr = ''; _chp.bcls = ''; _chp.pid = v; _chp.boatId = ''; _chp.pick = ''; _chp.own = ''; _chp.off = {}; _chp.fuel = ''; chpSeed(true); }
+  if(k === 'pid'){ _chp.popen = false; _chp.vr = ''; _chp.bcls = ''; _chp.pid = v; _chp.boatId = ''; _chp.pick = ''; _chp.own = ''; _chp.off = {}; _chp.au = {}; _chp.aed = ''; _chp.fuel = ''; chpSeed(true); }
   else if(k === 'own'){ if(v !== chpOwn(chpPlan())){ _chp.boatId = ''; _chp.bcls = ''; _chp.pick = ''; } _chp.own = v; }
   else if(k === 'bcls'){ _chp.bcls = v || ''; _chp.boatId = ''; _chp.pick = ''; }
   /* §chpPickBoat · กดชื่อลำซ้ำ = กลับไปคิดจากลำที่แพงสุด */
@@ -336,7 +362,7 @@ function chpAddon(id, on){ _chp.off[id] = on ? 0 : 1; chpRender(); }
 /* §chpClear (2026-12-18) · owner "มีตัวล้างให้ใหม่" · เริ่มใบเสนอราคาใหม่: ลูกค้า 0, เรือ/ลำที่เลือก, ของเสริม, รถ, ค่าคอม, กำไรเป้า, ราคาที่ลูกค้าต่อ กลับค่าตั้งต้น · ท่า โปรแกรม วันที่ ภาษา มุมมอง คงเดิม */
 function chpReset(){
   ['pick','boatId','own','bcls','fuel','vz','vn','vr','thb','offer'].forEach(function(k){ _chp[k] = ''; });
-  _chp.off = {}; _chp.comm = 0; _chp.mode = 'pct'; _chp.target = 25; _chp.vedit = false; _chp.touched = false; _chpH.from = null;
+  _chp.off = {}; _chp.au = {}; _chp.aed = ''; _chp.comm = 0; _chp.mode = 'pct'; _chp.target = 25; _chp.vedit = false; _chp.touched = false; _chpH.from = null;
   chpSeed(true); chpRender();
 }
 function chpPier(k){ _chp.pier = k || ''; _chp.pid = ''; _chp.pick = ''; _chp.bcls = ''; _chp.vr = ''; _chp.boatId = ''; _chp.own = ''; _chp.off = {}; _chp.fuel = ''; chpSeed(true); chpRender(); }
@@ -510,6 +536,7 @@ function chpCSS(){
     + H + '.chp-tot b{color:#000F4C}'
     + H + '.chp-add{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px dashed #CBD3E0;font-weight:500;cursor:pointer}'
     + H + '.chp-add:first-of-type{border-top:0}'
+    + H + '.chp-arow{cursor:default}' + H + '.chp-arow label{display:flex;align-items:center;gap:9px;cursor:pointer;min-width:0}' + H + '.chp-arow .v{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}' + H + '.chp-arow .v small{font-size:10.5px;color:#7A869C;font-weight:600}' + H + '.chp-aedit .chp-vr{margin-top:0}'
     + H + '.chp-add input{width:17px;height:17px;accent-color:#00BCDF;flex:none}'
     + H + '.chp-add .v{margin-left:auto;color:#4D5A73;font-size:13px;white-space:nowrap}'
     + H + '.chp-g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}'
@@ -735,8 +762,24 @@ function chpInputsHtml(X, full){
         }
         return;
       }
-      h += '<label class="chp-add"><input type="checkbox"' + (a.on ? ' checked' : '') + ' onchange="chpAddon(\'' + e(a.id) + '\',this.checked)">' + e(chpD(a.l))
-        + '<span class="v">' + amt + '</span></label>';
+      /* §chpAddPrice · กี่หน่วย × ราคา ใต้ยอด · ปุ่ม ✎ เปิดช่องแก้ราคาต่อหน่วย (เฉพาะมุมมองผู้จัดการ ที่เห็นตัวเลข) */
+      var U = (full && a.on) ? chpAddUnit(pl, X.T, a.id) : null, how = '';
+      if(U){
+        var un = (U.kind === 'var') ? chpL('คน', 'pax') : '', gross = r ? +r.amt || 0 : 0, k = (U.u > 0) ? gross / U.u : 0;
+        if(U.kind === 'var' && !U.mixed) how = px.n + ' ' + un + ' × ' + chpN(U.u);
+        else if(U.kind !== 'var' && k > 0 && Math.abs(k - Math.round(k)) < 1e-6) how = Math.round(k) + ' × ' + chpN(U.u);
+        if(how && U.man) how += chpL(' · แก้เอง', ' · edited');
+      }
+      var aed = !!(U && _chp.aed === a.id);
+      h += '<div class="chp-add chp-arow"><label><input type="checkbox"' + (a.on ? ' checked' : '') + ' onchange="chpAddon(\'' + e(a.id) + '\',this.checked)">' + e(chpD(a.l)) + '</label>'
+        + '<span class="v">' + (how ? '<small>' + how + '</small>' : '') + amt + '</span>'
+        + (U ? '<button type="button" class="chp-ved' + ((aed || U.man) ? ' on' : '') + '" data-ae="' + e(a.id) + '" title="' + chpL('แก้ราคา', 'Edit price') + '" onclick="chpAddEdit(\'' + e(a.id) + '\')">✎</button>' : '') + '</div>';
+      if(U && aed){
+        var ul = (U.kind === 'var') ? chpL('฿/คน', '฿/pax') : (U.kind === 'step' ? chpL('฿/ไกด์', '฿/guide') : chpL('฿/หน่วย', '฿/unit'));
+        h += '<div class="chp-van chp-aedit"><div class="chp-vr"><span>' + chpL('ราคา', 'Price') + '</span><input class="chp-in w" data-au="' + e(a.id) + '" type="number" min="0" step="10" value="' + U.u + '" onchange="chpAddPrice(\'' + e(a.id) + '\',this.value)"><span>' + ul + '</span>'
+          + (U.man ? '<button type="button" class="chp-vauto" onclick="chpAddAuto(\'' + e(a.id) + '\')">' + chpL('กลับเป็น ', 'Back to ') + chpN(U.base) + '</button>' : '')
+          + '</div></div>';
+      }
     });
   }
   h += '<div class="chp-sec gap">' + (A.length ? '4' : '3') + chpL(' · ช่องทางขาย', ' · Sales channel') + '</div>'
