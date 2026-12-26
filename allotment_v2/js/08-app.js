@@ -7747,14 +7747,16 @@ function pfmGrpModalHTML(){
 function pfmGrpIssue(){
   if(_pfmGrpBusy) return null;
   const G=pfmSelGroups(); if(!G.length) return null;
-  _pfmGrpBusy=true; pfmGrpPaint();
-  return G.reduce((p,g)=>p.then(()=>acctCreateInvoice(g.agentId, g.items.map(x=>x.id), 0)).then(inv=>{ if(inv) g.items.forEach(x=>_pfmSel.delete(x.id)); }), Promise.resolve())
+  _pfmGrpBusy=true; pfmGrpPaint(); let made=null;
+  return G.reduce((p,g)=>p.then(()=>acctCreateInvoice(g.agentId, g.items.map(x=>x.id), 0)).then(inv=>{ if(inv){ made=inv; g.items.forEach(x=>_pfmSel.delete(x.id)); } }), Promise.resolve())
     .catch(()=>{}).then(()=>{ _pfmGrpBusy=false; _pfmGrpOpen=false;
       const ops=window.laOps&&laOps.enabled&&laOps.enabled()&&window.laOpsPfm;
-      return ops?Promise.resolve(laOpsPfm.refresh()).catch(()=>renderDailyPFM()):renderDailyPFM(); });
+      return ops?Promise.resolve(laOpsPfm.refresh()).catch(()=>renderDailyPFM()):renderDailyPFM(); })
+    /* §pfmGrpFind (2026-12-26) · owner: "เรากดรวมไปแล้ว แต่หาไม่เจอ" · ออกเสร็จเปิดใบให้เห็นทันที */
+    .then(()=>{ if(made&&made.id) return acctOpenDoc(made.id,'invoice'); });
 }
 /* ป้าย "ใบรวม" บนแถว */
-function pfmGrpTag(inv,part){ return part?`<span data-pfmgrptag="1" title="ใบแจ้งหนี้ใบเดียว ${part.n} รายการ · รับเงินครั้งเดียวทั้งใบ · ทั้งใบค้าง ${Math.round(acctInvoiceBalance(inv)).toLocaleString()} บาท" style="display:inline-block;font-size:10px;font-weight:700;color:#0B4F7E;background:#E6F3FB;border:1px solid #BFE0F2;border-radius:7px;padding:1px 7px;white-space:nowrap;line-height:1.5">ใบรวม ${_pfmEsc(inv.number)} · ${part.n} รายการ</span>`:''; }
+function pfmGrpTag(inv,part){ return part?`<span data-pfmgrptag="1" data-inv="${_pfmEsc(inv.id)}" onclick="acctOpenDoc(this.getAttribute('data-inv'),'invoice')" title="กดเพื่อเปิดใบ · ใบแจ้งหนี้ใบเดียว ${part.n} รายการ · รับเงินครั้งเดียวทั้งใบ · ทั้งใบค้าง ${Math.round(acctInvoiceBalance(inv)).toLocaleString()} บาท" style="display:inline-block;font-size:10px;font-weight:700;color:#0B4F7E;background:#E6F3FB;border:1px solid #BFE0F2;border-radius:7px;padding:1px 7px;white-space:nowrap;line-height:1.5;cursor:pointer">ใบรวม ${_pfmEsc(inv.number)} · ${part.n} รายการ</span>`:''; }
 function pfmIssueInvoice(bkId){
   const b=SB_BOOKINGS.find(x=>x.id===bkId); if(!b) return;
   if(acctBookingInvoice(bkId)){ alert('Invoice already exists for this booking'); return; }
@@ -8233,7 +8235,7 @@ function renderDailyPFM(){
     }
     const tdc='padding:9px 10px;font-size:12px;border-top:1px solid #EEF1F6;vertical-align:middle';
     const _stKey = held?'hold':approved?'approved':(!unpaid&&inv)?'paid':alert?'alert':inv?'awaiting':'noinv';
-    const _srch = String((b.voucherRef||b.code||b.id)+' '+(a?a.name:b.agentId)+' '+(route?route.name:trip.routeId)+' '+pfmSalesName(b)).toLowerCase();
+    const _srch = String((b.voucherRef||b.code||b.id)+' '+(a?a.name:b.agentId)+' '+(route?route.name:trip.routeId)+' '+pfmSalesName(b)+' '+((inv&&inv.number)||'')).toLowerCase();
     /* §pfmDayTbl (2026-12-19) · owner: "ปรับหน้านี้ให้แต่ละคอลัมน์ตรงกัน · ใส่สีเอเจ้น · ในแต่ละวัน ควรกรุ๊ปเอเจ้นเดียวกันอยู่ใกล้กัน"
        ตารางรายวันทุกใบใช้ความกว้างคอลัมน์ชุดเดียวกัน (table-layout:fixed + colgroup) · ชื่อเอเยนต์เป็นป้ายสีประจำ · แถวในวันเดียวกันเรียงตามเอเยนต์ */
     const _dCol=(b.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'#5B6478';
@@ -8444,7 +8446,7 @@ function renderDailyPFM(){
           <div class="pfd-lhd">
             <div><span class="pfd-lhd-t">Bookings</span><span class="pfd-lhd-n">${list.length}</span><div style="font-size:11px;color:${pastCutoff?'#A32D2D':'#8A91A3'};margin-top:1px">${mode==='daily'?('Operation day '+esc(date)+' · cutoff '+clabel+(pastCutoff?' · past cutoff':'')):(esc(range.from)+' → '+esc(range.to)+' · แยกการ์ดตามวัน · ล่าสุดก่อน')}</div></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <span class="pfd-in">${_ic(_P.search,'#8A91A3',14)}<input id="pfm-search" value="${esc(_pfmSearch)}" oninput="pfmFilterRows()" placeholder="Search voucher / agent / route" style="width:180px"></span>
+              <span class="pfd-in">${_ic(_P.search,'#8A91A3',14)}<input id="pfm-search" value="${esc(_pfmSearch)}" oninput="pfmFilterRows()" placeholder="Search voucher / agent / INV" style="width:180px"></span>
               <span class="pfd-in">${_ic(_P.filter,'#5B6478',14)}<select id="pfm-filter" onchange="pfmFilterRows()">${[['all','All status'],['paid','Paid'],['awaiting','Awaiting payment'],['alert','Unpaid · past cutoff'],['noinv','No invoice'],['approved','Approved'],['hold','On hold']].map(o=>`<option value="${o[0]}" ${_pfmFilter===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></span>
             </div>
           </div>

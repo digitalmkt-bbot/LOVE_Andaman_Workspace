@@ -92,7 +92,18 @@ await page.locator('tr[data-pfmaghd="zp1"] button[data-pfmgrpag]').click();
 ok('popup lists the 3 rows', (await page.locator('#pfm-grp-modal button[title="เอาออก"]').count()) === 3);
 await shot('3-popup.png');
 await page.click('#pfm-grp-go');
-await page.waitForSelector('[data-pfmgrptag]', { timeout: 10000 }); await settle(900);
+await page.waitForSelector('#acct-doc-sheet', { timeout: 10000 }); await settle(900);
+ok('the new invoice opens by itself', /INV-/.test(await page.locator('#acct-doc-sheet').innerText()) && (await page.locator('#acct-doc-sheet').innerText()).includes('DH7821'));
+await shot('7-opened.png');
+await ev(() => acctDocClose());
+await page.waitForSelector('[data-pfmgrptag]', { timeout: 10000 });
+await page.locator('[data-pfmgrptag]').first().click(); await settle(300);
+ok('the tag opens the invoice', (await page.locator('#acct-doc-sheet').count()) === 1); await ev(() => acctDocClose());
+const no = await page.locator('[data-pfmgrptag]').first().innerText().then((t) => t.match(/INV-[\d-]+/)[0]);
+await page.fill('#pfm-search', no); await settle(300);
+ok('searching the INV number keeps its 3 rows', (await page.locator('tr[data-pfmprow]:visible').count()) === 3, await page.locator('tr[data-pfmprow]:visible').count());
+await shot('8-search.png');
+await page.fill('#pfm-search', ''); await settle(300);
 let inv = (await api('/v1/invoices?agent_id=zp1')).invoices.filter((i) => i.status !== 'void');
 ok('one invoice with 3 bookings', inv.length === 1 && inv[0].booking_ids.length === 3, inv.map((i) => [i.number, i.booking_ids.length]));
 r = (await rows()).filter((x) => /ใบรวม/.test(x.t));
@@ -117,6 +128,7 @@ ok('paid in full: all 3 leave the outstanding box', (await rows()).length === 2 
 
 console.log('\n[4] void a combined invoice');
 await page.locator('tr[data-pfmaghd="zp2"] button[data-pfmgrpag]').click(); await page.click('#pfm-grp-go');
+await page.waitForSelector('#acct-doc-sheet', { timeout: 10000 }); await settle(600); await ev(() => acctDocClose());
 await page.waitForSelector('tr[data-pfmprow] [data-pfmgrptag]', { timeout: 10000 }); await settle(900);
 dialogs.length = 0;
 await page.locator('tr[data-pfmprow]', { hasText: 'ใบรวม' }).first().locator('button', { hasText: 'แก้ไข' }).click();
