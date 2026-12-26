@@ -82952,6 +82952,7 @@ function pc2CSS3(S){
       var g = /\bt2-ghost-row\b/.test(r.className), k = g ? 't2-ghost-' : 't2-cxl-';
       var vc = txt(r.querySelector('.' + k + 'vc')), cu = txt(r.querySelector('.' + k + 'cu')), pxs = txt(r.querySelector('.' + k + 'px'));
       var why = g ? txt(r.querySelector('.t2-ghost-mv')).replace(/^\S*\s*Moved\s*/i, 'ย้ายไป ') : txt(r.querySelector('.t2-cxl-rs'));
+      var dn = txt(r.querySelector('.t2-doneat')); if(dn) why = why ? (why + ' · ' + dn) : dn;   /* §doneAt */
       if(sales){
         var cb = null; try{ cb = (typeof SB_BOOKINGS !== 'undefined' ? SB_BOOKINGS : []).find(function(x){ return x && vc && (x.voucherRef === vc || x.id === vc); }) || null; }catch(e){}
         var ca = null; try{ ca = (cb && cb.agentId && typeof sbGetAgent === 'function') ? sbGetAgent(cb.agentId) : null; }catch(e){}

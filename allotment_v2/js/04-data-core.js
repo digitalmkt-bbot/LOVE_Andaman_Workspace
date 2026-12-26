@@ -953,6 +953,7 @@ var LA_T_EN={
   'ล็อกแบบช่วง':'range lock',
   'ล็อกที่นั่ง · ยังไม่ส่งชื่อ':'Seat lock · no names sent yet',
   'ล็อก {0}':'Locked {0}', 'ยังไม่ส่งชื่อ':'no names', 'ล็อกไว้ตั้งแต่ {0}':'Locked since {0}',   /* §lkSince */
+  'ทำรายการ {0}':'Recorded {0}', 'ทำรายการเมื่อ {0}':'Recorded on {0}',   /* §doneAt */
   'ไม่ออกวันนี้':'Not running today','เหมา':'Charter','ยังไม่จัดเรือ':'no boat yet',
   'เรือว่าง · ยังไม่จัด':'Free boats · not deployed',
   'เรือที่พร้อมใช้แต่ยังไม่ได้วางบนเส้นทางไหนของวันนั้น':'Boats that are available but not placed on any programme that day',

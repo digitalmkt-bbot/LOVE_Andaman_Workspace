@@ -2497,6 +2497,7 @@ function bookingV2RenderTab2(){
             <span class="t2-ghost-ag">${esc(norm.agentName)}</span>
             <span class="t2-ghost-cu">${esc(lead)}</span>
             <span class="t2-ghost-px">${gpax} pax</span>
+            ${bookingV2DoneAtHtml(bookingV2MovedAt(bk, date, nd))}
             <span class="t2-ghost-mv">&#9201; Moved &rarr; ${esc(ndLbl)}${esc(why)}</span>
             <button class="t2-ghost-go" onclick="event.stopPropagation();bookingV2GoBooking('${nd}','${esc(bk.id)}')" title="Go to new date">View new date &rarr;</button>
           </div>`;
@@ -2526,6 +2527,7 @@ function bookingV2RenderTab2(){
             <span class="t2-cxl-ag">${esc(norm.agentName)}</span>
             <span class="t2-cxl-cu">${esc(lead)}</span>
             <span class="t2-cxl-px">${cpax} pax</span>
+            ${bookingV2DoneAtHtml(bookingV2CxlAt(bk)) || '<span class="t2-doneat none"></span>'}
             <span class="t2-cxl-ch">${chLbl}</span>
             <span class="t2-cxl-rs">${cc&&cc.reason?esc(cc.reason):''}</span>
             <button class="t2-ghost-go" onclick="event.stopPropagation();bookingV2OpenDetail('${esc(bk.id)}')" title="View booking">View</button>
@@ -3099,6 +3101,9 @@ function bookingV2Tab2Style(){
     .t2-ghost-cu{flex:1;min-width:0;text-decoration:line-through;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .t2-ghost-px{font-family:'DM Mono',monospace;font-size:10.5px;white-space:nowrap}
     .t2-ghost-mv{font-weight:700;color:#185FA5;white-space:nowrap}
+    .t2-doneat{flex:none;font-size:10.5px;font-weight:700;color:#7F1D1D;background:#FFE3D6;border-radius:5px;padding:2px 7px;white-space:nowrap}
+    .t2-cxl-row .t2-doneat{min-width:140px;box-sizing:border-box;text-align:center}
+    .t2-doneat.none{background:none}
     .t2-ghost-go{font-size:9.5px;color:#185FA5;background:#fff;border:1px solid #C5D8EA;border-radius:5px;padding:3px 9px;cursor:pointer;white-space:nowrap;font-family:inherit}
     .t2-ghost-go:hover{background:#EAF3FB}
     .t2-movedin{display:inline-block;margin-top:3px;font-size:9.5px;font-weight:700;color:#185FA5;background:#EAF3FB;border:1px solid #C5D8EA;border-radius:5px;padding:1px 7px;white-space:nowrap}
@@ -4337,6 +4342,28 @@ if(typeof window!=='undefined'){ window.bookingV2DepartSlots=bookingV2DepartSlot
 
 /* §lkSince · the day a seat lock was made, Thai time whatever the desk's clock zone · null when the lock carries no date
    a bare yyyy-mm-dd (old rows) has no time to show */
+/* §doneAt (2026-12-26) · owner "ขอระบุวันเวลาที่ทำรายการด้วย" · when a booking was moved off / cancelled on this trip, and by whom ({at, by} · null = not known) */
+function bookingV2MovedAt(bk, from, to){
+  const L = (bk.reschedules && bk.reschedules.length) ? bk.reschedules : (bk.reschedule ? [bk.reschedule] : []);
+  const m = L.filter(x => x && x.fromDate === from && x.toDate === to).pop();
+  if(m && m.at) return { at: m.at, by: m.by || '' };
+  const w = bk.weatherResolve;
+  return (w && w.outcome === 'reschedule' && w.newDate === to && w.resolvedAt) ? { at: w.resolvedAt, by: w.by || '' } : null;
+}
+function bookingV2CxlAt(bk){
+  const c = bk.cancellation || {}, w = bk.weatherResolve;
+  if(c.at || bk.cancelledAt) return { at: c.at || bk.cancelledAt, by: c.by || '' };
+  if(bk.status === 'cancelled_weather') return (w && w.resolvedAt) ? { at: w.resolvedAt, by: w.by || '' } : null;
+  /* a B2C cancellation carries no record of its own: the server's "cancelled without a reason" list has the time */
+  const r = (typeof cxwList === 'function' ? cxwList() : []).find(x => x && (x.id === bk.id || (x.opsId && x.opsId === bk.opsId)));
+  const at = (r && r.cancelledAt) || (typeof cxwWhen === 'function' ? cxwWhen(bk) : '');
+  return at ? { at, by: (r && r.cxwB2C) || /^b2c_/.test(String(bk.id || '')) ? 'B2C' : '' } : null;
+}
+function bookingV2DoneAtHtml(x){
+  const w = x && bookingV2LockSince({ createdAt: x.at }); if(!w) return '';
+  const e = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return `<span class="t2-doneat" title="${e(laTp('ทำรายการเมื่อ {0}', w.full) + (x.by ? ' · ' + x.by : ''))}">${e(laTp('ทำรายการ {0}', w.day + (w.time ? ' ' + w.time : '')))}</span>`;
+}
 function bookingV2LockSince(l){
   const raw = String((l && l.createdAt) || ''), t = Date.parse(raw);
   if(!raw || isNaN(t)) return null;
