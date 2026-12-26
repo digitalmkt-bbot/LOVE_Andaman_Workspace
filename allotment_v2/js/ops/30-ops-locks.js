@@ -162,6 +162,20 @@
   /* ── read ─────────────────────────────────────────────────────────────── */
   /* K1: legacy's sweep (§lkSweep) as the server works it out · GET /v1/seat-locks/sweep, read with the list */
   var sweepData = null;
+  /* §sweepOwn (2026-12-26) · owner "ทำไมไม่แยกการโหลด แยก Section เอา". The sweep is drawn in ONE place, the bar at the top of the
+     Seat Locks tab (bookingV2RenderLocks), but it was read with every read of the locks: the opening of every screen waited for it
+     ("Loading seat locks…"), and every open window asked for it again after each change (17:18-17:27 on 26 Dec: 162 reads, half over
+     1.8 s, up to 12 s; the server works it out afresh each time). It is its own read now: asked for when the Seat Locks tab draws and
+     what is held is older than the locks, and the tab is drawn again when it is in. Until then the tab shows the last answer. */
+  var sweepStale = true, sweepLoading = null;
+  function loadSweep(){
+    if(sweepLoading || window.__laEmbedToken) return sweepLoading;   // w5-a: CS's embed token may not read it
+    sweepStale = false;
+    sweepLoading = O.get('/v1/seat-locks/sweep').then(function(d){ sweepData = d || null; }, function(e){
+      try{ console.warn('[ops] seat-lock sweep · ' + (e && e.message)); }catch(_){}
+    }).then(function(){ sweepLoading = null; render(); });
+    return sweepLoading;
+  }
   /* §lkPart (2026-12-23) · owner "โหลดช้ามาก ก่อนหน้านั้นไม่เป็น". Measured on production 23 Dec: the whole list is 5,914 locks with
      21,926 history lines = 9.4 MB (6.9 MB on 29 Nov), and every open window read it again each time any desk wrote a lock (6 times in
      75 s in one idle window); a 0.1 s read then took up to 7 s. Only 740 locks are for today on (0.7 MB).
@@ -177,8 +191,7 @@
     var embed = !!window.__laEmbedToken;
     var from = (part && raw && Date.now() - fullAt < FULL_MS) ? partFrom() : '';
     var q = { include: 'log' }; if(from) q.from = from;
-    loading = Promise.all([O.get('/v1/seat-locks', q), embed ? Promise.resolve(null) : O.get('/v1/seat-lock-groups'),
-      embed ? Promise.resolve(null) : O.get('/v1/seat-locks/sweep').catch(function(e){ try{ console.warn('[ops] seat-lock sweep · ' + (e && e.message)); }catch(_){} return null; })]).then(function(a){
+    loading = Promise.all([O.get('/v1/seat-locks', q), embed ? Promise.resolve(null) : O.get('/v1/seat-lock-groups')]).then(function(a){
       var A = locks(); if(!A) return;
       var rows = (a[0] && a[0].seat_locks) || [];
       if(from && raw) rows = raw.filter(function(r){ return String(r.service_date || '') < from; }).concat(rows);
@@ -186,7 +199,7 @@
       raw = rows;
       var next = build(rows, (a[1] && a[1].seat_lock_groups) || []);
       A.length = 0; Array.prototype.push.apply(A, next);
-      sweepData = a[2] || null;
+      sweepStale = true;   // §sweepOwn · read again by the Seat Locks tab when it is next drawn
       ready = true;
       markHolds();
       if(holdSig === null) holdSig = holdsSig();
@@ -699,6 +712,7 @@
   });
   /* K1: legacy's sweep · the server's answer (GET /v1/seat-locks/sweep) in legacy's shape; names drawn with legacy's own helpers */
   defO('bookingV2LockSweep', function(orig){
+    if(sweepStale && ready) loadSweep();   // §sweepOwn
     var S = sweepData, A = locks() || [];
     if(!S) return { rows: [], over: [], locks: A.length, nBad: 0, nOver: 0, seats: 0, seatsMoved: 0, seatsDead: 0, seatsOver: 0 };
     function lockOf(r){ var id = r.lock_id || r.group_id; return A.find(function(x){ return x && x.id === id; }) || null; }

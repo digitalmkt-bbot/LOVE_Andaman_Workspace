@@ -31,6 +31,7 @@ test('the sweep in legacy\'s shape: names from legacy\'s helpers, the server\'s 
   const block = between(file, "defO('bookingV2LockSweep'", "/* seats held off sale on a route-day");
   const A = [{ id: 'lock_1', holderType: 'agent', holderId: 'a1' }, { id: 'lock_k', parentId: 'lock_1', subName: 'A' }, { id: 'lg_g', holderType: 'office' }];
   const ctx = vm.createContext({
+    sweepStale: false, ready: true,
     sweepData: {
       rows: [{ lock_id: 'lock_1', group_id: null, parent_id: null, service_date: '2026-11-20', route_id: 'r1', qty: 6, used: 3, live: 2, diff: 1, moved: 0, dead: 1, vcs: ['BK-1 (ยกเลิก)'] },
         { lock_id: null, group_id: 'lg_g', service_date: '2026-11-01', route_id: 'r2', qty: 8, used: 10, live: 9, diff: 1, moved: 0, dead: 0, vcs: [] }],
@@ -75,4 +76,39 @@ test('a lock\'s used is the server\'s used_pax (legacy\'s counter); a bulk lock\
   assert.match(between(file, 'function one(r){', 'function srvOf'), /drawn = usedOf\(r\)/);
   assert.match(file, /if\(g\.used_pax != null\) G\.used = \+g\.used_pax \|\| 0;/);
   assert.match(file, /O\.get\('\/v1\/seat-locks\/sweep'\)/);
+});
+
+// §sweepOwn (2026-12-26) · the sweep is the Seat Locks tab's own read, not part of every read of the locks
+test('§sweepOwn: reading the locks does not read the sweep; the Seat Locks tab reads it once per read of the locks', async () => {
+  const asked = [], A = []; let draws = 0, answer = { rows: [], over: [], n_bad: 1, seats: 4 };
+  const ctx = vm.createContext({
+    Date, Promise, Array, String, console: { log() {}, warn() {} }, window: {},
+    locks: () => A, build: () => [], markHolds: () => {}, holdsSig: () => '', render: () => { draws++; ctx.bookingV2LockSweep(); },
+    bookingV2LockHolderName: () => 'x', defO: (name, fn) => { ctx[name] = () => fn(null); },
+    O: { today: () => '2026-12-26', get: async (path) => { asked.push(path); if (path.endsWith('/sweep')) { if (!answer) throw new Error('HTTP 502'); return answer; } return path.endsWith('groups') ? { seat_lock_groups: [] } : { seat_locks: [] }; } },
+  });
+  const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
+  vm.runInContext('var ready = false, loading = null, again = false, lastLoadAt = 0, holdSig = null;\n'
+    + between(file, 'var sweepData = null;', '/* a whole-boat hold shows')
+    + between(file, "defO('bookingV2LockSweep'", '/* seats held off sale on a route-day'), ctx);
+  assert.equal(ctx.bookingV2LockSweep().seats, 0);                   // before the locks are in: nothing asked
+  await ctx.load(); await settle();
+  assert.deepEqual(asked, ['/v1/seat-locks', '/v1/seat-lock-groups']);   // opening a screen no longer waits for the sweep
+  assert.equal(ctx.bookingV2LockSweep().seats, 0);                   // the tab draws: asks, shows what it has
+  ctx.bookingV2LockSweep();                                          // drawn again while it is on its way: not asked twice
+  await settle();
+  assert.deepEqual(asked.slice(2), ['/v1/seat-locks/sweep']);
+  assert.equal(draws, 1);                                            // the tab is drawn again when it is in ...
+  assert.equal(ctx.bookingV2LockSweep().seats, 4);                   // ... with the answer, and that draw asks nothing
+  await settle();
+  assert.equal(asked.length, 3);
+  await ctx.load(true); await settle();                              // the locks are read again (another desk's change)
+  assert.equal(asked.filter((p) => p.endsWith('/sweep')).length, 1); // still nothing until the tab is drawn
+  answer = null;
+  assert.equal(ctx.bookingV2LockSweep().seats, 4);                   // the last answer stays on screen meanwhile
+  await settle();
+  assert.equal(asked.filter((p) => p.endsWith('/sweep')).length, 2);
+  assert.equal(ctx.bookingV2LockSweep().seats, 4);                   // a failed read keeps the last answer and does not loop
+  await settle();
+  assert.equal(asked.filter((p) => p.endsWith('/sweep')).length, 2);
 });
