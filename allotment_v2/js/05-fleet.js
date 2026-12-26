@@ -29803,7 +29803,83 @@ function flwCSS(selector){
   /* §flwTH · ภาษาไทยไม่ใช้ตัวพิมพ์ใหญ่/ตัวห่าง · ตัวห่างทำให้คำไทยแตกเป็นตัว ๆ และ 9.5px อ่านไม่ออก */
   +((typeof laLangGet==='function' && laLangGet()==='en')?'':(V+' .flw-l span i,'+V+' .flw-kick,'+V+' .flw-hd,'+V+' .flw-grp b,'+V+' .flw-link u,'+V+' .flw-next>div:first-child{letter-spacing:0!important;text-transform:none!important}'
     +V+' .flw-l span i{font-size:11px;font-weight:600}'+V+' .flw-hd{font-size:11px}'+V+' .flw-kick{font-size:12px}'+V+' .flw-link u{width:76px;font-size:11px}'+V+' .flw-next>div:first-child{font-size:11.5px!important}'))
+  +flwDeckCSS(V)   /* §flwDeck */
   +'</style>';
+}
+/* ══ §flwDeck (2026-12-26) · owner ส่งภาพหน้า Fleet Work (พื้นกรม) "ปรับดีไซน์นี้ อิงดีไซน์ของ FL Dashboard"
+   CSS อย่างเดียว ต่อท้าย flwCSS (ใช้ทั้งหน้าเดิมและหน้า Vue) · ไม่แตะตัวเลข ปุ่ม หรือกติกาใด ๆ
+   พื้น #F6F8FB · กรม #000F4C · ฟ้า #00BCDF · ชมพู #F08DBD · Inter · หัว = เลขใหญ่ซ้าย / ชื่อหน้ากลางมีเส้นฟ้า→ชมพู / ชิปขาวขวา
+   แถบ 6 ขั้น = แถบตัวเลขใบเดียวแบบ Fleet Dashboard · การ์ดขาวขอบบาง · หัวตารางเทา + เส้นกรม 2px */
+function flwDeckCSS(V){
+  var N='#000F4C', CY='#00BCDF', LN='#E3E8EF', I='!important';
+  return V+'{background:#F6F8FB;padding:0 4px;font-family:Inter,\'IBM Plex Sans Thai\',system-ui,sans-serif;color:'+N+'}'
+  +'.main:has(>'+V+'.active){background:#F6F8FB}'
+  +'@media (min-width:1101px){.main:has(>'+V+'.active){padding-top:6px'+I+'}}'
+  +V+' .mono{font-family:inherit;font-variant-numeric:tabular-nums}'
+  +V+' .flw-top{min-height:44px;margin-bottom:2px}'
+  +V+' .flw-l{color:'+N+';gap:11px}'
+  +V+' .flw-l b{font-size:32px;letter-spacing:-1px}'
+  +V+' .flw-l span{font-size:15px;font-weight:800;line-height:1.1}'
+  +V+' .flw-l span i{font-size:9px;font-weight:800;letter-spacing:.13em;color:#6B7285;margin-top:3px}'
+  +V+' .flw-wm{font-size:20px;letter-spacing:.46em;padding-left:.46em;color:'+N+'}'
+  +V+' .flw-wm i{font-size:9px;letter-spacing:.34em;color:#6B7285}'
+  +V+' .flw-wm:after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;border-radius:2px;background:linear-gradient(90deg,'+CY+',#F08DBD)}'
+  +V+' .flw-chip{height:26px;border-radius:13px;font-size:11.5px;font-weight:600;background:#fff;color:#3C4459;border:1px solid #DFE3E9}'
+  +V+' .flw-chip b{color:'+N+'}'
+  +V+' .flw-chip.red{background:#FBE0DD;color:#A8362B}'+V+' .flw-chip.red b{color:#A8362B}'
+  +V+' .flw-chip.amb{background:#FDEBD3;color:#9A5B00}'+V+' .flw-chip.amb b{color:#9A5B00}'
+  +V+' .flw-oilchip:not(.red):not(.amb){border-color:#DFE3E9}'
+  +V+' .flw-chips .flw-btn{height:26px'+I+';border-radius:13px'+I+';padding:0 14px;font-size:11.5px'+I+';background:'+N+';color:#fff;border:0}'
+  +V+' .flw-tabs button{height:30px;border-radius:15px;border:1px solid #D5DCE7;background:#fff;color:#4A5368;font-weight:700;font-size:12px}'
+  +V+' .flw-tabs button:hover{border-color:'+N+'}'
+  +V+' .flw-tabs button.on{background:'+N+';border-color:'+N+';color:#fff}'
+  /* แถบขั้นงาน · ใบเดียว ช่องคั่นด้วยเส้นบาง · ขั้นที่กดกรอง = พื้นฟ้าอ่อน + เส้นฟ้าใต้ */
+  +V+' .flw-stages{gap:0;background:#fff;border:1px solid '+LN+';border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);overflow:hidden}'
+  +V+' .flw-stg{height:58px;border:0;border-right:1px solid #EEF1F6;border-radius:0;background:#fff;color:'+N+';padding:0 16px}'
+  +V+' .flw-stg:last-child{border-right:0}'
+  +V+' .flw-stg:hover{background:#F8FAFC}'
+  +V+' .flw-stg.on{background:#EAF8FC;color:'+N+';box-shadow:inset 0 -3px 0 '+CY+'}'
+  +V+' .flw-stg u{font-family:inherit;font-size:10px;font-weight:800;letter-spacing:.08em;color:#8A91A3;opacity:1}'
+  +V+' .flw-stg span{font-size:13px;font-weight:800}'
+  +V+' .flw-stg span i{font-size:11px;font-weight:500;color:#6B7285;opacity:1}'
+  +V+' .flw-stg b{font-family:inherit;font-size:27px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}'
+  +V+' .flw-stg.on b{color:#00A9CC}'
+  +V+' .flw-card{border:1px solid '+LN+';box-shadow:0 6px 18px -10px rgba(0,15,76,.2)}'
+  +V+' .flw-kick{font-size:10px;font-weight:800;letter-spacing:.1em;color:#6B7285}'
+  +V+' .flw-fc{height:26px;border-radius:13px;border:1px solid #D5DCE7;color:#4A5368;font-weight:700;font-size:11.5px}'
+  +V+' .flw-fc.on{background:'+N+';border-color:'+N+';color:#fff}'
+  +V+' .flw-fc i{font-family:inherit}'
+  +V+' .flw-boat,'+V+' .flw-row,'+V+' .flw-hd,'+V+' .flw-grp{border-bottom-color:#EEF1F6}'
+  +V+' .flw-boat:hover,'+V+' .flw-row:hover,'+V+' .flw-link.go:hover{background:#F8FAFC}'
+  +V+' .flw-boat.on,'+V+' .flw-row.on{background:#EAF8FC;box-shadow:inset 3px 0 0 '+CY+'}'
+  +V+' .flw-pill{border-radius:999px;font-weight:700;font-size:11px}'
+  +V+' .flw-dots i,'+V+' .flw-trk i{background:#E9EDF3}'
+  +V+' .flw-hd{background:#F3F5F9;border-bottom:2px solid '+N+';font-weight:800;letter-spacing:.1em;color:#6B7285}'
+  +V+' .flw-grp{background:#E3F1F6;box-shadow:inset 4px 0 0 #0E7C9A;color:#4A5368}'
+  +V+' .flw-grp b{color:#0E7C9A;font-weight:800}'
+  +V+' .flw-btn{border-radius:9px;border-color:#CBD5E1;color:'+N+';font-weight:700}'
+  +V+' .flw-btn:hover{border-color:'+N+'}'
+  +V+' .flw-btn.pri{background:'+N+';border-color:'+N+';color:#fff}'
+  +V+' .flw-step .dot b{border-color:#C9D2DF}'+V+' .flw-step .dot u{background:#E9EDF3}'
+  +V+' .flw-step.done .dot b{background:#18A66A;border-color:#18A66A}'+V+' .flw-step.done .dot u{background:#18A66A}'
+  +V+' .flw-step.now .dot b{background:#F08DBD;border-color:#F08DBD}'
+  +V+' .flw-step .tx b{color:'+N+'}'+V+' .flw-step.todo .tx b{color:#8A91A3}'
+  +V+' .flw-step .tx b i{font-family:inherit}'
+  +V+' .flw-next{background:#F3F6FB;border-color:'+LN+'}'
+  +V+' .flw-link{border-top-color:#EEF1F6}'
+  +V+' .flw-link u{font-weight:800;color:#6B7285}'
+  +V+' .flw-next input{border-color:#CBD5E1'+I+';border-radius:9px'+I+'}'
+  /* สีที่ฝังในแถว (inline) · กรมเดิม #0F1B3D และเส้นโทนอุ่น #ECEBE6 ให้เข้าชุด */
+  +V+' [style*="color:#0F1B3D"]{color:'+N+I+'}'
+  +V+' [style*="solid #ECEBE6"]{border-color:'+LN+I+'}'
+  +V+' [style*="background:#FBF1DF"]{background:#FDE8F2'+I+';color:#9B2C6B'+I+'}'
+  +V+' .flwv-heading,'+V+' .flwv-totals,'+V+' .flwv-column-key{border-color:'+LN+'}'
+  +V+' .flwv-blockers{background:#FDE8F2;color:#9B2C6B}'
+  +V+' .flwv-column-key{background:#F3F5F9;border-bottom:2px solid '+N+'}'
+  +V+' .flwv-mobile-nav{color:'+N+'}'
+  +V+' .flo-hd{border-bottom-color:'+N+'}'
+  +V+' .flo-tabs button.on,'+V+' .flo-seg button.on{background:'+N+';border-color:'+N+'}'
+  +'@media (max-width:820px){'+V+'{padding:8px 6px 64px}'+V+' .flw-wm:after{display:none}'+V+' .flw-stg{border-bottom:1px solid #EEF1F6}}';
 }
 function flwFit(){
   try{
