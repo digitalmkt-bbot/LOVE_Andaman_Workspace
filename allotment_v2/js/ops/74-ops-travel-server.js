@@ -250,7 +250,7 @@
       Object.keys(cache).forEach(function(k){ if(k.indexOf(d + '|') === 0) delete cache[k]; });
       Object.keys(loading).forEach(function(k){ if(k.indexOf(d + '|') === 0) delete loading[k]; });
     });
-  });
+  }, { doc_check: 1 });
   O.travelServer = {
     get: get, load: load, seed: seed, current: current, rowFor: rowFor, cxlFor: cxlFor, scopeFor: scopeFor,
     key: keyOf, state: curState, date: curDate, clear: function(){ gen++; cache = {}; loading = {}; }

@@ -412,5 +412,5 @@ function bookingV2OpsAttachWriteInvalidation(){
     var at=change.changed_at||new Date(Date.now()-60000).toISOString();
     if(!_opsRemoteBookingSince || at<_opsRemoteBookingSince) _opsRemoteBookingSince=at;
     if(!_opsRemoteBookingTimer) _opsRemoteBookingTimer=setTimeout(_opsRefreshRemoteBookings,400);
-  }, { reconfirm: 1 });   // §changeOnly · the changed booking is read again (one GET), also when only its re-confirm changed
+  }, { reconfirm: 1, doc_check: 1 });   // §changeOnly · the changed booking is read again (one GET), also when only its re-confirm changed
 }

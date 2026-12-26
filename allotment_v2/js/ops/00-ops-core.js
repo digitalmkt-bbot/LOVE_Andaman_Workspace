@@ -484,7 +484,9 @@
      Such a row is handed only to the listeners that said they show that part: onWrite(fn, {reconfirm:1}) / onChange(fn, {reconfirm:1}).
      Every other listener keeps what it holds. A word this file does not know, a row with no `only`, and every write of
      this window itself go to everyone, as before. */
-  var ONLY_PARTS = { reconfirm: 1 };
+  /* 'doc_check' (26 Dec 17:00-17:27: ~340 document-check ticks in 23 minutes, each one made every window read its lists again):
+     the booking's document check alone changed. Shown by the booking itself, Travel Summary and Daily Report. */
+  var ONLY_PARTS = { reconfirm: 1, doc_check: 1 };
   function onlyOf(change){
     var o = change && change.only;
     return (typeof o === 'string' && ONLY_PARTS[o] === 1 && change.kind === 'booking' && change.action === 'updated') ? o : '';

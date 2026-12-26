@@ -62,3 +62,16 @@ test('§changeOnly: a listener that throws does not stop the others', () => {
   r.O.wrote('remote:booking', 'reconfirm');
   assert.equal(got, 1);
 });
+
+test('§changeOnly: a document check alone reaches what shows the document check, not what shows only the re-confirm', () => {
+  const r = runtime({ handlers: {} });
+  const seen = [];
+  r.O.onWrite(() => seen.push('list'));
+  r.O.onWrite(() => seen.push('rc'), { reconfirm: 1 });
+  r.O.onWrite(() => seen.push('doc'), { doc_check: 1 });
+  r.O.onWrite(() => seen.push('both'), { reconfirm: 1, doc_check: 1 });
+  const c = row({ only: 'doc_check' });
+  assert.equal(r.O.onlyOf(c), 'doc_check');
+  r.O.wrote('remote:booking', r.O.onlyOf(c));
+  assert.deepEqual(seen, ['doc', 'both']);
+});

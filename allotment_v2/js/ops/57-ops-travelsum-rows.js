@@ -539,7 +539,7 @@
       Object.keys(slipCache).forEach(function(k){ if(k.indexOf(d + '|') === 0) delete slipCache[k]; });
       Object.keys(tripAmt).forEach(function(k){ if(k.indexOf(d + '::') === 0) delete tripAmt[k]; });
     });
-  });
+  }, { doc_check: 1 });
   window.laOps.travelRows = {
     load: load, model: model, rosterOf: rosterOf, cancelledOf: cancelledOf, docNo: docNo, hasVat: hasVat, pierOf: pierOf, scopeKeep: scopeKeep,
     whySuggestion: whySuggestion, slipsLoad: slipsLoad, openFile: openFile, printPack: printPack, penPackList: penPackList, refPackList: refPackList, slipPackList: slipPackList,

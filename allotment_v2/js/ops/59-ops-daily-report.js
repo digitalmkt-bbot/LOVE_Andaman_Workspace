@@ -851,8 +851,8 @@
     window._drMailOpen = true;
     if(typeof window.drMailPaint === 'function') window.drMailPaint();
   });
-  O.onWrite(function(){ mailCache = {}; mailLast = {}; mailBad = {}; deckDay = {}; deckBad = {}; });
+  O.onWrite(function(){ mailCache = {}; mailLast = {}; mailBad = {}; deckDay = {}; deckBad = {}; }, { doc_check: 1 });
 
-  O.onWrite(function(){ cache = {}; });
+  O.onWrite(function(){ cache = {}; }, { doc_check: 1 });
   window.laOps.dailyReport = { model: model, html: html, load: load, rowsOf: rowsOf, boatsOf: boatsOf, vansOf: vansOf, clear: function(){ cache = {}; } };
 })();

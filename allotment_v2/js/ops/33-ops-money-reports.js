@@ -238,6 +238,6 @@
     var days=O.writeDays?O.writeDays(kind):null;   // §remoteDays · the travel summary is kept per day
     if(!days){ reports.travel={}; return; }
     days.forEach(function(d){ delete reports.travel[d]; });
-  });
+  }, { doc_check: 1 });
   window.laOps.moneyReports={ loadAccounting:loadAccounting, loadStatement:loadStatement, loadTravel:loadTravel, loadDaily:loadDaily, clear:function(){ reports={accounting:null,statements:{},travel:{},daily:{},loading:{},errors:{}}; } };
 })();
