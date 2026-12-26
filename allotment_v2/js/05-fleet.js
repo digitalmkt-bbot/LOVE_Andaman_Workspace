@@ -28788,9 +28788,9 @@ var FLW_TH={
   'Run hours today':'ชม.เครื่องวันนี้','Oil change overdue':'เกินรอบถ่ายน้ำมัน','Open work':'งานค้าง','Spares on boats':'สแปร์บนเรือ','Documents due':'เอกสารใกล้หมด',
   'Fixing':'ซ่อม','Unavailable':'ไม่พร้อม','Available':'พร้อม','Standby':'สแตนด์บาย','Boat':'เรือ','Today · where & who':'วันนี้ · ไปไหน กี่คน','Fuel & engine hours':'น้ำมัน & ชม.เครื่อง',
   'Oil change · hours left':'รอบถ่ายน้ำมัน · ชม.ที่เหลือ','Spares on boat · drag':'สแปร์ประจำเรือ · ลากย้าย','Boat documents · days left':'เอกสารเรือ · วันที่เหลือ','Work':'งาน',
-  'Status':'สถานะ','Programme':'โปรแกรม','Pax / seats':'คน / ที่นั่ง','Fuel':'น้ำมัน','L/pax':'ลิตร/คน','Hours':'ชม.','Engine oil by position':'น้ำมันเครื่อง ตามตำแหน่ง','Gear oil':'น้ำมันเกียร์',
+  'Status':'สถานะ','Programme':'โปรแกรม','Pax/seats':'คน / ที่นั่ง','Fuel':'น้ำมัน','L/pax':'ลิตร/คน','Hrs':'ชม.','Engine oil by position':'น้ำมันเครื่อง ตามตำแหน่ง','Gear oil':'น้ำมันเกียร์',
   'Props · gears':'ใบจักร · เกียร์','Days left per document':'วันที่เหลือของแต่ละใบ','Open':'ค้าง','+{0} more':'+อีก {0}','No trip':'ไม่มีทริป','Not running':'ไม่ได้วิ่ง',
-  'No engine hours / service round keyed':'ยังไม่มีชั่วโมงเครื่อง / รอบถ่าย','over {0}':'เกิน {0}','Drop here':'วางที่นี่','no record':'ไม่มีข้อมูล','renewing':'กำลังต่อ','expired':'หมดแล้ว','{0} d':'{0} วัน',
+  'No engine hours / service round keyed':'ยังไม่มีชั่วโมงเครื่อง / รอบถ่าย','over {0}':'เกิน {0}','Drop here':'วางที่นี่','none':'ไม่มี','renewing':'กำลังต่อ','expired':'หมดแล้ว','{0} d':'{0} วัน',
   'Licence':'ทะเบียน','Inspect':'ตรวจเรือ','Insur.':'ประกัน','Park':'อุทยาน','Open this boat\'s work':'เปิดงานของเรือลำนี้','rented':'เรือเช่า','Reported · no job yet':'แจ้งแล้ว · ยังไม่เปิดงาน',
   '{0} oil overdue':'เกินรอบ {0}','{0} documents due':'เอกสารใกล้หมด {0}','No boats to show.':'ไม่มีเรือให้แสดง','Oil change / documents:':'รอบถ่ายน้ำมัน / เอกสาร:',
   'more than {0} h / 30 days left':'เหลือมากกว่า {0} ชม. / 30 วัน','due soon':'ใกล้ถึง','overdue · 7 days or expired':'เกินรอบ · เหลือ 7 วันหรือหมดแล้ว','Spares:':'สแปร์:',
@@ -30585,10 +30585,10 @@ function flwdCSS(V){
   +V+' .fwd-live.past{background:#EEF1F6;color:#5B6478}'+V+' .fwd-live.past i{background:#8A91A3;box-shadow:none}'
   +V+' .fwd-kpi{display:flex;flex-wrap:wrap;margin-top:10px;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);overflow:hidden}'
   +V+' .fwd-kpi>div{flex:1 1 110px;padding:9px 12px;text-align:center;border-right:1px solid #EEF1F6}'+V+' .fwd-kpi>div:last-child{border-right:0}'
-  +V+' .fwd-kpi b{display:block;font-size:27px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;color:'+N+'}'+V+' .fwd-kpi b small{font-size:14px;font-weight:700;color:#8A91A3;margin-left:2px}'
-  +V+' .fwd-kpi span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#6B7285;margin-top:3px;text-transform:uppercase}'
+  +V+' .fwd-kpi b{display:block;font-size:27px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;color:'+N+'}'+V+' .fwd-kpi b small{font-size:14px;font-weight:700;color:#5B6478;margin-left:2px}'
+  +V+' .fwd-kpi span{display:block;font-size:10px;font-weight:800;letter-spacing:.11em;color:#3C4459;margin-top:3px;text-transform:uppercase}'
   +V+' .fwd-kpi .hero b{font-size:36px;color:#00A9CC}'+V+' .fwd-kpi .pk b{color:#C2408A}'+V+' .fwd-kpi .gr b{color:#0C8A5B}'+V+' .fwd-kpi .am b{color:#9A5B00}'
-  +V+' .fwd-lay{margin-top:12px;background:#fff;border:1px solid #D3DAE5;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.25);overflow:hidden}'
+  +V+' .fwd-lay{margin-top:12px;background:#fff;border:1px solid #B9C3D3;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.25);overflow:hidden}'
   +V+' .fwd-band{display:flex;align-items:center;gap:9px;width:100%;border:0;cursor:pointer;font:inherit;text-align:left;padding:8px 14px;background:'+N+';color:#fff;font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;flex-wrap:wrap}'
   +V+' .fwd-band.b{background:#00BCDF;color:'+N+'}'+V+' .fwd-band.p{background:#F08DBD;color:'+N+'}'+V+' .fwd-band.o{background:#F2A541;color:'+N+'}'+V+' .fwd-band.v{background:#E7E5FB;color:#4B3FB0}'+V+' .fwd-band.s{background:#E4E8EF;color:#3C4459}'
   +V+' .fwd-band u{text-decoration:none;font-size:11px;width:10px}'
@@ -30597,30 +30597,31 @@ function flwdCSS(V){
   +V+' .fwd-band i.w{background:#fff;color:#A8362B}'
   +V+' .fwd-sc{overflow-x:auto}'
   +V+' .fwd-t{width:100%;min-width:1540px;border-collapse:collapse;table-layout:fixed}'
-  +V+' .fwd-t th{font-size:10px;font-weight:800;letter-spacing:.1em;color:#6B7285;text-transform:uppercase;text-align:left;padding:7px 10px;background:#F3F5F9;border-bottom:2px solid '+N+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  +V+' .fwd-t th{font-size:10.5px;font-weight:800;letter-spacing:.09em;color:#2A3350;text-transform:uppercase;text-align:left;padding:7px 10px;background:#F3F5F9;border-bottom:2px solid '+N+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
   +V+' .fwd-t th.gh{text-align:center;border-bottom:0;font-size:10.5px;letter-spacing:.14em;background:'+N+';color:#fff;border-right:2px solid #fff}'
   +V+' .fwd-t th.gh.c{background:#00BCDF;color:'+N+'}'+V+' .fwd-t th.gh.p{background:#F08DBD;color:'+N+'}'+V+' .fwd-t th.gh.v{background:#E7E5FB;color:#4B3FB0}'+V+' .fwd-t th.gh.o{background:#FDEBD3;color:#9A5B00}'+V+' .fwd-t th.gh.e{background:#E4E9F2;color:'+N+'}'
-  +V+' .fwd-t td{padding:6px 10px;border-bottom:1px solid #EEF1F6;border-right:1px solid #EEF1F6;font-size:12.5px;vertical-align:middle;font-variant-numeric:tabular-nums;color:'+N+'}'
+  +V+' .fwd-t td{padding:6px 10px;border-bottom:1px solid #D9E0EA;border-right:1px solid #E3E8EF;font-size:13px;vertical-align:middle;font-variant-numeric:tabular-nums;color:'+N+'}'
   +V+' .fwd-t tr:last-child td{border-bottom:0}'+V+' .fwd-t td:last-child,'+V+' .fwd-t th:last-child{border-right:0}'
-  +V+' .fwd-t .sep{border-right:2px solid #D3DAE5}'+V+' .fwd-t .r{text-align:right}'
-  +V+' .fwd-t tr.dim td{background:#FAFBFD}'+V+' .fwd-t tr.over td{background:#EAF8FC}'+V+' .fwd-t tr.over td:first-child{box-shadow:inset 3px 0 0 #00BCDF}'
-  +V+' .fwd-bn{display:flex;align-items:center;gap:9px;cursor:pointer;min-width:0}'+V+' .fwd-bn b{display:block;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-  +V+' .fwd-bn small{display:block;font-size:10.5px;color:#5B6478;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+V+' .fwd-bn>span:last-child{min-width:0}'
+  +V+' .fwd-t .sep{border-right:2px solid #B9C3D3}'+V+' .fwd-t .r{text-align:right}'
+  +V+' .fwd-t tr.dim td{background:#F7F9FC}'+V+' .fwd-t tr.over td{background:#EAF8FC}'+V+' .fwd-t tr.over td:first-child{box-shadow:inset 3px 0 0 #00BCDF}'
+  +V+' .fwd-bn{display:flex;align-items:center;gap:9px;cursor:pointer;min-width:0}'+V+' .fwd-bn b{display:block;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  +V+' .fwd-bn small{display:block;font-size:11px;color:#3C4459;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+V+' .fwd-bn>span:last-child{min-width:0}'
   +V+' .fwd-pg{display:flex;align-items:center;gap:7px;min-width:0}'+V+' .fwd-pg+.fwd-pg{margin-top:4px}'+V+' .fwd-pg i{width:5px;height:26px;border-radius:3px;flex:none}'
-  +V+' .fwd-pg b{display:block;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+V+' .fwd-pg small{display:block;font-size:10.5px;color:#5B6478;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+V+' .fwd-pg>span{min-width:0}'
-  +V+' .fwd-n{font-size:17px;font-weight:800}'+V+' .fwd-mut{color:#8A91A3;font-weight:500}'
+  +V+' .fwd-pg b{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+V+' .fwd-pg small{display:block;font-size:11px;color:#3C4459;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+V+' .fwd-pg>span{min-width:0}'
+  +V+' .fwd-n{font-size:17px;font-weight:800}'+V+' .fwd-mut{color:#5B6478;font-weight:600}'
   +V+' .fwd-cells{display:flex;gap:4px}'
-  +V+' .fwd-cells span{flex:1;min-width:0;text-align:center;border-radius:6px;padding:3px 2px;font-size:11px;font-weight:800;background:#D8F4E8;color:#0C6B47;white-space:nowrap;overflow:hidden}'
-  +V+' .fwd-cells span.a{background:#FDEBD3;color:#9A5B00}'+V+' .fwd-cells span.ov{background:#FBE0DD;color:#A8362B}'+V+' .fwd-cells span.n{background:#EEF1F6;color:#8A91A3;font-weight:600}'+V+' .fwd-cells span.w{background:#E3F1F6;color:#0E7C9A}'
-  +V+' .fwd-cells span u{display:block;text-decoration:none;font-size:8.5px;font-weight:700;opacity:.8;letter-spacing:.04em;text-transform:uppercase}'
+  +V+' .fwd-cells span{flex:1;min-width:0;text-align:center;border-radius:6px;padding:3px 2px;font-size:12px;font-weight:800;background:#C5EFDB;color:#06553A;box-shadow:inset 0 0 0 1px rgba(6,85,58,.16);white-space:nowrap;overflow:hidden}'
+  +V+' .fwd-cells span.a{background:#FBDCB0;color:#7A4500;box-shadow:inset 0 0 0 1px rgba(122,69,0,.18)}'+V+' .fwd-cells span.ov{background:#F7CBC5;color:#8F2219;box-shadow:inset 0 0 0 1px rgba(143,34,25,.2)}'+V+' .fwd-cells span.n{background:#E9EDF3;color:#5B6478;font-weight:700;box-shadow:inset 0 0 0 1px rgba(60,68,89,.1)}'+V+' .fwd-cells span.w{background:#D3ECF4;color:#0A6480;box-shadow:inset 0 0 0 1px rgba(10,100,128,.16)}'
+  +V+' .fwd-cells span u{display:block;text-decoration:none;font-size:9px;font-weight:800;opacity:.9;letter-spacing:.04em;text-transform:uppercase}'
   +V+' .fwd-sp{display:flex;gap:4px;flex-wrap:wrap;min-height:26px;align-items:center}'
-  +V+' .fwd-chip{border:1px solid #D3DAE5;border-left:4px solid #00BCDF;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:700;background:#fff;white-space:nowrap;box-shadow:0 2px 5px -3px rgba(0,15,76,.35);cursor:grab;user-select:none;-webkit-user-select:none}'
+  +V+' .fwd-chip{border:1px solid #AEB9CB;border-left:4px solid #00BCDF;border-radius:7px;padding:2px 7px;font-size:12px;font-weight:700;background:#fff;white-space:nowrap;box-shadow:0 2px 5px -3px rgba(0,15,76,.35);cursor:grab;user-select:none;-webkit-user-select:none}'
   +V+' .fwd-chip.g{border-left-color:#7A4AB8}'+V+' .fwd-chip.drag{opacity:.35;border-style:dashed}'+V+' .fwd-chip.ro{cursor:default}'
   +V+' .fwd-drop{display:none;border:2px dashed #00BCDF;border-radius:7px;padding:1px 8px;font-size:11px;font-weight:700;color:#0E7C9A;background:#fff}'
   +V+' .fwd-t tr.over .fwd-drop{display:inline-block}'
-  +V+' .fwd-lg{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:9px 14px;font-size:11.5px;color:#5B6478;background:#fff;border:1px solid #E3E8EF;border-radius:12px}'
+  +V+' .fwd-lg{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:9px 14px;font-size:12px;color:#3C4459;background:#fff;border:1px solid #E3E8EF;border-radius:12px}'
   +V+' .fwd-lg b{color:'+N+'}'+V+' .fwd-lg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}'
   +'@media (max-width:820px){'+V+' .fwd-kpi>div{flex:1 1 30%;border-bottom:1px solid #EEF1F6}'+V+' .fwd-kpi .hero b{font-size:30px}}'
+  +V+' .fwd-t,'+V+' .fwd-kpi{-webkit-font-smoothing:auto;text-rendering:optimizeLegibility}'   /* §flwdSharp · owner "เพิ่มความคมชัด" */
   +'</style>';
 }
 function flwdHtml(E){
@@ -30653,7 +30654,7 @@ function flwdHtml(E){
   var cols='<colgroup><col style="width:172px"><col style="width:96px"><col style="width:190px"><col style="width:92px"><col style="width:74px"><col style="width:62px"><col style="width:62px"><col style="width:228px"><col style="width:78px"><col><col style="width:262px"><col style="width:62px"></colgroup>';
   var head=function(full){ return (full?('<tr><th class="gh e sep" rowspan="2" style="text-align:left;vertical-align:bottom">'+flwT('Boat')+'</th><th class="gh c" colspan="3">'+flwT('Today · where & who')+'</th><th class="gh" colspan="3">'+flwT('Fuel & engine hours')+'</th>'
       +'<th class="gh p" colspan="2">'+flwT('Oil change · hours left')+'</th><th class="gh v">'+flwT('Spares on boat · drag')+'</th><th class="gh o">'+flwT('Boat documents · days left')+'</th><th class="gh e">'+flwT('Work')+'</th></tr><tr>'):'<tr><th class="sep">'+flwT('Boat')+'</th>')
-    +'<th>'+flwT('Status')+'</th><th>'+flwT('Programme')+'</th><th class="r sep">'+flwT('Pax / seats')+'</th><th class="r">'+flwT('Fuel')+'</th><th class="r">'+flwT('L/pax')+'</th><th class="r sep">'+flwT('Hours')+'</th>'
+    +'<th>'+flwT('Status')+'</th><th>'+flwT('Programme')+'</th><th class="r sep">'+flwT('Pax/seats')+'</th><th class="r">'+flwT('Fuel')+'</th><th class="r">'+flwT('L/pax')+'</th><th class="r sep">'+flwT('Hrs')+'</th>'
     +'<th>'+flwT('Engine oil by position')+'</th><th class="r sep">'+flwT('Gear oil')+'</th><th class="sep">'+flwT('Props · gears')+'</th><th class="sep">'+flwT('Days left per document')+'</th><th class="r">'+flwT('Open')+'</th></tr>'; };
   var rowH=function(r){
     var b=r.b, sp=SP[r.st]||['—','#EEF1F6','#5B6478'], stH=(r.st==='available'&&!r.pax&&isToday)?('<span class="flw-pill" style="background:#EEF1F6;color:#5B6478">'+flwT('Standby')+'</span>'):('<span class="flw-pill" style="background:'+sp[1]+';color:'+sp[2]+'">'+sp[0]+'</span>');
@@ -30667,7 +30668,7 @@ function flwdHtml(E){
     var spH=r.spares.map(function(s){ return '<span class="fwd-chip'+(s.t==='gearbox'?' g':'')+(can?'':' ro')+'"'+(can?' draggable="true" ondragstart="flwdDragStart(event,this)" ondragend="flwdDragEnd()"':'')+' data-t="'+s.t+'" data-id="'+E(s.o.id)+'" data-b="'+E(b.id)+'" title="'+E(s.sub)+'">'+E(s.label)+'</span>'; }).join('')
       +(r.rented?'':'<span class="fwd-drop">'+flwT('Drop here')+'</span>')+(r.spares.length?'':'<span class="fwd-mut fwd-none">—</span>');
     var docH='<div class="fwd-cells">'+r.docs.map(function(x){ var dd=x.doc?flwdDays(x.doc.exp):null, pr=x.doc&&flDocStatus(x.doc)==='processing';
-        if(!x.doc || (dd==null && !pr)) return '<span class="n"><u>'+flwT(x.k)+'</u>'+flwT('no record')+'</span>';
+        if(!x.doc || (dd==null && !pr)) return '<span class="n"><u>'+flwT(x.k)+'</u>'+flwT('none')+'</span>';
         if(pr) return '<span class="w"><u>'+flwT(x.k)+'</u>'+flwT('renewing')+'</span>';
         return '<span class="'+(dd<=7?'ov':(dd<=30?'a':''))+'" title="'+E(x.doc.name||'')+' · '+E(String(x.doc.exp||''))+'"><u>'+flwT(x.k)+'</u>'+(dd<0?flwT('expired'):flwTp('{0} d',dd))+'</span>'; }).join('')+'</div>';
     return '<tr class="'+(r.pax?'':'dim')+'" data-b="'+E(b.id)+'"'+(r.rented?'':' ondragover="flwdDragOver(event,this)" ondragleave="this.classList.remove(\'over\')" ondrop="flwdDrop(event,this)"')+'>'
