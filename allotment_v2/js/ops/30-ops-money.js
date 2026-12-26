@@ -117,7 +117,11 @@
         discounts['seq:' + seq] = num(l.discount);
       }
     });
-    var bookingIds = (Array.isArray(v.booking_ids) ? v.booking_ids : []).map(toClientBookingId);
+    /* §pfmGroup (2026-12-26) · a booking cancelled off a shared invoice keeps its (removed) line there; it is no longer billed on it */
+    var gone = {}, still = {};
+    lines.forEach(function(l){ if(l && l.booking_id) (l.removed_at ? gone : still)[l.booking_id] = 1; });
+    var serverIds = (Array.isArray(v.booking_ids) ? v.booking_ids : []).filter(function(id){ return !gone[id] || still[id]; });
+    var bookingIds = serverIds.map(toClientBookingId);
     return {
       id: v.id,
       number: v.number || '',
@@ -125,7 +129,7 @@
       kind: v.kind || 'booking',
       feeType: v.fee_type || null,
       bookingIds: bookingIds,
-      serverBookingIds: Array.isArray(v.booking_ids) ? v.booking_ids.slice() : [],
+      serverBookingIds: serverIds,
       lines: clone(lines),
       lineItems: liveLines.map(function(l, idx){
         return {
@@ -1015,6 +1019,9 @@
   wrap('pfmEditVoidInvoice', function(){
     var e = typeof _pfmEdit !== 'undefined' ? _pfmEdit : null;
     if(!e || !e.invId) return;
+    /* §pfmGroup · voiding a combined invoice frees every booking on it: say so first */
+    var gi = listInvoices().find(function(i){ return i && i.id === e.invId; }), gn = gi ? (gi.bookingIds || []).length : 0;
+    if(gn > 1 && !confirm('ใบรวม ' + (gi.number || '') + ' มี ' + gn + ' รายการ\n\nยกเลิกใบนี้ = ทั้ง ' + gn + ' รายการกลับเป็นยังไม่ออกใบ')) return;
     return voidInvoiceServer(e.invId, e.reason || null).then(function(){
       _pfmEdit = null;
       if(typeof window.renderDailyPFM === 'function') window.renderDailyPFM();

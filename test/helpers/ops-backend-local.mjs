@@ -55,6 +55,9 @@ const AGENTS = {
       credit_limit: 200000, rate_type_id: 'rt001', email: 'sun@example.com', legal_name: 'Sun Tour Co., Ltd.', tax_id: '0105555000000',
       signatory_name: 'Ivan', booking_method: 'email', programs: [{ route_id: 'r5', book_from: null, book_to: null, note: null }] }),
     agent({ id: 'a_b2c', code: 'B2C', name: 'B2C Website', house: true, market_id: 'th', sales_id: 's1', pay_type: 'invoice', rate_type_id: 'rt001', email: 'web@example.com', programs: [{ route_id: 'r5', book_from: null, book_to: null, note: null }] }),
+    /* two pay-before-travel agents for the Daily PFM test only (t_pfmgroup_ops.mjs) */
+    ...(process.env.SEED_PFM ? [['zp1', 'PALMTRIP', 'Palm Trip Phuket'], ['zp2', 'BLUELAG', 'Blue Lagoon Tour']].map(([id, code, name]) => agent({ id, code, name, market_id: 'th', sales_id: 's1',
+      pay_type: 'proforma', vat_mode: 'include', rate_type_id: 'rt001', email: code.toLowerCase() + '@example.com', programs: ['r5', 'r4'].map((route_id) => ({ route_id, book_from: null, book_to: null, note: null })) })) : []),
   ],
   activity: { a01: [{ at: '2026-09-01T10:00:00Z', by: 'tester', kind: 'note', text: 'Seeded activity line' }] },
 };

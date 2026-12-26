@@ -212,12 +212,12 @@
       var origTot = window.acctBookingTotal, origBal = window.acctInvoiceBalance, origInv = window.acctBookingInvoice;
       window.acctBookingTotal = function(b){ var r = b && byBk[b.id]; return r ? r.total : origTot.apply(this, arguments); };
       window.acctBookingInvoice = function(id){
-        var l = origInv.apply(this, arguments); if(l) return l;
+        var l = origInv.apply(this, arguments); if(l) return Object.assign({}, l, { _pfmBk: id });   // §pfmGroup · one invoice may bill several rows: keep which row asks
         var r = byBk[id];      // the booking has an invoice on the server that this browser has not read yet
         return (r && r.invoice) ? { id: r.invoice.id, number: r.invoice.number, status: r.invoice.status, total: r.total, bookingIds: [id], _fromOpsBackend: true } : null;
       };
       window.acctInvoiceBalance = function(inv){
-        var r = inv && byInv[inv.id];
+        var r = inv && (byBk[inv._pfmBk] || byInv[inv.id]);
         return r ? Math.max(0, r.total - r.received) : origBal.apply(this, arguments);
       };
       try{ return legacyPrint.apply(this, arguments); }

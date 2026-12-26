@@ -513,7 +513,10 @@
     return p.then(function(){
       // Do NOT write bk.paymentSlips[] or call acctPersistBookings() in ops mode.
       _pfmRec = null;
-      return mirrorSlips(r.bkId, slips);
+      /* §pfmGroup · a payment of a combined invoice is every booking's on it: the slip shows on each row */
+      var inv = (typeof SB_INVOICES !== 'undefined' ? SB_INVOICES : []).find(function(i){ return i && i.id === r.invId; });
+      var ids = inv && (inv.bookingIds || []).length > 1 ? inv.bookingIds : [r.bkId];
+      return ids.reduce(function(q, id){ return q.then(function(){ return mirrorSlips(id, slips); }); }, Promise.resolve());
     }).then(function(){
       return refreshCurrent();
     }).catch(function(){ return null; });
