@@ -277,6 +277,7 @@ function chrCSS(){
       + H + '.chp-wrap.cm3 .chp-kpi{padding:7px 10px}' + H + '.chp-wrap.cm3 .chp-btn{padding:8px 16px}'
       + H + '.chp-wrap.cm3 .chr-rent{margin-top:7px;padding:7px 10px}'
     + '}'
+    + H + '.chr-pvh{font-size:11.5px;font-weight:700;color:#4D5A73;margin:0 0 5px}' + H + '.chr-pvh.ln{border-top:1px solid #BFE6F1;margin-top:3px;padding-top:6px}'
     + H + '.chr-lnk{border:0;background:transparent;color:#006595;font:600 12.5px inherit;font-family:inherit;cursor:pointer;padding:0;text-decoration:underline}';
   var st = document.createElement('style'); st.id = 'chr-css'; st.textContent = css; document.head.appendChild(st);
 }
@@ -311,6 +312,14 @@ function chrParkChip(d, x, i, dup){
   return t;
 }
 function chrMore(on){ _chp.cmore = !!on; chpRender(); }
+var CHR_PROV = { pk:{ th:'ภูเก็ต', en:'Phuket' }, kb:{ th:'กระบี่', en:'Krabi' }, pn:{ th:'พังงา', en:'Phang Nga' } };
+var CHR_PROV_ORD = ['pk', 'kb', 'pn'];
+/* จังหวัดของแต่ละโซน · เกาะไข่ และเกาะยาว ขึ้นกับ อ.เกาะยาว จ.พังงา (รายจุดใน CHR_PROV_ID ชนะรายโซน) */
+var CHR_PROV_G = { 'พีพี':'kb', 'กระบี่':'kb', 'ลันตา':'kb', 'พังงา':'pn', 'ใกล้ภูเก็ต':'pk', 'ใต้ภูเก็ต':'pk', 'สิมิลัน':'pn', 'สุรินทร์':'pn' };
+var CHR_PROV_ID = { khainok:'pn', khainai:'pn', yaonoi:'pn', yaoyai:'pn' };
+var CHR_G_EN = { 'พีพี':'Phi Phi', 'กระบี่':'Krabi coast', 'ลันตา':'Lanta', 'พังงา':'Phang Nga Bay', 'ใกล้ภูเก็ต':'Near Phuket', 'ใต้ภูเก็ต':'South of Phuket', 'สิมิลัน':'Similan', 'สุรินทร์':'Surin' };
+function chrProv(d){ return CHR_PROV_ID[d.id] || CHR_PROV_G[d.g] || 'pk'; }
+
 /* กล่องจัดเส้นทาง · แทนช่อง ท่าเรือ + โปรแกรม ของโหมดปกติ */
 function chrBuilderHtml(X, full){
   var e = chpE, s = chrSt(), G = chrLegs(), used = {}, pkSeen = {}, h = '';
@@ -349,13 +358,13 @@ function chrBuilderHtml(X, full){
     h += '<div style="margin-top:6px"><button type="button" class="chr-chip more" id="chr-add-open" onclick="chrAddOpen(1)">' + chpL('+ เพิ่มจุดแวะ', '+ Add a stop') + '</button></div>';
   } else if(left.length){
     h += '<div class="chr-addbox" id="chr-add"><div class="hd">' + chpL('+ เพิ่มจุดแวะ', '+ Add a stop') + (s.stops.length ? '<button type="button" class="chr-lnk" style="float:right" onclick="chrAddOpen(0)">' + chpL('เสร็จ', 'Done') + '</button>' : '') + '</div>';
-    if(_chp.cmore || left.length <= CHR_CHIPS + 1){
-      var gs = [], by = {}; left.forEach(function(d){ if(!by[d.g]){ by[d.g] = []; gs.push(d.g); } by[d.g].push(d); });
-      h += gs.map(function(g){ return (gs.length > 1 ? '<div class="gp">' + e(g) + '</div>' : '') + by[g].map(chip).join(''); }).join('')
-        + (left.length > CHR_CHIPS + 1 ? '<div><button type="button" class="chr-chip more" onclick="chrMore(0)">' + chpL('ย่อ', 'Less') + '</button></div>' : '');
-    } else {
-      h += left.slice(0, CHR_CHIPS).map(chip).join('') + '<button type="button" class="chr-chip more" id="chr-more" onclick="chrMore(1)">' + chpL('+ อื่นๆ', '+ More') + '</button>';
-    }
+    /* §chrProv (2026-12-26) · owner ส่งภาพชิปเรียงรวมกัน: "แยกจังหวัดให้หน่อย" · ชิปเรียงตามจังหวัด */
+    var pvs = [], byP = {}; left.forEach(function(d){ var k = chrProv(d); if(!byP[k]){ byP[k] = []; pvs.push(k); } byP[k].push(d); });
+    pvs.sort(function(a, b){ return CHR_PROV_ORD.indexOf(a) - CHR_PROV_ORD.indexOf(b); });
+    /* owner 15:30 "ไม่ต้องทำเป็นชิปกด เพียงแต่คุณขีดเส้นแยกไว้หน่อยก็ได้" · ไม่มีแท็บ · ทุกจุดขึ้นพร้อมกัน คั่นด้วยเส้นและชื่อจังหวัด */
+    h += pvs.map(function(k, n){
+      return (pvs.length > 1 ? '<div class="chr-pvh' + (n ? ' ln' : '') + '" data-pv="' + k + '">' + e(chpEn() ? CHR_PROV[k].en : CHR_PROV[k].th) + '</div>' : '') + byP[k].map(chip).join('');
+    }).join('');
     h += '</div>';
   }
   h += '</div>';
