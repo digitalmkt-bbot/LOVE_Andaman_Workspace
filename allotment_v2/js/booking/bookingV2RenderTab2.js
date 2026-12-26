@@ -595,7 +595,10 @@ function bookingV2RenderTab2(){
   const _btCol  = (_btSelFam && _btSelFam.color) || '';
   const _btTint = t => _btCol && typeof pckTint==='function' ? pckTint(_btCol,t)
                                                             : (t>0.6?'#F6F8FB':'#E6EAF0');   /* §btSnow (2026-12-04) · owner เลือก W2 ขาวหิมะ ตอนเป็น LOVE ANDAMAN (ไม่เลือกโปรแกรม) · เดิม #E9E7E3 / #D6D2CA */
-  const _btBand = _btTint(0.82), _btBandB = _btTint(0.52);
+  /* §lavoyaCI (2026-12-26) · owner picked CI yellow (#FBA100) for the header band of the Lavoya page, wordmark in black.
+     Only while no programme family is picked: a picked family tints the band its own colour, as on every page. */
+  const _btLvBand = !_btCol && (typeof _bkV2LavoyaOnly!=='undefined' && !!_bkV2LavoyaOnly);
+  const _btBand = _btLvBand ? '#FBA100' : _btTint(0.82), _btBandB = _btLvBand ? '#E08F00' : _btTint(0.52);
 
   /* ── ช่วยกัน ─────────────────────────────────────────────────────────── */
   const _btSub = rid => {                       // ชื่อรอบย่อย · ตัดชื่อตระกูลออก
@@ -2752,7 +2755,7 @@ function bookingV2RenderTab2(){
   const transferState=typeof bookingV2TransferDay==='function'?bookingV2TransferDay.cache?.[date]:null;
   const transferNotice=transferState?.error?`<div role="alert" id="transfer-day-status">${esc(transferState.error)} <button class="bkv2-nb-btn" onclick="bookingV2TransferRetry()">Retry transfers</button></div>`:
     transferState?.busy&&!transferState.data?'<div id="transfer-day-status" class="meta">Loading transfers…</div>':'';
-  return style + `<div class="t2-shell${_btCol?'':' bt-snow'}" style="--btband:${_btBand};--btbandb:${_btBandB}"><div class="t2-main">${_hdr}${transferNotice}${mainBody}${(emptyMain?_btOther:'')}</div></div>`;
+  return style + `<div class="t2-shell${_btCol?'':' bt-snow'}${_btLvBand?' bt-lvband':''}" style="--btband:${_btBand};--btbandb:${_btBandB}"><div class="t2-main">${_hdr}${transferNotice}${mainBody}${(emptyMain?_btOther:'')}</div></div>`;
 }
 
 /* §salesDim (2026-11-28) · owner: "ให้เห็นเป็น ซีดเลยดีกว่าไหม เซลล์จะได้โฟกัสของตัวเอง"
@@ -3250,6 +3253,13 @@ function bookingV2Tab2Style(){
     .t2-shell.bt-snow .bt-dnum{color:#000F4C}
     .t2-shell.bt-snow .bt-today:not(.gh){background:#000F4C}
     .t2-shell.bt-snow .bt-hgrid > *{box-shadow:0 0 0 1px #E6EAF0,0 6px 18px -8px rgba(0,15,76,.18)}
+    /* §lavoyaCI · Lavoya page band in CI yellow: black wordmark with a red dot, no cyan underline, dark brown small text */
+    .t2-shell.bt-lvband .lv-logo path{fill:#111;stroke:#111}
+    .t2-shell.bt-lvband .lv-logo circle{fill:#C90900}
+    .t2-shell.bt-lvband .bt-brand::after{display:none}
+    .t2-shell.bt-lvband .bt-dnum,.t2-shell.bt-lvband .bt-dwk{color:#2F1409}
+    .t2-shell.bt-lvband .bt-dmo,.t2-shell.bt-lvband .btc-tg{color:#6B3A12}
+    .t2-shell.bt-lvband .bt-hgrid > *{box-shadow:0 0 0 1px #E08F00,0 6px 18px -8px rgba(47,20,9,.3)}
     .t2-mtbl tr.t2-vsrow.t2-row>td{border-bottom:1px dashed #B3DAE6}
     .t2-mtbl tr.t2-vsrow.t2-row>td:first-child{box-shadow:inset 4px 0 0 #0E7490}
     table.t2-mtbl tr.t2-vsrow.t2-row:hover td{background:#EDF8FB;cursor:default}

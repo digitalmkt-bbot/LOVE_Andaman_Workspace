@@ -4278,7 +4278,7 @@ ul.bkimp-batch-warnings{padding-left:20px}
 
 /* §lavoyaCI (2026-12-25) · owner sent the Lavoya Island CI (#2F1409 #6F0000 #C90900 #FBA100 #009DA7 #003E5D): the product's own colours instead of the pink
    · sidebar entry: CI red line and icon, CI red fill when it is the open page */
-.sidebar .nav-item[data-lavoya="1"]{border-left-color:#C90900 !important}
-html .sidebar .nav-item[data-lavoya="1"]:not(#_) svg{color:#C90900 !important;opacity:1 !important}
-html .sidebar .nav-item[data-lavoya="1"].active:not(#_){background:#C90900 !important;color:#fff !important;box-shadow:0 8px 18px -4px rgba(201,9,0,.45) !important}
-html .sidebar .nav-item[data-lavoya="1"].active:not(#_) svg{color:#FBA100 !important}
+.sidebar .nav-item[data-lavoya="1"]{border-left-color:#FBA100 !important}   /* §lavoyaCI 2026-12-26: yellow, to match the page band */
+html .sidebar .nav-item[data-lavoya="1"]:not(#_) svg{color:#E08F00 !important;opacity:1 !important}
+html .sidebar .nav-item[data-lavoya="1"].active:not(#_){background:#FBA100 !important;color:#111 !important;box-shadow:0 8px 18px -4px rgba(251,161,0,.5) !important}
+html .sidebar .nav-item[data-lavoya="1"].active:not(#_) svg{color:#C90900 !important}
