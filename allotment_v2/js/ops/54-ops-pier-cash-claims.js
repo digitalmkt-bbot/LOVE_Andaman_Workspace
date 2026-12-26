@@ -50,7 +50,24 @@
   }
 
   /* ── the pier's claims (every month) ───────────────────────────────── */
+  /* §pcClmOne (2026-12-26) · one read of a pier's claims at a time. Every write makes this page read them again, and held
+     changes are handed over in one go (70-ops-changes.js release): one window sent the same read 289 times within seconds
+     (Railway 26 Dec 10:46 Thai) and every other request waited behind them. A write that lands while a read is under way
+     now asks for ONE more read after it, shared by all of them. A read with no answer for CLM_WAIT_MS no longer holds
+     the next one back (reads have no time limit). */
+  var CLM_WAIT_MS = 20000, clmRun = {};
   function loadClaims(pier){
+    var run = clmRun[pier];
+    if(run && Date.now() - run.at < CLM_WAIT_MS){
+      if(!run.next) run.next = run.p.then(function(){ return loadClaims(pier); });
+      return run.next;
+    }
+    run = clmRun[pier] = { at: Date.now(), next: null, p: null };
+    var free = function(ok){ if(clmRun[pier] === run) delete clmRun[pier]; return ok; };
+    run.p = readClaims(pier).then(free, function(e){ free(); throw e; });
+    return run.p;
+  }
+  function readClaims(pier){
     var k = pier, my = st.epoch;
     st.pendM[k] = true;
     return O.get('/v1/pier-cash/' + enc(pier) + '/claims').then(function(j){
