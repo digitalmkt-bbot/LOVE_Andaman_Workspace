@@ -35,7 +35,7 @@ const R = await page.evaluate(async () => {
   _chp.bcls = cls.key; _chp.pick = boat.id; chpRender(); X = chpCompute();
   const row = id => (X.C.rows.filter(r => r.id === id)[0] || { net: 0 }).net, Rv = ctVatR(X.T);
   // 1 · fuel
-  const km = chrKm(), lit = Math.round((km + CHR_FIX_KM) * CHR_RATE.oceanus);
+  const km = chrKm(), lit = Math.round((km + CHR_FIX_KM) * CHR_RATE.oceanus * (1 + CHR_FUEL_SAFE / 100));
   out.fuel = X.boat.id === boat.id && Math.abs(row('fuel') - lit * 40 * (1 - Rv)) < 1 && km > 100 && km < 160;
   // 2 · parks: Than Bok Khorani + Phi Phi, each once
   out.park = Math.abs(row('park') - (10 * 700 + 2 * 350 + 4 * 80 + 1 * 40)) < 0.01;

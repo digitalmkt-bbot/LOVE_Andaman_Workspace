@@ -18,6 +18,9 @@
    ผู้ใช้แก้ระยะทางรวมของใบเสนอราคาได้เองบนหน้าจอ (_chp.cr.km)
    โหลดหลัง 17-charter-price.js · classic script · ฟังก์ชันขึ้นต้น chr ทั้งหมด
    ═════════════════════════════════════════════════════════════════════════════════════════ */
+/* §chrSafe (2026-12-26) · owner เลือก "ใส่ค่าอุทยาน + เผื่อน้ำมัน 10%" หลังตรวจต้นทุนเทียบแผนและ Trip P&L
+   ระยะทางเป็นเส้นตรง อ่านต่ำในเส้นทางที่ต้องอ้อมเกาะ (กระบี่ + พังงา ต่ำกว่าแผน 20%) · เผื่อลิตรไว้ CHR_FUEL_SAFE % */
+var CHR_FUEL_SAFE = 10;
 var CHR_FIX_KM = 50;              /* ส่วนคงที่ต่อทริป (ออกจากท่า เข้าออกจุดแวะ เดินเบา) คิดเป็นระยะทาง */
 var CHR_PIERS = { panwa:{ lat:7.805, lon:98.405 }, tublamu:{ lat:8.572, lon:98.222 } };
 /* ค่าอุทยานต่อคน · จากแผนต้นทุนที่มีอยู่ · chk = ยังต้องยืนยัน */
@@ -27,7 +30,7 @@ var CHR_PARKS = {
   pn:  { th:'อ่าวพังงา',          en:'Phang Nga Bay',    u:300, uCh:150, uTH:40,  uChTH:20 },
   sml: { th:'หมู่เกาะสิมิลัน',    en:'Similan',          u:500, uCh:250, uTH:100, uChTH:50 },
   srn: { th:'หมู่เกาะสุรินทร์',   en:'Surin',            u:500, uCh:250, uTH:100, uChTH:50, chk:1 },
-  lnt: { th:'หมู่เกาะลันตา',      en:'Lanta',            u:0,   uCh:0,   uTH:0,   uChTH:0,  chk:1 }
+  lnt: { th:'หมู่เกาะลันตา',      en:'Lanta',            u:400, uCh:200, uTH:40,  uChTH:20 }
 };
 /* จุดแวะ · g = กลุ่ม · park = อุทยานของจุดนั้น · lunch = จัดอาหารกลางวันได้ · chk = อุทยานยังต้องยืนยัน */
 var CHR_STOPS = [
@@ -37,9 +40,9 @@ var CHR_STOPS = [
   { id:'monkey',  pier:'panwa', g:'พีพี',       th:'อ่าวลิง',              en:'Monkey Bay',          lat:7.745, lon:98.763, park:'pp' },
   { id:'ppdon',   pier:'panwa', g:'พีพี',       th:'พีพีดอน (ต้นไทร)',     en:'Phi Phi Don (Ton Sai)', lat:7.738, lon:98.772, park:'pp', lunch:1 },
   { id:'bamboo',  pier:'panwa', g:'พีพี',       th:'เกาะไม้ไผ่',           en:'Bamboo Island',       lat:7.815, lon:98.793, park:'pp' },
-  { id:'railay',  pier:'panwa', g:'กระบี่',     th:'ไร่เลย์ / ถ้ำพระนาง',  en:'Railay / Phra Nang',  lat:8.012, lon:98.838, park:'', chk:1, lunch:1 },
-  { id:'poda',    pier:'panwa', g:'กระบี่',     th:'เกาะปอดะ',             en:'Poda Island',         lat:7.972, lon:98.808, park:'', chk:1 },
-  { id:'kai',     pier:'panwa', g:'กระบี่',     th:'เกาะไก่ / ทะเลแหวก',   en:'Chicken Island / Thale Waek', lat:7.957, lon:98.806, park:'', chk:1 },
+  { id:'railay',  pier:'panwa', g:'กระบี่',     th:'ไร่เลย์ / ถ้ำพระนาง',  en:'Railay / Phra Nang',  lat:8.012, lon:98.838, park:'pp', lunch:1 },
+  { id:'poda',    pier:'panwa', g:'กระบี่',     th:'เกาะปอดะ',             en:'Poda Island',         lat:7.972, lon:98.808, park:'pp' },
+  { id:'kai',     pier:'panwa', g:'กระบี่',     th:'เกาะไก่ / ทะเลแหวก',   en:'Chicken Island / Thale Waek', lat:7.957, lon:98.806, park:'pp' },
   { id:'hongkb',  pier:'panwa', g:'กระบี่',     th:'เกาะห้อง กระบี่',      en:'Koh Hong (Krabi)',    lat:8.080, lon:98.680, park:'tb' },
   { id:'jbond',   pier:'panwa', g:'พังงา',      th:'เขาตะปู (James Bond)', en:'James Bond Island',   lat:8.275, lon:98.501, park:'pn' },
   { id:'panyee',  pier:'panwa', g:'พังงา',      th:'เกาะปันหยี',           en:'Koh Panyee',          lat:8.336, lon:98.503, park:'', lunch:1 },
@@ -107,7 +110,7 @@ function chrRate(b){
   if(chpBoatType(b) === 'cat') return CHR_RATE_CLS.cat;
   return chpBoatEng(b) === 4 ? CHR_RATE_CLS.en4 : CHR_RATE_CLS.en3;
 }
-function chrLitres(b){ var s = chrSt(); return s.stops.length ? Math.round((chrKm() + CHR_FIX_KM) * chrRate(b)) : 0; }
+function chrLitres(b){ var s = chrSt(); return s.stops.length ? Math.round((chrKm() + CHR_FIX_KM) * chrRate(b) * (1 + CHR_FUEL_SAFE / 100)) : 0; }
 /* อุทยานที่เส้นทางผ่าน · ไม่ซ้ำ · ตามลำดับที่เจอ */
 function chrParks(){
   var seen = {}, out = [];
@@ -419,8 +422,8 @@ function chrNotes(X, full, W){
   var RN = X.C.rent && X.C.rent.perTrip > 0 ? X.C.rent : null;
   if(full && X.boat && !(RN && RN.ex && RN.ex.fuel)){
     var km = chrKm(), r = chrRate(X.boat), lit = chrLitres(X.boat), known = !!CHR_RATE[String(X.boat.name || '').toLowerCase().replace(/[^a-z0-9]/g, '')];
-    W.push(['w2', 'ⓘ', L('<b>น้ำมัน ' + chpN(lit) + ' ลิตร</b> = (' + km + ' กม. + ' + CHR_FIX_KM + ') × ' + r + ' ลิตร/กม. ของ ' + e(X.boat.name) + (known ? '' : ' (ค่ากลางของประเภทเรือ ลำนี้ยังไม่มีสถิติ)'),
-      '<b>Fuel ' + chpN(lit) + ' litres</b> = (' + km + ' km + ' + CHR_FIX_KM + ') × ' + r + ' L/km for ' + e(X.boat.name) + (known ? '' : ' (class average, no log for this boat yet)'))]);
+    W.push(['w2', 'ⓘ', L('<b>น้ำมัน ' + chpN(lit) + ' ลิตร</b> = (' + km + ' กม. + ' + CHR_FIX_KM + ') × ' + r + ' ลิตร/กม. ของ ' + e(X.boat.name) + (CHR_FUEL_SAFE ? ' + เผื่อ ' + CHR_FUEL_SAFE + '%' : '') + (known ? '' : ' (ค่ากลางของประเภทเรือ ลำนี้ยังไม่มีสถิติ)'),
+      '<b>Fuel ' + chpN(lit) + ' litres</b> = (' + km + ' km + ' + CHR_FIX_KM + ') × ' + r + ' L/km for ' + e(X.boat.name) + (CHR_FUEL_SAFE ? ' + ' + CHR_FUEL_SAFE + '% margin' : '') + (known ? '' : ' (class average, no log for this boat yet)'))]);
   }
   var q = [];
   s.stops.forEach(function(x){ var d = chrStop(x.id), p = d.park ? CHR_PARKS[d.park] : null; if(d.chk || (p && (p.chk || !(p.u > 0)))) q.push(chrNm(d)); });
