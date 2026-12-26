@@ -155,7 +155,7 @@ const R = await page.evaluate(async () => {
   // 5g · §chpSum · trip summary on the result side, bottom edge level with the input card
   { const sm = document.querySelector('#chp-host .chp-sum'), X5 = chpCompute(), o = document.querySelector('#chp-host .chp-out'), i = document.querySelector('#chp-host .chp-inp');
     const lastB = Math.max(...[...o.querySelectorAll('.chp-card,.chp-foot')].map(e => e.getBoundingClientRect().bottom));
-    out.sum = { has: !!sm, txt: sm ? sm.innerText : '', name: X5.pl.name, n: X5.px.n, price: chpN(X5.tgt.price), bottom: o.scrollHeight > o.clientHeight + 1 ? 0 : Math.abs(lastB - i.getBoundingClientRect().bottom), top: Math.abs(o.getBoundingClientRect().top - i.getBoundingClientRect().top) }; }
+    out.sum = { has: !!sm, txt: sm ? sm.innerText : '', name: X5.pl.name, n: X5.px.n, price: chpN(chpDeal(X5).net), bottom: o.scrollHeight > o.clientHeight + 1 ? 0 : Math.abs(lastB - i.getBoundingClientRect().bottom), top: Math.abs(o.getBoundingClientRect().top - i.getBoundingClientRect().top) }; }
   // 5h · §chpEdge · the page panel's top and bottom edges match the sidebar's
   { const sb = document.querySelector('.sidebar').getBoundingClientRect(), c = document.querySelector('#chp-host .chp').getBoundingClientRect();
     out.edge = { top: Math.round(c.top - sb.top), bottom: Math.round(c.bottom - sb.bottom), fit: document.querySelector('#chp-host .chp').classList.contains('fit'), page: document.documentElement.scrollHeight <= window.innerHeight + 2 }; }
@@ -225,9 +225,9 @@ if (sm.has && sm.txt.includes(sm.name) && sm.txt.includes(sm.n + ' คน') && s
 else fail('5g ' + JSON.stringify(sm));
 if (R.views.fullCost && !R.views.salesCost && R.views.salesPrice) ok('6 มุมมอง Sales ไม่มีต้นทุนแยกก้อน / ราคาคุ้มทุน · ยังมีราคาขั้นต่ำและราคาแนะนำ');
 else fail('6 ' + JSON.stringify(R.views));
-if (R.en.on && !R.en.keys.length && !R.en.thai.length && /Private charter price: [\d,]+ THB/.test(R.en.line) && R.en.back) ok('6b เวอร์ชันอังกฤษ · ไม่มีข้อความไทยค้างบนหน้า · ข้อความ LINE เป็นอังกฤษ · สลับกลับไทยได้');
+if (R.en.on && !R.en.keys.length && !R.en.thai.length && /Net Rate: [\d,]+ THB/.test(R.en.line) && R.en.back) ok('6b เวอร์ชันอังกฤษ · ไม่มีข้อความไทยค้างบนหน้า · ข้อความ LINE เป็นอังกฤษ · สลับกลับไทยได้');
 else fail('6b ' + JSON.stringify(R.en));
-if (R.untouched && /ราคาเหมาลำ: [\d,]+ บาท/.test(R.line)) ok('7 แผนต้นทุนที่บันทึกไว้ไม่ถูกแก้ · ข้อความสำหรับ LINE มีราคา');
+if (R.untouched && /Net Rate: [\d,]+ บาท/.test(R.line)) ok('7 แผนต้นทุนที่บันทึกไว้ไม่ถูกแก้ · ข้อความสำหรับ LINE มีราคา');
 else fail('7 ' + JSON.stringify({ untouched: R.untouched, line: R.line }));
 /* §chpAddPrice · ของเสริมบอกกี่คน × ราคา และแก้ราคาต่อหัวได้ · ไม่แตะสูตรกลาง */
 const ap = await page.evaluate(() => {
@@ -250,6 +250,30 @@ const ap = await page.evaluate(() => {
 });
 if (ap.base > 0 && ap.amt0 === 7 * ap.base && ap.amt1 === 2450 && ap.amt2 === ap.amt0 && ap.d === 2450 - ap.amt0 && ap.has && ap.txt0.includes('7 คน × ' + ap.base) && ap.txt1.includes('7 คน × 350') && ap.same && ap.pierClr) ok('7b ของเสริมบอก 7 คน × ' + ap.base + ' · แก้เป็น 350 ต่อคน ต้นทุนเปลี่ยนตาม · กลับค่าตั้งต้นได้ · สูตรกลางไม่ถูกแก้');
 else fail('7b ' + JSON.stringify(ap));
+/* §chpDeal · Net Rate + Selling Price ปัดให้ลงตัว · พิมพ์ทับได้ · ใบสรุปเป็นรูป */
+const dl = await page.evaluate(() => {
+  const K = {}; ['adFR', 'chFR', 'adTH', 'chTH', 'view', 'net', 'sell', 'mk', 'rnd', 'aud', 'comm'].forEach(k => K[k] = _chp[k]);
+  _chp.view = ''; _chp.adFR = 7; _chp.chFR = 0; _chp.adTH = 0; _chp.chTH = 0; _chp.comm = 0; _chp.net = ''; _chp.sell = ''; _chp.mk = ''; _chp.rnd = ''; _chp.aud = '';
+  chpRender(); let X = chpCompute(), D = chpDeal(X);
+  const up = (n, s) => Math.ceil(n / s - 1e-9) * s;
+  const def = D.net === up(X.tgt.price, 100) && D.sell === up(D.net * 1.2, 100) && D.net % 100 === 0 && D.sell % 100 === 0;
+  const box = !!document.querySelector('#chp-deal #chp-net') && !!document.querySelector('#chp-deal #chp-sell') && !!document.querySelector('#chp-copy-img') && !!document.querySelector('#chp-sp2');
+  const lineAg = chpLineText(X);
+  chpDealSet('rnd', 500); X = chpCompute(); D = chpDeal(X); const r500 = D.net === up(X.tgt.price, 500) && D.sell === up(D.net * 1.2, 500);
+  chpDealSet('rnd', 100); chpDealSet('net', '40,000'); chpDealSet('mk', '25'); X = chpCompute(); D = chpDeal(X);
+  const typed = D.net === 40000 && D.sell === 50000 && D.netMan && Math.abs(D.profit - (40000 * (1 - X.R) - X.cost)) < 0.01 && document.querySelector('#chp-net').value === '40,000';
+  chpDealSet('sell', '49999'); D = chpDeal(chpCompute()); const sellTyped = D.sell === 49999 && D.agent === 9999;
+  chpDealSet('aud', 'cu'); X = chpCompute(); const lineCu = chpLineText(X);
+  const cv = chpSheetCanvas(X), px = cv.getContext('2d').getImageData(70, 70, 1, 1).data;
+  chpSheet(); const pop = !!document.querySelector('#chp-sheet img[src^="data:image/png"]'); chpSheetClose(); const closed = !document.getElementById('chp-sheet');
+  chpDealSet('auto'); D = chpDeal(chpCompute()); const auto = !D.netMan && !D.sellMan;
+  Object.keys(K).forEach(k => _chp[k] = K[k]); chpRender();
+  return { def, box, r500, typed, sellTyped, auto, pop, closed, lineAg, lineCu, cw: cv.width, ch: cv.height, navy: px[0] < 40 && px[2] > 60 && px[2] > px[0] + 40 };
+});
+if (dl.def && dl.box && dl.r500 && dl.typed && dl.sellTyped && dl.auto && /Net Rate: [\d,]+ บาท/.test(dl.lineAg) && /Selling Price แนะนำ: [\d,]+ บาท/.test(dl.lineAg)
+  && /ราคาเหมาลำ: 49,999 บาท/.test(dl.lineCu) && !/Net Rate/.test(dl.lineCu) && dl.cw === 1080 && dl.ch > 700 && dl.navy && dl.pop && dl.closed)
+  ok('7c Net Rate = ราคาแนะนำปัดขึ้นหลัก 100 · Selling = Net + 20% ปัดขึ้น · ปัดหลัก 500 ได้ · พิมพ์ทับได้ · ส่งให้ลูกค้าไม่มี Net Rate · ใบสรุปเป็นรูป ' + dl.cw + '×' + dl.ch);
+else fail('7c ' + JSON.stringify(dl));
 const e1 = errors.filter(e => !/Failed to load resource/.test(e));
 if (!e1.length) ok('8 ไม่มี error บนหน้า'); else fail('8 ' + e1.slice(0, 3).join(' | '));
 await close();

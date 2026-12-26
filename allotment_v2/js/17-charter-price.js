@@ -19,7 +19,7 @@
 var CHP_MIN = 15;                 /* กำไรขั้นต่ำ % ที่ขายได้โดยไม่ต้องขออนุมัติ */
 var CHP_TIERS = [15, 25, 35];
 var _chp = { pid:'', boatId:'', pick:'', date:'', adFR:0, chFR:0, adTH:0, chTH:0, off:{}, au:{}, aed:'', comm:0, fuel:'',
-             own:'', bcls:'', vz:'', vn:'', vr:'', mode:'pct', target:25, thb:'', offer:'', view:'', pier:'', mtab:'in', ready:false, touched:false };
+             own:'', bcls:'', vz:'', vn:'', vr:'', mode:'pct', target:25, thb:'', offer:'', net:'', sell:'', mk:'', rnd:'', aud:'', view:'', pier:'', mtab:'in', ready:false, touched:false };
 
 function chpE(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function chpN(n){ return Math.round(+n || 0).toLocaleString('en-US'); }
@@ -337,7 +337,7 @@ function chpCompute(){
 
 /* ── คำสั่งจากหน้าจอ ───────────────────────────────────────────────────────────────────────── */
 function chpSet(k, v){
-  if(k === 'pid'){ _chp.popen = false; _chp.vr = ''; _chp.bcls = ''; _chp.pid = v; _chp.boatId = ''; _chp.pick = ''; _chp.own = ''; _chp.off = {}; _chp.au = {}; _chp.aed = ''; _chp.fuel = ''; chpSeed(true); }
+  if(k === 'pid'){ _chp.popen = false; _chp.vr = ''; _chp.bcls = ''; _chp.pid = v; _chp.boatId = ''; _chp.pick = ''; _chp.own = ''; _chp.off = {}; _chp.au = {}; _chp.aed = ''; _chp.fuel = ''; _chp.net = ''; _chp.sell = ''; chpSeed(true); }
   else if(k === 'own'){ if(v !== chpOwn(chpPlan())){ _chp.boatId = ''; _chp.bcls = ''; _chp.pick = ''; } _chp.own = v; }
   else if(k === 'bcls'){ _chp.bcls = v || ''; _chp.boatId = ''; _chp.pick = ''; }
   /* §chpPickBoat · กดชื่อลำซ้ำ = กลับไปคิดจากลำที่แพงสุด */
@@ -361,11 +361,11 @@ function chpStep(k, d){ chpSet(k, (+_chp[k] || 0) + d); }
 function chpAddon(id, on){ _chp.off[id] = on ? 0 : 1; chpRender(); }
 /* §chpClear (2026-12-18) · owner "มีตัวล้างให้ใหม่" · เริ่มใบเสนอราคาใหม่: ลูกค้า 0, เรือ/ลำที่เลือก, ของเสริม, รถ, ค่าคอม, กำไรเป้า, ราคาที่ลูกค้าต่อ กลับค่าตั้งต้น · ท่า โปรแกรม วันที่ ภาษา มุมมอง คงเดิม */
 function chpReset(){
-  ['pick','boatId','own','bcls','fuel','vz','vn','vr','thb','offer'].forEach(function(k){ _chp[k] = ''; });
+  ['pick','boatId','own','bcls','fuel','vz','vn','vr','thb','offer','net','sell','mk'].forEach(function(k){ _chp[k] = ''; });
   _chp.off = {}; _chp.au = {}; _chp.aed = ''; _chp.comm = 0; _chp.mode = 'pct'; _chp.target = 25; _chp.vedit = false; _chp.touched = false; _chpH.from = null;
   chpSeed(true); chpRender();
 }
-function chpPier(k){ _chp.pier = k || ''; _chp.pid = ''; _chp.pick = ''; _chp.bcls = ''; _chp.vr = ''; _chp.boatId = ''; _chp.own = ''; _chp.off = {}; _chp.au = {}; _chp.aed = ''; _chp.fuel = ''; chpSeed(true); chpRender(); }
+function chpPier(k){ _chp.pier = k || ''; _chp.pid = ''; _chp.pick = ''; _chp.bcls = ''; _chp.vr = ''; _chp.boatId = ''; _chp.own = ''; _chp.off = {}; _chp.au = {}; _chp.aed = ''; _chp.fuel = ''; _chp.net = ''; _chp.sell = ''; chpSeed(true); chpRender(); }
 function chpMenu(on){ _chp.popen = (on == null) ? !_chp.popen : !!on; chpRender(); }
 function chpDay(d){
   var o = new Date((_chp.date || chpToday()) + 'T00:00:00'); if(isNaN(o)) o = new Date();
@@ -398,8 +398,7 @@ function chpLineText(X){
   else if(X.boat) L.push(chpL('เรือ: ', 'Boat: ') + X.boat.name + chpL(' (จุ ', ' (capacity ') + X.cap + chpL(' คน)', ' pax)'));
   L.push(chpL('จำนวน: ', 'Guests: ') + px.n + chpL(' คน (ผู้ใหญ่ ', ' pax (adults ') + px.ad + (px.ch ? chpL(' · เด็ก ', ' · children ') + px.ch : '') + ')');
   if(on.length) L.push(chpL('รวม: ', 'Includes: ') + on.join(', '));
-  L.push(chpL('ราคาเหมาลำ: ', 'Private charter price: ') + chpN(X.tgt.price) + chpL(' บาท (รวม VAT แล้ว)', ' THB (VAT included)'));
-  if(px.n) L.push(chpL('เฉลี่ย ', 'Average ') + chpN(X.tgt.head) + chpL(' บาท/คน', ' THB per person'));
+  chpDealLines(X).forEach(function(t){ L.push(t); });   /* §chpDeal · Net Rate + Selling Price (เอเจนต์) หรือราคาเหมาลำ (ลูกค้า) */
   return L.join('\n');
 }
 function chpCopy(){
@@ -841,8 +840,7 @@ function chpSumHtml(X){
   if(off.length) row(chpL('ไม่รวม', 'Not included'), off.map(function(a){ return '<span class="chp-st">' + chpE(chpD(a.l)) + '</span>'; }).join(''));
   row(chpL('ช่องทางขาย', 'Sales channel'), '<b>' + (X.comm > 0 ? chpL('ผ่าน agent · คอม ', 'Agent · commission ') + (Math.round(X.comm * 1000) / 10) + '%' : chpL('ขายตรง', 'Direct sale')) + '</b>');
   return '<div class="chp-card chp-sum chp-priceonly"><div class="chp-sec">' + chpL('สรุปรายการทริป', 'Trip summary') + '</div>' + R.join('')
-    + '<div class="chp-sp"><span>' + chpL('ราคาเหมาลำ (รวม VAT)', 'Charter price (VAT included)') + '</span><b>' + chpN(X.tgt.price) + ' ฿</b>'
-    + (px.n ? '<small>' + chpL('เฉลี่ย ', 'Average ') + chpN(X.tgt.head) + chpL(' ฿/คน', ' ฿/pax') + '</small>' : '') + '</div></div>';
+    + chpDealSumHtml(X) + '</div>';   /* §chpDeal */
 }
 function chpOutHtml(X, full){
   var px = X.px, h = '<div class="chp-out">' + chpHFromHtml(X);
@@ -891,6 +889,7 @@ function chpOutHtml(X, full){
       + '<div class="pf">' + chpL('กำไร ', 'Profit ') + chpN(t.profit) + ' ฿</div></button>';
   });
   h += '</div>';
+  h += chpDealHtml(X, full);   /* §chpDeal · ราคาที่สรุป: Net Rate + Selling Price */
   h += '<div class="chp-sec gap">' + chpL('ลูกค้าต่อราคามา', 'Customer counter-offer') + '</div><div class="chp-tgt"><input id="chp-offer" class="chp-in" style="width:170px" type="number" min="0" step="100" placeholder="' + chpL('ใส่ราคาที่ลูกค้าเสนอ', 'Enter the offered price') + '" value="' + chpE(_chp.offer) + '" onchange="chpSet(\'offer\',this.value)">'
     + '<span class="chp-note">' + (X.offer && px.n ? '= ' + chpN(X.offer.head) + chpL(' ฿/คน', ' ฿/pax') : chpL('บาท ทั้งลำ รวม VAT', 'THB whole boat, VAT included')) + '</span></div>';
   if(X.offer){
@@ -905,7 +904,9 @@ function chpOutHtml(X, full){
   }
   h += '</div>';
   _price = h;
-  var _foot = '<div class="chp-foot chp-priceonly">' + chpHSaveHtml() + '<button type="button" class="chp-btn l" onclick="chpCopy()">' + chpL('คัดลอกสรุปราคาไป LINE', 'Copy price summary for LINE') + '</button></div>';
+  var _foot = '<div class="chp-foot chp-priceonly">' + chpDealFootHtml() + chpHSaveHtml()
+    + '<button type="button" class="chp-btn l" id="chp-copy-txt" onclick="chpCopy()">' + chpL('คัดลอกข้อความ', 'Copy text') + '</button>'
+    + '<button type="button" class="chp-btn img" id="chp-copy-img" onclick="chpSheet()">' + chpL('คัดลอกเป็นรูป', 'Copy as image') + '</button></div>';   /* §chpDeal */
   h = _base + '<div class="chp-row2">'
     + '<div class="chp-col">' + (full ? _cost : _price) + chpNotesHtml(X, full) + '</div>'
     + '<div class="chp-col">' + (full ? _price : '') + chpSumHtml(X) + _foot + '</div></div>';

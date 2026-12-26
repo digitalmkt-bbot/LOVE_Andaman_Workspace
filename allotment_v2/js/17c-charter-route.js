@@ -171,7 +171,7 @@ function chrApply(w, T, bid){
 function chrVanRate(pier, zone){ return ((CHR_VAN[pier] || {})[zone === 'KL' ? 'KL' : 'PK']) || 0; }
 
 /* ── คำสั่งจากหน้าจอ ───────────────────────────────────────────────────────────────────────── */
-function chrClear(){ ['pid','pick','bcls','vr','vn','boatId','own','fuel'].forEach(function(k){ _chp[k] = ''; }); _chp.off = {}; _chp.au = {}; _chp.aed = ''; _chp.popen = false; }
+function chrClear(){ ['pid','pick','bcls','vr','vn','boatId','own','fuel'].forEach(function(k){ _chp[k] = ''; }); _chp.off = {}; _chp.au = {}; _chp.aed = ''; _chp.net = ''; _chp.sell = ''; _chp.popen = false; }
 function chrMode(on){
   on = !!on; if(on === chrOn()){ return; }
   _chp.cm = on; chrClear();
