@@ -20868,7 +20868,7 @@ function flRenderMaintDetailPink(){
         ${m.status==='pending'?`<button type="button" class="fj-btn pri" onclick="flMaintStart('${m.id}')">▶ Start</button>`:''}
         ${m.status==='inprogress'?`<button type="button" class="fj-btn ok" onclick="flMaintOpenCloseModal('${m.id}')">✓ Close job</button>`:''}
         ${(m.status==='done'&&m.outcome!=='decommission'&&(typeof flBoardCanEdit!=='function'||flBoardCanEdit()))?`<button type="button" class="fj-btn" title="ปิดงานผิด? เปิดกลับเป็นกำลังซ่อม" onclick="flMaintReopenAsk('${m.id}')">↻ เปิดงานกลับ</button>`:''}
-        <button type="button" class="fj-btn" onclick="FLW.boat='${fjE(m.boatId||'')}';FLW.item='${m.status==='done'?'dn:':'mj:'}${fjE(m.id)}';FLW.stage=-1;${m.status==='done'?"FLW.bf='all';":''}flNavGo('fl-work')">Open in Fleet Work</button>
+        <button type="button" class="fj-btn" onclick="FLW.boat='${fjE(m.boatId||'')}';FLW.item='${m.status==='done'?'dn:':'mj:'}${fjE(m.id)}';FLW.stage=-1;FLW.tab='ov';${m.status==='done'?"FLW.bf='all';":''}flNavGo('fl-work')">Open in Fleet Work</button>
         ${m.status!=='done'?`<button type="button" class="fj-btn" title="${m.pinned?'Unpin':'Pin to top'}" style="width:34px;padding:0;justify-content:center;${m.pinned?'background:#FBEBD3;border-color:#F5C77E':''}" onclick="flMaintTogglePin('${m.id}',event)">📌</button>`:''}
       </div>
     </div>`;
@@ -23078,7 +23078,7 @@ function flRenderIncDetailPink(){
       <div style="display:flex;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end">
         ${(!mj && !inc.quickFix)?`<button type="button" class="fj-btn pri" onclick="flCreateMaintFromInc('${inc.id}')">→ Create job</button>`:''}
         <button type="button" class="fj-btn${(!mj && !inc.quickFix)?'':' pri'}" onclick="flOpenAddIncidentModal('${inc.id}')">Edit</button>
-        <button type="button" class="fj-btn" onclick="FLW.boat='${fjE(inc.boatId||'')}';FLW.item='${mj?'mj:'+fjE(mj.id):'inc:'+fjE(inc.id)}';FLW.stage=-1;flNavGo('fl-work')">Open in Fleet Work</button>
+        <button type="button" class="fj-btn" onclick="FLW.boat='${fjE(inc.boatId||'')}';FLW.item='${mj?'mj:'+fjE(mj.id):'inc:'+fjE(inc.id)}';FLW.stage=-1;FLW.tab='ov';flNavGo('fl-work')">Open in Fleet Work</button>
         <button type="button" class="fj-btn dz" title="ลบ Incident ถาวร" onclick="flDeleteIncident('${inc.id}')">ลบ</button>
       </div>
     </div>`;
@@ -28781,6 +28781,20 @@ function fdCSS(){
    แปลเฉพาะเปลือกโปรแกรม · ชื่องาน โน้ต ชื่อเรือ ที่พนักงานพิมพ์ ไม่แตะ
    ข้อความมีตัวเลขใช้ flwTp('… {0} …', n) · ไม่มีคำแปล = คืนอังกฤษ ══ */
 var FLW_TH={
+  /* §flwDaily */
+  'Boat Daily':'Boat Daily','Previous day':'วันก่อนหน้า','Next day':'วันถัดไป','Today':'วันนี้','Live':'สด','Past day':'ย้อนหลัง','This page refreshes itself every 30 seconds':'หน้านี้อัปเดตเองทุก 30 วินาที',
+  'Sunday':'อาทิตย์','Monday':'จันทร์','Tuesday':'อังคาร','Wednesday':'พุธ','Thursday':'พฤหัสบดี','Friday':'ศุกร์','Saturday':'เสาร์',
+  'oil change overdue':'เกินรอบถ่ายน้ำมัน','due within {0} h':'ถึงรอบใน {0} ชม.','Pax today':'ลูกค้าวันนี้','Boats out':'เรือออก','Seats filled':'ที่นั่งเต็ม','Fuel today':'น้ำมันวันนี้','L per pax':'ลิตร / คน',
+  'Run hours today':'ชม.เครื่องวันนี้','Oil change overdue':'เกินรอบถ่ายน้ำมัน','Open work':'งานค้าง','Spares on boats':'สแปร์บนเรือ','Documents due':'เอกสารใกล้หมด',
+  'Fixing':'ซ่อม','Unavailable':'ไม่พร้อม','Available':'พร้อม','Standby':'สแตนด์บาย','Boat':'เรือ','Today · where & who':'วันนี้ · ไปไหน กี่คน','Fuel & engine hours':'น้ำมัน & ชม.เครื่อง',
+  'Oil change · hours left':'รอบถ่ายน้ำมัน · ชม.ที่เหลือ','Spares on boat · drag':'สแปร์ประจำเรือ · ลากย้าย','Boat documents · days left':'เอกสารเรือ · วันที่เหลือ','Work':'งาน',
+  'Status':'สถานะ','Programme':'โปรแกรม','Pax / seats':'คน / ที่นั่ง','Fuel':'น้ำมัน','L/pax':'ลิตร/คน','Hours':'ชม.','Engine oil by position':'น้ำมันเครื่อง ตามตำแหน่ง','Gear oil':'น้ำมันเกียร์',
+  'Props · gears':'ใบจักร · เกียร์','Days left per document':'วันที่เหลือของแต่ละใบ','Open':'ค้าง','+{0} more':'+อีก {0}','No trip':'ไม่มีทริป','Not running':'ไม่ได้วิ่ง',
+  'No engine hours / service round keyed':'ยังไม่มีชั่วโมงเครื่อง / รอบถ่าย','over {0}':'เกิน {0}','Drop here':'วางที่นี่','no record':'ไม่มีข้อมูล','renewing':'กำลังต่อ','expired':'หมดแล้ว','{0} d':'{0} วัน',
+  'Licence':'ทะเบียน','Inspect':'ตรวจเรือ','Insur.':'ประกัน','Park':'อุทยาน','Open this boat\'s work':'เปิดงานของเรือลำนี้','rented':'เรือเช่า','Reported · no job yet':'แจ้งแล้ว · ยังไม่เปิดงาน',
+  '{0} oil overdue':'เกินรอบ {0}','{0} documents due':'เอกสารใกล้หมด {0}','No boats to show.':'ไม่มีเรือให้แสดง','Oil change / documents:':'รอบถ่ายน้ำมัน / เอกสาร:',
+  'more than {0} h / 30 days left':'เหลือมากกว่า {0} ชม. / 30 วัน','due soon':'ใกล้ถึง','overdue · 7 days or expired':'เกินรอบ · เหลือ 7 วันหรือหมดแล้ว','Spares:':'สแปร์:',
+  'drag a chip onto another boat\'s row to move it there · every move is logged':'ลากป้ายไปวางที่แถวเรืออีกลำเพื่อย้าย · ทุกครั้งลงประวัติ','Move {0} from {1} to {2}?':'ย้าย {0} จาก {1} ไป {2} ?',
   /* สเตจ */
   'Reported':'แจ้งปัญหา', 'problem logged, no job yet':'บันทึกปัญหาแล้ว ยังไม่เปิดงาน',
   'Job open':'เปิดงานแล้ว', 'opened, not started':'เปิดแล้ว ยังไม่เริ่มซ่อม',
@@ -29711,6 +29725,8 @@ function flwPierGroups(boats,rowH){
       +(off?'':L.map(rowH).join(''))+'</div>'; }).join('');
 }
 function flwPierTog(k){ var O=FLW.pOff||(FLW.pOff={}); O[k]=!O[k]; flRenderWork(); }
+/* §flwDaily · แท็บที่เปิดอยู่ · ค่าเริ่ม = Boat Daily · ปุ่มจากหน้าอื่นที่เปิดงานใดงานหนึ่ง ตั้ง FLW.tab='ov' เอง */
+function flwDailyOn(){ return (FLW.tab||'daily')==='daily'; }
 function flwPickBoat(id){ FLW.boat=id; FLW.item=''; flRenderWork(); }
 /* §flwDbl (2026-10-20) · owner "ขอให้สามารถ ดับเบิ้ลคลิก ที่งาน แล้วเด้งไปที่งานนั้นๆ"
    คลิกเดียว = เลือกงาน (แผงขวา) เหมือนเดิม · คลิกซ้ำงานเดิมภายใน 450ms = เปิดหน้างานเต็ม (ปุ่ม Open the full job page ตัวเดียวกัน)
@@ -30449,7 +30465,7 @@ function flwOilHtml(E){
     +'<div class="flo-ft">ลำที่มีหลายเครื่อง = ใช้เครื่องที่ใกล้ถึงรอบที่สุดเป็นตัวแทน &middot; กด ▸ ดูทีละเครื่อง &middot; ตัวเลขชุดเดียวกับหน้าเครื่องยนต์ (นับจากครั้งล่าสุดที่บันทึกถ่าย) &middot; ปิดงานถ่ายน้ำมันแล้วกด OK รีเซ็ตรอบ ตารางนี้จะขยับเอง</div>'
   +'</div>';
 }
-function flwOilGoJob(key,bid){ FLW.oil=false; FLW.boat=bid; FLW.item=key; FLW.stage=-1; FLW.bf='work'; flRenderWork(); }
+function flwOilGoJob(key,bid){ FLW.oil=false; FLW.tab='ov'; FLW.boat=bid; FLW.item=key; FLW.stage=-1; FLW.bf='work'; flRenderWork(); }
 function flwOilCSS(selector){
   var V=selector||'#view-fl-work';
   return '<style>'
@@ -30499,6 +30515,225 @@ function flwOilCSS(selector){
     +'}'
     +'</style>';
 }
+/* ══ §flwDaily (2026-12-26) · owner "Boat daily มันควรเป็นเรือแบบ matrix ที่รวมเรือทุกลำ วันนี้เรือลำนี้ไปไหน ลค กี่คน คือเป็นการรวมข้อมูลทุกอย่าง
+   และรวมถึงเรื่องรอบการถ่ายน้ำมันเครื่องด้วย" · "ทำ Layer เพื่อแยกระหว่างท่าเรือ" · "พวกรายการเอกสารเรือ" · "ให้ Boat Daily เป็นหน้าแรก" · "ทำ"
+   แท็บแรกของกลุ่ม Fleet Work (FLW.tab==='daily' เป็นค่าเริ่ม) · วาดใน #fl-work-wrap แทนกระดานงาน แบบเดียวกับ §flwOil · หน้านี้ไม่มีกติกาของตัวเอง:
+     วันนี้ไปไหน / ลูกค้า   flBoatBookingsFor (ตัวเดียวกับ Daily Fleet Log) · สถานะ/ท่า getCurStatus + getBoatCurrentPier
+     น้ำมัน / ชั่วโมงเครื่อง  FL_DAILY ของวันนั้น (สูตรเดียวกับแถบตัวเลข Daily Fleet Log §flLogKpiMore)
+     รอบถ่ายน้ำมัน          flwOilRows (§flwOil) · เอกสารเรือ flDocCurrent · งานค้าง flwItems
+     สแปร์ประจำเรือ         ใบจักร/เกียร์ที่ spareLocation === 'boat:<id>' · ลากป้ายไปวางแถวเรืออีกลำ = ย้าย (คำสั่ง move เดิม · ลงประวัติอุปกรณ์)
+   อัปเดตเองทุก 30 วิ ตอนเปิดแท็บนี้อยู่ (อ่าน daily log ของวันนั้นใหม่ · ตารางน้ำมันอ่านใหม่เองทุก 60 วิ) */
+var FLWD_POS={'Port':'P','C.Port':'CP','Center':'C','C.Std':'CS','Std':'S'};
+var FLWD_DOCS=[['lic','Licence'],['inspect','Inspect'],['ins','Insur.']];
+var FLWD_PARK={similan:'Similan',surin:'Surin',pp:'Phi Phi',phangnga:'Phang Nga',tarn:'Tarn'};
+function flwdDate(){ return FLW.dDate||TODAY_STR; }
+function flwdShift(n){ var d=new Date(flwdDate()+'T00:00:00'); d.setDate(d.getDate()+n);
+  var p=function(v){ return (v<10?'0':'')+v; }; FLW.dDate=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+  if(FLW.dDate===TODAY_STR) FLW.dDate=''; flwdRefresh(true); flRenderWork(); }
+function flwdToday(){ FLW.dDate=''; flRenderWork(); }
+function flwTab(k){ FLW.tab=k; FLW.oil=false; flRenderWork(); try{ window.scrollTo(0,0); }catch(_){} }
+function flwdFold(k){ var O=FLW.dOff||(FLW.dOff={}); O[k]=!O[k]; flRenderWork(); }
+function flwdGoBoat(id){ FLW.tab='ov'; FLW.boat=id; FLW.item=''; FLW.stage=-1; FLW.bf='all'; flRenderWork(); }
+/* ใบจักร/เกียร์สแปร์ที่เก็บประจำเรือ */
+function flwdSpares(bid){ var k='boat:'+bid, out=[];
+  (typeof FL_PROPELLERS!=='undefined'&&FL_PROPELLERS||[]).forEach(function(p){ if(p && p.spareLocation===k && !p.gearboxId) out.push({t:'propeller',o:p,
+    label:'Prop '+(p.size||((p.diameter||'?')+'×'+(p.pitch||'?')))+(/^[lr]/i.test(String(p.rotation||''))?(' '+String(p.rotation).charAt(0).toUpperCase()):''), sub:[p.brand,p.serial].filter(Boolean).join(' · ')}); });
+  (typeof FL_GEARBOXES!=='undefined'&&FL_GEARBOXES||[]).forEach(function(g){ if(g && g.spareLocation===k && !g.engineId) out.push({t:'gearbox',o:g,
+    label:'Gear '+String(g.model||g.brand||'').replace(/\s*gearbox\s*/i,' ').trim(), sub:g.serial||''}); });
+  return out; }
+/* ข้อมูลหนึ่งแถว · ทุกตัวเลขมาจากฟังก์ชันเดิมของหน้าอื่น */
+function flwdRows(ds){
+  var boats=(typeof BOATS!=='undefined'?BOATS:[]).filter(function(b){ return b && !b.retired; });
+  var items=[]; try{ items=flwItems(); }catch(_){}
+  var oilBy={}; try{ flwOilRows().forEach(function(r){ if(r && r.b) oilBy[r.b.id]=r; }); }catch(_){}
+  var day=(typeof FL_DAILY!=='undefined'&&FL_DAILY&&FL_DAILY[ds])||{}, rows=[];
+  boats.forEach(function(b){
+    var bk={pax:0,routes:{},trips:0}; try{ bk=flBoatBookingsFor(b.id,ds)||bk; }catch(_){}
+    var rented=b.ownership==='charter'; if(rented && !bk.pax) return;      /* เรือเช่า · ขึ้นเฉพาะวันที่มีลูกค้า */
+    var st=''; try{ st=(getCurStatus(b,ds)||{}).s||''; }catch(_){}
+    var pier=''; try{ pier=getBoatCurrentPier(b,ds)||''; }catch(_){ pier=b.pier||''; }
+    var progs=Object.keys(bk.routes||{}).map(function(rid){ var r=(typeof getRoute==='function')?getRoute(rid):null;
+      return {name:(r&&r.name)||rid, color:(r&&r.color)||'#7d7a74', time:(r&&(r.departTime||r.time))||'', pax:bk.routes[rid]}; })
+      .sort(function(a,c){ return c.pax-a.pax; });
+    var d=day[b.id]||{}, fuel=(+d.fuel||0); try{ if(typeof flPosFuelOf==='function') fuel+=flPosFuelOf(ds,b)||0; }catch(_){}
+    var me=((d.trips||{}).normal||{}).engines||{}, hrs=0;
+    (typeof FL_ENGINES!=='undefined'&&FL_ENGINES||[]).forEach(function(e){ if(!e || e.boatId!==b.id) return; var c=me[e.id]; if(c==null||c==='') return;
+      var pv=null; try{ pv=flPrevMeter(e.id,ds); }catch(_){} if(pv!=null){ var x=+c-pv; if(x>0 && x<24 && x>hrs) hrs=x; } });
+    var o=oilBy[b.id]||null;
+    var engs=o?o.engs.slice().sort(function(a,c){ return flPosRank(a.e.pos)-flPosRank(c.e.pos); }):[];
+    var docs=FLWD_DOCS.map(function(t){ var doc=null; try{ doc=flDocCurrent(b,t[0]); }catch(_){} return {k:t[1], doc:doc}; });
+    var park=null; Object.keys(FLWD_PARK).forEach(function(id){ var doc=null; try{ doc=flDocCurrent(b,id); }catch(_){}
+      if(doc && doc.exp && (!park || String(doc.exp)<String(park.doc.exp))) park={k:FLWD_PARK[id], doc:doc}; });   /* ใบอุทยานที่หมดเร็วสุด */
+    docs.push(park||{k:'Park', doc:null});
+    var open=items.filter(function(it){ return it.boatId===b.id && !it.park; });
+    rows.push({b:b, rented:rented, st:st, pier:pier, pax:bk.pax||0, cap:+(b.cap||b.capacity)||0, progs:progs, fuel:fuel, hrs:hrs,
+      oil:o, engs:engs, docs:docs, open:open.length, rep:open.filter(function(it){ return it.kind==='inc'; }).length, spares:rented?[]:flwdSpares(b.id)});
+  });
+  return rows;
+}
+function flwdDays(exp){ if(!exp) return null; var s=String((typeof laFixBEDate==='function')?laFixBEDate(exp):exp).slice(0,10), x=Date.parse(s), t=Date.parse(TODAY_STR);
+  return (isNaN(x)||isNaN(t))?null:Math.ceil((x-t)/864e5); }
+function flwdCSS(V){
+  var N='#000F4C';
+  return '<style>'
+  +V+' .fwd-date{display:flex;align-items:center;gap:9px;color:'+N+'}'
+  +V+' .fwd-date button{width:27px;height:27px;border:1px solid rgba(0,0,0,.13);background:#fff;border-radius:9px;color:#5B6478;font:inherit;font-size:14px;cursor:pointer;padding:0}'
+  +V+' .fwd-date b{font-size:32px;font-weight:800;letter-spacing:-1px;line-height:1;min-width:43px;text-align:center}'
+  +V+' .fwd-date span{font-size:15px;font-weight:800;line-height:1.05}'+V+' .fwd-date span i{display:block;font-style:normal;font-size:9px;font-weight:800;letter-spacing:.13em;color:#6B7285;margin-top:2px}'
+  +V+' .fwd-date .td{width:auto;padding:0 13px;border-radius:999px;background:'+N+';color:#fff;border:0;font-size:11px;font-weight:700}'
+  +V+' .fwd-live{background:#D8F4E8;color:#0C6B47;border-color:transparent;font-weight:700}'+V+' .fwd-live i{width:8px;height:8px;border-radius:50%;background:#18A66A;box-shadow:0 0 0 4px rgba(24,166,106,.22)}'
+  +V+' .fwd-live.past{background:#EEF1F6;color:#5B6478}'+V+' .fwd-live.past i{background:#8A91A3;box-shadow:none}'
+  +V+' .fwd-kpi{display:flex;flex-wrap:wrap;margin-top:10px;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);overflow:hidden}'
+  +V+' .fwd-kpi>div{flex:1 1 110px;padding:9px 12px;text-align:center;border-right:1px solid #EEF1F6}'+V+' .fwd-kpi>div:last-child{border-right:0}'
+  +V+' .fwd-kpi b{display:block;font-size:27px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;color:'+N+'}'+V+' .fwd-kpi b small{font-size:14px;font-weight:700;color:#8A91A3;margin-left:2px}'
+  +V+' .fwd-kpi span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#6B7285;margin-top:3px;text-transform:uppercase}'
+  +V+' .fwd-kpi .hero b{font-size:36px;color:#00A9CC}'+V+' .fwd-kpi .pk b{color:#C2408A}'+V+' .fwd-kpi .gr b{color:#0C8A5B}'+V+' .fwd-kpi .am b{color:#9A5B00}'
+  +V+' .fwd-lay{margin-top:12px;background:#fff;border:1px solid #D3DAE5;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.25);overflow:hidden}'
+  +V+' .fwd-band{display:flex;align-items:center;gap:9px;width:100%;border:0;cursor:pointer;font:inherit;text-align:left;padding:8px 14px;background:'+N+';color:#fff;font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;flex-wrap:wrap}'
+  +V+' .fwd-band.b{background:#00BCDF;color:'+N+'}'+V+' .fwd-band.p{background:#F08DBD;color:'+N+'}'+V+' .fwd-band.o{background:#F2A541;color:'+N+'}'+V+' .fwd-band.v{background:#E7E5FB;color:#4B3FB0}'+V+' .fwd-band.s{background:#E4E8EF;color:#3C4459}'
+  +V+' .fwd-band u{text-decoration:none;font-size:11px;width:10px}'
+  +V+' .fwd-band i{font-style:normal;font-weight:700;letter-spacing:0;text-transform:none;font-size:11.5px;background:rgba(255,255,255,.2);border-radius:999px;padding:2px 10px;white-space:nowrap}'
+  +V+' .fwd-band.b i,'+V+' .fwd-band.p i,'+V+' .fwd-band.o i,'+V+' .fwd-band.v i,'+V+' .fwd-band.s i{background:rgba(255,255,255,.5)}'
+  +V+' .fwd-band i.w{background:#fff;color:#A8362B}'
+  +V+' .fwd-sc{overflow-x:auto}'
+  +V+' .fwd-t{width:100%;min-width:1540px;border-collapse:collapse;table-layout:fixed}'
+  +V+' .fwd-t th{font-size:10px;font-weight:800;letter-spacing:.1em;color:#6B7285;text-transform:uppercase;text-align:left;padding:7px 10px;background:#F3F5F9;border-bottom:2px solid '+N+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  +V+' .fwd-t th.gh{text-align:center;border-bottom:0;font-size:10.5px;letter-spacing:.14em;background:'+N+';color:#fff;border-right:2px solid #fff}'
+  +V+' .fwd-t th.gh.c{background:#00BCDF;color:'+N+'}'+V+' .fwd-t th.gh.p{background:#F08DBD;color:'+N+'}'+V+' .fwd-t th.gh.v{background:#E7E5FB;color:#4B3FB0}'+V+' .fwd-t th.gh.o{background:#FDEBD3;color:#9A5B00}'+V+' .fwd-t th.gh.e{background:#E4E9F2;color:'+N+'}'
+  +V+' .fwd-t td{padding:6px 10px;border-bottom:1px solid #EEF1F6;border-right:1px solid #EEF1F6;font-size:12.5px;vertical-align:middle;font-variant-numeric:tabular-nums;color:'+N+'}'
+  +V+' .fwd-t tr:last-child td{border-bottom:0}'+V+' .fwd-t td:last-child,'+V+' .fwd-t th:last-child{border-right:0}'
+  +V+' .fwd-t .sep{border-right:2px solid #D3DAE5}'+V+' .fwd-t .r{text-align:right}'
+  +V+' .fwd-t tr.dim td{background:#FAFBFD}'+V+' .fwd-t tr.over td{background:#EAF8FC}'+V+' .fwd-t tr.over td:first-child{box-shadow:inset 3px 0 0 #00BCDF}'
+  +V+' .fwd-bn{display:flex;align-items:center;gap:9px;cursor:pointer;min-width:0}'+V+' .fwd-bn b{display:block;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  +V+' .fwd-bn small{display:block;font-size:10.5px;color:#5B6478;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+V+' .fwd-bn>span:last-child{min-width:0}'
+  +V+' .fwd-pg{display:flex;align-items:center;gap:7px;min-width:0}'+V+' .fwd-pg+.fwd-pg{margin-top:4px}'+V+' .fwd-pg i{width:5px;height:26px;border-radius:3px;flex:none}'
+  +V+' .fwd-pg b{display:block;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+V+' .fwd-pg small{display:block;font-size:10.5px;color:#5B6478;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+V+' .fwd-pg>span{min-width:0}'
+  +V+' .fwd-n{font-size:17px;font-weight:800}'+V+' .fwd-mut{color:#8A91A3;font-weight:500}'
+  +V+' .fwd-cells{display:flex;gap:4px}'
+  +V+' .fwd-cells span{flex:1;min-width:0;text-align:center;border-radius:6px;padding:3px 2px;font-size:11px;font-weight:800;background:#D8F4E8;color:#0C6B47;white-space:nowrap;overflow:hidden}'
+  +V+' .fwd-cells span.a{background:#FDEBD3;color:#9A5B00}'+V+' .fwd-cells span.ov{background:#FBE0DD;color:#A8362B}'+V+' .fwd-cells span.n{background:#EEF1F6;color:#8A91A3;font-weight:600}'+V+' .fwd-cells span.w{background:#E3F1F6;color:#0E7C9A}'
+  +V+' .fwd-cells span u{display:block;text-decoration:none;font-size:8.5px;font-weight:700;opacity:.8;letter-spacing:.04em;text-transform:uppercase}'
+  +V+' .fwd-sp{display:flex;gap:4px;flex-wrap:wrap;min-height:26px;align-items:center}'
+  +V+' .fwd-chip{border:1px solid #D3DAE5;border-left:4px solid #00BCDF;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:700;background:#fff;white-space:nowrap;box-shadow:0 2px 5px -3px rgba(0,15,76,.35);cursor:grab;user-select:none;-webkit-user-select:none}'
+  +V+' .fwd-chip.g{border-left-color:#7A4AB8}'+V+' .fwd-chip.drag{opacity:.35;border-style:dashed}'+V+' .fwd-chip.ro{cursor:default}'
+  +V+' .fwd-drop{display:none;border:2px dashed #00BCDF;border-radius:7px;padding:1px 8px;font-size:11px;font-weight:700;color:#0E7C9A;background:#fff}'
+  +V+' .fwd-t tr.over .fwd-drop{display:inline-block}'
+  +V+' .fwd-lg{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:9px 14px;font-size:11.5px;color:#5B6478;background:#fff;border:1px solid #E3E8EF;border-radius:12px}'
+  +V+' .fwd-lg b{color:'+N+'}'+V+' .fwd-lg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}'
+  +'@media (max-width:820px){'+V+' .fwd-kpi>div{flex:1 1 30%;border-bottom:1px solid #EEF1F6}'+V+' .fwd-kpi .hero b{font-size:30px}}'
+  +'</style>';
+}
+function flwdHtml(E){
+  var ds=flwdDate(), isToday=ds===TODAY_STR, rows=flwdRows(ds), can=(typeof flBoardCanEdit==='function')?flBoardCanEdit():true;
+  var D=new Date(ds+'T00:00:00'), WK=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var n1=function(v){ return (Math.round(v*10)/10).toLocaleString('en-US'); };
+  var pax=0, cap=0, out=0, fuel=0, hrs=0, open=0, nsp=0, oilOver=0, oilSoon=0, docDue=0, company=0;
+  rows.forEach(function(r){ pax+=r.pax; if(r.pax){ out++; cap+=r.cap; } fuel+=r.fuel; hrs+=r.hrs; open+=r.open; nsp+=r.spares.length; if(!r.rented) company++;
+    r.engs.forEach(function(x){ if(x.noData) return; if(x.ss.left<0) oilOver++; else if(x.ss.left<=FLW_OIL_SOON) oilSoon++; });
+    r.docs.forEach(function(x){ var dd=x.doc?flwdDays(x.doc.exp):null; if(dd!=null && dd<=30 && flDocStatus(x.doc)!=='processing') docDue++; }); });
+  var now=new Date(), hh=function(v){ return (v<10?'0':'')+v; };
+  var top='<div class="flw-top"><div class="fwd-date"><button type="button" onclick="flwdShift(-1)" title="'+flwT('Previous day')+'">&lsaquo;</button><b>'+D.getDate()+'</b><span>'+flwT(WK[D.getDay()])+'<i>'+FLW_MO[D.getMonth()].toUpperCase()+' '+D.getFullYear()+'</i></span>'
+      +'<button type="button" onclick="flwdShift(1)" title="'+flwT('Next day')+'">&rsaquo;</button>'+(isToday?'':'<button type="button" class="td" onclick="flwdToday()">'+flwT('Today')+'</button>')+'</div>'
+    +'<div class="flw-wm"><i>LOVE ANDAMAN</i>BOAT DAILY</div>'
+    +'<div class="flw-chips"><span class="flw-chip fwd-live'+(isToday?'':' past')+'" title="'+flwT('This page refreshes itself every 30 seconds')+'"><i></i>'+(isToday?(flwT('Live')+' &middot; '+hh(now.getHours())+':'+hh(now.getMinutes())+':'+hh(now.getSeconds())):flwT('Past day'))+'</span>'
+      +(oilOver?('<span class="flw-chip red"><b>'+oilOver+'</b>'+flwT('oil change overdue')+'</span>'):'')
+      +(oilSoon?('<span class="flw-chip amb"><b>'+oilSoon+'</b>'+flwTp('due within {0} h',FLW_OIL_SOON)+'</span>'):'')
+      +(can?'<button type="button" class="flw-btn" onclick="flnOpen()">'+flwT('+ Add work')+'</button>':'')+'</div></div>';
+  var kpi='<div class="fwd-kpi"><div class="hero"><b>'+pax.toLocaleString('en-US')+'</b><span>'+flwT('Pax today')+'</span></div>'
+    +'<div><b>'+out+'<small>/ '+company+'</small></b><span>'+flwT('Boats out')+'</span></div>'
+    +'<div><b>'+(cap?Math.round(pax/cap*100):'—')+(cap?'<small>%</small>':'')+'</b><span>'+flwT('Seats filled')+'</span></div>'
+    +'<div><b>'+(fuel?Math.round(fuel).toLocaleString('en-US'):'—')+(fuel?'<small>L</small>':'')+'</b><span>'+flwT('Fuel today')+'</span></div>'
+    +'<div><b>'+(fuel&&pax?n1(fuel/pax):'—')+'</b><span>'+flwT('L per pax')+'</span></div>'
+    +'<div class="gr"><b>'+(hrs?('+'+n1(hrs)):'—')+(hrs?'<small>h</small>':'')+'</b><span>'+flwT('Run hours today')+'</span></div>'
+    +'<div'+(oilOver?' class="pk"':'')+'><b>'+oilOver+'</b><span>'+flwT('Oil change overdue')+'</span></div>'
+    +'<div><b>'+open+'</b><span>'+flwT('Open work')+'</span></div>'
+    +'<div><b>'+nsp+'</b><span>'+flwT('Spares on boats')+'</span></div>'
+    +'<div'+(docDue?' class="am"':'')+'><b>'+docDue+'</b><span>'+flwT('Documents due')+'</span></div></div>';
+  var SP={fixing:[flwT('Fixing'),'#FDEBD3','#9A5B00'],unavailable:[flwT('Unavailable'),'#FBE0DD','#A8362B'],available:[flwT('Available'),'#D8F4E8','#0C6B47']};
+  var cols='<colgroup><col style="width:172px"><col style="width:96px"><col style="width:190px"><col style="width:92px"><col style="width:74px"><col style="width:62px"><col style="width:62px"><col style="width:228px"><col style="width:78px"><col><col style="width:262px"><col style="width:62px"></colgroup>';
+  var head=function(full){ return (full?('<tr><th class="gh e sep" rowspan="2" style="text-align:left;vertical-align:bottom">'+flwT('Boat')+'</th><th class="gh c" colspan="3">'+flwT('Today · where & who')+'</th><th class="gh" colspan="3">'+flwT('Fuel & engine hours')+'</th>'
+      +'<th class="gh p" colspan="2">'+flwT('Oil change · hours left')+'</th><th class="gh v">'+flwT('Spares on boat · drag')+'</th><th class="gh o">'+flwT('Boat documents · days left')+'</th><th class="gh e">'+flwT('Work')+'</th></tr><tr>'):'<tr><th class="sep">'+flwT('Boat')+'</th>')
+    +'<th>'+flwT('Status')+'</th><th>'+flwT('Programme')+'</th><th class="r sep">'+flwT('Pax / seats')+'</th><th class="r">'+flwT('Fuel')+'</th><th class="r">'+flwT('L/pax')+'</th><th class="r sep">'+flwT('Hours')+'</th>'
+    +'<th>'+flwT('Engine oil by position')+'</th><th class="r sep">'+flwT('Gear oil')+'</th><th class="sep">'+flwT('Props · gears')+'</th><th class="sep">'+flwT('Days left per document')+'</th><th class="r">'+flwT('Open')+'</th></tr>'; };
+  var rowH=function(r){
+    var b=r.b, sp=SP[r.st]||['—','#EEF1F6','#5B6478'], stH=(r.st==='available'&&!r.pax&&isToday)?('<span class="flw-pill" style="background:#EEF1F6;color:#5B6478">'+flwT('Standby')+'</span>'):('<span class="flw-pill" style="background:'+sp[1]+';color:'+sp[2]+'">'+sp[0]+'</span>');
+    var pg=r.progs.length?r.progs.slice(0,2).map(function(p){ return '<div class="fwd-pg"><i style="background:'+E(p.color)+'"></i><span><b title="'+E(p.name)+'">'+E(p.name)+'</b><small>'+(p.time?(E(p.time)+' · '):'')+p.pax+' pax</small></span></div>'; }).join('')+(r.progs.length>2?('<small class="fwd-mut">'+flwTp('+{0} more',r.progs.length-2)+'</small>'):'')
+      :('<div class="fwd-pg"><i style="background:#C9D2DF"></i><span><b class="fwd-mut">'+flwT(r.st==='available'?'No trip':r.pier==='shop'?'In shop':'Not running')+'</b>'+(r.oil&&r.oil.mj?'':'')+'</span></div>');
+    var oilH=r.engs.length?('<div class="fwd-cells">'+r.engs.map(function(x){ var lab=FLWD_POS[flPosLabel(x.e.pos)]||E(String(x.e.pos||'').slice(0,3))||'·';
+        if(x.noData) return '<span class="n" title="'+flwT('No engine hours / service round keyed')+'"><u>'+lab+'</u>—</span>';
+        var L=Math.round(x.ss.left), c=L<0?'ov':(L<=FLW_OIL_SOON?'a':'');
+        return '<span class="'+c+'" title="'+E(x.e.serial||'')+' · '+Math.round(x.ss.since||0)+'/'+(x.ss.interval||'?')+' h"><u>'+lab+'</u>'+(L<0?flwTp('over {0}',Math.abs(L)):(L+' h'))+'</span>'; }).join('')+'</div>'):'<span class="fwd-mut">—</span>';
+    var g=r.oil&&r.oil.gb&&r.oil.gb.ss?r.oil.gb.ss:null, gH=g?('<span class="flw-pill" style="background:'+(g.left<0?'#FBE0DD;color:#A8362B':(g.left<=FLW_OIL_SOON?'#FDEBD3;color:#9A5B00':'#EEF1F6;color:#5B6478'))+'">'+Math.round(g.since)+'/'+g.interval+'</span>'):'<span class="fwd-mut">—</span>';
+    var spH=r.spares.map(function(s){ return '<span class="fwd-chip'+(s.t==='gearbox'?' g':'')+(can?'':' ro')+'"'+(can?' draggable="true" ondragstart="flwdDragStart(event,this)" ondragend="flwdDragEnd()"':'')+' data-t="'+s.t+'" data-id="'+E(s.o.id)+'" data-b="'+E(b.id)+'" title="'+E(s.sub)+'">'+E(s.label)+'</span>'; }).join('')
+      +(r.rented?'':'<span class="fwd-drop">'+flwT('Drop here')+'</span>')+(r.spares.length?'':'<span class="fwd-mut fwd-none">—</span>');
+    var docH='<div class="fwd-cells">'+r.docs.map(function(x){ var dd=x.doc?flwdDays(x.doc.exp):null, pr=x.doc&&flDocStatus(x.doc)==='processing';
+        if(!x.doc || (dd==null && !pr)) return '<span class="n"><u>'+flwT(x.k)+'</u>'+flwT('no record')+'</span>';
+        if(pr) return '<span class="w"><u>'+flwT(x.k)+'</u>'+flwT('renewing')+'</span>';
+        return '<span class="'+(dd<=7?'ov':(dd<=30?'a':''))+'" title="'+E(x.doc.name||'')+' · '+E(String(x.doc.exp||''))+'"><u>'+flwT(x.k)+'</u>'+(dd<0?flwT('expired'):flwTp('{0} d',dd))+'</span>'; }).join('')+'</div>';
+    return '<tr class="'+(r.pax?'':'dim')+'" data-b="'+E(b.id)+'"'+(r.rented?'':' ondragover="flwdDragOver(event,this)" ondragleave="this.classList.remove(\'over\')" ondrop="flwdDrop(event,this)"')+'>'
+      +'<td class="sep"><div class="fwd-bn" data-id="'+E(b.id)+'" onclick="flwdGoBoat(this.dataset.id)" title="'+flwT('Open this boat\'s work')+'">'+flwAv(b,30)+'<span><b>'+E(b.name)+'</b><small>'+E(b.type||'')+' · '+(r.cap||'?')+' PAX'+(r.rented?(' · '+flwT('rented')):'')+'</small></span></div></td>'
+      +'<td>'+stH+'</td><td>'+pg+'</td>'
+      +'<td class="r sep">'+(r.pax?('<span class="fwd-n">'+r.pax+'</span><span class="fwd-mut"> / '+(r.cap||'?')+'</span>'):'<span class="fwd-mut">—</span>')+'</td>'
+      +'<td class="r">'+(r.fuel?('<span class="fwd-n">'+Math.round(r.fuel).toLocaleString('en-US')+'</span> <span class="fwd-mut">L</span>'):'<span class="fwd-mut">—</span>')+'</td>'
+      +'<td class="r">'+(r.fuel&&r.pax?n1(r.fuel/r.pax):'<span class="fwd-mut">—</span>')+'</td>'
+      +'<td class="r sep">'+(r.hrs?('<b style="color:#0C8A5B">+'+n1(r.hrs)+'</b>'):'<span class="fwd-mut">—</span>')+'</td>'
+      +'<td>'+oilH+'</td><td class="r sep">'+gH+'</td><td class="sep"><div class="fwd-sp">'+spH+'</div></td><td class="sep">'+docH+'</td>'
+      +'<td class="r"><b>'+r.open+'</b>'+(r.rep?(' <span class="flw-pill" style="background:#FDE8F2;color:#C2408A;padding:1px 7px" title="'+flwT('Reported · no job yet')+'">'+r.rep+'</span>'):'')+'</td></tr>'; };
+  var by={}; rows.forEach(function(r){ var k=flwPierOf({b:r.b}); if(isToday===false){ k=FLW_PIERS.some(function(p){ return p[0]===r.pier; })?r.pier:''; } (by[k]||(by[k]=[])).push(r); });
+  var first=true, layers=FLW_PIERS.map(function(p){ var L=by[p[0]]||[]; if(!L.length) return '';
+    L.sort(function(a,c){ return (c.pax>0)-(a.pax>0) || String(a.b.name).localeCompare(String(c.b.name)); });
+    var off=!!(FLW.dOff&&FLW.dOff[p[0]]), px=0, fl=0, ov=0, dx=0;
+    L.forEach(function(r){ px+=r.pax; fl+=r.fuel; r.engs.forEach(function(x){ if(!x.noData && x.ss.left<0) ov++; });
+      r.docs.forEach(function(x){ var dd=x.doc?flwdDays(x.doc.exp):null; if(dd!=null && dd<=30 && flDocStatus(x.doc)!=='processing') dx++; }); });
+    var h='<div class="fwd-lay"><button type="button" class="fwd-band '+p[2]+'" data-p="'+p[0]+'" aria-expanded="'+(off?'false':'true')+'" onclick="flwdFold(this.dataset.p)"><u>'+(off?'&#9656;':'&#9662;')+'</u>'+flwT(p[1])
+      +'<i>'+flwTp(L.length===1?'{0} boat':'{0} boats',L.length)+'</i><i>'+px+' pax</i>'+(fl?('<i>'+Math.round(fl).toLocaleString('en-US')+' L</i>'):'')
+      +(ov?('<i class="w">'+flwTp('{0} oil overdue',ov)+'</i>'):'')+(dx?('<i class="w">'+flwTp('{0} documents due',dx)+'</i>'):'')+'</button>'
+      +(off?'':('<div class="fwd-sc"><table class="fwd-t">'+cols+head(first)+L.map(rowH).join('')+'</table></div>'))+'</div>';
+    if(!off) first=false; return h; }).join('');
+  if(!rows.length) layers='<div class="flw-card" style="margin-top:12px"><div class="flw-empty">'+flwT('No boats to show.')+'</div></div>';
+  var lg='<div class="fwd-lg"><span><b>'+flwT('Oil change / documents:')+'</b></span><span><i style="background:#D8F4E8"></i>'+flwTp('more than {0} h / 30 days left',FLW_OIL_SOON)+'</span><span><i style="background:#FDEBD3"></i>'+flwT('due soon')+'</span><span><i style="background:#FBE0DD"></i>'+flwT('overdue · 7 days or expired')+'</span>'
+    +'<span style="margin-left:auto"><b>'+flwT('Spares:')+'</b> '+flwT('drag a chip onto another boat\'s row to move it there · every move is logged')+'</span></div>';
+  return {top:top, body:kpi+layers+lg};
+}
+/* ── ลากย้ายสแปร์ ── */
+var FLWD_DRAG=null;
+function flwdDragStart(ev,el){ FLWD_DRAG={t:el.dataset.t,id:el.dataset.id,b:el.dataset.b}; el.classList.add('drag');
+  try{ ev.dataTransfer.effectAllowed='move'; ev.dataTransfer.setData('text/plain',el.dataset.id); }catch(_){ } }
+function flwdDragEnd(){ FLWD_DRAG=null; [].forEach.call(document.querySelectorAll('.fwd-chip.drag,.fwd-t tr.over'),function(e){ e.classList.remove('drag'); e.classList.remove('over'); }); }
+function flwdDragOver(ev,tr){ if(!FLWD_DRAG || tr.dataset.b===FLWD_DRAG.b) return; ev.preventDefault(); try{ ev.dataTransfer.dropEffect='move'; }catch(_){ } tr.classList.add('over'); }
+function flwdDrop(ev,tr){ ev.preventDefault(); var d=FLWD_DRAG, to=tr.dataset.b; flwdDragEnd(); if(!d || !to || to===d.b) return; flwdMove(d.t,d.id,to); }
+function flwdMove(type,id,toBoat){
+  try{
+    if(typeof flBoardCanEdit==='function' && !flBoardCanEdit()) return;
+    var arr=type==='gearbox'?FL_GEARBOXES:FL_PROPELLERS, it=(arr||[]).filter(function(x){ return x && x.id===id; })[0], tb=getBoat(toBoat);
+    if(!it || !tb) return;
+    var from=flParseSpareLoc(it.spareLocation), loc='boat:'+toBoat;
+    if(!confirm(flwTp('Move {0} from {1} to {2}?',(type==='gearbox'?'gearbox ':'propeller ')+(it.serial||it.model||it.size||''),from.short||from.label,tb.name))) return;
+    var api=window.laOpsFleetAssets, ops=!!(window.laOps && window.laOps.enabled && window.laOps.enabled() && api && api.move);
+    if(ops){ api.move(type==='gearbox'?'gearboxes':'propellers', id, loc, 'Boat Daily').then(function(){ flwAfter(); }, function(){ flwAfter(); }); return; }
+    if(!it.log) it.log=[];
+    it.log.push({date:TODAY_STR,type:'transfer',desc:'ย้าย: '+from.label+' → บนเรือ '+tb.name+' · Boat Daily',fromLoc:it.spareLocation,toLoc:loc});
+    it.spareLocation=loc; flSave(); flwAfter();
+  }catch(err){ try{ console.error('[flwDaily] move failed', err); }catch(_){ } alert('This spare could not be moved here. Open Company Asset and move it there.'); }
+}
+/* ── อัปเดตเอง ── */
+function flwdOn(){ try{ return FLW.tab==='daily' && !FLW.oil && !!document.querySelector('#view-fl-work.active .fwd-kpi'); }catch(_){ return false; } }
+function flwdRefresh(force){
+  try{ var api=window.laOpsFleetDaily, O=window.laOps;
+    if(!(O && O.enabled && O.enabled() && api && api.loadDailyWindow)) return;
+    if(!force && O.busy && O.busy()) return;
+    if(window._flwdBusy) return true;                          /* รอบก่อนยังไม่ตอบ · ไม่ยิงซ้อน */
+    window._flwdBusy=true; var ds=flwdDate(), fin=function(){ window._flwdBusy=false; };
+    api.loadDailyWindow(ds,ds).then(function(){ fin(); if(flwdOn() && !FLWD_DRAG) flRenderWork(); }, fin);
+    return true;
+  }catch(_){ }
+}
+if(!window._flwdTick){ window._flwdTick=setInterval(function(){
+  try{ if(document.hidden || FLWD_DRAG || !flwdOn()) return;
+    if(document.querySelector('.modal.open, .modal-overlay.open, #fln')) return;      /* มีหน้าต่างเปิดค้าง · ไม่วาดทับ */
+    /* หนึ่งรอบ = อ่าน daily log ของวันนั้น 1 คำขอ (ตารางน้ำมันอ่านเองไม่เกิน 1 ครั้ง/นาที) · แท็บเบราว์เซอร์ถูกซ่อน / รอบก่อนค้าง = ข้าม */
+    if(flwdDate()===TODAY_STR && flwdRefresh(false)) return;   /* วาดใหม่ตอนคำตอบกลับมา */
+    flRenderWork(); }catch(_){ } }, 30000); }
 /* Fleet Work Vue reads the same adapter-backed model and opens the shared fleet dialogs.
    Keep the classic entry points for writes, language changes and links from other fleet views. */
 function flwViewActive(){
@@ -30709,7 +30944,14 @@ function flRenderWork(){
   /* §flWork3 · tabs to the three old pages · same list the sidebar group uses (FL_NAV_GROUPS) */
   var tabsH=''; try{ var G=(typeof FL_NAV_GROUPS!=='undefined'?FL_NAV_GROUPS:[]).filter(function(g){ return g.k==='work'; })[0];
     if(G){ var okv=G.views.filter(function(v){ return (typeof flNavOk==='function')?flNavOk(v):true; });
-      if(okv.length>1) tabsH='<div class="flw-tabs">'+okv.map(function(v){ return '<button type="button" class="'+(v==='fl-work'?'on':'')+'" data-v="'+v+'" onclick="flNavGo(this.dataset.v)">'+flwT(G.tabs[G.views.indexOf(v)])+'</button>'; }).join('')+'</div>'; } }catch(_){}
+      /* §flwDaily · Boat Daily = แท็บแรก · Overview = กระดานงานเดิม · สองแท็บนี้อยู่ในหน้าเดียวกัน (สิทธิ์ fl-work เดิม) */
+      var _dy=flwDailyOn();
+      tabsH='<div class="flw-tabs">'+(okv.indexOf('fl-work')>=0?('<button type="button" class="'+(_dy?'on':'')+'" onclick="flwTab(\'daily\')">'+flwT('Boat Daily')+'</button>'):'')
+        +okv.map(function(v){ return '<button type="button" class="'+(v==='fl-work'&&!_dy?'on':'')+'" data-v="'+v+'" onclick="'+(v==='fl-work'?"flwTab('ov')":'flNavGo(this.dataset.v)')+'">'+flwT(G.tabs[G.views.indexOf(v)])+'</button>'; }).join('')+'</div>'; } }catch(_){}
+  if(flwDailyOn() && !FLW.oil){ var _dh=null; try{ _dh=flwdHtml(E); }catch(err){ try{ console.error('[flwDaily]', err); }catch(_){} }
+    if(_dh){ var _sx={}; [].forEach.call(wrap.querySelectorAll('.fwd-sc'),function(e,i){ _sx[i]=e.scrollLeft; });
+      wrap.innerHTML=flwCSS()+flwOilCSS()+flwdCSS('#view-fl-work')+_dh.top+tabsH+_dh.body;
+      [].forEach.call(wrap.querySelectorAll('.fwd-sc'),function(e,i){ if(_sx[i]) e.scrollLeft=_sx[i]; }); return; } }
   /* §flwOil · ตารางรอบถ่ายน้ำมันแทนกระดานงาน */
   if(FLW.oil){ var _oh=''; try{ _oh=flwOilHtml(E); }catch(err){ _oh='<div class="flw-card"><div class="flw-empty">Could not build the oil-change table: '+E(err&&err.message)+'</div></div>'; try{ console.error('[flwOil]', err); }catch(_){} }
     wrap.innerHTML=flwCSS()+flwOilCSS()+top+tabsH+_oh; return; }
