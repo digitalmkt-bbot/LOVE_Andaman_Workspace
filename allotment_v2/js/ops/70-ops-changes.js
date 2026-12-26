@@ -24,6 +24,7 @@
      is taken like another desk's change (card + automatic update). */
   var OWN_ECHO_MS = 15000;
   function ownHere(change){ return mine(change) && Date.now() - lastOwn < OWN_ECHO_MS; }
+  function onlyOf(change){ return typeof O.onlyOf === 'function' ? O.onlyOf(change) : ''; }
   /* §liveNotice (2026-11-28) · another person's booking change shows bottom-left, in the sidebar lane, the way legacy's
      "มีข้อมูลใหม่จากคนอื่น" card (#la-refresh, css/01-base.css §laRfLeft) does, not as save toasts top-right.
      §liveNoticeOne (2026-11-28) · owner (screenshot: two "อัปเดต booking 94 ใบ / 9 ใบ … โดย lk_service" cards over the
@@ -241,7 +242,7 @@
     // separate from a local write so this tab can suppress its own notification only.
     if(O.changed) O.changed(change);
     repaintFor(change);
-    if(O.wrote) O.wrote('remote:' + (change.kind || 'change'));
+    if(O.wrote) O.wrote('remote:' + (change.kind || 'change'), onlyOf(change));   // §changeOnly · a re-confirm alone goes only to what shows it (00-ops-core.js)
     repaintCheckin(change);
   }
   function release(){ var h = held; held = []; h.forEach(deliver); }
@@ -341,11 +342,14 @@
     var d = document.getElementById('la-refresh'); if(d && d.parentNode) d.parentNode.removeChild(d);
     clearTimeout(autoTimer); autoTimer = null; autoWanted = false; lastAuto = Date.now();
     var kinds = {}; held.forEach(function(c){ if(c && c.kind && !ownHere(c)) kinds[c.kind] = 1; });   /* §sameLoginLive */
+    /* §changeOnly · every change held from elsewhere is a re-confirm alone: the redraw needs no list read again (30-ops-locks.js) */
+    var others = held.filter(function(c){ return c && !ownHere(c); });
+    var narrow = others.length > 0 && others.every(function(c){ return !!onlyOf(c); });
     release();
     // the changed bookings are merged first (bookingV2LoadFromOpsBackend.js), so the one redraw shows them
     var merged; try{ merged = typeof window._opsRemoteBookingsFlush === 'function' ? window._opsRemoteBookingsFlush() : null; }catch(_){ merged = null; }
     Promise.resolve(merged).catch(function(){}).then(function(){
-      var hooks = O.refreshHooks || [], info = { auto: !!auto, kinds: kinds }, t0 = Date.now();
+      var hooks = O.refreshHooks || [], info = { auto: !!auto, kinds: kinds, narrow: narrow }, t0 = Date.now();
       if(hooks.length) hooks.forEach(function(fn){ try{ fn(info); }catch(_){} });
       else if(typeof window.bookingV2RenderKeep === 'function') window.bookingV2RenderKeep();
       lastDrawMs = Date.now() - t0;   // §bookingLiveCalm · the gap to the next automatic update grows with it

@@ -1187,7 +1187,7 @@
        && change.route_days.some(function(day){ return day && day.service_date === st.filterDate; })){
       manifestAt[st.filterDate] = 0;
     }
-  });
+  }, { reconfirm: 1 });   // §changeOnly · the open booking and the day's rows show the re-confirm
 
   (function(){
     var orig = window.bookingV2Render;

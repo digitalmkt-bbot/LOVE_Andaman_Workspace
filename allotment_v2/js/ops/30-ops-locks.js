@@ -258,6 +258,7 @@
      re-read follows in its turn (reloadLater), so 40 windows do not ask for the 6.9 MB list on every booking save again. */
   (O.refreshHooks = O.refreshHooks || []).push(function(info){
     if(!(O.enabled() && ready)){ render(); return; }
+    if(info && info.narrow){ render(); return; }   // §changeOnly · only re-confirms came in: no lock moved, nothing to read again
     if(info && info.auto && !(info.kinds && info.kinds.seat_lock) && Date.now() - lastLoadAt < LAZY_MS){ render(); reloadLater(); return; }
     reload(true);
   });

@@ -135,7 +135,7 @@
   };
 
   /* any write may move a count · the figures stay until the new ones are in */
-  O.onWrite(function(kind){ wseq++; if(!/^remote:/.test(String(kind || ''))) ownSeq++; Object.keys(cache).forEach(function(k){ if(cache[k]) cache[k].stale = true; }); });
+  O.onWrite(function(kind){ wseq++; if(!/^remote:/.test(String(kind || ''))) ownSeq++; Object.keys(cache).forEach(function(k){ if(cache[k]) cache[k].stale = true; }); }, { reconfirm: 1 });   // §changeOnly · warnings.reconfirm is one of the counts
 
   /* §opsCxlTrip (2026-10-29) · a trip closed from the Cancellations tab (lk-inbox §btCxlTrip): the server leaves its bookings out of every
      count above and says so per route (routes[].cancelled, routes[].cancelled_trip) and for the Notice line (cancelled_trip).

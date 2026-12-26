@@ -477,11 +477,30 @@
   /* Write listeners invalidate local caches after this tab saves. Change listeners receive
      the durable server event first, then the feed client invokes wrote('remote:…') so
      existing cache invalidators also refresh after someone else's save. */
+  /* §changeOnly (2026-12-26) · a change row may say the ONE part of the record that changed (`only`, operation-backend migration 784);
+     today 'reconfirm': a booking whose re-confirmation alone changed. On 26 Dec 15:15 about 100 re-confirms in 9 minutes made
+     every open window read its lists again after each one (seat locks, availability, van days, ...: 430 → 1,560 requests a minute,
+     the whole server at p50 3.4 s), though only the booking itself and By trip's re-confirm figure show it.
+     Such a row is handed only to the listeners that said they show that part: onWrite(fn, {reconfirm:1}) / onChange(fn, {reconfirm:1}).
+     Every other listener keeps what it holds. A word this file does not know, a row with no `only`, and every write of
+     this window itself go to everyone, as before. */
+  var ONLY_PARTS = { reconfirm: 1 };
+  function onlyOf(change){
+    var o = change && change.only;
+    return (typeof o === 'string' && ONLY_PARTS[o] === 1 && change.kind === 'booking' && change.action === 'updated') ? o : '';
+  }
+  function shows(l, only){ return !only || !!(l.also && l.also[only] === 1); }
   var listeners = [], changeListeners = [];
-  function onWrite(fn){ listeners.push(fn); }
-  function wrote(kind){ forgetShared(); listeners.forEach(function(fn){ try{ fn(kind); }catch(_){} }); }
-  function onChange(fn){ changeListeners.push(fn); }
-  function changed(change){ lastChange = change || null; forgetShared(); changeListeners.forEach(function(fn){ try{ fn(change); }catch(_){} }); }
+  function onWrite(fn, also){ listeners.push({ fn: fn, also: also || null }); }
+  function wrote(kind, only){
+    only = (typeof only === 'string' && ONLY_PARTS[only] === 1 && /^remote:/.test(String(kind || ''))) ? only : '';
+    forgetShared(); listeners.forEach(function(l){ if(!shows(l, only)) return; try{ l.fn(kind); }catch(_){} });
+  }
+  function onChange(fn, also){ changeListeners.push({ fn: fn, also: also || null }); }
+  function changed(change){
+    var only = onlyOf(change);
+    lastChange = change || null; forgetShared(); changeListeners.forEach(function(l){ if(!shows(l, only)) return; try{ l.fn(change); }catch(_){} });
+  }
   /* §remoteDays (2026-11-30) · owner: "ทำไมมันไปวาดด้วยกันทั้งหมด ทั้งๆที่มันแยกแท็บและหน้าต่างแล้ว". Every other person's save reaches
      every open window (~40) through /v1/changes, and wrote('remote:…') made each one drop ALL it held, whatever day the save was
      about (Railway 30 Nov 14:49-15:21 Thai: GET /v1/after-trip 371 times in 32 min). For a remote change that names its days
@@ -625,7 +644,7 @@
     toast: toast, fail: fail, clone: clone, restoreInPlace: restoreInPlace,
     busy: busy, whenFree: whenFree, keepRestore: keepRestore, redrawLater: redrawLater, activeView: activeView, loadingHtml: loadingHtml, loadingOver: loadingOver, skeletonHtml: skeletonHtml,
     ymd: ymd, shift: shift, today: today, clock: clock, pickupWindow: pickupWindow, pickupText: pickupText,
-    onWrite: onWrite, wrote: wrote, writeDays: writeDays, onChange: onChange, changed: changed, touches: touches, ownWrite: ownWrite, VAN_DAY_KINDS: VAN_DAY_KINDS,
+    onWrite: onWrite, wrote: wrote, writeDays: writeDays, onChange: onChange, changed: changed, onlyOf: onlyOf, touches: touches, ownWrite: ownWrite, VAN_DAY_KINDS: VAN_DAY_KINDS,
     state: { loaded: false }
   };
 })();
