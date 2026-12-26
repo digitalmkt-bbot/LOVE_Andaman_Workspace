@@ -406,3 +406,20 @@ test('with no petty-cash heads for a boat, the sheet counts stand and nothing di
   const B = J(rt.w.pkTkData(DATE, 'tublamu'))[0].boats[0];
   assert.deepEqual([B.totPc, B.pcDiff], [3, false]);
 });
+
+test('§pkNatPick: a picked nationality goes to the server and shows as picked; no pick on a Thai lead reads "ตปท"', async () => {
+  const NATS = 'PUT ' + DAY_PATH + '/' + DATE + '/nationalities';
+  let rt;
+  rt = runtime({ answers: { [NATS]: () => { const s = rt.state.day.boats[0].people[1]; s.nationality = 'KR'; s.nationality_picked = true; return {}; } } });
+  rt.state.day.boats[0].people[1].nationality = 'TH';
+  rt.w.renderPierPark(); await rt.flush();
+  const seat = () => { const p = rt.w.pkTkData(DATE, 'tublamu')[0].boats[0].people[1]; return J([p.nat2, p.nat3, p.natFromLead, p.natUnk, p.natPick]); };
+  assert.deepEqual(seat(), ['', 'ตปท', false, true, '']);
+  await rt.w.pkNatSet(DATE, 'bk1', 'adFR', 1, 'KR');
+  const put = () => J(rt.calls.filter((c) => c.path.endsWith('/nationalities')).at(-1).body);
+  assert.deepEqual(put(), { booking_id: 'bk1', cat: 'adFR', seq: 1, nationality: 'KR' });
+  assert.deepEqual(seat(), ['KR', 'KR', false, false, 'KR']);
+  await rt.w.pkNatSet(DATE, 'bk1', 'adFR', 1, '');
+  assert.equal(put().nationality, null, 'an empty pick clears it');
+  assert.deepEqual(rt.fails, []);
+});

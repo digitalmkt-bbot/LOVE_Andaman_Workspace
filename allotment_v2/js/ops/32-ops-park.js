@@ -28,7 +28,7 @@
   // Legacy originals, captured before they are replaced. Legacy mode calls these exactly.
   var L = {
     renderPierPark: window.renderPierPark, pkTkData: window.pkTkData, pkTypes: window.pkTypes, pkCxPax: window.pkCxPax,
-    pkTyModal: window.pkTyModal, pkNmEdit: window.pkNmEdit, pkFixSet: window.pkFixSet,
+    pkTyModal: window.pkTyModal, pkNmEdit: window.pkNmEdit, pkNatSet: window.pkNatSet, pkFixSet: window.pkFixSet,
     pkNmClearBoat: window.pkNmClearBoat, pkNmDropOver: window.pkNmDropOver,
     pkNmFillLead: window.pkNmFillLead, pkNmDropLeadDup: window.pkNmDropLeadDup,
     pkTypeSet: window.pkTypeSet, pkTypeAdd: window.pkTypeAdd, pkTypeDel: window.pkTypeDel
@@ -98,13 +98,14 @@
   function convPerson(p){
     var nat = p.nationality || '';
     /* §pkFrNat · a foreign seat with no passenger behind it borrows the lead's nationality; a Thai lead says nothing about it, so it reads "ตปท" */
-    var unk = !!p.ph && /FR$/.test(String(p.cat || '')) && String(nat).toUpperCase() === 'TH';
+    var pick = p.ph && p.nationality_picked ? nat : '';   // §pkNatPick: chosen at the pier for this seat
+    var unk = !!p.ph && !pick && /FR$/.test(String(p.cat || '')) && String(nat).toUpperCase() === 'TH';
     if(unk) nat = '';
     return {
       ph: !!p.ph, typed: !!p.typed, seq: p.seq, cat: p.cat, auto: p.auto, fixed: !!p.fixed,
       f: p.first || '', l: p.last || '', full: p.full || '',
       /* §pkThNat (sync 11-13, lk-inbox 48efac11) · a seat of a Thai ticket type is TH (the server says so), not borrowed from the lead */
-      nat2: nat, nat3: unk ? 'ตปท' : nat3(nat), natName: natName(nat), natFromLead: !!p.ph && !unk && !/TH$/.test(String(p.cat || '')), natUnk: unk,
+      nat2: nat, nat3: unk ? 'ตปท' : nat3(nat), natName: natName(nat), natFromLead: !!p.ph && !unk && !pick && !/TH$/.test(String(p.cat || '')), natUnk: unk, natPick: pick,
       mism: !!p.mismatch, over: !!p.over,
       ix: p.slot, bkId: p.booking_id, vc: p.voucher || '', lead: p.lead || ''
     };
@@ -230,6 +231,14 @@
     var base = dayBase(curPier(), date);
     var body = { booking_id: bkId, cat: seat.auto, seq: +seq, name: v || null };
     return writeDay('Name not saved', function(){ return O.call('PUT', base + '/names', body); });
+  };
+
+  // §pkNatPick: the nationality picked for a seat with no passenger; `cat` is the seat's own type. '' clears it.
+  window.pkNatSet = function(date, bkId, cat, seq, v){
+    if(!O.enabled()) return L.pkNatSet.apply(this, arguments);
+    var body = { booking_id: bkId, cat: cat, seq: +seq, nationality: v || null };
+    var base = dayBase(curPier(), date);
+    return writeDay('Nationality not saved', function(){ return O.call('PUT', base + '/nationalities', body); });
   };
 
   window.pkFixSet = function(date, bkId, idx, v){

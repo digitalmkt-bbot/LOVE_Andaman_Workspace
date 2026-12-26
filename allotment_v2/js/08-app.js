@@ -61355,6 +61355,12 @@ function poCSS(){
   +H+' .pk-sheet tr.pk-th td:first-child{box-shadow:inset 3px 0 0 #0F6E56}'
   +H+' .pk-sheet td.nat.th{color:#0F6E56;font-weight:800}'
   +H+' .pk-sheet td.nat.inh{opacity:.62}'
+  /* §pkNatPick · ช่องสัญชาติที่กดเลือกได้ · กรอบเส้นประแบบเดียวกับช่องพิมพ์ชื่อ */
+  +H+' .pk-sheet .natb{border:1px dashed #C6D0DE;background:#fff;border-radius:7px;padding:3px 7px;font:inherit;color:inherit;cursor:pointer;min-width:46px}'
+  +H+' .pk-sheet .natb:after{content:"";display:inline-block;margin-left:5px;vertical-align:middle;border:3.5px solid transparent;border-top-color:#94A3B8;border-bottom:0}'
+  +H+' .pk-sheet .natb:hover,'+H+' .pk-sheet .natb:focus-visible{border-color:#00BCDF;border-style:solid;outline:none}'
+  +H+' .pk-sheet .natb.unk{border-color:#E2C89B;background:#FFFDF6;color:#B4560A;font-weight:600}'
+  +H+' .pk-sheet .natb.pick{border-color:#BFE6D2;background:#F6FDF9;color:#0F172A;font-weight:600}'
   +H+' .pk-sheet td.g.on{color:#0F172A;font-weight:800}'
   +H+" .pk-sheet td.m{font-family:'DM Mono',monospace;font-size:11.5px}"
   +H+' .pk-sheet td.ctr{text-align:center}'
@@ -63776,6 +63782,78 @@ function pkNmUniq(base, used){
   }
   return b+' ('+Date.now().toString(36).slice(-4)+')';
 }
+/* ── §pkNatPick (2026-12-26) · owner "ตปท ให้ USER เลือกเองได้ว่าสัญชาติอะไร" ─────────────────────────
+   แถวที่ไม่มีชื่อในใบจอง กดช่องสัญชาติแล้วเลือกได้ · เก็บคู่กับชื่อที่กรอกเอง ไม่ไปแก้ใบจอง ไม่แตะราคา
+   แถวตั๋วต่างชาติเลือก "ไทย" = เปลี่ยนแถวเป็นตั๋วไทย (pkFixSet) เพราะตั๋วต่างชาติกับคนไทยอยู่ด้วยกันไม่ได้ */
+function pkNatGet(date,bkId,cat,seq){ var M=PIER_CFG.parkNat; return (M&&M[date+'|'+bkId+'|'+cat+'|'+seq])||''; }
+function pkNatSet(date,bkId,cat,seq,v){
+  if(!PIER_CFG.parkNat || typeof PIER_CFG.parkNat!=='object') PIER_CFG.parkNat={};
+  var M=PIER_CFG.parkNat, key=date+'|'+bkId+'|'+cat+'|'+seq;
+  if(v) M[key]=v; else delete M[key];
+  try{ var c=new Date(); c.setDate(c.getDate()-120); var lim=c.toISOString().slice(0,10);
+    Object.keys(M).forEach(function(x){ if(String(x).slice(0,10)<lim) delete M[x]; }); }catch(_){}
+  try{ poPersist(); }catch(_){}
+  if(typeof renderPierPark==='function') renderPierPark();
+}
+function pkNatCan(p){ return !!(p && p.ph && /^(adFR|chFR|inf)$/.test(String(p.cat||''))); }
+function pkNatAll(){
+  var L=((typeof BKV2_NATIONALITIES!=='undefined')?BKV2_NATIONALITIES:[]).slice(), X=(typeof SB_CUSTOM_NATIONALITIES!=='undefined'&&SB_CUSTOM_NATIONALITIES)||[], seen={}, dn=null;
+  L.forEach(function(n){ seen[n.code]=1; }); X.forEach(function(n){ if(n&&n.code&&!seen[n.code]){ seen[n.code]=1; L.push(n); } });
+  try{ dn=new Intl.DisplayNames(['th'],{type:'region'}); }catch(_){}
+  return L.map(function(n){ var th=''; if(dn && /^[A-Z]{2}$/.test(n.code)){ try{ th=dn.of(n.code)||''; if(th===n.code) th=''; }catch(_){} }
+    return {code:n.code, n3:pckNat3(n.code), name:String(n.name||''), th:th}; });
+}
+var _pkNatAt=null;
+function pkNatClose(){ var b=document.getElementById('pk-natpop'); if(b) b.remove(); _pkNatAt=null;
+  document.removeEventListener('mousedown',pkNatOut,true); window.removeEventListener('scroll',pkNatOut,true); window.removeEventListener('resize',pkNatClose); }
+function pkNatOut(ev){ var b=document.getElementById('pk-natpop'); if(b && ev.target && ev.target.nodeType && b.contains(ev.target)) return; pkNatClose(); }
+function pkNatOpen(btn,date,bkId,auto,seq,cat,cur){
+  pkNatClose();
+  _pkNatAt={date:date,bkId:bkId,auto:auto,seq:seq,cat:cat,cur:cur||''};
+  if(!document.getElementById('pk-natcss')){ var st=document.createElement('style'); st.id='pk-natcss';
+    st.textContent='#pk-natpop{position:fixed;z-index:99999;width:270px;background:#fff;border:1px solid #D8DEE9;border-radius:12px;box-shadow:0 12px 32px rgba(0,15,76,.18);padding:8px;font-family:Inter,"Noto Sans Thai",sans-serif}'
+      +'#pk-natpop input{width:100%;box-sizing:border-box;border:1px solid #CBD5E1;border-radius:8px;padding:8px 10px;font:500 13px inherit;color:#000F4C;outline:none}'
+      +'#pk-natpop input:focus{border-color:#00BCDF}'
+      +'#pk-natpop .ls{max-height:244px;overflow-y:auto;overscroll-behavior:contain;margin-top:6px}'
+      +'#pk-natpop button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;border-radius:7px;padding:7px 8px;text-align:left;font:500 13px inherit;color:#0F172A;cursor:pointer}'
+      +'#pk-natpop button b{width:34px;font-weight:700;color:#000F4C}#pk-natpop button span{flex:1}'
+      +'#pk-natpop button.on,#pk-natpop button:hover{background:#E6F8FC}'
+      +'#pk-natpop .ft{border-top:1px solid #EEF1F6;margin-top:6px;padding-top:6px}#pk-natpop .ft button{color:#475569}'
+      +'#pk-natpop .em{padding:12px 8px;font-size:12.5px;color:#64748B}';
+    document.head.appendChild(st); }
+  var fr=/FR$/.test(cat), box=document.createElement('div'); box.id='pk-natpop';
+  box.innerHTML='<input type="text" placeholder="ค้นหาประเทศ" aria-label="ค้นหาประเทศ" autocomplete="off" spellcheck="false"><div class="ls"></div>'
+    +((fr||cur)?('<div class="ft">'+(fr?'<button type="button" data-c="TH"><b>THA</b><span>ไทย (เปลี่ยนเป็นตั๋วไทย)</span></button>':'')
+      +(cur?'<button type="button" data-c=""><b></b><span>ล้างค่าที่เลือก</span></button>':'')+'</div>'):'');
+  document.body.appendChild(box);
+  var all=pkNatAll().filter(function(n){ return !fr || n.code!=='TH'; }), inp=box.querySelector('input'), ls=box.querySelector('.ls'), hit=[];
+  var draw=function(){ var q=inp.value.trim().toLowerCase();
+    hit=!q?all:all.filter(function(n){ return (n.code+' '+n.n3+' '+n.name+' '+n.th).toLowerCase().indexOf(q)>=0; });
+    /* พิมพ์รหัสตรงตัว ขึ้นก่อน */
+    if(q) hit=hit.slice().sort(function(a,b){ var f=function(n){ return (n.code.toLowerCase()===q||n.n3.toLowerCase()===q)?0:((n.name.toLowerCase().indexOf(q)===0||n.th.indexOf(q)===0)?1:2); }; return f(a)-f(b); });
+    ls.innerHTML=hit.length?hit.map(function(n,i){ return '<button type="button" data-c="'+poE(n.code)+'"'+((q?i===0:n.code===cur)?' class="on"':'')+'><b>'+poE(n.n3)+'</b><span>'+poE(n.th||n.name)+'</span></button>'; }).join(''):'<div class="em">ไม่พบประเทศนี้</div>'; };
+  inp.addEventListener('input',draw);
+  inp.addEventListener('keydown',function(ev){ if(ev.key==='Escape'){ pkNatClose(); try{ btn.focus(); }catch(_){} return; }
+    if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ ev.preventDefault(); var bs=ls.querySelectorAll('button'); if(!bs.length) return;
+      var k=[].findIndex.call(bs,function(x){ return x.classList.contains('on'); }); k=Math.max(0,Math.min(bs.length-1,k+(ev.key==='ArrowDown'?1:-1)));
+      bs.forEach(function(x,i){ x.classList.toggle('on',i===k); }); bs[k].scrollIntoView({block:'nearest'}); return; }
+    if(ev.key==='Enter'){ ev.preventDefault(); var on=ls.querySelector('button.on'); if(on) pkNatPick(on.dataset.c); } });
+  box.addEventListener('click',function(ev){ var b=ev.target.closest('button'); if(b) pkNatPick(b.dataset.c); });
+  draw();
+  var r=btn.getBoundingClientRect(), h=box.offsetHeight, w=box.offsetWidth;
+  box.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';
+  /* ไม่พอด้านล่าง = เปิดขึ้นบน ยึดขอบล่างไว้กับช่อง รายการสั้นลงตอนค้นหาจะได้ไม่ลอยห่าง */
+  if(r.bottom+4+h<=innerHeight-8 || r.top-h-4<8) box.style.top=Math.min(r.bottom+4,Math.max(8,innerHeight-h-8))+'px'; else box.style.bottom=(innerHeight-r.top+4)+'px';
+  inp.focus({preventScroll:true});
+  document.addEventListener('mousedown',pkNatOut,true); window.addEventListener('scroll',pkNatOut,true); window.addEventListener('resize',pkNatClose);
+}
+function pkNatPick(code){
+  var a=_pkNatAt; if(!a) return; pkNatClose();
+  if(code==='TH' && /FR$/.test(a.cat)){ var th=/^ch/.test(a.cat)?'chTH':'adTH';
+    pkFixSet(a.date,a.bkId,'ph|'+a.auto+'|'+a.seq,th===a.auto?'':th); return; }
+  if(code===a.cur) return;
+  pkNatSet(a.date,a.bkId,a.auto,a.seq,code);
+}
 function pkNmEdit(el,date,bkId,cat,seq){
   var v=String(el.value||'').trim();
   if(v){
@@ -64120,11 +64198,12 @@ function pkTkData(date, pier){
           /* §pkFrNat (2026-12-26) · owner "ทำไมใส่สัญชาติไทย แต่เป็น ตช" (BK-26114301-RKE3 · ไทย 1 + ตปท 1 · หัวกรุ๊ปไทย)
              กลับด้านของ §pkThNat · ช่องต่างชาติที่ยืมสัญชาติจากหัวกรุ๊ปไทย เคยขึ้น THA ข้างตั๋วต่างชาติ
              ช่องนี้ไม่ใช่คนไทยแน่ แต่ยังไม่รู้ว่าชาติไหน → ขึ้น "ตปท" */
-          var _phUnk=/FR$/.test(String(pfix||C.k)) && _phNat==='TH'; if(_phUnk) _phNat='';
+          var _phPick=_phTH?'':pkNatGet(date,b.id,C.k,q); if(_phPick) _phNat=_phPick;   /* §pkNatPick · ที่เลือกเองมาก่อน */
+          var _phUnk=!_phPick && /FR$/.test(String(pfix||C.k)) && _phNat==='TH'; if(_phUnk) _phNat='';
           people.push({ ph:true, typed:!!typed, seq:q, cat:(pfix||C.k), auto:C.k, fixed:!!pfix,
                         f:nm.f, l:nm.l, full:typed,
                         nat2:_phNat, nat3:_phUnk?'ตปท':(typeof pckNat3==='function'?pckNat3(_phNat):_phNat),
-                        natName:pkTkNatName(_phNat), natFromLead:!_phTH&&!_phUnk, natUnk:_phUnk,
+                        natName:pkTkNatName(_phNat), natFromLead:!_phTH&&!_phUnk&&!_phPick, natUnk:_phUnk, natPick:_phPick,
                         vc:vcs, bkId:b.id, lead:leadNm });
         }
         /* §pkTk9 · เลยหัวที่เหลือไปแล้วแต่ยังมีชื่อค้างอยู่ = ชื่อของคนที่ยกเลิก/ไม่มา
@@ -64913,8 +64992,9 @@ function renderPierPark(pier){
         +'<td class="n">'+no+'</td>'
         +'<td class="nmc">'+nmCell+'</td>'
         +'<td class="m ctr nat'+(th?' th':'')+(p.natFromLead?' inh':'')+'" title="'
-          +poE(p.natUnk?'ช่องต่างชาติตามใบจอง · ยังไม่ได้ระบุสัญชาติของคนนี้':p.natFromLead?('ยืมสัญชาติจากหัวกรุ๊ป · '+(p.natName||p.nat2||'')):(p.natName||p.nat2||''))+'">'
-          +poE(p.nat3||p.nat2||'')+'</td>'
+          +poE((!ro&&pkNatCan(p)?'กดเพื่อเลือกสัญชาติ · ':'')+(p.natUnk?'ช่องต่างชาติตามใบจอง · ยังไม่ได้ระบุสัญชาติของคนนี้':p.natPick?('เลือกเองที่หน้าท่า · '+(p.natName||p.nat2||'')):p.natFromLead?('ยืมสัญชาติจากหัวกรุ๊ป · '+(p.natName||p.nat2||'')):(p.natName||p.nat2||'')))+'">'
+          +((!ro&&pkNatCan(p))?('<button type="button" class="natb'+(p.natUnk?' unk':'')+(p.natPick?' pick':'')+'" onclick="pkNatOpen(this,\''+_poDate+'\',\''+p.bkId+'\',\''+(p.auto||p.cat)+'\','+p.seq+',\''+p.cat+'\',\''+poE(p.natPick||'')+'\')">'+poE(p.nat3||p.nat2||'ตปท')+'</button>')
+            :poE(p.nat3||p.nat2||''))+'</td>'
         +'<td class="id"></td>'
         +'<td class="g'+(T.grp==='ad'?' on':'')+'">'+(T.grp==='ad'?'1':'0')+'</td>'
         +'<td class="g'+(T.grp==='chd'?' on':'')+'">'+(T.grp==='chd'?'1':'0')+'</td>'
