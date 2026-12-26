@@ -7483,6 +7483,9 @@ function pfmFilterRows(){
     const more=box.querySelector('[data-pfmmore]'); if(more) more.style.display=_on?'none':'';
     box.style.display=vis?'':'none';
   });
+  /* §pfmGrpBox · ใบรวมกรองทั้งใบ · ตรงรายการเดียวก็โชว์ทั้งใบ */
+  const gb=host.querySelector('#pfm-grpbox');
+  if(gb){ let vis=0; gb.querySelectorAll('[data-pfminv]').forEach(c=>{ const ok=(!q||(c.getAttribute('data-srch')||'').indexOf(q)>=0)&&(f==='all'||(c.getAttribute('data-st')||'').split(' ').indexOf(f)>=0); c.style.display=ok?'':'none'; if(ok) vis++; }); gb.style.display=vis?'':'none'; }
 }
 function pfmSetDate(delta){ const d=new Date(_pfmDate+'T12:00:00'); const m=_pfmMode||'daily'; if(m==='week') d.setDate(d.getDate()+delta*7); else if(m==='month') d.setMonth(d.getMonth()+delta); else if(m==='year') d.setFullYear(d.getFullYear()+delta); else d.setDate(d.getDate()+delta); _pfmDate=bookingV2LocalYMD(d); renderDailyPFM(); }
 function pfmIsProforma(bk){ const a=sbGetAgentFor(bk); return !!(a && a.payType==='proforma'); }
@@ -7674,9 +7677,12 @@ function _pfmEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/
 function pfmInvPart(inv,bkId){
   if(!inv) return null;
   const li=(inv.lineItems||[]).filter(l=>l&&(l.bookingId||l.serverBookingId));
+  if((li.length||(inv.bookingIds||[]).length)<2) return null;   /* ใบเดี่ยว = เกือบทุกใบ · จบตรงนี้ ไม่ต้องค้นใบจอง */
+  /* ใบแจ้งหนี้จำเลขใบจองตอนที่อ่านมา · ใบจองที่ถูกโหลดเข้าหน้าทีหลังอาจได้เลขอื่น จึงเทียบเลขของ server (opsId) ด้วย */
+  const _b=(SB_BOOKINGS||[]).find(x=>x.id===bkId), sid=(_b&&_b.opsId)||bkId, mine=id=>id===bkId||id===sid;
   let n=0, own=0, all=0;
-  if(li.length){ const ids=new Set(); li.forEach(l=>{ const a=(+l.amount||0)-(+l.discount||0); ids.add(l.serverBookingId||l.bookingId); all+=a; if(l.bookingId===bkId||l.serverBookingId===bkId) own+=a; }); n=ids.size; }
-  else { const ids=inv.bookingIds||[]; n=ids.length; if(n>1) ids.forEach(id=>{ const b=(SB_BOOKINGS||[]).find(x=>x.id===id); const a=b?acctBookingTotal(b):0; all+=a; if(id===bkId) own=a; }); }
+  if(li.length){ const ids=new Set(); li.forEach(l=>{ const a=(+l.amount||0)-(+l.discount||0); ids.add(l.serverBookingId||l.bookingId); all+=a; if(mine(l.bookingId)||mine(l.serverBookingId)) own+=a; }); n=ids.size; }
+  else { const ids=inv.bookingIds||[]; n=ids.length; if(n>1) ids.forEach(id=>{ const b=(SB_BOOKINGS||[]).find(x=>x.id===id); const a=b?acctBookingTotal(b):0; all+=a; if(mine(id)) own=a; }); }
   if(n<2) return null;
   const k=all>0?Math.min(1,Math.max(0,own/all)):1/n, c2=v=>Math.round(v*100)/100;
   return { n, total:c2((+inv.total||0)*k), balance:c2(acctInvoiceBalance(inv)*k) };
@@ -7755,6 +7761,48 @@ function pfmGrpIssue(){
     /* §pfmGrpFind (2026-12-26) · owner: "เรากดรวมไปแล้ว แต่หาไม่เจอ" · ออกเสร็จเปิดใบให้เห็นทันที */
     .then(()=>{ if(made&&made.id) return acctOpenDoc(made.id,'invoice'); });
 }
+/* §pfmGrpBox · รายการทั้งหมดบนใบ · รวมรายการที่อยู่นอกช่วงวันที่ที่ดูอยู่ (อ่านจากบรรทัดบนใบแจ้งหนี้) */
+let _pfmGrpTog={};   // เลขใบ -> เปิด/พับ ที่ผู้ใช้กดเอง · ไม่ได้กด = ใบที่ยังค้างเปิด ใบที่จ่ายครบพับ
+function pfmGrpItems(G){
+  const li=(G.inv.lineItems||[]).filter(l=>l&&(l.bookingId||l.serverBookingId)), by={}, ord=[];
+  li.forEach(l=>{ const id=G.rows[l.bookingId]?l.bookingId:(G.rows[l.serverBookingId]?l.serverBookingId:(l.bookingId||l.serverBookingId)); if(!by[id]){ by[id]={id,amt:0,label:String(l.label||'')}; ord.push(by[id]); } by[id].amt+=(+l.amount||0)-(+l.discount||0); });
+  if(!li.length) (G.inv.bookingIds||[]).forEach(id=>{ const b=(SB_BOOKINGS||[]).find(x=>x.id===id); ord.push({id,amt:b?acctBookingTotal(b):0,label:''}); });
+  ord.forEach(x=>{ const w=G.rows[x.id]; if(w) Object.assign(x,w); else { const p=x.label.split(' · '), d=/^\d{4}-\d{2}-\d{2}$/.test(p[p.length-1])?p.pop():''; x.date=d; x.ref=_pfmEsc(p.length>1?p.shift():''); x.route=_pfmEsc(p.join(' · ')); x.pax=''; } });
+  return ord.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+}
+function pfmGrpBoxHTML(list){
+  if(!list.length) return '';
+  const dl=d=>{ try{ return d?new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}):''; }catch(e){ return d; } };
+  const L=list.map(G=>{ const bal=Math.max(0,acctInvoiceBalance(G.inv)), items=pfmGrpItems(G); return { G, bal, items, total:+G.inv.total||0, first:(items[0]||{}).date||'' }; });
+  L.sort((a,b)=>((a.bal>0?0:1)-(b.bal>0?0:1)) || String(a.first).localeCompare(String(b.first)));
+  const due=L.reduce((s,x)=>s+x.bal,0), td='padding:6px 8px;border-top:1px solid #EEF1F6;font-size:12px;vertical-align:middle';
+  const card=x=>{
+    const {G,bal,items,total}=x, inv=G.inv, got=Math.max(0,total-bal), nAl=items.filter(i=>i.alert).length, tk=inv.id+(bal>0?'':':paid'), open=(tk in _pfmGrpTog)?_pfmGrpTog[tk]:bal>0;
+    const col=(G.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(G.agentId):'#5B6478', ink=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(col):'#fff';
+    const vat=inv.vatMode==='exclude'?(+inv.vatAmount||0):0;
+    const srch=_pfmEsc((inv.number+' '+items.map(i=>i.srch?i.srch.toLowerCase():(i.label||'').toLowerCase()).join(' ')).toLowerCase());
+    return `<div data-pfminv="${_pfmEsc(tk)}" data-srch="${srch}" data-st="${[...new Set(items.map(i=>i.st).filter(Boolean))].join(' ')}" style="border-top:1px solid #CFE3F1">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 14px;background:#F6FAFD">
+        <button data-pfmgrptog="1" onclick="pfmGrpToggle(this)" aria-expanded="${open}" title="เปิด / พับรายการ" style="border:0;background:transparent;color:#0B4F7E;font-size:12px;width:20px;padding:2px;cursor:pointer;font-family:inherit"><span style="display:inline-block;transform:rotate(${open?90:0}deg)">&#9654;</span></button>
+        <span style="font-size:13px;font-weight:800;color:#000F4C;font-variant-numeric:tabular-nums">${_pfmEsc(inv.number)}</span>
+        <span style="font-size:11.5px;font-weight:700;color:${ink};background:${col};border-radius:6px;padding:2px 9px">${G.agentName}</span>
+        <span style="font-size:11px;color:#5B6478">${items.length} รายการ</span>
+        ${nAl?`<span style="font-size:10px;font-weight:700;color:#A32D2D;background:#FCEBEB;border-radius:8px;padding:2px 8px">${nAl} เลย cutoff</span>`:''}
+        <span style="margin-left:auto;text-align:right;font-variant-numeric:tabular-nums">${bal>0?`<span style="font-size:13px;font-weight:800;color:#A32D2D">ค้าง &#3647;${sbFmtTHB(bal)}</span>${got>0?`<div style="font-size:10px;font-weight:600;color:#0F6E56">รับแล้ว &#3647;${sbFmtTHB(got)} / ${sbFmtTHB(total)}</div>`:''}`:`<span style="font-size:12px;font-weight:700;color:#0F6E56">&#10003; จ่ายครบ &#3647;${sbFmtTHB(total)}</span>`}</span>
+        <span style="line-height:2.1">${G.act}</span>
+      </div>
+      <div data-pfmgrpitems="1" style="overflow-x:auto;${open?'':'display:none'}"><table style="width:100%;min-width:760px;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:44px"><col style="width:112px"><col style="width:150px"><col><col style="width:64px"><col style="width:104px"><col style="width:190px"></colgroup><tbody>
+      ${items.map((i,n)=>`<tr data-pfmgrpitem="${_pfmEsc(i.id)}"><td style="${td};text-align:right;color:#8A91A3">${n+1}</td><td style="${td};color:${i.alert?'#A32D2D':'#4A5268'};font-weight:600;white-space:nowrap">${dl(i.date)}</td><td title="${i.ref}" style="${td};color:#5B6478;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i.ref}</td><td style="${td};font-weight:600;color:#000F4C">${i.route}${i.cotDed>0?` <span title="เก็บเงินสดหน้าท่าแล้ว และตัดสินว่าหักจากบิล agent · ยอดค้างยังไม่ได้หักก้อนนี้ออก" style="font-size:10px;font-weight:600;color:#A32D2D;background:#FCEBEB;border:0.5px solid #E6C9C3;border-radius:7px;padding:2px 7px;white-space:nowrap">&#9888; หักที่ท่าแล้ว &#3647;${sbFmtTHB(i.cotDed)}</span>`:''}</td><td style="${td};text-align:center;color:#4A5268;white-space:nowrap">${i.pax!==''&&i.pax!=null?i.pax+' pax':''}</td><td style="${td};text-align:right;font-weight:700;color:#1F2A44;font-variant-numeric:tabular-nums">&#3647;${sbFmtTHB(i.amt)}</td><td style="${td};padding-right:14px;text-align:right">${i.chip||i.trav||''}</td></tr>`).join('')}
+      ${vat>0?`<tr><td colspan="5" style="${td};text-align:right;color:#5B6478">VAT 7%</td><td style="${td};text-align:right;font-weight:700;color:#1F2A44;font-variant-numeric:tabular-nums">&#3647;${sbFmtTHB(vat)}</td><td style="${td}"></td></tr>`:''}
+      </tbody></table></div></div>`; };
+  return `<div class="pfd-card" id="pfm-grpbox" style="border-color:#BFE0F2;margin-bottom:13px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:#DCEEF9;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:9px"><span style="font-size:12px;font-weight:800;letter-spacing:.04em;color:#000F4C">ใบรวม</span><span style="font-size:11px;color:#33617F">${L.length} ใบ · ${L.reduce((s,x)=>s+x.items.length,0)} รายการ</span></div>
+      ${due>0?`<span style="font-size:12px;color:#A32D2D;font-weight:700;font-variant-numeric:tabular-nums">ค้าง &#3647;${sbFmtTHB(due)}</span>`:''}</div>
+    ${L.map(card).join('')}</div>`;
+}
+function pfmGrpToggle(btn){ const c=btn.closest('[data-pfminv]'), t=c.querySelector('[data-pfmgrpitems]'), open=t.style.display==='none';
+  t.style.display=open?'':'none'; btn.setAttribute('aria-expanded',open); btn.firstElementChild.style.transform='rotate('+(open?90:0)+'deg)'; _pfmGrpTog[c.getAttribute('data-pfminv')]=open; }
 /* ป้าย "ใบรวม" บนแถว */
 function pfmGrpTag(inv,part){ return part?`<span data-pfmgrptag="1" data-inv="${_pfmEsc(inv.id)}" onclick="acctOpenDoc(this.getAttribute('data-inv'),'invoice')" title="กดเพื่อเปิดใบ · ใบแจ้งหนี้ใบเดียว ${part.n} รายการ · รับเงินครั้งเดียวทั้งใบ · ทั้งใบค้าง ${Math.round(acctInvoiceBalance(inv)).toLocaleString()} บาท" style="display:inline-block;font-size:10px;font-weight:700;color:#0B4F7E;background:#E6F3FB;border:1px solid #BFE0F2;border-radius:7px;padding:1px 7px;white-space:nowrap;line-height:1.5;cursor:pointer">ใบรวม ${_pfmEsc(inv.number)} · ${part.n} รายการ</span>`:''; }
 function pfmIssueInvoice(bkId){
@@ -8167,6 +8215,7 @@ function renderDailyPFM(){
   // rows + tallies
   let totAmt=0,paidAmt=0,unpaidAmt=0,nUnpaid=0,nAlert=0,nApproved=0;
   _pfmPick={};   /* §pfmGroup */
+  const _grpInv={}, _grpOrd=[];   /* §pfmGrpBox · ใบรวมในช่วงที่ดูอยู่ */
   const _byDate={}; const _dateOrder=[]; const _prio=[];   // _prio = outstanding items surfaced at top, sorted by nearest travel date
   list.forEach(b=>{
     const a=sbGetAgentFor(b);
@@ -8218,12 +8267,13 @@ function renderDailyPFM(){
     // actions — Finexy green
     const _gbtn='background:#000F4C;color:#fff;border:none;border-radius:13px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit';
     const _obtn='background:#fff;border:1px solid #DFE3E9;border-radius:13px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit';
-    let act='';
+    let act='', actTrav='', actInv='';
     if(!inv) act=`<button onclick="pfmIssueInvoice('${b.id}')" style="${_gbtn}">Issue PFM</button>`;
     else {
       if(unpaid){ act=`<button onclick="pfmRecordPayment('${b.id}')" style="${_gbtn}">Record</button>`;
-        if(alert) act+=` <button onclick="pfmApproveTravel('${b.id}')" title="Salesperson extends travel despite unpaid" style="${_obtn};color:#0F6E56">Extend</button> <button onclick="pfmHold('${b.id}')" style="${_obtn};color:#A32D2D">Hold</button>`;
+        if(alert) actTrav=` <button onclick="pfmApproveTravel('${b.id}')" title="Salesperson extends travel despite unpaid" style="${_obtn};color:#0F6E56">Extend</button> <button onclick="pfmHold('${b.id}')" style="${_obtn};color:#A32D2D">Hold</button>`;
       }
+      const _actRec=act; act+=actTrav;
       /* §สลิป · ปุ่มนี้เคยโผล่เฉพาะตอนมีสลิปอยู่แล้ว (_nSlip>0) และการแนบทำได้ที่ Record modal ที่เดียว
          ซึ่งหายไปทันทีที่จ่ายครบ → บุ๊กกิ้งที่ลืมแนบสลิป หรือแนบผิด ไม่มีทางกลับเข้าไปแก้ได้เลย
          ตอนนี้โผล่เสมอเมื่อออกใบแจ้งหนี้แล้ว · 0 ไฟล์ = "+ สลิป" (ขาว) · มีแล้ว = นับจำนวน (เขียว) */
@@ -8232,6 +8282,7 @@ function renderDailyPFM(){
       act+=` <button onclick="acctOpenDoc('${inv.id}','invoice')" title="ดู/พิมพ์ใบแจ้งหนี้" style="${_obtn}">View</button>`;
       /* §pfmEdit · บันทึกรับเงินผิด (ยอด/วันที่/ช่องทาง) หรือกด Issue PFM ผิดใบ → เดิมไม่มีทางแก้จากหน้านี้ */
       if(pfmEditCan()) act+=` <button onclick="pfmEditOpen('${b.id}')" title="แก้ไขยอดที่บันทึกรับ / ลบรายการ / ยกเลิกใบ PFM" style="${_obtn};color:#185FA5">&#9998; แก้ไข</button>`;
+      if(_part&&!_pre) actInv=_actRec+act.slice((_actRec+actTrav).length);
     }
     const tdc='padding:9px 10px;font-size:12px;border-top:1px solid #EEF1F6;vertical-align:middle';
     const _stKey = held?'hold':approved?'approved':(!unpaid&&inv)?'paid':alert?'alert':inv?'awaiting':'noinv';
@@ -8254,9 +8305,15 @@ function renderDailyPFM(){
     </tr>`;
     if(!_byDate[_btDate]){ _byDate[_btDate]=[]; _dateOrder.push(_btDate); }
     _byDate[_btDate].push({tr:_trHtml, ag:String(a?a.name:(b.agentId||'')).toLowerCase(), total:(_pre?_got:total), paid:(_pre?_got:paid), bal:(_pre?0:bal), alert});
-    if(unpaid && !approved && !held && !_pre){   // outstanding → surface at top, ordered by nearest travel date
+    /* §pfmGrpBox (2026-12-26) · owner: "พอมันรวมกันแล้ว น่าจะไปอยู่อีก อันนึงเลย ว่าเป็นใบรวม มีรายการอะไรบ้าง"
+       รายการที่อยู่ในใบรวมไม่ขึ้นปนในกล่องค้างชำระแล้ว · อยู่ในกล่อง "ใบรวม" ของตัวเอง 1 ใบ = 1 ก้อน */
+    if(_part && !_pre){
+      const G=_grpInv[inv.id]||(_grpOrd.push(inv.id), _grpInv[inv.id]={ inv, agentId:b.agentId, agentName:esc(a?a.name:b.agentId), act:actInv, rows:{} });
+      G.rows[b.id]=G.rows[b.opsId||b.id]={ date:_btDate, route:esc(route?route.name:trip.routeId), ref:esc(b.voucherRef||b.code||b.id), pax, alert, trav:actTrav, chip:(held||approved)?chip:'', cotDed:(_cw&&unpaid?_cw.deduct:0), srch:_srch, st:_stKey };
+    }
+    else if(unpaid && !approved && !held && !_pre){   // outstanding → surface at top, ordered by nearest travel date
       _prio.push({ btDate:_btDate, bal, alert, act, cotDed:(_cw?_cw.deduct:0), hasInv:!!inv, invTot:(inv?(_part?_part.total:(+inv.total||0)):total), got:(inv?Math.max(0,(_part?_part.total:(+inv.total||0))-bal):0),
-        id:b.id, can:_can, grp:pfmGrpTag(inv,_part),
+        id:b.id, can:_can,
         voucher:esc(b.voucherRef||b.code||b.id), agentName:esc(a?a.name:b.agentId), agentId:b.agentId,
         vc:((b.voucherRef&&b.voucherRef!==b.code&&b.voucherRef!==b.id&&!/^(BK-|LOV-|booking_|lg_)/i.test(b.voucherRef))?esc(b.voucherRef):''),
         routeName:esc(route?route.name:trip.routeId), pax, srch:_srch, st:_stKey });
@@ -8301,7 +8358,7 @@ function renderDailyPFM(){
       <td style="${ptd};padding-left:14px;padding-right:0">${x.can?pfmCbHTML(x.id):''}</td>
       <td style="${ptd};white-space:nowrap"><span style="display:inline-block;font-size:10px;font-weight:700;color:${x.alert?'#A32D2D':(upcoming?'#7A4A00':'#4A5268')};background:${x.alert?'#FCEBEB':(upcoming?'#FDF3E2':'#F1EFE8')};border-radius:7px;padding:3px 8px;min-width:92px;text-align:center">${dl}${x.alert?' · เลย':''}</span></td>
       ${inAg?'':`<td style="${ptd};overflow:hidden"><span title="${x.agentName}" style="display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:11.5px;font-weight:700;color:${pfmInk(acol)};background:${acol};border-radius:6px;padding:2px 9px">${x.agentName}</span></td>`}
-      <td ${inAg?'colspan="2" ':''}data-pfmprog="1" style="${ptd};font-size:12.5px;font-weight:600;color:#000F4C;line-height:1.35">${x.routeName}${x.vc?` <span style="font-size:11px;font-weight:500;color:#8A91A3;font-variant-numeric:tabular-nums;white-space:nowrap">· VC ${x.vc}</span>`:''}${x.grp?` ${x.grp}`:''}</td>
+      <td ${inAg?'colspan="2" ':''}data-pfmprog="1" style="${ptd};font-size:12.5px;font-weight:600;color:#000F4C;line-height:1.35">${x.routeName}${x.vc?` <span style="font-size:11px;font-weight:500;color:#8A91A3;font-variant-numeric:tabular-nums;white-space:nowrap">· VC ${x.vc}</span>`:''}</td>
       <td style="${ptd};text-align:center;font-size:11.5px;color:#4A5268;white-space:nowrap">${x.pax||''} pax</td>
       <td style="${ptd};text-align:right;white-space:nowrap"><span style="font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:800;color:#A32D2D">&#3647;${sbFmtTHB(x.bal)}</span>
       ${(x.hasInv&&x.got>0)?`<div title="รับเงินแล้ว ${Math.round(x.got).toLocaleString()} จากยอดใบ ${Math.round(x.invTot).toLocaleString()} บาท · ตัวเลขสีแดงคือยอดที่ยังขาด" style="font-size:10px;font-weight:600;color:#0F6E56;margin-top:1px;font-variant-numeric:tabular-nums">รับแล้ว &#3647;${sbFmtTHB(x.got)} / ${sbFmtTHB(x.invTot)}</div>`:''}
@@ -8338,7 +8395,8 @@ function renderDailyPFM(){
       ${(!byAg&&items.length>_prioCap)?`<div data-pfmmore="1" style="padding:8px 15px;font-size:11px;color:#9a988f;background:#fcfbf9">+${items.length-_prioCap} รายการเพิ่มเติม · ดูในรายการด้านล่าง</div>`:''}
     </div>`;
   };
-  const prioCard = _prioBox(_prio.filter(x=>(x.btDate||'')>=_todayY), '&#9888; ต้องเก็บก่อนเดินทาง · ค้างชำระ', 'เรียงตามใกล้วันเดินทาง', false)
+  const grpCard = pfmGrpBoxHTML(_grpOrd.map(k=>_grpInv[k]));
+  const prioCard = grpCard + _prioBox(_prio.filter(x=>(x.btDate||'')>=_todayY), '&#9888; ต้องเก็บก่อนเดินทาง · ค้างชำระ', 'เรียงตามใกล้วันเดินทาง', false)
     + _prioBox(_prio.filter(x=>(x.btDate||'')<_todayY), 'เดินทางแล้ว · ยังไม่ได้รับเงิน', 'ทริปที่ผ่านไปแล้ว เรียงจากวันเก่าสุด', true);
   // inline icons (no Tabler webfont in app)
   const _ic=(p,c,sz)=>`<svg width="${sz||15}" height="${sz||15}" viewBox="0 0 24 24" fill="none" stroke="${c||'#8a978c'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle">${p}</svg>`;
