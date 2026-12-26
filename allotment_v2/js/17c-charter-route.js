@@ -261,7 +261,21 @@ function chrCSS(){
       + H + '.chp-wrap.cm3 .chp-bk{padding:5px 0;font-size:13px}'
       + H + '.chp-wrap.cm3 .chp-tiers{gap:7px;margin-top:8px}' + H + '.chp-wrap.cm3 .chp-tier{padding:8px 10px}' + H + '.chp-wrap.cm3 .chp-tier .big{font-size:19px}'
       + H + '.chp-wrap.cm3 .chp-tier .m,' + H + '.chp-wrap.cm3 .chp-tier .ph,' + H + '.chp-wrap.cm3 .chp-tier .pf{font-size:12px}'
-      + H + '.chp-wrap.cm3 .chp-sr{padding:5px 0;font-size:13px}'
+      /* §chrTight (2026-12-26) · owner: "ส่วนอื่น สามารถปรับให้กระชับได้อีกนะ" · คอลัมน์สองและสามบีบให้เห็นครบในจอ 1440 × 900 */
+      + H + '.chp-wrap.cm3 .chp-card{padding:10px 13px}' + H + '.chp-wrap.cm3 .chp-sec{margin:0 0 6px;font-size:11.5px}' + H + '.chp-wrap.cm3 .chp-sec.gap{margin-top:9px}'
+      + H + '.chp-wrap.cm3 .chp-in{height:32px}' + H + '.chp-wrap.cm3 .chp-lb{margin-bottom:3px;font-size:12.5px}'
+      + H + '.chp-wrap.cm3 .chp-pax{gap:4px 6px}' + H + '.chp-wrap.cm3 .chp-num{padding:2px}' + H + '.chp-wrap.cm3 .chp-num button{width:25px;height:25px;font-size:14px}' + H + '.chp-wrap.cm3 .chp-num input{font-size:13.5px}' + H + '.chp-wrap.cm3 .chp-tot{margin-top:5px;font-size:12.5px}'
+      + H + '.chp-wrap.cm3 .chp-add{padding:5px 0;font-size:13px;gap:8px}' + H + '.chp-wrap.cm3 .chp-add input{width:15px;height:15px}' + H + '.chp-wrap.cm3 .chp-van{margin:0 0 5px 23px;padding:6px 8px}' + H + '.chp-wrap.cm3 .chp-vr{margin-top:5px}'
+      + H + '.chp-wrap.cm3 .chr-c2 .chp-fld:has(#chp-comm){display:flex;align-items:center;gap:8px;margin-bottom:5px}' + H + '.chp-wrap.cm3 .chr-c2 .chp-fld:has(#chp-comm) .chp-lb{flex:1;margin:0}' + H + '.chp-wrap.cm3 #chp-comm{width:74px;flex:none;text-align:center}'
+      + H + '.chp-wrap.cm3 .chp-note{font-size:11.5px;line-height:1.4}'
+      + H + '.chp-wrap.cm3 .chp-bk{grid-template-columns:minmax(0,1fr) 70px 78px 38px;padding:4px 0;font-size:13px}' + H + '.chp-wrap.cm3 .chp-bk > span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' + H + '.chp-wrap.cm3 .chp-bk .bar{height:7px}'
+      + H + '.chp-wrap.cm3 .chp-warn{padding:6px 9px;font-size:12.5px;line-height:1.4;gap:7px;margin-top:5px}'
+      + H + '.chp-wrap.cm3 .chp-tgt{gap:7px}' + H + '.chp-wrap.cm3 .chp-tgt .chp-in{width:80px}' + H + '.chp-wrap.cm3 .chp-seg button{height:30px}'
+      + H + '.chp-wrap.cm3 .chp-tiers{gap:6px;margin-top:7px}' + H + '.chp-wrap.cm3 .chp-tier{padding:6px 9px}' + H + '.chp-wrap.cm3 .chp-tier .big{font-size:18px;margin:2px 0 0}' + H + '.chp-wrap.cm3 .chp-tier .pf{margin-top:2px}'
+      + H + '.chp-wrap.cm3 #chp-offer{width:150px !important}'
+      + H + '.chp-wrap.cm3 .chp-sr{padding:4px 0;font-size:12.5px;grid-template-columns:92px 1fr}'
+      + H + '.chp-wrap.cm3 .chp-kpi{padding:7px 10px}' + H + '.chp-wrap.cm3 .chp-btn{padding:8px 16px}'
+      + H + '.chp-wrap.cm3 .chr-rent{margin-top:7px;padding:7px 10px}'
     + '}'
     + H + '.chr-lnk{border:0;background:transparent;color:#006595;font:600 12.5px inherit;font-family:inherit;cursor:pointer;padding:0;text-decoration:underline}';
   var st = document.createElement('style'); st.id = 'chr-css'; st.textContent = css; document.head.appendChild(st);
