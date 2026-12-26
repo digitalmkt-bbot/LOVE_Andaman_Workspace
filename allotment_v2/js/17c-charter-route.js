@@ -233,8 +233,41 @@ function chrCSS(){
     + H + '.chr-rent{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 12px;border:1px solid #F2D9A6;border-radius:11px;background:#FFF9EC;font-size:13px}'
     + H + '.chr-rent .l{font-weight:700;white-space:nowrap}' + H + '.chr-rent .h{flex:1;min-width:0;font-size:12px;color:#6B7890;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' + H + '.chr-rent .chr-need{color:#9A1F19;font-weight:600}'
     + H + '.chr-rent input{width:92px;height:30px;border:1px solid #B4BFD0;border-radius:7px;padding:0 7px;text-align:right;font:600 13.5px inherit;font-family:inherit;color:#000F4C;outline:0;background:#fff}'
+    + '@media (min-width:1101px){'
+      + H + '.chp-wrap.cm3{grid-template-columns:minmax(262px,320px) minmax(262px,320px) minmax(0,1fr);gap:12px}'
+      + H + '.chp-wrap.cm3 .chp-card.chp-inp{padding:12px 14px}'
+      + H + '.chp-wrap.cm3 .chp-fld{margin-bottom:9px}'
+      + H + '.chp-wrap.cm3 .chr-row{padding-bottom:8px}'
+      + H + '.chp-wrap.cm3 .chr-addbox{margin-top:8px;padding:8px 10px 4px}'
+      + H + '.chp-wrap.cm3 .chr-chip{height:26px;padding:0 10px;margin:0 4px 5px 0}'
+      + H + '.chp-wrap.cm3 .chp-sec.gap{margin-top:10px}'
+      + H + '.chp-wrap.cm3 .chp-cls{grid-template-columns:repeat(2,minmax(0,1fr))}'
+      + H + '.chp-wrap.cm3 .chp-vrow{flex-wrap:wrap}'
+      + H + '.chp-wrap.cm3 .chr-rent{flex-wrap:wrap}' + H + '.chp-wrap.cm3 .chr-rent .l{flex:1 1 100%}'
+      + H + '.chp-wrap.cm3 .chp-out{gap:10px}'
+      + H + '.chp-wrap.cm3 .chp-pax{grid-template-columns:56px 1fr 1fr;gap:6px}'
+    + '}@media (min-width:1101px) and (max-width:1899px){'
+      + H + '.chp-wrap.cm3 .chp-kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}'
+      + H + '.chp-wrap.cm3 .chp-kpi{padding:8px 10px}' + H + '.chp-wrap.cm3 .chp-kpi .v{font-size:19px}' + H + '.chp-wrap.cm3 .chp-kpi .k{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + H + '.chp-wrap.cm3 .chp-kpi .s{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + H + '.chp-wrap.cm3 .chp-out > .chp-row2{flex:1 1 0;min-height:300px;grid-template-columns:1.2fr 1fr;grid-template-rows:minmax(0,1fr);gap:10px}'
+      + H + '.chp-wrap.cm3 .chp-col:first-child > .chp-card:last-child,' + H + '.chp-wrap.cm3 .chp-col > .chp-sum{flex:1 1 0;min-height:110px;overflow-y:auto;overscroll-behavior:contain}'
+      + H + '.chp-wrap.cm3 .chp-out .chp-card{padding:12px 12px}'
+      + H + '.chp-wrap.cm3 .chp-bk{grid-template-columns:minmax(0,1fr) auto 30px;gap:6px;padding:5px 0;font-size:12.5px}' + H + '.chp-wrap.cm3 .chp-bk .bar{display:none}'
+      + H + '.chp-wrap.cm3 .chp-tiers{grid-template-columns:1fr;gap:6px;margin-top:8px}'
+      + H + '.chp-wrap.cm3 .chp-tier{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;padding:7px 11px}'
+      + H + '.chp-wrap.cm3 .chp-tier .big{grid-column:2;grid-row:1;margin:0;font-size:18px;text-align:right}' + H + '.chp-wrap.cm3 .chp-tier .ph{grid-column:2;grid-row:2;text-align:right;font-size:12px}'
+      + H + '.chp-wrap.cm3 .chp-tier .m{grid-column:1;grid-row:1;font-size:12px;white-space:nowrap}' + H + '.chp-wrap.cm3 .chp-tier{padding:6px 10px}' + H + '.chp-wrap.cm3 .chp-tier .pf{white-space:nowrap}' + H + '.chp-wrap.cm3 .chp-tier .pf{grid-column:1;grid-row:2;margin:1px 0 0;font-size:12px}'
+      + H + '.chp-wrap.cm3 .chp-tgt .chp-in{width:70px}'
+      + H + '.chp-wrap.cm3 .chp-sr{grid-template-columns:74px 1fr;gap:8px;padding:5px 0;font-size:13px}'
+    + '}'
     + H + '.chr-lnk{border:0;background:transparent;color:#006595;font:600 12.5px inherit;font-family:inherit;cursor:pointer;padding:0;text-decoration:underline}';
   var st = document.createElement('style'); st.id = 'chr-css'; st.textContent = css; document.head.appendChild(st);
+}
+/* §chrCols (2026-12-26) · owner: "ต้องแบ่งหน้า คอลัมน์แรกเป็นการเลือกทริปเรือ สองเป็นรายละเอียดอื่นๆ ที่มีในทริป · อยากให้จบในหน้าเดียว ไม่อยากเลื่อน"
+   โหมดจัดเส้นทางเอง: การ์ดซ้าย = เส้นทาง · การ์ดกลาง = วัน เรือ ลูกค้า ของเสริม · ขวา = ต้นทุนและราคา (โหมดโปรแกรมที่มีเหมือนเดิม) */
+function chrSplitHtml(){
+  return '</div><div class="chp-card chp-inp chr-c2" id="chr-c2"><div class="chp-sec">' + chpL('รายละเอียดทริป', 'Trip details') + '</div>';
 }
 function chrModeHtml(){
   chrCSS();

@@ -635,11 +635,11 @@ function chpInputsHtml(X, full){
   if(rent && !(rent.perTrip > 0)) rent = null;
   var over = px.n > X.cap, pct = Math.min(100, X.cap ? Math.round(px.n / X.cap * 100) : 0);
   var h = '<div class="chp-card chp-inp">';
-  h += '<div class="chp-sec chp-sech"><span>' + chpL('1 · โปรแกรมและเรือ', '1 · Programme & boat') + '</span><button type="button" class="chp-clr" id="chp-clr" onclick="chpReset()" title="' + chpL('ล้างค่าทั้งหมด เริ่มใบเสนอราคาใหม่ (โปรแกรมและวันที่คงเดิม)', 'Clear everything for a new quote (programme and date stay)') + '">↺ ' + chpL('ล้าง', 'Clear') + '</button></div>';
+  h += '<div class="chp-sec chp-sech"><span>' + (pl.custom ? chpL('1 · เส้นทาง', '1 · Route') : chpL('1 · โปรแกรมและเรือ', '1 · Programme & boat')) + '</span><button type="button" class="chp-clr" id="chp-clr" onclick="chpReset()" title="' + chpL('ล้างค่าทั้งหมด เริ่มใบเสนอราคาใหม่ (โปรแกรมและวันที่คงเดิม)', 'Clear everything for a new quote (programme and date stay)') + '">↺ ' + chpL('ล้าง', 'Clear') + '</button></div>';
   /* §chpPierPick · owner: "ฝั่งโปรแกรม ควรมีให้เลือกท่าเรือแยกด้วยไหม" · ปุ่มท่าเรือย้ายจากหัวหน้ามาอยู่เหนือช่องโปรแกรม */
   var cm = !!pl.custom;
   h += chrModeHtml();   /* §chpRoute */
-  if(cm) h += chrBuilderHtml(X, full);
+  if(cm) h += chrBuilderHtml(X, full) + chrSplitHtml();   /* §chrCols · ปิดการ์ดเส้นทาง เปิดการ์ดรายละเอียดทริป */
   if(!cm){
   var pOrd = (typeof PO_PIERS !== 'undefined') ? PO_PIERS.map(function(p){ return p.k; }) : ['panwa','tublamu','ranong'];
   var pPill = function(k, t){ return '<button type="button" data-p="' + k + '" class="chp-pill' + (_chp.pier === k ? ' on' : '') + '" onclick="chpPier(\'' + k + '\')">' + e(t) + '</button>'; };
@@ -917,7 +917,7 @@ function chpDraw(){
   h += '<div class="chp-mtabs"><button type="button" class="' + (_chp.mtab === 'in' ? 'on' : '') + '" onclick="chpTab(\'in\')">' + chpL('กรอก', 'Input') + '</button>'
     + '<button type="button" class="' + (_chp.mtab === 'price' ? 'on' : '') + '" onclick="chpTab(\'price\')">' + chpL('ราคา', 'Price') + '</button>'
     + (full ? '<button type="button" class="' + (_chp.mtab === 'cost' ? 'on' : '') + '" onclick="chpTab(\'cost\')">' + chpL('ต้นทุน', 'Cost') + '</button>' : '') + '</div>';
-  h += '<div class="chp-wrap">' + chpInputsHtml(X, full) + chpOutHtml(X, full) + '</div>';
+  h += '<div class="chp-wrap' + (X.pl.custom ? ' cm3' : '') + '">' + chpInputsHtml(X, full) + chpOutHtml(X, full) + '</div>';
   h += '<div class="chp-stk"><div><div class="k">' + chpL('ราคาแนะนำ · ', 'Suggested price · ') + ((_chp.mode === 'thb') ? chpL('กำไร ', 'Profit ') + chpN(+_chp.thb || 0) + ' ฿' : chpL('กำไร ', 'Profit ') + (+_chp.target || 0) + '%') + '</div><div class="v">' + chpN(X.tgt.price) + ' ฿</div></div>'
     + (_chp.mtab === 'price' ? '<button type="button" onclick="chpCopy()">' + chpL('คัดลอกไป LINE', 'Copy for LINE') + '</button>' : '<button type="button" onclick="chpTab(\'price\')">' + chpL('ดูราคา &rsaquo;', 'See price &rsaquo;') + '</button>') + '</div>';
   h += '</div>';
