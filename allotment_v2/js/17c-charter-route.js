@@ -189,33 +189,47 @@ function chrKmSet(v){ var s = chrSt(); s.km = (String(v).trim() === '' || !(+v >
 function chrKmEdit(on){ _chp.kedit = !!on; if(!on) chrSt().km = ''; chpRender(); }
 
 /* ── วาด ──────────────────────────────────────────────────────────────────────────────────── */
+/* §chrLine (2026-12-26) · owner ส่งภาพ Mock up แรก: "Mock up แรกเป็นแบบนี้ไหม" · หน้าจอจริงทำตามภาพนั้น
+   เส้นลำดับ ท่า → จุดแวะ (วงกลมเลข) → กลับท่า · ป้าย อุทยาน / มื้อเที่ยง · สวิตช์ค่าขึ้นเกาะ · ชิปเพิ่มจุดแวะ (เกิน CHR_CHIPS ตัว = + อื่นๆ) */
+var CHR_CHIPS = 10;
 function chrCSS(){
   if(document.getElementById('chr-css')) return;
   var H = '#view-charterprice ';
   var css = ''
     + H + '.chr-mode{display:flex;width:100%}' + H + '.chr-mode button{flex:1;height:34px}'
-    + H + '.chr-list{border:1px solid #D5DCE8;border-radius:11px;background:#fff;overflow:hidden}'
-    + H + '.chr-row{padding:8px 10px;border-top:1px dashed #CBD3E0}' + H + '.chr-row:first-child{border-top:0}'
-    + H + '.chr-r1{display:flex;align-items:center;gap:7px}'
-    + H + '.chr-n{flex:none;width:21px;height:21px;border-radius:50%;background:#000F4C;color:#fff;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}'
-    + H + '.chr-n.p{background:#00BCDF}'
-    + H + '.chr-nm{font-weight:600;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
-    + H + '.chr-km{flex:none;font-size:12.5px;color:#4D5A73;font-variant-numeric:tabular-nums}'
-    + H + '.chr-b{flex:none;width:24px;height:24px;padding:0;border:1px solid #D5DCE8;border-radius:7px;background:#fff;color:#4D5A73;font-size:12px;line-height:1;cursor:pointer}'
-    + H + '.chr-b:hover{background:#EEF1F6}' + H + '.chr-b:disabled{opacity:.35;cursor:default}' + H + '.chr-b.x{color:#9A1F19}'
-    + H + '.chr-r2{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:6px 0 0 28px;font-size:12.5px;color:#4D5A73}'
-    + H + '.chr-pk{display:inline-block;padding:2px 8px;border-radius:999px;background:#E3F7FB;color:#006595;font-weight:600;font-size:11.5px;white-space:nowrap}'
-    + H + '.chr-pk.q{background:#FFF5E0;color:#7A4B00}' + H + '.chr-pk.no{background:#EEF1F6;color:#6B7890}'
-    + H + '.chr-sw{display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-weight:500;color:#27344F}'
-    + H + '.chr-sw input{width:15px;height:15px;accent-color:#00BCDF}'
+    + H + '.chr-list{position:relative;padding:2px 0 0}'
+    + H + '.chr-row{position:relative;padding:0 0 12px 40px}'
+    + H + '.chr-row::before{content:"";position:absolute;left:12px;top:22px;bottom:-4px;width:2px;background:#BFE6F1}'
+    + H + '.chr-row.end{padding-bottom:6px}' + H + '.chr-row.end::before{display:none}'
+    + H + '.chr-r1{display:flex;align-items:center;gap:8px;min-height:26px}'
+    + H + '.chr-n{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:#4BB4D6;color:#fff;font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;z-index:1}'
+    + H + '.chr-n.p{background:#000F4C}' + H + '.chr-n.p::after{content:"";width:7px;height:7px;border-radius:50%;background:#fff}'
+    + H + '.chr-nm{font-weight:700;flex:0 1 auto;min-width:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    + H + '.chr-tags{display:inline-flex;gap:5px;flex:none}'
+    + H + '.chr-km{flex:none;margin-left:auto;font-size:13px;font-weight:600;color:#4D5A73;font-variant-numeric:tabular-nums}'
+    + H + '.chr-b{flex:none;width:20px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:#A9B6CB;font-size:10px;line-height:1;cursor:pointer}'
+    + H + '.chr-b:hover{background:#EEF1F6;color:#27344F}' + H + '.chr-b:disabled{opacity:.3;cursor:default;background:transparent}' + H + '.chr-b.x{font-size:13px}' + H + '.chr-b.x:hover{color:#9A1F19}'
+    + H + '.chr-r2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px;font-size:12.5px;color:#6B7890}'
+    + H + '.chr-pk{flex:none;display:inline-block;padding:2px 9px;border-radius:999px;background:#E4F5EA;color:#1F7A45;font-weight:700;font-size:11.5px;white-space:nowrap}'
+    + H + '.chr-pk.q{background:#FFF5E0;color:#7A4B00}' + H + '.chr-pk.lu{background:#FDEBDD;color:#B4561B}'
+    + H + '.chr-sw{display:inline-flex;align-items:center;gap:7px;cursor:pointer;color:#6B7890;font-style:italic}'
+    + H + '.chr-sw input{position:absolute;opacity:0;width:0;height:0}'
+    + H + '.chr-sw i{flex:none;width:32px;height:18px;border-radius:999px;background:#C9D2DF;position:relative;transition:background .15s}'
+    + H + '.chr-sw i::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}'
+    + H + '.chr-sw input:checked + i{background:#4BB4D6}' + H + '.chr-sw input:checked + i::after{left:16px}'
+    + H + '.chr-sw input:focus-visible + i{box-shadow:0 0 0 3px rgba(0,188,223,.25)}'
+    + H + '.chr-lfg{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:#27344F}'
     + H + '.chr-lf{display:inline-flex;align-items:center;gap:4px}'
-    + H + '.chr-lfg{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}' + H + '.chr-lf input{width:54px;height:28px;border:1px solid #B4BFD0;border-radius:7px;padding:0 6px;text-align:right;font:600 13px inherit;font-family:inherit;color:#000F4C;outline:0}'
-    + H + '.chr-lf input:focus{border-color:#00BCDF}'
-    + H + '.chr-tot{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#F6F8FB;border-top:1px solid #D5DCE8;font-size:13px}'
-    + H + '.chr-tot b{font-size:15px}' + H + '.chr-tot .sp{flex:1}'
+    + H + '.chr-lf input{width:52px;height:26px;border:1.5px solid #4BB4D6;border-radius:8px;padding:0 6px;text-align:center;font:700 13px inherit;font-family:inherit;color:#000F4C;outline:0;background:#fff}'
+    + H + '.chr-emp{padding:0 0 12px 40px;color:#6B7890;font-size:13px}'
+    + H + '.chr-tot{display:flex;align-items:center;gap:8px;padding:10px 0 2px;border-top:1px dashed #CBD3E0;font-size:13.5px;font-weight:700}'
+    + H + '.chr-tot .sp{flex:1}' + H + '.chr-tot b{font-size:14.5px}'
     + H + '.chr-tot input{width:74px;height:30px;border:1px solid #B4BFD0;border-radius:7px;padding:0 7px;text-align:right;font:600 13.5px inherit;font-family:inherit;color:#000F4C;outline:0}'
-    + H + '.chr-emp{padding:14px 12px;color:#6B7890;font-size:13px;text-align:center}'
-    + H + '.chr-addsel{margin-top:7px}'
+    + H + '.chr-addbox{margin-top:10px;padding:10px 12px 8px;border:1px solid #BFE6F1;border-radius:11px;background:#F1FAFC}'
+    + H + '.chr-addbox .hd{font-size:12.5px;font-weight:700;color:#006595;margin-bottom:7px}'
+    + H + '.chr-addbox .gp{font-size:11.5px;color:#6B7890;margin:4px 0 5px}'
+    + H + '.chr-chip{display:inline-block;margin:0 5px 6px 0;height:28px;padding:0 12px;border-radius:999px;border:1px solid #B4BFD0;background:#fff;color:#27344F;font:600 12.5px inherit;font-family:inherit;cursor:pointer}'
+    + H + '.chr-chip:hover{border-color:#4BB4D6;color:#006595}' + H + '.chr-chip.more{border-style:dashed;color:#006595}'
     + H + '.chr-lnk{border:0;background:transparent;color:#006595;font:600 12.5px inherit;font-family:inherit;cursor:pointer;padding:0;text-decoration:underline}';
   var st = document.createElement('style'); st.id = 'chr-css'; st.textContent = css; document.head.appendChild(st);
 }
@@ -225,50 +239,60 @@ function chrModeHtml(){
     + '</button><button type="button" class="' + (chrOn() ? 'on' : '') + '" onclick="chrMode(1)">' + chpL('จัดเส้นทางเอง', 'Custom route') + '</button></div></div>';
 }
 function chrParkChip(d){
-  if(d.park && CHR_PARKS[d.park]){ var p = CHR_PARKS[d.park];
-    if(!(p.u > 0)) return '<span class="chr-pk q">' + chpE(chpL('อุทยาน', 'Park: ') + (chpEn() ? p.en : p.th)) + chpL(' · ยังไม่มีราคา', ' · no fee set') + '</span>';
-    return '<span class="chr-pk' + (p.chk ? ' q' : '') + '" title="' + chpE(chpEn() ? p.en : p.th) + '">' + chpL('อุทยาน ตช. ', 'Park F ') + chpN(p.u) + chpL(' · ไทย ', ' · Thai ') + chpN(p.uTH) + '</span>'; }
-  if(d.chk) return '<span class="chr-pk q">' + chpL('อุทยาน ต้องยืนยัน', 'Park fee to confirm') + '</span>';
-  return '<span class="chr-pk no">' + chpL('ไม่มีอุทยาน', 'No park') + '</span>';
+  var t = '';
+  if(d.park && CHR_PARKS[d.park]){ var p = CHR_PARKS[d.park], nm = chpE(chpEn() ? p.en : p.th);
+    if(!(p.u > 0)) t = '<span class="chr-pk q" title="' + nm + '">' + chpL('อุทยาน ยังไม่มีราคา', 'Park: no fee set') + '</span>';
+    else t = '<span class="chr-pk' + (p.chk ? ' q' : '') + '" title="' + nm + chpL(' · ต่างชาติ ', ' · foreign ') + chpN(p.u) + chpL(' · ไทย ', ' · Thai ') + chpN(p.uTH) + '">' + chpL('อุทยาน ', 'Park ') + chpN(p.u) + '</span>'; }
+  else if(d.chk) t = '<span class="chr-pk q">' + chpL('อุทยาน ต้องยืนยัน', 'Park to confirm') + '</span>';
+  if(d.lunch) t += '<span class="chr-pk lu">' + chpL('มื้อเที่ยง', 'Lunch') + '</span>';
+  return t;
 }
+function chrMore(on){ _chp.cmore = !!on; chpRender(); }
 /* กล่องจัดเส้นทาง · แทนช่อง ท่าเรือ + โปรแกรม ของโหมดปกติ */
 function chrBuilderHtml(X, full){
   var e = chpE, s = chrSt(), G = chrLegs(), used = {}, h = '';
   var pill = function(k){ return '<button type="button" data-p="' + k + '" class="chp-pill' + (s.pier === k ? ' on' : '') + '" onclick="chrPier(\'' + k + '\')">' + e(chpPN(k)) + '</button>'; };
   h += '<div class="chp-fld"><div class="chp-lb">' + chpL('ออกจากท่า', 'Departs from') + '</div><div class="chp-pills in">' + Object.keys(CHR_PIERS).map(pill).join('') + '</div></div>';
-  h += '<div class="chp-fld"><div class="chp-lb">' + chpL('จุดแวะ ตามลำดับ', 'Stops, in order') + '</div><div class="chr-list" id="chr-list">';
-  if(!s.stops.length) h += '<div class="chr-emp">' + chpL('ยังไม่มีจุดแวะ · เลือกจากรายการด้านล่าง', 'No stops yet. Pick from the list below.') + '</div>';
+  h += '<div class="chp-fld"><div class="chp-lb">' + chpL('จุดแวะ · เรียงตามลำดับ', 'Stops · in order') + '</div><div class="chr-list" id="chr-list">';
+  h += '<div class="chr-row"><span class="chr-n p"></span><div class="chr-r1"><span class="chr-nm">' + chpL('ท่า ', '') + e(chpPN(s.pier)) + '</span></div></div>';
+  if(!s.stops.length) h += '<div class="chr-emp">' + chpL('ยังไม่มีจุดแวะ · กดเลือกจากด้านล่าง', 'No stops yet. Pick from below.') + '</div>';
   s.stops.forEach(function(x, i){
     var d = chrStop(x.id); used[x.id] = 1;
-    h += '<div class="chr-row" data-s="' + e(x.id) + '"><div class="chr-r1"><span class="chr-n">' + (i + 1) + '</span><span class="chr-nm">' + e(chrNm(d)) + '</span>'
+    h += '<div class="chr-row" data-s="' + e(x.id) + '"><span class="chr-n">' + (i + 1) + '</span><div class="chr-r1"><span class="chr-nm">' + e(chrNm(d)) + '</span><span class="chr-tags">' + chrParkChip(d) + '</span>'
       + '<span class="chr-km">' + Math.round(G.legs[i]) + chpL(' กม.', ' km') + '</span>'
       + '<button type="button" class="chr-b" title="' + chpL('เลื่อนขึ้น', 'Move up') + '"' + (i ? '' : ' disabled') + ' onclick="chrMove(' + i + ',-1)">&#9650;</button>'
       + '<button type="button" class="chr-b" title="' + chpL('เลื่อนลง', 'Move down') + '"' + (i < s.stops.length - 1 ? '' : ' disabled') + ' onclick="chrMove(' + i + ',1)">&#9660;</button>'
       + '<button type="button" class="chr-b x" title="' + chpL('เอาออก', 'Remove') + '" onclick="chrDel(' + i + ')">&#10005;</button></div>'
-      + '<div class="chr-r2">' + chrParkChip(d)
-      + '<label class="chr-sw"><input type="checkbox"' + (x.lf ? ' checked' : '') + ' onchange="chrLf(' + i + ',this.checked)">' + chpL('ค่าขึ้นเกาะ', 'Landing fee') + '</label>'
+      + '<div class="chr-r2"><label class="chr-sw"><input type="checkbox"' + (x.lf ? ' checked' : '') + ' onchange="chrLf(' + i + ',this.checked)"><i></i>' + chpL('ค่าขึ้นเกาะ', 'Landing fee') + '</label>'
       + (x.lf ? '<span class="chr-lfg"><span class="chr-lf">' + chpL('ตช.', 'F') + '<input id="chr-fr-' + i + '" type="number" min="0" step="10" value="' + e(x.fr) + '" placeholder="0" onchange="chrLfSet(' + i + ',\'fr\',this.value)"></span>'
               + '<span class="chr-lf">' + chpL('ไทย', 'Thai') + '<input id="chr-th-' + i + '" type="number" min="0" step="10" value="' + e(x.th) + '" placeholder="' + e(x.fr === '' ? 0 : x.fr) + '" onchange="chrLfSet(' + i + ',\'th\',this.value)"></span>'
-              + '<span>' + chpL('฿/คน', '฿/pax') + '</span></span>' : '')
+              + '<span>' + chpL('฿/คน', '฿/pax') + '</span></span>' : '<span>' + chpL('ไม่มี', 'None') + '</span>')
       + '</div></div>';
   });
+  h += '<div class="chr-row end"><span class="chr-n p"></span><div class="chr-r1"><span class="chr-nm">' + chpL('กลับท่า', 'Back to pier') + '</span>' + (s.stops.length ? '<span class="chr-km">' + Math.round(G.back) + chpL(' กม.', ' km') + '</span>' : '') + '</div></div>';
   if(s.stops.length){
-    h += '<div class="chr-row"><div class="chr-r1"><span class="chr-n p">&#8617;</span><span class="chr-nm">' + chpL('กลับท่า ', 'Back to ') + e(chpPN(s.pier)) + '</span><span class="chr-km">' + Math.round(G.back) + chpL(' กม.', ' km') + '</span></div></div>';
     var man = s.km !== '';
     h += '<div class="chr-tot"><span>' + chpL('ระยะทางรวม', 'Total distance') + '</span>'
       + ((_chp.kedit || man)
-          ? '<input id="chr-km" type="number" min="0" step="1" value="' + chrKm() + '" onchange="chrKmSet(this.value)"><span>' + chpL('กม.', 'km') + '</span><span class="sp"></span><button type="button" class="chr-lnk" onclick="chrKmEdit(0)">' + chpL('กลับเป็น ' + G.auto + ' กม. (อัตโนมัติ)', 'Back to ' + G.auto + ' km (auto)') + '</button>'
-          : '<b id="chr-kmv">' + chrKm() + chpL(' กม.', ' km') + '</b><span class="sp"></span><button type="button" class="chr-lnk" onclick="chrKmEdit(1)">' + chpL('แก้ระยะ', 'Edit') + '</button>')
+          ? '<span class="sp"></span><button type="button" class="chr-lnk" onclick="chrKmEdit(0)">' + chpL('กลับเป็น ' + G.auto + ' กม.', 'Back to ' + G.auto + ' km') + '</button><input id="chr-km" type="number" min="0" step="1" value="' + chrKm() + '" onchange="chrKmSet(this.value)"><span>' + chpL('กม.', 'km') + '</span>'
+          : '<span class="sp"></span><button type="button" class="chr-lnk" onclick="chrKmEdit(1)">' + chpL('แก้ระยะ', 'Edit') + '</button><b id="chr-kmv">' + chrKm() + chpL(' กม.', ' km') + '</b>')
       + '</div>';
   }
   h += '</div>';
-  var left = CHR_STOPS.filter(function(d){ return d.pier === s.pier && !used[d.id]; }), gs = [], by = {};
-  left.forEach(function(d){ if(!by[d.g]){ by[d.g] = []; gs.push(d.g); } by[d.g].push(d); });
+  var left = CHR_STOPS.filter(function(d){ return d.pier === s.pier && !used[d.id]; });
+  var chip = function(d){ return '<button type="button" class="chr-chip" data-add="' + e(d.id) + '" onclick="chrAdd(\'' + e(d.id) + '\')">' + e(chrNm(d)) + '</button>'; };
   if(left.length){
-    h += '<select id="chr-add" class="chp-sel chr-addsel" onchange="if(this.value)chrAdd(this.value)"><option value="">' + chpL('+ เพิ่มจุดแวะ', '+ Add a stop') + '</option>'
-      + gs.map(function(g){ return '<optgroup label="' + e(g) + '">' + by[g].map(function(d){ return '<option value="' + e(d.id) + '">' + e(chrNm(d)) + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select>';
+    h += '<div class="chr-addbox" id="chr-add"><div class="hd">' + chpL('+ เพิ่มจุดแวะ', '+ Add a stop') + '</div>';
+    if(_chp.cmore || left.length <= CHR_CHIPS + 1){
+      var gs = [], by = {}; left.forEach(function(d){ if(!by[d.g]){ by[d.g] = []; gs.push(d.g); } by[d.g].push(d); });
+      h += gs.map(function(g){ return (gs.length > 1 ? '<div class="gp">' + e(g) + '</div>' : '') + by[g].map(chip).join(''); }).join('')
+        + (left.length > CHR_CHIPS + 1 ? '<div><button type="button" class="chr-chip more" onclick="chrMore(0)">' + chpL('ย่อ', 'Less') + '</button></div>' : '');
+    } else {
+      h += left.slice(0, CHR_CHIPS).map(chip).join('') + '<button type="button" class="chr-chip more" id="chr-more" onclick="chrMore(1)">' + chpL('+ อื่นๆ', '+ More') + '</button>';
+    }
+    h += '</div>';
   }
-  h += '<div class="chp-note" style="margin-top:6px">' + chpL('ระยะทางเป็นเส้นตรงบนแผนที่ · ถ้ากัปตันมีระยะจริง กด แก้ระยะ', 'Distances are straight lines on the map. Use Edit if the captain has the real distance.') + '</div></div>';
+  h += '</div>';
   return h;
 }
 /* ข้อควรรู้ของโหมดนี้ · ต่อท้ายรายการของ chpNotesHtml */
