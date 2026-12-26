@@ -106,7 +106,10 @@ function chpIsRent(b, pl){
   var r = ctRentFor(b.id, _chp.date || '', chpRid(pl));
   return !!(r && r.perTrip > 0);
 }
-function chpBoatEng(b){ return (+b.engineCount >= 4) ? 4 : 3; }
+/* §chpEng2 (2026-12-26) · owner: "บางลำมีเป็น 2 เครื่องด้วยนะ ใบสรุป จะสรุปผิด" · เดิมลำที่ไม่ถึง 4 เครื่องถูกเรียกว่า 3 EN ทั้งหมด (Choksomboon29 มี 2 เครื่อง)
+   ป้ายและใบสรุปใช้จำนวนเครื่องจริงของลำ · ไม่ได้กรอกจำนวนเครื่อง = 0 · ไม่พิมพ์จำนวนเครื่อง (กลุ่ม "ไม่ระบุเครื่อง") ดีกว่าเดาว่า 3 · ต้นทุนยังคิดสองแบบตามสูตรกลาง (4EN กับที่เหลือ) */
+function chpBoatEng(b){ var n = Math.round(+(b && b.engineCount) || 0); return n >= 4 ? 4 : (n >= 1 ? n : 0); }
+function chpEngTxt(k, sep){ return k > 0 ? (sep || '') + k + ' EN' : ''; }
 /* แท็บที่เปิดอยู่ · ยังไม่เคยกด = ตามเรือที่เลือกอยู่ (หรือเรือของแผน) · ไม่มีเรือ = เรือ Love */
 function chpOwn(pl){
   if(_chp.own) return _chp.own;
@@ -127,7 +130,7 @@ function chpBoatTag(b, pier){
 function chpBoatType(b){ var t = String((b && b.type) || '').toLowerCase(); return /cat/.test(t) ? 'cat' : (/speed/.test(t) ? 'sp' : 'oth'); }
 function chpBoatGroups(pl, own){
   var G = [{ k:'cat', label:'Catamaran', engs:[] }, { k:'sp', label:'Speedboat', engs:[] }, { k:'oth', label:chpL('ประเภทอื่น', 'Other'), engs:[] }];
-  G.forEach(function(g){ g.engs = [{ k:4, label:'4 EN', boats:[] }, { k:3, label:'3 EN', boats:[] }]; g.n = 0; });
+  G.forEach(function(g){ g.engs = [4, 3, 2, 1, 0].map(function(k){ return { k:k, label:k ? k + ' EN' : chpL('ไม่ระบุเครื่อง', 'engines not set'), boats:[] }; }); g.n = 0; });
   chpBoats(pl).forEach(function(b){
     if(chpIsRent(b, pl) !== (own === 'rent')) return;
     var g = G.filter(function(x){ return x.k === chpBoatType(b); })[0];
@@ -159,7 +162,7 @@ function chpClass(pl){
   var pb = (pl.boatId && typeof getBoat === 'function') ? getBoat(pl.boatId) : null;
   if(pb){ hit = CL.filter(function(c){ return c.key === chpBoatType(pb) + chpBoatEng(pb); })[0]; if(hit) return hit; }
   var en = (pl.eng === '4EN') ? 4 : 3;
-  return CL.filter(function(c){ return c.eng === en; })[0] || CL[0];
+  return CL.filter(function(c){ return c.eng === en; })[0] || CL.filter(function(c){ return (c.eng >= 4) === (en === 4); })[0] || CL[0];
 }
 /* บรรทัดที่ถือเป็น "ของเสริม" ให้ติ๊กเอาเข้า/ออก · ของที่ลูกค้าสั่งเพิ่ม (od) + อาหารกลางวัน + ไกด์ภาษาที่ 3 */
 function chpIsAddon(ln){
@@ -394,7 +397,7 @@ function chpLineText(X){
   L.push(chpL('ใบเสนอราคา Charter · LOVE ANDAMAN', 'Charter quotation · LOVE ANDAMAN'));
   L.push(chpL('โปรแกรม: ', 'Programme: ') + (X.pl.name || ''));
   if(_chp.date) L.push(chpL('วันเดินทาง: ', 'Travel date: ') + chpDateTH(_chp.date));
-  if(X.cls) L.push(chpL('เรือ: ', 'Boat: ') + X.cls.type + ' ' + X.cls.eng + chpL(' เครื่องยนต์', ' engines') + chpL(' (จุได้ถึง ', ' (up to ') + X.cap + chpL(' คน)', ' pax)'));
+  if(X.cls) L.push(chpL('เรือ: ', 'Boat: ') + X.cls.type + (X.cls.eng ? ' ' + X.cls.eng + chpL(' เครื่องยนต์', ' engines') : '') + chpL(' (จุได้ถึง ', ' (up to ') + X.cap + chpL(' คน)', ' pax)'));
   else if(X.boat) L.push(chpL('เรือ: ', 'Boat: ') + X.boat.name + chpL(' (จุ ', ' (capacity ') + X.cap + chpL(' คน)', ' pax)'));
   L.push(chpL('จำนวน: ', 'Guests: ') + px.n + chpL(' คน (ผู้ใหญ่ ', ' pax (adults ') + px.ad + (px.ch ? chpL(' · เด็ก ', ' · children ') + px.ch : '') + ')');
   if(on.length) L.push(chpL('รวม: ', 'Includes: ') + on.join(', '));
@@ -707,7 +710,7 @@ function chpInputsHtml(X, full){
     + '<button type="button" class="' + (own === 'rent' ? 'on' : '') + '" onclick="chpSet(\'own\',\'rent\')">' + chpL('เรือเช่า', 'Rented') + '</button></div></div>'
     + '<div class="chp-cls" id="chp-boat">'
     + CL.map(function(c){
-        return '<button type="button" data-c="' + c.key + '" class="' + (cur === c.key ? 'on' : '') + '" onclick="chpSet(\'bcls\',\'' + c.key + '\')"><b>' + e(c.type) + '<span class="en">' + c.eng + ' EN</span></b><small>'
+        return '<button type="button" data-c="' + c.key + '" class="' + (cur === c.key ? 'on' : '') + '" onclick="chpSet(\'bcls\',\'' + c.key + '\')"><b>' + e(c.type) + '<span class="en">' + (c.eng ? c.eng + ' EN' : chpL('ไม่ระบุเครื่อง', 'engines not set')) + '</span></b><small>'
           + chpL('จุ ', 'cap ') + (c.min === c.max ? c.max : c.min + '–' + c.max) + ' · ' + chpL('ว่าง ', 'free ') + c.free.length + chpL(' ลำ', '') + '</small></button>';
       }).join('') + '</div>';
   if(X.cls){
@@ -824,7 +827,7 @@ function chpSumHtml(X){
   var row = function(k, v){ R.push('<div class="chp-sr"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'); };
   row(chpL('โปรแกรม', 'Programme'), '<b>' + chpE(X.pl.name || '') + '</b>' + (pk ? '<small>' + chpE(chpPN(pk)) + '</small>' : ''));
   row(chpL('วันเดินทาง', 'Travel date'), '<b>' + chpE(chpDateTH(_chp.date || chpToday())) + '</b>');
-  if(X.cls) row(chpL('เรือ', 'Boat'), '<b>' + chpE(X.cls.type) + ' · ' + X.cls.eng + ' EN' + (X.picked ? ' · ' + chpE(X.picked.name) : '') + '</b><small>' + chpL('จุได้ถึง ', 'up to ') + X.cap + chpL(' คน', ' pax') + ' · ' + (chpOwn(X.pl) === 'rent' ? chpL('เรือเช่า', 'rented boat') : chpL('เรือ Love', 'Love boat')) + '</small>');
+  if(X.cls) row(chpL('เรือ', 'Boat'), '<b>' + chpE(X.cls.type) + chpEngTxt(X.cls.eng, ' · ') + (X.picked ? ' · ' + chpE(X.picked.name) : '') + '</b><small>' + chpL('จุได้ถึง ', 'up to ') + X.cap + chpL(' คน', ' pax') + ' · ' + (chpOwn(X.pl) === 'rent' ? chpL('เรือเช่า', 'rented boat') : chpL('เรือ Love', 'Love boat')) + '</small>');
   else if(X.boat) row(chpL('เรือ', 'Boat'), '<b>' + chpE(X.boat.name) + '</b><small>' + chpL('จุ ', 'capacity ') + X.cap + chpL(' คน', ' pax') + '</small>');
   var parts = [];
   if(px.fr) parts.push(chpL('ต่างชาติ ', 'Foreign ') + px.adFR + (px.chFR ? ' + ' + chpL('เด็ก ', 'child ') + px.chFR : ''));

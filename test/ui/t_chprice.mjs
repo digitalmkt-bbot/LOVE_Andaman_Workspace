@@ -102,7 +102,7 @@ const R = await page.evaluate(async () => {
   const c0 = loveCls[0]; chpSet('bcls', c0.key); Xc = chpCompute();
   const each = c0.boats.map(b => { _chp.bcls = ''; _chp.boatId = b.id; const v = chpCompute().cost; _chp.boatId = ''; return v; });
   out.pick = { love: love.map(t => t.t), first: love.filter(t => t.on).length === 1 && love.every(t => t.c), cols: getComputedStyle(document.getElementById('chp-boat')).gridTemplateColumns.split(' ').length, noNames: !names.some(n => hostTxt.includes(n)), counts: love.every(t => /ว่าง \d+ ลำ/.test(t.s)),
-    engs: loveCls.every(c => c.boats.every(b => (+b.engineCount >= 4 ? 4 : 3) === c.eng)), rentKeys: rentT.map(t => t.c), rentBoats: rentCls.flatMap(c => c.boats.map(b => b.id)), rentBoat: boat.id,
+    engs: loveCls.every(c => c.boats.every(b => (+b.engineCount >= 4 ? 4 : Math.round(+b.engineCount || 0)) === c.eng)), rentKeys: rentT.map(t => t.c), rentBoats: rentCls.flatMap(c => c.boats.map(b => b.id)), rentBoat: boat.id,
     rentPick, cleared, clsCost: Xc.cost, maxCost: Math.max(...each), tabs: document.querySelectorAll('#chp-host .chp-own button').length };
   // free boats of the picked type on the travel date are listed under the chips
   const dayF = _chp.date; (TRIPS[dayF] = TRIPS[dayF] || {}); const busyB = c0.boats[0], keepF = TRIPS[dayF][busyB.id];
@@ -279,6 +279,20 @@ if (dl.guard && dl.def && dl.box && dl.r500 && dl.typed && dl.sellTyped && dl.au
   && /ราคาเหมาลำ: 49,999 บาท/.test(dl.lineCu) && !/Net Rate/.test(dl.lineCu) && dl.cw === 1080 && dl.ch > 700 && dl.navy && dl.pop && dl.closed)
   ok('7c Net Rate = ราคาแนะนำปัดขึ้นหลัก 100 · Selling = Net + 20% ปัดขึ้น · ปัดหลัก 500 ได้ · พิมพ์ทับได้ · ส่งให้ลูกค้าไม่มี Net Rate · ใบสรุปเป็นรูป ' + dl.cw + '×' + dl.ch);
 else fail('7c ' + JSON.stringify(dl));
+/* §chpEng2 · ลำที่มี 2 เครื่องต้องขึ้น 2 EN ทั้งป้ายเลือกเรือ สรุปทริป ข้อความ และใบสรุปรูป · ไม่ใช่ 3 EN */
+const e2 = await page.evaluate(async () => {
+  const W = ms => new Promise(r => setTimeout(r, ms));
+  const pl = chpPlan(), b = chpBoats(pl)[0], was = b.engineCount, K = { boatId: _chp.boatId, bcls: _chp.bcls, pick: _chp.pick, own: _chp.own };
+  b.engineCount = 2; chpSet('own', chpIsRent(b, pl) ? 'rent' : 'love'); await W(20);
+  const c = chpClasses(pl, chpOwn(pl)).find(c => c.boats.some(z => z.id === b.id)); _chp.boatId = ''; _chp.bcls = c.key; _chp.pick = b.id; chpRender(); await W(40);
+  const X = chpCompute();
+  const out = { key: c && c.key, eng: c && c.eng, cls: X.cls && X.cls.eng, sum: (document.querySelector('.chp-sum') || document.body).textContent.includes('2 EN'), line: /2 เครื่องยนต์|2 engines/.test(chpLineText(X)), sheet: /^2 /.test(chpSheetData(X).eng), ctx: X.ctx.eng };
+  b.engineCount = null; chpRender(); const c0 = chpClasses(pl, chpOwn(pl)).find(c => c.boats.some(z => z.id === b.id)); _chp.bcls = c0.key; chpRender(); await W(40);
+  const X0 = chpCompute(); out.none = { eng: c0.eng, cls: X0.cls && X0.cls.key === c0.key, line: !/เครื่องยนต์|engines/.test(chpLineText(X0).split('\n').find(l => /^(เรือ|Boat):/.test(l)) || ''), sheet: chpSheetData(X0).eng === '', ctx: X0.ctx.eng };
+  b.engineCount = was; Object.keys(K).forEach(k => _chp[k] = K[k]); chpRender();
+  return out;
+});
+if (e2.eng === 2 && e2.cls === 2 && e2.sum && e2.line && e2.sheet && e2.ctx === '3EN' && e2.none.eng === 0 && e2.none.cls && e2.none.line && e2.none.sheet && e2.none.ctx === '3EN') ok('7d เรือ 2 เครื่องขึ้น 2 EN ทุกที่ · ลำที่ไม่ได้กรอกจำนวนเครื่องไม่พิมพ์จำนวนเครื่อง · ต้นทุนยังคิดแบบไม่ถึง 4 เครื่อง'); else fail('7d ' + JSON.stringify(e2));
 const e1 = errors.filter(e => !/Failed to load resource/.test(e));
 if (!e1.length) ok('8 ไม่มี error บนหน้า'); else fail('8 ' + e1.slice(0, 3).join(' | '));
 await close();

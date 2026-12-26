@@ -128,7 +128,7 @@ function chpSheetData(X){
   var A = chpAddons(X.pl, X.T, X.zero), t = function(a){ return chpD(a.l) + ((a.id === 'van' && X.van && X.van.zone !== 'plan') ? ' (' + (X.van.zone === 'KL' ? 'Khaolak' : 'Phuket') + ')' : ''); };
   var mealOn = A.some(function(a){ return a.id === 'meal' && a.on; }), van = A.filter(function(a){ return a.id === 'van'; })[0];
   if(X.pl.custom && typeof chrSt === 'function') stops = chrSt().stops.map(function(x){ var d = chrStop(x.id); return { t:chrNm(d), lunch:!!(d.lunch && mealOn), land:!!x.lf }; });
-  var boat = X.cls ? X.cls.type : (X.boat ? X.boat.name : ''), eng = X.cls ? X.cls.eng + chpL(' เครื่อง · ', ' engines · ') : '';
+  var boat = X.cls ? X.cls.type : (X.boat ? X.boat.name : ''), eng = (X.cls && X.cls.eng) ? X.cls.eng + chpL(' เครื่อง · ', ' engines · ') : '';
   var g = [];
   if(px.adFR) g.push(chpL('ต่างชาติ ผู้ใหญ่ ', 'Foreign adults ') + px.adFR);
   if(px.chFR) g.push(chpL('ต่างชาติ เด็ก ', 'Foreign children ') + px.chFR);
