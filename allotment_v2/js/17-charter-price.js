@@ -98,10 +98,12 @@ function chpBoats(pl){
   });
 }
 /* §chpBoatPick · เรือเช่า = ลำที่ลงทะเบียนเป็นเรือเช่า (ownership 'charter') หรือมีดีลค่าเช่าที่ใช้ได้ในวันเดินทาง */
+/* §chrRent · เส้นทางที่จัดเองไม่มีรหัสโปรแกรม · ส่ง '_custom' ให้ ctRentFor (ดู 17c) */
+function chpRid(pl){ return (pl && pl.custom) ? '_custom' : ((pl && pl.famId) || ''); }
 function chpIsRent(b, pl){
   if(!b) return false;
   if(b.ownership === 'charter') return true;
-  var r = ctRentFor(b.id, _chp.date || '', (pl && pl.famId) || '');
+  var r = ctRentFor(b.id, _chp.date || '', chpRid(pl));
   return !!(r && r.perTrip > 0);
 }
 function chpBoatEng(b){ return (+b.engineCount >= 4) ? 4 : 3; }
@@ -233,7 +235,7 @@ function chpCtx(w, boat, px, n){
   var extra = Math.max(0, (n == null ? px.n : n) - px.n);
   var eng = w.eng;
   if(boat && +boat.engineCount > 0) eng = (+boat.engineCount >= 4) ? '4EN' : '3EN';
-  var ctx = { eng:eng, boats:1, fuel:+w.fuel || 0, boatId:(w.boatId || ''), routeId:(w.famId || ''),
+  var ctx = { eng:eng, boats:1, fuel:+w.fuel || 0, boatId:(w.boatId || ''), routeId:chpRid(w),
            ownCalc:(w.rentOff ? 1 : 0), date:(_chp.date || ''),
            pax:px.n + extra, paxTH:px.th, paxFR:px.fr + extra, paxCh:px.ch, paxChTH:px.chTH };
   /* §chpVanZone · บรรทัดรถที่เป็น "ของสั่งเพิ่ม" (§ctOd) คิด ราคาต่อหน่วย × จำนวนที่สั่ง · จำนวนที่สั่ง = จำนวนคัน */
@@ -629,7 +631,7 @@ function chpNumHtml(k){
 }
 function chpInputsHtml(X, full){
   var e = chpE, pl = X.pl, P = chpPlansView(), px = X.px, boat = X.boat;
-  var rent = boat ? ctRentFor(boat.id, _chp.date || '', pl.famId || '') : null;
+  var rent = boat ? ctRentFor(boat.id, _chp.date || '', chpRid(pl)) : null;
   if(rent && !(rent.perTrip > 0)) rent = null;
   var over = px.n > X.cap, pct = Math.min(100, X.cap ? Math.round(px.n / X.cap * 100) : 0);
   var h = '<div class="chp-card chp-inp">';
@@ -686,7 +688,7 @@ function chpInputsHtml(X, full){
     /* §chpPickBoat · ลำว่างก่อน แล้วลำที่วางทริปแล้ว · กดลำไหน คิดราคาจากลำนั้น */
     var st = X.cls.free, bz = X.cls.boats.filter(function(b){ return st.indexOf(b) < 0; }), useId = X.boat ? X.boat.id : '';
     var pb = function(b, busy){
-      var r = ctRentFor(b.id, _chp.date || '', pl.famId || ''), t = busy ? chpBoatTrip(b) : null, on = b.id === useId;
+      var r = ctRentFor(b.id, _chp.date || '', chpRid(pl)), t = busy ? chpBoatTrip(b) : null, on = b.id === useId;
       /* owner 2026-12-18 "ให้กระชับหน่อย" · ลำละบรรทัดเดียว: ชื่อ · จุ · ค่าเช่า (เดือน = รายเดือนต่อทริป, วัน = เหมารายวัน) · ทริปที่วางอยู่ไปอยู่ใน title */
       var rt = (full && r && r.perTrip > 0) ? ' · ' + chpN(r.perTrip) + (r.mode === 'day' ? chpL('/วัน', '/day') : chpL('/ทริป', '/trip')) : '';
       return '<button type="button" data-b="' + e(b.id) + '" class="' + (busy ? 'bz' : '') + (on ? ' on' : '') + '"' + (t ? ' title="' + e(chpL('วางแล้ว: ', 'On: ') + t.name) + '"' : '') + ' onclick="chpSet(\'pick\',\'' + e(b.id) + '\')">'
@@ -703,6 +705,7 @@ function chpInputsHtml(X, full){
         ? chpL((own === 'rent' ? 'ไม่มีเรือเช่า' : 'ไม่มีเรือ Love') + 'ที่ท่า ' + e(chpPN(BS.pier)) + ' ในวันนี้', 'No ' + (own === 'rent' ? 'rented' : 'Love') + ' boat at ' + e(chpPN(BS.pier)) + ' on this date')
         : chpL((own === 'rent' ? 'ไม่มีเรือเช่า' : 'ไม่มีเรือ Love') + 'ให้เลือก', 'No ' + (own === 'rent' ? 'rented' : 'Love') + ' boat to choose')) + '</span></div>');
   h += '</div>';
+  if(pl.custom && full) h += chrRentHtml(X);   /* §chrRent */
   h += '<div class="chp-sec gap">' + chpL('2 · จำนวนลูกค้า', '2 · Guests') + '</div><div class="chp-pax"><span></span><span class="h">' + chpL('ผู้ใหญ่', 'Adults') + '</span><span class="h">' + chpL('เด็ก', 'Children') + '</span>'
     + '<span class="r">' + chpL('ต่างชาติ', 'Foreign') + '</span>' + chpNumHtml('adFR') + chpNumHtml('chFR')
     + '<span class="r">' + chpL('ไทย', 'Thai') + '</span>' + chpNumHtml('adTH') + chpNumHtml('chTH') + '</div>'

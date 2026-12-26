@@ -230,6 +230,9 @@ function chrCSS(){
     + H + '.chr-addbox .gp{font-size:11.5px;color:#6B7890;margin:4px 0 5px}'
     + H + '.chr-chip{display:inline-block;margin:0 5px 6px 0;height:28px;padding:0 12px;border-radius:999px;border:1px solid #B4BFD0;background:#fff;color:#27344F;font:600 12.5px inherit;font-family:inherit;cursor:pointer}'
     + H + '.chr-chip:hover{border-color:#4BB4D6;color:#006595}' + H + '.chr-chip.more{border-style:dashed;color:#006595}'
+    + H + '.chr-rent{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 12px;border:1px solid #F2D9A6;border-radius:11px;background:#FFF9EC;font-size:13px}'
+    + H + '.chr-rent .l{font-weight:700;white-space:nowrap}' + H + '.chr-rent .h{flex:1;min-width:0;font-size:12px;color:#6B7890;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' + H + '.chr-rent .chr-need{color:#9A1F19;font-weight:600}'
+    + H + '.chr-rent input{width:92px;height:30px;border:1px solid #B4BFD0;border-radius:7px;padding:0 7px;text-align:right;font:600 13.5px inherit;font-family:inherit;color:#000F4C;outline:0;background:#fff}'
     + H + '.chr-lnk{border:0;background:transparent;color:#006595;font:600 12.5px inherit;font-family:inherit;cursor:pointer;padding:0;text-decoration:underline}';
   var st = document.createElement('style'); st.id = 'chr-css'; st.textContent = css; document.head.appendChild(st);
 }
@@ -295,11 +298,54 @@ function chrBuilderHtml(X, full){
   h += '</div>';
   return h;
 }
+/* §chrRent (2026-12-26) · owner ส่งภาพ Choksomboon29: "อันนี้เป็นเรือเช่า ทำไมไม่เอาราคาเรือเช่าขึ้น แล้วทำไมมีค่าน้ำมัน"
+   ลำนั้นมีแต่ค่าเช่าเหมารายวัน "ตามโปรแกรม" (r10 = 20,000) ไม่มีราคาตั้งต้นของลำ · เส้นทางที่จัดเองไม่มีรหัสโปรแกรม
+   ctRentFor จึงคืน null แล้วคิดแบบเรือบริษัท (น้ำมัน กัปตัน เด็กเรือ ค่าเสื่อม) ทั้งที่เจ้าของเรือเป็นคนจ่าย
+   ลำดับ: ค่าที่ผู้ใช้พิมพ์ → ดีลตั้งต้นของลำ (รายเดือน / รายวัน) → ราคาตามโปรแกรมตัวที่แพงสุดของลำ → ไม่มี = เตือนให้ใส่
+   ตัวห่อทำงานเฉพาะ routeId '_custom' (chpRid) · ที่อื่นทั้งแอปได้ ctRentFor ตัวเดิม */
+var _chrRentFor0 = ctRentFor;
+function chrRentPick(boatId, ymd){
+  var base = _chrRentFor0(boatId, ymd, '');
+  if(base && base.perTrip > 0) return { RN:base, src:'base' };
+  var R = (typeof ctRentRaw === 'function') ? ctRentRaw(boatId) : null, rt = (R && R.on && R.day && R.day.on && R.day.rt) || {}, top = '', amt = 0;
+  Object.keys(rt).forEach(function(k){ if(+rt[k] > amt){ amt = +rt[k]; top = k; } });
+  var r = top ? _chrRentFor0(boatId, ymd, top) : null;
+  if(r && r.perTrip > 0) return { RN:r, src:'route' };
+  return null;
+}
+/* ค่าที่พิมพ์ผูกกับลำ · เปลี่ยนลำแล้วกลับไปใช้ค่าตั้งต้นของลำใหม่ */
+function chrRentTyped(boatId){ var s = chrSt(), v = s.rent; return (v === '' || v == null || !(+v >= 0) || s.rentB !== boatId) ? null : +v; }
+ctRentFor = function(boatId, ymd, routeId){
+  if(routeId !== '_custom') return _chrRentFor0(boatId, ymd, routeId);
+  if(!boatId) return null;
+  var P = chrRentPick(boatId, ymd), t = chrRentTyped(boatId);
+  if(t == null) return P ? P.RN : null;
+  if(!(t > 0)) return null;                                 /* พิมพ์ 0 = คิดแบบเรือบริษัท */
+  var b = (typeof getBoat === 'function') ? (getBoat(boatId) || {}) : {};
+  var o = P ? JSON.parse(JSON.stringify(P.RN)) : { boatId:boatId, name:b.name || boatId, mode:'day', day:1, trips:1, vat:false, from:'', to:'',
+            ex:{ fuel:1, cap:1, crew:1, dep:1 }, inc:(typeof CT_RENT_DAY_EX !== 'undefined' ? CT_RENT_DAY_EX.map(function(e){ return e.l; }) : []) };
+  o.amt = t; o.perTrip = t; o.perDay = t; o.typed = 1;
+  return o;
+};
+function chrRentSet(boatId, v){ var s = chrSt(); s.rent = (v === '' || !(+v >= 0)) ? '' : Math.round(+v); s.rentB = boatId; chpRender(); }
+/* ช่องค่าเช่าเรือ · ขึ้นเมื่อลำที่คิดเป็นเรือเช่า */
+function chrRentHtml(X){
+  var b = X.boat; if(!b) return '';
+  var P = chrRentPick(b.id, _chp.date || ''), t = chrRentTyped(b.id), isRent = !!P || b.ownership === 'charter' || t != null;
+  if(!isRent) return '';
+  var cur = (X.C.rent && X.C.rent.perTrip > 0) ? Math.round(X.C.rent.perTrip) : '';
+  var hint = t != null ? '<button type="button" class="chr-lnk" onclick="chrRentSet(\'' + chpE(b.id) + '\',\'\')">' + chpL('ใช้ค่าตั้งต้น', 'Use default') + '</button>'
+    : P ? '<span>' + (P.src === 'route' ? chpL('จากราคา ', 'From ') + chpE(P.RN.routeName || chpL('ตามโปรแกรม', 'a programme')) : chpL('ตามสัญญาของลำ', 'From the boat deal')) + '</span>'
+    : '<span class="chr-need">' + chpL('ยังไม่มีค่าเช่า · ใส่ที่นี่', 'No rent yet. Enter it here.') + '</span>';
+  return '<div class="chr-rent" id="chr-rent"><span class="l">' + chpL('ค่าเช่าเรือ · ', 'Boat rent · ') + chpE(b.name) + '</span><span class="h">' + hint + '</span>'
+    + '<input id="chr-rent-in" type="number" min="0" step="500" value="' + cur + '" placeholder="0" onchange="chrRentSet(\'' + chpE(b.id) + '\',this.value)"><span>' + chpL('฿/ทริป', '฿/trip') + '</span></div>';
+}
 /* ข้อควรรู้ของโหมดนี้ · ต่อท้ายรายการของ chpNotesHtml */
 function chrNotes(X, full, W){
   var s = chrSt(), L = chpL, e = chpE;
   if(!s.stops.length){ W.unshift(['w1', '⚠︎', L('<b>ยังไม่ได้เลือกจุดแวะ</b> · ราคานี้ยังไม่มีน้ำมันและค่าอุทยาน', '<b>No stops chosen yet.</b> This price has no fuel or park fees.')]); return; }
-  if(full && X.boat){
+  var RN = X.C.rent && X.C.rent.perTrip > 0 ? X.C.rent : null;
+  if(full && X.boat && !(RN && RN.ex && RN.ex.fuel)){
     var km = chrKm(), r = chrRate(X.boat), lit = chrLitres(X.boat), known = !!CHR_RATE[String(X.boat.name || '').toLowerCase().replace(/[^a-z0-9]/g, '')];
     W.push(['w2', 'ⓘ', L('<b>น้ำมัน ' + chpN(lit) + ' ลิตร</b> = (' + km + ' กม. + ' + CHR_FIX_KM + ') × ' + r + ' ลิตร/กม. ของ ' + e(X.boat.name) + (known ? '' : ' (ค่ากลางของประเภทเรือ ลำนี้ยังไม่มีสถิติ)'),
       '<b>Fuel ' + chpN(lit) + ' litres</b> = (' + km + ' km + ' + CHR_FIX_KM + ') × ' + r + ' L/km for ' + e(X.boat.name) + (known ? '' : ' (class average, no log for this boat yet)'))]);
@@ -307,6 +353,11 @@ function chrNotes(X, full, W){
   var q = [];
   s.stops.forEach(function(x){ var d = chrStop(x.id), p = d.park ? CHR_PARKS[d.park] : null; if(d.chk || (p && (p.chk || !(p.u > 0)))) q.push(chrNm(d)); });
   if(q.length) W.push(['w1', '⚠︎', L('<b>ค่าอุทยานยังต้องยืนยัน:</b> ' + e(q.join(', ')) + ' · ถ้ามีค่าใช้จ่าย ใส่ในช่องค่าขึ้นเกาะของจุดนั้น', '<b>Park fee to confirm:</b> ' + e(q.join(', ')) + '. If there is a charge, enter it as that stop\'s landing fee.')]);
-  if(full && X.C.rent && X.C.rent.perTrip > 0) W.push(['w1', '⚠︎', L('เส้นทางที่จัดเองไม่มีค่าเช่าเรือรายเส้นทาง · ใช้ค่าเช่าตั้งต้นของลำ ควรเช็กกับเจ้าของเรือ', 'A custom route has no per-route rent. The boat\'s default rent is used; check with the owner.')]);
+  if(full && X.boat){
+    var RP = chrRentPick(X.boat.id, _chp.date || '');
+    if(RN && !RN.typed && RP && RP.src === 'route') W.push(['w1', '⚠︎', L('<b>ค่าเช่าเรือ ' + chpN(RN.perTrip) + ' ฿</b> ใช้ราคาเหมาของ ' + e(RN.routeName || 'โปรแกรมที่แพงสุดของลำ') + ' · เส้นทางนี้ราคาอื่น แก้ได้ในช่องค่าเช่าเรือ', '<b>Boat rent ' + chpN(RN.perTrip) + ' ฿</b> is the day price of ' + e(RN.routeName || 'the dearest programme of this boat') + '. Change it in the boat rent box.')]);
+    if(!RN && X.boat.ownership === 'charter') W.unshift(['w1', '⚠︎', L('<b>' + e(X.boat.name) + ' เป็นเรือเช่า แต่ยังไม่มีค่าเช่า</b> · ตอนนี้คิดเหมือนเรือบริษัท ใส่ค่าเช่าในช่องค่าเช่าเรือ', '<b>' + e(X.boat.name) + ' is a rented boat with no rent yet.</b> It is priced like a company boat. Enter the rent in the boat rent box.')]);
+  }
+  if(X.px && !(X.px.n > 0)) W.unshift(['w1', '⚠︎', L('<b>ยังไม่ได้ใส่จำนวนลูกค้า</b> · ค่าอาหาร ค่าอุทยาน และต้นทุนต่อหัวยังเป็น 0', '<b>No guests entered yet.</b> Meals, park fees and per-head costs are still 0.')]);
   if(full && s.pier === 'tublamu') W.push(['w2', 'ⓘ', L('ท่า Tub Lamu ไม่คิดค่าเรือเทียบท่า', 'No pier fee is charged at Tub Lamu.')]);
 }

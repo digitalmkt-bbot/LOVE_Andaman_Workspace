@@ -52,6 +52,16 @@ const R = await page.evaluate(async () => {
   const auto = chrKm(); chrKmSet(200); out.kmSet = chrKm() === 200; chrKmEdit(0); out.kmAuto = chrKm() === auto;
   // overnight-only lines never counted
   out.noOvernight = !X.C.rows.some(r => /ที่พัก|ต้นไทร/.test(r.l) && r.net > 0);
+  // 8 · §chrRent · rented boat priced per programme only: rent comes up, owner-paid lines drop, typed rent wins, normal mode untouched
+  { const rb = X.boat, keep = ctRentAll(), all = JSON.parse(JSON.stringify(keep)), own0 = rb.ownership;
+    all[rb.id] = { on:1, day:{ on:1, amt:0, rt:{ zz1:20000, zz2:26000 }, ex:{ fuel:1, cap:1, crew:1, dep:1 } } };
+    const bid0 = _chp.boatId; _chp.boatId = rb.id;
+    ctRentAllSave(all); chpRender(); let Y = chpCompute();
+    const row = Y.C.rows.find(r => r.id === 'rent');
+    out.rentUp = !!row && row.amt === 26000 && !Y.C.rows.some(r => r.id === 'fuel' || r.id === 'cap' || r.id === 'dep') && !!document.getElementById('chr-rent-in');
+    chrRentSet(rb.id, 18000); Y = chpCompute(); out.rentTyped = Y.C.rows.find(r => r.id === 'rent').amt === 18000;
+    chrRentSet(rb.id, ''); out.rentPlain = ctRentFor(rb.id, '', '') === null && ctRentFor(rb.id, '', 'zz1').perTrip === 20000;
+    ctRentAllSave(keep); rb.ownership = own0; _chp.boatId = bid0; chpRender(); }
   // 6 · back to programmes
   document.querySelectorAll('#chr-mode button')[0].click(); await W(30);
   _chp.vz = 'PK'; chpRender();
@@ -62,7 +72,7 @@ const R = await page.evaluate(async () => {
 [['modeOn', 'ปุ่ม จัดเส้นทางเอง เปิดกล่องจุดแวะแทนช่องโปรแกรม'], ['fuel', '1 น้ำมัน = (กม. + ส่วนคงที่) × อัตราของเรือ'], ['park', '2 ค่าอุทยานนับอุทยานละครั้ง 4 ราคา'],
  ['landOn', '3 ค่าขึ้นเกาะเปิดแล้วเพิ่มเท่าราคา × คน'], ['landOff', '3 ค่าขึ้นเกาะปิดแล้วหาย'], ['vanPK', '4 รถ Phuket → Panwa 1,800'], ['vanKL', '4 รถ Khaolak → Panwa 3,000'],
  ['pierPanwa', '4 ท่า Panwa มีค่าเรือเทียบท่า'], ['tublamu', '4 ท่า Tub Lamu ไม่มีค่าเรือเทียบท่า · เปลี่ยนท่าแล้วล้างจุดแวะ'], ['kmSet', '5 แก้ระยะทางรวมเอง'], ['kmAuto', '5 กลับเป็นระยะอัตโนมัติ'],
- ['noOvernight', 'บรรทัดของทริปค้างคืนไม่ถูกคิด'], ['back', '6 กลับโหมดโปรแกรมที่มี ได้ต้นทุนเดิม'], ['untouched', '6 แผนและสูตรกลางที่บันทึกไว้ไม่ถูกแก้']]
+ ['noOvernight', 'บรรทัดของทริปค้างคืนไม่ถูกคิด'], ['rentUp', '8 เรือเช่าที่มีแต่ราคาตามโปรแกรม: ค่าเช่าขึ้น น้ำมัน กัปตัน ค่าเสื่อม หาย'], ['rentTyped', '8 พิมพ์ค่าเช่าเองได้'], ['rentPlain', '8 โหมดปกติได้ค่าเช่าตัวเดิม'], ['back', '6 กลับโหมดโปรแกรมที่มี ได้ต้นทุนเดิม'], ['untouched', '6 แผนและสูตรกลางที่บันทึกไว้ไม่ถูกแก้']]
   .forEach(([k, m]) => R[k] ? ok(m) : fail(m));
 const errs = errors.filter(e => !/XLSX|cdnjs|Failed to load resource|ERR_/.test(e));
 errs.length ? fail('7 error บนหน้า: ' + errs.join(' | ')) : ok('7 ไม่มี error บนหน้า');
