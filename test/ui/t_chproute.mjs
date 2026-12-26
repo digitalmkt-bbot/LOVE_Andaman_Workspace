@@ -62,6 +62,15 @@ const R = await page.evaluate(async () => {
     chrRentSet(rb.id, 18000); Y = chpCompute(); out.rentTyped = Y.C.rows.find(r => r.id === 'rent').amt === 18000;
     chrRentSet(rb.id, ''); out.rentPlain = ctRentFor(rb.id, '', '') === null && ctRentFor(rb.id, '', 'zz1').perTrip === 20000;
     ctRentAllSave(keep); rb.ownership = own0; _chp.boatId = bid0; chpRender(); }
+  // 9 · §chrParkOff · two stops of one park: charged once, second tag says same park, each can be switched off
+  { const px0 = [_chp.adFR, _chp.chFR, _chp.adTH, _chp.chTH]; chrPier('panwa'); ['jbond', 'panak'].forEach(chrAdd); _chp.adFR = 10; _chp.chFR = 0; _chp.adTH = 0; _chp.chTH = 0; chpRender();
+    const pk = () => { const r = chpCompute().C.rows.find(r => r.id === 'park'); return r ? Math.round(r.amt) : 0; };
+    const one = pk(), tags = [...document.querySelectorAll('#chr-list [data-pk]')].map(b => b.className);
+    out.parkOnce = one === 3000 && tags.length === 2 && /dup/.test(tags[1]) && !/dup|off/.test(tags[0]);
+    document.querySelector('#chr-list [data-pk="0"]').click(); await W(30);
+    const stillOne = pk(); document.querySelector('#chr-list [data-pk="1"]').click(); await W(30);
+    out.parkOff = stillOne === 3000 && pk() === 0;
+    [_chp.adFR, _chp.chFR, _chp.adTH, _chp.chTH] = px0; chrPier('tublamu'); chpRender(); }
   // 6 · back to programmes
   document.querySelectorAll('#chr-mode button')[0].click(); await W(30);
   _chp.vz = 'PK'; chpRender();
@@ -72,7 +81,7 @@ const R = await page.evaluate(async () => {
 [['modeOn', 'ปุ่ม จัดเส้นทางเอง เปิดกล่องจุดแวะแทนช่องโปรแกรม'], ['fuel', '1 น้ำมัน = (กม. + ส่วนคงที่) × อัตราของเรือ'], ['park', '2 ค่าอุทยานนับอุทยานละครั้ง 4 ราคา'],
  ['landOn', '3 ค่าขึ้นเกาะเปิดแล้วเพิ่มเท่าราคา × คน'], ['landOff', '3 ค่าขึ้นเกาะปิดแล้วหาย'], ['vanPK', '4 รถ Phuket → Panwa 1,800'], ['vanKL', '4 รถ Khaolak → Panwa 3,000'],
  ['pierPanwa', '4 ท่า Panwa มีค่าเรือเทียบท่า'], ['tublamu', '4 ท่า Tub Lamu ไม่มีค่าเรือเทียบท่า · เปลี่ยนท่าแล้วล้างจุดแวะ'], ['kmSet', '5 แก้ระยะทางรวมเอง'], ['kmAuto', '5 กลับเป็นระยะอัตโนมัติ'],
- ['noOvernight', 'บรรทัดของทริปค้างคืนไม่ถูกคิด'], ['rentUp', '8 เรือเช่าที่มีแต่ราคาตามโปรแกรม: ค่าเช่าขึ้น น้ำมัน กัปตัน ค่าเสื่อม หาย'], ['rentTyped', '8 พิมพ์ค่าเช่าเองได้'], ['rentPlain', '8 โหมดปกติได้ค่าเช่าตัวเดิม'], ['back', '6 กลับโหมดโปรแกรมที่มี ได้ต้นทุนเดิม'], ['untouched', '6 แผนและสูตรกลางที่บันทึกไว้ไม่ถูกแก้']]
+ ['noOvernight', 'บรรทัดของทริปค้างคืนไม่ถูกคิด'], ['rentUp', '8 เรือเช่าที่มีแต่ราคาตามโปรแกรม: ค่าเช่าขึ้น น้ำมัน กัปตัน ค่าเสื่อม หาย'], ['rentTyped', '8 พิมพ์ค่าเช่าเองได้'], ['rentPlain', '8 โหมดปกติได้ค่าเช่าตัวเดิม'], ['parkOnce', '9 สองจุดในอุทยานเดียวกันคิดครั้งเดียว จุดที่สองขึ้นป้ายอุทยานเดียวกัน'], ['parkOff', '9 กดป้ายปิดค่าอุทยานได้ทีละจุด ปิดครบ = ไม่คิด'], ['back', '6 กลับโหมดโปรแกรมที่มี ได้ต้นทุนเดิม'], ['untouched', '6 แผนและสูตรกลางที่บันทึกไว้ไม่ถูกแก้']]
   .forEach(([k, m]) => R[k] ? ok(m) : fail(m));
 const errs = errors.filter(e => !/XLSX|cdnjs|Failed to load resource|ERR_/.test(e));
 errs.length ? fail('7 error บนหน้า: ' + errs.join(' | ')) : ok('7 ไม่มี error บนหน้า');

@@ -639,7 +639,7 @@ function chpInputsHtml(X, full){
   /* §chpPierPick · owner: "ฝั่งโปรแกรม ควรมีให้เลือกท่าเรือแยกด้วยไหม" · ปุ่มท่าเรือย้ายจากหัวหน้ามาอยู่เหนือช่องโปรแกรม */
   var cm = !!pl.custom;
   h += chrModeHtml();   /* §chpRoute */
-  if(cm) h += chrBuilderHtml(X, full) + chrSplitHtml();   /* §chrCols · ปิดการ์ดเส้นทาง เปิดการ์ดรายละเอียดทริป */
+  if(cm) h += chrBuilderHtml(X, full);
   if(!cm){
   var pOrd = (typeof PO_PIERS !== 'undefined') ? PO_PIERS.map(function(p){ return p.k; }) : ['panwa','tublamu','ranong'];
   var pPill = function(k, t){ return '<button type="button" data-p="' + k + '" class="chp-pill' + (_chp.pier === k ? ' on' : '') + '" onclick="chpPier(\'' + k + '\')">' + e(t) + '</button>'; };
@@ -706,6 +706,7 @@ function chpInputsHtml(X, full){
         : chpL((own === 'rent' ? 'ไม่มีเรือเช่า' : 'ไม่มีเรือ Love') + 'ให้เลือก', 'No ' + (own === 'rent' ? 'rented' : 'Love') + ' boat to choose')) + '</span></div>');
   h += '</div>';
   if(pl.custom && full) h += chrRentHtml(X);   /* §chrRent */
+  if(pl.custom) h += chrSplitHtml();   /* §chrCols · ปิดการ์ดทริปเรือ เปิดการ์ดรายละเอียดทริป */
   h += '<div class="chp-sec gap">' + chpL('2 · จำนวนลูกค้า', '2 · Guests') + '</div><div class="chp-pax"><span></span><span class="h">' + chpL('ผู้ใหญ่', 'Adults') + '</span><span class="h">' + chpL('เด็ก', 'Children') + '</span>'
     + '<span class="r">' + chpL('ต่างชาติ', 'Foreign') + '</span>' + chpNumHtml('adFR') + chpNumHtml('chFR')
     + '<span class="r">' + chpL('ไทย', 'Thai') + '</span>' + chpNumHtml('adTH') + chpNumHtml('chTH') + '</div>'

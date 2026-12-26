@@ -111,7 +111,7 @@ function chrLitres(b){ var s = chrSt(); return s.stops.length ? Math.round((chrK
 /* อุทยานที่เส้นทางผ่าน · ไม่ซ้ำ · ตามลำดับที่เจอ */
 function chrParks(){
   var seen = {}, out = [];
-  chrSt().stops.forEach(function(x){ var d = chrStop(x.id); if(d.park && !seen[d.park] && CHR_PARKS[d.park]){ seen[d.park] = 1; out.push(Object.assign({ k:d.park }, CHR_PARKS[d.park])); } });
+  chrSt().stops.forEach(function(x){ var d = chrStop(x.id); if(d.park && !x.np && !seen[d.park] && CHR_PARKS[d.park]){   /* §chrParkOff · x.np = ปิดค่าอุทยานของจุดนี้ */ seen[d.park] = 1; out.push(Object.assign({ k:d.park }, CHR_PARKS[d.park])); } });
   return out;
 }
 function chrLand(){
@@ -204,13 +204,15 @@ function chrCSS(){
     + H + '.chr-r1{display:flex;align-items:center;gap:8px;min-height:26px}'
     + H + '.chr-n{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:#4BB4D6;color:#fff;font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;z-index:1}'
     + H + '.chr-n.p{background:#000F4C}' + H + '.chr-n.p::after{content:"";width:7px;height:7px;border-radius:50%;background:#fff}'
-    + H + '.chr-nm{font-weight:700;flex:0 1 auto;min-width:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
-    + H + '.chr-tags{display:inline-flex;gap:5px;flex:none}'
+    + H + '.chr-nm{font-weight:700;flex:1 1 auto;min-width:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    + H + '.chr-tags{display:inline-flex;gap:5px;flex:none;margin-left:auto;font-style:normal}'
     + H + '.chr-km{flex:none;margin-left:auto;font-size:13px;font-weight:600;color:#4D5A73;font-variant-numeric:tabular-nums}'
     + H + '.chr-b{flex:none;width:20px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:#A9B6CB;font-size:10px;line-height:1;cursor:pointer}'
     + H + '.chr-b:hover{background:#EEF1F6;color:#27344F}' + H + '.chr-b:disabled{opacity:.3;cursor:default;background:transparent}' + H + '.chr-b.x{font-size:13px}' + H + '.chr-b.x:hover{color:#9A1F19}'
     + H + '.chr-r2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px;font-size:12.5px;color:#6B7890}'
     + H + '.chr-pk{flex:none;display:inline-block;padding:2px 9px;border-radius:999px;background:#E4F5EA;color:#1F7A45;font-weight:700;font-size:11.5px;white-space:nowrap}'
+    + H + 'button.chr-pk{border:0;font-family:inherit;cursor:pointer}' + H + 'button.chr-pk:hover{filter:brightness(.95)}'
+    + H + '.chr-pk.dup{background:#EEF1F6;color:#6B7890;font-weight:600}' + H + '.chr-pk.off{background:#EEF1F6;color:#8A96AB;font-weight:600;text-decoration:line-through}'
     + H + '.chr-pk.q{background:#FFF5E0;color:#7A4B00}' + H + '.chr-pk.lu{background:#FDEBDD;color:#B4561B}'
     + H + '.chr-sw{display:inline-flex;align-items:center;gap:7px;cursor:pointer;color:#6B7890;font-style:italic}'
     + H + '.chr-sw input{position:absolute;opacity:0;width:0;height:0}'
@@ -234,51 +236,62 @@ function chrCSS(){
     + H + '.chr-rent .l{font-weight:700;white-space:nowrap}' + H + '.chr-rent .h{flex:1;min-width:0;font-size:12px;color:#6B7890;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' + H + '.chr-rent .chr-need{color:#9A1F19;font-weight:600}'
     + H + '.chr-rent input{width:92px;height:30px;border:1px solid #B4BFD0;border-radius:7px;padding:0 7px;text-align:right;font:600 13.5px inherit;font-family:inherit;color:#000F4C;outline:0;background:#fff}'
     + '@media (min-width:1101px){'
-      + H + '.chp-wrap.cm3{grid-template-columns:minmax(262px,320px) minmax(262px,320px) minmax(0,1fr);gap:12px}'
-      + H + '.chp-wrap.cm3 .chp-card.chp-inp{padding:12px 14px}'
-      + H + '.chp-wrap.cm3 .chp-fld{margin-bottom:9px}'
-      + H + '.chp-wrap.cm3 .chr-row{padding-bottom:8px}'
-      + H + '.chp-wrap.cm3 .chr-addbox{margin-top:8px;padding:8px 10px 4px}'
+      + H + '.chp-wrap.cm3{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:auto auto minmax(0,1fr);gap:10px 12px}'
+      + H + '.chp-wrap.cm3 > .chp-card.chp-inp:not(.chr-c2){grid-column:1;grid-row:1 / span 3}'
+      + H + '.chp-wrap.cm3 > .chr-c2{grid-column:2;grid-row:1 / span 2;max-height:none;overflow:visible}'
+      + H + '.chp-wrap.cm3 > .chr-c2 > .chp-sec.gap:first-child{margin-top:0}'
+      + H + '.chp-wrap.cm3 .chp-vrow{flex-wrap:wrap}'
+      + H + '.chp-wrap.cm3 .chp-cls{gap:5px}' + H + '.chp-wrap.cm3 .chp-cls button{min-width:0;overflow:hidden;padding:5px 6px}' + H + '.chp-wrap.cm3 .chp-cls button b{font-size:11.5px;letter-spacing:-.01em}' + H + '.chp-wrap.cm3 .chp-cls button small{font-size:11px}'
+      + H + '.chp-wrap.cm3 .chp-out,' + H + '.chp-wrap.cm3 .chp-row2{display:contents}'
+      + H + '.chp-wrap.cm3 .chp-kpis{grid-column:3;grid-row:1;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-self:start}'
+      + H + '.chp-wrap.cm3 .chp-kpis.two{grid-template-columns:1fr 1fr}'
+      + H + '.chp-wrap.cm3 .chp-row2 > .chp-col:first-child{grid-column:2;grid-row:3;gap:10px;min-height:0;overflow-y:auto;overscroll-behavior:contain}'
+      + H + '.chp-wrap.cm3 .chp-row2 > .chp-col:last-child{grid-column:3;grid-row:2 / span 2;gap:10px;min-height:0}'
+      + H + '.chp-wrap.cm3 .chp-col:first-child > .chp-card:last-child{flex:none;overflow:visible}' + H + '.chp-wrap.cm3 .chp-col > .chp-sum{flex:1 1 0;min-height:90px;overflow-y:auto;overscroll-behavior:contain}'
+      + H + '.chp-wrap.cm3 .chp-col > *{flex:none}'
+      + H + '.chp-wrap.cm3 .chp-card{padding:12px 14px}'
+      + H + '.chp-wrap.cm3 .chp-fld{margin-bottom:8px}'
+      + H + '.chp-wrap.cm3 .chr-row{padding-bottom:7px}'
+      + H + '.chp-wrap.cm3 .chr-addbox{margin-top:6px;padding:8px 10px 4px}'
       + H + '.chp-wrap.cm3 .chr-chip{height:26px;padding:0 10px;margin:0 4px 5px 0}'
       + H + '.chp-wrap.cm3 .chp-sec.gap{margin-top:10px}'
-      + H + '.chp-wrap.cm3 .chp-cls{grid-template-columns:repeat(2,minmax(0,1fr))}'
-      + H + '.chp-wrap.cm3 .chp-vrow{flex-wrap:wrap}'
-      + H + '.chp-wrap.cm3 .chr-rent{flex-wrap:wrap}' + H + '.chp-wrap.cm3 .chr-rent .l{flex:1 1 100%}'
-      + H + '.chp-wrap.cm3 .chp-out{gap:10px}'
-      + H + '.chp-wrap.cm3 .chp-pax{grid-template-columns:56px 1fr 1fr;gap:6px}'
-    + '}@media (min-width:1101px) and (max-width:1899px){'
-      + H + '.chp-wrap.cm3 .chp-kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}'
-      + H + '.chp-wrap.cm3 .chp-kpi{padding:8px 10px}' + H + '.chp-wrap.cm3 .chp-kpi .v{font-size:19px}' + H + '.chp-wrap.cm3 .chp-kpi .k{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-      + H + '.chp-wrap.cm3 .chp-kpi .s{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-      + H + '.chp-wrap.cm3 .chp-out > .chp-row2{flex:1 1 0;min-height:300px;grid-template-columns:1.2fr 1fr;grid-template-rows:minmax(0,1fr);gap:10px}'
-      + H + '.chp-wrap.cm3 .chp-col:first-child > .chp-card:last-child,' + H + '.chp-wrap.cm3 .chp-col > .chp-sum{flex:1 1 0;min-height:110px;overflow-y:auto;overscroll-behavior:contain}'
-      + H + '.chp-wrap.cm3 .chp-out .chp-card{padding:12px 12px}'
-      + H + '.chp-wrap.cm3 .chp-bk{grid-template-columns:minmax(0,1fr) auto 30px;gap:6px;padding:5px 0;font-size:12.5px}' + H + '.chp-wrap.cm3 .chp-bk .bar{display:none}'
-      + H + '.chp-wrap.cm3 .chp-tiers{grid-template-columns:1fr;gap:6px;margin-top:8px}'
-      + H + '.chp-wrap.cm3 .chp-tier{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;padding:7px 11px}'
-      + H + '.chp-wrap.cm3 .chp-tier .big{grid-column:2;grid-row:1;margin:0;font-size:18px;text-align:right}' + H + '.chp-wrap.cm3 .chp-tier .ph{grid-column:2;grid-row:2;text-align:right;font-size:12px}'
-      + H + '.chp-wrap.cm3 .chp-tier .m{grid-column:1;grid-row:1;font-size:12px;white-space:nowrap}' + H + '.chp-wrap.cm3 .chp-tier{padding:6px 10px}' + H + '.chp-wrap.cm3 .chp-tier .pf{white-space:nowrap}' + H + '.chp-wrap.cm3 .chp-tier .pf{grid-column:1;grid-row:2;margin:1px 0 0;font-size:12px}'
-      + H + '.chp-wrap.cm3 .chp-tgt .chp-in{width:70px}'
-      + H + '.chp-wrap.cm3 .chp-sr{grid-template-columns:74px 1fr;gap:8px;padding:5px 0;font-size:13px}'
+      + H + '.chp-wrap.cm3 .chr-tot{padding-top:7px}'
+      + H + '.chp-wrap.cm3 .chp-kpi{padding:8px 10px}' + H + '.chp-wrap.cm3 .chp-kpi .v{font-size:19px}'
+      + H + '.chp-wrap.cm3 .chp-kpi .k,' + H + '.chp-wrap.cm3 .chp-kpi .s{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + H + '.chp-wrap.cm3 .chp-bk{padding:5px 0;font-size:13px}'
+      + H + '.chp-wrap.cm3 .chp-tiers{gap:7px;margin-top:8px}' + H + '.chp-wrap.cm3 .chp-tier{padding:8px 10px}' + H + '.chp-wrap.cm3 .chp-tier .big{font-size:19px}'
+      + H + '.chp-wrap.cm3 .chp-tier .m,' + H + '.chp-wrap.cm3 .chp-tier .ph,' + H + '.chp-wrap.cm3 .chp-tier .pf{font-size:12px}'
+      + H + '.chp-wrap.cm3 .chp-sr{padding:5px 0;font-size:13px}'
     + '}'
     + H + '.chr-lnk{border:0;background:transparent;color:#006595;font:600 12.5px inherit;font-family:inherit;cursor:pointer;padding:0;text-decoration:underline}';
   var st = document.createElement('style'); st.id = 'chr-css'; st.textContent = css; document.head.appendChild(st);
 }
 /* §chrCols (2026-12-26) · owner: "ต้องแบ่งหน้า คอลัมน์แรกเป็นการเลือกทริปเรือ สองเป็นรายละเอียดอื่นๆ ที่มีในทริป · อยากให้จบในหน้าเดียว ไม่อยากเลื่อน"
-   โหมดจัดเส้นทางเอง: การ์ดซ้าย = เส้นทาง · การ์ดกลาง = วัน เรือ ลูกค้า ของเสริม · ขวา = ต้นทุนและราคา (โหมดโปรแกรมที่มีเหมือนเดิม) */
+   แล้วต่อด้วย "วันที่ เรือ ค่าเช่า เอาไปอยู่กับคอลัมน์แรก · ทั้งหมดในหน้ามันควรมีแค่ 3 คอลัมน์"
+   โหมดจัดเส้นทางเอง 3 คอลัมน์: 1 ทริปเรือ (เส้นทาง วัน เรือ ค่าเช่า) · 2 รายละเอียดทริป (ลูกค้า ของเสริม ช่องทางขาย) + ต้นทุนแยกก้อน
+   · 3 ราคา (การ์ดตัวเลข ราคาขาย สรุป) · ฝั่งผลลัพธ์ใช้ display:contents ให้ลูกของ .chp-out ลงตารางเดียวกับการ์ดกรอกข้อมูล
+   โหมดโปรแกรมที่มีไม่ถูกแตะ */
 function chrSplitHtml(){
-  return '</div><div class="chp-card chp-inp chr-c2" id="chr-c2"><div class="chp-sec">' + chpL('รายละเอียดทริป', 'Trip details') + '</div>';
+  return '</div><div class="chp-card chp-inp chr-c2" id="chr-c2">';
 }
+function chrAddOpen(on){ _chp.cadd = on ? 1 : 0; _chp.cmore = false; chpRender(); }
 function chrModeHtml(){
   chrCSS();
   return '<div class="chp-fld"><div class="chp-seg chr-mode" id="chr-mode"><button type="button" class="' + (chrOn() ? '' : 'on') + '" onclick="chrMode(0)">' + chpL('โปรแกรมที่มี', 'Programmes')
     + '</button><button type="button" class="' + (chrOn() ? 'on' : '') + '" onclick="chrMode(1)">' + chpL('จัดเส้นทางเอง', 'Custom route') + '</button></div></div>';
 }
-function chrParkChip(d){
-  var t = '';
-  if(d.park && CHR_PARKS[d.park]){ var p = CHR_PARKS[d.park], nm = chpE(chpEn() ? p.en : p.th);
-    if(!(p.u > 0)) t = '<span class="chr-pk q" title="' + nm + '">' + chpL('อุทยาน ยังไม่มีราคา', 'Park: no fee set') + '</span>';
-    else t = '<span class="chr-pk' + (p.chk ? ' q' : '') + '" title="' + nm + chpL(' · ต่างชาติ ', ' · foreign ') + chpN(p.u) + chpL(' · ไทย ', ' · Thai ') + chpN(p.uTH) + '">' + chpL('อุทยาน ', 'Park ') + chpN(p.u) + '</span>'; }
+/* §chrParkOff (2026-12-26) · owner ส่งภาพ James Bond + Koh Panak ขึ้น "Park 300" ทั้งคู่: "panak jambond ที่เดียวกัน มันต้องสามารถปิดได้"
+   ระบบคิดอุทยานละครั้งอยู่แล้ว แต่ป้ายขึ้นทุกจุดจึงดูเหมือนคิดซ้ำ · จุดที่สองของอุทยานเดียวกันขึ้นป้ายเทา "อุทยานเดียวกัน"
+   กดป้าย = ปิด / เปิดค่าอุทยานของจุดนั้น (ปิดครบทุกจุดของอุทยานนั้น = ไม่คิดค่าอุทยานนั้น) */
+function chrParkTog(i){ var x = chrSt().stops[i]; if(!x) return; x.np = x.np ? 0 : 1; chpRender(); }
+function chrParkChip(d, x, i, dup){
+  var t = '', tip = chpL('กดเพื่อปิด / เปิดค่าอุทยานของจุดนี้', 'Click to switch this stop’s park fee off / on');
+  var btn = function(cls, txt, ttl){ return '<button type="button" class="chr-pk' + cls + '" data-pk="' + i + '" title="' + chpE(ttl || tip) + '" onclick="chrParkTog(' + i + ')">' + txt + '</button>'; };
+  if(d.park && CHR_PARKS[d.park]){ var p = CHR_PARKS[d.park], nm = chpEn() ? p.en : p.th;
+    if(x && x.np) t = btn(' off', chpL('ไม่คิดอุทยาน', 'No park fee'));
+    else if(dup) t = btn(' dup', chpL('อุทยานเดียวกัน', 'Same park'), nm + chpL(' · คิดแล้วที่จุดก่อนหน้า · ', ' · already counted · ') + tip);
+    else if(!(p.u > 0)) t = '<span class="chr-pk q" title="' + chpE(nm) + '">' + chpL('อุทยาน ยังไม่มีราคา', 'Park: no fee set') + '</span>';
+    else t = btn(p.chk ? ' q' : '', chpL('อุทยาน ', 'Park ') + chpN(p.u), nm + chpL(' · ต่างชาติ ', ' · foreign ') + chpN(p.u) + chpL(' · ไทย ', ' · Thai ') + chpN(p.uTH) + ' · ' + tip); }
   else if(d.chk) t = '<span class="chr-pk q">' + chpL('อุทยาน ต้องยืนยัน', 'Park to confirm') + '</span>';
   if(d.lunch) t += '<span class="chr-pk lu">' + chpL('มื้อเที่ยง', 'Lunch') + '</span>';
   return t;
@@ -286,7 +299,7 @@ function chrParkChip(d){
 function chrMore(on){ _chp.cmore = !!on; chpRender(); }
 /* กล่องจัดเส้นทาง · แทนช่อง ท่าเรือ + โปรแกรม ของโหมดปกติ */
 function chrBuilderHtml(X, full){
-  var e = chpE, s = chrSt(), G = chrLegs(), used = {}, h = '';
+  var e = chpE, s = chrSt(), G = chrLegs(), used = {}, pkSeen = {}, h = '';
   var pill = function(k){ return '<button type="button" data-p="' + k + '" class="chp-pill' + (s.pier === k ? ' on' : '') + '" onclick="chrPier(\'' + k + '\')">' + e(chpPN(k)) + '</button>'; };
   h += '<div class="chp-fld"><div class="chp-lb">' + chpL('ออกจากท่า', 'Departs from') + '</div><div class="chp-pills in">' + Object.keys(CHR_PIERS).map(pill).join('') + '</div></div>';
   h += '<div class="chp-fld"><div class="chp-lb">' + chpL('จุดแวะ · เรียงตามลำดับ', 'Stops · in order') + '</div><div class="chr-list" id="chr-list">';
@@ -294,7 +307,8 @@ function chrBuilderHtml(X, full){
   if(!s.stops.length) h += '<div class="chr-emp">' + chpL('ยังไม่มีจุดแวะ · กดเลือกจากด้านล่าง', 'No stops yet. Pick from below.') + '</div>';
   s.stops.forEach(function(x, i){
     var d = chrStop(x.id); used[x.id] = 1;
-    h += '<div class="chr-row" data-s="' + e(x.id) + '"><span class="chr-n">' + (i + 1) + '</span><div class="chr-r1"><span class="chr-nm">' + e(chrNm(d)) + '</span><span class="chr-tags">' + chrParkChip(d) + '</span>'
+    var dup = !!(d.park && pkSeen[d.park]); if(d.park && !x.np) pkSeen[d.park] = 1;
+    h += '<div class="chr-row" data-s="' + e(x.id) + '"><span class="chr-n">' + (i + 1) + '</span><div class="chr-r1"><span class="chr-nm">' + e(chrNm(d)) + '</span>'
       + '<span class="chr-km">' + Math.round(G.legs[i]) + chpL(' กม.', ' km') + '</span>'
       + '<button type="button" class="chr-b" title="' + chpL('เลื่อนขึ้น', 'Move up') + '"' + (i ? '' : ' disabled') + ' onclick="chrMove(' + i + ',-1)">&#9650;</button>'
       + '<button type="button" class="chr-b" title="' + chpL('เลื่อนลง', 'Move down') + '"' + (i < s.stops.length - 1 ? '' : ' disabled') + ' onclick="chrMove(' + i + ',1)">&#9660;</button>'
@@ -303,7 +317,7 @@ function chrBuilderHtml(X, full){
       + (x.lf ? '<span class="chr-lfg"><span class="chr-lf">' + chpL('ตช.', 'F') + '<input id="chr-fr-' + i + '" type="number" min="0" step="10" value="' + e(x.fr) + '" placeholder="0" onchange="chrLfSet(' + i + ',\'fr\',this.value)"></span>'
               + '<span class="chr-lf">' + chpL('ไทย', 'Thai') + '<input id="chr-th-' + i + '" type="number" min="0" step="10" value="' + e(x.th) + '" placeholder="' + e(x.fr === '' ? 0 : x.fr) + '" onchange="chrLfSet(' + i + ',\'th\',this.value)"></span>'
               + '<span>' + chpL('฿/คน', '฿/pax') + '</span></span>' : '<span>' + chpL('ไม่มี', 'None') + '</span>')
-      + '</div></div>';
+      + '<span class="chr-tags">' + chrParkChip(d, x, i, dup) + '</span></div></div>';
   });
   h += '<div class="chr-row end"><span class="chr-n p"></span><div class="chr-r1"><span class="chr-nm">' + chpL('กลับท่า', 'Back to pier') + '</span>' + (s.stops.length ? '<span class="chr-km">' + Math.round(G.back) + chpL(' กม.', ' km') + '</span>' : '') + '</div></div>';
   if(s.stops.length){
@@ -317,8 +331,10 @@ function chrBuilderHtml(X, full){
   h += '</div>';
   var left = CHR_STOPS.filter(function(d){ return d.pier === s.pier && !used[d.id]; });
   var chip = function(d){ return '<button type="button" class="chr-chip" data-add="' + e(d.id) + '" onclick="chrAdd(\'' + e(d.id) + '\')">' + e(chrNm(d)) + '</button>'; };
-  if(left.length){
-    h += '<div class="chr-addbox" id="chr-add"><div class="hd">' + chpL('+ เพิ่มจุดแวะ', '+ Add a stop') + '</div>';
+  if(left.length && s.stops.length && !_chp.cadd){
+    h += '<div style="margin-top:6px"><button type="button" class="chr-chip more" id="chr-add-open" onclick="chrAddOpen(1)">' + chpL('+ เพิ่มจุดแวะ', '+ Add a stop') + '</button></div>';
+  } else if(left.length){
+    h += '<div class="chr-addbox" id="chr-add"><div class="hd">' + chpL('+ เพิ่มจุดแวะ', '+ Add a stop') + (s.stops.length ? '<button type="button" class="chr-lnk" style="float:right" onclick="chrAddOpen(0)">' + chpL('เสร็จ', 'Done') + '</button>' : '') + '</div>';
     if(_chp.cmore || left.length <= CHR_CHIPS + 1){
       var gs = [], by = {}; left.forEach(function(d){ if(!by[d.g]){ by[d.g] = []; gs.push(d.g); } by[d.g].push(d); });
       h += gs.map(function(g){ return (gs.length > 1 ? '<div class="gp">' + e(g) + '</div>' : '') + by[g].map(chip).join(''); }).join('')
