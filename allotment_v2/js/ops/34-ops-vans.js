@@ -223,7 +223,7 @@
   /* loader · queued behind any write still in flight, so it reads what was just saved */
   function load(date, routeId){
     if(!O.enabled()) return Promise.resolve(null);
-    return O.queue(function(){ return fetchDay(date, routeId); }).catch(function(e){
+    return (O.queueRead || O.queue)(function(){ return fetchDay(date, routeId); }).catch(function(e){
       try{ console.warn('[ops] van groups did not load · local van fields kept · ' + (e && e.message)); }catch(_){}
       return null;
     });
@@ -805,7 +805,7 @@
        run). A route of ROUTES the answer does not list is applied with no groups, as its own empty read would be. Queued behind any write. */
     var routes = (typeof ROUTES !== 'undefined' && Array.isArray(ROUTES)) ? ROUTES : [];
     var same = false;   // §boatPick2
-    dayLoading[date] = O.queue(function(){
+    dayLoading[date] = (O.queueRead || O.queue)(function(){
       return O.get(BASE + '/day', { service_date: date }).then(function(j){
         /* §boatPick2 (2026-12-03) · a By trip draw calls this hook, and its answer drew the page again: after a boat pick that was
            one more whole-page draw (~0.6 s on a 230-row day) for an answer identical to the last one. The same answer as last
@@ -1120,7 +1120,7 @@
   };
   window.bookingV2VanAutoGroup = function(date, routeId){
     if(!O.enabled() || AG) return null;
-    return O.queue(function(){ return O.get('/operations/van-days/' + enc(date) + '/auto-group', { route_id: routeId }); }).then(function(r){
+    return (O.queueRead || O.queue)(function(){ return O.get('/operations/van-days/' + enc(date) + '/auto-group', { route_id: routeId }); }).then(function(r){
       var groups = ((r && r.groups) || []).map(function(g){ return { zone: g.zone, van_id: g.van_id || null, seats: +g.seats || 12, members: (g.members || []).slice() }; });
       var unplaced = (r && r.unplaced) || [];
       if(!groups.length && !unplaced.length){ O.toast({ kind: 'neutral', title: 'Auto จัดกรุ๊ป: ไม่มี booking ที่ยังไม่จัดกรุ๊ป', status: 'INFO', sub: '', dur: 5000 }); return null; }

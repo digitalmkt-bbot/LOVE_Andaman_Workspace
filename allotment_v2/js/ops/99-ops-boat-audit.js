@@ -32,7 +32,7 @@
   function refresh(){
     if(busy){ again = true; return null; }
     busy = true;
-    return O.queue(function(){ return O.get('/v1/config/fl_audit'); }).then(function(r){
+    return (O.queueRead || O.queue)(function(){ return O.get('/v1/config/fl_audit'); }).then(function(r){
       var c = cs();
       if(c && c.ents && r){
         var e = c.ents.fl_audit || (c.ents.fl_audit = { value: null, version: null, snap: null, seq: 0, timer: null });

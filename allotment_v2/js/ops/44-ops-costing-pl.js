@@ -837,7 +837,7 @@
     var todo = calc.wants; calc.wants = {}; calc.timer = null;
     Object.keys(todo).forEach(function(key){
       var w = todo[key]; calc.busy[key] = 1;
-      O.queue(function(){ return O.call('POST', '/v1/costing/calc', { plan:w.body, template:w.tpl, pax:w.pax }); }).then(function(res){
+      (O.queueRead || O.queue)(function(){ return O.call('POST', '/v1/costing/calc', { plan:w.body, template:w.tpl, pax:w.pax }); }).then(function(res){
         delete calc.busy[key];
         if(!res || !res.calc || !res.sheet){ calc.failed[key] = 1; return; }
         calc.ans[key] = res; calc.byTpl[w.tplJson] = res; calc.order.push(key);
@@ -1021,7 +1021,7 @@
             return s;
           });
           keys.forEach(function(key){ scn.busy[key] = 1; });
-          O.queue(function(){ return O.call('POST', '/v1/costing/calc-batch', { plan:base, template:chunk[0].w.tpl, scenarios:scenarios }); }).then(function(res){
+          (O.queueRead || O.queue)(function(){ return O.call('POST', '/v1/costing/calc-batch', { plan:base, template:chunk[0].w.tpl, scenarios:scenarios }); }).then(function(res){
             keys.forEach(function(key){ delete scn.busy[key]; });
             var out = res && res.scenarios;
             if(!Array.isArray(out) || out.length !== keys.length){ keys.forEach(function(key){ scn.failed[key] = 1; }); return; }
@@ -1187,7 +1187,7 @@
     var pp, tp; try{ pp = planPart(pl); tp = tplPart(undefined); }catch(_){ return Promise.resolve(null); }
     if(!tp) return Promise.resolve(null);
     var key = pp.id + '#' + tp.id;
-    return O.queue(function(){ return O.call('POST', '/v1/costing/calc', { plan:pp.body, template:tp.body, pax:Math.max(1, pp.body.pax || 0) }); }).then(function(res){
+    return (O.queueRead || O.queue)(function(){ return O.call('POST', '/v1/costing/calc', { plan:pp.body, template:tp.body, pax:Math.max(1, pp.body.pax || 0) }); }).then(function(res){
       if(!res || !res.calc || !res.sheet) return null;
       calc.ans[key] = res; calc.byTpl[tp.id] = res; calc.order.push(key);
       while(calc.order.length > CALC_KEEP) delete calc.ans[calc.order.shift()];

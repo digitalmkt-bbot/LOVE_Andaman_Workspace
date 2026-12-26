@@ -15,6 +15,10 @@
                           boat must be deployed before the charter is saved.
                           Never call queue() from inside a queued fn (deadlock)
                           · use the un-queued helpers there.
+     laOps.queueRead(fn)  a READ (or a sum nothing stores) that must come after the
+                          writes already waiting: same order as queue(), but it is
+                          not a save · no "Saving..." badge, no reload warning, and
+                          a GET it starts is given up after 20 s (§readInLine)
      laOps.runBatch(ops)  several calls as one unit · if one fails, the ones
                           already done are undone in reverse (best effort)
      laOps.fail(title,e)  the server's message, to a person, as a red toast
@@ -72,9 +76,11 @@
     var opts = { method: method, headers: Object.assign({}, headers || {}) };
     if(body !== undefined){ opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
     var ctl = null, timer = null, timedOut = false;
-    if(method !== 'GET' && typeof AbortController === 'function'){
+    /* §readInLine · a GET started by a queueRead() job stands in the write line, so it gets a limit too (READ_LINE_MS) */
+    var limit = method !== 'GET' ? WRITE_TIMEOUT_MS : (inReadJob ? READ_LINE_MS : 0);
+    if(limit && typeof AbortController === 'function'){
       ctl = new AbortController(); opts.signal = ctl.signal;
-      timer = setTimeout(function(){ timedOut = true; try{ ctl.abort(); }catch(_){} }, WRITE_TIMEOUT_MS);
+      timer = setTimeout(function(){ timedOut = true; try{ ctl.abort(); }catch(_){} }, limit);
     }
     var done = function(){ if(timer){ clearTimeout(timer); timer = null; } };
     return window.laOpsFetch(path, opts).then(function(r){
@@ -83,6 +89,7 @@
     }).catch(function(e){
       done();
       if(!timedOut) throw e;
+      if(method === 'GET'){ var re = new Error('The server did not answer in ' + Math.round(limit / 1000) + ' s'); re.name = 'LaOpsError'; re.status = 0; re.code = 'timeout'; re.path = method + ' ' + path; re.body = null; throw re; }
       var te = new Error('\u0e40\u0e0b\u0e34\u0e23\u0e4c\u0e1f\u0e40\u0e27\u0e2d\u0e23\u0e4c\u0e44\u0e21\u0e48\u0e15\u0e2d\u0e1a\u0e43\u0e19 ' + Math.round(WRITE_TIMEOUT_MS / 1000) + ' \u0e27\u0e34 (\u0e40\u0e19\u0e47\u0e15\u0e0a\u0e49\u0e32\u0e2b\u0e23\u0e37\u0e2d\u0e2b\u0e25\u0e38\u0e14) \u00b7 \u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e19\u0e35\u0e49\u0e2d\u0e32\u0e08\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e16\u0e39\u0e01\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01 \u0e15\u0e23\u0e27\u0e08\u0e41\u0e25\u0e49\u0e27\u0e25\u0e2d\u0e07\u0e43\u0e2b\u0e21\u0e48');
       te.name = 'LaOpsError'; te.status = 0; te.code = 'timeout'; te.path = method + ' ' + path; te.body = null;
       throw te;
@@ -122,6 +129,9 @@
   var shared = {};
   function forgetShared(){ shared = {}; }
   function sharedGet(path){
+    /* §readInLine · a read in the write line asks by itself: joining a GET already out would wait as long as that one does (no limit),
+       and one joining this would be cut off with it */
+    if(inReadJob) return send('GET', path).then(function(res){ return answer(res, 'GET', path); });
     var entry = shared[path];
     if(!entry){
       entry = shared[path] = { p: null };
@@ -269,6 +279,19 @@
     var p = chain.then(function(){ return fn(); });
     chain = p.catch(function(){});
     chain.then(function(){ inQueue--; slowReset(); savingBadge(); });
+    return p;
+  }
+  /* §readInLine (2026-12-26) · owner, twice: "Saving... ใช้เวลานานกว่าปกติ" on Trip P&L with nothing being saved. Some reads stand in
+     the write line on purpose, to read what was just saved (the day's van groups, fl_audit, a costing sum), and each was counted as a
+     save: on a slow server the badge came up on whatever page was open (the today-unarranged popup reads the van groups on every
+     page), and a GET has no time limit, so one that never answered kept the badge AND every later save waiting for good.
+     queueRead(fn) keeps the order (after the writes already waiting, before the ones that follow) but is not a save: it is not
+     counted (no badge, no reload warning), and a GET that fn starts is given up after READ_LINE_MS, so a save never waits longer
+     than that behind a read. The reader gets the 'timeout' error like any failed read. */
+  var READ_LINE_MS = 20000, inReadJob = false;
+  function queueRead(fn){
+    var p = chain.then(function(){ inReadJob = true; try{ return fn(); } finally { inReadJob = false; } });
+    chain = p.catch(function(){});
     return p;
   }
   /* one save answered: the wait is counted afresh for the next one */
@@ -598,7 +621,7 @@
     post: function(p, b){ return call('POST', p, b === undefined ? {} : b); },
     patch: function(p, b){ return call('PATCH', p, b); },
     del: function(p){ return call('DELETE', p); },
-    queue: queue, pending: pending, runBatch: runBatch, anyway: anyway,
+    queue: queue, queueRead: queueRead, pending: pending, runBatch: runBatch, anyway: anyway,
     toast: toast, fail: fail, clone: clone, restoreInPlace: restoreInPlace,
     busy: busy, whenFree: whenFree, keepRestore: keepRestore, redrawLater: redrawLater, activeView: activeView, loadingHtml: loadingHtml, loadingOver: loadingOver, skeletonHtml: skeletonHtml,
     ymd: ymd, shift: shift, today: today, clock: clock, pickupWindow: pickupWindow, pickupText: pickupText,
