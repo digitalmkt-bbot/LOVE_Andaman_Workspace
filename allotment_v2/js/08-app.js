@@ -43225,21 +43225,30 @@ function tcxPtSave(map){
 function tcxPtNames(){
   const all=tcxPtAll(), m={};
   Object.keys(all).forEach(k=>{ const p=all[k]; if(!p||!p.name) return; const n=String(p.name).trim(), key=n.toLowerCase(); if(!n) return;
-    const x=m[key]||(m[key]={name:n,n:0,last:'',ppx:0}); x.n++; if(String(p.at||'')>=x.last){ x.last=String(p.at||''); x.ppx=+p.ppx||0; x.name=n; } });
+    const x=m[key]||(m[key]={name:n,n:0,last:'',ppx:0,cpx:null}); x.n++; if(String(p.at||'')>=x.last){ x.last=String(p.at||''); x.ppx=+p.ppx||0; x.cpx=p.cpx!=null?+p.cpx:null; x.name=n; } });
   return Object.keys(m).map(k=>m[k]).sort((a,b)=>b.last.localeCompare(a.last));
 }
 function tcxPtRev(b, rid, ds){ return (b.trips||[]).filter(t=>t.routeId===rid&&t.date===ds).reduce((s,t)=>s+((typeof tsTripAmount==='function')?(+tsTripAmount(b,t)||0):0),0); }
-function tcxPtInit(ids){ const v={}; (ids||[]).forEach(id=>{ v[id]='ours'; }); return {name:'', ppx:'', drop:'', time:'', ref:'', van:v}; }
+function tcxPtInit(ids){ const v={}; (ids||[]).forEach(id=>{ v[id]='ours'; }); return {name:'', ppx:'', cpx:'', drop:'', time:'', ref:'', van:v}; }
+/* §ptChild · ราคาเด็กของ Partner (P.cpx) · เว้นว่าง = ราคาเดียวกับผู้ใหญ่ (แบบเดิม) · เด็ก+ทารกใช้ราคาเด็ก · FOC ใช้ราคาผู้ใหญ่
+   เซิร์ฟเวอร์คิดยอดจริงเอง (child_price_per_head) · ที่นี่คิดไว้โชว์ก่อนกดเท่านั้น */
+function tcxPtKids(b, rid, ds){ return (b.trips||[]).filter(t=>t.routeId===rid&&t.date===ds).reduce((s,t)=>s+((typeof bookingV2PaxTot==='function')?(bookingV2PaxTot(t.pax||{},'chd')+bookingV2PaxTot(t.pax||{},'inf')):0),0); }
+function tcxPtHasChild(cpx){ return cpx!=null && String(cpx).trim()!=='' && +cpx>=0; }
+function tcxPtCost(ppx, cpx, pax, kids){ const k=tcxPtHasChild(cpx)?Math.min(kids||0,pax):0; return (+ppx||0)*(pax-k)+(k?(+cpx||0)*k:0); }
+function tcxPtSum(ppx, cpx, pax, kids){   /* "3,500 × 5 + child 2,500 × 2" */
+  const f=n=>(+n||0).toLocaleString(), k=tcxPtHasChild(cpx)?Math.min(kids||0,pax):0;
+  return k ? ('adult '+f(ppx)+' × '+(pax-k)+' + child '+f(cpx)+' × '+k) : (f(ppx)+' × '+pax+' pax');
+}
 function tcxPtEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function tcxPtBulkSeg(D){
   return '<div style="display:flex;gap:4px;padding:4px;background:#F2F4F8;border-radius:11px;margin-bottom:12px">'
     +[['move','Move program'],['partner','→ Send to partner']].map(o=>'<button onclick="tcxDlgSet(\'out\',\''+o[0]+'\')" style="flex:1;border:0;border-radius:8px;padding:7px 6px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;background:'+(D.out===o[0]?(o[0]==='partner'?'#0F6E56':'#16265C'):'transparent')+';color:'+(D.out===o[0]?'#fff':'#3E4658')+'">'+o[1]+'</button>').join('')+'</div>';
 }
-function tcxPtMoney(rev, pax, ppx){
-  const f=n=>'฿'+Math.round(+n||0).toLocaleString(), has=String(ppx)!=='' && +ppx>=0, cost=has?(+ppx||0)*pax:0, left=rev-cost;
+function tcxPtMoney(rev, pax, ppx, kids, cpx){
+  const f=n=>'฿'+Math.round(+n||0).toLocaleString(), has=String(ppx)!=='' && +ppx>=0, cost=has?tcxPtCost(ppx,cpx,pax,kids):0, left=rev-cost;
   const box=(k,v,sub,bg,bd,col)=>'<div style="border:1px solid '+bd+';border-radius:11px;padding:8px 11px;background:'+bg+'"><div style="font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#8A8F9C;text-transform:uppercase">'+k+'</div><div style="font-family:\'DM Mono\',monospace;font-size:19px;font-weight:700;color:'+col+'">'+v+'</div><div style="font-size:10.5px;color:#6B7489">'+sub+'</div></div>';
   return box('Agent pays (unchanged)', f(rev), 'existing invoice · not touched', '#FAFBFD','#E6E8EE','#0F1B3D')
-    + box('Pay partner', has?f(cost):'—', has?((+ppx||0).toLocaleString()+' × '+pax+' pax'):'enter price / head', '#FAFBFD','#E6E8EE','#A32D2D')
+    + box('Pay partner', has?f(cost):'—', has?tcxPtSum(ppx,cpx,pax,kids):'enter price / head', '#FAFBFD','#E6E8EE','#A32D2D')
     + box('Left', has?f(left):'—', has&&rev>0?(Math.round(left/rev*100)+'% before van cost'):'', '#F1F9F5','#BFE3D0', left<0?'#A32D2D':'#0F6E56');
 }
 function tcxPtMsg(D, L){
@@ -43257,22 +43266,25 @@ function tcxPtMsg(D, L){
     const sm=b.specialMeals||{}, al=(Array.isArray(sm.allergyList)?sm.allergyList.map(x=>x&&x.name).filter(Boolean):[]).concat(sm.allergies?[String(sm.allergies)]:[]);
     if(al.length) lines.push('⚠ Allergy: '+al.join(', '));
   });
-  if(String(P.ppx)!==''){ const pax=L.reduce((s,b)=>s+tcxPaxOf(b,D.rid,D.ds),0); lines.push(''); lines.push('Price '+(+P.ppx||0).toLocaleString()+'/head × '+pax+' = '+((+P.ppx||0)*pax).toLocaleString()+' THB · bill to Love Andaman'); }
+  if(String(P.ppx)!==''){ const pax=L.reduce((s,b)=>s+tcxPaxOf(b,D.rid,D.ds),0), kids=L.reduce((s,b)=>s+tcxPtKids(b,D.rid,D.ds),0); lines.push('');
+    if(kids&&tcxPtHasChild(P.cpx)) lines.push('Price '+tcxPtSum(P.ppx,P.cpx,pax,kids)+' = '+tcxPtCost(P.ppx,P.cpx,pax,kids).toLocaleString()+' THB · bill to Love Andaman');
+    else lines.push('Price '+(+P.ppx||0).toLocaleString()+'/head × '+pax+' = '+((+P.ppx||0)*pax).toLocaleString()+' THB · bill to Love Andaman'); }
   return lines.join('\n');
 }
 function tcxPtBody(D, L){
   const esc=tcxPtEsc, P=D.pt, names=tcxPtNames();
-  const pax=L.reduce((s,b)=>s+tcxPaxOf(b,D.rid,D.ds),0), rev=L.reduce((s,b)=>s+tcxPtRev(b,D.rid,D.ds),0);
+  const pax=L.reduce((s,b)=>s+tcxPaxOf(b,D.rid,D.ds),0), rev=L.reduce((s,b)=>s+tcxPtRev(b,D.rid,D.ds),0), kids=L.reduce((s,b)=>s+tcxPtKids(b,D.rid,D.ds),0);
   const inp='height:34px;border:1.5px solid #D5DAE5;border-radius:9px;padding:0 10px;font-family:inherit;font-size:13px;width:100%;box-sizing:border-box;background:#fff;color:#0F1B3D';
   const lab='font-size:11px;font-weight:700;color:#6B7489;margin-bottom:4px';
   const anyOurs=L.some(b=>(P.van[b.id]||'ours')==='ours');
-  let h='<datalist id="tcxp-names">'+names.map(n=>'<option value="'+esc(n.name)+'">'+(n.ppx?('฿'+n.ppx.toLocaleString()+'/head · used '+n.n+'×'):('used '+n.n+'×'))+'</option>').join('')+'</datalist>'
-    +'<div style="display:grid;grid-template-columns:1.4fr .7fr .45fr;gap:10px">'
+  let h='<datalist id="tcxp-names">'+names.map(n=>'<option value="'+esc(n.name)+'">'+(n.ppx?('฿'+n.ppx.toLocaleString()+(n.cpx!=null?(' · child ฿'+n.cpx.toLocaleString()):'/head')+' · used '+n.n+'×'):('used '+n.n+'×'))+'</option>').join('')+'</datalist>'
+    +'<div style="display:grid;grid-template-columns:1.5fr .75fr .75fr .7fr;gap:10px">'
     +'<div><div style="'+lab+'">Partner company</div><input id="tcxp-name" list="tcxp-names" value="'+esc(P.name)+'" placeholder="Type or pick a partner" oninput="tcxPtSet(\'name\',this.value)" onchange="tcxPtPickName(this.value)" autocomplete="off" style="'+inp+'"></div>'
-    +'<div><div style="'+lab+'">Partner price / head (฿)</div><input id="tcxp-ppx" type="number" min="0" step="1" value="'+esc(P.ppx)+'" oninput="tcxPtSet(\'ppx\',this.value)" style="'+inp+';font-family:\'DM Mono\',monospace"></div>'
-    +'<div><div style="'+lab+'">Pax</div><div style="'+inp+';display:flex;align-items:center;background:#F6F7FA;font-family:\'DM Mono\',monospace">'+pax+'</div></div></div>'
+    +'<div><div style="'+lab+'">Adult price (฿)</div><input id="tcxp-ppx" type="number" min="0" step="1" value="'+esc(P.ppx)+'" oninput="tcxPtSet(\'ppx\',this.value)" style="'+inp+';font-family:\'DM Mono\',monospace"></div>'
+    +'<div><div style="'+lab+'">Child price (฿)</div><input id="tcxp-cpx" type="number" min="0" step="1" value="'+esc(P.cpx==null?'':P.cpx)+'" placeholder="same" title="เด็กและทารก · เว้นว่าง = ราคาเดียวกับผู้ใหญ่" oninput="tcxPtSet(\'cpx\',this.value)" style="'+inp+';font-family:\'DM Mono\',monospace"></div>'
+    +'<div><div style="'+lab+'">Adult + child</div><div style="'+inp+';display:flex;align-items:center;background:#F6F7FA;font-family:\'DM Mono\',monospace">'+(pax-kids)+' + '+kids+'</div></div></div>'
     +'<div style="margin-top:8px"><div style="'+lab+'">Partner ref / contact (optional)</div><input value="'+esc(P.ref)+'" oninput="tcxPtSet(\'ref\',this.value)" placeholder="confirmation no. · contact · phone" style="'+inp+'"></div>'
-    +'<div id="tcxp-money" data-rev="'+rev+'" data-pax="'+pax+'" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px">'+tcxPtMoney(rev,pax,P.ppx)+'</div>'
+    +'<div id="tcxp-money" data-rev="'+rev+'" data-pax="'+pax+'" data-kids="'+kids+'" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px">'+tcxPtMoney(rev,pax,P.ppx,kids,P.cpx)+'</div>'
     +'<div style="'+lab+';margin-top:14px">Transfer · choose per booking</div>'
     +'<div style="border:1px solid #E6E8EE;border-radius:11px;overflow:hidden;max-height:210px;overflow-y:auto">'+L.map(b=>{
         const v=P.van[b.id]||'ours', p=tcxPaxOf(b,D.rid,D.ds);
@@ -43289,13 +43301,14 @@ function tcxPtBody(D, L){
 function _tcxPtL(){ const D=_tcxD; return D?D.ids.map(id=>(SB_BOOKINGS||[]).find(x=>x.id===id)).filter(Boolean):[]; }
 function tcxPtSet(k, v){
   const D=_tcxD; if(!D||!D.pt) return; D.pt[k]=v;
-  if(k==='ppx'){ const m=document.getElementById('tcxp-money'); if(m) m.innerHTML=tcxPtMoney(+m.getAttribute('data-rev')||0, +m.getAttribute('data-pax')||0, v); }
+  if(k==='ppx'||k==='cpx'){ const m=document.getElementById('tcxp-money'); if(m) m.innerHTML=tcxPtMoney(+m.getAttribute('data-rev')||0, +m.getAttribute('data-pax')||0, D.pt.ppx, +m.getAttribute('data-kids')||0, D.pt.cpx); }
   const ta=document.getElementById('tcxp-msg'); if(ta) ta.value=tcxPtMsg(D,_tcxPtL());
 }
 function tcxPtPickName(v){
   const D=_tcxD; if(!D||!D.pt) return; D.pt.name=v;
   const n=tcxPtNames().find(x=>x.name.toLowerCase()===String(v||'').trim().toLowerCase());
   if(n){ D.pt.name=n.name; const el=document.getElementById('tcxp-name'); if(el) el.value=n.name;
+    if(String(D.pt.ppx)===''&&String(D.pt.cpx==null?'':D.pt.cpx)===''&&n.cpx!=null){ const c=document.getElementById('tcxp-cpx'); if(c) c.value=n.cpx; tcxPtSet('cpx', String(n.cpx)); }
     if(String(D.pt.ppx)===''&&n.ppx){ const p=document.getElementById('tcxp-ppx'); if(p) p.value=n.ppx; tcxPtSet('ppx', String(n.ppx)); return; } }
   tcxPtSet('name', D.pt.name);
 }
@@ -43314,16 +43327,16 @@ function tcxPtApply(D, L){
   L=L.filter(b=>b.weatherResolve && b.weatherResolve.status!=='resolved' && (b.trips||[]).some(t=>t.routeId===D.rid&&t.date===D.ds));
   if(!L.length){ alert('Nothing left to send on this trip.'); return; }
   const pax=L.reduce((s,b)=>s+tcxPaxOf(b,D.rid,D.ds),0);
-  if(L.length>1 && !confirm('Send '+L.length+' booking(s) · '+pax+' guest(s) to '+name+'?\nPrice '+ppx.toLocaleString()+'/head · total '+(ppx*pax).toLocaleString()+' THB.')) return;
+  if(L.length>1 && !confirm('Send '+L.length+' booking(s) · '+pax+' guest(s) to '+name+'?\nPrice '+tcxPtSum(ppx,P.cpx,pax,L.reduce((s,b)=>s+tcxPtKids(b,D.rid,D.ds),0))+' · total '+tcxPtCost(ppx,P.cpx,pax,L.reduce((s,b)=>s+tcxPtKids(b,D.rid,D.ds),0)).toLocaleString()+' THB.')) return;
   const map={}, at=new Date().toISOString(), by=laBy();
   L.forEach(b=>{
-    const p=tcxPaxOf(b,D.rid,D.ds), v=(P.van&&P.van[b.id])||'ours';
+    const p=tcxPaxOf(b,D.rid,D.ds), kd=tcxPtHasChild(P.cpx)?tcxPtKids(b,D.rid,D.ds):0, cost=tcxPtCost(ppx,P.cpx,p,kd), v=(P.van&&P.van[b.id])||'ours';
     if(v==='partner'){ if(typeof bkOpsClear==='function') bkOpsClear(b, D.ds); }
     else if(typeof bkOpsFor==='function'){ const o=bkOpsFor(b, D.ds); o.boatId=null; if(o.boatSplits) delete o.boatSplits; delete o.pierCheckin; }
     const wr=b.weatherResolve; if(wr.status==='awaiting') wr.notifiedAt=at;
     wr.status='resolved'; wr.outcome='partner'; wr.resolvedAt=at; wr.by=by;
-    map[b.id]={ev:D.rid+'|'+D.ds, name:name, ppx:ppx, pax:p, cost:ppx*p, van:v, drop:v==='ours'?String(P.drop||'').trim():'', time:v==='ours'?String(P.time||''):'', ref:String(P.ref||'').trim(), by:by, at:at};
-    bookingV2AddHistory(b,'weather','Sent to partner '+name+' · '+tcxRName(D.rid)+' ('+D.ds+') · '+p+' pax × ฿'+ppx.toLocaleString()+' = ฿'+(ppx*p).toLocaleString()
+    map[b.id]={ev:D.rid+'|'+D.ds, name:name, ppx:ppx, cpx:tcxPtHasChild(P.cpx)?+P.cpx:null, pax:p, kids:kd, cost:cost, van:v, drop:v==='ours'?String(P.drop||'').trim():'', time:v==='ours'?String(P.time||''):'', ref:String(P.ref||'').trim(), by:by, at:at};
+    bookingV2AddHistory(b,'weather','Sent to partner '+name+' · '+tcxRName(D.rid)+' ('+D.ds+') · '+tcxPtSum(ppx,P.cpx,p,kd)+' = ฿'+cost.toLocaleString()
       +' · '+(v==='ours'?('our van → '+(String(P.drop||'').trim()||'partner pier')+(P.time?' by '+P.time:'')):'partner picks up')+(P.ref?(' · ref '+String(P.ref).trim()):'')+' · agent invoice unchanged','Partner');
   });
   tcxPtSave(map);
@@ -43346,7 +43359,7 @@ function tcxPtCell(bk){
   const esc=tcxPtEsc, p=tcxPtAll()[bk.id]||{};
   return '<div style="display:flex;flex-direction:column;gap:2px;min-width:128px">'
     +'<span style="font-size:10px;color:#0F6E56;font-weight:800;white-space:nowrap">&rarr; '+esc(p.name||'Partner')+'</span>'
-    +'<span style="font-size:9.5px;color:#3E4658;white-space:nowrap">'+(p.cost!=null?('฿'+Math.round(+p.cost||0).toLocaleString()+' · '):'')+(p.van==='partner'?'partner picks up':('our van'+(p.drop?(' → '+esc(p.drop)):'')+(p.time?(' '+esc(p.time)):'')))+'</span>'
+    +'<span'+(p.kids?(' title="'+tcxPtSum(p.ppx,p.cpx,+p.pax||0,p.kids)+'"'):'')+' style="font-size:9.5px;color:#3E4658;white-space:nowrap">'+(p.cost!=null?('฿'+Math.round(+p.cost||0).toLocaleString()+' · '):'')+(p.van==='partner'?'partner picks up':('our van'+(p.drop?(' → '+esc(p.drop)):'')+(p.time?(' '+esc(p.time)):'')))+'</span>'
     +'<button onclick="event.stopPropagation();tcxPtUndo(\''+esc(bk.id)+'\')" style="align-self:flex-start;background:none;border:0;padding:0;font-family:inherit;font-size:9.5px;color:#8A8F9C;text-decoration:underline;cursor:pointer">undo</button></div>';
 }
 function tcxPtHistNote(rows){

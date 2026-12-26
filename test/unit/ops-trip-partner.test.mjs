@@ -1,7 +1,13 @@
 // §tcxPartner (ops/27-ops-weather.js): Send to partner goes to operation-backend; legacy's readers get the server's partner records.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { runtime, plain } from './fe-harness.mjs';
+
+// §ptChild · the real price helpers of 08-app.js (tcxPtKids, tcxPtHasChild, tcxPtCost, tcxPtSum)
+const APP = fs.readFileSync(new URL('../../allotment_v2/js/08-app.js', import.meta.url), 'utf8');
+const HELPERS = APP.slice(APP.indexOf('function tcxPtKids('), APP.indexOf('function tcxPtEsc('));
+const PAXTOT = fs.readFileSync(new URL('../../allotment_v2/js/shared/bookingV2PaxTot.js', import.meta.url), 'utf8');
 
 const PRE = `
 var SB_WEATHER_CLOSURES = [], ROUTES = [{id:'r1',name:'Phi Phi',pier:'panwa'}];
@@ -22,7 +28,7 @@ var legacyPt = { all: 0, save: 0, undo: 0 };
 function tcxPtAll(){ legacyPt.all++; return { blob: true }; } function tcxPtSave(){ legacyPt.save++; return true; } function tcxPtNames(){ return [{ name: 'blob' }]; }
 function _tcxPtL(){ return []; } function tcxPtUndo(){ legacyPt.undo++; } function tcxPtInit(ids){ var v={}; ids.forEach(function(i){ v[i]='ours'; }); return {name:'',ppx:'',drop:'',time:'',ref:'',van:v}; }
 function tcxPtBody(){ return '<form>'; } function tcxPtBulkSeg(){ return '<seg>'; }
-`;
+` + PAXTOT + HELPERS;
 const PARTNER = { name: 'Sea Star', price_per_head: 900, pax: 2, cost: 1800, van: 'partner', drop_point: null, drop_time: null, ref: 'SS-1', by: 'sam', at: '2026-10-20T02:00:00Z' };
 const detail = (resolved) => ({ id: 'wx1', route_id: 'r1', service_date: '2026-10-21', reason: 'weather', reopened_at: null, counts: {}, pax: {},
   bookings: [resolved ? { booking_id: 'b1', status: 'resolved', outcome: 'partner', partner: PARTNER, pax: 2, on_trip: true } : { booking_id: 'b1', status: 'notified', outcome: null, pax: 2, on_trip: true },
@@ -32,7 +38,7 @@ const rt = (handlers) => runtime({ files: ['27-ops-weather.js'], pre: PRE, handl
 test("the server's partner record is what legacy's readers get (tcxPtAll, keyed by the local booking), not the blob", async () => {
   const r = rt({ 'GET /v1/weather-closures/wx1': { body: detail(true) } });
   await r.O.weather.refreshDetail('wx1');
-  assert.deepEqual(plain(r.ctx.tcxPtAll()), { 'BK-1': { ev: 'r1|2026-10-21', name: 'Sea Star', ppx: 900, pax: 2, cost: 1800, van: 'partner', drop: '', time: '', ref: 'SS-1', by: 'sam', at: '2026-10-20T02:00:00Z' } });
+  assert.deepEqual(plain(r.ctx.tcxPtAll()), { 'BK-1': { ev: 'r1|2026-10-21', name: 'Sea Star', ppx: 900, cpx: null, pax: 2, kids: 0, cost: 1800, van: 'partner', drop: '', time: '', ref: 'SS-1', by: 'sam', at: '2026-10-20T02:00:00Z' } });
   assert.equal(r.ctx.tcxPtSave({ x: 1 }), false, 'nothing is written to the blob');
   assert.equal(r.ctx.legacyPt.all + r.ctx.legacyPt.save, 0);
   assert.equal(r.ctx.SB_BOOKINGS[0].weatherResolve.outcome, 'partner');
@@ -65,10 +71,32 @@ test('a missing price sends nothing; undo goes to the server, not the blob', asy
   assert.deepEqual(plain(r.ctx.tcxPtAll()), {}, 'the record is gone once the server says so');
 });
 
+test('§ptChild: the child price goes to the server; empty = not sent; the record carries it back; a wrong one sends nothing', async () => {
+  const PRICED = { ...PARTNER, price_per_head: 3500, child_price_per_head: 2500, pax: 7, child_pax: 2, cost: 22500 };
+  const answer = detail(true); answer.bookings[0].partner = PRICED;
+  const r = rt({ 'POST /v1/weather-closures/wx1/send-to-partner': { body: answer }, 'GET /v1/partner-companies': { body: { partner_companies: [] } } });
+  const open = (cpx) => ({ ids: ['BK-1'], rid: 'r1', ds: '2026-10-21', out: 'partner', cid: 'wx1', pt: { name: 'Sali', ppx: '3500', cpx, van: {} } });
+  r.ctx._tcxD = open('-1');
+  await r.ctx.tcxDlgApply();
+  assert.equal(r.requests.length, 0); assert.match(r.alerts[0], /child price/);
+  r.ctx._tcxD = open('2500');
+  await r.ctx.tcxDlgApply();
+  const body = r.requests.find((q) => q.method === 'POST').body;
+  assert.deepEqual([body.price_per_head, body.child_price_per_head], [3500, 2500]);
+  const rec = plain(r.ctx.tcxPtAll())['BK-1'];
+  assert.deepEqual([rec.ppx, rec.cpx, rec.pax, rec.kids, rec.cost], [3500, 2500, 7, 2, 22500]);
+  r.ctx.SB_BOOKINGS[0].weatherResolve = { status: 'notified' };
+  r.ctx._tcxD = open('');
+  await r.ctx.tcxDlgApply();
+  assert.equal('child_price_per_head' in r.requests.filter((q) => q.method === 'POST')[1].body, false);
+});
+
 // ── the partner list and the email (operation-backend migration 582) ──
 const SEA = { id: 'ptn_1', name: 'Sea Star', email: 'ops@seastar.test', price_per_head: 950, active: true };
+const KID = { id: 'ptn_4', name: 'Kid Co', email: null, price_per_head: 3500, child_price_per_head: 2500, active: true };
 const QUIET = { id: 'ptn_2', name: 'Quiet Co', email: null, price_per_head: null, active: true };
 const OLD = { id: 'ptn_3', name: 'Old Boat', email: 'x@old.test', price_per_head: 500, active: false };
+const COMPANIES_KID = { body: { partner_companies: [KID] } };
 const COMPANIES = { body: { partner_companies: [SEA, QUIET, OLD] } };
 const dlg = (name, extra) => ({ ids: ['BK-1'], rid: 'r1', ds: '2026-10-21', out: 'partner', cid: 'wx1', pt: Object.assign({ name, ppx: '950', van: {} }, extra || {}) });
 
@@ -102,6 +130,19 @@ test("the name box lists the partner list's active companies first, with their u
   r.ctx.tcxPtNames();
   await r.settle();
   assert.deepEqual(plain(r.ctx.tcxPtNames()).map((n) => [n.name, n.n, n.ppx]), [['Sea Star', 3, 950], ['Quiet Co', 0, 0], ['Blue Lagoon', 1, 700]]);
+});
+
+test('§ptChild: the sum shown before sending: children and infants at the child price, FOC and adults at the other; empty = one price', async () => {
+  const r = rt({ 'GET /v1/partner-companies': COMPANIES_KID, 'GET /v1/weather-closures/partners': { body: { partners: [{ name: 'Typed', uses: 1, price_per_head: 900, child_price_per_head: 600, last_at: '2026-10-01' }] } } });
+  const b = { trips: [{ routeId: 'r1', date: 'd', pax: { ad_fr: 4, foc_fr: 1, chd_th: 1, inf_fr: 1 } }, { routeId: 'r1', date: 'other', pax: { chd_fr: 9 } }] };
+  assert.equal(r.ctx.tcxPtKids(b, 'r1', 'd'), 2);
+  assert.equal(r.ctx.tcxPtCost('3500', '2500', 7, 2), 22500);
+  assert.equal(r.ctx.tcxPtCost('3500', '', 7, 2), 24500);
+  assert.equal(r.ctx.tcxPtCost('3500', '0', 7, 2), 17500, '0 = children free, not empty');
+  assert.equal(r.ctx.tcxPtSum('3500', '2500', 7, 2), 'adult 3,500 × 5 + child 2,500 × 2');
+  assert.equal(r.ctx.tcxPtSum('3500', '', 7, 2), '3,500 × 7 pax');
+  r.ctx.tcxPtNames(); await r.settle();
+  assert.deepEqual(plain(r.ctx.tcxPtNames()).map((n) => [n.name, n.ppx, n.cpx]), [['Kid Co', 3500, 2500], ['Typed', 900, 600]]);
 });
 
 test("the dialog's email line says who gets the guest list, or why nobody does", async () => {

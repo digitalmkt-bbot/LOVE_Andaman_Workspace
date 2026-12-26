@@ -99,7 +99,7 @@
     for(var i = list.length - 1; i >= 0; i--){ if(list[i] && list[i].opsId === cid) list.splice(i, 1); }
   }
   /* §tcxPartner · the partner record of each booking sent with a partner company, by local booking id, in legacy's trip_cxl_partner
-     shape ({ ev, name, ppx, pax, cost, van, drop, time, ref, by, at }): legacy's readers (tcxPtOf, tcxPtCell, tcxPtDay for the
+     shape ({ ev, name, ppx, cpx (child price, null = same), pax, kids (heads at it), cost, van, drop, time, ref, by, at }): legacy's readers (tcxPtOf, tcxPtCell, tcxPtDay for the
      Executive Board, tcxPtHistNote) read it through tcxPtAll (below). Filled from the closures' follow-up lists as they are read. */
   var partners = {};
   // Mirror the follow-up list onto the local bookings (memory only): the by-trip inline cell reads bk.weatherResolve.
@@ -114,7 +114,7 @@
           newDate: r.new_date || undefined, newRoute: r.new_route_id || undefined, by: r.resolved_by || undefined, notifiedAt: r.notified_at || undefined, resolvedAt: r.resolved_at || undefined };
       } else if(bk.weatherResolve && bk.weatherResolve.event === key){ delete bk.weatherResolve; }
       var p = r && r.outcome === 'partner' && r.partner;
-      if(p) partners[bk.id] = { ev: key, name: p.name, ppx: +p.price_per_head || 0, pax: +p.pax || 0, cost: +p.cost || 0, van: p.van,
+      if(p) partners[bk.id] = { ev: key, name: p.name, ppx: +p.price_per_head || 0, cpx: p.child_price_per_head != null ? +p.child_price_per_head : null, pax: +p.pax || 0, kids: +p.child_pax || 0, cost: +p.cost || 0, van: p.van,
         drop: p.drop_point || '', time: p.drop_time || '', ref: p.ref || '', by: p.by || '', at: p.at || '' };
       else if(partners[bk.id] && partners[bk.id].ev === key) delete partners[bk.id];
     });
@@ -731,7 +731,7 @@
   function dlgDone(){ try{ if(typeof acctModalClose === 'function') acctModalClose(); }catch(_){} window._tcxD = null; redrawBooking(); redrawOp(); }
 
   /* ── §tcxPartner · Send to partner (lk-inbox 229dd16d) ──
-     POST /v1/weather-closures/{id}/send-to-partner { name, price_per_head, booking_ids, vans, ref?, drop_point?, drop_time? }: the server
+     POST /v1/weather-closures/{id}/send-to-partner { name, price_per_head, child_price_per_head?, booking_ids, vans, ref?, drop_point?, drop_time? }: the server
      resolves the follow-ups as `partner`, keeps the record, and clears our boat (and the van when the partner picks up). The booking stays
      confirmed; its agent invoice is not touched. Undo: POST …/bookings/{id}/undo-partner. The partners used before: GET /v1/weather-closures/partners. */
   // The dialog's bookings as local objects: a single dialog holds local ids, the bulk one the server's
@@ -742,7 +742,7 @@
   function loadPartnerNames(){
     if(partnerNames || partnerNamesLoading) return;
     partnerNamesLoading = O.get('/v1/weather-closures/partners').then(function(j){
-      partnerNames = ((j && j.partners) || []).map(function(n){ return { name: n.name, n: +n.uses || 0, last: n.last_at || '', ppx: +n.price_per_head || 0 }; });
+      partnerNames = ((j && j.partners) || []).map(function(n){ return { name: n.name, n: +n.uses || 0, last: n.last_at || '', ppx: +n.price_per_head || 0, cpx: n.child_price_per_head != null ? +n.child_price_per_head : null }; });
       var D = window._tcxD; if(D && D.out === 'partner') window.tcxDlgRender();
     }, function(){ partnerNames = []; }).then(function(){ partnerNamesLoading = null; });
   }
@@ -788,14 +788,18 @@
     var P = D.pt || {}, name = String(P.name || '').trim();
     if(!name){ alert('Enter the partner company.'); return null; }
     if(String(P.ppx).trim() === '' || !(+P.ppx >= 0)){ alert('Enter the partner price per head (0 if there is no charge).'); return null; }
-    var ppx = +P.ppx || 0;
+    var ppx = +P.ppx || 0, cps = String(P.cpx == null ? '' : P.cpx).trim();
+    if(cps !== '' && !(+cps >= 0)){ alert('The child price must be 0 or more (leave it empty when a child costs the same).'); return null; }
     var L = ptList(D).filter(function(b){ return b.opsId && !(b.weatherResolve && b.weatherResolve.status === 'resolved'); });
     if(!L.length){ alert('Nothing left to send on this trip.'); return null; }
     var pax = L.reduce(function(s, b){ return s + window.tcxPaxOf(b, D.rid, D.ds); }, 0);
-    if(L.length > 1 && !confirm('Send ' + L.length + ' booking(s) · ' + pax + ' guest(s) to ' + name + '?\nPrice ' + ppx.toLocaleString() + '/head · total ' + (ppx * pax).toLocaleString() + ' THB.')) return null;
+    var kids = cps === '' ? 0 : L.reduce(function(s, b){ return s + window.tcxPtKids(b, D.rid, D.ds); }, 0);
+    if(L.length > 1 && !confirm('Send ' + L.length + ' booking(s) · ' + pax + ' guest(s) to ' + name + '?\nPrice ' + (kids ? window.tcxPtSum(ppx, cps, pax, kids) : ppx.toLocaleString() + '/head')
+      + ' · total ' + (kids ? window.tcxPtCost(ppx, cps, pax, kids) : ppx * pax).toLocaleString() + ' THB.')) return null;
     var vans = {}; L.forEach(function(b){ vans[b.opsId] = (P.van && P.van[b.id]) || 'ours'; });
     var body = { name: name, price_per_head: ppx, booking_ids: L.map(function(b){ return b.opsId; }), vans: vans };
     var ref = String(P.ref || '').trim(), drop = String(P.drop || '').trim(), time = String(P.time || '').trim();
+    if(cps !== '') body.child_price_per_head = +cps;   // §ptChild · left out = a child costs the same
     if(ref) body.ref = ref;
     if(drop) body.drop_point = drop;
     if(time) body.drop_time = time;
@@ -827,7 +831,8 @@
   }
   /* The partner list editor: its own layer over the Send to partner dialog (which is the shared modal). `arg` is a partner id to
      edit, '+Name' to add one with that name, or empty for a new one. */
-  var PT_FIELDS = [['name', 'Company name'], ['contact_name', 'Contact person'], ['email', 'Email (gets the guest list)'], ['phone', 'Phone'], ['line_id', 'LINE ID'], ['price_per_head', 'Usual price / head (฿)'], ['note', 'Note']];
+  var PT_FIELDS = [['name', 'Company name'], ['contact_name', 'Contact person'], ['email', 'Email (gets the guest list)'], ['phone', 'Phone'], ['line_id', 'LINE ID'], ['price_per_head', 'Usual adult price (฿)'], ['child_price_per_head', 'Usual child price (฿) · empty = same as adult'], ['note', 'Note']];
+  var PT_MONEY = { price_per_head: 1, child_price_per_head: 1 };
   function partnerEditor(arg){
     if(typeof document === 'undefined') return;
     var host = document.getElementById('la-ptn-ed');
@@ -838,12 +843,12 @@
     var inp = 'height:32px;border:1.5px solid #D5DAE5;border-radius:9px;padding:0 10px;font-family:inherit;font-size:13px;width:100%;box-sizing:border-box;background:#fff;color:#0F1B3D';
     var list = (companies || []).map(function(x){
       return '<div onclick="laOpsPartners(\'' + esc(x.id) + '\')" style="padding:7px 10px;border-bottom:1px solid #F0F1F4;cursor:pointer;font-size:12px;' + (x.id === id ? 'background:#EEF5FB;' : '') + (x.active ? '' : 'opacity:.5;') + '">'
-        + '<b>' + esc(x.name) + '</b><div style="color:#6B7489;font-size:11px">' + esc(x.email || 'no email') + (x.price_per_head != null ? ' · ฿' + (+x.price_per_head).toLocaleString() + '/head' : '') + '</div></div>';
+        + '<b>' + esc(x.name) + '</b><div style="color:#6B7489;font-size:11px">' + esc(x.email || 'no email') + (x.price_per_head != null ? ' · ฿' + (+x.price_per_head).toLocaleString() + (x.child_price_per_head != null ? ' · child ฿' + (+x.child_price_per_head).toLocaleString() : '/head') : '') + '</div></div>';
     }).join('') || '<div style="padding:10px;font-size:12px;color:#8A8F9C">No partners yet</div>';
     var form = PT_FIELDS.map(function(f){
       var val = v[f[0]] == null ? '' : v[f[0]];
       return '<div style="margin-bottom:8px"><div style="font-size:11px;font-weight:700;color:#6B7489;margin-bottom:3px">' + f[1] + '</div><input id="la-ptn-' + f[0] + '"'
-        + (f[0] === 'price_per_head' ? ' type="number" min="0" step="1"' : f[0] === 'email' ? ' type="email"' : '') + ' value="' + esc(val) + '" style="' + inp + '"></div>';
+        + (PT_MONEY[f[0]] ? ' type="number" min="0" step="1"' : f[0] === 'email' ? ' type="email"' : '') + ' value="' + esc(val) + '" style="' + inp + '"></div>';
     }).join('') + '<label style="display:flex;align-items:center;gap:7px;font-size:12px"><input type="checkbox" id="la-ptn-active"' + (v.active === false ? '' : ' checked') + '> Active (shown in the list)</label>';
     host.innerHTML = '<div style="position:fixed;inset:0;z-index:100000;background:rgba(15,27,61,.35);display:flex;align-items:center;justify-content:center;padding:16px">'
       + '<div style="background:#fff;border-radius:14px;width:min(720px,100%);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.25)">'
@@ -859,7 +864,7 @@
     var body = {}, val = function(k){ var el = document.getElementById('la-ptn-' + k); return el ? String(el.value || '').trim() : ''; };
     PT_FIELDS.forEach(function(f){
       var s = val(f[0]);
-      if(f[0] === 'price_per_head'){ if(s !== '') body[f[0]] = +s; else if(id) body[f[0]] = null; }
+      if(PT_MONEY[f[0]]){ if(s !== '') body[f[0]] = +s; else if(id) body[f[0]] = null; }
       else if(s !== '') body[f[0]] = s; else if(id && f[0] !== 'name') body[f[0]] = null;
     });
     var act = document.getElementById('la-ptn-active'); body.active = !act || !!act.checked;
@@ -872,6 +877,7 @@
         // the dialog picks the partner just saved when it had none, had this one under its old name, or typed the name just added
         var cur = D && D.pt ? String(D.pt.name || '').trim().toLowerCase() : null;
         if(cur !== null && saved.name && (!cur || (before && cur === before) || cur === String(saved.name).trim().toLowerCase())) D.pt.name = saved.name;
+        if(D && D.pt && String(D.pt.ppx) === '' && !D.pt.cpx && saved.child_price_per_head != null) D.pt.cpx = String(saved.child_price_per_head);
         if(D && D.pt && String(D.pt.ppx) === '' && saved.price_per_head != null) D.pt.ppx = String(saved.price_per_head);
         closePartnerEditor();
         if(D && D.out === 'partner' && typeof window.tcxDlgRender === 'function') window.tcxDlgRender();
@@ -897,7 +903,8 @@
     loadPartnerNames(); if(!companies) fetchCompanies();
     var used = partnerNames || [], usedOf = function(n){ var k = String(n).trim().toLowerCase(); return used.find(function(u){ return String(u.name).trim().toLowerCase() === k; }); };
     var listed = (companies || []).filter(function(c){ return c.active; }).map(function(c){
-      var u = usedOf(c.name); return { name: c.name, n: u ? u.n : 0, last: u ? u.last : '', ppx: c.price_per_head != null ? +c.price_per_head : (u ? u.ppx : 0) };
+      var u = usedOf(c.name); return { name: c.name, n: u ? u.n : 0, last: u ? u.last : '', ppx: c.price_per_head != null ? +c.price_per_head : (u ? u.ppx : 0),
+        cpx: c.price_per_head != null ? (c.child_price_per_head != null ? +c.child_price_per_head : null) : (c.child_price_per_head != null ? +c.child_price_per_head : (u ? u.cpx : null)) };
     });
     return listed.concat(used.filter(function(u){ return !companyByName(u.name); }));
   });
