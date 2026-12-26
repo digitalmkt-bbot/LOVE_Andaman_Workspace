@@ -40,7 +40,9 @@
     var o = {
       id: s.id, name: s.name || '', bid: s.boat_id, rid: s.route_id, cnt: s.counts || {},
       people: (s.people || []).map(function(p){
-        var q = { k: p.key, full: p.full || '', nat3: nat3(p.nationality), cat: p.cat, bkId: p.booking_id, vc: p.voucher || '', ph: !!p.waiting };
+        /* §pkFrNat · same rule as ops/32 convPerson: a foreign seat (key …|ph|…) that borrowed a Thai lead's nationality reads "ตปท" */
+        var unk = /\|ph\|/.test(String(p.key || '')) && /FR$/.test(String(p.cat || '')) && String(p.nationality || '').toUpperCase() === 'TH';
+        var q = { k: p.key, full: p.full || '', nat3: unk ? 'ตปท' : nat3(p.nationality), cat: p.cat, bkId: p.booking_id, vc: p.voucher || '', ph: !!p.waiting };
         if(p.from_boat_id) q.from = p.from_boat_id;
         return q;
       }),

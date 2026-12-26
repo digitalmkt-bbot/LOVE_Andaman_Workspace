@@ -97,11 +97,14 @@
   function nat3(n){ try{ return typeof window.pckNat3 === 'function' ? window.pckNat3(n) : n; }catch(_){ return n; } }
   function convPerson(p){
     var nat = p.nationality || '';
+    /* §pkFrNat · a foreign seat with no passenger behind it borrows the lead's nationality; a Thai lead says nothing about it, so it reads "ตปท" */
+    var unk = !!p.ph && /FR$/.test(String(p.cat || '')) && String(nat).toUpperCase() === 'TH';
+    if(unk) nat = '';
     return {
       ph: !!p.ph, typed: !!p.typed, seq: p.seq, cat: p.cat, auto: p.auto, fixed: !!p.fixed,
       f: p.first || '', l: p.last || '', full: p.full || '',
       /* §pkThNat (sync 11-13, lk-inbox 48efac11) · a seat of a Thai ticket type is TH (the server says so), not borrowed from the lead */
-      nat2: nat, nat3: nat3(nat), natName: natName(nat), natFromLead: !!p.ph && !/TH$/.test(String(p.cat || '')),
+      nat2: nat, nat3: unk ? 'ตปท' : nat3(nat), natName: natName(nat), natFromLead: !!p.ph && !unk && !/TH$/.test(String(p.cat || '')), natUnk: unk,
       mism: !!p.mismatch, over: !!p.over,
       ix: p.slot, bkId: p.booking_id, vc: p.voucher || '', lead: p.lead || ''
     };

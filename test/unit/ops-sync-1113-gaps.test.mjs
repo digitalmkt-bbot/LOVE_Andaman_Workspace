@@ -175,3 +175,16 @@ test('§engFix: no chip and no changes in ops mode; legacy\'s own when ops is of
   window.flEngFixApply('zeus');
   assert.equal(applied, 1);
 });
+
+test('§pkFrNat: a foreign seat with no passenger does not read as Thai because the lead is Thai', () => {
+  const src = fs.readFileSync('allotment_v2/js/ops/32-ops-park.js', 'utf8');
+  const start = src.indexOf('  function convPerson(p){'), end = src.indexOf('  function routeColor(rid){');
+  const ctx = { nat3: (n) => n + '3', natName: (n) => n && 'N:' + n, String };
+  vm.runInNewContext(src.slice(start, end) + '\nthis.convPerson = convPerson;', ctx);
+  const pick = (p) => { const q = ctx.convPerson(p); return [q.nat2, q.nat3, q.natFromLead, q.natUnk]; };
+  assert.deepEqual(pick({ ph: true, cat: 'adFR', nationality: 'TH' }), ['', 'ตปท', false, true]);
+  assert.deepEqual(pick({ ph: true, typed: true, cat: 'chFR', nationality: 'TH' }), ['', 'ตปท', false, true], 'a name typed at the pier has no nationality either');
+  assert.deepEqual(pick({ ph: true, cat: 'adFR', nationality: 'DE' }), ['DE', 'DE3', true, false], 'a foreign lead is still borrowed');
+  assert.deepEqual(pick({ ph: true, cat: 'adTH', nationality: 'TH' }), ['TH', 'TH3', false, false]);
+  assert.deepEqual(pick({ ph: false, cat: 'adFR', nationality: 'TH' }), ['TH', 'TH3', false, false], 'a named passenger keeps the booking\'s nationality');
+});

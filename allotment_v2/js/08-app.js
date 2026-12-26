@@ -64117,10 +64117,14 @@ function pkTkData(date, pier){
           /* §pkThNat (2026-11-12) · ช่องประเภทไทย (ผญ/ดญ ไทย) = สัญชาติไทย ไม่ยืมหัวกรุ๊ป
              เคส BK-26111656-76BU หัวกรุ๊ป PT · ไกด์ FOC ไทยพิมพ์ชื่อที่หน้านี้ → เคยขึ้น PRT ทั้งที่ตั๋วเป็นผู้ใหญ่ไทย */
           var _phTH=/TH$/.test(String(pfix||C.k)), _phNat=_phTH?'TH':leadNat;
+          /* §pkFrNat (2026-12-26) · owner "ทำไมใส่สัญชาติไทย แต่เป็น ตช" (BK-26114301-RKE3 · ไทย 1 + ตปท 1 · หัวกรุ๊ปไทย)
+             กลับด้านของ §pkThNat · ช่องต่างชาติที่ยืมสัญชาติจากหัวกรุ๊ปไทย เคยขึ้น THA ข้างตั๋วต่างชาติ
+             ช่องนี้ไม่ใช่คนไทยแน่ แต่ยังไม่รู้ว่าชาติไหน → ขึ้น "ตปท" */
+          var _phUnk=/FR$/.test(String(pfix||C.k)) && _phNat==='TH'; if(_phUnk) _phNat='';
           people.push({ ph:true, typed:!!typed, seq:q, cat:(pfix||C.k), auto:C.k, fixed:!!pfix,
                         f:nm.f, l:nm.l, full:typed,
-                        nat2:_phNat, nat3:(typeof pckNat3==='function'?pckNat3(_phNat):_phNat),
-                        natName:pkTkNatName(_phNat), natFromLead:!_phTH,
+                        nat2:_phNat, nat3:_phUnk?'ตปท':(typeof pckNat3==='function'?pckNat3(_phNat):_phNat),
+                        natName:pkTkNatName(_phNat), natFromLead:!_phTH&&!_phUnk, natUnk:_phUnk,
                         vc:vcs, bkId:b.id, lead:leadNm });
         }
         /* §pkTk9 · เลยหัวที่เหลือไปแล้วแต่ยังมีชื่อค้างอยู่ = ชื่อของคนที่ยกเลิก/ไม่มา
@@ -64909,7 +64913,7 @@ function renderPierPark(pier){
         +'<td class="n">'+no+'</td>'
         +'<td class="nmc">'+nmCell+'</td>'
         +'<td class="m ctr nat'+(th?' th':'')+(p.natFromLead?' inh':'')+'" title="'
-          +poE(p.natFromLead?('ยืมสัญชาติจากหัวกรุ๊ป · '+(p.natName||p.nat2||'')):(p.natName||p.nat2||''))+'">'
+          +poE(p.natUnk?'ช่องต่างชาติตามใบจอง · ยังไม่ได้ระบุสัญชาติของคนนี้':p.natFromLead?('ยืมสัญชาติจากหัวกรุ๊ป · '+(p.natName||p.nat2||'')):(p.natName||p.nat2||''))+'">'
           +poE(p.nat3||p.nat2||'')+'</td>'
         +'<td class="id"></td>'
         +'<td class="g'+(T.grp==='ad'?' on':'')+'">'+(T.grp==='ad'?'1':'0')+'</td>'
