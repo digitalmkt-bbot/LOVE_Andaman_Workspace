@@ -29704,8 +29704,13 @@ function flwPierSort(boats){ var ix={}; FLW_PIERS.forEach(function(p,i){ ix[p[0]
 function flwPierGroups(boats,rowH){
   var by={}; boats.forEach(function(o){ var k=flwPierOf(o); (by[k]||(by[k]=[])).push(o); });
   return FLW_PIERS.map(function(p){ var L=by[p[0]]||[]; if(!L.length) return '';
-    return '<div class="flw-pier '+p[2]+'">'+flwT(p[1])+'<i>'+flwTp(L.length===1?'{0} boat':'{0} boats',L.length)+'</i></div>'+L.map(rowH).join(''); }).join('');
+    /* §flwLayer · owner "ทำเป็น Layer หน่อย" · แต่ละท่า = ชั้นของตัวเอง (กรอบแยก) · กดแถบหัวเพื่อพับ/กาง · จำไว้เฉพาะรอบที่เปิดหน้า */
+    var off=!!(FLW.pOff&&FLW.pOff[p[0]]), nOpen=0; L.forEach(function(o){ nOpen+=(o.items||[]).length; });
+    return '<div class="flw-lay'+(off?' off':'')+'"><button type="button" class="flw-pier '+p[2]+'" data-p="'+p[0]+'" aria-expanded="'+(off?'false':'true')+'" onclick="flwPierTog(this.dataset.p)">'
+      +'<u>'+(off?'&#9656;':'&#9662;')+'</u>'+flwT(p[1])+'<i>'+flwTp(L.length===1?'{0} boat':'{0} boats',L.length)+' · '+nOpen+' '+flwT('open')+'</i></button>'
+      +(off?'':L.map(rowH).join(''))+'</div>'; }).join('');
 }
+function flwPierTog(k){ var O=FLW.pOff||(FLW.pOff={}); O[k]=!O[k]; flRenderWork(); }
 function flwPickBoat(id){ FLW.boat=id; FLW.item=''; flRenderWork(); }
 /* §flwDbl (2026-10-20) · owner "ขอให้สามารถ ดับเบิ้ลคลิก ที่งาน แล้วเด้งไปที่งานนั้นๆ"
    คลิกเดียว = เลือกงาน (แผงขวา) เหมือนเดิม · คลิกซ้ำงานเดิมภายใน 450ms = เปิดหน้างานเต็ม (ปุ่ม Open the full job page ตัวเดียวกัน)
@@ -29858,8 +29863,13 @@ function flwDeckCSS(V){
   +V+' .flw-stg.on b{color:#00A9CC}'
   +V+' .flw-card{border:1px solid '+LN+';box-shadow:0 6px 18px -10px rgba(0,15,76,.2)}'
   +V+' .flw-kick{font-size:10px;font-weight:800;letter-spacing:.1em;color:#6B7285}'
-  +V+' .flw-pier{display:flex;align-items:baseline;gap:8px;border-radius:8px;padding:6px 11px;margin:10px 10px 4px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;background:'+N+';color:#fff}'
-  +V+' .flw-pier i{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:600;letter-spacing:0;opacity:.85;text-transform:none}'
+  +V+' .flw-lay{margin:8px 8px 10px;border:1px solid #D3DAE5;border-radius:11px;overflow:hidden;background:#fff;box-shadow:0 5px 14px -8px rgba(0,15,76,.28)}'
+  +V+' .flw-lay.off{box-shadow:none}'
+  +V+' .flw-lay .flw-boat:last-child{border-bottom:0}'
+  +V+' .flw-lay .flw-boat{padding-left:11px;padding-right:11px}'
+  +V+' .flw-pier u{text-decoration:none;font-size:10px;letter-spacing:0;width:10px}'
+  +V+' .flw-pier{display:flex;width:100%;border:0;cursor:pointer;font-family:inherit;text-align:left;align-items:baseline;gap:8px;border-radius:0;padding:7px 10px;margin:0;white-space:nowrap;font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;background:'+N+';color:#fff}'
+  +V+' .flw-pier i{font-style:normal;margin-left:auto;padding-left:6px;white-space:nowrap;font-size:10.5px;font-weight:600;letter-spacing:0;opacity:.85;text-transform:none}'
   +V+' .flw-pier.b{background:'+CY+';color:'+N+'}'+V+' .flw-pier.p{background:#F08DBD;color:'+N+'}'+V+' .flw-pier.o{background:#F2A541;color:'+N+'}'+V+' .flw-pier.v{background:#E7E5FB;color:#4B3FB0}'+V+' .flw-pier.s{background:#E4E8EF;color:#3C4459}'
   +V+' .flw-fc{height:26px;border-radius:13px;border:1px solid #D5DCE7;color:#4A5368;font-weight:700;font-size:11.5px}'
   +V+' .flw-fc.on{background:'+N+';border-color:'+N+';color:#fff}'
