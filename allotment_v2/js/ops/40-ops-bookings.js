@@ -1471,7 +1471,7 @@
 
   window.laOpsToServer = toServer;
   window.laOpsFromServer = fromServer;
-  O.bookings = { pierNoteFrom: pierNoteFrom, turnBackFrom: turnBackFrom, save: save, saveNow: saveNow, fromServer: fromServer, toServer: toServer, planEdit: planEdit, mergeInto: mergeInto, upsert: upsert,
+  O.bookings = { pierNoteFrom: pierNoteFrom, turnBackFrom: turnBackFrom, save: save, saveNow: saveNow, fromServer: fromServer, toServer: toServer, planEdit: planEdit, mergeInto: mergeInto, upsert: upsert, hold: hold, free: free,
                  reload: reload, loadPending: loadPending, ensurePending: ensurePending, refreshDay: refreshDay };
 
   /* The cancel dialog's reasons (BKV2_CANCEL_REASONS) are the server's list: GET /v1/cancel-categories

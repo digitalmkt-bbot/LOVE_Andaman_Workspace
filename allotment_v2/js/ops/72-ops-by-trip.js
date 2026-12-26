@@ -45,17 +45,27 @@
     }catch(e){ console.warn('[ops] By-trip redraw failed', e); }
   }
 
+  /* §ntFast (2026-12-10) · owner on the NOTICE card: "อันนี้ แอบดีเลย์". A save made while a read was already on its way marked the
+     entry stale, then that read's answer (counted before the save) came back and set stale back to false: the card kept the old
+     figure until some other save. Every write now bumps wseq; an answer whose read started before the latest write stays stale
+     and is asked again at once. */
+  var wseq = 0, ownSeq = 0;
   function load(date, land, k){
     var e = cache[k] = cache[k] || {};
     if(e.busy) return;
     e.busy = true;
+    var seq0 = wseq, own0 = ownSeq;
     O.get('/operations/by-trip', { date: date, land: land ? 'true' : '' }).then(function(res){
-      var json = JSON.stringify(res), changed = !e.ok || e.json !== json;
-      cache[k] = { ok: true, at: Date.now(), stale: false, res: res, json: json, busy: false };
+      var json = JSON.stringify(res), changed = !e.ok || e.json !== json, late = wseq !== seq0;
+      /* §boatNow · read before this window's own save: the page already shows the save on top of the answer it holds, so drawing
+         this older one would put the figures back for a moment. The held answer stays and the newer one is asked for. */
+      if(e.ok && ownSeq !== own0){ e.busy = false; e.stale = true; load(date, land, k); return; }
+      cache[k] = { ok: true, at: Date.now(), stale: late, res: res, json: json, busy: false };
       if(changed){ redraw(date); onLoad.forEach(function(fn){ try{ fn(date); }catch(_){} }); }
+      if(late) load(date, land, k);
     }, function(err){
       var old = cache[k] || {};
-      cache[k] = { ok: !!old.res, res: old.res, json: old.json, at: Date.now(), stale: false, failedAt: Date.now(), busy: false };
+      cache[k] = { ok: !!old.res, res: old.res, json: old.json, at: Date.now(), stale: wseq !== seq0, failedAt: Date.now(), busy: false };
       try{ console.warn('[ops] By-trip counts: the server did not answer, the page keeps its own count · ' + ((err && err.message) || err)); }catch(_){}
     });
   }
@@ -125,7 +135,7 @@
   };
 
   /* any write may move a count · the figures stay until the new ones are in */
-  O.onWrite(function(){ Object.keys(cache).forEach(function(k){ if(cache[k]) cache[k].stale = true; }); });
+  O.onWrite(function(kind){ wseq++; if(!/^remote:/.test(String(kind || ''))) ownSeq++; Object.keys(cache).forEach(function(k){ if(cache[k]) cache[k].stale = true; }); });
 
   /* §opsCxlTrip (2026-10-29) · a trip closed from the Cancellations tab (lk-inbox §btCxlTrip): the server leaves its bookings out of every
      count above and says so per route (routes[].cancelled, routes[].cancelled_trip) and for the Notice line (cancelled_trip).

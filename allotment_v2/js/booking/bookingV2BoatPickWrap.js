@@ -18,8 +18,9 @@ function bookingV2BoatPickWrap(bk, rid, a, r, has, inner){
     if(typeof bookingV2BoatPicker !== 'function') return inner;
     var q = function(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;'); };
     var on = 'event.stopPropagation();bookingV2BoatPicker(this,\''+q(bk.id)+'\',\''+q(rid)+'\')';
+    var sv = (typeof laOpsBoatSaving === 'function' && laOpsBoatSaving(bk.id, r.date || (typeof bookingV2Tab2ActiveDate==='function' ? bookingV2Tab2ActiveDate() : ''))) ? ' bsv' : '';   /* §boatNow */
     return has
-      ? '<button type="button" class="t2-bpk" onclick="'+on+'" title="'+q(laT('กดเพื่อเปลี่ยนเรือ'))+'">'+inner+'</button>'
-      : '<button type="button" class="t2-bpk add" onclick="'+on+'" title="'+q(laT('กดเพื่อเลือกเรือ'))+'" aria-label="'+q(laT('เลือกเรือ'))+'">+</button>'   /* §btBoatPick · owner "เลือกเรือ ให้เป็นปุ่ม + พอ" */;
+      ? '<button type="button" class="t2-bpk'+sv+'" onclick="'+on+'" title="'+q(laT('กดเพื่อเปลี่ยนเรือ'))+'">'+inner+'</button>'
+      : '<button type="button" class="t2-bpk add'+sv+'" onclick="'+on+'" title="'+q(laT('กดเพื่อเลือกเรือ'))+'" aria-label="'+q(laT('เลือกเรือ'))+'">+</button>'   /* §btBoatPick · owner "เลือกเรือ ให้เป็นปุ่ม + พอ" */;
   }catch(_){ return inner; }
 }

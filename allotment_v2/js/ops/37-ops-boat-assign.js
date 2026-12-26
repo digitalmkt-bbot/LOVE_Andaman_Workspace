@@ -11,7 +11,7 @@
    over the licence (409 over_licence, no way past), raising without act-capunlock (403). So the
    browser sends and shows the answer; it does not re-check.
 
-   Server first: local ops change from the server's trip.operations, never before.
+   Server first: local ops change from the server's trip.operations, never before · except §boatNow below (one booking, ticked rows).
      bookingV2AssignBoat           one booking (by-trip boat mode, Boat Assign page)
      bookingV2BoatSplitApply       the split popup
      bookingV2BoatUnsplit          back to one boat
@@ -119,6 +119,103 @@
     return why && String(why).trim() ? String(why).trim() : null;
   }
 
+  /* §boatNow (2026-12-26) · owner "Assign เรือ แล้วดีเลย์ เกิดจากอะไร" → "แก้หน้าจอก่อน". A pick showed nothing on its row until the
+     server had answered (0.25 s mostly, 1 time in 11 over 1 s, up to 5.8 s on 26 Dec) and the whole page was drawn after it, and picks
+     made in a row waited for each other. Now the row shows the boat at the click, dimmed (.bsv) while the save is on its way, and one
+     draw follows a run of picks. The server still decides:
+       · refused / no answer → the last boat the server confirmed comes back, with the same red toast as before;
+       · a second pick on the same row before the first answered: the first answer does not flip the row back, it only becomes the
+         boat to go back to;
+       · a booking read that lands meanwhile does not overwrite the row (O.bookings.hold / free, as for this booking's other writes).
+     Not shown ahead (they wait for the answer, as before): charters, a booking promised to another boat, a boat the page already
+     counts as too full, a booking the server does not hold yet. */
+  var early = {};                               // booking id|day → { n: saves on their way, base: last confirmed boat }
+  function earlyKey(id, d){ return id + '|' + (d || ''); }
+  window.laOpsBoatSaving = function(id, d){ return !!early[earlyKey(id, d)]; };
+  function boatOf(b, d){ var o = opsRead(b, d); return { boatId: o.boatId || null, boatPulled: o.boatPulled, boatSplits: Array.isArray(o.boatSplits) ? O.clone(o.boatSplits) : null }; }
+  function putBoat(b, d, s){
+    var o = opsFor(b, d); o.boatId = s.boatId;
+    if(s.boatPulled === undefined) delete o.boatPulled; else o.boatPulled = s.boatPulled;
+    if(s.boatSplits) o.boatSplits = O.clone(s.boatSplits); else delete o.boatSplits;
+  }
+  function mayShowEarly(b, d, boatId, routeId){
+    var t = tripOn(b, d, routeId);
+    if(!b.opsId || !t || !t.opsTripId || t.bookingMode === 'charter' || t.charterBoatId) return false;
+    if(t.upg && t.upg.kind === 'promise' && t.upg.boatId && t.upg.boatId !== boatId) return false;
+    if(boatId && opsRead(b, d).boatId !== boatId && typeof baAssignedPax === 'function' && typeof boatCapFor === 'function' && typeof bookingV2PaxAllTot === 'function'){
+      try{
+        var cap = +boatCapFor(boatId, d) || 0, tol = (typeof BA_CAP_TOL !== 'undefined') ? BA_CAP_TOL : 2;
+        var mine = (b.trips || []).filter(function(x){ return x && (x.date || '') === d; }).reduce(function(n, x){ return n + (bookingV2PaxAllTot(x.pax || {}) || 0); }, 0);
+        if(cap > 0 && baAssignedPax(d, boatId) + mine > cap + tol) return false;
+      }catch(_){}
+    }
+    return true;
+  }
+  /* the row's boat button, painted in place: the full draw (0.3-0.6 s on a busy day) comes after the run of picks */
+  function buttonsOf(id){
+    try{
+      return Array.prototype.filter.call(document.querySelectorAll('#bkv2-host .t2-bpk, #bkv2-host .bac-pk'), function(el){
+        return String(el.getAttribute('onclick') || '').indexOf("bookingV2BoatPicker(this,'" + id + "'") >= 0;
+      });
+    }catch(_){ return []; }
+  }
+  function text(v){ return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function paint(id, d, boatId){
+    if(typeof window.bookingV2Tab2ActiveDate === 'function' && window.bookingV2Tab2ActiveDate() !== d) return;
+    buttonsOf(id).forEach(function(el){
+      var bac = el.classList.contains('bac-pk'), nm = boatId ? boatName(boatId) : '';
+      el.classList.add('bsv'); el.classList.toggle('add', !boatId); el.classList.remove('pl');
+      if(!boatId){ el.innerHTML = bac ? '<span class="nm">+ ' + text(typeof laT === 'function' ? laT('เลือกเรือ') : 'เลือกเรือ') + '</span>' : '+'; return; }
+      var col = (typeof bookingV2BoatAvatarColor === 'function') ? bookingV2BoatAvatarColor(boatId) : '#185FA5';
+      var ini = text((typeof bookingV2BoatInitials === 'function') ? bookingV2BoatInitials(nm) : nm.slice(0, 2));
+      el.innerHTML = bac
+        ? '<span class="av" style="background:' + col + '">' + ini + '</span><span class="nm">' + text(nm) + '</span>'
+        : '<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;max-width:100%"><span style="width:22px;height:22px;border-radius:50%;background:' + col
+          + ';color:#fff;font-size:9px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-family:\'DM Mono\',monospace;flex:none">' + ini
+          + '</span><span style="font-size:12px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis">' + text(nm) + '</span></span>';
+    });
+  }
+  function onBooking(){ try{ return !!(O.activeView && O.activeView() === 'booking') && typeof bookingV2Render === 'function'; }catch(_){ return false; } }
+  function draw(){ if(onBooking() && typeof bookingV2RenderKeep === 'function') bookingV2RenderKeep(); else rerender(); }
+  var drawT = null, drawSince = 0, DRAW_WAIT = 250, DRAW_MAX = 1000;
+  function drawSoon(){
+    if(!onBooking()){ rerender(); return; }
+    var now = Date.now(); if(!drawSince) drawSince = now;
+    if(drawT) clearTimeout(drawT);
+    drawT = setTimeout(function(){ drawT = null; drawSince = 0; draw(); }, Math.max(0, Math.min(DRAW_WAIT, drawSince + DRAW_MAX - now)));
+  }
+  function holdRow(id){ if(O.bookings && O.bookings.hold) O.bookings.hold(id); }
+  function freeRow(id){ if(O.bookings && O.bookings.free) O.bookings.free(id); }
+  /* shows the boat now; answers what the save calls when it is over: done(trip) / undo() */
+  function showEarly(b, d, boatId){
+    var id = b.id, k = earlyKey(id, d), e = early[k];
+    if(!e) e = early[k] = { n: 0, base: boatOf(b, d) };
+    e.n++; holdRow(id);
+    putBoat(b, d, { boatId: boatId || null, boatPulled: false, boatSplits: null });
+    paint(id, d, boatId || null);
+    function over(){ e.n--; if(!e.n){ delete early[k]; buttonsOf(id).forEach(function(el){ el.classList.remove('bsv'); }); } freeRow(id); }
+    function now(){ return byClientId(id) || b; }     // a reload may have put a fresh object in the list
+    return {
+      done: function(trip){
+        var c = now(), shown = boatOf(c, d);
+        if(trip) applyOps(c, d, trip.operations);
+        e.base = boatOf(c, d);
+        if(e.n > 1) putBoat(c, d, shown);
+        over();
+      },
+      undo: function(){ if(e.n === 1) putBoat(now(), d, e.base); over(); }
+    };
+  }
+  /* the save went through and the row already shows it: the figures are read again now, and drawn once with what they answer */
+  function settled(d){
+    if(!onBooking()){ rerender(); return; }
+    try{ if(typeof window.laOpsByTripFor === 'function') window.laOpsByTripFor(d, !!(typeof _bkV2CityTourOnly !== 'undefined' && _bkV2CityTourOnly)); }catch(_){}
+    if(typeof bookingV2RedrawForData === 'function') bookingV2RedrawForData(); else draw();
+    if(typeof renderCheckinAll === 'function'){ try{ renderCheckinAll(); }catch(_){} }
+  }
+  /* no answer at all (time limit, line lost): the server may have saved it, so its copy is read again */
+  function askAgain(id, err){ if(err && (err.code === 'timeout' || !err.status) && err.code !== 'not_synced' && O.bookings && O.bookings.reload) O.bookings.reload(id); }
+
   /* un-queued: one PATCH; resolves with the server's trip */
   function patchNow(tripId, body){
     return O.call('PATCH', '/operations/trip-ops/' + enc(tripId), body).then(function(res){ return (res && res.trip) || null; });
@@ -147,9 +244,13 @@
       var again = Object.assign({}, body, { raise_capacity: { reason: String(reason).trim() } });
       return O.queue(function(){ return patchNow(t.opsTripId, again); });
     }).then(function(trip){
-      if(trip) applyOps(b, d, trip.operations);
-      O.wrote('trip-boat');
+      if(opts.early) opts.early.done(trip);
+      else if(trip) applyOps(b, d, trip.operations);
+      if(!opts.quiet) O.wrote('trip-boat');
       return trip;
+    }, function(err){
+      if(opts.early) opts.early.undo();
+      throw err;
     });
   }
 
@@ -160,8 +261,10 @@
     var cur = opsRead(b, d);
     if(Array.isArray(cur.boatSplits) && cur.boatSplits.length
        && !window.confirm('บุคกิ้งนี้แยกลง ' + cur.boatSplits.length + ' ลำอยู่\nเลือกลำเดียวจะยกเลิกการแยกทั้งหมด — ยืนยันไหม')) return null;
-    return setBoat(b, d, { boat_id: boatId || null }).then(rerender, function(e){
-      O.fail('Boat not assigned · ' + failCode(e), e); rerender();
+    var ey = mayShowEarly(b, d, boatId || null) ? showEarly(b, d, boatId || null) : null;
+    if(ey) drawSoon();
+    return setBoat(b, d, { boat_id: boatId || null }, { early: ey }).then(function(){ if(ey) settled(d); else rerender(); }, function(e){
+      O.fail('Boat not assigned · ' + failCode(e), e); if(ey) draw(); else rerender(); askAgain(b.id, e);
     });
   });
 
@@ -207,15 +310,23 @@
     if(!ids.length){ window.alert('Tick at least one row first.'); return null; }
     var done = 0, skipped = [];
     var chain = Promise.resolve();
+    /* §boatNow · every ticked row shows the boat at once; each is still its own save, in order. The page is told once, at the end */
+    var jobs = [];
     ids.forEach(function(id){
       var b = byClientId(id); if(!b || !tripOn(b, date, routeId)) return;
+      jobs.push({ id: id, b: b, early: mayShowEarly(b, date, boatId, routeId) ? showEarly(b, date, boatId) : null });
+    });
+    if(jobs.some(function(j){ return j.early; })) drawSoon();
+    jobs.forEach(function(j){
       chain = chain.then(function(){
-        return setBoat(b, date, { boat_id: boatId }, { routeId: routeId, ask: false }).then(function(){
-          delete sel[id]; done++;
-        }, function(e){ skipped.push((b.leadPax || b.customerName || id) + ' (' + failCode(e) + ')'); });
+        return setBoat(j.b, date, { boat_id: boatId }, { routeId: routeId, ask: false, early: j.early, quiet: true }).then(function(){
+          delete sel[j.id]; done++;
+        }, function(e){ skipped.push((j.b.leadPax || j.b.customerName || j.id) + ' (' + failCode(e) + ')'); askAgain(j.b.id, e); });
       });
     });
     return chain.then(function(){
+      if(done) O.wrote('trip-boat');
+      if(skipped.length) draw();                       // the refused rows are back on their boat before the list of them opens
       if(skipped.length) window.alert('Assigned ' + done + ' booking(s) to ' + boatName(boatId) + '.\nSkipped ' + skipped.length + ': ' + skipped.join(', ')
         + '\n\nboat_full: assign a skipped row on its own to raise this boat\'s capacity for the day (reason required).'
         + '\nguaranteed_boat: the customer was promised another boat. Move that row on its own if you really must.');

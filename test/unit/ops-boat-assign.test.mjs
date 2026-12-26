@@ -91,8 +91,10 @@ const writes = (rt) => rt.requests.filter((r) => r.method !== 'GET').map((r) => 
 test('assigning a boat is a trip-ops PATCH and the answer sets the local boat', async () => {
   const rt = runtime({ handlers: { 'PATCH /operations/trip-ops/t1': tripRes('t1', { boat_id: 'boatB' }) } });
   rt.ctx.bookingV2AssignBoat('b1', 'boatB', D);
-  assert.equal(byId(rt, 'b1').ops.boatId, 'boatA', 'nothing changes before the server answers');
+  assert.equal(byId(rt, 'b1').ops.boatId, 'boatB', '§boatNow: shown at the click');
+  assert.equal(rt.ctx.laOpsBoatSaving('b1', D), true, 'and marked as still saving');
   await rt.settle();
+  assert.equal(rt.ctx.laOpsBoatSaving('b1', D), false);
   assert.deepEqual(writes(rt), [['PATCH', '/operations/trip-ops/t1', { boat_id: 'boatB' }]]);
   assert.equal(byId(rt, 'b1').ops.boatId, 'boatB');
   assert.ok(rt.renders.n > 0);
@@ -375,4 +377,85 @@ test('legacy mode delegates and sends nothing', async () => {
   await rt.settle();
   assert.equal(rt.requests.length, 0);
   assert.deepEqual(rt.legacyCalls.map((c) => c[0]), ['bookingV2AssignBoat', 'bookingV2BoatClearTrip', 'baAutoAssign']);
+});
+
+// ── §boatNow (2026-12-26) · the boat shows at the click, the server still decides ───────────────────────
+
+const PATCH1 = 'PATCH /operations/trip-ops/t1';
+/* answers the test hands out one at a time */
+function held() { const q = []; return { q, h: (b) => new Promise((res) => q.push({ b, ok: () => res(tripRes('t1', { boat_id: b.boat_id })), no: (code, status = 409) => res({ status, body: { message: code, code } }) })) }; }
+
+test('§boatNow: a refused pick over a split puts the whole split back', async () => {
+  const rt = runtime({ handlers: { 'PATCH /operations/trip-ops/t2': { status: 409, body: { message: 'x', code: 'boat_not_deployed' } } } });
+  const before = plain(byId(rt, 'b2').ops);
+  rt.ctx.bookingV2AssignBoat('b2', 'boatB', D);
+  assert.equal(byId(rt, 'b2').ops.boatSplits, undefined, 'shown on one boat');
+  await rt.settle();
+  assert.deepEqual(plain(byId(rt, 'b2').ops), before);
+});
+
+test('§boatNow: two picks on one row: the first answer does not flip the row back; the second refused goes to the first', async () => {
+  const w = held(); const rt = runtime({ handlers: { [PATCH1]: w.h } });
+  rt.ctx.bookingV2AssignBoat('b1', 'boatB', D);
+  rt.ctx.bookingV2AssignBoat('b1', 'boatC', D);
+  await rt.settle();
+  assert.equal(byId(rt, 'b1').ops.boatId, 'boatC');
+  assert.equal(w.q.length, 1, 'one save at a time');
+  w.q[0].ok(); await rt.settle();
+  assert.equal(byId(rt, 'b1').ops.boatId, 'boatC');
+  assert.equal(rt.ctx.laOpsBoatSaving('b1', D), true);
+  w.q[1].no('boat_chartered'); await rt.settle();
+  assert.equal(byId(rt, 'b1').ops.boatId, 'boatB', 'the boat the server holds');
+  assert.equal(rt.ctx.laOpsBoatSaving('b1', D), false);
+});
+
+test('§boatNow: first pick refused, second accepted: the second stands', async () => {
+  const w = held(); const rt = runtime({ handlers: { [PATCH1]: w.h } });
+  rt.ctx.bookingV2AssignBoat('b1', 'boatB', D);
+  rt.ctx.bookingV2AssignBoat('b1', 'boatC', D);
+  await rt.settle(); w.q[0].no('boat_chartered');
+  await rt.settle(); assert.equal(byId(rt, 'b1').ops.boatId, 'boatC');
+  w.q[1].ok(); await rt.settle();
+  assert.equal(byId(rt, 'b1').ops.boatId, 'boatC');
+});
+
+test('§boatNow: the line is lost: the old boat comes back, a red toast shows and the server copy is read again', async () => {
+  const asked = []; let holds = 0;
+  const rt = runtime({ handlers: { [PATCH1]: () => { throw new Error('Failed to fetch'); } } });
+  rt.O.bookings = { hold: () => { holds++; }, free: () => { holds--; }, reload: (id) => { asked.push([id, holds]); } };
+  rt.ctx.bookingV2AssignBoat('b1', 'boatB', D);
+  assert.equal(holds, 1, 'a read landing now must not overwrite the row');
+  await rt.settle();
+  assert.equal(byId(rt, 'b1').ops.boatId, 'boatA');
+  assert.equal(rt.toasts.at(-1).kind, 'error');
+  assert.deepEqual(asked, [['b1', 0]], 'read again once the row is free');
+});
+
+test('§boatNow: a boat the page counts as too full, a charter and a promise to another boat wait for the server', async () => {
+  const w = held();
+  const full = runtime({ handlers: { [PATCH1]: w.h }, extra: { baAssignedPax: () => 30, bookingV2PaxAllTot: () => 4 } });
+  full.ctx.bookingV2AssignBoat('b1', 'boatB', D);
+  assert.equal(byId(full, 'b1').ops.boatId, 'boatA');
+  for (const more of [{ bookingMode: 'charter', charterBoatId: 'boatA' }, { upg: { kind: 'promise', boatId: 'boatA' } }]) {
+    const bks = bookings(); Object.assign(bks[0].trips[0], more);
+    const rt = runtime({ bks, handlers: { [PATCH1]: w.h } });
+    rt.ctx.bookingV2AssignBoat('b1', 'boatB', D);
+    assert.equal(byId(rt, 'b1').ops.boatId, 'boatA');
+  }
+});
+
+test('§boatNow: ticked rows all show at once, are saved in order, and the page is told once', async () => {
+  const bks = clearBks(), sel = { c1: true, c2: true, c3: true }; let told = 0;
+  const no = { status: 409, body: { message: 'full', code: 'boat_full' } };
+  const ok = (t) => tripRes(t, { boat_id: 'boatB' });
+  const rt = runtime({ bks, extra: { _bkV2BoatSel: sel }, handlers: {
+    'PATCH /operations/trip-ops/tc1': ok('tc1'), 'PATCH /operations/trip-ops/tc2': no, 'PATCH /operations/trip-ops/tc3': ok('tc3') } });
+  rt.O.onWrite(() => { told++; });
+  rt.ctx.bookingV2BoatAssignSelected(D, R, 'boatB');
+  assert.deepEqual(bks.map((b) => b.ops.boatId), ['boatB', 'boatB', 'boatB']);
+  await rt.settle();
+  assert.deepEqual(bks.map((b) => b.ops.boatId), ['boatB', 'boatA', 'boatB']);
+  assert.deepEqual(plain(sel), { c2: true });
+  assert.equal(told, 1);
+  assert.match(rt.alerts[0], /Skipped 1: c2 \(boat_full\)/);
 });

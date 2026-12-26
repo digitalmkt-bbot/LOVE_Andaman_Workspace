@@ -410,6 +410,7 @@ function bookingV2RenderTab2(){
   let _wxN=0,_wxPax=0,_wxPend=0; const _wxR={};   /* §btCxlTrip */
   let _tbN=0,_tbPax=0,_tbPend=0; const _tbR={};   /* §turnBack */
   let _unBoatN=0,_unBoatPax=0,_unVanN=0,_unVanPax=0,_unRetN=0,_unRetPax=0,_unRcN=0,_unRcPax=0; const _unBoatR={}, _unVanR={}, _unRetR={}, _unRcR={};
+  const _ntNow={};   /* §ntFast · this draw's own flags per booking {l,p,b,v,t,r}, for the overlay on the server's figures below */
   (typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]).forEach(b=>{
     if(['cancelled','rejected','cancelled_weather'].includes(b.status)) return;
     // §cityTourView · marine page (flag off) excludes land trips · land page (flag on) excludes marine trips
@@ -424,16 +425,48 @@ function bookingV2RenderTab2(){
       if(!(b.weatherResolve && b.weatherResolve.status==='resolved')) _wxPend++;
       return; }
     const hasBoat=_bkV2CityTourOnly || !!_tcxPt || bkOpsRead(b,date).boatId||dts.some(t=>t.charterBoatId);
-    if(!hasBoat){ _unBoatN++; _unBoatPax+=pax; _unBoatR[_lbl]=(_unBoatR[_lbl]||0)+pax; }
+    const _nf=_ntNow[b.id]={l:_lbl,p:pax,b:0,v:0,t:0,r:0,bt:[]};
+    /* §ntFast2 · which boat carries how many heads of this booking, per trip (a split = one entry per boat) · pending approval is out, as on the server */
+    if(b.status!=='pending_approval') dts.forEach(t=>{ const _o=bkOpsRead(b,date)||{}, _sp=Array.isArray(_o.boatSplits)?_o.boatSplits:null;
+      if(_sp&&_sp.length) _sp.forEach(x=>{ if(x&&x.boatId) _nf.bt.push({r:t.routeId,i:x.boatId,ad:+x.ad||0,chd:+x.chd||0,inf:+x.inf||0,foc:+x.foc||0}); });
+      else { const _bi=t.charterBoatId||_o.boatId; if(_bi){ const q=t.pax||{}; _nf.bt.push({r:t.routeId,i:_bi,ad:bookingV2PaxTot(q,'ad'),chd:bookingV2PaxTot(q,'chd'),inf:bookingV2PaxTot(q,'inf'),foc:bookingV2PaxTot(q,'foc')}); } } });
+    if(!hasBoat){ _unBoatN++; _unBoatPax+=pax; _unBoatR[_lbl]=(_unBoatR[_lbl]||0)+pax; _nf.b=1; }
     const zone=(dts[0].zone||b.pickupZone||'NoTransfer');
     if(!b.pickupSelf && zone!=='NoTransfer' && zone!=='NT' && !(_tcxPt && _tcxPt.van==='partner')){
       const ops=b.ops||{};
       const vanOk = ops.vanId || (Array.isArray(ops.vanSplits)&&ops.vanSplits.length&&ops.vanSplits.every(s=>s.vanId || (typeof bookingV2SplitIsSelf==='function' && bookingV2SplitIsSelf(s))));   /* §splitOwn · คนที่มาเองไม่ต้องรอรถ */
-      if(!vanOk && !_btGone(b,pax)){ _unVanN++; _unVanPax+=pax; _unVanR[_lbl]=(_unVanR[_lbl]||0)+pax; }
+      if(!vanOk && !_btGone(b,pax)){ _unVanN++; _unVanPax+=pax; _unVanR[_lbl]=(_unVanR[_lbl]||0)+pax; _nf.v=1; }
     }
-    if(typeof bookingV2RetInfo==='function'){ const _ri=bookingV2RetInfo(b,date); if(_ri.alert){ _unRetN++; _unRetPax+=pax; _unRetR[_lbl]=(_unRetR[_lbl]||0)+pax; } }
-    if(!(typeof rcHandled==='function'?rcHandled(b):(b.ops&&b.ops.reconfirm&&b.ops.reconfirm.status==='done'))){ _unRcN++; _unRcPax+=pax; _unRcR[_lbl]=(_unRcR[_lbl]||0)+pax; }   // re-confirm not yet done
+    if(typeof bookingV2RetInfo==='function'){ const _ri=bookingV2RetInfo(b,date); if(_ri.alert){ _unRetN++; _unRetPax+=pax; _unRetR[_lbl]=(_unRetR[_lbl]||0)+pax; _nf.t=1; } }
+    if(!(typeof rcHandled==='function'?rcHandled(b):(b.ops&&b.ops.reconfirm&&b.ops.reconfirm.status==='done'))){ _unRcN++; _unRcPax+=pax; _unRcR[_lbl]=(_unRcR[_lbl]||0)+pax; _nf.r=1; }   // re-confirm not yet done
   });
+  /* §ntFast (2026-12-10) · owner on the NOTICE card: "อันนี้ แอบดีเลย์". The Boat / Van / Re-confirm / return-van figures are the server's
+     (by-trip, van-board). After a save the page draws at once, but with the answer read BEFORE the save; the new answer is drawn
+     by bookingV2RedrawAfterLoad, which waits for the whole burst of reads a save starts (up to ~4.5 s, then 1.5 s between draws).
+     So a re-confirm or a boat pick left the card on the old figure for several seconds.
+     Overlay: when an answer is first drawn, this draw's own flags per booking are kept with it. While the same answer stays on
+     screen, a booking whose own flag has flipped since (re-confirmed, boat or van picked, cancelled) moves that figure by its own
+     pax at once. A new answer takes a new snapshot, so the overlay goes back to zero: no flicker, the server stays the source. */
+  const _ntBoatD={};   /* §ntFast2 · 'route|boat' -> heads moved {ad,chd,inf,foc} since the answer on screen */
+  const _ntOver=(slot,ans,kinds,set)=>{
+    if(!ans) return;
+    const W=window._btNtSnap=window._btNtSnap||{}; const S=W[slot];
+    if(!S || S.ans!==ans || S.date!==date){
+      const m=Object.assign({},_ntNow);
+      /* §boatNow · a boat shown before the server saved it is not in this answer yet: that booking keeps the flags it had, and is moved below */
+      const wait=(S && S.date===date && typeof window.laOpsBoatSaving==='function') ? Object.keys(m).filter(id=>S.m[id] && window.laOpsBoatSaving(id,date)) : [];
+      wait.forEach(id=>{ m[id]=S.m[id]; });
+      W[slot]={ans:ans,date:date,m:m}; if(!wait.length) return; }
+    const M=W[slot].m; Object.keys(M).forEach(id=>{ const o=M[id], n=_ntNow[id];
+      kinds.forEach(k=>{ const d=((n&&n[k])||0)-(o[k]||0); if(!d) return; const x=d>0?n:o; set(k,d,x.p,x.l); }); });
+  };
+  const _ntMove=(k,d,p,l)=>{
+    const R=k==='b'?_unBoatR:k==='v'?_unVanR:k==='t'?_unRetR:_unRcR; const v=Math.max(0,(R[l]||0)+d*p); if(v) R[l]=v; else delete R[l];
+    if(k==='b'){ _unBoatN=Math.max(0,_unBoatN+d); _unBoatPax=Math.max(0,_unBoatPax+d*p); }
+    else if(k==='v'){ _unVanN=Math.max(0,_unVanN+d); _unVanPax=Math.max(0,_unVanPax+d*p); }
+    else if(k==='t'){ _unRetN=Math.max(0,_unRetN+d); _unRetPax=Math.max(0,_unRetPax+d*p); }
+    else { _unRcN=Math.max(0,_unRcN+d); _unRcPax=Math.max(0,_unRcPax+d*p); }
+  };
   if(_srv){   /* §opsByTrip (Q47) · Boat and Van 'not yet arranged' are the server's (pending_approval is out of them); return-van and re-confirm stay legacy */
     const _w=_srv.warnings||{};
     _unBoatN=(_w.boat&&_w.boat.bookings)||0; _unBoatPax=(_w.boat&&_w.boat.pax)||0; Object.keys(_unBoatR).forEach(k=>delete _unBoatR[k]);
@@ -448,6 +481,14 @@ function bookingV2RenderTab2(){
     const _cx=(typeof window.laOpsByTripCxlDay==='function') ? window.laOpsByTripCxlDay(_srv) : null;
     if(_cx){ _wxN=_cx.bookings; _wxPax=_cx.pax; _wxPend=_cx.pending; Object.keys(_wxR).forEach(k=>delete _wxR[k]);
       _cx.by_route.forEach(x=>{ const l=_unRn(x.route_id); _wxR[l]=(_wxR[l]||0)+x.pax; }); }
+    _ntOver('bt'+(_bkV2CityTourOnly?'L':'M'), _srv, _w.reconfirm?['b','v','r']:['b','v'], _ntMove);   /* §ntFast */
+    /* §ntFast2 · owner "จัดเรือด้วยนะ จะช้านิดนึงกว่าข้างบนจะอัพเดท": the heads per boat on Boats running are the server's too (routes[].boats[].pax).
+       Same overlay: a booking whose boat changed since the answer was drawn moves its heads from the old boat to the new one at once. */
+    { const S=(window._btNtSnap||{})['bt'+(_bkV2CityTourOnly?'L':'M')];
+      if(S && S.ans===_srv && S.date===date) Object.keys(S.m).forEach(id=>{ const o=S.m[id], n=_ntNow[id], ob=o.bt||[], nb=(n&&n.bt)||[];
+        if(JSON.stringify(ob)===JSON.stringify(nb)) return;
+        const add=(arr,sg)=>arr.forEach(a=>{ const k=a.r+'|'+a.i, d=_ntBoatD[k]=_ntBoatD[k]||{ad:0,chd:0,inf:0,foc:0}; ['ad','chd','inf','foc'].forEach(q=>{ d[q]+=sg*(a[q]||0); }); });
+        add(ob,-1); add(nb,1); }); }
   }
   /* §opsByTripExtras · the return-van chip: the van board's routes[].return_unarranged (this page's marine / land routes only) */
   const _vboard = (typeof window.laOpsVanBoardFor==='function') ? window.laOpsVanBoardFor(date) : null;
@@ -457,6 +498,7 @@ function bookingV2RenderTab2(){
       if(!_pfOk(r.route_id)) return;   /* §pierNotice · §pierNotice2 */
       if(_btWx(r.route_id)) return;   /* §btCxlTrip · a cancelled trip needs no return van */
       (r.return_unarranged||[]).forEach(x=>{ _unRetN++; _unRetPax+=(+x.pax||0); const l=_unRn(r.route_id); _unRetR[l]=(_unRetR[l]||0)+(+x.pax||0); }); });
+    _ntOver('vb'+(_bkV2CityTourOnly?'L':'M'), _vboard, ['t'], _ntMove);   /* §ntFast */
   }
   /* §btUnit · ตัวเลขในแถบนี้เป็น "pax" ส่วนเลขบนการ์ดโหมดเป็น "booking"
      ของเดิมสองอันอยู่คนละที่จึงไม่ชนกัน · ตอนนี้อยู่ในหัวเดียวกันแล้ว
@@ -638,10 +680,25 @@ function bookingV2RenderTab2(){
     return `<span class="bt-dep${w.length?' warn':''}" title="${esc(w.length?w.join(' · '):'พร้อมออก')}">${esc(tm)}${w.length?(' &#9888; '+esc(w[0].replace(/ · .*/,''))):''}</span>`; };
   const _btDepExtra = (rid,cls) => { const sl=_btDepSlots(rid); if(!sl) return '';
     return sl.filter(x=>!x.boats.length).map(x=>`<span class="${cls} bt-depx" title="${esc(x.warns.join(' · '))}">&#9888; ${esc(x.time||'ยังไม่ระบุเวลาออก')} · ${x.pax} pax · ยังไม่จัดเรือ</span>`).join(''); };
+  /* §ntFast2 · the server's boats of a trip with the heads moved since its answer (see _ntBoatD) · a boat the answer does not list yet is added */
+  const _ntBoatFix = (rid,list) => {
+    const ks=Object.keys(_ntBoatD).filter(k=>k.slice(0,rid.length+1)===rid+'|'); if(!ks.length) return list;
+    const out=list.map(b=>Object.assign({},b,{bd:b.bd?Object.assign({},b.bd):null}));
+    ks.forEach(k=>{ const bid=k.slice(rid.length+1), d=_ntBoatD[k], dn=d.ad+d.chd+d.inf+d.foc; if(!d.ad&&!d.chd&&!d.inf&&!d.foc) return;
+      let b=out.find(x=>x.id===bid);
+      if(!b){ if(dn<=0) return; const bo=((typeof BOATS!=='undefined'?BOATS:[]).find(x=>x.id===bid))||{};
+        const cap=(typeof boatCapFor==='function')?((+boatCapFor(bid,date))||+(bo.capacity||bo.cap||0)||0):(+(bo.capacity||bo.cap||0)||0);
+        let c='#5b6472'; if(typeof getBoatColor==='function'){ const _c=getBoatColor(bid); if(_c&&_c.text) c=_c.fill||_c.text; }
+        b={id:bid,name:bo.name||bid,col:c,pax:0,bd:{ad:0,chd:0,inf:0,foc:0},cap:cap,over:false,overBy:0,ovn:null,chtr:false}; out.push(b); }
+      b.pax=Math.max(0,(+b.pax||0)+dn);
+      if(b.bd) ['ad','chd','inf','foc'].forEach(q=>{ b.bd[q]=Math.max(0,(+b.bd[q]||0)+d[q]); });
+      b.over=b.cap>0&&b.pax>b.cap; b.overBy=b.over?b.pax-b.cap:0; });
+    return out;
+  };
   const _btBoats = rid => {
     /* w6-a MARKED EDIT (§opsByTripBoats · ops/91-ops-by-trip-boats.js): the boats of a trip with their heads, seats and "over" are the server's (by-trip routes[].boats) */
     const _sb=(_srv && typeof window.laOpsByTripBoats==='function')?window.laOpsByTripBoats(_srv,rid):null;
-    if(_sb) return _sb;
+    if(_sb) return _ntBoatFix(rid,_sb);
     const acc={}, order=[];
     ((typeof baBoatsForRoute==='function')?baBoatsForRoute(date,rid):[]).forEach(x=>{
       if(acc[x.boatId]) return; acc[x.boatId]={boat:x.boat||{},pax:0,bd:{ad:0,chd:0,inf:0,foc:0}}; order.push(x.boatId); });
@@ -3587,6 +3644,8 @@ function bookingV2Tab2Style(){
     .t2-bpk:hover{border-color:#9DBCE3;background:#F1F6FD}
     .t2-bpk.add{width:24px;height:22px;margin:0;padding:0;justify-content:center;border:1px dashed #9DBCE3;color:#185FA5;font-size:15px;font-weight:700;line-height:1;white-space:nowrap}
     .t2-bpk.add:hover{border-style:solid;background:#EAF2FC}
+    /* §boatNow · เรือที่เพิ่งกด ยังรอ server ตอบ */
+    .t2-bpk.bsv,.bac-pk.bsv{opacity:.55;transition:opacity .15s}
     /* §bacPill · ช่องเรือในโหมด Boat */
     .bac{display:flex;align-items:center;gap:4px;min-width:0;flex:1 1 auto}
     .bac.wrap{flex-wrap:wrap}
