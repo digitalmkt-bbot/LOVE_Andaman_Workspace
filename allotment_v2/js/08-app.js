@@ -76119,7 +76119,10 @@ function pjPrint(){
   var _pjWd=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][_pjD.getDay()];
   var _pjMo=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST',
              'SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'][_pjD.getMonth()]+' '+_pjD.getFullYear();
-  var sheet='<div class="sheet" id="sheet">'
+  /* §pjImgW (2026-12-26) · รูปใบงานเคยกว้างเท่าหน้าต่าง (1220) · 10 ลำ ช่องแคบกว่าคำ ชื่อเรือขาดกลางคำ CHARTER เหลือ "HARTE"
+     และรูปจากโทรศัพท์ออกมาคนละแบบกับคอม · รูปจึงใช้ความกว้างตามจำนวนเรือแทน (CHARTER คือคำที่กว้างสุดในช่อง) */
+  var IMGW=Math.max(1188, Math.ceil(SUM/2*(6.9*(fs+7)+34)/(1-LW/100))+42);
+  var sheet='<div class="sheet" id="sheet" data-imgw="'+IMGW+'">'
     /* §pjTop · โครงเดียวกับหัวหน้า Booking · เลขวันตัวใหญ่ซ้าย แบรนด์กลาง ชิปขวา
        ต่างที่พื้นเป็นสีขาว ไม่ใช่ navy เพราะใบนี้ถูกแคปเป็นรูปส่งไลน์และปริ้นด้วย */
     +'<div class="shead">'
@@ -76178,7 +76181,8 @@ function pjPrint(){
      /* Layout the columns once at a readable width, then scale the finished sheet.
         On short windows, allow vertical scrolling rather than crushing the text. */
      +"function clearFit(){preview.classList.remove('fitted');preview.removeAttribute('style');}"
-     +"window.fit=function(){clearFit();button.classList.toggle('on',FIT);button.setAttribute('aria-pressed',String(FIT));"
+     +"window.fit=function(){clearFit();if(!image.disabled&&!copy.disabled){el.style.width='';el.style.maxWidth='';el.style.boxSizing='';}"   /* §pjImgW */
+       +"button.classList.toggle('on',FIT);button.setAttribute('aria-pressed',String(FIT));"
        +"var availableWidth=preview.clientWidth,availableHeight=window.innerHeight-preview.getBoundingClientRect().top-window.scrollY-14;"
        +"if(!FIT||image.disabled||copy.disabled||availableWidth<=0){size();return;}"
        +"var width=Math.max(1120,el.offsetWidth);preview.style.setProperty('--pj-width',width+'px');preview.classList.add('fitted');"
@@ -76213,8 +76217,26 @@ function pjShotScript(fn){
    /* §pjCopyImg · หน้าที่มีปุ่ม #bcopy (ใบงานเรือ) ถ่าย 3 เท่า · หน้าอื่นที่ใช้สคริปต์นี้ร่วมยัง 2 เท่าเหมือนเดิม */
    +"var SCL=document.getElementById('bcopy')?3:2;"
    +"function fit(){}"
+   /* §pjImgW · ใบที่บอกความกว้างรูปไว้ (data-imgw) จัดหน้าที่ความกว้างนั้นก่อนถ่าย · fit() คืนขนาดเดิมเมื่อถ่ายเสร็จ */
    +"function captureSheet(){var el=document.getElementById('sheet');el.style.zoom='';"
+     +"var iw=+el.getAttribute('data-imgw')||0;if(iw){el.style.boxSizing='border-box';el.style.maxWidth='none';el.style.width=iw+'px';}"
      +"if(document.getElementById('bfit'))fit();return el;}"
+   /* §pjImgW · html2canvas จัดหน้าในกรอบกว้างเท่ารูป (จอเล็กไม่สลับเป็นแบบโทรศัพท์)
+      iPhone/iPad ทำผืนรูปได้ไม่เกิน 16.7 ล้านพิกเซล เกินแล้วได้รูปว่าง · จึงลดความคมลงเท่าที่จำเป็นเฉพาะเครื่องพวกนี้
+      แถบเหลืองของ NOTE (.usb) หลายบรรทัด html2canvas วาดเป็นก้อนเดียวเหลื่อมตัวหนังสือ · แยกเป็นป้ายละบรรทัดเฉพาะในรูป */
+   +"function shotOpt(el){var o={scale:SCL,backgroundColor:'#ffffff',logging:false},iw=+el.getAttribute('data-imgw')||0;if(!iw)return o;"
+     +"o.windowWidth=Math.max(window.innerWidth,iw+40);o.onclone=function(d){usbLines(d);};"
+     +"if(/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1))"
+       +"o.scale=Math.min(SCL,Math.sqrt(16000000/(el.offsetWidth*el.offsetHeight)));"
+     +"return o;}"
+   +"function usbLines(d){try{var L=d.querySelectorAll('.usb');for(var i=0;i<L.length;i++){var u=L[i],tn=u.firstChild;if(!tn||tn.nodeType!==3)continue;"
+     +"var t=tn.data,g=[],k=0;if(window.Intl&&Intl.Segmenter){var it=new Intl.Segmenter('th',{granularity:'grapheme'}).segment(t)[Symbol.iterator](),n;while(!(n=it.next()).done)g.push(n.value.segment);}else g=t.split('');"
+     +"var out=[''],y=null;g.forEach(function(c){var R=d.createRange();R.setStart(tn,k);k+=c.length;R.setEnd(tn,k);"
+       +"if(/[\\r\\n]/.test(c)){out.push('');y=null;return;}"
+       +"var b=R.getBoundingClientRect();if(b.width>0){if(y!==null&&b.top>y+b.height/2)out.push('');y=b.top;}out[out.length-1]+=c;});"
+     +"u.style.cssText='display:block;background:none;padding:0';u.textContent='';"
+     +"out.forEach(function(x){x=x.trim();if(!x)return;var s=d.createElement('span');s.textContent=x;"
+       +"s.style.cssText='display:table;margin:2px auto;padding:0 5px;background:#FFE14D;line-height:1.5;white-space:nowrap';u.appendChild(s);});}}catch(_){}}"
    +"function save(c){var fin=function(u,rv){var a=document.createElement('a');a.href=u;a.download=FN+'.png';"
      +"document.body.appendChild(a);a.click();a.remove();"
      +"if(rv)setTimeout(function(){try{URL.revokeObjectURL(u);}catch(_){}},5000);"
@@ -76243,7 +76265,7 @@ function pjShotScript(fn){
      +"var bad=function(){svgShot(save,function(){bz('\u{1F4F7} \u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e40\u0e1b\u0e47\u0e19\u0e23\u0e39\u0e1b PNG',0);"
        +"fit();"
        +"alert('\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e23\u0e39\u0e1b\u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08 \u00b7 \u0e43\u0e0a\u0e49\u0e1b\u0e38\u0e48\u0e21 \u0e1e\u0e34\u0e21\u0e1e\u0e4c \u0e41\u0e25\u0e49\u0e27\u0e40\u0e25\u0e37\u0e2d\u0e01 Save as PDF \u0e41\u0e17\u0e19\u0e44\u0e14\u0e49');});};"
-     +"var run=function(){try{html2canvas(el,{scale:SCL,backgroundColor:'#ffffff',logging:false})"
+     +"var run=function(){try{html2canvas(el,shotOpt(el))"
        +".then(function(c){save(c);}).catch(bad);}catch(_){bad();}};"
      +"if(window.html2canvas) return run();"
      +"var s=document.createElement('script');"
@@ -76255,7 +76277,7 @@ function pjShotScript(fn){
    +"function cz(t,d){var b=document.getElementById('bcopy');if(b){b.textContent=t;b.disabled=!!d;}}"
    +"function canv(){return new Promise(function(ok,bad){var el=captureSheet();"
      +"var alt=function(){svgShot(ok,function(){bad(new Error('img'));});};"
-     +"var run=function(){try{html2canvas(el,{scale:SCL,backgroundColor:'#ffffff',logging:false}).then(ok).catch(alt);}catch(_){alt();}};"
+     +"var run=function(){try{html2canvas(el,shotOpt(el)).then(ok).catch(alt);}catch(_){alt();}};"
      +"if(window.html2canvas) return run();"
      +"var s=document.createElement('script');"
      +"s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';"
