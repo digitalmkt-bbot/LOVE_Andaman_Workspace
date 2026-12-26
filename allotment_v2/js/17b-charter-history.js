@@ -124,7 +124,8 @@ function chpHDayName(ymd){
 }
 function chpHBoat(b){ return !b ? '' : (b.type ? b.type + ' · ' + b.eng + ' EN' + (b.name ? ' · ' + b.name : '') : b.name || ''); }
 function chpHCol(r){ var p = chpHPlan(r), c = String((p ? ctPlanCol(p) : (r.shown || {}).color) || ''); return /^#[0-9a-f]{3,8}$/i.test(c) ? c : '#A9B6CB'; }
-function chpHBtnHtml(){ return chpHOn() ? '<button type="button" class="chph-btn" id="chph-btn" onclick="chpHOpen()" title="' + chpL('ราคาที่เคยคิดไว้', 'Prices worked out before') + '"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7.5V12l3 2"/></svg>' + chpL('ประวัติ', 'History') + '</button>' : ''; }
+/* §chpHBtnCss (2026-12-26) · owner: "ทำไม ประวัติ ขึ้นแบบนี้" · หน้าตาของปุ่มเคยถูกใส่ตอนเปิดลิ้นชักครั้งแรกเท่านั้น ก่อนนั้นปุ่มเป็นปุ่มเปล่าของเบราว์เซอร์ */
+function chpHBtnHtml(){ if(chpHOn()) chpHCSS(); return chpHOn() ? '<button type="button" class="chph-btn" id="chph-btn" onclick="chpHOpen()" title="' + chpL('ราคาที่เคยคิดไว้', 'Prices worked out before') + '"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7.5V12l3 2"/></svg>' + chpL('ประวัติ', 'History') + '</button>' : ''; }
 function chpHSaveHtml(){ return chpHOn() ? '<button type="button" class="chp-btn" id="chph-save" onclick="chpHSaveAsk()">' + chpL('บันทึกราคา', 'Save price') + '</button>' : ''; }
 function chpHFromHtml(X){
   var F = _chpH.from; if(!F) return '';

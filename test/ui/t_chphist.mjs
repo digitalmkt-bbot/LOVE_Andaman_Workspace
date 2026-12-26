@@ -41,6 +41,7 @@ const R = await page.evaluate(async (api) => {
   const posts = () => __calls.filter(x => x === 'POST').length;
   const openList = async () => { $('#chph-btn').click(); await W(150); };
   nav($('.nav-item[data-view="charterprice"]')); await W(300);
+  const btn0 = $('#chph-btn') ? getComputedStyle($('#chph-btn')).borderTopLeftRadius : 'none';   /* §chpHBtnCss · ปุ่มประวัติมีหน้าตาตั้งแต่ยังไม่เคยเปิดลิ้นชัก */
   chpSet('pid', p1.id); chpSet('adFR', 12); chpSet('chTH', 2); chpSet('comm', 10); chpSet('target', 35); chpSet('vz', 'KL'); chpSet('vn', 3); chpSet('offer', 50000);
   const pk = chpCompute().cls.boats[0]; chpSet('pick', pk.id);
   const add = chpAddons(chpCompute().pl, chpCompute().T, {}).filter(a => a.id !== 'van')[0]; chpAddon(add.id, !add.on);
@@ -72,8 +73,10 @@ const R = await page.evaluate(async (api) => {
   $('#chph-q').focus(); $('#chph-q').value = 'bulk 31'; $('#chph-q').dispatchEvent(new Event('input')); await W(600); out.search = { n: document.querySelectorAll('.chph-it').length, focus: document.activeElement.id };
   $('.chph-it').click(); await W(30); $('.chph-lnk.r').click(); await W(20); const asked = !!$('.chph-del'); $('.chph-del .r').click(); await W(200); out.del = { asked, left: document.querySelectorAll('.chph-it').length };
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); out.esc = !$('.chph-dr');
+  out.btn0 = btn0;
   return out;
 }, API);
+t(parseFloat(R.btn0) > 100, '0 ปุ่มประวัติมีหน้าตาตั้งแต่เปิดหน้า ก่อนเปิดลิ้นชัก', R.btn0);
 t(R.once === 1 && R.afterSave.posts === 1 && R.afterSave.closed && R.list1.txt.includes('Ann'), '1 คัดลอก = เก็บ 1 แถว · กดซ้ำและใส่ชื่อทีหลังไม่เพิ่มแถว', [R.once, R.afterSave, R.list1]);
 t(R.detail.txt.includes(R.want.price) && R.detail.txt.includes(R.want.cost) && !R.detail.x && !R.detail.img, '2 เปิดดูเป็นตัวเลขของตอนนั้น (ราคา ' + R.want.price + ' ต้นทุน ' + R.want.cost + ') · ชื่อลูกค้าไม่ถูกตีความเป็น HTML', [R.want, R.detail]);
 t(R.cleared === 0 && R.back.same && R.back.shut && R.back.now > R.back.price0 && /คิดด้วยต้นทุนวันนี้.*\+/.test(R.back.bar.replace(/\n/g, ' ')) && /แก้ค่าแล้ว/.test(R.edited) && R.barGone, '3 เปิดกลับมาคิดต่อ ค่ากลับมาครบ · แถบเทียบราคา ' + R.back.price0 + ' → ' + R.back.now, [R.back, R.edited, R.barGone]);
