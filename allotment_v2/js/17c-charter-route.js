@@ -1,0 +1,288 @@
+/* ══ §chpRoute (2026-12-26) · CHARTER PRICE · จัดเส้นทางเอง ═══════════════════════════════════════
+   owner: "ในหน้านี้ ตอนนี้มันต้องวาง Cost ก่อนใช่ไหม ... เราจะทำยังไงได้บ้าง ให้สามารถคำนวณเส้นทางให้มากกว่านี้ได้
+           เพราะมันมีเส้นทางอื่นๆอีกมากเลย"
+
+   เส้นทางที่ไม่มีแผนต้นทุน · ผู้ใช้เลือกท่าเรือและจุดแวะตามลำดับ หน้านี้สร้าง "แผนชั่วคราว" จากสูตรกลาง
+   แล้วส่งเข้า ctCalc ตัวเดิม (chpCompute ไม่รู้ว่าแผนมาจากไหน) · ไม่บันทึกอะไร ไม่มี ctPlansSave / ctWrite
+   เส้นทางต่างจากแผนปกติแค่สี่อย่าง ที่เหลือเป็นสูตรกลางทั้งหมด
+     น้ำมัน     ลิตร = (ระยะทางรวม กม. + CHR_FIX_KM) × ลิตรต่อกม.ของเรือ
+                owner 2026-12-26 "โอเค แบบ B" · เทียบกับใบงานน้ำมันเรือ ก.ค. ถึง ธ.ค. 2026 (23 คู่เรือกับเส้นทาง)
+                แบบนี้คลาดเฉลี่ย 7% · กม. × อัตรา ล้วน ๆ คลาด 11% เพราะทริปสั้นกินน้ำมันต่อกม.มากกว่า
+     อุทยาน     อุทยานละครั้งต่อวัน รวมทุกอุทยานที่เส้นทางผ่าน (4 ราคา: ผู้ใหญ่/เด็ก × ต่างชาติ/ไทย)
+     ค่าขึ้นเกาะ owner: "พอเป็นจุดแวะ ให้มีช่องให้ User ใส่ค่าขึ้นแต่ล่ะเกาะ ไม่มีก็กดปิด" · ราคาต่างชาติ / ไทย ต่อคน
+     รถรับส่ง   ต่อคัน ตามท่าเรือ × โซนรับ (CHR_VAN) · owner: "Khaolak ไป Panwa ใช้ 3000" · "รถ Khaolak ไป Tub Lamu 3,000"
+   ค่าเรือเทียบท่า · owner: "ไม่คิดค่าเทียบ" อ่านว่าเป็นของท่า Tub Lamu (ท่า Panwa ยังคิดตามสูตรกลาง)
+   บรรทัดของทริปค้างคืน (ที่พักไกด์ ค่าเทียบท่าอ่าวต้นไทร Hotel) ปิดไว้ เหมือนแผนไปกลับวันเดียวทุกแผน
+
+   ตารางในไฟล์นี้เป็นค่าตั้งต้นที่ยังต้องให้ทีมเรือตรวจ: ตำแหน่งและระยะทางเป็นเส้นตรงบนแผนที่ ไม่ใช่เส้นที่กัปตันวิ่งจริง
+   ผู้ใช้แก้ระยะทางรวมของใบเสนอราคาได้เองบนหน้าจอ (_chp.cr.km)
+   โหลดหลัง 17-charter-price.js · classic script · ฟังก์ชันขึ้นต้น chr ทั้งหมด
+   ═════════════════════════════════════════════════════════════════════════════════════════ */
+var CHR_FIX_KM = 50;              /* ส่วนคงที่ต่อทริป (ออกจากท่า เข้าออกจุดแวะ เดินเบา) คิดเป็นระยะทาง */
+var CHR_PIERS = { panwa:{ lat:7.805, lon:98.405 }, tublamu:{ lat:8.572, lon:98.222 } };
+/* ค่าอุทยานต่อคน · จากแผนต้นทุนที่มีอยู่ · chk = ยังต้องยืนยัน */
+var CHR_PARKS = {
+  pp:  { th:'นพรัตน์ธารา-พีพี', en:'Phi Phi NP',      u:400, uCh:200, uTH:40,  uChTH:20 },
+  tb:  { th:'ธารโบกขรณี',        en:'Than Bok Khorani', u:300, uCh:150, uTH:40,  uChTH:20 },
+  pn:  { th:'อ่าวพังงา',          en:'Phang Nga Bay',    u:300, uCh:150, uTH:40,  uChTH:20 },
+  sml: { th:'หมู่เกาะสิมิลัน',    en:'Similan',          u:500, uCh:250, uTH:100, uChTH:50 },
+  srn: { th:'หมู่เกาะสุรินทร์',   en:'Surin',            u:500, uCh:250, uTH:100, uChTH:50, chk:1 },
+  lnt: { th:'หมู่เกาะลันตา',      en:'Lanta',            u:0,   uCh:0,   uTH:0,   uChTH:0,  chk:1 }
+};
+/* จุดแวะ · g = กลุ่ม · park = อุทยานของจุดนั้น · lunch = จัดอาหารกลางวันได้ · chk = อุทยานยังต้องยืนยัน */
+var CHR_STOPS = [
+  { id:'maya',    pier:'panwa', g:'พีพี',       th:'อ่าวมาหยา',            en:'Maya Bay',            lat:7.678, lon:98.766, park:'pp' },
+  { id:'pileh',   pier:'panwa', g:'พีพี',       th:'ปิเละ ลากูน',          en:'Pileh Lagoon',        lat:7.683, lon:98.770, park:'pp' },
+  { id:'viking',  pier:'panwa', g:'พีพี',       th:'ถ้ำไวกิ้ง',            en:'Viking Cave',         lat:7.690, lon:98.772, park:'pp' },
+  { id:'monkey',  pier:'panwa', g:'พีพี',       th:'อ่าวลิง',              en:'Monkey Bay',          lat:7.745, lon:98.763, park:'pp' },
+  { id:'ppdon',   pier:'panwa', g:'พีพี',       th:'พีพีดอน (ต้นไทร)',     en:'Phi Phi Don (Ton Sai)', lat:7.738, lon:98.772, park:'pp', lunch:1 },
+  { id:'bamboo',  pier:'panwa', g:'พีพี',       th:'เกาะไม้ไผ่',           en:'Bamboo Island',       lat:7.815, lon:98.793, park:'pp' },
+  { id:'railay',  pier:'panwa', g:'กระบี่',     th:'ไร่เลย์ / ถ้ำพระนาง',  en:'Railay / Phra Nang',  lat:8.012, lon:98.838, park:'', chk:1, lunch:1 },
+  { id:'poda',    pier:'panwa', g:'กระบี่',     th:'เกาะปอดะ',             en:'Poda Island',         lat:7.972, lon:98.808, park:'', chk:1 },
+  { id:'kai',     pier:'panwa', g:'กระบี่',     th:'เกาะไก่ / ทะเลแหวก',   en:'Chicken Island / Thale Waek', lat:7.957, lon:98.806, park:'', chk:1 },
+  { id:'hongkb',  pier:'panwa', g:'กระบี่',     th:'เกาะห้อง กระบี่',      en:'Koh Hong (Krabi)',    lat:8.080, lon:98.680, park:'tb' },
+  { id:'jbond',   pier:'panwa', g:'พังงา',      th:'เขาตะปู (James Bond)', en:'James Bond Island',   lat:8.275, lon:98.501, park:'pn' },
+  { id:'panyee',  pier:'panwa', g:'พังงา',      th:'เกาะปันหยี',           en:'Koh Panyee',          lat:8.336, lon:98.503, park:'', lunch:1 },
+  { id:'hongpn',  pier:'panwa', g:'พังงา',      th:'เกาะห้อง พังงา',       en:'Koh Hong (Phang Nga)', lat:8.222, lon:98.500, park:'pn' },
+  { id:'panak',   pier:'panwa', g:'พังงา',      th:'เกาะพนัก',             en:'Koh Panak',           lat:8.190, lon:98.490, park:'pn' },
+  { id:'khainok', pier:'panwa', g:'ใกล้ภูเก็ต', th:'เกาะไข่นอก',           en:'Khai Nok',            lat:7.893, lon:98.520, park:'' },
+  { id:'khainai', pier:'panwa', g:'ใกล้ภูเก็ต', th:'เกาะไข่ใน',            en:'Khai Nai',            lat:7.905, lon:98.515, park:'' },
+  { id:'maiton',  pier:'panwa', g:'ใกล้ภูเก็ต', th:'เกาะไม้ท่อน',          en:'Maiton Island',       lat:7.763, lon:98.478, park:'' },
+  { id:'rangyai', pier:'panwa', g:'ใกล้ภูเก็ต', th:'เกาะรังใหญ่',          en:'Rang Yai',            lat:7.955, lon:98.445, park:'', lunch:1 },
+  { id:'naka',    pier:'panwa', g:'ใกล้ภูเก็ต', th:'เกาะนาคาน้อย',         en:'Naka Noi',            lat:8.035, lon:98.465, park:'' },
+  { id:'yaonoi',  pier:'panwa', g:'ใกล้ภูเก็ต', th:'เกาะยาวน้อย',          en:'Koh Yao Noi',         lat:8.100, lon:98.610, park:'', lunch:1 },
+  { id:'yaoyai',  pier:'panwa', g:'ใกล้ภูเก็ต', th:'เกาะยาวใหญ่',          en:'Koh Yao Yai',         lat:7.930, lon:98.570, park:'', lunch:1 },
+  { id:'coral',   pier:'panwa', g:'ใต้ภูเก็ต',  th:'เกาะเฮ (Coral)',       en:'Coral Island (Koh He)', lat:7.745, lon:98.375, park:'', lunch:1 },
+  { id:'rachayai',pier:'panwa', g:'ใต้ภูเก็ต',  th:'เกาะราชาใหญ่',         en:'Racha Yai',           lat:7.606, lon:98.366, park:'', lunch:1 },
+  { id:'rachanoi',pier:'panwa', g:'ใต้ภูเก็ต',  th:'เกาะราชาน้อย',         en:'Racha Noi',           lat:7.500, lon:98.320, park:'' },
+  { id:'rok',     pier:'panwa', g:'ลันตา',      th:'เกาะรอก',              en:'Koh Rok',             lat:7.214, lon:99.065, park:'lnt' },
+  { id:'haa',     pier:'panwa', g:'ลันตา',      th:'เกาะห้า',              en:'Koh Haa',             lat:7.430, lon:98.890, park:'lnt' },
+  { id:'sim4',    pier:'tublamu', g:'สิมิลัน',  th:'สิมิลัน เกาะ 4 (เมียง)',     en:'Similan No.4 (Miang)',   lat:8.572, lon:97.633, park:'sml', lunch:1 },
+  { id:'sim7',    pier:'tublamu', g:'สิมิลัน',  th:'สิมิลัน เกาะ 7 (ปายู)',      en:'Similan No.7 (Payu)',    lat:8.590, lon:97.640, park:'sml' },
+  { id:'sim8',    pier:'tublamu', g:'สิมิลัน',  th:'สิมิลัน เกาะ 8 (หินเรือใบ)', en:'Similan No.8 (Sail Rock)', lat:8.653, lon:97.641, park:'sml', lunch:1 },
+  { id:'sim9',    pier:'tublamu', g:'สิมิลัน',  th:'สิมิลัน เกาะ 9 (บางู)',      en:'Similan No.9 (Bangu)',   lat:8.680, lon:97.650, park:'sml' },
+  { id:'bon',     pier:'tublamu', g:'สิมิลัน',  th:'เกาะบอน',              en:'Koh Bon',             lat:8.830, lon:97.800, park:'sml' },
+  { id:'tachai',  pier:'tublamu', g:'สิมิลัน',  th:'เกาะตาชัย',            en:'Koh Tachai',          lat:9.070, lon:97.810, park:'sml' },
+  { id:'surin',   pier:'tublamu', g:'สุรินทร์', th:'สุรินทร์ ช่องขาด',      en:'Surin (Chong Khat)',  lat:9.420, lon:97.870, park:'srn', lunch:1 },
+  { id:'moken',   pier:'tublamu', g:'สุรินทร์', th:'สุรินทร์ หมู่บ้านมอแกน', en:'Surin (Moken village)', lat:9.390, lon:97.870, park:'srn' }
+];
+/* ลิตรต่อกม.ของแต่ละลำ เมื่อคิดแบบ (กม. + 50) · จากใบงานน้ำมันเรือ ก.ค. ถึง ธ.ค. 2026
+   ลำที่ไม่มีในตาราง (เรือใหม่ เรือเช่ารายวัน) ใช้ค่ากลางของประเภท CHR_RATE_CLS */
+var CHR_RATE = { achilles:3.23, aluminous1:3.59, aluminous2:3.94, andamanryder:3.42, artemis:3.32, hermetis:3.64, irena:3.26, lkc66:2.91, lkc77:3.47,
+                 oceanus:2.57, okeanos:3.28, romeo:2.36, tadeo:2.67, verona:2.37, zeus:2.53 };
+var CHR_RATE_CLS = { cat:3.6, en4:3.35, en3:2.5 };
+/* ค่ารถต่อคัน · ท่าเรือ × โซนรับ · PK = ภูเก็ต, KL = เขาหลัก */
+var CHR_VAN = { panwa:{ PK:1800, KL:3000 }, tublamu:{ PK:3000, KL:3000 } };
+var CHR_OFF_ID = { x1kx6i7:1, xomh1ym:1, xxlm0df:1 };   /* บรรทัดของทริปค้างคืนในสูตรกลาง */
+var CHR_OFF_RE = /ที่พัก|ต้นไทร/;
+
+function chrOn(){ return !!_chp.cm; }
+function chrSt(){
+  var s = _chp.cr;
+  if(!s || typeof s !== 'object') s = _chp.cr = { pier:'', stops:[], km:'' };
+  if(!CHR_PIERS[s.pier]) s.pier = CHR_PIERS[_chp.pier] ? _chp.pier : 'panwa';
+  if(!Array.isArray(s.stops)) s.stops = [];
+  s.stops = s.stops.filter(function(x){ var d = x && chrStop(x.id); return !!(d && d.pier === s.pier); });
+  return s;
+}
+function chrStop(id){ return CHR_STOPS.filter(function(x){ return x.id === id; })[0] || null; }
+function chrNm(d){ return chpEn() ? d.en : d.th; }
+function chrDist(a, b){
+  var R = 6371, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r;
+  var h = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+/* ระยะแต่ละช่วง · ท่า → จุดแวะตามลำดับ → กลับท่า · legs[i] = ช่วงที่มาถึงจุดแวะ i · back = ช่วงกลับท่า */
+function chrLegs(){
+  var s = chrSt(), P = CHR_PIERS[s.pier], prev = P, legs = [], tot = 0;
+  s.stops.forEach(function(x){ var d = chrStop(x.id), k = chrDist(prev, d); legs.push(k); tot += k; prev = d; });
+  var back = s.stops.length ? chrDist(prev, P) : 0;
+  return { legs:legs, back:back, auto:Math.round(tot + back) };
+}
+function chrKm(){ var s = chrSt(); return (s.km !== '' && +s.km >= 0) ? +s.km : chrLegs().auto; }
+function chrRate(b){
+  if(!b) return CHR_RATE_CLS.en3;
+  var k = String(b.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if(CHR_RATE[k]) return CHR_RATE[k];
+  if(chpBoatType(b) === 'cat') return CHR_RATE_CLS.cat;
+  return chpBoatEng(b) === 4 ? CHR_RATE_CLS.en4 : CHR_RATE_CLS.en3;
+}
+function chrLitres(b){ var s = chrSt(); return s.stops.length ? Math.round((chrKm() + CHR_FIX_KM) * chrRate(b)) : 0; }
+/* อุทยานที่เส้นทางผ่าน · ไม่ซ้ำ · ตามลำดับที่เจอ */
+function chrParks(){
+  var seen = {}, out = [];
+  chrSt().stops.forEach(function(x){ var d = chrStop(x.id); if(d.park && !seen[d.park] && CHR_PARKS[d.park]){ seen[d.park] = 1; out.push(Object.assign({ k:d.park }, CHR_PARKS[d.park])); } });
+  return out;
+}
+function chrLand(){
+  var fr = 0, th = 0;
+  chrSt().stops.forEach(function(x){ if(!x.lf) return; var a = Math.max(0, +x.fr || 0); fr += a; th += (x.th === '' || x.th == null) ? a : Math.max(0, +x.th || 0); });
+  return { fr:fr, th:th };
+}
+function chrFuelPrice(){
+  var by = {}, best = 0;
+  try{ ctPlans().forEach(function(p){ var f = +p.fuel || 0; if(f > 0) by[f] = (by[f] || 0) + 1; }); }catch(_){ }
+  Object.keys(by).forEach(function(f){ if(!best || by[f] > by[best]) best = f; });
+  return +best || ((typeof ctRefFuel === 'function') ? ctRefFuel() : 0) || 40;
+}
+function chrName(){
+  var s = chrSt(), n = s.stops.map(function(x){ return chrNm(chrStop(x.id)); });
+  return chpL('จัดเส้นทางเอง', 'Custom route') + (n.length ? ' · ' + n.join(' → ') : '');
+}
+/* แผนชั่วคราว · หน้าตาเดียวกับแผนของหน้า ต้นทุน & จุดคุ้มทุน · ลิตรน้ำมันใส่ทีหลังตามลำ (chrApply) */
+function chrPlan(){
+  var s = chrSt(), T = ctTpl(), ovr = {}, PK = chrParks();
+  (T.lines || []).forEach(function(ln){
+    if(CHR_OFF_ID[ln.id] || (!ln.od && CHR_OFF_RE.test(String(ln.l || '')))) ovr[ln.id] = { off:1 };
+  });
+  var sum = { u:0, uTH:0, uCh:0, uChTH:0 };
+  PK.forEach(function(p){ sum.u += p.u; sum.uTH += p.uTH; sum.uCh += p.uCh; sum.uChTH += p.uChTH; });
+  var park = (T.lines || []).filter(function(l){ return l.id === 'park'; })[0];
+  if(park){
+    if(sum.u > 0) ovr.park = { off:0, p:(park.parts || []).map(function(p, i){ return i ? { u:0, uTH:0, uCh:0, uChTH:0 } : sum; }) };
+    else ovr.park = { off:1 };
+  }
+  if(s.pier === 'tublamu') ovr.pier = { off:1 };
+  if(!s.stops.some(function(x){ return chrStop(x.id).lunch; })) ovr.meal = { off:1 };
+  return { id:'_custom', custom:1, pier:s.pier, name:chrName(), famId:'', note:'', eng:'3EN', boats:1, cap:65, pax:20, paxTH:0,
+           price:0, priceCh:'', chPct:0, comm:0, fuel:chrFuelPrice(), ovr:ovr };
+}
+/* สูตรกลาง + บรรทัดค่าขึ้นเกาะของใบเสนอราคานี้ (สำเนา ไม่แตะสูตรจริง) */
+function chrTpl(T){
+  var L = chrLand(); if(!(L.fr > 0 || L.th > 0)) return T;
+  var t = JSON.parse(JSON.stringify(T));
+  t.lines.push({ id:'chr_land', g:'ค่าขึ้นเกาะ', l:'ค่าขึ้นเกาะ', vat:false, parts:[{ k:'var', u:L.fr, uTH:L.th }] });
+  return t;
+}
+/* ลิตรน้ำมันของลำที่กำลังคิด · ใส่ที่ส่วนประกอบน้ำมันตัวแรก ตัวอื่นเป็น 0 · หารตัวคูณน้ำมันของลำออก (อัตราของลำมาจากลิตรจริงอยู่แล้ว) */
+function chrApply(w, T, bid){
+  var b = (bid && typeof getBoat === 'function') ? getBoat(bid) : null, L = chrLitres(b);
+  var fm = (bid && typeof ctBoatFuelMul === 'function') ? (+ctBoatFuelMul(bid) || 1) : 1, first = true;
+  (T.lines || []).forEach(function(ln){
+    if(!(ln.parts || []).some(function(p){ return p.fuel; })) return;
+    var o = w.ovr[ln.id] = w.ovr[ln.id] || {};
+    o.p = (ln.parts || []).map(function(p){
+      if(!p.fuel) return {};
+      var q = first ? L / fm : 0; first = false;
+      return (p.k === 'fix') ? { q:q, q4:q } : { k:'fix', per:'boat', q:q, q4:q };
+    });
+  });
+}
+function chrVanRate(pier, zone){ return ((CHR_VAN[pier] || {})[zone === 'KL' ? 'KL' : 'PK']) || 0; }
+
+/* ── คำสั่งจากหน้าจอ ───────────────────────────────────────────────────────────────────────── */
+function chrClear(){ ['pid','pick','bcls','vr','vn','boatId','own','fuel'].forEach(function(k){ _chp[k] = ''; }); _chp.off = {}; _chp.popen = false; }
+function chrMode(on){
+  on = !!on; if(on === chrOn()){ return; }
+  _chp.cm = on; chrClear();
+  if(on){ chrSt(); _chp.vz = _chp.vz === 'plan' ? '' : _chp.vz; }
+  if(typeof _chpH !== 'undefined') _chpH.from = null;
+  chpRender();
+}
+function chrPier(k){ var s = chrSt(); if(!CHR_PIERS[k] || k === s.pier) return; s.pier = k; s.stops = []; s.km = ''; chrClear(); chpRender(); }
+function chrAdd(id){ var s = chrSt(), d = chrStop(id); if(!d || d.pier !== s.pier) return; s.stops.push({ id:id, lf:0, fr:'', th:'' }); s.km = ''; chpRender(); }
+function chrDel(i){ var s = chrSt(); s.stops.splice(i, 1); s.km = ''; chpRender(); }
+function chrMove(i, d){ var s = chrSt(), j = i + d; if(j < 0 || j >= s.stops.length) return; var x = s.stops[i]; s.stops[i] = s.stops[j]; s.stops[j] = x; s.km = ''; chpRender(); }
+function chrLf(i, on){ var x = chrSt().stops[i]; if(!x) return; x.lf = on ? 1 : 0; chpRender(); }
+function chrLfSet(i, k, v){ var x = chrSt().stops[i]; if(!x) return; x[k] = (String(v).trim() === '' || !(+v >= 0)) ? '' : +v; chpRender(); }
+function chrKmSet(v){ var s = chrSt(); s.km = (String(v).trim() === '' || !(+v >= 0)) ? '' : Math.round(+v); _chp.kedit = false; chpRender(); }
+function chrKmEdit(on){ _chp.kedit = !!on; if(!on) chrSt().km = ''; chpRender(); }
+
+/* ── วาด ──────────────────────────────────────────────────────────────────────────────────── */
+function chrCSS(){
+  if(document.getElementById('chr-css')) return;
+  var H = '#view-charterprice ';
+  var css = ''
+    + H + '.chr-mode{display:flex;width:100%}' + H + '.chr-mode button{flex:1;height:34px}'
+    + H + '.chr-list{border:1px solid #D5DCE8;border-radius:11px;background:#fff;overflow:hidden}'
+    + H + '.chr-row{padding:8px 10px;border-top:1px dashed #CBD3E0}' + H + '.chr-row:first-child{border-top:0}'
+    + H + '.chr-r1{display:flex;align-items:center;gap:7px}'
+    + H + '.chr-n{flex:none;width:21px;height:21px;border-radius:50%;background:#000F4C;color:#fff;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}'
+    + H + '.chr-n.p{background:#00BCDF}'
+    + H + '.chr-nm{font-weight:600;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    + H + '.chr-km{flex:none;font-size:12.5px;color:#4D5A73;font-variant-numeric:tabular-nums}'
+    + H + '.chr-b{flex:none;width:24px;height:24px;padding:0;border:1px solid #D5DCE8;border-radius:7px;background:#fff;color:#4D5A73;font-size:12px;line-height:1;cursor:pointer}'
+    + H + '.chr-b:hover{background:#EEF1F6}' + H + '.chr-b:disabled{opacity:.35;cursor:default}' + H + '.chr-b.x{color:#9A1F19}'
+    + H + '.chr-r2{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:6px 0 0 28px;font-size:12.5px;color:#4D5A73}'
+    + H + '.chr-pk{display:inline-block;padding:2px 8px;border-radius:999px;background:#E3F7FB;color:#006595;font-weight:600;font-size:11.5px;white-space:nowrap}'
+    + H + '.chr-pk.q{background:#FFF5E0;color:#7A4B00}' + H + '.chr-pk.no{background:#EEF1F6;color:#6B7890}'
+    + H + '.chr-sw{display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-weight:500;color:#27344F}'
+    + H + '.chr-sw input{width:15px;height:15px;accent-color:#00BCDF}'
+    + H + '.chr-lf{display:inline-flex;align-items:center;gap:4px}'
+    + H + '.chr-lfg{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}' + H + '.chr-lf input{width:54px;height:28px;border:1px solid #B4BFD0;border-radius:7px;padding:0 6px;text-align:right;font:600 13px inherit;font-family:inherit;color:#000F4C;outline:0}'
+    + H + '.chr-lf input:focus{border-color:#00BCDF}'
+    + H + '.chr-tot{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#F6F8FB;border-top:1px solid #D5DCE8;font-size:13px}'
+    + H + '.chr-tot b{font-size:15px}' + H + '.chr-tot .sp{flex:1}'
+    + H + '.chr-tot input{width:74px;height:30px;border:1px solid #B4BFD0;border-radius:7px;padding:0 7px;text-align:right;font:600 13.5px inherit;font-family:inherit;color:#000F4C;outline:0}'
+    + H + '.chr-emp{padding:14px 12px;color:#6B7890;font-size:13px;text-align:center}'
+    + H + '.chr-addsel{margin-top:7px}'
+    + H + '.chr-lnk{border:0;background:transparent;color:#006595;font:600 12.5px inherit;font-family:inherit;cursor:pointer;padding:0;text-decoration:underline}';
+  var st = document.createElement('style'); st.id = 'chr-css'; st.textContent = css; document.head.appendChild(st);
+}
+function chrModeHtml(){
+  chrCSS();
+  return '<div class="chp-fld"><div class="chp-seg chr-mode" id="chr-mode"><button type="button" class="' + (chrOn() ? '' : 'on') + '" onclick="chrMode(0)">' + chpL('โปรแกรมที่มี', 'Programmes')
+    + '</button><button type="button" class="' + (chrOn() ? 'on' : '') + '" onclick="chrMode(1)">' + chpL('จัดเส้นทางเอง', 'Custom route') + '</button></div></div>';
+}
+function chrParkChip(d){
+  if(d.park && CHR_PARKS[d.park]){ var p = CHR_PARKS[d.park];
+    if(!(p.u > 0)) return '<span class="chr-pk q">' + chpE(chpL('อุทยาน', 'Park: ') + (chpEn() ? p.en : p.th)) + chpL(' · ยังไม่มีราคา', ' · no fee set') + '</span>';
+    return '<span class="chr-pk' + (p.chk ? ' q' : '') + '" title="' + chpE(chpEn() ? p.en : p.th) + '">' + chpL('อุทยาน ตช. ', 'Park F ') + chpN(p.u) + chpL(' · ไทย ', ' · Thai ') + chpN(p.uTH) + '</span>'; }
+  if(d.chk) return '<span class="chr-pk q">' + chpL('อุทยาน ต้องยืนยัน', 'Park fee to confirm') + '</span>';
+  return '<span class="chr-pk no">' + chpL('ไม่มีอุทยาน', 'No park') + '</span>';
+}
+/* กล่องจัดเส้นทาง · แทนช่อง ท่าเรือ + โปรแกรม ของโหมดปกติ */
+function chrBuilderHtml(X, full){
+  var e = chpE, s = chrSt(), G = chrLegs(), used = {}, h = '';
+  var pill = function(k){ return '<button type="button" data-p="' + k + '" class="chp-pill' + (s.pier === k ? ' on' : '') + '" onclick="chrPier(\'' + k + '\')">' + e(chpPN(k)) + '</button>'; };
+  h += '<div class="chp-fld"><div class="chp-lb">' + chpL('ออกจากท่า', 'Departs from') + '</div><div class="chp-pills in">' + Object.keys(CHR_PIERS).map(pill).join('') + '</div></div>';
+  h += '<div class="chp-fld"><div class="chp-lb">' + chpL('จุดแวะ ตามลำดับ', 'Stops, in order') + '</div><div class="chr-list" id="chr-list">';
+  if(!s.stops.length) h += '<div class="chr-emp">' + chpL('ยังไม่มีจุดแวะ · เลือกจากรายการด้านล่าง', 'No stops yet. Pick from the list below.') + '</div>';
+  s.stops.forEach(function(x, i){
+    var d = chrStop(x.id); used[x.id] = 1;
+    h += '<div class="chr-row" data-s="' + e(x.id) + '"><div class="chr-r1"><span class="chr-n">' + (i + 1) + '</span><span class="chr-nm">' + e(chrNm(d)) + '</span>'
+      + '<span class="chr-km">' + Math.round(G.legs[i]) + chpL(' กม.', ' km') + '</span>'
+      + '<button type="button" class="chr-b" title="' + chpL('เลื่อนขึ้น', 'Move up') + '"' + (i ? '' : ' disabled') + ' onclick="chrMove(' + i + ',-1)">&#9650;</button>'
+      + '<button type="button" class="chr-b" title="' + chpL('เลื่อนลง', 'Move down') + '"' + (i < s.stops.length - 1 ? '' : ' disabled') + ' onclick="chrMove(' + i + ',1)">&#9660;</button>'
+      + '<button type="button" class="chr-b x" title="' + chpL('เอาออก', 'Remove') + '" onclick="chrDel(' + i + ')">&#10005;</button></div>'
+      + '<div class="chr-r2">' + chrParkChip(d)
+      + '<label class="chr-sw"><input type="checkbox"' + (x.lf ? ' checked' : '') + ' onchange="chrLf(' + i + ',this.checked)">' + chpL('ค่าขึ้นเกาะ', 'Landing fee') + '</label>'
+      + (x.lf ? '<span class="chr-lfg"><span class="chr-lf">' + chpL('ตช.', 'F') + '<input id="chr-fr-' + i + '" type="number" min="0" step="10" value="' + e(x.fr) + '" placeholder="0" onchange="chrLfSet(' + i + ',\'fr\',this.value)"></span>'
+              + '<span class="chr-lf">' + chpL('ไทย', 'Thai') + '<input id="chr-th-' + i + '" type="number" min="0" step="10" value="' + e(x.th) + '" placeholder="' + e(x.fr === '' ? 0 : x.fr) + '" onchange="chrLfSet(' + i + ',\'th\',this.value)"></span>'
+              + '<span>' + chpL('฿/คน', '฿/pax') + '</span></span>' : '')
+      + '</div></div>';
+  });
+  if(s.stops.length){
+    h += '<div class="chr-row"><div class="chr-r1"><span class="chr-n p">&#8617;</span><span class="chr-nm">' + chpL('กลับท่า ', 'Back to ') + e(chpPN(s.pier)) + '</span><span class="chr-km">' + Math.round(G.back) + chpL(' กม.', ' km') + '</span></div></div>';
+    var man = s.km !== '';
+    h += '<div class="chr-tot"><span>' + chpL('ระยะทางรวม', 'Total distance') + '</span>'
+      + ((_chp.kedit || man)
+          ? '<input id="chr-km" type="number" min="0" step="1" value="' + chrKm() + '" onchange="chrKmSet(this.value)"><span>' + chpL('กม.', 'km') + '</span><span class="sp"></span><button type="button" class="chr-lnk" onclick="chrKmEdit(0)">' + chpL('กลับเป็น ' + G.auto + ' กม. (อัตโนมัติ)', 'Back to ' + G.auto + ' km (auto)') + '</button>'
+          : '<b id="chr-kmv">' + chrKm() + chpL(' กม.', ' km') + '</b><span class="sp"></span><button type="button" class="chr-lnk" onclick="chrKmEdit(1)">' + chpL('แก้ระยะ', 'Edit') + '</button>')
+      + '</div>';
+  }
+  h += '</div>';
+  var left = CHR_STOPS.filter(function(d){ return d.pier === s.pier && !used[d.id]; }), gs = [], by = {};
+  left.forEach(function(d){ if(!by[d.g]){ by[d.g] = []; gs.push(d.g); } by[d.g].push(d); });
+  if(left.length){
+    h += '<select id="chr-add" class="chp-sel chr-addsel" onchange="if(this.value)chrAdd(this.value)"><option value="">' + chpL('+ เพิ่มจุดแวะ', '+ Add a stop') + '</option>'
+      + gs.map(function(g){ return '<optgroup label="' + e(g) + '">' + by[g].map(function(d){ return '<option value="' + e(d.id) + '">' + e(chrNm(d)) + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select>';
+  }
+  h += '<div class="chp-note" style="margin-top:6px">' + chpL('ระยะทางเป็นเส้นตรงบนแผนที่ · ถ้ากัปตันมีระยะจริง กด แก้ระยะ', 'Distances are straight lines on the map. Use Edit if the captain has the real distance.') + '</div></div>';
+  return h;
+}
+/* ข้อควรรู้ของโหมดนี้ · ต่อท้ายรายการของ chpNotesHtml */
+function chrNotes(X, full, W){
+  var s = chrSt(), L = chpL, e = chpE;
+  if(!s.stops.length){ W.unshift(['w1', '⚠︎', L('<b>ยังไม่ได้เลือกจุดแวะ</b> · ราคานี้ยังไม่มีน้ำมันและค่าอุทยาน', '<b>No stops chosen yet.</b> This price has no fuel or park fees.')]); return; }
+  if(full && X.boat){
+    var km = chrKm(), r = chrRate(X.boat), lit = chrLitres(X.boat), known = !!CHR_RATE[String(X.boat.name || '').toLowerCase().replace(/[^a-z0-9]/g, '')];
+    W.push(['w2', 'ⓘ', L('<b>น้ำมัน ' + chpN(lit) + ' ลิตร</b> = (' + km + ' กม. + ' + CHR_FIX_KM + ') × ' + r + ' ลิตร/กม. ของ ' + e(X.boat.name) + (known ? '' : ' (ค่ากลางของประเภทเรือ ลำนี้ยังไม่มีสถิติ)'),
+      '<b>Fuel ' + chpN(lit) + ' litres</b> = (' + km + ' km + ' + CHR_FIX_KM + ') × ' + r + ' L/km for ' + e(X.boat.name) + (known ? '' : ' (class average, no log for this boat yet)'))]);
+  }
+  var q = [];
+  s.stops.forEach(function(x){ var d = chrStop(x.id), p = d.park ? CHR_PARKS[d.park] : null; if(d.chk || (p && (p.chk || !(p.u > 0)))) q.push(chrNm(d)); });
+  if(q.length) W.push(['w1', '⚠︎', L('<b>ค่าอุทยานยังต้องยืนยัน:</b> ' + e(q.join(', ')) + ' · ถ้ามีค่าใช้จ่าย ใส่ในช่องค่าขึ้นเกาะของจุดนั้น', '<b>Park fee to confirm:</b> ' + e(q.join(', ')) + '. If there is a charge, enter it as that stop\'s landing fee.')]);
+  if(full && X.C.rent && X.C.rent.perTrip > 0) W.push(['w1', '⚠︎', L('เส้นทางที่จัดเองไม่มีค่าเช่าเรือรายเส้นทาง · ใช้ค่าเช่าตั้งต้นของลำ ควรเช็กกับเจ้าของเรือ', 'A custom route has no per-route rent. The boat\'s default rent is used; check with the owner.')]);
+  if(full && s.pier === 'tublamu') W.push(['w2', 'ⓘ', L('ท่า Tub Lamu ไม่คิดค่าเรือเทียบท่า', 'No pier fee is charged at Tub Lamu.')]);
+}
