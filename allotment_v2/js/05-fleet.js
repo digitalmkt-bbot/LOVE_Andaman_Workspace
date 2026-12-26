@@ -28817,7 +28817,7 @@ var FLW_TH={
   /* กลาง */
   'Nothing is open.':'ไม่มีงานค้าง', 'Nothing is open at stage “{0}”.':'ไม่มีงานค้างในขั้น “{0}”',
   'Pick a boat, then a job.':'เลือกเรือ แล้วเลือกงาน',
-  'Visit Panwa':'วิสิฐพันวา', 'Tub Lamu':'ทับละมุ', 'Ranong':'ระนอง', 'In shop':'อยู่อู่ซ่อม',
+  'Visit Panwa':'วิสิฐพันวา', '{0} boat':'{0} ลำ', '{0} boats':'{0} ลำ', 'Tub Lamu':'ทับละมุ', 'Ranong':'ระนอง', 'In shop':'อยู่อู่ซ่อม',
   'What keeps this boat down:':'สิ่งที่ทำให้เรือลำนี้จอด:', ' · +{0} more':' · อีก {0}',
   'Double-click to open the job':'ดับเบิลคลิกเพื่อเปิดหน้างาน', 'No owner':'ไม่มีผู้รับผิดชอบ', '{0} d':'{0} วัน',
   'Planned':'วางแผน', 'In progress':'กำลังทำ', 'On hold':'พักไว้', 'Awaiting bill':'รอวางบิล', 'Completed':'เสร็จแล้ว',
@@ -29694,6 +29694,18 @@ function flwAv(b,sz){
   } }catch(_){}
   return '<span style="flex:none;width:'+sz+'px;height:'+sz+'px;border-radius:50%;background:'+c+';color:#fff;font-size:'+(sz>=40?13:11)+'px;font-weight:700;display:flex;align-items:center;justify-content:center">'+String(t).replace(/[&<>"]/g,'')+'</span>';
 }
+/* §flwPier (2026-12-26) · owner "เรือ ขอมีแยกท่าเรือให้หน่อย" · รายชื่อเรือแบ่งเป็นกลุ่มตามท่าที่เรืออยู่วันนี้ (getBoatCurrentPier)
+   ลำดับในกลุ่มคงเดิม (เรือจอดซ่อมขึ้นก่อน) · แถบหัวกลุ่มสีชุดเดียวกับหน้า Boat Status */
+var FLW_PIERS=[['tublamu','Tub Lamu',''],['panwa','Visit Panwa','b'],['ranong','Ranong','o'],['rawai','Rawai','v'],['shop','In shop','p'],['','Other','s']];
+function flwPierOf(o){ var k=''; try{ if(o && o.b) k=(typeof getBoatCurrentPier==='function')?getBoatCurrentPier(o.b,TODAY_STR):(o.b.pier||''); }catch(_){ k=''; }
+  k=String(k||''); return FLW_PIERS.some(function(p){ return p[0]===k; })?k:''; }
+function flwPierSort(boats){ var ix={}; FLW_PIERS.forEach(function(p,i){ ix[p[0]]=i; });
+  return boats.map(function(o,i){ return [ix[flwPierOf(o)],i,o]; }).sort(function(a,b){ return (a[0]-b[0])||(a[1]-b[1]); }).map(function(x){ return x[2]; }); }
+function flwPierGroups(boats,rowH){
+  var by={}; boats.forEach(function(o){ var k=flwPierOf(o); (by[k]||(by[k]=[])).push(o); });
+  return FLW_PIERS.map(function(p){ var L=by[p[0]]||[]; if(!L.length) return '';
+    return '<div class="flw-pier '+p[2]+'">'+flwT(p[1])+'<i>'+flwTp(L.length===1?'{0} boat':'{0} boats',L.length)+'</i></div>'+L.map(rowH).join(''); }).join('');
+}
 function flwPickBoat(id){ FLW.boat=id; FLW.item=''; flRenderWork(); }
 /* §flwDbl (2026-10-20) · owner "ขอให้สามารถ ดับเบิ้ลคลิก ที่งาน แล้วเด้งไปที่งานนั้นๆ"
    คลิกเดียว = เลือกงาน (แผงขวา) เหมือนเดิม · คลิกซ้ำงานเดิมภายใน 450ms = เปิดหน้างานเต็ม (ปุ่ม Open the full job page ตัวเดียวกัน)
@@ -29846,6 +29858,9 @@ function flwDeckCSS(V){
   +V+' .flw-stg.on b{color:#00A9CC}'
   +V+' .flw-card{border:1px solid '+LN+';box-shadow:0 6px 18px -10px rgba(0,15,76,.2)}'
   +V+' .flw-kick{font-size:10px;font-weight:800;letter-spacing:.1em;color:#6B7285}'
+  +V+' .flw-pier{display:flex;align-items:baseline;gap:8px;border-radius:8px;padding:6px 11px;margin:10px 10px 4px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;background:'+N+';color:#fff}'
+  +V+' .flw-pier i{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:600;letter-spacing:0;opacity:.85;text-transform:none}'
+  +V+' .flw-pier.b{background:'+CY+';color:'+N+'}'+V+' .flw-pier.p{background:#F08DBD;color:'+N+'}'+V+' .flw-pier.o{background:#F2A541;color:'+N+'}'+V+' .flw-pier.v{background:#E7E5FB;color:#4B3FB0}'+V+' .flw-pier.s{background:#E4E8EF;color:#3C4459}'
   +V+' .flw-fc{height:26px;border-radius:13px;border:1px solid #D5DCE7;color:#4A5368;font-weight:700;font-size:11.5px}'
   +V+' .flw-fc.on{background:'+N+';border-color:'+N+';color:#fff}'
   +V+' .flw-fc i{font-family:inherit}'
@@ -30583,7 +30598,7 @@ function flRenderWork(){
   var cnt=[0,0,0,0,0,0]; items.forEach(function(it){ if(!it.park) cnt[it.stage]++; });
   var live=items.filter(function(x){ return x.kind==='mj' && x.stage<5 && !x.park; });
   var nSilent=live.filter(function(x){ return x.silent>60; }).length, nNoOwner=live.filter(function(x){ return !x.owner; }).length;
-  var boats=flwBoats(items);
+  var boats=flwPierSort(flwBoats(items));   /* §flwPier · ลำแรกที่ถูกเลือก = ลำบนสุดของรายการ */
   var allB=(function(){ var k=FLW.bf, st=FLW.stage; FLW.bf='work'; FLW.stage=-1; var a=flwBoats(items); FLW.bf=k; FLW.stage=st; return a; })();
   var nDown=allB.filter(function(o){ return o.isDown; }).length, nFleet=scan.fleet||0;
   if(FLW.boat===null || !boats.some(function(o){ return o.id===FLW.boat; })) FLW.boat=boats.length?boats[0].id:null;
@@ -30608,7 +30623,7 @@ function flRenderWork(){
     +[['work',flwT('With work'),allB.length],['down',flwT('Down'),nDown],['all',flwT('All'),'']].map(function(f){
         return '<button type="button" class="flw-fc'+(FLW.bf===f[0]?' on':'')+'" onclick="flwBF(\''+f[0]+'\')">'+f[1]+(f[2]!==''?(' <i>'+f[2]+'</i>'):'')+'</button>'; }).join('')
     +'</div></div><div class="flw-scroll" id="flw-bl">'
-    +(boats.length?boats.map(function(o){
+    +(boats.length?flwPierGroups(boats,function(o){
         var p=sp(o.s), list=(FLW.stage>=0)?o.items.filter(function(x){ return x.stage===FLW.stage && !x.park; }):o.items;
         var has={}; o.items.forEach(function(x){ if(!x.park) has[x.stage]=1; });
         var sub=o.isDown?(o.down?flwTp(o.down===1?'Down {0} day':'Down {0} days',o.down):flwT('Down today')):(o.b?flwT('Running'):flwT('Not tied to a boat'));
@@ -30620,7 +30635,7 @@ function flRenderWork(){
             +(o.b?('<span class="flw-pill" style="font-size:10.5px;padding:1px 7px;background:'+p[1]+';color:'+p[2]+'">'+p[0]+'</span>'):'')+'</span>'
           +'<span class="flw-el" style="display:block;margin-top:2px;font-size:11px;color:#5B6170">'+(meta?(meta+' · '):'')+'<span style="color:'+(o.isDown&&o.down>60?'#8E2019':'#5B6170')+'">'+sub+'</span></span>'
           +'<span class="flw-dots">'+S.map(function(s,i){ return '<i'+(has[i]?(' style="background:'+s.c+'"'):'')+' title="'+flwT(s.t)+'"></i>'; }).join('')+'</span></span>'
-          +'<span style="flex:none;text-align:right"><b class="mono" style="display:block;font-size:17px;font-weight:500">'+list.length+'</b><i style="font-style:normal;font-size:10.5px;color:#5B6170">'+flwT('open')+'</i></span></div>'; }).join('')
+          +'<span style="flex:none;text-align:right"><b class="mono" style="display:block;font-size:17px;font-weight:500">'+list.length+'</b><i style="font-style:normal;font-size:10.5px;color:#5B6170">'+flwT('open')+'</i></span></div>'; })
       :'<div class="flw-empty">'+flwT('No boats match this filter.')+'</div>')
     +'</div></div>';
 
