@@ -67,6 +67,7 @@ function bookingV2KeepScroll(fn){
   const t=w?w.scrollTop:0, l=w?w.scrollLeft:0, y=window.scrollY||0;
   let rows=[]; try{ rows=bookingV2RowsSnap(w); }catch(_){}   /* §btScrollCalm 1 */
   const t0=Date.now(), moved=()=>typeof _laUserMoveAt!=='undefined' && _laUserMoveAt>=t0;
+  const win=_bkV2DrawWin={ from:performance.now(), to:Infinity, at:new Map() };   /* §btDrawScroll */
   fn();
   const put=()=>{ try{
     const w2=_wrap();
@@ -78,6 +79,61 @@ function bookingV2KeepScroll(fn){
     if(d){ if(w2 && w2.scrollHeight>w2.clientHeight+1) w2.scrollTop+=d; else window.scrollTo(window.scrollX||0,(window.scrollY||0)+d); }
   }catch(_){} };
   put();
-  const again=()=>{ if(!moved()) put(); };   /* §btScrollCalm 2 */
-  requestAnimationFrame(()=>{ again(); requestAnimationFrame(again); });
+  try{ const w3=_wrap(); if(w3) win.at.set(w3, w3.scrollTop); win.at.set(window, window.scrollY||0); }catch(_){}
+  const again=()=>{ if(!moved() && !win.used) put(); };   /* §btScrollCalm 2 */
+  requestAnimationFrame(()=>{ again(); requestAnimationFrame(()=>{ if(win.to===Infinity) win.to=performance.now(); again(); }); });   // win.to · the new table is on screen
 }
+/* ══ §btDrawScroll (2026-12-26) · owner: "หน้า By trip date รอโหลด แล้วเลื่อน พอโหลดครบแล้วเด้ง" ══
+   A draw takes 0.4-0.8 s on a full day and the browser cannot run anything else meanwhile. The wheel still moves the table on
+   screen during that time, but the table it moves is the old one: the draw then puts the new table where the old one was when
+   the draw began, so everything scrolled in between is thrown away (measured: one 600 px wheel burst lost on each draw, pinned
+   table and whole-page scroll alike). The day's late answers are drawn 0.35 s after the wheel stops, which is exactly the
+   pause between two turns of the wheel, so it happens a few times on every day opened.
+   The browser hands those wheel events over right after the draw, each with the time it was made. One made while the page was
+   being drawn is added to the new table here, before the first picture of it is shown. Only where nothing else has moved that
+   box since the draw (the browser's own scroll, or a script): then the event is left alone. */
+var _bkV2DrawWin=null, _bkV2WheelTs=0;
+function bookingV2DrawScrollBox(target, dy){
+  const can=e=>{ if(e.scrollHeight<=e.clientHeight+1) return false; const o=getComputedStyle(e).overflowY;
+    if(o!=='auto' && o!=='scroll') return false; return dy<0 ? e.scrollTop>0 : e.scrollTop<e.scrollHeight-e.clientHeight-1; };
+  for(let e=target; e && e!==document.body && e!==document.documentElement; e=e.parentElement){ try{ if(can(e)) return e; }catch(_){} }
+  return window;
+}
+(function(){
+  const pos=b=>b===window?(window.scrollY||0):b.scrollTop;
+  const add=(b,dy)=>{ if(_bkV2DrawWin) _bkV2DrawWin.used=true; if(b===window) window.scrollTo(window.scrollX||0, pos(b)+dy); else b.scrollTop=pos(b)+dy;
+    if(typeof _bkV2OwnScrollUntil!=='undefined') _bkV2OwnScrollUntil=0; };
+  try{ document.addEventListener('wheel', function(e){
+    const d=_bkV2DrawWin, prev=_bkV2WheelTs; _bkV2WheelTs=e.timeStamp;
+    if(!d) return;
+    if(e.timeStamp<d.from || e.ctrlKey || e.shiftKey || !e.deltaY) return;
+    const host=document.getElementById('bkv2-host'), tg=e.target;
+    if(!host || !tg || !tg.isConnected || !host.contains(tg)) return;                     // the menu, a popup: their boxes were not redrawn
+    let dy=e.deltaY; if(e.deltaMode===1) dy*=40; else if(e.deltaMode===2) dy*=(window.innerHeight||800);
+    const box=bookingV2DrawScrollBox(tg, dy);
+    const late=e.timeStamp<=d.to;                                                         // made during the draw
+    /* the table's own box is a new one after the draw: what the wheel did to the old one is gone for sure, so it is added
+       before the first picture. The page itself is the same box as before: a turn begun before the draw still moves it, so
+       there the event waits two pictures like the ones below and is added only if nothing moved. */
+    if(late && box!==window && host.contains(box)){
+      const was=d.at.has(box)?d.at.get(box):pos(box);
+      if(Math.abs(pos(box)-was)>1){ _bkV2DrawWin=null; return; }                           // something else moved it: hands off
+      add(box, dy); d.at.set(box, pos(box)); return;
+    }
+    /* Made after the draw, in the same turn of the wheel (no pause of 0.6 s since): the browser still sends that turn to the
+       table that is gone, so nothing moves until the person stops and starts again ("the table stopped dead"). Two pictures
+       later, an event that moved nothing and that no list took for itself is added by hand; the first one the browser does
+       scroll by itself ends this. */
+    if(!late && e.timeStamp-prev>600){ _bkV2DrawWin=null; return; }
+    const p0=pos(box), q=d.wait=d.wait||[]; q.push({ e:e, box:box, dy:dy, p0:p0 });
+    if(q.length>1) return;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      const todo=d.wait||[]; d.wait=null; if(_bkV2DrawWin!==d) return;
+      for(const w of todo){
+        if(w.e.defaultPrevented) continue;
+        if(Math.abs(pos(w.box)-(d.at.has(w.box)?d.at.get(w.box):w.p0))>1){ _bkV2DrawWin=null; return; }
+        add(w.box, w.dy); d.at.set(w.box, pos(w.box));
+      }
+    }));
+  }, { capture:true, passive:true }); }catch(_){}
+})();
