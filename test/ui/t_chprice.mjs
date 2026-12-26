@@ -262,15 +262,20 @@ const dl = await page.evaluate(() => {
   chpDealSet('rnd', 500); X = chpCompute(); D = chpDeal(X); const r500 = D.net === up(X.tgt.price, 500) && D.sell === up(D.net * 1.2, 500);
   chpDealSet('rnd', 100); chpDealSet('net', '40,000'); chpDealSet('mk', '25'); X = chpCompute(); D = chpDeal(X);
   const typed = D.net === 40000 && D.sell === 50000 && D.netMan && Math.abs(D.profit - (40000 * (1 - X.R) - X.cost)) < 0.01 && document.querySelector('#chp-net').value === '40,000';
+  /* §chpDealGuard · Net ที่พิมพ์ทับต่ำกว่าขั้นต่ำ = เตือนทั้งมุมมองผู้จัดการและ Sales · บอกราคาอัตโนมัติ */
+  chpDealSet('net', String(Math.floor(X.min.price / 100) * 100 - 100)); const g1 = !!document.querySelector('#chp-deal-warn') && !!document.querySelector('#chp-foot-warn') && !!document.querySelector('#chp-deal-drift');
+  _chp.view = 'sales'; chpRender(); const g2 = !!document.querySelector('#chp-deal-warn') && !/ขาดทุน|กำไร/.test(document.querySelector('#chp-deal').textContent);
+  _chp.view = ''; chpDealSet('net', '40,000'); const g3 = !document.querySelector('#chp-foot-warn') || chpDeal(chpCompute()).under;
+  const guard = g1 && g2 && g3;
   chpDealSet('sell', '49999'); D = chpDeal(chpCompute()); const sellTyped = D.sell === 49999 && D.agent === 9999;
   chpDealSet('aud', 'cu'); X = chpCompute(); const lineCu = chpLineText(X);
   const cv = chpSheetCanvas(X), px = cv.getContext('2d').getImageData(70, 70, 1, 1).data;
   chpSheet(); const pop = !!document.querySelector('#chp-sheet img[src^="data:image/png"]'); chpSheetClose(); const closed = !document.getElementById('chp-sheet');
   chpDealSet('auto'); D = chpDeal(chpCompute()); const auto = !D.netMan && !D.sellMan;
   Object.keys(K).forEach(k => _chp[k] = K[k]); chpRender();
-  return { def, box, r500, typed, sellTyped, auto, pop, closed, lineAg, lineCu, cw: cv.width, ch: cv.height, navy: px[0] < 40 && px[2] > 60 && px[2] > px[0] + 40 };
+  return { guard, def, box, r500, typed, sellTyped, auto, pop, closed, lineAg, lineCu, cw: cv.width, ch: cv.height, navy: px[0] < 40 && px[2] > 60 && px[2] > px[0] + 40 };
 });
-if (dl.def && dl.box && dl.r500 && dl.typed && dl.sellTyped && dl.auto && /Net Rate: [\d,]+ บาท/.test(dl.lineAg) && /Selling Price แนะนำ: [\d,]+ บาท/.test(dl.lineAg)
+if (dl.guard && dl.def && dl.box && dl.r500 && dl.typed && dl.sellTyped && dl.auto && /Net Rate: [\d,]+ บาท/.test(dl.lineAg) && /Selling Price แนะนำ: [\d,]+ บาท/.test(dl.lineAg)
   && /ราคาเหมาลำ: 49,999 บาท/.test(dl.lineCu) && !/Net Rate/.test(dl.lineCu) && dl.cw === 1080 && dl.ch > 700 && dl.navy && dl.pop && dl.closed)
   ok('7c Net Rate = ราคาแนะนำปัดขึ้นหลัก 100 · Selling = Net + 20% ปัดขึ้น · ปัดหลัก 500 ได้ · พิมพ์ทับได้ · ส่งให้ลูกค้าไม่มี Net Rate · ใบสรุปเป็นรูป ' + dl.cw + '×' + dl.ch);
 else fail('7c ' + JSON.stringify(dl));

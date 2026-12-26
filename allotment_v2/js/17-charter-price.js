@@ -904,7 +904,7 @@ function chpOutHtml(X, full){
   }
   h += '</div>';
   _price = h;
-  var _foot = '<div class="chp-foot chp-priceonly">' + chpDealFootHtml() + chpHSaveHtml()
+  var _foot = '<div class="chp-foot chp-priceonly">' + chpDealFootHtml(X) + chpHSaveHtml()
     + '<button type="button" class="chp-btn l" id="chp-copy-txt" onclick="chpCopy()">' + chpL('คัดลอกข้อความ', 'Copy text') + '</button>'
     + '<button type="button" class="chp-btn img" id="chp-copy-img" onclick="chpSheet()">' + chpL('คัดลอกเป็นรูป', 'Copy as image') + '</button></div>';   /* §chpDeal */
   h = _base + '<div class="chp-row2">'

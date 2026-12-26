@@ -20,7 +20,9 @@ function chpDeal(X){
   var netAuto = chpDealUp(X.tgt.price * (1 - X.comm)), net = (+_chp.net > 0) ? +_chp.net : netAuto;
   var mk = chpDealMk(), sellAuto = chpDealUp(net * (1 + mk / 100)), sell = (+_chp.sell > 0) ? +_chp.sell : sellAuto;
   var rev = net * (1 - X.R), profit = rev - X.cost, pct = rev > 0 ? profit / rev * 100 : 0, n = X.px.n;
-  return { step:chpDealStep(), mk:mk, netAuto:netAuto, net:net, netMan:(+_chp.net > 0), sellAuto:sellAuto, sell:sell, sellMan:(+_chp.sell > 0),
+  /* §chpDealGuard · ราคาที่พิมพ์ทับไม่ปรับตามต้นทุน · เทียบกับราคาคุ้มทุน/ขั้นต่ำทุกครั้ง (มุมมอง Sales ก็เห็นราคาขั้นต่ำอยู่แล้ว) */
+  var got = net / Math.max(1e-9, 1 - X.comm), under = got < X.min.price - 0.5, lossP = got < X.be.price - 0.5;
+  return { under:under, lossP:lossP, drift:((+_chp.net > 0) && Math.abs(net - netAuto) > 0.5), step:chpDealStep(), mk:mk, netAuto:netAuto, net:net, netMan:(+_chp.net > 0), sellAuto:sellAuto, sell:sell, sellMan:(+_chp.sell > 0),
            profit:profit, pct:pct, low:(pct < CHP_MIN - 1e-9), loss:(profit < 0),
            agent:sell - net, agentPct:(sell > 0 ? (sell - net) / sell * 100 : 0), netHead:(n ? net / n : 0), sellHead:(n ? sell / n : 0) };
 }
@@ -58,6 +60,7 @@ function chpDealCSS(){
     + H + '.chp-sp2 .n b{font-size:16px;color:#000F4C}' + H + '.chp-sp2 small{display:block;text-align:right;font-size:11.5px;color:#4D5A73}'
     + H + '.chp-aud{display:flex;align-items:center;gap:7px;font-size:12px;color:#4D5A73;margin-right:auto}' + H + '.chp-aud .chp-seg button{height:30px;padding:0 10px;font-size:12px}'
     + H + '.chp-btn.img{background:#000F4C;color:#fff;border-color:#000F4C}'
+    + H + '.chp-aud-w{color:#C0392B;font-size:11.5px;white-space:nowrap}' + H + '.chp-dl .s b{color:#006595}'
     + H + '.chp-foot{flex-wrap:nowrap;align-items:center}' + H + '.chp-foot .chp-btn{padding:8px 11px;font-size:12.5px;white-space:nowrap}'
     + '\n@media (max-width:760px){' + H + '.chp-foot{flex-wrap:wrap;display:flex}}'
     + '#chp-sheet{position:fixed;inset:0;z-index:99990;background:rgba(0,15,76,.55);display:flex;align-items:center;justify-content:center;padding:18px}'
@@ -79,6 +82,9 @@ function chpDealHtml(X, full){
   if(full) ns = '<div class="s ' + (D.loss || D.low ? 'bad' : 'ok') + '">' + (D.loss ? chpL('ขาดทุน ', 'Loss ') : chpL('กำไร ', 'Profit ')) + chpN(Math.abs(D.profit)) + ' ฿ · ' + (Math.round(D.pct * 10) / 10) + '%'
     + (D.low && !D.loss ? chpL(' · ต่ำกว่าขั้นต่ำ ', ' · below minimum ') + CHP_MIN + '%' : '') + (px.n ? ' · ' + chpN(D.netHead) + chpL(' ฿/คน', ' ฿/pax') : '') + '</div>';
   else if(px.n) ns = '<div class="s">' + chpN(D.netHead) + chpL(' ฿/คน', ' ฿/pax') + '</div>';
+  /* §chpDealGuard · เตือนทั้งสองมุมมอง · บอกราคาอัตโนมัติเมื่อพิมพ์ทับ */
+  if(D.under) ns += '<div class="s bad" id="chp-deal-warn">⚠︎ ' + (D.lossP && full ? chpL('ต่ำกว่าราคาคุ้มทุน · ขาดทุน', 'Below break-even · loss') : chpL('ต่ำกว่าราคาขั้นต่ำ ', 'Below the minimum price ') + chpN(X.min.price * (1 - X.comm)) + chpL(' · ต้องขออนุมัติ', ' · needs approval')) + '</div>';
+  if(D.drift) ns += '<div class="s" id="chp-deal-drift">' + chpL('พิมพ์เอง · ไม่ปรับตามต้นทุน · ราคาอัตโนมัติตอนนี้ ', 'Typed · does not follow cost · auto price now ') + '<b>' + chpN(D.netAuto) + '</b></div>';
   h += '<div class="chp-dl"><span class="k">Net Rate<small>' + chpL('ให้เอเจนต์', 'to agent') + '</small></span><span class="mid"></span>'
     + '<input id="chp-net" class="chp-in big' + (D.netMan ? ' man' : '') + '" type="text" inputmode="numeric" value="' + chpN(D.net) + '" onchange="chpDealSet(\'net\',this.value)">' + ns + '</div>';
   h += '<div class="chp-dl"><span class="k">Selling Price<small>' + chpL('แนะนำ', 'suggested') + '</small></span><span class="mid">Net +<input id="chp-mk" class="chp-in" type="number" min="0" max="300" step="1" value="' + D.mk + '" onchange="chpDealSet(\'mk\',this.value)">%</span>'
@@ -107,10 +113,12 @@ function chpDealLines(X){
   }
   return L;
 }
-function chpDealFootHtml(){
+function chpDealFootHtml(X){
   chpDealCSS();
+  var D = X ? chpDeal(X) : null;
   var a = chpAud(), b = function(k, t){ return '<button type="button" class="' + (a === k ? 'on' : '') + '" data-aud="' + k + '" onclick="chpDealSet(\'aud\',\'' + k + '\')">' + t + '</button>'; };
-  return '<span class="chp-aud" id="chp-aud">' + chpL('ส่งให้', 'For') + '<span class="chp-seg">' + b('ag', chpL('เอเจนต์', 'Agent')) + b('cu', chpL('ลูกค้า', 'Customer')) + '</span></span>';
+  return '<span class="chp-aud" id="chp-aud">' + chpL('ส่งให้', 'For') + '<span class="chp-seg">' + b('ag', chpL('เอเจนต์', 'Agent')) + b('cu', chpL('ลูกค้า', 'Customer')) + '</span>'
+    + ((D && D.under) ? '<b class="chp-aud-w" id="chp-foot-warn">⚠︎ ' + chpL('Net ต่ำกว่าขั้นต่ำ', 'Net below minimum') + '</b>' : '') + '</span>';
 }
 
 /* ── ใบสรุปเป็นรูป ─────────────────────────────────────────────────────────────────────────── */
