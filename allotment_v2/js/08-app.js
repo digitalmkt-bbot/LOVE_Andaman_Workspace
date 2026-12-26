@@ -81960,6 +81960,12 @@ function pc2CSS3(S){
 
   /* one-line rows: shorten return chips, keep only the outstanding line under the total, tooltips with the full text */
   function oneLine(root){
+    /* §btDrawFast (2026-12-26) · the tooltips below are read with innerText, which makes the browser lay the whole table out
+       again when something was changed since the last read. Reading them row by row, in between the changes, laid the table
+       out once per row: ~390 of the ~770 ms of a draw on a 244-booking day. The cells are noted here and read together after
+       every row is changed (one layout), then the tooltips are written. Same text as before: each was read after its own
+       row's changes, and no row changes another row's text. */
+    var tips = [];
     var trs = root.querySelectorAll('tr.t2-row:not(.btc-ol)');
     for(var i = 0; i < trs.length; i++){
       var tr = trs[i]; tr.classList.add('btc-ol');
@@ -81981,14 +81987,13 @@ function pc2CSS3(S){
           alertEl.parentNode.removeChild(alertEl);
           sb.appendChild(ft); sb.classList.add('btc-fc');
         }
-        if(rbs.length){ sb.classList.add('btc-sbx'); if(!sb.title) sb.title = sb.innerText.replace(/\s+/g, ' ').trim(); }
+        if(rbs.length){ sb.classList.add('btc-sbx'); if(!sb.title) tips.push([sb, 0]); }
       }
       var reqs = tr.querySelectorAll(':scope > td.t2-req');
       for(var r = 0; r < reqs.length; r++){
         if(reqs[r].querySelector('.t2-addoncell')) continue;      // add-on column, not special request
         reqs[r].classList.add('btc-rq');
-        var tx = reqs[r].innerText.replace(/\s+/g, ' ').trim();
-        if(tx && tx !== '—' && !reqs[r].title) reqs[r].title = tx;
+        if(!reqs[r].title) tips.push([reqs[r], 1]);
       }
       /* seats drawn from someone's lock: long dark chip after the name → small floating '🔒 ล็อก' tag in the holder's colour, full name on hover */
       var dws = tr.querySelectorAll(':scope > td.t2-cu .t2-drawn:not(.btc-ft)');
@@ -82007,7 +82012,7 @@ function pc2CSS3(S){
           num.parentNode.insertBefore(wr, num); wr.appendChild(num); wr.appendChild(lost[q]);
         }
       }
-      var pk = tr.querySelector(':scope > td.t2-pk'); if(pk && !pk.title){ var pt = pk.innerText.replace(/\s+/g, ' ').trim(); if(pt) pk.title = pt; }
+      var pk = tr.querySelector(':scope > td.t2-pk'); if(pk && !pk.title) tips.push([pk, 2]);
       var tot = tr.querySelector(':scope > td.t2-r');
       if(tot){
         var pl = tot.querySelector(':scope > div');
@@ -82017,6 +82022,11 @@ function pc2CSS3(S){
           pl.classList.add('btc-paid'); if(!tot.title) tot.title = pl.title || pl.textContent.replace(/\s+/g, ' ').trim();
         }
       }
+    }
+    var txt = tips.map(function(t){ return t[0].innerText.replace(/\s+/g, ' ').trim(); });
+    for(var n = 0; n < tips.length; n++){
+      var c = tips[n][0], k = tips[n][1], v = txt[n];
+      if(k === 0) c.title = v; else if(k === 1){ if(v && v !== '—') c.title = v; } else if(v) c.title = v;
     }
   }
 
