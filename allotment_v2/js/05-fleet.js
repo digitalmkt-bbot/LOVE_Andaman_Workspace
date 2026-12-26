@@ -28794,7 +28794,7 @@ var FLW_TH={
   'Licence':'ทะเบียน','Inspect':'ตรวจเรือ','Insur.':'ประกัน','Park':'อุทยาน','Open this boat\'s work':'เปิดงานของเรือลำนี้','rented':'เรือเช่า','Reported · no job yet':'แจ้งแล้ว · ยังไม่เปิดงาน',
   '{0} oil overdue':'เกินรอบ {0}','{0} documents due':'เอกสารใกล้หมด {0}','No boats to show.':'ไม่มีเรือให้แสดง','Oil change / documents:':'รอบถ่ายน้ำมัน / เอกสาร:',
   'more than {0} h / 30 days left':'เหลือมากกว่า {0} ชม. / 30 วัน','due soon':'ใกล้ถึง','overdue · 7 days or expired':'เกินรอบ · เหลือ 7 วันหรือหมดแล้ว','Spares:':'สแปร์:',
-  'drag a chip onto another boat\'s row to move it there · every move is logged':'ลากป้ายไปวางที่แถวเรืออีกลำเพื่อย้าย · ทุกครั้งลงประวัติ','Move {0} from {1} to {2}?':'ย้าย {0} จาก {1} ไป {2} ?',
+  'drag a chip onto another boat\'s row to move it there · every move is logged':'ลากป้ายไปวางที่แถวเรืออีกลำเพื่อย้าย · ทุกครั้งลงประวัติ','Spare stock':'สแปร์ในคลัง','{0} pcs not on a boat':'{0} ชิ้น ยังไม่อยู่บนเรือ','drag onto a boat · drag back here to return':'ลากขึ้นเรือ · ลากกลับมาวางเพื่อคืนคลัง','No location':'ไม่ระบุที่เก็บ','Move {0} from {1} to {2}?':'ย้าย {0} จาก {1} ไป {2} ?',
   /* สเตจ */
   'Reported':'แจ้งปัญหา', 'problem logged, no job yet':'บันทึกปัญหาแล้ว ยังไม่เปิดงาน',
   'Job open':'เปิดงานแล้ว', 'opened, not started':'เปิดแล้ว ยังไม่เริ่มซ่อม',
@@ -30535,12 +30535,28 @@ function flwTab(k){ FLW.tab=k; FLW.oil=false; flRenderWork(); try{ window.scroll
 function flwdFold(k){ var O=FLW.dOff||(FLW.dOff={}); O[k]=!O[k]; flRenderWork(); }
 function flwdGoBoat(id){ FLW.tab='ov'; FLW.boat=id; FLW.item=''; FLW.stage=-1; FLW.bf='all'; flRenderWork(); }
 /* ใบจักร/เกียร์สแปร์ที่เก็บประจำเรือ */
-function flwdSpares(bid){ var k='boat:'+bid, out=[];
-  (typeof FL_PROPELLERS!=='undefined'&&FL_PROPELLERS||[]).forEach(function(p){ if(p && p.spareLocation===k && !p.gearboxId) out.push({t:'propeller',o:p,
+function flwdSpareAll(){ var out=[], dead=function(x){ return x.retired===true || /retired|scrap|sold|lost/i.test(String(x.status||'')); };
+  (typeof FL_PROPELLERS!=='undefined'&&FL_PROPELLERS||[]).forEach(function(p){ if(p && !p.gearboxId && !dead(p) && (p.spareLocation || p.status==='spare')) out.push({t:'propeller',o:p,loc:p.spareLocation||'',
     label:'Prop '+(p.size||((p.diameter||'?')+'×'+(p.pitch||'?')))+(/^[lr]/i.test(String(p.rotation||''))?(' '+String(p.rotation).charAt(0).toUpperCase()):''), sub:[p.brand,p.serial].filter(Boolean).join(' · ')}); });
-  (typeof FL_GEARBOXES!=='undefined'&&FL_GEARBOXES||[]).forEach(function(g){ if(g && g.spareLocation===k && !g.engineId) out.push({t:'gearbox',o:g,
+  (typeof FL_GEARBOXES!=='undefined'&&FL_GEARBOXES||[]).forEach(function(g){ if(g && !g.engineId && !dead(g) && (g.spareLocation || g.status==='spare')) out.push({t:'gearbox',o:g,loc:g.spareLocation||'',
     label:'Gear '+String(g.model||g.brand||'').replace(/\s*gearbox\s*/i,' ').trim(), sub:g.serial||''}); });
   return out; }
+function flwdSpares(bid){ var k='boat:'+bid; return flwdSpareAll().filter(function(x){ return x.loc===k; }); }
+/* §flwdStock (2026-12-26) · owner "แล้วเราเอา spare จากไหน ไม่มีให้จับ" · สแปร์จริงอยู่ที่คลัง/ท่า/อู่ ยังไม่มีชิ้นไหนอยู่บนเรือ → แถบสแปร์ที่ยังไม่อยู่บนเรือ
+   แยกตามที่เก็บ · ลากขึ้นเรือได้ และลากจากเรือกลับมาวางที่คลังได้ */
+function flwdStock(){ var by={}, ord=[];
+  flwdSpareAll().forEach(function(x){ if(String(x.loc).indexOf('boat:')===0) return; if(!by[x.loc]){ by[x.loc]=[]; ord.push(x.loc); } by[x.loc].push(x); });
+  ['pier:tublamu','pier:panwa','pier:central'].forEach(function(k){ if(!by[k]){ by[k]=[]; ord.push(k); } });   /* คลังหลัก · มีไว้ให้วางคืนเสมอ */
+  var rk=function(k){ var t=k?flParseSpareLoc(k).type:'zz'; return ({pier:0,other:1,shop:2}[t]==null?3:{pier:0,other:1,shop:2}[t]); };
+  ord.sort(function(a,b){ return rk(a)-rk(b) || String(a).localeCompare(String(b)); });
+  return ord.map(function(k){ return {loc:k, P:flParseSpareLoc(k), items:by[k]}; }); }
+function flwdChip(s,can,E){ return '<span class="fwd-chip'+(s.t==='gearbox'?' g':'')+(can?'':' ro')+'"'+(can?' draggable="true" ondragstart="flwdDragStart(event,this)" ondragend="flwdDragEnd()"':'')+' data-t="'+s.t+'" data-id="'+E(s.o.id)+'" data-loc="'+E(s.loc)+'" title="'+E(s.sub)+'">'+E(s.label)+(s.o.serial?('<small>'+E(String(s.o.serial).slice(-9))+'</small>'):'')+'</span>'; }
+function flwdStockHtml(E,can){ var G=flwdStock(), n=0; G.forEach(function(g){ n+=g.items.length; });
+  var off=!!(FLW.dOff&&FLW.dOff._stock);
+  return '<div class="fwd-lay fwd-stock"><button type="button" class="fwd-band v" data-p="_stock" aria-expanded="'+(off?'false':'true')+'" onclick="flwdFold(this.dataset.p)"><u>'+(off?'&#9656;':'&#9662;')+'</u>'+flwT('Spare stock')
+    +'<i>'+flwTp('{0} pcs not on a boat',n)+'</i><i>'+flwT('drag onto a boat · drag back here to return')+'</i></button>'
+    +(off?'':('<div class="fwd-stk">'+G.map(function(g){ return '<div class="fwd-loc" data-loc="'+E(g.loc)+'" ondragover="flwdLocOver(event,this)" ondragleave="this.classList.remove(\'over\')" ondrop="flwdLocDrop(event,this)">'
+        +'<b>'+E(g.loc?g.P.label:flwT('No location'))+' <em>'+g.items.length+'</em></b><div class="fwd-sp">'+(g.items.length?g.items.map(function(s){ return flwdChip(s,can,E); }).join(''):'<span class="fwd-mut">—</span>')+'</div></div>'; }).join('')+'</div>'))+'</div>'; }
 /* ข้อมูลหนึ่งแถว · ทุกตัวเลขมาจากฟังก์ชันเดิมของหน้าอื่น */
 function flwdRows(ds){
   var boats=(typeof BOATS!=='undefined'?BOATS:[]).filter(function(b){ return b && !b.retired; });
@@ -30566,7 +30582,7 @@ function flwdRows(ds){
       if(doc && doc.exp && (!park || String(doc.exp)<String(park.doc.exp))) park={k:FLWD_PARK[id], doc:doc}; });   /* ใบอุทยานที่หมดเร็วสุด */
     docs.push(park||{k:'Park', doc:null});
     var open=items.filter(function(it){ return it.boatId===b.id && !it.park; });
-    rows.push({b:b, rented:rented, st:st, pier:pier, pax:bk.pax||0, cap:+(b.cap||b.capacity)||0, progs:progs, fuel:fuel, hrs:hrs,
+    rows.push({b:b, rented:rented, st:st, pier:pier, pax:bk.pax||0, cap:(typeof laCapOn==='function'?laCapOn(b,ds):0)||+(b.cap||b.capacity)||0, progs:progs, fuel:fuel, hrs:hrs,
       oil:o, engs:engs, docs:docs, open:open.length, rep:open.filter(function(it){ return it.kind==='inc'; }).length, spares:rented?[]:flwdSpares(b.id)});
   });
   return rows;
@@ -30616,6 +30632,12 @@ function flwdCSS(V){
   +V+' .fwd-sp{display:flex;gap:4px;flex-wrap:wrap;min-height:26px;align-items:center}'
   +V+' .fwd-chip{border:1px solid #AEB9CB;border-left:4px solid #00BCDF;border-radius:7px;padding:2px 7px;font-size:12px;font-weight:700;background:#fff;white-space:nowrap;box-shadow:0 2px 5px -3px rgba(0,15,76,.35);cursor:grab;user-select:none;-webkit-user-select:none}'
   +V+' .fwd-chip.g{border-left-color:#7A4AB8}'+V+' .fwd-chip.drag{opacity:.35;border-style:dashed}'+V+' .fwd-chip.ro{cursor:default}'
+  +V+' .fwd-chip small{font-weight:600;color:#5B6478;margin-left:5px;font-size:10px}'
+  +V+' .fwd-stk{display:flex;flex-wrap:wrap;gap:0;max-height:168px;overflow-y:auto}'
+  +V+' .fwd-loc{flex:1 1 300px;padding:8px 12px;border-right:1px solid #E3E8EF;border-bottom:1px solid #E3E8EF;min-width:0}'
+  +V+' .fwd-loc>b{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;color:#2A3350;margin-bottom:5px}'+V+' .fwd-loc>b em{font-style:normal;background:#E7E5FB;color:#4B3FB0;border-radius:999px;padding:0 7px;margin-left:4px}'
+  +V+' .fwd-loc.over{background:#EAF8FC;box-shadow:inset 0 0 0 2px #00BCDF}'
+  +V+' .fwd-dragging .fwd-t tr[ondrop] td:nth-child(10){background:#F4F2FE}'
   +V+' .fwd-drop{display:none;border:2px dashed #00BCDF;border-radius:7px;padding:1px 8px;font-size:11px;font-weight:700;color:#0E7C9A;background:#fff}'
   +V+' .fwd-t tr.over .fwd-drop{display:inline-block}'
   +V+' .fwd-lg{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:9px 14px;font-size:12px;color:#3C4459;background:#fff;border:1px solid #E3E8EF;border-radius:12px}'
@@ -30665,7 +30687,7 @@ function flwdHtml(E){
         var L=Math.round(x.ss.left), c=L<0?'ov':(L<=FLW_OIL_SOON?'a':'');
         return '<span class="'+c+'" title="'+E(x.e.serial||'')+' · '+Math.round(x.ss.since||0)+'/'+(x.ss.interval||'?')+' h"><u>'+lab+'</u>'+(L<0?flwTp('over {0}',Math.abs(L)):(L+' h'))+'</span>'; }).join('')+'</div>'):'<span class="fwd-mut">—</span>';
     var g=r.oil&&r.oil.gb&&r.oil.gb.ss?r.oil.gb.ss:null, gH=g?('<span class="flw-pill" style="background:'+(g.left<0?'#FBE0DD;color:#A8362B':(g.left<=FLW_OIL_SOON?'#FDEBD3;color:#9A5B00':'#EEF1F6;color:#5B6478'))+'">'+Math.round(g.since)+'/'+g.interval+'</span>'):'<span class="fwd-mut">—</span>';
-    var spH=r.spares.map(function(s){ return '<span class="fwd-chip'+(s.t==='gearbox'?' g':'')+(can?'':' ro')+'"'+(can?' draggable="true" ondragstart="flwdDragStart(event,this)" ondragend="flwdDragEnd()"':'')+' data-t="'+s.t+'" data-id="'+E(s.o.id)+'" data-b="'+E(b.id)+'" title="'+E(s.sub)+'">'+E(s.label)+'</span>'; }).join('')
+    var spH=r.spares.map(function(s){ return flwdChip(s,can,E); }).join('')
       +(r.rented?'':'<span class="fwd-drop">'+flwT('Drop here')+'</span>')+(r.spares.length?'':'<span class="fwd-mut fwd-none">—</span>');
     var docH='<div class="fwd-cells">'+r.docs.map(function(x){ var dd=x.doc?flwdDays(x.doc.exp):null, pr=x.doc&&flDocStatus(x.doc)==='processing';
         if(!x.doc || (dd==null && !pr)) return '<span class="n"><u>'+flwT(x.k)+'</u>'+flwT('none')+'</span>';
@@ -30694,27 +30716,29 @@ function flwdHtml(E){
   if(!rows.length) layers='<div class="flw-card" style="margin-top:12px"><div class="flw-empty">'+flwT('No boats to show.')+'</div></div>';
   var lg='<div class="fwd-lg"><span><b>'+flwT('Oil change / documents:')+'</b></span><span><i style="background:#D8F4E8"></i>'+flwTp('more than {0} h / 30 days left',FLW_OIL_SOON)+'</span><span><i style="background:#FDEBD3"></i>'+flwT('due soon')+'</span><span><i style="background:#FBE0DD"></i>'+flwT('overdue · 7 days or expired')+'</span>'
     +'<span style="margin-left:auto"><b>'+flwT('Spares:')+'</b> '+flwT('drag a chip onto another boat\'s row to move it there · every move is logged')+'</span></div>';
-  return {top:top, body:kpi+layers+lg};
+  return {top:top, body:kpi+flwdStockHtml(E,can)+layers+lg};
 }
 /* ── ลากย้ายสแปร์ ── */
 var FLWD_DRAG=null;
-function flwdDragStart(ev,el){ FLWD_DRAG={t:el.dataset.t,id:el.dataset.id,b:el.dataset.b}; el.classList.add('drag');
+function flwdDragStart(ev,el){ FLWD_DRAG={t:el.dataset.t,id:el.dataset.id,loc:el.dataset.loc||''}; try{ document.getElementById('fl-work-wrap').classList.add('fwd-dragging'); }catch(_){ } el.classList.add('drag');
   try{ ev.dataTransfer.effectAllowed='move'; ev.dataTransfer.setData('text/plain',el.dataset.id); }catch(_){ } }
-function flwdDragEnd(){ FLWD_DRAG=null; [].forEach.call(document.querySelectorAll('.fwd-chip.drag,.fwd-t tr.over'),function(e){ e.classList.remove('drag'); e.classList.remove('over'); }); }
-function flwdDragOver(ev,tr){ if(!FLWD_DRAG || tr.dataset.b===FLWD_DRAG.b) return; ev.preventDefault(); try{ ev.dataTransfer.dropEffect='move'; }catch(_){ } tr.classList.add('over'); }
-function flwdDrop(ev,tr){ ev.preventDefault(); var d=FLWD_DRAG, to=tr.dataset.b; flwdDragEnd(); if(!d || !to || to===d.b) return; flwdMove(d.t,d.id,to); }
-function flwdMove(type,id,toBoat){
+function flwdDragEnd(){ FLWD_DRAG=null; try{ document.getElementById('fl-work-wrap').classList.remove('fwd-dragging'); }catch(_){ } [].forEach.call(document.querySelectorAll('.fwd-chip.drag,.fwd-t tr.over,.fwd-loc.over'),function(e){ e.classList.remove('drag'); e.classList.remove('over'); }); }
+function flwdLocOver(ev,el){ if(!FLWD_DRAG || !el.dataset.loc || el.dataset.loc===FLWD_DRAG.loc) return; ev.preventDefault(); el.classList.add('over'); }
+function flwdLocDrop(ev,el){ ev.preventDefault(); var d=FLWD_DRAG, to=el.dataset.loc; flwdDragEnd(); if(!d || !to || to===d.loc) return; flwdMove(d.t,d.id,to); }
+function flwdDragOver(ev,tr){ if(!FLWD_DRAG || ('boat:'+tr.dataset.b)===FLWD_DRAG.loc) return; ev.preventDefault(); try{ ev.dataTransfer.dropEffect='move'; }catch(_){ } tr.classList.add('over'); }
+function flwdDrop(ev,tr){ ev.preventDefault(); var d=FLWD_DRAG, to=tr.dataset.b; flwdDragEnd(); if(!d || !to || ('boat:'+to)===d.loc) return; flwdMove(d.t,d.id,'boat:'+to); }
+function flwdMove(type,id,loc){
   try{
     if(typeof flBoardCanEdit==='function' && !flBoardCanEdit()) return;
-    var arr=type==='gearbox'?FL_GEARBOXES:FL_PROPELLERS, it=(arr||[]).filter(function(x){ return x && x.id===id; })[0], tb=getBoat(toBoat);
-    if(!it || !tb) return;
-    var from=flParseSpareLoc(it.spareLocation), loc='boat:'+toBoat;
-    if(!confirm(flwTp('Move {0} from {1} to {2}?',(type==='gearbox'?'gearbox ':'propeller ')+(it.serial||it.model||it.size||''),from.short||from.label,tb.name))) return;
+    var arr=type==='gearbox'?FL_GEARBOXES:FL_PROPELLERS, it=(arr||[]).filter(function(x){ return x && x.id===id; })[0], to=flParseSpareLoc(loc);
+    if(!it || !loc) return;
+    var from=flParseSpareLoc(it.spareLocation);
+    if(!confirm(flwTp('Move {0} from {1} to {2}?',(type==='gearbox'?'gearbox ':'propeller ')+(it.serial||it.model||it.size||''),from.short||from.label,to.short||to.label))) return;
     var api=window.laOpsFleetAssets, ops=!!(window.laOps && window.laOps.enabled && window.laOps.enabled() && api && api.move);
     if(ops){ api.move(type==='gearbox'?'gearboxes':'propellers', id, loc, 'Boat Daily').then(function(){ flwAfter(); }, function(){ flwAfter(); }); return; }
     if(!it.log) it.log=[];
-    it.log.push({date:TODAY_STR,type:'transfer',desc:'ย้าย: '+from.label+' → บนเรือ '+tb.name+' · Boat Daily',fromLoc:it.spareLocation,toLoc:loc});
-    it.spareLocation=loc; flSave(); flwAfter();
+    it.log.push({date:TODAY_STR,type:'transfer',desc:'ย้าย: '+from.label+' → '+to.label+' · Boat Daily',fromLoc:it.spareLocation,toLoc:loc});
+    it.spareLocation=loc; if(!it.status) it.status='spare'; flSave(); flwAfter();
   }catch(err){ try{ console.error('[flwDaily] move failed', err); }catch(_){ } alert('This spare could not be moved here. Open Company Asset and move it there.'); }
 }
 /* ── อัปเดตเอง ── */
