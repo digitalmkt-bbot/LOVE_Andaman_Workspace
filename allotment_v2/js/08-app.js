@@ -6670,6 +6670,10 @@ function rcSheet(key){   // printable per-agent re-confirmation sheet
     +'.bar .cp{background:#0F6E56;color:#fff;border-color:#0F6E56}'
     +'.tst{display:none;align-items:center;background:#16265C;color:#fff;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600}'
     +'.bar-x{max-width:1440px;margin:10px auto;text-align:right}.bar button{font-size:13px;font-weight:600;padding:8px 16px;border-radius:8px;border:1px solid #d8d6cf;background:#fff;cursor:pointer;margin-left:0;font-family:inherit}.bar .pr{background:#1683C7;color:#fff;border-color:#1683C7}'
+    /* §rcImgW (2026-12-27) · โทรศัพท์จัดหน้านี้ที่ 980px · ตาราง Desktop กว้างกว่านั้น คอลัมน์ขวาเลยขาด ทั้งบนจอและในรูป
+       ใบ Desktop กว้างอย่างน้อย 1440 เท่าจอคอม (ตารางต้องการมากกว่านั้นก็กว้างตาม) · บนจอเฉพาะโทรศัพท์ · ในรูปทุกเครื่อง (body.shot) */
+    +'body.shot .pg{width:min-content;min-width:1440px;max-width:none}'
+    +'@media screen and (max-width:1000px){.pg{width:min-content;min-width:1440px;max-width:none}}'
     +'@media print{body{background:#fff}.bar{display:none}.pg,.pgm{box-shadow:none;margin:0 auto;border-radius:0}.pg{max-width:100%}@page{size:A4 landscape;margin:9mm}}'
     +'</style></head><body>'
     +'<div class="bar"><span class="seg"><button id="bD" onclick="vw(\'d\')">Desktop</button><button id="bM" onclick="vw(\'m\')">Mobile</button></span>'
@@ -6735,8 +6739,14 @@ function rcSheet(key){   // printable per-agent re-confirmation sheet
     +'function h2c(){return new Promise(function(ok,bad){if(window.html2canvas)return ok();var s=document.createElement("script");'
       +'s.src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";s.onload=function(){ok();};s.onerror=function(){bad(new Error("load"));};document.head.appendChild(s);});}'
     +'var SZ="";'
+    /* §rcImgW · วัดขนาดใบตอนใส่ body.shot แล้วคืนจอทันที · ในรูปใส่ให้สำเนาผ่าน onclone
+       iPhone/iPad ทำผืนรูปได้ไม่เกิน 16.7 ล้านพิกเซล เกินแล้วรูปว่าง · ลดความคมเท่าที่จำเป็นเฉพาะเครื่องพวกนี้ (เหมือน §pjImgW) */
+    +'function shotOpt(e){var c=document.body.classList;c.add("shot");var w=e.offsetWidth,h=e.offsetHeight;c.remove("shot");'
+      +'var o={scale:3,backgroundColor:"#ffffff",logging:false,useCORS:true,windowWidth:Math.max(window.innerWidth,w+40),onclone:function(d){d.body.classList.add("shot");}};'
+      +'if(/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.platform||"")&&navigator.maxTouchPoints>1))o.scale=Math.min(3,Math.sqrt(16000000/(w*h)));'
+      +'return o;}'
     +'function blob(){var e=cur();return h2c().then(function(){return (document.fonts&&document.fonts.ready)?document.fonts.ready:null;})'
-      +'.then(function(){return html2canvas(e,{scale:3,backgroundColor:"#ffffff",logging:false,useCORS:true});})'
+      +'.then(function(){return html2canvas(e,shotOpt(e));})'
       +'.then(function(c){SZ=c.width+" x "+c.height+" px";return new Promise(function(ok,bad){c.toBlob(function(b){b?ok(b):bad(new Error("empty"));},"image/png");});});}'
     +'function dl(b){var u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=FN+(document.body.classList.contains("vm")?"-mobile":"")+(document.body.classList.contains("drv")?"-driver":"")+".png";'
       +'document.body.appendChild(a);a.click();a.remove();setTimeout(function(){try{URL.revokeObjectURL(u);}catch(_){}},5000);}'
