@@ -346,6 +346,21 @@ function _opsRemoveBooking(id){
   for(var i=SB_BOOKINGS.length-1;i>=0;i--){ var b=SB_BOOKINGS[i]; if(b.opsId===id||b.id===id) SB_BOOKINGS.splice(i,1); }
   for(var k in _opsDashLite){ var x=_opsDashLite[k]; if(k===id||x.id===id) delete _opsDashLite[k]; }
 }
+/* §heldOnly (2026-12-27) · owner "เป็นเฉพาะช่วง 15.00-15.30 หนักสุด". Railway's log of 27 Dec 15:00-15:26: GET /v1/bookings/{id} was the
+   path with the most time of all (4,512 reads, half over 9 s); it rose from 27 to 167 a minute when a run of document checks and
+   re-confirms began, because EVERY open window read each booking another desk touched, also the windows that never loaded it.
+   A change that says it is a re-confirm or a document check alone (`only`, §changeOnly) cannot move the booking to another day,
+   list or total: a window that does not hold the booking has nothing to bring up to date, and reads it with its day when that day
+   is opened. Any other change (no `only`) is read by every window, as before: it may be a booking this window should now show. */
+function _opsHoldsBooking(id){
+  for(var i=0;i<SB_BOOKINGS.length;i++){ var b=SB_BOOKINGS[i]; if(b && (b.opsId===id||b.id===id)) return true; }
+  for(var k in _opsDashLite){ var x=_opsDashLite[k]; if(k===id||(x&&x.id===id)) return true; }
+  return false;
+}
+function _opsSkipsRemoteBooking(change){
+  var O=window.laOps;
+  return !!(O && typeof O.onlyOf==='function' && O.onlyOf(change) && !_opsHoldsBooking(String(change.entity_id)));
+}
 /* §remoteBooking · another user wrote a booking: re-read just that booking (GET /v1/bookings/{id}); a burst of more than 8
    is read as one list since the first change (updated_since). Deleted or gone (404) = removed from the screen's list. */
 function _opsRefreshRemoteBookings(){
@@ -398,6 +413,7 @@ function bookingV2OpsAttachWriteInvalidation(){
      hand-over that follows does not read it a second time */
   window._opsRemoteBookingMark=function(change){
     if(!change || change.kind!=='booking' || !change.entity_id || change.action==='deleted') return;
+    if(_opsSkipsRemoteBooking(change)){ change.__bookingRead=true; return; }   // §heldOnly
     _opsRemoteBookingIds[String(change.entity_id)]=true;
     var at=change.changed_at||new Date(Date.now()-60000).toISOString();
     if(!_opsRemoteBookingSince || at<_opsRemoteBookingSince) _opsRemoteBookingSince=at;
@@ -406,6 +422,7 @@ function bookingV2OpsAttachWriteInvalidation(){
   if(window.laOps.onChange) window.laOps.onChange(function(change){
     if(!change || change.kind!=='booking' || !change.entity_id) return;
     if(change.__bookingRead) return;
+    if(_opsSkipsRemoteBooking(change)) return;   // §heldOnly
     var id=String(change.entity_id);
     if(change.action==='deleted'){ _opsRemoveBooking(id); _opsRemoteBookingIds[id]='deleted'; }
     else _opsRemoteBookingIds[id]=true;
