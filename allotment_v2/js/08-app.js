@@ -57617,6 +57617,49 @@ function _docPreCheckMatch(b, ocrText){
   return out;
 }
 
+/* §dcPick (2026-12-27) · owner: เตือนเมื่อเวลารับใน Voucher ไม่ตรงกับเวลาในระบบ (AS-BYP-2026-120024: Voucher 05:00 แต่ลงโปรแกรมที่รับ 07:30)
+   Voucher ของเอเยนต์บางเจ้าเขียนชื่อทริปเดียวกันทั้งรอบ Early และรอบปกติ เวลารับจึงเป็นจุดเดียวที่บอกว่าลงผิดโปรแกรม
+   คิดสดจากข้อความ OCR ที่เก็บไว้แล้ว (docCheck.pre.text) เทียบกับเวลาปัจจุบันของใบ · ไม่บันทึกอะไรเพิ่ม · แก้ booking แล้วคำเตือนหายเอง ใบที่ตรวจไปแล้วก็เตือน
+   อ่านเฉพาะเวลาที่อยู่กับคำว่า pick up เท่านั้น (เวลาออกใบ เวลาเรือออก ไม่นับ) · อ่านไม่เจอ = ไม่เตือน */
+const DOC_PICK_GAP_MIN = 30;   /* ต่างกันกี่นาทีขึ้นไปถึงเตือน · ช่วงเวลาที่ซ้อนกัน = 0 */
+/* เวลาทุกจุดในข้อความ เป็นนาทีของวัน · '07:30-07:45' '05.00-05.10' '8.10 - 8.20 AM' '08:30 a.m.' */
+function _docTimesIn(s){
+  var re=/(^|[^0-9:.\/,\-])(\d{1,2})\s?[:.]\s?([0-5]\d)(?![0-9])\s*(?:([ap])\.?\s?m\b\.?)?(?:\s*(?:-|–|—|to|ถึง|~)\s*(\d{1,2})\s?[:.]\s?([0-5]\d)(?![0-9])\s*(?:([ap])\.?\s?m\b\.?)?)?/ig, m, out=[];
+  var mins=function(h,mi,p){ h=+h; if(p==='p'&&h<12) h+=12; if(p==='a'&&h===12) h=0; return h*60+(+mi); };
+  while((m=re.exec(String(s||'')))){ if(+m[2]>23 || (m[5]!=null && +m[5]>23)) continue;
+    var p2=(m[7]||'').toLowerCase(), p1=(m[4]||'').toLowerCase()||p2;
+    var a=mins(m[2],m[3],p1), z=m[5]!=null?mins(m[5],m[6],p2||p1):a;
+    out.push({a:a, z:z<a?a:z}); }
+  return out;
+}
+/* เวลารับที่เขียนใน Voucher · เวลาอยู่บรรทัดเดียวกับคำว่า pick up หรืออยู่ใต้หัวข้อ PICKUP TIME ไม่เกินสองบรรทัด */
+function _docPickTimes(text){
+  var L=String(text||'').split('\n').map(function(x){ return x.replace(/\s+/g,' ').trim(); }).filter(Boolean), out=[];
+  var pick=/pick(?:ed)?[\s\-_]*up|เวลารับ/i, other=/pick[\s\-_]*up[^\n]{0,24}(?:from|at|@)[^\n]{0,12}pier|drop[\s\-]*off|return|booked|creation/i;
+  L.forEach(function(ln,i){ if(!pick.test(ln) || other.test(ln)) return;
+    var t=_docTimesIn(ln);
+    if(!t.length && ln.length<60 && /time|เวลา/i.test(ln)) for(var j=i+1;j<=i+2 && j<L.length && !t.length;j++){ if(other.test(L[j])) break; t=_docTimesIn(L[j]); }
+    out=out.concat(t); });
+  return out;
+}
+/* null = ไม่ต้องเตือน · {doc,sys,gap} = เวลารับทุกจุดใน Voucher ห่างจากเวลารับทุกทริปของใบ (เอาคู่ที่ใกล้ที่สุด) */
+function _docPickWarn(b){
+  if(!b || b.pickupSelf || ['cancelled','cancelled_weather','rejected'].indexOf(b.status)>=0) return null;
+  var pre=b.docCheck&&b.docCheck.pre; if(!pre || pre.error || !pre.text) return null;
+  var doc=_docPickTimes(pre.text); if(!doc.length) return null;
+  var trips=b.trips||[], best=null;
+  trips.forEach(function(t){
+    var fin=(t.ops&&t.ops.pickupTimeFinal)||(trips[0]&&t.date===trips[0].date&&b.ops&&b.ops.pickupTimeFinal)||'', txt=String(fin||t.pickupTime||'');
+    if(/pier/i.test(txt)) return;
+    var s=_docTimesIn(txt)[0]; if(!s) return;
+    doc.forEach(function(d){ var g=Math.max(0, d.a-s.z, s.a-d.z); if(!best || g<best.gap) best={doc:d, sys:s, gap:g}; });
+  });
+  if(!best || best.gap<DOC_PICK_GAP_MIN) return null;
+  var hm=function(n){ return ('0'+Math.floor(n/60)).slice(-2)+':'+('0'+n%60).slice(-2); }, win=function(x){ return hm(x.a)+(x.z>x.a?'-'+hm(x.z):''); };
+  var H=Math.floor(best.gap/60), M=best.gap%60;
+  return {doc:win(best.doc), sys:win(best.sys), gap:best.gap, gapTxt:[H?H+' ชม.':'', M?M+' นาที':''].filter(Boolean).join(' ')};
+}
+
 function _docIsB2B(b){ return !!(b && b.schemaVer===2 && b.agentId); }   // B2B/agent bookings only
 function docCheckStatus(bk){ const dc=bk&&bk.docCheck; if(dc&&dc.status) return dc.status; const n=((bk&&bk.attachments)||[]).length; return n?'pending':'nofiles'; }
 function _docBadge(st){ if(st==='verified') return {t:'✅ ตรวจแล้ว',bg:'#E6F5EA',c:'#1B7F4B'}; if(st==='issue') return {t:'⚠ มีปัญหา',bg:'#FCEBEB',c:'#B5271F'}; if(st==='pending') return {t:'⏳ รอตรวจ',bg:'#FFF6E0',c:'#8A5B00'}; return {t:'📄 ยังไม่แนบ',bg:'#F0F0EC',c:'#8a8a82'}; }
@@ -58380,6 +58423,7 @@ function renderDocCheck(){
     +'#doccheck-host .dc-trt em{font-style:normal;font-size:12px;font-weight:600;margin-left:4px}'
     +'#doccheck-host .dc-vc{font-weight:700;color:#000F4C}'
     +'#doccheck-host .dc-pill{display:inline-block;font-size:11px;font-weight:700;padding:4px 9px;border-radius:16px;white-space:nowrap}'
+    +'#doccheck-host .dc-pw{display:block;width:fit-content;box-sizing:border-box;margin-top:4px;font-size:10.5px;font-weight:800;padding:2px 9px;border-radius:16px;white-space:nowrap;background:#C62F22;color:#fff}'   /* §dcPick */
     +'#doccheck-host .dc-go{background:#000F4C;color:#fff;border:none;border-radius:9px;padding:6px 13px;font-size:11.5px;font-weight:700}'
     +'#doccheck-host .dc-go:hover{background:#1B2A6B}'
     +'#doccheck-host .dc-two{display:flex;align-items:flex-start;gap:12px}'
@@ -58429,6 +58473,7 @@ function renderDocCheck(){
       body+=(prevR!==null?`<tr class="dc-gap" data-dghdr="${e(rn)}"><td colspan="${nCol}"></td></tr>`:'')+`<tr class="dc-trh" data-dghdr="${e(rn)}"><td colspan="${nCol}" class="g1" style="--tc:${T.bar||pk.dot};background:${T.bg}"><span class="dc-trt" style="color:${T.ink}">${e(rn)} <em style="color:${T.dim||T.ink}">&middot; ${rc[rn]} bookings &middot; ${rpx[rn]||0} pax</em></span></td></tr>`; prevR=rn; }
     const _agchip=ag?(function(){var _c=(typeof bookingV2AgentColor==='function')?bookingV2AgentColor(b.agentId):'#EAF3FB';var _i=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_c):'#1B2A55';return `<span style="display:inline-block;background:${_c};color:${_i};padding:3px 9px;border-radius:7px;font-weight:600;font-size:11.5px;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle" title="${e(ag.name)}">${e(ag.name)}</span>`;})():'<span style="color:#B4B2A9">—</span>';
     const stCell=cxl?`<span class="dc-pill" style="background:#FBE3E1;color:#B5271F">✕ ยกเลิก</span>`:(st==='verified'?`<span class="dc-pill dc-pv">✓ ตรวจแล้ว</span>`:st==='issue'?`<span class="dc-pill dc-pi">⚠ มีปัญหา</span>`:`<span class="dc-pill" style="background:${bd.bg};color:${bd.c}">${bd.t}</span>`);   /* §dcVerified */
+    const _pw=_docPickWarn(b), pwChip=_pw?`<span class="dc-pw" title="${e('เวลารับไม่ตรงกับ Voucher · Voucher '+_pw.doc+' · ระบบ '+_pw.sys)}">เวลาไม่ตรง</span>`:'';   /* §dcPick */
     const num=(n,strong,warn)=>n?`<${strong?'b style="font-weight:800"':'span'}${warn?' style="color:#993C1D"':''}>${n}</${strong?'b':'span'}>`:'<span style="color:#C9C7C0">0</span>';
     body+=`<tr data-drow="${_sr}" data-bk="${e(b.id)}" data-drg="${e(rn)}" onclick="docCheckOpen('${e(b.id)}')" class="${sel?'sel':''}${st==='verified'?' ok':''}${st==='issue'?' bad':''}${cxl?' cx':''}">
       <td class="g1" style="--tc:${pk.dot}" title="${e(b.voucherRef||b.code||b.id)}"><span class="dc-vc"${cxl?' style="text-decoration:line-through"':''}>${e(b.voucherRef||b.code||b.id)}</span></td>
@@ -58439,7 +58484,7 @@ function renderDocCheck(){
       <td class="c">${e(b.roomNumber||'—')}</td>
       <td style="color:#5B6072" title="${e(zl)}">${e(zl)}</td>
       <td class="c"><span style="font-weight:700;color:${nf?'#185FA5':'#A8362B'}">📎 ${nf}</span></td>
-      <td>${stCell}</td>
+      <td>${stCell}${pwChip}</td>
       <td style="text-align:right"><button class="dc-go${st==='verified'?' done':''}" onclick="event.stopPropagation();docCheckOpen('${e(b.id)}')">${st==='verified'?'ดู':'ตรวจ'}</button></td>
     </tr>`;
   });
@@ -58650,6 +58695,9 @@ function _docCheckDrawer(bkId, e, rName){
   const allTicked=nTick===nAll;
   // ── Pre-Check bar (surgical-updatable · id="dc-prebar") ──
   const preBar=`<div id="dc-prebar">${_docPreBarHTML(b, bkId)}</div>`;
+  /* §dcPick · กล่องแดงเหนือรายการติ๊ก */
+  const _pw=_docPickWarn(b);
+  const pickBox=_pw?`<div class="dcd-pick" title="เวลารับที่อ่านได้จาก Voucher ห่างจากเวลารับในระบบ · เช็คว่าลงถูกโปรแกรมไหม"><span class="ic">⏰</span><span class="tx"><b>เวลารับไม่ตรงกับ Voucher · ต่างกัน ${e(_pw.gapTxt)}</b><span>Voucher <strong>${e(_pw.doc)}</strong> · ระบบ <strong>${e(_pw.sys)}</strong></span></span></div>`:'';
   const st=docCheckStatus(b); const bd=_docBadge(st);
   const _ids=_docCheckNavIds(); const _idx=_ids.indexOf(bkId);   /* dcNavOrder */ const _hasP=_idx>0, _hasN=_idx>=0&&_idx<_ids.length-1;
   const inf=(l,v)=>`<div class="dcd-inf"><span>${l}</span><b>${v}</b></div>`;
@@ -58732,6 +58780,11 @@ function _docCheckDrawer(bkId, e, rName){
     +'#doccheck-host .dcd-done .tx{display:flex;flex-direction:column;min-width:0}'
     +'#doccheck-host .dcd-done b{font-size:15px;font-weight:800;line-height:1.25}'
     +'#doccheck-host .dcd-done em{font-style:normal;font-size:11.5px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'#doccheck-host .dcd-pick{display:flex;align-items:center;gap:10px;background:#C62F22;color:#fff;border-radius:10px;padding:7px 12px;margin-bottom:6px}'   /* §dcPick */
+    +'#doccheck-host .dcd-pick .ic{flex:none;font-size:18px;line-height:1}'
+    +'#doccheck-host .dcd-pick .tx{display:flex;flex-direction:column;min-width:0;font-size:12px;line-height:1.35}'
+    +'#doccheck-host .dcd-pick b{font-size:13.5px;font-weight:800}'
+    +'#doccheck-host .dcd-pick strong{font-weight:800;font-variant-numeric:tabular-nums}'
     +'#doccheck-host .dcd-okd{flex:1;display:flex;align-items:center;justify-content:center;background:#E6F7EE;color:#0C6B47;border:1px solid #9FD8B8;border-radius:10px;padding:11px;font-size:13.5px;font-weight:800}'
     +'#doccheck-host .dcd-nx{flex:1.2;background:#000F4C;color:#fff;border:1px solid #000F4C;border-radius:10px;padding:11px;font-size:13.5px;font-weight:800;cursor:pointer}'
     +'#doccheck-host .dcd-nx:hover{background:#1B2A6B}'
@@ -58769,6 +58822,9 @@ function _docCheckDrawer(bkId, e, rName){
     +'#doccheck-host .dcd-card{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;padding:2px 10px;margin-bottom:6px}'
     +'@media (min-width:901px){#doccheck-host .dcd-card{grid-template-columns:1fr 1fr 1.4fr}}'   /* dcOneCol · กล่องข้อมูลอื่นเหลือบรรทัดเดียว */
     +'@media (min-width:901px) and (max-height:760px){#doccheck-host .dcd-grid{gap:2px;margin-bottom:4px}#doccheck-host .dcd-grid .dcd-row{min-height:38px;padding:2px 12px}}'   /* dcOneCol · จอเตี้ย (เช่น 1366x700) กล่องเตี้ยลงนิดเดียว ยังกดง่าย */
+    /* §dcPick · มีกล่องแดงเพิ่ม แถวติ๊กเตี้ยลงนิดเดียว ให้ยังครบ 8 ช่องในจอเดียวไม่ต้องเลื่อน */
+    +'#doccheck-host .dcd-pick~.dcd-grid .dcd-row{padding-top:4px;padding-bottom:4px}'
+    +'@media (min-width:901px) and (max-height:760px){#doccheck-host .dcd-pick{padding:3px 12px;margin-bottom:4px}#doccheck-host .dcd-pick .tx{line-height:1.2}#doccheck-host .dcd-pick~.dcd-grid .dcd-row{min-height:31px;padding-top:0;padding-bottom:0}#doccheck-host .dcd-pick~.dcd-card{margin-bottom:0;padding-top:0;padding-bottom:0}#doccheck-host .dcd-pick+#dc-prebar>div{margin-bottom:3px !important}}'
     +'#doccheck-host .dcd-inf{padding:5px 0;gap:8px;border-bottom:0}'
     +'#doccheck-host .dcd-inf>span{flex:0 0 58px;font-size:9.5px}'
     +'#doccheck-host .dcd-inf b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
@@ -58812,7 +58868,7 @@ function _docCheckDrawer(bkId, e, rName){
         <div id="dc-panel-left">
           ${st==='verified'?`<div class="dcd-done"><span class="ic">✓</span><span class="tx"><b>ตรวจแล้ว ถูกต้อง</b><em>${dc.by?('โดย '+e(dc.by)):''}${dc.at?((dc.by?' · ':'')+e(laAtLocal(dc.at,16))):''}</em></span></div>`
             :st==='issue'?`<div class="dcd-done bad"><span class="ic">!</span><span class="tx"><b>มีปัญหา รอแก้ไข</b><em>${dc.by?('โดย '+e(dc.by)):''}${dc.at?((dc.by?' · ':'')+e(laAtLocal(dc.at,16))):''}</em></span></div>`:''}
-          ${preBar}
+          ${pickBox}${preBar}
           <div class="dcd-grid">${chkHtml}</div>
           <div class="dcd-card" title="ข้อมูลอื่นของ booking">
             ${_sbDiff?inf('Send back',sbTxt):''}
