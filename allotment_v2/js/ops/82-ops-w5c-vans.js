@@ -56,17 +56,32 @@
   var STOP_WRITE = /\/operations\/van-stops(?!\/[^/]+\/check-in)/;
   var MOVES = /\/operations\/(van-|vans|trip-ops|deployments)|\/v1\/bookings/;
   var CHECKIN = /\/checkins\//;
+  var ONE_DAY = /\/operations\/van-days\/(\d{4}-\d{2}-\d{2})\/[^/?]+(?:\?|$)/;   // PUT /operations/van-days/{date}/{van}
+  /* §vjOneDay (2026-12-27) · the month table of Transfer Fleet asks every day it draws for its rounds (vehDayRoundN → vjRoundAll), and one
+     counter made every held day old after any save: one iPhone setting the vans of 28 Dec sent 1,119 GET /operations/van-jobs in half an
+     hour, about 29 for each save. A write that names its days makes only THOSE days' jobs old; the other held days move along with
+     the counter. A write that names none still makes every day old. (The van-days window, VD, is read again after every write, as before.) */
+  function bump(days){
+    var was = stamp; stamp++;
+    if(!Array.isArray(days) || !days.length) return;
+    Object.keys(JB).forEach(function(d){
+      var e = JB[d]; if(days.indexOf(d) >= 0) return;
+      if(e.busy){ if(e.at === was) e.at = stamp; }
+      else if(e.stamp === was) e.stamp = stamp;
+    });
+  }
   var base = window.laOpsFetch;
   if(typeof base === 'function' && !base.__opsW5c){
     var f = function(path, opts){
       var p = base.apply(this, arguments);
       var m = String((opts && opts.method) || 'GET').toUpperCase(), s = String(path || '');
       if(m !== 'GET' && MOVES.test(s) && !CHECKIN.test(s)){
+        var one = m === 'PUT' ? ONE_DAY.exec(s) : null;
         var scope = STOP_WRITE.test(s) ? stopScope(s, opts) : null;       // read before the write changes anything
         p.then(function(r){
-          stamp++;
+          bump(one && [one[1]]);
           if(scope && r && r.ok) setTimeout(function(){ reloadStopDays(scope); }, 0);
-        }, function(){ stamp++; });
+        }, function(){ bump(one && [one[1]]); });
       }
       return p;
     };
@@ -79,12 +94,14 @@
   O.onChange(function(change){
     if(!O.touches(change, O.VAN_DAY_KINDS)) return;
     var days = Array.isArray(change.route_days) ? change.route_days : [];
-    if(!days.length) { stamp++; return; }
+    if(!days.length) { bump(); return; }
     var held = days.some(function(d){
       var day = d && d.service_date; if(!day) return false;
       return !!JB[day] || !!(VD && VD.from <= day && day <= VD.to);
     });
-    if(held) stamp++;
+    if(!held) return;
+    var named = days.map(function(d){ return d && d.service_date; });
+    bump(named.every(Boolean) ? named : null);           // §vjOneDay · a row without its day: every day, as before
   });
 
   /* a stop was written: the day is read again (groups: stop_seats; stops: the server's order) */
@@ -179,9 +196,9 @@
     var e = JB[date];
     if(e && !e.busy && e.stamp === stamp) return e.jobs;
     if(e && e.busy) return null;
-    var at = stamp, cur = JB[date] = { stamp: -1, jobs: null, busy: true, legacy: legacyJson || '' };
+    var cur = JB[date] = { stamp: -1, at: stamp, jobs: null, busy: true, legacy: legacyJson || '' };
     O.get('/operations/van-jobs', { date: date }).then(function(j){
-      JB[date] = { stamp: at, jobs: (j && j.jobs) || [], busy: false, legacy: cur.legacy };
+      JB[date] = { stamp: cur.at, jobs: (j && j.jobs) || [], busy: false, legacy: cur.legacy };
       var s = roundMap(JB[date].jobs);
       if(cur.legacy && JSON.stringify(s) !== cur.legacy && O.vanJobs && O.vanJobs.redraw) O.vanJobs.redraw();
     }, function(){ JB[date] = { stamp: -1, jobs: null, busy: false, legacy: '', failedAt: Date.now() }; });
