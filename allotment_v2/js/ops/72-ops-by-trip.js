@@ -50,22 +50,33 @@
      figure until some other save. Every write now bumps wseq; an answer whose read started before the latest write stays stale
      and is asked again at once. */
   var wseq = 0, ownSeq = 0;
+  /* §lateCalm (2026-12-27) · "asked again at once" counted every desk's save. On a busy day somebody saves every 2-4 s; once the
+     server takes that long to answer, every answer is late and every open window asks again without a pause, which keeps the
+     server slow. At once is kept for this window's own save (what §ntFast was for). After another desk's save the window waits
+     before it asks again: 3 s at least, twice the time the last answer took when the server is slow, 30 s at most. */
+  function lateWait(took){ return Math.min(30000, Math.max(3000, 2 * (took || 0))); }
+  window.laOpsLateWait = lateWait;
+  function loadLater(date, land, k, took){
+    var e = cache[k]; if(!e || e.waiting) return;
+    e.waiting = true;
+    setTimeout(function(){ var x = cache[k]; if(!x) return; x.waiting = false; if(x.stale && !x.busy) load(date, land, k); }, lateWait(took));
+  }
   function load(date, land, k){
     var e = cache[k] = cache[k] || {};
     if(e.busy) return;
     e.busy = true;
-    var seq0 = wseq, own0 = ownSeq;
+    var seq0 = wseq, own0 = ownSeq, t0 = Date.now();
     O.get('/operations/by-trip', { date: date, land: land ? 'true' : '' }).then(function(res){
       var json = JSON.stringify(res), changed = !e.ok || e.json !== json, late = wseq !== seq0;
       /* §boatNow · read before this window's own save: the page already shows the save on top of the answer it holds, so drawing
          this older one would put the figures back for a moment. The held answer stays and the newer one is asked for. */
       if(e.ok && ownSeq !== own0){ e.busy = false; e.stale = true; load(date, land, k); return; }
-      cache[k] = { ok: true, at: Date.now(), stale: late, res: res, json: json, busy: false };
+      cache[k] = { ok: true, at: Date.now(), stale: late, res: res, json: json, busy: false, waiting: e.waiting };
       if(changed){ redraw(date); onLoad.forEach(function(fn){ try{ fn(date); }catch(_){} }); }
-      if(late) load(date, land, k);
+      if(late){ if(ownSeq !== own0) load(date, land, k); else loadLater(date, land, k, Date.now() - t0); }   // §lateCalm
     }, function(err){
       var old = cache[k] || {};
-      cache[k] = { ok: !!old.res, res: old.res, json: old.json, at: Date.now(), stale: wseq !== seq0, failedAt: Date.now(), busy: false };
+      cache[k] = { ok: !!old.res, res: old.res, json: old.json, at: Date.now(), stale: wseq !== seq0, failedAt: Date.now(), busy: false, waiting: old.waiting };
       try{ console.warn('[ops] By-trip counts: the server did not answer, the page keeps its own count · ' + ((err && err.message) || err)); }catch(_){}
     });
   }
@@ -73,7 +84,7 @@
   window.laOpsByTripFor = function(date, land){
     if(!enabled() || !date) return null;
     var k = key(date, land), e = cache[k];
-    if(!e || (e.stale && !e.busy && !(e.failedAt && Date.now() - e.failedAt < FAIL_MS)) || (!e.ok && !e.busy && !(e.failedAt && Date.now() - e.failedAt < FAIL_MS))) load(date, land, k);
+    if(!e || (e.stale && !e.busy && !e.waiting && !(e.failedAt && Date.now() - e.failedAt < FAIL_MS)) || (!e.ok && !e.busy && !(e.failedAt && Date.now() - e.failedAt < FAIL_MS))) load(date, land, k);
     e = cache[k];
     return e && e.ok && e.res ? pierCut(e) : null;
   };
@@ -135,7 +146,7 @@
   };
 
   /* any write may move a count · the figures stay until the new ones are in */
-  O.onWrite(function(kind){ wseq++; if(!/^remote:/.test(String(kind || ''))) ownSeq++; Object.keys(cache).forEach(function(k){ if(cache[k]) cache[k].stale = true; }); }, { reconfirm: 1 });   // §changeOnly · warnings.reconfirm is one of the counts
+  O.onWrite(function(kind){ var own = !/^remote:/.test(String(kind || '')); wseq++; if(own) ownSeq++; Object.keys(cache).forEach(function(k){ if(cache[k]){ cache[k].stale = true; if(own) cache[k].waiting = false; } }); }, { reconfirm: 1 });   // §changeOnly · warnings.reconfirm is one of the counts
 
   /* §opsCxlTrip (2026-10-29) · a trip closed from the Cancellations tab (lk-inbox §btCxlTrip): the server leaves its bookings out of every
      count above and says so per route (routes[].cancelled, routes[].cancelled_trip) and for the Notice line (cancelled_trip).
