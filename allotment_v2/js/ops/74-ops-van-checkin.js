@@ -215,7 +215,29 @@
   }
 
   /* a write (a tick, a move, a booking) drops what is held; the open sheet reads again */
-  O.onWrite(function(){
+  /* §ckCalm (2026-12-27) · another desk's save used to drop the read that was still out and start a new one on top of it, at every
+     save: with saves every 2-4 s and a slow server the open sheet asked without end. Now, while the sheet is open, another
+     desk's save keeps what is held and reads again once, after a wait (0.4 s at least, twice the last answer's time, 30 s at
+     most), never on top of a read that is out. This window's own write drops and reads at once, as before. */
+  var calmDirty = false, calmT = null, calmTook = 0;
+  function calmGo(){
+    calmT = null;
+    if(!calmDirty || !enabled()) return;
+    if(!visible()){ calmDirty = false; gen++; cache = {}; return; }     // sheet left: the next draw asks, as before
+    var s = scope(); if(s.q){ calmDirty = false; gen++; cache = {}; return; }
+    var c = cache[keyOf(s)];
+    if(c && c.loading && c.gen === gen){ calmT = setTimeout(calmGo, 400); return; }   // a read is out: wait for it
+    calmDirty = false;
+    var t0 = Date.now(), done = function(){ calmTook = Date.now() - t0; if(calmDirty && !calmT) calmT = setTimeout(calmGo, Math.min(30000, Math.max(400, 2 * calmTook))); };
+    ensure(s, true).then(done, done);
+  }
+  O.onWrite(function(kind){
+    if(/^remote:/.test(String(kind || '')) && visible()){
+      calmDirty = true;
+      if(!calmT) calmT = setTimeout(calmGo, Math.min(30000, Math.max(400, 2 * calmTook)));
+      return;
+    }
+    calmDirty = false;
     gen++; cache = {};
     if(visible()){ var s = scope(); if(!s.q) ensure(s); }
   });

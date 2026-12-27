@@ -65,19 +65,23 @@
     }catch(_){}
   }
   /* one read per day: GET /v1/pier-checkin?date= */
+  var ownEpoch = 0;   // §ckCalm · bumped by this window's own writes only
   function ensure(date, force){
     if(!enabled() || !date) return Promise.resolve(null);
     var d = days[date];
     if(d && d.loading) return d.loading;
     if(d && d.by && !force && Date.now() - d.at < TTL) return Promise.resolve(d);
     var cur = days[date] = d || { at: 0, by: null, anyRoute: null, sig: '' };
-    var ep = epoch;
+    var ep = epoch, own0 = ownEpoch, t0 = Date.now();
     cur.loading = O.get('/v1/pier-checkin', { date: date }).then(function(res){
       var p = put(date, res && res.rows), sig = p.sig + '#' + JSON.stringify(res || {}), changed = sig !== cur.sig;
       cur.by = p.by; cur.anyRoute = p.anyRoute; cur.sig = sig; cur.at = Date.now(); cur.loading = null;
       cur.raw = res || null; cur.rawEpoch = ep; if(ep === epoch) cur.hard = false;
       if(changed || ep !== epoch) rerender();
-      if(ep !== epoch){ cur.at = 0; setTimeout(function(){ if(enabled() && !(days[date] && days[date].loading)) ensure(date, true); }, 0); }   // a write came in while the read was out: read again
+      /* a write came in while the read was out: read again. §ckCalm (2026-12-27): at once only after this window's own write; after
+         another desk's the next read waits (0.4 s at least, twice this answer's time, 30 s at most), so that a slow server and
+         a run of saves do not make every open sheet read back to back without a pause. */
+      if(ep !== epoch){ cur.at = 0; setTimeout(function(){ if(enabled() && !(days[date] && days[date].loading)) ensure(date, true); }, ownEpoch !== own0 ? 0 : Math.min(30000, Math.max(400, 2 * (Date.now() - t0)))); }
       return cur;
     }, function(){ cur.at = Date.now(); cur.loading = null; return cur; });   // a failing read leaves legacy's rule in charge, and is not hammered
     return cur.loading;
@@ -182,7 +186,7 @@
     //   legacy's arithmetic answers until the fresh one lands (the same number unless two machines disagree)
     // §opsCxlTrip: a weather write closes or reopens a trip, which takes its bookings off the sheet (cancelled_trips), so it counts here too
     if(!/^(market|devlog|daily-report|fleet|costing|trip-pl|config|addon-types)/i.test(k)){
-      epoch++;
+      epoch++; if(!/^remote:/.test(k)) ownEpoch++;   // §ckCalm
       if(/^(remote:)?weather/i.test(k)){ Object.keys(days).forEach(function(x){ days[x].hard = true; }); Object.keys(piers).forEach(function(x){ piers[x].hard = true; }); }   // §pckStaleKeep
       var open0 = pckDate();
       if(open0 && O.activeView && O.activeView() === 'piercheckin') setTimeout(function(){ ensure(open0, true); }, 0);
