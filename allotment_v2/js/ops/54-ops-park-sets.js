@@ -25,11 +25,11 @@
   var O = window.laOps; if(!O) return;
   var enc = encodeURIComponent;
   var L = {};
-  ['pkSets','pkSetsWrite','pkSetFill','pkSetCnt','pkSetQuick','pkSetTog','pkSetShuffle','pkSetSave','pkSetDel','pkSetBought','pkSetAmt','renderPierPark']
+  ['pkSets','pkSetsWrite','pkSetFill','pkSetCnt','pkSetQuick','pkSetTog','pkSetShuffle','pkSetSave','pkSetDel','pkSetBought','pkSetAmt','renderPierPark','pkSetXls','pkTkExcel']
     .forEach(function(n){ L[n] = window[n]; });
   function enabled(){ return !!(O.enabled && O.enabled()); }
 
-  var st = { data: {}, pending: {}, failed: {}, seq: {} };    // keyed by pier|date
+  var st = { data: {}, pending: {}, failed: {}, seq: {}, last: {} };    // keyed by pier|date
   function curKey(){ return (window._poPier || '') + '|' + (window._poDate || ''); }
   function base(pier, date){ return '/v1/pier-office/' + enc(pier) + '/days/' + enc(date) + '/park-sets'; }
   function nat3(n){ try{ return typeof window.pckNat3 === 'function' ? window.pckNat3(n) : (n || ''); }catch(_){ return n || ''; } }
@@ -61,8 +61,8 @@
     if(!pier || !date) return Promise.resolve(null);
     var key = pier + '|' + date, my = (st.seq[key] = (st.seq[key] || 0) + 1);
     st.pending[key] = true;
-    return O.get(base(pier, date)).then(function(j){
-      if(my !== st.seq[key]) return j;
+    return st.last[key] = O.get(base(pier, date)).then(function(j){
+      if(my !== st.seq[key]) return st.last[key];     // a later read won: done when that one is
       st.pending[key] = false; st.failed[key] = false;
       /* UI parity pok-ranong (2026-11-28) · legacy's pkSets(date) is keyed by the date alone (PIER_CFG.parkSets[date]), so a pier's
          page also counts and lists the sets the other piers made that day; the server sends those as other_pier_sets */
@@ -251,5 +251,31 @@
     });
   };
 
-  O.parkSets = { load: load, state: st };
+  /* ── Excel (§pkXlsFresh, 2026-12-27) ────────────────────────────────── */
+  // the sets of the day on screen, read again if they were read before (ops/32 calls it after a name, nationality or type is saved)
+  function reread(){ var k = curKey(); return (st.data[k] || st.pending[k]) ? load() : null; }
+  /* Both Excel buttons read the day and its sets again first, after the saves still waiting, so a name typed a moment ago (here
+     or on another desk) is in the file. If that read fails the person decides whether what is on screen is good enough. */
+  var reading = false;
+  function freshThen(name){
+    window[name] = function(){
+      var self = this, args = arguments;
+      if(!enabled() || !O.park) return L[name].apply(self, args);
+      if(reading) return;
+      reading = true;
+      var key = curKey();
+      return (O.queueRead || O.queue)(function(){ return Promise.all([O.park.load(), load()]); }).then(function(r){
+        return !!(r[0] && r[1]);
+      }, function(){ return false; }).then(function(ok){
+        reading = false;
+        if(curKey() !== key) return;                     // another day or pier was opened meanwhile
+        if(!ok && !confirm('โหลดรายชื่อล่าสุดไม่สำเร็จ ชื่อที่เพิ่งพิมพ์อาจไม่อยู่ในไฟล์\n\nดาวน์โหลด Excel จากข้อมูลบนหน้าจอเลยไหม')) return;
+        return L[name].apply(self, args);
+      });
+    };
+  }
+  freshThen('pkSetXls');
+  freshThen('pkTkExcel');
+
+  O.parkSets = { load: load, reread: reread, state: st };
 })();

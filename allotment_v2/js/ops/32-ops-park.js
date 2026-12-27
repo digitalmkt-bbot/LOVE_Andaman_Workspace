@@ -49,7 +49,8 @@
   }
 
   /* ── reads ──────────────────────────────────────────────────────────── */
-  function load(pier, date){
+  // `also` (§pkXlsFresh): another read this one waits for, so both are on screen in one redraw.
+  function load(pier, date, also){
     pier = pier || curPier(); date = date || curDate();
     if(!pier || !date) return Promise.resolve(null);
     var key = pier + '|' + date, my = ++st.seq;
@@ -57,9 +58,10 @@
     // The going heads by nationality (pk2BoatS's pax8) are the server's booked.nationality of the pier day's boats, or its
     // booked.nationality_real when a trip on the boat has a real nationality split (has_thai_passengers: legacy pkTkData's
     // `P.hasNat ? P.n : P`, §parkNat 2026-11-25; the month overview's server figures make the same choice).
-    return Promise.all([
+    return st.last = Promise.all([
       O.get('/v1/pier-office/' + enc(pier) + '/park-tickets', { date: date }),
-      O.get('/v1/pier-office/' + enc(pier) + '/days/' + enc(date) + '/boats')
+      O.get('/v1/pier-office/' + enc(pier) + '/days/' + enc(date) + '/boats'),
+      also
     ]).then(function(r){
       var j = r[0], nat = {};
       ((r[1] && r[1].boats) || []).forEach(function(b){
@@ -67,7 +69,7 @@
         var src = (k.has_thai_passengers && k.nationality_real) ? k.nationality_real : k.nationality;
         if(src) nat[b.boat_id] = src;
       });
-      if(my !== st.seq) return j;                      // a later request for another day won
+      if(my !== st.seq) return st.last;                // a later request won: done when that one is
       st.pending = ''; st.key = key; st.nat = nat;
       st.boats = (j && j.boats) || []; st.tickets = (j && j.tickets) || [];
       if(j && Array.isArray(j.types)) st.types = j.types;
@@ -215,7 +217,10 @@
   function writeDay(label, fn){
     return O.queue(fn).then(function(r){
       O.wrote('park');
-      return load().then(function(){ return r; });
+      /* §pkXlsFresh (2026-12-27) · owner "28 เราใส่ชื่อไปแล้ว Excel ไม่โหลด": a saved ticket set lists people too, and it was not read
+         again after a name / nationality / type was typed, so the set (and its Excel) stayed blank until the page was reloaded */
+      var S = O.parkSets;
+      return load(null, null, S && S.reread ? S.reread() : null).then(function(){ return r; });
     }, function(e){
       O.fail(failTitle(label, e), e);
       redraw();
