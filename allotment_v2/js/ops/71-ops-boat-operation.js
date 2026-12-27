@@ -81,7 +81,14 @@
     var cbs = thens; thens = [];
     if(!enabled() || !need.length) return;
     need = need.filter(function(d){ return !fresh(d) && inflight[d] !== epoch; });
-    var jobs = runsOf(need).map(function(run){
+    var jobs = runsOf(need).map(readRun);
+    Promise.all(jobs).then(function(r){
+      if(!r.some(Boolean)) return;
+      var seen = [];
+      cbs.forEach(function(f){ if(seen.indexOf(f) < 0){ seen.push(f); try{ f(); }catch(_){} } });
+    });
+  }
+  function readRun(run){
       var e = epoch, ds = [];
       for(var x = run.from; x <= run.to; x = O.shift(x, 1)) { ds.push(x); inflight[x] = e; }
       /* reads stay off O.queue (it serialises writes): a deployment save waited 18-25 s behind them.
@@ -102,16 +109,37 @@
         try{ console.warn('[ops] boat operation fleet panel did not load · legacy figures kept · ' + (err && err.message)); }catch(_){}
         return false;
       });
-    });
-    Promise.all(jobs).then(function(r){
-      if(!r.some(Boolean)) return;
-      var seen = [];
-      cbs.forEach(function(f){ if(seen.indexOf(f) < 0){ seen.push(f); try{ f(); }catch(_){} } });
-    });
+  }
+
+  /* §bopCalm (2026-12-27) · owner: "ช้ามาก ทั้งหน้าของ Operation". Every save by any desk dropped what the page held and asked the
+     whole month again 300 ms later (two reads of up to 62 days), also while the last read was still on its way, and an answer
+     that a save overtook was thrown away. With a save every 2-4 s and answers slower than that, the page asked without end and
+     never got to keep an answer. Now, while this page is open, another desk's save keeps the figures on screen and marks them
+     to be read again: one read at a time, after a wait (3 s at least, twice the last answer's time, 30 s at most). This
+     window's own save drops and asks at once, as before. */
+  var dirty = false, calmT = null, calmBusy = false, lastTook = 0;
+  function calmWait(){ return Math.min(30000, Math.max(3000, 2 * lastTook)); }
+  function calmLater(){
+    if(calmT || calmBusy) return;
+    calmT = setTimeout(function(){ calmT = null; calmRead(); }, calmWait());
+  }
+  function calmRead(){
+    if(!dirty || calmBusy || !enabled()) return;
+    if(!wanted.length || O.activeView() !== 'operation'){ dirty = false; epoch++; return; }   // page left: the next draw asks, as before
+    dirty = false; calmBusy = true;
+    var t0 = Date.now();
+    Promise.all(runsOf(wanted.filter(function(d){ return d && inflight[d] !== epoch; })).map(readRun)).then(function(r){
+      calmBusy = false; lastTook = Date.now() - t0;
+      if(r.some(Boolean)) redraw();
+      if(dirty) calmLater();
+    }, function(){ calmBusy = false; if(dirty) calmLater(); });
   }
 
   /* any write could change a status, a pier, a deployment or a seat count: the answers are old until read again */
-  function stale(){
+  function stale(kind){
+    var remote = (kind && typeof kind === 'object') || /^remote:/.test(String(kind || ''));
+    if(remote && enabled() && wanted.length && O.activeView() === 'operation'){ dirty = true; calmLater(); return; }   // §bopCalm
+    dirty = false;
     epoch++;
     clearTimeout(timer);
     if(!enabled()) return;
