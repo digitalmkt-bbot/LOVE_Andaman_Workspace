@@ -298,3 +298,73 @@ test('a range start moved past its end takes the end with it (one PATCH), and an
   rt.ctx.vehStatusSet('veh01', 0, 'to', '2030-01-09'); await rt.settle();
   assert.deepEqual(plain(rt.writes()[2].body), { to_date: '2030-01-09' });
 });
+
+/* §vehLive (2026-12-27): another desk's change of a van's day reaches the month table without waiting for the 60 s window */
+const otherDesk = (rt, vanId, date = D) => rt.O.changed({ version: 9, kind: 'van_day', entity_id: date + ':' + vanId, action: 'updated', route_days: [{ route_id: 'r2', service_date: date }] });
+const liveRig = async (over = {}) => {
+  const server = { veh01: ['r1'], veh02: [] }; const hold = { on: false, go: [] };
+  const rt = runtime({ handlers: {
+    'GET /operations/van-days': (b, path) => {
+      const body = { vans: [van('veh01'), van('veh02')], status_ranges: [], zone_ranges: [], days: Object.keys(server).map((id) => cell(id, D, { route_ids: server[id].slice() })) };
+      return hold.on ? new Promise((ok) => hold.go.push(() => ok({ body }))) : { body };
+    },
+    ['PUT /operations/van-days/' + D + '/veh01']: (b) => { server.veh01 = b.route_ids; return { body: cell('veh01', D, b) }; }, ...over } });
+  await rt.loadVans();
+  const reads = () => rt.requests.filter((r) => r.method === 'GET' && r.path.startsWith('/operations/van-days')).slice(1).map((r) => r.path);
+  const routes = (id) => plain((rt.ctx.SB_VEHICLES.find((v) => v.id === id).dayRoute || {})[D] || []);
+  return { rt, server, hold, reads, routes };
+};
+
+test("another desk's programme change: that day alone is read once, only the named vans change, the cells are drawn", async () => {
+  const { rt, server, reads, routes } = await liveRig();
+  server.veh01 = ['r2']; server.veh02 = ['r1'];
+  otherDesk(rt, 'veh01'); otherDesk(rt, 'veh01');
+  await rt.fire();
+  assert.deepEqual(reads(), ['/operations/van-days?from=' + D + '&to=' + D]);
+  assert.deepEqual(routes('veh01'), ['r2']);
+  assert.deepEqual(routes('veh02'), [], 'a van the feed did not name is left as it is');
+  assert.deepEqual(rt.legacyCalls.filter((c) => c[0] === '_vehDayRefresh').map((c) => c[1]), [['veh01', D]]);
+  server.veh01 = []; otherDesk(rt, 'veh01'); await rt.fire();
+  assert.deepEqual(routes('veh01'), [], 'a cleared day is cleared here too');
+  await rt.fire(); assert.equal(reads().length, 2, 'nothing more is asked');
+});
+
+test('another page is open: the day is read when Transfer Fleet is drawn, not before', async () => {
+  const { rt, server, reads, routes } = await liveRig();
+  const at = (view) => { rt.ctx.document.querySelector = () => ({ dataset: { view } }); };
+  at('booking'); server.veh01 = ['r2']; otherDesk(rt, 'veh01'); await rt.fire();
+  assert.equal(reads().length, 0);
+  at('vehicles'); rt.ctx.renderVehicles(); await rt.fire();
+  assert.equal(reads().length, 1); assert.deepEqual(routes('veh01'), ['r2']);
+});
+
+test("a save made here while the day is being read is not overwritten by the older answer", async () => {
+  const { rt, server, hold, reads, routes } = await liveRig();
+  server.veh01 = ['r2']; otherDesk(rt, 'veh01'); hold.on = true; await rt.fire();
+  rt.ctx.vehDaySetRoutes('veh01', D, ['r3']); await rt.settle();
+  assert.deepEqual(routes('veh01'), ['r3']);
+  hold.on = false; hold.go.splice(0).forEach((f) => f()); await rt.settle();
+  assert.deepEqual(routes('veh01'), ['r3'], 'kept');
+  await rt.fire(); assert.equal(reads().length, 2, 'and asked again'); assert.deepEqual(routes('veh01'), ['r3']);
+});
+
+test('an open day popup is not redrawn under the user; the cell is drawn when it closes', async () => {
+  const { rt, server, routes } = await liveRig();
+  let open = true; const was = rt.ctx.document.getElementById;
+  rt.ctx.document.getElementById = (id) => (id === 'veh-day-modal' && open ? {} : was(id));
+  server.veh01 = ['r2']; otherDesk(rt, 'veh01'); await rt.fire();
+  const drawn = () => rt.legacyCalls.filter((c) => c[0] === '_vehDayRefresh').length;
+  assert.deepEqual(routes('veh01'), ['r2']); assert.equal(drawn(), 0);
+  await rt.fire(); assert.equal(drawn(), 0);
+  open = false; await rt.fire(); assert.equal(drawn(), 1);
+});
+
+test('the read fails: the day stays marked and is asked again', async () => {
+  let fail = false;
+  const { rt, server, routes } = await liveRig();
+  const f = rt.ctx.laOpsFetch; rt.ctx.laOpsFetch = (p, o) => (fail && o.method === 'GET' ? Promise.reject(new Error('offline')) : f(p, o));
+  fail = true; server.veh01 = ['r2']; otherDesk(rt, 'veh01'); await rt.fire();
+  assert.deepEqual(routes('veh01'), ['r1']);
+  fail = false; await rt.fire(); await rt.fire();
+  assert.deepEqual(routes('veh01'), ['r2']);
+});

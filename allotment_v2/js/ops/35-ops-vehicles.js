@@ -100,6 +100,7 @@
       var host = elById('vehicles-host');
       if(host) host.innerHTML = O.loadingHtml('Loading vans…');
     } else r = originals.renderVehicles ? originals.renderVehicles.apply(this, arguments) : undefined;
+    liveSoon(LIVE_MS);                                   // §vehLive · days changed while another page was open
     var dates = screenDates();
     var loaded = false, wasLoaded = !!(V.vansLoaded && V.vansLoaded());
     dates.reduce(function(p, d){
@@ -234,12 +235,63 @@
   function putDay(id, date, body, title, after){
     if(!guard()) return;
     var v = vehOf(id); if(!v || !date) return;
+    ownStart(date, id);
     send('PUT', '/operations/van-days/' + enc(date) + '/' + enc(id), body).then(function(c){
+      ownEnd(date, id);
       applyCell(vehOf(id), c);
       if(after) after();
       else { call('_vehDayRefresh', id, date); }
-    }, function(e){ O.fail(title + ' · ' + failCode(e), e); call('_vehDayRefresh', id, date); });
+    }, function(e){ ownEnd(date, id); O.fail(title + ' · ' + failCode(e), e); call('_vehDayRefresh', id, date); });
   }
+  /* §vehLive (2026-12-27) · owner: another desk's change of a van's programme must show here. The van-days window is held 60 s
+     (loadVans) and no change made it old, so the month table kept the old programme for a minute, and after that until something
+     drew the page. Now the change feed's van_day row names its cell ('date:van'): that DAY alone is read, and only the named vans
+     are put on the page. Rows of one moment share a read. Another page is open: the days wait, and are read when Transfer Fleet is
+     drawn. A cell this window is saving is not overwritten: it is read again once the save has its answer. */
+  var ownBusy = {}, ownSeq = {}, stale = {}, liveTimer = null, liveReading = false, LIVE_MS = 250, LIVE_RETRY_MS = 5000;
+  function ownStart(date, id){ var k = date + ':' + id; ownBusy[k] = (ownBusy[k] || 0) + 1; ownSeq[k] = (ownSeq[k] || 0) + 1; }
+  function ownEnd(date, id){ var k = date + ':' + id; ownBusy[k]--; ownSeq[k]++; if(stale[date] && stale[date][id]) liveSoon(LIVE_MS); }
+  function markStale(date, id){ (stale[date] = stale[date] || {})[id] = true; }
+  function onFleet(){ return !O.activeView || O.activeView() === 'vehicles'; }
+  function liveSoon(ms){ if(!liveTimer && !liveReading && Object.keys(stale).length) liveTimer = setTimeout(function(){ liveTimer = null; readStale(); }, ms); }
+  function readStale(){
+    if(liveReading || !O.enabled() || !onFleet() || !V.vansLoaded()) return;
+    var date = Object.keys(stale).filter(function(d){ return Object.keys(stale[d]).some(function(id){ return !ownBusy[d + ':' + id]; }); })[0];
+    if(!date) return;
+    var ids = Object.keys(stale[date]).filter(function(id){ return !ownBusy[date + ':' + id]; }), seq = {};
+    ids.forEach(function(id){ seq[id] = ownSeq[date + ':' + id] || 0; delete stale[date][id]; });
+    if(!Object.keys(stale[date]).length) delete stale[date];
+    liveReading = true;
+    O.get('/operations/van-days', { from: date, to: date }).then(function(j){
+      liveReading = false;
+      var put = [];
+      ((j && j.days) || []).forEach(function(c){
+        if(c.service_date !== date || ids.indexOf(c.van_id) < 0) return;
+        if((ownSeq[date + ':' + c.van_id] || 0) !== seq[c.van_id]){ markStale(date, c.van_id); return; }   // saved here meanwhile: this answer may be older
+        if(vehOf(c.van_id)){ applyCell(vehOf(c.van_id), c); put.push(c.van_id); }
+      });
+      if(put.length) drawCells(date, put);
+      liveSoon(LIVE_MS);
+    }, function(e){
+      liveReading = false;
+      ids.forEach(function(id){ markStale(date, id); });
+      console.warn('[ops] van day ' + date + ' did not load · ' + (e && e.message));
+      liveSoon(LIVE_RETRY_MS);
+    });
+  }
+  /* an open window (a day being ticked, a form) is left alone: the cells behind it are drawn when it closes */
+  function drawCells(date, ids){
+    if(!onFleet()) return;
+    if(MODALS.some(elById)){ setTimeout(function(){ drawCells(date, ids); }, 1000); return; }
+    ids.forEach(function(id){ call('_vehDayRefresh', id, date); });
+    call('_vehSumRefresh');
+  }
+  O.onChange(function(change){
+    if(!change || change.kind !== 'van_day') return;
+    var m = /^(\d{4}-\d{2}-\d{2}):(.+)$/.exec(String(change.entity_id || '')); if(!m) return;
+    markStale(m[1], m[2]);
+    liveSoon(LIVE_MS);
+  });
   function routesAfter(id, date){ return function(){ call('_vehDayRefresh', id, date); call('_vehSumRefresh'); }; }
   wrap('vehDaySetZone', function(id, date, z){ putDay(id, date, { zone: z || null }, 'Van zone not saved'); });
   wrap('vehDaySetRoute', function(id, date, rid){ putDay(id, date, { route_ids: rid ? [rid] : [] }, 'Van route not saved', routesAfter(id, date)); });
