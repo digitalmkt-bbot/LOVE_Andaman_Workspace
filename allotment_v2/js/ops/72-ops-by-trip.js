@@ -53,8 +53,8 @@
   /* §lateCalm (2026-12-27) · "asked again at once" counted every desk's save. On a busy day somebody saves every 2-4 s; once the
      server takes that long to answer, every answer is late and every open window asks again without a pause, which keeps the
      server slow. At once is kept for this window's own save (what §ntFast was for). After another desk's save the window waits
-     before it asks again: 3 s at least, twice the time the last answer took when the server is slow, 30 s at most. */
-  function lateWait(took){ return Math.min(30000, Math.max(3000, 2 * (took || 0))); }
+     before it asks again: 0.4 s at least (§calmFast, was 3 s), twice the time the last answer took when the server is slow, 30 s at most. */
+  function lateWait(took){ return Math.min(30000, Math.max(400, 2 * (took || 0))); }
   window.laOpsLateWait = lateWait;
   function loadLater(date, land, k, took){
     var e = cache[k]; if(!e || e.waiting) return;

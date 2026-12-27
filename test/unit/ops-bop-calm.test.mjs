@@ -23,7 +23,7 @@ function harness() {
   };
   const ctx = {
     console, Promise, Date, JSON, Math, Object, Array, String, Number, Error, RegExp, Set, Map,
-    setTimeout: (f, ms) => { if (ms >= 1000) st.timers.push({ f, ms }); else setImmediate(f); return 1; }, clearTimeout() {}, laOps: O,
+    setTimeout: (f, ms) => { if (ms >= 400) st.timers.push({ f, ms }); else setImmediate(f); return 1; }, clearTimeout() {}, laOps: O,
     BOATS: [], ROUTES: [], SB_BOOKINGS: [], _bop2: { pier: 'all', selDate: D },
     bop2GetDates: () => [D], renderOp: () => { st.draws++; },
   };
@@ -43,7 +43,7 @@ test('another desk\'s saves: no read at once, one read after the wait, however m
   for (let i = 0; i < 6; i++) { st.remote(); await tick(); }
   assert.equal(st.reads, 1, 'nothing asked at once');
   assert.equal(st.timers.length, 1, 'one wait');
-  assert.ok(st.timers[0].ms >= 3000 && st.timers[0].ms <= 30000);
+  assert.ok(st.timers[0].ms >= 400 && st.timers[0].ms <= 30000);
   ctx.renderOp(); await tick();
   assert.equal(st.reads, 1, 'a draw meanwhile keeps the figures it holds');
   st.timers.shift().f(); await tick();
@@ -77,4 +77,18 @@ test('page not open: another desk\'s save asks nothing, the next draw reads', as
   assert.equal(st.reads, 1); assert.equal(st.timers.length, 0);
   st.view = 'operation'; ctx.renderOp(); await tick();
   assert.equal(st.reads, 2);
+});
+
+test('§calmFast · another desk\'s save while this window\'s own read is on its way is not lost', async () => {
+  const { ctx, st } = harness();
+  ctx.renderOp(); await tick(); await st.answer();
+  st.own(); await tick();                                   // own save: read 2 on its way
+  assert.equal(st.reads, 2);
+  st.remote(); await tick();                                // another desk saves meanwhile
+  st.timers.shift().f(); await tick();                      // the wait ends while read 2 is still out
+  assert.equal(st.reads, 2, 'no read on top');
+  assert.equal(st.timers.length, 1, 'it waits again instead of forgetting');
+  await st.answer();
+  st.timers.shift().f(); await tick();
+  assert.equal(st.reads, 3, 'read again once the own read is back');
 });

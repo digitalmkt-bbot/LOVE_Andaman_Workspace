@@ -46,7 +46,7 @@
   function boardLater(date, took){               // §lateCalm · see 72-ops-by-trip.js: after another desk's save the next read waits
     var e = vb[date]; if(!e || e.waiting) return;
     e.waiting = true;
-    var ms = (typeof window.laOpsLateWait === 'function') ? window.laOpsLateWait(took) : 3000;
+    var ms = (typeof window.laOpsLateWait === 'function') ? window.laOpsLateWait(took) : 400;
     setTimeout(function(){ var x = vb[date]; if(!x) return; x.waiting = false; if(x.stale && !x.busy) loadBoard(date); }, ms);
   }
   function loadBoard(date){

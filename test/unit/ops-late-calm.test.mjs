@@ -22,7 +22,7 @@ test('By trip: another desk\'s save during a read does not ask again at once; it
   get(); get(); await x.r.settle();
   assert.equal(x.count(), 1, 'the page drawing again does not ask either');
   assert.equal(x.waits.length, 1, 'one wait');
-  assert.ok(x.waits[0].ms >= 3000 && x.waits[0].ms <= 30000, 'between 3 and 30 s');
+  assert.ok(x.waits[0].ms >= 400 && x.waits[0].ms <= 30000, 'between 0.4 and 30 s');
   x.waits[0].fn(); await x.r.settle();
   assert.equal(x.count(), 2, 'asked once after the wait');
   x.release(); await x.r.settle();
@@ -43,7 +43,7 @@ test('By trip: this window\'s own save still asks again at once, also during a w
 
 test('the wait grows with a slow server and stops at 30 s', () => {
   const r = runtime({ files: ['72-ops-by-trip.js'], handlers: {} });
-  assert.equal(r.ctx.laOpsLateWait(200), 3000);
+  assert.equal(r.ctx.laOpsLateWait(200), 400);
   assert.equal(r.ctx.laOpsLateWait(6000), 12000);
   assert.equal(r.ctx.laOpsLateWait(60000), 30000);
 });

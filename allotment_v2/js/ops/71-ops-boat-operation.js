@@ -118,7 +118,7 @@
      to be read again: one read at a time, after a wait (3 s at least, twice the last answer's time, 30 s at most). This
      window's own save drops and asks at once, as before. */
   var dirty = false, calmT = null, calmBusy = false, lastTook = 0;
-  function calmWait(){ return Math.min(30000, Math.max(3000, 2 * lastTook)); }
+  function calmWait(){ return Math.min(30000, Math.max(400, 2 * lastTook)); }   // §calmFast: 0.4 s when the server is quick, as before §bopCalm (was 3 s)
   function calmLater(){
     if(calmT || calmBusy) return;
     calmT = setTimeout(function(){ calmT = null; calmRead(); }, calmWait());
@@ -126,9 +126,12 @@
   function calmRead(){
     if(!dirty || calmBusy || !enabled()) return;
     if(!wanted.length || O.activeView() !== 'operation'){ dirty = false; epoch++; return; }   // page left: the next draw asks, as before
+    /* §calmFast · a read of these days is still on its way (this window's own save asked it): its answer may be older than the
+       other desk's change, so this one waits for it instead of being dropped */
+    if(wanted.some(function(d){ return d && inflight[d] === epoch; })){ calmLater(); return; }
     dirty = false; calmBusy = true;
     var t0 = Date.now();
-    Promise.all(runsOf(wanted.filter(function(d){ return d && inflight[d] !== epoch; })).map(readRun)).then(function(r){
+    Promise.all(runsOf(wanted.filter(Boolean)).map(readRun)).then(function(r){
       calmBusy = false; lastTook = Date.now() - t0;
       if(r.some(Boolean)) redraw();
       if(dirty) calmLater();
