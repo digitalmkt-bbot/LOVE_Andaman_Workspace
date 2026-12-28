@@ -363,6 +363,16 @@ function _opsSkipsRemoteBooking(change){
 }
 /* §remoteBooking · another user wrote a booking: re-read just that booking (GET /v1/bookings/{id}); a burst of more than 8
    is read as one list since the first change (updated_since). Deleted or gone (404) = removed from the screen's list. */
+var OPS_LEFT_OUT_MAX=40, OPS_LEFT_OUT_GAP_MS=5000;
+/* the rest of a long catch-up: OPS_LEFT_OUT_MAX more each time, then the open check-in sheet is drawn with them. Hidden again: wait. */
+function _opsReadLeftOut(ids,one){
+  if(typeof document!=='undefined' && document.hidden){ setTimeout(function(){ _opsReadLeftOut(ids,one); },OPS_LEFT_OUT_GAP_MS); return; }
+  var now=ids.splice(0,OPS_LEFT_OUT_MAX), next=function(){ var id=now.shift(); return id===undefined?null:one(id).then(next); };
+  Promise.all([next(),next(),next(),next()]).then(function(){
+    var O=window.laOps; if(O && O.redrawLater){ O.redrawLater('renderVanCheckin','vancheckin'); O.redrawLater('renderPierCheckin','piercheckin'); O.redrawLater('renderLandCheckin','landcheckin'); }
+    if(ids.length) setTimeout(function(){ _opsReadLeftOut(ids,one); },OPS_LEFT_OUT_GAP_MS);
+  });
+}
 function _opsRefreshRemoteBookings(){
   var ids=Object.keys(_opsRemoteBookingIds).filter(function(id){ return _opsRemoteBookingIds[id]!=='deleted'; }), since=_opsRemoteBookingSince;
   _opsRemoteBookingIds=Object.create(null); _opsRemoteBookingSince=null; _opsRemoteBookingTimer=null;
@@ -374,9 +384,9 @@ function _opsRefreshRemoteBookings(){
     }).then(function(j){ if(j && j.id) _opsBookingMerge([bookingV2FromOpsBooking(j)]); }).catch(function(e){ console.warn('[opsSync] could not refresh booking '+id+': '+((e&&e.message)||e)); });
   }, work;
   if(ids.length>8 && since){
-    var all=[], page=function(cursor){
+    var all=[], answered=true, page=function(cursor){
       return window.laOpsFetch('/v1/bookings?updated_since='+encodeURIComponent(since)+'&limit='+OPS_BOOKING_PAGE+(cursor?'&cursor='+encodeURIComponent(cursor):'')).then(function(r){ return r.ok?r.json():null; }).then(function(j){
-        if(!j || !Array.isArray(j.bookings)) return;
+        if(!j || !Array.isArray(j.bookings)){ answered=false; return; }
         Array.prototype.push.apply(all,j.bookings);
         if(j.next_cursor && all.length<20000) return page(j.next_cursor);
       });
@@ -384,13 +394,15 @@ function _opsRefreshRemoteBookings(){
     work=page(null).then(function(){
       _opsBookingMerge(all.map(bookingV2FromOpsBooking));
       /* §ckManyTicks (2026-12-28) · owner: "กดแล้วเด้ง กดใหม่". A check-in does not move its booking's updated_at, so this list does not
-         carry it: when more than 8 changed bookings came together (a window behind others, a list left open), their ticks never
-         reached this screen, the rows stayed Standby and staff ticked them again. The named bookings the list left out are read
-         one by one, 4 at a time. */
+         carry it: when more than 8 changed bookings came together (a window that was hidden, a list left open), their ticks never
+         reached this screen, the rows stayed Standby and staff ticked them again. The bookings the list left out are read one by
+         one, only those this window holds (any other is read with its day), 4 at a time and OPS_LEFT_OUT_MAX in one go: the
+         rest follow after OPS_LEFT_OUT_GAP_MS. A list that failed is not made up for with single reads: the server is in trouble then. */
+      if(!answered){ console.warn('[opsSync] the list of changed bookings failed: '+ids.length+' not refreshed'); return; }
       var got=Object.create(null); all.forEach(function(j){ if(j && j.id) got[String(j.id)]=true; });
-      var left=ids.filter(function(id){ return !got[id]; });
+      var left=ids.filter(function(id){ return !got[id] && _opsHoldsBooking(id); }), rest=left.splice(OPS_LEFT_OUT_MAX);
       var next=function(){ var id=left.shift(); return id===undefined?null:one(id).then(next); };
-      return Promise.all([next(),next(),next(),next()]);
+      return Promise.all([next(),next(),next(),next()]).then(function(){ if(rest.length) setTimeout(function(){ _opsReadLeftOut(rest,one); },OPS_LEFT_OUT_GAP_MS); });
     }).catch(function(e){ console.warn('[opsSync] could not refresh changed bookings: '+((e&&e.message)||e)); });
   }else work=Promise.all(ids.map(one));
   /* §ckLiveMerge · the read on its way is kept, so a redraw that asks while it runs waits for it (_opsRemoteBookingsFlush) */
