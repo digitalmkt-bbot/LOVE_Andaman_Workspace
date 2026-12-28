@@ -65870,6 +65870,11 @@ function pkLotSelHtml(cur, call){   /* ตัวเลือก Lot 1 … Lot �
   for(var i=1;i<=top;i++) o+='<option value="'+i+'"'+(i===cur?' selected':'')+'>Lot '+i+(i>last?' (ใหม่)':'')+'</option>';
   return '<select class="pk3-lsel'+(cur>1?' l2':'')+'" aria-label="Lot" onchange="'+call+'">'+o+'</select>';
 }
+/* §pkLotFold (2026-12-28) · owner "ขอให้สามารถยุบ ขยายได้" · กดหัว Lot = ยุบ/ขยายรายการชุดของ Lot นั้น · หัว Lot ยังบอกจำนวนชุด คน ยอดเงิน และ Excel
+   จำไว้ต่อท่า+วัน (เปลี่ยนวันกลับมาขยายหมด) · เป็นแค่การแสดงผล ไม่แตะข้อมูล */
+var _pkLotFold={k:'',o:{}};
+function pkLotFolded(n){ return _pkLotFold.k===pkLotKey() && !!_pkLotFold.o[n]; }
+function pkLotFoldTog(n){ if(_pkLotFold.k!==pkLotKey()) _pkLotFold={k:pkLotKey(),o:{}}; if(_pkLotFold.o[n]) delete _pkLotFold.o[n]; else _pkLotFold.o[n]=1; renderPierPark(); }
 function pkLotPick(n){ _pkLotSel={k:pkLotKey(), n:parseInt(n,10)||1}; renderPierPark(); }
 function pkLotNew(){ pkLotPick(pkLotLast()+1); }
 function pkSetLot(id, n){
@@ -66477,10 +66482,11 @@ function pk3Side(flat, TY, TYM, ro, part){
   var many=lots.some(function(n){ return n>1; });
   var lotHead=function(n, list){ var c={}, t=0, a=0; list.forEach(function(S){ a+=pkSetAmt(S).amt; (S.people||[]).forEach(function(q){ c[q.cat]=(c[q.cat]||0)+1; t++; }); });
     var ab=function(k){ var m=PK_LINE_MAIN.filter(function(x){ return x[0]===k; })[0]; return m?m[1]:((TYM[k]||{}).s||k); };
-    return '<div class="pk3-lh"><span class="lt'+(n>1?' l2':'')+'">Lot '+n+'</span><span class="t"><b>'+list.length+' ชุด · '+t+' คน</b><small>'
+    var fd=pkLotFolded(n);
+    return '<div class="pk3-lh'+(list.length?' cl':'')+(fd?' fd':'')+'"'+(list.length?(' onclick="if(!event.target.closest(\'button.x\')) pkLotFoldTog('+n+')" title="'+(fd?'กดเพื่อขยายรายการชุด':'กดเพื่อยุบรายการชุด')+'"'):'')+'>'+(list.length?('<span class="cv" aria-hidden="true">'+(fd?'&#9656;':'&#9662;')+'</span>'):'')+'<span class="lt'+(n>1?' l2':'')+'">Lot '+n+'</span><span class="t"><b>'+list.length+' ชุด · '+t+' คน</b><small>'
       +(list.length?pk3TyOrder(TY).filter(function(T){ return c[T.k]; }).map(function(T){ return c[T.k]+' '+e(ab(T.k)); }).join(' · '):'ยังไม่มีชุด · ชุดที่บันทึกต่อไปเข้า Lot นี้')+'</small></span>'
       +(list.length?('<b class="a">'+fmtB(a)+'</b><button type="button" class="x" onclick="pkSetXls(\'lot:'+n+'\')" title="Excel เฉพาะ Lot '+n+' · ลำละไฟล์">&#8681; Excel</button>'):'')+'</div>'; };
-  var rows=many ? lots.sort(function(a,b){ return a-b; }).map(function(n){ var list=sets.filter(function(S){ return pkLotOf(S)===n; }); return lotHead(n,list)+boatRows(list); }).join('') : boatRows(sets);
+  var rows=many ? lots.sort(function(a,b){ return a-b; }).map(function(n){ var list=sets.filter(function(S){ return pkLotOf(S)===n; }); var br=boatRows(list);   /* วาดทุก Lot เสมอ · ยอดรวมท้ายการ์ดนับตอนวาดแถว */ return lotHead(n,list)+(pkLotFolded(n)?'':br); }).join('') : boatRows(sets);
   var missK=Object.keys(missAll);
   if(waitAll) rows+='<div class="pk3-wsum">&#9888; รายชื่อยังไม่ครบ · รอชื่อ '+waitAll+' คน ใน '+waitSets+' ชุด · เติมชื่อให้ครบก่อนยื่นด่าน</div>';   /* §pkSetWait */
   if(sets.length) rows+='<div class="pk3-gsum"><span>รวมทุกชุด · '+sets.length+' ชุด · '+grandN+' คน'+(missK.length?('<small>ยังไม่ตั้งราคา: '+missK.map(function(c){ return e((TYM[c]||{}).s||c); }).join(', ')+' · ตั้งได้ที่ตารางคำนวณ</small>'):'<small>ราคา/ใบ จากตารางคำนวณ</small>')+'</span><b>'+fmtB(grand)+'</b></div>';
@@ -66908,6 +66914,7 @@ function pk3CSS(S){
   S+' .pk3-sr{position:relative;display:flex;align-items:stretch;border-bottom:1px solid #EEF0F4} '+S+' .pk3-sr .pk3-set{flex:1;min-width:0;border-bottom:none;padding-left:9px} '+S+' .pk3-sr .pk3-lsel{flex:none;align-self:center;margin-left:10px;width:62px}',
   S+' .pk3-lsel{height:26px;padding:0 4px;border:1px solid #DFE3E9;border-radius:7px;background:#fff;color:'+M+';font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer} '+S+' .pk3-lsel.l2{background:#E6F8FC;border-color:#9FDDEB;color:'+N+'}',
   S+' .pk3-lh{display:flex;align-items:center;gap:9px;padding:9px 14px;background:#F6F8FB;border-top:2px solid '+N+';border-bottom:1px solid #E3E7EE}',
+  S+' .pk3-lh.cl{cursor:pointer;user-select:none} '+S+' .pk3-lh.cl:hover{background:#EEF2F8} '+S+' .pk3-lh .cv{flex:none;width:12px;margin-right:-3px;color:'+M+';font-size:12px;text-align:center}',
   S+' .pk3-lh .lt{flex:none;padding:3px 10px;border-radius:7px;background:#fff;border:1px solid #CBD3E1;color:'+N+';font-size:12.5px;font-weight:800} '+S+' .pk3-lh .lt.l2{background:#E6F8FC;border-color:#9FDDEB}',
   S+' .pk3-lh .t{flex:1;min-width:0;line-height:1.3} '+S+' .pk3-lh .t b{display:block;font-size:12.5px;color:'+N+'} '+S+' .pk3-lh .t small{display:block;font-size:11px;color:'+M+'}',
   S+' .pk3-lh .a{font-family:"DM Mono",monospace;font-size:13px;color:'+N+';white-space:nowrap} '+S+' .pk3-lh .x{flex:none;height:26px;padding:0 8px;border:1px solid #DFE3E9;border-radius:13px;background:#fff;color:'+N+';font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}',
