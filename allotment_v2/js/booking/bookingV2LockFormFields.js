@@ -94,8 +94,8 @@ function bookingV2LockFormFields(){
       <div style="margin-top:13px;font-size:11.5px;color:var(--ink-soft);background:#F7F6F1;border-radius:9px;padding:9px 12px;line-height:1.55">${summary}</div>${zeroWarn}`;
 }
 
-/* §lkExpTime · "2026-12-02 18:00" · ไม่มีเวลา = วันที่อย่างเดียว (ปล่อยตอนสิ้นวัน) */
+/* §lkExpTime · "02/12/2026 18:00" · ไม่มีเวลา = วันที่อย่างเดียว (ปล่อยตอนสิ้นวัน) */
 function bookingV2LockExpTxt(l){
   if(!l || !l.expiry) return '';
-  return l.expiry + (l.expiryTime ? (' '+l.expiryTime) : '');
+  return bkNbfDMY(l.expiry) + (l.expiryTime ? (' '+l.expiryTime) : '');
 }
