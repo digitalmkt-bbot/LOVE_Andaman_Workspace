@@ -318,3 +318,19 @@ test('legacy mode delegates to original daily/project/safety functions without A
   assert.equal(window.flProjStart('proj_1'), 'legacy');
   assert.equal(calls.includes('api'), false);
 });
+
+// §flSvc (2026-12-28) · the dinghy is filled up on no fixed day: the pier's saved (locked) day refuses a passenger boat's fuel, not its own.
+test('§flSvc · fuel of a service boat is sent when its pier has saved the day; a passenger boat is still refused', async () => {
+  const rt = createRuntime();
+  await rt.tick(); await rt.tick();
+  rt.window.flDRLocked = () => true;
+  const boats = { b1: { id: 'b1', pier: 'panwa' }, dinghy: { id: 'dinghy', pier: 'panwa', serviceBoat: true } };
+  Object.assign(rt.context, { getBoat: (id) => boats[id], getBoatCurrentPier: (b) => b.pier, boatIsService: (b) => !!(b && b.serviceBoat) });
+  const sent = (id) => rt.calls.some((x) => x.method === 'PATCH' && x.path === '/v1/fleet/daily-log/2026-10-12/boats/' + id);
+  rt.window.flSaveFuel('2026-10-12', 'b1', '150');
+  await rt.tick();
+  assert.equal(sent('b1'), false);
+  rt.window.flSaveFuel('2026-10-12', 'dinghy', '20');
+  await rt.tick();
+  assert.equal(sent('dinghy'), true);
+});

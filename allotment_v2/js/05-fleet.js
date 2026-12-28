@@ -8905,7 +8905,7 @@ function flExtraBoats(ds,pierKey){
   var out=[];
   try{
     (typeof BOATS!=='undefined'?BOATS:[]).forEach(function(b){
-      if(!b || b.retired) return;
+      if(!b || b.retired || boatIsService(b)) return;   /* §flSvc · เรือบริการไม่มีแถวในตารางของท่า */
       var isCh=(b.ownership==='charter');
       if(!isCh && !(typeof FL_ENGINES!=='undefined'?FL_ENGINES:[]).some(function(e){ return e.boatId===b.id; })) return;
       if(isCh && !flDRRan(ds,b)) return;
@@ -9270,7 +9270,7 @@ function flPosOpen(ds,pierKey,bid){
   if(typeof window.laCanEditArea==='function' && !window.laCanEditArea('fleet') && !window.laCanEditArea('operations')){ alert('View only - you cannot edit the fleet log.'); return; }
   _FLX_POS={ds:ds,pier:pierKey||'',bid:bid||''};
   var b=bid?getBoat(bid):null, cur=b?flPosGet(ds,b):null, rec=b?((FL_DAILY[ds]||{})[bid]||{}).pos:null;
-  var boats=BOATS.filter(function(x){ return x && !x.retired && (x.ownership!=='charter' || (typeof flDRRan==='function' && flDRRan(ds,x)) || x.id===bid); })
+  var boats=BOATS.filter(function(x){ return x && !x.retired && !boatIsService(x) && (x.ownership!=='charter' || (typeof flDRRan==='function' && flDRRan(ds,x)) || x.id===bid); })
     .sort(function(a,c){ return String(a.name).localeCompare(String(c.name)); });
   var to=(cur&&cur.to)||pierKey||'panwa', from=(cur&&cur.from)||(to==='panwa'?'tublamu':'panwa');
   var opt=function(v,lbl,on){ return '<option value="'+v+'"'+(on?' selected':'')+'>'+lbl+'</option>'; };
@@ -9339,7 +9339,10 @@ function _flRenderDRInner(){
   if(typeof bookingV2CharterBoatHeal==='function') bookingV2CharterBoatHeal(ds);   // charter booking → ops.boatId so Daily log counts it
 
   // Computed metrics for the day
-  const companyBoats=BOATS.filter(b=>b.ownership!=='charter'&&!b.retired&&FL_ENGINES.some(e=>e.boatId===b.id));
+  const companyBoats=BOATS.filter(b=>b.ownership!=='charter'&&!b.retired&&!boatIsService(b)&&FL_ENGINES.some(e=>e.boatId===b.id));
+  /* §flSvc (2026-12-28) · owner "Dinghy อยากแยกจากเรือรับลูกค้า และเปิดเติมน้ำมันได้ ไม่ฟิกวัน"
+     เรือบริการออกจากตารางของท่าและทุกยอดของเรือรับลูกค้า · มีส่วนของตัวเองท้ายการ์ดท่า (svcBlock) */
+  const svcBoats=BOATS.filter(b=>b&&!b.retired&&boatIsService(b));
   /* ══ §drDate · สองบั๊กซ้อนกันในสามบรรทัดนี้ ═══════════════════════════════════
      1) เรียก getBoatCurrentPier(b) โดยไม่ส่งวันที่ · ในฟังก์ชันมี ds = ds || TODAY_STR
         หน้านี้เลยเอา "ตัวเลขของวันที่เลือก" มาใส่ใน "ผังเรือของวันนี้" เสมอ
@@ -9364,7 +9367,7 @@ function _flRenderDRInner(){
      "วิ่ง" = มีทริปในผังเรือ · หรือมีบุคกิ้งลงลำนี้ · หรือมีข้อมูลที่กรอกไว้แล้ว
      ข้อสุดท้ายสำคัญ — แถวที่กรอกไปแล้วต้องไม่หายไปเองถ้าบุคกิ้งถูกย้าย */
   const _drRan=(b)=>flDRRan(ds,b);   /* §drExtra3 · ตัวกลาง · กล่องกรอกใช้ตัวเดียวกัน */
-  const charterRan=BOATS.filter(b=>b && b.ownership==='charter' && !b.retired && _drRan(b));
+  const charterRan=BOATS.filter(b=>b && b.ownership==='charter' && !b.retired && !boatIsService(b) && _drRan(b));
   const drBoats=companyBoats.concat(charterRan);
   const tlBoats=drBoats.filter(b=>_drPier(b)==='tublamu');
   const vpBoats=drBoats.filter(b=>_drPier(b)==='panwa');
@@ -9408,6 +9411,7 @@ function _flRenderDRInner(){
     }
   });
   Object.entries(FL_DAILY[ds]||{}).forEach(([bid,bd])=>{
+    if(svcBoats.some(b=>b.id===bid)) return;   /* §flSvc */
     if(bd.fuel)totalFuel+=bd.fuel;
     const eff=(boatPax[bid]||{}).eff||0;
     if(eff&&bd.fuel){
@@ -9857,6 +9861,20 @@ function _flRenderDRInner(){
 #fldr-cols label input{margin:0;accent-color:#00A9CC}
 #fldr-cols label.off{color:#9AA3B5;background:#F6F8FB;text-decoration:line-through}
 #fldr-cols .fc-n{font-size:10.5px;color:#8A91A3;padding-top:8px}
+/* §flSvc · ส่วนเรือบริการท้ายการ์ดท่า */
+.drh-card .fsv .fs-f,.drh-card .fsv .fs-p{display:table-cell}   /* ซ่อนคอลัมน์ของท่า ไม่ซ่อนช่องของ Dinghy */
+.fsv{border-top:12px solid #F6F8FB;box-shadow:inset 0 1px 0 #D5DCE7}
+.fsv-h{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 18px;font-size:12px;color:#5B6478}
+.fsv-h b{color:#000F4C;font-weight:800;font-variant-numeric:tabular-nums}.fsv-h>b{font-size:15px;margin-left:-6px}
+.fsv-tag{background:#E9EDF3;color:#5B6478;border-radius:7px;padding:5px 10px;font-size:10.5px;font-weight:800;letter-spacing:.12em}
+.fsv-n{margin-left:auto;font-size:11.5px;color:#5B6478}
+.fsv-w{font-style:normal;font-size:10px;font-weight:700;color:#B7791F;letter-spacing:0;text-transform:none}
+.fsv-fx{background:#FAEEDA;color:#854F0B;border-radius:6px;padding:1px 7px;font-size:10px;font-weight:700}
+#fl-dr-body .fsv table.fs{width:auto;min-width:min(100%,900px)}
+#fl-dr-body .fsv td.fs-rt{width:170px;font-size:12px}
+#fl-dr-body .fsv td.fs-n{width:110px}
+#fl-dr-body .fsv table.fs tbody td.fsv-c{background:#EDF0F5;color:#000F4C;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+#fl-dr-body .fsv .fsv-l{width:230px;text-align:left;font-size:12px;white-space:nowrap}
 /* §flLogPin · owner "เวลาเลื่อนไปขวา หัวข้อ ควรตรึงได้" · คอลัมน์ชื่อเรือตรึงซ้ายตอนเลื่อนตาราง */
 #fl-dr-body table.fs .fs-bt,#fl-dr-body table.fs th.fs-pin,#fl-dr-body table.fs td.fs-xb{position:sticky;left:0;z-index:3;width:210px;min-width:210px;max-width:210px;box-sizing:border-box;box-shadow:inset -2px 0 0 #7F8CA6}
 #fl-dr-body table.fs thead th.fs-bt,#fl-dr-body table.fs th.fs-pin{z-index:4}
@@ -10118,8 +10136,55 @@ function _flRenderDRInner(){
 
   const _e=x=>String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   // Pier section card
+  /* ══ §flSvc · ส่วนเรือบริการ (Dinghy) ในการ์ดของท่า ═══════════════════════════════════
+     owner 28 ธ.ค. "ยังอยู่ใน Visit Panwa แต่แยกหน่อย" · อยู่ใต้แถวรวมของท่า มีแถบคั่นและตารางของตัวเอง
+     ไม่มีทริป ไม่มีลูกค้า ไม่มีเบิกของ · เติมวันไหนก็เปิดวันนั้นแล้วพิมพ์ได้เลย
+     ไม่ผูกกับปุ่ม Save / Edit ของท่า และไม่ถูกนับว่า "ยังไม่กรอก" */
+  const svcBlock=(pierKey)=>{
+    const list=svcBoats.filter(b=>_drPier(b)===pierKey);
+    if(!list.length) return '';
+    const enF=b=>FL_ENGINES.filter(e=>e.boatId===b.id).sort((x,y)=>flPosRank(x.pos)-flPosRank(y.pos));
+    const nEn=Math.max(1,...list.map(b=>enF(b).length));
+    let tL=0,tC=0,miss=false;
+    const rows=list.map(b=>{
+      const dd=(FL_DAILY[ds]||{})[b.id]||{}, fuel=dd.fuel;
+      const pr=(FL_FUEL_PRICE[ds]||{})[b.id], cost=(fuel&&pr!=null)?Math.round(fuel*pr):null;
+      if(fuel){ tL+=fuel; if(cost!=null) tC+=cost; else miss=true; }
+      const last=Object.keys(FL_DAILY).filter(d=>d<ds&&((FL_DAILY[d]||{})[b.id]||{}).fuel>0).sort().pop();
+      const lastPr=last?(FL_FUEL_PRICE[last]||{})[b.id]:null;
+      const st=(typeof getCurStatus==='function')?getCurStatus(b,ds).s:'available';
+      const ens=enF(b);
+      let en='';
+      for(let i=0;i<nEn;i++){
+        const e=ens[i];
+        if(!e){ en+='<td class="fs-n fs-e fs-na"></td>'; continue; }
+        const cur=(((dd.trips||{}).normal||{}).engines||{})[e.id], pv=flPrevMeter(e.id,ds);
+        const df=(cur!=null&&pv!=null)?Math.round((cur-pv)*10)/10:null;
+        en+=`<td class="fs-n fs-e"><input class="fs-in" type="text" inputmode="decimal" value="${cur!=null?_fsNum(cur):''}" placeholder="${pv!=null?_fsNum(pv):''}" onchange="flSaveMeter('${ds}','${b.id}','normal','${e.id}',_fsRaw(this))">${df!=null?`<em style="color:${df<0?'#A32D2D':'#3B6D11'}">${df>=0?'+':''}${_fsNum(df)}</em>`:''}</td>`;
+      }
+      return `<tr>
+        <td class="fs-bt"><span class="fs-av" style="background:#5B6478">${_e(boatInitials(b.name))}</span><span class="fs-nm" onclick="flGoToAsset('boats','${b.id}')"><b>${_e(b.name)}</b><em>${_e(b.type||'Dinghy')} · ไม่รับลูกค้า</em></span></td>
+        <td class="fs-rt">${st==='fixing'?'<span class="fsv-fx">Fixing</span>':'— ไม่มีทริป'}</td>
+        <td class="fs-n fs-f"><input class="fs-in" type="text" inputmode="decimal" value="${fuel!=null?_fsNum(fuel):''}" placeholder="0" onchange="flSaveFuel('${ds}','${b.id}',_fsRaw(this))"></td>
+        <td class="fs-n fs-p${fuel&&pr==null?' fs-need':''}"><input class="fs-in" type="text" inputmode="decimal" value="${pr!=null?pr:''}" placeholder="0.00" onchange="flSaveFuelPrice('${ds}','${b.id}',_fsRaw(this))"></td>
+        <td class="fs-n fsv-c">${cost!=null?'฿'+cost.toLocaleString():'—'}</td>
+        ${en}
+        <td class="fsv-l">${last?`<b>${flFmtShort(last)}</b> · ${_fsNum(((FL_DAILY[last]||{})[b.id]||{}).fuel)} L${lastPr!=null?` · ฿${lastPr}/L`:''}`:'—'}</td></tr>`;
+    }).join('');
+    return `<div class="fsv">
+      <div class="fsv-h"><span class="fsv-tag">SERVICE</span><b>Dinghy · เรือบริการ</b>
+        <span>น้ำมัน <b>${tL?_fsNum(tL):'—'} L</b></span><span>ค่าน้ำมัน <b>${tC?'฿'+tC.toLocaleString():'—'}</b>${miss?' <i class="fsv-w">ยังไม่ใส่ราคา</i>':''}</span>
+        <span class="fsv-n">ลงได้ทุกวัน · ไม่รวมในยอดเรือรับลูกค้า</span></div>
+      <div class="fs-wrap"><table class="fs"><thead><tr>
+        <th class="fs-bt">Boat</th><th class="fs-rt">สถานะ</th><th class="fs-f">Fuel<em>L</em></th><th class="fs-p">฿/L</th><th>ค่าน้ำมัน</th>
+        <th class="fs-e" colspan="${nEn}">ชั่วโมงเครื่อง</th><th class="fsv-l">เติมล่าสุด</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
+    </div>`;
+  };
+
   const sectionCard=(label,color,bg,boats,pierKey)=>{
-    if(!boats.length)return'';
+    const _svc=svcBlock(pierKey);
+    if(!boats.length) return _svc?`<div class="drh-card" style="background:#fff;overflow:hidden"><div class="drh-ph" style="font-size:20px;font-weight:800;color:#0F1B3D">${label}</div>${_svc}</div>`:'';
     // Reality check — if pier is fully closed in Program for this date → show closed banner only
     if(_drPierClosed(pierKey)){
       return`<div style="background:white;border-radius:14px;padding:13px 14px;border:1px solid ${dim.line};margin-bottom:10px">
@@ -10132,7 +10197,7 @@ function _flRenderDRInner(){
         <div style="display:flex;align-items:center;gap:8px;padding:14px 10px;background:#F1EFE8;border-radius:10px;color:${dim.ink2}">
           <div style="width:4px;height:24px;background:#aaa;border-radius:2px"></div>
           <span style="font-size:11px">นอกฤดูกาล / Program ปิด — ไม่บันทึก Daily Fleet Log</span>
-        </div>
+        </div>${_svc?`<div style="margin:12px -14px -13px;overflow:hidden;border-radius:0 0 14px 14px">${_svc}</div>`:''}
       </div>`;
     }
     let pPAX=0,pTrips=0,pFuel=0,pCost=0,pCostMissing=false;
@@ -10295,7 +10360,7 @@ function _flRenderDRInner(){
             ${ISS.length?ISS.map(it=>`<td class="fs-n fs-i">${ti[it.id]!=null?ti[it.id]:'—'}</td>`).join('')
               :'<td class="fs-n fs-i">—</td>'}
           </tr>`; })()}</tfoot>
-      </table></div>
+      </table></div>${_svc}
     </div>`;
   };
 

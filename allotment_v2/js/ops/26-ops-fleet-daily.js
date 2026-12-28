@@ -573,7 +573,9 @@
   });
 
   wrap('flSaveFuel', function(orig, ds, bid, val){
-    if(window.flDRLocked && window.flDRLocked(ds, (typeof getBoatCurrentPier === 'function' && typeof getBoat === 'function' && getBoat(bid)) ? getBoatCurrentPier(getBoat(bid), ds) : '')){
+    /* §flSvc · a service boat (the dinghy) is filled up on any day: the pier's saved day does not close its row (operation-backend §svcFuel) */
+    var bt = typeof getBoat === 'function' ? getBoat(bid) : null, svc = typeof boatIsService === 'function' && boatIsService(bt);
+    if(!svc && window.flDRLocked && window.flDRLocked(ds, (typeof getBoatCurrentPier === 'function' && typeof getBoat === 'function' && getBoat(bid)) ? getBoatCurrentPier(getBoat(bid), ds) : '')){
       O.fail('Daily log is locked', new Error('Unlock the pier day before editing'));
       return null;
     }
