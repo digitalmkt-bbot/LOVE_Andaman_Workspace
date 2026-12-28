@@ -22605,6 +22605,12 @@ function pckGuideJobCss(){ return '<style>'
   +'border-radius:4px;padding:0 8px;font-size:10.5px;font-weight:700;margin-left:7px;white-space:nowrap}'
   /* §gvanHead3 · ขีดคั่นระหว่างคันหลักกับคันร่วม */
   +'.gvsep{color:#9CA3AF;font-weight:700;margin:0 7px}'
+  /* §gjRet · คนขากลับที่ไม่ตรงกับขาไป */
+  +'.gret{font-size:12px;font-weight:700;margin-left:8px;white-space:nowrap}'
+  +'tr.retr td{background:#FFF6D6}'
+  +'.rtag{display:inline-block;background:#111827;color:#fff;border-radius:4px;padding:0 6px;font-size:10px;font-weight:700;white-space:nowrap}'
+  +'.retr .rn{font-size:13px;margin:0 4px}.retr .vc{margin-left:4px}'
+  +'.gjoin.rb{margin-left:5px;padding:0 6px}'
   +'.ck{width:14px;height:14px;border:1.5px solid #111827;border-radius:2px;display:block;margin:1px auto 0}'
   +'.vc{font-family:"DM Mono",monospace;font-weight:700;font-size:11.5px;word-break:break-all;line-height:1.15;display:inline-block}'
   +'.nmc{line-height:1.35}.nmc b{font-weight:700;font-size:12.2px}'
@@ -22795,6 +22801,16 @@ function pckGuideJobSheet(bid, date, rows, vd){
     _ntCommon.forEach(function(c){ c.t=c.parts.join(' · '); });
   })();
 
+  var _retLegs=(typeof pckRetLegs==='function')?pckRetLegs(date, pckPierOf(rid)):[];   /* §gjRet */
+  /* §gjRet · รถกลับที่ขามาไม่ได้มากับลำนี้ → บอกว่าเป็นรถของลำไหน พร้อมทะเบียน/เบอร์คนขับ (ใบนี้ไม่มีหัวรถคันนั้น) */
+  var _retOf=function(sp, O){
+    var v=(sp&&sp.vanReturnId)||(!sp&&O&&(O.vanReturnId||((O.vanSplits||[])[0]||{}).vanReturnId))||'';
+    if(!v) return '';
+    var bs=pckRetVanBoats(_retLegs, v);
+    if(bs.indexOf(bid)>=0) return '';
+    var d=vanJobsDriverInfo(v,date)||{};
+    return pckRetBoatTag(bs, bid, 'จอยรถกับ ')+'<span class="pl2" style="display:block;font-weight:600">'+[d.plate,d.driver,d.phone].filter(Boolean).map(e).join(' &middot; ')+'</span>';
+  };
   var rowHtml=function(r){
     var b=r.b, pb=ckPaxBreak(r.t.pax), NM=pckJobNames(b);
     /* §gjPart · แถวของส่วนที่แยกรถ · นับ/ชื่อ/จุดรับ ของส่วนนั้น ไม่ใช่ของทั้งใบ */
@@ -22856,10 +22872,10 @@ function pckGuideJobSheet(bid, date, rows, vd){
         +((pickup&&area)?('<span class="pl2"> &middot; '+e(area)+'</span>'):'')))
         +(_pl?_pl.map(function(L){ var d=L.d||{};
             return '<span class="drp" style="display:block">'+(L.who?('<b>'+e(L.who)+'</b> '):'')+(L.n?('('+L.n+') '):'')
-              +(d.t?('&#8627; ส่ง '+e(d.t)):'')+(d.van?((d.t?' · ':'')+e(ckRetVanTxt(d.van))):'')+'</span>'; }).join('')
+              +(d.t?('&#8627; ส่ง '+e(d.t)):'')+(d.van?((d.t?' · ':'')+e(ckRetVanTxt(d.van))+(d.van.kind==='van'?_retOf(L.sp, r.O):'')):'')+'</span>'; }).join('')
         :(dropOff?('<span class="drp'+(dropOff.self?' self':'')+'">'
             +(dropOff.t?('&#8627; ส่ง '+e(dropOff.t)):'')
-            +(dropOff.van?((dropOff.t?' · ':'')+e(ckRetVanTxt(dropOff.van))):'')
+            +(dropOff.van?(function(){ var x=dropOff.van.kind==='van'?_retOf(_vp?r.vsp:null, r.O):''; return (dropOff.t?(x?'<br>':' · '):'')+e(ckRetVanTxt(dropOff.van))+x; })():'')
           +'</span>'):''))+'</td>'
       +(showSvc?('<td class="svcc">'+(ao.length?ao.map(function(a){
           var _c=a.c||'', _i=(_c&&typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_c):'#111827';
@@ -22871,7 +22887,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
   };
 
   // จัดกลุ่มแบบเดียวกับหน้าจอ · โซน → รถ
-  var body='';
+  var body='', _retSeen={};   /* §gjRet · คันเดียวกันอยู่สองโซน พิมพ์ครั้งเดียว */
   if(_ntCommon.length) body+='<tr class="cnrow"><td colspan="'+colCount+'"><div class="cnh">หมายเหตุที่ซ้ำกันหลายใบ · แถวที่เกี่ยวข้องมีป้าย “หมายเหตุรวม”</div>'
     +_ntCommon.map(function(c,i){ return '<div class="cni"><span class="ntref">หมายเหตุรวม '+(i+1)+'</span><span class="cnt">'+e(c.t)+'</span><span class="cnn">'+c.n+' ใบ</span></div>'; }).join('')+'</td></tr>';   /* §gNoteDup */
   var _g3Done=false;
@@ -22897,7 +22913,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
         || String(pckVanName(vgs[a].vid)).localeCompare(String(pckVanName(vgs[b].vid)));
     });
     vord.forEach(function(vk){
-      var vg=vgs[vk], st=pckTripStats(vg.rows, date), head;
+      var vg=vgs[vk], st=pckTripStats(vg.rows, date), head, _ret=null;
       if(vg.vid){
         head=pckVanHeadHtml(vg.vid, date);   /* §gvanHead3 */
         // §vanJoin · ไกด์ที่ถือใบนี้จะได้ไม่ยืนรอคนที่รถคันเดียวกันพาไปลงอีกลำ
@@ -22910,12 +22926,15 @@ function pckGuideJobSheet(bid, date, rows, vd){
           _gs.others.forEach(function(v){
             head+='<span class="gvsep">/</span>'+pckVanHeadHtml(v, date); });
         }
+        if(_retLegs.length && !_retSeen[vg.vid]){ _ret=pckRetVan(vg.vid, date, bid, _retLegs); head+=pckRetHeadHtml(_ret, bid, pckRetVanBoats(_retLegs, vg.vid)); }   /* §gjRet */
+        _retSeen[vg.vid]=1;
       } else {
         head='<span class="gvan">'+(zk==='NOVAN'?'ยังไม่จัดรถ':'มาเอง / เอเย่นต์ส่งเอง')+'</span>'
           +' <span class="gmeta">ไม่มีรถของเรา — เช็คว่ามาถึงท่าหรือยัง</span>';
       }
       body+='<tr class="grp"><td colspan="'+colCount+'">'+head+'</td></tr>';
       vg.rows.forEach(function(r){ body+=rowHtml(r); });
+      if(_ret) _ret.add.forEach(function(L){ body+=pckRetRowHtml(L, bid, colCount); });   /* §gjRet */
       if(zk==='OWN' && !vg.vid && !_g3Done && _gd3.length){ body+=_gd3Rows(); _g3Done=true; }   /* §gj3Row */
     });
     if(zk==='OWN' && !_g3Done && _gd3.length){ body+=_gd3Rows(); _g3Done=true; }   /* §gj3Row · กลุ่มมาเองที่มีรถ */
@@ -23018,6 +23037,92 @@ function pckGuideJobSheet(bid, date, rows, vd){
     +'</div>';
 }
 
+/* §gjRet (2026-12-28) · owner: "เรื่องรถขากลับ" · "ถ้าเรือคนละลำต้องบอกด้วย"
+   YOON 2 คน อยู่ Aluminous2 ขามา VAN (KL) ขากลับ Love1 · Love1 อยู่ในใบ Aluminous1 ซึ่งไม่เคยบอกว่ามีคนเพิ่ม
+   ไล่ใบจองของวันครั้งเดียว คืนรายการ "ใครมาคันไหน กลับคันไหน" · นับเฉพาะคนที่เดินทางจริง (ฐานเดียวกับตาราง)
+   กติการถกลับเหมือนใบงานรถ: vanReturnId ถ้าไม่ได้ตั้ง = คันเดิม · กลับเอง / ค้างเกาะ = ไม่มีรถกลับวันนี้
+   [{b, out, ret, bids, q:{ad,chd,inf,foc}, pax, nm, drop, kind:'self'|'ovn'|'pending'|'', back}] · pier = เฉพาะท่าเดียวกัน */
+function pckRetLegs(date, pier){
+  var out=[], K=['ad','chd','inf','foc'];
+  ckBksOn(date).forEach(function(b){
+    if(['cancelled','rejected','cancelled_weather'].indexOf(b.status)>=0) return;
+    var t=ckTripOn(b,date); if(!t) return;
+    if(pier && pckPierOf(t.routeId)!==pier) return;
+    var O=bkOpsRead(b,date), ri=bookingV2RetInfo(b,date), back=bkIsOvnReturn(t), pb=ckPaxBreak(t.pax), NM=pckJobNames(b);
+    var vs=Array.isArray(O.vanSplits)?O.vanSplits.filter(Boolean):[];
+    var bs=(typeof bkBoatSplits==='function'&&bkBoatSplits(b,date))||[];
+    var bids=bs.length>1 ? bs.map(function(x){ return x.boatId||''; }).filter(function(x,i,a){ return x && a.indexOf(x)===i; })
+                         : [O.boatId||t.charterBoatId||''].filter(Boolean);
+    var qOf=function(f){ var q={}; K.forEach(function(k){ q[k]=f(k); }); return q; };
+    var push=function(src, sp, q, bd){
+      var pax=K.reduce(function(n,k){ return n+q[k]; },0); if(pax<=0) return;
+      var own=!!b.pickupSelf || back || (!!sp && typeof bookingV2SplitIsSelf==='function' && bookingV2SplitIsSelf(sp));
+      var kind=ri.ovnOut?'ovn':(ri.selfRet?'self':((ri.sep && !src.vanReturnId && !ri.sameVan && !back)?'pending':''));
+      var d=sp?pckPartDrop(b,date,sp):pckJobDrop(b,date);
+      out.push({ b:b, out:own?'':(src.vanId||''), ret:(kind==='ovn'||kind==='self')?'':(src.vanReturnId||src.vanId||''),
+        bids:bd, q:q, pax:pax, nm:sp?pckGjPartNames(NM,{O:O,vsp:sp}):NM,
+        drop:(d&&!d.self&&d.t)||(sp&&!sp.main&&sp.pickHotel)||b.hotelName||'', kind:kind, back:back });
+    };
+    if(vs.length>1){
+      vs.forEach(function(x,i){
+        var p=bkSplitPax(x);
+        push(x, x, qOf(function(k){ return ckPaxLeftSlot(b,date,ckSplitSlot(x,i),k,p[k]||0); }), bids);
+      });
+      return;
+    }
+    var left=qOf(function(k){ return ckPaxLeft(b,date,k,pb[k]||0); }), src=vs[0]||O;
+    if(bs.length>1){
+      bs.forEach(function(x){ var p=bkSplitPax(x); push(src, null, qOf(function(k){ var n=Math.min(left[k], p[k]||0); left[k]-=n; return n; }), [x.boatId||''].filter(Boolean)); });
+      return;
+    }
+    push(src, null, left, bids);
+  });
+  return out;
+}
+/* §gjRet · เรือที่รถคันนี้พามาส่งขาไป */
+function pckRetVanBoats(legs, vid){
+  var o=[]; legs.forEach(function(L){ if(L.out===vid) L.bids.forEach(function(x){ if(o.indexOf(x)<0) o.push(x); }); });
+  return o;
+}
+/* §gjRet · ป้ายชื่อเรือ สีประจำลำ · ขึ้นเฉพาะเมื่อไม่ใช่ลำของใบที่ถืออยู่ */
+function pckRetBoatTag(bids, curBid, pre){
+  return (bids||[]).filter(function(x){ return x!==curBid; }).map(function(x){
+    var c=pckBoatColor(x)||'#185FA5';
+    return ' <span class="gjoin rb" style="background:'+c+';color:'+bookingV2ContrastInk(c)+';border-color:'+c+'">'+(pre||'')+ckEsc(pckBoatName(x))+'</span>';
+  }).join('');
+}
+/* §gjRet · คนขากลับของรถหนึ่งคัน · go/home = ยอดทั้งคัน (ทุกลำที่จอยรอบเดียวกัน) · add/less = คนที่ขากลับไม่ตรงกับขาไป */
+function pckRetVan(vid, date, curBid, legs){
+  var all=pckVanBoatSplit(vid,date), cur=null, far={};
+  all.forEach(function(x){ if(x.bid===curBid) cur=x; });
+  all.forEach(function(x){ if(x.bid && x.bid!==curBid && !_pckSameRun(cur,x)) far[x.bid]=1; });   /* คนละรอบ = คนละเที่ยวกลับ */
+  var near=function(L){ return !(L.bids.length && L.bids.every(function(x){ return far[x]; })); };
+  var sum=function(a){ return a.reduce(function(n,L){ return n+L.pax; },0); };
+  var go=legs.filter(function(L){ return L.out===vid && near(L); });
+  var home=legs.filter(function(L){ return L.ret===vid && (L.out!==vid || near(L)); });
+  return { go:sum(go), home:sum(home), add:home.filter(function(L){ return L.out!==vid; }), less:go.filter(function(L){ return L.ret!==vid; }) };
+}
+/* §gjRet · หัวรถ · ป้ายจอยเฉพาะขากลับ (owner "ขึ้นป้ายด้วยว่าจอย") + ยอดขากลับ · ขึ้นเฉพาะใบที่เห็นคนที่เพิ่ม/ลดอยู่ในแถวข้างล่าง
+   ลำที่จอยขาไปอยู่แล้ว (outBids) มีป้าย "จอยรถกับ" อยู่แล้ว ไม่ขึ้นซ้ำ */
+function pckRetHeadHtml(R, curBid, outBids){
+  if(!R.add.length && !R.less.some(function(L){ return L.bids.indexOf(curBid)>=0; })) return '';
+  var jb=[]; R.add.forEach(function(L){ L.bids.forEach(function(x){ if(jb.indexOf(x)<0 && outBids.indexOf(x)<0) jb.push(x); }); });
+  return pckRetBoatTag(jb, curBid, '&#8617; ขากลับจอยรถกับ ')+' <span class="gret">&#8617; ขากลับทั้งคัน '+R.home+' คน</span>';
+}
+/* §gjRet · owner "ดูยากนะ ถ้ามีเพิ่ม น่าจะเพิ่มบรรทัดอีกบรรทัด" · "รายละเอียดเอาไปรวมไว้ 1 ช่อง ไม่งั้นคนอ่านจะงง"
+   คนที่ขึ้นคันนี้เฉพาะขากลับ = 1 แถวใต้รถ ทุกอย่างอยู่ช่องเดียว ไม่ลงช่อง AD/CHD · ไม่นับในยอดของใบ */
+function pckRetRowHtml(L, curBid, colCount){
+  var e=ckEsc, vc=L.b.voucherRef||L.b.code||'';
+  var bd=['ad','chd','inf','foc'].filter(function(k){ return L.q[k]; });
+  return '<tr class="retr"><td><span class="ck"></span></td><td colspan="'+(colCount-1)+'">'
+    +'<span class="rtag">&#8617; เฉพาะขากลับ</span> <b class="rn">+'+L.pax+' คน</b>'
+      +(bd.length>1?(' <span class="ex">('+bd.map(function(k){ return k.toUpperCase()+' '+L.q[k]; }).join(' &middot; ')+')</span>'):'')
+    +' <b>'+e(L.nm.lead||'—')+'</b>'+(L.nm.ex.length?('<span class="ex"> &middot; '+L.nm.ex.map(e).join(' &middot; ')+'</span>'):'')
+    +(vc?(' <span class="vc">'+e(vc)+'</span>'):'')
+    +(pckRetBoatTag(L.bids,curBid,'จาก ')||('<span class="ex"> &middot; '+(L.back?'รับกลับจากเกาะ':(L.out?('ขามา '+e(pckVanName(L.out))):'มาเอง'))+'</span>'))
+    +(L.drop?(' <b>&#8627; ส่ง '+e(L.drop)+'</b>'):'')+'</td></tr>';
+}
+
 // §jobDrop (2026-08-02) · จุดส่งขากลับของบุ๊คกิ้งหนึ่งใบ
 //   ใบงานไกด์เดิมมีแต่ "สถานที่รับ" — ไกด์เป็นคนบอกคนขับรถกลับว่าใครลงตรงไหน
 //   พอกระดาษไม่มีจุดส่ง ไกด์ต้องโทรถามออฟฟิศกลางทะเล หรือส่งผิดที่
@@ -23072,7 +23177,7 @@ function pckPartLines(b, date, r){
   if(sp.length<2) return null;
   if(!sp.some(function(x){ return !x.main && (x.dropHotel||x.dropAreaId||x.vanReturnId); })) return null;
   var lines=sp.map(function(x){
-    return { who:(x.main?'':String(x.altWho||'').trim()), n:(+x.pax||0), d:pckPartDrop(b, date, x) };
+    return { who:(x.main?'':String(x.altWho||'').trim()), n:(+x.pax||0), d:pckPartDrop(b, date, x), sp:x };
   });
   var sig=function(L){ var d=L.d; return d?((d.t||'')+'|'+(d.van?(d.van.kind+':'+d.van.t):'')):''; };
   if(lines.every(function(L){ return sig(L)===sig(lines[0]); })) return null;

@@ -1,0 +1,93 @@
+// §gjRet (2026-12-28) · the guide sheet names the guests whose van home is not the van they came in, and the boat they are on
+// when it is not the sheet's own (YOON: Aluminous2, in on VAN (KL), home on Love1, which stands on the Aluminous1 sheet).
+//   node --test test/unit/guide-job-return-van.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const APP = fs.readFileSync('allotment_v2/js/08-app.js', 'utf8').replace(/\r\n/g, '\n');
+const fnText = (name) => { const m = new RegExp(`\\nfunction ${name}\\(([\\s\\S]*?)\\n}\\n`).exec(APP); assert.ok(m, name); return `function ${name}(${m[1]}\n}\n`; };
+const D = '2026-12-28', VANS = { love1: 'Love1', kl: 'VAN (KL)', love2: 'Love2' }, BOATS = { b1: 'Aluminous1', b10: 'Aluminous2' };
+const sum = (p) => ['ad', 'chd', 'inf', 'foc'].reduce((n, k) => n + (+(p && p[k]) || 0), 0);
+
+function ctx(bookings, rounds = {}) {
+  const c = {
+    ckBksOn: () => bookings, ckTripOn: (b) => b.trips[0], bkOpsRead: (b) => b.ops,
+    pckPierOf: (r) => (r === 'r7' ? 'panwa' : 'tublamu'), bkIsOvnReturn: (t) => !!t.ovnLeg,
+    bookingV2RetInfo: (b) => ({ sep: !!b.drop, selfRet: !!b.selfRet, ovnOut: !!b.ovnOut, sameVan: !!b.ops.returnSameVan }),
+    ckPaxBreak: (p) => p, pckJobNames: (b) => ({ lead: b.leadPax, ex: [] }), pckGjPartNames: (NM, r) => ({ lead: r.vsp.altWho || NM.lead, ex: [] }),
+    pckPartDrop: (b, d, sp) => ({ t: sp.dropHotel || '' }), pckJobDrop: (b) => (b.drop ? { t: b.drop } : null),
+    bkBoatSplits: (b) => b.ops.boatSplits || null, bkSplitPax: (s) => s, bkPaxSum: sum, ckSplitSlot: (s, i) => i,
+    ckPaxLeft: (b, d, k, n) => Math.max(0, n - ((b.lost || {})[k] || 0)), ckPaxLeftSlot: (b, d, i, k, n) => n,
+    ckEsc: (s) => String(s), pckBoatColor: () => '#123456', bookingV2ContrastInk: () => '#fff',
+    pckBoatName: (id) => BOATS[id], pckVanName: (id) => VANS[id],  _pckSameRun: (a, b) => !(a && b) || a.run === b.run
+  };
+  c.pckVanBoatSplit = (vid) => Object.keys(BOATS).filter((x) => bookings.some((b) => b.ops.vanId === vid && b.ops.boatId === x)).map((x) => ({ bid: x, run: rounds[x] || 0 }));
+  vm.createContext(c);
+  vm.runInContext(['pckRetLegs', 'pckRetVanBoats', 'pckRetBoatTag', 'pckRetVan', 'pckRetHeadHtml', 'pckRetRowHtml'].map(fnText).join(''), c);
+  const text = (h) => h.replace(/&minus;/g, '−').replace(/<[^>]+>/g, ' ').replace(/&[#\w]+;/g, ' ').replace(/\s+/g, ' ');
+  c.van = (vid, bid) => { const legs = c.pckRetLegs(D, 'tublamu'), R = c.pckRetVan(vid, D, bid, legs);
+    return { go: R.go, home: R.home, less: Array.from(R.less, (L) => `${L.nm.lead} ${L.pax} ${L.kind || L.ret}`), head: text(c.pckRetHeadHtml(R, bid, c.pckRetVanBoats(legs, vid))), html: R.add.map((L) => c.pckRetRowHtml(L, bid, 11)), rows: R.add.map((L) => text(c.pckRetRowHtml(L, bid, 11))) }; };
+  return c;
+}
+const bk = (lead, boat, van, ad, o = {}) => ({ status: 'confirmed', leadPax: lead, trips: [{ date: D, routeId: o.route || 'r4', pax: { ad }, ovnLeg: o.ovnLeg }], ...o, ops: { boatId: boat, vanId: van, ...(o.ops || {}) } });
+const DAY = () => [bk('Alena', 'b1', 'love1', 6), bk('ALEKSEI', 'b1', 'kl', 2), bk('XIA', 'b10', 'kl', 7),
+  bk('YOON', 'b10', 'kl', 2, { drop: 'Phuket Airport', ops: { vanReturnId: 'love1' } })];
+
+test('the joining van gets a row of its own per booking: boat, +pax, drop-off, not counted; the head has the van\'s total home', () => {
+  const c = ctx(DAY()), v = c.van('love1', 'b1');
+  assert.deepEqual([v.go, v.home, v.rows.length], [6, 8, 1]);
+  assert.match(v.head, /ขากลับจอยรถกับ Aluminous2.*ขากลับทั้งคัน 8 คน/);
+  assert.match(v.rows[0], /เฉพาะขากลับ \+2 คน YOON จาก Aluminous2 .*ส่ง Phuket Airport/);
+  assert.deepEqual([v.html[0].match(/<td/g).length, /colspan="10"/.test(v.html[0])], [2, true], 'tick box + one cell');
+});
+
+test('the van they left counts them out, said only on the sheet that has their row', () => {
+  const c = ctx(DAY());
+  assert.deepEqual(c.van('kl', 'b10').less, ['YOON 2 love1']);
+  assert.match(c.van('kl', 'b10').head, /ขากลับทั้งคัน 9 คน/);
+  assert.equal(c.van('kl', 'b1').head, '');
+});
+
+test('a guest of the same boat is marked with the van they came in, without a boat tag', () => {
+  const c = ctx([bk('A', 'b1', 'love1', 3), bk('B', 'b1', 'kl', 1, { hotelName: 'Kata', ops: { vanReturnId: 'love1' } })]);
+  assert.match(c.van('love1', 'b1').rows[0], /เฉพาะขากลับ \+1 คน B .*ขามา VAN \(KL\).*ส่ง Kata/);
+});
+
+test('a boat the van already carries out has its badge: no second one for the return', () => {
+  const v = ctx([...DAY(), bk('D', 'b10', 'love1', 1)]).van('love1', 'b1');
+  assert.doesNotMatch(v.head, /จอยรถกับ/); assert.match(v.head, /ขากลับทั้งคัน 9 คน/);
+});
+
+test('a van that takes home exactly who it brought says nothing', () => {
+  const v = ctx([bk('A', 'b1', 'love1', 3), bk('B', 'b1', 'love1', 2, { ops: { vanReturnId: 'love1' } })]).van('love1', 'b1');
+  assert.deepEqual([v.head, v.rows.length], ['', 0]);
+});
+
+test('no-shows are not counted, cancelled bookings and other piers are left out', () => {
+  const day = DAY(); day[3].lost = { ad: 1 };
+  day.push(bk('GONE', 'b1', 'kl', 5, { status: 'cancelled', ops: { vanReturnId: 'love1' } }), bk('PANWA', 'b1', 'kl', 5, { route: 'r7', ops: { vanReturnId: 'love1' } }));
+  const v = ctx(day).van('love1', 'b1');
+  assert.equal(v.home, 7); assert.equal(v.rows.length, 1); assert.match(v.rows[0], /\+1 คน YOON/);
+  day[3].lost = { ad: 2 };
+  assert.equal(ctx(day).van('love1', 'b1').rows.length, 0);
+});
+
+test('going back on their own, staying on the island, coming back from the island', () => {
+  const v = ctx([bk('A', 'b1', 'love1', 4), bk('SELF', 'b1', 'love1', 1, { selfRet: true, drop: 'x' }), bk('STAY', 'b1', 'love1', 2, { ovnOut: true }), bk('BACK', 'b1', 'love1', 3, { ovnLeg: true })]).van('love1', 'b1');
+  assert.deepEqual([v.go, v.home, v.less], [7, 7, ['SELF 1 self', 'STAY 2 ovn']]);
+  assert.match(v.rows[0], /\+3 คน BACK.*รับกลับจากเกาะ/);
+});
+
+test('a booking split over two vans moves only the part with another van back', () => {
+  const v = ctx([bk('A', 'b1', 'love1', 1), bk('FAM', 'b1', null, 4, { ops: { vanSplits: [{ main: true, ad: 2, vanId: 'kl' }, { ad: 2, vanId: 'kl', vanReturnId: 'love1', altWho: 'KIM', dropHotel: 'Seabed' }] } })]).van('love1', 'b1');
+  assert.deepEqual([v.go, v.home, v.rows.length], [1, 3, 1]);
+  assert.match(v.rows[0], /\+2 คน KIM.*ส่ง Seabed/);
+});
+
+test('another round of the same van is not added to this round\'s total', () => {
+  const day = [bk('A', 'b1', 'love1', 3), bk('B', 'b10', 'love1', 9), bk('C', 'b1', 'kl', 1, { ops: { vanReturnId: 'love1' } })];
+  assert.equal(ctx(day).van('love1', 'b1').home, 13);
+  assert.equal(ctx(day, { b10: 1 }).van('love1', 'b1').home, 4);
+});
