@@ -22547,6 +22547,25 @@ function pckJobNames(b){
   return { lead:lead, ex:ex, tot:(lead?1:0)+ex.length };
 }
 
+/* §shClose (2026-12-28) · owner "มันน่าจะปิดได้ด้วยนะ ดูในมือถือไม่มี"
+   เปิดจากไอคอนบนหน้าจอมือถือ ไม่มีแถบแท็บของเบราว์เซอร์ หน้าต่างใบงานเลยไม่มีทางกลับ
+   คอมฯ = ปุ่มในแถบเครื่องมือ · มือถือ = ปุ่มลอยล่างจอ ขนาดเท่าเดิมและอยู่ในจอเสมอแม้ซูมหรือเลื่อนใบ
+   ถ้าเครื่องไม่ยอมให้ปิดหน้าต่าง ให้กลับไปหน้าระบบ (back) แทน */
+function shCloseCss(){
+  return '.tools button.shx{margin-left:0;background:#fff;color:#374151;border:1px solid #d1d5db}'
+    +'#shx{display:none;position:fixed;left:0;top:0;z-index:99;transform-origin:0 0;background:#111827;color:#fff;border:2px solid #fff;'
+      +'border-radius:999px;padding:12px 26px;font:700 16px "DM Sans",sans-serif;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.35)}'
+    +'@media screen and (hover:none) and (pointer:coarse){#shx{display:block}.tools button.shx{display:none}body{padding-bottom:140px}}'
+    +'@media print{#shx{display:none!important}}';
+}
+function shCloseHtml(back){
+  return '<button id="shx" type="button" onclick="shClose()">&#10005; ปิด</button>'
+    +'<script>function shClose(){window.close();setTimeout(function(){if(!window.closed)location.replace('+JSON.stringify(back).replace(/</g,'\\u003c')+');},400);}'
+    +'(function(){var b=document.getElementById("shx"),v=window.visualViewport;if(!b||!v)return;'
+    +'function put(){var k=v.width/(Math.min(screen.width,window.outerWidth||screen.width)||v.width);'
+      +'b.style.transform="translate("+(v.offsetLeft+(v.width-b.offsetWidth*k)/2)+"px,"+(v.offsetTop+v.height-(b.offsetHeight+28)*k)+"px) scale("+k+")";}'
+    +'v.addEventListener("resize",put);v.addEventListener("scroll",put);window.addEventListener("scroll",put);window.addEventListener("load",put);put();})();<\/script>';
+}
 function pckGuideJobCss(){ return '<style>'
   +'@page{size:A4 landscape;margin:0}'
   +'*{box-sizing:border-box}'
@@ -24030,11 +24049,12 @@ function pckGuideJobOrder(bid){
   var title='ใบงานไกด์ · '+(bid==='all'?('ทุกลำ '+order.length+' ใบ'):pckBoatName(bid))+' · '+date;
   var html='<!doctype html><html lang="th"><head><meta charset="utf-8"><title>'+e(title)+'</title>'
     +'<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500;700&display=swap" rel="stylesheet">'
-    +pckGuideJobCss()+'</head><body>'
+    +pckGuideJobCss()+'<style>'+shCloseCss()+'</style></head><body>'
     +'<div class="tools"><b>ใบงานไกด์</b><span class="h">'+e(title)+' · A4 แนวนอน · 1 ลำ = 1 ใบ</span>'
     /* §gj3Ver · สลับฉบับในหน้าต่างพิมพ์ · จำฉบับล่าสุดไว้ในเครื่อง */
     +'<span class="vsw"><button id="gjv1" onclick="gjVer(0)">ฉบับปกติ</button><button id="gjv3" onclick="gjVer(1)">ฉบับไกด์ภาษาที่ 3</button></span>'
-    +'<button onclick="window.print()">พิมพ์ / บันทึก PDF</button></div>'
+    +'<button onclick="window.print()">พิมพ์ / บันทึก PDF</button><button class="shx" onclick="shClose()">&#10005; ปิด</button></div>'
+    +shCloseHtml(location.origin+location.pathname+'?back='+Date.now()+location.hash)
     +sheets
     // §onePage · ตาข่ายสุดท้าย · วัดจริงหลังเรนเดอร์ ถ้าตารางยังล้นกรอบค่อยย่อทั้งใบ
     // (ระดับความหนาแน่นด้านบนจัดการได้เกือบทุกกรณีแล้ว อันนี้กันเคสสุดโต่ง เช่นชื่อยาวผิดปกติ)

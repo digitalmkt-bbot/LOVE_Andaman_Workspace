@@ -113,3 +113,16 @@ test('service column fits badges rather than fixing their width to ten percent',
   assert.match(head, /<th class="svcc">Service<\/th>/);
   assert.match(html, /<td class="svcc"><span class="svc">Longtail Charter · 1 boat<\/span><br><span class="svc">International Park Fee<\/span><\/td>/);
 });
+
+test('the guide job sheet window can be closed on a phone and the button never prints (§shClose)', () => {
+  const grab = name => { const m = new RegExp(`\\nfunction ${name}\\([\\s\\S]*?\\n}\\n`).exec(app); assert.ok(m, name); return m[0]; };
+  const ctx = {}; vm.createContext(ctx);
+  vm.runInContext(grab('shCloseCss') + grab('shCloseHtml'), ctx);
+  const css = ctx.shCloseCss(), html = ctx.shCloseHtml('https://x.test/app?back=1#/a</script>');
+  assert.match(css, /pointer:coarse\)\{#shx\{display:block\}/);
+  assert.match(css, /@media print\{#shx\{display:none!important\}\}/);
+  assert.match(html, /window\.close\(\)/);
+  assert.equal(html.split('</script>').length, 2, 'the return address must not end the script early');
+  const print = app.slice(app.indexOf('\nfunction pckGuideJobOrder('));
+  assert.ok(print.indexOf('shCloseHtml(') > 0 && print.indexOf('shCloseHtml(') < print.indexOf('\n}\n'));
+});
