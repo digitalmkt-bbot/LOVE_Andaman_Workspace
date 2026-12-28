@@ -13995,10 +13995,11 @@ function _pckSameRun(a, b){
   if(a0<=b1 && b0<=a1) return true;                       // ช่วงเวลาเหลื่อมกัน
   return Math.min(Math.abs(b0-a1), Math.abs(a0-b1)) <= 20;
 }
-function pckVanJoinHtml(vanId, date, curBid, cls){
+function pckVanJoinHtml(vanId, date, curBid, cls, ret){
   if(!vanId || typeof pckVanBoatSplit!=='function') return '';
   var e=ckEsc;
-  var all=pckVanBoatSplit(vanId,date);
+  var all=ret?ret.rounds:pckVanBoatSplit(vanId,date);
+  var homeBids=ret && ret.homeBids;
   var cur=null; all.forEach(function(x){ if(x.bid===curBid) cur=x; });
   var o=all.filter(function(x){ return x.bid && x.bid!==curBid; });
   if(!o.length) return '';
@@ -14008,7 +14009,9 @@ function pckVanJoinHtml(vanId, date, curBid, cls){
     var nm=(typeof pckBoatName==='function')?pckBoatName(x.bid):x.bid;
     var same=_pckSameRun(cur,x);
     var win=(x.t0?(x.t0+(x.t1&&x.t1!==x.t0?('–'+x.t1):'')):'');
-    var lbl = same ? ('จอยรถกับ '+e(nm))
+    var morningOnly=same && homeBids && (homeBids.indexOf(curBid)<0 || homeBids.indexOf(x.bid)<0);
+    if(morningOnly && cls==='gjoin') return '';
+    var lbl = same ? ((morningOnly?'เฉพาะขาไป จอยรถกับ ':'จอยรถกับ ')+e(nm))
                    : ('อีกรอบ · '+e(nm)+(win?(' '+e(win)):''));
     var tip = same
       ? ('รอบเดียวกัน · รถคันนี้รับคนของ '+e(nm)+' ไปด้วยอีก '+x.pax+' คน ('+x.n+' booking)')
@@ -22312,7 +22315,15 @@ function pckVanHead(vg, date, curBid){
         +(vck===vg.rows.length?'&#10003; เช็คอินรถครบ':('เช็คอินรถแล้ว '+vck+'/'+vg.rows.length))+'</span>';
   }
   // §vanJoin · การ์ดนี้กรองตามเรือแล้ว คนอ่านเห็นแค่ส่วนของลำนี้ ไม่รู้ว่าคันเดียวกันยังต้องไปส่งอีกลำ
-  if(vid) h+=pckVanJoinHtml(vid, date, curBid, 'pck-vjoin');
+  if(vid){
+    var pier=pckPierOf(vg.rows[0].t.routeId);
+    var cache=_pckVbsOn && _pckVbsMemo && _pckVbsMemo.date===date ? _pckVbsMemo : null;
+    var legs=cache && cache.pier===pier && cache.legs || pckRetLegs(date,pier);
+    var ret=pckRetVan(vid,date,curBid,legs);
+    if(_pckVbsOn){ _pckVbsMemo.pier=pier; _pckVbsMemo.legs=legs; }
+    h+=pckVanJoinHtml(vid,date,curBid,'pck-vjoin',ret);
+    h+=pckRetHeadHtml(ret,curBid,pckRetVanBoats(legs,vid),'pck-vjoin');
+  }
   var stCls=(a.due>0)?'money':((a.on===a.n)?'ok':'');
   var stTxt=(a.due>0)?('เก็บหน้าท่า &#3647;'+Math.round(a.due).toLocaleString()+' · '+a.pax+' pax')
         :((a.on===a.n)?('&#10003; ขึ้นเรือครบ · '+a.pax+' pax'):('ขึ้นเรือ '+a.on+'/'+a.n+' · '+a.pax+' pax'));
@@ -22809,7 +22820,8 @@ function pckGuideJobSheet(bid, date, rows, vd){
     var bs=pckRetVanBoats(_retLegs, v);
     if(bs.indexOf(bid)>=0) return '';
     var d=vanJobsDriverInfo(v,date)||{};
-    return pckRetBoatTag(bs, bid, 'จอยรถกับ ')+'<span class="pl2" style="display:block;font-weight:600">'+[d.plate,d.driver,d.phone].filter(Boolean).map(e).join(' &middot; ')+'</span>';
+    var home=pckRetVan(v,date,bid,_retLegs).homeBids;
+    return (home.indexOf(bid)>=0?pckRetBoatTag(home, bid, 'ขากลับจอยรถกับ '):'')+'<span class="pl2" style="display:block;font-weight:600">'+[d.plate,d.driver,d.phone].filter(Boolean).map(e).join(' &middot; ')+'</span>';
   };
   var rowHtml=function(r){
     var b=r.b, pb=ckPaxBreak(r.t.pax), NM=pckJobNames(b);
@@ -22917,7 +22929,8 @@ function pckGuideJobSheet(bid, date, rows, vd){
       if(vg.vid){
         head=pckVanHeadHtml(vg.vid, date);   /* §gvanHead3 */
         // §vanJoin · ไกด์ที่ถือใบนี้จะได้ไม่ยืนรอคนที่รถคันเดียวกันพาไปลงอีกลำ
-        head+=pckVanJoinHtml(vg.vid, date, bid, 'gjoin');
+        var tripRet=_retLegs.length?pckRetVan(vg.vid,date,bid,_retLegs):null;
+        head+=pckVanJoinHtml(vg.vid, date, bid, 'gjoin',tripRet);
         /* §gvanHead3 · กลุ่มนี้มีใบที่แยกขึ้นหลายคัน · พิมพ์คันร่วมให้ครบชุด
            คั่นด้วย / ตามที่ขอ · ป้ายนับใบอยู่ข้างหน้า บอกว่ามีกี่ใบที่แยก */
         var _gs=ckVanGroupSplit(vg.rows, vg.vid);
@@ -22926,7 +22939,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
           _gs.others.forEach(function(v){
             head+='<span class="gvsep">/</span>'+pckVanHeadHtml(v, date); });
         }
-        if(_retLegs.length && !_retSeen[vg.vid]){ _ret=pckRetVan(vg.vid, date, bid, _retLegs); head+=pckRetHeadHtml(_ret, bid, pckRetVanBoats(_retLegs, vg.vid)); }   /* §gjRet */
+        if(tripRet && !_retSeen[vg.vid]){ _ret=tripRet; head+=pckRetHeadHtml(_ret, bid, pckRetVanBoats(_retLegs, vg.vid)); }   /* §gjRet */
         _retSeen[vg.vid]=1;
       } else {
         head='<span class="gvan">'+(zk==='NOVAN'?'ยังไม่จัดรถ':'มาเอง / เอเย่นต์ส่งเอง')+'</span>'
@@ -23059,7 +23072,7 @@ function pckRetLegs(date, pier){
       var own=!!b.pickupSelf || back || (!!sp && typeof bookingV2SplitIsSelf==='function' && bookingV2SplitIsSelf(sp));
       var kind=ri.ovnOut?'ovn':(ri.selfRet?'self':((ri.sep && !src.vanReturnId && !ri.sameVan && !back)?'pending':''));
       var d=sp?pckPartDrop(b,date,sp):pckJobDrop(b,date);
-      out.push({ b:b, out:own?'':(src.vanId||''), ret:(kind==='ovn'||kind==='self')?'':(src.vanReturnId||src.vanId||''),
+      out.push({ b:b, out:own?'':(src.vanId||''), ret:kind?'':(src.vanReturnId||src.vanId||''),
         bids:bd, q:q, pax:pax, nm:sp?pckGjPartNames(NM,{O:O,vsp:sp}):NM,
         drop:(d&&!d.self&&d.t)||(sp&&!sp.main&&sp.pickHotel)||b.hotelName||'', kind:kind, back:back });
     };
@@ -23085,10 +23098,10 @@ function pckRetVanBoats(legs, vid){
   return o;
 }
 /* §gjRet · ป้ายชื่อเรือ สีประจำลำ · ขึ้นเฉพาะเมื่อไม่ใช่ลำของใบที่ถืออยู่ */
-function pckRetBoatTag(bids, curBid, pre){
+function pckRetBoatTag(bids, curBid, pre, cls){
   return (bids||[]).filter(function(x){ return x!==curBid; }).map(function(x){
     var c=pckBoatColor(x)||'#185FA5';
-    return ' <span class="gjoin rb" style="background:'+c+';color:'+bookingV2ContrastInk(c)+';border-color:'+c+'">'+(pre||'')+ckEsc(pckBoatName(x))+'</span>';
+    return ' <span class="'+(cls||'gjoin rb')+'" style="background:'+c+';color:'+bookingV2ContrastInk(c)+';border-color:'+c+'">'+(pre||'')+ckEsc(pckBoatName(x))+'</span>';
   }).join('');
 }
 /* §gjRet · คนขากลับของรถหนึ่งคัน · go/home = ยอดทั้งคัน (ทุกลำที่จอยรอบเดียวกัน) · add/less = คนที่ขากลับไม่ตรงกับขาไป */
@@ -23100,17 +23113,19 @@ function pckRetVan(vid, date, curBid, legs){
   var sum=function(a){ return a.reduce(function(n,L){ return n+L.pax; },0); };
   var go=legs.filter(function(L){ return L.out===vid && near(L); });
   var home=legs.filter(function(L){ return L.ret===vid && (L.out!==vid || near(L)); });
-  return { go:sum(go), home:sum(home), add:home.filter(function(L){ return L.out!==vid; }), less:go.filter(function(L){ return L.ret!==vid; }) };
+  var homeBids=[];
+  home.forEach(function(L){ L.bids.forEach(function(x){ if(homeBids.indexOf(x)<0) homeBids.push(x); }); });
+  return { go:sum(go), home:sum(home), rounds:all, homeBids:homeBids, add:home.filter(function(L){ return L.out!==vid; }), less:go.filter(function(L){ return L.ret!==vid; }) };
 }
 /* §gjRetBadge (2026-12-28) · owner ชี้แถวสีเหลือง "อันนี้ยังไม่ต้องเอาขึ้น เดี๋ยวงง" · ตอนนี้ขึ้นแค่ป้ายจอยที่หัวรถ
    ปิดทั้งแถว "เฉพาะขากลับ" และยอด "ขากลับทั้งคัน" (ไม่มีแถว ยอดจะไม่ตรงกับที่เห็น) · owner สั่งเอาขึ้นเมื่อไร เปลี่ยนเป็น true */
 var PCK_RET_ROWS=false;
 /* §gjRet · หัวรถ · ป้ายจอยเฉพาะขากลับ (owner "ขึ้นป้ายด้วยว่าจอย") + ยอดขากลับ · ขึ้นเฉพาะใบที่เห็นคนที่เพิ่ม/ลดอยู่ในแถวข้างล่าง
    ลำที่จอยขาไปอยู่แล้ว (outBids) มีป้าย "จอยรถกับ" อยู่แล้ว ไม่ขึ้นซ้ำ */
-function pckRetHeadHtml(R, curBid, outBids){
+function pckRetHeadHtml(R, curBid, outBids, cls){
   if(!R.add.length && !R.less.some(function(L){ return L.bids.indexOf(curBid)>=0; })) return '';
   var jb=[]; R.add.forEach(function(L){ L.bids.forEach(function(x){ if(jb.indexOf(x)<0 && outBids.indexOf(x)<0) jb.push(x); }); });
-  return pckRetBoatTag(jb, curBid, '&#8617; ขากลับจอยรถกับ ')+(PCK_RET_ROWS?(' <span class="gret">&#8617; ขากลับทั้งคัน '+R.home+' คน</span>'):'');
+  return (R.homeBids.indexOf(curBid)>=0?pckRetBoatTag(jb, curBid, '&#8617; ขากลับจอยรถกับ ',cls):'')+(PCK_RET_ROWS && !cls?(' <span class="gret">&#8617; ขากลับทั้งคัน '+R.home+' คน</span>'):'');
 }
 /* §gjRet · owner "ดูยากนะ ถ้ามีเพิ่ม น่าจะเพิ่มบรรทัดอีกบรรทัด" · "รายละเอียดเอาไปรวมไว้ 1 ช่อง ไม่งั้นคนอ่านจะงง"
    คนที่ขึ้นคันนี้เฉพาะขากลับ = 1 แถวใต้รถ ทุกอย่างอยู่ช่องเดียว ไม่ลงช่อง AD/CHD · ไม่นับในยอดของใบ */

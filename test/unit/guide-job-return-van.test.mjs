@@ -25,7 +25,14 @@ function ctx(bookings, rounds = {}, rowsOn = true) {
   };
   c.pckVanBoatSplit = (vid) => Object.keys(BOATS).filter((x) => bookings.some((b) => b.ops.vanId === vid && b.ops.boatId === x)).map((x) => ({ bid: x, run: rounds[x] || 0 }));
   vm.createContext(c);
-  vm.runInContext(['pckRetLegs', 'pckRetVanBoats', 'pckRetBoatTag', 'pckRetVan', 'pckRetHeadHtml', 'pckRetRowHtml'].map(fnText).join(''), c);
+  vm.runInContext(['pckVanHead', 'pckVanJoinHtml', 'pckRetLegs', 'pckRetVanBoats', 'pckRetBoatTag', 'pckRetVan', 'pckRetHeadHtml', 'pckRetRowHtml'].map(fnText).join(''), c);
+  c._pckVbsOn = false;
+  c.pckAgg = () => ({ n: 1, on: 1, pax: 2 });
+  c.pier = (vid, bid) => c.pckVanHead({vid, rows: [{t: bookings[0].trips[0]}]}, D, bid);
+  c.guide = (vid, bid) => {
+    const legs = c.pckRetLegs(D, 'tublamu'), ret = c.pckRetVan(vid, D, bid, legs);
+    return c.pckVanJoinHtml(vid, D, bid, 'gjoin', ret) + c.pckRetHeadHtml(ret, bid, c.pckRetVanBoats(legs, vid));
+  };
   const text = (h) => h.replace(/&minus;/g, '−').replace(/<[^>]+>/g, ' ').replace(/&[#\w]+;/g, ' ').replace(/\s+/g, ' ');
   c.van = (vid, bid) => { const legs = c.pckRetLegs(D, 'tublamu'), R = c.pckRetVan(vid, D, bid, legs);
     return { go: R.go, home: R.home, less: Array.from(R.less, (L) => `${L.nm.lead} ${L.pax} ${L.kind || L.ret}`), head: text(c.pckRetHeadHtml(R, bid, c.pckRetVanBoats(legs, vid))), html: R.add.map((L) => c.pckRetRowHtml(L, bid, 11)), rows: R.add.map((L) => text(c.pckRetRowHtml(L, bid, 11))) }; };
@@ -93,6 +100,26 @@ test('a booking split over two vans moves only the part with another van back', 
   const v = ctx([bk('A', 'b1', 'love1', 1), bk('FAM', 'b1', null, 4, { ops: { vanSplits: [{ main: true, ad: 2, vanId: 'kl' }, { ad: 2, vanId: 'kl', vanReturnId: 'love1', altWho: 'KIM', dropHotel: 'Seabed' }] } })]).van('love1', 'b1');
   assert.deepEqual([v.go, v.home, v.rows.length], [1, 3, 1]);
   assert.match(v.rows[0], /\+2 คน KIM.*ส่ง Seabed/);
+});
+
+test('Love1 gains a return join; 5487 loses it on both sheets once the last Aluminous2 party moves', () => {
+  const day = DAY(), c = ctx(day, {}, false);
+  for (const view of [c.guide, c.pier]) {
+    assert.match(view('love1', 'b1'), /ขากลับจอยรถกับ Aluminous2/);
+    assert.match(view('kl', 'b1'), /จอยรถกับ Aluminous2/);
+  }
+  day[2].ops.vanReturnId = 'love1';
+  assert.equal(c.guide('kl', 'b1'), '');
+  assert.equal(c.guide('kl', 'b10'), '');
+  assert.match(c.pier('kl', 'b1'), /เฉพาะขาไป จอยรถกับ Aluminous2/);
+  assert.equal(c.guide('love1', 'b1').match(/Aluminous2/g).length, 1);
+});
+
+test('unassigned return, self return and no-show do not imply a shared ride home', () => {
+  for (const option of [{drop:'New hotel'}, {selfRet:true}, {lost:{ad:2}}]) {
+    const c = ctx([bk('A','b1','kl',2), bk('B','b10','kl',2,option)], {}, false);
+    assert.equal(c.guide('kl','b1'), '');
+  }
 });
 
 test('another round of the same van is not added to this round\'s total', () => {
