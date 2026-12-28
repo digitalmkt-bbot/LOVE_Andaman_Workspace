@@ -11,8 +11,8 @@ const fnText = (name) => { const m = new RegExp(`\\nfunction ${name}\\(([\\s\\S]
 const D = '2026-12-28', VANS = { love1: 'Love1', kl: 'VAN (KL)', love2: 'Love2' }, BOATS = { b1: 'Aluminous1', b10: 'Aluminous2' };
 const sum = (p) => ['ad', 'chd', 'inf', 'foc'].reduce((n, k) => n + (+(p && p[k]) || 0), 0);
 
-function ctx(bookings, rounds = {}) {
-  const c = {
+function ctx(bookings, rounds = {}, rowsOn = true) {
+  const c = { PCK_RET_ROWS: rowsOn,
     ckBksOn: () => bookings, ckTripOn: (b) => b.trips[0], bkOpsRead: (b) => b.ops,
     pckPierOf: (r) => (r === 'r7' ? 'panwa' : 'tublamu'), bkIsOvnReturn: (t) => !!t.ovnLeg,
     bookingV2RetInfo: (b) => ({ sep: !!b.drop, selfRet: !!b.selfRet, ovnOut: !!b.ovnOut, sameVan: !!b.ops.returnSameVan }),
@@ -41,6 +41,15 @@ test('the joining van gets a row of its own per booking: boat, +pax, drop-off, n
   assert.match(v.head, /ขากลับจอยรถกับ Aluminous2.*ขากลับทั้งคัน 8 คน/);
   assert.match(v.rows[0], /เฉพาะขากลับ \+2 คน YOON จาก Aluminous2 .*ส่ง Phuket Airport/);
   assert.deepEqual([v.html[0].match(/<td/g).length, /colspan="10"/.test(v.html[0])], [2, true], 'tick box + one cell');
+});
+
+test('for now only the join badge is printed: no return-only row, no return total (§gjRetBadge)', () => {
+  assert.match(APP, /\nvar PCK_RET_ROWS=false;/);
+  assert.match(APP, /if\(_ret && PCK_RET_ROWS\) _ret\.add\.forEach/);
+  const c = ctx(DAY(), {}, false);
+  assert.match(c.van('love1', 'b1').head, /ขากลับจอยรถกับ Aluminous2/);
+  assert.doesNotMatch(c.van('love1', 'b1').head, /ทั้งคัน/);
+  assert.equal(c.van('kl', 'b10').head.trim(), '');
 });
 
 test('the van they left counts them out, said only on the sheet that has their row', () => {

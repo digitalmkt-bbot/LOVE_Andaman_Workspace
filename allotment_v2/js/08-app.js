@@ -22934,7 +22934,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
       }
       body+='<tr class="grp"><td colspan="'+colCount+'">'+head+'</td></tr>';
       vg.rows.forEach(function(r){ body+=rowHtml(r); });
-      if(_ret) _ret.add.forEach(function(L){ body+=pckRetRowHtml(L, bid, colCount); });   /* §gjRet */
+      if(_ret && PCK_RET_ROWS) _ret.add.forEach(function(L){ body+=pckRetRowHtml(L, bid, colCount); });   /* §gjRet */
       if(zk==='OWN' && !vg.vid && !_g3Done && _gd3.length){ body+=_gd3Rows(); _g3Done=true; }   /* §gj3Row */
     });
     if(zk==='OWN' && !_g3Done && _gd3.length){ body+=_gd3Rows(); _g3Done=true; }   /* §gj3Row · กลุ่มมาเองที่มีรถ */
@@ -23102,12 +23102,15 @@ function pckRetVan(vid, date, curBid, legs){
   var home=legs.filter(function(L){ return L.ret===vid && (L.out!==vid || near(L)); });
   return { go:sum(go), home:sum(home), add:home.filter(function(L){ return L.out!==vid; }), less:go.filter(function(L){ return L.ret!==vid; }) };
 }
+/* §gjRetBadge (2026-12-28) · owner ชี้แถวสีเหลือง "อันนี้ยังไม่ต้องเอาขึ้น เดี๋ยวงง" · ตอนนี้ขึ้นแค่ป้ายจอยที่หัวรถ
+   ปิดทั้งแถว "เฉพาะขากลับ" และยอด "ขากลับทั้งคัน" (ไม่มีแถว ยอดจะไม่ตรงกับที่เห็น) · owner สั่งเอาขึ้นเมื่อไร เปลี่ยนเป็น true */
+var PCK_RET_ROWS=false;
 /* §gjRet · หัวรถ · ป้ายจอยเฉพาะขากลับ (owner "ขึ้นป้ายด้วยว่าจอย") + ยอดขากลับ · ขึ้นเฉพาะใบที่เห็นคนที่เพิ่ม/ลดอยู่ในแถวข้างล่าง
    ลำที่จอยขาไปอยู่แล้ว (outBids) มีป้าย "จอยรถกับ" อยู่แล้ว ไม่ขึ้นซ้ำ */
 function pckRetHeadHtml(R, curBid, outBids){
   if(!R.add.length && !R.less.some(function(L){ return L.bids.indexOf(curBid)>=0; })) return '';
   var jb=[]; R.add.forEach(function(L){ L.bids.forEach(function(x){ if(jb.indexOf(x)<0 && outBids.indexOf(x)<0) jb.push(x); }); });
-  return pckRetBoatTag(jb, curBid, '&#8617; ขากลับจอยรถกับ ')+' <span class="gret">&#8617; ขากลับทั้งคัน '+R.home+' คน</span>';
+  return pckRetBoatTag(jb, curBid, '&#8617; ขากลับจอยรถกับ ')+(PCK_RET_ROWS?(' <span class="gret">&#8617; ขากลับทั้งคัน '+R.home+' คน</span>'):'');
 }
 /* §gjRet · owner "ดูยากนะ ถ้ามีเพิ่ม น่าจะเพิ่มบรรทัดอีกบรรทัด" · "รายละเอียดเอาไปรวมไว้ 1 ช่อง ไม่งั้นคนอ่านจะงง"
    คนที่ขึ้นคันนี้เฉพาะขากลับ = 1 แถวใต้รถ ทุกอย่างอยู่ช่องเดียว ไม่ลงช่อง AD/CHD · ไม่นับในยอดของใบ */
