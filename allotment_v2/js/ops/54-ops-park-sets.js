@@ -126,6 +126,22 @@
     drawLast = p.then(function(){ drawing--; }, function(){ drawing--; });
     return p;
   }
+  /* §pkDrawFresh (2026-12-28) · owner "เด็กมันมี 24 คน ไม่ใช่เหรอ": the server draws from the bookings as they are now, the page
+     still held the day as it was opened. A person of a booking keyed in between was drawn but unknown here: shown as "หายจากใบจอง",
+     not counted, and Save said "Not enough people left (need 5, have 4)". Now the day is read again when the draft holds someone
+     the page does not know. */
+  function unknown(picks){
+    var D = open(); if(!D) return false;
+    var P = window.pkSetPool(window.pk3Flat(), D).P;
+    return (picks || []).some(function(k){ return !P[k]; });
+  }
+  function readDay(){
+    if(!O.park || !O.park.load) return Promise.resolve();
+    var key = curKey();
+    return O.park.load(undefined, undefined, undefined, true).then(function(){
+      if(curKey() === key && window._pk3Args) window._pk3Args[0] = window.pk3Flat();   // the names list alone (pkListPaint) reads these boats
+    });
+  }
   function draw0(D, picks, skip){
     var my = ++drawSeq;
     var before = (D.picks || []).slice();
@@ -133,6 +149,10 @@
        (and no "Saving..." badge); a later draw still wins over an earlier answer (drawSeq) */
     return O.post(base(window._poPier, window._poDate) + '/draw', drawBody(D, picks, skip)).then(function(a){
       if(my !== drawSeq) return;                                       // a later draw won
+      if(open() === D && unknown(a && a.picks)) return readDay().then(function(){ return a; });
+      return a;
+    }).then(function(a){
+      if(my !== drawSeq) return;                                       // also while the day was read
       D.picks = ((a && a.picks) || []).slice();
       D.fresh = D.fresh || {};
       D.picks.forEach(function(k){ if(before.indexOf(k) < 0) D.fresh[k] = 1; });
@@ -200,19 +220,29 @@
     });
   }
 
+  var saveRead = false;
   window.pkSetSave = function(){
     if(!enabled()) return L.pkSetSave.apply(this, arguments);
+    if(saveRead) return;                                               // a second click while the day is read
     /* §pkCntStayOps · a count typed just before the click is still being drawn: save once its picks are in */
     if(drawing > 0) return drawLast.then(function(){ return window.pkSetSave(); });
     if(typeof window.poGuard === 'function' && !window.poGuard()) return;
     var D = open(); if(!D) return;
+    /* §pkDrawFresh · someone in the set the page does not know: read the day once, then check with what the bookings say now */
+    if(unknown(D.picks)){
+      saveRead = true;
+      return readDay().then(function(){ saveRead = false; if(open() === D) return save(D); }, function(){ saveRead = false; });
+    }
+    return save(D);
+  };
+  function save(D){
     var PL = window.pkSetPool(window.pk3Flat(), D), x = PL.x; if(!x){ alert('Boat not found on this date.'); return; }
     var P = {}; Object.keys(PL.P).forEach(function(k){ P[k] = PL.P[k].p; });
     var tot = 0; Object.keys(D.cnt).forEach(function(c){ tot += (+D.cnt[c] || 0); });
     if(!tot){ alert('Enter how many tickets go in this set first.'); return; }
     var by = {}; D.picks.forEach(function(k){ var p = P[k]; if(p) by[p.cat] = (by[p.cat] || 0) + 1; });
     var short = Object.keys(D.cnt).filter(function(c){ return (+D.cnt[c] || 0) > (by[c] || 0); });
-    if(short.length){ alert('Not enough people left on this route for: ' + short.map(function(c){ return c + (window.pkTkCat(c).code ? ('/' + window.pkTkCat(c).code) : '') + ' (need ' + D.cnt[c] + ', have ' + (by[c] || 0) + ')'; }).join(', ')); return; }
+    if(short.length){ redraw(); alert('Not enough people left on this route for: ' + short.map(function(c){ return c + (window.pkTkCat(c).code ? ('/' + window.pkTkCat(c).code) : '') + ' (need ' + D.cnt[c] + ', have ' + (by[c] || 0) + ')'; }).join(', ')); return; }
     var cnt = {}; Object.keys(D.cnt).forEach(function(c){ if(+D.cnt[c]) cnt[c] = +D.cnt[c]; });
     var picks = D.picks.slice(), lot = typeof window.pkLotCur === 'function' ? window.pkLotCur() : 1, name = D.name || '', id = D.id, bid = D.bid, path = base(window._poPier, window._poDate);
     return write(function(){
@@ -225,7 +255,7 @@
       if(r){ window._pkSetD = null; }
       redraw();
     });
-  };
+  }
 
   window.pkSetDel = function(id){
     if(!enabled()) return L.pkSetDel.apply(this, arguments);

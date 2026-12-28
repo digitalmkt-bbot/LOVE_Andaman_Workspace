@@ -50,7 +50,8 @@
 
   /* ── reads ──────────────────────────────────────────────────────────── */
   // `also` (§pkXlsFresh): another read this one waits for, so both are on screen in one redraw.
-  function load(pier, date, also){
+  // `quiet` (§pkDrawFresh): no redraw here, the caller redraws when the cursor is out of the count boxes.
+  function load(pier, date, also, quiet){
     pier = pier || curPier(); date = date || curDate();
     if(!pier || !date) return Promise.resolve(null);
     var key = pier + '|' + date, my = ++st.seq;
@@ -73,7 +74,7 @@
       st.pending = ''; st.key = key; st.nat = nat;
       st.boats = (j && j.boats) || []; st.tickets = (j && j.tickets) || [];
       if(j && Array.isArray(j.types)) st.types = j.types;
-      redraw();
+      if(!quiet) redraw();
       return j;
     }, function(e){
       if(my === st.seq) st.pending = '';
