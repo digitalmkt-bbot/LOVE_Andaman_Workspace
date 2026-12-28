@@ -7526,8 +7526,8 @@ function pfmIsCreditPrepaid(bk){
 function pfmInScope(bk){ return pfmIsProforma(bk) || pfmIsCreditPrepaid(bk); }
 /* ยอดที่ใบแจ้งหนี้จะออก · สูตรเดียวกับ acctCreateInvoice (เอเยนต์ที่ราคายังไม่รวม VAT ต้องบวก 7%) */
 function pfmPrepayTotal(bk){
-  const sub=acctBookingTotal(bk); const a=sbGetAgent(bk&&bk.agentId);
-  return (a && a.vatMode==='exclude') ? sub+Math.round(sub*0.07) : sub;
+  const sub=acctBookingTotal(bk);
+  return agVatOfBk(bk)==='exclude' ? sub+Math.round(sub*0.07) : sub;
 }
 /* ใบที่รับเงินล่วงหน้าได้ · เอเยนต์เครดิต ยังไม่มีใบแจ้งหนี้ ไม่ถูกยกเลิก · ใกล้วันเดินทางขึ้นก่อน */
 function pfmPrepayCands(q){
@@ -7743,7 +7743,7 @@ function pfmGrpModalHTML(){
   if(!_pfmGrpOpen) return '';
   const G=pfmSelGroups(); if(!G.length) return '';
   const dl=d=>{ try{ return new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}); }catch(e){ return d; } };
-  const vat=G.some(g=>{ const a=(typeof sbGetAgent==='function')?sbGetAgent(g.agentId):null; return a&&a.vatMode==='exclude'; });
+  const vms=[].concat(...G.map(g=>g.items.map(x=>x.vm))), vat=vms.includes('exclude'), vatMix=vat&&vms.some(v=>v!=='exclude');   /* §progVat */
   const card=g=>{
     const c=(typeof bookingV2AgentColor==='function')?bookingV2AgentColor(g.agentId):'#5B6478', ink=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(c):'#fff';
     return `<div data-pfmgrp="${_pfmEsc(g.agentId)}" style="margin-top:12px;border:1px solid #E3E8EF;border-radius:11px;overflow:hidden">
@@ -7753,7 +7753,7 @@ function pfmGrpModalHTML(){
     <div onclick="event.stopPropagation()" style="background:#fff;border-radius:16px;width:600px;max-width:96vw;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 16px 50px rgba(0,0,0,.3)">
       <div style="padding:15px 20px;border-bottom:1px solid #EEF1F6;font-size:16px;font-weight:800;color:#000F4C">รวมเป็น 1 ใบ</div>
       <div style="overflow:auto;padding:4px 20px 14px">${G.map(card).join('')}
-        ${vat?`<div style="font-size:11px;color:#7A4A00;margin-top:9px">เอเยนต์ราคายังไม่รวม VAT · ใบแจ้งหนี้จะบวก VAT 7% เพิ่ม</div>`:''}</div>
+        ${vat?`<div style="font-size:11px;color:#7A4A00;margin-top:9px">${vatMix?'บางรายการราคายังไม่รวม VAT · ใบแจ้งหนี้จะบวก 7% เฉพาะรายการนั้น':'เอเยนต์ราคายังไม่รวม VAT · ใบแจ้งหนี้จะบวก VAT 7% เพิ่ม'}</div>`:''}</div>
       <div style="display:flex;gap:8px;justify-content:flex-end;padding:13px 20px;background:#FAFBFC;border-top:1px solid #EEF1F6;border-radius:0 0 16px 16px">
         <button onclick="pfmGrpClose()" style="font-size:12px;font-weight:600;color:#5B6478;background:#fff;border:1px solid #DFE3E9;border-radius:15px;padding:8px 16px;cursor:pointer;font-family:inherit">ยกเลิก</button>
         <button id="pfm-grp-go" ${_pfmGrpBusy?'disabled':''} onclick="pfmGrpIssue()" style="font-size:12px;font-weight:700;color:#fff;background:#000F4C;border:none;border-radius:15px;padding:8px 20px;cursor:pointer;font-family:inherit;opacity:${_pfmGrpBusy?.6:1}">${_pfmGrpBusy?'กำลังออกใบ…':'ออก 1 ใบ'}</button></div>
@@ -7789,7 +7789,7 @@ function pfmGrpBoxHTML(list){
   const card=x=>{
     const {G,bal,items,total}=x, inv=G.inv, got=Math.max(0,total-bal), nAl=items.filter(i=>i.alert).length, tk=inv.id+(bal>0?'':':paid'), open=(tk in _pfmGrpTog)?_pfmGrpTog[tk]:bal>0;
     const col=(G.agentId&&typeof bookingV2AgentColor==='function')?bookingV2AgentColor(G.agentId):'#5B6478', ink=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(col):'#fff';
-    const vat=inv.vatMode==='exclude'?(+inv.vatAmount||0):0;
+    const vat=inv.vatMode==='exclude'?(+inv.vatAmount||0):(inv.vatMode==='mixed'?Math.max(0,(+inv.total||0)-(+inv.subtotal||0)):0);   /* §progVat · ใบผสม นับเฉพาะ VAT ที่บวกเพิ่ม */
     const srch=_pfmEsc((inv.number+' '+items.map(i=>i.srch?i.srch.toLowerCase():(i.label||'').toLowerCase()).join(' ')).toLowerCase());
     return `<div data-pfminv="${_pfmEsc(tk)}" data-srch="${srch}" data-st="${[...new Set(items.map(i=>i.st).filter(Boolean))].join(' ')}" style="border-top:1px solid #CFE3F1">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 14px;background:#F6FAFD">
@@ -8273,7 +8273,7 @@ function renderDailyPFM(){
     }
     if(_part) chip+=`<div style="margin-top:3px">${pfmGrpTag(inv,_part)}</div>`;
     const _can=!inv && !_pre && !!b.agentId;
-    if(_can) _pfmPick[b.id]={ agentId:b.agentId, agentName:a?a.name:b.agentId, amt:bal, date:_btDate, route:route?route.name:(trip.routeId||''), ref:b.voucherRef||b.code||b.id };
+    if(_can) _pfmPick[b.id]={ agentId:b.agentId, agentName:a?a.name:b.agentId, amt:bal, date:_btDate, route:route?route.name:(trip.routeId||''), ref:b.voucherRef||b.code||b.id, vm:agVatOfBk(b) };
     // actions — Finexy green
     const _gbtn='background:#000F4C;color:#fff;border:none;border-radius:13px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit';
     const _obtn='background:#fff;border:1px solid #DFE3E9;border-radius:13px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit';
@@ -20026,7 +20026,7 @@ var _pckPay=null;
    ยังไม่ได้ตั้ง = ระบบอื่น (Travel Summary · บิล) นับเป็นไม่มี VAT · บอกตรง ๆ ให้ไปตั้ง · ไม่มี agent (walk-in) = No VAT */
 function pckVatTag(b){
   var a=(b && b.agentId && typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
-  var m=(a && a.vatMode)||'', nm=a?(a.name||a.code||b.agentId):'ไม่มี Agent';
+  var m=a?agVatOfBk(b,typeof _pckDate!=='undefined'?_pckDate:''):'', nm=a?(a.name||a.code||b.agentId):'ไม่มี Agent';
   var t = m==='include' ? ['vat','VAT','ราคารวม VAT 7% แล้ว']
         : m==='exclude' ? ['vat','VAT','ราคา Net + VAT 7%']
         : (a && !m)     ? ['gap','No VAT','ยังไม่ได้ตั้งโหมด VAT ที่หน้า Agent · ระบบนับเป็นไม่มี VAT']
@@ -28167,8 +28167,7 @@ function tsRouteName(id){ var r=(typeof getRoute==='function'?getRoute(id):null)
 // โหมด VAT ของใบนี้ · ตามที่ตั้งไว้ให้ agent · ไม่มี agent (walk-in) = ไม่คิด VAT
 function tsVatMode(b){
   if(!b || !b.agentId) return 'none';
-  var a=(typeof sbGetAgent==='function')?sbGetAgentFor(b):null;
-  var m=(a && a.vatMode) || '';
+  var m=agVatOfBk(b);   // §progVat · โปรแกรมที่ตั้งแยกมาก่อนค่าหลัก
   return (m==='include' || m==='exclude') ? m : 'none';
 }
 function tsHasVat(b){ return tsVatMode(b)!=='none'; }
@@ -42434,7 +42433,9 @@ function acctInvoiceDocHtml(inv){
   const f2=n=>Number(Math.round((+n||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   const dmy=s=>{ if(!s)return'-'; try{ const d=new Date(s); if(isNaN(d)) return s; const p=x=>String(x).padStart(2,'0'); return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear(); }catch(e){return s;} };
   const wht=(+inv.whtAmount||0); const payAmt=(inv.total||0)-wht;
-  const linePre=amt=>!hasVat?amt:(inv.vatMode==='include'?amt/(1+rate):amt);
+  /* §progVat · ใบผสม (mixed) · แต่ละบรรทัดมีโหมดของตัวเอง (it.vm จากเซิร์ฟเวอร์) */
+  const mixV=inv.vatMode==='mixed', lineVm=it=>mixV?(it.vm||'none'):inv.vatMode;
+  const linePre=(amt,vm)=>!hasVat?amt:(vm==='include'?amt/(1+rate):amt);
   const LOGO_M=(typeof LA_LOGO_MARK!=='undefined')?LA_LOGO_MARK:'';
   const logoStack=(h)=>LOGO_M
     ? `<div style="display:inline-flex;flex-direction:column;align-items:center;line-height:1"><img src="${LOGO_M}" alt="" style="height:${h}px;width:auto;display:block"><div style="font-weight:600;font-size:${Math.round(h*0.42)}px;color:#1d1d1f;margin-top:3px;letter-spacing:.02em">LOVE</div><div style="font-size:${Math.round(h*0.2)}px;color:#555;letter-spacing:.12em">andaman</div></div>`
@@ -42465,13 +42466,14 @@ function acctInvoiceDocHtml(inv){
   const issuer=_acctDocIssuer(inv);
   const contactName=issuer||CONTACT.name;
   const DIS=inv.discounts||{};
+  const noVat=mixV?items.reduce((s,it,i)=>s+(lineVm(it)==='none'?(it.amount||0)-(+DIS[acctInvDiscKey(it,i)]||0):0),0):0;
   const rowsH=items.map((it,i)=>{ const qty=(it.pax&&+it.pax)||1; const gross=it.amount||0; const price=qty?gross/qty:gross;
-    const dcut=+DIS[acctInvDiscKey(it,i)]||0; const pre=linePre(Math.max(0,gross-dcut));
+    const dcut=+DIS[acctInvDiscKey(it,i)]||0; const vm=lineVm(it), pre=linePre(it.vm?gross-dcut:Math.max(0,gross-dcut),vm);
     return `<tr>
-      <td style="padding:6px 8px 6px 10px">${i+1}.&nbsp; ${it.desc}${it.code&&!it.hideCode?`<div style="font-size:9px;color:#8a8a8a;margin:1px 0 0 14px">VC: ${it.code}${it.date?(' · '+dmy(it.date)):''}</div>`:''}</td>
+      <td style="padding:6px 8px 6px 10px">${i+1}.&nbsp; ${it.desc}${it.code&&!it.hideCode?`<div style="font-size:9px;color:#8a8a8a;margin:1px 0 0 14px">VC: ${it.code}${it.date?(' · '+dmy(it.date)):''}</div>`:''}${mixV?`<div data-vm="${vm}" style="font-size:9px;color:#5b5aa0;margin:1px 0 0 14px">${vm==='include'?'Price includes VAT':(vm==='exclude'?'Price + VAT '+Math.round(rate*100)+'%':'No VAT')}</div>`:''}</td>
       <td class="n">${f2(qty)}</td><td class="n">${f2(price)}</td>
       <td class="n">${ED?EIN(`acctInvDisc('${inv.id}','${acctInvDiscKey(it,i).replace(/'/g,"")}',this.value)`, dcut||'', '0', '56px'):f2(dcut)}</td>
-      <td class="n">${hasVat?Math.round(rate*100)+'%':'-'}</td><td class="n" style="padding-right:6px">${f2(pre)}</td></tr>`; }).join('');
+      <td class="n">${hasVat&&vm!=='none'?Math.round(rate*100)+'%':'-'}</td><td class="n" style="padding-right:6px">${f2(pre)}</td></tr>`; }).join('');
   const ccol=(t,m,w)=>`<div style="width:150px;flex:none;display:flex;flex-direction:column;gap:5px;padding-top:1px">
       <div style="display:flex;gap:9px;align-items:center">${I('tel')}<span>${t||'-'}</span></div>
       <div style="display:flex;gap:9px;align-items:center">${I('mail')}<span>${m||'-'}</span></div>
@@ -42555,7 +42557,8 @@ function acctInvoiceDocHtml(inv){
     <div style="${line};padding-top:12px;display:flex;gap:16px;align-items:flex-start">
       ${secHd('sum','Summary')}
       <table style="flex:1;width:100%"><tbody>
-        <tr><td style="font-weight:500;padding-bottom:5px;white-space:nowrap">VAT ${Math.round(rate*100)}% Amount</td><td style="text-align:right;padding-bottom:5px">${f2(inv.netAmount||inv.subtotal)} Baht</td></tr>
+        <tr><td style="font-weight:500;padding-bottom:5px;white-space:nowrap">VAT ${Math.round(rate*100)}% Amount</td><td style="text-align:right;padding-bottom:5px">${f2((inv.netAmount||inv.subtotal)-noVat)} Baht</td></tr>${noVat>0?`
+        <tr><td style="font-weight:500;padding-bottom:5px;white-space:nowrap">Non-VAT Amount</td><td style="text-align:right;padding-bottom:5px">${f2(noVat)} Baht</td></tr>`:''}
         <tr><td style="font-weight:500;padding-bottom:5px;white-space:nowrap">VAT Amount</td><td style="text-align:right;padding-bottom:5px">${f2(inv.vatAmount||0)} Baht</td></tr>
         <tr><td style="font-weight:500;white-space:nowrap">Total Amount</td><td style="text-align:right;padding-left:16px">${_acctBahtText(inv.total)}</td></tr>
       </tbody></table>
@@ -49142,7 +49145,7 @@ function agEditOpen(section, agentId){
   // Deep clone the relevant part to draft
   if(section==='sales')        _agEditDraft = { sales: a.sales };
   else if(section==='programs') _agEditDraft = { programPeriods: JSON.parse(JSON.stringify(a.programPeriods||[])) };
-  else if(section==='profile')  _agEditDraft = { payType:a.payType, vatMode:a.vatMode||'none', creditDays:a.creditDays||0, creditLimit:a.creditLimit||0, creditBalance:a.creditBalance||0 };
+  else if(section==='profile')  _agEditDraft = { payType:a.payType, vatMode:a.vatMode||'none', progVat:agVatMap(a), creditDays:a.creditDays||0, creditLimit:a.creditLimit||0, creditBalance:a.creditBalance||0 };
   else if(section==='company') {
     _agEditDraft = JSON.parse(JSON.stringify(a.companyInfo||{}));
     _agEditDraft.name = a.name;
@@ -49286,6 +49289,31 @@ function agEditSetNested(obj, key, val){
   // But we'll keep it simple: pp uses direct array index access in builder
 }
 
+/* §progVat · VAT รายโปรแกรมของ Agent · ไม่ตั้ง = ตามค่าหลักของ Agent */
+const AG_VAT_T={include:'รวม VAT แล้ว',exclude:'ยังไม่รวม VAT',none:'ไม่มี VAT'};
+function agVatMap(a){ const m={}; ((a&&a.programPeriods)||[]).forEach(p=>{ if(p&&p.vatMode) m[p.routeId]=p.vatMode; }); return m; }
+function agVatOf(a,routeId){ return agVatMap(a)[routeId]||(a&&a.vatMode)||''; }   /* '' = ยังไม่ได้ตั้ง */
+/* โหมดของใบจอง · อัปเกรดแล้วยึดโปรแกรมที่ขาย (เหมือนตอนออกใบแจ้งหนี้) · date = ทริปของวันนั้น ไม่ส่ง = ทริปแรก */
+function agVatOfBk(b,date){
+  const a=(b&&b.agentId&&typeof sbGetAgent==='function')?sbGetAgentFor(b):null; if(!a) return '';
+  const T=b.trips||[], t=(date&&T.find(x=>x&&x.date===date))||T[0]||{};
+  return agVatOf(a, (typeof bkUpgActive==='function'&&bkUpgActive(t))?t.upg.fromRouteId:t.routeId);
+}
+function agProgVatSet(rid,v){ const m=_agEditDraft.progVat; if(v) m[rid]=v; else delete m[rid]; agEditRender(); }
+function agProgVatHTML(d){
+  const a=sbGetAgent(_agEditAgentId), ids=[...new Set(((a&&a.programPeriods)||[]).map(p=>p.routeId))], E=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  if(!ids.length) return '';
+  const T={tublamu:['#00BCDF','#000F4C'],panwa:['#000F4C','#fff'],ranong:['#E7E5FB','#4B3FB0']}, m=d.progVat||{}, n=ids.filter(id=>m[id]&&m[id]!==d.vatMode).length;
+  const C={include:'background:#E1F5EE;color:#0F6E56;border-color:#5DB898',exclude:'background:#FFF0D6;color:#8A5200;border-color:#E3A83F',none:'background:#EEF1F6;color:#4A5268;border-color:#A9B3C6'};
+  const seg=(id,v,t)=>{ const on=(m[id]||'')===v; return `<button type="button" data-pv="${v}" onclick="agProgVatSet('${id}','${v}')" style="font:inherit;font-size:12px;font-weight:${on?700:500};padding:5px 12px;border:1px solid ${on?'':'#D5DBE6'};border-radius:8px;cursor:pointer;white-space:nowrap;${on?(C[v]||'background:#fff;color:#000F4C;border-color:#000F4C'):'background:#fff;color:#8A91A3'}">${t}</button>`; };
+  return `<div style="margin-top:14px;border:1px solid #C5CFE2;border-radius:10px;overflow:hidden">
+    <div style="display:flex;align-items:center;gap:10px;background:#DCE3F1;color:#000F4C;padding:8px 14px;font-size:12.5px;font-weight:800">VAT รายโปรแกรม<span style="margin-left:auto;font-size:11.5px;font-weight:700;color:${n?'#8A5200':'#5B6478'}">${n?n+' โปรแกรมต่างจากค่าหลัก':'ทุกโปรแกรมตามค่าหลัก'}</span></div>
+    ${laRoutesByPier(ids).map(g=>{ const t=T[g[0]]||['#EEF1F6','#4A5368'], nm=(typeof LA_PIER_NAME!=='undefined'&&LA_PIER_NAME[g[0]])?LA_PIER_NAME[g[0]].en:g[0];
+      return `<div style="padding:7px 14px 5px;background:#F6F8FB;border-top:1px solid #E3E8EF"><span style="font-size:10.5px;font-weight:800;padding:3px 11px;border-radius:999px;background:${t[0]};color:${t[1]};text-transform:uppercase;letter-spacing:.05em">${E(nm)}</span></div>`
+      +g[1].map(id=>{ const r=ROUTES.find(x=>x.id===id)||{name:id}, df=m[id]&&m[id]!==d.vatMode;
+        return `<div data-pvrow="${id}" style="display:flex;align-items:center;gap:7px;padding:6px 14px;border-top:1px solid #EEF1F6;${df?'background:#FFFBF1':''}"><i style="width:4px;height:20px;border-radius:2px;background:${r.color||'#A9B3C6'}"></i><span style="flex:1;font-size:13px;font-weight:600;color:#000F4C">${E(r.name)}</span>${seg(id,'','ตามค่าหลัก')}${seg(id,'include','รวมแล้ว')}${seg(id,'exclude','ยังไม่รวม +7%')}${seg(id,'none','ไม่มี')}</div>`; }).join(''); }).join('')}
+  </div>`;
+}
 function agEditRender(){
   const body = document.getElementById('ag-edit-body');
   const ttl = document.getElementById('ag-edit-ttl');
@@ -49394,14 +49422,15 @@ function agEditRender(){
         </div>
       </div>
       <div class="ag-fld" style="margin-top:10px">
-        <label class="ag-fld-lbl">VAT · ภาษีมูลค่าเพิ่ม</label>
-        <select onchange="agEditSetField('vatMode',this.value)">
+        <label class="ag-fld-lbl">VAT ค่าหลัก · ใช้กับทุกโปรแกรมที่ไม่ได้ตั้งแยก</label>
+        <select onchange="agEditSetField('vatMode',this.value);agEditRender()">
           <option value="none"    ${(d.vatMode||'none')==='none'?'selected':''}>ไม่มี VAT</option>
           <option value="exclude" ${d.vatMode==='exclude'?'selected':''}>Exclude VAT · ราคา Net + 7%</option>
           <option value="include" ${d.vatMode==='include'?'selected':''}>Include VAT · ราคารวม 7% แล้ว</option>
         </select>
         <div class="ag-fld-hint">Exclude = บวก 7% เพิ่มตอนวางบิล (ลูกค้าจ่ายเพิ่ม) · Include = ราคารวม VAT แล้ว (ใบแจ้งหนี้ถอด VAT ให้เห็น) · None = ไม่คิดภาษี</div>
       </div>
+      ${agProgVatHTML(d)}
       <div class="ag-fld">
         <label class="ag-fld-lbl">Credit Balance (Remaining ฿)</label>
         <input type="number" min="0" value="${d.creditBalance||0}" oninput="agEditSetField('creditBalance',parseInt(this.value)||0)">
@@ -49884,6 +49913,7 @@ function agEditSave(){
   else if(sec==='profile'){
     a.payType = d.payType; a.creditDays = d.creditDays; a.vatMode = d.vatMode;
     a.creditLimit = d.creditLimit; a.creditBalance = d.creditBalance;
+    if(d.progVat) (a.programPeriods||[]).forEach(p=>{ p.vatMode=d.progVat[p.routeId]||''; });
     const ch=[];
     if(_b.payType!==a.payType) ch.push('payment '+(_b.payType||'—')+'→'+(a.payType||'—'));
     if((_b.creditLimit||0)!==(a.creditLimit||0)) ch.push('credit limit '+(_b.creditLimit||0).toLocaleString()+'→'+(a.creditLimit||0).toLocaleString());
@@ -50980,7 +51010,7 @@ function agTabInfo(a){
           + rowS('Versions', _ctVerChips + `<span class="sub">${_nCt} kept</span>`),
           _ctTag, '', ['Renew', `agSwitchTab('contracts','${a.id}')`])
       + box('Credit & payment',
-          rowS('Payment', `${E(pay?.name||'—')}${a.payType==='invoice'?` · ${a.creditDays} days`:''}${a.vatMode&&a.vatMode!=='none'?` · VAT ${a.vatMode==='include'?'incl':'excl'}`:''}`)
+          rowS('Payment', `${E(pay?.name||'—')}${a.payType==='invoice'?` · ${a.creditDays} days`:''}${a.vatMode&&a.vatMode!=='none'?` · VAT ${a.vatMode==='include'?'incl':'excl'}`:''}${(n=>n?`<span class="sub">VAT ต่างจากค่าหลัก ${n} โปรแกรม</span>`:'')(Object.values(agVatMap(a)).filter(v=>v!==(a.vatMode||'none')).length)}`)
           + creditRows,
           _credOver ? tag(_cs.pct+'%','red') : (_credNear ? tag(_cs.pct+'%','amb') : ''), '', ['Edit', `agEditOpen('profile','${a.id}')`])
       + box('Booking channel',
@@ -51169,7 +51199,7 @@ function agTabInfo(a){
           return _band + `
             <div class="agi-prog-row">
               <div class="agi-prog-name-wrap">
-                <div class="agi-prog-name" title="${E(r.name)}${pierTag?(' · '+E(pierTag)):''}${E(noteSuffix)}">${r.name}</div>
+                <div class="agi-prog-name" title="${E(r.name)}${pierTag?(' · '+E(pierTag)):''}${E(noteSuffix)}">${r.name}</div>${p.vatMode&&p.vatMode!==(a.vatMode||'none')?tag(AG_VAT_T[p.vatMode], p.vatMode==='include'?'grn':(p.vatMode==='exclude'?'amb':undefined)):''}
               </div>
               <!-- §agStd · ท่าเรือเป็นคอลัมน์ของตัวเอง · โผล่เฉพาะจอที่กว้างพอจริง (ดูกฎใน 01-base.css)
                    จอแคบกว่านั้นมันซ่อนตัวเอง แล้วไปอยู่ใน title ของชื่อเส้นทางแทน

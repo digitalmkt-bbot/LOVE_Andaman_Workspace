@@ -157,11 +157,14 @@
       + (st.vat ? (st.vat === 'vat' ? '-VAT' : '-NOVAT') : '');
   }
 
-  /* ── VAT: the agent's own vatMode (include | exclude | none). No agent (walk-in) = no VAT. ── */
+  /* ── VAT: the programme's own mode (§progVat; an upgraded trip: the programme sold), else the agent's vatMode (include | exclude | none).
+     No agent (walk-in) = no VAT. ── */
   function agentOf(id){ var f = g('sbGetAgent'); return id && f ? f(id) : null; }
   function vatMode(r){
     var a = r && r.agentId ? agentOf(r.agentId) : null;
-    var m = a && a.vatMode;
+    var up = r && r.t && r.t.upgrade, rid = (up && up.from_route_id) || (r && r.routeId);
+    var pp = a && (a.programPeriods || []).filter(function(p){ return p && p.routeId === rid && p.vatMode; })[0];
+    var m = pp ? pp.vatMode : a && a.vatMode;
     return m === 'include' || m === 'exclude' ? m : 'none';
   }
   function hasVat(r){ return vatMode(r) !== 'none'; }
@@ -522,7 +525,7 @@
       state: st, scoped: !!(st.pier || st.route || st.vat), docNo: no, keep: keep, inScope: inScope, kept: kept, serverScope: sv ? sv.SC : null, nAllServer: sv ? sv.nAll : null,
       cancelled: sv && sv.cancelled ? sv.cancelled : (roster.cancelled || []).filter(function(r){ return scopeKeep(st, r.routeId) && vatKeep(st, r); }),
       // Bookings moved off the day (server moved_rows, legacy tsMvRows): the same pier/route/VAT scope.
-      moved: (d.moved_rows || []).filter(function(m){ return scopeKeep(st, text(m.route_id)) && vatKeep(st, { agentId: m.agent_id || '' }); }),
+      moved: (d.moved_rows || []).filter(function(m){ return scopeKeep(st, text(m.route_id)) && vatKeep(st, { agentId: m.agent_id || '', routeId: text(m.route_id) }); }),
       movedListed: Array.isArray(d.moved_rows),
       nVat: nVat, nNoVat: sv ? sv.nNoVat : inScope.length - nVat, vatGap: sv && sv.vatGap ? sv.vatGap : vatGap(inScope), after: roster.after || null, vans: roster.vans || {},
       ref: ref, nRefFiles: ref.reduce(function(s, r){ return s + (r.b.attachments || []).length; }, 0),

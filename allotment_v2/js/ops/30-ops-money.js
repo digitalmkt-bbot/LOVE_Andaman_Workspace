@@ -139,7 +139,8 @@
           label: l.label || '',
           amount: num(l.amount),
           discount: l.discount != null ? num(l.discount) : null,
-          cotDate: l.cot_date || null
+          cotDate: l.cot_date || null,
+          vatMode: l.vat_mode || null   // §progVat · set on a mixed invoice only
         };
       }),
       discounts: discounts,
@@ -747,6 +748,7 @@
           date: date,
           pax: pax,
           lead: (b && (b.leadPax || b.customerName)) || '',
+          vm: li.vatMode || null,
           amount: num(li.amount)
         };
       });

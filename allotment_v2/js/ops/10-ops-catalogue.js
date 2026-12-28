@@ -121,7 +121,7 @@
          contract's programmes decide the route list, "N in rate type" and the ⚠ note) and contractVersion (bkV2RenderPaymentSection,
          "no contract" when empty) without opening the agent. The list row carries the routes and the version; the booking periods
          (bookFrom/bookTo, read only by the agent and contract screens, which fetch the full record first) stay the detail's. */
-      o.programPeriods = s.program_route_ids.map(function(r){ return { routeId: r, bookFrom: '', bookTo: '', note: '' }; });
+      o.programPeriods = s.program_route_ids.map(function(r){ return { routeId: r, bookFrom: '', bookTo: '', note: '', vatMode: (s.program_vat && s.program_vat[r]) || '' }; });   // §progVat · '' = as the agent
     }
     if('contract_version' in s) o.contractVersion = s.contract_version || '';
     if('contract_days_left' in s){ o.contractDaysLeft = s.contract_days_left; o.contractExpiring = !!s.contract_expiring; o.contractExpired = !!s.contract_expired; }   // F4: the server's contract clock
@@ -148,7 +148,7 @@
       // travel dates come from the rate type, which the server doesn't serve yet · keep the local ones
       o.programPeriods = s.programs.map(function(p){
         var old = prev.find(function(x){ return x && x.routeId === p.route_id; }) || {};
-        return Object.assign({}, old, { routeId: p.route_id, bookFrom: p.book_from || '', bookTo: p.book_to || '', note: p.note || '' });
+        return Object.assign({}, old, { routeId: p.route_id, bookFrom: p.book_from || '', bookTo: p.book_to || '', note: p.note || '', vatMode: p.vat_mode || '' });
       });
       o.programs = s.programs.map(function(p){ return p.route_id; });
     }

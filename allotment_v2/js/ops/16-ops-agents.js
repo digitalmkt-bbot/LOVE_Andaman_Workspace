@@ -79,7 +79,7 @@
       agentSignatory:{ name:sg.name||'', designation:sg.designation||'', tel:sg.tel||'', signedDate:sg.signed_date||'' },
       bookingChannel:{ method:bc.method||'', cutoff:bc.cutoff||'', cancelPolicy:bc.cancel_policy||'', email:bc.email||'', phone:bc.phone||'' },
       programs:programs.map(function(p){ return typeof p==='string' ? p : p.route_id; }),
-      programPeriods:programs.map(function(p){ return { routeId:p.route_id, bookFrom:p.book_from||'', bookTo:p.book_to||'', note:p.note||'' }; })
+      programPeriods:programs.map(function(p){ return { routeId:p.route_id, bookFrom:p.book_from||'', bookTo:p.book_to||'', note:p.note||'', vatMode:p.vat_mode||'' }; })
     });
     if('contract_days_left' in s){ o.contractDaysLeft=s.contract_days_left; o.contractExpiring=!!s.contract_expiring; o.contractExpired=!!s.contract_expired; }   // F4: the server's contract clock
     o.opsDetail=true;   // the full record, not a list row (18-ops-contracts hasDetail)
@@ -164,9 +164,22 @@
     if(d.contractTemplateId) body.contract_template_id=d.contractTemplateId;
     return body;
   }
-  function patchBody(section,d){
+  /* §progVat · only the programmes whose VAT choice changed ({ route: mode | null = as the agent }), so another desk's choice on the rest stays */
+  function programVatBody(want,a){
+    if(!want) return null;
+    var out={}, n=0;
+    ((a&&a.programPeriods)||[]).forEach(function(p){
+      var v=want[p.routeId]||null; if((p.vatMode||null)!==v && !(p.routeId in out)){ out[p.routeId]=v; n++; }
+    });
+    return n ? out : null;
+  }
+  function patchBody(section,d,a){
     if(section==='sales') return {sales_id:nullable(d.sales)};
-    if(section==='profile') return {pay_type:payOut(d.payType), vat_mode:text(d.vatMode)||'none', credit_days:numberOrNull(d.creditDays), credit_limit:numberOrNull(d.creditLimit)};
+    if(section==='profile'){
+      var pb={pay_type:payOut(d.payType), vat_mode:text(d.vatMode)||'none', credit_days:numberOrNull(d.creditDays), credit_limit:numberOrNull(d.creditLimit)};
+      var pv=programVatBody(d.progVat,a); if(pv) pb.program_vat=pv;   // §progVat
+      return pb;
+    }
     if(section==='company') return {name:text(d.name), market_id:nullable(d.market), sub_market:nullable(d.sub), email:nullable(d.email), color:nullable(d.color), company:companyBody(d)};
     if(section==='signatory') return {signatory:signatoryBody(d)};
     if(section==='booking') return {booking_channel:channelBody(d)};
@@ -204,7 +217,7 @@
     if(_agEditSection==='new') return createAgent();
     var id=_agEditAgentId, a=current(id), section=_agEditSection, d=_agEditDraft;
     if(!a || !d) return;
-    var method='PATCH', path='/v1/agents/'+enc(id), body=patchBody(section,d);
+    var method='PATCH', path='/v1/agents/'+enc(id), body=patchBody(section,d,a);
     if(section==='programs'){ method='PUT'; path+='/programs'; body=withVersion({programs:programsBody(d.programPeriods)},a.opsProgramsVersion); }
     if(section==='ratetype'){ method='PUT'; path+='/rate-type'; body={rate_type_id:nullable(d.rateTypeId)}; }
     if(!body) return;

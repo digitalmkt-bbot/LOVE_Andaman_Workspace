@@ -182,7 +182,7 @@
       var k = r.routeId || '', pk = pierOf(k);
       if(!rMap[k]){ rMap[k] = { n: 0, pax: 0, bk: 0, w: 0 }; rOrder.push(k); }
       if(!pMap[pk]){ pMap[pk] = { n: 0, pax: 0, rt: {}, w: 0 }; pOrder.push(pk); }
-      var hv = r.sr ? r.sr.vat_mode !== 'none' : V.hasVat({ agentId: r.b.agent_id || '' });   // w4-f2: the server's VAT mode of the booking
+      var hv = r.sr ? r.sr.vat_mode !== 'none' : V.hasVat({ agentId: r.b.agent_id || '', routeId: r.routeId, t: r.t });   // w4-f2: the server's VAT mode of the booking
       if(st.vat && !(st.vat === 'vat' ? hv : !hv)) return;
       var w = (r.pend || r.due || r.cotOpen) ? 1 : 0;
       // w4-f2: heads that travelled come from the server's rows; only a row it did not send falls back to the booked heads

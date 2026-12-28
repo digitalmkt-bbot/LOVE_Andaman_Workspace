@@ -48,3 +48,10 @@ test('an agent with no VAT mode set is named for the warning', async () => {
   const { host } = await run({});
   assert.deepEqual(JSON.parse(JSON.stringify(handed(host.innerHTML, 'H').vgap)), ['Unset Co']);
 });
+
+test('§progVat: a programme set apart from the agent counts on its own side', async () => {
+  const per = [{ routeId: 'r_pw2', vatMode: 'exclude' }];
+  const get = (id) => (id === 'agN' ? { ...AGENTS.agN, programPeriods: per } : AGENTS[id] || null);
+  const h = load({ sbGetAgent: get }, { bookings, summary }); await h.ctx.window.renderTravelSum();
+  assert.equal(handed(h.host.innerHTML, 'H').nVat, 2, 'agV and agN on r_pw2');
+});
