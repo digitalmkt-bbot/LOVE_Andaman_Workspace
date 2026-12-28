@@ -6,6 +6,7 @@
    POST   …/park-sets           {boat_id, counts, picks, name}           → a new set
    PATCH  …/park-sets/{id}      {name, counts, picks}                    → edit an open set
    DELETE …/park-sets/{id}
+   PATCH  …/park-sets/{id}      {lot}                                    → move a set to another lot (§pkLot, also when bought)
    POST   …/park-sets/{id}/bought | /unbought                            (no body)
 
    Legacy kept the sets in PIER_CFG.parkSets (a blob on one device), drew the people at random in the
@@ -25,7 +26,7 @@
   var O = window.laOps; if(!O) return;
   var enc = encodeURIComponent;
   var L = {};
-  ['pkSets','pkSetsWrite','pkSetFill','pkSetCnt','pkSetQuick','pkSetTog','pkSetShuffle','pkSetSave','pkSetDel','pkSetBought','pkSetAmt','renderPierPark','pkSetXls','pkTkExcel']
+  ['pkSets','pkSetsWrite','pkSetFill','pkSetCnt','pkSetQuick','pkSetTog','pkSetShuffle','pkSetSave','pkSetDel','pkSetLot','pkSetBought','pkSetAmt','renderPierPark','pkSetXls','pkTkExcel']
     .forEach(function(n){ L[n] = window[n]; });
   function enabled(){ return !!(O.enabled && O.enabled()); }
 
@@ -38,7 +39,7 @@
   /* one server set -> legacy's PIER_CFG.parkSets[date][i] shape; the server's own numbers ride along (_srv) */
   function convSet(s){
     var o = {
-      id: s.id, name: s.name || '', bid: s.boat_id, rid: s.route_id, cnt: s.counts || {},
+      id: s.id, name: s.name || '', bid: s.boat_id, rid: s.route_id, lot: s.lot || 1, pier: s.pier || '', cnt: s.counts || {},
       people: (s.people || []).map(function(p){
         /* §pkFrNat · same rule as ops/32 convPerson: a foreign seat (key …|ph|…) that borrowed a Thai lead's nationality reads "ตปท" */
         var unk = /\|ph\|/.test(String(p.key || '')) && /FR$/.test(String(p.cat || '')) && String(p.nationality || '').toUpperCase() === 'TH';
@@ -213,11 +214,12 @@
     var short = Object.keys(D.cnt).filter(function(c){ return (+D.cnt[c] || 0) > (by[c] || 0); });
     if(short.length){ alert('Not enough people left on this route for: ' + short.map(function(c){ return c + (window.pkTkCat(c).code ? ('/' + window.pkTkCat(c).code) : '') + ' (need ' + D.cnt[c] + ', have ' + (by[c] || 0) + ')'; }).join(', ')); return; }
     var cnt = {}; Object.keys(D.cnt).forEach(function(c){ if(+D.cnt[c]) cnt[c] = +D.cnt[c]; });
-    var picks = D.picks.slice(), name = D.name || '', id = D.id, bid = D.bid, path = base(window._poPier, window._poDate);
+    var picks = D.picks.slice(), lot = typeof window.pkLotCur === 'function' ? window.pkLotCur() : 1, name = D.name || '', id = D.id, bid = D.bid, path = base(window._poPier, window._poDate);
     return write(function(){
       if(id) return O.patch(path + '/' + enc(id), { name: name, counts: cnt, picks: picks });
       var body = { boat_id: bid, counts: cnt, picks: picks };
       if(name) body.name = name;
+      if(lot > 1) body.lot = lot;                                      // §pkLot · no lot = lot 1
       return O.post(path, body);
     }).then(function(r){
       if(r){ window._pkSetD = null; }
@@ -235,6 +237,14 @@
       if(window._pkSetD && window._pkSetD.id === id) window._pkSetD = null;
       redraw();
     });
+  };
+
+  /* §pkLot · the lot alone: the people and the counts are not sent, so a set edited on another desk keeps them */
+  window.pkSetLot = function(id, n){
+    if(!enabled()) return L.pkSetLot.apply(this, arguments);
+    if(typeof window.poGuard === 'function' && !window.poGuard()) return redraw();
+    var path = base(window._poPier, window._poDate) + '/' + enc(id);
+    return write(function(){ return O.patch(path, { lot: parseInt(n, 10) || 1 }); }).then(redraw);
   };
 
   window.pkSetBought = function(id, on){
