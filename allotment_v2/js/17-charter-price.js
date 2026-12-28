@@ -74,6 +74,27 @@ function chpBoatTrip(b){
   var r = (typeof getRoute === 'function') ? getRoute(t.route) : null;
   return { route: t.route, name: (r && r.name) || t.route, charter: t.type === 'charter' };
 }
+/* §chpBoatFree (2026-12-28) · owner: "เรือมันไม่ได้ขึ้นว่าว่างไหม" · "Farung01 ไม่ได้มีสเตตัสนะ"
+   เดิม ว่าง = ยังไม่ถูกวางทริป อย่างเดียว · ไม่ได้ดูสถานะเรือ · เรือเช่าที่ไม่ได้เปิดเช่าวันนั้น และเรือที่ซ่อมอยู่ จึงขึ้นว่าว่าง
+   ตอนนี้ถามสถานะของวันเดินทางด้วย (boatEffStatus ตัวเดียวกับ Boat Operation):
+     trip = วางทริปแล้ว · none = เรือเช่าที่ไม่มีสถานะวันนั้น · off = ซ่อม / ไม่พร้อม / ยกเลิกเช่า / ค้างคืนกับทริปอื่น · free = ว่างจริง
+   ทุกกลุ่มยังกดคิดราคาได้ (เรือเช่าที่ยังไม่มีสถานะ อาจเช่ามาเพื่องานนี้) */
+function chpBoatState(b){
+  if(chpBoatTrip(b)) return 'trip';
+  var d = _chp.date || chpToday(), s = (typeof boatEffStatus === 'function') ? boatEffStatus(b, d) : null;
+  if(s && s.noCharter) return 'none';
+  if(s && s.s && s.s !== 'available') return 'off';
+  if(typeof bkOvnHoldOn === 'function' && bkOvnHoldOn(b.id, d)) return 'off';
+  return 'free';
+}
+/* เหตุผลสั้น ๆ ของลำที่ไม่พร้อม (ป้ายข้างชื่อเรือ) */
+function chpBoatWhy(b){
+  var s = (typeof boatEffStatus === 'function') ? boatEffStatus(b, _chp.date || chpToday()) : null;
+  if(typeof chCxlIs === 'function' && chCxlIs(s)) return chpL('ยกเลิกเช่า', 'rental cancelled');
+  if(s && s.s === 'fixing') return chpL('ซ่อม', 'fixing');
+  if(s && s.s === 'available') return chpL('ค้างคืน', 'overnight trip');
+  return chpL('ไม่พร้อม', 'unavailable');
+}
 /* §chpBoatSet (2026-12-11) · owner: "เอาแต่เรือวางขึ้นมา" · เรือที่วาง = ลำที่ถูกวางบนกระดาน Boat Operation ของวันนั้น (มีช่องใน TRIPS[วัน] · ยังไม่ใส่โปรแกรมก็นับ) */
 function chpBoatSet(b){
   var T = (typeof TRIPS !== 'undefined' && TRIPS) ? TRIPS[_chp.date || chpToday()] : null, t = (T && b) ? T[b.id] : null;
@@ -142,14 +163,14 @@ function chpBoatGroups(pl, own){
 /* §chpBoatClass (2026-12-11) · owner (ภาพรายการเรือที่มีชื่อลำ): "อันนี้ไม่ต้องขึ้นชื่อเรือไหม แยกประเภทเรือก็พอ จะได้เสนอราคาก่อน และจะใช้เรือลำไหน ก็ค่อยแจ้งทีหลัง"
    เลือกแค่ "ประเภทเรือ + จำนวนเครื่องยนต์" (_chp.bcls เช่น 'cat4', 'sp3') · ไม่เลือกลำ
    ต้นทุนคิดจากลำในกลุ่มที่ต้นทุนสูงสุด (ราคาที่เสนอจึงพอสำหรับทุกลำในกลุ่ม) · ความจุ = ลำที่ใหญ่สุด และเตือนเมื่อคนเกินลำที่เล็กสุด
-   ว่าง = ลำที่อยู่ท่าของโปรแกรมในวันเดินทางและยังไม่ถูกวางทริป */
+   ว่าง = ลำที่อยู่ท่าของโปรแกรมในวันเดินทาง สถานะพร้อมใช้ และยังไม่ถูกวางทริป (§chpBoatFree) */
 function chpClasses(pl, own){
   var out = [];
   chpBoatGroups(pl, own).forEach(function(g){ g.engs.forEach(function(x){
     var caps = x.boats.map(chpCap);
     out.push({ key:g.k + x.k, label:g.label + ' · ' + x.label, type:g.label, eng:x.k, boats:x.boats, min:Math.min.apply(null, caps), max:Math.max.apply(null, caps),
                /* owner 2026-12-11 15:11: "ให้ขึ้นเรือที่ว่างหรือเปล่า" · ว่าง = อยู่ท่าของโปรแกรมในวันเดินทาง และยังไม่ถูกวางทริป (ไม่มีโปรแกรมใน TRIPS ของวันนั้น) */
-               free:x.boats.filter(function(b){ return !chpBoatTrip(b); }) });
+               free:x.boats.filter(function(b){ return chpBoatState(b) === 'free'; }) });   /* §chpBoatFree · และสถานะวันนั้นพร้อมใช้ */
   }); });
   return out;
 }
@@ -489,6 +510,7 @@ function chpCSS(){
     + H + '.chp-free .v button.bz{border-color:#F0D9C6;color:#6B4A2E;background:#FFFBF7}'
     + H + '.chp-free .v button.on{background:#00A9CC;border-color:#00A9CC;color:#fff}' + H + '.chp-free .v button.on small{color:#E6F7FB}'
     + H + '.chp-free .hd.bz{color:#8A4A1E;margin:6px 0 4px}'
+    + H + '.chp-free .v button.no:not(.on)' + ',' + H + '.chp-free .v button.of:not(.on){border-style:dashed;border-color:#B9C1CF;color:#5B6780;background:#F6F7FA}' + H + '.chp-free .hd.no' + ',' + H + '.chp-free .hd.of{color:#5B6780;margin:6px 0 4px}'
     + H + '.chp-free .ft{margin-top:5px;font-size:11px;color:#5B6780}'
     + H + '.chp-free .v small{font-weight:500;color:#5B6780}' + H + '.chp-free .v em{font-size:12px;color:#5B6780;font-style:normal}'
     + H + '.chp-pills.in{display:flex;flex-wrap:wrap;gap:6px}' + H + '.chp-pills.in .chp-pill{height:30px;padding:0 13px;font-size:12.5px}'
@@ -714,19 +736,20 @@ function chpInputsHtml(X, full){
           + chpL('จุ ', 'cap ') + (c.min === c.max ? c.max : c.min + '–' + c.max) + ' · ' + chpL('ว่าง ', 'free ') + c.free.length + chpL(' ลำ', '') + '</small></button>';
       }).join('') + '</div>';
   if(X.cls){
-    /* §chpPickBoat · ลำว่างก่อน แล้วลำที่วางทริปแล้ว · กดลำไหน คิดราคาจากลำนั้น */
-    var st = X.cls.free, bz = X.cls.boats.filter(function(b){ return st.indexOf(b) < 0; }), useId = X.boat ? X.boat.id : '';
-    var pb = function(b, busy){
-      var r = ctRentFor(b.id, _chp.date || '', chpRid(pl)), t = busy ? chpBoatTrip(b) : null, on = b.id === useId;
+    /* §chpPickBoat · ลำว่างก่อน แล้วลำที่วางทริปแล้ว · กดลำไหน คิดราคาจากลำนั้น · §chpBoatFree · แยกลำที่ไม่มีสถานะ / ไม่พร้อม ออกจากลำว่าง */
+    var st = X.cls.free, by = function(k){ return X.cls.boats.filter(function(b){ return chpBoatState(b) === k; }); }, bz = by('trip'), no = by('none'), of = by('off'), useId = X.boat ? X.boat.id : '';
+    var pb = function(b, cl){
+      var r = ctRentFor(b.id, _chp.date || '', chpRid(pl)), t = cl === 'bz' ? chpBoatTrip(b) : null, on = b.id === useId;
       /* owner 2026-12-18 "ให้กระชับหน่อย" · ลำละบรรทัดเดียว: ชื่อ · จุ · ค่าเช่า (เดือน = รายเดือนต่อทริป, วัน = เหมารายวัน) · ทริปที่วางอยู่ไปอยู่ใน title */
       var rt = (full && r && r.perTrip > 0) ? ' · ' + chpN(r.perTrip) + (r.mode === 'day' ? chpL('/วัน', '/day') : chpL('/ทริป', '/trip')) : '';
-      return '<button type="button" data-b="' + e(b.id) + '" class="' + (busy ? 'bz' : '') + (on ? ' on' : '') + '"' + (t ? ' title="' + e(chpL('วางแล้ว: ', 'On: ') + t.name) + '"' : '') + ' onclick="chpSet(\'pick\',\'' + e(b.id) + '\')">'
-        + (on ? '✓ ' : '') + e(b.name) + ' <small>' + chpCap(b) + rt + '</small></button>';
+      return '<button type="button" data-b="' + e(b.id) + '" class="' + cl + (on ? ' on' : '') + '"' + (t ? ' title="' + e(chpL('วางแล้ว: ', 'On: ') + t.name) + '"' : '') + ' onclick="chpSet(\'pick\',\'' + e(b.id) + '\')">'
+        + (on ? '✓ ' : '') + e(b.name) + ' <small>' + chpCap(b) + rt + (cl === 'of' ? ' · ' + e(chpBoatWhy(b)) : '') + '</small></button>';
     };
+    var grp = function(L, cl, t){ return L.length ? '<div class="hd ' + cl + '">' + t + '</div><div class="v">' + L.map(function(b){ return pb(b, cl); }).join('') + '</div>' : ''; };
     h += '<div class="chp-free" id="chp-free"><div class="hd">' + chpL('เรือที่ว่าง ', 'Free boats on ') + e(chpDateTH(_chp.date)) + ' · ' + e(X.cls.label) + '</div>'
-      + '<div class="v">' + (st.length ? st.map(function(b){ return pb(b, false); }).join('')
+      + '<div class="v">' + (st.length ? st.map(function(b){ return pb(b, ''); }).join('')
           : '<em>' + chpL('วันนี้ไม่มีลำว่างในประเภทนี้', 'No free boat of this type on this date') + '</em>') + '</div>'
-      + (bz.length ? '<div class="hd bz">' + chpL('วางทริปแล้ว', 'On a trip') + '</div><div class="v">' + bz.map(function(b){ return pb(b, true); }).join('') + '</div>' : '')
+      + grp(bz, 'bz', chpL('วางทริปแล้ว', 'On a trip')) + grp(no, 'no', chpL('ยังไม่มีสถานะวันนั้น', 'No status that day')) + grp(of, 'of', chpL('ไม่พร้อมใช้วันนั้น', 'Not available that day'))
       + '<div class="ft">' + (X.picked ? chpL('กดซ้ำ = กลับไปลำที่แพงสุด', 'Tap again = back to highest-cost boat') : chpL('กดชื่อลำเพื่อคิดราคาลำนั้น · ยังไม่กด = ลำที่แพงสุด', 'Tap a boat to price with it · none = highest-cost boat')) + '</div></div>';
   }
   h += ''
@@ -797,6 +820,10 @@ function chpNotesHtml(X, full){
     var bt = chpBoatTrip(X.boat), bp = chpBoatPier(X.boat), pp = chpPlPier(X.pl);
     if(bt) W.push(['w1', '⚠︎', L('<b>' + e(X.boat.name) + ' ถูกวางทริปไว้แล้ว</b>ในวันที่ ' + day + ' · ' + (bt.charter ? 'Charter ' : '') + e(bt.name) + ' · เช็กกับ Operation ก่อนยืนยันลูกค้า',
       '<b>' + e(X.boat.name) + ' is already assigned</b> on ' + day + ' · ' + (bt.charter ? 'Charter ' : '') + e(bt.name) + ' · check with Operation before confirming.')]);
+    var bs = chpBoatState(X.boat);   /* §chpBoatFree */
+    if(bs === 'none') W.push(['w1', '⚠︎', L('<b>' + e(X.boat.name) + ' ยังไม่มีสถานะ</b>ในวันที่ ' + day + ' · เช็กกับเจ้าของเรือก่อนยืนยันลูกค้า',
+      '<b>' + e(X.boat.name) + ' has no status</b> on ' + day + ' · check with the boat owner before confirming.')]);
+    if(bs === 'off' && bp !== 'shop') W.push(['w3', '✕', L('<b>' + e(X.boat.name) + ' ไม่พร้อมใช้</b>ในวันที่ ' + day + ' (' + e(chpBoatWhy(X.boat)) + ') · ดูที่หน้า Boat Status', '<b>' + e(X.boat.name) + ' is not available</b> on ' + day + ' (' + e(chpBoatWhy(X.boat)) + ') · see Boat Status.')]);
     if(bp === 'shop') W.push(['w3', '✕', L('<b>' + e(X.boat.name) + ' อยู่อู่</b>ในวันที่ ' + day + ' ยังใช้ไม่ได้', '<b>' + e(X.boat.name) + ' is in the workshop</b> on ' + day + ' and cannot be used.')]);
     else if(pp && bp && bp !== pp) W.push(['w1', '⚠︎', L('<b>' + e(X.boat.name) + ' อยู่ท่า ' + e(chpPN(bp)) + '</b>ในวันนั้น ไม่ใช่ท่า ' + e(chpPN(pp)) + ' ของโปรแกรม',
       '<b>' + e(X.boat.name) + ' is at ' + e(chpPN(bp)) + '</b> that day, not at ' + e(chpPN(pp)) + ' where this programme departs.')]);

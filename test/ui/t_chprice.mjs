@@ -129,6 +129,19 @@ const R = await page.evaluate(async () => {
     const d1 = new Date(d0 + 'T12:00:00'); d1.setDate(d1.getDate() + 1); _chp.date = d1.toISOString().slice(0, 10); const out1 = chpCap(cb); _chp.date = d0;
     out.capDay = { ok: inn.cap === top && inn.max === top && inn.btn.startsWith(String(top)) && out1 === own, inn, out1, own, top };
     cb.capHist = keepH; chpSet('pick', ''); chpSet('bcls', ''); }
+  // 5k · §chpBoatFree · free = usable that day: a rented boat with no status, a cancelled rental and a boat in repair are not free, but can still be picked
+  { const d0 = _chp.date, mk = (id, log) => ({ id, name: id, cap: 30, type: 'Speedboat', engineCount: 3, ownership: 'charter', pier: 'tublamu', log }), n0 = BOATS.length;
+    const row = (s, note) => [{ id: 'l' + s + note, from: d0, to: d0, s, note, loc: 'Tub Lamu Pier' }];
+    const own1 = Object.assign(mk('ZOwnFix', row('fixing', '')), { ownership: 'own' });
+    BOATS.push(mk('ZOpen', row('available', '')), mk('ZNone', []), mk('ZCxl', row('unavailable', 'ยกเลิกเรือเช่า · x')), mk('ZTrip', row('available', '')), own1);
+    TRIPS[d0]['ZTrip'] = { route: rt.id, type: 'normal', booked: 0 };
+    chpSet('own', 'rent'); chpSet('bcls', 'sp3'); await W(30);
+    const cl = chpCompute().cls, H = {}; document.querySelectorAll('#chp-free button').forEach(b => { H[b.getAttribute('data-b')] = b.className + '|' + b.innerText; });
+    const tile = document.querySelector('#chp-boat button[data-c="sp3"] small').innerText;
+    chpSet('pick', 'ZNone'); await W(30); const wNone = document.getElementById('chp-host').innerText.includes('ZNone ยังไม่มีสถานะ'), pk = (chpCompute().picked || {}).id;
+    chpSet('pick', 'ZCxl'); await W(30); const wCxl = document.getElementById('chp-host').innerText.includes('ZCxl ไม่พร้อมใช้');
+    out.boatFree = { free: cl.free.map(b => b.id).filter(x => x[0] === 'Z').join(), tileOk: tile.includes('ว่าง ' + cl.free.length + ' ลำ'), H, st: ['ZOpen', 'ZNone', 'ZCxl', 'ZTrip', 'ZOwnFix'].map(id => chpBoatState(getBoat(id))).join(), wNone, wCxl, pk };
+    BOATS.length = n0; delete TRIPS[d0]['ZTrip']; chpSet('own', 'love'); chpSet('pick', ''); chpSet('bcls', ''); }
   // 5c · §chpBoatAt · only boats at the programme's pier on the travel date are counted; placed boats are not free
   chpSet('pid', p1.id); chpSet('allPier', false); await W(30);
   const day = _chp.date, usable = BOATS.filter(b => b && b.id && b.active !== false && !b.retired && +b.cap > 0);
@@ -209,6 +222,9 @@ if (pbx && pbx.isBz && pbx.picked && Math.abs(pbx.cost - pbx.want) < 1 && pbx.on
 else fail('5i ' + JSON.stringify(pbx));
 if (R.capDay && R.capDay.ok) ok('5j ความจุ = ที่นั่งของวันเดินทาง (ช่วงวันที่) · วันนอกช่วง = ค่าตั้งต้น');
 else fail('5j ' + JSON.stringify(R.capDay));
+const bf = R.boatFree;
+if (bf && bf.free === 'ZOpen' && bf.tileOk && bf.st === 'free,none,off,trip,off' && /^no\|/.test(bf.H.ZNone) && /^of( on)?\|.*ยกเลิกเช่า/s.test(bf.H.ZCxl) && /^bz\|/.test(bf.H.ZTrip) && bf.wNone && bf.wCxl && bf.pk === 'ZNone') ok('5k ว่าง = พร้อมใช้จริงวันนั้น · เรือเช่าไม่มีสถานะ / ยกเลิกเช่า / ซ่อม ไม่นับว่าง แต่ยังกดคิดราคาได้ พร้อมคำเตือน');
+else fail('5k ' + JSON.stringify(bf));
 if (at.want >= 1 && at.same && at.all && R.pierPills.join(',') === ',panwa,tublamu,ranong') ok('5c ชิปเรือนับเฉพาะเรือที่อยู่ท่า ' + at.pier + ' ในวันเดินทาง (' + at.want + ' ลำ จาก ' + (at.want + at.more) + ') · ปุ่มท่าเรืออยู่เหนือช่องโปรแกรม');
 else fail('5c ' + JSON.stringify(at));
 const pg = R.prog;
