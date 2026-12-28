@@ -26,7 +26,7 @@
   var O = window.laOps; if(!O) return;
   var enc = encodeURIComponent;
   var L = {};
-  ['pkSets','pkSetsWrite','pkSetFill','pkSetCnt','pkSetQuick','pkSetTog','pkSetShuffle','pkSetSave','pkSetDel','pkSetLot','pkSetBought','pkSetAmt','renderPierPark','pkSetXls','pkTkExcel']
+  ['pkSets','pkSetsWrite','pkSetFill','pkSetCnt','pkSetQuick','pkSetTog','pkSetShuffle','pkSetSave','pkSetDel','pkSetLot','pkLotAuto','pkLotAutoRun','pkSetBought','pkSetAmt','renderPierPark','pkSetXls','pkTkExcel']
     .forEach(function(n){ L[n] = window[n]; });
   function enabled(){ return !!(O.enabled && O.enabled()); }
 
@@ -275,6 +275,46 @@
     if(typeof window.poGuard === 'function' && !window.poGuard()) return redraw();
     var path = base(window._poPier, window._poDate) + '/' + enc(id);
     return write(function(){ return O.patch(path, { lot: parseInt(n, 10) || 1 }); }).then(redraw);
+  };
+
+  /* §pkLotAuto (2026-12-28) · owner "Auto จัดลงเรือลำที่เหลือ … ตัวที่ไม่มีใน Lot1": one set per boat for the people in no set yet,
+     all into the next lot. The day and the sets are read again before the list is shown; the sets are made one after another
+     (the server checks each: a person taken meanwhile refuses that set, the ones before it stay). */
+  var autoBusy = false;
+  window.pkLotAuto = function(){
+    var self = this;
+    if(!enabled() || !O.park) return L.pkLotAuto.apply(self, arguments);
+    if(autoBusy) return;
+    if(typeof window.poGuard === 'function' && !window.poGuard()) return;
+    autoBusy = true;
+    var key = curKey();
+    return (O.queueRead || O.queue)(function(){ return Promise.all([O.park.load(undefined, undefined, undefined, true), load()]); })
+      .then(null, function(){ return null; }).then(function(){
+        autoBusy = false;
+        if(curKey() === key) return L.pkLotAuto.call(self);
+      });
+  };
+  window.pkLotAutoRun = function(PN){
+    if(!enabled()) return L.pkLotAutoRun.apply(this, arguments);
+    if(typeof window.poGuard === 'function' && !window.poGuard()) return;
+    if(!PN || !PN.items || !PN.items.length || autoBusy) return;
+    autoBusy = true;
+    var path = base(window._poPier, window._poDate), done = 0, n = PN.items.length;
+    return write(function(){
+      return PN.items.reduce(function(p, it){
+        return p.then(function(){
+          var body = { boat_id: it.bid, counts: it.cnt, picks: it.keys };
+          if(PN.lot > 1) body.lot = PN.lot;
+          return O.post(path, body).then(function(){ done++; });
+        });
+      }, Promise.resolve()).then(function(){ return true; }, function(e){
+        throw new Error('สร้างได้ ' + done + ' จาก ' + n + ' ชุด · ' + ((e && e.message) || 'Not saved'));
+      });
+    }).then(function(r){
+      autoBusy = false;
+      if(r && window._pkSetD && !window._pkSetD.id) window._pkSetD = null;
+      redraw();
+    });
   };
 
   window.pkSetBought = function(id, on){

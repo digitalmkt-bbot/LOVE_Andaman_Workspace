@@ -65877,6 +65877,40 @@ function pkSetLot(id, n){
   pkSetsWrite(_poDate, pkSets(_poDate).map(function(S){ if(S.id!==id) return S; var T=JSON.parse(JSON.stringify(S)); T.lot=n; return T; }));
   renderPierPark();
 }
+/* ══ §pkLotAuto (2026-12-28) · owner "Lot ให้มีตัว Auto จัดลงเรือลำที่เหลือที่ไม่ได้ซื้อ" · "ตัวที่ไม่มีใน Lot1"
+   ปุ่มเดียว: คนที่ยังไม่อยู่ในชุดไหนเลย → ทำชุดให้ลำละหนึ่งชุด (คนอยู่ลำไหนเข้าชุดของลำนั้น ไม่ดึงข้ามลำ) เข้า Lot ถัดไปทั้งหมด
+   ยังไม่มีชุดเลย = Lot 1 · ถามยืนยันพร้อมรายการลำ/จำนวนคนก่อนสร้าง · ไม่แตะชุดที่มีอยู่แล้ว */
+function pkLotAutoPlan(){
+  var used=pkSetUsed(_poDate), has=pkSets(_poDate).filter(pkLotMine).length, items=[], tot=0;
+  pk3Flat().forEach(function(x){
+    if(_pkSetFamF!=='all' && pk2FamOf(x.g.rid).id!==_pkSetFamF) return;   /* กรองอุทยานอยู่ = ทำเฉพาะอุทยานนั้น (เหมือน "เลือกทุกลำ") */
+    var av=pkSetAvail(x.B, used); if(!av.length) return;
+    var cnt={}, keys=[]; av.forEach(function(p){ cnt[p.cat]=(cnt[p.cat]||0)+1; keys.push(pkSetKey(p)); });
+    var nm=x.B.bid; try{ var b=getBoat(x.B.bid); if(b&&b.name) nm=b.name; }catch(_){}
+    items.push({bid:x.B.bid, rid:x.g.rid, nm:nm, cnt:cnt, keys:keys, people:av}); tot+=av.length;
+  });
+  return {lot:has?Math.min(PK_LOT_MAX, pkLotLast()+1):1, items:items, tot:tot};
+}
+function pkLotAuto(){
+  if(!poGuard()) return;
+  var PN=pkLotAutoPlan();
+  if(!PN.items.length){ laAskSheet({title:'ไม่มีลำที่เหลือ', body:'ทุกคนของวันนี้อยู่ในชุดตั๋วแล้ว', okLabel:'ตกลง', noLabel:'ปิด', color:'#15396B'}); return; }
+  laAskSheet({title:'Auto ลำที่เหลือ → Lot '+PN.lot,
+    body:PN.items.map(function(it){ return it.nm+' · '+it.keys.length+' คน'; }).join('\n')+'\n\nรวม '+PN.items.length+' ลำ · '+PN.tot+' คน\nสร้างชุดให้ลำละหนึ่งชุด ชุดเดิมไม่เปลี่ยน',
+    okLabel:'สร้าง '+PN.items.length+' ชุด', color:'#15396B', onYes:function(){ pkLotAutoRun(PN); }});
+}
+function pkLotAutoRun(PN){
+  if(!poGuard()||!PN||!PN.items.length) return;
+  var arr=pkSets(_poDate).slice(), now=new Date().toISOString(), by2=(typeof laBy==='function')?laBy():'', seen={};
+  PN.items.forEach(function(it,i){
+    var n=arr.filter(function(S){ return S.bid===it.bid; }).length+1;
+    arr.push({id:'ts_'+Date.now().toString(36)+i.toString(36)+Math.random().toString(36).slice(2,6), name:it.nm+' ชุด '+n, bid:it.bid, rid:it.rid, cnt:it.cnt,
+      people:it.people.map(function(p){ return {k:pkSetKey(p), full:p.full||'', nat3:(p.nat3||p.nat2||''), cat:p.cat, bkId:p.bkId, vc:p.vc||'', ph:!!(p.ph&&!p.typed)}; }),
+      lot:PN.lot, by:by2, at:now, bought:false});
+  });
+  if(_pkSetD&&!_pkSetD.id) _pkSetD=null;   /* ร่างชุดใหม่ที่เปิดค้าง · คนของมันเข้าชุดไปแล้ว */
+  pkSetsWrite(_poDate, arr); renderPierPark();
+}
 function pkSets(date){ var M=PIER_CFG&&PIER_CFG.parkSets; if(!M||typeof M!=='object') return []; return Array.isArray(M[date])?M[date]:[]; }
 function pkSetsWrite(date, arr){
   if(!PIER_CFG.parkSets||typeof PIER_CFG.parkSets!=='object') PIER_CFG.parkSets={};
@@ -66452,7 +66486,7 @@ function pk3Side(flat, TY, TYM, ro, part){
   if(sets.length) rows+='<div class="pk3-gsum"><span>รวมทุกชุด · '+sets.length+' ชุด · '+grandN+' คน'+(missK.length?('<small>ยังไม่ตั้งราคา: '+missK.map(function(c){ return e((TYM[c]||{}).s||c); }).join(', ')+' · ตั้งได้ที่ตารางคำนวณ</small>'):'<small>ราคา/ใบ จากตารางคำนวณ</small>')+'</span><b>'+fmtB(grand)+'</b></div>';
   var card1='<div class="pc2-card pc2-pend pk3-sets"><div class="ch"><b>ชุดที่บันทึกแล้ว · '+sets.length+'</b><span>'+e(pc2D(date))+'</span></div>'
     +(rows||'<div class="pc2-mut">ยังไม่มีชุด · กดแถวเรือในตาราง ใส่จำนวน แล้วบันทึก</div>')
-    +'<div class="f">'+(ro?'':'<button type="button" class="ol" onclick="pkSetNew()">+ ชุดใหม่</button>'+((sets.length && pkLotLast()<PK_LOT_MAX)?('<button type="button" class="ol'+(curLot>pkLotLast()?' on':'')+'" onclick="pkLotNew()" title="ชุดที่บันทึกต่อไปเข้า Lot ใหม่ · ชุดที่บันทึกแล้วย้ายได้จากช่อง Lot หน้าแถว">+ Lot ใหม่</button>'):''))+(sets.length?'<button type="button" class="ol" onclick="pkSetXls(\'all\')" title="'+(pkLotMany(sets)?'ไฟล์ละลำ แยกตาม Lot · ชุดของลำและ Lot เดียวกันอยู่ไฟล์เดียว ชีทละชุด':'ไฟล์ละลำ · ชุดของลำเดียวกันอยู่ไฟล์เดียว ชีทละชุด')+'">'+(pkLotMany(sets)?'Excel ทุกลำ · แยก Lot':'Excel ทุกลำ · ลำละไฟล์')+'</button>':'')
+    +'<div class="f">'+(ro?'':'<button type="button" class="ol" onclick="pkSetNew()">+ ชุดใหม่</button>'+((sets.length && pkLotLast()<PK_LOT_MAX)?('<button type="button" class="ol'+(curLot>pkLotLast()?' on':'')+'" onclick="pkLotNew()" title="ชุดที่บันทึกต่อไปเข้า Lot ใหม่ · ชุดที่บันทึกแล้วย้ายได้จากช่อง Lot หน้าแถว">+ Lot ใหม่</button>'):'')+((sets.length && pkLotAutoPlan().tot)?('<button type="button" class="ol" onclick="pkLotAuto()" title="คนที่ยังไม่อยู่ในชุดไหน ทำชุดให้ลำละหนึ่งชุด เข้า Lot ถัดไป">Auto ลำที่เหลือ</button>'):''))+(sets.length?'<button type="button" class="ol" onclick="pkSetXls(\'all\')" title="'+(pkLotMany(sets)?'ไฟล์ละลำ แยกตาม Lot · ชุดของลำและ Lot เดียวกันอยู่ไฟล์เดียว ชีทละชุด':'ไฟล์ละลำ · ชุดของลำเดียวกันอยู่ไฟล์เดียว ชีทละชุด')+'">'+(pkLotMany(sets)?'Excel ทุกลำ · แยก Lot':'Excel ทุกลำ · ลำละไฟล์')+'</button>':'')
     +((D&&D.id&&!ro)?('<button type="button" class="ol dl" onclick="pkSetDel(\''+e(D.id)+'\')">ลบชุดที่เปิดอยู่</button>'):'')+'</div></div>';
   var inS={}, all={}, tot=0, totAll=0; sets.forEach(function(S){ (S.people||[]).forEach(function(q){ inS[q.cat]=(inS[q.cat]||0)+1; tot++; }); });
   flat.forEach(function(x){ (x.B.people||[]).forEach(function(p){ if(p.over) return; all[p.cat]=(all[p.cat]||0)+1; totAll++; }); });
