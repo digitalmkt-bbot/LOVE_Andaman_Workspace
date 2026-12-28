@@ -37,7 +37,7 @@ function bookingV2LockFormFields(){
   const summary = isBulk
     ? `กันไว้ <b>${esc(f.qty||'—')} ที่ทุกรอบ</b> ที่ออกระหว่าง <b>${esc(_dmy(f.dateFrom))} – ${esc(_dmy(f.dateTo||f.dateFrom))}</b> เฉพาะวัน <b>${esc(dowTxt)}</b>
        ${f.dateFrom?`<b style="color:${_peek.total?'#0F6E56':'#A32D2D'}">· ${_peek.total} รอบ</b>`:''}<br>
-       จองวันไหนไปก็ตัดยอดเฉพาะวันนั้น วันอื่นยังมี ${esc(f.qty||'—')} ที่เต็ม · พอถึง <b>${esc(String(f.releaseDaysBefore||0))} วันก่อนเดินทาง เวลา ${esc(f.releaseTime||'18:00')}</b> ระบบจะ<b>เตือน</b>ว่าเลยกำหนดปล่อย แต่ที่นั่งยังกันไว้จนกว่าจะกดปล่อยเอง`
+       จองวันไหนไปก็ตัดยอดเฉพาะวันนั้น วันอื่นยังมี ${esc(f.qty||'—')} ที่เต็ม · พอถึง <b>${esc(String(f.releaseDaysBefore||0))} วันก่อนเดินทาง เวลา ${esc(f.releaseTime||(_edL?'18:00':LOCK_EXP_TIME))}</b> ระบบจะ<b>เตือน</b>ว่าเลยกำหนดปล่อย แต่ที่นั่งยังกันไว้จนกว่าจะกดปล่อยเอง`
     : `กันที่นั่งไว้เฉพาะรอบของวันนั้นวันเดียว`;
   const zeroWarn = (isBulk && f.dateFrom && !_peek.total)
     ? `<div style="margin-top:10px;background:#FDECEA;border:1px solid #F5C9C4;color:#A32D2D;border-radius:10px;padding:9px 12px;font-size:11.5px;line-height:1.55">
@@ -80,15 +80,15 @@ function bookingV2LockFormFields(){
                <div style="display:flex;align-items:center;gap:6px">
                  <input class="bkv2-nb-input" type="number" min="0" value="${esc(f.releaseDaysBefore)}" oninput="bookingV2LockSetField('releaseDaysBefore',this.value)" style="width:66px">
                  <span style="font-size:11.5px;color:var(--ink-soft);white-space:nowrap">วันก่อน เวลา</span>
-                 <input class="bkv2-nb-input" type="time" value="${esc(f.releaseTime||'18:00')}" onchange="bookingV2LockSetField('releaseTime',this.value)" style="width:112px">
+                 <input class="bkv2-nb-input" type="time" value="${esc(f.releaseTime||(_edL?'18:00':LOCK_EXP_TIME))}" onchange="bookingV2LockSetField('releaseTime',this.value)" style="width:112px">
                </div></div>`
           : /* §lkExpTime (2026-12-02) · owner "ควรระบุเวลาที่คืนค่าได้ด้วย" · วันที่ + เวลา · ไม่ใส่เวลา = ปล่อยตอนจบวัน (เที่ยงคืน) เหมือนเดิม */
             `<div style="flex:1 1 260px;min-width:240px"><label class="bkv2-nb-label" style="display:block;margin-bottom:4px">หมดอายุ <em style="font-weight:500;color:#b4b2a9;font-style:normal">· ปล่อยคืนอัตโนมัติ · ไม่ใส่เวลา = สิ้นวัน</em></label>
                <div style="display:flex;align-items:center;gap:6px">
-                 <input class="bkv2-nb-input" type="date" value="${esc(f.expiry)}" onchange="bookingV2LockSetField('expiry',this.value)" style="flex:1;min-width:0">
+                 <input class="bkv2-nb-input" id="bkv2-lk-exp" type="date" value="${esc(f.expiry)}" onchange="bookingV2LockSetField('expiry',this.value)" style="flex:1;min-width:0">
                  <span style="font-size:11.5px;color:var(--ink-soft);white-space:nowrap">เวลา</span>
-                 <input class="bkv2-nb-input" type="time" value="${esc(f.expiryTime||'')}" onchange="bookingV2LockSetField('expiryTime',this.value)" style="width:132px">
-               </div></div>`}
+                 <input class="bkv2-nb-input" id="bkv2-lk-expt" type="time" value="${esc(f.expiryTime||'')}" onchange="bookingV2LockSetField('expiryTime',this.value)" style="width:132px">
+               </div><div id="bkv2-lk-expn" style="font-size:11px;color:#9A3412;margin-top:4px">${esc(bookingV2LockExpNote(f))}</div></div>`}
         <div style="flex:1 1 100%"><label class="bkv2-nb-label" style="display:block;margin-bottom:4px">โน้ต</label><input class="bkv2-nb-input" value="${esc(f.reason)}" placeholder="เช่น allotment รายสัปดาห์ · กรุ๊ปสอบถาม" oninput="bookingV2LockSetField('reason',this.value)" style="width:100%"></div>
       </div>
       <div style="margin-top:13px;font-size:11.5px;color:var(--ink-soft);background:#F7F6F1;border-radius:9px;padding:9px 12px;line-height:1.55">${summary}</div>${zeroWarn}`;
