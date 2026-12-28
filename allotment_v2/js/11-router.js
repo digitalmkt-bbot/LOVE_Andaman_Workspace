@@ -31,6 +31,13 @@
    Permissions: a URL for a page this account can't open is ignored and the URL
    is put back to the current page. That's UX only · the server is the wall.
 
+   §backStep (2026-12-28) · owner: "ให้สามารถกดกลับไปที่หน้าที่เรามาได้ไหม" · one press of the browser's Back = one step of the person:
+     · a jump that opens a page and then a tab / a booking on it (Dashboard → a booking) is one entry, not two
+     · the New / Edit booking form has an entry of its own · Back closes the form (asking first when it holds typed data)
+       instead of leaving the Booking page. history.state.laForm = the address the form was opened from
+     · a jump to another day on By trip (popup, "Go to …") can be stepped back from · stepping day by day still replaces
+     · going back to a page puts its scroll back where it was
+
    Embed mode (10-embed.js · ?embed=1) owns its own landing · router stays off.
    Load order: last <script> in <body> · classic script, no defer/async/module.
    ══════════════════════════════════════════════════════════════════════════ */
@@ -92,9 +99,89 @@
     return r;
   }
 
+  /* ── §backStep ── */
+  var inputAt = 0;            // last press / key of the person
+  var pageAt = 0, pageFrom = '';   // last page switch written to history, and the address before it
+  var jumping = false;        // inside a jump to another day
+  var leaving = false;        // the form is closing because Back was pressed
+  var settling = false;
+  var pos = {};               // address → where the page was scrolled when it was left
+  if(typeof document.addEventListener === 'function') ['pointerdown', 'touchstart', 'keydown'].forEach(function(ev){
+    document.addEventListener(ev, function(){ inputAt = Date.now(); }, { capture: true, passive: true }); });
+
+  function draft(){ var b = bk(); return (b && b.newBooking) || null; }
+  function formOn(){ return !!draft() && !!document.querySelector('.nav-item.active[data-view="booking"]'); }
+  function hState(){ return history.state || {}; }
+  function urlOf(hash){ return location.pathname + location.search + hash; }
+  function pageOf(hash){ var r = parse(hash); return r ? [r.view, r.params.citytour || '', r.params.lavoya || ''].join('|') : ''; }
+  // the app itself is still finishing the jump that switched the page (the person pressed nothing since)
+  function sameJump(){ return !!pageAt && inputAt <= pageAt && Date.now() - pageAt < 8000; }
+  function jump(){ jumping = true; setTimeout(function(){ jumping = false; }, 0); }
+
+  /* the form has closed · runs after the code that closed it is done, as that may open another page */
+  function settle(){
+    if(settling) return;
+    settling = true;
+    setTimeout(function(){
+      settling = false;
+      var from = hState().laForm, back = leaving;
+      leaving = false;
+      if(!from || draft()) return;
+      var r = current(), cur = r ? build(r) : location.hash;
+      if(back || cur === from){ history.back(); return; }      // the page under the form is where we are · no second entry for it
+      var f = parse(from), d = r && r.params.detail;
+      var overList = d && f && f.view === 'booking' && !f.params.detail && (f.params.tab || 'cal') === (r.params.tab || 'cal');
+      history.replaceState(overList ? { laDetail: d } : null, '', urlOf(cur));
+    }, 0);
+  }
+
+  /* true = the form's entry took care of it */
+  function writeForm(hash){
+    var from = hState().laForm;
+    if(from && !draft()){ history.replaceState({ laForm: from }, '', urlOf(hash)); settle(); return true; }
+    if(!formOn() || applying) return false;
+    if(from) history.replaceState({ laForm: from }, '', urlOf(hash));
+    else if(sameJump()) history.replaceState({ laForm: pageFrom }, '', urlOf(hash));
+    else {
+      from = location.hash;
+      history.pushState({ laForm: from }, '', urlOf(hash));
+      if(pageOf(from) !== pageOf(hash)){ pageAt = Date.now(); pageFrom = from; }
+    }
+    return true;
+  }
+
+  function remember(key){
+    try{
+      var m = document.querySelector('main');
+      pos[key] = { inner: typeof _laScrollSnap === 'function' ? _laScrollSnap() : [], sc: m ? m.scrollTop : 0, scw: window.scrollY || 0,
+        mark: typeof bookingV2ListMark === 'function' ? bookingV2ListMark() : null };
+    }catch(_){}
+  }
+  function restore(key){
+    var p = pos[key]; if(!p) return;
+    if(p.mark && bk() && typeof window.bookingV2ListBack === 'function'){ bk().listMark = p.mark; window.bookingV2ListBack(); return; }
+    var t0 = Date.now(), put = function(){
+      if(location.hash !== key || inputAt > t0 || (typeof _laUserMoveAt !== 'undefined' && _laUserMoveAt > t0)) return;
+      try{
+        var m = document.querySelector('main'); if(m && p.sc) m.scrollTop = p.sc;
+        if(p.scw) window.scrollTo(0, p.scw);
+        if(typeof _laScrollBack === 'function') _laScrollBack(p.inner);
+      }catch(_){}
+    };
+    put();
+    [80, 250, 600, 1200].forEach(function(ms){ setTimeout(put, ms); });   // the page may still be drawing
+  }
+
   function write(hash, push, st){
+    if(booted && writeForm(hash)) return;
     if(hash === location.hash) return;
-    var url = location.pathname + location.search + hash;
+    var url = urlOf(hash);
+    if(pageOf(hash) !== pageOf(location.hash)){
+      st = null;                                               // a booking opened from another page · the entry below is not its list
+      if(push && booted && !applying){ pageAt = Date.now(); pageFrom = location.hash; }
+    }
+    else if(sameJump()) push = false;
+    else if(jumping) push = true;
     try{
       if(push && booted && !applying) history.pushState(st || null, '', url);
       else history.replaceState((st && !st.fresh) ? st : null, '', url);   // §vcBack · a fresh mark only on an entry of its own
@@ -142,11 +229,14 @@
     if(!el || el.style.display === 'none') return false;
     if(typeof window.laAllowed === 'function' && !window.laAllowed(r.view)) return false;
     applying = true;
+    var same = false;
     try{
       var cur = current();
       var wasDetail = !!(bk() && bk().detailId);   // §vcBack
-      if(r.view === 'booking') applyBookingParams(r.params);
-      var same = cur && cur.view === r.view && el.classList.contains('active');
+      if(cur) remember(build(cur));
+      if(wasDetail && r.view !== 'booking') bk().detailId = null;   // stepped back out of it · the next visit starts at the list
+      if(r.view === 'booking' && !(hState().laForm && draft())) applyBookingParams(r.params);   // back onto the open form · keep what was typed
+      same = !!cur && cur.view === r.view && el.classList.contains('active');
       // same page, only booking params changed → re-render in place, don't reset the page
       if(same && r.view === 'booking' && typeof window.bookingV2Render === 'function'){
         window.bookingV2Render();
@@ -158,6 +248,7 @@
     }catch(e){ try{ console.error('[router] go failed:', e); }catch(_){} }
     finally{ applying = false; }
     sync(false);
+    if(!same) restore(location.hash);
     return true;
   }
 
@@ -165,7 +256,15 @@
     if(!booted) return;
     var r = parse();
     if(!r) return;                     // a plain #anchor · not ours
-    var cur = current();
+    pageAt = 0;
+    var cur = current(), from = hState().laForm;
+    /* Back pressed on the form · keep its entry while the form asks, then step back for real once it is closed */
+    if(formOn() && !from){
+      history.pushState({ laForm: location.hash }, '', urlOf(build(cur)));
+      if(!draft()._savingTransfer && !document.getElementById('bkv2-confirm-modal')) window.bookingV2CloseNewBooking(function(){ leaving = true; settle(); });
+      return;
+    }
+    if(from && !draft() && cur && build(cur) === from){ settle(); return; }   // Forward onto a form that is closed
     if(cur && build(cur) === build(r)) return;
     if(!go(r)) sync(false);            // refused → put the URL back to what's on screen
   }
@@ -176,6 +275,7 @@
     var orig = window.nav;
     var w = function(el){
       var before = document.querySelector('.nav-item.active');
+      if(booted && !applying && el !== before) remember(location.hash);
       // finally · nav() flips .active before it renders, so a render that throws
       // still leaves the user on the new page · the URL must follow either way
       try{ return orig.apply(this, arguments); }
@@ -213,8 +313,17 @@
     window.bookingV2Render = w;
   }
 
+  /* jumps to a day · each may redraw By trip in place */
+  function wrapJump(name){
+    var orig = window[name];
+    if(typeof orig !== 'function') return;
+    window[name] = function(){ jump(); return orig.apply(this, arguments); };
+  }
+
   wrapNav();
   wrapBooking();
+  wrapJump('laOpenBooking');
+  wrapJump('bookingV2GoBooking');
   window.addEventListener('hashchange', onUrl);
   window.addEventListener('popstate', onUrl);
 
@@ -225,19 +334,20 @@
     initialHash = '';
     return r;
   }
-  function boot(){ if(booted) return; booted = true; sync(false); }
+  function live(){ booted = true; if(hState().laForm) try{ history.replaceState(null, '', location.href); }catch(_){} }   // reloaded on a form · it is gone
+  function boot(){ if(booted) return; live(); sync(false); }
 
   /* fallback · if _laRestoreView never runs (e.g. auth path changes), still go live */
   setTimeout(function(){
     if(booted) return;
     var r = takeInitial();
-    booted = true;
+    live();
     if(!(r && go(r))) sync(false);
   }, 4000);
 
   window.laRouter = {
     parse: parse, build: build, current: current, go: go,
     applyBookingParams: applyBookingParams,
-    takeInitial: takeInitial, boot: boot, sync: sync
+    takeInitial: takeInitial, boot: boot, sync: sync, jump: jump
   };
 })();

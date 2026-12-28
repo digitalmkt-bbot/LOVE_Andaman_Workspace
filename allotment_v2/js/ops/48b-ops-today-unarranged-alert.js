@@ -207,6 +207,7 @@
     try{ var n = document.querySelector('.nav-item[data-view="booking"]'); if(n && typeof nav === 'function') nav(n); }catch(_){}
     try{
       if(typeof _bkV2 === 'undefined') return;
+      if(window.laRouter && window.laRouter.jump) window.laRouter.jump();   /* §backStep · the browser's Back returns to the day the person was on */
       _bkV2.tab = 'bytrip'; _bkV2.filterDate = today(); _bkV2.filterRoute = rid || null; _bkV2.detailId = null;
       if(kind === 'van'){ _bkV2.vanAssignMode = true; _bkV2.boatAssignMode = false; _bkV2.reconfirmMode = false; }
       else { _bkV2.boatAssignMode = true; _bkV2.vanAssignMode = false; _bkV2.reconfirmMode = false; }

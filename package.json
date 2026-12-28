@@ -20,7 +20,7 @@
     "test:b2c": "node --test test/unit/b2c-map.test.mjs",
     "test:ops": "node test/ui/t_ops.mjs",
     "test:backup": "node test/ui/t_backup.mjs",
-    "test:router": "node test/ui/t_router.mjs",
+    "test:router": "node test/ui/t_router.mjs && node test/ui/t_backstep.mjs",
     "test:chprice": "node test/ui/t_chprice.mjs",
     "test:chphist": "node test/ui/t_chphist.mjs",
     "test:chproute": "node test/ui/t_chproute.mjs",
