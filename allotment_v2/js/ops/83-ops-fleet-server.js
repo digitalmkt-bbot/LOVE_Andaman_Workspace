@@ -23,12 +23,12 @@
   'use strict';
   var O = window.laOps; if(!O || !O.vanJobs) return;
   var V = O.vanJobs;
-  var staleVan = {}, jobsAt = {}, epoch = 0, refreshing = null;
+  var staleVan = {}, jobsAt = {}, refreshing = null;
 
   function enabled(){ return !!(O.enabled && O.enabled()); }
   function g(name){ try{ return window[name]; }catch(_){ return undefined; } }
   function num(v){ return +v || 0; }
-  function fleetOpen(){ return !!document.getElementById('vehicles-host'); }
+  function fleetOpen(){ return O.activeView() === 'vehicles'; }
   function redraw(){ if(fleetOpen() && typeof g('renderVehicles') === 'function' && !(O.busy && O.busy())){ try{ window.renderVehicles(); }catch(_){} } }
 
   function wrap(name, fn){
@@ -72,22 +72,20 @@
   var FAIL_WAIT_MS = 15000;
   function dayJobs(date){
     var c = jobsAt[date];
-    if(c && c.data && c.epoch === epoch) return c.data;
-    if(c && c.loading && c.epoch === epoch) return null;
+    if(c && c.loading) return null;
+    if(c && c.data && !c.stale) return c.data;
     /* §readCalm (2026-11-30) · a day whose read failed was asked again by every redraw, and Transfer Fleet redraws on every live
        change: while the server answered 500 (2026-11-30 15:35-15:51 Thai) one office sent 815 failing van-jobs reads, about one
        a second. A failed day now waits FAIL_WAIT_MS before it is asked again (the van job rounds already wait, vjRoundAll in
        82-ops-w5c-vans.js); the legacy counts show meanwhile, as they did between two tries. */
     if(c && c.failedAt && Date.now() - c.failedAt < FAIL_WAIT_MS) return null;
-    var ep = epoch;
-    c = jobsAt[date] = { data: c ? c.data : null, epoch: ep, loading: true };
+    c = jobsAt[date] = { data: c ? c.data : null, loading: true };
     O.get('/operations/van-jobs', { date: date }).then(function(j){
-      var cur = jobsAt[date]; if(!cur) return;
+      var cur = jobsAt[date]; if(cur !== c) return;
       var changed = JSON.stringify((j && j.jobs) || []) !== JSON.stringify((cur.data && cur.data.jobs) || null);
-      cur.data = j || { jobs: [] }; cur.loading = false; cur.epoch = ep;
-      if(ep !== epoch) { dayJobs(date); return; }
-      if(changed) redraw();
-    }, function(){ var cur = jobsAt[date]; if(cur){ cur.loading = false; cur.failedAt = Date.now(); } });
+      cur.data = j || { jobs: [] }; cur.loading = false;
+      if(changed || cur.stale) redraw();
+    }, function(){ if(jobsAt[date] === c){ c.loading = false; c.stale = true; c.failedAt = Date.now(); } });
     return null;
   }
   wrap('vehJobsFor', function(orig, a){
@@ -106,15 +104,18 @@
     if(/^(weather|market|devlog|daily-report|costing|trip-pl|config|addon-types|park|meal|pier-cash|pier-office)/i.test(String(kind || ''))) return;
     // §vanRefetchCalm (2026-11-28) · someone else's save is onChange's below: only the days it touches are read again
     if(!O.ownWrite(kind)) return;
-    epoch++;
-    if(fleetOpen()) Object.keys(jobsAt).forEach(function(d){ dayJobs(d); });
+    invalidate();
   });
-  O.onChange(function(change){
+  // The host remains mounted on other screens. Only the visible render knows which dates it needs.
+  function invalidate(change){
+    var dirty = false;
     Object.keys(jobsAt).forEach(function(d){
-      if(!O.touches(change, O.VAN_DAY_KINDS, d)) return;
-      jobsAt[d].epoch = -1;
-      if(fleetOpen()) dayJobs(d);
+      if(change && !O.touches(change, O.VAN_DAY_KINDS, d)) return;
+      jobsAt[d].stale = true;
+      dirty = true;
     });
-  });
-  O.fleetServer = { refresh: refresh, jobs: dayJobs, clear: function(){ jobsAt = {}; staleVan = {}; epoch++; } };
+    if(dirty) redraw();
+  }
+  O.onChange(invalidate);
+  O.fleetServer = { refresh: refresh, jobs: dayJobs, clear: function(){ jobsAt = {}; staleVan = {}; } };
 })();

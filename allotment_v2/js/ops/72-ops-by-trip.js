@@ -30,6 +30,7 @@
   /* §btLoadJump · an answer is drawn through bookingV2RedrawAfterLoad: answers landing together draw once, not while the person
      is scrolling, and the scroll stays where it is (before: bookingV2Render() at once, the table went back to the top) */
   function showing(date){
+    if(O.activeView() && O.activeView() !== 'booking') return false;
     var st = window._bkV2;
     if(!st || st.tab !== 'bytrip' || st.newBooking || st.detailId) return false;
     if(typeof window.bookingV2Tab2ActiveDate === 'function' && window.bookingV2Tab2ActiveDate() !== date) return false;
@@ -47,9 +48,8 @@
 
   /* §ntFast (2026-12-10) · owner on the NOTICE card: "อันนี้ แอบดีเลย์". A save made while a read was already on its way marked the
      entry stale, then that read's answer (counted before the save) came back and set stale back to false: the card kept the old
-     figure until some other save. Every write now bumps wseq; an answer whose read started before the latest write stays stale
-     and is asked again at once. */
-  var wseq = 0, ownSeq = 0;
+     figure until some other save. Track changes during the read on its own day, including both land and marine. */
+  var ownSeq = 0;
   /* §lateCalm (2026-12-27) · "asked again at once" counted every desk's save. On a busy day somebody saves every 2-4 s; once the
      server takes that long to answer, every answer is late and every open window asks again without a pause, which keeps the
      server slow. At once is kept for this window's own save (what §ntFast was for). After another desk's save the window waits
@@ -65,9 +65,10 @@
     var e = cache[k] = cache[k] || {};
     if(e.busy) return;
     e.busy = true;
-    var seq0 = wseq, own0 = ownSeq, t0 = Date.now();
+    e.invalidated = false;
+    var own0 = ownSeq, t0 = Date.now();
     O.get('/operations/by-trip', { date: date, land: land ? 'true' : '' }).then(function(res){
-      var json = JSON.stringify(res), changed = !e.ok || e.json !== json, late = wseq !== seq0;
+      var json = JSON.stringify(res), changed = !e.ok || e.json !== json, late = e.invalidated;
       /* §boatNow · read before this window's own save: the page already shows the save on top of the answer it holds, so drawing
          this older one would put the figures back for a moment. The held answer stays and the newer one is asked for. */
       if(e.ok && ownSeq !== own0){ e.busy = false; e.stale = true; load(date, land, k); return; }
@@ -76,7 +77,7 @@
       if(late){ if(ownSeq !== own0) load(date, land, k); else loadLater(date, land, k, Date.now() - t0); }   // §lateCalm
     }, function(err){
       var old = cache[k] || {};
-      cache[k] = { ok: !!old.res, res: old.res, json: old.json, at: Date.now(), stale: wseq !== seq0, failedAt: Date.now(), busy: false, waiting: old.waiting };
+      cache[k] = { ok: !!old.res, res: old.res, json: old.json, at: Date.now(), stale: e.invalidated, failedAt: Date.now(), busy: false, waiting: old.waiting };
       try{ console.warn('[ops] By-trip counts: the server did not answer, the page keeps its own count · ' + ((err && err.message) || err)); }catch(_){}
     });
   }
@@ -146,7 +147,32 @@
   };
 
   /* any write may move a count · the figures stay until the new ones are in */
-  O.onWrite(function(kind){ var own = !/^remote:/.test(String(kind || '')); wseq++; if(own) ownSeq++; Object.keys(cache).forEach(function(k){ if(cache[k]){ cache[k].stale = true; if(own) cache[k].waiting = false; } }); }, { reconfirm: 1 });   // §changeOnly · warnings.reconfirm is one of the counts
+  // A day can also show an overnight hold or another line of the same order on a different date.
+  function linkedDay(res, days){
+    if(!res) return false;
+    if((res.ovn_holds || []).some(function(h){ return days.indexOf(h.from) >= 0 || days.indexOf(h.to) >= 0; })) return true;
+    return (res.routes || []).some(function(route){
+      return (route.rows || []).some(function(row){
+        return (row.other_trips || []).some(function(t){ return days.indexOf(t.service_date) >= 0; });
+      });
+    });
+  }
+  O.onWrite(function(kind){
+    if(/^remote:(invoice|commission_payout|pier_cash|deposit|refund|van_bill)$/.test(kind)) return;
+    var own = O.ownWrite(kind), days = O.writeDays(kind);
+    if(own) ownSeq++;
+    Object.keys(cache).forEach(function(k){
+      var e = cache[k];
+      var date = k.split('|')[0];
+      if(days && days.indexOf(date) < 0){
+        if(kind !== 'remote:booking') return;
+        var spans = days.some(function(d){ return d < date; }) && days.some(function(d){ return d > date; });
+        if(!spans && !linkedDay(e.res, days)) return;
+      }
+      e.stale = e.invalidated = true;
+      if(own) e.waiting = false;
+    });
+  }, { reconfirm: 1 });   // warnings.reconfirm is one of the counts
 
   /* §opsCxlTrip (2026-10-29) · a trip closed from the Cancellations tab (lk-inbox §btCxlTrip): the server leaves its bookings out of every
      count above and says so per route (routes[].cancelled, routes[].cancelled_trip) and for the Notice line (cancelled_trip).

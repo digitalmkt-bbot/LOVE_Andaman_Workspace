@@ -183,8 +183,15 @@
 
   /* ── getBookingsForRouteDate · the manifest ── */
   var mf = {};
-  O.onWrite(function(){ mf = {}; });
-  O.onChange(function(){ mf = {}; });
+  O.onWrite(function(kind){ if(O.ownWrite(kind)) mf = {}; });
+  O.onChange(function(change){
+    var days = change && change.route_days;
+    if(!Array.isArray(days) || !days.length || days.some(function(d){ return !d || !d.service_date; })){ mf = {}; return; }
+    Object.keys(mf).forEach(function(k){
+      var c = mf[k];
+      if(days.some(function(d){ return d.service_date === c.date && (!d.route_id || d.route_id === c.route); })) delete mf[k];
+    });
+  });
   function localBooking(ob){ return (typeof SB_BOOKINGS !== 'undefined' ? SB_BOOKINGS : []).find(function(b){ return b && (b.opsId === ob.id || b.id === (ob.external_id || ob.id)); }); }
   function rowsFrom(m, routeId, dateStr){
     return (m.bookings || []).map(function(ob){
@@ -200,15 +207,16 @@
     var k = routeId + '|' + dateStr, c = mf[k];
     if(c && c.rows) return c.rows;
     if(!c){
-      mf[k] = { loading: true };
+      var entry = mf[k] = { route: routeId, date: dateStr };
       O.get('/v1/manifest', { date: dateStr, route_id: routeId }).then(function(m){
-        mf[k] = { rows: rowsFrom(m || {}, routeId, dateStr) };
+        if(mf[k] !== entry) return;
+        entry.rows = rowsFrom(m || {}, routeId, dateStr);
         var cc = null; try{ cc = (typeof _bkV2CharterConfirm !== 'undefined') ? _bkV2CharterConfirm : null; }catch(_){}
         if(cc && cc.routeId === routeId && cc.date === dateStr){
           cc.affectedBookings = mf[k].rows;
           if(typeof window.bookingV2Render === 'function' && !(O.busy && O.busy())) window.bookingV2Render();
         }
-      }, function(e){ delete mf[k]; try{ console.warn('[ops] manifest ' + k + ' · ' + (e && e.message)); }catch(_){} });
+      }, function(e){ if(mf[k] === entry) delete mf[k]; try{ console.warn('[ops] manifest ' + k + ' · ' + (e && e.message)); }catch(_){} });
     }
     return orig.apply(self, [].slice.call(arguments, 2));             // legacy's list until the manifest is in
   });

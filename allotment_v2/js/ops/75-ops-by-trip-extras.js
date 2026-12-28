@@ -25,6 +25,7 @@
   /* §btLoadJump · an answer is drawn through bookingV2RedrawAfterLoad: answers landing together draw once, not while the person
      is scrolling, and the scroll stays where it is (before: bookingV2Render() at once, the table went back to the top) */
   function showing(date){
+    if(O.activeView() && O.activeView() !== 'booking') return false;
     var st = window._bkV2;
     if(!st || st.tab !== 'bytrip' || st.newBooking || st.detailId) return false;
     if(typeof window.bookingV2Tab2ActiveDate === 'function' && window.bookingV2Tab2ActiveDate() !== date) return false;
@@ -42,7 +43,7 @@
 
   /* ── the van board of a day ──────────────────────────────────────────── */
   var vb = {};                                   // date -> { ok, res, json, stale, busy, failedAt }
-  var wseq = 0, ownSeq = 0;                      // §ntFast · bumped by every write; §lateCalm · ownSeq by this window's own
+  var ownSeq = 0;
   function boardLater(date, took){               // §lateCalm · see 72-ops-by-trip.js: after another desk's save the next read waits
     var e = vb[date]; if(!e || e.waiting) return;
     e.waiting = true;
@@ -53,15 +54,16 @@
     var e = vb[date] = vb[date] || {};
     if(e.busy) return;
     e.busy = true;
-    var seq0 = wseq, own0 = ownSeq, t0 = Date.now();   /* §ntFast · an answer read before the latest write stays stale and is asked again */
+    e.invalidated = false;
+    var own0 = ownSeq, t0 = Date.now();
     O.get('/operations/van-board', { date: date }).then(function(res){
-      var json = JSON.stringify(res), changed = !e.ok || e.json !== json, late = wseq !== seq0;
+      var json = JSON.stringify(res), changed = !e.ok || e.json !== json, late = e.invalidated;
       vb[date] = { ok: true, res: res, json: json, stale: late, busy: false, waiting: e.waiting };
       if(changed) redraw(date);
       if(late){ if(ownSeq !== own0) loadBoard(date); else boardLater(date, Date.now() - t0); }
     }, function(err){
       var old = vb[date] || {};
-      vb[date] = { ok: !!old.res, res: old.res, json: old.json, stale: wseq !== seq0, busy: false, waiting: old.waiting, failedAt: Date.now() };
+      vb[date] = { ok: !!old.res, res: old.res, json: old.json, stale: e.invalidated, busy: false, waiting: old.waiting, failedAt: Date.now() };
       try{ console.warn('[ops] van board: the server did not answer, the return-van chip keeps its own count · ' + ((err && err.message) || err)); }catch(_){}
     });
   }
@@ -110,8 +112,17 @@
     w.__opsExtras = true; window.laOpsByTripFor = w;
   }
 
-  /* any write may move a board: the old figures stay until the new ones are in */
-  O.onWrite(function(kind){ var own = !/^remote:/.test(String(kind || '')); wseq++; if(own) ownSeq++; Object.keys(vb).forEach(function(k){ if(vb[k]){ vb[k].stale = true; if(own) vb[k].waiting = false; } }); asked = {}; });
+  O.onWrite(function(kind){
+    if(/^remote:(invoice|commission_payout|pier_cash|deposit|refund|van_bill|seat_lock)$/.test(kind)) return;
+    var own = O.ownWrite(kind), days = O.writeDays(kind);
+    if(own) ownSeq++;
+    Object.keys(vb).forEach(function(date){
+      if(days && days.indexOf(date) < 0) return;
+      vb[date].stale = vb[date].invalidated = true;
+      if(own) vb[date].waiting = false;
+    });
+    asked = {};
+  });
 
   /* the overnight rows for Tab2: [{bk, t, h}] built from the server's ovn_holds, skipping a hold whose booking is not here yet */
   window.laOpsOvnRows = function(srv){

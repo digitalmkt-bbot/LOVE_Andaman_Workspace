@@ -1130,24 +1130,36 @@
       else (typeof bookingV2RenderKeep === 'function' ? bookingV2RenderKeep : bookingV2Render)();
     }catch(_){}
   }
-  var manifestAt = {}, manifestBusy = {};
+  // Keep the one-minute fallback per route. A busy route must not extend another route's lifetime.
+  var manifests = {};
   function refreshDay(date){
-    if(manifestBusy[date]) return; manifestBusy[date] = 1; manifestAt[date] = Date.now();
-    var routes = {}, T = (typeof TRIPS !== 'undefined') ? TRIPS : {};
+    var held = manifests[date] || (manifests[date] = Object.create(null));
+    var routes = Object.create(null), T = (typeof TRIPS !== 'undefined') ? TRIPS : {};
     Object.keys(T[date] || {}).forEach(function(b){ var c = T[date][b]; if(c && c.route) routes[c.route] = 1; });
-    var ids = Object.keys(routes);
-    Promise.all(ids.map(function(r){ return O.get('/v1/manifest', { date: date, route_id: r }); })).then(function(res){
-      var changed = false;
-      res.forEach(function(m){
-        if(!m) return;
+    var ids = Object.keys(routes).filter(function(r){
+      var e = held[r];
+      return !e || (!e.busy && (e.dirty || Date.now() - e.at > 60000));
+    });
+    if(!ids.length) return;
+    Promise.all(ids.map(function(r){
+      var e = held[r] = { busy: true, at: Date.now(), dirty: false };
+      return O.get('/v1/manifest', { date: date, route_id: r }).then(function(m){
+        if(!m) return false;
+        var changed = false;
         if(O.availability) O.availability.put(m.route_id, m.service_date, m);
-        (m.bookings || []).forEach(function(ob){ if(upsert(ob)) changed = true; });
-      });
+        (m.bookings || []).concat(m.rescheduled_away || []).forEach(function(ob){ if(upsert(ob)) changed = true; });
+        return changed;
+      }).catch(function(err){
+        console.warn('[ops] manifest ' + date + ' ' + r + ': ' + err.message);
+        return false;
+      }).finally(function(){ e.busy = false; });
+    })).then(function(results){
+      var changed = results.some(Boolean);
       if(changed) persist();
       var st = (typeof _bkV2 !== 'undefined') ? _bkV2 : {};
-      if(changed && st.tab === 'bytrip' && st.filterDate === date && !st.detailId && !O.busy()) laterDraw(function(){ return st.tab === 'bytrip' && st.filterDate === date && !st.detailId && !O.busy(); });
-    }).catch(function(e){ try{ console.warn('[ops] manifest ' + date + ' · ' + e.message); }catch(_){} })
-      .then(function(){ manifestBusy[date] = 0; });
+      function visible(){ return st.tab === 'bytrip' && st.filterDate === date && !st.newBooking && !st.detailId && !O.busy() && (!O.activeView() || O.activeView() === 'booking'); }
+      if(visible() && (changed || ids.some(function(r){ return held[r].dirty; }))) laterDraw(visible);
+    });
   }
 
   /* UI parity booking "By trip · date" (2026-11-28) · legacy's "Rescheduled away" ghost rows (_mvGhosts) read every booking it held;
@@ -1183,10 +1195,14 @@
       var open = find(st.detailId);
       if(open && open.opsId === change.entity_id) detailAt[open.id] = 0;
     }
-    if(st.tab === 'bytrip' && st.filterDate && Array.isArray(change.route_days)
-       && change.route_days.some(function(day){ return day && day.service_date === st.filterDate; })){
-      manifestAt[st.filterDate] = 0;
-    }
+    var days = change.route_days;
+    var all = !Array.isArray(days) || !days.length || days.some(function(d){ return !d || !d.service_date; });
+    Object.keys(manifests).forEach(function(date){
+      var held = manifests[date];
+      Object.keys(held).forEach(function(r){
+        if(all || days.some(function(d){ return d.service_date === date && (!d.route_id || d.route_id === r); })) held[r].dirty = true;
+      });
+    });
   }, { reconfirm: 1, doc_check: 1 });   // §changeOnly · the open booking and the day's rows show the re-confirm
 
   (function(){
@@ -1200,11 +1216,9 @@
         if(st.detailId && !st.newBooking){
           var bk = find(st.detailId);
           if(bk && bk.opsId && (!detailAt[bk.id] || Date.now() - detailAt[bk.id] > 30000)) refreshDetail(bk);
-        } else if(st.tab === 'bytrip' && !st.newBooking){
-          try{ loadGhosts(st.filterDate || (typeof bookingV2Tab2ActiveDate === 'function' ? bookingV2Tab2ActiveDate() : '')); }catch(_){}
-        }
-        if(st.tab === 'bytrip' && st.filterDate && !st.newBooking && !st.detailId){
-          if(!manifestAt[st.filterDate] || Date.now() - manifestAt[st.filterDate] > 60000) refreshDay(st.filterDate);
+        } else if(st.tab === 'bytrip' && !st.newBooking && (!O.activeView() || O.activeView() === 'booking')){
+          if(st.filterDate) refreshDay(st.filterDate);
+          else if(typeof bookingV2Tab2ActiveDate === 'function') loadGhosts(bookingV2Tab2ActiveDate());
         }
       }catch(_){}
       return ret;
