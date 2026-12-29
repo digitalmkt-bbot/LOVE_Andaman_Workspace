@@ -22958,6 +22958,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
       if(r._pickHotel!=null){ pickup=r._pickHotel||''; area=r._pickArea||''; room=''; }
       dropOff=(typeof pckPartDrop==='function')?pckPartDrop(b, date, r.vsp):dropOff;
       _pl=null;
+      if(r._selfPart && !(r.vsp.dropHotel||r.vsp.dropAreaId||r.vsp.vanReturnId)) dropOff=null;   /* §gjSelfPart · มาเอง ส่งที่เดิม = กลับเอง ไม่ใช่จุดส่งของส่วนหลัก */
     }
     var ao=(_vp && r.vsIdx>0)?[]:pckJobService(r, date);   /* §gjPart · บริการของใบ พิมพ์แถวแรกแถวเดียว ไม่ให้นับซ้ำ */
     var _ns=_ntSplit(pckJobNote(b, date, r)), nt=_ns.nt;   /* §gNoteDup */
@@ -23012,8 +23013,8 @@ function pckGuideJobSheet(bid, date, rows, vd){
     if(!zr.length) return;
     var vgs={}, vord=[];
     zr.forEach(function(r){
-      var vk=ckGroupVanId(r)||'__own';   /* §gvanSplit */
-      if(!vgs[vk]){ vgs[vk]={vid:ckGroupVanId(r)||'', rows:[], gno:0}; vord.push(vk); }
+      var vk=(r._selfPart?'':ckGroupVanId(r))||'__own';   /* §gvanSplit · §gjSelfPart */
+      if(!vgs[vk]){ vgs[vk]={vid:(r._selfPart?'':ckGroupVanId(r))||'', rows:[], gno:0}; vord.push(vk); }
       vgs[vk].rows.push(r);
       var gn=+((r.O&&r.O.vanGroup)||0); if(gn>0 && (!vgs[vk].gno||gn<vgs[vk].gno)) vgs[vk].gno=gn;
     });
@@ -24133,6 +24134,10 @@ function pckGuideJobOrder(bid){
       if(!r2.bid) return;
       if(bid!=='all' && r2.bid!==bid) return;
       if(_vd){ var V=voidBy[r2.bid]=(voidBy[r2.bid]||{n:0,pax:0}); V.n++; V.pax+=(r2.bsN?r2.booked:_vd.pax); return; }
+      /* §gjSelfPart (2026-12-29) · owner: BK-26114558-1127 "ทีม Suntan" 3 คน จุดรับ Tub Lamu Pier (self-arrive) ส่งที่เดิม · ไม่อยู่ในกรุ๊ปรถไหน
+         แต่ใบงานเอาไปไว้ในกล่องรถ CC (โซนคิดจากทั้งใบ + รถคันแรกของใบ) พร้อม "DROP เรอดัง ซีฟู้ด · กลับคันเดิม" ของส่วนหลัก
+         ส่วนแยกที่มาเองและไม่มีรถของตัวเอง → กลุ่ม OWN TRANSPORT · ไม่ยืมรถ/จุดส่งของทั้งใบ */
+      if(r2.vsp && !r2.vanId && typeof bookingV2SplitIsSelf==='function' && bookingV2SplitIsSelf(r2.vsp)){ r2.arr='OWN'; r2._selfPart=true; }
       all.push(r2);
     });
   });
