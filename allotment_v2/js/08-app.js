@@ -23181,7 +23181,8 @@ function pckGuideJobSheet(bid, date, rows, vd){
     +_st('MEAL',(ml.length?ml.join(J):(M.allergy?'':'<span class="jsnone">&ndash;</span>'))
       +(M.allergy?('<span class="jwarn">&#9888; allergy '+M.allergy+'</span>'):''),'gap')
     +(_svcN?_st('SERVICE',_svcN+(_svcLg.length?('<span class="stsub">'+_svcLg.join(J)+'</span>'):''),'gap'):'')
-    +_st('LONGTAIL',(lt.length?lt.join(J):'<span class="jsnone">&ndash;</span>'),'gap')
+    /* §gjLtHide (2026-12-29) · owner ชี้ช่อง LONGTAIL ที่ขึ้น "–": "บางเส้นทางมันไม่มีบริการเรือหางยาวไหม" · ไม่มีใครจองเรือหางยาวในใบนี้ = ไม่ขึ้นช่อง */
+    +(lt.length?_st('LONGTAIL',lt.join(J),'gap'):'')
     +'</div>'
     /* §crewPaper · ใครลงเรือลำนี้วันนี้ · ไกด์ถือใบนี้อยู่บนเรือ ต้องรู้ว่าเรียกใครได้
        ไม่มีใครจัดไว้เลย = ไม่ต้องขึ้นบรรทัดนี้ · กระดาษจะได้ไม่มีหัวข้อว่างเปล่า */
