@@ -146,3 +146,14 @@ test('boats in the same van group are one shared round even when their pickup wi
   assert.equal(run([mk('b10', '06:15-06:30', 4), mk('b1', '06:45-07:00', 5)]).same, true, 'ranges 15 minutes apart are one round');
   assert.equal(run([mk('b10', '06:15-06:30', 4), mk('b1', '09:00-09:15', 5)]).same, false, 'another group hours later stays another round');
 });
+
+test('guide sheet: a Thai booking with no guide language gets TH; a set language is never replaced (§gjThai)', () => {
+  const c = { ckEsc: String }; vm.createContext(c);
+  c.pckGuideLangs = (b) => b.g || [];
+  vm.runInContext(fnText('pckGjLangs'), c);
+  assert.deepEqual(Array.from(c.pckGjLangs({ leadNationality: 'TH' })), ['TH']);
+  assert.deepEqual(Array.from(c.pckGjLangs({ leadNationality: 'th ' })), ['TH']);
+  assert.deepEqual(Array.from(c.pckGjLangs({ leadNationality: 'TH', g: ['EN'] })), ['EN']);
+  assert.deepEqual(Array.from(c.pckGjLangs({ leadNationality: 'DE' })), []);
+  assert.deepEqual(Array.from(c.pckGjLangs({})), []);
+});

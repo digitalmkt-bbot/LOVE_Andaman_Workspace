@@ -17,7 +17,8 @@ function render(rows, guides = []) {
     pjGuidesFull: () => guides,
     pjCrewOf: () => null,
     pckGuideBadge: langs => langs.join('/'),
-    pckGuideLangs: b => [b.lang || 'EN'],
+    pckGuideLangs: b => (b.lang === '' ? [] : [b.lang || 'EN']),
+    pckGjLangs: b => { const a = (b.lang === '' ? [] : [b.lang || 'EN']); return (!a.length && b.leadNationality === 'TH') ? ['TH'] : a; },   // same rule as the app (§gjThai)
     pckJobService: r => r.b.services || [],
     pckJobNote: b => b.notes || [],
     ckPaxBreak: () => ({ ad: 2 }),

@@ -22760,6 +22760,12 @@ function pckGuideJobSheet(bid, date, rows, vd){
   var dTh=''; try{ dTh=new Date(date+'T00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});   /* §gjLayer · หัวใบเป็นอังกฤษ */ }catch(_){ dTh=date; }
   var J='<i>&middot;</i>';
 
+  /* §gjThai · ยอด TH ในแถบสรุป = คนที่เดินทางจริงของใบไทยที่ไม่ได้ระบุภาษาไกด์ */
+  (function(){ var by={}, ord=[];
+    (rows||[]).forEach(function(r){ var b=r&&r.b; if(!b || pckGuideLangs(b).length || pckGjLangs(b)[0]!=='TH') return;
+      var k=b.id||('_'+ord.length); if(!by[k]){ by[k]=[]; ord.push(k); } by[k].push(r); });
+    ord.forEach(function(k){ var st=pckTripStats(by[k], date), n=(st&&st.real)?st.real.all:0; if(n>0) S.lang.TH=(S.lang.TH||0)+n; });
+  })();
   var langs=Object.keys(S.lang).sort(function(a,b){ return S.lang[b]-S.lang[a]; })
     .map(function(c){ return pckGuideBadge([c])+' '+S.lang[c]; }).join(J);
   var M=S.meal, ml=[];
@@ -22835,7 +22841,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
   (function(){
     if(rows.length<6) return;                       // ใบเล็กเก็บป้ายไว้ ยุบแล้วไม่ได้อะไรคืนมา
     var sv={}, lg={}, ks, kl;
-    rows.forEach(function(r){ sv[_sigOf(pckJobService(r,date))]=1; lg[pckGuideLangs(r.b).join('/')]=1; });
+    rows.forEach(function(r){ sv[_sigOf(pckJobService(r,date))]=1; lg[pckGjLangs(r.b).join('/')]=1; });
     ks=Object.keys(sv); kl=Object.keys(lg);
     // §guideSvcFull · ไม่ยุบช่อง Service อีกแล้ว · ของอย่างฉลามวาฬที่ทุกใบมีเหมือนกัน
     //   ไกด์ต้องเห็นรายแถวเพื่อเช็คตัวคน ไม่ใช่เห็นแค่ยอดรวมบนหัวใบ
@@ -22931,7 +22937,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
     // §jobGuideLang (2026-08-01) · ไกด์ต้องรู้ตั้งแต่บนกระดาษว่าใบไหนต้องพูดภาษาอะไร
     //   แถบสรุปหัวใบบอกแค่ยอดรวม (EN 12 · RU 4) ซึ่งไม่ช่วยตอนยืนเรียกชื่อทีละกลุ่ม
     //   อ่านจาก bk.guides ชุดเดียวกับที่ pckTripStats ใช้นับหัวใบ เลขสองที่จะได้ตรงกันเสมอ
-    var _lgs=pckGuideLangs(b);
+    var _lgs=pckGjLangs(b);
     //   ไม่ได้ตั้งสีไว้ = ใช้กติกาหมึกทึบเหมือนเดิม (ทึบ = ไม่ใช่อังกฤษ) · ตั้งสีแล้วสีชนะ
     var lgHtml=pckGuideBadge(_lgs);
     /* §gjTidy (2026-12-29) · owner: "อิงตารางแบบเดิม แต่ปรับ Layout ให้เป็นระเบียบ เพราะ User ชินกับใบงานเดิมแล้ว"
@@ -23344,6 +23350,14 @@ function pckLangNorm(v){
   // §langPurge · ตัวเดียวไม่ใช่ชื่อภาษา · เป็นเศษที่พิมพ์ค้างไว้ · ทิ้ง
   if(probe.length<2) return '';
   return probe;                                                    // ภาษาที่ไม่รู้จัก · เก็บข้อความไว้ ไม่ทำข้อมูลหาย
+}
+/* §gjThai (2026-12-29) · owner ดูใบจริง: 2 ใบลูกค้าไทย ช่อง GUIDE ว่าง "ตรวจอันที่ไม่ขึ้นไกด์หน่อย" → เอาป้าย TH
+   ใบงานไกด์เท่านั้น · ใบที่ไม่ได้ระบุภาษาไกด์ และสัญชาติผู้จองเป็นไทย = ป้าย TH · ใบที่ระบุภาษาไว้แล้วไม่แตะ
+   ดูจาก leadNationality อย่างเดียว (แถวราคา ad_th อาจค้างจากตอนเปลี่ยนสัญชาติ) */
+function pckGjLangs(b){
+  var a=pckGuideLangs(b);
+  if(!a.length && String((b&&b.leadNationality)||'').trim().toUpperCase()==='TH') return ['TH'];
+  return a;
 }
 function pckGuideLangs(b){
   var gd=(b&&b.guides)||{}, raw=[];
