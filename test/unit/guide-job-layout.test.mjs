@@ -27,6 +27,8 @@ function render(rows, guides = []) {
     ckGroupVanId: r => r.vanId || '',
     pckVanName: v => v,
     pckVanHeadHtml: () => 'Van',
+    pckVanCellHtml: () => 'Van',
+    pckGjJoinEn: h => h,
     pckVanJoinHtml: () => '',
     ckVanGroupSplit: () => ({ n: 0 })
   };
@@ -49,22 +51,25 @@ function checkGrid(html, expected) {
   const spans = [...table.matchAll(/colspan="(\d+)"/g)].map(m => Number(m[1]));
   assert.ok(spans.length);
   assert.ok(spans.every(n => n === expected), `Group spans ${spans} must match ${expected} columns`);
-  for (const match of table.matchAll(/<tr(?: class="g3v g3r")?>([\s\S]*?)<\/tr>/g)) {
-    if (match[1].includes('<td')) {
-      assert.equal([...match[1].matchAll(/<td(?:\s|>)/g)].length, expected);
-    }
+  // §gjLayer: the van cell spans the rows of its van, so only a row that carries one has every column
+  let rowsSeen = 0;
+  for (const match of table.matchAll(/<tr class="in[^"]*">([\s\S]*?)<\/tr>/g)) {
+    rowsSeen++;
+    const own = /<td class="vcell/.test(match[1]) ? 0 : 1;
+    assert.equal([...match[1].matchAll(/<td(?:\s|>)/g)].length, expected - own);
   }
+  assert.ok(rowsSeen);
   return head;
 }
 
 test('short notes keep their compact column without a phantom column after Note', () => {
   const html = render([row('one', { b: { notes: [{ t: 'ศาลา 2' }] } })]);
-  assert.match(checkGrid(html, 11), /class="nt">Note/);
+  assert.match(checkGrid(html, 13), /class="nt">NOTE/);
   assert.ok(html.includes('ศาลา 2'));
 });
 
 test('uniform guide language collapses the language column and group span together', () => {
-  checkGrid(render(Array.from({ length: 6 }, (_, i) => row(String(i)))), 10);
+  checkGrid(render(Array.from({ length: 6 }, (_, i) => row(String(i)))), 12);
 });
 
 test('shared notes and van groups span only the visible columns', () => {
@@ -73,20 +78,20 @@ test('shared notes and van groups span only the visible columns', () => {
     row('one', { vanId: 'van1', b: { notes } }),
     row('two', { vanId: 'van1', b: { notes, lang: 'RU' } })
   ]);
-  checkGrid(html, 11);
+  checkGrid(html, 13);
   assert.match(html, /class="cnrow"/);
 });
 
 test('long unique notes retain flexible width and all text', () => {
   const text = 'Please bring your original identification document and contact the guide before departure.';
   const html = render([row('one', { b: { notes: [{ t: text }] } })]);
-  assert.match(checkGrid(html, 11), /class="nt">Note/);
+  assert.match(checkGrid(html, 13), /class="nt">NOTE/);
   assert.ok(html.includes(text));
 });
 
 test('overnight return groups and third-language guide groups match the grid', () => {
   const guides = [{ guide: true, name: 'Guide', langs: ['RU'] }];
-  checkGrid(render([row('one', { _ovnBack: true })], guides), 11);
+  checkGrid(render([row('one', { _ovnBack: true })], guides), 13);
 });
 
 test('content-sized service layout still wraps unbroken map links in Note', () => {
@@ -101,7 +106,7 @@ test('content-sized service layout still wraps unbroken map links in Note', () =
   assert.match(css, /\.nt\{[^}]*white-space:normal;overflow-wrap:anywhere/);
   const link = 'https://www.google.com/maps/search/' + 'Chardonnay%20NaiHarn%20'.repeat(15);
   const html = render([row('one', { b: { notes: [{ t: link }] } })]);
-  assert.match(checkGrid(html, 11), /class="nt">Note/);
+  assert.match(checkGrid(html, 13), /class="nt">NOTE/);
   assert.ok(html.includes(link));
 });
 
@@ -109,8 +114,8 @@ test('service column fits badges rather than fixing their width to ten percent',
   const html = render([row('one', { b: { services: [
     { t: 'Longtail Charter · 1 boat' }, { t: 'International Park Fee' }
   ] } })]);
-  const head = checkGrid(html, 11);
-  assert.match(head, /<th class="svcc">Service<\/th>/);
+  const head = checkGrid(html, 13);
+  assert.match(head, /<th class="svcc">SERVICE<\/th>/);
   assert.match(html, /<td class="svcc"><span class="svc">Longtail Charter · 1 boat<\/span><br><span class="svc">International Park Fee<\/span><\/td>/);
 });
 
@@ -125,4 +130,21 @@ test('the guide job sheet window can be closed on a phone and the button never p
   assert.equal(html.split('</script>').length, 2, 'the return address must not end the script early');
   const print = app.slice(app.indexOf('\nfunction pckGuideJobOrder('));
   assert.ok(print.indexOf('shCloseHtml(') > 0 && print.indexOf('shCloseHtml(') < print.indexOf('\n}\n'));
+});
+
+test('each van is one box: van cell in front of the voucher, room and zone in their own column (§gjLayer)', () => {
+  const html = render([
+    row('one', { vanId: 'van1', arr: 'PK', b: { roomNo: '418', pickupArea: 'Bang Sak' } }),
+    row('two', { vanId: 'van1', arr: 'PK', b: { lang: 'RU' } }),
+    row('three', {})
+  ]);
+  const table = html.split('<div class="tw"><table>')[1];
+  assert.match(table, /<th class="vch">VAN &middot; DRIVER<\/th><th style="width:18px">&#10003;<\/th><th style="width:10%">VOUCHER<\/th>/);
+  assert.match(table, /<tr class="in first"><td class="vcell" rowspan="2">Van<\/td><td><span class="ck">/);
+  assert.equal([...table.matchAll(/<tr class="spc">/g)].length, 2, 'one closing gap per van box');
+  assert.match(table, /<td class="rz"><span class="rm">418<\/span><span class="ar">Bang Sak<\/span><\/td>/);
+  assert.match(table, /OWN TRANSPORT/);
+  assert.doesNotMatch(table, /<tr class="grp">/);
+  assert.match(html, /<div class="jt1">GUIDE JOB ORDER<\/div>/);
+  assert.match(html, /<div class="stl">TOTAL<\/div><div class="stv"><b class="stbig">2<\/b> pax/);
 });

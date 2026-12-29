@@ -22569,9 +22569,9 @@ function shCloseHtml(back){
 function pckGuideJobCss(){ return '<style>'
   +'@page{size:A4 landscape;margin:0}'
   +'*{box-sizing:border-box}'
-  +'body{margin:0;background:#eef0f3;font-family:"DM Sans",sans-serif;color:#111827;font-size:12px;'
-    +'-webkit-print-color-adjust:exact;print-color-adjust:exact}'
-  +'.mono{font-family:"DM Mono",monospace;font-variant-numeric:tabular-nums}'
+  +'body{margin:0;background:#eef0f3;font-family:"Sarabun","Noto Sans Thai",sans-serif;color:#111827;font-size:12px;'
+    +'font-variant-numeric:tabular-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact}'   /* §gjLayer · owner เลือก B = Sarabun ทั้งใบ (ไทยและตัวเลข) · เดิมไม่ได้กำหนดฟอนต์ไทย แต่ละเครื่องออกไม่เหมือนกัน */
+  +'.mono{font-family:"Sarabun","Noto Sans Thai",sans-serif;font-variant-numeric:tabular-nums}'
   +'.tools{position:sticky;top:0;z-index:9;background:#fff;border-bottom:1px solid #d1d5db;padding:10px 18px;display:flex;gap:10px;align-items:center}'
   +'.tools b{font-size:13px}.tools .h{font-size:11px;color:#6b7280}'
   +'.tools button{margin-left:auto;background:#111827;color:#fff;border:none;border-radius:9px;padding:9px 18px;font:700 12px inherit;cursor:pointer}'
@@ -22597,7 +22597,7 @@ function pckGuideJobCss(){ return '<style>'
   +'.jsc{padding:5px 11px;border-right:1px solid #d1d5db;display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}'
   +'.jsc:last-child{border-right:none}'
   +'.jslab{font-size:8px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:.08em}'
-  +'.jsbig{font-size:20px;font-weight:700;line-height:1;font-family:"DM Mono",monospace}'
+  +'.jsbig{font-size:20px;font-weight:700;line-height:1;font-family:"Sarabun","Noto Sans Thai",sans-serif}'
   +'.jsv{font-size:12.5px;font-weight:600}.jsv i{font-style:normal;color:#9ca3af;padding:0 4px}'
   +'.jsnone{font-size:11px;color:#9ca3af}'
   +'.jwarn{border:1.5px solid #111827;border-radius:999px;padding:0 8px;font-size:10.5px;font-weight:700}'
@@ -22621,7 +22621,7 @@ function pckGuideJobCss(){ return '<style>'
   +'th:last-child,td:last-child{border-right:none}'
   +'tr.grp td{background:#e8eaee;border-top:1.4px solid #111827;border-bottom:1.4px solid #111827;border-right:none;padding:4px 8px}'
   +'.gvan{font-weight:700;font-size:13px}'
-  +'.gmeta{font-size:11.5px;color:#374151}.gmeta b{font-family:"DM Mono",monospace}'
+  +'.gmeta{font-size:11.5px;color:#374151}.gmeta b{font-family:"Sarabun","Noto Sans Thai",sans-serif}'
   +'.gtot{float:right;font-size:12px;font-weight:700}'
   +'body:not(.v3) .g3v{display:none!important}body.v3 .g3n1,body:not(.v3) .g3n3{display:none!important}'
   +'.tools .vsw{display:flex;border:1px solid #d1d5db;border-radius:9px;overflow:hidden;margin-left:14px}'
@@ -22642,18 +22642,20 @@ function pckGuideJobCss(){ return '<style>'
   +'.retr .rn{font-size:13px;margin:0 4px}.retr .vc{margin-left:4px}'
   +'.gjoin.rb{margin-left:5px;padding:0 6px}'
   +'.ck{width:14px;height:14px;border:1.5px solid #111827;border-radius:2px;display:block;margin:1px auto 0}'
-  +'.vc{font-family:"DM Mono",monospace;font-weight:700;font-size:11.5px;word-break:break-all;line-height:1.15;display:inline-block}'
+  +'.vc{font-family:"Sarabun","Noto Sans Thai",sans-serif;font-weight:700;font-size:11.5px;overflow-wrap:anywhere;line-height:1.15;display:inline-block}'
   +'.nmc{line-height:1.35}.nmc b{font-weight:700;font-size:12.2px}'
   +'.ex{color:#374151;font-size:10px}'
-  +'.tel{color:#6b7280;font-size:11px;white-space:nowrap;margin-left:4px}'
-  +'.lg{display:inline-block;border:1.5px solid #111827;border-radius:3px;padding:0 5px;font-family:"DM Mono",monospace;font-size:10px;font-weight:700;white-space:nowrap;line-height:1.5}'
+  +'.tel{float:right;color:#111827;font-size:11px;white-space:nowrap;margin-left:8px;font-family:"Sarabun","Noto Sans Thai",sans-serif}'
+  /* §gjTidy · โรงแรมเด่นกว่าโซน · เลขห้องอยู่ในกรอบ · โซนไม่ขาดกลางคำ */
+  +'.ph{font-weight:600}.rm{display:inline-block;border:1px solid #111827;border-radius:3px;padding:0 4px;font-size:.88em;font-weight:700;white-space:nowrap;line-height:1.25}.pl2.ar{white-space:nowrap}'
+  +'.lg{display:inline-block;border:1.5px solid #111827;border-radius:3px;padding:0 5px;font-family:"Sarabun","Noto Sans Thai",sans-serif;font-size:10px;font-weight:700;white-space:nowrap;line-height:1.5}'
   +'.lg.alt{background:#111827;color:#fff}'
   +'.lgc{text-align:center;padding-left:2px !important;padding-right:2px !important}'
   +'.pk{line-height:1.3}'
-  +'.num{text-align:center;font-family:"DM Mono",monospace;font-size:13.5px;font-weight:700;padding-left:1px !important;padding-right:1px !important}'
+  +'.num{text-align:center;font-family:"Sarabun","Noto Sans Thai",sans-serif;font-size:13.5px;font-weight:700;padding-left:1px !important;padding-right:1px !important}'
   +'.num.z{color:#d1d5db;font-weight:400}'
   +'.num s{font-size:8px;color:#9ca3af;font-weight:400;margin-left:2px}'
-  +'.tm{font-family:"DM Mono",monospace;font-weight:700}'
+  +'.tm{font-family:"Sarabun","Noto Sans Thai",sans-serif;font-weight:700}'
   +'.tmc{white-space:nowrap}'
   +'.pl2{font-size:10.5px;color:#6b7280}'
   // §jobDrop · จุดส่งต่างจากจุดรับ = ของที่พลาดไม่ได้ → ขึ้นบรรทัดใหม่ ตัวหนา มีกรอบซ้าย
@@ -22680,7 +22682,53 @@ function pckGuideJobCss(){ return '<style>'
   +'@media print{body{background:#fff}.tools{display:none}'
     +'.sheet{width:100%;height:auto;min-height:210mm;margin:0;box-shadow:none;page-break-after:always}'   /* §guidePage2 */
     +'.sheet:last-child{page-break-after:auto}}'
+    /* §gjLayer (2026-12-29) · หน้าตาใหม่ของใบงานไกด์ · ตารางเดิม สีเดิม · 1 คันรถ = 1 กล่อง · ช่องรถอยู่หน้า Voucher */
+  +'.jsum{display:flex;align-items:stretch;border:1.6px solid #111827;border-radius:8px;margin:9px 0 4px;overflow:hidden;background:#fff;flex:none}'
+  +'.st{padding:5px 13px;border-right:1px solid #c3c8d0;display:flex;flex-direction:column;justify-content:center;gap:1px;white-space:nowrap}'
+  +'.st:last-child{border-right:none;flex:1}.st.gap{border-left:1.6px solid #111827}.st.main{padding:5px 18px}'
+  +'.stl{font-size:9.5px;font-weight:700;color:#4b5563;letter-spacing:.08em}.st.main .stl{color:inherit}'
+  +'.stv{font-size:17px;font-weight:700;line-height:1.15}.stv i{font-style:normal;color:#9ca3af;padding:0 5px}.stbig{font-size:26px}'
+  +'.stv .jsnone{font-size:14px;color:#9ca3af;font-weight:500}.stv .lg{font-size:12px;vertical-align:2px}'
+  +'.stv .jwarn{margin-left:8px;font-size:11px;vertical-align:3px;background:#fff;color:#111827}.stsub{font-size:11px;font-weight:500;color:#4b5563;margin-left:8px}'
+  +'.tw{margin-top:12px;padding:0 1.5px 2px 0}'
+  +'.tw > table{border:none}'
+  +'.tw > table > thead th{border-top:1.4px solid #111827}.tw > table > thead th:first-child{border-left:1.4px solid #111827}.tw > table > thead th:last-child{border-right:1.4px solid #111827}'
+  +'th.vch{width:11%}'
+  +'.drp{display:block}.drp.dp{color:#B45309;border-left-color:#B45309}.drp.rv{color:#1D4ED8;border-left-color:#1D4ED8}.drp.rp{color:#B91C1C;border-left-color:#B91C1C}.drp.ro{color:#5B289A;border-left-color:#5B289A}'
+  +'.drp.self{color:#4b5563;border-left-color:#4b5563}.drp .pl2{color:inherit;opacity:.85}'
+  +'tr.spc td{border:none;border-top:1.4px solid #111827;height:7px;padding:0 !important;background:none}'
+  +'thead + tbody > tr.spc:first-child td{border-top:none}'
+  +'tr.in.first > td{border-top:1.4px solid #111827}'
+  +'tr.in > td:last-child{border-right:1.4px solid #111827}'
+  +'tr.in > td.vcell{border-left:1.4px solid #111827;border-right:1.4px solid #111827;border-bottom:none;background:#eef0f3;vertical-align:top;padding:3px 7px;line-height:1.25}.vnm,.vph,.vdr{white-space:nowrap}.vnm.vw{white-space:normal}.vsub{font-size:10px;color:#4b5563;line-height:1.2;margin-top:1px}'
+  +'tr.in:not(.first) > td:first-child:not(.vcell){border-left:none}'
+  +'tr.grp td{border:1.4px solid #111827}tr.grp{break-after:avoid;page-break-after:avoid}'
+  +'.vnm{font-weight:500;font-size:13px}.vtt{float:right;font-size:11px;margin:2px 0 0 8px}'
+  +'.vdr{font-size:11px}.vph{font-size:12px}'
+  +'.vjn{margin-top:2px;white-space:normal}.vjn .gjoin,.vjn .gsplit{margin:0 3px 2px 0;font-size:9px;padding:0 5px}'
+  +'.vo{margin-top:3px;padding-top:2px;border-top:1px dashed #9aa1ac}.vo .vnm{font-size:11.5px}'
+  +'.vc{font-weight:400}'
+  +'.nmc b{font-size:12.6px}.ex{display:block;padding-left:10px;line-height:1.2;color:#4b5563}'
+  +'.tel{font-weight:400}'
+  +'.num.z{color:transparent}td .dash{visibility:hidden}'
+  +'.rz{line-height:1.2}.rz .rm{display:block;border:none;padding:0;font-weight:700;font-size:1em;white-space:normal}.rz .ar{display:block;color:#9ca3af;font-size:10px}'
+  +'.sheet.d2 .vnm{font-size:12px}.sheet.d2 .vdr{font-size:10.3px}.sheet.d2 .vph{font-size:11px}.sheet.d2 tr.spc td{height:5px}.sheet.d2 .rz .ar{font-size:9.4px}'
+  +'.sheet.d2 .stv{font-size:15px}.sheet.d2 .stbig{font-size:22px}.sheet.d2 .st{padding:3px 12px}'
   +'</style>';
+}
+
+/* §gjLayer (2026-12-29) · owner: "รถ กับชื่อ รายละเอียด ลองทำเป็น Layer" · "หมายถึง ด้านหน้าเลข VC" · "ไม่ต้องเป็นตัวหนา"
+   ข้อมูลรถอยู่ช่องแรกหน้าเลข Voucher · ช่องเดียวครอบทุกใบของคันนั้น · 1 คัน = 1 กล่อง */
+function pckVanCellHtml(vid, date, pax, name){
+  var e=ckEsc, veh=vid?((typeof vehGet==='function'?vehGet(vid):null)||{}):{};
+  var rd=vid?((typeof vanJobsDriverInfo==='function')?vanJobsDriverInfo(vid,date):{driver:'',phone:'',plate:veh.plate||''}):{};
+  var l2=[rd.plate,rd.driver].filter(Boolean).map(e).join(' &middot; ');
+  return '<div class="vnm">'+(pax!=null?('<span class="vtt">'+pax+' pax</span>'):'')+e(name||veh.name||pckVanName(vid)||vid)+'</div>'
+    +(l2?('<div class="vdr">'+l2+'</div>'):'')+(rd.phone?('<div class="vph">'+e(rd.phone)+'</div>'):'');
+}
+/* ป้ายจอยรถบนใบงานไกด์ · สั้นและเป็นอังกฤษ (owner: "จอยรถกับ ปรับให้กระชับ เพื่อจะได้ชื่อ รร เต็ม") */
+function pckGjJoinEn(h){
+  return String(h||'').replace(/ขากลับจอยรถกับ /g,'JOIN ').replace(/เฉพาะขาไป จอยรถกับ /g,'OUT ONLY &middot; JOIN ').replace(/จอยรถกับ /g,'JOIN ').replace(/อีกรอบ · /g,'OTHER ROUND &middot; ');
 }
 
 function pckGuideJobSheet(bid, date, rows, vd){
@@ -22694,7 +22742,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
   var rt=(typeof getRoute==='function'?getRoute(rid):null)||{};
   var dep=(typeof pckDepOf==='function')?pckDepOf(rid):'';
   var S=pckTripStats(rows, date), t=S.real;
-  var dTh=''; try{ dTh=new Date(date+'T00:00').toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }catch(_){ dTh=date; }
+  var dTh=''; try{ dTh=new Date(date+'T00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});   /* §gjLayer · หัวใบเป็นอังกฤษ */ }catch(_){ dTh=date; }
   var J='<i>&middot;</i>';
 
   var langs=Object.keys(S.lang).sort(function(a,b){ return S.lang[b]-S.lang[a]; })
@@ -22735,13 +22783,13 @@ function pckGuideJobSheet(bid, date, rows, vd){
   /* §gj3Ver · owner 10:34 "ทำอีก Version" · ใบเดิมไม่เปลี่ยน · แถวนี้ขึ้นเฉพาะฉบับ "ไกด์ภาษาที่ 3" (body.v3)
      §gj3Row · owner 10:52 "เพิ่มอีกบรรทัด ต่อแถว ลค เลย ให้เหมือนเป็น 1 ในรายละเอียดของ ลค"
      = แถวหน้าตาเดียวกับแถวลูกค้า ต่อท้ายกลุ่มมาเอง · ช่องชื่อ = ชื่อไกด์ · ช่องไกด์ = ป้ายภาษา · ไม่นับยอด */
-  var _gd3Rows=function(){ return _gd3.map(function(x){
+  var _gd3Rows=function(vc){ return _gd3.map(function(x,gi){
       var bd=pckGuideBadge(x.langs);
-      return '<tr class="g3v g3r"><td><span class="ck"></span></td><td><span class="vc">&mdash;</span></td>'
+      return '<tr class="in g3v g3r'+((vc&&!gi)?' first':'')+'">'+((vc&&!gi)?vc:'<td class="vcell vce"></td>')+'<td><span class="ck"></span></td><td><span class="vc">&mdash;</span></td>'
         +'<td class="nmc"><b>'+e(x.name)+'</b></td>'
         /* §gj3Row · owner 10:54 "ใส่จำนวนให้ด้วย ตัดคำว่าไกด์ภาษาที่ 3 ออก" · 1 คน ช่อง FOC แบบแถว Oleg ที่ owner ส่งมา */
         +'<td class="num z">0</td><td class="num z">0</td><td class="num z">0</td><td class="num">1</td>'
-        +'<td class="pk">ท่าเรือ'+(showLang?'':(' '+bd))+'</td>'
+        +'<td class="pk"><span class="ph">Pier</span>'+(showLang?'':(' '+bd))+'</td><td class="rz"></td>'
         +(showSvc?'<td><span class="dash">&mdash;</span></td>':'')
         +(showLang?('<td class="lgc">'+bd+'</td>'):'')
         +'<td class="nt"><span class="dash">&mdash;</span></td></tr>';
@@ -22781,9 +22829,9 @@ function pckGuideJobSheet(bid, date, rows, vd){
   })();
   var showSvc=!uniSvc, showLang=!uniLang;
   // Match the actual grid: an extra spanned column steals space from pickup and makes Note look oversized.
-  var colCount=9+(showSvc?1:0)+(showLang?1:0);
+  var colCount=11+(showSvc?1:0)+(showLang?1:0);   /* §gjLayer · +ช่องรถ +ช่องห้อง/โซน */
   // Service badges keep their natural width; customer and Note share the remaining space.
-  var wPick=18+4;
+  var wPick=18+2;
   if(!showSvc) wPick+=4;
   if(!showLang) wPick+=2;
 
@@ -22840,9 +22888,11 @@ function pckGuideJobSheet(bid, date, rows, vd){
     if(bs.indexOf(bid)>=0) return '';
     var d=vanJobsDriverInfo(v,date)||{};
     var home=pckRetVan(v,date,bid,_retLegs).homeBids;
-    return (home.indexOf(bid)>=0?pckRetBoatTag(home, bid, 'ขากลับจอยรถกับ '):'')+'<span class="pl2" style="display:block;font-weight:600">'+[d.plate,d.driver,d.phone].filter(Boolean).map(e).join(' &middot; ')+'</span>';
+    return (home.indexOf(bid)>=0?pckRetBoatTag(home, bid, 'JOIN '):'')+'<span class="pl2" style="display:block;font-weight:600">'+[d.plate,d.driver,d.phone].filter(Boolean).map(e).join(' &middot; ')+'</span>';
   };
-  var rowHtml=function(r){
+  var _rvTxt=function(v){ return !v?'':(v.kind==='van')?('\u21a9 RETURN '+v.t):(v.kind==='pending')?('\u26a0 '+v.t):(v.kind==='ovn')?('\ud83c\udf19 '+v.t):v.t; };   /* §gjDropCol */
+  var _rvCls=function(v){ return (v&&v.kind==='van')?'rv':(v&&v.kind==='pending')?'rp':'ro'; };
+  var rowHtml=function(r, vc, first){   /* §gjLayer · vc = ช่องรถของแถวแรกในกล่อง (rowspan) */
     var b=r.b, pb=ckPaxBreak(r.t.pax), NM=pckJobNames(b);
     /* §gjPart · แถวของส่วนที่แยกรถ · นับ/ชื่อ/จุดรับ ของส่วนนั้น ไม่ใช่ของทั้งใบ */
     var _vp=(r.vsN>1 && r.vsPaxBd)?r:null;
@@ -22869,9 +22919,11 @@ function pckGuideJobSheet(bid, date, rows, vd){
     var _lgs=pckGuideLangs(b);
     //   ไม่ได้ตั้งสีไว้ = ใช้กติกาหมึกทึบเหมือนเดิม (ทึบ = ไม่ใช่อังกฤษ) · ตั้งสีแล้วสีชนะ
     var lgHtml=pckGuideBadge(_lgs);
-    var names='<b>'+e(NM.lead||'—')+'</b>'
-      +(NM.ex.length?('<span class="ex"> &middot; '+NM.ex.map(e).join(' &middot; ')+'</span>'):'')
-      +(ph?('<span class="tel mono"> '+e(ph)+'</span>'):'');
+    /* §gjTidy (2026-12-29) · owner: "อิงตารางแบบเดิม แต่ปรับ Layout ให้เป็นระเบียบ เพราะ User ชินกับใบงานเดิมแล้ว"
+       คอลัมน์และลำดับเหมือนเดิมทุกช่อง · เบอร์โทรชิดขวาบรรทัดแรกเสมอ (เดิมต่อท้ายชื่อ อยู่ไม่เป็นที่) */
+    var names=(ph?('<span class="tel mono">'+e(ph)+'</span>'):'')
+      +'<b>'+e(NM.lead||'—')+'</b>'
+      +(NM.ex.length?('<span class="ex">'+NM.ex.map(e).join(' &middot; ')+'</span>'):'');
     var veh=r.vanId?((typeof vehGet==='function'?vehGet(r.vanId):null)||{}):null;
     var rd=(r.vanId&&typeof vanJobsDriverInfo==='function')?vanJobsDriverInfo(r.vanId,date):{plate:(veh&&veh.plate)||''};
     var time=r.O.pickupTimeFinal||r.t.pickupTime||'—';
@@ -22888,26 +22940,27 @@ function pckGuideJobSheet(bid, date, rows, vd){
     }
     var ao=(_vp && r.vsIdx>0)?[]:pckJobService(r, date);   /* §gjPart · บริการของใบ พิมพ์แถวแรกแถวเดียว ไม่ให้นับซ้ำ */
     var _ns=_ntSplit(pckJobNote(b, date, r)), nt=_ns.nt;   /* §gNoteDup */
-    return '<tr>'
+    return '<tr class="in'+(first?' first':'')+'">'+(vc||'')
       +'<td><span class="ck"></span></td>'
       +'<td><span class="vc">'+e(b.voucherRef||b.code||'—')+'</span></td>'
       +'<td class="nmc">'+names+'</td>'
       +num('ad')+num('chd')+num('inf')+num('foc')
       /* §guideBig · ตัดคอลัมน์เวลารับออก · เป็นข้อมูลของคนขับรถ ใบงานรถมีอยู่แล้ว */
       +'<td class="pk">'
-        +(r._ovnBack?('<span style="display:block;color:#5B289A;font-weight:700;font-size:.94em">&#8617; รับกลับจากเกาะ'
-            +(r._ovnOut?(' &middot; ไปเมื่อ '+e((typeof ovnDayTh==='function')?ovnDayTh(r._ovnOut):r._ovnOut)):'')+'</span>'):'')
+        +(r._ovnBack?('<span style="display:block;color:#5B289A;font-weight:700;font-size:.94em">&#8617; ISLAND PICK-UP'
+            +(r._ovnOut?(' &middot; left '+e((typeof ovnDayTh==='function')?ovnDayTh(r._ovnOut):r._ovnOut)):'')+'</span>'):'')
         /* §ovnBackDrop · ขากลับที่ส่งคนละที่ · ไม่พิมพ์โรงแรมขาไป (ไกด์ไม่ต้องรู้ว่ารับมาจากไหน) */
-        +((r._ovnBack && dropOff && dropOff.t && !dropOff.self)?'':(e(pickup||area||'ท่าเรือ (มาเอง)')
-        +(room?('<span class="pl2"> ห้อง '+e(room)+'</span>'):'')
-        +((pickup&&area)?('<span class="pl2"> &middot; '+e(area)+'</span>'):'')))
-        +(_pl?_pl.map(function(L){ var d=L.d||{};
-            return '<span class="drp" style="display:block">'+(L.who?('<b>'+e(L.who)+'</b> '):'')+(L.n?('('+L.n+') '):'')
-              +(d.t?('&#8627; ส่ง '+e(d.t)):'')+(d.van?((d.t?' · ':'')+e(ckRetVanTxt(d.van))+(d.van.kind==='van'?_retOf(L.sp, r.O):'')):'')+'</span>'; }).join('')
-        :(dropOff?('<span class="drp'+(dropOff.self?' self':'')+'">'
-            +(dropOff.t?('&#8627; ส่ง '+e(dropOff.t)):'')
-            +(dropOff.van?(function(){ var x=dropOff.van.kind==='van'?_retOf(_vp?r.vsp:null, r.O):''; return (dropOff.t?(x?'<br>':' · '):'')+e(ckRetVanTxt(dropOff.van))+x; })():'')
-          +'</span>'):''))+'</td>'
+        +((r._ovnBack && dropOff && dropOff.t && !dropOff.self)?'':('<span class="ph">'+e(pickup||area||'Pier (self-arrive)')+'</span>'))
+        /* §gjDropCol (2026-12-29) · owner: "กลับคนละที่ ใช้อีกสี แล้วก็ รถก็ใช้คนละสีเลย"
+           จุดส่งคนละที่ = บรรทัดสีส้ม · รถขากลับ = บรรทัดสีน้ำเงิน · แยกบรรทัดกัน อ่านขาวดำได้จากคำ DROP / RETURN */
+        +(_pl?_pl.map(function(L){ var d=L.d||{}, w=(L.who?('<b>'+e(L.who)+'</b> '):'')+(L.n?('('+L.n+') '):'');
+            return (d.t?('<span class="drp dp">'+w+'&#8627; DROP '+e(d.t)+'</span>'):'')
+              +(d.van?('<span class="drp '+_rvCls(d.van)+'">'+(d.t?'':w)+e(_rvTxt(d.van))+(d.van.kind==='van'?_retOf(L.sp, r.O):'')+'</span>'):''); }).join('')
+        :(dropOff?((dropOff.t?('<span class="drp dp'+(dropOff.self?' self':'')+'">&#8627; DROP '+e(dropOff.t)+'</span>'):'')
+            +(dropOff.van?('<span class="drp '+_rvCls(dropOff.van)+(dropOff.self?' self':'')+'">'+e(_rvTxt(dropOff.van))+(dropOff.van.kind==='van'?_retOf(_vp?r.vsp:null, r.O):'')+'</span>'):'')):''))+'</td>'
+      /* §gjLayer · owner: "รร ห้อง โซน ต้องเรียงกัน แต่แถวต้องตรงกัน" · "ปรับ โซน เป็นสีจางๆ อยู่ใต้เบอร์ห้อง" */
+      +'<td class="rz">'+((r._ovnBack && dropOff && dropOff.t && !dropOff.self)?'':((room?('<span class="rm">'+e(room)+'</span>'):'')
+        +((pickup&&area)?('<span class="ar">'+e(area)+'</span>'):'')))+'</td>'
       +(showSvc?('<td class="svcc">'+(ao.length?ao.map(function(a){
           var _c=a.c||'', _i=(_c&&typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_c):'#111827';
           return '<span class="svc"'+(_c?(' style="background:'+_c+';color:'+_i+'"'):'')+'>'+e(a.t)+'</span>';
@@ -22918,17 +22971,21 @@ function pckGuideJobSheet(bid, date, rows, vd){
   };
 
   // จัดกลุ่มแบบเดียวกับหน้าจอ · โซน → รถ
+  /* §gjLayer · กล่องของรถ 1 คัน: แถวแรกถือช่องรถ (rowspan = จำนวนใบของคัน) · ปิดกล่องด้วยแถว spc ที่เป็นช่องว่างคั่นคัน
+     แถวไกด์ภาษาที่ 3 / แถวขากลับ มีช่องรถเปล่าของตัวเอง เพราะแถวที่ซ่อนอยู่นับ rowspan ไม่ได้ */
+  var _spc='<tr class="spc"><td colspan="'+colCount+'"></td></tr>';
+  var _vcTd=function(h, n){ return '<td class="vcell"'+(n>1?(' rowspan="'+n+'"'):'')+'>'+h+'</td>'; };
+  var _vcOwn=function(nm, sub, pax){ return '<div class="vnm vw">'+nm+'</div>'+(pax!=null?('<div class="vph">'+pax+' pax</div>'):'')+(sub?('<div class="vsub">'+sub+'</div>'):''); };
   var body='', _retSeen={};   /* §gjRet · คันเดียวกันอยู่สองโซน พิมพ์ครั้งเดียว */
   if(_ntCommon.length) body+='<tr class="cnrow"><td colspan="'+colCount+'"><div class="cnh">หมายเหตุที่ซ้ำกันหลายใบ · แถวที่เกี่ยวข้องมีป้าย “หมายเหตุรวม”</div>'
-    +_ntCommon.map(function(c,i){ return '<div class="cni"><span class="ntref">หมายเหตุรวม '+(i+1)+'</span><span class="cnt">'+e(c.t)+'</span><span class="cnn">'+c.n+' ใบ</span></div>'; }).join('')+'</td></tr>';   /* §gNoteDup */
+    +_ntCommon.map(function(c,i){ return '<div class="cni"><span class="ntref">หมายเหตุรวม '+(i+1)+'</span><span class="cnt">'+e(c.t)+'</span><span class="cnn">'+c.n+' ใบ</span></div>'; }).join('')+'</td></tr>'+_spc;   /* §gNoteDup */
   var _g3Done=false;
   ['PK','KL','OWN','NOVAN'].forEach(function(zk){
     var zr=rows.filter(function(r){ return r.arr===zk && !r._ovnBack; });
     /* §gj3Lang · ไม่มีใบมาเอง แต่มีไกด์ภาษาที่ 3 · ยังขึ้นหัวกลุ่ม Own Transportation ให้เห็นชื่อ */
     if(!zr.length && zk==='OWN' && _gd3.length){
       _g3Done=true;
-      body+='<tr class="grp g3v"><td colspan="'+colCount+'">'
-        +'<span class="gvan">มาเอง / เอเย่นต์ส่งเอง</span> <span class="gmeta">ไม่มีใบมาเอง</span></td></tr>'+_gd3Rows();
+      body+=_gd3Rows(_vcTd(_vcOwn('OWN TRANSPORT','No bookings'), _gd3.length))+_spc.replace('"spc"','"spc g3v"');
     }
     if(!zr.length) return;
     var vgs={}, vord=[];
@@ -22944,32 +23001,30 @@ function pckGuideJobSheet(bid, date, rows, vd){
         || String(pckVanName(vgs[a].vid)).localeCompare(String(pckVanName(vgs[b].vid)));
     });
     vord.forEach(function(vk){
-      var vg=vgs[vk], st=pckTripStats(vg.rows, date), head, _ret=null;
+      var vg=vgs[vk], st=pckTripStats(vg.rows, date), head, _ret=null, _px=(st&&st.real)?st.real.all:null;
       if(vg.vid){
-        head=pckVanHeadHtml(vg.vid, date);   /* §gvanHead3 */
+        head=pckVanCellHtml(vg.vid, date, _px);   /* §gjLayer */
         // §vanJoin · ไกด์ที่ถือใบนี้จะได้ไม่ยืนรอคนที่รถคันเดียวกันพาไปลงอีกลำ
         var tripRet=_retLegs.length?pckRetVan(vg.vid,date,bid,_retLegs):null;
-        head+=pckVanJoinHtml(vg.vid, date, bid, 'gjoin',tripRet);
-        /* §gvanHead3 · กลุ่มนี้มีใบที่แยกขึ้นหลายคัน · พิมพ์คันร่วมให้ครบชุด
-           คั่นด้วย / ตามที่ขอ · ป้ายนับใบอยู่ข้างหน้า บอกว่ามีกี่ใบที่แยก */
+        var _jn=pckVanJoinHtml(vg.vid, date, bid, 'gjoin',tripRet);
+        /* §gvanHead3 · กลุ่มนี้มีใบที่แยกขึ้นหลายคัน · พิมพ์คันร่วมให้ครบชุด */
         var _gs=ckVanGroupSplit(vg.rows, vg.vid);
-        if(_gs.n){
-          head+='<span class="gsplit">&#8646; แยกขึ้นหลายคัน '+_gs.n+' ใบ</span>';
-          _gs.others.forEach(function(v){
-            head+='<span class="gvsep">/</span>'+pckVanHeadHtml(v, date); });
-        }
-        if(tripRet && !_retSeen[vg.vid]){ _ret=tripRet; head+=pckRetHeadHtml(_ret, bid, pckRetVanBoats(_retLegs, vg.vid)); }   /* §gjRet */
+        if(tripRet && !_retSeen[vg.vid]){ _ret=tripRet; _jn+=pckRetHeadHtml(_ret, bid, pckRetVanBoats(_retLegs, vg.vid)); }   /* §gjRet */
         _retSeen[vg.vid]=1;
+        if(_jn) head+='<div class="vjn">'+pckGjJoinEn(_jn)+'</div>';
+        if(_gs.n){
+          head+='<div class="vjn"><span class="gsplit">&#8646; split vans '+_gs.n+'</span></div>';
+          _gs.others.forEach(function(v){ head+='<div class="vo">'+pckVanCellHtml(v, date, null)+'</div>'; });
+        }
       } else {
-        head='<span class="gvan">'+(zk==='NOVAN'?'ยังไม่จัดรถ':'มาเอง / เอเย่นต์ส่งเอง')+'</span>'
-          +' <span class="gmeta">ไม่มีรถของเรา — เช็คว่ามาถึงท่าหรือยัง</span>';
+        head=_vcOwn(zk==='NOVAN'?'NO VAN YET':'OWN TRANSPORT', 'No company van &middot; check arrival at pier', _px);
       }
-      body+='<tr class="grp"><td colspan="'+colCount+'">'+head+'</td></tr>';
-      vg.rows.forEach(function(r){ body+=rowHtml(r); });
-      if(_ret && PCK_RET_ROWS) _ret.add.forEach(function(L){ body+=pckRetRowHtml(L, bid, colCount); });   /* §gjRet */
+      vg.rows.forEach(function(r,ri){ body+=rowHtml(r, ri?'':_vcTd(head, vg.rows.length), !ri); });
+      if(_ret && PCK_RET_ROWS) _ret.add.forEach(function(L){ body+=pckRetRowHtml(L, bid, colCount-1).replace('<tr class="retr">','<tr class="retr in"><td class="vcell vce"></td>'); });   /* §gjRet */
       if(zk==='OWN' && !vg.vid && !_g3Done && _gd3.length){ body+=_gd3Rows(); _g3Done=true; }   /* §gj3Row */
+      body+=_spc;
     });
-    if(zk==='OWN' && !_g3Done && _gd3.length){ body+=_gd3Rows(); _g3Done=true; }   /* §gj3Row · กลุ่มมาเองที่มีรถ */
+    if(zk==='OWN' && !_g3Done && _gd3.length){ body+=_gd3Rows(_vcTd(_vcOwn('OWN TRANSPORT',''), _gd3.length))+_spc.replace('"spc"','"spc g3v"'); _g3Done=true; }   /* §gj3Row · กลุ่มมาเองที่มีรถ */
   });
   // §ovnBack · กลุ่มสุดท้ายของใบ = คนที่ต้องไปรับกลับจากเกาะ
   //   วางท้ายใบเพราะไกด์เช็คตามลำดับงาน (รับที่โรงแรม → ออกเรือ → แวะรับกลับ)
@@ -22977,8 +23032,8 @@ function pckGuideJobSheet(bid, date, rows, vd){
   if(_ovnG.length){
     var _ovPax=_ovnG.reduce(function(a,r){ return a+((typeof bookingV2PaxAllTot==='function')?bookingV2PaxAllTot(r.t.pax||{}):(r.booked||0)); },0);
     body+='<tr class="grp"><td colspan="'+colCount+'" style="background:#F4EFFC">'
-      +'<span class="gvan" style="color:#5B289A">&#8617; รับกลับจากเกาะ (OVN) &middot; '+_ovnG.length+' ใบ &middot; '+_ovPax+' คน</span>'
-      +' <span class="gmeta">ค้างคืนบนเกาะ &middot; ขึ้นเรือที่ท่าเกาะ ไม่มีรถไปรับ — เช็คชื่อให้ครบก่อนออกจากเกาะ</span></td></tr>';
+      +'<span class="gvan" style="color:#5B289A">&#8617; ISLAND PICK-UP (OVN) &middot; '+_ovnG.length+' bookings &middot; '+_ovPax+' pax</span>'
+      +' <span class="gmeta">Stayed overnight on the island &middot; boarding at the island pier, no van pick-up &mdash; check every name before leaving the island</span></td></tr>';
     // §ovnCard · แยกตามรถที่พากลับ · ไกด์ต้องบอกได้ว่าใครขึ้นคันไหนตอนถึงท่า
     //   ขากลับใช้ vanReturnId ถ้าไม่ได้ตั้งไว้ถือว่ากลับคันเดิม (vanId)
     var _og={}, _oo=[];
@@ -22995,73 +23050,67 @@ function pckGuideJobSheet(bid, date, rows, vd){
     _oo.forEach(function(k){
       var g=_og[k], hd;
       if(g.vid){
-        var veh=(typeof vehGet==='function'?vehGet(g.vid):null)||{};
-        var rd=(typeof vanJobsDriverInfo==='function')?vanJobsDriverInfo(g.vid,date)
-              :{driver:veh.driver||'', phone:veh.driverPhone||'', plate:veh.plate||''};
-        hd='<span class="gvan">&#8617; รถกลับ &middot; '+e(veh.name||g.vid)+'</span> <span class="gmeta">'
-          +(rd.plate?('ทะเบียน <b>'+e(rd.plate)+'</b>'):'')
-          +(rd.driver?(' &middot; '+e(rd.driver)):'')+(rd.phone?(' &middot; <b>'+e(rd.phone)+'</b>'):'')+'</span>';
+        hd='<div class="vjn" style="color:#5B289A;font-weight:600">&#8617; RETURN VAN</div>'+pckVanCellHtml(g.vid, date, null);
       } else {
-        hd='<span class="gvan" style="color:#A32D2D">&#9888; ยังไม่จัดรถกลับ</span>'
-          +' <span class="gmeta">เรือรับกลับถึงท่าแล้วต้องมีรถส่งเข้าโรงแรม — แจ้งออฟฟิศก่อนออกจากเกาะ</span>';
+        hd='<div class="vnm" style="color:#A32D2D">&#9888; NO RETURN VAN</div>'
+          +'<div class="vdr" style="white-space:normal">Guests need a van from the pier to the hotel &mdash; tell the office before leaving the island</div>';
       }
-      body+='<tr class="grp"><td colspan="'+colCount+'" style="background:#FAF7FE;padding-left:26px">'+hd+'</td></tr>';
-      g.rows.forEach(function(r){ body+=rowHtml(r); });
+      g.rows.forEach(function(r,ri){ body+=rowHtml(r, ri?'':_vcTd(hd, g.rows.length), !ri); });
+      body+=_spc;
     });
   }
 
-  var THEAD='<thead><tr><th style="width:18px">&#10003;</th><th style="width:7%">Voucher</th>'
-    +'<th>ลูกค้า &middot; ผู้โดยสารทั้งหมด</th>'
-    +'<th class="num" style="width:2.8%">AD</th><th class="num" style="width:2.8%">CHD</th>'
-    +'<th class="num" style="width:2.8%">INF</th><th class="num" style="width:2.8%">FOC</th>'
-    +'<th style="width:'+wPick+'%">สถานที่รับ &middot; ส่ง &middot; โซน</th>'
-    +(showSvc?'<th class="svcc">Service</th>':'')
-    +(showLang?'<th class="lgc" style="width:4%">ไกด์</th>':'')
-    +'<th class="nt">Note</th></tr></thead>';
+  var THEAD='<thead><tr><th class="vch">VAN &middot; DRIVER</th><th style="width:18px">&#10003;</th><th style="width:10%">VOUCHER</th>'
+    +'<th style="width:25%">CUSTOMER &middot; ALL PASSENGERS</th>'
+    +'<th class="num" style="width:2.6%">AD</th><th class="num" style="width:2.6%">CHD</th>'
+    +'<th class="num" style="width:2.6%">INF</th><th class="num" style="width:2.6%">FOC</th>'
+    +'<th style="width:'+wPick+'%">HOTEL / PICKUP &middot; DROP-OFF</th>'
+    +'<th style="width:8%">ROOM &middot; ZONE</th>'
+    +(showSvc?'<th class="svcc">SERVICE</th>':'')
+    +(showLang?'<th class="lgc" style="width:4%">GUIDE</th>':'')
+    +'<th class="nt">NOTE</th></tr></thead>';
 
   // §sheetColor (2026-08-01) · หัวใบใช้สีประจำเรือชุดเดียวกับหน้าจอ
   //   วางใบงาน 5 ลำเรียงกันบนโต๊ะแล้วต้องหยิบถูกลำโดยไม่ต้องอ่านชื่อ — สีคือตัวช่วยนั้น
   //   ลงสีเฉพาะหัวใบกับกรอบสรุป ตารางยังขาวดำล้วน เพราะตัวหนังสือบนพื้นสีอ่านยากและเปลืองหมึก
   // §jobDrop · นับใบที่จุดส่งไม่ตรงกับจุดรับ (รวม "กลับเอง")
   var _nDrop=0; rows.forEach(function(r){ if(pckJobDrop(r.b, date)) _nDrop++; });
+  var _st=function(l,v,c,x){ return '<div class="st'+(c?(' '+c):'')+'"'+(x||'')+'><div class="stl">'+l+'</div><div class="stv">'+v+'</div></div>'; };   /* §gjLayer */
   var _col=(typeof pckBoatColor==='function')?(pckBoatColor(bid)||'#111827'):'#111827';
   var _ink=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_col):'#fff';
   return '<div class="sheet d'+dens+'">'
     +'<table class="pgt"><thead><tr><td>'   /* §guideHead2 · ทุกอย่างใน thead นี้จะซ้ำทุกหน้า */
     +'<div class="jh" style="background:'+_col+';color:'+_ink+'"><div class="jlogo">LA</div>'
-    +'<div><div class="jt1">ใบงานไกด์</div><div class="jt2">Guide Job Order</div></div>'
+    +'<div><div class="jt1">GUIDE JOB ORDER</div></div>'
     +'<div style="margin-left:22px"><div class="jbname">'+e(boat.name||bid)+'</div>'
-      +'<div class="jbsub">'+e(rt.name||rid||'—')+(dep?('<span class="jdep">ออก '+e(dep)+'</span>'):'')+'</div></div>'
+      +'<div class="jbsub">'+e(rt.name||rid||'—')+(dep?('<span class="jdep">DEP '+e(dep)+'</span>'):'')+'</div></div>'
     +'<div class="jdate"><div class="jdt">'+e(dTh)+'</div>'
-      +'<div style="margin-top:3px">ไกด์ '
+      +'<div style="margin-top:3px">GUIDE '
         +'<span class="g3n1">'+(_gdN?('<b class="jfilled">'+e(_gdN)+'</b>'):'<span class="jfill"></span>')+'</span>'
         +'<span class="g3n3">'+(_gdN3?('<b class="jfilled">'+e(_gdN3)+'</b>'):'<span class="jfill"></span>')+'</span>'   /* §gj3Head */
       +'</div></div></div>'
-    +'<div class="jsum" style="border-color:'+_col+'">'
-    +'<div class="jsc"><span class="jslab">รวม</span><span class="jsbig">'+t.all+'</span><span class="jsv" style="color:#6b7280">pax</span>'
-      +'<span class="jsv">AD '+t.ad+J+'CHD '+t.chd+J+'INF '+t.inf+J+'FOC '+t.foc+'</span>'
-      +(S.lost>0?('<span class="jwarn">จอง '+S.book+' &middot; หาย '+S.lost+'</span>'):'')
-      +((vd&&vd.n)?('<span class="jwarn">ยกเลิกหน้างาน '+vd.n+' ใบ &middot; '+vd.pax+' คน</span>'):'')+'</div>'
-    +'<div class="jsc"><span class="jslab">booking</span><span class="jsv">'+(function(){ var u={}; rows.forEach(function(r){ u[(r.b&&r.b.id)||Math.random()]=1; }); return Object.keys(u).length; })()+'</span>'
-      +'<span class="jslab" style="margin-left:5px">รถ</span><span class="jsv">'+Object.keys(vans).length+' คัน</span>'
-      +(_nDrop?('<span class="jwarn">&#8627; ส่งจุดอื่น '+_nDrop+' ใบ</span>'):'')
-      +(_ovnG.length?('<span class="jwarn">&#8617; รับกลับจากเกาะ '+_ovnG.length+' ใบ</span>'):'')+'</div>'
-    +'<div class="jsc"><span class="jslab">ไกด์</span>'+(langs?('<span class="jsv">'+langs+'</span>'):'<span class="jsnone">—</span>')
-      +(uniLang?'<span class="jwarn">ทุกใบ</span>':'')+'</div>'
-    +'<div class="jsc"><span class="jslab">อาหาร</span>'
-      +(ml.length?('<span class="jsv">'+ml.join(J)+'</span>'):(M.allergy?'':'<span class="jsnone">ไม่มี</span>'))
-      +(M.allergy?('<span class="jwarn">&#9888; แพ้อาหาร '+M.allergy+'</span>'):'')+'</div>'
-    +(_svcN?('<div class="jsc"><span class="jslab">Service</span><span class="jsv">'+_svcN+' รายการ</span>'
-      +(_svcLg.length?('<span class="jsv" style="font-weight:500;color:#4b5563">'+_svcLg.join(J)+'</span>'):'')
-      +'</div>'):'')
-    +'<div class="jsc"><span class="jslab">Longtail</span>'+(lt.length?('<span class="jsv">'+lt.join(J)+'</span>'):'<span class="jsnone">ไม่มี</span>')
-      +'</div>'
+    /* §gjLayer · owner: "ขอปรับ รายละเอียดตรงนี้หน่อย ให้ชัดเจนขึ้น เพราะเป็นข้อมูลสำคัญที่ไกด์ต้องอ่าน" · "ใช้เป็น อังกฤษ ได้เลย" · "ลูกค้าทั้งหมด ใช้สีเดียวกับ Header"
+       1 ยอด = 1 ช่อง · ชื่อกำกับอยู่บน ตัวเลขใหญ่อยู่ล่าง · ป้ายเตือนอยู่ในช่องของมัน */
+    +'<div class="jsum">'
+    +_st('TOTAL','<b class="stbig">'+t.all+'</b> pax'
+      +(S.lost>0?('<span class="jwarn">booked '+S.book+' &middot; lost '+S.lost+'</span>'):'')
+      +((vd&&vd.n)?('<span class="jwarn">cancelled on site '+vd.n+' &middot; '+vd.pax+' pax</span>'):''),'main',' style="background:'+_col+';color:'+_ink+'"')
+    +_st('AD',t.ad)+_st('CHD',t.chd)+_st('INF',t.inf)+_st('FOC',t.foc)
+    +_st('BOOKING',(function(){ var u={}; rows.forEach(function(r){ u[(r.b&&r.b.id)||Math.random()]=1; }); return Object.keys(u).length; })(),'gap')
+    +_st('VAN',Object.keys(vans).length
+      +(_nDrop?('<span class="jwarn">&#8627; other drop-off '+_nDrop+'</span>'):'')
+      +(_ovnG.length?('<span class="jwarn">&#8617; island pick-up '+_ovnG.length+'</span>'):''))
+    +_st('GUIDE',(langs?langs:'<span class="jsnone">&ndash;</span>')+(uniLang?'<span class="jwarn">all</span>':''),'gap')
+    +_st('MEAL',(ml.length?ml.join(J):(M.allergy?'':'<span class="jsnone">&ndash;</span>'))
+      +(M.allergy?('<span class="jwarn">&#9888; allergy '+M.allergy+'</span>'):''),'gap')
+    +(_svcN?_st('SERVICE',_svcN+(_svcLg.length?('<span class="stsub">'+_svcLg.join(J)+'</span>'):''),'gap'):'')
+    +_st('LONGTAIL',(lt.length?lt.join(J):'<span class="jsnone">&ndash;</span>'),'gap')
     +'</div>'
     /* §crewPaper · ใครลงเรือลำนี้วันนี้ · ไกด์ถือใบนี้อยู่บนเรือ ต้องรู้ว่าเรียกใครได้
        ไม่มีใครจัดไว้เลย = ไม่ต้องขึ้นบรรทัดนี้ · กระดาษจะได้ไม่มีหัวข้อว่างเปล่า */
-    +((_crewTxt||_islTxt)?('<div class="jcrew"><span class="jslab">ทีมเรือ</span>'
+    +((_crewTxt||_islTxt)?('<div class="jcrew"><span class="jslab">CREW</span>'
       +(_crewTxt?('<span class="jcv">'+e(_crewTxt)+'</span>'):'')
-      +(_islTxt?('<span class="jslab" style="margin-left:4px">ผช.ไกด์</span><span class="jcv">'+e(_islTxt)+'</span>'):'')
+      +(_islTxt?('<span class="jslab" style="margin-left:4px">ASST. GUIDE</span><span class="jcv">'+e(_islTxt)+'</span>'):'')
       +'</div>'):'')
     +'</td></tr></thead><tbody><tr><td>'   /* §guideHead2 · เนื้อหาไหลต่อไปหน้า 2 ได้ */
     +'<div class="tw"><table>'+THEAD+'<tbody>'+body+'</tbody></table></div>'
@@ -24048,7 +24097,7 @@ function pckGuideJobOrder(bid){
   var sheets=order.map(function(k){ return pckGuideJobSheet(k, date, byBoat[k], voidBy[k]); }).join('');
   var title='ใบงานไกด์ · '+(bid==='all'?('ทุกลำ '+order.length+' ใบ'):pckBoatName(bid))+' · '+date;
   var html='<!doctype html><html lang="th"><head><meta charset="utf-8"><title>'+e(title)+'</title>'
-    +'<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500;700&display=swap" rel="stylesheet">'
+    +'<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">'   /* §gjLayer */
     +pckGuideJobCss()+'<style>'+shCloseCss()+'</style></head><body>'
     +'<div class="tools"><b>ใบงานไกด์</b><span class="h">'+e(title)+' · A4 แนวนอน · 1 ลำ = 1 ใบ</span>'
     /* §gj3Ver · สลับฉบับในหน้าต่างพิมพ์ · จำฉบับล่าสุดไว้ในเครื่อง */
