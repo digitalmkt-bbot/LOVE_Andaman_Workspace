@@ -65998,6 +65998,23 @@ function pkLotSelHtml(cur, call){   /* ตัวเลือก Lot 1 … Lot �
 var _pkLotFold={k:'',o:{}};
 function pkLotFolded(n){ return _pkLotFold.k===pkLotKey() && !!_pkLotFold.o[n]; }
 function pkLotFoldTog(n){ if(_pkLotFold.k!==pkLotKey()) _pkLotFold={k:pkLotKey(),o:{}}; if(_pkLotFold.o[n]) delete _pkLotFold.o[n]; else _pkLotFold.o[n]=1; renderPierPark(); }
+/* §pkLotView (2026-12-29) · owner "อยากให้กด lot1 แล้วขึ้นของล็อตนั้นหมดเลย"
+   กดป้าย "Lot n" ที่หัว Lot (หัว Lot ขึ้นทุกวันที่มีชุด แม้มีแต่ Lot 1) → ตารางขึ้นทุกลำของ Lot นั้น · ใต้ "ชุดนี้" = จำนวนในชุดของ Lot นั้นต่อลำ
+   แถววัน = รวมทั้ง Lot · ข้างล่าง = รายชื่อทุกชุดของ Lot เรียงตามชุด (อ่านอย่างเดียว · แก้ = กดเปิดชุด) · กดป้ายซ้ำ = เลิกดู
+   เป็นการแสดงผลอย่างเดียว · จำต่อท่า+วัน */
+var _pkLotView={k:'',n:0};
+function pkLotViewN(){ if(_pkLotView.k!==pkLotKey()||!_pkLotView.n) return 0; var n=_pkLotView.n; return pkSets(_poDate).some(function(S){ return pkLotOf(S)===n; })?n:0; }
+function pkLotViewTog(n){
+  n=parseInt(n,10)||0;
+  if(!n || pkLotViewN()===n){ _pkLotView={k:'',n:0}; return renderPierPark(); }
+  var D=pkSetDraft();
+  if(D && !D.id && D.picks.length){ if(!confirm('Discard the unsaved set?')) return; }
+  _pkSetD=null; _pkSetMenu=false; _pkLotView={k:pkLotKey(), n:n};
+  var b=[]; pkSets(_poDate).forEach(function(S){ if(pkLotOf(S)===n && b.indexOf(S.bid)<0) b.push(S.bid); });
+  _pkSetBoats=b;
+  if(_pkLotFold.k===pkLotKey()) delete _pkLotFold.o[n];
+  renderPierPark();
+}
 function pkLotPick(n){ _pkLotSel={k:pkLotKey(), n:parseInt(n,10)||1}; renderPierPark(); }
 function pkLotNew(){ pkLotPick(pkLotLast()+1); }
 function pkSetLot(id, n){
@@ -66468,6 +66485,8 @@ function pk3Body(flat, TY, TYM, ro){
     +'<th class="n sep">ผญ <br>ตช</th><th class="n">เด็ก <br>ตช</th><th class="n">ต่ำกว่า 3 <br>ตช</th><th class="n">FOC <br>ตช</th><th class="n sum">รวม <br>ตช</th>'
     +hdTy+'<th class="n sum">รวม</th></tr></thead>';
   var S8={}, St=0, Su=0, Sl=0, Sd=0;
+  var LV=pkLotViewN(), LVS=LV?pkSets(date).filter(function(S){ return pkLotOf(S)===LV; }):[], LVB={};   /* §pkLotView */
+  LVS.forEach(function(S){ var o=LVB[S.bid]||(LVB[S.bid]={o:{},t:0,n:0}); o.n++; (S.people||[]).forEach(function(q){ o.o[q.cat]=(o.o[q.cat]||0)+1; o.t++; }); });
   var rows=chosen.map(function(x){
     var B=x.B, p8=g8(B.pax8||{}), rn=(x.g.route&&x.g.route.name)||x.g.rid, on=!!(D&&D.bid===B.bid);
     GO.forEach(function(k){ S8[k]=(S8[k]||0)+p8[k]; }); St+=(+B.totPc||0);
@@ -66483,6 +66502,8 @@ function pk3Body(flat, TY, TYM, ro){
             +'title="'+e(T.n)+' · เหลือ '+mx+(pull?(' · ดึงจากลำอื่น '+(v-mx)):'')+'" data-mx="'+mx+'" onclick="event.stopPropagation()" onfocus="this.select()" onkeydown="pkCntKey(event,this,\''+T.k+'\')" oninput="pkCntIn(this,\''+T.k+'\')" onchange="pkCntChg(this,\''+T.k+'\')">'))
           +'<small class="rm'+(pull?' neg':'')+'" title="'+(pull?'ไม่พอบนลำนี้ · ดึงจากลำอื่นในเส้นทางเดียวกัน':'เหลือบนลำนี้หลังหักชุดนี้')+'">'+(pull?('&#8722;'+(v-mx)):(mx-v))+'</small></td>'; });
       Sd+=dT; tk+='<td class="n sum big pk3-c">'+dT+'<small class="rm'+(dT>dM?' neg':'')+'" title="'+(dT>dM?'ดึงจากลำอื่นรวม':'เหลือบนลำนี้รวม หลังหักชุดนี้')+'">'+(dT>dM?('&#8722;'+(dT-dM)):(dM-dT))+'</small></td>'; }
+    else if(LV && LVB[B.bid]){ var lo=LVB[B.bid];   /* §pkLotView · จำนวนในชุดของ Lot นี้บนลำนี้ */
+      tk=TY.map(function(T,i){ return '<td class="n sv lv'+tySep(T,i)+'" title="Lot '+LV+' · '+lo.n+' ชุดของลำนี้ · '+e(T.n)+'">'+n0(lo.o[T.k]||0)+'</td>'; }).join('')+'<td class="n sum sv lv" title="Lot '+LV+' · '+lo.n+' ชุดของลำนี้">'+n0(lo.t)+'</td>'; }
     else tk='<td class="pk3-hint" colspan="'+(TY.length+1)+'">กดแถวเพื่อกำหนด'+((+B.missTot||0)?(' <u>รอชื่อ '+B.missTot+'</u>'):'')+'</td>';
     return '<tr class="bt'+(on?' sel':'')+'" style="--rc:'+((x.g.route&&x.g.route.color)||'#94A3B8')+'" onclick="pkSetTab(\''+B.bid+'\',\''+x.g.rid+'\')" title="กดเพื่อกำหนดจำนวนตั๋วของลำนี้">'
       +'<td class="rt"><span class="rg"><span class="rn"><i class="d"></i>'+e(rn)+'</span><span class="bn" style="background:'+pk2BoatCol(B.bid)+'">'+bn(B)+'</span><span class="tm">'+e(B.dep||'')+'</span></span></td>'
@@ -66509,9 +66530,9 @@ function pk3Body(flat, TY, TYM, ro){
     +'<tr class="fh"><td colspan="'+(TY.length+15)+'">ลำที่เลือกมาทำชุด</td></tr>';
   var WD=['อา','จ','อ','พ','พฤ','ศ','ส'], dd=new Date(date+'T12:00:00'), nS=pkSets(date).length;
   var top='<tr class="dy"><td class="rt"><b>'+dd.getDate()+'</b> <i>'+WD[dd.getDay()]+'</i> · เลือก '+chosen.length+' จาก '+flat.length+' ลำ'
-    +(nS?(' <u class="ok">บันทึกแล้ว '+nS+' ชุด</u>'):'')+'</td>'
+    +(LV?(' <u class="ok lv">Lot '+LV+' · '+LVS.length+' ชุด</u>'):(nS?(' <u class="ok">บันทึกแล้ว '+nS+' ชุด</u>'):''))+'</td>'
     +GO.map(function(k,i){ return '<td class="n'+((i===0||i===5)?' sep':'')+(/^_/.test(k)?' sum':'')+'">'+n0(S8[k]||0)+'</td>'; }).join('')+'<td class="n sum">'+St+'</td>'
-    +setTds(setBy(function(S){ return _pkSetBoats.indexOf(S.bid)>=0; }))   /* §pkSets8 · ชุดที่บันทึกแล้วของลำที่เลือก · ร่าง (Sd) อยู่ในแถวเรือ */
+    +setTds(setBy(function(S){ return LV ? pkLotOf(S)===LV : _pkSetBoats.indexOf(S.bid)>=0; }))   /* §pkSets8 · ชุดที่บันทึกแล้วของลำที่เลือก · ร่าง (Sd) อยู่ในแถวเรือ */
     +'<td class="n">'+n0(Su)+'</td><td class="n left">'+n0(Sl)+'</td></tr>';
   var tbl='<div class="pk2-ovw pk2-dmx pk3-mx"><table class="pk2-ov">'+cg+head+'<tbody>'+famRows+top+rows
     +(chosen.length?'':('<tr><td class="pk3-hint" colspan="'+(TY.length+15)+'">ยังไม่มีเรือในตาราง · กด "+ เพิ่มเรือ" ด้านบน แล้วกดแถวเรือเพื่อกำหนดจำนวน</td></tr>'))
@@ -66568,6 +66589,25 @@ function pk3Body(flat, TY, TYM, ro){
         +'<thead><tr><th class="n"></th><th class="n">ที่</th><th>ชื่อ - นามสกุล</th><th>สัญชาติ</th><th>บัตรประชาชน / พาส</th><th class="g">ผู้ใหญ่</th><th class="g">เด็ก</th><th class="g">เด็กเล็ก</th><th>หมายเหตุ</th><th>Code</th></tr></thead>'
         +'<tbody>'+(trs||('<tr><td colspan="10" class="pk-e">'+(tot?'ไม่มีคนที่ตรงประเภทเหลือในเส้นทางนี้':'ใส่จำนวนตั๋วในตารางด้านบน แล้วรายชื่อจะขึ้นที่นี่')+'</td></tr>'))+skipped+'</tbody></table></div></div>';
     }
+  } else if(LV){   /* §pkLotView · รายชื่อทุกชุดของ Lot · อ่านอย่างเดียว */
+    var lvLive={}; flat.forEach(function(x){ (x.B.people||[]).forEach(function(p){ if(!p.over) lvLive[pkSetKey(p)]=1; }); });
+    var lvN=0, lvGone=0, lvNo=0;
+    var lvRows=LVS.map(function(S){ var x=pkSetBoatX(flat,S.bid), nm=x?bn(x.B):e(S.bid), ppl=(S.people||[]).slice().sort(function(a,b){ var ia=99, ib=99; TY.forEach(function(T,i){ if(T.k===a.cat) ia=i; if(T.k===b.cat) ib=i; }); return ia-ib; });
+      var g=ppl.filter(function(q){ return !lvLive[q.k]; }).length; lvN+=ppl.length; lvGone+=g;
+      return '<tr class="pk3-lvh"><td colspan="10"><span class="bn" style="background:'+pk2BoatCol(S.bid)+'">'+nm+'</span><b>'+e(S.name||'')+'</b><span class="c">'+ppl.length+' คน</span>'+(g?('<span class="dpb">หาย '+g+'</span>'):'')+(S.bought?'<span class="okb">ซื้อแล้ว</span>':'')
+        +'<button type="button" onclick="pkSetOpen(\''+e(S.id)+'\')" title="เปิดชุดนี้เพื่อแก้">เปิดชุด</button></td></tr>'
+        +ppl.map(function(q){ var T=TYM[q.cat]||TY[0], gn=!lvLive[q.k], th=(String(q.nat3||'').toUpperCase()==='THA'); lvNo++;
+          return '<tr class="'+(gn?'pk3-gone':(th?'pk-th':''))+'"><td class="n"></td><td class="n">'+lvNo+'</td><td class="nmc"><span class="'+(q.ph?'nn':'fx')+'">'+e(q.full||'ยังไม่มีรายชื่อ')+'</span></td>'
+            +'<td class="m ctr nat'+(th?' th':'')+'">'+e(q.nat3||'')+'</td><td class="id"></td>'
+            +'<td class="g'+(T.grp==='ad'?' on':'')+'">'+(T.grp==='ad'?'1':'0')+'</td><td class="g'+(T.grp==='chd'?' on':'')+'">'+(T.grp==='chd'?'1':'0')+'</td><td class="g'+(T.grp==='inf'?' on':'')+'">'+(T.grp==='inf'?'1':'0')+'</td>'
+            +'<td class="nt">'+(q.vc?('<span class="vc">ใบ '+e(q.vc)+'</span>'):'')+(gn?'<span class="dpb">หายจากใบจอง</span>':'')+(q.ph&&!gn?'<span class="nnb">รอชื่อ</span>':'')+'</td>'
+            +'<td class="cd"><span class="ro">'+e(T.code||'—')+'</span></td></tr>'; }).join(''); }).join('');
+    list='<div class="pk2-bh pk3-bh"><span class="bn">Lot '+LV+'</span><span class="mt">'+LVS.length+' ชุด · <b>'+lvN+' คน</b>'+(lvGone?(' · <b style="color:#B3261E">หาย '+lvGone+'</b>'):'')+'</span><span class="sp"></span>'
+      +'<button type="button" class="ol" onclick="pkSetXls(\'lot:'+LV+'\')">&#8681; Excel Lot '+LV+'</button><button type="button" class="ol" onclick="pkLotViewTog(0)">ปิดมุมมอง Lot</button></div>'
+      +'<div class="pk3-info"><span>ทุกชุดของ Lot '+LV+' · อ่านอย่างเดียว · จะแก้ชุดไหนกด "เปิดชุด" หรือกดแถวเรือในตาราง</span></div>'
+      +'<div class="pk2-shw"><div class="pk-sheet pk3-sheet"><table><colgroup><col class="c-ck"><col class="c-no"><col class="c-nm"><col class="c-na"><col class="c-id"><col class="c-g"><col class="c-g"><col class="c-g"><col class="c-nt"><col class="c-cd"></colgroup>'
+      +'<thead><tr><th class="n"></th><th class="n">ที่</th><th>ชื่อ - นามสกุล</th><th>สัญชาติ</th><th>บัตรประชาชน / พาส</th><th class="g">ผู้ใหญ่</th><th class="g">เด็ก</th><th class="g">เด็กเล็ก</th><th>หมายเหตุ</th><th>Code</th></tr></thead>'
+      +'<tbody>'+lvRows+'</tbody></table></div></div>';
   } else if(chosen.length){
     list='<div class="pk3-info"><span>กดแถวเรือในตารางเพื่อเริ่มชุดใหม่ · หรือเปิดชุดที่บันทึกแล้วจากการ์ดขวา</span></div>';
   }
@@ -66602,11 +66642,11 @@ function pk3Side(flat, TY, TYM, ro, part){
     return h; }).join(''); };
   /* §pkLot · มีหลาย Lot (หรือเพิ่งเปิด Lot ใหม่) → หัวข้อต่อ Lot: ชุด · คน · แยกประเภท · ยอดเงิน · Excel ของ Lot นั้น */
   var lots=pkLotList(sets), curLot=pkLotCur(); if(sets.length && lots.indexOf(curLot)<0) lots.push(curLot);
-  var many=lots.some(function(n){ return n>1; });
+  var many=lots.some(function(n){ return n>1; }) || sets.length>0;   /* §pkLotView · หัว Lot ขึ้นทุกวันที่มีชุด */
   var lotHead=function(n, list){ var c={}, t=0, a=0; list.forEach(function(S){ a+=pkSetAmt(S).amt; (S.people||[]).forEach(function(q){ c[q.cat]=(c[q.cat]||0)+1; t++; }); });
     var ab=function(k){ var m=PK_LINE_MAIN.filter(function(x){ return x[0]===k; })[0]; return m?m[1]:((TYM[k]||{}).s||k); };
     var fd=pkLotFolded(n);
-    return '<div class="pk3-lh'+(list.length?' cl':'')+(fd?' fd':'')+'"'+(list.length?(' onclick="if(!event.target.closest(\'button.x\')) pkLotFoldTog('+n+')" title="'+(fd?'กดเพื่อขยายรายการชุด':'กดเพื่อยุบรายการชุด')+'"'):'')+'>'+(list.length?('<span class="cv" aria-hidden="true">'+(fd?'&#9656;':'&#9662;')+'</span>'):'')+'<span class="lt'+(n>1?' l2':'')+'">Lot '+n+'</span><span class="t"><b>'+list.length+' ชุด · '+t+' คน</b><small>'
+    return '<div class="pk3-lh'+(list.length?' cl':'')+(fd?' fd':'')+'"'+(list.length?(' onclick="if(!event.target.closest(\'button\')) pkLotFoldTog('+n+')" title="'+(fd?'กดเพื่อขยายรายการชุด':'กดเพื่อยุบรายการชุด')+'"'):'')+'>'+(list.length?('<span class="cv" aria-hidden="true">'+(fd?'&#9656;':'&#9662;')+'</span>'):'')+(list.length?('<button type="button" class="lt vw'+(n>1?' l2':'')+(pkLotViewN()===n?' on':'')+'" onclick="pkLotViewTog('+n+')" title="'+(pkLotViewN()===n?'กำลังดูทั้ง Lot · กดอีกครั้งเพื่อเลิก':'กดเพื่อขึ้นทุกชุดของ Lot นี้ในตาราง พร้อมรายชื่อ')+'">Lot '+n+(pkLotViewN()===n?' &#10003;':'')+'</button>'):('<span class="lt'+(n>1?' l2':'')+'">Lot '+n+'</span>'))+'<span class="t"><b>'+list.length+' ชุด · '+t+' คน</b><small>'
       +(list.length?pk3TyOrder(TY).filter(function(T){ return c[T.k]; }).map(function(T){ return c[T.k]+' '+e(ab(T.k)); }).join(' · '):'ยังไม่มีชุด · ชุดที่บันทึกต่อไปเข้า Lot นี้')+'</small></span>'
       +(list.length?('<b class="a">'+fmtB(a)+'</b><button type="button" class="x" onclick="pkSetXls(\'lot:'+n+'\')" title="Excel เฉพาะ Lot '+n+' · ลำละไฟล์">&#8681; Excel</button>'):'')+'</div>'; };
   var rows=many ? lots.sort(function(a,b){ return a-b; }).map(function(n){ var list=sets.filter(function(S){ return pkLotOf(S)===n; }); var br=boatRows(list);   /* วาดทุก Lot เสมอ · ยอดรวมท้ายการ์ดนับตอนวาดแถว */ return lotHead(n,list)+(pkLotFolded(n)?'':br); }).join('') : boatRows(sets);
@@ -67037,6 +67077,10 @@ function pk3CSS(S){
   S+' .pk3-sr{position:relative;display:flex;align-items:stretch;border-bottom:1px solid #EEF0F4} '+S+' .pk3-sr .pk3-set{flex:1;min-width:0;border-bottom:none;padding-left:9px} '+S+' .pk3-sr .pk3-lsel{flex:none;align-self:center;margin-left:10px;width:62px}',
   S+' .pk3-lsel{height:26px;padding:0 4px;border:1px solid #DFE3E9;border-radius:7px;background:#fff;color:'+M+';font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer} '+S+' .pk3-lsel.l2{background:#E6F8FC;border-color:#9FDDEB;color:'+N+'}',
   S+' .pk3-lh{display:flex;align-items:center;gap:9px;padding:9px 14px;background:#F6F8FB;border-top:2px solid '+N+';border-bottom:1px solid #E3E7EE}',
+  S+' .pk3-lh button.lt.vw{cursor:pointer;font-family:inherit} '+S+' .pk3-lh button.lt.vw:hover{border-color:'+N+'} '+S+' .pk3-lh button.lt.vw.on{background:'+N+';border-color:'+N+';color:#fff}',
+  S+' td.sv.lv{background:#EAF6FB;font-weight:700} '+S+' tr.dy u.lv{background:'+N+';color:#fff}',
+  S+' tr.pk3-lvh td{background:#F1F4F9;border-top:2px solid '+N+';padding:6px 10px;text-align:left} '+S+' tr.pk3-lvh .bn{display:inline-block;padding:2px 9px;border-radius:6px;color:#fff;font-size:11.5px;font-weight:800;margin-right:8px} '+S+' tr.pk3-lvh b{font-size:12.5px;color:'+N+'} '+S+' tr.pk3-lvh .c{margin-left:8px;font-size:11.5px;color:'+M+'}',
+  S+' tr.pk3-lvh .dpb,'+S+' tr.pk3-lvh .okb{margin-left:8px} '+S+' tr.pk3-lvh .okb{font-size:11px;font-weight:700;color:#1F7A4D} '+S+' tr.pk3-lvh button{float:right;height:24px;padding:0 10px;border:1px solid #DFE3E9;border-radius:12px;background:#fff;color:'+N+';font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}',
   S+' .pk3-lh.cl{cursor:pointer;user-select:none} '+S+' .pk3-lh.cl:hover{background:#EEF2F8} '+S+' .pk3-lh .cv{flex:none;width:12px;margin-right:-3px;color:'+M+';font-size:12px;text-align:center}',
   S+' .pk3-lh .lt{flex:none;padding:3px 10px;border-radius:7px;background:#fff;border:1px solid #CBD3E1;color:'+N+';font-size:12.5px;font-weight:800} '+S+' .pk3-lh .lt.l2{background:#E6F8FC;border-color:#9FDDEB}',
   S+' .pk3-lh .t{flex:1;min-width:0;line-height:1.3} '+S+' .pk3-lh .t b{display:block;font-size:12.5px;color:'+N+'} '+S+' .pk3-lh .t small{display:block;font-size:11px;color:'+M+'}',
