@@ -14016,7 +14016,6 @@ function pckVanJoinHtml(vanId, date, curBid, cls, ret){
     var same=_pckSameRun(cur,x);
     var win=(x.t0?(x.t0+(x.t1&&x.t1!==x.t0?('–'+x.t1):'')):'');
     var morningOnly=same && homeBids && (homeBids.indexOf(curBid)<0 || homeBids.indexOf(x.bid)<0);
-    if(morningOnly && cls==='gjoin') return '';
     var lbl = same ? ((morningOnly?'เฉพาะขาไป จอยรถกับ ':'จอยรถกับ ')+e(nm))
                    : ('อีกรอบ · '+e(nm)+(win?(' '+e(win)):''));
     var tip = same
@@ -22679,6 +22678,7 @@ function pckGuideJobCss(){ return '<style>'
   +'.tools .vsw button.on{background:#111827;color:#fff}'
 
   +'.gjoin{display:inline-block;border:1.5px solid;border-radius:4px;padding:0 8px;font-size:10.5px;font-weight:700;margin-left:7px;white-space:nowrap}'
+  +'.gjoin.gin{background:#fff;color:#4b5563;border-color:#9ca3af;font-weight:600}'
   +'.gjoin.alt{border-style:dashed}'
   /* §gvanHead · ป้ายบอกว่ากลุ่มรถนี้มีใบที่แยกขึ้นหลายคัน */
   +'.gsplit{display:inline-block;border:1.5px solid #6B289A;background:#F4E8FB;color:#4A2E86;'
@@ -22760,7 +22760,7 @@ function pckGuideJobCss(){ return '<style>'
   +'tr.zgrp .zch{margin-left:10px;display:inline-block;border:1.2px solid #9ca3af;border-radius:99px;padding:0 8px;font-size:11px;font-weight:600;background:#fff}'
   +'.vnm{font-weight:500;font-size:13px}.vtt{float:right;font-size:11px;margin:2px 0 0 8px}'
   +'.vdr{font-size:11px}.vph{font-size:12px}'
-  +'.vjn{margin-top:2px;white-space:normal}.vjn .gjoin,.vjn .gsplit{margin:0 3px 2px 0;font-size:9px;padding:0 5px}'
+  +'.vjn{margin-top:2px;white-space:normal}.vjn .gjoin,.vjn .gsplit{margin:0 3px 2px 0;font-size:8.5px;padding:0 3px;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.2px}'
   +'.vo{margin-top:3px;padding-top:2px;border-top:1px dashed #9aa1ac}.vo .vnm{font-size:11.5px}'
   +'.vc{font-weight:400}'
   +'.nmc b{font-size:12.6px}.ex{display:block;padding-left:10px;line-height:1.2;color:#4b5563}'
@@ -22782,8 +22782,17 @@ function pckVanCellHtml(vid, date, pax, name){
     +(l2?('<div class="vdr">'+l2+'</div>'):'')+(rd.phone?('<div class="vph">'+e(rd.phone)+'</div>'):'');
 }
 /* ป้ายจอยรถบนใบงานไกด์ · สั้นและเป็นอังกฤษ (owner: "จอยรถกับ ปรับให้กระชับ เพื่อจะได้ชื่อ รร เต็ม") */
+/* §gjJoinLeg (2026-12-29) · owner ส่งคำถาม User "ถ้าจอยกันเฉพาะตอนเช้าขามา ตอนเย็นไม่จอย จะเป็นแบบไหน" แล้วสั่ง "อาจจะต้องแยกกันให้เข้าใจ จอยขามา จอยขากลับ"
+   15:17 owner: "ขามาใช้ in กลับใช้ OUT JOIN ชื่อเรือ"
+   ป้ายแยกตามขา: IN · JOIN <เรือ> = จอยขามา · OUT · JOIN <เรือ> = จอยขากลับ · 15:21 owner: "เน้น OUT ถ้ามี IN ขึ้นแค่ IN พอ" · 15:22 "จอยทั้งไป กลับ IN/OUT JOIN ALUMINOUS2" = ขามาอย่างเดียวเป็นป้ายกรอบเทา (ไม่เด่น) · จอยทั้งสองขา = ป้ายเดียว IN/OUT · JOIN <เรือ> · เดิม: ขึ้นสองป้าย */
 function pckGjJoinEn(h){
-  return String(h||'').replace(/ขากลับจอยรถกับ /g,'JOIN ').replace(/เฉพาะขาไป จอยรถกับ /g,'OUT ONLY &middot; JOIN ').replace(/จอยรถกับ /g,'JOIN ').replace(/อีกรอบ · /g,'OTHER ROUND &middot; ');
+  return String(h||'')
+    .replace(/(?:&#8617;|\u21a9)?\s*ขากลับจอยรถกับ /g,'\u0001')
+    .replace(/เฉพาะขาไป จอยรถกับ /g,'\u0002')
+    .replace(/(<span\b[^>]*>)จอยรถกับ ([^<]*)<\/span>/g,function(m,a,n){ return a+'IN/OUT &middot; JOIN '+n+'</span>'; })
+    .replace(/<span\b[^>]*>\u0002([^<]*)<\/span>/g,function(m,n){ return '<span class="gjoin gin">IN &middot; JOIN '+n+'</span>'; })
+    .replace(/\u0001/g,'OUT &middot; JOIN ').replace(/\u0002/g,'IN ')
+    .replace(/อีกรอบ · /g,'OTHER ROUND &middot; ');
 }
 
 function pckGuideJobSheet(bid, date, rows, vd){

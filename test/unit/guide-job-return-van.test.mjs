@@ -109,8 +109,9 @@ test('Love1 gains a return join; 5487 loses it on both sheets once the last Alum
     assert.match(view('kl', 'b1'), /จอยรถกับ Aluminous2/);
   }
   day[2].ops.vanReturnId = 'love1';
-  assert.equal(c.guide('kl', 'b1'), '');
-  assert.equal(c.guide('kl', 'b10'), '');
+  // §gjJoinLeg (29 Dec): the guide sheet now says so when the ride is shared on the way out only (it used to print nothing)
+  assert.match(c.guide('kl', 'b1'), /เฉพาะขาไป จอยรถกับ Aluminous2/); assert.doesNotMatch(c.guide('kl', 'b1'), /ขากลับจอยรถกับ/);
+  assert.match(c.guide('kl', 'b10'), /เฉพาะขาไป จอยรถกับ Aluminous1/);
   assert.match(c.pier('kl', 'b1'), /เฉพาะขาไป จอยรถกับ Aluminous2/);
   assert.equal(c.guide('love1', 'b1').match(/Aluminous2/g).length, 1);
 });
@@ -118,7 +119,7 @@ test('Love1 gains a return join; 5487 loses it on both sheets once the last Alum
 test('unassigned return, self return and no-show do not imply a shared ride home', () => {
   for (const option of [{drop:'New hotel'}, {selfRet:true}, {lost:{ad:2}}]) {
     const c = ctx([bk('A','b1','kl',2), bk('B','b10','kl',2,option)], {}, false);
-    assert.equal(c.guide('kl','b1'), '');
+    assert.match(c.guide('kl','b1'), /เฉพาะขาไป จอยรถกับ Aluminous2/); assert.doesNotMatch(c.guide('kl','b1'), /ขากลับจอยรถกับ/);   // §gjJoinLeg · out only, never a shared ride home
   }
 });
 
@@ -156,4 +157,12 @@ test('guide sheet: a Thai booking with no guide language gets TH; a set language
   assert.deepEqual(Array.from(c.pckGjLangs({ leadNationality: 'TH', g: ['EN'] })), ['EN']);
   assert.deepEqual(Array.from(c.pckGjLangs({ leadNationality: 'DE' })), []);
   assert.deepEqual(Array.from(c.pckGjLangs({})), []);
+});
+
+test('guide sheet badges name the leg: IN (grey), OUT, both legs = one IN/OUT badge (§gjJoinLeg)', () => {
+  const c = {}; vm.createContext(c); vm.runInContext(fnText('pckGjJoinEn'), c);
+  const sp = (t) => `<span class="gjoin" style="x">${t}</span>`;
+  assert.equal(c.pckGjJoinEn(sp('เฉพาะขาไป จอยรถกับ Aluminous2')), '<span class="gjoin gin">IN &middot; JOIN Aluminous2</span>');
+  assert.equal(c.pckGjJoinEn(sp('&#8617; ขากลับจอยรถกับ Aluminous2')), sp('OUT &middot; JOIN Aluminous2'));
+  assert.equal(c.pckGjJoinEn(sp('จอยรถกับ Aluminous2')), sp('IN/OUT &middot; JOIN Aluminous2'));
 });
