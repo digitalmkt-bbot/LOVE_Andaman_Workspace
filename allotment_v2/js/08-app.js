@@ -13972,9 +13972,14 @@ function _pckVanBoatSplitAll(date){
     var okT=/^\d{1,2}:\d{2}/.test(tm);
     Object.keys(per).forEach(function(vid){
       var V=byVan[vid]||(byVan[vid]={out:[], idx:{}});
-      if(!V.idx[k]){ V.idx[k]={bid:bid, pax:0, n:0, t0:'', t1:''}; V.out.push(V.idx[k]); }
+      if(!V.idx[k]){ V.idx[k]={bid:bid, pax:0, n:0, t0:'', t1:'', gs:{}}; V.out.push(V.idx[k]); }
       var g=V.idx[k]; g.pax+=per[vid]; g.n++;
-      if(okT){ if(!g.t0 || tm<g.t0) g.t0=tm; if(!g.t1 || tm>g.t1) g.t1=tm; }
+      /* §joinSameGroup (2026-12-29) · owner ส่งภาพ GM1 กรุ๊ป 4: Aluminous2 รับ 06:15-06:30 · Aluminous1 รับ 06:45-07:00 "มันคือจอยรถกันนะ"
+         เวลารับเป็นช่วง "06:15-06:30" · เดิมอ่านแค่เวลาแรก ช่องว่างจึงกลายเป็น 30 นาที → ขึ้นว่า "อีกรอบ"
+         ตอนนี้ t0 = เวลาเริ่มที่เร็วสุด · t1 = เวลาจบที่ช้าสุด · และกรุ๊ปรถเดียวกัน = รอบเดียวกันเสมอ */
+      var _gn=+(O.vanGroup||0); if(_gn>0) g.gs[_gn]=1;
+      if(okT){ var _tt=tm.match(/\d{1,2}:\d{2}/g)||[], _pad=function(x){ return x.length<5?('0'+x):x; }, _a=_pad(_tt[0]), _z=_pad(_tt[_tt.length-1]);
+        if(!g.t0 || _a<g.t0) g.t0=_a; if(!g.t1 || _z>g.t1) g.t1=_z; }
     });
   });
   var map={};
@@ -13989,6 +13994,7 @@ function _pckVanBoatSplitAll(date){
 function _pckMin(hhmm){ var m=String(hhmm||'').match(/^(\d{1,2}):(\d{2})/); return m?(+m[1]*60 + +m[2]):null; }
 // สองกลุ่มนี้อยู่รอบเดียวกันไหม · ช่วงเวลารับเหลื่อมกัน หรือห่างกันไม่เกิน 45 นาที = รอบเดียว
 function _pckSameRun(a, b){
+  if(a && b && a.gs && b.gs){ for(var _k in a.gs){ if(b.gs[_k]) return true; } }   /* §joinSameGroup · กรุ๊ปรถเดียวกัน */
   var a0=_pckMin(a&&a.t0), a1=_pckMin(a&&a.t1), b0=_pckMin(b&&b.t0), b1=_pckMin(b&&b.t1);
   if(a0==null || b0==null) return true;   // ไม่รู้เวลา → อย่าเดา ใช้คำกลาง ๆ ว่าจอย
   if(a1==null) a1=a0; if(b1==null) b1=b0;
@@ -22567,7 +22573,7 @@ function shCloseHtml(back){
     +'v.addEventListener("resize",put);v.addEventListener("scroll",put);window.addEventListener("scroll",put);window.addEventListener("load",put);put();})();<\/script>';
 }
 function pckGuideJobCss(){ return '<style>'
-  +'@page{size:A4 landscape;margin:0}'
+  +'@page{size:A4 landscape;margin:0 0 6mm 0}'   /* §gjPageNo · ขอบล่าง 6mm ไว้ลงเลขหน้า · ส่วนที่เหลือของใบเท่าเดิม (padding ล่างตอนพิมพ์ลดเหลือ 1mm) */
   +'*{box-sizing:border-box}'
   +'body{margin:0;background:#eef0f3;font-family:"Sarabun","Noto Sans Thai",sans-serif;color:#111827;font-size:12px;'
     +'font-variant-numeric:tabular-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact}'   /* §gjLayer · owner เลือก B = Sarabun ทั้งใบ (ไทยและตัวเลข) · เดิมไม่ได้กำหนดฟอนต์ไทย แต่ละเครื่องออกไม่เหมือนกัน */
@@ -22680,7 +22686,7 @@ function pckGuideJobCss(){ return '<style>'
   /* §gjNoteWrap (2026-12-21) · owner: "ทำไมถึงตัดคำ" · anywhere ทำให้ช่อง Note ถูกบีบเหลือ 1 ตัวอักษร (ฮา/ลาล, NOT/E) · กันช่องไว้ 11% / ขั้นต่ำ 24mm · คงไว้ anywhere ให้ลิงก์แผนที่ยาวๆ ยังตัดบรรทัดได้ ไม่ดันตารางล้นใบ */
   +'.nt{line-height:1.3;white-space:normal;overflow-wrap:anywhere}th.nt{width:11%;white-space:nowrap}td.nt,th.nt{min-width:24mm}.nt b{font-weight:700}.nt .n2{color:#374151;font-size:10.5px}.ntref{display:inline-block;border:1px solid #6B7280;border-radius:4px;padding:0 5px;font-size:9.5px;font-weight:700;color:#374151;white-space:nowrap;margin-top:2px}.cnrow td{background:#F8FAFC;padding:6px 8px}.cnh{font-size:10px;font-weight:700;color:#6B7280;margin-bottom:3px}.cni{display:flex;gap:8px;align-items:baseline;font-size:10.5px;line-height:1.35;padding:2px 0}.cni .ntref{flex:none;margin:0}.cni .cnt{flex:1;color:#111827}.cni .cnn{flex:none;color:#6B7280;font-size:9.5px}'
   +'@media print{body{background:#fff}.tools{display:none}'
-    +'.sheet{width:100%;height:auto;min-height:210mm;margin:0;box-shadow:none;page-break-after:always}'   /* §guidePage2 */
+    +'.sheet{width:100%;height:auto;min-height:204mm;padding-bottom:1mm;margin:0;box-shadow:none;page-break-after:always}'   /* §guidePage2 */
     +'.sheet:last-child{page-break-after:auto}}'
     /* §gjLayer (2026-12-29) · หน้าตาใหม่ของใบงานไกด์ · ตารางเดิม สีเดิม · 1 คันรถ = 1 กล่อง · ช่องรถอยู่หน้า Voucher */
   +'.jsum{display:flex;align-items:stretch;border:1.6px solid #111827;border-radius:8px;margin:9px 0 4px;overflow:hidden;background:#fff;flex:none}'
@@ -24104,6 +24110,15 @@ function pckGuideJobOrder(bid){
     +'<button onclick="window.print()">พิมพ์ / บันทึก PDF</button><button class="shx" onclick="shClose()">&#10005; ปิด</button></div>'
     +shCloseHtml(location.origin+location.pathname+'?back='+Date.now()+location.hash)
     +sheets
+    /* §gjPageNo (2026-12-29) · owner: "พอปริ้นใบงาน มันล้นไป 2-3 ใบ เราจะสร้างความต่างของ หน้า 1 2 3 ได้ยังไง"
+       มุมขวาล่างของทุกหน้า: ชื่อเรือ · วันที่ · PAGE n / N · ใบของลำไหนหน้าไหนดูได้จากกระดาษแผ่นเดียว
+       เลขหน้ามาจากเบราว์เซอร์ตอนพิมพ์ (@page margin box · Chrome/Edge 131+) · เบราว์เซอร์ที่ไม่รองรับ = ไม่มีบรรทัดนี้ ใบที่เหลือเหมือนเดิม
+       พิมพ์ทุกลำรวดเดียว เลขหน้านับต่อกันทั้งปึก (เบราว์เซอร์เริ่มนับใหม่ต่อลำไม่ได้) จึงเขียนกำกับว่า all boats */
+    +'<script>(function(){var S=document.querySelectorAll(".sheet"),css="",many=S.length>1;'
+    +'Array.prototype.forEach.call(S,function(el,i){var q=function(c){var x=el.querySelector(c);return x?String(x.textContent||"").replace(/["\\\\\\n\\r]/g," ").trim():"";};'
+    +'el.style.page="gj"+i;'
+    +'css+="@page gj"+i+"{@bottom-right{content:\\""+q(".jbname")+"  \\\\00B7   "+q(".jdt")+"  \\\\00B7   PAGE \\" counter(page) \\" / \\" counter(pages)"+(many?" \\"  (all boats)\\"":"")+";font:700 12px Sarabun,sans-serif;color:#111827;padding-right:8mm;vertical-align:top;white-space:nowrap}}";});'
+    +'var st=document.createElement("style");st.textContent=css;document.head.appendChild(st);})();<\/script>'
     // §onePage · ตาข่ายสุดท้าย · วัดจริงหลังเรนเดอร์ ถ้าตารางยังล้นกรอบค่อยย่อทั้งใบ
     // (ระดับความหนาแน่นด้านบนจัดการได้เกือบทุกกรณีแล้ว อันนี้กันเคสสุดโต่ง เช่นชื่อยาวผิดปกติ)
     // §onePage · ย่อ "ตาราง" ให้พอดีกรอบที่เหลือ · ห้ามย่อทั้งใบ เพราะย่อทั้งใบจะย่อกรอบลงไปด้วย

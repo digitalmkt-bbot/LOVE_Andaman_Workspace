@@ -127,3 +127,22 @@ test('another round of the same van is not added to this round\'s total', () => 
   assert.equal(ctx(day).van('love1', 'b1').home, 13);
   assert.equal(ctx(day, { b10: 1 }).van('love1', 'b1').home, 4);
 });
+
+test('boats in the same van group are one shared round even when their pickup windows are 15+ minutes apart (§joinSameGroup)', () => {
+  // owner, 29 Dec: GM1 group 4 · Aluminous2 06:15-06:30 and Aluminous1 06:45-07:00 printed "OTHER ROUND" — "มันคือจอยรถกันนะ"
+  const mk = (boat, time, grp) => ({ status: 'confirmed', trips: [{ pax: { ad: 2 }, pickupTime: time }], ops: { boatId: boat, vanId: 'gm1', vanGroup: grp } });
+  const run = (list) => {
+    const c = { SB_BOOKINGS: list, ckTripOn: (b) => b.trips[0], bkOpsRead: (b) => b.ops, ckBookedPax: (t) => t.pax.ad, _pckVbsOn: false, _pckVbsMemo: null,
+      pckAgg: () => ({}), vehGet: () => ({}) };
+    vm.createContext(c);
+    vm.runInContext(['pckVanBoatSplit', '_pckVanBoatSplitAll', '_pckMin', '_pckSameRun'].map(fnText).join(''), c);
+    const r = c.pckVanBoatSplit('gm1', D);
+    return { r: Array.from(r, (x) => `${x.bid} ${x.t0}-${x.t1}`), same: c._pckSameRun(r[0], r[1]) };
+  };
+  const a = run([mk('b10', '06:15-06:30', 4), mk('b1', '06:45-07:00', 4)]);
+  assert.deepEqual(a.r, ['b10 06:15-06:30', 'b1 06:45-07:00']);   // the window now ends at the end of the range
+  assert.equal(a.same, true);
+  assert.equal(run([mk('b10', '06:15-06:30', 4), mk('b1', '07:30-07:45', 4)]).same, true, 'same van group wins over the clock');
+  assert.equal(run([mk('b10', '06:15-06:30', 4), mk('b1', '06:45-07:00', 5)]).same, true, 'ranges 15 minutes apart are one round');
+  assert.equal(run([mk('b10', '06:15-06:30', 4), mk('b1', '09:00-09:15', 5)]).same, false, 'another group hours later stays another round');
+});
