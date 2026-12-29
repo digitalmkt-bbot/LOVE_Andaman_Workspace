@@ -44,6 +44,7 @@ function _opsBookingMerge(mapped){
     Object.assign(SB_BOOKINGS[i],b);
     if(kept) V.put(SB_BOOKINGS[i],kept);
     if(O&&O.ckFreshReapply) O.ckFreshReapply(SB_BOOKINGS[i]);
+    if(O&&O.boatFreshReapply) O.boatFreshReapply(SB_BOOKINGS[i]);   // §boatFresh (37-ops-boat-assign.js) · same for a boat saved in the last seconds
   });
   SB_BOOKINGS.sort(bookingV2LegacyOrder);
 }

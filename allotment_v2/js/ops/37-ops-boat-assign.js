@@ -184,6 +184,37 @@
     if(drawT) clearTimeout(drawT);
     drawT = setTimeout(function(){ drawT = null; drawSince = 0; draw(); }, Math.max(0, Math.min(DRAW_WAIT, drawSince + DRAW_MAX - now)));
   }
+  /* §boatFresh (2026-12-29) · owner: "บางที่มันใส่เรือไม่ติด". The save was on the server, the screen dropped it: a boat save
+     leaves the booking's version and updated_at alone (day-of writes keep their own tables), so no guard can tell a booking copy
+     read BEFORE the save from one read after it. By trip reads the day's manifests again on a draw (40-ops-bookings.js
+     refreshDay, when a route's copy is old or another desk changed it), and since §boatNow the row is drawn at the click: that
+     read starts before the save is in, answers after it, and put "no boat" back until the next read (a minute later, or a
+     refresh). Same cure as §ckFresh for check-ins: the boat this window saved is kept for FRESH_MS and put back over any booking
+     copy merged in that time (mergeInto and _opsBookingMerge call boatFreshReapply); a read that starts later carries the boat
+     itself. A boat on its way (shown early) is kept the same way. Nothing is asked of the server for it. */
+  var FRESH_MS = 20000, fresh = {};
+  function freshMark(b, d){
+    if(!b) return;
+    var e = { at: Date.now(), d: d, s: boatOf(b, d) };
+    [b.opsId, b.id].forEach(function(id){ if(id){ (fresh[id] = fresh[id] || {})[d] = e; } });
+  }
+  O.boatFreshReapply = function(bk){
+    if(!bk) return false;
+    var done = false, now = Date.now();
+    try{
+      var m = fresh[bk.opsId] || fresh[bk.id];
+      if(m) Object.keys(m).forEach(function(d){
+        var e = m[d];
+        if(now - e.at > FRESH_MS){ delete m[d]; return; }
+        putBoat(bk, d, e.s); done = true;
+      });
+      Object.keys(early).forEach(function(k){
+        var e = early[k]; if(!e.shown || k.slice(0, k.lastIndexOf('|')) !== String(bk.id)) return;
+        putBoat(bk, k.slice(k.lastIndexOf('|') + 1), e.shown); done = true;
+      });
+    }catch(_){}
+    return done;
+  };
   function holdRow(id){ if(O.bookings && O.bookings.hold) O.bookings.hold(id); }
   function freeRow(id){ if(O.bookings && O.bookings.free) O.bookings.free(id); }
   /* shows the boat now; answers what the save calls when it is over: done(trip) / undo() */
@@ -191,7 +222,8 @@
     var id = b.id, k = earlyKey(id, d), e = early[k];
     if(!e) e = early[k] = { n: 0, base: boatOf(b, d) };
     e.n++; holdRow(id);
-    putBoat(b, d, { boatId: boatId || null, boatPulled: false, boatSplits: null });
+    e.shown = { boatId: boatId || null, boatPulled: false, boatSplits: null };
+    putBoat(b, d, e.shown);
     paint(id, d, boatId || null);
     function over(){ e.n--; if(!e.n){ delete early[k]; buttonsOf(id).forEach(function(el){ el.classList.remove('bsv'); }); } freeRow(id); }
     function now(){ return byClientId(id) || b; }     // a reload may have put a fresh object in the list
@@ -246,6 +278,7 @@
     }).then(function(trip){
       if(opts.early) opts.early.done(trip);
       else if(trip) applyOps(b, d, trip.operations);
+      freshMark(byClientId(b.id) || b, d);
       if(!opts.quiet) O.wrote('trip-boat');
       return trip;
     }, function(err){

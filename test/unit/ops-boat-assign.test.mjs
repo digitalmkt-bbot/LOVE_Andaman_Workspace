@@ -459,3 +459,36 @@ test('§boatNow: ticked rows all show at once, are saved in order, and the page 
   assert.equal(told, 1);
   assert.match(rt.alerts[0], /Skipped 1: c2 \(boat_full\)/);
 });
+
+// ── §boatFresh (2026-12-29) · a booking copy read before the save must not take the saved boat off the row ──
+test('§boatFresh: a boat just saved is put back over a booking copy merged in the next seconds, then lets go', async () => {
+  let now = 1000000;
+  const FakeDate = class extends Date { static now() { return now; } };
+  const rt = runtime({ extra: { Date: FakeDate }, handlers: { 'PATCH /operations/trip-ops/t1': tripRes('t1', { boat_id: 'boatB' }) } });
+  const row = byId(rt, 'b1');
+  assert.equal(rt.ctx.laOps.boatFreshReapply(row), false, 'nothing saved yet: a merged copy stands');
+  rt.ctx.bookingV2AssignBoat('b1', 'boatB', D);
+  row.ops.boatId = null;                                   // a stale copy merged while the save is on its way
+  assert.equal(rt.ctx.laOps.boatFreshReapply(row), true);
+  assert.equal(row.ops.boatId, 'boatB', 'the boat on its way stays');
+  await rt.settle();
+  row.ops.boatId = null;                                   // the manifest read before the save, landing after its answer
+  now += 5000;
+  assert.equal(rt.ctx.laOps.boatFreshReapply(row), true);
+  assert.equal(row.ops.boatId, 'boatB', 'the saved boat is put back');
+  row.ops.boatId = 'boatC';                                // a later read (another desk moved it) is the truth
+  now += 30000;
+  assert.equal(rt.ctx.laOps.boatFreshReapply(row), false);
+  assert.equal(row.ops.boatId, 'boatC');
+  assert.equal(rt.requests.length, 1, 'nothing more is asked of the server');
+});
+
+test('§boatFresh: a refused pick leaves nothing to put back', async () => {
+  const rt = runtime({ handlers: { 'PATCH /operations/trip-ops/t1': { status: 409, body: { message: 'full', code: 'boat_chartered' } } } });
+  rt.ctx.bookingV2AssignBoat('b1', 'boatB', D);
+  await rt.settle();
+  const row = byId(rt, 'b1');
+  row.ops.boatId = 'boatC';
+  assert.equal(rt.ctx.laOps.boatFreshReapply(row), false);
+  assert.equal(row.ops.boatId, 'boatC');
+});
