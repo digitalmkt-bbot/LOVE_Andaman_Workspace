@@ -23092,9 +23092,8 @@ function pckGuideJobSheet(bid, date, rows, vd){
     /* §gjLayer · owner: "ขอปรับ รายละเอียดตรงนี้หน่อย ให้ชัดเจนขึ้น เพราะเป็นข้อมูลสำคัญที่ไกด์ต้องอ่าน" · "ใช้เป็น อังกฤษ ได้เลย" · "ลูกค้าทั้งหมด ใช้สีเดียวกับ Header"
        1 ยอด = 1 ช่อง · ชื่อกำกับอยู่บน ตัวเลขใหญ่อยู่ล่าง · ป้ายเตือนอยู่ในช่องของมัน */
     +'<div class="jsum">'
-    +_st('TOTAL','<b class="stbig">'+t.all+'</b> pax'
-      +(S.lost>0?('<span class="jwarn">booked '+S.book+' &middot; lost '+S.lost+'</span>'):'')
-      +((vd&&vd.n)?('<span class="jwarn">cancelled on site '+vd.n+' &middot; '+vd.pax+' pax</span>'):''),'main',' style="background:'+_col+';color:'+_ink+'"')
+    /* §gjNoLost (2026-12-29) · owner ดูใบจริง ชี้ป้าย "booked 53 · lost 4" / "cancelled on site 1 · 3 pax": "ไม่ต้องบอก" · ช่อง TOTAL เหลือยอดเดินทางจริงอย่างเดียว */
+    +_st('TOTAL','<b class="stbig">'+t.all+'</b> pax','main',' style="background:'+_col+';color:'+_ink+'"')
     +_st('AD',t.ad)+_st('CHD',t.chd)+_st('INF',t.inf)+_st('FOC',t.foc)
     +_st('BOOKING',(function(){ var u={}; rows.forEach(function(r){ u[(r.b&&r.b.id)||Math.random()]=1; }); return Object.keys(u).length; })(),'gap')
     +_st('VAN',Object.keys(vans).length
