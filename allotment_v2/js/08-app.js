@@ -22713,6 +22713,11 @@ function pckGuideJobCss(){ return '<style>'
   +'tr.in > td.vcell{border-left:1.4px solid #111827;border-right:1.4px solid #111827;border-bottom:none;background:#eef0f3;vertical-align:top;padding:3px 7px;line-height:1.25}.vnm,.vph,.vdr{white-space:nowrap}.vnm.vw{white-space:normal}.vsub{font-size:10px;color:#4b5563;line-height:1.2;margin-top:1px}'
   +'tr.in:not(.first) > td:first-child:not(.vcell){border-left:none}'
   +'tr.grp td{border:1.4px solid #111827}tr.grp{break-after:avoid;page-break-after:avoid}'
+  +'.tw{padding:0 5px 4px 4px}tbody.zb{outline:2px solid #111827;outline-offset:4px;border-radius:9px}tbody.zgap td{border:none;height:11px;padding:0;background:none}tr.zsp{break-after:avoid;page-break-after:avoid}tr.zsp td{border:none;height:6px;padding:0 !important;background:none}'
+  /* §gjRowMin (2026-12-29) · owner ชี้แถวบรรทัดเดียวบนใบจริง: "กรณีที่มันข้อมูลไม่เยอะ อยากให้เพิ่มความกว้างของบรรทัดหน่อย" · แถวมีความสูงขั้นต่ำ ไว้ติ๊กและเขียนด้วยมือได้ */
+  +'tr.in > td{height:30px}.sheet.d2 tr.in > td{height:27px}'
+  +'tr.zgrp td{background:#f3f5f4;border:none;border-bottom:1.4px solid #111827;padding:4px 10px}tr.zgrp b{font-size:16px;font-weight:700}tr.zgrp .zt{margin-left:10px;font-size:12px;font-weight:600;color:#374151}'
+  +'tr.zgrp .zch{margin-left:10px;display:inline-block;border:1.2px solid #9ca3af;border-radius:99px;padding:0 8px;font-size:11px;font-weight:600;background:#fff}'
   +'.vnm{font-weight:500;font-size:13px}.vtt{float:right;font-size:11px;margin:2px 0 0 8px}'
   +'.vdr{font-size:11px}.vph{font-size:12px}'
   +'.vjn{margin-top:2px;white-space:normal}.vjn .gjoin,.vjn .gsplit{margin:0 3px 2px 0;font-size:9px;padding:0 5px}'
@@ -22990,6 +22995,7 @@ function pckGuideJobSheet(bid, date, rows, vd){
   if(_ntCommon.length) body+='<tr class="cnrow"><td colspan="'+colCount+'"><div class="cnh">หมายเหตุที่ซ้ำกันหลายใบ · แถวที่เกี่ยวข้องมีป้าย “หมายเหตุรวม”</div>'
     +_ntCommon.map(function(c,i){ return '<div class="cni"><span class="ntref">หมายเหตุรวม '+(i+1)+'</span><span class="cnt">'+e(c.t)+'</span><span class="cnn">'+c.n+' ใบ</span></div>'; }).join('')+'</td></tr>'+_spc;   /* §gNoteDup */
   var _g3Done=false;
+  var _zOpen=false, _zGap='<tbody class="zgap"><tr><td colspan="'+colCount+'"></td></tr></tbody>';
   ['PK','KL','OWN','NOVAN'].forEach(function(zk){
     var zr=rows.filter(function(r){ return r.arr===zk && !r._ovnBack; });
     /* §gj3Lang · ไม่มีใบมาเอง แต่มีไกด์ภาษาที่ 3 · ยังขึ้นหัวกลุ่ม Own Transportation ให้เห็นชื่อ */
@@ -23010,6 +23016,17 @@ function pckGuideJobSheet(bid, date, rows, vd){
       return (vgs[a].gno||99)-(vgs[b].gno||99)
         || String(pckVanName(vgs[a].vid)).localeCompare(String(pckVanName(vgs[b].vid)));
     });
+    /* §gjZoneBand (2026-12-29) · owner: "เพิ่ม Phuket Khaolak ครอบได้ไหม" · แถบหัวโซนครอบกลุ่มรถของโซนนั้น · จำนวนรถ + คนของโซน */
+    /* owner 14:20 (ภาพหน้า By trip · การ์ด Khao Lak): "อยากได้ครอบ แยก แบบนี้" · โซนละกรอบของตัวเอง (tbody ของตัวเอง) · หัวกรอบ = ชื่อโซน + ป้าย booking · pax · รถ */
+    if(zk==='PK'||zk==='KL'){
+      var _zs=pckTripStats(zr, date), _zp=(_zs&&_zs.real)?_zs.real.all:null, _zv=vord.filter(function(k){ return k!=='__own'; }).length;
+      var _zb={}; zr.forEach(function(r){ _zb[(r.b&&r.b.id)||Math.random()]=1; });
+      var _zc=(zk==='PK')?'#1D4ED8':'#1F7A4D';
+      body+='</tbody>'+_zGap+'<tbody class="zb" style="outline-color:'+_zc+'"><tr class="grp zgrp"><td colspan="'+colCount+'"><b style="color:'+_zc+'">'+(zk==='PK'?'Phuket':'Khao Lak')+'</b>'
+        +'<span class="zt">'+Object.keys(_zb).length+' booking &middot; '+(_zp!=null?_zp:'')+' pax</span>'
+        +'<span class="zch">'+_zv+' van'+(_zv===1?'':'s')+'</span></td></tr><tr class="zsp"><td colspan="'+colCount+'"></td></tr>';
+      _zOpen=true;
+    } else if(_zOpen){ body+='</tbody>'+_zGap+'<tbody>'; _zOpen=false; }
     vord.forEach(function(vk){
       var vg=vgs[vk], st=pckTripStats(vg.rows, date), head, _ret=null, _px=(st&&st.real)?st.real.all:null;
       if(vg.vid){
@@ -23120,7 +23137,8 @@ function pckGuideJobSheet(bid, date, rows, vd){
     +'</div>'
     /* §crewPaper · ใครลงเรือลำนี้วันนี้ · ไกด์ถือใบนี้อยู่บนเรือ ต้องรู้ว่าเรียกใครได้
        ไม่มีใครจัดไว้เลย = ไม่ต้องขึ้นบรรทัดนี้ · กระดาษจะได้ไม่มีหัวข้อว่างเปล่า */
-    +((_crewTxt||_islTxt)?('<div class="jcrew"><span class="jslab">CREW</span>'
+    /* §gjNoCrew (2026-12-29) · owner ชี้แถบ CREW / ASST. GUIDE บนใบจริง: "ตัดออก" */
+    +((false&&(_crewTxt||_islTxt))?('<div class="jcrew"><span class="jslab">CREW</span>'
       +(_crewTxt?('<span class="jcv">'+e(_crewTxt)+'</span>'):'')
       +(_islTxt?('<span class="jslab" style="margin-left:4px">ASST. GUIDE</span><span class="jcv">'+e(_islTxt)+'</span>'):'')
       +'</div>'):'')
