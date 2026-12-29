@@ -565,6 +565,7 @@ function bookingV2CommitBooking(status){
       newBk.priceMode = editing.priceMode || 'rate';
       newBk.manualTotal = (editing.manualTotal != null) ? editing.manualTotal : null;
       newBk.trips = JSON.parse(JSON.stringify(editing.trips || []));
+      bookingV2B2CTripPickup(newBk.trips, d.trips, ((_bkV2.editSnap && _bkV2.editSnap.id===editing.id && _bkV2.editSnap.bk) || editing).trips);   /* §b2cZoneSave · โซน/เวลารับที่แก้ในฟอร์มต้องบันทึกจริง */
       newBk.passengers = JSON.parse(JSON.stringify(editing.passengers || []));
       newBk.addOns = JSON.parse(JSON.stringify(editing.addOns || []));
       // §b2cPay (2026-08-12, restored 2026-10-01) · paymentSnapshot is B2C-owned like the money above.
