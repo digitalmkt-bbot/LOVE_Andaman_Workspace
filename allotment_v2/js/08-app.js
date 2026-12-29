@@ -19562,6 +19562,43 @@ function ckQDraw(key, boxId, draw, now){
   if(now) run(); else _ckQTimer[key]=setTimeout(run, 200);
 }
 function pckSetQ(v){ _pckQ=String(v||''); ckQDraw('pck', 'pck-q', renderPierCheckin, !_pckQ); }
+/* §pckHi (2026-12-29) · owner "เวลาเสิร์จ เราให้ขึ้นไฮไลต์ด้วยได้ไหม"
+   Marks the searched text on the rows that are left. Painted with the CSS Custom Highlight API: the page's elements are
+   not touched, so clicks, sticky heads and row heights stay as they were. A browser without it just shows no mark.
+   Only the fields the search reads are marked (voucher, names, phone, hotel, room, van name / plate / driver), so a
+   short number does not light up pax counts, times or money. Plate / van: spaces and dashes are ignored, as in the search. */
+var PCK_HI_CELLS='.ck-vch,.ck-lead,.pck-gsub,.ck-tel,.ck-pick,.pck-rmno,.pcs-rm .ck-mono';
+var PCK_HI_VAN='.pck-vpill,.pck-vplate,.pck-vmeta b,.pcs-vnm,.pcs-inf .pl,.pcs-inf .dr';
+/* [start,end] of every match in txt · loose = skip spaces and dashes */
+function pckHiFind(txt, q, loose){
+  var t=String(txt||''), k=String(q||'').toLowerCase().trim(), out=[], hay='', at=[];
+  if(loose) k=k.replace(/[\s\-]+/g,'');
+  if(!k) return out;
+  for(var i=0;i<t.length;i++){
+    if(loose && /[\s\-]/.test(t[i])) continue;
+    var c=t[i].toLowerCase(); for(var j=0;j<c.length;j++){ hay+=c[j]; at.push(i); }
+  }
+  for(var p=hay.indexOf(k); p>=0; p=hay.indexOf(k,p+k.length)) out.push([at[p], at[p+k.length-1]+1]);
+  return out;
+}
+function pckHiApply(host){
+  try{
+    if(typeof CSS==='undefined' || !CSS.highlights || typeof Highlight!=='function') return;
+    CSS.highlights.delete('pck-q');
+    if(!host || !_pckQ.trim()) return;
+    var rs=[], mark=function(sel, loose){
+      host.querySelectorAll(sel).forEach(function(el){
+        var w=document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
+        while((n=w.nextNode())) pckHiFind(n.nodeValue, _pckQ, loose).forEach(function(m){
+          var g=document.createRange(); g.setStart(n,m[0]); g.setEnd(n,m[1]); rs.push(g); });
+      });
+    };
+    mark(PCK_HI_CELLS, false); mark(PCK_HI_VAN, true);
+    if(!rs.length) return;
+    var h=new Highlight(); rs.forEach(function(g){ h.add(g); });
+    CSS.highlights.set('pck-q', h);
+  }catch(_){}
+}
 
 /* §vckSplit · รถของบุคกิ้ง · พอแยกจุดรับ bookingV2SyncAltPickupSplits จะย้ายรถไปไว้ใน
    vanSplits[i].vanId แล้ว "ลบ ops.vanId ทิ้ง" (main now lives in split[0])
@@ -21645,6 +21682,9 @@ function pckNameCell(r, sheet){
      ตารางไว้กวาดสายตาหาแถว ไม่ใช่ไว้อ่านรายชื่อ · การ์ดยังโชว์ถึง PCK_MAX_NAMES เหมือนเดิม */
   var maxN=sheet?1:PCK_MAX_NAMES;
   var show=(open||list.length<=maxN)?list:list.slice(0,maxN);
+  /* §pckHi · the search also reads names that are folded away · show the ones that match, else the row looks unrelated */
+  var _hq=_pckQ.toLowerCase().trim();
+  if(_hq && show.length<list.length) show=show.concat(list.slice(maxN).filter(function(n){ return n.toLowerCase().indexOf(_hq)>=0; }));
   var hidden=list.length-show.length;
   var rcCol=(b.ops&&b.ops.reconfirm&&b.ops.reconfirm.status&&typeof rcStateColor==='function')?rcStateColor(b.ops.reconfirm.status):'#F6E27A';
   var h='<span class="ck-lead" style="background:'+rcCol+'" title="'+e(show[0])+'">'+e(show[0])+'</span>'
@@ -22245,7 +22285,7 @@ function pckRowHtml(r, date, sheet){
        : ckTimeChip(tst, time, 'pier'))
      +(pickup?'<div style="margin-top:5px"><span class="ck-pick"'+(r._ovnBack?' title="จุดส่ง · ขากลับส่งเข้าโรงแรม"':'')+'>'+(r._ovnBack?'&#8627; ส่ง ':'')+e(pickup)+'</span></div>':'')
      +((room||pArea||r.priv)?'<div style="margin-top:4px;font-size:10.5px;color:#a5a49d">'
-        +(room?'Room <b style="color:#5F5E5A;font-family:\'DM Mono\',monospace">'+e(room)+'</b>':'')
+        +(room?'Room <b class="pck-rmno" style="color:#5F5E5A;font-family:\'DM Mono\',monospace">'+e(room)+'</b>':'')
         +((room&&pArea)?' · ':'')
         +(pArea?'<span class="ck-area">'+e(pArea)+'</span>':'')
         +(r.priv?' <span title="รถเหมา · ไม่แชร์" style="display:inline-block;background:#F4E8FB;color:#6B289A;font-weight:700;font-size:9px;padding:1px 6px;border-radius:6px;white-space:nowrap">เหมา'+(r.priv.qty>1?(' ×'+r.priv.qty):'')+'</span>':'')
@@ -25427,8 +25467,8 @@ function pckSheetBand(kind, key, rows, date, lvl){
       /* §gvanHead2 · "ควรเป็น Love6 ทะเบียน 31-6678 · พี่คิง · 095-061-0687 ประมาณนี้"
          ใช้รูปแบบเดียวกับหัวกลุ่มรถบนใบงานไกด์ · ตัดคำว่า "คนขับ"/"เบอร์" ออก
          คั่นด้วยจุด · คนอ่านสองใบสลับไปมาทั้งวัน อ่านแบบเดียวกันย่อมเร็วกว่า */
-      if(rd&&rd.plate) bits.push('ทะเบียน <b>'+e(rd.plate)+'</b>');
-      if(rd&&rd.driver) bits.push(e(rd.driver));
+      if(rd&&rd.plate) bits.push('ทะเบียน <b class="pl">'+e(rd.plate)+'</b>');
+      if(rd&&rd.driver) bits.push('<span class="dr">'+e(rd.driver)+'</span>');
       if(rd&&rd.phone) bits.push('<b>'+e(rd.phone)+'</b>');
       if(bits.length) extra='<span class="pcs-inf">'+bits.join(' &middot; ')+'</span>';
     }
@@ -25455,7 +25495,7 @@ function pckSheetBand(kind, key, rows, date, lvl){
        (ตารางกว้างกว่าจอ ถ้าอิงขวาสุดของตาราง ปุ่มจะหลุดออกนอกจอจนต้องเลื่อนไปกด) */
     +'<td colspan="16"><div class="pcs-row"><div class="pcs-w">'
     +'<span class="pcs-kind">'+(isBoat?'เรือ':'รถ')+'</span>'
-    +'<span class="pcs-pill" style="background:'+e(col)+';color:'
+    +'<span class="pcs-pill'+(isBoat?'':' pcs-vnm')+'" style="background:'+e(col)+';color:'
       +((typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(col):'#fff')+'">'+e(nm)+'</span>'
     +(isBoat?pckSwBoatTag(key,date):'')+extra
     +'<span class="pcs-sm">ถึงท่า <b>'+a.arr+'/'+a.n+'</b> &middot; ขึ้นเรือ <b>'+a.on+'</b> &middot; '+a.pax+' pax</span>'
@@ -25829,6 +25869,7 @@ function pckHeadCSS(){
   +H+' .pck-qw{position:relative;display:flex;flex:1;min-width:210px}'
   +H+' .pck-qx{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:12px;border:none;background:#E7E4DC;color:#5F5E5A;font-size:11px;font-weight:800;line-height:24px;text-align:center;padding:0;cursor:pointer;font-family:inherit}'
   +H+' .pck-qx:hover{background:#185FA5;color:#fff}'
+  +'::highlight(pck-q){background-color:#FF9500;color:#000}'   /* §pckHi · orange: the name chip is often pale yellow */
   +H+' .pkh-card .pcs-bar{margin:0;padding:0 9px 7px}'
   +H+' .pkh-card .pck-btabs{margin:0;padding:0;border:0;background:none;box-shadow:none}'
   +H+' .pkh-card .ck-unitbar-lbl{display:none}'
@@ -26822,6 +26863,7 @@ function _renderPierCheckinBody(host, date, _pf0){
     host.style.setProperty('--pck-band', _b?pckTint(_b,.78):'#E4E7EC');
     host.style.setProperty('--pck-bandb', _b?pckTint(_b,.44):'#CFD4DC');
   })();
+  pckHiApply(host);   /* §pckHi */
   pckBoatHApply(host);   /* §pckFast1 · ต้องก่อนคืนตำแหน่งเลื่อน */
   ckSyncSticky(host); pckFitPane();
   pckScrollRestore(host);   /* ต้องหลัง pckFitPane · กล่องยังไม่ได้ความสูงจริง ค่าที่ตั้งจะโดนบีบ */
