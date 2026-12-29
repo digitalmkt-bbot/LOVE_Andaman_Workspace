@@ -23025,7 +23025,8 @@ function pckGuideJobSheet(bid, date, rows, vd){
     });
     /* §gjZoneBand (2026-12-29) · owner: "เพิ่ม Phuket Khaolak ครอบได้ไหม" · แถบหัวโซนครอบกลุ่มรถของโซนนั้น · จำนวนรถ + คนของโซน */
     /* owner 14:20 (ภาพหน้า By trip · การ์ด Khao Lak): "อยากได้ครอบ แยก แบบนี้" · โซนละกรอบของตัวเอง (tbody ของตัวเอง) · หัวกรอบ = ชื่อโซน + ป้าย booking · pax · รถ */
-    if(zk==='PK'||zk==='KL'){
+    /* §gjNoZone (2026-12-29 14:36) · owner ดูใบจริง: "เอา Phuket Khaolak ออกดีกว่า มันซ้อนกันเยอะเกิน" · ปิดกรอบโซน · PCK_GJ_ZONE=true เปิดคืน */
+    if((typeof PCK_GJ_ZONE!=='undefined') && PCK_GJ_ZONE && (zk==='PK'||zk==='KL')){
       var _zs=pckTripStats(zr, date), _zp=(_zs&&_zs.real)?_zs.real.all:null, _zv=vord.filter(function(k){ return k!=='__own'; }).length;
       var _zb={}; zr.forEach(function(r){ _zb[(r.b&&r.b.id)||Math.random()]=1; });
       var _zc=(zk==='PK')?'#1D4ED8':'#1F7A4D';
@@ -23355,6 +23356,7 @@ function pckLangNorm(v){
 /* §gjThai (2026-12-29) · owner ดูใบจริง: 2 ใบลูกค้าไทย ช่อง GUIDE ว่าง "ตรวจอันที่ไม่ขึ้นไกด์หน่อย" → เอาป้าย TH
    ใบงานไกด์เท่านั้น · ใบที่ไม่ได้ระบุภาษาไกด์ และสัญชาติผู้จองเป็นไทย = ป้าย TH · ใบที่ระบุภาษาไว้แล้วไม่แตะ
    ดูจาก leadNationality อย่างเดียว (แถวราคา ad_th อาจค้างจากตอนเปลี่ยนสัญชาติ) */
+var PCK_GJ_ZONE=false;   /* §gjNoZone */
 function pckGjLangs(b){
   var a=pckGuideLangs(b);
   if(!a.length && String((b&&b.leadNationality)||'').trim().toUpperCase()==='TH') return ['TH'];
