@@ -22615,7 +22615,11 @@ function pckGuideJobCss(){ return '<style>'
   /* §guideHead2 · ตารางชั้นนอกที่ทำหน้าที่พา "หัวใบ" ไปซ้ำทุกหน้า
      ต้องโปร่งใสทุกอย่าง ไม่มีเส้น ไม่มีพื้น ไม่งั้นจะเห็นกรอบซ้อนกับตารางข้อมูล
      (เลือกใช้ตัวเลือกที่เจาะจงกว่า table/td ทั่วไป จะได้ชนะโดยไม่ต้องพึ่งลำดับ) */
-  +'table.pgt{width:100%;border:none;border-collapse:collapse;table-layout:auto}'
+  +'table.pgt{width:100%;border:none;border-collapse:collapse;table-layout:auto;margin-top:-30px}'
+  +'.jh1{position:relative;z-index:2;background:#fff;padding-bottom:1px}'
+  +'.jhc{height:26px;margin-bottom:4px;box-sizing:border-box;display:flex;align-items:center;gap:10px;border:1.6px solid #111827;border-radius:7px;overflow:hidden;font-size:12px;color:#111827;white-space:nowrap}'
+  +'.jhc b{font-size:14px;font-weight:700}.jhc .jhcb{align-self:stretch;display:flex;align-items:center;padding:0 12px;font-size:11px;font-weight:700;letter-spacing:.08em}'
+  +'.jhc .jhcd{margin-left:auto;padding-right:10px;font-weight:600}'
   +'table.pgt > thead > tr > td,table.pgt > tbody > tr > td{border:none;padding:0;vertical-align:top;background:transparent}'
   +'table.pgt > tbody > tr,table.pgt > tbody > tr > td{break-inside:auto;page-break-inside:auto}'   /* แถวเดียวที่ยาวทั้งใบ ต้องแบ่งหน้าได้ */
   +'tr{break-inside:avoid;page-break-inside:avoid}'   /* §guidePage2 · ห้ามตัดกลางแถว */
@@ -23085,7 +23089,10 @@ function pckGuideJobSheet(bid, date, rows, vd){
   var _col=(typeof pckBoatColor==='function')?(pckBoatColor(bid)||'#111827'):'#111827';
   var _ink=(typeof bookingV2ContrastInk==='function')?bookingV2ContrastInk(_col):'#fff';
   return '<div class="sheet d'+dens+'">'
-    +'<table class="pgt"><thead><tr><td>'   /* §guideHead2 · ทุกอย่างใน thead นี้จะซ้ำทุกหน้า */
+    /* §gjContHead (2026-12-29) · owner ดูตัวอย่าง 3 หน้า: "Header ควรจะต้องต่างกันหน่อย"
+       หน้าแรก = หัวเต็ม + แถบสรุป (.jh1 · อยู่นอก thead จึงมีหน้าเดียว) · หน้า 2 ขึ้นไป = แถบบาง "CONTINUED" (.jhc · อยู่ใน thead จึงซ้ำทุกหน้า)
+       thead ซ้ำที่หน้าแรกด้วย · ตารางจึงถูกดึงขึ้นไปซ่อนใต้ท้ายหัวเต็ม (margin-top ติดลบเท่าความสูงแถบบาง) */
+    +'<div class="jh1">'
     +'<div class="jh" style="background:'+_col+';color:'+_ink+'"><div class="jlogo">LA</div>'
     +'<div><div class="jt1">GUIDE JOB ORDER</div></div>'
     +'<div style="margin-left:22px"><div class="jbname">'+e(boat.name||bid)+'</div>'
@@ -23117,6 +23124,11 @@ function pckGuideJobSheet(bid, date, rows, vd){
       +(_crewTxt?('<span class="jcv">'+e(_crewTxt)+'</span>'):'')
       +(_islTxt?('<span class="jslab" style="margin-left:4px">ASST. GUIDE</span><span class="jcv">'+e(_islTxt)+'</span>'):'')
       +'</div>'):'')
+    +'</div>'
+    +'<table class="pgt"><thead><tr><td>'   /* §guideHead2 · ทุกอย่างใน thead นี้จะซ้ำทุกหน้า */
+    +'<div class="jhc" style="border-color:'+_col+'"><span class="jhcb" style="background:'+_col+';color:'+_ink+'">CONTINUED</span>'
+      +'<b>'+e(boat.name||bid)+'</b><span>'+e(rt.name||rid||'')+(dep?(' &middot; DEP '+e(dep)):'')+'</span>'
+      +'<span class="jhcd">'+e(dTh)+'</span></div>'
     +'</td></tr></thead><tbody><tr><td>'   /* §guideHead2 · เนื้อหาไหลต่อไปหน้า 2 ได้ */
     +'<div class="tw"><table>'+THEAD+'<tbody>'+body+'</tbody></table></div>'
     +'</td></tr></tbody></table>'
@@ -24117,7 +24129,7 @@ function pckGuideJobOrder(bid){
     +'<script>(function(){var S=document.querySelectorAll(".sheet"),css="",many=S.length>1;'
     +'Array.prototype.forEach.call(S,function(el,i){var q=function(c){var x=el.querySelector(c);return x?String(x.textContent||"").replace(/["\\\\\\n\\r]/g," ").trim():"";};'
     +'el.style.page="gj"+i;'
-    +'css+="@page gj"+i+"{@bottom-right{content:\\""+q(".jbname")+"  \\\\00B7   "+q(".jdt")+"  \\\\00B7   PAGE \\" counter(page) \\" / \\" counter(pages)"+(many?" \\"  (all boats)\\"":"")+";font:700 12px Sarabun,sans-serif;color:#111827;padding-right:8mm;vertical-align:top;white-space:nowrap}}";});'
+    +'css+="@page gj"+i+"{@bottom-right{content:\\""+q(".jbname")+"  \\\\00B7   "+q(".jdt")+"  \\\\00B7   PAGE \\" counter(page) \\" / \\" counter(pages)"+(many?" \\"  (all boats)\\"":"")+";font:700 14px Sarabun,sans-serif;color:#111827;padding-right:8mm;vertical-align:top;white-space:nowrap}}";});'
     +'var st=document.createElement("style");st.textContent=css;document.head.appendChild(st);})();<\/script>'
     // §onePage · ตาข่ายสุดท้าย · วัดจริงหลังเรนเดอร์ ถ้าตารางยังล้นกรอบค่อยย่อทั้งใบ
     // (ระดับความหนาแน่นด้านบนจัดการได้เกือบทุกกรณีแล้ว อันนี้กันเคสสุดโต่ง เช่นชื่อยาวผิดปกติ)
@@ -24143,7 +24155,7 @@ function pckGuideJobOrder(bid){
     +'var _pr=document.createElement("div");'
     +'_pr.style.cssText="position:absolute;left:0;top:0;width:0;height:210mm;visibility:hidden;pointer-events:none";'
     +'el.appendChild(_pr); var PH=_pr.offsetHeight||794; _pr.parentNode.removeChild(_pr);'
-    +'var _cs=getComputedStyle(el), _hd=el.querySelector(".pgt > thead");'
+    +'var _cs=getComputedStyle(el), _hd=el.querySelector(".jh1");'
     +'var AV=PH-(parseFloat(_cs.paddingTop)||0)-(parseFloat(_cs.paddingBottom)||0)'
       +'-(_hd?_hd.getBoundingClientRect().height:0)-6;'   /* 6 = margin-top ของ .tw */
     +'if(AV<80) return;'
