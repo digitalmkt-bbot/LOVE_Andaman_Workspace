@@ -66550,11 +66550,13 @@ function pk3Body(flat, TY, TYM, ro){
       var blank=D.picks.filter(function(k){ var p=P[k]; return p&&p.ph&&!p.typed; }).length;
       var nOth=D.picks.filter(function(k){ return !!fromX(k); }).length;
       var gone=D.picks.filter(function(k){ return !P[k]; });
+      var gSv={}; ((D.id&&pkSetById(D.id)||{}).people||[]).forEach(function(q){ gSv[q.k]=q; });   /* §pkGone · ชื่อ/ประเภทที่บันทึกไว้ในชุด */
+      var goneL=gone.map(function(k){ return gSv[k]||{k:k}; });
       var ord=D.picks.slice().sort(function(a,b){ var pa=P[a]||{}, pb=P[b]||{}, ia=99, ib=99;
         TY.forEach(function(T,i){ if(T.k===pa.cat) ia=i; if(T.k===pb.cat) ib=i; }); return ia-ib; });
       var no=0;
       var trs=ord.map(function(k){ var p=P[k], T=p?(TYM[p.cat]||TY[0]):null; no++;
-        if(!p) return '<tr class="pk3-gone"><td class="n"><input type="checkbox" checked disabled></td><td class="n">'+no+'</td><td class="nmc"><span class="fx">(ชื่อนี้ไม่อยู่ในใบจองแล้ว)</span></td><td colspan="6" class="nt"><span class="dpb">หายจากใบจอง · ยกเลิก/ย้ายลำ · ติ๊กออกแล้วบันทึกใหม่</span></td></tr>';
+        if(!p) return '<tr class="pk3-gone"><td class="n"><input type="checkbox" checked disabled></td><td class="n">'+no+'</td><td class="nmc"><span class="fx">'+e((gSv[k]&&gSv[k].full)||'(ชื่อนี้ไม่อยู่ในใบจองแล้ว)')+'</span></td><td colspan="6" class="nt"><span class="dpb">'+(gSv[k]?(pkGoneTxt([gSv[k]],TY).replace(/ 1$/,'')+' · '):'')+'หายจากใบจอง · ยกเลิก/ย้ายลำ · ติ๊กออกแล้วบันทึกใหม่</span></td></tr>';
         var th=(String(p.nat2||'').toUpperCase()==='TH'), cls=[]; if(th) cls.push('pk-th'); if(D.fresh[k]) cls.push('pk3-new'); if(p.ph&&!p.typed) cls.push('pk-nn'); if(fromX(k)) cls.push('pk3-oth');
         return '<tr class="'+cls.join(' ')+'"><td class="n"><input type="checkbox" checked'+(ro||D.locked?' disabled':'')+' aria-label="อยู่ในชุด" onchange="pkSetTog(\''+e(k)+'\')"></td>'
           +'<td class="n">'+no+'</td><td class="nmc"><span class="'+(p.ph&&!p.typed?'nn':'fx')+'">'+e(p.full||'ยังไม่มีรายชื่อ')+'</span></td>'
@@ -66567,7 +66569,7 @@ function pk3Body(flat, TY, TYM, ro){
           +'<td class="m ctr nat">'+e(p.nat3||p.nat2||'')+'</td><td class="id"></td><td class="g">'+(T.grp==='ad'?'1':'0')+'</td><td class="g">'+(T.grp==='chd'?'1':'0')+'</td><td class="g">'+(T.grp==='inf'?'1':'0')+'</td>'
           +'<td class="nt">'+othB(k)+'<span class="dpb">ติ๊กออก · ติ๊กกลับได้</span></td><td class="cd"><span class="ro">'+e(T.code||'—')+'</span></td></tr>'; }).join('');
       var st = D.locked ? '<span class="st ok">ซื้อแล้ว · ล็อก</span>'
-        : gone.length ? '<span class="st bad">มี '+gone.length+' ชื่อที่หายจากใบจอง</span>'
+        : gone.length ? '<span class="st bad">มี '+gone.length+' ชื่อที่หายจากใบจอง · '+pkGoneTxt(goneL,TY)+'</span>'
         : short.length ? '<span class="st bad">คนไม่พอทั้งเส้นทาง · '+short.map(function(c){ return e(pkTkCat(c).s||c)+' ขาด '+((+want[c]||0)-(by[c]||0)); }).join(' · ')+'</span>'
         : tot ? ('<span class="st ok">ครบ '+D.picks.length+'/'+tot+(nOth?(' · จากลำอื่น '+nOth):'')+(blank?(' · รอชื่อ '+blank):'')+' · ไม่ซ้ำกับชุดอื่น</span>') : '<span class="st">ใส่จำนวนในตารางก่อน</span>';
       list='<div class="pk2-bh pk3-bh">'
@@ -66591,10 +66593,10 @@ function pk3Body(flat, TY, TYM, ro){
     }
   } else if(LV){   /* §pkLotView · รายชื่อทุกชุดของ Lot · อ่านอย่างเดียว */
     var lvLive={}; flat.forEach(function(x){ (x.B.people||[]).forEach(function(p){ if(!p.over) lvLive[pkSetKey(p)]=1; }); });
-    var lvN=0, lvGone=0, lvNo=0;
+    var lvN=0, lvGone=0, lvGoneL=[], lvNo=0;
     var lvRows=LVS.map(function(S){ var x=pkSetBoatX(flat,S.bid), nm=x?bn(x.B):e(S.bid), ppl=(S.people||[]).slice().sort(function(a,b){ var ia=99, ib=99; TY.forEach(function(T,i){ if(T.k===a.cat) ia=i; if(T.k===b.cat) ib=i; }); return ia-ib; });
-      var g=ppl.filter(function(q){ return !lvLive[q.k]; }).length; lvN+=ppl.length; lvGone+=g;
-      return '<tr class="pk3-lvh"><td colspan="10"><span class="bn" style="background:'+pk2BoatCol(S.bid)+'">'+nm+'</span><b>'+e(S.name||'')+'</b><span class="c">'+ppl.length+' คน</span>'+(g?('<span class="dpb">หาย '+g+'</span>'):'')+(S.bought?'<span class="okb">ซื้อแล้ว</span>':'')
+      var gL=ppl.filter(function(q){ return !lvLive[q.k]; }), g=gL.length; lvN+=ppl.length; lvGone+=g; lvGoneL=lvGoneL.concat(gL);
+      return '<tr class="pk3-lvh"><td colspan="10"><span class="bn" style="background:'+pk2BoatCol(S.bid)+'">'+nm+'</span><b>'+e(S.name||'')+'</b><span class="c">'+ppl.length+' คน</span>'+(g?('<span class="dpb">หาย '+g+' · '+pkGoneTxt(gL,TY)+'</span>'):'')+(S.bought?'<span class="okb">ซื้อแล้ว</span>':'')
         +'<button type="button" onclick="pkSetOpen(\''+e(S.id)+'\')" title="เปิดชุดนี้เพื่อแก้">เปิดชุด</button></td></tr>'
         +ppl.map(function(q){ var T=TYM[q.cat]||TY[0], gn=!lvLive[q.k], th=(String(q.nat3||'').toUpperCase()==='THA'); lvNo++;
           return '<tr class="'+(gn?'pk3-gone':(th?'pk-th':''))+'"><td class="n"></td><td class="n">'+lvNo+'</td><td class="nmc"><span class="'+(q.ph?'nn':'fx')+'">'+e(q.full||'ยังไม่มีรายชื่อ')+'</span></td>'
@@ -66602,7 +66604,7 @@ function pk3Body(flat, TY, TYM, ro){
             +'<td class="g'+(T.grp==='ad'?' on':'')+'">'+(T.grp==='ad'?'1':'0')+'</td><td class="g'+(T.grp==='chd'?' on':'')+'">'+(T.grp==='chd'?'1':'0')+'</td><td class="g'+(T.grp==='inf'?' on':'')+'">'+(T.grp==='inf'?'1':'0')+'</td>'
             +'<td class="nt">'+(q.vc?('<span class="vc">ใบ '+e(q.vc)+'</span>'):'')+(gn?'<span class="dpb">หายจากใบจอง</span>':'')+(q.ph&&!gn?'<span class="nnb">รอชื่อ</span>':'')+'</td>'
             +'<td class="cd"><span class="ro">'+e(T.code||'—')+'</span></td></tr>'; }).join(''); }).join('');
-    list='<div class="pk2-bh pk3-bh"><span class="bn">Lot '+LV+'</span><span class="mt">'+LVS.length+' ชุด · <b>'+lvN+' คน</b>'+(lvGone?(' · <b style="color:#B3261E">หาย '+lvGone+'</b>'):'')+'</span><span class="sp"></span>'
+    list='<div class="pk2-bh pk3-bh"><span class="bn">Lot '+LV+'</span><span class="mt">'+LVS.length+' ชุด · <b>'+lvN+' คน</b>'+(lvGone?(' · <b style="color:#B3261E">หาย '+lvGone+' ('+pkGoneTxt(lvGoneL,TY)+')</b>'):'')+'</span><span class="sp"></span>'
       +'<button type="button" class="ol" onclick="pkSetXls(\'lot:'+LV+'\')">&#8681; Excel Lot '+LV+'</button><button type="button" class="ol" onclick="pkLotViewTog(0)">ปิดมุมมอง Lot</button></div>'
       +'<div class="pk3-info"><span>ทุกชุดของ Lot '+LV+' · อ่านอย่างเดียว · จะแก้ชุดไหนกด "เปิดชุด" หรือกดแถวเรือในตาราง</span></div>'
       +'<div class="pk2-shw"><div class="pk-sheet pk3-sheet"><table><colgroup><col class="c-ck"><col class="c-no"><col class="c-nm"><col class="c-na"><col class="c-id"><col class="c-g"><col class="c-g"><col class="c-g"><col class="c-nt"><col class="c-cd"></colgroup>'
@@ -66614,6 +66616,15 @@ function pk3Body(flat, TY, TYM, ro){
   return '<div class="pk2-fcs">'+pk2FamChips(flat,'sets')+'<span class="cs">Ticket Management · '+e(pc2D(date))+'</span></div>'+pick+tbl+'<div class="pk3-lst" style="display:contents">'+list+'</div>';   /* §pkListFast */
 }
 /* ── การ์ดขวา · ชุดที่บันทึกแล้ว · ตั๋วตามประเภทในชุด · กติกา ── */
+/* §pkGone (2026-12-29) · owner "หาย บอกด้วยว่าอะไรหาย ผญท ผญตช" · คนในชุดที่ไม่อยู่ในใบจองแล้ว แยกตามประเภทตั๋วที่บันทึกไว้ในชุด · แสดงผลอย่างเดียว */
+var PK_GONE_LB={adTH:'ผญท', chTH:'ดญท', adFR:'ผญตช', chFR:'ดญตช', inf:'เด็กเล็ก'};
+function pkGoneTxt(list, TY){
+  var c={}; list.forEach(function(q){ c[q.cat]=(c[q.cat]||0)+1; });
+  var ks=TY.map(function(T){ return T.k; }).filter(function(k){ return c[k]; });
+  Object.keys(c).forEach(function(k){ if(ks.indexOf(k)<0) ks.push(k); });
+  return ks.map(function(k){ var T=TY.filter(function(t){ return t.k===k; })[0]; return poE(PK_GONE_LB[k]||(T&&T.s)||'ไม่ทราบประเภท')+' '+c[k]; }).join(' · ');
+}
+function pkGoneNames(list){ return list.map(function(q){ return poE(q.full||'ยังไม่มีรายชื่อ'); }).join(', '); }
 function pk3Side(flat, TY, TYM, ro, part){
   var e=poE, date=_poDate, sets=pkSets(date), D=pkSetDraft();
   var bn=function(bid){ var x=pkSetBoatX(flat,bid); return e((x&&x.B.boat&&x.B.boat.name)||bid); };
@@ -66626,7 +66637,7 @@ function pk3Side(flat, TY, TYM, ro, part){
   var fmtB=function(n){ return '฿ '+pkCalcFmt(n); };
   var missAll={}, grand=0, grandN=0;
   var mvBtn=function(S){ return (ro||!pkLotMine(S))?'':pkLotSelHtml(pkLotOf(S),'pkSetLot(\''+e(S.id)+'\',this.value)'); };   /* §pkLot */
-  var setRow=function(S){ var n=(S.people||[]).length, gone=(S.people||[]).filter(function(q){ return !live[q.k]; }).length, on=!!(D&&D.id===S.id);
+  var setRow=function(S){ var n=(S.people||[]).length, goneL=(S.people||[]).filter(function(q){ return !live[q.k]; }), gone=goneL.length, on=!!(D&&D.id===S.id);
     var wait=waitOf(S); if(wait){ waitAll+=wait; waitSets++; }   /* §pkSetWait */
     var A=pkSetAmt(S); A.miss.forEach(function(c){ missAll[c]=1; }); grand+=A.amt; grandN+=n;
     var what=Object.keys(A.by).map(function(c){ return e((TYM[c]||{}).s||c)+' '+A.by[c]; }).join(' · ');
@@ -66634,7 +66645,7 @@ function pk3Side(flat, TY, TYM, ro, part){
       +'<span class="bn" style="background:'+pk2BoatCol(S.bid)+'">'+bn(S.bid)+'</span>'
       +'<span class="t"><b>'+e(S.name||'')+'</b><small>'+what+(S.by?(' · '+e(S.by)):'')+'</small></span>'
       +'<span class="v"><b>'+n+'</b><em class="amt'+(A.miss.length?' pt':'')+'" title="'+(A.miss.length?('ยังไม่ตั้งราคา: '+A.miss.map(function(c){ return e((TYM[c]||{}).s||c); }).join(', ')):'จำนวน × ราคา/ใบ จากตารางคำนวณ')+'">'+(A.amt||!A.miss.length?fmtB(A.amt):'ยังไม่ตั้งราคา')+(A.miss.length&&A.amt?' +':'')+'</em>'
-      +'<small class="'+(gone?'bad':(wait?'wt':(S.bought?'ok':'rd')))+'">'+(gone?('หาย '+gone):(wait?('&#9888; รอชื่อ '+wait):(S.bought?'ซื้อแล้ว':'พร้อมซื้อ')))+'</small></span></button></div>'; };
+      +'<small class="'+(gone?'bad':(wait?'wt':(S.bought?'ok':'rd')))+'"'+(gone?(' title="หายจากใบจอง: '+pkGoneNames(goneL)+'"'):'')+'>'+(gone?('หาย '+gone+'<br>'+pkGoneTxt(goneL,TY)):(wait?('&#9888; รอชื่อ '+wait):(S.bought?'ซื้อแล้ว':'พร้อมซื้อ')))+'</small></span></button></div>'; };
   var boatRows=function(list){ var order=[], byB={}; list.forEach(function(S){ if(!byB[S.bid]){ byB[S.bid]=[]; order.push(S.bid); } byB[S.bid].push(S); });
   return order.map(function(bid){ var G=byB[bid], h=G.map(setRow).join('');
     if(G.length>1){ var bt=0, bnn=0; G.forEach(function(S){ bt+=pkSetAmt(S).amt; bnn+=(S.people||[]).length; });
