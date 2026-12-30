@@ -19,7 +19,8 @@
   var O = window.laOps; if(!O) return;
 
   var state = {
-    salesLoadedFor: {}
+    salesLoadedFor: {},
+    salesSeq: 0            // §daySales · bumped each time this window changes or re-reads one booking's sales
   };
   var originals = {};
 
@@ -474,6 +475,7 @@
 
   function upsertExtra(row, clientBookingId){
     var mapped = fromServerTourSale(row, clientBookingId);
+    state.salesSeq++;
     var target = listExtras();
     var idx = target.findIndex(function(x){ return x && x.id === mapped.id; });
     if(idx < 0) target.push(mapped);
@@ -482,6 +484,7 @@
   }
 
   function removeExtraLocal(id){
+    state.salesSeq++;
     var target = listExtras();
     var idx = target.findIndex(function(x){ return x && x.id === id; });
     if(idx >= 0) target.splice(idx, 1);
@@ -493,6 +496,7 @@
     if(!sid) return Promise.resolve([]);
     return O.get('/v1/bookings/' + enc(sid) + '/tour-sales').then(function(res){
       var rows = (res && res.tour_sales) || [];
+      state.salesSeq++;
       var target = listExtras();
       for(var i = target.length - 1; i >= 0; i--){
         if(target[i] && (target[i].bookingId === cid || target[i].serverBookingId === sid)){
@@ -504,6 +508,25 @@
       state.salesLoadedFor[cid] = true;
       return mapped;
     });
+  }
+
+  /* §daySales (2026-12-30) · Panwa pier: "ทำไมตรงนี้ไม่มีขึ้นหางยาวให้" (LOV-5744556, LOV-9548133). A sale added with "+ ขายเพิ่ม" was read
+     only for a booking whose sale box was opened in this window, so its tag showed on the machine that sold it and nowhere else.
+     This puts a whole day's sales, as the server answered them, into the list every tag is drawn from.
+     bookingIds = the bookings the answer covers (a sale of theirs that is no longer in it was deleted); null = every booking of the day.
+     seq = salesSeq() from before the read: when this window changed a sale meanwhile the answer is older than the page, so it is left out. */
+  function applyDaySales(date, rows, bookingIds, seq){
+    if(seq != null && seq !== state.salesSeq) return false;
+    var target = listExtras(), have = {}, covers = null;
+    (rows || []).forEach(function(r){ if(r && r.id) have[r.id] = 1; });
+    if(bookingIds){ covers = {}; bookingIds.forEach(function(id){ covers[id] = 1; }); }
+    for(var i = target.length - 1; i >= 0; i--){
+      var x = target[i];
+      if(!x || !x._fromOpsBackend || (!have[x.id] && (x.tripDate !== date || (covers && !covers[x.serverBookingId])))) continue;
+      target.splice(i, 1);
+    }
+    (rows || []).forEach(function(r){ if(r && r.id) target.push(fromServerTourSale(r)); });
+    return true;
   }
 
   /* §exSplitPay · legacy's "split:cash=400|card=250" (or a parts list) → the server's method "split" and its parts. One part is a plain sale. */
@@ -1332,6 +1355,8 @@
     updateMeals: updateMealsServer,
     writeCheckin: writeCheckinServer,
     loadTourSales: loadTourSalesForBooking,
+    salesSeq: function(){ return state.salesSeq; },
+    applyDaySales: applyDaySales,                      // §daySales · 44-ops-pier-money.js (Pier Check-in), 83-ops-day-sales.js (By trip)
     saveTourSale: saveTourSaleServer,
     deleteTourSale: deleteTourSaleServer,
     collectTourSale: collectTourSaleServer,

@@ -34,8 +34,15 @@
     var d = days[date] || (days[date] = { at: 0, rows: {}, loading: null, sig: '' });
     if(d.loading) return d.loading;
     if(!force && d.at && Date.now() - d.at < TTL) return Promise.resolve(d);
+    var D = O.dayActions, seq = D && D.salesSeq ? D.salesSeq() : null;
     d.loading = O.get('/v1/pier-money', { date: date }).then(function(res){
       var rows = {};
+      /* §daySales · the same answer carries every booking's "ขายเพิ่ม" sales: the Add-on column draws its tags from them */
+      if(D && D.applyDaySales){
+        var ids = [], sales = [];
+        ((res && res.rows) || []).forEach(function(r){ ids.push(r.booking_id); if(Array.isArray(r.tour_sales)) sales = sales.concat(r.tour_sales); });
+        D.applyDaySales(date, sales, ids, seq);
+      }
       ((res && res.rows) || []).forEach(function(r){ rows[r.booking_id] = r; });
       var sig = JSON.stringify(res && res.rows || []);
       var changed = sig !== d.sig;
