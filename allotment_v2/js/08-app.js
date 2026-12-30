@@ -8824,6 +8824,9 @@ function ovnDayTh(d){
   try{ return new Date(String(d)+'T12:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short'}); }
   catch(_){ return String(d); }
 }
+/* §ovnBackTxt (2026-12-30) · pier: "กรณีลูกค้าค้างเกาะ ให้ระบุให้ชัดได้มั้ยว่า กลับเอง หรือกลับวันที่เท่าไหร่"
+   ใบ OVN o/w (กลับเอง) ไม่มีวันกลับ ป้ายเดิมเลยขึ้น "ค้างเกาะ · กลับ" แล้วว่าง · ทุกหน้าใช้คำจากตรงนี้ที่เดียว */
+function ovnBackTxt(self, d){ return self ? 'กลับเอง' : (d ? ('กลับ '+ovnDayTh(d)) : 'ยังไม่ระบุวันกลับ'); }
 function bkIsOvnOutbound(t){ return !!(t && t.ovn==='return' && t.ovnReturnDate); }
 
 /* ══ §btSwap (2026-11-09) · owner "พอเปลี่ยนเรือแล้ว ในหน้านี้ (By trip) จะเป็นยังไง" → Mockup → "ทำ" ═══════════
@@ -21518,6 +21521,7 @@ function pckCardCSS(scope){ return ''
         +'border-radius:7px;padding:2px 8px;font-size:10.5px;font-weight:700;line-height:1.35;max-width:230px;overflow-wrap:break-word}'
   +scope+' .pck-drop.self{background:#F5F4F0;border-color:#E0DDD4;color:#7a7972;font-weight:600}'
   +scope+' .pck-drop.ovn{background:#EDE7FB;border-color:#D6C9F2;color:#5B289A;font-weight:800}'
+  +scope+' .pck-drop.ovn.own{background:#FBEAD5;border-color:#F0D3A8;color:#9A5B00}'
   // §pierMeal · อาหารพิเศษ · ป้าย + ปุ่มแก้หน้างาน
   +scope+' .pck-mcell{display:flex;flex-wrap:wrap;gap:4px;align-items:center}'
   // §pierNote · โน้ตหน้างาน · กินเต็มบรรทัดใต้ป้าย จะได้อ่านออกโดยไม่ต้องชี้เมาส์
@@ -21816,7 +21820,7 @@ function pckMgCore(r, b, date, kd, on, ck, actual, sheet){
 function pckDropHtml(b, date, sp){
   var d = sp ? pckPartDrop(b, date, sp) : ((typeof pckJobDrop === 'function') ? pckJobDrop(b, date) : null);   /* §partOwn */
   if(!d) return '';
-  return '<div class="pck-drop' + (d.self ? ' self' : '') + (d.ovn ? ' ovn' : '') + '" title="' + (d.ovn ? 'ลูกค้าค้างคืนบนเกาะ · ไม่กลับวันนี้ · รถส่งกลับเป็นงานของวันกลับ' : 'จุดส่งขากลับ · รถที่พากลับ') + '">'
+  return '<div class="pck-drop' + (d.self ? ' self' : '') + (d.ovn ? ' ovn' : '') + ((d.van && d.van.ovnSelf) ? ' own' : '') + '" title="' + (d.ovn ? ((d.van && d.van.ovnSelf) ? 'ลูกค้าค้างคืนบนเกาะ · กลับเอง ไม่ได้กลับกับเรา · ไม่ต้องจัดเรือและรถกลับ' : 'ลูกค้าค้างคืนบนเกาะ · ไม่กลับวันนี้ · รถส่งกลับเป็นงานของวันกลับ') : 'จุดส่งขากลับ · รถที่พากลับ') + '">'
        + (d.t ? ('&#8627; ส่ง ' + ckEsc(d.t)) : '')
        + (d.van ? ((d.t?' · ':'') + ckEsc(ckRetVanTxt(d.van))) : '')
        + '</div>';
@@ -23311,7 +23315,7 @@ function ckRetVan(b, date){
   var ri = (typeof bookingV2RetInfo === 'function') ? bookingV2RetInfo(b, date) : null;
   if(!ri) return null;
   /* §ovnOutNoRet · วันขาไปของใบค้างคืน · ไม่มีรถกลับวันนี้ · บอกว่าค้างเกาะ กลับวันไหน (ใบงานรถ · เช็คอินรถ · เช็คอินหน้าท่า · ใบไกด์ ใช้ตัวนี้ร่วมกัน) */
-  if(ri.ovnOut) return { t:'ค้างเกาะ · กลับ '+((typeof ovnDayTh==='function'&&ri.ovnRetDate)?ovnDayTh(ri.ovnRetDate):(ri.ovnRetDate||'')), kind:'ovn' };
+  if(ri.ovnOut){ var _ov={ t:'ค้างเกาะ · '+ovnBackTxt(ri.ovnSelf, ri.ovnRetDate), kind:'ovn' }; if(ri.ovnSelf) _ov.ovnSelf=true; return _ov; }   /* §ovnBackTxt */
   if(ri.selfRet) return { t:'กลับเอง', kind:'self' };
   if(ri.retId){
     var v = (typeof vehGet==='function') ? vehGet(ri.retId) : null;
@@ -28607,7 +28611,7 @@ function tsSendBack(b, date){
   var ri=(typeof bookingV2RetInfo==='function')?bookingV2RetInfo(b,date):null;
   if(!ri) return null;
   if(ri.selfRet) return { t:String(ri.drop||'').replace(/\s*\(self-?arrive\)/i,'').trim()||'—', tag:'กลับเอง', cls:'n' };
-  if(ri.ovnOut) return { t:'ค้างเกาะ', tag:'\ud83c\udf19 กลับ '+((typeof ovnDayTh==='function'&&ri.ovnRetDate)?ovnDayTh(ri.ovnRetDate):ri.ovnRetDate), cls:'n' };   /* §ovnOutNoRet · Travel Summary */
+  if(ri.ovnOut) return { t:'ค้างเกาะ', tag:'\ud83c\udf19 '+ovnBackTxt(ri.ovnSelf, ri.ovnRetDate), cls:'n' };   /* §ovnOutNoRet · Travel Summary */
   if(!ri.sep) return null;                                   // ส่งจุดเดิมกับตอนรับ
   if(ri.arranged){ var vn=ri.retId?(((typeof vehGet==='function'?vehGet(ri.retId):null)||{}).name||ri.retId):'';
     return { t:ri.drop||'—', tag:'↩ '+vn, cls:'g' }; }
