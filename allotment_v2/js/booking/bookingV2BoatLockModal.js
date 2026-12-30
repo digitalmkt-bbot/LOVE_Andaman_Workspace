@@ -4,8 +4,12 @@ function bookingV2BoatLockModal(){
   /* §bkLock · เฉพาะเส้นทางเรือ · โปรแกรมบก (City Tour, รับส่งสนามบิน, โชว์) ไม่มีเรือให้ล็อก
      กติกาเดียวกับทั้งระบบ · ถามผ่าน laIsLandRoute() จุดเดียวเหมือนหน้าจอฝั่งเรืออื่น ๆ */
   const ROU=(typeof ROUTES!=='undefined'?ROUTES:[]).filter(r=>r && (typeof laIsLandRoute!=='function' || !laIsLandRoute(r.id)));
+  /* §bkLockPier (2026-12-30) · owner "แยกท่าเรือให้หน่อย" · จัดกลุ่มตามท่า เรียงตามลำดับหน้า Program Config เหมือนฟอร์มล็อกที่นั่ง (§lkRouteSea) */
+  if(typeof laRouteOrdCmp==='function') ROU.sort((a,c)=>laRouteOrdCmp(a.id,c.id));
+  const ROUP=[]; ROU.forEach(r=>{ const p=r.pier||''; if(ROUP.indexOf(p)<0) ROUP.push(p); });
   const routeOpts='<option value="">— เลือกเส้นทาง —</option>'
-    + ROU.map(r=>`<option value="${E(r.id)}" ${f.routeId===r.id?'selected':''}>${E(r.name)}</option>`).join('');
+    + ROUP.map(p=>`<optgroup label="${E((typeof laPierName==='function')?laPierName(p||'other'):(p||'-'))}">`
+      + ROU.filter(r=>(r.pier||'')===p).map(r=>`<option value="${E(r.id)}" ${f.routeId===r.id?'selected':''}>${E(r.name)}</option>`).join('') + '</optgroup>').join('');
   const agentList=(typeof SB_AGENTS!=='undefined'?SB_AGENTS:[]).map(a=>`<option value="${E(a.name)}"></option>`).join('');
   const list=bookingV2BoatLockPickList(f.date,f.routeId,f.editId||null);
   const lab='display:block;font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#6e675e;margin-bottom:5px';
