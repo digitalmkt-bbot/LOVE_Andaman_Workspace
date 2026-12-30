@@ -45,7 +45,7 @@
     Promise.all([o.get('/v1/history/sheets'), o.get('/v1/history/agent-names', S.nameMonth ? { month: S.nameMonth } : undefined), S.agents ? Promise.resolve(null) : o.get('/v1/agents', { active: 'all' })]).then(function(r){
       S.sheets = r[0].sheets || []; S.names = r[1];
       if(S.nameMonth && !S.sheets.some(function(x){ return x.month === S.nameMonth; })){ S.nameMonth = ''; return loadData(); }
-      if(r[2]){ var list = r[2].agents || r[2].items || r[2] || []; S.agents = (Array.isArray(list) ? list : []).map(function(a){ return { id: a.id, name: a.name || a.id, color: a.color || '' }; }).sort(function(a, b){ return a.name.localeCompare(b.name); }); }
+      if(r[2]){ var list = r[2].agents || r[2].items || r[2] || []; S.agents = (Array.isArray(list) ? list : []).map(function(a){ return { id: a.id, name: a.name || a.id, color: a.color || '', market: a.market_id || '' }; }).sort(function(a, b){ return a.name.localeCompare(b.name); }); }
       if(isOpen()) draw();
     }, function(e){ fail('โหลดข้อมูลปีที่แล้วไม่สำเร็จ', e); });
   }
@@ -188,7 +188,7 @@
     else if(S.tab === 'data') html += dataTab();
     else if(S.loading && !d) html += '<div class="card"><div class="cb" style="padding:30px;text-align:center;color:#6B7285">กำลังโหลด…</div></div>';
     else if(!d || !d.programs || !d.programs.length) html += '<div class="card"><div class="cb" style="padding:26px"><b>ยังไม่มีข้อมูลของ ' + monthTh(base) + '</b><div class="note">ไปที่แท็บ "ข้อมูลปีที่แล้ว" แล้วอัปโหลด Excel ของชีทแต่ละโปรแกรม</div></div></div>';
-    else html += strip(s, d) + '<div class="wrap">' + side(d) + '<div class="pane">' + (S.tab === 'agents' ? agentsTab() : overview()) + '</div></div>';
+    else html += strip(s, d) + '<div class="wrap">' + side(d) + '<div class="pane">' + (S.tab === 'agents' ? agentsTab() : S.tab === 'markets' ? marketsTab() : overview()) + '</div></div>';
     html += '</div>';
     /* §lyPin · keep where the reader was inside the two scrolling columns, unless the view itself changed */
     var vk = [S.tab, S.prog, S.month, S.agent || ''].join('|'), po = h.querySelector('.pane'), so = h.querySelector('.side');
@@ -231,7 +231,7 @@
       + (cut > 0 && cut < 99 ? '<div class="nm"><b>' + fmt(tyF) + '<small class="' + cls(tyF, lyF) + '" style="color:' + (tyF >= lyF ? GRN : RED) + '">' + pctTxt(tyF, lyF) + '</small></b><span>Trips ' + cut + '–' + days.length + ' ' + m + '</span><em>ปีที่แล้ว ' + fmt(lyF) + '</em></div>' : '')
       + '<div class="nm g"><b style="color:#7A879F">' + fmt(s.ly_final) + '</b><span>Last year final</span><em>เข้าเพิ่มหลังวันนี้ ' + fmt(s.ly_final - s.ly_otb) + '</em></div>'
       + '<div class="nm ' + cls(proj, s.ly_final) + '"><b>' + fmt(proj) + '<small style="color:' + (proj >= s.ly_final ? GRN : RED) + '">' + pctTxt(proj, s.ly_final) + '</small></b><span>Projection</span><em>ถ้าเข้าเพิ่มเท่าปีที่แล้ว</em></div>'
-      + '<div class="view"><span>VIEW</span>' + [['overview','Overview'],['agents','Agents']].map(function(t){ return '<button class="tab' + (S.tab === t[0] ? ' on' : '') + '" data-lyc="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>'
+      + '<div class="view"><span>VIEW</span>' + [['overview','Overview'],['agents','Agents'],['markets','Markets']].map(function(t){ return '<button class="tab' + (S.tab === t[0] ? ' on' : '') + '" data-lyc="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>'
       + '</div>';
   }
   function side(d){
@@ -415,6 +415,70 @@
       + '<input class="srch" data-lyc-in="agq" value="' + esc(S.agQ) + '" placeholder="ค้นหาเอเจนต์"></div>'
       + '<div class="cb"><table class="t"><tr><th>Agent</th>' + th('Booked now', 'ty') + th('Last year same day', '') + th('Change', 'diff') + th('Last year final', 'ly') + '</tr>' + rows + '</table>'
       + (list.length > 400 ? '<div class="note">แสดง 400 แถวแรก ใช้ช่องค้นหาเพื่อดูที่เหลือ</div>' : '') + '</div></div>';
+    return html;
+  }
+  /* ───────── §lyMarket (2026-12-30) · owner (Agents view): "ถ้าเพิ่ม Market ด้วยได้ไหม"
+     มุมมองที่สาม: รวมเอเจนต์ตาม Market ของระบบ (Config › Markets: Russian, OTA, Hotel, Counter Tour ...) ทั้งปีนี้และปีที่แล้ว
+     ชีทปีที่แล้วไม่มี Market ต่อบุคกิ้ง: ยอดปีที่แล้วตามชื่อที่จับคู่กับเอเจนต์ในระบบแล้ว จึงใช้ Market ปัจจุบันของเอเจนต์นั้นทั้งสองปี
+     B2C (พนักงานขาย + ช่องทางบริษัท) เป็นก้อนของตัวเอง · ชื่อจากชีทที่ยังไม่จับคู่ และเอเจนต์ที่ยังไม่ตั้ง Market แยกเป็นก้อนท้าย ไม่เดาให้ */
+  function marketList(){ var m = []; try{ if(typeof SB_MARKETS !== 'undefined' && Array.isArray(SB_MARKETS)) m = SB_MARKETS; }catch(e){} return m; }
+  function marketOf(a){
+    if(a.kind === 'b2c') return 'b2c';
+    if(a.kind !== 'b2b') return 'unm';
+    var g = null; try{ if(typeof SB_AGENTS !== 'undefined' && Array.isArray(SB_AGENTS)) g = SB_AGENTS.filter(function(x){ return x.id === a.key; })[0]; }catch(e){}
+    var mk = g && g.market; if(!mk){ var h = (S.agents || []).filter(function(x){ return x.id === a.key; })[0]; mk = h && h.market; }
+    return mk || 'none';
+  }
+  function marketGroups(all){
+    var M = {}, order = [];
+    marketList().forEach(function(m){ M[m.id] = { id: m.id, name: m.name, color: m.color || BLUE, ty: 0, ly_otb: 0, ly_final: 0, agents: [] }; order.push(m.id); });
+    var extra = { b2c: ['B2C · Love Andaman', GOLD], none: ['ยังไม่ตั้ง Market', '#8A91A3'], unm: ['ยังไม่จับคู่ · ชื่อจากชีท', '#B6BECC'] };
+    (all || []).forEach(function(a){
+      var id = marketOf(a), g = M[id];
+      if(!g){ var x = extra[id] || [id, '#8A91A3']; g = M[id] = { id: id, name: x[0], color: x[1], ty: 0, ly_otb: 0, ly_final: 0, agents: [], extra: !!extra[id] }; }
+      g.ty += a.ty; g.ly_otb += a.ly_otb; g.ly_final += a.ly_final; g.agents.push(a);
+    });
+    var rank = function(g){ return g.id === 'unm' ? 3 : g.id === 'none' ? 2 : 0; };
+    return Object.keys(M).map(function(k){ return M[k]; }).filter(function(g){ return g.agents.length; })
+      .sort(function(a, b){ return rank(a) - rank(b) || Math.max(b.ty, b.ly_final) - Math.max(a.ty, a.ly_final); });
+  }
+  /* a login whose agent list is scoped (sales) does not hold every agent's market: read the light list once (id, name, colour, market) */
+  function ensureMarkets(){
+    if(S.mkAsked) return; S.mkAsked = 1;
+    var o = O(); if(!o || !o.get) return;
+    o.get('/v1/agents', { active: 'all', names: 'all' }).then(function(r){
+      var list = (r && (r.agents || r.items)) || r || []; if(!Array.isArray(list)) return;
+      var have = {}; (S.agents = S.agents || []).forEach(function(a){ have[a.id] = a; });
+      list.forEach(function(a){ if(!a || !a.id) return; if(have[a.id]){ if(!have[a.id].market) have[a.id].market = a.market_id || ''; } else S.agents.push({ id: a.id, name: a.name || a.id, color: a.color || '', market: a.market_id || '' }); });
+      if(isOpen() && S.tab === 'markets') draw();
+    }, function(){});
+  }
+  function marketsTab(){
+    var d = S.data; if(!d || !d.agents) return box('ยังไม่มีข้อมูล');
+    ensureMarkets();
+    var G = marketGroups(d.agents), H = 190, max = Math.max.apply(null, G.map(function(g){ return Math.max(g.ty, g.ly_final); }).concat([1]));
+    var tot = G.reduce(function(n, g){ return n + g.ty; }, 0) || 1, open = S.mkOpen || {};
+    var caps = G.map(function(g){
+      return '<div class="cap' + (open[g.id] ? ' pick' : '') + '" data-lyc="mkopen" data-v="' + esc(g.id) + '" title="' + esc(g.name) + ' · ' + g.agents.length + ' ราย · ปีนี้ ' + fmt(g.ty) + ' · ปีที่แล้ว ณ วันเดียวกัน ' + fmt(g.ly_otb) + ' · ปีที่แล้วจบ ' + fmt(g.ly_final) + '">'
+        + '<div class="top" style="color:' + (g.ty >= g.ly_otb ? GRN : RED) + '">' + dif(g.ty, g.ly_otb) + '</div>' + stack(g.ty, g.ly_otb, g.ly_final, H / max, 34, false, g.color)
+        + '<div class="pc" style="color:' + (g.ty >= g.ly_otb ? GRN : RED) + '">' + (g.ly_otb ? pctTxt(g.ty, g.ly_otb) : 'new') + '</div>'
+        + '<div class="ft"><i style="background:' + g.color + '"></i><span>' + esc(g.name) + '</span><small>' + fmt(g.ty) + ' vs ' + fmt(g.ly_otb) + '</small></div></div>'; }).join('');
+    var html = '<div class="card"><div class="fh"><span class="k">1</span>Each market<span class="s">ปีนี้จองแล้ว เทียบปีที่แล้ว ณ วันเดียวกัน · กดแท่งเพื่อดูเอเจนต์ในตลาดนั้น</span>'
+      + '<span class="lg"><span><i style="background:linear-gradient(90deg,#c43a2e 0 33%,#2196be 33% 66%,#6c5ce7 66%)"></i>สีของ Market = เท่ากับปีที่แล้ว ณ วันเดียวกัน</span><span><i style="background:' + GRNS + '"></i>มากกว่าปีที่แล้ว</span><span><i style="background:' + HATR + '"></i>น้อยกว่าปีที่แล้ว</span><span><i style="background:' + REST + '"></i>ปีที่แล้วเข้าเพิ่มจนจบเดือน</span></span></div>'
+      + '<div class="grp fill" style="padding-bottom:10px"><div class="g" style="flex:1 1 0"><div class="caps" style="height:' + (H + 150) + 'px">' + caps + '</div></div></div></div>';
+    var rows = G.map(function(g){
+      var r = '<tr class="click' + (open[g.id] ? ' pick' : '') + '" data-lyc="mkopen" data-v="' + esc(g.id) + '"><td>' + (open[g.id] ? '▾ ' : '▸ ') + '<i style="display:inline-block;width:5px;height:14px;border-radius:2px;background:' + g.color + ';margin-right:8px;vertical-align:-2px"></i><b>' + esc(g.name) + '</b></td>'
+        + '<td>' + g.agents.length + '</td><td><b>' + fmt(g.ty) + '</b></td><td style="color:#5B6478">' + Math.round(g.ty / tot * 100) + '%</td><td>' + fmt(g.ly_otb) + '</td><td class="' + cls(g.ty, g.ly_otb) + '">' + (g.ly_otb ? pctTxt(g.ty, g.ly_otb) : (g.ty ? 'new' : '')) + '</td><td style="color:#7A879F">' + fmt(g.ly_final) + '</td></tr>';
+      if(open[g.id]) r += g.agents.slice().sort(function(a, b){ return Math.max(b.ty, b.ly_final) - Math.max(a.ty, a.ly_final); }).map(function(a){
+        return '<tr class="click" style="font-size:12.5px" data-lyc="mkagent" data-v="' + esc(a.key) + '" title="กดเพื่อดูเอเจนต์นี้รายโปรแกรม"><td style="padding-left:34px">' + agName(a) + '</td><td></td><td>' + fmt(a.ty) + '</td><td></td><td>' + fmt(a.ly_otb) + '</td><td class="' + cls(a.ty, a.ly_otb) + '">' + (a.ly_otb ? pctTxt(a.ty, a.ly_otb) : (a.ty ? 'new' : '')) + '</td><td style="color:#7A879F">' + fmt(a.ly_final) + '</td></tr>'; }).join('');
+      return r; }).join('');
+    var T = G.reduce(function(t, g){ t.ty += g.ty; t.lo += g.ly_otb; t.lf += g.ly_final; t.n += g.agents.length; return t; }, { ty: 0, lo: 0, lf: 0, n: 0 });
+    var none = G.filter(function(g){ return g.id === 'none'; })[0], unm = G.filter(function(g){ return g.id === 'unm'; })[0];
+    html += '<div class="card"><div class="fh"><span class="k">2</span>Markets<span class="s">' + G.length + ' กลุ่ม · กดชื่อเพื่อดูเอเจนต์</span></div>'
+      + '<div class="cb"><table class="t"><tr><th>Market</th><th>Agents</th><th>Booked now</th><th>Share</th><th>Last year same day</th><th>Change</th><th>Last year final</th></tr>' + rows
+      + '<tr class="tot"><td>รวม</td><td>' + T.n + '</td><td>' + fmt(T.ty) + '</td><td>100%</td><td>' + fmt(T.lo) + '</td><td class="' + cls(T.ty, T.lo) + '">' + pctTxt(T.ty, T.lo) + '</td><td>' + fmt(T.lf) + '</td></tr></table>'
+      + '<div class="note">Market ของทั้งสองปีมาจาก Market ที่ตั้งไว้ให้เอเจนต์ในระบบตอนนี้ ชีทปีที่แล้วไม่ได้เก็บ Market ต่อบุคกิ้ง'
+      + (none ? ' · เอเจนต์ ' + none.agents.length + ' รายยังไม่ได้ตั้ง Market (ตั้งได้ที่ Agent List)' : '') + (unm ? ' · ชื่อจากชีท ' + unm.agents.length + ' ชื่อยังไม่ได้จับคู่ (ไปที่ ข้อมูลปีที่แล้ว)' : '') + '</div></div></div>';
     return html;
   }
   /* แคปซูลเอเจนต์ใหญ่ 12 รายแรก แยก B2B / B2C */
@@ -682,6 +746,8 @@
     else if(a === 'nmon'){ S.nameMonth = v; loadData(); draw(); }
     else if(a === 'ags'){ if(v) { S.agSort = v; draw(); } }
     else if(a === 'agopen'){ S.open[v] = !S.open[v]; draw(); }
+    else if(a === 'mkopen'){ (S.mkOpen = S.mkOpen || {})[v] = !S.mkOpen[v]; draw(); }
+    else if(a === 'mkagent'){ S.agent = v; S.tab = 'agents'; draw(); }
     else if(a === 'agsel'){ S.agent = S.agent === v ? '' : v; draw(); var hh = host(); if(hh && hh.scrollIntoView && S.agent && !hh.querySelector('.ly.pin')) hh.scrollIntoView({ block: 'start' }); }
     else if(a === 'upsave') saveUpload(+v);
     else if(a === 'delsheet'){
