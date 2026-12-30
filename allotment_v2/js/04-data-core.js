@@ -15266,7 +15266,7 @@ function bopDChip(d, bid, op, pierKey){
   if(rent) tip+=rent.tip;
   return '<div class="ch'+(op?'':' fr')+(rent?rent.cls:'')+(fixed?' fx':'')+(changed?' pend':'')+'" data-bopd="chip" data-d="'+d+'" data-bid="'+E(bid)+'"'
     +(drag?(' draggable="true" ondragstart="bopDDragStart(event,\''+d+'\',\''+E(bid)+'\')" ondragend="bopDDragEnd(event)"'):'')
-    +' title="'+E(tip)+'">'
+    +(rent&&rent.at||'')+' title="'+E(tip)+'">'   /* §bopCxl · กดใบเรือเช่า */
     +(drag?'<span class="gr">⋮⋮</span>':'')+'<i class="dt" style="background:'+col+'"></i><b>'+E(b.name)+'</b>'+(rent?rent.mark:'')
     +(op?('<span class="pc'+capCls+'" style="color:'+(r>1?'#DC2626':'#B45309')+'"'+capAt+'>'+pax+'/'+cap+'</span><i class="br"><b style="width:'+Math.min(100,Math.round(r*100))+'%;background:'+bc+'"></b></i>')
         :('<span class="pc fr'+capCls+'"'+capAt+'>'+cap+'</span>'))
@@ -15297,7 +15297,7 @@ function bopDHtml(){
   var h='<div id="bopd-root" ondragover="bopDOver(event)" ondrop="bopDDrop(event)">';
   h+='<div class="bopd-bar"><button onclick="bopDShift(-7)" title="7 วันก่อนหน้า">‹</button><b>'+bopDDayLbl(days[0])+' '+MON[new Date(days[0]+'T12:00:00').getMonth()]+' → '+bopDDayLbl(days[6])+' '+MON[new Date(days[6]+'T12:00:00').getMonth()]+'</b>'
     +'<button onclick="bopDShift(7)" title="7 วันถัดไป">›</button><button onclick="bopDShift(0)">Today</button>'
-    +'<span class="hint"><b>ลากชื่อเรือ</b> · วางบนเรืออีกลำ = สลับ (ลูกค้าตามโปรแกรม) · เรือว่างวางทับ = เปลี่ยนแทน · วางช่องว่าง หรือปุ่ม "+" ที่ขอบช่อง = จัดลงโปรแกรมเพิ่ม · ลากกลับลานจอด = ถอด · ลากได้ในวันเดียวกัน</span></div>';
+    +'<span class="hint"><b>ลากชื่อเรือ</b> · วางบนเรืออีกลำ = สลับ (ลูกค้าตามโปรแกรม) · เรือว่างวางทับ = เปลี่ยนแทน · วางช่องว่าง หรือปุ่ม "+" ที่ขอบช่อง = จัดลงโปรแกรมเพิ่ม · ลากกลับลานจอด = ถอด · ลากได้ในวันเดียวกัน · <b>กดเรือเช่า</b> = จองแล้ว / ยกเลิกเช่า</span></div>';
   h+='<div class="bopd-scroll"><div class="bopd-in">';
   h+='<div class="hd" style="'+cols+'"><div class="lb">PIER · PROGRAM'+(typeof chOwnDragLegend==='function'?chOwnDragLegend():'')+'</div>';   /* §bopRent */
   days.forEach(function(d){ var t=new Date(d+'T12:00:00'), ops=bopDOps(d), nb=Object.keys(ops).length, px=0;
@@ -15343,6 +15343,10 @@ function bopDHtml(){
         var p=getBoatCurrentPier(x.boat,d); return p===pk || (p==='shop' && (x.boat.pier||x.boat.homePier)===pk); });
       if(U.length) anyU=true;
       uh+='<div class="cl">'+U.map(function(x){ var job=(x.jobNos&&x.jobNos.length)?x.jobNos[0]:'';
+        /* §bopCxl · วันที่ยกเลิกเรือเช่า ไม่ใช่เรือเสีย · ป้ายเทา "ยกเลิกเช่า" กดไปดูที่ Boat Status */
+        var sx=(!job&&x.boat.ownership==='charter'&&typeof chCxlIs==='function')?getStoredStatus(x.boat,d):null;
+        if(sx&&chCxlIs(sx)){ var wy=chCxlWhy(sx);
+          return '<span class="oo cx" role="button" onclick="chOwnGoStatus(\''+E(x.boat.id)+'\')" title="'+E(x.boat.name+' · ยกเลิกเรือเช่า'+(wy?' · '+wy:'')+' · กดเพื่อดูใน Boat Status')+'">'+E(x.boat.name)+' <i>ยกเลิกเช่า</i></span>'; }
         return '<span class="oo'+(job?' mj':'')+'" title="'+E(x.boat.name+' · '+(x.reason||''))+'">'+E(x.boat.name)+(job?' <i>'+E(job)+'</i>':'')+'</span>'; }).join('')+'</div>';
     });
     if(anyU) h+='<div class="rw oos" style="'+cols+'"><div class="lb"><span class="wr">🔧</span><span>Out of service</span></div>'+uh+'</div>';
@@ -15421,6 +15425,7 @@ function bopDCSS(){ var H='#bopd-root'; return '<style id="bopd-css">'
  +H+' .nf{font-size:10.5px;color:#B6C4BD}'
  +H+' .oo{font-size:10px;color:#6B7689;border:1px solid #E6EAF0;border-radius:7px;padding:2px 7px;background:#fff;white-space:nowrap}'
  +H+' .oo.mj{background:repeating-linear-gradient(135deg,#F7E3BF 0 5px,#fff 5px 8px);border-color:#E6B566;color:#5C4310;font-weight:700}'+H+' .oo i{font-style:normal;color:#7A4300}'
+ +H+' .oo.cx{background:#ECEEF2;border-color:#C5CAD4;color:#3E4658;cursor:pointer}'+H+' .oo.cx i{color:#6B7385;font-weight:700}'
  +H+' .bopd-tray{position:sticky;bottom:0;margin-top:12px;display:flex;align-items:center;gap:10px;background:#FFF8EB;border:1px solid #F6D9A8;border-radius:12px;padding:9px 12px;font-size:12px;z-index:5;box-shadow:0 -6px 16px -10px rgba(0,0,0,.25)}'
  +H+' .bopd-tray .n{background:#D97706;color:#fff;border-radius:999px;padding:1px 8px;font-weight:800}'
  +H+' .bopd-tray ul{list-style:none;display:flex;gap:4px 14px;flex-wrap:wrap;flex:1;margin:0;padding:0;color:#3E4658}'

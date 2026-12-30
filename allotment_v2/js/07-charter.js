@@ -475,7 +475,8 @@ function chOwnPop(boatId, logId, ds, anchor, markOnly){   /* markOnly · §bopRe
     +'</div>'
     +'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:11.5px">'
       +(markOnly?'<span style="color:#8A8F9C">มีผลทั้งช่วงเช่านี้</span>':'<a href="javascript:void(0)" onclick="chOwnPopClose();bsCellClick(\''+chCapE(ds)+'\',\''+chCapE(logId)+'\',1)" style="color:#185FA5;font-weight:600;text-decoration:none">+ เพิ่ม / แก้สถานะวันที่ '+chCapE(chCapD(ds))+'</a>')
-      +'<button type="button" onclick="chOwnPopClose()" style="border:none;background:none;color:#8A8F9C;cursor:pointer;font-size:16px;line-height:1">×</button></div>';
+      +'<button type="button" onclick="chOwnPopClose()" style="border:none;background:none;color:#8A8F9C;cursor:pointer;font-size:16px;line-height:1">×</button></div>'
+    +(markOnly?chOwnPopCxl(b,ds):'');   /* §bopCxl */
   document.body.appendChild(o);
   var r=anchor&&anchor.getBoundingClientRect?anchor.getBoundingClientRect():{left:innerWidth/2-135,right:innerWidth/2+135,top:innerHeight/2,bottom:innerHeight/2};
   var w=o.offsetWidth, h=o.offsetHeight;
@@ -485,6 +486,39 @@ function chOwnPop(boatId, logId, ds, anchor, markOnly){   /* markOnly · §bopRe
   setTimeout(function(){ document.addEventListener('mousedown', chOwnPopOut, true); },0);
   return true;
 }
+/* ══ §bopCxl (2026-12-30) · owner (ภาพกระดานลากจัดเรือ): "ให้เราสามารถกดยกเลิกเรือจากหน้านี้เลยได้ไหม มันก็จะลิ้งไปที่ Boat Status ได้เลย"
+   กดใบเรือเช่าบนกระดานลาก → กล่องเดิม (จอง / ยังไม่จอง) มีปุ่ม "ยกเลิกเรือเช่าวันนี้" + ลิงก์ไปหน้า Boat Status ของลำนั้น
+   ปุ่มเปิดกล่องยกเลิกตัวเดียวกับหน้า Boat Status (chCxlOpen) · เขียนแถวสถานะชุดเดียวกัน สองหน้าจึงตรงกันเอง
+   เรือที่ยังอยู่ในโปรแกรมวันนั้น (ทั้งที่บันทึกแล้วและที่ลากค้างไว้) ปุ่มกดไม่ได้ บอกว่าต้องทำอะไรก่อน */
+function chOwnCxlBlock(boatId, ds){
+  var name=function(op){ return (op&&op.route&&typeof bopDRouteName==='function')?bopDRouteName(op.route):'โปรแกรม'; };
+  var now=(typeof bopDOps==='function')?bopDOps(ds)[boatId]:null;
+  var saved=(typeof TRIPS!=='undefined'&&TRIPS[ds])?TRIPS[ds][boatId]:null;
+  if(now && (bopDFixed(now)||bopDHeld(ds,boatId))) return 'เรืออยู่ใน '+name(now)+' แบบเหมาลำ / ล็อคทั้งลำ / เปลี่ยนเรือ · เอาเรือออกจากรายการนั้นก่อน จึงยกเลิกได้';
+  var px=now?bopDPax(ds,boatId):0;
+  if(px>0) return 'เรืออยู่ใน '+name(now)+' มีลูกค้า '+px+' คน · ลากเรือว่างมาวางทับเพื่อเปลี่ยนแทน แล้วบันทึกก่อน';
+  if(now) return 'เรืออยู่ใน '+name(now)+' · ลากกลับ Free at pier แล้วบันทึกก่อน จึงยกเลิกได้';
+  if(saved) return 'ถอดออกจาก '+name(saved)+' แล้วแต่ยังไม่บันทึก · กดบันทึกการจัดเรือก่อน';
+  return '';
+}
+function chOwnPopCxl(b, ds){
+  var why=chOwnCxlBlock(b.id, ds), a=chCapE(b.id), d=chCapE(ds);
+  return '<div style="border-top:1px solid #EEF1F6;margin-top:9px;padding-top:9px">'
+    +'<button type="button" id="chown-cxl"'+(why?' disabled':'')+' onclick="chOwnPopClose();chCxlOpen(\''+a+'\',\''+d+'\')" style="width:100%;height:34px;border-radius:17px;font:700 12px inherit;font-family:inherit;'
+      +(why?'border:1px solid #E3E7EF;background:#F6F8FB;color:#9AA1AE;cursor:not-allowed':'border:1px solid #A8362B;background:#fff;color:#A8362B;cursor:pointer')+'">✕ ยกเลิกเรือเช่าวันที่ '+chCapE(chCapD(ds))+'</button>'
+    +(why?'<div style="font-size:11px;line-height:1.5;color:#6B7385;margin-top:6px">'+chCapE(why)+'</div>':'')
+    +(!chOwnCanStatus()?'':'<a href="javascript:void(0)" onclick="chOwnGoStatus(\''+a+'\')" style="display:block;text-align:center;margin-top:8px;font-size:11.5px;color:#185FA5;font-weight:600;text-decoration:none">ดูในหน้า Boat Status ›</a>')+'</div>';
+}
+function chOwnCanStatus(){ var el=document.querySelector('.nav-item[data-view="fl-boatstatus"]'); return !!el && el.style.display!=='none' && typeof boatSwGo==='function'; }   /* ไม่มีสิทธิ์หน้า Boat Status = ไม่มีลิงก์ (แบบเดียวกับ §boatSw) */
+function chOwnGoStatus(boatId){
+  chOwnPopClose();
+  if(!chOwnCanStatus()) return;
+  if(typeof selBoatId!=='undefined') selBoatId=boatId;
+  boatSwGo('fl-boatstatus');
+  if(typeof selectBoat==='function') selectBoat(boatId);
+}
+/* กดตัวใบ (ไม่ใช่เครื่องหมาย ✓ / !) = กล่องเดียวกัน */
+function chOwnChipPop(el){ var m=el.querySelector('.ow[role=button]'); if(m) chOwnDragPop(m); }
 function chOwnMark(boatId, logId, pending){
   var b=(typeof getBoat==='function')?getBoat(boatId):null; if(!b) return;
   var e=(b.log||[]).find(function(x){ return x && x.id===logId; }); if(!e) return;
@@ -586,7 +620,8 @@ function chOwnDrag(b, ds, past){
   var e=(typeof getStoredStatus==='function')?getStoredStatus(b,ds):null;
   if(!e || !e.id || !e.from || e.s!=='available') return { cls:' rent', mark:'', tip:' · เรือเช่า · วันนี้ไม่มีช่วงเช่าในระบบ' };
   var pend=chOwnPending(e), txt=pend?'ยังไม่ได้จองกับเจ้าของเรือ':'จองกับเจ้าของเรือแล้ว';
-  return { cls:' rent'+(pend?' rent-no':''), tip:' · เรือเช่า · '+txt,
+  return { cls:' rent'+(pend?' rent-no':''), tip:' · เรือเช่า · '+txt+(past?'':' · กดเพื่อเปลี่ยน / ยกเลิกเรือเช่า'),
+    at:past?'':' onclick="chOwnChipPop(this)"',   /* §bopCxl */
     mark:'<span class="ow '+(pend?'no':'ok')+'"'+(past?'':' role="button" draggable="false" data-b="'+chCapE(b.id)+'" data-l="'+chCapE(e.id)+'" data-day="'+chCapE(ds)+'" onclick="event.stopPropagation();chOwnDragPop(this)"')
       +' title="'+txt+(past?'':' · กดเพื่อเปลี่ยน')+'">'+(pend?'!':'✓')+'</span>' };
 }
@@ -741,7 +776,9 @@ function chCxlGo(){
   var btn=document.getElementById('chx-go'); if(btn){ btn.disabled=true; btn.textContent='กำลังบันทึก…'; }
   var msg=document.getElementById('chx-msg');
   return Promise.resolve(chCxlRun(boatId, from, to, reason, note)).then(function(r){
-    if(r && r.ok){ ov.remove(); return r; }
+    if(r && r.ok){ ov.remove();
+      var op=document.getElementById('view-operation'); if(op && op.classList.contains('active') && typeof renderOp==='function') renderOp();   /* §bopCxl */
+      return r; }
     if(msg){ msg.style.display='block'; msg.innerHTML=(r&&r.message)||'บันทึกไม่สำเร็จ'; }
     if(btn){ btn.disabled=false; btn.textContent='ยกเลิกเรือเช่า'; }
     return r;
