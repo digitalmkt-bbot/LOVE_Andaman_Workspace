@@ -42620,6 +42620,49 @@ function acctDocLineItems(inv){
   });
   return rows;
 }
+/* §invPaxSplit (2026-12-30) · owner: "อันนี้ต้องแยก AD CHD ด้วย" (INV-2612-0829: ผู้ใหญ่ 3 × 1,900 + เด็ก 1 × 1,500 พิมพ์เป็น 4 × 1,800)
+   แยกยอดของใบจองในบรรทัดใบแจ้งหนี้เป็น ผู้ใหญ่ / เด็ก ตามเรทที่ขาย · คืน [{label, qty, price, amount}] หรือ null
+   ยอดในใบถูกล็อกไว้ตอนออกใบ จึงแสดงราคาแยกเฉพาะเมื่อบวกกลับได้ "เท่ากับยอดในใบพอดี" เท่านั้น
+   ไม่ตรง (เรทถูกแก้ทีหลัง · เหมาลำ · ราคาคีย์เอง) = null แล้วใบแสดงบรรทัดเดียวเหมือนเดิม ไม่เดาราคา */
+function acctPaxSplit(b, amount){
+  if(!b || !Array.isArray(b.trips)) return null;
+  const n=v=>+v||0, same=(x,y)=>Math.abs(x-y)<0.005;
+  const trips=b.trips.filter(t=>t && !t.ovnLeg);
+  if(!trips.length) return null;
+  const ag=(b.agentId&&typeof sbGetAgent==='function')?sbGetAgent(b.agentId):null;
+  const pb=b.priceBreakdown||{}, out=[]; let seat=0;
+  for(const t of trips){
+    if(t.bookingMode==='charter' || !t.zone) return null;
+    /* อัปเกรดเส้นทาง = ราคายังเป็นของเส้นทางที่ขายไป (เซิร์ฟเวอร์คิดแบบเดียวกัน) */
+    const st=(t.upg&&t.upg.fromRouteId&&t.routeId===t.upg.toRouteId)?Object.assign({},t,{routeId:t.upg.fromRouteId}):t;
+    const want=n(t.subtotal)||(trips.length===1?n(pb.seat):0), p=t.pax||{};
+    let hit=null;
+    for(const id of [...new Set([t.rtRef,b.rateTypeRef,ag&&ag.rateTypeId].filter(Boolean))]){
+      const base=getRateType(id); if(!base) continue;
+      let promo=null; try{ promo=laPromoRateSold(b,st,base); }catch(_){}
+      for(const rt of [promo&&promo.rt,base]){
+        const c=rt&&rt.seatRates&&rt.seatRates[st.routeId]&&rt.seatRates[st.routeId][t.zone]; if(!c) continue;
+        const lt=((rt.routeBundles||{})[st.routeId]||{}).longtail, on=!!(lt&&lt.mode==='paid'&&_rtBundleAppliesTo(lt,false));
+        const xa=on?n(lt.adult):0, xc=on?n(lt.child):0;
+        const L=[['Adult','Foreigner',n(p.ad_fr)||n(p.ad),n(c['adult-fr'])+xa],['Adult','Thai',n(p.ad_th),n(c['adult-thai'])+xa],
+                 ['Child','Foreigner',n(p.chd_fr)||n(p.chd),n(c['child-fr'])+xc],['Child','Thai',n(p.chd_th),n(c['child-thai'])+xc]].filter(x=>x[2]>0);
+        if(L.length && same(L.reduce((s,x)=>s+x[2]*x[3],0),want)){ hit=L; break; }
+      }
+      if(hit) break;
+    }
+    if(!hit) return null;
+    seat+=want;
+    const when=trips.length>1?(' · '+String(t.date||'').split('-').reverse().join('/')):'';
+    ['Adult','Child'].forEach(k=>{
+      const g=hit.filter(x=>x[0]===k), one=g.every(x=>x[3]===g[0][3]);
+      (one&&g.length?[[k,'',g.reduce((s,x)=>s+x[2],0),g[0][3]]]:g).forEach(x=>out.push({ label:k+(x[1]?' ('+x[1]+')':'')+when, qty:x[2], price:x[3], amount:x[2]*x[3] }));
+    });
+    [['Infant',n(p.inf)+n(p.inf_fr)+n(p.inf_th)],['FOC',n(p.foc)+n(p.foc_fr)+n(p.foc_th)]].forEach(x=>{ if(x[1]) out.push({ label:x[0]+when, qty:x[1], price:0, amount:0 }); });
+  }
+  /* ส่วนที่ไม่ใช่ค่าที่นั่ง · บริการเสริม / ค่าเพิ่ม / ส่วนลดของใบจอง */
+  [['Add-on',n(pb.addOn)],['Extra charge',n(pb.extra)],['Booking discount',-Math.abs(n(pb.discount))]].forEach(x=>{ if(x[1]){ out.push({ label:x[0], qty:1, price:x[1], amount:x[1] }); seat+=x[1]; } });
+  return same(seat,n(amount))?out:null;
+}
 function _acctDocShell(title, bodyHtml){
   return `<div style="font-family:'DM Sans',sans-serif;color:#1a1a1a;font-size:13px;line-height:1.5">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1683C7;padding-bottom:16px;margin-bottom:22px">
@@ -42690,6 +42733,8 @@ function acctInvSet(invId, field, val){
       (Pre-VAT ลดแต่ Total เท่าเดิม = เอกสารบวกเลขไม่ตรง)
    ใบที่รับเงินไปแล้วห้ามแก้ · ยอดค้างจะเพี้ยนย้อนหลังโดยไม่มีใครรู้ → ให้ยกเลิกใบแล้วออกใหม่ */
 function acctInvDiscKey(it, i){ return String(it.code||('#'+i))+'|'+i; }
+/* §invPaxSplit · ส่วนลดของบรรทัดที่ i · ใบจากเซิร์ฟเวอร์เก็บตามลำดับบรรทัด (seq:) เพราะรหัสที่พิมพ์บนใบเป็นเลข voucher ไม่ใช่เลขใบจอง */
+function acctInvDiscOf(inv, it, i){ var D=inv.discounts||{}; return +(D['seq:'+it.seq]!=null?D['seq:'+it.seq]:D[acctInvDiscKey(it,i)])||0; }
 function acctInvDisc(invId, key, val){
   if(typeof laGuardEdit==='function' && !laGuardEdit('accounting')) return;
   var inv=SB_INVOICES.find(function(i){ return i.id===invId; }); if(!inv) return;
@@ -42778,15 +42823,20 @@ function acctInvoiceDocHtml(inv){
   const cust=ci.legalName||(a?a.name:inv.agentId)||'-';
   const issuer=_acctDocIssuer(inv);
   const contactName=issuer||CONTACT.name;
-  const DIS=inv.discounts||{};
-  const noVat=mixV?items.reduce((s,it,i)=>s+(lineVm(it)==='none'?(it.amount||0)-(+DIS[acctInvDiscKey(it,i)]||0):0),0):0;
+  const noVat=mixV?items.reduce((s,it,i)=>s+(lineVm(it)==='none'?(it.amount||0)-acctInvDiscOf(inv,it,i):0),0):0;
   const rowsH=items.map((it,i)=>{ const qty=(it.pax&&+it.pax)||1; const gross=it.amount||0; const price=qty?gross/qty:gross;
-    const dcut=+DIS[acctInvDiscKey(it,i)]||0; const vm=lineVm(it), pre=linePre(it.vm?gross-dcut:Math.max(0,gross-dcut),vm);
+    const dcut=acctInvDiscOf(inv,it,i); const vm=lineVm(it), pre=linePre(it.vm?gross-dcut:Math.max(0,gross-dcut),vm);
+    /* §invPaxSplit · ชื่อรายการอยู่บรรทัดบน · ผู้ใหญ่ / เด็ก เป็นบรรทัดย่อย มีจำนวน ราคา และยอดของตัวเอง · ส่วนลดของรายการหักจากบรรทัดย่อยแรกก่อน */
+    const PS=it.parts&&it.parts.length?it.parts:null; let cut=dcut;
+    const subH=PS?PS.map((q,j)=>{ const d=j===PS.length-1?cut:Math.min(cut,Math.max(0,q.amount)); cut-=d;
+      return `<tr data-paxpart="${HE(q.label)}"><td style="padding:2px 8px 4px 24px">${HE(q.label)}</td><td class="n" style="padding-top:2px;padding-bottom:4px">${f2(q.qty)}</td><td class="n" style="padding-top:2px;padding-bottom:4px">${f2(q.price)}</td>
+      <td class="n" style="padding-top:2px;padding-bottom:4px">${ED?(j?'':EIN(`acctInvDisc('${inv.id}','${acctInvDiscKey(it,i).replace(/'/g,"")}',this.value)`, dcut||'', '0', '56px')):f2(d)}</td>
+      <td class="n" style="padding-top:2px;padding-bottom:4px">${hasVat&&vm!=='none'?Math.round(rate*100)+'%':'-'}</td><td class="n" style="padding:2px 6px 4px 8px">${f2(linePre(q.amount-d,vm))}</td></tr>`; }).join(''):'';
     return `<tr>
-      <td style="padding:6px 8px 6px 10px">${i+1}.&nbsp; ${it.desc}${it.code&&!it.hideCode?`<div style="font-size:9px;color:#8a8a8a;margin:1px 0 0 14px">VC: ${it.code}${it.date?(' · '+dmy(it.date)):''}</div>`:''}${mixV?`<div data-vm="${vm}" style="font-size:9px;color:#5b5aa0;margin:1px 0 0 14px">${vm==='include'?'Price includes VAT':(vm==='exclude'?'Price + VAT '+Math.round(rate*100)+'%':'No VAT')}</div>`:''}</td>
+      <td${PS?' colspan="6"':''} style="padding:6px 8px ${PS?2:6}px 10px">${i+1}.&nbsp; ${it.desc}${it.code&&!it.hideCode?`<div style="font-size:9px;color:#8a8a8a;margin:1px 0 0 14px">VC: ${it.code}${it.date?(' · '+dmy(it.date)):''}</div>`:''}${mixV?`<div data-vm="${vm}" style="font-size:9px;color:#5b5aa0;margin:1px 0 0 14px">${vm==='include'?'Price includes VAT':(vm==='exclude'?'Price + VAT '+Math.round(rate*100)+'%':'No VAT')}</div>`:''}</td>${PS?'</tr>'+subH:`
       <td class="n">${f2(qty)}</td><td class="n">${f2(price)}</td>
       <td class="n">${ED?EIN(`acctInvDisc('${inv.id}','${acctInvDiscKey(it,i).replace(/'/g,"")}',this.value)`, dcut||'', '0', '56px'):f2(dcut)}</td>
-      <td class="n">${hasVat&&vm!=='none'?Math.round(rate*100)+'%':'-'}</td><td class="n" style="padding-right:6px">${f2(pre)}</td></tr>`; }).join('');
+      <td class="n">${hasVat&&vm!=='none'?Math.round(rate*100)+'%':'-'}</td><td class="n" style="padding-right:6px">${f2(pre)}</td></tr>`}`; }).join('');
   const ccol=(t,m,w)=>`<div style="width:150px;flex:none;display:flex;flex-direction:column;gap:5px;padding-top:1px">
       <div style="display:flex;gap:9px;align-items:center">${I('tel')}<span>${t||'-'}</span></div>
       <div style="display:flex;gap:9px;align-items:center">${I('mail')}<span>${m||'-'}</span></div>

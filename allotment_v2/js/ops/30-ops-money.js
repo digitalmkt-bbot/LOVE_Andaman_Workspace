@@ -722,10 +722,12 @@
     return live[live.length - 1];
   });
 
+  var docBookings = {};   // §invPaxSplit · bookings read for the document only (withBookings below)
   wrap('acctDocLineItems', function(orig, inv){
     if(inv && inv._fromOpsBackend && Array.isArray(inv.lineItems) && inv.lineItems.length){
+      var split = {};   // §invPaxSplit · the booking's own line is its first; a fee or cash-on-tour line after it is not split
       return inv.lineItems.map(function(li){
-        var b = li.bookingId ? listBookings().find(function(x){ return x && x.id === li.bookingId; }) : null;
+        var b = li.bookingId ? listBookings().find(function(x){ return x && (x.id === li.bookingId || (li.serverBookingId && x.opsId === li.serverBookingId)); }) || docBookings[li.serverBookingId] || null : null;
         var t = (b && b.trips && b.trips[0]) || {};
         var pax = (typeof window.bookingV2PaxAllTot === 'function' && t.pax) ? window.bookingV2PaxAllTot(t.pax) : '';
         var date = t.date || (b && b.travelDate) || li.cotDate || '';
@@ -740,7 +742,10 @@
         }
         var code = (b && (b.voucherRef || b.code || b.id)) || li.bookingId || (inv.feeType ? 'FEE' : '');
         if(/^lg_/.test(code)) code = code.slice(3);
+        var own = b && !inv.feeType && !li.cotDate && !split[li.bookingId];
+        if(own) split[li.bookingId] = 1;
         return {
+          parts: own && typeof window.acctPaxSplit === 'function' ? window.acctPaxSplit(b, num(li.amount)) : null,
           seq: li.seq,
           code: code,
           hideCode: code === id && /^booking_/.test(id),
@@ -823,9 +828,22 @@
     agentFull[aid] = 1;
     return window.laOpsAgentFetch(aid).then(function(){ return true; }, function(){ agentFull[aid] = 0; return false; });
   }
+  /* §invPaxSplit (2026-12-30) · the adult / child lines need the booking itself, and this page holds only a window of them: an invoice for a
+     booking outside it printed quantity 1. Read the ones it misses (and the rate types, if still loading), then draw the document again.
+     They are kept beside SB_BOOKINGS, not in it: the Daily PFM reads its rows differently for a loaded booking (t_pfmgroup_ops, void). */
+  function withBookings(invId){
+    var inv = listInvoices().find(function(i){ return i && i.id === invId; });
+    if(!inv || inv.feeType || !O.bookings) return null;
+    var ids = (inv.serverBookingIds || []).filter(function(id){ return !listBookings().some(function(b){ return b && (b.opsId === id || b.id === id); }); });
+    var rates = O.rateTypes && !O.rateTypes.state.loaded ? O.rateTypes.ready() : null;
+    if(!ids.length && !rates) return null;
+    return Promise.all(ids.map(function(id){ return O.get('/v1/bookings/' + enc(id)).then(function(ob){ docBookings[id] = O.bookings.fromServer(ob); return true; }).catch(function(){ return null; }); }).concat(rates || [])).then(function(got){ return got.some(Boolean); });
+  }
   wrap('acctOpenDoc', function(orig, invId, mode){
     function openFull(){
       var r = orig.call(null, invId, mode);
+      var q = mode === 'receipt' ? null : withBookings(invId);
+      if(q) q.then(function(ok){ if(ok && document.getElementById('acct-doc-modal') && window._acctDocId === invId && !window._acctInvEdit) orig.call(null, invId, mode); });
       var p = withFullAgent(invId);
       if(p) p.then(function(ok){ if(ok && document.getElementById('acct-doc-modal') && window._acctDocId === invId) orig.call(null, invId, mode); });
       return r;
