@@ -158,7 +158,7 @@
       bk.reschedule = bk.reschedules[bk.reschedules.length - 1];
     };
     var run = typeof window.laOpsBookingAction === 'function'
-      ? window.laOpsBookingAction(bk.id, 'reschedule-fee', { index: idx, amount: amount, reason: reason }, applyLocal, 'แก้ค่าเลื่อนวัน')
+      ? window.laOpsBookingAction(bk.id, 'reschedule-fee', { index: idx, amount: amount, reason: reason }, applyLocal, 'แก้ค่าเลื่อนวัน', true)   /* §rsCotTake · full: the fee's Cash on tour changes with it */
       : Promise.resolve(applyLocal());
     Promise.resolve(run).then(function(j){
       var saved = j || !(window.laOps && window.laOps.enabled && window.laOps.enabled() && bk.opsId);
