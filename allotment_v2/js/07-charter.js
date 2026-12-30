@@ -517,7 +517,7 @@ function chOwnGoStatus(boatId){
   boatSwGo('fl-boatstatus');
   if(typeof selectBoat==='function') selectBoat(boatId);
 }
-/* กดตัวใบ (ไม่ใช่เครื่องหมาย ✓ / !) = กล่องเดียวกัน */
+/* §bopCxlRc (2026-12-30) · owner: "ให้เป็นคลิกขวาได้ไหม" · คลิกขวาที่ใบ = กล่องเดียวกัน · คลิกซ้ายที่ใบไม่เปิดอะไร (กันกดพลาดตอนลาก) · กด ✓ / ! ยังเปิดได้ (จอสัมผัสไม่มีคลิกขวา) */
 function chOwnChipPop(el){ var m=el.querySelector('.ow[role=button]'); if(m) chOwnDragPop(m); }
 function chOwnMark(boatId, logId, pending){
   var b=(typeof getBoat==='function')?getBoat(boatId):null; if(!b) return;
@@ -620,8 +620,8 @@ function chOwnDrag(b, ds, past){
   var e=(typeof getStoredStatus==='function')?getStoredStatus(b,ds):null;
   if(!e || !e.id || !e.from || e.s!=='available') return { cls:' rent', mark:'', tip:' · เรือเช่า · วันนี้ไม่มีช่วงเช่าในระบบ' };
   var pend=chOwnPending(e), txt=pend?'ยังไม่ได้จองกับเจ้าของเรือ':'จองกับเจ้าของเรือแล้ว';
-  return { cls:' rent'+(pend?' rent-no':''), tip:' · เรือเช่า · '+txt+(past?'':' · กดเพื่อเปลี่ยน / ยกเลิกเรือเช่า'),
-    at:past?'':' onclick="chOwnChipPop(this)"',   /* §bopCxl */
+  return { cls:' rent'+(pend?' rent-no':''), tip:' · เรือเช่า · '+txt+(past?'':' · คลิกขวาเพื่อเปลี่ยน / ยกเลิกเรือเช่า'),
+    at:past?'':' oncontextmenu="event.preventDefault();chOwnChipPop(this)"',   /* §bopCxl · §bopCxlRc คลิกขวา */
     mark:'<span class="ow '+(pend?'no':'ok')+'"'+(past?'':' role="button" draggable="false" data-b="'+chCapE(b.id)+'" data-l="'+chCapE(e.id)+'" data-day="'+chCapE(ds)+'" onclick="event.stopPropagation();chOwnDragPop(this)"')
       +' title="'+txt+(past?'':' · กดเพื่อเปลี่ยน')+'">'+(pend?'!':'✓')+'</span>' };
 }

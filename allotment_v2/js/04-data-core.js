@@ -15297,7 +15297,7 @@ function bopDHtml(){
   var h='<div id="bopd-root" ondragover="bopDOver(event)" ondrop="bopDDrop(event)">';
   h+='<div class="bopd-bar"><button onclick="bopDShift(-7)" title="7 วันก่อนหน้า">‹</button><b>'+bopDDayLbl(days[0])+' '+MON[new Date(days[0]+'T12:00:00').getMonth()]+' → '+bopDDayLbl(days[6])+' '+MON[new Date(days[6]+'T12:00:00').getMonth()]+'</b>'
     +'<button onclick="bopDShift(7)" title="7 วันถัดไป">›</button><button onclick="bopDShift(0)">Today</button>'
-    +'<span class="hint"><b>ลากชื่อเรือ</b> · วางบนเรืออีกลำ = สลับ (ลูกค้าตามโปรแกรม) · เรือว่างวางทับ = เปลี่ยนแทน · วางช่องว่าง หรือปุ่ม "+" ที่ขอบช่อง = จัดลงโปรแกรมเพิ่ม · ลากกลับลานจอด = ถอด · ลากได้ในวันเดียวกัน · <b>กดเรือเช่า</b> = จองแล้ว / ยกเลิกเช่า</span></div>';
+    +'<span class="hint"><b>ลากชื่อเรือ</b> · วางบนเรืออีกลำ = สลับ (ลูกค้าตามโปรแกรม) · เรือว่างวางทับ = เปลี่ยนแทน · วางช่องว่าง หรือปุ่ม "+" ที่ขอบช่อง = จัดลงโปรแกรมเพิ่ม · ลากกลับลานจอด = ถอด · ลากได้ในวันเดียวกัน · <b>คลิกขวาที่เรือเช่า</b> (หรือกด ✓ / !) = จองแล้ว / ยกเลิกเช่า</span></div>';
   h+='<div class="bopd-scroll"><div class="bopd-in">';
   h+='<div class="hd" style="'+cols+'"><div class="lb">PIER · PROGRAM'+(typeof chOwnDragLegend==='function'?chOwnDragLegend():'')+'</div>';   /* §bopRent */
   days.forEach(function(d){ var t=new Date(d+'T12:00:00'), ops=bopDOps(d), nb=Object.keys(ops).length, px=0;
