@@ -344,8 +344,9 @@
     if(!on()||!change||change.kind!=='pier_cash') return;
     var m=/^([^:]+):(\d{4}-\d{2}-\d{2})$/.exec(String(change.entity_id||'')); if(!m) return;
     var p=m[1], d=m[2], c=current(), shown=(c.p===p&&c.d===d&&/^pop-/.test((O.activeView&&O.activeView())||''));
+    /* the sheets on screen (long-tail / park boats, fees) stay until the new ones land; only the month's "already read" mark goes, and a day not on screen */
     dropMonth(p+'|'+d.slice(0,7));
-    Object.keys(cache.sheet).forEach(function(k){ if(k.indexOf('|'+p+'|'+d.slice(0,7))>=0) delete cache.sheet[k]; });
+    Object.keys(cache.sheet).forEach(function(k){ if(k.indexOf('month|'+p+'|'+d.slice(0,7)+'|')===0||(!shown&&k.slice(-(d.length+1))==='|'+d&&k.indexOf('|'+p+'|')>0)) delete cache.sheet[k]; });
     if(shown) liveSoon(); else { delete cache.day[key(p,d)]; if(c.p===p&&/^pop-/.test((O.activeView&&O.activeView())||'')) liveSoon(); }
   });
   /* §pcWait · the day's ledger has not been read yet (the page says "loading" instead of "no lines") */

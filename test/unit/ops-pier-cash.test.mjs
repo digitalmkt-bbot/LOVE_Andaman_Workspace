@@ -122,7 +122,11 @@ test('§pcLive: another desk\'s save on the day on screen reads that day again o
  fire({kind:'pier_cash',entity_id:P+':'+D}); fire({kind:'pier_cash',entity_id:P+':'+D}); fire({kind:'pier_cash',entity_id:P+':'+D});
  assert.equal(PC.dayWait(P,D),false,'the lines on screen stay while the new ones are read');
  await tick(); assert.equal(dayReads(),2,'three changes in a burst = one read');
+ PC.applySheet('park',{pier:P,month:M,days:[]}); PC.applySheet('park',{pier:P,month:M,date:'2026-10-11',days:[]});
+ fire({kind:'pier_cash',entity_id:P+':'+D});
+ assert.ok(PC.cache.sheet['park|'+P+'|'+M],'the month sheet on screen stays until the new one lands'); await tick();
  fire({kind:'pier_cash',entity_id:P+':2026-10-11'});
  assert.equal(PC.dayWait(P,'2026-10-11'),true,'a held day not on screen is dropped');
+ assert.equal(PC.cache.sheet['park|'+P+'|'+M+'|2026-10-11'],undefined,'the sheet of a day not on screen is dropped');
  assert.equal(PC.dayWait(P,D),false);
 });
