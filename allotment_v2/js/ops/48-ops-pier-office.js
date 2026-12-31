@@ -229,9 +229,20 @@
     /* §pjLicKeep (2026-11-30) · the pier data is read again once a minute while a pier page is open (P.ensure); this used to throw
        away every boat's licence check, so each minute all 7 boats were checked again and the sheet redrawn (Railway http log
        2026-11-29 22:13-22:20Z: a 7-check burst every ~61 s). The checks are forgotten only when the licences read back differ. */
-    return Promise.all(arr('PIER_STAFF').map(function(s){
-      return O.get('/v1/pier-office/staff/' + enc(s.id) + '/licences').then(function(a){ return (a && a.licences) || []; });
-    })).then(function(parts){
+    /* §pjLicOne (2026-12-31) · the licences were asked for one person at a time: ~110 requests for one load, and the pier data is
+       read again every minute while a pier page is open (Railway http log 31 Dec: 107 loads of ~110 calls). The server already
+       lists a whole pier's licences in one answer (GET /v1/pier-office/{pier}/licences, the same rows and fields), so one
+       request per pier is asked. A person with no pier, or a pier whose list is refused, is still asked one by one. */
+    var one = function(s){ return O.get('/v1/pier-office/staff/' + enc(s.id) + '/licences').then(function(a){ return (a && a.licences) || []; }); };
+    var byPier = {}, loose = [];
+    arr('PIER_STAFF').forEach(function(s){ if(s && s.pier){ (byPier[s.pier] = byPier[s.pier] || []).push(s); } else if(s) loose.push(s); });
+    return Promise.all(Object.keys(byPier).map(function(pier){
+      var ids = {}; byPier[pier].forEach(function(s){ ids[s.id] = 1; });
+      return O.get('/v1/pier-office/' + enc(pier) + '/licences').then(function(a){
+        if(!a || !Array.isArray(a.licences)) throw new Error('no list');
+        return a.licences.filter(function(l){ return l && ids[l.staff_id] === 1; });
+      }).catch(function(){ return Promise.all(byPier[pier].map(one)).then(function(parts){ return [].concat.apply([], parts); }); });
+    }).concat(loose.map(one))).then(function(parts){
       licSpec.setRows([].concat.apply([], parts).map(function(l){
         return { id: l.id, staffId: l.staff_id, classId: l.class_id, no: l.licence_no || '', exp: l.expires_on || '', issuedAt: l.issued_on || '',
                  issuer: l.issuer || '', note: l.note || '', srv: { exp: l.expires_on || '', state: l.state || '', days: l.days_left, at: O.today() } };

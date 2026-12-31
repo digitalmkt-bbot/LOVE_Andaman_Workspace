@@ -855,3 +855,16 @@ test('poDepOf: legacy mode keeps legacy\'s sum', () => {
   const rt = runtime({ enabled: false, over: () => ({ poDepOf: () => ({ legacy: true }) }) });
   assert.equal(rt.w.poDepOf(DATE, 'b8', PIER).legacy, true);
 });
+
+/* §pjLicOne (2026-12-31) · the licences come in one request per pier, not one per person (~110 requests a load before) */
+test('§pjLicOne: one licence request per pier; a refused pier list falls back to one per person', async () => {
+  const staff = [1, 2, 3].map((n) => ({ ...LISTS.staff[0], id: 'ps_' + n })).concat([{ ...LISTS.staff[0], id: 'ps_t', pier: 'tublamu' }]);
+  const lic = (id, sid) => ({ ...LIC, id, staff_id: sid });
+  const rt = runtime({ answers: { 'GET /v1/pier-office': { ...LISTS, staff },
+    'GET /v1/pier-office/panwa/licences': { pier: 'panwa', licences: [lic('pl_1', 'ps_1'), lic('pl_3', 'ps_3'), lic('pl_x', 'ps_other')] },
+    'GET /v1/pier-office/staff/ps_t/licences': { staff_id: 'ps_t', licences: [lic('pl_t', 'ps_t')] } } });
+  await boot(rt);
+  const asked = rt.calls.filter((c) => c.method === 'GET' && /\/licences$/.test(c.path)).map((c) => c.path).sort();
+  assert.deepEqual(asked, ['/v1/pier-office/panwa/licences', '/v1/pier-office/staff/ps_t/licences', '/v1/pier-office/tublamu/licences']);
+  assert.deepEqual(J(rt.w.PIER_LICENSES.map((l) => [l.id, l.staffId])).sort(), [['pl_1', 'ps_1'], ['pl_3', 'ps_3'], ['pl_t', 'ps_t']]);
+});
