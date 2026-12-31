@@ -27,7 +27,7 @@ test('a change that names its days asks only from the first to the last of them'
   O.changed({ kind: 'booking', action: 'updated', route_days: [{ route_id: 'rB', service_date: '2026-12-12' }, { route_id: 'rB', service_date: '2026-12-10' }] });
   await settle();
   assert.equal(requests.length, 1);
-  assert.deepEqual(qs(requests[0]), { from: '2026-12-10', to: '2026-12-12' });
+  assert.deepEqual(qs(requests[0]), { from: '2026-12-10', to: '2026-12-19' });
   assert.equal(ctx.getAllotment('rB', '2026-12-10').seatsAvailable, 6);      // the new numbers of the named days
   assert.equal(ctx.getAllotment('rB', '2026-12-12').seatsAvailable, 33);
   assert.equal(ctx.getAllotment('rB', '2026-12-20').seatsAvailable, 39);     // the other days are kept, not asked for again
@@ -71,7 +71,7 @@ test('a day the feed spells badly falls back to the whole window', async () => {
 // §avOvn (2026-12-31) · an overnight charter holds its boat after the one day the feed names.
 const ch = (d, pax) => ({ ...d, charter_pax: pax });
 const named = (kind, date) => ({ kind, action: 'updated', route_days: [{ route_id: 'rB', service_date: date }] });
-const WHOLE = { from: '2026-12-01', to: '2027-01-31' }, ONE = { from: '2026-12-10', to: '2026-12-10' };
+const WHOLE = { from: '2026-12-01', to: '2027-01-31' }, ONE = { from: '2026-12-10', to: '2026-12-17' };
 
 test('a new overnight charter: the nights after the day it leaves show the new numbers too', async () => {
   let n = 0;
@@ -105,4 +105,14 @@ test('a charter on another route or a lock beside a charter does not widen the r
   b.O.changed(named('seat_lock', '2026-12-10'));
   await b.settle();
   assert.deepEqual(b.requests.map(qs), [ONE]);
+});
+
+test('§avDaysTail: a day named at the window end refreshes the week after it; a charter never loaded there widens nothing', async () => {
+  let n = 0;
+  const end = day('2027-01-31', 30, 10), next = day('2027-02-03', 0, 0), far = { ...ch(day('2027-02-04', 0, 0), 8), route_id: 'rC' };
+  const { ctx, O, requests, settle } = await open(() => (n++ === 0 ? [end] : [end, next, far]));
+  O.changed(named('booking', '2027-01-31'));
+  await settle();
+  assert.deepEqual(requests.map(qs), [{ from: '2027-01-31', to: '2027-02-07' }]);
+  assert.equal(ctx.getAllotment('rB', '2027-02-03').seatsAvailable, 0);
 });

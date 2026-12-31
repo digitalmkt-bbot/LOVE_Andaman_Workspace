@@ -266,7 +266,10 @@
      §avOvn (2026-12-31) · owner: "ต้องให้เห็นตามความจริงไหม ไม่งั้นจะงง". An overnight charter holds its boat until the day it
      comes back, but the feed names only the day it leaves, so the nights after kept their old numbers. A charter always shows on
      the day it leaves (charter_pax, before or after the change): a booking change on a route-day with a charter, or a charter
-     that came or went on any day just read, reads the whole window after all. */
+     that came or went on any day just read, reads the whole window after all.
+     §avDaysTail (2026-12-31) · a part read also covers TAIL more days past the last day named, past the window's end too: a return
+     in the next window, and a charter saved with no passengers (charter_pax 0), show true for that week. */
+  var TAIL = 7;
   var pendingStarts = {}, changeT = null;      // window start -> true (whole window) | { from, to, keys } (only these days)
   var OVN_KINDS = { booking:1, weather_closure:1 };   // what can add, move or free an overnight charter
   function hasCharter(d){ return !!d && +d.charter_pax > 0; }
@@ -274,11 +277,11 @@
   function refreshWindows(asks){
     Object.keys(asks).forEach(function(w){
       var a = asks[w], end = O.shift(w, SPAN - 1), part = a && a !== true && a.from && a.to;
-      O.get('/v1/availability', part ? { from: a.from, to: a.to } : { from: w, to: end }).then(function(j){
+      O.get('/v1/availability', part ? { from: a.from, to: O.shift(a.to, TAIL) } : { from: w, to: end }).then(function(j){
         var moved = false, charter = false;
         ((j && j.days) || []).forEach(function(d){
           var k = d.route_id + '|' + d.service_date, old = AV[k], was = hasCharter(old && old.d), is = hasCharter(d);
-          if(part && (was !== is || (a.keys[k] && (was || is || !old)))) charter = true;   // §avOvn
+          if(part && ((old && was !== is) || (a.keys[k] && (was || is || !old)))) charter = true;   // §avOvn (a tail day never loaded here is no news)
           if(!old || old.d.available_seats !== d.available_seats || old.d.booked_pax !== d.booked_pax || old.d.locked_pax !== d.locked_pax || old.d.open !== d.open) moved = true;   // §vue1open2: a day opened/closed is a move too
           put(d.route_id, d.service_date, d);
         });
