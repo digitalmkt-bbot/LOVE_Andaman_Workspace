@@ -258,35 +258,56 @@
   });
   /* other users' writes · the change feed names the route-days a change touched; refetch only the loaded
      windows that hold one of them (no timer: an idle tab asks for nothing), redraw only if a number moved */
-  var pendingStarts = {}, changeT = null;
+  /* §avDays (2026-12-31) · owner: "User แจ้งว่าระบบช้า". Another desk's change re-read the WHOLE 62-day window that holds the
+     changed day, every route, in every open window (GET /v1/availability was the server's top path by total time: 52 a minute
+     on 31 Dec 08:00, the server's cache emptied by every save). The change feed already names the days (route_days), and the
+     server answers any range: ask only from the first to the last day named, inside the window. A change that names no days
+     (a route, a boat, config) still asks for the whole window, as before; so does a window with a whole read already waiting. */
+  var pendingStarts = {}, changeT = null;      // window start -> true (whole window) | { from, to } (only these days)
   var SEAT_KINDS = { booking:1, seat_lock:1, deployment:1, route:1, weather_closure:1, boat:1, config:1 };
-  function refreshWindows(starts){
-    starts.forEach(function(w){
-      O.get('/v1/availability', { from: w, to: O.shift(w, SPAN - 1) }).then(function(j){
+  function refreshWindows(asks){
+    Object.keys(asks).forEach(function(w){
+      var a = asks[w], end = O.shift(w, SPAN - 1), part = a && a !== true && a.from && a.to;
+      O.get('/v1/availability', part ? { from: a.from, to: a.to } : { from: w, to: end }).then(function(j){
         var moved = false;
         ((j && j.days) || []).forEach(function(d){
           var k = d.route_id + '|' + d.service_date, old = AV[k];
           if(!old || old.d.available_seats !== d.available_seats || old.d.booked_pax !== d.booked_pax || old.d.locked_pax !== d.locked_pax || old.d.open !== d.open) moved = true;   // §vue1open2: a day opened/closed is a move too
           put(d.route_id, d.service_date, d);
         });
-        windows[w] = Date.now();
+        if(typeof windows[w] === 'number') windows[w] = Date.now();   // not a window this tab's own write emptied meanwhile (or one loading again)
         // §clickRefresh (2026-11-28) · on the booking screen another desk's change waits for the "โหลดเลย" card (30-ops-locks.js);
         // the new seats are cached here and show on that redraw. Other screens redraw as before.
         if(moved && O.activeView() !== 'booking') redraw();
       }).catch(function(){});
     });
   }
+  function isDay(x){ return typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x); }
   O.onChange(function(change){
     if(!change || !SEAT_KINDS[change.kind]) return;
     var loaded = Object.keys(windows).filter(function(w){ return typeof windows[w] === 'number'; });
-    var days = Array.isArray(change.route_days) ? change.route_days : null;
-    var starts = days ? loaded.filter(function(w){ var to = O.shift(w, SPAN - 1); return days.some(function(d){ return d && d.service_date >= w && d.service_date <= to; }); }) : loaded;
-    if(!starts.length) return;
+    var days = Array.isArray(change.route_days) && change.route_days.length ? change.route_days : null;
+    var named = days && days.every(function(d){ return d && isDay(d.service_date); });   // every day readable, else the whole window
+    var hit = false;
+    loaded.forEach(function(w){
+      var end = O.shift(w, SPAN - 1), from = '', to = '';
+      if(days){
+        days.forEach(function(d){
+          var x = d && d.service_date; if(!(x >= w && x <= end)) return;
+          if(!from || x < from) from = x; if(!to || x > to) to = x;
+        });
+        if(!from) return;                       // none of its days in this window
+      }
+      hit = true;
+      var cur = pendingStarts[w];
+      if(!named || cur === true){ pendingStarts[w] = true; return; }
+      pendingStarts[w] = cur ? { from: cur.from < from ? cur.from : from, to: cur.to > to ? cur.to : to } : { from: from, to: to };
+    });
+    if(!hit) return;
     AL = {};
     // a burst of changes (an import, a bulk lock) asks for each window once, a moment after the last one
-    starts.forEach(function(w){ pendingStarts[w] = 1; });
     clearTimeout(changeT);
-    changeT = setTimeout(function(){ var list = Object.keys(pendingStarts); pendingStarts = {}; refreshWindows(list); }, 1500);
+    changeT = setTimeout(function(){ var asks = pendingStarts; pendingStarts = {}; refreshWindows(asks); }, 1500);
   });
 
   /* §vue1open2 (2026-11-30) · does a route run that day? The server's answer when this browser holds it.
