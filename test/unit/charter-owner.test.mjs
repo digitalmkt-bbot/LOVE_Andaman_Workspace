@@ -67,6 +67,16 @@ test('a blank name clears the owner; a refused boat stops there and keeps its ol
   assert.ok(b.calls.includes('fail')); assert.match(b.els['chg-mgr-m'].textContent, /1 จาก 2/);
 });
 
+test('pier filter: counts boats rented that month per pier, and the calendar keeps only the chosen pier', () => {
+  const { ctx } = screen();
+  assert.deepEqual(plain(ctx.chgPiers('2027-01')), [['all', 'ทุกท่า', 2], ['tublamu', 'Tub Lamu', 1], ['panwa', 'Visit Panwa', 1]]);
+  ctx.boatPier = 'panwa';
+  assert.deepEqual(plain(ctx.chgData('2027-01').rent['2027-01-02'].map((x) => x.b.name)), ['LKC66']);
+  assert.match(ctx.chgPierBar('2027-01'), /class="on" aria-pressed="true" onclick="setBoatPier\('panwa',null\)"/);
+  ctx.laPierScoped = () => true;
+  assert.equal(ctx.chgPierBar('2027-01'), '');
+});
+
 async function form(editId, owner) {
   const calls = [], vals = { 'ch-name': 'BMP', 'ch-pier': 'tublamu', 'ch-type': 'Speedboat', 'ch-cap': '40', 'ch-from': '2027-01-02', 'ch-to': '2027-01-02', 'ch-note': '' };
   const BOATS = [{ id: 'b', name: 'BMP', ownership: 'charter', log: [] }, { id: 'o', name: 'Zeus', ownership: 'own', owner: 'Love Island', log: [] }];

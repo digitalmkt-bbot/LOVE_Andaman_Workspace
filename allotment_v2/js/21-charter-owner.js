@@ -78,8 +78,23 @@ function chgEnsure(){
   var days=chgDays(chgMonth()), p=D.ensureDays([days[0],days[days.length-1]]);
   if(p&&p.then) p.then(function(){ if(_chg.on) chgCal(); });
 }
-function chgPierOk(b, ds){ if(typeof boatPier==='undefined'||boatPier==='all') return true;
-  var p=b.pier; try{ if(typeof getBoatCurrentPier==='function') p=getBoatCurrentPier(b,ds); }catch(_){} return p===boatPier; }
+function chgPierOf(b, ds){ var p=b.pier; try{ if(typeof getBoatCurrentPier==='function') p=getBoatCurrentPier(b,ds); }catch(_){} return p||''; }
+function chgPierOk(b, ds){ return typeof boatPier==='undefined' || boatPier==='all' || chgPierOf(b,ds)===boatPier; }
+/* §chgPier (2026-12-31) · owner: "ให้กรองท่าเรือด้วย" · แถบท่าในปฏิทิน = ตัวกรองท่าตัวเดียวกับรายการซ้าย (boatPier) สองฝั่งจึงตรงกันเสมอ
+   ตัวเลข = จำนวนเรือที่มีวันเช่าในเดือนนั้น · บัญชีที่ผูกท่าเดียว (laPierScoped) ไม่มีแถบนี้ */
+function chgPiers(ym){
+  var days=chgDays(ym), n={}, all=0;
+  chgAll().forEach(function(b){ var seen={}; days.forEach(function(d){ if(chgRow(b,d)||chgTrip(b,d)) seen[chgPierOf(b,d)]=1; });
+    var k=Object.keys(seen); if(k.length) all++; k.forEach(function(p){ n[p]=(n[p]||0)+1; }); });
+  return [['all','ทุกท่า',all]].concat([['tublamu','Tub Lamu'],['panwa','Visit Panwa'],['ranong','Ranong'],['rawai','Rawai'],['shop','In shop']]
+    .filter(function(p){ return n[p[0]] || boatPier===p[0]; }).map(function(p){ return [p[0],p[1],n[p[0]]||0]; }));
+}
+function chgPierBar(ym){
+  if(typeof laPierScoped==='function' && laPierScoped()) return '';
+  var P=chgPiers(ym); if(P.length<3 && boatPier==='all') return '';
+  return '<div class="pr" role="group" aria-label="กรองท่าเรือ">'+P.map(function(p){ var on=boatPier===p[0];
+    return '<button type="button" class="'+(on?'on':'')+'" aria-pressed="'+on+'" onclick="setBoatPier(\''+p[0]+'\',null)">'+p[1]+' <span>'+p[2]+'</span></button>'; }).join('')+'</div>';
+}
 /* ทุกอย่างของเดือน · rent[ds] = เรือที่เช่า · cxl[ds] = ยกเลิก · odd[ds] = อยู่ในโปรแกรมแต่ไม่มีวันเช่า */
 function chgData(ym){
   var days=chgDays(ym), G=chgGroups(chgAll()), out={ days:days, groups:G, rent:{}, cxl:{}, odd:{}, full:[], n:{} };
@@ -106,6 +121,9 @@ function chgCss(){
   +'#chg .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#chg h2{margin:0 6px 0 0;font-size:20px;font-weight:800;color:#000F4C}'
   +'#chg .nv{height:32px;min-width:32px;padding:0 10px;border:1px solid #C9D2DF;border-radius:9px;background:#fff;color:#000F4C;font-size:13px;font-weight:700;cursor:pointer}'
   +'#chg .mo{font-size:15px;font-weight:800;color:#000F4C;min-width:128px;text-align:center}'
+  +'#chg .pr{display:inline-flex;max-width:100%;overflow-x:auto;margin-top:12px;border:1px solid #C9D2DF;border-radius:9px;background:#fff}'
+  +'#chg .pr button{flex:none;height:32px;padding:0 14px;border:0;border-left:1px solid #E3E8EF;background:none;color:#1F2A44;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}#chg .pr button:first-child{border-left:0}'
+  +'#chg .pr button span{font-weight:600;color:#5B6478;margin-left:3px}#chg .pr button.on{background:#000F4C;color:#fff}#chg .pr button.on span{color:#C9D2DF}'
   +'#chg .ow{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 10px}'
   +'#chg .oc{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border:1px solid #C9D2DF;border-radius:14px;background:#fff;color:#1F2A44;font-size:12px;font-weight:700;cursor:pointer}'
   +'#chg .oc i{width:10px;height:10px;border-radius:3px}#chg .oc.on{border-color:#000F4C;box-shadow:0 0 0 1px #000F4C}'
@@ -154,7 +172,7 @@ function chgCal(){
     +'<button class="nv" onclick="chgNow()">เดือนนี้</button>'
     +'<span style="margin-left:auto;font-size:12.5px;font-weight:700;color:#1F2A44">รวม '+tot+' วันเช่า'+(no?' · <span style="color:#86198F">ยังไม่จองเจ้าของ '+no+'</span>':'')+'</span>'
     +'<button class="nv" onclick="chgCalClose()" aria-label="ปิดปฏิทิน">✕</button></div>';
-  h+='<div class="ow">'+(G.length>1?G.map(function(g,i){ return '<button class="oc'+(_chg.owner===g.key?' on':'')+'" aria-pressed="'+(_chg.owner===g.key)+'" onclick="chgOwner('+i+')"><i style="background:'+g.color+'"></i>'+E(g.name)+'</button>'; }).join(''):'')+'</div>';
+  h+=chgPierBar(ym)+'<div class="ow">'+(G.length>1?G.map(function(g,i){ return '<button class="oc'+(_chg.owner===g.key?' on':'')+'" aria-pressed="'+(_chg.owner===g.key)+'" onclick="chgOwner('+i+')"><i style="background:'+g.color+'"></i>'+E(g.name)+'</button>'; }).join(''):'')+'</div>';
   var fl=f(D.full);
   if(fl.length) h+='<div class="fm">เช่าทั้งเดือน '+fl.map(function(x){ return '<span class="cp" style="--c:'+x.g.color+';margin:0">'+E(x.b.name)+'</span>'; }).join('')+'</div>';
   h+='<div class="gr">'+['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'].map(function(w){ return '<div class="wd">'+w+'</div>'; }).join('');
