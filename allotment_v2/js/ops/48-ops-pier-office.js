@@ -624,7 +624,7 @@
   function loadDay(pier, date){
     return O.get('/v1/pier-office/' + enc(pier) + '/days/' + enc(date) + '/boats').then(function(j){
       if(j.unassigned) unassigned[pier + '|' + date] = +j.unassigned.pax || 0;
-      var byBoat = {}; (j.boats || []).forEach(function(b){ if(b && b.boat_id) byBoat[b.boat_id] = b; }); srvDay[pier + '|' + date] = byBoat;   // bookings[] of each boat (poBoats, poPaxLeft)   // heads at the pier with no boat yet (poUnassigned)
+      var byBoat = {}; (j.boats || []).forEach(function(b){ if(b && b.boat_id) byBoat[b.boat_id] = b; }); srvDay[pier + '|' + date] = byBoat; srvDayAt[pier + '|' + date] = Date.now();   // bookings[] of each boat (poBoats, poPaxLeft)   // heads at the pier with no boat yet (poUnassigned)
       (j.boats || []).forEach(function(b){
         stages[pier + '|' + date + '|' + b.boat_id] = { k: b.stage, left: b.left, issued: b.issued, carry: b.carry, onboard: b.onboard, sheet_status: b.sheet_status };
       });
@@ -1204,6 +1204,7 @@
      poLedgerOpen summary          GET …/moves  (summary), copied in by poLedgerSrv, which 08-app.js calls inside poLedgerOpen
      Each answers the server's number once the read is here and while nothing of the pier waits to be sent; until then, and for a
      boat or booking the server did not list, the legacy function answers as before. */
+  var srvDayAt = {};   // when each day was read (§towelFast)
   var srvDay = {}, shipRead = {}, sumRead = {}, startRead = {}, ledgerNode = null;
   var RL = {};
   ['poPaxLeft', 'poBoats', 'poIsPax', 'poIsBuild', 'poDepOf', 'poShipAll', 'poShipByBoat', 'poShipBoatDiff', 'poLedgerOpen'].forEach(function(n){ RL[n] = window[n]; });
@@ -1211,6 +1212,11 @@
     srvDay = {}; shipRead = {}; sumRead = {};
     Object.keys(fresh).forEach(function(k){ if(k.indexOf('day|') === 0 || k.indexOf('ship|') === 0) delete fresh[k]; });
   });
+  // §towelFast (2026-12-31) · the day read this page already holds, and when it was read: the towel e-mail starts from it. null after a write.
+  O.pierDayRead = function(pier, date){
+    var k = pier + '|' + date, e = ready() ? srvDay[k] : null;
+    return e ? { at: srvDayAt[k] || 0, boats: Object.keys(e).map(function(id){ return e[id]; }) } : null;
+  };
   function unsentPier(pier){ return moves().some(function(m){ return m && !m.srv && m.pier === pier; }); }
   // the boat of a day: this file's own read of the day, else the one the job and cash pages keep (47-ops-pier-job.js)
   function srvBoat(pier, date, bid){

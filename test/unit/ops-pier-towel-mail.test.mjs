@@ -50,3 +50,32 @@ test('the button stands before the close-day button; not on a day without boats,
   assert.equal(ctx.poDayCloseBar([], false), 'CLOSE');
   ctx.laOps.enabled = () => false; assert.equal(ctx.poDayCloseBar([{}]), 'CLOSE');
 });
+
+// §towelFast: what is asked of the server, and what the window ends with
+function reading(held, days, sheets){
+  const { M, ctx } = boot(), asked = [], els = {};
+  const node = (id) => els[id] || (els[id] = { id, style: {}, innerHTML: '', textContent: '', addEventListener(){}, remove(){} });
+  ctx.document = { getElementById: node, createElement: () => ({ addEventListener(){} }), body: { appendChild(){} }, addEventListener(){}, removeEventListener(){} };
+  ctx._poDate = '2026-12-17'; ctx._poPier = 'tublamu'; ctx.poItemsAll = () => [{ id: 'love', kind: 'towel', label: 'ผ้ากลม love' }];
+  if(held) ctx.laOps.pierDayRead = () => held;
+  ctx.laOps.get = async (p) => { asked.push(p.split('2026-12-17')[1]); if(/boats$/.test(p)){ const d = days.shift(); if(!d) throw new Error('down'); return d; } return sheets[p.split('/').pop()]; };
+  return { M, asked, els };
+}
+const dayOf = (...cuts) => ({ boats: cuts.map(([id, cut]) => ({ boat_id: id, boat_name: id, sheet_status: 'committed', deposits: { deducted: cut, rows_open: 0 } })) });
+const SHEETS = { b10: DAY17[0].sheet, b7: DAY17[1].sheet };
+test('a fresh page read: only the sheets with money are asked', async () => {
+  const r = reading({ at: Date.now(), ...dayOf(['b10', 100], ['b7', 0]) }, [], SHEETS); await r.M.open();
+  assert.deepEqual(r.asked, ['/sheets/b10']); assert.match(r.els.towelmail.innerHTML, /รวม 100 บาท/);
+});
+test('an old page read: the mail first, then the day is checked; another desk\'s change is drawn and said', async () => {
+  const same = reading({ at: 0, ...dayOf(['b10', 100]) }, [dayOf(['b10', 100])], SHEETS); await same.M.open();
+  assert.deepEqual(same.asked, ['/sheets/b10', '/boats']); assert.equal(same.els['towelmail-note'].textContent, '');
+  const moved = reading({ at: 0, ...dayOf(['b10', 100]) }, [dayOf(['b10', 100], ['b7', 100])], SHEETS); await moved.M.open();
+  assert.match(moved.els.towelmail.innerHTML, /รวม 200 บาท/); assert.match(moved.els['towelmail-note'].textContent, /คัดลอกใหม่/);
+  const down = reading({ at: 0, ...dayOf(['b10', 100]) }, [], SHEETS); await down.M.open();
+  assert.match(down.els.towelmail.innerHTML, /รวม 100 บาท/); assert.match(down.els['towelmail-note'].textContent, /ไม่สำเร็จ/);
+});
+test('no page read: the day is asked first, as before', async () => {
+  const r = reading(null, [dayOf(['b7', 100])], SHEETS); await r.M.open();
+  assert.deepEqual(r.asked, ['/boats', '/sheets/b7']); assert.match(r.els.towelmail.innerHTML, /รวม 100 บาท/);
+});

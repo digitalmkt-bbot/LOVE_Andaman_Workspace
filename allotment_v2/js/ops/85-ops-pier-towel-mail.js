@@ -5,7 +5,7 @@
      guests (a booking row)        → รายได้ผ้าเช็ดตัว
      guides / staff (added rows)   → รายได้ซักผ้าเช็ดตัว · an added row at 100 baht a towel or more is a guest without a booking
    A sheet row knows how many towels, not which kind: the kind is named only when one kind on that boat's sheet can cover the row.
-   Read fresh when the window opens: the day's boats, then the sheets that kept money back. Nothing is sent or saved. The look and
+   Read when the window opens: the day's boats (the page's own read when it has one, §towelFast), then the sheets that kept money back. Nothing is sent or saved. The look and
    the copy are the cash e-mail's (59d §cashMail, laOps.cashMail.kit). Classic script · after 59d and 48.
    ════════════════════════════════════════════════════════════════════════ */
 (function(){
@@ -89,11 +89,16 @@
     document.body.appendChild(o); document.addEventListener('keydown', onKey);
     return read();
   }
+  /* §towelFast · the day's read is the slow one (every booking of the day, the pier's whole stock history: 2-7 s) and the page already
+     holds it: start from that and read only the sheets that kept money back. A page read older than FRESH_MS is checked behind the
+     mail on screen, and the mail is drawn again if another desk changed the day. No page read (just written) = read first, as before. */
+  var FRESH_MS = 60000;
+  function sign(day){ return list(day.boats).map(function(b){ var d = b.deposits || {}; return [b.boat_id, b.sheet_status || '', n(d.received), n(d.returned), n(d.deducted), n(d.rows_open)].join(':'); }).sort().join('|'); }
   function read(){
     if(!W) return undefined;
     var mine = ++seq, w = W, base = '/v1/pier-office/' + encodeURIComponent(w.pier) + '/days/' + encodeURIComponent(w.date);
-    w.mail = null; w.error = ''; draw();
-    return O.get(base + '/boats').then(function(day){
+    function askDay(){ return O.get(base + '/boats'); }
+    function show(day){
       var cut = list(day.boats).filter(function(b){ return n(b.deposits && b.deposits.deducted) > 0; });
       return Promise.all(cut.map(function(b){ return O.get(base + '/sheets/' + encodeURIComponent(b.boat_id)).then(function(s){ return { name: b.boat_name || b.boat_id, sheet: s }; }); }))
         .then(function(boats){
@@ -101,8 +106,25 @@
           var towels = {}; list(window.poItemsAll(w.pier)).forEach(function(i){ if(i.kind === 'towel') towels[i.id] = i.label || 'ผ้าเช็ดตัว'; });
           w.sum = sumUp(boats, towels); w.warn = warnings(day, w.sum); w.mail = build({ date: w.date, pier: w.pier, sum: w.sum }); draw();
         });
+    }
+    w.mail = null; w.error = ''; w.note = ''; draw();
+    var held = O.pierDayRead ? O.pierDayRead(w.pier, w.date) : null;
+    if(held && !held.boats.length) held = null;
+    var old = held && Date.now() - held.at > FRESH_MS;
+    return (held ? Promise.resolve(held) : askDay()).then(function(day){
+      if(old) w.note = 'กำลังเช็กยอดล่าสุด…';
+      return show(day);
+    }).then(function(){
+      if(!old || mine !== seq) return undefined;
+      return askDay().then(function(day){
+        if(mine !== seq) return undefined;
+        if(sign(day) === sign(held)){ w.note = ''; note(); return undefined; }
+        w.note = 'มีการแก้ใบเบิก-คืน กำลังอัปเดตยอด…'; note();
+        return show(day).then(function(){ if(mine !== seq) return; w.note = 'ยอดเพิ่งอัปเดต ถ้าคัดลอกไปแล้วให้คัดลอกใหม่'; note(); });
+      }).then(null, function(){ if(mine !== seq) return; w.note = 'เช็กยอดล่าสุดไม่สำเร็จ ยอดนี้อาจไม่ใช่ล่าสุด'; note(); });
     }).then(null, function(e){ if(mine !== seq) return; w.error = (e && e.message) || 'error'; draw(); });
   }
+  function note(){ var x = el('towelmail-note'); if(x && W){ x.textContent = W.note || ''; x.style.display = W.note ? '' : 'none'; } }
   function draw(){
     var box = el('towelmail'); if(!box || !W) return;
     var M = W.mail, off = M ? '' : ' disabled';
@@ -110,6 +132,7 @@
       + '<button type="button" onclick="laOps.towelMail.close()" aria-label="ปิด">✕</button></div>'
       + '<div class="cm-b"><button type="button" class="go" onclick="laOps.towelMail.copy(\'body\')"' + off + '>คัดลอกเนื้อหาอีเมล</button>'
       + '<button type="button" onclick="laOps.towelMail.copy(\'subject\')"' + off + '>คัดลอกหัวข้อ</button><span id="towelmail-msg" role="status" style="font-size:13px;font-weight:600"></span></div>'
+      + '<div id="towelmail-note" class="cm-w" role="status"' + (M && W.note ? '' : ' style="display:none"') + '>' + esc(W.note || '') + '</div>'
       + (M ? W.warn.map(function(t){ return '<div class="cm-w">' + esc(t) + '</div>'; }).join('')
         + '<div class="cm-s"><i>หัวข้อ: </i><b id="towelmail-subject">' + esc(M.subject) + '</b></div><div class="cm-m"><div id="towelmail-body">' + M.html + '</div>'
         + (W.sum.src.length ? '<div class="cm-src"><b>ที่มาของยอด</b> (ไม่อยู่ในอีเมล) · ช่อง "หัก ฿" ในใบเบิก-คืน<br>'
