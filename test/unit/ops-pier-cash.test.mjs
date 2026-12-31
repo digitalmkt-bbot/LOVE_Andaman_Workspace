@@ -104,3 +104,25 @@ test('§pcWait: a day counts as still loading until its ledger has been read, an
  assert.equal(rt.w.laOps.pierCash.dayWait(P,'2026-10-13'),true);
  assert.equal(runtime({enabled:false}).w.laOps.pierCash.dayWait(P,D),false);
 });
+test('§pcLive: another desk\'s save on the day on screen reads that day again once; other days are dropped; other piers and kinds are left',async()=>{
+ const SRC2=SRC;
+ const calls=[]; let hooks=[]; const timers=[];
+ const day={pier:P,date:D,opening:0,closing:0,in:0,out:0,net:0,reference:{longtail:0,park:0,dock:0,total:0},pulled:0,waiting:0,rows:[]};
+ const w={laOps:{enabled:()=>true,get:(p)=>{ calls.push(p); return Promise.resolve(/\/days\//.test(p)?{...day,date:p.split('/days/')[1]}:/months\/[^/]+$/.test(p)?{days:[]}:{pier:P,month:M,days:[]}); },call:()=>Promise.resolve({}),queue:f=>Promise.resolve().then(f),wrote:()=>{},fail:()=>{},
+   onChange:f=>hooks.push(f),activeView:()=>'pop-panwa'},_pcPier:P,_pcDate:D,_pcYM:M,_pcTab:0,
+  pcRowsArr:()=>[],pcLtArr:()=>[],pcPkArr:()=>[],pcSync:()=>{},renderPierCash:()=>{},pcMonthDays:()=>[],pcOpening:()=>0,pcTotals:()=>({net:0})};
+ const ctx={window:w,console,Promise,Array,Object,Error,String,Number,JSON,Math,encodeURIComponent,URLSearchParams,setTimeout:(f)=>{ timers.push(f); return timers.length; },clearTimeout:(i)=>{ timers[i-1]=null; },alert:()=>{},confirm:()=>true,document:{getElementById:()=>null}};
+ vm.runInContext(SRC2,vm.createContext(ctx));
+ const PC=w.laOps.pierCash, fire=c=>hooks.forEach(f=>f(c)), tick=async()=>{ const t=timers.splice(0); t.forEach(f=>f&&f()); await flush(); await flush(); };
+ await PC.loadCurrent(P,D); await PC.loadCurrent(P,'2026-10-11'); await flush();
+ const dayReads=()=>calls.filter(p=>p.endsWith('/days/'+D)).length;
+ assert.equal(dayReads(),1);
+ fire({kind:'booking',entity_id:'b1'}); fire({kind:'pier_cash',entity_id:'tublamu:'+D}); fire({kind:'pier_cash',entity_id:'settings'});
+ await tick(); assert.equal(dayReads(),1);
+ fire({kind:'pier_cash',entity_id:P+':'+D}); fire({kind:'pier_cash',entity_id:P+':'+D}); fire({kind:'pier_cash',entity_id:P+':'+D});
+ assert.equal(PC.dayWait(P,D),false,'the lines on screen stay while the new ones are read');
+ await tick(); assert.equal(dayReads(),2,'three changes in a burst = one read');
+ fire({kind:'pier_cash',entity_id:P+':2026-10-11'});
+ assert.equal(PC.dayWait(P,'2026-10-11'),true,'a held day not on screen is dropped');
+ assert.equal(PC.dayWait(P,D),false);
+});

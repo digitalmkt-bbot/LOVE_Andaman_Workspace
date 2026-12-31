@@ -324,7 +324,31 @@
     setTimeout(function(){ try{ var c=document.querySelector('#vanbill-host [data-vbk="pay|'+k0+'"]')||document.querySelector('#vanbill-host [data-k="'+k0+'"]'); if(c) c.scrollIntoView({block:'center'}); }catch(_){} },600);
   };
   if(typeof delLegacy==='function') window.pcVbOnDel=function(){ if(!on()) return delLegacy.apply(this,arguments); };
+  /* §pcLive · another desk's petty cash save (/v1/changes kind pier_cash, entity "<pier>:<date>") reached this window but the
+     ledger kept what it had read until the page was opened again: the other desk's lines showed only after a refresh.
+     Now: the day on screen is read again (one read at a time, a moment after the last change of a burst, the old lines stay
+     until the new ones land); any other day held of that pier is dropped, so it is read when next opened; the month's
+     carry-forward follows as after an own save. A change that names no day ("settings", unreadable) drops nothing here. */
+  var liveT=null, liveBusy=false, liveAgain=false, LIVE_MS=1500;
+  function liveRead(){
+    liveT=null; if(!on()) return;
+    if(liveBusy){ liveAgain=true; return; }
+    var c=current(); if(!c.p||!c.d||!/^pop-/.test((O.activeView&&O.activeView())||'')) return;
+    liveBusy=true;
+    var done=function(){ liveBusy=false; if(liveAgain){ liveAgain=false; liveSoon(); } };
+    var ym=window._pcYM, tab=window._pcTab;
+    Promise.resolve(loadCurrent(c.p,c.d,true)).then(function(){ return (c.p&&ym)?loadMonth(c.p,ym,tab):null; }).then(done,done);
+  }
+  function liveSoon(){ if(liveT) clearTimeout(liveT); liveT=setTimeout(liveRead,LIVE_MS); }
+  if(typeof O.onChange==='function') O.onChange(function(change){
+    if(!on()||!change||change.kind!=='pier_cash') return;
+    var m=/^([^:]+):(\d{4}-\d{2}-\d{2})$/.exec(String(change.entity_id||'')); if(!m) return;
+    var p=m[1], d=m[2], c=current(), shown=(c.p===p&&c.d===d&&/^pop-/.test((O.activeView&&O.activeView())||''));
+    dropMonth(p+'|'+d.slice(0,7));
+    Object.keys(cache.sheet).forEach(function(k){ if(k.indexOf('|'+p+'|'+d.slice(0,7))>=0) delete cache.sheet[k]; });
+    if(shown) liveSoon(); else { delete cache.day[key(p,d)]; if(c.p===p&&/^pop-/.test((O.activeView&&O.activeView())||'')) liveSoon(); }
+  });
   /* §pcWait · the day's ledger has not been read yet (the page says "loading" instead of "no lines") */
   function dayWait(p,d){ return on()&&!!p&&!!d&&!cache.day[key(p,d)]; }
-  window.laOps.pierCash={loadCurrent:loadCurrent,applyDay:applyDay,applySheet:applySheet,cache:cache,dayWait:dayWait};
+  window.laOps.pierCash={loadCurrent:loadCurrent,applyDay:applyDay,applySheet:applySheet,cache:cache,dayWait:dayWait,_live:function(){ return {busy:liveBusy,timer:!!liveT}; }};
 })();
