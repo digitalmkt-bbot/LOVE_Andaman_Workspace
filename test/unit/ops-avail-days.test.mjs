@@ -67,3 +67,42 @@ test('a day the feed spells badly falls back to the whole window', async () => {
   assert.equal(requests.length, 1);
   assert.deepEqual(qs(requests[0]), { from: '2026-12-01', to: '2027-01-31' });
 });
+
+// §avOvn (2026-12-31) · an overnight charter holds its boat after the one day the feed names.
+const ch = (d, pax) => ({ ...d, charter_pax: pax });
+const named = (kind, date) => ({ kind, action: 'updated', route_days: [{ route_id: 'rB', service_date: date }] });
+const WHOLE = { from: '2026-12-01', to: '2027-01-31' }, ONE = { from: '2026-12-10', to: '2026-12-10' };
+
+test('a new overnight charter: the nights after the day it leaves show the new numbers too', async () => {
+  let n = 0;
+  const after = [ch(day('2026-12-10', 0, 0), 8), day('2026-12-12', 5, 0), day('2026-12-20', 1, 39)];
+  const { ctx, O, requests, settle } = await open((q) => (n++ === 0 ? whole : after.filter((d) => d.service_date >= q.from && d.service_date <= q.to)));
+  O.changed(named('booking', '2026-12-10'));
+  await settle();
+  assert.deepEqual(requests.map(qs), [ONE, WHOLE]);
+  assert.equal(ctx.getAllotment('rB', '2026-12-12').seatsAvailable, 0);
+});
+
+test('a charter cancelled, or only edited (its return day), reads the whole window once', async () => {
+  for (const pax of [0, 8]) {
+    let n = 0;
+    const before = [ch(day('2026-12-10', 0, 0), 8), day('2026-12-12', 5, 0)], after = [ch(day('2026-12-10', 0, 40), pax), day('2026-12-12', 5, 35)];
+    const { ctx, O, requests, settle } = await open((q) => (n++ === 0 ? before : after.filter((d) => d.service_date >= q.from && d.service_date <= q.to)));
+    O.changed(named('booking', '2026-12-10'));
+    await settle();
+    assert.deepEqual(requests.map(qs), [ONE, WHOLE]);
+    assert.equal(ctx.getAllotment('rB', '2026-12-12').seatsAvailable, 35);
+  }
+});
+
+test('a charter on another route or a lock beside a charter does not widen the read', async () => {
+  const other = { ...ch(day('2026-12-10', 0, 0), 8), route_id: 'rC' };
+  const a = await open(() => [day('2026-12-10', 30, 10), other]);
+  a.O.changed(named('booking', '2026-12-10'));
+  await a.settle();
+  assert.deepEqual(a.requests.map(qs), [ONE]);
+  const b = await open(() => [ch(day('2026-12-10', 30, 10), 8)]);
+  b.O.changed(named('seat_lock', '2026-12-10'));
+  await b.settle();
+  assert.deepEqual(b.requests.map(qs), [ONE]);
+});
