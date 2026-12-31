@@ -6188,19 +6188,39 @@ function rcStatusPop(bkId, ev){ if(ev&&ev.stopPropagation) ev.stopPropagation();
 function rcIsGyg(bk, ag){ if(!bk) return false;
   if(/^GYG/i.test(String(bk.voucherRef||'').trim())) return true;
   return !!(ag && (/get\s*your\s*guide/i.test(String(ag.name||'')) || /^(GETYOURG|GYG)$/i.test(String(ag.code||'').trim()))); }
-/* เบอร์สำหรับ wa.me · ต้องมีรหัสประเทศ (+ หรือ 00) · ไม่มี = '' ไม่เดาประเทศ · "(+82) 010…" ตัด 0 หน้าเบอร์ออก */
-function _rcWaNum(p){ var s=String(p||'').trim(), m=/^\(\s*\+\s*(\d{1,3})\s*\)\s*(.*)$/.exec(s);
-  if(m) s='+'+m[1]+m[2].replace(/\D/g,'').replace(/^0+/,'');
+function rcIsTrip(ag){ return !!(ag && (/^\s*(trip\.com|ctrip)\b/i.test(String(ag.name||'')) || /^TRIPCOM$/i.test(String(ag.code||'').trim()))); }
+/* §rcWaMsg2 (2026-12-31) · owner (รูปการ์ด Trip.com): "อันนี้ด้วยก็ได้ และอันไหน ที่มี Whatsapp ก็ส่งด้วยนะ"
+   ปุ่มขึ้นกับทุกเจ้าที่มีเบอร์ต่างประเทศ · GYG และ Trip.com ขึ้นเสมอ · เบอร์ไทย (0…) ไม่ขึ้น เว้นแต่จองมาทาง WhatsApp
+   ระบบไม่รู้ว่าเบอร์ไหนมี WhatsApp จริง รู้ตอนเปิดแชท */
+function rcWaCan(d){ var bk=d.bk||{}; if(rcIsGyg(bk,d.ag)||rcIsTrip(d.ag)) return true;
+  var p=String(d.phone||'').trim(), n=p.replace(/\D/g,'').length; if(n<8) return false;
+  if(/whats\s*app/i.test(String(bk.b2cChannel||(bk.srvFlags&&bk.srvFlags.b2cChannel)||''))) return true;
+  return !/^\(?0(?!0)/.test(p); }
+/* เบอร์สำหรับ wa.me · ต้องมีรหัสประเทศ (+ หรือ 00) · ไม่มี = '' ไม่เดาประเทศ
+   · Trip.com ส่งมาเป็น "7-9024855098" (รหัสประเทศ-เบอร์) อ่านแบบนี้เฉพาะเจ้านี้ เจ้าอื่นอาจเป็นรหัสพื้นที่
+   · "(+82) 010…" / "82-010…" / "+44 (0)7…" ตัด 0 หน้าเบอร์ออก · อิตาลี (39) เก็บ 0 ไว้ */
+function _rcWaNum(p, trip){ var s=String(p||'').trim().replace(/(\d.*)\(0\)/,'$1');
+  var m=/^\(\s*\+\s*(\d{1,3})\s*\)\s*(.*)$/.exec(s) || /^\+\s*(\d{1,3})\s*-\s*(.*)$/.exec(s) || (trip?/^([1-9]\d{0,2})\s*-\s*(.*)$/.exec(s):null);
+  if(m){ var r=m[2].replace(/\D/g,''); s='+'+m[1]+(m[1]==='39'?r:r.replace(/^0+/,'')); }
   if(!/^(\+|00)/.test(s)) return '';
   s=s.replace(/\D/g,'').replace(/^00/,''); return (s.length>=8&&s.length<=15)?s:''; }
+/* ใบนี้ลูกค้าจองกับใคร · ลูกค้าต้องเห็นชื่อที่ตัวเองจองมา */
+function _rcWaVia(d){ if(rcIsGyg(d.bk,d.ag)) return 'the operator of your GetYourGuide booking'; if(rcIsTrip(d.ag)) return 'the operator of your Trip.com booking';
+  var id=String((d.bk&&d.bk.agentId)||''), nm=String((d.ag&&d.ag.name)||'').replace(/\s+/g,' ').trim();
+  if(!id||id==='a_b2c'||!nm||/love\s*andaman|^staff\b/i.test(nm)) return 'about your booking with us,';
+  return 'the operator of your tour booked with '+nm+', booking'; }
+/* Trip.com ส่งชื่อเป็น "นามสกุล/ชื่อ" ตัวใหญ่ → "ชื่อ นามสกุล" */
+function _rcWaLead(d){ var s=String(d.lead==null?'':d.lead).replace(/\s+/g,' ').trim(); if(s==='—') return '';
+  var m=rcIsTrip(d.ag)?/^([A-Za-z' -]+)\/([A-Za-z' -]+)$/.exec(s):null; if(!m) return s;
+  return (m[2].trim()+' '+m[1].trim()).toLowerCase().replace(/(^|[ '-])([a-z])/g,function(a,b,c){ return b+c.toUpperCase(); }); }
 /* d = _rcRowData · x = {date, time, pier} */
 function rcWaText(d, x){
   var one=function(s){ return String(s==null?'':s).replace(/\s+/g,' ').trim(); }, n=function(c,a,b){ return c?(c+' '+(c===1?a:b)):''; };
   var day=''; try{ day=new Date(x.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }catch(_){}
   var time=one(x.time).replace(/(\d)\.(\d\d)/g,'$1:$2'); if(time==='—') time='';
-  var hotel=one(d.hotel), room=one(d.room), area=one(d.zone), self=!!(d.van&&d.van.self), lead=one(d.lead); if(lead==='—') lead='';
+  var hotel=one(d.hotel), room=one(d.room), area=one(d.zone), self=!!(d.van&&d.van.self), lead=_rcWaLead(d), ref=one(d.voucher); if(ref==='—') ref='';
   var guests=[n(d.ad,'adult','adults'),n(d.chd,'child','children'),n(d.inf,'infant','infants'),n(d.foc,'guest','guests')].filter(Boolean).join(', ');
-  var L=['Hello'+(lead?(' '+lead):'')+', this is Love Andaman, the operator of your GetYourGuide booking '+one(d.voucher)+'.','',
+  var L=['Hello'+(lead?(' '+lead):'')+', this is Love Andaman, '+(_rcWaVia(d)+' '+ref).trim().replace(/,$/,'')+'.','',
     'Trip: '+one(d.prog).replace(/\s*\(\d{1,2}[.:]\d\d\)\s*$/,''), 'Date: '+day];
   if(guests) L.push('Guests: '+guests);
   if(self){ L.push('Meeting point: '+(x.pier?(x.pier+' Pier'):'the pier')+(time?(', '+time):'')); }
@@ -6224,7 +6244,7 @@ function rcWaOpen(bkId, routeId, ev){ if(ev&&ev.stopPropagation) ev.stopPropagat
   var rt=(typeof ROUTES!=='undefined')?ROUTES.find(function(z){ return z.id===routeId; }):null;
   var pier=(rt&&rt.pier&&typeof LA_PIER_NAME!=='undefined'&&LA_PIER_NAME[rt.pier]&&rt.pier!=='other')?LA_PIER_NAME[rt.pier].en:'';
   var e=function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
-  var num=_rcWaNum(d.phone), st=_rcStateOf(r.bk).v, warn=[];
+  var num=_rcWaNum(d.phone,rcIsTrip(d.ag)), st=_rcStateOf(r.bk).v, warn=[];
   if(!d.phone) warn.push('ไม่มีเบอร์ลูกค้า'); else if(!num) warn.push('เบอร์ไม่มีรหัสประเทศ เปิดแชทไม่ได้');
   if(!d.van.self&&!fin) warn.push(time?'ยังไม่ได้ตั้งเวลารับจริง ใช้เวลาตามบุคกิ้ง':'ยังไม่มีเวลารับ');
   if(!d.van.self&&!d.hotel) warn.push('ยังไม่มีชื่อโรงแรม');
@@ -6913,8 +6933,8 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
     return '<table'+(cols.fit?' class="rc-fit"':'')+' style="table-layout:fixed;'+(cols.fit?'width:100%;':'')+'min-width:'+(cols.fit?820:w)+'px"><colgroup>'+cols.map(function(c){return '<col style="width:'+(cols.fit?((c.w*100/w).toFixed(2)+'%'):(c.w+'px'))+'">';}).join('')+'</colgroup>'
       +'<thead><tr>'+cols.map(function(c){return '<th style="'+TH+((c.k==='ad'||c.k==='chd'||c.k==='inf'||c.k==='foc'||c.k==='room')?';text-align:center':'')+'">'+esc(c.l)+'</th>';}).join('')+'</tr></thead>'; }
   var _SUB='display:block;font-size:10.5px;font-weight:500;color:#7A8094;line-height:1.35;margin-top:1px';
-  /* §rcWaMsg · ปุ่มร่างข้อความ WhatsApp · เฉพาะใบ GetYourGuide */
-  function _waBtn(d){ return rcIsGyg(d.bk,d.ag)?('<button class="rc-wab" data-b="'+esc(d.bk.id)+'" data-r="'+esc(d.routeId)+'" onclick="rcWaOpen(this.dataset.b,this.dataset.r,event)" style="display:block;margin-top:4px;border:1px solid #1D9E5A;background:#EFFAF3;color:#14713F;border-radius:999px;padding:2px 9px;font-size:10.5px;font-weight:700;white-space:nowrap">ข้อความ WA</button>'):''; }
+  /* §rcWaMsg · ปุ่มร่างข้อความ WhatsApp · ใบไหนขึ้นดู rcWaCan */
+  function _waBtn(d){ return rcWaCan(d)?('<button class="rc-wab" data-b="'+esc(d.bk.id)+'" data-r="'+esc(d.routeId)+'" onclick="rcWaOpen(this.dataset.b,this.dataset.r,event)" style="display:block;margin-top:4px;border:1px solid #1D9E5A;background:#EFFAF3;color:#14713F;border-radius:999px;padding:2px 9px;font-size:10.5px;font-weight:700;white-space:nowrap">ข้อความ WA</button>'):''; }
   function _rcCellVal(k,d){ switch(k){
     /* §rcFit · ช่องซ้อนสองบรรทัด */
     case 'vb': var _vby=(d.bk&&d.bk.createdBy)||''; return '<span style="'+MONO+';color:#3E4660;font-weight:600">'+esc(d.voucher)+'</span>'+(_vby?('<span style="'+_SUB+'" title="ผู้บันทึก booking">'+esc(_vby)+'</span>'):'');

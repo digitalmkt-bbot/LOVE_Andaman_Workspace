@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const src = readFileSync('allotment_v2/js/08-app.js', 'utf8');
 const cut = src.slice(src.indexOf('function rcIsGyg('), src.indexOf('function rcWaClose('));
 const c = vm.createContext({}); vm.runInContext(cut, c);
-const D = { lead: 'Anna Sample', voucher: 'GYGTEST00001', prog: 'Early Similan Islands (05.30)', ad: 2, chd: 1, inf: 0, foc: 0, hotel: 'Sample Resort', room: '', zone: 'Patong', drop: '', alt: [], cot: 'THB 400 · Cash on tour', van: { self: false } };
+const D = { bk: { voucherRef: 'GYGTEST00001', agentId: 'g' }, ag: { name: 'Get Your Guide' }, lead: 'Anna Sample', voucher: 'GYGTEST00001', prog: 'Early Similan Islands (05.30)', ad: 2, chd: 1, inf: 0, foc: 0, hotel: 'Sample Resort', room: '', zone: 'Patong', drop: '', alt: [], cot: 'THB 400 · Cash on tour', van: { self: false } };
 const X = { date: '2027-01-01', time: '07.20 a.m.', pier: 'Tub Lamu' };
 
 test('only GetYourGuide bookings', () => {
@@ -36,4 +36,26 @@ test('chat number needs a country code', () => {
   assert.equal(c._rcWaNum('(+82) 01000000000'), '821000000000');
   assert.equal(c._rcWaNum('0049 1510000000'), '491510000000');
   assert.equal(c._rcWaNum('0810000000'), ''); assert.equal(c._rcWaNum(''), '');
+});
+const TRIP = { name: 'Trip.com', code: 'TRIPCOM' };
+test('Trip.com: name turned round, own number format, its own name in the message', () => {
+  const t = c.rcWaText({ ...D, bk: { voucherRef: '1000', agentId: 'a07' }, ag: TRIP, voucher: '1000', lead: 'SAMPLE/ANNA MARIA' }, X);
+  assert.ok(t.startsWith('Hello Anna Maria Sample, this is Love Andaman, the operator of your Trip.com booking 1000.'), t);
+  assert.equal(c._rcWaNum('7-9000000000', true), '79000000000'); assert.equal(c._rcWaNum('86- 18500000000', true), '8618500000000');
+  assert.equal(c._rcWaNum('82-01000000000', true), '821000000000'); assert.equal(c._rcWaNum('212-5550000', false), '');
+  assert.equal(c._rcWaNum('+7-9000000000'), '79000000000'); assert.equal(c._rcWaNum('+44 (0)7000 000000'), '447000000000'); assert.equal(c._rcWaNum('+39-0600000000'), '390600000000');
+});
+test('other agents and our own bookings are named correctly', () => {
+  const o = c.rcWaText({ ...D, bk: { voucherRef: 'K1', agentId: 'k' }, ag: { name: 'KLOOK' }, voucher: 'K1' }, X);
+  assert.ok(o.includes('this is Love Andaman, the operator of your tour booked with KLOOK, booking K1.'), o);
+  const b = c.rcWaText({ ...D, bk: { voucherRef: 'LOV-1', agentId: 'a_b2c' }, ag: null, voucher: 'LOV-1' }, X);
+  assert.ok(b.includes('this is Love Andaman, about your booking with us, LOV-1.'), b); assert.doesNotMatch(b, /GetYourGuide/);
+  assert.ok(c.rcWaText({ ...D, bk: {}, ag: null, voucher: '—' }, X).includes('about your booking with us.'));
+});
+test('who gets the button', () => {
+  const can = (phone, bk = {}, ag = { name: 'KLOOK' }) => c.rcWaCan({ phone, bk, ag });
+  assert.equal(can('', { voucherRef: 'GYGTEST1' }), true); assert.equal(can('', {}, TRIP), true);
+  assert.equal(can('+440000000000'), true); assert.equal(can('0044000000000'), true); assert.equal(can('79000000000'), true);
+  assert.equal(can('081-000-0000'), false); assert.equal(can('0810000000', { b2cChannel: 'WhatsApp' }), true);
+  assert.equal(can('209'), false); assert.equal(can(''), false);
 });
