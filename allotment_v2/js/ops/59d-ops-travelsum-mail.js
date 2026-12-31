@@ -242,5 +242,7 @@
     return '<button type="button" class="ts-scr ts-noprint" data-ops-cashmail="1" onclick="laOps.cashMail.open(\'' + q(S.date) + '\',\'' + q(L.join(',')) + '\')" title="อีเมลสรุปเงินหน้าท่า พร้อมคัดลอกไปวางในเมล"'
       + ' style="border:0;border-radius:999px;background:#000F4C;color:#fff;font-family:inherit;font-size:12px;font-weight:700;padding:6px 14px;cursor:pointer;white-space:nowrap">✉ คัดลอกอีเมล</button>';
   }
-  O.cashMail = { open: open, close: close, pick: pick, copy: copy, acc: acc, button: button, build: build, groupOf: groupOf, paybacks: paybacks, warnings: warnings };
+  O.cashMail = { open: open, close: close, pick: pick, copy: copy, acc: acc, button: button, build: build, groupOf: groupOf, paybacks: paybacks, warnings: warnings,
+    // the mail's look, shared with the towel income mail (85-ops-pier-towel-mail.js §towelMail)
+    kit: { esc: esc, num: num, pierName: pierName, shortDate: shortDate, longDate: longDate, td: td, head: head, gap: gap, table: table, th: th, TINT: TINT, FONT: FONT, CSS: CSS } };
 })();
