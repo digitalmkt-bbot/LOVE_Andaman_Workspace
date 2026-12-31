@@ -861,6 +861,7 @@
     if(editId && !b){ alert('Boat not found'); return null; }
     var isCharter = editId ? b.ownership === 'charter' : true;
     var from = '', to = '', note = '';
+    var owner = typeof window.chgFormVal === 'function' ? window.chgFormVal() : null;   /* §chGrp · เจ้าของเรือ */
     /* §chEng (2026-12-11): the charter form now carries the engine count. Without it the server's create default
        (4) made every new charter boat a 4-engine boat for costing. Sent as engine_count on create and on edit. */
     var eng = typeof window.chEngVal === 'function' ? window.chEngVal() : 0;
@@ -885,6 +886,7 @@
       var createBody = { name: name, type: type, pier: pier, capacity: cap, ownership: 'charter', period: { from_date: from, to_date: to } };
       if(note) createBody.period.note = note;
       if(eng) createBody.engine_count = eng;   /* §chEng */
+      if(owner) createBody.owner = owner;   /* §chGrp */
       return O.queue(function(){ return O.post('/v1/boats', createBody); }).then(function(saved){
         return finish(saved && saved.id);
       }).catch(function(e){ O.fail('Could not save the charter boat', e); return null; });
@@ -897,7 +899,7 @@
       });
     }
     function sendBoat(extra){
-      return O.queue(function(){ return O.patch('/v1/boats/' + enc(editId), Object.assign({ name: name, type: type, pier: pier, capacity: cap }, isCharter && eng ? { engine_count: eng } : {}, extra || {})); });
+      return O.queue(function(){ return O.patch('/v1/boats/' + enc(editId), Object.assign({ name: name, type: type, pier: pier, capacity: cap }, isCharter && eng ? { engine_count: eng } : {}, isCharter && owner !== null ? { owner: owner || null } : {}, extra || {})); });
     }
     var step = isCharter ? O.anyway(sendEntry, { charter_overlap: { flag: 'overlap_anyway' } }, {}) : Promise.resolve(null);
     return step.then(function(){

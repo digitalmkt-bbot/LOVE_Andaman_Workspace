@@ -65,6 +65,7 @@ function openCharterModal(){
   ['ch-name','ch-note'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('ch-cap').value='40';
   document.getElementById('ch-type').value='Speedboat';
+  chgFormLoad(null, true);   /* §chGrp */
   chSetEng(0); chEngShow(true);   /* §chEng · เรือเช่าใหม่ ต้องเลือกเอง */
   document.getElementById('ch-from').value=TODAY_STR;
   document.getElementById('ch-to').value=TODAY_STR;
@@ -91,6 +92,7 @@ function openBoatEdit(id, logId){   /* logId · §chOwn เปิดช่วง
   document.getElementById('ch-cap').value=b.cap||0;
   chSetPierPill(b.pier||'tublamu');
   chSetEng(b.engineCount||0); chEngShow(isCharter);   /* §chEng */
+  chgFormLoad(b, isCharter);   /* §chGrp · เจ้าของเรือ */
 
   const period=document.getElementById('ch-period');
   const hint=document.getElementById('ch-hint');
@@ -173,6 +175,7 @@ function saveCharterBoat(){
     }
     if(typeof flAudMark==='function') flAudMark([b.id],'u');
     b.name=name; b.type=type; b.cap=cap; b.pier=pier;
+    if(isCharter) b.owner=chgFormVal()||null;   /* §chGrp */
     if(isCharter && chEngVal()) b.engineCount=chEngVal();   /* §chEng · แก้ไข: ไม่บังคับ (ลำเก่าที่ยังไม่ระบุ บันทึกเรื่องอื่นได้ตามเดิม) */
     if(typeof chCapApply==='function') chCapApply(b);   /* §capHist · ช่วงที่นั่ง + ที่นั่งตามทะเบียน */
     closeModal('charter-modal');
@@ -198,6 +201,7 @@ function saveCharterBoat(){
     cap,
     engineCount:chEngVal(),   /* §chEng */
     ownership:'charter',
+    owner:chgFormVal()||null,   /* §chGrp */
     log:[{id:'sl'+Date.now(),s:'available',from,to,loc:CH_PIER_LOC[pier]||pier,note}]
   });
   { const _nb=BOATS[BOATS.length-1]; if(typeof flAudMark==='function') flAudMark([_nb.id, _nb.log[0].id],'c'); }   /* §flAud · ใครกด + เรือเช่า */
