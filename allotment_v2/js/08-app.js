@@ -7282,10 +7282,11 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
       +'</span>'
     +'</div>'
     +(_rcLegendOn()?('<div class="rc-sub">'
+      +(_rcView==='agent'?'<span>ชื่อเอเย่นต์ = สีประจำเจ้า · ✓ = ส่งใบแล้ว</span>':(''
       +'<span>ชื่อเอเย่นต์ = สีประจำเจ้า · เมื่อส่งแล้ว:</span>'
       +'<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:18px;height:14px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px #9A6A00;display:inline-block"></span> invoice / paid</span>'
       +'<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:18px;height:14px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px #5B4FC4;display:inline-block"></span> unpaid</span>'
-      +'<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:18px;height:14px;border-radius:4px;background:#C9CBD4;display:inline-block"></span> not sent</span>'
+      +'<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:18px;height:14px;border-radius:4px;background:#C9CBD4;display:inline-block"></span> not sent</span>'))
       +'<span style="margin-left:auto;display:inline-flex;gap:8px">'
         +'<button class="rc-eye" onclick="rcLegendToggle()" title="ซ่อนแถบคำอธิบาย">&#9650; ซ่อน</button>'
         +'<button class="rc-cbtn" onclick="rcColorPanel(event)" title="ตั้งสีของแต่ละสถานะ re-confirm">&#127912; สีสถานะ</button>'
@@ -7372,13 +7373,14 @@ function renderReconfirm(){ var host=document.getElementById('reconfirm-host'); 
       /* §rcList2 (2026-12-05) · owner: "โครงสวยแล้ว ปรับดีไซน์ข้างใน" · หัวรายละเอียด = บล็อกสีชื่อเจ้า + ตัวเลขใหญ่แบบแถวทริปของ By trip + แถบความคืบหน้า + ปุ่ม */
       var _pct=_sg.length?Math.round(_nH*100/_sg.length):0;   /* §rcUnreach · แถบเต็ม = จัดการครบ (รวมติดต่อไม่ได้) */
       var _b0=grp[0].bk, _isLa=(typeof laAgencyTabInner==='function') && (typeof LA_LOGO_TAB!=='undefined') && (_b0.agentId==='a_b2c' || /^(lg_)?b2c_/.test(String(_b0.id||'')) || (!_b0.agentId && /^(love\s*andaman|b2c)$/i.test(String(grp[0].d.agentName||'').trim())));   /* §rcLaTab2 · login ที่มองไม่เห็นรายชื่อเอเย่นต์ (เช่นท่าเรือ) ได้ชื่อใบขายเองเป็น "B2C" · ต้องขึ้นป้ายเดียวกัน */
+      /* §rcNoRing (2026-12-31) · owner: "กรอบน้ำตาล ไม่ต้องขึ้นก็ได้มั้ง" · หัวการ์ดไม่มีกรอบตอนส่งแล้ว เหลือ ✓ ข้างชื่อ + "Sent เวลา · คนส่ง" ทางขวา */
       out+='<div class="rc-card rc-agc" data-ag="'+esc(key)+'"><div class="rc-agh rc-dh">'
         /* §rcLaTab (2026-12-05) · owner ส่งภาพป้ายโลโก้ LOVE ANDAMAN "ขอดึง Card ที่เราทำมาใช้" · ใบขายเองใช้ป้ายกลางของระบบ (laAgencyTabInner §agTab) แทนบล็อกสี */
         +(_isLa
-          ? ('<div class="rc-dhn rc-dhla" style="'+(allSent?('box-shadow:inset 0 0 0 3px '+_rcSentRing(invoice||allPaid)):'')+'" title="Love Andaman · B2C">'
+          ? ('<div class="rc-dhn rc-dhla" title="Love Andaman · B2C">'
               +'<span class="la-agtab" style="display:flex;align-items:center;gap:10px;overflow:hidden">'+laAgencyTabInner(20,{tile:44})+'</span>'
               +'<span class="p" style="color:#5B6072">'+esc(payChip)+(allSent?(' '+TI_CHECK):'')+'</span></div>')
-          : ('<div class="rc-dhn" style="background:'+ac+';color:'+ink+(allSent?(';box-shadow:inset 0 0 0 3px '+_rcSentRing(invoice||allPaid)):'')+'" title="'+esc(grp[0].d.agentName)+'">'
+          : ('<div class="rc-dhn" style="background:'+ac+';color:'+ink+'" title="'+esc(grp[0].d.agentName)+'">'
               +'<span class="n">'+esc(grp[0].d.agentName)+(allSent?(' '+TI_CHECK):'')+'</span><span class="p">'+esc(payChip)+'</span></div>'))
         +'<div class="rc-dhs"><b>'+grp.length+'</b><i>Bookings</i></div>'
         +'<div class="rc-dhs"><b>'+pax+'</b><i>Pax</i></div>'
