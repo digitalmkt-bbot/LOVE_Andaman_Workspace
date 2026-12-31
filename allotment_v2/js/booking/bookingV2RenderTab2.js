@@ -932,7 +932,7 @@ function bookingV2RenderTab2(){
     const nOver=bl.filter(b=>b.over).length;
     const rnm=(((typeof getRoute==='function'&&getRoute(_btSelRid))||{}).name)||_btSelRid;
     _btBoatCard = `<div class="bt-c bt-boat${_sv?' bt-sboat':''}" style="--c:${_btCol||'#B9B3AA'}">
-      <div class="bt-ct">Boats running<span class="sp"></span><span class="bt-cnt">${(()=>{ const _n=bl.filter(b=>!b.rescue).length; return _n+' boat'+(_n===1?'':'s'); })()}</span>${btSwChip(_btSelRid,date)}
+      <div class="bt-ct">Boats running<span class="sp"></span>${btBoatGoHTML(_btSelRid,date)}<span class="bt-cnt">${(()=>{ const _n=bl.filter(b=>!b.rescue).length; return _n+' boat'+(_n===1?'':'s'); })()}</span>${btSwChip(_btSelRid,date)}
         ${nOver?`<span class="bt-cnt over">&#9888; ${nOver} over</span>`:''}</div>
       <div class="bt-bnm">${esc(rnm)}<span>${esc(_btDep(_btSelRid))}${_btPier(_btSelRid)?' · '+esc(_btPier(_btSelRid)):''}</span></div>
       <div class="bt-avrow">
@@ -959,7 +959,7 @@ function bookingV2RenderTab2(){
     const _nT=routeIds.filter(rid=>(typeof bookingV2IsRouteOpenOn!=='function')||bookingV2IsRouteOpenOn(rid,date)).length;
     const _nOv=routeIds.reduce((n,rid)=>n+_btBoats(rid).filter(b=>b.over).length,0);
     _btBoatCard = `<div class="bt-c bt-boat${_sv?' bt-sboat':''}" style="--c:#B9B3AA">
-      <div class="bt-ct">Boats running<span class="sp"></span><span class="bt-cnt">${_nB} boat${_nB===1?'':'s'} &middot; ${_nT} trip${_nT===1?'':'s'}</span>
+      <div class="bt-ct">Boats running<span class="sp"></span>${btBoatGoHTML('',date)}<span class="bt-cnt">${_nB} boat${_nB===1?'':'s'}<span class="bt-cntt"> &middot; ${_nT} trip${_nT===1?'':'s'}</span></span>
         ${_nOv?`<span class="bt-cnt over">&#9888; ${_nOv} over</span>`:''}</div>
       <div class="bt-tgl">${_tg||'<div class="bt-none">No trip running today</div>'}</div>
       <div class="bt-tgfoot">Pick a programme on the left to see its free seats and assign boats</div></div>`;
@@ -3990,6 +3990,15 @@ function bookingV2Tab2Style(){
     .bt-ct .sp{margin-left:auto}
     .bt-cnt{background:#EFEBE7;color:#403833;border-radius:999px;padding:2px 9px;font-size:10.5px;font-weight:800;letter-spacing:0}
     .bt-cnt.over{background:#FBEAE7;color:#A32D2D}
+    /* §btBoatGo · ปุ่มลัดไป Boat Operation / Boat Status */
+    .bt-bgo{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px;border-radius:11px;border:1px solid #CFD6E2;background:#fff;color:#000F4C;
+      font-size:10.5px;font-weight:700;font-family:inherit;letter-spacing:0;text-transform:none;white-space:nowrap;cursor:pointer;transition:background .12s,color .12s,border-color .12s}
+    .bt-bgo:hover{background:#00BCDF;border-color:#00BCDF;color:#fff}
+    /* การ์ดแคบและมีปุ่ม รอบ | เรือ อยู่ด้วย · เหลือแต่ไอคอน จะได้อยู่บรรทัดเดียว */
+    .bt-boat>.bt-ct{container-type:inline-size}
+    @container (max-width:440px){ .bt-ct:has(>.btbv-tg)>.bt-bgo{width:24px;padding:0;justify-content:center} .bt-ct:has(>.btbv-tg)>.bt-bgo>span,.bt-ct:has(>.btbv-tg) .bt-cntt{display:none} }
+    @container (max-width:370px){ .bt-boat>.bt-ct:not(:has(>.btbv-tg))>.bt-bgo{padding:0 7px} .bt-boat>.bt-ct:not(:has(>.btbv-tg))>.bt-bgo>svg{display:none}
+      .bt-boat>.bt-ct>.bt-bgo+.bt-bgo{margin-left:-2px} .bt-boat>.bt-ct>.btbv-tg{margin-left:0} .bt-boat>.bt-ct>.btbv-tg button{padding:2px 7px} .bt-boat>.bt-ct>.bt-cnt{padding:2px 6px} }
     /* §btTune · พอชิปท่ามาอยู่แถวเดียวกัน ยอดรวมวันตกบรรทัด · .sp เดิมกินที่ว่าง
        ไปแล้วบรรทัดล่างจึงชิดซ้าย · ให้ยอดรวมดันตัวเองไปขวาไม่ว่าจะอยู่บรรทัดไหน */
     .bt-daytot{margin-left:auto;font-size:10.5px;color:#6b6660;font-weight:600;letter-spacing:0;text-transform:none;text-align:right;line-height:1.25}

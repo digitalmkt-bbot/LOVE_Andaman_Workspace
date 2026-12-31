@@ -7263,6 +7263,29 @@ function boatSwHTML(cur){
     +'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4"/><path d="M20 16H5M9 12l-4 4 4 4"/></svg></button>';
 }
 function boatSwGo(v){ var el=document.querySelector('.nav-item[data-view="'+v+'"]'); if(el && typeof nav==='function') nav(el); }
+/* §btBoatGo (2026-12-31) · owner: "ตรงนี้ ทำเมนูลัดเด้งไป Boat operation กับ Boat status ได้ไหม"
+   หัวการ์ด Boats running (By trip) · ปุ่มลัดสองปุ่ม · ไม่มีสิทธิ์หน้าไหน (เมนูถูกซ่อน) = ไม่มีปุ่มนั้น
+   Boat Operation เปิดที่วันเดียวกับ By trip (และโปรแกรมที่เลือกอยู่) · Boat Status เป็นสถานะวันนี้เสมอ ไม่มีวันที่ให้ตั้ง */
+function btBoatGoHTML(rid, date){
+  return [['operation','Operation','ไปหน้า Boat Operation · วันเดียวกันนี้','<path d="M4 6h16v14H4zM4 11h16M9 3v4M15 3v4"/>'],['fl-boatstatus','Status','ไปหน้า Boat Status','<path d="M3 14h18l-3 6H6zM12 14V4l6 7h-6"/>']].map(function(x){
+    var el=document.querySelector('.nav-item[data-view="'+x[0]+'"]');
+    if(!el || el.style.display==='none') return '';
+    return '<button type="button" class="bt-bgo" onclick="event.stopPropagation();btBoatGo(\''+x[0]+'\',\''+(date||'')+'\',\''+(rid||'')+'\')" title="'+x[2]+'" aria-label="'+x[2]+'">'
+      +'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+x[3]+'</svg><span>'+x[1]+'</span></button>';
+  }).join('');
+}
+function btBoatGo(v, date, rid){
+  if(v==='operation' && /^\d{4}-\d{2}-\d{2}$/.test(date||'')){
+    var d=new Date(date+'T12:00:00'), wd=d.getDay();
+    _bop2.selDate=date;
+    _bop2.anchor=_bop2.viewMode==='week' ? addDays(d, wd===0?-6:1-wd) : new Date(d.getFullYear(), d.getMonth(), 1);
+    if(_bop2.dnd && !bopDPending()) _bopD.start=date<TODAY_STR?TODAY_STR:date;   /* โหมดลาก · มีรายการยังไม่บันทึก = ไม่ขยับช่วงวัน */
+    var r=rid?ROUTES.find(function(x){ return x.id===rid; }):null;
+    if(r){ _bop2.selRoute=rid;
+      if(_bop2.pier!=='all' && _bop2.pier!==r.pier && !(typeof laPierScoped==='function' && laPierScoped())) _bop2.pier='all'; }
+  }
+  boatSwGo(v);
+}
 function renderBoats(){
   if(typeof laMyPier==='function' && laMyPier()) boatPier=laMyPier();   /* §pierScope3 · ล็อกท่า */
   let boats=BOATS;
