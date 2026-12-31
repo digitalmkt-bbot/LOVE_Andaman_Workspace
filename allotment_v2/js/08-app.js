@@ -79726,6 +79726,10 @@ function pc2Help(btn){
   var card=btn&&btn.closest?btn.closest('.pc2-led'):null; var n=card?card.querySelector('.pc2-note'):null;
   if(n) n.classList.toggle('off',!on); if(btn) btn.classList.toggle('on',on);
 }
+/* §pcWait · true while the server's ledger of that day has not been read in this window (ops mode only) */
+function pc2DayWait(pier,ds){
+  try{ var P=window.laOps&&window.laOps.pierCash; return !!(P&&typeof P.dayWait==='function'&&P.dayWait(pier,ds)); }catch(_){ return false; }
+}
 function pc2Main(pier){
   var ds=_pcDate, D=pcDay(pier,ds,false)||{'in':[],out:[],lt:{},pk:{}};
   var T=pcTotals(pier,ds), op=pcOpening(pier,ds), bal=pcClosing(pier,ds);   /* §w5cLedger · the server's closing in ops mode */
@@ -79737,6 +79741,7 @@ function pc2Main(pier){
   pcSelSync();
   var CAT={'in':['รับเงิน','in'],lt:['หางยาว','lt'],pk:['อุทยาน','pk'],dock:['ค่าจอด','dk'],other:['จ่ายอื่น','ot']};
   var run=op, body='', ED=pc2EdCur(), edHit=false, no=0;
+  var _pcWait=pc2DayWait(pier,ds);   /* §pcWait */
   var _RM=pcRefundMatch(pier);   /* §pcRefund · เงินคืนจับคู่กับวันที่ตั้งเบิก */
   body+='<div class="pc2-lr op"><span></span><span class="no">—</span><span class="c">—</span><span>ยอดยกมา'+(op?'':' (ยังไม่มีรายการก่อนหน้า)')+'</span><span></span><span></span><span></span><span></span><span></span><span class="m'+(op<0?' neg':'')+'">'+(op<0?'−':'')+pcN(Math.abs(op))+'</span><span></span></div>';
   rows.forEach(function(r){
@@ -79766,8 +79771,11 @@ function pc2Main(pier){
   if(ED && ED.id && !edHit){ _pc2Ed=null; ED=null; }
   if(ED && !ED.id){ body+=pc2EdRow(ED,run,''); }
   else {   /* §pcFlow · แถวว่างท้ายตาราง กดแล้วพิมพ์ได้เลย */
-    if(!rows.length) body+='<div class="pc2-empty">ยังไม่มีรายการของวันนี้ · กดบรรทัดด้านล่างเพื่อเพิ่มบรรทัดแรก</div>';
-    body+='<div class="pc2-lr add" onclick="pc2EdNew(\'out\')" title="เพิ่มบรรทัดจ่ายเงิน · ปุ่ม ＋ รับเงิน อยู่หัวสมุด"><span>＋ <em>พิมพ์บรรทัดใหม่ที่นี่</em> · จ่ายเงิน · <kbd>Enter</kbd> บันทึก · ขึ้นชื่อที่เคยพิมพ์พร้อมเลื่อนวันที่ให้</span></div>';
+    /* §pcWait · the day's lines have not come from the server yet: say so instead of "no lines" (a slow day read looked
+       like an empty day while the totals above were already there, and staff could key the lines a second time) */
+    if(!rows.length) body+=_pcWait?'<div class="pc2-empty pc2-wait">กำลังโหลดรายการของวันนี้… · ยังไม่ต้องกรอก รอสักครู่</div>'
+      :'<div class="pc2-empty">ยังไม่มีรายการของวันนี้ · กดบรรทัดด้านล่างเพื่อเพิ่มบรรทัดแรก</div>';
+    if(!(_pcWait&&!rows.length)) body+='<div class="pc2-lr add" onclick="pc2EdNew(\'out\')" title="เพิ่มบรรทัดจ่ายเงิน · ปุ่ม ＋ รับเงิน อยู่หัวสมุด"><span>＋ <em>พิมพ์บรรทัดใหม่ที่นี่</em> · จ่ายเงิน · <kbd>Enter</kbd> บันทึก · ขึ้นชื่อที่เคยพิมพ์พร้อมเลื่อนวันที่ให้</span></div>';
   }
   /* รอดึงเข้าสมุด · หมวดไหนดึงแล้วไม่ดึงซ้ำ (pcPull เช็คเอง) */
   var pulled={}, pAmt={}; (D.out||[]).forEach(function(x){ if(x&&x.src){ pulled[x.src]=1; pAmt[x.src]=(pAmt[x.src]||0)+(+x.amt||0); } });
@@ -79833,7 +79841,7 @@ function pc2Main(pier){
                {h:'จ่ายวันนี้',v:pcMoney(T.out),s:nOut+' รายการ'+(waiting>0?(' · รอดึงอีก '+pcMoney(waiting)):''),cls:'out'},
                {h:'คงเหลือในมือ',v:(bal<0?'−':'')+pcMoney(Math.abs(bal)),s:bal<0?'⚠ ติดลบ · ตรวจรายการ':'ยกไปวันถัดไป · เงินสดจริงในลิ้นชัก',cls:'dk'}])
       +'<div class="pc2-card pc2-led">'
-        +'<div class="ch"><div><b>สมุดเดินบัญชี · '+pcE(pc2D(ds))+'</b><div class="cs">นับเฉพาะเงินที่ผ่านลิ้นชักจริง · '+rows.length+' รายการ</div></div>'
+        +'<div class="ch"><div><b>สมุดเดินบัญชี · '+pcE(pc2D(ds))+'</b><div class="cs">นับเฉพาะเงินที่ผ่านลิ้นชักจริง · '+((_pcWait&&!rows.length)?'กำลังโหลดรายการ…':(rows.length+' รายการ'))+'</div></div>'
           +'<span class="sp"></span><span class="hb">'   /* §pcFlow · ปุ่มเพิ่มบรรทัดย้ายขึ้นหัว · แก้ชื่อบริษัท→⚙ · พิมพ์→เมนูพิมพ์ */
           +'<button class="i" onclick="pc2EdNew(\'in\')" title="เพิ่มบรรทัดรับเงิน">＋ รับเงิน</button>'
           +'<button class="o" onclick="pc2EdNew(\'out\')" title="เพิ่มบรรทัดจ่ายเงิน">＋ จ่ายเงิน</button>'

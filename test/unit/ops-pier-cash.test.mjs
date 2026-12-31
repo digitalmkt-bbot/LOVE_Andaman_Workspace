@@ -96,3 +96,11 @@ test('pc2EdSave refuses source rows without a write',()=>{
  rt.w.pc2EdSave(); assert.equal(rt.calls.filter(x=>x.method!=='GET').length,0);
 });
 test('legacy mode delegates without requests',()=>{const rt=runtime({enabled:false});assert.equal(rt.w.pcTotals(P,D).net,0);assert.equal(rt.calls.length,0);});
+test('§pcWait: a day counts as still loading until its ledger has been read, and never outside ops mode',async()=>{
+ const rt=runtime();
+ assert.equal(rt.w.laOps.pierCash.dayWait(P,D),true);
+ await rt.w.laOps.pierCash.loadCurrent(P,D); await flush();
+ assert.equal(rt.w.laOps.pierCash.dayWait(P,D),false);
+ assert.equal(rt.w.laOps.pierCash.dayWait(P,'2026-10-13'),true);
+ assert.equal(runtime({enabled:false}).w.laOps.pierCash.dayWait(P,D),false);
+});

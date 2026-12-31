@@ -324,5 +324,7 @@
     setTimeout(function(){ try{ var c=document.querySelector('#vanbill-host [data-vbk="pay|'+k0+'"]')||document.querySelector('#vanbill-host [data-k="'+k0+'"]'); if(c) c.scrollIntoView({block:'center'}); }catch(_){} },600);
   };
   if(typeof delLegacy==='function') window.pcVbOnDel=function(){ if(!on()) return delLegacy.apply(this,arguments); };
-  window.laOps.pierCash={loadCurrent:loadCurrent,applyDay:applyDay,applySheet:applySheet,cache:cache};
+  /* §pcWait · the day's ledger has not been read yet (the page says "loading" instead of "no lines") */
+  function dayWait(p,d){ return on()&&!!p&&!!d&&!cache.day[key(p,d)]; }
+  window.laOps.pierCash={loadCurrent:loadCurrent,applyDay:applyDay,applySheet:applySheet,cache:cache,dayWait:dayWait};
 })();
