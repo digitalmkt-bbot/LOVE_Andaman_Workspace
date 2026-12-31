@@ -93,9 +93,19 @@
     }, function(){ busy=false; });
   }
   function start(){ if(timer||!O.enabled()) return; poll(); timer=setInterval(poll, POLL_MS); }
+  /* §b2cCalm (2026-12-31) · every booking change by anyone (B2B too) made every open window read this list again 3 s later, all
+     at the same moment: 12,930 reads in one working day for the two B2C lists, about 8% of the server's request time. Now a
+     window reads at most once a minute on changes: the first change after a quiet minute is read 3-8 s later (each window its
+     own moment), changes inside the minute are read together when it ends. What this window does itself still reads at once. */
+  var CALM_GAP_MS=60000, CALM_FIRST_MS=3000, CALM_SPREAD_MS=5000, calmLast=0;
+  function calmDelay(now){
+    var spread=Math.floor(Math.random()*CALM_SPREAD_MS);
+    return (now-calmLast>=CALM_GAP_MS ? CALM_FIRST_MS : (calmLast+CALM_GAP_MS-now)) + spread;
+  }
   if(O.onChange) O.onChange(function(c){
     if(!c || !(c.kind === 'booking' || c.kind === 'b2c_held_order')) return;
-    clearTimeout(kickT); kickT=setTimeout(poll, 3000);
+    if(kickT) return;   // one read is already waiting: it will see this change too
+    kickT=setTimeout(function(){ kickT=null; calmLast=Date.now(); poll(); }, calmDelay(Date.now()));
   });
 
   window.laOpsB2CIssues=open;
@@ -269,9 +279,19 @@
       redrawWhenIdle(); refresh();
     }, POLL_MS);
   }
+  /* §b2cCalm · as above (the unreviewed list) · (2026-12-31) · every booking change by anyone (B2B too) made every open window read this list again 3 s later, all
+     at the same moment: 12,930 reads in one working day for the two B2C lists, about 8% of the server's request time. Now a
+     window reads at most once a minute on changes: the first change after a quiet minute is read 3-8 s later (each window its
+     own moment), changes inside the minute are read together when it ends. What this window does itself still reads at once. */
+  var CALM_GAP_MS=60000, CALM_FIRST_MS=3000, CALM_SPREAD_MS=5000, calmLast=0;
+  function calmDelay(now){
+    var spread=Math.floor(Math.random()*CALM_SPREAD_MS);
+    return (now-calmLast>=CALM_GAP_MS ? CALM_FIRST_MS : (calmLast+CALM_GAP_MS-now)) + spread;
+  }
   if(O.onChange) O.onChange(function(c){
     if(!c || c.kind !== 'booking' || (typeof document!=='undefined' && document.hidden)) return;
-    clearTimeout(kickT); kickT=setTimeout(function(){ redrawWhenIdle(); refresh(); }, 3000);
+    if(kickT) return;   // one read is already waiting: it will see this change too
+    kickT=setTimeout(function(){ kickT=null; calmLast=Date.now(); redrawWhenIdle(); refresh(); }, calmDelay(Date.now()));
   });
   O.b2cReview={refresh:refresh, start:start, mapPending:mapPending};
   if(typeof document!=='undefined'){
