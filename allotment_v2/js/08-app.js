@@ -61895,11 +61895,10 @@ function poBoatSum(date, boatId, pier){
 /* รวมตามหมวด (ตีนกบ/หน้ากาก/ผ้า) เพื่อโชว์ในตาราง */
 function poBoatKindSum(date, boatId, pier){
   var S=poBoatSum(date,boatId,pier), K={};
-  PO_KORDER.forEach(function(k){ K[k]={iss:0,back:0,miss:0,lost:0,rep:0,wo:0,ob:0}; });
+  PO_KORDER.forEach(function(k){ K[k]={iss:0,back:0,miss:0}; });
   poItemsAll(pier).forEach(function(it){
     var o=S[it.id]; if(!o) return; var k=K[it.kind]; if(!k) return;
     k.iss+=o.iss; k.back+=o.ret; k.miss+=(o.rep+o.wo+o.lost+o.ob);
-    k.lost+=o.lost; k.rep+=o.rep; k.wo+=o.wo; k.ob+=o.ob;
   });
   return K;
 }
@@ -67642,7 +67641,7 @@ function renderPierOffice(pier){
   };
   var kpis='<div class="po-kpis">'
     +kpi('เรือออกวันนี้',boats.length,'ลำ',kPax+' pax'+(una>0?(' · ยังไม่ระบุเรือ '+una):''),'ship','#2563EB','#EFF6FF')
-    +kpi('เบิกออกไป',kIss,'รายการ','คืนแล้ว '+kBack+(kMiss?(' · ระบุเหตุแล้ว '+kMiss):''),'out','#D97706','#FFFBEB')
+    +kpi('เบิกออกไป',kIss,'รายการ','คืนแล้ว '+kBack+(kMiss?(' · ขาด '+kMiss):''),'out','#D97706','#FFFBEB')
     +(function(){ var DC=poDayClosed(_poDate,_poPier);   /* §poDayClose */
         if(DC && !openN) return kpi('สถานะปิดยอด','ปิดวัน','','โดย '+poE(DC.by||'—')+' · '+poHM(DC.at),'check','#059669','#ECFDF5','#059669');
         return kpi('สถานะปิดยอด',openN,'',openN?'ต้องเคลียร์ก่อนเลิกงาน':(boats.length?'ครบทุกลำ · รอกดปิดวัน':'ครบทุกลำ · ไม่มีเรือค้าง'),'check',
@@ -67728,7 +67727,7 @@ function renderPierOffice(pier){
         +num('PASSENGERS', kPax, '', una>0?('ยังไม่ระบุเรือ '+una):'')
         +num('ISSUED', kIss, '')
         +num('RETURNED', kBack, kIss&&kBack>=kIss?'g':'')
-        +num('ระบุเหตุแล้ว', kMiss, kMiss?'r':'z')
+        +num('MISSING', kMiss, kMiss?'r':'z')
         +num('BOATS TO SETTLE', openN, openN?'a':'z', DC&&!openN?('ปิดวันแล้ว · '+poE(DC.by||'—')):(openN?'ต้องเคลียร์ก่อนเลิกงาน':''))
       +'</div>'
       +days
@@ -68232,7 +68231,7 @@ function poBoatTable(boats, items, ro){
   var _used={};
   (PIER_MOVES||[]).forEach(function(m){ if(m.type!=='issue' || m.pier!==_poPier || String(m.date||'')<_since) return; var it=poItem(m.itemId); if(it) _used[it.kind]=1; });
   var _sums={}; boats.forEach(function(b){ _sums[b.bid]=poBoatKindSum(_poDate,b.bid,_poPier); });
-  boats.forEach(function(b){ PO_KORDER.forEach(function(k){ var o=_sums[b.bid][k]; if(o&&(o.iss||o.miss)) _used[k]=1; }); });
+  boats.forEach(function(b){ PO_KORDER.forEach(function(k){ var o=_sums[b.bid][k]; if(o&&o.iss) _used[k]=1; }); });
   var KO=PO_KORDER.filter(function(k){ return _used[k] && _rpK.indexOf(k)<0; });
   if(!KO.length) KO=PO_KORDER.filter(function(k){ return _rpK.indexOf(k)<0 && (k==='fin'||k==='mask'||k==='towel'); });
   var hd='<tr><th style="width:130px">Boat<small>เรือ</small></th><th>Programme<small>เส้นทาง</small></th><th style="width:44px;text-align:center">Pax<small>ลค</small></th>'
@@ -68246,12 +68245,10 @@ function poBoatTable(boats, items, ro){
       :'<span style="color:#C0271C;font-weight:700">ยังไม่จัด</span>';
     var cells=KO.map(function(k){
       var o=K[k]||{iss:0,back:0,miss:0};
-      if(!o.iss&&!o.miss) return '<td style="text-align:center;color:#C9C9C2">—</td>';
+      if(!o.iss) return '<td style="text-align:center;color:#C9C9C2">—</td>';
       var col=(o.miss>0)?'#C0271C':(o.back>=o.iss?'#1C7A4E':'#B4560A');
       return '<td style="text-align:center" class="po-q">'+o.iss+' <span class="b">/</span> <span style="color:'+col+'">'+o.back+'</span>'
-        +(o.miss>0?'<div style="font-size:10px;color:#C0271C;font-weight:700">'
-          +[o.lost&&'บันทึกหายแล้ว '+o.lost,o.rep&&'ส่งซ่อม '+o.rep,o.wo&&'ตัดทิ้ง '+o.wo,o.ob&&'บนเรือ '+o.ob].filter(Boolean).join('<br>')
-          +'</div>':'')+'</td>';
+        +(o.miss>0?'<div style="font-size:10px;color:#C0271C;font-weight:700">ขาด '+o.miss+'</div>':'')+'</td>';
     }).join('');
     return '<tr>'
       /* §poBtSlim · owner: "ทำให้เป็นแถวเดียวกัน ไม่ต้องมีเวลามาซ้อน" · ชื่อเรือกับเวลาออกอยู่บรรทัดเดียว */
@@ -68272,6 +68269,7 @@ function poBoatTable(boats, items, ro){
         +'<button class="po-btn" onclick="poDutyOpen(\''+b.bid+'\')"'+(ro?' disabled':'')+'>พนักงาน</button>'
         +'<button class="po-btn'+(st.k==='none'?' pri':'')+'" onclick="poIssueOpen(\''+b.bid+'\')"'+(ro?' disabled':'')+'>เบิก–คืน</button>'
         +((st.k==='open'||st.k==='carry')?'<button class="po-btn warn" onclick="poCloseOpen(\''+b.bid+'\')"'+(ro?' disabled':'')+'>ปิดยอด</button>':'')
+        +(st.k==='closed'?'<button class="po-btn" title="ดูรายละเอียดการปิดยอด" onclick="poCloseOpen(\''+b.bid+'\',true)">ปิดยอด</button>':'')
         +'<button class="po-btn" onclick="poSignSheet(\''+b.bid+'\')">ใบเซ็น</button>'
       +'</div></td></tr>';
   }).join('');
@@ -69284,7 +69282,29 @@ function poIsPrint(bid){
   poSignSheet(bid);
 }
 
-function poCloseOpen(bid){
+function poCloseReview(bid,rows,losses){
+  var boat=poBoats(_poDate,_poPier).find(function(b){return b.bid===bid;});
+  var body='<p>ปิดยอดแล้ว · ดูรายละเอียดได้โดยไม่ต้องปิดยอดซ้ำ</p>';
+  body+=rows.map(function(r){
+    var details=['เบิก '+r.issued,'คืน '+r.returned];
+    if(r.carry) details.unshift('ยกมา '+r.carry);
+    PO_MISS.forEach(function(m){ if(r[m.k]) details.push(m.t+' '+r[m.k]); });
+    var fine=losses && losses.filter(function(m){return m.item_id===r.item_id;})
+      .reduce(function(sum,m){return sum+Number(m.fine_baht||0);},0);
+    if(r.lost && fine) details.push('ค่าปรับ '+fine+' บาท');
+    return '<div style="padding:9px 0;border-top:1px solid #EEF1F6"><b>'+poE(r.label||r.item_id)+'</b><br>'+details.join(' · ')+'</div>';
+  }).join('');
+  if(!losses) body+='<p>โหลดข้อมูลค่าปรับไม่ได้ กรุณาลองใหม่</p>';
+  poModal('ปิดยอด · '+poE(boat&&boat.boat.name||bid)+' · '+poE(_poDate),body,poBtn('ปิด','poModalClose()'),620);
+}
+function poCloseOpen(bid,review){
+  if(review){
+    var sums=poBoatSum(_poDate,bid,_poPier), carry=poBoatCarry(_poDate,bid);
+    return poCloseReview(bid,Object.keys(sums).filter(function(id){return sums[id].iss||carry[id];}).map(function(id){
+      var o=sums[id];
+      return {item_id:id,label:poItem(id).label,issued:o.iss,returned:o.ret,carry:carry[id],lost:o.lost,repair:o.rep,writeoff:o.wo,onboard:o.ob};
+    }),poDayMoves(_poDate,bid).filter(function(m){return m.type==='lost';}).map(function(m){return {item_id:m.itemId,fine_baht:m.fine};}));
+  }
   if(!poCanEdit()) return;
   if(!poDayGuard() || !poWhoGuard()) return;   /* §poDayClose · §poWho */
   var boats=poBoats(_poDate,_poPier), B=boats.filter(function(x){return x.bid===bid;})[0]||{boat:{name:bid}};

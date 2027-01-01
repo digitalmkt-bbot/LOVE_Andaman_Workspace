@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const src = readFileSync(new URL('../../allotment_v2/js/08-app.js', import.meta.url), 'utf8');
-const functions = ['poBoatKindSum','poBoatTable','poCloseCalc','poMissSum','poNum','poV','poIn'];
+const functions = ['poBoatKindSum','poBoatTable','poCloseOpen','poCloseReview','poCloseCalc','poMissSum','poNum','poV','poIn','poBtn'];
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
@@ -14,7 +14,9 @@ try {
   await page.evaluate(() => {
     Object.assign(window, {
       _poDate:'2027-01-01', _poPier:'panwa', PO_KORDER:['tube'], PO_KIND:{tube:{t:'ท่อดำน้ำ',u:'ชิ้น'}},
-      PIER_MOVES:[], poItemsAll:()=>[{id:'a',kind:'tube'}], poItem:()=>({kind:'tube'}),
+      PIER_MOVES:[], poItemsAll:()=>[{id:'a',kind:'tube'}], poItem:()=>({kind:'tube',label:'ท่อ ผู้ใหญ่'}),
+      poBoatCarry:()=>({}),poBoats:()=>[],poDayMoves:()=>[{itemId:'a',type:'lost',fine:400}],
+      poModal:(title,body,foot)=>{document.body.innerHTML=title+body+foot;},
       poDuty:()=>[], poE:String, poSheetPending:()=>null,
       draw:(lost,ro=false)=>{
         window.poBoatStage=()=>({k:lost?'closed':'open'});
@@ -24,9 +26,11 @@ try {
     });
     draw(1);
   });
-  assert.match(await page.innerText('body'), /บันทึกหายแล้ว 1/);
+  assert.match(await page.innerText('body'), /ขาด 1/);
   const close = page.getByRole('button',{name:'ปิดยอด',exact:true});
-  assert.equal(await close.count(), 0);
+  await close.click({timeout:2000});
+  assert.match(await page.innerText('body'), /ลูกค้าไม่คืน 1 · ค่าปรับ 400 บาท/);
+  assert.equal(await page.locator('input,[onclick*="poCloseSave"]').count(),0);
   await page.evaluate(()=>draw(0,true));
   assert.ok(await close.isDisabled());
   await page.evaluate(()=>draw(0));

@@ -840,12 +840,25 @@
     var out = {}; e.forEach(function(x){ if(x.carry > 0) out[x.item_id] = x.carry; });
     return out;
   };
-  window.poCloseOpen = function(bid){
+  window.poCloseOpen = function(bid, review){
     var self = this, args = arguments, pier = window._poPier, date = window._poDate;
     if(!ready()) return L.poCloseOpen.apply(self, args);
     return O.get('/v1/pier-office/' + enc(pier) + '/days/' + enc(date) + '/boats/' + enc(bid) + '/outstanding').then(function(j){
-      outst[outKey(pier, date, bid)] = j.items || [];
-    }, function(e){ O.fail('Boat outstanding not read', e); }).then(function(){ return L.poCloseOpen.apply(self, args); });
+      if(pier !== window._poPier || date !== window._poDate) return;
+      var rows = outst[outKey(pier, date, bid)] = j.items || [];
+      if(!j.stage || j.stage.k !== 'closed' || rows.some(function(r){ return r.outstanding > 0; })){
+        return L.poCloseOpen.call(self, bid);
+      }
+      function show(losses){
+        if(pier === window._poPier && date === window._poDate) window.poCloseReview(bid, rows, losses);
+      }
+      if(!rows.some(function(r){ return r.lost > 0; })) return show([]);
+      return O.get('/v1/pier-office/' + enc(pier) + '/moves', { from: date, to: date, boat_id: bid, type: 'lost' })
+        .then(function(j){ show(j.moves); }, function(){ show(null); });
+    }, function(e){
+      O.fail('Boat outstanding not read', e);
+      if(!review && pier === window._poPier && date === window._poDate) return L.poCloseOpen.apply(self, args);
+    });
   };
 
   /* boat close "ปิดยอด" · server first (2026-10-14). The dialog's numbers go to the close command before

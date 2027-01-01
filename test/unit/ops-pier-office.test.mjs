@@ -454,6 +454,22 @@ test('close dialog: the boat\'s outstanding is read first and poBoatSum / poBoat
   assert.deepEqual(J(rt.w.poBoatCarry(DATE, 'b1')), { legacy: 1 });
 });
 
+test('closed boat: show server totals and loss fines without opening a second save', async () => {
+  const row = { item_id: 'pi_a', issued: 1, returned: 0, lost: 1, outstanding: 0 };
+  const loss = { item_id: 'pi_a', fine_baht: 400 };
+  const rt = runtime({ answers: {
+    ['GET /v1/pier-office/panwa/days/' + DATE + '/boats/b1/outstanding']: { stage: { k: 'closed' }, items: [row] },
+    [`GET /v1/pier-office/panwa/moves?from=${DATE}&to=${DATE}&boat_id=b1&type=lost`]: { moves: [loss] },
+  } });
+  await boot(rt);
+  rt.w._poDate = DATE;
+  let review;
+  rt.w.poCloseReview = (...args) => { review = J(args); };
+  await rt.w.poCloseOpen('b1', true);
+  assert.deepEqual(review, ['b1', [row], [loss]]);
+  assert.ok(!rt.legacy.includes('poCloseOpen:b1'));
+});
+
 test('close dialog: a failed outstanding read is a toast and the dialog still opens', async () => {
   const OUT = '/v1/pier-office/panwa/days/' + DATE + '/boats/b1/outstanding';
   const rt = runtime({ answers: { ['GET ' + OUT]: new Error('down') } });
