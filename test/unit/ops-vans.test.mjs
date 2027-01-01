@@ -795,3 +795,17 @@ test('day loader: the same answer twice draws once; a changed answer draws again
   await rt.O.vans.loadDay(D); await rt.flush();
   assert.equal(draws, first + 1, 'changed answer draws');
 });
+
+// ── §btoSplit · one split part takes its own van (By trip, Transfer band) ──
+test('assign van to the second split part: a group of its own with that part, the main part untouched', async () => {
+  const split = { vanSplits: [{ opsIdx: 0, pax: 1, vanGroup: 3, vanId: 'veh07' }, { opsIdx: 4, pax: 1, vanGroup: 0, vanId: null }] };
+  const rt = runtime({ handlers: { 'POST /operations/van-groups': { body: group({ id: 'vgrp_8', number: 8, van_id: 'veh09', pickup_time: null, members: [{ trip_id: 'trip_1', booking_id: 'lg_1', idx: 4, sequence: 1, return_van_id: null }] }) } } });
+  const b = rt.bks.find((x) => x.id === 'b1'); b.ops = split;
+  rt.ctx.bookingV2AssignVan('b1', 'veh09', D, 1);
+  await rt.flush(); await rt.flush();
+  const w = rt.requests.filter((r) => r.method === 'POST');
+  assert.equal(w.length, 1);
+  assert.deepEqual(plain(w[0].body), { service_date: D, route_id: R, zone: 'PK', members: [{ trip_id: 'trip_1', idx: 4 }], van_id: 'veh09' });
+  assert.equal(b.ops.vanSplits[1].vanId, 'veh09');
+  assert.equal(b.ops.vanSplits[0].vanId, 'veh07');
+});

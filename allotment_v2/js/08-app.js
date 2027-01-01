@@ -56793,11 +56793,11 @@ function bkB2CAddonLt(bkId, date){
 // ── Per-agent colour · auto from id (stable) · agent.color overrides (saved) ──
 const BKV2_AGENT_PALETTE=['#9b59b6','#27ae60','#e08283','#f1c40f','#2e86de','#7B3FA0','#16a085','#e67e22','#C0563B','#2c7a45','#d35400','#8e44ad','#BA8A2C','#185FA5','#0F6E56','#7f8c8d'];
 /* §btoAddRoute · รถไปของใบ Transfer จากเว็บ · รถที่ยังไม่ได้ติ๊กโปรแกรมนี้ในวันนั้น → ติ๊กให้ก่อน แล้วค่อยจัด */
-function bookingV2BtoAssignOut(bkId, vanId, date, rid){
+function bookingV2BtoAssignOut(bkId, vanId, date, rid, part){
   const O = window.laOps;
   const v = vanId ? (SB_VEHICLES||[]).find(x => x.id === vanId) : null;
   const routes = (v && typeof _vehDayRoutes === 'function') ? _vehDayRoutes(v, date).slice() : [];
-  if(!v || routes.includes(rid) || !O || typeof O.enabled !== 'function' || !O.enabled()) return bookingV2AssignVan(bkId, vanId, date);
+  if(!v || routes.includes(rid) || !O || typeof O.enabled !== 'function' || !O.enabled()) return bookingV2AssignVan(bkId, vanId, date, part);
   const next = routes.concat([rid]);
   return O.queue(() => O.call('PUT', '/operations/van-days/' + encodeURIComponent(date) + '/' + encodeURIComponent(vanId), { route_ids: next }))
     .then(c => {
@@ -56805,7 +56805,7 @@ function bookingV2BtoAssignOut(bkId, vanId, date, rid){
       if(O.vanJobs && typeof O.vanJobs.putCell === 'function' && c) O.vanJobs.putCell(c);
       const rt = (typeof ROUTES !== 'undefined' ? ROUTES : []).find(x => x.id === rid);
       if(typeof O.toast === 'function') O.toast({ kind: 'ok', title: (v.name || vanId) + ' · เพิ่มโปรแกรม ' + ((rt && rt.name) || rid) + ' ในตารางรถวันนี้แล้ว', dur: 5000 });
-      return bookingV2AssignVan(bkId, vanId, date);
+      return bookingV2AssignVan(bkId, vanId, date, part);
     }, e => { if(typeof O.fail === 'function') O.fail('Van route not saved', e); if(typeof bookingV2RenderKeep === 'function') bookingV2RenderKeep(); });
 }
 /* §btoGoVj (2026-12-21) · owner: "หลังจากจัดรถแล้ว ขอให้มีที่เด้งไปที่ Van Job ด้วย" · a small button beside a set van opens
@@ -56855,12 +56855,15 @@ function bookingV2BtoSetTime(bkId, val, date, rid){
   const t = (b.trips||[]).find(x => x && x.date === date && x.routeId === rid) || {};
   const zone = (typeof bookingV2EffZone==='function') ? (bookingV2EffZone(b, t) || '') : (t.zone || b.pickupZone || '');
   const o = ((typeof bkOpsRead==='function') ? bkOpsRead(b, date) : b.ops) || {};
-  const gid = +o.vanGroup || 0;
+  /* §btoSplit · the pickup time is the booking's: any part's van group carries it to the whole booking */
+  const sps = (Array.isArray(o.vanSplits) && o.vanSplits.length > 1) ? o.vanSplits : null;
+  const gid = sps ? (+((sps.find(s => s && +s.vanGroup && s.vanId) || {}).vanGroup) || 0) : (+o.vanGroup || 0);
   const v = String(val||'').trim();
   const fail = msg => { if(O && typeof O.toast==='function') O.toast({ kind:'err', title:'เวลารับไม่ได้บันทึก · ' + msg, dur:6000 }); else alert(msg); if(typeof bookingV2RenderKeep==='function') bookingV2RenderKeep(); return null; };
   if(!gid) return fail('จัดรถไปก่อน');
   if(v && O && O.pickupWindow && !O.pickupWindow(v)) return fail('พิมพ์เป็นเวลา เช่น 09:30 หรือ 09:30-09:45');
   const go = () => Promise.resolve(bookingV2VanGroupSetTime(date, rid, zone, gid, v)).then(g => {
+    if(g && sps) bkOpsFor(b, date).pickupTimeFinal = v;
     if(g && O && typeof O.toast==='function') O.toast({ kind:'ok', title:'เวลารับ ' + v + ' · ขึ้นในใบงานรถแล้ว', dur:4000 });
     if(typeof bookingV2RenderKeep==='function') bookingV2RenderKeep();
     return g;
@@ -56918,15 +56921,25 @@ function _btOtherSection(date, rows, rids, serverDay){
      จึงไม่มีที่ให้จัดรถเลย · ใส่ช่องเลือก "รถไป / รถกลับ" ไว้ในแถวของแถบนี้ เขียนผ่านตัวเดียวกับโหมดจัดรถ
      (bookingV2AssignVan / bookingV2AssignVanReturn → /operations/van-groups) · เซิร์ฟเวอร์รับเฉพาะรถที่ติ๊กโปรแกรมนี้ไว้
      ในตารางรถของวันนั้น (van_not_in_pool) จึงเสนอแค่รถชุดนั้น ไม่มีก็บอกให้ไปติ๊กก่อน แทนการปล่อยให้กดแล้วโดนปฏิเสธ */
+  /* §btoSplit (2027-01-01) · owner: "อันนี้มันไม่สามารถแยกรถได้" (LOV-4350167 · 20 คน จอง Van × 2)
+     แถบนี้มีช่องรถช่องเดียวต่อใบ · เพิ่มปุ่ม "แยกรถ" ตัวเดียวกับโหมดจัดรถฝั่งเรือ (bookingV2VanSplit → /van-split)
+     ใบที่แยกแล้วแตกเป็นแถวละคัน (r._pi = ตำแหน่งใน vanSplits) · แต่ละแถวเลือกรถไป / กลับของตัวเอง · เวลารับใช้ร่วมกันทั้งใบ */
+  const opsOf = b => ((typeof bkOpsRead==='function') ? bkOpsRead(b, date) : b.ops) || {};
+  const splitsOn = b => { const sp = opsOf(b).vanSplits; return (Array.isArray(sp) && sp.length > 1) ? sp : null; };
+  const rowOps = r => { const o = opsOf(r.bk || {}), sp = r._pi==null ? null : (o.vanSplits||[])[r._pi];
+    return sp ? Object.assign({}, o, { vanId: sp.vanId||null, vanGroup: +sp.vanGroup||0, vanReturnId: sp.vanReturnId||null }) : o; };
+  const expand = list => [].concat(...list.map(r => { const sp = splitsOn(r.bk || {});
+    return sp ? sp.map((s,i) => Object.assign({}, r, { _pi: i, _pn: sp.length, _sp: s, pax: { ad:+s.ad||0, chd:+s.chd||0, inf:+s.inf||0, foc:+s.foc||0 } })) : [r]; }));
   const vanCell = (r, sharedNames) => {
     const b = r.bk || {};
+    if(r._sp && typeof bookingV2SplitIsSelf==='function' && bookingV2SplitIsSelf(r._sp)) return '<span class="bto-vnone">มาเอง · ไม่ใช้รถ</span>';
     const zone = (typeof bookingV2EffZone==='function') ? (bookingV2EffZone(b, (b.trips||[]).find(t=>t && t.date===date && t.routeId===r.routeId) || {}) || '') : (r.zone || b.pickupZone || '');
     if(b.pickupSelf===true || zone==='NoTransfer' || zone==='NT') return '<span class="bto-vnone">มาเอง · ไม่ใช้รถ</span>';
     /* §btoNoZone (2026-12-19) · owner: "ทำไมยังจัดรถไม่ได้อีกแล้ว" (LOV-7364086 · 20 Dec) · the web sync could not match the
        pickup place to an area, so the booking has no pickup zone: it is NOT self-arrive, but a van needs a zone (vans are per
        PK/KL/RN). Say so in red and open the booking to pick the pickup area, instead of "มาเอง". */
     if(!zone) return `<span class="bto-vhint" title="ระบบเว็บจับพื้นที่รับไม่ได้ · เลือก Pickup area ในใบจองก่อน แล้วค่อยจัดรถ">&#9888; ยังไม่มีโซนรับ</span> <button type="button" class="bto-retadd" onclick="event.stopPropagation();bookingV2OpenDetail('${esc(b.id)}')">เลือกพื้นที่รับ</button>`;
-    const o = ((typeof bkOpsRead==='function') ? bkOpsRead(b, date) : b.ops) || {};
+    const o = rowOps(r), part = r._pi;
     const out = (typeof vanVehiclesForRoute==='function') ? vanVehiclesForRoute(date, r.routeId, zone) : [];
     /* §btoOpenOnly (2026-12-21) · owner: "รถไม่ได้จัดงานไม่ให้ ก็ขึ้น" → "ตัวเลือกเหมือนเดิม เพียงแค่กรองให้ขึ้นเฉพาะที่มี"
        both lists offer only vans OPENED that day (on a programme in the van table · _vehOpenOn) · a van nobody opened is not listed */
@@ -56941,7 +56954,7 @@ function _btOtherSection(date, rows, rids, serverDay){
     };
     const bid = esc(b.id);
     const vcol = id => esc(((SB_VEHICLES||[]).find(v=>v.id===id)||{}).color || '#1E6B3A');
-    const pick = (id, list, fn, empty) => `<span class="bktr-vpick ${id?'sel':'need'}" style="--vc:${vcol(id)}">${id?'<i class="d"></i>':'<b class="w">&#9888;</b>'}<select onchange="${fn}('${bid}',this.value,'${date}')">${opts(list, id||'').replace('— เลือกรถ —', empty)}</select></span>`;
+    const pick = (id, list, fn, empty) => `<span class="bktr-vpick ${id?'sel':'need'}" style="--vc:${vcol(id)}">${id?'<i class="d"></i>':'<b class="w">&#9888;</b>'}<select onchange="${fn}('${bid}',${part==null?'':part+','}this.value,'${date}')">${opts(list, id||'').replace('— เลือกรถ —', empty)}</select></span>`;
     /* §btoAddRoute (2026-12-18) · owner: "จัดไม่ได้" (19 Dec · ไม่มีรถคันไหนติ๊ก Other transfer ในตารางรถ)
        เซิร์ฟเวอร์รับเฉพาะรถที่ติ๊กโปรแกรมนี้ในวันนั้น · ช่องรถไปจึงเสนอรถอื่นในโซนด้วย (กลุ่ม "รถอื่นในโซน")
        เลือกแล้วระบบติ๊กโปรแกรมนี้ให้รถคันนั้นในตารางรถก่อน (PUT van-days) แล้วค่อยจัด · bookingV2BtoAssignOut */
@@ -56949,7 +56962,7 @@ function _btOtherSection(date, rows, rids, serverDay){
     const outOpts = opts(out, o.vanId||'').replace('— เลือกรถ —', 'ยังไม่จัดรถ · เลือกรถ')
       + (extra.length ? `<optgroup label="รถที่เปิดงานโปรแกรมอื่นวันนี้ · ระบบติ๊กโปรแกรมนี้ให้">${extra.map(v=>`<option value="${esc(v.id)}">${nm(v)}</option>`).join('')}</optgroup>` : '');
     const outSel = (out.length || extra.length || o.vanId)
-      ? `<span class="bktr-vpick ${o.vanId?'sel':'need'}" style="--vc:${vcol(o.vanId)}">${o.vanId?'<i class="d"></i>':'<b class="w">&#9888;</b>'}<select onchange="bookingV2BtoAssignOut('${bid}',this.value,'${date}','${esc(r.routeId)}')">${outOpts}</select></span>`
+      ? `<span class="bktr-vpick ${o.vanId?'sel':'need'}" style="--vc:${vcol(o.vanId)}">${o.vanId?'<i class="d"></i>':'<b class="w">&#9888;</b>'}<select onchange="bookingV2BtoAssignOut('${bid}',this.value,'${date}','${esc(r.routeId)}'${part==null?'':','+part})">${outOpts}</select></span>`
       : `<span class="bto-vhint" title="ยังไม่มีรถคันไหนในโซนนี้เปิดงานวันนี้ · เปิดรถในหน้า Transfer Fleet ก่อน">&#9888; ไม่มีรถเปิดงานในโซนนี้</span>`;
     /* §btoRetBtn (2026-12-18) · owner: "สับสน ทำไมบุคกิ้งจาก B2C ถึงมีรถกลับด้วย" → เลือกปุ่ม "+ ขากลับ"
        เว็บแยกขาไป/ขากลับเป็นคนละใบเป็นปกติ · ช่องรถกลับขึ้นเองเฉพาะใบที่บอกว่าไป-กลับ (round trip ในวงเล็บหลัง "Van × 1")
@@ -56961,7 +56974,7 @@ function _btOtherSection(date, rows, rids, serverDay){
       ? `<input type="text" class="bto-tin bto-rtin${_rt?'':' need'}" value="${esc(_rt)}" placeholder="เวลากลับ" title="เวลารถรับขากลับ · ขึ้นในใบงานรถ (พิมพ์แค่ตัวเลข 2000 = 20:00 · 20002015 = 20:00-20:15 · ลบให้ว่างเพื่อล้าง)" onclick="event.stopPropagation()" inputmode="numeric" maxlength="11" onkeydown="if(event.key==='Enter')this.blur()" oninput="bookingV2TimeDigits(this)" onchange="this.value=bookingV2TimeNorm(this.value);bookingV2SetReturnTime('${bid}',this.value,'${date}')">`
       : '';
     const _round = /round[\s-]*trip|ไป\s*-?\s*กลับ/i.test(String(b.notes||'').split('\n')[0]||'');
-    const _retOpen = (window._btoRetOpen||{})[b.id];
+    const _retOpen = (window._btoRetOpen||{})[part==null ? b.id : b.id+'@'+part];
     /* §btoRetWarn (2026-12-21) · owner: "ไม่เปิดขากลับ ในใบงานก็จะเป็นขาเดียว" (backend §webTrOneWay) · a transfer whose note
        speaks of a way back (ขากลับ / รับกลับ / return / pick up back) with no return box opened says so in red, so it is not missed */
     const _retAsk = /ขากลับ|รับกลับ|ไป\s*-?\s*กลับ|\breturn\b|round[\s-]*trip|pick\s*-?\s*up\s+back|way\s+back|bring\s+(us\s+)?back/i.test(String(b.notes||''));
@@ -56972,10 +56985,18 @@ function _btOtherSection(date, rows, rids, serverDay){
     const stopBtn = sharedNames ? '' : (o.vanId && _g)
       ? `<button type="button" class="bto-stopadd" onclick="event.stopPropagation();vsOpen('${date}','${esc(r.routeId)}',{vanId:'${esc(o.vanId)}',vanGroup:${_g}})" title="${laT('เพิ่มจุดแวะที่ไม่ใช่ลูกค้า · ไกด์ติดรถ หรือแวะเอาของ')}">+ ${laT('จุดแวะ')}${_vsN?(' ('+_vsN+')'):''}</button>`
       : `<span class="bto-stopadd dis" title="${laT('จุดแวะผูกกับรถ · เลือกรถให้กรุ๊ปนี้ก่อน แล้วปุ่มนี้จะกดได้')}">+ ${laT('จุดแวะ')}</span>`;
-    const backSel = (_round || o.vanReturnId || _retOpen)
-      ? `<div class="bto-vrow"><span class="bto-vlbl">กลับ</span>${pick(o.vanReturnId, back, 'bookingV2AssignVanReturn', 'ยังไม่จัดรถกลับ · เลือกรถ')}${retTime}${o.vanReturnId && o.vanReturnId!==o.vanId ? vjGo(o.vanReturnId) : ''}</div>${stopBtn?`<div class="bto-vrow"><span class="bto-vlbl"></span>${stopBtn}</div>`:''}`
-      : `<div class="bto-vrow"><span class="bto-vlbl"></span><button type="button" class="bto-retadd" onclick="event.stopPropagation();(window._btoRetOpen=window._btoRetOpen||{})['${bid}']=1;bookingV2RenderKeep()" title="เปิดช่องรถกลับ · ใช้เมื่อลูกค้าขอรถกลับไว้ในหมายเหตุ">+ ขากลับ</button>${stopBtn}${_retAsk ? '<span class="bto-vhint bto-retwarn" title="หมายเหตุของลูกค้าพูดถึงขากลับ แต่ยังไม่ได้เปิดช่องรถกลับ · ใบงานรถจะมีแค่ขาไป">&#9888; หมายเหตุมีขากลับ · ยังไม่จัดรถกลับ</span>' : ''}</div>`;
+    /* §btoSplit · the web line says how many vans were booked ("Van × 2"): two or more and not split yet = the button stands out */
+    const _nv = +((String(b.notes||'').split('\n')[0].match(/\u00d7\s*(\d+)/)||[])[1]) || 0;
+    const _pxAll = part==null ? paxOf(r) : paxOf({ pax: r._sp });
+    const _sb = (cls, fn, txt, tip) => `<button type="button" class="bto-retadd ${cls}" onclick="event.stopPropagation();${fn}('${bid}','${date}')" title="${laT(tip)}">${laT(txt)}</button>`;
+    const splitBtn = sharedNames ? '' : part==null
+      ? (_pxAll > 1 ? _sb('bto-split' + (_nv > 1 ? ' hot' : ''), 'bookingV2VanSplit', 'แยกรถ', 'แบ่งคนในใบนี้ไปรถอีกคัน') : '')
+      : part===0 ? ((_pxAll > 1 && !r._sp.fromAlt ? _sb('bto-split', 'bookingV2VanSplit', 'แยกเพิ่ม', 'แบ่งคนจากแถวนี้ไปรถอีกคัน') : '')
+          + _sb('bto-merge', 'bookingV2VanUnsplit', 'รวมคืน', 'รวมทุกแถวกลับเป็นคันเดียว')) : '';
     const vjGo = id => id ? `<button type="button" class="bto-vjgo" onclick="event.stopPropagation();bookingV2GoVanJob('${esc(id)}','${esc(r.routeId)}','${date}')" title="เปิดใบงานรถของคันนี้ในหน้า Van Jobs">ใบงานรถ &#8599;</button>` : '';
+    const backSel = (_round || o.vanReturnId || _retOpen)
+      ? `<div class="bto-vrow"><span class="bto-vlbl">กลับ</span>${pick(o.vanReturnId, back, part==null?'bookingV2AssignVanReturn':'bookingV2AssignVanReturnSplit', 'ยังไม่จัดรถกลับ · เลือกรถ')}${retTime}${o.vanReturnId && o.vanReturnId!==o.vanId ? vjGo(o.vanReturnId) : ''}</div>${stopBtn||splitBtn?`<div class="bto-vrow"><span class="bto-vlbl"></span>${stopBtn}${splitBtn}</div>`:''}`
+      : `<div class="bto-vrow"><span class="bto-vlbl"></span><button type="button" class="bto-retadd" onclick="event.stopPropagation();(window._btoRetOpen=window._btoRetOpen||{})['${bid}${part==null?'':'@'+part}']=1;bookingV2RenderKeep()" title="เปิดช่องรถกลับ · ใช้เมื่อลูกค้าขอรถกลับไว้ในหมายเหตุ">+ ขากลับ</button>${stopBtn}${splitBtn}${_retAsk ? '<span class="bto-vhint bto-retwarn" title="หมายเหตุของลูกค้าพูดถึงขากลับ แต่ยังไม่ได้เปิดช่องรถกลับ · ใบงานรถจะมีแค่ขาไป">&#9888; หมายเหตุมีขากลับ · ยังไม่จัดรถกลับ</span>' : ''}</div>`;
     const outbound = sharedNames ? `<span class="bto-veh">จัดรถไปในใบเรือแล้ว · ${sharedNames}</span>` : outSel + vjGo(o.vanId);
     return `<div class="bto-vrow"><span class="bto-vlbl">ไป</span>${outbound}</div>${backSel}`;
   };
@@ -57016,7 +57037,7 @@ function _btOtherSection(date, rows, rids, serverDay){
       const _a = vehLine.slice(0,_ar).split('\u00b7').pop().trim(), _b = vehLine.slice(_ar+1).trim();
       if(_a && _pn(_b)===_pn(b.hotelName) && _pn(_a)!==_pn(_b)){ _from = _a; _to = b.hotelName; }
     }
-    const placeCell = (_from && _to)
+    const placeCell = (r._sp && r._sp.pickHotel) ? esc(r._sp.pickHotel) : (_from && _to)
       ? `<div class="bto-ft"><span class="bto-ftl">รับ</span><span>${esc(_from)}</span></div><div class="bto-ft"><span class="bto-ftl bto-ftd">ส่ง</span><span>${esc(_to)}</span></div>`
       : esc(b.hotelName||'');
     /* §btOtherTbl · ใช้การ์ดเอเยนต์ชุดเดียวกับตารางฝั่งเรือ · ใบจากเว็บแขวนไว้ใต้เอเยนต์บ้าน
@@ -57034,16 +57055,17 @@ function _btOtherSection(date, rows, rids, serverDay){
     const pend = b.status === 'pending_approval'
       ? `<span style="background:#FFF6E5;color:#A05A1A;font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px">รออนุมัติ</span>` : '';
     const pay = (typeof bookingV2PayLabel==='function' && b.paymentStatus) ? bookingV2PayLabel(b.paymentStatus) : (b.paymentStatus||'');
-    const tot = Number(r.subtotal || b.total || 0);
+    const tot = r._pi ? 0 : Number(r.subtotal || b.total || 0);   // §btoSplit · the price stands once, on the first row
     /* §b2cGo (2026-11-29) · data-al = the booking id, so "go to booking" (bookingV2GoBooking, B2C changes) finds transfer / city-tour rows too */
-    const _o = ((typeof bkOpsRead==='function') ? bkOpsRead(b, date) : b.ops) || {};
-    const shared = b.pickupSelf!==true && !_o.vanId && charterVans.get(b.opsId || b.id);
+    const _o = rowOps(r);
+    const _pSelf = !!r._sp && typeof bookingV2SplitIsSelf==='function' && bookingV2SplitIsSelf(r._sp);
+    const shared = b.pickupSelf!==true && r._pi==null && !_o.vanId && charterVans.get(b.opsId || b.id);
     const sharedNames = shared && shared.map(id => esc((SB_VEHICLES||[]).find(v=>v.id===id)?.name || id)).join(', ');
-    const _un = b.pickupSelf!==true && !_o.vanId && !shared ? ' t2-unassigned t2-un-last' : '';
+    const _un = b.pickupSelf!==true && !_pSelf && !_o.vanId && !shared ? ' t2-unassigned t2-un-last' : '';
     return `<tr class="t2-row${_un}" data-al="${esc(b.id)}" onclick="bookingV2OpenDetail('${esc(b.id)}')">
       <td><span class="t2-mono t2-vch">${esc(b.voucherRef||b.id)}</span></td>
       <td class="t2-ag" style="padding:0">${agCell}</td>
-      <td class="t2-cu">${esc(b.leadPax||b.customerName||'—')} ${pend}</td>
+      <td class="t2-cu">${esc(b.leadPax||b.customerName||'—')} ${pend}${r._pi==null?'':`<span class="bto-part">${laTp('คันที่ {0}/{1}', r._pi+1, r._pn)}</span>`}</td>
       ${cell(r,'ad')}${cell(r,'chd')}${cell(r,'inf')}${cell(r,'foc')}
       <td class="t2-mono bto-tcell" onclick="event.stopPropagation()">${shared ? 'ดูใบเรือ' : timeCell(b, _o, pt, r.routeId)}</td>
       <td class="bto-vancell" onclick="event.stopPropagation()">${vanCell(r, sharedNames)}</td>
@@ -57057,7 +57079,7 @@ function _btOtherSection(date, rows, rids, serverDay){
 
   /* §btoStop · the stops of a van group sit with the bookings of that group as one block, in time order (no time = last), as the
      van job sheet prints them · owner 2026-12-24: "มันต้องอยู่กับงานเดียวกันนะ และต้องเรียงเวลาด้วย" · same edit form as By trip */
-  const grpOf = r => { const b = r.bk || {}; const o = ((typeof bkOpsRead==='function') ? bkOpsRead(b, date) : b.ops) || {};
+  const grpOf = r => { const o = rowOps(r);
     return (o.vanId && +o.vanGroup) ? (o.vanId + '|' + (+o.vanGroup)) : ''; };
   const _tk = v => { const m = String(v||'').match(/(\d{1,2})[:.](\d{2})\s*([ap])?/i); if(!m) return 9999;
     let h = +m[1]; const ap = (m[3]||'').toLowerCase(); if(ap==='p' && h<12) h += 12; if(ap==='a' && h===12) h = 0; return h*60 + +m[2]; };
@@ -57118,7 +57140,7 @@ function _btOtherSection(date, rows, rids, serverDay){
           <th>Time</th><th>Group / vehicle</th><th>Pickup &rarr; Drop-off</th><th>Zone</th><th>รถ &middot; special request</th>
           <th class="t2-c">Pay</th><th class="t2-c">Total</th>
         </tr></thead>
-        <tbody>${bodyRows(rid, shown)}</tbody>
+        <tbody>${bodyRows(rid, expand(shown))}</tbody>
       </table></div>
       ${(!showAll && othRows.length) ? `<div class="bto-hid">+ ${othRows.length} ใบที่ไม่ได้มาจากเว็บ (${othRows.reduce((a,r)=>a+paxOf(r),0)} pax) · ซ่อนอยู่</div>` : ''}
     </div>`;

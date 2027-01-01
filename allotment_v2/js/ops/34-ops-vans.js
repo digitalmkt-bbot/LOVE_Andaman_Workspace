@@ -297,7 +297,7 @@
   });
 
   // a booking with a group → its group's van (the server holds the van per group) · no group → a group of its own
-  wrap('bookingV2AssignVan', function(bkId, vanId, date){
+  wrap('bookingV2AssignVan', function(bkId, vanId, date, part){   // part = position of a split part (§btoSplit); none = the main part
     var b = byClientId(bkId); if(!b) return null;
     var d = date || ((b.trips || [])[0] || {}).date || '';
     var t = (b.trips || []).find(function(x){ return x && (x.date || '') === d; });
@@ -305,13 +305,15 @@
     var routeId = t.routeId, zone = zoneOf(b, t);
     var o = (typeof bkOpsRead === 'function' ? bkOpsRead(b, d) : b.ops) || {};
     var sps = splitsOf(b, d);
-    var num = sps ? (+(sps[0] || {}).vanGroup || 0) : (+o.vanGroup || 0);   // a split booking: the main part's group
+    var pi = +part || 0;
+    if(pi && !(sps && sps[pi])) return refuse('Van not assigned', 'This split part no longer exists · reload the day');
+    var num = sps ? (+(sps[pi] || {}).vanGroup || 0) : (+o.vanGroup || 0);   // a split booking: that part's group
     if(num){
       var plan = planMembers(groupRows(d, routeId, zone, num), d, routeId, zone);
       if(plan.error) return refuse('Van not assigned', plan.error);
       return saveVan(d, routeId, zone, num, plan.members, vanId || null);
     }
-    var m = memberOf(b, d, routeId, zone, sps ? idxOfSplit(sps[0], 0) : 0);
+    var m = memberOf(b, d, routeId, zone, sps ? idxOfSplit(sps[pi], pi) : 0);
     if(m.error) return refuse('Van not assigned', m.error);
     if(!vanId) return null;
     return saveVan(d, routeId, zone, 0, [m.member], vanId);

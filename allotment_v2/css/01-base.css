@@ -4214,6 +4214,12 @@ ul.bkimp-batch-warnings{padding-left:20px}
 :is(#view-booking,#view-booking-vue) .bto-retadd:hover{background:#F3EAFB;border-style:solid}
 :is(#view-booking,#view-booking-vue) .bto-stopadd{display:inline-block;border:1px dashed #B9A3D6;background:#fff;color:#5B289A;border-radius:7px;padding:3px 10px;font-weight:500;font-size:13px;font-family:inherit;cursor:pointer;white-space:nowrap}   /* §btoStop */
 :is(#view-booking,#view-booking-vue) button.bto-stopadd:hover{background:#F3EAFB;border-style:solid}
+/* §btoSplit · แยกรถ / รวมคืน · hot = the web booked two vans or more and the booking is still one row */
+:is(#view-booking,#view-booking-vue) button.bto-split.hot{background:#5B289A;border:1px solid #5B289A;color:#fff;font-weight:700}
+:is(#view-booking,#view-booking-vue) button.bto-split.hot:hover{background:#4A1F80}
+:is(#view-booking,#view-booking-vue) button.bto-merge{color:#A32D2D;border-color:#E0B4AC}
+:is(#view-booking,#view-booking-vue) button.bto-merge:hover{background:#FDF1EF}
+:is(#view-booking,#view-booking-vue) .bto-part{display:inline-block;margin-left:6px;background:#F3EAFB;color:#5B289A;border-radius:5px;padding:1px 7px;font-size:11px;font-weight:700;white-space:nowrap}
 :is(#view-booking,#view-booking-vue) .bto-stopadd.dis{background:#FAFAF8;border-color:#D9D7D0;color:#A9A7A0;cursor:not-allowed}
 /* §btoStopFit · the stop row wears the table's own row · only a thin purple line ties it to its booking */
 :is(#view-booking,#view-booking-vue) table.bto-tbl tr.t2-vsrow.t2-row>td{background:#fff;border-bottom:1px solid #F0EAF7;padding-top:9px;padding-bottom:9px}
