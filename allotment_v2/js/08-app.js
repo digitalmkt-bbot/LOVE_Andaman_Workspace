@@ -24877,6 +24877,19 @@ function pckMealRowGone(r){
   var tot=Math.max(0, ((r.expect!=null?r.expect:r.booked)||0) - ((r.ck && r.ck.at) ? (+r.ck.noShow||0) : 0));
   return tot<=0;
 }
+/* §mealLeft (2027-01-01) · "ยกเลิกเหลือ 1+1 แต่ใบงานข้าวขึ้นอีกแบบ" (2947219 · จอง 2+2 · รถบันทึกไม่มา 1 ผู้ใหญ่ 1 เด็ก)
+   ใบอาหารเคยเก็บเด็กไว้เต็มจำนวนที่จอง แล้วหักคนหายจากผู้ใหญ่ทั้งหมด จึงขึ้นเด็ก 2 ผู้ใหญ่ 0
+   ตอนนี้หักตามประเภทที่บันทึกไว้ก่อน (ckPaxLeft · ตัวเดียวกับช่อง AD CHD บนหน้าท่า) · ไม่รู้ประเภทค่อยหักผู้ใหญ่เหมือนเดิม
+   tot = หัวที่กินจริง · ad รวม FOC · ad+chd+inf = tot เสมอ */
+function mvMealSplit(b, date, t, tot){
+  var px=(t&&t.pax)||{}, PT=(typeof bookingV2PaxTot==='function')?bookingV2PaxTot:function(){return 0;};
+  var left=function(k){ var n=PT(px,k); return (b&&date&&typeof ckPaxLeft==='function')?Math.min(n,ckPaxLeft(b,date,k,n)):n; };
+  var L={ad:left('ad'), chd:left('chd'), inf:left('inf'), foc:left('foc')};
+  /* หน้าท่านับได้มากกว่าที่เหลือตามบันทึก · บันทึกประเภทใช้ไม่ได้ทั้งก้อน กลับไปใช้จำนวนที่จอง */
+  if(L.ad+L.chd+L.inf+L.foc<tot) L={ad:PT(px,'ad'), chd:PT(px,'chd'), inf:PT(px,'inf'), foc:PT(px,'foc')};
+  var chd=Math.min(L.chd, tot), inf=Math.min(L.inf, Math.max(0,tot-chd)), ad=Math.max(0,tot-chd-inf);
+  return {ad:ad, chd:chd, inf:inf, foc:Math.min(L.foc, ad)};
+}
 function pckMealCount(rows){
   var o={ad:0, chd:0, inf:0, tot:0, book:0, veg:0, vegan:0, halal:0, allergy:0};
   (rows||[]).forEach(function(r){
@@ -24890,11 +24903,8 @@ function pckMealCount(rows){
        ร้านคิดเงินตามคนที่นั่งลงกินจริง ไม่ได้คิดตามคนที่จองไว้ */
     var tot=Math.max(0, ((r.expect!=null?r.expect:r.booked)||0)
                         - ((r.ck && r.ck.at) ? (+r.ck.noShow||0) : 0));
-    var px=(r.t&&r.t.pax)||{}, PT=(typeof bookingV2PaxTot==='function')?bookingV2PaxTot:function(){return 0;};
-    var chd=Math.min(PT(px,'chd'), tot);
-    var inf=Math.min(PT(px,'inf'), Math.max(0, tot-chd));
-    o.book+=r.booked||0; o.tot+=tot; o.chd+=chd; o.inf+=inf;
-    o.ad+=Math.max(0, tot-chd-inf);
+    var S=mvMealSplit(r.b, (r.t&&r.t.date)||r.date, r.t, tot);   /* §mealLeft */
+    o.book+=r.booked||0; o.tot+=tot; o.chd+=S.chd; o.inf+=S.inf; o.ad+=S.ad;
     var m=pckMealRowGone(r)?{}:((r.b&&r.b.specialMeals)||{});   /* §mealStrand */
     o.veg+=(+m.veg||0); o.vegan+=(+m.vegan||0); o.halal+=(+m.halal||0);
     o.allergy+=(typeof bookingV2AllergyCount==='function')?(bookingV2AllergyCount(m)||0)
@@ -25148,7 +25158,7 @@ function pckKitchenRender(){
    Special Request รวมสามทาง — ช่องที่ติ๊ก · รายการแพ้อาหารที่มีชื่อ · ข้อความที่พิมพ์เอง
    ของจริงคนกรอกเป็นข้อความล้วนเกือบทั้งหมด จึงเอาข้อความดิบขึ้นใบตรง ๆ ไม่แปลงเป็นตัวเลข */
 function mvLunchRows(date, bid){
-  var out=[], PT=(typeof bookingV2PaxTot==='function')?bookingV2PaxTot:function(){return 0;};
+  var out=[];
   (typeof SB_BOOKINGS!=='undefined'?SB_BOOKINGS:[]).forEach(function(b){
     if(['cancelled','rejected','cancelled_weather'].indexOf(b.status)>=0) return;
     var t=ckTripOn(b,date); if(!t) return;
@@ -25157,13 +25167,9 @@ function mvLunchRows(date, bid){
     if(typeof pckVoidInfo==='function' && pckVoidInfo(b,date,t)) return;   /* ปิดรายการแล้ว ไม่ต้องทำอาหาร */
     var booked=ckBookedPax(t);
     var tot=pckOnBoard(b,date,booked);                     /* §ckPierSelf2 · ครัวต้องได้จำนวนคนบนเรือจริง */
-    var px=t.pax||{};
-    var chd=Math.min(PT(px,'chd'), tot);
-    var inf=Math.min(PT(px,'inf'), Math.max(0,tot-chd));
     /* §mealFoc · FOC นับรวมกับ AD · เก็บ foc ไว้ต่างหากเพื่อบอกที่ท้ายใบว่ารวมไปกี่คน
        ไม่ได้หายไปไหน แค่ไม่ต้องให้ครัวบวกเอง */
-    var foc=Math.min(PT(px,'foc'), Math.max(0,tot-chd-inf));
-    var ad =Math.max(0, tot-chd-inf);
+    var S=mvMealSplit(b, date, t, tot), ad=S.ad, chd=S.chd, inf=S.inf, foc=S.foc;   /* §mealLeft */
     if(!(ad+chd+inf)) return;
     var sm=b.specialMeals||{}, sr=[];
     if(sm.halal) sr.push('ฮาลาล '+sm.halal);
