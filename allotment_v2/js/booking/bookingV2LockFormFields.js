@@ -12,10 +12,6 @@ function bookingV2LockFormFields(){
   /* §lkRouteSea (2026-11-01) · owner "lock seat กรองให้เหลือแต่เส้นทางของเรา" · เฉพาะเส้นทางเรือ (ไม่มี City tour / รับส่ง / โชว์)
      เกณฑ์เดียวกับทั้งระบบ laIsLandRoute() · จัดกลุ่มตามท่า เรียงตามลำดับที่ตั้งไว้ · ล็อกเก่าที่ผูกเส้นทางบกอยู่แล้วยังโชว์ (แก้ได้ ไม่หาย) */
   const _lkR = (typeof ROUTES!=='undefined'?ROUTES:[]).filter(r=>r && (r.id===f.routeId || typeof laIsLandRoute!=='function' || !laIsLandRoute(r.id)));
-  if(typeof laRouteOrdCmp==='function') _lkR.sort((a,c)=>laRouteOrdCmp(a.id,c.id));
-  const _lkP=[]; _lkR.forEach(r=>{ const p=r.pier||''; if(_lkP.indexOf(p)<0) _lkP.push(p); });
-  const routeOpts = _lkP.map(p=>`<optgroup label="${esc((typeof laPierName==='function')?laPierName(p||'other'):(p||'-'))}">`
-    + _lkR.filter(r=>(r.pier||'')===p).map(r=>`<option value="${r.id}" ${f.routeId===r.id?'selected':''}>${esc(r.name)}</option>`).join('') + '</optgroup>').join('');
   const scopeBtn = (val,lbl)=>`<button ${_dis} onclick="bookingV2LockSetField('scope','${val}')" style="border:none;cursor:pointer;font-family:inherit;font-size:11.5px;font-weight:700;padding:5px 13px;background:${f.scope===val?'#C0392B':'#fff'};color:${f.scope===val?'#fff':'#9a3b21'};border-radius:6px">${lbl}</button>`;
   // §lkBulk · ติ๊กวันในสัปดาห์ · ไม่ติ๊ก = ทุกวัน
   const DOWL=['อา','จ','อ','พ','พฤ','ศ','ส'];
@@ -55,7 +51,7 @@ function bookingV2LockFormFields(){
         <span style="display:inline-flex;background:#F7E9E6;border:1px solid #EAC6BF;border-radius:8px;padding:3px;gap:2px">${scopeBtn('day','รายวัน · วันเดียว')}${scopeBtn('bulk','Bulk · ช่วงวันที่')}</span>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
-        <div style="flex:2 1 210px;min-width:190px"><label class="bkv2-nb-label" style="display:block;margin-bottom:4px">เส้นทาง</label><select class="bkv2-nb-input"${_dis} style="width:100%" onchange="bookingV2LockSetField('routeId',this.value)"><option value="">— เลือกเส้นทาง —</option>${routeOpts}</select></div>
+        <div style="flex:2 1 210px;min-width:190px"><label class="bkv2-nb-label" style="display:block;margin-bottom:4px">เส้นทาง</label>${bookingV2PierRouteDD('seat',{routes:_lkR,value:f.routeId,cls:'bkv2-nb-input',disabled:_ro,tint:'#FBEDEA'})}</div>
         ${isBulk
           ? `<div style="flex:1 1 300px;min-width:270px"><label class="bkv2-nb-label" style="display:block;margin-bottom:4px">ช่วงวันที่</label>
                <div style="display:flex;align-items:center;gap:7px">

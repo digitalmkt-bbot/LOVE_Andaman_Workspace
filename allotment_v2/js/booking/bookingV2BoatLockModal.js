@@ -4,18 +4,6 @@ function bookingV2BoatLockModal(){
   /* §bkLock · เฉพาะเส้นทางเรือ · โปรแกรมบก (City Tour, รับส่งสนามบิน, โชว์) ไม่มีเรือให้ล็อก
      กติกาเดียวกับทั้งระบบ · ถามผ่าน laIsLandRoute() จุดเดียวเหมือนหน้าจอฝั่งเรืออื่น ๆ */
   const ROU=(typeof ROUTES!=='undefined'?ROUTES:[]).filter(r=>r && (typeof laIsLandRoute!=='function' || !laIsLandRoute(r.id)));
-  /* §bkLockPier (2026-12-30) · owner "แยกท่าเรือให้หน่อย" · จัดกลุ่มตามท่า เรียงตามลำดับหน้า Program Config เหมือนฟอร์มล็อกที่นั่ง (§lkRouteSea) */
-  if(typeof laRouteOrdCmp==='function') ROU.sort((a,c)=>laRouteOrdCmp(a.id,c.id));
-  const ROUP=[]; ROU.forEach(r=>{ const p=r.pier||''; if(ROUP.indexOf(p)<0) ROUP.push(p); });
-  /* §bkLockPierDD (2026-12-30) · owner "ดูชื่อท่าเรือ" · หัวกลุ่ม optgroup ในเมนูของ macOS โดนตัดครึ่งล่างและจาง CSS แก้ไม่ได้
-     จึงวาดรายการเอง · หัวท่าเป็นป้ายสีเดียวกับตารางเรต (laRatePierRow) */
-  const PTAG={tublamu:['#00BCDF','#000F4C'],panwa:['#000F4C','#fff'],ranong:['#E7E5FB','#4B3FB0'],rawai:['#FBE9E4','#C90900']};
-  const cur=ROU.find(r=>r.id===f.routeId);
-  const routeList=ROUP.map(p=>{ const t=PTAG[p]||['#EEF1F6','#4A5368'];
-    return `<div role="group"><div style="padding:4px 8px 6px"><span style="display:inline-block;background:${t[0]};color:${t[1]};font-size:12px;font-weight:700;line-height:1.5;padding:2px 11px;border-radius:999px">${E((typeof laPierName==='function')?laPierName(p||'other'):(p||'-'))}</span></div>`
-      + ROU.filter(r=>(r.pier||'')===p).map(r=>{ const on=r.id===f.routeId;
-          return `<button type="button" role="option" aria-selected="${on}" onclick="bookingV2BoatLockRoutePick('${E(r.id)}')" onmouseover="this.style.background='#F3EBFA'" onmouseout="this.style.background='${on?'#F3EBFA':'transparent'}'" style="display:block;width:100%;text-align:left;border:none;border-radius:7px;background:${on?'#F3EBFA':'transparent'};color:var(--ink);font-family:inherit;font-size:12.5px;font-weight:${on?700:400};line-height:1.45;padding:5px 10px;cursor:pointer">${E(r.name)}</button>`; }).join('')
-      + '</div>'; }).join('');
   const agentList=(typeof SB_AGENTS!=='undefined'?SB_AGENTS:[]).map(a=>`<option value="${E(a.name)}"></option>`).join('');
   const list=bookingV2BoatLockPickList(f.date,f.routeId,f.editId||null);
   const lab='display:block;font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#6e675e;margin-bottom:5px';
@@ -68,13 +56,7 @@ function bookingV2BoatLockModal(){
       <div style="padding:16px 18px">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
           <div><label style="${lab}">เส้นทาง</label>
-            <div id="bklk-rdd" style="position:relative">
-              <button type="button" aria-haspopup="listbox" aria-expanded="${_bkBoatRouteOpen}" onclick="bookingV2BoatLockRouteDD(!_bkBoatRouteOpen)" style="${inp};display:flex;align-items:center;gap:8px;text-align:left;cursor:pointer">
-                <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${cur?E(cur.name):'— เลือกเส้นทาง —'}</span>
-                <svg width="11" height="7" viewBox="0 0 11 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M1 1l4.5 4.5L10 1"/></svg>
-              </button>
-              <div data-list role="listbox" style="display:${_bkBoatRouteOpen?'grid':'none'};position:absolute;z-index:5;left:0;top:calc(100% + 5px);width:min(580px,calc(100vw - 76px));box-sizing:border-box;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 8px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 14px 40px rgba(15,23,42,.24);padding:10px 8px">${routeList}</div>
-            </div></div>
+            ${bookingV2PierRouteDD('boat',{routes:ROU,value:f.routeId,style:inp})}</div>
           <div><label style="${lab}">วันที่เดินทาง</label>
             <input type="date" style="${inp}" value="${E(f.date)}" onchange="bookingV2BoatLockSet('date',this.value)"></div>
           <div><label style="${lab}">ผู้ถือ</label>
@@ -127,22 +109,4 @@ function bookingV2BoatLockModal(){
       </div>
     </div>
   </div>`;
-}
-
-/* §bkLockPierDD · เปิด/ปิดรายการเส้นทาง · จำสถานะไว้ จอวาดใหม่ตอนข้อมูลเข้า รายการจะไม่หุบเอง */
-var _bkBoatRouteOpen=false;
-function bookingV2BoatLockRouteDD(open){
-  _bkBoatRouteOpen=!!open;
-  const w=document.getElementById('bklk-rdd'); if(!w) return;
-  w.querySelector('[data-list]').style.display=_bkBoatRouteOpen?'grid':'none';
-  w.querySelector('[aria-haspopup]').setAttribute('aria-expanded',String(_bkBoatRouteOpen));
-}
-function bookingV2BoatLockRoutePick(id){ _bkBoatRouteOpen=false; bookingV2BoatLockSet('routeId',id); }
-if(typeof document!=='undefined' && document.addEventListener){
-  document.addEventListener('mousedown',function(e){
-    if(_bkBoatRouteOpen && !(e.target.closest && e.target.closest('#bklk-rdd'))) bookingV2BoatLockRouteDD(false);
-  },true);
-  document.addEventListener('keydown',function(e){
-    if(_bkBoatRouteOpen && e.key==='Escape'){ e.stopPropagation(); bookingV2BoatLockRouteDD(false); }
-  },true);
 }

@@ -20,7 +20,8 @@ export default {
     { nav: 'booking' },
     { label: 'Seat Locks tab', clickSel: `[onclick*="SwitchTab('locks'"]` },
     { label: '+ ล็อกที่นั่ง (open the lock form)', clickFn: 'bkV2OpenLockModal' },
-    { label: 'route', choose: `select[onchange*="LockSetField('routeId'"]`, value: v.route },
+    { label: 'route (open the list)', clickSel: '[data-routedd="seat"] [aria-haspopup]' },
+    { label: 'route', clickSel: `[data-routedd="seat"] [data-rid="${v.route}"]` },
     { label: 'date', fill: `input[type=date][onchange*="LockSetField('date'"]`, value: v.date },
     { label: 'seats', fill: `input[oninput*="LockSetField('qty'"]`, value: v.qty },
     // the holder: legacy's form starts on Agent (_bkV2LockForm), which asks "Type the agent that holds the lock"; this lock is the office's
