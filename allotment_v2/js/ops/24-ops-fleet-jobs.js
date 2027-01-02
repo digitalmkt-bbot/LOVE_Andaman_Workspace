@@ -873,12 +873,17 @@
   wrap('flDeleteMaint', function(orig, id){
     if(!id) return null;
     if(!confirm('ลบ Maintenance Job นี้?')) return null;
+    /* §jobDelRow · the server also ends the boat's status row the job wrote: read the boat again, so Boat Status shows it free without a reload */
+    var gone = listJobs().filter(function(x){ return x && x.id === id; })[0], boatId = gone && gone.boatId;
     return O.queue(function(){
       return O.del('/v1/fleet/jobs/' + enc(id));
     }).then(function(){
       removeJobLocal(id);
-      O.wrote('fleet-job-delete');
-      redrawJobs();
+      var again = (boatId && O.fleetBoats && typeof O.fleetBoats.refetchBoat === 'function') ? O.fleetBoats.refetchBoat(boatId).catch(function(){}) : Promise.resolve();
+      return again.then(function(){
+        O.wrote('fleet-job-delete');
+        redrawJobs();
+      });
     }).catch(function(e){ O.fail('Could not delete maintenance job', e); return null; });
   });
 
