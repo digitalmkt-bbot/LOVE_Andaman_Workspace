@@ -42,3 +42,10 @@ test('closed days and days with no boat draw no chip', () => {
 test('no answer: null, so legacy\'s chips stay', () => {
   assert.equal(load(null).laOpsCalGrid(2026, 9, 'panwa'), null);
 });
+
+test('sell: true while any boat of the day sells by the seat, false when every boat is chartered', () => {
+  const day = (ds, flags) => ({ service_date: ds, tier: 'soldout', sold_percent: 100, boats: flags.map((c, i) => ({ boat_id: 'b' + i, free_seats: 0, chartered: c })) });
+  const g = load({ routes: [{ route_id: 'r1', days: [day('2027-01-03', [false, false, true, true, true]), day('2027-01-04', [true, true])] }] }).laOpsCalGrid(2027, 0, 'tublamu');
+  assert.deepEqual([g['2027-01-03'][0].ch, g['2027-01-03'][0].sell], [true, true]);
+  assert.deepEqual([g['2027-01-04'][0].ch, g['2027-01-04'][0].sell], [true, false]);
+});

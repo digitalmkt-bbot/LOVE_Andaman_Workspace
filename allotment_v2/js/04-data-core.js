@@ -5065,7 +5065,7 @@ function _csData(dates){
     mo.ds.forEach(ds=>{
       if(grid){
         (grid[ds]||[]).forEach(c=>{ if(!c || !c.r) return;
-          put(c.r, ds, {free:Math.max(0,+c.free||0), pct:(c.pct==null?null:+c.pct), full:!!c.full||(+c.free||0)<=0, wx:!!c.wx, ch:!!c.ch}); });
+          put(c.r, ds, {free:Math.max(0,+c.free||0), pct:(c.pct==null?null:+c.pct), full:!!c.full||(+c.free||0)<=0, wx:!!c.wx, ch:!!c.ch, sell:!!c.sell}); });
         return;
       }
       const acc={};
@@ -5074,10 +5074,10 @@ function _csData(dates){
         if(closed) return;
         let rows=[]; try{ rows=_calTripsFor(ds, pier)||[]; }catch(e){ rows=[]; }
         rows.forEach(t=>{ if(!t || !t.r) return;
-          const g=acc[t.r.id]||(acc[t.r.id]={r:t.r,free:0,cap:0,wx:false,ch:false});
-          g.free+=(t.weatherClosed?0:(+t.free||0)); g.cap+=(+t.cap||0); if(t.weatherClosed) g.wx=true; if(t.isCharter) g.ch=true; });
+          const g=acc[t.r.id]||(acc[t.r.id]={r:t.r,free:0,cap:0,wx:false,ch:false,sell:false});
+          g.free+=(t.weatherClosed?0:(+t.free||0)); g.cap+=(+t.cap||0); if(t.weatherClosed) g.wx=true; if(t.isCharter) g.ch=true; else g.sell=true; });
       });
-      Object.values(acc).forEach(g=>put(g.r, ds, {free:Math.max(0,g.free), pct:g.cap>0?Math.round((g.cap-Math.max(0,g.free))/g.cap*100):null, full:g.free<=0, wx:g.wx, ch:g.ch}));
+      Object.values(acc).forEach(g=>put(g.r, ds, {free:Math.max(0,g.free), pct:g.cap>0?Math.round((g.cap-Math.max(0,g.free))/g.cap*100):null, full:g.free<=0, wx:g.wx, ch:g.ch, sell:g.sell}));
     });
   });
   return out;
@@ -5165,7 +5165,8 @@ function renderCalSheet(wrap){
   const dTxt=(d,y)=>d.getDate()+' '+MON[d.getMonth()]+(y?' '+d.getFullYear():'');
   const rng=dTxt(start, start.getFullYear()!==end.getFullYear())+' – '+dTxt(end,true);
   const now=new Date(), hhmm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  const kind=(g)=>!g?'':g.wx?'wx':(g.ch&&g.free<=0)?'ch':(g.full||g.free<=0)?'full':g.free<CS_LOW?'low':'ok';
+  /* §chFull · CH เฉพาะวันที่เรือทุกลำของโปรแกรมถูกเหมา · มีเรือขายเป็นที่นั่ง (sell) และเต็มแล้ว = FULL */
+  const kind=(g)=>!g?'':g.wx?'wx':(g.ch&&!g.sell&&g.free<=0)?'ch':(g.full||g.free<=0)?'full':g.free<CS_LOW?'low':'ok';
   const txt=(g,k)=>k==='wx'?'WX':k==='ch'?'CH':k==='full'?'FULL':String(g.free);
   const tip=(r,d,g,k)=>` title="${E(nm(r))} · ${dTxt(d)} · ${k==='wx'?'weather cancelled':k==='ch'?'charter':k==='full'?'sold out':g.free+' seats left'}"`;
   let hasWx=false, hasCh=false;
@@ -5999,10 +6000,10 @@ function renderCal(){
         if(_calPierClosed(pier,ds)){ if(closedDaysPier[pier]<daysInMonth) shutToday.push(pier); return; }
         _calTripsFor(ds,pier).forEach(t=>{
           if(_hidRt.has(t.r.id)) return;
-          const g=gmap[t.r.id]||(gmap[t.r.id]={r:t.r,free:0,cap:0,nb:0,wx:false,ch:false,dn:0,dnB:[]});
+          const g=gmap[t.r.id]||(gmap[t.r.id]={r:t.r,free:0,cap:0,nb:0,wx:false,ch:false,sell:false,dn:0,dnB:[]});
           g.free+=(t.weatherClosed?0:t.free); g.cap+=t.cap; g.nb++;
           if(t.weatherClosed) g.wx=true;
-          if(t.isCharter) g.ch=true;
+          if(t.isCharter) g.ch=true; else g.sell=true;
           /* §calDown · เรือของวันนั้นยังไม่พร้อม · ที่นั่งนับตามจริงแต่ต้องเตือน */
           if(t.boatDown){ g.dn++; if(g.dnB.indexOf(t.boatName)<0) g.dnB.push(t.boatName); }
         });
@@ -6012,7 +6013,7 @@ function renderCal(){
       if(_w7bGrid){ Object.keys(gmap).forEach(k=>delete gmap[k]);
         piers.forEach(pier=>{ if(_calPierClosed(pier,ds)) return;
           (_w7bGrid[ds]||[]).forEach(x=>{ if(x.r.pier!==pier || _hidRt.has(x.r.id)) return;
-            gmap[x.r.id]={r:x.r,free:x.free,cap:0,nb:x.nb,wx:x.wx,ch:x.ch,dn:x.dn,dnB:x.dnB,srv:true,pct:x.pct,full:x.full}; }); }); }
+            gmap[x.r.id]={r:x.r,free:x.free,cap:0,nb:x.nb,wx:x.wx,ch:x.ch,sell:x.sell,dn:x.dn,dnB:x.dnB,srv:true,pct:x.pct,full:x.full}; }); }); }
       // §เรียงตามเวลาเรือออก · เวลาเท่ากันเรียงตามชื่อ
       const list=Object.values(gmap).sort((a,b)=>{
         const dm=_calDepMin(a.r)-_calDepMin(b.r); if(dm) return dm;
@@ -6025,7 +6026,7 @@ function renderCal(){
            ความจุกับ % ที่ขายไปอ่านได้จาก tooltip และจากแผงซ้าย */
         let vCls='cal2-v', vTxt=String(g.free);
         if(g.wx){ vCls='cal2-v wx'; vTxt='WX'; }
-        else if(g.ch && g.free<=0){ vCls='cal2-v ch'; vTxt='CH'; }
+        else if(g.ch && !g.sell && g.free<=0){ vCls='cal2-v ch'; vTxt='CH'; }
         else if(full){ vCls='cal2-v full'; }
         const tip=`${g.r.name} · ${g.srv?(g.free+' seats free'):(g.free+' of '+g.cap+' seats free')} · ${pct}% sold`
           +(g.nb>1?` · ${g.nb} boats`:'')+(g.wx?' · weather cancelled':'')+(g.ch?' · charter':'')
@@ -6664,10 +6665,10 @@ function renderCal(){
         _calTripsFor(ds,pier).forEach(t=>{
           if(_hidRt.has(t.r.id)) return;
           const o=rd[t.r.id]||(rd[t.r.id]={r:t.r,days:{}});
-          const g=o.days[d]||(o.days[d]={free:0,cap:0,wx:false,ch:false});
+          const g=o.days[d]||(o.days[d]={free:0,cap:0,wx:false,ch:false,sell:false});
           g.free+=(t.weatherClosed?0:t.free); g.cap+=t.cap;
           if(t.weatherClosed) g.wx=true;
-          if(t.isCharter) g.ch=true;
+          if(t.isCharter) g.ch=true; else g.sell=true;
         });
       });
     }
@@ -6696,7 +6697,7 @@ function renderCal(){
         if(g){
           nDays++;
           if(g.wx){ txt='WX'; bg='#E6E9F0'; fg='#475569'; tip='weather cancelled'; }
-          else if(g.ch && g.free<=0){ txt='CH'; bg='#D6F3FA'; fg='#00566B'; tip='charter'; }
+          else if(g.ch && !g.sell && g.free<=0){ txt='CH'; bg='#D6F3FA'; fg='#00566B'; tip='charter'; }
           else if(g.free<=0){ txt='FULL'; fz=12.5; bg='#000F4C'; fg='#FFFFFF'; dfg='#C9D3EE'; nFull++; tip='full'; }
           else if(g.free<LOW){ txt=String(g.free); bg='#FFD9CC'; fg='#7A1F08'; fw=700; nLow++; }
           else { txt=String(g.free); bg=tint; fg='#000F4C'; }
