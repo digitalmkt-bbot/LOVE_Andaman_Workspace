@@ -49852,13 +49852,14 @@ function agEditRender(){
       </div>
       ${coverageBanner}
       <div id="ag-edit-pp-list" style="display:flex;flex-direction:column;gap:8px">
-        ${d.programPeriods.map((p,i)=>agEditRenderPP(p,i)).join('')}
+        ${agEditPPListHTML(d.programPeriods)}
       </div>
       <button class="ag-pp-add" onclick="agEditPPAdd()" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px"><path d="M12 5v14M5 12h14"/></svg>
         เพิ่มโปรแกรม
       </button>
     `;
+    agEditPPReveal();
   }
   else if(sec==='profile'){
     ttl.textContent = 'แก้ไข Payment Details';
@@ -50227,6 +50228,32 @@ function agEditBuildRTPreview(rt){
   </div>`;
 }
 
+/* §agPpPier (2027-01-02) · owner ดู popup แก้ไขโปรแกรม: "แยกท่าเรือให้หน่อย และเรียงตามโปรแกรมใน config เอาสีมาใช้ด้วย"
+   จัดกลุ่มเฉพาะตอนแสดง · data-idx ยังเป็นตำแหน่งจริงใน draft ลำดับที่บันทึกจึงไม่เปลี่ยน · โปรแกรมเดียวกันหลายช่วงวันอยู่ติดกัน */
+const AG_PP_PIER_T={tublamu:['#00BCDF','#000F4C'],panwa:['#000F4C','#fff'],ranong:['#E7E5FB','#4B3FB0'],other:['#EEF1F6','#4A5368'],zz:['#FBE4E0','#C44A36']};
+function agEditPPListHTML(list){
+  const at=new Map();
+  (list||[]).forEach((p,i)=>{ const k=p.routeId||''; if(!at.has(k)) at.set(k,[]); at.get(k).push(i); });
+  return laRoutesByPier([...at.keys()]).map(([pier,ids])=>{
+    const t=AG_PP_PIER_T[pier]||AG_PP_PIER_T.other;
+    return `<div class="ag-pp-pier" data-pier="${rtmE(pier)}"><span style="background:${t[0]};color:${t[1]}">${rtmE(pier==='other'?'Other':rtmPierNm(pier))}</span><i>${ids.length} โปรแกรม</i></div>`
+      + ids.map(id=>at.get(id).map(i=>agEditRenderPP(list[i],i)).join('')).join('');
+  }).join('');
+}
+function agEditPPRouteOpts(sel){
+  const opt=(id,nm)=>`<option value="${rtmE(id)}" ${sel===id?'selected':''} style="--oc:${rtmCol(ROUTES.find(r=>r.id===id))};--oi:${bookingV2ContrastInk(rtmCol(ROUTES.find(r=>r.id===id)))}"><span>${rtmE(nm)}</span></option>`;
+  return (ROUTES.some(r=>r.id===sel)?'':opt(sel||'',(sel||'—')+' (Not in Config)'))
+    + laRoutesByPier(ROUTES.map(r=>r.id)).map(([pier,ids])=>`<optgroup label="${rtmE(pier==='other'?'Other':rtmPierNm(pier))}">${ids.map(id=>opt(id,(ROUTES.find(r=>r.id===id)||{}).name||id)).join('')}</optgroup>`).join('');
+}
+/* เพิ่มหรือเปลี่ยนโปรแกรมแล้วการ์ดย้ายไปกลุ่มของมัน · เลื่อนไปหาให้ ไม่ต้องไล่หาเอง */
+let _agPPGo=null;
+function agEditPPReveal(){
+  const p=_agPPGo; _agPPGo=null;
+  const i=(p&&_agEditDraft&&_agEditDraft.programPeriods||[]).indexOf(p); if(i<0) return;
+  const el=document.querySelector('#ag-edit-pp-list .ag-pp-row[data-idx="'+i+'"]'); if(!el) return;
+  el.classList.add('is-new'); el.scrollIntoView({block:'center'});
+}
+
 function agEditRenderPP(p, i){
   // Travel Period is FULLY OWNED by Rate Type · agent cannot edit travel dates here
   const a  = _agEditAgentId ? sbGetAgent(_agEditAgentId) : null;
@@ -50262,11 +50289,11 @@ function agEditRenderPP(p, i){
   // Inputs are ALWAYS disabled — travel dates are not user-editable here
   const lockedAttrs = 'disabled style="background:#F5F4EE;color:#5F5E5A;cursor:not-allowed"';
   return `
-    <div class="ag-pp-row" data-idx="${i}">
+    <div class="ag-pp-row" data-idx="${i}" style="--rc:${rtmCol(ROUTES.find(r=>r.id===p.routeId))};--ri:${bookingV2ContrastInk(rtmCol(ROUTES.find(r=>r.id===p.routeId)))}">
       <div class="ag-pp-row-hd">
         <div class="ag-pp-route-pick ag-fld">
           <select onchange="agEditPPSetRoute(${i}, this.value)">
-            ${ROUTES.map(r=>`<option value="${r.id}" ${p.routeId===r.id?'selected':''}>${r.name}</option>`).join('')}
+            ${agEditPPRouteOpts(p.routeId)}
           </select>
         </div>
         <button class="ag-pp-row-rm" onclick="agEditPPRemove(${i})" type="button" title="ลบ">✕</button>
@@ -50302,7 +50329,7 @@ function agEditPPSet(idx, key, val){
 
 function agEditPPSetRoute(idx, routeId){
   if(!_agEditDraft?.programPeriods) return;
-  if(_agEditDraft.programPeriods[idx]) _agEditDraft.programPeriods[idx].routeId = routeId;
+  if(_agEditDraft.programPeriods[idx]) { _agEditDraft.programPeriods[idx].routeId = routeId; _agPPGo = _agEditDraft.programPeriods[idx]; }
   // Re-render so Travel Period reflects the new route's inherited validity from Rate Type
   agEditRender();
 }
@@ -50318,6 +50345,7 @@ function agEditPPAdd(){
     travelFrom:'2025-10-01', travelTo:'2026-09-30',
     note:''
   });
+  _agPPGo = _agEditDraft.programPeriods[_agEditDraft.programPeriods.length-1];
   agEditRender();
 }
 

@@ -2690,6 +2690,27 @@ select:focus,input:focus{border-color:var(--ocean-mid);box-shadow:0 0 0 3px rgba
 
 /* Program period editor row */
 #view-agents .ag-pp-row{background:var(--fd-bg);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;position:relative}
+/* §agPpPier · หัวท่าเรือ + ชิปชื่อโปรแกรม (สีอยู่ที่ชิปอย่างเดียว การ์ดเป็นสีกลาง) */
+#view-agents .ag-pp-row{border:1px solid #DCE3EE}
+#view-agents .ag-pp-row.is-new{box-shadow:0 0 0 2px #00BCDF}
+#view-agents .ag-pp-pier{display:flex;align-items:center;gap:10px;padding:10px 2px 7px;border-bottom:1.5px solid #C5CFE2}
+#view-agents .ag-pp-row + .ag-pp-pier{margin-top:12px}
+#view-agents .ag-pp-pier span{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 12px;border-radius:999px;white-space:nowrap}
+#view-agents .ag-pp-pier i{font-style:normal;font-size:12px;color:#5B6478}
+/* ช่องเลือก = ชิปพอดีชื่อ · รายการที่กางออกเป็นชิปเหมือนกัน (base-select · เบราว์เซอร์ที่ไม่รองรับใช้รายการปกติ) */
+#view-agents .ag-edit-body .ag-pp-row .ag-pp-route-pick.ag-fld select{field-sizing:content;width:auto;max-width:100%;align-self:flex-start;min-height:34px;padding:5px 14px !important;border-radius:999px !important;background-color:var(--rc) !important;color:var(--ri,#fff) !important;border-color:var(--rc) !important;font-weight:700 !important;cursor:pointer}
+#view-agents .ag-pp-route-pick option,#view-agents .ag-pp-route-pick optgroup{background:#fff;color:#000F4C}
+@supports (appearance:base-select){
+  #view-agents .ag-pp-route-pick select,#view-agents .ag-pp-route-pick select::picker(select){appearance:base-select}
+  #view-agents .ag-edit-body .ag-pp-row .ag-pp-route-pick.ag-fld select{display:inline-flex;align-items:center;gap:10px}
+  #view-agents .ag-pp-route-pick select::picker-icon{font-size:10px}
+  #view-agents .ag-pp-route-pick select::picker(select){min-width:340px;max-height:min(430px,60vh);overflow-y:auto;overscroll-behavior:contain;margin:4px 0;padding:6px;border:1px solid #C5CFE2;border-radius:12px;background:#fff;box-shadow:0 14px 36px rgba(0,15,76,.22)}
+  #view-agents .ag-pp-route-pick optgroup{font-size:11px;font-weight:800;letter-spacing:.05em;color:#5B6478}
+  #view-agents .ag-pp-route-pick option{display:flex;align-items:center;min-height:34px;padding:3px 8px;border-radius:8px;font-size:13px;font-weight:700;letter-spacing:0;color:#000F4C}
+  #view-agents .ag-pp-route-pick option span{padding:4px 12px;border-radius:999px;background:var(--oc);color:var(--oi)}
+  #view-agents .ag-pp-route-pick option::checkmark{order:9;margin-left:auto}
+  #view-agents .ag-pp-route-pick option:hover,#view-agents .ag-pp-route-pick option:focus-visible{background:#EAF0F8;outline:none}
+}
 #view-agents .ag-pp-row-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}
 #view-agents .ag-pp-route-pick{flex:1}
 #view-agents .ag-pp-row-rm{background:transparent;border:none;color:var(--fd-ink-soft);font-size:13px;cursor:pointer;padding:4px 6px;border-radius:6px}
