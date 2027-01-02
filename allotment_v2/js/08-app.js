@@ -57333,12 +57333,13 @@ function bkImpHotel(name){
   if(e) return {name:e.name, areaId:pick(e), known:true};
   return {name:(typeof bookingV2CanonicalHotel==='function')?bookingV2CanonicalHotel(s):s, areaId:null, known:false};
 }
-function bkImpExists(tk){
+function bkImpExists(tk, t){
+  if(t && t.fs && typeof window.bkImpFsFind==='function') return window.bkImpFsFind(t);   /* §bkImpFS */
   var v=_bkImpNorm(tk); if(!v) return null;
   return (SB_BOOKINGS||[]).find(function(b){ return b && !['cancelled','rejected','cancelled_weather'].includes(b.status) && _bkImpNorm(b.voucherRef)===v; })||null;
 }
 function bkImpPrefs(){ try{ return JSON.parse(localStorage.getItem('bkimp_pref')||'{}')||{}; }catch(_){ return {}; } }
-function bkImpPrefSave(){ try{ if(!_bkImp) return; var P=bkImpPrefs(); P[_bkImpNorm(_bkImp.tour)||'_']={agentId:_bkImp.agentId||'', routeId:_bkImp.routeId||''}; localStorage.setItem('bkimp_pref', JSON.stringify(P)); }catch(_){} }
+function bkImpPrefSave(){ try{ if(!_bkImp) return; var P=bkImpPrefs(); P[_bkImpNorm(_bkImp.tour)||'_']={agentId:_bkImp.agentId||'', routeId:_bkImp.routeId||''}; (_bkImp.groups||[]).forEach(function(g){ if(g.routeId) P['fs:'+_bkImpNorm(g.title)]={routeId:g.routeId}; }); localStorage.setItem('bkimp_pref', JSON.stringify(P)); }catch(_){} }
 function bkImpStart(){
   if(typeof bkLimProg==='function' && bkLimProg()) return;
   if(typeof window.laGuardEdit==='function' && !window.laGuardEdit('operations')) return;
@@ -57355,7 +57356,7 @@ function bkImpStart(){
     +'<p id="bkimp-mode-description" style="margin:8px 0 20px;color:#6B7489;font-size:13px">Choose how you want to import bookings.</p>'
     +'<button type="button" data-classic style="display:block;width:100%;padding:18px;text-align:left;border:1.5px solid #1683C7;border-radius:12px;background:#F0F8FD;color:#0F1B3D;font-family:inherit;cursor:pointer">'
       +'<strong style="display:block;font-size:16px;color:#1683C7">Classic mode</strong>'
-      +'<span style="display:block;margin-top:6px;font-size:13px">Import an agent Excel list (.xlsx, .xls): Tour Customer List or Excursion Transfer List. The form is detected automatically. Review each booking before saving.</span></button>'
+      +'<span style="display:block;margin-top:6px;font-size:13px">Import an agent Excel list (.xlsx, .xls): Tour Customer List, Excursion Transfer List, or a daily Excursion list by program (FS Travel). The form is detected automatically. Review each booking before saving.</span></button>'
     +'<button type="button" data-ai aria-describedby="bkimp-ai-description" style="display:block;width:100%;margin-top:12px;padding:18px;text-align:left;border:1px solid #E6E8EE;border-radius:12px;background:#F6F7FA;color:#0F1B3D;font-family:inherit;cursor:pointer">'
       +'<strong style="display:block;font-size:16px;color:#1683C7">AI mode &middot; Alpha</strong>'
       +'<span id="bkimp-ai-description" style="display:block;margin-top:6px;font-size:13px;color:#6B7489">Read a PDF, image or spreadsheet, then review the extracted details in the booking form.</span></button>';
@@ -57388,6 +57389,7 @@ function bkImpClassicStart(){
       var pref=bkImpPrefs()[_bkImpNorm(P.tour)||'_']||{};
       _bkImp={file:f.name, fmt:P.fmt||'', tour:P.tour, date:P.date, tickets:P.tickets, remarks:P.remarks, tot:P.tot, people:P.people,
               agentId:pref.agentId||'', routeId:pref.routeId||'', cur:-1, skip:{}, active:false, hix:null};
+      if(P.groups){ _bkImp.groups=P.groups; if(typeof window.bkImpFsInit==='function') window.bkImpFsInit(_bkImp); }   /* §bkImpFS · ไฟล์มีหลายโปรแกรม */
       bkImpRender();
     };
     rd.readAsArrayBuffer(f);
@@ -57405,10 +57407,11 @@ function bkImpRender(){
   var ag=D.agentId?sbGetAgent(D.agentId):null;
   var allow=null; if(ag){ var pp=(Array.isArray(ag.programPeriods)&&ag.programPeriods.length)?ag.programPeriods.map(function(x){ return x.routeId; }):(Array.isArray(ag.programs)&&ag.programs.length?ag.programs:null); if(pp) allow={}; (pp||[]).forEach(function(r){ allow[r]=1; }); }
   var rts=(typeof ROUTES!=='undefined'?ROUTES:[]).filter(function(r){ return r && r.active!==false && bkImpIsBoat(r); }).slice()   /* §bkImp2 · เฉพาะโปรแกรมเรือ */.sort(function(a,b){ return (allow?((allow[b.id]?1:0)-(allow[a.id]?1:0)):0) || String(a.name||'').localeCompare(String(b.name||'')); });
-  var closed=''; if(D.routeId && D.date){ try{ if(typeof bookingV2IsRouteOpenOn==='function' && !bookingV2IsRouteOpenOn(D.routeId, D.date)) closed='โปรแกรมนี้ไม่ออกวันที่ '+dLbl+' · เลือกโปรแกรมอื่น หรือเปิดวันใน Boat Operation ก่อน'; }catch(_){} }
+  var closed=''; if(D.date){ try{ if(typeof bookingV2IsRouteOpenOn==='function' && (D.groups?D.groups.map(function(g){ return g.routeId; }):[D.routeId]).some(function(x){ return x && !bookingV2IsRouteOpenOn(x, D.date); })) closed='โปรแกรมนี้ไม่ออกวันที่ '+dLbl+' · เลือกโปรแกรมอื่น หรือเปิดวันใน Boat Operation ก่อน'; }catch(_){} }
   var nNew=0, nHave=0, nChg=0;
   var rows=D.tickets.map(function(t,i){
-    var ex=bkImpExists(t.ticket), H=bkImpHotel(t.hotel), st;
+    var gh=(D.groups && (!i || D.tickets[i-1].g!==t.g))?window.bkImpFsHead(D, t.g, rts, allow):'';   /* §bkImpFS · หัวโปรแกรม + ช่องเลือก */
+    var ex=bkImpExists(t.ticket, t), H=bkImpHotel(t.hotel), st;
     var df=(ex && typeof window.bkImpDiff==='function')?window.bkImpDiff(t, ex):[];   /* §bkImpTL2 · ไฟล์อัพเดท: ใบในระบบต่างจากไฟล์ */
     if(ex && df.length){ nHave++; nChg++; st='<span style="background:#FDE7C8;color:#8A3B00;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:800;white-space:nowrap">&#9888; changed</span> <button onclick="bkImpClose();bookingV2OpenDetail(\''+e(ex.id)+'\')" style="border:0;background:none;color:#185FA5;font-size:11px;text-decoration:underline;cursor:pointer;font-family:inherit">open</button>'; }
     else if(ex){ nHave++; st='<span style="background:#E1F5EA;color:#136C3A;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap">&#10003; in system</span>'; }
@@ -57416,19 +57419,19 @@ function bkImpRender(){
     else { nNew++; st='<span style="background:#FBF1DF;color:#7A4300;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:700">to create</span>'; }
     var lead=t.names.filter(function(n){ return _bkImpType(n)==='AD'; })[0]||t.names[0]||'';
     var nCh=t.names.filter(function(n){ return _bkImpType(n)==='CHD'; }).length, nTot=t.ad+t.chd+t.inf;
-    var warn=(t.names.length!==nTot)?('ชื่อ '+t.names.length+' คน แต่ยอด '+nTot):((nCh!==t.chd)?('ชื่อเด็ก (Chd) '+nCh+' แต่ยอด CHD '+t.chd+' · ใช้ยอดตามไฟล์'):'');
+    var warn=t.fs?'':(t.names.length!==nTot)?('ชื่อ '+t.names.length+' คน แต่ยอด '+nTot):((nCh!==t.chd)?('ชื่อเด็ก (Chd) '+nCh+' แต่ยอด CHD '+t.chd+' · ใช้ยอดตามไฟล์'):'');
     var aN=H.areaId&&typeof bookingV2GetArea==='function'?((bookingV2GetArea(H.areaId)||{}).name||H.areaId):'';
-    return '<tr style="border-bottom:1px solid #F0F1F4'+((ex&&!df.length)?';opacity:.6':'')+(t.hl?';background:#FFFBE0':'')+'"><td style="padding:6px 8px;font-family:\'DM Mono\',monospace">'+e(t.ticket)+(t.hl?'<div title="เอเยนต์ไฮไลต์แถวนี้ในไฟล์" style="font-family:inherit;font-size:10px;font-weight:800;color:#8A6D00">&#9679; highlighted</div>':'')+'</td>'
+    return gh+'<tr style="border-bottom:1px solid #F0F1F4'+((ex&&!df.length)?';opacity:.6':'')+(t.hl?';background:#FFFBE0':'')+'"><td style="padding:6px 8px;font-family:\'DM Mono\',monospace">'+e(t.ticket)+(t.hl?'<div title="เอเยนต์ไฮไลต์แถวนี้ในไฟล์" style="font-family:inherit;font-size:10px;font-weight:800;color:#8A6D00">&#9679; highlighted</div>':'')+'</td>'
       +'<td style="padding:6px 8px"><b>'+e(lead)+'</b>'+(t.names.length>1?(' <span style="color:#8A8F9C">+'+(t.names.length-1)+'</span>'):'')+(warn?('<div style="font-size:10.5px;color:#B45309">⚠ '+e(warn)+'</div>'):'')+'</td>'
       +'<td style="padding:6px 8px;text-align:center;font-family:\'DM Mono\',monospace">'+t.ad+' / '+t.chd+' / '+t.inf+'</td>'
       +'<td style="padding:6px 8px">'+e(H.name||'—')+(t.room?(' <span style="color:#8A8F9C">· '+e(t.room)+'</span>'):'')+(t.phone?(' <span style="color:#185FA5" title="เบอร์ที่อยู่ในช่อง Room · จะลงช่องเบอร์">☎ '+e(t.phone)+'</span>'):'')
-        +'<div style="font-size:10.5px;color:'+(aN?'#0F6E56':'#B45309')+'">'+(aN?('&rarr; '+e(aN)):'ยังไม่รู้พื้นที่รับ · เลือกในฟอร์ม')+'</div>'+df.map(function(x){ return '<div style="font-size:11px;font-weight:700;color:#8A3B00">&#9888; '+e(x)+'</div>'; }).join('')+'</td>'
+        +(t.fs?window.bkImpFsSub(D, t):'<div style="font-size:10.5px;color:'+(aN?'#0F6E56':'#B45309')+'">'+(aN?('&rarr; '+e(aN)):'ยังไม่รู้พื้นที่รับ · เลือกในฟอร์ม')+'</div>')+df.map(function(x){ return '<div style="font-size:11px;font-weight:700;color:#8A3B00">&#9888; '+e(x)+'</div>'; }).join('')+'</td>'
       +'<td style="padding:6px 8px">'+st+(!ex?(' <button onclick="bkImpSkip('+i+')" style="border:0;background:none;color:#8A8F9C;font-size:11px;text-decoration:underline;cursor:pointer;font-family:inherit">'+(D.skip[i]?'undo':'skip')+'</button>'):'')+'</td></tr>';
   }).join('');
   var sel='height:34px;border:1.5px solid #D5DAE5;border-radius:9px;padding:0 10px;font-family:inherit;font-size:13px;background:#fff;min-width:0;width:100%';
-  var ready=D.agentId && D.routeId && D.date && !closed && nNew>0;
+  var ready=D.agentId && (D.groups?D.groups.every(function(g,gi){ return g.routeId || !D.tickets.some(function(t,i){ return t.g===gi && !D.skip[i] && !bkImpExists(t.ticket, t); }); }):D.routeId) && D.date && !closed && nNew>0;
   var h='<div style="width:980px;max-width:100%;background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(2,10,30,.4);overflow:hidden;color:#0F1B3D">'
-    +'<div style="padding:14px 18px;border-bottom:1px solid #E6E8EE;display:flex;align-items:flex-start;gap:10px"><div><div style="font-size:10.5px;font-weight:800;letter-spacing:.1em;color:#185FA5">IMPORT FROM EXCEL'+(D.fmt==='tl'?' &middot; EXCURSION TRANSFER LIST':' &middot; TOUR CUSTOMER LIST')+'</div>'
+    +'<div style="padding:14px 18px;border-bottom:1px solid #E6E8EE;display:flex;align-items:flex-start;gap:10px"><div><div style="font-size:10.5px;font-weight:800;letter-spacing:.1em;color:#185FA5">IMPORT FROM EXCEL'+(D.fmt==='fs'?' &middot; EXCURSION LIST BY PROGRAM':D.fmt==='tl'?' &middot; EXCURSION TRANSFER LIST':' &middot; TOUR CUSTOMER LIST')+'</div>'
       +'<div style="font-size:16px;font-weight:800;margin-top:2px">'+e(D.tour||'(no tour name)')+' · '+((!D.date||D.dateSet)?'':e(dLbl))
         /* §bkImpTL3 · ไฟล์ไม่มีวันที่ที่อ่านได้ → เลือกวันเที่ยวเองที่นี่ (ปุ่ม Start รอวันนี้) */
         +((!D.date||D.dateSet)?('<label style="font-size:12px;font-weight:700;color:'+(D.date?'#0F6E56':'#A32D2D')+';margin-left:4px">'+(D.date?'วันเที่ยว ':'ไฟล์ไม่บอกวันเที่ยว · เลือกวัน ')
@@ -57441,17 +57444,17 @@ function bkImpRender(){
       +'<label style="font-size:11px;font-weight:700;color:#6B7489">Agent · type to search<input id="bkimp-ag" list="bkimp-ag-l" autocomplete="off" value="'+e(D.agentQ!=null?D.agentQ:(ag?bkImpAgLbl(ag):''))+'" placeholder="type code or name" onchange="bkImpPick(\'agent\',this.value)" style="'+sel+';margin-top:4px">'
         +'<datalist id="bkimp-ag-l">'+ags.map(function(a){ return '<option value="'+e(bkImpAgLbl(a))+'"></option>'; }).join('')+'</datalist>'
         +((D.agentQ&&!D.agentId)?'<span style="display:block;color:#A32D2D;font-weight:700;margin-top:3px">No agent matches "'+e(D.agentQ)+'"</span>':'')+'</label>'
-      +'<label style="font-size:11px;font-weight:700;color:#6B7489">Program · boat programs only'+(allow?' <span style="font-weight:600;color:#0F6E56">· ★ = in this agent\'s contract</span>':'')
+      +(D.groups?window.bkImpFsNote(D):'<label style="font-size:11px;font-weight:700;color:#6B7489">Program · boat programs only'+(allow?' <span style="font-weight:600;color:#0F6E56">· ★ = in this agent\'s contract</span>':'')
         +'<input id="bkimp-rt" list="bkimp-rt-l" autocomplete="off" value="'+e(D.routeQ!=null?D.routeQ:(D.routeId?bkImpRtLbl((ROUTES||[]).find(function(r){ return r.id===D.routeId; })||{name:D.routeId},allow):''))+'" placeholder="type program name" onchange="bkImpPick(\'route\',this.value)" style="'+sel+';margin-top:4px">'
         +'<datalist id="bkimp-rt-l">'+rts.map(function(r){ return '<option value="'+e(bkImpRtLbl(r,allow))+'"></option>'; }).join('')+'</datalist>'
-        +((D.routeQ&&!D.routeId)?'<span style="display:block;color:#A32D2D;font-weight:700;margin-top:3px">No boat program matches "'+e(D.routeQ)+'"</span>':'')+'</label>'
+        +((D.routeQ&&!D.routeId)?'<span style="display:block;color:#A32D2D;font-weight:700;margin-top:3px">No boat program matches "'+e(D.routeQ)+'"</span>':'')+'</label>')
     +'</div>'
     +(closed?('<div style="margin:0 18px 8px;background:#FBE3E0;color:#A32D2D;border-radius:9px;padding:7px 11px;font-size:12px;font-weight:700">'+e(closed)+'</div>'):'')
     +(D.remarks.length?('<div style="margin:0 18px 8px;background:#FFFBEB;border:1px solid #F3E2B3;border-radius:9px;padding:7px 11px;font-size:12px;color:#7A4300"><b>Notes in file:</b> '+D.remarks.map(e).join(' · ')+' <span style="color:#8A8F9C">(added to the notes of those tickets)</span></div>'):'')
     +(function(){ var M=(typeof window.bkImpMissing==='function')?window.bkImpMissing(D):[]; if(!M.length) return '';
         return '<div style="margin:0 18px 8px;background:#FBE3E0;border:1px solid #F1C0BA;border-radius:9px;padding:7px 11px;font-size:12px;color:#8A1F1F"><b>อยู่ในระบบแต่ไม่อยู่ในไฟล์นี้ ('+M.length+') · เอเยนต์อาจยกเลิกหรือย้ายวัน ตรวจก่อนยกเลิก:</b> '
           +M.map(function(b){ return '<button onclick="bkImpClose();bookingV2OpenDetail(\''+e(b.id)+'\')" style="border:0;background:none;color:#8A1F1F;text-decoration:underline;cursor:pointer;font-family:inherit;font-size:12px;padding:0 4px">'+e(String(b.voucherRef||'').trim())+' '+e(b.leadPax||'')+'</button>'; }).join(' · ')+'</div>'; })()
-    +'<div style="margin:0 18px;border:1px solid #E6E8EE;border-radius:12px;max-height:46vh;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="background:#F6F7FA;position:sticky;top:0">'
+    +'<div style="margin:0 18px;border:1px solid #E6E8EE;border-radius:12px;max-height:46vh;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="background:#F6F7FA;position:sticky;top:0;z-index:1">'
       +['Ticket','Lead / names','AD / CHD / INF','Hotel → pickup area','Status'].map(function(x){ return '<th style="text-align:left;padding:7px 8px;font-size:10.5px;letter-spacing:.06em;color:#6B7489;text-transform:uppercase">'+x+'</th>'; }).join('')
     +'</tr></thead><tbody>'+rows+'</tbody></table></div>'
     +'<div style="padding:12px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:12px;color:#6B7489">'+nNew+' to create · '+nHave+' already in system'+(nChg?(' (<b style="color:#8A3B00">'+nChg+' changed</b>)'):'')+' · each opens in the New booking form, check it and press Save as usual</span>'
@@ -57471,7 +57474,7 @@ function bkImpIsBoat(r){
 function bkImpAgLbl(a){ return (a.code?a.code+' · ':'')+(a.name||a.id); }
 function bkImpRtLbl(r, allow){ return (allow&&allow[r.id]?'★ ':'')+(r.name||r.id); }
 /* พิมพ์แล้วออกจากช่อง / เลือกจากรายการ → หาให้ตรง · ชื่อเต็มก่อน แล้วโค้ด/ชื่อ แล้วคำที่มีอยู่ในชื่อ (ต้องเจอตัวเดียว) */
-function bkImpPick(kind, val){
+function bkImpPick(kind, val, gi){
   var D=_bkImp; if(!D) return; var q=String(val||'').replace(/^★\s*/,'').trim(), n=q.toLowerCase();
   var find=function(list, lbl, keys){
     if(!n) return null;
@@ -57486,13 +57489,13 @@ function bkImpPick(kind, val){
   } else {
     var R=(typeof ROUTES!=='undefined'?ROUTES:[]).filter(function(r){ return r && r.active!==false && bkImpIsBoat(r); });
     var r=find(R, function(o){ return o.name||o.id; }, function(o){ return [o.name,o.id]; });
-    D.routeId=r?r.id:''; D.routeQ=r?null:(q||null);
+    var o=(D.groups && D.groups[gi]) || D; o.routeId=r?r.id:''; o.routeQ=r?null:(q||null);   /* §bkImpFS · เลือกทีละโปรแกรมในไฟล์ */
   }
   bkImpPrefSave(); bkImpRender();
 }
 function bkImpSkip(i){ if(!_bkImp) return; if(_bkImp.skip[i]) delete _bkImp.skip[i]; else _bkImp.skip[i]=1; bkImpRender(); bkImpBar(); }
 function bkImpGo(){ if(!_bkImp) return; _bkImp.active=true; _bkImp.cur=-1; bkImpClose(); bkImpNext(); }
-function bkImpPending(){ var D=_bkImp; if(!D) return []; var L=[]; D.tickets.forEach(function(t,i){ if(!D.skip[i] && !bkImpExists(t.ticket)) L.push(i); }); return L; }
+function bkImpPending(){ var D=_bkImp; if(!D) return []; var L=[]; D.tickets.forEach(function(t,i){ if(!D.skip[i] && !bkImpExists(t.ticket, t)) L.push(i); }); return L; }
 function bkImpNext(){
   var D=_bkImp; if(!D||!D.active) return;
   var L=bkImpPending(), i=L.filter(function(x){ return x>D.cur; })[0]; if(i==null) i=L[0];
@@ -57501,7 +57504,7 @@ function bkImpNext(){
 }
 function bkImpFinish(){
   var D=_bkImp; if(!D) return; D.active=false;
-  var n=D.tickets.filter(function(t){ return !!bkImpExists(t.ticket); }).length, sk=Object.keys(D.skip).length;
+  var n=D.tickets.filter(function(t){ return !!bkImpExists(t.ticket, t); }).length, sk=Object.keys(D.skip).length;
   var b=document.getElementById('bkimp-bar'); if(b) b.remove();
   if(typeof laSaveToast==='function') laSaveToast({kind:'success', title:'Import finished', id:D.tour||'', status:n+' / '+D.tickets.length+' IN SYSTEM', sub:sk?(sk+' ticket(s) skipped'):''});
 }
@@ -57527,7 +57530,7 @@ function bkImpOpen(i){
   if(/^(RU|BY|UA|KZ|UZ|KG|AM|AZ|GE|MD)$/.test(d.leadNationality)) d.guides=Object.assign({english:false,russian:false,chinese:false,otherLang:''}, d.guides||{}, {russian:true});
   var notes=D.remarks.filter(function(r){ return r.indexOf(t.ticket)>=0; });
   d.notes=notes.join(' · ');
-  var tr=d.trips[0]; tr.routeId=D.routeId; tr.date=D.date;
+  var tr=d.trips[0]; tr.routeId=D.groups?(D.groups[t.g]||{}).routeId:D.routeId; tr.date=D.date;
   var th=(d.leadNationality==='TH');
   tr.pax[th?'ad_th':'ad_fr']=t.ad; tr.pax[th?'chd_th':'chd_fr']=t.chd; tr.pax[th?'inf_th':'inf_fr']=t.inf;
   if(typeof bookingV2SyncPassengers==='function') bookingV2SyncPassengers();
@@ -57542,7 +57545,7 @@ function bkImpOpen(i){
 function bkImpBar(){
   var D=_bkImp; var b=document.getElementById('bkimp-bar');
   if(!D||!D.active){ if(b) b.remove(); return; }
-  var L=bkImpPending(), t=D.tickets[D.cur]||{}, done=D.tickets.filter(function(x){ return !!bkImpExists(x.ticket); }).length;
+  var L=bkImpPending(), t=D.tickets[D.cur]||{}, done=D.tickets.filter(function(x){ return !!bkImpExists(x.ticket, x); }).length;
   if(!b){ b=document.createElement('div'); b.id='bkimp-bar'; b.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:8500;background:#16265C;color:#fff;border-radius:14px;box-shadow:0 12px 34px rgba(2,10,30,.35);padding:9px 12px;display:flex;align-items:center;gap:10px;font-family:\'DM Sans\',\'IBM Plex Sans Thai\',sans-serif;font-size:12.5px;max-width:calc(100vw - 32px);flex-wrap:wrap'; document.body.appendChild(b); }
   var btn=function(lbl,fn,pri){ return '<button onclick="'+fn+'" style="height:28px;border-radius:8px;border:1px solid '+(pri?'#fff':'rgba(255,255,255,.35)')+';background:'+(pri?'#fff':'transparent')+';color:'+(pri?'#16265C':'#fff')+';font-family:inherit;font-size:12px;font-weight:700;padding:0 10px;cursor:pointer;white-space:nowrap">'+lbl+'</button>'; };
   b.innerHTML='<b style="white-space:nowrap">&#11014; Import · '+_bkImpEsc(D.tour||'')+'</b>'
@@ -57553,7 +57556,7 @@ function bkImpBar(){
 function bkImpSkipCur(){ var D=_bkImp; if(!D) return; D.skip[D.cur]=1; if(_bkV2.newBooking){ _bkV2.newBooking=null; _bkV2.editingId=null; bookingV2Render(); } bkImpNext(); bkImpBar(); }
 function bkImpAfterSave(bk){
   var D=_bkImp; if(!D||!D.active||!bk) return;
-  var t=D.tickets[D.cur]; if(!t || _bkImpNorm(bk.voucherRef)!==_bkImpNorm(t.ticket)) { bkImpBar(); return; }
+  var t=D.tickets[D.cur]; if(!t || _bkImpNorm(bk.voucherRef)!==_bkImpNorm(t.noV?'':t.ticket)) { bkImpBar(); return; }
   setTimeout(function(){ if(_bkImp && _bkImp.active && !_bkV2.newBooking) bkImpNext(); else bkImpBar(); }, 700);
 }
 // Nationality list (ISO-like 2-letter + name) · used by guess + dropdown
