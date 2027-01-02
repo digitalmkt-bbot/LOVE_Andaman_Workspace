@@ -8,7 +8,8 @@
      GET /v1/fleet/dashboard?date=       board lanes, work per boat, memos, service due, cost trend
      GET /v1/fleet/availability?date=    each boat's status and where it is today
      GET /v1/fleet/certificates          licences and permits with days left
-     GET /v1/fleet/reports/fuel?month=   fuel cost, litres per engine hour, pax and seats used per boat
+     GET /v1/fleet/reports/fuel?month=   fuel cost, litres per engine hour
+     GET /v1/fleet/daily-log?from=&to=   §bmTrips: pax and seats used per boat (every trip, fuel typed or not)
      GET /v1/fleet/reports/fleet?from=&to=   availability %, stock, projects
      GET /v1/fleet/assets/summary        engines, gearboxes, propellers
 
@@ -57,6 +58,23 @@
   function daysTxt(d){ return d < 0 ? (d + ' d') : d === 0 ? 'today' : (d + ' d'); }
 
   /* ── what the day says: every figure below is the server's ── */
+  /* §bmTrips (2027-01-02) · owner "ทำไมวันนี้ไม่ขึ้น": "Boats this month" took its passengers from the fuel report, which only
+     counts a boat's day once fuel or an engine meter is typed, so today's trips were missing and boats read "no trips".
+     The Daily Fleet Log lists every boat that ran from its bookings. Same rule as the fuel report otherwise: booked pax,
+     a day = a day with guests or fuel, seats used = pax per day over the boat's seats. Never later than today.
+     null = not read yet or the read failed: the caller keeps the fuel report's figures. */
+  function monthPax(month){
+    var from = month + '-01', last = month + '-' + ('0' + new Date(+month.slice(0, 4), +month.slice(5, 7), 0).getDate()).slice(-2), t = today(), to = last < t ? last : t;
+    if(from > to) return null;
+    var L = read('/v1/fleet/daily-log', { from: from, to: to });
+    if(!L || !Array.isArray(L.days)) return null;
+    var by = {};
+    L.days.forEach(function(d){ (d.boats || []).forEach(function(b){
+      var px = n(b.pax_booked); if(!(px > 0 || n(b.fuel_litres) > 0)) return;
+      var x = by[b.boat_id] || (by[b.boat_id] = { pax: 0, days: 0 }); x.pax += px; x.days++;
+    }); });
+    return by;
+  }
   function facts(ds){
     var month = ds.slice(0, 7);
     var D = read('/v1/fleet/dashboard', { date: ds }), A = read('/v1/fleet/availability', { date: ds }), C = read('/v1/fleet/certificates'),
@@ -70,12 +88,17 @@
     var late = {}; if(D && D.board && D.board.lanes) Object.keys(D.board.lanes).forEach(function(k){ (D.board.lanes[k] || []).forEach(function(j){ if(j.late) late[j.boat_id] = (late[j.boat_id] || 0) + 1; }); });
     var cert = {}; ((C && C.boats) || []).forEach(function(b){ cert[b.boat_id] = b; });
     var fuel = {}; ((F && F.boats) || []).forEach(function(b){ fuel[b.boat_id] = b; });
+    var trips = monthPax(month);
     ids.forEach(function(id){
       var a = av[id] || {}, w = work[id] || {}, c = cert[id] || null, f = fuel[id] || {};
       var st = a.status || '', down = !!st && st !== 'available';
       var b = { id: id, name: boatName(id, w.name), pier: (a.current_pier && a.current_pier !== 'shop' ? a.current_pier : a.pier) || w.pier || 'tublamu', home: a.pier || w.pier || '', st: st, down: down,
         shop: a.current_pier === 'shop' ? (a.shop_location || 'In shop') : '', jobs: n(w.jobs), cost: n(w.cost), late: n(late[id]), oldest: n(w.oldest_days),
         pax: n(f.pax), load: n(f.load_pct), docKey: c ? c.group_key : '', docNext: c && c.next ? c.next.days : null };
+      if(trips){
+        var tp = trips[id] || { pax: 0, days: 0 }, bt = (typeof window.getBoat === 'function') ? window.getBoat(id) : null, cap = n(bt && bt.cap);
+        b.pax = tp.pax; if(cap) b.load = tp.days ? Math.round(tp.pax / tp.days / cap * 100) : 0;
+      }
       /* a licence that is over is red; the long-dead area permits of 2025 do not make a running boat red, they are listed in the table */
       var worst = null; if(C && C.issues) C.issues.forEach(function(i){ if(i.boat_id === id && n(i.days_left) >= -90 && (worst === null || i.days_left < worst)) worst = i.days_left; });
       b.docDays = worst;
