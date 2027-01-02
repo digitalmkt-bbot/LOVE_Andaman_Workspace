@@ -79224,16 +79224,19 @@ function bkVcStaffCard(bk){
 /* §bkDocsView (2026-12-03) · owner: "ใน edit จะมีการเพิ่ม เอกสารแนบ ขอให้ขึ้น View ในหน้านี้ด้วย".
    The files added in Edit (bk.attachments · same refs the Edit form and Doc Check draw) shown read-only on the booking page,
    in the right column under "For staff only": staff side only, so never in Copy as image / Save PNG / Save PDF / Print (those take .bkvc2-hold).
-   A tile opens the file in a new tab, as in Edit. No remove button here: adding/removing stays in Edit. */
+   A tile opens the file in a new tab, as in Edit. §bkDocsAdd (2027-01-02): adding works here too (booking/bkVcDocsAdd.js); removing stays in Edit. */
 function bkVcDocsCard(bk){
   var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
   var MUT='#6B7693', NAVY='#0B1E5B';
   var list=(Array.isArray(bk&&bk.attachments)?bk.attachments:[]).filter(function(a){ return a&&a.id; });
   var A=(typeof laOpsAttachments!=='undefined')?laOpsAttachments:null;
+  var add=(A && typeof bkVcDocsAddHtml==='function')?bkVcDocsAddHtml(bk):'';
+  var card='<div class="bkv2-nb-card bkvc2-docs"'+(add?' ondragover="bkVcDocsDrag(event)" ondragleave="bkVcDocsDragOut(event)" ondrop="bkVcDocsDrop(event)"':'')+'>';
   var head='<div style="font-size:17px;font-weight:700;color:'+NAVY+'">Attached documents</div>'
-    +'<div style="font-size:12.5px;color:'+MUT+';margin-bottom:'+(list.length?'10px':'0')+'">เอกสารแนบ · '+(list.length?(list.length+' file'+(list.length===1?'':'s')+' · '):'')+'never on either copy</div>';
-  if(!list.length || !A) return '<div class="bkv2-nb-card bkvc2-docs">'+head
-    +'<div style="margin-top:8px;padding-top:8px;border-top:1px solid #ECEFF4;font-size:12.5px;color:'+MUT+'">No documents attached · add them in Edit</div></div>';
+    +'<div style="font-size:12.5px;color:'+MUT+';margin-bottom:'+(list.length?'10px':'0')+'">เอกสารแนบ · '+(list.length?(list.length+' file'+(list.length===1?'':'s')+' · '):'')+'never on either copy</div>'
+    +add;
+  if(!list.length || !A) return card+head
+    +(add?'':'<div style="margin-top:8px;padding-top:8px;border-top:1px solid #ECEFF4;font-size:12.5px;color:'+MUT+'">No documents attached</div>')+'</div>';
   var tiles=list.map(function(a,i){
     var url=A.viewUrl(a.id), attr=A.viewAttr(a.id), isImg=/^image\//.test(a.mime||''), isPdf=/pdf/i.test(a.mime||'')||/\.pdf$/i.test(a.name||'');
     var kind=a.kind==='capture'?'🖥':a.kind==='paste'?'📋':'📎';
@@ -79246,7 +79249,7 @@ function bkVcDocsCard(bk){
       +'<div style="font-size:10px;color:'+MUT+'">'+(a.size?(Math.max(1,Math.round(a.size/1024))+' KB'):'&nbsp;')+'</div></div>'
     +'</a>';
   }).join('');
-  return '<div class="bkv2-nb-card bkvc2-docs">'+head
+  return card+head
     +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px">'+tiles+'</div>'
   +'</div>';
 }
