@@ -54982,6 +54982,125 @@ function _sbAnimate(){
   }); });
 }
 /* กัน refresh พื้นหลัง (คนอื่นเซฟ) ทำให้แอนิเมชันเล่นซ้ำ · ถ้าตัวเลข/เดือน/คนที่ดู ไม่เปลี่ยน = ไม่วาดใหม่ */
+/* §sbSnow (2027-01-02) · owner: "ปรับดีไซน์นี้ ดึง ดีไซน์ Agent list มาใช้" · Sales Board wears the Agent List skin (§agSnow):
+   snow background, navy / cyan, Sales gold accent, 3-part top, white number strip, band in the person's colour, one-line table rows.
+   Scoped to #view-sales-board. Class hooks kept for phones (02-skins.css §mobSales): sb-podium, sb-lbh, sb-lbr, sb-lbs, sb-lbc; sb-in / sb-cnt for _sbAnimate. */
+function sbSnowCss(){
+  if(document.getElementById('sb-snow-css')) return;
+  var W = '#view-sales-board ';
+  var SC = (typeof RT_SALES_COL!=='undefined' && RT_SALES_COL) || '#F7B538';
+  var st = document.createElement('style'); st.id = 'sb-snow-css';
+  st.textContent = `
+    #view-sales-board{--rt-sales:${SC};--fd-ink:#1F2A44;--fd-line:#DFE3E9;--fd-line-soft:#EEF1F6;--fd-bg:#F6F8FB;
+      background:#F6F8FB !important;padding:18px;font-family:Inter,system-ui,sans-serif !important;color:#1F2A44;min-height:100%}
+    @media (min-width:821px){#view-sales-board{margin-top:-16px;border-radius:18px 18px 0 0}}
+    @media (max-width:820px){#view-sales-board{padding:12px 10px}}
+    ${W}button,${W}input,${W}select{font-family:Inter,system-ui,sans-serif !important}
+    ${W}.sbs-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:-4px 0 12px}
+    ${W}.sbs-now{flex:1 1 0;display:flex;align-items:center;gap:10px;min-width:240px}
+    ${W}.sbs-n{font-size:32px;font-weight:800;letter-spacing:-1px;color:#000F4C;line-height:1;min-width:43px;text-align:center;font-variant-numeric:tabular-nums}
+    ${W}.sbs-g b{display:block;font-size:15px;font-weight:800;line-height:1.05;color:#1F2A44}
+    ${W}.sbs-g i{display:block;font-style:normal;font-size:9px;font-weight:800;letter-spacing:.13em;color:#8d8880;margin-top:3px;text-transform:uppercase}
+    ${W}.sbs-l{display:inline-flex;align-items:center;font-size:10px;font-weight:800;letter-spacing:.12em;color:#000F4C;background:var(--rt-sales);border-radius:999px;padding:4px 12px;margin-left:6px;text-transform:uppercase}
+    ${W}.sbs-mid{flex:none;text-align:center;white-space:nowrap}
+    ${W}.sbs-mid i{display:block;font-style:normal;font-size:9px;font-weight:700;letter-spacing:.34em;color:#8d8880;margin-bottom:2px}
+    ${W}.sbs-mid b{display:block;font-size:20px;font-weight:800;letter-spacing:.46em;padding-left:.46em;color:#000F4C}
+    ${W}.sbs-mid b::after{content:"";display:block;height:2px;width:46%;margin:5px auto 0;background:linear-gradient(90deg,#00BCDF,var(--rt-sales));border-radius:2px}
+    @media (max-width:1180px){${W}.sbs-mid{display:none}}
+    ${W}.sbs-act{flex:1 1 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    ${W}.sbs-btn{height:30px;padding:0 14px;border-radius:15px;border:1px solid #DFE3E9;background:#fff;color:#1F2A44;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+    ${W}.sbs-btn:hover{border-color:#000F4C}
+    ${W}.sbs-mon{display:inline-flex;align-items:center;height:30px;background:#fff;border:1px solid #DFE3E9;border-radius:15px;padding:0 3px}
+    ${W}.sbs-mon b{font-size:12.5px;font-weight:800;color:#000F4C;padding:0 8px;white-space:nowrap;min-width:64px;text-align:center}
+    ${W}.sbs-mon button{background:none;border:0;width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:15px;color:#5B6478;line-height:1}
+    ${W}.sbs-mon button:hover{background:#EEF1F6;color:#000F4C}
+    ${W}.sbs-strip{display:flex;align-items:stretch;background:#fff;border:1px solid #E3E8EF;border-radius:12px;box-shadow:0 6px 18px -10px rgba(0,15,76,.2);margin:0 0 14px;overflow:hidden}
+    ${W}.sbs-nm{padding:11px 18px;border-right:1px solid #EEF1F6;text-align:center;display:flex;flex-direction:column;justify-content:center;min-width:104px}
+    ${W}.sbs-nm b{font-size:25px;font-weight:800;color:#000F4C;line-height:1.1;font-variant-numeric:tabular-nums}
+    ${W}.sbs-nm b small{font-size:13px;font-weight:700;color:#8A91A3;margin-left:2px}
+    ${W}.sbs-nm span{font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#5B6478;margin-top:3px;text-transform:uppercase;white-space:nowrap}
+    ${W}.sbs-nm.hero{min-width:150px;padding:11px 24px}
+    ${W}.sbs-nm.hero b{color:#00A9CC;font-size:36px}
+    ${W}.sbs-nm.hero span{color:#000F4C}
+    ${W}.sbs-nm.s{box-shadow:inset 0 3px 0 var(--rt-sales)}
+    ${W}.sbs-hl{flex:1 1 0;min-width:0;padding:10px 16px;border-right:1px solid #EEF1F6;display:flex;flex-direction:column;justify-content:center;gap:3px}
+    ${W}.sbs-hl:last-child{border-right:0}
+    ${W}.sbs-hl i{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.12em;color:#8A91A3;text-transform:uppercase;white-space:nowrap}
+    ${W}.sbs-hl span{display:flex;align-items:baseline;gap:8px;min-width:0}
+    ${W}.sbs-hl span u{text-decoration:none;font-size:13px;font-weight:700;color:#1F2A44;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+    ${W}.sbs-hl span b{font-size:16px;font-weight:800;color:#000F4C;font-variant-numeric:tabular-nums;margin-left:auto;flex:none}
+    ${W}.sbs-hl.up span b{color:#0C6B47}
+    @media (max-width:1500px){${W}.sbs-nm{padding:11px 12px;min-width:84px}${W}.sbs-nm.hero{min-width:118px;padding:11px 14px}${W}.sbs-hl{padding:10px 11px}}
+    @media (max-width:900px){${W}.sbs-strip{flex-wrap:wrap}${W}.sbs-nm{flex:1 1 30%}${W}.sbs-hl{flex:1 1 45%;border-top:1px solid #EEF1F6}}
+    ${W}.sb-podium{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:14px;align-items:end;margin:0 0 16px}
+    ${W}.sbs-pod{background:#fff;border:1px solid #E3E8EF;border-radius:12px;overflow:hidden;box-shadow:0 6px 18px -10px rgba(0,15,76,.22)}
+    ${W}.sbs-pod.first{box-shadow:0 12px 26px -12px rgba(0,15,76,.35)}
+    ${W}.sbs-ph{background:var(--pc);color:var(--pi);padding:12px 18px;display:flex;align-items:center;gap:10px;position:relative}
+    ${W}.sbs-pod.first .sbs-ph{padding:17px 20px;box-shadow:inset 0 4px 0 var(--rt-sales)}
+    ${W}.sbs-ph b{font-size:22px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+    ${W}.sbs-pod.first .sbs-ph b{font-size:28px}
+    ${W}.sbs-ph em{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.1em;background:rgba(255,255,255,.85);color:#000F4C;border-radius:999px;padding:2px 8px;text-transform:uppercase}
+    ${W}.sbs-rk{margin-left:auto;flex:none;font-size:26px;font-weight:800;line-height:1;opacity:.92;font-variant-numeric:tabular-nums}
+    ${W}.sbs-rk sup{font-size:11px;font-weight:800;letter-spacing:.06em;margin-left:1px}
+    ${W}.sbs-pod.first .sbs-rk{font-size:34px}
+    ${W}.sbs-pf{display:flex;align-items:stretch;border-bottom:1px solid #EEF1F6}
+    ${W}.sbs-pf > div{flex:1 1 0;min-width:0;padding:9px 14px;border-right:1px solid #EEF1F6}
+    ${W}.sbs-pf > div:last-child{border-right:0}
+    ${W}.sbs-pf i{display:block;font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.12em;color:#8A91A3;text-transform:uppercase}
+    ${W}.sbs-pf b{display:block;font-size:17px;font-weight:800;color:#000F4C;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
+    ${W}.sbs-pod.first .sbs-pf b{font-size:21px}
+    ${W}.sbs-pf .tg b{color:#9A5B00}${W}.sbs-pf .tg.ok b{color:#0C6B47}${W}.sbs-pf .tg.no b{color:#B6BCC9;font-weight:700}
+    ${W}.sbs-pb{padding:10px 14px;display:flex;align-items:center;gap:10px}
+    ${W}.sbs-pb span{flex:1;min-width:0;font-size:11px;color:#5B6478;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    ${W}.sbs-go{flex:none;height:30px;padding:0 16px;border-radius:15px;border:1px solid #DFE3E9;background:#fff;color:#000F4C;font-size:11.5px;font-weight:800;cursor:pointer}
+    ${W}.sbs-go:hover{border-color:#000F4C}
+    ${W}.sbs-pod.first .sbs-go{background:#000F4C;border-color:#000F4C;color:#fff}
+    ${W}.sbs-sec{display:flex;align-items:center;gap:10px;border-top:2px solid #000F4C;padding:12px 0 10px}
+    ${W}.sbs-sec > em{font-style:normal;background:#000F4C;color:#fff;font-size:10.5px;font-weight:800;border-radius:6px;padding:3px 8px;letter-spacing:.04em}
+    ${W}.sbs-sec > b{font-size:16px;font-weight:800;color:#000F4C}
+    ${W}.sbs-sec > i{font-style:normal;font-size:11px;font-weight:700;color:#5B6478;background:#EEF1F6;border-radius:999px;padding:2px 10px}
+    ${W}.sbs-sec > span{margin-left:auto;font-size:11.5px;color:#5B6478}
+    ${W}.sbs-sec > span b{font-size:17px;font-weight:800;color:#000F4C;margin-left:6px}
+    ${W}.sbs-tbl{background:#fff;border:1px solid #E3E8EF;border-radius:12px;overflow:hidden;box-shadow:0 6px 18px -12px rgba(0,15,76,.2)}
+    ${W}.sb-lbh{display:grid;gap:10px;align-items:center;background:#DCE3F1;padding:9px 18px 9px 23px;font-size:10px;font-weight:800;letter-spacing:.1em;color:#000F4C;text-transform:uppercase}
+    ${W}.sb-lbr{display:grid;gap:10px;align-items:center;padding:9px 18px;border-left:5px solid var(--pc);border-bottom:1px solid #EEF1F6;cursor:pointer;background:#fff}
+    ${W}.sb-lbr:last-child{border-bottom:0}
+    ${W}.sb-lbr:hover{background:#F6F8FB}
+    ${W}.sb-lbr.me{background:#FFF9EA}
+    ${W}.sbs-r{font-size:15px;font-weight:800;color:#B6BCC9;font-variant-numeric:tabular-nums}
+    ${W}.sb-lbr.top .sbs-r{color:#000F4C}
+    ${W}.sbs-who{min-width:0;display:flex;align-items:baseline;gap:8px}
+    ${W}.sbs-who b{font-size:14.5px;font-weight:700;color:#000F4C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    ${W}.sbs-who i{font-style:normal;font-size:11px;color:#8A91A3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    ${W}.sbs-who em{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.1em;background:var(--rt-sales);color:#000F4C;border-radius:999px;padding:1px 7px;text-transform:uppercase}
+    ${W}.sbs-mk{font-size:11px;font-weight:600;color:#3A4560;background:#EEF1F6;border-radius:6px;padding:3px 9px;white-space:nowrap}
+    ${W}.sbs-mk.no{background:none;color:#B6BCC9;padding:0}
+    ${W}.sbs-num{text-align:right;font-size:13px;color:#3A4560;font-variant-numeric:tabular-nums}
+    ${W}.sbs-num.pax{font-size:16px;font-weight:800;color:#000F4C}
+    ${W}.sbs-num.z{color:#C3C8D3}
+    ${W}.sbs-sh{display:flex;align-items:center;gap:8px}
+    ${W}.sbs-sh u{flex:1;height:6px;border-radius:3px;background:#EEF1F6;overflow:hidden;text-decoration:none}
+    ${W}.sbs-sh u s{display:block;height:100%;background:var(--pc);border-radius:3px}
+    ${W}.sbs-sh b{flex:none;width:34px;text-align:right;font-size:12.5px;font-weight:700;color:#3A4560;font-variant-numeric:tabular-nums}
+    ${W}.sbs-tg{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 10px;border-radius:12px;background:#000F4C;color:#fff;font-size:12px;font-weight:800;white-space:nowrap}
+    ${W}.sbs-tg.ok{background:#0C6B47}
+    ${W}.sbs-tg.ed{cursor:pointer}
+    ${W}.sbs-tg.add{background:#fff;border:1px dashed #AEB9CE;color:#000F4C;font-weight:700;font-size:11px}
+    ${W}.sbs-tg.add:hover{border-style:solid;border-color:#000F4C}
+    ${W}.sbs-tg.no{background:none;color:#C3C8D3;padding:0}
+    ${W}.sbs-ft{font-size:10.5px;color:#8A91A3;padding:9px 2px 0}
+    @media (max-width:900px){${W}.sb-lbr{padding:10px 12px}${W}.sbs-sh u{display:none}}
+  `;
+  document.head.appendChild(st);
+}
+/* 3-part top like the Agent List: count + label + SALES pill · spaced page title · actions */
+function sbSnowTop(o){
+  return `<div class="sbs-top">
+      <div class="sbs-now"><span class="sbs-n">${o.n}</span><span class="sbs-g"><b>${o.t}</b><i>${o.sub}</i></span><span class="sbs-l">Sales</span></div>
+      <div class="sbs-mid"><i>LOVE ANDAMAN</i><b>SALES BOARD</b></div>
+      <div class="sbs-act">${o.back?'<button class="sbs-btn" onclick="sbBackToBoard()">← Leaderboard</button>':''}${o.month||''}</div>
+    </div>`;
+}
 let _sbSig = null;
 function renderSalesBoard(){
   const wrap = document.getElementById('salesboard-wrap'); if(!wrap) return;
@@ -55001,11 +55120,8 @@ function renderSalesBoard(){
   _sbSig = _sig;
 
   const hex = (nm,c,w,h,fs,ring) => `<span style="width:${w}px;height:${h}px;background:${c};clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);display:flex;align-items:center;justify-content:center;color:#fff;font-size:${fs}px;font-weight:600;flex:none${ring?';box-shadow:0 0 0 4px #fff':''}">${e((nm||'?')[0])}</span>`;
-  const monthHd = `<div style="display:inline-flex;align-items:center;gap:2px;background:#fff;border:1px solid var(--fd-line);border-radius:99px;padding:3px 4px">
-      <button onclick="sbMonthShift(-1)" style="background:none;border:none;width:24px;height:24px;cursor:pointer;font-size:15px;color:#888;border-radius:50%">‹</button>
-      <span style="font-size:13px;font-weight:600;padding:0 8px;white-space:nowrap">${mLbl}</span>
-      <button onclick="sbMonthShift(1)" style="background:none;border:none;width:24px;height:24px;cursor:pointer;font-size:15px;color:#888;border-radius:50%">›</button>
-    </div>`;
+  sbSnowCss();
+  const monthHd = `<span class="sbs-mon"><button onclick="sbMonthShift(-1)" title="Previous month">‹</button><b>${mLbl}</b><button onclick="sbMonthShift(1)" title="Next month">›</button></span>`;
 
   /* ══════════ VIEW: PERSON BOARD ══════════ */
   if(_sbView === 'person'){
@@ -55219,7 +55335,7 @@ function renderSalesBoard(){
         </div>`).join('')}</div>` : '';
 
     wrap.innerHTML = `
-      <div class="page-hd"><div><h1>Sales Board</h1><p>Per-salesperson · profile + what to do</p></div><div class="page-actions"><button onclick="sbBackToBoard()" style="background:#fff;border:1px solid var(--fd-line);border-radius:9px;padding:7px 13px;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;color:#5F5E5A">← Leaderboard</button> ${monthHd}</div></div>
+      ${sbSnowTop({n:'#'+(rank||'—'), t:e(who.name), sub:'rank '+(rank||'—')+' of '+sales.length+' · '+mLbl, back:1, month:monthHd})}
       <div style="display:grid;grid-template-columns:320px minmax(0,1fr);gap:14px;align-items:stretch">
         ${leftCol}
         <div>${rightHead}${bodyHtml}${_sbLayout==='kanban'?'':focSec}</div>
@@ -55227,7 +55343,7 @@ function renderSalesBoard(){
     _sbAnimate(); return;
   }
 
-  /* ══════════ VIEW: LEADERBOARD ══════════ */
+  /* ══════════ VIEW: LEADERBOARD ══════════ §sbSnow · Agent List skin */
   const agCount={}; (SB_AGENTS||[]).forEach(a=>{ if(a.sales) agCount[a.sales]=(agCount[a.sales]||0)+1; });
   const bkBySales=salesBookingCounts(ym)||{};   /* §salesBk */
   const curRank={}; sales.forEach((x,i)=>{ curRank[x.s.id]=i+1; });
@@ -55237,64 +55353,64 @@ function renderSalesBoard(){
   let topStreak=null; sbSalesActive().forEach(s=>{ const st=salesStreak(s.id,ym); if(st>0 && (!topStreak||st>topStreak.n)) topStreak={sid:s.id,n:st}; });
   let topUp=null; sales.forEach(x=>{ const pr=prevRank[x.s.id],cr=curRank[x.s.id]; if(pr&&cr&&pr>cr){ const d=pr-cr; if(!topUp||d>topUp.d) topUp={sid:x.s.id,d}; } });
   const _sNm=sid=>e((sbGetSales(sid)||{}).name||sid), _aNm=aid=>e((sbGetAgent(aid)||{}).name||aid);
+  const ink = c => (typeof bookingV2ContrastInk==='function' ? bookingV2ContrastInk(c) : '#fff');
+  const totalFoc = sales.reduce((s,x)=>s+x.foc,0);
+  const totalBk = sales.reduce((s,x)=>s+(bkBySales[x.s.id]||0),0);
+  const withTgt = sales.filter(x=>x.tgt), hitTgt = withTgt.filter(x=>x.pax>=x.tgt).length;
 
-  const podCard=(i,mid)=>{ const x=sales[i]; if(!x) return '<div></div>'; const c=x.s.color||'#888',rk=i+1,me=x.s.id===myId;
-    const pct=x.tgt?Math.round(x.pax/x.tgt*100):null, done=pct!=null&&pct>=100, sfx=rk===1?'st':rk===2?'nd':'rd';
-    const stat=(v,l,cl)=>`<div${cl?' style="border-left:0.5px solid var(--fd-line);padding-left:'+(mid?18:16)+'px"':''}><div style="font-size:${mid?16:14}px;font-weight:600;font-variant-numeric:tabular-nums">${v}</div><div style="font-size:9.5px;color:#a8a69e">${l}</div></div>`;
-    return `<div class="sb-in" data-delay="${i*90}" style="background:rgba(255,255,255,.62);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.7);border-radius:18px;overflow:hidden;box-shadow:0 ${mid?16:11}px ${mid?40:30}px rgba(30,30,60,.15),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.25)${mid?';transform:translateY(-14px)':''}">
-      <div style="height:${mid?86:76}px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 45%),linear-gradient(120deg,#d3f0e3,#e2d9fb,#fbdcec,#fdeecb);box-shadow:inset 0 -1px 0 rgba(255,255,255,.5)"></div>
-      <div style="padding:0 ${mid?18:16}px ${mid?15:14}px;margin-top:-${mid?48:42}px;position:relative">
-        <div style="position:absolute;top:-${mid?32:28}px;right:${mid?16:14}px;font-size:${mid?34:28}px;font-weight:700;font-style:italic;color:#c9c6d6">${rk}<span style="font-size:${mid?14:12}px;vertical-align:super">${sfx}</span></div>
-        ${hex(x.s.name,c,mid?70:60,mid?78:66,mid?28:24,true)}
-        <div style="display:flex;justify-content:flex-end;margin-top:-${mid?26:22}px;margin-bottom:${mid?16:14}px"><span style="background:#1c2b45;color:#fff;border-radius:8px;padding:${mid?'5px 10px':'4px 9px'};font-size:${mid?13:12}px;font-weight:600;display:inline-flex;align-items:center;gap:5px">🎯 ${pct!=null?pct:'—'}</span></div>
-        <div style="display:flex;align-items:center;gap:5px"><span style="font-size:${mid?18:16}px;font-weight:600">${e(x.s.name)}</span><span style="color:#185FA5;font-size:14px">✔</span>${me?'<span style="font-size:9px;color:#8a8880">you</span>':''}</div>
-        <div style="font-size:11.5px;color:${c};font-weight:600">${e(x.s.sub||x.s.market||'')||'&nbsp;'}</div>
-        <div style="display:flex;gap:${mid?18:16}px;margin-top:11px">${stat(fN(x.pax),'pax',0)}${stat(fN(bkBySales[x.s.id]||0),'booking',1)}${stat((agCount[x.s.id]||0),'agents',1)}</div>
-        <button onclick="sbPickWho('${x.s.id}')" style="width:100%;margin-top:13px;background:${mid?c:'#fff'};border:${mid?'none':'0.5px solid var(--fd-line)'};border-radius:10px;padding:${mid?10:9}px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;color:${mid?'#fff':'#15201a'}">View Board</button>
-      </div></div>`;
-  };
-  const podiumHtml = sales.length ? `<div class="sb-podium" style="display:grid;grid-template-columns:1fr 1.06fr 1fr;gap:14px;align-items:end;position:relative;z-index:1;padding:0 4px">${podCard(1,false)}${podCard(0,true)}${podCard(2,false)}</div>` : '';   /* §mobSales · class ไว้เรียง 1-2-3 บนมือถือ */
-
-  const hl=(av,avc,ic,icc,lbl,who,val)=>`<div style="background:rgba(255,255,255,.58);backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);border:1px solid rgba(255,255,255,.65);border-radius:14px;box-shadow:0 5px 18px rgba(30,30,60,.09),inset 0 1px 0 rgba(255,255,255,.85);padding:12px 14px;display:flex;align-items:center;gap:11px">
-      <span style="position:relative;flex:none"><span style="width:38px;height:38px;border-radius:50%;background:var(--fd-bg,#F1EFE8);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:${avc}">${e((av||'?')[0])}</span><span style="position:absolute;bottom:-2px;right:-2px;width:16px;height:16px;border-radius:50%;background:${icc};border:2px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px">${ic}</span></span>
-      <span style="min-width:0;flex:1"><span style="font-size:10px;color:#a8a69e;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${lbl}</span><span style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">${who}</span></span>
-      <span style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;flex:none">${val}</span></div>`;
-  const hlHtml = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0 18px">
-      ${hl(topGrow?_aNm(topGrow.aid):'—','#0F6E56','↑','#1D9E75','Top grower · agent',topGrow?_aNm(topGrow.aid):'—',topGrow?('+'+topGrow.pct+'%'):'—')}
-      ${hl(topBk?_sNm(topBk.sid):'—','#185FA5','⚡','#185FA5','Most bookings',topBk?_sNm(topBk.sid):'—',topBk?fN(topBk.n):'—')}
-      ${hl(topStreak?_sNm(topStreak.sid):'—','#854F0B','🔥','#BA7517','Longest streak',topStreak?_sNm(topStreak.sid):'—',topStreak?topStreak.n:'—')}
-      ${hl(topUp?_sNm(topUp.sid):'—','#D4537E','▲','#D4537E','Rank climb',topUp?_sNm(topUp.sid):'—',topUp?('▲'+topUp.d):'—')}
+  const nm = (v,l,c,tip) => `<div class="sbs-nm${c?' '+c:''}"${tip?` title="${tip}"`:''}><b>${v}</b><span>${l}</span></div>`;
+  const hl = (lbl,who,val,c) => `<div class="sbs-hl${c?' '+c:''}"><i>${lbl}</i><span><u title="${who}">${who}</u><b>${val}</b></span></div>`;
+  const stripHtml = `<div class="sbs-strip">
+      ${nm(fN(totalPax),'Pax · '+mLbl,'hero','All sales together, FOC included')}
+      ${nm(fN(totalBk),'Bookings','')}
+      ${nm(fN(totalFoc),'FOC pax','')}
+      ${nm(withTgt.length?(hitTgt+'<small>/ '+withTgt.length+'</small>'):'—','On target','s',withTgt.length?'Sales who reached their target / sales with a target':'No target set this month')}
+      ${hl('Top grower · agent',topGrow?_aNm(topGrow.aid):'—',topGrow?('+'+topGrow.pct+'%'):'','up')}
+      ${hl('Most bookings',topBk?_sNm(topBk.sid):'—',topBk?fN(topBk.n):'')}
+      ${hl('Longest streak',topStreak?_sNm(topStreak.sid):'—',topStreak?(topStreak.n+' mo'):'')}
+      ${hl('Rank climb',topUp?_sNm(topUp.sid):'—',topUp?('▲ '+topUp.d):'','up')}
     </div>`;
 
-  const GC = '26px 1.4fr 84px 52px 46px 56px 58px 84px';
-  const tblHead = `<div class="sb-lbh" style="display:grid;grid-template-columns:${GC};gap:8px;padding:0 16px 7px;font-size:9.5px;color:#a8a69e">
-      <span></span><span>Name</span><span>Market</span><span style="text-align:right">PAX</span><span style="text-align:right">FOC</span><span style="text-align:right">Share</span><span style="text-align:right">Book</span><span style="text-align:right">Score</span></div>`;
-  const tblRows = sales.map((x,i)=>{ const c=x.s.color||'#888',rk=i+1,top3=rk<=3,me=x.s.id===myId;
+  const podCard=(i,mid)=>{ const x=sales[i]; if(!x) return '<div></div>'; const c=x.s.color||'#5B6478',rk=i+1,me=x.s.id===myId;
+    const pct=x.tgt?Math.round(x.pax/x.tgt*100):null, done=pct!=null&&pct>=100, sfx=rk===1?'st':rk===2?'nd':'rd';
+    const share=totalPax?Math.round(x.pax/totalPax*100):0;
+    const f=(l,v,cl)=>`<div${cl?' class="'+cl+'"':''}><i>${l}</i><b>${v}</b></div>`;
+    return `<div class="sb-in sbs-pod${mid?' first':''}" data-delay="${i*90}" style="--pc:${c};--pi:${ink(c)}">
+      <div class="sbs-ph"><b>${e(x.s.name)}</b>${me?'<em>you</em>':''}<span class="sbs-rk">${rk}<sup>${sfx}</sup></span></div>
+      <div class="sbs-pf">${f('Pax',fN(x.pax))}${f('Booking',fN(bkBySales[x.s.id]||0))}${f('Agents',(agCount[x.s.id]||0))}${f('Target',pct!=null?(pct+'%'+(done?' ✓':'')):'—','tg'+(pct==null?' no':done?' ok':''))}</div>
+      <div class="sbs-pb"><span>${share}% of all pax${x.foc?(' · '+fN(x.foc)+' FOC'):''}${e(x.s.sub||x.s.market||'')?(' · '+e(x.s.sub||x.s.market)):''}</span><button class="sbs-go" onclick="sbPickWho('${x.s.id}')">View Board</button></div>
+    </div>`;
+  };
+  const podiumHtml = sales.length ? `<div class="sb-podium">${podCard(1,false)}${podCard(0,true)}${podCard(2,false)}</div>` : '';   /* §mobSales · class ไว้เรียง 1-2-3 บนมือถือ */
+
+  const GC = '30px minmax(150px,1.4fr) 120px 70px 54px minmax(120px,.8fr) 64px 96px';
+  const tblHead = `<div class="sb-lbh" style="grid-template-columns:${GC}">
+      <span>#</span><span>Name</span><span>Market</span><span style="text-align:right">PAX</span><span style="text-align:right">FOC</span><span>Share</span><span style="text-align:right">Book</span><span style="text-align:right">Target</span></div>`;
+  const tblRows = sales.map((x,i)=>{ const c=x.s.color||'#5B6478',rk=i+1,top3=rk<=3,me=x.s.id===myId;
     const pct=x.tgt?Math.round(x.pax/x.tgt*100):null, done=pct!=null&&pct>=100;
     const share=totalPax?Math.round(x.pax/totalPax*100):0;
+    const mk = e((x.s.market||'')).slice(0,14);
     const score = pct!=null
-      ? `<span onclick="${isAdmin?`event.stopPropagation();sbEditTarget('${x.s.id}','${ym}')`:''}" style="background:#1c2b45;color:#fff;border-radius:7px;padding:4px 10px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px;${isAdmin?'cursor:pointer':''}">🎯${pct}${done?'✓':''}</span>`
-      : (isAdmin?`<span onclick="event.stopPropagation();sbEditTarget('${x.s.id}','${ym}')" style="font-size:10px;color:#185FA5;cursor:pointer">+ target</span>`:'<span style="font-size:10px;color:#c4c2ba">—</span>');
-    return `<div class="sb-in sb-lbr" data-delay="${(i+3)*45}" onclick="sbPickWho('${x.s.id}')" style="display:grid;grid-template-columns:${GC};gap:8px;align-items:center;background:#fff;border:${top3?'1px solid '+c:'0.5px solid var(--fd-line)'};border-radius:12px;${top3?'box-shadow:0 3px 10px rgba(20,20,40,.06);':''}padding:9px 16px;margin-bottom:7px;cursor:pointer">
-        <span style="font-size:16px;font-weight:700;font-style:italic;color:${top3?c:'#b0aea6'}">${rk}</span>
-        <span style="display:flex;align-items:center;gap:10px;min-width:0">${hex(x.s.name,c,30,34,12,false)}<span style="min-width:0"><span style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:4px">${e(x.s.name)}<span style="color:#185FA5;font-size:10px">✔</span></span><span style="font-size:10px;color:#a8a69e">${e(x.s.sub||x.s.market||'')}</span></span></span>
-        <span class="sb-lbs"><span data-l="Market"><span style="font-size:10px;background:var(--fd-bg,#F1EFE8);color:#5F5E5A;border-radius:6px;padding:3px 9px;font-weight:500;white-space:nowrap">${e((x.s.market||'—')).slice(0,9)}</span></span>
-        <span data-l="PAX" style="text-align:right;font-size:14px;font-weight:600"><span class="sb-cnt" data-pax="${x.pax}" data-delay="${(i+3)*45}">0</span></span>
-        <span data-l="FOC" style="text-align:right;font-size:12.5px;color:${x.foc?'#5B289A':'#c4c2ba'};font-variant-numeric:tabular-nums">${x.foc?fN(x.foc):'0'}</span>
-        <span data-l="Share" style="text-align:right;font-size:12.5px;font-weight:600;color:#5F5E5A;font-variant-numeric:tabular-nums">${share}%</span>
-        <span data-l="Book" style="text-align:right;font-size:12.5px;color:#8a8880;font-variant-numeric:tabular-nums">${fN(bkBySales[x.s.id]||0)}</span></span>
-        <span class="sb-lbc" style="text-align:right">${score}</span></div>`;   /* §mobSales · .sb-lbs = display:contents บนจอใหญ่ (คอลัมน์เท่าเดิม) · บนมือถือเป็นแถวชิปมีป้าย */
-  }).join('') || '<div style="padding:20px;text-align:center;color:#b0aea6;font-size:12px">No sales staff</div>';
+      ? `<span class="sbs-tg${done?' ok':''}${isAdmin?' ed':''}" ${isAdmin?`onclick="event.stopPropagation();sbEditTarget('${x.s.id}','${ym}')" title="Target ${fN(x.tgt)} pax · click to change"`:`title="Target ${fN(x.tgt)} pax"`}>${pct}%${done?' ✓':''}</span>`
+      : (isAdmin?`<span class="sbs-tg add ed" onclick="event.stopPropagation();sbEditTarget('${x.s.id}','${ym}')">+ Set target</span>`:'<span class="sbs-tg no">—</span>');
+    return `<div class="sb-in sb-lbr${top3?' top':''}${me?' me':''}" data-delay="${(i+3)*45}" onclick="sbPickWho('${x.s.id}')" style="grid-template-columns:${GC};--pc:${c}">
+        <span class="sbs-r">${rk}</span>
+        <span class="sbs-who"><b>${e(x.s.name)}</b>${me?'<em>you</em>':''}${e(x.s.sub||'')?`<i>${e(x.s.sub)}</i>`:''}</span>
+        <span class="sb-lbs"><span data-l="Market"><span class="sbs-mk${mk?'':' no'}">${mk||'—'}</span></span>
+        <span data-l="PAX" class="sbs-num pax"><span class="sb-cnt" data-pax="${x.pax}" data-delay="${(i+3)*45}">0</span></span>
+        <span data-l="FOC" class="sbs-num${x.foc?'':' z'}">${x.foc?fN(x.foc):'0'}</span>
+        <span data-l="Share" class="sbs-sh"><u><s style="width:${share}%"></s></u><b>${share}%</b></span>
+        <span data-l="Book" class="sbs-num${(bkBySales[x.s.id]||0)?'':' z'}">${fN(bkBySales[x.s.id]||0)}</span></span>
+        <span class="sb-lbc" style="text-align:right">${score}</span></div>`;   /* §mobSales · .sb-lbs = display:contents บนจอใหญ่ · บนมือถือเป็นแถวชิปมีป้าย */
+  }).join('') || '<div style="padding:20px;text-align:center;color:#8A91A3;font-size:12px">No sales staff</div>';
 
   wrap.innerHTML = `
-    <div class="page-hd"><div><h1>Sales Board</h1><p>Race to the monthly pax target · ${isAdmin?'admin sees all + can set targets':'click a name to open their board'}</p></div><div class="page-actions">${monthHd}</div></div>
-    <div style="position:relative;padding-top:6px">
-      <div style="position:absolute;top:-6px;left:0;right:0;text-align:center;font-size:58px;font-weight:700;color:var(--fd-bg,#F1EFE8);letter-spacing:-2px;line-height:1;user-select:none;z-index:0">Champions</div>
-      ${podiumHtml}
-    </div>
-    ${hlHtml}
-    ${tblHead}${tblRows}
-    <div style="border-top:1px dashed #e0ddd4;margin-top:8px;padding-top:9px;font-size:10px;color:#a8a69e;text-align:center">🎯 = % of target · FOC = free pax (incl. in PAX) · Share = % of all pax · click a name to drill in${isAdmin?' · click 🎯 to set target':''}</div>`;
+    ${sbSnowTop({n:sales.length, t:'Sales', sub:'pax race · '+mLbl, month:monthHd})}
+    ${stripHtml}
+    ${podiumHtml}
+    <div class="sbs-sec"><em>§ 1</em><b>Ranking</b><i>${sales.length} sales</i><span>Total<b>${fN(totalPax)} pax</b></span></div>
+    <div class="sbs-tbl">${tblHead}${tblRows}</div>
+    <div class="sbs-ft">FOC is counted in PAX · Share = part of all pax · click a row to open that person's board${isAdmin?' · click Target to set it':''}</div>`;
   _sbAnimate();
 }
 let _cttSig = null;
