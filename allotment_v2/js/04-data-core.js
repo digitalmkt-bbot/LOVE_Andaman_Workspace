@@ -7706,7 +7706,7 @@ function bsCellClick(ds,logId,direct){
     if(_e){
       bsFillStatusForm(_e,true);
       document.getElementById('status-modal-title').textContent='แก้ไข Status — '+(_b?.name||'');
-    }
+    } else bsLocNow();   /* §stLocNow · วันที่กดไม่มีแถว · ท่าของวันนั้น */
   }
 }
 function bsDebugLog(bid){
@@ -8530,13 +8530,37 @@ function fmtLoc(province,locType,detail){
   return parts.join(' · ');
 }
 
+/* §stLocNow (2027-01-02) · owner: "ตรง จังหวัด กับ ท่าเรือ มันควรขึ้นที่เป็นปัจจุบันก่อนไหม" (Andaman Ryder)
+   แถวที่ใบงานสร้างให้ไม่มีจังหวัด/ประเภทเลย ฟอร์มจึงเปิดว่างและบังคับเลือกใหม่ทุกครั้ง
+   ตั้งต้นเป็นท่าของเรือในวันเริ่มของฟอร์ม (getBoatCurrentPier · ตัวเดียวกับปฏิทิน)
+   เปลี่ยนวันเริ่มแล้วท่าตามให้ ถ้าคนยังไม่ได้แก้เอง · เรืออยู่อู่หรือท่าที่ไม่มีในรายการ = ไม่เดา ปล่อยว่าง */
+const PIER_LOC={tublamu:['Phang Nga','Tub Lamu Pier'],panwa:['Phuket','Visit Panwa Pier'],ranong:['Ranong','Grand Andaman Pier']};
+function bsPierLoc(b,ds){
+  let p='';
+  try{ p=b?getBoatCurrentPier(b,ds||TODAY_STR):''; }catch(_){}
+  return PIER_LOC[p]||null;
+}
+function bsSetLoc(province,locType){
+  document.getElementById('fm-st-province').value=province||'';
+  updateLocTypeOptions();
+  document.getElementById('fm-st-loctype').value=locType||'';
+}
+function bsLocNow(){
+  const f=document.getElementById('fm-st-from');
+  const put=()=>{ const l=bsPierLoc(getBoat(selBoatId),f.value)||['','']; bsSetLoc(l[0],l[1]); return l; };
+  let last=put();
+  f.oninput=()=>{
+    if(!f.value) return;
+    if(document.getElementById('fm-st-province').value!==last[0]||document.getElementById('fm-st-loctype').value!==last[1]) return;
+    last=put();
+  };
+}
 function openAddStatusModal(){
   editingSlId=null;selSt='available';
   document.getElementById('status-modal-title').textContent='เพิ่ม Status — '+(getBoat(selBoatId)?.name||'');
   document.getElementById('fm-st-from').value=TODAY_STR;
   document.getElementById('fm-st-to').value=TODAY_STR;
-  document.getElementById('fm-st-province').value='';
-  updateLocTypeOptions();
+  bsLocNow();   /* §stLocNow */
   document.getElementById('fm-st-locdetail').value='';
   document.getElementById('fm-st-note').value='';
   const reasonSel = document.getElementById('fm-st-reason');
@@ -8566,20 +8590,17 @@ function editStatus(bid,slid){
 function bsFillStatusForm(e,copy){
   selSt=(e.s==='available'||e.s==='fixing'||e.s==='unavailable')?e.s:'available';
   // Location: prefer structured, fallback to parseLoc
-  const province=e.province||'';
-  const locType=e.locType||'';
-  let detail=e.detail||'';
-  if(!province&&!locType&&e.loc){
+  document.getElementById('fm-st-from').oninput=null;
+  let province=e.province||'', locType=e.locType||'', detail=e.detail||'';
+  if(!province&&!locType&&e.loc&&!/^[\s\-–—]*$/.test(String(e.loc))){
     const parsed=parseLoc(e.loc);
-    document.getElementById('fm-st-province').value=parsed.province;
-    updateLocTypeOptions();
-    document.getElementById('fm-st-loctype').value=parsed.locType;
-    detail=parsed.detail;
-  } else {
-    document.getElementById('fm-st-province').value=province;
-    updateLocTypeOptions();
-    document.getElementById('fm-st-loctype').value=locType;
+    province=parsed.province; locType=parsed.locType; detail=parsed.detail;
   }
+  /* §stLocNow · แถวไม่มีที่อยู่เลย = ท่าปัจจุบัน · ตั้งแถวใหม่จากแถวที่อยู่ท่า = ท่าของวันนั้น (เผื่อย้ายท่าแล้ว) */
+  const atPier=Object.values(PIER_LOC).some(l=>l[1]===locType);
+  const blank=!province&&!locType&&!detail;
+  if(blank||(copy&&atPier&&bsPierLoc(getBoat(selBoatId),document.getElementById('fm-st-from').value))) bsLocNow();
+  else bsSetLoc(province,locType);
   document.getElementById('fm-st-locdetail').value=detail;
   let note=e.note||'';
   if(copy){ const _k=note.indexOf('วางล่วงหน้าทั้งที่ยังมีงานค้าง'); if(_k>=0) note=note.slice(0,_k).replace(/[\s·]+$/,''); }
