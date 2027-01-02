@@ -846,6 +846,24 @@
   function agVan(id){ return (AG.vans || []).find(function(v){ return v.id === id; }) || null; }
   function agSeats(g){ var v = g.van_id ? agVan(g.van_id) : null; return v ? +v.capacity || 0 : +g.seats || 0; }
   function agAreas(list){ var seen = []; list.forEach(function(m){ var a = m.area || ''; if(a && seen.indexOf(a) < 0) seen.push(a); }); return seen; }
+  /* §vaZoneHint (2027-01-02) · the server's `area_hint` {area, times, of}: this hotel is always picked up in another area than the booking
+     says, or the booking has none. Auto can only go by the booking's area, so the popup names these before anyone confirms. */
+  function agHints(){
+    var all = (AG.unplaced || []).concat(AG.out);
+    AG.groups.forEach(function(g){ all = all.concat(g.members); });
+    AG.existing.forEach(function(g){ all = all.concat(g.added); });
+    return all.filter(function(m){ return m.area_hint || !m.area_id; });
+  }
+  function agHintBox(){
+    var list = agHints(); if(!list.length) return '';
+    return '<div class="lva-chk"><div class="lva-ckh">ตรวจโซนก่อนยืนยัน ' + list.length + ' booking<span>Auto จัดตามโซนในบุคกิ้ง · ถ้าโซนผิด กดยกเลิก แก้โซนในบุคกิ้ง แล้วกด Auto ใหม่</span></div>'
+      + list.map(function(m){
+        var h = m.area_hint;
+        return '<div class="lva-ckr"><b>' + agEsc(m.voucher || '-') + '</b><span class="h">' + agEsc(m.hotel || '(ไม่ระบุโรงแรม)') + ' · ' + (+m.pax || 0) + ' คน</span>'
+          + '<span class="z' + (m.area_id ? '' : ' none') + '">' + (m.area_id ? 'ตอนนี้ ' + agEsc(m.area || m.area_id) : 'ไม่มีโซน') + '</span>'
+          + (h ? '<i>&rarr;</i><span class="z ok">ปกติรับที่ ' + agEsc(h.area || h.area_id) + '</span><em>' + (+h.times || 0) + ' จาก ' + (+h.of || 0) + ' ครั้งที่ผ่านมา</em>' : '<em>ยังไม่เคยมีประวัติพอ ต้องใส่โซนเอง</em>') + '</div>';
+      }).join('') + '</div>';
+  }
   function agLive(){ return AG.groups.filter(function(g){ return g.members.length; }); }
   function agAdded(){ return AG.existing.reduce(function(s, g){ return s + g.added.length; }, 0); }
   /* '2026-12-11' → the date bar's parts (day number, weekday, month and year), as the By trip page shows the day */
@@ -893,7 +911,7 @@
     return '<span class="lva-t">' + agEsc(m.pickup_text || '--:--') + '</span>' + agAgentChip(m)
       + '<span class="lva-p">' + (+m.pax || 0) + '</span>'
       + '<span class="lva-ht" title="' + agEsc(m.hotel || '') + '">' + agEsc(m.hotel || '(ไม่ระบุโรงแรม)') + (isNew ? '<em class="lva-new">เพิ่มใหม่</em>' : '') + '</span>'
-      + '<span class="lva-zn" title="' + agEsc(m.area || '') + '">' + agEsc(m.area || '-') + '</span>'
+      + '<span class="lva-zn' + (m.area_hint ? ' odd' : '') + '" title="' + agEsc(m.area_hint ? 'โรงแรมนี้ปกติรับที่ ' + (m.area_hint.area || m.area_hint.area_id) : m.area || '') + '">' + agEsc(m.area || '-') + '</span>'
       + '<span class="lva-sb2' + (m.send_back ? '' : ' same') + '" title="' + agEsc(m.send_back ? 'ส่งกลับ: ' + m.send_back : 'ส่งกลับที่เดิม') + '">' + (m.send_back ? '&#8617; ' + agEsc(m.send_back) : '&mdash;') + '</span>';
   }
   var AG_HEAD = '<div class="lva-m head"><span>#</span><span>เวลา</span><span>Agent</span><span>Pax</span><span>โรงแรม</span><span>โซน</span><span>ส่งกลับ</span></div>';
@@ -959,6 +977,12 @@
       + '#la-vanauto .lva-chip{background:#F6F8FB;border:1px solid #E3E8F0;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;white-space:nowrap}'
       + '#la-vanauto .lva-chip b{color:#00A3C4;font-size:14px}'
       + '#la-vanauto .lva-note{margin:12px 24px 0;background:#E8F9FC;border:1px solid #B7ECF6;color:#005E73;border-radius:10px;padding:8px 12px;font-size:12px}'
+      + '#la-vanauto .lva-chk{background:#FFF7E6;border:1.5px solid #F2C879;border-radius:14px;padding:11px 14px;margin-bottom:12px;display:flex;flex-direction:column;gap:6px}'
+      + '#la-vanauto .lva-ckh{font-size:14px;font-weight:800;color:#7A4B00}#la-vanauto .lva-ckh span{font-size:11.5px;font-weight:500;color:#8A6A33;margin-left:10px}'
+      + '#la-vanauto .lva-ckr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid #F5DDAE;border-radius:9px;padding:6px 10px;font-size:12.5px}'
+      + '#la-vanauto .lva-ckr .h{font-weight:600}#la-vanauto .lva-ckr i{font-style:normal;color:#8A94AC}#la-vanauto .lva-ckr em{font-style:normal;font-size:11.5px;color:#5B6785}'
+      + '#la-vanauto .lva-ckr .z{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;background:#FDE7C2;color:#7A4B00}#la-vanauto .lva-ckr .z.none{background:#FBE3E0;color:#C0392B}#la-vanauto .lva-ckr .z.ok{background:#DDF6E8;color:#12703F}'
+      + '#la-vanauto .lva-zn.odd{color:#7A4B00;font-weight:700;background:#FDE7C2;border-radius:6px;padding:2px 5px;margin-left:-5px}'
       + '#la-vanauto .lva-body{padding:14px 24px 18px;overflow:auto;flex:1}'
       + '#la-vanauto .lva-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}'
       + '@media(max-width:1080px){#la-vanauto .lva-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){#la-vanauto .lva-grid{grid-template-columns:minmax(0,1fr)}}'
@@ -1021,8 +1045,8 @@
       + '<div class="lva-hd"><div class="lva-date"><b>' + agEsc(dd.day) + '</b><span><i>' + agEsc(dd.week) + '</i>' + agEsc(dd.month) + '</span></div>'
       + '<div class="lva-prog"><div class="lva-tt">AUTO จัดกรุ๊ปรถตู้' + (AG.days ? '<em>เรียนรู้จากการจัดจริง ' + AG.days + ' วันล่าสุด</em>' : '') + '</div><div class="lva-pn">' + agEsc(route ? (route.name || route.id) : AG.routeId) + '</div></div>'
       + '<div class="lva-chips"><span class="lva-chip"><b>' + n + '</b> คันใหม่</span><span class="lva-chip"><b>' + (bk + add) + '</b> booking</span><span class="lva-chip"><b>' + (px + AG.existing.reduce(function(s, g){ return s + agPax(g.added); }, 0)) + '</b> pax</span>' + (AG.existing.length ? '<span class="lva-chip done" onclick="var d=document.getElementById(\'lva-done\');if(d)d.scrollIntoView({behavior:\'smooth\',block:\'start\'})"><b>' + AG.existing.length + '</b> กรุ๊ปที่จัดไว้แล้ว ↓</span>' : '') + '</div></div>'
-      + '<div class="lva-note">นี่คือข้อเสนอ ยังไม่บันทึกจนกว่าจะกดยืนยัน · ลาก booking ไปวางคันอื่นหรือกรุ๊ปที่จัดไว้แล้วได้ · ลากขึ้นลงในคันเดียวกันเพื่อเรียงลำดับรับ · คนที่อยู่ในกรุ๊ปเดิมอยู่แล้วไม่ถูกย้าย</div>'
-      + '<div class="lva-body"><div class="lva-zone new"><div class="lva-sec"><b>ใหม่</b>ข้อเสนอใหม่ ' + n + ' คัน<span>จะบันทึกเมื่อกดยืนยัน</span></div><div class="lva-grid">' + cards + '</div>' + out + unp + '</div>'
+      + '<div class="lva-note">นี่คือข้อเสนอ ยังไม่บันทึกจนกว่าจะกดยืนยัน · โรงแรมเรียงตามทางที่ทีมเคยวิ่ง · ลาก booking ไปวางคันอื่นหรือกรุ๊ปที่จัดไว้แล้วได้ · ลากขึ้นลงในคันเดียวกันเพื่อเรียงลำดับรับ · คนที่อยู่ในกรุ๊ปเดิมอยู่แล้วไม่ถูกย้าย</div>'
+      + '<div class="lva-body">' + agHintBox() + '<div class="lva-zone new"><div class="lva-sec"><b>ใหม่</b>ข้อเสนอใหม่ ' + n + ' คัน<span>จะบันทึกเมื่อกดยืนยัน</span></div><div class="lva-grid">' + cards + '</div>' + out + unp + '</div>'
       + (made ? '<div class="lva-zone done" id="lva-done"><div class="lva-sec"><b>✓</b>กรุ๊ปที่จัดไว้แล้ว ' + AG.existing.length + ' กรุ๊ป<span>บันทึกไว้ก่อนแล้ว · ลาก booking มาเพิ่มได้ · คนเดิมไม่ถูกย้าย</span></div><div class="lva-grid">' + made + '</div></div>' : '') + '</div>'
       + '<div class="lva-ft"><span>หลังยืนยันยังแก้ต่อในหน้าจัดรถได้ตามปกติ</span><button class="lva-x" onclick="laVanAuto.close()"' + (AG.busy ? ' disabled' : '') + '>ยกเลิก</button>'
       + '<button class="lva-ok" onclick="laVanAuto.confirm()"' + (AG.busy || !(n || add) ? ' disabled' : '') + '>' + okLabel + '</button></div></div>';

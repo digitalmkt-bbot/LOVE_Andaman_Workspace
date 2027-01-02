@@ -809,3 +809,38 @@ test('assign van to the second split part: a group of its own with that part, th
   assert.equal(b.ops.vanSplits[1].vanId, 'veh09');
   assert.equal(b.ops.vanSplits[0].vanId, 'veh07');
 });
+
+// ── §vaZoneHint · Auto popup names bookings whose pickup area looks wrong ────
+
+const AUTO = 'GET /operations/van-days/' + D + '/auto-group';
+const agm = (over = {}) => ({ trip_id: 't1', idx: 0, booking_id: 'lg_1', pax: 4, zone: 'PK', area_id: 'pk-karon', area: 'Karon', hotel: 'Metadee <Hotel>', pickup_text: '05:00', voucher: 'V1', area_hint: null, ...over });
+async function autoHtml(answer) {
+  const rt = runtime({ handlers: { [AUTO]: { body: { groups: [], unplaced: [], existing: [], vans: [], learned_days: 60, ...answer } } } });
+  const el = { innerHTML: '', addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] };
+  let made = false;
+  rt.ctx.document = { getElementById: () => (made ? el : null), createElement: () => el, body: { appendChild() { made = true; } }, addEventListener() {} };
+  await rt.ctx.bookingV2VanAutoGroup(D, R);
+  assert.deepEqual(plain(rt.requests.map((q) => q.method)), ['GET']); // showing the warning writes nothing
+  return el.innerHTML.replace(/<style>[\s\S]*?<\/style>/, '');
+}
+const proposed = (...members) => ({ groups: [{ zone: 'PK', seats: 12, van_id: null, members }] });
+
+test('Auto popup warns when the hotel is usually picked up in another area', async () => {
+  const html = await autoHtml(proposed(agm({ area_hint: { area_id: 'pk-kata', area: 'Kata', times: 131, of: 133 } }), agm({ trip_id: 't2', voucher: 'V2' })));
+  assert.match(html, /ตรวจโซนก่อนยืนยัน 1 booking/);
+  assert.match(html, /V1<\/b>.*Metadee &lt;Hotel&gt;.*ตอนนี้ Karon.*ปกติรับที่ Kata.*131 จาก 133/);
+  assert.match(html, /lva-zn odd/);
+  assert.match(html, /laVanAuto\.confirm/); // a warning, not a block
+});
+
+test('Auto popup warns about a booking with no area, with or without a known one', async () => {
+  const html = await autoHtml({ unplaced: [agm({ area_id: null, area: null, area_hint: { area_id: 'pk-kata', area: 'Kata', times: 9, of: 9 } }), agm({ trip_id: 't2', area_id: null, area: null, hotel: null })] });
+  assert.match(html, /ตรวจโซนก่อนยืนยัน 2 booking/);
+  assert.match(html, /ไม่มีโซน<\/span>.*ปกติรับที่ Kata/);
+  assert.match(html, /\(ไม่ระบุโรงแรม\)/);
+});
+
+test('Auto popup shows no zone box when all is well, or the server sends no area_hint', async () => {
+  const old = agm(); delete old.area_hint;
+  assert.doesNotMatch(await autoHtml(proposed(agm(), old)), /ตรวจโซนก่อนยืนยัน/);
+});
